@@ -1,6 +1,6 @@
 // @ontology
 // system: tracks
-// description: ONE progression system for the player and villagers (Steve 2026-10-14: "I think we need to sync the player and villager system. But the villager system sounds like the better model."). Five tracks (combat, field, social, craft, strange) fed by real deeds; thresholds and kits are data (src/data/tracks.json). Crossing a threshold is a level-up: a villager gets the same 1-of-3 sheet and picks by buildScore (villager-build.js), and learns the next track skill; the player gets a level-up sheet, pick 1 of the next 3 unheld kit abilities (src 'level_up:<track>'). Kits are magic only; skill-lane entries become villager SKILLS (no slot). Occupations seed a starting lean (characterGen trackLean), below the first threshold.
+// description: ONE progression system for the player and villagers (Steve 2026-10-14: "I think we need to sync the player and villager system. But the villager system sounds like the better model."). Five tracks (combat, field, social, craft, strange) fed by real deeds; thresholds and kits are data (src/data/tracks.json). Crossing a threshold is a level-up: a villager gets the same 1-of-3 sheet and picks by buildScore (villager-build.js), and learns the next track skill; the player gets a level-up sheet, pick 1 of 3 drafted from the whole eligible pool, with limited rerolls and banishes paid in food (src 'level_up:<track>'). Kits are magic only; skill-lane entries become villager SKILLS (no slot). Occupations seed a starting lean (characterGen trackLean), below the first threshold.
 // provides:
 //   - trackData() -> the tracks.json record (tracks, thresholds, kits, skills, deeds)
 //   - trackThresholds(who) -> threshold list: ONE scale, the same for the player and every villager (who is ignored; kept for callers)
@@ -38,8 +38,8 @@
 //   - shared_data: thresholds, tracks and kits come from tracks.json for both (code: trackData)
 //   - one_xp_scale: the player and villagers use the same thresholds, the same per-deed credit and the same per-day caps — no player-only multiplier (Steve 2026-10-14: "Villagers and players should get the same XP, when in doubt we treat them the same way.") (code: trackThresholds, creditDeed)
 //   - kits_magic_only: kits hold lane 'magic' ids only; a villager's skill-lane grant becomes a villager skill, never a slot (code: npcGrantAbility, npcLearnSkill)
-//   - villager_chooses_like_player: a villager crossing a threshold gets the player's sheet (next 3 unheld kit abilities), queued on npcXp.sheets and chosen by buildScore; full slots = swap or keep, same rule (code: _villagerTrackXP, villager-build.js villagerResolveLevelUps)
-//   - player_pick_one_of_three: a player level-up offers the next 3 unheld kit abilities; full slots = each pick REPLACES a held ability, or keep what you have (code: pumpLevelUps, chooseAbility, keepAbilities)
+//   - villager_chooses_like_player: a villager crossing a threshold gets the player's sheet (the same draft from the whole pool), queued on npcXp.sheets and chosen by buildScore; full slots = swap or keep, same rule (code: _villagerTrackXP, villager-build.js villagerResolveLevelUps)
+//   - player_pick_one_of_three: a player level-up offers 3 unheld magic abilities drawn from the whole pool (godpath.js draftSheet); full slots = each pick REPLACES a held ability, or keep what you have (code: pumpLevelUps, chooseAbility, keepAbilities)
 //   - reroll_banish_paid_in_food: the player may reroll a level-up sheet or banish one card, each for kcal out of scholar.kcal and each capped per run; a banished id is never offered again this run; villagers use the same generator and never reroll (code: rerollOffers, banishOffer, draftStatus)
 //   - queue_never_drop: level-ups wait in scholar.levelUpQueue behind any pending sheet and before the System's arrival (code: pumpLevelUps)
 //   - lean_below_first_threshold: occupation lean never grants a free level-up at spawn (code: playerTracks, npcXp)
@@ -55,7 +55,7 @@
     _warned[k] = true;
     console.warn('[tracks] ' + msg + (e ? ': ' + (e && e.message || e) : ''));
   }
-  const FALLBACK = { tracks: [], thresholds: [18, 48, 96, 192, 384], offerSize: 3, maxAbilities: 6, kits: {}, skills: {}, deeds: {}, deedConversions: {}, labels: {}, icons: {}, nouns: {} };
+  const FALLBACK = { tracks: [], thresholds: [18, 32, 50, 72, 98, 130, 168, 215], offerSize: 3, maxAbilities: 6, kits: {}, skills: {}, deeds: {}, deedConversions: {}, labels: {}, icons: {}, nouns: {} };
   const emptyRec = (T) => {
     const r = { granted: {}, skilled: {} };
     for (const t of T.tracks) { r[t] = 0; r.granted[t] = 0; r.skilled[t] = 0; }
