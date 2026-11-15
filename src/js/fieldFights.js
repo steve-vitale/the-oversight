@@ -2727,8 +2727,15 @@
         // a kill is fight_won, a fight walked away from (fled, driven off,
         // evaded) is fight_survived.
         if (vid && vid !== 'player' && this.creditDeed) {
+          // A deed can heal on the spot (hearth keepsake: +3 after a fight
+          // lived through). The fight's wounds settle later against the
+          // sealed start health, so carry that heal into the seal below
+          // instead of letting it read as a stale settlement.
+          var _hv = this.state.village || {}, _hBefore = (_hv.health || {})[vid];
           if (rec.outcome === 'vKill') this.creditDeed(vid, 'fight_won');
           else if (rec.outcome === 'vFlee' || rec.outcome === 'mFlee' || rec.outcome === 'evade') this.creditDeed(vid, 'fight_survived');
+          var _hAfter = (_hv.health || {})[vid];
+          if (_hBefore !== undefined && _hAfter !== undefined && _hAfter > _hBefore) rec.deedHeal = _hAfter - _hBefore;
         }
         // SYNERGY (2026-11-05): a fight won with an ability in play teaches
         // more — the deed for the win, the bonus for the ability that fired.
@@ -2864,8 +2871,9 @@
       // fights (finishLogField filters by wave). Record-only; the returned
       // record is unchanged.
       try { if (_flOn && this.finishLogField) this.finishLogField(rec, { vid: vid, mdef: mdef, wave: wave, vHpStart: vHpStart, vHpMax: vHpMax, wb: wb, varmor: varmor, vAbs: vAbs }); } catch (e) { console.warn('[finishLog] field', e); }
+      var _deedHeal = rec.deedHeal || 0;
       var _sealEntries = [[vid, rec.vTaken,
-        vid !== 'player' && vid !== this.villagerId ? { start: vHpStart, end: rec.vHpLeft } : null]];
+        vid !== 'player' && vid !== this.villagerId ? { start: vHpStart + _deedHeal, end: rec.vHpLeft > 0 ? Math.min(Math.max(vHpMax, vHpStart + _deedHeal), rec.vHpLeft + _deedHeal) : rec.vHpLeft } : null]];
       if (allySettles) _sealEntries.push([allyVid, allyTaken, { start: allyEntryHp, end: Math.max(0, allyHp) }]);
       var _sealed = this.sealDamageResult(rec, _sealEntries);
       if (allySettles) {

@@ -283,7 +283,7 @@
     // A keepsake is never a hat (rule keepsakes_in_accessory_slots): the
     // head fallback below used to take one as improvised headwear, where it
     // could not grow or work. Keepsakes wear in acc1-acc4 only.
-    
+    if (BODY_SLOTS.includes(slot) && def.class === 'sentimental' && !def.armor) return -1;
     const temp = (personality && personality.temperament) || 'steady';
     const sharing = (personality && personality.sharing) || 'balanced';
     let score = 0;
