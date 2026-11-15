@@ -37,7 +37,7 @@ function ok(name, cond, detail) {
 // villagers fetch water all morning and eat at dusk. Tolerance stays ±25%.
 // Re-pinned 2026-11-14 (knowledge wiring, design change on purpose): WATER
 // 187 -> 191, EAT 59 -> 64, FORAGE 2 -> 1 (VISIT 10 -> 15 is outside the
-// bar). Measured panel, identical across six re-runs. Mechanism: the panel
+// bar). Measured panel, identical on each re-run of this tree. Mechanism: the panel
 // character's own knowledge skills now reach live readers (encounter
 // slip-away, traps, disease, crafting — several draw RNG only when the
 // knowledge is held), which moves the seeded 30-day trajectory. Bisected:
