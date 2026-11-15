@@ -45,8 +45,20 @@ async function freshGame(seed) {
   } catch (e) {}
   return { Game, v, hx, hy };
 }
+// ARM THE COOLDOWN (2026-11-15): the raid cooldown is no longer a fixed 7
+// days. 66a806eb7 (difficulty curve, Steve 2026-11-15: "Early survival should
+// be easier") makes it day-keyed (difficulty-curve.json raidCooldown: 10 on
+// day 1 easing to 7 by day 21; 9 on the day-10 tick these cases run), so the
+// old "day - 8" no longer cleared the gate and the raid never fired. The
+// cooldown is not under test: clear whatever the curve asks for today.
+function armRaid(Game, v) {
+  const day = Game.state.scholar.day || 10;
+  let cd = 7;
+  try { const cv = Game.curveAt ? Game.curveAt(day) : null; if (cv) cd = cv.raidCooldown; } catch (e) { console.warn('curve', e); }
+  v.lastRaidDay = day - cd - 1;
+}
 function fireRaid(Game, v) {
-  v.lastRaidDay = (Game.state.scholar.day || 10) - 8;
+  armRaid(Game, v);
   Game.pendingEncounter = false; Game.pendingMonsterId = null;
   let fired = false, tries = 0;
   while (!fired && tries < 60 && !Game.over) { tries++; fired = Game.havenRaidTick(); }
@@ -102,7 +114,7 @@ async function main() {
     // a feast draw is pending
     Game.pendingEncounter = true;
     Game.pendingMonsterId = 'feast_beast_test';
-    v.lastRaidDay = (Game.state.scholar.day || 10) - 8;
+    armRaid(Game, v);
     let fired = false, tries = 0;
     while (!fired && tries < 60 && !Game.over) { tries++; fired = Game.havenRaidTick(); }
     Game.resolveWildMonsterEncounter = _enc2;
