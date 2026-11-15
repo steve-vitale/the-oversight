@@ -942,7 +942,12 @@
       const attackers = lb.uprisingAttackers || [];
       const dead = attackers.filter(id => !(v.roster || []).includes(id));
       const alive = attackers.filter(id => (v.roster || []).includes(id));
-      if (result === 'lost') {
+      if (result === 'lost' && this.over && this.loneDeath) {
+        // LONE DEATH (loss model 2026-11-15): the uprising killed an exile.
+        // There is no village of theirs to pick up the Codex; playerDeath
+        // already ended the run. No successor line: nobody steps up.
+        this.say('The torches go out one by one. The village got who it came for, and none of them reaches for the Codex. It was never theirs to carry.');
+      } else if (result === 'lost') {
         // THEY GOT WHO THEY CAME FOR (brawler loop 2026-10-08): the uprising
         // killed the bearer. The village's justice is complete — the crimes
         // died with the criminal. There is no one left to rise against, so

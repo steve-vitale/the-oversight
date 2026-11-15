@@ -2835,7 +2835,7 @@
       // bearings before the first dusk. (Later days still roll over at dawn.)
       this.dayPart = 1; this.ap = 1; this.over = false; this.won = false;
       this.state.scholar.dayTicks = 192; this.state.scholar.actionClock = 0; // action clock: fresh budget
-      this.villageLost = false; this.wanderer = null; this.fight = null; this.pendingEncounter = false; this.pendingMonsterId = null;
+      this.villageLost = false; this.loneDeath = false; this.wanderer = null; this.fight = null; this.pendingEncounter = false; this.pendingMonsterId = null;
       // RAID-PROVENANCE (sim-raidname-fix-b): a fresh run starts
       // with no raid shadow — a stale one must never survive
       // onto a new run on this Game object.
@@ -9719,6 +9719,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // disabled the dawn home-return ("no home to return to") in a run
       // that HAS a home. A loadable save is a living run by definition.
       this.villageLost = false;
+      // (loss model 2026-11-15: same rule for the lone-death flag and the
+      // run-end record — a loadable save has not ended.)
+      this.loneDeath = false;
+      try { if (this.state && this.state.runEnd) delete this.state.runEnd; } catch (e) {}
       // STALE CONVERSATIONS (break-it persistence 2026-10-10 r9):
       // v.conv[vid].active persists on state.village, but the chat UI is
       // DOM-only — after Continue no chat is open, yet the person card hides
@@ -33371,6 +33375,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // game-over re-announces it and re-wipes (sims keep calling endDay).
         if (v.hungryDays >= famineLimit && !v.scattered) {
           v.scattered = true;
+          try { this.state.runEnd = { reason: 'village-lost', why: 'scattered', day: (this.state.scholar || {}).day || 0 }; } catch (e) {}
           this.over = true; this.villageLost = true;
           this.say(`Haven couldn\'t hold. On the ${famineLimit === 3 ? 'third' : 'fifth'} hungry day, people started walking — in different directions. The scattering, again.`);
           this.wipe();
@@ -34455,6 +34460,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         });
         if (_roster.length && !_living.length && !_v.extinct && !this.over) {
           _v.extinct = true;
+          try { this.state.runEnd = { reason: 'village-lost', why: 'extinct', day: (this.state.scholar || {}).day || 0 }; } catch (e) {}
           this.over = true; this.villageLost = true;
           this.say('Nobody is left. Not scattered, not gone looking for food — dead, every one, and the fire has nobody left to warm. The village ends here, the way villages end when the teeth find them first.');
           this.wipe();

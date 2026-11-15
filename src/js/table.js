@@ -981,6 +981,17 @@
       T.phase = 'done';
       try { this.progState().tableWaiting = false; } catch (e) { console.warn('table settle', e); }
       this.over = true; this.won = !lost;
+      // SAD WINNERS (Steve 2026-11-15: "some endings are basically just that
+      // you survived, barely. No winning planet or people back, no
+      // intergalactic standing. Just sad winners of a messed up game."):
+      // rock bottom is that ending. Every door was lost; the village is
+      // alive and holds nothing else. Named and recorded as its own ending
+      // (before this, the wipe recorded it as a death). Still not a win.
+      if (rockBottom) {
+        try { this.state.runEnd = { reason: 'sad-winners', day: ((this.state.scholar || {}).day) || 0 }; } catch (e) { console.warn('table sad winners', e); }
+        this.say('The ring of light goes out. No planet, no people brought home, no standing among the stars. The village is alive. That is all it won.');
+        try { if (typeof this.recordLegend === 'function') this.recordLegend({ outcome: 'sad-winners', frame: T.path || null }); } catch (e) { console.warn('table sad winners legend', e); }
+      }
       return T.result;
     },
 

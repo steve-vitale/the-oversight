@@ -20013,6 +20013,8 @@
         const dstr = `${days} ${days === 1 ? 'day' : 'days'}`;
         let tail = '';
         if (e.outcome === 'village-lost') tail = ' — the last';
+        else if (e.outcome === 'lone-death') tail = ' — alone, the last';
+        else if (e.outcome === 'sad-winners') tail = ' — survived, barely';
         else if (e.outcome === 'haven-endures') tail = ` — ${esc(e.epithet || e.frame || 'the ending')}`;
         else if (e.cause) tail = ` (${esc(e.cause)})`;
         return `<p class="small">🕯️ ${nm} — ${dstr}${tail}</p>`;
@@ -20028,7 +20030,14 @@
     const storyHtml = resolution && Array.isArray(resolution.lines)
       ? `<div class="card"><h3>At the Table</h3>${resolution.lines.map(line => `<p>${esc(line)}</p>`).join('')}</div>` : '';
     let endTitle, sub, record;
-    if (st.won) {
+    // LOSS MODEL (Steve 2026-11-15): a lone permadeath and the sad-winners
+    // ending carry their own copy (ledger.js runEndCopy).
+    const runCopy = (typeof Game.runEndCopy === 'function') ? Game.runEndCopy() : null;
+    if (runCopy) {
+      endTitle = runCopy.endTitle;
+      sub = runCopy.sub;
+      record = `Days: ${st.day} · Bearers: ${lin.length || 1} · Plants learned: ${entries}<br>${esc(runCopy.recordTail || '')}`;
+    } else if (st.won) {
       endTitle = String((resolution && resolution.title) || last.epithet || 'the ending').toUpperCase();
       sub = (resolution && resolution.label) || 'The village endures. The Codex closes on a story the galaxy will retell.';
       record = `Days: ${st.day} · Bearers: ${lin.length || 1} · Plants learned: ${entries}`;

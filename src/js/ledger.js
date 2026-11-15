@@ -17,7 +17,13 @@
 //   - exposeFallout(caseId, voterId) (named consequences when a truth goes public)
 //   - flushLedgerBeats()      (fires queued beats whose knowledge gates now pass)
 //   - hearsAboutSelf()        (knowledge gate: has the player heard their own legend?)
+//   - villagelessReason()     (null, or why the bearer belongs to no village: 'exiled' | 'probation' | 'severed')
+//   - loneDeathEnd(why, name, cause) (permadeath: the run ends when a villageless bearer dies)
+//   - runEndReason()          (clear end-reason string for the run, or null while it runs)
+//   - runEndCopy()            (end-screen copy for lone death / sad winners, or null)
 // rules:
+//   - village_loss_is_true_loss: the run is lost when the village is lost; a bearer's death passes the mantle while a village remains (Steve 2026-11-15) (code: playerDeath)
+//   - villageless_death_is_permadeath: a bearer who belongs to no village (exiled, drifting, founding alone, on probation elsewhere, severed) dies for good: no successor, the run ends, saved run wiped (code: playerDeath, loneDeathEnd)
 //   - threshold beats fire once per run per dimension, knowledge-gated (gossip always, show needs viewership, system needs the overlay, lived/witness always); ungated beats queue and fire when the world catches up (code: _checkDimBeats, flushLedgerBeats)
 //   - unified/fractured is a felt state machine, not a number; transitions are narrated, direction-aware, always visible — you live it (code: unityState, _checkUnityTransition)
 //   - foodShared vs foodHoarded resolve to a felt stance; stance transitions are narrated with social consequences (code: foodStance, _checkFoodStance)
@@ -663,6 +669,91 @@
       } catch (e) {}
     },
 
+    // ---------- WHAT LOSS MEANS (Steve 2026-11-15) ----------
+    // "Village loss is true loss. Player death is a sad slap on the wrist.
+    // You can join a new village as a player and then that village is the
+    // new story. If the player dies when not a part of a village, they also
+    // permadeath."
+    // villagelessReason: null while the bearer belongs to a village (home,
+    // a founded haven, or a foreign village that voted them in and became
+    // the story). Otherwise why they belong nowhere. A probationer has not
+    // been voted in ("You're not one of them — not yet"). The road party is
+    // its own people (nomad-drive routes road deaths before this runs).
+    villagelessReason() {
+      try {
+        const s = (this.state && this.state.scholar) || {};
+        if (s.exiled) return 'exiled';
+        if (s.probation && s.joinedVillage) return 'probation';
+        const v = (this.state && this.state.village) || {};
+        // Only the explicit severing counts (membership.js severMembership).
+        // isMember() also reads the person's dead mark, which a dying bearer
+        // may already carry, so it must not decide this.
+        if ((v.severed || {})[this.villagerId]) return 'severed';
+      } catch (e) { console.warn('[loss] villagelessReason', e); }
+      return null;
+    },
+    // loneDeathEnd: permadeath. Nobody picks up the Codex; the run ends,
+    // it is not a win, and it is not a village lost (the village, if any,
+    // goes on without the bearer). The saved run is wiped (tombstoned)
+    // immediately, like every other ending (docs/TIME-SETTLEMENT.md).
+    loneDeathEnd(why, oldName, cause) {
+      const s = (this.state && this.state.scholar) || {};
+      const first = String(oldName || 'the scholar').split(' ')[0];
+      const where = why === 'probation'
+        ? `${first} died on probation at another fire, before the vote that would have made them one of theirs`
+        : why === 'severed'
+          ? `${first} died cut off from the village, no longer one of its own`
+          : `${first} died in exile, outside every village`;
+      this.over = true; this.won = false; this.villageLost = false; this.loneDeath = true;
+      try { this.state.runEnd = { reason: 'lone-death', why: why || 'exiled', day: s.day || 0, name: oldName || null, cause: cause || 'the wild' }; } catch (e) {}
+      this.say(`${where}. No village is waiting to choose an heir, so nobody picks up the Codex. It stops mid-sentence.`);
+      this.say('There is no next bearer. This one was the last. (Permadeath: a bearer outside any village dies for good.)');
+      try { this.recordMoment(`${oldName || 'The bearer'} died alone, outside any village.`); } catch (e) {}
+      try { this.recordLegend({ outcome: 'lone-death' }); } catch (e) { console.warn('[loss] lone legend', e); }
+      try { this.wipe(); } catch (e) { console.warn('[loss] lone wipe', e); }
+    },
+    // runEndReason: one clear string per ended run (scorecards and the end
+    // screen read it). null while the run is still going.
+    runEndReason() {
+      if (!this.over) return null;
+      try {
+        const re = (this.state && this.state.runEnd) || null;
+        if (re && re.reason) return re.reason;
+        if (this.villageLost) return 'village-lost';
+        if (this.loneDeath) return 'lone-death';
+        const road = (this.state && this.state.road) || null;
+        if (road && road.endReason && !road.active) return 'nomad-' + road.endReason;
+        const T = (typeof this.tableState === 'function') ? this.tableState() : null;
+        if (T && T.result === 'rockbottom') return 'sad-winners';
+        if (T && T.result === 'downgraded') return 'table-downgraded';
+        if (T && T.result === 'won') return 'table-won';
+        return this.won ? 'won-other' : 'over-other';
+      } catch (e) { return this.won ? 'won-other' : 'over-other'; }
+    },
+    // runEndCopy: end-screen text for the endings this lane added. null for
+    // every other ending (the screen keeps its own copy for those).
+    runEndCopy() {
+      const r = this.runEndReason();
+      if (r === 'lone-death') {
+        const re = (this.state && this.state.runEnd) || {};
+        const why = re.why === 'probation' ? 'on probation at a fire that had not voted yet'
+          : re.why === 'severed' ? 'cut off from the only village that knew them' : 'in exile, belonging to no village';
+        return {
+          endTitle: 'NOBODY’S VILLAGE',
+          sub: `${re.name || 'The bearer'} died ${why}. With no village to choose an heir, the Codex stops here. Permadeath.`,
+          recordTail: 'No one carries the Codex on. A lone death is the only death that ends a story.',
+        };
+      }
+      if (r === 'sad-winners') {
+        return {
+          endTitle: 'SURVIVED, BARELY',
+          sub: 'The village made it to the end of the show. No planet won, no people brought back, no standing among the stars. Just sad winners of a messed-up game.',
+          recordTail: 'They lived. That is the whole of the prize.',
+        };
+      }
+      return null;
+    },
+
     // ---------- THE MANTLE PASSES ----------
     // The village is the protagonist. When the bearer dies, the story does
     // NOT reset: the village mourns, someone steps up, the Codex notes the
@@ -681,6 +772,17 @@
       // stopping. The choke point for every player death (combat, contest,
       // expedition, pit trap, hunt), so non-combat deaths are no longer silent.
       try { this.audioEvent('playerDeathSting'); } catch (e) {}
+      // THE JOINED VILLAGE IS THE STORY (Steve 2026-11-15): a bearer who was
+      // voted in at another fire belongs to it. Saves from before adoption
+      // existed can still hold a voted-in join on the old village object;
+      // adopt it now so the heir comes from the village the bearer lived in.
+      try {
+        const s0 = this.state.scholar || {};
+        if (s0.joinedVillage && !s0.probation && typeof this.adoptJoinedVillage === 'function') this.adoptJoinedVillage();
+      } catch (e) { console.warn('[loss] adopt at death', e); }
+      // Read before any death bookkeeping clears the join/exile state.
+      let loneWhy = null;
+      try { loneWhy = (typeof this.villagelessReason === 'function') ? this.villagelessReason() : null; } catch (e) { console.warn('[loss] villageless', e); }
       const s = this.state.scholar, v = this.state.village;
       // The animal belongs to the place, not the office. Use the same parking
       // rule as ordinary travel before the successor is moved into the hall.
@@ -788,7 +890,10 @@
       // filed here — the village remembers who led how. The new bearer's own
       // record starts empty; see NEW BODY, NEW RECORD below.)
       this.lineage().push({ name: oldName, villagerId: oldId, epithet: this.leadershipEpithet(), day: s.day || 0, cause: cause || 'the wild', playstyle: (typeof this.dominantPlaystyle === 'function' ? this.dominantPlaystyle() : null) });
-      this.say(`🕯️ ${oldName} is dead — ${cause || 'the wild'}. The village stops. Somebody screams. Somebody else starts digging.`);
+      // A lone death has no village to stop and nobody to dig (no false
+      // mourners): the line says so.
+      if (loneWhy) this.say(`🕯️ ${oldName} is dead — ${cause || 'the wild'}. Nobody stops. Nobody screams. There is no fire close enough to hear it.`);
+      else this.say(`🕯️ ${oldName} is dead — ${cause || 'the wild'}. The village stops. Somebody screams. Somebody else starts digging.`);
       // KEEPSAKE BURIAL (journey-succession r100 2026-11-01): the death-pack
       // rule buries sentimentals with the body, but no line ever told the
       // player — a bonded keepsake vanished silently (no silent actions).
@@ -866,10 +971,23 @@
       // DRAMA (Steve 2026-10-07, Round C2): the death is a moment — fade to black,
       // soul rises. The Oversight's tone: the story continues. (Gated by systemArrived inside Game.drama.)
       try { this.drama('playerDeath', s.mx, s.my, oldName, cause || 'the wild'); } catch (e) {}
+      // PERMADEATH (Steve 2026-11-15): "If the player dies when not a part
+      // of a village, they also permadeath." No village, no heir: the run
+      // ends here. Checked before the successor pick, so an exile's old
+      // village (the one that cast them out) never hands its people the
+      // Codex of someone it no longer counts as its own.
+      if (loneWhy) {
+        try { if (s.insideHaven) s.insideHaven = null; } catch (e) {}
+        this.loneDeathEnd(loneWhy, oldName, cause);
+        return;
+      }
       // successor: the village chooses. Trust decides.
       let candidates = [];
       try { candidates = this.npcIds(); } catch (e) {}
       if (!candidates.length) {
+        // VILLAGE LOSS IS TRUE LOSS (Steve 2026-11-15): the last of the
+        // village is gone with its bearer. The run is lost.
+        try { this.state.runEnd = { reason: 'village-lost', why: 'last-bearer', day: s.day || 0, name: oldName, cause: cause || 'the wild' }; } catch (e) {}
         this.over = true; this.villageLost = true; this.won = false;
         this.say('No one is left to pick up the Codex. The village dies out — quietly, the way villages do. The season ends here.');
         this.recordLegend({ outcome: 'village-lost' });

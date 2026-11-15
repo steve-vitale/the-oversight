@@ -3,6 +3,7 @@
 // description: Betrayal, accusation, trial & exile. Micro-quests disguise later betrayals; aftermath is the game.
 // provides:
 //   - betrayalState()
+//   - adoptJoinedVillage() -> village|null (loss model 2026-11-15: a voted-in foreign village becomes state.village, the new story; the old village is archived with a closing record)
 //   - phoenixVillagerTrigger (delegates to game.js): removeVillager('killed') on a villager holding phoenix_clause fires the link instead of the death (bypasses: _phoenixResolving, dyingLinks) (Steve 2026-10-09)
 //   - grievanceBetween(a, b)
 //   - motiveBetween(a, b)
@@ -2485,13 +2486,113 @@
     this.say(`Fourteen days. You eat half shares, you work full days, and at the end they vote again. You're not one of them — not yet. You're the chance they took. Don't waste it.`);
     return true;
   },
+  // adoptJoinedVillage: THE JOINED VILLAGE BECOMES THE STORY (Steve
+  // 2026-11-15: "You can join a new village as a player and then that
+  // village is the new story."). Runs once the bearer is voted in (no
+  // probation left). The foreign village stops being a far record and
+  // becomes state.village: its people become real villagers (heirs, if
+  // the bearer dies), its stores become the pantry, its fire the home
+  // tile. The office goes with the bearer (Codex, arc, ladder, Table
+  // standing, abilities, pack). The old village is closed out honestly:
+  // archived into pastVillages with a closing record, its tile retagged so
+  // it never reads as this bearer's fire (same rule as _forkNewHaven). The
+  // severing stays on the old village's own record: they still remember.
+  // Returns the new village object, or null when there is nothing to adopt.
+  adoptJoinedVillage() {
+    const s = this.state.scholar || {};
+    const jvId = s.joinedVillage;
+    if (!jvId || s.probation) return null;
+    const ov = (this.state.otherVillages || []).find(x => x && x.id === jvId);
+    if (!ov) return null;
+    const pid = this.villagerId;
+    const day = s.day || 0;
+    const old = this.state.village || {};
+    // 1. close out the old village: archived, its own story now
+    this.state.pastVillages = this.state.pastVillages || [];
+    if (!this.state.pastVillages.includes(old)) this.state.pastVillages.push(old);
+    this.state.oldVillage = this.state.oldVillage || old.name;
+    try { old.closedOut = { day, how: 'bearer-joined-elsewhere', to: ov.name || null, bearer: pid }; } catch (e) {}
+    const playerChar = ((old.rosterChars || {})[pid]) || ((this.data.villagers || []).find(x => x && x.id === pid)) || null;
+    // 2. their people become persons (the far record held only name/age)
+    try { if (!Array.isArray(ov.roster) && typeof this.genVillageRoster === 'function') this.genVillageRoster(ov); } catch (e) { console.warn('[adopt] roster', e); }
+    const adults = (ov.roster || []).filter(p => p && p.alive !== false && (p.age || 18) >= 18);
+    const seats = Math.max(0, Math.min(adults.length, Math.max(1, (ov.population || 1) - 1), 11));
+    const used = this._usedNames || new Set();
+    const people = [];
+    for (let i = 0; i < seats; i++) {
+      let person = null;
+      try { person = (typeof this.genCharacter === 'function') ? this.genCharacter({ usedNames: used }) : null; } catch (e) { console.warn('[adopt] person', e); }
+      if (!person) continue;
+      person.id = 'gen_adopt_' + ov.id + '_' + i;
+      if (adults[i] && adults[i].age) person.age = adults[i].age;
+      person.homeVillage = ov.name || null;
+      people.push(person);
+    }
+    const trust0 = Math.max(10, Math.min(60, Math.round(ov.trust || 15)));
+    const kcal = Math.max(0, Math.round(ov.pantryKcal || 0));
+    const v = {
+      name: ov.name || 'the village', day: ov.day || 1, season: old.season || 'spring',
+      px: ov.x, py: ov.y,
+      // their stores, as stores: what the far record called pantryKcal
+      pantry: kcal >= 400 ? [{ name: 'Stored food', kcalEach: 400, units: Math.floor(kcal / 400), spoilDay: day + 90, safe: true, kg: 0.4, unit: 'measure' }] : [],
+      pantryKcal: 0,
+      water: { clean: 6, dirty: 0 }, waterL: 6, morale: 'steady', favor: 0, fallen: [],
+      roster: [pid].concat(people.map(p => p.id)),
+      villagers: [pid].concat(people.map(p => p.id)),
+      rosterChars: {},
+      trust: { [pid]: trust0 },
+      buildingType: 'haven', spawnBuilding: `${ov.name || 'the village'}'s longhouse`,
+      needs: {}, memory: {}, requests: {}, assignments: {}, sharedKnowledge: {},
+      grief: 0, cheer: 0, conflicts: [], groups: [], gossip: [], truthClaims: [],
+      taught: {}, familiar: {}, taughtByPlayer: {}, met: {},
+      positions: {}, nodePos: {}, away: {},
+      adoptedFrom: { id: ov.id, day, oldVillage: old.name || null },
+    };
+    if (playerChar) v.rosterChars[pid] = playerChar;
+    this.data.villagers = this.data.villagers || [];
+    for (const p of people) {
+      v.rosterChars[p.id] = p;
+      v.trust[p.id] = trust0;
+      if (!this.data.villagers.some(x => x && x.id === p.id)) this.data.villagers.push(p);
+    }
+    try { v.familiar[pid] = ((old.familiar || {})[pid] || []).slice(); } catch (e) { v.familiar[pid] = []; }
+    // 3. the map: their fire is home; the old fire is not this bearer's
+    try {
+      const t = this.tileAt ? this.tileAt(ov.x, ov.y) : null;
+      if (t) { t.type = 'haven'; t.isHaven = true; }
+    } catch (e) { console.warn('[adopt] tile', e); }
+    try {
+      const ot = this.tileAt ? this.tileAt(old.px, old.py) : null;
+      if (ot && (old.px !== ov.x || old.py !== ov.y)) { ot.type = 'oldhaven'; ot.isHaven = false; ot.pastVillage = old.name; }
+    } catch (e) { console.warn('[adopt] old tile', e); }
+    this.state.otherVillages = (this.state.otherVillages || []).filter(x => x !== ov);
+    this.state.village = v;
+    try { this.genGroups(); } catch (e) { console.warn('[adopt] groups', e); }
+    // 4. the bearer: a member here, the exile and the join both over
+    s.joinedVillage = null; s.probation = null;
+    s.exiled = false; s.drifting = false; s.founding = null; s.codexCut = false;
+    s.insideHaven = null;
+    try { this.justiceState().exiled = false; } catch (e) {}
+    try { this.state.pendingRaid = null; } catch (e) {}
+    s.adoptions = s.adoptions || [];
+    s.adoptions.push({ from: old.name || null, to: v.name, day, people: people.length });
+    try { this.journalNote && this.journalNote('village', 'adopted', `${v.name} is home now. ${old.name || 'The old village'} goes on without me.`); } catch (e) {}
+    this.say(`🔥 ${v.name} is home now: their fire, their arguments, their dead to bury. ${people.length} people who voted you in, and they are yours to keep alive.`);
+    this.say(`${old.name || 'The old village'} is behind you. Its story goes on without you, and you are not in it anymore. If you fall now, ${v.name} chooses who picks up the Codex.`);
+    try { this.recordMoment(`${this.displayName ? this.displayName(pid) : 'The bearer'} made ${v.name} home.`); } catch (e) {}
+    try { if (typeof this.metaUnlock === 'function') this.metaUnlock('mx-adopted'); } catch (e) {}
+    return v;
+  },
   // probationTick: served at their fire — away days don't count. At day zero
   // they vote: trust 15+ and you're in; below it, you're back on the road and
   // the exile phase resumes (the road, not the sentence).
   probationTick() {
     const s = this.state.scholar;
     const p = s.probation;
-    if (!p) return;
+    // OLD SAVES (loss model 2026-11-15): a voted-in join saved before
+    // adoption existed still points at the old village. It becomes the
+    // story at the next dawn.
+    if (!p) { if (s.joinedVillage) { try { this.adoptJoinedVillage(); } catch (e) { console.warn('[adopt] dawn', e); } } return; }
     const ov = (this.state.otherVillages || []).find(x => x.id === p.villageId);
     if (!ov) {
       // BREAK-IT (social 2026-10-08): the village record can vanish
@@ -2520,6 +2621,9 @@
     if ((ov.trust || 0) >= 15) {
       try { this.journalNote && this.journalNote('village', 'member', 'Voted in at ' + ov.name + ' — full shares, full voice.'); } catch (e) {}
       this.say(`${ov.name} votes again. This time it's not close. "You're one of us now." Full shares. Full voice. The exile is a story you tell, not a name you wear.`);
+      // THE NEW STORY (Steve 2026-11-15): "You can join a new village as a
+      // player and then that village is the new story."
+      try { this.adoptJoinedVillage(); } catch (e) { console.warn('[adopt] vote', e); }
     } else {
       ov.population = Math.max(0, (ov.population || 1) - 1);
       s.joinedVillage = null;

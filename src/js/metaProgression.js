@@ -145,6 +145,13 @@
     { id: 'mx-grave', cat: 'milestones', name: 'The First Grave', desc: 'Bury the village\u2019s first dead.', hint: 'Someone won\u2019t make it. Honor them.' },
     { id: 'mx-win', cat: 'milestones', name: 'A Story Worth Telling', desc: 'End a run with Haven standing.', hint: 'Finish a run. Leave a legend.' },
     { id: 'mx-death', cat: 'milestones', name: 'The Village Remembers', desc: 'End a run in death.', hint: 'Not every story ends standing.' },
+    // WHAT LOSS MEANS (Steve 2026-11-15): "If the player dies when not a
+    // part of a village, they also permadeath. Sounds like a good
+    // achievement to give." / "Just sad winners of a messed up game."
+    // (Exact wording is open: STEVE-ANSWERS 2026-11-15.)
+    { id: 'mx-lone', cat: 'milestones', name: 'Nobody’s Village', desc: 'Die outside every village, with no one to carry the Codex on. Permadeath.', hint: 'Not every bearer has a fire to be mourned at.' },
+    { id: 'mx-adopted', cat: 'milestones', name: 'The New Story', desc: 'Be voted into another village and make it your story.', hint: 'Cast out is not the end, if another fire opens a place.' },
+    { id: 'mx-sad', cat: 'milestones', name: 'Sad Winners', desc: 'Reach the end with the village alive and nothing won.', hint: 'Survive everything. See what that buys you.' },
     // style — ESOTERIC (rogue P1, V6-3): story-shaped feats. HOW you played,
     // not what you saw. Each fires from a real game event reading real
     // state — never RNG-gated outcome tables. Recognition only: the
@@ -442,6 +449,16 @@
       } else if (outcome === 'died' || outcome === 'village-lost') {
         s.legend.deaths++;
         this.metaUnlock('mx-death');
+      } else if (outcome === 'lone-death') {
+        // permadeath outside any village (ledger.js loneDeathEnd)
+        s.legend.deaths++;
+        this.metaUnlock('mx-death');
+        this.metaUnlock('mx-lone');
+        this._metaCommit();
+      } else if (outcome === 'sad-winners') {
+        // the village lived and won nothing (table.js rock bottom)
+        this.metaUnlock('mx-sad');
+        this._metaCommit();
       } else this._metaCommit();
     },
     metaNoteSystemArrival() {
