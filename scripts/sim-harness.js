@@ -158,7 +158,23 @@ async function loadGame(opts) {
   // reproducibility. Reset per loadGame (closure counter); sweeps run
   // seeds sequentially, so no interleaving.
   let __clockCalls = 0;
-  Date.now = () => 1760400000000 + (__clockCalls++);
+  // VARIED LANDINGS (Steve 2026-11-15: "that starting randomization plus
+  // accounting for that locations seasonality should allow for a lot of
+  // natural replayability"). Opt-in (opts.landing === 'varied' or
+  // SIM_LANDING=varied): the seed picks the landing region among playable
+  // regions and the start date within the year, from its own stream, so the
+  // game's RNG is untouched. Off by default: every pinned panel keeps its
+  // one woodland-fall landing.
+  const __landing = opts.landing || process.env.SIM_LANDING || 'fixed';
+  if (__landing !== 'fixed' && __landing !== 'varied') throw Error('landing must be fixed or varied: ' + __landing);
+  // mixed so adjacent seeds do not draw correlated landings
+  let __lh = Math.imul((seed ^ 0x51ed) >>> 0, 2654435761) >>> 0;
+  __lh = (__lh ^ (__lh >>> 16)) >>> 0;
+  const __landRng = mulberry32(__lh);
+  __landRng();
+  const __clockBase = 1760400000000 + (__landing === 'varied' ? Math.floor(__landRng() * 365) * 86400000 : 0);
+  const __regionDraw = __landRng();
+  Date.now = () => __clockBase + (__clockCalls++);
 
   global.fetch = (f) => Promise.resolve({
     ok: true, status: 200,
@@ -256,7 +272,14 @@ async function loadGame(opts) {
   if (SIMOPT) applySimOpt(G);
 
   await G.init();
-  return { Game: G, manifest: manifest(seed, mode), loadFails };
+  const man = manifest(seed, mode);
+  if (__landing === 'varied') {
+    const pool = (G.playableRegions ? G.playableRegions() : []).filter(r => (r.landingVariants || []).length);
+    if (!pool.length) throw Error('varied landing: no playable regions');
+    G.debugRegion = pool[Math.floor(__regionDraw * pool.length)].id;
+    man.landing = { mode: 'varied', region: G.debugRegion, startMs: __clockBase };
+  }
+  return { Game: G, manifest: man, loadFails };
 }
 
 // Standard new-game setup shared by sims: generate roster, start, depart.
