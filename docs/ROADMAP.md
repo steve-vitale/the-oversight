@@ -69,12 +69,36 @@ are proposed targets, not Steve rulings.
 Working rule: land a game change, then measure it once on the scorecard. No
 new diagnostic policy or evidence round without a game change it judges.
 
+### Status (2026-11-15)
+
+All seven lanes of phases 2-6 plus the second wave are merged on the
+branch. Since then:
+- Full check green for the first time since ~2026-10-23 (1105/1105; it
+  failed 305 on origin/master too: old scripts' module lists predated
+  text.js and other modules). 47 quarantined with reasons, then all 12
+  "possible game bug" quarantines traced to stale tests or deliberate design
+  changes and lifted.
+- Game fixes: deed heals voided field-fight wound settlements (invalidated
+  the balance panel); villagers wore keepsakes as hats; the survival floor
+  had dropped fear-driven caution; the villager brain log pushed saves
+  toward the ~5 MB browser quota.
+- Bot fix: the reference bot forfeited every turn at the walled Haven
+  board (monster deaths 47 -> 10 on 16 seeds).
+- Scorecard, 64 holdout seeds: reference and capable win 84% (above band);
+  first bearer alive at day 60 30-47% (target 70%); dark wins and the full
+  seat met on reference; gods 4-5 of 8. evidence/2026-11-15/scorecard-holdout64.md.
+- Open calls for Steve: docs/OPEN-QUESTIONS.md Q5-Q15.
+
+Next: re-measure the 64-seed holdout with the reference fix; the remaining
+first-bearer deaths (strangers, thirst, starvation, the night) and the
+Q11/Q12 raider and Haven-flee calls; the win rate above band.
+
 ### Owed before any of this merges to master
 
-- A real observer-neutral balance proof (scripts/balance-proof-update.js) and
-  fresh phone-frame receipts. Both were already stale on dcae77800.
-- 64-seed holdouts for the survival floor and for each merged lane.
+- Done 2026-11-15: observer-neutral balance proof and phone-frame receipts
+  refreshed on the current tree; 64-seed holdout scorecard.
 - A recorded human playthrough. None exists after 2026-11-02.
+- Physical iOS/Android, installed-update and offline gates (RELEASE-CANDIDATE.md).
 
 ## Older entries (superseded by the plan above)
 
