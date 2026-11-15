@@ -61,7 +61,7 @@ async function setup(seed) {
     'src/js/carexplore.js', 'src/js/justice.js', 'src/js/food.js',
     'src/js/betrayal.js', 'src/js/corpses.js', 'src/js/corruption.js',
     'src/js/lifeseed.js', 'src/js/progression.js', 'src/js/waveLedger.js',
-    'src/js/feastBuff.js', 'src/js/ledger.js', 'src/js/abilityActions.js',
+    'src/js/feastBuff.js', 'src/js/ledger.js', 'src/js/fallen-memorial.js', 'src/js/abilityActions.js',
     'src/js/monsterBehaviors.js', 'src/js/partyTactics.js',
     'src/js/sigW3a.js', 'src/js/statusEffects.js', 'src/js/sigW3b.js',
     'src/js/metaProgression.js', 'src/js/sigW3c.js',
