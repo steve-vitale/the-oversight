@@ -75,7 +75,31 @@ function buildLesserSeat() {
   Game.state.scholar.prog = Game.state.scholar.prog || {};
   Game.state.scholar.prog.feastSurgeUsed = true;              // scaffold (real: combat feast use)
   Game.state.scholar.day = 90;
+  rigLadder(12, 72); // LADDER leg 2: Village Standing peak (lesser bar)
   return Game.tableSeat();
+}
+
+// LADDER leg 2 (23c19c927, 2026-11-08, [needs-eyes]): tableSeat() now also
+// prices the ladder — the LESSER seat needs ladder PEAK stage >= Village
+// (12 counted points), the FULL seat needs PEAK >= National (40) AND a
+// delivered capstone. This test predates the ladder, so its scaffolds never
+// built any ladder standing and both seats priced 'none'. Rig the ladder
+// through its real feeds, the same way scripts/test-ladder-seat-20261108.js
+// does: a wave-ledger fight total plus the scholar's field-track XP, with
+// every track zeroed first so the counted total is exact.
+function rigLadder(fightPoints, fieldXp) {
+  const T = ['combat', 'field', 'social', 'craft', 'strange'];
+  const pt = Game.playerTracks();
+  for (const t of T) pt[t].xp = 0;
+  for (const vid of ((Game.state.village || {}).roster || [])) {
+    if (!vid || vid === Game.villagerId) continue;
+    const vp = Game.vpOf ? Game.vpOf(vid) : null;
+    if (vp && vp.dead) continue;
+    const x = Game.npcXp(vid);
+    for (const t of T) x[t] = 0;
+  }
+  Game.state.waveLedger = { 3: { points: fightPoints, perType: {}, perTypeX: {} } };
+  pt.field.xp = fieldXp;
 }
 
 function resetArc() {
@@ -102,6 +126,7 @@ function resetArc() {
 
   console.log('— lesser-seat bar is met —');
   const seat = buildLesserSeat();
+  ok(Game.ladderPeakStage() === 1, 'ladder rig reaches Village Standing (peak 1)', 'peak ' + Game.ladderPeakStage() + ' — ' + Game.ladderLine());
   ok(seat.seat === 'lesser', 'tableSeat() prices the lesser seat', 'got ' + seat.seat);
   ok(Game.deedGateReady().ok === false, 'full gate still NOT met (control)', JSON.stringify(Game.deedGateReady()));
 
@@ -134,6 +159,14 @@ function resetArc() {
   Game.deedState().contestsSurvived = 3;
   Game.fireCrisis('schism');
   Game.state.scholar.integration = 85; // stage 3
+  // LADDER leg 2: the full seat needs National peak (40 counted) AND a
+  // delivered capstone. The capstone record is set directly, as in
+  // test-ladder-seat-20261108.js (real feed: ladderDeliverCapstone).
+  rigLadder(48, 192);
+  ok(Game.ladderPeakStage() >= 3, 'ladder rig reaches National Standing (peak 3)', 'peak ' + Game.ladderPeakStage() + ' — ' + Game.ladderLine());
+  const seatNoCap = Game.tableSeat();
+  ok(seatNoCap.seat === 'lesser', 'full bar WITHOUT a capstone still prices only the lesser seat (control)', 'got ' + seatNoCap.seat);
+  Game.progState().ladderCapstone = 'trade_charter';
   const seatF = Game.tableSeat();
   ok(seatF.seat === 'full', 'full bar prices the full seat', 'got ' + seatF.seat);
   Game.checkArc();
