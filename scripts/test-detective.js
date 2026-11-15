@@ -73,7 +73,10 @@ function ok(name, cond) {
   ok('scenario role is juror', mc.playerRole === 'juror');
   ok('scenario case has cover story', typeof mc.coverStory === 'string');
   ok('scenario seeded witnesses', Array.isArray((bs.plots.find(p => p.id === mc.plotId) || {}).witnesses));
-  const bystander = (Game.state.village.roster || []).find(id => id !== Game.villagerId && !mc.accused.includes(id));
+  // The juror tools are verbal: a bystander with no shared words (and no
+  // interpreter) correctly gets none, so pick one the player can talk to.
+  const canTalk = (id) => { Game.startConvo(id); const cv = Game.convoGet(id); return !(cv.thread === 'nonverbal' && !cv.interpreter); };
+  const bystander = (Game.state.village.roster || []).find(id => id !== Game.villagerId && !mc.accused.includes(id) && canTalk(id));
   Game.startConvo(bystander);
   const ch = Game.betrayalChoices(bystander) || [];
   const ids = ch.map(x => x.id);
