@@ -124,6 +124,15 @@
 //        fire, and bearers on the wires died of thirst beside Haven.
 //    R38 the seat: under half health with a living villager the Table
 //        scores higher than nobody, send them; else sit yourself.
+//   STAGES (2026-11-15, stage beats)
+//    R43 a stage choice at Haven: a strong village (8+ people, bearer at 70%+,
+//        8,000 kcal in the pantry) takes the option whose text promises a
+//        second headliner or a doubled prize; otherwise the option that says
+//        fewer things roam; otherwise the first it can pay for.
+//    R44 a headliner the Haven panel lists: hunt it when fit for the field
+//        and it is within four nodes, if its wave is 3 or lower or the
+//        village has already killed something of its wave (the panel and
+//        the kill record say so). Once a day part.
 //
 // Deliberately NOT played (declared, not forgotten): raiding another village
 // and intimidating a villager (the reference player is a good-faith player;
@@ -136,7 +145,7 @@
 // Counters: ctx.ref* (referenceSummary). Errors: ctx.capErrors via note(),
 // so they surface in policyDiagnostics next to capable's.
 'use strict';
-const { capable, stepToward } = require('./capable');
+const { capable, stepToward, walkAndFight } = require('./capable');
 const C = require('./competent');
 
 function bump(ctx, k, n) { ctx[k] = (ctx[k] || 0) + (n == null ? 1 : n); }
@@ -1054,7 +1063,7 @@ function widerWorld(Game, ctx) {
   });
 }
 
-// R44 Pull your weight. The village notices a drain: gossip at day 3 of a
+// R45 Pull your weight. The village notices a drain: gossip at day 3 of a
 // sustained net take, a warning to your face at day 7, a vote at day 12
 // (game.js freeload). Exile is permadeath for a bearer who then dies outside
 // any village (Steve 2026-11-15), and the reference bot used to ignore the
@@ -1072,6 +1081,48 @@ function pullYourWeight(Game, ctx) {
   if (gave) bump(ctx, 'refFreeloadGifts');
   ctx._lastGiveDay = gave ? ((Game.state.scholar || {}).day || 0) : (ctx._lastGiveDay || 0) - 3; // forage next if nothing to give
   return true;
+}
+
+// R43 stage choices (the Haven panel's ◈ buttons).
+function stageChoices(Game, ctx) {
+  if (!has(Game, 'stageChoicesOpen') || !has(Game, 'answerStageChoice') || busy(Game)) return;
+  const strong = livingRoster(Game).length >= 8 && hpFrac(Game) >= 0.7 && pantryKcal(Game) >= 8000;
+  for (const c of (Game.stageChoicesOpen() || [])) {
+    const ok = (c.options || []).filter(o => o && o.ok);
+    if (!ok.length) continue;
+    const bold = ok.find(o => /second headliner|prize doubles|pays double/i.test(o.desc || ''));
+    const safe = ok.find(o => /fewer things roam/i.test(o.desc || ''));
+    const pick = (strong && bold) || safe || ok[0];
+    const r = Game.answerStageChoice(c.stage, pick.id);
+    if (r && r.ok) { bump(ctx, 'refStageChoices'); bumpMap(ctx, 'refStageChoiceById', c.stage + ':' + pick.id); }
+  }
+}
+// R44 hunt a listed headliner.
+function huntHeadliner(Game, ctx) {
+  if (!has(Game, 'stageHeadliners') || !walkAndFight || busy(Game)) return;
+  if (!fitForField(Game)) return;
+  const hls = Game.stageHeadliners() || [];
+  if (!hls.length) return;
+  const killedWave = {};
+  for (const k of ((Game.state || {}).waveKillLog || [])) if (k && k.w) killedWave[k.w] = 1;
+  const px = Game.map.px, py = Game.map.py;
+  const cands = [];
+  for (const h of hls) {
+    const md = ((Game.data || {}).monsters || []).find(d => d && d.id === h.mid);
+    const w = (md && md.wave) || 1;
+    if (w > 3 && !killedWave[w]) continue;
+    const m = (Game.worldMonsters() || []).find(x => x && x.headliner === h.hlId);
+    if (!m) continue;
+    const dist = Math.abs(m.tx - px) + Math.abs(m.ty - py);
+    if (dist > 4) continue;
+    cands.push({ m, dist, w });
+  }
+  if (!cands.length) return;
+  cands.sort((a, b) => (a.dist - b.dist) || (a.w - b.w));
+  if (!oncePer(ctx, 'headliner', day(Game) + ':' + Game.dayPart)) return;
+  bump(ctx, 'refHeadlinerSorties');
+  const r = walkAndFight(Game, ctx, cands[0].m);
+  if (r === 'noticed' || (r && r.fighting)) { bump(ctx, 'refHeadlinerFights'); bumpMap(ctx, 'refHeadlinerById', cands[0].m.id); }
 }
 
 // R42 bedtime: the night costs about half the bearer's water. Whatever the
@@ -1119,6 +1170,9 @@ const reference = Object.assign({}, capable, {
     guard(ctx, 'favorRoad', () => favorRoad(Game, ctx));
     if (inFight(Game) || Game.over) return;
     guard(ctx, 'huntOnSight', () => huntOnSight(Game, ctx));
+    if (inFight(Game) || Game.over) return;
+    guard(ctx, 'huntHeadliner', () => huntHeadliner(Game, ctx));
+    if (inFight(Game) || Game.over) return; // the harness drives the fight next
     guard(ctx, 'fishHere', () => fishHere(Game, ctx));
     guard(ctx, 'lookClosely', () => lookClosely(Game, ctx));
     guard(ctx, 'campWork', () => campWork(Game, ctx));
@@ -1141,6 +1195,7 @@ const reference = Object.assign({}, capable, {
     guard(ctx, 'tendTheSick', () => tendTheSick(Game, ctx));
     guard(ctx, 'tendThePeople', () => tendThePeople(Game, ctx));
     guard(ctx, 'widerWorld', () => widerWorld(Game, ctx));
+    if (atHaven(Game)) guard(ctx, 'stageChoices', () => stageChoices(Game, ctx));
     guard(ctx, 'favorRoad', () => favorRoad(Game, ctx));
     guard(ctx, 'pullYourWeight', () => pullYourWeight(Game, ctx));
     guard(ctx, 'answerBeats', () => answerBeats(Game, ctx)); // what the day's last hours opened
@@ -1156,4 +1211,4 @@ function referenceSummary(ctx) {
   return out;
 }
 
-module.exports = { reference, pullYourWeight, referenceSummary, answerBeats, favorRoad, huntOnSight, fishHere, campWork, staffTheIdle, learnTheBag, readBooks, lookClosely, poolKnowledge, useThePack, wearFinds, makeTools, tendTheSick, quietAbilities, fightVerbs, tendThePeople, widerWorld, buildAnswer };
+module.exports = { reference, referenceSummary, answerBeats, favorRoad, huntOnSight, fishHere, campWork, staffTheIdle, learnTheBag, readBooks, lookClosely, poolKnowledge, useThePack, wearFinds, makeTools, tendTheSick, quietAbilities, fightVerbs, tendThePeople, widerWorld, buildAnswer, stageChoices, huntHeadliner, pullYourWeight };

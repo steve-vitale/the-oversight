@@ -188,7 +188,7 @@ function fightGame(foes, allies, hp) {
   T.ok('control: with a reachable edge it still walks out', open.calls.some(c => /^move:/.test(c)) || open.calls.some(c => /^exit:/.test(c)), JSON.stringify(open.calls));
 }
 
-// ---- R44 pull your weight: answer the freeloader talk before the vote ----
+// ---- R45 pull your weight: answer the freeloader talk before the vote ----
 {
   const food = () => ({ itemId: 'jerky', name: 'Jerky', kcalEach: 400, units: 10, foodState: 'preserved' });
   const make = (stage) => {
@@ -202,12 +202,12 @@ function fightGame(foes, allies, hp) {
     return G;
   };
   const warned = make(1), wctx = {};
-  T.ok('R44: warned for freeloading, the bearer gives the pack surplus to the pantry', R.pullYourWeight(warned, wctx) === true && warned.calls.some(c => /^donate:/.test(c)), JSON.stringify(warned.calls));
-  T.ok('R44: ...keeping a day\'s eating back', warned.state.scholar.inventory.reduce((t, i) => t + i.kcalEach * i.units, 0) >= 1500);
+  T.ok('R45: warned for freeloading, the bearer gives the pack surplus to the pantry', R.pullYourWeight(warned, wctx) === true && warned.calls.some(c => /^donate:/.test(c)), JSON.stringify(warned.calls));
+  T.ok('R45: ...keeping a day\'s eating back', warned.state.scholar.inventory.reduce((t, i) => t + i.kcalEach * i.units, 0) >= 1500);
   const quiet = make(null);
-  T.ok('R44 control: no talk, no forced gifts', R.pullYourWeight(quiet, {}) === false && !quiet.calls.some(c => /^donate:/.test(c)));
+  T.ok('R45 control: no talk, no forced gifts', R.pullYourWeight(quiet, {}) === false && !quiet.calls.some(c => /^donate:/.test(c)));
   const voted = make(3);
-  T.ok('R44: after the vote there is nothing left to answer', R.pullYourWeight(voted, {}) === false);
+  T.ok('R45: after the vote there is nothing left to answer', R.pullYourWeight(voted, {}) === false);
 }
 
 // ---- R14 favors: done on the spot when the game says ready ----

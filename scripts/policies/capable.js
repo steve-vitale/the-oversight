@@ -1195,46 +1195,62 @@ function deedHunt(Game, ctx) {
     if (!goal) { bump(ctx, 'capHuntNoTarget'); return; }
     const tg = cands[0];
     bump(ctx, 'capHuntSorties');
-    if (Game.map.px !== tg.m.tx || Game.map.py !== tg.m.ty) C.walkTo(Game, tg.m.tx, tg.m.ty);
-    if (Game.tbfight && !Game.tbfight.over) { ctx._capHuntAway = 1; bump(ctx, 'capHuntAmbushed'); return; } // something found us first
-    if (Game.map.px !== tg.m.tx || Game.map.py !== tg.m.ty) { bump(ctx, 'capHuntUnreached'); return; }
-    const here = Game.playerMonster ? Game.playerMonster() : Game.monsterAt(Game.map.px, Game.map.py);
-    if (!here) { bump(ctx, 'capHuntGone'); return; }
+    const r = walkAndFight(Game, ctx, tg.m, () => { ctx._capFeastCommit = goal === 'feast'; });
+    if (r === 'ambushed') { ctx._capHuntAway = 1; bump(ctx, 'capHuntAmbushed'); return; }
+    if (r === 'unreached-node') { bump(ctx, 'capHuntUnreached'); return; }
+    if (r === 'gone') { bump(ctx, 'capHuntGone'); return; }
     ctx._capHuntAway = 1;
-    ctx._capFeastCommit = goal === 'feast';
-    // WALK CLOSER, THEN FIGHT — the phone's flow (app.js walkCloser +
-    // the cell popup's "Fight", offered only within 1 square). A monster
-    // with no grid position is not approached (startCombat would stack
-    // everyone on one tile).
-    if (here.mx == null || here.my == null) { bump(ctx, 'capHuntNoPos'); ctx._capFeastCommit = false; return; }
-    const sx = () => (Game.state.scholar.mx != null ? Game.state.scholar.mx : 4), sy = () => (Game.state.scholar.my != null ? Game.state.scholar.my : 4);
-    const near = () => Math.max(Math.abs(here.mx - sx()), Math.abs(here.my - sy())) <= 1;
-    if (!near()) {
-      let best = null, bd = 1e9;
-      try {
-        const detail = Game.genDetail(Game.map.px, Game.map.py);
-        for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-          const nx = here.mx + dx, ny = here.my + dy;
-          if (nx < 0 || nx > 8 || ny < 0 || ny > 8) continue;
-          if (Game.cellProps(detail[ny][nx]).blocks) continue;
-          const pth = Game.findPath(sx(), sy(), nx, ny);
-          if (pth && pth.length && pth.length < bd) { bd = pth.length; best = [nx, ny]; }
-        }
-      } catch (e) { note(ctx, 'hunt approach: ' + e.message); }
-      const path = best ? Game.beginPathWalk(best[0], best[1]) : null;
-      for (const st of (path || [])) {
-        if (Game.over || (Game.tbfight && !Game.tbfight.over)) break;
-        if (!Game.pathStep(st[0], st[1])) break;
-      }
-    }
-    if (Game.tbfight && !Game.tbfight.over) { bump(ctx, 'capHuntNoticed'); bump(ctx, goal === 'feast' ? 'capHuntFeastFights' : 'capHuntWaveFights'); return; } // it came to us
-    if (!near()) { bump(ctx, 'capHuntUnreached'); ctx._capFeastCommit = false; return; }
-    Game.startCombat(here.id);
-    if (Game.tbfight && !Game.tbfight.over) {
+    if (r === 'nopos') { bump(ctx, 'capHuntNoPos'); ctx._capFeastCommit = false; return; }
+    if (r === 'noticed') { bump(ctx, 'capHuntNoticed'); bump(ctx, goal === 'feast' ? 'capHuntFeastFights' : 'capHuntWaveFights'); return; }
+    if (r === 'unreached') { bump(ctx, 'capHuntUnreached'); ctx._capFeastCommit = false; return; }
+    if (r && r.fighting) {
       bump(ctx, goal === 'feast' ? 'capHuntFeastFights' : 'capHuntWaveFights');
-      bumpMap(ctx, 'capHuntById', here.id);
+      bumpMap(ctx, 'capHuntById', r.id);
     }
   } catch (e) { note(ctx, 'deedHunt: ' + e.message); }
+}
+// walkAndFight(Game, ctx, m, onArrive): walk to world monster m's node,
+// walk closer on the grid, then press Fight — the phone's flow (app.js
+// walkCloser + the cell popup's "Fight", offered only within 1 square).
+// Shared by deedHunt and the reference bot's headliner hunt (2026-11-15);
+// the steps and their order are deedHunt's, unchanged. Returns a status:
+// 'ambushed' | 'unreached-node' | 'gone' | 'nopos' | 'noticed' |
+// 'unreached' | { fighting: bool, id }. onArrive runs once the target is
+// on our node, before the approach (deedHunt arms its feast commit there).
+function walkAndFight(Game, ctx, m, onArrive) {
+  if (Game.map.px !== m.tx || Game.map.py !== m.ty) C.walkTo(Game, m.tx, m.ty);
+  if (Game.tbfight && !Game.tbfight.over) return 'ambushed'; // something found us first
+  if (Game.map.px !== m.tx || Game.map.py !== m.ty) return 'unreached-node';
+  const here = Game.playerMonster ? Game.playerMonster() : Game.monsterAt(Game.map.px, Game.map.py);
+  if (!here) return 'gone';
+  if (onArrive) onArrive(here);
+  // A monster with no grid position is not approached (startCombat would
+  // stack everyone on one tile).
+  if (here.mx == null || here.my == null) return 'nopos';
+  const sx = () => (Game.state.scholar.mx != null ? Game.state.scholar.mx : 4), sy = () => (Game.state.scholar.my != null ? Game.state.scholar.my : 4);
+  const near = () => Math.max(Math.abs(here.mx - sx()), Math.abs(here.my - sy())) <= 1;
+  if (!near()) {
+    let best = null, bd = 1e9;
+    try {
+      const detail = Game.genDetail(Game.map.px, Game.map.py);
+      for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const nx = here.mx + dx, ny = here.my + dy;
+        if (nx < 0 || nx > 8 || ny < 0 || ny > 8) continue;
+        if (Game.cellProps(detail[ny][nx]).blocks) continue;
+        const pth = Game.findPath(sx(), sy(), nx, ny);
+        if (pth && pth.length && pth.length < bd) { bd = pth.length; best = [nx, ny]; }
+      }
+    } catch (e) { note(ctx, 'hunt approach: ' + e.message); }
+    const path = best ? Game.beginPathWalk(best[0], best[1]) : null;
+    for (const st of (path || [])) {
+      if (Game.over || (Game.tbfight && !Game.tbfight.over)) break;
+      if (!Game.pathStep(st[0], st[1])) break;
+    }
+  }
+  if (Game.tbfight && !Game.tbfight.over) return 'noticed'; // it came to us
+  if (!near()) return 'unreached';
+  Game.startCombat(here.id);
+  return { fighting: !!(Game.tbfight && !Game.tbfight.over), id: here.id };
 }
 
 // FINISH THE FIGHT BEFORE BED: a fight that starts during the daily round
@@ -1305,4 +1321,4 @@ function capableSummary(ctx) {
   return out;
 }
 
-module.exports = { capable, capableSummary, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, ACTION_PLAN, SIG_PREF };
+module.exports = { capable, capableSummary, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF };
