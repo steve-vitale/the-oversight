@@ -48,7 +48,7 @@ const BEFORE = !!process.env.BEFORE;
 const SEED = parseInt(process.env.SEED || '20261010', 10);
 
 // Files this run changes. BEFORE mode loads them from git HEAD.
-const PRE = ['src/js/game.js', 'src/js/hierarchy.js', 'src/js/storage.js', 'src/js/justice.js', 'src/js/food.js', 'src/js/app.js'];
+const PRE = ['src/js/text.js', 'src/js/game.js', 'src/js/hierarchy.js', 'src/js/storage.js', 'src/js/justice.js', 'src/js/food.js', 'src/js/app.js'];
 if (BEFORE) {
   for (const f of PRE) {
     execSync(`git show HEAD:${f} > /tmp/bf10d-before-${path.basename(f)}`, { cwd: ROOT });
@@ -261,7 +261,7 @@ function eatAllPack() {
 
 // ---------- D3: dead reference scan ----------
 (function () {
-  const all = ['src/js/game.js', 'src/js/food.js', 'src/js/storage.js', 'src/js/justice.js',
+  const all = ['src/js/text.js', 'src/js/game.js', 'src/js/food.js', 'src/js/storage.js', 'src/js/justice.js',
     'src/js/hierarchy.js', 'src/js/comms.js', 'src/js/betrayal.js', 'src/js/app.js',
     'src/js/corpses.js', 'src/js/abilityActions.js', 'src/js/carexplore.js']
     .map(f => srcOf(f)).join('\n');

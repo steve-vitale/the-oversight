@@ -36,7 +36,7 @@ function mulberry32(a) {
 Math.random = mulberry32(20261012);
 ['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
  'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
- 'src/js/game.js', 'src/js/encounters.js', 'src/js/food.js', 'src/js/conversation.js',
+ 'src/js/text.js', 'src/js/game.js', 'src/js/encounters.js', 'src/js/food.js', 'src/js/conversation.js',
  'src/js/convo-beats.js', 'src/js/convo-dialogue.js', 'src/js/convo-wants.js',
  'src/js/convo-mood.js', 'src/js/journal.js', 'src/js/party.js',
  'src/js/truth.js', 'src/js/storage.js', 'src/js/perceive.js', 'src/js/carexplore.js',

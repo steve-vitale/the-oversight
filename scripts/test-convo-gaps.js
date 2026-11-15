@@ -45,7 +45,7 @@ const files = [
   'src/js/engine/day.js',
   'src/js/engine/forage.js',
   'src/js/engine/combat.js',
-  'src/js/game.js',
+  'src/js/text.js', 'src/js/game.js',
   'src/js/encounters.js',
   'src/js/conversation.js',
   'src/js/convo-mood.js',

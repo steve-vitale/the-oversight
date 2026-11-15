@@ -9,7 +9,7 @@ const path = require('path');
 const SEED = parseInt(process.env.SEED || process.argv[2] || '7', 10);
 const BEFORE = !!process.env.BEFORE;
 const ROOT = path.join(__dirname, '..');
-const PRE = ['src/js/game.js', 'src/js/storage.js']; // files this run changes (BEFORE evals HEAD copies)
+const PRE = ['src/js/text.js', 'src/js/game.js', 'src/js/storage.js']; // files this run changes (BEFORE evals HEAD copies)
 if (BEFORE) {
   const { execSync } = require('child_process');
   for (const f of PRE) execSync(`git show HEAD:${f} > /tmp/bksr1-before-${path.basename(f)}`, { cwd: ROOT });

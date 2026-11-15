@@ -27,7 +27,7 @@ const { execSync } = require('child_process');
 const ROOT = path.join(__dirname, '..');
 const BEFORE = !!process.env.BEFORE;
 
-const PRE = ['src/js/game.js', 'src/js/food.js', 'src/js/statusEffects.js'];
+const PRE = ['src/js/text.js', 'src/js/game.js', 'src/js/food.js', 'src/js/statusEffects.js'];
 if (BEFORE) {
   for (const f of PRE) {
     execSync(`git show HEAD:${f} > /tmp/disbreak-before-${path.basename(f)}`, { cwd: ROOT });
@@ -78,7 +78,7 @@ reseed(parseInt(process.env.SEED || '20261009', 10) || 20261009);
 global.window = global;
 const FILES = ['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
   'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
-  'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js',
+  'src/js/text.js', 'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js',
   'src/js/convo-mood.js', 'src/js/convoTopics.js', 'src/js/convo-wants.js', 'src/js/convo-dialogue.js',
   'src/js/convo-beats.js', 'src/js/convo-scene.js', 'src/js/examine.js', 'src/js/equipment.js',
   'src/js/journal.js', 'src/js/party.js', 'src/js/party-formal.js', 'src/js/truth.js',
