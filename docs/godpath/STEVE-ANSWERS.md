@@ -7,6 +7,58 @@ verbatim.
 
 ---
 
+## 2026-11-14 (plan, draft, cleanup)
+
+Said directly in the planning session of 2026-11-14:
+
+**Q: Should the scaffold-to-finished plan replace the ROADMAP ordering?**
+**A:** "Replace it" (chosen from the options offered). Breadth stays frozen;
+depth work is unfrozen. See `docs/ROADMAP.md`.
+
+**Q: How far should the ability draft change?**
+**A:** "Real draft" (chosen from the options offered): offers from the whole
+eligible pool with rarity weights and a bias toward what you hold, with
+limited rerolls and banishes paid in food.
+
+**On winnability:** "It's not consistently winnable." Also: "Continue all
+according to plan, work until completion. In parallel where possible."
+
+## 2026-10-22 to 2026-11-13 (rulings recorded elsewhere, gathered here)
+
+Each line is a quote as another repo file records it, with that file. They
+were law already; this section only puts them where agents are told to look.
+
+- **No pity timers** (2026-10-22): "No pity, that's why we have skills that
+  can be improved. Knowledge is the pity system." `docs/DECISIONS.md:1052`
+- **Village, not villager** (2026-10-23): "It's about the village not the
+  villager." Rejects bearer-only special cases. `docs/DECISIONS.md:1062`
+- **Dead gossip is a bug** (2026-10-23): "Gossip that never surfaces ever is
+  an issue somewhere." `docs/DECISIONS.md:1066`
+- **No protection at the Table** (2026-10-27): "idk why they need protection
+  at the endgame table". `docs/steve-call-decision-pack-20261024.md:57`
+- **One villager brain** (2026-11-06): "Make sure all our intelligence
+  systems are coherent and in one spot. These aren't separate systems but
+  building one villager brain that prioritizes based on who that person is
+  and the people and things around them they interact with." and "Address
+  all villager intelligence gaps." `docs/VILLAGER-BRAIN.md:12-16`
+- **Arena mirror** (2026-11-07, a lean): "Probably cap mirror for arenas."
+  `evidence/2026-11-07/sim-mirrorcap-prereg.md:5`
+- **The Standing ladder** (2026-11-07): "Yes build it and test it".
+  `evidence/2026-11-10/sim-capstoneready-b-prereg.md:6`
+- **Radiation** (2026-11-08): "There must be a cure for the radiation, not
+  just handing the pellet off." `evidence/2026-11-08/sim-pellet-rads-prereg.md:30`
+- **Reconcile** (2026-11-10): "get things reconciled and merged".
+  `evidence/2026-11-10/reconcile-divergence.md:3`
+- **Coverage** (2026-11-10): "Measure all so we can improve…" (the record
+  continues past this line). `evidence/2026-11-10/sim-cookfirst-a-prereg.md:3`
+- **Mirror panel** (2026-11-13): "Test a geared scholar first."
+  `evidence/2026-11-13/sim-mirrorcap-panel3-geared-prereg.md:19`
+
+Rulings from this period that exist only as paraphrase (path choice is
+player-only, monsters don't flee, an offered seat doesn't withdraw, medics
+can cure, the scholar counts as a villager for the veteran bar) are **not**
+copied here. Per AGENTS.md a paraphrase is not law; ask Steve.
+
 ## 2026-11-07 (alien players: twelve meddlers, not contestants)
 
 On what alien players are — meddlers, not contest opponents:
