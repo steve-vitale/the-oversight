@@ -239,7 +239,7 @@ function fightGame(foes, allies, hp) {
   R.answerBeats(G, ctx);
   T.ok('a throwing game function is named in the policy errors', ctx.refErrorCount === 1 && /beg exploded/.test((ctx.capErrors || [])[0]));
 }
-// ---- R43 accessories that act ----
+// ---- R48 accessories that act ----
 {
   const mk = (rules) => {
     const G = game();
@@ -252,13 +252,13 @@ function fightGame(foes, allies, hp) {
   const G = mk([{ id: 'r', req: { item: 'seal' } }]);
   R.wearAccessories(G, {});
   const worn = Object.values(G.state.scholar.equipped).map(i => i.itemId).sort().join(',');
-  T.ok('R43: a triggered or gear-gated accessory is worn; a plain charm is not', worn === 'idol,seal', worn);
+  T.ok('R48: a triggered or gear-gated accessory is worn; a plain charm is not', worn === 'idol,seal', worn);
   const G2 = mk([]);
   G2.state.scholar.equipped = { acc1: { itemId: 'k1' }, acc2: { itemId: 'k2' }, acc3: { itemId: 'k3' }, acc4: { itemId: 'k4' } };
   R.wearAccessories(G2, {});
-  T.ok('R43: four full slots, nothing taken off', G2.calls.filter(c => /^wear/.test(c)).length === 0);
+  T.ok('R48: four full slots, nothing taken off', G2.calls.filter(c => /^wear/.test(c)).length === 0);
 }
-// ---- R44 a build-read reply ----
+// ---- R49 a build-read reply ----
 {
   const mk = (offered) => {
     const G = game();
@@ -272,9 +272,9 @@ function fightGame(foes, allies, hp) {
     return G;
   };
   const G = mk(true); R.readTheRoom(G, {});
-  T.ok('R44: the reply the menu offers is given, then the bearer leaves', G.calls.indexOf('turn:a,build:convo_mend') >= 0 && G.calls.some(c => /^end:a/.test(c)), G.calls.join(' '));
+  T.ok('R49: the reply the menu offers is given, then the bearer leaves', G.calls.indexOf('turn:a,build:convo_mend') >= 0 && G.calls.some(c => /^end:a/.test(c)), G.calls.join(' '));
   const G2 = mk(false); const c2 = {}; R.readTheRoom(G2, c2);
-  T.ok('R44: a reply the menu does not offer is never forced', !G2.calls.some(c => /^turn:a,build/.test(c)) && c2.refBuildReplyNotOffered === 1);
+  T.ok('R49: a reply the menu does not offer is never forced', !G2.calls.some(c => /^turn:a,build/.test(c)) && c2.refBuildReplyNotOffered === 1);
 }
 // ---- absent functions: tolerated ----
 {
