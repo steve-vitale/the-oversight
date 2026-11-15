@@ -21,15 +21,17 @@ One data table, `src/data/difficulty-curve.json` (read by
 | Stranger (alien) encounter roll | apRollEncounter | x1 | 0.5 -> 1 -> 1.2 -> 1.4 -> 1.5 |
 | Villager daily production | villagerMealDay | x1 | 1.1 -> 1 -> 0.92 -> 0.85 -> 0.8 |
 | Population upkeep, kcal/day per living villager past 6 (x1.5 in the lean season) | villagePressure.js pressureDaily | none | 0 -> 0 -> 60 -> 120 -> 180 |
-| Season and place: food and water abundance (region base x season, e.g. woodland fall food 1.35, Sahel dry food 0.48 / water 0.39); applied to villager production, the player's forage yield and each water haul | villagePressure.js seasonAbundance | x1 | table in difficulty-curve.json pressure.abundance |
-| Severity of the scarce side of a season (plenty is never scaled) | seasonAbundance | none | 0.5 -> 0.8 -> 1 -> 1.1 -> 1.2 |
+| Season and place: food and water abundance (region base x season, e.g. woodland fall food 1.35, temperate winter food 0.85, Sahel dry food 0.48 / water 0.39); applied to villager production, the player's forage yield and each water haul | villagePressure.js seasonAbundance | x1 | table in difficulty-curve.json pressure.abundance |
+| Severity of the scarce side of a season (plenty is never scaled) | seasonAbundance | none | 0.5 -> 0.7 -> 0.85 -> 0.95 -> 1.0 |
 | Daily raid on a villager away from the Haven | villagePressure.js awayRaidTick | none | 0 -> 0 -> 10 -> 16 -> 22% |
 
 Overtime knobs still stack on top after day 90 (the tier deltas are kept).
 Pressure on big villages (Steve 2026-11-15, "I want all those pressures"):
 the upkeep, season and away-raid rows. Season and place (Steve 2026-11-15,
 "Season and location should introduce different pressures") make some
-starts plentiful and some barren. A season is lean when food is under 0.85; the lean season is announced 10 days ahead with the
+starts plentiful and some barren. Measured and tuned in
+`evidence/2026-11-15/village-pressure/README.md` (winter food 0.5 lost
+15/16 capable villages on the woodland start; 0.85 loses 8/16). A season is lean when food is under 0.85; the lean season is announced 10 days ahead with the
 stores and the mouths. An away raid is a real fieldFight settled through
 hurtVillager. Also: deeds with a `work` value in `tracks.json` count as
 pulling weight on the freeloader clock ("most activities should count
