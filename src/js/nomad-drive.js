@@ -115,8 +115,10 @@
   }
   function regionPool() {
     const land = (Game.state && Game.state.region) || 'na_eastern_woodlands';
-    const all = (Game.data && Array.isArray(Game.data.regions) ? Game.data.regions : []).map(r => r.id);
-    return (all.length ? all : []).filter(id => id !== land);
+    // Kin who "moved on" move to a region a road can reach: playable only
+    // (game.js regionPlayable). A stub region is never a destination.
+    const all = (typeof Game.playableRegions === 'function' ? Game.playableRegions() : []).map(r => r.id);
+    return all.filter(id => id !== land);
   }
 
   const drive = {

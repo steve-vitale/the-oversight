@@ -305,7 +305,9 @@ Passive on/off diagnostic controls also retain state/outcome/all23/RNG. Both
 natural company calls were explicit cancellations; no natural Join or kept
 night is established. Actual blockers include location and other work orders.
 Do not treat menu calls or prepared completion as natural feature viability.
-Snare repair, watch shift and joint foraging remain unavailable.
+Snare repair, watch shift and joint foraging remain unavailable. (Update
+2026-11-15: joint foraging is playable; snare repair and watch shift are no
+longer asked for. See the favour blocker below.)
 
 Codex's next bounded milestone is
 cultivated-food provenance through actual consumption: retain crop delivery,
@@ -2051,14 +2053,29 @@ Each item: **spec**, **done when**, and the **tool** that measures it.
 
 ### 6. Region systems that are scaffolded but not read yet
 - **Spec:** `docs/WORLD-REGIONS.md` §4 rows 6, 7, 18–20.
-- **Pieces:**
-  - temperature and heat/cold stress
-  - weather effects beyond clear, rain and cold
-  - water abundance
-  - the region challenge ("boss")
-  - monster variants
-  - tile skins
-  - the predator maul text ("bear" is hardcoded)
+- **Pieces (audited 2026-11-15, lane D; release-scope decision per piece):**
+  - temperature and heat/cold stress: **built and read.** `src/js/temperature.js`
+    derives a daily °C from each region's climate calendar and applies
+    hydration, forage, travel and exposure costs (heatstroke, frostbite).
+  - weather beyond clear, rain and cold: **built and read** in the same module
+    (heatwave, frost, snow, storm; forecasts are knowledge-gated).
+  - water abundance: **read through map generation** (`regions.json`
+    `gen.creeks` and `gen.wetlands` set how much water each land has). There
+    is no separate abundance meter, and none is promised.
+  - the region challenge ("boss"): **out of release scope.** `regions.json`
+    `challenge` is design data; no code reads it and no screen shows it, so
+    nothing tells a player it exists.
+  - monster variants: **out of release scope.** No variants exist; the
+    `biomes` lists on 66 monsters are unread. Regional wave-1 monsters come
+    from `regions.json` `monsters` and, since 2026-11-14, each has its own
+    moves (`scripts/godpath/test-regional-monster-moves.js`).
+  - tile skins: **out of release scope.** No skin data exists; every region
+    draws the 8 logical tile kinds with the shared art.
+  - the predator maul text: **fixed 2026-11-15.** The maul names the land's
+    own predator; only the bear keeps "four hundred pounds"
+    (`scripts/godpath/test-predator-maul-name.js`).
+  - stub regions: **hidden 2026-11-14.** No landing in, travel to, kin in or
+    mention of a `stub` region (`scripts/godpath/test-stub-regions-hidden.js`).
 
 ### 7. Item art gap
 - **Local regional coverage (2026-10-17, needs eyes):**82 regional plant
@@ -2196,11 +2213,13 @@ promises; specific favors cannot be kept by unrelated generic events. Native
 phone care and Continue are covered. Read CONVERSATIONS.md and
 `evidence/2026-10-20/favor-action-audit-r3.md` before extending this contract.
 
-Release blocker: creek hauling, shared snare repair, watch handover, overnight
-company and joint foraging still have authored requests without playable joint
-activities. The explanations disclose this gap; they do not close it. Each job
-needs an actual action, concrete target/time/resource rules, exact fulfillment,
-blocked-state explanation and native phone/Continue coverage before release.
+Release blocker, closed in code 2026-11-15 (lane D): creek hauling, joint
+foraging and overnight company are playable joint activities. Shared snare
+repair and watch handover had no activity, so NPCs no longer ask for them
+(`convoFavorAskable` in convo-wants.js; `scripts/godpath/test-favor-askable.js`).
+Old saves keep the no-penalty close for an already-accepted snare or watch
+favour. Still open before release: native phone and Continue receipts for the
+three playable favours on a physical device.
 The final319-conversation sample also retains non-favor semantic voice closers
 and story-offer callbacks that acknowledge Yes without delivering the story
 (seed23 Petra and seed2026 Nina at stage30). Those response contracts need a

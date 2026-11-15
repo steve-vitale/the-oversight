@@ -5,6 +5,7 @@
 //   - finaleCampaignPlace(titanId)
 //   - titanEntryGate(titanId)
 //   - finaleCampaign() / finaleReinforce() / finaleNodeReady()
+//   - finaleCampaignRestore() -> respawns the current march node's world piece when it is missing (dawn)
 //   - fiFinaleHeart(game, m) (MonsterBehaviorHooks — wraps sigW5 fiFinale)
 //   - tbFiRedPen() / tbFiLeakedScript() / tbFiBadNote() (crew-spoil buttons)
 //   - finaleCampaignButtons() (heart-fight combat buttons)
@@ -49,9 +50,18 @@
     try { return (titanSt().musters || {})[tid || 'finale'] || null; } catch (e) { return null; }
   }
 
+  // survivors(tid): every blade still marching: allied faces AND Haven's own
+  // committed (endgame-reach 2026-11-14). titanMusterReady has counted
+  // Haven's blades since 2026-10-13 ("HAVEN COUNTS") and the Network's march
+  // counts them; the finale's node floor (5) and heart floor (10) still
+  // counted allied faces only, so a march of 8 allies and 3 of Haven's own
+  // was refused at the heart as "8 blades".
   function survivors(tid) {
     var m = muster(tid);
-    return m ? (m.allies || []).length : 0;
+    if (!m) return 0;
+    var n = (m.allies || []).length;
+    try { if (Game.titanHavenBlades) n += Game.titanHavenBlades(m).length; } catch (e) { console.warn('campaign survivors: haven blades', e); }
+    return n;
   }
 
   function heartFloor() {
@@ -75,6 +85,19 @@
       try { if (Game.recordMoment) Game.recordMoment('The finale campaign begins: the commercial break located.'); } catch (e) {}
       return mon;
     } catch (e) { return null; }
+  }
+
+  // finaleCampaignRestore(): put back the campaign node the march faces next
+  // when nothing of the finale stands in the world (titans.js
+  // titanRestoreAbsent). The campaign's own progress picks the node; nothing
+  // about the march is reset.
+  function finaleCampaignRestore() {
+    var c = finaleCampaign();
+    if (c.done) return null;
+    var mid = !c.crew ? 'finale_crew' : !c.opening ? 'finale_opening' : 'finale';
+    var site = Game.titanPlacementTile(!c.crew ? 3 : !c.opening ? 5 : 7);
+    if (!site) { console.warn('finale restore: no free map tile', mid); return null; }
+    return Game.spawnWorldMonster({ id: mid }, site.x, site.y, { titan: true });
   }
 
   // ---------- entry gate: the march has its own arithmetic ----------
@@ -199,9 +222,20 @@
   }
 
   function finaleCrewSetup() {
-    // the trio: the break itself + the spoiler + the network note
-    injectMonster('spoiler');
-    injectMonster('network_note');
+    // the trio: the break itself + the spoiler + the network note. A
+    // re-faced crew brings only who survived the last assault, at the HP
+    // they kept (endgame-reach 2026-11-14: the dead stay dead on both
+    // sides; the break itself carries its wounds on its world monster).
+    var cw = finaleCampaign().crewWounds;
+    if (cw) {
+      cw.forEach(function (e) {
+        var ef = injectMonster(e.id);
+        if (ef && e.hp != null && e.hp < ef.hp) ef.hp = Math.max(1, e.hp);
+      });
+    } else {
+      injectMonster('spoiler');
+      injectMonster('network_note');
+    }
     try { if (Game.titanInjectAllies) Game.titanInjectAllies('finale'); } catch (e) {}
     markFight('finale_crew');
     Game.say('📺 THE COMMERCIAL BREAK — node 1 of 3. The venue itself fights, and it brought the SPOILER and the NETWORK NOTE. Kill the production staff: their tools become yours in the heart.');
@@ -402,6 +436,7 @@
       // defeat/flee: the campaign pauses. The muster HOLDS (the coalition
       // licks its wounds — it does not disband from one lost node), the
       // node stays to be re-faced. The dead stay dead.
+      if (node === 'finale_crew' && snap.crewLeft) c.crewWounds = snap.crewLeft;
       Game.say('💀 The node holds. The coalition falls back in good order — the muster holds, the dead stay dead. (' + survivors() + ' blades. Re-face the node when ready, or reinforce.)');
       try { if (Game.recordMoment) Game.recordMoment('The finale campaign pauses at ' + node + '.'); } catch (e) {}
     }
@@ -421,9 +456,13 @@
             allies: this.tbfight.fighters.filter(function (f) { return f.kind === 'ally'; })
               // injected ally fighters carry their id as villagerId (titanInjectAllies), not vid
               .map(function (f) { return { key: f.key, name: f.name, villageId: f.villageId, vid: f.vid || f.villagerId, alive: !!f.alive }; }),
+            // the crew that is still standing (finaleCrewSetup re-faces them)
+            crewLeft: this.tbfight.fighters
+              .filter(function (f) { var id = (f.mdef || {}).id || f.monsterId; return f.kind === 'monster' && id !== 'finale_crew' && f.alive && (f.hp || 0) > 0; })
+              .map(function (f) { return { id: (f.mdef || {}).id || f.monsterId, hp: Math.round(f.hp) }; }),
           };
         }
-      } catch (e) {}
+      } catch (e) { console.warn('finale snap', e); }
       var r = orig.apply(this, arguments);
       try {
         if (snap) {
@@ -735,6 +774,7 @@
 
   Object.assign(Game, {
     finaleCampaignPlace: finaleCampaignPlace,
+    finaleCampaignRestore: finaleCampaignRestore,
     titanEntryGate: titanEntryGate,
     finaleCampaign: finaleCampaign,
     finaleReinforce: finaleReinforce,

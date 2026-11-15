@@ -128,7 +128,9 @@
     const whose = ownerName ? `${ownerName}'s ${rel}` : `Your ${rel}`;
     const base = `Somewhere in ${cont}. ${whose}, ${facts.entry.name} — ${facts.fateLine}.`;
     if (level <= 0) return base;
-    const neighbors = (region && region.neighbors) || [];
+    // Only a playable neighbour is named: a stub region is never spoken of
+    // as a place to go (game.js regionPlayable).
+    const neighbors = ((region && region.neighbors) || []).filter(id => !Game.regionPlayable || Game.regionPlayable(id));
     let narrow = '';
     if (neighbors.length && Game.worldRegionName) {
       const nb = Game.worldRegionName(neighbors[hashStr(facts.entry.name) % neighbors.length]);

@@ -16,7 +16,7 @@
 //   - stops_when_seated: tableDone stops the clock; the tier never rises after the seat is taken (code: overtimeActive)
 //   - tier_is_monotonic: the tier never falls; a withdrawn seat pauses the clock, it does not reset it (code: overtimeTick)
 //   - zero_at_tier_zero: every knob is a no-op at tier 0, so runs that sit promptly play exactly as before (code: overtimeRaidKnobs)
-//   - ladder_stretches_interval: the tier interval is daysPerTier + 1 day per 4 counted ladder points (code: overtimeInterval); the stretch is named aloud on tier-up (code: overtimeTick)
+//   - ladder_stretches_interval: the tier interval is daysPerTier + 1 day per 4 counted ladder points, at most stretchCapDays (10) more (code: overtimeInterval); the stretch is named aloud on tier-up (code: overtimeTick)
 //   - reruns_not_titans: scaling skips titans, campaign nodes and anything below minWave (code: overtimeScaleFight)
 // consumes:
 //   - progState(), tableSeat(), winDayFloorOk(), titanCast(), sysSay, say, tele, recordMoment
@@ -69,7 +69,16 @@
           const L = (typeof this.villageLadder === 'function') ? this.villageLadder() : null;
           counted = (L && (L.counted | 0)) || 0;
         } catch (e) { counted = 0; }
-        return base + Math.floor(Math.max(0, counted) / 4);
+        // STRETCH CAP (endgame-reach 2026-11-14): the stretch was written
+        // for a 12 to 40 point village (10 to 17 days a tier). Strong
+        // villages now count 68 to 91 points, which made a tier 24 to 29
+        // days: tier 1 near day 117, the key tier (3) near day 170, and
+        // "waves get truly ridiculous" never arrived inside a run. The
+        // stretch stops at stretchCapDays (titans.json _overtime, 10), the
+        // largest value the design named. Standing still buys time; it no
+        // longer buys the whole season.
+        const stretch = Math.min(num('stretchCapDays', 10), Math.floor(Math.max(0, counted) / 4));
+        return base + stretch;
       } catch (e) { return num('daysPerTier', 7); }
     },
     overtimeTick() {

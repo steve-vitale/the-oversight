@@ -360,6 +360,16 @@
       const rs = (this.data && Array.isArray(this.data.regions)) ? this.data.regions : [];
       return rs.filter(r => r && (r.status === 'playable' || r.status === 'rich'));
     },
+    // regionPlayable(id): the one question every place-giving reader asks.
+    // A `stub` region is a row in the world list with no ground under it
+    // (no flora, people, landings or monsters). Nothing may land a run
+    // there, send a journey there, or name it as somewhere to go
+    // (release scope 2026-11-14: 6 regions ship, 14 stubs stay hidden).
+    // No regions.json loaded (thin harness): nothing is playable.
+    regionPlayable(id) {
+      const r = this.regionDef(id);
+      return !!(r && (r.status === 'playable' || r.status === 'rich'));
+    },
     // pickLandingRegion(originRegionId): debug override first
     // (Game.debugRegion, set by the ?region= URL hook or a test); then, on a
     // device's FIRST run, the player's origin region or the nearest playable
@@ -371,8 +381,10 @@
     pickLandingRegion(originRegionId) {
       const dbg = this.debugRegion && this.regionDef(this.debugRegion);
       if (dbg) {
-        if ((dbg.landingVariants || []).length) { this._landingWhy = { why: 'debug' }; return dbg; }
-        console.warn('[regions] debugRegion ' + this.debugRegion + ' has no landing variants (status ' + dbg.status + '); ignored');
+        // The ?region= hook is open to anyone with the URL: it may pick among
+        // playable regions, never open a stub.
+        if (this.regionPlayable(dbg.id) && (dbg.landingVariants || []).length) { this._landingWhy = { why: 'debug' }; return dbg; }
+        console.warn('[regions] debugRegion ' + this.debugRegion + ' is not a playable region with landing variants (status ' + dbg.status + '); ignored');
       }
       const pool = this.playableRegions();
       if (pool.length && this.isFirstRun && this.isFirstRun()) {
@@ -8147,7 +8159,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // WORLD MONSTERS (Steve 2026-10-06): patrols hunt the nearest roaming
       // threat to Haven, not a single player-tethered monster.
       const hx = (this.state.village || {}).px ?? 4, hy = (this.state.village || {}).py ?? 4;
-      let m = this.nearestWorldMonster(hx, hy);
+      let m = this.nearestWorldMonster(hx, hy, (wm) => !(wm.titan || wm.networkNode)); // a patrol never solos a titan piece
       // TABLE SANCTITY (2026-10-12, Steve): while the table sits, nothing
       // comes — the patrol walks an empty perimeter and the village sleeps
       // easier. Falls into the uneventful-patrol branch below, honestly.
@@ -13028,7 +13040,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // (fromX/fromY captured before the position update above.)
       const oldMonster = this.monsterAt(fromX, fromY);
       if (oldMonster) {
-        const mdef = this.data.monsters.find(m => m.id === oldMonster.id);
+        let mdef = this.data.monsters.find(m => m.id === oldMonster.id);
+        // TITAN PIECES HOLD THEIR GROUND (endgame-reach 2026-11-14): a titan
+        // lair, a finale node or a Network piece never trails the bearer
+        // across the map. The Heart of the Network followed the bearer home
+        // from its sector every day of the march (17 of 26 days on one
+        // traced run), and a mast could be walked off its corner. They stay
+        // on their tile; the fall-through below is "it stays on the old tile".
+        if (oldMonster.titan || oldMonster.networkNode) mdef = null;
         // ONE MONSTER PER TILE (break-it travel r7 2026-10-09): the follower
         // chases you through the boundary — but not onto claimed ground.
         // Stacking made it a phantom (monsterAt/perception/combat only ever
@@ -20878,9 +20897,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (typeof Scattering !== 'undefined' && Scattering.TileScenes) Scattering.TileScenes.touch(tx, ty);
       } catch (e) {}
     },
-    nearestWorldMonster(tx, ty) {
+    nearestWorldMonster(tx, ty, pred) {
       let best = null, bestD = 1e9;
       for (const m of this.worldMonsters()) {
+        if (pred && !pred(m)) continue;
         const d = Math.abs(m.tx - tx) + Math.abs(m.ty - ty);
         if (d < bestD) { bestD = d; best = m; }
       }
@@ -21017,6 +21037,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (this.tableActive && this.tableActive()) return;
       for (const m of [...this.worldMonsters()]) {
         if (m.tx === this.map.px && m.ty === this.map.py) continue; // your fight is yours
+        // NO SOLO TITANS, for villagers too (endgame-reach 2026-11-14): a lone
+        // villager's field fight could kill a titan piece. That kill set no
+        // slain flag and closed the titan road for the run
+        // (evidence/2026-11-01/sim-heraldkill-a.md). Titans are faced by a
+        // coalition or not at all (titans.js no_solo_titans).
+        if (m.titan || m.networkNode) continue;
         let npcIds = [];
         // SHELTER (2026-10-16): sheltered villagers are behind the barricaded
         // hall door — not on the grounds to be jumped. The muster beat finally
@@ -24449,6 +24475,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const _canSeeAny = this.canSee(m.mx, m.my, px, py) || this.canSee(m.mx, m.my, _tgt.x, _tgt.y);
       if (!_canSeeAny) {
         m.lostSight = (m.lostSight || 0) + 1;
+        // TITAN PIECES HOLD THEIR GROUND (endgame-reach 2026-11-14): a located
+        // titan, a finale node or a Network piece is a lair, not a hunter.
+        // Hiding from it used to delete it from the world for good: the omen
+        // stayed at "located", nothing was left to march against, and the
+        // key's "all three slain" could never be met in that run.
+        if (m.lostSight > 6 && (m.titan || m.networkNode)) m.lostSight = 0;
         if (m.lostSight > 6) {
           this.removeWorldMonster(m);
           this.say('You hold still behind cover. After a while, the sounds fade. It lost your trail.');
@@ -24646,6 +24678,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           break;
         }
         case 'fearful': {
+          // A titan piece never bolts off the map: it holds its ground.
+          if (m.titan || m.networkNode) { m.stance = 'territorial'; m.fearTurns = 0; break; }
           m.fearTurns = (m.fearTurns || 0) + 1;
           const dx = Math.sign(m.mx - px), dy = Math.sign(m.my - py);
           mv(dx, 0); mv(0, dy);
@@ -46969,6 +47003,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // bite harder. Party-gated inside tbFlankBonus; 0 for duels.
           const flank = this.tbFlankBonus ? this.tbFlankBonus(m, foe.f) : 0;
           if (flank > 0) this.say(`They're coming from both sides — nowhere to turn. (FLANKED +${flank})`);
+          // STATUS CURRENCY: the rush keeps its silent name-only label, but
+          // still names its attack so a rush move's monsters.json `status`
+          // lands like any other blow's (lane D 2026-11-15; before, a rush
+          // move's status was dropped here).
+          if (atk && atk.name) m._atkLabel = { name: atk.name, label: m.name };
           this.tbDamage(foe.f.key, S.combat.roll(atk.damage) + flank, m.name, m.key);
           // JUDGMENT (Steve 2026-10-08): the rush itself stays SILENT — no
           // warning, just teeth (Steve killed the rush indicator 2026-10-06).
@@ -47312,6 +47351,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (p && p.alive && !p.fled) {
         const ourSide = f.fighters.filter(x => x.alive && !x.fled && (x.kind === 'player' || x.kind === 'ally' || x.kind === 'villager'));
         const allGone = monstersFighting.every(m => {
+          // A TITAN IS NOT WALKED AWAY FROM BY ACCIDENT (endgame-reach
+          // 2026-11-14): the Nielsen does not chase (follows:false), so a
+          // coalition fight that opened out of its reach ended on the spot as
+          // a rout, before the allies were even on the field, and the rout
+          // broke the muster ("the coalition breaks and runs"). Measured: 30
+          // of 52 Nielsen fights on one seed ended in round one this way.
+          // Titans and campaign pieces hold the fight; leaving one is the
+          // bearer's own retreat, never the engine's inference.
+          const _md = m.mdef || {};
+          if (_md.campaignOnly || (this.isTitan && this.isTitan(_md.id || m.monsterId))) return false;
           if ((m.mdef || {}).follows !== false) return false;
           if (m.telegraph) return false;
           // The bearer can stand behind a fighting coalition. Their retreat
@@ -47750,7 +47799,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 } catch (e2) {}
                 if (result === 'fled') this.say(`It didn't leave — you did. The treeline holds its shape; the siege goes on.`);
               } else {
-                o.hp = o.maxHp || o.hp;
+                // A TITAN KEEPS ITS WOUNDS (endgame-reach 2026-11-14): it used to
+                // go back at full strength after every assault the coalition did
+                // not finish, so a titan had to be killed whole inside one fight.
+                // It keeps what the assault cost it now (the restore never heals),
+                // and mends at dawn (titans.js titanMend): a siege has to keep
+                // pressing. The tile monster carries the HP into the next fight
+                // (tbWorldHpFor).
+                const _end = standing.length ? Math.round(standing[0].hp || 0) : 0;
+                const _pre = (o.hp != null && isFinite(o.hp) && o.hp > 0) ? o.hp : (o.maxHp || 1);
+                o.hp = Math.max(1, _end > 0 ? Math.min(_pre, _end) : _pre);
               }
               this.worldMonsters().push(o);
               this.touchTileScene(o.tx, o.ty);

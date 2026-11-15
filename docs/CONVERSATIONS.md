@@ -94,7 +94,9 @@ the expired task as completed. Deadline text uses the resolver's effective
 due day, including the existing minimum one-day window for legacy promises.
 
 The two other unimplemented joint jobs (snare repair, watch shift) remain unavailable, with no active deadline
-or broken-promise penalty. Old accepted instances explain that limitation and
+or broken-promise penalty. Since 2026-11-15 NPCs never ask for them
+(`convoFavorAskable`, convo-wants.js): only favours with a playable joint
+activity reach a conversation. Old accepted instances explain that limitation and
 offer a no-penalty close. This journal work does not implement those jobs.
 The lifecycle regression uses the shared harness; the retained touch journey
 uses real conversation, Journal, care, Wait and Continue controls at
@@ -249,9 +251,10 @@ local adjacency are checked at dispatch. Completion cannot replay the deed.
 A future promise remains distinct from performing the action; ready actions stay
 available immediately after committing and on later promise reminders.
 
-Three authored jobs still lack an executable joint activity: shared snare
-repair, watch handover and overnight company. (Joint foraging left this
-list with tackle-outing.) Creek hauling
+Two authored jobs still lack an executable joint activity: shared snare
+repair and watch handover. Since 2026-11-15 they are never asked for
+(`convoFavorAskable`). (Joint foraging left this list with tackle-outing, and
+overnight company with the stay-close action.) Creek hauling
 now uses the physical trip contract above.
 Their menus explicitly explain this and offer no new unkeepable promise. Old
 open jobs have a no-penalty close route, no completion reward, and no deadline
