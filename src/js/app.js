@@ -17112,6 +17112,7 @@
     // accord: the state drives the panel, the buttons drive the answer.
     document.querySelectorAll('[data-national]').forEach(b => b.onclick = () => { Game.answerNationalChoice(b.dataset.national); refresh(); });
     document.querySelectorAll('[data-global]').forEach(b => b.onclick = () => { Game.answerGlobalChoice(b.dataset.global); refresh(); });
+    document.querySelectorAll('[data-stage-choice]').forEach(b => b.onclick = () => { const [st, opt] = String(b.dataset.stageChoice).split('|'); if (Game.answerStageChoice) Game.answerStageChoice(st, opt); refresh(); });
     document.querySelectorAll('[data-table-seat]').forEach(b => b.onclick = () => { const r = Game.tableOfferSeatTaker ? Game.tableOfferSeatTaker() : Game.tableTakeSeat(); if (r && !r.ok && r.msg) Game.say(r.msg); refresh(); });
     // LADDER (leg 3, brief §b.7/b.10): feast-bundle buy-out, capstone
     // delivery, and the Respected Village cash-out — all Haven actions.
@@ -17782,6 +17783,21 @@
                     `</p></div>`;
                 }
               } catch (e) { console.warn('table seat html', e); }
+              // STAGE BEATS (2026-11-15): the stage's choice and its live
+              // headliners, answered here at Haven (stageBeats.js).
+              try {
+                const sc = Game.stageChoicesOpen ? Game.stageChoicesOpen() : [];
+                for (const c of sc) {
+                  html += `<div style="margin-top:4px"><p class="small">◈ <b>${esc(c.title)}:</b> ${esc(c.prompt)}<br>` +
+                    c.options.map(o => `<button class="btn sm${o.ok ? '' : ' ghost'}" data-stage-choice="${esc(c.stage)}|${esc(o.id)}"${o.ok ? '' : ' disabled'}>${esc(o.label)}</button>`).join(' ') +
+                    c.options.map(o => `<br><span style="opacity:.8">${esc(o.label)}: ${esc(o.desc || '')}${o.ok ? '' : ` (${esc(o.why || 'not now')})`}</span>`).join('') +
+                    `</p></div>`;
+                }
+                const hls = Game.stageHeadliners ? Game.stageHeadliners() : [];
+                if (hls.length) {
+                  html += `<div style="margin-top:4px"><p class="small">🎯 <b>Headliners:</b> ` + hls.map(h => `${esc(h.name)}, ${esc(Game._stageDirection ? Game._stageDirection(h.tx, h.ty) : 'near Haven')}${h.seeking ? ' — coming for Haven' : ` — ${h.daysLeft} day${h.daysLeft === 1 ? '' : 's'} left`}`).join('; ') + `</p></div>`;
+                }
+              } catch (e) { console.warn('stage beats html', e); }
               if (Game.state.pendingGlobal) {
                 html += `<div style="margin-top:4px"><p class="small">📡 <b>The Watchers:</b> the world feed wants Haven.<br><button class="btn sm" data-global="champion">📡 Send the champion (7 days)</button> <button class="btn sm ghost" data-global="feast">🍲 Feast the cameras (5,000 kcal)</button> <button class="btn sm ghost" data-global="decline">Decline on camera</button></p></div>`;
               }

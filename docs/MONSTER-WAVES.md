@@ -254,6 +254,32 @@ Shape (scaffold — numbers TBD by sims):
 - The Easter egg is the prize at the end of the long-survival challenge.
   Details TBD.
 
+**The rung (2026-11-15, stage beats lane).** Wave 6 now unlocks in
+`unlockedWave()` (game.js): the wave-5 rung met AND the wave-5 ledger at
+its bar (`barsPerWave[5]` = 2 points: two wave-5 kinds killed, or one with
+its counter). Blood only, like waves 2-3. From then the network's masts and
+limbs (`network_tower`, `network_limb`, marked `wildFromWave: 6` in
+monsters.json) walk the map as wild monsters (15% of spawns,
+`spawnWaveTarget`); they can join raids. The heart never wanders, and the
+march (network-campaign.js) still places its own nodes. Wave 6 carries its
+own unlock beat ("THE LONG NIGHT") and stage beat (stage-beats.json). Steve
+call open: the scaffold above ties the siege to a village "that keeps
+refusing the table"; this rung ties it to killing the Producers' talent
+(measured: 6/16 reference runs, median day 108; 2/16 capable).
+
+## Stage beats (2026-11-15)
+
+Steve: "Make sure each progression is more than just a banner, it's new
+objectives, gameplay, and monsters." Every stage (wake, Arcs II-IV, waves
+2-6, ladder Village/Regional/National, regional/national/global rank, the
+Table set) features a cohort of existing monsters, casts one HEADLINER near
+Haven with a deadline (killed by anyone: a prize crate; ignored: it walks
+toward Haven), and opens a stage choice at Haven that changes the board
+(roaming cap, a second headliner, the prize) and writes the ledger the
+Table doors read. Data: `src/data/stage-beats.json`; engine:
+`src/js/stageBeats.js`; test: `scripts/godpath/test-stage-beats.js`;
+measurement: `scripts/stage-reach.js`.
+
 Builder constraints: wave-6+ bands sit ABOVE wave 5's (damage 50–130, HP
 1000–2200 are the floor, not the ceiling); the doom-countdown ruling
 holds (unkillable means unkillable); readiness gates still apply — the

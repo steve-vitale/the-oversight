@@ -755,12 +755,17 @@
       Game.sigW5WireCombat = wireWrapped;
     }
 
-    // the wave pool never contains campaign nodes — they arrive by march only
+    // the wave pool never contains campaign nodes — they arrive by march only.
+    // WAVE 6 (2026-11-15): a campaign kind marked wildFromWave also walks the
+    // map once that wave is unlocked (the network's masts and limbs, wave 6's
+    // heralds). The march still places its own nodes; a wild one is not a node.
     if (Game.monsterWavePool && !Game.monsterWavePool.__finaleWrapped) {
       var origPool = Game.monsterWavePool;
       var poolWrapped = function () {
         var pool = origPool.apply(this, arguments);
-        return pool.filter(function (m) { return !m.campaignOnly; });
+        var uw = 1;
+        try { uw = this.unlockedWave ? this.unlockedWave() : 1; } catch (e) { uw = 1; }
+        return pool.filter(function (m) { return !m.campaignOnly || ((m.wildFromWave | 0) > 0 && uw >= (m.wildFromWave | 0)); });
       };
       poolWrapped.__finaleWrapped = true;
       Game.monsterWavePool = poolWrapped;

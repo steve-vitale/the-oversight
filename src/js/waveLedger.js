@@ -188,7 +188,8 @@
             wave === 2 ? (day >= dN ? null : `Wave 3 opens once day ${dN} passes.`) :
             wave === 3 ? (uwNow >= 4 ? `Wave 4's talent is cleared for release — watch the treeline.` : null) :
             wave === 4 ? (uwNow >= 5 ? `The Producers are cleared for release — watch the sky.` : null) :
-            `That's the whole ledger — the village has bloodied the Producers themselves. No further casting directives. You're the show now.`;
+            wave === 5 ? (uwNow >= 6 ? `The village has bloodied the Producers themselves. No further casting directives — the network is coming in person.` : null) :
+            `That's the whole ledger. You're the show now.`;
           this.sysSay(`📺 WAVE LEDGER — wave ${wave}'s bar is full (${bar}/${bar} — kills only, not near-misses).` + (gate ? ` ${gate}` : ''));
         } else if (points >= bar / 2 && !st._ledgerAnn50[wave]) {
           st._ledgerAnn50[wave] = true;

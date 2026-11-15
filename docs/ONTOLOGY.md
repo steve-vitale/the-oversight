@@ -1790,6 +1790,24 @@ Custom SVG sprite registry for the visual identity law.
 
 **Consumes:** —
 
+### stageBeats (`stageBeats.js`)
+STAGE BEATS (Steve 2026-11-15: "Make sure each progression is more than just a banner, it's new objectives, gameplay, and monsters."). When Haven first reaches a progression stage (System wake, Arcs II-IV, waves 2-6, the ladder's Village/Regional/National, the regional/national/global ranks, the day the Table can be sat), the System recasts the season from src/data/stage-beats.json: a COHORT of existing monsters is featured on the map (roaming spawns prefer cohort kinds the village has never faced, inside the unlocked wave pool), one cohort monster is cast as the stage's HEADLINER (placed near Haven with a deadline; killed by anyone in the village it pays its reward; left alone it turns toward Haven), and a STAGE CHOICE opens at Haven whose options change the board for a while (roaming cap, a second headliner, the prize) and write the moral ledger the Table doors read. The seat being earned (Arc IV) and the Table being set also print the season's ledger: what the doors will read.
+
+**Provides:** stageBeatsCfg() -> the stage-beats.json object (or null), stageBeatsState() -> state.stageBeats {stages, headliners, effects, cohort, kills}, stageBeatsTick() -> daily: detect new stages, fire their beats, run headliners and effects, stageHeadliners() -> the active headliners [{hlId, stage, mid, name, tx, ty, daysLeft, seeking}], stageChoicesOpen() -> open stage choices [{stage, title, prompt, options:[{id,label,desc,ok,why}]}], answerStageChoice(stage, optionId) -> {ok, why?}, stageRoamDelta() -> the roaming-cap change from answered choices still running, stageCohortActive() -> {stage, ids, until} or null, stageSeasonLedger() -> the facts the doors read, as a line (no Table named before day 90), stageBeatsReport() -> measurement read: per stage {day, offered, done, failed, opened, cohortMet, cohortKilled}
+
+**Rules:**
+- reactive_never_calendar: a stage fires the dawn Haven is first seen at it (code: stageBeatsTick reads unlockedWave, ladderPeakStage, scaleRank, progState().arc, winDayFloorOk)
+- never_over_levelled: cohort and headliner monsters come from monsterWavePool() only (titans already excluded there); a headliner's wave is clamped to the unlocked wave (code: pickHeadliner, cohortPick)
+- new_monsters_first: cohort spawns prefer kinds the village has never faced blow-by-blow (deedState().wavesFaced) (code: cohortPick)
+- one_opportunity_not_a_chain: each stage casts at most its headliner (plus one more if a choice asks), once; nothing follows on from completing it (code: fireStage)
+- lapse_is_a_threat: a headliner left past its deadline steps one tile toward Haven each dawn and stays on the map (it can join a raid) (code: runHeadliners)
+- kills_by_anyone: a headliner kill counts for the bearer or any villager, through recordWaveKill (code: recordWaveKill wrap)
+- choices_change_the_board: options act only through the roaming cap, headliners, the pantry and the ledger; a choice the pantry cannot pay is refused, never half-paid (code: answerStageChoice)
+- no_table_spoilers: before the Table can be sat the season ledger never names it (code: stageSeasonLedger)
+- sanctity: nothing is cast while the Table sits (tableActive) (code: stageBeatsTick)
+
+**Consumes:** unlockedWave(), monsterWavePool(), ladderPeakStage(), scaleRank(), progState(), winDayFloorOk(), tableActive(), worldMonsters(), spawnWorldMonster(), isSafeTile(), worldMonsterCap() (wrapped), maintainWorldMonsters() (wrapped), recordWaveKill() (wrapped), deedState(), monsterDisplayName(), pantryAdd(), pantryKcal(), _removePantryKcal(), ledgerAdd(), tableRunFacts(), tableEarnedPaths(), tableDoorReads(), say, sysSay, sayHavenNews, recordMoment, journalNote, endDay() (wrapped: the daily tick), Game.data.stageBeats (src/data/stage-beats.json)
+
 ### standing (`standing.js`)
 The village's Standing with the System — one bar, three sources (war, diplomacy, plenty). Waves 4-5 unlock on Standing, not on the old two-rung kill+scale gate: the System escalates its attention as the village proves itself. Steve 2026-10-13: the flexible route — several paths or hybrid paths to victory; no win before day 90; every wave must have an impact.
 

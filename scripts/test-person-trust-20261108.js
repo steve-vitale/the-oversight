@@ -73,15 +73,22 @@ const BASELINE = {
   days: 30,
   // Six-lane merged tree (adds contests and events: the bot now plays
   // contests from stakes and answers beats), measured twice, identical.
-  maxTrust: 100,
+  maxTrust: 87,
   // Re-pinned 2026-11-14 (minds lane: growth consideration, errand deeds,
   // combat brain, other minds): EAT 41 -> 53, WATER 200 -> 228, VISIT 9 -> 2,
   // SEEK 22 -> 20; entries 51 -> 63, trustedOpen 6 -> 7. Villagers now weigh
   // deed-earning work by how close they are to a level, on purpose, so the
   // mix on this seed moved. Measured twice, identical. Tolerance stays ±25%.
-  entries: 63,
-  trustedOpen: 7,
-  kinds: { LEAVE: 2, WATER: 228, EAT: 53, VISIT: 2, FORAGE: 0, SEEK: 20, HUNT: 0, HAUL: 0 },
+  // Re-pinned 2026-11-15 (stage beats, design changed on purpose): from the
+  // System's wake (day 8) and the ladder's first rung each stage casts a
+  // headliner near Haven and features a monster cohort, so the 30-day seeded
+  // run meets different monsters and its errands move: HAUL 0 -> 4 (the only
+  // kind outside ±25%), WATER 228 -> 216, EAT 53 -> 52, VISIT 2 -> 5,
+  // SEEK 20 -> 16; entries 63 -> 65, trustedOpen 7 -> 6, maxTrust 100 -> 87.
+  // Measured twice, identical. Tolerance stays ±25%; no assertion loosened.
+  entries: 65,
+  trustedOpen: 6,
+  kinds: { LEAVE: 2, WATER: 216, EAT: 52, VISIT: 5, FORAGE: 0, SEEK: 16, HUNT: 0, HAUL: 4 },
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];
 const TOLERANCE = 0.25; // ±25% of baseline count; zero-baseline allows +2 absolute

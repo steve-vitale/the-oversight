@@ -317,6 +317,10 @@
       // option rules and crisis choices (challengeOptions.js). Loaded on its
       // own: a missing file leaves the authored contests exactly as they were.
       try { this.data.challengeOptions = await get('challenge-options.json'); } catch (e) { console.warn('[challenge] challenge-options.json: ' + (e && e.message)); this.data.challengeOptions = null; }
+      // STAGE BEATS (2026-11-15): each progression stage's cohort, headliner
+      // and choice (stageBeats.js). Own load: a missing file leaves every
+      // stage the banner it was.
+      try { this.data.stageBeats = await get('stage-beats.json'); } catch (e) { console.warn('[stageBeats] stage-beats.json: ' + (e && e.message)); this.data.stageBeats = null; }
       try {
         const S = globalThis.Scattering;
         if (S) S.GODPATHS = godpaths;
@@ -35055,7 +35059,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // The standing rungs sit ON TOP of the wave-3 rung (audit 2026-10-14):
       // without this, high standing unlocked wave 4 before wave 3 ever had.
       const w3 = day >= dN && pts(2) >= ((bar[2] | 0) || 5);
-      if (w3 && standing >= t5 && w4faced) return 5;
+      // WAVE 6 — THE LONG NIGHT (2026-11-15, Steve: "each progression is ...
+      // new objectives, gameplay, and monsters"): the first rung past the
+      // Producers. Blood only, like waves 2-3: the wave-5 ledger reaches its
+      // bar (barsPerWave[5], 2 points: two wave-5 kinds killed, or one with
+      // its counter). The network's masts and limbs walk the map from then.
+      const w5 = w3 && standing >= t5 && w4faced;
+      if (w5 && pts(5) >= ((bar[5] | 0) || 2)) return 6;
+      if (w5) return 5;
       if (w3 && standing >= t4) return 4;
       if (w3) return 3;
       if (day >= d2 && pts(1) >= ((bar[1] | 0) || 5)) return 2;
@@ -35093,6 +35104,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } else if (wave === 5) {
         this.say('📺 "You\'ve gotten too big for the story. Ratings are GREAT, by the way \u2014 but you\'re threatening the narrative now. So the narrative is fighting back. Meet the PRODUCERS."');
         this.say('(The sky clears its throat. The show is defending itself.)');
+      } else if (wave === 6) {
+        this.say('📺 "You killed our TALENT. On our own show. Fine — no more casting. No more drafts. The NETWORK is coming to the set in person. Welcome to THE LONG NIGHT."');
+        this.say('(Masts walk the treeline now, and something like a limb drags behind them. The broadcast has grown a body.)');
       }
     },
     // waveDropVillagerReactions: the village answers the drop (longsim wave
@@ -35128,6 +35142,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             steady: ['Same work. Sharper eyes. The show doesn\'t eat unless we feed it.'],
             bold: ['Good. Let it come down here and say that to my face.'],
             wry: ['We\'re the main event now. Somebody tell my agent.'],
+          },
+          6: {
+            fear: ['Those towers are walking. Towers don\'t walk.'],
+            steady: ['Walls first. Then we learn where they bleed.'],
+            bold: ['If the show sends its own bones, we break its bones.'],
+            wry: ['Great. We got renewed. For a siege.'],
           },
         };
         const pool = POOLS[wave];
@@ -35624,6 +35644,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (top === 2) return r < 0.6 ? 2 : 1;
       if (top === 3) return r < 0.6 ? 3 : (r < 0.85 ? 2 : 1);
       if (top === 4) return r < 0.6 ? 4 : (r < 0.8 ? 3 : (r < 0.95 ? 2 : 1));
+      // Wave 6 (2026-11-15): the network's pieces are rare in the wild — the
+      // Producers still own most of the sky. 15/45/20/10/7/3.
+      if (top >= 6) return r < 0.15 ? 6 : (r < 0.6 ? 5 : (r < 0.8 ? 4 : (r < 0.9 ? 3 : (r < 0.97 ? 2 : 1))));
       if (r < 0.55) return 5;
       if (r < 0.75) return 4;
       if (r < 0.87) return 3;
