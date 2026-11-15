@@ -1,5 +1,31 @@
 # Survival levers and investigation register
 
+## Real ability draft and track thresholds (2026-11-14, branch only, not shipped)
+
+Progression lever, Steve's ruling for Phase 2 item 3: level-up sheets (player
+and villagers) are drawn from the whole eligible pool by rarity and by what the
+holder already has, instead of 3 of the next 6 entries of one kit; the player
+may reroll or banish for kcal (4 each per run); track thresholds went from
+18/48/96/192/384 to 18/32/50/72/98/130/168/215. All numbers are data
+(`godpaths.json` `rules.offers.draft` / `reroll` / `banish`, `tracks.json`
+`thresholds`); `draft.enabled: false` restores the old sheet.
+
+Survival relevance: the old fixed order handed everyone each kit's first,
+life-keeping entries; the draft does not, and it charges food for rerolls.
+Measured on capable only, 12 seeds, 150-day cap: wins 12/12 before and after;
+sheets per run 9.58 -> 13.75; bearer deaths per run 1.67 -> 1.92 (not separable
+from noise at 12 seeds); payoffs held 0.67 -> 1.33; abilities on one path
+3.42 -> 4.92; active synergies 4.83 -> 5.33. Two intermediate threshold tables
+each lost a different one of four seeds. Detail and tables:
+`evidence/2026-11-14/real-draft.md`.
+
+Unknown, and owed before this is treated as cleared: the 16-seed matched
+screen and 64-seed holdout for capable / maker / merchant / caregiver, the
+observer-neutral proof refresh, villager outcomes (they level on the same
+scale and now see more sheets), and the phone receipts for the sheet's two new
+buttons. Decision: land on the branch for review; do not tune these numbers to
+a win-rate target.
+
 ## Partial food transfer granularity (2026-10-21)
 
 Player decision lever: whole units from a large pack stack can now be donated
