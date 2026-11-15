@@ -73,3 +73,34 @@ Table now reads any villager dead by the bearer's hand as a dark signal
 A kill in a fight the villager started counts the same. Default: it
 counts; one such kill alone does not turn a protective run dark. Lever:
 table.js tableBranch.
+
+**Q11 (2026-11-15, bearer deaths) — What does a raider do after it kills the
+bearer?** A lingering raider is put back at Haven after a lost fight
+(game.js "LINGERERS HOLD THE TREELINE"), so the successor meets it at once:
+on one seed 12 bearers died in 3 days to the same wounded pack, and about
+half of all bearer monster deaths come within a day of the previous one
+(evidence/2026-11-15/scorecard-holdout64.md). Your recorded stance is "No
+sheepish despawns". Options: a grace window for the new bearer, or the
+raider pulls back to the treeline to heal. Default: unchanged until you say.
+
+**Q12 (2026-11-15) — Should a Haven fight be fleeable?** The Haven node's
+fight board is walled on every side, so a bearer can never flee a fight
+there; one who can only strike dies in half of those fights. Options: a
+real way out (indoors), or say plainly that Haven fights cannot be fled
+("If you don't know, it doesn't show"). Default: unchanged.
+
+**Q13 (2026-11-15) — Is the Eulogy readable enough?** Its narrated ending
+kills a full-health bearer around round 6 unless countered (sigW4.js).
+Bots that use their verbs always counter it; strike-only play dies 9 of 16
+times. Counter-or-die is the design; the question is whether the warning
+reads. Default: unchanged.
+
+**Q14 (2026-11-15) — Spear vs Focus Group.** With the fire-hardened spear's
+set reaction, simply waiting damages the Focus Group, so a spear-holder
+"being boring" pops its heads instead of making it walk out. Consistent
+with the spear; is that the interaction you want? Default: unchanged.
+
+**Q15 (2026-11-15) — Standing pace.** Since villagers earn deeds for
+errand foraging, visits and first steps (28162a2ba), one seed reaches
+National Standing by day 24 (75 field XP on master by day 26, 300 now).
+Too fast? Default: unchanged.
