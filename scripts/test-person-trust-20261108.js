@@ -50,13 +50,26 @@ function ok(name, cond, detail) {
 // and the forage ranking do not move it. Not a loosened bar: tolerance
 // stays ±25%; FORAGE has moved 1 <-> 2 at every trajectory change since
 // 2026-11-08 because the count is that small.
+// Re-pinned 2026-11-14 (keepsake lane, design changed on purpose): villagers
+// now grow their worn keepsakes (+1/day and by deed) and the bearer's grow
+// by deed, so from about day 8-10 keepsake L1 effects exist in this 30-day
+// seeded run and it diverges from the old one. Measured panel, identical
+// across four re-runs: WATER 187 -> 221, EAT 59 -> 51, VISIT 10 -> 9,
+// FORAGE 2 -> 1, maxTrust 56 -> 61, entries 48 -> 65. Only FORAGE (a count
+// of 2) left the old ±25% bar; with the daily villager growth and the deed
+// bond both switched off the old panel reproduces exactly. Tolerance stays
+// ±25%. Honest rebaseline, not a loosened assertion.
+// MERGED 2026-11-14: the three re-pins above were each measured on one lane.
+// This baseline is the merged tree (survival floor + real draft + knowledge
+// wiring + keepsakes), measured twice, identical. It will move again as the
+// remaining lanes merge; re-measure, never widen the tolerance.
 const BASELINE = {
   seed: 84101,
   days: 30,
-  maxTrust: 53,
-  entries: 48,
-  trustedOpen: 2,
-  kinds: { LEAVE: 2, WATER: 191, EAT: 64, VISIT: 15, FORAGE: 1, SEEK: 19, HAUL: 0 },
+  maxTrust: 62,
+  entries: 56,
+  trustedOpen: 5,
+  kinds: { LEAVE: 2, WATER: 218, EAT: 49, VISIT: 8, FORAGE: 1, SEEK: 19, HAUL: 0 },
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];
 const TOLERANCE = 0.25; // ±25% of baseline count; zero-baseline allows +2 absolute

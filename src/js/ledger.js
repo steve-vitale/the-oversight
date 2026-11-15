@@ -678,6 +678,11 @@
       const oldChar = (this.data.villagers || []).find(x => x.id === oldId) || {};
       const oldName = oldChar.name || 'the scholar';
       const oldFirst = oldName.split(' ')[0];
+      // KEEPSAKE INHERITANCE (kinfirst 2026-11-11: 334 keepsakes buried,
+      // every successor at bond 0): read the dying bearer's keepsake bonds
+      // before the burial below; the successor takes a share (keepsakes.js).
+      let ksLegacy = null;
+      try { ksLegacy = (typeof this.keepsakeLegacy === 'function') ? this.keepsakeLegacy() : null; } catch (e) { console.warn('[mantle] keepsake legacy', e); }
       // DEATH PACK (Steve 2026-10-09): the body keeps what it carried.
       // Non-sentimental inventory + equipped gear goes on the corpse as the
       // lootable death pack (take, leave, or use per item — nothing
@@ -937,6 +942,7 @@
         // worn in free accessory slots, like a new run's (keepsakes.js).
         delete s.ksGrowthV;
         if (typeof this.migrateKeepsakes === 'function') this.migrateKeepsakes();
+        if (ksLegacy && typeof this.keepsakeInherit === 'function') this.keepsakeInherit(ksLegacy, oldFirst);
       } catch (e) { console.warn('[mantle] successor kit', e); }
       try {
         const _mantleHasReactor = (s.abilities || []).some(a => ((a && a.id) || a) === 'fusion_reactor');

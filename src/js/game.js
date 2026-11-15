@@ -296,6 +296,9 @@
       const [plants, biomes, monsters, villagers, abilities, items, background_survivors, cellDefs, animals, recipes, books, relicEnhancements, locations, characterGen, synergies, knowledge, nameCultures, originPicker, foreignSpeech, lifeseeds, arrivalText, justiceVoice, alienPlayers, regions, monsterBehaviors, contests, events, statusEffects, cooking, buildNotes, waveLedger, feastSurge, evolutions, titans, godpaths, tracks, rewardEconomy, gardening, favorRules, ladderCapstones, pelletBoost] = await Promise.all(
         ['plants.json', 'biomes.json', 'monsters.json', 'villagers.json', 'abilities.json', 'items.json', 'background_survivors.json', 'cell_defs.json', 'animals.json', 'recipes.json', 'books.json', 'relicEnhancements.json', 'locations.json', 'characterGen.json', 'synergies.json', 'knowledge.json', 'nameCultures.json', 'originPicker.json', 'foreignSpeech.json', 'lifeseeds.json', 'arrivalText.json', 'justiceVoice.json', 'alienPlayers.json', 'regions.json', 'monsterBehaviors.json', 'contests.json', 'events.json', 'statusEffects.json', 'cooking.json', 'build-notes.json', 'wave-ledger.json', 'feast-surge.json', 'evolutions.json', 'titans.json', 'godpaths.json', 'tracks.json', 'reward-economy.json', 'gardening.json', 'favor-rules.json', 'ladder-capstones.json', 'pellet-boost.json'].map(get));
       this.data = { plants, biomes, monsters, villagers, abilities, items, background_survivors, cellDefs, animals, recipes, books, relicEnhancements, locations, characterGen, synergies, knowledge, nameCultures, originPicker, foreignSpeech, lifeseeds, arrivalText, justiceVoice, alienPlayers, regions, monsterBehaviors, contests, events, statusEffects, cooking, buildNotes, waveLedger, feastSurge, evolutions, titans, godpaths, tracks, rewardEconomy, gardening, favorRules, ladderCapstones, pelletBoost };
+      // KEEPSAKES (keepsakes.js): lanes, levels, deed bond, inheritance and
+      // slot values. Its own line so the long list above stays untouched.
+      this.data.keepsakes = await get('keepsakes.json');
       // GOD-PATH REDESIGN (2026-10-14): godpaths.json is THE god layer;
       // godhood.js derives its capstones from it (godhood.json retired).
       // REGIONS: climate calendars (world.js regionCalendar). Loaded on its
@@ -1928,7 +1931,12 @@
       const scored = ids.map(id => {
         const def = byId[id] || {};
         let s = 0;
-        if (def.class === 'sentimental') s += 1000; // keepsakes stay
+        // KEEPSAKES COMPETE (Steve 2026-10-14: "they displace gear or
+        // accessories"): the old flat +1000 locked every keepsake in before
+        // any gear was compared (loadoutcensus 2026-11-07). A keepsake is
+        // now worth a real, data-defined amount on the gear scale
+        // (keepsakes.json slotValue), so a good weapon or real armor wins.
+        if (def.class === 'sentimental') s += (typeof this.keepsakeKeepValue === 'function') ? this.keepsakeKeepValue(def) : 110;
         if (def.weapon) s += (def.weapon.bonus || 0) * 10;
         if (def.tool) s += 50;
         if (def.armor) s += (def.armor.protection || 0) * 5;
@@ -43232,7 +43240,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (dx || dy) {
           const nx = px + dx, ny = py + dy;
           if (!(nx === m.mx && ny === m.my) && nx >= 0 && nx <= 8 && ny >= 0 && ny <= 8 && !this.tbBlocked(nx, ny) &&
-              !(tgt.kind === 'player' && this.keepsakeHoldsGround && this.keepsakeHoldsGround(tgt))) {
+              !((tgt.kind === 'player' || tgt.kind === 'villager') && this.keepsakeHoldsGround && this.keepsakeHoldsGround(tgt))) {
             tgt.mx = nx; tgt.my = ny;
             if (tgt.kind === 'player') { this.state.scholar.mx = nx; this.state.scholar.my = ny; }
             this.say(tgt.kind === 'player'

@@ -14,12 +14,14 @@ const K = require('./godpath/lib');
 const T = K.reporter('relic-mod-map');
 
 const HAND_CODED = ['resolve', 'anchor'];
-const KNOWN_UNWIRED = {
-  forest_scent: 'monster.detect_chance is the player spotting monsters; -0.08 would be a penalty',
-  blood_bonded: 'abilityHook grant: no hook reads blood_bonded_trigger',
-  path_attuned: 'ability.kcal_cost: no reader',
-  veterans_edge: 'buildaround.charge_rate: no reader',
-};
+// 2026-11-14 (design changed on purpose): the allowlist is empty. forest_scent
+// was retargeted to the live monster.hear_mult reader and wired; blood_bonded,
+// path_attuned and veterans_edge were retired from data (no reader anywhere).
+const KNOWN_UNWIRED = {};
+// Keepsake lane evolutions are hooks (keepsakes.js keepsakeEvolved), not
+// modifiers: each must be named by a lane in keepsakes.json.
+const KS_LANES = K.readJSON('src/data/keepsakes.json').lanes;
+const LANE_EVOLUTION = (id) => Object.keys(KS_LANES).some(l => (KS_LANES[l].evolution || {}).id === id);
 
 // Pre-existing aliases: wired to an equivalent live target on purpose.
 const ALIASED = { ghost_weave: 'travel.encounter', trail_ghost: 'travel.encounter' };
@@ -61,6 +63,10 @@ function liveSrc() {
       continue;
     }
     if (HAND_CODED.includes(e.id)) continue;
+    if (e.class === 'keepsake_evolution') {
+      T.ok(`${e.id}: a keepsake lane evolution read by keepsakes.js`, LANE_EVOLUTION(e.id) && K.readSrc('src/js/keepsakes.js').includes('keepsakeEvolved'));
+      continue;
+    }
     T.ok(`${e.id}: produces a runtime modifier`, mods.length > 0);
     const ef = e.effect || {};
     if (ALIASED[e.id]) {

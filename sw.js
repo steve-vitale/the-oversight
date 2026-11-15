@@ -179,6 +179,7 @@ const ASSETS = [
   "./src/data/godpaths.json?v=976b161b5-20261114-173741",
   "./src/data/items.json?v=976b161b5-20261114-173741",
   "./src/data/justiceVoice.json?v=976b161b5-20261114-173741",
+  "./src/data/keepsakes.json?v=976b161b5-20261114-173741",
   "./src/data/knowledge.json?v=976b161b5-20261114-173741",
   "./src/data/ladder-capstones.json?v=976b161b5-20261114-173741",
   "./src/data/lifeseeds.json?v=976b161b5-20261114-173741",
