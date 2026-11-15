@@ -283,7 +283,7 @@
       if (pb) {
         let vnm = 'their fire';
         try { const v = Game._otherVillage ? Game._otherVillage(pb.villageId) : null; if (v && v.name) vnm = v.name; } catch (e) {}
-        out.push(`<div class="statrow beat-open">🥣 <b>${esc(pb.speaker || 'A speaker')}</b> of ${esc(vnm)} begs food (~${(pb.amount || 1500).toLocaleString()} kcal). <button class="btn sm" data-beat="beg:give">Give it</button> <button class="btn sm ghost" data-beat="beg:refuse">Refuse</button></div>`);
+        out.push(`<div class="statrow beat-open">🥣 <b>${esc(pb.speaker || 'A speaker')}</b> of ${esc(vnm)} begs food (~${(pb.amount || 1500).toLocaleString()} kcal). <button class="btn sm" data-beat="beg:give">Give it</button> <button class="btn sm ghost" data-beat="beg:refuse">Refuse</button>${challengeBeatBtns('beg', 'beg')}</div>`);
       }
       // THE LONG WAY HOME (2026-10-15): a foreign village on the road holds
       // its mood-gated actions open as a beat — trade / rest / fight / walk
@@ -298,14 +298,14 @@
       } catch (e) {}
       const prd = st.pendingRaidDefense;
       if (prd) {
-        out.push(`<div class="statrow beat-open">🌙 <b>${esc(prd.champion || 'Raiders')}</b> at the treeline — ~${(prd.demand || 2000).toLocaleString()} kcal or blood. <button class="btn sm" data-beat="raiddef:give">Pay</button> <button class="btn sm ghost" data-beat="raiddef:hold">Hold the line</button> <button class="btn sm ghost" data-beat="raiddef:fight">Fight them</button></div>`);
+        out.push(`<div class="statrow beat-open">🌙 <b>${esc(prd.champion || 'Raiders')}</b> at the treeline — ~${(prd.demand || 2000).toLocaleString()} kcal or blood. <button class="btn sm" data-beat="raiddef:give">Pay</button> <button class="btn sm ghost" data-beat="raiddef:hold">Hold the line</button> <button class="btn sm ghost" data-beat="raiddef:fight">Fight them</button>${challengeBeatBtns('raid', 'raiddef')}</div>`);
       }
       const ps = st.pendingSuccession;
       if (ps && ps.claimants && ps.claimants.length >= 2) {
         const a = ps.claimants[0].name || 'One', b = ps.claimants[1].name || 'Another';
         let vnm = 'a village';
         try { const v = Game._otherVillage ? Game._otherVillage(ps.villageId) : null; if (v && v.name) vnm = v.name; } catch (e) {}
-        out.push(`<div class="statrow beat-open">👑 ${esc(vnm)}'s fire is contested: <b>${esc(a)}</b> vs <b>${esc(b)}</b>. <button class="btn sm" data-beat="succ:backA">Back ${esc(a)}</button> <button class="btn sm ghost" data-beat="succ:backB">Back ${esc(b)}</button> <button class="btn sm ghost" data-beat="succ:extort">Extort both</button> <button class="btn sm ghost" data-beat="succ:stayOut">Stay out</button></div>`);
+        out.push(`<div class="statrow beat-open">👑 ${esc(vnm)}'s fire is contested: <b>${esc(a)}</b> vs <b>${esc(b)}</b>. <button class="btn sm" data-beat="succ:backA">Back ${esc(a)}</button> <button class="btn sm ghost" data-beat="succ:backB">Back ${esc(b)}</button> <button class="btn sm ghost" data-beat="succ:extort">Extort both</button> <button class="btn sm ghost" data-beat="succ:stayOut">Stay out</button>${challengeBeatBtns('succession', 'succ')}</div>`);
       }
       const pp = st.pendingPetition;
       if (pp) {
@@ -317,7 +317,7 @@
           ? '<span class="small" style="opacity:.6">(the room grows restless — no more questions)</span>'
           : qs.filter(q => asked.indexOf(q[0]) < 0).map(q => `<button class="btn sm ghost" data-beat="pet:q:${q[0]}:${pp.id}">${esc(q[1])}</button>`).join(' ');
         const mootBtn = (!pp.vote && !pp.awaitingPlayerVote) ? `<button class="btn sm" data-beat="pet:moot:${pp.id}">Call a moot</button>` : '';
-        const voteBtns = pp.awaitingPlayerVote ? `<button class="btn sm" data-beat="pet:vote:accept:${pp.id}">Vote: take them in</button> <button class="btn sm ghost" data-beat="pet:vote:reject:${pp.id}">Vote: turn away</button>` : '';
+        const voteBtns = pp.awaitingPlayerVote ? `<button class="btn sm" data-beat="pet:vote:accept:${pp.id}">Vote: take them in</button> <button class="btn sm ghost" data-beat="pet:vote:reject:${pp.id}">Vote: turn away</button>${challengeBeatBtns('petition', 'pet:vote', ':' + pp.id)}` : '';
         const doorBtn = (!pp.vote && !pp.awaitingPlayerVote) ? `<button class="btn sm ghost" data-beat="pet:vote:reject:${pp.id}">Turn them away at the fire</button>` : '';
         out.push(`<div class="statrow beat-open">🌒 <b>Petitioners at your fire:</b> ${esc(names)}${pp.cause ? ` (${esc(pp.cause)})` : ''}.<br>${qbtns} ${mootBtn} ${voteBtns} ${doorBtn}</div>`);
       }
@@ -13518,6 +13518,10 @@
         const owed = Game.justiceRestitutionOwed ? Game.justiceRestitutionOwed() : 0;
         btns += ` <button class="btn sm" data-act="justicePay" style="border-color:#e0a55c">💰 Pay restitution (~${owed > 1000 ? Math.round(owed / 1000) + 'k' : owed} kcal food)</button>`;
         btns += ` <button class="btn sm ghost" data-act="justiceRefuse">✖ Refuse</button>`;
+        // BUILD-GATED amends (plan Phase 4): labor instead of food, when the build earns it.
+        for (const o of (Game.challengeSiteOptions ? Game.challengeSiteOptions('justice') : []).slice(0, 1)) {
+          btns += ` <button class="btn sm ghost"${o.locked ? ' style="opacity:.55"' : ''} data-act="justiceBuild:${esc(o.gated)}">${esc(o.label)}${o.sub ? ` <span class="small" style="opacity:.65">· ${esc(o.sub)}</span>` : ''}</button>`;
+        }
       }
     } catch (e) {}
     // === PARTY ===
@@ -13752,6 +13756,17 @@
   // No separate combat narr, no feedback card, no bottom log. One surface.
   // Contest box: current phase text + choice buttons. One surface,
   // no scrolling for the current beat (same discipline as dialogue).
+  // BUILD-GATED ANSWERS (plan Phase 4, 2026-11-14): open village beats ask
+  // the one helper (Game.challengeSiteOptions) what this holder's build can
+  // answer with. The label carries "(needs X N+)", the sub line the stake; a
+  // known-but-locked answer shows dimmed and is refused aloud by the engine.
+  function challengeBeatBtns(kind, prefix, suffix) {
+    try {
+      return (Game.challengeSiteOptions ? Game.challengeSiteOptions(kind) : []).slice(0, 2).map(o =>
+        ` <button class="btn sm ghost"${o.locked ? ' style="opacity:.55"' : ''} data-beat="${prefix}:build.${esc(o.gated)}${suffix || ''}">${esc(o.label)}${o.sub ? ` <span class="small" style="opacity:.65">· ${esc(o.sub)}</span>` : ''}</button>`).join('');
+    } catch (e) { console.warn('[challenge] beat buttons', e); return ''; }
+  }
+
   function contestBoxHTML(ac) {
     const phases = ac.phases || [];
     const phase = phases[ac.phaseIdx || 0];
@@ -13763,7 +13778,10 @@
     // SHOW TAG (audit-shows 2026-10-09): show/summons modals ride the
     // contest phase engine — the tag must say SHOW, not CONTEST. Honest
     // labeling: a cooking show is not a blood contest.
-    const tag = ac.kind === 'summons' ? '📺 RATINGS SUMMONS'
+    // CHOICE BEAT (2026-11-14): crises and events ride this box as kind
+    // 'beat'. The tag is the beat's own title, never CONTEST.
+    const tag = ac.kind === 'beat' ? esc(ac.title || '◈ A DECISION')
+      : ac.kind === 'summons' ? '📺 RATINGS SUMMONS'
       : ac.kind === 'show' ? (ac.participant === 'player' ? '📺 SHOW — YOU' : (ac.participant === 'together' ? '📺 SHOW — VILLAGE' : '📺 SHOW — WATCHING'))
       : (ac.participant === 'player' ? '📺 CONTEST — YOU' : '📺 CONTEST — WATCHING');
     // BROADCAST MODE (Steve 2026-10-09): the TV frame inside the modal —
@@ -13984,6 +14002,10 @@
     else if (act === 'justicePay') {
       const r = Game.justiceRespond('pay');
       view.result = r ? (r.enough ? 'You paid restitution. It\'s over — for now.' : 'Not enough. They didn\'t accept it.') : null;
+    }
+    else if (typeof act === 'string' && act.indexOf('justiceBuild:') === 0) {
+      const r = Game.justiceRespond('build.' + act.slice(13));
+      view.result = r ? (r.enough ? 'You worked it off where they could see. It\'s over — for now.' : 'They would not take that from you.') : 'You can\'t offer that yet.';
     }
     else if (act === 'justiceRefuse') {
       Game.justiceRespond('refuse');
