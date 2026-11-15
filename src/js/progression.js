@@ -589,6 +589,12 @@
         try { if (this.state.systemArrived && B.sys) this.say(B.sys); } catch (e) {}
       }
       this.noteCrisis(kind);
+      // A CRISIS IS A DECISION (plan Phase 4, 2026-11-14; Steve: "Decisions,
+      // not chores."): each crisis opens one played choice with real
+      // consequences and at least one option the holder's build can open
+      // (challengeOptions.js; data: challenge-options.json crises).
+      try { if (B && typeof this.challengeCrisis === 'function') this.challengeCrisis(kind, ctx || {}); }
+      catch (e) { console.warn('[crisis] choice beat ' + kind + ': ' + (e && e.message)); }
       return true;
     },
     villageNotabilityScore() {
