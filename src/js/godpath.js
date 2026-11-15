@@ -1224,7 +1224,7 @@
       refresh();
       return true;
     },
-    feed_camp(a, ab) {
+    feed_camp(a, ab) { // wired-exempt: dispatched by name from abilities.json (long_table do:'feed_camp')
       const v = Game.state.village || {};
       const ids = (v.roster || []).filter(id => id !== Game.villagerId && !((Game.vpOf && Game.vpOf(id)) || {}).dead);
       if (!ids.length) { Game.say('No one in camp to feed. (Long Table)'); return false; }
