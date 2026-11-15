@@ -232,6 +232,40 @@
     if (L && L.isPlayer) return ((game.state.scholar || {}).health || 0) / Math.max(1, game.maxHealth ? game.maxHealth() : 100);
     return 1;
   }
+  // targetIs tags. "controlled" is any state that takes its turn or its
+  // feet away; "winding" is a declared attack still in the air.
+  function isA(game, f, tag) {
+    const md = f.mdef || {};
+    switch (tag) {
+      case 'controlled': return ['stun', 'frozen', 'bound', 'blind', 'hesitate'].some(id => has(game, f, null, id));
+      case 'winding': return !!f.telegraph;
+      case 'big': return !!(game.fighterSize && game.fighterSize(f) > 1);
+      case 'armored': return (md.armor || 0) > 0;
+      case 'apex': return !!md.apex;
+      default: {
+        const w = /^wave(\d+)$/.exec(tag);
+        if (w) return (md.wave || 0) === Number(w[1]);
+        fail('unknown targetIs tag ' + tag, null);
+        return false;
+      }
+    }
+  }
+  // Who stepped, and in which round (onMove). Kept off the fighter so it
+  // never reaches a save; after a reload everyone counts as having stood.
+  const movedRound = new WeakMap();
+  on('onMove', function (game, ctx) {
+    if (ctx.actorFighter && game.tbfight) movedRound.set(ctx.actorFighter, game.tbfight.round || 0);
+  });
+  function bodyDist(game, of, from) {
+    return game.fighterDistTo ? game.fighterDistTo(of, from.mx, from.my) : cheb(of, from);
+  }
+  function unmoved(game, me) {
+    const f = game.tbfight;
+    if (!f || !me) return false;
+    const at = (f.order || []).indexOf(me.key);
+    const went = at >= 0 && at <= (f.turnIdx || 0); // has their turn come up this round?
+    return movedRound.get(me) !== (went ? (f.round || 0) : (f.round || 0) - 1);
+  }
   function gateState(game, key) {
     const f = game.tbfight && !game.tbfight.over ? game.tbfight : null;
     if (f) {
@@ -280,6 +314,13 @@
     if (c.selfHpBelow != null && !(hpFrac(game, L, me) < c.selfHpBelow)) return false;
     if (c.selfHpAtLeast != null && !(hpFrac(game, L, me) >= c.selfHpAtLeast)) return false;
     if (c.targetHpBelow != null && !(tgt && hpFrac(game, null, tgt) < c.targetHpBelow)) return false;
+    // What the target is (any of): controlled | winding | big | armored | apex | wave<N>.
+    if (c.targetIs != null && !(tgt && [].concat(c.targetIs).some(tag => isA(game, tgt, tag)))) return false;
+    // Tiles between the holder and the target (Chebyshev, whole bodies).
+    if (c.minDist != null && !(me && tgt && bodyDist(game, tgt, me) >= c.minDist)) return false;
+    if (c.maxDist != null && !(me && tgt && bodyDist(game, tgt, me) <= c.maxDist)) return false;
+    // Stood their ground: no step since their own latest turn began.
+    if (c.selfUnmoved != null && unmoved(game, me) !== !!c.selfUnmoved) return false;
     if (c.inCombat != null && !!(game.tbfight && !game.tbfight.over) !== !!c.inCombat) return false;
     if (c.feasted != null && !!(game.feastedActive && game.feastedActive()) !== !!c.feasted) return false;
     // Gates last, so a failed condition never spends one.
@@ -306,17 +347,19 @@
     return f.fighters.filter(o => o.alive && !o.fled && ((o.kind === 'monster' || o.kind === 'hostile') !== mine));
   }
   function cheb(a, b) { return Math.max(Math.abs((a.mx || 0) - (b.mx || 0)), Math.abs((a.my || 0) - (b.my || 0))); }
-  function resolveTo(game, to, ctx, L) {
-    const me = L.fighter;
+  // d (the effect) may widen the two "near" sets with radius (default 1) and
+  // drop the event's own target from foesNearSelf with notTarget.
+  function resolveTo(game, to, ctx, L, d) {
+    const me = L.fighter, r = (d && d.radius) || 1;
     switch (to || 'target') {
       case 'self': return me ? [me] : [];
       case 'target': return ctx.targetFighter ? [ctx.targetFighter] : [];
       case 'attacker': return ctx.actorFighter ? [ctx.actorFighter] : [];
       case 'foes': return foes(game, me);
-      case 'foesNearSelf': return me ? foes(game, me).filter(o => cheb(o, me) <= 1) : [];
+      case 'foesNearSelf': return me ? foes(game, me).filter(o => cheb(o, me) <= r && !(d && d.notTarget && o === ctx.targetFighter)) : [];
       case 'foesNearTarget': {
         const t = ctx.targetFighter;
-        return (me && t) ? foes(game, me).filter(o => o !== t && cheb(o, t) <= 1) : [];
+        return (me && t) ? foes(game, me).filter(o => o !== t && cheb(o, t) <= r) : [];
       }
       default: return [];
     }
@@ -330,7 +373,7 @@
     // Multiply the swing (onStrike only).
     mult(game, d, ctx) { if (typeof ctx.mult === 'number') ctx.mult *= d.value; },
     status(game, d, ctx, L, entry) {
-      for (const t of resolveTo(game, d.to, ctx, L)) {
+      for (const t of resolveTo(game, d.to, ctx, L, d)) {
         if (!t.alive) continue;
         if (d.unique && has(game, t, null, d.id)) continue; // never re-apply to one already carrying it
         const o = { source: d.source || entry.name, by: L.fighter ? L.fighter.key : null };
@@ -340,13 +383,13 @@
       }
     },
     cure(game, d, ctx, L, entry) {
-      const list = d.to === 'scholar' ? (L.isPlayer ? ['scholar'] : []) : resolveTo(game, d.to || 'self', ctx, L);
+      const list = d.to === 'scholar' ? (L.isPlayer ? ['scholar'] : []) : resolveTo(game, d.to || 'self', ctx, L, d);
       for (const t of list) if (game.hasStatus(t, d.id)) game.cureStatus(t, d.id, entry.name);
     },
     damage(game, d, ctx, L, entry) {
       const n = amountOf(d, ctx);
       if (!(n > 0) || !L.fighter) return;
-      for (const t of resolveTo(game, d.to, ctx, L)) {
+      for (const t of resolveTo(game, d.to, ctx, L, d)) {
         if (t.alive) game.tbDamage(t.key, n, d.label || entry.name, L.fighter.key, { quiet: !!d.quiet });
       }
     },
@@ -361,7 +404,7 @@
     push(game, d, ctx, L) {
       const me = L.fighter;
       if (!me) return;
-      for (const t of resolveTo(game, d.to, ctx, L)) {
+      for (const t of resolveTo(game, d.to, ctx, L, d)) {
         if (!t.alive || (game.fighterSize && game.fighterSize(t) > 1)) continue;
         let dx = Math.sign(t.mx - me.mx), dy = Math.sign(t.my - me.my);
         if (!dx && !dy) dx = 1;
@@ -380,7 +423,7 @@
     },
     // Break a windup: the target's declared attack is lost.
     interrupt(game, d, ctx, L) {
-      for (const t of resolveTo(game, d.to, ctx, L)) {
+      for (const t of resolveTo(game, d.to, ctx, L, d)) {
         if (t.alive && t.telegraph && !(t.mdef && t.mdef.uninterruptible)) t.telegraph = null;
       }
     },

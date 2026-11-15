@@ -17122,11 +17122,46 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // the strike's resistance lookup reads this; without it every weapon
         // resolved as physical and Searcaster's energy type never applied.
         damageType: w.damageType || 'physical',
+        // WEAPON IDENTITY (2026-11-14): what the weapon does beyond its
+        // bonus. triggers ride the trigger bus (engine/triggers.js weapon
+        // source read w.triggers, a field this view never returned, so no
+        // weapon trigger could fire); ignoresCover is read by the strike's
+        // cover rule (tbShotCover), silent by the hunt (encounters.js).
+        triggers: Array.isArray(w.triggers) ? w.triggers : null,
+        ignoresCover: !!w.ignoresCover,
+        silent: !!w.silent,
         unarmed: false,
         itemId: wslot.itemId || null,
         item: wslot, // the equipped instance (alien reveal flags live here)
         def: def || null,
       };
+    },
+
+    // tbShotCover(p, t, w): is there cover between shooter p and target t
+    // for weapon view w? -> null (melee, adjacent, or a clear line to any
+    // tile of the target's body), 'covered', or 'ignored' (cover is there
+    // and the weapon's ignoresCover passes it).
+    tbShotCover(p, t, w) {
+      if (!p || !t || !w || w.type !== 'ranged') return null;
+      if (this.fighterDistTo(t, p.mx, p.my) <= 1) return null;
+      // canSee's own line walk, without its 9x9 bound (a fight grid can be 12).
+      const line = (bx, by) => {
+        let x0 = p.mx, y0 = p.my, guard = 0;
+        const dx = Math.abs(bx - x0), dy = Math.abs(by - y0);
+        const sx = x0 < bx ? 1 : -1, sy = y0 < by ? 1 : -1;
+        let err = dx - dy;
+        while (!(x0 === bx && y0 === by) && guard++ < 40) {
+          const e2 = 2 * err;
+          if (e2 > -dy) { err -= dy; x0 += sx; }
+          if (e2 < dx) { err += dx; y0 += sy; }
+          if (x0 === bx && y0 === by) break;
+          if (this.sightBlocked(x0, y0)) return false;
+        }
+        return true;
+      };
+      const clear = this.fighterTiles(t).some(([x, y]) => line(x, y));
+      if (clear) return null;
+      return w.ignoresCover ? 'ignored' : 'covered';
     },
 
     // ammoCount / spendAmmo: ranged weapons eat stones and arrows.
@@ -38261,6 +38296,21 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return true;
       }
       let d = S.combat.roll([10, 16]) + w.bonus;
+      // COVER (weapon identity 2026-11-14): a ranged shot at something you
+      // have no clear line to (a tree, wall or tent stands between: the
+      // same canSee the monsters' aggro uses) lands half. Step to a clear
+      // line, or carry a weapon whose data says ignoresCover (Phase Sling).
+      // Melee and reach weapons are untouched. Draws no RNG.
+      try {
+        const _cov = this.tbShotCover(p, t, w);
+        if (_cov === 'covered') {
+          d = Math.max(1, Math.ceil(d / 2));
+          this.say(`(No clear line: your shot clips cover on the way. Half of it lands. Move for a clean angle.)`);
+        } else if (_cov === 'ignored' && !f._coverIgnoredTold) {
+          f._coverIgnoredTold = true;
+          this.say(`(The ${w.name} does not care what stands between you. The shot passes through cover as if it were fog.)`);
+        }
+      } catch (e) { console.warn('[weapon] cover', e); }
       // WEAPON AUDIO (Steve 2026-10-12): the swing commits here — whoosh placeholder.
       try { this.audioEvent('weaponSwing', {}); } catch (e) {}
       // TRUE SWING (passive): your strikes land cleaner.
@@ -38379,6 +38429,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // meant permanent armor-piercing on every later strike.
         let ignoreArmor = false;
         try { ignoreArmor = !!this.state.scholar.ignoreArmorNext; this.state.scholar.ignoreArmorNext = false; } catch (e) {}
+        // PHASE BLADE (weapon identity 2026-11-14): weapon.ignoresArmor was
+        // read only by the turtle-bunker rule in tbDamage; a Phase Blade
+        // still lost its swing to every other hide. The card says "ignores
+        // armor", so the flat armor reduction no longer applies to it.
+        const _wIgnores = !!(w.def && w.def.weapon && w.def.weapon.ignoresArmor);
+        if (_wIgnores) ignoreArmor = true;
         // FLIPPED (speedbump, Steve 2026-10-08): upside down — the shell
         // isn't between you and the soft parts. Armor doesn't apply.
         const flippedTurtle = this.turtleIs(t) && (t.turtleFlipped || 0) > 0;
@@ -38398,7 +38454,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           d -= absorbed;
           if (absorbed > 0) this.say(`(${tName}'s hide absorbs ${absorbed}.)`);
         } else if (ignoreArmor && wType === 'physical' && mdef.armor > 0) {
-          this.say(`(${tName}'s hide might as well not be there. (Dead Aim — armor ignored.))`);
+          this.say(`(${tName}'s hide might as well not be there. (${_wIgnores ? w.name : 'Dead Aim'} — armor ignored.))`);
         }
         // Resistances: percentage reduction per type (negative = vulnerability)
         let res = (mdef.resistances || {})[wType] || 0;
