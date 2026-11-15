@@ -111,6 +111,12 @@
 //    R33 mediate a known quarrel when both sides trust you 40+.
 //    R34 invite the most trusting villager into the formal party while there is room.
 //    R35 bury Haven's dead and say a few words.
+//    R48 wear an accessory that does something (its own triggers, or a
+//        gear answer in challenge-options) in a free accessory slot; never
+//        take a keepsake off for it.
+//    R49 at Haven, once a day: talk to the one person a build-read reply
+//        is for (a wound you can mend, a lie your lenses would see, a goal
+//        your translator would hear) and give that reply if the menu offers it.
 //   THE WIDER WORLD
 //    R36 titans: sit the war council once; sound the call (every five days);
 //        commit Haven's blades with eight or more people and 10,000 kcal.
@@ -738,6 +744,61 @@ function wearFinds(Game, ctx) {
     if (!did) break;
   }
 }
+// R48
+function wearAccessories(Game, ctx) {
+  if (Game.over || inFight(Game) || !has(Game, 'equipAccessory') || !has(Game, 'challengeData')) return;
+  const s = S(Game);
+  const free = () => ['acc1', 'acc2', 'acc3', 'acc4'].filter(sl => !(s.equipped || {})[sl]).length;
+  if (!free()) return;
+  const gated = new Set();
+  const walk = q => { if (!q || typeof q !== 'object') return; if (Array.isArray(q)) return q.forEach(walk); for (const k of Object.keys(q)) { if (k === 'item') [].concat(typeof q.item === 'object' && !Array.isArray(q.item) ? q.item.id : q.item).forEach(i => gated.add(i)); else walk(q[k]); } };
+  for (const r of (Game.challengeData().rules || [])) walk(r.req);
+  for (let guardN = 0; guardN < 4 && free(); guardN++) {
+    const inv = s.inventory || [];
+    const i = inv.findIndex(it => { const d = it && itemDef(Game, it); return d && d.slot === 'acc' && (Array.isArray(d.triggers) || gated.has(d.id)); });
+    if (i < 0) break;
+    const id = (inv[i].itemId || inv[i].id);
+    if (!Game.equipAccessory(i)) break;
+    bump(ctx, 'refGearAccWorn'); bumpMap(ctx, 'refGearAccIds', id);
+  }
+}
+// R49
+function readTheRoom(Game, ctx) {
+  if (busy(Game) || !atHaven(Game) || !has(Game, 'challengeOptions') || !has(Game, 'startConvo') || !has(Game, 'convoChoices')) return;
+  if (!everyDays(Game, ctx, 'readRoom', 1)) return;
+  const v = V(Game), me = Game.villagerId, d = day(Game);
+  const mem = v.convoBuild || {};
+  const ids = (v.roster || []).filter(id => id && id !== me && !((Game.vpOf(id) || {}).dead));
+  for (const vid of ids) {
+    // What the bearer can see and knows they carry: the same read the menu makes.
+    const back = ctx._refRoomBackoff = ctx._refRoomBackoff || {};
+    const o = (Game.challengeOptions({ kind: 'convo', vid }).options || []).find(x => !x.locked && !(back[vid + ':' + x.gated] > d) && !((mem[vid] || {})[x.gated] != null && ((mem[vid] || {})[x.gated] === d || /seal|keepsake/.test(x.gated))));
+    if (!o) continue;
+    Game.startConvo(vid);
+    // The reply rides beside the other earned verbs: on the opening menu,
+    // or behind "Can I ask you something else?" when their want owns the
+    // sitting. Only what the menu offers is ever taken.
+    const find = () => {
+      for (let page = 0; page < 6; page++) {
+        const ch = Game.convoChoices(vid) || [];
+        const hit = ch.find(c => c.id === 'build:' + o.gated && !c.locked);
+        if (hit || !ch.some(c => c.id === 'menu:more')) return hit || null;
+        Game.convoTurn(vid, 'menu:more');
+      }
+      return null;
+    };
+    let pick = find();
+    if (!pick) {
+      const sub = (Game.convoChoices(vid) || []).find(c => c.id === 'dlg:subject' || c.id === 'subject');
+      if (sub) { Game.convoTurn(vid, sub.id); pick = find(); }
+    }
+    if (!pick) back[vid + ':' + o.gated] = d + 5;
+    if (pick) { Game.convoTurn(vid, pick.id); bump(ctx, 'refBuildReplies'); bumpMap(ctx, 'refBuildReplyIds', o.gated); }
+    else { bump(ctx, 'refBuildReplyNotOffered'); bumpMap(ctx, 'refBuildReplyNotOfferedIds', o.gated); }
+    try { const c = Game.convoGet(vid); if (c && c.active && Game.endConvo) Game.endConvo(vid, 'left'); } catch (e) { note(ctx, 'readTheRoom end: ' + e.message); }
+    return;
+  }
+}
 function raiseARoof(Game, ctx) {
   // R29
   if (busy(Game) || !atHaven(Game) || !has(Game, 'buildShelter') || !has(Game, 'growthStatus')) return;
@@ -1239,6 +1300,8 @@ const reference = Object.assign({}, capable, {
     guard(ctx, 'makeTools', () => makeTools(Game, ctx));
     guard(ctx, 'tendTheSick', () => tendTheSick(Game, ctx));
     guard(ctx, 'tendThePeople', () => tendThePeople(Game, ctx));
+    guard(ctx, 'wearAccessories', () => wearAccessories(Game, ctx));
+    guard(ctx, 'readTheRoom', () => readTheRoom(Game, ctx));
     guard(ctx, 'widerWorld', () => widerWorld(Game, ctx));
     if (atHaven(Game)) guard(ctx, 'stageChoices', () => stageChoices(Game, ctx));
     guard(ctx, 'favorRoad', () => favorRoad(Game, ctx));
@@ -1258,4 +1321,4 @@ function referenceSummary(ctx) {
   return out;
 }
 
-module.exports = { reference, referenceSummary, meetTheRoad, walkTheLandmarks, answerBeats, favorRoad, huntOnSight, fishHere, campWork, staffTheIdle, learnTheBag, readBooks, lookClosely, poolKnowledge, useThePack, wearFinds, makeTools, tendTheSick, quietAbilities, fightVerbs, tendThePeople, widerWorld, buildAnswer, stageChoices, huntHeadliner, pullYourWeight };
+module.exports = { reference, referenceSummary, meetTheRoad, walkTheLandmarks, answerBeats, favorRoad, huntOnSight, fishHere, campWork, staffTheIdle, learnTheBag, readBooks, lookClosely, poolKnowledge, useThePack, wearFinds, makeTools, tendTheSick, quietAbilities, fightVerbs, tendThePeople, widerWorld, buildAnswer, stageChoices, huntHeadliner, pullYourWeight, wearAccessories, readTheRoom };

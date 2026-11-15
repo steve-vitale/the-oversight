@@ -212,6 +212,7 @@ Contests and events read the build (plan Phase 4, 2026-11-14). ONE helper, chall
 - never_only_way: gated options are appended to authored choices and never replace them; a locked option is refused aloud and costs nothing (code: challengeApply, contests.js contestChoose)
 - gear_worn_or_tool: req {item: id | [ids]} is met by a worn wearable or a carried plain tool (no slot); a carried, unworn wearable is known and locked "(needs X worn)" (code: meetsKey item, wearable)
 - convo_reads_them: req {them: {hurt, afraid, hungry, trustMin, trustMax, goalKnown, doubted}} reads only visible or learned state of the person you talk to; an unmet `them` hides the option (situational, not a goal) (code: them)
+- convo_menu_room: a locked conversation reply shows only for carried, unworn gear; unmet tracks/lore/abilities stay out of the seven-slot menu (code: convoBuildChoices)
 - convo_once: a build reply is once a day per person; oncePerson rules once ever (state.village.convoBuild) (code: convoBuildChoices)
 - beats_never_kill: beat damage goes through addHealth with minHealth 1 (code: challengeApplyDo)
 - one_modal: a beat never overwrites an active contest, show or fight; crises and events always queue and open after the player's next action or sleep has settled, never inside it (code: challengeBeat, challengePump, pumpAfter)

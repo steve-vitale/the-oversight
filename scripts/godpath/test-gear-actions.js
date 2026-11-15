@@ -189,7 +189,7 @@ function carry(Game, id) { Game.state.scholar.inventory.push(inst(Game, id)); }
   talk();
   const usable = () => Game.convoBuildChoices(vid).filter(c => !c.locked).map(c => c.id);
   T.ok('control: no build, no usable build replies', usable().length === 0, usable().join(','));
-  T.ok('control: whatever shows locked names its need', Game.convoBuildChoices(vid).every(c => !c.locked || /\(needs /.test(c.label)));
+  T.ok('control: no build, no locked clutter either (only carried gear shows locked)', Game.convoBuildChoices(vid).length === 0, buildIds().join(','));
   wear(Game, 'head', 'truth_lenses');
   talk();
   T.ok('lenses worn: "Say that again." offered', buildIds().includes('build:convo_lenses'), buildIds().join(','));
