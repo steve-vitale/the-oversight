@@ -428,6 +428,16 @@
       }
     },
     pantry(game, d, ctx, L, entry) { if (d.kcal > 0 && game.stockPantry) game.stockPantry(d.kcal, entry.name); },
+    // Standing: the player's trust with every living villager moves by amount.
+    trust(game, d, ctx, L, entry) {
+      if (!L.isPlayer || !game.bumpTrust) return;
+      for (const id of ((game.state.village || {}).roster) || []) {
+        if (id === game.villagerId) continue;
+        const person = game.vpOf ? game.vpOf(id) : null;
+        if (person && person.dead) continue;
+        game.bumpTrust(id, d.amount || 1, entry.name);
+      }
+    },
     say() { /* text is handled by fire() */ },
   };
 

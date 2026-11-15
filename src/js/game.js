@@ -9623,6 +9623,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
         if (cx && !cx.recipes) cx.recipes = {};
       } catch (e) {}
+      // EVOLUTION COPIES (2026-11-14): a held evolution carries a copy of its
+      // modifiers; bring it back to today's data so an evolution that became
+      // a triggered behaviour does not keep its old flat multiplier as well.
+      try { this.syncEvolutionCopies(); } catch (e) { console.warn('[evolutions] syncEvolutionCopies: ' + (e && e.message)); }
       // ALIEN CODEX RE-GATE (break-it persistence 2026-10-11 r10): saves
       // written before 2026-10-10 carry codex.aliens entries whose name was
       // stored UNGATED (apCodexEntry used to write p.name outright - "the
@@ -26627,6 +26631,37 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     hasEvoFlag(flag) {
       const s = this.state.scholar;
       return !!((s.evoFlags || {})[flag]);
+    },
+    // syncEvolutionCopies(): chooseEvolution COPIES an evolution's modifiers
+    // and flags onto the held ability, and the copy is what the modifier
+    // pipeline reads (engine/modifiers.js). When an evolution's data trades a
+    // flat multiplier for a triggered behaviour, a save that already holds it
+    // kept the old multiplier AND gained the new trigger (the bus reads data).
+    // Called on load: every held evolution's copy is brought back to what
+    // the data says today. Unknown evolution ids are left alone. Returns how
+    // many abilities changed.
+    syncEvolutionCopies() {
+      const s = (this.state || {}).scholar;
+      if (!s) return 0;
+      const defs = ((this.data || {}).evolutions || {}).evolutions || [];
+      let n = 0;
+      for (const ab of (s.abilities || []).concat(s.backgroundAbilities || [])) {
+        const evo = (ab && typeof ab === 'object') ? ab.evolution : null;
+        if (!evo || !evo.id) continue;
+        const def = defs.find(e => e.id === evo.id);
+        if (!def) continue;
+        const mods = JSON.stringify(def.modifiers || []), flags = JSON.stringify(def.flags || []);
+        if (JSON.stringify(evo.modifiers || []) === mods && JSON.stringify(evo.flags || []) === flags) continue;
+        evo.modifiers = JSON.parse(mods);
+        evo.flags = JSON.parse(flags);
+        // flags this evolution set and its data no longer lists are withdrawn
+        for (const f of Object.keys(s.evoFlags || {})) {
+          if (s.evoFlags[f] === evo.id && !(def.flags || []).includes(f)) delete s.evoFlags[f];
+        }
+        this.applyEvolutionFlags(ab);
+        n++;
+      }
+      return n;
     },
     // loseAbilityXP: unwind XP granted for a gift the player took back (miser
     // break-it 2026-10-08). Eats current-level XP first; excess drops levels
