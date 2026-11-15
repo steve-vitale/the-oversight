@@ -2176,6 +2176,21 @@ Villager objective AI. Villagers pursue objectives instead of drifting randomly.
 
 **Consumes:** village.roster, village.away, village.nodePos, village.gossip, npcNode, npcSetNode, npcInside, npcSetInside, npcTemper, npcGoal, npcNeeds, npcRangeProfile, npcMaxDist (villager-agency.js), agencyState, npcInviteDecision (betrayal.js) — companion accept/refuse arbiter, companionScore, companionRank (companion-score.js) — shared door ranking
 
+### villager-roster (`villager-roster.js`)
+The office's villager roster (Steve 2026-11-15: "after system wake-up each character should get access to the villager roster which gives you basic build and class stats for each other villager, updated each time they go to the haven/village building") and the succession "who you are now" wake card (Steve 2026-11-15: winning needs "adaptability when their original character dies and they wake up in one of their villagers bodies").
+
+**Provides:** rosterEntryOf(vid) -> {id, name, occupation, age, health, classLine, abilities, skills, tracks, trackTotal, sheets, gear, away} — what the System shows of one villager, takeRosterSnapshot(reason) -> stored snapshot | null (null before the System), officeRoster() -> {available, snapshot, entries, stale} — the saved snapshot, minus the current bearer, officeRosterHTML() -> the roster list markup (app.js opens it as a management list), bearerBodyRecord() -> the current bearer's personal kit, captured before the mantle passes, composeWakeCard(oldRec) -> the stored wake card for the new bearer, pendingWakeCard() -> the unseen wake card | null, dismissWakeCard() -> marks it seen, wakeCardHTML(card?) -> the "who you are now" card markup
+
+**Rules:**
+- snapshot_not_live: the roster is a copy taken when the bearer enters the Haven hall (enterBuilding), wakes there as a successor, or is inside it when the System arrives; it shows its day and is never re-read live (code: takeRosterSnapshot, officeRoster)
+- after_the_system: before state.systemArrived no snapshot is taken and no roster is shown (code: takeRosterSnapshot, officeRosterHTML)
+- office_not_person: the roster is state-level and survives succession; the bearer is never listed (code: officeRoster)
+- information_only: reading or taking a snapshot changes no stat, trust, time, food or RNG; it never creates villager records (reads state.village maps without npcXp's create-on-touch) (code: rosterEntryOf)
+- what_the_system_shows: name, job, age, health, recognised class, held abilities and skills, track levels, pending sheets and worn gear; never secrets, goals, quirks, keepsake stories or trust (code: rosterEntryOf)
+- heir_unchanged: the wake card reads the successor ledger.js chose; it never changes who is chosen (code: install wrapper)
+
+**Consumes:** state.systemArrived, state.village (roster, health, npcAbilities, npcSkills, npcXp, away), state.scholar, npcIds(), getPerson(vid), classLine(who), abilityDef(id), trackData(), trackLevelFor(xp), trackSummary(), langLabel(), levelsOf(), save(), playerDeath(cause) (wrapped, ledger.js), checkSystemArrival() (wrapped, game.js)
+
 ### voice-piper (`voice-piper.js`)
 Spoken villager dialogue via Piper TTS (open-source neural TTS, MIT voices). Piper runs in-browser through @mintplex-labs/piper-tts-web (ONNX Runtime Web + espeak-ng WASM); voice models are lazy-loaded packs cached in Origin Private File System, never in the base bundle. Each generated villager gets a deterministic voice profile from their person record (sex/age/temperament + id hash) so the same villager always sounds like themselves. Web Speech API is the fallback when packs aren't cached yet. Playback routes through the existing Game.audio graph (one unlock flow, one mute). Foreign-language lines are never voiced ("if you don't know, it doesn't show").
 

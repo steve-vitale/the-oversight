@@ -140,6 +140,7 @@ const ASSETS = [
   "./src/js/godpath.js?v=976b161b5-20261114-173741",
   "./src/js/godverbs.js?v=976b161b5-20261114-173741",
   "./src/js/challengeOptions.js?v=976b161b5-20261114-173741",
+  "./src/js/villager-roster.js?v=976b161b5-20261114-173741",
   "./src/js/endingKey.js?v=976b161b5-20261114-173741",
   "./src/js/telemetry-hooks.js?v=976b161b5-20261114-173741",
   "./src/js/finishLog.js?v=976b161b5-20261114-173741",

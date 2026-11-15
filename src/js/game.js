@@ -12706,6 +12706,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // the player happened to step. 701 Jorge days 12-13: home at dawn,
       // same side of the door, start blocked on a null position.
       try { this.ensureVillagerPositions(); } catch (e) {}
+      // VILLAGER ROSTER (Steve 2026-11-15): "updated each time they go to the haven/village building" (villager-roster.js).
+      try { if (this.takeRosterSnapshot) this.takeRosterSnapshot('haven'); } catch (e) { console.warn('[roster] haven snapshot', e); }
       this.say('You step into the Haven hall.');
       if (!doorFlee) this.save();
       return true;

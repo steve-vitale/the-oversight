@@ -1273,6 +1273,26 @@
     gardenSowOpen=false;gardenKeeperOpen=false;gardenFeedback=null;
     inlineView={kind:'garden',mapKey:inlineMapKey(),actorId:Game.villagerId};fieldPanel=null;refresh();
   }
+  // VILLAGER ROSTER (Steve 2026-11-15) and the succession wake card
+  // (villager-roster.js). Both are explicitly opened board-area lists.
+  function openRoster() { inlineView={kind:'roster',mapKey:inlineMapKey()};fieldPanel=null;refresh(); }
+  function wireRosterControls(root = document) {
+    root.querySelectorAll('[data-open-roster]').forEach(b=>b.onclick=openRoster);
+    root.querySelectorAll('[data-open-wake]').forEach(b=>b.onclick=()=>{inlineView={kind:'wake',mapKey:inlineMapKey()};fieldPanel=null;refresh();});
+  }
+  function renderRosterInline(slot) {
+    const wake = Game.state.wakeCard && Game.state.wakeCard.id === Game.villagerId;
+    slot.innerHTML = `<div class="inlinecard roster-card">${inlineHead('📋 Villager roster')}<div class="inline-body">${Game.officeRosterHTML()}${wake ? '<p><button class="btn sm ghost" data-open-wake>Who you are now</button></p>' : ''}</div></div>`;
+    wireInlineX(slot); wireRosterControls(slot);
+  }
+  function renderWakeInline(slot) {
+    const firstName = String((Game.state.wakeCard || {}).name || '').split(' ')[0];
+    slot.innerHTML = `<div class="inlinecard wake-inline">${inlineHead('Who you are now')}<div class="inline-body"><div class="inline-btns"><button class="btn sm" data-wake-ok>I am ${esc(firstName)} now</button>${Game.state.systemArrived ? '<button class="btn sm ghost" data-open-roster>📋 Villager roster</button>' : ''}</div>${Game.wakeCardHTML()}</div></div>`;
+    const close = () => { if (Game.dismissWakeCard()) Game.save(); inlineView = null; refresh(); };
+    const x = slot.querySelector('[data-x]'); if (x) x.onclick = close;
+    slot.querySelector('[data-wake-ok]').onclick = close;
+    slot.querySelectorAll('[data-open-roster]').forEach(b => b.onclick = () => { if (Game.dismissWakeCard()) Game.save(); openRoster(); });
+  }
   function gardenRefresh() {
     if (inlineView?.kind === 'garden') {
       if(Game.over || Game.inCombat() || inlineView.actorId !== Game.villagerId || Game.playerTile()?.type !== 'haven') { inlineView=null;gardenSowOpen=false;gardenKeeperOpen=false; }
@@ -13149,6 +13169,9 @@
     if(tableEntry){tableEntry.classList.add('field-table-entry');contents.place.appendChild(tableEntry);}
     const gardenEntry=frame.querySelector('[data-open-garden]');
     if(gardenEntry)contents.place.appendChild(gardenEntry);
+    // The villager roster entry sits with the Garden at the top of Place (villager-roster.js).
+    const rosterEntry=frame.querySelector('.ord-panel [data-open-roster]');
+    if(rosterEntry)contents.place.appendChild(rosterEntry);
     for (const selector of ['.ord-surround','.ord-compass','.ord-quest-top','.ord-panel','.ord-taphint']) {
       const el = frame.querySelector(selector); if (el) contents.place.appendChild(el);
     }
@@ -13291,6 +13314,9 @@
     if (!slot) return;
     // stale? new tile, new day part, or combat started → clear.
     if (inlineView && inlineView.mapKey !== inlineMapKey()) inlineView = null;
+    // WAKE CARD: a new bearer sees who they are once, after any pending
+    // ability sheet (required choices keep their own surface).
+    if (!inlineView && st && !st.inCombat && Game.pendingWakeCard && Game.pendingWakeCard() && !Game.state.scholar.abilityChoices && !chatView) inlineView = { kind: 'wake', mapKey: inlineMapKey() };
     // STORES CO-LOCATION: pantry and caches belong with the Haven panel's
     // pantry/stash display — not in the far-away main-column slot. Render them
     // into the slot sitting right under the pantry/caches buttons.
@@ -13321,6 +13347,8 @@
     else if (inlineView.kind === 'loot') renderLootInline(target, inlineView);
     else if (inlineView.kind === 'feast') renderFeastInline(target, inlineView);
     else if (inlineView.kind === 'market') renderMarketInline(target, inlineView);
+    else if (inlineView.kind === 'roster') renderRosterInline(target);
+    else if (inlineView.kind === 'wake') renderWakeInline(target);
     else target.innerHTML = '';
   }
 
@@ -16069,9 +16097,9 @@
     slot.innerHTML = `<div class="inlinecard">
       ${inlineHead('🧬 You — ' + esc(Game.state.scholar.name || 'Wanderer'))}
       ${view.result ? `<p class="inline-result">✓ ${esc(view.result)}</p>` : ''}
-      <div class="inline-body">${bodyHtml}</div>
+      <div class="inline-body">${Game.state.systemArrived && Game.officeRosterHTML ? '<p><button class="btn sm ghost" data-open-roster>📋 Villager roster</button></p>' : ''}${bodyHtml}</div>
     </div>`;
-    wireInlineX(slot);
+    wireInlineX(slot); wireRosterControls(slot);
     const rewire = (fn, ok) => (e) => { fn(e); inlineView.result = ok; refresh(); };
     slot.querySelectorAll('[data-unequip-slot]').forEach(b => b.onclick = rewire(() => Game.unequip(b.dataset.unequipSlot), 'Taken off.'));
     slot.querySelectorAll('[data-channel-slot]').forEach(b => b.onclick = rewire(() => Game.channelSentiment(b.dataset.channelSlot), 'Channeled.'));
@@ -16957,6 +16985,7 @@
     // their gate aloud on tap — no silent dead-ends. (The strip label
     // already names the gate; the tap speaks it.)
     wireGardenControls();
+    wireRosterControls();
     // Visitors (Haven panel). Trade opens the cart; ware buys are real exchanges.
     document.querySelectorAll('[data-visitor-act]').forEach(b => b.onclick = () => { Game.visitorInteract(b.dataset.visitorAct, b.dataset.how); refresh(); });
     // RIVER TRADER (parity 2026-10-10): the day-21 trader's feed/trade/snub
@@ -17590,6 +17619,7 @@
         // in the long Haven management card.
         const g=Game.gardenStatus();return `<button class="btn sm" data-open-garden>Garden · ${g.count}/${g.capacity} beds</button>`;
       })()}
+      ${Game.state.systemArrived && Game.officeRosterHTML ? '<button class="btn sm ghost" data-open-roster>📋 Villager roster</button>' : ''}
       ${(() => {
         // STORES GATE (Steve 2026-10-04): the pantry and village stash are
         // physical — inside the hall, or via the System at Full Integration.
