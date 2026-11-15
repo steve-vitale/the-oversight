@@ -24,6 +24,12 @@ const K = require('./lib'), T = K.reporter('table-ending-display');
   T.ok('resolved narrative is escaped rather than interpreted as HTML', screen.innerHTML.includes('&lt;img src=x onerror=alert(1)&gt;') && !screen.innerHTML.includes('<img src=x'));
   G.won = false; render();
   T.ok('a non-winning ending never reveals retained win text', !screen.innerHTML.includes('At the Table') && !screen.innerHTML.includes('Warm, safe, dim'));
+  // 2026-11-14: a door lost at the Table ends the run with a complete ending
+  // that is not a win. Its own story still shows, and the screen says so.
+  table.result = 'downgraded'; render();
+  T.ok('a lost door keeps its resolved story and says the seat went unwon', G.won === false && screen.innerHTML.includes('At the Table') && screen.innerHTML.includes('Warm, safe, dim') && screen.innerHTML.includes('The door you chose was lost at the Table') && !screen.innerHTML.includes('THE WOODS KEEP YOU'));
+  delete table.result; render();
+  T.ok('control: without the lost-door record the same state is an ordinary loss screen', screen.innerHTML.includes('THE WOODS KEEP YOU') && !screen.innerHTML.includes('At the Table'));
   G.won = true; delete table.resolution; render();
   T.ok('older completed states without retained text still render their record', screen.innerHTML.includes('Expedition record') && !screen.innerHTML.includes('At the Table'));
   // Special endings keep their base story in addition to a build coda.

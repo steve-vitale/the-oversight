@@ -19918,13 +19918,22 @@
       }).join('') + `</div>`
       : '';
     // Keep exactly the resolved story, independently of log truncation/build changes.
-    const resolution = st.won && ((Game.state.scholar.prog || {}).table || {}).resolution;
+    // A LOST DOOR (2026-11-14): the Table is losable. A run that lost the
+    // door it chose and took a smaller one still has a complete ending
+    // (TABLE.md law 4), told from its own resolution, but it is not a win.
+    const tbl = ((Game.state.scholar.prog || {}).table || {});
+    const tableLost = !st.won && !st.villageLost && (tbl.result === 'downgraded' || tbl.result === 'rockbottom');
+    const resolution = (st.won || tableLost) && tbl.resolution;
     const storyHtml = resolution && Array.isArray(resolution.lines)
       ? `<div class="card"><h3>At the Table</h3>${resolution.lines.map(line => `<p>${esc(line)}</p>`).join('')}</div>` : '';
     let endTitle, sub, record;
     if (st.won) {
       endTitle = String((resolution && resolution.title) || last.epithet || 'the ending').toUpperCase();
       sub = (resolution && resolution.label) || 'The village endures. The Codex closes on a story the galaxy will retell.';
+      record = `Days: ${st.day} · Bearers: ${lin.length || 1} · Plants learned: ${entries}`;
+    } else if (tableLost) {
+      endTitle = String((resolution && resolution.title) || 'a smaller door').toUpperCase();
+      sub = 'The door you chose was lost at the Table, and you took a smaller one. The village endures on the table\'s terms. The seat you came for went unwon.';
       record = `Days: ${st.day} · Bearers: ${lin.length || 1} · Plants learned: ${entries}`;
     } else if (st.villageLost) {
       // SCATTERING (journey-crisis r37 2026-10-21): villageLost covers both
@@ -19950,7 +19959,7 @@
       ? `<div class="card"><h3>What the village learned</h3>${debrief.map(l => `<p class="small">${esc(l)}</p>`).join('')}</div>`
       : '';
     screen.innerHTML = `
-      ${bar('scattering://end', st.won ? 'survived' : 'fallen')}
+      ${bar('scattering://end', st.won ? 'survived' : (tableLost ? 'endured' : 'fallen'))}
       <h1 class="title" style="font-size:26px">${esc(endTitle)}</h1>
       <p class="small">${esc(sub)}</p>
       ${storyHtml}

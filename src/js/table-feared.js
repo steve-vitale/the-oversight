@@ -211,7 +211,7 @@
           : '◈ TRIAL LOST — you live, diminished (' + result + '). The table smells it. The village steadies you, and the negotiation continues at a worse price.');
       }
       T.beat = (T.beat | 0) + 1;
-      if (T.beat >= beats) this.tableFinals(); else this.tableRunBeat();
+      if (T.beat >= beats) this.tableClose(); else this.tableRunBeat();
       try { this.save(); } catch (e) {}
     },
   };

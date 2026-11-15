@@ -47,7 +47,11 @@ const K = require('./lib'), T = K.reporter('table-sheet-handoff');
   T.ok('choosing the door immediately keeps its replacement challenge visible', G.tableState().phase === 'challenge' && app.queued().length === 1 && root.buttons.length > 0);
   let walked = 0;
   while (G.tableState().phase === 'challenge' && app.queued().length && walked < 5) {
-    const next = s.tableChoices.options.find(o => /^beat:/.test(o.id));
+    // 2026-11-14: the door now closes on a bar, so the walk takes the answers
+    // that keep the bearer's self (nurseries, the grey list, the food truth)
+    // instead of the first option each time; the first-option walk loses the
+    // door (scripts/godpath/test-table-losable.js covers that).
+    const next = s.tableChoices.options.find(o => /^beat:(nurseries|grey|truth)$/.test(o.id)) || s.tableChoices.options.find(o => /^beat:/.test(o.id));
     if (!next || !pick(next.id)) break; walked++;
   }
   T.ok('consecutive real setting clicks reach visible final choices', walked >= 3 && G.tableState().phase === 'finals' && app.queued().length === 1 && root.buttons.length > 0);
