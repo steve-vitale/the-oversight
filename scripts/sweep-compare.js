@@ -48,6 +48,16 @@ try { POLICY_REGISTRY['oraclev2'] = require('./policies/oracleV2').oraclev2 || r
 // capable (2026-10-14, Steve "Build a bot"): the bot that uses the game —
 // real flee, combat abilities, scored choices, held talks, the Table.
 try { POLICY_REGISTRY['capable'] = require('./policies/capable').capable; } catch (e) { console.warn('capable policy failed to load: ' + e.message); }
+// reference (2026-11-14): capable plus one plain rule for every player-facing
+// system capable never touches (scripts/coverage-surface.js is the guard).
+try { POLICY_REGISTRY['reference'] = require('./policies/reference').reference; } catch (e) { console.warn('reference policy failed to load: ' + e.message); }
+// competent as a fair plain baseline (2026-11-14): the registry's `competent`
+// does the favors it is asked and wears what it finds; nothing else changes
+// (scripts/policies/competent-baseline.js says what and why). The untouched
+// competent.js object stays available as `competent-legacy`, and every policy
+// layered on competent.js still layers on the unchanged file.
+POLICY_REGISTRY['competent-legacy'] = competent;
+try { POLICY_REGISTRY['competent'] = require('./policies/competent-baseline').competentBaseline; } catch (e) { console.warn('competent baseline failed to load: ' + e.message); }
 const livelihoods = require('./policies/livelihood');
 for (const id of ['maker', 'merchant', 'caregiver']) POLICY_REGISTRY[id] = livelihoods[id];
 const marketBuilds = require('./policies/market-build');
