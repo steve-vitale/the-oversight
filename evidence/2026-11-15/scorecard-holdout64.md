@@ -56,3 +56,22 @@ Remaining game-side findings for Steve (not changed):
 - Lingering raiders are restored at Haven after killing a bearer (game.js "LINGERERS HOLD THE TREELINE") and kill the successor at once: 25 of 47 reference and 17 of 50 competent deaths came within a day of the previous bearer's. Conflicts with the recorded "No sheepish despawns" stance, so it needs a ruling (grace window or a pull-back).
 - The Haven node's fight board has no exit, so a bearer who can only strike can never flee there (competent dies in 27 of 54 such fights).
 - The Eulogy's narrated-ending kill (sigW4.js) is counter-or-die; capable always counters, simpler play does not. A readability question.
+
+## Reference bot after the fix, 64 holdout seeds
+
+Same seeds (190423-190486), tree with 5fc45d6cf. Raw rows: scorecard-holdout64-ref2.json.gz.
+
+| reference | before fix | after fix | target |
+|---|---|---|---|
+| runs won | 54/64 (84%) | 62/64 (97%) | 35-60% |
+| sat and lost the door | 8 | 0 | |
+| bearer deaths per run | 3.55 | 1.95 | |
+| 'the wild' bearer deaths | 153 | 54 | |
+| first bearer alive at day 60 | 30% | 45% | >= 70% |
+| doors at 5%+ of wins | 4 | 3 | >= 5 |
+| dark wins | 5 | 2 | >= 1 |
+| full-seat share | 19% | 18% | >= 15% |
+| gods | 4 | 4 | >= 8 |
+| abilities held per run | 5.66 | 6.06 | >= 6 |
+
+Remaining bearer deaths: the wild 54, dehydration 20, a stranger 20, starvation 11, then single digits. With the bot no longer throwing fights the reference win rate is 97%, well above the band: the game is now too easy for a bot that uses its verbs, while the first bearer still dies before day 60 in more than half of runs. Both point at the same tuning question (how hard the first 60 days are versus how hard the Table is), which is a balance lever for the measurement plan, not a bug. Thirst and hunger together (31) now rival strangers (20) as bearer killers.
