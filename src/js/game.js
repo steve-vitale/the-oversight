@@ -28648,6 +28648,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       // THE BANK: the bar is the reserve. Past "fed", every bite is war chest.
       if (scholar.kcal > cap) scholar.kcal = cap;
+      // TRIGGER BUS: you ate.
+      if (ate > 0) {
+        try { this.trig('onEat', { actor: 'p', kcal: ate }); } catch (e) { console.warn('[triggers] onEat', e); }
+      }
       const bankedNow = this.banked ? this.banked() : 0;
       // MEDICINE RESOLVED: the knowledgeable get real healing from medicinal
       // plants; the ignorant get a whisper of it and an honest message.
@@ -29418,6 +29422,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return Math.max(1, base - wound);
     },
 
+    // TRIGGER BUS (build engine phase 2): raise an event for every holder in
+    // scope (engine/triggers.js). Returns the context, which handlers may
+    // have written to (onStrike's mult). With no bus loaded it is a no-op.
+    trig(event, ctx) {
+      const T = S.triggers;
+      return T ? T.emit(this, event, ctx || {}) : (ctx || {});
+    },
     // hasAbility / abilityLevel: delegate to the shared engine helper.
     // Checks system abilities AND background abilities; works with objects or string IDs.
     hasAbility(id) {
@@ -32836,6 +32847,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         _gr = (typeof this.grantFeastBuff === 'function') ? this.grantFeastBuff(feast) : null;
         buffGranted = !!(_gr && _gr.granted);
       } catch (e) {}
+      // TRIGGER BUS: the village feasted — every living resident hears it.
+      try { this.trig('onFeast', { actor: 'p', quality: feast && feast.quality }); } catch (e) { console.warn('[triggers] onFeast', e); }
       try { if (this.tickAction) this.tickAction(48); } catch (e) {}
       // STANDING (2026-10-13): the village remembers its feasts. The plenty
       // source of Standing reads state.feastLog — bounded, village-level, no
@@ -34371,10 +34384,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) { console.warn('[season] turn beat', e); }
       // BUILD-AROUND DAY TICK (2026-10-14): hoarders_interest accrues,
       // trophy_room mark and feast_engine charge reset daily.
-      try {
-        const BA8 = (globalThis.Scattering || {}).buildarounds;
-        if (BA8 && typeof BA8.onDayTick === 'function') BA8.onDayTick(this);
-      } catch (e) {}
+      // TRIGGER BUS: dawn, for every living resident (the build-arounds
+      // subscribe; data entries may declare onDayTick triggers).
+      try { this.trig('onDayTick', { day: scholar.day }); }
+      catch (e) { console.warn('[triggers] onDayTick', e); }
       // VILLAGE CLOCK (BUG 2026-10-07): the player village's day was frozen at
       // 1 forever — villageEats stamped villagers' shared surplus spoilDay =
       // v.day+3 = 4, so from day 4 on fresh surplus was deposited already
@@ -37751,10 +37764,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       } catch (e) {}
       // NOWHERE MAN (build-around 2026-10-14): track tiles moved unhit.
-      try {
-        const BA7 = (globalThis.Scattering || {}).buildarounds;
-        if (BA7 && typeof BA7.onMove === 'function') BA7.onMove(this, path.length);
-      } catch (e) {}
+      try { this.trig('onMove', { actor: p, tiles: path.length }); }
+      catch (e) { console.warn('[triggers] onMove', e); }
       for (const [tx, ty] of path) {
         p.moveLeft -= this.tbTerrainCost(tx, ty);
         p.mx = tx; p.my = ty;
@@ -38202,12 +38213,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (this.hasStatus && this.hasStatus('scholar', 'gristlefit')) { d = Math.round(d * 1.25); this.say('Your knotted shoulders put everything behind it. (+25% damage)'); }
       // LEMONS BLOOD-SENSE (Steve 2026-10-09): you feel heartbeats. A bleeding
       // enemy can't hide where its blood is — your strike finds it. (+2)
+      // STATUS CURRENCY (phase 2): this rule now lives in statusEffects.json
+      // `interactions` (blood_sense) with every other status-on-status rule,
+      // resolved in statusEffects.js. Same +2, same line.
       try {
-        if (this.hasStatus && this.hasStatus('scholar', 'lemons') && t && this.hasStatus(t, 'bleed')) {
-          d += 2;
-          this.say('BLOOD-SENSE: you feel its heartbeat stutter — your strike finds exactly where the blood is. (+2)');
-        }
-      } catch (e) {}
+        const _six = this.seStrikeInteractions(p, t);
+        if (_six.add) d += _six.add;
+        if (_six.mult !== 1) d = Math.round(d * _six.mult);
+      } catch (e) { console.warn('[status] strike interactions', e); }
       let wasCrit = false; // DRAMA B1: crits get the full spectacle
       if (p.aimed) { d = Math.round(d * 2.5); p.aimed = false; wasCrit = true; this.say('DEAD AIM: patience, then thunder. Critical ×2.5.');
  }
@@ -38459,26 +38472,25 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) {}
       // BUILD-AROUNDS (Steve 2026-10-14 ability coherency): blood_frenzy,
       // trophy_room, feast_engine, cartographers_eye multiply strike damage.
+      // TRIGGER BUS (phase 2): the same multipliers now ride onStrike — the
+      // build-arounds subscribe, and any data trigger may multiply the swing.
       try {
-        const BA = (globalThis.Scattering || {}).buildarounds;
-        if (BA && typeof BA.damageMult === 'function') {
-          const _bam = BA.damageMult(this, t);
-          if (_bam > 1) { d = Math.round(d * _bam); this.say(`(Build-around ×${_bam.toFixed(2)}.)`); }
-        }
-      } catch (e) {}
+        const _bam = this.trig('onStrike', { actor: p, target: t, mult: 1, crit: wasCrit }).mult;
+        if (_bam > 1) { d = Math.round(d * _bam); this.say(`(Build-around ×${_bam.toFixed(2)}.)`); }
+        else if (_bam > 0 && _bam < 1) d = Math.max(1, Math.round(d * _bam));
+      } catch (e) { console.warn('[triggers] onStrike', e); }
       // STRIKEFALL (sim-strikefall-a 2026-11-13, finding #2303): defer
       // the death narration — this strike's own line is composed below,
       // AFTER tbDamage, and must precede the kill it caused. Flushed
       // right after the STRIKE say, below.
-      const dealt = this.tbDamage(t.key, d, 'you', null, { quiet: true, deferDeathLines: true });
-      // BUILD-AROUND HOOKS: blood_frenzy tracks consecutive hits/misses.
+      const dealt = this.tbDamage(t.key, d, 'you', null, { quiet: true, deferDeathLines: true, trig: { strike: true, crit: wasCrit } });
+      // TRIGGER BUS: the landed strike raised onHit (and onKill) inside
+      // tbDamage — blood_frenzy counts it there. A strike that dealt nothing
+      // is a miss; a critical that landed is onCrit.
       try {
-        const BA2 = (globalThis.Scattering || {}).buildarounds;
-        if (BA2) {
-          if (dealt > 0 && typeof BA2.onStrikeHit === 'function') BA2.onStrikeHit(this, t);
-          else if (dealt === 0 && typeof BA2.onStrikeMiss === 'function') BA2.onStrikeMiss(this);
-        }
-      } catch (e) {}
+        if (dealt === 0) this.trig('onMiss', { actor: p, target: t });
+        else if (dealt > 0 && wasCrit) this.trig('onCrit', { actor: p, target: t, amount: dealt, strike: true, crit: true });
+      } catch (e) { console.warn('[triggers] strike result', e); }
       // HONESTY (break-it combat 2026-10-09): tbDamage applies monster-state
       // modifiers AFTER this line was composed (turtle bunker x0.15, boar
       // winded x1.5, voice-mimic reveal x1.5, flyer grounded x1.5). The line
@@ -38689,7 +38701,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           continue;
         }
         // STUN (statusEffects engine, Steve 2026-10-07): data-driven.
-        this.applyStatus(m, 'stun', { turns: 1, source: 'your scream', silent: true });
+        this.applyStatus(m, 'stun', { turns: 1, source: 'your scream', silent: true, by: 'p' });
         // UNINTERRUPTIBLE (Steve 2026-10-14): the bulldozer's charge and the
         // highbeam deer's beam can't be fizzled — the body freezes but the
         // attack still comes. Shove still moves them; stun still lands.
@@ -38794,7 +38806,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const prevBinds = m._bindCount || 0;
       const rounds = Math.max(1, 3 - prevBinds);
       m._bindCount = prevBinds + 1;
-      m._bound = rounds;
+      this.applyControl(m, 'bound', rounds);
       if (!opts.viaAbility) p.acted = true;
       this.say(`You hogtie ${this.encSubject(m)} while it can't fight back — ${rounds} round${rounds > 1 ? 's' : ''}, it isn't going anywhere and can't wind up for anything big. (Bind: rooted, no telegraphs.${prevBinds ? ' Diminishing — it\'s learning the rope.' : ''})`);
       this.tbRefreshTelegraphUI();
@@ -38986,14 +38998,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // per target per fight; feast_engine converts overheal to damage.
       if (n > 0) {
         try {
-          const BA6 = (globalThis.Scattering || {}).buildarounds;
-          if (BA6 && typeof BA6.onHeal === 'function') {
-            const _maxHp = (p && p.alive) ? (p.maxHp || 100) : this.maxHealth();
-            const _curHp = (p && p.alive) ? (p.hp || 0) : (s.health || 0);
-            const _overheal = Math.max(0, (_curHp + n) - _maxHp);
-            BA6.onHeal(this, 'player', n, _overheal);
-          }
-        } catch (e) {}
+          const _maxHp = (p && p.alive) ? (p.maxHp || 100) : this.maxHealth();
+          const _curHp = (p && p.alive) ? (p.hp || 0) : (s.health || 0);
+          const _overheal = Math.max(0, (_curHp + n) - _maxHp);
+          this.trig('onHeal', { actor: 'p', target: 'p', healKey: 'player', amount: n, overheal: _overheal });
+        } catch (e) { console.warn('[triggers] onHeal', e); }
       }
       if (p && p.alive) {
         p.hp = Math.max(0, Math.min(p.maxHp, (p.hp || 0) + n));
@@ -39765,6 +39774,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.practice('agi', 1); // dodging is agility practice
           // DRAMA (Steve 2026-10-07, B1): the dodge READS — MISS + ghost.
           try { this.drama('dodgeMiss', t.mx, t.my); } catch (e) {}
+          // TRIGGER BUS: you slipped it.
+          try { this.trig('onDodge', { actor: t, target: sourceKey || null, amount: dmg, label: sourceLabel }); } catch (e) { console.warn('[triggers] onDodge', e); }
           // EVOLUTION (combat__red_mist, 2026-10-11): their miss opens them — free counter.
           try {
             if (this.hasEvoFlag('counter_on_miss') && sourceKey) {
@@ -40055,10 +40066,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // already gates on absorbed > 0; same rule here.
           if (absorb > 0) this.say(`Armor absorbs ${absorb}.`);
           // RETRIBUTION (build-around 2026-10-14): store 50% of blocked damage.
-          try {
-            const BA4 = (globalThis.Scattering || {}).buildarounds;
-            if (BA4 && typeof BA4.onBlocked === 'function') BA4.onBlocked(this, absorb);
-          } catch (e) {}
+          // TRIGGER BUS: armor that held raises onBlocked (retribution subscribes).
+          try { this.trig('onBlocked', { actor: t, target: sourceKey || null, amount: absorb, label: sourceLabel }); }
+          catch (e) { console.warn('[triggers] onBlocked', e); }
         }
       }
       // EQUIPMENT (Steve 2026-10-06): villagers' worn armor absorbs too.
@@ -40080,6 +40090,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // HONESTY (break-it combat r8 2026-10-09): same as the player
           // block — a 0-absorb chip hit doesn't get an absorption line.
           if (absorb > 0) this.say(`${t.name}'s gear absorbs ${absorb}.`);
+          // TRIGGER BUS: a villager's armor that held raises the same event.
+          if (absorb > 0 && t.kind === 'villager') {
+            try { this.trig('onBlocked', { actor: t, target: sourceKey || null, amount: absorb, label: sourceLabel }); }
+            catch (e) { console.warn('[triggers] onBlocked', e); }
+          }
         }
       }
       // UNBREAKABLE (parity audit 2026-10-10): villager allies in tactical
@@ -40159,11 +40174,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (t.kind === 'player' && final > 0) {
         this.state.scholar.fightDamageTaken = (this.state.scholar.fightDamageTaken || 0) + final;
         // NOWHERE MAN (build-around 2026-10-14): getting hit resets the streak.
-        try {
-          const BA5 = (globalThis.Scattering || {}).buildarounds;
-          if (BA5 && typeof BA5.onDamaged === 'function') BA5.onDamaged(this);
-
-        } catch (e) {}
+        // TRIGGER BUS: a blow is landing on you (before the absorbs below).
+        try { this.trig('onIncoming', { actor: t, target: sourceKey || null, amount: final, label: sourceLabel }); }
+        catch (e) { console.warn('[triggers] onIncoming', e); }
       }
       // Personal absorbs apply only to a blow still reaching this ally.
       if ((t.kind === 'villager' || t.kind === 'ally') && final > 0 && this.tbfight) {
@@ -40595,6 +40608,30 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       }
       this.tbSyncHumanHealth(t);
+      // TRIGGER BUS (phase 2): the one place every landed blow passes. The
+      // source is the striker's key ('p' for the player strike's null key);
+      // onHit fires for whoever dealt it, onAllyHit for the friends of
+      // whoever took it, onKill when it dropped them.
+      // STATUS CURRENCY (phase 2): a monster blow labelled with one of its
+      // attacks (encDamageSource) lands that attack's `status` from
+      // monsters.json — only when it dealt damage and the target still stands.
+      if (final > 0 && sourceKey && t.alive) {
+        try {
+          const _as = this.tbFighter(sourceKey);
+          if (_as && _as.mdef && _as._atkLabel && _as._atkLabel.label === sourceLabel) this.seAttackStatus(_as, _as._atkLabel.name, t, final);
+        } catch (e) { console.warn('[status] attack status', e); }
+      }
+      if (final > 0 && S.triggers) {
+        try {
+          const _tsrc = sourceKey ? sourceKey : (sourceLabel === 'you' ? 'p' : null);
+          const _ttr = (opts && opts.trig) || null;
+          const _tctx = () => ({ actor: _tsrc, target: t, amount: final, label: sourceLabel,
+            strike: !!((opts && opts.strike) || (_ttr && _ttr.strike)), crit: !!(_ttr && _ttr.crit) });
+          this.trig('onHit', _tctx());
+          if (t.kind === 'player' || t.kind === 'villager') this.trig('onAllyHit', _tctx());
+          if (!t.alive) this.trig('onKill', _tctx());
+        } catch (e) { console.warn('[triggers] tbDamage', e); }
+      }
       return final; // HONESTY (break-it combat 2026-10-09): the number that landed.
     },
 
@@ -41030,7 +41067,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             v._vScreamedDay = day;
             let n = 0;
             for (const m of targets) {
-              try { this.applyStatus(m, 'stun', { turns: 1, source: v.name + "'s scream", silent: true }); } catch (e) { m.stunned = (m.stunned || 0) + 1; }
+              try { this.applyStatus(m, 'stun', { turns: 1, source: v.name + "'s scream", silent: true, by: v.key }); } catch (e) { m.stunned = (m.stunned || 0) + 1; }
               // UNINTERRUPTIBLE (Steve 2026-10-14): see player scream above.
               if (m.telegraph && !(m.mdef && m.mdef.uninterruptible)) { m.telegraph = null; n++; }
             }
@@ -41048,7 +41085,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const { m, d } = nearest(v.mx, v.my);
           if (m && d <= 3 && !(m.blind > 0)) {
             v._vSandThrown = true;
-            m.blind = 2;
+            this.applyControl(m, 'blind', 2);
             this.say(`${v.name} flings grit into ${mname(m)}'s eyes — it reels, half-blind for 2 rounds. (Pocket Sand: attacks at disadvantage.)`);
             return true;
           }
@@ -41063,7 +41100,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const outmatched = liveMonsters.length >= 2 || (m && (m.hp || 0) > (v.maxHp || 1) * 3);
           if (m && outmatched) {
             v._vLoomed = true;
-            m.hesitate = (m.hesitate || 0) + 1;
+            this.applyControl(m, 'hesitate', 1, { mode: 'add' });
             this.say(`${v.name} goes very still and LOOMS. ${mname(m)} hesitates — something about the eyes. (Dread: loses its next attack.)`);
             return true;
           }
@@ -41270,7 +41307,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const prevBinds = m._bindCount || 0;
             const rounds = Math.max(1, 3 - prevBinds);
             m._bindCount = prevBinds + 1;
-            m._bound = rounds;
+            this.applyControl(m, 'bound', rounds);
             v._vBound = true;
             try { this.tbRefreshTelegraphUI(); } catch (e) { console.warn('[twin] tbRefreshTelegraphUI', e); }
             this.say(`${v.name} hogties ${mname(m)} while it can't fight back — ${rounds} round${rounds > 1 ? 's' : ''}, it isn't going anywhere and can't wind up for anything big. (Bind: rooted, no telegraphs.${prevBinds ? ' Diminishing — it\'s learning the rope.' : ''})`);
@@ -41490,7 +41527,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 let _wcFoe = null;
                 try { _wcFoe = S.combat.nearestEnemy(f.fighters, v); } catch (e) {}
                 if (_wcFoe && _wcFoe.f) {
-                  _wcFoe.f.hesitate = (_wcFoe.f.hesitate || 0) + 1;
+                  this.applyControl(_wcFoe.f, 'hesitate', 1, { mode: 'add' });
                   this.say(`${v.name} BELLOWS — not volume, a promise. The ${this.encTheName(_wcFoe.f)} falters. They hold the line a little longer. (War Cry)`);
                 } else {
                   this.say(`${v.name} BELLOWS — not volume, a promise. They hold the line a little longer. (War Cry)`);
@@ -41612,6 +41649,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (a.type === 'strike') {
             try { const GPs = (globalThis.Scattering || {}).Godpath; if (GPs && GPs.villagerStrikeMult) dmg = Math.round(dmg * GPs.villagerStrikeMult(this, v, t)); }
             catch (e) { console.warn('[godpath] villager strike', e); }
+            // TRIGGER BUS (phase 2, holder parity): a villager's strike
+            // raises the same onStrike the player's does — a villager who
+            // holds blood_frenzy / feast_engine / trophy_room (or any piece
+            // with an onStrike trigger) gets the same swing.
+            try { const _vm = this.trig('onStrike', { actor: v, target: t, mult: 1 }).mult; if (_vm > 0 && _vm !== 1) dmg = Math.max(1, Math.round(dmg * _vm)); }
+            catch (e) { console.warn('[triggers] villager onStrike', e); }
           }
           // COMBATDEDUP (sim-combatdedup-b 2026-11-13): the strike line
           // fired on EVERY villager strike with no damage and no
@@ -41628,6 +41671,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // dealt, paired with _taken in tbDamage — tbVillagerHopeless reads
           // the trajectory from these.
           v._dealt = (v._dealt || 0) + _landed;
+          if (a.type === 'strike' && !(_landed > 0)) {
+            try { this.trig('onMiss', { actor: v, target: t }); } catch (e) { console.warn('[triggers] villager onMiss', e); }
+          }
           if (_hmSwung) this.say(`${v.name} puts everything into the swing — HAYMAKER! (${_landed})`);
           if (_vRaged) this.say(`${v.name} strikes through the red haze — RAGE! (${_landed})${v._vRageRounds > 0 ? ` (${v._vRageRounds} raging strikes left)` : ' (rage spent)'}`);
           for (const _tl of _vTwinLines) this.say(`${v.name}: ${_tl} (${_landed})`);
@@ -41785,6 +41831,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // dread ("The attack hits you"); named ones keep the possessive
     // ("Bulldozer's China-Shop Charge hits you").
     encDamageSource(m, attackName) {
+      const label = this.encDamageSourceText(m, attackName);
+      // STATUS CURRENCY (phase 2): remember which attack this label names, so
+      // tbDamage can land the attack's monsters.json `status` on whatever
+      // blow carries it — the generic resolve paths and the per-monster ones
+      // alike all label their blows here.
+      if (m && typeof m === 'object') m._atkLabel = { name: attackName, label };
+      return label;
+    },
+    encDamageSourceText(m, attackName) {
       const atk = this.encAttackName(m, attackName);
       // "The attack" for the unknown; "The China-Shop Charge" for the known.
       const cap = atk === 'the attack' ? 'The attack' : 'The ' + atk;
@@ -43341,6 +43396,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (m && (m._frozen || 0) > 0) return null;
       // BIND (control-tactics 2026-10-14): hogtied — the rope holds position.
       if (m && (m._bound || 0) > 0) return null;
+      // SLOW (status currency, phase 2): half its ground this turn. The
+      // status existed with nothing applying it and no monster reading it.
+      if (this.seSlowBlocksStep(m)) return null;
       // GOAD (control-tactics 2026-10-14): it lurches toward the sound —
       // the goader's position overrides its intended target, one move.
       if (m && m._goadedBy) {
@@ -43689,7 +43747,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const _bd = 8 + Math.floor(Math.random() * 5);
         this.say(`The birds dive — talons rake ${this.encSubject(m)}! (${_bd}, Bird Strike${m._birdStrike ? ' — ' + m._birdStrike + ' rounds left' : ''})`);
         this.tbDamage(m.key, _bd, 'bird strike', 'p', { quiet: true });
-        if (Math.random() < 0.2) { m.blind = Math.max(m.blind || 0, 1); this.say('(The birds go for the eyes — it\'s blinded!)'); }
+        if (Math.random() < 0.2) { this.applyControl(m, 'blind', 1, { mode: 'max' }); this.say('(The birds go for the eyes — it\'s blinded!)'); }
         if (!m.alive) { if (this.tbEndCheck()) return; return; }
       }
       // FREEZE TAG: rooted — it can still act at range, but it cannot move.

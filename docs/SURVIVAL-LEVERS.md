@@ -77,6 +77,45 @@ faster. The seeded errand panel in `scripts/test-person-trust-20261108.js`
 was re-pinned (FORAGE 2 -> 1, WATER 187 -> 191, EAT 59 -> 64) with the
 bisected mechanism recorded in the test. The balance observer proof was not
 refreshed here (it was already stale on this branch).
+## Trigger layer and status currency (2026-11-14 candidate, UNMEASURED)
+
+Lane branch `worktree-agent-a4c322e76b4aeb673` (build engine phase 2, items 1
+and 2). No balance panel has been run on it; every claim below is what the
+code and the proof tests do, not a measured effect. Measure before merge
+calibration:16 matched screening seeds per policy, then64 holdouts, all23
+metrics, with a fresh observer proof (Game inputs changed).
+
+Enemy-pressure levers that moved (monsters.json `attacks[].status`, landed by
+`Game.seAttackStatus` from `tbDamage`): burn on Sun-Charged Bite0.5, Sunflash
+Lunge0.35, Full Discharge0.4, Eureka0.5, The Broadcast0.35; slow on Lure and
+Grasp0.5, Death Coil0.6, Sporefall0.4, Dust-Choked Charge0.4, Cliffhanger
+Drag0.5, Catch Up0.5; bleed on Raking Claws0.4. Burn is3 HP a turn for three
+turns (two stacks at most) and goes through `wornDamage`; slow halves the
+player's movement for two turns and now also caps what a slowed monster or
+villager walks through `tbStepToward`. Expect more incoming damage and fewer
+clean retreats against those twelve attacks; watch bearer and companion
+deaths, retreat use and first-bearer survival.
+
+Build levers that moved: all seven synergies that multiplied strike damage
+flat (cornered_fury1.25, ringcraft1.3, trade_of_blows1.25, borrowed_surge1.4,
+loud_and_proud1.2, blood_rage1.2, blood_iron1.25) plus master_of_flame
+(cook.kcal1.25) and living_armor (armor.flat+15) lost the multiplier and
+gained a triggered behaviour; evolutions system_combat__apex1.6→1.2 with x1.75
+on targets under half health, system_combat__untouchable dodge+0.25→+0.15
+with a hesitate on dodge, system_dark__ascendant1.8→1.4 with a50% fear. Four
+abilities apply burn or slow (pyrokinesis, fusion_reactor, static_toss at
+level2, landslide). Seven status interactions exist where one did. Villagers
+who hold blood_frenzy, feast_engine, trophy_room or any synergy with a trigger
+now get the effect in tactical fights; before, eight of ten payoffs were
+player-only. Net strike damage for a synergy-heavy player build is lower on
+paper and control is higher; whether that is a survival regression is unknown.
+
+Known unknowns: villager synergy holders are rare (12 held days to discover),
+so NPC exposure may be near zero in a panel; read opportunity before calling
+any lever inert. A save made before this change keeps the old evolution
+multiplier copied on the ability and also gets the new trigger. Decision: land
+as plumbing plus content for measurement; do not tune these numbers to a
+win-rate target.
 
 ## Partial food transfer granularity (2026-10-21)
 

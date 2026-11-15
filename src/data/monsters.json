@@ -1339,6 +1339,10 @@
     "attacks": [
       {
         "name": "Lure and Grasp",
+        "status": {
+          "id": "slow",
+          "chance": 0.5
+        },
         "damage": [
           11,
           18
@@ -1950,6 +1954,10 @@
         ],
         "damageType": "energy",
         "name": "Eureka",
+        "status": {
+          "id": "burn",
+          "chance": 0.5
+        },
         "pattern": {
           "radius": 2,
           "type": "burst",
@@ -2666,6 +2674,10 @@
     "attacks": [
       {
         "name": "Sun-Charged Bite",
+        "status": {
+          "id": "burn",
+          "chance": 0.5
+        },
         "damage": [
           8,
           14
@@ -3994,6 +4006,10 @@
         ],
         "damageType": "energy",
         "name": "The Broadcast",
+        "status": {
+          "id": "burn",
+          "chance": 0.35
+        },
         "pattern": {
           "radius": 1,
           "type": "burst",
@@ -5423,6 +5439,10 @@
     "attacks": [
       {
         "name": "Catch Up",
+        "status": {
+          "id": "slow",
+          "chance": 0.5
+        },
         "damage": [
           37,
           55
@@ -8794,6 +8814,10 @@
         ],
         "damageType": "psychic",
         "name": "Sporefall",
+        "status": {
+          "id": "slow",
+          "chance": 0.4
+        },
         "pattern": {
           "burstDesc": "A visible shimmer pours from under the cap and drifts outward. Breathe it and the trees start talking.",
           "burstStyle": "sporefall",
@@ -9128,6 +9152,10 @@
         ],
         "damageType": "electric",
         "name": "Full Discharge",
+        "status": {
+          "id": "burn",
+          "chance": 0.4
+        },
         "pattern": {
           "burstDesc": "600+ volts through the water. Everything wet in radius 2 convulses.",
           "burstStyle": "discharge",
@@ -9265,6 +9293,10 @@
         ],
         "damageType": "physical",
         "name": "Death Coil",
+        "status": {
+          "id": "slow",
+          "chance": 0.6
+        },
         "pattern": {
           "ambushDesc": "Grapples and constricts. Damage each turn until broken.",
           "ambushStyle": "coil",
@@ -9405,6 +9437,10 @@
         ],
         "damageType": "physical",
         "name": "Dust-Choked Charge",
+        "status": {
+          "id": "slow",
+          "chance": 0.4
+        },
         "pattern": {
           "chargeDesc": "Straight-line demolition through a wall of its own dust. Tramples, never turns.",
           "chargeStyle": "bulldozer",
@@ -9550,6 +9586,10 @@
         ],
         "damageType": "physical",
         "name": "Sunflash Lunge",
+        "status": {
+          "id": "burn",
+          "chance": 0.35
+        },
         "pattern": {
           "range": 3,
           "type": "lunge",
@@ -9828,6 +9868,10 @@
         ],
         "damageType": "physical",
         "name": "Cliffhanger Drag",
+        "status": {
+          "id": "slow",
+          "chance": 0.5
+        },
         "pattern": {
           "range": 2,
           "type": "direct",
@@ -9989,6 +10033,10 @@
         ],
         "damageType": "physical",
         "name": "Raking Claws",
+        "status": {
+          "id": "bleed",
+          "chance": 0.4
+        },
         "pattern": {
           "range": 1,
           "type": "direct"

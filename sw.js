@@ -17,6 +17,7 @@ const ASSETS = [
   "./version.json",
   "./src/js/engine/state.js?v=976b161b5-20261114-173741",
   "./src/js/engine/modifiers.js?v=976b161b5-20261114-173741",
+  "./src/js/engine/triggers.js?v=976b161b5-20261114-173741",
   "./src/js/engine/calories.js?v=976b161b5-20261114-173741",
   "./src/js/engine/day.js?v=976b161b5-20261114-173741",
   "./src/js/engine/forage.js?v=976b161b5-20261114-173741",
