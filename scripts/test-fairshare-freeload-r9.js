@@ -37,6 +37,9 @@ function ok(name, cond, detail) {
 
 async function main() {
   const { Game } = await loadGame({ seed: 4242, mode: 'fairshare-r9' });
+  // SEASON AND PLACE (villagePressure.js, 2026-11-15, design change on purpose): this seed lands in a
+  // plentiful woodland fall; this test pins another mechanic, so the season is held neutral.
+  Game.seasonFoodFactor = () => 1; Game.seasonWaterFactor = () => 1;
   await setupGame(Game);
 
   // RED honesty: the mechanism must exist. On pristine code these are

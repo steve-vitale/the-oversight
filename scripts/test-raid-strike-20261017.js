@@ -16,6 +16,9 @@ const { competent } = require('./policies/competent');
 
 async function main() {
   const { Game } = await loadGame({ seed: 8601, mode: 'test-raid-strike' });
+  // SEASON AND PLACE (villagePressure.js, 2026-11-15, design change on purpose): this seed lands in a
+  // plentiful woodland fall; this test pins another mechanic, so the season is held neutral.
+  Game.seasonFoodFactor = () => 1; Game.seasonWaterFactor = () => 1;
   const said = [];
   const _say = Game.say;
   Game.say = function (...a) { said.push(String(a[0])); return _say.apply(this, a); };

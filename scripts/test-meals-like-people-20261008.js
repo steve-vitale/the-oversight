@@ -70,6 +70,9 @@ const memNotes = (Game, v, id, rx) => ((v.memory || {})[id] || []).filter(m => r
 
 (async () => {
   const Game = loadAll();
+  // SEASON AND PLACE (villagePressure.js, 2026-11-15, design change on purpose): this seed lands in a
+  // plentiful woodland fall; this test pins another mechanic, so the season is held neutral.
+  Game.seasonFoodFactor = () => 1; Game.seasonWaterFactor = () => 1;
   await Game.init();
   const day = () => Game.state.scholar.day || 1;
 

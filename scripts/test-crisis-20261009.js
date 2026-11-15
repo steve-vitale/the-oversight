@@ -33,6 +33,9 @@ for (const f of FILES) {
 }
 delete global.window;
 const Game = globalThis.Scattering.Game;
+// SEASON AND PLACE (villagePressure.js, 2026-11-15, design change on purpose): this seed lands in a
+// plentiful woodland fall; this test pins another mechanic, so the season is held neutral.
+Game.seasonFoodFactor = () => 1; Game.seasonWaterFactor = () => 1;
 
 let pass = 0, fail = 0;
 function ok(name, cond, extra) {

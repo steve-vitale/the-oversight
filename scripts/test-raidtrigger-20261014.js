@@ -79,6 +79,9 @@ const MON_IDS = ['bulldozer', 'hushwolf', 'gallowdeer', 'mirrormoth', 'belltoad'
 
 async function buildScenario(pantryKcalTarget) {
   const { Game } = await loadGame({ seed: 11, mode: 'raidtrigger-test' });
+  // SEASON AND PLACE (villagePressure.js, 2026-11-15, design change on purpose): this seed lands in a
+  // plentiful woodland fall; this test pins another mechanic, so the season is held neutral.
+  Game.seasonFoodFactor = () => 1; Game.seasonWaterFactor = () => 1;
   await setupGame(Game);
   Game.state.scholar.day = 50;
   const v = Game.state.village;
@@ -180,6 +183,9 @@ async function partRed() {
 async function runHashes(seed, policyId, days, instrumented) {
   const pol = require('./policies/' + policyId)[policyId];
   const { Game } = await loadGame({ seed, mode: 'raidtrigger-honesty' });
+  // SEASON AND PLACE (villagePressure.js, 2026-11-15, design change on purpose): this seed lands in a
+  // plentiful woodland fall; this test pins another mechanic, so the season is held neutral.
+  Game.seasonFoodFactor = () => 1; Game.seasonWaterFactor = () => 1;
   await setupGame(Game);
   let track = null;
   if (instrumented) track = RT.attachRaidtrigger(Game);
@@ -216,6 +222,9 @@ async function partS() {
   console.log('PART S (live smoke: 40d instrumented leadcourt)');
   const pol = require('./policies/leadcourt').leadcourt;
   const { Game } = await loadGame({ seed: 22, mode: 'raidtrigger-smoke' });
+  // SEASON AND PLACE (villagePressure.js, 2026-11-15, design change on purpose): this seed lands in a
+  // plentiful woodland fall; this test pins another mechanic, so the season is held neutral.
+  Game.seasonFoodFactor = () => 1; Game.seasonWaterFactor = () => 1;
   await setupGame(Game);
   const pt = require('./preddisc-20261014');
   const ptrack = pt.attachPreddisc(Game);
