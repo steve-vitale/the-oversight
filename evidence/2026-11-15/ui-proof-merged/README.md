@@ -217,3 +217,10 @@ button sits just below it.
 
 Not covered: physical iOS/Android, installed-update/offline, and natural
 attainment of these scenes (every scene above is prepared).
+
+## Fix re-run (2026-11-15, after the three bugs above were fixed)
+
+Same recipes (flow2-landmarks.js, diag-wake.js) replayed at 390x844 on the fixed tree; screenshots prefixed `fix-`.
+- Bug 1 fixed: the map opens away from Haven (`fix-lm-3b-map-away`): no page error, off-world cells render empty.
+- Bug 3 fixed: tapping a map tile with a landmark shows its text by touch (heard-of den: "Heard of: a den here (from a passing trader). Walk there to see it."; found tower: "An old fire tower.").
+- Bug 2 fixed: with the successor's ability gift waiting for a full slot, the wake card opens on its own after Continue (`fix-diag-wake-day12`, `fix-diag-wake-day90`).

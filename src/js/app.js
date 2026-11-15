@@ -13325,7 +13325,15 @@
     if (inlineView && inlineView.mapKey !== inlineMapKey()) inlineView = null;
     // WAKE CARD: a new bearer sees who they are once, after any pending
     // ability sheet (required choices keep their own surface).
-    if (!inlineView && st && !st.inCombat && Game.pendingWakeCard && Game.pendingWakeCard() && !Game.state.scholar.abilityChoices && !chatView) inlineView = { kind: 'wake', mapKey: inlineMapKey() };
+    // A gift that is WAITING for a free slot (no sheet will open) does not
+    // hold the card back: it can wait indefinitely (phone proof 2026-11-15).
+    const _wakeSheetDue = (() => {
+      const sc = Game.state.scholar;
+      if (!sc.abilityChoices || !sc.abilityChoices.length) return false;
+      const free = Game.abilitySlots() - ((sc.abilities || []).length);
+      return free > 0 || !!(Game.isLevelUpSheet && Game.isLevelUpSheet());
+    })();
+    if (!inlineView && st && !st.inCombat && Game.pendingWakeCard && Game.pendingWakeCard() && !_wakeSheetDue && !chatView) inlineView = { kind: 'wake', mapKey: inlineMapKey() };
     // STORES CO-LOCATION: pantry and caches belong with the Haven panel's
     // pantry/stash display — not in the far-away main-column slot. Render them
     // into the slot sitting right under the pantry/caches buttons.
@@ -16850,7 +16858,11 @@
             // hive-sensed tiles, so taps must read them too — otherwise the
             // map shows terrain the tap calls "Unexplored".
             const hiveTap = !seen && (Game.hiveSight && Game.hiveSight());
-            if (!seen && !hiveTap) { mapInfoEl.innerHTML = '<span class="dim">Unexplored — you haven\'t been here.</span>'; return; }
+            // LANDMARKS (phone proof 2026-11-15): a found or heard-of landmark
+            // answers a tap here too; the badge's text was a hover tooltip only.
+            let _lmTap = '';
+            try { _lmTap = Game.landmarkCardText ? (Game.landmarkCardText(x, y) || '') : ''; } catch (e) { console.warn('[landmarks] tap card', e && e.message); }
+            if (!seen && !hiveTap) { mapInfoEl.innerHTML = _lmTap ? esc(_lmTap) : '<span class="dim">Unexplored — you haven\'t been here.</span>'; return; }
             if (x === (Game.map || {}).px && y === (Game.map || {}).py) {
               mapInfoEl.innerHTML = '<b>You are here.</b>';
               return;
@@ -16878,7 +16890,7 @@
             const how = seen === 'shared' ? ' <span class="dim">' + esc(_sharedNote) + '</span>' : (hiveTap ? ' <span class="dim">(sensed by the hive — terrain only)</span>' : '');
             const glyph = (typeof S !== 'undefined' && S.TILE_GLYPH && tl) ? (S.TILE_GLYPH[tl.type] || '·') : '·';
             const tname = tl ? (((typeof S !== 'undefined' && S.TILE_NAME && S.TILE_NAME[tl.type]) || tl.type)) : 'unknown';
-            mapInfoEl.innerHTML = `${glyph} <b>${esc(tname)}</b>${how}.`;
+            mapInfoEl.innerHTML = `${glyph} <b>${esc(tname)}</b>${how}.` + (_lmTap ? ' ' + esc(_lmTap) : '');
           };
         });
       };
@@ -19616,6 +19628,10 @@
             tl = Game.tileAt(x, y);
           }
         } catch (e) { tl = null; }
+        // OFF THE WORLD (2026-11-15): the window is centred on the bearer, so
+        // away from Haven it reaches coordinates with no tile; an empty cell,
+        // not a crash that kills the whole map (tl.maxStock below).
+        if (!tl) { html += `<div class="tile void" data-x="${x}" data-y="${y}"></div>`; continue; }
         const mpp = Game.map || {};
         const isP = (x === mpp.px && y === mpp.py);
         // VISIBILITY - ROOT CAUSE FIX (Steve 2026-10-06):
