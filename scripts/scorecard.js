@@ -53,6 +53,9 @@ function collect(Game) {
   read('tablePath', () => { const T = Game.tableState(); return T.path || T.pathId || null; });
   read('tableBranch', () => { const T = Game.tableState(); return T.branch || null; });
   read('seatKind', () => { const T = Game.tableState(); return T.seat || T.seatKind || null; });
+  // 'won' (the chosen door walked to its end), 'downgraded' or 'rockbottom'
+  // (a door was lost at the Table: a complete ending that is not a win).
+  read('tableResult', () => Game.tableState().result || null);
   read('gods', () => ((s.godhood || {}).active || []).map(g => (g && g.id) || g).filter(Boolean));
   read('classes', () => Object.keys((s.godhood || {}).recognized || {}));
   read('abilities', () => (s.abilities || []).map(a => (a && a.id) || a).filter(Boolean));
@@ -89,6 +92,7 @@ function summarize(rows) {
     wins: wins.length,
     winRate: share(wins.length, n),
     villagesLost: rows.filter(r => r.endReason === 'village-lost').length,
+    doorsLostAtTable: rows.filter(r => /^(downgraded|rockbottom)$/.test(String((r.extra || {}).tableResult))).length,
     medianDays: n ? rows.map(r => r.gameDays || r.days || 0).sort((a, b) => a - b)[Math.floor((n - 1) / 2)] : null,
     bearerDeathsPerRun: n ? rows.reduce((t, r) => t + bearerDeaths(r), 0) / n : null,
     // Not derivable from end state: needs the day-60 bearer identity. Reported
@@ -121,7 +125,7 @@ function render(policy, sum) {
   const pct = v => v == null ? 'unknown' : Math.round(v * 100) + '%';
   const num = v => v == null ? 'unknown' : (Math.round(v * 100) / 100);
   lines.push(`\n=== scorecard: ${policy}, ${m.runs} runs ===`);
-  lines.push(`won ${m.wins}/${m.runs}, villages lost ${m.villagesLost}, median day ${m.medianDays}, bearer deaths per run ${num(m.bearerDeathsPerRun)}, wave 5 reached ${m.wave5Reached}`);
+  lines.push(`won ${m.wins}/${m.runs}, villages lost ${m.villagesLost}, sat and lost the door ${m.doorsLostAtTable}, median day ${m.medianDays}, bearer deaths per run ${num(m.bearerDeathsPerRun)}, wave 5 reached ${m.wave5Reached}`);
   lines.push(`doors ${JSON.stringify(m.doors)}  branches ${JSON.stringify(m.branches)}  seats ${JSON.stringify(m.seats)}`);
   lines.push(`gods ${JSON.stringify(m.gods)}`);
   for (const [id, t] of Object.entries(TARGETS)) {

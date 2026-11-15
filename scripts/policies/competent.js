@@ -289,26 +289,68 @@ function nearFire(Game) {
 // the run does not meet. Deterministic: ties go to the first option.
 const SIT_POLICIES = new Set((process.env.COMPETENT_SIT_POLICIES != null ? process.env.COMPETENT_SIT_POLICIES
   : 'competent,risk-aware,kind,deed-seeking,larceny-leaning,socialite,winseek').split(',').filter(Boolean));
-function tableOptionScore(Game, o, T) {
+// READ THE SCREEN (2026-11-14): the Table prints, per earned door, the price
+// this run opens it at and the run facts it will read ("veterans 2+ (you
+// have 1)"); each beat prints the bar ("THE BAR — terror 3 of 7 needed")
+// and the facts its options need. The bot parses that text, the same text
+// a player sees, and nothing else.
+const TABLE_NEEDS_RE = /\(needs (\w+) (?:(\d+)\+|≤(\d+))\)/;
+const TABLE_BOLD_WORDS = /kill|lean|keep|name|real|freely|own|hunt|song|cold|public|truth|grain|no one|tear|twice|probe|deepen|refuse/i;
+function tableText(html) { return String(html || '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'); }
+function tableDoorsOnScreen(prompt) {
+  const out = {};
+  for (const para of String(prompt || '').split(/<p>/)) {
+    const t = tableText(para);
+    const nm = /^\s*[◈◇]\s*(.+?)\s+—/.exec(t);
+    if (!nm) continue;
+    const pm = /price on this door: ([+−-])(\d+)/.exec(t);
+    const d = { price: pm ? (pm[1] === '+' ? 1 : -1) * +pm[2] : 0, met: 0, reads: 0 };
+    const re = /(\w+) (?:(\d+)\+|≤(\d+)) \(you have (\d+)\)/g;
+    let m;
+    while ((m = re.exec(t))) { d.reads++; if (m[2] != null ? +m[4] >= +m[2] : +m[4] <= +m[3]) d.met++; }
+    out[nm[1]] = d;
+  }
+  return out;
+}
+function tableStakesOnScreen(prompt) {
+  const t = tableText(prompt), out = { bar: null, have: null, facts: {} };
+  const b = /THE BAR — (\w+) (-?\d+) of (-?\d+) needed/.exec(t);
+  if (b) { out.have = +b[2]; out.bar = +b[3]; }
+  const fr = /The table reads your run: ([^.]*)\./.exec(t);
+  if (fr) for (const part of fr[1].split('·')) { const m = /(\w+) (-?\d+)/.exec(part); if (m) out.facts[m[1]] = +m[2]; }
+  return out;
+}
+function tableOptionScore(Game, o, T, prompt) {
   const id = String(o.id || ''), label = String(o.label || '');
   if (/trial/i.test(id) || /TRIAL BY COMBAT/i.test(label)) return -100;
-  if (id.indexOf('path:') === 0) {
-    const pid = id.slice(5);
+  if (id.indexOf('path:') === 0 || id.indexOf('downgrade:') === 0) {
+    // The door that fits what the run earned: its printed price and how many
+    // of its reads the run meets; standing and the light branch break ties.
+    const pid = id.slice(id.indexOf(':') + 1);
     let sc = 0;
     try {
+      const doors = tableDoorsOnScreen(prompt);
+      const nm = Object.keys(doors).find(n => label.indexOf(n) >= 0);
+      const d = nm ? doors[nm] : null;
+      if (d) sc += d.price * 2 + d.met * 3;
       const ep = (Game.tableEarnedPaths() || []).find(p => p.id === pid);
-      sc += (ep && ep.strength) || 0;
+      sc += ((ep && ep.strength) || 0) / 50;
       const br = Game.tableBranch(pid);
-      if (br && br.branch === 'light') sc += 8;
+      if (br && br.branch === 'light') sc += 1;
     } catch (e) { console.warn('[competent] table path score', e && e.message); }
     return sc;
   }
-  const m = /\(needs (\w+) (?:(\d+)\+|≤(\d+))\)/.exec(label);
+  const st = tableStakesOnScreen(prompt);
+  const m = TABLE_NEEDS_RE.exec(label);
   if (m) {
-    const cur = ((T && T.meters) || {})[m[1]] | 0;
+    const meters = (T && T.meters) || {};
+    const cur = (m[1] in st.facts) ? st.facts[m[1]] : (meters[m[1]] | 0);
     const short = m[2] != null ? cur < +m[2] : cur > +m[3];
-    return short ? -50 : 4;
+    // 'ALSO' options are extra plays that do not spend the beat: first.
+    return short ? -50 : (/^ALSO:/.test(label) ? 12 : 6);
   }
+  // Under the bar, the bolder-sounding option; otherwise the first one.
+  if (st.bar != null && st.have < st.bar && TABLE_BOLD_WORDS.test(label)) return 2;
   return 0;
 }
 function sitAtTable(Game, ctx) {
@@ -317,8 +359,20 @@ function sitAtTable(Game, ctx) {
     if (!pg.tableDone && Game.tablePreview && Game.tableTakeSeat) {
       const pv = Game.tablePreview();
       if (pv && pv.ready) {
+        // The Haven panel offers the capstone delivery; press it when the
+        // capstone is the only thing the full seat still wants.
+        let seatKind = pv.seat;
+        const missing = String(pv.fullShortfall || '').replace(/^[^:]*:\s*/, '').replace(/\.$/, '').split(';').map(x => x.trim()).filter(Boolean);
+        if (!pv.fullReady && missing.length && missing.every(x => /capstone/.test(x)) && Game.ladderCapstoneReady && Game.ladderDeliverCapstone) {
+          for (const kind of ['feast_embassy', 'trade_charter', 'military_tribute']) {
+            const rd = Game.ladderCapstoneReady(kind);
+            if (!rd || !rd.ready) continue;
+            const dr = Game.ladderDeliverCapstone(kind);
+            if (dr && dr.ok) { ctx.capstoneDelivered = kind; seatKind = (Game.tablePreview() || pv).seat; break; }
+          }
+        }
         const r = Game.tableTakeSeat();
-        if (r && r.ok) { ctx.seatTaken = (ctx.seatTaken || 0) + 1; ctx.seatDay = (Game.state.scholar || {}).day; ctx.seatKind = pv.seat; }
+        if (r && r.ok) { ctx.seatTaken = (ctx.seatTaken || 0) + 1; ctx.seatDay = (Game.state.scholar || {}).day; ctx.seatKind = seatKind; }
       }
     }
     let n = 0, lastSig = null, stall = 0;
@@ -332,7 +386,7 @@ function sitAtTable(Game, ctx) {
       let T = {};
       try { T = Game.tableState ? Game.tableState() : {}; } catch (e) { T = {}; }
       let best = null;
-      for (const o of tc.options) { const sc = tableOptionScore(Game, o, T); if (!best || sc > best.sc) best = { o, sc }; }
+      for (const o of tc.options) { const sc = tableOptionScore(Game, o, T, tc.prompt); if (!best || sc > best.sc) best = { o, sc }; }
       Game.chooseTableOption(best.o.id);
       n++;
       ctx.tableAnswers = (ctx.tableAnswers || 0) + 1;
@@ -4283,6 +4337,8 @@ module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beas
 module.exports.gearUp = gearUp;
 module.exports.sitAtTable = sitAtTable;
 module.exports.tableOptionScore = tableOptionScore;
+module.exports.tableDoorsOnScreen = tableDoorsOnScreen;
+module.exports.tableStakesOnScreen = tableStakesOnScreen;
 
 module.exports.workGarden = workGarden;
 module.exports.staffDeadfallDuty = staffDeadfallDuty;

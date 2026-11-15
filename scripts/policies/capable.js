@@ -811,36 +811,115 @@ function capableContest(Game, ctx) {
 // The Table: take the seat when it's ready, then answer the modal chain.
 const LIGHT_WORDS = /mercy|hold|refuse|spend|share|protect|honest|truth|feed|give|kind|pledge|carry|shield|gentle|tend|translate|sanctuary|advocate|thank|stay/i;
 const DARK_WORDS = /kill|keep|name the|lean|take|tribute|example|rewrite|skim|demand|own|crush|silence|rule/i;
-function scoreTableOption(Game, o, T) {
+// READ THE SCREEN (2026-11-14): the Table now prints what it will ask. The
+// door list says, per earned door, the price this run opens it at and the
+// run facts it will read ("veterans 2+ (you have 1)"); each beat prints the
+// bar ("THE BAR — terror 3 of 7 needed") and the facts its options need.
+// These helpers parse that text and nothing else: no effects tables, no
+// trying a choice and undoing it.
+const NEEDS_RE = /\(needs (\w+) (?:(\d+)\+|≤(\d+))\)/;
+function plainText(html) { return String(html || '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'); }
+// doorsOnScreen(prompt): { 'the Feared': { price, met, reads } } from the door list.
+function doorsOnScreen(prompt) {
+  const out = {};
+  for (const para of String(prompt || '').split(/<p>/)) {
+    const t = plainText(para);
+    const nm = /^\s*[◈◇]\s*(.+?)\s+—/.exec(t);
+    if (!nm) continue;
+    const pm = /price on this door: ([+−-])(\d+)/.exec(t);
+    const d = { price: pm ? (pm[1] === '+' ? 1 : -1) * +pm[2] : 0, met: 0, reads: 0 };
+    const re = /(\w+) (?:(\d+)\+|≤(\d+)) \(you have (\d+)\)/g;
+    let m;
+    while ((m = re.exec(t))) { d.reads++; if (m[2] != null ? +m[4] >= +m[2] : +m[4] <= +m[3]) d.met++; }
+    out[nm[1]] = d;
+  }
+  return out;
+}
+// stakesOnScreen(prompt): the beat's bar and the run facts it printed.
+function stakesOnScreen(prompt) {
+  const t = plainText(prompt), out = { bar: null, have: null, facts: {} };
+  const b = /THE BAR — (\w+) (-?\d+) of (-?\d+) needed/.exec(t);
+  if (b) { out.main = b[1]; out.have = +b[2]; out.bar = +b[3]; }
+  const fr = /The table reads your run: ([^.]*)\./.exec(t);
+  if (fr) for (const part of fr[1].split('·')) { const m = /(\w+) (-?\d+)/.exec(part); if (m) out.facts[m[1]] = +m[2]; }
+  return out;
+}
+function scoreTableOption(Game, o, T, prompt) {
   const id = String(o.id || ''), label = String(o.label || '');
   if (/trial/i.test(id) || /TRIAL BY COMBAT/i.test(label)) return -100; // real death: never volunteered
-  let sc = rnd() * 4;
-  if (id.indexOf('path:') === 0) {
-    const pid = id.slice(5);
+  let sc = rnd() * 2;
+  if (id.indexOf('path:') === 0 || id.indexOf('downgrade:') === 0) {
+    // The door that fits what the run earned: the printed price, and how
+    // many of the door's reads this run meets. Light a little over dark.
+    const pid = id.slice(id.indexOf(':') + 1);
     try {
+      const doors = doorsOnScreen(prompt);
+      const nm = Object.keys(doors).find(n => label.indexOf(n) >= 0);
+      const d = nm ? doors[nm] : null;
+      if (d) sc += d.price * 2 + d.met * 3;
       const ep = (Game.tableEarnedPaths() || []).find(p => p.id === pid);
-      sc += (ep && ep.strength) || 0;
+      sc += ((ep && ep.strength) || 0) / 50;
       const br = Game.tableBranch(pid);
-      if (br && br.branch === 'light') sc += 8;
+      if (br && br.branch === 'light') sc += 1;
     } catch (e) { /* unpriced path: jitter only */ }
     return sc;
   }
-  // READ THE STAKE (CAPABLE_READ_STAKES=1, diagnosis-endgame 2026-10-15):
-  // the build option's label says what it needs ("(needs terror 4+)"). A
-  // player reads it; the bot used to pick it on its words and fail the door.
-  if (process.env.CAPABLE_READ_STAKES === '1') {
-    const m = /\(needs (\w+) (?:(\d+)\+|≤(\d+))\)/.exec(label);
+  // READ THE STAKE: an option that says what it needs is taken when the
+  // run has it and never when it does not (meters first, then the run
+  // facts the beat printed). CAPABLE_READ_STAKES=0 restores the old blind
+  // bot for comparison.
+  const st = stakesOnScreen(prompt);
+  if (process.env.CAPABLE_READ_STAKES !== '0') {
+    const m = NEEDS_RE.exec(label);
     if (m) {
-      const cur = ((T && T.meters) || {})[m[1]] | 0;
+      const meters = (T && T.meters) || {};
+      const cur = (m[1] in st.facts) ? st.facts[m[1]] : (meters[m[1]] | 0);
       const short = m[2] != null ? cur < +m[2] : cur > +m[3];
       if (short) return sc - 50;
-      sc += 4; // the build option, affordable: play the build
+      sc += 6; // a stated stake the run meets: the strongest play on the screen
+      if (/^ALSO:/.test(label)) sc += 6; // an extra play that does not spend the beat: take it first
     }
   }
+  // Under the bar, play bold; at or over it, play it the way the branch reads.
   const dark = T && T.branch === 'dark';
-  if (LIGHT_WORDS.test(label)) sc += dark ? 0 : 3;
-  if (DARK_WORDS.test(label)) sc += dark ? 3 : -1;
+  const under = st.bar != null && st.have < st.bar;
+  if (LIGHT_WORDS.test(label)) sc += dark ? 0 : (under ? 1 : 3);
+  if (DARK_WORDS.test(label)) sc += dark ? 3 : (under ? 3 : -1);
   return sc;
+}
+// FULL SEAT (2026-11-14): no bot ever delivered a capstone, so no bot ever
+// held a full seat. The Haven panel offers the delivery; this presses it
+// when the capstone is the only thing the full seat still wants. Returns
+// true when a capstone was delivered now.
+function deliverCapstoneIfLast(Game, ctx, missing) {
+  if (!missing.length || !missing.every(m => /capstone/.test(m))) return false;
+  if (typeof Game.ladderCapstoneReady !== 'function' || typeof Game.ladderDeliverCapstone !== 'function') return false;
+  for (const kind of ['feast_embassy', 'trade_charter', 'military_tribute']) {
+    const rd = Game.ladderCapstoneReady(kind);
+    if (!rd || !rd.ready) continue;
+    const r = Game.ladderDeliverCapstone(kind);
+    if (r && r.ok) { bump(ctx, 'capCapstoneDelivered'); ctx.capCapstoneKind = kind; return true; }
+  }
+  return false;
+}
+// holdsForFullSeat: wait for the full seat only when it is realistically
+// within reach inside the horizon: everything but the late waves and the
+// capstone is done, the late-wave work has visibly started (a wave-5
+// monster faced, or two living veterans), and the run is still strong.
+// CAPABLE_HOLD_FULL=0 turns the hold off.
+function holdsForFullSeat(Game, pv, missing) {
+  if (process.env.CAPABLE_HOLD_FULL === '0') return false;
+  if (pv.fullReady || pv.key || !missing.length) return false;
+  if (!missing.every(m => /capstone|wave-5/.test(m))) return false;
+  const lastDay = parseInt(process.env.CAPABLE_HOLD_LASTDAY || '125', 10);
+  if (day(Game) >= lastDay || (pv.overtime | 0) >= 2 || (pv.losses | 0) >= 3) return false;
+  let roster = 0;
+  try { roster = ((Game.state.village || {}).roster || []).length; } catch (e) { roster = 0; }
+  if (roster < 6 || hpFrac(Game) < 0.4) return false;
+  const w5 = /only (\d+) of 2 different wave-5/.exec(missing.join(';'));
+  const vets = livingVeterans(Game);
+  if (w5) return +w5[1] >= 1 || vets >= 2;
+  return vets >= 1; // only the capstone is missing and none is ready yet: a second veteran is one fight away
 }
 // GREEDY (CAPABLE_GREEDY=1, diagnosis-endgame 2026-10-15): Steve's Overtime
 // is "a cost- but also an opportunity for the truly powerful". The default
@@ -895,10 +974,17 @@ function tableRoad(Game, ctx) {
       const pv = Game.tablePreview();
       if (pv) {
         ctx.capTablePreviewSeen = 1;
+        // What the full seat still wants, as the invitation prints it.
+        const missing = String(pv.fullShortfall || '').replace(/^[^:]*:\s*/, '').replace(/\.$/, '').split(';').map(x => x.trim()).filter(Boolean);
+        let seatKind = pv.seat;
+        if (pv.ready && !pv.fullReady && deliverCapstoneIfLast(Game, ctx, missing)) {
+          try { seatKind = (Game.tablePreview() || pv).seat; } catch (e) { note(ctx, 'tableRoad preview: ' + e.message); }
+        }
         if (pv.ready && greedyWaits(Game, pv)) { bump(ctx, 'capGreedyWaits'); ctx.capGreedyMaxTier = Math.max(ctx.capGreedyMaxTier | 0, pv.overtime | 0); }
+        else if (pv.ready && seatKind !== 'full' && holdsForFullSeat(Game, pv, missing)) { bump(ctx, 'capFullSeatHolds'); }
         else if (pv.ready) {
           const r = Game.tableTakeSeat();
-          if (r && r.ok) { bump(ctx, 'capSeatTaken'); ctx.capSeatDay = day(Game); ctx.capSeatKind = pv.seat; }
+          if (r && r.ok) { bump(ctx, 'capSeatTaken'); ctx.capSeatDay = day(Game); ctx.capSeatKind = seatKind; }
         }
       }
     }
@@ -914,7 +1000,7 @@ function tableRoad(Game, ctx) {
       let T = {};
       try { T = Game.tableState ? Game.tableState() : {}; } catch (e) { T = {}; }
       let best = null;
-      for (const o of tc.options) { const sc = scoreTableOption(Game, o, T); if (!best || sc > best.sc) best = { o, sc }; }
+      for (const o of tc.options) { const sc = scoreTableOption(Game, o, T, tc.prompt); if (!best || sc > best.sc) best = { o, sc }; }
       Game.chooseTableOption(best.o.id);
       n++;
       bump(ctx, 'capTableAnswers');
@@ -1198,4 +1284,4 @@ function capableSummary(ctx) {
   return out;
 }
 
-module.exports = { capable, capableSummary, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic,scoreOffer, scoreTableOption, greedyWaits, stepToward, sigButtons, ACTION_PLAN, SIG_PREF };
+module.exports = { capable, capableSummary, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, ACTION_PLAN, SIG_PREF };

@@ -52,3 +52,24 @@ make a villager hold a losing fight longer?** OVE-52 did that and villages
 collapsed (4/8 to 1/8 surviving). Default now: knowledge can change how a
 villager opens a fight but never keeps them in a lost one longer than
 before. Lever: villager-agency.js fighterState (SURVIVAL FLOOR).
+
+**Q8 (2026-11-14, losable Table) — Is a lost door a loss?** The Table can
+now be lost: the door you choose closes on a bar. Default in place: losing
+it still gives the smaller door and a complete ending (TABLE.md law 4), but
+the run is recorded as not won ("The door you chose was lost at the Table")
+and the scorecard counts it as a loss. The alternative is to keep calling
+it a win of a lesser kind. Lever: table.js tableSettle. See
+evidence/2026-11-14/table-losable.md.
+
+**Q9 (2026-11-14) — How high should the doors' bars be?** Default: two over
+the best unaided walk, which put capable at 11/16 and the sit-only bot at
+2/16 on seeds 190391-190406 (from 16/16 and 14/16). One point lower on
+every bar measured 14/16 and 4/16. Lever: `bar` per path and the `price`
+bands in src/data/table-beats.json.
+
+**Q10 (2026-11-14) — Does killing one of your own always read dark?** The
+Table now reads any villager dead by the bearer's hand as a dark signal
+(+2), because the old rule (more killed than protected) could never fire.
+A kill in a fight the villager started counts the same. Default: it
+counts; one such kill alone does not turn a protective run dark. Lever:
+table.js tableBranch.
