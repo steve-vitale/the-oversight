@@ -54,7 +54,10 @@ const K=require('./lib'),T=K.reporter('hoarder-interest-parity');
  // The observation moves to the function the real dawn reaches; the assertions are unchanged.
  fresh();v.npcAbilities[npc]=['hoarders_interest','hoarder'];const original=BA.dayTick;let calls=0,opening,closing;
  BA.dayTick=function(g){calls++;opening=g.pantryKcal();const r=original.call(this,g);closing=g.pantryKcal();return r;};
- try{G.endDay();}finally{BA.dayTick=original;}
+ // VILLAGE PRESSURE (2026-11-15, design change on purpose): day 85 is winter on this seed, so the lean-season
+// cut and upkeep empty the 10000 kcal before dawn. The parity question is the payoff itself: hold both neutral here.
+const _lean=G.leanSeasonFactor,_upk=G.villageUpkeepDue;G.leanSeasonFactor=()=>1;G.villageUpkeepDue=()=>0;
+try{G.endDay();}finally{BA.dayTick=original;G.leanSeasonFactor=_lean;G.villageUpkeepDue=_upk;}
  T.ok('real endDay invokes the payoff once at the next dawn',calls===1&&s.day===86&&v.hoarderInterest?.day===86);
  T.ok('actual dawn food movement equals the clipped NPC interest',closing-opening===v.hoarderInterest?.paid[npc]?.kcal&&closing>opening);
  T.done();

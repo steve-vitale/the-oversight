@@ -21,6 +21,7 @@
   const NEUTRAL = Object.freeze({
     raidChance: 0.18, raidCooldown: 7, raidExtra: 0, raidMax: 5, raidCarryOn: 0,
     strengthWeight: 0, monsterCapAdd: 0, alienEncounter: 1, production: 1, raidTopWave: 0, raidGorge: 1,
+    upkeepPer: 0, leanProduction: 1, awayRaidChance: 0,
   });
   const INT_DEFAULT = ['raidCooldown', 'raidExtra', 'raidMax', 'raidCarryOn', 'monsterCapAdd'];
 

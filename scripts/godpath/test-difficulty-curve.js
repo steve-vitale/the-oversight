@@ -41,7 +41,7 @@ const K = require('./lib'), T = K.reporter('difficulty-curve');
   G.data.difficultyCurve = Object.assign({}, shipped, { enabled: false });
   const n1 = G.curveAt(90);
   G.data.difficultyCurve = shipped;
-  const NEUTRAL = { raidChance: 0.18, raidCooldown: 7, raidExtra: 0, raidMax: 5, raidCarryOn: 0, strengthWeight: 0, monsterCapAdd: 0, alienEncounter: 1, production: 1, raidTopWave: 0, raidGorge: 1 };
+  const NEUTRAL = { raidChance: 0.18, raidCooldown: 7, raidExtra: 0, raidMax: 5, raidCarryOn: 0, strengthWeight: 0, monsterCapAdd: 0, alienEncounter: 1, production: 1, raidTopWave: 0, raidGorge: 1, upkeepPer: 0, leanProduction: 1, awayRaidChance: 0 }; // pressure keys added 2026-11-15 (villagePressure.js), neutral = off
   T.ok('no file: every lever is the pre-curve constant', JSON.stringify(n0) === JSON.stringify(NEUTRAL));
   T.ok('enabled:false: every lever is the pre-curve constant', JSON.stringify(n1) === JSON.stringify(NEUTRAL));
 

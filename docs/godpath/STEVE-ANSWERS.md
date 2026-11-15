@@ -426,3 +426,23 @@ Steve, verbatim (chat, 2026-11-15):
   the run ends).
 - An achievement for that (surviving, or dying, as a lone player outside any
   village) is welcome. Exact achievement wording is open.
+
+## 2026-11-15 — pulling weight, and pressure on big villages
+
+Steve, verbatim (chat, 2026-11-15), answering whether the freeloader exile
+should credit fighting and hunting, and which lever should threaten big,
+rich villages (population upkeep, winter storage, raids on away workers):
+
+> "Yes most activities should count towards pulling weight. I want all
+> those pressures. Give me more context and info on those targets."
+
+### What follows directly
+
+- The freeloader clock credits work, not only food handed in: hunting,
+  fighting, healing, crafting, teaching, patrol, trade and the other deeds
+  count. Same rule for villagers and the bearer.
+- All three village pressures ship: upkeep that grows with village size,
+  a lean season (winter/dry) the stores must carry, and raids on villagers
+  working away from the Haven.
+- The 35-60% win band and the day-90 cash-out floor are not yet confirmed;
+  Steve asked for more context first (OPEN-QUESTIONS).

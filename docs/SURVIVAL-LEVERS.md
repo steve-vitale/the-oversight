@@ -20,8 +20,18 @@ One data table, `src/data/difficulty-curve.json` (read by
 | Roaming monster cap | worldMonsterCap wrap | +0 | -1 -> 0 -> +1 -> +2 -> +2 |
 | Stranger (alien) encounter roll | apRollEncounter | x1 | 0.5 -> 1 -> 1.2 -> 1.4 -> 1.5 |
 | Villager daily production | villagerMealDay | x1 | 1.1 -> 1 -> 0.92 -> 0.85 -> 0.8 |
+| Population upkeep, kcal/day per living villager past 6 (x1.5 in the lean season) | villagePressure.js pressureDaily | none | 0 -> 0 -> 60 -> 120 -> 180 |
+| Lean-season (winter/dry) villager production | villagerMealDay via leanSeasonFactor | x1 | 1 -> 0.9 -> 0.85 -> 0.8 -> 0.75 |
+| Daily raid on a villager away from the Haven | villagePressure.js awayRaidTick | none | 0 -> 0 -> 10 -> 16 -> 22% |
 
 Overtime knobs still stack on top after day 90 (the tier deltas are kept).
+Pressure on big villages (Steve 2026-11-15, "I want all those pressures"):
+the last three rows. The lean season is announced 10 days ahead with the
+stores and the mouths. An away raid is a real fieldFight settled through
+hurtVillager. Also: deeds with a `work` value in `tracks.json` count as
+pulling weight on the freeloader clock ("most activities should count
+towards pulling weight"); the clock subtracts the 7-day work rate from net
+pantry take, for the bearer and villagers alike.
 Also on this branch: lingering raiders do not hunt a successor (Q11), and
 `ladderCashOut` waits for day 90.
 

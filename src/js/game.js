@@ -32084,7 +32084,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // actual: today's logged production + haven credit + explicit gives
         const log = (vv.contribLog || {})[vid];
         const gave = (vv.gives || {})[vid] || 0;
-        const actual = ((log && log.day === day) ? log.produced : 0) + gave;
+        // work: deeds done today (hunting, fighting, healing, crafting, …)
+        // count as pulling weight for everyone (Steve 2026-11-15).
+        const work = this.workToday ? this.workToday(vid) : 0;
+        const actual = ((log && log.day === day) ? log.produced : 0) + gave + work;
         const hist = (vv.contribHist[vid] = vv.contribHist[vid] || []);
         hist.push({ day, actual, expected });
         while (hist.length > 5) hist.shift();
@@ -32109,7 +32112,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // appetite into a charge (that was manufactured evidence, r7).
         let fairShare = 2000;
         try { fairShare = Math.max(2000, (person.kcalPerDay || 2000)); } catch (e) {}
-        const netRate7 = this.takeRate7(vid) - this.giveRate7(vid);
+        const netRate7 = this.takeRate7(vid) - this.giveRate7(vid) - (this.workRate7 ? this.workRate7(vid) : 0);
         const draining = netRate7 > 2000;
         // REACHABILITY (break-it food 2026-10-09): the pure production-ratio
         // gate (effort < 0.5) can never fire for live villagers — produced is
@@ -32346,6 +32349,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // and less as the run wears on (difficulty-curve.json 'production').
       let _curveProd = 1;
       try { _curveProd = this.curveValue ? this.curveValue('production', 1) : 1; } catch (e) { console.warn('[curve] production', e); }
+      // LEAN SEASON (villagePressure.js, Steve 2026-11-15): winter and the dry
+      // season cut what the land gives; the stores have to carry the gap.
+      try { if (this.leanSeasonFactor) _curveProd *= this.leanSeasonFactor(); } catch (e) { console.warn('[pressure] lean', e); }
       const produced = this.villagerDayProduction(person, vid, v) * _curveProd;
       // CONTRIBUTION LEDGER (grit): what they actually brought today, and what
       // was expected of them. The freeloader pipeline reads the rolling window.

@@ -125,6 +125,7 @@ const ASSETS = [
   "./src/js/villageAgency.js?v=976b161b5-20261114-173741",
   "./src/js/memdepth.js?v=976b161b5-20261114-173741",
   "./src/js/difficultyCurve.js?v=976b161b5-20261114-173741",
+  "./src/js/villagePressure.js?v=976b161b5-20261114-173741",
   "./src/js/overtime.js?v=976b161b5-20261114-173741",
   "./src/js/network-campaign.js?v=976b161b5-20261114-173741",
   "./src/js/stageBeats.js?v=976b161b5-20261114-173741",

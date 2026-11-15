@@ -2125,6 +2125,20 @@ Foreign villages as players — inner life (famine, succession, schism), splinte
 
 **Consumes:** state.otherVillages[].faces, state.otherVillages[].inner, state.otherVillages[].famine, state.pendingPetition, state.petitionQueue, state.pendingBeg, state.pendingRaidDefense, state.pendingSuccession, state.scholar.rumors (type 'village_event')
 
+### villagePressure (`villagePressure.js`)
+PRESSURE ON BIG, RICH VILLAGES (Steve 2026-11-15: "it should still be difficult to get a village to the end"; asked which lever threatens a big village, "I want all those pressures"). Three daily pressures read from the difficulty curve (src/data/difficulty-curve.json), each zero early: population upkeep (firewood, tools, mending — the stores pay per living villager above a base), the lean season (winter or the dry season cuts villager production, announced ahead so the stores can be filled) and raids on villagers away from the Haven (an expedition party met in the field by a monster, fought through the shared field-fight engine).
+
+**Provides:** pressureDaily() -> {upkeep, leanWarned, awayRaid}, villageUpkeepDue(day?) -> kcal the stores owe today, leanSeasonFactor(day?) -> villager production multiplier for the season, leanSeasonAhead(day?) -> {season, inDays} or null, awayRaidTick() -> the field-fight record of an away raid, or null
+
+**Rules:**
+- zero_early: every pressure is neutral on day 1 (code: difficulty-curve.json keyframes; difficultyCurve.js NEUTRAL upkeepPer 0, leanProduction 1, awayRaidChance 0)
+- size_scales: upkeep counts only living villagers above pressure.upkeepBase, so big villages pay and small ones do not (code: villageUpkeepDue)
+- honest_warning: a lean season is announced pressure.leanWarnDays before it starts, with the stores and the mouths (code: pressureDaily)
+- real_fights: an away raid is a fieldFight through hurtVillager with its sealed settlement, never a dice death (code: awayRaidTick)
+- table_sanctity: no away raid while the Table sits (code: awayRaidTick tableActive)
+
+**Consumes:** curveValue(), season(), pantryDraw(), pantryKcalLive(), worldMonsters(), monsterWavePool(), spawnWorldMonster(), fieldFight(), hurtVillager(), recordWaveKill(), removeWorldMonster()
+
 ### villager-agency (`villager-agency.js`)
 Villager AI. Villagers act on their own with goals and routines.
 

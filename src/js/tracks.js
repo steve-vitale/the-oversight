@@ -329,8 +329,40 @@
           if (book[deedId].n >= d.perDay) return 0;
           book[deedId].n++;
         }
+        if (d.work > 0) this.recordWorkHist(isPlayer ? this.villagerId : who, d.work);
         return this.gainTrackXP(isPlayer ? 'player' : who, trackOverride || d.track, d.n || 1, deedId);
       } catch (e) { warn('creditDeed', e); return 0; }
+    },
+
+    // PULLING WEIGHT (Steve 2026-11-15: "most activities should count towards
+    // pulling weight"): each counted deed with a "work" value in tracks.json
+    // adds kcal-equivalent work to the doer's dated ledger. freeloaderTick
+    // subtracts the trailing-7-day rate from net pantry take. Same window
+    // and prune as giveHist.
+    recordWorkHist(vid, kcal) {
+      try {
+        const v = this.state.village; if (!v || !vid) return;
+        v.workHist = v.workHist || {};
+        const h = (v.workHist[vid] = v.workHist[vid] || []);
+        const day = (this.state.scholar || {}).day || 0;
+        h.push({ day, kcal: Math.round(kcal) || 0 });
+        while (h.length && h[0].day < day - 7) h.shift();
+      } catch (e) { warn('recordWorkHist', e); }
+    },
+    workRate7(vid) {
+      try {
+        const v = this.state.village; if (!v) return 0;
+        const h = (v.workHist || {})[vid] || [];
+        const day = (this.state.scholar || {}).day || 0;
+        let sum = 0;
+        for (const e of h) { if (e && e.day >= day - 6) sum += e.kcal || 0; }
+        return sum / 7;
+      } catch (e) { warn('workRate7', e); return 0; }
+    },
+    workToday(vid) {
+      const v = (this.state || {}).village; if (!v) return 0;
+      const day = (this.state.scholar || {}).day || 0;
+      return ((v.workHist || {})[vid] || []).reduce((t, e) => t + (e && e.day === day ? (e.kcal || 0) : 0), 0);
     },
 
     noteDeed(deedId, trackOverride) {
