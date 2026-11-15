@@ -91,6 +91,31 @@ function ok(cond, name) {
     try { Game.sleep(); } catch (e) {}
     driveContests(Game, competent, ctx);
   }
+  // ONE REAL EXPEDITION (2026-11-15): differentiation used to rest on the
+  // 4.5%-per-tick departure lottery landing at least once in 12 days (one
+  // launch on master's seed-777 stream; zero after unrelated RNG drift).
+  // The proof is about the READER, so guarantee real field work: one home
+  // villager goes out through the real startExpedition path and earns
+  // agency XP on the real agency tick. The old bug (every villager reading
+  // the same global map) still gives every villager the identical object.
+  {
+    const vv = Game.state.village;
+    const hx = vv.px ?? 4, hy = vv.py ?? 4;
+    const st = Game.agencyState ? Game.agencyState() : {};
+    // A villager free to range: home, not the camp healer on duty (who
+    // stays at Haven by rule), not sick, with somewhere to go.
+    const medic = Game.medicDutyHolder ? Game.medicDutyHolder() : null;
+    const home = (vv.roster || []).filter(id => id !== Game.villagerId && id !== medic &&
+      !((st.exped || {})[id]) && !((vv.away || {})[id]) && !((vv.sick || {})[id]) &&
+      (Game.npcMaxDist ? Game.npcMaxDist(id) >= 1 : true));
+    const goer = home[0];
+    if (goer) {
+      try { Game.startExpedition(goer, hx, hy, false); } catch (e) { console.log('startExpedition threw', e.message); }
+      for (let p = 0; p < 4 && !Game.over; p++) { try { Game.tickAction(128); } catch (e) {} }
+    }
+    ok(!!goer && !!((Game.agencyState().exped || {})[goer] || (Game.agencyOf(goer).xp[goer] || {}).tracking > 0),
+      'setup: one villager really went out on an expedition');
+  }
 
   // --- 1. agencyXP is per-villager, not the global map ---
   const roster = (Game.state.village.roster || []);
