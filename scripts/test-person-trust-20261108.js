@@ -71,12 +71,12 @@ function ok(name, cond, detail) {
 const BASELINE = {
   seed: 84101,
   days: 30,
-  // Five-lane merged tree (adds the trigger layer and the decision core),
-  // measured twice, identical.
+  // Six-lane merged tree (adds contests and events: the bot now plays
+  // contests from stakes and answers beats), measured twice, identical.
   maxTrust: 100,
-  entries: 53,
-  trustedOpen: 5,
-  kinds: { LEAVE: 2, WATER: 206, EAT: 45, VISIT: 5, FORAGE: 0, SEEK: 22, HUNT: 1, HAUL: 0 },
+  entries: 51,
+  trustedOpen: 6,
+  kinds: { LEAVE: 2, WATER: 200, EAT: 41, VISIT: 9, FORAGE: 0, SEEK: 22, HUNT: 0, HAUL: 0 },
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];
 const TOLERANCE = 0.25; // ±25% of baseline count; zero-baseline allows +2 absolute
