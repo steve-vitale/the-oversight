@@ -9,7 +9,7 @@
 //
 // Usage:
 //   LEVER="contest fear" SEEDS="7,42,99" POLICIES="competent,risk-aware" \
-//   DAYS=60 OUT=/tmp/compare.json node scripts/sweep-compare.js
+//   DAYS=150 OUT=/tmp/compare.json node scripts/sweep-compare.js
 //
 // As a module:
 //   const { runComparison } = require('./sweep-compare');
@@ -58,7 +58,6 @@ try { POLICY_REGISTRY['socialite'] = require('./policies/socialite').socialite |
 // balanced-panel before/after. Additive; zero behavior change to existing
 // entries.
 try { const f = require('./policies/feastscale'); POLICY_REGISTRY['leadfeast'] = f.leadfeast; POLICY_REGISTRY['belongfeast'] = f.belongfeast; } catch (e) {}
-try { const p = require('./policies/perfsurvive'); POLICY_REGISTRY['perfsurvive-lead'] = p.perfsurviveLead; POLICY_REGISTRY['perfsurvive-belong'] = p.perfsurviveBelong; } catch (e) {}
 // helpcost instrument (flesh-out loop 2026-10-17, sim-helpcost): the
 // aid-engaging helpcall stack + the cost-accounting observation layer, for
 // the §15 balanced-panel before/after (gate-off vs HELPCALL=1). Additive;
@@ -170,7 +169,7 @@ async function runComparison(opts) {
   const label = opts.label || process.env.LEVER || 'unlabeled';
   const seeds = opts.seeds || (process.env.SEEDS || '7,42,99').split(',').map(s => parseInt(s.trim(), 10)).filter(Number.isFinite);
   const policyIds = opts.policies || (process.env.POLICIES || 'competent').split(',').map(s => s.trim()).filter(Boolean);
-  const days = opts.days || parseInt(process.env.DAYS || '60', 10);
+  const days = opts.days || parseInt(process.env.DAYS || '150', 10);
   const extraMetrics = opts.extraMetrics || null;
   const region = opts.region || process.env.REGION || null;
   const origin = opts.origin || process.env.ORIGIN || null;

@@ -33,8 +33,11 @@ function comfortRound(Game, ctx) {
     for (const vid of roster) {
       let grieving = false;
       try {
-        const p = Game.getPerson ? Game.getPerson(vid) : null;
-        grieving = !!(p && (p.grieving || p.mood === 'grieving'));
+        // npcMood is the live mood read (the caregiver bot uses it too);
+        // person.grieving / person.mood are never set, so the old check
+        // made this policy identical to competent.
+        const mood = Game.npcMood ? Game.npcMood(vid) : null;
+        grieving = mood === 'grieving' || mood === 'scared';
       } catch (e) {}
       if (!grieving) continue;
       try {
