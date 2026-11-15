@@ -407,3 +407,22 @@ Steve, verbatim (chat, 2026-11-15):
 - Getting a village to the end should be difficult.
 - Some endings are bare survival: no planet won, no people back, no
   standing. "Sad winners of a messed up game" is a real, intended ending.
+
+## 2026-11-15 — what loss means
+
+Steve, verbatim (chat, 2026-11-15):
+
+> "Village loss is true loss. Player death is a sad slap on the wrist. You
+> can join a new village as a player and then that village is the new
+> story. If the player dies when not a part of a village, they also
+> permadeath. Sounds like a good achievement to give."
+
+### What follows directly
+
+- The run is lost when the village is lost. A bearer's death is a setback,
+  not a loss, while a village remains to carry the story.
+- A player can join a new village, and that village becomes the story.
+- A player who dies while not part of any village dies for good (permadeath:
+  the run ends).
+- An achievement for that (surviving, or dying, as a lone player outside any
+  village) is welcome. Exact achievement wording is open.
