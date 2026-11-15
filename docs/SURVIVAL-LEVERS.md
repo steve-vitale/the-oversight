@@ -25,6 +25,58 @@ observer-neutral proof refresh, villager outcomes (they level on the same
 scale and now see more sheets), and the phone receipts for the sheet's two new
 buttons. Decision: land on the branch for review; do not tune these numbers to
 a win-rate target.
+## Knowledge wiring (2026-11-14 candidate, unmeasured)
+
+Steve: "No pity, that's why we have skills that can be improved. Knowledge is
+the pity system." Before this change all 17 `unlock` ids, 11 mechanical keys
+and 15 mapped targets in `src/data/knowledge.json` had no reader. They now do
+(`node scripts/audit-knowledge.js` prints the full table; the guard is
+`scripts/godpath/test-knowledge-wired.js`). Every one is an addition or a
+removed penalty for someone who holds the skill; nothing that was free is
+locked. No sweep has been run: the direction of each lever is known, the
+size of its effect on survival, community and progression metrics is not.
+
+Survival-affecting levers added (holder = the player unless stated):
+
+| Lever | Skill | Effect |
+|---|---|---|
+| Boil time | purify_boil L1 | 32 -> 24 ticks per boil; fuel x0.8 (L2) / x0.6 (L3) |
+| Solar purification | purify_solar L1-3 | 1 / 2 / 3 L of risky water made clean per clear day, no fire; L3 1 L under cloud |
+| Rain fire | fire_rain L1 | the -0.25 friction-fire rain penalty is waived |
+| Cold-night exposure | shelter_debris L1-3 | health loss 15 -> 10 (L1) -> 4 (L2) -> 1 (L3) |
+| Wound infection | wound_care L1 | daily wound-fever / lockjaw chance halved below 40 health |
+| Wound death | wound_care L3 | with the player at Haven, a villager's wound that would kill holds at 1 health |
+| Disease resistance | herbal_medicine L3 | 30% chance a mundane contraction never takes hold |
+| Night travel | star_navigate L1/L3 | night encounter surcharge x1.5 -> x1.35 -> x1.10 |
+| Encounter slip-away | animal_behavior L3, tactics_small L3 | +0.3 each on the existing avoid roll |
+| Night detection | nocturnal_patterns L3 | 0.15 -> 0.30 (authored value; L2 unchanged) |
+| Strike criticals | anatomy L2/L3, fear_manage L3 | 10% / 20% for x1.5; +15% at or below 40% health |
+| Party tactics | tactics_small L1-3 | villager strikes +1 (L1), x1.15 (L2), x1.3 (L3); villagers who know it count |
+| Crafting | tool_knap L1, cordage L1 | stone / vine / fiber recipes 85% -> 100% (blind 35% -> 60%); L3 knapping +2 tool uses |
+| Traps | snare_wire L1, mending L1/L3 | wire snare 2 -> 4 uses; one mend for 2 more uses; 50% of catches cost no use |
+| Smoking meat | preserve_food L1 | the solid job (0.95x, 30 d) without the rough first try |
+| Trauma | fear_manage L2/L3 | marks land at 50% / 10%; a villager who knows it takes half the fear from a monster attack |
+| Grief and cheer | ritual_meaning L2, morale_keep L2/L3 | village grief days halved; cheer +1 / +2 days; any living member carries it |
+| Integration | system_theology L2/L3 | integration gains x1.2 / x1.5 (faster ability slots) |
+| Away-forage haul | plants known by that villager | x1.0 knowing nothing, up to x1.4; never below the old haul |
+| Forage ground choice | plants known by that villager | villagers work the ground they know first; unchanged for one who knows nothing |
+| Villager hunt | track_read (villager) | the hunter's own tracking multiplies their find chance |
+
+Techniques (skill + ability) also became mechanical: Precise Mend (healing
+x1.5), Ghost Trail (hunt finds x1.25), Still Hunt (+0.15 night hunt),
+Surgical Grace (one heal in four doubled), Clean Transfer (no wound
+infection), Steam Veil (rain cannot stop or tax your fire), Owl's Ledger (no
+night encounter surcharge), Peaceweaver, Deep Read, Front Runner.
+
+Watch items for the first sweep, either direction: Precise Mend and Ghost
+Trail unlock for anyone who knows the skill, because `field_medicine` and
+`tracker` are now skill-lane abilities carried by the same skill, so a
+wound_care knower heals x1.5 on top of the existing triage / field-medicine
+multipliers; away-forage hauls can only rise; integration can run up to 50%
+faster. The seeded errand panel in `scripts/test-person-trust-20261108.js`
+was re-pinned (FORAGE 2 -> 1, WATER 187 -> 191, EAT 59 -> 64) with the
+bisected mechanism recorded in the test. The balance observer proof was not
+refreshed here (it was already stale on this branch).
 
 ## Partial food transfer granularity (2026-10-21)
 

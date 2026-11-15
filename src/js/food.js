@@ -194,6 +194,9 @@
     },
 
     knowsTechnique(t) {
+      // KNOWLEDGE (2026-11-14): Food Preservation L1 (unlock preserve) IS
+      // knowing the smoke — the solid job without the rough first try.
+      if (t === 'preserve' && this.hasKnowledgeUnlock && this.hasKnowledgeUnlock('preserve')) return true;
       return !!this.techniques()[t];
     },
 
@@ -2165,6 +2168,13 @@
       if (a.pstate === 'winded') return false;
       // it SAW you move: no clean shot, ever.
       let fleeP = (a.aware >= 0.9) ? 1 : a.aware * 0.9;
+      // KNOWLEDGE (2026-11-14): Animal Behavior L2 (hunt.prey_calm 1) — you
+      // give it an escape route and read which way it leans: an animal that
+      // has not fully made you is 10 points less likely to bolt per point.
+      if (a.aware < 0.9) {
+        try { const calm = this.modTarget('hunt.prey_calm', 0); if (calm > 0) fleeP = Math.max(0, fleeP - 0.1 * calm); }
+        catch (e) { console.warn('[knowledge] prey calm', e); }
+      }
       // FLEEDIFFICULTY (Steve 2026-10-08, animals-js-gaps): animals.json
       // carries fleeDifficulty (trivial..dangerous) on all 48 animals. Dead
       // data until the 2026-10-07 wiring into encPreyCfg chase tuning
