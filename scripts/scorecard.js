@@ -19,9 +19,16 @@ const os = require('os');
 const path = require('path');
 const { spawnSync, spawn } = require('child_process');
 
+// The village is the survival target (Steve 2026-11-15: "we are tuning for
+// village deaths not bearer deaths"; "Village loss is true loss. Player death
+// is a sad slap on the wrist"; "The game should last 80-120 days on average").
+// The 35-60% band for villages reaching the end is the lead's working
+// proposal (2026-11-15), not a Steve ruling. First bearer alive at day 60 is
+// kept as a context line only, never a target.
 const TARGETS = Object.freeze({
   winRate: { min: 0.35, max: 0.60, label: 'runs won' },
-  firstBearerDay60: { min: 0.70, label: 'first bearer alive at day 60' },
+  villagesReachedEnd: { min: 0.35, max: 0.60, label: 'villages reaching the end (working proposal)' },
+  runLengthMean: { min: 80, max: 120, label: 'mean run length in days, runs ended in a win or loss' },
   doorsAtFivePercent: { min: 5, label: 'doors each taking 5% or more of wins' },
   darkWins: { min: 1, label: 'dark wins' },
   fullSeatShare: { min: 0.15, label: 'wins from the full seat' },
@@ -102,11 +109,31 @@ function summarize(rows) {
   const ksLevels = [].concat(...rows.map(r => ((r.extra || {}).keepsakeLevels) || []));
   const bearerDeaths = r => Object.entries(r.deaths || {}).filter(([k]) => k.indexOf('player:') === 0).reduce((t, [, v]) => t + v, 0);
   const knownDoors = Object.entries(doors).filter(([id]) => id !== 'unknown');
+  // A village reaches the end when the run ends on an ending, not a loss:
+  // the door walked to its end, or the seat taken and the door lost (a
+  // complete ending). Runs that hit the sim's day cap survived: neither an
+  // ending nor a loss, so they stay out of the run-length rows.
+  const reachedEnd = rows.filter(r => r.won || /^(downgraded|rockbottom)$/.test(String((r.extra || {}).tableResult)));
+  const lost = rows.filter(r => r.endReason === 'village-lost');
+  const ended = rows.filter(r => r.endReason && r.endReason !== 'survived');
+  const endedDays = ended.map(r => r.gameDays || r.days || 0).sort((a, b) => a - b);
+  const pctl = (arr, p) => arr.length ? arr[Math.min(arr.length - 1, Math.floor(p * (arr.length - 1)))] : null;
+  const avg = arr => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
   const metrics = {
     runs: n,
     wins: wins.length,
     winRate: share(wins.length, n),
-    villagesLost: rows.filter(r => r.endReason === 'village-lost').length,
+    villagesLost: lost.length,
+    villageLossRate: n ? lost.length / n : null,
+    lossDayMean: avg(lost.map(r => r.gameDays || 0)),
+    villagesReachedEnd: n ? reachedEnd.length / n : null,
+    villagesReachedEndCount: reachedEnd.length,
+    survivedToCap: rows.filter(r => r.endReason === 'survived').length,
+    endedRuns: ended.length,
+    runLengthMean: avg(endedDays),
+    runLengthMedian: pctl(endedDays, 0.5),
+    runLengthP10: pctl(endedDays, 0.1),
+    runLengthP90: pctl(endedDays, 0.9),
     doorsLostAtTable: rows.filter(r => /^(downgraded|rockbottom)$/.test(String((r.extra || {}).tableResult))).length,
     medianDays: n ? rows.map(r => r.gameDays || r.days || 0).sort((a, b) => a - b)[Math.floor((n - 1) / 2)] : null,
     bearerDeathsPerRun: n ? rows.reduce((t, r) => t + bearerDeaths(r), 0) / n : null,
@@ -146,12 +173,16 @@ function render(policy, sum) {
   lines.push(`doors ${JSON.stringify(m.doors)}  branches ${JSON.stringify(m.branches)}  seats ${JSON.stringify(m.seats)}`);
   lines.push(`gods ${JSON.stringify(m.gods)}`);
   lines.push(`promises kept ${num(m.promisesKeptPerRun)} / broken ${num(m.promisesBrokenPerRun)} per run, worn keepsake level (mean) ${num(m.keepsakeLevelMean)}`);
+  lines.push(`village: reached the end ${m.villagesReachedEndCount}/${m.runs}, lost ${m.villagesLost} (${pct(m.villageLossRate)}; mean loss day ${num(m.lossDayMean)}), survived to the day cap ${m.survivedToCap}`);
+  lines.push(`run length (${m.endedRuns} ended runs): mean ${num(m.runLengthMean)}, median ${m.runLengthMedian}, p10 ${m.runLengthP10}, p90 ${m.runLengthP90}`);
+  lines.push(`  CONTEXT first bearer alive at day 60: ${pct(m.firstBearerDay60)} (retired as a target 2026-11-15: bearer death is "a sad slap on the wrist")`);
   if (m.firstBearerKnown != null && m.firstBearerKnown < m.runs) lines.push(`  first-bearer record present on ${m.firstBearerKnown}/${m.runs} runs`);
   for (const [id, t] of Object.entries(TARGETS)) {
     const v = m[id];
-    const shown = (id === 'winRate' || id === 'fullSeatShare' || id === 'firstBearerDay60') ? pct(v) : num(v);
-    const want = (t.min != null && t.max != null) ? `${id === 'winRate' ? pct(t.min) + '–' + pct(t.max) : t.min + '–' + t.max}`
-      : (id === 'fullSeatShare' || id === 'firstBearerDay60') ? '≥ ' + pct(t.min) : '≥ ' + t.min;
+    const isPct = (id === 'winRate' || id === 'villagesReachedEnd' || id === 'fullSeatShare');
+    const shown = isPct ? pct(v) : num(v);
+    const want = (t.min != null && t.max != null) ? `${isPct ? pct(t.min) + '–' + pct(t.max) : t.min + '–' + t.max}`
+      : isPct ? '≥ ' + pct(t.min) : '≥ ' + t.min;
     lines.push(`  ${sum.verdicts[id].toUpperCase().padEnd(7)} ${t.label}: ${shown} (target ${want})`);
   }
   if (m.readErrors) lines.push(`  ${m.readErrors} end-state reads failed; see rows[].extra.errors`);

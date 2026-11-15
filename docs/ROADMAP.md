@@ -35,7 +35,8 @@ are proposed targets, not Steve rulings.
 
 | Area | Target |
 |---|---|
-| Winnable | reference bot wins 35-60%; first bearer alive at day 60 at least 70%; Steve wins on a phone |
+| Winnable | reference bot wins 35-60%; Steve wins on a phone |
+| The village survives, barely | villages reaching the end 35-60% of reference runs (the lead's working proposal, 2026-11-15); village-loss rate reported; mean run length 80-120 days over runs that ended in a win or a loss (Steve 2026-11-15: "The game should last 80-120 days on average"; runs hitting the 150-day sim cap count as survived and stay out of the mean). First bearer alive at day 60 is a context line only: "we are tuning for village deaths not bearer deaths" (Steve 2026-11-15) |
 | Many roads | 5+ doors each 5%+ of wins; dark wins exist; full seat 15%+ of wins; wave 6 and THE NETWORK reached in some runs |
 | Builds | 8+ gods and every kept subclass across 256 runs; 2+ synergies and 6+ distinct abilities used per run; top-decile run visibly broken |
 | No dead content | every player-facing system, ability, keepsake, weapon effect and knowledge key is used somewhere or cut |

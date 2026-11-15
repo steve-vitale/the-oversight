@@ -41,18 +41,18 @@ T.ok('villages lost are counted from the end reason', b.metrics.villagesLost ===
 const blind = [win(null, null, null), win(null, null, null)];
 const c = S.summarize(blind);
 T.ok('unexposed doors are counted as unknown, not as a door', c.metrics.doors.unknown === 2 && c.metrics.doorsAtFivePercent === 0);
-T.ok('a metric the sweep cannot derive is unknown, never met', c.verdicts.firstBearerDay60 === 'unknown');
+T.ok('a metric the sweep cannot derive is unknown, never met', c.metrics.firstBearerDay60 === null && S.summarize([row({ endReason: 'survived' })]).verdicts.runLengthMean === 'unknown');
 
 // First bearer alive at day 60: measured from the sweep's firstBearer record.
 const fb = (gameDays, deathDay, changeDay) => row({ gameDays, firstBearer: { id: 'v1', deathDay, changeDay } });
 const bearers = [fb(150, null, null), fb(150, 80, 80), fb(150, 30, 31), fb(150, null, 50), fb(45, null, null)];
 const d = S.summarize(bearers);
-T.ok('first bearer alive at day 60 is a measured share, not unknown', d.metrics.firstBearerDay60 === 0.4 && d.verdicts.firstBearerDay60 === 'below');
+T.ok('first bearer alive at day 60 is a measured share, not unknown', d.metrics.firstBearerDay60 === 0.4 && !('firstBearerDay60' in d.verdicts));
 T.ok('a death after day 60 still counts as alive at day 60', S.summarize([fb(150, 61, 61)]).metrics.firstBearerDay60 === 1);
 T.ok('a death on day 60 does not', S.summarize([fb(150, 60, null)]).metrics.firstBearerDay60 === 0);
 T.ok('a hand-off without a death ends the first bearer too', S.summarize([fb(150, null, 12)]).metrics.firstBearerDay60 === 0);
 T.ok('a run that ended before day 60 did not get there', S.summarize([fb(45, null, null)]).metrics.firstBearerDay60 === 0);
-T.ok('four of five reads as met', S.summarize([fb(150, null, null), fb(90, null, null), fb(150, 70, 70), fb(150, 100, null), fb(150, 5, 5)]).verdicts.firstBearerDay60 === 'met');
+T.ok('four of five reads as 80%', S.summarize([fb(150, null, null), fb(90, null, null), fb(150, 70, 70), fb(150, 100, null), fb(150, 5, 5)]).metrics.firstBearerDay60 === 0.8);
 // Rows without the record are left out, and said so; they never count as alive or dead.
 const mixed = S.summarize([fb(150, null, null), row({})]);
 T.ok('rows without a first-bearer record are excluded and counted', mixed.metrics.firstBearerDay60 === 1 && mixed.metrics.firstBearerKnown === 1 && S.render('p', mixed).includes('first-bearer record present on 1/2 runs'));
@@ -63,6 +63,23 @@ const ctxRows = [row({ extra: { promises: { kept: 3, broken: 1 }, keepsakeLevels
 const e = S.summarize(ctxRows);
 T.ok('promises kept and broken are per-run means', e.metrics.promisesKeptPerRun === 2 && e.metrics.promisesBrokenPerRun === 1);
 T.ok('keepsake level is a mean over worn keepsakes; none worn stays unknown', e.metrics.keepsakeLevelMean === 2 && S.summarize([row({})]).metrics.keepsakeLevelMean === null);
+
+// The village is the survival target (2026-11-15): villages reaching the end,
+// the loss rate and the run length of runs that ended.
+const vrows = [
+  win('feared', 'light', 'lesser'), win('beloved', 'light', 'full'),                 // two wins on day 90
+  row({ endReason: 'over-other', gameDays: 95, extra: { tableResult: 'downgraded' } }), // sat, lost the door: an ending
+  row({ endReason: 'village-lost', gameDays: 40 }), row({ endReason: 'village-lost', gameDays: 70 }),
+  row({ endReason: 'survived', gameDays: 150 }),                                       // hit the day cap
+];
+const vs = S.summarize(vrows);
+T.ok('a lost door at the Table still reaches the end; a cap run does not', vs.metrics.villagesReachedEndCount === 3 && vs.metrics.villagesReachedEnd === 0.5 && vs.verdicts.villagesReachedEnd === 'met');
+T.ok('village loss rate and mean loss day', vs.metrics.villagesLost === 2 && Math.abs(vs.metrics.villageLossRate - 1 / 3) < 1e-9 && vs.metrics.lossDayMean === 55);
+T.ok('run length counts ended runs only (the cap run survived)', vs.metrics.endedRuns === 5 && vs.metrics.runLengthMean === 77 && vs.metrics.runLengthMedian === 90 && vs.metrics.survivedToCap === 1);
+T.ok('a 77-day mean is below the 80-120 band', vs.verdicts.runLengthMean === 'below');
+T.ok('control: counting the cap run as ended would read inside the band', ((90 + 90 + 95 + 40 + 70 + 150) / 6) >= 80 && vs.verdicts.runLengthMean !== 'met');
+T.ok('first bearer alive at day 60 is context, not a target', !S.TARGETS.firstBearerDay60 && S.render('p', vs).includes('CONTEXT first bearer alive at day 60'));
+T.ok('all wins reaching the end is above the band', S.summarize(narrow).verdicts.villagesReachedEnd === 'above');
 
 // Control: the same narrow field must not pass if the verdict logic ignored the cap.
 T.ok('control: a win rate above the band is never reported as met', S.summarize(narrow).verdicts.winRate !== 'met');
