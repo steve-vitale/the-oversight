@@ -40827,7 +40827,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     tbDangerCells(excludeKey) {
       const f = this.tbfight, set = new Set();
       for (const m of f.fighters) {
-        if (m.kind !== 'monster' || !m.alive || !m.telegraph || m.key === excludeKey) continue;
+        // Hostile people (alien players) telegraph too: their heavy strike
+        // marks a 3x3 that villagers stood in because only monsters counted.
+        if ((m.kind !== 'monster' && m.kind !== 'hostile') || !m.alive || !m.telegraph || m.key === excludeKey) continue;
         if (!m.telegraph.cells) continue;
         // KNOWLEDGE-GATED DANGER (Steve 2026-10-05): villagers don't dodge a
         // telegraph they don't understand. If the community hasn't learned
