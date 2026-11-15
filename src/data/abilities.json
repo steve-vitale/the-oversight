@@ -2365,6 +2365,25 @@
         "value": 1
       }
     ],
+    "triggers": [
+      {
+        "on": "onHit",
+        "if": {
+          "strike": true,
+          "targetKind": "foe",
+          "targetLacks": "burn",
+          "chance": 0.25
+        },
+        "do": [
+          {
+            "op": "status",
+            "id": "burn",
+            "to": "target",
+            "source": "the flame you carry"
+          }
+        ]
+      }
+    ],
     "metabolic": {
       "daily": 40
     },
@@ -2990,6 +3009,24 @@
       "daily": 0
     },
     "modifiers": [],
+    "triggers": [
+      {
+        "on": "onHit",
+        "if": {
+          "targetKind": "foe",
+          "targetLacks": "burn",
+          "chance": 0.2
+        },
+        "do": [
+          {
+            "op": "status",
+            "id": "burn",
+            "to": "target",
+            "source": "reactor fire"
+          }
+        ]
+      }
+    ],
     "name": "Fusion Reactor",
     "pool": "system",
     "tier": "rare",
@@ -3150,6 +3187,24 @@
       "type": "system_offer"
     },
     "modifiers": [],
+    "triggers": [
+      {
+        "on": "onHit",
+        "if": {
+          "label": "static toss",
+          "targetKind": "foe",
+          "minLevel": 2
+        },
+        "do": [
+          {
+            "op": "status",
+            "id": "slow",
+            "to": "target",
+            "source": "the static sticks"
+          }
+        ]
+      }
+    ],
     "actions": [
       {
         "id": "toss",
@@ -3160,7 +3215,7 @@
         },
         "context": "combat",
         "target": "monster",
-        "desc": "Hit a monster up to three tiles away for 20–30 energy damage. Once per fight."
+        "desc": "Hit a monster up to three tiles away for 20\u201330 energy damage. Once per fight."
       }
     ],
     "deepening": {
@@ -3888,6 +3943,23 @@
     "description": "Every monster within 2 tiles is hurled 2 tiles away from you. Whatever slams into a wall, a raised wall, the edge, or another body takes 14-22 and is stunned 1 round. Once per fight. The board is the weapon.",
     "flavor": "YOU MOVED THE FLOOR. THE FLOOR TOOK SIDES.",
     "modifiers": [],
+    "triggers": [
+      {
+        "on": "onHit",
+        "if": {
+          "label": "landslide",
+          "targetKind": "foe"
+        },
+        "do": [
+          {
+            "op": "status",
+            "id": "slow",
+            "to": "target",
+            "source": "half-buried in the slide"
+          }
+        ]
+      }
+    ],
     "metabolic": {
       "daily": 80
     },

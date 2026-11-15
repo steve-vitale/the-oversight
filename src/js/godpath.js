@@ -999,7 +999,7 @@
           m.mx = nx; m.my = ny; steps++;
         }
         if (steps) moved++;
-        if (cheb(m, p) <= 1) { m.hesitate = Math.max(m.hesitate || 0, 1); if (lvlC(C, ab.id) >= 3) m._frozen = Math.max(m._frozen || 0, 1); arrived++; }
+        if (cheb(m, p) <= 1) { Game.applyControl(m, 'hesitate', 1, { mode: 'max' }); if (lvlC(C, ab.id) >= 3) Game.applyControl(m, 'frozen', 1, { mode: 'max' }); arrived++; }
       }
       say(C, `You become the low point of the world. ${moved} monster${moved === 1 ? '' : 's'} slide toward you${arrived ? `; ${arrived} land${arrived === 1 ? 's' : ''} at your feet, staggered` : ''}. (Gravity Well)`,
         `${C.name} becomes the low point of the world: ${moved} monster${moved === 1 ? '' : 's'} slide toward them${arrived ? `, ${arrived} staggered at their feet` : ''}. (Gravity Well)`);
@@ -1043,7 +1043,7 @@
       const pin = (a.pin || 2) + (lvlC(C, ab.id) >= 2 ? 1 : 0);
       const birds = (m._birdStrike || 0) > 0;
       const rounds = birds ? (a.rounds || 3) * 2 : (a.rounds || 3);
-      m._frozen = Math.max(m._frozen || 0, pin);
+      Game.applyControl(m, 'frozen', pin, { mode: 'max' });
       m._birdStrike = (m._birdStrike || 0) + rounds;
       if (ab.id === 'pack_hunt') markApexPack(f, p, m);
       say(C, `You whistle once. They were listening: wings, teeth, claws, all on ${nm(m)}. It's pinned for ${pin} rounds and harried for ${rounds}${birds ? ' (the birds were already on it: twice as long)' : ''}. (Pack Hunt)`,
@@ -1126,7 +1126,7 @@
       syncPos(C);
       const fizzled = !!m.telegraph;
       m.telegraph = null;
-      m.hesitate = Math.max(m.hesitate || 0, 1);
+      Game.applyControl(m, 'hesitate', 1, { mode: 'max' });
       say(C, `Snap: you're where ${nm(m)} was, and it's where you were.${fizzled ? ' Its wind-up was aimed at you. It just hit empty air.' : ''} It hesitates. (Switcheroo)`,
         `Snap: ${C.name} is where ${nm(m)} was, and it's where they were.${fizzled ? ' Its wind-up hits empty air.' : ''} It hesitates. (Switcheroo)`);
       refresh();
@@ -1153,7 +1153,7 @@
       const rounds = Math.min(5, Math.round(((a.rally || 2) + (lvlC(C, ab.id) >= 2 ? 1 : 0)) * mult));
       const allies = alliesOf(f, C);
       for (const v of allies) v.rallyBuff = Math.max(v.rallyBuff || 0, rounds);
-      if (lvlC(C, ab.id) >= 3) for (const m of liveMons(f)) m.hesitate = Math.max(m.hesitate || 0, 1);
+      if (lvlC(C, ab.id) >= 3) for (const m of liveMons(f)) Game.applyControl(m, 'hesitate', 1, { mode: 'max' });
       if (C.isP) Game.sysSay && Game.sysSay(`📺 "WE'RE LIVE!" +${fans} fans (${s.fans} watching).${allies.length ? ` ${allies.length} all${allies.length === 1 ? 'y hears' : 'ies hear'} your voice: emboldened for ${rounds} rounds.` : ''}${mult > 1 ? ` (Crowd Favorite: x${mult.toFixed(1)})` : ''} (Live Broadcast)`);
       else Game.say(`📺 ${C.name} goes LIVE. ${allies.length} all${allies.length === 1 ? 'y hears' : 'ies hear'} them: emboldened for ${rounds} rounds. (Live Broadcast)`);
       return true;
@@ -1201,7 +1201,7 @@
       if (!m) { if (C.isP) Game.say('No one to pay off.'); return false; }
       if (isTitanish(m)) { if (C.isP) Game.say(`${nm(m)} looks at the food and then at you. The big ones don't haggle. (Bribe: not titans.)`); return false; }
       const hes = (a.hesitate || 2) + (lvlC(C, ab.id) >= 3 ? 1 : 0);
-      m.hesitate = Math.max(m.hesitate || 0, hes);
+      Game.applyControl(m, 'hesitate', hes, { mode: 'max' });
       let dx = Math.sign(m.mx - p.mx), dy = Math.sign(m.my - p.my);
       if (!dx && !dy) dx = 1;
       let back = 0;
@@ -1335,7 +1335,7 @@
       a._turncoatTarget = b.key; a._turncoatRounds = 2; b._turncoatTarget = a.key; b._turncoatRounds = 2;
       Game.say(`${v.name} explains, very reasonably, why the OTHER one is the problem. ${nm(a)} and ${nm(b)} turn on each other. (Turncoat)`); return true;
     },
-    kit_freeze(v, I) { I.near._frozen = Math.max(I.near._frozen || 0, 2); Game.say(`${v.name} touches ${nm(I.near)}: "YOU'RE IT!" It's rooted. (Freeze Tag)`); return true; },
+    kit_freeze(v, I) { Game.applyControl(I.near, 'frozen', 2, { mode: 'max' }); Game.say(`${v.name} touches ${nm(I.near)}: "YOU'RE IT!" It's rooted. (Freeze Tag)`); return true; },
     kit_retribution(v, I) {
       const f = Game.tbfight; let hit = 0;
       const d = Math.round(Math.max(8, (v._taken || 0) * 0.5) * villagerPowerMult(Game, v.villagerId));
@@ -1921,7 +1921,7 @@
           s._absorb = { hits: ((s._absorb && s._absorb.hits) || 0) + hits, cap: 999, label: 'Last Rites' };
           let grown = 0;
           try { for (const it of (game.wornKeepsakes ? game.wornKeepsakes() : [])) { if (game.keepsakeGrow(it, 2, 'last rites')) grown++; } } catch (e) { warn('last rites grow', e); }
-          if (game.abilityLevel('last_rites') >= 3 && t._lastHitBy) { const k = game.tbFighter(t._lastHitBy); if (k) k.hesitate = Math.max(k.hesitate || 0, 1); }
+          if (game.abilityLevel('last_rites') >= 3 && t._lastHitBy) { const k = game.tbFighter(t._lastHitBy); if (k) game.applyControl(k, 'hesitate', 1, { mode: 'max' }); }
           game.say(`${t.name} falls, but doesn't leave all at once. Their echo stands between you and the next ${hits} blows.${grown ? ` (${grown} keepsake${grown === 1 ? '' : 's'} +2 bond.)` : ''} (Last Rites)`);
         } else {
           const v = h.f;

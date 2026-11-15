@@ -37828,12 +37828,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (this.hasStatus && this.hasStatus('scholar', 'gristlefit')) { d = Math.round(d * 1.25); this.say('Your knotted shoulders put everything behind it. (+25% damage)'); }
       // LEMONS BLOOD-SENSE (Steve 2026-10-09): you feel heartbeats. A bleeding
       // enemy can't hide where its blood is — your strike finds it. (+2)
+      // STATUS CURRENCY (phase 2): this rule now lives in statusEffects.json
+      // `interactions` (blood_sense) with every other status-on-status rule,
+      // resolved in statusEffects.js. Same +2, same line.
       try {
-        if (this.hasStatus && this.hasStatus('scholar', 'lemons') && t && this.hasStatus(t, 'bleed')) {
-          d += 2;
-          this.say('BLOOD-SENSE: you feel its heartbeat stutter — your strike finds exactly where the blood is. (+2)');
-        }
-      } catch (e) {}
+        const _six = this.seStrikeInteractions(p, t);
+        if (_six.add) d += _six.add;
+        if (_six.mult !== 1) d = Math.round(d * _six.mult);
+      } catch (e) { console.warn('[status] strike interactions', e); }
       let wasCrit = false; // DRAMA B1: crits get the full spectacle
       if (p.aimed) { d = Math.round(d * 2.5); p.aimed = false; wasCrit = true; this.say('DEAD AIM: patience, then thunder. Critical ×2.5.');
  }
@@ -38400,7 +38402,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const prevBinds = m._bindCount || 0;
       const rounds = Math.max(1, 3 - prevBinds);
       m._bindCount = prevBinds + 1;
-      m._bound = rounds;
+      this.applyControl(m, 'bound', rounds);
       if (!opts.viaAbility) p.acted = true;
       this.say(`You hogtie ${this.encSubject(m)} while it can't fight back — ${rounds} round${rounds > 1 ? 's' : ''}, it isn't going anywhere and can't wind up for anything big. (Bind: rooted, no telegraphs.${prevBinds ? ' Diminishing — it\'s learning the rope.' : ''})`);
       this.tbRefreshTelegraphUI();
@@ -40206,6 +40208,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // source is the striker's key ('p' for the player strike's null key);
       // onHit fires for whoever dealt it, onAllyHit for the friends of
       // whoever took it, onKill when it dropped them.
+      // STATUS CURRENCY (phase 2): a monster blow labelled with one of its
+      // attacks (encDamageSource) lands that attack's `status` from
+      // monsters.json — only when it dealt damage and the target still stands.
+      if (final > 0 && sourceKey && t.alive) {
+        try {
+          const _as = this.tbFighter(sourceKey);
+          if (_as && _as.mdef && _as._atkLabel && _as._atkLabel.label === sourceLabel) this.seAttackStatus(_as, _as._atkLabel.name, t, final);
+        } catch (e) { console.warn('[status] attack status', e); }
+      }
       if (final > 0 && S.triggers) {
         try {
           const _tsrc = sourceKey ? sourceKey : (sourceLabel === 'you' ? 'p' : null);
@@ -40660,7 +40671,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const { m, d } = nearest(v.mx, v.my);
           if (m && d <= 3 && !(m.blind > 0)) {
             v._vSandThrown = true;
-            m.blind = 2;
+            this.applyControl(m, 'blind', 2);
             this.say(`${v.name} flings grit into ${mname(m)}'s eyes — it reels, half-blind for 2 rounds. (Pocket Sand: attacks at disadvantage.)`);
             return true;
           }
@@ -40675,7 +40686,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const outmatched = liveMonsters.length >= 2 || (m && (m.hp || 0) > (v.maxHp || 1) * 3);
           if (m && outmatched) {
             v._vLoomed = true;
-            m.hesitate = (m.hesitate || 0) + 1;
+            this.applyControl(m, 'hesitate', 1, { mode: 'add' });
             this.say(`${v.name} goes very still and LOOMS. ${mname(m)} hesitates — something about the eyes. (Dread: loses its next attack.)`);
             return true;
           }
@@ -40882,7 +40893,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const prevBinds = m._bindCount || 0;
             const rounds = Math.max(1, 3 - prevBinds);
             m._bindCount = prevBinds + 1;
-            m._bound = rounds;
+            this.applyControl(m, 'bound', rounds);
             v._vBound = true;
             try { this.tbRefreshTelegraphUI(); } catch (e) { console.warn('[twin] tbRefreshTelegraphUI', e); }
             this.say(`${v.name} hogties ${mname(m)} while it can't fight back — ${rounds} round${rounds > 1 ? 's' : ''}, it isn't going anywhere and can't wind up for anything big. (Bind: rooted, no telegraphs.${prevBinds ? ' Diminishing — it\'s learning the rope.' : ''})`);
@@ -41102,7 +41113,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 let _wcFoe = null;
                 try { _wcFoe = S.combat.nearestEnemy(f.fighters, v); } catch (e) {}
                 if (_wcFoe && _wcFoe.f) {
-                  _wcFoe.f.hesitate = (_wcFoe.f.hesitate || 0) + 1;
+                  this.applyControl(_wcFoe.f, 'hesitate', 1, { mode: 'add' });
                   this.say(`${v.name} BELLOWS — not volume, a promise. The ${this.encTheName(_wcFoe.f)} falters. They hold the line a little longer. (War Cry)`);
                 } else {
                   this.say(`${v.name} BELLOWS — not volume, a promise. They hold the line a little longer. (War Cry)`);
@@ -41395,6 +41406,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // dread ("The attack hits you"); named ones keep the possessive
     // ("Bulldozer's China-Shop Charge hits you").
     encDamageSource(m, attackName) {
+      const label = this.encDamageSourceText(m, attackName);
+      // STATUS CURRENCY (phase 2): remember which attack this label names, so
+      // tbDamage can land the attack's monsters.json `status` on whatever
+      // blow carries it — the generic resolve paths and the per-monster ones
+      // alike all label their blows here.
+      if (m && typeof m === 'object') m._atkLabel = { name: attackName, label };
+      return label;
+    },
+    encDamageSourceText(m, attackName) {
       const atk = this.encAttackName(m, attackName);
       // "The attack" for the unknown; "The China-Shop Charge" for the known.
       const cap = atk === 'the attack' ? 'The attack' : 'The ' + atk;
@@ -42951,6 +42971,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (m && (m._frozen || 0) > 0) return null;
       // BIND (control-tactics 2026-10-14): hogtied — the rope holds position.
       if (m && (m._bound || 0) > 0) return null;
+      // SLOW (status currency, phase 2): half its ground this turn. The
+      // status existed with nothing applying it and no monster reading it.
+      if (this.seSlowBlocksStep(m)) return null;
       // GOAD (control-tactics 2026-10-14): it lurches toward the sound —
       // the goader's position overrides its intended target, one move.
       if (m && m._goadedBy) {
@@ -43299,7 +43322,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const _bd = 8 + Math.floor(Math.random() * 5);
         this.say(`The birds dive — talons rake ${this.encSubject(m)}! (${_bd}, Bird Strike${m._birdStrike ? ' — ' + m._birdStrike + ' rounds left' : ''})`);
         this.tbDamage(m.key, _bd, 'bird strike', 'p', { quiet: true });
-        if (Math.random() < 0.2) { m.blind = Math.max(m.blind || 0, 1); this.say('(The birds go for the eyes — it\'s blinded!)'); }
+        if (Math.random() < 0.2) { this.applyControl(m, 'blind', 1, { mode: 'max' }); this.say('(The birds go for the eyes — it\'s blinded!)'); }
         if (!m.alive) { if (this.tbEndCheck()) return; return; }
       }
       // FREEZE TAG: rooted — it can still act at range, but it cannot move.

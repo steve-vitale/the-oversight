@@ -249,10 +249,16 @@
     if (role === 'ally' && event === 'onAllyHit') return !!ctx.targetId;
     return true;
   }
-  function check(game, c, event, ctx, L, role, key) {
+  function check(game, c, event, ctx, L, role, key, entry) {
     if (!roleOk(event, c && c.role, role, ctx)) return false;
     if (!c) return true;
     const me = L.fighter, tgt = ctx.targetFighter;
+    // minLevel: the holder's level in the ability that carries the trigger
+    // (a deepening). Villagers hold abilities at level 1, as in godpath.
+    if (c.minLevel != null) {
+      const lv = (L.isPlayer && entry && entry.kind === 'ability' && game.abilityLevel) ? (game.abilityLevel(entry.id) || 1) : 1;
+      if (lv < c.minLevel) return false;
+    }
     if (c.status != null && ctx.statusId !== c.status && !(Array.isArray(c.status) && c.status.includes(ctx.statusId))) return false;
     if (c.strike != null && !!ctx.strike !== !!c.strike) return false;
     if (c.crit != null && !!ctx.crit !== !!c.crit) return false;
@@ -385,7 +391,7 @@
   function fire(game, event, ctx, L, entry, trig, i) {
     const role = roleOf(L, ctx);
     const key = L.id + '|' + entry.kind + ':' + entry.id + '|' + i;
-    if (!check(game, trig.if, event, ctx, L, role, key)) return false;
+    if (!check(game, trig.if, event, ctx, L, role, key, entry)) return false;
     stats.fired[entry.id] = (stats.fired[entry.id] || 0) + 1;
     const say = trig.say || null;
     if (say && (L.isPlayer || trig.sayAll)) game.say(fill(say, ctx, L, entry));
