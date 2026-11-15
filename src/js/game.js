@@ -310,6 +310,10 @@
       // file only costs the build beats and bespoke endings, never the Table.
       try { this.data.tableBeats = await get('table-beats.json'); } catch (e) { console.warn('[ending-key] table-beats.json: ' + (e && e.message)); this.data.tableBeats = null; }
       try { this.data.tableEndings = await get('table-endings.json'); } catch (e) { console.warn('[ending-key] table-endings.json: ' + (e && e.message)); this.data.tableEndings = null; }
+      // CONTESTS AND EVENTS READ THE BUILD (2026-11-14): meters, build-gated
+      // option rules and crisis choices (challengeOptions.js). Loaded on its
+      // own: a missing file leaves the authored contests exactly as they were.
+      try { this.data.challengeOptions = await get('challenge-options.json'); } catch (e) { console.warn('[challenge] challenge-options.json: ' + (e && e.message)); this.data.challengeOptions = null; }
       try {
         const S = globalThis.Scattering;
         if (S) S.GODPATHS = godpaths;
@@ -33723,6 +33727,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           }
         }
       } catch (e) {}
+      // CHOICE BEATS (plan Phase 4, 2026-11-14): data-driven events past
+      // day 26 come due here (old saves and successors included). They only
+      // QUEUE at dawn: the choice opens after the sleeper's night has been
+      // fully accounted, never as a mid-sleep grab (challengeOptions.js).
+      try { if (this.challengeEventsDue) this.challengeEventsDue(); }
+      catch (e) { console.warn('[challenge] dawn events: ' + (e && e.message)); }
       // PROMISES ROT: unchecked daily — 7+ days ignored and they break.
       try { this.checkPromises(); } catch (e) {}
       // CACHES: one theft roll per cache per day (Steve 2026-10-07) — was per
