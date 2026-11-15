@@ -47,15 +47,20 @@ function hopTo(x, y) { // adjacent force-hops (bypass blockages) to reposition f
     `got ${JSON.stringify(r1)} at (${Game.map.px},${Game.map.py})`);
   check('no fake world-edge message at (7,4)', !says.join(' ').includes('known world ends here'));
 
-  // 2. TRUE edge: (8,4) east says the line once, then stays silent on repeat bumps
+  // 2. Past the board (design change 5ddd06a84, 2026-10-28: the world keeps
+  // going): (8,4) east crosses onto generated ground and says so once per
+  // game; a repeat crossing stays silent about it.
   says.length = 0;
   Game.state.scholar.mx = 8; Game.state.scholar.my = 4;
   const r2 = Game.tryNodeExit(1, 0);
-  const saidOnce = says.join(' ').includes('known world ends here');
-  check('true edge (8,4) blocks with words', r2 === null && Game.map.px === 8 && saidOnce);
+  check('past the old edge (8,4) east crosses with words', !!(r2 && r2.moved) && Game.map.px === 9 && says.join(' ').includes('world keeps going past the old edge'),
+    `got ${JSON.stringify(r2)} at (${Game.map.px},${Game.map.py})`);
+  Game.travelTo(8, 4);
   says.length = 0;
+  Game.state.scholar.mx = 8; Game.state.scholar.my = 4;
   Game.tryNodeExit(1, 0);
-  check('repeat bump stays silent (once per game)', says.length === 0, `said ${says.length} lines`);
+  check('repeat crossing stays silent about it (once per game)', !says.join(' ').includes('world keeps going'), `said ${says.length} lines`);
+  Game.travelTo(8, 4);
 
   // 3. direct out-of-bounds travelTo still guards without crashing
   let threw = false;
