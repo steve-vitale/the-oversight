@@ -275,6 +275,12 @@
       let def = null;
       try { def = typeof Game.regionDef === 'function' ? Game.regionDef(regionId) : null; } catch (e) {}
       if (!def) return null;
+      // A road leg goes only to a playable region: a stub has no ground to
+      // generate, no plants, no people (game.js regionPlayable).
+      if (typeof Game.regionPlayable === 'function' && !Game.regionPlayable(regionId)) {
+        log(`leg refused: ${def.name || regionId} is not a place the road can reach.`);
+        return null;
+      }
       // One leg per region: kin who share a region share the leg.
       // kinOwners maps each kin name to the villager seeking them (null =
       // the bearer's own kin) — the road driver plans party members' kin
@@ -305,6 +311,10 @@
       if (!r || !r.active) return false;
       const leg = r.legs[i];
       if (!leg || leg.status !== 'pending') return false;
+      if (typeof Game.regionPlayable === 'function' && !Game.regionPlayable(leg.regionId)) {
+        log(`leg ${leg.regionId} refused: not a place the road can reach.`);
+        return false;
+      }
       for (const l of r.legs) if (l.status === 'active') l.status = 'done';
       leg.status = 'active';
       r.legIndex = i;

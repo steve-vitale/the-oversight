@@ -10,7 +10,11 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const { loadGame, setupGame } = require('./sim-harness');
 
-const SEED = parseInt(process.env.SEED || '46', 10);
+const SEED = parseInt(process.env.SEED || '41', 10);
+// SEED 41 (2026-11-15, lane D): kin are now placed only in playable regions
+// (stub regions hidden from release), which moved seed 46's kin draw so the
+// player starts knowing a kin region and no_known_kin never fires. Seed 41
+// keeps every fixture precondition; no assertion changed.
 // SEED 46 (2026-10-17, sim-gengap-b): seed 45's "global, unknown kin" fixture
 // state shifted when the occupation pool grew 55->78 (characterGen gained the
 // 23 background-survivor occupations) — at 45 the player now starts knowing a

@@ -7,7 +7,8 @@
 //   - worldRegions() -> [{id, name, continent, status, known, contact, visited}]
 //   - worldKin(owner) -> that owner's kin entries (default: the player); places them lazily for late joiners
 //   - worldKinEntry(owner, person) -> the kin entry for one lifeseed person, or null
-//   - hearOfRegion(id, why) -> true when the region was newly heard of
+//   - hearOfRegion(id, why) -> true when the region was newly heard of (never a stub region)
+//   - hideStubRegions() -> old saves: stub kin and legs move to playable regions, stubs un-known (called from migrateWorld)
 //   - worldRegionName(id) -> the region's display name
 //   - runsStarted() / noteRunStart() / isFirstRun() -> the cross-run run counter (localStorage oversight.runs.v1); first run = none counted and no save on the device
 //   - firstRunLanding(originId, pool) -> {region, via}: the origin region when playable, else the nearest playable (climateFamily, continent, default)
@@ -217,7 +218,57 @@
       for (const r of (Array.isArray(this.data.regions) ? this.data.regions : [])) {
         if (!st.world.regions[r.id]) st.world.regions[r.id] = { known: false, contact: false, visited: false };
       }
+      try { this.hideStubRegions(); } catch (e) { warn('hideStubRegions: ' + e.message); }
       return st.world;
+    },
+    // hideStubRegions(): saves made before the release-scope rule
+    // (2026-11-14) can hold scattered kin, heard-of regions and road legs in
+    // `stub` regions: rows of the world list with no ground under them. A
+    // trail must lead somewhere that exists, so each is moved to a playable
+    // region (the kin's own seeded stream picks it) and a stub is no longer
+    // "known". Idempotent; new runs never need it. Returns how many things
+    // it moved. No regions.json (thin harness): nothing to judge by, so
+    // nothing changes.
+    hideStubRegions() {
+      const st = this.state, w = st && st.world;
+      if (!w) return 0;
+      const pool = this.playableRegions().map(r => r.id);
+      if (!pool.length) return 0;
+      const land = st.region || 'na_eastern_woodlands';
+      const others = pool.filter(id => id !== land);
+      const from = others.length ? others : pool;
+      let moved = 0;
+      for (const k of (w.kin || [])) {
+        if (!k || !k.region || this.regionPlayable(k.region)) continue;
+        const R = this.kinRand(k.owner, k);
+        k.region = from[Math.floor(R() * from.length)];
+        moved++;
+      }
+      for (const id of Object.keys(w.regions || {})) {
+        const e = w.regions[id];
+        if (e && e.known && this.regionDef(id) && !this.regionPlayable(id)) { e.known = false; moved++; }
+      }
+      const legs = ((st.road || {}).legs) || [];
+      for (const leg of legs) {
+        if (!leg || leg.status === 'done' || this.regionPlayable(leg.regionId)) continue;
+        const names = leg.kinNames || (leg.kinName ? [leg.kinName] : []);
+        const kin = (w.kin || []).find(k => k && names.indexOf(k.name) >= 0 && k.region && this.regionPlayable(k.region));
+        const to = kin ? kin.region : from[0];
+        const wasActive = leg.status === 'active';
+        const twin = legs.find(l => l !== leg && l.status !== 'done' && l.regionId === to);
+        if (twin) {
+          // one leg per region: this leg's kin join the leg already going there
+          twin.kinNames = twin.kinNames || [];
+          twin.kinOwners = twin.kinOwners || {};
+          for (const n of names) if (twin.kinNames.indexOf(n) < 0) { twin.kinNames.push(n); twin.kinOwners[n] = (leg.kinOwners || {})[n] || null; }
+          leg.status = 'done';
+        } else leg.regionId = to;
+        // Mid-leg in a stub: the ground already generated stays; the region
+        // it reads its plants, people and weather from is the real one.
+        if (wasActive && st.region && !this.regionPlayable(st.region)) st.region = to;
+        moved++;
+      }
+      return moved;
     },
     // placeKinFor(vid): put this person's lifeseed kin somewhere in the world.
     placeKinFor(vid) {
@@ -230,7 +281,9 @@
       const people = (vp && vp.lifeseed && vp.lifeseed.people) || [];
       if (!people.length) return [];
       const land = st.region || 'na_eastern_woodlands';
-      const pool = (Array.isArray(this.data.regions) ? this.data.regions : []).map(r => r.id).filter(id => id !== land);
+      // Scattered kin live only where a road can go: playable regions
+      // (regionPlayable). A stub has no ground to search.
+      const pool = this.playableRegions().map(r => r.id).filter(id => id !== land);
       if (!pool.length) return [];
       const out = [];
       for (const p of people) {
@@ -275,6 +328,8 @@
     hearOfRegion(id, why, opts) {
       const st = this.state;
       if (!st || !this.regionDef(id)) return false;
+      // A stub region is never heard of: nothing may name it as a place.
+      if (!this.regionPlayable(id)) return false;
       if (!st.world) this.migrateWorld();
       const e = st.world.regions[id] || (st.world.regions[id] = { known: false, contact: false, visited: false });
       if (e.known) return false;
@@ -294,7 +349,8 @@
       const st = this.state;
       if (!st) return [];
       if (!st.world) this.migrateWorld();
-      return (Array.isArray(this.data.regions) ? this.data.regions : []).map(r => {
+      // Playable regions only: whatever reads this later cannot list a stub.
+      return this.playableRegions().map(r => {
         const e = st.world.regions[r.id] || {};
         return { id: r.id, name: r.name, continent: r.continent, status: r.status,
           known: !!e.known, contact: !!e.contact, visited: !!e.visited };
