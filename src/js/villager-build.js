@@ -3,6 +3,7 @@
 // description: PARITY (Steve 2026-10-14: "Villagers and players should get the same XP, when in doubt we treat them the same way. You should get to swap on level up or keep existing. ... villagers need to act in smart ways, including towards getting good gear and builds. They want to win as well." / "Villagers can't just take the next ability, they need to seek knowledge about the abilities and go for a build that suits their technology."). THE build brain for the player's bots and every villager: buildScore scores an ability for whoever would hold it (what they hold, synergies, build-around paths, their technology = gear, tools, skills and job lean, their target build, what they know). Villagers keep ability KNOWLEDGE (0-3, the player's codex levels), seek it from people who hold or know abilities, keep a target build, choose on the same 1-of-3 level-up sheet the player gets (swap or keep, same rule), and gear up from their own things, gifts and the village armory with a daily greedy allocation.
 // provides:
 //   - buildScore(who, abilityId, opts) -> number; who = 'player' or a villager id (THE one scoring function)
+//   - villagerCalling(vid, opts) -> {path, count, lead, counts} | null; the god path a villager is growing into (their leading held path, else their job's)
 //   - buildPathLean(who, abilityId) -> 0; the god-path redesign adds path/subclass lean HERE (single hook)
 //   - buildTechnology(who) -> {melee, ranged, armor, tools, skillTracks, lean} — what their hands and kit can use
 //   - abilityKnowledge(who, abilityId) -> 0-3 (held = 3; player = codex level; villager = v.npcKnow)
@@ -128,6 +129,9 @@
   ];
   // Modifier targets the villager fight engines sum over a villager's
   // abilities (godpath.js field kit: strike, dodge, armor).
+  // The calling term in buildScore (villagers): what an ability on their
+  // path is worth, and what one that would level a rival path costs.
+  const CALLING_BONUS = 3, CALLING_RIVAL = 2;
   const NPC_PASSIVE_TARGETS = ['combat.strike_damage', 'combat.dodge_chance', 'armor.flat'];
   function npcVerbKnown(verb) {
     try { const GP = (globalThis.Scattering || {}).Godpath; return !!(GP && GP.VERBS && GP.VERBS[verb]); }
@@ -228,6 +232,36 @@
       } catch (e) { warn('buildPathLean', e); return 0; }
     },
 
+    // villagerCalling(vid, opts): the god path this villager is growing
+    // into, read from their own magic and their own past. A strictly
+    // leading held path is the calling; with none (nothing held, or a tie)
+    // their old job's path speaks (godpath.js holderJobPaths) — a tied path
+    // first, else the job's first path. opts.without / opts.skip: ids scored
+    // as if not held (the swap test). Returns {path, count, lead, counts}
+    // or null. Pure read.
+    villagerCalling(vid, opts) {
+      opts = opts || {};
+      try {
+        const counts = {};
+        for (const h of this._buildHeld(vid)) {
+          if (h === opts.without || h === opts.skip) continue;
+          const d = this.abilityDef ? this.abilityDef(h) : null;
+          if (!d || d.lane !== 'magic' || !d.path) continue;
+          counts[d.path] = (counts[d.path] || 0) + 1;
+        }
+        let top = 0;
+        for (const p of Object.keys(counts)) if (counts[p] > top) top = counts[p];
+        const leaders = Object.keys(counts).filter(p => counts[p] === top).sort();
+        if (leaders.length === 1) return { path: leaders[0], count: top, lead: true, counts };
+        let jobs = [];
+        const GP = (globalThis.Scattering || {}).Godpath;
+        if (GP && typeof GP.holderJobPaths === 'function') jobs = GP.holderJobPaths(vid) || [];
+        for (const p of jobs) if (leaders.indexOf(p) >= 0) return { path: p, count: top, lead: false, counts };
+        if (!leaders.length && jobs.length) return { path: jobs[0], count: 0, lead: false, counts };
+        return null;
+      } catch (e) { warn('villagerCalling', e); return null; }
+    },
+
     // buildScore(who, id, opts): THE build brain. Same function for the
     // player's bots and every villager. opts: {without: heldId} scores as if
     // that held ability were gone (the swap test), {noTarget: true} skips the
@@ -289,14 +323,36 @@
           if (tgt.indexOf(id) >= 0) sc += 3;
         }
         sc += this.buildPathLean(who, id) || 0;
+        // THE CALLING (2026-11-14, the named-class regression): a villager
+        // builds toward ONE god path — the one their magic already leads on,
+        // or before that their old job's. An ability on it is worth more; one
+        // that would pull a second path level with it (the System names a
+        // class only on a strict lead) is worth less. A leg of the class
+        // (fewer than the naming count held on the calling) is never demoted
+        // for being something no villager engine presses: the name is what
+        // it buys. Villagers only; the bearer's bots score as before.
+        // (Failing-control seam: buildDisableCalling.)
+        let classLeg = false;
+        if (npcWho && !this.buildDisableCalling && f.lane !== 'skill') {
+          const def = this.abilityDef ? this.abilityDef(id) : null;
+          const gpath = (def && def.lane === 'magic' && def.path) || null;
+          const call = gpath ? this.villagerCalling(who, { without: opts.without, skip: id }) : null;
+          if (call && gpath === call.path) {
+            const need = (((((this.godpathData && this.godpathData()) || {}).rules || {}).recognize || {}).minAbilities) || 3;
+            sc += CALLING_BONUS;
+            classLeg = call.count < need;
+          } else if (call && call.lead && call.count >= 2 && ((call.counts[gpath] || 0) + 1) >= call.count) {
+            sc -= CALLING_RIVAL;
+          }
+        }
         const kf = know >= 3 ? 1.25 : know >= 2 ? 1 : 0.5; // understanding (L3) is worth planning around
         // Nothing a villager does reads it: worth less to them (it still
         // names a class and may complete a synergy, so never zero). Usable
         // abilities keep their score exactly — the term only demotes what a
         // villager cannot use, so the path a villager is building along
         // still decides among the things they can.
-        const uf = (npcWho && !opts.ignoreUsable && !usable) ? 0.6 : 1;
-        return +(sc * kf * uf).toFixed(3);
+        const uf = (npcWho && !opts.ignoreUsable && !usable && !classLeg) ? 0.6 : 1;
+        return +(Math.max(0.05, sc) * kf * uf).toFixed(3);
       } catch (e) { warn('buildScore', e); return 0; }
     },
     // villagerAbilityUsable(id) -> 'cast' | 'passive' | null: can a

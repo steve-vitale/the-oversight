@@ -499,6 +499,9 @@
   // villager's own belief state — personality, person trust, heard danger,
   // believed village need — plus body and kit. No Math.random anywhere here.
   var COMMIT_MULT = 1.15;
+  // growth consideration: the curve for work that earns no deed (work one
+  // step from a level reads 1).
+  var GROWTH_FLOOR = 0.8;
   var TOP_N = 3;
   // A candidate scoring under this share of the best is not a near-tie and
   // never joins the pool: a standing order (base 99) stays binding, and a
@@ -575,11 +578,48 @@
     var gear = gearRead(self, vid);
     b.armed = gear.armed; b.armored = gear.armored;
     b.origin = originTierOf(self, vid);
+    b.grow = growthBelief(self, vid);
     try {
       var gk = ((self.state || {}).village || {}).gardenKeeper;
       b.gardenKeeper = !!(gk && gk === vid);
     } catch (e) { b.gardenKeeper = false; }
     return b;
+  }
+  // GROWTH (2026-11-14, the named-class regression): a villager knows their
+  // own track XP — the System shows everyone their sheet — and wants the
+  // next level. growthBelief reads how close each track is to its next
+  // threshold (0..1 of the way there) and which track their build needs.
+  // deedTrackOf names the track a candidate's work actually credits a deed
+  // on (null when the work earns none: hauling water, resting, eating).
+  function growthBelief(self, vid) {
+    var g = { on: false, need: null, near: {} };
+    try {
+      if (self.vbrainDisableGrowth || !(self.state || {}).systemArrived) return g;
+      if (typeof self.npcXp !== 'function' || typeof self.trackData !== 'function') return g;
+      var T = self.trackData() || {}, th = T.thresholds || [], x = self.npcXp(vid) || {};
+      var tracks = T.tracks || [];
+      for (var i = 0; i < tracks.length; i++) {
+        var xp = +x[tracks[i]] || 0, prev = 0, next = null;
+        for (var j = 0; j < th.length; j++) { if (xp < th[j]) { next = th[j]; break; } prev = th[j]; }
+        g.near[tracks[i]] = next == null ? 0 : clamp01((xp - prev) / Math.max(1, next - prev));
+      }
+      g.need = self.villagerNeedTrack ? (self.villagerNeedTrack(vid) || null) : null;
+      g.on = true;
+    } catch (e) { brainWarn('growth belief', e); }
+    return g;
+  }
+  var DUTY_DEED_TRACK = {
+    hunt: 'field', forage: 'field', fish: 'field', deadfall: 'field', garden: 'field', scout: 'field',
+    patrol: 'combat', cook: 'craft', mend: 'craft', teach: 'social',
+  };
+  function deedTrackOf(c) {
+    var k = c.kind, t = c.dutyTask || c.assignTask || null;
+    if (k === 'DUTY' || k === 'ASSIGN') return DUTY_DEED_TRACK[t] || null;
+    if (k === 'FORAGE') return 'field';
+    if (k === 'HUNT' || k === 'EXPEDITION') return 'combat';
+    if (k === 'VISIT' || k === 'PROPOSE_BOND') return 'social';
+    if (k === 'HAVEN_CHORE' && c.chore === 'teach') return 'social';
+    return null;
   }
   // What sort of act is this candidate? Decides which curve family reads it.
   //   cls: fight | far | near | social | home     purpose: food | water | guard | win | null
@@ -728,6 +768,32 @@
       var span = cc.cls === 'near' ? 0.06 : 0.12;
       add('origin', oraw, 1 - span * (1 - oraw), bel.origin === 'local' ? 'knows this country' : (bel.origin === 'visitor' ? 'has been in country like this' : 'a stranger to this land'));
     }
+    // ORIGIN SHAPES WHO THEY SEEK (2026-11-14): people from the same part of
+    // the world find each other — someone the Scattering threw far from
+    // home most of all. Social choices toward a person from their own home
+    // region read higher; the further they are from home, the stronger.
+    if (cc.cls === 'social' && who && !self.vbrainDisableOriginPull) {
+      var mine = homeOf(self, vid), theirs = homeOf(self, who);
+      if (mine && theirs) {
+        var same = mine === theirs ? 1 : 0;
+        var span2 = bel.origin === 'local' || bel.origin === 'native' ? 0.08 : (bel.origin === 'stranger' ? 0.2 : 0.12);
+        add('shared_origin', same, 1 - span2 * (1 - same), same ? 'from the same part of the world' : 'from somewhere else');
+      }
+    }
+    // growth: work that earns a deed on a track they are close to levelling
+    // (or that their build needs) is worth more to them than work that earns
+    // nothing. Village need flattens it: a dry cistern is not the day to
+    // chase a level. (Failing-control seam: vbrainDisableGrowth.)
+    if (bel.grow && bel.grow.on) {
+      var gtrack = deedTrackOf(c), graw = 0, gnote = 'earns no deed';
+      if (gtrack) {
+        graw = Math.max(0.25, bel.grow.near[gtrack] || 0);
+        if (bel.grow.need === gtrack) graw = Math.min(1, graw + 0.25);
+        gnote = gtrack + ' deed' + (bel.grow.need === gtrack ? ', the track their build needs' : '');
+      }
+      var gcurve = GROWTH_FLOOR + (1 - GROWTH_FLOOR) * graw;
+      add('growth', graw, 1 - (1 - gcurve) * (1 - urgent), gnote);
+    }
     // feeder-supplied curves (already normalized to [0,1]): e.g. how much the
     // village still lacks a Table bar this candidate works toward.
     var fc = c.curves || [];
@@ -793,6 +859,20 @@
     } catch (e) { brainWarn('originTier', e); tier = 'stranger'; }
     if (br) br.origin[vid] = tier; // where someone is from does not change
     return tier;
+  }
+  // homeOf: the world region a villager comes from (their origin's region,
+  // regions.json), or null when no region claims it. Does not change.
+  function homeOf(self, vid) {
+    var br = ensure(self);
+    if (br) { if (!br.home) br.home = {}; if (br.home[vid] !== undefined) return br.home[vid]; }
+    var home = null;
+    try {
+      var p = self.getPerson ? self.getPerson(vid) : (self.vpOf ? self.vpOf(vid) : null);
+      if (p && typeof self.originRegionsForTags === 'function') home = self.originRegionsForTags(p.originTags || [])[0] || null;
+      if (!home && p && p.homeRegion) home = p.homeRegion;
+    } catch (e) { brainWarn('homeOf', e); home = null; }
+    if (br) br.home[vid] = home;
+    return home;
   }
   function seedOriginPlaces(self, vid, places) {
     var tier = originTierOf(self, vid);
@@ -1317,6 +1397,15 @@
     vbrainNotePlace: function (vid, x, y, patch) {
       try { return notePlace(this, vid, x, y, patch || null); }
       catch (e) { brainWarn('notePlace', e); return null; }
+    },
+    // How many days this villager has stood on (x,y) with their own feet
+    // (0 = never: a story or a childhood memory is not a visit). Pure read.
+    vbrainPlaceVisits: function (vid, x, y) {
+      try {
+        var br = ensure(this);
+        var p = br && br.places && br.places[vid] ? br.places[vid][x + ',' + y] : null;
+        return (p && p.visits) || 0;
+      } catch (e) { brainWarn('placeVisits', e); return 0; }
     },
     // A teller passes on the best foraging ground they know. The listener's
     // copy is secondhand and fuzzed (distortion is canon, as mapmemTell).

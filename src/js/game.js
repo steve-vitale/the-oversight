@@ -17471,6 +17471,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 else this.say(`🌿 ${first} returns from foraging the wilds: +${kcal} kcal to the pantry.`);
               }
               this.bumpTrust(rid, 1, 'foraged the wilds for the village');
+              // XP COVERAGE (2026-11-14): food carried home from the wilds
+              // is the deed table's "foraging" for the one who carried it —
+              // the assigned forage duty and the bearer's own harvest both
+              // credit it; the self-chosen errand, where villagers now do
+              // most of their foraging, credited nothing.
+              if (kcal > 0) { try { this.creditDeed && this.creditDeed(rid, 'foraging'); } catch (eT) { console.warn('[tracks] forage errand deed', eT); } }
             } else if (away.purpose === 'explore') {
               if (this.map.px === hx && this.map.py === hy && Math.random() < 0.6) {
                 const dirs = ['north', 'south', 'east', 'west'];
