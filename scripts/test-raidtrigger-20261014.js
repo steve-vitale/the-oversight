@@ -6,8 +6,10 @@
 // The instrument's claim: the nightly record (pantry band at tick time,
 // raid fired or not, raiders count on fire) reproduces the ENGINE's static
 // rule (havenGrowth.js havenRaidTick: raid iff pantry >= 3000 [plus 3+
-// monsters, >=7d since last raid, no table]; raiders = 3 + (pantry > 12000)
-// + (pantry > 24000)) as a LIVED measurement.
+// monsters, the curve's cooldown since last raid, no table]; raiders = 3 +
+// (pantry > 12000) + (pantry > 24000), plus the 2026-11-15 difficulty
+// curve's raidExtra and strength teeth, capped at its raidMax) as a LIVED
+// measurement.
 //
 // RED PHASE (real): the constructed wealthy/thin scenarios are run with
 // RT_SABOTAGE_BANDS=1 (the instrument's own documented defect hook —
@@ -61,6 +63,10 @@ function partR() {
   const exp = [[0, 3], [3000, 3], [12000, 3], [12001, 4], [24000, 4], [24001, 5], [90000, 5]];
   for (const [kcal, want] of exp) check('expectedRaiders(' + kcal + ')=' + want, RT.expectedRaiders(kcal) === want, 'got ' + RT.expectedRaiders(kcal));
   check('SMELL_LINE=3000', RT.SMELL_LINE === 3000);
+  // curve-aware size (difficulty curve 2026-11-15): extra + strength, capped
+  check('expectedRaiders curve: +raidExtra', RT.expectedRaiders(30000, { raidExtra: 1, raidMax: 7, strength: 0 }) === 6);
+  check('expectedRaiders curve: +strength', RT.expectedRaiders(5000, { raidExtra: 1, raidMax: 9, strength: 2 }) === 6);
+  check('expectedRaiders curve: raidMax caps', RT.expectedRaiders(30000, { raidExtra: 3, raidMax: 7, strength: 2 }) === 7);
   // the defect hook exists and is test-only
   process.env.RT_SABOTAGE_BANDS = '1';
   check('sabotage hook defects bands', RT.bandOf(30000) === 'sabotaged');
@@ -95,14 +101,20 @@ async function buildScenario(pantryKcalTarget) {
 }
 
 // the static-rule verdict the instrument must reproduce
-function staticRuleVerdict(track, expectFires) {
+// expectN: the raid size the engine's rule predicts for the wealthy case.
+// DIFFICULTY CURVE (66a806eb7, Steve 2026-11-15: "Tuning should make it so
+// it's progressively more difficult to survive"): on day 50 the curve adds
+// raidExtra (and village-strength teeth) up to raidMax, so a >24k pantry no
+// longer means exactly 5 raiders. The test computes the prediction itself
+// from the engine's curve, independently of the instrument.
+function staticRuleVerdict(track, expectFires, expectN) {
   const ticks = track.raidTicks || [];
   const fired = ticks.filter(t => t.fired);
   if (expectFires) {
     return {
       ok: fired.length >= 1 &&
-        fired.every(t => t.band === '>24k' && t.raiders === 5 &&
-          t.expected === 5 && t.matchesRule === true),
+        fired.every(t => t.band === '>24k' && t.raiders === expectN &&
+          t.expected === expectN && t.matchesRule === true),
       fired: fired.length, ticks: ticks.length,
       detail: fired.map(t => `${t.band}/${t.raiders}/${t.expected}/${t.matchesRule}`).join(' '),
     };
@@ -130,15 +142,22 @@ async function runConstructed(pantryKcalTarget, expectFires, sabotage) {
   } finally {
     delete process.env.RT_SABOTAGE_BANDS;
   }
-  return { verdict: staticRuleVerdict(track, expectFires), track };
+  let expectN = 5;
+  try {
+    const cv = Game.curveAt(50);
+    const living = Game.npcIds().length;
+    expectN = Math.min(cv.raidMax, 5 + cv.raidExtra + Game.curveStrengthRaiders(living));
+  } catch (e) { console.warn('expectN', e); }
+  return { verdict: staticRuleVerdict(track, expectFires, expectN), track, expectN };
 }
 
 async function partC() {
   console.log('PART C (constructed live: wealthy vs thin pantry)');
   const wealthy = await runConstructed(30000, true, false);
   check('wealthy: >=1 raid fired', wealthy.verdict.fired >= 1, 'fired=' + wealthy.verdict.fired);
-  check('wealthy: every fired tick reproduces the static rule (band >24k, 5 raiders)',
-    wealthy.verdict.ok, wealthy.verdict.detail);
+  check('wealthy: every fired tick reproduces the engine rule (band >24k, curve-sized raid)',
+    wealthy.verdict.ok, 'expect ' + wealthy.expectN + ': ' + wealthy.verdict.detail);
+  check('wealthy: day-50 curve adds teeth beyond the old cap of 5', wealthy.expectN > 5, 'expectN=' + wealthy.expectN);
   check('wealthy: predation-lib reused (ptrack present)', !!(wealthy.track.ptrack && wealthy.track.ptrack.gorgeNights !== undefined));
   const thin = await runConstructed(2500, false, false);
   check('thin: 0 raids fired', thin.verdict.fired === 0, 'fired=' + thin.verdict.fired);

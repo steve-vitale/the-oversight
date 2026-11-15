@@ -15,7 +15,8 @@
 //     '<3k' | '3-12k' | '12-24k' | '>24k' (the 12k/24k edges are the
 //     engine's WEALTH-DRAWS-TEETH thresholds: 3 raiders base, +1 > 12k,
 //     +1 > 24k, cap 5)
-//   - the gate's preconditions (monsters >= 3, >=7d since last raid, pantry
+//   - the gate's preconditions (monsters >= 3, the curve's cooldown since
+//     the last raid (7d before the 2026-11-15 difficulty curve), pantry
 //     >= 3k, table not sitting) so ripe-but-blocked nights can be told
 //     apart from thin-pantry nights
 //   - on fire: raiders count (parsed from the engine's own say beat),
@@ -52,8 +53,17 @@ function bandOf(kcal) {
   if (kcal <= 24000) return '12-24k';
   return '>24k';
 }
-function expectedRaiders(kcal) {
-  return kcal > 24000 ? 5 : kcal > 12000 ? 4 : 3;
+// expectedRaiders(kcal, curve?): the engine's raid size. Without a curve it
+// is the pre-curve static rule (3 / +1 > 12k / +1 > 24k, cap 5). With the
+// day's difficulty curve (66a806eb7, Steve 2026-11-15: "progressively more
+// difficult to survive"), havenRaidTick adds curve raidExtra and the
+// village-strength teeth, capped at curve raidMax: curve = {raidExtra,
+// raidMax, strength}. The fresh top-wave share is part of the same count.
+function expectedRaiders(kcal, curve) {
+  const wealth = kcal > 24000 ? 5 : kcal > 12000 ? 4 : 3;
+  if (!curve) return wealth;
+  const max = typeof curve.raidMax === 'number' ? curve.raidMax : 5;
+  return Math.min(max, wealth + (curve.raidExtra | 0) + (curve.strength | 0));
 }
 
 function itemName(it) {
@@ -143,7 +153,23 @@ function attachRaidtrigger(Game, ptrack) {
         let table = false;
         try { table = !!(this.tableActive && this.tableActive()); } catch (e) {}
         const day = gday(this);
+        // the day's difficulty curve, read the way havenRaidTick reads it
+        // (curveAt / curveStrengthRaiders / overtimeRaidKnobs are pure reads)
+        let curve = null, cooldown = 7;
+        try {
+          const cv = this.curveAt ? this.curveAt(day) : null;
+          if (cv) {
+            let living = 0;
+            try { living = this.npcIds ? this.npcIds().length : ((v && v.roster) || []).length; } catch (e) { note('tickLiving', e); }
+            const strength = this.curveStrengthRaiders ? this.curveStrengthRaiders(living) : 0;
+            curve = { raidExtra: cv.raidExtra, raidMax: cv.raidMax, strength };
+            cooldown = cv.raidCooldown;
+          }
+          const ot = this.overtimeRaidKnobs ? this.overtimeRaidKnobs() : null;
+          if (ot) cooldown = Math.max(3, cooldown - Math.max(0, 7 - ot.cooldown));
+        } catch (e) { note('tickCurve', e); }
         Object.assign(pre, {
+          curve, cooldown,
           day, pantryBefore: Math.round(pantry), monsters,
           sinceLast: day - ((v && v.lastRaidDay) || 0),
           table, over: !!this.over,
@@ -155,7 +181,7 @@ function attachRaidtrigger(Game, ptrack) {
         const fired = !!ret;
         const band = bandOf(pre.pantryBefore || 0);
         const ripe = !pre.over && !pre.table &&
-          (pre.sinceLast || 0) >= 7 && (pre.monsters || 0) >= 3 &&
+          (pre.sinceLast || 0) >= (pre.cooldown || 7) && (pre.monsters || 0) >= 3 &&
           (pre.pantryBefore || 0) >= SMELL_LINE;
         let raiders = null, raiderWaves = [];
         if (fired) {
@@ -172,7 +198,7 @@ function attachRaidtrigger(Game, ptrack) {
           } catch (e) {}
         }
         const expected = (pre.pantryBefore || 0) >= SMELL_LINE
-          ? expectedRaiders(pre.pantryBefore || 0) : null;
+          ? expectedRaiders(pre.pantryBefore || 0, pre.curve) : null;
         track.raidTicks.push(Object.assign({}, pre, {
           band, fired, raiders, raiderWaves,
           ripe, rngBlocked: ripe && !fired,
