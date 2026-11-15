@@ -164,7 +164,9 @@ function playConvo(vid, maxTurns) {
   ok('bridge is voiced (quoted speech)', /^"/.test(bridge), bridge);
   // Bridge references leaving the old topic (not a hard pivot).
   const bridgeLower = bridge.toLowerCase();
-  const hasBridgeCue = /anyway|sorry|what's on your mind|what's up|what did you want|rambl|lost in it/.test(bridgeLower);
+  // The bridge pools grew 2 -> 6 lines (586ef734a and the r12x journey-landing
+  // passes); every added line hands the floor back with one of the later cues.
+  const hasBridgeCue = /anyway|sorry|what's on your mind|what's up|what did you want|rambl|lost in it|never mind|forget|can wait|you wanted|enough about me|your turn|what's yours|what do you need|going to say/.test(bridgeLower);
   ok('bridge acknowledges the shift', hasBridgeCue, bridge);
   try { Game.endConvo && Game.endConvo(vid2); } catch (e) {}
 

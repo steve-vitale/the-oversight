@@ -291,7 +291,9 @@ function noAlienWord(t) { return !/alien/i.test(t); }
     // ============ H: exclusive pool ============
     setup(65);
     const combatPids = G.apPersonas().filter(p => G.apIsCombat(p.id)).map(p => p.id);
-    ok(combatPids.length === 7, `seed ${seed}: H 7 combat personas in the exclusive pool`);
+    // 2bc17d793 added four meddlers, all authored combat:true (Wren stays
+    // non-combat): 7 -> 11.
+    ok(combatPids.length === 11, `seed ${seed}: H 11 combat personas in the exclusive pool`);
     for (const pid of combatPids) {
       const f = G.apBuildFighter(pid, 4, 4);
       ok(f.kind === 'hostile' && f.key === 'ap_' + pid, `seed ${seed}: H ${pid} builds as hostile person, never monster`);

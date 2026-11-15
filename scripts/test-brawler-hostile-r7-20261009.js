@@ -86,7 +86,8 @@ function note(t) { console.log('  note ' + t); }
 
   // ============ SECTION 2: armor absorb honesty ============================
   // ATTACK: "Armor absorbs N" — is N the real reduction under the 2026-10-09
-  // curve (r = P/(P+20), absorb = min(hit-1, round(hit*r)))? Player block,
+  // curve (r = P/(P+6) since the 5c5481852 retune, K was 20; absorb =
+  // min(hit-1, round(hit*r)))? Player block,
   // villager block, and the no-immunity floor.
   {
     const mk = H.synthFight(Game, 'hushwolf', { php: 200, mhp: 500 });
@@ -104,12 +105,12 @@ function note(t) { console.log('  note ' + t); }
       const absorbed = said ? parseInt(said.match(/absorbs (\d+)/)[1], 10) : null;
       return { hpAfter: p.hp, absorbed, said: !!said };
     };
-    // 2a: prot 20, hit 20 -> r=0.5, absorb=min(19, round(10))=10, final 10
+    // 2a: prot 20, hit 20 -> r=20/26, absorb=min(19, round(15.4))=15, final 5
     let r = hitPlayer(20, 20);
     note(`2a prot=20 hit=20 -> absorbed=${r.absorbed}, hp 500->${r.hpAfter}`);
-    check('2a stated absorb == applied (prot 20, hit 20)', r.absorbed === 10 && r.hpAfter === 490,
+    check('2a stated absorb == applied (prot 20, hit 20)', r.absorbed === 15 && r.hpAfter === 495,
       `absorbed=${r.absorbed} hpAfter=${r.hpAfter}`);
-    // 2b: no-immunity floor — prot 100, hit 3 -> absorb=min(2, round(3*.833)=round(2.5)=3)=2, final 1
+    // 2b: no-immunity floor — prot 100, hit 3 -> absorb=min(2, round(3*.943)=3)=2, final 1
     r = hitPlayer(100, 3);
     note(`2b prot=100 hit=3 -> absorbed=${r.absorbed}, hp 500->${r.hpAfter}`);
     check('2b at least 1 always lands (prot 100, hit 3)', r.absorbed === 2 && r.hpAfter === 499,
@@ -123,7 +124,7 @@ function note(t) { console.log('  note ' + t); }
     const vsaid = lines.find(l => l.includes('absorbs'));
     const vabs = vsaid ? parseInt(vsaid.match(/absorbs (\d+)/)[1], 10) : null;
     note(`2c villager varmor=20 hit=20 -> absorbed=${vabs}, hp 500->${ally.hp}`);
-    check('2c villager armor uses the same curve, stated == applied', vabs === 10 && ally.hp === 490,
+    check('2c villager armor uses the same curve, stated == applied', vabs === 15 && ally.hp === 495,
       `absorbed=${vabs} hp=${ally.hp}`);
     Game.armorBonus = origArmor;
     try { Game.tbEnd && Game.tbEnd('fled'); } catch (e) {}

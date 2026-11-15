@@ -285,6 +285,12 @@ sec('HONESTY H2 — eligibility: who can go, AND WHY (K2)');
   Game.state.scholar.health = 100;
   // healthy baseline: nothing off the board
   const vills2 = freshGame(20);
+  // The seeded roster now includes an elder over 72, who sits out contests
+  // by design ('too old'). Healthy here means of age: pin ages to 40.
+  for (const rid of (Game.state.village.roster || [])) {
+    const vp = Game.vpOf(rid);
+    if (vp && typeof vp.age === 'number' && vp.age > 72) vp.age = 40;
+  }
   const r4 = Game.contestEligible();
   ok('H2 healthy roster: ineligible list empty', (r4.ineligible || []).length === 0,
     `n=${(r4.ineligible || []).length}: ${JSON.stringify((r4.ineligible || []).map(o => o.reason))}`);

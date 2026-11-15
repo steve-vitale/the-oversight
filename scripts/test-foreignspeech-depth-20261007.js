@@ -104,7 +104,8 @@ for (const l of langs) {
 const totals = {};
 for (const l of langs) totals[l] = CATS.reduce((a, c) => a + d[l][c].length, 0);
 const grand = Object.values(totals).reduce((a, b) => a + b, 0);
-ok(grand === 17 * 40 + 8 * 46, `grand total entries = ${grand} (expected 1048)`);
+// 79274c749 (2026-11-10) grew every language's agree pool 4 -> 8 (+4 each).
+ok(grand === 17 * 44 + 8 * 50, `grand total entries = ${grand} (expected 1148)`);
 
 if (fails) { console.error(`\n${fails} FAILURES`); process.exit(1); }
 console.log('\nALL GREEN');

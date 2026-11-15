@@ -83,22 +83,23 @@ Game.drama = () => {}; Game.audioEvent = () => {};
   }
 
   console.log('\n== H1. wave-5 pierce applies through god armor (the headline break) ==');
-  // Design math (MONSTER-WAVES.md): finale pierce 0.75, P=138, hit 175 ->
-  // effP=34.5, r=0.633, absorb=min(174,111)=111, final=64.
-  // Broken engine: pierce 0 -> absorb 153 -> final 22 (immunity cell).
+  // Design math (MONSTER-WAVES.md) on the K=6 curve (5c5481852 retuned
+  // r = effP/(effP+6), was +20): finale pierce 0.75, P=138, hit 175 ->
+  // effP=34.5, r=0.852, absorb=min(174,149)=149, final=26.
+  // Broken engine: pierce 0 -> absorb 168 -> final 7 (immunity cell).
   mkFight(0.75, 0);
   const p0 = Game.tbFighter('p').hp;
   Game.tbDamage('p', 175, 'test strike', 'm1', { quiet: true });
   const took = p0 - Game.tbFighter('p').hp;
-  ok(took === 64, 'finale pierce 0.75 vs P=138, hit 175 -> 64 lands (pierce applied)', 'took ' + took + ' (22 = pierce silently 0)');
+  ok(took === 26, 'finale pierce 0.75 vs P=138, hit 175 -> 26 lands (pierce applied)', 'took ' + took + ' (7 = pierce silently 0)');
 
   console.log('\n== H2. pierce-0 monsters unchanged (wave 1/2 regression guard) ==');
   mkFight(0, 0);
   const q0 = Game.tbFighter('p').hp;
   Game.tbDamage('p', 20, 'test strike', 'm1', { quiet: true });
   const took2 = q0 - Game.tbFighter('p').hp;
-  // r=138/158=0.8734, absorb=min(19,round(17.47)=17)=17, final=3
-  ok(took2 === 3, 'pierce 0 vs P=138, hit 20 -> 3 lands (unchanged)', 'took ' + took2);
+  // r=138/144=0.9583, absorb=min(19,round(19.17)=19)=19, final=1
+  ok(took2 === 1, 'pierce 0 vs P=138, hit 20 -> 1 lands (unchanged)', 'took ' + took2);
 
   console.log('\n== H3. hit-1 clamp holds with pierce (no reverse immunity cell) ==');
   mkFight(0.75, 0);
@@ -108,13 +109,13 @@ Game.drama = () => {}; Game.audioEvent = () => {};
   ok(took3 === 1, 'hit 1 vs pierce 0.75 -> exactly 1 lands (clamp)', 'took ' + took3);
 
   console.log('\n== H4. villager armor block honors pierce ==');
-  // varmor 40, pierce 0.5, hit 60 -> effP=20, r=0.5, absorb=min(59,30)=30 -> 30
-  // Broken: r=40/60=0.667, absorb 40 -> 20 lands.
+  // varmor 40, pierce 0.5, hit 60 -> effP=20, r=20/26, absorb=min(59,46)=46 -> 14
+  // Broken: r=40/46=0.870, absorb 52 -> 8 lands.
   mkFight(0.5, 40);
   const v0 = Game.tbFighter('v1').hp;
   Game.tbDamage('v1', 60, 'test strike', 'm1', { quiet: true });
   const tookV = v0 - Game.tbFighter('v1').hp;
-  ok(tookV === 30, 'pierce 0.5 vs varmor 40, hit 60 -> 30 lands', 'took ' + tookV);
+  ok(tookV === 14, 'pierce 0.5 vs varmor 40, hit 60 -> 14 lands', 'took ' + tookV);
 
   Game.armorBonus = realArmorBonus;
 

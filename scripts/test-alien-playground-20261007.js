@@ -30,7 +30,9 @@ ok(src.includes('apPlaygroundTick()'), 'playground tick called from daily tick')
 
 // ---- 3. Static: ontology updated ----
 ok(src.includes('(playground)'), 'ontology has playground rule');
-ok(src.includes('(factions)'), 'ontology has factions rule');
+// 2bc17d793 (seven dispositions) folded the (factions) rule into
+// (dispositions), which names apFactionAligned as the alliance site.
+ok(src.includes('(dispositions)') && src.includes('apFactionAligned'), 'ontology has factions (dispositions) rule');
 ok(src.includes('(veterans)'), 'ontology has veterans rule');
 
 // ---- 4. Data: experience field ----

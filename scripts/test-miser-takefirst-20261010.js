@@ -72,6 +72,9 @@ function freshGame() {
   Game.depart();
   Game.state.scholar.mx = 4; Game.state.scholar.my = 4;
   Game.state.scholar.inventory = [];
+  // The pack math below assumes the 20kg base capacity. Roster stats are
+  // seeded and now roll str 6 (+2kg) for this character, so pin str to 5.
+  Game.state.scholar.stats = Object.assign({}, Game.state.scholar.stats, { str: 5 });
   Game.state.scholar.villagerId = Game.generatedRoster[0].id;
   Game.state.scholar.insideHaven = true;
   try { Game.map.px = Game.state.village.px ?? 4; Game.map.py = Game.state.village.py ?? 4; } catch (e) {}

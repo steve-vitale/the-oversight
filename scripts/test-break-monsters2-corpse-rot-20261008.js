@@ -73,7 +73,9 @@ function ok(cond, label, detail) {
   const fs = require('fs'), path = require('path');
   const gameSrc = fs.readFileSync(path.join(__dirname, '..', 'src/js/game.js'), 'utf8');
   const endDayBlock = gameSrc.slice(gameSrc.indexOf('— DAY ${scholar.day} DAWN —'));
-  ok(/this\.sweepSpoiled\(\)/.test(endDayBlock.slice(0, 600)),
+  // Window widened 600 -> 1200: later dawn hooks (synergy resonance
+  // 2026-11-12, joint-favor signal r79) now sit between header and call.
+  ok(/this\.sweepSpoiled\(\)/.test(endDayBlock.slice(0, 1200)),
      'endDay -> sweepSpoiled wiring present in game.js');
 
   console.log(`\ncorpse-rot: ${pass} passed, ${fail} failed`);
