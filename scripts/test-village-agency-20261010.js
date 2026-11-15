@@ -73,7 +73,16 @@ function ok(cond, label) {
   try { Game.depart(); } catch (e) {}
 
   const ovs = (Game.state.otherVillages || []).filter(v => v && v.id !== 'haven');
-  ovs.forEach(v => { v.rumored = true; v.opinion = 0; v.population = Math.max(10, v.population || 10); });
+  // KNOWER LEDGER (6b60b3dae, 2026-10-29): a bare `rumored` flag no longer
+  // opens anything — knowledge is traced to a knower. Make each village
+  // genuinely known to the player the traced way: a heard rumor entry in
+  // the player's villageLore (what a delivered village rumor records).
+  const playerKnower = Game.playerKnowerId();
+  ovs.forEach(v => {
+    v.rumored = true; v.opinion = 0; v.population = Math.max(10, v.population || 10);
+    Game.recordVillageLore(playerKnower, v.id, { how: 'rumor' });
+  });
+  ok(ovs.every(v => Game.knowsVillage(v)), 'player knows every test village (traced rumor lore)');
   ok(ovs.length >= 2, `have ${ovs.length} foreign villages to play with`);
   const [vA, vB] = ovs;
   // link vA to Haven (the splinter signature needs a linked village)
@@ -184,8 +193,11 @@ function ok(cond, label) {
   ok(saidHas(/starving|jars/), 'delivered at the day boundary through the rumor pipeline');
   // never omniscience: an unknown village gets nothing
   vB.rumored = false; vB.generated = false;
+  const vBLore = Game.villageLoreOf(playerKnower)[vB.id];
+  delete Game.villageLoreOf(playerKnower)[vB.id];
   ok(Game.queueVillageEventRumor(vB.id, 'succession', {}) === null, 'unknown village: no rumor (never omniscience)');
   vB.rumored = true;
+  Game.villageLoreOf(playerKnower)[vB.id] = vBLore;
   // succession rumor carries the crisis
   Game._vaStartSuccession(vB);
   ok(!!(vB.inner && vB.inner.crisis), 'succession crisis started (leader dead, claimants circle)');
