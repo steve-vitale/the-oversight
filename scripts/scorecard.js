@@ -61,6 +61,10 @@ function collect(Game) {
   read('abilities', () => (s.abilities || []).map(a => (a && a.id) || a).filter(Boolean));
   read('synergies', () => (s.activeSynergies || []).length);
   read('keepsakesWorn', () => (Game.wornKeepsakes ? Game.wornKeepsakes() : []).length);
+  // What the bearer's word was worth, and how far worn keepsakes grew
+  // (context lines on the card, not targets).
+  read('promises', () => (Game.tablePromiseTally ? Game.tablePromiseTally() : null));
+  read('keepsakeLevels', () => (Game.wornKeepsakes && Game.keepsakeLevel ? Game.wornKeepsakes().map(k => Game.keepsakeLevel(k) || 0) : null));
   read('day', () => s.day || 0);
   return out;
 }
@@ -85,6 +89,17 @@ function summarize(rows) {
     return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
   };
   // A bearer death is a 'player:<cause>' entry in the sweep's death ledger.
+  // First bearer alive at day 60: the run reached game day 60 and the bearer
+  // it started with had neither died nor been replaced by then. Known only
+  // for rows that carry the sweep's firstBearer record; a run that ended
+  // before day 60 did not get there, whoever was alive.
+  const fbKnown = rows.filter(r => r.firstBearer && typeof r.firstBearer === 'object');
+  const fbAlive = fbKnown.filter(r => {
+    const fb = r.firstBearer, gone = [fb.deathDay, fb.changeDay].filter(d => d != null);
+    return (r.gameDays || 0) >= 60 && !gone.some(d => d <= 60);
+  });
+  const sumOf = (key, field) => rows.reduce((t, r) => t + ((((r.extra || {})[key]) || {})[field] || 0), 0);
+  const ksLevels = [].concat(...rows.map(r => ((r.extra || {}).keepsakeLevels) || []));
   const bearerDeaths = r => Object.entries(r.deaths || {}).filter(([k]) => k.indexOf('player:') === 0).reduce((t, [, v]) => t + v, 0);
   const knownDoors = Object.entries(doors).filter(([id]) => id !== 'unknown');
   const metrics = {
@@ -95,9 +110,11 @@ function summarize(rows) {
     doorsLostAtTable: rows.filter(r => /^(downgraded|rockbottom)$/.test(String((r.extra || {}).tableResult))).length,
     medianDays: n ? rows.map(r => r.gameDays || r.days || 0).sort((a, b) => a - b)[Math.floor((n - 1) / 2)] : null,
     bearerDeathsPerRun: n ? rows.reduce((t, r) => t + bearerDeaths(r), 0) / n : null,
-    // Not derivable from end state: needs the day-60 bearer identity. Reported
-    // unknown until the sweep records it.
-    firstBearerDay60: null,
+    firstBearerDay60: fbKnown.length ? fbAlive.length / fbKnown.length : null,
+    firstBearerKnown: fbKnown.length,
+    promisesKeptPerRun: n ? sumOf('promises', 'kept') / n : null,
+    promisesBrokenPerRun: n ? sumOf('promises', 'broken') / n : null,
+    keepsakeLevelMean: ksLevels.length ? ksLevels.reduce((a, b) => a + b, 0) / ksLevels.length : null,
     doors, branches, seats,
     doorsAtFivePercent: wins.length ? knownDoors.filter(([, c]) => c / wins.length >= 0.05).length : 0,
     darkWins: branches.dark || 0,
@@ -128,6 +145,8 @@ function render(policy, sum) {
   lines.push(`won ${m.wins}/${m.runs}, villages lost ${m.villagesLost}, sat and lost the door ${m.doorsLostAtTable}, median day ${m.medianDays}, bearer deaths per run ${num(m.bearerDeathsPerRun)}, wave 5 reached ${m.wave5Reached}`);
   lines.push(`doors ${JSON.stringify(m.doors)}  branches ${JSON.stringify(m.branches)}  seats ${JSON.stringify(m.seats)}`);
   lines.push(`gods ${JSON.stringify(m.gods)}`);
+  lines.push(`promises kept ${num(m.promisesKeptPerRun)} / broken ${num(m.promisesBrokenPerRun)} per run, worn keepsake level (mean) ${num(m.keepsakeLevelMean)}`);
+  if (m.firstBearerKnown != null && m.firstBearerKnown < m.runs) lines.push(`  first-bearer record present on ${m.firstBearerKnown}/${m.runs} runs`);
   for (const [id, t] of Object.entries(TARGETS)) {
     const v = m[id];
     const shown = (id === 'winRate' || id === 'fullSeatShare' || id === 'firstBearerDay60') ? pct(v) : num(v);

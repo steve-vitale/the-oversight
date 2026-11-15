@@ -48,6 +48,16 @@ try { POLICY_REGISTRY['oraclev2'] = require('./policies/oracleV2').oraclev2 || r
 // capable (2026-10-14, Steve "Build a bot"): the bot that uses the game —
 // real flee, combat abilities, scored choices, held talks, the Table.
 try { POLICY_REGISTRY['capable'] = require('./policies/capable').capable; } catch (e) { console.warn('capable policy failed to load: ' + e.message); }
+// reference (2026-11-14): capable plus one plain rule for every player-facing
+// system capable never touches (scripts/coverage-surface.js is the guard).
+try { POLICY_REGISTRY['reference'] = require('./policies/reference').reference; } catch (e) { console.warn('reference policy failed to load: ' + e.message); }
+// competent as a fair plain baseline (2026-11-14): the registry's `competent`
+// does the favors it is asked and wears what it finds; nothing else changes
+// (scripts/policies/competent-baseline.js says what and why). The untouched
+// competent.js object stays available as `competent-legacy`, and every policy
+// layered on competent.js still layers on the unchanged file.
+POLICY_REGISTRY['competent-legacy'] = competent;
+try { POLICY_REGISTRY['competent'] = require('./policies/competent-baseline').competentBaseline; } catch (e) { console.warn('competent baseline failed to load: ' + e.message); }
 const livelihoods = require('./policies/livelihood');
 for (const id of ['maker', 'merchant', 'caregiver']) POLICY_REGISTRY[id] = livelihoods[id];
 const marketBuilds = require('./policies/market-build');
@@ -197,7 +207,11 @@ async function runComparison(opts) {
         policyContext = ctx;
         if (base.setup) return base.setup(G, ctx);
       };
-      const hist = { maxRank: 0, maxArc: 1, everTable: false, everEntered: false, maxVests: 0, maxVestsVillager: 0 };
+      const hist = { maxRank: 0, maxArc: 1, everTable: false, everEntered: false, maxVests: 0, maxVestsVillager: 0, bearerChangeDay: null };
+      // FIRST BEARER (2026-11-14, scorecard "first bearer alive at day 60"):
+      // who the run started as, and the first game day the bearer was someone
+      // else. A pure read of Game.villagerId, once a day.
+      const firstBearerId = (() => { try { return Game.villagerId || null; } catch (e) { return null; } })();
       const origDaily = base.daily;
       policy.daily = (G, ctx) => {
         try {
@@ -208,6 +222,7 @@ async function runComparison(opts) {
           hist.maxVestsVillager = Math.max(hist.maxVestsVillager, s.vestsVillager || 0);
           if (s.tableWaiting) hist.everTable = true;
           if (s.tableEntered) hist.everEntered = true;
+          if (hist.bearerChangeDay == null && firstBearerId && G.villagerId !== firstBearerId) hist.bearerChangeDay = ((G.state.scholar || {}).day) || null;
         } catch (e) {}
         if (origDaily) { try { return origDaily(G, ctx); } catch (e) {} }
       };
@@ -220,8 +235,18 @@ async function runComparison(opts) {
           deaths[k] = (deaths[k] || 0) + 1;
         }
       } catch (e) {}
+      // The first bearer's end: the earliest bearer death the live death
+      // ledger recorded, and the first day the bearer was observed to be
+      // someone else (a hand-off without a death shows only there). null =
+      // never happened in this run; the field's presence says it was measured.
+      let firstDeathDay = null;
+      try {
+        for (const d of (result.samples.deaths || [])) if (d.player && Number.isFinite(d.day) && (firstDeathDay == null || d.day < firstDeathDay)) firstDeathDay = d.day;
+      } catch (e) {}
+      if (hist.bearerChangeDay == null) { try { if (firstBearerId && Game.villagerId !== firstBearerId) hist.bearerChangeDay = ((Game.state.scholar || {}).day) || null; } catch (e) {} }
       const row = {
         label, policy: pid, seed,
+        firstBearer: firstBearerId ? { id: String(firstBearerId).slice(0, 24), deathDay: firstDeathDay, changeDay: hist.bearerChangeDay } : null,
         days: result.days, gameDays: result.gameDays,
         endReason: result.endReason,
         stop: result.stop,

@@ -34,7 +34,7 @@ eval; never use Date.now()/unseeded randomness for decisions), try/catch-guard
 every Game call (a hostile API must never kill a run), never mutate shared
 policy objects (sweep-compare shallow-copies per run).
 
-## The six canonical policies
+## The canonical policies
 
 Targeted playstyle measurement also registers `maker`, `merchant`, `caregiver`
 from livelihood.js. They inherit capable's survival/choice/defense brain,
@@ -66,7 +66,7 @@ Attempt counters (harvest trips/searches) are effort, not successful rewards.
 
 | id | file | plays like | measures |
 |---|---|---|---|
-| `competent` | competent.js | aware experienced player: learns, cooks, avoids vectors, fights with advantage | the default baseline — keep behavior stable |
+| `competent` | competent-baseline.js over competent.js | aware experienced player: learns, cooks, avoids vectors, fights with advantage; does the favors it is asked and wears what it finds | the plain baseline. `competent-legacy` is competent.js unchanged (old evidence); layered policies still build on competent.js |
 | `risk-aware` | risk-aware.js | competent + reads contest billing: refuses high/extreme when hurt, hedges phases by declared harm, ejects at 45% HP | fear: participation/injury/win-rate deltas vs competent |
 | `larceny-leaning` | larceny-leaning.js | competent + steals when hungry (and on schedule), cold neighbor | justice system: moot firings, trust/gossip response |
 | `kind` | kind.js | competent + uniformly kind: never steals, shares surplus, comforts grieving | the warm pole; contrast with larceny-leaning |
@@ -74,6 +74,7 @@ Attempt counters (harvest trips/searches) are effort, not successful rewards.
 | `winseek` | winseek.js | full table-gate pursuit (6 roads) | win-path reachability ceiling |
 | `shark` | shark.js | degenerate-optimal win maximizer: top-up-or-nothing fights, need-based patrols, exile-edge skimming, EV-only contests, table rush — MEASUREMENT PROBE, not shipped AI | adversary for reward-shaping: shark ≥ competent (identical seeds) = metric/lever is degenerate; wins read INVERTED, never tune the game |
 | `capable` | capable.js | leadfeast base + real flee (barrier push), combat abilities + signature verbs, scored offers/contests/Table/relics, held talks by need, relay | the game as a capable player plays it — the default bot for build/lever sims |
+| `reference` | reference.js | capable + one plain rule per player-facing system capable never touches (40 rules, listed in the header) | the game as a player who uses all of it plays it; checked by scripts/coverage-surface.js (NEVER list) |
 
 Also present (legacy, not canonical): `idle.js` (zero/mvc/leader), `oracle.js`,
 `oracleV2.js` (systems-engaged), `socialite.js` (social-play), `weird-c.js`,

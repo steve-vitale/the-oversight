@@ -468,6 +468,15 @@ function capableFight(Game, ctx) {
   if (!f || f.over || !Game.tbIsPlayerTurn()) return false;
   const p = Game.tbFighter('p');
   if (!p) return false;
+  // FIGHT PRELUDE (2026-11-14, reference.js): a layered policy may set
+  // ctx._capFightPrelude to play its own verbs first on every player turn,
+  // including the fights capable finishes itself at dusk (finishLiveFight).
+  // Unset (every capable run), nothing here runs.
+  if (typeof ctx._capFightPrelude === 'function') {
+    let pre = false;
+    try { pre = ctx._capFightPrelude(Game, ctx); } catch (e) { note(ctx, 'fight prelude: ' + e.message); }
+    if (pre || !Game.tbfight || Game.tbfight.over || !Game.tbIsPlayerTurn()) return true;
+  }
   const st = fightState(Game, ctx, f);
   st.turn++;
   st.hpHist.push(p.hp || 0);
@@ -1060,7 +1069,8 @@ function relayRoad(Game, ctx) {
   try {
     if (Game.switchboardAvailable && Game.switchboardAvailable()) {
       const roster = ((Game.state.village || {}).roster || []).length;
-      if (pantryKcal(Game) > 30000 && roster >= 6 && Game.claimRelay) {
+      // ctx.capNoRelayClaim (reference.js): appoint, never claim. Unset in capable.
+      if (!ctx.capNoRelayClaim && pantryKcal(Game) > 30000 && roster >= 6 && Game.claimRelay) {
         if (Game.claimRelay() === 'claimed') bump(ctx, 'capRelayClaimed');
       } else if (Game.switchboardCandidates && Game.appointSwitchboard) {
         const cands = Game.switchboardCandidates() || [];

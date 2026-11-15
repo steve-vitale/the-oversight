@@ -1,0 +1,201 @@
+'use strict';
+// The reference player's rules, on plain fixtures: each rule answers from
+// what the screen shows, refuses what a good-faith player would not press,
+// and a removed rule is visible (failing controls). Registry wiring too.
+const K = require('./lib'), T = K.reporter('reference-policy');
+const R = require('../policies/reference');
+const { competentBaseline } = require('../policies/competent-baseline');
+const { competent } = require('../policies/competent');
+const { POLICY_REGISTRY } = require('../sweep-compare');
+
+// ---- registry ----
+T.ok('reference is registered in the sweep', POLICY_REGISTRY.reference === R.reference && R.reference.id === 'reference');
+T.ok('competent in the sweep is the fair baseline; the untouched object is competent-legacy',
+  POLICY_REGISTRY.competent === competentBaseline && POLICY_REGISTRY['competent-legacy'] === competent && competentBaseline.id === 'competent');
+T.ok('every hook the harness calls exists on reference', ['setup', 'upkeep', 'daily', 'fight', 'contest', 'diagnostics'].every(k => typeof R.reference[k] === 'function'));
+
+// ---- a fixture Game: only what a rule reads ----
+function game(o) {
+  const calls = [];
+  const G = Object.assign({
+    over: false, tbfight: null, dayPart: 1, villagerId: 'me', map: { px: 4, py: 4 },
+    state: { scholar: { day: 10, kcal: 2000, health: 100, inventory: [], equipped: {} }, village: { roster: ['me', 'a', 'b', 'c'], pantry: [{ kcalEach: 1000, units: 5 }], px: 4, py: 4 }, codex: { monsters: {}, plants: {} } },
+    getPerson: (id) => ({ id }), playerAtHaven: () => true, kcalCap: () => 3000, maxHealth: () => 100,
+  }, o || {});
+  G.calls = calls;
+  const rec = (name, ret) => function () { calls.push(name + ':' + [].slice.call(arguments).join(',')); return typeof ret === 'function' ? ret.apply(G, arguments) : ret; };
+  G.rec = rec;
+  return G;
+}
+
+// ---- R1 raiders ----
+{
+  const G = game();
+  G.state.pendingRaidDefense = { raiders: ['x', 'y'], demand: 2000 }; // 4 of ours vs 3 of theirs
+  G.answerRaidDefense = G.rec('raid', function (how) { G.state.pendingRaidDefense = null; return how; });
+  R.answerBeats(G, {});
+  T.ok('R1: outnumbering raiders, Haven holds the line', G.calls.indexOf('raid:hold') >= 0);
+  const G2 = game();
+  G2.state.village.roster = ['me', 'a'];
+  G2.state.pendingRaidDefense = { raiders: ['x', 'y', 'z'], demand: 1000 };
+  G2.answerRaidDefense = G2.rec('raid', function (how) { G2.state.pendingRaidDefense = null; return how; });
+  R.answerBeats(G2, {});
+  T.ok('R1: outnumbered with a deep pantry, Haven pays', G2.calls.indexOf('raid:give') >= 0);
+  const G3 = game();
+  G3.state.pendingRaidDefense = { raiders: ['x'], demand: 2000 };
+  G3.challengeSiteOptions = (k) => (k === 'raid' ? [{ gated: 'raid_stare_down', locked: false }] : []);
+  G3.answerRaidDefense = G3.rec('raid', function (how) { G3.state.pendingRaidDefense = null; return how; });
+  R.answerBeats(G3, {});
+  T.ok('R1: an unlocked build answer on screen is taken first', G3.calls[0] === 'raid:build.raid_stare_down');
+  const G4 = game();
+  G4.state.pendingRaidDefense = { raiders: ['x'], demand: 2000 };
+  G4.challengeSiteOptions = () => [{ gated: 'raid_stare_down', locked: true }];
+  G4.answerRaidDefense = G4.rec('raid', function (how) { G4.state.pendingRaidDefense = null; return how; });
+  R.answerBeats(G4, {});
+  T.ok('R1: a locked build answer is never pressed', G4.calls.every(c => c.indexOf('build.') < 0));
+  // a refused build answer leaves the beat open: the plain answer follows
+  const G5 = game();
+  G5.state.pendingRaidDefense = { raiders: ['x'], demand: 2000 };
+  G5.challengeSiteOptions = () => [{ gated: 'raid_stare_down', locked: false }];
+  G5.answerRaidDefense = G5.rec('raid', function (how) { if (how.indexOf('build.') === 0) return null; G5.state.pendingRaidDefense = null; return how; });
+  R.answerBeats(G5, {});
+  T.ok('R1: a refused build answer falls back to a plain one the same day', G5.calls.join() === 'raid:build.raid_stare_down,raid:hold');
+}
+// ---- R2 beg ----
+{
+  const G = game();
+  G.state.pendingBeg = { amount: 1500 };
+  G.answerBeg = G.rec('beg', function () { G.state.pendingBeg = null; return true; });
+  G.state.village.pantry = [{ kcalEach: 1000, units: 7 }];
+  R.answerBeats(G, {});
+  T.ok('R2: a pantry of four times the ask gives', G.calls[0] === 'beg:give');
+  const G2 = game();
+  G2.state.pendingBeg = { amount: 1500 };
+  G2.answerBeg = G2.rec('beg', function () { G2.state.pendingBeg = null; return false; });
+  G2.state.village.pantry = [{ kcalEach: 1000, units: 3 }];
+  R.answerBeats(G2, {});
+  T.ok('R2: a thin pantry refuses', G2.calls[0] === 'beg:refuse');
+}
+// ---- R5 lingerers ----
+{
+  const mk = (slain) => {
+    const G = game();
+    G.state.village.roster = ['me', 'a', 'b', 'c', 'd', 'e', 'f'];
+    G.state.village.pantry = [{ kcalEach: 1000, units: 9 }];
+    if (slain) G.state.codex.monsters.wolf = { stage: 'slain' };
+    G.lingeringRaiders = () => [{ id: 'wolf', lingerKey: 'k1' }];
+    G.answerLingerer = G.rec('ling', 'ok');
+    R.answerBeats(G, {});
+    return G.calls;
+  };
+  T.ok('R5: a creature Haven has killed before gets a sortie', mk(true)[0] === 'ling:sortie,k1');
+  T.ok('R5: an unknown creature is endured, never sortied', mk(false).join() === 'ling:endure');
+}
+// ---- R9 justice ----
+{
+  const G = game();
+  G.justiceState = () => ({ pendingConfront: true, confrontedBy: 'a' });
+  G.justiceRespond = G.rec('justice', null);
+  R.answerBeats(G, {});
+  T.ok('R9: a confrontation is answered with restitution when no build answer is on screen', G.calls.join() === 'justice:pay');
+}
+
+// ---- R30 quiet abilities: a good-faith player's buttons only ----
+{
+  const G = game();
+  G.playerAtHaven = () => true;
+  G.activatableAbilities = () => [
+    { abilityId: 'thief', actionId: 'steal_pantry', context: 'camp', available: true },
+    { abilityId: 'trophy_room', actionId: 'mark', context: 'camp', available: true },
+    { abilityId: 'tracker', actionId: 'track', context: 'explore', available: true },
+    { abilityId: 'rage', actionId: 'unleash_rage', context: 'combat', combat: true, available: true },
+  ];
+  G.useAbility = G.rec('use', true);
+  const ctx = {};
+  R.quietAbilities(G, ctx);
+  T.ok('R30: at Haven a camp action is pressed', G.calls.indexOf('use:trophy_room,mark') >= 0);
+  T.ok('R30: stealing from the pantry is never pressed (and is counted as not played)', G.calls.every(c => c.indexOf('thief') < 0) && ctx.refQuietAbilityNotPlayed['thief.steal_pantry'] === 1);
+  T.ok('R30: explore actions wait for the field; combat actions are never quiet', G.calls.every(c => c.indexOf('tracker') < 0 && c.indexOf('rage') < 0));
+  R.quietAbilities(G, ctx);
+  T.ok('R30: once per day part', G.calls.filter(c => c.indexOf('trophy_room') >= 0).length === 1);
+  const H = game(); H.playerAtHaven = () => false; H.activatableAbilities = G.activatableAbilities; H.useAbility = H.rec('use', true);
+  R.quietAbilities(H, {});
+  T.ok('R30: in the field the explore action is pressed', H.calls.indexOf('use:tracker,track') >= 0 && H.calls.every(c => c.indexOf('trophy_room') < 0));
+  const L = game(); L.activatableAbilities = G.activatableAbilities; L.useAbility = L.rec('use', true); L.state.scholar.kcal = 1100;
+  R.quietAbilities(L, {});
+  T.ok('R30: nothing is pressed under half the stomach', L.calls.length === 0);
+}
+
+// ---- R31 fight verbs ----
+function fightGame(foes, allies, hp) {
+  const G = game();
+  const p = { key: 'p', kind: 'player', hp: hp == null ? 100 : hp, maxHp: 100, mx: 4, my: 4, alive: true };
+  const f = { over: false, fighters: [p].concat(foes, allies) };
+  G.tbfight = f;
+  G.tbIsPlayerTurn = () => true;
+  G.tbFighter = () => p;
+  const act = (name) => G.rec(name, function () { p.acted = true; return true; });
+  G.tbPlayerWarCry = act('warcry'); G.tbPlayerRally = act('rally'); G.tbPlayerStudy = act('study'); G.tbPlayerTalk = act('talk');
+  G.tbEatRations = act('eat'); G.packKcal = () => 900;
+  return G;
+}
+{
+  const small = (k, x) => ({ key: k, kind: 'monster', hp: 30, maxHp: 30, mx: x, my: 1, alive: true, mdef: { id: 'rat' } });
+  const ally = (k) => ({ key: k, kind: 'villager', hp: 100, maxHp: 100, mx: 4, my: 5, alive: true });
+  const G = fightGame([small('m1', 1), small('m2', 2)], [ally('v1'), ally('v2')]);
+  T.ok('R31: War Cry on turn one against a pack of small things with two allies', R.fightVerbs(G, {}) === true && G.calls[0] === 'warcry:');
+  const big = { key: 'm9', kind: 'monster', hp: 1200, maxHp: 1200, mx: 1, my: 1, alive: true, mdef: { id: 'reunion' } };
+  const G2 = fightGame([big, small('m2', 2)], [ally('v1'), ally('v2')]);
+  R.fightVerbs(G2, {});
+  T.ok('R31 control: never War Cry against something big (the cry marks the shouter)', G2.calls.indexOf('warcry:') < 0);
+  T.ok('R31: Study an uncatalogued creature on turn one when nothing is adjacent', G2.calls.indexOf('study:') >= 0);
+  const G3 = fightGame([{ key: 'h1', kind: 'hostile', hp: 50, maxHp: 50, mx: 1, my: 1, alive: true }], []);
+  R.fightVerbs(G3, {});
+  T.ok('R31: Talk (reason) to a human enemy', G3.calls[0] === 'talk:h1,reason');
+  const G4 = fightGame([small('m1', 1)], [], 45);
+  R.fightVerbs(G4, {});
+  T.ok('R31: hurt with nothing adjacent, eat rations', G4.calls[0] === 'eat:');
+  const G5 = fightGame([small('m1', 5)], [], 45);
+  G5.tbfight.fighters[1].mx = 5; G5.tbfight.fighters[1].my = 4;
+  R.fightVerbs(G5, {});
+  T.ok('R31: never stop to eat with something adjacent', G5.calls.indexOf('eat:') < 0);
+}
+
+// ---- R14 favors: done on the spot when the game says ready ----
+{
+  const G = game();
+  const f = { id: 'f1', vid: 'a', kind: 'food_share', state: 'asked' };
+  G.state.village.favorLedger = { a: f };
+  G.convoFavorAction = () => ({ ready: true, action: 'food' });
+  G.convoPerformFavor = G.rec('perform', { ok: true });
+  const ctx = {};
+  R.favorRoad(G, ctx);
+  T.ok('R14: a favor the game marks ready is done', G.calls.join() === 'perform:a,[object Object]' && ctx.refFavorsDone === 1);
+  const H = game();
+  H.state.village.favorLedger = { a: Object.assign({}, f) };
+  H.convoFavorAction = () => ({ ready: false, reason: 'You need edible food in your pack.' });
+  H.convoPerformFavor = H.rec('perform', { ok: true });
+  R.favorRoad(H, {});
+  T.ok('R14 control: a favor the game marks not ready is never forced', H.calls.length === 0);
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'policies', 'competent-baseline.js'), 'utf8');
+  T.ok('competent baseline runs the same favor road and wear-finds rules before competent', /favorRoad\(Game, ctx\)/.test(src) && /wearFinds\(Game, ctx\)/.test(src) && /competent\.upkeep\(Game, ctx\)/.test(src));
+}
+
+// ---- errors are counted, not swallowed ----
+{
+  const G = game();
+  G.state.pendingBeg = { amount: 1500 };
+  G.answerBeg = () => { throw new Error('beg exploded'); };
+  const ctx = {};
+  R.answerBeats(G, ctx);
+  T.ok('a throwing game function is named in the policy errors', ctx.refErrorCount === 1 && /beg exploded/.test((ctx.capErrors || [])[0]));
+}
+// ---- absent functions: tolerated ----
+{
+  const G = game();
+  G.state.pendingRaidDefense = { raiders: [] }; // no answerRaidDefense in this build
+  const ctx = {};
+  R.answerBeats(G, ctx); R.quietAbilities(G, ctx); R.widerWorld(G, ctx); R.useThePack(G, ctx); R.makeTools(G, ctx); R.tendTheSick(G, ctx);
+  T.ok('rules tolerate game functions being absent', !ctx.refErrorCount);
+}
+T.done();
