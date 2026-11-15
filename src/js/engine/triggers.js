@@ -12,6 +12,7 @@
 //   - holder_parity: a trigger fires for whoever holds the piece — the player through hasAbility/activeSynergies, a villager through npcHasAbility/npcSynergies. No player-only gate lives in the bus. (code: entriesFor)
 //   - role_scoped: a trigger fires for the listener that DID the thing (role self) unless it asks for role target / ally / any; onAllyHit defaults to ally. (code: roleOk)
 //   - bounded_chains: a trigger's effects may raise further events (that is the point) but never deeper than MAX_DEPTH. (code: emit)
+//   - gear_parity: an item's own `triggers` fire for whoever wears it (player: s.equipped; villager: person.equipped) or carries it as a plain tool (player inventory, villager items); the player's equipped weapon stays the weapon source's (code: registerSource gear)
 //   - counted_errors: a failing handler or op is reported and counted, never swallowed. (code: fail)
 //   - no_saved_state: gate counters live in a WeakMap keyed by the fight (or on an unpersisted Game prop for day gates); nothing new enters a save. (code: gateState)
 // consumes:
@@ -175,6 +176,53 @@
     if (!L.isPlayer || !game.equippedWeapon) return [];
     const w = game.equippedWeapon();
     return (w && Array.isArray(w.triggers) && w.triggers.length) ? [{ id: 'weapon:' + (w.id || w.name), name: w.name || 'weapon', kind: 'weapon', triggers: w.triggers }] : [];
+  });
+
+  // GEAR (gear grants actions, 2026-11-15): any worn item with triggers, for
+  // the player AND for a villager wearing it (holder parity). A plain tool
+  // (no wearable slot) works from the pack. The player's equipped weapon is
+  // the weapon source's; a villager's weapon rides here.
+  // Only items that declare triggers matter: one map per items array.
+  let gearFor = null, gearMap = null;
+  function gearDef(game, it) {
+    const list = (game.data || {}).items || [];
+    if (gearFor !== list) {
+      gearFor = list; gearMap = new Map();
+      for (const d of list) if (d && d.id && Array.isArray(d.triggers) && d.triggers.length) gearMap.set(d.id, d);
+    }
+    const id = it && (typeof it === 'string' ? it : (it.itemId || it.id));
+    if (!id || !gearMap.has(id)) return null;
+    if (typeof it === 'object' && it.units != null && !(it.units > 0)) return null;
+    return gearMap.get(id);
+  }
+  function plainTool(def) {
+    if (!def || def.slot || def.weapon || def.armor) return false;
+    const E = S.equipment;
+    return !(E && E.slotForItem && E.slotForItem(def));
+  }
+  registerSource('gear', function (game, L) {
+    if (!L.id) return [];
+    const out = [], seen = new Set();
+    const add = (def) => {
+      if (!def || seen.has(def.id) || !Array.isArray(def.triggers) || !def.triggers.length) return;
+      seen.add(def.id);
+      out.push({ id: 'gear:' + def.id, name: def.name || def.id, kind: 'gear', itemId: def.id, triggers: def.triggers });
+    };
+    let holder;
+    if (L.isPlayer) {
+      holder = game.state.scholar || {};
+      const w = game.equippedWeapon ? game.equippedWeapon() : null;
+      if (w && w.id) seen.add(w.id);
+    } else {
+      holder = game.vpOf ? game.vpOf(L.id) : null;
+      if (!holder || holder.dead) return [];
+    }
+    for (const it of Object.values(holder.equipped || {})) add(gearDef(game, it));
+    for (const it of (L.isPlayer ? holder.inventory : holder.items) || []) {
+      const def = gearDef(game, it);
+      if (plainTool(def)) add(def);
+    }
+    return out;
   });
 
   const DATA_SOURCES = { ability: true, synergy: true, evolution: true };
@@ -455,6 +503,10 @@
     const key = L.id + '|' + entry.kind + ':' + entry.id + '|' + i;
     if (!check(game, trig.if, event, ctx, L, role, key, entry)) return false;
     stats.fired[entry.id] = (stats.fired[entry.id] || 0) + 1;
+    // Alien gear that just acted for the player names itself (once).
+    if (entry.kind === 'gear' && L.isPlayer && game.challengeRevealGear) {
+      try { game.challengeRevealGear([entry.itemId], 'trigger:' + event); } catch (e) { fail('gear reveal', e); }
+    }
     const say = trig.say || null;
     if (say && (L.isPlayer || trig.sayAll)) game.say(fill(say, ctx, L, entry));
     else if (say && L.fighter) game.say(fill(trig.sayOther || say, ctx, L, entry));

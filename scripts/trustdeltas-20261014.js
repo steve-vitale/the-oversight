@@ -48,6 +48,7 @@ const DELTA_CHANNELS = Object.assign({}, CHANNELS, {
   graveRob: 'drain:grave-rob',                      // abilityActions.js — posturing resentment (-5)
   lashOut: 'drain:lashout',                         // game.js — gristlefit friendly fire (-10 on scholar's own entry)
   challengeApplyDo: 'gain:challenge-choice',        // challengeOptions.js (2026-11-14) — trust a crisis/event/contest choice states; negative writes re-home to drain:challenge-choice below
+  convoBuildTrust: 'gain:build-convo',              // challengeOptions.js (2026-11-15) — a build-read conversation reply (mend, drill, seal); the seal's -2 re-homes to drain:build-convo
 });
 
 function classifyDelta(w) {

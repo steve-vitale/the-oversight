@@ -310,7 +310,9 @@ function randomPlays(Game, id, n, seed, raw) {
     const plain = bc && bc.kind === 'beat' && bc.phases[0].choices.filter(c => !c.gated).length >= 3 && bc.phases[0].choices.every(c => /·/.test(c.sub));
     if (fired && plain) crisisOk++; else crisisNotes.push(kind + ':no-beat');
     Game.state.activeContest = null;
-    const rule = D.rules.find(r => r.when && r.when.kind === 'crisis' && (r.when.id || []).includes(kind));
+    // Build rules only: gear rules (gear_*, test-gear-actions.js) sit first
+    // in the list since 2026-11-15 and are proved there.
+    const rule = D.rules.find(r => r.when && r.when.kind === 'crisis' && (r.when.id || []).includes(kind) && !/^gear_/.test(r.id));
     // give the first alternative of the rule's requirement
     const alt = rule && (rule.req.any ? rule.req.any[0] : rule.req);
     if (alt && alt.ability && alt.ability.path) setAbilities(Game, [abilityOfPath(Game, alt.ability.path)]);

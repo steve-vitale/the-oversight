@@ -16,10 +16,16 @@
 //   - evChallenge(ev) -> events.json handler for every event that carries a `beat`
 //   - challengeEventsDue() -> dawn catch-up for beat events (old saves and successors, via triggerEvent)
 //   - challengeSiteOptions(kind) -> gated answers for an open village beat; challengeAnswer(kind, id) -> the taken option (costs paid) or null
+//   - challengeRevealGear(ids, why) -> the gear that opened a taken option reveals its effect (alienLootReveal) and is counted (tele gear_option)
+//   - convoBuildChoices(vid) -> at most two build-read conversation replies (id 'build:<rule>'), from rules of kind 'convo'
+//   - convoBuildTurn(vid, choiceId) -> {line, you}; convoBuildDo(vid, effect, note) -> their line (trust, heal, calm, feed, drill, revealGoal, readLie, confess)
 // rules:
 //   - requirement_in_label: a gated option's label ends "(needs X N+)"; the stake rides the sub line (code: challengeOptions, challengeStake)
 //   - dont_know_dont_show: an unmet option shows (locked) only when challengeMeets reports known; otherwise it is absent (code: challengeOptions)
 //   - never_only_way: gated options are appended to authored choices and never replace them; a locked option is refused aloud and costs nothing (code: challengeApply, contests.js contestChoose)
+//   - gear_worn_or_tool: req {item: id | [ids]} is met by a worn wearable or a carried plain tool (no slot); a carried, unworn wearable is known and locked "(needs X worn)" (code: meetsKey item, wearable)
+//   - convo_reads_them: req {them: {hurt, afraid, hungry, trustMin, trustMax, goalKnown, doubted}} reads only visible or learned state of the person you talk to; an unmet `them` hides the option (situational, not a goal) (code: them)
+//   - convo_once: a build reply is once a day per person; oncePerson rules once ever (state.village.convoBuild) (code: convoBuildChoices)
 //   - beats_never_kill: beat damage goes through addHealth with minHealth 1 (code: challengeApplyDo)
 //   - one_modal: a beat never overwrites an active contest, show or fight; crises and events always queue and open after the player's next action or sleep has settled, never inside it (code: challengeBeat, challengePump, pumpAfter)
 // consumes:
@@ -35,6 +41,7 @@
   const cap = (s) => String(s || '').replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
   const arr = (v) => (v == null ? [] : (Array.isArray(v) ? v : [v]));
 
+  const convoOf = (G, vid) => { try { return G.convoGet ? G.convoGet(vid) : null; } catch (e) { warn('convoGet: ' + e.message); return null; } };
   function data() { return (Game.data && Game.data.challengeOptions) || {}; }
   function labels(kind) { return ((data().labels || {})[kind]) || {}; }
 
@@ -89,6 +96,51 @@
     return true;
   }
 
+  // wearable: the item has a body/weapon/accessory slot the holder can put
+  // it in. A plain tool (no slot) works from the pack.
+  function wearable(def) {
+    if (!def) return false;
+    if (def.slot) return true;
+    if (def.weapon || def.armor) return true;
+    try {
+      const E = (globalThis.Scattering || {}).equipment;
+      if (E && E.slotForItem && E.slotForItem(def)) return true;
+    } catch (e) { warn('wearable: ' + e.message); }
+    return false;
+  }
+
+  // them(G, vid): what the holder can honestly read about a conversation
+  // partner. check(r) -> {ok, known, label}; every key is visible state
+  // (a wound you can see, fear on a face) or earned knowledge (a goal you
+  // learned, a doubt you hold, their trust as the bar shows it).
+  function them(G, vid) {
+    if (!vid) return null;
+    const v = G.state.village || {};
+    const person = G.vpOf ? G.vpOf(vid) : null;
+    if (!person || person.dead) return null;
+    const hp = (v.health || {})[vid] != null ? v.health[vid] : 100;
+    const trust = (v.trust || {})[vid] != null ? v.trust[vid] : 10;
+    let fear = 0, hunger = 0;
+    try { const n = (G.npcNeeds ? G.npcNeeds(vid) : null) || {}; fear = n.fear || 0; hunger = n.hunger || 0; } catch (e) { warn('them needs: ' + e.message); }
+    const goalKnown = !!(G.goalKnown && G.goalKnown(vid));
+    const doubts = (((G.state.codex || {}).doubts) || []).filter(d => d && !d.resolved && d.vid === vid);
+    return {
+      check(r) {
+        let ok = true; const parts = [];
+        if (r.hurt != null) { const h = hp < (r.hurt === true ? 80 : r.hurt); ok = ok && h; parts.push('a wound on them'); }
+        if (r.afraid != null) { const a = fear >= (r.afraid === true ? 50 : r.afraid); ok = ok && a; parts.push('fear in them'); }
+        if (r.hungry != null) { ok = ok && hunger >= (r.hungry === true ? 60 : r.hungry); parts.push('hunger in them'); }
+        if (r.trustMin != null) { ok = ok && trust >= r.trustMin; parts.push('their trust ' + r.trustMin + '+'); }
+        if (r.trustMax != null) { ok = ok && trust <= r.trustMax; parts.push('a stranger'); }
+        if (r.goalKnown != null) { ok = ok && goalKnown === !!r.goalKnown; parts.push(r.goalKnown ? 'knowing what they want' : 'not knowing what they want'); }
+        if (r.doubted != null) { ok = ok && (doubts.length > 0) === !!r.doubted; parts.push('a doubt about them'); }
+        // Situational, not a requirement the holder could work toward: the
+        // label stays the holder's own need, so nothing about them is shown.
+        return { ok, known: ok, label: '' };
+      },
+    };
+  }
+
   // One requirement key -> {ok, known, label}.
   function meetsKey(G, B, key, r, ctx) {
     if (key === 'ability') {
@@ -133,6 +185,34 @@
       const name = r.id ? ((worn[0] && worn[0].def.name) || cap(r.id)) : (labels('gear')[r.class] || cap(r.class || r.slot || 'gear') + ' tier');
       return { ok, known: ok || worn.length > 0 || carried, label: name + ' ' + t + '+' };
     }
+    if (key === 'item') {
+      // One named piece of gear (or any of a list). Wearables count only when
+      // worn (carried gear does nothing, the Phase Shawl rule); a tool with
+      // no wearable slot counts when carried. Known = you hold it at all, so
+      // an option for gear you have never found never shows.
+      const ids = arr(typeof r === 'object' && !Array.isArray(r) ? r.id : r);
+      let ok = false, known = false, label = '';
+      for (const id of ids) {
+        const worn = B.gear.find(g => g.def.id === id);
+        const carried = B.pack.find(d => d.id === id);
+        const def = (worn && worn.def) || carried || (G.itemDef ? G.itemDef(id) : null) || { id };
+        const tool = !wearable(def);
+        const hit = !!worn || (!!carried && tool);
+        if (hit || worn || carried) {
+          known = true;
+          if (!label || hit) label = (def.name || cap(id)) + (hit || tool ? '' : ' worn');
+        }
+        if (hit) { ok = true; break; }
+      }
+      return { ok, known, label: label || cap(ids[0]) };
+    }
+    if (key === 'them') {
+      // The person you are talking to, read only through what you can see
+      // or have learned (ctx.vid). Unknown traits never satisfy a rule.
+      const T = them(G, ctx && ctx.vid);
+      const tr = T ? T.check(r) : { ok: false, known: false, label: '' };
+      return { ok: tr.ok, known: tr.known, label: tr.label };
+    }
     if (key === 'god') {
       const ok = !!B.god && (r === true || B.god === r);
       return { ok, known: ok, label: 'Godhood 1+' };
@@ -171,6 +251,22 @@
       if (r.label) parts.push(r.label);
     }
     return { ok, known, label: parts.join(' and ') };
+  }
+
+  // reqItems(req): every item id a requirement names (any depth), so a taken
+  // option can reveal the gear that opened it.
+  function reqItems(req) {
+    const out = [];
+    const walk = (q) => {
+      if (!q || typeof q !== 'object') return;
+      if (Array.isArray(q)) { q.forEach(walk); return; }
+      for (const k of Object.keys(q)) {
+        if (k === 'item') arr(typeof q.item === 'object' && !Array.isArray(q.item) ? q.item.id : q.item).forEach(id => out.push(id));
+        else if (k === 'any') walk(q.any);
+      }
+    };
+    walk(req);
+    return out;
   }
 
   function whenMatches(w, ctx) {
@@ -245,8 +341,9 @@
         out.options.push({
           label: o.label + (m.label ? ' (needs ' + m.label + ')' : ''),
           sub: [o.sub, stake].filter(Boolean).join(' · '),
-          do: d, next: o.next, site: o.site || null,
+          do: d, next: o.next, site: o.site || null, convo: o.convo || null,
           gated: rule.id, locked: !m.ok, need: m.label,
+          gear: reqItems(rule.req),
         });
       }
       out.options.sort((a, b) => (a.locked ? 1 : 0) - (b.locked ? 1 : 0));
@@ -436,6 +533,7 @@
       ac.phase = 'done';
       this.state.activeContest = null;
       const log = this.challengeApplyDo(choice.do, { why: ac.title || ac.beatId });
+      if (choice.gear && choice.gear.length && !choice.locked) this.challengeRevealGear(choice.gear, ac.beatKind + ':' + ac.beatId);
       const done = this.state.challengeDone = this.state.challengeDone || {};
       done[ac.beatKind + ':' + ac.beatId] = { day: (this.state.scholar || {}).day || 0, choice: idx, gated: choice.gated || null };
       try { this.tele('challenge_beat', { kind: ac.beatKind, id: ac.beatId, choice: idx, gated: choice.gated || null }); } catch (e) { warn('tele: ' + e.message); }
@@ -484,9 +582,155 @@
       if (!o) return null;
       if (o.locked) { this.say(`You can't do that yet. (needs ${o.need})`); return null; }
       this.challengeApplyDo(o.do, { why: o.label });
+      if (o.gear && o.gear.length) this.challengeRevealGear(o.gear, kind + ':' + id);
       try { this.tele('challenge_site', { kind, id }); } catch (e) { warn('tele: ' + e.message); }
       return o;
     },
+
+    // ---------- gear that opened an option ----------
+    // challengeRevealGear(ids): the alien gear that just opened a taken option
+    // names itself (alienLootReveal), and the use is counted. Worn first,
+    // then the pack.
+    challengeRevealGear(ids, why) {
+      const s = this.state.scholar || {};
+      const got = [];
+      for (const id of arr(ids)) {
+        const worn = Object.values(s.equipped || {}).find(it => it && typeof it === 'object' && (it.itemId || it.id) === id);
+        const inst = worn || (s.inventory || []).find(it => it && (it.itemId || it.id) === id);
+        if (!inst) continue;
+        try { if (this.alienLootReveal) this.alienLootReveal(inst); } catch (e) { warn('reveal: ' + e.message); }
+        try { this.tele('gear_option', { id, why: why || null }); } catch (e) { warn('tele: ' + e.message); }
+        got.push(id);
+      }
+      return got;
+    },
+
+    // ---------- conversations read the build ----------
+    // convoBuildChoices(vid): at most two build-gated replies for this
+    // sitting (usable first). Rules: challenge-options.json kind 'convo';
+    // ctx.vid lets `them` read the person in front of you. A reply already
+    // used today with this person, or ever (oncePerson), is gone.
+    convoBuildChoices(vid) {
+      const out = [];
+      try {
+        const cv = convoOf(this, vid);
+        if (!cv || !cv.active || cv.thread === 'nonverbal' || cv.thread === 'ambush') return out;
+        const mem = ((this.state.village || {}).convoBuild || {})[vid] || {};
+        const day = (this.state.scholar || {}).day || 0;
+        const rules = {};
+        for (const r of (data().rules || [])) if (r && r.when && r.when.kind === 'convo') rules[r.id] = r;
+        const res = this.challengeOptions({ kind: 'convo', id: cv.want && cv.want.id, vid });
+        for (const o of res.options) {
+          const r = rules[o.gated] || {};
+          if (mem[o.gated] != null && (r.oncePerson || mem[o.gated] === day)) continue;
+          out.push({ id: 'build:' + o.gated, label: o.label, sub: o.sub, locked: o.locked });
+          if (out.length >= 2) break;
+        }
+      } catch (e) { warn('convo choices: ' + e.message); }
+      return out;
+    },
+
+    // convoBuildTurn(vid, choiceId) -> {line, you}: the reply taken. Locked:
+    // refused aloud, nothing spent. Otherwise the holder pays the option's
+    // `do` (kcal, trauma) and its `convo` consequence lands on this person.
+    convoBuildTurn(vid, choiceId) {
+      const id = String(choiceId || '').slice(6);
+      const cv = convoOf(this, vid) || {};
+      const o = this.challengeOptions({ kind: 'convo', id: cv.want && cv.want.id, vid }).options.find(x => x.gated === id);
+      if (!o) return { line: '"...What were you going to say?"', you: null };
+      const you = o.label.replace(/\s*\(needs [^)]*\)$/, '');
+      if (o.locked) {
+        this.say(`You can't do that yet. (needs ${o.need})`);
+        return { line: '"...Go on?"', you: '"Never mind."' };
+      }
+      const v = this.state.village;
+      v.convoBuild = v.convoBuild || {};
+      v.convoBuild[vid] = v.convoBuild[vid] || {};
+      v.convoBuild[vid][id] = (this.state.scholar || {}).day || 0;
+      const cost = Object.assign({}, o.do || {});
+      delete cost.note;
+      this.challengeApplyDo(cost, { why: you });
+      if (o.gear && o.gear.length) this.challengeRevealGear(o.gear, 'convo:' + id);
+      const line = this.convoBuildDo(vid, o.convo || {}, o.do && o.do.note) || '"Huh."';
+      try { this.tele('convo_build', { id, vid, gear: (o.gear || []).join(',') || null }); } catch (e) { warn('tele: ' + e.message); }
+      return { line, you: you.charAt(0) === '"' ? you : '"' + you + '"' };
+    },
+
+    // convoBuildDo(vid, e, note) -> their line. The conversation effect
+    // vocabulary: trust, heal, calm, feed, drill, revealGoal, readLie, confess.
+    convoBuildDo(vid, e, note) {
+      const v = this.state.village;
+      const first = String(this.displayName ? this.displayName(vid) : 'They').split(' ')[0];
+      const lines = [];
+      if (note) this.say(note);
+      if (e.heal) {
+        v.health = v.health || {};
+        const before = v.health[vid] != null ? v.health[vid] : 100;
+        v.health[vid] = Math.min(100, before + e.heal);
+        lines.push(`${first} hisses while you work, then lets out a breath. "...That's better. Thank you."`);
+      }
+      if (e.calm) {
+        const n = this.npcNeeds(vid);
+        n.fear = Math.max(0, (n.fear || 0) - e.calm);
+        lines.push(`"Feet like that. Shoulder in." ${first} tries it, and stands a little straighter.`);
+      }
+      if (e.feed) {
+        const n = this.npcNeeds(vid);
+        n.hunger = Math.max(0, (n.hunger || 0) - e.feed);
+        lines.push(`${first} chews, considers, and nods. "I walk past that every day."`);
+      }
+      if (e.drill) {
+        for (const t of Object.keys(e.drill)) { try { this.gainTrackXP(vid, t, e.drill[t], 'a lesson from the Bearer'); } catch (er) { warn('drill: ' + er.message); } }
+      }
+      if (e.revealGoal) {
+        const goal = this.npcGoal ? this.npcGoal(vid) : null;
+        if (goal) {
+          v.goalsKnown = v.goalsKnown || {};
+          v.goalsKnown[vid] = goal;
+          try { this.remember(vid, 'shared_goal', goal); } catch (er) { warn('remember: ' + er.message); }
+          const want = this.goalWantText ? this.goalWantText(goal) : goal;
+          lines.push(`The translator turns the pause into words before ${first} can choose different ones. "...I want ${want}." They look at the device, then at you. "Well. Now you know."`);
+        }
+      }
+      if (e.readLie || e.confess) {
+        const lies = this.npcLies ? (this.npcLies(vid) || {}) : {};
+        const live = ['occupation', 'origin', 'goal'].filter(f => lies[f] && this.lieLive && this.lieLive(vid, lies[f]));
+        if (!live.length) {
+          lines.push(e.confess
+            ? `${first} puts a hand on the seal without hesitating. "Ask me anything." You do. Every answer holds. "...Satisfied?" They are not pleased you asked.`
+            : `You watch ${first} talk. Nothing in it reads false. Whatever else is true about them, they have not lied to you.`);
+          if (e.confess) this.convoBuildTrust(vid, -2, 'made to swear on the seal');
+        } else if (e.readLie) {
+          const f = live[0], l = lies[f];
+          const what = f === 'occupation' ? 'what they used to do' : f === 'origin' ? 'where they come from' : 'what they want';
+          try { if (this.addDoubt) this.addDoubt(vid, 'observation', `${this.displayName(vid)} is lying about ${what}.`, [`seen through: "${l.told}" did not sit right (day ${(this.state.scholar || {}).day || 0})`], { field: f }); } catch (er) { warn('doubt: ' + er.message); }
+          lines.push(`${first} says it again: "${l.told}." You see it plainly now: that one is a lie. (A doubt is noted. You can press it.)`);
+        } else {
+          const f = live[0], l = lies[f];
+          const T = (globalThis.Scattering || {}).Text;
+          const an = (w) => (T && T.anPhrase) ? T.anPhrase(w) : ('a ' + w);
+          const gw = (g) => this.goalWantText ? this.goalWantText(g) : g;
+          l.confessed = true;
+          const cv = convoOf(this, vid);
+          if (cv) cv.confessedThisSitting = true;
+          try {
+            if (this.recordExposure) this.recordExposure({ kind: 'confession', accuser: this.villagerId, accused: vid, charge: `lied about ${f}, confessed on the seal`, detail: 'confessed to the Bearer', amount: 1 });
+            else if (this.ledgerAdd) this.ledgerAdd('exposed', 1);
+          } catch (er) { warn('exposure: ' + er.message); }
+          try { if (this.noteTrialDeed) this.noteTrialDeed('catch_3_lies', 1); } catch (er) { warn('trial deed: ' + er.message); }
+          const truthWord = f === 'occupation' ? `I wasn't ${an(l.told)}. I was ${an(l.truth)}`
+            : f === 'origin' ? `I'm not from ${l.told}. I'm from ${l.truth}`
+            : `I don't want ${gw(l.told)}. I want ${gw(l.truth)}`;
+          lines.push(`${first}'s hand stops on the seal. The words won't come out wrong. "${truthWord}." Quiet. They did not choose to say it.`);
+        }
+      }
+      if (e.trust) this.convoBuildTrust(vid, e.trust, 'a reply only you could give');
+      if (!lines.length) lines.push(e.trust > 0 ? `${first} is quiet a moment. "...I didn't expect that from you."` : `"Huh."`);
+      return lines.join(' ');
+    },
+    // convoBuildTrust: the one trust write of a build-read reply (named for
+    // the trust census, scripts/trustdeltas-20261014.js).
+    convoBuildTrust(vid, n, why) { this.bumpTrust(vid, n, why); },
   };
   Object.assign(Game, methods);
 

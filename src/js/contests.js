@@ -4472,6 +4472,10 @@
       this.sysSay(`📺 Not yet. That one needs ${choice.need}.`);
       return { blocked: true, log: ['locked: ' + choice.need] };
     }
+    // GEAR-GATED: the piece that opened this option names itself.
+    if (choice.gear && choice.gear.length && this.challengeRevealGear) {
+      try { this.challengeRevealGear(choice.gear, 'contest:' + (ac.contestId || ac.id || '?')); } catch (e) { console.warn('[contest] gear reveal', e); }
+    }
     // ADAPTATION (Steve 2026-10-11): the dossier watches. Record which
     // choice was taken at each phase — winning lines get studied.
     try { ac._approach = ac._approach || {}; ac._approach[ac.phaseIdx || 0] = idx; } catch (e) {}
