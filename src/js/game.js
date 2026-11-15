@@ -41053,12 +41053,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // Automatic actions are excluded: the engine itself says they are
     // not tappable buttons. Legacy activatables carry no combat
     // context and are excluded too — the bar surfaces data-driven
-    // combat actions only. needsTarget is true exactly for
-    // intimidating_presence.stare_down: every other combat impl
-    // resolves a default target (nearest in range, first live, first
-    // two, loudest) when none is passed, verified against the IMPLS
-    // map; stare_down refuses targetless. No cost changes, no new
-    // actions, no gate changes.
+    // combat actions only. TARGETING (2026-11-14): each entry carries
+    // the action's declared target type from abilities.json (self |
+    // foe | ally | tile | none); needsTarget is true for foe / ally /
+    // tile, and the bar then asks Game.abilityTargetChoices() whom or
+    // where (one legal choice: no extra tap). Impls still resolve a
+    // default when no target is passed, so villager and bot callers
+    // keep working. No cost changes, no gate changes.
     combatBarAbilityActions() {
       const COVERED = {
         'scream_cheese.scream': true, 'shoulder_check.shove': true,
@@ -41082,7 +41083,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           aid: e.abilityId, act: e.actionId, name: e.name || e.actionId,
           kcal: (e.cost && e.cost.kcal) || 0,
           ok: !!e.available, why: e.why || null,
-          needsTarget: key === 'intimidating_presence.stare_down',
+          target: e.target || 'none',
+          needsTarget: e.target === 'foe' || e.target === 'ally' || e.target === 'tile',
         });
       }
       return out;

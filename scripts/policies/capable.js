@@ -251,14 +251,15 @@ const ACTION_PLAN = {
   'scream_cheese.scream': (I) => (I.turn <= 3 && (I.mons.length >= 2 || (I.strongest.maxHp || 0) >= 60) ? 7 : null),
   'war_cry.bellow': (I) => (I.turn <= 3 && I.mons.length >= 2 && I.n('war_cry.bellow') < 1 ? 6.5 : null),
   'fear_aura.loom': (I) => (I.turn <= 2 && I.n('fear_aura.loom') < 1 ? 6 : null),
-  'pocket_sand.throw_sand': (I) => (I.nearest && !(I.nearest.blind > 0) && I.dist(I.nearest) <= 3 && I.n('pocket_sand.throw_sand') < 2 ? 5.5 : null),
+  // Aimed (targeting 2026-11-14): blind the one winding up, else the nearest that can still see.
+  'pocket_sand.throw_sand': (I) => { if (I.n('pocket_sand.throw_sand') >= 2) return null; const c = I.mons.filter(x => !(x.blind > 0) && I.dist(x) <= 3).sort((a, b) => I.dist(a) - I.dist(b)); const m = c.find(x => x.telegraph) || c[0]; return m ? { s: 5.5, t: m.key } : null; },
   'intimidating_presence.stare_down': (I) => (I.mons.length === 1 && I.n('intimidating_presence.stare_down') < 1 ? { s: 5, t: I.strongest.key } : null),
   'game_sense.read_stance': (I) => (I.n('game_sense.read_stance') < 1 ? { s: 3, t: I.strongest.key } : null),
   'brawler_instinct.read_fight': (I) => (I.n('brawler_instinct.read_fight') < 1 ? 4 : null),
-  'freeze_tag.tag': (I) => (I.n('freeze_tag.tag') < 1 ? 5 : null),
+  'freeze_tag.tag': (I) => { if (I.n('freeze_tag.tag') >= 1) return null; const m = I.adj.filter(x => !((x._frozen || 0) > 0)).sort((a, b) => (b.hp || 0) - (a.hp || 0))[0]; return m ? { s: 5, t: m.key } : 5; }, // aimed: root the biggest thing in touch range
   'tripwire.string': (I) => (I.turn <= 2 ? 4.5 : null),
   'bird_strike.call': (I) => (I.n('bird_strike.call') < 1 ? { s: 5, t: I.strongest.key } : null),
-  'turncoat.persuade': (I) => (I.mons.length >= 2 && I.n('turncoat.persuade') < 1 ? 7 : null),
+  'turncoat.persuade': (I) => (I.mons.length >= 2 && I.n('turncoat.persuade') < 1 ? { s: 7, t: I.strongest.key } : null), // aimed: turn the strongest on its neighbour
   'leech.leech_stance': (I) => (I.n('leech.leech_stance') < 1 && I.hp > 0.6 ? 2 : null),
   'hogtie.bind': (I) => { const m = I.adj.find(isControlled); return m ? { s: 7.5, t: m.key } : null; },
   'come_get_some.goad': (I) => { const m = I.mons.find(x => (x.blind || 0) > 0 && I.dist(x) > 1 && I.dist(x) <= 3); return m && I.n('come_get_some.goad') < 1 ? { s: 3, t: m.key } : null; },

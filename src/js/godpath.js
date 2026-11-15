@@ -1175,7 +1175,7 @@
     },
     wall(a, ab, target, actor) {
       const C = actorCtx(actor), f = Game.tbfight, p = C.p;
-      const m = nearest(f, p);
+      const m = pickMonster(f, p, target); // a chosen monster, else the nearest
       if (!m) { if (C.isP) Game.say('Nothing to wall off.'); return false; }
       let dx = Math.sign(m.mx - p.mx), dy = Math.sign(m.my - p.my);
       if (!dx && !dy) dx = 1;
