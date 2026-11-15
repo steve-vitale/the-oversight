@@ -38,3 +38,21 @@ Bearer deaths by cause (pooled over 64 runs):
 - The reference bot (built to use the whole action surface) loses 2.5x as many bearers as capable, almost all to monsters: it engages fights capable avoids. The wins/deaths tradeoff of that bot is itself worth a look before treating its deaths as a game defect.
 - Diversity targets met on reference: dark wins (5) and the full seat (19%). Still short: gods (4-5 of a target 8), five doors on reference (4).
 - Next step: attribute 'the wild' deaths to monster, wave and day, and why the bearer did not disengage, before any lethality lever (MEASUREMENT-PLAN: matched seeds then holdouts).
+
+## Follow-up: the reference bot's Haven forfeit (same day)
+
+A read-only death observer (16 seeds 190423-190438, reference / capable / competent, every bearer monster fight recorded; purity checked: identical sweep rows and state with and without it) found that 44 of 47 reference 'the wild' deaths had zero strikes and zero ability uses. The bot's "outmatched at Haven" branch walked toward the nearest board edge, but the Haven node's board is walled on every side, so it then forfeited every turn until death. Not chosen fights: 44 of 47 started when a hungry monster walked onto the bearer at Haven.
+
+Fixed in the policy (5fc45d6cf; game unchanged). Same 16 seeds, 150 days:
+
+| reference | before | after |
+|---|---|---|
+| 'the wild' bearer deaths | 47 | 10 |
+| bearer deaths per run | ~2.9 | 1.94 |
+| runs won | (holdout 84%) | 15/16 |
+| first bearer alive at day 60 | (holdout 30%) | 44% |
+
+Remaining game-side findings for Steve (not changed):
+- Lingering raiders are restored at Haven after killing a bearer (game.js "LINGERERS HOLD THE TREELINE") and kill the successor at once: 25 of 47 reference and 17 of 50 competent deaths came within a day of the previous bearer's. Conflicts with the recorded "No sheepish despawns" stance, so it needs a ruling (grace window or a pull-back).
+- The Haven node's fight board has no exit, so a bearer who can only strike can never flee there (competent dies in 27 of 54 such fights).
+- The Eulogy's narrated-ending kill (sigW4.js) is counter-or-die; capable always counters, simpler play does not. A readability question.
