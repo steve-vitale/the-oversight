@@ -289,9 +289,19 @@ const ACTION_PLAN = {
     return (I.outmatched && I.n('peacemaker.walk_in') < 1 ? 8.5 : null);
   },
   // KEEPSAKE L2 ACTIONS (2026-10-14, keepsakes.js): worn keepsake verbs.
-  'keepsake.steady': (I) => (((I.p.stunned || 0) > 0 || ((I.p.statuses || []).some(x => x && x.id === 'fear'))) ? 8.5 : null),
-  'keepsake.hold': (I) => (I.outmatched ? 8 : null),
-  'keepsake.lucky_break': (I) => ((I.p.blindTurns || 0) > 0 || I.s.haymakerReady ? 6 : null),
+  // 2026-11-14 (kinfirst: 0 keepsake presses in 1,043 village-days): the
+  // old Lucky Break plan waited for a blind or a loaded haymaker and never
+  // fired. Every keepsake verb now asks the game's own plain-sense test
+  // (Game.keepsakeActionWanted — the same one villagers use on their turn).
+  'keepsake.steady': (I) => (I.want('steady') ? 8.5 : null),
+  'keepsake.hold': (I) => (I.outmatched || I.want('hold') ? 8 : null),
+  'keepsake.lucky_break': (I) => ((I.p.blindTurns || 0) > 0 || I.s.haymakerReady || I.want('lucky_break') ? 6 : null),
+  'keepsake.pass_the_cup': (I) => (I.want('pass_the_cup') ? 7 : null),
+  'keepsake.patch': (I) => (I.want('patch') ? 7 : null),
+  'keepsake.call_it': (I) => (I.want('call_it') ? 7.5 : null),
+  'keepsake.find_the_gap': (I) => (I.want('find_the_gap') ? 7 : null),
+  'keepsake.stand_in': (I) => (I.want('stand_in') ? 6.5 : null),
+  'keepsake.come_for_you': (I) => (I.want('come_for_you') ? 6.5 : null),
   // GOD-PATH SUBCLASS VERBS (2026-10-14, godpath.js): board control first,
   // then the payoffs that cash it in.
   'raise_earth.raise': (I) => (I.turn <= 3 && I.nearest && I.dist(I.nearest) >= 2 && I.dist(I.nearest) <= 4 ? 6 : null),
@@ -317,6 +327,7 @@ const ESCAPE_ACTIONS = {
   'peacemaker.walk_in': 1, 'animal_ken.calm_beast': 1, 'scream_cheese.scream': 1, 'war_cry.bellow': 1,
   'pocket_sand.throw_sand': 1, 'fear_aura.loom': 1, 'intimidating_presence.stare_down': 1,
   'keepsake.hold': 1, // anchor L2: the flee through the edge can't be cut off
+  'keepsake.find_the_gap': 1, // wayfinding L2: open ground before the run
   'raise_earth.raise': 1, 'landslide.quake': 1, 'bribe.pay_off': 1, 'blink.blink': 1, 'switcheroo.swap': 1, 'pack_hunt.sic': 1, 'coin_guard.coins': 1,
 };
 function abilityTurn(Game, ctx, st, f, p, mons, extra) {
@@ -340,6 +351,7 @@ function abilityTurn(Game, ctx, st, f, p, mons, extra) {
     canLoad: !loaded(s) && inRange.some(m => (m.hp || 0) >= 25),
     outmatched: !!(extra && extra.outmatched),
     n: (k) => st.used[k] || 0,
+    want: (id) => { try { return !!(Game.keepsakeActionWanted && Game.keepsakeActionWanted(id, p)); } catch (e) { note(ctx, 'keepsakeActionWanted ' + id + ': ' + e.message); return false; } },
   };
   let best = null;
   for (const a of acts) {
@@ -591,14 +603,55 @@ function chooseOffers(Game, ctx) {
 }
 // KEEPSAKES (2026-10-14, Steve: keepsakes compete with accessory gear and
 // grow only while worn): simple rule — while an accessory slot is free, wear
-// the highest-bond keepsake from the pack. Never takes anything off.
+// the highest-bond keepsake from the pack.
+// SLOT TRADE-OFF (2026-11-14): with all four full it used to stop ("never
+// takes anything off"), so the keepsake-versus-gear decision was never
+// exercised. Now, at most one swap a day: when a pack keepsake is worth more
+// than the least valuable thing worn (Game.keepsakeSlotValue — level value,
+// plus the growth an L0/L1 keepsake still has ahead of it), that thing comes
+// off and the keepsake goes on. A worn keepsake only yields to a pack
+// keepsake of a strictly higher level (bond stays with the item either way).
+function swapKeepsake(Game, ctx) {
+  try {
+    if (!Game.keepsakeSlotValue || !Game.unequip) return false;
+    const s = Game.state.scholar || {};
+    const eq = s.equipped || {};
+    const slots = ['acc1', 'acc2', 'acc3', 'acc4'];
+    if (slots.some(sl => !eq[sl])) return false;
+    if (ctx._ksSwapDay === s.day) return false;
+    let cand = null;
+    (s.inventory || []).forEach((it) => {
+      if (!it || !Game.isKeepsake(it)) return;
+      if (Game.keepsakeMine && !Game.keepsakeMine(it)) return;
+      const v = Game.keepsakeSlotValue(it, { potential: true });
+      if (!cand || v > cand.v) cand = { it, v };
+    });
+    if (!cand) return false;
+    let low = null;
+    for (const sl of slots) {
+      const w = eq[sl];
+      const ks = Game.isKeepsake(w);
+      const v = Game.keepsakeSlotValue(w, { potential: ks });
+      if (!low || v < low.v) low = { sl, v, ks, w };
+    }
+    if (!low || !(cand.v > low.v)) return false;
+    if (low.ks && !((Game.keepsakeLevel(cand.it) || 0) > (Game.keepsakeLevel(low.w) || 0))) return false;
+    ctx._ksSwapDay = s.day;
+    Game.unequip(low.sl);
+    const idx = (s.inventory || []).indexOf(cand.it);
+    if (idx < 0 || !Game.equipAccessory(idx, low.sl)) { note(ctx, 'swapKeepsake: could not wear the keepsake after freeing ' + low.sl); return false; }
+    bump(ctx, 'capKeepsakeSwaps');
+    bump(ctx, low.ks ? 'capKeepsakeSwapsOverKeepsake' : 'capKeepsakeSwapsOverGear');
+    return true;
+  } catch (e) { note(ctx, 'swapKeepsake: ' + e.message); return false; }
+}
 function wearKeepsakes(Game, ctx) {
   try {
     if (!Game.equipAccessory || !Game.isKeepsake) return;
     const s = Game.state.scholar || {};
     const eq = s.equipped || {};
     for (let guard = 0; guard < 4; guard++) {
-      if (!['acc1', 'acc2', 'acc3', 'acc4'].some(sl => !eq[sl])) return;
+      if (!['acc1', 'acc2', 'acc3', 'acc4'].some(sl => !eq[sl])) { swapKeepsake(Game, ctx); return; }
       let best = -1;
       (s.inventory || []).forEach((it, idx) => {
         if (!it || !Game.isKeepsake(it)) return;
@@ -1069,4 +1122,4 @@ function capableSummary(ctx) {
   return out;
 }
 
-module.exports = { capable, capableSummary, chooseOffers, wearKeepsakes, scoreOffer, scoreTableOption, greedyWaits, stepToward, sigButtons, ACTION_PLAN, SIG_PREF };
+module.exports = { capable, capableSummary, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic,scoreOffer, scoreTableOption, greedyWaits, stepToward, sigButtons, ACTION_PLAN, SIG_PREF };

@@ -2578,6 +2578,26 @@ function abilityPressPlay(Game, f, ctx, p, endTurn, opts) {
       } catch (e) { return false; }
     };
     const onlyLosing = !!(opts && opts.onlyLosing);
+    // 0. Worn keepsake actions (2026-11-14; kinfirst 2026-11-11: useAbility
+    // ran 1,019 times, 0 with a keepsake, because tryPress only knows held
+    // abilities). Each is once per fight; press one when the game's own
+    // plain-sense test says this is the moment (Game.keepsakeActionWanted,
+    // the test villagers use on their turn). Same dinner reserve.
+    try {
+      const kacts = (Game.keepsakeActivatables ? Game.keepsakeActivatables() : []) || [];
+      for (const ka of kacts) {
+        if (!ka || !ka.available || !Game.keepsakeActionWanted || !Game.keepsakeActionWanted(ka.actionId, p)) continue;
+        if ((scholar.kcal || 0) - ((ka.cost || {}).kcal || 0) < DINNER_RESERVE) continue;
+        const ok = Game.useAbility('keepsake', ka.actionId);
+        const pf = Game.tbFighter ? Game.tbFighter('p') : p;
+        if (ok) { ctx.abilityPresses = ctx.abilityPresses || {}; ctx.abilityPresses['keepsake.' + ka.actionId] = (ctx.abilityPresses['keepsake.' + ka.actionId] || 0) + 1; }
+        if (pf && pf.acted) {
+          if (Game.tbfight && !Game.tbfight.over && Game.tbIsPlayerTurn()) endTurn();
+          return true;
+        }
+        if (!Game.tbfight || Game.tbfight.over || !Game.tbIsPlayerTurn()) return true;
+      }
+    } catch (e) { ctx.policyErrors = (ctx.policyErrors || 0) + 1; }
     // 1. Turncoat: split a multi-monster fight before anything else.
     if (!onlyLosing && live.length >= 2 && tryPress('turncoat', 'persuade')) return true;
     // 2. Losing: rally first.
@@ -3582,6 +3602,20 @@ const competent = {
         ctx.choseAbility = (ctx.choseAbility || 0) + 1;
       }
     } catch (e) {}
+    // ANSWER THE RELIC SHEET (2026-11-14; kinfirst 2026-11-11: 20 keepsakes
+    // reached L3, 0 offers). One pending enhancement sheet blocks every
+    // later offer, and this policy never answered the first one (a tool at
+    // bond 10, about day 10) — so no keepsake evolution was ever offered.
+    // A competent player answers it: the unnamed option when there is one
+    // (nobody passes on that), else the first.
+    try {
+      const rc = (Game.state.scholar || {}).relicChoices;
+      if (rc && rc.options && rc.options.length && Game.chooseRelicEnhancement) {
+        const pick = rc.options.find(o => o && o.secret) || rc.options[0];
+        Game.chooseRelicEnhancement(pick.id);
+        ctx.choseRelic = (ctx.choseRelic || 0) + 1;
+      }
+    } catch (e) { ctx.policyErrors = (ctx.policyErrors || 0) + 1; }
     const known = Object.keys((Game.state.codex || {}).plants || {}).length;
     ctx.knownPlants = known;
     // KEEP YOUR WORD, EVENING PASS (journey landing r20): promises made
@@ -4156,3 +4190,4 @@ module.exports.DEADFALL_WANT = DEADFALL_WANT;
 module.exports.DOORSTEP_HUNGER = DOORSTEP_HUNGER;
 module.exports.donateSurplus = donateSurplus;
 module.exports.assignAnother = assignAnother; // sim-fishfallback-b proof test
+module.exports.abilityPressPlay = abilityPressPlay; // test-keepsake-payoffs (2026-11-14)
