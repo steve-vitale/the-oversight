@@ -104,16 +104,27 @@ async function main() {
   // reason. Scan a fixed candidate list and use the FIRST seed whose live
   // run reaches the scene; fail only if none does (that would be a real
   // regression worth a look). Override: WINCENSUS_SEEDS=22,11,...
-  const CANDIDATES = (process.env.WINCENSUS_SEEDS || '22,11,33,44,55,66,77,88,99,101')
+  // DIFFICULTY CURVE (66a806eb7, Steve 2026-11-15: "Tuning should make it
+  // so it's progressively more difficult to survive. Winning should be
+  // tough"; "The game should last 80-120 days on average"): leadfeast's
+  // villages now mostly fall between days 43 and 97, before the day-90
+  // Table floor, and none of the original ten candidates reaches the scene
+  // (bisected: 8a34b9c57 green on s33, 66a806eb7 red on all ten). A scan of
+  // s201-s240 on the merged tree: 7 of 40 reach the scene. The contiguous
+  // range is appended (not hand-picked) so the scan still takes the FIRST
+  // table-reacher; every assertion on that run is unchanged.
+  const DEFAULT_SEEDS = [22, 11, 33, 44, 55, 66, 77, 88, 99, 101];
+  for (let sd = 201; sd <= 240; sd++) DEFAULT_SEEDS.push(sd);
+  const CANDIDATES = (process.env.WINCENSUS_SEEDS || DEFAULT_SEEDS.join(','))
     .split(',').map(Number).filter(Number.isFinite);
   let liveSeed = null, live = null;
   for (const sd of CANDIDATES) {
     const r = await runCensus(sd, 'origin', 180);
     if (r.census.gates.sceneDay != null && r.census.gates.promptsOffered > 0) { liveSeed = sd; live = r; break; }
-    console.log(`  (s${sd}: no table scene in 180d — chain ${r.census.gates.chain.join(' ')})`);
+    console.log(`  (s${sd}: no table scene in 180d — ${r.r.endReason} d${r.r.days} — chain ${r.census.gates.chain.join(' ')})`);
   }
   console.log(`[test-wincensus] (4) live run: leadfeast s${liveSeed} reaches the table, gates attributed`);
-  check('a candidate seed reaches the table scene', liveSeed != null, 'tried ' + CANDIDATES.join(','));
+  check('a candidate seed reaches the table scene', liveSeed != null, 'tried ' + CANDIDATES.length + ' seeds: ' + CANDIDATES.join(','));
   if (live) {
     const { census } = live;
     const g = census.gates;
