@@ -1088,7 +1088,11 @@
         try { goal = this.npcGoal(id); } catch (e) {}
         if (goal !== 'lead') continue;
         var score = this.agencyScore(id);
-        if (score >= 20 && R() < 0.10) {
+        // THE CONTENDER CHOOSES (minds.js 2026-11-14): standing 20+ is the
+        // gate; whether they press today is theirs — bold, distrustful of
+        // the bearer, standing high. Old 10% dice only without minds.js.
+        var presses = score >= 20 && (typeof this.contenderPresses === 'function' ? this.contenderPresses(id, score) : R() < 0.10);
+        if (presses) {
           v.heat = v.heat || {};
           v.heat[id] = (v.heat[id] || 0) + 1;
           var nm = '';

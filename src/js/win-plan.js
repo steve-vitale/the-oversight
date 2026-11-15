@@ -12,6 +12,8 @@
 //   - winPlanNoteFight(vid, allyVids)
 //   - winPlanBondsTick(hx, hy)
 //   - winPlanMusterTick(hx, hy)
+//   - winPlanTraderGear(vid) -> the ware a trader at Haven's gate sells that would arm or armor this villager and that the village can afford, or null (pure read)
+//   - winPlanTradeForGear(vid) -> {item, price, paid} | null: buy that ware with the village pantry's finished food and wear it
 // rules:
 //   - winplan_engagement: a plan starts from lived or heard knowledge (code: winPlanHavenTick)
 //     — a beast the villager personally fought (agency know.fought), or
@@ -212,6 +214,8 @@
     return null;
   }
 
+  // Trade for gear only leaves this many days of food per mouth in the pantry.
+  var TRADE_RESERVE_DAYS = 4;
   function warnWP(where, e) {
     try {
       var GP = G.GP;
@@ -621,9 +625,108 @@
         if ((v.wood || 0) > 3) { out.weapon = true; out.how.push('the woodpile'); }
         if (v.weaponCraft && v.weaponCraft[vid] && Object.keys(v.weaponCraft[vid]).length) { out.weapon = true; out.how.push('a weapon they know how to make'); }
         if (v.avCraft && v.avCraft[vid] && Object.keys(v.avCraft[vid]).length) { out.armor = true; out.how.push('armor they know how to make'); }
+        // TRADE FOR GEAR (2026-11-14): a trader at the gate with a weapon or
+        // armor on the blanket, when the village can spare the food.
+        var tw = this.winPlanTraderGear(vid);
+        if (tw) { if (tw.weapon) out.weapon = true; if (tw.armor) out.armor = true; out.how.push('a trader at the gate'); }
       } catch (e) { warnWP('gear means', e); }
       out.any = out.weapon || out.armor;
       return out;
+    },
+    // winPlanTraderGear(vid): what a visiting trader at Haven sells that
+    // this villager lacks (a weapon when unarmed, armor when unarmored),
+    // priced the way the cart prices it (goodsTradePrice), and only when the
+    // village pantry keeps TRADE_RESERVE_DAYS of food for every mouth after
+    // paying. The villager is at Haven and sees both the cart and the
+    // stores (no away read). Pure: nothing is bought here.
+    winPlanTraderGear(vid) {
+      try {
+        if (this.winPlanDisableTrade) return null;
+        var v = this.state.village || {};
+        var vs = v.visitors || [];
+        if (!vs.length) return null;
+        var hx = v.px != null ? v.px : 4, hy = v.py != null ? v.py : 4;
+        if (!atHaven(this, vid, hx, hy)) return null;
+        var g = gearOf(this, vid);
+        if (g.armed && g.armored) return null;
+        var defs = (this.data && this.data.items) || [];
+        var defOf = function (id) { for (var i = 0; i < defs.length; i++) if (defs[i] && defs[i].id === id) return defs[i]; return null; };
+        var mouths = Math.max(1, (v.roster || []).length);
+        var stores = this.pantryKcal ? this.pantryKcal() : 0;
+        var best = null;
+        for (var i = 0; i < vs.length; i++) {
+          var vis = vs[i];
+          if (!vis || vis.dead || vis.alive === false) continue;
+          if (!this.tradeSpirit || this.tradeSpirit(vis) <= 0 || !this.visitorWares) continue;
+          var wares = this.visitorWares(vis) || [];
+          for (var j = 0; j < wares.length; j++) {
+            var w = wares[j];
+            if (!w || w.sold || !w.itemId || (w.kind !== 'tool' && w.kind !== 'alien')) continue;
+            var d = defOf(w.itemId);
+            if (!d) continue;
+            var isW = !g.armed && !!d.weapon, isA = !g.armored && !!d.armor;
+            if (!isW && !isA) continue;
+            var price = this.goodsTradePrice ? this.goodsTradePrice(w.price, vis) : w.price;
+            var tab = Math.min(vis.credit || 0, price);
+            if (stores - (price - tab) < mouths * 2000 * TRADE_RESERVE_DAYS) continue;
+            var val = (isW ? 0.6 : 0) + (isA ? 0.4 : 0);
+            if (!best || val > best.val || (val === best.val && price < best.price)) best = { visId: vis.id, idx: j, itemId: w.itemId, name: w.name, price: price, tab: tab, weapon: isW, armor: isA, val: val };
+          }
+        }
+        return best;
+      } catch (e) { warnWP('trader gear', e); return null; }
+    },
+    // winPlanTradeForGear(vid): the GEAR_UP day's trade. Pays the cart's
+    // price with the village pantry's finished food (soonest to spoil
+    // first), the trader's tab first, as the bearer's own purchase does;
+    // the ware goes into the villager's own hands and is worn. Honest
+    // line; the market ledger and the trade deed credit the buyer.
+    winPlanTradeForGear(vid) {
+      try {
+        var best = this.winPlanTraderGear(vid);
+        if (!best) return null;
+        var v = this.state.village;
+        var vis = (v.visitors || []).find(function (x) { return x && x.id === best.visId; });
+        var w = vis && (this.visitorWares(vis) || [])[best.idx];
+        var person = personOf(this, vid);
+        if (!vis || !w || w.sold || !person) return null;
+        var due = best.price - best.tab;
+        var pantry = (v.pantry || []).map(function (it, k) { return { it: it, k: k }; })
+          .filter(function (e) { return (e.it.units || 0) > 0 && (e.it.kcalEach || 0) > 0; })
+          .sort(function (a, b) { return ((a.it.spoilDay != null ? a.it.spoilDay : 99999) - (b.it.spoilDay != null ? b.it.spoilDay : 99999)) || (a.k - b.k); });
+        var paid = 0, plan = [];
+        for (var i = 0; i < pantry.length && paid < due; i++) {
+          var e = pantry[i];
+          var take = Math.min(Math.floor(e.it.units), Math.ceil((due - paid) / e.it.kcalEach));
+          if (take <= 0) continue;
+          plan.push({ it: e.it, take: take });
+          paid += take * e.it.kcalEach;
+        }
+        if (paid < due) return null;
+        for (var p = 0; p < plan.length; p++) plan[p].it.units -= plan[p].take;
+        v.pantry = (v.pantry || []).filter(function (it) { return (it.units || 0) > 0 || !(it.kcalEach > 0); });
+        vis.credit = (vis.credit || 0) - best.tab;
+        w.sold = true;
+        var def = null, all = (this.data && this.data.items) || [];
+        for (var di = 0; di < all.length; di++) if (all[di] && all[di].id === w.itemId) { def = all[di]; break; }
+        var item = { itemId: w.itemId, name: w.name, units: 1, kcalEach: 0, kg: (def && def.kg) || w.kg || 0.8 };
+        person.items = person.items || [];
+        person.items.push(item);
+        try {
+          var EQ = ((typeof globalThis !== 'undefined' ? globalThis.Scattering : null) || {}).equipment;
+          if (EQ && EQ.autoEquip) EQ.autoEquip(person, all);
+        } catch (e) { warnWP('trade equip', e); }
+        try { if (this.recordMarketExchange) this.recordMarketExchange(vid, { route: 'cart', role: 'buyer', partner: vis.id, item: w.itemId, price: best.price, packKcal: 0, tabKcal: best.tab, pantryKcal: paid }, item); } catch (e) { warnWP('trade ledger', e); }
+        try { if (this.creditGoodsTrade) this.creditGoodsTrade(vid, best.price); } catch (e) { warnWP('trade deed', e); }
+        var st = stateOf(this);
+        if (st) st.winPlanStats.gearTrades = (st.winPlanStats.gearTrades || 0) + 1;
+        try {
+          var vn = this.displayName ? this.displayName(vid) : 'Someone';
+          this.say(vn + ' trades at ' + (vis.name || 'the trader') + "'s cart: " + paid + ' kcal from the stores' + (best.tab ? ' and ' + best.tab + ' off the tab' : '') + ' for the ' + w.name + '. They put it on before the cart is out of sight.');
+        } catch (e) { warnWP('trade line', e); }
+        try { if (this.tele) this.tele('villager_gear_trade', { vid: vid, item: w.itemId, price: best.price, pantryKcal: paid }); } catch (e) { warnWP('trade tele', e); }
+        return { item: w.itemId, price: best.price, paid: paid };
+      } catch (e) { warnWP('trade for gear', e); return null; }
     },
     // The dawn feeder. Pushes win candidates for `vid` and leans existing
     // candidates toward the ladder track the village lacks. Returns the
@@ -773,6 +876,10 @@
     winPlanGearUpNow(vid) {
       var before = gearOf(this, vid);
       try { if (this.villagerGearUp) this.villagerGearUp(vid, true); } catch (e) { warnWP('gearUpNow', e); }
+      // What the stash, armory and woodpile could not give, a trader at the
+      // gate may sell (only when the village can afford it).
+      var mid = gearOf(this, vid);
+      if (!mid.armed || !mid.armored) { try { this.winPlanTradeForGear(vid); } catch (e) { warnWP('gearUpNow trade', e); } }
       var after = gearOf(this, vid);
       var v = stateOf(this);
       if (v) {

@@ -1157,13 +1157,24 @@
       if (day < (inner.begCooldownUntil || 0)) return;
       var linked = null;
       try { linked = this.linkWith(v.id); } catch (e) {}
-      var p = linked ? 0.25 : 0.08;
-      if (R() > p) return;
+      // THE VILLAGE CHOOSES (minds.js 2026-11-14): beg, raid or endure,
+      // scored by who this village is (bold, proud, giving) and what it
+      // thinks of Haven — the decision core's idea at village grain. The
+      // old dice remain only as the fallback when minds.js is absent.
+      var choice;
+      if (typeof this.vaFamineChoice === 'function') choice = this.vaFamineChoice(v, !!linked);
+      else {
+        var p = linked ? 0.25 : 0.08;
+        if (R() > p) choice = 'endure';
+        else {
+          var raidP = (v.opinion || 0) < -10 ? 0.6 : 0.25;
+          if (v.isSplinter && v.splinterCause === 'hardline') raidP = 0.8;
+          choice = R() < raidP ? 'raid' : 'beg';
+        }
+      }
+      if (choice === 'endure') return;
       inner.begCooldownUntil = day + 14;
-      var opinion = v.opinion || 0;
-      var raidP = opinion < -10 ? 0.6 : 0.25;
-      if (v.isSplinter && v.splinterCause === 'hardline') raidP = 0.8;
-      if (R() < raidP) {
+      if (choice === 'raid') {
         // raiddensity r16 2026-10-15: the famine channel stages through the
         // guarded gate — a raid chosen inside the doubled-watch window
         // devolves into a beg (subject to the normal beg cooldown, already

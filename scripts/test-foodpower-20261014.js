@@ -152,11 +152,26 @@ async function main() {
     // Then the abundant bonus retry re-fires sand = 1. Total 14.
     // The tier gate itself is unchanged (starving still 0 above); only
     // the cast surface grew, on purpose, so the count grows with it.
+    // COMBAT BRAIN (minds.js 2026-11-14): the cascade is now a scored pick
+    // and stops at the cast line (an exposing aim at 0% HP in melee, say,
+    // is not worth a turn), so the 14-cast count is the old cascade's: it
+    // is pinned with the brain's failing-control seam on (combatBrainOff),
+    // which is exactly the tier gate + bonus mechanics this block proves.
+    // With the brain on the same fixture must still cast, only fewer.
     v.pantry = [{ kcalEach: need * 10, units: 1 }];
+    Game.combatBrainOff = true;
     const mv2 = { villagerId: vid, name: 'TestVillager', mx: 4, my: 5, maxHp: 100, alive: true };
     let casts = 0;
     for (let i = 0; i < 20; i++) { if (Game.tbVillagerAbility(mv2)) casts++; else break; }
     ok(casts === 14, 'abundant: 3 base + 10 twin casts + 1 bonus cast per fight', casts + ' casts');
+    Game.combatBrainOff = false;
+    Game.tbfight = { id: 'testfight2', round: 1, fighters: [
+      { kind: 'monster', alive: true, fled: false, mx: 4, my: 4, hp: 50 },
+    ]};
+    const mv3 = { villagerId: vid, name: 'TestVillager', mx: 4, my: 5, hp: 100, maxHp: 100, alive: true }; // a body the brain can read (the cascade fixture leaves hp unset)
+    let brainCasts = 0;
+    for (let i = 0; i < 20; i++) { if (Game.tbVillagerAbility(mv3)) brainCasts++; else break; }
+    ok(brainCasts >= 3 && brainCasts <= casts, 'abundant, brain on: still casts, never more than the cascade', brainCasts + ' casts');
     Game.tbfight = null;
     delete Game.npcHasAbility;
   }
