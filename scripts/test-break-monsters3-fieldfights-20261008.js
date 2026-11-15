@@ -193,10 +193,23 @@ function cannedRec(outcome, vTaken) {
     // reach a rare outcome. An already wounded, low-morale lead retreats
     // while alive after the first exchange; the sealed flag keeps the
     // observer from fleeing first. This is a prepared engine contrast.
+    // MONSTER COMMITMENT (de884988a, Steve 2026-11-02, [needs-eyes]):
+    // monsters no longer flee unless their kind carries an explicit flee
+    // component (mdef.flee; lockpick_raccoon in monsters.json). The hushwolf
+    // has none, so the generic break-check retreat this contrast proves is
+    // now reachable only by a flee-component kind. Prove mFlee persistence
+    // on a flee-component lead, and prove the committed hushwolf holds.
+    const committedLead = { id: 'hushwolf', tx: 2, ty: 2, hp: 1000, maxHp: 10000 };
+    v.health[vid] = 100;
+    const held = Game.fieldFight(vid, mdef, committedLead, { noFlee: true, rng: () => 0.5 });
+    check('committed (no flee component) wounded leader holds its ground, never mFlee',
+      held.outcome !== 'mFlee' && (held.committedHold | 0) > 0,
+      JSON.stringify({ outcome: held.outcome, committedHold: held.committedHold }));
+    const fleeMdef = Object.assign({}, mdef, { flee: true });
     const wounded = { id: 'hushwolf', tx: 2, ty: 2, hp: 1000, maxHp: 10000 };
     v.health[vid] = 100;
-    const retreat = Game.fieldFight(vid, mdef, wounded, { noFlee: true, rng: () => 0.5 });
-    check('prepared wounded leader retreats alive and persists its actual health',
+    const retreat = Game.fieldFight(vid, fleeMdef, wounded, { noFlee: true, rng: () => 0.5 });
+    check('prepared wounded flee-component leader retreats alive and persists its actual health',
       retreat.outcome === 'mFlee' && wounded.hp > 0 && wounded.hp === retreat.mHpLeft,
       JSON.stringify({ outcome: retreat.outcome, hp: wounded.hp, recorded: retreat.mHpLeft }));
     if (retreat.outcome === 'mFlee') mFleeSaw++;
