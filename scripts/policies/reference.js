@@ -1054,6 +1054,26 @@ function widerWorld(Game, ctx) {
   });
 }
 
+// R44 Pull your weight. The village notices a drain: gossip at day 3 of a
+// sustained net take, a warning to your face at day 7, a vote at day 12
+// (game.js freeload). Exile is permadeath for a bearer who then dies outside
+// any village (Steve 2026-11-15), and the reference bot used to ignore the
+// warning (8 of 16 reference bearers exiled by the freeloader vote, lane E
+// 2026-11-15). Once the talk starts, give back: everything in the pack above
+// a day's eating goes to the pantry, and a forage trip is due.
+function pullYourWeight(Game, ctx) {
+  const v = V(Game), me = Game.villagerId;
+  const fl = (v.freeload || {})[me];
+  if (!fl || !(fl.stage >= 1) || fl.stage >= 3) return false;
+  bump(ctx, 'refFreeloadAnswers');
+  const cap = has(Game, 'kcalCap') ? Game.kcalCap() : 2400;
+  let gave = 0;
+  if (has(Game, 'donateToPantry') && atHaven(Game) && typeof C.donateSurplus === 'function') gave = C.donateSurplus(Game, ctx, { keepKcal: Math.round(cap * 0.5) }) || 0;
+  if (gave) bump(ctx, 'refFreeloadGifts');
+  ctx._lastGiveDay = gave ? ((Game.state.scholar || {}).day || 0) : (ctx._lastGiveDay || 0) - 3; // forage next if nothing to give
+  return true;
+}
+
 // R42 bedtime: the night costs about half the bearer's water. Whatever the
 // day was, end it at Haven with a drink (and the bottles filled).
 function bedtime(Game, ctx) {
@@ -1122,6 +1142,7 @@ const reference = Object.assign({}, capable, {
     guard(ctx, 'tendThePeople', () => tendThePeople(Game, ctx));
     guard(ctx, 'widerWorld', () => widerWorld(Game, ctx));
     guard(ctx, 'favorRoad', () => favorRoad(Game, ctx));
+    guard(ctx, 'pullYourWeight', () => pullYourWeight(Game, ctx));
     guard(ctx, 'answerBeats', () => answerBeats(Game, ctx)); // what the day's last hours opened
     guard(ctx, 'bedtime', () => bedtime(Game, ctx));
   },
@@ -1135,4 +1156,4 @@ function referenceSummary(ctx) {
   return out;
 }
 
-module.exports = { reference, referenceSummary, answerBeats, favorRoad, huntOnSight, fishHere, campWork, staffTheIdle, learnTheBag, readBooks, lookClosely, poolKnowledge, useThePack, wearFinds, makeTools, tendTheSick, quietAbilities, fightVerbs, tendThePeople, widerWorld, buildAnswer };
+module.exports = { reference, pullYourWeight, referenceSummary, answerBeats, favorRoad, huntOnSight, fishHere, campWork, staffTheIdle, learnTheBag, readBooks, lookClosely, poolKnowledge, useThePack, wearFinds, makeTools, tendTheSick, quietAbilities, fightVerbs, tendThePeople, widerWorld, buildAnswer };

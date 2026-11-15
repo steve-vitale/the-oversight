@@ -188,6 +188,28 @@ function fightGame(foes, allies, hp) {
   T.ok('control: with a reachable edge it still walks out', open.calls.some(c => /^move:/.test(c)) || open.calls.some(c => /^exit:/.test(c)), JSON.stringify(open.calls));
 }
 
+// ---- R44 pull your weight: answer the freeloader talk before the vote ----
+{
+  const food = () => ({ itemId: 'jerky', name: 'Jerky', kcalEach: 400, units: 10, foodState: 'preserved' });
+  const make = (stage) => {
+    const G = game();
+    G.state.scholar.inventory = [food()];
+    G.state.village.freeload = stage == null ? {} : { me: { days: 4, stage } };
+    G.state.village.gives = {};
+    G.pantryCapKcal = () => 1e9; G.pantryKcal = () => 5000; G.isSpoiled = () => false; G.inCombat = () => false;
+    G.pantryDonationOptions = (i) => ({ ok: true, units: G.state.scholar.inventory[i].units, maxUnits: 999 });
+    G.donateToPantry = G.rec('donate', (i, n) => { const it = G.state.scholar.inventory[i]; it.units -= n; if (!it.units) G.state.scholar.inventory.splice(i, 1); G.state.village.gives.me = (G.state.village.gives.me || 0) + n * 400; return true; });
+    return G;
+  };
+  const warned = make(1), wctx = {};
+  T.ok('R44: warned for freeloading, the bearer gives the pack surplus to the pantry', R.pullYourWeight(warned, wctx) === true && warned.calls.some(c => /^donate:/.test(c)), JSON.stringify(warned.calls));
+  T.ok('R44: ...keeping a day\'s eating back', warned.state.scholar.inventory.reduce((t, i) => t + i.kcalEach * i.units, 0) >= 1500);
+  const quiet = make(null);
+  T.ok('R44 control: no talk, no forced gifts', R.pullYourWeight(quiet, {}) === false && !quiet.calls.some(c => /^donate:/.test(c)));
+  const voted = make(3);
+  T.ok('R44: after the vote there is nothing left to answer', R.pullYourWeight(voted, {}) === false);
+}
+
 // ---- R14 favors: done on the spot when the game says ready ----
 {
   const G = game();
