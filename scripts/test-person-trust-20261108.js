@@ -39,13 +39,18 @@ function ok(name, cond, detail) {
 // change ends some field fights differently, which moves one forage errand
 // on this seed; every other kind stays inside tolerance. Measured,
 // identical across two re-runs. Tolerance stays ±25%.
+// Re-pinned 2026-11-14 (villager decision core): EAT 59 -> 43, FORAGE 1 -> 0,
+// WATER 187 -> 207, VISIT 10 -> 5, SEEK 19 -> 22. The dawn pick is now a
+// utility score with a top-3 draw instead of the additive lottery, on
+// purpose, so the errand mix on this seed moved. Measured, identical across
+// two re-runs. Tolerance stays ±25%; no assertion loosened.
 const BASELINE = {
   seed: 84101,
   days: 30,
   maxTrust: 56,
   entries: 48,
   trustedOpen: 5,
-  kinds: { LEAVE: 2, WATER: 187, EAT: 59, VISIT: 10, FORAGE: 1, SEEK: 19, HAUL: 0 },
+  kinds: { LEAVE: 2, WATER: 207, EAT: 43, VISIT: 5, FORAGE: 0, SEEK: 22, HAUL: 0 },
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];
 const TOLERANCE = 0.25; // ±25% of baseline count; zero-baseline allows +2 absolute

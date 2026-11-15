@@ -17275,7 +17275,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               const BAForage = S.buildarounds;
               if (BAForage) BAForage.onForage(this, true, rid);
               const cornucopia = BAForage ? BAForage.forageMult(this, rid) : 1;
-              const kcal = Math.round((200 + Math.floor(Math.random() * 400)) * cornucopia);
+              // SPATIAL SENSE (villager-brain): what comes home depends on
+              // the ground they chose and on what this forager knows how
+              // to find. One draw, as before; the brain shapes it.
+              const _fRoll = Math.random();
+              const _fBase = (typeof this.vbrainForageYield === 'function')
+                ? this.vbrainForageYield(rid, away, _fRoll) : (200 + Math.floor(_fRoll * 400));
+              const kcal = Math.round(_fBase * cornucopia);
               // DEPOSITGATE (2026-10-22, axis food-economy): the away-return
               // decision eases when the pantry reads plentiful — half the
               // haul still goes to the pantry, the other half is eaten at the
@@ -21793,6 +21799,67 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (rs) { stepToward(rs.cx, rs.cy); return; }
         n.energy = Math.min(100, n.energy + 3); // sit where you are
         return;
+      }
+
+      // THE COMMITMENT (villager-brain, VILLAGER-BRAIN §5): with no emergency
+      // above — fear, hunger, exhaustion, sickness are the only interrupts —
+      // they act out what they chose at dawn: walk to the work, do it, come
+      // back to the fire when it is done. The dawn pick and the turn the
+      // player watches are one decision now, not two.
+      let intent = null;
+      try { intent = (typeof this.vbrainGridIntent === 'function') ? this.vbrainGridIntent(rid) : null; }
+      catch (e) { console.warn('[npc] grid intent', e); intent = null; }
+      if (intent && !ctx.night) {
+        if (intent.verb === 'tend' || intent.verb === 'work' || intent.verb === 'rest' || intent.verb === 'eat') {
+          const want = intent.verb === 'rest' ? ((c) => RESTFUL(c))
+            : intent.verb === 'eat' ? ((c) => c === 'fire')
+              : ((c, cx, cy) => (c === intent.cell || (!!intent.alt && c === intent.alt)) &&
+                  !((c === 'plant' || c === 'bush') && depleted(cx, cy)));
+          const spot = nearestCell(want);
+          if (spot) {
+            if (spot.d <= 1) {
+              // At the work. What the work YIELDS is settled where it always
+              // was (the objective and duty systems); this turn is the
+              // villager being seen at it — no second payout, no extra
+              // cost, no extra trust.
+              announce(`${name} is ${intent.label}.`);
+              return;
+            }
+            if (stepToward(spot.cx, spot.cy)) return;
+          }
+        } else if (intent.verb === 'visit' && intent.targetVid && v.positions[intent.targetVid] && intent.targetVid !== rid) {
+          const op = v.positions[intent.targetVid];
+          if (Math.max(Math.abs(op.mx - pos.mx), Math.abs(op.my - pos.my)) <= 1) {
+            // Beside them. What the visit DOES (trust, bonds, lessons) is
+            // settled by the objective system when the visit lands; the
+            // social need and its talk (step 4 below) are left untouched.
+            announce(`${name} sits with ${this.displayName(intent.targetVid)} — ${intent.label}.`);
+            return;
+          }
+          if (stepToward(op.mx, op.my)) return;
+        } else if (intent.verb === 'watch') {
+          // On watch: a guard guards the bearer. They keep within a couple
+          // of squares of you — close enough to be in it when it starts —
+          // and hold there.
+          const dW = Math.max(Math.abs(px - pos.mx), Math.abs(py - pos.my));
+          if (dW > 2) { if (stepToward(px, py)) return; }
+          else { announce(`${name} keeps close, ${intent.label}.`); return; }
+        } else if (intent.verb === 'depart') {
+          // Heading out: they gather their things at the muster point — two
+          // squares off the fire on the side the work lies — and wait there
+          // for the road. (Not the far edge of camp: people about to leave
+          // are still in camp, and in earshot.)
+          const fireC = nearestCell((c) => c === 'fire');
+          const cx0 = fireC ? fireC.cx : 4, cy0 = fireC ? fireC.cy : 4;
+          const f = intent.facing || [0, 1];
+          const ex = Math.max(0, Math.min(8, cx0 + 2 * f[0]));
+          const ey = Math.max(0, Math.min(8, cy0 + 2 * f[1]));
+          if (ex === pos.mx && ey === pos.my) {
+            announce(`${name} waits by the fire's edge with a pack, ${intent.label}.`);
+            return;
+          }
+          if (stepToward(ex, ey)) return;
+        }
       }
 
       // 4. SOCIAL: drift toward people; talk if adjacent. Real mechanics:

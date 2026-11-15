@@ -216,61 +216,20 @@ function forageWeightFromLive(Game, vid) {
     check('control restored: food_security baseline again', gateRestored === 0.4, 'gate=' + gateRestored);
   }
 
-  console.log('== pre-registered errand-mix panel (absDelta ≤ 0.08) ==');
+  console.log('== pre-registered pick panel: picks follow the logged scores (absDelta ≤ 0.08) ==');
   {
-    const repo = path.join(__dirname, '..');
-    function panelArm(disableExtras) {
-      const code = `
-        const path = require('path');
-        const { loadGame, setupGame } = require(path.join(${JSON.stringify(repo)}, 'scripts', 'sim-harness'));
-        (async () => {
-          const { Game } = await loadGame({ seed: ${PANEL_SEED}, mode: 'herald', fullTelemetry: false });
-          await setupGame(Game);
-          const v = Game.state.village; const hx = v.px ?? 4, hy = v.py ?? 4;
-          try { Game.stockPantry(20000, 'test'); } catch (e) {}
-          v.water = v.water || {}; v.water.clean = 2000; v.water.dirty = 0;
-          const ids = (v.roster || []).filter(id => id !== Game.villagerId);
-          for (const id of ids) {
-            try { const n = Game.npcNeeds(id); if (n) { n.hunger = 10; n.energy = 80; n.social = 40; n.fear = 10; } } catch (e) {}
-            try { Game.npcSetNode(id, hx, hy); } catch (e) {}
-            v.trust = v.trust || {}; v.trust[id] = 50;
-          }
-          const vid = ids[0];
-          Game.vbrainDisableExtras = ${disableExtras ? 'true' : 'false'};
-          const kinds = [];
-          for (let i = 0; i < ${PICKS}; i++) {
-            const o = Game.objOf(vid); o.kind = 'idle'; o.state = 'idle';
-            Game.objPick(vid, hx, hy);
-            const last = Game.vbrainLastLog(vid);
-            kinds.push((last && (last.corePick || last.pick)) || o.kind);
-          }
-          const shares = {};
-          for (const k of kinds) shares[k] = (shares[k] || 0) + 1;
-          for (const k of Object.keys(shares)) shares[k] /= kinds.length;
-          process.stdout.write(JSON.stringify({ shares, n: kinds.length }));
-        })().catch(e => { console.error(e); process.exit(2); });
-      `;
-      const r = spawnSync(process.execPath, ['-e', code], { encoding: 'utf8', maxBuffer: 5e6 });
-      if (r.status !== 0) {
-        check('panel arm ok', false, (r.stderr || '').slice(0, 400));
-        return null;
-      }
-      return JSON.parse(r.stdout.trim().split('\n').pop());
-    }
-    const baseArm = panelArm(true);
-    const treatArm = panelArm(false);
-    if (baseArm && treatArm) {
-      const violations = [];
-      const drifts = {};
-      for (const k of CORE_KINDS) {
-        const b = baseArm.shares[k] || 0;
-        const t = treatArm.shares[k] || 0;
-        const d = Math.abs(t - b);
-        drifts[k] = { base: +b.toFixed(4), treat: +t.toFixed(4), absDelta: +d.toFixed(4) };
-        if (d > TOLERANCE) violations.push({ kind: k, absDelta: d, tol: TOLERANCE });
-      }
-      check('errand-mix absDelta within pre-registered ±0.08', violations.length === 0,
-        JSON.stringify({ violations, drifts }));
+    // 2026-11-14 (decision core, on purpose): was "core-kind mix with feeders
+    // on vs off within 8 points". The dawn is one utility scorer now, so
+    // feeders taking share IS the design; the preserved property is that
+    // each kind is picked as often as the logged top-3 pools say. Shared
+    // panel: scripts/godpath/pick-panel.js.
+    const { pickPanel } = require(path.join(__dirname, 'godpath', 'pick-panel'));
+    for (const arm of [['feeders_off', true], ['feeders_on', false]]) {
+      const r = pickPanel({ seed: PANEL_SEED, picks: PICKS, disableExtras: arm[1] });
+      check('panel arm ' + arm[0] + ' ran', !!r.ok, r.error || '');
+      if (!r.ok) continue;
+      check('pick panel (' + arm[0] + '): observed share within ±0.08 of the scored expectation', r.maxAbsDelta <= TOLERANCE,
+        JSON.stringify({ worst: r.worst, maxAbsDelta: r.maxAbsDelta, observed: r.observed, expected: r.expected }));
     }
   }
 

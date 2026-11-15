@@ -512,6 +512,18 @@
       var d = pick(dirs);
       var tx = Math.max(0, Math.min(8, hx + d[0] * dist)); // 9x9 world (2026-10-07)
       var ty = Math.max(0, Math.min(8, hy + d[1] * dist)); // 9x9 world (2026-10-07)
+      // SPATIAL SENSE (villager-brain): where they range is their own
+      // choice from their own map — ground they have not seen, or ground
+      // where they met something worth going back for. The draw above
+      // stays as the fallback (brain absent / seam off) and sets how far
+      // they are willing to go this time.
+      if (!(opts && opts.tx != null && opts.ty != null)) {
+        try {
+          var _spot = (typeof this.vbrainSpatialTarget === 'function')
+            ? this.vbrainSpatialTarget(vid, 'expedition', hx, hy, Math.max(1, dist)) : null;
+          if (_spot) { tx = _spot.tx; ty = _spot.ty; dist = Math.max(1, _spot.dist); }
+        } catch (e) { console.warn('[agency] expedition target', e); }
+      }
       var duration = 8 + Math.floor(R() * 13); // 2-5 days of parts
       if (opts && opts.tx != null && opts.ty != null) {
         tx = Math.max(0, Math.min(8, opts.tx));
@@ -571,6 +583,8 @@
         try { this.npcSetNode(vid, nx, ny); } catch (e) {}
         var key = nx + ',' + ny;
         a.stats[vid].nodes[key] = true;
+        // SPATIAL SENSE: ground walked is ground known.
+        try { if (this.vbrainNotePlace) this.vbrainNotePlace(vid, nx, ny); } catch (e) { console.warn('[agency] note place', e); }
       }
       var dist = Math.abs(nx - hx) + Math.abs(ny - hy);
       // XP accrues just for being out there and paying attention
@@ -612,7 +626,14 @@
       try { pool = this.monsterWavePool ? this.monsterWavePool() : (this.data.monsters || []); }
       catch (e) { pool = this.data.monsters || []; }
       if (!pool.length) return;
-      var m = pick(pool);
+      // What they meet follows what they can track (villager-brain): one
+      // draw from this module's stream, weighted by the ranger's own
+      // tracking skill, fight memory and the kill the village lacks.
+      var _qRoll = R();
+      var m = null;
+      try { m = (typeof this.vbrainExpeditionQuarry === 'function') ? this.vbrainExpeditionQuarry(vid, pool, _qRoll) : null; }
+      catch (e) { console.warn('[agency] expedition quarry', e); m = null; }
+      if (!m) m = pool[Math.min(pool.length - 1, Math.floor(_qRoll * pool.length))];
       var mName = 'something';
       try { mName = this.encDescribeMonster ? this.encDescribeMonster(m) : (m.unknown || 'something'); } catch (e) {}
       var nm = '';
