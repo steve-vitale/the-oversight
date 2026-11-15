@@ -14624,8 +14624,52 @@
       })).concat([{
         label: 'Keep what I have',
         onClick: () => { Game.keepAbilities(); refresh(); },
-      }]),
+      }]).concat(draftButtons(choices)),
       priority: 80, modal: true, dismissible: false,
+    });
+  }
+  // draftButtons: THE REAL DRAFT (Steve 2026-11-14: limited rerolls and
+  // banishes paid in food). Two more answers on the same sheet, each with
+  // its price in kcal and how many are left this run; shown only while any
+  // are left. When food is too low the button says so and does nothing.
+  function draftButtons(choices) {
+    const out = [];
+    let st = null;
+    try { st = Game.draftStatus ? Game.draftStatus() : null; } catch (e) { console.warn('[levelup] draft status', e && e.message); }
+    if (!st || !st.sheet) return out;
+    if (st.reroll.left > 0) out.push({
+      label: st.reroll.ok ? `\u{1F3B2} Reroll all three — ${st.reroll.kcal} kcal <span class="small">(${st.reroll.left} left)</span>`
+        : `\u{1F3B2} Reroll <span class="small">— ${esc(st.reroll.why || 'not now')}</span>`,
+      onClick: () => {
+        if (!st.reroll.ok || !Game.rerollOffers()) return 'keep';
+        closeSheet('offer-ability'); refresh();
+        return 'keep'; // the fresh sheet (same id) is the one now open
+      },
+    });
+    if (st.banish.left > 0) out.push({
+      label: st.banish.ok ? `\u{1F6AB} Banish one — ${st.banish.kcal} kcal <span class="small">(${st.banish.left} left)</span>`
+        : `\u{1F6AB} Banish <span class="small">— ${esc(st.banish.why || 'not now')}</span>`,
+      onClick: () => {
+        if (!st.banish.ok) return 'keep';
+        banishSheet(choices);
+      },
+    });
+    return out;
+  }
+  // banishSheet: which of the three never comes back this run. Another card
+  // is dealt in its place; Back returns to the sheet unchanged.
+  function banishSheet(choices) {
+    openSheet({
+      id: 'level-up-banish',
+      title: 'Banish an offer',
+      html: '<p>Which one do you never want to be offered again this run? Another takes its place.</p>',
+      buttons: choices.map(c => ({
+        label: '<b>' + esc(c.name) + '</b>',
+        onClick: () => { Game.banishOffer(c.id); closeSheet('offer-ability'); refresh(); },
+      })).concat([
+        { label: 'Back', onClick: () => { refresh(); } },
+      ]),
+      priority: 81, modal: true, dismissible: false,
     });
   }
   // levelUpCardHTML: one level-up pick as a card. The button index matches
