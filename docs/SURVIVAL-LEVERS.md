@@ -1806,3 +1806,40 @@ Decision: neither arm lands as a change. The cadence mode is deleted; the
 overcourt instrument stays env-gated default-off pending a re-stage with the
 metric review's mean-dip primary (evidence/2026-10-23/sim-links-diag.md).
 Re-stage must carry the starvation/median-days guardrails with tighter bars.
+
+## Contests on meters and choice beats (2026-11-14, screening only)
+
+Lever changes (plan Phase 4; numbers in `src/data/challenge-options.json`,
+design in `docs/CONTESTS.md`):
+
+- 14 template contests and 16 bespoke contests resolve on a meter judged at
+  the climax instead of a WIN menu line. Winning now requires taking paid
+  options: the cheapest build-less winning line costs roughly 25-50 health
+  on high and extreme billing (duel, drop, hide, tithe, honey, tidepool,
+  exchange) and a few health, trauma or kcal on low and medium billing.
+  Demand 7 of a build-less maximum of 9 (quiet and vigil 6; wheel and
+  lottery 6; tithe 5); hardened +1.
+- Build head starts and gated options lower that cost (two fitting path
+  abilities +1, contest lore 2/3 +1 each, godhood lean, one gated option per
+  phase). Sickness, trauma 60+ lower the start by 1 in the matching
+  categories.
+- A first-timer is not told how far an authored choice moves the meter or
+  what it costs; one play or one watched run of that contest states them.
+- Six crises and twelve events (days 30-134) open a choice. Costs are the
+  bearer's own kcal, health (floored at 1), trauma, village trust and
+  unity/fracture; gains are pantry kcal, trust, audience favor, track XP,
+  lore, and four System gifts (tier 2-3) outside combat.
+- Bots: `capable` and `competent` (and every policy composed from it) plan
+  the contest phase tree from the stated stakes
+  (`scripts/policies/contest-play.js`); the harness default "option 0" no
+  longer applies to them. `CAPABLE_CONTEST_PLAN=0` restores capable's old
+  per-phase scoring for an A/B.
+
+Measured: 4 seeds x 150 days x capable, one observer, before and after, in
+`evidence/2026-11-14/contests-read-build.md`. That is a screening read, not
+the 16 matched seeds and 64 holdouts the measurement plan asks for a small
+balance effect, and the maker/merchant/caregiver columns were not run.
+Unknown: effect on first-bearer survival to day 60, on the pacifist roads,
+and on the Table's three-contests-survived bar. The balance proof inputs
+(Game, policies) changed and the neutral maintenance proof was not
+refreshed here.
