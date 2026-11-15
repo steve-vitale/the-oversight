@@ -1,0 +1,1722 @@
+{
+ "flow": "conversation build replies",
+ "H": 736,
+ "trace": [
+  {
+   "prep": {
+    "inside": true,
+    "day": 7,
+    "bearer": "gen_o2ibcm0"
+   }
+  },
+  {
+   "prep2": {
+    "apron": "Mender's Apron",
+    "removedMedicalSkills": [
+     "wound_care:1"
+    ],
+    "abilities": [
+     "night_eyes"
+    ],
+    "note": "PREPARED: day-7 arrived run inside the hall; every villager except the bearer set to health 50 (wounded); a Mender's Apron put in the pack UNWORN; saved"
+   }
+  },
+  {
+   "tap": "Continue",
+   "box": [
+    27,
+    490,
+    337,
+    59
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     736,
+     736
+    ],
+    "rects": {
+     "board": {
+      "y": 92,
+      "bottom": 426,
+      "h": 334
+     },
+     "msg": {
+      "y": 430,
+      "bottom": 534,
+      "h": 104
+     },
+     "controls": {
+      "y": 538,
+      "bottom": 682,
+      "h": 144
+     },
+     "menu": {
+      "y": 686,
+      "bottom": 730,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "No free ability slots (1/1). Increase System integration to unlock more.",
+    "actions": [
+     "Talk ↖",
+     "Warm hands ↙",
+     "Actions…"
+    ],
+    "label": "field",
+    "ok": true
+   }
+  },
+  {
+   "shot": "cv-0-field"
+  },
+  {
+   "tap": "Talk locked",
+   "box": [
+    8,
+    588,
+    108,
+    44
+   ]
+  },
+  {
+   "tap": "target 0",
+   "box": [
+    120,
+    588,
+    108,
+    44
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     736,
+     736
+    ],
+    "rects": {
+     "board": {
+      "y": 92,
+      "bottom": 426,
+      "h": 334
+     },
+     "msg": {
+      "y": 430,
+      "bottom": 534,
+      "h": 104
+     },
+     "controls": {
+      "y": 538,
+      "bottom": 682,
+      "h": 144
+     },
+     "menu": {
+      "y": 686,
+      "bottom": 730,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": " 👤 Kyle Banks\n✕\nabout them",
+    "actions": [
+     "💬 Talk (10 kcal)",
+     "🎁 Give food",
+     "🗣️ Ask for help",
+     "Actions…"
+    ],
+    "label": "person card locked",
+    "ok": true
+   }
+  },
+  {
+   "shot": "cv-locked-a-card"
+  },
+  {
+   "tap": "talk locked",
+   "box": [
+    8,
+    588,
+    108,
+    44
+   ]
+  },
+  {
+   "convoWith": null
+  },
+  {
+   "step": 0,
+   "convo": {
+    "vid": "gen_xko55b3",
+    "name": "Kyle",
+    "thread": "want",
+    "pendingQ": "q_hope",
+    "health": 50,
+    "build": [
+     "build:convo_mend (locked): \"Let me look at that wound.\" (needs Mender's Apron worn)"
+    ]
+   }
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "ans:q_hope:a_tell",
+     "t": "\"A full night's sleep. Just one. Where I don't wake up listening.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 1,
+   "replies": [
+    {
+     "cid": "ans:q_hope:a_vague",
+     "t": "\"Something sweet. I can't remember the last sweet thing.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 2,
+   "replies": [
+    {
+     "cid": "ans:q_hope:a_deflect",
+     "t": "\"Hope's a big word for small things.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 3,
+   "replies": [
+    {
+     "cid": "ans:q_hope:honest_pass",
+     "t": "\"I'd rather not say.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 4,
+   "replies": [
+    {
+     "cid": "deflect_q",
+     "t": "(change the subject)",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 5,
+   "replies": [
+    {
+     "cid": "leave",
+     "t": "\"I should go.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 6,
+   "replies": [
+    {
+     "cid": "silence",
+     "t": "\"...\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "ans:q_hope:a_tell",
+     "t": "\"A full night's sleep. Just one. Where I don't wake up listening.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 1,
+   "replies": [
+    {
+     "cid": "ans:q_hope:a_vague",
+     "t": "\"Something sweet. I can't remember the last sweet thing.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 2,
+   "replies": [
+    {
+     "cid": "ans:q_hope:a_deflect",
+     "t": "\"Hope's a big word for small things.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 3,
+   "replies": [
+    {
+     "cid": "ans:q_hope:honest_pass",
+     "t": "\"I'd rather not say.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 4,
+   "replies": [
+    {
+     "cid": "deflect_q",
+     "t": "(change the subject)",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "reply deflect_q",
+   "box": [
+    8,
+    540,
+    221,
+    92
+   ]
+  },
+  {
+   "step": 1,
+   "convo": {
+    "vid": "gen_xko55b3",
+    "name": "Kyle",
+    "thread": "want",
+    "pendingQ": null,
+    "health": 50,
+    "build": [
+     "build:convo_mend (locked): \"Let me look at that wound.\" (needs Mender's Apron worn)"
+    ]
+   }
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "recap",
+     "t": "\"Wait — what were we talking about?\"",
+     "dis": false
+    },
+    {
+     "cid": "goon",
+     "t": "\"Yeah?\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 1,
+   "replies": [
+    {
+     "cid": "dlg:subject",
+     "t": "\"Can I ask you something else?\"",
+     "dis": false
+    },
+    {
+     "cid": "leave",
+     "t": "\"I should go.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 2,
+   "replies": [
+    {
+     "cid": "silence",
+     "t": "\"...\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "recap",
+     "t": "\"Wait — what were we talking about?\"",
+     "dis": false
+    },
+    {
+     "cid": "goon",
+     "t": "\"Yeah?\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 1,
+   "replies": [
+    {
+     "cid": "dlg:subject",
+     "t": "\"Can I ask you something else?\"",
+     "dis": false
+    },
+    {
+     "cid": "leave",
+     "t": "\"I should go.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "reply dlg:subject",
+   "box": [
+    8,
+    540,
+    221,
+    44
+   ]
+  },
+  {
+   "step": 2,
+   "convo": {
+    "vid": "gen_xko55b3",
+    "name": "Kyle",
+    "thread": "want",
+    "pendingQ": null,
+    "health": 50,
+    "build": [
+     "build:convo_mend (locked): \"Let me look at that wound.\" (needs Mender's Apron worn)"
+    ]
+   }
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "teach",
+     "t": "\"Mind if I show you something I learned?\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 1,
+   "replies": [
+    {
+     "cid": "build:convo_mend",
+     "t": "\"Let me look at that wound.\" (needs Mender's Apron worn)",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     736,
+     736
+    ],
+    "rects": {
+     "board": {
+      "y": 92,
+      "bottom": 390,
+      "h": 298
+     },
+     "msg": {
+      "y": 394,
+      "bottom": 534,
+      "h": 140
+     },
+     "controls": {
+      "y": 538,
+      "bottom": 682,
+      "h": 144
+     },
+     "menu": {
+      "y": 686,
+      "bottom": 730,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "💬 Kyle Banks ▸\n✕\n\"Anyway — that's my problem, not yours. What did you want?\"",
+    "actions": [
+     "\"Let me look at that wound.\" (needs Mend",
+     "More choices · 2/8 →"
+    ],
+    "label": "locked reply visible",
+    "ok": true
+   }
+  },
+  {
+   "shot": "cv-1-locked-reply"
+  },
+  {
+   "lockedFound": "step 2",
+   "lockedLabel": "\"Let me look at that wound.\" (needs Mender's Apron worn)"
+  },
+  {
+   "tap": "locked mend reply",
+   "box": [
+    8,
+    540,
+    221,
+    92
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     736,
+     736
+    ],
+    "rects": {
+     "board": {
+      "y": 92,
+      "bottom": 390,
+      "h": 298
+     },
+     "msg": {
+      "y": 394,
+      "bottom": 534,
+      "h": 140
+     },
+     "controls": {
+      "y": 538,
+      "bottom": 682,
+      "h": 144
+     },
+     "menu": {
+      "y": 686,
+      "bottom": 730,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "💬 Kyle Banks ▸\n✕\n\"...Go on?\"",
+    "actions": [
+     "\"Wait — what were we talking about?\"",
+     "\"Can I ask you something else?\"",
+     "More choices · 1/2 →"
+    ],
+    "label": "after locked tap",
+    "ok": true
+   }
+  },
+  {
+   "shot": "cv-2-locked-tapped"
+  },
+  {
+   "lockedTap": {
+    "health": {},
+    "trust": {},
+    "kcal": [
+     2190,
+     2190
+    ],
+    "msg": "💬 Kyle Banks ▸\n✕\n\"...Go on?\"",
+    "convoBuild": {}
+   }
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "recap",
+     "t": "\"Wait — what were we talking about?\"",
+     "dis": false
+    },
+    {
+     "cid": "dlg:subject",
+     "t": "\"Can I ask you something else?\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 1,
+   "replies": [
+    {
+     "cid": "leave",
+     "t": "\"I should go.\"",
+     "dis": false
+    },
+    {
+     "cid": "silence",
+     "t": "\"...\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "Leave",
+   "box": [
+    8,
+    540,
+    221,
+    44
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     736,
+     736
+    ],
+    "rects": {
+     "board": {
+      "y": 92,
+      "bottom": 426,
+      "h": 334
+     },
+     "msg": {
+      "y": 430,
+      "bottom": 534,
+      "h": 104
+     },
+     "controls": {
+      "y": 538,
+      "bottom": 682,
+      "h": 144
+     },
+     "menu": {
+      "y": 686,
+      "bottom": 730,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "📓 Codex: you UNDERSTAND Diplomatic Incident. It resonates with: something unnamed.",
+    "actions": [
+     "Talk ↖",
+     "Warm hands ↙",
+     "Actions…"
+    ],
+    "label": "after leave",
+    "ok": true
+   }
+  },
+  {
+   "afterLeave": [
+    "↖",
+    "↑",
+    "↗",
+    "←",
+    "■",
+    "→",
+    "↙",
+    "↓",
+    "↘",
+    "Talk ↖",
+    "Warm hands ↙",
+    "Actions…",
+    "🎒 Pack",
+    "🧬 You",
+    "Place",
+    "Messages",
+    "Menu"
+   ]
+  },
+  {
+   "tap": "Pack",
+   "box": [
+    8,
+    686,
+    72,
+    44
+   ]
+  },
+  {
+   "wearBtn": 1
+  },
+  {
+   "shot": "cv-3-pack"
+  },
+  {
+   "swipe": "Wear apron",
+   "d": 140,
+   "container": "inlineslot"
+  },
+  {
+   "swipe": "Wear apron",
+   "d": 140,
+   "container": "inlineslot"
+  },
+  {
+   "swipe": "Wear apron",
+   "d": 140,
+   "container": "inlineslot"
+  },
+  {
+   "swipe": "Wear apron",
+   "d": -40.760414123535156,
+   "container": "inlineslot"
+  },
+  {
+   "revealed": "Wear apron",
+   "container": "inlineslot"
+  },
+  {
+   "tap": "Wear Mender's Apron",
+   "box": [
+    21,
+    121,
+    349,
+    59
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     736,
+     736
+    ],
+    "rects": {
+     "board": {
+      "y": 92,
+      "bottom": 426,
+      "h": 334
+     },
+     "msg": {
+      "y": 430,
+      "bottom": 534,
+      "h": 104
+     },
+     "controls": {
+      "y": 538,
+      "bottom": 682,
+      "h": 144
+     },
+     "menu": {
+      "y": 686,
+      "bottom": 730,
+      "h": 44
+     },
+     "slot": {
+      "y": 92,
+      "bottom": 426,
+      "h": 334
+     }
+    },
+    "msgText": "Equipped Mender's Apron (torso).",
+    "actions": [
+     "Talk ↖",
+     "Warm hands ↙",
+     "Actions…"
+    ],
+    "label": "after wear",
+    "ok": true
+   }
+  },
+  {
+   "afterWear": {
+    "equipped": [
+     "acc1:mixtape",
+     "acc2:dispatchers_headset",
+     "acc3:dog_tags",
+     "acc4:boot_stone",
+     "torso:menders_apron"
+    ],
+    "apronInPack": false,
+    "msg": "Equipped Mender's Apron (torso)."
+   }
+  },
+  {
+   "shot": "cv-4-worn"
+  },
+  {
+   "tap": "close pack",
+   "box": [
+    333,
+    115,
+    32,
+    32
+   ]
+  },
+  {
+   "tap": "Talk open",
+   "box": [
+    8,
+    588,
+    108,
+    44
+   ]
+  },
+  {
+   "tap": "target 0",
+   "box": [
+    120,
+    588,
+    108,
+    44
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     736,
+     736
+    ],
+    "rects": {
+     "board": {
+      "y": 92,
+      "bottom": 426,
+      "h": 334
+     },
+     "msg": {
+      "y": 430,
+      "bottom": 534,
+      "h": 104
+     },
+     "controls": {
+      "y": 538,
+      "bottom": 682,
+      "h": 144
+     },
+     "menu": {
+      "y": 686,
+      "bottom": 730,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": " 👤 Kyle Banks\n✕\nabout them",
+    "actions": [
+     "💬 Talk again (10 kcal)",
+     "🎁 Give food",
+     "🗣️ Ask for help",
+     "Actions…"
+    ],
+    "label": "person card open",
+    "ok": true
+   }
+  },
+  {
+   "shot": "cv-open-a-card"
+  },
+  {
+   "tap": "talk open",
+   "box": [
+    8,
+    588,
+    108,
+    44
+   ]
+  },
+  {
+   "convoWith": null
+  },
+  {
+   "step": 0,
+   "convo": {
+    "vid": "gen_xko55b3",
+    "name": "Kyle",
+    "thread": "want",
+    "pendingQ": null,
+    "health": 50,
+    "build": [
+     "build:convo_mend: \"Let me look at that wound.\" (needs Mender's Apron)"
+    ]
+   }
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "dlg:help",
+     "t": "\"How can I help?\"",
+     "dis": false
+    },
+    {
+     "cid": "dlg:cant",
+     "t": "\"Can't right now.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 1,
+   "replies": [
+    {
+     "cid": "dlg:subject",
+     "t": "\"Can I ask you something else?\"",
+     "dis": false
+    },
+    {
+     "cid": "leave",
+     "t": "\"Actually — never mind.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 2,
+   "replies": [
+    {
+     "cid": "silence",
+     "t": "\"...\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "dlg:help",
+     "t": "\"How can I help?\"",
+     "dis": false
+    },
+    {
+     "cid": "dlg:cant",
+     "t": "\"Can't right now.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 1,
+   "replies": [
+    {
+     "cid": "dlg:subject",
+     "t": "\"Can I ask you something else?\"",
+     "dis": false
+    },
+    {
+     "cid": "leave",
+     "t": "\"Actually — never mind.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "reply dlg:subject",
+   "box": [
+    8,
+    540,
+    221,
+    44
+   ]
+  },
+  {
+   "step": 1,
+   "convo": {
+    "vid": "gen_xko55b3",
+    "name": "Kyle",
+    "thread": "want",
+    "pendingQ": null,
+    "health": 50,
+    "build": [
+     "build:convo_mend: \"Let me look at that wound.\" (needs Mender's Apron)"
+    ]
+   }
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "alive:want:ask_favor",
+     "t": "\"Is there something you need? Really.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 1,
+   "replies": [
+    {
+     "cid": "teach",
+     "t": "\"Mind if I show you something I learned?\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 2,
+   "replies": [
+    {
+     "cid": "skill_learn:steady_hands",
+     "t": "\"Teach me Steady Hands?\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 3,
+   "replies": [
+    {
+     "cid": "skill_teach:track_read",
+     "t": "\"I could show you Reading Tracks.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    636,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 4,
+   "replies": [
+    {
+     "cid": "build:convo_mend",
+     "t": "\"Let me look at that wound.\" (needs Mender's Apron)",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     736,
+     736
+    ],
+    "rects": {
+     "board": {
+      "y": 92,
+      "bottom": 390,
+      "h": 298
+     },
+     "msg": {
+      "y": 394,
+      "bottom": 534,
+      "h": 140
+     },
+     "controls": {
+      "y": 538,
+      "bottom": 682,
+      "h": 144
+     },
+     "menu": {
+      "y": 686,
+      "bottom": 730,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "💬 Kyle Banks ▸\n✕\n\"Sorry — I shouldn't load that on you. What's up?\"",
+    "actions": [
+     "\"Let me look at that wound.\" (needs Mend",
+     "More choices · 5/8 →"
+    ],
+    "label": "open reply visible",
+    "ok": true
+   }
+  },
+  {
+   "shot": "cv-5-open-reply"
+  },
+  {
+   "openFound": "step 1",
+   "openLabel": "\"Let me look at that wound.\" (needs Mender's Apron)"
+  },
+  {
+   "tap": "mend reply",
+   "box": [
+    8,
+    540,
+    221,
+    92
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     736,
+     736
+    ],
+    "rects": {
+     "board": {
+      "y": 92,
+      "bottom": 390,
+      "h": 298
+     },
+     "msg": {
+      "y": 394,
+      "bottom": 534,
+      "h": 140
+     },
+     "controls": {
+      "y": 538,
+      "bottom": 682,
+      "h": 144
+     },
+     "menu": {
+      "y": 686,
+      "bottom": 730,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "💬 Kyle Banks ▸\n✕\nKyle hisses while you work, then lets out a breath. \"...That's better. Thank you.\"",
+    "actions": [
+     "\"What do you need?\"",
+     "\"Not right now, sorry.\"",
+     "More choices · 1/3 →"
+    ],
+    "label": "after mend",
+    "ok": true
+   }
+  },
+  {
+   "shot": "cv-6-mended"
+  },
+  {
+   "mend": {
+    "health": {
+     "gen_xko55b3": [
+      50,
+      65
+     ]
+    },
+    "trust": {
+     "gen_xko55b3": [
+      15,
+      17
+     ]
+    },
+    "kcal": [
+     2180,
+     2080
+    ],
+    "ticks": [
+     2,
+     2
+    ],
+    "msg": "💬 Kyle Banks ▸\n✕\nKyle hisses while you work, then lets out a breath. \"...That's better. Thank you.\"",
+    "convoBuild": {
+     "gen_xko55b3": {
+      "convo_mend": 7
+     }
+    }
+   }
+  },
+  {
+   "touches": [
+    {
+     "trusted": true,
+     "t": "Continue"
+    },
+    {
+     "trusted": true,
+     "t": "Talk ↖"
+    },
+    {
+     "trusted": true,
+     "t": "↘ Kyle"
+    },
+    {
+     "trusted": true,
+     "t": "💬 Talk (10 kcal)"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/7 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/7 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 3/7 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 4/7 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 5/7 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 6/7 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 7/7 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/7 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/7 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 3/7 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 4/7 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 5/7 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 6/7 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 7/7 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/7 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/7 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 3/7 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 4/7 →"
+    },
+    {
+     "trusted": true,
+     "t": "(change the subject)"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/3 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/3 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 3/3 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/3 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/3 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 3/3 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/3 →"
+    },
+    {
+     "trusted": true,
+     "t": "\"Can I ask you something else?"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "\"Let me look at that wound.\" ("
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/2 →"
+    },
+    {
+     "trusted": true,
+     "t": "\"I should go.\""
+    },
+    {
+     "trusted": true,
+     "t": "🎒 Pack"
+    },
+    {
+     "trusted": true,
+     "t": "Pour out 1L"
+    },
+    {
+     "trusted": true,
+     "t": "Wear"
+    },
+    {
+     "trusted": true,
+     "t": "Eat"
+    },
+    {
+     "trusted": true,
+     "t": "Leave it"
+    },
+    {
+     "trusted": true,
+     "t": "Wear"
+    },
+    {
+     "trusted": true,
+     "t": "✕"
+    },
+    {
+     "trusted": true,
+     "t": "Talk ↖"
+    },
+    {
+     "trusted": true,
+     "t": "↘ Kyle"
+    },
+    {
+     "trusted": true,
+     "t": "💬 Talk again (10 kcal)"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/3 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/3 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 3/3 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/3 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/3 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 3/3 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/3 →"
+    },
+    {
+     "trusted": true,
+     "t": "\"Can I ask you something else?"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 3/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 4/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "\"Let me look at that wound.\" ("
+    }
+   ]
+  }
+ ],
+ "consoleErr": []
+}

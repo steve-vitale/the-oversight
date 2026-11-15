@@ -1,0 +1,692 @@
+{
+ "flow": "landmarks",
+ "H": 844,
+ "trace": [
+  {
+   "prep": {
+    "inside": true,
+    "day": 7,
+    "bearer": "gen_3zstw2h"
+   }
+  },
+  {
+   "landmarkCount": 5
+  },
+  {
+   "prep2": {
+    "pois": [
+     {
+      "id": "lm_lair_4_8",
+      "kind": "lair",
+      "x": 4,
+      "y": 8
+     },
+     {
+      "id": "lm_watchtower_2_5",
+      "kind": "watchtower",
+      "x": 2,
+      "y": 5
+     },
+     {
+      "id": "lm_wreck_5_6",
+      "kind": "wreck",
+      "x": 5,
+      "y": 6
+     },
+     {
+      "id": "lm_spring_1_3",
+      "kind": "spring",
+      "x": 1,
+      "y": 3
+     },
+     {
+      "id": "lm_hermit_7_3",
+      "kind": "hermit",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "target": {
+     "id": "lm_watchtower_2_5",
+     "kind": "watchtower",
+     "x": 2,
+     "y": 5
+    },
+    "rumor": "lm_lair_4_8",
+    "told": 1,
+    "at": [
+     4,
+     4
+    ],
+    "window00": {
+     "x": 0,
+     "y": 0,
+     "tile": {
+      "type": "thicket",
+      "revealed": false,
+      "stock": 3,
+      "maxStock": 3,
+      "visited": false,
+      "wildlife": {
+       "wild_boar": 4,
+       "raccoon": 4
+      }
+     }
+    },
+    "note": "PREPARED stage A: day-7 arrived run at Haven (4,4), stepped out of the hall; landmarks placed; one heard of via landmarkReveal; one marked found via landmarkArrive(x,y) without moving; day 8; saved"
+   }
+  },
+  {
+   "tap": "Continue",
+   "box": [
+    27,
+    490,
+    337,
+    59
+   ]
+  },
+  {
+   "s0": {
+    "done": false,
+    "ticks": 0,
+    "kcal": 2200,
+    "inv": [
+     "Mixtapex1",
+     "Trail mixx2",
+     "Dried meatx2"
+    ],
+    "at": [
+     4,
+     4
+    ],
+    "scroll": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 126,
+      "bottom": 500,
+      "h": 374
+     },
+     "msg": {
+      "y": 538,
+      "bottom": 642,
+      "h": 104
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "You push through the doors into open air. Haven grounds — tents, a fire pit, worn paths. The world is that way.",
+    "actions": [
+     "Go inside ↖",
+     "Actions…"
+    ],
+    "label": "field at Haven",
+    "ok": true
+   }
+  },
+  {
+   "shot": "lm-0-field"
+  },
+  {
+   "tap": "Menu",
+   "box": [
+    310,
+    794,
+    72,
+    44
+   ]
+  },
+  {
+   "tap": "Menu > Map at Haven",
+   "box": [
+    17,
+    316,
+    357,
+    44
+   ]
+  },
+  {
+   "map": "at Haven",
+   "overlay": {
+    "cls": "mapoverlay",
+    "display": "flex"
+   },
+   "badges": [
+    {
+     "x": 2,
+     "y": 5,
+     "glyph": "🗼",
+     "title": "An old fire tower.",
+     "box": [
+      125,
+      473,
+      16,
+      12
+     ],
+     "fontPx": 12
+    },
+    {
+     "x": 4,
+     "y": 8,
+     "glyph": "?",
+     "title": "Heard of: a den here (from a passing trader). Walk there to see it.",
+     "box": [
+      203,
+      593,
+      7,
+      12
+     ],
+     "fontPx": 12
+    }
+   ],
+   "errsSoFar": []
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 126,
+      "bottom": 500,
+      "h": 374
+     },
+     "msg": {
+      "y": 538,
+      "bottom": 642,
+      "h": 104
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "You push through the doors into open air. Haven grounds — tents, a fire pit, worn paths. The world is that way.",
+    "actions": [
+     "Go inside ↖",
+     "Actions…"
+    ],
+    "label": "map overlay",
+    "ok": true
+   }
+  },
+  {
+   "shot": "lm-1-map"
+  },
+  {
+   "tap": "map tile lair",
+   "box": [
+    178,
+    591,
+    34,
+    40
+   ]
+  },
+  {
+   "mapInfo": "lair",
+   "text": "🌿 thicket (shown to you by someone).",
+   "engineCard": "Heard of: a den here (from a passing trader). Walk there to see it."
+  },
+  {
+   "shot": "lm-2-maptap-lair"
+  },
+  {
+   "tap": "map tile watchtower",
+   "box": [
+    109,
+    464,
+    34,
+    40
+   ]
+  },
+  {
+   "mapInfo": "watchtower",
+   "text": "Unexplored — you haven't been here.",
+   "engineCard": "An old fire tower."
+  },
+  {
+   "shot": "lm-2-maptap-watchtower"
+  },
+  {
+   "tap": "close map",
+   "box": [
+    124,
+    174,
+    233,
+    59
+   ]
+  },
+  {
+   "tap": "close tool",
+   "box": [
+    329,
+    95,
+    44,
+    59
+   ]
+  },
+  {
+   "prep3": {
+    "path": [
+     [
+      3,
+      5,
+      4,
+      4
+     ]
+    ],
+    "how": "direct (travel refused)",
+    "at": [
+     2,
+     5
+    ],
+    "windowCorner": {
+     "x": -2,
+     "y": 1,
+     "tile": null
+    },
+    "tileAtCorner": null,
+    "note": "PREPARED stage B: bearer walked to the found landmark via travelTo steps; saved"
+   }
+  },
+  {
+   "tap": "Continue",
+   "box": [
+    27,
+    490,
+    337,
+    59
+   ]
+  },
+  {
+   "s1": {
+    "done": false,
+    "ticks": 0,
+    "kcal": 2200,
+    "inv": [
+     "Mixtapex1",
+     "Trail mixx2",
+     "Dried meatx2"
+    ],
+    "at": [
+     2,
+     5
+    ],
+    "scroll": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 126,
+      "bottom": 500,
+      "h": 374
+     },
+     "msg": {
+      "y": 538,
+      "bottom": 642,
+      "h": 104
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "🎁 \"We have a gift for you! ...Oh. You’re FULL. One little slot and you filled it before we even got here. Rude! FINE — we’ll hold it. It’ll be here when you can hold more of you.\" (The System’s gift waits for a free ability slot.)",
+    "actions": [
+     "Examine ↓",
+     "Gather fallen ↓",
+     "Actions…"
+    ],
+    "label": "field at landmark",
+    "ok": true
+   }
+  },
+  {
+   "shot": "lm-3-field-at-landmark"
+  },
+  {
+   "tap": "Menu",
+   "box": [
+    310,
+    794,
+    72,
+    44
+   ]
+  },
+  {
+   "tap": "Menu > Map away from Haven",
+   "box": [
+    17,
+    316,
+    357,
+    44
+   ]
+  },
+  {
+   "map": "away from Haven",
+   "overlay": {
+    "cls": "mapoverlay hidden",
+    "display": "none"
+   },
+   "badges": [],
+   "errsSoFar": [
+    "pageerror: Cannot read properties of undefined (reading 'wornPath')"
+   ]
+  },
+  {
+   "shot": "lm-3b-map-away"
+  },
+  {
+   "mapAwayOpened": false
+  },
+  {
+   "tap": "close tool",
+   "box": [
+    329,
+    95,
+    44,
+    59
+   ]
+  },
+  {
+   "me": {
+    "mx": 4,
+    "my": 5,
+    "found": true,
+    "sel": ".detail [data-cx=\"4\"][data-cy=\"5\"]"
+   }
+  },
+  {
+   "tap": "self tile",
+   "box": [
+    174,
+    334,
+    42,
+    42
+   ]
+  },
+  {
+   "popup": {
+    "text": "🎁 \"We have a gift for you! ...Oh. You’re FULL. One little slot and you filled it before we even got here. Rude! FINE — we’ll hold it. It’ll be here when you can hold more of you.\" (The System’s gift waits for a free ability slot.)",
+    "btns": [
+     "✕",
+     "🗼 Climb the tower and map the land (a day-part)",
+     "📡 Ask about the pods",
+     "↖",
+     "↑",
+     "↗",
+     "←",
+     "■",
+     "→",
+     "↙",
+     "↓",
+     "↘",
+     "Examine ↓",
+     "Gather fallen ↓",
+     "Actions…",
+     "🎒 Pack",
+     "🧬 You",
+     "Place",
+     "Messages",
+     "Menu"
+    ]
+   }
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 126,
+      "bottom": 500,
+      "h": 374
+     },
+     "msg": {
+      "y": 538,
+      "bottom": 642,
+      "h": 104
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 92,
+      "bottom": 534,
+      "h": 442
+     }
+    },
+    "msgText": "🎁 \"We have a gift for you! ...Oh. You’re FULL. One little slot and you filled it before we even got here. Rude! FINE — we’ll hold it. It’ll be here when you can hold more of you.\" (The System’s gift waits for a free ability slot.)",
+    "actions": [
+     "Examine ↓",
+     "Gather fallen ↓",
+     "Actions…"
+    ],
+    "label": "self menu",
+    "ok": true
+   }
+  },
+  {
+   "shot": "lm-4-self"
+  },
+  {
+   "tap": "landmark action: 🗼 Climb the tower and map the land (a day-part)",
+   "box": [
+    21,
+    190,
+    349,
+    84
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 126,
+      "bottom": 500,
+      "h": 374
+     },
+     "msg": {
+      "y": 538,
+      "bottom": 642,
+      "h": 104
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "The climb is ugly and the view is worth it. You sketch everything around you before the wind drives you down. (23 new tiles on your map; you spot 1 landmark from up here.)",
+    "actions": [
+     "Examine ↓",
+     "Gather fallen ↓",
+     "Actions…"
+    ],
+    "label": "after landmark action",
+    "ok": true
+   }
+  },
+  {
+   "shot": "lm-5-after"
+  },
+  {
+   "action": {
+    "label": "🗼 Climb the tower and map the land (a day-part)",
+    "before": {
+     "done": false,
+     "ticks": 0,
+     "kcal": 2200,
+     "inv": [
+      "Mixtapex1",
+      "Trail mixx2",
+      "Dried meatx2"
+     ],
+     "at": [
+      2,
+      5
+     ],
+     "scroll": [
+      0,
+      0
+     ]
+    },
+    "after": {
+     "done": true,
+     "ticks": 128,
+     "kcal": 2200,
+     "inv": [
+      "Mixtapex1",
+      "Trail mixx2",
+      "Dried meatx2"
+     ],
+     "at": [
+      2,
+      5
+     ],
+     "scroll": [
+      0,
+      0
+     ]
+    },
+    "msg": "The climb is ugly and the view is worth it. You sketch everything around you before the wind drives you down. (23 new tiles on your map; you spot 1 landmark from up here.)"
+   }
+  },
+  {
+   "tap": "self tile again",
+   "box": [
+    174,
+    334,
+    42,
+    42
+   ]
+  },
+  {
+   "popupAgain": []
+  },
+  {
+   "touches": [
+    {
+     "trusted": true,
+     "t": "Continue"
+    },
+    {
+     "trusted": true,
+     "t": "Menu"
+    },
+    {
+     "trusted": true,
+     "t": "🗺️ Map"
+    },
+    {
+     "trusted": true,
+     "t": "✕"
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": "🗼 Climb the tower and map the"
+    },
+    {
+     "trusted": true,
+     "t": ""
+    }
+   ]
+  }
+ ],
+ "consoleErr": [
+  "pageerror: Cannot read properties of undefined (reading 'wornPath')"
+ ]
+}

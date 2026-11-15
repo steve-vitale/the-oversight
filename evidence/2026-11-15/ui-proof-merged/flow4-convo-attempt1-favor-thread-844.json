@@ -1,0 +1,1081 @@
+{
+ "flow": "conversation build replies",
+ "H": 844,
+ "trace": [
+  {
+   "prep": {
+    "inside": true,
+    "day": 7,
+    "bearer": "gen_8dfeimk"
+   }
+  },
+  {
+   "prep2": {
+    "apron": "Mender's Apron",
+    "medicalSkill": null,
+    "abilities": [
+     "beast_calm"
+    ],
+    "note": "PREPARED: day-7 arrived run inside the hall; every villager except the bearer set to health 50 (wounded); a Mender's Apron put in the pack UNWORN; saved"
+   }
+  },
+  {
+   "tap": "Continue",
+   "box": [
+    27,
+    490,
+    337,
+    59
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 126,
+      "bottom": 500,
+      "h": 374
+     },
+     "msg": {
+      "y": 538,
+      "bottom": 642,
+      "h": 104
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "No free ability slots (1/1). Increase System integration to unlock more.",
+    "actions": [
+     "Talk ↖",
+     "Warm hands ↙",
+     "Actions…"
+    ],
+    "label": "field",
+    "ok": true
+   }
+  },
+  {
+   "shot": "cv-0-field"
+  },
+  {
+   "tap": "Talk locked",
+   "box": [
+    8,
+    696,
+    108,
+    44
+   ]
+  },
+  {
+   "tap": "target 0",
+   "box": [
+    120,
+    696,
+    108,
+    44
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 126,
+      "bottom": 500,
+      "h": 374
+     },
+     "msg": {
+      "y": 538,
+      "bottom": 642,
+      "h": 104
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": " 👤 Kennedy Simpson\n✕\nabout them",
+    "actions": [
+     "💬 Talk (10 kcal)",
+     "🎁 Give food",
+     "🗣️ Ask for help",
+     "Actions…"
+    ],
+    "label": "person card locked",
+    "ok": true
+   }
+  },
+  {
+   "shot": "cv-locked-a-card"
+  },
+  {
+   "tap": "talk locked",
+   "box": [
+    8,
+    696,
+    108,
+    44
+   ]
+  },
+  {
+   "convoWith": null
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "dlg:favor_requirements",
+     "t": "Why can’t I do this now?",
+     "dis": false
+    },
+    {
+     "cid": "dlg:commit",
+     "t": "\"I’ll come back to help.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 1,
+   "replies": [
+    {
+     "cid": "dlg:details",
+     "t": "\"Tell me why you need this.\"",
+     "dis": false
+    },
+    {
+     "cid": "dlg:cant",
+     "t": "\"I can’t right now.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 2,
+   "replies": [
+    {
+     "cid": "dlg:subject",
+     "t": "\"Can I ask you something else?\"",
+     "dis": false
+    },
+    {
+     "cid": "leave",
+     "t": "\"Actually — never mind.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 3,
+   "replies": [
+    {
+     "cid": "silence",
+     "t": "\"...\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 4,
+   "replies": [
+    {
+     "cid": "dlg:favor_requirements",
+     "t": "Why can’t I do this now?",
+     "dis": false
+    },
+    {
+     "cid": "dlg:commit",
+     "t": "\"I’ll come back to help.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 5,
+   "replies": [
+    {
+     "cid": "dlg:details",
+     "t": "\"Tell me why you need this.\"",
+     "dis": false
+    },
+    {
+     "cid": "dlg:cant",
+     "t": "\"I can’t right now.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 6,
+   "replies": [
+    {
+     "cid": "dlg:subject",
+     "t": "\"Can I ask you something else?\"",
+     "dis": false
+    },
+    {
+     "cid": "leave",
+     "t": "\"Actually — never mind.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 7,
+   "replies": [
+    {
+     "cid": "silence",
+     "t": "\"...\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 108,
+      "bottom": 482,
+      "h": 374
+     },
+     "msg": {
+      "y": 502,
+      "bottom": 642,
+      "h": 140
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "💬 Kennedy Simpson ▸\n✕\n\"I can't reach this properly. Will you help me clean it?\"",
+    "actions": [
+     "Why can’t I do this now?",
+     "\"I’ll come back to help.\"",
+     "More choices · 1/4 →"
+    ],
+    "label": "locked reply visible",
+    "ok": true
+   }
+  },
+  {
+   "shot": "cv-1-locked-reply"
+  },
+  {
+   "lockedFound": false,
+   "lockedLabel": null
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "dlg:favor_requirements",
+     "t": "Why can’t I do this now?",
+     "dis": false
+    },
+    {
+     "cid": "dlg:commit",
+     "t": "\"I’ll come back to help.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 1,
+   "replies": [
+    {
+     "cid": "dlg:details",
+     "t": "\"Tell me why you need this.\"",
+     "dis": false
+    },
+    {
+     "cid": "dlg:cant",
+     "t": "\"I can’t right now.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 2,
+   "replies": [
+    {
+     "cid": "dlg:subject",
+     "t": "\"Can I ask you something else?\"",
+     "dis": false
+    },
+    {
+     "cid": "leave",
+     "t": "\"Actually — never mind.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "Leave",
+   "box": [
+    8,
+    696,
+    221,
+    44
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 126,
+      "bottom": 500,
+      "h": 374
+     },
+     "msg": {
+      "y": 538,
+      "bottom": 642,
+      "h": 104
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "(Talking costs a little energy — 10 kcal a conversation. Small talk is cheap; going deep costs time, not more food.)",
+    "actions": [
+     "Talk ↖",
+     "Warm hands ↙",
+     "Actions…"
+    ],
+    "label": "after leave",
+    "ok": true
+   }
+  },
+  {
+   "afterLeave": [
+    "↖",
+    "↑",
+    "↗",
+    "←",
+    "■",
+    "→",
+    "↙",
+    "↓",
+    "↘",
+    "Talk ↖",
+    "Warm hands ↙",
+    "Actions…",
+    "🎒 Pack",
+    "🧬 You",
+    "Place",
+    "Messages",
+    "Menu"
+   ]
+  },
+  {
+   "tap": "Pack",
+   "box": [
+    8,
+    794,
+    72,
+    44
+   ]
+  },
+  {
+   "wearBtn": 1
+  },
+  {
+   "shot": "cv-3-pack"
+  },
+  {
+   "swipe": "Wear apron",
+   "d": 140,
+   "container": "inlineslot"
+  },
+  {
+   "swipe": "Wear apron",
+   "d": 140,
+   "container": "inlineslot"
+  },
+  {
+   "revealed": "Wear apron",
+   "container": "inlineslot"
+  },
+  {
+   "tap": "Wear Mender's Apron",
+   "box": [
+    21,
+    401,
+    349,
+    59
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 126,
+      "bottom": 500,
+      "h": 374
+     },
+     "msg": {
+      "y": 538,
+      "bottom": 642,
+      "h": 104
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 92,
+      "bottom": 534,
+      "h": 442
+     }
+    },
+    "msgText": "Equipped Mender's Apron (torso).",
+    "actions": [
+     "Talk ↖",
+     "Warm hands ↙",
+     "Actions…"
+    ],
+    "label": "after wear",
+    "ok": true
+   }
+  },
+  {
+   "afterWear": {
+    "equipped": [
+     "acc1:dispatchers_headset",
+     "acc2:mixtape",
+     "acc3:search_locket",
+     "acc4:dog_tags",
+     "torso:menders_apron"
+    ],
+    "apronInPack": false,
+    "msg": "Equipped Mender's Apron (torso)."
+   }
+  },
+  {
+   "shot": "cv-4-worn"
+  },
+  {
+   "tap": "close pack",
+   "box": [
+    333,
+    115,
+    32,
+    32
+   ]
+  },
+  {
+   "tap": "Talk open",
+   "box": [
+    8,
+    696,
+    108,
+    44
+   ]
+  },
+  {
+   "tap": "target 0",
+   "box": [
+    120,
+    696,
+    108,
+    44
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 126,
+      "bottom": 500,
+      "h": 374
+     },
+     "msg": {
+      "y": 538,
+      "bottom": 642,
+      "h": 104
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": " 👤 Kennedy Simpson\n✕\nabout them",
+    "actions": [
+     "💬 Talk again (10 kcal)",
+     "🎁 Give food",
+     "🗣️ Ask for help",
+     "Actions…"
+    ],
+    "label": "person card open",
+    "ok": true
+   }
+  },
+  {
+   "shot": "cv-open-a-card"
+  },
+  {
+   "tap": "talk open",
+   "box": [
+    8,
+    696,
+    108,
+    44
+   ]
+  },
+  {
+   "convoWith": null
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "dlg:favor_requirements",
+     "t": "Why can’t I do this now?",
+     "dis": false
+    },
+    {
+     "cid": "dlg:commit",
+     "t": "\"I’ll come back to help.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 1,
+   "replies": [
+    {
+     "cid": "dlg:details",
+     "t": "\"Tell me why you need this.\"",
+     "dis": false
+    },
+    {
+     "cid": "dlg:cant",
+     "t": "\"I can’t right now.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 2,
+   "replies": [
+    {
+     "cid": "dlg:subject",
+     "t": "\"Can I ask you something else?\"",
+     "dis": false
+    },
+    {
+     "cid": "leave",
+     "t": "\"Actually — never mind.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 3,
+   "replies": [
+    {
+     "cid": "silence",
+     "t": "\"...\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 4,
+   "replies": [
+    {
+     "cid": "dlg:favor_requirements",
+     "t": "Why can’t I do this now?",
+     "dis": false
+    },
+    {
+     "cid": "dlg:commit",
+     "t": "\"I’ll come back to help.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 5,
+   "replies": [
+    {
+     "cid": "dlg:details",
+     "t": "\"Tell me why you need this.\"",
+     "dis": false
+    },
+    {
+     "cid": "dlg:cant",
+     "t": "\"I can’t right now.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 6,
+   "replies": [
+    {
+     "cid": "dlg:subject",
+     "t": "\"Can I ask you something else?\"",
+     "dis": false
+    },
+    {
+     "cid": "leave",
+     "t": "\"Actually — never mind.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 7,
+   "replies": [
+    {
+     "cid": "silence",
+     "t": "\"...\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 108,
+      "bottom": 482,
+      "h": 374
+     },
+     "msg": {
+      "y": 502,
+      "bottom": 642,
+      "h": 140
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "💬 Kennedy Simpson ▸\n✕\n\"About this wound — I hate to ask twice, but it's still open. Will you?\"",
+    "actions": [
+     "Why can’t I do this now?",
+     "\"I’ll come back to help.\"",
+     "More choices · 1/4 →"
+    ],
+    "label": "open reply visible",
+    "ok": true
+   }
+  },
+  {
+   "shot": "cv-5-open-reply"
+  },
+  {
+   "openFound": false,
+   "openLabel": null
+  },
+  {
+   "touches": [
+    {
+     "trusted": true,
+     "t": "Continue"
+    },
+    {
+     "trusted": true,
+     "t": "Talk ↖"
+    },
+    {
+     "trusted": true,
+     "t": "↗ Kennedy"
+    },
+    {
+     "trusted": true,
+     "t": "💬 Talk (10 kcal)"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 3/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 4/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 3/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 4/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "\"Actually — never mind.\""
+    },
+    {
+     "trusted": true,
+     "t": "🎒 Pack"
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": "Eat"
+    },
+    {
+     "trusted": true,
+     "t": "Wear"
+    },
+    {
+     "trusted": true,
+     "t": "✕"
+    },
+    {
+     "trusted": true,
+     "t": "Talk ↖"
+    },
+    {
+     "trusted": true,
+     "t": "↗ Kennedy"
+    },
+    {
+     "trusted": true,
+     "t": "💬 Talk again (10 kcal)"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 3/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 4/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 3/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 4/4 →"
+    }
+   ]
+  }
+ ],
+ "consoleErr": []
+}

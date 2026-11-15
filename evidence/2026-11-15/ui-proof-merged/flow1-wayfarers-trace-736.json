@@ -1,0 +1,1025 @@
+{
+ "flow": "wayfarers",
+ "H": 736,
+ "trace": [
+  {
+   "prep": {
+    "inside": true,
+    "day": 7,
+    "bearer": "gen_x4hmvev"
+   }
+  },
+  {
+   "prep2": {
+    "a": "wf_7_1",
+    "b": "wf_7_2",
+    "note": "PREPARED: day-7 arrived run, inside hall; spawned hungry_stranger + refugee_pair (quiet) as the scene; 10 wood logs added to pack for the Build shelter control"
+   }
+  },
+  {
+   "tap": "Continue",
+   "box": [
+    27,
+    490,
+    337,
+    59
+   ]
+  },
+  {
+   "s0": {
+    "day": 7,
+    "ticks": 0,
+    "kcal": 2200,
+    "inside": true,
+    "pos": [
+     4,
+     4
+    ],
+    "pantry": 47250,
+    "packFoodKcal": 1400,
+    "trustSum": 154,
+    "trustN": 12,
+    "roster": 12,
+    "housing": 12,
+    "room": 0,
+    "arrivals": [],
+    "wayfarers": [
+     {
+      "id": "wf_7_1",
+      "arch": "hungry_stranger",
+      "who": [
+       "Xavier Dubois"
+      ],
+      "choice": null
+     },
+     {
+      "id": "wf_7_2",
+      "arch": "refugee_pair",
+      "who": [
+       "Raj Patel",
+       "Hassan Ali"
+      ],
+      "choice": null
+     }
+    ],
+    "wood": 10,
+    "scroll": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     736,
+     736
+    ],
+    "rects": {
+     "board": {
+      "y": 92,
+      "bottom": 426,
+      "h": 334
+     },
+     "msg": {
+      "y": 430,
+      "bottom": 534,
+      "h": 104
+     },
+     "controls": {
+      "y": 538,
+      "bottom": 682,
+      "h": 144
+     },
+     "menu": {
+      "y": 686,
+      "bottom": 730,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "📓 Codex: Raj Patel and Hassan Ali came up the road (two refugees).",
+    "actions": [
+     "Talk ↖",
+     "Warm hands ↙"
+    ],
+    "label": "field",
+    "ok": true
+   }
+  },
+  {
+   "shot": "wf-0-field"
+  },
+  {
+   "tap": "Place",
+   "box": [
+    159,
+    686,
+    72,
+    44
+   ]
+  },
+  {
+   "wfCards": [
+    "🚶 A hungry stranger: Xavier Dubois (lawyer)\n\nShare a meal (~300 kcal)\nTake them in (the pantry cannot carry more mouths)\nTurn them away",
+    "🚶 Two refugees: Raj Patel (pharmacist) and Hassan Ali (butcher)\n\nShare a meal (~500 kcal)\nTake them both in (the pantry cannot carry more mouths)\nTurn them away"
+   ]
+  },
+  {
+   "swipe": "pair take-in",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "pair take-in",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "pair take-in",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "pair take-in",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "pair take-in",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "pair take-in",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "pair take-in",
+   "d": 119.7499771118164,
+   "container": "field-tool-body"
+  },
+  {
+   "revealed": "pair take-in",
+   "container": "field-tool-body"
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     736,
+     736
+    ],
+    "rects": {
+     "board": {
+      "y": 92,
+      "bottom": 426,
+      "h": 334
+     },
+     "msg": {
+      "y": 430,
+      "bottom": 534,
+      "h": 104
+     },
+     "controls": {
+      "y": 538,
+      "bottom": 682,
+      "h": 144
+     },
+     "menu": {
+      "y": 686,
+      "bottom": 730,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "📓 Codex: Raj Patel and Hassan Ali came up the road (two refugees).",
+    "actions": [
+     "Talk ↖",
+     "Warm hands ↙"
+    ],
+    "label": "Haven panel with wayfarers",
+    "ok": true
+   }
+  },
+  {
+   "shot": "wf-1-panel"
+  },
+  {
+   "tap": "Take them both in (refused?)",
+   "box": [
+    31,
+    170,
+    327,
+    84
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     736,
+     736
+    ],
+    "rects": {
+     "board": {
+      "y": 92,
+      "bottom": 426,
+      "h": 334
+     },
+     "msg": {
+      "y": 430,
+      "bottom": 534,
+      "h": 104
+     },
+     "controls": {
+      "y": 538,
+      "bottom": 682,
+      "h": 144
+     },
+     "menu": {
+      "y": 686,
+      "bottom": 730,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "No roof for 2 — Haven has room for 0. Build a shelter first.",
+    "actions": [
+     "Talk ↖",
+     "Warm hands ↙"
+    ],
+    "label": "after refused take-in",
+    "ok": true
+   }
+  },
+  {
+   "shot": "wf-2-refused"
+  },
+  {
+   "refused": {
+    "before1": {
+     "day": 7,
+     "ticks": 0,
+     "kcal": 2200,
+     "inside": true,
+     "pos": [
+      4,
+      4
+     ],
+     "pantry": 47250,
+     "packFoodKcal": 1400,
+     "trustSum": 154,
+     "trustN": 12,
+     "roster": 12,
+     "housing": 12,
+     "room": 0,
+     "arrivals": [],
+     "wayfarers": [
+      {
+       "id": "wf_7_1",
+       "arch": "hungry_stranger",
+       "who": [
+        "Xavier Dubois"
+       ],
+       "choice": null
+      },
+      {
+       "id": "wf_7_2",
+       "arch": "refugee_pair",
+       "who": [
+        "Raj Patel",
+        "Hassan Ali"
+       ],
+       "choice": null
+      }
+     ],
+     "wood": 10,
+     "scroll": [
+      0,
+      0
+     ]
+    },
+    "after1": {
+     "day": 7,
+     "ticks": 0,
+     "kcal": 2200,
+     "inside": true,
+     "pos": [
+      4,
+      4
+     ],
+     "pantry": 47250,
+     "packFoodKcal": 1400,
+     "trustSum": 154,
+     "trustN": 12,
+     "roster": 12,
+     "housing": 12,
+     "room": 0,
+     "arrivals": [],
+     "wayfarers": [
+      {
+       "id": "wf_7_1",
+       "arch": "hungry_stranger",
+       "who": [
+        "Xavier Dubois"
+       ],
+       "choice": null
+      },
+      {
+       "id": "wf_7_2",
+       "arch": "refugee_pair",
+       "who": [
+        "Raj Patel",
+        "Hassan Ali"
+       ],
+       "choice": null
+      }
+     ],
+     "wood": 10,
+     "scroll": [
+      0,
+      0
+     ]
+    },
+    "msg": "No roof for 2 — Haven has room for 0. Build a shelter first."
+   }
+  },
+  {
+   "placeWasOpen": false
+  },
+  {
+   "tap": "Place",
+   "box": [
+    159,
+    686,
+    72,
+    44
+   ]
+  },
+  {
+   "swipe": "meal",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "meal",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "meal",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "meal",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "meal",
+   "d": -82.91667175292969,
+   "container": "field-tool-body"
+  },
+  {
+   "revealed": "meal",
+   "container": "field-tool-body"
+  },
+  {
+   "mealLabel": "Share a meal (~300 kcal)"
+  },
+  {
+   "tap": "Share a meal",
+   "box": [
+    31,
+    175,
+    327,
+    59
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     736,
+     736
+    ],
+    "rects": {
+     "board": {
+      "y": 92,
+      "bottom": 426,
+      "h": 334
+     },
+     "msg": {
+      "y": 430,
+      "bottom": 534,
+      "h": 104
+     },
+     "controls": {
+      "y": 538,
+      "bottom": 682,
+      "h": 144
+     },
+     "menu": {
+      "y": 686,
+      "bottom": 730,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "🗺️ Xavier tells you about a hidden spring northeast of Haven, 3 tiles out. (Marked on your map.)",
+    "actions": [
+     "Talk ↖",
+     "Warm hands ↙"
+    ],
+    "label": "after meal",
+    "ok": true
+   }
+  },
+  {
+   "shot": "wf-3-meal"
+  },
+  {
+   "meal": {
+    "before2": {
+     "day": 7,
+     "ticks": 0,
+     "kcal": 2200,
+     "inside": true,
+     "pos": [
+      4,
+      4
+     ],
+     "pantry": 47250,
+     "packFoodKcal": 1400,
+     "trustSum": 154,
+     "trustN": 12,
+     "roster": 12,
+     "housing": 12,
+     "room": 0,
+     "arrivals": [],
+     "wayfarers": [
+      {
+       "id": "wf_7_1",
+       "arch": "hungry_stranger",
+       "who": [
+        "Xavier Dubois"
+       ],
+       "choice": null
+      },
+      {
+       "id": "wf_7_2",
+       "arch": "refugee_pair",
+       "who": [
+        "Raj Patel",
+        "Hassan Ali"
+       ],
+       "choice": null
+      }
+     ],
+     "wood": 10,
+     "scroll": [
+      0,
+      0
+     ]
+    },
+    "after2": {
+     "day": 7,
+     "ticks": 0,
+     "kcal": 2200,
+     "inside": true,
+     "pos": [
+      4,
+      4
+     ],
+     "pantry": 46950,
+     "packFoodKcal": 1400,
+     "trustSum": 180,
+     "trustN": 12,
+     "roster": 12,
+     "housing": 12,
+     "room": 0,
+     "arrivals": [],
+     "wayfarers": [
+      {
+       "id": "wf_7_1",
+       "arch": "hungry_stranger",
+       "who": [
+        "Xavier Dubois"
+       ],
+       "choice": "meal"
+      },
+      {
+       "id": "wf_7_2",
+       "arch": "refugee_pair",
+       "who": [
+        "Raj Patel",
+        "Hassan Ali"
+       ],
+       "choice": null
+      }
+     ],
+     "wood": 10,
+     "scroll": [
+      0,
+      0
+     ]
+    },
+    "msg": "🗺️ Xavier tells you about a hidden spring northeast of Haven, 3 tiles out. (Marked on your map.)",
+    "panelCards": [
+     "🚶 A hungry stranger: Xavier Dubois (lawyer) — fed, leaving in the morning",
+     "🚶 Two refugees: Raj Patel (pharmacist) and Hassan Ali (butcher)Share a meal (~500 kcal) Take them both in (the pantry cannot carry more mouths) Turn them away"
+    ]
+   }
+  },
+  {
+   "placeWasOpen": false
+  },
+  {
+   "tap": "Place",
+   "box": [
+    159,
+    686,
+    72,
+    44
+   ]
+  },
+  {
+   "swipe": "shelter",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "shelter",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "shelter",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "shelter",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "shelter",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "shelter",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "shelter",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "revealed": "shelter",
+   "container": "field-tool-body"
+  },
+  {
+   "tap": "Build shelter",
+   "box": [
+    31,
+    282,
+    327,
+    59
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     736,
+     736
+    ],
+    "rects": {
+     "board": {
+      "y": 92,
+      "bottom": 426,
+      "h": 334
+     },
+     "msg": {
+      "y": 430,
+      "bottom": 534,
+      "h": 104
+     },
+     "controls": {
+      "y": 538,
+      "bottom": 682,
+      "h": 144
+     },
+     "menu": {
+      "y": 686,
+      "bottom": 730,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "📓 Codex: Built shelter. Housing 14.",
+    "actions": [
+     "Talk ↖",
+     "Warm hands ↙"
+    ],
+    "label": "after shelter",
+    "ok": true
+   }
+  },
+  {
+   "afterShelter": {
+    "day": 7,
+    "ticks": 0,
+    "kcal": 2200,
+    "inside": true,
+    "pos": [
+     4,
+     4
+    ],
+    "pantry": 46950,
+    "packFoodKcal": 1400,
+    "trustSum": 180,
+    "trustN": 12,
+    "roster": 12,
+    "housing": 14,
+    "room": 2,
+    "arrivals": [],
+    "wayfarers": [
+     {
+      "id": "wf_7_1",
+      "arch": "hungry_stranger",
+      "who": [
+       "Xavier Dubois"
+      ],
+      "choice": "meal"
+     },
+     {
+      "id": "wf_7_2",
+      "arch": "refugee_pair",
+      "who": [
+       "Raj Patel",
+       "Hassan Ali"
+      ],
+      "choice": null
+     }
+    ],
+    "wood": 0,
+    "scroll": [
+     0,
+     0
+    ]
+   },
+   "msg": "📓 Codex: Built shelter. Housing 14."
+  },
+  {
+   "placeWasOpen": false
+  },
+  {
+   "tap": "Place",
+   "box": [
+    159,
+    686,
+    72,
+    44
+   ]
+  },
+  {
+   "swipe": "pair take-in 2",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "pair take-in 2",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "pair take-in 2",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "pair take-in 2",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "pair take-in 2",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "revealed": "pair take-in 2",
+   "container": "field-tool-body"
+  },
+  {
+   "takeinLabel": "Take them both in (the pantry cannot carry more mouths)"
+  },
+  {
+   "tap": "Take them both in",
+   "box": [
+    31,
+    231,
+    327,
+    84
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     736,
+     736
+    ],
+    "rects": {
+     "board": {
+      "y": 92,
+      "bottom": 426,
+      "h": 334
+     },
+     "msg": {
+      "y": 430,
+      "bottom": 534,
+      "h": 104
+     },
+     "controls": {
+      "y": 538,
+      "bottom": 682,
+      "h": 144
+     },
+     "menu": {
+      "y": 686,
+      "bottom": 730,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "🚶 Raj Patel walks in — pack light, eyes wide. Haven grows by one. (14 souls.)",
+    "actions": [
+     "Talk ↖",
+     "Warm hands ↙"
+    ],
+    "label": "after take-in",
+    "ok": true
+   }
+  },
+  {
+   "shot": "wf-4-takein"
+  },
+  {
+   "takein": {
+    "before3": {
+     "day": 7,
+     "ticks": 0,
+     "kcal": 2200,
+     "inside": true,
+     "pos": [
+      4,
+      4
+     ],
+     "pantry": 46950,
+     "packFoodKcal": 1400,
+     "trustSum": 180,
+     "trustN": 12,
+     "roster": 12,
+     "housing": 14,
+     "room": 2,
+     "arrivals": [],
+     "wayfarers": [
+      {
+       "id": "wf_7_1",
+       "arch": "hungry_stranger",
+       "who": [
+        "Xavier Dubois"
+       ],
+       "choice": "meal"
+      },
+      {
+       "id": "wf_7_2",
+       "arch": "refugee_pair",
+       "who": [
+        "Raj Patel",
+        "Hassan Ali"
+       ],
+       "choice": null
+      }
+     ],
+     "wood": 0,
+     "scroll": [
+      0,
+      0
+     ]
+    },
+    "after3": {
+     "day": 7,
+     "ticks": 0,
+     "kcal": 2200,
+     "inside": true,
+     "pos": [
+      4,
+      4
+     ],
+     "pantry": 46950,
+     "packFoodKcal": 1400,
+     "trustSum": 220,
+     "trustN": 14,
+     "roster": 14,
+     "housing": 14,
+     "room": 0,
+     "arrivals": [],
+     "wayfarers": [
+      {
+       "id": "wf_7_1",
+       "arch": "hungry_stranger",
+       "who": [
+        "Xavier Dubois"
+       ],
+       "choice": "meal"
+      }
+     ],
+     "wood": 0,
+     "scroll": [
+      0,
+      0
+     ]
+    },
+    "msg": "🚶 Raj Patel walks in — pack light, eyes wide. Haven grows by one. (14 souls.)"
+   }
+  },
+  {
+   "touches": [
+    {
+     "trusted": true,
+     "t": "Continue"
+    },
+    {
+     "trusted": true,
+     "t": "Place"
+    },
+    {
+     "trusted": true,
+     "t": "👁 Haven · Havenhome▾ details"
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": "Give all"
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": "Take them in (the pantry canno"
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": "Take them both in (the pantry "
+    },
+    {
+     "trusted": true,
+     "t": "Place"
+    },
+    {
+     "trusted": true,
+     "t": "👁 Haven · Havenhome▾ details"
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": "Take them in (the pantry canno"
+    },
+    {
+     "trusted": true,
+     "t": "Share a meal (~300 kcal)"
+    },
+    {
+     "trusted": true,
+     "t": "Place"
+    },
+    {
+     "trusted": true,
+     "t": "👁 Haven · Havenhome▾ details"
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": "📍 Caches"
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": "🔨 Build shelter (+2, 10 wood)"
+    },
+    {
+     "trusted": true,
+     "t": "Place"
+    },
+    {
+     "trusted": true,
+     "t": "👁 Haven · Havenhome▾ details"
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": "Take them both in (the pantry "
+    }
+   ]
+  }
+ ],
+ "consoleErr": []
+}
