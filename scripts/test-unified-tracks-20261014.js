@@ -250,7 +250,10 @@ function resetPlayer(Game) {
     // 2026-11-14 (villager build brain asks "can I use it?"): the sheet has always been drawn from the
     // next 6 unheld kit entries (godpath.js kitSheet); the villager used to take one of the first 3 by score and
     // now takes the one a villager can actually use (green_thumb on this seed). Changed on purpose; re-measured.
-    T.ok('post-arrival: the pending sheet fires (one of the next 6 field abilities, and one a villager can use)', v.npcAbilities[vc].length === 1 && DATA.kits.field.slice(0, 6).includes(v.npcAbilities[vc][0]) && !!Game.villagerAbilityUsable(v.npcAbilities[vc][0]), (v.npcAbilities[vc] || []).join(','));
+    // MERGED 2026-11-14 (real draft + villager build brain): the sheet is now drawn from every track's kit
+    // (godpath.js draftSheet), so the pick is no longer bound to the field kit's window; it must be one
+    // magic ability from some kit, and one a villager can use (stoke on this seed). Changed on purpose.
+    T.ok('post-arrival: the pending sheet fires (one magic ability from the draft pool, and one a villager can use)', v.npcAbilities[vc].length === 1 && Object.values(DATA.kits).some(k => k.includes(v.npcAbilities[vc][0])) && !Game.isSkillLane(v.npcAbilities[vc][0]) && !!Game.villagerAbilityUsable(v.npcAbilities[vc][0]), (v.npcAbilities[vc] || []).join(','));
     T.ok('the dead earn nothing', (() => { const vp = Game.vpOf(vc); vp.dead = true; const r = Game.villagerGainXP(vc, 'field', 5, 'test'); vp.dead = false; return r === 0; })());
   }
 
