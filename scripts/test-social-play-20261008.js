@@ -307,6 +307,38 @@ for (const rid of den) {
   }
 }
 const seenOutcomes = new Set(Object.values(outcomes));
+// SECOND COAT (2026-11-15): every denizen wears TWO borrowed coats
+// (occupation and origin). The confession roll is Math.random against a
+// motive/trust/evidence chance, so five draws can all land 'confessed' on
+// an unlucky stream (this seed after unrelated RNG drift: five
+// confessions; 24-seed sweep: confess rate 68% branch vs 64% master, same
+// code). "Drive the wheel until deflect AND hostile branches land": when
+// only one branch has shown, press the coat still on, each in a fresh
+// sitting (startConvo resets the one-confession-per-sitting guard, so no
+// deflection is manufactured by the guard), same watch-first rule.
+if (seenOutcomes.size < 2) {
+  note('   only one branch so far — pressing the coats still on.');
+  for (const rid of den) {
+    if (seenOutcomes.size >= 2) break;
+    const lies = Game.npcLies(rid) || {};
+    if (!['occupation', 'origin'].some(f => lies[f] && !lies[f].confessed)) continue;
+    let doubtId = null;
+    for (let i = 0; i < 8 && !doubtId; i++) {
+      // the doubt about the coat still ON (a stale doubt about the confessed
+      // field would only say "that one's told already", which is no branch)
+      try { const r = Game.observePerson(rid); drain(); scanLeaks('observe2'); if (r && r.found) { const live = Game.npcLies(rid) || {}; const ds = (Game.state.codex.doubts || []).filter(d => d.vid === rid && !d.resolved && d.field && live[d.field] && !live[d.field].confessed); if (ds.length) doubtId = ds[ds.length - 1].id; } } catch (e) {}
+    }
+    if (!doubtId) { note(`   ${nm(rid)}: no second tell earned.`); continue; }
+    Game.startConvo(rid); drain();
+    const r = Game.confrontDoubt(rid, doubtId);
+    drain(); scanLeaks('confront2');
+    Game.endConvo(rid, 'left'); drain();
+    note(`   ${nm(rid)} (second coat) → ${r && r.outcome}`);
+    ok(`${nm(rid)}: second confrontation lands a legal outcome`, ['confessed', 'deflected', 'attacked', 'cleared', 'already-confessed'].includes(r && r.outcome), r && r.outcome);
+    // only a person's own response counts as a branch here
+    if (r && ['confessed', 'deflected', 'attacked'].includes(r.outcome)) seenOutcomes.add(r.outcome);
+  }
+}
 note(`   branches hit: ${[...seenOutcomes].join(', ')}`);
 ok('liars: more than one branch of human behavior seen', seenOutcomes.size >= 2, [...seenOutcomes].join(','));
 ok('knowledge gate: no unconfessed truth spoken anywhere', leakHits.length === 0, leakHits.slice(0, 3).join(' ‖ ') || 'clean');
