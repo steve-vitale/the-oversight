@@ -18290,12 +18290,17 @@
         const entry = (Game.combatBarAbilityActions ? Game.combatBarAbilityActions() : [])
           .find(e => e.aid === aid && e.act === act);
         if (entry && entry.needsTarget) {
-          const list = tf.fighters.filter(x => (x.kind === 'monster' || x.kind === 'hostile') && x.alive && !x.fled)
-            .sort((x, y) => (x.hp || 0) - (y.hp || 0));
-          if (!list.length) return;
+          // TARGETING (2026-11-14): the legal targets (foes, allies or
+          // tiles) come from the game, already in picker shape. One
+          // choice needs no extra tap; none falls through so the action
+          // says why itself. Same picker as Shove/Bind/Goad: no new view.
+          const tc = Game.abilityTargetChoices ? Game.abilityTargetChoices(aid, act) : { choices: [] };
+          const list = tc.choices || [];
           if (list.length === 1) { Game.useAbility(aid, act, list[0].key); rerender(); return; }
-          enterTargeting({ prompt: '👁 Stare down which?', targets: monsterTargets(list), onPick: (t) => { Game.useAbility(aid, act, t.key); rerender(); } });
-          return;
+          if (list.length > 1) {
+            enterTargeting({ prompt: `⚡ ${entry.name}: ${tc.type === 'tile' ? 'where?' : tc.type === 'ally' ? 'on whom?' : 'which?'}`, targets: list, onPick: (t) => { Game.useAbility(aid, act, t.key); rerender(); } });
+            return;
+          }
         }
         Game.useAbility(aid, act); rerender();
       };

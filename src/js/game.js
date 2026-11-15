@@ -9623,6 +9623,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
         if (cx && !cx.recipes) cx.recipes = {};
       } catch (e) {}
+      // EVOLUTION COPIES (2026-11-14): a held evolution carries a copy of its
+      // modifiers; bring it back to today's data so an evolution that became
+      // a triggered behaviour does not keep its old flat multiplier as well.
+      try { this.syncEvolutionCopies(); } catch (e) { console.warn('[evolutions] syncEvolutionCopies: ' + (e && e.message)); }
       // ALIEN CODEX RE-GATE (break-it persistence 2026-10-11 r10): saves
       // written before 2026-10-10 carry codex.aliens entries whose name was
       // stored UNGATED (apCodexEntry used to write p.name outright - "the
@@ -17122,11 +17126,46 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // the strike's resistance lookup reads this; without it every weapon
         // resolved as physical and Searcaster's energy type never applied.
         damageType: w.damageType || 'physical',
+        // WEAPON IDENTITY (2026-11-14): what the weapon does beyond its
+        // bonus. triggers ride the trigger bus (engine/triggers.js weapon
+        // source read w.triggers, a field this view never returned, so no
+        // weapon trigger could fire); ignoresCover is read by the strike's
+        // cover rule (tbShotCover), silent by the hunt (encounters.js).
+        triggers: Array.isArray(w.triggers) ? w.triggers : null,
+        ignoresCover: !!w.ignoresCover,
+        silent: !!w.silent,
         unarmed: false,
         itemId: wslot.itemId || null,
         item: wslot, // the equipped instance (alien reveal flags live here)
         def: def || null,
       };
+    },
+
+    // tbShotCover(p, t, w): is there cover between shooter p and target t
+    // for weapon view w? -> null (melee, adjacent, or a clear line to any
+    // tile of the target's body), 'covered', or 'ignored' (cover is there
+    // and the weapon's ignoresCover passes it).
+    tbShotCover(p, t, w) {
+      if (!p || !t || !w || w.type !== 'ranged') return null;
+      if (this.fighterDistTo(t, p.mx, p.my) <= 1) return null;
+      // canSee's own line walk, without its 9x9 bound (a fight grid can be 12).
+      const line = (bx, by) => {
+        let x0 = p.mx, y0 = p.my, guard = 0;
+        const dx = Math.abs(bx - x0), dy = Math.abs(by - y0);
+        const sx = x0 < bx ? 1 : -1, sy = y0 < by ? 1 : -1;
+        let err = dx - dy;
+        while (!(x0 === bx && y0 === by) && guard++ < 40) {
+          const e2 = 2 * err;
+          if (e2 > -dy) { err -= dy; x0 += sx; }
+          if (e2 < dx) { err += dx; y0 += sy; }
+          if (x0 === bx && y0 === by) break;
+          if (this.sightBlocked(x0, y0)) return false;
+        }
+        return true;
+      };
+      const clear = this.fighterTiles(t).some(([x, y]) => line(x, y));
+      if (clear) return null;
+      return w.ignoresCover ? 'ignored' : 'covered';
     },
 
     // ammoCount / spendAmmo: ranged weapons eat stones and arrows.
@@ -26592,6 +26631,37 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     hasEvoFlag(flag) {
       const s = this.state.scholar;
       return !!((s.evoFlags || {})[flag]);
+    },
+    // syncEvolutionCopies(): chooseEvolution COPIES an evolution's modifiers
+    // and flags onto the held ability, and the copy is what the modifier
+    // pipeline reads (engine/modifiers.js). When an evolution's data trades a
+    // flat multiplier for a triggered behaviour, a save that already holds it
+    // kept the old multiplier AND gained the new trigger (the bus reads data).
+    // Called on load: every held evolution's copy is brought back to what
+    // the data says today. Unknown evolution ids are left alone. Returns how
+    // many abilities changed.
+    syncEvolutionCopies() {
+      const s = (this.state || {}).scholar;
+      if (!s) return 0;
+      const defs = ((this.data || {}).evolutions || {}).evolutions || [];
+      let n = 0;
+      for (const ab of (s.abilities || []).concat(s.backgroundAbilities || [])) {
+        const evo = (ab && typeof ab === 'object') ? ab.evolution : null;
+        if (!evo || !evo.id) continue;
+        const def = defs.find(e => e.id === evo.id);
+        if (!def) continue;
+        const mods = JSON.stringify(def.modifiers || []), flags = JSON.stringify(def.flags || []);
+        if (JSON.stringify(evo.modifiers || []) === mods && JSON.stringify(evo.flags || []) === flags) continue;
+        evo.modifiers = JSON.parse(mods);
+        evo.flags = JSON.parse(flags);
+        // flags this evolution set and its data no longer lists are withdrawn
+        for (const f of Object.keys(s.evoFlags || {})) {
+          if (s.evoFlags[f] === evo.id && !(def.flags || []).includes(f)) delete s.evoFlags[f];
+        }
+        this.applyEvolutionFlags(ab);
+        n++;
+      }
+      return n;
     },
     // loseAbilityXP: unwind XP granted for a gift the player took back (miser
     // break-it 2026-10-08). Eats current-level XP first; excess drops levels
@@ -38261,6 +38331,21 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return true;
       }
       let d = S.combat.roll([10, 16]) + w.bonus;
+      // COVER (weapon identity 2026-11-14): a ranged shot at something you
+      // have no clear line to (a tree, wall or tent stands between: the
+      // same canSee the monsters' aggro uses) lands half. Step to a clear
+      // line, or carry a weapon whose data says ignoresCover (Phase Sling).
+      // Melee and reach weapons are untouched. Draws no RNG.
+      try {
+        const _cov = this.tbShotCover(p, t, w);
+        if (_cov === 'covered') {
+          d = Math.max(1, Math.ceil(d / 2));
+          this.say(`(No clear line: your shot clips cover on the way. Half of it lands. Move for a clean angle.)`);
+        } else if (_cov === 'ignored' && !f._coverIgnoredTold) {
+          f._coverIgnoredTold = true;
+          this.say(`(The ${w.name} does not care what stands between you. The shot passes through cover as if it were fog.)`);
+        }
+      } catch (e) { console.warn('[weapon] cover', e); }
       // WEAPON AUDIO (Steve 2026-10-12): the swing commits here — whoosh placeholder.
       try { this.audioEvent('weaponSwing', {}); } catch (e) {}
       // TRUE SWING (passive): your strikes land cleaner.
@@ -38379,6 +38464,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // meant permanent armor-piercing on every later strike.
         let ignoreArmor = false;
         try { ignoreArmor = !!this.state.scholar.ignoreArmorNext; this.state.scholar.ignoreArmorNext = false; } catch (e) {}
+        // PHASE BLADE (weapon identity 2026-11-14): weapon.ignoresArmor was
+        // read only by the turtle-bunker rule in tbDamage; a Phase Blade
+        // still lost its swing to every other hide. The card says "ignores
+        // armor", so the flat armor reduction no longer applies to it.
+        const _wIgnores = !!(w.def && w.def.weapon && w.def.weapon.ignoresArmor);
+        if (_wIgnores) ignoreArmor = true;
         // FLIPPED (speedbump, Steve 2026-10-08): upside down — the shell
         // isn't between you and the soft parts. Armor doesn't apply.
         const flippedTurtle = this.turtleIs(t) && (t.turtleFlipped || 0) > 0;
@@ -38398,7 +38489,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           d -= absorbed;
           if (absorbed > 0) this.say(`(${tName}'s hide absorbs ${absorbed}.)`);
         } else if (ignoreArmor && wType === 'physical' && mdef.armor > 0) {
-          this.say(`(${tName}'s hide might as well not be there. (Dead Aim — armor ignored.))`);
+          this.say(`(${tName}'s hide might as well not be there. (${_wIgnores ? w.name : 'Dead Aim'} — armor ignored.))`);
         }
         // Resistances: percentage reduction per type (negative = vulnerability)
         let res = (mdef.resistances || {})[wType] || 0;
@@ -41053,12 +41144,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // Automatic actions are excluded: the engine itself says they are
     // not tappable buttons. Legacy activatables carry no combat
     // context and are excluded too — the bar surfaces data-driven
-    // combat actions only. needsTarget is true exactly for
-    // intimidating_presence.stare_down: every other combat impl
-    // resolves a default target (nearest in range, first live, first
-    // two, loudest) when none is passed, verified against the IMPLS
-    // map; stare_down refuses targetless. No cost changes, no new
-    // actions, no gate changes.
+    // combat actions only. TARGETING (2026-11-14): each entry carries
+    // the action's declared target type from abilities.json (self |
+    // foe | ally | tile | none); needsTarget is true for foe / ally /
+    // tile, and the bar then asks Game.abilityTargetChoices() whom or
+    // where (one legal choice: no extra tap). Impls still resolve a
+    // default when no target is passed, so villager and bot callers
+    // keep working. No cost changes, no gate changes.
     combatBarAbilityActions() {
       const COVERED = {
         'scream_cheese.scream': true, 'shoulder_check.shove': true,
@@ -41082,7 +41174,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           aid: e.abilityId, act: e.actionId, name: e.name || e.actionId,
           kcal: (e.cost && e.cost.kcal) || 0,
           ok: !!e.available, why: e.why || null,
-          needsTarget: key === 'intimidating_presence.stare_down',
+          target: e.target || 'none',
+          needsTarget: e.target === 'foe' || e.target === 'ally' || e.target === 'tile',
         });
       }
       return out;

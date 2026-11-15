@@ -5,6 +5,10 @@
     "recognize": {
       "minAbilities": 3
     },
+    "_aspirant": "Godhood felt earlier (2026-11-14). A recognised class holds a reduced form of its path's god verb: it wakes once a day (for the whole of that day's first fight, or for one use of a day verb) and burns costMult times the food. Actions marked ascendedOnly stay with the god. Contest, army and dawn scales stay with the ascended. Ascension lifts every limit. The Table never reads any of it.",
+    "aspirant": {
+      "costMult": 1.5
+    },
     "_capstone": "Ascension: recognised class on this path + its subclass payoff held + abilitiesNeeded abilities of the path (payoff included) + the deed: day >= minDay AND a discovered synergy that uses an ability of this path (or one of god.deedSynergies; the Relay office counts for the Socialite). An authored god.deed replaces the legacy deed proxies for that god. The capstone item is the System's gift at the ceremony, not a gate. THE LIVED-IN DEED (godpath-buff 2026-10-14): the class named on this path and held deedClassDays days also completes the deed (the build was played, not assembled on the day; 0 = off).",
     "capstone": {
       "abilitiesNeeded": 4,
@@ -924,6 +928,7 @@
             {
               "id": "name_price",
               "name": "Name Your Price",
+              "ascendedOnly": true,
               "context": "explore",
               "cost": {
                 "kcal": 40

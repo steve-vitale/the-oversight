@@ -2361,6 +2361,14 @@
     var awarePen = 1 - Math.min(0.5, (a.aware || 0) * 0.5);
     // winded prey barely dodges.
     if (a.pstate === 'winded') awarePen = 1.25;
+    // SILENT WEAPONS (weapon identity 2026-11-14): items.json weapon.silent
+    // (sling, starfall bow, apex bow) was authored and never read. From two
+    // tiles or more the animal cannot hear the release: its awareness does
+    // not spoil your first shot of the encounter, and if that shot misses
+    // it does not bolt (see the miss branches below). One second chance an
+    // encounter; after that a silent weapon hunts like any other.
+    var silentShot = !!(w && w.silent && dist >= 2 && !a._silentShotUsed && a.pstate !== 'winded');
+    if (silentShot && awarePen < 1) awarePen = 1;
     // CLEAN SHOT (hunter wiring 2026-10-07): patient_aim's "Line Up Clean Shot"
     // armed a flag nothing consumed — you paid 20 min + 15 kcal for nothing.
     // Now it steadies this strike: +0.25, in the same family as the tracker
@@ -2596,6 +2604,16 @@
         this.state.codex.animalEncounters = this.state.codex.animalEncounters || {};
         this.state.codex.animalEncounters[a.id] = (this.state.codex.animalEncounters[a.id] || 0) + 1;
       } catch (e) {}
+      this.encScholarDeathGate('the ' + (animal.name || 'hunt'));
+      return true;
+    }
+    if (silentShot && this.state.scholar.animal === a && !this.encNeverBolt(animal.behavior || '')) {
+      // A silent miss from range: nothing to hear, so nothing to run from.
+      // It stays where it is, a little warier, and you get one more shot.
+      a._silentShotUsed = true;
+      a.aware = Math.min(1, (a.aware || 0) + 0.2);
+      this.feedback('Missed. The ' + wname + ' made no sound: ' + label + ' lifts its head, finds nothing, and stays. One more shot before it works out where you are. (-100 kcal)');
+      this.encHuntPracticed('strike');
       this.encScholarDeathGate('the ' + (animal.name || 'hunt'));
       return true;
     }

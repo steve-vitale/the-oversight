@@ -168,7 +168,7 @@
   }
  },
  {
-  "baseEffect": "Melee +8. +15% cooking yield (proper prep)",
+  "baseEffect": "Melee +8. +15% cooking yield (proper prep). Knife: a strike on a foe that is stunned, rooted, bound, blinded or hesitating opens a bleeding wound.",
   "class": "tool",
   "flavor": "Eleven years of mornings. The edge is a meditation.",
   "id": "chefs_knife",
@@ -187,7 +187,26 @@
   "weapon": {
    "bonus": 8,
    "type": "melee",
-   "range": 1
+   "range": 1,
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe",
+      "targetIs": "controlled"
+     },
+     "do": [
+      {
+       "op": "status",
+       "id": "bleed",
+       "to": "target",
+       "source": "the knife found the gap"
+      }
+     ],
+     "say": "{target} cannot guard itself. The {name} goes in where it likes and leaves a wound open."
+    }
+   ]
   },
   "findable": true,
   "findContext": "ruins"
@@ -491,11 +510,33 @@
  {
   "id": "sharpened_stick",
   "name": "Sharpened stick",
+  "baseEffect": "Melee +5. Spear: if you did not move this turn, the first foe to hit you from within 2 tiles each turn takes 6 first.",
   "weapon": {
    "bonus": 5,
    "type": "melee",
    "range": 1,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onIncoming",
+     "if": {
+      "role": "self",
+      "selfUnmoved": true,
+      "targetKind": "foe",
+      "maxDist": 2,
+      "oncePerTurn": true
+     },
+     "do": [
+      {
+       "op": "damage",
+       "amount": 6,
+       "to": "target",
+       "label": "the set spear"
+      }
+     ],
+     "say": "You held your ground, so {target} comes in onto the point of the {name} first."
+    }
+   ]
   },
   "materials": {
    "stick": 1
@@ -508,11 +549,31 @@
  {
   "id": "stone_knife",
   "name": "Stone knife",
+  "baseEffect": "Melee +12. Knife: a strike on a foe that is stunned, rooted, bound, blinded or hesitating opens a bleeding wound.",
   "weapon": {
    "bonus": 12,
    "type": "melee",
    "range": 1,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe",
+      "targetIs": "controlled"
+     },
+     "do": [
+      {
+       "op": "status",
+       "id": "bleed",
+       "to": "target",
+       "source": "the knife found the gap"
+      }
+     ],
+     "say": "{target} cannot guard itself. The {name} goes in where it likes and leaves a wound open."
+    }
+   ]
   },
   "materials": {
    "stone": 1,
@@ -529,11 +590,33 @@
  {
   "id": "hunting_spear",
   "name": "Hunting spear",
+  "baseEffect": "Melee +30, reach 2. Spear: if you did not move this turn, a foe that hits you from within 2 tiles takes 14 first.",
   "weapon": {
    "bonus": 30,
    "type": "melee",
    "range": 2,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onIncoming",
+     "if": {
+      "role": "self",
+      "selfUnmoved": true,
+      "targetKind": "foe",
+      "maxDist": 2,
+      "oncePerTurn": true
+     },
+     "do": [
+      {
+       "op": "damage",
+       "amount": 14,
+       "to": "target",
+       "label": "the set spear"
+      }
+     ],
+     "say": "You held your ground, so {target} comes in onto the point of the {name} first."
+    }
+   ]
   },
   "materials": {
    "stick": 1,
@@ -547,11 +630,31 @@
  {
   "id": "kitchen_knife",
   "name": "Kitchen knife",
+  "baseEffect": "Melee +8. Knife: a strike on a foe that is stunned, rooted, bound, blinded or hesitating opens a bleeding wound.",
   "weapon": {
    "bonus": 8,
    "type": "melee",
    "range": 1,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe",
+      "targetIs": "controlled"
+     },
+     "do": [
+      {
+       "op": "status",
+       "id": "bleed",
+       "to": "target",
+       "source": "the knife found the gap"
+      }
+     ],
+     "say": "{target} cannot guard itself. The {name} goes in where it likes and leaves a wound open."
+    }
+   ]
   },
   "findable": true,
   "class": "weapon",
@@ -610,13 +713,34 @@
   "name": "Sling",
   "class": "weapon",
   "flavor": "Two cords and a pouch. David's technology, still working.",
-  "baseEffect": "Ranged. Bonus +8. Quiet.",
+  "baseEffect": "Ranged. Bonus +8. Quiet: your first miss from range does not spook prey. Sling: a hit from 3 or more tiles slows the target.",
   "weapon": {
    "bonus": 8,
    "type": "ranged",
    "range": 4,
    "ammo": "stone",
-   "damageType": "physical"
+   "damageType": "physical",
+   "silent": true,
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe",
+      "minDist": 3
+     },
+     "do": [
+      {
+       "op": "status",
+       "id": "slow",
+       "to": "target",
+       "unique": true,
+       "source": "a stone to the leg"
+      }
+     ],
+     "say": "The stone takes {target} in the leg from range. It comes on slower."
+    }
+   ]
   },
   "materials": {
    "vine": 1,
@@ -641,12 +765,33 @@
   "name": "Fire-hardened spear",
   "class": "weapon",
   "flavor": "The tip is black and hard as iron. Fire did half the work.",
-  "baseEffect": "Melee. Bonus +15.",
+  "baseEffect": "Melee. Bonus +15, reach 2. Spear: if you did not move this turn, a foe that hits you from within 2 tiles takes 10 first.",
   "weapon": {
    "bonus": 15,
    "type": "melee",
    "range": 2,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onIncoming",
+     "if": {
+      "role": "self",
+      "selfUnmoved": true,
+      "targetKind": "foe",
+      "maxDist": 2,
+      "oncePerTurn": true
+     },
+     "do": [
+      {
+       "op": "damage",
+       "amount": 10,
+       "to": "target",
+       "label": "the set spear"
+      }
+     ],
+     "say": "You held your ground, so {target} comes in onto the point of the {name} first."
+    }
+   ]
   },
   "materials": {
    "stick": 1
@@ -669,12 +814,30 @@
   "name": "Hatchet",
   "class": "weapon",
   "flavor": "Chops wood. Chops other things. The edge doesn't judge.",
-  "baseEffect": "Melee. Bonus +15. Also a tool.",
+  "baseEffect": "Melee. Bonus +15. Also a tool. Axe: a killing strike carries on into every foe beside the one that fell, for half.",
   "weapon": {
    "bonus": 15,
    "type": "melee",
    "range": 1,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onKill",
+     "if": {
+      "strike": true,
+      "targetKind": "foe"
+     },
+     "do": [
+      {
+       "op": "damage",
+       "pct": 0.5,
+       "to": "foesNearTarget",
+       "label": "the follow-through"
+      }
+     ],
+     "say": "The {name} does not stop at one. The swing carries on into whatever stood beside it."
+    }
+   ]
   },
   "findable": true,
   "bondThresholds": [
@@ -697,12 +860,30 @@
   "name": "Machete",
   "class": "weapon",
   "flavor": "Clears brush. Clears problems. Still has the price sticker.",
-  "baseEffect": "Melee. Bonus +35.",
+  "baseEffect": "Melee. Bonus +35. Blade: a killing strike carries on into every foe beside the one that fell, for half.",
   "weapon": {
    "bonus": 35,
    "type": "melee",
    "range": 1,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onKill",
+     "if": {
+      "strike": true,
+      "targetKind": "foe"
+     },
+     "do": [
+      {
+       "op": "damage",
+       "pct": 0.5,
+       "to": "foesNearTarget",
+       "label": "the follow-through"
+      }
+     ],
+     "say": "The {name} does not stop at one. The swing carries on into whatever stood beside it."
+    }
+   ]
   },
   "findable": true,
   "bondThresholds": [
@@ -726,13 +907,32 @@
   "name": "Crude bow",
   "class": "weapon",
   "flavor": "Bent stick, twisted cord. The arrows are straighter than the bow.",
-  "baseEffect": "Ranged. Bonus +18.",
+  "baseEffect": "Ranged. Bonus +18. Bow: once a fight, if you have not moved this turn, your arrow breaks the wind-up of the foe it hits.",
   "weapon": {
    "bonus": 18,
    "type": "ranged",
    "range": 5,
    "ammo": "arrow",
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe",
+      "selfUnmoved": true,
+      "targetIs": "winding",
+      "oncePerFight": true
+     },
+     "do": [
+      {
+       "op": "interrupt",
+       "to": "target"
+      }
+     ],
+     "say": "You had not moved, and the arrow was already on its way: {target} loses what it was winding up."
+    }
+   ]
   },
   "materials": {
    "stick": 1,
@@ -1012,12 +1212,28 @@
   "name": "Crowbar",
   "class": "weapon",
   "flavor": "Opens doors. Opens cans. Opens arguments.",
-  "baseEffect": "Melee. Bonus +12. Pries things open.",
+  "baseEffect": "Melee. Bonus +12. Pries things open: +40% against armored monsters.",
   "weapon": {
    "bonus": 12,
    "type": "melee",
    "range": 1,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onStrike",
+     "if": {
+      "targetKind": "foe",
+      "targetIs": "armored"
+     },
+     "do": [
+      {
+       "op": "mult",
+       "value": 1.4
+      }
+     ],
+     "say": "You get the bar under a plate and lean. The {name} pries {target} open."
+    }
+   ]
   },
   "findable": true,
   "bondThresholds": [
@@ -1268,8 +1484,8 @@
   "flavor": "A spear the System assembled from a fence post, a kitchen knife, and total confidence. It works. Nobody is more surprised than the System.",
   "kg": 0.9,
   "findable": false,
-  "weapon": {"bonus": 25, "type": "melee", "range": 2, "damageType": "physical"},
-  "baseEffect": "Melee. Bonus +25."
+  "weapon": {"bonus": 25, "type": "melee", "range": 2, "damageType": "physical", "triggers": [{"on":"onIncoming","if":{"role":"self","selfUnmoved":true,"targetKind":"foe","maxDist":2,"oncePerTurn":true},"do":[{"op":"damage","amount":14,"to":"target","label":"the set spear"}],"say":"You held your ground, so {target} comes in onto the point of the {name} first."}]},
+  "baseEffect": "Melee. Bonus +25, reach 2. Spear: if you did not move this turn, a foe that hits you from within 2 tiles takes 14 first."
  },
  {
   "id": "apology_padding",
@@ -1346,9 +1562,29 @@
    "bonus": 45,
    "type": "melee",
    "range": 1,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe",
+      "targetIs": "controlled"
+     },
+     "do": [
+      {
+       "op": "status",
+       "id": "bleed",
+       "to": "target",
+       "source": "the knife found the gap",
+       "stacks": 2
+      }
+     ],
+     "say": "{target} cannot guard itself. The {name} goes in where it likes and leaves a wound open."
+    }
+   ]
   },
-  "baseEffect": "+45 melee (range 1)"
+  "baseEffect": "+45 melee (range 1). Knife: a strike on a foe that is stunned, rooted, bound, blinded or hesitating opens two bleeding wounds."
  },
  {
   "id": "medfoam_canister",
@@ -1827,12 +2063,48 @@
   "kg": 0.4,
   "damage": 80,
   "range": 3,
-  "baseEffect": "+80 damage, +3 range, burns",
+  "baseEffect": "+80 damage, reach 2, burns what it strikes. Spear: if you did not move this turn, a foe that hits you from within 2 tiles takes 20 first.",
   "weapon": {
    "bonus": 80,
    "type": "melee",
    "range": 2,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe"
+     },
+     "do": [
+      {
+       "op": "status",
+       "id": "burn",
+       "to": "target",
+       "source": "the Starfall lance"
+      }
+     ]
+    },
+    {
+     "on": "onIncoming",
+     "if": {
+      "role": "self",
+      "selfUnmoved": true,
+      "targetKind": "foe",
+      "maxDist": 2,
+      "oncePerTurn": true
+     },
+     "do": [
+      {
+       "op": "damage",
+       "amount": 20,
+       "to": "target",
+       "label": "the set spear"
+      }
+     ],
+     "say": "You held your ground, so {target} comes in onto the point of the {name} first."
+    }
+   ]
   }
  },
  {
@@ -1854,13 +2126,32 @@
   "kg": 0.8,
   "damage": 22,
   "range": 5,
-  "baseEffect": "+22 damage, range 5, uses arrows",
+  "baseEffect": "+22 damage, range 5, uses arrows. Bow: once a fight, if you have not moved this turn, your arrow breaks the wind-up of the foe it hits.",
   "weapon": {
    "bonus": 22,
    "type": "ranged",
    "range": 5,
    "ammo": "arrow",
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe",
+      "selfUnmoved": true,
+      "targetIs": "winding",
+      "oncePerFight": true
+     },
+     "do": [
+      {
+       "op": "interrupt",
+       "to": "target"
+      }
+     ],
+     "say": "You had not moved, and the arrow was already on its way: {target} loses what it was winding up."
+    }
+   ]
   },
   "materials": {
    "stick": 2,
@@ -1885,13 +2176,30 @@
   "kg": 2.5,
   "damage": 28,
   "range": 6,
-  "baseEffect": "+28 damage, range 6, uses bolts",
+  "baseEffect": "+28 damage, range 6, uses bolts. Crossbow: a hit knocks a size-1 target back a tile.",
   "weapon": {
    "bonus": 28,
    "type": "ranged",
    "range": 6,
    "ammo": "bolt",
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe"
+     },
+     "do": [
+      {
+       "op": "push",
+       "to": "target",
+       "tiles": 1
+      }
+     ],
+     "say": "The bolt hits like a kick. {target} goes back a step if there is room."
+    }
+   ]
   },
   "materials": {
    "stick": 3,
@@ -1917,14 +2225,34 @@
   "kg": 0.1,
   "damage": 35,
   "range": 5,
-  "baseEffect": "+35 damage, range 5, uses stones, phases through cover",
+  "baseEffect": "+35 damage, range 5, uses stones, phases through cover (other ranged shots land half without a clear line). Sling: a hit from 3 or more tiles slows the target.",
   "weapon": {
    "bonus": 35,
    "type": "ranged",
    "range": 5,
    "ammo": "stone",
    "ignoresCover": true,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe",
+      "minDist": 3
+     },
+     "do": [
+      {
+       "op": "status",
+       "id": "slow",
+       "to": "target",
+       "unique": true,
+       "source": "a stone to the leg"
+      }
+     ],
+     "say": "The stone takes {target} in the leg from range. It comes on slower."
+    }
+   ]
   }
  },
  {
@@ -1937,14 +2265,33 @@
   "kg": 0.5,
   "damage": 50,
   "range": 7,
-  "baseEffect": "+50 damage, range 7, uses arrows, silent",
+  "baseEffect": "+50 damage, range 7, uses arrows, silent (your first miss from range does not spook prey). Bow: once a fight, if you have not moved this turn, your arrow breaks the wind-up of the foe it hits.",
   "weapon": {
    "bonus": 50,
    "type": "ranged",
    "range": 7,
    "ammo": "arrow",
    "silent": true,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe",
+      "selfUnmoved": true,
+      "targetIs": "winding",
+      "oncePerFight": true
+     },
+     "do": [
+      {
+       "op": "interrupt",
+       "to": "target"
+      }
+     ],
+     "say": "You had not moved, and the arrow was already on its way: {target} loses what it was winding up."
+    }
+   ]
   }
  },
  {
@@ -2112,7 +2459,7 @@
   "class": "weapon",
   "slot": "ranged",
   "flavor": "The last thing the old world ever built right. It doesn't miss. Neither do you.",
-  "baseEffect": "+95 damage, range 9, silent",
+  "baseEffect": "+95 damage, range 9, silent (your first miss from range does not spook prey). Any turn you have not moved, your arrow breaks the wind-up of the foe it hits.",
   "lootTier": 4,
   "damage": 95,
   "range": 9,
@@ -2124,7 +2471,26 @@
    "range": 9,
    "ammo": "arrow",
    "silent": true,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe",
+      "selfUnmoved": true,
+      "targetIs": "winding",
+      "oncePerTurn": true
+     },
+     "do": [
+      {
+       "op": "interrupt",
+       "to": "target"
+      }
+     ],
+     "say": "You had not moved, and the arrow was already on its way: {target} loses what it was winding up."
+    }
+   ]
   }
  },
  {
@@ -2192,7 +2558,7 @@
   "class": "weapon",
   "slot": "melee",
   "flavor": "It was made for wheat. It works on everything. The swing is the same.",
-  "baseEffect": "+40 damage (range 1); harvest sweeps double radius",
+  "baseEffect": "+40 damage (range 1); the swing sweeps on: every other enemy within 2 tiles of you takes half",
   "lootTier": 3,
   "damage": 40,
   "range": 1,
@@ -2202,7 +2568,26 @@
    "bonus": 40,
    "type": "melee",
    "range": 1,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe"
+     },
+     "do": [
+      {
+       "op": "damage",
+       "pct": 0.5,
+       "to": "foesNearSelf",
+       "radius": 2,
+       "notTarget": true,
+       "label": "the scythe's sweep"
+      }
+     ]
+    }
+   ]
   }
  },
  {
@@ -2285,7 +2670,27 @@
    "bonus": 120,
    "type": "melee",
    "range": 1,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe"
+     },
+     "do": [
+      {
+       "op": "status",
+       "id": "fear",
+       "to": "foesNearSelf",
+       "radius": 2,
+       "unique": true,
+       "source": "the shockwave"
+      }
+     ],
+     "say": "The Maul lands and the ground rings with it."
+    }
+   ]
   }
  },
  {
@@ -2622,7 +3027,7 @@
   "class": "weapon",
   "slot": "melee",
   "flavor": "Made for one job. The point is patient. Apex things can feel it coming.",
-  "baseEffect": "+85 damage (range 2); +100% damage vs apex and wave-2 monsters",
+  "baseEffect": "+85 damage (range 2); +100% damage vs apex and wave-2 monsters. Spear: if you did not move this turn, a foe that hits you from within 2 tiles takes 24 first.",
   "lootTier": 4,
   "damage": 85,
   "range": 2,
@@ -2632,7 +3037,45 @@
    "bonus": 85,
    "type": "melee",
    "range": 2,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onStrike",
+     "if": {
+      "targetKind": "foe",
+      "targetIs": [
+       "apex",
+       "wave2"
+      ]
+     },
+     "do": [
+      {
+       "op": "mult",
+       "value": 2
+      }
+     ],
+     "say": "The {name} knows what it was made for."
+    },
+    {
+     "on": "onIncoming",
+     "if": {
+      "role": "self",
+      "selfUnmoved": true,
+      "targetKind": "foe",
+      "maxDist": 2,
+      "oncePerTurn": true
+     },
+     "do": [
+      {
+       "op": "damage",
+       "amount": 24,
+       "to": "target",
+       "label": "the set spear"
+      }
+     ],
+     "say": "You held your ground, so {target} comes in onto the point of the {name} first."
+    }
+   ]
   }
  },
  {
@@ -3029,8 +3472,8 @@
   "class": "tool",
   "slot": "melee",
   "flavor": "It's cut a path through jungle, ice, and one alien barricade.",
-  "baseEffect": "Clear paths 3x faster; +20 melee damage",
-  "weapon": {"bonus": 20, "type": "melee", "range": 1, "damageType": "physical"},
+  "baseEffect": "Clear paths 3x faster; +20 melee damage. A killing strike carries on into every foe beside the one that fell, for half.",
+  "weapon": {"bonus": 20, "type": "melee", "range": 1, "damageType": "physical", "triggers": [{"on":"onKill","if":{"strike":true,"targetKind":"foe"},"do":[{"op":"damage","pct":0.5,"to":"foesNearTarget","label":"the follow-through"}],"say":"The {name} does not stop at one. The swing carries on into whatever stood beside it."}]},
   "lootTier": 3,
   "kg": 1.2,
   "findable": true

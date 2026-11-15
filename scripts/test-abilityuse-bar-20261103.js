@@ -81,10 +81,16 @@ async function main() {
       e.ok === avail.ok && (e.why || null) === (avail.why || null),
       'bar ok=' + e.ok + ' why=' + e.why + ' vs avail ok=' + avail.ok + ' why=' + avail.why);
   }
-  // needsTarget true exactly for stare_down.
+  // TARGETING (2026-11-14, changed on purpose): needsTarget used to be true
+  // exactly for stare_down. Every combat action now declares a target type
+  // in abilities.json; needsTarget is true for foe / ally / tile and false
+  // for self / none. The expected set is pinned by name here, independent
+  // of the data, so a wrong declaration fails.
+  const AIMED = ['bird_strike.call', 'pocket_sand.throw_sand', 'freeze_tag.tag', 'turncoat.persuade',
+    'intimidating_presence.stare_down', 'game_sense.read_stance'];
   for (const e of entries) {
-    const want = (e.aid === 'intimidating_presence' && e.act === 'stare_down');
-    check('needsTarget ' + e.aid + '.' + e.act + ' = ' + want, e.needsTarget === want, 'got ' + e.needsTarget);
+    const want = AIMED.indexOf(e.aid + '.' + e.act) >= 0;
+    check('needsTarget ' + e.aid + '.' + e.act + ' = ' + want, e.needsTarget === want, 'got ' + e.needsTarget + ' (' + e.target + ')');
   }
   // At least one pressable button (the bar must offer, not just list).
   const pressable = entries.filter(e => e.ok);
@@ -106,7 +112,8 @@ async function main() {
   const appSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'app.js'), 'utf8');
   check('app renders data-combat-ability buttons', appSrc.includes('data-combat-ability') && appSrc.includes('combatBarAbilityActions()'));
   check('app wires data-combat-ability generically', appSrc.includes("querySelectorAll('[data-combat-ability]')"));
-  check('app stare_down picker present', appSrc.includes('Stare down which?'));
+  // (changed 2026-11-14: the stare_down-only picker became the general one)
+  check('app asks the game for targets and opens the shared picker', appSrc.includes('Game.abilityTargetChoices(aid, act)') && /abilityTargetChoices[\s\S]{0,900}enterTargeting\(/.test(appSrc));
 
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

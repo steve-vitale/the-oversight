@@ -83,6 +83,7 @@
         "effect": "Study tracks, scat, browse lines. Learn what's been here, how long ago, which direction."
       },
       {
+        "target": "foe",
         "id": "read_stance",
         "context": "combat",
         "name": "Read Stance",
@@ -121,6 +122,7 @@
     },
     "actions": [
       {
+        "target": "self",
         "id": "take_aim",
         "context": "combat",
         "name": "Take Aim",
@@ -714,6 +716,7 @@
     "slotRole": "sustain",
     "actions": [
       {
+        "target": "self",
         "id": "refuse_death",
         "context": "combat",
         "name": "Refuse",
@@ -1006,6 +1009,7 @@
     ],
     "actions": [
       {
+        "target": "self",
         "id": "unleash_rage",
         "context": "combat",
         "name": "Unleash Rage",
@@ -1111,6 +1115,7 @@
     },
     "actions": [
       {
+        "target": "none",
         "id": "scream",
         "context": "combat",
         "name": "Scream",
@@ -1153,6 +1158,7 @@
     },
     "actions": [
       {
+        "target": "foe",
         "id": "throw_sand",
         "context": "combat",
         "name": "Pocket Sand",
@@ -1242,6 +1248,7 @@
     "slotRole": "control",
     "actions": [
       {
+        "target": "none",
         "context": "combat",
         "cost": {
           "turn": true
@@ -1556,6 +1563,7 @@
     },
     "actions": [
       {
+        "target": "self",
         "id": "dead_aim_shot",
         "context": "combat",
         "name": "Dead Aim",
@@ -1701,6 +1709,7 @@
     },
     "actions": [
       {
+        "target": "self",
         "id": "leech_stance",
         "context": "combat",
         "name": "Leech Stance",
@@ -2102,6 +2111,7 @@
     "slotRole": "opener",
     "actions": [
       {
+        "target": "self",
         "context": "combat",
         "cost": {
           "turn": true
@@ -2164,6 +2174,7 @@
     "slotRole": "control",
     "actions": [
       {
+        "target": "foe",
         "context": "combat",
         "cost": {
           "turn": true
@@ -2233,8 +2244,20 @@
     "slotRole": "wildcard",
     "name": "Gossip Network",
     "pool": "social",
-    "description": "You hear things. People tell you things. You remember who told you what.",
+    "description": "You hear things. People tell you things. You remember who told you what. Every feast, the whole village warms to you a little (+1 trust with everyone).",
     "modifiers": [],
+    "triggers": [
+      {
+        "on": "onFeast",
+        "do": [
+          {
+            "op": "trust",
+            "amount": 1
+          }
+        ],
+        "say": "{name}: a feast is where people talk, and they talk to you. (+1 trust with everyone)"
+      }
+    ],
     "unlock": {
       "type": "trial",
       "trial": "hear_10_rumors"
@@ -2259,6 +2282,7 @@
     },
     "actions": [
       {
+        "target": "none",
         "id": "walk_in",
         "context": "combat",
         "name": "Walk In",
@@ -2370,8 +2394,14 @@
     "slotRole": "wildcard",
     "name": "Evidence Board",
     "pool": "investigation",
-    "description": "You keep track. Who said what, when. The contradictions surface.",
-    "modifiers": [],
+    "description": "You keep track. Who said what, when. The contradictions surface: +15% to catch a lie.",
+    "modifiers": [
+      {
+        "target": "social.lie_detect",
+        "op": "add",
+        "value": 0.15
+      }
+    ],
     "unlock": {
       "type": "trial",
       "trial": "catch_3_lies"
@@ -2547,6 +2577,7 @@
     ],
     "actions": [
       {
+        "target": "self",
         "id": "set_ambush",
         "context": "combat",
         "name": "Ambush",
@@ -2604,6 +2635,8 @@
         "effect": "Study an animal. Learn if it's hungry, afraid, aggressive, or sick."
       },
       {
+        "target": "foe",
+        "targetIf": "calmable",
         "id": "calm_beast",
         "context": "combat",
         "name": "Calm",
@@ -2677,6 +2710,7 @@
     ],
     "actions": [
       {
+        "target": "self",
         "id": "open_trade",
         "context": "combat",
         "name": "Open the Trade",
@@ -2687,6 +2721,7 @@
         "effect": "Take 10 damage voluntarily. Your next 3 attacks deal +50% damage. The pain focuses you."
       },
       {
+        "target": "self",
         "id": "settle_debt",
         "context": "combat",
         "name": "Settle the Debt",
@@ -2720,6 +2755,7 @@
     "modifiers": [],
     "actions": [
       {
+        "target": "self",
         "id": "brace",
         "context": "combat",
         "name": "Brace",
@@ -2729,6 +2765,7 @@
         "effect": "Plant your feet. Reduce next incoming damage by 60%."
       },
       {
+        "target": "self",
         "id": "shake_off",
         "context": "combat",
         "name": "Shake It Off",
@@ -2774,6 +2811,7 @@
     ],
     "actions": [
       {
+        "target": "none",
         "id": "bellow",
         "context": "combat",
         "name": "War Cry",
@@ -2829,6 +2867,7 @@
     ],
     "actions": [
       {
+        "target": "self",
         "id": "throw_haymaker",
         "context": "combat",
         "name": "Haymaker",
@@ -3259,6 +3298,8 @@
     ],
     "actions": [
       {
+        "target": "foe",
+        "range": 3,
         "id": "toss",
         "name": "Toss Static",
         "cost": {
@@ -3266,7 +3307,6 @@
           "kcal": 50
         },
         "context": "combat",
-        "target": "monster",
         "desc": "Hit a monster up to three tiles away for 20\u201330 energy damage. Once per fight."
       }
     ],
@@ -3293,6 +3333,7 @@
     "modifiers": [],
     "actions": [
       {
+        "target": "foe",
         "id": "hurl",
         "name": "Hurl Cheese Wheel",
         "cost": {
@@ -3300,7 +3341,6 @@
           "kcal": 80
         },
         "context": "combat",
-        "target": "monster",
         "desc": "Hit a monster for 25–35 damage. Cannot miss. Once a day."
       }
     ],
@@ -3327,6 +3367,7 @@
     "modifiers": [],
     "actions": [
       {
+        "target": "foe",
         "id": "call",
         "name": "Call the Birds",
         "cost": {
@@ -3334,7 +3375,6 @@
           "kcal": 60
         },
         "context": "combat",
-        "target": "monster",
         "desc": "Birds attack a monster for three rounds: 8–12 damage each round, with a 20% chance to blind."
       }
     ],
@@ -3365,6 +3405,7 @@
     "modifiers": [],
     "actions": [
       {
+        "target": "none",
         "id": "string",
         "name": "String Tripwire",
         "cost": {
@@ -3395,6 +3436,7 @@
     "modifiers": [],
     "actions": [
       {
+        "target": "foe",
         "id": "persuade",
         "name": "Turn Them",
         "cost": {
@@ -3402,7 +3444,6 @@
           "kcal": 100
         },
         "context": "combat",
-        "target": "monster",
         "desc": "Make two monsters attack each other for two rounds. Requires at least two monsters."
       }
     ],
@@ -3429,6 +3470,8 @@
     "modifiers": [],
     "actions": [
       {
+        "target": "foe",
+        "range": 1,
         "id": "tag",
         "name": "Tag It",
         "cost": {
@@ -3436,7 +3479,6 @@
           "kcal": 40
         },
         "context": "combat",
-        "target": "monster",
         "desc": "Stop a monster moving for two rounds. It can still attack adjacent targets."
       }
     ],
@@ -3476,6 +3518,10 @@
     },
     "actions": [
       {
+        "target": "foe",
+        "range": 1,
+        "targetIf": "controlled",
+        "targetSize": 1,
         "id": "shove",
         "context": "combat",
         "name": "Shoulder Check",
@@ -3520,6 +3566,10 @@
     },
     "actions": [
       {
+        "target": "foe",
+        "range": 1,
+        "targetIf": "bindable",
+        "targetSize": 1,
         "id": "bind",
         "context": "combat",
         "name": "Hogtie",
@@ -3564,6 +3614,9 @@
     },
     "actions": [
       {
+        "target": "foe",
+        "range": 3,
+        "targetIf": "blinded",
         "id": "goad",
         "context": "combat",
         "name": "Come Get Some",
@@ -3624,6 +3677,7 @@
     },
     "actions": [
       {
+        "target": "none",
         "id": "unleash",
         "context": "combat",
         "name": "Unleash Retribution",
@@ -3897,6 +3951,7 @@
     },
     "actions": [
       {
+        "target": "ally",
         "id": "link",
         "context": "combat",
         "name": "Link",
@@ -3904,7 +3959,6 @@
           "turn": true,
           "kcal": 40
         },
-        "target": "ally",
         "do": "aegis",
         "rounds": 3,
         "effect": "Pick an ally: for 3 rounds every hit on them lands on you instead."
@@ -3937,6 +3991,7 @@
     },
     "actions": [
       {
+        "target": "foe",
         "id": "raise",
         "context": "combat",
         "name": "Raise Wall",
@@ -3978,6 +4033,7 @@
     },
     "actions": [
       {
+        "target": "none",
         "id": "pull",
         "context": "combat",
         "name": "Pull",
@@ -4036,6 +4092,7 @@
     },
     "actions": [
       {
+        "target": "none",
         "id": "quake",
         "context": "combat",
         "name": "Landslide",
@@ -4086,6 +4143,7 @@
     },
     "actions": [
       {
+        "target": "foe",
         "id": "sic",
         "context": "combat",
         "name": "Sic 'Em",
@@ -4093,7 +4151,6 @@
           "turn": true,
           "kcal": 70
         },
-        "target": "monster",
         "do": "pack",
         "rounds": 3,
         "pin": 2,
@@ -4131,6 +4188,11 @@
     },
     "actions": [
       {
+        "target": "ally",
+        "targetSelf": true,
+        "targetIf": "hurt",
+        "range": 1,
+        "rangeUp": 3,
         "id": "mend",
         "context": "combat",
         "name": "Mend",
@@ -4138,7 +4200,6 @@
           "turn": true,
           "kcal": 60
         },
-        "target": "ally",
         "do": "heal",
         "amount": [
           12,
@@ -4285,6 +4346,8 @@
     },
     "actions": [
       {
+        "target": "tile",
+        "rangeUp": 2,
         "id": "blink",
         "context": "combat",
         "name": "Blink",
@@ -4327,6 +4390,9 @@
     },
     "actions": [
       {
+        "target": "foe",
+        "targetSize": 1,
+        "rangeUp": 2,
         "id": "swap",
         "context": "combat",
         "name": "Swap",
@@ -4334,7 +4400,6 @@
           "turn": true,
           "kcal": 50
         },
-        "target": "monster",
         "do": "swap",
         "range": 3,
         "effect": "Swap places with a monster within 3 tiles (size 1). Its wind-up fizzles; it hesitates 1 round."
@@ -4398,6 +4463,7 @@
     },
     "actions": [
       {
+        "target": "self",
         "id": "foresee",
         "context": "combat",
         "name": "Foresee",
@@ -4467,6 +4533,7 @@
     },
     "actions": [
       {
+        "target": "none",
         "id": "go_live",
         "context": "combat",
         "name": "Go Live",
@@ -4534,6 +4601,7 @@
     },
     "actions": [
       {
+        "target": "none",
         "id": "command",
         "context": "combat",
         "name": "Command",
@@ -4577,6 +4645,7 @@
     },
     "actions": [
       {
+        "target": "self",
         "id": "stoke",
         "context": "combat",
         "name": "Stoke",
@@ -4676,6 +4745,7 @@
     },
     "actions": [
       {
+        "target": "self",
         "id": "coins",
         "context": "combat",
         "name": "Coin Guard",
@@ -4752,6 +4822,7 @@
     },
     "actions": [
       {
+        "target": "foe",
         "id": "pay_off",
         "context": "combat",
         "name": "Pay Off",
@@ -4759,7 +4830,6 @@
           "turn": true,
           "kcal": 150
         },
-        "target": "monster",
         "do": "bribe",
         "back": 2,
         "hesitate": 2,
