@@ -1,0 +1,1120 @@
+// policies/reference.js — the REFERENCE player (2026-11-14).
+//
+// Steve: "Build a bot"; "Measure all so we can improve…"; "Auditing for any
+// dead spots in feature usage?"; "Make sure that combat isn't the only viable
+// way to obtain good gear".
+//
+// capable plays a third more of the game than competent, and scripts/
+// coverage-surface.js still found it never touching 48 of 76 player-facing
+// systems. A sim run by a bot with blind spots measures the blind spots. This
+// policy is capable plus one plain rule for every system capable never
+// reaches for, so a sweep measures the game.
+//
+// Base: capable (leadfeast -> leadcourt -> competent). Nothing in capable is
+// changed or re-ordered; every layer here runs before or after a capable hook.
+//
+// The rules. Each is something a competent human does from what the screen
+// shows: no lookahead, no reading hidden state the UI does not print, no
+// trying a choice and undoing it. Every Game function is checked for
+// existence first (three other lanes are changing src/).
+//
+//   BEATS (answered the day they open; an open beat times out against Haven)
+//    R1  raiders at the treeline: take a build-gated answer if the screen
+//        offers one unlocked; else hold the line when Haven outnumbers them;
+//        else pay if the pantry holds three times the demand; else fight.
+//    R2  a begging village: build answer if unlocked; give when the pantry
+//        holds at least four times the ask (and 6,000 kcal); else refuse.
+//    R3  a contested succession: build answer if unlocked; else back the
+//        first claimant named (a friend owed is worth more than staying out).
+//    R4  petitioners: ask the two questions that matter (why, what do you
+//        bring), call the moot, vote to take them in when the pantry can feed
+//        them (the same foodSupports line the Haven panel prints).
+//    R5  lingering raiders: send a sortie only against creatures Haven has
+//        killed before, with six or more people and 8,000 kcal in the pantry,
+//        at most once every three days; else endure.
+//    R6  relief: triage for sickness, the emergency hunt for hunger, rations
+//        only when the pantry is under 2,000 kcal; then dismiss.
+//    R7  System aid quest: accept; hand in when the button is there.
+//    R8  the System's favor: pay when the pantry holds three times the bill.
+//    R9  justice: answer a confrontation with a build-gated amends if
+//        unlocked, else pay restitution.
+//    R10 applications: accept when the Haven panel's own judgment is 60+.
+//    R11 linked villages: honor a demand when the pantry holds 8,000 kcal;
+//        send help to a trade call with six or more people; hold a covenant
+//        crisis; answer a renegotiation with grain when the pantry holds 6,000.
+//    R12 the pods: speak when the pods are on screen; ask once a week; step
+//        up to the wheel when it is offered.
+//    R13 the road: a kin reunion and a foreign village on the road get their
+//        first offered answer (ask / trade), never the fight.
+//   PROMISES
+//    R14 a favor asked that can be done now (share food while the bearer
+//        holds 60% of a stomach, tend a wound) is done on the spot; a promised joint outing (water haul, forage) is
+//        walked: meet the partner at the door, go to the creek / the green,
+//        do the work, carry it home, unload.
+//   FOOD
+//    R15 an animal on screen: stalk until in weapon reach (six quiet steps
+//        at most), then strike. Optional field work (R15, R21, R23) waits
+//        for 70% health, 40% food and daylight: hurt or hungry, go home.
+//    R16 a fishing line and water underfoot: fish, twice a day at most.
+//    R17 at a fire: cook what is raw, smoke meat that would otherwise spoil,
+//        render fat, press pemmican when the three parts are in the pack,
+//        filter risky water when a filter is carried.
+//    R18 away from Haven at dusk with raw meat and fuel: make a fire.
+//    R19 staffing: once the base has given its orders, anyone still idle is
+//        sent where Haven is short (tend the sick, hunt, wood, scout, mend);
+//        a refusal is answered with an appeal to their goal when it is known,
+//        else a deal for one portion of food.
+//    R20 a carcass or raw meat in the pack and a specialist at Haven: ask them.
+//   KNOWLEDGE
+//    R21 an unknown plant in the bag: watch what the animals do with it
+//        first; if they eat it, nibble (once a day, twice), then run the full
+//        cautious test when above 60% health. If they avoid it, leave it be.
+//    R22 a book in the pack is read the day it is found.
+//    R23 in the field, look closely at one plant or bush a day part.
+//    R24 at Haven, once a day: pool one half-known plant with what the
+//        village knows; buy an unknown bag's name from a knowledge trader.
+//    R25 standing at another village that keeps a codex: study it (every ten days).
+//   PACK
+//    R26 hurt (under 60%) with a healing item: use it. Sick: fluids if clean
+//        water is carried, bitter tea if greens are, else rest; once a day.
+//    R27 an unopened fan package is opened. Dice are rolled once a day at Haven.
+//    R28 wearable finds go on when their slot is empty.
+//    R29 nobody has a roof to spare and the woodpile holds 30 logs: carry ten
+//        from the pile and build a shelter.
+//    R39 at Haven, once a day: make one tool whose recipe is understood
+//        (level 2+: never a blind copy that risks the materials), that the
+//        pack can pay for and that is not already owned (filter, cloth, spit,
+//        drying rack, cord, fish basket, armor from hide or cloth, …; no
+//        stone recipes: stone belongs to the base's knives and deadfalls),
+//        always leaving two vines for snares.
+//    R40 a sick or wounded villager at Haven: tend one a day.
+//   ABILITIES
+//    R30 every non-combat ability action that is lit is used once a day in
+//        its place (explore: in the field; camp and social: at Haven), while
+//        food stays above half the stomach after paying.
+//   FIGHTS
+//    R31 Study on the first turn against a creature not yet in the codex,
+//        when nothing is adjacent. Talk (reason) once to a human enemy.
+//        War Cry on the first turn with two allies against two or more small
+//        foes (none over twice the bearer's health) while above 80% health:
+//        the cry marks whoever leads it.
+//        Rally once when an ally is stunned or under half health.
+//        Hurt (35–60%) with nothing adjacent and food in the pack: eat rations.
+//        Outmatched at Haven (foes' health over five times the bearer's, or
+//        under 50% against something over twice it): leave through the
+//        nearest edge. Haven is not shelter from a camped wave-4 creature.
+//        Standing on ground a foe has marked for its next strike: step off.
+//        Nothing in weapon reach: close the distance (a stranger who keeps
+//        away and swings from range is not waited out by striking the air).
+//   PEOPLE
+//    R32 make amends when the button is offered (two people a day at most).
+//    R33 mediate a known quarrel when both sides trust you 40+.
+//    R34 invite the most trusting villager into the formal party while there is room.
+//    R35 bury Haven's dead and say a few words.
+//   THE WIDER WORLD
+//    R36 titans: sit the war council once; sound the call (every five days);
+//        commit Haven's blades with eight or more people and 10,000 kcal.
+//    R37 the river trader: feed them when the pantry holds 6,000; buy salt
+//        when it holds 4,000. A visitor selling: open the cart, buy the
+//        first ware, close it.
+//    R42 bedtime: whatever the day was, end it at Haven and drink to 80
+//        (boiling first), bottles filled. The night takes half the water.
+//    R41 the relay office goes to a steady hand, never to the bearer: a
+//        richer pantry made capable's "claim it yourself above 30,000 kcal"
+//        fire, and bearers on the wires died of thirst beside Haven.
+//    R38 the seat: under half health with a living villager the Table
+//        scores higher than nobody, send them; else sit yourself.
+//
+// Deliberately NOT played (declared, not forgotten): raiding another village
+// and intimidating a villager (the reference player is a good-faith player;
+// larceny-leaning and shark carry the dark side), and leaving on the nomad
+// road (the brief: "only if staying is clearly worse"; in no measured run was it).
+//
+// Randomness: none of its own. Ties break by list order. capable keeps its
+// seeded policy stream (global.__policyRandom).
+//
+// Counters: ctx.ref* (referenceSummary). Errors: ctx.capErrors via note(),
+// so they surface in policyDiagnostics next to capable's.
+'use strict';
+const { capable, stepToward } = require('./capable');
+const C = require('./competent');
+
+function bump(ctx, k, n) { ctx[k] = (ctx[k] || 0) + (n == null ? 1 : n); }
+function bumpMap(ctx, k, key) { const m = ctx[k] || (ctx[k] = {}); m[key] = (m[key] || 0) + 1; }
+function note(ctx, msg) {
+  const a = ctx.capErrors || (ctx.capErrors = []);
+  ctx.refErrorCount = (ctx.refErrorCount || 0) + 1;
+  if (a.length < 40) a.push('ref ' + String(msg).slice(0, 150));
+}
+// guard(ctx, name, fn): run one rule; a throw is counted and named, never swallowed.
+// REFERENCE_OFF=huntOnSight,widerWorld turns named layers off for A/B runs
+// (the names are the guard() names in the policy hooks at the bottom).
+function guard(ctx, name, fn) {
+  if (process.env.REFERENCE_OFF && (',' + process.env.REFERENCE_OFF + ',').indexOf(',' + name + ',') >= 0) return undefined;
+  try { return fn(); } catch (e) { note(ctx, name + ': ' + (e && e.message)); return undefined; }
+}
+const has = (Game, fn) => typeof Game[fn] === 'function';
+const S = (Game) => Game.state.scholar || {};
+const V = (Game) => Game.state.village || {};
+const day = (Game) => S(Game).day || 0;
+const inFight = (Game) => !!(Game.tbfight && !Game.tbfight.over);
+const busy = (Game) => !!(Game.over || inFight(Game) || Game.state.activeContest || S(Game).tableChoices);
+function pantryKcal(Game) { return (V(Game).pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0); }
+function hpFrac(Game) { const s = S(Game); return (s.health || 0) / Math.max(1, (has(Game, 'maxHealth') ? Game.maxHealth() : s.maxHealth) || 100); }
+function kcalFrac(Game) { const s = S(Game); return (s.kcal || 0) / Math.max(1, has(Game, 'kcalCap') ? Game.kcalCap() : 3000); }
+function atHaven(Game) { return has(Game, 'playerAtHaven') ? !!Game.playerAtHaven() : false; }
+function livingRoster(Game) {
+  const me = Game.villagerId;
+  return (V(Game).roster || []).filter(id => {
+    if (!id || id === me) return false;
+    const p = has(Game, 'getPerson') ? Game.getPerson(id) : null;
+    return !!(p && !p.dead);
+  });
+}
+// fitForField: the bar for optional work away from the fire (hunting,
+// examining, nibbling, outings that are not promised): a player who is hurt,
+// hungry or out at night goes home first. Promised outings and the base's
+// own trips are not gated here.
+function fitForField(Game) { return hpFrac(Game) >= 0.7 && kcalFrac(Game) >= 0.4 && Game.dayPart !== 3; }
+function oncePer(ctx, key, stamp) { const k = '_refOnce_' + key; if (ctx[k] === stamp) return false; ctx[k] = stamp; return true; }
+function everyDays(Game, ctx, key, n) { const k = '_refEvery_' + key; const d = day(Game); if (ctx[k] != null && d - ctx[k] < n) return false; ctx[k] = d; return true; }
+function homePoint(Game) { const v = V(Game); return { x: Number.isFinite(v.px) ? v.px : 4, y: Number.isFinite(v.py) ? v.py : 4 }; }
+function itemDef(Game, it) { return ((Game.data || {}).items || []).find(d => d.id === (it.itemId || it.id)) || null; }
+
+// buildAnswer: the first build-gated answer the beat prints unlocked, or null.
+function buildAnswer(Game, kind) {
+  if (!has(Game, 'challengeSiteOptions')) return null;
+  const o = (Game.challengeSiteOptions(kind) || []).slice(0, 2).find(x => x && x.gated && !x.locked);
+  return o ? 'build.' + o.gated : null;
+}
+
+// walkNextTo: in-node walk to a free cell beside (tx,ty), the way the phone's
+// "walk closer" does (path walk, one step at a time). True when adjacent.
+function walkNextTo(Game, ctx, tx, ty) {
+  const s = S(Game);
+  const sx = () => (s.mx != null ? s.mx : 4), sy = () => (s.my != null ? s.my : 4);
+  const near = () => Math.max(Math.abs(tx - sx()), Math.abs(ty - sy())) <= 1;
+  if (near()) return true;
+  if (!has(Game, 'genDetail') || !has(Game, 'findPath') || !has(Game, 'beginPathWalk') || !has(Game, 'pathStep')) return false;
+  const detail = Game.genDetail(Game.map.px, Game.map.py);
+  let best = null, bd = 1e9;
+  for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+    const nx = tx + dx, ny = ty + dy;
+    if (nx < 0 || nx > 8 || ny < 0 || ny > 8) continue;
+    if (has(Game, 'cellProps') && Game.cellProps(detail[ny][nx]).blocks) continue;
+    if (nx === sx() && ny === sy()) return true;
+    const pth = Game.findPath(sx(), sy(), nx, ny);
+    if (pth && pth.length && pth.length < bd) { bd = pth.length; best = [nx, ny]; }
+  }
+  if (!best) return false;
+  const path = Game.beginPathWalk(best[0], best[1]);
+  for (const st of (path || [])) {
+    if (Game.over || inFight(Game)) break;
+    if (!Game.pathStep(st[0], st[1])) break;
+  }
+  return near();
+}
+
+// ---------- BEATS (R1–R13) ----------
+function answerBeats(Game, ctx) {
+  if (Game.over || inFight(Game)) return;
+  const st = Game.state, pantry = pantryKcal(Game);
+  const done = (k, how) => { bump(ctx, 'refBeats'); bumpMap(ctx, 'refBeatAnswers', k + ':' + how); };
+  // R1
+  if (st.pendingRaidDefense && has(Game, 'answerRaidDefense')) guard(ctx, 'raid', () => {
+    const pr = st.pendingRaidDefense;
+    const mine = (V(Game).roster || []).length, theirs = ((pr.raiders || []).length) + 1;
+    let how = buildAnswer(Game, 'raid') || (mine >= theirs ? 'hold' : pantry >= 3 * (pr.demand || 2000) ? 'give' : 'fight');
+    let r = Game.answerRaidDefense(how);
+    if (r == null && st.pendingRaidDefense) { how = mine >= theirs ? 'hold' : 'give'; r = Game.answerRaidDefense(how); }
+    if (r === 'no-fighters') { how = 'give'; r = Game.answerRaidDefense(how); }
+    done('raid', how + '>' + r);
+  });
+  // R2
+  if (st.pendingBeg && has(Game, 'answerBeg')) guard(ctx, 'beg', () => {
+    const pb = st.pendingBeg, ask = pb.amount || 1500;
+    let how = buildAnswer(Game, 'beg') || (pantry >= Math.max(6000, 4 * ask) ? 'give' : 'refuse');
+    let r = Game.answerBeg(how);
+    if (r == null && st.pendingBeg) { how = pantry >= Math.max(6000, 4 * ask) ? 'give' : 'refuse'; r = Game.answerBeg(how); }
+    done('beg', how);
+  });
+  // R3
+  if (st.pendingSuccession && (st.pendingSuccession.claimants || []).length >= 2 && has(Game, 'answerSuccession')) guard(ctx, 'succession', () => {
+    let how = buildAnswer(Game, 'succession') || 'backA';
+    let r = Game.answerSuccession(how);
+    if (r == null && st.pendingSuccession) { how = 'backA'; r = Game.answerSuccession(how); }
+    done('succession', how);
+  });
+  // R4
+  if (st.pendingPetition && has(Game, 'answerPetition')) guard(ctx, 'petition', () => {
+    const pp = st.pendingPetition;
+    if (pp.awaitingPlayerVote) {
+      const n = Math.max(1, (pp.petitioners || []).length);
+      const fed = has(Game, 'foodSupports') ? !!(Game.foodSupports(n) || {}).ok : pantry >= 4000 * n;
+      let how = fed ? (buildAnswer(Game, 'petition') || 'accept') : 'reject';
+      let r = Game.answerPetition(pp.id, how);
+      if (r == null && st.pendingPetition === pp && pp.awaitingPlayerVote) { how = fed ? 'accept' : 'reject'; r = Game.answerPetition(pp.id, how); }
+      done('petition', 'vote-' + how);
+      return;
+    }
+    if (pp.vote) return; // the count is being taken
+    const asked = pp.interviews || [];
+    if (has(Game, 'petitionInterview')) for (const q of ['why', 'bring']) {
+      if (asked.indexOf(q) >= 0 || asked.length >= (pp.maxInterviews || 3)) continue;
+      Game.petitionInterview(pp.id, q); bump(ctx, 'refPetitionQuestions');
+    }
+    if (has(Game, 'conductPetitionMoot') && oncePer(ctx, 'moot' + pp.id, 1)) { Game.conductPetitionMoot(pp.id); done('petition', 'moot'); }
+  });
+  // R5
+  if (has(Game, 'lingeringRaiders') && has(Game, 'answerLingerer')) guard(ctx, 'lingerer', () => {
+    const ling = (Game.lingeringRaiders() || []).filter(Boolean);
+    if (!ling.length || (st.lingererBeatDay || 0) === day(Game)) return;
+    if (!oncePer(ctx, 'lingerer', day(Game))) return;
+    const slainBefore = (m) => { const e = ((Game.state.codex || {}).monsters || {})[m.id]; return !!(e && e.stage === 'slain'); };
+    const strong = ling.every(slainBefore) && (V(Game).roster || []).length >= 6 && pantry >= 8000 && (ctx._refSortieDay == null || day(Game) - ctx._refSortieDay >= 3);
+    if (strong) {
+      ctx._refSortieDay = day(Game);
+      const r = Game.answerLingerer('sortie', ling[0].lingerKey || undefined);
+      done('lingerer', 'sortie' + (r && r.ok === false ? '-refused:' + r.why : ''));
+      if (r && r.ok === false) Game.answerLingerer('endure');
+    } else { Game.answerLingerer('endure'); done('lingerer', 'endure'); }
+  });
+  // R6
+  if (st.relief && has(Game, 'answerRelief')) guard(ctx, 'relief', () => {
+    const rel = st.relief, used = rel.used || {};
+    if (!oncePer(ctx, 'relief', day(Game))) return;
+    let how = 'dismiss';
+    if (rel.kind === 'sickness' && !used.triage && pantry >= 3000) how = 'triage';
+    else if (rel.kind === 'hunger' && !used.hunt) how = 'hunt';
+    else if (!used.rations && pantry < 2000 && rel.kind === 'hunger') how = 'rations';
+    Game.answerRelief(how); done('relief', how);
+  });
+  // R7
+  if (st.pendingAidQuest && has(Game, 'answerAidQuest')) guard(ctx, 'aidquest', () => { Game.answerAidQuest('accept'); done('aidquest', 'accept'); });
+  if (st.activeAidQuest && st.activeAidQuest.kind === 'fetch' && has(Game, 'handInAidQuest') && oncePer(ctx, 'handin', day(Game))) guard(ctx, 'handin', () => {
+    const r = Game.handInAidQuest(); bump(ctx, 'refAidHandIns'); if (r) bump(ctx, 'refAidHandInsOk');
+  });
+  // R8
+  if (st.pendingSystemFavor && has(Game, 'answerSystemFavor')) guard(ctx, 'favor', () => {
+    const how = pantry >= 3 * (st.pendingSystemFavor.demandKcal || 1500) ? 'pay' : 'refuse';
+    Game.answerSystemFavor(how); done('systemfavor', how);
+  });
+  // R9
+  if (has(Game, 'justiceState') && has(Game, 'justiceRespond')) guard(ctx, 'justice', () => {
+    const j = Game.justiceState();
+    if (!j || !j.pendingConfront || !j.confrontedBy) return;
+    if (!oncePer(ctx, 'justice', day(Game))) return;
+    let how = buildAnswer(Game, 'justice') || 'pay';
+    let r = Game.justiceRespond(how);
+    if (r == null && how !== 'pay') { how = 'pay'; r = Game.justiceRespond(how); }
+    done('justice', how);
+  });
+  // R10
+  if (has(Game, 'mshipState') && has(Game, 'judgeApplication') && has(Game, 'acceptApplication') && has(Game, 'refuseApplication')) guard(ctx, 'applications', () => {
+    for (const app of ((Game.mshipState() || {}).applications || []).slice()) {
+      if (!oncePer(ctx, 'app' + app.id, day(Game))) continue;
+      const j = Game.judgeApplication(app) || {};
+      if ((j.score || 0) >= 60) { Game.acceptApplication(app.id); done('application', 'accept'); }
+      else { Game.refuseApplication(app.id); done('application', 'refuse'); }
+    }
+  });
+  // R11
+  if (has(Game, 'villageLinks')) guard(ctx, 'links', () => {
+    for (const l of (Game.villageLinks() || [])) {
+      if (!l || !l.id) continue;
+      if (l.pendingDemand && has(Game, 'answerDemand')) { const yes = pantry >= 8000; Game.answerDemand(l.id, yes); done('demand', yes ? 'honor' : 'refuse'); }
+      if (l.pendingTradeCall && has(Game, 'answerTradeCall')) { const how = (V(Game).roster || []).length >= 6 ? 'send' : 'refuse'; Game.answerTradeCall(l.id, how); done('tradecall', how); }
+      if (l.pendingCovenantCrisis && has(Game, 'answerCovenantCrisis')) { Game.answerCovenantCrisis(l.id, 'hold'); done('covenant', 'hold'); }
+      if (l.pendingRenegotiation && has(Game, 'answerRenegotiation')) { const how = pantry >= 6000 ? 'gift' : 'visit'; Game.answerRenegotiation(l.id, how); done('renegotiation', how); }
+    }
+  });
+  // R12
+  guard(ctx, 'pods', () => {
+    const pods = V(Game).pods;
+    if (pods && pods.pending && has(Game, 'podAnswer')) { Game.podAnswer('act'); done('pods', 'speak'); }
+    else if (has(Game, 'podAsk') && day(Game) > 7 && st.systemArrived && day(Game) - ((pods && pods.lastAsk) || 0) >= 7 && oncePer(ctx, 'podask', day(Game))) { Game.podAsk(); done('pods', 'ask'); }
+    if (pods && pods.jackpot && !pods.jackpot.resolved && has(Game, 'podJackpotChoose') && oncePer(ctx, 'jackpot', day(Game))) { Game.podJackpotChoose(); done('pods', 'wheel'); }
+  });
+  // R13
+  if (Game.nomadDrive) guard(ctx, 'road', () => {
+    const nd = Game.nomadDrive;
+    const pc = typeof nd.pendingChoice === 'function' ? nd.pendingChoice() : null;
+    if (pc && (pc.choices || []).length && typeof nd.changedTap === 'function') {
+      const c = pc.choices.find(x => !/fight/i.test(x.id)) || pc.choices[0];
+      nd.changedTap(c.id); done('reunion', c.id);
+    }
+    const pv = typeof nd.pendingVillageEncounter === 'function' ? nd.pendingVillageEncounter() : null;
+    if (pv && (pv.actions || []).length && typeof nd.villageTap === 'function') {
+      const a = (pantry >= 4000 && pv.actions.indexOf('trade') >= 0) ? 'trade' : (pv.actions.indexOf('leave') >= 0 ? 'leave' : pv.actions[0]);
+      nd.villageTap(a); done('roadvillage', a);
+    }
+  });
+}
+
+// ---------- PROMISES (R14) ----------
+function meetAtDoor(Game, ctx, vid) {
+  // The favor asks for the same side of the Haven door as the partner.
+  const v = V(Game), s = S(Game);
+  if (!atHaven(Game)) return;
+  const partnerInside = has(Game, 'npcInside') ? !!Game.npcInside(vid) : ((v.npcInside || {})[vid] !== false);
+  const meInside = s.insideHaven !== false;
+  if (partnerInside === meInside) return;
+  if (partnerInside && has(Game, 'enterBuilding')) { Game.enterBuilding(); bump(ctx, 'refDoorSteps'); }
+  else if (!partnerInside && has(Game, 'exitBuilding')) { Game.exitBuilding(); bump(ctx, 'refDoorSteps'); }
+}
+function standBeside(Game, ctx, vid) {
+  const pos = (V(Game).positions || {})[vid];
+  if (pos && Number.isFinite(pos.mx) && Number.isFinite(pos.my)) return walkNextTo(Game, ctx, pos.mx, pos.my);
+  return false;
+}
+function forageGround(Game) {
+  // nearest tile within two steps of Haven that still has something to take
+  const F = (globalThis.Scattering || {}).forage;
+  const h = homePoint(Game);
+  let best = null;
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+    if (!dx && !dy) continue;
+    const x = h.x + dx, y = h.y + dy;
+    let t = null;
+    try { t = Game.tileAt(x, y); } catch (e) { t = null; }
+    if (!t || t.type === 'haven' || t.type === 'water' || t.type === 'lake') continue;
+    if (F && F.canForage && !F.canForage(t)) continue;
+    const d = Math.abs(dx) + Math.abs(dy);
+    if (!best || d < best.d) best = { x, y, d };
+  }
+  return best;
+}
+function favorRoad(Game, ctx) {
+  if (busy(Game)) return;
+  const v = V(Game);
+  const home = homePoint(Game);
+  const isHome = () => Game.map.px === home.x && Game.map.py === home.y;
+  for (const f of Object.values(v.favorLedger || {})) {
+    if (!f || !f.vid || Game.over || inFight(Game)) continue;
+    const vid = f.vid;
+    const p = (v.promises || {})[vid];
+    // --- joint outings in progress
+    if (f.kind === 'water_haul' && f.waterRun && !f.waterRun.returned && has(Game, 'performWaterFavor') && f.waterRun.bearer === Game.villagerId) {
+      guard(ctx, 'water outing', () => {
+        for (let step = 0; step < 4; step++) {
+          if (Game.over || inFight(Game)) return;
+          meetAtDoor(Game, ctx, vid); standBeside(Game, ctx, vid);
+          const stt = Game.waterFavorAction(vid, f);
+          if (stt.ready) {
+            const r = Game.performWaterFavor(vid, f);
+            bumpMap(ctx, 'refOuting', 'water:' + stt.action);
+            if (r && r.close) { bump(ctx, r.promiseMissed ? 'refOutingsMissed' : 'refOutingsKept'); return; }
+            continue;
+          }
+          const why = String(stt.reason || '');
+          const tg = f.waterRun.target;
+          if (/back to Haven|Return to Haven/i.test(why) && !isHome()) C.walkTo(Game, home.x, home.y);
+          else if (/known creek/i.test(why) && tg && (Game.map.px !== tg.x || Game.map.py !== tg.y)) C.walkTo(Game, tg.x, tg.y);
+          else if (/deadline|closed|no longer|previous bearer|no longer a creek/i.test(why) && isHome()) {
+            const e = Game.waterFavorAction(vid, f, true);
+            if (e.ready) { Game.performWaterFavor(vid, f, true); bump(ctx, 'refOutingsEnded'); }
+            return;
+          } else { bumpMap(ctx, 'refOutingBlocked', why.slice(0, 50)); return; }
+        }
+      });
+      continue;
+    }
+    if (f.kind === 'forage_help' && f.forageRun && !f.forageRun.returned && has(Game, 'performForageFavor') && f.forageRun.bearer === Game.villagerId) {
+      guard(ctx, 'forage outing', () => {
+        for (let step = 0; step < 4; step++) {
+          if (Game.over || inFight(Game)) return;
+          meetAtDoor(Game, ctx, vid); standBeside(Game, ctx, vid);
+          const stt = Game.forageFavorAction(vid, f);
+          if (stt.ready) {
+            if (stt.action === 'forage_together' && (f.forageRun.forageCount || 0) >= 1) { C.walkTo(Game, home.x, home.y); continue; } // one press, then home
+            const r = Game.performForageFavor(vid, f);
+            bumpMap(ctx, 'refOuting', 'forage:' + stt.action);
+            if (r && r.close) { bump(ctx, r.promiseMissed ? 'refOutingsMissed' : 'refOutingsKept'); return; }
+            if (stt.action === 'forage_together') {
+              if (r && r.ok === false && !(f.forageRun.playerHaul || []).length && !(f.forageRun.partnerHaul || []).length) { const g2 = forageGround(Game); if (g2) C.walkTo(Game, g2.x, g2.y); else return; }
+              else C.walkTo(Game, home.x, home.y);
+            }
+            continue;
+          }
+          const why = String(stt.reason || '');
+          if (/nothing from this outing/i.test(why) && isHome()) { const g = forageGround(Game); if (!g) { bumpMap(ctx, 'refOutingBlocked', 'no green ground'); return; } C.walkTo(Game, g.x, g.y); }
+          else if (/Nothing left to take here/i.test(why)) { const g = forageGround(Game); if (!g) return; C.walkTo(Game, g.x, g.y); }
+          else if (/Return to Haven/i.test(why) && !isHome()) C.walkTo(Game, home.x, home.y);
+          else if (/partner is no longer|deadline/i.test(why)) {
+            if (!isHome()) C.walkTo(Game, home.x, home.y);
+            const e = Game.forageFavorAction(vid, f, true);
+            if (e.ready) { Game.performForageFavor(vid, f, true); bump(ctx, 'refOutingsEnded'); }
+            return;
+          } else { bumpMap(ctx, 'refOutingBlocked', why.slice(0, 50)); return; }
+        }
+      });
+      continue;
+    }
+    if (f.state !== 'asked' && f.state !== 'promised') continue;
+    // --- a promised outing waiting on its dawn: be at the right side of the door
+    if ((f.kind === 'water_haul' || f.kind === 'forage_help') && f.state === 'promised' && p && p.favorId === f.id && !p.kept) {
+      guard(ctx, 'outing start', () => {
+        if (!isHome() || Game.dayPart !== 0) return;
+        meetAtDoor(Game, ctx, vid); standBeside(Game, ctx, vid);
+        const stt = f.kind === 'water_haul' ? Game.waterFavorAction(vid, f) : Game.forageFavorAction(vid, f);
+        if (stt.ready) { (f.kind === 'water_haul' ? Game.performWaterFavor(vid, f) : Game.performForageFavor(vid, f)); bumpMap(ctx, 'refOuting', f.kind + ':start'); }
+        else bumpMap(ctx, 'refOutingBlocked', String(stt.reason || '').slice(0, 50));
+      });
+      continue;
+    }
+    // --- a favor that can be done right now
+    if (['food_share', 'heal_help', 'sick_help'].indexOf(f.kind) >= 0 && has(Game, 'convoFavorAction') && has(Game, 'convoPerformFavor')) {
+      guard(ctx, 'favor now', () => {
+        if (!oncePer(ctx, 'fav' + f.id, day(Game) + ':' + Game.dayPart)) return;
+        if (f.kind === 'food_share' && kcalFrac(Game) < 0.6) return; // the bearer eats first
+        let stt = Game.convoFavorAction(vid, f);
+        if (!stt.ready && stt.reasonKey === 'favorblock') { meetAtDoor(Game, ctx, vid); standBeside(Game, ctx, vid); stt = Game.convoFavorAction(vid, f); }
+        if (!stt.ready) { bumpMap(ctx, 'refFavorBlocked', f.kind); return; }
+        const r = Game.convoPerformFavor(vid, f);
+        if (r && r.ok) { bump(ctx, 'refFavorsDone'); bumpMap(ctx, 'refFavorKinds', f.kind); }
+      });
+    }
+  }
+}
+
+// ---------- FOOD (R15–R20) ----------
+function huntOnSight(Game, ctx) {
+  if (busy(Game) || !has(Game, 'huntAnimal')) return;
+  const s = S(Game);
+  if (!s.animal) return;
+  if (!fitForField(Game)) return;
+  if (!oncePer(ctx, 'hunt', day(Game) + ':' + Game.dayPart)) return;
+  const reach = () => { const w = has(Game, 'equippedWeapon') ? Game.equippedWeapon() : null; return (w && w.range) || 1; };
+  const dist = () => { const a = s.animal; return a ? Math.max(Math.abs(a.mx - (s.mx == null ? 4 : s.mx)), Math.abs(a.my - (s.my == null ? 4 : s.my))) : 99; };
+  bump(ctx, 'refHuntSightings');
+  if (has(Game, 'stalkAnimal')) for (let i = 0; i < 6 && s.animal && dist() > reach() && dist() <= 6; i++) { if (Game.stalkAnimal() == null) break; bump(ctx, 'refStalks'); }
+  if (inFight(Game) || !s.animal) return;
+  if (dist() <= reach()) {
+    const before = (s.inventory || []).length;
+    Game.huntAnimal(); bump(ctx, 'refHuntStrikes');
+    if ((s.inventory || []).length > before) bump(ctx, 'refHuntKills');
+  }
+}
+function fishHere(Game, ctx) {
+  if (busy(Game) || !has(Game, 'fish') || !has(Game, 'hasItem') || !Game.hasItem('fishing_line')) return;
+  const t = has(Game, 'playerTile') ? Game.playerTile() : null;
+  if (!t || ['creek', 'wetland', 'pond', 'lake', 'river'].indexOf(t.type) < 0) return;
+  if ((ctx._refFishDay === day(Game) ? ctx._refFishN : 0) >= 2) return;
+  if (ctx._refFishDay !== day(Game)) { ctx._refFishDay = day(Game); ctx._refFishN = 0; }
+  ctx._refFishN++;
+  const before = (S(Game).inventory || []).reduce((n, i) => n + (i.units || 0), 0);
+  Game.fish(); bump(ctx, 'refFishCasts');
+  if ((S(Game).inventory || []).reduce((n, i) => n + (i.units || 0), 0) > before) bump(ctx, 'refFishCaught');
+}
+function campWork(Game, ctx) {
+  if (busy(Game)) return;
+  const s = S(Game), inv = () => s.inventory || [];
+  const fire = has(Game, 'nearFire') && Game.nearFire();
+  const isMeat = (it) => it && it.foodKind === 'meat';
+  // R18
+  if (!fire && !atHaven(Game) && Game.dayPart >= 2 && has(Game, 'makeFire') && has(Game, 'fireFuel') && has(Game, 'fireGroundOK') && oncePer(ctx, 'fire', day(Game))) {
+    if (inv().some(it => isMeat(it) && it.foodState !== 'cooked') && Game.fireFuel()) {
+      const detail = Game.genDetail(Game.map.px, Game.map.py), px = s.mx == null ? 4 : s.mx, py = s.my == null ? 4 : s.my;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const cx = px + dx, cy = py + dy;
+        if (cx < 0 || cx > 8 || cy < 0 || cy > 8 || !Game.fireGroundOK(detail[cy][cx])) continue;
+        Game.makeFire(cx, cy); bump(ctx, 'refFiresTried');
+        if (Game.nearFire()) bump(ctx, 'refFiresLit');
+        break;
+      }
+    }
+  }
+  if (!(has(Game, 'nearFire') && Game.nearFire())) return;
+  if (!oncePer(ctx, 'camp', day(Game) + ':' + Game.dayPart)) return;
+  // R17
+  if (has(Game, 'cookAll') && inv().some(it => it && (it.rawKcal || it.needsCooking || (isMeat(it) && it.foodState === 'cleaned')))) { Game.cookAll(); bump(ctx, 'refCookAll'); }
+  if (has(Game, 'renderFat') && inv().some(it => it && it.foodKind === 'fat' && it.foodState !== 'rendered' && !it.rendered)) { Game.renderFat(); bump(ctx, 'refRenderFat'); }
+  if (has(Game, 'preserveFood')) {
+    const smokable = inv().filter(it => isMeat(it) && (it.foodState === 'cleaned' || it.foodState === 'cooked') && !it.preserved && !it.smoked);
+    const soon = smokable.some(it => it.spoilDay != null && it.spoilDay - day(Game) <= 3);
+    if (smokable.length && soon) { Game.preserveFood(); bump(ctx, 'refPreserve'); }
+  }
+  if (has(Game, 'makePemmican') && has(Game, 'pemmicanPreview')) {
+    const pv = Game.pemmicanPreview() || {};
+    if ((pv.sets || 0) > 0) { Game.makePemmican(); bump(ctx, 'refPemmican'); }
+  }
+  if (has(Game, 'filterWater') && (s.tools || []).some(t => t.recipeId === 'water_filter' && (t.uses || 0) > 0) && (s.water || []).some(b => b.quality === 'risky')) { Game.filterWater(); bump(ctx, 'refFilter'); }
+}
+function askTheSpecialist(Game, ctx) {
+  // R20
+  if (busy(Game) || !atHaven(Game) || !has(Game, 'askSpecialist') || !has(Game, 'specialistsHere')) return;
+  if (!oncePer(ctx, 'spec', day(Game))) return;
+  const inv = S(Game).inventory || [];
+  for (let i = 0; i < inv.length; i++) {
+    const it = inv[i];
+    if (!it) continue;
+    const task = it.foodState === 'carcass' ? 'butcher' : (it.foodKind === 'meat' && it.foodState === 'cleaned') ? 'cook' : null;
+    if (!task) continue;
+    const spec = (Game.specialistsHere(task) || [])[0];
+    if (!spec) continue;
+    Game.askSpecialist(spec.id, i); bump(ctx, 'refSpecialistAsks'); bumpMap(ctx, 'refSpecialistTasks', task);
+    return; // the pack shifts under us: one a day
+  }
+}
+function sweeten(Game, ctx, vid, task) {
+  // R19 follow-up: a refused order
+  if (has(Game, 'goalKnown') && Game.goalKnown(vid) && has(Game, 'appealToGoal')) { const r = Game.appealToGoal(vid, task); bump(ctx, 'refAppeals'); if (r) bump(ctx, 'refAppealsOk'); return; }
+  if (has(Game, 'offerDeal') && kcalFrac(Game) >= 0.5) { const r = Game.offerDeal(vid, task); bump(ctx, 'refDeals'); if (r) bump(ctx, 'refDealsOk'); }
+}
+function staffTheIdle(Game, ctx) {
+  // R19
+  if (busy(Game) || !atHaven(Game) || !has(Game, 'assignTask') || !has(Game, 'delegateTasks')) return;
+  if (!oncePer(ctx, 'staff', day(Game))) return;
+  const v = V(Game), tasks = Game.delegateTasks() || {}, asg = v.assignments || {};
+  const idle = livingRoster(Game).filter(id => !asg[id] && !(v.away || {})[id] && !(has(Game, 'inParty') && Game.inParty(id)));
+  if (!idle.length) return;
+  const count = (t) => Object.values(asg).filter(a => a && (a.task === t || a === t)).length;
+  const sick = Object.keys(v.sick || {}).length;
+  const want = [];
+  if (sick && tasks.tend && !count('tend')) want.push('tend');
+  if (tasks.hunt && !count('hunt') && livingRoster(Game).length >= 6) want.push('hunt');
+  if (tasks.wood && (v.wood || 0) < 20 && !count('wood')) want.push('wood');
+  if (tasks.scout && !count('scout') && livingRoster(Game).length >= 8) want.push('scout');
+  if (tasks.mend && !count('mend') && livingRoster(Game).length >= 7) want.push('mend');
+  if (tasks.stone && !count('stone') && livingRoster(Game).length >= 9) want.push('stone');
+  let sweetened = 0;
+  for (const vid of idle) {
+    const task = want.shift();
+    if (!task) break;
+    Game.assignTask(vid, task);
+    bump(ctx, 'refAssigns'); bumpMap(ctx, 'refAssignKinds', task);
+    const now = (V(Game).assignments || {})[vid];
+    if (!now && sweetened < 1) { sweetened++; sweeten(Game, ctx, vid, task); }
+  }
+}
+
+// ---------- KNOWLEDGE (R21–R25) ----------
+function lumpPid(lump) {
+  let pid = null, best = -1;
+  for (const [k, e] of Object.entries(lump.lump || {})) if ((e.units || 0) > best) { best = e.units || 0; pid = k; }
+  return pid;
+}
+function learnTheBag(Game, ctx) {
+  // R21
+  if (busy(Game)) return;
+  const s = S(Game), inv = s.inventory || [];
+  if (!oncePer(ctx, 'bag', day(Game))) return;
+  for (let i = 0; i < inv.length; i++) {
+    const it = inv[i];
+    if (!it || !it.lump) continue;
+    const pid = lumpPid(it);
+    if (!pid || (has(Game, 'plantKnown') && Game.plantKnown(pid))) continue;
+    if (!it.hint) { if (has(Game, 'watchFauna')) { Game.watchFauna(i); bump(ctx, 'refWatchFauna'); } return; }
+    if (it.hint.kind !== 'safe') { bump(ctx, 'refBagsLeftAlone'); continue; }
+    const n = (((Game.state.codex || {}).plants || {})[pid] || {}).experiments || 0;
+    if (n < 2 && has(Game, 'experimentWith') && hpFrac(Game) >= 0.7 && kcalFrac(Game) >= 0.4) { Game.experimentWith(i); bump(ctx, 'refNibbles'); return; }
+    if (has(Game, 'testCautiously') && hpFrac(Game) >= 0.7 && kcalFrac(Game) >= 0.4) {
+      Game.testCautiously(i, {}); bump(ctx, 'refCautiousTests');
+      if (has(Game, 'plantKnown') && Game.plantKnown(pid)) bump(ctx, 'refPlantsIdentified');
+      return;
+    }
+  }
+}
+function readBooks(Game, ctx) {
+  // R22
+  if (busy(Game) || !has(Game, 'readBook')) return;
+  const ids = [...new Set((S(Game).inventory || []).filter(i => i && i.bookId).map(i => i.bookId))];
+  for (const id of ids) { Game.readBook(id); bump(ctx, 'refBooksRead'); }
+}
+function lookClosely(Game, ctx) {
+  // R23
+  if (busy(Game) || atHaven(Game) || !fitForField(Game) || !has(Game, 'examineCell') || !has(Game, 'genDetail')) return;
+  if (!oncePer(ctx, 'examine', day(Game) + ':' + Game.dayPart)) return;
+  const s = S(Game), px = s.mx == null ? 4 : s.mx, py = s.my == null ? 4 : s.my;
+  const detail = Game.genDetail(Game.map.px, Game.map.py);
+  let best = null;
+  for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) {
+    const c = detail[y] && detail[y][x];
+    if (c !== 'plant' && c !== 'bush') continue;
+    const d = Math.max(Math.abs(x - px), Math.abs(y - py));
+    if (!best || d < best.d) best = { x, y, d };
+  }
+  if (!best) return;
+  if (best.d > 1 && !walkNextTo(Game, ctx, best.x, best.y)) return;
+  if (inFight(Game)) return;
+  Game.examineCell(best.x, best.y); bump(ctx, 'refExamines');
+}
+function poolKnowledge(Game, ctx) {
+  // R24
+  if (busy(Game) || !atHaven(Game)) return;
+  if (!oncePer(ctx, 'pool', day(Game))) return;
+  const plants = (Game.state.codex || {}).plants || {};
+  if (has(Game, 'combineKnowledge')) {
+    for (const [pid, e] of Object.entries(plants)) {
+      const lvl = (e && e.level) || 0;
+      if (lvl < 1 || lvl >= 4) continue;
+      if ((ctx._refCombined || (ctx._refCombined = {}))[pid + ':' + lvl]) continue;
+      ctx._refCombined[pid + ':' + lvl] = 1;
+      const r = Game.combineKnowledge(pid); bump(ctx, 'refCombines'); if (r) bump(ctx, 'refCombinesOk');
+      break;
+    }
+  }
+  if (has(Game, 'tradeKnowledge') && has(Game, 'isKnowledgeTrader')) {
+    const trader = livingRoster(Game).find(id => Game.isKnowledgeTrader(id));
+    const lump = (S(Game).inventory || []).find(it => it && it.lump && lumpPid(it) && !(has(Game, 'plantKnown') && Game.plantKnown(lumpPid(it))));
+    if (trader && lump) { const r = Game.tradeKnowledge(trader, lumpPid(lump)); bump(ctx, 'refKnowledgeTrades'); bumpMap(ctx, 'refKnowledgeTradeResults', String(r)); }
+  }
+}
+function studyTheirCodex(Game, ctx) {
+  // R25
+  if (busy(Game) || !has(Game, 'studyVillageCodex')) return;
+  for (const ov of (Game.state.otherVillages || [])) {
+    if (!ov || !ov.codex || !Number.isFinite(ov.x)) continue;
+    if (Math.abs(ov.x - Game.map.px) + Math.abs(ov.y - Game.map.py) > 2) continue;
+    if (!everyDays(Game, ctx, 'codex' + ov.id, 10)) continue;
+    const r = Game.studyVillageCodex(ov.id); bump(ctx, 'refCodexStudies'); if (r && typeof r !== 'string') bump(ctx, 'refCodexStudiesOk');
+  }
+}
+
+// ---------- PACK (R26–R29) ----------
+function useThePack(Game, ctx) {
+  if (Game.over || inFight(Game)) return;
+  const s = S(Game);
+  // R27
+  if (has(Game, 'openFanPackage') && (s.inventory || []).some(i => i && i.unopened) && !busy(Game)) { Game.openFanPackage(); bump(ctx, 'refPackagesOpened'); }
+  // R26
+  if (has(Game, 'useItem') && has(Game, 'isUsable')) {
+    const inv = s.inventory || [];
+    for (let i = 0; i < inv.length; i++) {
+      const it = inv[i];
+      if (!it || it.bonded || !Game.isUsable(it)) continue;
+      const def = itemDef(Game, it) || {};
+      const heals = /first aid/i.test(it.name || '') || !!def.healAmount;
+      if (heals && hpFrac(Game) < 0.6 && oncePer(ctx, 'heal', day(Game) + ':' + Game.dayPart)) { Game.useItem(i); bump(ctx, 'refHealItems'); break; }
+      if (def.id === 'dice_set' && atHaven(Game) && oncePer(ctx, 'dice', day(Game))) { Game.useItem(i); bump(ctx, 'refDiceRolls'); break; }
+      if (it.medType && has(Game, 'sickDiseases') && (Game.sickDiseases() || []).length && oncePer(ctx, 'med', day(Game))) { Game.useItem(i); bump(ctx, 'refMedicineDoses'); break; }
+    }
+  }
+  if (has(Game, 'folkRemedy') && has(Game, 'sickDiseases') && !busy(Game) && (Game.sickDiseases() || []).length && oncePer(ctx, 'folk', day(Game))) {
+    const kind = (s.water || []).some(b => b.quality === 'clean') ? 'fluids'
+      : (s.inventory || []).some(i => i && (i.units || 0) > 0 && i.plantId && String(i.plantId).indexOf('meat_') !== 0) ? 'tea' : 'rest';
+    Game.folkRemedy(kind); bump(ctx, 'refFolkRemedies'); bumpMap(ctx, 'refFolkKinds', kind);
+  }
+}
+function wearFinds(Game, ctx) {
+  // R28
+  if (Game.over || inFight(Game) || !has(Game, 'equip')) return;
+  const Eq = (globalThis.Scattering || {}).equipment;
+  if (!Eq || typeof Eq.slotForItem !== 'function') return;
+  const s = S(Game);
+  for (let guardN = 0; guardN < 6; guardN++) {
+    const eq = s.equipped || {};
+    const inv = s.inventory || [];
+    let did = false;
+    for (let i = 0; i < inv.length; i++) {
+      const it = inv[i], def = it && itemDef(Game, it);
+      if (!def || def.weapon || (has(Game, 'isKeepsake') && Game.isKeepsake(it))) continue; // weapons: gearUp; keepsakes: capable
+      const slot = Eq.slotForItem(def);
+      if (!slot || /^acc/.test(slot) || eq[slot]) continue;
+      Game.equip(i, slot);
+      if ((s.equipped || {})[slot]) { bump(ctx, 'refGearWorn'); bumpMap(ctx, 'refGearSlots', slot); did = true; break; }
+      else bump(ctx, 'refGearRefused');
+    }
+    if (!did) break;
+  }
+}
+function raiseARoof(Game, ctx) {
+  // R29
+  if (busy(Game) || !atHaven(Game) || !has(Game, 'buildShelter') || !has(Game, 'growthStatus')) return;
+  if (((Game.growthStatus() || {}).room || 0) > 0) return;
+  if (!everyDays(Game, ctx, 'roof', 3)) return;
+  const woodUnits = () => { const w = (S(Game).inventory || []).find(i => i && (i.itemId === 'wood' || i.id === 'wood')); return w ? (w.units || 0) : 0; };
+  if (woodUnits() < 10 && (V(Game).wood || 0) >= 30 && has(Game, 'takeWood')) {
+    for (let i = 0; i < 4 && woodUnits() < 10; i++) { const b = woodUnits(); Game.takeWood(); if (woodUnits() <= b) break; }
+  }
+  if (woodUnits() < 10) { bump(ctx, 'refShelterNoWood'); return; }
+  const before = (Game.mshipState ? (Game.mshipState() || {}).housing : null);
+  Game.buildShelter(); bump(ctx, 'refSheltersTried');
+  if (before != null && ((Game.mshipState() || {}).housing || 0) > before) bump(ctx, 'refSheltersBuilt');
+}
+
+// R39
+// No stone recipes: stone is the base's (knives, deadfalls), and taking it
+// sent competent's stoneRun to the far corner of the map (evidence note).
+const TOOL_ORDER = ['water_filter', 'cloth', 'cook_spit', 'drying_rack', 'braided_cord', 'fish_basket', 'fish_weir', 'hide_armor', 'padded_cloth', 'fire_plow', 'rabbit_stick'];
+function makeTools(Game, ctx) {
+  if (busy(Game) || !atHaven(Game) || !has(Game, 'craft')) return;
+  if (!oncePer(ctx, 'tools', day(Game))) return;
+  const s = S(Game), inv = s.inventory || [];
+  const units = (m) => inv.filter(it => it && (m === 'bait' ? (it.kcalEach || 0) > 0 : it.material === m)).reduce((t, it) => t + (it.units || 0), 0);
+  const owned = (id) => (s.tools || []).some(t => t && t.recipeId === id) || inv.some(it => it && (it.itemId === id || it.id === id || it.recipeId === id))
+    || Object.values(s.equipped || {}).some(e => e && (e.itemId === id || e.id === id)) || !!(ctx._refMade || {})[id];
+  for (const id of TOOL_ORDER) {
+    const recipe = ((Game.data || {}).recipes || []).find(r => r && r.id === id);
+    if (!recipe || owned(id)) continue;
+    if (((((Game.state.codex || {}).recipes || {})[id] || {}).level || 0) < 2) continue;
+    const mats = recipe.materials || {};
+    if (!Object.entries(mats).every(([m, n]) => units(m) >= n + (m === 'vine' ? 2 : 0))) continue;
+    const made = Game.craft(id);
+    bump(ctx, 'refToolCrafts'); bumpMap(ctx, made ? 'refToolsMade' : 'refToolsFailed', id);
+    if (made) (ctx._refMade || (ctx._refMade = {}))[id] = 1;
+    return;
+  }
+}
+// R40
+function tendTheSick(Game, ctx) {
+  if (busy(Game) || !atHaven(Game) || !has(Game, 'tendVillager')) return;
+  if (!oncePer(ctx, 'tend', day(Game))) return;
+  const v = V(Game);
+  const who = livingRoster(Game).find(id => !(v.away || {})[id] && ((v.sick || {})[id] || ((v.health || {})[id] != null && (v.health || {})[id] < 60)));
+  if (!who) return;
+  meetAtDoor(Game, ctx, who); standBeside(Game, ctx, who);
+  Game.tendVillager(who); bump(ctx, 'refTends');
+}
+
+// ---------- ABILITIES (R30) ----------
+const LEGACY_NEVER = { time_skip: 1, cannibal_frenzy: 1, compost_king: 1 };
+// The quiet (non-combat) ability actions and when a player presses each.
+// An action not listed is not pressed: stealing from the pantry, menacing a
+// neighbor, robbing graves, staging an injury and issuing challenges are
+// real buttons, and not ones a good-faith player reaches for.
+const fieldOnly = (I) => !I.home;
+const QUIET_PLAN = {
+  'game_sense.read_sign': fieldOnly, 'tracker.track': fieldOnly, 'stalk.stalk_prey': fieldOnly,
+  'blood_trail.follow_blood': fieldOnly, 'ambush.lay_wait': fieldOnly, 'animal_ken.read_beast': fieldOnly,
+  'patient_aim.clean_shot': (I) => !I.home && !!I.s.animal,
+  'green_thumb.ask': fieldOnly,
+  'water_breathing.dive_deep': (I) => !I.home && ['creek', 'wetland', 'pond', 'lake', 'river'].indexOf(I.tile) >= 0,
+  'field_dressing.dress_game': (I) => (I.s.inventory || []).some(it => it && it.foodState === 'carcass'),
+  'iron_stomach.push_through': (I) => I.sick,
+  'green_thumb.cultivate': (I) => I.home && I.kcal >= 0.8,
+  'green_whisper.cultivate': (I) => I.home && I.kcal >= 0.8,
+  'molt.shed_skin': (I) => I.hp < 0.6,
+  'mediator.mediate_dispute': (I) => I.home && I.quarrel,
+  'peacemaker.make_friends': (I) => I.home,
+  'trophy_room.mark': (I) => I.home,
+  'long_table.share_pot': (I) => I.home && I.kcal >= 0.8,
+};
+function quietAbilities(Game, ctx) {
+  if (busy(Game) || !has(Game, 'activatableAbilities')) return;
+  const s = S(Game);
+  if ((s.kcal || 0) < 500) return;
+  if (!oncePer(ctx, 'abil', day(Game) + ':' + Game.dayPart)) return;
+  const cap = has(Game, 'kcalCap') ? Game.kcalCap() : 3000;
+  const usedToday = (ctx._refAbilDay === day(Game)) ? ctx._refAbilUsed : (ctx._refAbilDay = day(Game), ctx._refAbilUsed = {});
+  const home = atHaven(Game);
+  const I = { s, home, kcal: kcalFrac(Game), hp: hpFrac(Game),
+    tile: (has(Game, 'playerTile') ? (Game.playerTile() || {}).type : null),
+    sick: has(Game, 'sickDiseases') && (Game.sickDiseases() || []).length > 0,
+    quarrel: (V(Game).conflicts || []).some(x => x && !x.resolved && x.known) };
+  for (const a of (Game.activatableAbilities() || [])) {
+    if (!a || !a.available || Game.over || inFight(Game)) continue;
+    if (a.abilityId && a.actionId && has(Game, 'useAbility')) {
+      const where = a.context || (a.combat ? 'combat' : 'explore');
+      if (a.combat === true || where === 'combat') continue;
+      const key = a.abilityId + '.' + a.actionId;
+      if (usedToday[key]) continue;
+      const plan = QUIET_PLAN[key];
+      if (!plan) { bumpMap(ctx, 'refQuietAbilityNotPlayed', key); continue; }
+      if (!plan(I)) continue;
+      const kc = (a.cost && a.cost.kcal) || 0;
+      if ((s.kcal || 0) - kc < Math.max(1000, cap * 0.5)) continue;
+      usedToday[key] = 1;
+      const ok = Game.useAbility(a.abilityId, a.actionId);
+      bump(ctx, ok ? 'refQuietAbilityUses' : 'refQuietAbilityRefused'); bumpMap(ctx, ok ? 'refQuietAbilityById' : 'refQuietAbilityRefusedById', key);
+    } else if (a.id && !a.abilityId && has(Game, 'activateAbility')) {
+      if (LEGACY_NEVER[a.id] || usedToday[a.id]) continue;
+      if (a.target === 'villager' || a.target === 'cell' || a.target === 'monster') continue;
+      if (a.id === 'blood_magic' && !(kcalFrac(Game) < 0.25 && hpFrac(Game) > 0.7)) continue;
+      if (a.id === 'echo_location' && home) continue;
+      if (a.id === 'dowsing' && (home || (s.water || []).length >= 2)) continue;
+      usedToday[a.id] = 1;
+      Game.activateAbility(a.id); bump(ctx, 'refQuietAbilityUses'); bumpMap(ctx, 'refQuietAbilityById', a.id);
+    }
+  }
+}
+
+// ---------- FIGHTS (R31) ----------
+function fightVerbs(Game, ctx) {
+  const f = Game.tbfight;
+  if (!f || f.over || !Game.tbIsPlayerTurn()) return false;
+  const p = Game.tbFighter('p');
+  if (!p || p.acted) return false;
+  if (ctx._refFight !== f) { ctx._refFight = f; ctx._refFightTurn = 0; ctx._refTalked = 0; ctx._refAte = 0; }
+  const turn = ++ctx._refFightTurn;
+  const live = (x) => x && x.alive !== false && !x.fled && (x.hp || 0) > 0;
+  const foes = (f.fighters || []).filter(x => live(x) && (x.kind === 'monster' || x.kind === 'hostile'));
+  const allies = (f.fighters || []).filter(x => live(x) && (x.kind === 'ally' || x.kind === 'villager') && x.key !== 'p');
+  if (!foes.length) return false;
+  const hp = (p.hp || 0) / Math.max(1, p.maxHp || 100);
+  const dist = (m) => (has(Game, 'fighterDistTo') ? Game.fighterDistTo(m, p.mx, p.my) : Math.max(Math.abs((m.mx || 0) - (p.mx || 0)), Math.abs((m.my || 0) - (p.my || 0))));
+  const spent = () => { const q = Game.tbfight && !Game.tbfight.over ? Game.tbFighter('p') : null; return !q || q.acted || !Game.tbIsPlayerTurn(); };
+  // Eat rations
+  if (hp >= 0.35 && hp < 0.6 && has(Game, 'tbEatRations') && has(Game, 'packKcal') && !foes.some(m => dist(m) <= 1) && (ctx._refAte || 0) < 2 && Game.packKcal(Game.villagerId) >= 250) {
+    ctx._refAte = (ctx._refAte || 0) + 1;
+    const r = Game.tbEatRations(); bump(ctx, 'refRationsEaten');
+    if (r && spent()) return true;
+  }
+  // Marked ground: a foe's telegraphed strike lands on these cells next.
+  const marked = new Set();
+  for (const m of foes) for (const c of ((m.telegraph && m.telegraph.cells) || [])) marked.add(c.cx + ',' + c.cy);
+  if (marked.has(p.mx + ',' + p.my) && (p.moveLeft || 0) > 0 && has(Game, 'tbPlayerMove') && has(Game, 'tbCanOccupy')) {
+    let best = null;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const nx = p.mx + dx, ny = p.my + dy;
+      if ((!dx && !dy) || marked.has(nx + ',' + ny) || !Game.tbCanOccupy(p, nx, ny)) continue;
+      if (foes.some(m => m.mx === nx && m.my === ny)) continue;
+      const nearFoe = Math.min.apply(null, foes.map(m => Math.max(Math.abs(m.mx - nx), Math.abs(m.my - ny))));
+      if (!best || nearFoe < best.d) best = { nx, ny, d: nearFoe };
+    }
+    if (best) { Game.tbPlayerMove(best.nx, best.ny); bump(ctx, 'refDodges'); }
+    if (spent()) return true;
+  }
+  // Outmatched at Haven: capable holds ground on the Haven node (its flee
+  // has no havenward exit there). Against something far beyond the bearer,
+  // Haven is not shelter: leave through the nearest edge of the board.
+  const pmax = p.maxHp || 100, foeHp = foes.reduce((t, m) => t + (m.hp || 0), 0);
+  const huge = foeHp > 5 * pmax || (hp < 0.5 && foes.some(m => (m.hp || 0) > 2 * pmax));
+  if (huge && atHaven(Game) && !(Game.state.arenaContest || f.noFlee) && has(Game, 'tbBarrierExit')) {
+    const gmax = has(Game, 'tbGridMax') ? Game.tbGridMax() : 8;
+    const q = Game.tbFighter('p');
+    const edges = [[-1, 0, q.mx], [1, 0, gmax - q.mx], [0, -1, q.my], [0, 1, gmax - q.my]].sort((a, b) => a[2] - b[2]);
+    const [dx, dy] = edges[0];
+    const onEdge = (r) => (dx < 0 && r.mx === 0) || (dx > 0 && r.mx === gmax) || (dy < 0 && r.my === 0) || (dy > 0 && r.my === gmax);
+    if (!ctx._refHavenExit) { ctx._refHavenExit = f; bump(ctx, 'refHavenExitDecisions'); }
+    if (!onEdge(q)) stepToward(Game, q, dx < 0 ? 0 : dx > 0 ? gmax : q.mx, dy < 0 ? 0 : dy > 0 ? gmax : q.my);
+    const q2 = Game.tbfight && !Game.tbfight.over ? Game.tbFighter('p') : null;
+    if (q2 && onEdge(q2) && Game.tbIsPlayerTurn()) {
+      Game.tbBarrierExit(dx, dy); bump(ctx, 'refHavenExitPushes');
+      if (!Game.tbfight || Game.tbfight.over || Game.tbfight !== f) { bump(ctx, 'refHavenExits'); return true; }
+    }
+    if (spent()) return true;
+    const q3 = Game.tbfight && !Game.tbfight.over ? Game.tbFighter('p') : null;
+    if (q3 && Game.tbIsPlayerTurn()) { q3.moveLeft = 0; q3.acted = true; Game.tbAfterPlayerAction(); }
+    return true;
+  }
+  if (hp < 0.5) return false; // hurt: capable's flee and heal logic owns the turn
+  // Nothing in reach: close the distance (movement-clamped, around marked ground).
+  const reach = (() => { const w = has(Game, 'equippedWeapon') ? Game.equippedWeapon() : null; return (w && w.range) || 1; })();
+  const q = Game.tbFighter('p');
+  if (q && !foes.some(m => dist(m) <= reach) && (q.moveLeft || 0) > 0) {
+    const tgt = foes.slice().sort((a, b) => dist(a) - dist(b))[0];
+    const before = q.mx + ',' + q.my;
+    // aim at a free cell beside the foe's footprint, never its own cell
+    // ("You don't stroll through the Stranger"), off marked ground if possible
+    const tiles = has(Game, 'fighterTiles') ? Game.fighterTiles(tgt) : [[tgt.mx, tgt.my]];
+    const occupied = new Set();
+    for (const x of (f.fighters || [])) if (live(x) && x.key !== 'p') for (const t of (has(Game, 'fighterTiles') ? Game.fighterTiles(x) : [[x.mx, x.my]])) occupied.add(t[0] + ',' + t[1]);
+    let aim = null;
+    for (const [tx, ty] of tiles) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const nx = tx + dx, ny = ty + dy, k = nx + ',' + ny;
+      if (occupied.has(k) || (has(Game, 'tbCanOccupy') && !Game.tbCanOccupy(q, nx, ny))) continue;
+      const path = has(Game, 'findPath') ? Game.findPath(q.mx, q.my, nx, ny) : null;
+      if (!(nx === q.mx && ny === q.my) && (!path || !path.length)) continue;
+      const sc = (path ? path.length : 0) + (marked.has(k) ? 5 : 0);
+      if (!aim || sc < aim.sc) aim = { nx, ny, sc };
+    }
+    if (aim && stepToward(Game, q, aim.nx, aim.ny)) {
+      const q2 = Game.tbFighter('p');
+      if (q2 && marked.has(q2.mx + ',' + q2.my)) bump(ctx, 'refClosedIntoMarked');
+      bump(ctx, 'refClosedDistance');
+    } else if (before) bump(ctx, 'refCouldNotClose');
+    if (spent()) return true;
+  }
+  // Talk
+  const human = foes.find(x => x.kind === 'hostile');
+  if (human && !ctx._refTalked && has(Game, 'tbPlayerTalk')) {
+    ctx._refTalked = 1;
+    const r = Game.tbPlayerTalk(human.key, 'reason'); bump(ctx, 'refFightTalks'); if (!Game.tbfight || Game.tbfight.over) bump(ctx, 'refFightTalkEnded');
+    if (r && spent()) return true;
+  }
+  // War Cry
+  // (the cry marks the one who leads it: every foe knows where you stand.
+  // Worth it against a pack of small things, never against something big.)
+  const big = foes.some(m => (m.maxHp || m.hp || 0) > 2 * (p.maxHp || 100));
+  if (turn === 1 && allies.length >= 2 && foes.length >= 2 && !big && hp >= 0.8 && !f.warCryUsed && has(Game, 'tbPlayerWarCry')) {
+    const r = Game.tbPlayerWarCry(); bump(ctx, 'refWarCries');
+    if (r && spent()) return true;
+  }
+  // Rally
+  if (allies.length && !f.rallyUsed && has(Game, 'tbPlayerRally') && allies.some(a => (a.stunned || 0) > 0 || (a.hp || 0) < (a.maxHp || 1) * 0.5)) {
+    const r = Game.tbPlayerRally(); bump(ctx, 'refRallies');
+    if (r && spent()) return true;
+  }
+  // Study
+  if (turn === 1 && has(Game, 'tbPlayerStudy') && !foes.some(m => dist(m) <= 1)) {
+    const cm = (Game.state.codex || {}).monsters || {};
+    const unknown = foes.some(m => m.kind === 'monster' && m.mdef && !(cm[m.mdef.id] && (cm[m.mdef.id].stage === 'observed' || cm[m.mdef.id].stage === 'slain')));
+    if (unknown) { const r = Game.tbPlayerStudy(); bump(ctx, 'refStudies'); if (r && spent()) return true; }
+  }
+  return false;
+}
+
+// ---------- PEOPLE (R32–R35) ----------
+function tendThePeople(Game, ctx) {
+  if (busy(Game) || !atHaven(Game)) return;
+  if (!oncePer(ctx, 'people', day(Game))) return;
+  const v = V(Game), people = livingRoster(Game);
+  // R32
+  if (has(Game, 'canMakeAmends') && has(Game, 'makeAmends')) {
+    let n = 0;
+    for (const vid of people) {
+      if (n >= 2) break;
+      if (!Game.canMakeAmends(vid)) continue;
+      const r = Game.makeAmends(vid); n++; bump(ctx, 'refAmends'); if (r) bump(ctx, 'refAmendsOk');
+    }
+  }
+  // R33
+  if (has(Game, 'mediateConflict')) {
+    const c = (v.conflicts || []).find(x => x && !x.resolved && x.known && people.indexOf(x.a) >= 0 && people.indexOf(x.b) >= 0
+      && ((v.trust || {})[x.a] || 0) >= 40 && ((v.trust || {})[x.b] || 0) >= 40);
+    if (c) { const r = Game.mediateConflict(c.a); bump(ctx, 'refMediations'); if (r) bump(ctx, 'refMediationsOk'); }
+  }
+  // R34
+  if (has(Game, 'inviteToParty') && has(Game, 'partyUnlocked') && Game.partyUnlocked() && !(has(Game, 'partyFull') && Game.partyFull())) {
+    const floor = has(Game, 'partyTrustFloor') ? Game.partyTrustFloor() : 20;
+    const cand = people.filter(id => !(has(Game, 'inParty') && Game.inParty(id)) && !(v.away || {})[id] && ((v.trust || {})[id] || 0) >= floor)
+      .sort((a, b) => ((v.trust || {})[b] || 0) - ((v.trust || {})[a] || 0))[0];
+    if (cand) { const r = Game.inviteToParty(cand); bump(ctx, 'refPartyInvites'); if (r && r.ok) bump(ctx, 'refPartyJoined'); }
+  }
+  // R35
+  if (has(Game, 'corpses') && has(Game, 'corpseIsPerson') && has(Game, 'buryCorpse')) {
+    const here = (Game.corpses() || []).filter(c => c && !c.buried && c.node && c.node.x === Game.map.px && c.node.y === Game.map.py && Game.corpseIsPerson(c));
+    const dc = here[0];
+    if (dc) {
+      if (Number.isFinite(dc.mx) && Number.isFinite(dc.my)) walkNextTo(Game, ctx, dc.mx, dc.my);
+      if (!inFight(Game)) {
+        if (!dc.respectsPaid && has(Game, 'payRespects')) { Game.payRespects(dc.id); bump(ctx, 'refRespects'); }
+        Game.buryCorpse(dc.id); bump(ctx, 'refBurialsTried'); if (dc.buried) bump(ctx, 'refBurials');
+      }
+    }
+  }
+}
+
+// ---------- THE WIDER WORLD (R36–R38) ----------
+function widerWorld(Game, ctx) {
+  if (busy(Game)) return;
+  const pantry = pantryKcal(Game), people = (V(Game).roster || []).length;
+  // R36
+  if (has(Game, 'titanSelfActions') && has(Game, 'titanSelfDo')) guard(ctx, 'titans', () => {
+    const acts = Game.titanSelfActions() || [];
+    const seen = ctx._refTitan || (ctx._refTitan = {});
+    for (const a of acts) {
+      const m = /^titan:(council|call|commit|reinforce|standdown):(.+)$/.exec(a.id || '');
+      if (!m || Game.over || inFight(Game)) continue;
+      if (m[1] === 'council' && !seen['council:' + m[2]]) { seen['council:' + m[2]] = 1; Game.titanSelfDo(a.id); bump(ctx, 'refTitanCouncils'); }
+      else if (m[1] === 'call' && everyDays(Game, ctx, 'titancall' + m[2], 5)) { Game.titanSelfDo(a.id); bump(ctx, 'refTitanCalls'); }
+      else if (m[1] === 'commit' && people >= 8 && pantry >= 10000 && everyDays(Game, ctx, 'titancommit' + m[2], 5)) {
+        Game.titanSelfDo(a.id); Game.titanSelfDo(a.id); // the button asks to be tapped again
+        bump(ctx, 'refTitanCommits');
+      }
+    }
+  });
+  // R37
+  guard(ctx, 'trade', () => {
+    const s = S(Game), rt = s.riverTrader;
+    if (rt && rt.day === day(Game) && atHaven(Game)) {
+      if (has(Game, 'feedRiverTrader') && pantry >= 6000 && oncePer(ctx, 'rtfeed', day(Game))) { Game.feedRiverTrader(); bump(ctx, 'refTraderFed'); }
+      if (has(Game, 'tradeRiverTrader') && pantry >= 4000 && oncePer(ctx, 'rttrade', day(Game))) { const r = Game.tradeRiverTrader('salt'); bump(ctx, 'refTraderTrades'); if (r) bump(ctx, 'refTraderTradesOk'); }
+    }
+    const vis = (V(Game).visitors || [])[0];
+    if (vis && atHaven(Game) && has(Game, 'visitorInteract') && oncePer(ctx, 'visitor' + vis.id, day(Game))) {
+      if (vis.wares || vis.trader || vis.kind === 'trader') {
+        Game.visitorInteract(vis.id, 'trade'); bump(ctx, 'refVisitorCarts');
+        if (has(Game, 'visitorBuyWare') && pantry >= 4000) { const r = Game.visitorBuyWare(vis.id, 0); bump(ctx, 'refVisitorBuys'); if (r) bump(ctx, 'refVisitorBuysOk'); }
+        Game.visitorInteract(vis.id, 'shelve');
+      } else if (!vis.shady && pantry >= 4000 && !(ctx._refWelcomed || (ctx._refWelcomed = {}))[vis.id]) { ctx._refWelcomed[vis.id] = 1; Game.visitorInteract(vis.id, 'welcome'); bump(ctx, 'refVisitorsWelcomed'); }
+    }
+  });
+  // R38
+  if (has(Game, 'tablePreview') && has(Game, 'tableSeatTakerOptions') && has(Game, 'tableChooseSeatTaker')) guard(ctx, 'seat', () => {
+    const pg = has(Game, 'progState') ? Game.progState() : {};
+    if (pg.tableDone) return;
+    const pv = Game.tablePreview();
+    if (!pv || !pv.ready) return;
+    if (!oncePer(ctx, 'seat', day(Game))) return;
+    if (hpFrac(Game) >= 0.5) { if (ctx._refSeatSent) { Game.tableChooseSeatTaker('self'); ctx._refSeatSent = null; } return; }
+    const best = (Game.tableSeatTakerOptions() || []).filter(o => o && !o.self && (o.score || 0) > 0).sort((a, b) => (b.score || 0) - (a.score || 0))[0];
+    if (!best) return;
+    const r = Game.tableChooseSeatTaker(best.id);
+    if (r && r.ok) { ctx._refSeatSent = best.id; bump(ctx, 'refSeatSent'); }
+  });
+}
+
+// R42 bedtime: the night costs about half the bearer's water. Whatever the
+// day was, end it at Haven with a drink (and the bottles filled).
+function bedtime(Game, ctx) {
+  if (Game.over || inFight(Game) || Game.state.activeContest) return;
+  const s = S(Game);
+  if (!atHaven(Game) && typeof C.thirstWalkHome === 'function') { C.thirstWalkHome(Game, ctx); bump(ctx, 'refBedtimeWalks'); }
+  if (Game.over || inFight(Game) || !atHaven(Game)) { if (!atHaven(Game)) bump(ctx, 'refBedtimeAway'); return; }
+  for (let i = 0; i < 3 && (s.hydration || 0) < 80; i++) {
+    if ((s.water || []).length < 3 && has(Game, 'fillWater')) Game.fillWater();
+    if (has(Game, 'boilWater') && (s.water || []).some(b => b && b.quality !== 'clean')) Game.boilWater();
+    if (!(s.water || []).some(b => b && b.quality === 'clean')) break;
+    const before = s.hydration || 0;
+    Game.doAction('drink'); bump(ctx, 'refBedtimeDrinks');
+    if ((s.hydration || 0) <= before) break;
+  }
+  if ((s.water || []).length < 2 && has(Game, 'fillWater')) Game.fillWater();
+}
+
+// ---------- the policy ----------
+function quiet(Game, ctx) {
+  // everything a player does between fights, in the order they would
+  guard(ctx, 'answerBeats', () => answerBeats(Game, ctx));
+  guard(ctx, 'useThePack', () => useThePack(Game, ctx));
+  guard(ctx, 'readBooks', () => readBooks(Game, ctx));
+  guard(ctx, 'wearFinds', () => wearFinds(Game, ctx));
+}
+const reference = Object.assign({}, capable, {
+  id: 'reference',
+  setup(Game, ctx) {
+    ctx._capFightPrelude = fightVerbs; // R31 runs on every player turn, capable's dusk finishes included
+    ctx.capNoRelayClaim = 1; // R41
+    if (capable.setup) return capable.setup(Game, ctx);
+  },
+  desc: 'capable + one plain rule for every player-facing system capable never touches (beats, promises, hunting, fishing, preserving, experiments, books, consumables, quiet abilities, Study/Talk/Rally/War Cry, parties, titans, trade, seat-taker)',
+  diagnostics(ctx) {
+    const d = capable.diagnostics(ctx);
+    return Object.assign({}, d, { profile: 'reference', mode: 'reference-mixed', reference: referenceSummary(ctx) });
+  },
+  upkeep(Game, ctx) {
+    quiet(Game, ctx);
+    capable.upkeep(Game, ctx);
+    if (inFight(Game) || Game.over) return; // the harness drives the fight next
+    guard(ctx, 'favorRoad', () => favorRoad(Game, ctx));
+    if (inFight(Game) || Game.over) return;
+    guard(ctx, 'huntOnSight', () => huntOnSight(Game, ctx));
+    guard(ctx, 'fishHere', () => fishHere(Game, ctx));
+    guard(ctx, 'lookClosely', () => lookClosely(Game, ctx));
+    guard(ctx, 'campWork', () => campWork(Game, ctx));
+    guard(ctx, 'quietAbilities', () => quietAbilities(Game, ctx));
+    guard(ctx, 'studyTheirCodex', () => studyTheirCodex(Game, ctx));
+    guard(ctx, 'staffTheIdle', () => staffTheIdle(Game, ctx));
+  },
+  daily(Game, ctx) {
+    quiet(Game, ctx);
+    // The base's day (eat, drink, store, talk, the Table, finish the fight)
+    // goes first: the rules below cost day ticks a hungry bearer needs.
+    capable.daily(Game, ctx);
+    if (Game.over || inFight(Game)) return;
+    guard(ctx, 'learnTheBag', () => learnTheBag(Game, ctx));
+    guard(ctx, 'askTheSpecialist', () => askTheSpecialist(Game, ctx));
+    guard(ctx, 'campWork', () => campWork(Game, ctx));
+    guard(ctx, 'poolKnowledge', () => poolKnowledge(Game, ctx));
+    guard(ctx, 'raiseARoof', () => raiseARoof(Game, ctx));
+    guard(ctx, 'makeTools', () => makeTools(Game, ctx));
+    guard(ctx, 'tendTheSick', () => tendTheSick(Game, ctx));
+    guard(ctx, 'tendThePeople', () => tendThePeople(Game, ctx));
+    guard(ctx, 'widerWorld', () => widerWorld(Game, ctx));
+    guard(ctx, 'favorRoad', () => favorRoad(Game, ctx));
+    guard(ctx, 'answerBeats', () => answerBeats(Game, ctx)); // what the day's last hours opened
+    guard(ctx, 'bedtime', () => bedtime(Game, ctx));
+  },
+  fight: capable.fight, // capable runs fightVerbs first through ctx._capFightPrelude
+});
+
+// referenceSummary(ctx): every ref* counter, flat, for reports and tests.
+function referenceSummary(ctx) {
+  const out = {};
+  for (const [k, v] of Object.entries(ctx || {})) if (k.indexOf('ref') === 0 && (typeof v === 'number' || (v && typeof v === 'object' && !Array.isArray(v)))) out[k] = v;
+  return out;
+}
+
+module.exports = { reference, referenceSummary, answerBeats, favorRoad, huntOnSight, fishHere, campWork, staffTheIdle, learnTheBag, readBooks, lookClosely, poolKnowledge, useThePack, wearFinds, makeTools, tendTheSick, quietAbilities, fightVerbs, tendThePeople, widerWorld, buildAnswer };
