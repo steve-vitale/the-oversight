@@ -20,7 +20,7 @@ const K=require('./lib'),fs=require('fs'),path=require('path'),T=K.reporter('boo
   const data=await G.init(),plan=require('../build-offline-assets').collect(K.ROOT);
   const stamp=JSON.parse(fs.readFileSync(path.join(K.ROOT,'version.json'),'utf8')).version;
   T.ok('real init loads current definitions despite an old worker cache',JSON.stringify(data.plants)===JSON.stringify(JSON.parse(fs.readFileSync(path.join(K.ROOT,'src/data/plants.json'),'utf8'))));
-  // 48: stage beats (2026-11-15) added stage-beats.json to the boot data.
+  // 49: stage-beats.json and early-variety.json (both 2026-11-15).
   // 47 on the merged tree: keepsakes.json and challenge-options.json (both 2026-11-14).
   // 46, not 45: keepsakes (2026-11-14) added keepsakes.json to the boot data
   // list in game.js init() (lanes, levels, deed bond, inheritance share).
@@ -29,7 +29,7 @@ const K=require('./lib'),fs=require('fs'),path=require('path'),T=K.reporter('boo
   // 44, not 43: ladder leg 2 (2026-11-08) added ladder-capstones.json to the
   // boot data list in game.js init() (leg-1 owed item — the browser otherwise
   // reads only the fallback mirror).
-  T.ok('all required and optional JSON requests carry the late build stamp',requests.length===48&&requests.every(r=>new URL(r.url,'https://boot.test/').searchParams.get('v')===version),requests.length);
+  T.ok('all required and optional JSON requests carry the late build stamp',requests.length===49&&requests.every(r=>new URL(r.url,'https://boot.test/').searchParams.get('v')===version),requests.length);
   T.ok('company favor rules load through the real versioned boot',JSON.stringify(data.favorRules)===JSON.stringify(JSON.parse(fs.readFileSync(path.join(K.ROOT,'src/data/favor-rules.json'),'utf8'))));
   T.ok('network misses bypass warm HTTP cache',requests.every(r=>r.options?.cache==='no-store'));
   T.ok('each boot data request has an exact generated offline key',requests.every(r=>plan.data.includes('./'+r.url.replace(version,encodeURIComponent(stamp)))));

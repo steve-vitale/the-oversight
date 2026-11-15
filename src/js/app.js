@@ -1754,6 +1754,15 @@
       } else if (inside) {
         desc += ' You\'re inside the hall. To leave Haven: tap the 🚪 door, step outside, walk to the edge of the grounds, then tap yourself.';
       }
+      // LANDMARKS (early variety 2026-11-15): what this place offers,
+      // on your own tile, with its cost on the button.
+      try {
+        if (Game.landmarkHereActions && !inside) {
+          const lmActs = Game.landmarkHereActions();
+          if (lmActs.length) desc += ' ' + (Game.landmarkCardText(Game.map.px, Game.map.py) || '');
+          for (const a of lmActs) actions.push([a.label, () => { Game.landmarkAct(a.poi, a.id); refresh(); }]);
+        }
+      } catch (e) { console.warn('[landmarks] popup', e && e.message); }
       // PODS WEIGHT (2026-10-11, KIN canon): the pods need answers. Pending
       // intrusions, the ask, and the Jackpot wheel surface here — on the
       // player's own tile, where "you" are.
@@ -16934,7 +16943,9 @@
           // map-overlay tap above — name the sense, not a phantom person.
           const _sharedNote2 = (seenHow === 'shared' && Game.sharedTileNote) ? (Game.sharedTileNote(x, y) || 'Someone showed you this ground.') : '';
           const via = seenHow === 'shared' ? '<br><span class="small" style="opacity:.7">' + esc(_sharedNote2) + ' Walk it to truly know it.</span>' : (seenHow === 'hive' ? '<br><span class="small" style="opacity:.7">Sensed by the hive — terrain only. Walk it to truly know it.</span>' : '');
-          info.innerHTML = `<div class="card"><p>🗺 ${esc(S.TILE_NAME[tl.type] || tl.type)}.<br><span class="small">Walk to the edge of the map to travel there.</span>${via}</p></div>`;
+          let _lmText = '';
+          try { _lmText = Game.landmarkCardText ? Game.landmarkCardText(x, y) : ''; } catch (e) { console.warn('[landmarks] card', e && e.message); }
+          info.innerHTML = `<div class="card"><p>🗺 ${esc(S.TILE_NAME[tl.type] || tl.type)}.${_lmText ? '<br><b>' + esc(_lmText) + '</b>' : ''}<br><span class="small">Walk to the edge of the map to travel there.</span>${via}</p></div>`;
         }
       };
     });
@@ -16988,6 +16999,9 @@
     wireRosterControls();
     // Visitors (Haven panel). Trade opens the cart; ware buys are real exchanges.
     document.querySelectorAll('[data-visitor-act]').forEach(b => b.onclick = () => { Game.visitorInteract(b.dataset.visitorAct, b.dataset.how); refresh(); });
+    // WAYFARERS (early variety 2026-11-15): every button answers aloud,
+    // including a refused one (no roof, short stores).
+    document.querySelectorAll('[data-wayfarer]').forEach(b => b.onclick = () => { Game.wayfarerChoose(b.dataset.wayfarer, b.dataset.wfc); refresh(); });
     // RIVER TRADER (parity 2026-10-10): the day-21 trader's feed/trade/snub
     // were engine-only. Feed and snub are direct; trade takes a good id
     // (or none — the trader sizes Haven up).
@@ -17635,6 +17649,7 @@
         <div id="haven-stores-slot"></div>
         ${Game.stashHtml()}
         ${Game.visitorHtml ? Game.visitorHtml() : ''}
+        ${(() => { try { return Game.wayfarerHtml ? Game.wayfarerHtml() : ''; } catch (e) { console.warn('[variety] wayfarerHtml', e && e.message); return ''; } })()}
         ${(() => {
           // RIVER TRADER (parity 2026-10-10): the day-21 trader's
           // feed/trade/snub actions were engine-only, unwired. The trader is
@@ -19570,6 +19585,7 @@
           // GUARDED: if absent, nothing renders.
           let _bridgeBadge = '';
           try { _bridgeBadge = Game.bridgeBadgeHTML(x, y) || ''; } catch (e) {}
+          try { if (Game.landmarkBadgeHTML) _bridgeBadge += Game.landmarkBadgeHTML(x, y) || ''; } catch (e) { console.warn('[landmarks] badge', e && e.message); }
           const _tilePos = _bridgeBadge ? ' style="position:relative"' : '';
           if (_svgValid) {
             html += `<div class="tile" data-x="${x}" data-y="${y}"${_tilePos}>${_svgOut}${_bridgeBadge}</div>`;
@@ -19721,7 +19737,9 @@
             }
           }
         }
-        html += `<div class="${cls}" data-x="${x}" data-y="${y}">${g}</div>`;
+        let _lmB = '';
+        try { if (Game.landmarkBadgeHTML) _lmB = Game.landmarkBadgeHTML(x, y) || ''; } catch (e) { console.warn('[landmarks] badge', e && e.message); }
+        html += `<div class="${cls}" data-x="${x}" data-y="${y}"${_lmB ? ' style="position:relative"' : ''}>${g}${_lmB}</div>`;
       }
       html += '</div>';
     }

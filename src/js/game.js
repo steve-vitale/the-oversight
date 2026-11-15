@@ -321,6 +321,10 @@
       // and choice (stageBeats.js). Own load: a missing file leaves every
       // stage the banner it was.
       try { this.data.stageBeats = await get('stage-beats.json'); } catch (e) { console.warn('[stageBeats] stage-beats.json: ' + (e && e.message)); this.data.stageBeats = null; }
+      // EARLY VARIETY (2026-11-15): wayfarers on the road and seeded
+      // landmarks (wayfarers.js, landmarks.js). Own load: a missing file
+      // leaves the road empty and the map unmarked, nothing else.
+      try { this.data.earlyVariety = await get('early-variety.json'); } catch (e) { console.warn('[variety] early-variety.json: ' + (e && e.message)); this.data.earlyVariety = null; }
       try {
         const S = globalThis.Scattering;
         if (S) S.GODPATHS = godpaths;
@@ -20972,6 +20976,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     wanderWorldMonsters() {
       let moved = false;
       for (const m of this.worldMonsters()) {
+        // DEN GUARDIAN (landmarks.js, 2026-11-15): a roused den guardian
+        // keeps to its den. Skipped before the move roll, so other
+        // monsters' draws are unchanged.
+        if (m.lairOf) continue;
         if (Math.random() > 0.35) continue;
         // HERALD STEER (build-herald-steer 2026-11-01): the Herald seeks
         // the village it watches. Same move chance, same one-tile step —
@@ -27045,7 +27053,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (def.scheduledDay == null) continue;
         // Don't double-schedule on re-entry (e.g., newGame called twice)
         if (s.timedEvents.some(e => e.id === def.id)) continue;
-        s.timedEvents.push({ day: def.scheduledDay, type: def.type, id: def.id, done: false });
+        // EARLY VARIETY (2026-11-15): an event with a dayWindow [lo, hi] lands
+        // on a seeded day inside it, and one with a chance may not come this
+        // run at all (wayfarers.js eventDayFor). No window: scheduledDay.
+        let evDay = def.scheduledDay;
+        try { if (this.eventDayFor) evDay = this.eventDayFor(def); } catch (e) { console.warn('[variety] eventDayFor', e && e.message); }
+        if (evDay == null) continue;
+        s.timedEvents.push({ day: evDay, type: def.type, id: def.id, done: false });
       }
       // JACKPOT: knowledgeable stranger. Rare, exciting, memorable.
       // Not scheduled — random chance each day after day 5 (5% per day).

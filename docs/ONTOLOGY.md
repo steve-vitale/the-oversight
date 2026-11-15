@@ -1217,6 +1217,20 @@ The Standing ladder — the victory-gating redesign (Steve 2026-11-07: "Yes buil
 
 **Consumes:** waveLedgerPoints() (waveLedger.js), hierarchyState(), _linkSeasoned(), _linkRegionalPlus(), scaleRank() (hierarchy.js, standing.js), npcXp(), playerTracks(), trackData() (tracks.js), deedState(), codexBreadth(), progState() (progression.js), sysSay() (game.js), endDay() (wrapped: the daily ladder tick), state.feastLog, state.village.npcXp, state.village.roster, state.waveKillLog, Game.data.tracks, Game.data.ladderCapstones
 
+### landmarks (`landmarks.js`)
+Seeded points of interest on the home map (Steve 2026-11-15: "Random people and random locations should help this."). Each run places four or five landmarks on different tiles: always one den with a sleeping wave 1-2 guardian and a fixed hoard, plus a draw of wreck, buried cache, hidden spring, hermit's hut and old fire tower. They are found by walking onto the tile, or heard of from people (wayfarers, the hermit); once known they show on the map. Every landmark is a decision with a printed cost, never a passive hazard: the guardian sleeps until the bearer chooses to rouse it.
+
+**Provides:** ensureLandmarks(), landmarkAt(x, y), landmarkArrive(x, y), landmarkReveal(n, source, preferKind), landmarkChoices(id), landmarkAct(id, choiceId), landmarkHereActions(), landmarkBadgeHTML(x, y), landmarkCardText(x, y)
+
+**Rules:**
+- seeded_by_world: placement, kinds, guardian and hermit are pure functions of the world seed (varietyRand), never Math.random; the map generator's own stream is untouched (code: landmarks.js — ensureLandmarks)
+- if_you_dont_know_it_doesnt_show: a landmark shows on the map only once found or told of; the den's guardian is unnamed until roused (code: landmarks.js — landmarkBadgeHTML, landmarkCardText)
+- guardian_by_choice: the den's guardian is spawned only by the bearer's Rouse choice, on the bearer's tile, and keeps to its den (no wandering) (code: landmarks.js — landmarkAct 'rouse'; game.js wanderWorldMonsters skips lairOf)
+- fixed_reward: each landmark's reward is authored in early-variety.json and paid once (code: landmarks.js — _lmGive)
+- hoard_after_guardian: the hoard opens only when no monster bound to that den is alive (code: landmarks.js — landmarkChoices 'claim')
+
+**Consumes:** state.pois, state.scholar.inventory, state.otherVillages, Game.map.tiles, Game.map.worldSeed, Game.map.px, Game.map.py, varietyRand(), wayfarerPerson(), wayfarerJoin(), markSeen(), spawnWorldMonster(), worldMonsters(), monsterAt(), addMaterial(), marketDeliveryEntry(), tickAction(), _evTakePlayerFoodKcal(), travelTo() (wrapped: arrival discovers the landmark underfoot), progDaily() (wrapped: landmarks placed on the first evening)
+
 ### leadership (`ledger.js`)
 The Leadership Vector. No single ending — ending is sum of leadership choices.
 
@@ -2252,6 +2266,22 @@ The Wave Ledger — waves 2-3 unlock on KILLS ONLY (waves 4-5 add village Standi
 - ledger_reverses_8730921c: true (code: game.js — unlockedWave's wave 2-3 rungs are ledger-only; engagement lanes removed 2026-10-10, Steve's call; waves 4-5 add Standing (2026-10-13), not scale rank; the endgame deed gate is untouched)
 
 **Consumes:** —
+
+### wayfarers (`wayfarers.js`)
+Random people on the road and a varied early calendar (Steve 2026-11-15: "keep the early game from feeling boring and repetitive. Random people and random locations should help this."). Real people from the background-survivor pool turn up at Haven from day 2 on a seeded schedule: hungry strangers, refugee pairs, a wounded hunter, a pack trader, a smooth talker, a news runner. Each is a decision (take in, share, tend, trade, let stay, turn away) with a consequence. Joins walk in through membership's own arrival path, so a wayfarer who stays is an ordinary villager. Events with a dayWindow in events.json land on a seeded day inside it.
+
+**Provides:** varietyRand(key), eventDayFor(def), wayfarerState(), wayfarerDaily(), spawnWayfarer(archId, opts), wayfarerChoices(wfId), wayfarerChoose(wfId, choiceId), wayfarerHtml(), wayfarerPerson(salt), wayfarerJoin(people)
+
+**Rules:**
+- seeded_by_world: every wayfarer, offer and calendar roll is a pure function of the run's world seed and a key (code: wayfarers.js — varietyRand); Math.random is never drawn, so one shareable seed is one road and one calendar
+- real_people: wayfarers are named background survivors not on any roster, application, arrival or death list (code: wayfarers.js — wayfarerPerson)
+- village_parity: a wayfarer taken in enters mshipState().arrivals and walks in through arrivalTick, the same path as an accepted application (code: wayfarers.js — wayfarerJoin)
+- cap_respected: take-in needs roof for everyone in the group: growthStatus().room minus pending arrivals (code: wayfarers.js — _wfRoom)
+- decisions_not_chores: each wayfarer offers two to three choices with costs printed on the button; ignoring them is a choice too (they move on) (code: wayfarers.js — wayfarerChoices, wayfarerDaily)
+- if_you_dont_know_it_doesnt_show: a smooth talker's tell shows only to a bearer who can read lies (lie_detector or social.lie_detect) (code: wayfarers.js — _wfTell)
+- calendar_windows: an events.json event with dayWindow [lo, hi] lands on a seeded day inside it; one with chance < 1 may not come this run (code: wayfarers.js — eventDayFor; game.js scheduleSystemEvents)
+
+**Consumes:** state.village.roster, state.village.mship, state.scholar.day, state.scholar.inventory, growthStatus(), mshipState(), arrivalTick(), foodSupports(), _evTakePantryKcal(), _evTakePlayerFoodKcal(), _evTrustAll(), stockPantry(), marketDeliveryEntry(), raidPillage(), tickAction(), progDaily() (wrapped: daily road tick), evStranger() (wrapped: the day's stranger is a real wayfarer)
 
 ### where-are-we (`whereAreWe.js`)
 Place knowledge. The Scattering dropped the player somewhere
