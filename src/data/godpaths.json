@@ -23,7 +23,26 @@
       "_window": "Class diversity (2026-10-14): a level-up sheet draws offerSize offers from the next `window` unheld kit entries, weight windowDecay^i for the i-th entry (earlier = likelier, so power order holds on average), deterministic per holder/track/level (a private hash stream, never Math.random). Before a class is recognised, jobLean puts >=1 offer on the holder's job path (characterGen occupations[].pathLean) when the window holds one. evidence/2026-10-14/class-diversity.md",
       "window": 6,
       "windowDecay": 0.7,
-      "jobLean": true
+      "jobLean": true,
+      "_draft": "THE REAL DRAFT (Steve 2026-11-14: offers from the whole eligible pool with rarity weights and a bias toward what you already hold; limited rerolls and banishes paid in food). When draft.enabled, a level-up sheet (player and villagers, the one kitSheet) is drawn from EVERY track's kit: each unheld, un-banished magic ability gets weight = rarityWeights[ability.rarity] (abilities.json `rarity`, authored from kit position: first 40% of a kit common, next 35% uncommon, last 25% rare) x rarityLevelRamp^(holder's total track levels, capped at rampLevels; rare things show up as you level) x ownTrackMult when it sits in the levelling track's kit x (1 + heldPathStep per held magic ability on its path, capped at heldPathCap) x jobPathMult on the holder's job path before a class is named x synergyMult when it would complete a synergy with what the holder owns (synergyPartialMult when it shares a synergy with one owned leg) x payoffMult when it completes a path payoff (the payoff of a subclass whose enabler/tie they hold, or an enabler/tie of a payoff they hold). The draw is a weighted order without replacement on the private hash stream (holder/track/level/reroll count, salted with the world seed when seedSalt so two runs differ; never Math.random). shapeOffers then guarantees >=1 on-path offer once a class is forming (2+ of one path, or named), the job lean (before a class is named, >=1 offer on the holder's job path: the first one in draw order, looked for within jobWindow entries of it; jobWindow 0 = the whole pool, so every such sheet carries one), and distinct roles. window/windowDecay above are the old fixed-window sheet, used only when draft.enabled is false. evidence/2026-11-14/real-draft.md",
+      "draft": {
+        "enabled": true,
+        "seedSalt": true,
+        "rarityWeights": { "common": 10, "uncommon": 5, "rare": 2 },
+        "rarityLevelRamp": { "common": 1, "uncommon": 1.1, "rare": 1.2 },
+        "rampLevels": 10,
+        "ownTrackMult": 3,
+        "heldPathStep": 0.6,
+        "heldPathCap": 3,
+        "jobPathMult": 1.5,
+        "synergyMult": 3,
+        "synergyPartialMult": 1.5,
+        "payoffMult": 2.5,
+        "jobWindow": 0
+      },
+      "_reroll": "Level-up sheets only, the player only (villagers use the same generator and never reroll). rerollOffers() draws a fresh sheet (none of the cards just shown); banishOffer(id) removes one card from this run's pool for good and deals a replacement. Each costs kcal from the scholar (\"Abilities should be stronger, and they were always meant to be powered by food.\"): kcal + kcalStep x times already used this run, refused below minKcalAfter left in the body. perRun caps each for the whole run (it follows the office, not the bearer). Banished ids persist in scholar.draft.",
+      "reroll": { "kcal": 150, "kcalStep": 50, "perRun": 4, "minKcalAfter": 500 },
+      "banish": { "kcal": 100, "kcalStep": 50, "perRun": 4, "minKcalAfter": 500 }
     }
   },
   "paths": {

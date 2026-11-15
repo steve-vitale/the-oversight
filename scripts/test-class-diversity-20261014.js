@@ -53,8 +53,16 @@ const T = K.reporter('test-class-diversity-20261014');
   const vidA = roster[0], vidB = roster[1];
   T.ok('two villagers and a bearer to test with', !!(vidA && vidB && Game.villagerId) && vidA !== vidB);
 
-  T.section('the window: next `window`, weighted, deterministic, per holder');
+  // REAL DRAFT (2026-11-14, on purpose): a live sheet is now drawn from the
+  // whole eligible pool (godpath.js draftSheet; proof:
+  // scripts/godpath/test-real-draft.js). The fixed window is kept as the
+  // fallback for rules.offers.draft.enabled === false, so this section pins
+  // it with the draft switched OFF; its assertions are unchanged.
+  const DRAFT = O.draft || {};
+  T.ok('rules.offers.draft is on (the live generator is the real draft)', DRAFT.enabled === true);
+  T.section('the window (draft off): next `window`, weighted, deterministic, per holder');
   {
+    DRAFT.enabled = false;
     const kit = tracksD.kits.craft.map(defOf);
     const firstSix = new Set(kit.slice(0, W).map(d => d.id));
     // a neutral holder (no job lean) isolates the draw
@@ -97,6 +105,13 @@ const T = K.reporter('test-class-diversity-20261014');
     T.ok('two holders at the same level see different sheets (most levels)', differ >= 5, differ + '/10');
     const pv = ids(Game.villagerLevelUpOffers(vidA, 'craft', 3)), pv2 = ids(Game.villagerLevelUpOffers(vidB, 'craft', 3));
     T.ok('villager sheets come from the window too', pv.every(id => firstSix.has(id)) && pv2.every(id => firstSix.has(id)), pv.join(',') + ' | ' + pv2.join(','));
+    // the old "no job-path entry in the window" case belongs to the window:
+    // a soldier levelling craft has no shieldbearer/brawler in craft's first 6
+    setJob(vidB, 'soldier'); hold(vidB, []);
+    const svOld = Game.villagerLevelUpOffers(vidB, 'craft', 1);
+    T.ok('no job-path entry in the window: a normal sheet of 3', svOld.length === n && svOld.every(id => ['shieldbearer', 'brawler'].indexOf(pathOf(id)) < 0), svOld.join(','));
+    setJob(vidB, null);
+    DRAFT.enabled = true;
   }
 
   T.section('job -> path lean, before a class is named');
@@ -116,10 +131,14 @@ const T = K.reporter('test-class-diversity-20261014');
     let plean = 0;
     for (let lvl = 1; lvl <= 5; lvl++) if (ids(Game.levelUpOffers('craft', lvl)).some(id => pathOf(id) === 'caregiver')) plean++;
     T.ok('player nurse: every craft sheet carries a caregiver offer', plean === 5, plean + '/5');
-    // a soldier levelling craft: no shieldbearer/brawler in the window -> no lean, no crash
+    // REAL DRAFT (2026-11-14, on purpose; was "no job-path entry in the
+    // window: a normal sheet of 3", now asserted above with the draft off):
+    // the pool is every kit, so a soldier levelling craft IS offered their
+    // job path (rules.offers.draft.jobWindow 0 = look through the whole draw).
     setJob(vidB, 'soldier'); hold(vidB, []);
-    const sv = Game.villagerLevelUpOffers(vidB, 'craft', 1);
-    T.ok('no job-path entry in the window: a normal sheet of 3', sv.length === n && sv.every(id => ['shieldbearer', 'brawler'].indexOf(pathOf(id)) < 0), sv.join(','));
+    let slean = 0;
+    for (let lvl = 1; lvl <= 5; lvl++) { const sv = Game.villagerLevelUpOffers(vidB, 'craft', lvl); if (sv.length === n && sv.some(id => ['shieldbearer', 'brawler'].indexOf(pathOf(id)) >= 0)) slean++; }
+    T.ok('soldier levelling craft: every sheet of 3 carries a job-path offer from the whole pool', slean === 5, slean + '/5');
     // after recognition: the class lean rules, the job path is not forced
     hold(vidA, ['beard_moss', 'pyrokinesis', 'long_table']); // forager/feaster x3
     const rec = Game.recognizeClass(vidA);

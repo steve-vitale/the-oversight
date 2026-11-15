@@ -501,8 +501,65 @@ function scoreOffer(Game, offer, heldIds) {
 function heldAbilityIds(Game) {
   try { return ((Game.data || {}).abilities || []).filter(a => a && Game.hasAbility(a.id)).map(a => a.id); } catch (e) { return []; }
 }
+// THE REAL DRAFT (2026-11-14, Steve: limited rerolls and banishes paid in
+// food): before choosing from a level-up sheet, a capable player spends food
+// on a sheet that offers nothing. "Nothing" is the build brain's own verdict
+// (buildScore, the scorer villagers use): with two or more abilities held, no
+// offer scores above the weakest held one (by more than 1 when the slots are
+// full, the swap rule's own margin). Then, only while food is comfortably
+// above reserve (half the stomach, at least 1200 kcal left AFTER paying):
+// reroll the sheet; with no reroll left, banish the worst card so it never
+// comes back. At most one reroll and one banish per sheet, so the run's
+// limited uses are spread over the run. Named intent cohorts
+// (ctx.capOfferPriority) are left alone when their ability is on the sheet.
+function draftScores(Game, ch) {
+  const s = Game.state.scholar || {};
+  const offers = ch.map(o => ({ id: o.id, sc: Game.buildScore('player', o.id, { onSheet: true }) }));
+  const mine = (s.abilities || []).map(e => (e && e.id) || e).filter(id => id && id !== 'fusion_reactor');
+  let weakest = null;
+  for (const id of mine) {
+    const sc = Game.buildScore('player', id, { without: id });
+    if (!weakest || sc < weakest.sc) weakest = { id, sc };
+  }
+  const best = offers.reduce((a, b) => (!a || b.sc > a.sc ? b : a), null);
+  const worst = offers.reduce((a, b) => (!a || b.sc < a.sc ? b : a), null);
+  const full = (s.abilities || []).length >= (Game.abilitySlots ? Game.abilitySlots() : 6);
+  const dull = !!(weakest && best && mine.length >= 2 && best.sc <= weakest.sc + (full ? 1 : 0));
+  return { best, worst, weakest, full, dull };
+}
+function tuneDraft(Game, ctx) {
+  try {
+    if (!Game.draftStatus || !Game.rerollOffers || !Game.banishOffer || !Game.isLevelUpSheet || typeof Game.buildScore !== 'function') return;
+    const s = Game.state.scholar || {};
+    for (let guard = 0; guard < 2; guard++) {
+      const ch = s.abilityChoices;
+      if (!ch || !ch.length || !Game.isLevelUpSheet()) return;
+      if (Array.isArray(ctx.capOfferPriority) && ch.some(o => ctx.capOfferPriority.includes(o.id))) return;
+      const key = String(ch[0].src) + '|' + ch[0].level;
+      if (ctx._capDraftKey !== key) { ctx._capDraftKey = key; ctx._capDraftRerolled = false; ctx._capDraftBanished = false; }
+      const v = draftScores(Game, ch);
+      if (!v.dull) return;
+      const st = Game.draftStatus();
+      const cap = Game.kcalCap ? Game.kcalCap() : 3000;
+      const reserve = Math.max(1200, cap * 0.5);
+      const afford = (x) => x.ok && (s.kcal || 0) - x.kcal >= reserve;
+      if (!ctx._capDraftRerolled && afford(st.reroll)) {
+        ctx._capDraftRerolled = true;
+        if (Game.rerollOffers()) { bump(ctx, 'capRerolls'); continue; }
+        return;
+      }
+      if (!ctx._capDraftBanished && afford(st.banish) && v.worst && v.worst.sc < v.weakest.sc) {
+        ctx._capDraftBanished = true;
+        if (Game.banishOffer(v.worst.id)) { bump(ctx, 'capBanishes'); bumpMap(ctx, 'capBanished', v.worst.id); continue; }
+        return;
+      }
+      return;
+    }
+  } catch (e) { note(ctx, 'tuneDraft: ' + e.message); }
+}
 function chooseOffers(Game, ctx) {
   try {
+    tuneDraft(Game, ctx);
     const s = Game.state.scholar || {};
     const ch = s.abilityChoices;
     if (!ch || !ch.length || !Game.chooseAbility) return;
