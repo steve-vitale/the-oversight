@@ -17,6 +17,7 @@ knowledge-gating all key off it). Lever: the road-stranger encounter
 copy (encounters.js road text) — a prose change, not a system change.
 See docs/ALIEN-PLAYERS.md, Open questions Q2.
 
+**[Stale 2026-11-14: table.js tableSeat now requires sentimentTaught alone; the feast-surge requirement was dropped with the 11-07 ladder work. Kept for the record.]**
 **Q4 (2026-11-07, journey-endgame-r152) — Exile locks the endgame:
 should a villager's feast-surge spend count toward the food deed when
 the scholar can never feast?** Default: no — the lesser seat requires
@@ -31,3 +32,23 @@ and deed gates stay untouched unless Steve orders otherwise. Lever:
 table.js tableSeat / progression.js deedGateReady +
 feastBuff.js `_spendFeastedPower`. See
 evidence/2026-11-07/journey-endgame-r152.md (89703 investigation).
+
+**Q5 (2026-11-14, scorecard) — How hard should the lesser seat be?** Now
+that bots sit, capable wins 16/16 and competent 14/16 on seeds
+190391-190406, all near day 90 from the lesser seat, with 2 to 5.75 bearer
+deaths per run. Default in place while you decide: the plan's proposed
+35-60% win band for a reference bot, reached by making every door's
+scenario losable and build-reading and by pricing bearer deaths at the
+Table, never by gating on godhood. Lever: table.js tableSeat and the
+table-*.js beats. See docs/ROADMAP.md (Definition of finished).
+
+**Q6 (2026-11-14) — Are the scorecard targets yours?** The numbers in
+docs/ROADMAP.md "Definition of finished" (win band, 5 doors, 8 gods, NPC
+named class 50%) are proposals. Default: work toward them and report
+movement; none is treated as law.
+
+**Q7 (2026-11-14, fight survival floor) — Should knowing a species ever
+make a villager hold a losing fight longer?** OVE-52 did that and villages
+collapsed (4/8 to 1/8 surviving). Default now: knowledge can change how a
+villager opens a fight but never keeps them in a lost one longer than
+before. Lever: villager-agency.js fighterState (SURVIVAL FLOOR).

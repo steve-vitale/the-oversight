@@ -1,5 +1,83 @@
 # ROADMAP: what's built, what's next, how to do it
 
+## Current plan: scaffold to a winnable, fun, finished game (2026-11-14)
+
+Steve approved this ordering on 2026-11-14 and said it **replaces** the
+ordering below. Breadth stays frozen (no new regions, gods or subclasses);
+depth work is unfrozen and comes first. Everything under "Older entries" is
+history: its backlogs, baselines and "next milestone" lines are superseded,
+and several of its numbers are stale (see State of the union).
+
+### State of the union (audited on master dcae77800)
+
+- **Winning.** Only bots that take the Table seat can win. The general bots
+  never sat, so two weeks of "scale wall" zeros measured the bot. With that
+  fixed and the OVE-52 fight regression repaired, seeds 190391-190406 at 150
+  days read: capable 16/16 won, competent 14/16, every win near day 90 from
+  the lesser seat, no dark win, no full seat, 2 to 5.75 bearer deaths per
+  run. The Table is currently a formality; the target is 35-60%.
+- **Minds.** villager-brain.js logs and overrides the old weighted lottery;
+  the utility scoring in VILLAGER-BRAIN.md is unbuilt. The on-grid turn
+  ignores the dawn commitment. Spatial picks are random. No villager works
+  toward the seat. No canonical bot hunts, fishes, examines, experiments,
+  answers raids or successions, runs a party, touches titans or travels.
+- **Depth.** Monsters are deep; what the player brings is not. Abilities are
+  untargeted, weapons differ by bonus and range, statuses are starved (burn
+  and slow never applied), contests and about 60 late beats ignore the build,
+  17 knowledge unlocks have no caller, keepsake payoffs never fire, and a
+  run gets about 8 ability picks from a fixed weakest-first window.
+- **Process.** About 12% of commits from 11-04 to 11-14 touched game code.
+
+### Definition of finished (scripts/scorecard.js prints this)
+
+One reference bot, 64 seeds, 150 days, plus recorded human runs. The numbers
+are proposed targets, not Steve rulings.
+
+| Area | Target |
+|---|---|
+| Winnable | reference bot wins 35-60%; first bearer alive at day 60 at least 70%; Steve wins on a phone |
+| Many roads | 5+ doors each 5%+ of wins; dark wins exist; full seat 15%+ of wins; wave 6 and THE NETWORK reached in some runs |
+| Builds | 8+ gods and every kept subclass across 256 runs; 2+ synergies and 6+ distinct abilities used per run; top-decile run visibly broken |
+| No dead content | every player-facing system, ability, keepsake, weapon effect and knowledge key is used somewhere or cut |
+| Minds | NPC named class 50%+; villagers kill wave-4 monsters; 40%+ of veterans alive at end |
+
+### Order of work
+
+0. **Tell the truth** (landed on branch claude/phase0-truth-20261114): weapon
+   damage type applies; villager ability telemetry counts real casts;
+   check-wired ignores comments; general bots take the seat and answer full
+   ability sheets; sweep default 150 days; OVE-52 survival floor; scorecard.
+1. **Consistently winnable, many roads.** Table scenarios losable and
+   build-reading, dark reachable, full seat earnable, early survival.
+   Not doing: a louder seat prompt. The Haven panel already shows the seat,
+   its doors and the full-seat shortfall, and Steve ruled it is "an option
+   at Haven once the table is set — never a morning prompt" (2026-10-14).
+2. **Build engine.** Trigger layer; statuses as shared currency; real draft
+   with reroll and banish paid in food; targeted abilities; weapons that
+   grant actions; evolutions that change play; godhood felt earlier.
+3. **Knowledge and keepsakes.** Every knowledge key read or cut; keepsake
+   payoffs fire, grow from play, pass on at death, apply to villagers.
+4. **Contests and events read the build.** One challengeOptions helper;
+   contests on meters; crises with choices; events across the whole run.
+5. **Minds** (parallel with 2-4). One decision core; the grid turn honours
+   the dawn commitment; spatial sense; villagers pursue the seat; combat
+   brain; aliens, foreign villages and contenders use the core; a reference
+   player bot on the same core.
+6. **Endgame and release.** Wave 5/6, THE NETWORK and THE HOSTS reachable;
+   ship 6 regions and hide the 14 stubs; close RELEASE-CANDIDATE.md.
+
+Working rule: land a game change, then measure it once on the scorecard. No
+new diagnostic policy or evidence round without a game change it judges.
+
+### Owed before any of this merges to master
+
+- A real observer-neutral balance proof (scripts/balance-proof-update.js) and
+  fresh phone-frame receipts. Both were already stale on dcae77800.
+- 64-seed holdouts for the survival floor and for each merged lane.
+- A recorded human playthrough. None exists after 2026-11-02.
+
+## Older entries (superseded by the plan above)
+
 ## Partial gifts playable; next earned garden-build coverage (2026-10-21)
 
 Pack now chooses a fitting whole-unit donation, retaining meals from a large
