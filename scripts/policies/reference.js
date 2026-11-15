@@ -117,6 +117,17 @@
 //    R37 the river trader: feed them when the pantry holds 6,000; buy salt
 //        when it holds 4,000. A visitor selling: open the cart, buy the
 //        first ware, close it.
+//    R46 the road (2026-11-15): a wayfarer waiting at Haven is answered
+//        the evening the bearer is home: take them in when the Haven panel
+//        says there is roof; tend a wounded one, feed a hungry one or a
+//        runner when the pantry holds 3,000; take a trader's swap when it
+//        holds 6,000; a smooth talker whose lie shows is turned away, else
+//        fed and sent on; anyone else is sent on. Take-in waits for the
+//        button's own food line: only when the pantry can carry them.
+//    R47 landmarks (2026-11-15): standing on a found landmark at 60%
+//        health or more, take what it offers (search, clear, climb, talk,
+//        invite, take a guarded hoard once its guardian is gone). Never
+//        rouse a den: that fight is the player's to pick.
 //    R42 bedtime: whatever the day was, end it at Haven and drink to 80
 //        (boiling first), bottles filled. The night takes half the water.
 //    R41 the relay office goes to a steady hand, never to the bearer: a
@@ -1125,6 +1136,39 @@ function huntHeadliner(Game, ctx) {
   if (r === 'noticed' || (r && r.fighting)) { bump(ctx, 'refHeadlinerFights'); bumpMap(ctx, 'refHeadlinerById', cands[0].m.id); }
 }
 
+// R46 the road: answer a waiting wayfarer from the choices the panel shows.
+function meetTheRoad(Game, ctx) {
+  if (Game.over || inFight(Game) || !atHaven(Game) || !has(Game, 'wayfarerChoices') || !has(Game, 'wayfarerChoose')) return;
+  const ws = Game.state.wayfarers;
+  if (!ws || !(ws.active || []).length) return;
+  const pantry = pantryKcal(Game);
+  for (const wf of ws.active.slice()) {
+    if (wf.choice) continue;
+    const cs = Game.wayfarerChoices(wf.id) || [];
+    const ok = id => cs.find(c => c.id === id && c.ok);
+    let pick = null;
+    if (ok('takein') && ok('takein').fed !== false) pick = 'takein';
+    else if (wf.arch === 'smooth_talker') pick = (has(Game, '_wfTell') && Game._wfTell(wf)) ? 'away' : (ok('feed') ? 'feed' : 'away');
+    else if (ok('tend') && !wf.tended && pantry >= 3000) pick = 'tend';
+    else if (ok('meal') && pantry >= 3000) pick = 'meal';
+    else if (ok('trade') && pantry >= 6000) pick = 'trade';
+    else if (wf.tended) continue; // tended and waiting to leave: nothing more to ask
+    else pick = 'away';
+    Game.wayfarerChoose(wf.id, pick);
+    bumpMap(ctx, 'refWayfarer', wf.arch + ':' + pick);
+  }
+}
+
+// R47 landmarks: take what a found landmark offers, never the den fight.
+function walkTheLandmarks(Game, ctx) {
+  if (Game.over || inFight(Game) || !has(Game, 'landmarkHereActions') || hpFrac(Game) < 0.6) return;
+  const acts = (Game.landmarkHereActions() || []).filter(a => a.ok && a.id !== 'rouse');
+  const a = acts[0];
+  if (!a || !oncePer(ctx, 'landmark' + a.poi + a.id, day(Game))) return;
+  Game.landmarkAct(a.poi, a.id);
+  bumpMap(ctx, 'refLandmark', a.poi.split('_')[1] + ':' + a.id);
+}
+
 // R42 bedtime: the night costs about half the bearer's water. Whatever the
 // day was, end it at Haven with a drink (and the bottles filled).
 function bedtime(Game, ctx) {
@@ -1179,6 +1223,7 @@ const reference = Object.assign({}, capable, {
     guard(ctx, 'quietAbilities', () => quietAbilities(Game, ctx));
     guard(ctx, 'studyTheirCodex', () => studyTheirCodex(Game, ctx));
     guard(ctx, 'staffTheIdle', () => staffTheIdle(Game, ctx));
+    guard(ctx, 'walkTheLandmarks', () => walkTheLandmarks(Game, ctx));
   },
   daily(Game, ctx) {
     quiet(Game, ctx);
@@ -1199,7 +1244,9 @@ const reference = Object.assign({}, capable, {
     guard(ctx, 'favorRoad', () => favorRoad(Game, ctx));
     guard(ctx, 'pullYourWeight', () => pullYourWeight(Game, ctx));
     guard(ctx, 'answerBeats', () => answerBeats(Game, ctx)); // what the day's last hours opened
+    guard(ctx, 'walkTheLandmarks', () => walkTheLandmarks(Game, ctx)); // R47: before heading home
     guard(ctx, 'bedtime', () => bedtime(Game, ctx));
+    guard(ctx, 'meetTheRoad', () => meetTheRoad(Game, ctx)); // R46: home for the night, answer the road
   },
   fight: capable.fight, // capable runs fightVerbs first through ctx._capFightPrelude
 });
@@ -1211,4 +1258,4 @@ function referenceSummary(ctx) {
   return out;
 }
 
-module.exports = { reference, referenceSummary, answerBeats, favorRoad, huntOnSight, fishHere, campWork, staffTheIdle, learnTheBag, readBooks, lookClosely, poolKnowledge, useThePack, wearFinds, makeTools, tendTheSick, quietAbilities, fightVerbs, tendThePeople, widerWorld, buildAnswer, stageChoices, huntHeadliner, pullYourWeight };
+module.exports = { reference, referenceSummary, meetTheRoad, walkTheLandmarks, answerBeats, favorRoad, huntOnSight, fishHere, campWork, staffTheIdle, learnTheBag, readBooks, lookClosely, poolKnowledge, useThePack, wearFinds, makeTools, tendTheSick, quietAbilities, fightVerbs, tendThePeople, widerWorld, buildAnswer, stageChoices, huntHeadliner, pullYourWeight };

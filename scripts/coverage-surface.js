@@ -118,6 +118,8 @@ const SURFACE = [
   { g: 'world', id: 'travel', label: 'travel between nodes', fns: ['travelTo', 'beginPathWalk'] },
   { g: 'world', id: 'nomad_road', label: 'the nomad road / region travel', fns: ['depart', 'nomadDrive.villageTap', 'nomadDrive.changedTap'] },
   { g: 'world', id: 'links', label: 'village links (propose, tend, tribute)', fns: ['proposeLink', 'proposeTrade', 'proposeCovenant', 'proposeAlliance', 'tendLink', 'payTribute'] },
+  { g: 'world', id: 'wayfarers', label: 'wayfarers on the road (take in, feed, tend, trade, turn away)', fns: ['wayfarerChoose'], sub: arg1 },
+  { g: 'world', id: 'landmarks', label: 'landmarks (search, clear, climb, hermit, den)', fns: ['landmarkAct'], sub: arg1 },
   { g: 'world', id: 'trade', label: 'trade (villages, river trader, visitors, traders)', fns: ['tradeRiverTrader', 'feedRiverTrader', 'visitorInteract', 'visitorBuyWare', 'traderSell'] },
   { g: 'world', id: 'titans', label: 'titans and the coalition', fns: ['titanSelfDo', 'titanWarCouncil', 'soundTitanCall'], sub: (a) => arg0(a).split(':').slice(0, 2).join(':') },
   { g: 'world', id: 'war', label: 'raid another village', fns: ['raidVillage', 'answerRaid'] },
