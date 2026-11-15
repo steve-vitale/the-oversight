@@ -1,0 +1,181 @@
+#!/usr/bin/env node
+'use strict';
+// scorecard.js: the "definition of finished" table from one panel run.
+//
+// Runs a policy over a set of seeds (one child process per seed chunk; the
+// harness must never run twice in one process) and reports, against the
+// targets in docs/ROADMAP.md: how often the run is won, by which doors and
+// seats, how many bearers it cost, and what the winning build looked like.
+//
+//   SEEDS=190391-190406 POLICIES=capable DAYS=150 JOBS=8 node scripts/scorecard.js
+//   OUT=/path/outside/the/repo/scorecard.json   (optional; nothing is written
+//   into the repo unless OUT points there)
+//
+// Reads are end-of-run state only and never change the run (the sweep's
+// extraMetrics hook). Unknown stays unknown: a field the game did not expose
+// is reported as null and counted under `unknown`, never as zero.
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawnSync, spawn } = require('child_process');
+
+const TARGETS = Object.freeze({
+  winRate: { min: 0.35, max: 0.60, label: 'runs won' },
+  firstBearerDay60: { min: 0.70, label: 'first bearer alive at day 60' },
+  doorsAtFivePercent: { min: 5, label: 'doors each taking 5% or more of wins' },
+  darkWins: { min: 1, label: 'dark wins' },
+  fullSeatShare: { min: 0.15, label: 'wins from the full seat' },
+  godsSeen: { min: 8, label: 'distinct gods ascended' },
+  synergiesPerRun: { min: 2, label: 'active synergies per run (mean)' },
+  abilitiesHeldPerRun: { min: 6, label: 'abilities held per run (mean)' },
+});
+
+function parseSeeds(text) {
+  const out = [];
+  for (const part of String(text || '').split(',').map(s => s.trim()).filter(Boolean)) {
+    const m = /^(\d+)-(\d+)$/.exec(part);
+    if (m) { for (let s = +m[1]; s <= +m[2]; s++) out.push(s); }
+    else if (/^\d+$/.test(part)) out.push(+part);
+    else throw new Error('Bad seed spec: ' + part);
+  }
+  return out;
+}
+
+// collect(Game): end-of-run facts for one run. Every read is guarded and
+// reported: a failed read becomes null plus an entry in `errors`.
+function collect(Game) {
+  const out = { errors: [] };
+  const read = (name, fn) => {
+    try { const v = fn(); out[name] = v === undefined ? null : v; }
+    catch (e) { out[name] = null; out.errors.push(name + ': ' + String(e && e.message).slice(0, 80)); }
+  };
+  const s = (Game.state && Game.state.scholar) || {};
+  read('tablePath', () => { const T = Game.tableState(); return T.path || T.pathId || null; });
+  read('tableBranch', () => { const T = Game.tableState(); return T.branch || null; });
+  read('seatKind', () => { const T = Game.tableState(); return T.seat || T.seatKind || null; });
+  read('gods', () => ((s.godhood || {}).active || []).map(g => (g && g.id) || g).filter(Boolean));
+  read('classes', () => Object.keys((s.godhood || {}).recognized || {}));
+  read('abilities', () => (s.abilities || []).map(a => (a && a.id) || a).filter(Boolean));
+  read('synergies', () => (s.activeSynergies || []).length);
+  read('keepsakesWorn', () => (Game.wornKeepsakes ? Game.wornKeepsakes() : []).length);
+  read('day', () => s.day || 0);
+  return out;
+}
+
+// summarize(rows): pure. rows are sweep rows carrying row.extra from collect.
+function summarize(rows) {
+  const n = rows.length;
+  const wins = rows.filter(r => r.won);
+  const share = (k, of) => (of ? k / of : null);
+  const count = (list, key) => {
+    const c = {};
+    for (const r of list) { const v = (r.extra || {})[key]; const id = v == null ? 'unknown' : String(v); c[id] = (c[id] || 0) + 1; }
+    return c;
+  };
+  const doors = count(wins, 'tablePath');
+  const branches = count(wins, 'tableBranch');
+  const seats = count(wins, 'seatKind');
+  const gods = new Set();
+  for (const r of rows) for (const g of ((r.extra || {}).gods || [])) gods.add(g);
+  const mean = key => {
+    const vals = rows.map(r => (r.extra || {})[key]).map(v => Array.isArray(v) ? v.length : v).filter(v => typeof v === 'number');
+    return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+  };
+  // A bearer death is a 'player:<cause>' entry in the sweep's death ledger.
+  const bearerDeaths = r => Object.entries(r.deaths || {}).filter(([k]) => k.indexOf('player:') === 0).reduce((t, [, v]) => t + v, 0);
+  const knownDoors = Object.entries(doors).filter(([id]) => id !== 'unknown');
+  const metrics = {
+    runs: n,
+    wins: wins.length,
+    winRate: share(wins.length, n),
+    villagesLost: rows.filter(r => r.endReason === 'village-lost').length,
+    medianDays: n ? rows.map(r => r.gameDays || r.days || 0).sort((a, b) => a - b)[Math.floor((n - 1) / 2)] : null,
+    bearerDeathsPerRun: n ? rows.reduce((t, r) => t + bearerDeaths(r), 0) / n : null,
+    // Not derivable from end state: needs the day-60 bearer identity. Reported
+    // unknown until the sweep records it.
+    firstBearerDay60: null,
+    doors, branches, seats,
+    doorsAtFivePercent: wins.length ? knownDoors.filter(([, c]) => c / wins.length >= 0.05).length : 0,
+    darkWins: branches.dark || 0,
+    fullSeatShare: wins.length ? share(seats.full || 0, wins.length) : null,
+    godsSeen: gods.size,
+    gods: [...gods].sort(),
+    synergiesPerRun: mean('synergies'),
+    abilitiesHeldPerRun: mean('abilities'),
+    wave5Reached: rows.filter(r => (r.waveReach || 0) >= 5).length,
+    readErrors: rows.reduce((t, r) => t + (((r.extra || {}).errors) || []).length, 0),
+  };
+  const verdicts = {};
+  for (const [id, t] of Object.entries(TARGETS)) {
+    const v = metrics[id];
+    verdicts[id] = v == null ? 'unknown'
+      : (t.min != null && v < t.min) ? 'below'
+      : (t.max != null && v > t.max) ? 'above'
+      : 'met';
+  }
+  return { metrics, verdicts };
+}
+
+function render(policy, sum) {
+  const m = sum.metrics, lines = [];
+  const pct = v => v == null ? 'unknown' : Math.round(v * 100) + '%';
+  const num = v => v == null ? 'unknown' : (Math.round(v * 100) / 100);
+  lines.push(`\n=== scorecard: ${policy}, ${m.runs} runs ===`);
+  lines.push(`won ${m.wins}/${m.runs}, villages lost ${m.villagesLost}, median day ${m.medianDays}, bearer deaths per run ${num(m.bearerDeathsPerRun)}, wave 5 reached ${m.wave5Reached}`);
+  lines.push(`doors ${JSON.stringify(m.doors)}  branches ${JSON.stringify(m.branches)}  seats ${JSON.stringify(m.seats)}`);
+  lines.push(`gods ${JSON.stringify(m.gods)}`);
+  for (const [id, t] of Object.entries(TARGETS)) {
+    const v = m[id];
+    const shown = (id === 'winRate' || id === 'fullSeatShare' || id === 'firstBearerDay60') ? pct(v) : num(v);
+    const want = (t.min != null && t.max != null) ? `${id === 'winRate' ? pct(t.min) + '–' + pct(t.max) : t.min + '–' + t.max}`
+      : (id === 'fullSeatShare' || id === 'firstBearerDay60') ? '≥ ' + pct(t.min) : '≥ ' + t.min;
+    lines.push(`  ${sum.verdicts[id].toUpperCase().padEnd(7)} ${t.label}: ${shown} (target ${want})`);
+  }
+  if (m.readErrors) lines.push(`  ${m.readErrors} end-state reads failed; see rows[].extra.errors`);
+  return lines.join('\n');
+}
+
+async function child(seeds, policies, days, outFile) {
+  const { runComparison } = require('./sweep-compare');
+  const rep = await runComparison({ label: 'scorecard', seeds, policies, days, extraMetrics: (Game) => collect(Game) });
+  fs.writeFileSync(outFile, JSON.stringify(rep.runs));
+}
+
+async function main() {
+  if (process.env.SCORECARD_CHILD) {
+    return child(parseSeeds(process.env.SEEDS), process.env.POLICIES.split(','), +process.env.DAYS, process.env.SCORECARD_CHILD);
+  }
+  const seeds = parseSeeds(process.env.SEEDS || '190391-190406');
+  const policies = (process.env.POLICIES || 'capable').split(',').map(s => s.trim()).filter(Boolean);
+  const days = parseInt(process.env.DAYS || '150', 10);
+  const jobs = Math.max(1, Math.min(seeds.length, parseInt(process.env.JOBS || String(Math.max(1, os.cpus().length - 2)), 10)));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'oversight-scorecard-'));
+  const chunks = Array.from({ length: jobs }, () => []);
+  seeds.forEach((s, i) => chunks[i % jobs].push(s));
+  console.log(`scorecard: ${policies.join(',')} x ${seeds.length} seeds x ${days} days, ${jobs} processes`);
+  const failures = [];
+  await Promise.all(chunks.map((chunk, i) => new Promise(resolve => {
+    const outFile = path.join(tmp, `part-${i}.json`);
+    const p = spawn(process.execPath, [__filename], {
+      cwd: path.join(__dirname, '..'), stdio: ['ignore', 'ignore', 'pipe'],
+      env: Object.assign({}, process.env, { SCORECARD_CHILD: outFile, SEEDS: chunk.join(','), POLICIES: policies.join(','), DAYS: String(days) }),
+    });
+    let err = '';
+    p.stderr.on('data', d => { err += d; });
+    p.on('close', code => { if (code !== 0 || !fs.existsSync(outFile)) failures.push({ seeds: chunk, code, err: err.slice(-400) }); resolve(); });
+  })));
+  const rows = [];
+  for (const f of fs.readdirSync(tmp)) rows.push(...JSON.parse(fs.readFileSync(path.join(tmp, f), 'utf8')));
+  fs.rmSync(tmp, { recursive: true, force: true });
+  const report = { generated: new Date().toISOString(), seeds, policies, days, failures, byPolicy: {}, rows };
+  for (const pid of policies) {
+    report.byPolicy[pid] = summarize(rows.filter(r => r.policy === pid));
+    console.log(render(pid, report.byPolicy[pid]));
+  }
+  if (failures.length) console.log(`\n${failures.length} chunk(s) FAILED and are missing from the table: ${JSON.stringify(failures).slice(0, 600)}`);
+  if (process.env.OUT) { fs.writeFileSync(process.env.OUT, JSON.stringify(report)); console.log('\nwrote ' + process.env.OUT); }
+  process.exitCode = failures.length ? 1 : 0;
+}
+
+module.exports = { TARGETS, parseSeeds, collect, summarize, render };
+if (require.main === module) main().catch(e => { console.error(e); process.exitCode = 1; });
