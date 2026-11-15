@@ -1046,6 +1046,7 @@ const capable = Object.assign({}, BASE, {
     chooseOffers(Game, ctx);
     answerRelic(Game, ctx);
     wearKeepsakes(Game, ctx);
+    ctx.tableOwner = 1; // capable plays the Table itself (tableRoad below)
     withEnv(() => BASE.daily(Game, ctx));
     capableTalk(Game, ctx);
     relayRoad(Game, ctx);

@@ -282,6 +282,66 @@ function nearFire(Game) {
 }
 
 // Cook every raw item in the pack when a fire is near. Raw = disease risk.
+// sitAtTable: take the seat the day tablePreview() says it is ready, then
+// answer the Table's choices the way a player reading the screen would:
+// the strongest earned path (light branch preferred), never a volunteered
+// trial by combat, never a build option whose stated stake ("(needs X N+)")
+// the run does not meet. Deterministic: ties go to the first option.
+const SIT_POLICIES = new Set((process.env.COMPETENT_SIT_POLICIES != null ? process.env.COMPETENT_SIT_POLICIES
+  : 'competent,risk-aware,kind,deed-seeking,larceny-leaning,socialite,winseek').split(',').filter(Boolean));
+function tableOptionScore(Game, o, T) {
+  const id = String(o.id || ''), label = String(o.label || '');
+  if (/trial/i.test(id) || /TRIAL BY COMBAT/i.test(label)) return -100;
+  if (id.indexOf('path:') === 0) {
+    const pid = id.slice(5);
+    let sc = 0;
+    try {
+      const ep = (Game.tableEarnedPaths() || []).find(p => p.id === pid);
+      sc += (ep && ep.strength) || 0;
+      const br = Game.tableBranch(pid);
+      if (br && br.branch === 'light') sc += 8;
+    } catch (e) { console.warn('[competent] table path score', e && e.message); }
+    return sc;
+  }
+  const m = /\(needs (\w+) (?:(\d+)\+|≤(\d+))\)/.exec(label);
+  if (m) {
+    const cur = ((T && T.meters) || {})[m[1]] | 0;
+    const short = m[2] != null ? cur < +m[2] : cur > +m[3];
+    return short ? -50 : 4;
+  }
+  return 0;
+}
+function sitAtTable(Game, ctx) {
+  try {
+    const pg = Game.progState ? Game.progState() : {};
+    if (!pg.tableDone && Game.tablePreview && Game.tableTakeSeat) {
+      const pv = Game.tablePreview();
+      if (pv && pv.ready) {
+        const r = Game.tableTakeSeat();
+        if (r && r.ok) { ctx.seatTaken = (ctx.seatTaken || 0) + 1; ctx.seatDay = (Game.state.scholar || {}).day; ctx.seatKind = pv.seat; }
+      }
+    }
+    let n = 0, lastSig = null, stall = 0;
+    while (!Game.over && n < 30) {
+      if (Game.tbfight && !Game.tbfight.over) break; // a trial fight: the driver plays it
+      const tc = (Game.state.scholar || {}).tableChoices;
+      if (!tc || !tc.options || !tc.options.length || !Game.chooseTableOption) break;
+      const sig = tc.frame + '|' + tc.options.map(o => o.id).join(',');
+      if (sig === lastSig && ++stall >= 2) break;
+      lastSig = sig;
+      let T = {};
+      try { T = Game.tableState ? Game.tableState() : {}; } catch (e) { T = {}; }
+      let best = null;
+      for (const o of tc.options) { const sc = tableOptionScore(Game, o, T); if (!best || sc > best.sc) best = { o, sc }; }
+      Game.chooseTableOption(best.o.id);
+      n++;
+      ctx.tableAnswers = (ctx.tableAnswers || 0) + 1;
+    }
+  } catch (e) {
+    ctx.tableErrors = (ctx.tableErrors || 0) + 1;
+    console.warn('[competent] sitAtTable', e && e.message);
+  }
+}
 function cookPack(Game, ctx) {
   const active=gardenActorGuard(Game,true),encounterBefore=Game.inCombat()||Game.pendingEncounter;
   const gardenPrepared=prepareGardenFood(Game,ctx);
@@ -3578,7 +3638,19 @@ const competent = {
     try {
       const ch = (Game.state.scholar || {}).abilityChoices;
       if (ch && ch.length && Game.chooseAbility) {
-        Game.chooseAbility(ch[0].id);
+        // A level-up sheet with full slots asks what the pick replaces;
+        // picking ch[0] alone left it pending (sheets sat up to 21 days).
+        // Use the game's build brain to swap or keep, as villagers do.
+        const sch = Game.state.scholar || {};
+        const isLevelUp = String(ch[0].src || '').indexOf('level_up:') === 0;
+        const slotsFull = (sch.abilities || []).length >= (Game.abilitySlots ? Game.abilitySlots() : 6);
+        if (isLevelUp && slotsFull && Game.keepAbilities) {
+          const d = typeof Game.buildDecide === 'function' ? Game.buildDecide('player', ch.map(c => c.id)) : null;
+          if (d && d.pick && d.replace) { Game.chooseAbility(d.pick, d.replace); ctx.replacedAbility = (ctx.replacedAbility || 0) + 1; }
+          else { Game.keepAbilities(); ctx.keptAbilities = (ctx.keptAbilities || 0) + 1; }
+        } else {
+          Game.chooseAbility(ch[0].id);
+        }
         ctx.choseAbility = (ctx.choseAbility || 0) + 1;
       }
     } catch (e) {}
@@ -3606,6 +3678,12 @@ const competent = {
     // for the scholar, and a shared meal for hungry villagers at Haven —
     // the r88 driver step, in-policy, before the harness sleeps.
     try { doorstepStep(Game, ctx); } catch (e) {}
+    // TAKE THE SEAT: the Table is the only win, and an experienced player
+    // sits when invited. Only the general-purpose bots sit here (SIT_POLICIES);
+    // policies with their own Table play (capable sets ctx.tableOwner, the
+    // seat/door experiment variants are simply not listed) are untouched.
+    // COMPETENT_SIT_POLICIES= (empty) restores the old never-sits bots.
+    if (!ctx.tableOwner && SIT_POLICIES.has(ctx.policyId)) sitAtTable(Game, ctx);
   },
   // Fight only with advantage: assess at fight START and walk away from bad
   // ones (an experienced player doesn't take 3:1 fights). Below 35% HP,
@@ -4147,6 +4225,8 @@ module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beas
 
 // The public shared gearing routine, also used by prepared policy proofs.
 module.exports.gearUp = gearUp;
+module.exports.sitAtTable = sitAtTable;
+module.exports.tableOptionScore = tableOptionScore;
 
 module.exports.workGarden = workGarden;
 module.exports.staffDeadfallDuty = staffDeadfallDuty;
