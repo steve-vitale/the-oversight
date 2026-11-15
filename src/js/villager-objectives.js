@@ -660,7 +660,9 @@
       try { if (typeof this.vbrainFeedExtras === 'function') this.vbrainFeedExtras(vid, cands, hx, hy); } catch (e) {}
       var chosen = null;
       if (typeof this.vbrainScorePick === 'function') {
-        try { chosen = this.vbrainScorePick(vid, cands, { rng: R }); } catch (e) { chosen = null; }
+        // No rng handed over: the brain's top-3 pick rolls on its own
+        // per-villager hash stream, never the shared Math.random.
+        try { chosen = this.vbrainScorePick(vid, cands); } catch (e) { console.warn('[objectives] vbrainScorePick', e); chosen = null; }
       }
       if (!chosen) {
         var tot = 0, i;
@@ -755,11 +757,26 @@
         o.chore = (chosen.chore && chores.indexOf(chosen.chore) >= 0) ? chosen.chore : pick(chores);
         return finishLottery(o);
       }
-      // outdoor target: a real direction, clamped to the 9x9 world
-      var d = pick(DIRS8);
-      o.tx = clampN(hx + d[0] * dist);
-      o.ty = clampN(hy + d[1] * dist);
-      if (o.tx === hx && o.ty === hy) { o.tx = clampN(hx + 1); }
+      // outdoor target. SPATIAL SENSE (villager-brain): the ground is chosen
+      // from what this villager knows — places they foraged, water they
+      // have seen, beasts they met — with unknown ground worth an
+      // exploration value. `dist` (drawn above) is how far they are willing
+      // to go today. Brain absent or its seam off: the old random facing.
+      var spot = null;
+      try {
+        if (typeof this.vbrainSpatialTarget === 'function') {
+          spot = this.vbrainSpatialTarget(vid, o.purpose === 'traps' ? 'forage' : o.purpose, hx, hy, Math.max(1, dist));
+        }
+      } catch (e) { console.warn('[objectives] spatial target', e); spot = null; }
+      if (spot) {
+        o.tx = spot.tx; o.ty = spot.ty; o.tightness = spot.dist; o.where = spot.why || null;
+      } else {
+        var d = pick(DIRS8);
+        o.tx = clampN(hx + d[0] * dist);
+        o.ty = clampN(hy + d[1] * dist);
+        if (o.tx === hx && o.ty === hy) { o.tx = clampN(hx + 1); }
+        o.where = null;
+      }
       return finishLottery(o);
     },
     // objFreshKillUnrevealed(ref) (r13 2026-10-17): true when the corpse was
@@ -1707,6 +1724,11 @@
           // lands is when a villager asks — the bonds drive decides, the
           // target decides by character. Perception-gated inside.
           try { if (this.bondProposalMaybe) this.bondProposalMaybe(rid, o.targetVid); } catch (e) {}
+          // SPATIAL SENSE: people who sit together trade where the good
+          // ground is. Each tells the other their best foraging place.
+          try {
+            if (this.vbrainTellPlace) { this.vbrainTellPlace(rid, o.targetVid); this.vbrainTellPlace(o.targetVid, rid); }
+          } catch (e) { console.warn('[objectives] tell place', e); }
           o.state = 'returning';
         }
       }
@@ -1737,6 +1759,8 @@
       // MAP MEMORY (villager-mapmem 2026-10-13): they notice what's on the
       // node they're standing on — fresh corpses become remembered sites.
       try { if (this.mapmemNoticeNode) this.mapmemNoticeNode(rid, nx, ny); } catch (e) {}
+      // SPATIAL SENSE: they have now stood on this ground and know it.
+      try { if (this.vbrainNotePlace) this.vbrainNotePlace(rid, nx, ny); } catch (e) { console.warn('[objectives] note place', e); }
       // co-location: run into someone out here. Sometimes the village hears.
       try {
         var others = this.npcsOnNode(nx, ny).filter(function (id) {
@@ -1940,6 +1964,10 @@
             // at home is when a villager asks — same drive, same gates
             // as the outdoor visit above.
             try { if (this.bondProposalMaybe) this.bondProposalMaybe(rid, o.targetVid); } catch (e) {}
+            // SPATIAL SENSE: a talk at home trades the good ground too.
+            try {
+              if (this.vbrainTellPlace) { this.vbrainTellPlace(rid, o.targetVid); this.vbrainTellPlace(o.targetVid, rid); }
+            } catch (e) { console.warn('[objectives] tell place', e); }
           }
         }
       }

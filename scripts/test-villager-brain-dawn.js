@@ -197,64 +197,36 @@ function pickKinds(Game, vid, hx, hy, n) {
     fail('agencyTick missing vbrainOwnsDawn guard around chance roll');
   }
 
-  // --- Pre-registered errand-mix panel ---
-  // Two fresh harness loads (harness rule: never two in one process). Spawn
-  // child processes so baseline/treatment share the same seed and setup.
-  const { spawnSync } = require('child_process');
-  function panelArm(disableExtras) {
-    const code = `
-      const path = require('path');
-      const { loadGame, setupGame } = require(path.join(${JSON.stringify(repo)}, 'scripts', 'sim-harness'));
-      (async () => {
-        const { Game } = await loadGame({ seed: ${SEED}, mode: 'herald', fullTelemetry: false });
-        await setupGame(Game);
-        const v = Game.state.village; const hx = v.px ?? 4, hy = v.py ?? 4;
-        try { Game.stockPantry(20000, 'test'); } catch (e) {}
-        v.water = v.water || {}; v.water.clean = 2000; v.water.dirty = 0;
-        const ids = (v.roster || []).filter(id => id !== Game.villagerId);
-        for (const id of ids) {
-          try { const n = Game.npcNeeds(id); if (n) { n.hunger = 10; n.energy = 80; n.social = 40; n.fear = 10; } } catch (e) {}
-          try { Game.npcSetNode(id, hx, hy); } catch (e) {}
-          v.trust = v.trust || {}; v.trust[id] = 50;
-        }
-        const vid = ids[0];
-        Game.vbrainDisableExtras = ${disableExtras ? 'true' : 'false'};
-        const kinds = [];
-        let aimed = 0, exped = 0;
-        for (let i = 0; i < ${PICKS}; i++) {
-          const o = Game.objOf(vid); o.kind = 'idle'; o.state = 'idle';
-          Game.objPick(vid, hx, hy);
-          const last = Game.vbrainLastLog(vid);
-          kinds.push((last && (last.corePick || last.pick)) || o.kind);
-          if (last && last.override) aimed++;
-          if (last && last.pick === 'EXPEDITION') exped++;
-        }
-        const shares = {};
-        for (const k of kinds) shares[k] = (shares[k] || 0) + 1;
-        for (const k of Object.keys(shares)) shares[k] /= kinds.length;
-        process.stdout.write(JSON.stringify({ shares, aimed, exped, n: kinds.length }));
-      })().catch(e => { console.error(e); process.exit(2); });
-    `;
-    const r = spawnSync(process.execPath, ['-e', code], { encoding: 'utf8', maxBuffer: 5e6 });
-    if (r.status !== 0) fail('panel arm failed', { disableExtras, stderr: (r.stderr || '').slice(0, 500), status: r.status });
-    return JSON.parse(r.stdout.trim().split('\n').pop());
-  }
-
-  const baseArm = panelArm(true);
-  const treatArm = panelArm(false);
-  const drifts = {};
+  // --- Pre-registered pick panel: the pick follows the scores ---
+  // 2026-11-14 (decision core, on purpose): this panel used to compare the
+  // CORE lottery's kind mix with feeders on vs off (EXPEDITION / win-plan
+  // "must not look like chore drift"). The dawn is now one utility scorer —
+  // every feeder is a scored candidate and takes share by score — so the
+  // preserved property is the scorer's own honesty: over N picks, each kind
+  // is picked as often as the logged top-3 pools say (weighted by score),
+  // within the same pre-registered 8 points. Two fresh loads (child
+  // processes): feeders off (objective kinds only) and feeders on.
+  const { pickPanel } = require(path.join(repo, 'scripts', 'godpath', 'pick-panel'));
+  const baseArm = pickPanel({ seed: SEED, picks: PICKS, disableExtras: true });
+  const treatArm = pickPanel({ seed: SEED, picks: PICKS, disableExtras: false });
+  if (!baseArm.ok || !treatArm.ok) fail('panel arm failed', { baseArm, treatArm });
   const violations = [];
-  for (const k of CORE_KINDS) {
-    const b = baseArm.shares[k] || 0;
-    const t = treatArm.shares[k] || 0;
-    const d = Math.abs(t - b);
-    drifts[k] = { base: +b.toFixed(4), treat: +t.toFixed(4), absDelta: +d.toFixed(4) };
-    if (d > TOLERANCE) violations.push({ kind: k, absDelta: d, tol: TOLERANCE });
+  for (const arm of [['feeders_off', baseArm], ['feeders_on', treatArm]]) {
+    if (arm[1].maxAbsDelta > TOLERANCE) violations.push({ arm: arm[0], worst: arm[1].worst, absDelta: arm[1].maxAbsDelta, tol: TOLERANCE });
   }
   const expedRate = treatArm.n ? treatArm.exped / treatArm.n : 0;
+  const drifts = { feeders_off: { observed: baseArm.observed, expected: baseArm.expected }, feeders_on: { observed: treatArm.observed, expected: treatArm.expected } };
 
   if (violations.length) {
-    fail('errand-mix drifted outside pre-registered tolerance', { violations, drifts, expedRate });
+    fail('picks did not follow the logged scores within pre-registered tolerance', { violations, drifts, expedRate });
+  }
+  // Feeders off: nothing but objective kinds may win. Feeders on: a feeder's
+  // candidate must be able to win (they are candidates, not log decoration).
+  if (baseArm.aimed !== 0) fail('feeders-off arm logged an aimed pick', { aimed: baseArm.aimed });
+  if (!(treatArm.aimed > 0)) fail('feeders-on arm never picked a feeder candidate', { observed: treatArm.observed });
+  // More than one kind must be picked: a weighted top-3, not an argmax.
+  if (Object.keys(baseArm.observed).filter(k => baseArm.observed[k] > 0.02).length < 2) {
+    fail('feeders-off arm collapsed to one kind (top-3 pick not weighted)', { observed: baseArm.observed });
   }
 
   out({

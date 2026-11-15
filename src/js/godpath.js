@@ -1617,8 +1617,10 @@
       if (!mons.length) return false;
       let tier = 'secure';
       try { tier = game.villageFoodTier ? game.villageFoodTier() : 'secure'; } catch (e) { warn('tier', e); }
-      if (tier === 'starving') return false;
-      if (tier === 'tight' && mons.length < 2) return false;
+      // PARITY: the body gate, same kind as the player's (foodPower.js
+      // villagerBodyCanCast) — not a village-pantry ban on villagers only.
+      try { if (game.villagerBodyCanCast && !game.villagerBodyCanCast(vid)) return false; } catch (e) { warn('body gate', e); }
+      if ((tier === 'tight' || tier === 'starving') && mons.length < 2) return false;
       const near = nearest(f, v);
       const allies = game.tbOtherAllies(v);
       const I = {

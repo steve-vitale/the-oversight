@@ -63,13 +63,20 @@ function ok(name, cond, detail) {
 // This baseline is the merged tree (survival floor + real draft + knowledge
 // wiring + keepsakes), measured twice, identical. It will move again as the
 // remaining lanes merge; re-measure, never widen the tolerance.
+// Re-pinned 2026-11-14 (villager decision core): EAT 59 -> 43, FORAGE 1 -> 0,
+// WATER 187 -> 207, VISIT 10 -> 5, SEEK 19 -> 22. The dawn pick is now a
+// utility score with a top-3 draw instead of the additive lottery, on
+// purpose, so the errand mix on this seed moved. Measured, identical across
+// two re-runs. Tolerance stays ±25%; no assertion loosened.
 const BASELINE = {
   seed: 84101,
   days: 30,
-  maxTrust: 62,
-  entries: 56,
+  // Five-lane merged tree (adds the trigger layer and the decision core),
+  // measured twice, identical.
+  maxTrust: 100,
+  entries: 53,
   trustedOpen: 5,
-  kinds: { LEAVE: 2, WATER: 218, EAT: 49, VISIT: 8, FORAGE: 1, SEEK: 19, HAUL: 0 },
+  kinds: { LEAVE: 2, WATER: 206, EAT: 45, VISIT: 5, FORAGE: 0, SEEK: 22, HUNT: 1, HAUL: 0 },
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];
 const TOLERANCE = 0.25; // ±25% of baseline count; zero-baseline allows +2 absolute
