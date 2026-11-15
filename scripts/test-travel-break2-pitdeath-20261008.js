@@ -44,7 +44,7 @@ Math.random = rng;
 global.window = global;
 const gameFile = BEFORE ? '/tmp/bt2-game-before.js' : path.join(ROOT, 'src/js/game.js');
 const LIST = ['engine/state.js', 'engine/modifiers.js', 'engine/calories.js', 'engine/day.js',
-  'engine/forage.js', 'engine/combat.js', null, 'encounters.js', 'conversation.js',
+  'engine/forage.js', 'engine/combat.js', 'text.js', null, 'encounters.js', 'conversation.js',
   'convo-mood.js', 'convoTopics.js', 'convo-wants.js', 'convo-dialogue.js', 'convo-beats.js',
   'convo-scene.js', 'examine.js', 'equipment.js', 'journal.js', 'party.js', 'party-formal.js',
   'truth.js', 'contests.js', 'alienPlayers.js', 'storage.js', 'perceive.js', 'carexplore.js',
