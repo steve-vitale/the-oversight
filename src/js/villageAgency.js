@@ -400,6 +400,8 @@
         if (link) link.trust = Math.max(0, (link.trust || 0) - 10);
         this.say(`Haven names its price: ${paid.toLocaleString()} kcal for Haven's backing. ${nm} pays — what choice do they have? ${winner} holds the fire now, and hates the price of it. (Opinion -15${link ? ', trust -10' : ''}.)`);
         try { if (this.journalNote) this.journalNote('village', 'succession', `Extorted ${nm}'s succession: ${paid} kcal for backing ${winner}.`); } catch (e) {}
+        // The moral ledger (2026-11-14): extortion is taking. The Table reads it.
+        try { if (this.ledgerAdd) this.ledgerAdd('villageAgency', 'extorted:' + v.id); } catch (e) { console.warn('ledger extorted', e); }
         return 'extorted';
       }
       var idx = how === 'backB' ? 1 : 0;

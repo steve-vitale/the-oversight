@@ -43,6 +43,10 @@
 //   unified / fractured    — humanity's shape under you (felt state machine)
 //   foodShared / foodHoarded — the food truth: shared outward, or hoarded?
 //   protected / killed     — the moral ledger
+//   taken                  — what the bearer took by force or stealth
+//                             (2026-11-14): conquest +3, yielded tribute +2,
+//                             extortion +2, each theft or shakedown +1. The
+//                             Table's light/dark read uses it (table.js).
 //
 // Ending frames: the Indispensable, the Feared, the Beloved, the Witness,
 // the Defiant, the Assimilated. Within the earned frame, the player gets
@@ -153,6 +157,10 @@
     betrayed: [
       { at: 2, kind: 'lived', text: () => `Someone trusted you once. The village remembers the shape of it, the way a mouth remembers a missing tooth.` },
     ],
+    taken: [
+      { at: 3, kind: 'lived', text: () => `People in Haven have started keeping their packs where they can see them. Nobody says why.` },
+      { at: 8, kind: 'gossip', text: g => `In ${beatVillage(g)}, they count what Haven took before they count what they have left.` },
+    ],
     foodShared: [
       { at: 5, kind: 'lived', text: g => `A mother from ${beatVillage(g)} pressed a carved token into your hand: "for the winter you fed us." You didn't know there was a winter you'd fed.` },
       { at: 12, kind: 'gossip', text: () => `Riders say your name the way people say "harvest."` },
@@ -199,10 +207,15 @@
     ledger() {
       const pg = this.progState();
       if (pg.ledger && pg.ledger.betrayed === undefined) pg.ledger.betrayed = 0;
+      // TAKEN (2026-11-14): what the bearer took by force or stealth (raids,
+      // yielded tribute, extortion, theft, shakedowns). Until now none of
+      // these wrote any moral dimension, so the Table could not read a run
+      // that played dark. Backfilled for older saves.
+      if (pg.ledger && pg.ledger.taken === undefined) pg.ledger.taken = 0;
       pg.ledger = pg.ledger || {
         might: 0, brokerage: 0, showmanship: 0, embrace: 0, defiance: 0,
         exposed: 0, unified: 0, fractured: 0, foodShared: 0, foodHoarded: 0,
-        protected: 0, killed: 0, betrayed: 0,
+        protected: 0, killed: 0, betrayed: 0, taken: 0,
       };
       // backfill for runs saved before foodHoarded existed
       if (pg.ledger.foodHoarded === undefined) pg.ledger.foodHoarded = 0;
@@ -229,13 +242,14 @@
         'trade-call': { brokerage: 1 }, 'favor-sent': { brokerage: 1 },
         'defense-sent': { protected: 2 }, 'defense-refused': { fractured: 1 },
         'crisis-conceded': { fractured: 1 }, 'raid-mustered': { might: 1 },
-        'yielded': { might: 1 }, 'conquered': { might: 2 },
+        'yielded': { might: 1, taken: 2 }, 'conquered': { might: 2, taken: 3 },
       },
       titan: { 'commit-own': { might: 1 }, 'turned': { fractured: 1 }, 'slew': { might: 3, protected: 2 } },
       comms: { 'aid-arrived': { brokerage: 1 } },
       villageAgency: {
         'petition-accepted': { protected: 1, unified: 1 }, 'aid': { foodShared: 1, brokerage: 1 },
         'beg-gave': { foodShared: 1 }, 'beg-refused': { foodHoarded: 1 },
+        'extorted': { taken: 2 },
         'raid-fought': { might: 1, protected: 1 },
       },
     },
@@ -1751,6 +1765,21 @@
       } catch (e) {}
       return r;
     };
+
+    // TAKING writes the moral ledger (2026-11-14). Theft and shakedowns of
+    // Haven's own people had no ledger writer at all; the Table's light/dark
+    // read could not see them. One point per act, caught or not (the show
+    // films everything). A refused call (false: no such villager, mid-fight,
+    // an empty pack) writes nothing.
+    for (const verb of ['stealFrom', 'intimidate']) {
+      const orig = Game[verb];
+      if (typeof orig !== 'function') continue;
+      Game[verb] = function (vid) {
+        const r = orig.apply(this, arguments);
+        try { if (r) this.ledgerAdd('taken', 1); } catch (e) { console.warn('ledger taken', e); }
+        return r;
+      };
+    }
 
     // run ends: the legend is recorded (guarded against double-record)
     const _wipe = Game.wipe;
