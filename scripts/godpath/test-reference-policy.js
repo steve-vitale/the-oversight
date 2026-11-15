@@ -161,6 +161,33 @@ function fightGame(foes, allies, hp) {
   T.ok('R31: never stop to eat with something adjacent', G5.calls.indexOf('eat:') < 0);
 }
 
+// ---- Outmatched at Haven: leave only through an edge you can reach ----
+// The Haven node's board is walled on every side. The old branch walked at
+// the wall, then set moveLeft 0 and ended the turn, every round, until the
+// bearer died (44 of 47 reference 'the wild' deaths, 2026-11-15).
+{
+  const huge = () => ({ key: 'm9', kind: 'monster', hp: 2000, maxHp: 2000, mx: 6, my: 6, alive: true, mdef: { id: 'reunion' } });
+  const haven = (open) => {
+    const G = fightGame([huge()], []);
+    const p = G.tbFighter('p'); p.moveLeft = 3;
+    G.playerAtHaven = () => true; G.tbGridMax = () => 8;
+    G.tbCanOccupy = (_q, x, y) => open || (x > 0 && y > 0 && x < 8 && y < 8);
+    G.findPath = (x0, y0, tx, ty) => { const out = []; let x = x0, y = y0; while (x !== tx || y !== ty) { x += Math.sign(tx - x); y += Math.sign(ty - y); out.push([x, y]); } return out; };
+    G.tbPlayerMove = G.rec('move', (x, y) => { p.mx = x; p.my = y; p.moveLeft = 0; return true; });
+    G.tbBarrierExit = G.rec('exit', () => true);
+    G.tbAfterPlayerAction = G.rec('endturn', () => true);
+    return G;
+  };
+  const walled = haven(false), wctx = { study: true };
+  const r = R.fightVerbs(walled, wctx);
+  const wp = walled.tbFighter('p');
+  T.ok('walled Haven board: the bearer never forfeits the turn against something huge', walled.calls.indexOf('endturn:') < 0 && wp.moveLeft === 3 && !wp.acted, JSON.stringify({ r, calls: walled.calls, moveLeft: wp.moveLeft }));
+  T.ok('...and does not walk at the wall', walled.calls.indexOf('move:') < 0 && walled.calls.indexOf('exit:') < 0);
+  const open = haven(true);
+  R.fightVerbs(open, { study: true });
+  T.ok('control: with a reachable edge it still walks out', open.calls.some(c => /^move:/.test(c)) || open.calls.some(c => /^exit:/.test(c)), JSON.stringify(open.calls));
+}
+
 // ---- R14 favors: done on the spot when the game says ready ----
 {
   const G = game();

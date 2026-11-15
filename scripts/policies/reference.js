@@ -867,26 +867,44 @@ function fightVerbs(Game, ctx) {
   }
   // Outmatched at Haven: capable holds ground on the Haven node (its flee
   // has no havenward exit there). Against something far beyond the bearer,
-  // Haven is not shelter: leave through the nearest edge of the board.
+  // Haven is not shelter: leave through the nearest board edge it can
+  // actually reach. The Haven node's board is walled on every side, so
+  // there this finds no edge and capable's own fight/escape logic runs:
+  // the old branch walked at a wall, then forfeited every turn until the
+  // bearer died (44 of 47 reference 'the wild' deaths, 2026-11-15).
   const pmax = p.maxHp || 100, foeHp = foes.reduce((t, m) => t + (m.hp || 0), 0);
   const huge = foeHp > 5 * pmax || (hp < 0.5 && foes.some(m => (m.hp || 0) > 2 * pmax));
-  if (huge && atHaven(Game) && !(Game.state.arenaContest || f.noFlee) && has(Game, 'tbBarrierExit')) {
+  if (huge && atHaven(Game) && !(Game.state.arenaContest || f.noFlee) && has(Game, 'tbBarrierExit') && has(Game, 'tbCanOccupy')) {
     const gmax = has(Game, 'tbGridMax') ? Game.tbGridMax() : 8;
     const q = Game.tbFighter('p');
-    const edges = [[-1, 0, q.mx], [1, 0, gmax - q.mx], [0, -1, q.my], [0, 1, gmax - q.my]].sort((a, b) => a[2] - b[2]);
-    const [dx, dy] = edges[0];
-    const onEdge = (r) => (dx < 0 && r.mx === 0) || (dx > 0 && r.mx === gmax) || (dy < 0 && r.my === 0) || (dy > 0 && r.my === gmax);
-    if (!ctx._refHavenExit) { ctx._refHavenExit = f; bump(ctx, 'refHavenExitDecisions'); }
-    if (!onEdge(q)) stepToward(Game, q, dx < 0 ? 0 : dx > 0 ? gmax : q.mx, dy < 0 ? 0 : dy > 0 ? gmax : q.my);
-    const q2 = Game.tbfight && !Game.tbfight.over ? Game.tbFighter('p') : null;
-    if (q2 && onEdge(q2) && Game.tbIsPlayerTurn()) {
-      Game.tbBarrierExit(dx, dy); bump(ctx, 'refHavenExitPushes');
-      if (!Game.tbfight || Game.tbfight.over || Game.tbfight !== f) { bump(ctx, 'refHavenExits'); return true; }
+    const exitOf = (r) => r.mx === 0 ? [-1, 0] : r.mx === gmax ? [1, 0] : r.my === 0 ? [0, -1] : r.my === gmax ? [0, 1] : null;
+    // Nearest reachable edge cell (BFS over cells the bearer can stand on).
+    const seen = new Set([q.mx + ',' + q.my]), queue = [{ mx: q.mx, my: q.my, d: 0 }];
+    let goal = exitOf(q) ? { mx: q.mx, my: q.my, d: 0 } : null;
+    while (!goal && queue.length) {
+      const c = queue.shift();
+      for (let dy = -1; dy <= 1 && !goal; dy++) for (let dx = -1; dx <= 1 && !goal; dx++) {
+        const nx = c.mx + dx, ny = c.my + dy, k = nx + ',' + ny;
+        if ((!dx && !dy) || seen.has(k) || nx < 0 || ny < 0 || nx > gmax || ny > gmax) continue;
+        seen.add(k);
+        if (!Game.tbCanOccupy(q, nx, ny) || foes.some(m => m.mx === nx && m.my === ny)) continue;
+        const n = { mx: nx, my: ny, d: c.d + 1 };
+        if (exitOf(n)) goal = n; else queue.push(n);
+      }
     }
-    if (spent()) return true;
-    const q3 = Game.tbfight && !Game.tbfight.over ? Game.tbFighter('p') : null;
-    if (q3 && Game.tbIsPlayerTurn()) { q3.moveLeft = 0; q3.acted = true; Game.tbAfterPlayerAction(); }
-    return true;
+    if (goal) {
+      if (ctx._refHavenExit !== f) { ctx._refHavenExit = f; bump(ctx, 'refHavenExitDecisions'); }
+      if (goal.mx !== q.mx || goal.my !== q.my) stepToward(Game, q, goal.mx, goal.my);
+      const q2 = Game.tbfight && !Game.tbfight.over ? Game.tbFighter('p') : null;
+      const ex = q2 && exitOf(q2);
+      if (ex && Game.tbIsPlayerTurn()) {
+        Game.tbBarrierExit(ex[0], ex[1]); bump(ctx, 'refHavenExitPushes');
+        if (!Game.tbfight || Game.tbfight.over || Game.tbfight !== f) { bump(ctx, 'refHavenExits'); return true; }
+      }
+      if (spent()) return true;
+    } else bump(ctx, 'refHavenNoExit');
+    // No way out this turn: let capable fight, use abilities or flee.
+    return false;
   }
   if (hp < 0.5) return false; // hurt: capable's flee and heal logic owns the turn
   // Nothing in reach: close the distance (movement-clamped, around marked ground).
