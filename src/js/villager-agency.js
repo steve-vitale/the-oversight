@@ -176,9 +176,21 @@
       if (fought) fleeLine -= 0.14;
       fleeLine = Math.round(Math.max(0.15, Math.min(0.75, fleeLine)) * 1000) / 1000;
 
-      var aiTag = 'helpful';
-      if (fleeLine <= 0.42 || temper === 'bold' || temper === 'intense') aiTag = 'brave';
-      else if (fleeLine >= 0.58 || temper === 'cautious' || temper === 'withdrawn' || temper === 'guarded') aiTag = 'cautious';
+      // SURVIVAL FLOOR (2026-11-14): lived knowledge and confidence may make
+      // a villager hold a line longer in a fight that is still live, but
+      // never stay in a LOST one longer than they did before Phase 5.
+      // Letting know.fought lower the leave line (and retag steady people as
+      // 'brave') was the carrier of the survival collapse on the matched
+      // band (4/8 -> 1/8, sim-transplant15c): veterans stayed and died.
+      // rawLine keeps the personality curve for readers that only ever make
+      // a fighter more careful; fleeLine is what every leave decision uses.
+      var rawLine = fleeLine;
+      var legacyLine = temper === 'bold' ? 0.4 : temper === 'cautious' ? 0.5 : 0.7;
+      fleeLine = Math.max(rawLine, legacyLine);
+
+      // The tag is personality, as before Phase 5; knowledge reaches the
+      // fight through speciesFought, not by turning helpers into chargers.
+      var aiTag = temper === 'bold' ? 'brave' : temper === 'cautious' ? 'cautious' : 'helpful';
 
       // knowsTricks stays false here — villageKnowsTrick is a different
       // (village-shared) channel; Phase 5's personal channel is know.fought.
@@ -188,7 +200,7 @@
         fear: fear,
         confidence: confidence,
         temperament: temper,
-        curve: { fleeLine: fleeLine, aiTag: aiTag },
+        curve: { fleeLine: fleeLine, rawLine: rawLine, aiTag: aiTag },
         species: {
           id: foeId,
           fought: fought,
@@ -220,9 +232,13 @@
       var hpFrac = sit.hpFrac != null ? sit.hpFrac : st.hpFrac;
       if (!Number.isFinite(hpFrac)) return false;
       var fleeLine = (st.curve && st.curve.fleeLine != null) ? st.curve.fleeLine : 0.5;
+      // Past the caller's own break point (the field engine's fleeAt already
+      // folds in gear, allies and the day): leave, as before Phase 5.
+      if (sit.floorFlee) return true;
       if (sit.winning && hpFrac >= 0.05) return false;
+      // A fight read as lost with certainty is left at any HP.
+      if (sit.hopeless && sit.certain) return true;
       if (sit.hopeless && hpFrac < fleeLine) return true;
-      if (sit.floorFlee && !sit.winning && hpFrac < fleeLine) return true;
       return false;
     },
 

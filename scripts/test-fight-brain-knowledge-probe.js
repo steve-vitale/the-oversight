@@ -97,8 +97,15 @@ function fieldSnap(rec) {
   const stNaive = Game.fighterState(vid, { foeId: species, hp: 30, maxHp: 100 });
   check('fighterState.species.fought mirrors know.fought',
     stKnow.species.fought === true && stNaive.species.fought === false);
-  check('fighterState fleeLine lower when fought',
-    stKnow.curve.fleeLine < stNaive.curve.fleeLine,
+  // DESIGN CHANGE (2026-11-14, survival floor): lived knowledge still bends
+  // the personality curve (rawLine), but the line a villager LEAVES a lost
+  // fight at never drops below the pre-Phase-5 line. The old assertion
+  // (leave line lower when fought) was the survival-collapse carrier.
+  check('fighterState rawLine lower when fought',
+    stKnow.curve.rawLine < stNaive.curve.rawLine,
+    'know=' + stKnow.curve.rawLine + ' naive=' + stNaive.curve.rawLine);
+  check('fighterState leave line never drops for knowing the species',
+    stKnow.curve.fleeLine >= stNaive.curve.fleeLine && stKnow.curve.fleeLine >= stKnow.curve.rawLine,
     'know=' + stKnow.curve.fleeLine + ' naive=' + stNaive.curve.fleeLine);
 
   // ---- field: knows vs naive (Phase 5 channel) ----
@@ -184,8 +191,10 @@ function fieldSnap(rec) {
   const tbKnows = runTb([species]);
   note('tb naive: ' + JSON.stringify(tbNaive));
   note('tb knows: ' + JSON.stringify(tbKnows));
-  check('tb: know.fought changes hopeless flee (naive flees, knows holds)',
-    tbNaive.fled === true && tbKnows.fled === false,
+  // DESIGN CHANGE (2026-11-14): was "naive flees, knows holds". Knowing the
+  // species must not keep a villager in a hopeless fight; both leave.
+  check('tb: a hopeless fight is left whether or not the species is known',
+    tbNaive.fled === true && tbKnows.fled === true,
     'naive=' + JSON.stringify(tbNaive) + ' knows=' + JSON.stringify(tbKnows));
   check('tb: applyFighterState stamps speciesFought from know.fought',
     tbNaive.speciesFought === false && tbKnows.speciesFought === true);
@@ -296,20 +305,15 @@ function fieldSnap(rec) {
     + ' | tb fled=' + !!vK.fled + ' line=' + (vK.fleeLine));
   // Field may still kill/die/learn-withdraw via other branches; TB hold is the
   // shared shouldFlee answer. Document if field outcome is not a hold.
-  const fieldKnowHeld = fieldKnowHold.outcome !== 'vFlee';
-  if (fieldKnowHeld && tbKnowHeld) {
-    check('hopeless knows@30%: TB and field both hold', true);
-  } else if (tbKnowHeld && !fieldKnowHeld) {
-    note('REMAINING DISAGREE: TB holds via fighterShouldFlee; field still fled'
-      + ' (outcome=' + fieldKnowHold.outcome + ') — field has learn-withdraw /'
-      + ' floor / shout branches beyond the shared hopeless gate.');
-    check('hopeless knows@30%: TB holds (field disagreement documented)',
-      tbKnowHeld === true);
-  } else {
-    check('hopeless knows@30%: TB holds via fighterState',
-      tbKnowHeld === true,
-      'tbFled=' + !!vK.fled + ' field=' + fieldKnowHold.outcome);
-  }
+  // DESIGN CHANGE (2026-11-14): was "TB holds". A knower at 30% HP in a
+  // hopeless fight leaves in the grid engine, and the field engine must not
+  // keep them in to die either (it may flee or withdraw to learn).
+  check('hopeless knows@30%: TB leaves via fighterState',
+    tbKnowHeld === false,
+    'tbFled=' + !!vK.fled + ' field=' + fieldKnowHold.outcome);
+  check('hopeless knows@30%: field does not end in the villager dying',
+    fieldKnowHold.outcome !== 'vDead' && fieldKnowHold.outcome !== 'vDie',
+    'field=' + fieldKnowHold.outcome);
   setFought(Game, vid, []);
 
   // ---- contrast: village trick channel (NOT Phase 5 know.fought) ----

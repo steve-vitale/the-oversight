@@ -35,13 +35,17 @@ function ok(name, cond, detail) {
 // Cursor's dawn scorer adds DUTY water ads (3.0-5.5+) that win 60/291 picks
 // over light lottery draws while the cistern sits under 2 days' water, so
 // villagers fetch water all morning and eat at dusk. Tolerance stays ±25%.
+// Re-pinned 2026-11-14 (fight survival floor): FORAGE 2 -> 1. The flee
+// change ends some field fights differently, which moves one forage errand
+// on this seed; every other kind stays inside tolerance. Measured,
+// identical across two re-runs. Tolerance stays ±25%.
 const BASELINE = {
   seed: 84101,
   days: 30,
   maxTrust: 56,
   entries: 48,
   trustedOpen: 5,
-  kinds: { LEAVE: 2, WATER: 187, EAT: 59, VISIT: 10, FORAGE: 2, SEEK: 19, HAUL: 0 },
+  kinds: { LEAVE: 2, WATER: 187, EAT: 59, VISIT: 10, FORAGE: 1, SEEK: 19, HAUL: 0 },
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];
 const TOLERANCE = 0.25; // ±25% of baseline count; zero-baseline allows +2 absolute

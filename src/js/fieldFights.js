@@ -1222,7 +1222,10 @@
       } catch (e) { _fsMorale = null; }
       if (_fsMorale && _fsMorale.curve && _fsMorale.curve.fleeLine != null) {
         // Blend: keep situational hold math, anchor the floor on the shared curve.
-        vBreak = clamp((vBreak + _fsMorale.curve.fleeLine) / 2, 0.15, 0.6);
+        // The shared curve can make a fighter more careful, never less: the
+        // blend only raises the break point (see fighterState SURVIVAL FLOOR).
+        var _rawLine = _fsMorale.curve.rawLine != null ? _fsMorale.curve.rawLine : _fsMorale.curve.fleeLine;
+        vBreak = clamp(Math.max(vBreak, (vBreak + _rawLine) / 2), 0.15, 0.6);
       }
       var holdBonus = 0;
       if (wb > 0) holdBonus += 0.08;                        // armed: trust the gear
@@ -2515,7 +2518,7 @@
               }
             } catch (e) {}
             var _runH = _fsH && this.fighterShouldFlee
-              ? this.fighterShouldFlee(_fsH, { hopeless: true, winning: false, hpFrac: _hpFracH })
+              ? this.fighterShouldFlee(_fsH, { hopeless: true, certain: true, winning: false, hpFrac: _hpFracH })
               : true;
             if (_runH) {
               rec.outcome = 'vFlee'; rec.fleeHopeless = true; rec.fleeHpFrac = _hpFracH;
