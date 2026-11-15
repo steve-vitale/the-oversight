@@ -3527,6 +3527,15 @@ const competent = {
   setup(Game, ctx) {
     ctx.knownAtStart = Object.keys((Game.state.codex || {}).plants || {}).length;
   },
+  // CONTESTS (plan Phase 4, 2026-11-14): the harness default was "always
+  // option 0". Contests are judged on meters now, so the policy reads the
+  // stakes and requirements on the options and plans the phases ahead
+  // (scripts/policies/contest-play.js). Crisis and event choice beats ride
+  // the same modal and are answered by the same reader.
+  contest(Game, ctx) {
+    try { return require('./contest-play').playContest(Game, ctx); }
+    catch (e) { if (ctx && ctx.notes) ctx.notes.push('competent contest: ' + e.message); return false; }
+  },
   upkeep(Game, ctx) {
     cookPack(Game, ctx);
     competentEat(Game);

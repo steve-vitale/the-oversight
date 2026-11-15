@@ -756,6 +756,7 @@ function contestReward(ch) {
   if (d.heckle) r -= 2;
   return r;
 }
+const contestPlay = require('./contest-play');
 function capableContest(Game, ctx) {
   try {
     const ac = Game.state && Game.state.activeContest;
@@ -769,6 +770,23 @@ function capableContest(Game, ctx) {
     try { wave = Game.unlockedWave ? Game.unlockedWave() : 1; } catch (e) { wave = 1; }
     const refuseIdx = choices.findIndex(ch => ch && ch.next === 'REFUSE');
     let pick = 0;
+    // READ THE STAKES (plan Phase 4, 2026-11-14): contests are judged on
+    // meters; scoring one phase at a time takes the cheap option of every
+    // phase and loses the judgment. Inside a contest or a choice beat the
+    // bot plans the phase tree from what the options state (meter move,
+    // cost, "(needs X N+)" lock): the cheapest line that wins and cannot
+    // kill. The participate/refuse rule below is unchanged.
+    // CAPABLE_CONTEST_PLAN=0 restores the old per-phase scoring for A/B.
+    if (process.env.CAPABLE_CONTEST_PLAN !== '0' && !(refuseIdx >= 0 && (!ac.participant || ac.participant === 'player'))) {
+      const plan = contestPlay.planContest(Game, ac);
+      pick = (plan && choices[plan.idx] && !choices[plan.idx].locked) ? plan.idx : Math.max(0, choices.findIndex(ch => ch && !ch.locked));
+      bump(ctx, 'capContestChoices');
+      if (pick !== 0) bump(ctx, 'capContestNotFirst');
+      if (plan && plan.win) bump(ctx, 'capContestPlansWinning');
+      if (choices[pick] && choices[pick].gated) bump(ctx, 'capContestGated');
+      Game.contestChoose(pick);
+      return true;
+    }
     if (refuseIdx >= 0 && (!ac.participant || ac.participant === 'player')) {
       let risk = 'medium';
       try { const c = (Game.contestPool ? Game.contestPool() : []).find(x => x && x.id === ac.contestId); risk = (c && c.risk) || 'medium'; } catch (e) { risk = 'medium'; }

@@ -379,6 +379,23 @@
         return 'passed';
       }
       var nm = v.name || 'the village';
+      // BUILD-GATED (plan Phase 4, 2026-11-14): the one helper may open an
+      // answer the holder's build earns (challengeOptions.js). A locked or
+      // unknown answer is refused aloud and the beat stays open.
+      if (typeof how === 'string' && how.indexOf('build.') === 0) {
+        var bo = null;
+        try { bo = this.challengeAnswer ? this.challengeAnswer('succession', how.slice(6)) : null; } catch (e) { console.warn('[villageAgency] succession build answer', e); }
+        if (!bo) { this.state.pendingSuccession = ps; return null; }
+        var bs = bo.site || {};
+        var readWin = this._vaResolveSuccession(v, 0);
+        try { if (this._nudgeOpinion) this._nudgeOpinion(v.id, bs.opinion || 12); } catch (e) { console.warn('[villageAgency] succession opinion', e); }
+        var readLink = null;
+        try { readLink = this.linkWith(v.id); } catch (e) { console.warn('[villageAgency] succession link', e); }
+        if (readLink) readLink.trust = Math.min(100, (readLink.trust || 0) + (bs.trust || 10));
+        this.say(`You don't pick a side. You listen to the runners, and you name the one ${nm} is already following: ${readWin}. By the time Haven's word arrives it reads like prophecy, and nobody walks away sore. (Opinion +${bs.opinion || 12}${readLink ? ', trust +' + (bs.trust || 10) : ''}.)`);
+        try { if (this.journalNote) this.journalNote('village', 'succession', `Read ${nm}'s succession and named ${readWin} before the fire decided.`); } catch (e) { console.warn('[villageAgency] succession journal', e); }
+        return 'read';
+      }
       if (how === 'stayOut') {
         this.say(`Haven stays out of ${nm}'s fire-fight. Whatever happens there happens without you — and they'll remember you weren't there.`);
         try { if (this.journalNote) this.journalNote('village', 'succession', `Stayed out of ${nm}'s succession.`); } catch (e) {}
@@ -814,6 +831,23 @@
       if (how === 'reject' && !pet.vote && !pet.awaitingPlayerVote) {
         return this._vaTurnAway(pet, 'door');
       }
+      // BUILD-GATED (plan Phase 4, 2026-11-14): see answerSuccession. Vouching
+      // is a vote to take them in that also turns up to site.votes - 1 of the
+      // voices against; the count is still taken aloud and can still fail.
+      if (pet.awaitingPlayerVote && typeof how === 'string' && how.indexOf('build.') === 0) {
+        var bo = null;
+        try { bo = this.challengeAnswer ? this.challengeAnswer('petition', how.slice(6)) : null; } catch (e) { console.warn('[villageAgency] petition build answer', e); }
+        if (!bo) return null;
+        var turn = Math.max(0, ((bo.site || {}).votes || 1) - 1), turned = 0;
+        var pv = (pet.vote && pet.vote.votes) || [];
+        for (var ti = 0; ti < pv.length && turned < turn; ti++) {
+          if (pv[ti] && pv[ti].vote !== 'accept') { pv[ti].vote = 'accept'; turned++; }
+        }
+        if (pet.vote) { pet.vote.accept = (pet.vote.accept || 0) + turned; pet.vote.playerVoted = true; }
+        pet.awaitingPlayerVote = false;
+        this.say(`You stand and put your own name under theirs: whatever they do in Haven, they do on your word.${turned ? ' ' + turned + ' of the voices against sit back down.' : ' Nobody against them moves.'}`);
+        return this._vaFinishPetition(pet, 1);
+      }
       if (pet.awaitingPlayerVote && (how === 'accept' || how === 'reject')) {
         pet.awaitingPlayerVote = false;
         if (pet.vote) pet.vote.playerVoted = true; // the seat counts: they voted (break-it social r13)
@@ -1179,6 +1213,26 @@
       var v = null;
       try { v = this._otherVillage(pb.villageId); } catch (e) {}
       var nm = (v && v.name) || 'their fire';
+      // BUILD-GATED (plan Phase 4, 2026-11-14): see answerSuccession.
+      if (typeof how === 'string' && how.indexOf('build.') === 0) {
+        var bo = null;
+        try { bo = this.challengeAnswer ? this.challengeAnswer('beg', how.slice(6)) : null; } catch (e) { console.warn('[villageAgency] beg build answer', e); }
+        if (!bo) { this.state.pendingBeg = pb; return null; }
+        var bs = bo.site || {};
+        if (v) {
+          v.pantryKcal = (v.pantryKcal || 0) + (bs.feed || 0);
+          var binner = this._vaInner(v);
+          binner.tension = Math.max(0, binner.tension + (bs.tension || 0));
+          if (v.famine && (v.pantryKcal || 0) > 6000) v.famine = null;
+        }
+        try { if (this._nudgeOpinion) this._nudgeOpinion(pb.villageId, bs.opinion || 0); } catch (e) { console.warn('[villageAgency] beg opinion', e); }
+        var blink = null;
+        try { blink = this.linkWith(pb.villageId); } catch (e) { console.warn('[villageAgency] beg link', e); }
+        if (blink) blink.trust = Math.min(100, (blink.trust || 0) + (bs.trust || 0));
+        this.say(`You don't open the pantry. You take ${pb.speaker} out past the fence and walk your own patches with them until dark: what to pull, what to leave, what will be there again in a week. They go home carrying less than they asked for and knowing how to find the rest. (Opinion +${bs.opinion || 0}${blink ? ', trust +' + (bs.trust || 0) : ''}; Haven's pantry untouched.)`);
+        try { if (this.ledgerAdd) this.ledgerAdd('villageAgency', 'beg-taught:' + pb.villageId); } catch (e) { console.warn('[villageAgency] beg ledger', e); }
+        return 'taught';
+      }
       if (how === 'give') {
         var removed = 0;
         try { removed = this._removePantryKcal ? (this._removePantryKcal(pb.amount) || 0) : 0; } catch (e) {}
@@ -1248,6 +1302,26 @@
       try { day = (this.state.scholar || {}).day || 0; } catch (e) {}
       var nm = (v && v.name) || 'nowhere';
       var op = function (d) { try { if (this._nudgeOpinion) this._nudgeOpinion(pr.villageId, d); } catch (e) {} }.bind(this);
+      // BUILD-GATED (plan Phase 4, 2026-11-14): see answerSuccession.
+      if (typeof how === 'string' && how.indexOf('build.') === 0) {
+        var bo = null;
+        try { bo = this.challengeAnswer ? this.challengeAnswer('raid', how.slice(6)) : null; } catch (e) { console.warn('[villageAgency] raid build answer', e); }
+        if (!bo) { this.state.pendingRaidDefense = pr; return null; }
+        var bs = bo.site || {};
+        if (bs.outcome === 'haggled') {
+          var hpay = 0;
+          try { hpay = this._removePantryKcal ? (this._removePantryKcal(Math.round((pr.demand || 2000) * (bs.pay || 0.4))) || 0) : 0; } catch (e) { console.warn('[villageAgency] raid haggle pay', e); }
+          if (v) v.pantryKcal = (v.pantryKcal || 0) + hpay;
+          op(bs.opinion || 0);
+          this.say(`You walk out with empty hands and a number. ${pr.champion} laughs at it. Then stops laughing. Spears are a bad way to carry food and you both know it. ${hpay.toLocaleString()} kcal changes hands, well under what they came for, and they leave thinking it was their idea. (Opinion ${bs.opinion || 0}.)`);
+          try { if (this.ledgerAdd) this.ledgerAdd('villageAgency', 'raid-haggled:' + pr.villageId + ':' + hpay); } catch (e) { console.warn('[villageAgency] raid ledger', e); }
+          return 'haggled';
+        }
+        op(bs.opinion || 0);
+        this.say(`You walk out to the treeline alone. No line behind you, no torches. "${pr.champion}," you say, and wait. They count one. They look at how you are standing, and they count again. "...Not tonight." Nobody bled, and nobody in Haven had to hold a spear. (Opinion ${bs.opinion || 0}.)`);
+        try { if (this.recordMoment) this.recordMoment(`Stood alone at the treeline against ${nm}. They left.`); } catch (e) { console.warn('[villageAgency] raid moment', e); }
+        return 'stared';
+      }
       if (how === 'give') {
         var removed = 0;
         try { removed = this._removePantryKcal ? (this._removePantryKcal(pr.demand) || 0) : 0; } catch (e) {}
