@@ -1720,6 +1720,12 @@
           if (day - (ap.lastMeddleDay || -999) < 5) continue; // LIMIT: max 1 per 5 days
           var mi = Math.floor(_apContestDraw(this, ac, 'meddle-pick:' + mpid) * moves.length);
           var mv = moves[mi % moves.length];
+          // KNOWLEDGE (2026-11-14): System Architecture L3 (system.hide) —
+          // "uninteresting on purpose": a meddler does not bother rigging
+          // against someone the cameras slide off. Helpful leans still land.
+          var _hide = 0;
+          try { _hide = this.modTarget ? this.modTarget('system.hide', 0) : 0; } catch (eH) { console.warn('[knowledge] system.hide', eH); }
+          if (_hide > 0 && !(typeof mv.lean === 'number' && mv.lean >= 0)) continue;
           if (_apContestDraw(this, ac, 'meddle:' + mpid + ':' + (mv.id || mi)) < 0.35) {
             ap.lastMeddleDay = day;
             result.winMod += (typeof mv.lean === 'number' ? mv.lean : -0.05);

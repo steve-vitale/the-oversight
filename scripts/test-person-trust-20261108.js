@@ -35,13 +35,24 @@ function ok(name, cond, detail) {
 // Cursor's dawn scorer adds DUTY water ads (3.0-5.5+) that win 60/291 picks
 // over light lottery draws while the cistern sits under 2 days' water, so
 // villagers fetch water all morning and eat at dusk. Tolerance stays ±25%.
+// Re-pinned 2026-11-14 (knowledge wiring, design change on purpose): WATER
+// 187 -> 191, EAT 59 -> 64, FORAGE 2 -> 1 (VISIT 10 -> 15 is outside the
+// bar). Measured panel, identical across six re-runs. Mechanism: the panel
+// character's own knowledge skills now reach live readers (encounter
+// slip-away, traps, disease, crafting — several draw RNG only when the
+// knowledge is held), which moves the seeded 30-day trajectory. Bisected:
+// with the player's knowledge modifiers removed the panel reads FORAGE 2;
+// the villager-side hooks, the unlocks, the techniques, the haul scaling
+// and the forage ranking do not move it. Not a loosened bar: tolerance
+// stays ±25%; FORAGE has moved 1 <-> 2 at every trajectory change since
+// 2026-11-08 because the count is that small.
 const BASELINE = {
   seed: 84101,
   days: 30,
-  maxTrust: 56,
+  maxTrust: 53,
   entries: 48,
-  trustedOpen: 5,
-  kinds: { LEAVE: 2, WATER: 187, EAT: 59, VISIT: 10, FORAGE: 2, SEEK: 19, HAUL: 0 },
+  trustedOpen: 2,
+  kinds: { LEAVE: 2, WATER: 191, EAT: 64, VISIT: 15, FORAGE: 1, SEEK: 19, HAUL: 0 },
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];
 const TOLERANCE = 0.25; // ±25% of baseline count; zero-baseline allows +2 absolute

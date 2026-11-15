@@ -2349,8 +2349,9 @@
     var nightHuntBonus = 0;
     try {
       if (this.isNight && this.isNight()) {
-        if (this.skillKnown('night_hunting', 3)) nightHuntBonus = 0.35;
-        else if (this.skillKnown('night_hunting', 2)) nightHuntBonus = 0.2;
+        // KNOWLEDGE (2026-11-14): data-driven (knowledge.json night_hunt ->
+        // hunt.night_bonus), same numbers as the old hard-coded ladder.
+        nightHuntBonus = this.modTarget ? this.modTarget('hunt.night_bonus', 0) : 0;
         if (this.hasAbility && this.hasAbility('night_eyes')) nightHuntBonus += 0.1;
       }
     } catch (e) {}

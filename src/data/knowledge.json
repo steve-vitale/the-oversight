@@ -88,7 +88,8 @@
         "ability": "pyrokinesis",
         "minLevel": 2,
         "technique": "Steam Veil",
-        "effect": "Your fire burns even in downpour. Rain hisses off you."
+        "effect": "Your fire burns even in downpour. Rain hisses off you.",
+        "mechanic": {"id":"steam_veil","text":"In rain, your fire always lights, and rain neither doubles its burn nor halves it at the first drops."}
       }
     ]
   },
@@ -123,7 +124,8 @@
         "ability": "rain_dancer",
         "minLevel": 1,
         "technique": "Front Runner",
-        "effect": "You feel storms 12 hours out. Your rain-dance charges faster before rain."
+        "effect": "You feel storms 12 hours out. Your rain-dance charges faster before rain.",
+        "mechanic": {"id":"front_runner","text":"Rain days give +1L more clean water, and a storm you saw coming costs you no energy.","modifiers":[{"target":"water.rain_catch","op":"add","value":1},{"target":"weather.warning","op":"add","value":1}]}
       }
     ],
     "abilityMechanics": [
@@ -198,7 +200,8 @@
         "ability": "tracker",
         "minLevel": 2,
         "technique": "Ghost Trail",
-        "effect": "You read tracks so well it's almost seeing the past. Hunt finds +25%."
+        "effect": "You read tracks so well it's almost seeing the past. Hunt finds +25%.",
+        "mechanic": {"id":"ghost_trail","text":"+25% chance to find game on every hunt.","modifiers":[{"target":"hunt.find_chance","op":"multiply","value":1.25}]}
       }
     ],
     "abilityMechanics": [
@@ -306,13 +309,15 @@
         "ability": "field_medicine",
         "minLevel": 1,
         "technique": "Precise Mend",
-        "effect": "Your healing knows where to go. +50% effectiveness."
+        "effect": "Your healing knows where to go. +50% effectiveness.",
+        "mechanic": {"id":"precise_mend","text":"+50% to all healing you do.","modifiers":[{"target":"healing.amount","op":"multiply","value":1.5}]}
       },
       {
         "ability": "leech",
         "minLevel": 2,
         "technique": "Clean Transfer",
-        "effect": "You take wounds cleanly. No infection risk when you absorb damage."
+        "effect": "You take wounds cleanly. No infection risk when you absorb damage.",
+        "mechanic": {"id":"clean_transfer","text":"Your open wounds never turn to wound fever or lockjaw."}
       }
     ],
     "abilityMechanics": [
@@ -354,7 +359,8 @@
         "ability": "field_medicine",
         "minLevel": 2,
         "technique": "Surgical Grace",
-        "effect": "You heal like a surgeon with infinite tools. Critical heals."
+        "effect": "You heal like a surgeon with infinite tools. Critical heals.",
+        "mechanic": {"id":"surgical_grace","text":"One heal in four from a kit or healing item lands double."}
       }
     ]
   },
@@ -549,7 +555,8 @@
         "ability": "open_book",
         "minLevel": 1,
         "technique": "Deep Read",
-        "effect": "You don't just read trust \u2014 you read intent. Know what they'll do next."
+        "effect": "You don't just read trust \u2014 you read intent. Know what they'll do next.",
+        "mechanic": {"id":"deep_read","text":"+25% lie detection, and a person's card shows what they are feeling right now beside where they stand with you.","modifiers":[{"target":"social.lie_detect","op":"add","value":0.25}]}
       }
     ],
     "abilityMechanics": [
@@ -619,7 +626,8 @@
         "ability": "diplomat",
         "minLevel": 2,
         "technique": "Peaceweaver",
-        "effect": "Your mediation is almost supernatural. Conflicts dissolve."
+        "effect": "Your mediation is almost supernatural. Conflicts dissolve.",
+        "mechanic": {"id":"peaceweaver","text":"A mediation that lands ends the conflict outright instead of only easing it."}
       }
     ],
     "abilityMechanics": [
@@ -1100,7 +1108,8 @@
         "ability": "night_eyes",
         "minLevel": 2,
         "technique": "Owl's Ledger",
-        "effect": "You read the dark the way its natives do \u2014 movement first, shape second, intent third. Nothing nocturnal surprises you."
+        "effect": "You read the dark the way its natives do \u2014 movement first, shape second, intent third. Nothing nocturnal surprises you.",
+        "mechanic": {"id":"owls_ledger","text":"Night travel carries no extra chance of running into something."}
       }
     ]
   },
@@ -1133,7 +1142,8 @@
         "ability": "night_eyes",
         "minLevel": 2,
         "technique": "Still Hunt",
-        "effect": "Dark is your blind. You move through it the way the owls do \u2014 seen by nothing, seeing everything."
+        "effect": "Dark is your blind. You move through it the way the owls do \u2014 seen by nothing, seeing everything.",
+        "mechanic": {"id":"still_hunt","text":"+15% hunt success after dark.","modifiers":[{"target":"hunt.night_bonus","op":"add","value":0.15}]}
       }
     ]
   },
