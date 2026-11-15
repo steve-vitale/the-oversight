@@ -197,7 +197,11 @@ async function runComparison(opts) {
         policyContext = ctx;
         if (base.setup) return base.setup(G, ctx);
       };
-      const hist = { maxRank: 0, maxArc: 1, everTable: false, everEntered: false, maxVests: 0, maxVestsVillager: 0 };
+      const hist = { maxRank: 0, maxArc: 1, everTable: false, everEntered: false, maxVests: 0, maxVestsVillager: 0, bearerChangeDay: null };
+      // FIRST BEARER (2026-11-14, scorecard "first bearer alive at day 60"):
+      // who the run started as, and the first game day the bearer was someone
+      // else. A pure read of Game.villagerId, once a day.
+      const firstBearerId = (() => { try { return Game.villagerId || null; } catch (e) { return null; } })();
       const origDaily = base.daily;
       policy.daily = (G, ctx) => {
         try {
@@ -208,6 +212,7 @@ async function runComparison(opts) {
           hist.maxVestsVillager = Math.max(hist.maxVestsVillager, s.vestsVillager || 0);
           if (s.tableWaiting) hist.everTable = true;
           if (s.tableEntered) hist.everEntered = true;
+          if (hist.bearerChangeDay == null && firstBearerId && G.villagerId !== firstBearerId) hist.bearerChangeDay = ((G.state.scholar || {}).day) || null;
         } catch (e) {}
         if (origDaily) { try { return origDaily(G, ctx); } catch (e) {} }
       };
@@ -220,8 +225,18 @@ async function runComparison(opts) {
           deaths[k] = (deaths[k] || 0) + 1;
         }
       } catch (e) {}
+      // The first bearer's end: the earliest bearer death the live death
+      // ledger recorded, and the first day the bearer was observed to be
+      // someone else (a hand-off without a death shows only there). null =
+      // never happened in this run; the field's presence says it was measured.
+      let firstDeathDay = null;
+      try {
+        for (const d of (result.samples.deaths || [])) if (d.player && Number.isFinite(d.day) && (firstDeathDay == null || d.day < firstDeathDay)) firstDeathDay = d.day;
+      } catch (e) {}
+      if (hist.bearerChangeDay == null) { try { if (firstBearerId && Game.villagerId !== firstBearerId) hist.bearerChangeDay = ((Game.state.scholar || {}).day) || null; } catch (e) {} }
       const row = {
         label, policy: pid, seed,
+        firstBearer: firstBearerId ? { id: String(firstBearerId).slice(0, 24), deathDay: firstDeathDay, changeDay: hist.bearerChangeDay } : null,
         days: result.days, gameDays: result.gameDays,
         endReason: result.endReason,
         stop: result.stop,

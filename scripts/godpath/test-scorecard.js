@@ -43,6 +43,27 @@ const c = S.summarize(blind);
 T.ok('unexposed doors are counted as unknown, not as a door', c.metrics.doors.unknown === 2 && c.metrics.doorsAtFivePercent === 0);
 T.ok('a metric the sweep cannot derive is unknown, never met', c.verdicts.firstBearerDay60 === 'unknown');
 
+// First bearer alive at day 60: measured from the sweep's firstBearer record.
+const fb = (gameDays, deathDay, changeDay) => row({ gameDays, firstBearer: { id: 'v1', deathDay, changeDay } });
+const bearers = [fb(150, null, null), fb(150, 80, 80), fb(150, 30, 31), fb(150, null, 50), fb(45, null, null)];
+const d = S.summarize(bearers);
+T.ok('first bearer alive at day 60 is a measured share, not unknown', d.metrics.firstBearerDay60 === 0.4 && d.verdicts.firstBearerDay60 === 'below');
+T.ok('a death after day 60 still counts as alive at day 60', S.summarize([fb(150, 61, 61)]).metrics.firstBearerDay60 === 1);
+T.ok('a death on day 60 does not', S.summarize([fb(150, 60, null)]).metrics.firstBearerDay60 === 0);
+T.ok('a hand-off without a death ends the first bearer too', S.summarize([fb(150, null, 12)]).metrics.firstBearerDay60 === 0);
+T.ok('a run that ended before day 60 did not get there', S.summarize([fb(45, null, null)]).metrics.firstBearerDay60 === 0);
+T.ok('four of five reads as met', S.summarize([fb(150, null, null), fb(90, null, null), fb(150, 70, 70), fb(150, 100, null), fb(150, 5, 5)]).verdicts.firstBearerDay60 === 'met');
+// Rows without the record are left out, and said so; they never count as alive or dead.
+const mixed = S.summarize([fb(150, null, null), row({})]);
+T.ok('rows without a first-bearer record are excluded and counted', mixed.metrics.firstBearerDay60 === 1 && mixed.metrics.firstBearerKnown === 1 && S.render('p', mixed).includes('first-bearer record present on 1/2 runs'));
+// Control: the old derivation (bearer deaths at end of run) would call the day-80 death "dead at 60".
+T.ok('control: counting any bearer death as dead-at-60 gives a different answer', (bearers.filter(r => r.firstBearer.deathDay == null && r.firstBearer.changeDay == null && r.gameDays >= 60).length / bearers.length) !== d.metrics.firstBearerDay60);
+// Context lines: promises and keepsake growth are means over what the game exposed.
+const ctxRows = [row({ extra: { promises: { kept: 3, broken: 1 }, keepsakeLevels: [1, 3] } }), row({ extra: { promises: { kept: 1, broken: 1 }, keepsakeLevels: [2] } })];
+const e = S.summarize(ctxRows);
+T.ok('promises kept and broken are per-run means', e.metrics.promisesKeptPerRun === 2 && e.metrics.promisesBrokenPerRun === 1);
+T.ok('keepsake level is a mean over worn keepsakes; none worn stays unknown', e.metrics.keepsakeLevelMean === 2 && S.summarize([row({})]).metrics.keepsakeLevelMean === null);
+
 // Control: the same narrow field must not pass if the verdict logic ignored the cap.
 T.ok('control: a win rate above the band is never reported as met', S.summarize(narrow).verdicts.winRate !== 'met');
 T.ok('render names every target', Object.values(S.TARGETS).every(t => S.render('p', b).includes(t.label)));
