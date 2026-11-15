@@ -2244,8 +2244,20 @@
     "slotRole": "wildcard",
     "name": "Gossip Network",
     "pool": "social",
-    "description": "You hear things. People tell you things. You remember who told you what.",
+    "description": "You hear things. People tell you things. You remember who told you what. Every feast, the whole village warms to you a little (+1 trust with everyone).",
     "modifiers": [],
+    "triggers": [
+      {
+        "on": "onFeast",
+        "do": [
+          {
+            "op": "trust",
+            "amount": 1
+          }
+        ],
+        "say": "{name}: a feast is where people talk, and they talk to you. (+1 trust with everyone)"
+      }
+    ],
     "unlock": {
       "type": "trial",
       "trial": "hear_10_rumors"
@@ -2382,8 +2394,14 @@
     "slotRole": "wildcard",
     "name": "Evidence Board",
     "pool": "investigation",
-    "description": "You keep track. Who said what, when. The contradictions surface.",
-    "modifiers": [],
+    "description": "You keep track. Who said what, when. The contradictions surface: +15% to catch a lie.",
+    "modifiers": [
+      {
+        "target": "social.lie_detect",
+        "op": "add",
+        "value": 0.15
+      }
+    ],
     "unlock": {
       "type": "trial",
       "trial": "catch_3_lies"

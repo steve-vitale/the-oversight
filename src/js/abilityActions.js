@@ -48,7 +48,7 @@
     controlled: function (m) { return _ctl(m) || (m._bound || 0) > 0; },
     bindable: function (m) { return _ctl(m); },
     blinded: function (m) { return (m.blind || 0) > 0; },
-    calmable: function (m) { return m.kind !== 'monster'; },
+    calmable: function (m) { return m.kind !== 'monster'; }, // wired-exempt: dispatched by name from abilities.json targetIf
     hurt: function (x) { return (x.hp || 0) < (x.maxHp || 0); }
   };
 
