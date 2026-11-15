@@ -331,3 +331,33 @@ godhood path, moral choice version should have its own ending."
 ### Open (needs Steve)
 
 - How "playstyle × godhood path × moral side" combines into a manageable number of endings (see the assumption review follow-up).
+
+## 2026-11-15 — difficulty curve, the villager roster, early variety
+
+Steve, verbatim (chat, 2026-11-15):
+
+> "address all gaps. Tuning should make it so it's progressively more
+> difficult to survive. Winning should be tough and require thorough
+> understanding of the villagers as well as adaptability when their
+> original character dies and they wake up in one of their villagers
+> bodies. Early survival should be easier, but due to difficulty of the
+> game we need to keep the early game from feeling boring and repetitive.
+> Random people and random locations should help this. To help a player
+> win, after system wake-up each character should get access to the
+> villager roster which gives you basic build and class stats for each
+> other villager, updated each time they go to the haven/village building.
+> What other mechanics are missing to deliver intended game experience?"
+
+### What follows directly
+
+- Survival difficulty rises over the run: early survival easier than now,
+  later survival harder. The scorecard's first-bearer-at-day-60 target
+  (70%) stands; the win band (35-60%) stands, and winning must not be
+  near-certain for a bot that uses its verbs (97% on 2026-11-15 is a defect).
+- Winning should demand knowing the villagers and adapting after the
+  bearer dies and the player wakes in a villager's body.
+- The early game must not be boring or repetitive; random people and
+  random locations are the named tools.
+- After the system wakes, the bearer has a villager roster: basic build
+  and class stats for every other villager, refreshed each time the
+  bearer enters the Haven / village building (a snapshot, not live).
