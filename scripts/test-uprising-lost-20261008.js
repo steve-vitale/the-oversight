@@ -65,36 +65,67 @@ const ok = (name, cond, extra) => { if (cond) pass++; else { fail++; console.log
   Game.depart();
   const s = Game.state.scholar;
   s.health = 500; s.kcal = 2400; s.mx = 4; s.my = 4;
-  // real pre-uprising docket: stage 4, exiled, crimes on the books
+  // LOSS MODEL (432a4ef83, Steve 2026-11-15: "If the player dies when not a
+  // part of a village, they also permadeath."): an EXILED bearer killed by
+  // the defied-exile uprising no longer hands the Codex to the village that
+  // cast them out; the run ends (lone death). The docket-reset fix still
+  // matters on the other live uprising path: 'unforgivable' (heat >= 95,
+  // justiceTick) fires on a bearer who is still a member, and there the
+  // mantle passes. Part A proves the reset there; part B proves the new
+  // lone-death ending for the exile.
+  const runUprising = (reason) => {
+    Game.startVillageUprising(reason);
+    const p = Game.tbFighter('p'); p.hp = 5;
+    let guard = 0;
+    while (Game.tbfight && guard++ < 80) {
+      const pp = Game.tbFighter('p');
+      if (Game.tbIsPlayerTurn() && pp && pp.alive && !pp.acted) Game.tbPlayerWait();
+      else { try { Game.tbAdvance(); } catch (e) { break; } }
+    }
+    return sayLines().join(' ');
+  };
+
+  // ---- A. 'unforgivable' uprising kills a member: mantle passes, docket resets
   const j = Game.justiceState();
-  j.stage = 4; j.exiled = true;
+  j.stage = 4; j.exiled = false;
   j.crimes = [{ type: 'theft', victim: 'v1', witnessed: true }, { type: 'attack', victim: 'v2', witnessed: true }];
-  s.exiled = true;
+  s.exiled = false;
   const oldId = Game.villagerId;
   sayLines();
-  Game.startVillageUprising('defied exile');
-  const p = Game.tbFighter('p'); p.hp = 5;
-  let guard = 0;
-  while (Game.tbfight && guard++ < 80) {
-    const pp = Game.tbFighter('p');
-    if (Game.tbIsPlayerTurn() && pp && pp.alive && !pp.acted) Game.tbPlayerWait();
-    else { try { Game.tbAdvance(); } catch (e) { break; } }
-  }
-  const lines = sayLines().join(' ');
+  const lines = runUprising('unforgivable');
   const newId = Game.villagerId;
   const j2 = Game.justiceState();
 
-  ok('bearer died and mantle passed', oldId !== newId, `${oldId} -> ${newId}`);
-  ok('aftermath narrates the uprising death',
+  ok('A: bearer died and mantle passed', oldId !== newId, `${oldId} -> ${newId}`);
+  ok('A: aftermath narrates the uprising death',
     /got who it|came for|uprising/i.test(lines), lines.slice(0, 120));
-  ok('justice stage reset', j2.stage === 0, `stage=${j2.stage}`);
-  ok('justice exile cleared', j2.exiled === false, `exiled=${j2.exiled}`);
-  ok('crimes died with the criminal', (j2.crimes || []).length === 0, `crimes=${(j2.crimes || []).length}`);
-  ok('scholar exile flag cleared', !Game.state.scholar.exiled);
-  ok('justiceExiled() false for successor', Game.justiceExiled() === false);
-  ok('exile guard silent for successor', Game.justiceExileGuards() === null,
+  ok('A: successor line names someone picking up the Codex', /picks up the Codex/.test(lines), lines.slice(0, 200));
+  ok('A: justice stage reset', j2.stage === 0, `stage=${j2.stage}`);
+  ok('A: justice exile cleared', j2.exiled === false, `exiled=${j2.exiled}`);
+  ok('A: crimes died with the criminal', (j2.crimes || []).length === 0, `crimes=${(j2.crimes || []).length}`);
+  ok('A: scholar exile flag cleared', !Game.state.scholar.exiled);
+  ok('A: justiceExiled() false for successor', Game.justiceExiled() === false);
+  ok('A: exile guard silent for successor', Game.justiceExileGuards() === null,
     JSON.stringify(Game.justiceExileGuards()));
-  ok('successor alive and playing', Game.state.scholar.health > 0 && !Game.over);
+  ok('A: successor alive and playing', Game.state.scholar.health > 0 && !Game.over);
+
+  // ---- B. defied-exile uprising kills an exile: lone death, the run ends
+  const s3 = Game.state.scholar;
+  s3.health = 500; s3.kcal = 2400; s3.mx = 4; s3.my = 4;
+  const jb = Game.justiceState();
+  jb.stage = 4; jb.exiled = true;
+  jb.crimes = [{ type: 'theft', victim: 'v1', witnessed: true }];
+  s3.exiled = true;
+  const exileId = Game.villagerId;
+  sayLines();
+  const linesB = runUprising('defied exile');
+  ok('B: no successor for the exile', Game.villagerId === exileId, `${exileId} -> ${Game.villagerId}`);
+  ok('B: the run is over, not won, not a village lost', Game.over === true && !Game.won && !Game.villageLost);
+  ok('B: run end reason is lone-death (exiled)',
+    Game.runEndReason() === 'lone-death' && (Game.state.runEnd || {}).why === 'exiled',
+    `${Game.runEndReason()} ${JSON.stringify(Game.state.runEnd)}`);
+  ok('B: aftermath says nobody takes the Codex', /none of them reaches for the Codex/.test(linesB), linesB.slice(0, 200));
+  ok('B: no false successor line', !/picks up the Codex with shaking hands/.test(linesB));
 
   console.log(`\n${pass} pass / ${fail} fail (seed ${SEED})`);
   process.exit(fail ? 1 : 0);
