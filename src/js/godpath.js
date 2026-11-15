@@ -17,7 +17,9 @@
 //   - classLine(who) -> "Berserker of the One-Person Army" or null (only once recognised)
 //   - pathLean(who, abilityId, opts) -> lean score (opts.knows(id) gates unknown abilities to 0; never reveals them)
 //   - shapeOffers(choices, pool, who, opts) -> offers with >=1 on the recognised path (else >=1 on the holder's job path within opts.jobWindow) and distinct roles where possible
-//   - kitSheet(cands, who, track, level) -> THE level-up sheet for player and villagers: offerSize offers drawn from the next rules.offers.window unheld kit entries, weighted to earlier ones, deterministic per holder/track/level (private hash stream), then shapeOffers
+//   - kitSheet(cands, who, track, level, opts) -> THE level-up sheet for player and villagers. With rules.offers.draft.enabled it is draftSheet (the real draft); otherwise offerSize offers from the next rules.offers.window unheld kit entries, weighted to earlier ones, deterministic per holder/track/level (private hash stream), then shapeOffers
+//   - draftSheet(who, track, level, opts) -> the real draft (Steve 2026-11-14): offerSize offers from the WHOLE eligible pool (every kit; unheld, un-banished, magic lane), weighted by rarity, own track, held paths, job path, synergy completion and payoff completion (rules.offers.draft), drawn on the private hash stream per holder/track/level/reroll count, then shapeOffers (>=1 on-path once a class is forming)
+//   - draftWeights(who, track) -> [{id, track, rarity, w}] the weights the draft would use now
 //   - holderJobPaths(who) -> god paths the holder's occupation leans to (characterGen occupations[].pathLean)
 //   - registerVerbs() -> registers a generic impl + precheck for every data action with `do` (verbs: aegis, wall, pull, push, pack, heal, blink, swap, foresee, broadcast, command, empower, guard, bribe, feed_camp)
 //   - allyWouldFall(game, t) / onAllyFell(game, t) -> Lifeline / Last Rites hooks (tbDamage)
@@ -35,6 +37,7 @@
 //   - same_function: recognition runs the same classify() for the player and every villager (code: recognizeClass)
 //   - if_you_dont_know_it_doesnt_show: classLine is null until the class is recognised (code: classLine)
 //   - one_sheet: player and villager level-up sheets both come from kitSheet (code: kitSheet)
+//   - whole_pool_draft: with rules.offers.draft.enabled a sheet is drawn from every kit by weight, never from a fixed weakest-first window; skills never enter the pool; banished ids never return (code: draftPool, draftWeight, draftSheet)
 //   - sheet_rng_private: the sheet window draw never consumes Math.random (code: sheetRng)
 //   - job_lean_before_class: before a class is named, a sheet carries >=1 offer on the holder's job path when the window has one; after, the class lean rules (code: shapeOffers)
 //   - knowledge_gated_lean: pathLean scores only abilities the caller says the holder knows; an unknown ability scores 0 (code: pathLean)
@@ -744,9 +747,11 @@
   // sheetRng(who, track, level): a PRIVATE deterministic stream per holder,
   // track and level (FNV-1a hash -> mulberry32). Never touches Math.random:
   // modules and sims share that stream (the parity worker learned it).
-  function sheetRng(who, track, level) {
+  function sheetRng(who, track, level, extra) {
     const holder = isPlayer(who) ? (Game.villagerId || 'player') : who;
-    const key = String(holder) + '|' + String(track) + '|' + String(level == null ? 0 : level);
+    // extra (the real draft: world-seed salt, reroll count) is appended only
+    // when given, so the old fixed-window sheet keeps its exact streams.
+    const key = String(holder) + '|' + String(track) + '|' + String(level == null ? 0 : level) + (extra ? '|' + String(extra) : '');
     let h = 0x811c9dc5;
     for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
     let a = h || 1;
@@ -759,6 +764,202 @@
     };
   }
 
+  // ---- THE REAL DRAFT (Steve 2026-11-14) ----
+  // Offers come from the whole eligible pool with rarity weights and a bias
+  // toward what the holder already has; every number is data
+  // (godpaths.json rules.offers.draft). One generator for the player and
+  // every villager; only the player rerolls or banishes (tracks.js).
+  function draftRules() { const d = offerRules().draft; return (d && d.enabled) ? d : null; }
+  const RARITY_RANK = { common: 0, uncommon: 1, rare: 2 };
+  function holderOwned(who) {
+    try {
+      if (isPlayer(who)) return Game.ownedAbilityIds ? Game.ownedAbilityIds() : holderMagicIds(who);
+      return Game.npcOwnedIds ? Game.npcOwnedIds(who) : holderMagicIds(who);
+    } catch (e) { warn('holderOwned', e); return holderMagicIds(who); }
+  }
+  // holderLevels(who): track levels earned so far, all tracks (the rarity ramp).
+  function holderLevels(who) {
+    try {
+      const T = (Game.trackData && Game.trackData()) || { tracks: [] };
+      let n = 0;
+      if (isPlayer(who)) {
+        const tr = Game.playerTracks ? Game.playerTracks() : {};
+        for (const t of T.tracks) n += (tr[t] && tr[t].level) || 0;
+      } else {
+        const x = Game.npcXp ? Game.npcXp(who) : {};
+        for (const t of T.tracks) n += Game.trackLevelFor(x[t] || 0, 'villager');
+      }
+      return n;
+    } catch (e) { warn('holderLevels', e); return 0; }
+  }
+  // draftBanished(who): ids the player banished this run (scholar.draft,
+  // kept with the office). Villagers banish nothing.
+  function draftBanished(who) {
+    try {
+      if (!isPlayer(who)) return [];
+      const d = ((Game.state || {}).scholar || {}).draft;
+      return (d && Array.isArray(d.banished)) ? d.banished : [];
+    } catch (e) { warn('draftBanished', e); return []; }
+  }
+  // draftPool(who, exclude): every magic ability the holder could be
+  // offered, in a stable order (track order, then kit order): unheld, not
+  // banished, magic lane only (skills never take a slot), one reactor per
+  // world.
+  function draftPool(who, exclude) {
+    const T = (Game.trackData && Game.trackData()) || { tracks: [], kits: {} };
+    const owned = new Set(holderOwned(who));
+    const skip = new Set((exclude || []).concat(draftBanished(who)));
+    const seen = new Set(), out = [];
+    for (const t of (T.tracks || [])) {
+      const kit = (T.kits || {})[t] || [];
+      for (let i = 0; i < kit.length; i++) {
+        const id = kit[i];
+        if (seen.has(id) || owned.has(id) || skip.has(id)) continue;
+        if (id === 'fusion_reactor' && Game.state.fusionReactorHolder) continue;
+        const def = defOf(id);
+        if (!def || def.lane !== 'magic') continue;
+        seen.add(id);
+        out.push({ def, track: t, idx: out.length });
+      }
+    }
+    return out;
+  }
+  // Synergy and payoff indexes: built once per data load.
+  let _draftIdx = null;
+  function draftIndex() {
+    const syns = (Game.data && Game.data.synergies) || [];
+    const D = data();
+    if (_draftIdx && _draftIdx.syns === syns && _draftIdx.D === D) return _draftIdx;
+    const legs = {}, sets = {};
+    for (const s of syns) {
+      for (const alt of (s.requires_any || [s.requires || []])) {
+        if (!alt || alt.length < 2) continue;
+        for (const id of alt) (legs[id] = legs[id] || []).push(alt);
+      }
+    }
+    for (const pid of Object.keys((D && D.paths) || {})) {
+      const subs = D.paths[pid].subclasses || {};
+      for (const sid of Object.keys(subs)) {
+        const sub = subs[sid];
+        if (!sub || !sub.payoff) continue;
+        const parts = (sub.enablers || []).concat(sub.tie ? [sub.tie] : []);
+        (sets[sub.payoff] = sets[sub.payoff] || []).push({ payoff: sub.payoff, parts });
+        for (const e of parts) (sets[e] = sets[e] || []).push({ payoff: sub.payoff, parts });
+      }
+    }
+    _draftIdx = { syns, D, legs, sets };
+    return _draftIdx;
+  }
+  function ownsLeg(who, leg, owned) {
+    if (owned.has(leg)) return true;
+    try {
+      if (String(leg).indexOf('skill:') === 0) {
+        const sid = leg.slice(6);
+        if (isPlayer(who)) return !!((((Game.state || {}).codex || {}).skills || {})[sid]);
+        return !!(Game.npcKnowsSkill && Game.npcKnowsSkill(who, sid));
+      }
+    } catch (e) { warn('ownsLeg', e); }
+    return false;
+  }
+  // synergyTouch: 2 = this ability completes a synergy with what they own,
+  // 1 = it shares a synergy with one owned leg, 0 = neither.
+  function synergyTouch(who, id, owned) {
+    let best = 0;
+    for (const alt of (draftIndex().legs[id] || [])) {
+      let have = 0, need = 0;
+      for (const leg of alt) { if (leg === id) continue; need++; if (ownsLeg(who, leg, owned)) have++; }
+      if (need && have === need) return 2;
+      if (have) best = 1;
+    }
+    return best;
+  }
+  // payoffTouch: the payoff of a subclass whose enabler/tie they hold, or an
+  // enabler/tie of a payoff they hold.
+  function payoffTouch(id, owned) {
+    for (const set of (draftIndex().sets[id] || [])) {
+      if (id === set.payoff) { if (set.parts.some(x => owned.has(x))) return true; }
+      else if (owned.has(set.payoff)) return true;
+    }
+    return false;
+  }
+  function draftCtx(who, track, R) {
+    const named = godpathClass(who);
+    return {
+      who, track, rules: R, levels: holderLevels(who),
+      owned: new Set(holderOwned(who)),
+      heldDefs: holderMagicIds(who).map(defOf).filter(d => d && d.lane === 'magic' && d.path),
+      named: !!(named && !named.lapsed),
+      jobPaths: holderJobPaths(who),
+    };
+  }
+  // draftWeight(entry, ctx): the one weight formula (godpaths.json _draft).
+  function draftWeight(entry, ctx) {
+    const R = ctx.rules, d = entry.def;
+    const rar = RARITY_RANK[d.rarity] != null ? d.rarity : 'common';
+    let w = ((R.rarityWeights || {})[rar]);
+    if (!(w > 0)) w = 1;
+    const ramp = (R.rarityLevelRamp || {})[rar];
+    if (ramp > 0 && ramp !== 1) w *= Math.pow(ramp, Math.min(R.rampLevels != null ? R.rampLevels : 10, ctx.levels));
+    if (entry.track === ctx.track && R.ownTrackMult > 0) w *= R.ownTrackMult;
+    let same = 0;
+    for (const hd of ctx.heldDefs) {
+      if (hd.path === d.path) same += 1;
+      else if (d.alsoPath && hd.path === d.alsoPath) same += 0.5;
+    }
+    if (same && R.heldPathStep > 0) w *= 1 + R.heldPathStep * Math.min(R.heldPathCap != null ? R.heldPathCap : 3, same);
+    if (!ctx.named && R.jobPathMult > 0 && ctx.jobPaths.indexOf(d.path) >= 0) w *= R.jobPathMult;
+    const syn = synergyTouch(ctx.who, d.id, ctx.owned);
+    if (syn === 2 && R.synergyMult > 0) w *= R.synergyMult;
+    else if (syn === 1 && R.synergyPartialMult > 0) w *= R.synergyPartialMult;
+    if (R.payoffMult > 0 && payoffTouch(d.id, ctx.owned)) w *= R.payoffMult;
+    return w;
+  }
+  function draftSalt() {
+    try { return ((Game.state && Game.state.worldSeed) || (Game.map && Game.map.worldSeed) || 0) >>> 0; }
+    catch (e) { warn('draftSalt', e); return 0; }
+  }
+  // draftSheet(who, track, level, opts): offerSize offers from the whole
+  // pool. opts.reroll = reroll count (a new stream), opts.exclude = ids that
+  // must not appear (the cards just shown), opts.n = how many, opts.raw =
+  // skip shapeOffers (a banish replacement is one plain draw), opts.tag = an
+  // extra stream label. Returns defs (common first), or null when the draft
+  // is off.
+  function draftSheet(who, track, level, opts) {
+    const R = draftRules();
+    if (!R) return null;
+    opts = opts || {};
+    const n = opts.n || (((Game.trackData && Game.trackData()) || {}).offerSize) || 3;
+    const pool = draftPool(who, opts.exclude);
+    if (!pool.length) return [];
+    const ctx = draftCtx(who, track, R);
+    const extra = (R.seedSalt ? 's' + draftSalt() : 's') + (opts.reroll ? '|r' + opts.reroll : '') + (opts.tag ? '|' + opts.tag : '');
+    const rng = sheetRng(who, track, level, extra);
+    // Weighted order without replacement: key = -ln(u) / w, smallest first.
+    // One draw per pool entry, in the pool's stable order.
+    for (const e of pool) {
+      e.w = draftWeight(e, ctx);
+      const u = Math.max(1e-12, rng());
+      e.key = -Math.log(u) / (e.w > 0 ? e.w : 1e-9);
+    }
+    const order = pool.slice().sort((a, b) => (a.key - b.key) || (a.idx - b.idx));
+    const picked = order.slice(0, n).map(e => e.def);
+    const rest = order.slice(n).map(e => e.def);
+    const shaped = opts.raw ? picked : shapeOffers(picked, rest, who, R.jobWindow > 0 ? { jobWindow: R.jobWindow } : {});
+    const pos = {};
+    for (const e of pool) pos[e.def.id] = e.idx;
+    const out = shaped.slice().sort((a, b) => ((RARITY_RANK[a.rarity] || 0) - (RARITY_RANK[b.rarity] || 0)) || ((pos[a.id] || 0) - (pos[b.id] || 0)));
+    if (shaped._leaned) out._leaned = true;
+    if (shaped._jobLeaned) out._jobLeaned = true;
+    out._draft = true;
+    return out;
+  }
+  function draftWeights(who, track) {
+    const R = draftRules();
+    if (!R) return [];
+    const ctx = draftCtx(who, track, R);
+    return draftPool(who).map(e => ({ id: e.def.id, track: e.track, rarity: e.def.rarity || 'common', w: draftWeight(e, ctx) }));
+  }
+
   // kitSheet(cands, who, track, level): THE level-up sheet for the player and
   // every villager (tracks.js levelUpOffers, villager-build.js
   // villagerLevelUpOffers). cands = the track's unheld magic kit entries in
@@ -766,10 +967,16 @@
   // (rules.offers.window, 6), weighted toward earlier ones (windowDecay per
   // step), deterministic per holder/track/level, shown in kit order; then
   // shapeOffers leans it (recognised class, else job path, distinct roles).
-  function kitSheet(cands, who, track, level) {
+  function kitSheet(cands, who, track, level, opts) {
     try {
       cands = cands || [];
       const O = offerRules();
+      // THE REAL DRAFT (2026-11-14): the whole eligible pool, weighted. The
+      // fixed window below is the fallback when rules.offers.draft is off.
+      if (draftRules()) {
+        const sheet = draftSheet(who, track, level, opts);
+        if (sheet) return sheet;
+      }
       const n = (((Game.trackData && Game.trackData()) || {}).offerSize) || 3;
       const W = Math.max(n, O.window || n);
       const decay = O.windowDecay != null ? O.windowDecay : 0.7;
@@ -806,7 +1013,18 @@
     opts = opts || {};
     try {
       const out = choices.slice();
-      const rest = (pool || []).filter(p => !out.some(o => o.id === p.id));
+      // BANISHED (real draft 2026-11-14): an ability the player banished is
+      // never offered again this run — on any sheet shaped here (level-ups
+      // and the gift sheets that call shapeOffers). The next pool entry
+      // takes its card; with none left the sheet is one card shorter.
+      const ban = draftBanished(who || 'player');
+      const rest = (pool || []).filter(p => !out.some(o => o.id === p.id) && ban.indexOf(p.id) < 0);
+      if (ban.length) {
+        for (let k = out.length - 1; k >= 0; k--) {
+          if (ban.indexOf(out[k].id) < 0) continue;
+          if (rest.length) out[k] = rest.shift(); else out.splice(k, 1);
+        }
+      }
       const named = godpathClass(who || 'player');
       // The lean follows the recognised class; before recognition it
       // follows an EMERGING lean (2+ magic abilities of one path, strictly
@@ -2000,7 +2218,9 @@
     classLine(who) { return classLine(who); },
     pathLean(who, abilityId, opts) { return pathLean(who, abilityId, opts); },
     shapeOffers(choices, pool, who, opts) { return shapeOffers(choices, pool, who, opts); },
-    kitSheet(cands, who, track, level) { return kitSheet(cands, who, track, level); },
+    kitSheet(cands, who, track, level, opts) { return kitSheet(cands, who, track, level, opts); },
+    draftSheet(who, track, level, opts) { try { return draftSheet(who, track, level, opts); } catch (e) { warn('draftSheet', e); return null; } },
+    draftWeights(who, track) { try { return draftWeights(who, track); } catch (e) { warn('draftWeights', e); return []; } },
     holderJobPaths(who) { return holderJobPaths(who); },
   };
   Object.assign(Game, methods);
@@ -2145,7 +2365,7 @@
     noteWardCarry, finishWardRescues, finishFieldWardRescue,
     beginApexHunt, observeApexHunt, finishApexHunt, finishFieldApexHunt, finishTacticalEscape, finishFieldEscape,
     data, abilityPaths, classify, holderMagicIds, recognizeClass, godpathClass, classLine,
-    pathLean, shapeOffers, kitSheet, holderJobPaths, sheetRng, VERBS, registerVerbs, wardenWallAt,
+    pathLean, shapeOffers, kitSheet, draftSheet, draftPool, draftWeight, holderJobPaths, sheetRng, VERBS, registerVerbs, wardenWallAt,
     npcDeathRefusal, allyWouldFall, onAllyFell, absorbPlayerHit, aegisRedirect, damageMult, dodgeBonus,
     villagerCast, villagerStrikeMult, absorbVillagerHit,
     fieldBegin, fieldAct, fieldStrike, fieldIncoming, fieldAllyShare, fieldCheatDeath, fieldAllyDown, fieldEvade, villagerPowerMult,
