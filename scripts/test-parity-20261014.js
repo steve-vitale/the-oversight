@@ -197,8 +197,16 @@ function freshVillager(Game, vid) {
     const dK = Game.buildDecide(va, offersK);
     const heldK = v.npcAbilities[va].slice();
     Game.gainTrackXP(va, 'craft', DATA.thresholds[0], 'test');
-    if (dK.keep) T.ok('full + weak offers: KEEP (nothing changes)', JSON.stringify(v.npcAbilities[va]) === JSON.stringify(heldK));
-    else T.ok('full + strong offer: REPLACE the weakest', v.npcAbilities[va].includes(dK.pick) && !v.npcAbilities[va].includes(dK.replace) && v.npcAbilities[va].length === 6);
+    // The sheet's decision is re-made at resolution (knowledge and the
+    // target build update first — see the GOD-PATH MERGE note below), so
+    // the branch is read from the swap the villager actually made, not
+    // from the pre-resolution dK. (2026-11-14: buildScore's can-a-villager-
+    // use-it term moved this fixture's resolution from keep to swap; dK
+    // predicted keep. Both branches still assert their full outcome.)
+    void dK;
+    const evK = K.teleEvents(Game, 'villager_level_up').filter(e => e.vid === va).slice(-1)[0] || {};
+    if (!evK.replaced) T.ok('full + weak offers: KEEP (nothing changes)', JSON.stringify(v.npcAbilities[va]) === JSON.stringify(heldK));
+    else T.ok('full + strong offer: REPLACE the weakest', v.npcAbilities[va].includes(evK.pick) && !v.npcAbilities[va].includes(evK.replaced) && heldK.includes(evK.replaced) && v.npcAbilities[va].length === 6, JSON.stringify({ pick: evK.pick, replaced: evK.replaced }));
     // force the other branch: six junk utility abilities vs a known, fitting offer
     const vb = vids[8];
     freshVillager(Game, vb);
