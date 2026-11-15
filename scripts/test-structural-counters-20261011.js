@@ -79,8 +79,18 @@ function endCombat(Game) {
   }
   ok('all 30 carry counter with a known kind', kindsOk);
   ok('all 30 carry trick+hint+reveal', shapeOk);
+  // NETWORK COUNTERS (d7e18207b, 2026-11-15): the wave-6 Network pieces
+  // (network_tower, network_limb) were given learnable counters on
+  // purpose. The old filter (wave > 2) swept them in although the claim is
+  // waves 3-5. Waves 3-5 must stay untouched exactly; any counter above
+  // wave 5 must be one of those two, in the engine's vocabulary, full shape.
   ok('waves 3-5 untouched (no counter field)',
-    Game.data.monsters.filter(m => (m.wave || 1) > 2).every(m => !m.counter));
+    Game.data.monsters.filter(m => (m.wave || 1) >= 3 && (m.wave || 1) <= 5).every(m => !m.counter));
+  const _hiC = Game.data.monsters.filter(m => (m.wave || 1) > 5 && m.counter);
+  ok('wave 6+ counters only on the Network pieces, well-formed',
+    _hiC.every(m => ['network_tower', 'network_limb'].includes(m.id) && KINDS.includes(m.counter.kind) &&
+      m.counter.trick && m.counter.hint && m.counter.reveal),
+    _hiC.map(m => m.id + ':' + (m.counter && m.counter.kind)).join(','));
   const schemas = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/schemas.json'), 'utf8'));
   ok('schemas.json registers monster.counter', schemas.monster.types.counter === 'object?');
   // every kind used has at least one monster
