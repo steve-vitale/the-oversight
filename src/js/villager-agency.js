@@ -190,7 +190,13 @@
 
       // The tag is personality, as before Phase 5; knowledge reaches the
       // fight through speciesFought, not by turning helpers into chargers.
-      var aiTag = temper === 'bold' ? 'brave' : temper === 'cautious' ? 'cautious' : 'helpful';
+      // Bravery comes from temperament only (a low lived line must not make
+      // a steady villager 'brave'); caution still comes from fear of the
+      // unknown (a high personality line) or a careful temperament, as on
+      // master, so frightened helpers still run in the first round.
+      var aiTag = 'helpful';
+      if (temper === 'bold' || temper === 'intense') aiTag = 'brave';
+      else if (rawLine >= 0.58 || temper === 'cautious' || temper === 'withdrawn' || temper === 'guarded') aiTag = 'cautious';
 
       // knowsTricks stays false here — villageKnowsTrick is a different
       // (village-shared) channel; Phase 5's personal channel is know.fought.

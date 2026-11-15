@@ -29,7 +29,10 @@ const T = K.reporter('ability-targeting');
     s.mx = 2; s.my = 4;
     G.ensureVillagerPositions();
     for (const k of Object.keys(v.positions)) v.positions[k] = { mx: 8, my: 8 };
-    if (o.ally) { v.positions[npc] = { mx: 2, my: 5 }; v.roster = [G.villagerId, npc]; } else v.roster = [G.villagerId];
+    // A calm ally: a frightened villager now runs from an unknown beast in
+    // round one (fight stance restored to master's fear rule), and this
+    // test is about whom an action can aim at, not about courage.
+    if (o.ally) { v.positions[npc] = { mx: 2, my: 5 }; v.roster = [G.villagerId, npc]; G.npcNeeds(npc).fear = 0; } else v.roster = [G.villagerId];
     s.monster = { id: 'hushwolf', mx: 6, my: 4 };
     G.startCombat('hushwolf');
     p = G.tbFighter('p');
