@@ -2530,11 +2530,16 @@
       var maulDmg = 8 + Math.floor(Math.random() * 10);
       if (maulMethod === 'spear') maulDmg = Math.ceil(maulDmg / 2);
       try { s.health = Math.max(0, (s.health == null ? 100 : s.health) - maulDmg); } catch (e) {}
+      // REGIONS (lane D 2026-11-15): the maul names the land's own predator.
+      // It said "The bear" everywhere, tiger and jaguar included.
+      var maulWho = 'It';
+      try { maulWho = this.encCap(this.encAnimalLabel(a)); } catch (e) { console.warn('[maul] label', e); }
+      var maulMass = /bear/.test(String(a.id || '')) ? 'four hundred pounds' : 'all that weight';
       this.feedback(maulMethod === 'bow'
         ? 'It closes the distance before your shot lands — claws rake across your arm as you loose. (-' + maulDmg + ' HP) Too close for a bow.'
         : maulMethod === 'spear'
-        ? 'The bear is ON you — you set the spear and it takes the point, but four hundred pounds does not stop politely. Claws find you anyway. (-' + maulDmg + ' HP)'
-        : 'The bear is ON you — no reach, no plan, just claws and teeth and four hundred pounds of NO. (-' + maulDmg + ' HP)');
+        ? maulWho + ' is ON you — you set the spear and it takes the point, but ' + maulMass + ' does not stop politely. Claws find you anyway. (-' + maulDmg + ' HP)'
+        : maulWho + ' is ON you — no reach, no plan, just claws and teeth and ' + maulMass + ' of NO. (-' + maulDmg + ' HP)');
       try { this.audioEvent('animalBite'); } catch (e) {}
       chance *= (maulMethod === 'bow' ? 0.85 : maulMethod === 'spear' ? 0.6 : 0.4);
     }
