@@ -20,6 +20,8 @@
 //     projection: who the call would bring if sounded now
 //     (refusal-respecting, on-demand only, momentary — see below)
 //   - titanHavenBlades(muster)
+//   - titanRestoreAbsent() -> respawns a located, unslain titan whose world piece is missing (dawn)
+//   - titanMend() -> titan and Network world pieces mend _coalition.mendPerDay of max HP per dawn
 //   - titanPlacementTile(offset) -> a free, non-village tile inside the travel map
 //   - titanLeaveArena() -> map a large battlefield back to its world node
 //   - titanReleaseCommitted(titanId) -> Haven's committed come home (shared with network-campaign.js)
@@ -208,6 +210,8 @@
         live.push(third);
       }
       // advance omens, escalation, muster upkeep, turn tick
+      try { titanRestoreAbsent(); } catch (e) { console.warn('titan restore absent', e); }
+      try { titanMend(); } catch (e) { console.warn('titan mend', e); }
       live.forEach(function (tid) {
         titanAdvanceOmen(tid, day);
         titanEscalate(tid, day);
@@ -284,6 +288,56 @@
       Game.say('🗺️ Scouts correct their map — ' + m.id.replace(/_/g, ' ') + ' is at tile ' + site.x + ',' + site.y + '.');
     });
     if (changed) Game.syncMonsterAlias();
+  }
+
+  // titanRestoreAbsent(): a located, unslain titan always has a body in the
+  // world (endgame-reach 2026-11-14). The world AI could delete one (a lost
+  // trail, a villager's field kill: evidence/2026-11-01/sim-heraldkill-a.md);
+  // the omen then stayed "located" with nothing to march against, so the
+  // titan could never be slain and the Network's key could never be met in
+  // that run. game.js no longer removes titan pieces; this is the net under
+  // it, and it mends saves made while the hole was open. Runs at dawn, never
+  // during a fight (a piece in its own fight is off the map on purpose).
+  // Returns the titan ids it put back.
+  function titanRestoreAbsent() {
+    var back = [];
+    if (Game.tbfight && !Game.tbfight.over) return back;
+    var st = titanState(), defs = titanDefs();
+    Object.keys(defs).forEach(function (tid) {
+      var def = defs[tid];
+      if (!def || def.role === 'key') return; // the Network mends its own pieces (network-campaign.js)
+      var o = st.omens[tid];
+      if (!o || o.stage < 2 || st.slain[tid] || titanMonsterPresent(tid)) return;
+      var mon = null;
+      if (tid === 'finale' && typeof Game.finaleCampaignRestore === 'function') mon = Game.finaleCampaignRestore();
+      else {
+        var site = titanPlacementTile(3);
+        if (site) mon = Game.spawnWorldMonster(def.monster, site.x, site.y, { titan: true });
+      }
+      if (!mon) { console.warn('titan restore: no free map tile', tid); return; }
+      back.push(tid);
+      Game.say('🗺️ Scouts pick up the trail again — ' + def.title + ' never left. Tile ' + mon.tx + ',' + mon.ty + '. It is still waiting, and it still cannot be faced alone.');
+      try { Game.tele('titan_restored', { titan: tid }); } catch (e) { console.warn('titan restore tele', e); }
+    });
+    return back;
+  }
+
+  // titanMend(): a wounded titan piece (lone titan, finale node, Network
+  // piece) recovers _coalition.mendPerDay of its max HP each dawn
+  // (endgame-reach 2026-11-14). Pieces keep their wounds between assaults
+  // (game.js tbEnd); mending is what keeps that a siege rather than a slow
+  // grind: an assault every few days loses ground. Never during a fight.
+  function titanMend() {
+    if (Game.tbfight && !Game.tbfight.over) return 0;
+    var rate = 0.05;
+    try { var c = (Game.data.titans || {})._coalition || {}; if (typeof c.mendPerDay === 'number') rate = c.mendPerDay; } catch (e) { console.warn('titan mend cfg', e); }
+    var n = 0;
+    Game.worldMonsters().forEach(function (m) {
+      if (!(m.titan || m.networkNode) || !(m.maxHp > 0) || !(m.hp < m.maxHp)) return;
+      m.hp = Math.min(m.maxHp, Math.round(m.hp + m.maxHp * rate));
+      n++;
+    });
+    return n;
   }
 
   function titanPlace(titanId) {
@@ -1864,6 +1918,8 @@
     titanSyncAllyHealth: titanSyncAllyHealth,
     // exposed for THE NETWORK (network-campaign.js): the committed come home
     titanReleaseCommitted: titanReleaseCommitted,
+    titanRestoreAbsent: titanRestoreAbsent,
+    titanMend: titanMend,
   };
 
   Object.assign(Game, methods);

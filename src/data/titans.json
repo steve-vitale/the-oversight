@@ -6,7 +6,8 @@
     "baseBlades": 2,
     "trustedBlades": 6,
     "trustedAt": 70,
-    "trustedOpinion": 10
+    "trustedOpinion": 10,
+    "mendPerDay": 0.05
   },
   "finale": {
     "counter_hint": "It ends in three rounds or it ends you. Feed it something you love, or end it first.",
@@ -77,6 +78,7 @@
   "_overtime": {
     "_comment": "OVERTIME (Steve 2026-10-14: 'waiting should have a cost'). Once the Table exists for the player (announced, day 90+, seat not none) every daysPerTier days unseated raises a tier, cap maxTier. Read by overtime.js; raid knobs read by havenGrowth.js. The key tier lives on the_network.keyTier.",
     "daysPerTier": 7,
+    "stretchCapDays": 10,
     "maxTier": 6,
     "hpPerTier": 0.25,
     "dmgPerTier": 0.12,

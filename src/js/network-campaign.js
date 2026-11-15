@@ -8,6 +8,7 @@
 //   - networkCurrentNode() -> the node the march faces next
 //   - networkNodeTile(node) -> {x,y} inside the node's map sector
 //   - networkStatus() -> short Haven line for app.js
+//   - networkRestorePieces() -> respawns any summoned, uncleared piece missing from the world (wanderWorldMonsters wrap)
 //   - _networkTest (test hooks)
 // rules:
 //   - one_node_per_sector: the 9x9 map is 9 sectors; each holds exactly one piece (code: networkNodeTile)
@@ -44,14 +45,10 @@
     return st.campaigns.network;
   }
   function survivors() {
+    // campaignSurvivors counts allied faces and Haven's committed blades
+    // (finale-campaign.js survivors): one count for both marches.
     let n = 0;
     try { n = Game.campaignSurvivors ? Game.campaignSurvivors(NET) : 0; } catch (e) { console.warn('network survivors', e); }
-    try {
-      const m = tst().musters[NET];
-      const roster = (Game.state.village || {}).roster || [];
-      n += Game.titanHavenBlades ? Game.titanHavenBlades(m).length
-        : ((m && m.haven) || []).filter(h => h && h.vid !== Game.villagerId && roster.indexOf(h.vid) >= 0).length;
-    } catch (e) { console.warn('network haven blades', e); }
     return n;
   }
   function current() { const c = camp(); return nodes()[c.idx] || null; }
@@ -104,6 +101,29 @@
     } catch (e) { console.warn('network removePieces', e); }
   }
 
+  // networkRestorePieces(): every node the march has not cleared stands in
+  // the world (endgame-reach 2026-11-14). A piece the world lost (an older
+  // save, a stray removal) is put back on its own tile; a march whose next
+  // node has no body could never be finished. Never during a fight: the
+  // piece being fought is off the map on purpose. Reads without creating
+  // campaign state. Returns how many pieces it put back.
+  function networkRestorePieces() {
+    const c = (((Game.state || {}).titans || {}).campaigns || {}).network;
+    if (!c || !c.summoned || c.lost || c.done) return 0;
+    if (Game.tbfight && !Game.tbfight.over) return 0;
+    const have = {};
+    Game.worldMonsters().forEach(w => { if (w.networkNode) have[w.networkNode] = 1; });
+    let n = 0;
+    nodes().slice(c.idx | 0).forEach(node => {
+      if (have[node.id]) return;
+      const t = (c.tiles && c.tiles[node.id]) || nodeTile(node);
+      c.tiles = c.tiles || {}; c.tiles[node.id] = t;
+      Game.spawnWorldMonster(node.monster, t.x, t.y, { titan: true, networkNode: node.id, homeTx: t.x, homeTy: t.y });
+      n++;
+    });
+    return n;
+  }
+
   function networkFall() {
     const pg = Game.progState();
     const c = camp();
@@ -150,7 +170,42 @@
       return;
     }
     if (n < (campCfg().floor || 5)) { networkLose(n); return; }
-    Game.say(`💀 ${node.title} holds. The coalition falls back in good order — the dead stay dead. (${n} blades. Re-face it when ready. No new fires will answer.)`);
+    // THE DEAD STAY DEAD, ON BOTH SIDES (endgame-reach 2026-11-14): the node
+    // keeps what the assault cost it. Before, a piece that was not beaten
+    // went back to full strength (and its escort was a fresh monster each
+    // time), so a node had to be killed whole inside one fight: about 4,200
+    // HP against a coalition that lands about 500 before it must fall back
+    // (23 real mast fights, none won). Now the march is the war of attrition
+    // its own text describes: "every piece you take is gone for good".
+    let kept = '';
+    try {
+      if (snap.wounds) {
+        c.wounds = c.wounds || {};
+        const w = snap.wounds;
+        c.wounds[node.id] = w;
+        const left = (w.escorts || []).length;
+        kept = ` It keeps its wounds: ${w.piece} of ${w.pieceMax} left${(node.escorts || []).length ? (left ? `, its escort still stands` : `, its escort is dead`) : ''}.`;
+      }
+    } catch (e) { console.warn('network wounds', e); }
+    Game.say(`💀 ${node.title} holds. The coalition falls back in good order — the dead stay dead.${kept} (${n} blades. Re-face it when ready. No new fires will answer.)`);
+  }
+
+  // applyWounds(game, node): a re-faced node starts where the last assault
+  // left it: the piece at its remembered HP, dead escorts not replaced, a
+  // living escort at its remembered HP. First face: the full node.
+  function applyWounds(game, node) {
+    const c = camp();
+    const w = (c.wounds || {})[node.id] || null;
+    if (!w) { (node.escorts || []).forEach(e => { try { game.campaignInjectMonster(e); } catch (e2) { console.warn('network escort', e, e2); } }); return false; }
+    // The piece's own HP rides on its world monster (game.js tbEnd keeps a
+    // titan piece's wounds; titans.js titanMend mends it at dawn).
+    (w.escorts || []).forEach(es => {
+      try {
+        const ef = game.campaignInjectMonster(es.id);
+        if (ef && es.hp != null && es.hp < ef.hp) ef.hp = Math.max(1, es.hp);
+      } catch (e2) { console.warn('network escort', es && es.id, e2); }
+    });
+    return true;
   }
 
   // ---------- wraps ----------
@@ -187,10 +242,10 @@
       c.started = true;
       try {
         this.tbfight.gridSize = 12;
-        (cur.escorts || []).forEach(e => { try { this.campaignInjectMonster(e); } catch (e2) { console.warn('network escort', e, e2); } });
+        const wounded = applyWounds(this, cur);
         if (this.titanInjectAllies) this.titanInjectAllies(NET);
         this.state.titans._fight = { campaign: 'network:' + cur.id, titan: null, day: (this.state.scholar || {}).day || 0 };
-        this.say(`📡 ${cur.title} — node ${c.idx + 1} of ${nodes().length}. ${cur.piece === 'heart' ? 'The heart hungers like the Finale did: feed it, or end it first.' : 'It brought one of the season\'s own monsters. Their counters still work.'}`);
+        this.say(`📡 ${cur.title} — node ${c.idx + 1} of ${nodes().length}. ${cur.piece === 'heart' ? 'The heart hungers like the Finale did: feed it, or end it first.' : 'It brought one of the season\'s own monsters. Their counters still work.'}${wounded ? ' It still carries what the last assault did to it.' : ''}`);
       } catch (e) { console.warn('network setup', e); }
       return r;
     };
@@ -215,6 +270,13 @@
             pieceDead: piece.length > 0 && piece.every(f => !f.alive || (f.hp || 0) <= 0),
             allies: this.tbfight.fighters.filter(f => f.kind === 'ally')
               .map(f => ({ key: f.key, name: f.name, villageId: f.villageId, vid: f.vid || f.villagerId, alive: !!f.alive })),
+            // what the node has left, for the next assault (networkResolve)
+            wounds: piece.length ? {
+              piece: Math.max(1, Math.round(piece[0].hp || 0)), pieceMax: piece[0].maxHp || 0,
+              escorts: this.tbfight.fighters
+                .filter(f => f.kind === 'monster' && piece.indexOf(f) < 0 && f.alive && (f.hp || 0) > 0)
+                .map(f => ({ id: (f.mdef || {}).id || f.monsterId, hp: Math.round(f.hp) })),
+            } : null,
           };
         }
       } catch (e) { console.warn('network snap', e); }
@@ -243,6 +305,7 @@
     const orig = Game.wanderWorldMonsters;
     const w = function () {
       const r = orig.apply(this, arguments);
+      try { networkRestorePieces(); } catch (e) { console.warn('network restore pieces', e); }
       try {
         for (const m of this.worldMonsters()) {
           if (m.networkNode && m.homeTx != null && (m.tx !== m.homeTx || m.ty !== m.homeTy)) { m.tx = m.homeTx; m.ty = m.homeTy; }
@@ -280,5 +343,5 @@
       return `📡 THE NETWORK — node ${c.idx + 1}/${nodes().length}: ${cur ? cur.title : '?'}${t ? ` (tile ${t.x},${t.y})` : ''}${c.started ? ` · ${survivors()} blades` : ''}.`;
     },
   });
-  Game._networkTest = { resolve: networkResolve, survivors, fall: networkFall };
+  Game._networkTest = { resolve: networkResolve, survivors, fall: networkFall, restorePieces: networkRestorePieces };
 })();
