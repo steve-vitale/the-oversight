@@ -94,9 +94,16 @@ const BASELINE = {
   // three weeks): with it held at 1 the stage-beats panel above returns
   // (HAUL 4, EAT 55); with the curve disabled it returns exactly. Measured
   // twice, identical. Tolerance stays ±25%; no assertion loosened.
-  entries: 47,
-  trustedOpen: 3,
-  kinds: { LEAVE: 2, WATER: 207, EAT: 56, VISIT: 1, FORAGE: 0, SEEK: 19, HUNT: 0, HAUL: 0 },
+  // Re-pinned 2026-11-15 (season and place, villagePressure.js, on purpose:
+  // "Some times and locations means that food is abundant"): this seed lands
+  // in a woodland fall (food x1.35), villagers are better fed and EAT
+  // 56 -> 35 (the only kind outside ±25%), WATER 207 -> 217, SEEK 19 -> 16,
+  // VISIT 1 -> 4, HAUL 0 -> 1; entries 47 -> 55, trustedOpen 3 -> 7,
+  // maxTrust 86 -> 100. Bisected: with pressure.abundance removed the old
+  // baseline passes. Measured twice, identical. Tolerance stays ±25%.
+  entries: 55,
+  trustedOpen: 7,
+  kinds: { LEAVE: 2, WATER: 217, EAT: 35, VISIT: 4, FORAGE: 0, SEEK: 16, HUNT: 0, HAUL: 1 },
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];
 const TOLERANCE = 0.25; // ±25% of baseline count; zero-baseline allows +2 absolute

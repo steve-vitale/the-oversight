@@ -7206,8 +7206,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           a.task = _alt;
           return this.resolveOneAssignment(vid, a);
         }
-        const liters = _ccOff ? Math.max(4, Math.round(R(10, 14) * eff))
-                              : Math.min(Math.max(4, Math.round(R(10, 14) * eff)), room);
+        // SEASON AND PLACE (villagePressure.js): a dry season's creek gives less per trip.
+        let _wf = 1;
+        try { _wf = this.seasonWaterFactor ? this.seasonWaterFactor() : 1; } catch (e) { console.warn('[pressure] season water', e); }
+        const liters = _ccOff ? Math.max(2, Math.round(R(10, 14) * eff * _wf))
+                              : Math.min(Math.max(2, Math.round(R(10, 14) * eff * _wf)), room);
         const added = Math.min(liters, room);
         vw.dirty += added;
         // TELEMETRY (sim-cisterncheck-b): overflow-haul measurement — trips
@@ -32349,9 +32352,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // and less as the run wears on (difficulty-curve.json 'production').
       let _curveProd = 1;
       try { _curveProd = this.curveValue ? this.curveValue('production', 1) : 1; } catch (e) { console.warn('[curve] production', e); }
-      // LEAN SEASON (villagePressure.js, Steve 2026-11-15): winter and the dry
-      // season cut what the land gives; the stores have to carry the gap.
-      try { if (this.leanSeasonFactor) _curveProd *= this.leanSeasonFactor(); } catch (e) { console.warn('[pressure] lean', e); }
+      // SEASON AND PLACE (villagePressure.js, Steve 2026-11-15): the landing
+      // region's season sets what the land gives, plenty or barren.
+      try { if (this.seasonFoodFactor) _curveProd *= this.seasonFoodFactor(); } catch (e) { console.warn('[pressure] season food', e); }
       const produced = this.villagerDayProduction(person, vid, v) * _curveProd;
       // CONTRIBUTION LEDGER (grit): what they actually brought today, and what
       // was expected of them. The freeloader pipeline reads the rolling window.

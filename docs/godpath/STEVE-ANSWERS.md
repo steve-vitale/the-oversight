@@ -446,3 +446,21 @@ rich villages (population upkeep, winter storage, raids on away workers):
   working away from the Haven.
 - The 35-60% win band and the day-90 cash-out floor are not yet confirmed;
   Steve asked for more context first (OPEN-QUESTIONS).
+
+## 2026-11-15 — season and place set the pressure
+
+Steve, verbatim (chat, 2026-11-15):
+
+> "Season and location should introduce different pressures. Some times and
+> locations means that food is abundant and survival is relatively easy.
+> Other locations and places are barren and it becomes more of a struggle to
+> survive with limited food and water etc. that starting randomization plus
+> accounting for that locations seasonality should allow for a lot of
+> natural replayability."
+
+### What follows directly
+
+- Each playable region has its own food and water abundance per season;
+  some starts are easy and some are a struggle, by design.
+- The random starting region plus its real seasonal calendar is the main
+  source of run-to-run variety in survival pressure.

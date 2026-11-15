@@ -20,10 +20,10 @@ const K = require('./lib'), T = K.reporter('village-pressure');
 
   T.section('zero early, bites late');
   const c1 = G.curveAt(1), c90 = G.curveAt(90);
-  T.ok('day 1: no upkeep, full harvest, no away raids', c1.upkeepPer === 0 && c1.leanProduction === 1 && c1.awayRaidChance === 0);
-  T.ok('day 90: upkeep, a hard lean season, away raids', c90.upkeepPer > 0 && c90.leanProduction < 1 && c90.awayRaidChance > 0);
+  T.ok('day 1: no upkeep, gentle seasons, no away raids', c1.upkeepPer === 0 && c1.seasonSeverity < 1 && c1.awayRaidChance === 0);
+  T.ok('day 90: upkeep, full-strength seasons, away raids', c90.upkeepPer > 0 && c90.seasonSeverity >= 1 && c90.awayRaidChance > 0);
   const days = [1, 21, 45, 70, 90, 120].map(d => G.curveAt(d));
-  T.ok('pressure never eases later in the run', days.every((c, i) => i === 0 || (c.upkeepPer >= days[i - 1].upkeepPer && c.leanProduction <= days[i - 1].leanProduction && c.awayRaidChance >= days[i - 1].awayRaidChance)));
+  T.ok('pressure never eases later in the run', days.every((c, i) => i === 0 || (c.upkeepPer >= days[i - 1].upkeepPer && c.seasonSeverity >= days[i - 1].seasonSeverity && c.awayRaidChance >= days[i - 1].awayRaidChance)));
 
   T.section('population upkeep');
   const base = shipped.pressure.upkeepBase;
@@ -50,14 +50,31 @@ const K = require('./lib'), T = K.reporter('village-pressure');
   s.day = 91; G.progDaily();
   T.ok('progDaily (endDay) runs the pressure tick', (v.upkeepPaid || 0) > callsBefore || due === 0);
 
-  T.section('the lean season');
+  T.section('season and place');
+  const region0 = G.state.region;
+  const A = shipped.pressure.abundance.regions;
+  const at = (rid, sid, day) => {
+    G.state.region = rid;
+    for (let d = 1; d < 800; d++) if (G.season(d).id === sid) { s.day = day; const _season = G.season; G.season = () => _season.call(G, d); const a = G.seasonAbundance(day); G.season = _season; return a; }
+    return null;
+  };
+  const woodFall = at('na_eastern_woodlands', 'fall', 90), woodWinter = at('na_eastern_woodlands', 'winter', 90);
+  T.ok('a woodland fall is plenty, kept whole even late', woodFall.food === 1.35, JSON.stringify(woodFall));
+  T.ok('a woodland winter is lean', woodWinter.food < 0.85 && woodWinter.food === 1 - 0.5 * 1.2, JSON.stringify(woodWinter));
+  const sahelDry90 = at('africa_sahel_savanna', 'dry', 90), sahelDry1 = at('africa_sahel_savanna', 'dry', 1);
+  T.ok('the Sahel long dry is barren in food and water', sahelDry90.food < 0.5 && sahelDry90.water < 0.4, JSON.stringify(sahelDry90));
+  T.ok('the same season is gentler on day 1 than day 90', sahelDry1.food > sahelDry90.food && sahelDry1.water > sahelDry90.water);
+  const yearAvg = (rid) => { G.state.region = rid; s.day = 90; let f = 0, w = 0; const _season = G.season; for (let d = 1; d <= 365; d++) { G.season = () => _season.call(G, d); const a = G.seasonAbundance(90); f += a.food; w += a.water; } G.season = _season; return { f: f / 365, w: w / 365 }; };
+  const amz = yearAvg('sa_amazon'), sah = yearAvg('africa_sahel_savanna');
+  T.ok('over a year the Amazon is richer than the Sahel in food and water', amz.f > sah.f + 0.2 && amz.w > sah.w + 0.3, JSON.stringify({ amz, sah }));
+  T.ok('every playable region has an abundance row', G.playableRegions().every(r => !!A[r.id]), G.playableRegions().map(r => r.id).filter(id => !A[id]).join(','));
+  G.state.region = region0;
   let leanDay = 0, warmDay = 0;
   for (let d = 90; d < 500 && (!leanDay || !warmDay); d++) {
     if (!leanDay && G.isLeanSeason(d)) leanDay = d;
     if (!warmDay && !G.isLeanSeason(d)) warmDay = d;
   }
-  T.ok('this region has a lean season and a good one', leanDay > 0 && warmDay > 0, `lean ${leanDay} warm ${warmDay} season ${G.season(leanDay).id}`);
-  T.ok('lean season production factor matches the curve', G.leanSeasonFactor(leanDay) === G.curveValue('leanProduction', 1) && G.leanSeasonFactor(warmDay) === 1);
+  T.ok('the landing region has a lean season and a good one', leanDay > 0 && warmDay > 0, `lean ${leanDay} warm ${warmDay} season ${G.season(leanDay).id}`);
   const vid = G.npcIds()[0];
   const person = G.getPerson(vid);
   const _prod = G.villagerDayProduction;
@@ -65,7 +82,23 @@ const K = require('./lib'), T = K.reporter('village-pressure');
   const prodOn = (day) => { s.day = day; G.villagerMealDay(vid, person, v, {}); return (v.contribLog[vid] || {}).produced; };
   const pLean = prodOn(leanDay), pWarm = prodOn(warmDay);
   G.villagerDayProduction = _prod;
-  T.ok('villagerMealDay produces less in the lean season', pLean < pWarm && pLean === Math.round(1000 * G.curveAt(leanDay).production * G.curveAt(leanDay).leanProduction), `lean ${pLean} warm ${pWarm}`);
+  T.ok('villagerMealDay produces by season', pLean < pWarm && pLean === Math.round(1000 * G.curveAt(leanDay).production * G.seasonFoodFactor(leanDay)), `lean ${pLean} warm ${pWarm}`);
+  s.day = leanDay; const fLean = G.modTarget('forage.yield', 100);
+  s.day = warmDay; const fWarm = G.modTarget('forage.yield', 100);
+  T.ok("the player's forage yield feels the season through the modifier pipeline", fLean < fWarm && G.mods().some(m => m.source === 'season') === (G.seasonFoodFactor(warmDay) !== 1), `lean ${fLean} warm ${fWarm}`);
+  // water: one real haul in a thirsty season vs a wet one
+  const haul = (rid, sid) => {
+    G.state.region = rid;
+    let d0 = 0; for (let d = 90; d < 800; d++) if (G.season(d).id === sid) { d0 = d; break; }
+    s.day = d0;
+    v.water = { clean: 0, dirty: 0 }; v.waterCap = 1e6;
+    let tot = 0;
+    for (let i = 0; i < 30; i++) { const before = v.water.dirty; G.resolveOneAssignment(vid, { task: 'water' }); tot += v.water.dirty - before; v.water.dirty = 0; }
+    return tot;
+  };
+  const wDry = haul('africa_sahel_savanna', 'dry'), wWet = haul('africa_sahel_savanna', 'wet');
+  T.ok('a dry-season water haul brings less than a wet-season one', wDry > 0 && wDry < wWet * 0.6, `dry ${wDry} wet ${wWet}`);
+  G.state.region = region0;
   // announced ahead
   let warnDay = 0;
   for (let d = Math.max(30, warmDay); d < 600; d++) { if (!G.isLeanSeason(d) && G.isLeanSeason(d + 5)) { warnDay = d; break; } }
@@ -106,8 +139,8 @@ const K = require('./lib'), T = K.reporter('village-pressure');
   T.section('failing control: no curve file');
   G.data.difficultyCurve = null;
   const n = G.curveAt(90);
-  T.ok('every pressure is neutral without the curve', n.upkeepPer === 0 && n.leanProduction === 1 && n.awayRaidChance === 0);
-  T.ok('control: no upkeep, no lean cut, no away raid', G.villageUpkeepDue(90) === 0 && G.leanSeasonFactor(leanDay) === 1 && G.awayRaidTick() === null);
+  T.ok('every pressure is neutral without the curve', n.upkeepPer === 0 && n.seasonSeverity === 0 && n.awayRaidChance === 0);
+  T.ok('control: no upkeep, no season effect, no away raid', G.villageUpkeepDue(90) === 0 && G.seasonFoodFactor(leanDay) === 1 && G.seasonWaterFactor(leanDay) === 1 && G.awayRaidTick() === null);
   G.data.difficultyCurve = shipped;
 
   T.done();
