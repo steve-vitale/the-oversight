@@ -75,6 +75,11 @@ function buildVillage() {
   // lesser-seat texture (bars are the lever worker's territory; this test
   // judges the ascension machinery past the bars)
   for (const w of [1, 2, 3]) for (const id of monstersOfWave(w, w === 3 ? 3 : 4)) Game.recordDeedFight(id);
+  // Ladder texture (2026-11-15): the Village Standing bar (12 counted) used
+  // to be met by this seed's luck alone; any change to the RNG stream before
+  // T4 (the raid's carry-on fights) left it at 11 and withdrew the Table.
+  // The bar is the lever worker's territory, so it is rigged like the rest.
+  try { const tr = Game.playerTracks().field; tr.xp = Math.max(tr.xp || 0, 72); } catch (e) {}
   Game.deedState().contestsSurvived = 2;
   Game.fireCrisis('breach'); Game.fireCrisis('first-grave');
   Game.state.networkLive = true;

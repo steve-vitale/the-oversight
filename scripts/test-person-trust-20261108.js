@@ -73,7 +73,7 @@ const BASELINE = {
   days: 30,
   // Six-lane merged tree (adds contests and events: the bot now plays
   // contests from stakes and answers beats), measured twice, identical.
-  maxTrust: 87,
+  maxTrust: 86,
   // Re-pinned 2026-11-14 (minds lane: growth consideration, errand deeds,
   // combat brain, other minds): EAT 41 -> 53, WATER 200 -> 228, VISIT 9 -> 2,
   // SEEK 22 -> 20; entries 51 -> 63, trustedOpen 6 -> 7. Villagers now weigh
@@ -86,9 +86,17 @@ const BASELINE = {
   // kind outside ±25%), WATER 228 -> 216, EAT 53 -> 52, VISIT 2 -> 5,
   // SEEK 20 -> 16; entries 63 -> 65, trustedOpen 7 -> 6, maxTrust 100 -> 87.
   // Measured twice, identical. Tolerance stays ±25%; no assertion loosened.
-  entries: 65,
-  trustedOpen: 6,
-  kinds: { LEAVE: 2, WATER: 216, EAT: 52, VISIT: 5, FORAGE: 0, SEEK: 16, HUNT: 0, HAUL: 4 },
+  // Re-pinned 2026-11-15 (difficulty curve, src/data/difficulty-curve.json,
+  // on purpose: "Early survival should be easier"): HAUL 4 -> 0 (the only
+  // kind outside ±25%), WATER 216 -> 207, EAT 52 -> 56, VISIT 5 -> 1, SEEK
+  // 16 -> 19; entries 65 -> 47, trustedOpen 6 -> 3, maxTrust 87 -> 86.
+  // Bisected to the curve's early villager production (x1.1 in the first
+  // three weeks): with it held at 1 the stage-beats panel above returns
+  // (HAUL 4, EAT 55); with the curve disabled it returns exactly. Measured
+  // twice, identical. Tolerance stays ±25%; no assertion loosened.
+  entries: 47,
+  trustedOpen: 3,
+  kinds: { LEAVE: 2, WATER: 207, EAT: 56, VISIT: 1, FORAGE: 0, SEEK: 19, HUNT: 0, HAUL: 0 },
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];
 const TOLERANCE = 0.25; // ±25% of baseline count; zero-baseline allows +2 absolute

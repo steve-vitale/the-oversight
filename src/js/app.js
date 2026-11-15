@@ -17146,7 +17146,7 @@
     document.querySelectorAll('[data-ladder-cashout]').forEach(b => b.onclick = () => {
       const r = Game.ladderCashOut ? Game.ladderCashOut() : null;
       if (r && !r.ok) {
-        const why = { 'stage-short': 'The village must hold Regional Standing before it can end its run with dignity.', 'already-cashed-out': 'This village already ended its run — the ending stands.', 'already-over': 'This run has already ended.' }[r.why] || 'The run cannot end that way yet.';
+        const why = { 'stage-short': 'The village must hold Regional Standing before it can end its run with dignity.', 'day-floor': 'Not before the ninetieth dawn. The village has to live its days first.', 'already-cashed-out': 'This village already ended its run — the ending stands.', 'already-over': 'This run has already ended.' }[r.why] || 'The run cannot end that way yet.';
         Game.say(why);
       }
       refresh();
@@ -17754,7 +17754,7 @@
               // away the dignified exit). Ends the run as a Respected
               // Village and banks the climb for the next village.
               try {
-                if ((L.peakStage | 0) >= 2 && typeof Game.ladderCashOut === 'function') {
+                if ((L.peakStage | 0) >= 2 && typeof Game.ladderCashOut === 'function' && (typeof Game.winDayFloorOk !== 'function' || Game.winDayFloorOk())) {
                   bar += `<br><button class="btn sm ghost" data-ladder-cashout title="End this run with dignity as a Respected Village. The village's climb is banked for the next village (at most 6 points toward its Village stage).">🏳️ End the run as a Respected Village</button>`;
                 }
               } catch (e) {}

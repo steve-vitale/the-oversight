@@ -81,7 +81,14 @@ const K = require('./godpath/lib'), T = K.reporter('ladder-panel-20261108');
   G.ladderTick(); // records the Regional peak
   html = render();
   T.ok('bar names Regional Standing', /Standing ladder — Regional Standing/.test(html));
+  // WIN DAY FLOOR (2026-11-15): the cash-out ends the run as won, so the
+  // button does not show before day 90 (if you can't use it, it doesn't show).
+  const _panelDay = G.state.scholar.day;
+  G.state.scholar.day = 41; html = render();
+  T.ok('no cash-out button at Regional peak before day 90', !/data-ladder-cashout/.test(html));
+  G.state.scholar.day = Math.max(90, _panelDay); html = render();
   T.ok('cash-out button appears at Regional peak', /data-ladder-cashout/.test(html) && /End the run as a Respected Village/.test(html));
+  G.state.scholar.day = _panelDay;
 
   // ---- Capstone ready: the delivery button appears ----
   resetLadderState(); setLedger(3, 48); G.playerTracks().field.xp = 192; // 40 counted, National

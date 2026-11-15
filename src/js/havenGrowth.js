@@ -13,6 +13,7 @@
 //   - havenRaidTick()
 //   - lingeringRaiders()
 //   - lingerKeyFor(m)
+//   - lingererKnowsBearer(m)
 //   - answerLingerer(how, targetKey?)
 //   - lingererSortie(targetKey?)
 //   - raidPillage(v, kcal)
@@ -242,7 +243,11 @@
           // OVERTIME (2026-10-14): a waiting table makes them hungrier.
           let _otG = 1;
           try { const _ok = this.overtimeRaidKnobs ? this.overtimeRaidKnobs() : null; if (_ok) _otG = _ok.gorge; } catch (e) { console.warn('overtime gorge', e); }
-          const take = Math.round((500 + Math.floor(R() * 1000)) * _otG);
+          // DIFFICULTY CURVE (2026-11-15): late sieges eat more (raidGorge;
+          // 1 = the old 500-1500 kcal a night).
+          let _cvG = 1;
+          try { _cvG = this.curveValue ? Math.max(0, this.curveValue('raidGorge', 1)) : 1; } catch (e) { console.warn('curve gorge', e); }
+          const take = Math.round((500 + Math.floor(R() * 1000)) * _otG * _cvG);
           let got = 0;
           try { got = this.raidPillage(v, take); } catch (e) {}
           let mn = 'it';
@@ -530,7 +535,15 @@
       // cooldown and raises the roll. Tier 0 = exactly the old 7 days / 18%.
       let _ot = null;
       try { _ot = this.overtimeRaidKnobs ? this.overtimeRaidKnobs() : null; } catch (e) { console.warn('overtime raid', e); }
-      if (day - (v.lastRaidDay || 0) < (_ot ? _ot.cooldown : 7)) return false;
+      // DIFFICULTY CURVE (2026-11-15, difficulty-curve.json): the base
+      // cooldown and roll come from the day's curve (neutral = 7 days /
+      // 18%); an overtime tier still takes its own days and points off.
+      let _cv = null;
+      try { _cv = this.curveAt ? this.curveAt(day) : null; } catch (e) { console.warn('curve raid', e); }
+      const _baseCd = _cv ? _cv.raidCooldown : 7;
+      const _raidCd = _ot ? Math.max(3, _baseCd - Math.max(0, 7 - _ot.cooldown)) : _baseCd;
+      const _raidChance = (_cv ? _cv.raidChance : 0.18) + (_ot ? Math.max(0, 0.82 - _ot.skip) : 0);
+      if (day - (v.lastRaidDay || 0) < _raidCd) return false;
       let monsters = [];
       try { monsters = this.worldMonsters ? this.worldMonsters() : []; } catch (e) { return false; }
       // DEAD RAIDERS DON'T GET DRAFTED (crisis leg r47 2026-10-24): r5
@@ -546,7 +559,7 @@
       let pantry = 0;
       try { pantry = this.pantryKcalLive(v) || 0; } catch (e) {}
       if (pantry < 3000) return false;
-      if (R() < (_ot ? _ot.skip : 0.82)) return false;
+      if (R() < 1 - Math.min(1, _raidChance)) return false;
       // ---- RAID ----
       v.lastRaidDay = day;
       const palisade = this.havenTier() >= 2;
@@ -557,8 +570,34 @@
       // WEALTH DRAWS TEETH (util audit 2026-10-10): a rich pantry smells
       // farther. 3 raiders base, +1 above 12k kcal and +1 above 24k, cap 5.
       // Reactive (world state), never scheduled.
-      const raidN = Math.min(5, 3 + (pantry > 12000 ? 1 : 0) + (pantry > 24000 ? 1 : 0));
-      const raiders = sorted.slice(0, raidN);
+      // DIFFICULTY CURVE (2026-11-15): later raids bring more teeth, and a
+      // big village draws more (curve raidExtra, strength, raidMax; neutral
+      // = the old 3 / +1 / +1, cap 5).
+      let _living = 0;
+      try { _living = this.npcIds ? this.npcIds().length : (v.roster || []).length; } catch (e) { console.warn('raid living', e); }
+      let _strength = 0;
+      try { _strength = this.curveStrengthRaiders ? this.curveStrengthRaiders(_living) : 0; } catch (e) { console.warn('raid strength', e); }
+      const raidN = Math.min(_cv ? _cv.raidMax : 5, 3 + (pantry > 12000 ? 1 : 0) + (pantry > 24000 ? 1 : 0) + (_cv ? _cv.raidExtra : 0) + _strength);
+      // THE SYSTEM SENDS ITS OWN (difficulty curve raidTopWave, 2026-11-15):
+      // late raids are not only whatever wanders nearest. A share of the
+      // raid's slots comes fresh from the highest wave the village has
+      // unlocked, out of the treeline. 0 early (the old draft exactly).
+      let _fresh = 0;
+      try { _fresh = Math.max(0, Math.min(raidN, Math.round(raidN * (_cv ? (_cv.raidTopWave || 0) : 0)))); } catch (e) { _fresh = 0; }
+      const raiders = sorted.slice(0, raidN - _fresh);
+      if (_fresh > 0) {
+        try {
+          const pool = (this.monsterWavePool ? this.monsterWavePool() : []).filter(d => d && !d.titan && !d.campaign && !d.networkNode);
+          let top = 1;
+          for (const d of pool) top = Math.max(top, d.wave || 1);
+          const cands = pool.filter(d => (d.wave || 1) === top);
+          for (let i = 0; i < _fresh && cands.length; i++) {
+            const mdef = (this.pickByActivity && this.pickByActivity(cands)) || cands[Math.floor(R() * cands.length)];
+            const fm = mdef ? this.spawnWorldMonster(mdef, hx, hy, {}) : null;
+            if (fm) raiders.push(fm);
+          }
+        } catch (e) { console.warn('raid fresh teeth', e); }
+      }
       const mname = (m) => {
         try { return this.monsterDisplayName(m.id) || 'something'; } catch (e) { return 'something'; }
       };
@@ -695,6 +734,71 @@
           this.sayHavenNews(`Nobody met ${this.articlePhrase(mname(m))} — it's still out there at the treeline. It'll gorge every night until it's driven off.`, 'raid');
         }
       }
+      // THROUGH THE HOUSE (Steve 2026-11-15: "a raid can wipe out a whole
+      // village if all the villagers are home and unprepared for a fight").
+      // A raider still standing at the door after the first clash (its
+      // defender fell or fled, or nobody met it) goes on into the houses,
+      // up to the day's carry-on (difficulty-curve.json raidCarryOn; 0
+      // early). It finds the home villagers who were not at the door (the
+      // hurt, the unready) first, then the ones who fell back from the door
+      // into the houses: there is nowhere further to run. Each meeting is a
+      // real fight. Preparation is the answer: a palisade takes one step
+      // off the carry-on, sheltered villagers are behind the barricade, an
+      // armed, healthy defender wins at the door so nothing comes through,
+      // and villagers away are out of reach.
+      const raidBreaches = [];
+      try {
+        const carry = Math.max(0, ((_cv ? _cv.raidCarryOn : 0) | 0) - (palisade ? 1 : 0));
+        if (carry > 0) {
+          const atDoor = new Set(defenders.slice(0, di));
+          const health = v.health || {};
+          const homeNow = () => {
+            let living = null;
+            try { living = new Set(this.npcIds ? this.npcIds() : (v.roster || [])); } catch (e) { living = new Set(v.roster || []); }
+            return (v.roster || []).filter(id => id && id !== this.villagerId && living.has(id) &&
+              !(v.away && v.away[id]) && !(this.isSheltered && this.isSheltered(id)) &&
+              (health[id] === undefined || health[id] > 0));
+          };
+          const startHome = homeNow();
+          // Shielded villagers (tableFacilitate 'shield') are found last here
+          // too: the promise is that the village's fights spend others first.
+          const house = startHome.filter(id => !atDoor.has(id)).concat(startHome.filter(id => atDoor.has(id)))
+            .sort((a, b) => ((_sh[a] ? 1 : 0) - (_sh[b] ? 1 : 0)));
+          for (const m of raiders) {
+            let left = carry;
+            while (left > 0 && house.length) {
+              const wms = this.worldMonsters ? this.worldMonsters() : [];
+              if (!m || (m.hp || 0) <= 0 || wms.indexOf(m) < 0 || m.tx !== hx || m.ty !== hy) break;
+              const stillHome = new Set(homeNow());
+              while (house.length && !stillHome.has(house[0])) house.shift();
+              if (!house.length) break;
+              const vid = house.shift();
+              left--;
+              let rec = null;
+              try { if (this.resolveWildMonsterEncounter) rec = this.resolveWildMonsterEncounter(vid, m, { raid: true, noFlee: true }); } catch (e) { console.warn('raid breach fight', e); }
+              if (rec && rec.outcome) { defenseReport.push({ vid, rec, m }); raidBreaches.push({ vid, outcome: rec.outcome, monsterId: m.id }); }
+              // Still alive and home: another raider may find them later.
+              if (rec && rec.outcome !== 'vDie') house.push(vid);
+            }
+          }
+          if (raidBreaches.length) {
+            this.sayHavenNews(`🐗🏚️ They didn't stop at the door. ${raidBreaches.length === 1 ? 'One of them' : 'They'} came on into the houses, and the people inside had to fight where they slept.`, 'raid');
+          }
+        }
+      } catch (e) { console.warn('raid breach', e); }
+      v.lastRaidBreaches = raidBreaches.length;
+      // RAID TALLY (2026-11-15): what raids cost the village over the run,
+      // read by the scorecard (scripts/scorecard.js collect). Counts only.
+      try {
+        const rs = v.raidStats = v.raidStats || { raids: 0, raiders: 0, breaches: 0, killed: 0, palisade: 0 };
+        rs.raids++; rs.raiders += raiders.length; rs.breaches += raidBreaches.length;
+        rs.killed += defenseReport.filter(r => r.rec && r.rec.outcome === 'vDie').length;
+        if (palisade) rs.palisade++;
+        rs.outcomes = rs.outcomes || {};
+        for (const r of defenseReport) { const o = (r.rec && r.rec.outcome) || 'none'; rs.outcomes[o] = (rs.outcomes[o] || 0) + 1; }
+        rs.defenders = (rs.defenders || 0) + di;
+        rs.unmet = (rs.unmet || 0) + Math.max(0, raiders.length - di);
+      } catch (e) { console.warn('raid tally', e); }
       if (defenseReport.length) {
         try {
           const names = defenseReport.map(r => refName(r.vid));
@@ -836,8 +940,26 @@
           this.state.lingerKeySeq = ((this.state.lingerKeySeq || 0) + 1);
           m.lingerKey = 'ling' + this.state.lingerKeySeq;
         }
+        // WHO IT CAME FOR (Steve 2026-11-15, Q11: "Raiders shouldn't have
+        // knowledge of successor location"): the bearer this siege knows.
+        // Stamped once; a successor is a stranger to it (lingererKnowsBearer).
+        if (m.lingerBearer == null && this.villagerId) m.lingerBearer = this.villagerId;
         return m.lingerKey;
       } catch (e) { console.warn('lingerKeyFor', e); return null; }
+    },
+
+    // lingererKnowsBearer(m): does this lingering raider know the current
+    // bearer? A siege knows the bearer it was raised against (and one it
+    // has fought since). After that bearer dies the raid goes on (it
+    // holds the treeline, gorges, can be drafted by the next raid), but it
+    // has no fresh knowledge of where the successor is: it does not hunt
+    // the new bearer on the Haven grid (game.js monsterTurn).
+    lingererKnowsBearer(m) {
+      try {
+        if (!m || !m.lingering || m.titan) return true;
+        if (m.lingerBearer == null) return true;
+        return m.lingerBearer === this.villagerId;
+      } catch (e) { console.warn('lingererKnowsBearer', e); return true; }
     },
 
     lingeringRaiders() {

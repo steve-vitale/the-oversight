@@ -685,6 +685,13 @@
         let peak = 0, L = null;
         try { L = (typeof this.villageLadder === 'function') ? this.villageLadder() : null; peak = (L && (L.peakStage | 0)) || 0; } catch (e) {}
         if (peak < 2) return { ok: false, why: 'stage-short', peak };
+        // WIN DAY FLOOR (table.js winDayFloorOk; PROGRESSION.md settled law
+        // 2026-10-10 "A strong run should win around day 90-115"): the
+        // cash-out ends the run as won, so it waits for day 90 like the
+        // Table does. Before, a Regional village could cash out on day ~40.
+        if (typeof this.winDayFloorOk === 'function' && !this.winDayFloorOk()) {
+          return { ok: false, why: 'day-floor', peak, day: ((this.state && this.state.scholar && this.state.scholar.day) || 0) };
+        }
         // 1. Bank the climb (capped at the read side: at most 6 toward the
         // next village's Village stage).
         const banked = this.ladderBankPoints('cashout');

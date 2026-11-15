@@ -1,0 +1,88 @@
+{
+  "_comment": "THE DIFFICULTY CURVE (Steve 2026-11-15: 'Tuning should make it so it's progressively more difficult to survive. Winning should be tough'; 'Early survival should be easier'; 'we are tuning for village deaths not bearer deaths'; 'The game should last 80-120 days on average. Tune using that'). One curve for the survival pressure levers, read by difficultyCurve.js. Each key is linearly interpolated between the keyframes by game day and held flat after the last one. Neutral values (the pre-curve game) are: raidChance 0.18, raidCooldown 7, raidExtra 0, raidMax 5, raidCarryOn 0, strengthWeight 0, monsterCapAdd 0, alienEncounter 1, production 1, raidTopWave 0, raidGorge 1. Overtime (titans.json _overtime) still stacks on top after day 90. Every lever change is recorded in docs/SURVIVAL-LEVERS.md.",
+  "enabled": true,
+  "keyframes": [
+    {
+      "day": 1,
+      "raidChance": 0.06,
+      "raidCooldown": 10,
+      "raidExtra": 0,
+      "raidMax": 5,
+      "raidCarryOn": 0,
+      "strengthWeight": 0,
+      "monsterCapAdd": -1,
+      "alienEncounter": 0.5,
+      "production": 1.1,
+      "raidTopWave": 0,
+      "raidGorge": 1
+    },
+    {
+      "day": 21,
+      "raidChance": 0.18,
+      "raidCooldown": 7,
+      "raidExtra": 0,
+      "raidMax": 5,
+      "raidCarryOn": 0,
+      "strengthWeight": 0,
+      "monsterCapAdd": 0,
+      "alienEncounter": 1,
+      "production": 1,
+      "raidTopWave": 0,
+      "raidGorge": 1
+    },
+    {
+      "day": 45,
+      "raidChance": 0.3,
+      "raidCooldown": 6,
+      "raidExtra": 1,
+      "raidMax": 7,
+      "raidCarryOn": 1,
+      "strengthWeight": 0.5,
+      "monsterCapAdd": 1,
+      "alienEncounter": 1.2,
+      "production": 0.92,
+      "raidTopWave": 0.2,
+      "raidGorge": 1.5
+    },
+    {
+      "day": 70,
+      "raidChance": 0.4,
+      "raidCooldown": 5,
+      "raidExtra": 1,
+      "raidMax": 9,
+      "raidCarryOn": 2,
+      "strengthWeight": 1,
+      "monsterCapAdd": 2,
+      "alienEncounter": 1.4,
+      "production": 0.85,
+      "raidTopWave": 0.4,
+      "raidGorge": 2.5
+    },
+    {
+      "day": 90,
+      "raidChance": 0.45,
+      "raidCooldown": 4,
+      "raidExtra": 2,
+      "raidMax": 10,
+      "raidCarryOn": 3,
+      "strengthWeight": 1,
+      "monsterCapAdd": 2,
+      "alienEncounter": 1.5,
+      "production": 0.8,
+      "raidTopWave": 0.6,
+      "raidGorge": 3
+    }
+  ],
+  "strength": {
+    "_comment": "Village strength draws teeth: extra raiders = floor(max(0, living villagers - base) / per) * strengthWeight (rounded down).",
+    "base": 5,
+    "per": 4
+  },
+  "integerKeys": [
+    "raidCooldown",
+    "raidExtra",
+    "raidMax",
+    "raidCarryOn",
+    "monsterCapAdd"
+  ]
+}

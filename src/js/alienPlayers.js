@@ -349,6 +349,9 @@
       // Rival due: 15%. This is its own pool — not competing with monsters.
       var roll = Math.random();
       var chance = dueRival ? 0.15 : 0.08;
+      // DIFFICULTY CURVE (2026-11-15): fewer strangers early, more late
+      // (difficulty-curve.json 'alienEncounter'; 1 = the old rate).
+      try { if (this.curveValue) chance *= Math.max(0, this.curveValue('alienEncounter', 1)); } catch (e) { console.warn('[curve] alien', e); }
       if (roll >= chance) return null;
 
       var chosen = null;

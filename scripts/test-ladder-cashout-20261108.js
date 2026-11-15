@@ -83,8 +83,17 @@ const K = require('./godpath/lib'), T = K.reporter('ladder-cashout-20261108');
   G.ladderTick(); // records the peak (2) and fires the stage beats
   T.ok('peak recorded as Regional', G.villageLadder().peakStage === 2);
   says.length = 0;
+  // WIN DAY FLOOR (2026-11-15): the cash-out ends the run as won, so it
+  // waits for day 90 like the Table. Before the floor it refuses and the
+  // run goes on; on day 90 the same village cashes out.
+  const _cashDay = G.state.scholar.day;
+  G.state.scholar.day = 41;
   r = G.ladderCashOut();
-  T.ok('cash-out succeeds at Regional peak', r && r.ok && r.kind === 'respected-village' && r.banked === 26 && r.peak === 2);
+  T.ok('cash-out refused before day 90 (day-floor)', r && !r.ok && r.why === 'day-floor' && !G.over && !G.won);
+  T.ok('refused-by-floor cash-out banks nothing', !meta().ladderBank);
+  G.state.scholar.day = Math.max(90, _cashDay);
+  r = G.ladderCashOut();
+  T.ok('cash-out succeeds at Regional peak',r && r.ok && r.kind === 'respected-village' && r.banked === 26 && r.peak === 2);
   T.ok('cash-out ends the run, won', G.over === true && G.won === true);
   T.ok('cash-out records the cashed-out marker', pg.ladderCashedOut && pg.ladderCashedOut.peak === 2 && pg.ladderCashedOut.banked === 26);
   const st = meta();

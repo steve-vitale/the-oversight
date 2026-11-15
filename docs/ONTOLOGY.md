@@ -535,6 +535,18 @@ One-tap preloaded scenarios for the debug panel. Testing only.
 
 **Consumes:** (none documented)
 
+### difficultyCurve (`difficultyCurve.js`)
+THE DIFFICULTY CURVE (Steve 2026-11-15: "Tuning should make it so it's progressively more difficult to survive. Winning should be tough"; "Early survival should be easier"; "we are tuning for village deaths not bearer deaths"; "The game should last 80-120 days on average"). One data-driven curve (src/data/difficulty-curve.json) for the survival-pressure levers: raid chance, cooldown, size, the unprepared-home carry-on, village-strength teeth, the roaming monster cap, alien-player encounter rate and villager food production. Values interpolate linearly between day keyframes and hold after the last. Overtime (overtime.js) still stacks on top after day 90.
+
+**Provides:** curveAt(day?) -> {raidChance, raidCooldown, raidExtra, raidMax, raidCarryOn, strengthWeight, monsterCapAdd, alienEncounter, production}, curveValue(key, fallback) -> the current day's value for one lever, curveStrengthRaiders(living) -> extra raiders drawn by a strong village
+
+**Rules:**
+- neutral_when_missing: no data file, enabled:false or a missing key returns the pre-curve value (code: curveAt NEUTRAL)
+- one_curve: every survival-pressure lever reads this one table, not a scattered constant (code: havenGrowth.js havenRaidTick, game.js villagerMealDay, alienPlayers.js apRollEncounter, the worldMonsterCap wrap here)
+- monotone_pressure: the shipped keyframes never ease pressure later in the run (code: src/data/difficulty-curve.json keyframes; proven by scripts/godpath/test-difficulty-curve.js)
+
+**Consumes:** Game.data.difficultyCurve, state.scholar.day, worldMonsterCap() (wrapped: + monsterCapAdd, never below 1)
+
 ### drama (`drama.js`)
 Drama overlay — loosely-bound animation layer for emphasis.
 
@@ -1078,7 +1090,7 @@ Persistent grave markers at the Haven fire. Every villager burial raises a marke
 ### havenGrowth (`havenGrowth.js`)
 Haven growth milestones — the 12→24 population ladder (PROGRESSION.md §10, Steve 2026-10-10). Resource-based, System-announced, never deed-based, never calendar. Each tier visibly improves the Haven and grants real mechanics. The raid system gives the Palisade something to defend against.
 
-**Provides:** havenTier(), havenPopCap(), havenStores(), havenGrowthMeter(), havenGrowthDaily(), havenTierUp(), announceHavenBar(tier), havenNeedGossip(next), havenRaidTick(), lingeringRaiders(), lingerKeyFor(m), answerLingerer(how, targetKey?), lingererSortie(targetKey?), raidPillage(v, kcal), hearthStretch(), granarySpoilBonus(foodState), famineGraceDays()
+**Provides:** havenTier(), havenPopCap(), havenStores(), havenGrowthMeter(), havenGrowthDaily(), havenTierUp(), announceHavenBar(tier), havenNeedGossip(next), havenRaidTick(), lingeringRaiders(), lingerKeyFor(m), lingererKnowsBearer(m), answerLingerer(how, targetKey?), lingererSortie(targetKey?), raidPillage(v, kcal), hearthStretch(), granarySpoilBonus(foodState), famineGraceDays()
 
 **Rules:**
 - resource_based: tiers unlock on stockpile thresholds only (code: havenGrowth.js — havenGrowthDaily checks havenStores() vs HAVEN_TIERS req; no deed, calendar, or knowledge reads anywhere in the tier path)

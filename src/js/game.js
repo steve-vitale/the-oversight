@@ -325,6 +325,9 @@
       // landmarks (wayfarers.js, landmarks.js). Own load: a missing file
       // leaves the road empty and the map unmarked, nothing else.
       try { this.data.earlyVariety = await get('early-variety.json'); } catch (e) { console.warn('[variety] early-variety.json: ' + (e && e.message)); this.data.earlyVariety = null; }
+      // THE DIFFICULTY CURVE (2026-11-15): survival pressure by day
+      // (difficultyCurve.js). A missing file leaves every lever neutral.
+      try { this.data.difficultyCurve = await get('difficulty-curve.json'); } catch (e) { console.warn('[curve] difficulty-curve.json: ' + (e && e.message)); this.data.difficultyCurve = null; }
       try {
         const S = globalThis.Scattering;
         if (S) S.GODPATHS = godpaths;
@@ -21142,7 +21145,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // skipped: the guard exempts opts.raid and the aid path.
       if (!opts.raid && !wViaAid && this.isPostFleeResting && this.isPostFleeResting(vid)) return null;
       let rec = wViaAid ? this.aidFight(vid, mdef, m, { allies: wAllies, allyVids: wAllyVids.slice() }) : null;
-      if (!rec) { wViaAid = false; rec = this.fieldFight(vid, mdef, m, { allies: wAllies, allyVids: wAllyVids }); }
+      // opts.noFlee (2026-11-15): a raider that came on into the houses
+      // corners the people inside; there is nowhere further to run.
+      if (!rec) { wViaAid = false; rec = this.fieldFight(vid, mdef, m, opts.noFlee ? { allies: wAllies, allyVids: wAllyVids, noFlee: true } : { allies: wAllies, allyVids: wAllyVids }); }
       const summary = this.fieldFightSummary(rec, name, mName);
       // RETURN-TO-FIGHT (gap-routing 2026-10-27): a villager who actually
       // fought a living world monster remembers the fight's tile, so the
@@ -24438,6 +24443,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.havenTier && this.havenTier() >= 2) return;
       const m = this.playerMonster();
       if (!m || m.mx === undefined) return;
+      // NO TRAIL TO THE SUCCESSOR (Steve 2026-11-15, Q11): a lingering
+      // raider holds the treeline against the bearer it came for; a new
+      // bearer is a stranger to it and is not hunted on the Haven grid.
+      // The raid itself goes on (gorge, next raid's draft, a chosen fight).
+      if (m.lingering && this.lingererKnowsBearer && !this.lingererKnowsBearer(m)) return;
       const px = s.mx ?? 4, py = s.my ?? 4;
       const mDist = Math.max(Math.abs(px - m.mx), Math.abs(py - m.my));
       // GLASSWING TRAP TRIGGER (Steve 2026-10-05): when it spots you (within 5),
@@ -32332,7 +32342,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // actually resolves) — NOT production. Folding it into produced
       // double-counted it against gives in the freeloader's actual, AND
       // conjured real pantry food via the surplus path below.
-      const produced = this.villagerDayProduction(person, vid, v);
+      // DIFFICULTY CURVE (2026-11-15): the land yields a little more early
+      // and less as the run wears on (difficulty-curve.json 'production').
+      let _curveProd = 1;
+      try { _curveProd = this.curveValue ? this.curveValue('production', 1) : 1; } catch (e) { console.warn('[curve] production', e); }
+      const produced = this.villagerDayProduction(person, vid, v) * _curveProd;
       // CONTRIBUTION LEDGER (grit): what they actually brought today, and what
       // was expected of them. The freeloader pipeline reads the rolling window.
       v.contribLog = v.contribLog || {};
@@ -47837,6 +47851,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 // to maxHp only when o.hp is not finite (never NaN).
                 const _preHp = (o.hp != null && isFinite(o.hp)) ? o.hp : (o.maxHp || 1);
                 o.hp = Math.max(1, Math.min(_preHp, (standing[0] && standing[0].hp) || 1));
+                // Q11 (2026-11-15): it knows the bearer it just fought; if
+                // that bearer died here, the successor is a stranger to it.
+                if (_fightBearer) o.lingerBearer = _fightBearer;
                 try {
                   const vv = this.state.village || {};
                   o.tx = (vv.px !== undefined && vv.px !== null) ? vv.px : 4;
