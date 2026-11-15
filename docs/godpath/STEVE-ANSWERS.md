@@ -387,3 +387,23 @@ Steve, verbatim (chat, 2026-11-15):
 - Average run length target: 80-120 days. Tuning uses it.
 - Each progression stage must bring new objectives, gameplay and monsters,
   not just an announcement.
+
+## 2026-11-15 — tune for village deaths, not bearer deaths
+
+Steve, verbatim (chat, 2026-11-15):
+
+> "But also we are tuning for village deaths not bearer deaths. I'm fine
+> with someone having an early accident and losing their original
+> character. But it should still be difficult to get a village to the end.
+> Even though some endings are basically just that you survived, barely. No
+> winning planet or people back, no intergalactic standing. Just sad winners
+> of a messed up game."
+
+### What follows directly
+
+- The survival target is the village, not the bearer. Losing the first
+  bearer early is acceptable; the scorecard's "first bearer alive at day
+  60 >= 70%" row is retired as a target (kept as context only).
+- Getting a village to the end should be difficult.
+- Some endings are bare survival: no planet won, no people back, no
+  standing. "Sad winners of a messed up game" is a real, intended ending.
