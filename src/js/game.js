@@ -16951,6 +16951,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         type: w.type || 'melee',
         range: w.range || 1,
         ammo: w.ammo || null,
+        // the strike's resistance lookup reads this; without it every weapon
+        // resolved as physical and Searcaster's energy type never applied.
+        damageType: w.damageType || 'physical',
         unarmed: false,
         itemId: wslot.itemId || null,
         item: wslot, // the equipped instance (alien reveal flags live here)
@@ -37883,7 +37886,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!isHuman) {
         const mid = t.monsterId || (t.mdef && t.mdef.id);
         const mdef = (this.data.monsters || []).find(m => m.id === mid) || {};
-        const wType = (w.weapon && w.weapon.damageType) || 'physical';
+        const wType = w.damageType || 'physical';
         // KNOWLEDGE-GATED: the armor/resist callouts use the same gated phrasing
         // as strike lines (encShortLabel post-naming, descriptor before) — the
         // true name is never free, even mid-fight.
@@ -40583,7 +40586,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // cooldown; all narration is honest (never silent).
     // VILLAGER COUNTER PARITY (Steve 2026-10-13): no NPC advantage — these
     // are the same effects the player gets, with the same limits.
+    // Telemetry: one 'villager_ability_use' per ability actually used. This
+    // used to emit ability_granted{id:'villager_use'} on every call, before
+    // any ability was chosen, which inflated grant counts about threefold.
     tbVillagerAbility(v) {
+      const used = Game.tbVillagerAbilityCast.call(this, v);
+      if (used) {
+        try { if (this.tele) this.tele('villager_ability_use', { who: v.villagerId }); }
+        catch (e) { console.warn('[tele] villager_ability_use', e && e.message); }
+      }
+      return used;
+    },
+    tbVillagerAbilityCast(v) {
       const f = this.tbfight;
       if (!f || !v.villagerId || !this.npcHasAbility) return false;
       const vid = v.villagerId;
@@ -40605,7 +40619,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return { m: best, d: bestD };
       };
       const mname = (m) => { try { return this.encSubject ? this.encSubject(m) : (m.name || 'it'); } catch (e) { return m.name || 'it'; } };
-      try { if (this.tele) this.tele('ability_granted', { id: 'villager_use', who: vid }); } catch (e) {}
 
       // SCREAM CHEESE: 1/day. Stuns all non-elder monsters. Trigger: any live
       // monster, and the fight isn't already won. Mirrors tbPlayerScream.
