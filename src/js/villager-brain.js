@@ -112,6 +112,16 @@
   function pushLog(self, entry) {
     var br = ensure(self);
     if (!br) return entry;
+    // The per-candidate scoring detail is ~90% of an entry (400 entries
+    // reached ~3 MB of a ~4 MB state by day 60, against a ~5 MB browser
+    // save quota). Nothing in the game reads it: keep it on the live entry
+    // for in-run readers, but non-enumerable, so saves and state hashes
+    // skip it. A reloaded log keeps every field the game acts on.
+    if (entry && entry.candidates !== undefined) {
+      var cands = entry.candidates;
+      delete entry.candidates;
+      Object.defineProperty(entry, 'candidates', { value: cands, enumerable: false, writable: true, configurable: true });
+    }
     br.logs.push(entry);
     if (br.logs.length > LOG_CAP) br.logs.splice(0, br.logs.length - LOG_CAP);
     return entry;
