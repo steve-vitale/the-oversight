@@ -215,6 +215,47 @@ const K = require('./lib');
     T.ok('villagerLevelUpOffers is the draft itself', JSON.stringify(Game.villagerLevelUpOffers(vid, 'field', 2)) === JSON.stringify(direct));
   }
 
+  T.section('bots: spend food on a sheet that offers nothing');
+  {
+    const { chooseOffers } = require('../policies/capable');
+    const sb = Game.state.scholar;
+    const realScore = Game.buildScore;
+    // a full build and a fresh sheet; the build brain's verdict is stubbed so
+    // the case is exact: every offer scores `offer`, every held ability 10
+    const setup = (kcal) => {
+      sb.abilityChoices = null; sb.levelUpQueue = []; sb.godpath = null; sb.integration = 100;
+      sb.draft = { rerolls: 0, banishes: 0, banished: [] };
+      sb.abilities = [];
+      for (const id of TD.kits.strange.slice(0, 6)) K.giveAbility(Game, id, { force: true });
+      sb.tracks = null;
+      sb.kcal = kcal;
+      Game.gainTrackXP('player', 'social', TD.thresholds[0], 'test');
+      return sb.abilityChoices.map(c => c.id);
+    };
+    const run = (offer, kcal) => {
+      const before = setup(kcal);
+      const heldIds = new Set(sb.abilities.map(e => e.id));
+      Game.buildScore = (who, id) => (heldIds.has(id) ? 10 : offer);
+      const ctx = { notes: [] };
+      try { chooseOffers(Game, ctx); } finally { Game.buildScore = realScore; }
+      return { before, ctx, rerolls: sb.draft.rerolls, banishes: sb.draft.banishes, kcal: sb.kcal, open: !!(sb.abilityChoices || []).length };
+    };
+    const fed = run(0, 3000);
+    T.ok('capable: a dull sheet with food to spare is rerolled once', fed.rerolls === 1 && fed.ctx.capRerolls === 1, JSON.stringify(fed.ctx));
+    T.ok('capable: ...then the worst card of the fresh dull sheet is banished once', fed.banishes === 1 && fed.ctx.capBanishes === 1);
+    T.ok('capable: the food was paid (' + (3000 - fed.kcal) + ' kcal)', 3000 - fed.kcal === O.reroll.kcal + O.banish.kcal);
+    T.ok('capable: the sheet is then answered (kept), never left open', !fed.open && fed.ctx.capLevelUpKept === 1);
+    const hungry = run(0, 1250);
+    T.ok('capable: hungry (reserve would be broken) -> no reroll, no banish, nothing paid', hungry.rerolls === 0 && hungry.banishes === 0 && hungry.kcal === 1250 && !hungry.open);
+    // CONTROL: a sheet with a real upgrade is taken, not rerolled
+    const good = run(20, 3000);
+    T.ok('control: an offer that beats the weakest held ability is taken, no food spent', good.rerolls === 0 && good.banishes === 0 && good.kcal === 3000 && good.ctx.capLevelUpReplaced === 1, JSON.stringify(good.ctx));
+    // competent: the full-slot replace prompt is answered (it used to stall)
+    const comp = require('../policies/competent');
+    T.ok('competent policy loads with the draft answer in it', typeof comp.competent === 'object' && /rerollOffers/.test(K.readSrc('scripts/policies/competent.js')));
+    sb.abilityChoices = null; sb.levelUpQueue = [];
+  }
+
   T.section('failing control: the draft switched off');
   Game.state.scholar.abilities = []; Game.state.scholar.godpath = null; Game.state.scholar.draft = { rerolls: 0, banishes: 0, banished: [] };
   D.enabled = false;

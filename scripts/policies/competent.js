@@ -3578,10 +3578,35 @@ const competent = {
     try {
       const ch = (Game.state.scholar || {}).abilityChoices;
       if (ch && ch.length && Game.chooseAbility) {
-        Game.chooseAbility(ch[0].id);
+        // THE REAL DRAFT (2026-11-14): a level-up sheet with FULL slots asks
+        // what the pick replaces; the bare chooseAbility(first) below was
+        // refused there and the sheet sat open for the rest of the run,
+        // blocking every later level-up. Answer it with the game's own swap
+        // rule (buildDecide, the villagers' brain): swap when an offer beats
+        // the weakest held ability, otherwise — with food comfortably above
+        // reserve (half the stomach, at least 1200 kcal left after paying)
+        // — pay for ONE reroll and judge the fresh sheet, then keep.
+        const sc = Game.state.scholar || {};
+        const lvlUp = !!(Game.isLevelUpSheet && Game.isLevelUpSheet());
+        const full = (sc.abilities || []).length >= (Game.abilitySlots ? Game.abilitySlots() : 6);
+        if (lvlUp && full && typeof Game.buildDecide === 'function' && Game.keepAbilities) {
+          let d = Game.buildDecide('player', ch.map(c => c.id));
+          if (d.keep && Game.rerollOffers && Game.draftStatus) {
+            const st = Game.draftStatus().reroll;
+            const reserve = Math.max(1200, (Game.kcalCap ? Game.kcalCap() : 3000) * 0.5);
+            if (st.ok && (sc.kcal || 0) - st.kcal >= reserve && Game.rerollOffers()) {
+              ctx.rerolledOffers = (ctx.rerolledOffers || 0) + 1;
+              d = Game.buildDecide('player', (sc.abilityChoices || []).map(c => c.id));
+            }
+          }
+          if (d.pick && d.replace) { Game.chooseAbility(d.pick, d.replace); ctx.replacedAbility = (ctx.replacedAbility || 0) + 1; }
+          else { Game.keepAbilities(); ctx.keptAbilities = (ctx.keptAbilities || 0) + 1; }
+        } else {
+          Game.chooseAbility(ch[0].id);
+        }
         ctx.choseAbility = (ctx.choseAbility || 0) + 1;
       }
-    } catch (e) {}
+    } catch (e) { ctx.notes && ctx.notes.push('competent offer: ' + e.message); }
     const known = Object.keys((Game.state.codex || {}).plants || {}).length;
     ctx.knownPlants = known;
     // KEEP YOUR WORD, EVENING PASS (journey landing r20): promises made
