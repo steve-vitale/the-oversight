@@ -35,13 +35,22 @@ function ok(name, cond, detail) {
 // Cursor's dawn scorer adds DUTY water ads (3.0-5.5+) that win 60/291 picks
 // over light lottery draws while the cistern sits under 2 days' water, so
 // villagers fetch water all morning and eat at dusk. Tolerance stays ±25%.
+// Re-pinned 2026-11-14 (contests on meters, plan Phase 4): WATER 187 -> 198,
+// EAT 59 -> 65, VISIT 10 -> 8, FORAGE 2 -> 1. The design changed on purpose:
+// the competent bearer now plays its contests through
+// scripts/policies/contest-play.js instead of "option 0" and answers the
+// crisis choice beats, so the bearer's own days 14-30 differ and the
+// village's errand draw moves with them. Measured on the changed tree,
+// bit-identical across two re-runs of person-trust-panel-20261108.js; the
+// unchanged tree on the same machine read WATER 198, EAT 59, VISIT 11,
+// FORAGE 2. Tolerance stays +-25%; nothing else in this test moved.
 const BASELINE = {
   seed: 84101,
   days: 30,
   maxTrust: 56,
   entries: 48,
   trustedOpen: 5,
-  kinds: { LEAVE: 2, WATER: 187, EAT: 59, VISIT: 10, FORAGE: 2, SEEK: 19, HAUL: 0 },
+  kinds: { LEAVE: 2, WATER: 198, EAT: 65, VISIT: 8, FORAGE: 1, SEEK: 19, HAUL: 0 },
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];
 const TOLERANCE = 0.25; // ±25% of baseline count; zero-baseline allows +2 absolute
