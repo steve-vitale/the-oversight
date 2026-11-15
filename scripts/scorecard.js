@@ -75,6 +75,7 @@ function collect(Game) {
   read('day', () => s.day || 0);
   // The village at the end (context for the village-survival rows).
   read('lossKind', () => { const v = (Game.state || {}).village || {}; return Game.villageLost ? (v.scattered ? 'scattered' : v.extinct ? 'extinct' : 'no-successor') : null; });
+  read('runEnd', () => (Game.runEndReason ? Game.runEndReason() : null));
   read('villagersAlive',() => (Game.npcIds ? Game.npcIds().length : null));
   read('havenTier', () => (Game.havenTier ? Game.havenTier() : null));
   read('raidStats', () => { const r = ((Game.state || {}).village || {}).raidStats; return r ? Object.assign({}, r) : null; });
