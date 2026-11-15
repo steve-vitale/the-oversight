@@ -68,6 +68,24 @@ becoming.
    | 25 | 2 | An **action**, usable like a skill or ability, built from its pool:<br>• **Resolve → Steady:** clear fear or stun on yourself once per fight<br>• **Anchor → Hold:** can't be forced to move, and your flee can't be cut off<br>• **Quiet luck → Lucky Break:** turn one miss into a hit, or re-roll one contest roll |
    | 50 | 3 | **Evolution:** pick 1 of 3 enhancements, or its secret evolution (5 keepsakes have one) |
 
+   **As built (2026-11-14, `src/data/keepsakes.json` + `src/js/keepsakes.js`):**
+   - **Nine lanes**, assigned per item in data. Each has an L1 passive, an L2
+     once-per-fight action and an L3 evolution (the action twice a fight, free):
+     resolve → Steady · anchor → Hold · quiet luck → Lucky Break (now also turns
+     the next blow aside) · hearth → Pass the Cup · steady hands → Patch ·
+     voice → Call It · wayfinding → Find the Gap · vigil → Stand In ·
+     promise → Come For You.
+   - **Bond follows play.** A deed on the keepsake's lane adds +1, at most once
+     per keepsake every 3 days. Worn-day growth is unchanged. Passive wearer:
+     L1 day 10, L2 day 25, L3 day 50. Engaged wearer: about day 8 / 19 / 38.
+   - **The mantle passes it on.** The successor's own worn keepsakes take 40%
+     of the dead bearer's keepsake bonds, deepest to deepest. The keepsakes
+     themselves stay buried.
+   - **Villagers too.** They wear and grow their own (bond on the person), use
+     the L2 action on their turn, and take the same blow effects in both fight
+     engines. In field fights, which have no turns, an L2 keepsake halves the
+     first blow once per fight.
+
 3. **The bigger structure: the thread home.**
    - Keepsakes belong to your real relatives.
    - When that relative was **Taken** on day zero, the keepsake's place and

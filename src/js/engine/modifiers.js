@@ -207,12 +207,19 @@
     hearth_song: [{ target: 'rest.energy', op: 'multiply', value: 1.2 }],
     mothers_compass: [{ target: 'trust.gain_mult', op: 'multiply', value: 1.3 }],
     harvest_memory: [{ target: 'forage.gift_chance', op: 'add', value: 0.05 }],
-    // NOT WIRED (needs Steve; see scripts/test-relic-mod-map-20261014.js):
-    //   forest_scent  — "monster detection -8%", but monster.detect_chance is
-    //                   the PLAYER spotting monsters; copying it would hurt.
-    //   blood_bonded  — abilityHook grant; no hook reads it.
-    //   path_attuned  — ability.kcal_cost; nothing reads that target.
-    //   veterans_edge — buildaround.charge_rate; nothing reads that target.
+    // forest_scent (2026-11-14): its card says monsters notice you less, but
+    // its data pointed at monster.detect_chance (the PLAYER spotting
+    // monsters). Retargeted in data to monster.hear_mult, the live "they
+    // hear you" reader (game.js), the same lever quiet_soles uses.
+    forest_scent: [{ target: 'monster.hear_mult', op: 'multiply', value: 0.92 }],
+    // RETIRED from data (2026-11-14): blood_bonded, path_attuned and
+    // veterans_edge had no reader anywhere and each changed abilities from
+    // gear (Steve: "Gear changing abilities should be one of our least
+    // frequent levers"). An old save that chose one keeps the id; it does
+    // nothing, as before.
+    // KEEPSAKE LANE EVOLUTIONS (evo_*, class keepsake_evolution): read by
+    // keepsakes.js keepsakeEvolved (the L2 action twice a fight, free) —
+    // a hook, not a modifier, like resolve and anchor below.
     // resolve (morale.break_immunity): once/day ignore starvation health damage — game.js
     // anchor (despair.anchor): hold at 1 HP once/30 days — game.js
   };

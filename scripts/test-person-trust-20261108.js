@@ -35,13 +35,22 @@ function ok(name, cond, detail) {
 // Cursor's dawn scorer adds DUTY water ads (3.0-5.5+) that win 60/291 picks
 // over light lottery draws while the cistern sits under 2 days' water, so
 // villagers fetch water all morning and eat at dusk. Tolerance stays ±25%.
+// Re-pinned 2026-11-14 (keepsake lane, design changed on purpose): villagers
+// now grow their worn keepsakes (+1/day and by deed) and the bearer's grow
+// by deed, so from about day 8-10 keepsake L1 effects exist in this 30-day
+// seeded run and it diverges from the old one. Measured panel, identical
+// across four re-runs: WATER 187 -> 221, EAT 59 -> 51, VISIT 10 -> 9,
+// FORAGE 2 -> 1, maxTrust 56 -> 61, entries 48 -> 65. Only FORAGE (a count
+// of 2) left the old ±25% bar; with the daily villager growth and the deed
+// bond both switched off the old panel reproduces exactly. Tolerance stays
+// ±25%. Honest rebaseline, not a loosened assertion.
 const BASELINE = {
   seed: 84101,
   days: 30,
-  maxTrust: 56,
-  entries: 48,
+  maxTrust: 61,
+  entries: 65,
   trustedOpen: 5,
-  kinds: { LEAVE: 2, WATER: 187, EAT: 59, VISIT: 10, FORAGE: 2, SEEK: 19, HAUL: 0 },
+  kinds: { LEAVE: 2, WATER: 221, EAT: 51, VISIT: 9, FORAGE: 1, SEEK: 19, HAUL: 0 },
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];
 const TOLERANCE = 0.25; // ±25% of baseline count; zero-baseline allows +2 absolute

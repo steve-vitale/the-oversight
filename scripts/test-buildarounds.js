@@ -171,8 +171,11 @@ ok(gameSrc.includes('SYNERGY WITNESSED'), 'synergy announcements name paths');
 // 13. Relic enhancements (semantic gear)
 console.log('\n13. Semantic gear (relic enhancements):');
 const relics = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/relicEnhancements.json'), 'utf8'));
+// 2026-11-14 (design changed on purpose): these three were offerable but
+// nothing read them, so their cards lied. Retired from data rather than
+// left as dead content; the check now guards against their return unwired.
 for (const rid of ['blood_bonded','path_attuned','veterans_edge']) {
-  ok(!!relics.find(r => r.id === rid), `${rid} enhancement exists`);
+  ok(!relics.find(r => r.id === rid), `${rid} enhancement retired (it had no reader)`);
 }
 
 console.log(`\n=== ${pass} passed, ${fail} failed ===`);

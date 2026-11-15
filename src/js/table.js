@@ -1782,6 +1782,16 @@
         const kin = ((m.kin && m.kin.name) || 'them').split(' ')[0];
         lines.push(`${first(m.id)} sees ${kin} across the table, and the dinner stops, and nobody minds.`);
       }
+      // YOUR OWN (keepsakes.js keepsakeTakenKin, 2026-11-14): the people the
+      // bearer's keepsakes belong to come home by name — the thread home,
+      // closed. Only keepsakes whose memory has opened (L1+) speak: an
+      // unopened one never told you whose it was.
+      try {
+        const mine = (typeof this.keepsakeTakenKin === 'function') ? this.keepsakeTakenKin().filter(k => k.level >= 1) : [];
+        for (const k of mine.sort((a, b) => b.bond - a.bond).slice(0, 2)) {
+          lines.push(`And ${k.name}. Your ${k.relation}. You have had the ${k.itemName} against your skin since the Scattering; you put it in their hand, and it is only a thing again. It did its work.`);
+        }
+      } catch (e) { console.warn('[table] hosts keepsake kin', e); }
       if (branch === 'dark') {
         lines.push('THE NEW NETWORK — you take the broadcaster\'s chair. The Taken come home, but the cameras turn around: the galaxy is your audience now, and it eats what humans feed it. You became the thing you killed. You like the view.');
       } else {
