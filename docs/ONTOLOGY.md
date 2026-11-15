@@ -627,7 +627,7 @@ State factories, versioned save/load. Village / scholars / Codex / run are indep
 ### triggers (`engine/triggers.js`)
 The trigger bus (build engine phase 2). One place where build pieces react to what just happened. Game code emits events from the real combat/food/day sites; data entries (abilities, synergies, evolutions, weapons, and anything another module registers as a source) declare triggers [{on, if, do}] that the bus evaluates for every holder in scope — the player AND villagers, through the same code. Code modules (buildarounds) subscribe with on().
 
-**Provides:** emit(game, event, ctx)            (code: T.emit), on(event, handler)                (code: T.on), registerSource(name, fn)          (code: T.registerSource), holderOf(game, x)                 (code: T.holderOf), holds(game, holderId, abilityId)  (code: T.holds), entriesFor(game, listener)        (code: T.entriesFor)
+**Provides:** emit(game, event, ctx)            (code: T.emit), on(event, handler)                (code: T.on), registerSource(name, fn)          (code: T.registerSource), holderOf(game, x)                 (code: T.holderOf), holds(game, holderId, abilityId)  (code: T.holds), entriesFor(game, listener, event) (code: T.entriesFor)
 
 **Rules:**
 - holder_parity: a trigger fires for whoever holds the piece — the player through hasAbility/activeSynergies, a villager through npcHasAbility/npcSynergies. No player-only gate lives in the bus. (code: entriesFor)

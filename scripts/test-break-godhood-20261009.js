@@ -276,9 +276,14 @@ async function main() {
     const s = Game.state.scholar;
     grant('adrenaline_control', 3); // x1.3^3 = 2.197
     grant('patient_aim');           // x2 round 1
-    s.synergies = ['cornered_fury', 'ringcraft']; // x1.25 x1.3
+    // TRIGGER LAYER (2026-11-14, design change on purpose): cornered_fury
+    // and ringcraft no longer multiply strike damage flat (x1.25, x1.3) —
+    // like every strike synergy they now carry a triggered behaviour
+    // (scripts/godpath/test-triggered-synergies.js). The intended product
+    // is the abilities' own; holding the synergies must add nothing flat.
+    s.synergies = ['cornered_fury', 'ringcraft'];
     const mult = Game.modTarget('combat.strike_damage', 1, { round: 1 });
-    const expected = 2 * Math.pow(1.3, 3) * 1.25 * 1.3;
+    const expected = 2 * Math.pow(1.3, 3);
     assert(Math.abs(mult - expected) < 0.01,
       `T8a: alpha-strike mult is exactly the intended product (got ${mult.toFixed(3)}, want ${expected.toFixed(3)}, seed ${seed})`);
     assert(Number.isFinite(mult) && mult < 50,

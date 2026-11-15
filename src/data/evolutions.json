@@ -460,15 +460,43 @@
    "flavor": "\"THERE it is! The KILLING shape! We KNEW it was in there!\"",
    "needle": {
     "metric": "damage per round",
-    "delta": "+60% strike damage",
+    "delta": "+20% strike damage; a further x1.75 vs targets under 50% HP; +2 movement on each kill (was a flat +60%)",
     "scenario": "combat"
    },
-   "verb": "The gift becomes the hunt itself: +60% strike damage, and prey knows it.",
+   "verb": "The gift becomes the hunt itself: +20% strike damage, strikes on prey below half health land a further x1.75, and every kill hands you 2 steps back.",
    "modifiers": [
     {
-     "target": "combat.strike_damage",
      "op": "multiply",
-     "value": 1.6
+     "target": "combat.strike_damage",
+     "value": 1.2
+    }
+   ],
+   "triggers": [
+    {
+     "on": "onStrike",
+     "if": {
+      "targetHpBelow": 0.5,
+      "targetKind": "foe"
+     },
+     "do": [
+      {
+       "op": "mult",
+       "value": 1.75
+      }
+     ]
+    },
+    {
+     "on": "onKill",
+     "if": {
+      "targetKind": "foe"
+     },
+     "do": [
+      {
+       "op": "move",
+       "tiles": 2
+      }
+     ],
+     "say": "{name}: the kill carries you forward. (+2 steps)"
     }
    ],
    "flags": []
@@ -482,15 +510,33 @@
    "flavor": "\"It DODGES now! The gift DODGES! Teach it to do taxes next!\"",
    "needle": {
     "metric": "damage taken per fight",
-    "delta": "+25% dodge chance",
+    "delta": "+15% dodge; a dodged attacker hesitates 1 round and you gain 1 movement (was a flat +25%)",
     "scenario": "combat"
    },
-   "verb": "The gift learns evasion: +25% dodge chance, and it looks effortless.",
+   "verb": "The gift learns evasion: +15% dodge, and whatever you dodge loses its next attack while you gain a step.",
    "modifiers": [
     {
-     "target": "combat.dodge_chance",
      "op": "add",
-     "value": 0.25
+     "target": "combat.dodge_chance",
+     "value": 0.15
+    }
+   ],
+   "triggers": [
+    {
+     "on": "onDodge",
+     "do": [
+      {
+       "op": "status",
+       "id": "hesitate",
+       "to": "target",
+       "turns": 1,
+       "source": "swinging at where you were"
+      },
+      {
+       "op": "move",
+       "tiles": 1
+      }
+     ]
     }
    ],
    "flags": []
@@ -548,15 +594,33 @@
    "flavor": "\"Oh no. OH NO. The dark one is BLOOMING. Ratings are UP though!\"",
    "needle": {
     "metric": "damage per round + enemy morale",
-    "delta": "+80% strike damage, fear aura",
+    "delta": "+40% strike damage; 50% per strike to frighten the target for 2 rounds (was a flat +80%)",
     "scenario": "combat"
    },
-   "verb": "The dark gift ascends: +80% damage, and enemies feel dread before you strike.",
+   "verb": "The dark gift ascends: +40% damage, and half your strikes land dread first \u2014 the target is afraid for two rounds.",
    "modifiers": [
     {
-     "target": "combat.strike_damage",
      "op": "multiply",
-     "value": 1.8
+     "target": "combat.strike_damage",
+     "value": 1.4
+    }
+   ],
+   "triggers": [
+    {
+     "on": "onStrike",
+     "if": {
+      "targetKind": "foe",
+      "targetLacks": "fear",
+      "chance": 0.5
+     },
+     "do": [
+      {
+       "op": "status",
+       "id": "fear",
+       "to": "target",
+       "source": "dread"
+      }
+     ]
     }
    ],
    "flags": []

@@ -38297,7 +38297,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           continue;
         }
         // STUN (statusEffects engine, Steve 2026-10-07): data-driven.
-        this.applyStatus(m, 'stun', { turns: 1, source: 'your scream', silent: true });
+        this.applyStatus(m, 'stun', { turns: 1, source: 'your scream', silent: true, by: 'p' });
         // UNINTERRUPTIBLE (Steve 2026-10-14): the bulldozer's charge and the
         // highbeam deer's beam can't be fizzled — the body freezes but the
         // attack still comes. Shove still moves them; stun still lands.
@@ -40653,7 +40653,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             v._vScreamedDay = day;
             let n = 0;
             for (const m of targets) {
-              try { this.applyStatus(m, 'stun', { turns: 1, source: v.name + "'s scream", silent: true }); } catch (e) { m.stunned = (m.stunned || 0) + 1; }
+              try { this.applyStatus(m, 'stun', { turns: 1, source: v.name + "'s scream", silent: true, by: v.key }); } catch (e) { m.stunned = (m.stunned || 0) + 1; }
               // UNINTERRUPTIBLE (Steve 2026-10-14): see player scream above.
               if (m.telegraph && !(m.mdef && m.mdef.uninterruptible)) { m.telegraph = null; n++; }
             }

@@ -7,7 +7,7 @@
 //   - registerSource(name, fn)          (code: T.registerSource)
 //   - holderOf(game, x)                 (code: T.holderOf)
 //   - holds(game, holderId, abilityId)  (code: T.holds)
-//   - entriesFor(game, listener)        (code: T.entriesFor)
+//   - entriesFor(game, listener, event) (code: T.entriesFor)
 // rules:
 //   - holder_parity: a trigger fires for whoever holds the piece — the player through hasAbility/activeSynergies, a villager through npcHasAbility/npcSynergies. No player-only gate lives in the bus. (code: entriesFor)
 //   - role_scoped: a trigger fires for the listener that DID the thing (role self) unless it asks for role target / ally / any; onAllyHit defaults to ally. (code: roleOk)
@@ -134,7 +134,12 @@
     };
     indexFor = d;
     index = { a: d.abilities, s: d.synergies, e: evs, n,
-      abilities: pick(d.abilities), synergies: pick(d.synergies), evolutions: pick(evs) };
+      abilities: pick(d.abilities), synergies: pick(d.synergies), evolutions: pick(evs), events: new Set() };
+    // Which events any data entry listens to: an event nobody declares skips
+    // the three data sources outright (tbDamage raises three a blow).
+    for (const m of [index.abilities, index.synergies, index.evolutions]) {
+      for (const def of m.values()) for (const t of def.triggers) if (t && t.on) index.events.add(t.on);
+    }
     return index;
   }
   registerSource('ability', function (game, L) {
@@ -172,9 +177,12 @@
     return (w && Array.isArray(w.triggers) && w.triggers.length) ? [{ id: 'weapon:' + (w.id || w.name), name: w.name || 'weapon', kind: 'weapon', triggers: w.triggers }] : [];
   });
 
-  function entriesFor(game, L) {
+  const DATA_SOURCES = { ability: true, synergy: true, evolution: true };
+  function entriesFor(game, L, event) {
     let out = [];
+    const quiet = event != null && !dataIndex(game).events.has(event);
     for (const src of sources) {
+      if (quiet && DATA_SOURCES[src.name]) continue;
       try { const got = src.fn(game, L); if (got && got.length) out = out.concat(got); }
       catch (e) { fail('source ' + src.name, e); }
     }
@@ -324,6 +332,7 @@
     status(game, d, ctx, L, entry) {
       for (const t of resolveTo(game, d.to, ctx, L)) {
         if (!t.alive) continue;
+        if (d.unique && has(game, t, null, d.id)) continue; // never re-apply to one already carrying it
         const o = { source: d.source || entry.name, by: L.fighter ? L.fighter.key : null };
         if (d.chance != null) o.chance = d.chance;
         if (d.turns != null) o.turns = d.turns;
@@ -424,7 +433,7 @@
       }
       for (const L of listeners(game, event, ctx)) {
         if (!L || !L.id) continue;
-        for (const entry of entriesFor(game, L)) {
+        for (const entry of entriesFor(game, L, event)) {
           for (let i = 0; i < entry.triggers.length; i++) {
             const trig = entry.triggers[i];
             if (!trig || trig.on !== event) continue;
