@@ -1,5 +1,45 @@
 # Survival levers and investigation register
 
+## The difficulty curve (2026-11-15, branch only, measured)
+
+Steve 2026-11-15: "progressively more difficult to survive", "Early survival
+should be easier", "we are tuning for village deaths not bearer deaths".
+One data table, `src/data/difficulty-curve.json` (read by
+`src/js/difficultyCurve.js`), now sets these levers by game day (keyframes
+1/21/45/70/90, linear, flat after 90; neutral when missing or disabled):
+
+| Lever | Read in | Before | Day 1 -> 21 -> 45 -> 70 -> 90 |
+|---|---|---|---|
+| Raid roll when ripe | havenRaidTick | 18% | 6 -> 18 -> 30 -> 40 -> 45% |
+| Raid cooldown | havenRaidTick | 7 d | 10 -> 7 -> 6 -> 5 -> 4 |
+| Extra raiders / raid cap | havenRaidTick | 0 / 5 | 0/5 -> 0/5 -> 1/6 -> 1/7 -> 2/8 |
+| Village-strength raiders | havenRaidTick | none | +1 per 4 living villagers past 5, weight 0 -> 0 -> 0.5 -> 1 -> 1 |
+| Fresh top-wave raiders (share of slots) | havenRaidTick | 0 | 0 -> 0 -> 0.2 -> 0.4 -> 0.6 |
+| Siege gorge per lingerer-night | havenGrowthDaily | x1 | 1 -> 1 -> 1.5 -> 2.5 -> 3 |
+| Carry-on through the houses (no fleeing inside; palisade -1) | havenRaidTick | none | 0 -> 0 -> 1 -> 2 -> 3 |
+| Roaming monster cap | worldMonsterCap wrap | +0 | -1 -> 0 -> +1 -> +2 -> +2 |
+| Stranger (alien) encounter roll | apRollEncounter | x1 | 0.5 -> 1 -> 1.2 -> 1.4 -> 1.5 |
+| Villager daily production | villagerMealDay | x1 | 1.1 -> 1 -> 0.92 -> 0.85 -> 0.8 |
+
+Overtime knobs still stack on top after day 90 (the tier deltas are kept).
+Also on this branch: lingering raiders do not hunt a successor (Q11), and
+`ladderCashOut` waits for day 90.
+
+Measured (64 holdout seeds 190423-190486, base vs candidate, one collector;
+`evidence/2026-11-15/difficulty-curve.md`): villages reaching the end
+reference 97% -> 95%, capable 94% -> 88%, competent 61% -> 44%; villages lost
+0 -> 2, 2 -> 8, 24 -> 36; wins 62 -> 56, 54 -> 44, 24 -> 9; mean ended-run
+length 97.9 -> 95.4, 92.9 -> 97.9, 84.0 -> 79.7; first bearers lost by day 21
+11 -> 7, 10 -> 6, 6 -> 3, but more lost on days 22-60. Community warning:
+reference villagers alive at the end 41 -> 22, villager monster deaths x2.6.
+Sensitivity: raid levers do not lose reference villages even doubled;
+production is a cliff that kills capable villages long before reference ones
+(x0.45 from day 70: capable 16/16 lost, reference 3/16). Reference stays
+above the proposed 35-60% band; the lever that would place it there is a
+design call (population-scaled upkeep, a storage-testing winter, raids on
+the people away working). Unknown: maker/merchant/caregiver, the neutral
+proof refresh, phone receipts for the hidden cash-out button.
+
 ## Real ability draft and track thresholds (2026-11-14, branch only, not shipped)
 
 Progression lever, Steve's ruling for Phase 2 item 3: level-up sheets (player
