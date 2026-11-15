@@ -74,8 +74,9 @@ A kill in a fight the villager started counts the same. Default: it
 counts; one such kill alone does not turn a protective run dark. Lever:
 table.js tableBranch.
 
-**Q11 (2026-11-15, bearer deaths) — What does a raider do after it kills the
-bearer?** A lingering raider is put back at Haven after a lost fight
+**Q11 (2026-11-15, bearer deaths) — ANSWERED 2026-11-15 (STEVE-ANSWERS): raiders
+do not know where the successor is; an unprepared village can still be wiped.**
+Was: What does a raider do after it kills the bearer? A lingering raider is put back at Haven after a lost fight
 (game.js "LINGERERS HOLD THE TREELINE"), so the successor meets it at once:
 on one seed 12 bearers died in 3 days to the same wounded pack, and about
 half of all bearer monster deaths come within a day of the previous one
@@ -95,12 +96,14 @@ Bots that use their verbs always counter it; strike-only play dies 9 of 16
 times. Counter-or-die is the design; the question is whether the warning
 reads. Default: unchanged.
 
-**Q14 (2026-11-15) — Spear vs Focus Group.** With the fire-hardened spear's
+**Q14 (2026-11-15) — WITHDRAWN: Steve, "sounds silly and way too simple"; context to follow.**
+Was: Spear vs Focus Group. With the fire-hardened spear's
 set reaction, simply waiting damages the Focus Group, so a spear-holder
 "being boring" pops its heads instead of making it walk out. Consistent
 with the spear; is that the interaction you want? Default: unchanged.
 
-**Q15 (2026-11-15) — Standing pace.** Since villagers earn deeds for
+**Q15 (2026-11-15) — PARTLY ANSWERED: runs average 80-120 days; each progression brings new objectives, gameplay and monsters. Context owed.**
+Was: Standing pace. Since villagers earn deeds for
 errand foraging, visits and first steps (28162a2ba), one seed reaches
 National Standing by day 24 (75 field XP on master by day 26, 300 now).
 Too fast? Default: unchanged.

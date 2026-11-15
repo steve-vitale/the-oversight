@@ -361,3 +361,29 @@ Steve, verbatim (chat, 2026-11-15):
 - After the system wakes, the bearer has a villager roster: basic build
   and class stats for every other villager, refreshed each time the
   bearer enters the Haven / village building (a snapshot, not live).
+
+## 2026-11-15 — raiders, run length, progressions (answers to OPEN-QUESTIONS Q11-Q15)
+
+Steve, verbatim (chat, 2026-11-15):
+
+> "Raiders shouldn't have knowledge of successor location, but a raid can
+> wipe out a whole village if all the villagers are home and unprepared for
+> a fight etc."
+
+> "Need more context on counter and die warning." (Q13)
+
+> "14 sounds silly and way too simple. Sounds like an over fixation by you
+> but need more context." (Q14)
+
+> "15 need more context of all the progressions. The game should last
+> 80-120 days on average. Tune using that. Make sure each progression is
+> more than just a banner, it's new objectives, gameplay, and monsters."
+
+### What follows directly
+
+- Q11: a raider that kills the bearer does not home in on the successor.
+  Raids themselves stay lethal: an unprepared village at home can be
+  wiped out.
+- Average run length target: 80-120 days. Tuning uses it.
+- Each progression stage must bring new objectives, gameplay and monsters,
+  not just an announcement.
