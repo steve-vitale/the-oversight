@@ -319,6 +319,15 @@ const ACTION_PLAN = {
   'stoke.stoke': (I) => (!I.s._nextStrikes && I.adj.some(m => (m.hp || 0) >= 25) ? 6 : null),
   'coin_guard.coins': (I) => (!I.s._absorb && (I.telegraphed || I.hp < 0.6) ? 6.5 : null),
   'bribe.pay_off': (I) => { const m = I.adj.find(x => !isControlled(x)); return (m && (I.hp < 0.5 || I.mons.length >= 2)) ? { s: 6.5, t: m.key } : null; },
+  // GOD VERBS (2026-11-14): ascended gods and class aspirants (a reduced,
+  // once-a-day form) press their fight verb. Before this no plan existed, so
+  // the bot never pressed a god's combat verb.
+  'god.turn_the_pain': (I) => { const m = I.adj.slice().sort((a, b) => (b.hp || 0) - (a.hp || 0))[0]; return (m && (I.s.fightDamageTaken || 0) >= 30) ? { s: 8, t: m.key } : null; },
+  'god.terms_ambush': (I) => (I.turn <= 1 && I.mons.length >= 2 ? 8 : null),
+  'god.terms_ground': (I) => (I.turn <= 1 && I.mons.length === 1 ? 7.5 : null),
+  'god.no_lies': (I) => (I.n('god.no_lies') < 1 && I.mons.some(m => m.telegraph) ? 6.5 : null),
+  'god.rally_cry': (I) => ((I.f.fighters || []).filter(x => (x.kind === 'villager' || x.kind === 'ally') && x.alive && !x.fled).length >= 1 && I.turn <= 3 ? 7 : null),
+  'god.buy_passage': (I) => (I.outmatched ? 9 : null),
   'animal_ken.calm_beast': (I) => { const m = (I.f.fighters || []).find(x => x && x.alive && !x.fled && x.kind !== 'monster' && x.kind !== 'player' && x.kind !== 'villager' && x.key !== 'p'); return m ? { s: 6, t: m.key } : null; },
 };
 
@@ -329,6 +338,7 @@ const ESCAPE_ACTIONS = {
   'pocket_sand.throw_sand': 1, 'fear_aura.loom': 1, 'intimidating_presence.stare_down': 1,
   'keepsake.hold': 1, // anchor L2: the flee through the edge can't be cut off
   'keepsake.find_the_gap': 1, // wayfinding L2: open ground before the run
+  'god.buy_passage': 1, // the Market God (or its aspirant) pays the monster to leave
   'raise_earth.raise': 1, 'landslide.quake': 1, 'bribe.pay_off': 1, 'blink.blink': 1, 'switcheroo.swap': 1, 'pack_hunt.sic': 1, 'coin_guard.coins': 1,
 };
 function abilityTurn(Game, ctx, st, f, p, mons, extra) {

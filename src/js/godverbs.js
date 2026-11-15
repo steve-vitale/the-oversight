@@ -595,10 +595,80 @@
   }
   function isOurs(fi) { return !!fi && (fi.kind === 'player' || fi.kind === 'villager' || fi.kind === 'ally'); }
   function isFoeF(fi) { return !!fi && (fi.kind === 'monster' || fi.kind === 'hostile'); }
+  // ---------------- the aspirant: godhood felt earlier ----------------
+  // Ascension needs day 80+, four path abilities, the payoff and a deed, so a
+  // god verb used to arrive late and in a minority of runs, and the class the
+  // System recognises at three path abilities granted no verb at all. A
+  // recognised class (godpath.js recognizeClass: the player and villagers
+  // through one function) now holds a REDUCED form of its path's god verb:
+  //   - it wakes once a day: for the whole of the day's first fight (the
+  //     fight verb and its reactive side), or for one use of a day verb;
+  //   - it burns rules.aspirant.costMult (1.5x) the food;
+  //   - an action marked ascendedOnly stays with the god (Name Your Price:
+  //     the market's ledger of markers and audits is a god's burden);
+  //   - everything at contest, army and dawn scale stays with holderGod.
+  // Ascension lifts all of it: holderGod answers first. Nothing here is read
+  // by table*.js.
+  function aspirantRule() {
+    const r = (((gpData() || {}).rules || {}).aspirant) || {};
+    return { costMult: r.costMult > 0 ? r.costMult : 1.5 };
+  }
+  function classRec(who) {
+    try {
+      const GP = S.Godpath;
+      const rec = GP && GP.godpathClass ? GP.godpathClass(who === 'player' || who == null ? 'player' : who) : null;
+      return (rec && !rec.lapsed && rec.god && index().gods[rec.god]) ? rec : null;
+    } catch (e) { warn('classRec', e); return null; }
+  }
+  // aspirantGod(who) -> god id whose reduced verb this recognised, living,
+  // not-yet-ascended holder carries, or null. Makes no claim on the day.
+  function aspirantGod(who) {
+    try {
+      const id = who === 'player' || who == null ? Game.villagerId : who;
+      const person = id && Game.vpOf(id);
+      if (!person || person.id !== id || person.dead) return null;
+      if (holderGod(who)) return null;
+      const rec = classRec(id === Game.villagerId ? 'player' : id);
+      return rec ? rec.god : null;
+    } catch (e) { warn('aspirantGod', e); return null; }
+  }
+  let _fidSeq = 0;
+  function fightId(f) { return f.id != null ? f.id : (f._gvFid || (f._gvFid = 'gv' + (++_fidSeq))); }
+  // aspirantWake(who, f, peek): may the aspirant's verb act now? The first
+  // call of a day claims that day's one waking, for fight f (the whole
+  // fight) or, with no fight, for one use. peek asks without claiming.
+  function aspirantWake(who, f, peek) {
+    const rec = classRec(who);
+    if (!rec) return false;
+    const day = dayKey();
+    if (rec.verbDay === day) return !!(f && rec.verbFight != null && rec.verbFight === fightId(f));
+    if (peek) return true;
+    rec.verbDay = day; rec.verbFight = f ? fightId(f) : null;
+    try {
+      const isP = who === 'player' || who === Game.villagerId;
+      const g = index().gods[rec.god] || {};
+      if (isP) Game.say(`◈ Not a god. Not yet. But ${g.verb || 'the verb'} answers you today: once, and it burns half again the food. (Aspirant of ${g.name || rec.god})`);
+      else Game.say(`◈ ${Game.displayName ? Game.displayName(who) : 'Someone'} is no god yet, but ${g.verb || 'the verb'} answers them today. (Aspirant of ${g.name || rec.god})`);
+    } catch (e) { warn('aspirant say', e); }
+    tele('god_aspirant_wake', { who: (who === 'player' || who === Game.villagerId) ? 'player' : who, god: rec.god, fight: !!f });
+    return true;
+  }
+  // verbTier(who) -> 'god' | 'aspirant' | null.
+  function verbTier(who) { return holderGod(who) ? 'god' : (aspirantGod(who) ? 'aspirant' : null); }
+  function costMultFor(C) {
+    const who = C && (C.isP ? 'player' : C.vid);
+    return (who && verbTier(who) === 'aspirant') ? aspirantRule().costMult : 1;
+  }
   function fighterGod(fi) {
     if (!isOurs(fi) || fi._echoed || (fi.kind !== 'player' && fi.villagerId === Game.villagerId)) return null;
-    if (fi.kind === 'player' || fi.key === 'p') return holderGod('player');
-    return fi.villagerId ? holderGod(fi.villagerId) : null;
+    const who = (fi.kind === 'player' || fi.key === 'p') ? 'player' : (fi.villagerId || null);
+    if (!who) return null;
+    const g = holderGod(who);
+    if (g) return g;
+    const a = aspirantGod(who);
+    if (!a || godPlay(a).aspirantFight === false) return null;
+    const f = Game.tbfight;
+    return (f && !f.over && aspirantWake(who, f)) ? a : null;
   }
   function liveMons(f) { return ((f && f.fighters) || []).filter(m => isFoeF(m) && m.alive && !m.fled); }
   function liveOurs(f) { return ((f && f.fighters) || []).filter(x => isOurs(x) && x.alive && !x.fled); }
@@ -629,6 +699,7 @@
   // ---------------- food ----------------
   function canPay(C, kcal) {
     try {
+      kcal = Math.round(kcal * costMultFor(C)); // an aspirant burns half again
       if (C.isP) { const s = Game.state.scholar; return (s.kcal || 0) >= Math.max(HUNGER_GATE_KCAL, kcal); }
       if (!C.vid) return true; // a foreign blade: their camp feeds them (march upkeep)
       const tier = Game.villageFoodTier ? Game.villageFoodTier() : 'secure';
@@ -639,6 +710,7 @@
   }
   function pay(C, kcal) {
     try {
+      kcal = Math.round(kcal * costMultFor(C));
       if (C.isP) { const s = Game.state.scholar; s.kcal = Math.max(0, (s.kcal || 0) - kcal); return; }
       if (!C.vid) return;
       const n = Game.npcNeeds && Game.npcNeeds(C.vid);
@@ -941,7 +1013,19 @@
   function playerGodAction(actionId) {
     const a = index().actions[actionId];
     if (!a) return null;
-    return holderGod('player') === a.godId ? a : null;
+    if (holderGod('player') === a.godId) return a;
+    if (a.act.ascendedOnly || aspirantGod('player') !== a.godId) return null;
+    const f = Game.tbfight && !Game.tbfight.over ? Game.tbfight : null;
+    if (!aspirantWake('player', a.act.context === 'combat' ? f : null, true)) return null;
+    const mult = aspirantRule().costMult, cost = Object.assign({}, a.act.cost || {});
+    if (cost.kcal) cost.kcal = Math.round(cost.kcal * mult);
+    return { godId: a.godId, aspirant: true, act: Object.assign({}, a.act, { cost, name: a.act.name + ' (aspirant)' }) };
+  }
+  // The day's waking is claimed when the aspirant actually acts.
+  function claimAspirant(a) {
+    if (!a || !a.aspirant) return true;
+    const f = Game.tbfight && !Game.tbfight.over ? Game.tbfight : null;
+    return aspirantWake('player', a.act.context === 'combat' ? f : null);
   }
   function dayKey() { return (Game.state.scholar || {}).day || 0; }
   function playerDayUses() {
@@ -997,6 +1081,7 @@
   function runPlayer(actionId, target) {
     const a = playerGodAction(actionId);
     if (!a) return false;
+    if (a.act.context === 'combat' && !claimAspirant(a)) return false;
     const act = a.act, f = Game.tbfight;
     let r;
     if (act.context === 'combat') {
@@ -1015,6 +1100,7 @@
       if (a.godId === 'voice_of_the_relay' && act.perDay) markPlayerDay(actionId);
       r = impl(target);
       if (r !== false && act.perDay) markPlayerDay(actionId);
+      if (r !== false) claimAspirant(a);
     }
     return r;
   }
@@ -1022,6 +1108,8 @@
   const methods = {
     godPlay(godId) { return godPlay(godId); },
     holderGod(who) { return holderGod(who); },
+    aspirantGod(who) { return aspirantGod(who); },
+    godVerbTier(who) { return verbTier(who); },
     fighterGod(fi) { return fighterGod(fi); },
     isFeastContest(contest) { return isFeastContest(contest); },
     gardenFeastLeanFor(pid, contest) { return gardenFeastLeanFor(pid, contest); },
@@ -1048,7 +1136,7 @@
     voiceReachVillageIds() { return voiceReachVillageIds(); },
     voiceDeliverAllied(day) { return voiceDeliverAllied(day); },
     godActionDef(actionId) {
-      const a = index().actions[actionId];
+      const a = playerGodAction(actionId) || index().actions[actionId];
       if (!a) return null;
       return { ability: { id: 'god', name: godName(a.godId) }, action: a.act };
     },
@@ -1089,10 +1177,13 @@
     godActivatables() {
       const out = [];
       try {
-        const gid = holderGod('player');
+        const gid = holderGod('player') || aspirantGod('player');
         if (!gid) return out;
         const inCombat = !!(this.inCombat && this.inCombat());
-        for (const act of (godPlay(gid).actions || [])) {
+        for (const act0 of (godPlay(gid).actions || [])) {
+          const tiered = playerGodAction(act0.id);
+          if (!tiered) continue; // an aspirant whose waking is spent, or an ascendedOnly verb
+          const act = tiered.act;
           const combat = act.context === 'combat';
           if (combat !== inCombat) continue;
           const avail = this._actionAvailable ? this._actionAvailable('god', act) : { ok: true };
@@ -1389,22 +1480,34 @@
   }
 
   // ---------------- the Unkillable ----------------
+  // A villager acts as god godId when ascended to it, or as its aspirant on
+  // the day's one waking (claimed here: a death is a use).
+  function villagerActsAs(game, vid, godId) {
+    if (holderGod(vid) === godId) return true;
+    if (holderGod(vid) || aspirantGod(vid) !== godId) return false;
+    return aspirantWake(vid, game.tbfight && !game.tbfight.over ? game.tbfight : null);
+  }
   function phoenixPlayer(game) {
     const s = game.state.scholar, P = godPlay('unkillable').passive || {};
-    if (holderGod('player') !== 'unkillable' || (s.health || 0) > 0 || game.state.phoenixLink) return false;
-    if ((s.kcal || 0) < (P.kcal || 500)) {
+    if ((s.health || 0) > 0 || game.state.phoenixLink) return false;
+    const fT = game.tbfight && !game.tbfight.over ? game.tbfight : null;
+    const asp = !holderGod('player') && aspirantGod('player') === 'unkillable';
+    if (holderGod('player') !== 'unkillable' && !(asp && aspirantWake('player', fT, true))) return false;
+    const fuel = Math.round((P.kcal || 500) * (asp ? aspirantRule().costMult : 1));
+    if ((s.kcal || 0) < fuel) {
       game.say(`🔥 The phoenix stirs and finds nothing to burn in you: no fuel, no fire. Your death sticks. (Phoenix: ${P.kcal || 500} kcal)`);
       return false;
     }
-    s.kcal -= (P.kcal || 500);
-    game.say(`🔥 The Unkillable does not stay down. The fire takes ${P.kcal || 500} kcal of you and goes looking for someone else to burn. (Phoenix)`);
+    if (asp) aspirantWake('player', fT);
+    s.kcal -= fuel;
+    game.say(`🔥 The Unkillable does not stay down. The fire takes ${fuel} kcal of you and goes looking for someone else to burn. (Phoenix)`);
     tele('god_verb', { god: 'unkillable', verb: 'phoenix', who: 'player' });
     return !!game.phoenixPlayerTrigger();
   }
   // A world death must be held before registerDeath, not intercepted later at
   // roster removal after a corpse and dead flag already exist.
   function phoenixVillagerWorld(game, vid, cause) {
-    if (holderGod(vid) !== 'unkillable' || game._phoenixResolving || game.state.phoenixLink ||
+    if (!villagerActsAs(game, vid, 'unkillable') || game._phoenixResolving || game.state.phoenixLink ||
         game.state.village.dyingLinks?.[vid] || ['starvation', 'hunger'].includes(cause)) return false;
     const kcal = godPlay('unkillable').passive?.kcal || 500;
     const C = { isP: false, vid, name: game.displayName(vid) };
@@ -1417,7 +1520,7 @@
   }
   function phoenixVillagerTactical(game, t) {
     try {
-      if (!t || !t.villagerId || holderGod(t.villagerId) !== 'unkillable' || game.state.phoenixLink) return false;
+      if (!t || !t.villagerId || !villagerActsAs(game, t.villagerId, 'unkillable') || game.state.phoenixLink) return false;
       const P = godPlay('unkillable').passive || {};
       const C = actor(t);
       if (!canPay(C, P.kcal || 500)) return false;
