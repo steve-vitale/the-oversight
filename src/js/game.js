@@ -17510,6 +17510,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 else this.say(`🌿 ${first} returns from foraging the wilds: +${kcal} kcal to the pantry.`);
               }
               this.bumpTrust(rid, 1, 'foraged the wilds for the village');
+              // XP COVERAGE (2026-11-14): food carried home from the wilds
+              // is the deed table's "foraging" for the one who carried it —
+              // the assigned forage duty and the bearer's own harvest both
+              // credit it; the self-chosen errand, where villagers now do
+              // most of their foraging, credited nothing.
+              if (kcal > 0) { try { this.creditDeed && this.creditDeed(rid, 'foraging'); } catch (eT) { console.warn('[tracks] forage errand deed', eT); } }
             } else if (away.purpose === 'explore') {
               if (this.map.px === hx && this.map.py === hy && Math.random() < 0.6) {
                 const dirs = ['north', 'south', 'east', 'west'];
@@ -41222,13 +41228,32 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return { m: best, d: bestD };
       };
       const mname = (m) => { try { return this.encSubject ? this.encSubject(m) : (m.name || 'it'); } catch (e) { return m.name || 'it'; } };
+      // ONE SCORED CHOOSER (minds.js 2026-11-14): every ability whose
+      // trigger holds this turn is OFFERED with a score from the villager's
+      // read of the fight (combatAbilityScore, on the subclass verbs' scale);
+      // combatAbilityPick takes the best one worth a turn, or leaves the turn
+      // to a subclass verb that scores higher, or to the strike. The blocks
+      // below are the old first-match cascade, in its order, each cast now a
+      // closure: the triggers and the effects are unchanged.
+      const _I = this.combatSituation ? this.combatSituation(v) : null;
+      const _opts = [];
+      const offer = (id, x, cast) => {
+        let sc = 5;
+        try { if (_I && this.combatAbilityScore) sc = this.combatAbilityScore(id, _I, x || {}); } catch (e) { console.warn('[minds] ability score', e); }
+        _opts.push({ id, sc: Math.round(sc * 100) / 100, cast, i: _opts.length });
+      };
+      const _statusPlus = (sid, list) => {
+        let n = 0;
+        try { if (this.combatStatusValue) for (const m of list) n = Math.max(n, this.combatStatusValue(sid, m)); } catch (e) { console.warn('[minds] status value', e); }
+        return n;
+      };
 
       // SCREAM CHEESE: 1/day. Stuns all non-elder monsters. Trigger: any live
       // monster, and the fight isn't already won. Mirrors tbPlayerScream.
       if (!v._vScreamedDay || v._vScreamedDay !== day) {
         if (this.npcHasAbility(vid, 'scream_cheese')) {
           const targets = liveMonsters.filter(m => !m.elderCalm);
-          if (targets.length) {
+          if (targets.length) offer('scream_cheese', { targets: targets.length, interrupts: targets.filter(m => m.telegraph && !(m.mdef && m.mdef.uninterruptible)).length, combo: _statusPlus('stun', targets) }, () => {
             v._vScreamedDay = day;
             let n = 0;
             for (const m of targets) {
@@ -41239,7 +41264,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             this.say(`${v.name} SCREAMS — a sound like milk curdling in fast-forward.${n ? ' Its focus shatters.' : ''} The ${targets.length > 1 ? 'monsters freeze' : mname(targets[0]) + ' freezes'}. (stunned)`);
             try { this.tbRefreshTelegraphUI(); } catch (e) {}
             return true;
-          }
+          });
         }
       }
 
@@ -41248,12 +41273,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!v._vSandThrown) {
         if (this.npcHasAbility(vid, 'pocket_sand')) {
           const { m, d } = nearest(v.mx, v.my);
-          if (m && d <= 3 && !(m.blind > 0)) {
+          if (m && d <= 3 && !(m.blind > 0)) offer('pocket_sand', { isFocus: !!(_I && _I.focus === m), followUp: ['come_get_some', 'hogtie', 'shoulder_check'].some(id => this.npcHasAbility(vid, id)) }, () => {
             v._vSandThrown = true;
             this.applyControl(m, 'blind', 2);
             this.say(`${v.name} flings grit into ${mname(m)}'s eyes — it reels, half-blind for 2 rounds. (Pocket Sand: attacks at disadvantage.)`);
             return true;
-          }
+          });
         }
       }
 
@@ -41263,12 +41288,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (this.npcHasAbility(vid, 'fear_aura')) {
           const { m } = nearest(v.mx, v.my);
           const outmatched = liveMonsters.length >= 2 || (m && (m.hp || 0) > (v.maxHp || 1) * 3);
-          if (m && outmatched) {
+          if (m && outmatched) offer('fear_aura', {}, () => {
             v._vLoomed = true;
             this.applyControl(m, 'hesitate', 1, { mode: 'add' });
             this.say(`${v.name} goes very still and LOOMS. ${mname(m)} hesitates — something about the eyes. (Dread: loses its next attack.)`);
             return true;
-          }
+          });
         }
       }
 
@@ -41277,12 +41302,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!v._vRaged) {
         if (this.npcHasAbility(vid, 'rage')) {
           const { d } = nearest(v.mx, v.my);
-          if (d <= 1) {
+          if (d <= 1) offer('rage', {}, () => {
             v._vRaged = true;
             v._vRageRounds = 3;
             this.say(`${v.name}'s eyes go red — the rage takes hold. Next 3 strikes hit twice as hard.`);
             return true;
-          }
+          });
         }
       }
 
@@ -41297,7 +41322,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           ((m.stunned || 0) > 0 || (m._frozen || 0) > 0 || (m._bound || 0) > 0 || (m.blind || 0) > 0 || (m.hesitate || 0) > 0) &&
           Math.max(Math.abs(m.mx - v.mx), Math.abs(m.my - v.my)) <= 1 &&
           (this.fighterSize(m) || 1) <= 1) : [];
-        if (controlled.length && !v._vShoved) {
+        if (controlled.length && !v._vShoved) offer('shoulder_check', { protectsOther: !!(_I && _I.woundedAlly), worstFrac: (_I && _I.woundedAlly) ? 0.3 : 1 }, () => {
           // most vulnerable ally (lowest HP fraction), else the villager
           let protect = v, worstFrac = 2;
           for (const a of (this.tbfight.fighters || [])) {
@@ -41328,7 +41353,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             this.say(`${v.name} shoulder-checks ${mname(m)} away from ${protect === v ? 'themselves' : protect.name} — it staggers ${moved} tile${moved > 1 ? 's' : ''}! (Shove)`);
             return true;
           }
-        }
+          return false;
+        });
       }
 
       // NPC SKILL TWINS (ability-use game-code 2026-11-03, Steve: abilities
@@ -41364,7 +41390,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // flee line for helpful villagers is 70%) — the twin shadows it
       // only below 50%, with a stronger effect, once per fight.
       if (losing && !v._warCried) {
-        if (this.npcHasAbility(vid, 'war_cry')) {
+        if (this.npcHasAbility(vid, 'war_cry')) offer('war_cry', { combo: _statusPlus('stun', liveMonsters) }, () => {
           v._warCried = true;
           let affected = 0, fled = 0;
           for (const m of liveMonsters) {
@@ -41382,17 +41408,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           try { this.tbEndCheck(); } catch (e) { console.warn('[twin] tbEndCheck', e); }
           this.say(`${v.name} BELLOWS — raw, wordless, from the gut.${affected ? ' ' + affected + ' of them flinch, losing their next turn.' : ''}${fled ? ' ' + fled + ' bolt outright.' : ''}${(!affected && !fled) ? ' They hold their ground, but they heard them.' : ''} (War Cry)`);
           return true;
-        }
+        });
       }
 
       // TRIPWIRE: the same fight flag the player sets; the monster-move
       // consumer fires it. Once per fight by construction (flag gate).
       if (!f._tripwireSet) {
-        if (this.npcHasAbility(vid, 'tripwire')) {
+        if (this.npcHasAbility(vid, 'tripwire')) offer('tripwire', { movers: liveMonsters.some(m => cheb(m) > 1) }, () => {
           f._tripwireSet = true;
           this.say(`${v.name} strings a wire at ankle height, almost invisible. The next monster that moves eats dirt. (Tripwire: set.)`);
           return true;
-        }
+        });
       }
 
       // STARE DOWN: weakest live monster, 50% flat (villagers carry no
@@ -41401,7 +41427,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!v._vStared) {
         if (this.npcHasAbility(vid, 'intimidating_presence')) {
           const m = weakest();
-          if (m) {
+          if (m) offer('intimidating_presence', { knownFearless: !!(v.speciesFought === true && (m.fearless || (m.mdef && m.mdef.fearless))) }, () => {
             v._vStared = true;
             const fearless = m.fearless || (m.mdef && m.mdef.fearless);
             if (fearless) {
@@ -41414,7 +41440,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               this.say(`${v.name} locks eyes. It meets the stare and holds. Respect — but it's not backing down. (Stare Down — it held.)`);
             }
             return true;
-          }
+          });
         }
       }
 
@@ -41422,7 +41448,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // for villagers). Success ends the fight for non-elders; failure
       // exposes (tbDamage's dodge block reads exposedTurns on any fighter).
       if (losing && !v._vWalkedIn) {
-        if (this.npcHasAbility(vid, 'peacemaker')) {
+        if (this.npcHasAbility(vid, 'peacemaker')) offer('peacemaker', {}, () => {
           v._vWalkedIn = true;
           const talkable = liveMonsters.filter(m => !m.elderCalm);
           if (talkable.length && Math.random() * 100 < 35) {
@@ -41434,7 +41460,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             this.say(`${v.name} walks in open-handed — and it goes wrong. They don't want peace. Exposed, off-balance, nowhere to slip to until the next turn. (Walk In failed.)`);
           }
           return true;
-        }
+        });
       }
 
       // GOAD: blinded monster within 3 (Chebyshev, same as tbPlayerGoad).
@@ -41448,12 +41474,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const d = cheb(m);
             if (d <= 3 && d < bd) { bd = d; best = m; }
           }
-          if (best) {
+          if (best) offer('come_get_some', { pullsOffWounded: !!(_I && _I.woundedAlly && Math.max(Math.abs(best.mx - _I.woundedAlly.mx), Math.abs(best.my - _I.woundedAlly.my)) <= 1) }, () => {
             v._vGoaded = true;
             best._goadedBy = v.key;
             this.say(`${v.name} whistles, sharp — ${mname(best)} cocks its head and lurches toward the sound! (Goaded: its next move comes to them.)`);
             return true;
-          }
+          });
         }
       }
 
@@ -41467,7 +41493,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const bindable = liveMonsters.filter(m =>
             ((m.stunned || 0) > 0 || (m._frozen || 0) > 0 || (m.blind || 0) > 0 || (m.hesitate || 0) > 0) &&
             cheb(m) <= 1 && (this.fighterSize(m) || 1) <= 1);
-          if (bindable.length) {
+          if (bindable.length) offer('hogtie', { fireRisk: !!(this.combatTriggerLeans && this.combatTriggerLeans(v).lacks.indexOf('burn') >= 0) }, () => {
             const m = bindable[0];
             const prevBinds = m._bindCount || 0;
             const rounds = Math.max(1, 3 - prevBinds);
@@ -41477,7 +41503,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             try { this.tbRefreshTelegraphUI(); } catch (e) { console.warn('[twin] tbRefreshTelegraphUI', e); }
             this.say(`${v.name} hogties ${mname(m)} while it can't fight back — ${rounds} round${rounds > 1 ? 's' : ''}, it isn't going anywhere and can't wind up for anything big. (Bind: rooted, no telegraphs.${prevBinds ? ' Diminishing — it\'s learning the rope.' : ''})`);
             return true;
-          }
+          });
         }
       }
 
@@ -41486,12 +41512,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // higher-priority twin firing ALWAYS lands before the villager's
       // first strike — the "has not struck yet" trigger is structural.
       if (!v._vAmbushed && nontrivial) {
-        if (this.npcHasAbility(vid, 'ambush')) {
+        if (this.npcHasAbility(vid, 'ambush')) offer('ambush', {}, () => {
           v._vAmbushed = true;
           v._vAmbushReady = { mult: 2.0 };
           this.say(`${v.name} picks their ground, settles their weight, and waits. Next attack: 2x damage — they never see it coming. (Ambush — prepared.)`);
           return true;
-        }
+        });
       }
 
       // HAYMAKER (pressed): next strike x2.5. The automatic every-3rd
@@ -41502,12 +41528,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!v._vHaymakerPressed && nontrivial) {
         if (this.npcHasAbility(vid, 'haymaker')) {
           const { d } = nearest(v.mx, v.my);
-          if (d <= 1) {
+          if (d <= 1) offer('haymaker', {}, () => {
             v._vHaymakerPressed = true;
             v._vHaymakerReady = { mult: 2.5 };
             this.say(`${v.name} winds up — telegraphed, wild, devastating. Next strike: 2.5x damage. (Haymaker — swing to fire.)`);
             return true;
-          }
+          });
         }
       }
 
@@ -41516,24 +41542,24 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // villager strikes (armor lives in tbPlayerStrike only), so there
       // is nothing to pierce. The x3 is the whole twin.
       if (!v._vDeadAimed && nontrivial) {
-        if (this.npcHasAbility(vid, 'dead_aim')) {
+        if (this.npcHasAbility(vid, 'dead_aim')) offer('dead_aim', {}, () => {
           v._vDeadAimed = true;
           v._vDeadAim = { mult: 3.0 };
           this.say(`${v.name} takes one breath. One shot. 3x damage. They plant their feet — not moving this turn. (Dead Aim — the shot is ready, strike to fire it.)`);
           return true;
-        }
+        });
       }
 
       // TAKE AIM: next strike x2.5, exposed until next turn (the same
       // flag tbDamage's dodge block reads).
       if (!v._vAimed && nontrivial) {
-        if (this.npcHasAbility(vid, 'patient_aim')) {
+        if (this.npcHasAbility(vid, 'patient_aim')) offer('patient_aim', {}, () => {
           v._vAimed = true;
           v._vAimBonus = { mult: 2.5 };
           v.exposedTurns = 1;
           this.say(`${v.name} goes still. Breath slows. The world narrows to the target. Next shot: 2.5x damage, cannot miss. But they're exposed — enemies hit easier until the next turn. (Take Aim)`);
           return true;
-        }
+        });
       }
 
       // OPEN THE TRADE: next 3 strikes +50%. The player pays 10 HP for
@@ -41541,39 +41567,50 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // costs for NPC abilities). Noted as an asymmetry in the arm's
       // evidence, not hidden.
       if (!v._vTradeOpened && nontrivial) {
-        if (this.npcHasAbility(vid, 'trade_of_blows')) {
+        if (this.npcHasAbility(vid, 'trade_of_blows')) offer('trade_of_blows', {}, () => {
           v._vTradeOpened = true;
           v._vTradeOpen = { attacksLeft: 3, bonus: 0.5 };
           this.say(`${v.name} lets one through — takes the hit, feels where it lands. The pain focuses them. The next 3 attacks deal +50% damage. (Open the Trade.)`);
           return true;
-        }
+        });
       }
 
       // SETTLE THE DEBT: flat bonus from damage taken this fight (the
       // _taken ledger tbDamage already keeps for villagers).
       if (!v._vDebtSettled && (v._taken || 0) > 0) {
-        if (this.npcHasAbility(vid, 'trade_of_blows')) {
+        if (this.npcHasAbility(vid, 'trade_of_blows')) offer('settle_debt', { bonus: Math.round((v._taken || 0) * 0.5) }, () => {
           const bonus = Math.round((v._taken || 0) * 0.5);
           v._vDebtSettled = true;
           v._vSettleDebtBonus = bonus;
           this.say(`${v.name} cashes in every bruise, every cut. +${bonus} damage on the next strike — the pain pays out. (Settle the Debt — once per fight.)`);
           return true;
-        }
+        });
       }
 
       // READ THE FIGHT: +2 speed, re-sorts from next round (turn order
       // is speed-based). Same as the player impl.
       if (!v._vReadFight && nontrivial) {
-        if (this.npcHasAbility(vid, 'brawler_instinct')) {
+        if (this.npcHasAbility(vid, 'brawler_instinct')) offer('brawler_instinct', {}, () => {
           v._vReadFight = true;
           v.speed = (v.speed || 3) + 2;
           f.orderDirty = true;
           this.say(`${v.name} sizes up the room, the angles, the exits. +2 speed for the rest of the fight. (Read the Fight)`);
           return true;
-        }
+        });
       }
 
-      return false;
+      if (!_opts.length) return false;
+      // Brain off (failing-control seam combatBrainOff, or minds.js absent):
+      // the old cascade — the first offer whose cast lands.
+      if (this.combatBrainOff || !this.combatAbilityPick) {
+        for (const o of _opts) if (o.cast() === true) return true;
+        return false;
+      }
+      const _pick = this.combatAbilityPick(v, _opts);
+      if (!_pick) return false;
+      const _done = _pick.cast() === true;
+      if (_done) { try { this.tele && this.tele('combat_brain_cast', { who: vid, ability: _pick.id, score: _pick.sc, offered: _opts.length }); } catch (e) { console.warn('[tele] combat_brain_cast', e); } }
+      return _done;
     },
 
     tbVillagerTurn(v) {
@@ -41714,7 +41751,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const blocked = (x, y) => !this.tbCanOccupy(v, x, y);
       // COORDINATE (2026-10-13): Rally marks a focus target — the ally AI
       // prefers it via villagerDecide's prefer param.
-      const prefer = (v.coordRounds > 0 && v.coordKey) ? v.coordKey : null;
+      // THE COMBAT BRAIN (minds.js 2026-11-14): with no Rally mark, the
+      // villager's own scored read picks the foe — the most killable threat,
+      // the one on a badly wounded friend, the one the others are already on.
+      let prefer = (v.coordRounds > 0 && v.coordKey) ? v.coordKey : null;
+      if (!prefer && v.villagerId && this.combatFocusTarget) {
+        try { prefer = this.combatFocusTarget(v); } catch (e) { console.warn('[minds] focus target', e); }
+      }
       const dec = S.combat.villagerDecide(v, f.fighters, blocked, danger, prefer, this.tbGridMax());
       for (const [nx, ny] of dec.moves) { v.mx = nx; v.my = ny; }
       // kind 'ally' never syncs village positions: titan fights happen far
@@ -41856,7 +41899,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           t.hp = Math.min(t.maxHp, t.hp + 12);
           if (t.kind === 'player') this.state.scholar.health = Math.max(0, t.hp);
           else this.tbSyncHumanHealth(t);
-          this.say(`${v.name} patches you up (+${healed} HP). "Hold still!"`);
+          this.say(t.kind === 'player'
+            ? `${v.name} patches you up (+${healed} HP). "Hold still!"`
+            : `${v.name} drops beside ${t.name} and binds the worst of it (+${healed} HP). "Hold still!"`);
         }
       } else if (a.type === 'flee') {
         // RALLIED (2026-10-13 / OVE-68): the speech holds — no fleeing while

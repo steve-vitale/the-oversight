@@ -179,12 +179,37 @@
     const moves = [];
     let fx = f.mx, fy = f.my;
     let foe = nearestEnemy(fighters, f);
+    // The nearest foe is what the cautious keep away from, whatever the
+    // focus target is (the survival read never follows the focus).
+    const nearFoe = foe;
     if (preferKey) {
       const pf = fighters.find(o => o.key === preferKey && o.alive && !o.fled && isFoe(f, o));
-      if (pf) foe = { f: pf, d: distanceToBody(fx, fy, pf) };
+      // FOCUS, NOT A WASTED TURN (minds 2026-11-14): a focus target that
+      // cannot be reached this turn does not pull them off a foe they are
+      // already standing next to.
+      if (pf) {
+        const dpf = distanceToBody(fx, fy, pf);
+        if (!(foe && foe.f !== pf && foe.d <= 1 && dpf - 1 > (f.speed || 0))) foe = { f: pf, d: dpf };
+      }
+    }
+    let stepsLeft = f.speed || 0;
+    // OUT OF THE MARKED GROUND (minds 2026-11-14): standing in a telegraphed
+    // cell they understand (dangerCells is already knowledge-gated), the
+    // first step is out of it — to the safe neighbour that keeps them
+    // closest to their foe — before anything else is decided.
+    if (dangerCells && dangerCells.size && dangerCells.has(key(fx, fy)) && stepsLeft > 0 && !f.noDodge) {
+      let out = null, outD = 1e9;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const nx = fx + dx, ny = fy + dy;
+        if (!inGrid(nx, ny, gridMax) || blocked(nx, ny) || dangerCells.has(key(nx, ny))) continue;
+        const d = foe ? distanceToBody(nx, ny, foe.f) : 0;
+        if (d < outD) { outD = d; out = { x: nx, y: ny }; }
+      }
+      if (out) { fx = out.x; fy = out.y; moves.push([fx, fy]); stepsLeft--; }
     }
     const moveTo = (tx, ty, toward) => {
-      for (let i = 0; i < f.speed; i++) {
+      for (let i = 0; i < stepsLeft; i++) {
         const s = toward ? stepToward(fx, fy, tx, ty, blocked, dangerCells, gridMax)
                          : stepAway(fx, fy, tx, ty, blocked, dangerCells, gridMax);
         if (!s) break;
@@ -237,21 +262,35 @@
     }
     if (f.ai === 'cautious') {
       // flee if hurt or if a monster is close
-      if ((f.hp / f.maxHp) < 0.5 || (foe && foe.d <= 2)) {
-        if (foe) moveToBody(foe.f, false);
+      if ((f.hp / f.maxHp) < 0.5 || (nearFoe && nearFoe.d <= 2)) {
+        if (nearFoe) moveToBody(nearFoe.f, false);
         return { moves, action: { type: 'flee' } };
       }
       // otherwise keep distance from the fight
-      if (foe && foe.d <= 4) moveToBody(foe.f, false);
+      if (nearFoe && nearFoe.d <= 4) moveToBody(nearFoe.f, false);
       return { moves, action: { type: 'wait' } };
     }
     // helpful: stick near the player, patch them up, harry monsters
-    if (player && (player.hp / player.maxHp) < 0.7 && !f.helped) {
-      if (distance(player) <= 1) {
-        return { moves, action: { type: 'help', target: player.key } };
+    // THE BADLY WOUNDED (minds 2026-11-14): with the bearer fine (or not in
+    // this fight), the one patch-up goes to the worst-hurt friend below 40%
+    // — a villager bleeding out two tiles away is the same emergency.
+    let hurt = (player && (player.hp / player.maxHp) < 0.7) ? player : null;
+    if (!hurt && !f.helped && !f.noTriage) {
+      let worst = null, wf = 0.4;
+      for (const o of fighters) {
+        if (!o.alive || o.fled || o.key === f.key || isFoe(f, o)) continue;
+        if (o.kind !== 'villager' && o.kind !== 'ally' && o.kind !== 'player') continue;
+        const fr = (o.hp || 0) / Math.max(1, o.maxHp || 1);
+        if (fr < wf) { wf = fr; worst = o; }
       }
-      moveToBody(player, true);
-      if (distance(player) <= 1) return { moves, action: { type: 'help', target: player.key } };
+      hurt = worst;
+    }
+    if (hurt && !f.helped) {
+      if (distance(hurt) <= 1) {
+        return { moves, action: { type: 'help', target: hurt.key } };
+      }
+      moveToBody(hurt, true);
+      if (distance(hurt) <= 1) return { moves, action: { type: 'help', target: hurt.key } };
       // HELP-BRANCH FALLBACK (journey-endgame r143): the hurt player
       // cannot be reached — do NOT wait silently. Fight from where she
       // stands: strike if the foe is adjacent, harry if it is in range.

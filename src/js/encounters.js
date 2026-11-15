@@ -2910,6 +2910,14 @@
     try { tgt = S.combat.nearestEnemy(f.fighters, m); } catch (e) {}
     if (!tgt || !tgt.f) { endTurn(); return; }
     var t = tgt.f;
+    // PERSONA MIND (minds.js 2026-11-14, Steve: "Monsters with intelligence
+    // and personality, characters."): who they go for is who they ARE — the
+    // hunter the strongest prey, the executioner the one on the warrant.
+    // Nearest stays the fallback (and the answer when only one stands).
+    try {
+      var _apT = (typeof this.apChooseTarget === 'function') ? this.apChooseTarget(m) : null;
+      if (_apT && _apT.alive && !_apT.fled) t = _apT;
+    } catch (eT) { console.warn('[minds] alien target', eT); }
 
     // 5. Close in (half speed while recovering).
     var budget = (m.apSpent > 0) ? Math.max(1, Math.ceil((m.speed || 4) / 2)) : (m.speed || 4);
@@ -2964,8 +2972,21 @@
       } catch (e6b2) {}
     }
 
+    // 6c. THE KIT (minds.js 2026-11-14): the six abilities the persona
+    // carries are used — free steps, then at most one scored move that
+    // takes the turn, by the persona's own preferences. Not while
+    // recovering from a heavy strike.
+    if (!(m.apSpent > 0)) {
+      try {
+        var _kit = (typeof this.apKitTurn === 'function') ? this.apKitTurn(m, t) : null;
+        if (_kit && _kit.consumed) { try { this.tbRefreshTelegraphUI(); } catch (e6c) { console.warn('[minds] refresh', e6c); } endTurn(); return; }
+        dist = Math.max(Math.abs(t.mx - m.mx), Math.abs(t.my - m.my));
+      } catch (eK) { console.warn('[minds] alien kit', eK); }
+    }
+
     // 7. Melee strike when adjacent. Persona-flavored but knowledge-safe:
     // behavior, never species — pre-reveal this is just a strange person.
+    var _apSkip = false;
     if (dist <= 1 && !(m.apSpent > 0)) {
       var base = 8 + Math.floor(Math.random() * 7);
       try { base += (typeof this.apProgressLevel === 'function') ? this.apProgressLevel(pid) : 0; } catch (e) {}
@@ -2991,8 +3012,23 @@
         : disp === 'benevolent'
         ? 'They pull the blow at the last instant — holding back, even now.'
         : 'Efficient. Practiced. No wasted motion.';
+      // KIT PASSIVES + RESTRAINT (minds.js): steady hands, the aimed blow,
+      // the fighter who will not strike the nearly down.
+      var _apLine = null;
+      try {
+        var _sm = (typeof this.apStrikeMod === 'function') ? this.apStrikeMod(m, t, base) : null;
+        if (_sm) { base = _sm.base; _apSkip = !!_sm.skip; _apLine = _sm.line; }
+      } catch (eS) { console.warn('[minds] alien strike mod', eS); }
+      if (_apSkip) {
+        this.say(_apLine || (mName + ' holds the blow.'));
+        if (m.apSpent > 0) m.apSpent -= 1;
+        endTurn();
+        return;
+      }
       this.say('🗡 ' + mName + ' strikes. ' + verb);
-      this.tbDamage(t.key, base, mName + "'s strike", m.key);
+      if (_apLine) this.say(_apLine);
+      var _apLanded = this.tbDamage(t.key, base, mName + "'s strike", m.key);
+      try { if (typeof this.apAfterStrike === 'function') this.apAfterStrike(m, t, _apLanded); } catch (eA) { console.warn('[minds] alien after strike', eA); }
       // DREAD PROJECTOR (break-it 2026-10-08): "Projects your worst memory."
       // Sable's strike leaves the player Afraid (the status engine's fizzle
       // is the hands not listening). KNOWLEDGE GATE: the status source must

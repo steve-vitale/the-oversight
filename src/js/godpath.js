@@ -26,7 +26,8 @@
 //   - npcDeathRefusal(game, personId, context) -> actual NPC survival outcome with canonical daily/weekly budgets and physical prices
 //   - absorbPlayerHit(game, dmg) / aegisRedirect(game, t, dmg, src) -> Coin Guard / Last Rites absorbs, Aegis Link redirect (tbDamage)
 //   - damageMult(game, target) / dodgeBonus(game) -> Misdirection / Prophecy (buildarounds damageMult / dodgeBonus)
-//   - villagerCast(game, v) -> a villager fighter casts a held subclass verb through the SAME VERBS (actor = their fighter), paying the data kcal from their belly (hunger kcal/25); true / 'free' / false (wraps tbVillagerAbility)
+//   - villagerCastPlan(game, v) -> {sc, key} | null: the verb villagerCast would cast this turn, read without casting (minds.js weighs it against the hand-written abilities)
+//   - villagerCast(game, v) ->a villager fighter casts a held subclass verb through the SAME VERBS (actor = their fighter), paying the data kcal from their belly (hunger kcal/25); true / 'free' / false (wraps tbVillagerAbility)
 //   - villagerStrikeMult(game, v, target) / absorbVillagerHit(game, t, final) -> Stoke, Back from the Brink, Misdirection / Coin Guard, Last Rites, Prophecy on villagers (game.js tbVillagerTurn, tbDamage)
 //   - fieldBegin(game, vid, vAbs) -> per-fight state for the verbs and passives in off-screen field fights (fieldFights.js), with fieldAct, fieldStrike, fieldIncoming, fieldAllyShare, fieldCheatDeath, fieldAllyDown, fieldEvade
 // consumes:
@@ -1608,8 +1609,17 @@
   // villagerCast(game, v): one subclass verb for this villager's turn, or
   // false. "No turn" verbs (cost.turn absent) return 'free' so the villager
   // still acts this turn.
-  function villagerCast(game, v) {
+  // villagerCastPlan(game, v): the verb villagerCast WOULD cast this turn
+  // ({sc, key, ...}) or null — a pure read, so the combat brain (minds.js
+  // combatAbilityPick) can weigh it against the hand-written abilities on
+  // the same score scale before either is cast.
+  function villagerCastPlan(game, v) {
     try {
+      const p = villagerCastRead(game, v);
+      return p && p.best ? { sc: p.best.sc, key: p.best.key } : null;
+    } catch (e) { warn('villagerCastPlan', e); return null; }
+  }
+  function villagerCastRead(game, v) {
       const f = game.tbfight;
       if (!f || f.over || !v || !v.villagerId || v._gpCommanded || !game.npcHasAbility) return false;
       const vid = v.villagerId;
@@ -1645,7 +1655,13 @@
         if (!vCanPay(vid, kcal)) continue;
         if (!best || sc > best.sc) best = { sc, ab, act, key, kcal, kit };
       }
-      if (!best) return false;
+      return { best, I, uses, allies, vid };
+  }
+  function villagerCast(game, v) {
+    try {
+      const read = villagerCastRead(game, v);
+      if (!read || !read.best) return false;
+      const { best, I, uses, allies, vid } = read;
       const ok = best.kit ? KIT_IMPL[best.kit.do](v, I) : VERBS[best.act.do](best.act, best.ab, null, v);
       if (ok === false) { uses[best.key] = (uses[best.key] || 0) + 1; return false; } // tried and found no use: don't loop on it
       uses[best.key] = (uses[best.key] || 0) + 1;
@@ -2369,7 +2385,7 @@
     data, abilityPaths, classify, holderMagicIds, recognizeClass, godpathClass, classLine,
     pathLean, shapeOffers, kitSheet, draftSheet, draftPool, draftWeight, holderJobPaths, sheetRng, VERBS, registerVerbs, wardenWallAt,
     npcDeathRefusal, allyWouldFall, onAllyFell, absorbPlayerHit, aegisRedirect, damageMult, dodgeBonus,
-    villagerCast, villagerStrikeMult, absorbVillagerHit,
+    villagerCast, villagerCastPlan, villagerStrikeMult, absorbVillagerHit,
     fieldBegin, fieldAct, fieldStrike, fieldIncoming, fieldAllyShare, fieldCheatDeath, fieldAllyDown, fieldEvade, villagerPowerMult,
   };
   // VILLAGERS CAST (parity 2026-10-14): after the hand-written villager

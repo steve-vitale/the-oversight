@@ -92,6 +92,7 @@ const ASSETS = [
   "./src/js/villager-objectives.js?v=976b161b5-20261114-173741",
   "./src/js/villager-goals.js?v=976b161b5-20261114-173741",
   "./src/js/villager-brain.js?v=976b161b5-20261114-173741",
+  "./src/js/minds.js?v=976b161b5-20261114-173741",
   "./src/js/bond-initiation.js?v=976b161b5-20261114-173741",
   "./src/js/villager-mapmem.js?v=976b161b5-20261114-173741",
   "./src/js/codex-people.js?v=976b161b5-20261114-173741",

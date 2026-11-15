@@ -415,9 +415,11 @@
     // HONEST (break-it 2026-10-08): the old comment claimed "these are real
     // abilities from the game's pool — they fight like players." The kit ids
     // must be real pool ids (two weren't: pattern_recognition,
-    // forage_identification), but the kit itself is persona flavor data
-    // carried on the fighter — the bespoke tbAlienTurn AI does not consume
-    // ability ids. Don't claim engine use the code doesn't have.
+    // forage_identification). USED SINCE 2026-11-14: the kit carried on the
+    // fighter is read by minds.js (apKitTurn / apStrikeMod / apChooseTarget,
+    // called from tbAlienTurn) — each ability id maps to a move or a passive
+    // there, weighted by the persona's own mind record (alienPlayers.json
+    // mind). An id minds.js has no move for is still flavor only.
     // DATA-DRIVEN (Steve 2026-10-07): kits live in alienPlayers.json; the
     // hardcoded table below is a fallback for unknown pids only.
     apAbilityKit: function (pid) {
