@@ -512,3 +512,20 @@ Steve, verbatim (chat, 2026-11-16):
 - The phoenix is meant as an end-game power: the village values you so
   much that someone would give their life for you. Respect and standing
   have to be earned for that to work.
+
+## 2026-11-16 — god paths unlock the final power
+
+Steve, verbatim (chat, 2026-11-16):
+
+> "It sounds like the god paths don't work right. The idea is that the path
+> unlocks a final, partly game breaking ability as you ascend to godhood.
+> Phoenix is one of those abilities. Address thes godhood gaps and any
+> others you have found. We need our sims playing the whole game."
+
+### What follows directly
+
+- Ascending a god path unlocks that god's final, partly game-breaking
+  ability. The phoenix is one of them, so it arrives with godhood.
+- Fix the godhood gaps and the other gaps found (pace, early sitting,
+  unused systems).
+- The simulations must play the whole game.

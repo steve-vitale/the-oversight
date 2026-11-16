@@ -146,7 +146,12 @@
         try { stage = (typeof this.integrationStage === 'function') ? this.integrationStage() : 0; } catch (e) {}
         // LADDER leg 2: foodDeeds is sentimentTaught alone (progression.js).
         const foodDeeds = !!(pg && pg.sentimentTaught);
-        const lesser = w1 >= 4 && w2 >= 4 && w3 >= 3 && contestsN >= 2 && crisesN >= 2 && scaleOk && stage >= 2 && foodDeeds && lad.peak >= 1;
+        // EARLY SITTING HARDER (Steve 2026-11-16: "Early sitting should probably
+        // be harder"; law: "You shouldn't be able to beat the game without going
+        // through a majority of game content"): the lesser seat now also asks
+        // for the late war (2 kinds of wave 4 and 1 of wave 5 faced) and three
+        // contests survived. Was waves 1-3 and two contests: earned near day 41.
+        const lesser = w1 >= 4 && w2 >= 4 && w3 >= 3 && w4 >= 2 && w5 >= 1 && contestsN >= 3 && crisesN >= 2 && scaleOk && stage >= 2 && foodDeeds && lad.peak >= 1;
         const detail = Object.assign({ w1, w2, w3, w4, w5, contestsN, crisesN, rank, stage, foodDeeds }, ladderDetail);
         if (lesser) return { seat: 'lesser', detail };
         return { seat: 'none', detail };
@@ -279,14 +284,7 @@
       if (seat && seat.seat === 'full') {
         return `A full seat. ${d.rank || 'National'} standing, every wave faced, the deeds complete. The table rises when you enter.${ladBit}`;
       }
-      let extra = '';
-      try {
-        const parts = [];
-        if ((d.w4 | 0) > 0) parts.push(`${d.w4 | 0} wave-4`);
-        if ((d.w5 | 0) > 0) parts.push(`${d.w5 | 0} wave-5`);
-        if (parts.length) extra = `, with ${parts.join(' and ')} fought`;
-      } catch (e) {}
-      return `A lesser seat — ${d.rank || 'regional'} standing, waves 1–3 faced (${d.w1 || 0}/${d.w2 || 0}/${d.w3 || 0})${extra}, ${d.contestsN || 0} contests survived, ${d.crisesN || 0} crises weathered. The table does not rise. It prices.${ladBit}`;
+      return `A lesser seat — ${d.rank || 'regional'} standing, waves 1–5 faced (${d.w1 || 0}/${d.w2 || 0}/${d.w3 || 0}/${d.w4 || 0}/${d.w5 || 0}), ${d.contestsN || 0} contests survived, ${d.crisesN || 0} crises weathered. The table does not rise. It prices.${ladBit}`;
     },
 
     // fullSeatShortfall: the full-seat offer/audit path never named what
