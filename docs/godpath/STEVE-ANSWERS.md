@@ -529,3 +529,17 @@ Steve, verbatim (chat, 2026-11-16):
 - Fix the godhood gaps and the other gaps found (pace, early sitting,
   unused systems).
 - The simulations must play the whole game.
+
+## 2026-11-16 — the win band is for a strong player
+
+Steve, verbatim (chat, 2026-11-16), answering whether the 35–60% win band
+applies to a strong bot or a median player:
+
+> "That target should probably apply to a strong player. I'm guessing our
+> strong sim player is probably worse than a competent human."
+
+### What follows directly
+
+- The 35–60% runs-won band applies to the strong reference bot.
+- Steve expects a competent human to play better than that bot, so the
+  bot's 86% means the game is too easy; tune toward the band, not the bot.
