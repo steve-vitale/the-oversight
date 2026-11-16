@@ -63,10 +63,13 @@ function monstersOfWave(w, n) {
 
 // Build the LESSER bar via real feeds. Returns the seat.
 function buildLesserSeat() {
-  for (const w of [1, 2, 3]) {
-    for (const id of monstersOfWave(w, w === 3 ? 3 : 4)) Game.recordDeedFight(id); // real feed
+  // DESIGN CHANGE ON PURPOSE (0ea223069, 2026-11-16): the lesser seat asks
+  // for the late war too: 2 wave-4 kinds, 1 wave-5 kind and 3 contests.
+  const needW = { 1: 4, 2: 4, 3: 3, 4: 2, 5: 1 };
+  for (const w of [1, 2, 3, 4, 5]) {
+    for (const id of monstersOfWave(w, needW[w])) Game.recordDeedFight(id); // real feed
   }
-  Game.deedState().contestsSurvived = 2;                       // scaffold (real feed: _cxCountHeld)
+  Game.deedState().contestsSurvived = 3;                       // scaffold (real feed: _cxCountHeld)
   Game.fireCrisis('breach'); Game.fireCrisis('hunger-winter'); // real feed
   Game.state.networkLive = true;                              // regional (engine-set flag)
   Game.state.systemArrived = true;

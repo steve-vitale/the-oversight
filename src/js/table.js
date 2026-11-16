@@ -1203,7 +1203,11 @@
         // (phase 'done'); a village that delivers and never sits stays
         // under sanctity, as a sitting that never chooses a door does —
         // and the overtime clock still docks the seat while it waits.
-        if (pg && pg.ladderCapstone && !(T && T.phase === 'done')) return true;
+        // EARNED MERCY (2026-11-16): the window opens at delivery only once
+        // the Table is waiting (the seat bar holds). A capstone bought and
+        // delivered on day 15 froze every raid and monster for the rest of
+        // the run; now the war goes on until the village is at the door.
+        if (pg && pg.ladderCapstone && pg.tableWaiting && !(T && T.phase === 'done')) return true;
         if (!pg || !pg.tableDone) return false;
         return !!(T && T.phase && T.phase !== 'done');
       } catch (e) { return false; }
