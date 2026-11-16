@@ -444,7 +444,7 @@ rich villages (population upkeep, winter storage, raids on away workers):
 - All three village pressures ship: upkeep that grows with village size,
   a lean season (winter/dry) the stores must carry, and raids on villagers
   working away from the Haven.
-- The 35-60% win band and the day-90 cash-out floor are not yet confirmed;
+- The 35-60% win band and the day-90 cash-out floor are not yet confirmed (the cash-out was cut and the floor lifted 2026-11-16);
   Steve asked for more context first (OPEN-QUESTIONS).
 
 ## 2026-11-15 — season and place set the pressure
@@ -464,3 +464,26 @@ Steve, verbatim (chat, 2026-11-15):
   some starts are easy and some are a struggle, by design.
 - The random starting region plus its real seasonal calendar is the main
   source of run-to-run variety in survival pressure.
+
+## 2026-11-16 — going early, and what the lowest win is
+
+Steve, verbatim (chat, 2026-11-16), answering the day-90 cash-out floor:
+
+> "I think if they are strong enough to win they should be allowed to go
+> early, but the final challenges etc shouldn't become easier. It should
+> take an incredible build. But we shouldn't stop them from trying and
+> losing. But no cop out respected village. What is that? This is a game
+> show with planetary stakes. The lowest level win is "survived game, but
+> subjugated as a species after a lesser table seat"."
+
+### What follows directly
+
+- No day floor on the Table (supersedes the 2026-10-13 "no win before day
+  90" floor). The Table exists once the run earns its seat; its doors, bars
+  and prices are the same on any day. A run may sit early and lose.
+- An early win must take an incredible build: the challenge is never eased
+  for sitting early.
+- The Respected Village cash-out is cut. A run ends won only at the Table.
+- The lowest win is a lesser-seat Table win: the game is survived and
+  humanity is subjugated as a species.
+- Still owed: the 35-60% win band (context given 2026-11-15, not ruled).

@@ -76,19 +76,14 @@ const K = require('./godpath/lib'), T = K.reporter('ladder-panel-20261108');
   T.ok('capped track is marked Fight 15 → 7 · capped', /Fight 15 → 7 · capped/.test(html));
   T.ok('capped village still short of Village', /Short 5/.test(html));
 
-  // ---- Regional peak: the cash-out button appears ----
+  // ---- Regional peak (the cash-out button was cut 2026-11-16) ----
   resetLadderState(); setLedger(3, 30); G.playerTracks().field.xp = 132; // 26 counted
   G.ladderTick(); // records the Regional peak
   html = render();
   T.ok('bar names Regional Standing', /Standing ladder — Regional Standing/.test(html));
-  // WIN DAY FLOOR (2026-11-15): the cash-out ends the run as won, so the
-  // button does not show before day 90 (if you can't use it, it doesn't show).
-  const _panelDay = G.state.scholar.day;
-  G.state.scholar.day = 41; html = render();
-  T.ok('no cash-out button at Regional peak before day 90', !/data-ladder-cashout/.test(html));
-  G.state.scholar.day = Math.max(90, _panelDay); html = render();
-  T.ok('cash-out button appears at Regional peak', /data-ladder-cashout/.test(html) && /End the run as a Respected Village/.test(html));
-  G.state.scholar.day = _panelDay;
+  // CASH-OUT CUT (Steve 2026-11-16: "no cop out respected village"): design
+  // change on purpose; the Regional peak shows no exit button.
+  T.ok('no Respected Village cash-out button at Regional peak', !/data-ladder-cashout/.test(html) && !/Respected Village/.test(html));
 
   // ---- Capstone ready: the delivery button appears ----
   resetLadderState(); setLedger(3, 48); G.playerTracks().field.xp = 192; // 40 counted, National

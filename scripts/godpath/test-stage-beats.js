@@ -116,10 +116,13 @@ const K = require('./lib');
   let leaked = 0; for (let i = 0; i < 30; i++) if (Game._stageCohortPick()) leaked++;
   T.ok('a cohort kind outside the unlocked waves is never spawned', leaked === 0, String(leaked));
 
-  T.section('no Table spoilers before day 90');
+  // The day-90 floor was lifted on purpose (Steve 2026-11-16); the ledger
+  // keeps the Table unnamed until the Table exists for this run.
+  T.section('no Table spoilers before the Table exists');
   Game.state.scholar.day = 40;
+  Game.progState().tableWaiting = false;
   const led = Game.stageSeasonLedger() || '';
-  T.ok('season ledger is said before day 90', /SEASON'S LEDGER/.test(led));
+  T.ok('season ledger is said before the Table exists', /SEASON'S LEDGER/.test(led));
   T.ok('and never names the table', !/table/i.test(led), led.slice(0, 120));
 
   T.section('wave 6 rung');

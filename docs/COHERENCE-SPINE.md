@@ -22,7 +22,7 @@
 | **2. Playstyle** | What you actually do | 5 **tracks**, shared by player and villagers: combat, field, social, craft, strange | Deeds give track XP. About 8 natural level-ups per run, each a pick 1 of 3 **magic** abilities from that track's kit, plus a few gifts, all competing for **6 slots** |
 | **3. Class** | The build your abilities add up to | The **god path** each ability belongs to (10 paths), plus a **subclass** (2 per path) | Recognised when your kit clearly leans one way. The System names it, diegetically |
 | **4. God** | The apex of that class | The path's capstone | Complete the class, then ascend (design pending: the god-path redesign) |
-| **5. Table** | How the run ends | Table path × god/class × light/dark; THE HOSTS with the key | Enter from Haven at day 90+; still losable |
+| **5. Table** | How the run ends | Table path × god/class × light/dark; THE HOSTS with the key | Enter from Haven once the seat is earned (no day floor since 2026-11-16); still losable; a lesser-seat win is "survived, subjugated as a species" |
 
 **Rules that hold the ladder together:**
 - **Abilities = magic only.** Human competence = skills.

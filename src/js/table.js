@@ -981,6 +981,18 @@
       T.phase = 'done';
       try { this.progState().tableWaiting = false; } catch (e) { console.warn('table settle', e); }
       this.over = true; this.won = !lost;
+      // THE LOWEST WIN (Steve 2026-11-16: "The lowest level win is 'survived
+      // game, but subjugated as a species after a lesser table seat'"): a
+      // door walked to its end from the lesser seat wins the game show and
+      // nothing else. The species is kept, not freed. Recorded as the run's
+      // win tier and said aloud after the door's own ending.
+      if (!lost && !rockBottom) {
+        T.winTier = T.seat === 'full' ? 'full' : 'subjugated';
+        if (T.winTier === 'subjugated') {
+          this.say('◈ SURVIVED — SUBJUGATED. The show is over and humanity is still here. It was priced from a lesser seat, and the price is the species: kept, catalogued, owned. You won the game. You did not win the planet back.');
+          try { if (typeof this.recordLegend === 'function') this.recordLegend({ outcome: 'subjugated', frame: T.path || null }); } catch (e) { console.warn('table subjugated legend', e); }
+        }
+      }
       // SAD WINNERS (Steve 2026-11-15: "some endings are basically just that
       // you survived, barely. No winning planet or people back, no
       // intergalactic standing. Just sad winners of a messed up game."):
@@ -1121,14 +1133,16 @@
       } catch (e) { return {}; }
     },
 
-    // WIN DAY FLOOR (2026-10-13, Steve): no win before day 90 — hard floor,
-    // engine-enforced in the win check (never in the seat logic). A table
-    // path that resolves early is DEFERRED, not denied: the table waits,
-    // the game continues, the win can land on/after day 90. Every wave must
-    // have had its impact before the win — the floor plus the full seat's
-    // distinct-fought bars enforce it.
+    // WIN DAY FLOOR — LIFTED (Steve 2026-11-16: "if they are strong enough to
+    // win they should be allowed to go early, but the final challenges etc
+    // shouldn't become easier. It should take an incredible build. But we
+    // shouldn't stop them from trying and losing."). The 2026-10-13 day-90
+    // floor is gone: the Table exists as soon as the seat bar holds, and its
+    // doors, bars and prices are exactly what they are on day 90 or 150.
+    // Kept as a function so every caller reads one rule; the deferral below
+    // is now unreachable and kept only for saves made mid-deferral.
     winDayFloorOk() {
-      try { return ((this.state.scholar || {}).day || 0) >= 90; } catch (e) { return false; }
+      return true;
     },
     winDayFloorDefer(T) {
       this.say('◈ THE TABLE WAITS — "Ninety days. We do not price a life half-lived. Come back when the village has seen ninety dawns — the table will still be here."');

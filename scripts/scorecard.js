@@ -78,6 +78,7 @@ function collect(Game) {
   read('runEnd', () => (Game.runEndReason ? Game.runEndReason() : null));
   read('region', () => Game.state.region || null);
   read('startSeason', () => (Game.season ? Game.season(1).id : null));
+  read('winTier', () => ((Game.tableState ? Game.tableState() : {}) || {}).winTier || null);
   read('villagersAlive',() => (Game.npcIds ? Game.npcIds().length : null));
   read('havenTier', () => (Game.havenTier ? Game.havenTier() : null));
   read('raidStats', () => { const r = ((Game.state || {}).village || {}).raidStats; return r ? Object.assign({}, r) : null; });

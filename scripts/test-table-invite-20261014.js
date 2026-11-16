@@ -13,22 +13,23 @@ const T = K.reporter('table-seat');
   let seatNow = 'lesser';
   Game.tableSeat = () => ({ seat: seatNow, detail: {} });
   Game.tableEarnedPaths = () => [{ id: 'feared', name: 'Feared', earned: true, why: 'test' }];
-  pg.tableWaiting = true;
-
-  // NO SPOILERS (Steve: "Not just greyed out before 90, nonexistent.")
+  // NO SPOILERS (Steve 2026-10-14: "Not just greyed out before 90,
+  // nonexistent."): before the invitation exists, the Table does not. The
+  // day-90 floor itself was lifted on purpose (Steve 2026-11-16: "if they
+  // are strong enough to win they should be allowed to go early"), so the
+  // invitation, not the calendar, is what makes the Table exist.
+  pg.tableWaiting = false;
   const said = K.captureSays(Game);
-  s.day = 50; Game.tableAnnounce();
-  T.ok('day 50: no announcement, no modal, nothing started', !pg.tableAnnounced && !s.tableChoices && !pg.tableDone && !said.some(l => /table/i.test(l)), said.join(' | '));
-  T.ok('day 50: no Haven preview (the table does not exist yet)', Game.tablePreview() === null);
-  T.ok('day 50: the seat cannot be taken', Game.tableTakeSeat().ok === false && !pg.tableDone);
-  pg.arcSeen = pg.arcSeen || {}; delete pg.arcSeen[4];
-  Game.arcBeat(4);
-  T.ok('day 50: Arc IV beat never names the table', !said.some(l => /table/i.test(l)), said.join(' | '));
-  s.day = 91; Game.tableAnnounce(); Game.tableAnnounce();
-  T.ok('day 91: announced exactly once', said.filter(l => /TABLE IS SET/.test(l)).length === 1 && pg.tableAnnounced === true);
+  s.day = 50; // tableAnnounce runs only once invited (dawn driver); nothing else may surface it
+  T.ok('no invitation: no announcement, no modal, nothing started', !pg.tableAnnounced && !s.tableChoices && !pg.tableDone && !said.some(l => /table/i.test(l)), said.join(' | '));
+  T.ok('no invitation: no Haven preview (the table does not exist yet)', Game.tablePreview() === null);
+  T.ok('no invitation: the seat cannot be taken', Game.tableTakeSeat().ok === false && !pg.tableDone);
+  pg.tableWaiting = true;
+  Game.tableAnnounce(); Game.tableAnnounce();
+  T.ok('day 50, invited: announced exactly once (no day floor)', said.filter(l => /TABLE IS SET/.test(l)).length === 1 && pg.tableAnnounced === true, said.join(' | '));
   said.restore();
   let pv = Game.tablePreview();
-  T.ok('day 91: Haven preview exists (lesser seat, Feared door)', pv && pv.seat === 'lesser' && pv.doors[0] === 'Feared', JSON.stringify(pv));
+  T.ok('day 50, invited: Haven preview exists (lesser seat, Feared door)', pv && pv.seat === 'lesser' && pv.doors[0] === 'Feared', JSON.stringify(pv));
   seatNow = 'full'; s.day = 95;
   pv = Game.tablePreview();
   T.ok('the preview re-prices live (now a full seat)', pv && pv.seat === 'full', JSON.stringify(pv));

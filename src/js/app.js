@@ -17141,7 +17141,7 @@
     document.querySelectorAll('[data-stage-choice]').forEach(b => b.onclick = () => { const [st, opt] = String(b.dataset.stageChoice).split('|'); if (Game.answerStageChoice) Game.answerStageChoice(st, opt); refresh(); });
     document.querySelectorAll('[data-table-seat]').forEach(b => b.onclick = () => { const r = Game.tableOfferSeatTaker ? Game.tableOfferSeatTaker() : Game.tableTakeSeat(); if (r && !r.ok && r.msg) Game.say(r.msg); refresh(); });
     // LADDER (leg 3, brief §b.7/b.10): feast-bundle buy-out, capstone
-    // delivery, and the Respected Village cash-out — all Haven actions.
+    // delivery — Haven actions.
     // The engine speaks success aloud; the handlers speak refusals aloud
     // (buy-out refusals arrive as sentences; capstone/cash-out refusals
     // arrive as codes, mapped to sentences here).
@@ -17151,14 +17151,6 @@
       const r = Game.ladderDeliverCapstone ? Game.ladderDeliverCapstone(kind) : null;
       if (r && !r.ok) {
         const why = { 'delivered': 'A capstone is already delivered — the seat is open.', 'veterans-short': 'Two living wave-4 veterans must stand for the tribute.', 'no-sealed-charter': 'No sealed trade charter stands yet.', 'scale-short': 'The charter needs a national-scale polity behind it.', 'no-bundle-feast': 'No feast bundle stands yet.', 'stage-short': 'The village must hold National Standing first.', 'tribute-failed': 'The tribute did not take — the veterans still stand. Try again when two stand ready.' }[r.reason] || 'That deed is not ready yet.';
-        Game.say(why);
-      }
-      refresh();
-    });
-    document.querySelectorAll('[data-ladder-cashout]').forEach(b => b.onclick = () => {
-      const r = Game.ladderCashOut ? Game.ladderCashOut() : null;
-      if (r && !r.ok) {
-        const why = { 'stage-short': 'The village must hold Regional Standing before it can end its run with dignity.', 'day-floor': 'Not before the ninetieth dawn. The village has to live its days first.', 'already-cashed-out': 'This village already ended its run — the ending stands.', 'already-over': 'This run has already ended.' }[r.why] || 'The run cannot end that way yet.';
         Game.say(why);
       }
       refresh();
@@ -17759,15 +17751,6 @@
                 } else if (typeof Game.ladderCapstoneDelivered === 'function') {
                   const d = Game.ladderCapstoneDelivered();
                   if (d) bar += `<br><span style="opacity:.8">Capstone delivered: ${esc(String(d))} — the world holds its breath until you sit.</span>`;
-                }
-              } catch (e) {}
-              // CASH-OUT (brief §b.10): offered once the village holds at
-              // least Regional stage (peak — a dip from deaths must not take
-              // away the dignified exit). Ends the run as a Respected
-              // Village and banks the climb for the next village.
-              try {
-                if ((L.peakStage | 0) >= 2 && typeof Game.ladderCashOut === 'function' && (typeof Game.winDayFloorOk !== 'function' || Game.winDayFloorOk())) {
-                  bar += `<br><button class="btn sm ghost" data-ladder-cashout title="End this run with dignity as a Respected Village. The village's climb is banked for the next village (at most 6 points toward its Village stage).">🏳️ End the run as a Respected Village</button>`;
                 }
               } catch (e) {}
               return bar + '</div>';

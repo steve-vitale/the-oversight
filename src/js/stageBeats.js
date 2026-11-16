@@ -392,7 +392,10 @@
       try {
         const f = (typeof this.tableRunFacts === 'function') ? this.tableRunFacts() : null;
         if (!f) return null;
-        const canSit = !!(this.winDayFloorOk && this.winDayFloorOk());
+        // NO SPOILERS: the doors are named only once the Table exists for
+        // this run (an invitation with a seat), never by the calendar
+        // (the day-90 floor was lifted 2026-11-16).
+        const canSit = !!(typeof this.tablePreview === 'function' && this.tablePreview());
         if (!canSit) {
           return `📜 THE SEASON'S LEDGER — the System is pricing Haven on what it did: ${f.monsters} kinds of monster faced, ${f.veterans} living veterans of the Mirror Draft or worse, ${f.people} people at the fire, ${f.shared} times food was shared, ${f.promises} promises kept, ${f.defiance} acts of defiance, ${f.exposures} truths told. What is still to be done will be read too.`;
         }

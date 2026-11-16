@@ -454,7 +454,7 @@ powerful." Design: `evidence/2026-10-14/draft-abilities-skills-endgame-key.md`
 `src/data/titans.json` (`_overtime`, `the_network`).
 
 **Overtime** (`overtime.js`). The clock starts the dawn the Table is
-announced (it never exists before day 90) and runs only while the seat is
+announced (it never exists before the run is invited; the day-90 floor was lifted 2026-11-16) and runs only while the seat is
 not taken. Every 7 unseated days = +1 tier, cap 6. A withdrawn seat pauses
 the clock; sitting stops it. Per tier *t*:
 

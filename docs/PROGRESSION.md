@@ -11,7 +11,7 @@ shape of a ~100-day game.
 
 ## Settled law (Steve, 2026-10-10)
 
-**1. The win target is ~100 days.** A strong run should win around day 90–115.
+**1. The win target is ~100 days.** A strong run should win around day 90–115. (2026-11-16: the day-90 floor is lifted; an incredible build may sit early, against an unchanged Table. See STEVE-ANSWERS.md.)
 Not 200, not 47. Pacing is reactive — kill counts and deeds are the long
 pole, never calendar scripts.
 

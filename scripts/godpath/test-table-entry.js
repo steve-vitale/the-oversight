@@ -17,7 +17,8 @@ const path=require('path'),root=path.resolve(process.argv[2]||path.join(__dirnam
  T.ok('actual public seating commits paths and Table pause',G.tableTakeSeat().ok===true&&pg.tableDone&&G.tableState().phase==='paths'&&G.tableActive());
  const locked=G.tableState().endingKey;T.ok('second seat attempt cannot re-enter the committed story',G.tableTakeSeat().ok===false&&pg.tableDone&&locked&&G.tableState().endingKey===locked);
  G.save();const key=G.state.runKey;T.ok('real save/load retains committed Table ownership',G.load(key)&&G.progState().tableDone&&G.tableActive());
- fresh();s.day=89;T.ok('no preview or explanatory ending leak before day90',G.tablePreview()===null&&G.tableTakeSeat().ok===false&&G.tableTakeSeat().msg==='');
+ // DAY FLOOR LIFTED (Steve 2026-11-16: "if they are strong enough to win they should be allowed to go early"): design change on purpose.
+ fresh();s.day=40;T.ok('an earned seat is open on day 40 (no day floor)',G.tablePreview()?.ready===true&&G.tableTakeSeat().ok===true&&pg.tableDone);
  fresh();pg.sentimentTaught=false;T.ok('keepsake-lesson requirement remains a real entry gate (leg 2: the lesson, not the surge, gates entry)',G.tablePreview()===null&&G.tableTakeSeat().ok===false&&!pg.tableDone);
  fresh();pg.feastSurgeUsed=false;T.ok('an unspent feast surge does NOT gate entry (leg 2)',G.tablePreview()?.ready===true&&G.tableTakeSeat().ok===true);
  fresh();pg.tableWaiting=false;T.ok('ready deeds alone do not synthesize an invitation',G.tablePreview()===null&&G.tableTakeSeat().ok===false);
