@@ -353,12 +353,14 @@ function tableOptionScore(Game, o, T, prompt) {
   if (st.bar != null && st.have < st.bar && TABLE_BOLD_WORDS.test(label)) return 2;
   return 0;
 }
+const { priceReady: tablePriceReady } = require('./table-judgment');
 function sitAtTable(Game, ctx) {
   try {
     const pg = Game.progState ? Game.progState() : {};
     if (!pg.tableDone && Game.tablePreview && Game.tableTakeSeat) {
       const pv = Game.tablePreview();
-      if (pv && pv.ready) {
+      if (pv && pv.ready && !tablePriceReady(Game)) { ctx.priceWaits = (ctx.priceWaits || 0) + 1; }
+      else if (pv && pv.ready) {
         // The Haven panel offers the capstone delivery; press it when the
         // capstone is the only thing the full seat still wants.
         let seatKind = pv.seat;

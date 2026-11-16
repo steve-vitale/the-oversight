@@ -1125,7 +1125,7 @@ function widerWorld(Game, ctx) {
     const pg = has(Game, 'progState') ? Game.progState() : {};
     if (pg.tableDone) return;
     const pv = Game.tablePreview();
-    if (!pv || !pv.ready) return;
+    if (!pv || !pv.ready || !require('./table-judgment').priceReady(Game)) return;
     if (!oncePer(ctx, 'seat', day(Game))) return;
     if (hpFrac(Game) >= 0.5) { if (ctx._refSeatSent) { Game.tableChooseSeatTaker('self'); ctx._refSeatSent = null; } return; }
     const best = (Game.tableSeatTakerOptions() || []).filter(o => o && !o.self && (o.score || 0) > 0).sort((a, b) => (b.score || 0) - (a.score || 0))[0];

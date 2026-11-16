@@ -173,7 +173,10 @@ const PATHS = ['feared', 'indispensable', 'beloved', 'witness', 'assimilated', '
   // 4-8 are priced as a strong run (+3: standing, no bearer lost, a full
   // village). The assertions are unchanged; 'none' (no class, no god) must
   // still win every door, which is the never-a-gate law.
-  Game.tablePrice = () => ({ open: 3, terms: [], line: 'prepared: a strong run' });
+  // THE BUILD (2026-11-16, design change on purpose): every bar now carries
+  // price.barAdd and the price reads the build, so a strong run opens
+  // barAdd higher than it did. The assertions are unchanged.
+  Game.tablePrice = () => ({ open: 3 + ((Game.data.tableBeats.price || {}).barAdd | 0), terms: [], line: 'prepared: a strong run with an incredible build' });
   let fails = 0;
   const _fail = Game.tableFail;
   Game.tableFail = function () { fails++; return _fail.apply(this, arguments); };

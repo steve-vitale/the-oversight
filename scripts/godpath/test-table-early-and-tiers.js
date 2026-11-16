@@ -44,6 +44,24 @@ const K = require('./lib'), T = K.reporter('table-early-and-tiers');
   G.winDayFloorOk = _floor;
   G.tableSeat = _seat;
 
+  T.section('the build prices the door, on any day');
+  const pid = 'beloved';
+  const facts0 = G.tableRunFacts(pid);
+  const withFacts = (over) => { const _f = G.tableRunFacts; G.tableRunFacts = function (p) { return Object.assign({}, _f.call(this, p), over); }; const o = G.tablePrice(pid).open; G.tableRunFacts = _f; return o; };
+  const weak = withFacts({ wave: 3, veterans: 0, synergies: 0, abilities: 1, keepsake: 1 });
+  const strong = withFacts({ wave: 5, veterans: 4, synergies: 6, abilities: 6, keepsake: 3 });
+  T.ok('an incredible build opens the door far higher than a thin one', strong - weak >= 12, `weak ${weak} strong ${strong}`);
+  T.ok('the run facts include wave, synergies and abilities', ['wave', 'synergies', 'abilities'].every(k => k in facts0), JSON.stringify(facts0));
+  const add = G.data.tableBeats.price.barAdd;
+  const TS0 = G.tableState(); const keep0 = { path: TS0.path, opening: TS0.opening, branch: TS0.branch };
+  TS0.path = pid; TS0.branch = 'light'; TS0.opening = { path: pid, open: 0, terms: [] };
+  const raw = G.data.tableBeats.paths[pid].bar.light;
+  T.ok('every door bar carries barAdd (the beats alone never carry a door)', add > 0 && G.tableBar(TS0).bar === raw + add, `bar ${G.tableBar(TS0).bar} raw ${raw} add ${add}`);
+  G.data.tableBeats.price.barAdd = 0;
+  T.ok('control: without barAdd the bar is the beats-only bar', G.tableBar(TS0).bar === raw);
+  G.data.tableBeats.price.barAdd = add;
+  Object.assign(TS0, keep0);
+
   T.section('what a win means');
   const settle = (seat, failed) => {
     G.over = false; G.won = false;

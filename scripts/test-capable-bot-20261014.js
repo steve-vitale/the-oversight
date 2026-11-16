@@ -140,11 +140,20 @@ async function main() {
     let sat = 0;
     Game.tablePreview = () => ({ seat: 'lesser', doors: ['The Feared'], day: 95, ready: true });
     Game.tableTakeSeat = () => { sat++; return { ok: true }; };
+    // TABLE JUDGMENT (2026-11-16): the bot sits on a strong price, like a
+    // player reading the door (scripts/policies/table-judgment.js).
+    const _earned = Game.tableEarnedPaths, _price = Game.tablePrice;
+    Game.tableEarnedPaths = () => [{ id: 'feared', earned: true }];
+    Game.tablePrice = () => ({ open: -3, terms: [] });
+    capable.daily(Game, { notes: [] });
+    T.ok('Table seat NOT taken on a weak price (waits like a player)', sat === 0);
+    Game.tablePrice = () => ({ open: 9, terms: [] });
     capable.daily(Game, { notes: [] });
     T.ok('Table seat taken when tablePreview().ready', sat === 1);
     Game.tablePreview = () => ({ seat: 'lesser', doors: [], day: 60, ready: false });
     capable.daily(Game, { notes: [] });
-    T.ok('Table seat NOT taken before day 90 (ready=false)', sat === 1);
+    T.ok('Table seat NOT taken while the Table is not ready', sat === 1);
+    Game.tableEarnedPaths = _earned; Game.tablePrice = _price;
     Game.tablePreview = realPrev; Game.tableTakeSeat = realSeat;
     // Table options: the trial is never volunteered; paths priced by strength
     const trial = scoreTableOption(Game, { id: 'beat:trial', label: 'Demand the champion. (TRIAL BY COMBAT — real fight, real death)' }, {});

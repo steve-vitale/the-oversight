@@ -33,6 +33,12 @@ const competent = require('../policies/competent');
     G.state.waveKillLog = others.slice(0, o.veterans | 0).map((id, i) => ({ by: id, w: 4, mid: monsterIds[i], day: 80 }));
     const faced = G.deedState().wavesFaced = {};
     monsterIds.slice(0, o.monsters | 0).forEach((id, i) => { faced[id] = 1 + (i % 3); });
+    // THE BUILD (2026-11-16, design change on purpose: the Table prices it):
+    // how far the war reached and the abilities held, in real state.
+    // the top wave replaces one counted monster, so the monster count holds
+    if (o.wave) { const top = (G.data.monsters || []).find(m => (m.wave | 0) === (o.wave | 0)); const ks = Object.keys(faced); if (top && !(top.id in faced) && ks.length) delete faced[ks[ks.length - 1]]; if (top) faced[top.id] = o.wave | 0; }
+    if (o.synergies) s.activeSynergies = ((G.data.synergies || []).map(x => x && x.id).filter(Boolean)).slice(0, o.synergies | 0);
+    if (o.abilities) { K.openSlots(G, 6); s.abilities = []; (G.data.abilities || []).filter(a => a && a.id && !(G.isSkillLane && G.isSkillLane(a.id))).slice(0, o.abilities | 0).forEach(a => K.giveAbility(G, a.id, { force: true })); }
     pg.table = {};
     G.endingKeyLock();
     G.tableState().phase = 'paths';
@@ -47,7 +53,7 @@ const competent = require('../policies/competent');
     for (const p of picks) { if (state().phase !== 'challenge') break; G.chooseTableOption('beat:' + p); }
     return state();
   }
-  const STRONG = { bearers: 0, people: 12, veterans: 3, monsters: 40 };
+  const STRONG = { bearers: 0, people: 12, veterans: 3, monsters: 40, wave: 5, abilities: 6, synergies: 6 };
   const LIMPING = { bearers: 5, people: 4, veterans: 0, monsters: 12 };
   const BOLD = ['kill', 'lean', 'keep']; // the same answers for both runs
 
@@ -144,8 +150,8 @@ const competent = require('../policies/competent');
   try {
     for (const door of doors) for (const moral of (door === 'relay' ? ['light', 'grey', 'dark'] : ['light', 'dark'])) {
       const results = {};
-      for (const [name, facts] of [['strong', { standing: 95, seat: door === 'indispensable' ? 2 : 1, bearers: 0, people: 12, veterans: 3, keepsake: 3, monsters: 40, ladder: 90, bond: 3, promises: 5, exposures: 10, shared: 80, defiance: 9 }],
-        ['limping', { standing: 55, seat: door === 'indispensable' ? 2 : 1, bearers: 5, people: 4, veterans: 0, keepsake: 0, monsters: 12, ladder: 30, bond: 0, promises: 0, exposures: 3, shared: 5, defiance: 4 }]]) {
+      for (const [name, facts] of [['strong', { standing: 95, seat: door === 'indispensable' ? 2 : 1, bearers: 0, people: 12, veterans: 3, keepsake: 3, monsters: 40, ladder: 90, bond: 3, promises: 5, exposures: 10, shared: 80, defiance: 9, wave: 5, synergies: 6, abilities: 6 }],
+        ['limping', { standing: 55, seat: door === 'indispensable' ? 2 : 1, bearers: 5, people: 4, veterans: 0, keepsake: 0, monsters: 12, ladder: 30, bond: 0, promises: 0, exposures: 3, shared: 5, defiance: 4, wave: 3, synergies: 0, abilities: 1 }]]) {
         scene({ seat: door === 'indispensable' ? 'full' : 'lesser' });
         try { const vv = G.state.village; vv.pantry = vv.pantry || []; vv.pantry.push({ name: 'stores', kcalEach: 60000, units: 1, spoilDay: 999 }); } catch (e) { console.warn('pantry', e.message); }
         G.tableRunFacts = function () { return Object.assign({ weakened: 0 }, facts); };
@@ -204,7 +210,7 @@ const competent = require('../policies/competent');
   G.over = false; G.won = false; G.progState().table = {}; G.endingKeyLock(); G.tableState().phase = 'paths';
   G.chooseTableOption('path:feared');
   if (state().phase === 'conscript') G.chooseTableOption('conscript:no');
-  T.ok('the dark run walks the dark Feared scenario (the example), priced and barred like any other', state().branch === 'dark' && !!G.tableBar(state()) && G.tableBar(state()).bar === G.data.tableBeats.paths.feared.bar.dark, JSON.stringify({ branch: state().branch, bar: G.tableBar(state()) }));
+  T.ok('the dark run walks the dark Feared scenario (the example), priced and barred like any other', state().branch === 'dark' && !!G.tableBar(state()) && G.tableBar(state()).bar === G.data.tableBeats.paths.feared.bar.dark + (G.data.tableBeats.price.barAdd | 0), JSON.stringify({ branch: state().branch, bar: G.tableBar(state()) }));
   G.chooseTableOption('beat:kill'); G.chooseTableOption('beat:lean'); G.chooseTableOption('beat:name');
   T.ok('a dark scenario is losable too (pushing fear at your own people curdles it)', state().phase === 'downgrade' && /curdled/.test(((state().fails || [])[0] || {}).reason || ''), JSON.stringify(state().fails));
 

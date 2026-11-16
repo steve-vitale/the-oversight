@@ -22,13 +22,19 @@
     }
   },
   "price": {
-    "_doc": "THE TABLE PRICES THE RUN (2026-11-14; Steve: \"the table prices the run, never gates on godhood\", \"Winning shouldn't be easy\"). Every door opens at its main meter plus the sum of these terms, read from the run by table.js tableRunFacts. A term is {fact, bands: [[atLeast, points], ...]} (first band whose floor the fact meets) or {fact, per} (points per unit), with optional min/max; 'say' is spoken at the door ({have} = the run's number). A price, never a gate: no term refuses a door. Facts: standing (the door's own standing, already docked by Overtime), seat (1 lesser, 2 full), bearers (mantles passed this run), people (Haven's roster). Only the door the bearer chooses is priced and barred; a smaller door taken after a loss resolves on the path's own rules.",
+    "_doc": "THE TABLE PRICES THE RUN (2026-11-14; Steve: \"the table prices the run, never gates on godhood\", \"Winning shouldn't be easy\"). Every door opens at its main meter plus the sum of these terms, read from the run by table.js tableRunFacts. A term is {fact, bands: [[atLeast, points], ...]} (first band whose floor the fact meets) or {fact, per} (points per unit), with optional min/max; 'say' is spoken at the door ({have} = the run's number). A price, never a gate: no term refuses a door. Facts: standing (the door's own standing, already docked by Overtime), seat (1 lesser, 2 full), bearers (mantles passed this run), people (Haven's roster). THE BUILD (Steve 2026-11-16: 'if they are strong enough to win they should be allowed to go early, but the final challenges etc shouldn't become easier. It should take an incredible build'): wave (highest wave faced), veterans, synergies (in play), abilities (held; never godhood) and keepsake (worn level) price the build on any day, and barAdd raises every door's bar so the beats alone never carry a door. Only the door the bearer chooses is priced and barred; a smaller door taken after a loss resolves on the path's own rules.",
     "terms": [
       { "fact": "standing", "bands": [[90,1],[60,0],[0,-1]], "say": "standing {have}" },
       { "fact": "seat", "bands": [[2,2],[0,0]], "say": "a full seat" },
       { "fact": "bearers", "bands": [[10,-5],[8,-4],[6,-3],[4,-2],[2,-1],[1,0],[0,1]], "say": "{have} bearers lost on the way" },
-      { "fact": "people", "bands": [[10,1],[7,0],[5,-1],[0,-2]], "say": "{have} people left in Haven" }
-    ]
+      { "fact": "people", "bands": [[10,1],[7,0],[5,-1],[0,-2]], "say": "{have} people left in Haven" },
+      { "fact": "wave", "bands": [[5,3],[4,1],[3,-1],[0,-3]], "say": "the war reached wave {have}" },
+      { "fact": "veterans", "bands": [[4,2],[2,1],[1,0],[0,-2]], "say": "{have} living veterans" },
+      { "fact": "synergies", "bands": [[6,2],[3,1],[1,0],[0,-2]], "say": "{have} synergies in play" },
+      { "fact": "abilities", "bands": [[6,2],[4,1],[2,0],[0,-1]], "say": "{have} abilities held" },
+      { "fact": "keepsake", "bands": [[3,1],[2,0],[0,-1]], "say": "keepsake level {have}" }
+    ],
+    "barAdd": 5
   },
   "paths": {
     "feared": {

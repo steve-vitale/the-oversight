@@ -816,7 +816,7 @@
     // tableRunFacts: what the Table reads off the run. Plain numbers, each
     // guarded; a failed read is 0 and is reported, never guessed upward.
     tableRunFacts(pathId) {
-      const f = { standing: 0, seat: 0, bearers: 0, people: 0, veterans: 0, keepsake: 0, monsters: 0, ladder: 0, bond: 0, promises: 0, exposures: 0, shared: 0, defiance: 0, weakened: 0 };
+      const f = { standing: 0, seat: 0, bearers: 0, people: 0, veterans: 0, keepsake: 0, monsters: 0, ladder: 0, bond: 0, promises: 0, exposures: 0, shared: 0, defiance: 0, weakened: 0, wave: 0, synergies: 0, abilities: 0 };
       const rd = (k, fn) => { try { const v = fn.call(this); f[k] = (typeof v === 'number' && isFinite(v)) ? Math.round(v) : 0; } catch (e) { console.warn('table fact ' + k, e && e.message); } };
       rd('seat', () => ({ none: 0, lesser: 1, full: 2 })[this.tableSeat().seat] || 0);
       rd('bearers', () => (this.lineage() || []).filter(e => e && e.outcome !== 'table').length);
@@ -831,6 +831,14 @@
       rd('shared', () => (this.ledger().foodShared | 0));
       rd('defiance', () => (this.ledger().defiance | 0));
       rd('weakened', () => ((this.tableState().failedDoors || []).length));
+      // THE BUILD (Steve 2026-11-16: "It should take an incredible build"):
+      // how far the war reached (highest wave faced), the synergies in play
+      // and the abilities held. Read on any day; a run that sits early simply
+      // has less of each. Never godhood ("the table prices the run, never
+      // gates on godhood"): abilities count whoever granted them.
+      rd('wave', () => Object.values(((typeof this.deedState === 'function' ? this.deedState() : {}) || {}).wavesFaced || {}).reduce((m, w) => Math.max(m, w | 0), 0));
+      rd('synergies', () => ((((this.state || {}).scholar || {}).activeSynergies) || []).length);
+      rd('abilities', () => ((((this.state || {}).scholar || {}).abilities) || []).length);
       if (pathId) rd('standing', () => { const p = (this.tableEarnedPaths() || []).find(x => x.id === pathId); return p && p.earned ? p.strength : 0; });
       return f;
     },
@@ -882,7 +890,10 @@
         const main = this._tablePick(R0.P.main, moral) || this._tablePick(R0.P.meter, moral);
         const bar = this._tablePick(R0.P.bar, moral);
         if (!main || bar == null) return null;
-        return { main, bar: bar | 0, have: ((T.meters || {})[main] | 0), fail: R0.P.barFail || 'the table was not moved' };
+        // barAdd (table-beats.json price): one raise for every door's bar, so
+        // the beats alone never carry a door; the run's price has to.
+        const add = (R0.D && R0.D.price && (R0.D.price.barAdd | 0)) || 0;
+        return { main, bar: (bar | 0) + add, have: ((T.meters || {})[main] | 0), fail: R0.P.barFail || 'the table was not moved' };
       } catch (e) { console.warn('tableBar', e); return null; }
     },
     // tableDoorReads(pathId, moral): the door's run-reading options, each
@@ -963,6 +974,11 @@
     tableClose() {
       const T = this.tableState();
       const b = this.tableBar(T);
+      // CLOSE RECORD: each door the Table closes, with what it read, so a
+      // lost door can be explained afterwards (the run's own receipt).
+      try {
+        if (b) (T.closes = T.closes || []).push({ path: T.path, branch: T.branch || 'light', main: b.main, have: b.have, bar: b.bar, open: (T.opening && T.opening.path === T.path) ? T.opening.open : null, day: ((this.state.scholar || {}).day) || 0 });
+      } catch (e) { console.warn('table close record', e); }
       if (b && b.have < b.bar) {
         this.tableFail(`${b.fail} (${b.main} ${b.have}, the table wanted ${b.bar})`);
         return;

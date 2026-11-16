@@ -680,3 +680,16 @@ in self-defence should read dark.
 - `src/js/feastBuff.js` (1 hook): `feastedMult()` × grounding
   conversion factor (telegraphed honestly in feastedLine).
 - `index.html`: table.js script tag after comms.js.
+
+## The build prices the door (2026-11-16)
+
+Steve 2026-11-16: "if they are strong enough to win they should be allowed
+to go early, but the final challenges etc shouldn't become easier. It should
+take an incredible build." With the day-90 floor lifted, the price
+(`table-beats.json` price) also reads the build on any day: the highest
+wave faced, living veterans, synergies in play, abilities held and the worn
+keepsake level (never godhood). `price.barAdd` (5) raises every door's bar,
+so the beats alone no longer carry a door. A thin early run opens low and
+usually loses the door; an incredible build can win early. A lesser-seat win
+is "survived game, but subjugated as a species" (table.js tableSettle,
+winTier). Each closed door is recorded on the Table state (`closes`).

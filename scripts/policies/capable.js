@@ -987,6 +987,7 @@ function greedyWaits(Game, pv) {
   if (process.env.CAPABLE_VETGUARD === '1' && livingVeterans(Game) >= 1) return false;
   return true;
 }
+const { priceReady: tablePriceReady } = require('./table-judgment');
 function tableRoad(Game, ctx) {
   try {
     const pg = Game.progState ? Game.progState() : {};
@@ -1002,6 +1003,7 @@ function tableRoad(Game, ctx) {
         }
         if (pv.ready && greedyWaits(Game, pv)) { bump(ctx, 'capGreedyWaits'); ctx.capGreedyMaxTier = Math.max(ctx.capGreedyMaxTier | 0, pv.overtime | 0); }
         else if (pv.ready && seatKind !== 'full' && holdsForFullSeat(Game, pv, missing)) { bump(ctx, 'capFullSeatHolds'); }
+        else if (pv.ready && !tablePriceReady(Game)) { bump(ctx, 'capPriceWaits'); }
         else if (pv.ready) {
           const r = Game.tableTakeSeat();
           if (r && r.ok) { bump(ctx, 'capSeatTaken'); ctx.capSeatDay = day(Game); ctx.capSeatKind = seatKind; }
