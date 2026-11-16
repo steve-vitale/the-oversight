@@ -97,6 +97,16 @@ function villagers(n) {
   v.roster = [Game.villagerId, ...ids];
   return ids;
 }
+// DESIGN CHANGE ON PURPOSE (Steve 2026-11-16, "the path unlocks a final,
+// partly game breaking ability as you ascend to godhood. Phoenix is one of
+// those abilities."; 3cf986c5d): npcGrantAbility refuses phoenix_clause (no
+// villager is handed the card). The holder rules below still guard a villager
+// who holds it, so the fixture writes the holding directly.
+function holdClause(vid, id) {
+  const v = Game.state.village; v.npcAbilities = v.npcAbilities || {};
+  v.npcAbilities[vid] = (v.npcAbilities[vid] || []).concat([id]);
+  if (!Game.npcHasAbility(vid, id)) throw Error('fixture: holding not visible to npcHasAbility');
+}
 function setTrust(map) {
   const v = Game.state.village;
   for (const [id, t] of Object.entries(map)) v.trust[id] = t;
@@ -185,7 +195,7 @@ sec('(d) give-yourself keeps the death pack; ashes narrated');
   freshGame();
   const [v1] = villagers(1);
   setTrust({ [v1]: 20, [Game.villagerId]: 30 });
-  Game.npcGrantAbility(v1, 'phoenix_clause');
+  holdClause(v1, 'phoenix_clause');
   const s = Game.state.scholar;
   const oldId = Game.villagerId;
   s.inventory = [{ itemId: 'multitool', name: 'Multitool', units: 1, kg: 0.4 }];
@@ -332,8 +342,8 @@ sec('(i) two holders + one plain villager: the plain one always burns');
     freshGame();
     const [v1, v2, v3] = villagers(3);
     setTrust({ [v1]: 20, [v2]: 20, [v3]: 20, [Game.villagerId]: 30 });
-    Game.npcGrantAbility(v1, 'phoenix_clause');
-    Game.npcGrantAbility(v2, 'phoenix_clause');
+    holdClause(v1, 'phoenix_clause');
+    holdClause(v2, 'phoenix_clause');
     const holders = new Set([v1, v2]);
     triggerLethal();
     const dead = [v1, v2, v3].filter(id => !Game.state.village.roster.includes(id));
@@ -350,8 +360,8 @@ sec('(j) only holders left: death sticks, honest message');
   freshGame();
   const [v1, v2] = villagers(2);
   setTrust({ [v1]: 20, [v2]: 20, [Game.villagerId]: 30 });
-  Game.npcGrantAbility(v1, 'phoenix_clause');
-  Game.npcGrantAbility(v2, 'phoenix_clause');
+  holdClause(v1, 'phoenix_clause');
+  holdClause(v2, 'phoenix_clause');
   const cheated = triggerLethal();
   ok('death NOT cheated', cheated === false);
   ok('honest "only its own" message', said.some(t => /only its own/i.test(t)), said.join(' | ').slice(0, 160));
@@ -363,7 +373,7 @@ sec('(k) spent holder is eligible as a victim again');
   freshGame();
   const [v1] = villagers(1);
   setTrust({ [v1]: 20, [Game.villagerId]: 30 });
-  Game.npcGrantAbility(v1, 'phoenix_clause');
+  holdClause(v1, 'phoenix_clause');
   Game.npcRevokeAbility(v1, 'phoenix_clause'); // spent: already triggered once
   ok('clause revoked (spent)', !Game.npcHasAbility(v1, 'phoenix_clause'));
   const cheated = triggerLethal();

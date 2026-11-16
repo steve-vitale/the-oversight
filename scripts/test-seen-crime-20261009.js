@@ -218,14 +218,19 @@ sec('(e) phoenix, zero witnesses -> whole roster learns accurately');
   ok('viewer remembers accurately', mem.length > 0, JSON.stringify((v.memory[viewer] || []).map(m => m.t)));
   const vRec = (() => { try { return Game.displayName(dead); } catch (e) { return ''; } })();
   ok('memory names the victim', mem.some(m => (m.note || '').includes(vRec.split(' ')[0])), JSON.stringify(mem.map(m => m.note)));
+  // DESIGN CHANGE ON PURPOSE (Steve 2026-11-16, "it should be not quite that
+  // quick to get voted out"; commit 256a6323a): the roster-wide hit lands on
+  // each villager's real trust in the bearer (v.trust[rid], what
+  // trustInPlayer averages), not the old side map v.trustIn.
   // roster-wide scaled trust hit (standing 20 -> -12)
-  const tin = (v.trustIn[viewer] == null ? 30 : v.trustIn[viewer]);
-  ok('viewer trust-in-player hit roster-wide', tin === 18, 'trustIn=' + tin);
+  ok('viewer trust-in-player hit roster-wide', v.trust[viewer] === 8, 'trust=' + v.trust[viewer]);
+  ok('the old side map is not written', !(v.trustIn && v.trustIn[viewer] != null), JSON.stringify(v.trustIn));
   // no distorted gossip
   ok('no phoenix_burn gossip seeded', !gossipActions().includes('phoenix_burn'));
   ok('no phoenix_burn_npc gossip seeded', !gossipActions().includes('phoenix_burn_npc'));
-  // public standing damped: 30 + round(-12/2)
-  ok('public trust damped', v.trust[Game.villagerId] === 24, 'trust=' + v.trust[Game.villagerId]);
+  // DESIGN CHANGE ON PURPOSE (256a6323a): the bearer's own seeded slot is no
+  // longer the standing; the unwilling burn is counted for the exile check.
+  ok('the unwilling burn is counted for judgement', (s.phoenixUnwilling | 0) === 1, 'unwilling=' + s.phoenixUnwilling);
   // fear: half for broadcast viewers (full 10 -> 5)
   const dread = ((v.dread || {})[Game.villagerId] || {})[viewer] || 0;
   ok('broadcast viewer fear halved', dread === 5, 'dread=' + dread);
@@ -243,7 +248,9 @@ sec('(f) volunteer phoenix -> village-wide honor, no hit');
   const s = Game.state.scholar, v = Game.state.village;
   s.abilities = ['phoenix_clause']; s.phoenixUses = 0;
   const [v1] = villagers(1);
-  setTrust({ [v1]: 50, [Game.villagerId]: 30 }); // >=40 volunteers
+  // DESIGN CHANGE ON PURPOSE (Steve 2026-11-16, "they would give their life
+  // for you"; 256a6323a): only the devoted (trust 90+) volunteer. Was >=40.
+  setTrust({ [v1]: 92, [Game.villagerId]: 30 });
   v.party = []; v.npcAbilities = {}; v.dyingLinks = {}; v.lifeDebts = {};
   s.health = 0; s.hp = 0; said = [];
   const cheated = Game.maybeCheatDeath();
@@ -253,6 +260,7 @@ sec('(f) volunteer phoenix -> village-wide honor, no hit');
   ok('no burn gossip', !gossipActions().includes('phoenix_burn'));
   ok('honor narrated', said.join(' ').includes('gave willingly'));
   ok('player public trust intact', (v.trust[Game.villagerId] || 0) >= 30);
+  ok('a willing gift is never counted against you', (s.phoenixUnwilling | 0) === 0);
 }
 
 console.log(`\n${pass} passed, ${fail} failed (seed ${SEED})`);
