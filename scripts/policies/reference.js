@@ -513,6 +513,7 @@ function favorRoad(Game, ctx) {
 // ---------- FOOD (R15–R20) ----------
 function huntOnSight(Game, ctx) {
   if (busy(Game) || !has(Game, 'huntAnimal')) return;
+  if (ctx._ambLieLow === day(Game)) return; // A3: a refused death waits for its dawn
   const s = S(Game);
   if (!s.animal) return;
   if (!fitForField(Game)) return;
@@ -1075,7 +1076,7 @@ function tendThePeople(Game, ctx) {
     if (c) { const r = Game.mediateConflict(c.a); bump(ctx, 'refMediations'); if (r) bump(ctx, 'refMediationsOk'); }
   }
   // R34
-  if (has(Game, 'inviteToParty') && has(Game, 'partyUnlocked') && Game.partyUnlocked() && !(has(Game, 'partyFull') && Game.partyFull())) {
+  if (!ctx._ambNoParty && has(Game, 'inviteToParty') && has(Game, 'partyUnlocked') && Game.partyUnlocked() && !(has(Game, 'partyFull') && Game.partyFull())) { // A3: a solo deed hunt keeps the party home
     const floor = has(Game, 'partyTrustFloor') ? Game.partyTrustFloor() : 20;
     const cand = people.filter(id => !(has(Game, 'inParty') && Game.inParty(id)) && !(v.away || {})[id] && ((v.trust || {})[id] || 0) >= floor)
       .sort((a, b) => ((v.trust || {})[b] || 0) - ((v.trust || {})[a] || 0))[0];
@@ -1192,6 +1193,7 @@ function stageChoices(Game, ctx) {
 // R44 hunt a listed headliner.
 function huntHeadliner(Game, ctx) {
   if (!has(Game, 'stageHeadliners') || !walkAndFight || busy(Game)) return;
+  if (ctx._ambLieLow === day(Game)) return; // A3: a refused death waits for its dawn
   if (!fitForField(Game)) return;
   const hls = Game.stageHeadliners() || [];
   if (!hls.length) return;
@@ -1281,7 +1283,9 @@ function quiet(Game, ctx) {
 const reference = Object.assign({}, capable, {
   id: 'reference',
   setup(Game, ctx) {
-    ctx._capFightPrelude = fightVerbs; // R31 runs on every player turn, capable's dusk finishes included
+    // R31 runs on every player turn, capable's dusk finishes included; A3's
+    // deed knobs (death_refused) read the turn first.
+    ctx._capFightPrelude = (G, c) => { guard(c, 'deedFight', () => A.deedFight(G, c)); return fightVerbs(G, c); };
     ctx.capNoRelayClaim = 1; // R41
     if (process.env.AMBITION_HOLD !== '0') ctx.capHoldFull = (G, pv, missing) => A.holdFull(G, ctx, pv, missing); // A8 (=0: capable's own hold)
     if (capable.setup) return capable.setup(Game, ctx);
@@ -1304,6 +1308,10 @@ const reference = Object.assign({}, capable, {
     guard(ctx, 'huntHeadliner', () => huntHeadliner(Game, ctx));
     if (inFight(Game) || Game.over) return; // the harness drives the fight next
     guard(ctx, 'lateWar', () => A.lateWar(Game, ctx, walkAndFight)); // A6
+    if (inFight(Game) || Game.over) return;
+    guard(ctx, 'vetHunt', () => A.vetHunt(Game, ctx, walkAndFight)); // A6b: wave-4 kills for the veteran bar
+    if (inFight(Game) || Game.over) return;
+    guard(ctx, 'deedUpkeep', () => A.deedUpkeep(Game, ctx, walkAndFight)); // A3: the act deeds
     if (inFight(Game) || Game.over) return; // the harness drives the fight next
     guard(ctx, 'fishHere', () => fishHere(Game, ctx));
     guard(ctx, 'lookClosely', () => lookClosely(Game, ctx));
@@ -1343,6 +1351,8 @@ const reference = Object.assign({}, capable, {
     guard(ctx, 'capstones', () => A.capstones(Game, ctx)); // A4: home now, the bundle can be bought
     guard(ctx, 'peerBonds', () => A.peerBonds(Game, ctx)); // A5
     guard(ctx, 'workTheDeed', () => A.workTheDeed(Game, ctx)); // A3
+    guard(ctx, 'harvestFeed', () => A.harvestFeed(Game, ctx)); // A3: the Living Garden's evening round
+    guard(ctx, 'gateSnapshot', () => A.gateSnapshot(Game, ctx)); // A3: which gate the class god still waits on
   },
   contest(Game, ctx) { // A7, then capable's contest brain
     const r = guard(ctx, 'enterContest', () => A.enterContest(Game, ctx));
