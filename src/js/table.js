@@ -977,7 +977,7 @@
       // CLOSE RECORD: each door the Table closes, with what it read, so a
       // lost door can be explained afterwards (the run's own receipt).
       try {
-        if (b) (T.closes = T.closes || []).push({ path: T.path, branch: T.branch || 'light', main: b.main, have: b.have, bar: b.bar, open: (T.opening && T.opening.path === T.path) ? T.opening.open : null, day: ((this.state.scholar || {}).day) || 0 });
+        if (b) (T.closes = T.closes || []).push({ path: T.path, branch: T.branch || 'light', main: b.main, have: b.have, bar: b.bar, open: (T.opening && T.opening.path === T.path) ? T.opening.open : null, terms: (T.opening && T.opening.path === T.path && T.opening.terms) ? T.opening.terms.map(t => t.fact + ':' + t.have + '=' + t.n).join(' ') : null, day: ((this.state.scholar || {}).day) || 0 });
       } catch (e) { console.warn('table close record', e); }
       if (b && b.have < b.bar) {
         this.tableFail(`${b.fail} (${b.main} ${b.have}, the table wanted ${b.bar})`);
