@@ -69,5 +69,3 @@ BELOW by a hair (5.94 vs 6, slots are 6).
    engagements. Not a bug. The bot's late war stops once the wave-4 bar is
    *faced* and never goes back for a kill; villagers who do kill die. Bot fix
    in progress (keep hunting wave-4 kills while veterans are short).
-</content>
-</invoke>
