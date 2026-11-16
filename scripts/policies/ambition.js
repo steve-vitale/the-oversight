@@ -277,11 +277,36 @@ function peerBonds(Game, ctx) {
     && !Game.linkWith(v.id) && (v.opinion || 0) >= 10 && !((cool[v.id] || -99) + 10 > d))
     .sort((a, b) => (b.opinion || 0) - (a.opinion || 0));
   const t = cands[0];
-  if (!t) { bump(ctx, 'ambPeerNoTarget'); return; }
+  if (!t) { bump(ctx, 'ambPeerNoTarget'); courtAFire(Game, ctx); return; }
   cool[t.id] = d;
   const r = Game.proposeTrade(t.id);
   bump(ctx, 'ambPeerProposals');
   bumpMap(ctx, 'ambPeerResults', r == null ? 'declined' : (typeof r === 'string' ? r : 'formed'));
+}
+
+// A5b COURTSHIP: no village knows Haven well enough for a charter, so walk
+// to the nearest known, unlinked one (at most 6 nodes, fit, daylight) once a
+// week and sit at its fire (studyVillageCodex: +3 the first time, +2 a visit
+// after, a week apart, to 15). The walk home is the base policy's job.
+function courtAFire(Game, ctx) {
+  if (process.env.AMBITION_COURT === '0' || !has(Game, 'studyVillageCodex') || !C.walkTo) return;
+  if (hpFrac(Game) < 0.8 || kcalFrac(Game) < 0.5) return;
+  const d = day(Game), last = ctx._ambCourtDay;
+  if (last != null && d - last < 7) return;
+  const px = Game.map.px, py = Game.map.py, kid = has(Game, 'playerKnowerId') ? Game.playerKnowerId() : undefined;
+  const cands = (Game.state.otherVillages || []).filter(v => v && v.id !== 'haven' && v.codex && Number.isFinite(v.x)
+    && Game.knowsVillage(v, kid) && !Game.linkWith(v.id) && (v.opinion || 0) > -20 && (v.opinion || 0) < 15)
+    .map(v => ({ v, dist: Math.abs(v.x - px) + Math.abs(v.y - py) })).filter(o => o.dist <= 6)
+    .sort((a, b) => a.dist - b.dist);
+  const t = cands[0] && cands[0].v;
+  if (!t) { bump(ctx, 'ambCourtNoTarget'); return; }
+  ctx._ambCourtDay = d;
+  try { C.walkTo(Game, t.x, t.y); } catch (e) { note(ctx, 'court walk: ' + e.message); return; }
+  if (busy(Game) || Math.abs(t.x - Game.map.px) + Math.abs(t.y - Game.map.py) > 2) { bump(ctx, 'ambCourtShort'); return; }
+  const before = t.opinion || 0;
+  Game.studyVillageCodex(t.id);
+  bump(ctx, 'ambCourtVisits');
+  if ((t.opinion || 0) > before) bump(ctx, 'ambCourtWarmed');
 }
 
 // ---------- A6 THE LATE WAR ----------
