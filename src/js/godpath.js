@@ -819,6 +819,7 @@
         if (id === 'fusion_reactor' && Game.state.fusionReactorHolder) continue;
         const def = defOf(id);
         if (!def || def.lane !== 'magic') continue;
+        if (Game.abilityUnlockReady && !Game.abilityUnlockReady(def)) continue;
         seen.add(id);
         out.push({ def, track: t, idx: out.length });
       }

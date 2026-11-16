@@ -487,3 +487,28 @@ Steve, verbatim (chat, 2026-11-16), answering the day-90 cash-out floor:
 - The lowest win is a lesser-seat Table win: the game is survived and
   humanity is subjugated as a species.
 - Still owed: the 35-60% win band (context given 2026-11-15, not ruled).
+
+## 2026-11-16 — early sitting, pace, and the phoenix
+
+Steve, verbatim (chat, 2026-11-16):
+
+> "Early sitting should probably be harder. Analyze current game pace to
+> see what's missing to get us to a longer game? Our our simulations
+> acting like players and trying for higher grade victories? All aspects
+> of game getting used now?
+>
+> Tell me more about the phoenix system, it should be not quite that quick
+> to get voted out but I'm wondering if you've properly simulated how a
+> person should grow their standing and earn the villagers respect enough
+> to make them willing to sacrifice. The phoenix ability is an end game
+> god path right? So the idea is that you are so valuable to the village
+> that they would give their life for you."
+
+### What follows directly
+
+- Sitting at the Table early should be harder than it is now (2026-11-16
+  record: half the strongest bot's wins came before day 60).
+- The phoenix exile should not come that quickly.
+- The phoenix is meant as an end-game power: the village values you so
+  much that someone would give their life for you. Respect and standing
+  have to be earned for that to work.

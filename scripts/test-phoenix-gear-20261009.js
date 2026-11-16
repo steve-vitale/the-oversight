@@ -268,6 +268,10 @@ sec('(g) taking from the ashes: worst when you burned them');
       if (mode === 'ash-stranger') c.ashBearer = 'someone-else';
     }
     const repBefore = { ...(Game.repOf(w)) };
+    // 2026-11-16 (design change on purpose): an unwilling burn now dents each
+    // villager's real trust, so the looter starts lower after a burn; pin it
+    // at 50 so the comparison isolates the looting rule, not the 0 floor.
+    v.trust[w] = 50;
     const trustBefore = v.trust[w];
     Game.corpseTakeItem(c.id, 0);
     const repAfter = Game.repOf(w);

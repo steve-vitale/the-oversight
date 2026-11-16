@@ -26162,7 +26162,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       };
       if (id === 'pact') {
         // The Static gives. The Static takes.
-        const ops = (this.data.abilities || []).filter(a => a.tier === 'overpowered' && a.lane !== 'skill' && a.id !== 'pact' && !this.hasAbility(a.id));
+        const ops = (this.data.abilities || []).filter(a => a.tier === 'overpowered' && a.lane !== 'skill' && a.id !== 'pact' && !this.hasAbility(a.id) && this.abilityUnlockReady(a));
         const utils = (s.abilities || []).filter(e => {
           const a = this.data.abilities.find(x => x.id === ((e && e.id) || e));
           return a && a.tier === 'utility';
@@ -30782,6 +30782,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // metabolic cost (kcal/day) — power is a trade, not a tax. Background
     // abilities are who you already were: free.
     // Steve's test: "does this let you skip dinner?" — if yes, the cost is wrong.
+    // abilityUnlockReady(def): data gates on when an ability may be offered at
+    // all (abilities.json unlock.minWave). The phoenix is end game: "you are
+    // so valuable to the village that they would give their life for you"
+    // (Steve 2026-11-16). Read by the draft pool and the Static's pact gift.
+    abilityUnlockReady(def) {
+      try {
+        const u = (def && def.unlock) || {};
+        if (u.minWave && (typeof this.unlockedWave === 'function' ? this.unlockedWave() : 1) < u.minWave) return false;
+        return true;
+      } catch (e) { console.warn('abilityUnlockReady', e); return true; }
+    },
     metabolicDaily() {
       let total = 0;
       const all = (this.state.scholar.abilities || []).concat(this.state.scholar.backgroundAbilities || []);
@@ -48927,7 +48938,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     phoenixVolunteer(living, bearerId) {
       try {
         const trust = (this.state.village || {}).trust || {};
-        const cands = living.filter(id => id !== bearerId && (trust[id] || 0) >= 40 && !this.npcHasAbility(id, 'phoenix_clause'));
+        // DEVOTION (Steve 2026-11-16: "they would give their life for you"):
+        // only the devoted (trust 90+, the top band) volunteer. Was 40 (wary).
+        const cands = living.filter(id => id !== bearerId && (trust[id] || 0) >= 90 && !this.npcHasAbility(id, 'phoenix_clause'));
         if (!cands.length) return null;
         cands.sort((a, b) => (trust[b] || 0) - (trust[a] || 0));
         return cands[0];
@@ -49010,7 +49023,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say(`${vName}'s gear lies in the ashes. It belongs to the village now — pocket it, or bring it home. The village will remember what you do.`);
         try { this.audioEvent && this.audioEvent('phoenix'); } catch (e) {}
         this.phoenixAftermath(victimVid, witnesses, opts);
-        if ((s.phoenixUses || 0) >= 2) this.phoenixExileCheck();
+        if ((s.phoenixUnwilling || 0) >= 2) this.phoenixExileCheck();
       } else {
         const bName = this.displayName(bearerVid);
         this.say(`🔥 ${bName} comes up out of ${vName}'s ashes, gasping, barely alive. The village saw who the fire chose -- and who let it.`);
@@ -49125,11 +49138,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (opts.protestBroken) hit -= 4;
         totalHit += hit;
         const onScreen = witSet.has(rid);
+        // THE VILLAGE'S OWN TRUST (2026-11-16): each villager's trust in the
+        // bearer is v.trust[rid] (what trustInPlayer averages). The hit lands
+        // there; the old side map and the bearer's own seeded slot were never
+        // read by anything else, so a burn moved nothing real.
         if (bearerIsPlayer) {
-          v.trustIn = v.trustIn || {};
-          const pubTrust = v.trust[this.villagerId] || 15;
-          const cur = (v.trustIn[rid] == null) ? pubTrust : v.trustIn[rid];
-          v.trustIn[rid] = Math.max(0, cur + hit);
+          const cur = (vPub[rid] == null) ? 10 : vPub[rid];
+          v.trust[rid] = Math.max(0, cur + hit);
         }
         if (onScreen) {
           const rName = rid === this.villagerId ? 'you' : this.displayName(rid);
@@ -49148,7 +49163,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     phoenixAftermath(victimVid, witnesses, opts) {
       const v = this.state.village;
       const vName = this.displayName(victimVid);
-      const pubTrust = v.trust[this.villagerId] || 15;
       if (opts.willing) {
         this.say(`🕊️ ${vName} gave willingly. The village will say their name with pride -- and look at you differently. (No trust lost; the village honors them.)`);
         try { this.journalNote && this.journalNote('village', 'phoenix', vName + ' volunteered for the phoenix link. Honored.'); } catch (e) {}
@@ -49160,9 +49174,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       // PHOENIX BROADCAST (Steve 2026-10-09): the seen-crime exception.
       // Roster-wide scaled hits, accurate knowledge, no distorted gossip.
-      const totalHit = this.phoenixBroadcast(true, null, victimVid, witnesses, opts);
-      // The village's public standing in you moves too, damped.
-      v.trust[this.villagerId] = Math.max(0, pubTrust + Math.round(totalHit / 2));
+      this.phoenixBroadcast(true, null, victimVid, witnesses, opts);
+      // An unwilling burn is what the village judges (phoenixExileCheck).
+      this.state.scholar.phoenixUnwilling = (this.state.scholar.phoenixUnwilling || 0) + 1;
       // Justice sees a player-caused KNOWN death — the broadcast means the crime
       // is known by definition. No separate crime invented. (The death
       // pipeline records it unsolved first via the villageEvent wrapper; the
@@ -49197,9 +49211,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // the EXISTING exile path (hard reset, new village fork).
     phoenixExileCheck() {
       const s = this.state.scholar, v = this.state.village;
-      if ((s.phoenixUses || 0) < 2) return;
-      const standing = (v.trust || {})[this.villagerId] || 0;
-      const uses = s.phoenixUses;
+      // EARNED STANDING (Steve 2026-11-16: "it should be not quite that quick
+      // to get voted out"): only UNWILLING burns are judged (a devoted
+      // villager's gift is honoured, never held against you), and the
+      // standing read is the village's real trust in you (trustInPlayer: the
+      // roster average), which each unwilling burn dents. Before, the check
+      // read the bearer's own seeded slot (15) that ordinary play never
+      // moved, so the second burn almost always exiled.
+      if ((s.phoenixUnwilling || 0) < 2) return;
+      const standing = Math.round(typeof this.trustInPlayer === 'function' ? this.trustInPlayer() : 0);
+      const uses = s.phoenixUnwilling;
       if (standing < 25) {
         this.say(`🗡️ The village has watched you burn ${uses === 2 ? 'twice' : uses + ' times'} now. The fire takes -- and the village is done paying. "Go. Burn somewhere else."`);
         try { this.journalNote && this.journalNote('village', 'exile', 'Exiled over the phoenix burns (' + uses + ' uses, standing ' + standing + ').'); } catch (e) {}
