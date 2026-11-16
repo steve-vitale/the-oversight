@@ -153,8 +153,14 @@
 //
 // Deliberately NOT played (declared, not forgotten): raiding another village
 // and intimidating a villager (the reference player is a good-faith player;
-// larceny-leaning and shark carry the dark side), and leaving on the nomad
+// reference-dark.js is this same bot with the dark habits, and carries greedy
+// waiting into Overtime / the Network / THE HOSTS), and leaving on the nomad
 // road (the brief: "only if staying is clearly worse"; in no measured run was it).
+//
+// AMBITION (2026-11-16, ambition.js A1-A8): god intent in the draft, the
+// deed, capstone delivery, peer charters, the late war (wave 4/5 kinds not
+// yet faced), contest entry until three are survived, and a full-seat hold
+// while the shortfall moves. AMBITION_OFF / REFERENCE_OFF name the layers.
 //
 // Randomness: none of its own. Ties break by list order. capable keeps its
 // seeded policy stream (global.__policyRandom).
@@ -164,6 +170,7 @@
 'use strict';
 const { capable, stepToward, walkAndFight } = require('./capable');
 const C = require('./competent');
+const A = require('./ambition');
 
 function bump(ctx, k, n) { ctx[k] = (ctx[k] || 0) + (n == null ? 1 : n); }
 function bumpMap(ctx, k, key) { const m = ctx[k] || (ctx[k] = {}); m[key] = (m[key] || 0) + 1; }
@@ -1127,6 +1134,16 @@ function widerWorld(Game, ctx) {
     const pv = Game.tablePreview();
     if (!pv || !pv.ready || !require('./table-judgment').priceReady(Game)) return;
     if (!oncePer(ctx, 'seat', day(Game))) return;
+    // A god in the village takes the seat when the bearer is no god: the
+    // Haven panel lists who can sit; a villager whose godhood is active is
+    // the strongest name on it (2026-11-16, A-layer).
+    const myGods = ((S(Game).godhood || {}).active || []).length;
+    const npcG = V(Game).npcGodhood || {};
+    const god = !myGods && (Game.tableSeatTakerOptions() || []).find(o => o && !o.self && ((npcG[o.id] || {}).active || []).length);
+    if (god) {
+      if (ctx._refSeatSent !== god.id) { const r = Game.tableChooseSeatTaker(god.id); if (r && r.ok) { ctx._refSeatSent = god.id; bump(ctx, 'refSeatSentGod'); } }
+      return;
+    }
     if (hpFrac(Game) >= 0.5) { if (ctx._refSeatSent) { Game.tableChooseSeatTaker('self'); ctx._refSeatSent = null; } return; }
     const best = (Game.tableSeatTakerOptions() || []).filter(o => o && !o.self && (o.score || 0) > 0).sort((a, b) => (b.score || 0) - (a.score || 0))[0];
     if (!best) return;
@@ -1239,6 +1256,8 @@ function bedtime(Game, ctx) {
   if (Game.over || inFight(Game) || !atHaven(Game)) { if (!atHaven(Game)) bump(ctx, 'refBedtimeAway'); return; }
   for (let i = 0; i < 3 && (s.hydration || 0) < 80; i++) {
     if ((s.water || []).length < 3 && has(Game, 'fillWater')) Game.fillWater();
+    // R17 at home too: a carried filter cleans risky water without a fire.
+    if (has(Game, 'filterWater') && (s.tools || []).some(t => t && t.recipeId === 'water_filter' && (t.uses || 0) > 0) && (s.water || []).some(b => b && b.quality === 'risky')) { Game.filterWater(); bump(ctx, 'refFilter'); }
     if (has(Game, 'boilWater') && (s.water || []).some(b => b && b.quality !== 'clean')) Game.boilWater();
     if (!(s.water || []).some(b => b && b.quality === 'clean')) break;
     const before = s.hydration || 0;
@@ -1261,15 +1280,18 @@ const reference = Object.assign({}, capable, {
   setup(Game, ctx) {
     ctx._capFightPrelude = fightVerbs; // R31 runs on every player turn, capable's dusk finishes included
     ctx.capNoRelayClaim = 1; // R41
+    if (process.env.AMBITION_HOLD !== '0') ctx.capHoldFull = (G, pv, missing) => A.holdFull(G, ctx, pv, missing); // A8 (=0: capable's own hold)
     if (capable.setup) return capable.setup(Game, ctx);
   },
   desc: 'capable + one plain rule for every player-facing system capable never touches (beats, promises, hunting, fishing, preserving, experiments, books, consumables, quiet abilities, Study/Talk/Rally/War Cry, parties, titans, trade, seat-taker)',
   diagnostics(ctx) {
     const d = capable.diagnostics(ctx);
-    return Object.assign({}, d, { profile: 'reference', mode: 'reference-mixed', reference: referenceSummary(ctx) });
+    return Object.assign({}, d, { profile: 'reference', mode: 'reference-mixed', reference: referenceSummary(ctx), ambition: A.ambitionSummary(ctx) });
   },
   upkeep(Game, ctx) {
     quiet(Game, ctx);
+    guard(ctx, 'godIntent', () => A.godIntent(Game, ctx)); // A1, before capable's draft pick
+    guard(ctx, 'draftForPath', () => A.draftForPath(Game, ctx)); // A2
     capable.upkeep(Game, ctx);
     if (inFight(Game) || Game.over) return; // the harness drives the fight next
     guard(ctx, 'favorRoad', () => favorRoad(Game, ctx));
@@ -1277,6 +1299,8 @@ const reference = Object.assign({}, capable, {
     guard(ctx, 'huntOnSight', () => huntOnSight(Game, ctx));
     if (inFight(Game) || Game.over) return;
     guard(ctx, 'huntHeadliner', () => huntHeadliner(Game, ctx));
+    if (inFight(Game) || Game.over) return; // the harness drives the fight next
+    guard(ctx, 'lateWar', () => A.lateWar(Game, ctx, walkAndFight)); // A6
     if (inFight(Game) || Game.over) return; // the harness drives the fight next
     guard(ctx, 'fishHere', () => fishHere(Game, ctx));
     guard(ctx, 'lookClosely', () => lookClosely(Game, ctx));
@@ -1290,6 +1314,9 @@ const reference = Object.assign({}, capable, {
     quiet(Game, ctx);
     // The base's day (eat, drink, store, talk, the Table, finish the fight)
     // goes first: the rules below cost day ticks a hungry bearer needs.
+    guard(ctx, 'godIntent', () => A.godIntent(Game, ctx)); // A1
+    guard(ctx, 'draftForPath', () => A.draftForPath(Game, ctx)); // A2
+    guard(ctx, 'capstones', () => A.capstones(Game, ctx)); // A4: before the base's Table road
     capable.daily(Game, ctx);
     if (Game.over || inFight(Game)) return;
     guard(ctx, 'learnTheBag', () => learnTheBag(Game, ctx));
@@ -1310,6 +1337,13 @@ const reference = Object.assign({}, capable, {
     guard(ctx, 'walkTheLandmarks', () => walkTheLandmarks(Game, ctx)); // R47: before heading home
     guard(ctx, 'bedtime', () => bedtime(Game, ctx));
     guard(ctx, 'meetTheRoad', () => meetTheRoad(Game, ctx)); // R46: home for the night, answer the road
+    guard(ctx, 'capstones', () => A.capstones(Game, ctx)); // A4: home now, the bundle can be bought
+    guard(ctx, 'peerBonds', () => A.peerBonds(Game, ctx)); // A5
+    guard(ctx, 'workTheDeed', () => A.workTheDeed(Game, ctx)); // A3
+  },
+  contest(Game, ctx) { // A7, then capable's contest brain
+    const r = guard(ctx, 'enterContest', () => A.enterContest(Game, ctx));
+    return r ? true : capable.contest(Game, ctx);
   },
   fight: capable.fight, // capable runs fightVerbs first through ctx._capFightPrelude
 });

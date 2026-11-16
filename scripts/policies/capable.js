@@ -864,9 +864,11 @@ function stakesOnScreen(prompt) {
   if (fr) for (const part of fr[1].split('·')) { const m = /(\w+) (-?\d+)/.exec(part); if (m) out.facts[m[1]] = +m[2]; }
   return out;
 }
-function scoreTableOption(Game, o, T, prompt) {
+function scoreTableOption(Game, o, T, prompt, ctx) {
   const id = String(o.id || ''), label = String(o.label || '');
-  if (/trial/i.test(id) || /TRIAL BY COMBAT/i.test(label)) return -100; // real death: never volunteered
+  // ctx.capTrialOk(Game) (reference-dark.js): a policy that volunteers the
+  // trial when it judges itself strong. Unset in capable: never volunteered.
+  if (/trial/i.test(id) || /TRIAL BY COMBAT/i.test(label)) return (ctx && typeof ctx.capTrialOk === 'function' && ctx.capTrialOk(Game)) ? 8 + rnd() : -100; // real death: never volunteered
   let sc = rnd() * 2;
   if (id.indexOf('path:') === 0 || id.indexOf('downgrade:') === 0) {
     // The door that fits what the run earned: the printed price, and how
@@ -880,7 +882,7 @@ function scoreTableOption(Game, o, T, prompt) {
       const ep = (Game.tableEarnedPaths() || []).find(p => p.id === pid);
       sc += ((ep && ep.strength) || 0) / 50;
       const br = Game.tableBranch(pid);
-      if (br && br.branch === 'light') sc += 1;
+      if (br && br.branch === (ctx && ctx.capLean === 'dark' ? 'dark' : 'light')) sc += 1;
     } catch (e) { /* unpriced path: jitter only */ }
     return sc;
   }
@@ -972,8 +974,8 @@ function livingVeterans(Game) {
     return rd ? (rd.veterans | 0) : 0;
   } catch (e) { return 0; }
 }
-function greedyWaits(Game, pv) {
-  if (process.env.CAPABLE_GREEDY !== '1') return false;
+function greedyWaits(Game, pv, force) {
+  if (process.env.CAPABLE_GREEDY !== '1' && !force) return false;
   if (pv.key) return false;
   const maxTier = parseInt(process.env.CAPABLE_GREEDY_MAXTIER || '4', 10);
   const lastDay = parseInt(process.env.CAPABLE_GREEDY_LASTDAY || '145', 10);
@@ -1001,8 +1003,11 @@ function tableRoad(Game, ctx) {
         if (pv.ready && !pv.fullReady && deliverCapstoneIfLast(Game, ctx, missing)) {
           try { seatKind = (Game.tablePreview() || pv).seat; } catch (e) { note(ctx, 'tableRoad preview: ' + e.message); }
         }
-        if (pv.ready && greedyWaits(Game, pv)) { bump(ctx, 'capGreedyWaits'); ctx.capGreedyMaxTier = Math.max(ctx.capGreedyMaxTier | 0, pv.overtime | 0); }
-        else if (pv.ready && seatKind !== 'full' && holdsForFullSeat(Game, pv, missing)) { bump(ctx, 'capFullSeatHolds'); }
+        // ctx.capGreedy / ctx.capHoldFull (2026-11-16, reference.js and
+        // reference-dark.js): a policy may turn greedy waiting on, or supply
+        // its own full-seat hold rule. Unset in capable: unchanged behavior.
+        if (pv.ready && greedyWaits(Game, pv, !!ctx.capGreedy)) { bump(ctx, 'capGreedyWaits'); ctx.capGreedyMaxTier = Math.max(ctx.capGreedyMaxTier | 0, pv.overtime | 0); }
+        else if (pv.ready && seatKind !== 'full' && (typeof ctx.capHoldFull === 'function' ? ctx.capHoldFull(Game, pv, missing) : holdsForFullSeat(Game, pv, missing))) { bump(ctx, 'capFullSeatHolds'); }
         else if (pv.ready && !tablePriceReady(Game)) { bump(ctx, 'capPriceWaits'); }
         else if (pv.ready) {
           const r = Game.tableTakeSeat();
@@ -1022,7 +1027,7 @@ function tableRoad(Game, ctx) {
       let T = {};
       try { T = Game.tableState ? Game.tableState() : {}; } catch (e) { T = {}; }
       let best = null;
-      for (const o of tc.options) { const sc = scoreTableOption(Game, o, T, tc.prompt); if (!best || sc > best.sc) best = { o, sc }; }
+      for (const o of tc.options) { const sc = scoreTableOption(Game, o, T, tc.prompt, ctx); if (!best || sc > best.sc) best = { o, sc }; }
       Game.chooseTableOption(best.o.id);
       n++;
       bump(ctx, 'capTableAnswers');
@@ -1323,4 +1328,4 @@ function capableSummary(ctx) {
   return out;
 }
 
-module.exports = { capable, capableSummary, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF };
+module.exports = { capable, capableSummary, tableRoad, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF };
