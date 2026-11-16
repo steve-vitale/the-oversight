@@ -2015,3 +2015,15 @@ Unknown: effect on first-bearer survival to day 60, on the pacifist roads,
 and on the Table's three-contests-survived bar. The balance proof inputs
 (Game, policies) changed and the neutral maintenance proof was not
 refreshed here.
+
+## The Table: no day floor, the build is priced (2026-11-16)
+
+Steve 2026-11-16: "if they are strong enough to win they should be allowed to
+go early, but the final challenges etc shouldn't become easier. It should take
+an incredible build." Levers: `winDayFloorOk` always true; the cash-out cut;
+`table-beats.json` price terms wave (6:+4, 5:+3, 4:0, 3:-2, else -4), veterans
+(4:+3 ... 0:-3), synergies (9:+2, 6:+1, 3:0, else -2), abilities (6:+1, 3:0,
+else -1), keepsake (3:+1, 2:0, else -1); `price.barAdd` 5. Bearer burn on a
+working day counts as pulling weight. Measured in
+`evidence/2026-11-16/table-early/README.md`: reference won 44/64 (69%),
+capable 28/64, competent 6/64; mean ended run 69 days.
