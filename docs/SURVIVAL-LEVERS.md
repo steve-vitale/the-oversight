@@ -2027,3 +2027,25 @@ else -1), keepsake (3:+1, 2:0, else -1); `price.barAdd` 5. Bearer burn on a
 working day counts as pulling weight. Measured in
 `evidence/2026-11-16/table-early/README.md`: reference won 44/64 (69%),
 capable 28/64, competent 6/64; mean ended run 69 days.
+
+## The god layer and the whole-game bot (2026-11-16)
+
+Steve 2026-11-16: "the path unlocks a final, partly game breaking ability as
+you ascend to godhood. Phoenix is one of those abilities ... We need our sims
+playing the whole game." Levers:
+- `phoenix_clause` unlock.type `ascension`: no longer drafted, gifted or
+  NPC-granted. Phoenix arrives as the Unkillable's god verb at ascension
+  (rise from someone else's ash, 500 kcal). Volunteers need trust
+  90+; exile needs two unwilling burns with the village's real trust under 25.
+- Ascension needs class + subclass payoff + 4 path abilities + the path's
+  authored deed + (wave 4 or day 80). The aspirant tier is off.
+- Earned mercy (`table.js tableActive`): a delivered capstone shelters the
+  village from raids and roaming monsters only once the Table is waiting. Before,
+  a feast bundle delivered by day 15 froze the war for the rest of the run.
+- Fishing line is craftable (2 fiber + 1 stone), seen (L1) from day 0.
+- Courtship: returning to a village's fire a week or more apart is +2 opinion,
+  to 15 (the trade charter needs 10).
+- Bots: the reference bot runs `scripts/policies/ambition.js` (god intent,
+  deeds, capstones, peer charters and courtship, the late war, contests,
+  full-seat hold); `reference-dark` is the dark-branch variant.
+Measured in `evidence/2026-11-16/whole-game/README.md`.
