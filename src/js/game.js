@@ -2833,6 +2833,12 @@
       // hunter gut/cook chain was a dead end for characters who don't start
       // with a knife (4 of 6 roster archetypes had no path to one).
       this.state.codex.recipes['stone_knife'] = { level: 3 };
+      // FISHING LINE (2026-11-16): the line was an item nobody could make, so
+      // fishing lived only in starting kits and trades (the whole-game bot
+      // fished ~never). Everyone has SEEN a line and hook: L1, a blind try.
+      // Cordage knowledge (make_cordage) steadies the hands; handling a line
+      // (noteGearHandled) or a villager's teaching moves it up.
+      if (!this.state.codex.recipes['fishing_line']) this.state.codex.recipes['fishing_line'] = { level: 1, via: 'background', learnedDay: 0 };
       // WATER FILTER CHAIN (2026-10-06): the water_filter recipe was a lie —
       // cloth/charcoal had no obtainable source. Now: weave cloth from plant
       // fiber, rake charcoal from campfire ashes. Containers are assumed

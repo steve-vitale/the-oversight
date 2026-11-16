@@ -824,7 +824,10 @@ function raiseARoof(Game, ctx) {
 // R39
 // No stone recipes: stone is the base's (knives, deadfalls), and taking it
 // sent competent's stoneRun to the far corner of the map (evidence note).
-const TOOL_ORDER = ['water_filter', 'cloth', 'cook_spit', 'drying_rack', 'braided_cord', 'fish_basket', 'fish_weir', 'hide_armor', 'padded_cloth', 'fire_plow', 'rabbit_stick'];
+// fishing_line (2026-11-16): now craftable; every run has seen one (L1), so
+// the bot tries it blind (the only blind craft it risks: 2 fiber, 1 stone).
+const BLIND_OK = { fishing_line: 1 };
+const TOOL_ORDER = ['fishing_line', 'water_filter', 'cloth', 'cook_spit', 'drying_rack', 'braided_cord', 'fish_basket', 'fish_weir', 'hide_armor', 'padded_cloth', 'fire_plow', 'rabbit_stick'];
 function makeTools(Game, ctx) {
   if (busy(Game) || !atHaven(Game) || !has(Game, 'craft')) return;
   if (!oncePer(ctx, 'tools', day(Game))) return;
@@ -835,7 +838,7 @@ function makeTools(Game, ctx) {
   for (const id of TOOL_ORDER) {
     const recipe = ((Game.data || {}).recipes || []).find(r => r && r.id === id);
     if (!recipe || owned(id)) continue;
-    if (((((Game.state.codex || {}).recipes || {})[id] || {}).level || 0) < 2) continue;
+    if (((((Game.state.codex || {}).recipes || {})[id] || {}).level || 0) < (BLIND_OK[id] ? 1 : 2)) continue;
     const mats = recipe.materials || {};
     if (!Object.entries(mats).every(([m, n]) => units(m) >= n + (m === 'vine' ? 2 : 0))) continue;
     const made = Game.craft(id);
