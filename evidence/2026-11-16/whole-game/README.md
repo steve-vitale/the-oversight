@@ -62,6 +62,12 @@ BELOW by a hair (5.94 vs 6, slots are 6).
    capstones early and the frozen war carried it. capable is no longer the
    scorecard bot.
 4. First bearer alive at day 60: 14% (retired as a target 2026-11-15).
-5. Wave 5 not reached in 6/64 runs (all waveReach 4). Not investigated yet.
+5. Wave 5 not reached in 6/64 runs. Probe (seed 190423): raw standing 295,
+   but standing.js holds the total at 199 ('defer5') because
+   `waveUnlockReady(5)` is short 'veterans': 2 LIVING villagers (the player
+   counts) with a wave-4 kill, and the village has 0, after 10 wave-4
+   engagements. Not a bug. The bot's late war stops once the wave-4 bar is
+   *faced* and never goes back for a kill; villagers who do kill die. Bot fix
+   in progress (keep hunting wave-4 kills while veterans are short).
 </content>
 </invoke>
