@@ -164,11 +164,12 @@ async function freshGame() {
     ok('wave 5 still locked without w4 faced', Game.unlockedWave() !== 5);
   }
 
-  // 11. Day-90 win floor intact (table.js untouched, but assert).
+  // 11. Day-90 win floor LIFTED (Steve 2026-11-16: "if they are strong enough
+  // to win they should be allowed to go early"), design change on purpose.
   {
     const Game = await freshGame();
     Game.state.scholar.day = 89;
-    ok('no win before day 90', Game.winDayFloorOk() === false);
+    ok('no day floor: the Table may be sat on day 89', Game.winDayFloorOk() === true);
     Game.state.scholar.day = 90;
     ok('win allowed at day 90', Game.winDayFloorOk() === true);
   }
