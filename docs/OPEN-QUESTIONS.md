@@ -107,3 +107,21 @@ Was: Standing pace. Since villagers earn deeds for
 errand foraging, visits and first steps (28162a2ba), one seed reaches
 National Standing by day 24 (75 field XP on master by day 26, 300 now).
 Too fast? Default: unchanged.
+
+**Q16 (2026-11-16) — The Living Garden's deed (Feed the Multitude) can't be done.**
+The forager god's deed is "Feed every living neighbor from your own harvest
+for 7 days running" (400+ kcal each, `godpaths.json`). In play it never
+completes:
+- Neighbors are away on their own errands on nearly every day (all 198 measured
+  deed days had someone away), and an away villager can't be handed a meal.
+- Villagers eat their own food first, so stocking the pantry doesn't reach them.
+- A village of about 23 needs about 9,200 kcal of your own harvest a day.
+
+Best case, prepared (unlimited own food, the village cut small): a 6-day best
+streak; `scripts/probe-harvest-fed-reach-20261116.js`. Forager is the
+commonest class, so this caps godhood more than any other deed. Options:
+- count only neighbors at Haven that day;
+- let your harvest in the pantry count when they eat it;
+- shorten the streak.
+
+Default: unchanged until you say.
