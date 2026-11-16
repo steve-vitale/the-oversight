@@ -198,6 +198,14 @@
         const burned = (ctx && ctx.injectedKcal) || declared;
         if (result !== false && burned > 0) {
           try { this.say(`(−${burned} kcal — food becomes ${String(abilityId).replace(/_/g, ' ')}.)`); } catch (e) {}
+          // PULLING WEIGHT (Steve 2026-11-15: "most activities should count
+          // towards pulling weight"): food burned into an ability in a fight
+          // is the bearer's labour for the village, not a second dinner; the
+          // freeloader clock credits it as work.
+          try {
+            const fighting = (this.tbfight && !this.tbfight.over) || (typeof this.inCombat === 'function' && this.inCombat());
+            if (fighting && typeof this.recordWorkHist === 'function') this.recordWorkHist(this.villagerId, burned);
+          } catch (e) { console.warn('[foodPower] work credit', e); }
         }
       }
       return result;

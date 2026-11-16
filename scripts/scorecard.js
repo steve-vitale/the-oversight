@@ -76,6 +76,8 @@ function collect(Game) {
   // The village at the end (context for the village-survival rows).
   read('lossKind', () => { const v = (Game.state || {}).village || {}; return Game.villageLost ? (v.scattered ? 'scattered' : v.extinct ? 'extinct' : 'no-successor') : null; });
   read('runEnd', () => (Game.runEndReason ? Game.runEndReason() : null));
+  read('runEndDetail', () => (Game.state && Game.state.runEnd) ? Object.assign({}, Game.state.runEnd) : null);
+  read('exileHow', () => ((Game.state || {}).scholar || {}).exileHow || null);
   read('region', () => Game.state.region || null);
   read('startSeason', () => (Game.season ? Game.season(1).id : null));
   read('winTier', () => ((Game.tableState ? Game.tableState() : {}) || {}).winTier || null);

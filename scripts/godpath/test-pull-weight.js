@@ -11,7 +11,10 @@
 const K = require('./lib');
 const R = K.reporter('test-pull-weight');
 
-function run(Game, vid, deedsPerDay, days) {
+// o.burn: the bearer's burn clock runs (off for the deed-ledger checks);
+// o.take: kcal taken a day (default 3000); o.hoard: the take lands in the pack.
+function run(Game, vid, deedsPerDay, days, o) {
+  o = o || {};
   const v = Game.state.village;
   v.freeload = {}; v.contribHist = {}; v.contribLog = {};
   v.takeHist = {}; v.giveHist = {}; v.workHist = {};
@@ -24,8 +27,11 @@ function run(Game, vid, deedsPerDay, days) {
   for (let d = 1; d <= days; d++) {
     s.day = d;
     v.takeHist[vid] = (v.takeHist[vid] || []).filter(e => e.day >= d - 7);
-    v.takeHist[vid].push({ day: d, kcal: 3000 });
+    const take = o.take || 3000;
+    v.takeHist[vid].push({ day: d, kcal: take });
+    if (o.hoard) s.inventory.push({ id: 'test_ration', name: 'ration', kcalEach: take, units: 1 });
     for (const deed of deedsPerDay) Game.creditDeed(doer, deed);
+    if (!o.burn) v._bearerBurn = null;
     Game.freeloaderTick(v);
   }
   Game.freeloadVote = _vote;
@@ -36,6 +42,7 @@ function run(Game, vid, deedsPerDay, days) {
 (async () => {
   const Game = await K.load({ seed: 20261115 });
   K.newRun(Game);
+  let s0 = Game.state.scholar;
   const pid = Game.villagerId;
   const work = ['hunting', 'hunting', 'fight_won'];
 
@@ -49,6 +56,19 @@ function run(Game, vid, deedsPerDay, days) {
   R.ok('per-day cap applies to work too (5 hunts credit 2 x 600)', capped.rate === 1200, JSON.stringify(capped));
   const grief = run(Game, pid, ['death_in_family'], 20);
   R.ok('grief is not work', grief.rate === 0 && grief.voted, JSON.stringify(grief));
+
+  R.section("the bearer's burn (food taken and burned on a working day)");
+  s0 = Game.state.scholar; s0.inventory = s0.inventory.filter(i => !(i && i.kcalEach > 0));
+  const worker = run(Game, pid, ['foraging'], 20, { burn: true, take: 4500 });
+  R.ok('a working bearer who burns 4500/day is not condemned', !worker.voted && worker.days === 0, JSON.stringify(worker));
+  s0.inventory = s0.inventory.filter(i => !(i && i.kcalEach > 0));
+  const hoarder = run(Game, pid, ['foraging'], 20, { burn: true, take: 4500, hoard: true });
+  R.ok('a bearer whose takes pile up in the pack earns no burn credit and is voted on', hoarder.voted, JSON.stringify(hoarder));
+  s0.inventory = s0.inventory.filter(i => !(i && i.kcalEach > 0));
+  const idleBurn = run(Game, pid, [], 20, { burn: true, take: 4500 });
+  R.ok('idle eating is never fuel (no deed, no burn credit)', idleBurn.voted && idleBurn.rate === 0, JSON.stringify(idleBurn));
+  const ctlBurn = run(Game, pid, ['foraging'], 20, { burn: false, take: 4500 });
+  R.ok('control: without the burn clock the same working bearer is voted on', ctlBurn.voted, JSON.stringify(ctlBurn));
 
   R.section('villager parity');
   const npc = (Game.state.village.roster || []).find(id => !Game.isPlayer(id));

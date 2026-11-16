@@ -2272,7 +2272,7 @@
     const s = this.state.scholar;
     try { this.justiceState().exiled = true; this.justiceState().exileDay = s.day; } catch (e) {}
     // CRISIS (Steve 2026-10-09): the schism — the moot cast YOU out.
-    try { if (how === 'moot' && this.fireCrisis) this.fireCrisis('schism', { name: 'You' }); } catch (e) {}
+    try { if ((how === 'moot' || how === 'freeload') && this.fireCrisis) this.fireCrisis('schism', { name: 'You' }); } catch (e) {}
     this.say(`Exiled. You leave with what you carry — nothing more. Behind you, Haven keeps its fire. Ahead: the world, which just got much bigger.`);
     // DEFIED-EXILE GRACE (journey-social 2026-10-11): the deadline is spoken
     // aloud — defiance has to be a choice, not a surprise. justiceTick gives
@@ -2284,6 +2284,7 @@
     // the old village continues; gossip carries your name
     try { this.seedGossip('exile_' + s.day, { trustworthy: -15 }, this.npcIds().slice(0, 4)); } catch (e) {}
     s.exiled = true;
+    s.exileHow = how || null; // which road out (moot, fled, phoenix): the run's own receipt
     s.exileStartDay = s.day;
     s.exileReturnCount = 0; // EXILE REFRAIN (crisis leg r28): fresh exile, fresh refrain count // the solo clock starts now — founding takes 7+ days alone
     s.founding = null; // any previous founding project is gone with the old life

@@ -32080,6 +32080,26 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       vv.freeload = vv.freeload || {};
       vv.contribHist = vv.contribHist || {};
       const day = (st.scholar || {}).day || 0;
+      // THE BEARER'S BURN (Steve 2026-11-15: "most activities should count
+      // towards pulling weight"): food the bearer takes and burns on the
+      // day's work (walking, foraging, fighting, powers) is fuel, not a
+      // drain. Taken today minus what stayed (pack food and body reserve
+      // gained since yesterday's tick) was burned; on a day of real work, burn above the fair share
+      // is credited as work. A hoarder's pack grows, so it earns nothing.
+      try {
+        const sch = st.scholar || {}, pid = this.villagerId;
+        const packNow = (sch.inventory || []).reduce((t, i) => t + (i && i.kcalEach > 0 ? (i.units || 0) * i.kcalEach : 0), 0);
+        const bodyNow = sch.kcal || 0;
+        const prev = vv._bearerBurn;
+        if (prev && prev.day === day - 1 && prev.pid === pid && this.recordWorkHist) {
+          const took = ((vv.takeHist || {})[pid] || []).reduce((t, e) => t + (e && e.day === day ? (e.kcal || 0) : 0), 0);
+          const kept = Math.max(0, packNow - prev.pack) + Math.max(0, bodyNow - prev.body);
+          const burned = took - kept;
+          // only on a day of real work (a counted deed): idle eating is never fuel
+          if (burned > 2000 && this.workToday && this.workToday(pid) > 0) this.recordWorkHist(pid, burned - 2000);
+        }
+        vv._bearerBurn = { day, pid, pack: packNow, body: bodyNow };
+      } catch (e) { console.warn('[freeload] bearer burn', e); }
       for (const vid of vv.roster) {
         const person = this.getPerson(vid);
         if (!person || (person.dead)) continue;
@@ -32237,7 +32257,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (total > 0 && yes > total / 2) {
         this.say(`It's done. "${isP ? 'Take what you can carry and go' : 'Take what you can carry and go.'}" The village watches until the trees close.`);
         try {
-          if (isP) { if (this.exilePlayer) this.exilePlayer('moot'); }
+          if (isP) { if (this.exilePlayer) this.exilePlayer('freeload'); }
           else { if (this.removeVillager) this.removeVillager(vid, 'exiled'); }
         } catch (e) {}
         try { if (this.journalNote) this.journalNote('village', 'exile', (isP ? 'You were' : nm + ' was') + ' exiled for freeloading.'); } catch (e) {}
