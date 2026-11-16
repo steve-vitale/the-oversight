@@ -59,6 +59,14 @@ function section(t) { console.log('\n=== ' + t + ' ==='); }
 const SEED = parseInt(process.env.SEED || '20261009', 10);
 const SEEDS = [SEED, SEED + 1, SEED + 2];
 
+// A villager holding phoenix_clause only exists in a pre-2026-11-16 save
+// (the card is god-final now, npcGrantAbility refuses it). These checks keep
+// the legacy holder's mechanics honest, so the fixture writes the save shape.
+function legacyClause(vid) {
+  const v = Game.state.village; v.npcAbilities = v.npcAbilities || {};
+  v.npcAbilities[vid] = v.npcAbilities[vid] || [];
+  if (!v.npcAbilities[vid].includes('phoenix_clause')) v.npcAbilities[vid].push('phoenix_clause');
+}
 function grant(id, level) {
   const s = Game.state.scholar;
   s.abilities = s.abilities || [];
@@ -198,8 +206,8 @@ async function main() {
     const s = Game.state.scholar, v = Game.state.village;
     const vids = nonPlayerVillagers();
     const b1 = vids[0], b2 = vids[1];
-    Game.npcGrantAbility(b1, 'phoenix_clause');
-    Game.npcGrantAbility(b2, 'phoenix_clause');
+    legacyClause(b1); // god-final since 2026-11-16: never granted; a legacy save may still hold it
+    legacyClause(b2); // god-final since 2026-11-16: never granted; a legacy save may still hold it
     // Player is the most beloved: volunteer === player -> choice stage.
     for (const id of allVillagers()) v.trust[id] = 0;
     v.trust[Game.villagerId] = 90;
@@ -231,7 +239,7 @@ async function main() {
     const s = Game.state.scholar, v = Game.state.village;
     const vids = nonPlayerVillagers();
     const b1 = vids[0];
-    Game.npcGrantAbility(b1, 'phoenix_clause');
+    legacyClause(b1); // god-final since 2026-11-16: never granted; a legacy save may still hold it
     for (const id of allVillagers()) v.trust[id] = 0;
     v.trust[Game.villagerId] = 90;
     Game.removeVillager(b1, 'killed');

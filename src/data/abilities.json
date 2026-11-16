@@ -1846,9 +1846,11 @@
     "pool": "system",
     "tier": "overpowered",
     "unlock": {
-      "type": "system_offer",
+      "type": "ascension",
+      "god": "unkillable",
       "minWave": 5,
-      "_why": "END GAME (Steve 2026-11-16: 'The phoenix ability is an end game god path right? So the idea is that you are so valuable to the village that they would give their life for you.'): not drafted or gifted before wave 5."
+      "_why": "END GAME (Steve 2026-11-16: 'The phoenix ability is an end game god path right? So the idea is that you are so valuable to the village that they would give their life for you.'): not drafted or gifted before wave 5.",
+      "_ascension": "GOD-FINAL (Steve 2026-11-16: 'the path unlocks a final, partly game breaking ability as you ascend to godhood. Phoenix is one of those abilities.'): type ascension = never drafted, gifted by the Static, prized or granted to a villager (Game.abilityUnlockReady, npcGrantAbility). It arrives with the Unkillable's ascension as the god verb Phoenix (godverbs.js phoenixPlayer: no card held, never spent, fuelled by food). minWave stays for any future ordinary offer."
     },
     "modifiers": [],
     "metabolic": {

@@ -53,6 +53,21 @@ const T = K.reporter('aspirant-verbs');
   const pain = () => { s.fightDamageTaken = 40; };
   const endFight = () => { try { quiet(() => G.tbEnd('fled')); } catch (e) { G.tbfight = null; } G.tbfight = null; };
 
+  // DESIGN CHANGE ON PURPOSE (Steve 2026-11-16: "the path unlocks a final,
+  // partly game breaking ability as you ascend to godhood. Phoenix is one of
+  // those abilities."): the aspirant tier is OFF by data (godpaths.json
+  // rules.aspirant.enabled false) so the god verb arrives only with
+  // ascension. The mechanism below is kept and tested with the lever on.
+  T.section('off by default: the verb waits for ascension');
+  const AR = G.data.godpaths.rules.aspirant;
+  T.ok('rules.aspirant.enabled is false', AR && AR.enabled === false);
+  fresh(BRAWLER);
+  T.ok('a recognised brawler carries no verb while the lever is off', !!GP.godpathClass('player') && G.aspirantGod('player') === null && G.godVerbTier('player') == null);
+  fight(); pain();
+  T.ok('...nothing on the bar, nothing fires', !bar().length && quiet(() => G.useAbility('god', 'turn_the_pain', m.key)) === false);
+  endFight();
+  AR.enabled = true; // the lever on: the kept mechanism
+
   T.section('recognition carries the god it points at');
   fresh(BRAWLER);
   const rec = GP.godpathClass('player');
@@ -139,6 +154,7 @@ const T = K.reporter('aspirant-verbs');
   T.section('the Table never reads it');
   const tableSrc = ['src/js/table.js'].concat(require('fs').readdirSync(K.ROOT + '/src/js').filter(n => /^table.*\.js$/.test(n) && n !== 'table.js').map(n => 'src/js/' + n)).map(K.readSrc).join('\n');
   T.ok('no table*.js file reads the aspirant tier', !/aspirant|godVerbTier/i.test(tableSrc));
+  AR.enabled = false;
 
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

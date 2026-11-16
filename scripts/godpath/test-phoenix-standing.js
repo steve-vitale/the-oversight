@@ -24,7 +24,13 @@ const K = require('./lib'), T = K.reporter('phoenix-standing');
   G.unlockedWave = () => 4;
   T.ok('not offerable at wave 4', G.abilityUnlockReady(def) === false);
   G.unlockedWave = () => 5;
-  T.ok('offerable from wave 5', G.abilityUnlockReady(def) === true);
+  // DESIGN CHANGE ON PURPOSE (Steve 2026-11-16, "the path unlocks a final,
+  // partly game breaking ability as you ascend to godhood. Phoenix is one
+  // of those abilities."): the card is god-final (unlock.type ascension),
+  // never offered at any wave; the Unkillable's ascension brings Phoenix.
+  // The minWave gate itself still works for an ordinary card.
+  T.ok('god-final: not offerable at wave 5 either (arrives with the Unkillable)', G.abilityUnlockReady(def) === false && def.unlock.type === 'ascension');
+  T.ok('the minWave gate still opens an ordinary card from wave 5', G.abilityUnlockReady(Object.assign({}, def, { unlock: { type: 'system_offer', minWave: 5 } })) === true);
   G.unlockedWave = _wave;
   T.ok('the end-game gate is data (abilities.json unlock.minWave 5)', (def.unlock || {}).minWave === 5);
   T.ok('the draft pool reads the gate (godpath.js draftPool)', /abilityUnlockReady/.test(K.readSrc('src/js/godpath.js')));

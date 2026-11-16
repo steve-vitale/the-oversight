@@ -30786,9 +30786,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // all (abilities.json unlock.minWave). The phoenix is end game: "you are
     // so valuable to the village that they would give their life for you"
     // (Steve 2026-11-16). Read by the draft pool and the Static's pact gift.
+    // A god-final ability (unlock.type 'ascension', Steve 2026-11-16: "the
+    // path unlocks a final, partly game breaking ability as you ascend to
+    // godhood") is never offered at all: it arrives as the god verb at the
+    // ceremony (godverbs.js), not as a card.
     abilityUnlockReady(def) {
       try {
         const u = (def && def.unlock) || {};
+        if (u.type === 'ascension') return false;
         if (u.minWave && (typeof this.unlockedWave === 'function' ? this.unlockedWave() : 1) < u.minWave) return false;
         return true;
       } catch (e) { console.warn('abilityUnlockReady', e); return true; }
@@ -48611,6 +48616,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // world's reactor is taken by someone else, the grant is refused — the
         // caller must not narrate it as granted. Returns false on refusal.
         if (id === 'fusion_reactor' && this.state.fusionReactorHolder) return false;
+        // GOD-FINAL (2026-11-16): an ascension-only ability (phoenix_clause)
+        // is never handed to a villager as a card; their ascension brings it.
+        const gdef = (this.data.abilities || []).find(a => a.id === id);
+        if (gdef && gdef.unlock && gdef.unlock.type === 'ascension') return false;
         // KITS ARE MAGIC ONLY (unified tracks 2026-10-14): a human competence
         // is a villager SKILL — learned, never slotted (no System chrome).
         if (this.isSkillLane && this.isSkillLane(id) && this.npcLearnSkill) {
@@ -48657,6 +48666,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // maybeGrantCapstoneItem(vid, isPlayer): if a godhood build is complete
     // except the item (and day >= 80), the System grants the named capstone
     // item. Played beat, fires once per godhood (tracked on npcGodhood/scholar.godhood).
+    // (The day-80 floor became the wave floor, godpaths.json rules.capstone.minWave, 2026-11-16.)
     // NOTE: a 10-day holding period was tried (round 3 pilot) and killed the
     // rate to 0% — villages die at 75-132d, so any delay interacts brutally
     // with mortality. The gift is immediate; the build itself is the work.

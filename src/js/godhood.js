@@ -6,9 +6,12 @@
 //   capstone list from that file plus the path tags on abilities.json
 //   (godhood.json is retired). A player or villager ascends when their
 //   recognised CLASS is on the path, they hold the subclass payoff and 4+
-//   magic abilities of the path, and they have done the god's deed: day 80+
-//   and a discovered synergy that uses an ability of the path. The game
-//   then plays a 5-beat ceremony, grants ONE qualitative godly verb (the
+//   magic abilities of the path, they have done the god's deed, and the
+//   endgame floor is open (the late war, unlockedWave() >= rules.capstone.minWave 4,
+//   OR the long days, day >= minDay 80; since 2026-11-16). The game then
+//   plays a 6-beat ceremony whose gift beat names the god's final power
+//   (Steve 2026-11-16: "the path unlocks a final, partly game breaking
+//   ability as you ascend to godhood"), grants ONE qualitative godly verb (the
 //   capstone item is the System's gift, not a gate), and permanently
 //   transforms their visual. Each capstone keeps its weakness.
 //   Knowledge-gated: the capstone is felt only once the class is named and
@@ -19,7 +22,9 @@
 //   - godhoodCloseness(scholar, gh, day) -> {kit, needKit, core, synergy, item, dayOk, close}
 //   - villagerGodhoodCloseness(game, vid, gh) -> same, for villagers
 //   - checkVillagerGodhood(game, vid) -> [godhoodIds newly completed]
-//   - recognitionCeremony(game, ghId) -> plays the 5-beat ceremony (player)
+//   - recognitionCeremony(game, ghId) -> plays the 6-beat ceremony (player)
+//   - giftBeat(gh, vname) -> the ceremony beat that names the god's final power
+//   - currentWave(game) -> the released wave, read by the endgame floor
 //   - villagerRecognitionCeremony(game, vid, ghId) -> ceremony for a villager
 //   - mythicSprite(ghId) -> 32x32 SVG string (mythic form, no background)
 //   - playerMythicId(scholar) -> godhood id or null (for sprite hook)
@@ -37,7 +42,8 @@
 //   - Every capstone has a real cost or limit. The weakness stays.
 //   - The ceremony is PLAYED (say/sysSay beats), never a popup.
 //   - Mythic sprites sit ON the grid: no background, tile shows through.
-//   - Endgame only: minDay 80 (Steve 2026-10-13). No mid-game godhood.
+//   - Endgame only (Steve 2026-10-13): since 2026-11-16 the floor is the late war (minWave 4) OR day 80; runs mostly end before day 80. No mid-game godhood.
+//   - final_power_announced: the ceremony's gift beat names the god verb and how it plays (code: giftBeat)
 (function (global) {
   'use strict';
   const S = global.Scattering = global.Scattering || {};
@@ -89,6 +95,9 @@
           // the class named on this path and held this many days
           deedClassDays: rules.deedClassDays || 0,
           itemTiers: [], minDay: rules.minDay != null ? rules.minDay : 80,
+          // THE ENDGAME FLOOR (2026-11-16): the late war, not a calendar
+          // day (godpaths.json rules.capstone.minWave; 0 = off).
+          minWave: rules.minWave || 0,
           closeAt: rules.closeAt || 3,
           // data levers (godpaths.json rules.capstone): Steve to tune
           requirePayoff: rules.requirePayoff !== false,
@@ -228,6 +237,27 @@
       return ((day || 0) - (rec.since || 0)) >= n;
     } catch (e) { return false; }
   }
+  // currentWave(game): the released wave (Game.unlockedWave, the game's own
+  // progression clock). Unknown reads as wave 1: the floor stays shut.
+  function currentWave(game) {
+    try {
+      const G = game || S.Game;
+      return (G && typeof G.unlockedWave === 'function') ? (G.unlockedWave() || 1) : 1;
+    } catch (e) { console.warn('[godhood] currentWave', e); return 1; }
+  }
+  // endgameOk(req, day, game): THE ENDGAME FLOOR (2026-11-16): the late war
+  // OR the long days. Open when unlockedWave() >= minWave or day >= minDay;
+  // a lever at 0 drops its branch, both 0 = no floor. dayOk keeps its old
+  // name (the floor is open) for callers; waveOk / calendarOk name the branch.
+  // The wave is read only when the calendar branch is shut: unlockedWave()
+  // is the game's ordinary accessor but it settles ledgers and release
+  // beats, so a read past day minDay stays free of it.
+  function endgameOk(req, day, game) {
+    const calendarOk = req.minDay ? (day || 0) >= req.minDay : null;
+    const waveOk = req.minWave && calendarOk !== true ? currentWave(game) >= req.minWave : null;
+    const open = (calendarOk == null && waveOk == null) || calendarOk === true || waveOk === true;
+    return { dayOk: open, waveOk: waveOk !== false, calendarOk: calendarOk !== false };
+  }
   function godhoodCloseness(sch, gh, day) {
     if (gh.retired) return { kit: 0, needKit: 0, coreHit: false, needCore: false, synergy: false, item: true, dayOk: false, classOk: false, complete: false, close: false, readyForCapstone: false };
     const abs = scholarAbilities(sch);
@@ -244,10 +274,11 @@
       } catch (e) { /* no switchboard: the synergy deed stands alone */ }
     }
     if (req.deed) synergy = !!(sch.villagerId && S.Game && S.Game.godpathDeedStatus && S.Game.godpathDeedStatus(sch.villagerId, gh.id, day)?.complete);
-    const dayOk = (day || 0) >= (req.minDay || 0);
+    const eg = endgameOk(req, day, S.Game);
+    const dayOk = eg.dayOk;
     const cl = {
       kit: pp.kit, needKit: pp.needKit, coreHit: pp.coreHit, needCore: pp.needCore,
-      classOk: pp.classOk, synergy, item: true, dayOk,
+      classOk: pp.classOk, synergy, item: true, dayOk, waveOk: eg.waveOk,
       complete: pp.classOk && pp.kit >= pp.needKit && (pp.coreHit || req.requirePayoff === false) && (synergy || req.requireDeed === false) && dayOk,
       // knowledge-gated: the god is felt only once the class is named and the
       // build is most of the way there
@@ -309,10 +340,11 @@
     let synergy = (req.synergies || []).some(x => syns.has(x));
     if (!synergy) { try { synergy = classDaysDeed((((game.state || {}).village || {}).npcGodpath || {})[vid], req, day); } catch (e) { synergy = false; } }
     if (req.deed) synergy = !!(game.godpathDeedStatus && game.godpathDeedStatus(vid, gh.id, day)?.complete);
-    const dayOk = day >= (req.minDay || 0);
+    const eg = endgameOk(req, day, game);
+    const dayOk = eg.dayOk;
     const cl = {
       kit: pp.kit, needKit: pp.needKit, coreHit: pp.coreHit, needCore: pp.needCore,
-      classOk: pp.classOk, synergy, item: true, dayOk,
+      classOk: pp.classOk, synergy, item: true, dayOk, waveOk: eg.waveOk,
       complete: pp.classOk && pp.kit >= pp.needKit && (pp.coreHit || req.requirePayoff === false) && (synergy || req.requireDeed === false) && dayOk,
       close: pp.classOk && pp.kit >= (req.closeAt || 3),
       vid,
@@ -768,12 +800,32 @@
         text: `${gh.recognition.beat} Look at your hands. Look at what the light does around you now. You are ${gh.name} — ${gh.mythic.title}. ${gh.mythic.desc}`,
         mythic: gh.id,
       },
+      giftBeat(gh, null),
       {
         beat: 'price',
         kind: 'say',
         text: `Godhood demands its price, and the price is not hidden: ${gh.capstone.cost} ${gh.capstone.weakness}`,
       },
     ];
+  }
+  // giftBeat(gh, vname): THE FINAL POWER (Steve 2026-11-16: "the path
+  // unlocks a final, partly game breaking ability as you ascend to
+  // godhood"). The ceremony names the god verb it has just unlocked and how
+  // it plays (godpaths.json god.verb, desc, play), so the power never
+  // arrives as a silent flag. vname null = the player.
+  function giftBeat(gh, vname) {
+    const cap = gh.capstone || {};
+    let how = '';
+    try {
+      const path = (((S.GODPATHS || {}).paths) || {})[gh.path] || {};
+      const play = ((path.god || {}).play) || {};
+      const acts = (play.actions || []).map(a => a && a.name).filter(Boolean);
+      if (play.passive && play.passive.name) how = `${play.passive.name} answers on its own, without being called.`;
+      if (acts.length) how = (how ? how + ' ' : '') + `${vname ? 'They' : 'You'} can call on ${acts.join(', ')}.`;
+    } catch (e) { console.warn('[godhood] giftBeat', e); }
+    const who = vname ? `${vname} holds it now.` : 'It is yours now.';
+    const text = `◈ THE SYSTEM unseals the last door: ${String(cap.verb || 'the final power').toUpperCase()}. ${who} ${cap.desc || ''} ${how}`;
+    return { beat: 'gift', kind: 'sysSay', verb: cap.verb || null, text: text.replace(/\s+/g, ' ').trim() };
   }
 
   function recognitionCeremony(game, ghId, witnesses, dayPartName) {
@@ -818,6 +870,8 @@
         ? `${gh.recognition.beat} Look at ${vname}. Look at what the light does around them now. ${vname} is ${gh.name} — ${gh.mythic.title}. ${gh.mythic.desc}`
         : b.beat === 'price'
           ? `Godhood demands its price, and the price is not hidden: ${gh.capstone.cost} ${gh.capstone.weakness}`
+          : b.beat === 'gift'
+            ? giftBeat(gh, vname).text
           : b.beat === 'stillness'
             ? `Everything stops. Not all at once — conversations trail off, a dropped spoon rings too loud. Every face turns toward ${vname}.`
             : b.text,
@@ -893,7 +947,11 @@
         });
         if (synNames.length) parts.push(`a resonance like ${synNames[0]}`);
       }
-      if (!close.dayOk) parts.push('time: the System does not crown anyone before the long days (day ' + ((gh.requires || {}).minDay || 80) + ')');
+      if (!close.dayOk) {
+        const rq = gh.requires || {};
+        const when = [rq.minWave ? 'the late war (wave ' + rq.minWave + ')' : null, rq.minDay ? 'the long days (day ' + rq.minDay + ')' : null].filter(Boolean);
+        parts.push('time: the System does not crown anyone before ' + when.join(' or '));
+      }
       if (parts.length) {
         text += ` The shape is clear now: ${parts.join('; ')}.`;
       }
@@ -933,7 +991,7 @@
     turnPain, noLiesCheck, namePrice, buyOff, buyPassage, marketTerms, marketMarkers, auditDue, auditCollect,
     guardCoins, guardAbsorb, guardRegen,
     walkHorizon, phaseOut, takeWound,
-    ceremonyBeats, recognitionCeremony, villagerRecognitionCeremony, hintBeat,
+    ceremonyBeats, giftBeat, recognitionCeremony, villagerRecognitionCeremony, hintBeat, currentWave,
     mythicSprite, MYTHIC_SPRITES,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -54,6 +54,7 @@
 //   - unkillable_last_standing_army_lean: Unkillable scale.army — ascended Unkillable holder (player or Haven NPC) leans titan last-blade continuity via god.play.lastStandingLean: when the holder is the last living ours blade in a titan fight, refuse rout / steadiness + last-standing beat (code: unkillableLastStandingLeanFor, titans.js titanLastStandingContinuity; OVE-136)
 //   - opa_breach_army_lean: One-Person Army scale.army — ascended OPA holder (player or Haven NPC) leans titan breach pour-through via god.play.breachLean: when the holder opens the front in a titan fight (adjacent / Turn the Pain on titan), coalition blades pour through — steadiness + pour-count + breach beat; does not re-label partyRallyAt or titanPain (code: opaBreachLeanFor, titans.js titanBreachPourThrough; OVE-140)
 //   - ward_army_advance_lean: Undying Ward scale.army — ascended Ward holder (player or Haven NPC) leans titan advance-behind via god.play.advanceLean: when the holder holds the line in a titan fight (adjacent / Take the Wound redirects for the front), coalition blades advance behind the wall — steadiness + advance-count + advance beat; does not re-label Take the Wound PARTY/TITAN redirect or invent weep contests (code: wardAdvanceLeanFor, titans.js titanWardAdvanceBehind; OVE-144)
+//   - final_power_at_ascension: the verb is the god's final power and wakes only for the ascended; the recognised-class aspirant tier is off (godpaths.json rules.aspirant.enabled false, Steve 2026-11-16) (code: aspirantRule, aspirantGod)
 //   - table_never_reads_godhood: nothing here is read by table*.js (code: scripts/godpath/ladder.js)
 //   - never_silent: every verb narrates; errors are reported via warn (code: warn)
 (function () {
@@ -609,9 +610,14 @@
   //   - everything at contest, army and dawn scale stays with holderGod.
   // Ascension lifts all of it: holderGod answers first. Nothing here is read
   // by table*.js.
+  // OFF since 2026-11-16 (godpaths.json rules.aspirant.enabled false). Steve:
+  // "the path unlocks a final, partly game breaking ability as you ascend
+  // to godhood. Phoenix is one of those abilities." The god verb is that
+  // final power, so it no longer wakes for a recognised class before
+  // ascension. enabled true restores the reduced verb below.
   function aspirantRule() {
     const r = (((gpData() || {}).rules || {}).aspirant) || {};
-    return { costMult: r.costMult > 0 ? r.costMult : 1.5 };
+    return { enabled: r.enabled !== false, costMult: r.costMult > 0 ? r.costMult : 1.5 };
   }
   function classRec(who) {
     try {
@@ -628,6 +634,7 @@
       const person = id && Game.vpOf(id);
       if (!person || person.id !== id || person.dead) return null;
       if (holderGod(who)) return null;
+      if (!aspirantRule().enabled) return null; // the final power waits for ascension
       const rec = classRec(id === Game.villagerId ? 'player' : id);
       return rec ? rec.god : null;
     } catch (e) { warn('aspirantGod', e); return null; }

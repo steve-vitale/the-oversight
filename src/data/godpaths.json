@@ -6,12 +6,16 @@
       "minAbilities": 3
     },
     "_aspirant": "Godhood felt earlier (2026-11-14). A recognised class holds a reduced form of its path's god verb: it wakes once a day (for the whole of that day's first fight, or for one use of a day verb) and burns costMult times the food. Actions marked ascendedOnly stay with the god. Contest, army and dawn scales stay with the ascended. Ascension lifts every limit. The Table never reads any of it.",
+    "_aspirantOff": "OFF since 2026-11-16 (Steve: \"the path unlocks a final, partly game breaking ability as you ascend to godhood. Phoenix is one of those abilities.\"). The aspirant handed every recognised class a reduced god verb (Phoenix included) at three path abilities, before godhood. The god verb is the final power now and arrives only with ascension. The code stays (godverbs.js aspirantGod); enabled true restores it.",
     "aspirant": {
+      "enabled": false,
       "costMult": 1.5
     },
-    "_capstone": "Ascension: recognised class on this path + its subclass payoff held + abilitiesNeeded abilities of the path (payoff included) + the deed: day >= minDay AND a discovered synergy that uses an ability of this path (or one of god.deedSynergies; the Relay office counts for the Socialite). An authored god.deed replaces the legacy deed proxies for that god. The capstone item is the System's gift at the ceremony, not a gate. THE LIVED-IN DEED (godpath-buff 2026-10-14): the class named on this path and held deedClassDays days also completes the deed (the build was played, not assembled on the day; 0 = off).",
+    "_capstone": "Ascension: recognised class on this path + its subclass payoff held + abilitiesNeeded abilities of the path (payoff included) + the endgame floor (unlockedWave() >= minWave OR day >= minDay) + the deed: a discovered synergy that uses an ability of this path (or one of god.deedSynergies; the Relay office counts for the Socialite). An authored god.deed replaces the legacy deed proxies for that god. The capstone item is the System's gift at the ceremony, not a gate. THE LIVED-IN DEED (godpath-buff 2026-10-14): the class named on this path and held deedClassDays days also completes the deed (the build was played, not assembled on the day; 0 = off).",
     "capstone": {
       "abilitiesNeeded": 4,
+      "_minWave": "THE ENDGAME FLOOR (2026-11-16): ascension waits for the late war OR the long days: unlockedWave() >= minWave (wave 4, The Mirror Draft) or day >= minDay (80). The day alone sat past where runs end (2026-11-16 record: runs end day 45-97, median ~60; a 7-seed capable census at 256a6323a found the player and most villagers holding class + payoff + 4 path abilities, blocked only by the day or the deed), so the final power never reached most games. Waves are the game's own progression clock (\"never pure calendar\"), they follow the lead's lengthening of the game, and the lesser Table seat now needs wave 4 and 5 faced, so a god can rise inside a run that reaches the Table. The Table never reads any of this. Either lever at 0 drops that branch; both 0 = no floor.",
+      "minWave": 4,
       "minDay": 80,
       "closeAt": 3,
       "requirePayoff": true,
@@ -790,7 +794,7 @@
         "why": "Phoenix: unkillable. Furnaces cheat death with food, the undying cheat it outright.",
         "fantasy": "The world tries to kill you and fails. Death is a suggestion — with a name attached.",
         "verb": "Phoenix",
-        "desc": "When you would die, the phoenix clause burns a living villager — body and all, only ash — and you crawl out of their ashes wherever they were, at 1 HP. No villagers left, no village, and your death sticks. This was already the register; godhood names it.",
+        "desc": "When you would die, the phoenix clause burns a living villager — body and all, only ash — and you crawl out of their ashes wherever they were, at 1 HP. No villagers left, no village, and your death sticks. It is never spent, but the fire needs fuel: food in you, or the death sticks.",
         "mechanic": "on lethal damage: burn a random living villager, respawn at their location at 1 HP",
         "cost": "A villager's life. Every time. The village judges you — burn twice and earn their love or be exiled.",
         "weakness": "You're a wall, not a weapon. Things you can't outlast — politics, betrayal, your own village's judgment — still hurt.",

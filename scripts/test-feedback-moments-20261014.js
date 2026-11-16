@@ -101,7 +101,8 @@ const SYSTEM_CYAN = /#4df3ff|#6ec8e6|#4ae8ff|SYSTEM/i;
   expectMoment('ascension ceremony (godhood.js)', 'ascension', 'ascensionRise',
     () => S.Godhood.recognitionCeremony(Game, 'apex_predator', [{ name: 'Mara', line: 'Look.' }], 'dusk'));
   const asc = dLog.find(x => x[0] === 'moment' && x[1][0] === 'ascension');
-  T.ok('ascension carries the god form (MYTHIC_SPRITES) and the 5 beats', !!(asc && /<svg/.test(asc[1][1].sprite || '') && (asc[1][1].beats || []).length === 5));
+  // 6 beats since 2026-11-16: the gift beat names the god's final power (Steve: "the path unlocks a final, partly game breaking ability as you ascend to godhood").
+  T.ok('ascension carries the god form (MYTHIC_SPRITES) and the 6 beats, the gift among them', !!(asc && /<svg/.test(asc[1][1].sprite || '') && (asc[1][1].beats || []).length === 6 && asc[1][1].beats.includes('gift')));
 
   s.abilities = [];
   ['raise_earth', 'gravity_well', 'landslide'].forEach(id => K.giveAbility(Game, id, { force: true }));

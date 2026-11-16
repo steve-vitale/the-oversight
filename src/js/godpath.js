@@ -971,7 +971,9 @@
   // shapeOffers leans it (recognised class, else job path, distinct roles).
   function kitSheet(cands, who, track, level, opts) {
     try {
-      cands = cands || [];
+      // The fixed-window fallback honours the same unlock gates as the
+      // draft pool (minWave; god-final 'ascension' abilities never appear).
+      cands = (cands || []).filter(d => !(d && d.unlock && Game.abilityUnlockReady && !Game.abilityUnlockReady(d)));
       const O = offerRules();
       // THE REAL DRAFT (2026-11-14): the whole eligible pool, weighted. The
       // fixed window below is the fallback when rules.offers.draft is off.
