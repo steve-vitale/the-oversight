@@ -167,6 +167,12 @@ function fleeSealed(Game, f) {
 function shouldFlee(Game, ctx, st, f, p, mons) {
   if (fleeSealed(Game, f)) return false;
   if (st.fleeing) return true;
+  // DEED KNOBS (2026-11-16, ambition.js A3/A6): a layered policy may force a
+  // withdrawal from this fight (ctx._ambForceFlee === f), skip the turn-1
+  // outmatched read (ctx._capNoOutmatchFlee === f), replace the low-HP
+  // floor (ctx._capLowHpFlee, a fraction) and skip the losing-race read
+  // (ctx._capNoRaceFlee === f). Unset (every capable run), nothing changes.
+  if (ctx._ambForceFlee && ctx._ambForceFlee === f) { st.why = 'deed'; return true; }
   const pmax = p.maxHp || 100;
   const hp = (p.hp || 0) / Math.max(1, pmax);
   // FEAST COMMIT (deed hunt): a fight picked to spend the feast buff holds
@@ -176,12 +182,13 @@ function shouldFlee(Game, ctx, st, f, p, mons) {
     let totalMhp = 0, maxWave = 1;
     for (const m of mons) { totalMhp += m.maxHp || m.hp || 0; maxWave = Math.max(maxWave, monWave(Game, m)); }
     const huntCommitted = !!(ctx._huntCommit && maxWave === 3 && hp >= 0.5);
-    if (!huntCommitted && (totalMhp > 2.5 * pmax || (maxWave >= 2 && hp < 0.7) || hp < 0.5)) { st.why = 'outmatched'; return true; }
+    if (!huntCommitted && !(ctx._capNoOutmatchFlee && ctx._capNoOutmatchFlee === f) && (totalMhp > 2.5 * pmax || (maxWave >= 2 && hp < 0.7) || hp < 0.5)) { st.why = 'outmatched'; return true; }
   }
-  if (hp < (ctx._huntCommit ? 0.12 : 0.35)) { st.why = 'low-hp'; return true; }
+  const lowFloor = (ctx._capLowHpFlee != null && ctx._capLowHpFleeFight === f) ? ctx._capLowHpFlee : (ctx._huntCommit ? 0.12 : 0.35);
+  if (hp < lowFloor) { st.why = 'low-hp'; return true; }
   // losing race: average incoming over the last two turns, doubled, >= HP left
   const h = st.hpHist;
-  if (h.length >= 3) {
+  if (h.length >= 3 && !(ctx._capNoRaceFlee && ctx._capNoRaceFlee === f)) {
     const taken = Math.max(0, h[h.length - 3] - h[h.length - 1]) / 2;
     const remaining = mons.reduce((t, m) => t + (m.hp || 0), 0);
     if (taken > 0 && taken * 2 >= (p.hp || 0) && remaining > 25) { st.why = 'losing-race'; return true; }
@@ -1328,4 +1335,4 @@ function capableSummary(ctx) {
   return out;
 }
 
-module.exports = { capable, capableSummary, tableRoad, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF };
+module.exports = { capable, capableSummary, tableRoad, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };
