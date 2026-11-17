@@ -53,3 +53,16 @@ are in; the remaining gap is which synergies a path's 6 slots can hold.
   imported save's Load button before any stage (no receipt); the immediate
   rerun after a reload passed all 16 stages.
 - Balance panel `evidence/2026-11-17/balance-neutral-panel-r1.json.gz`.
+
+## Follow-up (4088dbf37): Refuses Death, deeds, villager gods
+- Refuses Death (Phoenix + Second Wind) now counts for whoever ascended to
+  the Unkillable (game.js synergyLegLevel); proven in
+  test-ascension-final-power.js for the player and a villager, with controls.
+- The character view's objective shows the path synergies still to find, not
+  the deed (test-deed-hint.js).
+- Villager gods, balance panel r1 (capable, risk-aware, socialite, winseek;
+  64 runs): most villagers who were gods at once in a run: 0 in 50 runs, 1 in
+  9, 2 in 2, 3 in 2, 4 in 1; mean 0.45 villagers ever a god per run. Steve:
+  2-3 in one village, the player included, "isn't crazy".
+- Proofs refreshed again: phone receipts r2, balance panel r2. Quick check
+  403/0.
