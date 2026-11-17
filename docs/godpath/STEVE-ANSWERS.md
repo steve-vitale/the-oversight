@@ -561,3 +561,23 @@ Steve, verbatim (chat, 2026-11-17):
 - The same rule for every god (so no per-god gate that one god can't meet).
 - The final power arrives only with ascension, and each must be worth it.
 - Open (asked): whether the authored per-god deeds keep any role.
+
+## 2026-11-17 — deeds, Refuses Death, villager gods
+
+Steve, verbatim (chat, 2026-11-17), answering Q17-Q19:
+
+> "Idk about these deeds. Probably don't need them if too complicating. The
+> refuses death, it again sounds like you've misunderstood the mechanic I
+> described or this wouldn't even be a question. What fucking cards are you
+> talking about?
+>
+> There are 12 villagers and many god paths. 2-3 including the player
+> character isn't crazy in a single village"
+
+### What follows directly
+
+- Deeds: not needed. They stay out of ascension and out of the player's view.
+- Phoenix is the Unkillable's final ability, held from ascension. Refuses
+  Death (Phoenix + Second Wind) counts for whoever holds Phoenix that way;
+  there is no separate Phoenix card to draft.
+- 2-3 gods in one village, the player included, is fine.

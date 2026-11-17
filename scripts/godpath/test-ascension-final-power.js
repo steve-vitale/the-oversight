@@ -84,6 +84,7 @@ const K = require('./lib'), T = K.reporter('ascension-final-power');
   T.ok('the System names the class Undying of the Unkillable', !!cls && cls.path === 'survivalist' && cls.subclass === 'undying', JSON.stringify(cls));
   T.ok('aspirant tier is off by data (rules.aspirant.enabled false)', rules.aspirant && rules.aspirant.enabled === false);
   T.ok('a recognised class carries no god verb before ascension', G.godVerbTier('player') == null && G.holderGod('player') == null);
+  T.ok('CONTROL: before ascension Phoenix is not held for synergies', G.synergyLegLevel('phoenix_clause') === 0);
   s.health = 0;
   T.ok('the deed is real: molt refuses a death (maybeCheatDeath)', G.maybeCheatDeath() === true && s.health > 0);
   T.ok('...and is written to the person\'s deed book', !!(((v.godpathDeeds || {})[G.villagerId] || {}).death_refused));
@@ -124,6 +125,19 @@ const K = require('./lib'), T = K.reporter('ascension-final-power');
   T.ok('...and the fire took 500 kcal', s.kcal === 2500, String(s.kcal));
   G.state.phoenixLink = null;
   s.health = 100;
+
+  T.section('Refuses Death: Phoenix (held from ascension) + Second Wind');
+  // Steve 2026-11-17: Phoenix is the final ability you get at ascension, so
+  // the synergy that names it counts for the Unkillable.
+  T.ok('the god holds Phoenix for synergies (synergyLegLevel)', G.synergyLegLevel('phoenix_clause') === 1);
+  T.ok('...but not as the old card: hasAbility stays false (no free extra death cheat)', !G.hasAbility('phoenix_clause'));
+  for (let d = 0; d < 5 && !(s.synergies || []).includes('refuses_death'); d++) {
+    s.day = 40 + d; if (v) v.day = s.day;
+    G.noteAbilityUse('phoenix_clause'); G.noteAbilityUse('second_wind');
+  }
+  T.ok('rising, then refusing death the same day, discovers Refuses Death', (s.synergies || []).includes('refuses_death'), JSON.stringify(s.synergyAttempts || {}));
+  G.recomputeActiveSynergies();
+  T.ok('...and it is active while the god holds Phoenix and Second Wind', (s.activeSynergies || []).includes('refuses_death'));
 
   T.section('villager: the same ascension, the same power');
   [vidA, vidB] = living().filter(id => G.npcAge(id) >= 18);
@@ -169,6 +183,19 @@ const K = require('./lib'), T = K.reporter('ascension-final-power');
   const link = G.state.phoenixLink;
   T.ok('...and the fire takes someone else (a burn, or the played link when it picks you)', G.phoenixLivingVillagers().length === lv - 1 || !!(link && link.bearer === vidA), JSON.stringify(link));
   T.ok('...paid from their belly', G.npcNeeds(vidA).hunger > 10);
+  // the villager god finds Refuses Death the villager way: both legs held 12 days
+  if (!(G.vpOf(vidA) || {}).dead) {
+    v.npcSynergies[vidA] = (v.npcSynergies[vidA] || []).filter(x => x !== 'refuses_death');
+    v.npcSynergyDays = v.npcSynergyDays || {}; (v.npcSynergyDays[vidA] || (v.npcSynergyDays[vidA] = {})).refuses_death = 0;
+    for (let i = 0; i < 12; i++) G.npcSynergyTick(v);
+    T.ok('the villager god holds Phoenix too: Refuses Death found after 12 days', (v.npcSynergies[vidA] || []).includes('refuses_death'));
+    const nonGod = living().find(id => id !== vidA && G.holderGod(id) == null);
+    if (nonGod) {
+      v.npcAbilities[nonGod] = ['second_wind', 'survivor'];
+      for (let i = 0; i < 12; i++) G.npcSynergyTick(v);
+      T.ok('CONTROL: a villager who never ascended cannot find it', !((v.npcSynergies || {})[nonGod] || []).includes('refuses_death'));
+    }
+  } else T.ok('the villager god is alive to test Refuses Death', false);
   G.state.phoenixLink = null;
   G.say = _say; G.sysSay = _sys; G.unlockedWave = realWave;
   T.done();

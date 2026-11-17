@@ -13,7 +13,7 @@
 //   - noteCareRescue(actor, patient, before, after, maxHp, via, scene) -> actual other-person rescue pending a later dawn
 //   - observeHarvestFeed(game) -> consecutive days the whole village ate a real meal from one person's harvest
 //   - godpathDeedStatus(who, godId, day?) -> read-only person-owned deed qualification
-//   - godpathDeedHint(who) -> earned-class objective, hidden after recognition
+//   - godpathDeedHint(who) -> earned-class objective, hidden after recognition (while rules.capstone.deedGates is false: the path synergies still to find)
 //   - classLine(who) -> "Berserker of the One-Person Army" or null (only once recognised)
 //   - pathLean(who, abilityId, opts) -> lean score (opts.knows(id) gates unknown abilities to 0; never reveals them)
 //   - shapeOffers(choices, pool, who, opts) -> offers with >=1 on the recognised path (else >=1 on the holder's job path within opts.jobWindow) and distinct roles where possible
@@ -647,6 +647,20 @@
     const v = (Game.state || {}).village || {}, s = (Game.state || {}).scholar || {};
     const g = isPlayer(who) ? s.godhood : (v.npcGodhood || {})[who];
     if (g && ((g.active || []).includes(god.id) || (g.recognized || {})[god.id])) return null;
+    // THE BUILD IS THE GATE (Steve 2026-11-17: deeds "Probably don't need
+    // them if too complicating"): while deeds do not gate, the objective is
+    // the build's own: the path synergies still to find.
+    const cap = (((data() || {}).rules) || {}).capstone || {};
+    if (!cap.deedGates) {
+      try {
+        const GH = S.Godhood, gh = GH && GH.byId ? GH.byId(god.id) : null;
+        if (!gh || !isPlayer(who)) return null;
+        const cl2 = GH.godhoodCloseness(s, gh, s.day || 0);
+        const need = cl2.needSyn || 0, have = cl2.synCount || 0;
+        if (!need || have >= need) return null;
+        return `Toward ${god.name || 'godhood'}: find ${need - have} more synerg${need - have === 1 ? 'y' : 'ies'} that use${need - have === 1 ? 's' : ''} this path's abilities (${have}/${need}).`;
+      } catch (e) { warn('build objective', e); return null; }
+    }
     const status = godpathDeedStatus(who, god.id);
     return status.complete ? 'Deed fulfilled. Your build and the day still matter.'
       : (status.observed || status.pending) ? (god.deed.pendingHint || god.deed.hint) : god.deed.hint;

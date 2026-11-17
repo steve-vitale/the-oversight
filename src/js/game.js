@@ -29656,6 +29656,24 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     abilityLevel(id) {
       return (globalThis.Scattering && globalThis.Scattering.abilityLevel(this.state.scholar, id)) || 0;
     },
+    // synergyLegLevel(id, who): an ability's level for synergy legs. A god's
+    // final ability (abilities.json unlock.type 'ascension', e.g. Phoenix for
+    // the Unkillable) is held by whoever ascended to that god (Steve
+    // 2026-11-17: Phoenix is the final ability you get at ascension), so a
+    // synergy like Refuses Death (Phoenix + Second Wind) can be found. Only
+    // synergies read this: abilityLevel / hasAbility stay the card's own
+    // (the old free death cheat does not come with it).
+    synergyLegLevel(id, who) {
+      const own = who && who !== 'player' ? 0 : this.abilityLevel(id);
+      if (own) return own;
+      try {
+        const d = this.abilityDef ? this.abilityDef(id) : null;
+        const u = d && d.unlock;
+        if (u && u.type === 'ascension' && u.god && typeof this.holderGod === 'function' &&
+            this.holderGod(who || 'player') === u.god) return 1;
+      } catch (e) { console.warn('[synergy] god-final leg', id, e); }
+      return 0;
+    },
 
     // ============ ABILITY LANES (2026-10-14) ============
     // Steve: "Things acquired from events and other meaningful experiences,
@@ -30099,7 +30117,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const cx = this.state.codex || {};
         const isTechOrSkill = !!((cx.techniques || {})[abilityId]) ||
           !!(((cx.skills || {})[abilityId] || {}).level);
-        if (!isTechOrSkill && (this.abilityLevel(abilityId) || 0) < 1) return;
+        if (!isTechOrSkill && (this.synergyLegLevel(abilityId) || 0) < 1) return;
       }
       const day = (this.state.village && this.state.village.day) || (sch.day || 1);
       const part = this.dayPart || 0;
@@ -30274,7 +30292,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             } catch (e) { return false; }
           }
           // ability (default)
-          return this.abilityLevel(rid) >= minLvl;
+          return this.synergyLegLevel(rid) >= minLvl;
         };
         // Check requires (all must match) OR requires_any (any LIVE path —
         // one containing the used ability — must match)
@@ -30472,7 +30490,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (synIds.has(rid)) return (sch.synergies || []).includes(rid);
         const def = ((this.data && this.data.abilities) || []).find(a => a.id === rid);
         if (!def || (def.actions || []).length) return false;
-        return this.abilityLevel(rid) >= minLvl;
+        return this.synergyLegLevel(rid) >= minLvl;
       } catch (e) { return false; }
     },
 
@@ -30543,7 +30561,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               return slots.some(s => s && (s.itemId === iid || s.id === iid));
             } catch (e) { return false; }
           }
-          return this.abilityLevel(rid) >= minLvl;
+          return this.synergyLegLevel(rid) >= minLvl;
         };
         // PATH-AWARE (hunter loop 2026-10-07): requires_any paths gate
         // activation too. An empty requires[] used to mean "always active" —
@@ -30642,7 +30660,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               const sk = ((this.state.codex || {}).skills || {})[rid.slice(6)];
               return sk && (sk.level || 0) >= minLvl;
             }
-            return this.abilityLevel(rid) >= minLvl;
+            return this.synergyLegLevel(rid) >= minLvl;
           });
           if (pathMet) {
             for (const rid of path) {
@@ -48590,6 +48608,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const roster = (v.roster || []).filter(id => id !== this.villagerId && !(this.vpOf && this.vpOf(id) || {}).dead);
         for (const vid of roster) {
           const held = new Set(this.npcOwnedIds ? this.npcOwnedIds(vid) : ((v.npcAbilities || {})[vid] || []));
+          // a god's final ability is held from ascension (synergyLegLevel)
+          for (const a of (this.data.abilities || [])) if (a && a.unlock && a.unlock.type === 'ascension' && this.synergyLegLevel(a.id, vid) > 0) held.add(a.id);
           if (held.size < 2) continue;
           v.npcSynergies[vid] = v.npcSynergies[vid] || [];
           v.npcSynergyDays[vid] = v.npcSynergyDays[vid] || {};

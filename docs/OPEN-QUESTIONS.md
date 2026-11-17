@@ -126,18 +126,18 @@ commonest class, so this caps godhood more than any other deed. Options:
 
 Default: unchanged until you say.
 
-**Q17 (2026-11-17) — Do the authored deeds keep any role?** Ascension is the
+**Q17 (2026-11-17) — ANSWERED 2026-11-17 (STEVE-ANSWERS): "Probably don't need them if too complicating." Deeds gate nothing and the objective line now shows the synergies still to find.** Do the authored deeds keep any role? Ascension is the
 build now (class + payoff + 4 path abilities + 2 discovered path synergies).
 The ten deeds are still recorded and narrated, but gate nothing. Options: cut
 them; keep them as story only; let a done deed stand in for one of the two
 synergies. Default: story only (`deedGates` false).
 
-**Q18 (2026-11-17) — Refuses Death can never be discovered.** The synergy needs
+**Q18 (2026-11-17) — FIXED 2026-11-17: Phoenix is the Unkillable's final ability, held from ascension, so Refuses Death counts for the god (game.js synergyLegLevel). Not a question (Steve).** Refuses Death could never be discovered. The synergy needs
 the `phoenix_clause` card plus Second Wind, and the card is never handed out
 any more (Phoenix arrives as the Unkillable's power instead). Options: let
 the Unkillable's Phoenix count as the card for this synergy; give it another
 leg; cut it. Default: unchanged (it counts for no one).
 
-**Q19 (2026-11-17) — How often should villagers become gods?** Villagers use
+**Q19 (2026-11-17) — ANSWERED 2026-11-17 (STEVE-ANSWERS): "2-3 including the player character isn't crazy in a single village".** How often should villagers become gods? Villagers use
 the same build rule and discover synergies by holding both legs 12 days.
 Measured in `evidence/2026-11-17/build-gate/README.md`. Default: unchanged.
