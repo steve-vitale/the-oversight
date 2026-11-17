@@ -108,7 +108,7 @@ errand foraging, visits and first steps (28162a2ba), one seed reaches
 National Standing by day 24 (75 field XP on master by day 26, 300 now).
 Too fast? Default: unchanged.
 
-**Q16 (2026-11-16) — The Living Garden's deed (Feed the Multitude) can't be done.**
+**Q16 (2026-11-16) — MOOT 2026-11-17: deeds no longer gate ascension (Steve: "It's based on the build synergy, not any waves."; STEVE-ANSWERS). Kept for the record; the deed is still unreachable if deeds ever gate again (`rules.capstone.deedGates`).** The Living Garden's deed (Feed the Multitude) can't be done.
 The forager god's deed is "Feed every living neighbor from your own harvest
 for 7 days running" (400+ kcal each, `godpaths.json`). In play it never
 completes:
@@ -125,3 +125,19 @@ commonest class, so this caps godhood more than any other deed. Options:
 - shorten the streak.
 
 Default: unchanged until you say.
+
+**Q17 (2026-11-17) — Do the authored deeds keep any role?** Ascension is the
+build now (class + payoff + 4 path abilities + 2 discovered path synergies).
+The ten deeds are still recorded and narrated, but gate nothing. Options: cut
+them; keep them as story only; let a done deed stand in for one of the two
+synergies. Default: story only (`deedGates` false).
+
+**Q18 (2026-11-17) — Refuses Death can never be discovered.** The synergy needs
+the `phoenix_clause` card plus Second Wind, and the card is never handed out
+any more (Phoenix arrives as the Unkillable's power instead). Options: let
+the Unkillable's Phoenix count as the card for this synergy; give it another
+leg; cut it. Default: unchanged (it counts for no one).
+
+**Q19 (2026-11-17) — How often should villagers become gods?** Villagers use
+the same build rule and discover synergies by holding both legs 12 days.
+Measured in `evidence/2026-11-17/build-gate/README.md`. Default: unchanged.
