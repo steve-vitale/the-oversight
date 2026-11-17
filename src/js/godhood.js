@@ -98,6 +98,14 @@
           // THE ENDGAME FLOOR (2026-11-16): the late war, not a calendar
           // day (godpaths.json rules.capstone.minWave; 0 = off).
           minWave: rules.minWave || 0,
+          // THE BUILD IS THE GATE (Steve 2026-11-17: "It's based on the build
+          // synergy, not any waves. Once they get enough built in the same
+          // path with enough synergy they can ascend. All gods need to work
+          // this way."): synergiesNeeded active synergies that use an
+          // ability of this path. The authored deeds gate only when
+          // rules.capstone.deedGates is true (off since 2026-11-17).
+          synergiesNeeded: rules.synergiesNeeded != null ? rules.synergiesNeeded : 1,
+          deedGates: rules.deedGates === true,
           closeAt: rules.closeAt || 3,
           // data levers (godpaths.json rules.capstone): Steve to tune
           requirePayoff: rules.requirePayoff !== false,
@@ -258,27 +266,42 @@
     const open = (calendarOk == null && waveOk == null) || calendarOk === true || waveOk === true;
     return { dayOk: open, waveOk: waveOk !== false, calendarOk: calendarOk !== false };
   }
+  // pathSynergyCount(req, held): active synergies that use an ability of
+  // this path (req.synergies, derived from synergies.json legs, plus the
+  // god's deedSynergies). needSynergies(req): how many ascension needs.
+  function pathSynergyCount(req, held) {
+    let n = 0;
+    for (const x of (req.synergies || [])) if (held.has(x)) n++;
+    return n;
+  }
+  function needSynergies(req) {
+    return req.synergiesNeeded != null ? req.synergiesNeeded : 1;
+  }
   function godhoodCloseness(sch, gh, day) {
     if (gh.retired) return { kit: 0, needKit: 0, coreHit: false, needCore: false, synergy: false, item: true, dayOk: false, classOk: false, complete: false, close: false, readyForCapstone: false };
     const abs = scholarAbilities(sch);
     const syns = scholarSynergies(sch);
     const pp = poolProgress(abs, gh);
     const req = gh.requires || {};
-    let synergy = (req.synergies || []).some(x => syns.has(x));
-    if (!synergy && classDaysDeed(sch.godpath, req, day)) synergy = true;
-    // The Relay office is the Socialite's alternative deed (Voice of the Relay).
-    if (!synergy && req.deedAlt === 'relay_office') {
-      try {
-        const sw = (typeof Game !== 'undefined' && Game.state && Game.state.switchboard) || {};
-        synergy = !!(sw.holderId && sch.villagerId && sw.holderId === sch.villagerId);
-      } catch (e) { /* no switchboard: the synergy deed stands alone */ }
+    const synCount = pathSynergyCount(req, syns);
+    let synergy = synCount >= needSynergies(req);
+    if (req.deedGates) {
+      synergy = synCount > 0;
+      if (!synergy && classDaysDeed(sch.godpath, req, day)) synergy = true;
+      // The Relay office is the Socialite's alternative deed (Voice of the Relay).
+      if (!synergy && req.deedAlt === 'relay_office') {
+        try {
+          const sw = (typeof Game !== 'undefined' && Game.state && Game.state.switchboard) || {};
+          synergy = !!(sw.holderId && sch.villagerId && sw.holderId === sch.villagerId);
+        } catch (e) { /* no switchboard: the synergy deed stands alone */ }
+      }
+      if (req.deed) synergy = !!(sch.villagerId && S.Game && S.Game.godpathDeedStatus && S.Game.godpathDeedStatus(sch.villagerId, gh.id, day)?.complete);
     }
-    if (req.deed) synergy = !!(sch.villagerId && S.Game && S.Game.godpathDeedStatus && S.Game.godpathDeedStatus(sch.villagerId, gh.id, day)?.complete);
     const eg = endgameOk(req, day, S.Game);
     const dayOk = eg.dayOk;
     const cl = {
       kit: pp.kit, needKit: pp.needKit, coreHit: pp.coreHit, needCore: pp.needCore,
-      classOk: pp.classOk, synergy, item: true, dayOk, waveOk: eg.waveOk,
+      classOk: pp.classOk, synergy, synCount, needSyn: needSynergies(req), item: true, dayOk, waveOk: eg.waveOk,
       complete: pp.classOk && pp.kit >= pp.needKit && (pp.coreHit || req.requirePayoff === false) && (synergy || req.requireDeed === false) && dayOk,
       // knowledge-gated: the god is felt only once the class is named and the
       // build is most of the way there
@@ -337,14 +360,18 @@
     const pp = poolProgress(abs, gh);
     const req = gh.requires || {};
     const day = ((game.state || {}).scholar || {}).day || (game.state || {}).day || 0;
-    let synergy = (req.synergies || []).some(x => syns.has(x));
-    if (!synergy) { try { synergy = classDaysDeed((((game.state || {}).village || {}).npcGodpath || {})[vid], req, day); } catch (e) { synergy = false; } }
-    if (req.deed) synergy = !!(game.godpathDeedStatus && game.godpathDeedStatus(vid, gh.id, day)?.complete);
+    const synCount = pathSynergyCount(req, syns);
+    let synergy = synCount >= needSynergies(req);
+    if (req.deedGates) {
+      synergy = synCount > 0;
+      if (!synergy) { try { synergy = classDaysDeed((((game.state || {}).village || {}).npcGodpath || {})[vid], req, day); } catch (e) { synergy = false; } }
+      if (req.deed) synergy = !!(game.godpathDeedStatus && game.godpathDeedStatus(vid, gh.id, day)?.complete);
+    }
     const eg = endgameOk(req, day, game);
     const dayOk = eg.dayOk;
     const cl = {
       kit: pp.kit, needKit: pp.needKit, coreHit: pp.coreHit, needCore: pp.needCore,
-      classOk: pp.classOk, synergy, item: true, dayOk, waveOk: eg.waveOk,
+      classOk: pp.classOk, synergy, synCount, needSyn: needSynergies(req), item: true, dayOk, waveOk: eg.waveOk,
       complete: pp.classOk && pp.kit >= pp.needKit && (pp.coreHit || req.requirePayoff === false) && (synergy || req.requireDeed === false) && dayOk,
       close: pp.classOk && pp.kit >= (req.closeAt || 3),
       vid,
@@ -934,18 +961,20 @@
       const parts = [];
       if (knownCores.length) parts.push(`you're missing ${knownCores.map(abilName).join(' and ')}`);
       if (unknownCores.length) parts.push(`${unknownCores.length} more you've never even heard of`);
-      if (!close.synergy && req.deed) {
+      if (!close.synergy && req.deed && req.deedGates) {
         const status = game.godpathDeedStatus && game.godpathDeedStatus('player', gh.id);
         parts.push((status?.observed || status?.pending) ? (req.deed.pendingHint || req.deed.hint) : req.deed.hint);
       }
-      if (!close.synergy && !req.deed) {
-        const synNames = (req.synergies || []).map(sid => {
+      if (!close.synergy && !(req.deed && req.deedGates)) {
+        const held = scholarSynergies(sch);
+        const synNames = (req.synergies || []).filter(sid => !held.has(sid)).map(sid => {
           try {
             const d = (game.data.synergies || []).find(s => s.id === sid);
             return (d && d.name) || sid;
           } catch (e) { return sid; }
         });
-        if (synNames.length) parts.push(`a resonance like ${synNames[0]}`);
+        const more = Math.max(1, (close.needSyn || 1) - (close.synCount || 0));
+        if (synNames.length) parts.push(more > 1 ? `${more} more resonances, one like ${synNames[0]}` : `a resonance like ${synNames[0]}`);
       }
       if (!close.dayOk) {
         const rq = gh.requires || {};

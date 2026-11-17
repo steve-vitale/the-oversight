@@ -543,3 +543,21 @@ applies to a strong bot or a median player:
 - The 35–60% runs-won band applies to the strong reference bot.
 - Steve expects a competent human to play better than that bot, so the
   bot's 86% means the game is too easy; tune toward the band, not the bot.
+
+## 2026-11-17 — ascension is the build, not waves
+
+Steve, verbatim (chat, 2026-11-17):
+
+> "The more you describe gods it feels like the build is all wrong. It's
+> based on the build synergy, not any waves. Once they get enough built in
+> the same path with enough synergy they can ascend. All gods need to work
+> this way. Only after ascension should they get that final game breaking
+> ability and those abilities have to actually be worth it."
+
+### What follows directly
+
+- Ascension reads the build: enough abilities in one path plus enough
+  synergy. No wave or day floor.
+- The same rule for every god (so no per-god gate that one god can't meet).
+- The final power arrives only with ascension, and each must be worth it.
+- Open (asked): whether the authored per-god deeds keep any role.

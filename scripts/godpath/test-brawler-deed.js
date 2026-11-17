@@ -1,4 +1,5 @@
 'use strict';
+// DESIGN CHANGE ON PURPOSE (Steve 2026-11-17: "It's based on the build synergy, not any waves."): the live gate is the build (class + payoff + kit + 2 path synergies, no floor, deeds off). This test proves the deed-gated mode, still a data switch (godpaths.json rules.capstone.deedGates), so it loads with K.withDeedGates. The live gate is proven in test-ascension-final-power.js.
 // Lived One-Person Army deed: solo kill above your weight after you bled.
 // Prepared fights prove the callers; natural campaign rate is not claimed.
 const K = require('./lib'), T = K.reporter('brawler-deed');
@@ -11,7 +12,7 @@ const K = require('./lib'), T = K.reporter('brawler-deed');
     key: i => [...saves.keys()][i] ?? null,
     get length() { return saves.size; },
   };
-  const G = await K.load({ seed: Number(process.env.SEED || 7), narration: true });
+  const G = K.withDeedGates(await K.load({ seed: Number(process.env.SEED || 7), narration: true }));
   const S = globalThis.Scattering, GH = S.Godhood, GP = S.Godpath;
   const god = GH.byId('one_person_army');
   const berserker = ['blood_frenzy', 'rage', 'blood_magic', 'cannibal_frenzy'];

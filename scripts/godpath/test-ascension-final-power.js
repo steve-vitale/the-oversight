@@ -10,15 +10,21 @@
 //   an ordinary system_offer IS drafted at wave 5.
 // - a recognised class no longer carries the god verb before ascension (the
 //   aspirant tier is off): a class-only death with the cheats spent sticks.
-// - the endgame floor is the late war (rules.capstone.minWave 4) OR day 80
-//   (minDay), so day 80 is no longer required: a complete build + real deed waits at wave 3 and ascends at wave 4
-//   through the real wires (checkPlayerGodhoodAscension /
-//   checkVillagerGodhoodAscension), on day 11.
+// - DESIGN CHANGE ON PURPOSE (Steve 2026-11-17: "It's based on the build
+//   synergy, not any waves. Once they get enough built in the same path
+//   with enough synergy they can ascend. All gods need to work this way."):
+//   no wave/day floor and the deed no longer gates. Class + payoff + 4 path
+//   abilities + 2 active path synergies (rules.capstone.synergiesNeeded)
+//   ascend at WAVE 1, day 11, through the real wires
+//   (checkPlayerGodhoodAscension / checkVillagerGodhoodAscension). Control:
+//   the same build with one synergy waits, even at wave 5. Replaces the
+//   wave-3-waits / wave-4-ascends assertions of 3cf986c5d.
 // - the ceremony names the final power (gift beat), and Phoenix then fires
 //   in play: the player rises from someone else's ash for 500 kcal; a
 //   villager god's world death is held (hurtVillager) and someone burns.
-// The deeds are real: maybeCheatDeath / hurtVillager -> npcDeathRefusal
-// record death_refused. The wave is stubbed (a prepared scene).
+// The deeds are still recorded (maybeCheatDeath / hurtVillager ->
+// npcDeathRefusal record death_refused), but no longer gate. The wave is
+// stubbed (a prepared scene).
 // Never writes into the repo.
 const K = require('./lib'), T = K.reporter('ascension-final-power');
 
@@ -68,7 +74,11 @@ const K = require('./lib'), T = K.reporter('ascension-final-power');
   T.section('player: a real ascension on the Unkillable path');
   K.openSlots(G, 6); s.abilities = []; s.kcal = 3000; s.health = 100; s.day = 10;
   s.godhood = { recognized: {}, active: [] }; delete s.godpath;
-  for (const id of ['back_from_the_brink', 'second_wind', 'molt', 'survivor']) K.giveAbility(G, id, { force: true });
+  for (const id of ['back_from_the_brink', 'second_wind', 'molt', 'survivor', 'rage']) K.giveAbility(G, id, { force: true });
+  // a synergy counts once discovered in use (unlockSynergy, the 3rd combined use) and held
+  const synDef = id => G.data.synergies.find(x => x.id === id);
+  s.synergies = [];
+  G.unlockSynergy(synDef('undying_fury'));
   GP.recognizeClass('player');
   const cls = GP.godpathClass('player');
   T.ok('the System names the class Undying of the Unkillable', !!cls && cls.path === 'survivalist' && cls.subclass === 'undying', JSON.stringify(cls));
@@ -82,17 +92,24 @@ const K = require('./lib'), T = K.reporter('ascension-final-power');
   s.health = 0;
   T.ok('CONTROL: class only, cheats spent: the death sticks (no aspirant Phoenix)', G.maybeCheatDeath() === false);
   s.health = 100;
-  s.day = 11; // the deed asks for a later dawn
-  wave = 3;
+  s.day = 11;
+  wave = 5;
   const gh = GH.byId('unkillable');
-  T.ok('the floor is data: the late war (minWave 4) or the long days (minDay 80)', gh.requires.minWave === 4 && gh.requires.minDay === 80);
+  T.ok('the gate is the build, by data: no wave or day floor, deeds off, 2 synergies',
+    !gh.requires.minWave && !gh.requires.minDay && gh.requires.deedGates === false && gh.requires.synergiesNeeded === 2, JSON.stringify({ w: gh.requires.minWave, d: gh.requires.minDay, g: gh.requires.deedGates, n: gh.requires.synergiesNeeded }));
   G.checkPlayerGodhoodAscension();
-  const cl3 = GH.godhoodCloseness(s, gh, s.day);
-  T.ok('CONTROL: complete build + deed at wave 3 waits (waveOk false)', G.holderGod('player') == null && cl3.waveOk === false && cl3.synergy === true && cl3.classOk && cl3.coreHit, JSON.stringify(cl3));
-  wave = 4;
+  const cl1 = GH.godhoodCloseness(s, gh, s.day);
+  T.ok('CONTROL: class + payoff + kit + ONE path synergy waits, even at wave 5 with the deed done',
+    G.holderGod('player') == null && cl1.synCount === 1 && cl1.synergy === false && cl1.classOk && cl1.coreHit && cl1.kit >= 4, JSON.stringify(cl1));
+  K.giveAbility(G, 'chitin_skin', { force: true });
+  G.recomputeActiveSynergies();
+  T.ok('CONTROL: holding the legs of a second synergy is not enough until it is discovered', (s.activeSynergies || []).length === 1 && G.holderGod('player') == null);
+  G.unlockSynergy(synDef('perfect_chrysalis'));
+  wave = 1;
   says.length = 0;
   G.checkPlayerGodhoodAscension();
-  T.ok('wave 4, day 11: the player ascends through the real wire', G.holderGod('player') === 'unkillable', JSON.stringify(s.godhood));
+  const cl2 = GH.godhoodCloseness(s, gh, s.day);
+  T.ok('a second path synergy (Perfect Chrysalis): ascends at wave 1, day 11, through the real wire', G.holderGod('player') === 'unkillable' && cl2.synCount >= 2, JSON.stringify(s.godhood) + ' ' + (s.activeSynergies || []).join(','));
   T.ok('the ceremony names the final power (gift beat: PHOENIX)', says.some(l => /unseals the last door: PHOENIX/.test(l)), says.find(l => /last door/.test(l)));
   T.ok('the power arrives as the verb, not a card', !G.hasAbility('phoenix_clause'));
   // Phoenix in play: cheats spent again, the god rises from another's ash
@@ -110,7 +127,7 @@ const K = require('./lib'), T = K.reporter('ascension-final-power');
 
   T.section('villager: the same ascension, the same power');
   [vidA, vidB] = living().filter(id => G.npcAge(id) >= 18);
-  const kit = ['back_from_the_brink', 'second_wind', 'molt', 'survivor'];
+  const kit = ['back_from_the_brink', 'second_wind', 'molt', 'survivor', 'rage'];
   v.npcAbilities = v.npcAbilities || {}; v.npcGodhood = {}; v.npcGodpath = v.npcGodpath || {};
   s.day = 17; // a new week: fresh molt for the villagers
   wave = 3;
@@ -125,12 +142,16 @@ const K = require('./lib'), T = K.reporter('ascension-final-power');
   G.hurtVillager(vidA, 999, 'monster');
   T.ok('the villager deed is real: a world death refused (hurtVillager -> npcDeathRefusal)', !!(((v.godpathDeeds || {})[vidA] || {}).death_refused) && !(G.vpOf(vidA) || {}).dead);
   s.day = 18;
+  wave = 5;
+  (v.npcSynergies || (v.npcSynergies = {}))[vidA] = ['undying_fury'];
   G.checkVillagerGodhoodAscension(vidA);
-  T.ok('CONTROL: wave 3, the villager waits', G.holderGod(vidA) == null);
-  wave = 4;
+  T.ok('CONTROL: one discovered path synergy, the villager waits (even at wave 5)', G.holderGod(vidA) == null);
+  wave = 1;
+  v.npcAbilities[vidA].push('chitin_skin');
+  v.npcSynergies[vidA].push('perfect_chrysalis');
   says.length = 0;
   G.checkVillagerGodhoodAscension(vidA);
-  T.ok('wave 4: the villager ascends (checkVillagerGodhoodAscension)', G.holderGod(vidA) === 'unkillable');
+  T.ok('a second discovered path synergy: the villager ascends at wave 1 (checkVillagerGodhoodAscension)', G.holderGod(vidA) === 'unkillable');
   T.ok('their ceremony names the power and who holds it', says.some(l => /unseals the last door: PHOENIX\. .+ holds it now/.test(l)), says.find(l => /last door/.test(l)));
   // the class-only villager control, same deaths, no ascension
   if (!(G.vpOf(vidB) || {}).dead) {

@@ -15,8 +15,11 @@
     "capstone": {
       "abilitiesNeeded": 4,
       "_minWave": "THE ENDGAME FLOOR (2026-11-16): ascension waits for the late war OR the long days: unlockedWave() >= minWave (wave 4, The Mirror Draft) or day >= minDay (80). The day alone sat past where runs end (2026-11-16 record: runs end day 45-97, median ~60; a 7-seed capable census at 256a6323a found the player and most villagers holding class + payoff + 4 path abilities, blocked only by the day or the deed), so the final power never reached most games. Waves are the game's own progression clock (\"never pure calendar\"), they follow the lead's lengthening of the game, and the lesser Table seat now needs wave 4 and 5 faced, so a god can rise inside a run that reaches the Table. The Table never reads any of this. Either lever at 0 drops that branch; both 0 = no floor.",
-      "minWave": 4,
-      "minDay": 80,
+      "_buildGate": "THE BUILD IS THE GATE (Steve 2026-11-17: \"It's based on the build synergy, not any waves. Once they get enough built in the same path with enough synergy they can ascend. All gods need to work this way.\"). Ascension = recognised class on this path + its subclass payoff + abilitiesNeeded abilities of the path + synergiesNeeded active synergies that use an ability of this path. Same rule for every god. No endgame floor (minWave 0, minDay 0) and the authored deeds no longer gate (deedGates false; their records and narration stay). deedGates true restores the old deed/relay/lived-in alternatives.",
+      "synergiesNeeded": 2,
+      "deedGates": false,
+      "minWave": 0,
+      "minDay": 0,
       "closeAt": 3,
       "requirePayoff": true,
       "requireDeed": true,

@@ -175,7 +175,30 @@ function findConvoChoice(Game, vid, wanted) {
   throw Error('Conversation navigation did not wrap within32 pages');
 }
 
+// deedGates(Game, on): restore the pre-2026-11-17 ascension gate (the
+// authored deeds plus the wave-4/day-80 floor) (godpaths.json rules.capstone.deedGates; off since Steve 2026-11-17:
+// "It's based on the build synergy, not any waves."). Tests of each god's
+// deed recorder use it to keep proving the deed-gated mode; the build gate
+// itself is proven by test-ascension-final-power.js. The godhood
+// derivation is cached per synergy list, so a fresh list re-derives it.
+function deedGates(Game, on = true) {
+  const S = globalThis.Scattering || {};
+  const gp = S.GODPATHS || (Game.data && Game.data.godpaths);
+  if (!gp || !gp.rules || !gp.rules.capstone) throw Error('deedGates: no godpaths rules');
+  gp.rules.capstone.deedGates = !!on;
+  // the old gate came with its endgame floor (wave 4 or day 80, 3cf986c5d)
+  gp.rules.capstone.minWave = on ? 4 : 0;
+  gp.rules.capstone.minDay = on ? 80 : 0;
+  if (Game.data && Array.isArray(Game.data.synergies)) Game.data.synergies = Game.data.synergies.slice();
+  const gh = S.Godhood && S.Godhood.byId && S.Godhood.byId('unkillable');
+  if (gh && gh.requires && gh.requires.deedGates !== !!on) throw Error('deedGates: derivation did not refresh');
+}
+
+// withDeedGates(Game): deedGates(Game, true), returning Game (wraps K.load).
+function withDeedGates(Game) { deedGates(Game, true); return Game; }
+
 module.exports = {
   ROOT, H, readJSON, readSrc, phase, reporter, load, newRun, abilityIds,
   giveAbility, openSlots, fight, captureSays, teleEvents, findConvoChoice,
+  deedGates, withDeedGates,
 };
