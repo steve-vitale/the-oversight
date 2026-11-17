@@ -4,7 +4,9 @@
 // 2026-11-17: "Once they get enough built in the same path with enough
 // synergy they can ascend."): the whole-game bot drafts the missing legs of
 // its path's synergies right after the payoff, and works no deed while the
-// deeds do not gate (godpaths.json rules.capstone.deedGates false).
+// deeds do not gate (godpaths.json rules.capstone.deedGates false); the
+// reference bot practises the held legs of an undiscovered synergy
+// (reference.js practiceLegs, REF_PRACTICE=0 off).
 // Failing controls: AMBITION_SYN=0 drops the partners; a discovered synergy
 // is not chased again; with deedGates on the forager lean returns.
 // Never writes into the repo.
@@ -52,6 +54,28 @@ function withEnv(name, value, fn) {
   A.workTheDeed(G, ctx2);
   T.ok('CONTROL: with deedGates on, the deed is read again', ctx2.ambDeedEvent !== undefined, JSON.stringify(ctx2));
   K.deedGates(G, false);
+
+  T.section('practice: held legs are used until the synergy is discovered');
+  const R = require('./policies/reference');
+  function practiceRun(env) {
+    return withEnv('REF_PRACTICE', env, () => {
+      K.newRun(G);
+      const s2 = G.state.scholar;
+      G.state.systemArrived = true; s2.kcal = 3000; s2.health = 100;
+      s2.backgroundAbilities = []; s2.synergies = []; s2.activeSynergies = []; s2.synergyAttempts = {}; s2.abilityUseLog = [];
+      s2.abilities = ['iron_stomach', 'extra_stomach'].map(id => ({ id, level: 1 }));
+      const ctx3 = {};
+      for (let d = 2; d < 9 && !(s2.synergies || []).includes('iron_gut'); d++) {
+        s2.day = d; if (G.state.village) G.state.village.day = d; s2.kcal = 3000;
+        R.quietAbilities(G, ctx3);
+      }
+      return { found: (s2.synergies || []).includes('iron_gut'), ctx: ctx3 };
+    });
+  }
+  const on = practiceRun(undefined);
+  T.ok('Iron Stomach + Extra Stomach held: Push Through is practised and Iron Gut is discovered', on.found, JSON.stringify(on.ctx.refPracticeById || {}));
+  const offP = practiceRun('0');
+  T.ok('FAILING CONTROL: REF_PRACTICE=0 (Push Through only when sick): Iron Gut stays undiscovered', !offP.found);
 
   T.done();
 })().catch(e => { console.error('HARNESS ERROR:', e); process.exit(2); });

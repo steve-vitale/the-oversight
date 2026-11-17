@@ -882,8 +882,28 @@ const QUIET_PLAN = {
   'trophy_room.mark': (I) => I.home,
   'long_table.share_pot': (I) => I.home && I.kcal >= 0.8,
 };
+// PRACTICE (2026-11-17, the build is the gate): a synergy is discovered by
+// using its legs together, and ascension counts discovered path synergies.
+// practiceLegs(Game): held abilities that are a leg of an undiscovered
+// synergy whose every ability leg is held. quietAbilities uses one of
+// their out-of-fight actions once a day part even without its QUIET_PLAN
+// reason (REF_PRACTICE=0 off).
+function practiceLegs(Game) {
+  const out = new Set();
+  if (process.env.REF_PRACTICE === '0') return out;
+  const s = S(Game), found = new Set(s.synergies || []);
+  const held = new Set((s.abilities || []).map(e => (e && (e.evolvedFrom || e.id)) || e).filter(Boolean));
+  for (const sy of ((Game.data || {}).synergies || [])) {
+    if (!sy || found.has(sy.id) || !sy.discovery_method) continue;
+    const legs = (sy.requires || []).map(String);
+    if (!legs.length || legs.some(l => l.includes(':') || !held.has(l))) continue;
+    for (const l of legs) out.add(l);
+  }
+  return out;
+}
 function quietAbilities(Game, ctx) {
   if (busy(Game) || !has(Game, 'activatableAbilities')) return;
+  const practice = practiceLegs(Game);
   const s = S(Game);
   if ((s.kcal || 0) < 500) return;
   if (!oncePer(ctx, 'abil', day(Game) + ':' + Game.dayPart)) return;
@@ -902,8 +922,10 @@ function quietAbilities(Game, ctx) {
       const key = a.abilityId + '.' + a.actionId;
       if (usedToday[key]) continue;
       const plan = QUIET_PLAN[key];
-      if (!plan) { bumpMap(ctx, 'refQuietAbilityNotPlayed', key); continue; }
-      if (!plan(I)) continue;
+      const drill = practice.has(a.abilityId);
+      if (!plan && !drill) { bumpMap(ctx, 'refQuietAbilityNotPlayed', key); continue; }
+      if (!(plan && plan(I)) && !drill) continue;
+      if (drill && !(plan && plan(I))) bumpMap(ctx, 'refPracticeById', key);
       const kc = (a.cost && a.cost.kcal) || 0;
       if ((s.kcal || 0) - kc < Math.max(1000, cap * 0.5)) continue;
       usedToday[key] = 1;
