@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// DESIGN CHANGE ON PURPOSE (Steve 2026-11-17: "It's based on the build synergy, not any waves."): the bot works deeds only while deeds gate ascension (rules.capstone.deedGates). This test proves those rules in that mode (K.withDeedGates); the synergy draft is proven in test-ambition-synergy-draft-20261117.js.
 // test-ambition-deeds-20261116.js — ambition.js A3 (the act deeds) and A6b
 // (wave-4 veterans) on the live runtime (shared kit, seeded harness).
 //
@@ -32,7 +33,7 @@ function withEnv(name, value, fn) {
 }
 
 (async () => {
-  const G = await K.load({ seed: Number(process.env.SEED || 7) });
+  const G = K.withDeedGates(await K.load({ seed: Number(process.env.SEED || 7) }));
   let s, v;
   function fresh(ids) {
     G.tbfight = null; G.over = false; G.won = false; K.newRun(G); s = G.state.scholar; v = G.state.village;

@@ -139,7 +139,7 @@ function choosePath(Game, ctx) {
   try { jobs = has(Game, 'holderJobPaths') ? (Game.holderJobPaths('player') || []) : []; } catch (e) { jobs = []; }
   let best = null;
   for (const p of Object.keys(D.paths)) {
-    const sc = 3 * (c[p] || 0) + (jobs.indexOf(p) >= 0 ? 2 : 0) + (WORKABLE[p] ? 0.5 : 0) - (process.env.AMBITION_UNWORKABLE !== '0' && UNWORKABLE[p] ? UNWORKABLE[p] : 0);
+    const sc = 3 * (c[p] || 0) + (jobs.indexOf(p) >= 0 ? 2 : 0) + (WORKABLE[p] ? 0.5 : 0) - (process.env.AMBITION_UNWORKABLE !== '0' && deedsGate(Game) && UNWORKABLE[p] ? UNWORKABLE[p] : 0);
     if (!best || sc > best.sc) best = { p, sc };
   }
   if (!best) return null;
@@ -156,11 +156,44 @@ function priorityFor(Game, path, sub) {
   const all = ((Game.data || {}).abilities || []).filter(a => a && a.lane === 'magic' && a.path === path);
   const out = [];
   if (pay) out.push(pay);
+  // A2b SYNERGY PARTNERS (2026-11-17, the build is the gate): ascension needs
+  // rules.capstone.synergiesNeeded discovered synergies that use an ability
+  // of this path. Draft the missing legs of the path's synergies that are
+  // one ability from complete, right after the payoff. AMBITION_SYN=0 off.
+  if (process.env.AMBITION_SYN !== '0') for (const id of synergyPartners(Game, path)) if (out.indexOf(id) < 0) out.push(id);
   for (const a of all) if (a.subclass === sub && out.indexOf(a.id) < 0) out.push(a.id);
   for (const a of all) if (out.indexOf(a.id) < 0) out.push(a.id);
   return out;
 }
+// synergyPartners(Game, path): ability legs missing from this path's
+// undiscovered synergies, nearest-complete first (one missing leg before two).
+function pathSynergyIds(Game, path) {
+  const D = gp(Game), god = ((((D || {}).paths || {})[path] || {}).god) || {};
+  let gh = null;
+  try { const GH = (globalThis.Scattering || {}).Godhood; gh = GH && GH.byId ? GH.byId(god.id) : null; } catch (e) { gh = null; }
+  return ((gh && gh.requires && gh.requires.synergies) || []);
+}
+function synergyPartners(Game, path) {
+  const ids = new Set(pathSynergyIds(Game, path));
+  const found = new Set(S(Game).synergies || []);
+  const held = new Set(heldIds(Game));
+  const abil = new Set((((Game.data || {}).abilities) || []).map(a => a && a.id));
+  const rows = [];
+  for (const sy of ((Game.data || {}).synergies || [])) {
+    if (!ids.has(sy.id) || found.has(sy.id)) continue;
+    const legs = (sy.requires || []).map(l => String(l)).filter(l => !l.includes(':'));
+    if (legs.length !== (sy.requires || []).length || legs.some(l => !abil.has(l))) continue; // ability legs only
+    const miss = legs.filter(l => !held.has(l));
+    if (!miss.length || miss.length > 2) continue;
+    rows.push({ miss, n: miss.length });
+  }
+  rows.sort((a, b) => a.n - b.n);
+  const out = [];
+  for (const r of rows) for (const id of r.miss) if (out.indexOf(id) < 0) out.push(id);
+  return out;
+}
 function godIntent(Game, ctx) {
+  _ambGame = Game;
   if (process.env.AMBITION_INTENT === '0') return;
   const pick = choosePath(Game, ctx);
   if (!pick) return;
@@ -194,7 +227,7 @@ function draftForPath(Game, ctx) {
 
 // ---------- A3 WORK THE DEED ----------
 function workTheDeed(Game, ctx) {
-  if (busy(Game)) return;
+  if (busy(Game) || !deedsGate(Game)) return;
   let cls = null;
   try { cls = has(Game, 'godpathClass') ? Game.godpathClass('player') : null; } catch (e) { cls = null; }
   if (!cls || cls.lapsed) return;
@@ -264,7 +297,16 @@ function workTheDeed(Game, ctx) {
 //                 escape); counted here so the card shows them.
 // Counters: ambDeedTry {event: n}, ambDeedDone {event: day}, ambHarvest*,
 // ambDeedHunt*, ambRefusal*, ambGate (the class god's gates at the end).
-const deedsOn = () => process.env.AMBITION_DEEDS !== '0';
+// THE BUILD IS THE GATE (Steve 2026-11-17): the deeds gate ascension only
+// when godpaths.json rules.capstone.deedGates is true, so the deed rules
+// (their fights and walks) run only then.
+const deedsOn = () => process.env.AMBITION_DEEDS !== '0' && deedsGate();
+let _ambGame = null;
+function deedsGate(Game) {
+  const G = Game || _ambGame || ((globalThis.Scattering || {}).Game);
+  const D = G && G.data && G.data.godpaths;
+  return !!(D && D.rules && D.rules.capstone && D.rules.capstone.deedGates);
+}
 function deedInfo(Game) {
   let cls = null;
   try { cls = has(Game, 'godpathClass') ? Game.godpathClass('player') : null; } catch (e) { cls = null; }
@@ -544,7 +586,8 @@ function gateSnapshot(Game, ctx) {
     cl = gh && G.godhoodCloseness ? G.godhoodCloseness(S(Game), gh, day(Game)) : null;
   } catch (e) { note(ctx, 'gate read: ' + e.message); cl = null; }
   ctx.ambGate = { day: day(Game), god: info.god.id, deed: info.ev, deedDone: !!info.st.complete,
-    kit: cl ? cl.kit + '/' + cl.needKit : null, payoff: cl ? !!cl.coreHit : null, floor: cl ? !!cl.dayOk : null, classOk: cl ? !!cl.classOk : null };
+    kit: cl ? cl.kit + '/' + cl.needKit : null, payoff: cl ? !!cl.coreHit : null, floor: cl ? !!cl.dayOk : null, classOk: cl ? !!cl.classOk : null,
+    syn: cl && cl.needSyn != null ? (cl.synCount | 0) + '/' + cl.needSyn : null };
 }
 
 // A6b VETERANS: wave 5 waits on two living wave-4 veterans (standing.js
