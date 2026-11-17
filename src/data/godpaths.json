@@ -98,7 +98,7 @@
         "why": "Turn the Pain is the brawler fantasy made literal: every wound comes back at once. Its pool (rage, haymaker, war cry) was already the brawler kit.",
         "fantasy": "Walk into impossible fights and walk out. The more they hurt you, the more dangerous you become.",
         "verb": "Turn the Pain",
-        "desc": "Once per fight, take every wound you've suffered this fight and give it back in a single blow. No cap. The math is simple: the more they hurt you, the more you hurt them.",
+        "desc": "Once per fight, take every wound you've suffered this fight and give it back three times over in a single blow. No cap. The math is simple: the more they hurt you, the more you hurt them.",
         "mechanic": "once per fight: retaliatory strike dealing total damage taken this fight, uncapped",
         "cost": "Once per fight. You have to SURVIVE to deliver it — die first and the pain dies with you.",
         "weakness": "Anything that doesn't bleed — beams, politics, starvation — ignores your whole build.",
@@ -146,10 +146,12 @@
               },
               "perFight": 1,
               "reach": 1,
-              "effect": "Every wound you took this fight, given back in one blow to an adjacent foe. No cap. Beams do not count."
+              "effect": "Every wound you took this fight, three times over, given back in one blow to an adjacent foe. No cap. Beams do not count."
             }
           ],
-          "partyRallyAt": 0.5,
+          "painMult": 3,
+        "_worth": "WORTH IT (Steve 2026-11-17: \"Only after ascension should they get that final game breaking ability and those abilities have to actually be worth it.\"): painMult 3. A 100-HP body banks ~100-200 of wounds; wave-4/5 monsters carry 700-2000. x3 makes the blow end a fight.",
+        "partyRallyAt": 0.5,
           "partyRallyRounds": 3,
           "villagerCastAt": 0.35,
           "bloodContests": [
@@ -202,7 +204,7 @@
         "why": "Take the Wound is redirection, the bulwark verb: the shield takes the ally's hit. Its old pool was medic skills; the verb was always a shield's.",
         "fantasy": "No one dies on your watch. You take their wounds as your own and keep standing.",
         "verb": "Take the Wound",
-        "desc": "When an ally would take a wound, take it yourself instead. Redirected wounds cannot drop you below 1 HP — you keep standing. But strain accumulates: at 3 strains in one fight, you collapse (alive, but out).",
+        "desc": "When an ally would take a wound, take it yourself instead. Redirected wounds cannot drop you below 1 HP — you keep standing, and half of each blow goes back into whoever struck it. But strain accumulates: at 3 strains in one fight, you collapse (alive, but out).",
         "mechanic": "redirect ally damage to self; redirected damage can't drop below 1 HP; 3 strains/fight = collapse",
         "cost": "You take the damage — really. And every wound you carry makes you the priority target, which you already were.",
         "weakness": "You're the priority target, and you can't heal yourself mid-fight as easily. Everyone aims at the light.",
@@ -242,7 +244,9 @@
             "name": "Take the Wound",
             "kcal": 60,
             "strains": 3,
-            "minFrac": 0.25
+            "minFrac": 0.25,
+            "reflect": 0.5,
+            "_reflect": "WORTH IT (Steve 2026-11-17: \"those abilities have to actually be worth it\"): half of every carried blow goes back into whoever struck it (godverbs.js preHit). Without it the Ward only moved damage around."
           },
           "selfHealMult": 0.5,
           "aggro": true,
@@ -408,7 +412,7 @@
         "why": "Raise Echo turns the fallen into fighters: the Keeper subclass (keepsakes, the dead) is its seed, and healers keep allies standing long enough to matter.",
         "fantasy": "Your party doesn't end at death. Fallen allies fight on as echoes.",
         "verb": "Raise Echo",
-        "desc": "When an ally falls in a fight you are in, raise their echo: they fight on for 3 rounds as themselves — their stats, their weapon, their voice — then fade. The echo's death is final; they cannot be raised again.",
+        "desc": "When an ally falls in a fight you are in, raise their echo: they stand back up whole and fight on, striking twice as hard, as themselves — their stats, their weapon, their voice — until the fight ends, then fade. The echo's death is final; they cannot be raised again.",
         "mechanic": "once per fight, on ally death: echo fights 3 rounds then fades permanently",
         "cost": "Once per fight. Each echo raised is a final death — the village remembers who you spent.",
         "weakness": "Alone, you're just a talker. No allies, no echoes, no godhood.",
@@ -449,7 +453,8 @@
             "name": "Raise Echo",
             "kcal": 150,
             "titanKcal": 100,
-            "rounds": 3,
+            "rounds": 0,
+            "_rounds": "WORTH IT (Steve 2026-11-17: \"those abilities have to actually be worth it\"): 0 = the echo stays until the fight ends (was 3 rounds: a short consolation after a final death).",
             "strikeMult": 2
           }
         }
@@ -499,7 +504,7 @@
         "why": "Phase Out is the drifter's untouchable fantasy. Same pool as before (time skip, hollow bones).",
         "fantasy": "Untethered. You exist between places — hard to hit, hard to find, impossible to pin down.",
         "verb": "Phase Out",
-        "desc": "Once per fight, when a hit would land — you are simply not there. The blow passes through the space you were. You were never really here.",
+        "desc": "Whenever a big hit would land (once a round, paid in food) — you are simply not there. The blow passes through the space you were. You were never really here.",
         "mechanic": "once per fight: negate one hit entirely (any source, any size)",
         "cost": "Once per fight. And phasing is a retreat, always — you cannot phase and hold ground in the same breath.",
         "weakness": "You can't hold ground. Villages need people who stay. This weakness is permanent — godhood doesn't fix it.",
@@ -531,7 +536,9 @@
             "name": "Phase Out",
             "kcal": 100,
             "minFrac": 0.25,
-            "retreat": 3
+            "retreat": 3,
+            "perFight": 0,
+            "_perFight": "WORTH IT (Steve 2026-11-17: \"those abilities have to actually be worth it\"): 0 = every big hit, once a round, each paid in food (was once a fight: one hit, which ordinary Second Wind already covers)."
           },
           "aggro": true,
           "chaseContests": [
@@ -797,7 +804,7 @@
         "why": "Phoenix: unkillable. Furnaces cheat death with food, the undying cheat it outright.",
         "fantasy": "The world tries to kill you and fails. Death is a suggestion — with a name attached.",
         "verb": "Phoenix",
-        "desc": "When you would die, the phoenix clause burns a living villager — body and all, only ash — and you crawl out of their ashes wherever they were, at 1 HP. No villagers left, no village, and your death sticks. It is never spent, but the fire needs fuel: food in you, or the death sticks.",
+        "desc": "When you would die, the phoenix clause burns a living villager — body and all, only ash — and you crawl out of their ashes wherever they were, whole. No villagers left, no village, and your death sticks. It is never spent, but the fire needs fuel: food in you, or the death sticks.",
         "mechanic": "on lethal damage: burn a random living villager, respawn at their location at 1 HP",
         "cost": "A villager's life. Every time. The village judges you — burn twice and earn their love or be exiled.",
         "weakness": "You're a wall, not a weapon. Things you can't outlast — politics, betrayal, your own village's judgment — still hurt.",
@@ -834,7 +841,9 @@
           "passive": {
             "id": "phoenix",
             "name": "Phoenix",
-            "kcal": 500
+            "kcal": 500,
+            "riseHpFrac": 1,
+            "_riseHpFrac": "WORTH IT (Steve 2026-11-17: \"those abilities have to actually be worth it\"): the god rises whole (full HP, game.js phoenixResolveBurn via state.phoenixGodRise), not at 1 HP: the ordinary card rose at 1 HP, so the god added nothing over it."
           },
           "enduranceContests": [
             "drop",

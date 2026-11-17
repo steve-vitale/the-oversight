@@ -796,9 +796,11 @@
       const g = GV(f);
       let titanBonus = 0;
       if (isTitanish(m)) titanBonus = g.titanPain[m.key] || 0;
-      const total = Math.round(pool + titanBonus);
+      // painMult (2026-11-17, "worth it"): what you survived comes back
+      // multiplied. A body of 100 HP can only bank ~100-200; wave-4/5 hide is 700-2000.
+      const total = Math.round((pool + titanBonus) * (P.painMult || 1));
       const landed = Game.tbDamage(m.key, total, C.isP ? 'you' : C.name, p.key, { quiet: true, _gvPain: true });
-      line(C, `Every wound you took this fight comes back at once: ${landed} into ${nm(m)}. No cap.${titanBonus ? ` (${titanBonus} of it is what it did to your people.)` : ''} (Turn the Pain)`,
+      line(C, `Every wound you took this fight comes back at once${(P.painMult || 1) > 1 ? ', ' + P.painMult + ' times over' : ''}: ${landed} into ${nm(m)}. No cap.${titanBonus ? ` (${titanBonus} of it is what it did to your people.)` : ''} (Turn the Pain)`,
         `${C.name} gives back every wound at once: ${landed} into ${nm(m)}. No cap. (Turn the Pain)`);
       tele('god_verb', { god: 'one_person_army', verb: 'turn_the_pain', who: C.isP ? 'player' : C.vid, dealt: landed, pool: total });
       // ARMY (OVE-140): Turn the Pain on a titan opens the breach — coalition
@@ -1317,8 +1319,14 @@
       const big = dmg >= (t.hp || 0) || dmg >= (P.minFrac || 0.25) * (t.maxHp || 100);
       const titanRound = src && isTitanish(src) && g.phased[t.key] === (f.round || 1);
       if (titanRound) { game.say(`${nm(src)} hits the place ${C.isP ? 'you were' : C.name + ' was'}. Still not there. (Phase Out)`); return { done: 0 }; }
-      if (big && !g.phased[t.key] && canPay(C, P.kcal || 100)) {
+      // perFight (2026-11-17, "worth it"): 0 = every big hit, once a round,
+      // each paid in food; the titan round still covers the rest of it.
+      const per = P.perFight != null ? P.perFight : 1;
+      g.phaseN = g.phaseN || {};
+      const phaseOpen = per > 0 ? (g.phaseN[t.key] || 0) < per : g.phased[t.key] !== (f.round || 1);
+      if (big && phaseOpen && canPay(C, P.kcal || 100)) {
         pay(C, P.kcal || 100);
+        g.phaseN[t.key] = (g.phaseN[t.key] || 0) + 1;
         g.phased[t.key] = f.round || 1;
         phaseRetreat(game, f, t, src, P.retreat || 3);
         line(C, `The blow lands where you were. You are simply not there: ${Math.round(dmg)} damage into empty air, and you are somewhere else. Phasing is a retreat; you hold no ground. (Phase Out)`,
@@ -1351,6 +1359,15 @@
         const n = g.strains[w.key], max = PP.strains || 3;
         line(C, `${t.name}'s wound is yours now: ${took} into you, and you keep standing (${w.hp} HP). (Take the Wound ${n}/${max})`,
           `${C.name} takes ${t.name}'s wound: ${took} lands on ${C.name}, who keeps standing. (Take the Wound ${n}/${max})`);
+        // THE WARD ANSWERS (2026-11-17, "worth it"): reflect x the whole blow
+        // goes back into whoever struck it (the wound was carried, not just moved).
+        if (PP.reflect > 0 && src && src.alive && !src.fled && isFoeF(src)) {
+          try {
+            const back = game.tbDamage(src.key, Math.round(dmg * PP.reflect), C.isP ? 'you' : C.name, w.key, { quiet: true, _gv: true });
+            if (back > 0) game.say(`The wound goes back the way it came: ${back} into ${nm(src)}. (Take the Wound)`);
+            tele('god_verb', { god: 'undying_ward', verb: 'ward_reflect', who: C.isP ? 'player' : C.vid, dealt: back });
+          } catch (e) { warn('ward reflect', e); }
+        }
         tele('god_verb', { god: 'undying_ward', verb: 'take_the_wound', who: C.isP ? 'player' : C.vid, saved: t.villagerId || t.key, took });
         // ARMY (OVE-144): Take the Wound holding the titan front lets the army
         // advance behind the wall — stripable via Game.wardAdvanceLeanFor /
@@ -1462,14 +1479,16 @@
         if (!canPay(C, kcal)) continue;
         pay(C, kcal);
         markUsed(f, h, 'raise_echo');
-        const rounds = P.rounds || 3;
+        // rounds 0 (2026-11-17, "worth it"): the echo stays until the fight ends.
+        const rounds = P.rounds != null ? P.rounds : 3;
         t.alive = true; t.fled = false; t.hp = t.maxHp || 30; t._echoed = true;
-        t._echo = { fade: (f.round || 1) + rounds };
+        t._echo = { fade: rounds > 0 ? (f.round || 1) + rounds : Infinity };
         t._nextStrikes = { mult: P.strikeMult || 2, n: 99, label: 'ECHO' };
         t.rallied = Math.max(t.rallied || 0, rounds);
         g.echoes++;
-        line(C, `${t.name} falls, and you won't let them leave yet. Their echo stands back up: themselves, their weapon, their voice, hitting x${P.strikeMult || 2}, for ${rounds} rounds. Then they're gone for good. (Raise Echo)`,
-          `${t.name} falls, and ${C.name} won't let them leave yet. Their echo stands back up for ${rounds} rounds. (Raise Echo)`);
+        const span = rounds > 0 ? `for ${rounds} rounds` : 'until this fight is over';
+        line(C, `${t.name} falls, and you won't let them leave yet. Their echo stands back up: themselves, their weapon, their voice, hitting x${P.strikeMult || 2}, ${span}. Then they're gone for good. (Raise Echo)`,
+          `${t.name} falls, and ${C.name} won't let them leave yet. Their echo stands back up ${span}. (Raise Echo)`);
         tele('god_verb', { god: 'shepherd_of_the_dead', verb: 'raise_echo', who: C.isP ? 'player' : C.vid, echo: t.villagerId || t.key, titan });
         return true;
       }
@@ -1509,7 +1528,11 @@
     s.kcal -= fuel;
     game.say(`🔥 The Unkillable does not stay down. The fire takes ${fuel} kcal of you and goes looking for someone else to burn. (Phoenix)`);
     tele('god_verb', { god: 'unkillable', verb: 'phoenix', who: 'player' });
-    return !!game.phoenixPlayerTrigger();
+    // the god rises whole (riseHpFrac, read by game.js phoenixResolveBurn)
+    game.state.phoenixGodRise = asp ? 0 : (P.riseHpFrac || 0);
+    const held = !!game.phoenixPlayerTrigger();
+    if (!held) game.state.phoenixGodRise = null;
+    return held;
   }
   // A world death must be held before registerDeath, not intercepted later at
   // roster removal after a corpse and dead flag already exist.
@@ -1539,7 +1562,8 @@
       const victim = living[Math.floor(Math.random() * living.length)];
       game.phoenixLinkBeat && game.phoenixLinkBeat(false, t.villagerId, victim, 'burn');
       game.phoenixResolveBurn(false, t.villagerId, victim, {});
-      t.hp = 1; t.fled = true; // they crawl out of the ash somewhere else
+      // they crawl out of the ash somewhere else (whole, riseHpFrac 2026-11-17)
+      t.hp = P.riseHpFrac > 0 ? Math.max(1, Math.round((t.maxHp || 30) * Math.min(1, P.riseHpFrac))) : 1; t.fled = true;
       tele('god_verb', { god: 'unkillable', verb: 'phoenix', who: t.villagerId, burned: victim });
       return true;
     } catch (e) { warn('phoenixVillagerTactical', e); return false; }

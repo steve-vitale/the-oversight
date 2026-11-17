@@ -49035,7 +49035,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const witnesses = this.phoenixWitnesses(victimVid, bearerIsPlayer ? null : bearerVid);
       if (bearerIsPlayer) {
         s.mx = vx; s.my = vy; s.hp = 1; s.health = 1;
-        this.say(`🔥 You come up out of ${vName}'s ashes, gasping, 1 HP${opts.willing ? ' -- their gift' : ''}. ${opts.willing ? 'They gave willingly. The village saw.' : 'Their death is on your hands. No one looks away. No one will forget this.'}`);
+        // THE GOD'S RISE (2026-11-17, "those abilities have to actually be
+        // worth it"): the Unkillable's Phoenix (godverbs.js phoenixPlayer)
+        // sets phoenixGodRise to its riseHpFrac; the god comes up whole.
+        const _rise = this.state.phoenixGodRise;
+        this.state.phoenixGodRise = null;
+        if (_rise > 0) {
+          const _mh = (this.maxHealth ? this.maxHealth() : 0) || s.maxHealth || 100;
+          s.health = s.hp = Math.max(1, Math.round(_mh * Math.min(1, _rise)));
+          try { const _pf = this.tbfight && !this.tbfight.over && this.tbFighter ? this.tbFighter('p') : null; if (_pf) _pf.hp = s.health; } catch (eR) { console.warn('[phoenix] rise sync', eR); }
+        }
+        this.say(`🔥 You come up out of ${vName}'s ashes, ${_rise > 0 ? 'whole, burning, ' + s.health + ' HP' : 'gasping, 1 HP'}${opts.willing ? ' -- their gift' : ''}. ${opts.willing ? 'They gave willingly. The village saw.' : 'Their death is on your hands. No one looks away. No one will forget this.'}`);
         this.say(`${vName}'s gear lies in the ashes. It belongs to the village now — pocket it, or bring it home. The village will remember what you do.`);
         try { this.audioEvent && this.audioEvent('phoenix'); } catch (e) {}
         this.phoenixAftermath(victimVid, witnesses, opts);

@@ -2049,3 +2049,21 @@ playing the whole game." Levers:
   deeds, capstones, peer charters and courtship, the late war, contests,
   full-seat hold); `reference-dark` is the dark-branch variant.
 Measured in `evidence/2026-11-16/whole-game/README.md`.
+
+## Ascension is the build; the final powers are worth it (2026-11-17)
+
+Steve 2026-11-17: "It's based on the build synergy, not any waves. Once they
+get enough built in the same path with enough synergy they can ascend. All
+gods need to work this way. Only after ascension should they get that final
+game breaking ability and those abilities have to actually be worth it."
+Levers (`src/data/godpaths.json`):
+- `rules.capstone`: `synergiesNeeded` 2 (discovered synergies that use an
+  ability of the path), `minWave` 0 and `minDay` 0 (no floor), `deedGates`
+  false (the deeds are recorded but no longer gate). Same rule for every god.
+- Turn the Pain `painMult` 3; Take the Wound `reflect` 0.5; Raise Echo
+  `rounds` 0 (until the fight ends); Phase Out `perFight` 0 (once a round,
+  100 kcal each); Phoenix `riseHpFrac` 1 (rises whole, player and villager).
+- Bots: the reference bot drafts its path's synergy partners (`AMBITION_SYN`)
+  and practises held legs of undiscovered synergies (`REF_PRACTICE`); its deed
+  rules run only while `deedGates` is true.
+Measured in `evidence/2026-11-17/build-gate/README.md`.
