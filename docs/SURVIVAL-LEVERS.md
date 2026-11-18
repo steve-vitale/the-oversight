@@ -2092,3 +2092,12 @@ famine x2 or standing lower). Measured in
 `evidence/2026-11-17/migration/README.md` (reference, 64 matched seeds): won
 56/64, villages lost 2, doors lost 4, mean ended run 87 days, Haven at run
 end 20. No holdout round.
+
+## The rout (2026-11-17)
+
+Steve 2026-11-17 picked "Both, war first". Lever: `havenGrowth.js havenRout`,
+`migration.json rout` (2+ raiders standing outnumber able unsheltered
+defenders at home: scatterChance 0.4 each, pantryTake 0.3). Measured in
+`evidence/2026-11-17/war-comes-home/README.md` (reference, 64 matched
+seeds): won 56 -> 56, 5.3 routs a run, 0.9 people scattered, 66k kcal
+sacked. No holdout round.

@@ -523,6 +523,41 @@
     // pillage the pantry. Without a palisade, one raider can reach the
     // sleeping player (pendingEncounter wakes them into the fight); with a
     // palisade the watch holds the wall — safe sleep is real.
+    // havenRout(raiders, hx, hy): after a raid night's fights, raiders still
+    // standing in Haven who outnumber the able defenders at home break the
+    // village (migration.json rout): unsheltered people scatter to other
+    // villages and the stores are sacked. Returns { scattered, kcal } or null.
+    havenRout(raiders, hx, hy) {
+      const R0 = ((this.data && this.data.migration) || {}).rout || {};
+      const v = this.state.village || {};
+      const wms = this.worldMonsters ? this.worldMonsters() : [];
+      const standing = (raiders || []).filter(m => m && (m.hp || 0) > 0 && wms.indexOf(m) >= 0 && m.tx === hx && m.ty === hy).length;
+      if (standing < (R0.minStanding || 1)) return null;
+      const health = v.health || {};
+      let living = null;
+      try { living = new Set(this.npcIds ? this.npcIds() : (v.roster || [])); } catch (e) { living = new Set(v.roster || []); }
+      const home = (v.roster || []).filter(id => id && id !== this.villagerId && living.has(id) && !(v.away && v.away[id]));
+      const unsheltered = home.filter(id => !(this.isSheltered && this.isSheltered(id)));
+      const able = unsheltered.filter(id => health[id] === undefined || health[id] > 40);
+      if (standing <= able.length) return null;
+      const scattered = [];
+      for (const id of unsheltered) {
+        if (R() >= (R0.scatterChance || 0)) continue;
+        let nm = 'Someone';
+        try { nm = this.firstRef ? this.firstRef(id) : String(this.displayName(id)); } catch (e) { console.warn('rout name', e); }
+        this.removeVillager(id, 'fled');
+        if ((v.roster || []).indexOf(id) < 0) scattered.push(nm);
+      }
+      let pk = 0;
+      for (const it of (v.pantry || [])) pk += (it.kcalEach || 0) * (it.units || 0);
+      let kcal = 0;
+      try { kcal = this.raidPillage(v, Math.round(pk * (R0.pantryTake || 0))) || 0; } catch (e) { console.warn('rout pillage', e); }
+      this.sayHavenNews(`🔥 Haven breaks. ${standing} of them are still inside the walls and nobody is left standing to stop them. ` +
+        (scattered.length ? `${scattered.join(', ')} ${scattered.length === 1 ? 'runs' : 'run'} into the dark and ${scattered.length === 1 ? "doesn't" : "don't"} come back.` : 'Everyone left holds on, barely.') +
+        (kcal > 0 ? ` The stores are torn open: ${Math.round(kcal).toLocaleString()} kcal gone.` : ''), 'raid');
+      try { if (this.journalNote) this.journalNote('village', 'rout', `Raid broke Haven: ${standing} raiders inside, ${scattered.length} scattered, ${Math.round(kcal)} kcal sacked.`); } catch (e) { console.warn('rout journal', e); }
+      return { standing, scattered, kcal };
+    },
     havenRaidTick() {
       const v = this.state.village;
       if (!v || this.over) return false;
@@ -787,11 +822,17 @@
         }
       } catch (e) { console.warn('raid breach', e); }
       v.lastRaidBreaches = raidBreaches.length;
+      // THE ROUT (Steve 2026-11-17, "Both, war first": raids that can break
+      // Haven, kill and scatter people, take the pantry). See haven
+      // havenRout and migration.json rout.
+      let rout = null;
+      try { rout = this.havenRout(raiders, hx, hy); } catch (e) { console.warn('raid rout', e); }
       // RAID TALLY (2026-11-15): what raids cost the village over the run,
       // read by the scorecard (scripts/scorecard.js collect). Counts only.
       try {
         const rs = v.raidStats = v.raidStats || { raids: 0, raiders: 0, breaches: 0, killed: 0, palisade: 0 };
         rs.raids++; rs.raiders += raiders.length; rs.breaches += raidBreaches.length;
+        if (rout) { rs.routs = (rs.routs || 0) + 1; rs.scattered = (rs.scattered || 0) + rout.scattered.length; rs.routKcal = (rs.routKcal || 0) + rout.kcal; }
         rs.killed += defenseReport.filter(r => r.rec && r.rec.outcome === 'vDie').length;
         if (palisade) rs.palisade++;
         rs.outcomes = rs.outcomes || {};

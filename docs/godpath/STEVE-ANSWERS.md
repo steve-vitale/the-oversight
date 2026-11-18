@@ -615,3 +615,10 @@ Asked which way people should move, Steve picked all three offered options
   others and others from Haven.
 - Both directions: Haven's own people can choose to leave for a village
   that treats them better.
+
+## 2026-11-17 — what to fix next: the war, then the price
+
+Asked which cause of the 88% win rate to fix first ((1) the war rarely
+threatens Haven; (2) the Table's price mostly measures time survived),
+Steve picked "Both, war first" (option wording mine): make the war
+dangerous, measure it, then rework what the Table prices.
