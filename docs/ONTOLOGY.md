@@ -126,7 +126,7 @@ Betrayal, accusation, trial & exile. Micro-quests disguise later betrayals; afte
 - switchboard_talker_cost: appointing the village's best talker to the relay weakens moots — trial swing -8 while they hold the office (code: betrayal.js — tallyVotes, switchboardTalkerCost)
 - switchboard_resentment: timed mood modifiers (village.moodMods) model appointment resentment — e.g. honoring the weakest forager (code: betrayal.js — villageMood)
 - switchboard_holder_absent: the relay holder runs the relay, not the moot — excluded from moot voters (code: betrayal.js — tallyVotes)
-- visitors_belong_somewhere: an invited visitor stays only by leaving another village (takeMigrant); no village can spare them, they go home. No thin-village visitor floor (Steve 2026-11-17). (code: betrayal.js visitorInteract invite)
+- visitors_belong_somewhere: an invited visitor stays only by leaving another village (takeMigrant), which resents it. No thin-village visitor floor (Steve 2026-11-17). (code: betrayal.js visitorInteract invite)
 
 **Consumes:** village.trust, village.bonds, village.betrayal, village.visitors, village.justice.crimes
 
@@ -1280,7 +1280,7 @@ Procedural foundation. Procedural depth before more systems.
 ### membership (`membership.js`)
 Village membership. Joining, leaving, exile status.
 
-**Provides:** isMember(vid), mshipState(), memberBenefits(vid), awayMembers(), acceptApplication(app), refuseApplication(app), genApplicant(), judgeApplication(app), considerApplications(), migrantSources(), migrantFrom(prefId), takeMigrant(villageId, name) — people are finite: every newcomer leaves another village (Steve 2026-11-17), debateIntake(app), rejoinMembership(), severMembership(vid), housingCap(), buildShelter(), foodSupports(n), growthStatus(), regionalStanding(village), villageStandingOf(villageId), formAlliance(villageId), proposeAlliance(villageId), isAllied(aId, bId), recognizedAbroad(vid, otherVillage), memberReputationAbroad(vid), guestMeal(villageId), loanedReturnTick(), membershipDaily()
+**Provides:** isMember(vid), mshipState(), memberBenefits(vid), awayMembers(), acceptApplication(app), refuseApplication(app), genApplicant(), judgeApplication(app), considerApplications(), migrantSources(), migrantFrom(prefId), takeMigrant(villageId, name, opts), migrantDrawn(), migrantLands(person, how, destId), takeCaptives(villageId), carryOff(villageId, n), migrationDaily() — people are finite and moving is not cooperative (Steve 2026-11-17), debateIntake(app), rejoinMembership(), severMembership(vid), housingCap(), buildShelter(), foodSupports(n), growthStatus(), regionalStanding(village), villageStandingOf(villageId), formAlliance(villageId), proposeAlliance(villageId), isAllied(aId, bId), recognizedAbroad(vid, otherVillage), memberReputationAbroad(vid), guestMeal(villageId), loanedReturnTick(), membershipDaily()
 
 **Rules:**
 - membership_needs_no_presence: on the roster, alive, not severed = member, wherever they are; exile is the one severing. (code: membership.js)
@@ -1289,7 +1289,7 @@ Village membership. Joining, leaving, exile status.
 - the_loaned_come_home: m.loaned is surfaced in awayMembers and the return is said aloud by loanedReturnTick. (code: membership.js)
 - loaned_return_names_are_honest: the return line names the loaned via _repName — a stranger descriptor ("A person, maybe 40s") is used whole, never its first word ("A walks back in" read broken). (code: membership.js, travel lever r4 2026-10-12)
 - guest_meal_wastes_nothing: a full player is not served — the ally's pantry is never charged for zero gain. (code: membership.js)
-- people_are_finite: every newcomer is a person from another village, who leaves it (its population drops, their face leaves its roster); a village keeps MIGRANT_KEEP people; no village to spare anyone, no newcomer. No automatic top-up and no thin-village arrival floor (Steve 2026-11-17: "People are finite. They must come from another village."). (code: membership.js takeMigrant, arrivalTick, genApplicant; betrayal.js invite)
+- people_are_finite: every person lives in one village. A newcomer left another village by choice (only while Haven has room and food and looks better than home: famine there, or lower standing) or was carried off; that village is not asked, can be emptied, and resents each loss (migration.json lossOpinion), which feeds its raids (grudge raids). Haven's people leave the same ways (low trust walks out, more readily while Haven is crowded or hungry; an overrunning raid carries off) and whoever leaves Haven alive lands in a real village. No automatic top-up, no thin-village arrival floor (Steve 2026-11-17: "People are finite. They must come from another village." / "It's not necessarily cooperative."). (code: membership.js migration section, removeVillager wrap; betrayal.js invite; hierarchy.js answerRaid; villageAgency.js answerRaidDefense)
 
 **Consumes:** village.members
 

@@ -239,7 +239,11 @@ function has(fn) { return typeof Game[fn] === 'function'; }
     setTemperaments('generous');
     setTrustAll(20);
     const m = Game.mshipState();
+    // People choose Haven only when it looks better than home (2026-11-17):
+    // prepared here so an applicant exists for the waiting check.
+    const vs0 = Game.villageStandingOf; Game.villageStandingOf = () => -1;
     const app = Game.genApplicant();
+    Game.villageStandingOf = vs0;
     ok(!!app && !!app.fromVillage, 'an applicant names the village they would leave', JSON.stringify(app && app.fromVillage));
     app.reputation = 'good';
     m.applications.push(app);

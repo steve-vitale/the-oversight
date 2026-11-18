@@ -1,5 +1,9 @@
 # People are finite (2026-11-17)
 
+Superseded the same day (Steve: "It's not necessarily cooperative. I think you
+built that mechanic wrong."); see
+`../migration/README.md`. The floor of 6 described below is gone.
+
 Steve 2026-11-17, rejecting a raise of the Table bar ("That sounds like a
 cheap lever ... we are only treating a symptom"), then ruling: "Yes build as
 you say. People are finite. They must come from another village."

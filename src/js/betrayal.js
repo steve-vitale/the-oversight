@@ -50,7 +50,7 @@
 //   - switchboard_talker_cost: appointing the village's best talker to the relay weakens moots — trial swing -8 while they hold the office (code: betrayal.js — tallyVotes, switchboardTalkerCost)
 //   - switchboard_resentment: timed mood modifiers (village.moodMods) model appointment resentment — e.g. honoring the weakest forager (code: betrayal.js — villageMood)
 //   - switchboard_holder_absent: the relay holder runs the relay, not the moot — excluded from moot voters (code: betrayal.js — tallyVotes)
-//   - visitors_belong_somewhere: an invited visitor stays only by leaving another village (takeMigrant); no village can spare them, they go home. No thin-village visitor floor (Steve 2026-11-17). (code: betrayal.js visitorInteract invite)
+//   - visitors_belong_somewhere: an invited visitor stays only by leaving another village (takeMigrant), which resents it. No thin-village visitor floor (Steve 2026-11-17). (code: betrayal.js visitorInteract invite)
 // consumes:
 //   - village.trust
 //   - village.bonds
@@ -3536,11 +3536,10 @@
       return this.resolveConfront(vis, s, how);
     } else if (how === 'invite' && (vis.type === 'fleeing' || vis.type === 'curious')) {
       // PEOPLE ARE FINITE (Steve 2026-11-17): a visitor belongs to another
-      // village. Staying means leaving it, and a village that cannot spare
-      // anyone keeps them.
+      // village. Staying means leaving it, whether it likes it or not.
       const mig = this.takeMigrant ? this.takeMigrant(vis.fromVillage || null, vis.name) : { ok: false };
       if (!mig.ok) {
-        this.say(`${this.capFirst(vis.name)} shakes their head. "My people need every pair of hands they've got. I can't stay."`);
+        this.say(`${this.capFirst(vis.name)} shakes their head. "There's no one left where I came from to leave. I'm only passing through."`);
         v.visitors = (v.visitors || []).filter(x => x.id !== visitorId);
         return true;
       }

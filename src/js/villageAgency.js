@@ -1360,6 +1360,8 @@
         if (v) v.pantryKcal = (v.pantryKcal || 0) + taken;
         op(-10);
         this.say(`They come anyway — you're outnumbered and they know it. The scuffle is short and ugly. They take ${taken.toLocaleString()} kcal for your defiance, on top of everything. (Opinion -10.)`);
+        // TAKEN BY FORCE (Steve 2026-11-17): they take people too.
+        try { if (this.carryOff) this.carryOff(pr.villageId, ((this.data.migration || {}).overrunTakes) | 0); } catch (e) { console.warn('[villageAgency] overrun carry-off', e && e.message); }
         try { if (this.journalNote) this.journalNote('village', 'raid', `Held the treeline vs ${nm}, outnumbered — lost ${taken} kcal.`); } catch (e) {}
         return 'overrun';
       }

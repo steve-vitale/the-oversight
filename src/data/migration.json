@@ -1,0 +1,15 @@
+{
+  "_doc": "PEOPLE ARE FINITE, AND MOVING IS NOT COOPERATIVE (Steve 2026-11-17: \"People are finite. They must come from another village.\" / \"It's not necessarily cooperative. I think you built that mechanic wrong.\"; he picked all three: they choose to leave, taken by force, both directions). Every person lives in exactly one village. A newcomer to Haven left another village by their own choice (applications, visitors, wayfarers) or was carried off (a Haven strike). Haven's people leave the same ways: they walk to another village when their trust in Haven is low, or are carried off by a raid that overruns Haven. Whoever leaves Haven alive (fled, splinter, exiled, taken, left) lands in a real village. A village is not asked: it can be emptied, and it resents each person it loses to Haven. Read by membership.js (migration section).",
+  "lossOpinion": -8,
+  "_lossOpinion": "a village's opinion of Haven for each of its people who leaves for Haven (hierarchy _nudgeOpinion). Low opinion already raises that village's famine-raid odds (villageAgency, opinion < -10).",
+  "grudge": { "opinionBelow": -20, "dailyChance": 0.04 },
+  "_grudge": "a village that has lost people to Haven and holds opinion below opinionBelow may raid Haven on any day (the same treeline raid as the famine channel, under the same cooldown).",
+  "strikeCaptives": { "min": 1, "max": 2, "trust": 0 },
+  "_strikeCaptives": "a Haven strike (hierarchy answerRaid 'strike') carries off min-max of the target's people into Haven, at this trust. They are Haven's people now, unwillingly.",
+  "overrunTakes": 1,
+  "_overrunTakes": "a raid that overruns Haven's held treeline (villageAgency answerRaidDefense 'hold', outnumbered) also carries this many of Haven's people back to the raiders' village. Never the bearer.",
+  "leave": { "trustBelow": 12, "strainedTrustBelow": 40, "hungryPantryDays": 5, "dailyChance": 0.04, "graceDays": 14 },
+  "_leave": "a Haven villager (never the bearer, never someone away) may walk out on any day, to their home village if it still stands, else to the village with the most people, when their trust is below trustBelow, or below strainedTrustBelow while Haven is crowded (over its housing) or hungry (short each day with under hungryPantryDays of pantry). Captives start at trust 0, so they tend to try for home. No one walks out in their first graceDays in Haven (the founders count from day 1), so the bearer has time to earn them.",
+  "draw": { "faminePull": 2 },
+  "_draw": "people choose Haven only when it looks better than home: Haven has room under its housing and is not hungry, and their own village is in famine or stands lower than Haven (villageStandingOf vs regionalStanding). A village in famine sends word faminePull times as often."
+}

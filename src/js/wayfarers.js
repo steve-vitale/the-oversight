@@ -228,13 +228,13 @@
       try { fed = !this.foodSupports || !!this.foodSupports(n).ok; } catch (e) { console.warn('[variety] foodSupports', e && e.message); }
       // PEOPLE ARE FINITE (Steve 2026-11-17): a wayfarer belongs to another
       // village and stays only by leaving it (membership takeMigrant, on
-      // arrival). The button says so when no village can spare n people.
+      // arrival). Only a world with no one left in it makes them pass on.
       let spare = 0;
-      try { for (const src of (this.migrantSources ? this.migrantSources() : [])) spare += src.spare; } catch (e) { console.warn('[variety] migrantSources', e && e.message); }
+      try { for (const src of (this.migrantSources ? this.migrantSources() : [])) spare += src.people; } catch (e) { console.warn('[variety] migrantSources', e && e.message); }
       const roofOk = room >= n, peopleOk = spare >= n;
       const takein = () => out.push({ id: 'takein', label: (n > 1 ? `Take them both in` : 'Take them in') + (fed ? ' (the pantry can carry them)' : ' (the pantry cannot carry more mouths)'),
         fed, ok: roofOk && peopleOk, why: !roofOk ? (n > 1 ? `No roof for ${n} — Haven has room for ${Math.max(0, room)}. Build a shelter first.` : 'No roof to spare. Build a shelter first.')
-          : (!peopleOk ? 'Their village needs them back. They are only passing through.' : '') });
+          : (!peopleOk ? 'There is no one left where they came from. They are only passing through.' : '') });
       if (arch.id === 'hungry_stranger' || arch.id === 'refugee_pair') {
         out.push({ id: 'meal', label: `Share a meal (~${arch.meal} kcal)`, ok: true });
         takein();

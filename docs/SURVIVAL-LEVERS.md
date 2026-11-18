@@ -2079,3 +2079,16 @@ are removed. Measured in `evidence/2026-11-17/finite-people/README.md`
 ended run 77 -> 88 days, Haven at run end 31 -> 17. No holdout round and no
 maker/merchant/caregiver panel yet. A raise of `price.barAdd` was measured
 first (5 -> 9/10/11/12: 50/41/19/13 wins) and discarded as a symptom lever.
+
+## Moving is not cooperative (2026-11-17)
+
+Steve 2026-11-17: "It's not necessarily cooperative. I think you built that
+mechanic wrong." (picked: they choose to leave, taken by force, both
+directions). Replaces `MIGRANT_KEEP`. Levers in `src/data/migration.json`:
+`lossOpinion` -8 (x2 taken), `grudge` (opinion < -20, 4%/day),
+`strikeCaptives` 1-2 at trust 0, `overrunTakes` 1, `leave` (trust < 12, < 40
+when crowded or hungry, 4%/day, 14-day grace), `draw` (room, food, home in
+famine x2 or standing lower). Measured in
+`evidence/2026-11-17/migration/README.md` (reference, 64 matched seeds): won
+56/64, villages lost 2, doors lost 4, mean ended run 87 days, Haven at run
+end 20. No holdout round.

@@ -3788,6 +3788,9 @@
       slink.conquered = true; slink.trust = 15;
       try { this._nudgeOpinion(pr.target, -40, 'raid'); } catch (e) {}
       this._linkNote(slink, 'conquered', 'Taken by force. Tribute 7,000 kcal/week under duress.');
+      // TAKEN BY FORCE (Steve 2026-11-17: moving is "not necessarily
+      // cooperative"): the strike carries some of their people home.
+      try { if (this.takeCaptives) this.takeCaptives(pr.target); } catch (e) { console.warn('[hierarchy] strike captives', e && e.message); }
       var loot = 3000 + Math.floor(R() * 3000);
       try {
         var v = this.state.village || {}; v.pantry = v.pantry || [];

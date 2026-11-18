@@ -109,9 +109,17 @@ const BASELINE = {
   // 16 -> 17, HUNT 0 -> 1, VISIT 4 -> 1; entries 55 -> 57, trustedOpen 7,
   // maxTrust 100 -> 87. Bisected: the unchanged tree (5ce0bfdc2) gives HAUL 1
   // and passes. Measured twice, identical. Tolerance stays ±25%.
-  entries: 57,
-  trustedOpen: 7,
-  kinds: { LEAVE: 2, WATER: 230, EAT: 29, VISIT: 1, FORAGE: 0, SEEK: 17, HUNT: 1, HAUL: 0 },
+  // Re-pinned again 2026-11-17 (moving is not cooperative, migration.json,
+  // on purpose: Steve "It's not necessarily cooperative. I think you built
+  // that mechanic wrong."): people choose Haven only when it has room and
+  // food and looks better than home, so this 30-day run takes in fewer and
+  // HUNT 1 -> 0 (the only kind outside ±25%), WATER 230 -> 223, EAT 29 -> 28,
+  // SEEK 17 -> 18, VISIT 1 -> 2, HAUL 0 -> 1; entries 57 -> 54, trustedOpen
+  // 7 -> 6, maxTrust 87 -> 100. Bisected: the cooperative tree (7c731aaee)
+  // passes the previous pin. Tolerance stays ±25%.
+  entries: 54,
+  trustedOpen: 6,
+  kinds: { LEAVE: 2, WATER: 223, EAT: 28, VISIT: 2, FORAGE: 0, SEEK: 18, HUNT: 0, HAUL: 1 },
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];
 const TOLERANCE = 0.25; // ±25% of baseline count; zero-baseline allows +2 absolute

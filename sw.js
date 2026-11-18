@@ -196,6 +196,7 @@ const ASSETS = [
   "./src/data/ladder-capstones.json?v=976b161b5-20261114-173741",
   "./src/data/lifeseeds.json?v=976b161b5-20261114-173741",
   "./src/data/locations.json?v=976b161b5-20261114-173741",
+  "./src/data/migration.json?v=976b161b5-20261114-173741",
   "./src/data/monsterBehaviors.json?v=976b161b5-20261114-173741",
   "./src/data/monsters.json?v=976b161b5-20261114-173741",
   "./src/data/nameCultures.json?v=976b161b5-20261114-173741",

@@ -597,3 +597,21 @@ who join over the run (the sims showed 27-93 newcomers a run replacing
   lived in another village and leaves it to come.
 - Newcomers are rare and earned; there is no automatic top-up.
 - A death is a lasting loss to the village.
+
+## 2026-11-17 — moving between villages is not cooperative
+
+On the first build (villages gave up anyone above 6, politely). Steve,
+verbatim (chat, 2026-11-17):
+
+> "It's not necessarily cooperative. I think you built that mechanic wrong."
+
+Asked which way people should move, Steve picked all three offered options
+(the option wording is mine, the picks are his):
+- They choose to leave: a person leaves their village for Haven because
+  Haven looks better, whether or not their village agrees; their village
+  resents it and may retaliate; no minimum of 6, a village can be hollowed
+  out.
+- Taken by force: raids and conquest can carry people off, Haven from
+  others and others from Haven.
+- Both directions: Haven's own people can choose to leave for a village
+  that treats them better.
