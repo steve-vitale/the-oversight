@@ -70,9 +70,12 @@ village, and the other villages ended at their keep of 6.
 
 1. Honest, and the game moved the right way (fewer wins, longer runs, two
    villages lost), but wins stay far above the 35-60% band.
-2. Every door the bot sat was won, before and after. The bot picks door
-   answers by mood words and a little noise, without seeing the numbers, and
-   still clears every bar: the door answers almost all add to the meter.
-   That is the next cause to look at, not a bar number.
+2. Every door the bot sat was won, before and after. That is not because
+   the door answers always pay: a probe (`door-random-probe.js`, prepared
+   scene, opening price pinned) that answers every beat at random clears
+   the door 0-2/60 times at an opening of +5, 4-22/60 at +8 and 25-35/60
+   at +11 (`door-random-probe.txt`). The doors are a real test; the bot
+   (mood words plus the "needs" reads it can see) passes it. The ease is in
+   reaching the Table with a strong price, not in the door.
 3. Other villages drain to 6 and stop giving. Whether 6 is the right floor
    is a default, not a ruling.
