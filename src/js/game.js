@@ -10378,6 +10378,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const isChild = Math.random() < 0.3;
         const age = isChild ? Math.floor(Math.random() * 14) + 1 : Math.floor(Math.random() * 40) + 18;
         const nm = this.genNameForOrigin('village', true);
+        // WHO THEY ARE (Steve 2026-11-18: war "depending on the neighboring
+        // villages that spawn and the people that spawn in them"): adults get
+        // a temperament (migration.json villagePeople), read by vaCharacter.
+        let temperament = null;
+        if (!isChild) {
+          const tw = (((this.data || {}).migration || {}).villagePeople || {}).temperaments || {};
+          const keys = Object.keys(tw); let tot = 0; for (const k of keys) tot += tw[k];
+          let roll = Math.random() * tot;
+          for (const k of keys) { roll -= tw[k]; if (roll < 0) { temperament = k; break; } }
+        }
         roster.push({
           id: `${village.id}_p${i}`,
           name: nm.name,
@@ -10385,6 +10395,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           alive: true,
           partner: null,
           children: [],
+          temperament,
         });
       }
       // Pair up some adults as partners

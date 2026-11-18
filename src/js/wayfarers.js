@@ -230,7 +230,11 @@
       // village and stays only by leaving it (membership takeMigrant, on
       // arrival). Only a world with no one left in it makes them pass on.
       let spare = 0;
-      try { for (const src of (this.migrantSources ? this.migrantSources() : [])) spare += src.people; } catch (e) { console.warn('[variety] migrantSources', e && e.message); }
+      const onRoad = this._wfFromRoad ? this._wfFromRoad(wf) : false;
+      try {
+        if (onRoad) spare = (this._roads ? this._roads().nomads : 0) | 0;
+        else for (const src of (this.migrantSources ? this.migrantSources() : [])) spare += src.people;
+      } catch (e) { console.warn('[variety] migrantSources', e && e.message); }
       const roofOk = room >= n, peopleOk = spare >= n;
       const takein = () => out.push({ id: 'takein', label: (n > 1 ? `Take them both in` : 'Take them in') + (fed ? ' (the pantry can carry them)' : ' (the pantry cannot carry more mouths)'),
         fed, ok: roofOk && peopleOk, why: !roofOk ? (n > 1 ? `No roof for ${n} — Haven has room for ${Math.max(0, room)}. Build a shelter first.` : 'No roof to spare. Build a shelter first.')
@@ -262,12 +266,20 @@
       return out;
     },
 
-    // wayfarerJoin(people): the canonical arrival path (membership.js).
-    wayfarerJoin(people) {
+    // _wfFromRoad(wf): NOMADS (Steve 2026-11-18) — wayfarers of the road
+    // archetypes (migration.json roads.wayfarerArchetypes) live on the road,
+    // not in any village.
+    _wfFromRoad(wf) {
+      const rd = ((this.data || {}).migration || {}).roads || {};
+      return !!(wf && (rd.wayfarerArchetypes || []).indexOf(wf.arch) >= 0);
+    },
+    // wayfarerJoin(people, wf): the canonical arrival path (membership.js).
+    wayfarerJoin(people, wf) {
       const m = this.mshipState();
       const day = this._wfDay();
+      const road = this._wfFromRoad(wf);
       for (const p of people) {
-        m.arrivals.push({ id: p.id, charId: p.id, name: p.name, formerOccupation: p.occ, day, arriveDay: day, status: 'accepted', via: 'wayfarer' });
+        m.arrivals.push({ id: p.id, charId: p.id, name: p.name, formerOccupation: p.occ, day, arriveDay: day, status: 'accepted', via: 'wayfarer', road });
       }
       try { m.intakesThisWeek = (this._weekIntakes ? this._weekIntakes() : (m.intakesThisWeek || 0)) + people.length; } catch (e) { console.warn('[variety] intake', e && e.message); }
       this.arrivalTick();
@@ -310,7 +322,7 @@
         // Tended, they may still be taken in before they go.
         return res;
       } else if (choiceId === 'takein') {
-        const joined = this.wayfarerJoin(wf.people);
+        const joined = this.wayfarerJoin(wf.people, wf);
         res.joined = joined;
         ws.met.push({ arch: wf.arch, day: wf.day, ids: wf.people.map(p => p.id), joined });
         ws.active = ws.active.filter(w => w !== wf);

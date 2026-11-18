@@ -650,6 +650,7 @@
         'famine-flight': `"${origin} is eating bark and calling it dinner," ${sf} says. "We left before we started looking at each other like food."`,
         peaceful: `"${origin} voted for the raid," ${sf} says. "We voted no. We're done voting."`,
         'succession-loser': `"We backed the wrong fire and it burned us," ${sf} says. "${origin} isn't ours anymore."`,
+        collapse: `"${origin} is finished," ${sf} says. "This is all of us. We'd rather be Haven than be nothing." Behind them, their fire's last coals are wrapped in a pot.`,
       }[pet.cause] || `"We need a fire," ${sf} says.`;
       this.say(causeLine);
       this.say(`They're named, every one: ${names}. Your move — ask them questions (up to three), call a MOOT on it, or turn them away at the edge of the firelight.`);
@@ -972,10 +973,30 @@
       } catch (e) {}
       var adNames = admitted.map(function (p) { return p.name; }).join(', ');
       var allNames = pet.petitioners.map(function (p) { return p.name; }).join(', ');
+      // A VILLAGE COMBINES WITH HAVEN (Steve 2026-11-18): a collapse
+      // petition is the whole village. The admitted leave it; once none are
+      // left there, it is gone into Haven. The rest stay home.
+      if (pet.mergeVillage) {
+        try {
+          var mo = (this.state.otherVillages || []).find(function (x) { return x.id === pet.originVillage; });
+          if (mo && admitted.length) {
+            mo.population = Math.max(0, (mo.population | 0) - admitted.length);
+            mo.lostToHaven = (mo.lostToHaven | 0) + admitted.length;
+            if ((mo.population | 0) <= 0) { mo.extinct = true; mo.emptiedDay = (this.state.scholar || {}).day || 0; mo.mergedInto = 'haven'; }
+            var mm = this.mshipState ? this.mshipState() : null;
+            if (mm) { mm.migrants = (mm.migrants || 0) + admitted.length; mm.merged = (mm.merged || 0) + 1; }
+          }
+        } catch (e) { console.warn('[villageAgency] merge', e); }
+      }
       if (admitted.length) {
         this.say(`The fire makes room. ${adNames} — said aloud, so the village learns the names. They're Haven's now, for better or worse.`);
+        if (pet.mergeVillage && !left.length) this.say(`${pet.originName || 'Their fire'} is not a village anymore. It is part of Haven.`);
         if (pet.cause === 'cannibal' && newIds.length) {
           this.say(`Nobody says it, but everyone thinks it: there are eaters at the fire now. The village will watch them. So will you.`);
+        }
+        if (left.length && !pet.mergeVillage && this.migrantLands) {
+          // no bed for them: they land in a real village, never into nothing
+          for (var li = 0; li < left.length; li++) this.migrantLands({ name: left[li].name, from: pet.originVillage }, 'left', pet.originVillage);
         }
         if (left.length) {
           var leftNames = left.map(function (p) { return firstOf(p.name); }).join(', ');
@@ -1025,9 +1046,15 @@
         for (var i = 0; i < ovs.length; i++) {
           if (ovs[i].isSplinter && ovs[i].parentVillage === pet.originVillage) { remnant = ovs[i]; break; }
         }
-        if (remnant) {
+        if (pet.mergeVillage) {
+          // a collapse petition turned away goes home to what is left of it
+        } else if (remnant) {
           remnant.population += pet.petitioners.length;
           this.say(`Word later: they walked to ${remnant.name}. Another fire in the world, whether you wanted it or not.`);
+        } else if (this.migrantLands) {
+          // PEOPLE ARE FINITE (2026-11-17): with no remnant fire they land in
+          // a real village, never into nothing.
+          for (var pi = 0; pi < pet.petitioners.length; pi++) this.migrantLands({ name: pet.petitioners[pi].name, from: pet.originVillage }, 'left', pet.originVillage);
         }
       } catch (e) {}
       this._vaPetitionConsequences(pet, false);

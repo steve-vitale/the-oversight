@@ -117,9 +117,24 @@ const BASELINE = {
   // SEEK 17 -> 18, VISIT 1 -> 2, HAUL 0 -> 1; entries 57 -> 54, trustedOpen
   // 7 -> 6, maxTrust 87 -> 100. Bisected: the cooperative tree (7c731aaee)
   // passes the previous pin. Tolerance stays ±25%.
-  entries: 54,
-  trustedOpen: 6,
-  kinds: { LEAVE: 2, WATER: 223, EAT: 28, VISIT: 2, FORAGE: 0, SEEK: 18, HUNT: 0, HAUL: 1 },
+  // Re-pinned 2026-11-18 (war is a possibility; nomads, family, merges, on
+  // purpose: Steve "It's a possibility depending on the neighboring villages
+  // that spawn and the people that spawn in them"): other villages' people
+  // now draw temperaments, which moves the shared RNG, so HAUL 1 -> 0 (the
+  // only kind outside ±25%), WATER 223 -> 217, EAT 28 -> 27, SEEK 18 -> 16,
+  // VISIT 2 -> 13, HUNT 0 -> 1; entries 54, trustedOpen 6 -> 5, maxTrust
+  // 100 -> 76. Bisected: 8de046b85 passes the previous pin. Measured twice,
+  // identical. Tolerance stays ±25%.
+  // Re-pinned again 2026-11-18 (kin wait for room): with kin walking into a
+  // full Haven this seed overcrowded on day 9 and three people walked out by
+  // day 15, so the bonds gate opened for nobody (trustedOpen 0, maxTrust 39;
+  // bisected: kin arrivals off restored 6). Kin now wait for room like every
+  // newcomer. Panel: WATER 217 -> 211, EAT 27 -> 28, SEEK 16 -> 18, VISIT 13
+  // -> 2, HUNT 1 -> 0 (one draw); entries 54 -> 36, trustedOpen 5, maxTrust
+  // 62. Tolerance stays ±25%.
+  entries: 36,
+  trustedOpen: 5,
+  kinds: { LEAVE: 2, WATER: 211, EAT: 28, VISIT: 2, FORAGE: 0, SEEK: 18, HUNT: 0, HAUL: 0 },
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];
 const TOLERANCE = 0.25; // ±25% of baseline count; zero-baseline allows +2 absolute

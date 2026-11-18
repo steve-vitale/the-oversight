@@ -2111,3 +2111,27 @@ Steve 2026-11-17 picked "Both, war first" (second half). Levers:
 Measured in `evidence/2026-11-18/price-what-the-build-did/README.md`
 (reference): won 37/64 matched and 37/64 holdout (58%), doors lost 16/20,
 mean ended run 101/97 days.
+
+## Villages with character; nomads, kin, collapse merges and the fold-in (2026-11-18)
+
+Steve 2026-11-18: "I don't want war to always happen. It's a possibility
+depending on the neighboring villages that spawn and the people that spawn in
+them." and "New Villagers can also be nomads or people looking for their
+family etc. or if a village nearby is about to collapse they might combine
+with yours or vice versa". Levers (`migration.json`):
+- `villagePeople.temperaments`: rostered adults get a temperament, and the
+  village's character (`vaCharacter`) is read from them.
+- `war {boldAtLeast 0.6, givingBelow 0.6}`: only warlike villages raid on a
+  grudge, and warlike villages never ask to merge.
+- `roads {min 4, max 10}`: a finite pool of nomads joins without costing any
+  village.
+- `family.dailyChance 0.004`: scattered kin of a living villager find Haven,
+  only when Haven has room.
+- `merge {collapseAt 4, famineDays 10, dailyChance 0.08}`: a dying or starving
+  neighbour petitions to combine with Haven.
+- `fold {peopleAtMost 3, hungryDays 2, dailyChance 0.5, declineCooldown 10}`:
+  a generous neighbour offers to take a failing Haven in.
+
+Measured in `evidence/2026-11-18/village-character/README.md` (reference, 64
+matched seeds): won 37 -> 38 (59%), mean ended run 101 -> 97 days, median
+run 85, doors at 5% or more of wins: 4, full-seat wins 63%. No holdout round.

@@ -3,7 +3,7 @@
 // description: Betrayal, accusation, trial & exile. Micro-quests disguise later betrayals; aftermath is the game.
 // provides:
 //   - betrayalState()
-//   - adoptJoinedVillage() -> village|null (loss model 2026-11-15: a voted-in foreign village becomes state.village, the new story; the old village is archived with a closing record)
+//   - adoptJoinedVillage(opts) -> village|null (opts.carry: Haven's living people come too, the fold-in of 2026-11-18; loss model 2026-11-15: a voted-in foreign village becomes state.village, the new story; the old village is archived with a closing record)
 //   - phoenixVillagerTrigger (delegates to game.js): removeVillager('killed') on a villager holding phoenix_clause fires the link instead of the death (bypasses: _phoenixResolving, dyingLinks) (Steve 2026-10-09)
 //   - grievanceBetween(a, b)
 //   - motiveBetween(a, b)
@@ -2499,7 +2499,8 @@
   // it never reads as this bearer's fire (same rule as _forkNewHaven). The
   // severing stays on the old village's own record: they still remember.
   // Returns the new village object, or null when there is nothing to adopt.
-  adoptJoinedVillage() {
+  adoptJoinedVillage(opts) {
+    opts = opts || {};
     const s = this.state.scholar || {};
     const jvId = s.joinedVillage;
     if (!jvId || s.probation) return null;
@@ -2557,6 +2558,27 @@
       if (!this.data.villagers.some(x => x && x.id === p.id)) this.data.villagers.push(p);
     }
     try { v.familiar[pid] = ((old.familiar || {})[pid] || []).slice(); } catch (e) { v.familiar[pid] = []; }
+    // THE FOLD-IN (Steve 2026-11-18: a village about to collapse "might
+    // combine with yours or vice versa"): with opts.carry, every living Haven
+    // villager comes along, with their trust and health.
+    const carried = [];
+    if (opts.carry) {
+      for (const id of (old.roster || [])) {
+        if (!id || id === pid || v.roster.indexOf(id) >= 0) continue;
+        let dead = false;
+        try { dead = this.deadMarked ? !!this.deadMarked(id) : false; } catch (e) { console.warn('[adopt] carry dead', e); }
+        if (dead) continue;
+        let rc = (old.rosterChars || {})[id] || null;
+        try { if (!rc && this.vpOf) rc = this.vpOf(id); } catch (e) { console.warn('[adopt] carry person', e); }
+        v.roster.push(id); v.villagers.push(id);
+        if (rc) v.rosterChars[id] = rc;
+        v.trust[id] = ((old.trust || {})[id] != null) ? old.trust[id] : 20;
+        if (old.health && old.health[id] != null) { v.health = v.health || {}; v.health[id] = old.health[id]; }
+        carried.push(id);
+      }
+      if (old.trust && old.trust[pid] != null) v.trust[pid] = Math.max(v.trust[pid], old.trust[pid]);
+      v.foldedFrom = { village: old.name || null, people: carried.length, day };
+    }
     // 3. the map: their fire is home; the old fire is not this bearer's
     try {
       const t = this.tileAt ? this.tileAt(ov.x, ov.y) : null;
@@ -2576,9 +2598,10 @@
     try { this.justiceState().exiled = false; } catch (e) {}
     try { this.state.pendingRaid = null; } catch (e) {}
     s.adoptions = s.adoptions || [];
-    s.adoptions.push({ from: old.name || null, to: v.name, day, people: people.length });
+    s.adoptions.push({ from: old.name || null, to: v.name, day, people: people.length, carried: carried.length });
     try { this.journalNote && this.journalNote('village', 'adopted', `${v.name} is home now. ${old.name || 'The old village'} goes on without me.`); } catch (e) {}
-    this.say(`🔥 ${v.name} is home now: their fire, their arguments, their dead to bury. ${people.length} people who voted you in, and they are yours to keep alive.`);
+    if (opts.carry) this.say(`🔥 ${old.name || 'Haven'} folds into ${v.name}. ${carried.length ? carried.length + ' of yours walk in beside you' : 'You walk in alone'}, and ${people.length} of theirs make room. One fire now, and it is yours to keep alive.`);
+    else this.say(`🔥 ${v.name} is home now: their fire, their arguments, their dead to bury. ${people.length} people who voted you in, and they are yours to keep alive.`);
     this.say(`${old.name || 'The old village'} is behind you. Its story goes on without you, and you are not in it anymore. If you fall now, ${v.name} chooses who picks up the Codex.`);
     try { this.recordMoment(`${this.displayName ? this.displayName(pid) : 'The bearer'} made ${v.name} home.`); } catch (e) {}
     try { if (typeof this.metaUnlock === 'function') this.metaUnlock('mx-adopted'); } catch (e) {}
@@ -3537,14 +3560,15 @@
     } else if (how === 'invite' && (vis.type === 'fleeing' || vis.type === 'curious')) {
       // PEOPLE ARE FINITE (Steve 2026-11-17): a visitor belongs to another
       // village. Staying means leaving it, whether it likes it or not.
-      const mig = this.takeMigrant ? this.takeMigrant(vis.fromVillage || null, vis.name) : { ok: false };
+      const roadTypes = ((((this.data || {}).migration || {}).roads || {}).visitorTypes) || [];
+      const mig = this.takeMigrant ? this.takeMigrant(vis.fromVillage || null, vis.name, { road: roadTypes.indexOf(vis.type) >= 0 }) : { ok: false };
       if (!mig.ok) {
         this.say(`${this.capFirst(vis.name)} shakes their head. "There's no one left where I came from to leave. I'm only passing through."`);
         v.visitors = (v.visitors || []).filter(x => x.id !== visitorId);
         return true;
       }
-      vis.fromVillage = mig.id;
-      this.say(`${this.capFirst(vis.name)} ${vis.type === 'fleeing' ? 'cries — relief, mostly' : 'grins wide'}. They leave ${mig.name} for good. Haven grows by one.`);
+      if (!mig.road) vis.fromVillage = mig.id;
+      this.say(`${this.capFirst(vis.name)} ${vis.type === 'fleeing' ? 'cries — relief, mostly' : 'grins wide'}. ${mig.road ? 'The road is done with them.' : 'They leave ' + mig.name + ' for good.'} Haven grows by one.`);
       // they join the roster as a background survivor
       const nid = 'visjoin_' + vis.day;
       v.roster = v.roster || []; v.roster.push(nid);

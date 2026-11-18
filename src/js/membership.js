@@ -11,7 +11,7 @@
 //   - genApplicant()
 //   - judgeApplication(app)
 //   - considerApplications()
-//   - migrantSources(), migrantFrom(prefId), takeMigrant(villageId, name, opts), migrantDrawn(), migrantLands(person, how, destId), takeCaptives(villageId), carryOff(villageId, n), migrationDaily() — people are finite and moving is not cooperative (Steve 2026-11-17)
+//   - migrantSources(), migrantFrom(prefId), takeMigrant(villageId, name, opts), migrantDrawn(), migrantLands(person, how, destId), takeCaptives(villageId), carryOff(villageId, n), migrationDaily(), villageWarlike(ov), familyArrivalTick(), collapseMergeTick(), havenFailing(), foldOfferTick(), answerFoldOffer(how) — people are finite and moving is not cooperative (Steve 2026-11-17)
 //   - debateIntake(app)
 //   - rejoinMembership()
 //   - severMembership(vid)
@@ -592,13 +592,13 @@
           if (v.roster.indexOf(nid) >= 0) continue;
           // PEOPLE ARE FINITE (Steve 2026-11-17): they leave their village to
           // come, whether it likes it or not. Only an emptied world sends no one.
-          var mig = this.takeMigrant(app.fromVillage, app.name);
+          var mig = this.takeMigrant(app.fromVillage, app.name, { road: !!app.road });
           if (!mig.ok) {
-            this.say(`Word came back: ${app.name} isn't coming. There is no one left out there to come.`);
+            this.say(app.road ? `${app.name} never comes. Whoever was on that road settled somewhere else.` : `Word came back: ${app.name} isn't coming. There is no one left out there to come.`);
             try { if (this.journalNote) this.journalNote('village', 'arrival-refused', app.name + ' never came: no village has anyone left.'); } catch (e2) { console.warn('[membership] journal', e2 && e2.message); }
             continue;
           }
-          app.fromVillage = mig.id; app.fromVillageName = mig.name;
+          if (!mig.road) { app.fromVillage = mig.id; app.fromVillageName = mig.name; }
           v.roster.push(nid);
           // RECRUIT-GHOST FIX (journey deepening r11 2026-10-13): a bare
           // roster id is an un-talkable ghost (vpOf misses -> startConvo
@@ -609,7 +609,7 @@
           // PARTY-BOND (2026-10-12): arrival day — newcomers (<14d) get
           // paired with veterans on outdoor work, not sent out first.
           try { v.arrivedDay = v.arrivedDay || {}; v.arrivedDay[nid] = day; } catch (e2) {}
-          this.say(`🚶 ${app.name} walks in from ${mig.name} — pack light, eyes wide. Haven grows by one. (${v.roster.length} souls.)`);
+          this.say(mig.road ? `🚶 ${app.name} walks in off the road — pack light, eyes wide. Haven grows by one. (${v.roster.length} souls.)` : `🚶 ${app.name} walks in from ${mig.name} — pack light, eyes wide. Haven grows by one. (${v.roster.length} souls.)`);
           try { if (this.journalNote) this.journalNote('village', 'arrival', app.name + ' arrived and joined.'); } catch (e) {}
           this.memberReactions(nid);
         }
@@ -1001,6 +1001,29 @@
       for (var i = 0; i < ovs.length; i++) if (ovs[i] && ovs[i].id === id) return ovs[i];
       return null;
     },
+    // _roads(): the people on the road, in no village (Steve 2026-11-18:
+    // "New Villagers can also be nomads or people looking for their family").
+    // Finite: drawn once (migration.json roads min-max), spent as they settle.
+    _roads() {
+      var st = this.state;
+      if (!st.roads) {
+        var rd = this._migRules().roads || {};
+        var lo = rd.min | 0, hi = Math.max(lo, rd.max | 0);
+        st.roads = { nomads: lo + Math.floor(R() * (hi - lo + 1)), settled: 0 };
+      }
+      return st.roads;
+    },
+    // villageWarlike(ov): WAR IS A POSSIBILITY (Steve 2026-11-18: "It's a
+    // possibility depending on the neighboring villages that spawn and the
+    // people that spawn in them"). Bold and ungiving villages make war; the
+    // rest resent, beg, endure. Read from minds.js vaCharacter (their people).
+    villageWarlike(ov) {
+      var w = this._migRules().war || {};
+      var ch = null;
+      try { ch = this.vaCharacter ? this.vaCharacter(ov) : null; } catch (e) { console.warn('[membership] vaCharacter', e && e.message); }
+      if (!ch) return false;
+      return ch.bold >= (w.boldAtLeast != null ? w.boldAtLeast : 0.6) && ch.giving < (w.givingBelow != null ? w.givingBelow : 0.6);
+    },
     // _havenStrain(): { crowded, hungry } — what pushes Haven's own people out
     // and keeps newcomers away (migration.json leave/draw).
     _havenStrain() {
@@ -1072,6 +1095,16 @@
     // resents it, and can be emptied. Returns { ok, id, name, face }.
     takeMigrant(villageId, name, opts) {
       opts = opts || {};
+      if (opts.road) {
+        // A nomad settles: one fewer on the road. No village loses anyone.
+        var rds = this._roads();
+        if ((rds.nomads | 0) <= 0) return { ok: false, reason: 'no-one-on-the-road' };
+        rds.nomads--; rds.settled = (rds.settled | 0) + 1;
+        var mm = this.mshipState();
+        mm.migrants = (mm.migrants || 0) + 1;
+        mm.fromRoad = (mm.fromRoad || 0) + 1;
+        return { ok: true, id: null, name: 'the road', road: true, face: null };
+      }
       var src = null;
       if (opts.taken) {
         var tv = this._migVillage(villageId);
@@ -1088,7 +1121,9 @@
       ov.news = ov.news || [];
       ov.news.push(opts.taken ? `⛓️ ${who} was carried off to Haven on day ${day}.` : `🚶 ${who} left for Haven on day ${day}.`);
       var R0 = this._migRules();
-      try { if (this._nudgeOpinion) this._nudgeOpinion(ov.id, (R0.lossOpinion | 0) * (opts.taken ? 2 : 1), opts.taken ? 'people-taken' : 'people-lost'); } catch (e) { console.warn('[membership] migrant opinion', e && e.message); }
+      var pride = 0.5;
+      try { pride = (this.vaCharacter ? this.vaCharacter(ov).proud : 0.5); } catch (e) { console.warn('[membership] pride', e && e.message); }
+      try { if (this._nudgeOpinion) this._nudgeOpinion(ov.id, Math.round((R0.lossOpinion | 0) * (opts.taken ? 2 : 1) * (0.5 + pride)), opts.taken ? 'people-taken' : 'people-lost'); } catch (e) { console.warn('[membership] migrant opinion', e && e.message); }
       if ((ov.population | 0) <= 0 && !ov.extinct) {
         ov.extinct = true; ov.emptiedDay = day;
         this.say(`🕯️ ${ov.name || 'A village'} is empty now. The last of them came to Haven.`);
@@ -1189,9 +1224,13 @@
         for (var i = 0; i < ovs.length; i++) {
           var ov = ovs[i];
           if (!ov || ov.extinct || !(ov.lostToHaven > 0) || (ov.opinion || 0) >= (g.opinionBelow || -20) || (ov.population | 0) < 3) continue;
+          if (!this.villageWarlike(ov)) continue; // war is a possibility, not a rule
           if (R() < (g.dailyChance || 0)) { ov.grudgeRaids = (ov.grudgeRaids | 0) + 1; this._vaStageRaidDefense(ov); break; }
         }
       }
+      try { this.familyArrivalTick(); } catch (e) { console.warn('[membership] family', e && e.message); }
+      try { this.collapseMergeTick(); } catch (e) { console.warn('[membership] collapse merge', e && e.message); }
+      try { this.foldOfferTick(); } catch (e) { console.warn('[membership] fold offer', e && e.message); }
       var L = R0.leave || {};
       var t = v.trust || {};
       var away = this._migAway();
@@ -1216,6 +1255,149 @@
         try { if (this.journalNote) this.journalNote('village', 'left', nm + ' left Haven for another village.'); } catch (e) { console.warn('[membership] journal', e && e.message); }
         break; // one leaving a day
       }
+    },
+    // familyArrivalTick: PEOPLE LOOKING FOR THEIR FAMILY (Steve 2026-11-18).
+    // A scattered relative of a living Haven villager (state.world.kin) may
+    // find their own way to Haven: "If they're out there, they're looking
+    // for me too." They join; the kin entry is found. Never the Taken.
+    familyArrivalTick() {
+      var F = this._migRules().family || {};
+      var w = this.state.world;
+      var v = this.state.village || {};
+      if (!w || !Array.isArray(w.kin) || !(F.dailyChance > 0)) return null;
+      // Kin wait for room like every newcomer (the draw rule): a family-seeker
+      // walking into a Haven already sleeping people rough overcrowded it and
+      // broke the village on seeded runs (2026-11-18, person-trust panel).
+      var kinRoom = 0;
+      try { kinRoom = this.growthStatus().room; } catch (e) { console.warn('[membership] kin room', e && e.message); }
+      if (kinRoom <= 0) return null;
+      var roster = v.roster || [];
+      for (var i = 0; i < w.kin.length; i++) {
+        var k = w.kin[i];
+        if (!k || k.found || k.fate !== 'scattered' || roster.indexOf(k.owner) < 0) continue;
+        if (k.owner === this.villagerId) continue; // the bearer's own kin are the Long Way Home's to seek
+        var dead = false;
+        try { dead = this.deadMarked ? !!this.deadMarked(k.owner) : false; } catch (e) { console.warn('[membership] kin owner', e && e.message); }
+        if (dead || R() >= F.dailyChance) continue;
+        var day = (this.state.scholar || {}).day || 0;
+        var nid = 'kin_' + String(k.owner) + '_' + i;
+        if (roster.indexOf(nid) >= 0) continue;
+        roster.push(nid);
+        try { if (this.ensureRosterPerson) this.ensureRosterPerson(nid, { id: nid, name: k.name, age: 30, formerOccupation: 'survivor' }); } catch (e) { console.warn('[membership] kin hydrate', e && e.message); }
+        v.trust = v.trust || {}; v.trust[nid] = 40;
+        v.arrivedDay = v.arrivedDay || {}; v.arrivedDay[nid] = day;
+        k.found = true; k.foundDay = day; k.foundHow = 'came to Haven';
+        var m = this.mshipState();
+        m.migrants = (m.migrants || 0) + 1; m.kinArrived = (m.kinArrived || 0) + 1;
+        var owner = 'someone here';
+        try { owner = String(this.displayName(k.owner)); } catch (e) { console.warn('[membership] kin owner name', e && e.message); }
+        this.say(`🕯️ Someone is at the edge of the firelight asking for ${owner} by name. It's ${k.name}, ${owner}'s ${k.relation || 'family'}, thin from the road. They looked until they found you. Haven grows by one.`);
+        try { if (this.recordMoment) this.recordMoment(`${k.name} walked in looking for ${owner}, and found them.`); } catch (e) { console.warn('[membership] kin moment', e && e.message); }
+        try { if (this.journalNote) this.journalNote('village', 'kin', k.name + ' (' + (k.relation || 'kin') + ' of ' + owner + ') found Haven.'); } catch (e) { console.warn('[membership] kin journal', e && e.message); }
+        return nid; // one a day
+      }
+      return null;
+    },
+    // havenFailing(): Haven about to collapse (migration.json fold): few
+    // living people besides the bearer, or days of an empty pantry.
+    havenFailing() {
+      var F = this._migRules().fold || {};
+      var v = this.state.village || {};
+      var bearer = this.villagerId, self = this;
+      var living = (v.roster || []).filter(function (id) {
+        if (!id || id === bearer) return false;
+        try { return !(self.deadMarked && self.deadMarked(id)); } catch (e) { return true; }
+      }).length;
+      return living <= (F.peopleAtMost | 0) || (v.hungryDays | 0) >= (F.hungryDays || 999);
+    },
+    // foldOfferTick: OR VICE VERSA (Steve 2026-11-18). A neighbour that could
+    // carry Haven offers to take it in while Haven is failing. A played
+    // offer (state.pendingFold), answered by answerFoldOffer.
+    foldOfferTick() {
+      var F = this._migRules().fold || {};
+      var st = this.state, s = st.scholar || {};
+      if (st.pendingFold || s.joinedVillage || s.exiled || !this.havenFailing()) return null;
+      var day = s.day || 0;
+      if (day < (st.foldDeclinedUntil || 0)) return null;
+      if (this.tableActive && this.tableActive()) return null;
+      var best = null;
+      var ovs = st.otherVillages || [];
+      for (var i = 0; i < ovs.length; i++) {
+        var ov = ovs[i];
+        if (!ov || ov.extinct || (ov.population | 0) < (F.hostMin | 0) || (ov.opinion || 0) < (F.opinionAtLeast || 0)) continue;
+        if (this.villageWarlike(ov)) continue;
+        var ch = null;
+        try { ch = this.vaCharacter ? this.vaCharacter(ov) : null; } catch (e) { console.warn('[membership] fold character', e && e.message); }
+        if (!ch || ch.giving < (F.givingAtLeast || 0)) continue;
+        if (!best || (ov.opinion || 0) > (best.opinion || 0)) best = ov;
+      }
+      if (!best || R() >= (F.dailyChance || 0)) return null;
+      var speaker = 'Their speaker';
+      try { var fc = this.ensureFaces ? this.ensureFaces(best) : null; if (fc && fc.speaker && fc.speaker.name) speaker = fc.speaker.name; } catch (e) { console.warn('[membership] fold faces', e && e.message); }
+      st.pendingFold = { villageId: best.id, villageName: best.name || 'a neighbour', speaker: speaker, day: day };
+      this.say(`🤝 ${speaker} of ${best.name || 'a neighbour'} comes to Haven's fire. "We've heard how it is with you. Come to us, all of you. We have room and we'd rather have you than bury you." Join them, or hold on here.`);
+      return best.id;
+    },
+    // answerFoldOffer(how): 'join' folds Haven into the neighbour (the bearer
+    // and every living villager move; betrayal adoptJoinedVillage carry);
+    // 'hold' declines, and the offer may come again after declineCooldown.
+    answerFoldOffer(how) {
+      var st = this.state, pf = st.pendingFold;
+      if (!pf) return null;
+      st.pendingFold = null;
+      var s = st.scholar || {};
+      if (how === 'join') {
+        var ov = this._migVillage(pf.villageId);
+        if (!ov || ov.extinct) { this.say(`${pf.villageName} is gone before you can get there.`); return 'gone'; }
+        s.joinedVillage = ov.id; s.probation = null;
+        var nv = null;
+        try { nv = this.adoptJoinedVillage ? this.adoptJoinedVillage({ carry: true }) : null; } catch (e) { console.warn('[membership] fold adopt', e && e.message); }
+        if (!nv) { s.joinedVillage = null; return 'failed'; }
+        var m = this.mshipState();
+        m.folded = (m.folded || 0) + 1;
+        try { if (this.journalNote) this.journalNote('village', 'folded', 'Haven folded into ' + nv.name + '.'); } catch (e) { console.warn('[membership] fold journal', e && e.message); }
+        return 'joined';
+      }
+      var F = this._migRules().fold || {};
+      st.foldDeclinedUntil = (s.day || 0) + (F.declineCooldown || 10);
+      this.say(`You thank ${pf.speaker} and send them home. Haven holds on, for now.`);
+      return 'held';
+    },
+    // collapseMergeTick: A VILLAGE ABOUT TO COLLAPSE MAY COMBINE WITH HAVEN
+    // (Steve 2026-11-18). A village down to a few people, or long in
+    // famine, that does not hate Haven and is not too proud comes to the
+    // fire as one petition (villageAgency openPetition, cause 'collapse').
+    collapseMergeTick() {
+      var M = this._migRules().merge || {};
+      if (this.state.pendingPetition || !this.openPetition) return null;
+      var ovs = this.state.otherVillages || [];
+      for (var i = 0; i < ovs.length; i++) {
+        var ov = ovs[i];
+        if (!ov || ov.extinct || ov.mergeAsked || (ov.population | 0) <= 0) continue;
+        var inner = ov.inner || {};
+        var dying = (ov.population | 0) <= (M.collapseAt | 0);
+        var starving = !!ov.famine && (inner.famineDays | 0) >= (M.famineDays || 999);
+        if (!dying && !starving) continue;
+        // At the very end grudges matter less than survival: a dying village
+        // asks whatever it thinks of Haven, unless it is warlike.
+        if (dying ? this.villageWarlike(ov) : (ov.opinion || 0) < (M.opinionAtLeast != null ? M.opinionAtLeast : -10)) continue;
+        var ch = null;
+        try { ch = this.vaCharacter ? this.vaCharacter(ov) : null; } catch (e) { console.warn('[membership] merge character', e && e.message); }
+        if (ch && ch.proud >= (M.proudBelow != null ? M.proudBelow : 0.7)) continue;
+        if (R() >= (M.dailyChance || 0)) continue;
+        var people = [];
+        var faces = (ov.roster || []).filter(function (p) { return p && p.alive !== false; });
+        for (var n = 0; n < (ov.population | 0); n++) {
+          var f = faces[n];
+          var nm = f && f.name;
+          if (!nm) { try { var g = this.genNameForOrigin('village', true); nm = g && g.name; } catch (e) { console.warn('[membership] merge name', e && e.message); } }
+          people.push({ name: nm || 'one of them', age: (f && f.age) || 30, temperament: (f && f.temperament) || 'steady', occupation: 'survivor' });
+        }
+        ov.mergeAsked = (this.state.scholar || {}).day || 0;
+        this.openPetition({ petitioners: people, cause: 'collapse', originVillage: ov.id, originName: ov.name || 'their fire', mergeVillage: true });
+        return ov.id;
+      }
+      return null;
     },
 
     membershipDaily() {

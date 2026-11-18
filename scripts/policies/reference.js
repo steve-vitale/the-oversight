@@ -271,6 +271,16 @@ function answerBeats(Game, ctx) {
     if (r == null && st.pendingBeg) { how = pantry >= Math.max(6000, 4 * ask) ? 'give' : 'refuse'; r = Game.answerBeg(how); }
     done('beg', how);
   });
+  // R2b THE FOLD-IN (Steve 2026-11-18, "or vice versa"): Haven failing and a
+  // neighbour offers to take everyone in. Join when Haven has 3 or fewer
+  // people besides the bearer or is starving; hold on otherwise.
+  if (st.pendingFold && has(Game, 'answerFoldOffer')) guard(ctx, 'fold', () => {
+    const hv = Game.state.village || {};
+    const others = (hv.roster || []).filter(id => id !== Game.villagerId).length;
+    const how = (others <= 3 || (hv.hungryDays | 0) >= 2) ? 'join' : 'hold';
+    Game.answerFoldOffer(how);
+    done('fold', how);
+  });
   // R3
   if (st.pendingSuccession && (st.pendingSuccession.claimants || []).length >= 2 && has(Game, 'answerSuccession')) guard(ctx, 'succession', () => {
     let how = buildAnswer(Game, 'succession') || 'backA';

@@ -2,16 +2,89 @@
   "_doc": "PEOPLE ARE FINITE, AND MOVING IS NOT COOPERATIVE (Steve 2026-11-17: \"People are finite. They must come from another village.\" / \"It's not necessarily cooperative. I think you built that mechanic wrong.\"; he picked all three: they choose to leave, taken by force, both directions). Every person lives in exactly one village. A newcomer to Haven left another village by their own choice (applications, visitors, wayfarers) or was carried off (a Haven strike). Haven's people leave the same ways: they walk to another village when their trust in Haven is low, or are carried off by a raid that overruns Haven. Whoever leaves Haven alive (fled, splinter, exiled, taken, left) lands in a real village. A village is not asked: it can be emptied, and it resents each person it loses to Haven. Read by membership.js (migration section).",
   "lossOpinion": -8,
   "_lossOpinion": "a village's opinion of Haven for each of its people who leaves for Haven (hierarchy _nudgeOpinion). Low opinion already raises that village's famine-raid odds (villageAgency, opinion < -10).",
-  "grudge": { "opinionBelow": -20, "dailyChance": 0.04 },
+  "grudge": {
+    "opinionBelow": -20,
+    "dailyChance": 0.04
+  },
   "_grudge": "a village that has lost people to Haven and holds opinion below opinionBelow may raid Haven on any day (the same treeline raid as the famine channel, under the same cooldown).",
-  "strikeCaptives": { "min": 1, "max": 2, "trust": 0 },
+  "strikeCaptives": {
+    "min": 1,
+    "max": 2,
+    "trust": 0
+  },
   "_strikeCaptives": "a Haven strike (hierarchy answerRaid 'strike') carries off min-max of the target's people into Haven, at this trust. They are Haven's people now, unwillingly.",
   "overrunTakes": 1,
   "_overrunTakes": "a raid that overruns Haven's held treeline (villageAgency answerRaidDefense 'hold', outnumbered) also carries this many of Haven's people back to the raiders' village. Never the bearer.",
-  "leave": { "trustBelow": 12, "strainedTrustBelow": 40, "hungryPantryDays": 5, "dailyChance": 0.04, "graceDays": 14 },
+  "leave": {
+    "trustBelow": 12,
+    "strainedTrustBelow": 40,
+    "hungryPantryDays": 5,
+    "dailyChance": 0.04,
+    "graceDays": 14
+  },
   "_leave": "a Haven villager (never the bearer, never someone away) may walk out on any day, to their home village if it still stands, else to the village with the most people, when their trust is below trustBelow, or below strainedTrustBelow while Haven is crowded (over its housing) or hungry (short each day with under hungryPantryDays of pantry). Captives start at trust 0, so they tend to try for home. No one walks out in their first graceDays in Haven (the founders count from day 1), so the bearer has time to earn them.",
-  "rout": { "scatterChance": 0.4, "pantryTake": 0.3, "minStanding": 2 },
+  "rout": {
+    "scatterChance": 0.4,
+    "pantryTake": 0.3,
+    "minStanding": 2
+  },
   "_rout": "THE WAR COMES HOME (Steve 2026-11-17, picked 'Both, war first': raids that can really break Haven, kill and scatter people, take the pantry, end the village if it isn't prepared). After a raid night's fights (havenGrowth havenRaidTick), if at least minStanding raiders still stand in Haven and they outnumber the able defenders left at home (healthy, not sheltered, not away), the village breaks: each unsheltered home villager but the bearer runs with scatterChance and lands in another village (removeVillager 'fled'), and the raiders take pantryTake of the stores. Shelter, a strong defence and people at home are the answers.",
-  "draw": { "faminePull": 2 },
-  "_draw": "people choose Haven only when it looks better than home: Haven has room under its housing and is not hungry, and their own village is in famine or stands lower than Haven (villageStandingOf vs regionalStanding). A village in famine sends word faminePull times as often."
+  "draw": {
+    "faminePull": 2
+  },
+  "_draw": "people choose Haven only when it looks better than home: Haven has room under its housing and is not hungry, and their own village is in famine or stands lower than Haven (villageStandingOf vs regionalStanding). A village in famine sends word faminePull times as often.",
+  "war": {
+    "boldAtLeast": 0.6,
+    "givingBelow": 0.6
+  },
+  "_war": "WAR IS A POSSIBILITY (Steve 2026-11-18: \"I don't want war to always happen. It's a possibility depending on the neighboring villages that spawn and the people that spawn in them.\"). A village is warlike only when its character (minds.js vaCharacter, read from its own people's temperaments) is bold at least boldAtLeast and giving below givingBelow. Only warlike villages hold a grudge raid. Losses cost a village's opinion in proportion to its pride: lossOpinion x (0.5 + proud).",
+  "villagePeople": {
+    "temperaments": {
+      "steady": 4,
+      "cautious": 3,
+      "gentle": 3,
+      "warm": 3,
+      "curious": 2,
+      "stoic": 2,
+      "anxious": 2,
+      "bold": 2,
+      "hotheaded": 1,
+      "reckless": 1
+    }
+  },
+  "_villagePeople": "each adult in another village gets a temperament drawn by these weights when its roster is first generated (game.js genVillageRoster), so a village is who its people are (vaCharacter).",
+  "roads": {
+    "min": 4,
+    "max": 10,
+    "wayfarerArchetypes": [
+      "hungry_stranger",
+      "refugee_pair"
+    ],
+    "visitorTypes": [
+      "curious"
+    ]
+  },
+  "_roads": "NOMADS (Steve 2026-11-18: \"New Villagers can also be nomads or people looking for their family\"). A finite number of people live on the road, not in any village (state.roads.nomads, drawn min-max once). Wayfarers of these archetypes and visitors of these types are road people: taking them in draws from the road, not from a village.",
+  "family": {
+    "dailyChance": 0.004
+  },
+  "_family": "PEOPLE LOOKING FOR THEIR FAMILY: each day, each scattered relative of a living Haven villager (state.world.kin, fate 'scattered', not found) may find their own way to Haven with this chance. They arrive, the reunion is said aloud, the kin entry is marked found, and they join Haven. Never the Taken, and never the current bearer's own kin: those stay out in the world for the Long Way Home (nomad.js) to seek.",
+  "merge": {
+    "collapseAt": 4,
+    "famineDays": 10,
+    "opinionAtLeast": -10,
+    "proudBelow": 0.7,
+    "dailyChance": 0.08
+  },
+  "_merge": "A VILLAGE ABOUT TO COLLAPSE MAY COMBINE WITH HAVEN (Steve 2026-11-18). A village down to collapseAt people or fewer asks unless it is warlike or too proud (proud below proudBelow): at the end, grudges matter less than survival. A village in famineDays of famine asks only if it does not hate Haven (opinion at least opinionAtLeast) and is not too proud. It comes to Haven's fire as one petition, all of it (villageAgency openPetition, cause 'collapse'). Admitted, the village is gone into Haven; turned away, they go home.",
+  "fold": {
+    "peopleAtMost": 3,
+    "hungryDays": 2,
+    "hostMin": 4,
+    "givingAtLeast": 0.45,
+    "opinionAtLeast": 0,
+    "dailyChance": 0.5,
+    "declineCooldown": 10
+  },
+  "_fold": "OR VICE VERSA (Steve 2026-11-18): when Haven is about to collapse (peopleAtMost living people besides the bearer, or hungryDays days of an empty pantry), a neighbour that could carry it (hostMin people, not warlike, giving at least givingAtLeast, opinion of Haven at least opinionAtLeast) may offer to take Haven in. Accepted (answerFoldOffer 'join'), the bearer and every living Haven villager move into that village, which becomes home (betrayal adoptJoinedVillage, carry). Declined, the offer may come again after declineCooldown days."
 }

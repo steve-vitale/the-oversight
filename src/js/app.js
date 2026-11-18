@@ -280,6 +280,12 @@
           out.push(`<div class="statrow beat-open">◈ <b>${esc(fn)}</b> — the choice sits open. ${btns}</div>`);
         }
       } catch (e) {}
+      // THE FOLD-IN OFFER (Steve 2026-11-18): Haven failing, a neighbour
+      // offers to take everyone in. Played: join them, or hold on.
+      const pfo = st.pendingFold;
+      if (pfo) {
+        out.push(`<div class="statrow beat-open">🤝 <b>${esc(pfo.speaker || 'A speaker')}</b> of ${esc(pfo.villageName || 'a neighbour')} offers to take Haven in. <button class="btn sm" data-beat="fold:join">Join them</button> <button class="btn sm ghost" data-beat="fold:hold">Hold on here</button></div>`);
+      }
       if (pb) {
         let vnm = 'their fire';
         try { const v = Game._otherVillage ? Game._otherVillage(pb.villageId) : null; if (v && v.name) vnm = v.name; } catch (e) {}
@@ -17031,6 +17037,7 @@
       const spec = (b.dataset.beat || '').split(':');
       const kind = spec[0];
       if (kind === 'beg') Game.answerBeg(spec[1]);
+      if (kind === 'fold' && typeof Game.answerFoldOffer === 'function') Game.answerFoldOffer(spec[1]);
       else if (kind === 'raiddef') Game.answerRaidDefense(spec[1]);
       else if (kind === 'succ') Game.answerSuccession(spec[1]);
       else if (kind === 'pet') {

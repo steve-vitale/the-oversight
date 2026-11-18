@@ -596,7 +596,9 @@
       try {
         if (!v) return { bold: 0.5, proud: 0.5, giving: 0.5 };
         v.inner = v.inner || {};
-        if (v.inner.mind && v.inner.mind.bold != null) return v.inner.mind;
+        // Cached, unless it was read from history and their people have since
+        // been met (genVillageRoster gives adults a temperament, 2026-11-18).
+        if (v.inner.mind && v.inner.mind.bold != null && !(v.inner.mind.from === 'their history' && (v.roster || []).some(p => p && (p.temperament || (p.personality && p.personality.temperament))))) return v.inner.mind;
         let nb = 0, ng = 0, n = 0;
         for (const p of (v.roster || [])) {
           const t = p && ((p.personality && p.personality.temperament) || p.temperament);

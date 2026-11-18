@@ -28,6 +28,10 @@ const K = require('./lib'), T = K.reporter('finite-people');
   const haven = () => (G.state.village.roster || []).length;
   const region = () => others() + haven();
   const R = G.data.migration;
+  // Kin from other regions and collapse merges (2026-11-18) are proven in
+  // test-village-character.js; held off here so the head-count checks see
+  // only the region's own people.
+  R.family.dailyChance = 0; R.merge.dailyChance = 0;
   T.ok('setup: other villages with people, and the migration rules load from data', ovs().length >= 3 && others() > 0 && R && R.lossOpinion < 0, ovs().map(v => v.population).join('/'));
 
   T.section('they choose Haven only when it looks better than home');
@@ -60,7 +64,8 @@ const K = require('./lib'), T = K.reporter('finite-people');
   G.arrivalTick();
   T.ok('they join Haven and the region keeps its head-count', haven() > 0 && G.state.village.roster.includes(app.charId || app.id) && region() === region0, `${region0} -> ${region()}`);
   T.ok('their village loses them (population and face)', src.population === pop0 - 1 && src.roster.length === faces0 - 1 && !src.roster.some(p => p.name === app.name));
-  T.ok('their village resents it (opinion drops by lossOpinion)', (src.opinion || 0) === op0 + R.lossOpinion && src.lostToHaven === 1, `${op0} -> ${src.opinion}`);
+  // (2026-11-18: resentment scales with the village's pride, lossOpinion x (0.5 + proud))
+  T.ok('their village resents it (lossOpinion scaled by its pride)', (src.opinion || 0) === op0 + Math.round(R.lossOpinion * (0.5 + G.vaCharacter(src).proud)) && src.lostToHaven === 1, `${op0} -> ${src.opinion}`);
   T.ok('the arrival line names where they came from', said.some(l => l.includes('walks in from ' + src.name)));
 
   T.section('FAILING CONTROL: a gate that moves nobody');
@@ -90,7 +95,7 @@ const K = require('./lib'), T = K.reporter('finite-people');
   const caps = G.takeCaptives(tgt.id);
   T.ok('1-2 captives join Haven, their village loses them, the region is conserved', caps.length >= R.strikeCaptives.min && caps.length <= R.strikeCaptives.max && haven() === h1 + caps.length && tgt.population === 8 - caps.length && region() === g1, JSON.stringify({ caps, pop: tgt.population }));
   T.ok('captives start at captive trust and remember home', caps.every(id => G.state.village.trust[id] === R.strikeCaptives.trust && G.state.village.homeOf[id] === tgt.id));
-  T.ok('being taken stings twice as much as a leaving', (tgt.opinion || 0) <= 2 * R.lossOpinion * caps.length);
+  T.ok('being taken stings twice as much as a leaving', (tgt.opinion || 0) <= Math.round(2 * R.lossOpinion * (0.5 + G.vaCharacter(tgt).proud)) * caps.length + 1, String(tgt.opinion));
   T.ok('a strike in the conquest road calls it', /takeCaptives\(pr\.target\)/.test(K.readSrc('src/js/hierarchy.js')));
 
   T.section('both directions: Haven\'s people walk out at low trust');
@@ -131,6 +136,7 @@ const K = require('./lib'), T = K.reporter('finite-people');
 
   T.section('a grudge raids');
   raider.lostToHaven = 3; raider.opinion = -60; raider.population = 6;
+  raider.inner = raider.inner || {}; raider.inner.mind = { bold: 0.9, giving: 0.2, proud: 0.5, from: 'their people' }; // a warlike neighbour (2026-11-18)
   G.state.pendingRaidDefense = null; G.state.pendingBeg = null;
   if (G.state.village) G.state.village.raidCooldownUntil = 0;
   const young = G._raidCooldownYoung; G._raidCooldownYoung = () => false;
@@ -169,7 +175,10 @@ const K = require('./lib'), T = K.reporter('finite-people');
   const ti = () => (G.wayfarerChoices('wf_t1') || []).find(c => c.id === 'takein');
   T.ok('people left somewhere: take-in is on', ti() && ti().ok === true, JSON.stringify(ti()));
   for (const v of ovs()) { v.population = 0; v.extinct = true; }
-  T.ok('an emptied world: take-in is off, and says why', ti() && ti().ok === false && /passing through/.test(ti().why), JSON.stringify(ti()));
+  // (2026-11-18: a hungry stranger is a road person; the road outlasts the villages)
+  T.ok('every village emptied: a road person can still be taken in', ti() && ti().ok === true, JSON.stringify(ti()));
+  G._roads().nomads = 0;
+  T.ok('villages emptied and nobody left on the road: take-in is off, and says why', ti() && ti().ok === false && /passing through/.test(ti().why), JSON.stringify(ti()));
   T.ok('an emptied world: no applicant is invented', G.genApplicant() === null);
 
   G.say = say0;
