@@ -191,6 +191,14 @@ console.log('4. applicant uniqueness');
   // returns: id, name, formerOccupation, charId, reputation, fromVillage,
   // fromVillageName, day, reason.)
   freshWorld();
+  // DESIGN CHANGE ON PURPOSE (Steve 2026-11-17: "People are finite. They must
+  // come from another village." / "It's not necessarily cooperative."): an
+  // applicant now lives in a real village and chooses Haven only while Haven
+  // has room and food and looks better than home. Prepared: one village in
+  // famine, room and stores in Haven.
+  G.state.otherVillages = [{ id: 'village_0', name: 'Ashford', population: 10, famine: { day: 1 } }];
+  G.state.village.pantry = [{ name: 'Stores', kcalEach: 1000, units: 60, spoilDay: 999 }];
+  G.mshipState().housing = 20;
   const apps = [G.genApplicant(), G.genApplicant(), G.genApplicant()];
   ok(apps.every(Boolean), 'three applicants generated');
   const ids = apps.map((a) => a.id);

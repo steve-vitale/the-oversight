@@ -132,6 +132,12 @@ function staticRuleVerdict(track, expectFires, expectN) {
 
 async function runConstructed(pantryKcalTarget, expectFires, sabotage) {
   const { Game, v, topUp } = await buildScenario(pantryKcalTarget);
+  // DESIGN CHANGE ON PURPOSE (2026-11-17, the rout: a raid that leaves Haven
+  // overrun scatters people and sacks the stores). This constructed scene
+  // proves the trigger and sizing rule against a held pantry and roster;
+  // the rout would move both between ticks. It is proven on its own in
+  // scripts/godpath/test-haven-rout.js.
+  Game.havenRout = () => null;
   if (sabotage) process.env.RT_SABOTAGE_BANDS = '1';
   const track = RT.attachRaidtrigger(Game);
   try {

@@ -42,7 +42,21 @@ function freshGame() {
   s.kcal = 3000; s.health = 100; s.exiled = false; s.codexCut = false;
   Game.state.village.trust = Game.state.village.trust || {};
   Game.state.village.severed = {};
+  // DESIGN CHANGE ON PURPOSE (Steve 2026-11-17: "People are finite. They must
+  // come from another village." / "It's not necessarily cooperative."): an
+  // applicant lives in a real village and chooses Haven only while Haven has
+  // room and food and looks better than home. Prepared for every section:
+  // a neighbour in famine, and room and food in Haven while an applicant is drawn
+  // (newApplicant) so the housing sections keep their own numbers.
+  (Game.state.otherVillages || [])[0].famine = { day: 1 };
   return s;
+}
+function newApplicant() {
+  const m = Game.mshipState(), h = m.housing, v = Game.state.village;
+  const stores = { name: 'Prepared stores', kcalEach: 1000, units: 200, spoilDay: 9999 };
+  m.housing = Math.max(h || 12, (v.roster || []).length + 4);
+  v.pantry = v.pantry || []; v.pantry.push(stores); // a fed Haven, while drawing
+  try { return Game.genApplicant(); } finally { m.housing = h; v.pantry.splice(v.pantry.indexOf(stores), 1); }
 }
 function npcIds() { return (Game.state.village.roster || []).filter(id => id !== Game.villagerId); }
 function saidHas(sub) { return said.some(t => t.indexOf(sub) >= 0); }
@@ -170,7 +184,7 @@ function saidHas(sub) { return said.some(t => t.indexOf(sub) >= 0); }
   var s = Game.state.scholar;
   s.day = 10; Game.state.systemArrived = true;
   Game.state.village.pantryKcal = 20000;
-  var app = Game.genApplicant();
+  var app = newApplicant();
   ok('genApplicant valid', app && app.id && app.name && app.reason);
   var m = Game.mshipState();
   m.applications.push(app);
@@ -191,7 +205,7 @@ function saidHas(sub) { return said.some(t => t.indexOf(sub) >= 0); }
 
   // 10. refuse: gossip, no roster change
   freshGame();
-  var app2 = Game.genApplicant();
+  var app2 = newApplicant();
   Game.mshipState().applications.push(app2);
   var rb = Game.state.village.roster.length;
   var gossBefore = (Game.state.village.gossip || []).length;
@@ -203,7 +217,7 @@ function saidHas(sub) { return said.some(t => t.indexOf(sub) >= 0); }
   // 11. debate on big intake over a full house
   freshGame();
   s = Game.state.scholar; s.day = 10;
-  var app3 = Game.genApplicant();
+  var app3 = newApplicant();
   Game.mshipState().applications.push(app3);
   said.length = 0;
   Game.acceptApplication(app3.id); // housing 12, roster 12 -> room 0 -> debate
@@ -238,7 +252,7 @@ function saidHas(sub) { return said.some(t => t.indexOf(sub) >= 0); }
   // 14. village-to-village application: home standing matters
   freshGame();
   Game.formAlliance('vtest');
-  var app4 = Game.genApplicant();
+  var app4 = newApplicant();
   app4.fromVillage = 'vtest'; app4.fromVillageName = 'Test Village';
   var j4 = Game.judgeApplication(app4);
   ok('allied home vouches (reason present)', j4.reasons.join(' ').indexOf('allied') >= 0);
