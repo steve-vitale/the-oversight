@@ -2067,3 +2067,15 @@ Levers (`src/data/godpaths.json`):
   and practises held legs of undiscovered synergies (`REF_PRACTICE`); its deed
   rules run only while `deedGates` is true.
 Measured in `evidence/2026-11-17/build-gate/README.md`.
+
+## People are finite (2026-11-17)
+
+Steve 2026-11-17: "People are finite. They must come from another village."
+Levers: `membership.js` `takeMigrant` (every newcomer leaves another village,
+which keeps `MIGRANT_KEEP` 6); applications, invited visitors and wayfarers
+pass it; the thin-village auto-recruit and both 0.08/day desperation floors
+are removed. Measured in `evidence/2026-11-17/finite-people/README.md`
+(reference, 64 matched seeds): won 60 -> 56/64, villages lost 0 -> 2, mean
+ended run 77 -> 88 days, Haven at run end 31 -> 17. No holdout round and no
+maker/merchant/caregiver panel yet. A raise of `price.barAdd` was measured
+first (5 -> 9/10/11/12: 50/41/19/13 wins) and discarded as a symptom lever.

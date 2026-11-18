@@ -11,7 +11,7 @@
 //   - genApplicant()
 //   - judgeApplication(app)
 //   - considerApplications()
-//   - villageAutoRecruit()
+//   - migrantSources(), migrantFrom(prefId), takeMigrant(villageId, name) — people are finite: every newcomer leaves another village (Steve 2026-11-17)
 //   - debateIntake(app)
 //   - rejoinMembership()
 //   - severMembership(vid)
@@ -36,8 +36,7 @@
 //   - the_loaned_come_home: m.loaned is surfaced in awayMembers and the return is said aloud by loanedReturnTick. (code: membership.js)
 //   - loaned_return_names_are_honest: the return line names the loaned via _repName — a stranger descriptor ("A person, maybe 40s") is used whole, never its first word ("A walks back in" read broken). (code: membership.js, travel lever r4 2026-10-12)
 //   - guest_meal_wastes_nothing: a full player is not served — the ally's pantry is never charged for zero gain. (code: membership.js)
-//   - thin_village_recruits_itself: roster < 8 and housing room — the village debates (aloud) and auto-accepts the best application or takes in a waiting joinable visitor, no player action needed. Split room costs -1 trust (decided without you); hostile room waits for the player; shady/hostile visitors never auto-taken. (code: membership.js, 2026-10-13)
-//   - desperation_is_loud: a thin village's need travels — applications and strangers get a 0.08/day arrival floor even below the notability gate; low-notability thin villages draw the desperate (curious/fleeing), not traders. (code: membership.js/betrayal.js, 2026-10-13)
+//   - people_are_finite: every newcomer is a person from another village, who leaves it (its population drops, their face leaves its roster); a village keeps MIGRANT_KEEP people; no village to spare anyone, no newcomer. No automatic top-up and no thin-village arrival floor (Steve 2026-11-17: "People are finite. They must come from another village."). (code: membership.js takeMigrant, arrivalTick, genApplicant; betrayal.js invite)
 // consumes:
 //   - village.members
 /* VILLAGE MEMBERSHIP — src/js/membership.js
@@ -344,12 +343,9 @@
         var view = 0;
         try { view = this.havenViewership ? this.havenViewership() : 0; } catch (e) {}
         var p = Math.max(0, (notab - 40) / 100) + view / 200;
-        // DESPERATION (recruitment fix 2026-10-13): a thin village's need is
-        // loud — word of an empty fire travels even when the haven doesn't
-        // look successful. Without this floor the auto-recruit has nothing
-        // to work with: the notability gate binds first.
-        var thin = ((this.state.village || {}).roster || []).length < 8;
-        if (thin) p = Math.max(p, 0.08);
+        // PEOPLE ARE FINITE (Steve 2026-11-17): the thin-village desperation
+        // floor (2026-10-13) is gone; only a heard-of Haven draws word, and
+        // only from a village with someone to spare (genApplicant).
         if (R() > p) return;
         var app = this.genApplicant();
         if (!app) return;
@@ -419,14 +415,13 @@
       var rr = R();
       var rep = rr < 0.15 ? 'bad' : (rr < (view > 20 ? 0.55 : 0.40) ? 'good' : 'unknown');
       // village-to-village: sometimes they come FROM somewhere (migration prototype)
-      var fromVillage = null, fromVillageName = null;
-      try {
-        var ovs = (this.state.otherVillages || []).filter(function (ov) { return ov.generated || ov.day > 0; });
-        if (ovs.length && R() < 0.35) {
-          var ov = pick(ovs);
-          fromVillage = ov.id; fromVillageName = ov.name || 'a far village';
-        }
-      } catch (e) {}
+      // PEOPLE ARE FINITE (Steve 2026-11-17): every applicant lives in a
+      // village that can spare them (was: a 35% label, nobody left anywhere).
+      // They leave it on arrival (arrivalTick -> takeMigrant).
+      var srcs = this.migrantSources();
+      if (!srcs.length) return null;
+      var src = pick(srcs);
+      var fromVillage = src.id, fromVillageName = src.name;
       var reasons = [
         'Heard about this place three valleys over. Had to try.',
         'My village is gone. Yours isn\'t. That\'s the whole of it.',
@@ -525,73 +520,6 @@
       return true;
     },
 
-    // villageAutoRecruit: the village recruits WITHOUT the player
-    // (recruitment fix 2026-10-13). A thin village (roster < 8) doesn't wait
-    // on the leader forever — the debate still happens (debateIntake, aloud),
-    // but if the room isn't hostile the village acts: the best pending
-    // application is accepted, or a waiting joinable visitor is taken in.
-    // The player pays a small price for absence: -1 trust when the room was
-    // split (decisions made without you); a warm room costs nothing (the
-    // village did the obvious thing); a hostile room (>= 60 against) waits
-    // for the player — that tension is preserved. Shady/hostile visitors are
-    // never auto-taken: the village isn't stupid. Housing-gated (room > 0):
-    // the village won't crowd itself. One intake per day, max.
-    // Steve overrule invited: Option A (auto-accept when thin) + a
-    // desperation arrival floor (Option C-lite). Option B (UI visibility)
-    // moves nothing in sims, so it wasn't the pick.
-    villageAutoRecruit() {
-      try {
-        var v = this.state.village || {};
-        if (this.state.scholar.exiled) return;
-        var roster = v.roster || [];
-        if (roster.length >= 8) return; // healthy villages wait on the leader
-        var g = this.growthStatus();
-        if (g.room <= 0) return; // no roof — no auto-recruit into homelessness
-        var m = this.mshipState();
-        // Snapshot: the trust cost lands on villagers who were there for the
-        // decision — a newcomer taken in mid-call doesn't grumble about it.
-        var rosterIds = roster.slice();
-        // 1. APPLICATIONS: best judged first, each considered once.
-        var apps = m.applications || [];
-        var best = null, bestScore = -1;
-        for (var i = 0; i < apps.length; i++) {
-          if (apps[i].autoConsidered) continue;
-          var j = this.judgeApplication(apps[i]);
-          if (j.score > bestScore) { bestScore = j.score; best = apps[i]; }
-        }
-        if (best && bestScore >= 50) {
-          best.autoConsidered = true;
-          var against = this.debateIntake(best); // the village weighs in, aloud
-          if (against >= 60) return; // hostile room waits for the player
-          this.say(`📨 The village didn't wait for you. ${best.name} was vouched for around the fire — they're walking.`);
-          this.acceptApplication(best.id);
-          if (against >= 40) {
-            for (var k = 0; k < rosterIds.length; k++) {
-              if (rosterIds[k] === this.villagerId) continue;
-              this.bumpTrust(rosterIds[k], -1, 'the village decided without you');
-            }
-          }
-          try { if (this.journalNote) this.journalNote('village', 'application', 'Village auto-accepted ' + best.name + ' (thin roster).'); } catch (e) {}
-          return; // one intake per day
-        }
-        // 2. VISITORS: a waiting joinable stranger, taken in by the village.
-        var visitors = v.visitors || [];
-        for (var vi = 0; vi < visitors.length; vi++) {
-          var vis = visitors[vi];
-          if (vis.type !== 'curious' && vis.type !== 'fleeing') continue;
-          if (vis.hostile || vis.shady) continue; // never the dangerous ones
-          if (this.visitorInteract) this.visitorInteract(vis.id, 'invite');
-          for (var k2 = 0; k2 < rosterIds.length; k2++) {
-            if (rosterIds[k2] === this.villagerId) continue;
-            this.bumpTrust(rosterIds[k2], -1, 'a stranger taken in without your word');
-          }
-          this.say(`👋 The village didn't wait for you — ${vis.name} was taken in around the fire. Another pair of hands.`);
-          try { if (this.journalNote) this.journalNote('village', 'stranger', 'Village took in ' + vis.name + ' (thin roster).'); } catch (e) {}
-          return; // one intake per day
-        }
-      } catch (e) {}
-    },
-
     // debateIntake: the village weighs a big intake. Weighted by trust —
     // the people you trust most count most. Sets app.debateAgainst (0-100).
     debateIntake(app) {
@@ -657,7 +585,17 @@
             try { if (this.journalNote) this.journalNote('village', 'arrival-refused', app.name + ' never arrived — already gone.'); } catch (e2) {}
             continue;
           }
-          if (v.roster.indexOf(nid) < 0) v.roster.push(nid);
+          if (v.roster.indexOf(nid) >= 0) continue;
+          // PEOPLE ARE FINITE (Steve 2026-11-17): they leave their village to
+          // come. If no village can spare them now, they stay where they are.
+          var mig = this.takeMigrant(app.fromVillage, app.name);
+          if (!mig.ok) {
+            this.say(`Word came back: ${app.name} isn't coming. No village could spare them.`);
+            try { if (this.journalNote) this.journalNote('village', 'arrival-refused', app.name + ' stayed home: no village could spare them.'); } catch (e2) { console.warn('[membership] journal', e2 && e2.message); }
+            continue;
+          }
+          app.fromVillage = mig.id; app.fromVillageName = mig.name;
+          v.roster.push(nid);
           // RECRUIT-GHOST FIX (journey deepening r11 2026-10-13): a bare
           // roster id is an un-talkable ghost (vpOf misses -> startConvo
           // null). Hydrate the person once, here, at arrival.
@@ -667,7 +605,7 @@
           // PARTY-BOND (2026-10-12): arrival day — newcomers (<14d) get
           // paired with veterans on outdoor work, not sent out first.
           try { v.arrivedDay = v.arrivedDay || {}; v.arrivedDay[nid] = day; } catch (e2) {}
-          this.say(`🚶 ${app.name} walks in — pack light, eyes wide. Haven grows by one. (${v.roster.length} souls.)`);
+          this.say(`🚶 ${app.name} walks in from ${mig.name} — pack light, eyes wide. Haven grows by one. (${v.roster.length} souls.)`);
           try { if (this.journalNote) this.journalNote('village', 'arrival', app.name + ' arrived and joined.'); } catch (e) {}
           this.memberReactions(nid);
         }
@@ -1039,11 +977,72 @@
       } catch (e) {}
     },
 
+    // ---------- 6. PEOPLE ARE FINITE ----------
+    // Steve 2026-11-17: "People are finite. They must come from another
+    // village." Every newcomer to Haven is a person who lived in one of the
+    // other villages and leaves it: that village's population drops by one
+    // and their face leaves its roster. A village keeps MIGRANT_KEEP people
+    // (it will not empty itself to fill Haven); when no village can spare
+    // anyone, nobody comes to stay. Applications, wayfarers and invited
+    // visitors all pass through here. Petitioners already leave their village
+    // when it splits (villageAgency fireSplinter), so they do not.
+    MIGRANT_KEEP: 6,
+    migrantSources() {
+      var keep = this.MIGRANT_KEEP;
+      var out = [];
+      var ovs = (this.state && this.state.otherVillages) || [];
+      for (var i = 0; i < ovs.length; i++) {
+        var ov = ovs[i];
+        if (!ov || ov.extinct) continue;
+        var spare = (ov.population | 0) - keep;
+        if (spare > 0) out.push({ id: ov.id, name: ov.name || 'a far village', spare: spare });
+      }
+      return out;
+    },
+    // migrantFrom(prefId): the village a newcomer comes from — prefId when it
+    // can spare someone, else the one with the most to spare (list order on
+    // ties). Null when no village can spare anyone. Reads only.
+    migrantFrom(prefId) {
+      var src = this.migrantSources();
+      if (!src.length) return null;
+      for (var i = 0; i < src.length; i++) if (src[i].id === prefId) return src[i];
+      var best = src[0];
+      for (var j = 1; j < src.length; j++) if (src[j].spare > best.spare) best = src[j];
+      return best;
+    },
+    // takeMigrant(villageId, name): the person leaves that village for
+    // Haven. Returns { ok, id, name } (the village they left) or { ok:false }.
+    takeMigrant(villageId, name) {
+      var src = this.migrantFrom(villageId);
+      if (!src) return { ok: false, reason: 'no-village-can-spare' };
+      var ov = null;
+      var ovs = this.state.otherVillages || [];
+      for (var i = 0; i < ovs.length; i++) if (ovs[i] && ovs[i].id === src.id) { ov = ovs[i]; break; }
+      if (!ov) return { ok: false, reason: 'no-village-can-spare' };
+      ov.population = Math.max(0, (ov.population | 0) - 1);
+      if (Array.isArray(ov.roster) && ov.roster.length) {
+        var at = -1, want = String(name || '').toLowerCase();
+        for (var r = 0; r < ov.roster.length; r++) {
+          var p = ov.roster[r];
+          if (p && p.alive !== false && want && String(p.name || '').toLowerCase() === want) { at = r; break; }
+        }
+        for (var r2 = 0; at < 0 && r2 < ov.roster.length; r2++) {
+          var p2 = ov.roster[r2];
+          if (p2 && p2.alive !== false && (p2.age | 0) >= 16) at = r2;
+        }
+        if (at >= 0) ov.roster.splice(at, 1);
+      }
+      ov.news = ov.news || [];
+      ov.news.push(`🚶 ${name || 'One of them'} left for Haven on day ${(this.state.scholar || {}).day || 0}.`);
+      var m = this.mshipState();
+      m.migrants = (m.migrants || 0) + 1;
+      return { ok: true, id: ov.id, name: ov.name || 'a far village' };
+    },
+
     membershipDaily() {
       try { this.considerApplications(); } catch (e) {}
-      // AUTO-RECRUIT (recruitment fix 2026-10-13): a thin village doesn't
-      // wait on the leader forever. See villageAutoRecruit.
-      try { this.villageAutoRecruit(); } catch (e) {}
+      // PEOPLE ARE FINITE (Steve 2026-11-17): the thin-village auto-recruit
+      // (2026-10-13) is gone. Nobody is taken in without the bearer's word.
       try { this.arrivalTick(); } catch (e) {}
       try { this.crowdingTick(); } catch (e) {}
       try { this.loanedReturnTick(); } catch (e) {}

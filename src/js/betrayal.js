@@ -50,7 +50,7 @@
 //   - switchboard_talker_cost: appointing the village's best talker to the relay weakens moots — trial swing -8 while they hold the office (code: betrayal.js — tallyVotes, switchboardTalkerCost)
 //   - switchboard_resentment: timed mood modifiers (village.moodMods) model appointment resentment — e.g. honoring the weakest forager (code: betrayal.js — villageMood)
 //   - switchboard_holder_absent: the relay holder runs the relay, not the moot — excluded from moot voters (code: betrayal.js — tallyVotes)
-//   - desperation_is_loud: a thin village (roster < 8) draws strangers below the notability gate at a 0.08/day floor — the desperate (curious/fleeing), not traders. (code: betrayal.js — considerStrangers, 2026-10-13)
+//   - visitors_belong_somewhere: an invited visitor stays only by leaving another village (takeMigrant); no village can spare them, they go home. No thin-village visitor floor (Steve 2026-11-17). (code: betrayal.js visitorInteract invite)
 // consumes:
 //   - village.trust
 //   - village.bonds
@@ -3420,18 +3420,13 @@
     if (this.state.scholar.exiled) return; // no visitors for the exiled
     if ((v.visitors || []).length) return; // one at a time
     const n = this.villageNotability();
-    // DESPERATION (recruitment fix 2026-10-13): a thin village draws the
-    // desperate, not traders — fleeing families and the curious come to any
-    // fire that's still lit, even one the broadcast forgot. Same 0.08 floor
-    // as applications, so the village auto-recruit has something to work with.
-    const thin = ((this.state.village || {}).roster || []).length < 8;
-    if (n < 40 && !thin) return;
-    let sp = Math.max(0, (n - 35) / 100);
-    if (thin) sp = Math.max(sp, 0.08);
+    // PEOPLE ARE FINITE (Steve 2026-11-17): the thin-village floor
+    // (2026-10-13) fed the auto-recruit and is gone. Only a heard-of Haven
+    // draws visitors.
+    if (n < 40) return;
+    const sp = Math.max(0, (n - 35) / 100);
     if (R() > sp) return;
-    const type = (thin && n < 40)
-      ? pick(['curious', 'fleeing', 'curious', 'fleeing'])
-      : pick(['trader', 'trader', 'scout', 'curious', 'fleeing']);
+    const type = pick(['trader', 'trader', 'scout', 'curious', 'fleeing']);
     // VISITOR NAMES (Steve 2026-10-06): the old shared pool could name a
     // trader "a frightened family" — a family operating a trade cart breaks
     // the fiction. Names follow the type now.
@@ -3540,7 +3535,17 @@
       if (!s) { vis.pendingConfront = null; return true; }
       return this.resolveConfront(vis, s, how);
     } else if (how === 'invite' && (vis.type === 'fleeing' || vis.type === 'curious')) {
-      this.say(`${this.capFirst(vis.name)} ${vis.type === 'fleeing' ? 'cries — relief, mostly' : 'grins wide'}. Haven grows by one.`);
+      // PEOPLE ARE FINITE (Steve 2026-11-17): a visitor belongs to another
+      // village. Staying means leaving it, and a village that cannot spare
+      // anyone keeps them.
+      const mig = this.takeMigrant ? this.takeMigrant(vis.fromVillage || null, vis.name) : { ok: false };
+      if (!mig.ok) {
+        this.say(`${this.capFirst(vis.name)} shakes their head. "My people need every pair of hands they've got. I can't stay."`);
+        v.visitors = (v.visitors || []).filter(x => x.id !== visitorId);
+        return true;
+      }
+      vis.fromVillage = mig.id;
+      this.say(`${this.capFirst(vis.name)} ${vis.type === 'fleeing' ? 'cries — relief, mostly' : 'grins wide'}. They leave ${mig.name} for good. Haven grows by one.`);
       // they join the roster as a background survivor
       const nid = 'visjoin_' + vis.day;
       v.roster = v.roster || []; v.roster.push(nid);

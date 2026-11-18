@@ -101,9 +101,17 @@ const BASELINE = {
   // VISIT 1 -> 4, HAUL 0 -> 1; entries 47 -> 55, trustedOpen 3 -> 7,
   // maxTrust 86 -> 100. Bisected: with pressure.abundance removed the old
   // baseline passes. Measured twice, identical. Tolerance stays ±25%.
-  entries: 55,
+  // Re-pinned 2026-11-17 (people are finite, membership.js takeMigrant, on
+  // purpose: Steve "People are finite. They must come from another
+  // village."): newcomers now leave a real village and the thin-village
+  // auto-recruit is gone, so Haven's 30-day roster differs and HAUL 1 -> 0
+  // (the only kind outside ±25%), WATER 217 -> 230, EAT 35 -> 29, SEEK
+  // 16 -> 17, HUNT 0 -> 1, VISIT 4 -> 1; entries 55 -> 57, trustedOpen 7,
+  // maxTrust 100 -> 87. Bisected: the unchanged tree (5ce0bfdc2) gives HAUL 1
+  // and passes. Measured twice, identical. Tolerance stays ±25%.
+  entries: 57,
   trustedOpen: 7,
-  kinds: { LEAVE: 2, WATER: 217, EAT: 35, VISIT: 4, FORAGE: 0, SEEK: 16, HUNT: 0, HAUL: 1 },
+  kinds: { LEAVE: 2, WATER: 230, EAT: 29, VISIT: 1, FORAGE: 0, SEEK: 17, HUNT: 1, HAUL: 0 },
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];
 const TOLERANCE = 0.25; // ±25% of baseline count; zero-baseline allows +2 absolute

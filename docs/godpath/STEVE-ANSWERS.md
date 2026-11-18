@@ -581,3 +581,19 @@ Steve, verbatim (chat, 2026-11-17), answering Q17-Q19:
   Death (Phoenix + Second Wind) counts for whoever holds Phoenix that way;
   there is no separate Phoenix card to draft.
 - 2-3 gods in one village, the player included, is fine.
+
+## 2026-11-17 — people are finite
+
+Asked whether Haven should be roughly its 12 starting people plus a handful
+who join over the run (the sims showed 27-93 newcomers a run replacing
+10-97 deaths). Steve, verbatim (chat, 2026-11-17):
+
+> "Yes build as you say. People are finite. They must come from another
+> village."
+
+### What follows directly
+
+- No one appears from nowhere: every newcomer to Haven is a real person who
+  lived in another village and leaves it to come.
+- Newcomers are rare and earned; there is no automatic top-up.
+- A death is a lasting loss to the village.
