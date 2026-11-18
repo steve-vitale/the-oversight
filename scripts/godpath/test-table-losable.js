@@ -39,6 +39,12 @@ const competent = require('../policies/competent');
     if (o.wave) { const top = (G.data.monsters || []).find(m => (m.wave | 0) === (o.wave | 0)); const ks = Object.keys(faced); if (top && !(top.id in faced) && ks.length) delete faced[ks[ks.length - 1]]; if (top) faced[top.id] = o.wave | 0; }
     if (o.synergies) s.activeSynergies = ((G.data.synergies || []).map(x => x && x.id).filter(Boolean)).slice(0, o.synergies | 0);
     if (o.abilities) { K.openSlots(G, 6); s.abilities = []; (G.data.abilities || []).filter(a => a && a.id && !(G.isSkillLane && G.isSkillLane(a.id))).slice(0, o.abilities | 0).forEach(a => K.giveAbility(G, a.id, { force: true })); }
+    // WHAT THE BUILD DID (design change on purpose, 2026-11-17: the price
+    // reads late-war kills, synergies discovered and practice). Late kills
+    // carry no killer, so the veteran count above is untouched.
+    if (o.lateKills) for (let i = 0; i < (o.lateKills | 0); i++) G.state.waveKillLog.push({ by: null, w: 5, mid: monsterIds[i % monsterIds.length], day: 85 });
+    if (o.discovered) s.synergies = ((G.data.synergies || []).map(x => x && x.id).filter(Boolean)).slice(0, o.discovered | 0);
+    if (o.practice) (s.abilities || []).forEach((a, i) => { a.level = 1 + Math.min(2, Math.floor((o.practice | 0) / Math.max(1, s.abilities.length)) + (i < ((o.practice | 0) % Math.max(1, s.abilities.length)) ? 1 : 0)); });
     pg.table = {};
     G.endingKeyLock();
     G.tableState().phase = 'paths';
@@ -53,7 +59,7 @@ const competent = require('../policies/competent');
     for (const p of picks) { if (state().phase !== 'challenge') break; G.chooseTableOption('beat:' + p); }
     return state();
   }
-  const STRONG = { bearers: 0, people: 12, veterans: 3, monsters: 40, wave: 5, abilities: 6, synergies: 6 };
+  const STRONG = { bearers: 0, people: 12, veterans: 3, monsters: 40, wave: 5, abilities: 6, synergies: 6, lateKills: 6, discovered: 12, practice: 4 };
   const LIMPING = { bearers: 5, people: 4, veterans: 0, monsters: 12 };
   const BOLD = ['kill', 'lean', 'keep']; // the same answers for both runs
 
@@ -150,8 +156,10 @@ const competent = require('../policies/competent');
   try {
     for (const door of doors) for (const moral of (door === 'relay' ? ['light', 'grey', 'dark'] : ['light', 'dark'])) {
       const results = {};
-      for (const [name, facts] of [['strong', { standing: 95, seat: door === 'indispensable' ? 2 : 1, bearers: 0, people: 12, veterans: 3, keepsake: 3, monsters: 40, ladder: 90, bond: 3, promises: 5, exposures: 10, shared: 80, defiance: 9, wave: 5, synergies: 6, abilities: 6 }],
-        ['limping', { standing: 55, seat: door === 'indispensable' ? 2 : 1, bearers: 5, people: 4, veterans: 0, keepsake: 0, monsters: 12, ladder: 30, bond: 0, promises: 0, exposures: 3, shared: 5, defiance: 4, wave: 3, synergies: 0, abilities: 1 }]]) {
+      for (const [name, facts] of [['strong', { standing: 95, seat: door === 'indispensable' ? 2 : 1, bearers: 0, people: 12, veterans: 3, keepsake: 3, monsters: 40, ladder: 90, bond: 3, promises: 5, exposures: 10, shared: 80, defiance: 9, wave: 5, synergies: 6, abilities: 6, lateKills: 6, discovered: 12, practice: 4 }],
+        ['limping', { standing: 55, seat: door === 'indispensable' ? 2 : 1, bearers: 5, people: 4, veterans: 0, keepsake: 0, monsters: 12, ladder: 30, bond: 0, promises: 0, exposures: 3, shared: 5, defiance: 4, wave: 3, synergies: 0, abilities: 1, lateKills: 0, discovered: 0, practice: 0 }]]) {
+        // (lateKills/discovered/practice: design change on purpose 2026-11-17,
+        // the price reads what the build did.)
         scene({ seat: door === 'indispensable' ? 'full' : 'lesser' });
         try { const vv = G.state.village; vv.pantry = vv.pantry || []; vv.pantry.push({ name: 'stores', kcalEach: 60000, units: 1, spoilDay: 999 }); } catch (e) { console.warn('pantry', e.message); }
         G.tableRunFacts = function () { return Object.assign({ weakened: 0 }, facts); };

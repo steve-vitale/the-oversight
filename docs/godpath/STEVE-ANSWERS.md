@@ -622,3 +622,23 @@ Asked which cause of the 88% win rate to fix first ((1) the war rarely
 threatens Haven; (2) the Table's price mostly measures time survived),
 Steve picked "Both, war first" (option wording mine): make the war
 dangerous, measure it, then rework what the Table prices.
+
+## 2026-11-18 — war is a possibility; newcomers have many roads
+
+Steve, verbatim (chat, 2026-11-18), on the grudge raids and the rout:
+
+> "I don't want war to always happen. It's a possibility depending on the
+> neighboring villages that spawn and the people that spawn in them."
+
+> "New Villagers can also be nomads or people looking for their family etc.
+> or if a village nearby is about to collapse they might combine with yours
+> or vice versa"
+
+### What follows directly
+
+- Conflict with a neighbour depends on who that village and its people are;
+  some neighbours never go to war.
+- Newcomers are not only leavers from villages: nomads and people looking
+  for their family also come.
+- A village about to collapse may merge into Haven, and Haven about to
+  collapse may merge into a neighbour.

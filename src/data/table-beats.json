@@ -28,12 +28,13 @@
       { "fact": "seat", "bands": [[2,2],[0,0]], "say": "a full seat" },
       { "fact": "bearers", "bands": [[10,-5],[8,-4],[6,-3],[4,-2],[2,-1],[1,0],[0,1]], "say": "{have} bearers lost on the way" },
       { "fact": "people", "bands": [[10,1],[7,0],[5,-1],[0,-2]], "say": "{have} people left in Haven" },
-      { "fact": "wave", "bands": [[6,4],[5,3],[4,0],[3,-2],[0,-4]], "say": "the war reached wave {have}" },
+      { "fact": "lateKills", "bands": [[10,3],[6,2],[3,1],[1,0],[0,-3]], "say": "{have} late-war kills (wave 5 counts double)" },
       { "fact": "veterans", "bands": [[4,3],[2,1],[1,0],[0,-3]], "say": "{have} living veterans" },
-      { "fact": "synergies", "bands": [[9,2],[6,1],[3,0],[0,-2]], "say": "{have} synergies in play" },
-      { "fact": "abilities", "bands": [[6,1],[3,0],[0,-1]], "say": "{have} abilities held" },
+      { "fact": "discovered", "bands": [[16,2],[11,1],[7,0],[0,-2]], "say": "{have} synergies discovered" },
+      { "fact": "practice", "bands": [[6,2],[3,1],[1,0],[0,-1]], "say": "{have} ability levels earned by practice" },
       { "fact": "keepsake", "bands": [[3,1],[2,0],[0,-1]], "say": "keepsake level {have}" }
     ],
+    "_build2": "WHAT THE BUILD DID (Steve 2026-11-17, picked \"Both, war first\"): wave (highest wave faced), synergies (in play) and abilities (held) filled with time; at the door nearly every run had wave 5, 6 abilities and 6+ synergies (evidence/2026-11-17/war-comes-home). Replaced by lateKills (wave-4 kills, wave-5 kills double, by Haven's people), discovered (synergies found by use) and practice (ability levels above 1). The old facts are still read for the door reads.",
     "barAdd": 5
   },
   "paths": {

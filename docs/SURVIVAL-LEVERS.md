@@ -2101,3 +2101,13 @@ defenders at home: scatterChance 0.4 each, pantryTake 0.3). Measured in
 `evidence/2026-11-17/war-comes-home/README.md` (reference, 64 matched
 seeds): won 56 -> 56, 5.3 routs a run, 0.9 people scattered, 66k kcal
 sacked. No holdout round.
+
+## The Table prices what the build did (2026-11-18)
+
+Steve 2026-11-17 picked "Both, war first" (second half). Levers:
+`table-beats.json price.terms` replace wave / synergies / abilities with
+`lateKills` (10:+3, 6:+2, 3:+1, 1:0, else -3), `discovered` (16:+2, 11:+1,
+7:0, else -2), `practice` (6:+2, 3:+1, 1:0, else -1); `barAdd` 5 unchanged.
+Measured in `evidence/2026-11-18/price-what-the-build-did/README.md`
+(reference): won 37/64 matched and 37/64 holdout (58%), doors lost 16/20,
+mean ended run 101/97 days.

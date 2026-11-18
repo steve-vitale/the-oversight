@@ -814,7 +814,7 @@
     // tableRunFacts: what the Table reads off the run. Plain numbers, each
     // guarded; a failed read is 0 and is reported, never guessed upward.
     tableRunFacts(pathId) {
-      const f = { standing: 0, seat: 0, bearers: 0, people: 0, veterans: 0, keepsake: 0, monsters: 0, ladder: 0, bond: 0, promises: 0, exposures: 0, shared: 0, defiance: 0, weakened: 0, wave: 0, synergies: 0, abilities: 0 };
+      const f = { standing: 0, seat: 0, bearers: 0, people: 0, veterans: 0, keepsake: 0, monsters: 0, ladder: 0, bond: 0, promises: 0, exposures: 0, shared: 0, defiance: 0, weakened: 0, wave: 0, synergies: 0, abilities: 0, lateKills: 0, discovered: 0, practice: 0 };
       const rd = (k, fn) => { try { const v = fn.call(this); f[k] = (typeof v === 'number' && isFinite(v)) ? Math.round(v) : 0; } catch (e) { console.warn('table fact ' + k, e && e.message); } };
       rd('seat', () => ({ none: 0, lesser: 1, full: 2 })[this.tableSeat().seat] || 0);
       rd('bearers', () => (this.lineage() || []).filter(e => e && e.outcome !== 'table').length);
@@ -837,6 +837,16 @@
       rd('wave', () => Object.values(((typeof this.deedState === 'function' ? this.deedState() : {}) || {}).wavesFaced || {}).reduce((m, w) => Math.max(m, w | 0), 0));
       rd('synergies', () => ((((this.state || {}).scholar || {}).activeSynergies) || []).length);
       rd('abilities', () => ((((this.state || {}).scholar || {}).abilities) || []).length);
+      // WHAT THE BUILD DID (Steve 2026-11-17, picked "Both, war first": the
+      // Table reads what the build actually does, not counts that fill up
+      // with time). At the door nearly every run had faced wave 5, held 6
+      // abilities and had 6+ synergies active (evidence/2026-11-17/
+      // war-comes-home). These read play instead: late-war monsters killed
+      // by Haven's people (wave 5 counts double), synergies discovered by
+      // use, and ability levels earned by practice (levels above 1).
+      rd('lateKills', () => ((this.state || {}).waveKillLog || []).reduce((n, e) => n + (((e && e.w) | 0) >= 5 ? 2 : (((e && e.w) | 0) >= 4 ? 1 : 0)), 0));
+      rd('discovered', () => ((((this.state || {}).scholar || {}).synergies) || []).length);
+      rd('practice', () => ((((this.state || {}).scholar || {}).abilities) || []).reduce((n, a) => n + Math.max(0, ((a && a.level) | 0) - 1), 0));
       if (pathId) rd('standing', () => { const p = (this.tableEarnedPaths() || []).find(x => x.id === pathId); return p && p.earned ? p.strength : 0; });
       return f;
     },

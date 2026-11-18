@@ -48,10 +48,15 @@ const K = require('./lib'), T = K.reporter('table-early-and-tiers');
   const pid = 'beloved';
   const facts0 = G.tableRunFacts(pid);
   const withFacts = (over) => { const _f = G.tableRunFacts; G.tableRunFacts = function (p) { return Object.assign({}, _f.call(this, p), over); }; const o = G.tablePrice(pid).open; G.tableRunFacts = _f; return o; };
-  const weak = withFacts({ wave: 3, veterans: 0, synergies: 0, abilities: 1, keepsake: 1 });
-  const strong = withFacts({ wave: 5, veterans: 4, synergies: 6, abilities: 6, keepsake: 3 });
+  // DESIGN CHANGE ON PURPOSE (Steve 2026-11-17, "Both, war first": the Table
+  // reads what the build did). The price reads lateKills, discovered and
+  // practice in place of wave faced, synergies in play and abilities held.
+  const weak = withFacts({ lateKills: 0, veterans: 0, discovered: 2, practice: 0, keepsake: 1 });
+  const strong = withFacts({ lateKills: 12, veterans: 4, discovered: 16, practice: 6, keepsake: 3 });
   T.ok('an incredible build opens the door far higher than a thin one', strong - weak >= 12, `weak ${weak} strong ${strong}`);
-  T.ok('the run facts include wave, synergies and abilities', ['wave', 'synergies', 'abilities'].every(k => k in facts0), JSON.stringify(facts0));
+  T.ok('the run facts include what the build did', ['lateKills', 'discovered', 'practice'].every(k => k in facts0), JSON.stringify(facts0));
+  const filled = withFacts({ wave: 5, synergies: 9, abilities: 6, lateKills: 0, discovered: 2, practice: 0, veterans: 0, keepsake: 1 });
+  T.ok('CONTROL: wave 5 faced, 6 abilities held and 9 synergies in play buy nothing on their own', filled === weak, `filled ${filled} weak ${weak}`);
   const add = G.data.tableBeats.price.barAdd;
   const TS0 = G.tableState(); const keep0 = { path: TS0.path, opening: TS0.opening, branch: TS0.branch };
   TS0.path = pid; TS0.branch = 'light'; TS0.opening = { path: pid, open: 0, terms: [] };
