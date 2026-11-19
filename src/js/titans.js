@@ -538,7 +538,8 @@
     var trustedOpinion = cfg.trustedOpinion == null ? 10 : cfg.trustedOpinion;
     var trustedBlades = cfg.trustedBlades || 6;
     var baseBlades = cfg.baseBlades || 2;
-    var need = def.minAllies || 10;
+    // A wounded titan needs fewer blades (roads.js titanNeed).
+    var need = (typeof Game.titanNeed === 'function' ? Game.titanNeed(titanId) : null) || def.minAllies || 10;
     var out = { titanId: titanId, need: need, links: [], alliesProj: 0,
       havenProj: null, havenValid: 0, volunteers: 0, total: null,
       naiveTotal: 0, ready: false, generatedNow: [], errors: [] };
@@ -550,8 +551,11 @@
         var trust = link.trust || 0;
         var opinion = (ov && ov.opinion) || 0;
         var arrears = link.arrears || 0;
-        var wouldRefuse = trust < 25 || opinion < -10 || arrears > 0;
-        var quota = trust >= trustedAt && opinion >= trustedOpinion ? trustedBlades : baseBlades;
+        // THE ROADS (roads.js): a yoked village sends its levy whatever it
+        // thinks of Haven; a realm at national musters as a realm.
+        var levy = typeof Game.titanLevyFor === 'function' ? Game.titanLevyFor(link) : 0;
+        var wouldRefuse = levy ? false : (trust < 25 || opinion < -10 || arrears > 0);
+        var quota = levy || ((trust >= trustedAt && opinion >= trustedOpinion ? trustedBlades : baseBlades) * (typeof Game.titanRealmQuotaMult === 'function' ? Game.titanRealmQuotaMult(link) : 1));
         var already = muster ? muster.allies.filter(function (a) { return a.villageId === vid; }).length : 0;
         // Pre-generation snapshot count (the undercounting number).
         var snapFree = 0;
@@ -753,8 +757,10 @@
       var nm = (ov && ov.name) || 'them';
       var trust = link.trust || 0;
       var opinion = (ov && ov.opinion) || 0;
-      // refusal: fear, hatred, arrears, recent grief — said aloud with reasons
-      if (trust < 25 || opinion < -10 || (link.arrears || 0) > 0) {
+      var levy = typeof Game.titanLevyFor === 'function' ? Game.titanLevyFor(link) : 0;
+      // refusal: fear, hatred, arrears, recent grief — said aloud with reasons.
+      // A yoked village has no say (roads.js levy).
+      if (!levy && (trust < 25 || opinion < -10 || (link.arrears || 0) > 0)) {
         var why = trust < 25 ? 'they do not trust this coalition with their people' :
           opinion < -10 ? 'old blood between you' : 'debts unpaid between you';
         link.trust = Math.max(0, trust - 8);
@@ -762,8 +768,8 @@
         return;
       }
       var cfg = (Game.data.titans || {})._coalition || {};
-      var quota = trust >= (cfg.trustedAt || 70) && opinion >= (cfg.trustedOpinion == null ? 10 : cfg.trustedOpinion)
-        ? (cfg.trustedBlades || 6) : (cfg.baseBlades || 2);
+      var quota = levy || ((trust >= (cfg.trustedAt || 70) && opinion >= (cfg.trustedOpinion == null ? 10 : cfg.trustedOpinion)
+        ? (cfg.trustedBlades || 6) : (cfg.baseBlades || 2)) * (typeof Game.titanRealmQuotaMult === 'function' ? Game.titanRealmQuotaMult(link) : 1));
       var already = muster.allies.filter(function (a) { return a.villageId === vid; }).length;
       if (already >= quota) { Game.say('— ' + nm + '\u2019s volunteers already march. No new blades join.'); return; }
       var faces = titanAlliedFaces(vid, quota - already, committed);
@@ -772,10 +778,17 @@
         return;
       }
       faces.forEach(function (f) {
-        muster.allies.push({ villageId: vid, vid: f.id, name: f.name, hp: f.hp, outfitted: [], gearValue: 0 });
+        muster.allies.push({ villageId: vid, vid: f.id, name: f.name, hp: f.hp, outfitted: [], gearValue: 0, levy: !!levy });
         committed[vid + ':' + f.id] = true;
       });
       answered++;
+      if (levy) {
+        var LV = ((Game.data && Game.data.roads) || {}).levy || {};
+        link.trust = Math.max(0, trust + (LV.trust | 0));
+        try { if (Game._nudgeOpinion) Game._nudgeOpinion(vid, LV.opinion | 0, 'titan-levy'); } catch (e) { console.warn('titan levy opinion', e); }
+        Game.say('— ' + nm + ' is under Haven’s yoke and sends its levy: ' + faces.map(function (f) { return f.name; }).join(' and ') + '. They march because they must. (trust ' + (LV.trust | 0) + ', opinion ' + (LV.opinion | 0) + ': a levied blade may turn.)');
+        return;
+      }
       Game.say('— ' + nm + ' answers! ' + faces.map(function (f) { return f.name; }).join(' and ') + ' will march. (trust holds — they are counting on you.)');
       if (quota === (cfg.baseBlades || 2)) Game.say('Closer bonds with ' + nm + ' could bring more volunteers. For now, these are the people they can spare.');
     });
@@ -905,7 +918,7 @@
     cands.forEach(function (id) { muster.haven.push({ vid: id }); });
     v.titanCommitted = v.titanCommitted || {};
     cands.forEach(function (id) { v.titanCommitted[id] = titanId; });
-    Game.say('\uD83D\uDEE1\uFE0F Haven commits its own: ' + names + ' march' + (cands.length === 1 ? 'es' : '') + ' with the muster. Not loaned. Not asked-for. Ours. The coalition counts ' + (muster.allies.length + muster.haven.length) + ' blades against ' + def.title + ' — it needs ' + def.minAllies + '.');
+    Game.say('\uD83D\uDEE1\uFE0F Haven commits its own: ' + names + ' march' + (cands.length === 1 ? 'es' : '') + ' with the muster. Not loaned. Not asked-for. Ours. The coalition counts ' + (muster.allies.length + muster.haven.length) + ' blades against ' + def.title + ' — it needs ' + ((typeof Game.titanNeed === 'function' ? Game.titanNeed(titanId) : null) || def.minAllies) + '.');
     try { if (Game.recordMoment) Game.recordMoment('Haven committed its own blades against ' + def.title + ': ' + names + '.'); } catch (e) {}
     try { if (Game.ledgerAdd) Game.ledgerAdd('titan', 'commit-own:' + titanId + ':' + cands.length); } catch (e) {}
     try { if (Game.save) Game.save(); } catch (e) {}
@@ -960,6 +973,20 @@
             hint: 'Your spare weapons and armour go to the fire sending the most blades \u2014 for good. Heavier blades; and armed allies are tempted allies.'
           });
         }
+        // THE CHAOS ROAD (roads.js baitTitan): lead it through a rival's
+        // land. The rival bleeds; the wounded titan needs fewer blades.
+        try {
+          if (typeof Game.baitTargets === 'function' && titanMonsterPresent(tid) && !networkStarted) {
+            Game.baitTargets(tid).slice(0, 3).forEach(function (vid) {
+              var ovb = Game._otherVillage ? Game._otherVillage(vid) : null;
+              acts.push({
+                id: 'titan:bait:' + tid + ':' + vid,
+                label: '🌋 Lead it through ' + ((ovb && ovb.name) || 'them'),
+                hint: 'Someone from Haven runs ahead of ' + def.title + ' and leads it through their land. They bleed for it; the titan comes out wounded and needs fewer blades. The runner may die. They will never forgive it.'
+              });
+            });
+          }
+        } catch (e) { console.warn('[titans] bait actions', e && e.message); }
         if (muster) {
           acts.push({
             id: 'titan:standdown:' + tid,
@@ -997,6 +1024,8 @@
   }
 
   function titanSelfDo(id) {
+    var bm = /^titan:bait:([^:]+):(.+)$/.exec(id || '');
+    if (bm) return typeof Game.baitTitan === 'function' ? Game.baitTitan(bm[1], bm[2]) : null;
     var m = /^titan:(council|call|commit|reinforce|standdown|outfit):(.+)$/.exec(id || '');
     if (!m) return null;
     if (m[1] === 'outfit') {
@@ -1316,7 +1345,7 @@
     // the player's own commitment moves the hard gate. The coalition is
     // still mostly the many (cap 3 ours), never a solo with extra steps.
     var alive = titanUniqueAllies(muster).length + new Set(titanHavenBlades(muster).map(function (h) { return h.vid; })).size;
-    return alive >= def.minAllies;
+    return alive >= ((typeof Game.titanNeed === 'function' ? Game.titanNeed(titanId) : null) || def.minAllies);
   }
 
   // ---------- combat integration ----------
@@ -1356,8 +1385,9 @@
           var def = titanDefs()[titanId];
           var have = 0;
           try { have = (titanState().musters[titanId] || { allies: [] }).allies.length; } catch (e) {}
-          Game.say('⛔ ' + def.title + ' does not notice you the way prey notices a hunter. It notices you the way weather notices a field. You cannot face this alone — sound the call, muster ' + def.minAllies + ' allied blades (you have ' + have + '). This is not courage. This is arithmetic.');
-          titanRecordOutcome(titanId, 'refused', { gate: 'muster', have: have, need: def.minAllies });
+          var needNow = (typeof Game.titanNeed === 'function' ? Game.titanNeed(titanId) : null) || def.minAllies;
+          Game.say('⛔ ' + def.title + ' does not notice you the way prey notices a hunter. It notices you the way weather notices a field. You cannot face this alone — sound the call, muster ' + needNow + ' allied blades (you have ' + have + '). This is not courage. This is arithmetic.');
+          titanRecordOutcome(titanId, 'refused', { gate: 'muster', have: have, need: needNow });
           return null;
         }
         // mark the fight so tbEnd can resolve it
@@ -1597,9 +1627,10 @@
     try { if (Game.ledgerAdd) Game.ledgerAdd('titan', 'slew:' + titanId); } catch (e) {}
     try { if (Game.recordMoment) Game.recordMoment(def.title + ' slain by the coalition.'); } catch (e) {}
     try {
-      if (Game.state) {
-        Game.state.viewership = (Game.state.viewership || 0) + 10;
-      }
+      // The old write went to state.viewership, which nothing reads;
+      // Haven's audience lives on state.village.viewership (ledger.js).
+      var vv = Game.state && Game.state.village;
+      if (vv) vv.viewership = (vv.viewership == null && Game.havenViewership ? Game.havenViewership() : (vv.viewership || 0)) + 10;
     } catch (e) {}
     Game.sysSay('"UNBELIEVABLE! ' + def.title + ' — SLAIN! The ratings are HISTORIC! The sponsors are weeping! WE are weeping! (We do not weep. Moving on!)"');
     // relic drop: apex-tier, LOW rate, on its own terms. Never a fountain.

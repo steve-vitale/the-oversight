@@ -85,7 +85,43 @@ function collect(Game) {
   read('villagersAlive',() => (Game.npcIds ? Game.npcIds().length : null));
   read('havenTier', () => (Game.havenTier ? Game.havenTier() : null));
   read('raidStats', () => { const r = ((Game.state || {}).village || {}).raidStats; return r ? Object.assign({}, r) : null; });
+  // THE ROADS (Steve 2026-11-19: "What aren't we measuring that we should
+  // be?"): which road the run took, the rung it reached, and when.
+  read('road', () => (Game.havenRoads ? Game.havenRoads().lead : null));
+  read('scaleRank', () => (Game.scaleRank ? Game.scaleRank() : null));
+  read('regionalBy', () => (Game.roadsState ? (Game.roadsState().regionalBy || (Game.state.networkLive ? 'bond' : null)) : null));
+  read('nationalBy', () => (Game.roadsState ? (Game.roadsState().nationalBy || (Game.state.nationalLive ? 'realm' : null)) : null));
+  read('regionalDay', () => (Game.state.networkLive ? (Game.state.networkLiveDay || 0) : null));
+  read('nationalDay', () => (Game.state.nationalFirstDay != null ? Game.state.nationalFirstDay : null));
+  read('titansSlain', () => Object.keys(((Game.state.titans || {}).slain) || {}).filter(k => Game.state.titans.slain[k]));
+  // Played, not held: the observer counts (scorecard child, observeRun).
+  read('observed', () => { const o = OBSERVED.get(Game); return o ? JSON.parse(JSON.stringify(o)) : null; });
   return out;
+}
+
+// observeRun(Game): counts what the player DID, without changing it: every
+// ability use (Game.useAbility) and every choice-beat pick (tele
+// 'challenge_beat': was it a build-reading option?). Calls straight through;
+// keeps its counts outside the game state (no save, no RNG).
+const OBSERVED = new WeakMap();
+function observeRun(Game) {
+  if (!Game || OBSERVED.has(Game)) return;
+  const o = { abilityUses: 0, abilitiesUsed: {}, beats: 0, beatsGated: 0, beatKinds: {} };
+  OBSERVED.set(Game, o);
+  const ua = Game.useAbility;
+  if (typeof ua === 'function') Game.useAbility = function (id) {
+    const r = ua.apply(this, arguments);
+    if (r && r.ok !== false) { o.abilityUses++; o.abilitiesUsed[id] = (o.abilitiesUsed[id] || 0) + 1; }
+    return r;
+  };
+  const tl = Game.tele;
+  if (typeof tl === 'function') Game.tele = function (type, data) {
+    if (type === 'challenge_beat') {
+      o.beats++; if (data && data.gated) o.beatsGated++;
+      const k = (data && data.kind) || '?'; o.beatKinds[k] = (o.beatKinds[k] || 0) + 1;
+    }
+    return tl.apply(this, arguments);
+  };
 }
 
 // summarize(rows): pure. rows are sweep rows carrying row.extra from collect.
@@ -164,6 +200,19 @@ function summarize(rows) {
     abilitiesHeldPerRun: mean('abilities'),
     wave5Reached: rows.filter(r => (r.waveReach || 0) >= 5).length,
     readErrors: rows.reduce((t, r) => t + (((r.extra || {}).errors) || []).length, 0),
+    // Context rows (not targets): the roads, and what was played, not held.
+    roads: count(rows, 'road'),
+    roadWins: count(wins, 'road'),
+    ranks: count(rows, 'scaleRank'),
+    regionalBy: count(rows, 'regionalBy'),
+    nationalBy: count(rows, 'nationalBy'),
+    regionalDayMedian: pctl(rows.map(r => (r.extra || {}).regionalDay).filter(v => typeof v === 'number').sort((a, b) => a - b), 0.5),
+    nationalDayMedian: pctl(rows.map(r => (r.extra || {}).nationalDay).filter(v => typeof v === 'number').sort((a, b) => a - b), 0.5),
+    titanKills: rows.reduce((t, r) => t + (((r.extra || {}).titansSlain) || []).length, 0),
+    abilityUsesPerRun: avg(rows.map(r => ((r.extra || {}).observed || {}).abilityUses).filter(v => typeof v === 'number')),
+    abilitiesUsedPerRun: avg(rows.map(r => ((r.extra || {}).observed || {}).abilitiesUsed).filter(Boolean).map(m => Object.keys(m).length)),
+    beatsPerRun: avg(rows.map(r => ((r.extra || {}).observed || {}).beats).filter(v => typeof v === 'number')),
+    beatsGatedShare: (() => { const b = rows.reduce((t, r) => t + ((((r.extra || {}).observed) || {}).beats || 0), 0); const g = rows.reduce((t, r) => t + ((((r.extra || {}).observed) || {}).beatsGated || 0), 0); return b ? g / b : null; })(),
   };
   const verdicts = {};
   for (const [id, t] of Object.entries(TARGETS)) {
@@ -197,12 +246,21 @@ function render(policy, sum) {
       : isPct ? '≥ ' + pct(t.min) : '≥ ' + t.min;
     lines.push(`  ${sum.verdicts[id].toUpperCase().padEnd(7)} ${t.label}: ${shown} (target ${want})`);
   }
+  lines.push(`  CONTEXT roads ${JSON.stringify(m.roads)}, wins by road ${JSON.stringify(m.roadWins)}; rank reached ${JSON.stringify(m.ranks)}; regional by ${JSON.stringify(m.regionalBy)} (median day ${m.regionalDayMedian}), national by ${JSON.stringify(m.nationalBy)} (median day ${m.nationalDayMedian}); titans slain ${m.titanKills}`);
+  lines.push(`  CONTEXT played, not held: ability uses per run ${num(m.abilityUsesPerRun)}, distinct abilities used ${num(m.abilitiesUsedPerRun)} (held ${num(m.abilitiesHeldPerRun)}); choice beats per run ${num(m.beatsPerRun)}, build-reading picks ${pct(m.beatsGatedShare)}`);
   if (m.readErrors) lines.push(`  ${m.readErrors} end-state reads failed; see rows[].extra.errors`);
   return lines.join('\n');
 }
 
 async function child(seeds, policies, days, outFile) {
-  const { runComparison } = require('./sweep-compare');
+  const { runComparison, POLICY_REGISTRY } = require('./sweep-compare');
+  for (const pid of policies) {
+    const P = POLICY_REGISTRY[pid];
+    if (!P || P._scorecardObserved) continue;
+    const setup0 = P.setup;
+    P.setup = function (Game) { observeRun(Game); return setup0 ? setup0.apply(this, arguments) : undefined; };
+    P._scorecardObserved = true;
+  }
   const rep = await runComparison({ label: 'scorecard', seeds, policies, days, extraMetrics: (Game) => collect(Game) });
   fs.writeFileSync(outFile, JSON.stringify(rep.runs));
 }
@@ -243,5 +301,5 @@ async function main() {
   process.exitCode = failures.length ? 1 : 0;
 }
 
-module.exports = { TARGETS, parseSeeds, collect, summarize, render };
+module.exports = { TARGETS, parseSeeds, collect, summarize, render, observeRun };
 if (require.main === module) main().catch(e => { console.error(e); process.exitCode = 1; });

@@ -200,6 +200,103 @@
           "say": { "light": ["You show it, slowly, the way you'd show a child to bank a fire. The overlay's weather turns warm. It is learning a human thing."], "dark": ["You push your pattern into the wires until they hum in your rhythm. It works. Something human goes out with it, and does not come back."], "grey": ["You show it half, and keep half. The System notices the half you kept, and respects it, which is new."] }
         }
       }
+    },
+    "storm": {
+      "beat": 1,
+      "main": "awe",
+      "bar": {
+        "light": 9,
+        "dark": 10
+      },
+      "barFail": "the table watched the smoke and decided it had seen bigger fires",
+      "reads": [
+        {
+          "id": "names",
+          "beat": 0,
+          "need": {
+            "fact": "victims",
+            "gte": 3
+          },
+          "label": "Name every fire you set, and who lived there.",
+          "effects": {
+            "awe": 2
+          },
+          "say": "You name them, one village at a time. It takes a while. The delegates stop pretending not to listen.",
+          "short": "you started naming the fires you set and ran out of names"
+        },
+        {
+          "id": "record",
+          "beat": 2,
+          "need": {
+            "fact": "chaos",
+            "gte": 6
+          },
+          "label": {
+            "light": "Read them the whole record of what you broke, and why.",
+            "dark": "Read them the whole record of what you broke, slowly."
+          },
+          "effects": {
+            "light": {
+              "awe": 2
+            },
+            "dark": {
+              "awe": 2,
+              "alarm": 1
+            }
+          },
+          "say": "The record is long. Every entry is a village that used to be organised and is not. The table does arithmetic about itself.",
+          "short": "you reached for the record of what you broke, and it was a thin file"
+        }
+      ],
+      "meter": "awe",
+      "stake": {
+        "light": {
+          "meter": "awe",
+          "gte": 4
+        },
+        "dark": {
+          "meter": "awe",
+          "gte": 4
+        }
+      },
+      "stakeFail": "you played your build before the table was afraid of you, and it laughed",
+      "limits": [
+        {
+          "meter": "alarm",
+          "gte": 5,
+          "fail": "the delegates closed ranks — every fire at the table agreed, at last, on one thing: you"
+        }
+      ],
+      "gain": {
+        "light": {
+          "awe": 2,
+          "alarm": -1
+        },
+        "dark": {
+          "awe": 3,
+          "alarm": 2
+        }
+      },
+      "options": {
+        "default": {
+          "label": {
+            "light": "Show them what your hands do when the order breaks.",
+            "dark": "Show them what your hands do once the order is gone."
+          },
+          "line": {
+            "light": "The table has the footage of the fires. It does not have you, here, choosing where the next one goes.",
+            "dark": "The table has the footage of the fires. It wants to see the match."
+          },
+          "say": {
+            "light": [
+              "You show them the thing your hands learned, in the middle of the noise, and then you set it down. A storm that can stop is worse news than one that cannot."
+            ],
+            "dark": [
+              "You show them the thing your hands learned, and you let the room feel how much louder it gets when nothing holds it back. Nobody at the table breathes until you are done."
+            ]
+          }
+        }
+      }
     }
   }
 }

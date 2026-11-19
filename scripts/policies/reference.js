@@ -190,6 +190,8 @@
 //        strongest claim what the bearer knows, and shield them once.
 //    R61 never sow seed that takes over 120 days to first harvest (the
 //        sowing button prints the days; a 730-day crop never ripens in a run).
+//    R65 answer the national and global beats by the shape that staged them
+//        (they wait forever otherwise; no bot answered them before 2026-11-19).
 //
 // Deliberately NOT played (declared, not forgotten): raiding another village
 // and intimidating a villager (the reference player is a good-faith player;
@@ -293,6 +295,22 @@ function answerBeats(Game, ctx) {
   if (Game.over || inFight(Game)) return;
   const st = Game.state, pantry = pantryKcal(Game);
   const done = (k, how) => { bump(ctx, 'refBeats'); bumpMap(ctx, 'refBeatAnswers', k + ':' + how); };
+  // R65 THE RUNGS (2026-11-19). The national and global beats wait forever
+  // for an answer, and no bot gave one: the climb stalled at the court's
+  // door. Answered the way the screen reads, by the shape that staged it
+  // (ctx.refNationalAnswer lets a layered bot choose its own road).
+  if (st.pendingNational && has(Game, 'answerNationalChoice')) guard(ctx, 'national', () => {
+    const pn = st.pendingNational;
+    const pick = (typeof ctx.refNationalAnswer === 'function' && ctx.refNationalAnswer(Game, pn)) ||
+      ({ chaos: 'claim', lead: pantry >= 8000 ? 'feast' : 'cold', conquest: 'mercy', covenant: 'pact', trade: 'sign' }[pn.shape]) ||
+      (pantry >= 5000 ? 'swear' : 'serve');
+    const r = Game.answerNationalChoice(pick);
+    if (r != null) done('national', pn.shape + ':' + pick);
+  });
+  if (st.pendingGlobal && has(Game, 'answerGlobalChoice')) guard(ctx, 'global', () => {
+    const r = Game.answerGlobalChoice(pantry >= 9000 ? 'feast' : 'champion');
+    if (r != null) done('global', pantry >= 9000 ? 'feast' : 'champion');
+  });
   // R1
   if (st.pendingRaidDefense && has(Game, 'answerRaidDefense')) guard(ctx, 'raid', () => {
     const pr = st.pendingRaidDefense;

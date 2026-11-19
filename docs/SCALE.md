@@ -11,6 +11,28 @@ person; verbs never change. Transitions are never speedrunnable: deep relationsh
 take seasons, rival leaders have agendas, feeding a coalition scales hard, viewership
 gates System upgrades.
 
+## Three roads up every rung (2026-11-19)
+
+Steve 2026-11-19: "This is supposed to represent larger groups of organized
+efforts, either via cooperative, chaos, or domination at each larger level of
+stakes." / "Chaos must actually be a viable strategy- how does it get you to
+the table?"
+
+| Rung | Cooperation | Domination | Chaos (`src/js/roads.js`) |
+|---|---|---|---|
+| Regional | a bond 21 days old (the Regional Dawn) | a yoke 21 days old | the Storm Front: two neighbours broken by Haven, the first 21+ days ago |
+| National | the First Court, the Binding, the Council, the Charter | the Iron Court (three yoked) | the Broken Crown: a foreign realm broken, or two villages in disorder at once; holds only while the region stays broken |
+| Global | the Watchers (viewership 32+, a season after national) | same | same; the audience loves a fire that spreads |
+| Titans | trusted links send 6; at national a realm sends double | a yoke sends a 3-blade levy whatever it thinks, and resents it | lead the titan through rivals: it comes out wounded, and a wounded titan needs fewer blades |
+| The Table | the doors as before | the Feared and the dark branches | the Storm door (`table-storm.js`) |
+
+The chaos verbs:
+- **Plunder:** the war party's fourth answer. Strike and leave: spoils and captives, their stores burned, the village in disarray for a month.
+- **Set them against each other:** gifts and lies, 1,500 kcal. Feuding villages raid each other and not Haven. A feud inside one foreign realm breaks that realm.
+- **Lead it through them:** take a located titan through a rival's land.
+
+A village in disorder keeps the core set in roads.json disorder.keepFloor (4, the same as peace: lower values emptied the region and took the crown with it). Data: `src/data/roads.json`. Proof: `scripts/godpath/test-roads.js`. Bot: `scripts/policies/reference-chaos.js`.
+
 ## The four rungs
 
 ### 1. VILLAGE — one fire
@@ -265,6 +287,7 @@ Haven alone. No mechanics change. `scaleRank()` → `'village'`.
 
 ## Change log
 
+- 2026-11-19: the three roads (above). The chaos road climbs every rung and has its own Table door. Global now waits a season after national, per the 2026-10-11 ladder (it was unenforced). The reference bot answers the national and global beats (R65); before this no bot answered them.
 - 2026-10-11: scale pacing (Steve: "National is being hit way too quickly").
   1 season = 30 days pinned; ladder is one rung per season (VILLAGE 1–30,
   REGIONAL 31–60, NATIONAL 61–90, GLOBAL 91+). Polity links must be seasoned

@@ -21,6 +21,7 @@
 //   - podJackpotStage(via) -> stage the televised Jackpot
 //   - podJackpotChoose() -> the approach choice
 //   - podJackpotApproach(how) -> spin the wheel
+//   - podJackpotOdds(how) -> {chance, reads}: each spin leans on what the run built (showmanship, codex breadth, System bond)
 //   - podJackpotSpin(how) -> resolve win/loss
 //   - podJackpotWin(how) -> pods open live
 //   - podJackpotLoss(how) -> the quiet beat
@@ -284,9 +285,25 @@
     },
     // The Jackpot plays on the chance template: three beats, then the spin.
     // 15% win. The choices flavor the theater; the wheel decides.
+    // podJackpotOdds(how): THE SPIN READS THE RUN (2026-11-19; Steve:
+    // "contests are to be played, not as RNG"; the lead's reading of "Yes
+    // continue with all" on whether the build should move the wheel:
+    // [needs-eyes]). Each approach leans on one thing the run built:
+    // conviction on showmanship (playing to the cameras), finesse on what
+    // the village knows (codex breadth), ritual on the System bond (0-5).
+    // The base stays 15%; the lean adds up to 25 points.
+    podJackpotOdds(how) {
+      let lean = 0, reads = '';
+      try {
+        if (how === 'finesse') { lean = Math.min(0.25, ((Game.codexBreadth ? Game.codexBreadth() : 0) | 0) * 0.01); reads = 'what the village knows'; }
+        else if (how === 'ritual') { lean = Math.min(0.25, ((Game.sysBond ? Game.sysBond() : 0) | 0) * 0.05); reads = 'the System bond'; }
+        else { lean = Math.min(0.25, (((Game.ledger ? Game.ledger() : {}).showmanship) | 0) * 0.01); reads = 'showmanship'; }
+      } catch (e) { console.warn('[pods] jackpot odds', e && e.message); }
+      return { chance: 0.15 + lean, reads: reads };
+    },
     podJackpotSpin(how) {
       const winRoll = R();
-      const won = winRoll < 0.15;
+      const won = winRoll < this.podJackpotOdds(how).chance;
       if (won) return this.podJackpotWin(how);
       return this.podJackpotLoss(how);
     },

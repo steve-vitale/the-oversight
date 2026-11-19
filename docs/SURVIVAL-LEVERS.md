@@ -2169,3 +2169,26 @@ system issue if paths aren't being properly explored." Levers:
 Measured in `evidence/2026-11-18/census/README.md` "Round 2" (reference, 64
 matched seeds): won 45 -> 48 (75%), mean ended run 94 days. First titan kills
 (Herald, Nielsen). No holdout round. Above the 35-60% band.
+
+## The three roads: chaos, levies, realm musters, answered courts (2026-11-19)
+
+Steve 2026-11-19: "Chaos must actually be a viable strategy- how does it get
+you to the table?" Levers (`src/data/roads.json`, `src/js/roads.js`):
+- plunder: spoils 2,500-5,000, 1-2 of theirs dead, 60% of their stores burned, disarray 30 days;
+- feud: 1,500 kcal, 60% (+20% if trusted), 40 days, weekly raid 50%;
+- chaos regional: 2 villages broken, the first 21+ days ago;
+- chaos national: a realm broken, or 2 villages in disorder at once; holds 21 days past the last deed;
+- disorder core: 4;
+- bait: titan -35% max HP, floor 15%, 1-3 of theirs dead, 25% the runner dies;
+- titanNeed: proportional to titan health, floor 3;
+- levy: 3 blades, -5 trust, -10 opinion;
+- realm muster at national: x2;
+- global: a season after national.
+
+Reference bot R65 answers the national and global beats.
+
+Measured in `evidence/2026-11-19/roads/README.md` (64 matched seeds, no holdout):
+- reference: won 53/64 (83%), up from 48;
+- reference-chaos: won 54/64 (84%), 41 by the Storm door.
+
+Both are above the 35-60% band.

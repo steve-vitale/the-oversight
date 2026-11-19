@@ -1788,9 +1788,12 @@
         }
         if (pods && pods.jackpot && !pods.jackpot.resolved) {
           if (pods.jackpot.choosing) {
-            actions.push(['🎡 Spin with conviction', () => { Game.podJackpotApproach('conviction'); refresh(); }]);
-            actions.push(['🎡 Spin with finesse', () => { Game.podJackpotApproach('finesse'); refresh(); }]);
-            actions.push(['🎡 Close your eyes, then spin', () => { Game.podJackpotApproach('ritual'); refresh(); }]);
+            // The spin reads the run (pods.js podJackpotOdds): each button
+            // names what it leans on and how good the odds look.
+            const oddsWord = (how) => { try { const o = Game.podJackpotOdds(how); return ` (${o.reads}: ${o.chance >= 0.3 ? 'good' : o.chance >= 0.22 ? 'fair' : 'long'} odds)`; } catch (e) { console.warn('[app] jackpot odds', e); return ''; } };
+            actions.push(['🎡 Spin with conviction' + oddsWord('conviction'), () => { Game.podJackpotApproach('conviction'); refresh(); }]);
+            actions.push(['🎡 Spin with finesse' + oddsWord('finesse'), () => { Game.podJackpotApproach('finesse'); refresh(); }]);
+            actions.push(['🎡 Close your eyes, then spin' + oddsWord('ritual'), () => { Game.podJackpotApproach('ritual'); refresh(); }]);
           } else actions.push(['🎡 Step up to the wheel (THE JACKPOT — the pods)', () => { Game.podJackpotChoose(); refresh(); }]);
         }
       } catch (e) {}
@@ -17177,6 +17180,7 @@
     // Alliance: the understanding (regional audit 2026-10-09 — was engine-only).
     document.querySelectorAll('[data-ally-propose]').forEach(b => b.onclick = () => { Game.proposeAlliance(b.dataset.allyPropose); refresh(); });
     document.querySelectorAll('[data-aid-village]').forEach(b => b.onclick = () => { Game.aidVillage(b.dataset.aidVillage, 2000); refresh(); });
+    document.querySelectorAll('[data-sow-feud]').forEach(b => b.onclick = () => { const [a, c] = String(b.dataset.sowFeud).split('|'); Game.sowFeud(a, c); refresh(); });
     document.querySelectorAll('[data-facilitate]').forEach(b => b.onclick = () => { const [k, vid] = String(b.dataset.facilitate).split(':'); Game.tableFacilitate(k, vid); refresh(); });
     document.querySelectorAll('[data-demand-yes]').forEach(b => b.onclick = () => { Game.answerDemand(b.dataset.demandYes, true); refresh(); });
     document.querySelectorAll('[data-demand-no]').forEach(b => b.onclick = () => { Game.answerDemand(b.dataset.demandNo, false); refresh(); });
@@ -17790,7 +17794,10 @@
               // even when the link list is empty.
               if (Game.state.pendingNational) {
                 const pn = Game.state.pendingNational;
-                if (pn.led) {
+                if (pn.shape === 'chaos') {
+                  // THE BROKEN CROWN (roads.js): national by chaos.
+                  html += `<div style="margin-top:4px"><p class="small">👑 <b>The Broken Crown:</b> nobody rules this region while Haven is in it. Claim it and Haven is national for as long as the region stays broken.<br><button class="btn sm" data-national="claim">👑 Claim the crown</button> <button class="btn sm ghost" data-national="walk">🚶 Let it lie (2 weeks)</button></p></div>`;
+                } else if (pn.led) {
                   html += `<div style="margin-top:4px"><p class="small">👑 <b>The First Court:</b> the subordinate speakers ride in — Haven sets the terms of its realm.<br><button class="btn sm" data-national="feast">🍲 Feast the realm (5,000 kcal)</button> <button class="btn sm ghost" data-national="host">🏕️ Host the court (7 days)</button> <button class="btn sm ghost" data-national="cold">⚖️ Cold ink (tribute +10%)</button></p></div>`;
                 } else {
                   let pnm = 'them'; try { pnm = Game._ovName(pn.primary); } catch (e) {}
@@ -17972,7 +17979,7 @@
                 if (pr0) {
                   const pv0 = (Game.state.otherVillages || []).find(x => x.id === pr0.target);
                   const pnm0 = (pv0 && pv0.name) || 'them';
-                  html += `<div style="margin-top:4px"><p class="small">⚔️ <b>War party mustered against ${esc(pnm0)}:</b> ${Game.pluralize((pr0.fighters || []).length, 'fighter')}, three days gone, blood on the table.<br><button class="btn sm" data-raid-answer="strike">STRIKE — take them by force</button> <button class="btn sm ghost" data-raid-answer="terms">Offer terms — yield or bleed</button> <button class="btn sm ghost" data-raid-answer="withdraw">Withdraw the party</button></p></div>`;
+                  html += `<div style="margin-top:4px"><p class="small">⚔️ <b>War party mustered against ${esc(pnm0)}:</b> ${Game.pluralize((pr0.fighters || []).length, 'fighter')}, three days gone, blood on the table.<br><button class="btn sm" data-raid-answer="strike">STRIKE — take them by force</button> <button class="btn sm ghost" data-raid-answer="plunder">🔥 Plunder and leave</button> <button class="btn sm ghost" data-raid-answer="terms">Offer terms — yield or bleed</button> <button class="btn sm ghost" data-raid-answer="withdraw">Withdraw the party</button></p></div>`;
                 }
                 try {
                   const covLinks0 = Game._peerLinks ? Game._peerLinks('covenant') : [];
@@ -17993,6 +18000,21 @@
                     return `<p class="small">${v.name || v.id}${opTxt}<br>${btns}${allied ? '' : ` <button class="btn sm ghost" data-ally-propose="${v.id}">🤝 Understanding</button>`}</p>`;
                   }).join('') + '</div>';
                 }
+                // SOW A FEUD (roads.js, the chaos road): set two neighbours
+                // against each other. Realm-mates first (it breaks the realm).
+                try {
+                  if (Game.feudPairs && canPledge0) {
+                    const pol = (id) => { const fps = Game.foreignPolities ? Game.foreignPolities() : []; const p = fps.find(f => f.primary === id || (f.subs || []).indexOf(id) >= 0); return p ? p.primary : null; };
+                    const pairs = Game.feudPairs().filter(([a, b]) => !(Game.linkWith && (Game.linkWith(a) || Game.linkWith(b))))
+                      .map(([a, b]) => ({ a, b, realm: pol(a) && pol(a) === pol(b) }))
+                      .sort((x, y) => (y.realm ? 1 : 0) - (x.realm ? 1 : 0)).slice(0, 3);
+                    if (pairs.length) {
+                      const nmOf = (id) => { const v = (Game.state.otherVillages || []).find(x => x.id === id); return esc((v && v.name) || id); };
+                      html += '<div style="margin-top:4px"><p class="small" style="opacity:.75"><b>🗣️ Set them against each other</b> (1,500 kcal of gifts and lies):</p><p class="small">' + pairs.map(p =>
+                        `<button class="btn sm ghost" data-sow-feud="${p.a}|${p.b}">${nmOf(p.a)} ⟷ ${nmOf(p.b)}${p.realm ? ' 👑' : ''}</button>`).join(' ') + '</p></div>';
+                    }
+                  }
+                } catch (e) { console.warn('[app] feud pairs', e); }
                 // STARVING NEIGHBOURS (2026-11-18): aidVillage was built and
                 // never reachable. Feeding a famine unasked is a real choice:
                 // Haven's food for their regard, and it can end the famine.
@@ -18005,7 +18027,7 @@
                 } catch (e) { console.warn('[app] starving neighbours', e); }
               }
               return html;
-            } catch (e) { return ''; }
+            } catch (e) { console.warn('[app] haven links panel', e); return ''; }
           })()}`;
         } catch (e) { return ''; }
       })()}

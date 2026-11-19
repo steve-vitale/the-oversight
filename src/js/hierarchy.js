@@ -2384,6 +2384,8 @@
           // villages) once the mirror entries exist — only the trace
           // changed, not the pacing.
           if (!this.villageKnowsVillage(v.id, 'haven')) continue;
+          // A village in disorder (plundered, feuding) binds to no realm.
+          if (this.villageInDisorder && this.villageInDisorder(v.id)) continue;
           var inFp = false;
           for (var j = 0; j < fps.length; j++) {
             if (fps[j].primary === v.id || fps[j].subs.indexOf(v.id) >= 0) { inFp = true; break; }
@@ -2457,7 +2459,9 @@
     _checkNational() {
       try {
         var p = this._havenPolity();
-        if ((this.state.nationalLive || this.state.globalLive) && !this.state.pendingNational && !p) {
+        // THE BROKEN CROWN (roads.js): national by chaos has no polity; it
+        // holds while the region stays broken (chaosRealmHolds).
+        if ((this.state.nationalLive || this.state.globalLive) && !this.state.pendingNational && !p && !(this.state.chaosRealm && this.chaosRealmHolds && this.chaosRealmHolds())) {
           // THE REALM CAME APART (break-it regional r4 2026-10-10): national
           // was sticky — burn the realm after the court sat and keep
           // wave-5/scaleRank forever, dodging BELONG-road tribute upkeep. A
@@ -2518,8 +2522,8 @@
         // daily.
         if (this.state.pendingNational && (this.state.scholar || {}).exiled) {
           var _xp = this.state.pendingNational;
-          var _xbn = { lead: 'The First Court', conquest: 'The Iron Court', belong: 'The Binding', covenant: 'The Founding Council', trade: 'The Charter' }[_xp.shape] || 'The court';
-          var _xverb = { lead: 'never sits', conquest: 'never convenes', belong: 'never happens', covenant: 'never sits', trade: 'never seals' }[_xp.shape] || 'never happens';
+          var _xbn = { chaos: 'The Broken Crown', lead: 'The First Court', conquest: 'The Iron Court', belong: 'The Binding', covenant: 'The Founding Council', trade: 'The Charter' }[_xp.shape] || 'The court';
+          var _xverb = { chaos: 'lies in the ashes', lead: 'never sits', conquest: 'never convenes', belong: 'never happens', covenant: 'never sits', trade: 'never seals' }[_xp.shape] || 'never happens';
           this.state.pendingNational = null;
           this.say(`📯 ${_xbn} ${_xverb} — Haven's voice walks the road in exile, and no court waits on an outcast. The offer dies unmade; the climb can begin again.`);
           try { if (this.journalNote) this.journalNote('village', 'national', _xbn + ' died unanswered — the answerer is in exile.'); } catch (e) {}
@@ -2630,6 +2634,8 @@
     answerNationalChoice(how) {
       var pn = this.state.pendingNational;
       if (!pn) return null;
+      // THE BROKEN CROWN (roads.js): the chaos road's national beat.
+      if (pn.shape === 'chaos' && this.answerChaosCrown) return this.answerChaosCrown(how);
       var links = this.hierarchyState();
       var day = (this.state.scholar || {}).day || 0;
       var rep = null, rnm = 'Someone';
@@ -3000,6 +3006,11 @@
         // EXILED ANSWERER (travel lever r3 2026-10-11): no beat stages for
         // an exiled answerer — it would die unanswered at the next boundary.
         if ((this.state.scholar || {}).exiled) return;
+        // ONE RUNG PER SEASON (Steve 2026-10-11: "NATIONAL 61-90, GLOBAL
+        // 91+"): the world feed waits a season after the realm, as national
+        // waits a season after regional. Was unenforced here.
+        var _gday = (this.state.scholar || {}).day || 0;
+        if (this.state.nationalFirstDay != null && (_gday - this.state.nationalFirstDay) < 30) return;
         var v = (typeof this.havenViewership === 'function') ? this.havenViewership() : 0;
         if (v >= 32) this.stageGlobalBeat(v);
       } catch (e) {}
@@ -3763,6 +3774,8 @@
         this.say(`${nm} refuses the terms — laughs at them, even. The table is still set: STRIKE, or WITHDRAW.`);
         return 'refused';
       }
+      // PLUNDER (Steve 2026-11-19, the chaos road): strike and leave.
+      if (how === 'plunder' && this.roadsPlunder) return this.roadsPlunder(pr);
       // strike: blood and fire
       this.state.pendingRaid = null;
       // DRIFTER BREAK-IT 2026-10-10: state.raidParty was write-only — "raiders
@@ -3982,6 +3995,7 @@
       try { this._foreignPolitySim(); } catch (e) {}
       try { this._renegotiationTick(); } catch (e) {}
       try { this._checkRegional(); } catch (e) {}
+      try { if (this.roadsDaily) this.roadsDaily(); } catch (e) { console.warn('[hierarchy] roads', e && e.message); }
       try { this._trustDriftWatch(); } catch (e) {}
       try { this._checkNational(); } catch (e) {}
       try { this._checkGlobal(); } catch (e) {}

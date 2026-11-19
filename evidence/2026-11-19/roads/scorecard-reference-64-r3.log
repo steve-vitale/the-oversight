@@ -1,0 +1,21 @@
+scorecard: reference x 64 seeds x 150 days, 10 processes
+
+=== scorecard: reference, 64 runs ===
+won 53/64, villages lost 2, sat and lost the door 5, median day 86, bearer deaths per run 2.55, wave 5 reached 61
+doors {"beloved":13,"feared":13,"indispensable":10,"relay":4,"witness":13}  branches {"light":53}  seats {"full":41,"lesser":12}
+gods ["all_seeing","apex_predator","living_garden","one_person_army","shepherd_of_the_dead","undying_ward","voice_of_the_relay"]
+promises kept 14.53 / broken 7.13 per run, worn keepsake level (mean) 2.82
+village: reached the end 58/64, lost 2 (3%; mean loss day 63), survived to the day cap 2
+run length (62 ended runs): mean 89.31, median 85, p10 63, p90 125
+  CONTEXT first bearer alive at day 60: 16% (retired as a target 2026-11-15: bearer death is "a sad slap on the wrist")
+  ABOVE   runs won: 83% (target 35%–60%)
+  ABOVE   villages reaching the end (working proposal): 91% (target 35%–60%)
+  MET     mean run length in days, runs ended in a win or loss: 89.31 (target 80–120)
+  MET     doors each taking 5% or more of wins: 5 (target ≥ 5)
+  BELOW   dark wins: 0 (target ≥ 1)
+  MET     wins from the full seat: 77% (target ≥ 15%)
+  BELOW   distinct gods ascended: 7 (target ≥ 8)
+  MET     active synergies per run (mean): 8.97 (target ≥ 2)
+  BELOW   abilities held per run (mean): 5.91 (target ≥ 6)
+
+wrote ../sc-ref-r3.json

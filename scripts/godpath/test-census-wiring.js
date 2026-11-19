@@ -39,6 +39,11 @@ const K = require('./lib'), T = K.reporter('census-wiring');
     pods.pending = { type: 'dangle', day: 9 };
     G.podAnswer('act');
     T.ok('once per run: a second bargain does not restage it', JSON.stringify(pods.jackpot) === before);
+    const o0 = G.podJackpotOdds('ritual').chance;
+    G.progState().sysBond = 4;
+    T.ok('the spin reads the run: a deep System bond lifts the ritual odds', G.podJackpotOdds('ritual').chance > o0 && G.podJackpotOdds('ritual').chance <= 0.4, o0 + '->' + G.podJackpotOdds('ritual').chance);
+    T.ok('CONTROL: the bond does not move the other spins', G.podJackpotOdds('conviction').reads === 'showmanship' && G.podJackpotOdds('finesse').reads === 'what the village knows');
+    T.ok('the buttons say what each spin leans on', /podJackpotOdds\(how\)/.test(K.readSrc('src/js/app.js')));
     G.podJackpotApproach('finesse');
     T.ok('the spin resolves: won or lost, the history keeps it', pods.jackpot.resolved === true && (G.podJackpotWon() || G.podJackpotLost()));
   }

@@ -32,7 +32,9 @@ const K=require('./lib'),fs=require('fs'),path=require('path'),T=K.reporter('boo
   // reads only the fallback mirror).
   // DESIGN CHANGE ON PURPOSE (2026-11-17): 50 -> 51, migration.json joins the
   // boot data (people are finite, Steve 2026-11-17).
-  T.ok('all required and optional JSON requests carry the late build stamp',requests.length===51&&requests.every(r=>new URL(r.url,'https://boot.test/').searchParams.get('v')===version),requests.length);
+  // DESIGN CHANGE ON PURPOSE (2026-11-19): 51 -> 52, roads.json joins the
+  // boot data (the three roads, Steve 2026-11-19).
+  T.ok('all required and optional JSON requests carry the late build stamp',requests.length===52&&requests.every(r=>new URL(r.url,'https://boot.test/').searchParams.get('v')===version),requests.length);
   T.ok('company favor rules load through the real versioned boot',JSON.stringify(data.favorRules)===JSON.stringify(JSON.parse(fs.readFileSync(path.join(K.ROOT,'src/data/favor-rules.json'),'utf8'))));
   T.ok('network misses bypass warm HTTP cache',requests.every(r=>r.options?.cache==='no-store'));
   T.ok('each boot data request has an exact generated offline key',requests.every(r=>plan.data.includes('./'+r.url.replace(version,encodeURIComponent(stamp)))));

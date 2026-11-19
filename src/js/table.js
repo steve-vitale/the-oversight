@@ -1,6 +1,6 @@
 // @ontology
 // system: table
-// description: The galactic table — integrated endgame. Prices the run (never gates on godhood), offers the seven earned paths (feared, indispensable, beloved, witness, defiant, assimilated, relay), each a played failable challenge with light/dark branches earned from real behavior. Failure resolves the story (lesser frames, tribute, people) — never deletes the run. Grounding (humanity) is the two-way cost of integration. NPC ascension + facilitation credited honestly.
+// description: The galactic table — integrated endgame. Prices the run (never gates on godhood), offers the eight earned paths (feared, indispensable, beloved, witness, defiant, assimilated, relay, storm: the chaos road's door, 2026-11-19), each a played failable challenge with light/dark branches earned from real behavior. Failure resolves the story (lesser frames, tribute, people) — never deletes the run. Grounding (humanity) is the two-way cost of integration. NPC ascension + facilitation credited honestly.
 // provides:
 //   - tableSeat()
 //   - tableSeatLine()
@@ -763,6 +763,17 @@
           beloved: (s) => { if (g('showmanship') > g('protected') * 2) s.dark += 2; if (g('betrayed') > 0) s.dark += 1; if (taken >= 3) s.dark += 1; },
           witness: (s) => { if (g('exposed') >= 3 && g('protected') >= g('killed')) s.light += 2; const crimes = g('killed') + g('betrayed') * 3 + taken; if (g('killed') > g('protected') || (crimes >= 3 && crimes * 2 >= g('exposed'))) s.dark += 2; },
           assimilated: (s) => { if (g('embrace') > g('defiance') * 3) s.dark += 2; if (g('foodShared') > 0 && g('protected') > 0) s.light += 1; },
+          // THE STORM (chaos road, 2026-11-19, the lead's reading [needs-eyes]):
+          // fires that took (plunder, baited titans) read dark; fires that set
+          // others against each other read light.
+          storm: (s) => {
+            let lg = [];
+            try { lg = (typeof this.roadsState === 'function' ? (this.roadsState() || {}).chaosLog : null) || []; } catch (e) { console.warn('table storm branch', e && e.message); }
+            const took = lg.filter(e => e && (e.kind === 'plunder' || e.kind === 'bait')).length;
+            const sown = lg.filter(e => e && (e.kind === 'feud' || e.kind === 'polity')).length;
+            if (took > sown) s.dark += 2; else if (sown > 0) s.light += 1;
+            if (taken >= 3) s.dark += 1;
+          },
           defiant: (s) => { if ((g('killed') > 3 && g('defiance') > g('might') + g('brokerage')) || g('killed') + taken > 5) s.dark += 2; if (pt.kept >= pt.broken) s.light += 1; },
           relay: (s) => {
             const ra = ((this.state.scholar || {}).relayAbils) || {};
@@ -814,7 +825,7 @@
     // tableRunFacts: what the Table reads off the run. Plain numbers, each
     // guarded; a failed read is 0 and is reported, never guessed upward.
     tableRunFacts(pathId) {
-      const f = { standing: 0, seat: 0, bearers: 0, people: 0, veterans: 0, keepsake: 0, monsters: 0, ladder: 0, bond: 0, promises: 0, exposures: 0, shared: 0, defiance: 0, weakened: 0, wave: 0, synergies: 0, abilities: 0, lateKills: 0, discovered: 0, practice: 0 };
+      const f = { chaos: 0, victims: 0, standing: 0, seat: 0, bearers: 0, people: 0, veterans: 0, keepsake: 0, monsters: 0, ladder: 0, bond: 0, promises: 0, exposures: 0, shared: 0, defiance: 0, weakened: 0, wave: 0, synergies: 0, abilities: 0, lateKills: 0, discovered: 0, practice: 0 };
       const rd = (k, fn) => { try { const v = fn.call(this); f[k] = (typeof v === 'number' && isFinite(v)) ? Math.round(v) : 0; } catch (e) { console.warn('table fact ' + k, e && e.message); } };
       rd('seat', () => ({ none: 0, lesser: 1, full: 2 })[this.tableSeat().seat] || 0);
       rd('bearers', () => (this.lineage() || []).filter(e => e && e.outcome !== 'table').length);
@@ -847,6 +858,11 @@
       rd('lateKills', () => ((this.state || {}).waveKillLog || []).reduce((n, e) => n + (((e && e.w) | 0) >= 5 ? 2 : (((e && e.w) | 0) >= 4 ? 1 : 0)), 0));
       rd('discovered', () => ((((this.state || {}).scholar || {}).synergies) || []).length);
       rd('practice', () => ((((this.state || {}).scholar || {}).abilities) || []).reduce((n, a) => n + Math.max(0, ((a && a.level) | 0) - 1), 0));
+      // THE CHAOS ROAD (Steve 2026-11-19: "Chaos must actually be a viable
+      // strategy"): deeds of chaos on the record and the distinct fires they
+      // hit (roads.js roadsState().chaosLog). An absent module reads 0.
+      rd('chaos', () => (typeof this.roadsState === 'function' ? ((this.roadsState() || {}).chaosLog || []).length : 0));
+      rd('victims', () => (typeof this.roadsState === 'function' ? new Set(((this.roadsState() || {}).chaosLog || []).filter(e => e && e.target != null).map(e => e.target)).size : 0));
       if (pathId) rd('standing', () => { const p = (this.tableEarnedPaths() || []).find(x => x.id === pathId); return p && p.earned ? p.strength : 0; });
       return f;
     },
@@ -2047,6 +2063,7 @@
         beloved: 'The most-watched dinner in history, and nobody broadcasts it.',
         witness: 'The judges sit as guests at your table.',
         defiant: 'You paid nothing. They came anyway.',
+        storm: 'Every fire you ever set against another is at the table, and for once nobody is burning.',
         assimilated: 'The ones who absorbed you get absorbed back, through the stomach.',
         relay: 'The switchboard goes silent. You speak in person.',
       };
@@ -2369,6 +2386,7 @@
             witness: `◈ ${me} walks out of the light alone, which is how ${pro} walked in — with every charge read aloud and answered, the ledger closed and clean. The village endures, and the record stands: what was hidden is hidden no more.`,
             assimilated: `◈ ${me} does not walk out of the light — ${pro} went inside carrying the truth, and the light, unsteadily, has begun to carry it back. The village endures, with a Trojan horse in the walls of heaven.`,
             defiant: `◈ ${me} walks out of the light alone, which is how ${pro} walked in — and keeps walking, because ${pro} paid every price and said no twice. The village endures, poorer, unowned, free: the long shot of small figures leaving the light is the highest-rated thing the galaxy ever saw.`,
+            storm: `◈ ${me} walks out of the light alone, which is how ${pro} walked in — and behind ${proObj} the region is smoke and new green, ungoverned by anyone who ever wanted to govern it. The village endures, at the eye of a storm it made and kept.`,
             relay: `◈ ${me} reached into the light and the light reached back — person and machine, two caretakers, holding the channel open between them both ways. The village endures, and the conversation does not end.`,
           };
           this.say(winCodas[T.path] || `◈ ${me} walks out of the light alone, which is how ${pro} walked in. The village endures. That was always the story.`);
@@ -2400,7 +2418,7 @@
         const T = this.tableState();
         const themes = {
           feared: 'threat-display', beloved: 'broadcast-studio', witness: 'case-file',
-          indispensable: 'treaty-desk', assimilated: 'clearance', defiant: 'static', relay: 'dialogue',
+          indispensable: 'treaty-desk', assimilated: 'clearance', defiant: 'static', relay: 'dialogue', storm: 'storm-map',
         };
         const theme = {
           key: themes[T.path] || 'none',

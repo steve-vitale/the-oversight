@@ -1,0 +1,41 @@
+{
+  "_doc": "THE THREE ROADS (Steve 2026-11-19: each rung up to national is 'supposed to represent larger groups of organized efforts, either via cooperative, chaos, or domination at each larger level of stakes' / 'Chaos must actually be a viable strategy- how does it get you to the table?'). Read by src/js/roads.js. Cooperation and domination already had verbs (links, covenants, trade; the war party and the yoke); this file holds the chaos road and the road-shaped musters. Starting values for the sim, not canon.",
+  "plunder": {
+    "_doc": "Strike and leave: spoils and captives, their stores burned, no yoke and no link. The village falls into disarray.",
+    "spoilsMin": 2500, "spoilsMax": 5000,
+    "theirPantryLoss": 0.6,
+    "theirDeadMin": 1, "theirDeadMax": 2,
+    "opinion": -50,
+    "disarrayDays": 30,
+    "ourDeathChance": 0.10, "ourWoundChance": 0.30
+  },
+  "feud": {
+    "_doc": "Set two neighbours against each other with gifts and lies. Lies work best on those who trust Haven's envoy. Feuding villages raid each other, not Haven, and cannot bind into a realm; if both stand in one foreign realm, it breaks.",
+    "cost": 1500,
+    "days": 40,
+    "baseChance": 0.6,
+    "trustedBonus": 0.2,
+    "trustedOpinion": 10,
+    "caughtOpinion": -25,
+    "weeklyRaidChance": 0.5,
+    "raidDeadMax": 1,
+    "raidPantryLoss": 0.25
+  },
+  "viewership": { "_doc": "The audience loves a fire that spreads.", "plunder": 4, "feud": 3, "polity": 6, "bait": 5 },
+  "chaosRegional": { "_doc": "The Storm Front: Haven has broken the order of this many distinct neighbours, and the first fire was set this many days ago (a bond takes 21 days to make Haven regional).", "distinctVictims": 2, "sinceFirstDays": 21 },
+  "chaosNational": { "_doc": "The Broken Crown stages a season after regional when a realm was broken or this many villages are in disorder at once (the region holds only 3-4 neighbours). It holds while the region stays broken: a chaos deed inside holdDays, or a village still in disorder.", "activeVictims": 2, "holdDays": 21 },
+  "bait": {
+    "_doc": "Lead a located titan into a rival's land. The rival bleeds for it and the titan is wounded; a wounded titan needs fewer blades (titanNeed).",
+    "hpCut": 0.35,
+    "minHpFrac": 0.15,
+    "victimDeadMin": 1, "victimDeadMax": 3,
+    "lurerDeathChance": 0.25,
+    "opinion": -40,
+    "titanCooldownDays": 2,
+    "victimCooldownDays": 20
+  },
+  "disorder": { "_doc": "The core a village in disorder (plundered, feuding, trampled by a baited titan) keeps against people choosing Haven. 0 and 2, with a famine-strength pull toward Haven, emptied the region by day 60-80 in chaos runs and took the Broken Crown with it (evidence/2026-11-19/roads); 4 is the same core as peace.", "keepFloor": 4 },
+  "levy": { "_doc": "Domination: a yoked village must send blades to the call whatever it thinks of Haven, and resents each levy.", "blades": 3, "opinion": -10, "trust": -5 },
+  "nationalMuster": { "_doc": "Cooperation: a realm musters as a realm. At national, links inside Haven's realm send this many times their quota.", "quotaMult": 2 },
+  "titanNeedFloor": 3
+}

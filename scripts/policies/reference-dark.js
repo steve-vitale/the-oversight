@@ -148,6 +148,7 @@ const referenceDark = Object.assign({}, reference, {
   setup(Game, ctx) {
     ctx.capGreedy = 1; // D6
     ctx.capLean = 'dark'; // D5
+    ctx.refNationalAnswer = (G, pn) => (pn.shape === 'conquest' ? 'yoke' : null); // D1: the Iron Court tightens the yoke
     ctx.capTrialOk = (G) => hpFrac(G) >= 0.85 && rosterN(G) >= 6; // D5
     return reference.setup(Game, ctx);
   },

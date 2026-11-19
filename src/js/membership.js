@@ -1081,7 +1081,9 @@
       for (var i = 0; i < ovs.length; i++) {
         var ov = ovs[i];
         if (!ov || ov.extinct) continue;
-        var floor = ov.famine ? 0 : keep;
+        // A village in famine keeps no core; one in disorder (roads.js)
+        // keeps a smaller one (roads.json disorder.keepFloor).
+        var floor = ov.famine ? 0 : (this.villageInDisorder && this.villageInDisorder(ov.id)) ? Math.min(keep, (((this.roadsCfg && this.roadsCfg().disorder) || {}).keepFloor) | 0) : keep;
         var free = (ov.population | 0) - floor;
         if (free > 0) out.push({ id: ov.id, name: ov.name || 'a far village', people: free });
       }
@@ -1267,6 +1269,7 @@
           var ov = ovs[i];
           if (!ov || ov.extinct || !(ov.lostToHaven > 0) || (ov.opinion || 0) >= (g.opinionBelow || -20) || (ov.population | 0) < 3) continue;
           if (!this.villageWarlike(ov)) continue; // war is a possibility, not a rule
+          if (this.villageFeuding && this.villageFeuding(ov.id)) continue; // a feud turns their raids on each other (roads.js)
           if (R() < (g.dailyChance || 0)) { ov.grudgeRaids = (ov.grudgeRaids | 0) + 1; this._vaStageRaidDefense(ov); break; }
         }
       }

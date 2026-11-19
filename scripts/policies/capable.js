@@ -892,6 +892,8 @@ function scoreTableOption(Game, o, T, prompt, ctx) {
       sc += ((ep && ep.strength) || 0) / 50;
       const br = Game.tableBranch(pid);
       if (br && br.branch === (ctx && ctx.capLean === 'dark' ? 'dark' : 'light')) sc += 1;
+      // ctx.capDoorPref (reference-chaos.js): a layered bot's own door. Unset here.
+      if (ctx && ctx.capDoorPref && ctx.capDoorPref[pid]) sc += ctx.capDoorPref[pid];
     } catch (e) { /* unpriced path: jitter only */ }
     return sc;
   }
