@@ -2135,3 +2135,23 @@ with yours or vice versa". Levers (`migration.json`):
 Measured in `evidence/2026-11-18/village-character/README.md` (reference, 64
 matched seeds): won 37 -> 38 (59%), mean ended run 101 -> 97 days, median
 run 85, doors at 5% or more of wins: 4, full-seat wins 63%. No holdout round.
+
+## Shelters, merges and the parts nobody played (2026-11-18)
+
+Steve 2026-11-18: "Address all gaps. Are all parts of game getting played yet?
+Engaging content or just filler?" Levers:
+- `membership.js buildShelter`: at Haven, wood comes from the woodpile first.
+- `housingCap`: shelter beds add on top of the tier's ceiling (before, the cap
+  was the larger of the two).
+- `villageAgency.js`: a collapse merge is voted on even when Haven is full,
+  brings its own beds, and counts +6 at the vote.
+- `pods.js`: the Jackpot is staged by the pod bargain.
+- Reference-bot rules R50-R61.
+
+Measured in `evidence/2026-11-18/census/README.md` (reference, 64 matched
+seeds):
+- won 38 -> 43 with the old bot on the new game, 45 (70%) with the new bot;
+- mean ended run 96 days;
+- doors at 5%+ of wins: 4.
+
+Above the 35-60% band. No counter-lever applied, pending Steve. No holdout round.

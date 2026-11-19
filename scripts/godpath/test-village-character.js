@@ -132,11 +132,26 @@ const K = require('./lib'), T = K.reporter('village-character');
     c.inner.mind.proud = 0.3;
     T.ok('a dying village asks as one petition, all of it, even though it hates Haven', G.collapseMergeTick() === c.id && G.state.pendingPetition && G.state.pendingPetition.cause === 'collapse' && G.state.pendingPetition.petitioners.length === 3);
     T.ok('it says what it is', said.some(l => l.includes(c.name + ' is finished')));
-    G.mshipState().housing = 80;
+    // A MERGE BRINGS ITS OWN ROOFS (2026-11-18): Haven is full, and the
+    // village still votes, admits all of them and gains their beds.
+    const realRoom = G.havenRoom;
+    G.havenRoom = function () { return 0; };
+    const mv = G.conductPetitionMoot(G.state.pendingPetition.id);
+    T.ok('a full Haven still votes on a whole village combining', !(mv && mv.room === 0), JSON.stringify(mv && mv.room));
+    const cap0 = G.housingCap();
     const h0 = G.state.village.roster.length;
     G._vaAdmitPetitioners(G.state.pendingPetition);
+    G.havenRoom = realRoom;
     T.ok('admitted: all three join and the village is gone into Haven', G.state.village.roster.length === h0 + 3 && c.population === 0 && c.extinct === true && c.mergedInto === 'haven');
-    T.ok('Haven hears it', said.some(l => l.includes('is not a village anymore')));
+    T.ok('they bring their beds: Haven has room for three more', G.housingCap() === cap0 + 3, cap0 + ' -> ' + G.housingCap());
+    T.ok('Haven hears it', said.some(l => l.includes('is not a village anymore')) && said.some(l => l.includes('bones of their shelters')));
+    // CONTROL: an ordinary petition to a full Haven is still told there is no room
+    G.state.pendingPetition = null;
+    G.openPetition({ petitioners: [{ name: 'Tam Reyes', age: 30 }], cause: 'hunger', originVillage: c.id, originName: 'the road' });
+    G.havenRoom = function () { return 0; };
+    const ov2 = G.conductPetitionMoot(G.state.pendingPetition.id);
+    G.havenRoom = realRoom;
+    T.ok('CONTROL: an ordinary petition to a full Haven gets no vote', !!ov2 && ov2.room === 0);
     // turned away
     const d = ovs()[2]; d.extinct = false; d.population = 2; d.opinion = 5; delete d.mergeAsked;
     d.inner = { mind: { bold: 0.4, giving: 0.6, proud: 0.3, from: 'their people' } };

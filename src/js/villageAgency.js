@@ -39,6 +39,7 @@
 // rules:
 //   - camera_rule: max 3 named faces per village (speaker, leader, champion); every beat goes through them, everything else via rumors (code: villageAgency.js)
 //   - petition_never_silent: intake is always a played beat with a vote; never silent population ticks (code: villageAgency.js)
+//   - merge_brings_roofs: a collapse-merge petition is voted on even when Haven is full and admits everyone; each admitted person adds a bed (mshipState().mergedRoofs, read by housingCap) (code: villageAgency.js — conductPetitionMoot, _vaAdmitPetitioners)
 //   - cap_is_ceiling: havenRoom() admits up to housingCap() (membership.js: max of shelters and the havenGrowth.js tier ladder 12/16/20/24) — the number the Haven UI shows (code: villageAgency.js — havenRoom)
 //   - knowledge_never_gates: a starving stranger doesn't check your codex; no beat here is knowledge-gated (code: villageAgency.js)
 //   - reactive_not_calendar: schisms, succession, famine fire from conditions (hunger, tension, leader death), never timers (code: villageAgency.js)
@@ -760,6 +761,9 @@
         s += brave > 25 ? 6 : (brave < 0 ? -8 : 0);
       } else if (pet.cause === 'famine-flight') s += 8;
       else if (pet.cause === 'peaceful') s += 4;
+      // a whole village combining brings its hands, tools and roofs
+      // (2026-11-18: six merge moots in four runs all failed on the dice)
+      else if (pet.cause === 'collapse') s += 6;
       s += (pet.interviewBonus || 0);
       s += mood * 0.3;
       s += R() * 20 - 10;
@@ -775,7 +779,10 @@
       if (pet.vote) return pet.vote;
       var room = this.havenRoom();
       var names = pet.petitioners.map(function (p) { return firstOf(p.name); }).join(', ');
-      if (room <= 0) {
+      // A MERGE BRINGS ITS OWN ROOFS (2026-11-18, the lead's reading of
+      // Steve's "they might combine with yours"): a whole village combining
+      // carries its shelters, so a full Haven can still vote on it.
+      if (room <= 0 && !pet.mergeVillage) {
         // GRAMMAR (journey-social 2026-10-11): "Wren hear it plain" was
         // wrong — the verb must agree with the petitioner count.
         var hearVerb = pet.petitioners.length === 1 ? 'hears' : 'hear';
@@ -928,6 +935,9 @@
     // The cap is the ceiling: only havenRoom() are admitted, said aloud.
     _vaAdmitPetitioners(pet) {
       var room = this.havenRoom();
+      // a merging village brings its own roofs: everyone can come, and each
+      // admitted person adds their bed to Haven (mshipState().mergedRoofs)
+      if (pet.mergeVillage) room = pet.petitioners.length;
       var admitted = pet.petitioners.slice(0, Math.max(0, room));
       var left = pet.petitioners.slice(admitted.length);
       var v = this.state.village || {};
@@ -984,12 +994,13 @@
             mo.lostToHaven = (mo.lostToHaven | 0) + admitted.length;
             if ((mo.population | 0) <= 0) { mo.extinct = true; mo.emptiedDay = (this.state.scholar || {}).day || 0; mo.mergedInto = 'haven'; }
             var mm = this.mshipState ? this.mshipState() : null;
-            if (mm) { mm.migrants = (mm.migrants || 0) + admitted.length; mm.merged = (mm.merged || 0) + 1; }
+            if (mm) { mm.migrants = (mm.migrants || 0) + admitted.length; mm.merged = (mm.merged || 0) + 1; mm.mergedRoofs = (mm.mergedRoofs || 0) + admitted.length; }
           }
         } catch (e) { console.warn('[villageAgency] merge', e); }
       }
       if (admitted.length) {
         this.say(`The fire makes room. ${adNames} — said aloud, so the village learns the names. They're Haven's now, for better or worse.`);
+        if (pet.mergeVillage) this.say(`They come with what they could carry: hides, poles, the bones of their shelters. Haven has ${admitted.length} more ${admitted.length === 1 ? 'bed' : 'beds'} by dark.`);
         if (pet.mergeVillage && !left.length) this.say(`${pet.originName || 'Their fire'} is not a village anymore. It is part of Haven.`);
         if (pet.cause === 'cannibal' && newIds.length) {
           this.say(`Nobody says it, but everyone thinks it: there are eaters at the fire now. The village will watch them. So will you.`);

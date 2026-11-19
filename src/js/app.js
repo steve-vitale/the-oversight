@@ -1787,7 +1787,11 @@
           if (day - lastAsk >= 7) actions.push(['📡 Ask about the pods', () => { Game.podAsk(); refresh(); }]);
         }
         if (pods && pods.jackpot && !pods.jackpot.resolved) {
-          actions.push(['🎡 Step up to the wheel (THE JACKPOT — the pods)', () => { Game.podJackpotChoose(); refresh(); }]);
+          if (pods.jackpot.choosing) {
+            actions.push(['🎡 Spin with conviction', () => { Game.podJackpotApproach('conviction'); refresh(); }]);
+            actions.push(['🎡 Spin with finesse', () => { Game.podJackpotApproach('finesse'); refresh(); }]);
+            actions.push(['🎡 Close your eyes, then spin', () => { Game.podJackpotApproach('ritual'); refresh(); }]);
+          } else actions.push(['🎡 Step up to the wheel (THE JACKPOT — the pods)', () => { Game.podJackpotChoose(); refresh(); }]);
         }
       } catch (e) {}
       // someone's standing with you? you walked up to them — talk is right here.
@@ -13228,6 +13232,14 @@
     for (const [name,label] of [['place','Place'],['messages','Messages'],['menu','Menu']]) {
       const button = document.createElement('button'); button.className = 'lm-btn';
       button.textContent = label; button.dataset.fieldPanel = name;
+      // A CHOICE IS WAITING (2026-11-18): open beats (a neighbour begging,
+      // raiders at the treeline, petitioners, the fold-in offer) move into
+      // Place on the phone. The main screen only spoke the line, so Place
+      // carries the same dot Talk and Sleep use when something asks for you.
+      if (name === 'place' && statusNotes.some(el => el.classList.contains('beat-open') && el.querySelector('button'))) {
+        const dot = document.createElement('span'); dot.className = 'dot'; button.appendChild(dot);
+        button.setAttribute('aria-label', 'Place: a choice is waiting');
+      }
       button.onclick = () => choose(fieldPanel === name ? null : name); nav.appendChild(button);
     }
     const actions = frame.querySelector('.ord-actions');
@@ -17164,6 +17176,7 @@
     });
     // Alliance: the understanding (regional audit 2026-10-09 — was engine-only).
     document.querySelectorAll('[data-ally-propose]').forEach(b => b.onclick = () => { Game.proposeAlliance(b.dataset.allyPropose); refresh(); });
+    document.querySelectorAll('[data-aid-village]').forEach(b => b.onclick = () => { Game.aidVillage(b.dataset.aidVillage, 2000); refresh(); });
     document.querySelectorAll('[data-demand-yes]').forEach(b => b.onclick = () => { Game.answerDemand(b.dataset.demandYes, true); refresh(); });
     document.querySelectorAll('[data-demand-no]').forEach(b => b.onclick = () => { Game.answerDemand(b.dataset.demandNo, false); refresh(); });
     // Hierarchy: the climb (break-it social r2 2026-10-08 — were engine-only).
@@ -17962,6 +17975,16 @@
                     return `<p class="small">${v.name || v.id}${opTxt}<br>${btns}${allied ? '' : ` <button class="btn sm ghost" data-ally-propose="${v.id}">🤝 Understanding</button>`}</p>`;
                   }).join('') + '</div>';
                 }
+                // STARVING NEIGHBOURS (2026-11-18): aidVillage was built and
+                // never reachable. Feeding a famine unasked is a real choice:
+                // Haven's food for their regard, and it can end the famine.
+                try {
+                  const starving = (Game.state.otherVillages || []).filter(v => v && !v.extinct && v.famine && (!Game.knowsVillage || Game.knowsVillage(v)));
+                  if (starving.length && Game.aidVillage) {
+                    html += '<div style="margin-top:4px"><p class="small" style="opacity:.75"><b>🥣 Starving neighbours:</b></p>' + starving.map(v =>
+                      `<p class="small">${esc(v.name || v.id)} is in famine. <button class="btn sm ghost" data-aid-village="${v.id}">Send 2,000 kcal</button></p>`).join('') + '</div>';
+                  }
+                } catch (e) { console.warn('[app] starving neighbours', e); }
               }
               return html;
             } catch (e) { return ''; }

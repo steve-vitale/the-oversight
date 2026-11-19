@@ -2114,6 +2114,7 @@ Foreign villages as players — inner life (famine, succession, schism), splinte
 **Rules:**
 - camera_rule: max 3 named faces per village (speaker, leader, champion); every beat goes through them, everything else via rumors (code: villageAgency.js)
 - petition_never_silent: intake is always a played beat with a vote; never silent population ticks (code: villageAgency.js)
+- merge_brings_roofs: a collapse-merge petition is voted on even when Haven is full and admits everyone; each admitted person adds a bed (mshipState().mergedRoofs, read by housingCap) (code: villageAgency.js — conductPetitionMoot, _vaAdmitPetitioners)
 - cap_is_ceiling: havenRoom() admits up to housingCap() (membership.js: max of shelters and the havenGrowth.js tier ladder 12/16/20/24) — the number the Haven UI shows (code: villageAgency.js — havenRoom)
 - knowledge_never_gates: a starving stranger doesn't check your codex; no beat here is knowledge-gated (code: villageAgency.js)
 - reactive_not_calendar: schisms, succession, famine fire from conditions (hunger, tension, leader death), never timers (code: villageAgency.js)

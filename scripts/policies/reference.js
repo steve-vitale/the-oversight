@@ -79,8 +79,8 @@
 //        water is carried, bitter tea if greens are, else rest; once a day.
 //    R27 an unopened fan package is opened. Dice are rolled once a day at Haven.
 //    R28 wearable finds go on when their slot is empty.
-//    R29 nobody has a roof to spare and the woodpile holds 30 logs: carry ten
-//        from the pile and build a shelter.
+//    R29 nobody has a roof to spare and pack plus woodpile hold 10 logs:
+//        build a shelter (at Haven the game draws from the pile).
 //    R39 at Haven, once a day: make one tool whose recipe is understood
 //        (level 2+: never a blind copy that risks the materials), that the
 //        pack can pay for and that is not already owned (filter, cloth, spit,
@@ -150,6 +150,37 @@
 //        and it is within four nodes, if its wave is 3 or lower or the
 //        village has already killed something of its wave (the panel and
 //        the kill record say so). Once a day part.
+//
+//   THE PARTS NOBODY PLAYED (2026-11-18 census: 12 runs, 379 of 1,615
+//   declared system functions never called; see
+//   evidence/2026-11-18/census/). Each rule is what a player sees and does.
+//    R50 the first day: name the knack the game offers (the first listed).
+//        The bot had played every run one ability short.
+//    R51 a crisis at the door (raiseAidCrisis: 88 in 12 runs, never
+//        answered): call for help the day it opens: an ability cry when one
+//        is held, else a runner to the nearest linked village.
+//    R52 a struggling Haven with a linked village that trusts it enough to
+//        be asked: ask once a week (food when the pantry is under 2,000,
+//        else hands).
+//    R53 at Haven, once a week, with 9,000 kcal in the pantry: seal an
+//        understanding with a known village that regards Haven 10+, has no
+//        link and is not warlike.
+//    R54 a counter-offer on the table: accept with 6,000 kcal in the
+//        pantry, else walk away (an open counter blocks every later proposal).
+//    R55 a village that owes Haven old tribute: call it in when the pantry is
+//        under 6,000; else forgive it.
+//    R56 the feast's scavenger circling under 60% health: drive it off
+//        rather than fight it.
+//    R57 at Haven, once a day: comfort one scared or grieving villager.
+//    R58 at Haven, a marker whose words are unsaid: say a few words.
+//    R59 a neighbour in famine, with 12,000 kcal in the pantry: send them
+//        2,000 (once a week).
+//    R60 combat counter verbs capable never presses: accept the Terms of
+//        Service clause when healthy, spend favor against the Cancellation,
+//        dance out of the Chorus Line when hurt, play to Nielsen's camera,
+//        read the Rerun's margin notes.
+//    R61 never sow seed that takes over 120 days to first harvest (the
+//        sowing button prints the days; a 730-day crop never ripens in a run).
 //
 // Deliberately NOT played (declared, not forgotten): raiding another village
 // and intimidating a villager (the reference player is a good-faith player;
@@ -376,7 +407,7 @@ function answerBeats(Game, ctx) {
     const pods = V(Game).pods;
     if (pods && pods.pending && has(Game, 'podAnswer')) { Game.podAnswer('act'); done('pods', 'speak'); }
     else if (has(Game, 'podAsk') && day(Game) > 7 && st.systemArrived && day(Game) - ((pods && pods.lastAsk) || 0) >= 7 && oncePer(ctx, 'podask', day(Game))) { Game.podAsk(); done('pods', 'ask'); }
-    if (pods && pods.jackpot && !pods.jackpot.resolved && has(Game, 'podJackpotChoose') && oncePer(ctx, 'jackpot', day(Game))) { Game.podJackpotChoose(); done('pods', 'wheel'); }
+    if (pods && pods.jackpot && !pods.jackpot.resolved && has(Game, 'podJackpotChoose') && oncePer(ctx, 'jackpot', day(Game))) { Game.podJackpotChoose(); if (has(Game, 'podJackpotApproach') && pods.jackpot.choosing) Game.podJackpotApproach('conviction'); done('pods', 'wheel'); }
   });
   // R13
   if (Game.nomadDrive) guard(ctx, 'road', () => {
@@ -823,10 +854,9 @@ function raiseARoof(Game, ctx) {
   if (((Game.growthStatus() || {}).room || 0) > 0) return;
   if (!everyDays(Game, ctx, 'roof', 3)) return;
   const woodUnits = () => { const w = (S(Game).inventory || []).find(i => i && (i.itemId === 'wood' || i.id === 'wood')); return w ? (w.units || 0) : 0; };
-  if (woodUnits() < 10 && (V(Game).wood || 0) >= 30 && has(Game, 'takeWood')) {
-    for (let i = 0; i < 4 && woodUnits() < 10; i++) { const b = woodUnits(); Game.takeWood(); if (woodUnits() <= b) break; }
-  }
-  if (woodUnits() < 10) { bump(ctx, 'refShelterNoWood'); return; }
+  // 2026-11-18: at Haven the game builds from the woodpile (ten logs were a
+  // whole pack to haul), so the screen's count is pack plus pile.
+  if (woodUnits() + Math.max(0, V(Game).wood || 0) < 10) { bump(ctx, 'refShelterNoWood'); return; }
   const before = (Game.mshipState ? (Game.mshipState() || {}).housing : null);
   Game.buildShelter(); bump(ctx, 'refSheltersTried');
   if (before != null && ((Game.mshipState() || {}).housing || 0) > before) bump(ctx, 'refSheltersBuilt');
@@ -1305,8 +1335,83 @@ function bedtime(Game, ctx) {
 }
 
 // ---------- the policy ----------
+// ---------- THE PARTS NOBODY PLAYED (R50-R61) ----------
+const R60_SIG = {
+  tbTosAccept: [4, 1, (I) => I.hp > 0.7], tbCxSpendFavor: [7, 1], tbChorusDance: [5, 1, (I) => I.hp < 0.5],
+  tbNiPlayToCamera: [6, 1], tbRrReadMessages: [5, 1],
+};
+function urgentLife(Game, ctx) {
+  if (Game.over || inFight(Game)) return;
+  // R50
+  if (has(Game, 'liveKnackChoices') && has(Game, 'chooseKnack')) {
+    const ch = Game.liveKnackChoices() || [];
+    if (ch.length && ch[0] && ch[0].id) { Game.chooseKnack(ch[0].id); bump(ctx, 'refKnackChosen'); }
+  }
+  // R51
+  const cr = has(Game, 'aidCrisis') ? Game.aidCrisis() : null;
+  if (cr && !cr.resolved && atHaven(Game) && has(Game, 'callForHelp') && !(cr.calls || []).length && oncePer(ctx, 'help', String(cr.sinceDay) + ':' + cr.name)) {
+    let r = null;
+    const cries = has(Game, 'aidCryAbilities') ? (Game.aidCryAbilities() || []) : [];
+    if (cries.length) { const c0 = cries[0]; r = Game.callForHelp('cry', { abilityId: c0.id || c0 }); bump(ctx, 'refHelpCry'); }
+    if (!r || r === 'hot' || r === 'nolink') { r = Game.callForHelp('runner'); bump(ctx, 'refHelpRunner'); }
+    bumpMap(ctx, 'refHelpResult', String(r));
+  }
+  // R56
+  if (has(Game, 'feastDrawPending') && has(Game, 'driveOffFeastDraw') && Game.feastDrawPending() && hpFrac(Game) < 0.6) {
+    Game.driveOffFeastDraw(); bump(ctx, 'refFeastDrawDriven');
+  }
+  // R58
+  if (has(Game, 'graves') && has(Game, 'payGraveRespects') && atHaven(Game) && !busy(Game)) {
+    const g = (Game.graves() || []).find(x => x && x.id && !x.respectsPaid);
+    if (g) { Game.payGraveRespects(g.id); bump(ctx, 'refGraveRespects'); }
+  }
+}
+function fullerLife(Game, ctx) {
+  if (Game.over || inFight(Game) || busy(Game)) return;
+  const pantry = pantryKcal(Game);
+  const links = has(Game, 'villageLinks') ? (Game.villageLinks() || []) : [];
+  // R52
+  if (has(Game, 'aidRequestable') && has(Game, 'requestAid') && everyDays(Game, ctx, 'askAid', 7)) {
+    for (const l of links) {
+      const chk = Game.aidRequestable(l.id) || {};
+      if (!chk.kinds) continue;
+      const kind = pantry < 2000 ? 'food' : 'hands';
+      bumpMap(ctx, 'refAidAsked', String(Game.requestAid(l.id, kind)));
+      break;
+    }
+  }
+  // R54
+  const pc = Game.state.pendingCounter;
+  if (pc && has(Game, 'answerCounter')) { const how = pantry >= 6000 ? 'accept' : 'walk'; Game.answerCounter(how); bumpMap(ctx, 'refCounter', how); }
+  // R55
+  if (has(Game, 'callInArrears') && has(Game, 'forgiveArrears')) {
+    for (const l of links) {
+      if (!(l.arrears > 0) || l.arrearsCalled || l.primary !== 'haven') continue;
+      if (pantry < 6000) { Game.callInArrears(l.id); bump(ctx, 'refArrearsCalled'); }
+      else { Game.forgiveArrears(l.id); bump(ctx, 'refArrearsForgiven'); }
+    }
+  }
+  if (!atHaven(Game)) return;
+  const ovs = (Game.state.otherVillages || []).filter(o => o && !o.extinct && (!has(Game, 'knowsVillage') || Game.knowsVillage(o)));
+  // R53
+  if (has(Game, 'proposeAlliance') && pantry >= 9000 && everyDays(Game, ctx, 'ally', 7)) {
+    const cand = ovs.find(o => (o.opinion || 0) >= 10 && !(has(Game, 'linkWith') && Game.linkWith(o.id)) && !(has(Game, 'isAllied') && Game.isAllied('haven', o.id)) && !(has(Game, 'villageWarlike') && Game.villageWarlike(o)));
+    if (cand) { Game.proposeAlliance(cand.id); bump(ctx, 'refAlliancesProposed'); }
+  }
+  // R59
+  if (has(Game, 'aidVillage') && pantry >= 12000) {
+    const st = ovs.find(o => o.famine);
+    if (st && everyDays(Game, ctx, 'feedThem', 7)) { Game.aidVillage(st.id, 2000); bump(ctx, 'refVillagesFed'); }
+  }
+  // R57
+  if (has(Game, 'comfort') && has(Game, 'npcMood') && oncePer(ctx, 'comfort', day(Game))) {
+    const who = livingRoster(Game).find(id => { const m = Game.npcMood(id); return m === 'scared' || m === 'grieving'; });
+    if (who) { Game.comfort(who); bump(ctx, 'refComforted'); }
+  }
+}
 function quiet(Game, ctx) {
   // everything a player does between fights, in the order they would
+  guard(ctx, 'urgentLife', () => urgentLife(Game, ctx)); // R50, R51, R56, R58
   guard(ctx, 'answerBeats', () => answerBeats(Game, ctx));
   guard(ctx, 'useThePack', () => useThePack(Game, ctx));
   guard(ctx, 'readBooks', () => readBooks(Game, ctx));
@@ -1319,6 +1424,8 @@ const reference = Object.assign({}, capable, {
     // deed knobs (death_refused) read the turn first.
     ctx._capFightPrelude = (G, c) => { guard(c, 'deedFight', () => A.deedFight(G, c)); return fightVerbs(G, c); };
     ctx.capNoRelayClaim = 1; // R41
+    ctx.capSigExtra = R60_SIG; // R60
+    ctx.maxSowDays = 120; // R61
     if (process.env.AMBITION_HOLD !== '0') ctx.capHoldFull = (G, pv, missing) => A.holdFull(G, ctx, pv, missing); // A8 (=0: capable's own hold)
     if (capable.setup) return capable.setup(Game, ctx);
   },
@@ -1373,6 +1480,7 @@ const reference = Object.assign({}, capable, {
     guard(ctx, 'wearAccessories', () => wearAccessories(Game, ctx));
     guard(ctx, 'readTheRoom', () => readTheRoom(Game, ctx));
     guard(ctx, 'widerWorld', () => widerWorld(Game, ctx));
+    guard(ctx, 'fullerLife', () => fullerLife(Game, ctx)); // R52-R55, R57, R59
     if (atHaven(Game)) guard(ctx, 'stageChoices', () => stageChoices(Game, ctx));
     guard(ctx, 'favorRoad', () => favorRoad(Game, ctx));
     guard(ctx, 'pullYourWeight', () => pullYourWeight(Game, ctx));

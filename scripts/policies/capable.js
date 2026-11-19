@@ -454,7 +454,9 @@ function sigTurn(Game, ctx, st, f, p, mons) {
   const I = { s: Game.state.scholar || {}, hp: (p.hp || 0) / Math.max(1, p.maxHp || 100) };
   let best = null;
   for (const b of btns) {
-    const pref = SIG_PREF[b.key];
+    // ctx.capSigExtra (2026-11-18): a layered policy may add counter verbs
+    // capable never presses; unset, capable plays exactly as before.
+    const pref = SIG_PREF[b.key] || (ctx.capSigExtra && ctx.capSigExtra[b.key]);
     if (!pref) continue;
     if ((st.sig[b.key] || 0) >= pref[1]) continue;
     if (pref[2] && !pref[2](I)) continue;

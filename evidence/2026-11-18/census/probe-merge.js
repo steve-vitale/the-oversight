@@ -1,0 +1,12 @@
+const path=require('path'),fs=require('fs');const root=process.argv[2];
+const SC=require(path.join(root,'scripts/sweep-compare.js'));
+const ref=SC.POLICY_REGISTRY.reference; const base=ref.setup;let log=[];
+ref.setup=(G,ctx)=>{log=[];
+  const ta=G._vaTurnAway.bind(G),ad=G._vaAdmitPetitioners.bind(G),op=G.openPetition.bind(G);
+  G.openPetition=function(o){const r=op(o);if(o&&o.mergeVillage)log.push({ev:'open',day:G.state.scholar.day,n:(o.petitioners||[]).length,from:o.originName});return r;};
+  G._vaTurnAway=function(pet,why){if(pet&&pet.mergeVillage){const f=G.foodSupports?G.foodSupports((pet.petitioners||[]).length):null;let g=null;try{g=G.growthStatus();}catch(e){}log.push({ev:'away',why,day:G.state.scholar.day,vote:pet.vote&&{yes:pet.vote.yes,no:pet.vote.no},food:f&&{ok:f.ok,pantryDays:f.pantryDays},room:g&&g.room});}return ta(pet,why);};
+  G._vaAdmitPetitioners=function(pet){if(pet&&pet.mergeVillage)log.push({ev:'admit',day:G.state.scholar.day});return ad(pet);};
+  return base?base(G,ctx):undefined;};
+(async()=>{const seeds=process.argv.slice(3).map(Number);
+ const rep=await SC.runComparison({label:'merge',seeds,policies:['reference'],days:150,extraMetrics:()=>({log:log.slice()})});
+ for(const r of rep.runs)fs.writeFileSync(path.join(process.env.OUTDIR,'merge-'+r.seed+'.json'),JSON.stringify({seed:r.seed,log:r.extra.log},null,1));})();

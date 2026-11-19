@@ -237,13 +237,22 @@
       // milestone ladder raises the ceiling — 12 → 16 → 20 → 24. Shelters
       // still add their own roof; the cap is whichever is higher. The tier
       // is the intended path; a shelter is a side roof.
-      let cap = (this.mshipState().housing) || 12;
-      try { if (this.havenTier) cap = Math.max(cap, 12 + 4 * this.havenTier()); } catch (e) {}
+      // A SHELTER IS A SIDE ROOF (2026-11-18): beds a shelter raised stand on
+      // top of the tier's ceiling. Before, the cap was the larger of the two,
+      // so once Haven reached tier 1 the first two shelters added nothing.
+      const housing = (this.mshipState().housing) || 12;
+      let cap = 12;
+      try { if (this.havenTier) cap = Math.max(cap, 12 + 4 * this.havenTier()); } catch (e) { console.warn('[membership] tier cap', e && e.message); }
+      cap += Math.max(0, housing - 12);
+      // a village that merged in brought its own shelters (villageAgency.js)
+      cap += (this.mshipState().mergedRoofs | 0);
       return cap;
     },
 
-    // buildShelter: +2 housing. Costs 10 wood from your pack and the work
-    // of hands. Villages grow by building, not by wishing.
+    // buildShelter: +2 housing. Costs 10 wood and the work of hands. Villages
+    // grow by building, not by wishing. At Haven the woodpile pays first
+    // (2026-11-18): ten logs are 20 kg, a whole pack, and hauling them from
+    // the pile into your arms to put them back down was a chore, not a choice.
     buildShelter() {
       var inv = (this.state.scholar.inventory || []);
       var w = null;
@@ -251,15 +260,23 @@
         if (inv[i].itemId === 'wood' || inv[i].id === 'wood') { w = inv[i]; break; }
       }
       var have = w ? (w.units || 0) : 0;
-      if (have < 10) {
-        this.say(`A new shelter takes 10 wood and willing hands. You have ${have}. The forest has the rest.`);
+      var v = this.state.village || {};
+      var home = false;
+      try { home = this.playerAtHaven ? !!this.playerAtHaven() : false; } catch (e) { console.warn('[membership] shelter home', e && e.message); }
+      var pile = home ? Math.max(0, v.wood || 0) : 0;
+      if (have + pile < 10) {
+        this.say(`A new shelter takes 10 wood and willing hands. You have ${have}${home ? ', the woodpile ' + pile : ''}. The forest has the rest.`);
         return null;
       }
-      w.units -= 10;
-      if (w.units <= 0) inv.splice(inv.indexOf(w), 1);
+      var fromPile = Math.min(10, pile);
+      v.wood = pile - fromPile;
+      var fromPack = 10 - fromPile;
+      if (fromPack > 0) { w.units -= fromPack; if (w.units <= 0) inv.splice(inv.indexOf(w), 1); }
       var m = this.mshipState();
       m.housing += 2;
-      this.say(`Raised together: posts, canvas, a fire ring. Two more sleep warm. Housing is now ${m.housing}.`);
+      var capNow = m.housing;
+      try { capNow = this.housingCap(); } catch (e) { console.warn('[membership] shelter cap', e && e.message); }
+      this.say(`Raised together: posts, canvas, a fire ring. Two more sleep warm. Haven has beds for ${capNow}.`);
       try { if (this.journalNote) this.journalNote('village', 'housing', 'Built shelter. Housing ' + m.housing + '.'); } catch (e) {}
       return true;
     },

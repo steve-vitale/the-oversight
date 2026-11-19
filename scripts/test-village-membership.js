@@ -165,12 +165,22 @@ function saidHas(sub) { return said.some(t => t.indexOf(sub) >= 0); }
   freshGame();
   ok('housing default 12', Game.housingCap() === 12);
   said.length = 0;
+  // DESIGN CHANGE ON PURPOSE (2026-11-18): at Haven the woodpile pays for a
+  // shelter first (ten logs are a whole pack); "without wood" now means an
+  // empty pile and an empty pack.
+  const pile0 = Game.state.village.wood;
+  Game.state.village.wood = 0;
   ok('buildShelter without wood fails', Game.buildShelter() === null);
   ok('says what it needs', saidHas('10 wood'));
   Game.state.scholar.inventory = [{ itemId: 'wood', id: 'wood', name: 'Wood log', units: 10, kg: 2.0 }];
   ok('buildShelter works', Game.buildShelter() === true);
   ok('housing now 14', Game.housingCap() === 14);
   ok('wood consumed', (Game.state.scholar.inventory.find(i => i.itemId === 'wood') || { units: 0 }).units === 0);
+  Game.state.village.wood = 12;
+  const atHome = Game.playerAtHaven && Game.playerAtHaven();
+  ok('a fresh run stands at Haven', !!atHome);
+  ok('at Haven the woodpile pays: no logs carried', Game.buildShelter() === true && Game.state.village.wood === 2 && Game.housingCap() === 16);
+  Game.state.village.wood = pile0;
 
   // 8. growth status + food projection shape
   freshGame();

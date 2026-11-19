@@ -1187,7 +1187,9 @@ function trySow(Game, ctx) {
   if (!Game.gardenPlots || !Game.sowOptions || !Game.sowPlot || Game.map.px !== 4 || Game.map.py !== 4) return false;
   const plots=Game.gardenPlots(),plot=plots.find(p=>!p.pid&&!p.dead);
   if(!plot)return false;
-  const opts=(Game.sowOptions()||[]).slice().sort((a,b)=>a.growthDays-b.growthDays||(b.kcalEach||0)-(a.kcalEach||0));
+  // ctx.maxSowDays (2026-11-18): a layered policy may refuse seed that cannot
+  // ripen in a run (the screen prints the days); unset, competent sows as before.
+  const opts=(Game.sowOptions()||[]).filter(o=>!ctx.maxSowDays||!(o.growthDays>ctx.maxSowDays)).sort((a,b)=>a.growthDays-b.growthDays||(b.kcalEach||0)-(a.kcalEach||0));
   if(!opts.length)return false;
   const inside=Game.state.scholar.insideHaven,active=gardenActorGuard(Game);
   try {

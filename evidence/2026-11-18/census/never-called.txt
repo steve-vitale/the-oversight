@@ -1,0 +1,82 @@
+# Never called in 12 reference-bot runs (seeds 190423-190434, 150 days, HEAD 7afbe7b0e)
+# module (never/declared): functions
+storage.js (28/35): hasToolItem woodcutTier cutInfo pruneBranches gatherFallen spendMaterial takeMaterial donateMaterial donateTool phoenixHonorDeposit takeTool donateWeapon donateMedicine isStashableWeapon isStashableTool stashHtml stashLedgerText _stashLedgers _stashItemLedgers _stashToolLedgers _stashItemGrant _stashTotalNet buryCache digUpCache takeFromCache cachesHtml cacheTheftChance plantCacheTheftSuspicion
+hierarchy.js (23/65): breakLink answerCounter proposeCovenant proposeTrade raidVillage answerRaid covenantCrisis answerCovenantCrisis answerDefenseCall answerTradeCall drawLeaguePool _leaguePoolRate refuseTheScale answerDemand payTribute callInArrears forgiveArrears primaryDemand proveWorth renegotiateLink bidForPrimacy theirLeaderDied kingdomEndingEligible
+comms.js (14/33): callForHelp aidSendRunner aidPickRunner aidRoadHot aidSignalFire aidSystemRelay aidCry aidCryAbilities aidAskVillage aidHelpArrived repayAidDebt aidAllyDown switchboardRoute confrontSwitchboard
+game.js (14/79): eatOne targetCovers tbPlayerFlip glasswingTrapCells sharedTileNote hiveSight normalizeLogEntries nearestWorldMonster alienAfflictions campTentStanding killCampFires seedVillagerMaps compareMaps villageMapKnown
+godverbs.js (13/20): fighterGod godPlay isFeastContest isPerformanceContest isEnduranceContest isStrategyContest isSponsorContest isBloodContest isChaseContest voiceReachVillageIds marketOutfitLeanFor opaBreachLeanFor wardAdvanceLeanFor
+journal.js (13/37): journalTraitWord peopleJournal journalPromises learnPart thickenKnowledge codexPlantLine plantJournalEntry marginaliaFor recordPlantMark plantMarks lifeMarks journalStaleness journalOpening
+betrayal.js (12/42): adoptJoinedVillage phoenixVillagerTrigger declineInvite traderSell traderSellStock traderAppraise traderKnowsItem traderItemKey recordScam confrontScammer hawkerOffer visitorHtml
+bond-initiation.js (12/23): bondProposalPerceived bondDriveLive bondRoll bondProposeCand bondLinkRaiseCand bondScoreCands stageBondProposal declineBondProposal stageLinkRaise declineLinkRaise bondProposalLine linkRaiseLine
+pods.js (10/25): podJackpotWon podDemandCost podJackpotStage podJackpotChoose podJackpotApproach podJackpotSpin podJackpotWin podJackpotLoss podConscriptOffer podConscriptAnswer
+relay-ext.js (10/18): claimRelay relayProbe relayTranslate relaySanctuary relayAdvocate relayRewrite relaySkim relaySight relayCarry relayBackfire
+titans.js (10/21): titanCommitOwn titanOutfit titanCallReadiness titanHavenBlades titanRestoreAbsent titanMend titanReleaseCommitted titanBreachPourThrough titanWardAdvanceBehind titanTemptation
+corpses.js (9/17): corpseAt corpseDesc examineCorpse lootCorpse corpseTakeItem corpseUseItem corpseEatItem corpseGlyph knowsDeath
+table.js (9/44): tableWithdrawLine tableHoldingLine tableReturnLine tableRegisterPath tableSeatTaker tableOfferSeatTaker tableFacilitate tableTheme tableHostsLines
+membership.js (7/27): memberBenefits rejoinMembership formAlliance proposeAlliance recognizedAbroad memberReputationAbroad guestMeal
+party.js (7/16): dismissFromParty partyHud togglePartyPanel isPartyPanelOpen partyMemberStatus partyPanelHTML allyStripHTML
+world.js (7/12): initWorld migrateWorld worldRegions hideStubRegions runsStarted firstRunLanding calendarStartFor
+conversation.js (6/38): convoFollowups convoUI convoThreadResolve convoSkillOriginLine convoFactConflict convoVoiceSig
+food.js (6/25): foodMarker cookFood makePemmican downgradeOutcome isPrepMaterial takePrepFood
+ledger.js (6/19): legendSurface hoardFood hearGossipAboutSelf exposeFallout runEndReason runEndCopy
+naming-rite.js (6/8): useNameThreshold useNameAvailable bestowUseName babyNamingPending nameBaby sanitizeGivenName
+network-campaign.js (6/6): networkNodes networkCampaign networkSummon networkCurrentNode networkNodeTile networkStatus
+partyTactics.js (6/16): tbDensestFighter tbPartyCentroid tbIdeaDrift tbRaiseEvictionWall tbClearEvictionWall tbEvictionWallCells
+encounters.js (5/19): encQueueOf encPickCue encPhase feedbackLines feedbackMark
+finale-campaign.js (5/7): finaleCampaign finaleCampaignRestore tbFiRedPen finaleCampaignButtons campaignGrieve
+nomad-scenes.js (5/6): trailFor reunionScene changedChoices choiceLines playEnding
+presentation.js (5/5): presentationStage presentationInfo codexDepth alienScript glitchDue
+sigW5.js (5/16): tbCxSpendFavor tbRrReadMessages tbNiPlayToCamera tbFiSacrifice sigW5WireCombat
+tracks.js (5/26): villagerGainXP villagerTrackLevel banishOffer migrateNpcLanes migrateTrackScale
+villager-roster.js (5/9): officeRoster officeRosterHTML pendingWakeCard dismissWakeCard wakeCardHTML
+engine/state.js (5/7): listSaves load takeQuarantineNotice listQuarantines restoreQuarantine
+feel.js (4/6): haptic hapticsSupported reducedMotion arrivalVoiceIds
+gardenCultivation.js (4/20): gardenCapacityHint gardenHarvestOrigin gardenHarvestUnits gardenHarvestTaken
+graves.js (4/9): graveAt graveDesc examineGrave payGraveRespects
+metaProgression.js (4/32): metaReset metaList metaSummary metaNoteCure
+party-bond.js (4/13): combatBondGet combatBondAdd pathAnchor noteVillageBondGrief
+safetynets.js (4/21): abandonAidQuest aidRequestable requestAid resolveAidOut
+sigW3b.js (4/9): tbChorusDance tbChorusThrowGravel tbTosAccept tbTosInvokeLoophole
+codex-people.js (3/12): theirViewOfYou posthumousReveal personDepthHTML
+fallen-memorial.js (3/4): fallenEpitaph memorialRoll fallenMemorialHTML
+favor-company.js (3/11): companyFavorDeadline companyPartnerScore migrateCompanyFavors
+galactic-cast.js (3/9): castDisplayName castProducerDemand castSignOff
+godpath.js (3/14): godpathDeedHint draftSheet draftWeights
+justice.js (3/8): justiceConfront startVillageUprising uprisingAftermath
+keepsakes.js (3/26): keepsakeLevelText keepsakeTakenKin keepsakeClues
+memdepth.js (3/9): grievanceSay grievanceNoteFor convoGrievanceLine
+whereAreWe.js (3/4): placeTellTier placeLearnFrom whereLine
+win-plan.js (3/12): winPlanStats winPlanDepart winPlanTradeForGear
+alienPlayers.js (2/78): apGroupBanter apStartGroupEncounter
+broadcast.js (2/8): broadcastTickerHTML broadcastWatching
+carexplore.js (2/6): comfort comfortOptions
+challengeOptions.js (2/17): challengeBuild challengeMeets
+corruption.js (2/7): corruptionOf corpseButcher
+feastBuff.js (2/15): feastedLine driveOffFeastDraw
+landmarks.js (2/9): landmarkBadgeHTML landmarkCardText
+person-trust.js (2/3): bumpPersonTrust personTrustCensus
+relay-dialogue.js (2/11): relayAllScenes relaySceneById
+shelter.js (2/10): shelterMuster shelterStandDown
+skill-teaching.js (2/14): armorTeachableSkills convoSkillLesson
+spawn-knack.js (2/7): chooseKnack liveKnackChoices
+table-feared.js (2/3): tableTrialByCombat tableTrialResume
+villageAgency.js (2/34): aidVillage _vaAdmitPetitioners
+contests.js (1/64): _showGenericBeat
+convo-beats.js (1/1): threadBeatTag
+convo-scene.js (1/4): validateAskContract
+convoTopics.js (1/10): topic2SubjectOpts
+endingKey.js (1/9): endingSelectors
+favor-forage.js (1/8): migrateForageFavors
+favor-water.js (1/6): migrateWaterFavors
+finishLog.js (1/4): finishLogCloseOpen
+ladder.js (1/14): _ladderLivingVeterans
+perceive.js (1/1): perceptionHints
+progression.js (1/16): _synergyGiftPick
+scaleDiscovery.js (1/2): scaleDiscovery
+stageBeats.js (1/10): stageBeatsReport
+standing.js (1/14): standingLine
+statusEffects.js (1/24): seSteps
+timeSettlement.js (1/1): init
+villager-mapmem.js (1/10): mapmemBestHaul
+waveLedger.js (1/6): ledgerProgressLine
+wayfarers.js (1/10): wayfarerHtml

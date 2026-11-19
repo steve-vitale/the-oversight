@@ -209,6 +209,10 @@
           try { Game.state.systemFavorsOwed = (Game.state.systemFavorsOwed || 0) + 1; } catch (e) {}
           Game.sysSay('📡 "A BARGAIN! Sealed! ...The peek: they dream. Did you know? Little flickers behind the glass. Cute! The promise: you\'ll owe us. We\'ll decide what for. That\'s the fun part — for US."');
           podRemember('acted', { intrusion: t, cost: 'favor owed', note: 'bargained with the System over the pods' });
+          // THE JACKPOT'S DOOR (2026-11-18): podJackpotStage was built with a
+          // 'dangle' default and never called. The bargain is how the System
+          // learns you'd pay for the pods, so it sells them back as a show.
+          try { if (!(vPods().jackpot)) Game.podJackpotStage('dangle'); } catch (e) { console.warn('[pods] jackpot stage', e); }
         }
       } else {
         podRemember('shrugged', { intrusion: t, note: 'let it play / let it hang / didn\'t bargain' });
@@ -492,6 +496,10 @@
       try {
         const p = (Game.state.village || {}).pods || {};
         if (!p.jackpot || p.jackpot.resolved) return null;
+        // 2026-11-18: the approach is a held choice the screen offers as
+        // three buttons (conviction, finesse, ritual); before, this line
+        // asked the question and no button could answer it.
+        p.jackpot.choosing = true;
       } catch (e) { return null; }
       Game.say('The wheel towers. The pods hum on the big screen. The audience is standing — the whole arena, on its feet, for children they\'ve never met.');
       Game.say('(How do you play it?)');
