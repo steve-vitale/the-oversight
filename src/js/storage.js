@@ -814,28 +814,28 @@
       }).join('');
       const tools = (st.tools || []).map(t =>
         `<span class="small">🔧 ${t.name}${(t.units || 1) > 1 ? ` ×${t.units}` : ''} <button class="btn ghost sm" data-stash-tool="${t.itemId}">Take</button></span>`
-      ).join(' · ') || '<span class="small" style="opacity:.6">no spare tools</span>';
+      ).join(' · ') || '<span class="small" style="opacity:.8">no spare tools</span>';
       // ARMORY + PHARMACY (Steve 2026-10-09): section filters on the same
       // stash. Weapons open armory, medicine opens pharmacy — deposit-gated,
       // takeable by any villager once deposited.
       const weapons = (st.weapons || []).filter(t => (t.units ?? 1) > 0).map(t =>
         `<span class="small">⚔️ ${t.name}${(t.units || 1) > 1 ? ` ×${t.units}` : ''} <button class="btn ghost sm" data-stash-weapon="${t.itemId}">Take</button></span>`
-      ).join(' · ') || '<span class="small" style="opacity:.6">no weapons</span>';
+      ).join(' · ') || '<span class="small" style="opacity:.8">no weapons</span>';
       const medicine = (st.medicine || []).filter(t => (t.units ?? 1) > 0 && (t.doses == null || t.doses > 0)).map(t =>
         `<span class="small">💊 ${t.name}${(t.units || 1) > 1 ? ` ×${t.units}` : ''}${t.doses != null ? ` (${t.doses} dose${t.doses === 1 ? '' : 's'})` : ''} <button class="btn ghost sm" data-stash-med="${t.itemId}">Take</button></span>`
-      ).join(' · ') || '<span class="small" style="opacity:.6">no medicine</span>';
+      ).join(' · ') || '<span class="small" style="opacity:.8">no medicine</span>';
       // ARMOR PILE (armorvillage 2026-10-23, design call #2): the armory's
       // armor section — deposited armor, takeable by anyone who needs it.
       const armorPile = (st.armor || []).filter(t => (t.units ?? 1) > 0).map(t =>
         `<span class="small">🛡️ ${t.name}${(t.units || 1) > 1 ? ` ×${t.units}` : ''} <button class="btn ghost sm" data-stash-armor="${t.itemId}">Take</button></span>`
-      ).join(' · ') || '<span class="small" style="opacity:.6">no armor</span>';
-      return `<p class="small" style="margin-top:8px"><b>📦 Village stash</b> <span style="opacity:.6">(${lvlNote})</span></p>` +
+      ).join(' · ') || '<span class="small" style="opacity:.8">no armor</span>';
+      return `<p class="small" style="margin-top:8px"><b>📦 Village stash</b> <span style="opacity:.8">(${lvlNote})</span></p>` +
         rows +
         `<p class="small">🔧 Spare tools: ${tools}</p>` +
         `<p class="small">⚔️ Armory: ${weapons}</p>` +
         `<p class="small">🛡️ Armor: ${armorPile}</p>` +
         `<p class="small">💊 Pharmacy: ${medicine}</p>` +
-        `<p class="small" style="opacity:.6;white-space:pre-line">${this.stashLedgerText(3)}</p>`;
+        `<p class="small" style="opacity:.8;white-space:pre-line">${this.stashLedgerText(3)}</p>`;
     },
 
     // ---------- personal caches ----------
@@ -1241,7 +1241,7 @@
           ` <input id="take-qty-${c.id}" type="number" min="1" value="1" style="width:44px" class="small" title="how many">` +
           `</div>` : '';
         return head + items;
-      }).join('') : '<p class="small" style="opacity:.6">No caches. Bury something and it\'ll be here.</p>';
+      }).join('') : '<p class="small" style="opacity:.8">No caches. Bury something and it\'ll be here.</p>';
       // bury form: materials you carry + food you carry
       const inv = this.state.scholar.inventory || [];
       const mats = MAT_IDS.filter(m => this.materialCount(m) > 0)
@@ -1255,8 +1255,8 @@
              <input id="bury-qty" type="number" min="1" value="1" style="width:52px" class="small">
              <button class="btn sm" id="bury-go">Bury here</button>
            </div>
-           <p class="small" style="opacity:.6">Takes a chunk of the day. Buried things can still be found — nothing is perfectly safe.</p>`
-        : '<p class="small" style="opacity:.6">Nothing to bury. Gather something first.</p>';
+           <p class="small" style="opacity:.8">Takes a chunk of the day. Buried things can still be found — nothing is perfectly safe.</p>`
+        : '<p class="small" style="opacity:.8">Nothing to bury. Gather something first.</p>';
       return `<p class="small"><b>📍 Your caches</b></p>${list}<p class="small" style="margin-top:8px"><b>Bury something here</b></p>${form}`;
     },
   };

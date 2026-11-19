@@ -329,11 +329,11 @@
         out.push(shared.map(s => `<p class="small" style="opacity:.8">◈ ${esc(s.text)} <span style="opacity:.45">· day ${s.day}</span></p>`).join(''));
       }
       if (!d.closed) {
-        out.push(`<p class="small" style="opacity:.6">How they see you: <i>${esc(this.theirViewOfYou(vid))}</i></p>`);
+        out.push(`<p class="small" style="opacity:.8">How they see you: <i>${esc(this.theirViewOfYou(vid))}</i></p>`);
         try {
           const board = this.villagerBoard ? this.villagerBoard() : [];
           const rank = board.findIndex(r => r && (r.vid === vid || r.id === vid));
-          if (sys() && rank >= 0) out.push(`<p class="small" style="opacity:.6">Contest: #${rank + 1} on the board. The audience is watching.</p>`);
+          if (sys() && rank >= 0) out.push(`<p class="small" style="opacity:.8">Contest: #${rank + 1} on the board. The audience is watching.</p>`);
         } catch (err) {}
       }
       if (d.posthumous) {

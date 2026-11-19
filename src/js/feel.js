@@ -175,7 +175,20 @@
       return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches;
     } catch (e) { warn('matchMedia', e); return false; }
   }
-  function setReducedMotion(on) { lsSet('oversight_reduce_motion', on ? '1' : '0'); return reducedMotion(); }
+  function setReducedMotion(on) {
+    lsSet('oversight_reduce_motion', on ? '1' : '0');
+    const r = reducedMotion();
+    // The in-game toggle calms the CSS animations too, not only drama.js.
+    try { if (typeof document !== 'undefined' && document.body) document.body.classList.toggle('reduce-motion', !!r); } catch (e) { console.warn('[feel] reduce-motion class', e); }
+    return r;
+  }
+  // On load, the saved toggle (or the OS setting) calms the CSS as well.
+  try {
+    if (typeof document !== 'undefined') {
+      const applyRM = () => { try { document.body.classList.toggle('reduce-motion', !!reducedMotion()); } catch (e) { warn('reduce-motion load', e); } };
+      if (document.body) applyRM(); else document.addEventListener('DOMContentLoaded', applyRM);
+    }
+  } catch (e) { warn('reduce-motion init', e); }
 
   // Haptics are not motion: reduced-motion users keep them unless they turn
   // them off (separate toggle). Throttled so a flurry never buzzes nonstop.

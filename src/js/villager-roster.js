@@ -151,8 +151,8 @@
         const hb = e.health >= 70 ? '🟢' : e.health >= 40 ? '🟡' : '🔴';
         const tr = (e.tracks || []).filter(t => t.level > 0)
           .map(t => `${(T.icons || {})[t.track] || ''}${esc((T.labels || {})[t.track] || t.track)} ${t.level}`).join(' · ');
-        const ab = e.abilities.length ? esc(e.abilities.join(', ')) : '<span style="opacity:.6">none</span>';
-        const gear = e.gear.length ? esc(e.gear.map(x => x.name).join(', ')) : '<span style="opacity:.6">nothing worn</span>';
+        const ab = e.abilities.length ? esc(e.abilities.join(', ')) : '<span style="opacity:.8">none</span>';
+        const gear = e.gear.length ? esc(e.gear.map(x => x.name).join(', ')) : '<span style="opacity:.8">nothing worn</span>';
         return `<div class="card roster-row" data-roster-id="${esc(e.id)}" style="margin:6px 0;padding:8px 10px">
           <p class="small"><b>${esc(e.name)}</b>${e.age ? ', ' + e.age : ''} — ${esc(e.occupation || 'survivor')}${e.away ? ' · <i>away</i>' : ''}</p>
           <p class="small">${hb} ${e.health}/100${e.classLine ? ' · ◈ ' + esc(e.classLine) : ''}</p>
@@ -247,7 +247,7 @@
       const c = card || (this.state && this.state.wakeCard);
       if (!c) return '';
       const L = c.lost || {};
-      const list = (a, none) => (a && a.length) ? esc(a.join(', ')) : `<span style="opacity:.6">${none}</span>`;
+      const list = (a, none) => (a && a.length) ? esc(a.join(', ')) : `<span style="opacity:.8">${none}</span>`;
       const trk = t => (t || []).filter(x => x.level > 0).map(x => `${x.icon || ''}${esc(x.label)} ${x.level}`).join(' · ');
       const oldF = esc(first(c.oldName));
       const lostBits = [];
@@ -263,7 +263,7 @@
         <h3 style="margin:4px 0">${esc(c.name)}${c.age ? ', ' + c.age : ''}</h3>
         <p class="small">${esc(c.occupation)}${c.classLine ? ' · ◈ ' + esc(c.classLine) : ' · no class recognised yet'}</p>
         <p class="small"><b>Abilities:</b> ${list(c.abilities, 'none yet')}</p>
-        <p class="small"><b>Tracks:</b> ${trk(c.tracks) || '<span style="opacity:.6">no levels yet</span>'}${c.pendingSheets ? ` · <b>${c.pendingSheets} level-up${c.pendingSheets === 1 ? '' : 's'} waiting</b>` : ''}</p>
+        <p class="small"><b>Tracks:</b> ${trk(c.tracks) || '<span style="opacity:.8">no levels yet</span>'}${c.pendingSheets ? ` · <b>${c.pendingSheets} level-up${c.pendingSheets === 1 ? '' : 's'} waiting</b>` : ''}</p>
         <p class="small"><b>Wearing:</b> ${list(c.gear, 'nothing')}${c.carried ? ` · ${c.carried} in the pack` : ''}</p>
         <p class="small"><b>Speaks:</b> ${esc(c.languages || '—')}</p>
         <p class="small" style="margin-top:6px"><b>Gone with ${oldF}:</b></p>

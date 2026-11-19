@@ -134,7 +134,9 @@ const K = require('./lib'), T = K.reporter('census-wiring');
   T.section('the phone points at a waiting answer');
   {
     const src = K.readSrc('src/js/app.js');
-    T.ok('Place carries the attention dot when a beat with buttons sits in it', /name === 'place' && statusNotes\.some\(el => el\.classList\.contains\('beat-open'\) && el\.querySelector\('button'\)\)/.test(src));
+    // DESIGN CHANGE ON PURPOSE (2026-11-19): the same condition now also
+    // lights Place for decisions waiting in the Haven card (havenWaits).
+    T.ok('Place carries the attention dot when a beat with buttons sits in it', /name === 'place' && \(havenWaits\.length \|\| statusNotes\.some\(el => el\.classList\.contains\('beat-open'\) && el\.querySelector\('button'\)\)\)/.test(src));
   }
 
   T.done();

@@ -320,7 +320,7 @@
       this.fxAt(x, y, `<svg width="28" height="38" viewBox="0 0 28 38"><ellipse cx="14" cy="19" rx="10" ry="16" fill="${d.color}" opacity=".6"/></svg>`, 40, 'dfx-rise-slow', 1400);
     },
     ghost(d) { // Misdirection: it hit the you that wasn't there
-      this.fxAt(d.px, d.py, `<div style="font-size:22px;color:${d.color};opacity:.6;">${d.glyph}</div>`, 30, 'dfx-drift', 800, 12, 0);
+      this.fxAt(d.px, d.py, `<div style="font-size:22px;color:${d.color};opacity:.8;">${d.glyph}</div>`, 30, 'dfx-drift', 800, 12, 0);
     },
     aura(d) { // Rally Aura / Back from the Brink: a ring of resolve
       this.fxRing(d.px, d.py, d.color, 130, 'dfx-ring-out', 1000, 3);

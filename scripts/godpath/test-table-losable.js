@@ -59,7 +59,10 @@ const competent = require('../policies/competent');
     for (const p of picks) { if (state().phase !== 'challenge') break; G.chooseTableOption('beat:' + p); }
     return state();
   }
-  const STRONG = { bearers: 0, people: 12, veterans: 3, monsters: 40, wave: 5, abilities: 6, synergies: 6, lateKills: 6, discovered: 12, practice: 4 };
+  // DESIGN CHANGE ON PURPOSE (2026-11-19, Steve: "Make harder"): barAdd 5 -> 8,
+  // so the strong run is the stronger build Steve asked winning to take (more
+  // late kills, discovered synergies and practice). The limping run is unchanged.
+  const STRONG = { bearers: 0, people: 12, veterans: 3, monsters: 40, wave: 5, abilities: 6, synergies: 6, lateKills: 12, discovered: 20, practice: 12 };
   const LIMPING = { bearers: 5, people: 4, veterans: 0, monsters: 12 };
   const BOLD = ['kill', 'lean', 'keep']; // the same answers for both runs
 

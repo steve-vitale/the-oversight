@@ -11,6 +11,7 @@
 //   - genApplicant()
 //   - judgeApplication(app)
 //   - considerApplications()
+//   - havenDecisionsWaiting(), havenPointerTick() -> what waits in the Haven card, and the one-time line saying where to answer (2026-11-19)
 //   - migrantSources(), villageGrowthTick(), migrantFrom(prefId), takeMigrant(villageId, name, opts), migrantDrawn(), migrantLands(person, how, destId), takeCaptives(villageId), carryOff(villageId, n), migrationDaily(), villageWarlike(ov), familyArrivalTick(), collapseMergeTick(), havenFailing(), foldOfferTick(), answerFoldOffer(how) — people are finite and moving is not cooperative (Steve 2026-11-17)
 //   - debateIntake(app)
 //   - rejoinMembership()
@@ -1255,6 +1256,41 @@
       if (taken.length) this.say(`⛓️ When they go, they take ${taken.join(' and ')} with them, dragged into the trees toward ${(this._migVillage(villageId) || {}).name || 'their fire'}.`);
       return taken;
     },
+    // havenDecisionsWaiting(): DISCOVERABILITY (2026-11-19, Steve: "a human
+    // player will know or learn how to access each feature in a timely
+    // manner"). The decisions that wait in the Haven card, in plain words,
+    // so the phone can light Place and say where to answer. Read-only.
+    havenDecisionsWaiting() {
+      var out = [];
+      var st = this.state || {};
+      try {
+        if (st.pendingRaid) out.push({ id: 'raid', label: 'your war party' });
+        if (st.pendingNational) out.push({ id: 'national', label: st.pendingNational.shape === 'chaos' ? 'the Broken Crown' : 'the national court' });
+        if (st.pendingGlobal) out.push({ id: 'global', label: 'the world feed' });
+        if (st.pendingCounter) out.push({ id: 'counter', label: 'a counter-offer' });
+        if (st.pendingAccord) out.push({ id: 'accord', label: 'a first accord' });
+        var links = this.hierarchyState ? this.hierarchyState() : [];
+        if (links.some(function (l) { return l && l.status === 'active' && (l.pendingDemand || l.pendingRenegotiation || l.pendingDefense || l.pendingTradeCall); })) out.push({ id: 'link', label: 'a neighbour wants an answer' });
+        var apps = ((this.mshipState ? this.mshipState() : {}).applications) || [];
+        if (apps.length) out.push({ id: 'applicant', label: apps.length === 1 ? 'someone asking to join' : apps.length + ' people asking to join' });
+        var rt = (st.scholar || {}).riverTrader;
+        if (rt && rt.day === ((st.scholar || {}).day || 1)) out.push({ id: 'trader', label: 'the river trader (until dusk)' });
+        var tp = this.tablePreview ? this.tablePreview() : null;
+        var pg = this.progState ? this.progState() : {};
+        if (tp && tp.ready && !(pg && pg.tableDone) && !(this.tableActive && this.tableActive())) out.push({ id: 'table', label: 'your seat at the Table' });
+      } catch (e) { console.warn('[membership] haven waits', e && e.message); }
+      return out;
+    },
+    // havenPointerTick(): the first time each kind of Haven decision waits,
+    // say once where it is answered. Called daily.
+    havenPointerTick() {
+      var said = this.state._havenPointed = this.state._havenPointed || {};
+      var fresh = this.havenDecisionsWaiting().filter(function (w) { return !said[w.id]; });
+      if (!fresh.length) return 0;
+      fresh.forEach(function (w) { said[w.id] = 1; });
+      this.say('⌂ ' + fresh.map(function (w) { return w.label; }).join(', ') + ' — answered at Haven: stand on the Haven tile and open Place. (Place shows a dot while something waits.)');
+      return fresh.length;
+    },
     // migrationDaily: the two daily pulls. A village that has lost people to
     // Haven and holds a grudge may raid. A Haven villager whose trust is low
     // may walk out to another village (captives try for home).
@@ -1276,6 +1312,7 @@
       try { this.familyArrivalTick(); } catch (e) { console.warn('[membership] family', e && e.message); }
       try { this.collapseMergeTick(); } catch (e) { console.warn('[membership] collapse merge', e && e.message); }
       try { this.villageGrowthTick(); } catch (e) { console.warn('[membership] village growth', e && e.message); }
+      try { this.havenPointerTick(); } catch (e) { console.warn('[membership] haven pointer', e && e.message); }
       try { this.foldOfferTick(); } catch (e) { console.warn('[membership] fold offer', e && e.message); }
       var L = R0.leave || {};
       var t = v.trust || {};

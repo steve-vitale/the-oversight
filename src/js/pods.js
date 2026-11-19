@@ -280,6 +280,7 @@
       } catch (e) {}
       Game.podRemember('jackpot-staged', { note: 'the System made the pods the grand prize' });
       Game.say('📺📺📺 THE SYSTEM, ALL CAPS ENERGY: "TONIGHT! ONE NIGHT ONLY! THE JACKPOT — spin the wheel, win the PODS! That\'s right! Somebody\'s napping little ones, LIVE, as a PRIZE! The audience has been BEGGING! (We taught them to beg. We\'re very good teachers.)"');
+      Game.say('🎡 To step up to the wheel, tap yourself on the board.');
       Game.say('The wheel is enormous. Behind it, on the big screen: rows of pods, humming. The galaxy leans in.');
       return true;
     },
@@ -299,7 +300,8 @@
         else if (how === 'ritual') { lean = Math.min(0.25, ((Game.sysBond ? Game.sysBond() : 0) | 0) * 0.05); reads = 'the System bond'; }
         else { lean = Math.min(0.25, (((Game.ledger ? Game.ledger() : {}).showmanship) | 0) * 0.01); reads = 'showmanship'; }
       } catch (e) { console.warn('[pods] jackpot odds', e && e.message); }
-      return { chance: 0.15 + lean, reads: reads };
+      const base = 0.15 + lean;
+      return { chance: (typeof Game.luckChance === 'function') ? Game.luckChance(base) : base, reads: reads };
     },
     podJackpotSpin(how) {
       const winRoll = R();

@@ -2192,3 +2192,17 @@ Measured in `evidence/2026-11-19/roads/README.md` (64 matched seeds, no holdout)
 - reference-chaos: won 54/64 (84%), 41 by the Storm door.
 
 Both are above the 35-60% band.
+
+## Harder: the Table bar and late food pressure (2026-11-19)
+
+Steve 2026-11-19: "Make harder."
+- Table `barAdd`: 5 -> 8.
+- Production: day 70 0.85 -> 0.75; day 90 0.8 -> 0.65.
+- Upkeep per villager past 6: day 70 120 -> 200; day 90 180 -> 300.
+
+64 matched seeds (`evidence/2026-11-19/harder/README.md`):
+- reference won 45%, reference-chaos 53%, reference-dark 38% (8 dark wins); the first two were 83% and 84%.
+- Mean ended run: 112-124 days.
+- Villages reaching the end: still 86-91%, because a lost door is an ending.
+
+Luck now reaches the wheel, feuds, titan baiting and plunder deaths (`luckChance`/`luckAvoid`).

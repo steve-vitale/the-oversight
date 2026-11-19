@@ -886,13 +886,13 @@
       if (!sys) {
         // Pre-System: no formal party. But you can see who's following you.
         if (this.isFollower(vid)) {
-          html += ` <span class="small" style="opacity:.6">🚶 following you</span>`;
+          html += ` <span class="small" style="opacity:.8">🚶 following you</span>`;
         }
         return html;
       }
       if (!v.partyUnlocked) return html;
       if (this.inParty(vid)) {
-        html += ` <span class="small" style="opacity:.7">👥 in your party</span>`;
+        html += ` <span class="small" style="opacity:.8">👥 in your party</span>`;
         html += ` <button class="btn sm ghost" data-act="dismissParty">🚶 Ask to leave</button>`;
         // NOTE: no Attack button here anymore — attack lives on the person
         // card as a deliberate two-tap action. No duplication.
@@ -900,7 +900,7 @@
         // NOTE: no Invite button — invites happen in conversation
         // ("Want to come with me?"), discovered via the System unlock.
         // If the party is full, say so quietly.
-        if (this.partyFull()) html += ` <span class="small" style="opacity:.6">👥 party full (${this.partyCap()}/${this.partyCap()})</span>`;
+        if (this.partyFull()) html += ` <span class="small" style="opacity:.8">👥 party full (${this.partyCap()}/${this.partyCap()})</span>`;
       }
       return html;
     },

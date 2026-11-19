@@ -395,7 +395,7 @@
       if (!ws || !(ws.active || []).length) return '';
       const esc = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
       return ws.active.map(wf => {
-        const who = wf.people.map(p => `${esc(p.name)} <span style="opacity:.7">(${esc(p.occ)})</span>`).join(' and ');
+        const who = wf.people.map(p => `${esc(p.name)} <span style="opacity:.8">(${esc(p.occ)})</span>`).join(' and ');
         const tell = this._wfTell(wf);
         const btns = this.wayfarerChoices(wf.id).map(c =>
           `<button class="btn sm${c.ok ? '' : ' ghost'}" data-wayfarer="${esc(wf.id)}" data-wfc="${esc(c.id)}"${c.why ? ` title="${esc(c.why)}"` : ''}>${esc(c.label)}</button>`).join(' ');

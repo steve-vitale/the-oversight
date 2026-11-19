@@ -657,3 +657,23 @@ Steve, verbatim (chat, 2026-11-18), on the grudge raids and the rout:
 - Three ways to organise them: cooperation, chaos, or domination.
 - The rungs as built feel unrelated to that. Treat it as a defect, not a
   matter of tuning.
+
+## Harder, luck, no change notices, findable features (2026-11-19)
+
+> "Make harder. For the finale, probably I just need more indie from you in
+> the plan. The wheel game, some abilities maybe should affect any RNG type
+> outcomes, or some luck stat somewhere. What path should be associated with
+> that? Synergies with any god builds?"
+
+> "Why are we using real estate to explain to people that a feature has
+> moved? We have no users."
+
+> "Make sure the game is approapriately accessible and that a human player
+> will know or learn how to access each feature in a timely manner."
+
+### What follows directly
+
+- Winning gets harder.
+- Luck reaches long-shot outcomes. Which path owns luck is still open.
+- No in-game notices about features that changed or moved.
+- Every feature must be accessible, and the game must teach where each one lives in time to use it.

@@ -4256,7 +4256,7 @@
           this.visitorWares(vis).map((w, i) => {
             let spr = '';
             try { const f = window.Scattering && window.Scattering.itemSpriteHtml; if (f && w.itemId) spr = f({ id: w.itemId }); } catch (e) {}
-            return `<span class="small">· ${spr}<b>${w.name}</b> — ${this.goodsTradePrice(w.price, vis)} kcal${w.kg ? ` · ${w.kg} kg` : ''}${w.sold ? ' <i>(sold)</i>' : ` <button class="btn ghost sm" data-ware-buy="${vis.id}:${i}">Buy</button>`}<br><span style="opacity:.7">${w.blurb}</span></span>`;
+            return `<span class="small">· ${spr}<b>${w.name}</b> — ${this.goodsTradePrice(w.price, vis)} kcal${w.kg ? ` · ${w.kg} kg` : ''}${w.sold ? ' <i>(sold)</i>' : ` <button class="btn ghost sm" data-ware-buy="${vis.id}:${i}">Buy</button>`}<br><span style="opacity:.8">${w.blurb}</span></span>`;
           }).join('<br>');
       }
       if (this.tradeSpirit(vis) > 0 && vis.selling) {
@@ -4267,7 +4267,7 @@
           const sellable = e.ap.pricePerUnit > 0;
           let spr = '';
           try { const f = window.Scattering && window.Scattering.itemSpriteHtml; if (f) spr = f(e.it); } catch (e2) {}
-          return `<span class="small">· ${spr}<b>${e.it.name}</b> ×${e.it.units} (${(((e.it.kg || 0.1)) * e.it.units).toFixed(1)} kg) — ${sellable ? `<b>${e.ap.pricePerUnit} kcal</b> each` : '<i>no sale</i>'}${sellable ? ` <button class="btn ghost sm" data-ware-sell="${vis.id}:${e.idx}">Sell</button>` : ''}<br><span style="opacity:.7">${e.ap.line}</span></span>`;
+          return `<span class="small">· ${spr}<b>${e.it.name}</b> ×${e.it.units} (${(((e.it.kg || 0.1)) * e.it.units).toFixed(1)} kg) — ${sellable ? `<b>${e.ap.pricePerUnit} kcal</b> each` : '<i>no sale</i>'}${sellable ? ` <button class="btn ghost sm" data-ware-sell="${vis.id}:${e.idx}">Sell</button>` : ''}<br><span style="opacity:.8">${e.ap.line}</span></span>`;
         }).join('<br>') : '<span class="small">Nothing in your pack worth selling.</span>';
         cart = `<br>💰 <b>Selling.</b> He appraises everything in the open. Your tab: <b>${vis.credit || 0} kcal</b>.<br>` + rows;
       }
@@ -5441,17 +5441,17 @@
     const esc2 = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const rows = [];
     // the CHARGE
-    rows.push(`<div style="margin-bottom:10px"><div style="opacity:.6;font-size:12px">CHARGE</div><b>${esc2(this.chargeLine(c.charge))}</b></div>`);
+    rows.push(`<div style="margin-bottom:10px"><div style="opacity:.8;font-size:12px">CHARGE</div><b>${esc2(this.chargeLine(c.charge))}</b></div>`);
     // the accuser(s) the player KNOWS about — never the unknown
     const accs = (c.knownAccusers || []).filter(Boolean);
-    rows.push(`<div style="margin-bottom:10px"><div style="opacity:.6;font-size:12px">ACCUSER${accs.length > 1 ? 'S' : ''}</div>${accs.length ? accs.map(a => esc2(this.whoTag(a))).join(', ') : '—'}</div>`);
+    rows.push(`<div style="margin-bottom:10px"><div style="opacity:.8;font-size:12px">ACCUSER${accs.length > 1 ? 'S' : ''}</div>${accs.length ? accs.map(a => esc2(this.whoTag(a))).join(', ') : '—'}</div>`);
     // the EVIDENCE the player knows
     const ev = c.playerEvidence || [];
-    rows.push(`<div style="margin-bottom:10px"><div style="opacity:.6;font-size:12px">WHAT YOU KNOW</div>${ev.length ? '<ul style="margin:4px 0;padding-left:18px">' + ev.map(e => `<li>${esc2(e.text)}</li>`).join('') + '</ul>' : '—'}</div>`);
+    rows.push(`<div style="margin-bottom:10px"><div style="opacity:.8;font-size:12px">WHAT YOU KNOW</div>${ev.length ? '<ul style="margin:4px 0;padding-left:18px">' + ev.map(e => `<li>${esc2(e.text)}</li>`).join('') + '</ul>' : '—'}</div>`);
     // inconsistencies FOUND (never unfound ones)
     const foundInc = (c.inconsistencies || []).filter(i => i.found);
     if (foundInc.length) {
-      rows.push(`<div style="margin-bottom:10px"><div style="opacity:.6;font-size:12px">CRACKS IN THEIR STORY</div><ul style="margin:4px 0;padding-left:18px">${foundInc.map(i => `<li>${esc2(this.inconsistencyLine(c, i))}</li>`).join('')}</ul></div>`);
+      rows.push(`<div style="margin-bottom:10px"><div style="opacity:.8;font-size:12px">CRACKS IN THEIR STORY</div><ul style="margin:4px 0;padding-left:18px">${foundInc.map(i => `<li>${esc2(this.inconsistencyLine(c, i))}</li>`).join('')}</ul></div>`);
     }
     // bribery: exposed, and suspected-but-unproven
     const exposed = c.exposedBribes || [];
@@ -5464,7 +5464,7 @@
       }
       for (const b of suspected) bhtml += `<li>Suspected: food moving toward ${esc2(this.whoTag(b.voter))} — unproven.</li>`;
       if (c.briberyRumored && !exposed.length && !suspected.length) bhtml += '<li>Rumor: votes are being bought. Follow the food.</li>';
-      rows.push(`<div style="margin-bottom:10px"><div style="opacity:.6;font-size:12px">BRIBERY</div><ul style="margin:4px 0;padding-left:18px">${bhtml}</ul></div>`);
+      rows.push(`<div style="margin-bottom:10px"><div style="opacity:.8;font-size:12px">BRIBERY</div><ul style="margin:4px 0;padding-left:18px">${bhtml}</ul></div>`);
     }
     // moot standing
     let standing;
@@ -5473,7 +5473,7 @@
       const left = Math.max(0, (c.mootIn || 2) - (day - (c.day || day)));
       standing = left > 0 ? `${left} day${left === 1 ? '' : 's'} until the moot is called. Use them.` : 'The moot could be called at any moment.';
     }
-    rows.push(`<div style="margin-bottom:4px"><div style="opacity:.6;font-size:12px">MOOT</div>${esc2(standing)}</div>`);
+    rows.push(`<div style="margin-bottom:4px"><div style="opacity:.8;font-size:12px">MOOT</div>${esc2(standing)}</div>`);
     const head = post
       ? `<p>📺 <i>"TONIGHT'S EPISODE: YOUR TRIAL! The galaxy is TUNED IN! The gamblers have odds and the odds are DELICIOUS! Know your case, little contestant — the fire does NOT do encores!"</i></p>`
       : '';

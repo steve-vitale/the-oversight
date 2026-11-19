@@ -9778,8 +9778,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // ABILITY LANES (2026-10-14): human abilities held in slots by older
       // saves move into codex.skills (level kept) and free their slot.
       try {
-        const movedLanes = this.migrateAbilityLanes();
-        if (movedLanes > 0) this.say(`(Your human know-how now lives in Skills, not ability slots — ${this.pluralize(movedLanes, 'ability', 'abilities')} moved; nothing was lost.)`);
+        // Silent (Steve 2026-11-19: "Why are we using real estate to explain
+        // to people that a feature has moved? We have no users.").
+        this.migrateAbilityLanes();
       } catch (e) { console.warn('[lanes] migrateAbilityLanes', e); }
 
       // SYNERGIES: recompute on load (saves predate the resonance system).
@@ -49575,6 +49576,23 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // player). Touches no state, draws no RNG, changes no roll. This is
     // DESCRIPTIVE instrumentation (Pagnutti: quantify luck per run), NOT a
     // pity mechanic — nothing here can alter gameplay.
+    // luckChance(p) / luckAvoid(p): LUCK REACHES THE LONG SHOTS (Steve
+    // 2026-11-19: "some abilities maybe should affect any RNG type
+    // outcomes, or some luck stat somewhere"). The luck stat is the existing
+    // modifier target 'luck.global' (Lucky Rock, the old-blood knack, the
+    // luck evolution, lucky relics), which used to reach only the hunt and
+    // the forage. luckChance scales a good outcome's chance (capped at 95%);
+    // luckAvoid shrinks a bad one's. A run with no luck reads 1: unchanged.
+    luckChance(p) {
+      let L = 1;
+      try { L = this.modTarget('luck.global', 1); } catch (e) { console.warn('[luck] chance', e && e.message); }
+      return Math.max(0, Math.min(0.95, (p || 0) * (L > 0 ? L : 1)));
+    },
+    luckAvoid(p) {
+      let L = 1;
+      try { L = this.modTarget('luck.global', 1); } catch (e) { console.warn('[luck] avoid', e && e.message); }
+      return Math.max(0, Math.min(1, (p || 0) / (L > 0 ? L : 1)));
+    },
     luckRoll(stream, p, hit) {
       try { const f = this.__luckSink; if (typeof f === 'function') f(stream, p, hit); } catch (e) {}
     },

@@ -142,8 +142,9 @@
       var dead = [], wounded = [];
       for (var i = 0; i < pr.fighters.length; i++) {
         var r = R();
-        if (r < (P.ourDeathChance || 0)) dead.push(pr.fighters[i]);
-        else if (r < (P.ourDeathChance || 0) + (P.ourWoundChance || 0)) wounded.push(pr.fighters[i]);
+        var ourDeath = this.luckAvoid ? this.luckAvoid(P.ourDeathChance || 0) : (P.ourDeathChance || 0);
+        if (r < ourDeath) dead.push(pr.fighters[i]);
+        else if (r < ourDeath + (P.ourWoundChance || 0)) wounded.push(pr.fighters[i]);
       }
       try {
         var mm = this.mshipState();
@@ -242,6 +243,7 @@
       if (paid < (F.cost | 0)) { this.say(`Lies need gifts to carry them: ${(F.cost | 0).toLocaleString()} kcal, and the pantry can't spare it.`); return false; }
       var trusted = (a.opinion || 0) >= (F.trustedOpinion | 0) || (b.opinion || 0) >= (F.trustedOpinion | 0);
       var chance = (F.baseChance || 0) + (trusted ? (F.trustedBonus || 0) : 0);
+      if (this.luckChance) chance = Math.max(chance >= 1 ? 1 : 0, this.luckChance(chance));
       var day = this._roadsDay();
       if (R() >= chance) {
         try { this._nudgeOpinion(aId, F.caughtOpinion | 0, 'feud-caught'); this._nudgeOpinion(bId, F.caughtOpinion | 0, 'feud-caught'); } catch (e) { console.warn('[roads] caught', e && e.message); }
@@ -465,7 +467,7 @@
       var lnm = 'Someone';
       try { lnm = String(this.displayName(lurer)).split(' ')[0]; } catch (e) { console.warn('[roads] lurer name', e && e.message); }
       var lurerDied = false;
-      if (R() < (B.lurerDeathChance || 0)) {
+      if (R() < (this.luckAvoid ? this.luckAvoid(B.lurerDeathChance || 0) : (B.lurerDeathChance || 0))) {
         lurerDied = true;
         try { this.registerDeath({ kind: 'person', villagerId: lurer, name: lnm, cause: 'titan' }); } catch (e) { console.warn('[roads] lurer death', e && e.message); }
       }
