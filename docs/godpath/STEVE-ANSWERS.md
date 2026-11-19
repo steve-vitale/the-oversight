@@ -642,3 +642,18 @@ Steve, verbatim (chat, 2026-11-18), on the grudge raids and the rout:
   for their family also come.
 - A village about to collapse may merge into Haven, and Haven about to
   collapse may merge into a neighbour.
+
+## The rungs up to national (2026-11-19)
+
+> "It's seems like in general we aren't pulling off the intended impact of
+> the various levels up to national. This is supposed to represent larger
+> groups of organized efforts, either via cooperative, chaos, or domination
+> at each larger level of stakes. I feel like this is completely unrelated."
+
+### What follows directly
+
+- Each rung (village, regional, national) stands for a larger group of
+  people organised toward something, with higher stakes than the rung below.
+- Three ways to organise them: cooperation, chaos, or domination.
+- The rungs as built feel unrelated to that. Treat it as a defect, not a
+  matter of tuning.
