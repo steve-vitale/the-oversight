@@ -2155,3 +2155,17 @@ seeds):
 - doors at 5%+ of wins: 4.
 
 Above the 35-60% band. No counter-lever applied, pending Steve. No holdout round.
+
+## Villages keep a core; old slights fade; titans can be fought (2026-11-19)
+
+Steve 2026-11-19: "Unblock all these things. It's probably a sim/intelligence
+system issue if paths aren't being properly explored." Levers:
+- `migration.json keep.atLeast` 4, `growth.dailyChance` 0.05,
+  `chosenFactor` 0.5;
+- `hierarchy.js linkTick` thaws linked neighbours too;
+- `titans.js` "Arm the allies";
+- reference R62-R64.
+
+Measured in `evidence/2026-11-18/census/README.md` "Round 2" (reference, 64
+matched seeds): won 45 -> 48 (75%), mean ended run 94 days. First titan kills
+(Herald, Nielsen). No holdout round. Above the 35-60% band.

@@ -17177,6 +17177,7 @@
     // Alliance: the understanding (regional audit 2026-10-09 — was engine-only).
     document.querySelectorAll('[data-ally-propose]').forEach(b => b.onclick = () => { Game.proposeAlliance(b.dataset.allyPropose); refresh(); });
     document.querySelectorAll('[data-aid-village]').forEach(b => b.onclick = () => { Game.aidVillage(b.dataset.aidVillage, 2000); refresh(); });
+    document.querySelectorAll('[data-facilitate]').forEach(b => b.onclick = () => { const [k, vid] = String(b.dataset.facilitate).split(':'); Game.tableFacilitate(k, vid); refresh(); });
     document.querySelectorAll('[data-demand-yes]').forEach(b => b.onclick = () => { Game.answerDemand(b.dataset.demandYes, true); refresh(); });
     document.querySelectorAll('[data-demand-no]').forEach(b => b.onclick = () => { Game.answerDemand(b.dataset.demandNo, false); refresh(); });
     // Hierarchy: the climb (break-it social r2 2026-10-08 — were engine-only).
@@ -17811,6 +17812,23 @@
                   html += `<div style="margin-top:4px"><p class="small">◈ <b>The Table is set.</b> As your run stands today: a <b>${esc(tp.seat)}</b> seat; open doors: ${doors}. Nothing is final until you sit.${otLine}${tp.fullShortfall ? `<br>${esc(tp.fullShortfall)}` : ''}<br>` +
                     `<button class="btn sm" data-table-seat${tp.ready ? '' : ' disabled'}>◈ Take your seat</button>${tp.why ? `<br>${esc(tp.why)}` : ''}` +
                     `</p></div>`;
+                  // BACK SOMEONE (2026-11-18, docs/TABLE.md facilitation):
+                  // tableFacilitate was built and no button reached it.
+                  // The three villagers with the strongest claim, each with
+                  // the two backings that need no other office: teach, shield.
+                  try {
+                    const fac = ((Game.tableState && Game.tableState()) || {}).facilitated || {};
+                    const cands = (Game.state.village.roster || []).filter(id => id !== Game.villagerId && !(Game.deadMarked && Game.deadMarked(id)))
+                      .map(id => ({ id, sc: Game.villagerAscensionScore ? Game.villagerAscensionScore(id) : { score: 0 } }))
+                      .sort((a, b) => (b.sc.score || 0) - (a.sc.score || 0)).slice(0, 3);
+                    if (cands.length && Game.tableFacilitate) {
+                      html += '<div style="margin-top:4px"><p class="small">🕯️ <b>Back someone for the Table</b> — the god needs someone to build the door.</p>' + cands.map(c => {
+                        const acts = ((fac[c.id] || {}).acts || []);
+                        const shield = acts.indexOf('shield') >= 0 ? ' <span class="small">(shielded)</span>' : ` <button class="btn sm ghost" data-facilitate="shield:${c.id}">Shield them</button>`;
+                        return `<p class="small">${esc(c.sc.name || c.id)} · claim ${c.sc.score | 0}${(c.sc.notes || []).length ? ' (' + esc(c.sc.notes.slice(0, 2).join(', ')) + ')' : ''}<br><button class="btn sm ghost" data-facilitate="teach:${c.id}">Teach them what you know</button>${shield}</p>`;
+                      }).join('') + '</div>';
+                    }
+                  } catch (e) { console.warn('table facilitate html', e); }
                 }
               } catch (e) { console.warn('table seat html', e); }
               // STAGE BEATS (2026-11-15): the stage's choice and its live

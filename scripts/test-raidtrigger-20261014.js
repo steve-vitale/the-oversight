@@ -242,8 +242,13 @@ async function partS() {
   check('smoke: raidTicks flow (one per night)', track.raidTicks.length > 0, 'ticks=' + track.raidTicks.length);
   const bands = new Set(['<3k', '3-12k', '12-24k', '>24k']);
   check('smoke: every tick has a valid band', track.raidTicks.every(t => bands.has(t.band)));
+  // DESIGN CHANGE ON PURPOSE (2026-11-18): the raid curve's raidExtra can add
+  // raiders above the old 3-5 band (seed 22 day 39: raidExtra 1, 6 raiders,
+  // expected 6). The check now asks the instrument's own rule match, which
+  // is stricter than a fixed band: every fired raid has an expectation and
+  // its raider count equals it.
   check('smoke: fired ticks carry a static-rule expectation',
-    track.raidTicks.filter(t => t.fired).every(t => t.expected === 3 || t.expected === 4 || t.expected === 5));
+    track.raidTicks.filter(t => t.fired).every(t => t.expected != null && t.matchesRule === true));
   check('smoke: preddisc track reused, not duplicated', track.ptrack === ptrack.ptrack);
   check('smoke: no instrument errors', (track.instrErrors || []).length === 0,
     JSON.stringify(track.instrErrors.slice(0, 2)));

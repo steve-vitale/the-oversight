@@ -1508,7 +1508,9 @@
             var _ov2 = _ovs[_oi];
             if (!_ov2 || _ov2.id === HOME) continue;
             if ((_ov2.opinion || 0) >= 0) continue;
-            if (this.linkWith && this.linkWith(_ov2.id)) continue;
+            // 2026-11-18: linked villages thaw too. Every neighbour was
+            // linked to Haven, so none ever thawed, and by day 60 they all
+            // sat at -50 to -100 and refused every titan call.
             _ov2.opinion = Math.min(0, (_ov2.opinion || 0) + 1);
           }
         } catch (_e3) {}

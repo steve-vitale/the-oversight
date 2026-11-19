@@ -2,6 +2,8 @@
   "_doc": "PEOPLE ARE FINITE, AND MOVING IS NOT COOPERATIVE (Steve 2026-11-17: \"People are finite. They must come from another village.\" / \"It's not necessarily cooperative. I think you built that mechanic wrong.\"; he picked all three: they choose to leave, taken by force, both directions). Every person lives in exactly one village. A newcomer to Haven left another village by their own choice (applications, visitors, wayfarers) or was carried off (a Haven strike). Haven's people leave the same ways: they walk to another village when their trust in Haven is low, or are carried off by a raid that overruns Haven. Whoever leaves Haven alive (fled, splinter, exiled, taken, left) lands in a real village. A village is not asked: it can be emptied, and it resents each person it loses to Haven. Read by membership.js (migration section).",
   "lossOpinion": -8,
   "_lossOpinion": "a village's opinion of Haven for each of its people who leaves for Haven (hierarchy _nudgeOpinion). Low opinion already raises that village's famine-raid odds (villageAgency, opinion < -10).",
+  "chosenFactor": 0.5,
+  "_chosenFactor": "Someone who CHOSE Haven costs their home village's regard at this fraction of lossOpinion; someone taken by force costs twice lossOpinion (2026-11-18 census: at the full rate every neighbour hated Haven by day 60, and no titan call was ever answered).",
   "grudge": {
     "opinionBelow": -20,
     "dailyChance": 0.04
@@ -86,5 +88,13 @@
     "dailyChance": 0.5,
     "declineCooldown": 10
   },
-  "_fold": "OR VICE VERSA (Steve 2026-11-18): when Haven is about to collapse (peopleAtMost living people besides the bearer, or hungryDays days of an empty pantry), a neighbour that could carry it (hostMin people, not warlike, giving at least givingAtLeast, opinion of Haven at least opinionAtLeast) may offer to take Haven in. Accepted (answerFoldOffer 'join'), the bearer and every living Haven villager move into that village, which becomes home (betrayal adoptJoinedVillage, carry). Declined, the offer may come again after declineCooldown days."
+  "_fold": "OR VICE VERSA (Steve 2026-11-18): when Haven is about to collapse (peopleAtMost living people besides the bearer, or hungryDays days of an empty pantry), a neighbour that could carry it (hostMin people, not warlike, giving at least givingAtLeast, opinion of Haven at least opinionAtLeast) may offer to take Haven in. Accepted (answerFoldOffer 'join'), the bearer and every living Haven villager move into that village, which becomes home (betrayal adoptJoinedVillage, carry). Declined, the offer may come again after declineCooldown days.",
+  "keep": {
+    "atLeast": 4
+  },
+  "_keep": "A VILLAGE KEEPS ITS CORE (2026-11-18 census: with no floor, Haven drew every neighbour empty by day 43-90 in every run, all of it people choosing Haven; titans, trade, alliances and merges died with them). Voluntary leaving stops while a village holds atLeast people, unless it is in famine. Force (taken, a strike, an overrun) and a collapse merge can still empty it. Steve 2026-11-17: 'People are finite. They must come from another village.'",
+  "growth": {
+    "dailyChance": 0.05
+  },
+  "_growth": "VILLAGES HAVE CHILDREN (2026-11-18): a village that is not in famine and is below the size it was first seen at gains one person on a dailyChance roll (about one every three weeks). People stay finite: no village grows past where it began."
 }

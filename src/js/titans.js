@@ -948,6 +948,18 @@
             hint: 'Up to 3 of ours march with the muster (' + alliedN + ' allied + ' + havenN + ' ours so far). They eat, they bleed, they can die.'
           });
         }
+        // ARM THE ALLIES (2026-11-18): titanOutfit was built (real gear,
+        // real effectiveness, the turn's temptation) and no button reached
+        // it. Spare weapons and armour in the pack go to the fire sending
+        // the most blades.
+        var spare = titanSpareGear();
+        if (muster && alliedN && spare.length) {
+          acts.push({
+            id: 'titan:outfit:' + tid,
+            label: '\uD83C\uDF92 Arm the allies (' + spare.length + ' spare piece' + (spare.length === 1 ? '' : 's') + ')',
+            hint: 'Your spare weapons and armour go to the fire sending the most blades \u2014 for good. Heavier blades; and armed allies are tempted allies.'
+          });
+        }
         if (muster) {
           acts.push({
             id: 'titan:standdown:' + tid,
@@ -968,9 +980,33 @@
     return acts;
   }
 
+  // titanSpareGear(): pack indexes of weapons and armour not worn (worn gear
+  // lives in the equipped slots), never a bonded or keepsake piece.
+  function titanSpareGear() {
+    var out = [];
+    try {
+      var inv = Game.state.scholar.inventory || [];
+      for (var i = 0; i < inv.length; i++) {
+        var it = inv[i];
+        if (!it || it.bonded || it.keepsake) continue;
+        var def = (Game.data.items || []).find(function (x) { return x.id === (it.itemId || it.id); });
+        if (def && (def.weapon || def.armor)) out.push(i);
+      }
+    } catch (e) { console.warn('[titans] spare gear', e && e.message); }
+    return out;
+  }
+
   function titanSelfDo(id) {
-    var m = /^titan:(council|call|commit|reinforce|standdown):(.+)$/.exec(id || '');
+    var m = /^titan:(council|call|commit|reinforce|standdown|outfit):(.+)$/.exec(id || '');
     if (!m) return null;
+    if (m[1] === 'outfit') {
+      var mu = titanState().musters[m[2]];
+      if (!mu || !(mu.allies || []).length) return null;
+      var by = {};
+      mu.allies.forEach(function (a) { by[a.villageId] = (by[a.villageId] || 0) + 1; });
+      var best = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; })[0];
+      return titanOutfit(m[2], best, titanSpareGear());
+    }
     if (m[1] === 'council') return Game.titanWarCouncil(m[2]);
     if (m[1] === 'call') return Game.soundTitanCall(m[2]);
     if (m[1] === 'commit') return titanCommitOwn(m[2]);

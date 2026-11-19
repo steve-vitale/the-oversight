@@ -65,7 +65,9 @@ const K = require('./lib'), T = K.reporter('finite-people');
   T.ok('they join Haven and the region keeps its head-count', haven() > 0 && G.state.village.roster.includes(app.charId || app.id) && region() === region0, `${region0} -> ${region()}`);
   T.ok('their village loses them (population and face)', src.population === pop0 - 1 && src.roster.length === faces0 - 1 && !src.roster.some(p => p.name === app.name));
   // (2026-11-18: resentment scales with the village's pride, lossOpinion x (0.5 + proud))
-  T.ok('their village resents it (lossOpinion scaled by its pride)', (src.opinion || 0) === op0 + Math.round(R.lossOpinion * (0.5 + G.vaCharacter(src).proud)) && src.lostToHaven === 1, `${op0} -> ${src.opinion}`);
+  // DESIGN CHANGE ON PURPOSE (2026-11-18): a person who CHOSE Haven costs
+  // their village's regard at chosenFactor (0.5); force still costs double.
+  T.ok('their village resents it (lossOpinion x chosenFactor, scaled by its pride)', (src.opinion || 0) === op0 + Math.round(R.lossOpinion * R.chosenFactor * (0.5 + G.vaCharacter(src).proud)) && src.lostToHaven === 1, `${op0} -> ${src.opinion}`);
   T.ok('the arrival line names where they came from', said.some(l => l.includes('walks in from ' + src.name)));
 
   T.section('FAILING CONTROL: a gate that moves nobody');
@@ -80,11 +82,20 @@ const K = require('./lib'), T = K.reporter('finite-people');
     G.removeVillager(a2.charId || a2.id, 'killed'); // undo the leak for the rest
   }
 
-  T.section('a village is not asked: it can be emptied');
+  // DESIGN CHANGE ON PURPOSE (2026-11-18 census): with no floor, Haven drew
+  // every neighbour empty by day 43-90 in every run. A village keeps its
+  // core (migration.json keep.atLeast) against people choosing to leave; a
+  // famine, force or a merge can still empty it.
+  T.section('a village keeps its core; famine can still empty it');
   const small = ovs()[1];
-  small.population = 1; delete small.roster;
+  small.population = R.keep.atLeast; small.famine = null; delete small.roster;
+  T.ok('a village at its core is not a source for people choosing to leave', !G.migrantSources().some(s => s.id === small.id));
+  const r0 = G.takeMigrant(small.id, 'someone');
+  T.ok('asked for someone from there, the newcomer comes from elsewhere', small.population === R.keep.atLeast && (!r0.ok || r0.id !== small.id), JSON.stringify(r0));
+  small.population = 1; small.famine = { day: 1 };
+  T.ok('CONTROL: in famine, even the last of them may go', G.migrantSources().some(s => s.id === small.id));
   const r1 = G.takeMigrant(small.id, 'the last one');
-  T.ok('the last person leaves', r1.ok && small.population === 0 && small.extinct === true, JSON.stringify(r1));
+  T.ok('the last person leaves a starving village', r1.ok && small.population === 0 && small.extinct === true, JSON.stringify(r1));
   T.ok('Haven hears it', said.some(l => l.includes(small.name + ' is empty now')));
   T.ok('an emptied village sends no one more', G.takeMigrant(small.id, null, { taken: true }).ok === false && !G.migrantSources().some(s => s.id === small.id));
 
@@ -136,6 +147,7 @@ const K = require('./lib'), T = K.reporter('finite-people');
 
   T.section('a grudge raids');
   raider.lostToHaven = 3; raider.opinion = -60; raider.population = 6;
+  for (const ov of ovs()) if (ov !== raider) ov.lostToHaven = 0; // only the raider has a grudge (2026-11-18: the growth roll reordered which grudge rolled first)
   raider.inner = raider.inner || {}; raider.inner.mind = { bold: 0.9, giving: 0.2, proud: 0.5, from: 'their people' }; // a warlike neighbour (2026-11-18)
   G.state.pendingRaidDefense = null; G.state.pendingBeg = null;
   if (G.state.village) G.state.village.raidCooldownUntil = 0;
@@ -180,6 +192,22 @@ const K = require('./lib'), T = K.reporter('finite-people');
   G._roads().nomads = 0;
   T.ok('villages emptied and nobody left on the road: take-in is off, and says why', ti() && ti().ok === false && /passing through/.test(ti().why), JSON.stringify(ti()));
   T.ok('an emptied world: no applicant is invented', G.genApplicant() === null);
+
+  T.section('villages have children, back toward their own size');
+  {
+    const v = ovs()[0];
+    v.extinct = false; v.famine = null; v.homePop = 9; v.population = 5;
+    R.growth.dailyChance = 1;
+    G.villageGrowthTick();
+    T.ok('a fed village below its size gains one', v.population === 6);
+    v.population = 9; G.villageGrowthTick();
+    T.ok('never past the size it began at (people stay finite)', v.population === 9);
+    v.population = 5; v.famine = { day: 1 }; G.villageGrowthTick();
+    T.ok('CONTROL: a starving village has no children', v.population === 5);
+    v.famine = null; R.growth.dailyChance = 0; G.villageGrowthTick();
+    T.ok('CONTROL: at chance 0 nothing grows', v.population === 5);
+    T.ok('the day calls it', /this\.villageGrowthTick\(\)/.test(K.readSrc('src/js/membership.js')));
+  }
 
   G.say = say0;
   T.done();

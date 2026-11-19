@@ -11,7 +11,7 @@
 //   - genApplicant()
 //   - judgeApplication(app)
 //   - considerApplications()
-//   - migrantSources(), migrantFrom(prefId), takeMigrant(villageId, name, opts), migrantDrawn(), migrantLands(person, how, destId), takeCaptives(villageId), carryOff(villageId, n), migrationDaily(), villageWarlike(ov), familyArrivalTick(), collapseMergeTick(), havenFailing(), foldOfferTick(), answerFoldOffer(how) — people are finite and moving is not cooperative (Steve 2026-11-17)
+//   - migrantSources(), villageGrowthTick(), migrantFrom(prefId), takeMigrant(villageId, name, opts), migrantDrawn(), migrantLands(person, how, destId), takeCaptives(villageId), carryOff(villageId, n), migrationDaily(), villageWarlike(ov), familyArrivalTick(), collapseMergeTick(), havenFailing(), foldOfferTick(), answerFoldOffer(how) — people are finite and moving is not cooperative (Steve 2026-11-17)
 //   - debateIntake(app)
 //   - rejoinMembership()
 //   - severMembership(vid)
@@ -1071,16 +1071,41 @@
       }
       return out;
     },
-    // migrantSources: the villages that still have anyone in them.
+    // migrantSources: the villages someone could choose to leave. A village
+    // keeps its core (migration.json keep.atLeast) unless it is in famine;
+    // people counts only those free to go.
     migrantSources() {
       var out = [];
       var ovs = (this.state && this.state.otherVillages) || [];
+      var keep = ((this._migRules().keep || {}).atLeast) | 0;
       for (var i = 0; i < ovs.length; i++) {
         var ov = ovs[i];
         if (!ov || ov.extinct) continue;
-        if ((ov.population | 0) > 0) out.push({ id: ov.id, name: ov.name || 'a far village', people: ov.population | 0 });
+        var floor = ov.famine ? 0 : keep;
+        var free = (ov.population | 0) - floor;
+        if (free > 0) out.push({ id: ov.id, name: ov.name || 'a far village', people: free });
       }
       return out;
+    },
+    // villageGrowthTick: villages have children (migration.json growth): a
+    // village not in famine, below the size it was first seen at, gains one.
+    villageGrowthTick() {
+      var G0 = this._migRules().growth || {};
+      if (!(G0.dailyChance > 0)) return 0;
+      var ovs = (this.state && this.state.otherVillages) || [];
+      var born = 0;
+      for (var i = 0; i < ovs.length; i++) {
+        var ov = ovs[i];
+        if (!ov || ov.extinct) continue;
+        var pop = ov.population | 0;
+        if (ov.homePop == null || pop > ov.homePop) ov.homePop = pop;
+        if (ov.famine || pop <= 0 || pop >= ov.homePop) continue;
+        if (R() >= G0.dailyChance) continue;
+        ov.population = pop + 1; born++;
+        ov.news = ov.news || [];
+        ov.news.push(`👶 A child was born at ${ov.name || 'their fire'} on day ${(this.state.scholar || {}).day || 0}.`);
+      }
+      return born;
     },
     // migrantFrom(prefId): where a newcomer comes from — prefId if anyone is
     // left there, else the fullest village (list order on ties). Reads only.
@@ -1140,7 +1165,7 @@
       var R0 = this._migRules();
       var pride = 0.5;
       try { pride = (this.vaCharacter ? this.vaCharacter(ov).proud : 0.5); } catch (e) { console.warn('[membership] pride', e && e.message); }
-      try { if (this._nudgeOpinion) this._nudgeOpinion(ov.id, Math.round((R0.lossOpinion | 0) * (opts.taken ? 2 : 1) * (0.5 + pride)), opts.taken ? 'people-taken' : 'people-lost'); } catch (e) { console.warn('[membership] migrant opinion', e && e.message); }
+      try { if (this._nudgeOpinion) this._nudgeOpinion(ov.id, Math.round((R0.lossOpinion | 0) * (opts.taken ? 2 : (R0.chosenFactor == null ? 1 : R0.chosenFactor)) * (0.5 + pride)), opts.taken ? 'people-taken' : 'people-lost'); } catch (e) { console.warn('[membership] migrant opinion', e && e.message); }
       if ((ov.population | 0) <= 0 && !ov.extinct) {
         ov.extinct = true; ov.emptiedDay = day;
         this.say(`🕯️ ${ov.name || 'A village'} is empty now. The last of them came to Haven.`);
@@ -1247,6 +1272,7 @@
       }
       try { this.familyArrivalTick(); } catch (e) { console.warn('[membership] family', e && e.message); }
       try { this.collapseMergeTick(); } catch (e) { console.warn('[membership] collapse merge', e && e.message); }
+      try { this.villageGrowthTick(); } catch (e) { console.warn('[membership] village growth', e && e.message); }
       try { this.foldOfferTick(); } catch (e) { console.warn('[membership] fold offer', e && e.message); }
       var L = R0.leave || {};
       var t = v.trust || {};

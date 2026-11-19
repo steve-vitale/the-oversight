@@ -179,6 +179,15 @@
 //        Service clause when healthy, spend favor against the Cancellation,
 //        dance out of the Chorus Line when hurt, play to Nielsen's camera,
 //        read the Rerun's margin notes.
+//    R62 the coalition: with a titan located and its muster short, give
+//        food (2,000 kcal) to one cold or thin linked village a day while
+//        the pantry holds 8,000; sound the call only when the council's
+//        projection says enough would answer; once the muster is ready and
+//        the bearer is at 70% health, march on the titan.
+//    R63 a muster with allies and spare weapons or armour in the pack:
+//        arm the allies (the self bar's own button).
+//    R64 the Table is set: every five days teach the villager with the
+//        strongest claim what the bearer knows, and shield them once.
 //    R61 never sow seed that takes over 120 days to first harvest (the
 //        sowing button prints the days; a 730-day crop never ripens in a run).
 //
@@ -1167,14 +1176,52 @@ function widerWorld(Game, ctx) {
     const acts = Game.titanSelfActions() || [];
     const seen = ctx._refTitan || (ctx._refTitan = {});
     for (const a of acts) {
-      const m = /^titan:(council|call|commit|reinforce|standdown):(.+)$/.exec(a.id || '');
+      const m = /^titan:(council|call|commit|reinforce|standdown|outfit):(.+)$/.exec(a.id || '');
       if (!m || Game.over || inFight(Game)) continue;
-      if (m[1] === 'council' && !seen['council:' + m[2]]) { seen['council:' + m[2]] = 1; Game.titanSelfDo(a.id); bump(ctx, 'refTitanCouncils'); }
-      else if (m[1] === 'call' && everyDays(Game, ctx, 'titancall' + m[2], 5)) { Game.titanSelfDo(a.id); bump(ctx, 'refTitanCalls'); }
+      if (m[1] === 'outfit' && oncePer(ctx, 'outfit' + m[2], day(Game))) { Game.titanSelfDo(a.id); bump(ctx, 'refTitanOutfits'); } // R63
+      else if (m[1] === 'council' && !seen['council:' + m[2]]) { seen['council:' + m[2]] = 1; Game.titanSelfDo(a.id); bump(ctx, 'refTitanCouncils'); }
+      else if (m[1] === 'call' && everyDays(Game, ctx, 'titancall' + m[2], 5)) {
+        // R62: sound the call only when the council's own projection says the
+        // coalition would answer (a refused call costs the link 8 trust).
+        let proj = null;
+        try { proj = has(Game, 'titanCallReadiness') ? Game.titanCallReadiness(m[2]) : null; } catch (e) { note(ctx, 'titan readiness: ' + e.message); }
+        const ms = has(Game, 'titanMusterState') ? Game.titanMusterState(m[2]) : null;
+        const have = ms ? ((ms.allies || []).length) : 0;
+        if (!proj || (proj.alliesProj || 0) > 0 && have + (proj.alliesProj || 0) + 3 >= (proj.need || 10) || proj.ready) { Game.titanSelfDo(a.id); bump(ctx, 'refTitanCalls'); }
+        else bump(ctx, 'refTitanCallsHeld');
+      }
       else if (m[1] === 'commit' && people >= 8 && pantry >= 10000 && everyDays(Game, ctx, 'titancommit' + m[2], 5)) {
         Game.titanSelfDo(a.id); Game.titanSelfDo(a.id); // the button asks to be tapped again
         bump(ctx, 'refTitanCommits');
       }
+    }
+  });
+  // R62 THE COALITION (2026-11-18): a titan is located and the muster is
+  // short. Court the linked villages that would refuse or send few: a gift
+  // of food (2,000 kcal: regard +10, link trust +5) to one a day while the
+  // pantry holds 8,000. Once the muster is ready and the bearer is fit,
+  // march on the titan.
+  if (has(Game, 'titanCast') && has(Game, 'titanCallReadiness')) guard(ctx, 'coalition', () => {
+    const tst = Game.state.titans || {}, om = tst.omens || {}, slain = tst.slain || {};
+    for (const tid of Object.keys(om)) {
+      if (slain[tid] || (om[tid].stage | 0) < 2 || Game.over || inFight(Game)) continue;
+      const ready = has(Game, 'titanMusterReady') && Game.titanMusterReady(tid);
+      if (!ready) {
+        if (pantry < 8000 || !has(Game, 'aidVillage') || !oncePer(ctx, 'court', day(Game))) continue;
+        let proj = null;
+        try { proj = Game.titanCallReadiness(tid); } catch (e) { note(ctx, 'court readiness: ' + e.message); }
+        const cold = ((proj && proj.links) || []).filter(l => l.freeAdults > 0 && (l.wouldRefuse && (l.arrears || 0) === 0 || l.quota < 6)).sort((a, b) => (a.opinion || 0) - (b.opinion || 0))[0];
+        if (cold) { Game.aidVillage(cold.villageId, 2000); bump(ctx, 'refCoalitionGifts'); }
+        continue;
+      }
+      if (hpFrac(Game) < 0.7 || !has(Game, 'worldMonsters')) continue;
+      const mon = (Game.titanDef(tid) || {}).monster || tid;
+      const t = (Game.worldMonsters() || []).find(w => w && (w.id === mon || w.monsterId === mon) && (w.hp == null || w.hp > 0));
+      if (!t || !oncePer(ctx, 'titanmarch' + tid, day(Game))) continue;
+      bump(ctx, 'refTitanMarches');
+      const r = walkAndFight(Game, ctx, t);
+      bumpMap(ctx, 'refTitanMarchResult', String(r));
+      break;
     }
   });
   // R37
@@ -1403,6 +1450,15 @@ function fullerLife(Game, ctx) {
     const st = ovs.find(o => o.famine);
     if (st && everyDays(Game, ctx, 'feedThem', 7)) { Game.aidVillage(st.id, 2000); bump(ctx, 'refVillagesFed'); }
   }
+  // R64
+  if (has(Game, 'tableFacilitate') && has(Game, 'villagerAscensionScore') && has(Game, 'tablePreview') && Game.tablePreview() && everyDays(Game, ctx, 'facilitate', 5)) {
+    const top = livingRoster(Game).map(id => ({ id, s: (Game.villagerAscensionScore(id) || {}).score || 0 })).sort((a, b) => b.s - a.s)[0];
+    if (top) {
+      Game.tableFacilitate('teach', top.id); bump(ctx, 'refTaughtForTable');
+      const fac = ((Game.tableState() || {}).facilitated || {})[top.id] || { acts: [] };
+      if ((fac.acts || []).indexOf('shield') < 0) { Game.tableFacilitate('shield', top.id); bump(ctx, 'refShielded'); }
+    }
+  }
   // R57
   if (has(Game, 'comfort') && has(Game, 'npcMood') && oncePer(ctx, 'comfort', day(Game))) {
     const who = livingRoster(Game).find(id => { const m = Game.npcMood(id); return m === 'scared' || m === 'grieving'; });
@@ -1422,7 +1478,15 @@ const reference = Object.assign({}, capable, {
   setup(Game, ctx) {
     // R31 runs on every player turn, capable's dusk finishes included; A3's
     // deed knobs (death_refused) read the turn first.
-    ctx._capFightPrelude = (G, c) => { guard(c, 'deedFight', () => A.deedFight(G, c)); return fightVerbs(G, c); };
+    ctx._capFightPrelude = (G, c) => {
+      // R62: a titan is a coalition fight. The turn-1 "outmatched" read
+      // weighs the foe against the bearer alone, so every titan fight was a
+      // round-one rout with twenty allies standing. The bearer still pulls
+      // out on their own low health or a losing race.
+      try { const f = G.tbfight; if (f && !f.over && (f.fighters || []).some(x => x && x.kind === 'monster' && (x.titan || (G.isTitan && G.isTitan(x.monsterId || (x.mdef && x.mdef.id)))))) c._capNoOutmatchFlee = f; } catch (e) { note(c, 'titan prelude: ' + e.message); }
+      guard(c, 'deedFight', () => A.deedFight(G, c));
+      return fightVerbs(G, c);
+    };
     ctx.capNoRelayClaim = 1; // R41
     ctx.capSigExtra = R60_SIG; // R60
     ctx.maxSowDays = 120; // R61

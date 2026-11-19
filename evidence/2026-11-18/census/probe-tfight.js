@@ -1,0 +1,7 @@
+const path=require('path');const root=process.argv[2];const pol=process.argv[3];
+const SC=require(path.join(root,'scripts/sweep-compare.js'));
+const P=SC.POLICY_REGISTRY[pol];const ou=P.upkeep;let fights=[],hooked=false;
+P.upkeep=function(G,ctx){if(!hooked&&G.tbEnd){hooked=true;const te=G.tbEnd;G.tbEnd=function(){const f=G.tbfight;try{if(f&&(f.fighters||[]).some(x=>x.titan||/herald|finale|nielsen/.test(x.monsterId||x.mid||x.id||''))){const ti=f.fighters.find(x=>x.titan||/herald|finale|nielsen/.test(x.monsterId||x.mid||''));
+ fights.push({d:G.state.scholar.day,rounds:f.round||f.turn,titan:ti&&{id:ti.monsterId||ti.mid,hp:ti.hp,max:ti.maxHp,kind:ti.kind,fled:ti.fled,alive:ti.alive,fear:ti.fearTurns,key:ti.key},mons:f.fighters.filter(x=>x.kind!=="ally").map(x=>x.kind+":"+(x.monsterId||x.mid||x.key)+":"+(x.alive?"a":"d")+(x.fled?"F":"")).join(" "),log:(G.state.log||[]).slice(-6).map(l=>String(l.text||l).slice(0,90)),allies:f.fighters.filter(x=>x.kind==='ally').map(x=>x.hp>0?'up':'down').join(''),me:Math.round((G.tbFighter('p')||{}).hp||0),args:JSON.stringify([...arguments]).slice(0,80)});}}catch(e){fights.push({err:String(e).slice(0,60)});}return te.apply(this,arguments);};}
+ return ou.apply(this,arguments);};
+(async()=>{const seeds=process.argv.slice(4).map(Number);const rep=await SC.runComparison({label:'tf',seeds,policies:[pol],days:150,extraMetrics:(G)=>({fights,slain:(G.state.titans||{}).slain})});for(const r of rep.runs)console.log(JSON.stringify({seed:r.seed,won:r.won,slain:r.extra.slain,fights:r.extra.fights}));})();

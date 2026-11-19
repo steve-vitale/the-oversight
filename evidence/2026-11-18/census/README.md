@@ -162,3 +162,70 @@ Most of the rise is the game: once shelters and merges stopped being refused,
 Haven grows, and a bigger Haven wins more. The bot playing the ignored systems
 adds two more wins. The win rate is now above the 35-60% band. That is a
 design question for Steve, not something tuned here; see the report.
+
+## Round 2: why the paths were never explored (2026-11-19)
+
+Steve: "Unblock all these things. It's probably a sim/intelligence system
+issue if paths aren't being properly explored. Or the paths presented don't
+ever seem like good option, are underpowered options chosen less often etc?"
+
+### What the probes found, in causal order
+
+1. **The world emptied.** `probe-world.js`: every neighbouring village was
+   drained into Haven, one chosen move at a time, by day 43-90. All of it was
+   `lostToHaven`: no famine, no war, no merge. Titans, trade, alliances,
+   merges and begging all lost their counterparties.
+2. **Neighbours hated Haven forever.** `probe-links.js`: opinions sat at -50
+   to -100. Every person who chose Haven cost their home 4-12 regard. The
+   weekly thaw skipped linked villages, and every neighbour was linked.
+3. **The bot burned its own links.** It sounded the titan call every 5 days.
+   Each refusal costs 8 trust, so links fell from 70-90 to 0.
+4. **Titans need a coalition the world could not field.** The Herald needs
+   10 allied blades; Haven gives at most 3. In 24 runs not one titan fell
+   (`probe-titan.js`: allies 0 every day).
+5. **The bot never marched.** No rule walked to the titan. Once it did, it
+   fled on turn 1: `capable`'s "outmatched" read weighs a 700-HP titan
+   against the bearer alone. Every fight ended `routed` after 120 silent
+   rounds, with 20 allies standing (`probe-tfight.js`).
+
+### What changed
+
+Game:
+- `migration.json keep.atLeast` 4: a village keeps its core against people
+  choosing to leave. Famine, force or a merge can still empty it.
+- `growth.dailyChance` 0.05: a fed village has children, back up to the size
+  it started at, never past it. People stay finite.
+- `chosenFactor` 0.5: someone who chose Haven costs half the regard. Someone
+  taken by force still costs double.
+- `hierarchy.js linkTick`: old slights fade for linked neighbours too.
+- `titans.js`: "Arm the allies" exposes `titanOutfit`, which had no caller,
+  in the self bar.
+- `app.js`: "Back someone for the Table" exposes `tableFacilitate`, which had
+  no caller.
+
+Bot (reference.js):
+- R62: court cold or thin links with food gifts. Call only when the
+  projection says enough would come. March once the muster is ready, and
+  never flee a titan on the turn-1 outmatched read.
+- R63: arm the allies.
+- R64: back the strongest villager for the Table.
+
+### Results
+
+- **World:** villages survive all run, holding about 4 people each
+  (`probe-world.js`, 4 seeds, round 2).
+- **Endgame**, 12 seeds per bot (`endgame-*-12.jsonl`):
+
+  | Bot | Titans slain | Overtime tier 3+ | THE NETWORK |
+  |---|---|---|---|
+  | reference | Herald 1 | 3 runs | 0 |
+  | reference-dark | Herald 1, Nielsen 1 | 6 runs | 0 |
+
+  Before this round: 0 titans slain in 24 runs. The Network still needs all
+  three titans, and the Finale needs 20 allied blades from villages that now
+  hold about 4 each.
+- **Census:** 357 of 1,615 never called. Newly reached: the Jackpot's spin,
+  win and loss; counter-offers; petition admissions; Table facilitation;
+  titan call readiness; Market outfit lean.
+- **Reference, 64 matched seeds** (`scorecard-round2-64.log`): won 48 (75%),
+  mean ended run 94 days, doors at 5%+ of wins 4. Above the 35-60% band.

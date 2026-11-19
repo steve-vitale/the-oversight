@@ -82,6 +82,50 @@ const K = require('./lib'), T = K.reporter('census-wiring');
     T.ok('CONTROL: two ordinary causes score alike', Math.abs(mean('hunger') - mean('lonely')) < 2);
   }
 
+  T.section('old slights fade for linked neighbours too');
+  {
+    const ov = (G.state.otherVillages || [])[1];
+    ov.extinct = false; ov.opinion = -30;
+    const realLink = G.linkWith;
+    G.linkWith = (id) => (id === ov.id ? { id: 'L', status: 'active' } : (realLink ? realLink.call(G, id) : null));
+    const m = G.mshipState(); m.lastLinkWeek = -1;
+    G.linkTick();
+    T.ok('a linked village at -30 thaws a step in a week', ov.opinion === -29, String(ov.opinion));
+    G.linkWith = realLink;
+    ov.opinion = 5; m.lastLinkWeek = -1; G.linkTick();
+    T.ok('CONTROL: a village that likes Haven is not pushed', ov.opinion === 5);
+  }
+
+  T.section('arm the allies: titanOutfit is a button');
+  {
+    const st = G.state.titans = G.state.titans || { omens: {}, musters: {}, slain: {}, cast: null };
+    st.omens = st.omens || {}; st.musters = st.musters || {}; st.slain = st.slain || {};
+    const tid = 'herald';
+    st.omens[tid] = { stage: 2, day: 1, warned: {} };
+    const ov = (G.state.otherVillages || [])[2];
+    st.musters[tid] = { allies: [{ villageId: ov.id, vid: 'x1', name: 'Ada', hp: 60, outfitted: [], gearValue: 0 }], haven: [], day: 1, outfitted: {} };
+    const wdef = (G.data.items || []).find(i => i.weapon && i.weapon.bonus);
+    G.state.scholar.inventory = [];
+    const acts0 = G.titanSelfActions().map(a => a.id);
+    T.ok('CONTROL: an empty pack offers no arming', !acts0.includes('titan:outfit:' + tid), acts0.join(','));
+    G.state.scholar.inventory = [{ itemId: wdef.id, id: wdef.id, name: wdef.name, units: 1, kg: 1 }];
+    const acts = G.titanSelfActions().map(a => a.id);
+    T.ok('a spare weapon in the pack offers "Arm the allies"', acts.includes('titan:outfit:' + tid), acts.join(','));
+    const r = G.titanSelfDo('titan:outfit:' + tid);
+    T.ok('arming gives the gear to the allied force for good', !!r && r.given === 1 && G.state.scholar.inventory.length === 0 && st.musters[tid].allies[0].outfitted.length === 1, JSON.stringify(r));
+    delete st.musters[tid]; delete st.omens[tid];
+  }
+
+  T.section('back someone for the Table: tableFacilitate is a button');
+  {
+    const src = K.readSrc('src/js/app.js');
+    T.ok('the Table block offers teach and shield per candidate', /data-facilitate="teach:\$\{c\.id\}"/.test(src) && /data-facilitate="shield:\$\{c\.id\}"/.test(src));
+    T.ok('the buttons call tableFacilitate', /\[data-facilitate\][\s\S]{0,160}Game\.tableFacilitate\(k, vid\)/.test(src));
+    const vid = (G.state.village.roster || []).find(id => id !== G.villagerId);
+    G.tableFacilitate('shield', vid);
+    T.ok('shielding marks them for the raid line and the Table credit', !!((G.state.village.shielded || {})[vid]) && ((G.tableState().facilitated || {})[vid] || { acts: [] }).acts.includes('shield'));
+  }
+
   T.section('the phone points at a waiting answer');
   {
     const src = K.readSrc('src/js/app.js');
