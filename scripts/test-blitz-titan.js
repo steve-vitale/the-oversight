@@ -156,7 +156,7 @@ if (hasTitans) {
   // titan's need is now sized to the region (roads.js titanNeed). This
   // fixture is a full region, where the Herald still needs its 10; the thin
   // region case is proven in scripts/godpath/test-roads.js.
-  for (const ov of (Game.state.otherVillages || [])) if (ov && ov.id !== 'haven') { ov.extinct = false; ov.population = Math.max(40, ov.population | 0); }
+  for (const ov of (Game.state.otherVillages || [])) if (ov && ov.id !== 'haven') { ov.extinct = false; ov.population = Math.max(40, ov.population | 0); if (Array.isArray(ov.roster)) for (let i = ov.roster.length; i < 40; i++) ov.roster.push({ id: ov.id + '_fx' + i, name: 'Fixture ' + i, age: 30, alive: true }); }
   check('full region: the Herald needs its 10', Game.titanNeed('herald') === 10, 'need=' + Game.titanNeed('herald'));
   Game.state.titans.musters['herald'] = {
     allies: [], haven: blades.map(h => ({ vid: h.vid })), day: 40, outfitted: {},

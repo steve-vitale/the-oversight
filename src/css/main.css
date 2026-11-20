@@ -2107,3 +2107,11 @@ body.stage-1 .ss-here, body.stage-2 .ss-here, body.stage-3 .ss-here, body.stage-
   .field-layout #inlineslot .garden-card > .inline-body { min-height:0; flex:1; overflow:auto; overscroll-behavior:contain; }
   .garden-work [data-garden-keeper] { font-size:13px; line-height:1.3; }
 }
+
+/* LARGER TEXT (2026-11-20, accessibility): the story box and opened sheets
+   read bigger; both scroll inside their fixed frames, so one phone screen
+   still holds the board, the message and the controls. */
+body.large-text .ord-narration { font-size: 18px; line-height: 1.4; }
+body.large-text .ord-narration .small { font-size: 16px; }
+body.large-text .sheet { font-size: 17px; }
+body.large-text .sheet .small { font-size: 15px; }

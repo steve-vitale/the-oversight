@@ -15862,6 +15862,7 @@
         ? `<div id="set-hapticrow" style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.07)"><span style="font-size:15px">Vibration<span style="display:block;font-size:12px;opacity:.55;font-weight:normal">Hits, deaths, level-ups, the big moments</span></span><span id="set-hapticsw">${setSwitch(!!(Game.hapticsEnabled && Game.hapticsEnabled()))}</span></div>`
         : '')
       + `<div id="set-motionrow" style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;cursor:pointer"><span style="font-size:15px">Reduce motion<span style="display:block;font-size:12px;opacity:.55;font-weight:normal">No shaking or bursts — effects fade instead</span></span><span id="set-motionsw">${setSwitch(!!(Game.reducedMotion && Game.reducedMotion()))}</span></div>`
+      + `<div id="set-textrow" style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;cursor:pointer;border-top:1px solid rgba(255,255,255,.07)"><span style="font-size:15px">Larger text<span style="display:block;font-size:12px;opacity:.8;font-weight:normal">The story and opened panels read bigger</span></span><span id="set-textsw">${setSwitch(!!(Game.largeText && Game.largeText()))}</span></div>`
       + `</div>`
       + `<div style="padding:14px 16px 0;font-size:12px;opacity:.55;text-transform:uppercase;letter-spacing:.6px">Controls</div>`
       + `<div style="background:#26262b;margin:6px 12px 0;border-radius:12px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px">`
@@ -15964,6 +15965,12 @@
       const on = !(Game.reducedMotion && Game.reducedMotion());
       if (Game.setReducedMotion) Game.setReducedMotion(on);
       const sw = document.getElementById('set-motionsw'); if (sw) sw.innerHTML = setSwitch(!!(Game.reducedMotion && Game.reducedMotion()));
+    };
+    const trow = document.getElementById('set-textrow');
+    if (trow) trow.onclick = () => {
+      const on = !(Game.largeText && Game.largeText());
+      if (Game.setLargeText) Game.setLargeText(on);
+      const sw = document.getElementById('set-textsw'); if (sw) sw.innerHTML = setSwitch(!!(Game.largeText && Game.largeText()));
     };
     document.getElementById('set-muterow').onclick = () => {
       try { Game.audio.toggleMute(); } catch (e) {}
@@ -18730,6 +18737,15 @@
     return view;
   }
   function renderDetail(st) {
+    // CELL NAMES (2026-11-20, accessibility): a screen reader hears what the
+    // eye sees on a square: the names shown on it, else the ground. Built only
+    // from what is already drawn (an unknown plant reads "plant"), so "if you
+    // don't know, it doesn't show" holds for the ear too.
+    function cellAria(cell, glyphHtml, isMe) {
+      const shown = String(glyphHtml || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+      const ground = ({ dirt: 'ground', grass: 'grass', bigtree: 'big tree' })[cell] || String(cell || 'ground').replace(/_/g, ' ');
+      return ((isMe ? 'you, ' : '') + (shown && /[a-z]/i.test(shown) ? shown + ' on ' + ground : ground)).replace(/"/g, '');
+    }
     // Collect telegraph visuals once per render (not per cell)
     const _tg = tbAllTelegraphCells();
     const cells = Game.genDetail(st.px, st.py);
@@ -19323,7 +19339,7 @@
         const _isEdge = (cx === 0 || cx === 8 || cy === 0 || cy === 8);
         const _sealed = _inCombat && !!((Game.state || {}).arenaContest || ((Game.tbfight || {}).noFlee));
         const _barrierCls = (_sealed && _isEdge) ? ' barrierSealed' : '';
-        html += `<div class="${cls}${targetingCells().has(_k) ? ' targetable' : ''}${Game.cellScorched && Game.cellScorched(cx, cy) ? ' scorched' : ''}${_beamCls}${_srcCls}${_haloCls}${_tgCls}${_w2aCls}${_gwCls}${_cfCls}${_barrierCls}"${(_gwStyle || _cfStyle || _w2cStyle || _wbStyle) ? ` style="${[_gwStyle, _cfStyle, _w2cStyle, _wbStyle].filter(Boolean).join(';')}"` : ''} data-cx="${cx}" data-cy="${cy}">${g}</div>`;
+        html += `<div role="img" aria-label="${esc(cellAria(cell, g, isMe))}" class="${cls}${targetingCells().has(_k) ? ' targetable' : ''}${Game.cellScorched && Game.cellScorched(cx, cy) ? ' scorched' : ''}${_beamCls}${_srcCls}${_haloCls}${_tgCls}${_w2aCls}${_gwCls}${_cfCls}${_barrierCls}"${(_gwStyle || _cfStyle || _w2cStyle || _wbStyle) ? ` style="${[_gwStyle, _cfStyle, _w2cStyle, _wbStyle].filter(Boolean).join(';')}"` : ''} data-cx="${cx}" data-cy="${cy}">${g}</div>`;
       }
       html += '</div>';
     }

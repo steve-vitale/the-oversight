@@ -2234,3 +2234,21 @@ The Finale still never fell. The reference bot hunted it under the heart's id; w
 - In longer runs no ally answers the second call. Haven's own 7-8 march, against a need of 9-14.
 
 The spent coalition is the next lever (open for Steve).
+
+## Named neighbours; the Trickster's luck (2026-11-20)
+
+- Village births add a named child to the roster. Before this, the roster drifted until a "4-person" fire listed only children.
+- The titan need counts each neighbour's named living adults. A village never met still counts population x 0.7.
+- Misdirection (Trickster payoff) multiplies `luck.global` by 1.25. This is the lead's default for OPEN-QUESTIONS Q20.
+
+64 matched seeds (`evidence/2026-11-20/coalition/README.md`).
+
+| Bot | Wins, before → after | Finale kills |
+|---|---|---|
+| reference | 33 → 37 | 3 |
+| chaos | 38 → 37 | 0 |
+| dark | 28 → 35 | 5 |
+
+- These are the first Finale kills.
+- All three bots stay inside the 35-60% band, near its top.
+- Villages reaching the end: 91-95%.

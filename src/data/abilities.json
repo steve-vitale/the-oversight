@@ -4429,9 +4429,15 @@
       "type": "system_offer",
       "buildaround": true
     },
-    "description": "Confusion is an opening. Your strikes deal +50% to any monster that is blinded, turned against its own, hesitating or rooted.",
+    "description": "Confusion is an opening. Your strikes deal +50% to any monster that is blinded, turned against its own, hesitating or rooted. And the long shots start landing your way: luck +25% (the wheel, feuds, baits, plunder).",
     "flavor": "THEY NEVER KNEW WHICH WAY TO LOOK. THE ANSWER WAS ALWAYS \"AT THE KNIFE\".",
-    "modifiers": [],
+    "modifiers": [
+      {
+        "target": "luck.global",
+        "op": "multiply",
+        "value": 1.25
+      }
+    ],
     "metabolic": {
       "daily": 80
     },

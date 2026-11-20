@@ -55,6 +55,9 @@ const K = require('./lib'), T = K.reporter('discoverability');
     T.ok('never a sure thing', G.luckChance(0.9) <= 0.95);
     G.modTarget = real;
     T.ok('CONTROL: no luck, no change', G.luckChance(0.15) === 0.15 && G.luckAvoid(0.25) === 0.25);
+    // The Trickster owns luck (2026-11-20, the lead's default for OPEN-QUESTIONS Q20).
+    K.giveAbility(G, 'misdirection');
+    T.ok('the Trickster payoff makes the long shots land', Math.abs(G.luckChance(0.2) - 0.25) < 1e-9 && G.luckAvoid(0.25) < 0.25, [G.luckChance(0.2), G.luckAvoid(0.25)].join(','));
   }
 
   T.section('accessibility basics');
@@ -66,6 +69,8 @@ const K = require('./lib'), T = K.reporter('discoverability');
     T.ok('the in-game motion toggle calms the CSS', /classList\.toggle\('reduce-motion'/.test(feel) && /body\.reduce-motion \.cell\.flashBurst/.test(css));
     T.ok('no flash faster than three a second', /flashBlink 1\.4s/.test(css) && !/flashBlink 0\.55s/.test(css));
     T.ok('dim text is no fainter than 0.8', !/opacity:\s?\.[67](?=["; ])/.test(app));
+    T.ok('board squares say what is on them', /<div role="img" aria-label="\$\{esc\(cellAria\(cell, g, isMe\)\)\}" class=/.test(app) && /function cellAria\(/.test(app));
+    T.ok('a larger-text setting reaches the story box and sheets', /id="set-textrow"/.test(app) && /classList\.toggle\('large-text'/.test(feel) && /body\.large-text \.ord-narration/.test(css));
     T.ok('no "feature moved" notice', !/now lives in Skills/.test(K.readSrc('src/js/game.js')));
   }
 

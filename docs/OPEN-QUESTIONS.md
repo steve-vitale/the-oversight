@@ -142,16 +142,21 @@ leg; cut it. Default: unchanged (it counts for no one).
 the same build rule and discover synergies by holding both legs 12 days.
 Measured in `evidence/2026-11-17/build-gate/README.md`. Default: unchanged.
 
-**Q20 (2026-11-19).** Which path owns luck? Luck (`luck.global`) now reaches the jackpot wheel, feuds, titan baiting and plunder deaths, but no path grants it.
+**Q20 (2026-11-19) — DEFAULT TAKEN 2026-11-20 (lead, awaiting Steve): the Trickster payoff Misdirection grants luck +25%; no god synergies yet.** Which path owns luck? Luck (`luck.global`) now reaches the jackpot wheel, feuds, titan baiting and plunder deaths, but no path grants it.
 - Recommendation: the Drifter's Trickster branch.
 - God synergies with The Between, Market God, All-Seeing and Voice of the Relay.
 - Default: no path grants luck yet.
 
 **Q21 (2026-11-19).** Should losing the village be a bigger threat? In 64-seed runs, 86-95% of villages reach the end, against the lead's working band of 35-60%. That band is not a Steve ruling. Default: unchanged.
 
-**Q22 (2026-11-19).** The coalition after the Herald is spent. With Haven's own up to 8 and the need sized to the region, every Finale muster in long runs still had zero allies: linked villages do not answer a second titan call (`evidence/2026-11-19/finale/README.md`). Options:
-- links recover their willingness after a titan is slain;
-- slaying the Herald raises regard, so the next call is answered;
-- leave it, so the Finale stays rare.
+**Q22 (2026-11-19, corrected 2026-11-20).** The second titan call finds nobody.
 
-Default: unchanged.
+Every Finale muster in long runs had zero allies, but not from unwillingness: trust with Haven was 90+. By the late game a neighbour of "4 people" listed only 2-3 living children. Village growth raised the population number without naming anyone, and the call can only send named adults.
+
+Fixed (not a ruling):
+- births now join the roster;
+- the need counts named adults.
+
+**Still yours:** in a bled-out region no coalition exists, and a titan stays unbeatable, because one ally is always required. Should Haven be allowed to face a titan alone when no neighbour has an adult left?
+
+Default: no (a titan is a coalition's fight).

@@ -187,6 +187,24 @@ const K = require('./lib'), T = K.reporter('roads');
     for (const v of ovs()) v.population = 3;
     T.ok('the Network keeps its flat number', G.titanNeed('the_network') === G.titanDef('the_network').minAllies, String(G.titanNeed('the_network')));
     ovs().forEach((v, i) => { v.population = pops[i]; });
+
+    // Named people count, not the bare number (2026-11-20): a fire of 4
+    // whose living names are all children fields nobody.
+    const kids = ovs()[1], ros0 = kids.roster, pop1 = kids.population, f0 = G.titanRegionFighters();
+    kids.roster = [1, 2, 3, 4].map(i => ({ id: 'k' + i, name: 'Kid ' + i, age: 5, alive: true }));
+    kids.population = 4;
+    const fKids = G.titanRegionFighters();
+    kids.roster = null;
+    const fUnmet = G.titanRegionFighters();
+    T.ok('a fire of four children fields nobody; CONTROL: one never met counts its adult share', fUnmet - fKids === Math.floor(4 * M.adultShare), [f0, fKids, fUnmet].join(','));
+    kids.roster = [{ id: 'a1', name: 'Adult', age: 30, alive: true }];
+    G.state.otherVillages.forEach(v => { if (v && v !== kids) v.famine = true; });
+    kids.famine = false; kids.homePop = 10; kids.population = 1;
+    const realR = Math.random; let born = 0;
+    for (let i = 0; i < 400 && !born; i++) born = G.villageGrowthTick();
+    T.ok('a birth gives the village a named child', born === 1 && kids.population === 2 && kids.roster.length === 2 && kids.roster[1].age === 0, JSON.stringify(kids.roster.map(r => r.age)));
+    G.state.otherVillages.forEach(v => { if (v) v.famine = false; });
+    kids.roster = ros0; kids.population = pop1; void realR;
     G.npcIds = realIds;
 
     const fc = G.finaleCampaign();

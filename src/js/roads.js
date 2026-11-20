@@ -412,12 +412,20 @@
       return Math.min(H.max == null ? base : (H.max | 0), base + extra);
     },
     // titanRegionFighters(): the fighters the region could field at all:
-    // the adults of every living neighbour plus Haven's own cap.
+    // the living adults of every neighbour plus Haven's own cap. A village
+    // whose people have names counts its named living adults (the faces a
+    // titan call can actually send: a late-game fire of "4" may be three
+    // children); one never met counts population x adultShare.
     titanRegionFighters() {
       var M = this.roadsCfg().titanMuster || {};
       var share = M.adultShare == null ? 0.7 : M.adultShare;
       var n = 0;
-      (this.state.otherVillages || []).forEach(function (v) { if (v && !v.extinct && v.id !== HOME) n += Math.floor((v.population | 0) * share); });
+      (this.state.otherVillages || []).forEach(function (v) {
+        if (!v || v.extinct || v.id === HOME) return;
+        if (Array.isArray(v.roster) && v.roster.length) {
+          n += Math.min(v.population | 0, v.roster.filter(function (r) { return r && r.alive !== false && (r.age == null || r.age >= 18) && (r.health === undefined || r.health > 0); }).length);
+        } else n += Math.floor((v.population | 0) * share);
+      });
       return n + this.titanHavenCap();
     },
     // titanNeed: the blades a titan needs now (Steve 2026-11-19, "Yes do 1,

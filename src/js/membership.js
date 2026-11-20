@@ -1105,6 +1105,15 @@
         if (ov.famine || pop <= 0 || pop >= ov.homePop) continue;
         if (R() >= G0.dailyChance) continue;
         ov.population = pop + 1; born++;
+        // The child has a name (2026-11-20): a roster that never hears of
+        // its births drifts from the population until a fire of "4" names
+        // only its children, and a titan call finds nobody to send.
+        if (Array.isArray(ov.roster)) {
+          try {
+            var nm = this.genNameForOrigin ? this.genNameForOrigin('village', true) : null;
+            ov.roster.push({ id: ov.id + '_b' + ((this.state.scholar || {}).day || 0) + '_' + ov.roster.length, name: (nm && nm.name) || 'a newborn', age: 0, alive: true, partner: null, children: [], temperament: null });
+          } catch (e) { console.warn('[membership] newborn face', e && e.message); }
+        }
         ov.news = ov.news || [];
         ov.news.push(`👶 A child was born at ${ov.name || 'their fire'} on day ${(this.state.scholar || {}).day || 0}.`);
       }

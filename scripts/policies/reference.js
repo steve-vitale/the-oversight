@@ -1205,7 +1205,7 @@ function widerWorld(Game, ctx) {
         try { proj = has(Game, 'titanCallReadiness') ? Game.titanCallReadiness(m[2]) : null; } catch (e) { note(ctx, 'titan readiness: ' + e.message); }
         const ms = has(Game, 'titanMusterState') ? Game.titanMusterState(m[2]) : null;
         const have = ms ? ((ms.allies || []).length) : 0;
-        if (!proj || (proj.alliesProj || 0) > 0 && have + (proj.alliesProj || 0) + 3 >= (proj.need || 10) || proj.ready) { Game.titanSelfDo(a.id); bump(ctx, 'refTitanCalls'); }
+        if (!proj || (proj.alliesProj || 0) > 0 && have + (proj.alliesProj || 0) + (proj.havenProj == null ? 3 : proj.havenProj) >= (proj.need || 10) || proj.ready) { Game.titanSelfDo(a.id); bump(ctx, 'refTitanCalls'); }
         else bump(ctx, 'refTitanCallsHeld');
       }
       else if (m[1] === 'commit' && people >= 8 && pantry >= 10000 && everyDays(Game, ctx, 'titancommit' + m[2], 5)) {
