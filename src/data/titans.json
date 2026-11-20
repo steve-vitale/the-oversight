@@ -1,5 +1,22 @@
 {
   "_comment": "TITAN CLASS (Steve 2026-10-11; rebuilt 2026-10-12). Three titans total, 1-2 per run: the Herald (wave 4, tutorial), one mid wave-5, the Finale (apocalypse). Titans are flagged HERE, not by HP — isTitan() reads this file. They never spawn in the wild pool; they arrive by omen and are faced by coalition only (hard gate, 10+ allies). The Eater is NOT a titan — it's a wave-4 boss.",
+  "_camp": {
+    "_doc": "THE CAMP (Steve 2026-11-20: 'Armies need to supply themselves. ... the army is made of the complex villagers that live in this world. This game doesn't turn into risk all of a sudden.'). No flat kcal per blade. Each person in a muster forages near the camp (forageKcal, plus skillKcal per food skill a Haven villager knows, at most skillCap); the land thins by landDecay per camp day down to landFloor. An ally's home sends need x giving x homeShare per blade from its own pantry. The bearer may carry supplyKcal from the pack. Below fedShare a person is hungry: they lose up to hungerHp health a day and walk home after `patience` hungry days by temperament. A deserting ally costs its link desertTrust.",
+    "needKcal": 2000,
+    "forageKcal": 1100,
+    "skillKcal": 350,
+    "skillCap": 3,
+    "foodSkills": ["scrounger", "tracker", "game_sense", "field_dressing", "camp_cook", "animal_ken", "stalk", "patient_aim", "preservation_instinct", "blood_trail"],
+    "landDecay": 0.05,
+    "landFloor": 0.3,
+    "homeShare": 0.5,
+    "supplyKcal": 4000,
+    "fedShare": 0.8,
+    "hungerHp": 8,
+    "patience": { "stoic": 7, "steady": 6, "bold": 5, "warm": 5, "gentle": 4, "curious": 4, "hotheaded": 3, "reckless": 3, "cautious": 3, "anxious": 2 },
+    "patienceDefault": 4,
+    "desertTrust": 2
+  },
   "_coalition": {
     "arenaGrid": 24,
     "titanFootprint": 10,

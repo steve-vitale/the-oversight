@@ -10369,7 +10369,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     },
     // genVillageRoster: distant villages are PEOPLE, not spreadsheets.
     // Each gets a roster of named individuals with ages and relationships.
-    // When you return after 20 days, you hear "Mara had a baby" — not "pop 14→12".
+    // When you return after 20 days, you hear "Mara died of hunger" — not "pop 14→12".
     // (Steve 2026-10-07: the world must live whether you're there or not.)
     genVillageRoster(village) {
       const roster = [];
@@ -10557,10 +10557,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const roster = village.roster || [];
           const living = roster.filter(p => p.alive);
           if (living.length) {
-            // hunger takes the old and the very young first
+            // hunger takes the old first
             living.sort((a, b) => {
-              const aVuln = a.age > 60 ? 3 : a.age < 5 ? 2 : 1;
-              const bVuln = b.age > 60 ? 3 : b.age < 5 ? 2 : 1;
+              const aVuln = a.age > 60 ? 3 : 1;
+              const bVuln = b.age > 60 ? 3 : 1;
               return bVuln - aVuln;
             });
             const victim = living[0];
@@ -10569,9 +10569,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             victim.cause = 'hunger';
             village.news = village.news || [];
             if (village.news.length < 20) {
-              // NAMING RITE (rogue P0-8): the victim may be an unnamed
-              // newborn (name null) — never print "null".
-              const vshort = this.distantShortName ? this.distantShortName(victim) : (victim.name ? victim.name.split(' ')[0] : 'the baby');
+              const vshort = this.distantShortName ? this.distantShortName(victim) : (victim.name ? victim.name.split(' ')[0] : 'someone');
               village.news.push(`💀 ${vshort} died of hunger on day ${village.day}.`);
             }
             // DRAMA (Steve 2026-10-07, Round C2): the village mourns — gray wisp, bell toll.
@@ -10579,43 +10577,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           }
         }
       }
-      // BIRTHS (Steve 2026-10-07): RARE. Human gestation is 9 months — a birth
-      // only happens after the village has existed 270+ days, and even then
-      // it's uncommon. The game is a year; most playthroughs see zero births.
-      // That's realistic. (The old 2%/day was ~7 babies/year — absurd.)
-      if (village.roster && village.day >= 270 && Math.random() < 0.005) {
-        const couples = village.roster.filter(p => p.alive && p.partner && p.age >= 18 && p.age <= 40);
-        if (couples.length >= 2) {
-          const parent = couples[Math.floor(Math.random() * couples.length)];
-          // NAMING RITE (rogue P0-8 2026-10-22): the baby is born UNNAMED —
-          // the parents hold the name for the bearer. Sit with the village
-          // (villageTalk) and they'll ask. If the bearer never comes, the
-          // village names the child at 30 days (nameUnnamedBabies).
-          const baby = {
-            id: `${village.id}_p${Date.now()}_${Math.floor(Math.random()*1000)}`,
-            name: null,
-            unnamed: true,
-            birthDay: village.day,
-            age: 0,
-            alive: true,
-            partner: null,
-            children: [],
-            parents: [parent.id, parent.partner],
-          };
-          village.roster.push(baby);
-          village.population++;
-          village.news = village.news || [];
-          if (village.news.length < 20) {
-            const parentName = parent.name.split(' ')[0];
-            village.news.push(`👶 A baby was born to ${parentName} on day ${village.day} — still unnamed. They say they're holding the name.`);
-          }
-          // DRAMA (Steve 2026-10-07, Round C2): rare and soft — pink glow for the new arrival.
-          try { this.drama('villageBirth', 'the baby', parent.name.split(' ')[0]); } catch (e) {}
-        }
-      }
-      // NAMING RITE (rogue P0-8 2026-10-22): the parents' right — an unnamed
-      // baby the bearer never named gets a village name at 30 days.
-      try { if (typeof this.nameUnnamedBabies === 'function') this.nameUnnamedBabies(village); } catch (e) {}
       // AGING: everyone gets older
       if (village.roster) {
         for (const p of village.roster) {
@@ -26907,7 +26868,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // TRANSITIONS (Steve 2026-10-07, Drama C2): life/death moments — integration
         // is the last parameter of every C2 method. Append unconditionally.
         if ((kind === 'playerDeath' || kind === 'newLife' || kind === 'levelUp' ||
-             kind === 'synergyShimmer' || kind === 'villageBirth' || kind === 'villageDeath')) {
+             kind === 'synergyShimmer' || kind === 'villageDeath')) {
           args.push(integ);
         }
         // KNOWLEDGE (Steve 2026-10-07, Drama D2): learning moments — integration
@@ -26944,7 +26905,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         else if (kind === 'newLife') D.newLife(...args);
         else if (kind === 'levelUp') D.abilityLevelUp(...args);
         else if (kind === 'synergyShimmer') D.synergyShimmer(...args);
-        else if (kind === 'villageBirth') D.villageBirth(...args);
         else if (kind === 'villageDeath') D.villageDeath(...args);
         else if (kind === 'plantIdentified') D.plantIdentified(...args);
         else if (kind === 'techniqueLearned') D.techniqueLearned(...args);
@@ -26982,7 +26942,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // knowledgeReveal at their own sites, integration->knowledgeReveal,
         // playerDeath->defeat on combat loss; plus pure-visual primitives
         // (text/flash/shake/hero/exclaim/abilityBurst/signature/social/
-        // commentary/weather/trail/teaseFaint/villageBirth/villageDeath/
+        // commentary/weather/trail/teaseFaint/villageDeath/
         // newLife/systemCommentary/beamHorror). Voiced: secret->knowledgeReveal,
         // ambush->ambushSnap (arming beat; the FIRE beat snaps on its own),
         // wild->animalRustle, levelUp(ability)->levelup,
@@ -33385,6 +33345,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // AND produced). freeloaderTick/mentorTick already skip dead; the
         // meal loop is the same class.
         if (person.dead) continue;
+        // AT THE CAMP (Steve 2026-11-20): a villager committed to a titan
+        // muster eats at the camp (titans.js titanMusterUpkeep), not here.
+        if (v.titanCommitted && v.titanCommitted[id]) continue;
         const r = this.villagerMealDay(id, person, v, { cookId });
         totalEat += r.ate; totalGive += r.gave; totalDrawn += r.drawn || 0;
         if (r.gave > 0) providers.push(person);

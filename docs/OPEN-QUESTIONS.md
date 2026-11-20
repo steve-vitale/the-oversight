@@ -162,7 +162,7 @@ Fixed:
 
 Default: no (a titan is a coalition's fight).
 
-**Q23 (2026-11-20).** Two old baby systems remain. Neither fires in a 150-day run.
+**Q23 (2026-11-20) — ANSWERED 2026-11-20 (STEVE-ANSWERS): "there never should have been a baby system." Removed.** Two old baby systems remain. Neither fires in a 150-day run.
 - **Rare births** at village day 270+ (`game.js` `simVillageDay`, 2026-10-07).
 - **The naming rite** (`naming-rite.js`, 2026-10-23): the bearer names a newborn.
 

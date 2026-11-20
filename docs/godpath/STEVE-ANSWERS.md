@@ -686,3 +686,14 @@ Steve, verbatim (chat, 2026-11-18), on the grudge raids and the rout:
 - A village that regains a person takes in a named adult wanderer, never a birth.
 - The lead had added "villages have children" (2026-11-18/19) and named newborns (2026-11-20). Both are removed.
 - Older baby systems still exist but do not fire in a 150-day run: rare births at day 270+ in `simVillageDay`, and the naming rite (`naming-rite.js`). Whether to cut them is open (OPEN-QUESTIONS Q23).
+
+## 2026-11-20: armies supply themselves; no baby system
+
+> "No, armies need to supply themselves. You keep choosing mechanical simple solutions when the reality is that the army is made of the complex villagers that live in this world. This game doesn't turn into risk all of a sudden. Yeah there never should have been a baby system."
+
+- A titan muster is a camp of people. No flat food charge falls on anyone's stores.
+  - The camp's people forage near it by what they know, and the land thins as it stands.
+  - An ally's home sends food as far as its people are giving.
+  - The bearer may carry food out.
+  - Hungry people weaken, then walk home according to their temperament.
+- The baby system is removed entirely: births, the baby naming rite, and the birth drama.

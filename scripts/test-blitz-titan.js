@@ -148,8 +148,13 @@ if (hasTitans) {
   packSpent = 0;
   muster.allies.push({ villageId: 'ashford', vid: 'ash_fighter', name: 'Tomm Rill', hp: 100, outfitted: [], gearValue: 0 });
   Game._titanTest.titanMusterUpkeep(40);
-  const expectKcal = (muster.allies.length + blades.length) * 1000;
-  check('muster upkeep feeds haven blades too (' + expectKcal + ' kcal)', packSpent === expectKcal, 'spent=' + packSpent);
+  // DESIGN CHANGE ON PURPOSE (Steve 2026-11-20, "Armies need to supply
+  // themselves"): no flat 1000 kcal per blade from the bearer's pack. The
+  // camp counts Haven's blades among the people it feeds, and takes nothing
+  // from the pack unless the bearer carries food out
+  // (scripts/godpath/test-titan-camp.js).
+  const lc = (Game.state.titans.musters.herald || {}).lastCamp || muster.lastCamp;
+  check('the camp counts haven blades among its people, and takes nothing from the pack', packSpent === 0 && lc && lc.blades === muster.allies.length + blades.length, 'spent=' + packSpent + ' camp=' + JSON.stringify(lc));
 
   // EFFECTS: the hard gate counts haven blades
   // DESIGN CHANGE ON PURPOSE (Steve 2026-11-19, "Yes do 1, 2, and 3"): a

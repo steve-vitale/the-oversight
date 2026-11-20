@@ -17002,23 +17002,6 @@
               b.onclick = () => {
                 const a = card.actions[+b.dataset.vact];
                 try { if (Game.feedbackMark) Game.feedbackMark(); } catch (e) {}
-                // NAMING RITE (rogue P0-8 2026-10-22): the baby's name is
-                // typed, not picked — swap the card for a name input.
-                if (a.id === 'namebaby') {
-                  info.innerHTML = `<div class="card"><p>👶 <b>Name the baby</b><br><span class="small">${esc(a.hint || '')}</span></p>` +
-                    `<input id="babyname-input" type="text" maxlength="24" placeholder="The name you give" autocomplete="off" autocapitalize="words" style="width:100%;padding:10px;margin:8px 0;background:var(--bg);color:#c9d4c0;border:1px solid #3a4a3a;font-size:16px">` +
-                    `<div class="actions"><button class="btn sm" id="babyname-go">Give the name</button></div></div>`;
-                  const binp = document.getElementById('babyname-input');
-                  const bgo = () => {
-                    const r = Game.nameBaby(otherV.id, a.babyId, binp.value);
-                    info.innerHTML = `<div class="card"><p>${esc(r && r.ok ? `You named the baby "${r.name}."` : 'No name given. The offer stands — for now.')}</p></div>`;
-                    refresh();
-                  };
-                  document.getElementById('babyname-go').onclick = bgo;
-                  binp.addEventListener('keydown', e => { if (e.key === 'Enter') bgo(); });
-                  binp.focus();
-                  return;
-                }
                 Game.villageCardAction(otherV.id, a.id, { giftKcal: a.giftKcal || 0 });
                 refresh();
               };

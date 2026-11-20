@@ -88,12 +88,17 @@ async function main() {
   const savedSpend = Game.playerPackSpend;
   st.musters.herald.allies = [];
   delete st.musters.herald.lastUpkeep;
-  Game.playerPackSpend = function () { return 0; };
+  var packCalls = 0;
+  Game.playerPackSpend = function () { packCalls++; return 0; };
   said.length = 0;
   Game._titanTest.titanMusterUpkeep(Game.state.scholar.day);
-  check('haven-only muster is charged honestly (3 blades = 3,000 kcal)',
-    said.some(function (t) { return /muster is hungry/i.test(t) && /of 3,000 kcal fed/.test(t); }),
-    said.join(' | ').slice(0, 200));
+  // DESIGN CHANGE ON PURPOSE (Steve 2026-11-20, "Armies need to supply
+  // themselves"): a haven-only muster is still a camp of people who eat,
+  // but they feed themselves; nothing is charged to the pack.
+  var lc = st.musters.herald.lastCamp || {};
+  check('haven-only muster is still a camp of people who eat (' + havenN + ' blades), feeding itself',
+    lc.blades === havenN && packCalls === 0 && (st.musters.herald.haven || []).length === havenN,
+    'camp=' + JSON.stringify(lc) + ' packCalls=' + packCalls);
   st.musters.herald.allies = savedAllies;
   delete st.musters.herald.lastUpkeep;
   Game.playerPackSpend = savedSpend;

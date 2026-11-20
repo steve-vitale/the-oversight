@@ -68,12 +68,18 @@ const T = K.reporter('coalition-recruitment');
   st.musters = { herald: { allies: [], haven: m.haven, day: 1, outfitted: {} } };
   G.state.scholar.inventory = [{ name: 'Prepared meals', units: 5, kcalEach: 1000, foodKind: 'plant', foodState: 'cooked', safe: true, edible: true, spoilDay: 9999 }];
   G.titanDawnTick();
-  T.ok('Haven-only muster pays actual daily food upkeep', G.state.scholar.inventory.reduce((n, i) => n + (i.units || 0) * (i.kcalEach || 0), 0) === 2000);
+  // DESIGN CHANGE ON PURPOSE (Steve 2026-11-20, "Armies need to supply
+  // themselves"): a Haven-only camp still feeds its actual people, from the
+  // land and its own stores, never the pack. The counts are still the claim.
+  const packKcal = () => G.state.scholar.inventory.reduce((n, i) => n + (i.units || 0) * (i.kcalEach || 0), 0);
+  const camp = () => (st.musters.herald.lastCamp || {});
+  const havenN0 = m.haven.length;
+  T.ok('Haven-only muster is a camp of its actual people, and the pack is untouched', camp().blades === havenN0 && packKcal() === 5000, JSON.stringify(camp()) + ' pack=' + packKcal());
   const fallen = m.haven[0].vid;
   G.hurtVillager(fallen, 999, 'monster');
   G.state.scholar.day++;
   G.titanDawnTick();
-  T.ok('fallen Haven volunteers are removed from the next upkeep count', !G.state.village.roster.includes(fallen) && G.state.scholar.inventory.reduce((n, i) => n + (i.units || 0) * (i.kcalEach || 0), 0) === 0);
+  T.ok('fallen Haven volunteers are removed from the next camp count', !G.state.village.roster.includes(fallen) && camp().blades === havenN0 - 1, JSON.stringify(camp()));
   // Isolate reinforcement pricing from the preceding death's diplomacy.
   links[0].trust = 90; villages[0].opinion = 30;
   const live = villages[0].roster.filter(r => r.alive && r.age >= 18);

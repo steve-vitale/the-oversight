@@ -2252,3 +2252,26 @@ The spent coalition is the next lever (open for Steve).
 - These are the first Finale kills.
 - All three bots stay inside the 35-60% band, near its top.
 - Villages reaching the end: 91-95%.
+
+## The camp: armies supply themselves (2026-11-20)
+
+Steve 2026-11-20: "armies need to supply themselves ... the army is made of the complex villagers that live in this world."
+
+**Removed:** 1,000 kcal per blade per day from the bearer's pack; Haven's committed eating at Haven as well.
+
+**Now** (titans.json `_camp`), each person in camp:
+- needs 2,000 kcal;
+- forages 1,100, plus 350 per food skill a Haven villager knows (at most 3);
+- forages on land that thins 5% per camp day, down to 30%.
+
+**Food from outside the camp:**
+- Each ally's home sends need x giving x 0.5 from its own pantry.
+- The Living Garden feeds the camp on a harvest day.
+- The bearer may carry 4,000 kcal out from the pack.
+
+**Hunger:**
+- Below 80% fed, a person loses up to 8 health a day.
+- They walk home after 2 (anxious) to 7 (stoic) hungry days.
+- An ally walking home costs their link 2 trust.
+
+Measured in `evidence/2026-11-20/camp/README.md`.

@@ -75,7 +75,7 @@ const clearCalls = () => { dramaCalls.length = 0; };
 
 // spy on the 6 Drama methods to prove dispatch + integration injection
 const methodSpies = {};
-['playerDeath', 'newLife', 'abilityLevelUp', 'synergyShimmer', 'villageBirth', 'villageDeath'].forEach(m => {
+['playerDeath', 'newLife', 'abilityLevelUp', 'synergyShimmer', 'villageDeath'].forEach(m => {
   methodSpies[m] = { calls: [] };
   const orig = Drama[m];
   ok('Drama.' + m + ' exists', typeof orig === 'function');
@@ -100,7 +100,6 @@ async function main() {
   Game.drama('newLife', 'Test');
   Game.drama('levelUp', 4, 4, 'Test', 2);
   Game.drama('synergyShimmer');
-  Game.drama('villageBirth', 'Baby', 'Parent');
   Game.drama('villageDeath', 'Elder', 'old age');
   const preCalls = Object.values(methodSpies).reduce((n, sp) => n + sp.calls.length, 0);
   ok('day-7 gate blocks all 6 C2 kinds pre-arrival', preCalls === 0, 'fired=' + preCalls);
@@ -112,9 +111,8 @@ async function main() {
   Game.drama('newLife', 'Test');
   Game.drama('levelUp', 4, 4, 'Test', 2);
   Game.drama('synergyShimmer');
-  Game.drama('villageBirth', 'Baby', 'Parent');
   Game.drama('villageDeath', 'Elder', 'old age');
-  ['playerDeath', 'newLife', 'abilityLevelUp', 'synergyShimmer', 'villageBirth', 'villageDeath'].forEach(m => {
+  ['playerDeath', 'newLife', 'abilityLevelUp', 'synergyShimmer', 'villageDeath'].forEach(m => {
     ok(m + ' dispatched post-arrival', methodSpies[m].calls.length === 1, 'calls=' + methodSpies[m].calls.length);
     const integ = methodSpies[m].calls[0] && methodSpies[m].calls[0][methodSpies[m].calls[0].length - 1];
     ok(m + ' got integration appended', typeof integ === 'number', 'integ=' + integ);
@@ -151,27 +149,29 @@ async function main() {
   ok('tease 2 fires synergyShimmer', callsOf('synergyShimmer').length === 1,
     'kinds: ' + dramaCalls.map(c => c.kind).join(','));
 
-  // === 5. VILLAGE BIRTH: simVillageDay fires villageBirth (forced via RNG stub) ===
+  // === 5. NO BIRTHS (DESIGN CHANGE ON PURPOSE, Steve 2026-11-20: "there
+  // never should have been a baby system."): simVillageDay never fires a
+  // birth, even with every roll forced. The roster setup below is kept for
+  // section 6. ===
   clearCalls();
   Object.values(methodSpies).forEach(sp => sp.calls.length = 0);
   const v = Game.state.village;
   v.day = 300;
   v.x = 4; v.y = 4; // haven sits at world center (simVillageDay reads village.x/y)
   v.roster = v.roster || [];
-  // ensure at least 2 coupled adults
   const mk = (id, age) => ({ id, name: 'Test ' + id, age, alive: true, partner: id + '_p', children: [] });
   v.roster.push(mk('p1', 25), mk('p1_p', 24), mk('p2', 28), mk('p2_p', 27));
   v.population = (v.population || 0) + 4;
   v.news = [];
-  Math.random = () => 0.0001; // force the 0.005 birth roll AND pick couples
-  // stub name gen to avoid deep deps
+  const rosterBefore = v.roster.length;
+  Math.random = () => 0.0001;
   const origGen = Game.genNameForOrigin;
-  Game.genNameForOrigin = () => ({ name: 'Baby Test' });
+  Game.genNameForOrigin = () => ({ name: 'Nobody New' });
   try { Game.simVillageDay(v); } catch (e) { console.log('simVillageDay threw: ' + e.message); }
   Game.genNameForOrigin = origGen;
   Math.random = mulberry32(SEED + 999);
-  ok('birth fired villageBirth drama', callsOf('villageBirth').length >= 1,
-    'kinds: ' + dramaCalls.map(c => c.kind).join(','));
+  ok('no birth, even with every roll forced', v.roster.length <= rosterBefore && !v.roster.some(p => p && p.age < 1) && typeof Drama.villageBirth === 'undefined',
+    'roster ' + rosterBefore + ' -> ' + v.roster.length);
 
   // === 6. VILLAGE DEATH (old age): simVillageDay fires villageDeath ===
   clearCalls();
@@ -215,10 +215,9 @@ async function main() {
     Drama.newLife('T', 2);
     Drama.abilityLevelUp(4, 4, 'A', 2, 2);
     Drama.synergyShimmer(2);
-    Drama.villageBirth('B', 'P', 2);
     Drama.villageDeath('E', 'old age', 2);
   } catch (e) { crashed = e.message; }
-  ok('all 6 Drama methods run without crashing', crashed === null, crashed);
+  ok('all 5 Drama methods run without crashing', crashed === null, crashed);
 
   console.log(`\n${pass} passed, ${fail} failed (seed ${SEED})`);
   process.exit(fail ? 1 : 0);
