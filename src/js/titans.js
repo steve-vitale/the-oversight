@@ -1301,12 +1301,16 @@
   // ---------- the camp (Steve 2026-11-20) ----------
   // "Armies need to supply themselves. ... the army is made of the complex
   // villagers that live in this world. This game doesn't turn into risk all
-  // of a sudden." No flat kcal per blade from anyone's stores. A muster is a
-  // camp of people: each one forages and hunts near it by what they know,
-  // the land around a standing camp thins, an ally's home sends food as far
-  // as its people are giving, and the bearer may carry food out. A blade who
-  // goes hungry weakens, and walks home when their temperament has had
-  // enough. Numbers in titans.json _camp.
+  // of a sudden." / "They must have the intelligence like when exploring or
+  // anything else to stock up on food and supplies."
+  // A muster is a camp of people. Each one gets ready the way a villager
+  // gets ready for an expedition (gear up, see to wounds, pocket ammo) and
+  // packs food from their own home, as much as they think the trip needs
+  // and their home can spare. In camp they share what the camp forages and
+  // eat from their own packs; when a pack runs dry they go home to restock
+  // and come back. Only when home has nothing to spare do they go hungry,
+  // weaken, and in time walk home for good. No flat charge on anyone's
+  // stores. Numbers in titans.json _camp.
   function campCfg() { return ((Game.data.titans || {})._camp) || {}; }
 
   // titanCampPerson(blade): who this blade is: { temper, skills, home }.
@@ -1330,8 +1334,76 @@
   // titanCampBlades(muster): every person in the camp, allies and Haven's.
   function titanCampBlades(muster) {
     var out = (muster.allies || []).filter(function (a) { return a && a.villageId !== 'haven'; }).map(function (a) { return { kind: 'ally', villageId: a.villageId, vid: a.vid, rec: a, name: a.name }; });
-    titanHavenBlades(muster).forEach(function (h) { out.push({ kind: 'haven', villageId: 'haven', vid: h.vid, rec: h, name: Game.displayName ? Game.displayName(h.vid) : 'one of ours' }); });
+    titanHavenBlades(muster).forEach(function (h) {
+      // Haven's entries may be bare ids in old saves: give them a record so
+      // a pack and a hungry count can live on it.
+      var rec = h;
+      try {
+        var idx = (muster.haven || []).findIndex(function (x) { return (typeof x === 'string' ? x : x && x.vid) === h.vid; });
+        if (idx >= 0 && typeof muster.haven[idx] === 'string') { muster.haven[idx] = { vid: h.vid }; }
+        if (idx >= 0) rec = muster.haven[idx];
+      } catch (e) { console.warn('[titans] camp haven record', e && e.message); }
+      out.push({ kind: 'haven', villageId: 'haven', vid: h.vid, rec: rec, name: Game.displayName ? Game.displayName(h.vid) : 'one of ours' });
+    });
     return out;
+  }
+
+  // titanHomeSpare(b): what this person's home can spare without going
+  // hungry itself: its stores less reserveDays of food for everyone there.
+  function titanHomeSpare(b) {
+    var C = campCfg(), need = C.needKcal || 2000, days = C.reserveDays == null ? 3 : C.reserveDays;
+    try {
+      if (b.kind === 'haven') {
+        var v = Game.state.village || {};
+        var stock = Game.pantryKcal ? Game.pantryKcal() : 0;
+        return Math.max(0, stock - ((v.roster || []).length * need * days));
+      }
+      var ov = Game._otherVillage ? Game._otherVillage(b.villageId) : null;
+      if (!ov || ov.extinct) return 0;
+      return Math.max(0, (ov.pantryKcal || 0) - ((ov.population | 0) * need * days));
+    } catch (e) { console.warn('[titans] home spare', e && e.message); return 0; }
+  }
+
+  // titanTakeFromHome(b, kcal): actually take food from this person's home.
+  function titanTakeFromHome(b, kcal) {
+    if (!(kcal > 0)) return 0;
+    try {
+      if (b.kind === 'haven') {
+        var r = Game.pantryDraw ? Game.pantryDraw(Game.state.village, kcal) : null;
+        return Math.round((r && r.taken) || 0);
+      }
+      var ov = Game._otherVillage ? Game._otherVillage(b.villageId) : null;
+      if (!ov) return 0;
+      var got = Math.min(Math.max(0, ov.pantryKcal || 0), kcal);
+      ov.pantryKcal = (ov.pantryKcal || 0) - got;
+      return Math.round(got);
+    } catch (e) { console.warn('[titans] take from home', e && e.message); return 0; }
+  }
+
+  // titanCampPack(b): pack for the trip. How many days of food a person
+  // packs is their own judgement (their temperament: the cautious pack
+  // more), never more than one person can carry, never more than home can
+  // spare.
+  function titanCampPack(b) {
+    var C = campCfg(), need = C.needKcal || 2000;
+    var days = ((C.packDays || {})[b.who.temper]);
+    if (days == null) days = C.packDaysDefault || 3;
+    var want = Math.max(0, Math.min(C.carryKcal || 8000, days * need) - (b.rec.packKcal || 0));
+    var got = titanTakeFromHome(b, Math.min(want, titanHomeSpare(b)));
+    b.rec.packKcal = (b.rec.packKcal || 0) + got;
+    return got;
+  }
+
+  // titanCampReady(b): the first camp day is the departure: they get ready
+  // the way a villager gets ready for an expedition, then pack.
+  function titanCampReady(b) {
+    if (b.rec.provisioned) return 0;
+    b.rec.provisioned = true;
+    if (b.kind === 'haven') {
+      try { if (Game.villagerGearUp) Game.villagerGearUp(b.vid, true); } catch (e) { console.warn('[titans] camp gear up', e && e.message); }
+      try { if (Game.villagerPocketAmmo) Game.villagerPocketAmmo(b.vid); } catch (e) { console.warn('[titans] camp ammo', e && e.message); }
+    }
+    return titanCampPack(b);
   }
 
   // titanSupplyCamp(titanId): the bearer carries food from the pack out to
@@ -1360,51 +1432,58 @@
       muster.lastUpkeep = day;
       muster.campDays = (muster.campDays || 0) + 1;
       var need = C.needKcal || 2000;
+      var title = (titanDefs()[titanId] || {}).title || 'the titan';
+      // Who they are, and the newly arrived get ready and pack.
+      var packed = 0;
+      blades.forEach(function (b) { b.who = titanCampPerson(b); packed += titanCampReady(b); });
       // The land around a standing camp is picked over day by day.
       var land = Math.max(C.landFloor == null ? 0.3 : C.landFloor, 1 - (C.landDecay || 0) * (muster.campDays - 1));
-      var food = muster.campStores || 0, foraged = 0, sent = 0;
+      var foraged = 0;
       blades.forEach(function (b) {
-        b.who = titanCampPerson(b);
-        var f = Math.round(((C.forageKcal || 0) + Math.min(C.skillCap || 3, b.who.skills) * (C.skillKcal || 0)) * land);
-        foraged += f;
-      });
-      // Each ally's home sends food as far as its people are giving.
-      var homes = {};
-      blades.forEach(function (b) { if (b.kind === 'ally') homes[b.villageId] = (homes[b.villageId] || 0) + 1; });
-      Object.keys(homes).forEach(function (vid) {
-        try {
-          var ov = Game._otherVillage ? Game._otherVillage(vid) : null;
-          if (!ov || ov.extinct) return;
-          var giving = 0.5;
-          try { giving = Game.vaCharacter ? Game.vaCharacter(ov).giving : 0.5; } catch (e) { console.warn('[titans] camp giving', e && e.message); }
-          var give = Math.min(Math.max(0, ov.pantryKcal || 0), Math.round(homes[vid] * need * giving * (C.homeShare == null ? 0.5 : C.homeShare)));
-          if (give > 0) { ov.pantryKcal = (ov.pantryKcal || 0) - give; sent += give; }
-        } catch (e) { console.warn('[titans] camp home', e && e.message); }
+        foraged += Math.round(((C.forageKcal || 0) + Math.min(C.skillCap || 3, b.who.skills) * (C.skillKcal || 0)) * land);
       });
       // The Living Garden god can feed the multitude on a harvest day.
       var garden = 0;
       try { garden = Game.gardenMusterFeedFor ? Math.max(0, Game.gardenMusterFeedFor(blades.length * need) || 0) : 0; } catch (e) { console.warn('[titans] camp garden', e && e.message); }
-      food += foraged + sent + garden;
-      // Everyone eats from the common pot; who goes short is spread evenly.
-      var share = Math.min(1, food / (blades.length * need));
-      muster.campStores = Math.max(0, Math.round(food - blades.length * need));
-      muster.lastCamp = { day: day, blades: blades.length, foraged: foraged, sent: sent, garden: garden, share: Math.round(share * 100) / 100, land: Math.round(land * 100) / 100 };
+      // The common pot (what was foraged, what the Garden gave, what the
+      // bearer carried out) is shared first; each then eats from their pack.
+      var pot = (muster.campStores || 0) + foraged + garden;
+      var potEach = pot / blades.length;
       var v = Game.state.village || {};
-      var leave = [];
+      var restocked = [], hungry = 0, fedAll = 0, leave = [];
       blades.forEach(function (b) {
-        if (b.kind === 'haven') { try { var n = Game.npcNeeds ? Game.npcNeeds(b.vid) : null; if (n) n.hunger = share >= 1 ? Math.max(0, (n.hunger || 0) - 25) : Math.min(100, (n.hunger || 0) + Math.round(25 * (1 - share))); } catch (e) { console.warn('[titans] camp needs', e && e.message); } }
-        if (share >= (C.fedShare || 0.8)) { b.rec.campHungry = 0; return; }
+        var ate = Math.min(need, potEach);
+        pot -= ate;
+        var fromPack = Math.min(need - ate, Math.max(0, b.rec.packKcal || 0));
+        b.rec.packKcal = Math.max(0, (b.rec.packKcal || 0) - fromPack);
+        ate += fromPack;
+        // A pack running dry: go home and restock while home can spare it.
+        // They eat at home that day and come back with a fresh pack.
+        if ((b.rec.packKcal || 0) < need && titanHomeSpare(b) > 0) {
+          var home = titanTakeFromHome(b, Math.max(0, need - ate));
+          ate += home;
+          if (titanCampPack(b) > 0 || home > 0) restocked.push(String(b.name || 'someone').split(' ')[0]);
+        }
+        fedAll += ate;
+        if (b.kind === 'haven') { try { var n = Game.npcNeeds ? Game.npcNeeds(b.vid) : null; if (n) n.hunger = ate >= need ? Math.max(0, (n.hunger || 0) - 25) : Math.min(100, (n.hunger || 0) + Math.round(25 * (1 - ate / need))); } catch (e) { console.warn('[titans] camp needs', e && e.message); } }
+        if (ate >= need * (C.fedShare || 0.8)) { b.rec.campHungry = 0; return; }
+        hungry++;
         b.rec.campHungry = (b.rec.campHungry || 0) + 1;
-        var hurt = Math.round((C.hungerHp || 0) * (1 - share));
+        var hurt = Math.round((C.hungerHp || 0) * (1 - ate / need));
         if (b.kind === 'ally') b.rec.hp = Math.max(1, (b.rec.hp == null ? 100 : b.rec.hp) - hurt);
         else if (v.health && v.health[b.vid] != null) v.health[b.vid] = Math.max(1, v.health[b.vid] - hurt);
         var patience = ((C.patience || {})[b.who.temper]);
-        if (patience == null) patience = C.patienceDefault || 3;
+        if (patience == null) patience = C.patienceDefault || 4;
         if (b.rec.campHungry >= patience) leave.push(b);
       });
-      if (garden > 0) Game.say('\uD83C\uDF3F The Living Garden feeds the camp \u2014 ' + garden.toLocaleString() + ' kcal from the harvest. The coalition marches because you feed it.');
+      muster.campStores = Math.max(0, Math.round(pot));
+      var packs = blades.reduce(function (t, b) { return t + (b.rec.packKcal || 0); }, 0);
+      muster.lastCamp = { day: day, blades: blades.length, foraged: foraged, garden: garden, packed: packed, packs: Math.round(packs), restocked: restocked.length, hungry: hungry, share: Math.round(fedAll / (blades.length * need) * 100) / 100, land: Math.round(land * 100) / 100 };
+      if (packed > 0) Game.say('🎒 The camp against ' + title + ' fills: they come geared up, with ' + packed.toLocaleString() + ' kcal packed from home.');
+      if (garden > 0) Game.say('🌿 The Living Garden feeds the camp — ' + garden.toLocaleString() + ' kcal from the harvest. The coalition marches because you feed it.');
+      if (restocked.length) Game.say('🏠 ' + restocked.join(', ') + (restocked.length === 1 ? ' went' : ' went') + ' home to restock and came back with a full pack.');
       if (leave.length) titanCampDesert(titanId, muster, leave, day);
-      else if (share < (C.fedShare || 0.8)) Game.say('🍲 The camp against ' + ((titanDefs()[titanId] || {}).title || 'the titan') + ' ate short today: ' + Math.round(share * 100) + '% of what ' + blades.length + ' people need. The land nearby is ' + (land < 0.6 ? 'picked over' : 'thinning') + '.');
+      else if (hungry) Game.say('🍲 The camp against ' + title + ' ate short today: ' + hungry + ' of ' + blades.length + ' went hungry, with nothing left at home to spare. The land nearby is ' + (land < 0.6 ? 'picked over' : 'thinning') + '.');
     });
   }
 

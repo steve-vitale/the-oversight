@@ -1223,7 +1223,14 @@ function widerWorld(Game, ctx) {
     const tst = Game.state.titans || {}, om = tst.omens || {}, slain = tst.slain || {};
     for (const tid of Object.keys(om)) {
       if (slain[tid] || (om[tid].stage | 0) < 2 || Game.over || inFight(Game)) continue;
-      const ready = has(Game, 'titanMusterReady') && Game.titanMusterReady(tid);
+      // MID-MARCH (2026-11-20): once the Finale march has begun, the game
+      // asks each later node only for its floor of survivors
+      // (finaleNodeReady), not the full starting army. Judging by the full
+      // army stalled the march for weeks while the camp ran out of food.
+      const fc = ((Game.state.titans || {}).campaigns || {})[tid];
+      const ready = (fc && fc.started && has(Game, 'finaleNodeReady') && tid === 'finale')
+        ? Game.finaleNodeReady()
+        : (has(Game, 'titanMusterReady') && Game.titanMusterReady(tid));
       if (!ready) {
         if (pantry < 8000 || !has(Game, 'aidVillage') || !oncePer(ctx, 'court', day(Game))) continue;
         let proj = null;

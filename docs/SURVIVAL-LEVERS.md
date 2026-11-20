@@ -2275,3 +2275,23 @@ Steve 2026-11-20: "armies need to supply themselves ... the army is made of the 
 - An ally walking home costs their link 2 trust.
 
 Measured in `evidence/2026-11-20/camp/README.md`.
+
+## The camp provisions itself (2026-11-20, later)
+
+Steve: "They must have the intelligence like when exploring or anything else to stock up on food and supplies."
+- **Getting ready:** people in a camp gear up like an expedition.
+- **Packing:** they pack 1-5 days of food by temperament, at most 8,000 kcal, from their own home, never below 3 days of food for those who stay.
+- **In camp:** they share the forage, then eat from their packs.
+- **Restocking:** a dry pack sends them home to restock. The daily delivery from home is removed.
+- **Bot:** judges mid-march readiness by the node floor.
+
+64 seeds (`evidence/2026-11-20/camp-provision/README.md`):
+
+| Bot | Wins, before → after |
+|---|---|
+| reference | 36 → 43 |
+| chaos | 35 → 42 |
+| dark | 41 → 37 |
+
+- Finale kills: 1 → 7.
+- Reference and chaos are now above the 35-60% band.
