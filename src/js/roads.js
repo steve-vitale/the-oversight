@@ -10,7 +10,8 @@
 //   - feudTick() -> weekly: feuding villages raid each other
 //   - _checkChaosRegional() -> The Storm Front (regional by chaos)
 //   - _checkChaosNational(), answerChaosCrown(how), chaosRealmHolds() -> The Broken Crown (national by chaos)
-//   - titanNeed(titanId) -> blades a titan needs now (a wounded titan needs fewer)
+//   - titanNeed(titanId) -> blades a titan needs now: sized to the region's fighters, fewer when wounded (the Network keeps its number)
+//   - titanPiece(titanId), titanHavenCap(), titanRegionFighters() -> the piece the march faces, Haven's own cap, the region's fighters
 //   - titanLevyFor(link), titanRealmQuotaMult(link) -> the road-shaped musters
 //   - baitTitan(titanId, villageId), baitTargets(titanId) -> lead a titan into a rival's land
 //   - roadsDaily() -> called from hierarchyDaily
@@ -382,15 +383,67 @@
 
     // titanNeed: the blades a titan needs now. A wounded titan needs fewer,
     // in proportion to its remaining health, never fewer than the floor.
+    // titanPiece(titanId): the titan's piece on the map the march faces
+    // now: the titan itself, or for a campaign (the Finale) the first of its
+    // march nodes still standing. null when nothing stands.
+    titanPiece(titanId) {
+      var def = this.titanDef ? this.titanDef(titanId) : null;
+      if (!def) return null;
+      var ids = [def.monster];
+      try {
+        ((def.campaign && def.campaign.nodes) || []).forEach(function (n) { var id = typeof n === 'string' ? n : (n && (n.monster || n.id)); if (id && ids.indexOf(id) < 0) ids.push(id); });
+      } catch (e) { console.warn('[roads] titan nodes', e && e.message); }
+      var mons = this.worldMonsters ? this.worldMonsters() : [];
+      for (var i = 0; i < ids.length; i++) {
+        var wm = mons.find(function (m) { return m && m.id === ids[i]; });
+        if (wm) return wm;
+      }
+      return null;
+    },
+    // titanHavenCap(): how many of Haven's own can march (Steve 2026-11-19,
+    // "Yes do 1, 2, and 3": Haven sends more of its own as it grows).
+    // roads.json havenBlades: base, plus one per `per` people past `over`.
+    titanHavenCap() {
+      var H = this.roadsCfg().havenBlades || {};
+      var base = H.base == null ? 3 : (H.base | 0);
+      var n = 0;
+      try { n = (this.npcIds ? this.npcIds() : ((this.state.village || {}).roster || [])).length; } catch (e) { console.warn('[roads] haven cap', e && e.message); }
+      var extra = (H.per | 0) > 0 ? Math.floor(Math.max(0, n - (H.over | 0)) / (H.per | 0)) : 0;
+      return Math.min(H.max == null ? base : (H.max | 0), base + extra);
+    },
+    // titanRegionFighters(): the fighters the region could field at all:
+    // the adults of every living neighbour plus Haven's own cap.
+    titanRegionFighters() {
+      var M = this.roadsCfg().titanMuster || {};
+      var share = M.adultShare == null ? 0.7 : M.adultShare;
+      var n = 0;
+      (this.state.otherVillages || []).forEach(function (v) { if (v && !v.extinct && v.id !== HOME) n += Math.floor((v.population | 0) * share); });
+      return n + this.titanHavenCap();
+    },
+    // titanNeed: the blades a titan needs now (Steve 2026-11-19, "Yes do 1,
+    // 2, and 3"). Sized to the world: Haven's own cap plus a share of the
+    // fighters the neighbours could field (roads.json titanMuster.regionShare),
+    // at least one ally, never above the titan's own number. A wounded titan (or march piece) needs fewer,
+    // in proportion to its remaining health. Never under the floor. THE
+    // NETWORK (role 'key', "almost impossible to get") keeps its flat number.
     titanNeed(titanId) {
       var def = this.titanDef ? this.titanDef(titanId) : null;
       if (!def) return null;
       var need = def.minAllies || 10;
+      var floor = this.roadsCfg().titanNeedFloor | 0 || 3;
       try {
-        var wm = (this.worldMonsters ? this.worldMonsters() : []).find(function (m) { return m && m.id === def.monster; });
-        if (wm && wm.maxHp > 0 && wm.hp < wm.maxHp) {
-          var floor = this.roadsCfg().titanNeedFloor | 0 || 3;
-          need = Math.max(Math.min(need, floor), Math.ceil(need * Math.max(0, wm.hp) / wm.maxHp));
+        if (def.role !== 'key') {
+          var M = this.roadsCfg().titanMuster || {};
+          // Haven's own cap plus a share of the neighbours' fighters, and
+          // always at least one ally: a titan is a coalition's fight, never
+          // Haven alone with extra steps (test-blitz-titan).
+          if (M.regionShare > 0) {
+            var hc = this.titanHavenCap();
+            var nb = Math.max(0, this.titanRegionFighters() - hc);
+            need = Math.min(need, Math.max(floor, hc + Math.max(1, Math.ceil(M.regionShare * nb))));
+          }
+          var wm = this.titanPiece(titanId);
+          if (wm && wm.maxHp > 0 && wm.hp < wm.maxHp) need = Math.max(Math.min(need, floor), Math.ceil(need * Math.max(0, wm.hp) / wm.maxHp));
         }
       } catch (e) { console.warn('[roads] titanNeed', e && e.message); }
       return need;
@@ -435,7 +488,8 @@
       if ((st.slain || {})[titanId]) return null;
       var omen = (st.omens || {})[titanId];
       if (!omen || (omen.stage | 0) < 2) { this.say('Nobody knows where it is. You cannot lead what you cannot find.'); return null; }
-      var wm = (this.worldMonsters ? this.worldMonsters() : []).find(function (m) { return m && m.id === def.monster; });
+      // The piece the march faces now: for the Finale, its next march node.
+      var wm = this.titanPiece(titanId);
       if (!wm || !(wm.maxHp > 0)) { this.say('The titan is not on the map.'); return null; }
       var s = this.roadsState(), day = this._roadsDay();
       var rec = s.baits[titanId] = s.baits[titanId] || { last: -1e9, victims: {} };

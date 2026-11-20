@@ -603,7 +603,9 @@
       var volN = vols ? vols.length : 0;
       out.havenValid = havenValid;
       out.volunteers = volN;
-      out.havenProj = havenValid + Math.max(0, Math.min(3 - havenValid, volN));
+      var hcap = typeof Game.titanHavenCap === 'function' ? Game.titanHavenCap() : 3;
+      out.havenCap = hcap;
+      out.havenProj = havenValid + Math.max(0, Math.min(hcap - havenValid, volN));
     } catch (e) {
       out.errors.push('volunteers: ' + String((e && e.message) || e).slice(0, 120));
       out.havenProj = null;
@@ -892,13 +894,14 @@
     var v = Game.state.village || {};
     var roster = v.roster || [];
     muster.haven = blades = blades.filter(function (h) { return h && roster.indexOf(h.vid) >= 0; });
-    if (blades.length >= 3) {
+    var hcap = typeof Game.titanHavenCap === 'function' ? Game.titanHavenCap() : 3;
+    if (blades.length >= hcap) {
       Game.say('Haven\u2019s blades already march — ' + blades.map(function (h) { return titanBladeName(h.vid); }).join(', ') + '. Haven cannot empty itself; the coalition is the many, our part is the few.');
       return muster;
     }
     var have = {};
     blades.forEach(function (h) { have[h.vid] = 1; });
-    var cands = titanVolunteers().filter(function (id) { return !have[id]; }).slice(0, 3 - blades.length);
+    var cands = titanVolunteers().filter(function (id) { return !have[id]; }).slice(0, hcap - blades.length);
     if (!cands.length) {
       Game.say('No one is free to march — every able body is away, engaged, or already committed. ' + def.title + ' waits. The coalition will have to be enough.');
       return null;
@@ -949,7 +952,8 @@
         var networkStarted = tid === 'the_network' && march.network && march.network.started;
         var havenN = muster ? titanHavenBlades(muster).length : 0;
         var alliedN = muster ? (muster.allies || []).length : 0;
-        if (havenN < 3 && !networkStarted) {
+        var hcapS = typeof Game.titanHavenCap === 'function' ? Game.titanHavenCap() : 3;
+        if (havenN < hcapS && !networkStarted) {
           var pend = st.pendingCommit && st.pendingCommit.indexOf(tid + ':') === 0;
           acts.push(pend ? {
             id: 'titan:commit:' + tid,
@@ -958,7 +962,7 @@
           } : {
             id: 'titan:commit:' + tid,
             label: '\uD83D\uDEE1\uFE0F Commit Haven\u2019s blades',
-            hint: 'Up to 3 of ours march with the muster (' + alliedN + ' allied + ' + havenN + ' ours so far). They eat, they bleed, they can die.'
+            hint: 'Up to ' + hcapS + ' of ours march with the muster (' + alliedN + ' allied + ' + havenN + ' ours so far). They eat, they bleed, they can die.'
           });
         }
         // ARM THE ALLIES (2026-11-18): titanOutfit was built (real gear,

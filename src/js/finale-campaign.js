@@ -5,6 +5,7 @@
 //   - finaleCampaignPlace(titanId)
 //   - titanEntryGate(titanId)
 //   - finaleCampaign() / finaleReinforce() / finaleNodeReady()
+//   - finaleFloors() -> {start, node, heart}: the march's floors, sized to the army it started with
 //   - finaleCampaignRestore() -> respawns the current march node's world piece when it is missing (dawn)
 //   - fiFinaleHeart(game, m) (MonsterBehaviorHooks — wraps sigW5 fiFinale)
 //   - tbFiRedPen() / tbFiLeakedScript() / tbFiBadNote() (crew-spoil buttons)
@@ -13,10 +14,10 @@
 //   - _finaleTest (test hooks)
 // rules:
 //   - campaign_is_a_march: three nodes in order; the opening refuses until the crew is cleared, the heart until the opening is cleared. (code: titanEntryGate)
-//   - twenty_blades: the march starts at 20 allied blades — the largest army in the game. (code: finale-campaign.js)
+//   - twenty_blades: the march starts at up to 20 allied blades — the largest army in the game, sized to the fighters the region could field (roads.js titanNeed, Steve 2026-11-19). (code: finale-campaign.js)
 //   - dead_stay_dead: allies slain in a node leave the muster; the next node marches with survivors. (code: finaleResolveNode)
 //   - camp_between: the coalition camps between nodes — player heals 50% of missing, allies 25%. Said aloud. (code: finaleInterlude)
-//   - heart_floor: the heart demands 10 surviving blades; below that, re-muster (finaleReinforce) at trust cost. (code: titanEntryGate)
+//   - heart_floor: the heart demands half the starting army (at most 10); a node re-face a quarter (at most 5); below that, re-muster (finaleReinforce) at trust cost. (code: titanEntryGate, heartFloor, nodeFloor)
 //   - encore_costs: the encore's sacrifice takes items only — memories no longer satisfy it. (code: tbFiSacrifice wrap)
 //   - spoils_are_earned: the crew's tools (Red Pen, Leaked Script, Bad Note) are one-shot buttons in the heart only. (code: finaleCampaignButtons)
 //   - part_two_is_different: bloodied (<50%) starts part two — sky-fall zones, the credits, faster growth, the encore. Never the same fight twice. (code: fiFinaleHeart)
@@ -64,11 +65,26 @@
     return n;
   }
 
+  // The march's floors scale with the army it started with (Steve
+  // 2026-11-19, "Yes do 1, 2, and 3": the army is sized to the world). The
+  // heart asks half the starting army (never more than heartMinSurvivors);
+  // a node re-face asks a quarter (never more than 5, never under 2).
+  function startNeed() {
+    var c = finaleCampaign();
+    if (c.startNeed > 0) return c.startNeed;
+    try { if (typeof Game.titanNeed === 'function') return Game.titanNeed('finale') || 20; } catch (e) { console.warn('finale start need', e); }
+    return 20;
+  }
   function heartFloor() {
+    var cap = 10;
     try {
       var def = Game.titanDef ? Game.titanDef('finale') : null;
-      return (def && def.campaign && def.campaign.heartMinSurvivors) || 10;
-    } catch (e) { return 10; }
+      cap = (def && def.campaign && def.campaign.heartMinSurvivors) || 10;
+    } catch (e) { console.warn('finale heart floor', e); }
+    return Math.max(2, Math.min(cap, Math.ceil(startNeed() / 2)));
+  }
+  function nodeFloor() {
+    return Math.max(2, Math.min(5, Math.ceil(startNeed() / 4)));
   }
 
   // ---------- placement: the march, not a lair ----------
@@ -79,9 +95,9 @@
       if (!site) { console.warn('finale placement: no free map tile'); return null; }
       var tx = site.x, ty = site.y;
       var c = finaleCampaign();
-      c.started = false; c.crew = false; c.opening = false;
+      c.started = false; c.crew = false; c.opening = false; delete c.startNeed;
       var mon = Game.spawnWorldMonster({ id: 'finale_crew' }, tx, ty, { titan: true });
-      Game.say('📺 Scouts found the broadcast tower — tile ' + tx + ',' + ty + '. THE FINALE does not arrive alone: first, its crew. THE COMMERCIAL BREAK (node 1 of 3). Kill the production staff and the finale airs without a safety net — no one left to call "cut." The march needs 20 allied blades. Sound the call.');
+      Game.say('📺 Scouts found the broadcast tower — tile ' + tx + ',' + ty + '. THE FINALE does not arrive alone: first, its crew. THE COMMERCIAL BREAK (node 1 of 3). Kill the production staff and the finale airs without a safety net — no one left to call "cut." The march needs ' + ((typeof Game.titanNeed === 'function' ? Game.titanNeed('finale') : null) || 20) + ' allied blades, and ' + Game.finaleFloors().heart + ' of them must still stand at the heart. Sound the call.');
       try { if (Game.recordMoment) Game.recordMoment('The finale campaign begins: the commercial break located.'); } catch (e) {}
       return mon;
     } catch (e) { return null; }
@@ -123,7 +139,7 @@
   // A campaign node (re-)face needs a fieldable force. The first face needs
   // the full 20 (titanMusterReady); re-faces march with survivors, floor 5.
   function finaleNodeReady() {
-    return survivors() >= 5;
+    return survivors() >= nodeFloor();
   }
 
   // Re-muster: sound the call again. Villages are reluctant the second time
@@ -273,15 +289,17 @@
           // first face: the full muster gate
           if (!Game.titanMusterReady('finale')) {
             var def0 = Game.titanDef ? Game.titanDef('finale') : null;
-            var need0 = (def0 && def0.minAllies) || 20;
+            var need0 = (typeof Game.titanNeed === 'function' ? Game.titanNeed('finale') : null) || (def0 && def0.minAllies) || 20;
             var have0 = 0;
             try { have0 = ((titanSt().musters || {}).finale || { allies: [] }).allies.length; } catch (e) {}
             Game.say('⛔ THE COMMERCIAL BREAK does not notice you the way prey notices a hunter. The march needs ' + need0 + ' allied blades (you have ' + have0 + '). Sound the call. This is not courage. This is arithmetic.');
             return null;
           }
           c0.started = true;
+          // The army it started with sets the march's floors.
+          try { c0.startNeed = (typeof Game.titanNeed === 'function' ? Game.titanNeed('finale') : 0) || 20; } catch (e) { console.warn('finale start need stamp', e); }
         } else if (!finaleNodeReady()) {
-          Game.say('⛔ The march cannot field a force — ' + survivors() + ' blades left, need 5. Sound the call again (finaleReinforce) if anyone still answers.');
+          Game.say('⛔ The march cannot field a force — ' + survivors() + ' blades left, need ' + nodeFloor() + '. Sound the call again (finaleReinforce) if anyone still answers.');
           return null;
         }
       }
@@ -292,7 +310,7 @@
           return null;
         }
         if (!finaleNodeReady()) {
-          Game.say('⛔ The march cannot field a force — ' + survivors() + ' blades left, need 5. Sound the call again (finaleReinforce) if anyone still answers.');
+          Game.say('⛔ The march cannot field a force — ' + survivors() + ' blades left, need ' + nodeFloor() + '. Sound the call again (finaleReinforce) if anyone still answers.');
           return null;
         }
       }
@@ -784,6 +802,7 @@
     finaleCampaign: finaleCampaign,
     finaleReinforce: finaleReinforce,
     finaleNodeReady: finaleNodeReady,
+    finaleFloors: function () { return { start: startNeed(), node: nodeFloor(), heart: heartFloor() }; },
   });
   // THE NETWORK (2026-10-14) marches by the same rules on its own muster.
   Game.campaignGrieve = finaleGrieve;

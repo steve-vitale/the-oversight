@@ -37,5 +37,7 @@
   "disorder": { "_doc": "The core a village in disorder (plundered, feuding, trampled by a baited titan) keeps against people choosing Haven. 0 and 2, with a famine-strength pull toward Haven, emptied the region by day 60-80 in chaos runs and took the Broken Crown with it (evidence/2026-11-19/roads); 4 is the same core as peace.", "keepFloor": 4 },
   "levy": { "_doc": "Domination: a yoked village must send blades to the call whatever it thinks of Haven, and resents each levy.", "blades": 3, "opinion": -10, "trust": -5 },
   "nationalMuster": { "_doc": "Cooperation: a realm musters as a realm. At national, links inside Haven's realm send this many times their quota.", "quotaMult": 2 },
-  "titanNeedFloor": 3
+  "titanNeedFloor": 3,
+  "titanMuster": { "_doc": "Steve 2026-11-19 ('Yes do 1, 2, and 3'): a titan needs at most Haven's own cap plus this share of the fighters the neighbours could field (each living neighbour's population x adultShare), always at least one ally, never more than its own minAllies. The Network (role key) keeps its flat 20.", "regionShare": 0.6, "adultShare": 0.7 },
+  "havenBlades": { "_doc": "How many of Haven's own can march against a titan: base, plus one for every `per` villagers past `over`, never more than max (Steve 2026-11-19).", "base": 3, "over": 12, "per": 4, "max": 8 }
 }

@@ -1233,8 +1233,12 @@ function widerWorld(Game, ctx) {
         continue;
       }
       if (hpFrac(Game) < 0.7 || !has(Game, 'worldMonsters')) continue;
+      // The piece the march faces now (2026-11-19): for the Finale its next
+      // march node (finale_crew, finale_opening, then the heart), never the
+      // heart's id while the crew still stands.
       const mon = (Game.titanDef(tid) || {}).monster || tid;
-      const t = (Game.worldMonsters() || []).find(w => w && (w.id === mon || w.monsterId === mon) && (w.hp == null || w.hp > 0));
+      const piece = has(Game, 'titanPiece') ? Game.titanPiece(tid) : null;
+      const t = piece && (piece.hp == null || piece.hp > 0) ? piece : (Game.worldMonsters() || []).find(w => w && (w.id === mon || w.monsterId === mon) && (w.hp == null || w.hp > 0));
       if (!t || !oncePer(ctx, 'titanmarch' + tid, day(Game))) continue;
       bump(ctx, 'refTitanMarches');
       const r = walkAndFight(Game, ctx, t);

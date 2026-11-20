@@ -158,6 +158,60 @@ const K = require('./lib'), T = K.reporter('roads');
     T.ok('CONTROL: nor through the same fire this month', !G.baitTargets('herald').includes(B.id));
   }
 
+  // Steve 2026-11-19, "Yes do 1, 2, and 3": the Finale's army is sized to
+  // the world, Haven sends more of its own as it grows, and chaos can wound
+  // each node of the march.
+  T.section('the Finale is sized to the world');
+  {
+    const M = C.titanMuster, H = C.havenBlades;
+    const realIds = G.npcIds;
+    G.npcIds = () => new Array(12).fill(0).map((_, i) => 'n' + i);
+    T.ok('CONTROL: a small Haven sends its base three', G.titanHavenCap() === H.base, String(G.titanHavenCap()));
+    G.npcIds = () => new Array(H.over + 2 * H.per).fill(0).map((_, i) => 'n' + i);
+    T.ok('a grown Haven sends more of its own', G.titanHavenCap() === H.base + 2, String(G.titanHavenCap()));
+    G.npcIds = () => new Array(200).fill(0).map((_, i) => 'n' + i);
+    T.ok('never past the cap', G.titanHavenCap() === H.max, String(G.titanHavenCap()));
+    G.npcIds = () => new Array(12).fill(0).map((_, i) => 'n' + i);
+    const rd = G.titanCallReadiness('herald');
+    T.ok('the call reads the same cap', rd.havenCap === G.titanHavenCap(), String(rd.havenCap));
+
+    const pops = ovs().map(v => v.population);
+    for (const v of ovs()) v.population = 40;
+    T.ok('CONTROL: a full region asks the Finale for its full twenty', G.titanNeed('finale') === G.titanDef('finale').minAllies, String(G.titanNeed('finale')));
+    for (const v of ovs()) v.population = 3;
+    const fighters = G.titanRegionFighters();
+    const hc = G.titanHavenCap(), want = Math.min(G.titanDef('finale').minAllies, Math.max(C.titanNeedFloor, hc + Math.max(1, Math.ceil(M.regionShare * (fighters - hc)))));
+    T.ok('a thin region asks for a share of what it could field', G.titanNeed('finale') === want && want < 20, fighters + ' -> ' + G.titanNeed('finale'));
+    for (const v of ovs()) v.population = 0;
+    T.ok('CONTROL: with no neighbours to speak of, Haven alone is never enough', G.titanNeed('finale') > G.titanHavenCap(), G.titanNeed('finale') + ' vs ' + G.titanHavenCap());
+    for (const v of ovs()) v.population = 3;
+    T.ok('the Network keeps its flat number', G.titanNeed('the_network') === G.titanDef('the_network').minAllies, String(G.titanNeed('the_network')));
+    ovs().forEach((v, i) => { v.population = pops[i]; });
+    G.npcIds = realIds;
+
+    const fc = G.finaleCampaign();
+    fc.startNeed = 8;
+    let f = G.finaleFloors();
+    T.ok('a smaller march asks smaller floors', f.heart === 4 && f.node === 2, JSON.stringify(f));
+    fc.startNeed = 20; f = G.finaleFloors();
+    T.ok('CONTROL: the full march keeps 10 at the heart and 5 at a node', f.heart === 10 && f.node === 5, JSON.stringify(f));
+    delete fc.startNeed;
+
+    G.state.titans = { omens: { finale: { stage: 2 } }, musters: {}, slain: {}, cast: null };
+    G.state.scholar.day += 40;
+    const crew = G.spawnWorldMonster('finale_crew', 6, 6, { titan: true });
+    const piece = G.titanPiece('finale');
+    T.ok('the Finale is found by its next march node', piece && piece.id === 'finale_crew', piece && piece.id);
+    const n0 = G.titanNeed('finale');
+    const vt = G.baitTargets('finale')[0];
+    const br = vt ? G.baitTitan('finale', vt) : null;
+    T.ok('baiting wounds the march node and lowers the blades it needs', br && piece.hp < piece.maxHp && G.titanNeed('finale') < n0, JSON.stringify(br) + ' ' + n0 + '->' + G.titanNeed('finale'));
+    T.ok('the wound carries into the fight', JSON.stringify(G.tbWorldHpFor('finale_crew', piece, false)) === JSON.stringify({ hp: piece.hp, maxHp: piece.maxHp }));
+    G.worldMonsters().splice(G.worldMonsters().indexOf(piece), 1);
+    T.ok('CONTROL: with no node standing, nothing to bait', G.titanPiece('finale') === null && G.baitTitan('finale', vt) === null);
+    void crew;
+  }
+
   T.section('the scorecard measures what was played (observer only)');
   {
     const SCm = require('../scorecard');

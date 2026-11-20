@@ -152,6 +152,12 @@ if (hasTitans) {
   check('muster upkeep feeds haven blades too (' + expectKcal + ' kcal)', packSpent === expectKcal, 'spent=' + packSpent);
 
   // EFFECTS: the hard gate counts haven blades
+  // DESIGN CHANGE ON PURPOSE (Steve 2026-11-19, "Yes do 1, 2, and 3"): a
+  // titan's need is now sized to the region (roads.js titanNeed). This
+  // fixture is a full region, where the Herald still needs its 10; the thin
+  // region case is proven in scripts/godpath/test-roads.js.
+  for (const ov of (Game.state.otherVillages || [])) if (ov && ov.id !== 'haven') { ov.extinct = false; ov.population = Math.max(40, ov.population | 0); }
+  check('full region: the Herald needs its 10', Game.titanNeed('herald') === 10, 'need=' + Game.titanNeed('herald'));
   Game.state.titans.musters['herald'] = {
     allies: [], haven: blades.map(h => ({ vid: h.vid })), day: 40, outfitted: {},
   };

@@ -2206,3 +2206,31 @@ Steve 2026-11-19: "Make harder."
 - Villages reaching the end: still 86-91%, because a lost door is an ending.
 
 Luck now reaches the wheel, feuds, titan baiting and plunder deaths (`luckChance`/`luckAvoid`).
+
+## The Finale is sized to the world (2026-11-19)
+
+Steve 2026-11-19, on three proposed Finale changes: "Yes do 1, 2, and 3."
+- **Army sized to the region** (`roads.js titanNeed`, roads.json `titanMuster`):
+  - The need is Haven's own cap plus 60% of the neighbours' fighters (each living neighbour's population x 0.7).
+  - At least one ally is always required, and the need never exceeds the titan's own number (Herald 10, Nielsen 12, Finale 20).
+  - The Network keeps its flat 20.
+  - The march floors follow the army it started with: the heart wants half (at most 10), a node a quarter (at most 5, at least 2).
+- **Haven's own blades** (`titanHavenCap`, roads.json `havenBlades`): 3, plus 1 per 4 villagers past 12, at most 8.
+- **Chaos reaches the Finale's march** (`titanPiece`): bait wounds the march node now standing, and the wound carries into that fight.
+
+Measured on 64 matched seeds with the same observer; the reference bots did not change. Results: `evidence/2026-11-19/finale/README.md`.
+
+| Bot | Titans slain, before → after | Wins, before → after |
+|---|---|---|
+| reference | 10 → 26 | 29 → 30 |
+| reference-chaos | 19 → 39 | 34 → 34 |
+| reference-dark | 7 → 31 | 24 → 28 |
+
+- Every extra kill was a Herald.
+- Villages reaching the end: 86-91% → 92-95%.
+
+The Finale still never fell. The reference bot hunted it under the heart's id; with that bot fix (same game), wins went 30 → 33, 34 → 38 and 28 → 28, and the Finale still never fell:
+- Many runs are won at the Table around day 62-72, before the Finale is located.
+- In longer runs no ally answers the second call. Haven's own 7-8 march, against a need of 9-14.
+
+The spent coalition is the next lever (open for Steve).
