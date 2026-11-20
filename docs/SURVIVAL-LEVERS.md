@@ -2237,7 +2237,7 @@ The spent coalition is the next lever (open for Steve).
 
 ## Named neighbours; the Trickster's luck (2026-11-20)
 
-- Village births add a named child to the roster. Before this, the roster drifted until a "4-person" fire listed only children.
+- No children (Steve 2026-11-20). Neighbours' people are all adults, and a village regains people as named adult wanderers. Before this, the roster drifted until a "4-person" fire listed only children.
 - The titan need counts each neighbour's named living adults. A village never met still counts population x 0.7.
 - Misdirection (Trickster payoff) multiplies `luck.global` by 1.25. This is the lead's default for OPEN-QUESTIONS Q20.
 

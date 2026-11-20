@@ -677,3 +677,12 @@ Steve, verbatim (chat, 2026-11-18), on the grudge raids and the rout:
 - Luck reaches long-shot outcomes. Which path owns luck is still open.
 - No in-game notices about features that changed or moved.
 - Every feature must be accessible, and the game must teach where each one lives in time to use it.
+
+## 2026-11-20: no children
+
+> "What? There aren't supposed to be kids. SMH newborns? You really go off the rails"
+
+- Neighbours' people are all adults.
+- A village that regains a person takes in a named adult wanderer, never a birth.
+- The lead had added "villages have children" (2026-11-18/19) and named newborns (2026-11-20). Both are removed.
+- Older baby systems still exist but do not fire in a 150-day run: rare births at day 270+ in `simVillageDay`, and the naming rite (`naming-rite.js`). Whether to cut them is open (OPEN-QUESTIONS Q23).

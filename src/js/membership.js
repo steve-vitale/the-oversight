@@ -1090,8 +1090,9 @@
       }
       return out;
     },
-    // villageGrowthTick: villages have children (migration.json growth): a
-    // village not in famine, below the size it was first seen at, gains one.
+    // villageGrowthTick: a village not in famine, below the size it was
+    // first seen at, takes in one grown wanderer (migration.json growth).
+    // No children (Steve 2026-11-20: "There aren't supposed to be kids.").
     villageGrowthTick() {
       var G0 = this._migRules().growth || {};
       if (!(G0.dailyChance > 0)) return 0;
@@ -1105,17 +1106,19 @@
         if (ov.famine || pop <= 0 || pop >= ov.homePop) continue;
         if (R() >= G0.dailyChance) continue;
         ov.population = pop + 1; born++;
-        // The child has a name (2026-11-20): a roster that never hears of
-        // its births drifts from the population until a fire of "4" names
-        // only its children, and a titan call finds nobody to send.
+        // The newcomer is a named adult, so the roster keeps pace with the
+        // count and a titan call can find them.
+        var who = 'A wanderer';
         if (Array.isArray(ov.roster)) {
           try {
             var nm = this.genNameForOrigin ? this.genNameForOrigin('village', true) : null;
-            ov.roster.push({ id: ov.id + '_b' + ((this.state.scholar || {}).day || 0) + '_' + ov.roster.length, name: (nm && nm.name) || 'a newborn', age: 0, alive: true, partner: null, children: [], temperament: null });
-          } catch (e) { console.warn('[membership] newborn face', e && e.message); }
+            var p = { id: ov.id + '_w' + ((this.state.scholar || {}).day || 0) + '_' + ov.roster.length, name: (nm && nm.name) || 'a wanderer', age: 18 + Math.floor(R() * 40), alive: true, partner: null, children: [], temperament: null };
+            ov.roster.push(p);
+            if (nm && nm.name) who = String(nm.name).split(' ')[0] + ', a wanderer,';
+          } catch (e) { console.warn('[membership] settler face', e && e.message); }
         }
         ov.news = ov.news || [];
-        ov.news.push(`👶 A child was born at ${ov.name || 'their fire'} on day ${(this.state.scholar || {}).day || 0}.`);
+        ov.news.push(`🏕 ${who} settled at ${ov.name || 'their fire'} on day ${(this.state.scholar || {}).day || 0}.`);
       }
       return born;
     },

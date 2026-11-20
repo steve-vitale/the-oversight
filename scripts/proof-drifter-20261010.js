@@ -43,7 +43,10 @@ global.window = global; // equipment.js needs window at load; removed before pla
  'src/js/abilityActions.js', 'src/js/monsterBehaviors.js', 'src/js/statusEffects.js',
  'src/js/villager-agency.js', 'src/js/fieldFights.js', 'src/js/villager-objectives.js',
  'src/js/codex-people.js', 'src/js/membership.js', 'src/js/hierarchy.js',
- 'src/js/debug-scenarios.js', 'src/js/build.js'
+ 'src/js/debug-scenarios.js', 'src/js/build.js',
+ // fallen-memorial provides fallenName, which a villager's combat death
+ // calls (2026-11-20: adult-only neighbours moved this seed onto that path).
+ 'src/js/fallen-memorial.js'
 ].forEach(f => eval(fs.readFileSync(path.join(ROOT, f), 'utf8')));
 delete global.window; // sync combat path, no async flip
 const Game = globalThis.Scattering.Game;

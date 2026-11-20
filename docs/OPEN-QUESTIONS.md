@@ -151,12 +151,19 @@ Measured in `evidence/2026-11-17/build-gate/README.md`. Default: unchanged.
 
 **Q22 (2026-11-19, corrected 2026-11-20).** The second titan call finds nobody.
 
-Every Finale muster in long runs had zero allies, but not from unwillingness: trust with Haven was 90+. By the late game a neighbour of "4 people" listed only 2-3 living children. Village growth raised the population number without naming anyone, and the call can only send named adults.
+Every Finale muster in long runs had zero allies, but not from unwillingness: trust with Haven was 90+. By the late game a neighbour of "4 people" listed only 2-3 living children. Children should not exist (Steve 2026-11-20).
 
-Fixed (not a ruling):
-- births now join the roster;
+Fixed:
+- neighbours' people are all adults;
+- a village regains people as named adult wanderers;
 - the need counts named adults.
 
 **Still yours:** in a bled-out region no coalition exists, and a titan stays unbeatable, because one ally is always required. Should Haven be allowed to face a titan alone when no neighbour has an adult left?
 
 Default: no (a titan is a coalition's fight).
+
+**Q23 (2026-11-20).** Two old baby systems remain. Neither fires in a 150-day run.
+- **Rare births** at village day 270+ (`game.js` `simVillageDay`, 2026-10-07).
+- **The naming rite** (`naming-rite.js`, 2026-10-23): the bearer names a newborn.
+
+Cut both? Default: unchanged until you say.

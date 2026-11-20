@@ -10374,10 +10374,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     genVillageRoster(village) {
       const roster = [];
       const n = village.population || 8;
-      // Generate adults (70%) and children (30%)
+      // ADULTS ONLY (Steve 2026-11-20: "There aren't supposed to be kids."):
+      // a neighbour's people are grown. The old 30% children made a late
+      // fire of "4" name only children, so a titan call found nobody.
       for (let i = 0; i < n; i++) {
-        const isChild = Math.random() < 0.3;
-        const age = isChild ? Math.floor(Math.random() * 14) + 1 : Math.floor(Math.random() * 40) + 18;
+        const isChild = false;
+        const age = Math.floor(Math.random() * 40) + 18;
         const nm = this.genNameForOrigin('village', true);
         // WHO THEY ARE (Steve 2026-11-18: war "depending on the neighboring
         // villages that spawn and the people that spawn in them"): adults get

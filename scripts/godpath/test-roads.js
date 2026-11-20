@@ -189,20 +189,23 @@ const K = require('./lib'), T = K.reporter('roads');
     ovs().forEach((v, i) => { v.population = pops[i]; });
 
     // Named people count, not the bare number (2026-11-20): a fire of 4
-    // whose living names are all children fields nobody.
+    // whose named people are all dead fields nobody.
     const kids = ovs()[1], ros0 = kids.roster, pop1 = kids.population, f0 = G.titanRegionFighters();
-    kids.roster = [1, 2, 3, 4].map(i => ({ id: 'k' + i, name: 'Kid ' + i, age: 5, alive: true }));
+    kids.roster = [1, 2, 3, 4].map(i => ({ id: 'k' + i, name: 'Gone ' + i, age: 30, alive: false }));
     kids.population = 4;
     const fKids = G.titanRegionFighters();
     kids.roster = null;
     const fUnmet = G.titanRegionFighters();
-    T.ok('a fire of four children fields nobody; CONTROL: one never met counts its adult share', fUnmet - fKids === Math.floor(4 * M.adultShare), [f0, fKids, fUnmet].join(','));
+    T.ok('a fire of four whose named people are dead fields nobody; CONTROL: one never met counts its adult share', fUnmet - fKids === Math.floor(4 * M.adultShare), [f0, fKids, fUnmet].join(','));
     kids.roster = [{ id: 'a1', name: 'Adult', age: 30, alive: true }];
     G.state.otherVillages.forEach(v => { if (v && v !== kids) v.famine = true; });
     kids.famine = false; kids.homePop = 10; kids.population = 1;
     const realR = Math.random; let born = 0;
     for (let i = 0; i < 400 && !born; i++) born = G.villageGrowthTick();
-    T.ok('a birth gives the village a named child', born === 1 && kids.population === 2 && kids.roster.length === 2 && kids.roster[1].age === 0, JSON.stringify(kids.roster.map(r => r.age)));
+    T.ok('a newcomer is a named adult, never a child', born === 1 && kids.population === 2 && kids.roster.length === 2 && kids.roster[1].age >= 18 && /wanderer/.test(kids.news[kids.news.length - 1]), JSON.stringify(kids.roster.map(r => r.age)));
+    const fresh = { id: 'village_fx', population: 30 };
+    G.genVillageRoster(fresh);
+    T.ok('a neighbour’s people are all grown (Steve: There are not supposed to be kids)', fresh.roster.length === 30 && fresh.roster.every(r => r.age >= 18), String(fresh.roster.filter(r => r.age < 18).length) + ' children');
     G.state.otherVillages.forEach(v => { if (v) v.famine = false; });
     kids.roster = ros0; kids.population = pop1; void realR;
     G.npcIds = realIds;
