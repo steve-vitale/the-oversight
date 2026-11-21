@@ -658,6 +658,99 @@ function askTheSpecialist(Game, ctx) {
     return; // the pack shifts under us: one a day
   }
 }
+// R66 THE KITCHEN COUNTER (2026-11-20 census): a haul brought home lands on
+// the counter ("the clock is ticking"), and only the bearer's own hands work
+// it: clean, cook, smoke, render, make pemmican, put away. No bot ever did,
+// so hauls rotted there and pemmican (the long-road food) was never made.
+// A player works the counter; so does the bot. It keeps a few pemmican bars
+// in the pack for the road.
+function kitchenCounter(Game, ctx) {
+  if (busy(Game) || !atHaven(Game) || !has(Game, 'prepStash')) return;
+  if (!oncePer(ctx, 'counter', day(Game) + ':' + Game.dayPart)) return;
+  const stash = Game.prepStash();
+  if (!stash || !stash.length) return;
+  const any = (f) => stash.some(it => it && f(it));
+  const isMeat = (it) => it.foodKind === 'meat';
+  if (has(Game, 'cleanCarcass') && any(it => it.foodState === 'carcass')) { Game.cleanCarcass(undefined, stash); bump(ctx, 'refCounterClean'); }
+  if (has(Game, 'renderFat') && any(it => it.foodKind === 'fat' && it.foodState !== 'rendered' && !it.rendered)) { Game.renderFat(undefined, stash); bump(ctx, 'refCounterRender'); }
+  if (has(Game, 'preserveFood') && any(it => isMeat(it) && (it.foodState === 'cleaned' || it.foodState === 'cooked') && !it.preserved && !it.smoked)) { Game.preserveFood(undefined, stash); bump(ctx, 'refCounterSmoke'); }
+  if (has(Game, 'cookAll') && any(it => it.rawKcal || it.needsCooking || (isMeat(it) && it.foodState === 'cleaned'))) { Game.cookAll(stash); bump(ctx, 'refCounterCook'); }
+  if (has(Game, 'makePemmican') && has(Game, 'pemmicanPreview')) {
+    const pv = Game.pemmicanPreview(stash) || {};
+    if ((pv.sets || 0) > 0) { Game.makePemmican(stash); bump(ctx, 'refCounterPemmican'); }
+  }
+  // Pemmican goes in the pack for the road, a few bars at most.
+  if (has(Game, 'takePrepFood')) {
+    const carried = (S(Game).inventory || []).filter(it => it && /pemmican/i.test(it.name || '')).reduce((n, it) => n + (it.units || 0), 0);
+    const idx = Game.prepStash().findIndex(it => it && /pemmican/i.test(it.name || ''));
+    if (idx >= 0 && carried < 4) {
+      const have = Game.prepStash()[idx].units || 1;
+      const r = Game.takePrepFood(idx, Math.min(have, 4 - carried));
+      if (r && r.ok) bump(ctx, 'refPemmicanPacked');
+    }
+  }
+  if (has(Game, 'putAwayFinished')) { Game.putAwayFinished(); bump(ctx, 'refCounterPutAway'); }
+}
+// R69 SEARCH THE BODY (2026-11-20 census): what a monster carried (alien
+// loot, trophies) stays on its body until someone searches it. A player
+// does; so does the bot, for what fits the pack. People's bodies are left
+// to the burial rite (R58).
+function searchBodies(Game, ctx) {
+  if (busy(Game) || !has(Game, 'corpses') || !has(Game, 'corpseTakeItem')) return;
+  const here = (Game.corpses() || []).filter(c => c && !c.buried && (c.items || []).length && !(has(Game, 'corpseIsPerson') && Game.corpseIsPerson(c)) && c.node && c.node.x === Game.map.px && c.node.y === Game.map.py);
+  const sc = S(Game);
+  // Only when fit for the field (health, food, daylight), and each body
+  // once: the first cut walked to every body, every day, hurt or at night,
+  // and bearer deaths rose (16-seed attribution, evidence/2026-11-20/whole-game).
+  if (!fitForField(Game)) return;
+  ctx._bodyTried = ctx._bodyTried || {};
+  for (const c of here) {
+    if (ctx._bodyTried[c.id]) continue;
+    ctx._bodyTried[c.id] = true;
+    // Walk over to it, like any cell on the tile.
+    if (Math.max(Math.abs(c.mx - (sc.mx ?? 4)), Math.abs(c.my - (sc.my ?? 4))) > 1 && has(Game, 'beginPathWalk') && has(Game, 'pathStep')) {
+      const path = Game.beginPathWalk(c.mx, c.my) || [];
+      for (const st of path) { if (busy(Game)) return; if (Math.max(Math.abs(c.mx - (sc.mx ?? 4)), Math.abs(c.my - (sc.my ?? 4))) <= 1) break; if (!Game.pathStep(st[0], st[1])) break; }
+      if (Math.max(Math.abs(c.mx - (sc.mx ?? 4)), Math.abs(c.my - (sc.my ?? 4))) > 1) continue;
+    }
+    for (let i = (c.items || []).length - 1; i >= 0; i--) {
+      const r = Game.corpseTakeItem(c.id, i); bump(ctx, 'refBodySearches'); if (r) bump(ctx, 'refBodyTakes');
+    }
+  }
+}
+// R70 HAVEN'S STORES (2026-11-20 census): villagers borrow from the armory
+// and the pharmacy before they range out (villagerGearUp), and only the
+// bearer's deposits fill them. Spare weapons go in; medicine beyond two.
+function stockHaven(Game, ctx) {
+  if (busy(Game) || !atHaven(Game) || !has(Game, 'havenStoresAccess') || Game.havenStoresAccess() === 'none') return;
+  if (!oncePer(ctx, 'stock', day(Game))) return;
+  const inv = () => S(Game).inventory || [];
+  if (has(Game, 'donateWeapon') && has(Game, 'isStashableWeapon')) {
+    // Keep the best spare: it is the backup when the wielded one breaks.
+    const bonus = (it) => { const d = (Game.data.items || []).find(x => x.id === (it.itemId || it.id)); return (d && d.weapon && d.weapon.bonus) || 0; };
+    let keep = -1;
+    inv().forEach((it, i) => { if (Game.isStashableWeapon(it) && (keep < 0 || bonus(it) > bonus(inv()[keep]))) keep = i; });
+    const keepItem = keep >= 0 ? inv()[keep] : null;
+    for (let i = inv().length - 1; i >= 0; i--) if (inv()[i] !== keepItem && Game.isStashableWeapon(inv()[i])) { const r = Game.donateWeapon(i); bump(ctx, 'refDonateWeapons'); if (r) bump(ctx, 'refDonateWeaponsOk'); }
+  }
+  if (has(Game, 'donateMedicine') && has(Game, 'isMedicine')) {
+    let kept = 0;
+    for (let i = inv().length - 1; i >= 0; i--) {
+      if (!Game.isMedicine(inv()[i])) continue;
+      if (kept < 2) { kept++; continue; }
+      const r = Game.donateMedicine(i); bump(ctx, 'refDonateMedicine'); if (r) bump(ctx, 'refDonateMedicineOk');
+    }
+  }
+}
+// R71 OLD DEBTS (2026-11-20 census): aid from a link that trusts Haven
+// little is a debt; a full pantry pays it back aloud.
+function repayDebts(Game, ctx) {
+  if (busy(Game) || !has(Game, 'repayAidDebt') || !has(Game, 'hierarchyState')) return;
+  if ((has(Game, 'pantryKcal') ? Game.pantryKcal() : 0) < 10000) return;
+  for (const l of (Game.hierarchyState() || [])) {
+    if (l && l.status === 'active' && (l.aidDebtKcal || 0) > 0 && oncePer(ctx, 'repay' + l.id, day(Game))) { Game.repayAidDebt(l.id); bump(ctx, 'refDebtRepaid'); return; }
+  }
+}
 function sweeten(Game, ctx, vid, task) {
   // R19 follow-up: a refused order
   if (has(Game, 'goalKnown') && Game.goalKnown(vid) && has(Game, 'appealToGoal')) { const r = Game.appealToGoal(vid, task); bump(ctx, 'refAppeals'); if (r) bump(ctx, 'refAppealsOk'); return; }
@@ -1262,9 +1355,25 @@ function widerWorld(Game, ctx) {
     }
     const vis = (V(Game).visitors || [])[0];
     if (vis && atHaven(Game) && has(Game, 'visitorInteract') && oncePer(ctx, 'visitor' + vis.id, day(Game))) {
-      if (vis.wares || vis.trader || vis.kind === 'trader') {
+      // R67 (2026-11-20 census): a trader is a visitor with trade spirit
+      // (betrayal.js tradeSpirit). The old check read fields a visitor never
+      // has, so traders were welcomed with food and nobody ever sold.
+      const trades = vis.wares || (has(Game, 'tradeSpirit') && Game.tradeSpirit(vis) > 0);
+      if (trades) {
         Game.visitorInteract(vis.id, 'trade'); bump(ctx, 'refVisitorCarts');
         if (has(Game, 'visitorBuyWare') && pantry >= 4000) { const r = Game.visitorBuyWare(vis.id, 0); bump(ctx, 'refVisitorBuys'); if (r) bump(ctx, 'refVisitorBuysOk'); }
+        // Sell what the pack carries and no one uses: crafting materials
+        // (hides, bone, feathers) beyond the first of each kind.
+        if (has(Game, 'traderSell') && has(Game, 'isPrepMaterial') && oncePer(ctx, 'sell' + vis.id, day(Game))) {
+          Game.visitorInteract(vis.id, 'sell');
+          const seen = {};
+          for (let i = (S(Game).inventory || []).length - 1, n = 0; i >= 0 && n < 3; i--) {
+            const it = (S(Game).inventory || [])[i];
+            if (!it || !Game.isPrepMaterial(it)) continue;
+            if (!seen[it.material]) { seen[it.material] = 1; continue; }
+            const r = Game.traderSell(vis.id, i); n++; bump(ctx, 'refTraderSells'); if (r) bump(ctx, 'refTraderSellsOk');
+          }
+        }
         Game.visitorInteract(vis.id, 'shelve');
       } else if (!vis.shady && pantry >= 4000 && !(ctx._refWelcomed || (ctx._refWelcomed = {}))[vis.id]) { ctx._refWelcomed[vis.id] = 1; Game.visitorInteract(vis.id, 'welcome'); bump(ctx, 'refVisitorsWelcomed'); }
     }
@@ -1519,6 +1628,25 @@ const reference = Object.assign({}, capable, {
     ctx.capNoRelayClaim = 1; // R41
     ctx.capSigExtra = R60_SIG; // R60
     ctx.maxSowDays = 120; // R61
+    // R68 (2026-11-20 census): the conversation picker took the first offer,
+    // so every invitation (ambushes too) was accepted and villager merchants
+    // were never shopped. Decline an invite from someone who trusts Haven
+    // little; look at a merchant's goods, and buy, when the pantry can pay.
+    ctx.talkOverride = (G, vid, list) => {
+      const find = (id) => list.find(c => c && String(c.id) === id);
+      const dec = find('betrayal:decline');
+      if (dec) {
+        const t = ((G.state.village || {}).trust || {})[vid];
+        if (t != null && t < 30) { bump(ctx, 'refInvitesDeclined'); return dec; }
+        return null;
+      }
+      const pantryNow = has(G, 'pantryKcal') ? G.pantryKcal() : 0;
+      const yes = find('hawker_yes');
+      if (yes && pantryNow >= 6000) { bump(ctx, 'refHawkerBuys'); return yes; }
+      const hawk = find('hawker');
+      if (hawk && pantryNow >= 6000 && oncePer(ctx, 'hawk' + vid, Math.floor(day(G) / 10))) { bump(ctx, 'refHawkerLooks'); return hawk; }
+      return null;
+    };
     if (process.env.AMBITION_HOLD !== '0') ctx.capHoldFull = (G, pv, missing) => A.holdFull(G, ctx, pv, missing); // A8 (=0: capable's own hold)
     if (capable.setup) return capable.setup(Game, ctx);
   },
@@ -1564,6 +1692,10 @@ const reference = Object.assign({}, capable, {
     if (Game.over || inFight(Game)) return;
     guard(ctx, 'learnTheBag', () => learnTheBag(Game, ctx));
     guard(ctx, 'askTheSpecialist', () => askTheSpecialist(Game, ctx));
+    guard(ctx, 'kitchenCounter', () => kitchenCounter(Game, ctx)); // R66
+    guard(ctx, 'searchBodies', () => searchBodies(Game, ctx)); // R69
+    guard(ctx, 'stockHaven', () => stockHaven(Game, ctx)); // R70
+    guard(ctx, 'repayDebts', () => repayDebts(Game, ctx)); // R71
     guard(ctx, 'campWork', () => campWork(Game, ctx));
     guard(ctx, 'poolKnowledge', () => poolKnowledge(Game, ctx));
     guard(ctx, 'raiseARoof', () => raiseARoof(Game, ctx));

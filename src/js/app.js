@@ -435,7 +435,7 @@
         if (sw && sw.holderId) {
           let hn = sw.holderId;
           try { hn = Game.displayName ? String(Game.displayName(sw.holderId)).split(' ')[0] : hn; } catch (e) {}
-          out.push(`<div class="statrow beat-open">📡 <b>Relay holder: ${esc(hn)}</b> (${esc(sw.stage || 'village relay')}) — routed ${sw.routed || 0}, delayed ${sw.delayed || 0}, edited ${sw.edited || 0}. <button class="btn sm ghost" data-beat="sw:log">Read the relay log</button> <button class="btn sm ghost" data-beat="sw:confront">Confront ${esc(hn)}</button></div>`);
+          out.push(`<div class="statrow beat-open">📡 <b>Relay holder: ${esc(hn)}</b> (${esc(sw.stage || 'village relay')}) — routed ${sw.routed || 0}, delayed ${sw.delayed || 0}, edited ${sw.edited || 0}. <button class="btn sm ghost" data-beat="sw:log">Read the relay log</button>${sw.bearerHeld ? '' : ` <button class="btn sm ghost" data-beat="sw:confront">Confront ${esc(hn)}</button>`}</div>`);
           // RELAY PATH (table 2026-10-11): the Bearer's cockpit — the verbs,
           // live on the panel while they hold the wires.
           if (sw.bearerHeld) {
@@ -17838,11 +17838,28 @@
                 if (pn.shape === 'chaos') {
                   // THE BROKEN CROWN (roads.js): national by chaos.
                   html += `<div style="margin-top:4px"><p class="small">👑 <b>The Broken Crown:</b> nobody rules this region while Haven is in it. Claim it and Haven is national for as long as the region stays broken.<br><button class="btn sm" data-national="claim">👑 Claim the crown</button> <button class="btn sm ghost" data-national="walk">🚶 Let it lie (2 weeks)</button></p></div>`;
-                } else if (pn.led) {
-                  html += `<div style="margin-top:4px"><p class="small">👑 <b>The First Court:</b> the subordinate speakers ride in — Haven sets the terms of its realm.<br><button class="btn sm" data-national="feast">🍲 Feast the realm (5,000 kcal)</button> <button class="btn sm ghost" data-national="host">🏕️ Host the court (7 days)</button> <button class="btn sm ghost" data-national="cold">⚖️ Cold ink (tribute +10%)</button></p></div>`;
                 } else {
-                  let pnm = 'them'; try { pnm = Game._ovName(pn.primary); } catch (e) {}
-                  html += `<div style="margin-top:4px"><p class="small">📯 <b>The Binding:</b> ${esc(pnm)}'s court summons Haven's oath.<br><button class="btn sm" data-national="swear">🤝 Swear the oath (3,000 kcal)</button> <button class="btn sm ghost" data-national="serve">🚶 Serve at their court (7 days)</button> <button class="btn sm ghost" data-national="walk">🚶 Walk away</button></p></div>`;
+                  // EVERY SHAPE ITS OWN ANSWERS (2026-11-20): the panel knew
+                  // only lead and "The Binding". A conquest realm (led) showed
+                  // the First Court, and the Iron Court reads anything but
+                  // yoke or mercy as RELEASE, so "Feast" freed the realm.
+                  // Covenant and trade tables showed the Binding ("Swear"
+                  // founded the pool). Refusing the scale had no button.
+                  // The verbs are hierarchy.js answerNationalChoice's own.
+                  const refuseBtn = `<button class="btn sm ghost" data-national="refuse">✋ Refuse the scale (for good)</button>`;
+                  if (pn.shape === 'conquest') {
+                    html += `<div style="margin-top:4px"><p class="small">⚔️ <b>The Iron Court:</b> the conquered speakers kneel. What kind of conqueror is Haven?<br><button class="btn sm" data-national="yoke">⛓️ Hold the yoke (tribute up)</button> <button class="btn sm ghost" data-national="mercy">🕊️ Show mercy (ease the yoke)</button> <button class="btn sm ghost" data-national="release">🔓 Release them all</button> ${refuseBtn}</p></div>`;
+                  } else if (pn.led) {
+                    html += `<div style="margin-top:4px"><p class="small">👑 <b>The First Court:</b> the subordinate speakers ride in — Haven sets the terms of its realm.<br><button class="btn sm" data-national="feast">🍲 Feast the realm (5,000 kcal)</button> <button class="btn sm ghost" data-national="host">🏕️ Host the court (7 days)</button> <button class="btn sm ghost" data-national="cold">⚖️ Cold ink (tribute +10%)</button> ${refuseBtn}</p></div>`;
+                  } else if (pn.shape === 'covenant') {
+                    let rate = 2000; try { rate = Game._leaguePoolRate(); } catch (e) { console.warn('[app] pool rate', e); }
+                    html += `<div style="margin-top:4px"><p class="small">🤝 <b>The Founding Council:</b> a league of equals needs its first act.<br><button class="btn sm" data-national="pact">⚔️ Swear the war-pact (mutual defense)</button> <button class="btn sm ghost" data-national="pool">🌾 Found the shared pool (${rate.toLocaleString()} kcal a week each)</button> <button class="btn sm ghost" data-national="walk">🚶 Walk for now (2 weeks)</button> ${refuseBtn}</p></div>`;
+                  } else if (pn.shape === 'trade') {
+                    html += `<div style="margin-top:4px"><p class="small">📜 <b>The Charter:</b> pooled routes and weekly tariffs, and no mutual defense.<br><button class="btn sm" data-national="sign">✍️ Sign at the table rate</button> <button class="btn sm ghost" data-national="bargain">🗣️ Bargain for a better tariff</button> <button class="btn sm ghost" data-national="walk">🚶 Walk for now (2 weeks)</button> ${refuseBtn}</p></div>`;
+                  } else {
+                    let pnm = 'them'; try { pnm = Game._ovName(pn.primary); } catch (e) {}
+                    html += `<div style="margin-top:4px"><p class="small">📯 <b>The Binding:</b> ${esc(pnm)}'s court summons Haven's oath.<br><button class="btn sm" data-national="swear">🤝 Swear the oath (3,000 kcal)</button> <button class="btn sm ghost" data-national="serve">🚶 Serve at their court (7 days)</button> <button class="btn sm ghost" data-national="walk">🚶 Walk away</button> ${refuseBtn}</p></div>`;
+                  }
                 }
               }
               // THE TABLE SEAT (Steve 2026-10-14): an option at Haven once the

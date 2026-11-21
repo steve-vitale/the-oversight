@@ -167,3 +167,12 @@ Default: no (a titan is a coalition's fight).
 - **The naming rite** (`naming-rite.js`, 2026-10-23): the bearer names a newborn.
 
 Cut both? Default: unchanged until you say.
+
+**Q24 (2026-11-20): should the measuring bot ever bow to a neighbour?** In sims Haven is never anyone's subordinate. So these parts of the game have never been played in a simulation:
+- a primary's demands and tribute;
+- its defense and trade calls;
+- the Binding (swear, serve).
+
+A "vassal road" bot would cover them, the way `reference-league` now covers covenants. Is joining someone else's realm a road a real player should take?
+
+Default: no bot until you say (evidence: `evidence/2026-11-20/whole-game/README.md`).

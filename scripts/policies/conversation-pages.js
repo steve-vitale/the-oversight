@@ -5,7 +5,10 @@ function bump(ctx,key){ctx[key]=(ctx[key]||0)+1;}
 function conversationDiagnostics(ctx){
  return {errors:(ctx?.convoPageErrors||[]).slice(),counters:Object.fromEntries(Object.entries(ctx||{}).filter(([k,v])=>k.startsWith('convo')&&Number.isFinite(v)))};
 }
-function chooseConversationChoice(Game,vid,choose,ctx={}){
+function chooseConversationChoice(Game,vid,choose0,ctx={}){
+ // ctx.talkOverride (2026-11-20): a layered bot may choose first (decline an
+ // untrusted invite, shop a merchant). Bots that do not set it are unchanged.
+ const choose=list=>(typeof ctx.talkOverride==='function'&&ctx.talkOverride(Game,vid,list))||choose0(list);
  try{
    let current=Game.convoChoices?Game.convoChoices(vid)||[]:[];
    bump(ctx,'convoPageReads');

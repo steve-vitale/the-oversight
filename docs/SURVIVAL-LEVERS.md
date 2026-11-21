@@ -2295,3 +2295,21 @@ Steve: "They must have the intelligence like when exploring or anything else to 
 
 - Finale kills: 1 → 7.
 - Reference and chaos are now above the 35-60% band.
+
+## The whole game, played: bot rules and the national panel (2026-11-20, later)
+
+Steve: "Continue fleshing out the game so the whole thing is being played."
+- **Game:** the national beat shows each shape's own answers, plus Refuse. Before, a conquest realm's "Feast" released the realm.
+- **Measuring bot (no game lever):** the reference bot uses the kitchen counter, sells to traders, declines betrayal from people it distrusts, buys from hawkers, searches monster bodies when fit (each body once), stocks the armory and pharmacy, and repays aid debt.
+- **New `reference-league` bot:** plays covenants and charters.
+
+64 seeds (`evidence/2026-11-20/whole-game/README.md`):
+
+| Bot | Wins, before → after |
+|---|---|
+| reference | 43 → 40 |
+| chaos | 42 → 45 |
+| dark | 37 → 35 (4 dark-branch wins, was 0) |
+| league | 36 (new) |
+
+- Bearer deaths for reference and chaos are at baseline once body searching waits for fitness. Dark is at 3.44 per run (was 3.00).

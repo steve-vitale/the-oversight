@@ -1,0 +1,471 @@
+{
+ "betrayal.js": [
+  "adoptJoinedVillage",
+  "phoenixVillagerTrigger",
+  "declineInvite",
+  "traderSell",
+  "traderSellStock",
+  "traderAppraise",
+  "traderKnowsItem",
+  "traderItemKey",
+  "recordScam",
+  "confrontScammer",
+  "hawkerOffer",
+  "visitorHtml"
+ ],
+ "bond-initiation.js": [
+  "bondProposalPerceived",
+  "bondDriveLive",
+  "bondRoll",
+  "bondProposeCand",
+  "bondLinkRaiseCand",
+  "bondScoreCands",
+  "stageBondProposal",
+  "declineBondProposal",
+  "stageLinkRaise",
+  "declineLinkRaise",
+  "bondProposalLine",
+  "linkRaiseLine"
+ ],
+ "broadcast.js": [
+  "broadcastTickerHTML",
+  "broadcastWatching"
+ ],
+ "carexplore.js": [
+  "comfortOptions"
+ ],
+ "challengeOptions.js": [
+  "challengeBuild",
+  "challengeMeets"
+ ],
+ "codex-people.js": [
+  "theirViewOfYou",
+  "posthumousReveal",
+  "personDepthHTML"
+ ],
+ "comms.js": [
+  "aidSignalFire",
+  "aidSystemRelay",
+  "repayAidDebt",
+  "confrontSwitchboard"
+ ],
+ "contests.js": [
+  "_showGenericBeat",
+  "_cxKillContestant"
+ ],
+ "conversation.js": [
+  "convoFollowups",
+  "convoUI",
+  "convoThreadResolve",
+  "convoSkillOriginLine",
+  "convoFactConflict",
+  "convoVoiceSig"
+ ],
+ "convo-beats.js": [
+  "threadBeatTag"
+ ],
+ "convo-scene.js": [
+  "validateAskContract"
+ ],
+ "convoTopics.js": [
+  "topic2SubjectOpts"
+ ],
+ "corpses.js": [
+  "corpseAt",
+  "corpseDesc",
+  "examineCorpse",
+  "lootCorpse",
+  "corpseTakeItem",
+  "corpseUseItem",
+  "corpseEatItem",
+  "corpseGlyph",
+  "knowsDeath"
+ ],
+ "corruption.js": [
+  "corruptionOf",
+  "corpseButcher"
+ ],
+ "encounters.js": [
+  "encQueueOf",
+  "encPickCue",
+  "encPhase",
+  "feedbackLines",
+  "feedbackMark"
+ ],
+ "endingKey.js": [
+  "endingSelectors"
+ ],
+ "fallen-memorial.js": [
+  "fallenEpitaph",
+  "memorialRoll",
+  "fallenMemorialHTML"
+ ],
+ "favor-company.js": [
+  "companyFavorDeadline",
+  "companyPartnerScore",
+  "migrateCompanyFavors"
+ ],
+ "favor-forage.js": [
+  "migrateForageFavors"
+ ],
+ "favor-water.js": [
+  "migrateWaterFavors"
+ ],
+ "feastBuff.js": [
+  "feastedLine",
+  "driveOffFeastDraw"
+ ],
+ "feel.js": [
+  "haptic",
+  "hapticsSupported",
+  "reducedMotion",
+  "largeText",
+  "arrivalVoiceIds"
+ ],
+ "finale-campaign.js": [
+  "finaleCampaign",
+  "tbFiRedPen",
+  "finaleCampaignButtons",
+  "campaignGrieve"
+ ],
+ "finishLog.js": [
+  "finishLogCloseOpen"
+ ],
+ "food.js": [
+  "foodMarker",
+  "cookFood",
+  "makePemmican",
+  "isPrepMaterial",
+  "takePrepFood"
+ ],
+ "galactic-cast.js": [
+  "castDisplayName",
+  "castProducerDemand",
+  "castSignOff"
+ ],
+ "game.js": [
+  "targetCovers",
+  "tbPlayerFlip",
+  "glasswingTrapCells",
+  "sharedTileNote",
+  "hiveSight",
+  "normalizeLogEntries",
+  "nearestWorldMonster",
+  "alienAfflictions",
+  "campTentStanding",
+  "killCampFires",
+  "seedVillagerMaps",
+  "compareMaps",
+  "villageMapKnown"
+ ],
+ "gardenCultivation.js": [
+  "gardenCapacityHint"
+ ],
+ "godpath.js": [
+  "godpathDeedHint",
+  "draftSheet",
+  "draftWeights"
+ ],
+ "godverbs.js": [
+  "fighterGod",
+  "godPlay",
+  "isFeastContest",
+  "isPerformanceContest",
+  "isEnduranceContest",
+  "isStrategyContest",
+  "isSponsorContest",
+  "isBloodContest",
+  "isChaseContest",
+  "voiceReachVillageIds",
+  "opaBreachLeanFor"
+ ],
+ "graves.js": [
+  "graveAt",
+  "graveDesc",
+  "examineGrave",
+  "payGraveRespects"
+ ],
+ "hierarchy.js": [
+  "breakLink",
+  "answerCounter",
+  "proposeCovenant",
+  "answerDefenseCall",
+  "answerTradeCall",
+  "drawLeaguePool",
+  "_leaguePoolRate",
+  "refuseTheScale",
+  "answerDemand",
+  "payTribute",
+  "primaryDemand",
+  "proveWorth",
+  "renegotiateLink",
+  "bidForPrimacy",
+  "theirLeaderDied",
+  "kingdomEndingEligible"
+ ],
+ "journal.js": [
+  "journalTraitWord",
+  "peopleJournal",
+  "journalPromises",
+  "learnPart",
+  "thickenKnowledge",
+  "codexPlantLine",
+  "plantJournalEntry",
+  "marginaliaFor",
+  "recordPlantMark",
+  "plantMarks",
+  "lifeMarks",
+  "journalStaleness",
+  "journalOpening"
+ ],
+ "justice.js": [
+  "startVillageUprising",
+  "uprisingAftermath"
+ ],
+ "keepsakes.js": [
+  "keepsakeLevelText",
+  "keepsakeTakenKin",
+  "keepsakeClues"
+ ],
+ "ladder.js": [
+  "_ladderLivingVeterans"
+ ],
+ "landmarks.js": [
+  "landmarkBadgeHTML",
+  "landmarkCardText"
+ ],
+ "ledger.js": [
+  "legendSurface",
+  "hoardFood",
+  "hearGossipAboutSelf",
+  "runEndReason",
+  "runEndCopy"
+ ],
+ "membership.js": [
+  "memberBenefits",
+  "rejoinMembership",
+  "recognizedAbroad",
+  "memberReputationAbroad",
+  "guestMeal"
+ ],
+ "memdepth.js": [
+  "grievanceSay",
+  "grievanceNoteFor",
+  "convoGrievanceLine"
+ ],
+ "metaProgression.js": [
+  "metaReset",
+  "metaList",
+  "metaSummary",
+  "metaNoteCure"
+ ],
+ "naming-rite.js": [
+  "useNameThreshold",
+  "useNameAvailable",
+  "bestowUseName",
+  "sanitizeGivenName"
+ ],
+ "network-campaign.js": [
+  "networkNodes",
+  "networkCampaign",
+  "networkSummon",
+  "networkCurrentNode",
+  "networkNodeTile",
+  "networkStatus"
+ ],
+ "nomad-scenes.js": [
+  "trailFor",
+  "reunionScene",
+  "changedChoices",
+  "choiceLines",
+  "playEnding"
+ ],
+ "party-bond.js": [
+  "combatBondGet",
+  "combatBondAdd",
+  "pathAnchor",
+  "noteVillageBondGrief"
+ ],
+ "party.js": [
+  "dismissFromParty",
+  "partyHud",
+  "togglePartyPanel",
+  "isPartyPanelOpen",
+  "partyMemberStatus",
+  "partyPanelHTML",
+  "allyStripHTML"
+ ],
+ "partyTactics.js": [
+  "tbDensestFighter",
+  "tbPartyCentroid",
+  "tbIdeaDrift",
+  "tbRaiseEvictionWall",
+  "tbClearEvictionWall",
+  "tbEvictionWallCells"
+ ],
+ "perceive.js": [
+  "perceptionHints"
+ ],
+ "person-trust.js": [
+  "bumpPersonTrust",
+  "personTrustCensus"
+ ],
+ "pods.js": [
+  "podJackpotWon"
+ ],
+ "presentation.js": [
+  "presentationStage",
+  "presentationInfo",
+  "codexDepth",
+  "alienScript",
+  "glitchDue"
+ ],
+ "progression.js": [
+  "_synergyGiftPick"
+ ],
+ "relay-dialogue.js": [
+  "relayAllScenes",
+  "relaySceneById"
+ ],
+ "relay-ext.js": [
+  "claimRelay",
+  "relayDeepen",
+  "relayTranslate",
+  "relaySanctuary",
+  "relayAdvocate",
+  "relayRewrite",
+  "relaySkim",
+  "relaySight",
+  "relayCarry",
+  "relayBackfire"
+ ],
+ "safetynets.js": [
+  "abandonAidQuest"
+ ],
+ "scaleDiscovery.js": [
+  "scaleDiscovery"
+ ],
+ "shelter.js": [
+  "shelterMuster",
+  "shelterStandDown"
+ ],
+ "sigW3b.js": [
+  "tbChorusThrowGravel",
+  "tbTosInvokeLoophole"
+ ],
+ "sigW5.js": [
+  "tbCxOffScript",
+  "tbCxSpendFavor",
+  "sigW5WireCombat"
+ ],
+ "skill-teaching.js": [
+  "armorTeachableSkills",
+  "convoSkillLesson"
+ ],
+ "stageBeats.js": [
+  "stageBeatsReport"
+ ],
+ "standing.js": [
+  "standingLine"
+ ],
+ "storage.js": [
+  "hasToolItem",
+  "woodcutTier",
+  "cutInfo",
+  "pruneBranches",
+  "gatherFallen",
+  "spendMaterial",
+  "takeMaterial",
+  "donateMaterial",
+  "donateTool",
+  "phoenixHonorDeposit",
+  "takeTool",
+  "donateWeapon",
+  "donateMedicine",
+  "isStashableWeapon",
+  "isStashableTool",
+  "stashHtml",
+  "stashLedgerText",
+  "_stashLedgers",
+  "_stashItemLedgers",
+  "_stashToolLedgers",
+  "_stashItemGrant",
+  "_stashTotalNet",
+  "buryCache",
+  "digUpCache",
+  "takeFromCache",
+  "cachesHtml",
+  "cacheTheftChance",
+  "plantCacheTheftSuspicion"
+ ],
+ "table.js": [
+  "tableWithdrawLine",
+  "tableHoldingLine",
+  "tableReturnLine",
+  "tableRegisterPath",
+  "tableSeatTaker",
+  "tableOfferSeatTaker",
+  "tableTheme",
+  "tableHostsLines"
+ ],
+ "timeSettlement.js": [
+  "init"
+ ],
+ "titans.js": [
+  "titanCommitOwn",
+  "titanOutfit",
+  "titanRestoreAbsent",
+  "titanMend",
+  "titanReleaseCommitted",
+  "titanSupplyCamp",
+  "titanBreachPourThrough",
+  "titanTemptation"
+ ],
+ "tracks.js": [
+  "villagerGainXP",
+  "villagerTrackLevel",
+  "banishOffer",
+  "migrateNpcLanes",
+  "migrateTrackScale"
+ ],
+ "villager-mapmem.js": [
+  "mapmemBestHaul"
+ ],
+ "villager-roster.js": [
+  "officeRoster",
+  "officeRosterHTML",
+  "pendingWakeCard",
+  "dismissWakeCard",
+  "wakeCardHTML"
+ ],
+ "waveLedger.js": [
+  "ledgerProgressLine"
+ ],
+ "wayfarers.js": [
+  "wayfarerHtml"
+ ],
+ "whereAreWe.js": [
+  "whereLine"
+ ],
+ "win-plan.js": [
+  "winPlanStats",
+  "winPlanDepart",
+  "winPlanTradeForGear"
+ ],
+ "world.js": [
+  "initWorld",
+  "migrateWorld",
+  "worldRegions",
+  "hideStubRegions",
+  "runsStarted",
+  "firstRunLanding",
+  "calendarStartFor"
+ ],
+ "engine/state.js": [
+  "listSaves",
+  "load",
+  "takeQuarantineNotice",
+  "listQuarantines",
+  "restoreQuarantine"
+ ]
+}
