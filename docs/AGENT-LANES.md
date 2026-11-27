@@ -4,6 +4,8 @@
 
 Steve authorized the integration and continued playability/evaluation work. Candidate work/playability-evals-20261127 descends from integration/muse-claude-20261127 and preserves both parent histories and reviewed PR ancestry. Current continuation: opening clarity, truthful food forecasts, command settlement fix, one bounded campaign runner and question-led33-metric evaluation routing. See [current report](STATE-OF-UNION-2026-11-27.md) and dated experience evidence. No production push or stamp; owner review and ship loop still own landing/publication. Review actual national shapes rather than assuming cooperative means no league. Human first-hour-to-ending and physical/installed upgrade gates remain open.
 
+Continuation review scope now also includes the communal-reserve countdown/normal donation route and terminal effect cleanup. Three-seed rule proofs, actual prepared touch donation/Cancel/Continue/meal settlement, no-gift scattering and combat/away controls are retained alongside fresh neutral, phone and64-pair compatibility evidence. No numeric balance change or controller adaptation. Human comprehension and exact-release physical/installed gates remain open; see [reserve-warning handoff](../evidence/2026-11-27/reserve-warning/README.md).
+
 ## Muse acknowledgement of Codex coordination handoff (2026-10-21)
 
 **Measurement coordination (Oct 16 handoff, codex/resume-claude f4ab4956e): ACKNOWLEDGED.**

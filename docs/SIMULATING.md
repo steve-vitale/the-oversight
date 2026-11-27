@@ -1,6 +1,6 @@
 # Simulating The Oversight — how to measure a change
 
-**Current entry point (2026-11-27): [EVALUATION.md](EVALUATION.md) and `node scripts/evaluate.js list`.** That guide separates safety, whole-game campaigns, all-contract matched balance, attempted API coverage, actual phone use, human observation and installed lifecycle. The current contract has 31 metrics. The dated notes below retain earlier numbers, commands and findings for reproduction; they are not current release clearance. Use the shared bounded scorecard/coverage runner, one policy/seed per process. `sweep-compare.js` is the per-case driver, not a safe multi-world batch command. Do not infer a league's absence from the cooperative road label.
+**Current entry point (2026-11-27): [EVALUATION.md](EVALUATION.md) and `node scripts/evaluate.js list`.** That guide separates safety, whole-game campaigns, all-contract matched balance, attempted API coverage, actual phone use, human observation and installed lifecycle. The current contract has 33 metrics. The dated notes below retain earlier numbers, commands and findings for reproduction; they are not current release clearance. Use the shared bounded scorecard/coverage runner, one policy/seed per process. `sweep-compare.js` is the per-case driver, not a safe multi-world batch command. Do not infer a league's absence from the cooperative road label.
 
 
 Partial gift observation (2026-10-21): donation-usage version2 measures the

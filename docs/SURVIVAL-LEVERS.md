@@ -1,6 +1,12 @@
 # Survival levers and investigation register
 
-## Integration investigation (2026-11-27)
+## Current reserve investigation (2026-11-27)
+
+Use [the current report](STATE-OF-UNION-2026-11-27.md) and [evaluation routing](EVALUATION.md). The current33-metric livelihood screen has0/64 wins and60 community losses; the distinct fuller-controller screen has50/64 wins and the independent reference47/64. Those are strategy descriptions, not a matched causal comparison or ordinary-player difficulty. Cooperative roads can include actual covenants; the earlier absence inference below was wrong.
+
+An exact-row trace isolates capable27001's day68 failure as five empty communal settlements with thirteen known living people, not mass human death. New read-only reserve status, visible countdown and normal donation route address that hidden rule. Prepared three-seed mechanics and two-height touch flows prove the warning's timing, cancellation, transfer, Continue and recovery; a no-gift control still scatters. The fresh64-pair compatibility comparison preserves every observed33-metric value and remains review_required for unknowns. No numeric deadline, yield, pressure, NPC or policy change. Next: observe a person's prediction and actual response before selecting a balance lever. See [reserve evidence](../evidence/2026-11-27/reserve-warning/README.md).
+
+## Initial integration investigation (2026-11-27, superseded interpretation)
 
 The Claude difficulty curve and village-loss model are now included in the combined candidate, alongside later Muse fixes. No new numeric balance lever was tuned during this integration. One current observer/controller on both roots gives 0/64 candidate wins for capable/maker/merchant/caregiver and village loss at mean 71–74 days; the public baseline won 64/64. This large multi-system comparison does not isolate a cause. Retain review_required; inspect real starvation/scattering, raid, water, succession and Table-opportunity trajectories before changing a lever. Current full 31-metric comparison is in evidence/2026-11-27. Steve’s 80–120-day average ended-run intent remains the design reference. Fresh reference/chaos/dark/league screen wins 45/64 with mean runs 98–110 days and no village losses; these are different policies/seeds, not a causal comparison. Wins exceed the working target, route/god diversity remains narrow, and league never takes a distinct league road. A duplicate sponsor-ID combat softlock was fixed without RNG or numeric tuning. Investigate player affordances and intended route execution before selecting a balance lever.
 

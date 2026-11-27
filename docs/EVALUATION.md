@@ -42,6 +42,8 @@ The scorecard separates proposed targets from Steve's quoted run-length intent. 
 
 ## Keep evidence honest
 
+Example: the communal-reserve warning follows a written cause chain, not a new score. An exact campaign trace found empty communal stores despite residents eating their own catches. The mechanic proof uses actual meal settlement and a gift-withdrawal negative control; the prepared phone flow uses normal partial donation, Cancel, committed bytes and Continue. The matched33-metric screen checks compatibility because these bots do not read the warning. The remaining experience question is whether a person predicts scattering and chooses an effective contribution without help. [Evidence and limits](../evidence/2026-11-27/reserve-warning/README.md) keep those four claims separate. Increasing campaign wins would not answer that comprehension question.
+
 - Freeze Game, collector, controller, configuration and Node identities. A changed controller requires an explicitly named controller experiment on the same Game. Copy the same controller into both Game roots before a subsequent Game-only comparison.
 - Scorecard and coverage now share one bounded process runner: exactly one policy/seed per child, upfront validation, deterministic ordering, explicit requested/completed counts and retained timeout/corrupt-output failures. A timeout is missing evidence, never a loss, cap survivor or excluded difficult seed.
 - Balance panels retain their source-bound cache and on/off controls. They now reject unknown command options (`--par`, not `--jobs`) and bound cases. Reuse only verified cache identities; never rewrite old report identities.

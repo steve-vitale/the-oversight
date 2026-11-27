@@ -13221,6 +13221,15 @@
         contents.place.prepend(p);
       }
     } catch (e) { console.warn('[app] haven waits', e); }
+    let reserveCard = frame.querySelector('[data-pantry-reserve]');
+    if (!reserveCard) {
+      const holder = document.createElement('div');
+      holder.innerHTML = pantryReserveHTML(Game.pantryReserveStatus());
+      reserveCard = holder.firstElementChild;
+      const give = reserveCard?.querySelector('[data-reserve-give]');
+      if (give) give.onclick = () => invSheet();
+    }
+    if (reserveCard) contents.place.prepend(reserveCard);
     const nav = frame.querySelector('.lowermenu') || document.createElement('div');
     if (!nav.parentNode) { nav.className = 'lowermenu'; frame.querySelector('.ord-lowermenu').appendChild(nav); }
     nav.querySelectorAll('[data-lm]').forEach(el => {
@@ -13350,6 +13359,18 @@
     }
     actions.appendChild(row);
     const notice = decorateFieldMessage();
+    // A village can scatter while its bearer is fed. Keep the active reserve
+    // risk visible without replacing combat telegraphs, replies or feedback.
+    const reserve = Game.pantryReserveStatus();
+    if (reserve.warning && !st.inCombat && !deciding) {
+      const warning = document.createElement('button');
+      warning.className = 'field-reserve';
+      warning.textContent = reserve.replenished
+        ? 'Shared stores refilled · check tonight\u2019s risk in Place'
+        : `Haven: ${reserve.remaining === 1 ? 'one empty night' : reserve.remaining + ' empty nights'} left · Place`;
+      warning.onclick = () => choose('place');
+      frame.querySelector('.ord-narration').prepend(warning);
+    }
     // World reminders already live in Place. Copying them here covered the
     // actual turn, reply and action feedback as the late-game list grew.
     if (targeting) { notice.textContent = targeting.prompt; notice.hidden = false; }
@@ -17064,6 +17085,8 @@
     if (taphintX) taphintX.onclick = dismissTutorial;
     const pantryBtn = document.getElementById('x-pantry');
     if (pantryBtn) pantryBtn.onclick = () => pantrySheet();
+    const reserveGive = document.querySelector('[data-reserve-give]');
+    if (reserveGive) reserveGive.onclick = () => invSheet();
     const cachesBtn = document.getElementById('x-caches');
     if (cachesBtn) cachesBtn.onclick = () => cachesSheet();
     // FEAST (feast-surge flesh-out 2026-10-10): the button opens the feast
@@ -17700,6 +17723,17 @@
       <p class="small" style="opacity:.8">${m.effects.map(esc).join('<br>')}</p>${nextBit}</div>`;
   }
 
+  function pantryReserveHTML(reserve) {
+    if (!reserve.warning) return '';
+    return `<section class="card warn pantry-reserve" data-pantry-reserve aria-labelledby="pantry-reserve-title">
+      <h3 id="pantry-reserve-title">Shared food: ${reserve.nights}/${reserve.limit} empty nights</h3>
+      <p>${reserve.remaining === 1 ? 'One more empty night and Haven scatters.' : `${reserve.remaining} more empty nights and Haven scatters.`}</p>
+      ${(Game.havenStoresAccess ? Game.havenStoresAccess() : 'inside') !== 'none' ? '<button class="btn sm" data-reserve-give>Choose food to donate</button><p class="small">Opens your pack. Choose Donate on food you can spare; review the amount before giving.</p>' : ''}
+      <p class="small">${reserve.replenished ? 'Food is back in the pantry. The streak clears only if food remains after the next village meals.' : 'People may feed themselves from their own catches while the shared stores run dry. Your pack and your own meals do not refill the pantry.'}</p>
+      <p class="small">Bring food home and leave enough for the village after its meals. Keep enough to feed yourself, too.</p>
+    </section>`;
+  }
+
   function panelHaven(st) {
     const v = Game.villageInfo();
     const pantryMeasured = (Game.state.village.burnHistory || []).length > 0;
@@ -17709,8 +17743,9 @@
     const bg = roster.filter(r => !r.isMain);
     return `
       <div class="card"><h3>🏠 HAVEN — ${st.rosterCount} souls</h3>
+      ${pantryReserveHTML(Game.pantryReserveStatus())}
       <p class="small"><i>${v.atmos}</i></p>
-      <p class="small">Pantry: ${Game.fmtKcal(st.pantryKcal)} (${!pantryMeasured ? `about ${Game.pluralize(st.pantryDays, 'day')} if everyone draws 2,000 kcal/day; no full day measured yet` : st.pantryDays >= 999 ? 'holding steady — measured food inflows cover the draw' : `about ${Game.pluralize(st.pantryDays, 'day')} at a net draw of ${st.pantryNetBurn.toLocaleString()}/day (7-day average, after inflows)`})${st.hungryDays ? ' · ⚠ HUNGRY day ' + st.hungryDays : ''}</p>
+      <p class="small">Pantry: ${Game.fmtKcal(st.pantryKcal)} (${st.pantryKcal <= 0 ? 'no shared food left' : !pantryMeasured ? `about ${Game.pluralize(st.pantryDays, 'day')} if everyone draws 2,000 kcal/day; no full day measured yet` : st.pantryDays >= 999 ? 'recent inflows cover the measured draw; this is not a guarantee for tonight' : `about ${Game.pluralize(st.pantryDays, 'day')} at a net draw of ${st.pantryNetBurn.toLocaleString()}/day (7-day average, after inflows)`})</p>
       <p class="small">💧 Water: ${st.waterClean}L clean / ${st.waterDirty}L dirty</p>
       ${(() => {
         // One entry: controls live in the Garden panel, never duplicated
@@ -20183,6 +20218,9 @@
 
   // ---------- ending ----------
   function ending() {
+    // World-step effects can have been queued just before the loss settled.
+    // The resolved story must be readable immediately.
+    document.querySelectorAll('.drama-overlay').forEach(layer => layer.replaceChildren());
     // ENDING (journey-succession r10 2026-10-12): the old screen was a
     // slice-1 fossil ("SEVEN DAYS", "Days: X / 7", "New expedition") that
     // lied on a wipe — "The village remembers" and "Someone else will carry

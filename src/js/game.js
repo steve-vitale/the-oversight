@@ -17131,6 +17131,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return burn > 0 ? burn : null;
     },
 
+    // The scattering clock is communal reserves, not personal hunger or the
+    // rolling pantry-duration estimate. Reading it must not settle a meal,
+    // clear a streak, initialize state or spend RNG.
+    pantryReserveStatus() {
+      const v = this.state.village || {};
+      const kcal = (v.pantry || []).reduce((n, i) => n + (i.kcalEach || 0) * (i.units || 1), 0);
+      const nights = Math.max(0, Math.floor(v.hungryDays || 0));
+      const limit = this.famineGraceDays ? this.famineGraceDays() : 3;
+      return { kcal, nights, limit, remaining: Math.max(0, limit - nights),
+        warning: nights > 0 && !v.scattered, replenished: nights > 0 && kcal > 0 };
+    },
+
     pantryDaysEstimate() {
       const v = this.state.village || {};
       const pk = (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0);
@@ -34251,14 +34263,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // must not tick on fed days.
       if (v.pantryKcal <= 0 && !_granaryFed) {
         v.hungryDays = (v.hungryDays || 0) + 1;
-        this.say(`⚠ Haven's pantry is empty. Day ${v.hungryDays} of hunger.`);
         // GRANARY (haven growth 2026-10-10): sealed reserve bins — the
         // village holds five hungry days, not three. The bins opening is
         // narrated, never silent.
         let famineLimit = 3;
         try { if (this.famineGraceDays) famineLimit = this.famineGraceDays(); } catch (e) {}
+        const remaining = Math.max(0, famineLimit - v.hungryDays);
+        this.say(`⚠ Haven's shared pantry finished empty: ${v.hungryDays}/${famineLimit} nights. ${remaining ? `${remaining} more empty ${remaining === 1 ? 'night' : 'nights'} and people leave. Food in personal packs does not refill the shared stores.` : 'People can no longer count on the shared stores.'}`);
         if (v.hungryDays === 4 && famineLimit > 3) {
-          this.say('The granary\u2019s reserve bins open — sealed grain from the good weeks. Two more days. Make them count.');
+          this.say('The granary has bought time, but only one more empty night remains. Bring food into the shared stores before tonight\u2019s meals.');
         }
         // The scattering happens ONCE. Without the flag, every endDay after
         // game-over re-announces it and re-wipes (sims keep calling endDay).

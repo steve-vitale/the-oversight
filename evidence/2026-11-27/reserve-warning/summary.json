@@ -1,0 +1,293 @@
+{
+  "schemaVersion": 1,
+  "parent": "2596dd6a6d8a5fa85c4beb44844b7b678b76b26f",
+  "scope": "Player-facing shared reserve and ending clarity; no numeric pressure/yield/controller tuning",
+  "phone": [
+    {
+      "height": 736,
+      "stages": 11,
+      "cancelFullStateDiffs": [
+        {
+          "path": ".village.pantryCapKcal",
+          "after": 120000
+        }
+      ],
+      "transfer": {
+        "kcal": 6000,
+        "nights": 4,
+        "limit": 5,
+        "remaining": 1,
+        "warning": true,
+        "replenished": true
+      },
+      "continued": {
+        "kcal": 6000,
+        "nights": 4,
+        "limit": 5,
+        "remaining": 1,
+        "warning": true,
+        "replenished": true
+      },
+      "settled": {
+        "kcal": 4500,
+        "nights": 0,
+        "limit": 5,
+        "remaining": 5,
+        "warning": false,
+        "replenished": false
+      }
+    },
+    {
+      "height": 844,
+      "stages": 11,
+      "cancelFullStateDiffs": [
+        {
+          "path": ".village.pantryCapKcal",
+          "after": 120000
+        }
+      ],
+      "transfer": {
+        "kcal": 6000,
+        "nights": 4,
+        "limit": 5,
+        "remaining": 1,
+        "warning": true,
+        "replenished": true
+      },
+      "continued": {
+        "kcal": 6000,
+        "nights": 4,
+        "limit": 5,
+        "remaining": 1,
+        "warning": true,
+        "replenished": true
+      },
+      "settled": {
+        "kcal": 4500,
+        "nights": 0,
+        "limit": 5,
+        "remaining": 5,
+        "warning": false,
+        "replenished": false
+      }
+    }
+  ],
+  "negativeControls": [
+    {
+      "label": "CONTROL prepared sole resident; no NPC can refill pantry",
+      "risk": {
+        "kcal": 0,
+        "nights": 4,
+        "limit": 5,
+        "remaining": 1,
+        "warning": true,
+        "replenished": false
+      },
+      "day": 60,
+      "kcal": 2400,
+      "over": false,
+      "lost": false,
+      "warningCount": 1,
+      "fight": false
+    },
+    {
+      "label": "CONTROL no donation; actual Sleep",
+      "risk": {
+        "kcal": 0,
+        "nights": 5,
+        "limit": 5,
+        "remaining": 0,
+        "warning": false,
+        "replenished": false
+      },
+      "day": 60,
+      "kcal": 170,
+      "over": true,
+      "lost": true,
+      "ending": {
+        "reason": "village-lost",
+        "why": "scattered",
+        "day": 60
+      },
+      "warningCount": 0,
+      "fight": false
+    },
+    {
+      "label": "ending overlay check",
+      "delaySincePrevious": 0,
+      "effects": 0
+    },
+    {
+      "label": "ending overlay check",
+      "delaySincePrevious": 900,
+      "effects": 0
+    },
+    {
+      "label": "ending overlay check",
+      "delaySincePrevious": 1400,
+      "effects": 0
+    },
+    {
+      "label": "CONTROL recorded Deer with prepared pantry warning",
+      "risk": {
+        "kcal": 39760,
+        "nights": 4,
+        "limit": 5,
+        "remaining": 1,
+        "warning": true,
+        "replenished": true
+      },
+      "day": 2,
+      "kcal": 1878,
+      "over": false,
+      "lost": false,
+      "warningCount": 0,
+      "fight": true
+    },
+    {
+      "label": "actual edge escape; warning returns away from Haven",
+      "risk": {
+        "kcal": 39760,
+        "nights": 4,
+        "limit": 5,
+        "remaining": 1,
+        "warning": true,
+        "replenished": true
+      },
+      "day": 2,
+      "kcal": 1878,
+      "over": false,
+      "lost": false,
+      "warningCount": 1,
+      "fight": false
+    },
+    {
+      "label": "away Place explains shared reserve without remote donation",
+      "risk": {
+        "kcal": 39760,
+        "nights": 4,
+        "limit": 5,
+        "remaining": 1,
+        "warning": true,
+        "replenished": true
+      },
+      "day": 2,
+      "kcal": 1878,
+      "over": false,
+      "lost": false,
+      "warningCount": 1,
+      "fight": false
+    }
+  ],
+  "comparison": {
+    "decision": "review_required",
+    "errors": [],
+    "cases": 64,
+    "contractMetrics": 33,
+    "knownMetricPairs": 1738,
+    "allObservedDeltasZero": true,
+    "baselineSha256": "5a9c9f313f1f35350e7d6fb841129dea3adad83fa508e431fc5a10322a33f2a9",
+    "unknowns": [
+      {
+        "policy": "capable",
+        "metrics": [
+          "luckHunt",
+          "luckSnare",
+          "luckPit",
+          "luckFish"
+        ]
+      },
+      {
+        "policy": "maker",
+        "metrics": [
+          "luckHunt",
+          "luckSnare",
+          "luckPit",
+          "luckFish"
+        ]
+      },
+      {
+        "policy": "merchant",
+        "metrics": [
+          "luckHunt",
+          "luckSnare",
+          "luckPit",
+          "luckFish"
+        ]
+      },
+      {
+        "policy": "caregiver",
+        "metrics": [
+          "luckHunt",
+          "luckSnare",
+          "luckPit",
+          "luckFish"
+        ]
+      }
+    ]
+  },
+  "neutral": {
+    "policies": [
+      "capable",
+      "risk-aware",
+      "socialite",
+      "winseek",
+      "maker",
+      "merchant",
+      "caregiver"
+    ],
+    "rows": 7,
+    "proof": [
+      {
+        "policy": "capable",
+        "seed": 7,
+        "match": true,
+        "warnings": 0
+      },
+      {
+        "policy": "risk-aware",
+        "seed": 7,
+        "match": true,
+        "warnings": 0
+      },
+      {
+        "policy": "socialite",
+        "seed": 7,
+        "match": true,
+        "warnings": 0
+      },
+      {
+        "policy": "winseek",
+        "seed": 7,
+        "match": true,
+        "warnings": 0
+      },
+      {
+        "policy": "maker",
+        "seed": 7,
+        "match": true,
+        "warnings": 0
+      },
+      {
+        "policy": "merchant",
+        "seed": 7,
+        "match": true,
+        "warnings": 0
+      },
+      {
+        "policy": "caregiver",
+        "seed": 7,
+        "match": true,
+        "warnings": 0
+      }
+    ]
+  },
+  "open": [
+    "unassisted human first-hour-to-ending",
+    "human comprehension of reserve risk",
+    "earned useful effects",
+    "physical iOS/Android",
+    "exact-release installed update/offline/rollback"
+  ],
+  "publication": "Local candidate; owner review and normal ship loop pending"
+}

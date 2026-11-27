@@ -1478,6 +1478,9 @@ body.is-night .cell.c-tent { box-shadow: 0 0 10px 3px rgba(255,190,90,.25); }
    Budget: header 48 + daytick 18 + status 60 + epithet 22 + grid 330 +
    perceive 24 + self 50 + ctx 44 + feedback 70 = ~666 < 844. */
 @media (max-width: 899px) {
+  /* Open readers take priority over transient effects painted on the board. */
+  body:has(.field-layout .field-workspace:not([hidden])) > .drama-overlay,
+  body:has(.field-layout #inlineslot:not(:empty)) > .drama-overlay { visibility:hidden; }
   /* MOBILE LAYOUT (Steve 2026-10-05): interactive first, info below.
      Grid at top. D-pad + actions side-by-side below grid.
      D-pad docks left or right (user setting). Status and narration below. */
@@ -2060,6 +2063,8 @@ body.stage-1 .ss-here, body.stage-2 .ss-here, body.stage-3 .ss-here, body.stage-
   .field-notice { flex:0 0 auto; padding:3px 6px; font-size:12px; line-height:16px; max-height:38px; overflow:hidden; border-left:2px solid var(--amber); background:var(--bg2); }
   .field-notice.important { border-color:var(--bad); color:var(--warn); }
   .field-danger { flex:0 0 auto; padding:4px 8px; font-size:13px; line-height:16px; max-height:72px; overflow:hidden; color:var(--warn); border:1px solid var(--danger); border-radius:6px; background:var(--bg2); }
+  .field-reserve { flex:0 0 auto; width:100%; min-height:44px; padding:5px 8px; font:inherit; font-size:12px; line-height:16px; text-align:left; color:var(--warn); border:1px solid var(--amber); border-radius:6px; background:var(--bg2); cursor:pointer; }
+  .field-reserve:focus-visible { outline:2px solid var(--focus); outline-offset:-3px; }
   .field-layout .ord-status { grid-area:status; display:block; margin:0; min-height:0; }
   .field-layout .statgrid { margin:0; display:grid; grid-template-columns:64px minmax(0,1fr) minmax(0,1fr); gap:1px 6px; font-size:12px; line-height:14px; }
   .field-layout .statgrid:has(> .sys-ui) { grid-template-columns:52px minmax(0,1fr) minmax(0,1fr) 52px; }

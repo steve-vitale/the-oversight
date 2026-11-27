@@ -4,6 +4,8 @@
 
 Muse/Claude histories remain reconciled; continuation lives on work/playability-evals-20261127. See [state of the union](STATE-OF-UNION-2026-11-27.md), [evaluation map](EVALUATION.md) and [player observation protocol](PLAYER-EXPERIENCE.md). The opening/pantry/commanded-turn repairs and a real day2/offline Continue walkthrough are implemented. Current informed-strategy screen50/64 wins; independent reference47/64,103.59-day mean; livelihood screen0/64 with60 community losses. These are distinct strategies, not human clearance. Cooperative roads include leagues; inspect actual shapes. Current measurement contract33 metrics separates human mortality from the neutral historical monster-inclusive series. New regions/gods/classes stay frozen. Next: owner review, unassisted human journey, targeted causes/effects and exact-release installed/physical qualification. Earlier inventories and numeric31/23 references below are historical.
 
+The reserve-exhaustion follow-up is now implemented: an actual countdown, visible donation route, pending-recovery explanation through Continue, correct granary margin and clear terminal story. Prepared normal-control phone checks and a fresh matched33-metric compatibility screen support those narrow claims; they do not establish novice understanding. See [reserve-warning evidence](../evidence/2026-11-27/reserve-warning/README.md). Observe whether a person predicts the consequence and chooses a useful contribution before changing the numeric scattering pressure.
+
 ## Current plan: scaffold to a winnable, fun, finished game (2026-11-14)
 
 Steve approved this ordering on 2026-11-14 and said it **replaces** the

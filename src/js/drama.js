@@ -410,8 +410,10 @@
 
     // spawn an element, animate, remove
     spawn(html, css, animClass, duration, layer) {
-      const ov = layer === 'screen' ? this.ensureScreen() : this.ensureOverlay();
       const el = document.createElement('div');
+      // Delayed world-step flourishes must not cover a resolved ending.
+      if (S.Game && S.Game.over) return el;
+      const ov = layer === 'screen' ? this.ensureScreen() : this.ensureOverlay();
       el.innerHTML = html;
       el.style.cssText = css;
       if (el.setAttribute) el.setAttribute('data-anim', animClass || ''); // (minimal DOM stubs in old tests lack it)
