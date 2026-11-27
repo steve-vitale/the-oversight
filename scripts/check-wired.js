@@ -32,7 +32,14 @@ function walk(d, out) {
   return out;
 }
 const srcFiles = walk(path.join(ROOT, 'src/js'), []).concat([path.join(ROOT, 'index.html')]);
-const corpus = srcFiles.map(f => ({ f, txt: fs.readFileSync(f, 'utf8') }));
+// Comments are not callers: strip them before counting, or a function named in
+// its own module's `@ontology provides:` header can never be reported unwired.
+// (Crude on purpose: block comments, then `//` to end of line unless it follows
+// a colon or quote, which keeps URLs and most string literals intact.)
+function stripComments(txt) {
+  return txt.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
+}
+const corpus = srcFiles.map(f => ({ f, txt: stripComments(fs.readFileSync(f, 'utf8')) }));
 
 // Definitions: `name: function`, `name(args) {` (method shorthand), `function name(`.
 const DEF_RES = [

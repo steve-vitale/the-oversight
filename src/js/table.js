@@ -1,6 +1,6 @@
 // @ontology
 // system: table
-// description: The galactic table — integrated endgame. Prices the run (never gates on godhood), offers the seven earned paths (feared, indispensable, beloved, witness, defiant, assimilated, relay), each a played failable challenge with light/dark branches earned from real behavior. Failure resolves the story (lesser frames, tribute, people) — never deletes the run. Grounding (humanity) is the two-way cost of integration. NPC ascension + facilitation credited honestly.
+// description: The galactic table — integrated endgame. Prices the run (never gates on godhood), offers the eight earned paths (feared, indispensable, beloved, witness, defiant, assimilated, relay, storm: the chaos road's door, 2026-11-19), each a played failable challenge with light/dark branches earned from real behavior. Failure resolves the story (lesser frames, tribute, people) — never deletes the run. Grounding (humanity) is the two-way cost of integration. NPC ascension + facilitation credited honestly.
 // provides:
 //   - tableSeat()
 //   - tableSeatLine()
@@ -41,6 +41,15 @@
 //   - tableBeatChoices(beat, T) -> a beat's own choices plus the build-aware option on the beat that plays the build
 //   - tableEndingLines(fid, outcome) -> the path's final plus one build coda (or a bespoke path entry) for the locked key
 //   - tablePathName(id) -> the path's display name (the {path} token in endings)
+//   - tableRunFacts(pathId) -> the run facts the Table reads (standing, seat, bearers, people, veterans, keepsake, monsters, ladder, bond, promises, exposures, shared, defiance)
+//   - tablePrice(pathId) -> {open, terms, line}: what this run opens the door at (data: table-beats.json price)
+//   - tableBar(T) -> {main, bar, have} the bar the chosen door closes on, or null (a smaller door, or a walk saved before 2026-11-14)
+//   - tableDoorReads(pathId, moral) / tableDoorLine(pathId) / tableStakesLine(T) -> the door's run-reading options and the text the door list and beats print
+//   - tableClose() -> the bar check before the finals; tableSettle(T, rockBottom) -> ends the run as won / downgraded / rockbottom
+// rules:
+//   - priced_never_gated: the price only moves a door's opening meter; no run fact refuses a door (code: tablePrice)
+//   - losable: the chosen door fails if its main meter is under the bar at the close (code: tableClose)
+//   - lost_door_is_not_a_win: a run that lost a door at this sitting ends over, with its resolution kept, and won false (code: tableSettle)
 // consumes:
 //   - state.scholar, state.village, progState()
 //   - ledger(), deedGateReady(), deedState(), scaleRank(), integrationStage(), havenViewership()
@@ -137,7 +146,12 @@
         try { stage = (typeof this.integrationStage === 'function') ? this.integrationStage() : 0; } catch (e) {}
         // LADDER leg 2: foodDeeds is sentimentTaught alone (progression.js).
         const foodDeeds = !!(pg && pg.sentimentTaught);
-        const lesser = w1 >= 4 && w2 >= 4 && w3 >= 3 && contestsN >= 2 && crisesN >= 2 && scaleOk && stage >= 2 && foodDeeds && lad.peak >= 1;
+        // EARLY SITTING HARDER (Steve 2026-11-16: "Early sitting should probably
+        // be harder"; law: "You shouldn't be able to beat the game without going
+        // through a majority of game content"): the lesser seat now also asks
+        // for the late war (2 kinds of wave 4 and 1 of wave 5 faced) and three
+        // contests survived. Was waves 1-3 and two contests: earned near day 41.
+        const lesser = w1 >= 4 && w2 >= 4 && w3 >= 3 && w4 >= 2 && w5 >= 1 && contestsN >= 3 && crisesN >= 2 && scaleOk && stage >= 2 && foodDeeds && lad.peak >= 1;
         const detail = Object.assign({ w1, w2, w3, w4, w5, contestsN, crisesN, rank, stage, foodDeeds }, ladderDetail);
         if (lesser) return { seat: 'lesser', detail };
         return { seat: 'none', detail };
@@ -270,14 +284,7 @@
       if (seat && seat.seat === 'full') {
         return `A full seat. ${d.rank || 'National'} standing, every wave faced, the deeds complete. The table rises when you enter.${ladBit}`;
       }
-      let extra = '';
-      try {
-        const parts = [];
-        if ((d.w4 | 0) > 0) parts.push(`${d.w4 | 0} wave-4`);
-        if ((d.w5 | 0) > 0) parts.push(`${d.w5 | 0} wave-5`);
-        if (parts.length) extra = `, with ${parts.join(' and ')} fought`;
-      } catch (e) {}
-      return `A lesser seat — ${d.rank || 'regional'} standing, waves 1–3 faced (${d.w1 || 0}/${d.w2 || 0}/${d.w3 || 0})${extra}, ${d.contestsN || 0} contests survived, ${d.crisesN || 0} crises weathered. The table does not rise. It prices.${ladBit}`;
+      return `A lesser seat — ${d.rank || 'regional'} standing, waves 1–5 faced (${d.w1 || 0}/${d.w2 || 0}/${d.w3 || 0}/${d.w4 || 0}/${d.w5 || 0}), ${d.contestsN || 0} contests survived, ${d.crisesN || 0} crises weathered. The table does not rise. It prices.${ladBit}`;
     },
 
     // fullSeatShortfall: the full-seat offer/audit path never named what
@@ -727,7 +734,19 @@
         const sw = this.tableSwitchTally();
         const g = (v) => (L && L[v]) | 0;
         // Shared dark signals.
+        // DARK BY PLAY (2026-11-14). Two faults kept every ordinary run light:
+        // (1) 'protected' gains a point for every monster the bearer kills with a
+        //     party (7-64 by day 90) while 'killed' gains 3 per villager, so
+        //     'killed > protected' could not happen: murder was never read;
+        // (2) raids, forced tribute, extortion, theft and shakedowns wrote no
+        //     moral dimension at all (ledger.js 'taken' is new).
+        // Now a villager dead by the bearer's hand is a dark signal on its own
+        // account, and taking is read at two weights.
+        const taken = g('taken');
         if (g('killed') > g('protected')) { signals.dark += 2; signals.notes.push('the ledger counts more killed than protected'); }
+        else if (g('killed') > 0) { signals.dark += 2; signals.notes.push('one of your own died by your hand'); }
+        if (taken >= 3) { signals.dark += 2; signals.notes.push('you took what was not offered'); }
+        if (taken >= 8) { signals.dark += 2; signals.notes.push('and kept taking'); }
         if (g('betrayed') > 0) { signals.dark += 2; signals.notes.push('betrayals on the record'); }
         if (g('foodHoarded') > g('foodShared')) { signals.dark += 1; signals.notes.push('the food truth was hoarded'); }
         if (pt.broken > pt.kept) { signals.dark += 2; signals.notes.push('more promises broken than kept'); }
@@ -739,12 +758,23 @@
         if (sw.routed > sw.edited + sw.skimmed + sw.delayed) { signals.light += 1; signals.notes.push('the relay carried faithfully'); }
         // Path-specific weights.
         const W = {
-          feared: (s) => { if (g('might') > 0 && g('protected') >= g('killed')) s.light += 1; if (g('killed') > g('protected') * 2) s.dark += 2; },
+          feared: (s) => { if (g('might') > 0 && g('protected') >= g('killed')) s.light += 1; if (g('killed') > g('protected') * 2) s.dark += 2; if (taken >= 3) s.dark += 1; },
           indispensable: (s) => { if (g('foodShared') > g('foodHoarded') * 2) s.light += 2; if (g('foodHoarded') >= g('foodShared')) s.dark += 2; },
-          beloved: (s) => { if (g('showmanship') > g('protected') * 2) s.dark += 2; if (g('betrayed') > 0) s.dark += 1; },
-          witness: (s) => { if (g('exposed') >= 3 && g('protected') >= g('killed')) s.light += 2; if (g('killed') > g('protected')) s.dark += 2; },
+          beloved: (s) => { if (g('showmanship') > g('protected') * 2) s.dark += 2; if (g('betrayed') > 0) s.dark += 1; if (taken >= 3) s.dark += 1; },
+          witness: (s) => { if (g('exposed') >= 3 && g('protected') >= g('killed')) s.light += 2; const crimes = g('killed') + g('betrayed') * 3 + taken; if (g('killed') > g('protected') || (crimes >= 3 && crimes * 2 >= g('exposed'))) s.dark += 2; },
           assimilated: (s) => { if (g('embrace') > g('defiance') * 3) s.dark += 2; if (g('foodShared') > 0 && g('protected') > 0) s.light += 1; },
-          defiant: (s) => { if (g('killed') > 3 && g('defiance') > g('might') + g('brokerage')) s.dark += 2; if (pt.kept >= pt.broken) s.light += 1; },
+          // THE STORM (chaos road, 2026-11-19, the lead's reading [needs-eyes]):
+          // fires that took (plunder, baited titans) read dark; fires that set
+          // others against each other read light.
+          storm: (s) => {
+            let lg = [];
+            try { lg = (typeof this.roadsState === 'function' ? (this.roadsState() || {}).chaosLog : null) || []; } catch (e) { console.warn('table storm branch', e && e.message); }
+            const took = lg.filter(e => e && (e.kind === 'plunder' || e.kind === 'bait')).length;
+            const sown = lg.filter(e => e && (e.kind === 'feud' || e.kind === 'polity')).length;
+            if (took > sown) s.dark += 2; else if (sown > 0) s.light += 1;
+            if (taken >= 3) s.dark += 1;
+          },
+          defiant: (s) => { if ((g('killed') > 3 && g('defiance') > g('might') + g('brokerage')) || g('killed') + taken > 5) s.dark += 2; if (pt.kept >= pt.broken) s.light += 1; },
           relay: (s) => {
             const ra = ((this.state.scholar || {}).relayAbils) || {};
             // 2026-10-11: uses live at ra.<id>.uses (the relayGrant shape) —
@@ -773,6 +803,248 @@
         signals.branch = signals.dark > signals.light ? 'dark' : 'light';
       } catch (e) {}
       return signals;
+    },
+
+    // ============ THE TABLE PRICES THE RUN (2026-11-14) ============
+    // Steve: "the table prices the run, never gates on godhood"; "they
+    // can't lose their scenario no matter what path" was the defect; "It
+    // should be a fight. A hard one." Until now a door's meters started at
+    // the same numbers for every run and nothing checked them at the end,
+    // so a walk that picked the quiet option three times could not lose.
+    // Now (data: src/data/table-beats.json):
+    //   price  — every door OPENS at its main meter plus a price read from
+    //            the run: the door's standing, the seat, bearers lost,
+    //            people left in Haven, doors already lost at this sitting.
+    //            A price, never a gate: any run may still walk.
+    //   reads  — beats offer options that only work if the run earned them
+    //            ("(needs veterans 2+)"); chosen short, the door fails.
+    //   bar    — the door CLOSES on a bar: the main meter must reach it
+    //            before the final choice, or the door fails and the usual
+    //            downgrade follows (TABLE.md law 4: never a wipe).
+    // No god-path state is read here (the build option stays endingKey's).
+    // tableRunFacts: what the Table reads off the run. Plain numbers, each
+    // guarded; a failed read is 0 and is reported, never guessed upward.
+    tableRunFacts(pathId) {
+      const f = { chaos: 0, victims: 0, standing: 0, seat: 0, bearers: 0, people: 0, veterans: 0, keepsake: 0, monsters: 0, ladder: 0, bond: 0, promises: 0, exposures: 0, shared: 0, defiance: 0, weakened: 0, wave: 0, synergies: 0, abilities: 0, lateKills: 0, discovered: 0, practice: 0 };
+      const rd = (k, fn) => { try { const v = fn.call(this); f[k] = (typeof v === 'number' && isFinite(v)) ? Math.round(v) : 0; } catch (e) { console.warn('table fact ' + k, e && e.message); } };
+      rd('seat', () => ({ none: 0, lesser: 1, full: 2 })[this.tableSeat().seat] || 0);
+      rd('bearers', () => (this.lineage() || []).filter(e => e && e.outcome !== 'table').length);
+      rd('people', () => (((this.state || {}).village || {}).roster || []).length);
+      rd('veterans', () => (typeof this.waveCombatReadiness === 'function' ? ((this.waveCombatReadiness(5) || {}).veterans | 0) : 0));
+      rd('keepsake', () => (typeof this.wornKeepsakes === 'function' ? this.wornKeepsakes() : []).reduce((m, it) => Math.max(m, this.keepsakeLevel(it) | 0), 0));
+      rd('monsters', () => Object.keys(((typeof this.deedState === 'function' ? this.deedState() : {}) || {}).wavesFaced || {}).length);
+      rd('ladder', () => (this._ladderSeatRead().counted | 0));
+      rd('bond', () => this.sysBond());
+      rd('promises', () => this.tablePromiseTally().kept);
+      rd('exposures', () => (this.ledger().exposed | 0));
+      rd('shared', () => (this.ledger().foodShared | 0));
+      rd('defiance', () => (this.ledger().defiance | 0));
+      rd('weakened', () => ((this.tableState().failedDoors || []).length));
+      // THE BUILD (Steve 2026-11-16: "It should take an incredible build"):
+      // how far the war reached (highest wave faced), the synergies in play
+      // and the abilities held. Read on any day; a run that sits early simply
+      // has less of each. Never godhood ("the table prices the run, never
+      // gates on godhood"): abilities count whoever granted them.
+      rd('wave', () => Object.values(((typeof this.deedState === 'function' ? this.deedState() : {}) || {}).wavesFaced || {}).reduce((m, w) => Math.max(m, w | 0), 0));
+      rd('synergies', () => ((((this.state || {}).scholar || {}).activeSynergies) || []).length);
+      rd('abilities', () => ((((this.state || {}).scholar || {}).abilities) || []).length);
+      // WHAT THE BUILD DID (Steve 2026-11-17, picked "Both, war first": the
+      // Table reads what the build actually does, not counts that fill up
+      // with time). At the door nearly every run had faced wave 5, held 6
+      // abilities and had 6+ synergies active (evidence/2026-11-17/
+      // war-comes-home). These read play instead: late-war monsters killed
+      // by Haven's people (wave 5 counts double), synergies discovered by
+      // use, and ability levels earned by practice (levels above 1).
+      rd('lateKills', () => ((this.state || {}).waveKillLog || []).reduce((n, e) => n + (((e && e.w) | 0) >= 5 ? 2 : (((e && e.w) | 0) >= 4 ? 1 : 0)), 0));
+      rd('discovered', () => ((((this.state || {}).scholar || {}).synergies) || []).length);
+      rd('practice', () => ((((this.state || {}).scholar || {}).abilities) || []).reduce((n, a) => n + Math.max(0, ((a && a.level) | 0) - 1), 0));
+      // THE CHAOS ROAD (Steve 2026-11-19: "Chaos must actually be a viable
+      // strategy"): deeds of chaos on the record and the distinct fires they
+      // hit (roads.js roadsState().chaosLog). An absent module reads 0.
+      rd('chaos', () => (typeof this.roadsState === 'function' ? ((this.roadsState() || {}).chaosLog || []).length : 0));
+      rd('victims', () => (typeof this.roadsState === 'function' ? new Set(((this.roadsState() || {}).chaosLog || []).filter(e => e && e.target != null).map(e => e.target)).size : 0));
+      if (pathId) rd('standing', () => { const p = (this.tableEarnedPaths() || []).find(x => x.id === pathId); return p && p.earned ? p.strength : 0; });
+      return f;
+    },
+    _tableRules(pathId) {
+      const D = (this.data || {}).tableBeats || null;
+      if (!D) return null;
+      return { D, P: (pathId && D.paths && D.paths[pathId]) || null };
+    },
+    // tablePrice(pathId): what this run opens the door at. Returns
+    // { open, terms: [{fact, have, n, say}], line }.
+    tablePrice(pathId) {
+      const out = { open: 0, terms: [], line: '' };
+      try {
+        const R0 = this._tableRules(pathId);
+        const price = R0 && R0.D.price;
+        if (!price || !R0.P || R0.P.bar == null) return out;
+        const facts = this.tableRunFacts(pathId);
+        for (const t of (price.terms || [])) {
+          const have = facts[t.fact] | 0;
+          let n = 0;
+          if (Array.isArray(t.bands)) { for (const b of t.bands) { if (have >= b[0]) { n = b[1] | 0; break; } } }
+          else if (t.per != null) n = Math.round(have * t.per);
+          if (t.min != null) n = Math.max(t.min, n);
+          if (t.max != null) n = Math.min(t.max, n);
+          const say = String(t.say || t.fact).replace('{have}', String(have));
+          out.terms.push({ fact: t.fact, have, n, say });
+          out.open += n;
+        }
+        const parts = out.terms.filter(t => t.n).map(t => `${t.say} ${t.n > 0 ? '+' + t.n : '−' + (-t.n)}`);
+        out.line = parts.length ? parts.join(', ') : 'nothing added, nothing docked';
+      } catch (e) { console.warn('tablePrice', e); }
+      return out;
+    },
+    _tablePick(v, moral) {
+      if (v == null) return null;
+      if (typeof v === 'object' && !Array.isArray(v) && (v.light != null || v.dark != null || v.grey != null)) return v[moral] != null ? v[moral] : (v.light != null ? v.light : null);
+      return v;
+    },
+    // tableBar(T): the bar the current door closes on, or null (a walk
+    // begun before 2026-11-14, or a door with no bar, closes as it always
+    // did: saves mid-Table keep loading).
+    tableBar(T) {
+      try {
+        T = T || this.tableState();
+        if (!T || !T.path || !T.opening || T.opening.path !== T.path) return null;
+        const R0 = this._tableRules(T.path);
+        if (!R0 || !R0.P || R0.P.bar == null) return null;
+        const moral = T.branch || 'light';
+        const main = this._tablePick(R0.P.main, moral) || this._tablePick(R0.P.meter, moral);
+        const bar = this._tablePick(R0.P.bar, moral);
+        if (!main || bar == null) return null;
+        // barAdd (table-beats.json price): one raise for every door's bar, so
+        // the beats alone never carry a door; the run's price has to.
+        const add = (R0.D && R0.D.price && (R0.D.price.barAdd | 0)) || 0;
+        return { main, bar: (bar | 0) + add, have: ((T.meters || {})[main] | 0), fail: R0.P.barFail || 'the table was not moved' };
+      } catch (e) { console.warn('tableBar', e); return null; }
+    },
+    // tableDoorReads(pathId, moral): the door's run-reading options, each
+    // with whether THIS run meets it. The door list and the beats show it.
+    tableDoorReads(pathId, moral) {
+      const out = [];
+      try {
+        const R0 = this._tableRules(pathId);
+        if (!R0 || !R0.P) return out;
+        const facts = this.tableRunFacts(pathId);
+        for (const r of (R0.P.reads || [])) {
+          const need = r.need || {};
+          const have = facts[need.fact] | 0;
+          const met = need.gte != null ? have >= need.gte : have <= need.lte;
+          const needText = `${need.fact} ${need.gte != null ? need.gte + '+' : '≤' + need.lte}`;
+          out.push({ id: r.id, beat: r.beat | 0, fact: need.fact, have, met, needText, read: r });
+        }
+      } catch (e) { console.warn('tableDoorReads', e); }
+      return out;
+    },
+    _tableReadChoices(T) {
+      const out = [];
+      try {
+        if (!T || !T.path || !T.opening || T.opening.path !== T.path) return out;
+        const moral = T.branch || 'light';
+        const used = T.readsUsed || [];
+        for (const d of this.tableDoorReads(T.path, moral)) {
+          if (d.beat !== (T.beat | 0) || used.indexOf(d.id) >= 0) continue;
+          const r = d.read;
+          const label = this._tablePick(r.label, moral);
+          if (!label) continue;
+          const eff = Object.assign({}, this._tablePick(r.effects, moral) || {});
+          const say = this._tablePick(r.say, moral);
+          out.push({
+            // A read is played on top of the beat: it does not spend the
+            // beat's own choice (tableChoose re-offers the beat after it).
+            stay: true,
+            id: 'read-' + d.id,
+            // 'ALSO' marks it on screen as an extra play, not the beat's answer.
+            label: `ALSO: ${label} (needs ${d.needText})`,
+            effects: (Tx) => {
+              (Tx.readsUsed = Tx.readsUsed || []).push(d.id);
+              const now = this.tableDoorReads(Tx.path, moral).find(x => x.id === d.id);
+              if (!now || !now.met) return { fail: r.short || `the table checked, and you did not have it (${d.needText})` };
+              return eff;
+            },
+            say: say ? (Array.isArray(say) ? say : [say]) : null,
+          });
+        }
+      } catch (e) { console.warn('table read choices', e); }
+      return out;
+    },
+    // tableDoorLine(pathId): what the door list shows for an earned door:
+    // the price this run opens it at, and which of its reads the run meets.
+    tableDoorLine(pathId) {
+      try {
+        const R0 = this._tableRules(pathId);
+        if (!R0 || !R0.P || R0.P.bar == null) return '';
+        const price = this.tablePrice(pathId);
+        const reads = this.tableDoorReads(pathId, this.tableBranch(pathId).branch);
+        const rd = reads.map(d => `${d.needText} (you have ${d.have})`);
+        return ` The table's price on this door: ${price.open >= 0 ? '+' + price.open : '−' + (-price.open)}.` + (rd.length ? ` It will read: ${rd.join('; ')}.` : '');
+      } catch (e) { console.warn('tableDoorLine', e); return ''; }
+    },
+    // tableStakesLine(T): the bar and the facts this beat reads, in words.
+    tableStakesLine(T) {
+      try {
+        const b = this.tableBar(T);
+        if (!b) return '';
+        const reads = this.tableDoorReads(T.path, T.branch || 'light').filter(d => d.beat === (T.beat | 0) && (T.readsUsed || []).indexOf(d.id) < 0);
+        const facts = reads.map(d => `${d.fact} ${d.have}`);
+        return `THE BAR — ${b.main} ${b.have} of ${b.bar} needed before the last choice.` + (facts.length ? ` The table reads your run: ${facts.join(' · ')}.` : '');
+      } catch (e) { console.warn('tableStakesLine', e); return ''; }
+    },
+    // tableClose: the beats are done. The door closes on its bar: short of
+    // it the door fails (downgrade, never a wipe); at or over it, the last
+    // choice is yours.
+    tableClose() {
+      const T = this.tableState();
+      const b = this.tableBar(T);
+      // CLOSE RECORD: each door the Table closes, with what it read, so a
+      // lost door can be explained afterwards (the run's own receipt).
+      try {
+        if (b) (T.closes = T.closes || []).push({ path: T.path, branch: T.branch || 'light', main: b.main, have: b.have, bar: b.bar, open: (T.opening && T.opening.path === T.path) ? T.opening.open : null, terms: (T.opening && T.opening.path === T.path && T.opening.terms) ? T.opening.terms.map(t => t.fact + ':' + t.have + '=' + t.n).join(' ') : null, day: ((this.state.scholar || {}).day) || 0 });
+      } catch (e) { console.warn('table close record', e); }
+      if (b && b.have < b.bar) {
+        this.tableFail(`${b.fail} (${b.main} ${b.have}, the table wanted ${b.bar})`);
+        return;
+      }
+      this.tableFinals();
+    },
+    // tableSettle: the run ends at the Table. It is WON only when the door
+    // the bearer chose was walked to its end at this sitting; a run that
+    // lost a door and took a smaller one has a complete ending, recorded
+    // as 'downgraded', and is not a win (Steve: "Winning shouldn't be
+    // easy"; TABLE.md law 4: failure downgrades, never wipes).
+    tableSettle(T, rockBottom) {
+      T = T || this.tableState();
+      const lost = ((T.failedDoors || []).length > 0) || !!rockBottom;
+      T.result = rockBottom ? 'rockbottom' : (lost ? 'downgraded' : 'won');
+      T.phase = 'done';
+      try { this.progState().tableWaiting = false; } catch (e) { console.warn('table settle', e); }
+      this.over = true; this.won = !lost;
+      // THE LOWEST WIN (Steve 2026-11-16: "The lowest level win is 'survived
+      // game, but subjugated as a species after a lesser table seat'"): a
+      // door walked to its end from the lesser seat wins the game show and
+      // nothing else. The species is kept, not freed. Recorded as the run's
+      // win tier and said aloud after the door's own ending.
+      if (!lost && !rockBottom) {
+        T.winTier = T.seat === 'full' ? 'full' : 'subjugated';
+        if (T.winTier === 'subjugated') {
+          this.say('◈ SURVIVED — SUBJUGATED. The show is over and humanity is still here. It was priced from a lesser seat, and the price is the species: kept, catalogued, owned. You won the game. You did not win the planet back.');
+          try { if (typeof this.recordLegend === 'function') this.recordLegend({ outcome: 'subjugated', frame: T.path || null }); } catch (e) { console.warn('table subjugated legend', e); }
+        }
+      }
+      // SAD WINNERS (Steve 2026-11-15: "some endings are basically just that
+      // you survived, barely. No winning planet or people back, no
+      // intergalactic standing. Just sad winners of a messed up game."):
+      // rock bottom is that ending. Every door was lost; the village is
+      // alive and holds nothing else. Named and recorded as its own ending
+      // (before this, the wipe recorded it as a death). Still not a win.
+      if (rockBottom) {
+        try { this.state.runEnd = { reason: 'sad-winners', day: ((this.state.scholar || {}).day) || 0 }; } catch (e) { console.warn('table sad winners', e); }
+        this.say('The ring of light goes out. No planet, no people brought home, no standing among the stars. The village is alive. That is all it won.');
+        try { if (typeof this.recordLegend === 'function') this.recordLegend({ outcome: 'sad-winners', frame: T.path || null }); } catch (e) { console.warn('table sad winners legend', e); }
+      }
+      return T.result;
     },
 
     // ============ GROUNDING (humanity) — the two-way cost ============
@@ -901,14 +1173,16 @@
       } catch (e) { return {}; }
     },
 
-    // WIN DAY FLOOR (2026-10-13, Steve): no win before day 90 — hard floor,
-    // engine-enforced in the win check (never in the seat logic). A table
-    // path that resolves early is DEFERRED, not denied: the table waits,
-    // the game continues, the win can land on/after day 90. Every wave must
-    // have had its impact before the win — the floor plus the full seat's
-    // distinct-fought bars enforce it.
+    // WIN DAY FLOOR — LIFTED (Steve 2026-11-16: "if they are strong enough to
+    // win they should be allowed to go early, but the final challenges etc
+    // shouldn't become easier. It should take an incredible build. But we
+    // shouldn't stop them from trying and losing."). The 2026-10-13 day-90
+    // floor is gone: the Table exists as soon as the seat bar holds, and its
+    // doors, bars and prices are exactly what they are on day 90 or 150.
+    // Kept as a function so every caller reads one rule; the deferral below
+    // is now unreachable and kept only for saves made mid-deferral.
     winDayFloorOk() {
-      try { return ((this.state.scholar || {}).day || 0) >= 90; } catch (e) { return false; }
+      return true;
     },
     winDayFloorDefer(T) {
       this.say('◈ THE TABLE WAITS — "Ninety days. We do not price a life half-lived. Come back when the village has seen ninety dawns — the table will still be here."');
@@ -955,7 +1229,11 @@
         // (phase 'done'); a village that delivers and never sits stays
         // under sanctity, as a sitting that never chooses a door does —
         // and the overtime clock still docks the seat while it waits.
-        if (pg && pg.ladderCapstone && !(T && T.phase === 'done')) return true;
+        // EARNED MERCY (2026-11-16): the window opens at delivery only once
+        // the Table is waiting (the seat bar holds). A capstone bought and
+        // delivered on day 15 froze every raid and monster for the rest of
+        // the run; now the war goes on until the village is at the door.
+        if (pg && pg.ladderCapstone && pg.tableWaiting && !(T && T.phase === 'done')) return true;
         if (!pg || !pg.tableDone) return false;
         return !!(T && T.phase && T.phase !== 'done');
       } catch (e) { return false; }
@@ -1374,7 +1652,7 @@
       T.phase = 'paths';
       const paths = this.tableEarnedPaths();
       const earned = paths.filter(p => p.earned);
-      const lines = paths.map(p => `<p><b>${p.earned ? '◈' : '◇'} ${this.escHtml(p.name)}</b> — ${this.escHtml(p.why)}${p.earned && p.strength ? ` <i>(standing: ${p.strength})</i>` : ''}</p>`).join('');
+      const lines = paths.map(p => `<p><b>${p.earned ? '◈' : '◇'} ${this.escHtml(p.name)}</b> — ${this.escHtml(p.why)}${p.earned && p.strength ? ` <i>(standing: ${p.strength})</i>` : ''}${p.earned ? this.escHtml(this.tableDoorLine(p.id)) : ''}</p>`).join('');
       const prompt = `<p>The ring of pale light. The too-many-angled faces. The trillions of eyes.</p>` +
         `<p>${this.escHtml(promptLine || 'Choose your door.')}</p>` + lines;
       const options = earned.map(p => ({ id: 'path:' + p.id, label: `Walk the path of ${p.name}` }));
@@ -1469,6 +1747,22 @@
         branchAbils = rl > 0 ? ab.light : rl < 0 ? ab.dark : [];
       }
       grantList(ab.shared); grantList(branchAbils);
+      // THE TABLE PRICES THE RUN (2026-11-14): the door opens at what the
+      // run earned, said aloud, and names the bar it closes on.
+      // Only the door the bearer CHOSE is priced and barred. A smaller door
+      // taken after a loss is the table's own offer: it resolves on the
+      // path's old rules (its limits and its build stake still fail it).
+      T.readsUsed = []; T.opening = null;
+      if (!(T.failedDoors || []).length) try {
+        const price = this.tablePrice(pathId);
+        T.opening = { path: pathId, open: price.open, terms: price.terms.map(t => ({ fact: t.fact, have: t.have, n: t.n })) };
+        const bar0 = this.tableBar(T);
+        if (bar0) {
+          T.meters[bar0.main] = (T.meters[bar0.main] | 0) + price.open;
+          this.say(`◈ THE TABLE PRICES THE RUN — ${price.line}. You open at ${bar0.main} ${T.meters[bar0.main] | 0}; the table wants ${bar0.bar} before the last choice.`);
+        } else T.opening = null;
+      } catch (e) { console.warn('table price at the door', e); T.opening = null; }
+      else this.say('The smaller door has no bar left to clear. The table has already taken what it wanted from you tonight.');
       const seat = this.tableSeat();
       // The show component: televised in the path's genre.
       this.tableLiveWrap(def.showLive);
@@ -1531,9 +1825,11 @@
       // beat per path reads the ending key — its line names what you are.
       let build = null;
       try { build = this.tableBuildBeat ? this.tableBuildBeat(T) : null; } catch (e) { console.warn('table build line', e); }
+      const stakes = this.tableStakesLine(T);
       const prompt = lines.map(l => `<p>${this.escHtml(l)}</p>`).join('') +
         (build && build.line ? `<p><b>◈ YOUR BUILD</b> — ${this.escHtml(build.line)}</p>` : '') +
-        (beat.meterLine ? `<p><i>${this.escHtml(typeof beat.meterLine === 'function' ? beat.meterLine.call(this, T) : beat.meterLine)}</i></p>` : '');
+        (beat.meterLine ? `<p><i>${this.escHtml(typeof beat.meterLine === 'function' ? beat.meterLine.call(this, T) : beat.meterLine)}</i></p>` : '') +
+        (stakes ? `<p><b>◈ ${this.escHtml(stakes)}</b></p>` : '');
       const chList = this.tableBeatChoices(beat, T);
       const options = chList.map(c => ({ id: 'beat:' + c.id, label: c.label }));
       this.tablePrompt(prompt, options, def.name);
@@ -1548,6 +1844,8 @@
         const b = this.tableBuildBeat ? this.tableBuildBeat(T) : null;
         if (b && b.choices && b.choices.length) list = list.concat(b.choices);
       } catch (e) { console.warn('table build choices', e); }
+      const reads = this._tableReadChoices(T);
+      if (reads.length) list = list.concat(reads);
       return list;
     },
 
@@ -1595,9 +1893,10 @@
       // Trial by combat (feared path): the challenge pauses — the fight is
       // real, on the grid, right now. tbEnd resumes the table.
       if (eff.trial && typeof this.tableTrialByCombat === 'function') { this.tableTrialByCombat(); return; }
+      if (choice.stay) { this.tableRunBeat(); try { this.save(); } catch (e) { console.warn('table save', e); } return; }
       if (eff.goto != null) { T.beat = eff.goto; }
       else T.beat = (T.beat | 0) + 1;
-      if (T.beat >= (def.beats || []).length) { this.tableFinals(); return; }
+      if (T.beat >= (def.beats || []).length) { this.tableClose(); return; }
       this.tableRunBeat();
       try { this.save(); } catch (e) {}
     },
@@ -1620,6 +1919,8 @@
       // (tableScene).
       const failed = T.failedDoors || (T.failedDoors = []);
       if (T.path && failed.indexOf(T.path) < 0) failed.push(T.path);
+      // What the table said, kept for the ending and for telemetry.
+      (T.fails = T.fails || []).push({ path: T.path || null, beat: T.beat | 0, reason: String(reason || '') });
       this.say(`◈ THE TABLE FALTERS — ${reason}. ${(failDef.beat) || 'The ring dims. The faces confer. The offer changes.'}`);
       const remaining = this.tableEarnedPaths().filter(p => p.earned && failed.indexOf(p.id) < 0);
       if (!remaining.length) {
@@ -1642,12 +1943,7 @@
         } else {
           this.say('You take the comfort. It is gentle. It is a trap. It is an ending — the story resolves, which is more than the void offered.');
           if (!this.winDayFloorOk()) { this.winDayFloorDefer(T); return; }
-          T.phase = 'done';
-          // RESOLVED (journey-endgame r13 2026-10-15): the table is gone —
-          // clear the waiting flag so post-win readers (convoTableSitting,
-          // the table opener) don't treat a finished table as still sitting.
-          try { this.progState().tableWaiting = false; } catch (e) {}
-          this.over = true; this.won = true;
+          this.tableSettle(T, true);
           try { this.wipe(); } catch (e) {}
         }
         try { this.save(); } catch (e) {}
@@ -1747,12 +2043,10 @@
       try { this.metaNoteTableChoice && this.metaNoteTableChoice(T.path, fin.id); } catch (e) {}
       s.tableChoices = null;
       if (!this.winDayFloorOk()) { this.winDayFloorDefer(T); return; }
-      T.phase = 'done';
-      // RESOLVED (journey-endgame r13 2026-10-15): the table is gone —
-      // clear the waiting flag so post-win readers (convoTableSitting,
-      // the table opener) don't treat a finished table as still sitting.
-      try { this.progState().tableWaiting = false; } catch (e) {}
-      this.over = true; this.won = true;
+      // RESOLVED: tableSettle clears the waiting flag (post-win readers must
+      // not treat a finished table as still sitting) and records whether
+      // the chosen door was won or a smaller one taken.
+      this.tableSettle(T);
       try { this.wipe(); } catch (e) {}
       try { this.save(); } catch (e) {}
     },
@@ -1793,6 +2087,7 @@
         beloved: 'The most-watched dinner in history, and nobody broadcasts it.',
         witness: 'The judges sit as guests at your table.',
         defiant: 'You paid nothing. They came anyway.',
+        storm: 'Every fire you ever set against another is at the table, and for once nobody is burning.',
         assimilated: 'The ones who absorbed you get absorbed back, through the stomach.',
         relay: 'The switchboard goes silent. You speak in person.',
       };
@@ -1806,6 +2101,16 @@
         const kin = ((m.kin && m.kin.name) || 'them').split(' ')[0];
         lines.push(`${first(m.id)} sees ${kin} across the table, and the dinner stops, and nobody minds.`);
       }
+      // YOUR OWN (keepsakes.js keepsakeTakenKin, 2026-11-14): the people the
+      // bearer's keepsakes belong to come home by name — the thread home,
+      // closed. Only keepsakes whose memory has opened (L1+) speak: an
+      // unopened one never told you whose it was.
+      try {
+        const mine = (typeof this.keepsakeTakenKin === 'function') ? this.keepsakeTakenKin().filter(k => k.level >= 1) : [];
+        for (const k of mine.sort((a, b) => b.bond - a.bond).slice(0, 2)) {
+          lines.push(`And ${k.name}. Your ${k.relation}. You have had the ${k.itemName} against your skin since the Scattering; you put it in their hand, and it is only a thing again. It did its work.`);
+        }
+      } catch (e) { console.warn('[table] hosts keepsake kin', e); }
       if (branch === 'dark') {
         lines.push('THE NEW NETWORK — you take the broadcaster\'s chair. The Taken come home, but the cameras turn around: the galaxy is your audience now, and it eats what humans feed it. You became the thing you killed. You like the view.');
       } else {
@@ -1830,12 +2135,10 @@
       T.final = 'hosts';
       s.tableChoices = null;
       if (!this.winDayFloorOk()) { this.winDayFloorDefer(T); return; }
-      T.phase = 'done';
-      // RESOLVED (journey-endgame r13 2026-10-15): the table is gone —
-      // clear the waiting flag so post-win readers (convoTableSitting,
-      // the table opener) don't treat a finished table as still sitting.
-      try { this.progState().tableWaiting = false; } catch (e) {}
-      this.over = true; this.won = true;
+      // RESOLVED: tableSettle clears the waiting flag (post-win readers must
+      // not treat a finished table as still sitting) and records whether
+      // the chosen door was won or a smaller one taken.
+      this.tableSettle(T);
       try { this.wipe(); } catch (e) { console.warn('hosts wipe', e); }
       try { this.save(); } catch (e) { console.warn('hosts save', e); }
     },
@@ -1859,12 +2162,10 @@
       const s = this.state.scholar;
       s.tableChoices = null;
       if (!this.winDayFloorOk()) { this.winDayFloorDefer(T); return; }
-      T.phase = 'done';
-      // RESOLVED (journey-endgame r13 2026-10-15): the table is gone —
-      // clear the waiting flag so post-win readers (convoTableSitting,
-      // the table opener) don't treat a finished table as still sitting.
-      try { this.progState().tableWaiting = false; } catch (e) {}
-      this.over = true; this.won = true;
+      // RESOLVED: tableSettle clears the waiting flag (post-win readers must
+      // not treat a finished table as still sitting) and records whether
+      // the chosen door was won or a smaller one taken.
+      this.tableSettle(T);
       try { this.wipe(); } catch (e) {}
       try { this.save(); } catch (e) {}
     },
@@ -2109,6 +2410,7 @@
             witness: `◈ ${me} walks out of the light alone, which is how ${pro} walked in — with every charge read aloud and answered, the ledger closed and clean. The village endures, and the record stands: what was hidden is hidden no more.`,
             assimilated: `◈ ${me} does not walk out of the light — ${pro} went inside carrying the truth, and the light, unsteadily, has begun to carry it back. The village endures, with a Trojan horse in the walls of heaven.`,
             defiant: `◈ ${me} walks out of the light alone, which is how ${pro} walked in — and keeps walking, because ${pro} paid every price and said no twice. The village endures, poorer, unowned, free: the long shot of small figures leaving the light is the highest-rated thing the galaxy ever saw.`,
+            storm: `◈ ${me} walks out of the light alone, which is how ${pro} walked in — and behind ${proObj} the region is smoke and new green, ungoverned by anyone who ever wanted to govern it. The village endures, at the eye of a storm it made and kept.`,
             relay: `◈ ${me} reached into the light and the light reached back — person and machine, two caretakers, holding the channel open between them both ways. The village endures, and the conversation does not end.`,
           };
           this.say(winCodas[T.path] || `◈ ${me} walks out of the light alone, which is how ${pro} walked in. The village endures. That was always the story.`);
@@ -2140,7 +2442,7 @@
         const T = this.tableState();
         const themes = {
           feared: 'threat-display', beloved: 'broadcast-studio', witness: 'case-file',
-          indispensable: 'treaty-desk', assimilated: 'clearance', defiant: 'static', relay: 'dialogue',
+          indispensable: 'treaty-desk', assimilated: 'clearance', defiant: 'static', relay: 'dialogue', storm: 'storm-map',
         };
         const theme = {
           key: themes[T.path] || 'none',

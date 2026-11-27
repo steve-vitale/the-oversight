@@ -6,6 +6,11 @@
 // commitment after aimed override, narration fields read the commit chore,
 // and a failing control (align stripped) restores materialize≠commit.
 //
+// 2026-11-14 (decision core): the scorer now picks among every candidate
+// by utility, so the fixture no longer pins which candidate wins. It checks
+// the invariant itself — whatever is committed is what the live objective
+// does — over many picks, plus the gear_hold case with gear means removed.
+//
 // Usage: node scripts/test-dawn-materialize-honesty.js
 // Exit 0 = pass, 1 = fail, 2 = setup skip. No repo writes.
 'use strict';
@@ -98,6 +103,29 @@ function prepConflict(Game) {
   return { v, hx, hy, vid };
 }
 
+// What live objective a commitment must materialize as (the honesty map).
+// 2026-11-14: the dawn is one utility scorer with a weighted top-3 pick, so
+// the fixture no longer forces ONE override; every pick — whichever candidate
+// wins — must act out its own commitment. This map is the invariant.
+function expectedKind(commit) {
+  if (!commit) return null;
+  const t = commit.assignTask || commit.dutyTask || null;
+  if (commit.winPlanAction === 'gear_hold' || commit.winPlanAction === 'veteran_guard' ||
+      commit.winPlanAction === 'party_wait' || commit.winPlanAction === 'gear_up') return 'HAVEN_CHORE';
+  if (commit.kind === 'EXPEDITION') return 'EXPEDITION';
+  if (commit.vbrainSrc === 'garden_keeper') return 'HAVEN_CHORE';
+  if (commit.kind === 'DUTY' || commit.kind === 'ASSIGN') {
+    if (t === 'forage' || t === 'wood' || t === 'stone' || t === 'deadfall' || t === 'fish') return 'FORAGE';
+    if (t === 'water') return 'WATER';
+    if (t === 'hunt') return 'HUNT';
+    if (t === 'scout' || t === 'patrol') return 'EXPLORE';
+    return 'HAVEN_CHORE';
+  }
+  if (commit.kind === 'PROPOSE_BOND') return commit.bondAct === 'propose' ? 'VISIT' : 'HAVEN_CHORE';
+  if (commit.kind === 'RAISE_LINK') return 'HAVEN_CHORE';
+  return commit.kind;
+}
+
 function livePick(Game, vid, hx, hy) {
   Game.vbrainDisableExtras = false;
   const o = Game.objOf(vid);
@@ -116,6 +144,7 @@ function livePick(Game, vid, hx, hy) {
     indoor: !!o.indoor,
     chore: o.chore || null,
     commitKind: commit ? commit.kind : null,
+    expected: expectedKind(commit),
     winPlanAction: commit ? commit.winPlanAction : null,
     override: log ? (log.override || null) : null,
     corePick: log ? (log.corePick || null) : null,
@@ -136,17 +165,45 @@ function livePick(Game, vid, hx, hy) {
   const prep = prepConflict(Game);
   if (!prep) { out({ skip: 'no living villagers' }); process.exit(2); }
   const { hx, hy, vid } = prep;
+  // No means to gear up with (bare woodpile, empty stash, empty armory): the
+  // gear-stage plan-holder's candidate is the gear_hold, not GEAR_UP.
+  try {
+    Game.state.village.wood = 0;
+    const p = Game.getPerson(vid); if (p) p.stashed = [];
+    const st = Game.stashState ? Game.stashState() : null; if (st) st.weapons = [];
+  } catch (e) { fail('fixture: could not strip gear means', { err: String(e && e.message || e) }); }
 
-  // --- Honest path: materialize === commit on the conflict fixture ---
-  const honest = livePick(Game, vid, hx, hy);
-  if (!honest.override) {
-    fail('fixture did not fire aimed override', { honest });
+  // --- Honest path: on EVERY pick the live objective acts out the commitment ---
+  const PICKS = 60;
+  const seen = {};
+  let aimed = 0, honest = null;
+  const day0 = (Game.state.scholar || {}).day || 0;
+  for (let i = 0; i < PICKS; i++) {
+    Game.state.scholar.day = day0 + i;
+    forceWinPlanGear(Game, vid);
+    const r = livePick(Game, vid, hx, hy);
+    if (!r.commitKind) fail('pick left no commitment', { i, r });
+    if (r.expected !== r.materialize) fail('materialize≠commit', { i, r });
+    if (r.override) aimed++;
+    seen[r.logPick + (r.winPlanAction ? ':' + r.winPlanAction : '')] = (seen[r.logPick + (r.winPlanAction ? ':' + r.winPlanAction : '')] || 0) + 1;
+    if (r.winPlanAction === 'gear_hold') honest = r; // loop ends holding the last gear_hold commit below
   }
-  if (honest.commitKind !== honest.materialize) {
-    fail('materialize≠commit on conflict fixture', { honest });
-  }
-  if (honest.winPlanAction !== 'gear_hold' || honest.commitKind !== 'HAVEN_CHORE') {
-    fail('expected gear_hold → HAVEN_CHORE commit', { honest });
+  if (!aimed) fail('fixture never fired an aimed (non-objective-kind) pick', { seen });
+  if (!honest) fail('gear-stage plan-holder with no means never chose the gear hold in ' + PICKS + ' picks', { seen });
+  // Re-pick until the live commit is the gear hold again (the control below
+  // reads the commit), bounded.
+  let guard = 0;
+  let cur = null;
+  do {
+    Game.state.scholar.day = day0 + PICKS + guard;
+    forceWinPlanGear(Game, vid);
+    cur = livePick(Game, vid, hx, hy);
+    guard++;
+  } while (cur.winPlanAction !== 'gear_hold' && guard < 80);
+  if (cur.winPlanAction !== 'gear_hold') fail('could not land a gear_hold commit for the control', { seen, guard });
+  honest = cur;
+  if (honest.commitKind !== 'HAVEN_CHORE' || honest.materialize !== 'HAVEN_CHORE') {
+    fail('expected gear_hold → HAVEN_CHORE commit and objective', { honest });
   }
   if (!honest.indoor || honest.purpose !== 'chore') {
     fail('narration fields must read commit chore hold', { honest });
@@ -154,7 +211,6 @@ function livePick(Game, vid, hx, hy) {
   if (honest.chore !== 'repair') {
     fail('gear_hold commit chore should be repair', { honest });
   }
-  // Core lottery may still disagree — that is intentional stream stability.
   if (!honest.corePick) fail('corePick missing from log', { honest });
 
   // Agency still honors the commit hold.

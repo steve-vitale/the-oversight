@@ -37,6 +37,13 @@
       "fleeAt": 0,
       "preTurnHooks": []
     },
+    "sweeps_week": {
+      "fleeAt": 0.25,
+      "notes": "Regional wave 1 (south_asia_monsoon, lane D 2026-11-14): it hunts what isn't watching. packTactics focusIsolated, party-gated: in a group of 3+, it picks the straggler 3+ tiles from the rest.",
+      "preTurnHooks": [
+        "packTactics"
+      ]
+    },
     "heckler": {
       "fleeAt": 0.3,
       "notes": "Renamed from hype_horn; the old hornIs crowd-deflate branch was dead code; removed 2026-10-08. Pack tactics (party-aware 2026-10-10): the set piles onto one target.",

@@ -1344,7 +1344,10 @@
       } catch (e) { _fsMorale = null; }
       if (_fsMorale && _fsMorale.curve && _fsMorale.curve.fleeLine != null) {
         // Blend: keep situational hold math, anchor the floor on the shared curve.
-        vBreak = clamp((vBreak + _fsMorale.curve.fleeLine) / 2, 0.15, 0.6);
+        // The shared curve can make a fighter more careful, never less: the
+        // blend only raises the break point (see fighterState SURVIVAL FLOOR).
+        var _rawLine = _fsMorale.curve.rawLine != null ? _fsMorale.curve.rawLine : _fsMorale.curve.fleeLine;
+        vBreak = clamp(Math.max(vBreak, (vBreak + _rawLine) / 2), 0.15, 0.6);
       }
       var holdBonus = 0;
       if (wb > 0) holdBonus += 0.08;                        // armed: trust the gear
@@ -3080,7 +3083,7 @@
               }
             } catch (e) {}
             var _runH = _fsH && this.fighterShouldFlee
-              ? this.fighterShouldFlee(_fsH, { hopeless: true, winning: false, hpFrac: _hpFracH })
+              ? this.fighterShouldFlee(_fsH, { hopeless: true, certain: true, winning: false, hpFrac: _hpFracH })
               : true;
             if (_runH) {
               rec.outcome = 'vFlee'; rec.fleeHopeless = true; rec.fleeHpFrac = _hpFracH;
@@ -3289,8 +3292,15 @@
         // a kill is fight_won, a fight walked away from (fled, driven off,
         // evaded) is fight_survived.
         if (vid && vid !== 'player' && this.creditDeed) {
+          // A deed can heal on the spot (hearth keepsake: +3 after a fight
+          // lived through). The fight's wounds settle later against the
+          // sealed start health, so carry that heal into the seal below
+          // instead of letting it read as a stale settlement.
+          var _hv = this.state.village || {}, _hBefore = (_hv.health || {})[vid];
           if (rec.outcome === 'vKill') this.creditDeed(vid, 'fight_won');
           else if (rec.outcome === 'vFlee' || rec.outcome === 'mFlee' || rec.outcome === 'evade') this.creditDeed(vid, 'fight_survived');
+          var _hAfter = (_hv.health || {})[vid];
+          if (_hBefore !== undefined && _hAfter !== undefined && _hAfter > _hBefore) rec.deedHeal = _hAfter - _hBefore;
         }
         // SYNERGY (2026-11-05): a fight won with an ability in play teaches
         // more — the deed for the win, the bonus for the ability that fired.
@@ -3470,8 +3480,9 @@
       // fights (finishLogField filters by wave). Record-only; the returned
       // record is unchanged.
       try { if (_flOn && this.finishLogField) this.finishLogField(rec, { vid: vid, mdef: mdef, wave: wave, vHpStart: vHpStart, vHpMax: vHpMax, wb: wb, varmor: varmor, vAbs: vAbs }); } catch (e) { console.warn('[finishLog] field', e); }
+      var _deedHeal = rec.deedHeal || 0;
       var _sealEntries = [[vid, rec.vTaken,
-        vid !== 'player' && vid !== this.villagerId ? { start: vHpStart, end: rec.vHpLeft } : null]];
+        vid !== 'player' && vid !== this.villagerId ? { start: vHpStart + _deedHeal, end: rec.vHpLeft > 0 ? Math.min(Math.max(vHpMax, vHpStart + _deedHeal), rec.vHpLeft + _deedHeal) : rec.vHpLeft } : null]];
       if (allySettles) _sealEntries.push([allyVid, allyTaken, { start: allyEntryHp, end: Math.max(0, allyHp) }]);
       if (ally2Settles) _sealEntries.push([ally2Vid, ally2Taken, { start: ally2EntryHp, end: Math.max(0, ally2Hp) }]);
       if (ally3Settles) _sealEntries.push([ally3Vid, ally3Taken, { start: ally3EntryHp, end: Math.max(0, ally3Hp) }]);

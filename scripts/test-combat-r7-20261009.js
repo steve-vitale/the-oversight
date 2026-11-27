@@ -175,7 +175,7 @@ function synthBetrayal(Game, vid) {
   // T7. tbEnd RESULT-STRING CENSUS: every string ever passed to tbEnd must be
   // handled (won/lost/fled/routed + betrayal trio) or end cleanly (calmed).
   {
-    const files = ['game.js', 'party.js', 'encounters.js', 'abilityActions.js', 'app.js', 'debug-scenarios.js'];
+    const files = ['text.js', 'game.js', 'party.js', 'encounters.js', 'abilityActions.js', 'app.js', 'debug-scenarios.js'];
     const found = new Set();
     for (const fn of files) {
       const src = fs.readFileSync(path.join(H.ROOT, 'src/js', fn), 'utf8');

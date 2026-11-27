@@ -5,6 +5,8 @@
 //   - finaleCampaignPlace(titanId)
 //   - titanEntryGate(titanId)
 //   - finaleCampaign() / finaleReinforce() / finaleNodeReady()
+//   - finaleFloors() -> {start, node, heart}: the march's floors, sized to the army it started with
+//   - finaleCampaignRestore() -> respawns the current march node's world piece when it is missing (dawn)
 //   - fiFinaleHeart(game, m) (MonsterBehaviorHooks — wraps sigW5 fiFinale)
 //   - tbFiRedPen() / tbFiLeakedScript() / tbFiBadNote() (crew-spoil buttons)
 //   - finaleCampaignButtons() (heart-fight combat buttons)
@@ -12,10 +14,10 @@
 //   - _finaleTest (test hooks)
 // rules:
 //   - campaign_is_a_march: three nodes in order; the opening refuses until the crew is cleared, the heart until the opening is cleared. (code: titanEntryGate)
-//   - twenty_blades: the march starts at 20 allied blades — the largest army in the game. (code: finale-campaign.js)
+//   - twenty_blades: the march starts at up to 20 allied blades — the largest army in the game, sized to the fighters the region could field (roads.js titanNeed, Steve 2026-11-19). (code: finale-campaign.js)
 //   - dead_stay_dead: allies slain in a node leave the muster; the next node marches with survivors. (code: finaleResolveNode)
 //   - camp_between: the coalition camps between nodes — player heals 50% of missing, allies 25%. Said aloud. (code: finaleInterlude)
-//   - heart_floor: the heart demands 10 surviving blades; below that, re-muster (finaleReinforce) at trust cost. (code: titanEntryGate)
+//   - heart_floor: the heart demands half the starting army (at most 10); a node re-face a quarter (at most 5); below that, re-muster (finaleReinforce) at trust cost. (code: titanEntryGate, heartFloor, nodeFloor)
 //   - encore_costs: the encore's sacrifice takes items only — memories no longer satisfy it. (code: tbFiSacrifice wrap)
 //   - spoils_are_earned: the crew's tools (Red Pen, Leaked Script, Bad Note) are one-shot buttons in the heart only. (code: finaleCampaignButtons)
 //   - part_two_is_different: bloodied (<50%) starts part two — sky-fall zones, the credits, faster growth, the encore. Never the same fight twice. (code: fiFinaleHeart)
@@ -49,16 +51,40 @@
     try { return (titanSt().musters || {})[tid || 'finale'] || null; } catch (e) { return null; }
   }
 
+  // survivors(tid): every blade still marching: allied faces AND Haven's own
+  // committed (endgame-reach 2026-11-14). titanMusterReady has counted
+  // Haven's blades since 2026-10-13 ("HAVEN COUNTS") and the Network's march
+  // counts them; the finale's node floor (5) and heart floor (10) still
+  // counted allied faces only, so a march of 8 allies and 3 of Haven's own
+  // was refused at the heart as "8 blades".
   function survivors(tid) {
     var m = muster(tid);
-    return m ? (m.allies || []).length : 0;
+    if (!m) return 0;
+    var n = (m.allies || []).length;
+    try { if (Game.titanHavenBlades) n += Game.titanHavenBlades(m).length; } catch (e) { console.warn('campaign survivors: haven blades', e); }
+    return n;
   }
 
+  // The march's floors scale with the army it started with (Steve
+  // 2026-11-19, "Yes do 1, 2, and 3": the army is sized to the world). The
+  // heart asks half the starting army (never more than heartMinSurvivors);
+  // a node re-face asks a quarter (never more than 5, never under 2).
+  function startNeed() {
+    var c = finaleCampaign();
+    if (c.startNeed > 0) return c.startNeed;
+    try { if (typeof Game.titanNeed === 'function') return Game.titanNeed('finale') || 20; } catch (e) { console.warn('finale start need', e); }
+    return 20;
+  }
   function heartFloor() {
+    var cap = 10;
     try {
       var def = Game.titanDef ? Game.titanDef('finale') : null;
-      return (def && def.campaign && def.campaign.heartMinSurvivors) || 10;
-    } catch (e) { return 10; }
+      cap = (def && def.campaign && def.campaign.heartMinSurvivors) || 10;
+    } catch (e) { console.warn('finale heart floor', e); }
+    return Math.max(2, Math.min(cap, Math.ceil(startNeed() / 2)));
+  }
+  function nodeFloor() {
+    return Math.max(2, Math.min(5, Math.ceil(startNeed() / 4)));
   }
 
   // ---------- placement: the march, not a lair ----------
@@ -69,12 +95,25 @@
       if (!site) { console.warn('finale placement: no free map tile'); return null; }
       var tx = site.x, ty = site.y;
       var c = finaleCampaign();
-      c.started = false; c.crew = false; c.opening = false;
+      c.started = false; c.crew = false; c.opening = false; delete c.startNeed;
       var mon = Game.spawnWorldMonster({ id: 'finale_crew' }, tx, ty, { titan: true });
-      Game.say('📺 Scouts found the broadcast tower — tile ' + tx + ',' + ty + '. THE FINALE does not arrive alone: first, its crew. THE COMMERCIAL BREAK (node 1 of 3). Kill the production staff and the finale airs without a safety net — no one left to call "cut." The march needs 20 allied blades. Sound the call.');
+      Game.say('📺 Scouts found the broadcast tower — tile ' + tx + ',' + ty + '. THE FINALE does not arrive alone: first, its crew. THE COMMERCIAL BREAK (node 1 of 3). Kill the production staff and the finale airs without a safety net — no one left to call "cut." The march needs ' + ((typeof Game.titanNeed === 'function' ? Game.titanNeed('finale') : null) || 20) + ' allied blades, and ' + Game.finaleFloors().heart + ' of them must still stand at the heart. Sound the call.');
       try { if (Game.recordMoment) Game.recordMoment('The finale campaign begins: the commercial break located.'); } catch (e) {}
       return mon;
     } catch (e) { return null; }
+  }
+
+  // finaleCampaignRestore(): put back the campaign node the march faces next
+  // when nothing of the finale stands in the world (titans.js
+  // titanRestoreAbsent). The campaign's own progress picks the node; nothing
+  // about the march is reset.
+  function finaleCampaignRestore() {
+    var c = finaleCampaign();
+    if (c.done) return null;
+    var mid = !c.crew ? 'finale_crew' : !c.opening ? 'finale_opening' : 'finale';
+    var site = Game.titanPlacementTile(!c.crew ? 3 : !c.opening ? 5 : 7);
+    if (!site) { console.warn('finale restore: no free map tile', mid); return null; }
+    return Game.spawnWorldMonster({ id: mid }, site.x, site.y, { titan: true });
   }
 
   // ---------- entry gate: the march has its own arithmetic ----------
@@ -100,7 +139,7 @@
   // A campaign node (re-)face needs a fieldable force. The first face needs
   // the full 20 (titanMusterReady); re-faces march with survivors, floor 5.
   function finaleNodeReady() {
-    return survivors() >= 5;
+    return survivors() >= nodeFloor();
   }
 
   // Re-muster: sound the call again. Villages are reluctant the second time
@@ -199,9 +238,20 @@
   }
 
   function finaleCrewSetup() {
-    // the trio: the break itself + the spoiler + the network note
-    injectMonster('spoiler');
-    injectMonster('network_note');
+    // the trio: the break itself + the spoiler + the network note. A
+    // re-faced crew brings only who survived the last assault, at the HP
+    // they kept (endgame-reach 2026-11-14: the dead stay dead on both
+    // sides; the break itself carries its wounds on its world monster).
+    var cw = finaleCampaign().crewWounds;
+    if (cw) {
+      cw.forEach(function (e) {
+        var ef = injectMonster(e.id);
+        if (ef && e.hp != null && e.hp < ef.hp) ef.hp = Math.max(1, e.hp);
+      });
+    } else {
+      injectMonster('spoiler');
+      injectMonster('network_note');
+    }
     try { if (Game.titanInjectAllies) Game.titanInjectAllies('finale'); } catch (e) {}
     markFight('finale_crew');
     Game.say('📺 THE COMMERCIAL BREAK — node 1 of 3. The venue itself fights, and it brought the SPOILER and the NETWORK NOTE. Kill the production staff: their tools become yours in the heart.');
@@ -239,7 +289,7 @@
           // first face: the full muster gate
           if (!Game.titanMusterReady('finale')) {
             var def0 = Game.titanDef ? Game.titanDef('finale') : null;
-            var need0 = (def0 && def0.minAllies) || 20;
+            var need0 = (typeof Game.titanNeed === 'function' ? Game.titanNeed('finale') : null) || (def0 && def0.minAllies) || 20;
             var have0 = 0;
             try { have0 = ((titanSt().musters || {}).finale || { allies: [] }).allies.length; } catch (e) {}
             // REFUSAL SPAM (journey-crisis r253 2026-11-19, r233 class):
@@ -258,8 +308,10 @@
             return null;
           }
           c0.started = true;
+          // The army it started with sets the march's floors.
+          try { c0.startNeed = (typeof Game.titanNeed === 'function' ? Game.titanNeed('finale') : 0) || 20; } catch (e) { console.warn('finale start need stamp', e); }
         } else if (!finaleNodeReady()) {
-          Game.say('⛔ The march cannot field a force — ' + survivors() + ' blades left, need 5. Sound the call again (finaleReinforce) if anyone still answers.');
+          Game.say('⛔ The march cannot field a force — ' + survivors() + ' blades left, need ' + nodeFloor() + '. Sound the call again (finaleReinforce) if anyone still answers.');
           return null;
         }
       }
@@ -270,7 +322,7 @@
           return null;
         }
         if (!finaleNodeReady()) {
-          Game.say('⛔ The march cannot field a force — ' + survivors() + ' blades left, need 5. Sound the call again (finaleReinforce) if anyone still answers.');
+          Game.say('⛔ The march cannot field a force — ' + survivors() + ' blades left, need ' + nodeFloor() + '. Sound the call again (finaleReinforce) if anyone still answers.');
           return null;
         }
       }
@@ -414,6 +466,7 @@
       // defeat/flee: the campaign pauses. The muster HOLDS (the coalition
       // licks its wounds — it does not disband from one lost node), the
       // node stays to be re-faced. The dead stay dead.
+      if (node === 'finale_crew' && snap.crewLeft) c.crewWounds = snap.crewLeft;
       Game.say('💀 The node holds. The coalition falls back in good order — the muster holds, the dead stay dead. (' + survivors() + ' blades. Re-face the node when ready, or reinforce.)');
       try { if (Game.recordMoment) Game.recordMoment('The finale campaign pauses at ' + node + '.'); } catch (e) {}
     }
@@ -433,9 +486,13 @@
             allies: this.tbfight.fighters.filter(function (f) { return f.kind === 'ally'; })
               // injected ally fighters carry their id as villagerId (titanInjectAllies), not vid
               .map(function (f) { return { key: f.key, name: f.name, villageId: f.villageId, vid: f.vid || f.villagerId, alive: !!f.alive }; }),
+            // the crew that is still standing (finaleCrewSetup re-faces them)
+            crewLeft: this.tbfight.fighters
+              .filter(function (f) { var id = (f.mdef || {}).id || f.monsterId; return f.kind === 'monster' && id !== 'finale_crew' && f.alive && (f.hp || 0) > 0; })
+              .map(function (f) { return { id: (f.mdef || {}).id || f.monsterId, hp: Math.round(f.hp) }; }),
           };
         }
-      } catch (e) {}
+      } catch (e) { console.warn('finale snap', e); }
       var r = orig.apply(this, arguments);
       try {
         if (snap) {
@@ -728,12 +785,17 @@
       Game.sigW5WireCombat = wireWrapped;
     }
 
-    // the wave pool never contains campaign nodes — they arrive by march only
+    // the wave pool never contains campaign nodes — they arrive by march only.
+    // WAVE 6 (2026-11-15): a campaign kind marked wildFromWave also walks the
+    // map once that wave is unlocked (the network's masts and limbs, wave 6's
+    // heralds). The march still places its own nodes; a wild one is not a node.
     if (Game.monsterWavePool && !Game.monsterWavePool.__finaleWrapped) {
       var origPool = Game.monsterWavePool;
       var poolWrapped = function () {
         var pool = origPool.apply(this, arguments);
-        return pool.filter(function (m) { return !m.campaignOnly; });
+        var uw = 1;
+        try { uw = this.unlockedWave ? this.unlockedWave() : 1; } catch (e) { uw = 1; }
+        return pool.filter(function (m) { return !m.campaignOnly || ((m.wildFromWave | 0) > 0 && uw >= (m.wildFromWave | 0)); });
       };
       poolWrapped.__finaleWrapped = true;
       Game.monsterWavePool = poolWrapped;
@@ -747,10 +809,12 @@
 
   Object.assign(Game, {
     finaleCampaignPlace: finaleCampaignPlace,
+    finaleCampaignRestore: finaleCampaignRestore,
     titanEntryGate: titanEntryGate,
     finaleCampaign: finaleCampaign,
     finaleReinforce: finaleReinforce,
     finaleNodeReady: finaleNodeReady,
+    finaleFloors: function () { return { start: startNeed(), node: nodeFloor(), heart: heartFloor() }; },
   });
   // THE NETWORK (2026-10-14) marches by the same rules on its own muster.
   Game.campaignGrieve = finaleGrieve;

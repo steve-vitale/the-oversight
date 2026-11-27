@@ -142,7 +142,9 @@ const counterOf = (Game, id) => {
     const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     ok('deadcode: index.html loads waveLedger.js', html.includes('src/js/waveLedger.js'));
     ok('deadcode: waves 3-5 deliberately counter-less',
-      mons.filter(m => (m.wave || 1) >= 3 && m.counter).length === 0);
+      // Bounded to 3-5 as labelled: wave-6 Network structures carry their
+      // own authored counters (network_tower / network_limb).
+      mons.filter(m => (m.wave || 1) >= 3 && (m.wave || 1) <= 5 && m.counter).length === 0);
   }
 
   // ---------- 1. EXPLOIT: ledger farming is bounded ----------

@@ -1,3 +1,4 @@
+// DESIGN CHANGE ON PURPOSE (Steve 2026-11-17: "It's based on the build synergy, not any waves."): the live gate is the build (class + payoff + kit + 2 path synergies, no floor, deeds off). This test proves the deed-gated mode, still a data switch (godpaths.json rules.capstone.deedGates), so it loads with K.withDeedGates. The live gate is proven in test-ascension-final-power.js.
 "use strict";
 const path = require("path"),
   ri = process.argv.indexOf("--root"),
@@ -18,7 +19,7 @@ const K = require(path.join(root, "scripts/godpath/lib")),
       return saves.size;
     },
   };
-  const G = await K.load({ seed: Number(process.env.SEED || 7) }),
+  const G = K.withDeedGates(await K.load({ seed: Number(process.env.SEED || 7) })),
     GH = globalThis.Scattering.Godhood,
     god = GH.byId("market_god");
   let s, v, npc, vis;

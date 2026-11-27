@@ -17,8 +17,15 @@ fi
 
 MSG="$1"
 shift
-if [ "${1:-}" = "--" ]; then shift; fi
-PATHS=("$@")
+if [ "${1:-}" = "--paths-file" ]; then
+  # NUL-delimited paths avoid Windows' command-line length limit on a merge.
+  mapfile -d '' -t PATHS < "$2"
+  shift 2
+  if [ "$#" -ne 0 ]; then echo "ERROR: extra arguments after --paths-file"; exit 1; fi
+else
+  if [ "${1:-}" = "--" ]; then shift; fi
+  PATHS=("$@")
+fi
 
 if [ ${#PATHS[@]} -eq 0 ]; then
   echo "ERROR: no paths specified. Use: safe-commit.sh \"msg\" -- path/..."
@@ -29,24 +36,68 @@ do_commit() {
 # Build on a private index from current HEAD (per-attempt, so a retry
 # never reuses a flap-damaged index file)
 IDX="/tmp/idx-safecommit-$$-$ATTEMPT"
+REAL_INDEX=$(git rev-parse --git-path index)
 export GIT_INDEX_FILE="$IDX"
 BASE=$(git rev-parse HEAD)
+# Preserve a real in-progress merge's ancestry. Never silently flatten it.
+PARENTS=(-p "$BASE")
+MERGE_FILE=$(git rev-parse --git-path MERGE_HEAD)
+MERGE_PARENTS=()
+if [ -f "$MERGE_FILE" ]; then
+  if [ -n "$(GIT_INDEX_FILE="$REAL_INDEX" git ls-files -u)" ]; then
+    echo "ERROR: resolve and stage every merge conflict before safe-commit"
+    exit 1
+  fi
+  while IFS= read -r parent; do
+    git cat-file -e "$parent^{commit}"
+    MERGE_PARENTS+=("$parent")
+    PARENTS+=(-p "$parent")
+  done < "$MERGE_FILE"
+fi
 git read-tree "$BASE"
+
+# Read metadata once: large reconciliations otherwise fork Git per path just
+# to rediscover the same modes and sparse entries.
+declare -A BASE_MODES=() INDEX_MODES=() INDEX_HASHES=() SKIP_FILES=()
+git ls-tree -rz "$BASE" > "$IDX.base-modes"
+while IFS= read -r -d '' row; do
+  meta=${row%%$'\t'*}; entry=${row#*$'\t'}
+  read -r mode type hash <<< "$meta"
+  BASE_MODES["$entry"]="$mode"
+done < "$IDX.base-modes"
+GIT_INDEX_FILE="$REAL_INDEX" git ls-files -s -z > "$IDX.real-entries"
+while IFS= read -r -d '' row; do
+  meta=${row%%$'\t'*}; entry=${row#*$'\t'}
+  read -r mode hash stage <<< "$meta"
+  INDEX_MODES["$entry"]="$mode"; INDEX_HASHES["$entry"]="$hash"
+done < "$IDX.real-entries"
+GIT_INDEX_FILE="$REAL_INDEX" git ls-files -v -z > "$IDX.sparse-entries"
+while IFS= read -r -d '' row; do
+  if [[ "$row" = 'S '* ]]; then SKIP_FILES["${row:2}"]=1; fi
+done < "$IDX.sparse-entries"
 
 # Stage exactly the specified paths from worktree
 for p in "${PATHS[@]}"; do
   if [ -e "$p" ]; then
     HASH=$(git hash-object -w "$p")
+    MODE=${BASE_MODES[$p]:-${INDEX_MODES[$p]:-100644}}
     # Check if file is tracked (has blob in HEAD) or new
-    if git cat-file -e "$BASE:$p" 2>/dev/null; then
-      git update-index --cacheinfo "100644,$HASH,$p"
+    if [ -n "${BASE_MODES[$p]:-}" ]; then
+      git update-index --cacheinfo "$MODE,$HASH,$p"
     else
-      git update-index --add --cacheinfo "100644,$HASH,$p"
+      git update-index --add --cacheinfo "$MODE,$HASH,$p"
     fi
   else
+    # A sparse incoming merge entry is intentionally absent from disk. Keep
+    # its reviewed blob/mode from the real index; absence is not a deletion.
+    if [ -n "${SKIP_FILES[$p]:-}" ]; then
+      MODE=${INDEX_MODES[$p]}; HASH=${INDEX_HASHES[$p]}
+      git update-index --add --cacheinfo "$MODE,$HASH,$p"
+      continue
+    fi
     # Path deleted from the worktree but tracked in HEAD: stage the deletion
     # (#762: kill-commits came out empty because deletions were never staged).
-    if git cat-file -e "$BASE:$p" 2>/dev/null; then
+    if [ -n "${BASE_MODES[$p]:-}" ]; then
       git update-index --force-remove "$p"
     else
       echo "WARNING: $p does not exist and is not tracked, skipping"
@@ -77,7 +128,7 @@ fi
 
 # Commit and update
 TREE=$(git write-tree)
-NEW_SHA=$(git commit-tree "$TREE" -p "$BASE" -m "$MSG")
+NEW_SHA=$(git commit-tree "$TREE" "${PARENTS[@]}" -m "$MSG")
 git update-ref refs/heads/$(git branch --show-current) "$NEW_SHA" "$BASE"
 rm -f "$IDX"
 

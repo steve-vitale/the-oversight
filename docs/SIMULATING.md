@@ -187,13 +187,32 @@ viability. The shared real-menu proof runs in both quick and full checks.
 
 | Policy | Use it for |
 |---|---|
-| **`capable`** | **Default for lever work.** Flees for real, uses abilities, scores choices (no "always option 0"), takes the Table seat at day 90+, holds conversations, climbs the scale ladder |
-| `competent` | Legacy baseline. Can't flee, never uses abilities, never answers the Table. Use only to compare against old evidence |
+| **`capable`** | **Default for lever work.** Flees for real, uses combat abilities and signature counters, scores choices (no "always option 0"), reads the Table's screen and takes the seat, holds conversations, climbs the scale ladder |
+| **`reference`** | capable plus one stated rule for every player-facing system capable never touches: answers every beat before it times out, hunts, fishes, preserves, experiments before identifying, reads books, uses consumables and quiet abilities, Study/Talk/Rally/War Cry, parties, titans, trade, the seat-taker. Use it when a lever needs a player who uses the whole game. Rules: `scripts/policies/reference.js` header |
+| `competent` | The plain baseline. Strikes the nearest thing, uses combat abilities by a simple press table, answers the Table plainly, cannot flee through the edge. Since 2026-11-14 it also does the favors it is asked and wears what it finds (`competent-baseline.js`); the untouched object is `competent-legacy` for old evidence |
 | `winseek`, `leadcourt`, `socialite`, `kind`, `oraclev2`… | Niche behaviours (see `scripts/policies/README.md`). Note: `kind` currently behaves like `competent` |
 | `zero`, `mvc`, `leader` | Do-nothing baselines |
 
 Policies draw randomness from their own seeded stream
 (`global.__policyRandom`), so changing a bot doesn't change the game's luck.
+
+## Coverage: does the bot use the whole game?
+
+`scripts/coverage-surface.js` runs policies over seeds and lists, per
+player-facing system (beats, food, knowledge, crafting, abilities, fight
+verbs, people, the wider world), how many runs used it and how often, then
+the NEVER list. A use is a call the policy made from one of its hooks; the
+game acting for itself is not counted, and a call is not proof of an effect
+(see the "never truthy" line). `SCORECARD=1` prints the scorecard for the same
+runs. Add a row to `SURFACE` when a new player-facing verb ships.
+
+```bash
+SEEDS=190391-190406 POLICIES=capable,reference DAYS=150 JOBS=8 SCORECARD=1   OUT=/outside/the/repo/coverage.json node scripts/coverage-surface.js
+```
+
+The sweep default is 150 days (`DAYS`). The scorecard's "first bearer alive
+at day 60" is measured from the sweep row's `firstBearer` record (first death
+day and first day the bearer changed).
 
 ## Commands
 

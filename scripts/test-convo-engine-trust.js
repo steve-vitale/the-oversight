@@ -30,7 +30,8 @@ global.window = global;
 const files = [
   'src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
   'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
-  'src/js/game.js', 'src/js/encounters.js', 'src/js/text.js', 'src/js/conversation.js',
+  'src/js/text.js', 'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js',
+
   'src/js/convo-mood.js', 'src/js/convoTopics.js', 'src/js/convo-wants.js',
   'src/js/convo-dialogue.js', 'src/js/convo-beats.js', 'src/js/convo-scene.js',
   'src/js/examine.js', 'src/js/equipment.js', 'src/js/journal.js',
@@ -172,11 +173,28 @@ async function main() {
   for (const l of closing2) console.log(`THEM: ${l}`);
   const w2end = Game.convoGet(vid).want || {};
 
-  // Zero verbatim repeats across BOTH conversations.
+  // No-repeat invariant. Two deliberate design changes narrowed its scope:
+  //  - r24 per-sitting self-block (conversation.js sayLine, 2026-10-18): the
+  //    no-repeat invariant "was always meant per-conversation"; a villager
+  //    repeating a line across sittings is a person, not a parrot bug.
+  //  - 43753f5b0 (dryfall-gap B7, 2026-10-27): closing beats (want close,
+  //    thread close/lapse, mood goodbye) are conversation GRAMMAR, spoken
+  //    with { structural: true } and exempt from the run ledger — "the
+  //    curious want's engaged close is a single fixed line" by design.
+  // So: (1) zero verbatim repeats INSIDE each conversation, closings
+  // included; (2) zero verbatim repeats of CONTENT lines (everything but
+  // the goodbye beats) ACROSS both conversations.
   const allThem = c1.lines.concat(lines2).filter(l => l.who === 'THEM').map(l => l.text)
     .concat(closing1, closing2);
-  const dupes = allThem.filter((t, i) => allThem.indexOf(t) !== i);
-  ok('zero verbatim NPC repeats across both conversations', dupes.length === 0,
+  const dupesIn = (arr) => arr.filter((t, i) => arr.indexOf(t) !== i);
+  const sit1 = c1.lines.filter(l => l.who === 'THEM').map(l => l.text).concat(closing1);
+  const sit2 = lines2.filter(l => l.who === 'THEM').map(l => l.text).concat(closing2);
+  const perSitting = dupesIn(sit1).concat(dupesIn(sit2));
+  ok('zero verbatim NPC repeats within each conversation (closings included)', perSitting.length === 0,
+    perSitting.slice(0, 2).join(' | ').slice(0, 160));
+  const content = c1.lines.concat(lines2).filter(l => l.who === 'THEM').map(l => l.text);
+  const dupes = dupesIn(content);
+  ok('zero verbatim NPC content repeats across both conversations', dupes.length === 0,
     dupes.slice(0, 2).join(' | ').slice(0, 160));
 
   ok('unfinished want resurfaced next conversation (seed -> opener)', resumed,

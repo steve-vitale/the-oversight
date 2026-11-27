@@ -207,12 +207,19 @@
     hearth_song: [{ target: 'rest.energy', op: 'multiply', value: 1.2 }],
     mothers_compass: [{ target: 'trust.gain_mult', op: 'multiply', value: 1.3 }],
     harvest_memory: [{ target: 'forage.gift_chance', op: 'add', value: 0.05 }],
-    // NOT WIRED (needs Steve; see scripts/test-relic-mod-map-20261014.js):
-    //   forest_scent  — "monster detection -8%", but monster.detect_chance is
-    //                   the PLAYER spotting monsters; copying it would hurt.
-    //   blood_bonded  — abilityHook grant; no hook reads it.
-    //   path_attuned  — ability.kcal_cost; nothing reads that target.
-    //   veterans_edge — buildaround.charge_rate; nothing reads that target.
+    // forest_scent (2026-11-14): its card says monsters notice you less, but
+    // its data pointed at monster.detect_chance (the PLAYER spotting
+    // monsters). Retargeted in data to monster.hear_mult, the live "they
+    // hear you" reader (game.js), the same lever quiet_soles uses.
+    forest_scent: [{ target: 'monster.hear_mult', op: 'multiply', value: 0.92 }],
+    // RETIRED from data (2026-11-14): blood_bonded, path_attuned and
+    // veterans_edge had no reader anywhere and each changed abilities from
+    // gear (Steve: "Gear changing abilities should be one of our least
+    // frequent levers"). An old save that chose one keeps the id; it does
+    // nothing, as before.
+    // KEEPSAKE LANE EVOLUTIONS (evo_*, class keepsake_evolution): read by
+    // keepsakes.js keepsakeEvolved (the L2 action twice a fight, free) —
+    // a hook, not a modifier, like resolve and anchor below.
     // resolve (morale.break_immunity): once/day ignore starvation health damage — game.js
     // anchor (despair.anchor): hold at 1 HP once/30 days — game.js
   };
@@ -246,11 +253,12 @@
   // food.spoil vs food.spoilage_days, ...). The skills' mechanicals were
   // doubly dead: allModifiers() had no callers AND the emissions missed.
   // Retargeted below to live engine targets where the mapping is
-  // unambiguous. Keys with no honest live target (night-gated night_hunt /
-  // night_spot — no ctx support; animal_calm, craft_quality, trust_read,
-  // morale_boost, combat_focus, desertion_resist, grief_recover, system_hide)
-  // stay unmapped and are dropped — a documented gap for content work, not
-  // silent: adding an engine target for any of them lights the skill up.
+  // unambiguous.
+  // KNOWLEDGE WIRING (2026-11-14): every mechanical key in knowledge.json
+  // now maps to a target with a real reader (scripts/audit-knowledge.js and
+  // scripts/godpath/test-knowledge-wired.js fail on any key, target or
+  // unlock nothing reads). The eleven keys that used to be dropped are
+  // mapped at the bottom of the table.
   const KNOWLEDGE_MOD_MAP = {
     // key in knowledge.json mechanical -> modifier target
     'fuel_save': (v) => [{ target: 'fire.fuel', op: 'multiply', value: 1 - v }],
@@ -300,7 +308,43 @@
     'fish_yield': (v) => [{ target: 'fishing.yield', op: 'multiply', value: 1 + v }],
     'fish_rare': (v) => [{ target: 'fishing.rare_chance', op: 'add', value: v }],
     'forage_yield': (v) => [{ target: 'forage.yield', op: 'multiply', value: 1 + v }],
+    // KNOWLEDGE WIRING (2026-11-14): the eleven keys that were dropped.
+    // Readers: food.js preyReaction (hunt.prey_calm), game.js strike roll
+    // (combat.focus), craft (craft.tool_uses), _maybeResolveContendArc
+    // (village.desertion_resist), villageEvent grief (village.grief_recover),
+    // comfort (village.comfort_cheer), huntAnimal + encounters.js
+    // (hunt.night_bonus), checkEncounter (monster.night_detect),
+    // alienPlayers.js meddler moves (system.hide), checkTraps
+    // (tool.decay_slow), trustTone (social.trust_read).
+    'animal_calm': (v) => [{ target: 'hunt.prey_calm', op: 'add', value: v }],
+    'combat_focus': (v) => [{ target: 'combat.focus', op: 'add', value: v }],
+    'craft_quality': (v) => [{ target: 'craft.tool_uses', op: 'add', value: v }],
+    'desertion_resist': (v) => [{ target: 'village.desertion_resist', op: 'add', value: v }],
+    'grief_recover': (v) => [{ target: 'village.grief_recover', op: 'add', value: v }],
+    'morale_boost': (v) => [{ target: 'village.comfort_cheer', op: 'add', value: v }],
+    'night_hunt': (v) => [{ target: 'hunt.night_bonus', op: 'add', value: v }],
+    'night_spot': (v) => [{ target: 'monster.night_detect', op: 'add', value: v }],
+    'system_hide': (v) => [{ target: 'system.hide', op: 'add', value: v }],
+    'tool_decay_slow': (v) => [{ target: 'tool.decay_slow', op: 'add', value: v }],
+    'trust_read': (v) => [{ target: 'social.trust_read', op: 'add', value: v }],
   };
+  // KNOWLEDGE_TOP_LEVEL (2026-11-14): keys whose authored numbers are the
+  // value AT that level (fear_resist 0.5 at L2, 0.9 at L3), so only the
+  // highest known level applies. The keys that were already live before
+  // this pass keep the old cumulative rule (every level up to the current
+  // one stacks) so their balance does not move; the keys below had no
+  // reader at all until now, so the as-authored reading costs nothing.
+  const KNOWLEDGE_TOP_LEVEL = {
+    fuel_save: 1, combat_crit: 1, conflict_resolve: 1, fear_resist: 1, village_morale: 1,
+    storm_warning: 1, ambush_avoid: 1, scout_find: 1, scavenge_find: 1, travel_lost: 1,
+    party_damage: 1, party_coord: 1, disease_resist: 1, system_favor: 1, shelter_warmth: 1,
+    animal_calm: 1, combat_focus: 1, craft_quality: 1, desertion_resist: 1, grief_recover: 1,
+    morale_boost: 1, night_hunt: 1, night_spot: 1, system_hide: 1, tool_decay_slow: 1, trust_read: 1,
+  };
+  // Exposed for the audit / regression guard (read-only use).
+  global.Scattering = global.Scattering || {};
+  global.Scattering.knowledgeModMap = KNOWLEDGE_MOD_MAP;
+  global.Scattering.knowledgeTopLevel = KNOWLEDGE_TOP_LEVEL;
 
   function collectKnowledgeModifiers(codexSkills, knowledgeData) {
     const out = [];
@@ -311,16 +355,22 @@
       const level = (entry && entry.level) || 1;
       // mechanical effects are keyed by level: {"1": {...}, "2": {...}}
       // apply all levels up to current (cumulative)
+      const top = {}; // top-level keys: the highest known level wins
       for (let l = 1; l <= level; l++) {
         const mech = k.mechanical[String(l)];
         if (!mech) continue;
         for (const [key, val] of Object.entries(mech)) {
           if (key === 'unlock') continue; // unlocks are handled separately, not as modifiers
+          if (KNOWLEDGE_TOP_LEVEL[key]) { top[key] = val; continue; }
           const mapper = KNOWLEDGE_MOD_MAP[key];
           if (mapper) {
             out.push(...mapper(val).map(m => Object.assign({ source: 'knowledge:' + skillId }, m)));
           }
         }
+      }
+      for (const [key, val] of Object.entries(top)) {
+        const mapper = KNOWLEDGE_MOD_MAP[key];
+        if (mapper) out.push(...mapper(val).map(m => Object.assign({ source: 'knowledge:' + skillId }, m)));
       }
     }
     return out;

@@ -1339,6 +1339,10 @@
     "attacks": [
       {
         "name": "Lure and Grasp",
+        "status": {
+          "id": "slow",
+          "chance": 0.5
+        },
         "damage": [
           11,
           18
@@ -1950,6 +1954,10 @@
         ],
         "damageType": "energy",
         "name": "Eureka",
+        "status": {
+          "id": "burn",
+          "chance": 0.5
+        },
         "pattern": {
           "radius": 2,
           "type": "burst",
@@ -2666,6 +2674,10 @@
     "attacks": [
       {
         "name": "Sun-Charged Bite",
+        "status": {
+          "id": "burn",
+          "chance": 0.5
+        },
         "damage": [
           8,
           14
@@ -3994,6 +4006,10 @@
         ],
         "damageType": "energy",
         "name": "The Broadcast",
+        "status": {
+          "id": "burn",
+          "chance": 0.35
+        },
         "pattern": {
           "radius": 1,
           "type": "burst",
@@ -5423,6 +5439,10 @@
     "attacks": [
       {
         "name": "Catch Up",
+        "status": {
+          "id": "slow",
+          "chance": 0.5
+        },
         "damage": [
           37,
           55
@@ -8493,7 +8513,11 @@
           "windup": 2
         },
         "damageType": "physical",
-        "weight": 3
+        "weight": 3,
+        "status": {
+          "id": "deaf",
+          "chance": 0.5
+        }
       },
       {
         "name": "Dead Air",
@@ -8509,6 +8533,15 @@
         "condition": {
           "cooldownTurns": 3
         },
+        "weight": 2
+      },
+      {
+        "name": "Boost Signal",
+        "tactic": "rally",
+        "condition": {
+          "cooldownTurns": 3
+        },
+        "telegraph": "The mast hums up a key. Its escort straightens as the signal pours into it. The season's monster is getting louder.",
         "weight": 2
       }
     ],
@@ -8540,13 +8573,20 @@
     "wave": 6,
     "pierce": 0.5,
     "campaignOnly": true,
+    "wildFromWave": 6,
     "campaignNode": "the_network",
     "loot": {
       "chance": 0,
       "tier": 3,
       "note": "The Network drops nothing. The key is the prize. INTENT (lootabilities Arm 2, 2026-10-31): chance 0 is deliberate — Network structures pay via campaign prizes, not carcass loot. Value unchanged."
     },
-    "armor": 16
+    "armor": 16,
+    "counter": {
+      "kind": "sidestep",
+      "trick": "Stand off the sweep",
+      "hint": "The beam warns a full round ahead. It sweeps a line, not the field.",
+      "reveal": "When the mast swings its beam, step out of the lit lane. Kill or pull its escort first: the Boost Signal makes the escort the real danger."
+    }
   },
   {
     "id": "network_limb",
@@ -8589,7 +8629,11 @@
           "windup": 2
         },
         "damageType": "physical",
-        "weight": 3
+        "weight": 3,
+        "status": {
+          "id": "slow",
+          "chance": 0.5
+        }
       },
       {
         "name": "Station Ident",
@@ -8605,6 +8649,20 @@
         "condition": {
           "cooldownTurns": 3
         },
+        "weight": 2,
+        "status": {
+          "id": "stun_full",
+          "chance": 0.35
+        }
+      },
+      {
+        "name": "Hold the Map",
+        "tactic": "recover",
+        "condition": {
+          "cooldownTurns": 5,
+          "hpBelow": 0.5
+        },
+        "telegraph": "The limb stops dragging and grips the ground with every segment, holding the edge of the world in place. It cannot defend itself while it holds. Now.",
         "weight": 2
       }
     ],
@@ -8636,13 +8694,20 @@
     "wave": 6,
     "pierce": 0.5,
     "campaignOnly": true,
+    "wildFromWave": 6,
     "campaignNode": "the_network",
     "loot": {
       "chance": 0,
       "tier": 3,
       "note": "The Network drops nothing. The key is the prize. INTENT (lootabilities Arm 2, 2026-10-31): chance 0 is deliberate — Network structures pay via campaign prizes, not carcass loot. Value unchanged."
     },
-    "armor": 18
+    "armor": 18,
+    "counter": {
+      "kind": "strike_windup",
+      "trick": "Hit it while it holds",
+      "hint": "The limb has to anchor before it can hold the map.",
+      "reveal": "When it stops dragging and grips the ground, everyone strikes: an anchored limb takes half again as much. Keep off its carrier lane while it drags."
+    }
   },
   {
     "id": "network_heart",
@@ -8794,6 +8859,10 @@
         ],
         "damageType": "psychic",
         "name": "Sporefall",
+        "status": {
+          "id": "slow",
+          "chance": 0.4
+        },
         "pattern": {
           "burstDesc": "A visible shimmer pours from under the cap and drifts outward. Breathe it and the trees start talking.",
           "burstStyle": "sporefall",
@@ -8822,6 +8891,31 @@
         },
         "telegraph": "The cap tilts. The stem creaks like a ship's mast. Get out from under it.",
         "weight": 3
+      },
+      {
+        "name": "Panic Spores",
+        "condition": {
+          "hpBelow": 0.5,
+          "cooldownTurns": 3
+        },
+        "damage": [
+          6,
+          10
+        ],
+        "damageType": "psychic",
+        "status": {
+          "id": "fear",
+          "chance": 0.6
+        },
+        "pattern": {
+          "type": "burst",
+          "radius": 3,
+          "windup": 2,
+          "burstStyle": "sporefall",
+          "burstDesc": "Wounded, it dumps everything it has. The cloud rolls wider than before and the trees start whispering your name."
+        },
+        "telegraph": "Hurt, the cap shudders and every gill opens at once. The shimmer is thicker than before and spreading wider. Get clear of all of it.",
+        "weight": 4
       }
     ],
     "behavior": "territorial",
@@ -8900,7 +8994,10 @@
       "cap leather",
       "spore sac (do not open)"
     ],
-    "resistances": {},
+    "resistances": {
+      "fire": -0.5,
+      "psychic": 0.5
+    },
     "size": 2,
     "speed": 1,
     "systemDesignation": "Amanita muscaria (amplified)",
@@ -8987,7 +9084,11 @@
         "condition": {
           "maxRange": 3
         },
-        "weight": 2
+        "weight": 2,
+        "status": {
+          "id": "stun",
+          "chance": 0.45
+        }
       },
       {
         "name": "Antler Sweep",
@@ -9016,6 +9117,16 @@
           "hpBelow": 0.25
         },
         "weight": 4
+      },
+      {
+        "name": "Rival Call",
+        "tactic": "rally",
+        "condition": {
+          "cooldownTurns": 5,
+          "hpBelow": 0.6
+        },
+        "telegraph": "He throws back the crown and calls across the forest. Something answers. Whatever else is in this fight finds its nerve.",
+        "weight": 2
       }
     ],
     "weaknesses": [
@@ -9128,6 +9239,16 @@
         ],
         "damageType": "electric",
         "name": "Full Discharge",
+        "status": [
+          {
+            "id": "burn",
+            "chance": 0.4
+          },
+          {
+            "id": "stun",
+            "chance": 0.35
+          }
+        ],
         "pattern": {
           "burstDesc": "600+ volts through the water. Everything wet in radius 2 convulses.",
           "burstStyle": "discharge",
@@ -9144,7 +9265,18 @@
         },
         "tactic": "withdraw",
         "telegraph": "The crackling fades. It slides backward into the black water, done spending itself — for now.",
-        "weight": 4
+        "weight": 4,
+        "name": "Sink Back"
+      },
+      {
+        "name": "Surface to Breathe",
+        "tactic": "recover",
+        "condition": {
+          "cooldownTurns": 4,
+          "minRange": 0
+        },
+        "telegraph": "The long body rolls at the surface and gulps air. For a moment it is soft, slow and out of charge. Now.",
+        "weight": 2
       }
     ],
     "behavior": "territorial",
@@ -9265,6 +9397,10 @@
         ],
         "damageType": "physical",
         "name": "Death Coil",
+        "status": {
+          "id": "slow",
+          "chance": 0.6
+        },
         "pattern": {
           "ambushDesc": "Grapples and constricts. Damage each turn until broken.",
           "ambushStyle": "coil",
@@ -9281,7 +9417,32 @@
         },
         "tactic": "withdraw",
         "telegraph": "It loosens, reluctantly, and pours itself back into the water. It will remember this pool.",
-        "weight": 4
+        "weight": 4,
+        "name": "Pour Away"
+      },
+      {
+        "name": "Empress Squeeze",
+        "condition": {
+          "maxRange": 1,
+          "cooldownTurns": 2
+        },
+        "damage": [
+          10,
+          16
+        ],
+        "damageType": "physical",
+        "status": {
+          "id": "stun_full",
+          "chance": 0.4
+        },
+        "pattern": {
+          "type": "direct",
+          "range": 1,
+          "windup": 1,
+          "directDesc": "The coils tighten one notch. Then another. The breath goes and does not come back in."
+        },
+        "telegraph": "The coils stop moving and start tightening. Strike the head now or lose your next breath.",
+        "weight": 3
       }
     ],
     "behavior": "territorial",
@@ -9405,6 +9566,10 @@
         ],
         "damageType": "physical",
         "name": "Dust-Choked Charge",
+        "status": {
+          "id": "slow",
+          "chance": 0.4
+        },
         "pattern": {
           "chargeDesc": "Straight-line demolition through a wall of its own dust. Tramples, never turns.",
           "chargeStyle": "bulldozer",
@@ -9441,6 +9606,42 @@
         "tactic": "withdraw",
         "telegraph": "It stops, sides heaving, dust settling off its back. It has decided you are not worth dying for — it backs away, tusks still facing you.",
         "weight": 4
+      },
+      {
+        "name": "Dust Wall",
+        "condition": {
+          "minRange": 2,
+          "maxRange": 3,
+          "cooldownTurns": 3
+        },
+        "damage": [
+          4,
+          8
+        ],
+        "damageType": "physical",
+        "status": {
+          "id": "fear",
+          "chance": 0.4
+        },
+        "pattern": {
+          "type": "burst",
+          "radius": 2,
+          "windup": 1,
+          "burstStyle": "bellow",
+          "burstDesc": "It shakes itself like a wet dog and the air turns to grit."
+        },
+        "telegraph": "It shakes itself from snout to tail. Dust pours off its back in a brown wall. Cover your mouth.",
+        "weight": 2
+      },
+      {
+        "name": "Winded",
+        "tactic": "recover",
+        "condition": {
+          "cooldownTurns": 4,
+          "minRange": 2
+        },
+        "telegraph": "It skids to a stop, sides heaving, head low. The charge spent its breath. Its flanks are open.",
+        "weight": 2
       }
     ],
     "behavior": "territorial",
@@ -9550,6 +9751,16 @@
         ],
         "damageType": "physical",
         "name": "Sunflash Lunge",
+        "status": [
+          {
+            "id": "burn",
+            "chance": 0.35
+          },
+          {
+            "id": "fear",
+            "chance": 0.35
+          }
+        ],
         "pattern": {
           "range": 3,
           "type": "lunge",
@@ -9583,6 +9794,16 @@
         "tactic": "withdraw",
         "telegraph": "The mirror-scales dull. It stops arching, hisses once, and slides backward into the grass — done being looked at.",
         "weight": 4
+      },
+      {
+        "name": "Bask",
+        "tactic": "recover",
+        "condition": {
+          "cooldownTurns": 5,
+          "minRange": 4
+        },
+        "telegraph": "It stops in the open, flattens itself to the ground and turns its mirror-back to the sun. It is charging, and it is not watching you.",
+        "weight": 2
       }
     ],
     "behavior": "territorial",
@@ -9663,7 +9884,10 @@
       "the glare needs the sun behind it — fight from the shadow side",
       "after the lunge it recharges; STRIKE then",
       "it lunges where you WERE — never stand still"
-    ]
+    ],
+    "resistances": {
+      "fire": 0.5
+    }
   }
 ,
   {
@@ -9697,7 +9921,11 @@
           "type": "rush"
         },
         "telegraph": "The grass stops moving the way wind moves it. Two amber eyes — then the whole striped avalanche.",
-        "weight": 3
+        "weight": 3,
+        "status": {
+          "id": "fear",
+          "chance": 0.5
+        }
       },
       {
         "damage": [
@@ -9713,6 +9941,16 @@
         },
         "telegraph": "It circles, unhurried. It has seen this episode before — and it knows how it ends.",
         "weight": 3
+      },
+      {
+        "name": "Back Into the Grass",
+        "tactic": "reposition",
+        "condition": {
+          "cooldownTurns": 3,
+          "minRange": 2
+        },
+        "telegraph": "It is gone. The grass closes behind it. Somewhere to the side, something is moving the wrong way for wind.",
+        "weight": 2
       }
     ],
     "behavior": "ambush",
@@ -9800,7 +10038,12 @@
     "weaknesses": [
       "being faced — it wants the ambush, not the fight",
       "fire (like all cats, it respects flame)"
-    ]
+    ],
+    "tactics": {
+      "packTactics": {
+        "focusIsolated": true
+      }
+    }
   },
   {
     "activity": "nocturnal",
@@ -9828,6 +10071,10 @@
         ],
         "damageType": "physical",
         "name": "Cliffhanger Drag",
+        "status": {
+          "id": "slow",
+          "chance": 0.5
+        },
         "pattern": {
           "range": 2,
           "type": "direct",
@@ -9849,7 +10096,17 @@
           "windup": 0
         },
         "telegraph": "It has your leg. The roll starts. Do NOT let it reach the water.",
-        "weight": 2
+        "weight": 2,
+        "status": [
+          {
+            "id": "stun_full",
+            "chance": 0.45
+          },
+          {
+            "id": "bleed",
+            "chance": 0.4
+          }
+        ]
       }
     ],
     "behavior": "ambush",
@@ -9927,7 +10184,9 @@
       "teeth (trade)"
     ],
     "relentless": false,
-    "resistances": {},
+    "resistances": {
+      "physical": 0.25
+    },
     "size": 2,
     "speed": 3,
     "systemDesignation": "Crocodylus palustris (season finale cut)",
@@ -9989,6 +10248,10 @@
         ],
         "damageType": "physical",
         "name": "Raking Claws",
+        "status": {
+          "id": "bleed",
+          "chance": 0.4
+        },
         "pattern": {
           "range": 1,
           "type": "direct"
@@ -10003,6 +10266,41 @@
         "tactic": "withdraw",
         "telegraph": "It stops mid-prowl, ears flat. Blood on its muzzle, sides heaving. The mountain lord has decided you are not worth dying for — it melts back into the bamboo.",
         "weight": 4
+      },
+      {
+        "name": "Mountain Roar",
+        "condition": {
+          "maxRange": 4,
+          "cooldownTurns": 4
+        },
+        "damage": [
+          4,
+          8
+        ],
+        "damageType": "sonic",
+        "status": {
+          "id": "fear",
+          "chance": 0.55
+        },
+        "pattern": {
+          "type": "burst",
+          "radius": 3,
+          "windup": 1,
+          "burstStyle": "bellow",
+          "burstDesc": "A sound older than the mountain. Every animal in the valley goes still."
+        },
+        "telegraph": "It lifts its head. The chest swells. Stand tall now, or the roar will put your feet to running.",
+        "weight": 2
+      },
+      {
+        "name": "Fade Into the Bamboo",
+        "tactic": "reposition",
+        "condition": {
+          "cooldownTurns": 4,
+          "minRange": 2
+        },
+        "telegraph": "The stripes are bamboo shadow, and then they are just bamboo. It has moved. It has not left.",
+        "weight": 2
       }
     ],
     "behavior": "ambush",
@@ -10123,7 +10421,17 @@
           "type": "burst"
         },
         "telegraph": "It rears up, belly swelling drum-taut, and beats it with both paws — BOOM. The air itself flinches.",
-        "weight": 3
+        "weight": 3,
+        "status": [
+          {
+            "id": "deaf",
+            "chance": 0.6
+          },
+          {
+            "id": "stun",
+            "chance": 0.3
+          }
+        ]
       },
       {
         "damage": [
@@ -10137,6 +10445,19 @@
           "type": "direct"
         },
         "telegraph": "It waddles left, then is suddenly right — a feint, testing whether your eyes or your ears are in charge.",
+        "weight": 2,
+        "condition": {
+          "maxRange": 2
+        }
+      },
+      {
+        "name": "Shapeshift Dodge",
+        "tactic": "reposition",
+        "condition": {
+          "cooldownTurns": 3,
+          "hpBelow": 0.7
+        },
+        "telegraph": "Where it stood there is a kettle, then a stone, then nothing at all. It is somewhere else now, grinning.",
         "weight": 2
       }
     ],

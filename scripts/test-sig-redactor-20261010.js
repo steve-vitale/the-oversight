@@ -127,7 +127,22 @@ function giveSpear(Game) {
   // ---- Fight 4: last-turn undo ----
   giveSpear(Game);
   said.length = 0;
-  Game.startCombat('redactor');
+  // SOLO DUEL: since 9eb619326 (gap-phase2 W1, 2026-10-24: fresh villager
+  // positions at fight start) haven villagers within 4 squares join this
+  // fight. Their hits on the Redactor land in the same Wait round as the
+  // undo (+30 HP narrated, then an ally hits for 6 -> net +24), so the HP
+  // delta no longer isolates the un-write. Keep the exact assertion and
+  // model the solo case: nobody else on this node for this fight.
+  {
+    const vil = Game.state.village;
+    const savedPos = vil.positions;
+    const savedEnsure = Game.ensureVillagerPositions;
+    vil.positions = {};
+    Game.ensureVillagerPositions = function () {};
+    try { Game.startCombat('redactor'); }
+    finally { Game.ensureVillagerPositions = savedEnsure; vil.positions = savedPos; }
+    ok('fight 4 is a solo duel (no ally can blur the undo)', !!Game.tbfight && !Game.tbfight.fighters.some(x => x.kind === 'villager'));
+  }
   m = redactorOf(Game);
   // let one full point->redact cycle pass, then force the rotation to lastTurn
   guard = 0;
@@ -147,8 +162,18 @@ function giveSpear(Game) {
   const pending = Game.tbfight ? Game.tbfight.sigLastStrike.dmg : 0;
   const hpAtPoint = m ? m.hp : 0;
   ok('a strike was recorded to undo', pending > 0, 'pending=' + pending);
-  if (Game.tbIsPlayerTurn()) Game.tbPlayerWait();
-  const hpAfter = m ? m.hp : 0;
+  // Read the HP AT the un-write (the narration line is said right after the
+  // heal is applied). The round keeps going after the redact: a Wait now
+  // sets the spear (bede16769, 2026-11-14: weapon identities on the trigger
+  // bus) and the Redactor's follow-up Return runs onto the point, so end-of-round HP mixes the undo
+  // with a fresh, legitimate wound. The claim is unchanged: the un-write
+  // restores the recorded strike, in full.
+  let hpAtUndo = null;
+  const sayBefore = Game.say;
+  Game.say = (t) => { if (hpAtUndo === null && /redacts your last turn/.test(String(t))) hpAtUndo = m ? m.hp : 0; return sayBefore(t); };
+  try { if (Game.tbIsPlayerTurn()) Game.tbPlayerWait(); }
+  finally { Game.say = sayBefore; }
+  const hpAfter = hpAtUndo === null ? (m ? m.hp : 0) : hpAtUndo;
   ok('last turn undone (wound un-written)', hpAfter - hpAtPoint >= pending - 1, 'healed=' + (hpAfter - hpAtPoint) + ' pending=' + pending);
   ok('undo narrated, never silent', has(/redacts your last turn/));
   if (Game.tbfight) { Game.tbfight.over = true; Game.tbfight.result = 'abandoned'; }

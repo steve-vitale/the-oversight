@@ -167,6 +167,12 @@ function fleeSealed(Game, f) {
 function shouldFlee(Game, ctx, st, f, p, mons) {
   if (fleeSealed(Game, f)) return false;
   if (st.fleeing) return true;
+  // DEED KNOBS (2026-11-16, ambition.js A3/A6): a layered policy may force a
+  // withdrawal from this fight (ctx._ambForceFlee === f), skip the turn-1
+  // outmatched read (ctx._capNoOutmatchFlee === f), replace the low-HP
+  // floor (ctx._capLowHpFlee, a fraction) and skip the losing-race read
+  // (ctx._capNoRaceFlee === f). Unset (every capable run), nothing changes.
+  if (ctx._ambForceFlee && ctx._ambForceFlee === f) { st.why = 'deed'; return true; }
   const pmax = p.maxHp || 100;
   const hp = (p.hp || 0) / Math.max(1, pmax);
   // FEAST COMMIT (deed hunt): a fight picked to spend the feast buff holds
@@ -176,12 +182,13 @@ function shouldFlee(Game, ctx, st, f, p, mons) {
     let totalMhp = 0, maxWave = 1;
     for (const m of mons) { totalMhp += m.maxHp || m.hp || 0; maxWave = Math.max(maxWave, monWave(Game, m)); }
     const huntCommitted = !!(ctx._huntCommit && maxWave === 3 && hp >= 0.5);
-    if (!huntCommitted && (totalMhp > 2.5 * pmax || (maxWave >= 2 && hp < 0.7) || hp < 0.5)) { st.why = 'outmatched'; return true; }
+    if (!huntCommitted && !(ctx._capNoOutmatchFlee && ctx._capNoOutmatchFlee === f) && (totalMhp > 2.5 * pmax || (maxWave >= 2 && hp < 0.7) || hp < 0.5)) { st.why = 'outmatched'; return true; }
   }
-  if (hp < (ctx._huntCommit ? 0.12 : 0.35)) { st.why = 'low-hp'; return true; }
+  const lowFloor = (ctx._capLowHpFlee != null && ctx._capLowHpFleeFight === f) ? ctx._capLowHpFlee : (ctx._huntCommit ? 0.12 : 0.35);
+  if (hp < lowFloor) { st.why = 'low-hp'; return true; }
   // losing race: average incoming over the last two turns, doubled, >= HP left
   const h = st.hpHist;
-  if (h.length >= 3) {
+  if (h.length >= 3 && !(ctx._capNoRaceFlee && ctx._capNoRaceFlee === f)) {
     const taken = Math.max(0, h[h.length - 3] - h[h.length - 1]) / 2;
     const remaining = mons.reduce((t, m) => t + (m.hp || 0), 0);
     if (taken > 0 && taken * 2 >= (p.hp || 0) && remaining > 25) { st.why = 'losing-race'; return true; }
@@ -251,14 +258,15 @@ const ACTION_PLAN = {
   'scream_cheese.scream': (I) => (I.turn <= 3 && (I.mons.length >= 2 || (I.strongest.maxHp || 0) >= 60) ? 7 : null),
   'war_cry.bellow': (I) => (I.turn <= 3 && I.mons.length >= 2 && I.n('war_cry.bellow') < 1 ? 6.5 : null),
   'fear_aura.loom': (I) => (I.turn <= 2 && I.n('fear_aura.loom') < 1 ? 6 : null),
-  'pocket_sand.throw_sand': (I) => (I.nearest && !(I.nearest.blind > 0) && I.dist(I.nearest) <= 3 && I.n('pocket_sand.throw_sand') < 2 ? 5.5 : null),
+  // Aimed (targeting 2026-11-14): blind the one winding up, else the nearest that can still see.
+  'pocket_sand.throw_sand': (I) => { if (I.n('pocket_sand.throw_sand') >= 2) return null; const c = I.mons.filter(x => !(x.blind > 0) && I.dist(x) <= 3).sort((a, b) => I.dist(a) - I.dist(b)); const m = c.find(x => x.telegraph) || c[0]; return m ? { s: 5.5, t: m.key } : null; },
   'intimidating_presence.stare_down': (I) => (I.mons.length === 1 && I.n('intimidating_presence.stare_down') < 1 ? { s: 5, t: I.strongest.key } : null),
   'game_sense.read_stance': (I) => (I.n('game_sense.read_stance') < 1 ? { s: 3, t: I.strongest.key } : null),
   'brawler_instinct.read_fight': (I) => (I.n('brawler_instinct.read_fight') < 1 ? 4 : null),
-  'freeze_tag.tag': (I) => (I.n('freeze_tag.tag') < 1 ? 5 : null),
+  'freeze_tag.tag': (I) => { if (I.n('freeze_tag.tag') >= 1) return null; const m = I.adj.filter(x => !((x._frozen || 0) > 0)).sort((a, b) => (b.hp || 0) - (a.hp || 0))[0]; return m ? { s: 5, t: m.key } : 5; }, // aimed: root the biggest thing in touch range
   'tripwire.string': (I) => (I.turn <= 2 ? 4.5 : null),
   'bird_strike.call': (I) => (I.n('bird_strike.call') < 1 ? { s: 5, t: I.strongest.key } : null),
-  'turncoat.persuade': (I) => (I.mons.length >= 2 && I.n('turncoat.persuade') < 1 ? 7 : null),
+  'turncoat.persuade': (I) => (I.mons.length >= 2 && I.n('turncoat.persuade') < 1 ? { s: 7, t: I.strongest.key } : null), // aimed: turn the strongest on its neighbour
   'leech.leech_stance': (I) => (I.n('leech.leech_stance') < 1 && I.hp > 0.6 ? 2 : null),
   'hogtie.bind': (I) => { const m = I.adj.find(isControlled); return m ? { s: 7.5, t: m.key } : null; },
   'come_get_some.goad': (I) => { const m = I.mons.find(x => (x.blind || 0) > 0 && I.dist(x) > 1 && I.dist(x) <= 3); return m && I.n('come_get_some.goad') < 1 ? { s: 3, t: m.key } : null; },
@@ -289,9 +297,19 @@ const ACTION_PLAN = {
     return (I.outmatched && I.n('peacemaker.walk_in') < 1 ? 8.5 : null);
   },
   // KEEPSAKE L2 ACTIONS (2026-10-14, keepsakes.js): worn keepsake verbs.
-  'keepsake.steady': (I) => (((I.p.stunned || 0) > 0 || ((I.p.statuses || []).some(x => x && x.id === 'fear'))) ? 8.5 : null),
-  'keepsake.hold': (I) => (I.outmatched ? 8 : null),
-  'keepsake.lucky_break': (I) => ((I.p.blindTurns || 0) > 0 || I.s.haymakerReady ? 6 : null),
+  // 2026-11-14 (kinfirst: 0 keepsake presses in 1,043 village-days): the
+  // old Lucky Break plan waited for a blind or a loaded haymaker and never
+  // fired. Every keepsake verb now asks the game's own plain-sense test
+  // (Game.keepsakeActionWanted — the same one villagers use on their turn).
+  'keepsake.steady': (I) => (I.want('steady') ? 8.5 : null),
+  'keepsake.hold': (I) => (I.outmatched || I.want('hold') ? 8 : null),
+  'keepsake.lucky_break': (I) => ((I.p.blindTurns || 0) > 0 || I.s.haymakerReady || I.want('lucky_break') ? 6 : null),
+  'keepsake.pass_the_cup': (I) => (I.want('pass_the_cup') ? 7 : null),
+  'keepsake.patch': (I) => (I.want('patch') ? 7 : null),
+  'keepsake.call_it': (I) => (I.want('call_it') ? 7.5 : null),
+  'keepsake.find_the_gap': (I) => (I.want('find_the_gap') ? 7 : null),
+  'keepsake.stand_in': (I) => (I.want('stand_in') ? 6.5 : null),
+  'keepsake.come_for_you': (I) => (I.want('come_for_you') ? 6.5 : null),
   // GOD-PATH SUBCLASS VERBS (2026-10-14, godpath.js): board control first,
   // then the payoffs that cash it in.
   'raise_earth.raise': (I) => (I.turn <= 3 && I.nearest && I.dist(I.nearest) >= 2 && I.dist(I.nearest) <= 4 ? 6 : null),
@@ -308,6 +326,15 @@ const ACTION_PLAN = {
   'stoke.stoke': (I) => (!I.s._nextStrikes && I.adj.some(m => (m.hp || 0) >= 25) ? 6 : null),
   'coin_guard.coins': (I) => (!I.s._absorb && (I.telegraphed || I.hp < 0.6) ? 6.5 : null),
   'bribe.pay_off': (I) => { const m = I.adj.find(x => !isControlled(x)); return (m && (I.hp < 0.5 || I.mons.length >= 2)) ? { s: 6.5, t: m.key } : null; },
+  // GOD VERBS (2026-11-14): ascended gods and class aspirants (a reduced,
+  // once-a-day form) press their fight verb. Before this no plan existed, so
+  // the bot never pressed a god's combat verb.
+  'god.turn_the_pain': (I) => { const m = I.adj.slice().sort((a, b) => (b.hp || 0) - (a.hp || 0))[0]; return (m && (I.s.fightDamageTaken || 0) >= 30) ? { s: 8, t: m.key } : null; },
+  'god.terms_ambush': (I) => (I.turn <= 1 && I.mons.length >= 2 ? 8 : null),
+  'god.terms_ground': (I) => (I.turn <= 1 && I.mons.length === 1 ? 7.5 : null),
+  'god.no_lies': (I) => (I.n('god.no_lies') < 1 && I.mons.some(m => m.telegraph) ? 6.5 : null),
+  'god.rally_cry': (I) => ((I.f.fighters || []).filter(x => (x.kind === 'villager' || x.kind === 'ally') && x.alive && !x.fled).length >= 1 && I.turn <= 3 ? 7 : null),
+  'god.buy_passage': (I) => (I.outmatched ? 9 : null),
   'animal_ken.calm_beast': (I) => { const m = (I.f.fighters || []).find(x => x && x.alive && !x.fled && x.kind !== 'monster' && x.kind !== 'player' && x.kind !== 'villager' && x.key !== 'p'); return m ? { s: 6, t: m.key } : null; },
 };
 
@@ -317,6 +344,8 @@ const ESCAPE_ACTIONS = {
   'peacemaker.walk_in': 1, 'animal_ken.calm_beast': 1, 'scream_cheese.scream': 1, 'war_cry.bellow': 1,
   'pocket_sand.throw_sand': 1, 'fear_aura.loom': 1, 'intimidating_presence.stare_down': 1,
   'keepsake.hold': 1, // anchor L2: the flee through the edge can't be cut off
+  'keepsake.find_the_gap': 1, // wayfinding L2: open ground before the run
+  'god.buy_passage': 1, // the Market God (or its aspirant) pays the monster to leave
   'raise_earth.raise': 1, 'landslide.quake': 1, 'bribe.pay_off': 1, 'blink.blink': 1, 'switcheroo.swap': 1, 'pack_hunt.sic': 1, 'coin_guard.coins': 1,
 };
 function abilityTurn(Game, ctx, st, f, p, mons, extra) {
@@ -340,6 +369,7 @@ function abilityTurn(Game, ctx, st, f, p, mons, extra) {
     canLoad: !loaded(s) && inRange.some(m => (m.hp || 0) >= 25),
     outmatched: !!(extra && extra.outmatched),
     n: (k) => st.used[k] || 0,
+    want: (id) => { try { return !!(Game.keepsakeActionWanted && Game.keepsakeActionWanted(id, p)); } catch (e) { note(ctx, 'keepsakeActionWanted ' + id + ': ' + e.message); return false; } },
   };
   let best = null;
   for (const a of acts) {
@@ -424,7 +454,9 @@ function sigTurn(Game, ctx, st, f, p, mons) {
   const I = { s: Game.state.scholar || {}, hp: (p.hp || 0) / Math.max(1, p.maxHp || 100) };
   let best = null;
   for (const b of btns) {
-    const pref = SIG_PREF[b.key];
+    // ctx.capSigExtra (2026-11-18): a layered policy may add counter verbs
+    // capable never presses; unset, capable plays exactly as before.
+    const pref = SIG_PREF[b.key] || (ctx.capSigExtra && ctx.capSigExtra[b.key]);
     if (!pref) continue;
     if ((st.sig[b.key] || 0) >= pref[1]) continue;
     if (pref[2] && !pref[2](I)) continue;
@@ -445,6 +477,15 @@ function capableFight(Game, ctx) {
   if (!f || f.over || !Game.tbIsPlayerTurn()) return false;
   const p = Game.tbFighter('p');
   if (!p) return false;
+  // FIGHT PRELUDE (2026-11-14, reference.js): a layered policy may set
+  // ctx._capFightPrelude to play its own verbs first on every player turn,
+  // including the fights capable finishes itself at dusk (finishLiveFight).
+  // Unset (every capable run), nothing here runs.
+  if (typeof ctx._capFightPrelude === 'function') {
+    let pre = false;
+    try { pre = ctx._capFightPrelude(Game, ctx); } catch (e) { note(ctx, 'fight prelude: ' + e.message); }
+    if (pre || !Game.tbfight || Game.tbfight.over || !Game.tbIsPlayerTurn()) return true;
+  }
   const st = fightState(Game, ctx, f);
   st.turn++;
   st.hpHist.push(p.hp || 0);
@@ -501,8 +542,65 @@ function scoreOffer(Game, offer, heldIds) {
 function heldAbilityIds(Game) {
   try { return ((Game.data || {}).abilities || []).filter(a => a && Game.hasAbility(a.id)).map(a => a.id); } catch (e) { return []; }
 }
+// THE REAL DRAFT (2026-11-14, Steve: limited rerolls and banishes paid in
+// food): before choosing from a level-up sheet, a capable player spends food
+// on a sheet that offers nothing. "Nothing" is the build brain's own verdict
+// (buildScore, the scorer villagers use): with two or more abilities held, no
+// offer scores above the weakest held one (by more than 1 when the slots are
+// full, the swap rule's own margin). Then, only while food is comfortably
+// above reserve (half the stomach, at least 1200 kcal left AFTER paying):
+// reroll the sheet; with no reroll left, banish the worst card so it never
+// comes back. At most one reroll and one banish per sheet, so the run's
+// limited uses are spread over the run. Named intent cohorts
+// (ctx.capOfferPriority) are left alone when their ability is on the sheet.
+function draftScores(Game, ch) {
+  const s = Game.state.scholar || {};
+  const offers = ch.map(o => ({ id: o.id, sc: Game.buildScore('player', o.id, { onSheet: true }) }));
+  const mine = (s.abilities || []).map(e => (e && e.id) || e).filter(id => id && id !== 'fusion_reactor');
+  let weakest = null;
+  for (const id of mine) {
+    const sc = Game.buildScore('player', id, { without: id });
+    if (!weakest || sc < weakest.sc) weakest = { id, sc };
+  }
+  const best = offers.reduce((a, b) => (!a || b.sc > a.sc ? b : a), null);
+  const worst = offers.reduce((a, b) => (!a || b.sc < a.sc ? b : a), null);
+  const full = (s.abilities || []).length >= (Game.abilitySlots ? Game.abilitySlots() : 6);
+  const dull = !!(weakest && best && mine.length >= 2 && best.sc <= weakest.sc + (full ? 1 : 0));
+  return { best, worst, weakest, full, dull };
+}
+function tuneDraft(Game, ctx) {
+  try {
+    if (!Game.draftStatus || !Game.rerollOffers || !Game.banishOffer || !Game.isLevelUpSheet || typeof Game.buildScore !== 'function') return;
+    const s = Game.state.scholar || {};
+    for (let guard = 0; guard < 2; guard++) {
+      const ch = s.abilityChoices;
+      if (!ch || !ch.length || !Game.isLevelUpSheet()) return;
+      if (Array.isArray(ctx.capOfferPriority) && ch.some(o => ctx.capOfferPriority.includes(o.id))) return;
+      const key = String(ch[0].src) + '|' + ch[0].level;
+      if (ctx._capDraftKey !== key) { ctx._capDraftKey = key; ctx._capDraftRerolled = false; ctx._capDraftBanished = false; }
+      const v = draftScores(Game, ch);
+      if (!v.dull) return;
+      const st = Game.draftStatus();
+      const cap = Game.kcalCap ? Game.kcalCap() : 3000;
+      const reserve = Math.max(1200, cap * 0.5);
+      const afford = (x) => x.ok && (s.kcal || 0) - x.kcal >= reserve;
+      if (!ctx._capDraftRerolled && afford(st.reroll)) {
+        ctx._capDraftRerolled = true;
+        if (Game.rerollOffers()) { bump(ctx, 'capRerolls'); continue; }
+        return;
+      }
+      if (!ctx._capDraftBanished && afford(st.banish) && v.worst && v.worst.sc < v.weakest.sc) {
+        ctx._capDraftBanished = true;
+        if (Game.banishOffer(v.worst.id)) { bump(ctx, 'capBanishes'); bumpMap(ctx, 'capBanished', v.worst.id); continue; }
+        return;
+      }
+      return;
+    }
+  } catch (e) { note(ctx, 'tuneDraft: ' + e.message); }
+}
 function chooseOffers(Game, ctx) {
   try {
+    tuneDraft(Game, ctx);
     const s = Game.state.scholar || {};
     const ch = s.abilityChoices;
     if (!ch || !ch.length || !Game.chooseAbility) return;
@@ -591,14 +689,55 @@ function chooseOffers(Game, ctx) {
 }
 // KEEPSAKES (2026-10-14, Steve: keepsakes compete with accessory gear and
 // grow only while worn): simple rule — while an accessory slot is free, wear
-// the highest-bond keepsake from the pack. Never takes anything off.
+// the highest-bond keepsake from the pack.
+// SLOT TRADE-OFF (2026-11-14): with all four full it used to stop ("never
+// takes anything off"), so the keepsake-versus-gear decision was never
+// exercised. Now, at most one swap a day: when a pack keepsake is worth more
+// than the least valuable thing worn (Game.keepsakeSlotValue — level value,
+// plus the growth an L0/L1 keepsake still has ahead of it), that thing comes
+// off and the keepsake goes on. A worn keepsake only yields to a pack
+// keepsake of a strictly higher level (bond stays with the item either way).
+function swapKeepsake(Game, ctx) {
+  try {
+    if (!Game.keepsakeSlotValue || !Game.unequip) return false;
+    const s = Game.state.scholar || {};
+    const eq = s.equipped || {};
+    const slots = ['acc1', 'acc2', 'acc3', 'acc4'];
+    if (slots.some(sl => !eq[sl])) return false;
+    if (ctx._ksSwapDay === s.day) return false;
+    let cand = null;
+    (s.inventory || []).forEach((it) => {
+      if (!it || !Game.isKeepsake(it)) return;
+      if (Game.keepsakeMine && !Game.keepsakeMine(it)) return;
+      const v = Game.keepsakeSlotValue(it, { potential: true });
+      if (!cand || v > cand.v) cand = { it, v };
+    });
+    if (!cand) return false;
+    let low = null;
+    for (const sl of slots) {
+      const w = eq[sl];
+      const ks = Game.isKeepsake(w);
+      const v = Game.keepsakeSlotValue(w, { potential: ks });
+      if (!low || v < low.v) low = { sl, v, ks, w };
+    }
+    if (!low || !(cand.v > low.v)) return false;
+    if (low.ks && !((Game.keepsakeLevel(cand.it) || 0) > (Game.keepsakeLevel(low.w) || 0))) return false;
+    ctx._ksSwapDay = s.day;
+    Game.unequip(low.sl);
+    const idx = (s.inventory || []).indexOf(cand.it);
+    if (idx < 0 || !Game.equipAccessory(idx, low.sl)) { note(ctx, 'swapKeepsake: could not wear the keepsake after freeing ' + low.sl); return false; }
+    bump(ctx, 'capKeepsakeSwaps');
+    bump(ctx, low.ks ? 'capKeepsakeSwapsOverKeepsake' : 'capKeepsakeSwapsOverGear');
+    return true;
+  } catch (e) { note(ctx, 'swapKeepsake: ' + e.message); return false; }
+}
 function wearKeepsakes(Game, ctx) {
   try {
     if (!Game.equipAccessory || !Game.isKeepsake) return;
     const s = Game.state.scholar || {};
     const eq = s.equipped || {};
     for (let guard = 0; guard < 4; guard++) {
-      if (!['acc1', 'acc2', 'acc3', 'acc4'].some(sl => !eq[sl])) return;
+      if (!['acc1', 'acc2', 'acc3', 'acc4'].some(sl => !eq[sl])) { swapKeepsake(Game, ctx); return; }
       let best = -1;
       (s.inventory || []).forEach((it, idx) => {
         if (!it || !Game.isKeepsake(it)) return;
@@ -646,6 +785,7 @@ function contestReward(ch) {
   if (d.heckle) r -= 2;
   return r;
 }
+const contestPlay = require('./contest-play');
 function capableContest(Game, ctx) {
   try {
     const ac = Game.state && Game.state.activeContest;
@@ -659,6 +799,23 @@ function capableContest(Game, ctx) {
     try { wave = Game.unlockedWave ? Game.unlockedWave() : 1; } catch (e) { wave = 1; }
     const refuseIdx = choices.findIndex(ch => ch && ch.next === 'REFUSE');
     let pick = 0;
+    // READ THE STAKES (plan Phase 4, 2026-11-14): contests are judged on
+    // meters; scoring one phase at a time takes the cheap option of every
+    // phase and loses the judgment. Inside a contest or a choice beat the
+    // bot plans the phase tree from what the options state (meter move,
+    // cost, "(needs X N+)" lock): the cheapest line that wins and cannot
+    // kill. The participate/refuse rule below is unchanged.
+    // CAPABLE_CONTEST_PLAN=0 restores the old per-phase scoring for A/B.
+    if (process.env.CAPABLE_CONTEST_PLAN !== '0' && !(refuseIdx >= 0 && (!ac.participant || ac.participant === 'player'))) {
+      const plan = contestPlay.planContest(Game, ac);
+      pick = (plan && choices[plan.idx] && !choices[plan.idx].locked) ? plan.idx : Math.max(0, choices.findIndex(ch => ch && !ch.locked));
+      bump(ctx, 'capContestChoices');
+      if (pick !== 0) bump(ctx, 'capContestNotFirst');
+      if (plan && plan.win) bump(ctx, 'capContestPlansWinning');
+      if (choices[pick] && choices[pick].gated) bump(ctx, 'capContestGated');
+      Game.contestChoose(pick);
+      return true;
+    }
     if (refuseIdx >= 0 && (!ac.participant || ac.participant === 'player')) {
       let risk = 'medium';
       try { const c = (Game.contestPool ? Game.contestPool() : []).find(x => x && x.id === ac.contestId); risk = (c && c.risk) || 'medium'; } catch (e) { risk = 'medium'; }
@@ -683,36 +840,119 @@ function capableContest(Game, ctx) {
 // The Table: take the seat when it's ready, then answer the modal chain.
 const LIGHT_WORDS = /mercy|hold|refuse|spend|share|protect|honest|truth|feed|give|kind|pledge|carry|shield|gentle|tend|translate|sanctuary|advocate|thank|stay/i;
 const DARK_WORDS = /kill|keep|name the|lean|take|tribute|example|rewrite|skim|demand|own|crush|silence|rule/i;
-function scoreTableOption(Game, o, T) {
+// READ THE SCREEN (2026-11-14): the Table now prints what it will ask. The
+// door list says, per earned door, the price this run opens it at and the
+// run facts it will read ("veterans 2+ (you have 1)"); each beat prints the
+// bar ("THE BAR — terror 3 of 7 needed") and the facts its options need.
+// These helpers parse that text and nothing else: no effects tables, no
+// trying a choice and undoing it.
+const NEEDS_RE = /\(needs (\w+) (?:(\d+)\+|≤(\d+))\)/;
+function plainText(html) { return String(html || '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'); }
+// doorsOnScreen(prompt): { 'the Feared': { price, met, reads } } from the door list.
+function doorsOnScreen(prompt) {
+  const out = {};
+  for (const para of String(prompt || '').split(/<p>/)) {
+    const t = plainText(para);
+    const nm = /^\s*[◈◇]\s*(.+?)\s+—/.exec(t);
+    if (!nm) continue;
+    const pm = /price on this door: ([+−-])(\d+)/.exec(t);
+    const d = { price: pm ? (pm[1] === '+' ? 1 : -1) * +pm[2] : 0, met: 0, reads: 0 };
+    const re = /(\w+) (?:(\d+)\+|≤(\d+)) \(you have (\d+)\)/g;
+    let m;
+    while ((m = re.exec(t))) { d.reads++; if (m[2] != null ? +m[4] >= +m[2] : +m[4] <= +m[3]) d.met++; }
+    out[nm[1]] = d;
+  }
+  return out;
+}
+// stakesOnScreen(prompt): the beat's bar and the run facts it printed.
+function stakesOnScreen(prompt) {
+  const t = plainText(prompt), out = { bar: null, have: null, facts: {} };
+  const b = /THE BAR — (\w+) (-?\d+) of (-?\d+) needed/.exec(t);
+  if (b) { out.main = b[1]; out.have = +b[2]; out.bar = +b[3]; }
+  const fr = /The table reads your run: ([^.]*)\./.exec(t);
+  if (fr) for (const part of fr[1].split('·')) { const m = /(\w+) (-?\d+)/.exec(part); if (m) out.facts[m[1]] = +m[2]; }
+  return out;
+}
+function scoreTableOption(Game, o, T, prompt, ctx) {
   const id = String(o.id || ''), label = String(o.label || '');
-  if (/trial/i.test(id) || /TRIAL BY COMBAT/i.test(label)) return -100; // real death: never volunteered
-  let sc = rnd() * 4;
-  if (id.indexOf('path:') === 0) {
-    const pid = id.slice(5);
+  // ctx.capTrialOk(Game) (reference-dark.js): a policy that volunteers the
+  // trial when it judges itself strong. Unset in capable: never volunteered.
+  if (/trial/i.test(id) || /TRIAL BY COMBAT/i.test(label)) return (ctx && typeof ctx.capTrialOk === 'function' && ctx.capTrialOk(Game)) ? 8 + rnd() : -100; // real death: never volunteered
+  let sc = rnd() * 2;
+  if (id.indexOf('path:') === 0 || id.indexOf('downgrade:') === 0) {
+    // The door that fits what the run earned: the printed price, and how
+    // many of the door's reads this run meets. Light a little over dark.
+    const pid = id.slice(id.indexOf(':') + 1);
     try {
+      const doors = doorsOnScreen(prompt);
+      const nm = Object.keys(doors).find(n => label.indexOf(n) >= 0);
+      const d = nm ? doors[nm] : null;
+      if (d) sc += d.price * 2 + d.met * 3;
       const ep = (Game.tableEarnedPaths() || []).find(p => p.id === pid);
-      sc += (ep && ep.strength) || 0;
+      sc += ((ep && ep.strength) || 0) / 50;
       const br = Game.tableBranch(pid);
-      if (br && br.branch === 'light') sc += 8;
+      if (br && br.branch === (ctx && ctx.capLean === 'dark' ? 'dark' : 'light')) sc += 1;
+      // ctx.capDoorPref (reference-chaos.js): a layered bot's own door. Unset here.
+      if (ctx && ctx.capDoorPref && ctx.capDoorPref[pid]) sc += ctx.capDoorPref[pid];
     } catch (e) { /* unpriced path: jitter only */ }
     return sc;
   }
-  // READ THE STAKE (CAPABLE_READ_STAKES=1, diagnosis-endgame 2026-10-15):
-  // the build option's label says what it needs ("(needs terror 4+)"). A
-  // player reads it; the bot used to pick it on its words and fail the door.
-  if (process.env.CAPABLE_READ_STAKES === '1') {
-    const m = /\(needs (\w+) (?:(\d+)\+|≤(\d+))\)/.exec(label);
+  // READ THE STAKE: an option that says what it needs is taken when the
+  // run has it and never when it does not (meters first, then the run
+  // facts the beat printed). CAPABLE_READ_STAKES=0 restores the old blind
+  // bot for comparison.
+  const st = stakesOnScreen(prompt);
+  if (process.env.CAPABLE_READ_STAKES !== '0') {
+    const m = NEEDS_RE.exec(label);
     if (m) {
-      const cur = ((T && T.meters) || {})[m[1]] | 0;
+      const meters = (T && T.meters) || {};
+      const cur = (m[1] in st.facts) ? st.facts[m[1]] : (meters[m[1]] | 0);
       const short = m[2] != null ? cur < +m[2] : cur > +m[3];
       if (short) return sc - 50;
-      sc += 4; // the build option, affordable: play the build
+      sc += 6; // a stated stake the run meets: the strongest play on the screen
+      if (/^ALSO:/.test(label)) sc += 6; // an extra play that does not spend the beat: take it first
     }
   }
+  // Under the bar, play bold; at or over it, play it the way the branch reads.
   const dark = T && T.branch === 'dark';
-  if (LIGHT_WORDS.test(label)) sc += dark ? 0 : 3;
-  if (DARK_WORDS.test(label)) sc += dark ? 3 : -1;
+  const under = st.bar != null && st.have < st.bar;
+  if (LIGHT_WORDS.test(label)) sc += dark ? 0 : (under ? 1 : 3);
+  if (DARK_WORDS.test(label)) sc += dark ? 3 : (under ? 3 : -1);
   return sc;
+}
+// FULL SEAT (2026-11-14): no bot ever delivered a capstone, so no bot ever
+// held a full seat. The Haven panel offers the delivery; this presses it
+// when the capstone is the only thing the full seat still wants. Returns
+// true when a capstone was delivered now.
+function deliverCapstoneIfLast(Game, ctx, missing) {
+  if (!missing.length || !missing.every(m => /capstone/.test(m))) return false;
+  if (typeof Game.ladderCapstoneReady !== 'function' || typeof Game.ladderDeliverCapstone !== 'function') return false;
+  for (const kind of ['feast_embassy', 'trade_charter', 'military_tribute']) {
+    const rd = Game.ladderCapstoneReady(kind);
+    if (!rd || !rd.ready) continue;
+    const r = Game.ladderDeliverCapstone(kind);
+    if (r && r.ok) { bump(ctx, 'capCapstoneDelivered'); ctx.capCapstoneKind = kind; return true; }
+  }
+  return false;
+}
+// holdsForFullSeat: wait for the full seat only when it is realistically
+// within reach inside the horizon: everything but the late waves and the
+// capstone is done, the late-wave work has visibly started (a wave-5
+// monster faced, or two living veterans), and the run is still strong.
+// CAPABLE_HOLD_FULL=0 turns the hold off.
+function holdsForFullSeat(Game, pv, missing) {
+  if (process.env.CAPABLE_HOLD_FULL === '0') return false;
+  if (pv.fullReady || pv.key || !missing.length) return false;
+  if (!missing.every(m => /capstone|wave-5/.test(m))) return false;
+  const lastDay = parseInt(process.env.CAPABLE_HOLD_LASTDAY || '125', 10);
+  if (day(Game) >= lastDay || (pv.overtime | 0) >= 2 || (pv.losses | 0) >= 3) return false;
+  let roster = 0;
+  try { roster = ((Game.state.village || {}).roster || []).length; } catch (e) { roster = 0; }
+  if (roster < 6 || hpFrac(Game) < 0.4) return false;
+  const w5 = /only (\d+) of 2 different wave-5/.exec(missing.join(';'));
+  const vets = livingVeterans(Game);
+  if (w5) return +w5[1] >= 1 || vets >= 2;
+  return vets >= 1; // only the capstone is missing and none is ready yet: a second veteran is one fight away
 }
 // GREEDY (CAPABLE_GREEDY=1, diagnosis-endgame 2026-10-15): Steve's Overtime
 // is "a cost- but also an opportunity for the truly powerful". The default
@@ -745,8 +985,8 @@ function livingVeterans(Game) {
     return rd ? (rd.veterans | 0) : 0;
   } catch (e) { return 0; }
 }
-function greedyWaits(Game, pv) {
-  if (process.env.CAPABLE_GREEDY !== '1') return false;
+function greedyWaits(Game, pv, force) {
+  if (process.env.CAPABLE_GREEDY !== '1' && !force) return false;
   if (pv.key) return false;
   const maxTier = parseInt(process.env.CAPABLE_GREEDY_MAXTIER || '4', 10);
   const lastDay = parseInt(process.env.CAPABLE_GREEDY_LASTDAY || '145', 10);
@@ -760,6 +1000,7 @@ function greedyWaits(Game, pv) {
   if (process.env.CAPABLE_VETGUARD === '1' && livingVeterans(Game) >= 1) return false;
   return true;
 }
+const { priceReady: tablePriceReady } = require('./table-judgment');
 function tableRoad(Game, ctx) {
   try {
     const pg = Game.progState ? Game.progState() : {};
@@ -767,10 +1008,21 @@ function tableRoad(Game, ctx) {
       const pv = Game.tablePreview();
       if (pv) {
         ctx.capTablePreviewSeen = 1;
-        if (pv.ready && greedyWaits(Game, pv)) { bump(ctx, 'capGreedyWaits'); ctx.capGreedyMaxTier = Math.max(ctx.capGreedyMaxTier | 0, pv.overtime | 0); }
+        // What the full seat still wants, as the invitation prints it.
+        const missing = String(pv.fullShortfall || '').replace(/^[^:]*:\s*/, '').replace(/\.$/, '').split(';').map(x => x.trim()).filter(Boolean);
+        let seatKind = pv.seat;
+        if (pv.ready && !pv.fullReady && deliverCapstoneIfLast(Game, ctx, missing)) {
+          try { seatKind = (Game.tablePreview() || pv).seat; } catch (e) { note(ctx, 'tableRoad preview: ' + e.message); }
+        }
+        // ctx.capGreedy / ctx.capHoldFull (2026-11-16, reference.js and
+        // reference-dark.js): a policy may turn greedy waiting on, or supply
+        // its own full-seat hold rule. Unset in capable: unchanged behavior.
+        if (pv.ready && greedyWaits(Game, pv, !!ctx.capGreedy)) { bump(ctx, 'capGreedyWaits'); ctx.capGreedyMaxTier = Math.max(ctx.capGreedyMaxTier | 0, pv.overtime | 0); }
+        else if (pv.ready && seatKind !== 'full' && (typeof ctx.capHoldFull === 'function' ? ctx.capHoldFull(Game, pv, missing) : holdsForFullSeat(Game, pv, missing))) { bump(ctx, 'capFullSeatHolds'); }
+        else if (pv.ready && !tablePriceReady(Game)) { bump(ctx, 'capPriceWaits'); }
         else if (pv.ready) {
           const r = Game.tableTakeSeat();
-          if (r && r.ok) { bump(ctx, 'capSeatTaken'); ctx.capSeatDay = day(Game); ctx.capSeatKind = pv.seat; }
+          if (r && r.ok) { bump(ctx, 'capSeatTaken'); ctx.capSeatDay = day(Game); ctx.capSeatKind = seatKind; }
         }
       }
     }
@@ -786,7 +1038,7 @@ function tableRoad(Game, ctx) {
       let T = {};
       try { T = Game.tableState ? Game.tableState() : {}; } catch (e) { T = {}; }
       let best = null;
-      for (const o of tc.options) { const sc = scoreTableOption(Game, o, T); if (!best || sc > best.sc) best = { o, sc }; }
+      for (const o of tc.options) { const sc = scoreTableOption(Game, o, T, tc.prompt, ctx); if (!best || sc > best.sc) best = { o, sc }; }
       Game.chooseTableOption(best.o.id);
       n++;
       bump(ctx, 'capTableAnswers');
@@ -835,7 +1087,8 @@ function relayRoad(Game, ctx) {
   try {
     if (Game.switchboardAvailable && Game.switchboardAvailable()) {
       const roster = ((Game.state.village || {}).roster || []).length;
-      if (pantryKcal(Game) > 30000 && roster >= 6 && Game.claimRelay) {
+      // ctx.capNoRelayClaim (reference.js): appoint, never claim. Unset in capable.
+      if (!ctx.capNoRelayClaim && pantryKcal(Game) > 30000 && roster >= 6 && Game.claimRelay) {
         if (Game.claimRelay() === 'claimed') bump(ctx, 'capRelayClaimed');
       } else if (Game.switchboardCandidates && Game.appointSwitchboard) {
         const cands = Game.switchboardCandidates() || [];
@@ -960,46 +1213,62 @@ function deedHunt(Game, ctx) {
     if (!goal) { bump(ctx, 'capHuntNoTarget'); return; }
     const tg = cands[0];
     bump(ctx, 'capHuntSorties');
-    if (Game.map.px !== tg.m.tx || Game.map.py !== tg.m.ty) C.walkTo(Game, tg.m.tx, tg.m.ty);
-    if (Game.tbfight && !Game.tbfight.over) { ctx._capHuntAway = 1; bump(ctx, 'capHuntAmbushed'); return; } // something found us first
-    if (Game.map.px !== tg.m.tx || Game.map.py !== tg.m.ty) { bump(ctx, 'capHuntUnreached'); return; }
-    const here = Game.playerMonster ? Game.playerMonster() : Game.monsterAt(Game.map.px, Game.map.py);
-    if (!here) { bump(ctx, 'capHuntGone'); return; }
+    const r = walkAndFight(Game, ctx, tg.m, () => { ctx._capFeastCommit = goal === 'feast'; });
+    if (r === 'ambushed') { ctx._capHuntAway = 1; bump(ctx, 'capHuntAmbushed'); return; }
+    if (r === 'unreached-node') { bump(ctx, 'capHuntUnreached'); return; }
+    if (r === 'gone') { bump(ctx, 'capHuntGone'); return; }
     ctx._capHuntAway = 1;
-    ctx._capFeastCommit = goal === 'feast';
-    // WALK CLOSER, THEN FIGHT — the phone's flow (app.js walkCloser +
-    // the cell popup's "Fight", offered only within 1 square). A monster
-    // with no grid position is not approached (startCombat would stack
-    // everyone on one tile).
-    if (here.mx == null || here.my == null) { bump(ctx, 'capHuntNoPos'); ctx._capFeastCommit = false; return; }
-    const sx = () => (Game.state.scholar.mx != null ? Game.state.scholar.mx : 4), sy = () => (Game.state.scholar.my != null ? Game.state.scholar.my : 4);
-    const near = () => Math.max(Math.abs(here.mx - sx()), Math.abs(here.my - sy())) <= 1;
-    if (!near()) {
-      let best = null, bd = 1e9;
-      try {
-        const detail = Game.genDetail(Game.map.px, Game.map.py);
-        for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-          const nx = here.mx + dx, ny = here.my + dy;
-          if (nx < 0 || nx > 8 || ny < 0 || ny > 8) continue;
-          if (Game.cellProps(detail[ny][nx]).blocks) continue;
-          const pth = Game.findPath(sx(), sy(), nx, ny);
-          if (pth && pth.length && pth.length < bd) { bd = pth.length; best = [nx, ny]; }
-        }
-      } catch (e) { note(ctx, 'hunt approach: ' + e.message); }
-      const path = best ? Game.beginPathWalk(best[0], best[1]) : null;
-      for (const st of (path || [])) {
-        if (Game.over || (Game.tbfight && !Game.tbfight.over)) break;
-        if (!Game.pathStep(st[0], st[1])) break;
-      }
-    }
-    if (Game.tbfight && !Game.tbfight.over) { bump(ctx, 'capHuntNoticed'); bump(ctx, goal === 'feast' ? 'capHuntFeastFights' : 'capHuntWaveFights'); return; } // it came to us
-    if (!near()) { bump(ctx, 'capHuntUnreached'); ctx._capFeastCommit = false; return; }
-    Game.startCombat(here.id);
-    if (Game.tbfight && !Game.tbfight.over) {
+    if (r === 'nopos') { bump(ctx, 'capHuntNoPos'); ctx._capFeastCommit = false; return; }
+    if (r === 'noticed') { bump(ctx, 'capHuntNoticed'); bump(ctx, goal === 'feast' ? 'capHuntFeastFights' : 'capHuntWaveFights'); return; }
+    if (r === 'unreached') { bump(ctx, 'capHuntUnreached'); ctx._capFeastCommit = false; return; }
+    if (r && r.fighting) {
       bump(ctx, goal === 'feast' ? 'capHuntFeastFights' : 'capHuntWaveFights');
-      bumpMap(ctx, 'capHuntById', here.id);
+      bumpMap(ctx, 'capHuntById', r.id);
     }
   } catch (e) { note(ctx, 'deedHunt: ' + e.message); }
+}
+// walkAndFight(Game, ctx, m, onArrive): walk to world monster m's node,
+// walk closer on the grid, then press Fight — the phone's flow (app.js
+// walkCloser + the cell popup's "Fight", offered only within 1 square).
+// Shared by deedHunt and the reference bot's headliner hunt (2026-11-15);
+// the steps and their order are deedHunt's, unchanged. Returns a status:
+// 'ambushed' | 'unreached-node' | 'gone' | 'nopos' | 'noticed' |
+// 'unreached' | { fighting: bool, id }. onArrive runs once the target is
+// on our node, before the approach (deedHunt arms its feast commit there).
+function walkAndFight(Game, ctx, m, onArrive) {
+  if (Game.map.px !== m.tx || Game.map.py !== m.ty) C.walkTo(Game, m.tx, m.ty);
+  if (Game.tbfight && !Game.tbfight.over) return 'ambushed'; // something found us first
+  if (Game.map.px !== m.tx || Game.map.py !== m.ty) return 'unreached-node';
+  const here = Game.playerMonster ? Game.playerMonster() : Game.monsterAt(Game.map.px, Game.map.py);
+  if (!here) return 'gone';
+  if (onArrive) onArrive(here);
+  // A monster with no grid position is not approached (startCombat would
+  // stack everyone on one tile).
+  if (here.mx == null || here.my == null) return 'nopos';
+  const sx = () => (Game.state.scholar.mx != null ? Game.state.scholar.mx : 4), sy = () => (Game.state.scholar.my != null ? Game.state.scholar.my : 4);
+  const near = () => Math.max(Math.abs(here.mx - sx()), Math.abs(here.my - sy())) <= 1;
+  if (!near()) {
+    let best = null, bd = 1e9;
+    try {
+      const detail = Game.genDetail(Game.map.px, Game.map.py);
+      for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const nx = here.mx + dx, ny = here.my + dy;
+        if (nx < 0 || nx > 8 || ny < 0 || ny > 8) continue;
+        if (Game.cellProps(detail[ny][nx]).blocks) continue;
+        const pth = Game.findPath(sx(), sy(), nx, ny);
+        if (pth && pth.length && pth.length < bd) { bd = pth.length; best = [nx, ny]; }
+      }
+    } catch (e) { note(ctx, 'hunt approach: ' + e.message); }
+    const path = best ? Game.beginPathWalk(best[0], best[1]) : null;
+    for (const st of (path || [])) {
+      if (Game.over || (Game.tbfight && !Game.tbfight.over)) break;
+      if (!Game.pathStep(st[0], st[1])) break;
+    }
+  }
+  if (Game.tbfight && !Game.tbfight.over) return 'noticed'; // it came to us
+  if (!near()) return 'unreached';
+  Game.startCombat(here.id);
+  return { fighting: !!(Game.tbfight && !Game.tbfight.over), id: here.id };
 }
 
 // FINISH THE FIGHT BEFORE BED: a fight that starts during the daily round
@@ -1046,6 +1315,7 @@ const capable = Object.assign({}, BASE, {
     chooseOffers(Game, ctx);
     answerRelic(Game, ctx);
     wearKeepsakes(Game, ctx);
+    ctx.tableOwner = 1; // capable plays the Table itself (tableRoad below)
     withEnv(() => BASE.daily(Game, ctx));
     capableTalk(Game, ctx);
     relayRoad(Game, ctx);
@@ -1069,4 +1339,4 @@ function capableSummary(ctx) {
   return out;
 }
 
-module.exports = { capable, capableSummary, chooseOffers, wearKeepsakes, scoreOffer, scoreTableOption, greedyWaits, stepToward, sigButtons, ACTION_PLAN, SIG_PREF };
+module.exports = { capable, capableSummary, tableRoad, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };

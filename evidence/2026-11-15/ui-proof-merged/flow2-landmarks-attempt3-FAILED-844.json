@@ -1,0 +1,19 @@
+{
+ "error": "page.evaluate: TypeError: Cannot read properties of undefined (reading 'kind')\n    at eval (eval at evaluate (:370:30), <anonymous>:5:66)\n    at UtilityScript.evaluate (<anonymous>:372:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)",
+ "trace": [
+  {
+   "prep": {
+    "inside": true,
+    "day": 7,
+    "bearer": "gen_xqq3ek5"
+   }
+  },
+  {
+   "shot": "lm-fail"
+  }
+ ],
+ "consoleErr": [
+  "error: A bad HTTP response code (404) was received when fetching the script.",
+  "warning: Offline worker registration failed: TypeError: Failed to register a ServiceWorker for scope ('http://127.0.0.1:8765/') with script ('http://127.0.0.1:8765/sw.js?v=976b161b5-20261114-173741'): A bad HT"
+ ]
+}

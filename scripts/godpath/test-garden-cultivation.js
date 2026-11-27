@@ -77,7 +77,8 @@ const K=require('./lib'),T=K.reporter('Garden cultivation');
  T.ok('three paid NPC uses deepen their own ability at the same six-XP threshold',v.npcAbilities[npcLearner][0].level===2&&v.npcAbilities[npcLearner][0].xp===0&&G.npcNeeds(npcLearner).hunger===34);
  fresh();planted();K.giveAbility(G,'green_whisper');for(let i=0;i<3;i++){G.cultivateGarden();s.day++;}
  T.ok('the matching player casts deepen the player at that same threshold',s.abilities.find(a=>a.id==='green_whisper').level===2);
- fresh();G.enterBuilding();const {workGarden}=require('../policies/competent');const gardenContext={notes:[]};workGarden(G,gardenContext);
+ // Isolate ordinary standing care: a dry cistern legitimately takes priority.
+ fresh();v.water={clean:100,dirty:0};G.enterBuilding();const {workGarden}=require('../policies/competent');const gardenContext={notes:[]};workGarden(G,gardenContext);
  T.ok('the real controller prepares allowed ground and returns to the hall',G.gardenPlots().length===2&&s.insideHaven===true&&!!v.gardenKeeper);
  const standing=v.gardenKeeper;T.ok('the controller reserves its caretaker rather than promising an absent person',G.gardenKeeperReady(standing)&&G.getPerson(standing)&&!G.getPerson(standing).dead);
  T.done();

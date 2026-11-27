@@ -45,8 +45,20 @@ async function freshGame(seed) {
   } catch (e) {}
   return { Game, v, hx, hy };
 }
+// ARM THE COOLDOWN (2026-11-15): the raid cooldown is no longer a fixed 7
+// days. 66a806eb7 (difficulty curve, Steve 2026-11-15: "Early survival should
+// be easier") makes it day-keyed (difficulty-curve.json raidCooldown: 10 on
+// day 1 easing to 7 by day 21; 9 on the day-10 tick these cases run), so the
+// old "day - 8" no longer cleared the gate and the raid never fired. The
+// cooldown is not under test: clear whatever the curve asks for today.
+function armRaid(Game, v) {
+  const day = Game.state.scholar.day || 10;
+  let cd = 7;
+  try { const cv = Game.curveAt ? Game.curveAt(day) : null; if (cv) cd = cv.raidCooldown; } catch (e) { console.warn('curve', e); }
+  v.lastRaidDay = day - cd - 1;
+}
 function fireRaid(Game, v) {
-  v.lastRaidDay = (Game.state.scholar.day || 10) - 8;
+  armRaid(Game, v);
   Game.pendingEncounter = false; Game.pendingMonsterId = null;
   let fired = false, tries = 0;
   while (!fired && tries < 60 && !Game.over) { tries++; fired = Game.havenRaidTick(); }
@@ -102,7 +114,7 @@ async function main() {
     // a feast draw is pending
     Game.pendingEncounter = true;
     Game.pendingMonsterId = 'feast_beast_test';
-    v.lastRaidDay = (Game.state.scholar.day || 10) - 8;
+    armRaid(Game, v);
     let fired = false, tries = 0;
     while (!fired && tries < 60 && !Game.over) { tries++; fired = Game.havenRaidTick(); }
     Game.resolveWildMonsterEncounter = _enc2;
@@ -115,14 +127,47 @@ async function main() {
 
   console.log('TEST 3: normal case — player faces a live raider');
   {
+    // DEFENSE HELD CONSTANT (2026-11-15): this case needs a raider to get
+    // past the defenders. On seed 99 it used to, by luck of the 10-day
+    // oracleV2 run; since ddb7f90da (gardenKeeper DUTY honor, villager-
+    // brain.js, 2026-11-08) the same run reaches day 10 with a village whose
+    // five defenders put all five raiders down, and the engine honestly says
+    // "nothing reached your bedroll" (proved below as TEST 4). The player-
+    // facing branch is what is under test, so, as TEST 2 does, defenders
+    // wound but do not kill; the fights themselves are not under test here.
     const { Game, v } = await freshGame(99);
-    const { fired } = fireRaid(Game, v);
+    const _enc3 = Game.resolveWildMonsterEncounter;
+    Game.resolveWildMonsterEncounter = function (vid, m) {
+      try { if (m && (m.hp || 0) > 0) m.hp = Math.min(m.hp, 10); } catch (e) {}
+      return;
+    };
+    let fired;
+    try { ({ fired } = fireRaid(Game, v)); }
+    finally { Game.resolveWildMonsterEncounter = _enc3; }
     ok(fired, 'raid fired');
     ok(!!Game.pendingEncounter, 'pendingEncounter set for the player at haven');
     const wms = Game.worldMonsters();
     const mid = Game.pendingMonsterId;
     const live = wms.some(m => m.id === mid && (m.hp || 0) > 0);
     ok(live, `faced raider is alive in the world (${mid})`);
+  }
+
+  console.log('TEST 4: real defenders — the player line matches what got through');
+  {
+    const { Game, v } = await freshGame(99);
+    const said = [];
+    const _say = Game.say;
+    Game.say = function (t) { said.push(String(t)); return _say.apply(this, arguments); };
+    let fired;
+    try { ({ fired } = fireRaid(Game, v)); }
+    finally { Game.say = _say; }
+    ok(fired, 'raid fired');
+    const mid = Game.pendingMonsterId;
+    const live = Game.worldMonsters().some(m => m.id === mid && (m.hp || 0) > 0);
+    const comingForYou = said.some(t => /One of them is coming for YOU/.test(t));
+    const nothingReached = said.some(t => /nothing reached your bedroll/.test(t));
+    ok(Game.pendingEncounter ? (live && comingForYou && !nothingReached) : (nothingReached && !comingForYou),
+      `honest outcome: pending=${!!Game.pendingEncounter} live=${live} comingForYou=${comingForYou} nothingReached=${nothingReached}`);
   }
 
   console.log(`\n${pass} passed, ${fail} failed`);

@@ -1,0 +1,1022 @@
+{
+ "flow": "wayfarers",
+ "H": 844,
+ "trace": [
+  {
+   "prep": {
+    "inside": true,
+    "day": 7,
+    "bearer": "gen_lbqxsd6"
+   }
+  },
+  {
+   "prep2": {
+    "a": "wf_7_1",
+    "b": "wf_7_2",
+    "note": "PREPARED: day-7 arrived run, inside hall; spawned hungry_stranger + refugee_pair (quiet) as the scene; 10 wood logs added to pack for the Build shelter control"
+   }
+  },
+  {
+   "tap": "Continue",
+   "box": [
+    27,
+    490,
+    337,
+    59
+   ]
+  },
+  {
+   "s0": {
+    "day": 7,
+    "ticks": 0,
+    "kcal": 2200,
+    "inside": true,
+    "pos": [
+     4,
+     4
+    ],
+    "pantry": 47250,
+    "packFoodKcal": 1400,
+    "trustSum": 150,
+    "trustN": 12,
+    "roster": 12,
+    "housing": 12,
+    "room": 0,
+    "arrivals": [],
+    "wayfarers": [
+     {
+      "id": "wf_7_1",
+      "arch": "hungry_stranger",
+      "who": [
+       "Aria Thompson"
+      ],
+      "choice": null
+     },
+     {
+      "id": "wf_7_2",
+      "arch": "refugee_pair",
+      "who": [
+       "Ava Garcia",
+       "Nadia Khoury"
+      ],
+      "choice": null
+     }
+    ],
+    "wood": 10,
+    "scroll": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 126,
+      "bottom": 500,
+      "h": 374
+     },
+     "msg": {
+      "y": 538,
+      "bottom": 642,
+      "h": 104
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "📓 Codex: Ava Garcia and Nadia Khoury came up the road (two refugees).",
+    "actions": [
+     "Talk ↖",
+     "Warm hands ↙",
+     "Actions…"
+    ],
+    "label": "field",
+    "ok": true
+   }
+  },
+  {
+   "shot": "wf-0-field"
+  },
+  {
+   "tap": "Place",
+   "box": [
+    159,
+    794,
+    72,
+    44
+   ]
+  },
+  {
+   "wfCards": [
+    "🚶 A hungry stranger: Aria Thompson (musician)\n\nShare a meal (~300 kcal)\nTake them in (the pantry cannot carry more mouths)\nTurn them away",
+    "🚶 Two refugees: Ava Garcia (street artist) and Nadia Khoury (radio DJ)\n\nShare a meal (~500 kcal)\nTake them both in (the pantry cannot carry more mouths)\nTurn them away"
+   ]
+  },
+  {
+   "swipe": "pair take-in",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "pair take-in",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "pair take-in",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "pair take-in",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "pair take-in",
+   "d": 106.3437271118164,
+   "container": "field-tool-body"
+  },
+  {
+   "revealed": "pair take-in",
+   "container": "field-tool-body"
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 126,
+      "bottom": 500,
+      "h": 374
+     },
+     "msg": {
+      "y": 538,
+      "bottom": 642,
+      "h": 104
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "📓 Codex: Ava Garcia and Nadia Khoury came up the road (two refugees).",
+    "actions": [
+     "Talk ↖",
+     "Warm hands ↙",
+     "Actions…"
+    ],
+    "label": "Haven panel with wayfarers",
+    "ok": true
+   }
+  },
+  {
+   "shot": "wf-1-panel"
+  },
+  {
+   "tap": "Take them both in (refused?)",
+   "box": [
+    31,
+    413,
+    327,
+    84
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 126,
+      "bottom": 500,
+      "h": 374
+     },
+     "msg": {
+      "y": 538,
+      "bottom": 642,
+      "h": 104
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "No roof for 2 — Haven has room for 0. Build a shelter first.",
+    "actions": [
+     "Talk ↖",
+     "Warm hands ↙",
+     "Actions…"
+    ],
+    "label": "after refused take-in",
+    "ok": true
+   }
+  },
+  {
+   "shot": "wf-2-refused"
+  },
+  {
+   "refused": {
+    "before1": {
+     "day": 7,
+     "ticks": 0,
+     "kcal": 2200,
+     "inside": true,
+     "pos": [
+      4,
+      4
+     ],
+     "pantry": 47250,
+     "packFoodKcal": 1400,
+     "trustSum": 150,
+     "trustN": 12,
+     "roster": 12,
+     "housing": 12,
+     "room": 0,
+     "arrivals": [],
+     "wayfarers": [
+      {
+       "id": "wf_7_1",
+       "arch": "hungry_stranger",
+       "who": [
+        "Aria Thompson"
+       ],
+       "choice": null
+      },
+      {
+       "id": "wf_7_2",
+       "arch": "refugee_pair",
+       "who": [
+        "Ava Garcia",
+        "Nadia Khoury"
+       ],
+       "choice": null
+      }
+     ],
+     "wood": 10,
+     "scroll": [
+      0,
+      0
+     ]
+    },
+    "after1": {
+     "day": 7,
+     "ticks": 0,
+     "kcal": 2200,
+     "inside": true,
+     "pos": [
+      4,
+      4
+     ],
+     "pantry": 47250,
+     "packFoodKcal": 1400,
+     "trustSum": 150,
+     "trustN": 12,
+     "roster": 12,
+     "housing": 12,
+     "room": 0,
+     "arrivals": [],
+     "wayfarers": [
+      {
+       "id": "wf_7_1",
+       "arch": "hungry_stranger",
+       "who": [
+        "Aria Thompson"
+       ],
+       "choice": null
+      },
+      {
+       "id": "wf_7_2",
+       "arch": "refugee_pair",
+       "who": [
+        "Ava Garcia",
+        "Nadia Khoury"
+       ],
+       "choice": null
+      }
+     ],
+     "wood": 10,
+     "scroll": [
+      0,
+      0
+     ]
+    },
+    "msg": "No roof for 2 — Haven has room for 0. Build a shelter first."
+   }
+  },
+  {
+   "placeWasOpen": false
+  },
+  {
+   "tap": "Place",
+   "box": [
+    159,
+    794,
+    72,
+    44
+   ]
+  },
+  {
+   "swipe": "meal",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "meal",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "meal",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "meal",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "revealed": "meal",
+   "container": "field-tool-body"
+  },
+  {
+   "mealLabel": "Share a meal (~300 kcal)"
+  },
+  {
+   "tap": "Share a meal",
+   "box": [
+    31,
+    395,
+    327,
+    59
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 126,
+      "bottom": 500,
+      "h": 374
+     },
+     "msg": {
+      "y": 538,
+      "bottom": 642,
+      "h": 104
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "🗺️ Aria tells you about a hermit's hut south of Haven, 2 tiles out. (Marked on your map.)",
+    "actions": [
+     "Talk ↖",
+     "Warm hands ↙",
+     "Actions…"
+    ],
+    "label": "after meal",
+    "ok": true
+   }
+  },
+  {
+   "shot": "wf-3-meal"
+  },
+  {
+   "meal": {
+    "before2": {
+     "day": 7,
+     "ticks": 0,
+     "kcal": 2200,
+     "inside": true,
+     "pos": [
+      4,
+      4
+     ],
+     "pantry": 47250,
+     "packFoodKcal": 1400,
+     "trustSum": 150,
+     "trustN": 12,
+     "roster": 12,
+     "housing": 12,
+     "room": 0,
+     "arrivals": [],
+     "wayfarers": [
+      {
+       "id": "wf_7_1",
+       "arch": "hungry_stranger",
+       "who": [
+        "Aria Thompson"
+       ],
+       "choice": null
+      },
+      {
+       "id": "wf_7_2",
+       "arch": "refugee_pair",
+       "who": [
+        "Ava Garcia",
+        "Nadia Khoury"
+       ],
+       "choice": null
+      }
+     ],
+     "wood": 10,
+     "scroll": [
+      0,
+      0
+     ]
+    },
+    "after2": {
+     "day": 7,
+     "ticks": 0,
+     "kcal": 2200,
+     "inside": true,
+     "pos": [
+      4,
+      4
+     ],
+     "pantry": 46950,
+     "packFoodKcal": 1400,
+     "trustSum": 175,
+     "trustN": 12,
+     "roster": 12,
+     "housing": 12,
+     "room": 0,
+     "arrivals": [],
+     "wayfarers": [
+      {
+       "id": "wf_7_1",
+       "arch": "hungry_stranger",
+       "who": [
+        "Aria Thompson"
+       ],
+       "choice": "meal"
+      },
+      {
+       "id": "wf_7_2",
+       "arch": "refugee_pair",
+       "who": [
+        "Ava Garcia",
+        "Nadia Khoury"
+       ],
+       "choice": null
+      }
+     ],
+     "wood": 10,
+     "scroll": [
+      0,
+      0
+     ]
+    },
+    "msg": "🗺️ Aria tells you about a hermit's hut south of Haven, 2 tiles out. (Marked on your map.)",
+    "panelCards": [
+     "🚶 A hungry stranger: Aria Thompson (musician) — fed, leaving in the morning",
+     "🚶 Two refugees: Ava Garcia (street artist) and Nadia Khoury (radio DJ)Share a meal (~500 kcal) Take them both in (the pantry cannot carry more mouths) Turn them away"
+    ]
+   }
+  },
+  {
+   "placeWasOpen": false
+  },
+  {
+   "tap": "Place",
+   "box": [
+    159,
+    794,
+    72,
+    44
+   ]
+  },
+  {
+   "swipe": "shelter",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "shelter",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "shelter",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "shelter",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "shelter",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "shelter",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "shelter",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "shelter",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "shelter",
+   "d": 70.6771011352539,
+   "container": "field-tool-body"
+  },
+  {
+   "revealed": "shelter",
+   "container": "field-tool-body"
+  },
+  {
+   "tap": "Build shelter",
+   "box": [
+    31,
+    405,
+    327,
+    59
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 126,
+      "bottom": 500,
+      "h": 374
+     },
+     "msg": {
+      "y": 538,
+      "bottom": 642,
+      "h": 104
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "📓 Codex: Built shelter. Housing 14.",
+    "actions": [
+     "Talk ↖",
+     "Warm hands ↙",
+     "Actions…"
+    ],
+    "label": "after shelter",
+    "ok": true
+   }
+  },
+  {
+   "afterShelter": {
+    "day": 7,
+    "ticks": 0,
+    "kcal": 2200,
+    "inside": true,
+    "pos": [
+     4,
+     4
+    ],
+    "pantry": 46950,
+    "packFoodKcal": 1400,
+    "trustSum": 175,
+    "trustN": 12,
+    "roster": 12,
+    "housing": 14,
+    "room": 2,
+    "arrivals": [],
+    "wayfarers": [
+     {
+      "id": "wf_7_1",
+      "arch": "hungry_stranger",
+      "who": [
+       "Aria Thompson"
+      ],
+      "choice": "meal"
+     },
+     {
+      "id": "wf_7_2",
+      "arch": "refugee_pair",
+      "who": [
+       "Ava Garcia",
+       "Nadia Khoury"
+      ],
+      "choice": null
+     }
+    ],
+    "wood": 0,
+    "scroll": [
+     0,
+     0
+    ]
+   },
+   "msg": "📓 Codex: Built shelter. Housing 14."
+  },
+  {
+   "placeWasOpen": false
+  },
+  {
+   "tap": "Place",
+   "box": [
+    159,
+    794,
+    72,
+    44
+   ]
+  },
+  {
+   "swipe": "pair take-in 2",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "pair take-in 2",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "pair take-in 2",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "pair take-in 2",
+   "d": 140,
+   "container": "field-tool-body"
+  },
+  {
+   "swipe": "pair take-in 2",
+   "d": 94.6771011352539,
+   "container": "field-tool-body"
+  },
+  {
+   "revealed": "pair take-in 2",
+   "container": "field-tool-body"
+  },
+  {
+   "takeinLabel": "Take them both in (the pantry cannot carry more mouths)"
+  },
+  {
+   "tap": "Take them both in",
+   "box": [
+    31,
+    367,
+    327,
+    84
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 126,
+      "bottom": 500,
+      "h": 374
+     },
+     "msg": {
+      "y": 538,
+      "bottom": 642,
+      "h": 104
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "🚶 Ava Garcia walks in — pack light, eyes wide. Haven grows by one. (14 souls.)",
+    "actions": [
+     "Talk ↖",
+     "Warm hands ↙",
+     "Actions…"
+    ],
+    "label": "after take-in",
+    "ok": true
+   }
+  },
+  {
+   "shot": "wf-4-takein"
+  },
+  {
+   "takein": {
+    "before3": {
+     "day": 7,
+     "ticks": 0,
+     "kcal": 2200,
+     "inside": true,
+     "pos": [
+      4,
+      4
+     ],
+     "pantry": 46950,
+     "packFoodKcal": 1400,
+     "trustSum": 175,
+     "trustN": 12,
+     "roster": 12,
+     "housing": 14,
+     "room": 2,
+     "arrivals": [],
+     "wayfarers": [
+      {
+       "id": "wf_7_1",
+       "arch": "hungry_stranger",
+       "who": [
+        "Aria Thompson"
+       ],
+       "choice": "meal"
+      },
+      {
+       "id": "wf_7_2",
+       "arch": "refugee_pair",
+       "who": [
+        "Ava Garcia",
+        "Nadia Khoury"
+       ],
+       "choice": null
+      }
+     ],
+     "wood": 0,
+     "scroll": [
+      0,
+      0
+     ]
+    },
+    "after3": {
+     "day": 7,
+     "ticks": 0,
+     "kcal": 2200,
+     "inside": true,
+     "pos": [
+      4,
+      4
+     ],
+     "pantry": 46950,
+     "packFoodKcal": 1400,
+     "trustSum": 215,
+     "trustN": 14,
+     "roster": 14,
+     "housing": 14,
+     "room": 0,
+     "arrivals": [],
+     "wayfarers": [
+      {
+       "id": "wf_7_1",
+       "arch": "hungry_stranger",
+       "who": [
+        "Aria Thompson"
+       ],
+       "choice": "meal"
+      }
+     ],
+     "wood": 0,
+     "scroll": [
+      0,
+      0
+     ]
+    },
+    "msg": "🚶 Ava Garcia walks in — pack light, eyes wide. Haven grows by one. (14 souls.)"
+   }
+  },
+  {
+   "touches": [
+    {
+     "trusted": true,
+     "t": "Continue"
+    },
+    {
+     "trusted": true,
+     "t": "Place"
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": "Take them both in (the pantry "
+    },
+    {
+     "trusted": true,
+     "t": "Place"
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": "Share a meal (~300 kcal)"
+    },
+    {
+     "trusted": true,
+     "t": "Place"
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": "Take them both in (the pantry "
+    },
+    {
+     "trusted": true,
+     "t": "🍖 Host a feast (4,800 kcal)"
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": "🔨 Build shelter (+2, 10 wood)"
+    },
+    {
+     "trusted": true,
+     "t": "Place"
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": "Take them both in (the pantry "
+    }
+   ]
+  }
+ ],
+ "consoleErr": []
+}

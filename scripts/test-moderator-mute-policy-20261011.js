@@ -41,7 +41,7 @@ global.window = global; // stub for the eval phase only (equipment.js needs it)
 const files = [
   'src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
   'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
-  'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js',
+  'src/js/text.js', 'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js',
   'src/js/convo-mood.js', 'src/js/convoTopics.js', 'src/js/convo-wants.js',
   'src/js/convo-dialogue.js', 'src/js/convo-beats.js', 'src/js/convo-scene.js',
   'src/js/examine.js', 'src/js/equipment.js', 'src/js/journal.js',
@@ -101,6 +101,14 @@ async function setupFight() {
   s.equipped = { weapon: { itemId: 'fire_hardened_spear', name: 'Fire-hardened spear' } };
   Game.canSee = () => true;
   Game.startCombat('moderator');
+  // THE PARTY STANDS BACK (2026-11-15): since the villager-agency survival
+  // floor (2026-11-14) a helper's fight tag is personality again, so the
+  // Haven party no longer turns 'cautious' and leaves the apex in round 1 as
+  // it did when this fixture was written. Four villagers swinging killed the
+  // Moderator inside Part 1's ten rounds. This fixture tests the PLAYER's
+  // policy against the mute, so the party is sent out of the fight, exactly
+  // the board the fixture always had.
+  for (const f of Game.tbfight.fighters) if (f.kind === 'villager' || f.kind === 'ally') f.fled = true;
   const m = M();
   const p = P(); p.hp = p.maxHp = 5000; // survive the apex's pressure; we test the mute, not the DPS race
   p.mx = 4; p.my = 4; s.mx = 4; s.my = 4; m.mx = 5; m.my = 4;

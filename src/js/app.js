@@ -280,10 +280,16 @@
           out.push(`<div class="statrow beat-open">◈ <b>${esc(fn)}</b> — the choice sits open. ${btns}</div>`);
         }
       } catch (e) {}
+      // THE FOLD-IN OFFER (Steve 2026-11-18): Haven failing, a neighbour
+      // offers to take everyone in. Played: join them, or hold on.
+      const pfo = st.pendingFold;
+      if (pfo) {
+        out.push(`<div class="statrow beat-open">🤝 <b>${esc(pfo.speaker || 'A speaker')}</b> of ${esc(pfo.villageName || 'a neighbour')} offers to take Haven in. <button class="btn sm" data-beat="fold:join">Join them</button> <button class="btn sm ghost" data-beat="fold:hold">Hold on here</button></div>`);
+      }
       if (pb) {
         let vnm = 'their fire';
         try { const v = Game._otherVillage ? Game._otherVillage(pb.villageId) : null; if (v && v.name) vnm = v.name; } catch (e) {}
-        out.push(`<div class="statrow beat-open">🥣 <b>${esc(pb.speaker || 'A speaker')}</b> of ${esc(vnm)} begs food (~${(pb.amount || 1500).toLocaleString()} kcal). <button class="btn sm" data-beat="beg:give">Give it</button> <button class="btn sm ghost" data-beat="beg:refuse">Refuse</button></div>`);
+        out.push(`<div class="statrow beat-open">🥣 <b>${esc(pb.speaker || 'A speaker')}</b> of ${esc(vnm)} begs food (~${(pb.amount || 1500).toLocaleString()} kcal). <button class="btn sm" data-beat="beg:give">Give it</button> <button class="btn sm ghost" data-beat="beg:refuse">Refuse</button>${challengeBeatBtns('beg', 'beg')}</div>`);
       }
       // THE LONG WAY HOME (2026-10-15): a foreign village on the road holds
       // its mood-gated actions open as a beat — trade / rest / fight / walk
@@ -298,14 +304,14 @@
       } catch (e) {}
       const prd = st.pendingRaidDefense;
       if (prd) {
-        out.push(`<div class="statrow beat-open">🌙 <b>${esc(prd.champion || 'Raiders')}</b> at the treeline — ~${(prd.demand || 2000).toLocaleString()} kcal or blood. <button class="btn sm" data-beat="raiddef:give">Pay</button> <button class="btn sm ghost" data-beat="raiddef:hold">Hold the line</button> <button class="btn sm ghost" data-beat="raiddef:fight">Fight them</button></div>`);
+        out.push(`<div class="statrow beat-open">🌙 <b>${esc(prd.champion || 'Raiders')}</b> at the treeline — ~${(prd.demand || 2000).toLocaleString()} kcal or blood. <button class="btn sm" data-beat="raiddef:give">Pay</button> <button class="btn sm ghost" data-beat="raiddef:hold">Hold the line</button> <button class="btn sm ghost" data-beat="raiddef:fight">Fight them</button>${challengeBeatBtns('raid', 'raiddef')}</div>`);
       }
       const ps = st.pendingSuccession;
       if (ps && ps.claimants && ps.claimants.length >= 2) {
         const a = ps.claimants[0].name || 'One', b = ps.claimants[1].name || 'Another';
         let vnm = 'a village';
         try { const v = Game._otherVillage ? Game._otherVillage(ps.villageId) : null; if (v && v.name) vnm = v.name; } catch (e) {}
-        out.push(`<div class="statrow beat-open">👑 ${esc(vnm)}'s fire is contested: <b>${esc(a)}</b> vs <b>${esc(b)}</b>. <button class="btn sm" data-beat="succ:backA">Back ${esc(a)}</button> <button class="btn sm ghost" data-beat="succ:backB">Back ${esc(b)}</button> <button class="btn sm ghost" data-beat="succ:extort">Extort both</button> <button class="btn sm ghost" data-beat="succ:stayOut">Stay out</button></div>`);
+        out.push(`<div class="statrow beat-open">👑 ${esc(vnm)}'s fire is contested: <b>${esc(a)}</b> vs <b>${esc(b)}</b>. <button class="btn sm" data-beat="succ:backA">Back ${esc(a)}</button> <button class="btn sm ghost" data-beat="succ:backB">Back ${esc(b)}</button> <button class="btn sm ghost" data-beat="succ:extort">Extort both</button> <button class="btn sm ghost" data-beat="succ:stayOut">Stay out</button>${challengeBeatBtns('succession', 'succ')}</div>`);
       }
       const pp = st.pendingPetition;
       if (pp) {
@@ -314,10 +320,10 @@
         const maxQ = pp.maxInterviews || 3;
         const qs = [['why', 'Why did you leave?'], ['bring', 'What do you bring?'], ['cause', 'What happened there?'], ['origin', 'Where exactly?']];
         const qbtns = asked.length >= maxQ
-          ? '<span class="small" style="opacity:.6">(the room grows restless — no more questions)</span>'
+          ? '<span class="small" style="opacity:.8">(the room grows restless — no more questions)</span>'
           : qs.filter(q => asked.indexOf(q[0]) < 0).map(q => `<button class="btn sm ghost" data-beat="pet:q:${q[0]}:${pp.id}">${esc(q[1])}</button>`).join(' ');
         const mootBtn = (!pp.vote && !pp.awaitingPlayerVote) ? `<button class="btn sm" data-beat="pet:moot:${pp.id}">Call a moot</button>` : '';
-        const voteBtns = pp.awaitingPlayerVote ? `<button class="btn sm" data-beat="pet:vote:accept:${pp.id}">Vote: take them in</button> <button class="btn sm ghost" data-beat="pet:vote:reject:${pp.id}">Vote: turn away</button>` : '';
+        const voteBtns = pp.awaitingPlayerVote ? `<button class="btn sm" data-beat="pet:vote:accept:${pp.id}">Vote: take them in</button> <button class="btn sm ghost" data-beat="pet:vote:reject:${pp.id}">Vote: turn away</button>${challengeBeatBtns('petition', 'pet:vote', ':' + pp.id)}` : '';
         const doorBtn = (!pp.vote && !pp.awaitingPlayerVote) ? `<button class="btn sm ghost" data-beat="pet:vote:reject:${pp.id}">Turn them away at the fire</button>` : '';
         out.push(`<div class="statrow beat-open">🌒 <b>Petitioners at your fire:</b> ${esc(names)}${pp.cause ? ` (${esc(pp.cause)})` : ''}.<br>${qbtns} ${mootBtn} ${voteBtns} ${doorBtn}</div>`);
       }
@@ -429,7 +435,7 @@
         if (sw && sw.holderId) {
           let hn = sw.holderId;
           try { hn = Game.displayName ? String(Game.displayName(sw.holderId)).split(' ')[0] : hn; } catch (e) {}
-          out.push(`<div class="statrow beat-open">📡 <b>Relay holder: ${esc(hn)}</b> (${esc(sw.stage || 'village relay')}) — routed ${sw.routed || 0}, delayed ${sw.delayed || 0}, edited ${sw.edited || 0}. <button class="btn sm ghost" data-beat="sw:log">Read the relay log</button> <button class="btn sm ghost" data-beat="sw:confront">Confront ${esc(hn)}</button></div>`);
+          out.push(`<div class="statrow beat-open">📡 <b>Relay holder: ${esc(hn)}</b> (${esc(sw.stage || 'village relay')}) — routed ${sw.routed || 0}, delayed ${sw.delayed || 0}, edited ${sw.edited || 0}. <button class="btn sm ghost" data-beat="sw:log">Read the relay log</button>${sw.bearerHeld ? '' : ` <button class="btn sm ghost" data-beat="sw:confront">Confront ${esc(hn)}</button>`}</div>`);
           // RELAY PATH (table 2026-10-11): the Bearer's cockpit — the verbs,
           // live on the panel while they hold the wires.
           if (sw.bearerHeld) {
@@ -520,7 +526,10 @@
     function chip(icon, val, pct, low, title, click, extra) {
       const p = Math.max(0, Math.min(100, pct));
       const clickAttr = click ? ` data-statclick="${click}" style="cursor:pointer"` : '';
-      return `<div class="statc${low ? ' low' : ''}${extra ? ' ' + extra : ''}"${clickAttr} title="${esc(title || '')}"><span>${icon} ${val}</span><div class="sbar"><i style="width:${p}%"></i></div></div>`;
+      // Named meters (2026-11-19 accessibility): screen readers hear the
+      // stat and its level; "low" is said in words, not only in red.
+      const aria = ` role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(p)}" aria-label="${esc((title || '') + ' ' + val + (low ? ', low' : ''))}"`;
+      return `<div class="statc${low ? ' low' : ''}${extra ? ' ' + extra : ''}"${clickAttr}${aria} title="${esc(title || '')}"><span>${icon} ${val}${low ? ' !' : ''}</span><div class="sbar"><i style="width:${p}%"></i></div></div>`;
     }
     const sys = Game.state && Game.state.systemArrived;
     return `<div class="statgrid">` +
@@ -627,7 +636,7 @@
     // load. Say so.
     const saves = Game.listSaves({ includeStale: true });
     if (!saves.length) { el.innerHTML = ''; return; }
-    el.innerHTML = `<p class="small" style="margin:18px 0 6px;opacity:.7">SAVED EXPEDITIONS</p>` + saves.map(sv => {
+    el.innerHTML = `<p class="small" style="margin:18px 0 6px;opacity:.8">SAVED EXPEDITIONS</p>` + saves.map(sv => {
       if (sv.stale) {
         const name = sv.runName || `Expedition · ${sv.villagerName || 'unknown'}`;
         return `<div class="card" style="text-align:left;opacity:.55">
@@ -641,8 +650,8 @@
       return `<div class="card" style="text-align:left">
         <h3 style="margin:0 0 4px">${esc(name)}</h3>
         <p class="small" style="margin:0 0 2px">${esc(sub)}</p>
-        ${sv.willMigrate ? '<p class="small" style="margin:0 0 2px;opacity:.6">from an older version — upgrades on load</p>' : ''}
-        <p class="small" style="margin:0 0 8px;opacity:.6">last played ${fmtWhen(sv.lastPlayed)}</p>
+        ${sv.willMigrate ? '<p class="small" style="margin:0 0 2px;opacity:.8">from an older version — upgrades on load</p>' : ''}
+        <p class="small" style="margin:0 0 8px;opacity:.8">last played ${fmtWhen(sv.lastPlayed)}</p>
         <button class="btn sm" data-load="${esc(sv.key)}">Continue</button>
         <button class="btn sm ghost" data-del="${esc(sv.key)}">Delete</button>
       </div>`;
@@ -706,7 +715,7 @@
   // render caps at 12 entries. Player-facing summaries, no dev jargon.
   function buildNotesHtml() {
     const notes = (Game.data.buildNotes || []).slice(0, 12);
-    if (!notes.length) return '<p class="small" style="opacity:.6">No notes yet.</p>';
+    if (!notes.length) return '<p class="small" style="opacity:.8">No notes yet.</p>';
     return notes.map(e => {
       const v = String(e.version || '').split('-')[0];
       const items = (e.notes || []).map(n => `<li class="small">${esc(n)}</li>`).join('');
@@ -738,10 +747,10 @@
         <button class="btn ghost" id="b-share" style="flex:1;margin:10px 0">📤 Share</button>
         <button class="btn ghost" id="b-install" style="flex:1;margin:10px 0;display:none">📲 Install</button>
       </div>
-      <p class="small" id="install-hint" style="display:none;opacity:.7"></p>
-      <p class="small" style="margin-top:20px">slice 1: open expeditions. forage · eat · drink · bring it home.</p>
-      <p class="small" style="opacity:.45;margin-top:14px"><span id="build-tag" style="cursor:pointer" title="tap to check for updates">build ${esc(window.BUILD_VERSION || 'dev')}</span> <span id="b-debug" style="cursor:pointer;opacity:.35;font-size:12px" title="toggle debug tools">🐞</span> <span id="b-settings" style="cursor:pointer;opacity:.6;font-size:13px" title="settings">⚙️</span></p>
-      <p class="small" style="margin-top:6px"><span id="b-notes" style="cursor:pointer;opacity:.7" title="recent changes">📰 What's new ▸</span></p>
+      <p class="small" id="install-hint" style="display:none;opacity:.8"></p>
+      <p class="small" style="margin-top:20px">Keep your people alive. Discover what you can become. Earn a seat at the Table.</p>
+      <p class="small" style="opacity:.45;margin-top:14px"><span id="build-tag" style="cursor:pointer" title="tap to check for updates">build ${esc(window.BUILD_VERSION || 'dev')}</span> <span id="b-debug" style="cursor:pointer;opacity:.35;font-size:12px" title="toggle debug tools">🐞</span> <span id="b-settings" style="cursor:pointer;opacity:.8;font-size:13px" title="settings">⚙️</span></p>
+      <p class="small" style="margin-top:6px"><span id="b-notes" style="cursor:pointer;opacity:.8" title="recent changes">📰 What's new ▸</span></p>
       <div id="build-notes" style="display:none;max-width:340px;margin:0 auto"></div>`;
     // UI taps are covered by the global Game.uiBlip() capture listener (boot).
     document.getElementById('b-new').onclick = () => obColdOpen();
@@ -916,13 +925,13 @@
       for (const r of picker.regions) {
         const list = byRegion[r.name];
         if (!list || !list.length) continue;
-        html += `<h3 class="small" style="opacity:.7;margin:14px 0 6px">${esc(r.name).toUpperCase()}</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">`;
+        html += `<h3 class="small" style="opacity:.8;margin:14px 0 6px">${esc(r.name).toUpperCase()}</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">`;
         for (const o of list) {
           html += `<button class="btn ghost origin-pick" data-origin="${esc(o.label)}" style="padding:14px 10px;font-size:15px;text-align:left"><span style="font-size:20px">${o.flag}</span> ${esc(o.label)}</button>`;
         }
         html += '</div>';
       }
-      if (!html) html = '<p class="small" style="opacity:.6">No matches. Try another search.</p>';
+      if (!html) html = '<p class="small" style="opacity:.8">No matches. Try another search.</p>';
       document.getElementById('origin-list').innerHTML = html;
       document.querySelectorAll('.origin-pick').forEach(b => b.onclick = () => {
         ob.home = b.dataset.origin;
@@ -936,13 +945,13 @@
       <input id="ob-origin-search" type="text" placeholder="🔍 Search places..." autocomplete="off"
         style="width:100%;padding:12px;margin:12px 0;background:var(--bg);color:#c9d4c0;border:1px solid #3a4a3a;font-size:16px">
       <div style="margin:0 0 4px">
-        <label for="ob-seed" class="small" style="opacity:.7">🌱 World seed <span style="opacity:.6">(optional)</span></label>
+        <label for="ob-seed" class="small" style="opacity:.8">🌱 World seed <span style="opacity:.8">(optional)</span></label>
         <input id="ob-seed" type="text" placeholder="blank = a fresh world" autocomplete="off" autocapitalize="off" spellcheck="false"
           style="width:100%;padding:12px;margin:6px 0 0;background:var(--bg);color:#c9d4c0;border:1px solid #3a4a3a;font-size:16px">
         <p class="small" style="opacity:.55;margin:4px 0 0">Same seed → same region, wilds &amp; villagers. Combat and conversation stay fresh — no solved walkthroughs.</p>
       </div>
       <div id="origin-list"></div>
-      <p class="small" style="opacity:.6;margin-top:12px">Don't see it? <a href="#" id="ob-origin-custom" style="color:#8a9a8a">Type it instead</a>.</p>`;
+      <p class="small" style="opacity:.8;margin-top:12px">Don't see it? <a href="#" id="ob-origin-custom" style="color:#8a9a8a">Type it instead</a>.</p>`;
     render('');
     const search = document.getElementById('ob-origin-search');
     search.addEventListener('input', () => render(search.value));
@@ -975,7 +984,7 @@
         <p>${v.formerOccupation}, ${v.age} · from ${v.homeRegion}</p>
         <p class="small">🗣 ${lang}</p>
         <p class="small">${v.backstory}</p>
-        <p class="small" style="opacity:.7">${v.personality.temperament}, ${v.personality.sharing} · ${v.systemAssessment}</p>
+        <p class="small" style="opacity:.8">${v.personality.temperament}, ${v.personality.sharing} · ${v.systemAssessment}</p>
         <button class="btn" data-v="${v.id}">I am ${v.name.split(' ')[0]}</button></div>`; }).join('')}`;
     screen.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { ob.villager = b.dataset.v; obItems(); });
   }
@@ -1040,7 +1049,7 @@
       <p class="small">Every run gets a name. You'll see it in your saves.</p>
       <input id="ob-runname" type="text" maxlength="40" value="${esc(def)}" autocomplete="off" autocapitalize="words"
         style="width:100%;padding:12px;margin:12px 0;background:var(--bg);color:#c9d4c0;border:1px solid #3a4a3a;font-size:16px">
-      <p class="small" style="opacity:.7;margin:0 0 12px">🌱 World seed <b>${esc(Game.worldSeedString() || 'fresh')}</b> — same seed, same world. Share it for a cursed-seed run.</p>
+      <p class="small" style="opacity:.8;margin:0 0 12px">🌱 World seed <b>${esc(Game.worldSeedString() || 'fresh')}</b> — same seed, same world. Share it for a cursed-seed run.</p>
       <button class="btn" id="b-name-go">Begin</button>`;
     const input = document.getElementById('ob-runname');
     input.focus(); input.select();
@@ -1067,7 +1076,7 @@
       <h1 class="title" style="font-size:22px">YOU WAKE UP</h1>
       <div class="card" style="margin-top:24px">
         <p style="font-size:17px;line-height:1.7">${lines.join('<br><br>')}</p>
-        <p class="small" style="opacity:.6;margin-top:16px">What you know grows where you're from. It doesn't grow here.</p>
+        <p class="small" style="opacity:.8;margin-top:16px">What you know grows where you're from. It doesn't grow here.</p>
         <button class="btn" id="b-wake">Open your eyes</button>
       </div>`;
     document.getElementById('b-wake').onclick = () => {
@@ -1272,6 +1281,26 @@
   function openGarden() {
     gardenSowOpen=false;gardenKeeperOpen=false;gardenFeedback=null;
     inlineView={kind:'garden',mapKey:inlineMapKey(),actorId:Game.villagerId};fieldPanel=null;refresh();
+  }
+  // VILLAGER ROSTER (Steve 2026-11-15) and the succession wake card
+  // (villager-roster.js). Both are explicitly opened board-area lists.
+  function openRoster() { inlineView={kind:'roster',mapKey:inlineMapKey()};fieldPanel=null;refresh(); }
+  function wireRosterControls(root = document) {
+    root.querySelectorAll('[data-open-roster]').forEach(b=>b.onclick=openRoster);
+    root.querySelectorAll('[data-open-wake]').forEach(b=>b.onclick=()=>{inlineView={kind:'wake',mapKey:inlineMapKey()};fieldPanel=null;refresh();});
+  }
+  function renderRosterInline(slot) {
+    const wake = Game.state.wakeCard && Game.state.wakeCard.id === Game.villagerId;
+    slot.innerHTML = `<div class="inlinecard roster-card">${inlineHead('📋 Villager roster')}<div class="inline-body">${Game.officeRosterHTML()}${wake ? '<p><button class="btn sm ghost" data-open-wake>Who you are now</button></p>' : ''}</div></div>`;
+    wireInlineX(slot); wireRosterControls(slot);
+  }
+  function renderWakeInline(slot) {
+    const firstName = String((Game.state.wakeCard || {}).name || '').split(' ')[0];
+    slot.innerHTML = `<div class="inlinecard wake-inline">${inlineHead('Who you are now')}<div class="inline-body"><div class="inline-btns"><button class="btn sm" data-wake-ok>I am ${esc(firstName)} now</button>${Game.state.systemArrived ? '<button class="btn sm ghost" data-open-roster>📋 Villager roster</button>' : ''}</div>${Game.wakeCardHTML()}</div></div>`;
+    const close = () => { if (Game.dismissWakeCard()) Game.save(); inlineView = null; refresh(); };
+    const x = slot.querySelector('[data-x]'); if (x) x.onclick = close;
+    slot.querySelector('[data-wake-ok]').onclick = close;
+    slot.querySelectorAll('[data-open-roster]').forEach(b => b.onclick = () => { if (Game.dismissWakeCard()) Game.save(); openRoster(); });
   }
   function gardenRefresh() {
     if (inlineView?.kind === 'garden') {
@@ -1734,6 +1763,15 @@
       } else if (inside) {
         desc += ' You\'re inside the hall. To leave Haven: tap the 🚪 door, step outside, walk to the edge of the grounds, then tap yourself.';
       }
+      // LANDMARKS (early variety 2026-11-15): what this place offers,
+      // on your own tile, with its cost on the button.
+      try {
+        if (Game.landmarkHereActions && !inside) {
+          const lmActs = Game.landmarkHereActions();
+          if (lmActs.length) desc += ' ' + (Game.landmarkCardText(Game.map.px, Game.map.py) || '');
+          for (const a of lmActs) actions.push([a.label, () => { Game.landmarkAct(a.poi, a.id); refresh(); }]);
+        }
+      } catch (e) { console.warn('[landmarks] popup', e && e.message); }
       // PODS WEIGHT (2026-10-11, KIN canon): the pods need answers. Pending
       // intrusions, the ask, and the Jackpot wheel surface here — on the
       // player's own tile, where "you" are.
@@ -1752,7 +1790,14 @@
           if (day - lastAsk >= 7) actions.push(['📡 Ask about the pods', () => { Game.podAsk(); refresh(); }]);
         }
         if (pods && pods.jackpot && !pods.jackpot.resolved) {
-          actions.push(['🎡 Step up to the wheel (THE JACKPOT — the pods)', () => { Game.podJackpotChoose(); refresh(); }]);
+          if (pods.jackpot.choosing) {
+            // The spin reads the run (pods.js podJackpotOdds): each button
+            // names what it leans on and how good the odds look.
+            const oddsWord = (how) => { try { const o = Game.podJackpotOdds(how); return ` (${o.reads}: ${o.chance >= 0.3 ? 'good' : o.chance >= 0.22 ? 'fair' : 'long'} odds)`; } catch (e) { console.warn('[app] jackpot odds', e); return ''; } };
+            actions.push(['🎡 Spin with conviction' + oddsWord('conviction'), () => { Game.podJackpotApproach('conviction'); refresh(); }]);
+            actions.push(['🎡 Spin with finesse' + oddsWord('finesse'), () => { Game.podJackpotApproach('finesse'); refresh(); }]);
+            actions.push(['🎡 Close your eyes, then spin' + oddsWord('ritual'), () => { Game.podJackpotApproach('ritual'); refresh(); }]);
+          } else actions.push(['🎡 Step up to the wheel (THE JACKPOT — the pods)', () => { Game.podJackpotChoose(); refresh(); }]);
         }
       } catch (e) {}
       // someone's standing with you? you walked up to them — talk is right here.
@@ -1966,7 +2011,7 @@
           // COST HONESTY (survivalist loop 2026-10-09): quote the real price
           // the way walk buttons do — 32 ticks + the batch kcal, not just "Boil".
           const risky = (Game.state.scholar.water || []).filter(b => b.quality === 'risky').length;
-          if (risky) { const bc = 30 + 5 * risky; actions.push([`Boil ${risky}L water (${bc} kcal, 32 ticks)`, () => { Game.boilWater(); refresh(); }]); }
+          if (risky) { const bc = 30 + 5 * risky; const bt = Game.boilTicks ? Game.boilTicks() : 32; actions.push([`Boil ${risky}L water (${bc} kcal, ${bt} ticks)`, () => { Game.boilWater(); refresh(); }]); }
           // Filter risky water -> clean (no fire needed, strips chemicals).
           const hasFilter = (Game.state.scholar.tools || []).some(t => t.recipeId === 'water_filter' && (t.uses || 0) > 0);
           if (risky && hasFilter) actions.push([`Filter ${risky}L water`, () => { Game.filterWater(); refresh(); }]);
@@ -13136,7 +13181,7 @@
     const workspace = document.createElement('section');
     workspace.className = 'field-workspace';
     workspace.setAttribute('aria-label', 'Field tools');
-    workspace.innerHTML = '<header><b class="field-tool-title"></b><button class="btn sm ghost" data-field-close aria-label="Close tools">✕</button></header><div class="field-tool-body"></div>';
+    workspace.innerHTML = '<header><h2 class="field-tool-title" style="font-size:inherit;margin:0;font-weight:bold"></h2><button class="btn sm ghost" data-field-close aria-label="Close tools">✕</button></header><div class="field-tool-body"></div>';
     frame.appendChild(workspace);
     const body = workspace.querySelector('.field-tool-body'), contents = {};
     for (const name of ['place','actions','menu','messages']) {
@@ -13149,16 +13194,39 @@
     if(tableEntry){tableEntry.classList.add('field-table-entry');contents.place.appendChild(tableEntry);}
     const gardenEntry=frame.querySelector('[data-open-garden]');
     if(gardenEntry)contents.place.appendChild(gardenEntry);
+    // The villager roster entry sits with the Garden at the top of Place (villager-roster.js).
+    const rosterEntry=frame.querySelector('.ord-panel [data-open-roster]');
+    if(rosterEntry)contents.place.appendChild(rosterEntry);
     for (const selector of ['.ord-surround','.ord-compass','.ord-quest-top','.ord-panel','.ord-taphint']) {
       const el = frame.querySelector(selector); if (el) contents.place.appendChild(el);
     }
     const statusNotes = [...frame.querySelectorAll('.ord-status > .statrow')];
     statusNotes.forEach(el => contents.place.appendChild(el));
+    // WHERE TO ANSWER (2026-11-19): away from Haven, Place says what waits
+    // there and how to reach it. At Haven the card itself is below.
+    try {
+      const waits = Game.havenDecisionsWaiting ? Game.havenDecisionsWaiting() : [];
+      if (waits.length) {
+        const p = document.createElement('p'); p.className = 'small haven-waits';
+        p.innerHTML = ((Game.nodeDetail && Game.nodeDetail().isHaven) || (Game.playerAtHaven && Game.playerAtHaven()))
+          ? `⌂ <b>Waiting for you here:</b> ${waits.map(w => esc(w.label)).join(' · ')}. Scroll down to answer.`
+          : `⌂ <b>Waiting at Haven:</b> ${waits.map(w => esc(w.label)).join(' · ')}. Walk home and open Place to answer.`;
+        contents.place.prepend(p);
+      }
+    } catch (e) { console.warn('[app] haven waits', e); }
     const nav = frame.querySelector('.lowermenu') || document.createElement('div');
     if (!nav.parentNode) { nav.className = 'lowermenu'; frame.querySelector('.ord-lowermenu').appendChild(nav); }
     nav.querySelectorAll('[data-lm]').forEach(el => {
       if (!['pack','character'].includes(el.dataset.lm)) contents.menu.appendChild(el);
     });
+    try {
+      const packBtn = nav.querySelector('[data-lm="pack"]');
+      const sch = Game.state.scholar || {};
+      if (packBtn && !packBtn.querySelector('.dot') && (sch.kcal || 0) < 500) {
+        const dot = document.createElement('span'); dot.className = 'dot'; packBtn.appendChild(dot);
+        packBtn.setAttribute('aria-label', 'Pack: you are hungry');
+      }
+    } catch (e) { console.warn('[app] pack dot', e); }
     const journal = frame.querySelector('.ord-codex');
     if (journal) contents.menu.prepend(journal);
     const choose = name => {
@@ -13190,6 +13258,24 @@
     for (const [name,label] of [['place','Place'],['messages','Messages'],['menu','Menu']]) {
       const button = document.createElement('button'); button.className = 'lm-btn';
       button.textContent = label; button.dataset.fieldPanel = name;
+      // A CHOICE IS WAITING (2026-11-18): open beats (a neighbour begging,
+      // raiders at the treeline, petitioners, the fold-in offer) move into
+      // Place on the phone. The main screen only spoke the line, so Place
+      // carries the same dot Talk and Sleep use when something asks for you.
+      // HAVEN DECISIONS (2026-11-19, Steve: "a human player will know or
+      // learn how to access each feature in a timely manner"): a decision
+      // that waits in the Haven card (a war party, a link offer, the
+      // national beat, the Table...) lights Place too, wherever you are.
+      const havenWaits = (name === 'place' && Game.havenDecisionsWaiting) ? Game.havenDecisionsWaiting() : [];
+      if (name === 'place' && (havenWaits.length || statusNotes.some(el => el.classList.contains('beat-open') && el.querySelector('button')))) {
+        const dot = document.createElement('span'); dot.className = 'dot'; button.appendChild(dot);
+        button.setAttribute('aria-label', 'Place: a choice is waiting');
+      }
+      // Sleep and the road live in Menu on the phone: their dot follows.
+      if (name === 'menu' && contents.menu.querySelector('.dot')) {
+        const dot = document.createElement('span'); dot.className = 'dot' + (contents.menu.querySelector('.dot:not(.soft)') ? '' : ' soft'); button.appendChild(dot);
+        button.setAttribute('aria-label', 'Menu: something needs you');
+      }
       button.onclick = () => choose(fieldPanel === name ? null : name); nav.appendChild(button);
     }
     const actions = frame.querySelector('.ord-actions');
@@ -13247,7 +13333,12 @@
       showPage();
     } else if (!deciding && (extra.length || allyStrip)) {
       const more = document.createElement('button'); more.className = 'self-btn';
-      more.textContent = targeting ? 'Targets…' : allyStrip ? 'Party / actions…' : 'Actions…'; more.dataset.fieldPanel = 'actions';
+      // HOW MANY, AND WHETHER IT MATTERS (2026-11-19 discoverability): the
+      // button counts what is inside, and a titan decision lights it.
+      more.textContent = targeting ? 'Targets…' : allyStrip ? 'Party / actions…' : (extra.length ? `Actions (${extra.length} more)…` : 'Actions…'); more.dataset.fieldPanel = 'actions';
+      if (extra.some(b => /^titan:/.test(b.dataset.self || ''))) { const d = document.createElement('span'); d.className = 'dot'; more.appendChild(d); more.setAttribute('aria-label', more.textContent + ' — a titan decision is waiting'); }
+      // Phones cannot hover: each hidden action shows its hint as a line.
+      extra.forEach(b => { if (b.title && !b.querySelector('.act-hint')) { const h = document.createElement('span'); h.className = 'act-hint'; h.style.cssText = 'display:block;font-size:12px;opacity:.8;font-weight:normal'; h.textContent = b.title; b.appendChild(h); } });
       more.onclick = () => choose(fieldPanel === 'actions' ? null : 'actions'); row.appendChild(more);
     }
     actions.appendChild(row);
@@ -13291,6 +13382,17 @@
     if (!slot) return;
     // stale? new tile, new day part, or combat started → clear.
     if (inlineView && inlineView.mapKey !== inlineMapKey()) inlineView = null;
+    // WAKE CARD: a new bearer sees who they are once, after any pending
+    // ability sheet (required choices keep their own surface).
+    // A gift that is WAITING for a free slot (no sheet will open) does not
+    // hold the card back: it can wait indefinitely (phone proof 2026-11-15).
+    const _wakeSheetDue = (() => {
+      const sc = Game.state.scholar;
+      if (!sc.abilityChoices || !sc.abilityChoices.length) return false;
+      const free = Game.abilitySlots() - ((sc.abilities || []).length);
+      return free > 0 || !!(Game.isLevelUpSheet && Game.isLevelUpSheet());
+    })();
+    if (!inlineView && st && !st.inCombat && Game.pendingWakeCard && Game.pendingWakeCard() && !_wakeSheetDue && !chatView) inlineView = { kind: 'wake', mapKey: inlineMapKey() };
     // STORES CO-LOCATION: pantry and caches belong with the Haven panel's
     // pantry/stash display — not in the far-away main-column slot. Render them
     // into the slot sitting right under the pantry/caches buttons.
@@ -13321,6 +13423,8 @@
     else if (inlineView.kind === 'loot') renderLootInline(target, inlineView);
     else if (inlineView.kind === 'feast') renderFeastInline(target, inlineView);
     else if (inlineView.kind === 'market') renderMarketInline(target, inlineView);
+    else if (inlineView.kind === 'roster') renderRosterInline(target);
+    else if (inlineView.kind === 'wake') renderWakeInline(target);
     else target.innerHTML = '';
   }
 
@@ -13382,7 +13486,13 @@
     const villagerId = view.vid;
     const vp = (Game.data.villagers || []).find(v => v.id === villagerId) ||
                (Game.data.background_survivors || []).find(v => v.id === villagerId);
-    if (!vp) { slot.innerHTML = ''; inlineView = null; return; }
+    if (!vp) {
+      const resident = (Game.state.village.roster || []).includes(villagerId);
+      const reason = resident
+        ? 'This old save lacks details needed to talk.<br>Saved relationships and abilities remain.'
+        : 'This person’s details are unavailable, so conversation cannot open.';
+      return `<div class="inlinecard" data-missing-person>${inlineHead('Personal record unavailable')}<div class="inline-body"><p class="small">${reason}</p></div></div>`;
+    }
     const sys = !!Game.state.systemArrived;
     const known = sys || Game.nameKnown(villagerId);
     const titleName = known ? vp.name : Game.personDescriptor(villagerId);
@@ -13401,21 +13511,21 @@
       const hb = health >= 70 ? '\uD83D\uDFE2' : health >= 40 ? '\uD83D\uDFE1' : '\uD83D\uDD34';
       infoHtml = `<p class="small">${esc(vp.formerOccupation || '')}${vp.homeRegion ? ' · ' + esc(vp.homeRegion) : ''}</p>
         <p class="small">${hb} Health ${health}/100 · ${tone}</p>
-        <p class="small" style="opacity:.7">🗣 ${esc(Game.langLabel(Game.npcLangs(villagerId)))}</p>
-        ${(() => { const w = Game.goalWant(villagerId); return w ? `<p class="small" style="opacity:.7">🎯 Wants ${esc(w)}.</p>` : ''; })()}
-        <p class="small" style="opacity:.7">👁 Sees you as: ${esc(Game.repWords(villagerId))}.</p>
+        <p class="small" style="opacity:.8">🗣 ${esc(Game.langLabel(Game.npcLangs(villagerId)))}</p>
+        ${(() => { const w = Game.goalWant(villagerId); return w ? `<p class="small" style="opacity:.8">🎯 Wants ${esc(w)}.</p>` : ''; })()}
+        <p class="small" style="opacity:.8">👁 Sees you as: ${esc(Game.repWords(villagerId))}.</p>
         ${(() => { const pers = vp.personality || {}; const bits = [];
           const qk = Game.npcQuirk(villagerId) || pers.quirk;
           if (qk) bits.push(qk.charAt(0).toUpperCase() + qk.slice(1));
           if (pers.hope) bits.push('Hopes ' + pers.hope);
-          return bits.length ? `<p class="small" style="opacity:.7">💭 ${esc(bits.join('. '))}.</p>` : ''; })()}
+          return bits.length ? `<p class="small" style="opacity:.8">💭 ${esc(bits.join('. '))}.</p>` : ''; })()}
         ${(() => { try {
           const kl = Game.npcKeepsakeLine ? Game.npcKeepsakeLine(villagerId) : '';
           if (!kl) return '';
           const readLvl = ((Game.state.codex.skills || {}).read_people || {}).level || 0;
           const t = (Game.state.village.trust && Game.state.village.trust[villagerId]) || 0;
           // visible to the observant: high read, or they trust you enough to let it show
-          return (readLvl >= 2 || t >= 50 || Game.state.systemArrived) ? `<p class="small" style="opacity:.7">${esc(kl)}</p>` : '';
+          return (readLvl >= 2 || t >= 50 || Game.state.systemArrived) ? `<p class="small" style="opacity:.8">${esc(kl)}</p>` : '';
         } catch (e) { return ''; } })()}`;
     } else {
       // PRE-SYSTEM: observed info only. No names unless earned, no health
@@ -13424,9 +13534,9 @@
         : comm.level === 'partial' ? 'A few shared words. Gestures. Patience.' : 'You can talk.';
       const rough = health < 40 ? " They look rough — hurt or sick, you can't tell which." : '';
       infoHtml = `<p class="small">${esc(Game.personActivityLine(villagerId))}${rough}</p>
-        <p class="small" style="opacity:.7">${esc(commNote)}${known ? '' : " You don't know their name yet."}</p>`;
+        <p class="small" style="opacity:.8">${esc(commNote)}${known ? '' : " You don't know their name yet."}</p>`;
     }
-    const conf = vp.conflictNote ? `<p class="small" style="opacity:.7">${esc(vp.conflictNote)}</p>` : '';
+    const conf = vp.conflictNote ? `<p class="small" style="opacity:.8">${esc(vp.conflictNote)}</p>` : '';
     const said = view.line || '';
     // CONVERSATION: Steve 2026-10-04 — ONE surface. The full-screen chat is the
     // conversation; the person panel no longer renders an inline transcript or
@@ -13518,6 +13628,10 @@
         const owed = Game.justiceRestitutionOwed ? Game.justiceRestitutionOwed() : 0;
         btns += ` <button class="btn sm" data-act="justicePay" style="border-color:#e0a55c">💰 Pay restitution (~${owed > 1000 ? Math.round(owed / 1000) + 'k' : owed} kcal food)</button>`;
         btns += ` <button class="btn sm ghost" data-act="justiceRefuse">✖ Refuse</button>`;
+        // BUILD-GATED amends (plan Phase 4): labor instead of food, when the build earns it.
+        for (const o of (Game.challengeSiteOptions ? Game.challengeSiteOptions('justice') : []).slice(0, 1)) {
+          btns += ` <button class="btn sm ghost"${o.locked ? ' style="opacity:.55"' : ''} data-act="justiceBuild:${esc(o.gated)}">${esc(o.label)}${o.sub ? ` <span class="small" style="opacity:.65">· ${esc(o.sub)}</span>` : ''}</button>`;
+        }
       }
     } catch (e) {}
     // === PARTY ===
@@ -13558,7 +13672,7 @@
       ${view.result ? `<p class="inline-result">✓ ${esc(view.result)}</p>` : ''}
       ${challengeHtml}
       <div class="inline-body">
-        <details class="person-details"><summary class="small" style="cursor:pointer;opacity:.7">about them</summary>${infoHtml}${conf}</details>
+        <details class="person-details"><summary class="small" style="cursor:pointer;opacity:.8">about them</summary>${infoHtml}${conf}</details>
         ${convoHtml || (said ? `<p style="font-size:16px;line-height:1.6;margin-top:10px">\u201C${esc(said)}\u201D</p>` : '')}
       </div>
       <div class="inline-btns">${btns}</div>
@@ -13752,6 +13866,17 @@
   // No separate combat narr, no feedback card, no bottom log. One surface.
   // Contest box: current phase text + choice buttons. One surface,
   // no scrolling for the current beat (same discipline as dialogue).
+  // BUILD-GATED ANSWERS (plan Phase 4, 2026-11-14): open village beats ask
+  // the one helper (Game.challengeSiteOptions) what this holder's build can
+  // answer with. The label carries "(needs X N+)", the sub line the stake; a
+  // known-but-locked answer shows dimmed and is refused aloud by the engine.
+  function challengeBeatBtns(kind, prefix, suffix) {
+    try {
+      return (Game.challengeSiteOptions ? Game.challengeSiteOptions(kind) : []).slice(0, 2).map(o =>
+        ` <button class="btn sm ghost"${o.locked ? ' style="opacity:.55"' : ''} data-beat="${prefix}:build.${esc(o.gated)}${suffix || ''}">${esc(o.label)}${o.sub ? ` <span class="small" style="opacity:.65">· ${esc(o.sub)}</span>` : ''}</button>`).join('');
+    } catch (e) { console.warn('[challenge] beat buttons', e); return ''; }
+  }
+
   function contestBoxHTML(ac) {
     const phases = ac.phases || [];
     const phase = phases[ac.phaseIdx || 0];
@@ -13763,7 +13888,10 @@
     // SHOW TAG (audit-shows 2026-10-09): show/summons modals ride the
     // contest phase engine — the tag must say SHOW, not CONTEST. Honest
     // labeling: a cooking show is not a blood contest.
-    const tag = ac.kind === 'summons' ? '📺 RATINGS SUMMONS'
+    // CHOICE BEAT (2026-11-14): crises and events ride this box as kind
+    // 'beat'. The tag is the beat's own title, never CONTEST.
+    const tag = ac.kind === 'beat' ? esc(ac.title || '◈ A DECISION')
+      : ac.kind === 'summons' ? '📺 RATINGS SUMMONS'
       : ac.kind === 'show' ? (ac.participant === 'player' ? '📺 SHOW — YOU' : (ac.participant === 'together' ? '📺 SHOW — VILLAGE' : '📺 SHOW — WATCHING'))
       : (ac.participant === 'player' ? '📺 CONTEST — YOU' : '📺 CONTEST — WATCHING');
     // BROADCAST MODE (Steve 2026-10-09): the TV frame inside the modal —
@@ -13985,6 +14113,10 @@
       const r = Game.justiceRespond('pay');
       view.result = r ? (r.enough ? 'You paid restitution. It\'s over — for now.' : 'Not enough. They didn\'t accept it.') : null;
     }
+    else if (typeof act === 'string' && act.indexOf('justiceBuild:') === 0) {
+      const r = Game.justiceRespond('build.' + act.slice(13));
+      view.result = r ? (r.enough ? 'You worked it off where they could see. It\'s over — for now.' : 'They would not take that from you.') : 'You can\'t offer that yet.';
+    }
     else if (act === 'justiceRefuse') {
       Game.justiceRespond('refuse');
       view.result = 'You refused. The village will decide without you.';
@@ -14058,7 +14190,7 @@
     slot.innerHTML = `<div class="inlinecard">
       ${inlineHead('\u2753 Ask ' + esc(dname) + ' about\u2026')}
       ${view.result ? `<p class="inline-result">\u2713 ${esc(view.result)}</p>` : ''}
-      <div class="inline-body"><p class="small" style="opacity:.7">What do you want to know?</p></div>
+      <div class="inline-body"><p class="small" style="opacity:.8">What do you want to know?</p></div>
       <div class="inline-btns">${btns}</div>
     </div>`;
     wireInlineX(slot);
@@ -14080,7 +14212,7 @@
     if (view.naming) {
       const nz = document.createElement('div');
       nz.className = 'inline-btns';
-      nz.innerHTML = `<p class="small" style="opacity:.7">Back a name for ${esc(view.naming.descriptor)}:</p>` +
+      nz.innerHTML = `<p class="small" style="opacity:.8">Back a name for ${esc(view.naming.descriptor)}:</p>` +
         view.naming.options.map(n => `<button class="btn sm ghost" data-name="${esc(n)}">"${esc(n)}"</button>`).join('');
       slot.querySelector('.inline-body').appendChild(nz);
       nz.querySelectorAll('[data-name]').forEach(b => {
@@ -14096,7 +14228,7 @@
     if (view.useNaming) {
       const uz = document.createElement('div');
       uz.className = 'inline-btns';
-      uz.innerHTML = `<p class="small" style="opacity:.7">A name from you — they'll carry it. Their true name stays theirs.</p>` +
+      uz.innerHTML = `<p class="small" style="opacity:.8">A name from you — they'll carry it. Their true name stays theirs.</p>` +
         `<input id="usename-input" type="text" maxlength="24" placeholder="What do you call them?" autocomplete="off" autocapitalize="words" style="width:100%;padding:10px;margin:8px 0;background:var(--bg);color:#c9d4c0;border:1px solid #3a4a3a;font-size:16px">` +
         `<button class="btn sm" data-usego>Bestow it</button>`;
       slot.querySelector('.inline-body').appendChild(uz);
@@ -14130,8 +14262,8 @@
     try {
       const wit = (Game.witnesses(3) || []).filter(id => id !== villagerId && id !== Game.villagerId);
       witNote = wit.length
-        ? `<p class="small" style="opacity:.7">Others are watching. This will be seen — generosity, and the expectation it creates.</p>`
-        : `<p class="small" style="opacity:.7">No one else is here. Just you and ${esc(dname)}. A private gift cuts deeper.</p>`;
+        ? `<p class="small" style="opacity:.8">Others are watching. This will be seen — generosity, and the expectation it creates.</p>`
+        : `<p class="small" style="opacity:.8">No one else is here. Just you and ${esc(dname)}. A private gift cuts deeper.</p>`;
     } catch (e) {}
     const btns = opts.map(o =>
       `<button class="btn sm" data-amount="${o.id}">${esc(o.label)}<br><span class="small" style="opacity:.65">${esc(o.desc)}</span></button>`
@@ -14139,7 +14271,7 @@
     slot.innerHTML = `<div class="inlinecard">
       ${inlineHead('\uD83C\uDF81 Give food to ' + esc(dname))}
       ${view.result ? `<p class="inline-result">\u2713 ${esc(view.result)}</p>` : ''}
-      <div class="inline-body"><p class="small" style="opacity:.7">How much?${esc(hungerNote)}</p>${witNote}</div>
+      <div class="inline-body"><p class="small" style="opacity:.8">How much?${esc(hungerNote)}</p>${witNote}</div>
       <div class="inline-btns">${btns || '<p class="small">You have no food to give.</p>'}</div>
     </div>`;
     wireInlineX(slot);
@@ -14181,8 +14313,8 @@
     slot.innerHTML = `<div class="inlinecard">
       ${inlineHead('\uD83E\uDD17 Comfort ' + esc(dname))}
       ${view.result ? `<p class="inline-result">\u2713 ${esc(view.result)}</p>` : ''}
-      <div class="inline-body"><p class="small" style="opacity:.7">${moodNote}</p>
-      <p class="small" style="opacity:.7">What do you do? There's no safe answer — only honest ones.</p></div>
+      <div class="inline-body"><p class="small" style="opacity:.8">${moodNote}</p>
+      <p class="small" style="opacity:.8">What do you do? There's no safe answer — only honest ones.</p></div>
       <div class="inline-btns">${btns}</div>
     </div>`;
     wireInlineX(slot);
@@ -14215,7 +14347,7 @@
     const trust = (Game.state.village.trust && Game.state.village.trust[villagerId]) || 10;
     const tasks = Game.delegateTasks();
     const current = Game.assignmentFor(villagerId);
-    const viaLabel = via === 'in-person' ? '' : ` <span class="small" style="opacity:.6">via ${esc(via)}</span>`;
+    const viaLabel = via === 'in-person' ? '' : ` <span class="small" style="opacity:.8">via ${esc(via)}</span>`;
     const askPhrases = {
       forage: `Could you go forage?`, hunt: `Could you hunt for us?`, wood: `Could you gather wood?`,
       water: `Could you fetch water?`, scout: `Could you scout around?`, patrol: `Could you patrol for threats?`,
@@ -14233,10 +14365,10 @@
       // (Game.trustTone) instead of the ad-hoc 3-band ternary.
       const tone = (typeof Game.trustTone === 'function') ? Game.trustTone(villagerId)
         : (trust < 30 ? 'Guarded.' : trust < 60 ? 'Warming up.' : 'Trusts you.');
-      body += `<p class="small" style="opacity:.6">${tone}</p>`;
+      body += `<p class="small" style="opacity:.8">${tone}</p>`;
     }
     if (trust < 20) body += `<p class="small" style="color:#e88">"I don't take orders from strangers." (Need 20+ trust.)</p>`;
-    body += `<p class="small" style="opacity:.6;margin-top:8px">They'll report back at the end of this part. Dangerous work can get people hurt.</p>`;
+    body += `<p class="small" style="opacity:.8;margin-top:8px">They'll report back at the end of this part. Dangerous work can get people hurt.</p>`;
     // NO METHOD TOGGLE. Steve's rule: bribery isn't a perpetual button — it's
     // an opportunity that appears when someone says no. You ask. If they're
     // reluctant, THEN food or an appeal to what they want becomes an option.
@@ -14255,12 +14387,12 @@
       const rname = (tasks[rtask] || {}).name || rtask;
       const reason = ((Game.state.village.lastRefusal || {}).reason) || 'They shook their head.';
       body = `<p style="font-size:15px;line-height:1.5">"No."</p>
-        <p class="small" style="opacity:.7">${esc(reason)}</p>
-        <p class="small" style="opacity:.6;margin-top:8px">They won't ${esc(rname.toLowerCase())} just because you asked. Now what?</p>`;
+        <p class="small" style="opacity:.8">${esc(reason)}</p>
+        <p class="small" style="opacity:.8;margin-top:8px">They won't ${esc(rname.toLowerCase())} just because you asked. Now what?</p>`;
       btns = '';
-      if (hasFood) btns += `<button class="btn sm" data-refuse="deal">🤝 Offer food <span class="small" style="opacity:.6">(1 unit)</span></button> `;
-      if (goalKnown) btns += `<button class="btn sm" data-refuse="appeal">🎯 Appeal <span class="small" style="opacity:.6">${goalWant ? '— ' + esc(goalWant) : ''}</span></button> `;
-      if (!hasFood && !goalKnown) btns += `<p class="small" style="opacity:.6">You have nothing to sweeten this with — no food to offer, and you don't know what they want yet. (Talk to them. Learn.)</p>`;
+      if (hasFood) btns += `<button class="btn sm" data-refuse="deal">🤝 Offer food <span class="small" style="opacity:.8">(1 unit)</span></button> `;
+      if (goalKnown) btns += `<button class="btn sm" data-refuse="appeal">🎯 Appeal <span class="small" style="opacity:.8">${goalWant ? '— ' + esc(goalWant) : ''}</span></button> `;
+      if (!hasFood && !goalKnown) btns += `<p class="small" style="opacity:.8">You have nothing to sweeten this with — no food to offer, and you don't know what they want yet. (Talk to them. Learn.)</p>`;
       btns += `<button class="btn sm ghost" data-refuse="leave">← Leave it</button>`;
     } else {
       btns = Object.entries(tasks).map(([tid, t]) => {
@@ -14342,7 +14474,7 @@
     }).join('');
     slot.innerHTML = `<div class="inlinecard">
       ${inlineHead('\uD83D\uDCE3 Remote assign (' + esc(m.name) + ')')}
-      <div class="inline-body"><p class="small" style="opacity:.7">${esc(m.desc)} Who do you want to reach?</p></div>
+      <div class="inline-body"><p class="small" style="opacity:.8">${esc(m.desc)} Who do you want to reach?</p></div>
       <div class="inline-btns">${btns}</div>
     </div>`;
     wireInlineX(slot);
@@ -14624,8 +14756,52 @@
       })).concat([{
         label: 'Keep what I have',
         onClick: () => { Game.keepAbilities(); refresh(); },
-      }]),
+      }]).concat(draftButtons(choices)),
       priority: 80, modal: true, dismissible: false,
+    });
+  }
+  // draftButtons: THE REAL DRAFT (Steve 2026-11-14: limited rerolls and
+  // banishes paid in food). Two more answers on the same sheet, each with
+  // its price in kcal and how many are left this run; shown only while any
+  // are left. When food is too low the button says so and does nothing.
+  function draftButtons(choices) {
+    const out = [];
+    let st = null;
+    try { st = Game.draftStatus ? Game.draftStatus() : null; } catch (e) { console.warn('[levelup] draft status', e && e.message); }
+    if (!st || !st.sheet) return out;
+    if (st.reroll.left > 0) out.push({
+      label: st.reroll.ok ? `\u{1F3B2} Reroll all three — ${st.reroll.kcal} kcal <span class="small">(${st.reroll.left} left)</span>`
+        : `\u{1F3B2} Reroll <span class="small">— ${esc(st.reroll.why || 'not now')}</span>`,
+      onClick: () => {
+        if (!st.reroll.ok || !Game.rerollOffers()) return 'keep';
+        closeSheet('offer-ability'); refresh();
+        return 'keep'; // the fresh sheet (same id) is the one now open
+      },
+    });
+    if (st.banish.left > 0) out.push({
+      label: st.banish.ok ? `\u{1F6AB} Banish one — ${st.banish.kcal} kcal <span class="small">(${st.banish.left} left)</span>`
+        : `\u{1F6AB} Banish <span class="small">— ${esc(st.banish.why || 'not now')}</span>`,
+      onClick: () => {
+        if (!st.banish.ok) return 'keep';
+        banishSheet(choices);
+      },
+    });
+    return out;
+  }
+  // banishSheet: which of the three never comes back this run. Another card
+  // is dealt in its place; Back returns to the sheet unchanged.
+  function banishSheet(choices) {
+    openSheet({
+      id: 'level-up-banish',
+      title: 'Banish an offer',
+      html: '<p>Which one do you never want to be offered again this run? Another takes its place.</p>',
+      buttons: choices.map(c => ({
+        label: '<b>' + esc(c.name) + '</b>',
+        onClick: () => { Game.banishOffer(c.id); closeSheet('offer-ability'); refresh(); },
+      })).concat([
+        { label: 'Back', onClick: () => { refresh(); } },
+      ]),
+      priority: 81, modal: true, dismissible: false,
     });
   }
   // levelUpCardHTML: one level-up pick as a card. The button index matches
@@ -14777,19 +14953,19 @@
     const order = Game.stashUrgency ? Game.stashUrgency() : stash.map((it, idx) => ({ it, idx, left: 99 }));
     let html = `<h3 style="margin-top:12px">\uD83C\uDF73 Prep stash — the counter</h3>`;
     if (!atCamp) {
-      html += `<p class="small" style="opacity:.7">Your counter is back at camp.</p>`;
+      html += `<p class="small" style="opacity:.8">Your counter is back at camp.</p>`;
       return html;
     }
-    html += `<p class="small" style="opacity:.7">Unprocessed hauls, rotting-first. Pick your battles.</p>`;
+    html += `<p class="small" style="opacity:.8">Unprocessed hauls, rotting-first. Pick your battles.</p>`;
     if (!order.length) {
-      html += `<p class="small" style="opacity:.6">Counter's clear.</p>`;
+      html += `<p class="small" style="opacity:.8">Counter's clear.</p>`;
     }
     for (const { it, idx, left } of order) {
       const clock = Game.stashClock ? Game.stashClock(it) : '';
       const urgent = left <= 0;
       const needs = Game.prepNeeds ? Game.prepNeeds(it) : '';
       html += `<p class="small"><b>${esc(Game.itemDisplayName(it))}</b> ×${it.units || 1} — <span${urgent ? ' style="color:#e5484d;font-weight:bold"' : ''}>${esc(clock)}</span><br>`;
-      html += `<span style="opacity:.7">needs: ${esc(needs)}</span><br>`;
+      html += `<span style="opacity:.8">needs: ${esc(needs)}</span><br>`;
       html += stashActionsHtml(it, idx);
       html += `</p>`;
     }
@@ -14869,7 +15045,7 @@
         html += ` <button class="btn ghost sm" data-stash-system="${idx}">Ask the System</button>`;
       }
       if (it.hint) {
-        html += ` <span class="small" style="opacity:.6">(hint: animals ${it.hint.kind === 'safe' ? 'eat it' : 'avoid it'} — not proof)</span>`;
+        html += ` <span class="small" style="opacity:.8">(hint: animals ${it.hint.kind === 'safe' ? 'eat it' : 'avoid it'} — not proof)</span>`;
       }
     }
     if (it.foodState === 'carcass') {
@@ -14877,34 +15053,34 @@
         const who = Game.whoOptions(it, 'butcher') || [];
         for (const o of who) {
           if (o.id === 'you') {
-            html += ` <button class="btn ghost sm" data-stash-clean="${idx}"${o.blocked ? ' disabled' : ''}>${esc(o.label)}</button> <span class="small" style="opacity:.6">${esc(o.detail)}${o.blocked ? ' (' + esc(o.blocked) + ')' : ''}</span>`;
+            html += ` <button class="btn ghost sm" data-stash-clean="${idx}"${o.blocked ? ' disabled' : ''}>${esc(o.label)}</button> <span class="small" style="opacity:.8">${esc(o.detail)}${o.blocked ? ' (' + esc(o.blocked) + ')' : ''}</span>`;
           } else if (o.id && o.id.indexOf('spec:') === 0) {
-            html += ` <button class="btn ghost sm" data-stash-askclean="${idx}" data-vid="${o.id.slice(5)}">${esc(o.label)}</button> <span class="small" style="opacity:.6">${esc(o.detail)}</span>`;
+            html += ` <button class="btn ghost sm" data-stash-askclean="${idx}" data-vid="${o.id.slice(5)}">${esc(o.label)}</button> <span class="small" style="opacity:.8">${esc(o.detail)}</span>`;
           } else if (o.blocked) {
-            html += ` <span class="small" style="opacity:.6">(${esc(o.label)}: ${esc(o.blocked)})</span>`;
+            html += ` <span class="small" style="opacity:.8">(${esc(o.label)}: ${esc(o.blocked)})</span>`;
           }
         }
       } catch (e) {}
     }
     if (it.foodState === 'in_shell') {
-      html += ` <button class="btn ghost sm" data-stash-shell="${idx}">Shell them</button> <span class="small" style="opacity:.6">4 ticks · net 75%</span>`;
+      html += ` <button class="btn ghost sm" data-stash-shell="${idx}">Shell them</button> <span class="small" style="opacity:.8">4 ticks · net 75%</span>`;
     }
     if ((it.foodKind === 'meat' && (it.foodState === 'cleaned' || it.foodState === 'cooked')) || it.needsCooking) {
       try {
         const how = Game.howFarOptions(it) || [];
         for (const o of how) {
           if (o.id === 'raw') {
-            html += ` <button class="btn ghost sm" data-stash-raw="${idx}">${esc(o.label)}</button> <span class="small" style="opacity:.6">${esc(o.detail)}</span>`;
+            html += ` <button class="btn ghost sm" data-stash-raw="${idx}">${esc(o.label)}</button> <span class="small" style="opacity:.8">${esc(o.detail)}</span>`;
           } else if (o.id === 'cook') {
             const specs = Game.specialistsHere('cook') || [];
             html += ` <button class="btn ghost sm" data-stash-cook="${idx}"${o.blocked ? ' disabled' : ''}>Cook — you</button>`;
             if (specs.length) html += ` <button class="btn ghost sm" data-stash-askcook="${idx}" data-vid="${specs[0].id}">Cook — ask ${esc(specs[0].name)}</button>`;
-            html += ` <span class="small" style="opacity:.6">${esc(o.detail)}${o.blocked ? ' (' + esc(o.blocked) + ')' : ''}</span>`;
+            html += ` <span class="small" style="opacity:.8">${esc(o.detail)}${o.blocked ? ' (' + esc(o.blocked) + ')' : ''}</span>`;
           } else if (o.id === 'smoke') {
             const specs = Game.specialistsHere('preserver') || [];
             html += ` <button class="btn ghost sm" data-stash-smoke="${idx}"${o.blocked ? ' disabled' : ''}>Smoke — you</button>`;
             if (specs.length) html += ` <button class="btn ghost sm" data-stash-asksmoke="${idx}" data-vid="${specs[0].id}">Smoke — ask ${esc(specs[0].name)}</button>`;
-            html += ` <span class="small" style="opacity:.6">${esc(o.detail)}${o.blocked ? ' (' + esc(o.blocked) + ')' : ''}</span>`;
+            html += ` <span class="small" style="opacity:.8">${esc(o.detail)}${o.blocked ? ' (' + esc(o.blocked) + ')' : ''}</span>`;
           }
         }
       } catch (e) {}
@@ -14913,7 +15089,7 @@
     // fat on the counter had no render path (engine took a container, UI
     // never passed the stash). Needs fire; the engine refuses honestly.
     if (it.foodKind === 'fat' && it.foodState === 'raw') {
-      html += ` <button class="btn ghost sm" data-stash-render="${idx}">Render</button> <span class="small" style="opacity:.6">12 ticks · keeps ~3 months</span>`;
+      html += ` <button class="btn ghost sm" data-stash-render="${idx}">Render</button> <span class="small" style="opacity:.8">12 ticks · keeps ~3 months</span>`;
     }
     return html;
   }
@@ -14975,7 +15151,7 @@
         if (!held) continue;
         const tease = n === 1 ? dm.tease1 : dm.tease2;
         const pips = '\u25CF'.repeat(n) + '\u25CB'.repeat(3 - n);
-        let line = `<b>\u{1F300} ${esc(syn.name)}</b> <span style="opacity:.7">${pips}</span>`;
+        let line = `<b>\u{1F300} ${esc(syn.name)}</b> <span style="opacity:.8">${pips}</span>`;
         if (tease) line += ` \u2014 <i>${esc(tease)}</i>`;
         // attempt 2: the game itself nudges toward the hint — the HUD may
         // name it outright. Attempt 1 keeps only the tease.
@@ -15002,7 +15178,7 @@
       const prog = lvl >= 3
         ? 'fully integrated'
         : `study 1 more village codex \u2192 L${lvl + 1}`;
-      return `<p class="small" title="Study village codices to link them. The System integrates — and the HUD literally gets smarter."><b>\u2B22 Integration</b> <span style="color:#b48cff">${pips}</span> <span style="opacity:.75">${esc(sees[Math.min(lvl, 3)] || sees[0])}</span> <span style="opacity:.6">\u00B7 ${esc(prog)}</span></p>`;
+      return `<p class="small" title="Study village codices to link them. The System integrates — and the HUD literally gets smarter."><b>\u2B22 Integration</b> <span style="color:#b48cff">${pips}</span> <span style="opacity:.75">${esc(sees[Math.min(lvl, 3)] || sees[0])}</span> <span style="opacity:.8">\u00B7 ${esc(prog)}</span></p>`;
     } catch (e) { return ''; }
   }
 
@@ -15055,7 +15231,7 @@
         if (def.actions && def.actions.length) {
           detail += `<p class="small"><b>Actions:</b></p>` + def.actions.map(a => {
             const cost = a.cost ? Object.entries(a.cost).map(([k, v]) => `${k}: ${v}`).join(', ') : '—';
-            return `<p class="small" style="margin-left:12px">⚡ <b>${esc(a.name)}</b> <span style="opacity:.6">(${esc(a.context)})</span><br><span style="opacity:.75">${esc(a.effect || '')}</span><br><span style="opacity:.5">Cost: ${esc(cost)}</span></p>`;
+            return `<p class="small" style="margin-left:12px">⚡ <b>${esc(a.name)}</b> <span style="opacity:.8">(${esc(a.context)})</span><br><span style="opacity:.75">${esc(a.effect || '')}</span><br><span style="opacity:.5">Cost: ${esc(cost)}</span></p>`;
           }).join('');
         }
         if (def.modifiers && def.modifiers.length) {
@@ -15067,14 +15243,14 @@
             try { return (M && M.describe) ? M.describe(m, level) : null; }
             catch (e) { return null; }
           }).filter(Boolean);
-          if (parts.length) detail += `<p class="small" style="opacity:.6"><b>Passive:</b> ${esc(parts.join('; '))}</p>`;
+          if (parts.length) detail += `<p class="small" style="opacity:.8"><b>Passive:</b> ${esc(parts.join('; '))}</p>`;
         }
         // (break-it abilities 2026-10-10: the old Swap button rendered here had
         // no click handler anywhere — a fake affordance. No swap mechanic
         // exists in canon; removed rather than left lying.)
         return `<details style="border:1px solid #333;border-radius:6px;padding:6px 8px;margin:4px 0">
           <summary style="cursor:pointer;list-style:none">
-            <b>${esc(name)}</b> ${badge} <span style="opacity:.7">L${level}</span>
+            <b>${esc(name)}</b> ${badge} <span style="opacity:.8">L${level}</span>
             <div style="background:#222;border-radius:3px;height:4px;margin:4px 0"><div style="background:#4df3ff;height:4px;border-radius:3px;width:${xpPct}%"></div></div>
             ${paths ? `<div>${paths}</div>` : ''}
           </summary>
@@ -15083,7 +15259,7 @@
       };
 
       let html = `<details style="margin:10px 0;border-top:1px solid #333;padding-top:8px">
-        <summary style="cursor:pointer;font-size:15px;font-weight:bold">⚡ Abilities <span style="opacity:.6;font-weight:normal">(${equipped.length}/${maxSlots})</span></summary>
+        <summary style="cursor:pointer;font-size:15px;font-weight:bold">⚡ Abilities <span style="opacity:.8;font-weight:normal">(${equipped.length}/${maxSlots})</span></summary>
         <div style="margin-top:6px">`;
 
       // System abilities (the 6 slots)
@@ -15092,7 +15268,7 @@
       }
       // Background abilities (separate, not in slots)
       if (bg.length) {
-        html += `<p class="small" style="margin-top:8px;opacity:.7"><b>Background</b> (yours — not slotted):</p>`;
+        html += `<p class="small" style="margin-top:8px;opacity:.8"><b>Background</b> (yours — not slotted):</p>`;
         bg.forEach((ab, i) => { html += renderSlot(ab, i, true); });
       }
       html += `</div></details>`;
@@ -15117,7 +15293,7 @@
       }
 
       let html = `<details style="margin:10px 0;border-top:1px solid #333;padding-top:8px">
-        <summary style="cursor:pointer;font-size:15px;font-weight:bold">📖 Skills <span style="opacity:.6;font-weight:normal">(${Game.state.systemArrived ? 'Codex' : 'Journal'})</span></summary>
+        <summary style="cursor:pointer;font-size:15px;font-weight:bold">📖 Skills <span style="opacity:.8;font-weight:normal">(${Game.state.systemArrived ? 'Codex' : 'Journal'})</span></summary>
         <div style="margin-top:6px">`;
 
       for (const [domain, skills] of Object.entries(byDomain)) {
@@ -15125,13 +15301,13 @@
           try { return Game.canShow('skill', s.id, 'name'); } catch (e) { return !!codexSkills[s.id]; }
         });
         html += `<details style="margin:6px 0">
-          <summary style="cursor:pointer"><b style="text-transform:capitalize">${esc(domain)}</b> <span style="opacity:.6">(${known.length}/${skills.length})</span></summary>
+          <summary style="cursor:pointer"><b style="text-transform:capitalize">${esc(domain)}</b> <span style="opacity:.8">(${known.length}/${skills.length})</span></summary>
           <div style="margin:4px 0 4px 8px">`;
         for (const sk of skills) {
           let showName = true;
           try { showName = Game.canShow('skill', sk.id, 'name'); } catch (e) { showName = !!codexSkills[sk.id]; }
           if (!showName) {
-            html += `<p class="small" style="opacity:.4">??? <span style="opacity:.6">(undiscovered)</span></p>`;
+            html += `<p class="small" style="opacity:.4">??? <span style="opacity:.8">(undiscovered)</span></p>`;
             continue;
           }
           const entry = codexSkills[sk.id] || {};
@@ -15169,7 +15345,7 @@
               if (!ad) return '';
               const acts = (ad.actions || []).map(a => `⚡ ${esc(a.name)}`).join(', ');
               const pas = (ad.modifiers || []).map(m => { try { return (M && M.describe) ? M.describe(m, Math.min(lvl, 3)) : null; } catch (e) { return null; } }).filter(Boolean).join('; ');
-              return `<p class="small" style="margin:2px 0 2px 12px"><b>${esc(ad.name)}</b>${acts ? ` — ${acts}` : ''}${pas ? ` <span style="opacity:.7">(${esc(pas)})</span>` : ''}</p>`;
+              return `<p class="small" style="margin:2px 0 2px 12px"><b>${esc(ad.name)}</b>${acts ? ` — ${acts}` : ''}${pas ? ` <span style="opacity:.8">(${esc(pas)})</span>` : ''}</p>`;
             }).join('');
             if (mechHtml) mechHtml = `<p class="small" style="margin-top:4px"><b>In practice:</b></p>` + mechHtml;
           }
@@ -15194,7 +15370,7 @@
       const discovered = Game.getDiscoveredSynergies ? Game.getDiscoveredSynergies() : [];
 
       let html = `<details style="margin:10px 0;border-top:1px solid #333;padding-top:8px">
-        <summary style="cursor:pointer;font-size:15px;font-weight:bold">✦ Synergies <span style="opacity:.6;font-weight:normal">(${active.length} active)</span></summary>
+        <summary style="cursor:pointer;font-size:15px;font-weight:bold">✦ Synergies <span style="opacity:.8;font-weight:normal">(${active.length} active)</span></summary>
         <div style="margin-top:6px">`;
 
       // ACTIVE
@@ -15203,7 +15379,7 @@
         for (const s of active) {
           const triggers = (s.triggers || []).map(t => esc(t.name || t.id)).join(' + ');
           html += `<details style="margin:4px 0;border:1px solid #2a4d2a;border-radius:6px;padding:6px 8px">
-            <summary style="cursor:pointer"><b>${esc(s.name)}</b> ${triggers ? `<span style="opacity:.6;font-size:12px">${triggers}</span>` : ''}</summary>
+            <summary style="cursor:pointer"><b>${esc(s.name)}</b> ${triggers ? `<span style="opacity:.8;font-size:12px">${triggers}</span>` : ''}</summary>
             <p class="small" style="opacity:.8;margin-top:4px">${esc(s.flavor)}</p>
           </details>`;
         }
@@ -15211,19 +15387,19 @@
 
       // NEAR (1 away)
       if (near.length) {
-        html += `<p class="small" style="color:#ffd166;margin-top:8px"><b>◐ Near</b> <span style="opacity:.6">(one piece away)</span></p>`;
+        html += `<p class="small" style="color:#ffd166;margin-top:8px"><b>◐ Near</b> <span style="opacity:.8">(one piece away)</span></p>`;
         for (const s of near) {
-          html += `<p class="small" style="margin:4px 0">🔶 <b>${esc(s.name)}</b> <span style="opacity:.7">${s.have}/${s.total}</span> — need <b>${esc(s.needName)}</b></p>`;
+          html += `<p class="small" style="margin:4px 0">🔶 <b>${esc(s.name)}</b> <span style="opacity:.8">${s.have}/${s.total}</span> — need <b>${esc(s.needName)}</b></p>`;
         }
       }
 
       // DISCOVERED (known, inactive)
       if (discovered.length) {
-        html += `<p class="small" style="opacity:.6;margin-top:8px"><b>○ Discovered</b> <span style="opacity:.6">(dormant)</span></p>`;
+        html += `<p class="small" style="opacity:.8;margin-top:8px"><b>○ Discovered</b> <span style="opacity:.8">(dormant)</span></p>`;
         for (const s of discovered) {
-          html += `<details style="margin:4px 0;opacity:.7">
+          html += `<details style="margin:4px 0;opacity:.8">
             <summary style="cursor:pointer">${esc(s.name)}</summary>
-            <p class="small" style="opacity:.7;margin-top:4px">${esc(s.flavor)}</p>
+            <p class="small" style="opacity:.8;margin-top:4px">${esc(s.flavor)}</p>
           </details>`;
         }
       }
@@ -15245,7 +15421,7 @@
       const cx = (Game.state.codex || {}).abilities || {};
       const ids = Object.keys(cx).filter(aid => (cx[aid] || {}).level >= 1);
       let html = `<details style="margin:10px 0;border-top:1px solid #333;padding-top:8px">
-        <summary style="cursor:pointer;font-size:15px;font-weight:bold">📖 Ability Codex <span style="opacity:.6;font-weight:normal">(${ids.length} known)</span></summary>
+        <summary style="cursor:pointer;font-size:15px;font-weight:bold">📖 Ability Codex <span style="opacity:.8;font-weight:normal">(${ids.length} known)</span></summary>
         <div style="margin-top:6px">`;
       if (!ids.length) {
         html += `<p class="small" style="opacity:.5">No abilities studied yet. Watch people use theirs, ask mentors, listen to gossip — knowledge is earned.</p>`;
@@ -15259,10 +15435,10 @@
           const nm = esc(def.name || aid);
           const badge = lvl >= 3 ? '<span style="color:#7cfc9a">● understood</span>'
             : lvl === 2 ? '<span style="color:#ffd166">◐ seen</span>'
-            : '<span style="opacity:.6">○ heard of</span>';
+            : '<span style="opacity:.8">○ heard of</span>';
           let body = '';
           if (lvl >= 2 && def.description) body += `<p class="small" style="opacity:.85;margin-top:4px">${esc(def.description)}</p>`;
-          else if (lvl === 1) body += `<p class="small" style="opacity:.6;margin-top:4px;font-style:italic">${esc(Game.codexAbilityRumor ? Game.codexAbilityRumor(aid) : 'You know its name. Nothing more.')}</p>`;
+          else if (lvl === 1) body += `<p class="small" style="opacity:.8;margin-top:4px;font-style:italic">${esc(Game.codexAbilityRumor ? Game.codexAbilityRumor(aid) : 'You know its name. Nothing more.')}</p>`;
           if (lvl >= 3) {
             const links = Game.codexAbilitySynergyHints ? Game.codexAbilitySynergyHints(aid) : '';
             if (links) body += `<p class="small" style="opacity:.75;margin-top:4px">Resonates with: ${esc(links)}</p>`;
@@ -15343,7 +15519,7 @@
     const craftableRecipes = recipes.filter(r => ((Game.state.codex.recipes || {})[r.id] || {}).level >= 1);
     const bodyHtml = `
         ${(() => { const w = Game.state.scholar.water || []; if (!w.length) return ''; const clean = w.filter(b => b.quality === 'clean').length; const risky = w.filter(b => b.quality === 'risky').length; const hasFilter = (Game.state.scholar.tools || []).some(t => t.recipeId === 'water_filter' && (t.uses || 0) > 0); return `<p class="small" style="margin:8px 0;padding:8px;background:#1a2a3a;border-radius:6px"><b>\uD83D\uDCA7 Water:</b> ${clean}L clean${risky ? `, ${risky}L risky` : ''} (${w.length}kg)${risky && hasFilter ? ` <button class="btn ghost sm" data-filterwater="1">Filter ${risky}L</button>` : ''} <button class="btn ghost sm" data-drinkwater="1" title="Drink 1L from your bottles (clean first). 1 tick.">Drink</button> <button class="btn ghost sm" data-pourwater="1" title="Pour out 1L, risky first. Water is heavy.">Pour out 1L</button></p>`; })()}
-        <h3 style="margin:12px 0 6px">🎒 Carried <span style="opacity:.6;font-weight:normal;font-size:13px">(${Game.pluralize(inv.length, 'item')})</span></h3>
+        <h3 style="margin:12px 0 6px">🎒 Carried <span style="opacity:.8;font-weight:normal;font-size:13px">(${Game.pluralize(inv.length, 'item')})</span></h3>
         ${inv.length ? inv.map((i, idx) => {
           // FOOD REALITY: per-item processing buttons + state markers.
           let foodBtns = '';
@@ -15377,12 +15553,12 @@
               if (Game.knowsTechnique && Game.knowsTechnique('clean')) {
                 foodBtns += Game.hasCuttingTool()
                   ? ` <button class="btn ghost sm" data-clean="${idx}">Clean</button>`
-                  : ` <span class="small" style="opacity:.6">(needs a knife)</span>`;
+                  : ` <span class="small" style="opacity:.8">(needs a knife)</span>`;
               } else {
                 const butchers = Game.specialistsHere ? Game.specialistsHere('butcher') : [];
                 foodBtns += butchers.length
                   ? ` <button class="btn ghost sm" data-ask="${idx}" data-vid="${butchers[0].id}">Ask ${butchers[0].name}</button>`
-                  : ` <span class="small" style="opacity:.6">(find a butcher)</span>`;
+                  : ` <span class="small" style="opacity:.8">(find a butcher)</span>`;
               }
             }
             const cookable = (i.rawKcal || (i.foodKind === 'meat' && i.foodState === 'cleaned') || (i.needsCooking && i.diseaseRisk)) && Game.nearFire();
@@ -15405,7 +15581,7 @@
               if (isPlant && !Game.canShow('plant', i.plantId, 'kcal')) return "?";
             }
             return (i.kcalEach || 0) * i.units;
-          } catch (e) { return (i.kcalEach || 0) * i.units; } })()} kcal · ${(((i.kg || 0.1)) * i.units).toFixed(1)} kg)${foodMark}${i.bonded ? ` <span class="small" title="Bonded relic \u2014 grown, not found">bond ${i.bond || 0}${(i.enhancements || []).length ? ' \u00B7 ' + i.enhancements.join(', ') : ''}</span>` : ''}${(Game.isKeepsake && Game.isKeepsake(i)) ? ` <span class="small" style="opacity:.6">keepsake</span>${ksPips(i)}` : ''}${(() => { try { const et = Game.keepsakeEffectText ? Game.keepsakeEffectText(i) : null; return et ? ` <span class="small" style="opacity:.75">⚙ ${et}</span>` : ''; } catch (e) { return ''; } })()}${(Game.isSpoiled && Game.isSpoiled(i)) ? ' \u26A0 spoiled' : ''}${i.bookId ? ` <button class="btn ghost sm" data-read="${i.bookId}">Read</button>` : ''}${Game.isUsable(i) && !i.bonded ? ` <button class="btn ghost sm" data-use="${idx}">Use</button>` : ''}${i.unopened ? ` <button class="btn ghost sm" data-openpkg="1">Open it (a day-part, on camera)</button>` : ''}${(i.kcalEach || 0) > 0 && i.edible !== false && !i.bonded ? ` <button class="btn ghost sm" data-eatone="${idx}">Eat</button>` : ''}${foodBtns}${i._cookable ? ` <button class="btn ghost sm" data-cook="${idx}">Cook</button>` : ''}${Game.isWeapon(i) ? ` <button class="btn ghost sm" data-equip-w="${idx}">Equip</button>` : ''}${Game.isArmor(i) ? ` <button class="btn ghost sm" data-equip-a="${idx}">Wear</button>` : ''}${ksWearable(i) ? ` <button class="btn ghost sm" data-wear-acc="${idx}" title="Accessory slot — keepsakes and accessories share the same four">Wear</button>` : ''}${(Game.isKeepsake && Game.isKeepsake(i) && Game.sentimentTaught && Game.sentimentTaught()) ? ` <button class="btn ghost sm" data-channel="${idx}">${(() => { try { return Game.channelLabel ? Game.channelLabel() : '💛 Channel'; } catch (e) { return '💛 Channel'; } })()}</button>` : ''}${(i.kcalEach || 0) > 0 && i.edible !== false && !i.bonded ? ` <button class="btn ghost sm" data-donate="${idx}">Donate</button>` : ''}${!i.bonded && !(Game.isKeepsake && Game.isKeepsake(i)) ? ` <button class="btn ghost sm" data-drop="${idx}">Leave it</button>` : ''}${i.material ? ` <button class="btn ghost sm" data-stashmat="${idx}">Stash</button>` : ''}${Game.isStashableTool(i) ? ` <button class="btn ghost sm" data-stashtool="${idx}">Stash</button>` : ''}${Game.isStashableWeapon(i) ? ` <button class="btn ghost sm" data-stashweapon="${idx}" title="Deposit to the armory — becomes communal">Armory</button>` : ''}${Game.isStashableArmor && Game.isStashableArmor(i) ? ` <button class="btn ghost sm" data-stasharmor="${idx}" title="Deposit to the armory — becomes communal">Armory</button>` : ''}${Game.isMedicine(i) ? ` <button class="btn ghost sm" data-stashmed="${idx}" title="Deposit to the pharmacy — becomes communal">Pharmacy</button>` : ''}</p>`;
+          } catch (e) { return (i.kcalEach || 0) * i.units; } })()} kcal · ${(((i.kg || 0.1)) * i.units).toFixed(1)} kg)${foodMark}${i.bonded ? ` <span class="small" title="Bonded relic \u2014 grown, not found">bond ${i.bond || 0}${(i.enhancements || []).length ? ' \u00B7 ' + i.enhancements.join(', ') : ''}</span>` : ''}${(Game.isKeepsake && Game.isKeepsake(i)) ? ` <span class="small" style="opacity:.8">keepsake</span>${ksPips(i)}` : ''}${(() => { try { const et = Game.keepsakeEffectText ? Game.keepsakeEffectText(i) : null; return et ? ` <span class="small" style="opacity:.75">⚙ ${et}</span>` : ''; } catch (e) { return ''; } })()}${(Game.isSpoiled && Game.isSpoiled(i)) ? ' \u26A0 spoiled' : ''}${i.bookId ? ` <button class="btn ghost sm" data-read="${i.bookId}">Read</button>` : ''}${Game.isUsable(i) && !i.bonded ? ` <button class="btn ghost sm" data-use="${idx}">Use</button>` : ''}${i.unopened ? ` <button class="btn ghost sm" data-openpkg="1">Open it (a day-part, on camera)</button>` : ''}${(i.kcalEach || 0) > 0 && i.edible !== false && !i.bonded ? ` <button class="btn ghost sm" data-eatone="${idx}">Eat</button>` : ''}${foodBtns}${i._cookable ? ` <button class="btn ghost sm" data-cook="${idx}">Cook</button>` : ''}${Game.isWeapon(i) ? ` <button class="btn ghost sm" data-equip-w="${idx}">Equip</button>` : ''}${Game.isArmor(i) ? ` <button class="btn ghost sm" data-equip-a="${idx}">Wear</button>` : ''}${ksWearable(i) ? ` <button class="btn ghost sm" data-wear-acc="${idx}" title="Accessory slot — keepsakes and accessories share the same four">Wear</button>` : ''}${(Game.isKeepsake && Game.isKeepsake(i) && Game.sentimentTaught && Game.sentimentTaught()) ? ` <button class="btn ghost sm" data-channel="${idx}">${(() => { try { return Game.channelLabel ? Game.channelLabel() : '💛 Channel'; } catch (e) { return '💛 Channel'; } })()}</button>` : ''}${(i.kcalEach || 0) > 0 && i.edible !== false && !i.bonded ? ` <button class="btn ghost sm" data-donate="${idx}">Donate</button>` : ''}${!i.bonded && !(Game.isKeepsake && Game.isKeepsake(i)) ? ` <button class="btn ghost sm" data-drop="${idx}">Leave it</button>` : ''}${i.material ? ` <button class="btn ghost sm" data-stashmat="${idx}">Stash</button>` : ''}${Game.isStashableTool(i) ? ` <button class="btn ghost sm" data-stashtool="${idx}">Stash</button>` : ''}${Game.isStashableWeapon(i) ? ` <button class="btn ghost sm" data-stashweapon="${idx}" title="Deposit to the armory — becomes communal">Armory</button>` : ''}${Game.isStashableArmor && Game.isStashableArmor(i) ? ` <button class="btn ghost sm" data-stasharmor="${idx}" title="Deposit to the armory — becomes communal">Armory</button>` : ''}${Game.isMedicine(i) ? ` <button class="btn ghost sm" data-stashmed="${idx}" title="Deposit to the pharmacy — becomes communal">Pharmacy</button>` : ''}</p>`;
         }).join('') : '<p class="small">Empty. The world provides.</p>'}
         ${stashSectionHtml()}
         ${tools.length ? `<h3 style="margin-top:12px">🔧 Tools</h3>${tools.map(t => `<p class="small"><b>${t.name}</b> (${t.uses} uses left) <button class="btn ghost sm" data-settrap="${t.recipeId}">Set</button></p>`).join('')}` : ''}
@@ -15426,7 +15602,7 @@
         <label>Units to donate <input data-donation-units type="number" inputmode="numeric" min="1" step="1" value="1"></label>
         <p class="small" data-donation-preview aria-live="polite"></p>
         <div class="donation-actions"><button class="btn ghost" data-donation-fit>Fit pantry</button><button class="btn" data-donation-confirm>Donate</button><button class="btn ghost" data-donation-cancel>Cancel</button></div>
-        <p class="small" style="opacity:.7">No time cost.</p></section>`:bodyHtml}</div>
+        <p class="small" style="opacity:.8">No time cost.</p></section>`:bodyHtml}</div>
     </div>`;
     wireInlineX(slot);
     // obvious feedback: every action confirms, then the panel re-renders fresh.
@@ -15598,7 +15774,7 @@
     try { const el = document.getElementById('settings-overlay'); if (el) el.remove(); } catch (e) {}
   }
   function setSwitch(on) {
-    return `<span style="display:inline-block;width:51px;height:31px;border-radius:16px;flex:none;`
+    return `<span data-on="${on ? 1 : 0}" style="display:inline-block;width:51px;height:31px;border-radius:16px;flex:none;`
       + `background:${on ? '#34c759' : 'rgba(120,120,128,.32)'};position:relative;transition:background .2s">`
       + `<span style="position:absolute;top:2px;left:${on ? '22px' : '2px'};width:27px;height:27px;`
       + `border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)"></span></span>`;
@@ -15639,7 +15815,7 @@
     const volRow = (id, label, val, aria) =>
       `<div style="padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.07)">`
       + `<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">`
-      + `<span style="font-size:15px">${label}</span><span id="${id}num" style="font-size:13px;opacity:.6">${val}%</span></div>`
+      + `<span style="font-size:15px">${label}</span><span id="${id}num" style="font-size:13px;opacity:.8">${val}%</span></div>`
       + `<input id="${id}" type="range" min="0" max="100" step="1" value="${val}" style="width:100%" aria-label="${aria}"></div>`;
     // Download row: only when packs are missing. ~63 MB per Piper voice;
     // they otherwise lazy-load one at a time on first voiced line.
@@ -15692,6 +15868,7 @@
         ? `<div id="set-hapticrow" style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.07)"><span style="font-size:15px">Vibration<span style="display:block;font-size:12px;opacity:.55;font-weight:normal">Hits, deaths, level-ups, the big moments</span></span><span id="set-hapticsw">${setSwitch(!!(Game.hapticsEnabled && Game.hapticsEnabled()))}</span></div>`
         : '')
       + `<div id="set-motionrow" style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;cursor:pointer"><span style="font-size:15px">Reduce motion<span style="display:block;font-size:12px;opacity:.55;font-weight:normal">No shaking or bursts — effects fade instead</span></span><span id="set-motionsw">${setSwitch(!!(Game.reducedMotion && Game.reducedMotion()))}</span></div>`
+      + `<div id="set-textrow" style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;cursor:pointer;border-top:1px solid rgba(255,255,255,.07)"><span style="font-size:15px">Larger text<span style="display:block;font-size:12px;opacity:.8;font-weight:normal">The story and opened panels read bigger</span></span><span id="set-textsw">${setSwitch(!!(Game.largeText && Game.largeText()))}</span></div>`
       + `</div>`
       + `<div style="padding:14px 16px 0;font-size:12px;opacity:.55;text-transform:uppercase;letter-spacing:.6px">Controls</div>`
       + `<div style="background:#26262b;margin:6px 12px 0;border-radius:12px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px">`
@@ -15795,6 +15972,12 @@
       if (Game.setReducedMotion) Game.setReducedMotion(on);
       const sw = document.getElementById('set-motionsw'); if (sw) sw.innerHTML = setSwitch(!!(Game.reducedMotion && Game.reducedMotion()));
     };
+    const trow = document.getElementById('set-textrow');
+    if (trow) trow.onclick = () => {
+      const on = !(Game.largeText && Game.largeText());
+      if (Game.setLargeText) Game.setLargeText(on);
+      const sw = document.getElementById('set-textsw'); if (sw) sw.innerHTML = setSwitch(!!(Game.largeText && Game.largeText()));
+    };
     document.getElementById('set-muterow').onclick = () => {
       try { Game.audio.toggleMute(); } catch (e) {}
       try { Game.uiBlip(); } catch (e) {}
@@ -15806,6 +15989,19 @@
       try { if (Game.paintVoiceToggle) Game.paintVoiceToggle(); } catch (e) {}
       paint();
     };
+    // ACCESSIBLE SWITCHES (2026-11-19): each toggle row is a real switch for
+    // keyboards and screen readers: focusable, named, checked state, and
+    // Enter/Space work like a tap.
+    (document.querySelectorAll ? [...document.querySelectorAll('[id^="set-"][id$="row"]')] : []).forEach(row => {
+      const sw = row.querySelector('[data-on]');
+      if (!sw) return;
+      const sync = () => { const s = row.querySelector('[data-on]'); row.setAttribute('aria-checked', s && s.dataset.on === '1' ? 'true' : 'false'); };
+      row.setAttribute('role', 'switch'); row.setAttribute('tabindex', '0');
+      const nameEl = row.querySelector('span'); if (nameEl) row.setAttribute('aria-label', (nameEl.firstChild && nameEl.firstChild.textContent || '').trim());
+      sync();
+      row.addEventListener('click', () => setTimeout(sync, 0));
+      row.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); row.click(); } });
+    });
     try { Game.uiBlip(); } catch (e) {}
   }
 
@@ -15829,12 +16025,12 @@
       const sickVillagers = Object.keys(v.sick || {});
       const hasTick = !!(Game.hasStatus && Game.hasStatus('scholar', 'tick_attached'));
       if (!sick.length && !alien.length && !sickVillagers.length && !hasTick) return '';
-      let html = `<details open style="margin:8px 0"><summary style="cursor:pointer;font-size:15px;font-weight:bold">🤒 Afflictions <span style="opacity:.6;font-weight:normal">(${sick.length + alien.length + sickVillagers.length})</span></summary><div style="margin-top:6px">`;
+      let html = `<details open style="margin:8px 0"><summary style="cursor:pointer;font-size:15px;font-weight:bold">🤒 Afflictions <span style="opacity:.8;font-weight:normal">(${sick.length + alien.length + sickVillagers.length})</span></summary><div style="margin-top:6px">`;
       for (const e of sick) {
         const def = Game.seDef(e.id) || {};
         const dl = Game.diseaseLabel('scholar', e);
         const diagnosed = Game.isDiagnosed('scholar', e.id);
-        html += `<p class="small">${dl.icon ? esc(dl.icon) + ' ' : ''}<b>${esc(dl.label)}</b>${diagnosed ? '' : ' <span style="opacity:.6">(unnamed — examine to identify)</span>'}${e.severe ? ' <b style="color:#ff5252">SEVERE</b>' : ''}<br><span style="opacity:.75">${esc(diagnosed ? (def.diagnosedDesc || def.description || '') : (def.description || ''))}</span></p>`;
+        html += `<p class="small">${dl.icon ? esc(dl.icon) + ' ' : ''}<b>${esc(dl.label)}</b>${diagnosed ? '' : ' <span style="opacity:.8">(unnamed — examine to identify)</span>'}${e.severe ? ' <b style="color:#ff5252">SEVERE</b>' : ''}<br><span style="opacity:.75">${esc(diagnosed ? (def.diagnosedDesc || def.description || '') : (def.description || ''))}</span></p>`;
         html += `<p class="small">`;
         if (!diagnosed && Game.canDiagnose && Game.canDiagnose()) html += `<button class="btn ghost sm" data-aff="examine">🔍 Examine</button> `;
         if (Game.hasAbility('herbal_remedy')) html += `<button class="btn ghost sm" data-aff="treat:herbal_remedy">🌿 Herbal remedy</button> `;
@@ -15861,9 +16057,9 @@
         const note = a.permanent
           ? 'It doesn\u2019t leave. It\u2019s part of you now. No earthly medicine touches alien biology.'
           : 'It will pass on its own. No earthly medicine speeds it, eases it, or ends it early.';
-        html += `<p class="small">${a.icon ? esc(a.icon) + ' ' : ''}<b>${esc(a.label)}</b> <span style="opacity:.6">(alien)</span><br><span style="opacity:.75">${esc(a.description || '')}</span>`;
+        html += `<p class="small">${a.icon ? esc(a.icon) + ' ' : ''}<b>${esc(a.label)}</b> <span style="opacity:.8">(alien)</span><br><span style="opacity:.75">${esc(a.description || '')}</span>`;
         if (a.transformation) html += `<br><span style="opacity:.75"><i>${esc(a.transformation)}</i></span>`;
-        html += `<br><span style="opacity:.6">${esc(note)}</span></p>`;
+        html += `<br><span style="opacity:.8">${esc(note)}</span></p>`;
       }
       // AMBIENT TICK (Steve 2026-10-09): attached tick gets its own row —
       // narrated, visible, removable. Never silent.
@@ -15934,7 +16130,7 @@
       const rows = Game.trackSummary();
       if (!rows.length) return '';
       const q = ((Game.state.scholar || {}).levelUpQueue || []).length;
-      let html = `<details open style="margin:8px 0"><summary style="cursor:pointer;font-size:15px;font-weight:bold">📈 Tracks${q ? ` <span style="opacity:.7;font-weight:normal">(${q} level-up${q > 1 ? 's' : ''} waiting)</span>` : ''}</summary><div style="margin-top:6px">`;
+      let html = `<details open style="margin:8px 0"><summary style="cursor:pointer;font-size:15px;font-weight:bold">📈 Tracks${q ? ` <span style="opacity:.8;font-weight:normal">(${q} level-up${q > 1 ? 's' : ''} waiting)</span>` : ''}</summary><div style="margin-top:6px">`;
       // GOD-PATH CLASS (2026-10-14): one line, only once the System has named
       // it ("If you don't know, it doesn't show").
       try {
@@ -15953,7 +16149,7 @@
         html += `<div class="small" style="display:flex;align-items:center;gap:6px;margin:3px 0" title="${esc(tip)}" aria-label="${esc(r.label + ' level ' + r.level + ', ' + tip)}">` +
           `<span style="width:84px;white-space:nowrap">${esc(r.icon)} ${esc(r.label)}</span>` +
           `<span style="letter-spacing:1px;white-space:nowrap;opacity:.85">${pips}</span>` +
-          `<span style="flex:1;min-width:40px;height:4px;background:rgba(127,127,127,.25);border-radius:2px;overflow:hidden"><span style="display:block;height:100%;width:${pct}%;background:currentColor;opacity:.6"></span></span>` +
+          `<span style="flex:1;min-width:40px;height:4px;background:rgba(127,127,127,.25);border-radius:2px;overflow:hidden"><span style="display:block;height:100%;width:${pct}%;background:currentColor;opacity:.8"></span></span>` +
           `</div>`;
       }
       html += `</div></details>`;
@@ -15979,7 +16175,7 @@
               const item = eq[slot];
               const lbl = label(slot);
               if (isBlocked) {
-                return `<p class="small" style="opacity:.35"><b>${lbl}:</b> <span style="text-decoration:line-through">blocked</span> <span style="opacity:.7">(covered by ${esc((eq.torso||{}).name||'full-body gear')})</span></p>`;
+                return `<p class="small" style="opacity:.35"><b>${lbl}:</b> <span style="text-decoration:line-through">blocked</span> <span style="opacity:.8">(covered by ${esc((eq.torso||{}).name||'full-body gear')})</span></p>`;
               }
               if (!item) return `<p class="small" style="opacity:.5"><b>${lbl}:</b> —</p>`;
               const bond = item.bonded ? ` <span class="small" style="opacity:.75">bond ${item.bond||0}${item.heirloom ? ' \u00B7 heirloom' : ''}</span>` : '';
@@ -15987,7 +16183,7 @@
               const chan = (isKs && Game.sentimentTaught && Game.sentimentTaught()) ? ` <button class="btn ghost sm" data-channel-slot="${slot}">${esc(Game.channelLabel ? Game.channelLabel() : '💛 Channel')}</button>` : '';
               return `<p class="small"><b>${lbl}:</b> ${itemSpriteHtml(item)}${isKs ? '💛 ' : ''}${esc(item.name)}${bond}${isKs ? ksPips(item) : ''} <button class="btn ghost sm" data-unequip-slot="${slot}">Take off</button>${chan}</p>`;
             }).join('');
-            return `<details open style="margin:8px 0"><summary style="cursor:pointer;font-size:15px;font-weight:bold">🛡️ Equipped <span style="opacity:.6;font-weight:normal">(${eqCount} worn)</span></summary><div style="margin-top:6px">${rows}${ksThreadHtml()}</div></details>`;
+            return `<details open style="margin:8px 0"><summary style="cursor:pointer;font-size:15px;font-weight:bold">🛡️ Equipped <span style="opacity:.8;font-weight:normal">(${eqCount} worn)</span></summary><div style="margin-top:6px">${rows}${ksThreadHtml()}</div></details>`;
           } catch (e) { return ''; }
         })()}
         ${renderAbilitiesSection()}
@@ -16003,9 +16199,9 @@
     slot.innerHTML = `<div class="inlinecard">
       ${inlineHead('🧬 You — ' + esc(Game.state.scholar.name || 'Wanderer'))}
       ${view.result ? `<p class="inline-result">✓ ${esc(view.result)}</p>` : ''}
-      <div class="inline-body">${bodyHtml}</div>
+      <div class="inline-body">${Game.state.systemArrived && Game.officeRosterHTML ? '<p><button class="btn sm ghost" data-open-roster>📋 Villager roster</button></p>' : ''}${bodyHtml}</div>
     </div>`;
-    wireInlineX(slot);
+    wireInlineX(slot); wireRosterControls(slot);
     const rewire = (fn, ok) => (e) => { fn(e); inlineView.result = ok; refresh(); };
     slot.querySelectorAll('[data-unequip-slot]').forEach(b => b.onclick = rewire(() => Game.unequip(b.dataset.unequipSlot), 'Taken off.'));
     slot.querySelectorAll('[data-channel-slot]').forEach(b => b.onclick = rewire(() => Game.channelSentiment(b.dataset.channelSlot), 'Channeled.'));
@@ -16061,7 +16257,7 @@
           else if (it.spoilDay + _sb === st.day + 1) spoilMark = ' <span class="small" style="opacity:.75">going bad</span>';
         }
       } catch (e) {}
-      const left = it._left ? ' <span class="small" style="opacity:.6">(left)</span>' : '';
+      const left = it._left ? ' <span class="small" style="opacity:.8">(left)</span>' : '';
       const canUse = Game.isUsable ? Game.isUsable(it) : false;
       const canEat = (it.kcalEach || 0) > 0 && it.edible !== false;
       return `<p class="small"${it._left ? ' style="opacity:.55"' : ''}>${itemSpriteHtml(it)}<b>${esc(nm)}</b> x${units} (${kcalStr} kcal · ${kg} kg)${spoilMark}${left}<br>` +
@@ -16074,8 +16270,8 @@
     slot.innerHTML = `<div class="inlinecard">
       ${c.ash ? inlineHead('⚱️ ' + esc(who) + "'s ashes") : inlineHead('🎒 ' + esc(who) + ' — ' + stage)}
       ${c.ash
-        ? `<p class="small" style="opacity:.7">What they carried belongs to the village now, not to whoever's standing here. Pocket it, or bring it home. The village will remember.</p>`
-        : `<p class="small" style="opacity:.7">Take what you want. What's left stays — and meat rots where it lies.</p>`}
+        ? `<p class="small" style="opacity:.8">What they carried belongs to the village now, not to whoever's standing here. Pocket it, or bring it home. The village will remember.</p>`
+        : `<p class="small" style="opacity:.8">Take what you want. What's left stays — and meat rots where it lies.</p>`}
       ${items.length ? `<p><button class="btn ghost sm" data-lootall="1">Take all</button></p>` : ''}
       ${bodyHtml}
     </div>`;
@@ -16122,7 +16318,7 @@
     // told you (whereAreWe.js). Nothing known -> nothing shown.
     const wl = Game.whereLine ? Game.whereLine() : '';
     const wlHTML = wl ? `<br><span class="whereline" style="font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:inline-block;max-width:58vw;vertical-align:bottom">${esc(wl)}</span>` : '';
-    return bar(esc(location ? location.split('—')[0].trim() : 'The Oversight'), `${dialHTML(st)}<span>day ${st.day} · ${st.dayPart}<br><span style="font-size:12px;opacity:.7">${esc(st.dayPartHint)}</span>${wlHTML}</span>${Game.partyHud()}`);
+    return bar(esc(location ? location.split('—')[0].trim() : 'The Oversight'), `${dialHTML(st)}<span>day ${st.day} · ${st.dayPart}<br><span style="font-size:12px;opacity:.8">${esc(st.dayPartHint)}</span>${wlHTML}</span>${Game.partyHud()}`);
   }
   // D-PAD: compact floating pad docked bottom-right of the grid — the thumb
   // zone on a one-handed phone. It overlays the grid (never pushes layout,
@@ -16584,7 +16780,7 @@
         <p class="small">${esc(wxLine)}</p>
         <p class="small">Vent flap: <b>${ventOpen ? 'open' : 'closed'}</b>${!ventOpen && fireLit ? ' — smoke has nowhere to go.' : ''}${ventOpen && fireLit ? ' — the draft feeds the fire (burns a little faster).' : ''}</p>
         ${smoke > 60 ? '<p class="small" style="color:#e8a33d">💨 Smoke is building — vent the flap or let the fire die down.</p>' : ''}
-        ${prev ? `<p class="small" style="opacity:.6">😴 ${esc(prev.name)} · +${prev.heal} health${prev.note ? `<br>${esc(prev.note)}` : ''}${prev.warn ? `<br>⚠️ ${esc(prev.warn)}` : ''}</p>` : ''}
+        ${prev ? `<p class="small" style="opacity:.8">😴 ${esc(prev.name)} · +${prev.heal} health${prev.note ? `<br>${esc(prev.note)}` : ''}${prev.warn ? `<br>⚠️ ${esc(prev.warn)}` : ''}</p>` : ''}
       </div>
       ${breached ? '' : `<div class="actions">
         ${!fireLit ? '<button class="btn" id="tr-light">🔥 Light tent fire</button>'
@@ -16596,7 +16792,7 @@
       </div>`}
       <div class="ord-status">${statusBars(st)}</div>
       </div><div class="game-col-side">
-        <div class="ord-narration">${narrationBoxHTML(st, null)}</div>
+        <div class="ord-narration" role="log" aria-live="polite" aria-label="What is happening">${narrationBoxHTML(st, null)}</div>
       </div></div>`;
     const wire = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = () => { fn(); refresh(); }; };
     wire('tr-light', () => Game.lightTentFire());
@@ -16687,7 +16883,7 @@
               <div class="ord-ability">${abilityBarHTML()}</div>
             </div>
           </div>
-          <div class="ord-narration">${narrationBoxHTML(st, chatView)}</div>
+          <div class="ord-narration" role="log" aria-live="polite" aria-label="What is happening">${narrationBoxHTML(st, chatView)}</div>
           </div><!-- /ord-topstack -->
           <button class="dpshow hidden" id="dpshow" aria-label="show walk pad">🧭</button>
           <div class="toast-layer" id="toast-layer"></div>
@@ -16747,7 +16943,11 @@
             // hive-sensed tiles, so taps must read them too — otherwise the
             // map shows terrain the tap calls "Unexplored".
             const hiveTap = !seen && (Game.hiveSight && Game.hiveSight());
-            if (!seen && !hiveTap) { mapInfoEl.innerHTML = '<span class="dim">Unexplored — you haven\'t been here.</span>'; return; }
+            // LANDMARKS (phone proof 2026-11-15): a found or heard-of landmark
+            // answers a tap here too; the badge's text was a hover tooltip only.
+            let _lmTap = '';
+            try { _lmTap = Game.landmarkCardText ? (Game.landmarkCardText(x, y) || '') : ''; } catch (e) { console.warn('[landmarks] tap card', e && e.message); }
+            if (!seen && !hiveTap) { mapInfoEl.innerHTML = _lmTap ? esc(_lmTap) : '<span class="dim">Unexplored — you haven\'t been here.</span>'; return; }
             if (x === (Game.map || {}).px && y === (Game.map || {}).py) {
               mapInfoEl.innerHTML = '<b>You are here.</b>';
               return;
@@ -16775,7 +16975,7 @@
             const how = seen === 'shared' ? ' <span class="dim">' + esc(_sharedNote) + '</span>' : (hiveTap ? ' <span class="dim">(sensed by the hive — terrain only)</span>' : '');
             const glyph = (typeof S !== 'undefined' && S.TILE_GLYPH && tl) ? (S.TILE_GLYPH[tl.type] || '·') : '·';
             const tname = tl ? (((typeof S !== 'undefined' && S.TILE_NAME && S.TILE_NAME[tl.type]) || tl.type)) : 'unknown';
-            mapInfoEl.innerHTML = `${glyph} <b>${esc(tname)}</b>${how}.`;
+            mapInfoEl.innerHTML = `${glyph} <b>${esc(tname)}</b>${how}.` + (_lmTap ? ' ' + esc(_lmTap) : '');
           };
         });
       };
@@ -16802,29 +17002,12 @@
           if (card) {
             const btns = (card.actions || []).map((a, i) =>
               `<button class="btn sm" data-vact="${i}">${esc(a.label)}</button>`).join('');
-            const hints = (card.actions || []).map(a => `<p class="small" style="opacity:.7">${esc(a.hint || '')}</p>`).join('');
-            info.innerHTML = `<div class="card"><p>🏘️ <b>${esc(card.name)}</b><br><span class="small">${esc(card.sub)}</span></p>${hints}<div class="actions">${btns}</div>${card.hint ? `<p class="small" style="opacity:.7">${esc(card.hint)}</p>` : ''}</div>`;
+            const hints = (card.actions || []).map(a => `<p class="small" style="opacity:.8">${esc(a.hint || '')}</p>`).join('');
+            info.innerHTML = `<div class="card"><p>🏘️ <b>${esc(card.name)}</b><br><span class="small">${esc(card.sub)}</span></p>${hints}<div class="actions">${btns}</div>${card.hint ? `<p class="small" style="opacity:.8">${esc(card.hint)}</p>` : ''}</div>`;
             info.querySelectorAll('[data-vact]').forEach(b => {
               b.onclick = () => {
                 const a = card.actions[+b.dataset.vact];
                 try { if (Game.feedbackMark) Game.feedbackMark(); } catch (e) {}
-                // NAMING RITE (rogue P0-8 2026-10-22): the baby's name is
-                // typed, not picked — swap the card for a name input.
-                if (a.id === 'namebaby') {
-                  info.innerHTML = `<div class="card"><p>👶 <b>Name the baby</b><br><span class="small">${esc(a.hint || '')}</span></p>` +
-                    `<input id="babyname-input" type="text" maxlength="24" placeholder="The name you give" autocomplete="off" autocapitalize="words" style="width:100%;padding:10px;margin:8px 0;background:var(--bg);color:#c9d4c0;border:1px solid #3a4a3a;font-size:16px">` +
-                    `<div class="actions"><button class="btn sm" id="babyname-go">Give the name</button></div></div>`;
-                  const binp = document.getElementById('babyname-input');
-                  const bgo = () => {
-                    const r = Game.nameBaby(otherV.id, a.babyId, binp.value);
-                    info.innerHTML = `<div class="card"><p>${esc(r && r.ok ? `You named the baby "${r.name}."` : 'No name given. The offer stands — for now.')}</p></div>`;
-                    refresh();
-                  };
-                  document.getElementById('babyname-go').onclick = bgo;
-                  binp.addEventListener('keydown', e => { if (e.key === 'Enter') bgo(); });
-                  binp.focus();
-                  return;
-                }
                 Game.villageCardAction(otherV.id, a.id, { giftKcal: a.giftKcal || 0 });
                 refresh();
               };
@@ -16839,8 +17022,10 @@
           // SENSE PROVENANCE (break-it travel r13 2026-10-11): same as the
           // map-overlay tap above — name the sense, not a phantom person.
           const _sharedNote2 = (seenHow === 'shared' && Game.sharedTileNote) ? (Game.sharedTileNote(x, y) || 'Someone showed you this ground.') : '';
-          const via = seenHow === 'shared' ? '<br><span class="small" style="opacity:.7">' + esc(_sharedNote2) + ' Walk it to truly know it.</span>' : (seenHow === 'hive' ? '<br><span class="small" style="opacity:.7">Sensed by the hive — terrain only. Walk it to truly know it.</span>' : '');
-          info.innerHTML = `<div class="card"><p>🗺 ${esc(S.TILE_NAME[tl.type] || tl.type)}.<br><span class="small">Walk to the edge of the map to travel there.</span>${via}</p></div>`;
+          const via = seenHow === 'shared' ? '<br><span class="small" style="opacity:.8">' + esc(_sharedNote2) + ' Walk it to truly know it.</span>' : (seenHow === 'hive' ? '<br><span class="small" style="opacity:.8">Sensed by the hive — terrain only. Walk it to truly know it.</span>' : '');
+          let _lmText = '';
+          try { _lmText = Game.landmarkCardText ? Game.landmarkCardText(x, y) : ''; } catch (e) { console.warn('[landmarks] card', e && e.message); }
+          info.innerHTML = `<div class="card"><p>🗺 ${esc(S.TILE_NAME[tl.type] || tl.type)}.${_lmText ? '<br><b>' + esc(_lmText) + '</b>' : ''}<br><span class="small">Walk to the edge of the map to travel there.</span>${via}</p></div>`;
         }
       };
     });
@@ -16891,8 +17076,12 @@
     // their gate aloud on tap — no silent dead-ends. (The strip label
     // already names the gate; the tap speaks it.)
     wireGardenControls();
+    wireRosterControls();
     // Visitors (Haven panel). Trade opens the cart; ware buys are real exchanges.
     document.querySelectorAll('[data-visitor-act]').forEach(b => b.onclick = () => { Game.visitorInteract(b.dataset.visitorAct, b.dataset.how); refresh(); });
+    // WAYFARERS (early variety 2026-11-15): every button answers aloud,
+    // including a refused one (no roof, short stores).
+    document.querySelectorAll('[data-wayfarer]').forEach(b => b.onclick = () => { Game.wayfarerChoose(b.dataset.wayfarer, b.dataset.wfc); refresh(); });
     // RIVER TRADER (parity 2026-10-10): the day-21 trader's feed/trade/snub
     // were engine-only. Feed and snub are direct; trade takes a good id
     // (or none — the trader sizes Haven up).
@@ -16910,6 +17099,7 @@
       const spec = (b.dataset.beat || '').split(':');
       const kind = spec[0];
       if (kind === 'beg') Game.answerBeg(spec[1]);
+      if (kind === 'fold' && typeof Game.answerFoldOffer === 'function') Game.answerFoldOffer(spec[1]);
       else if (kind === 'raiddef') Game.answerRaidDefense(spec[1]);
       else if (kind === 'succ') Game.answerSuccession(spec[1]);
       else if (kind === 'pet') {
@@ -17017,9 +17207,10 @@
     // accord: the state drives the panel, the buttons drive the answer.
     document.querySelectorAll('[data-national]').forEach(b => b.onclick = () => { Game.answerNationalChoice(b.dataset.national); refresh(); });
     document.querySelectorAll('[data-global]').forEach(b => b.onclick = () => { Game.answerGlobalChoice(b.dataset.global); refresh(); });
+    document.querySelectorAll('[data-stage-choice]').forEach(b => b.onclick = () => { const [st, opt] = String(b.dataset.stageChoice).split('|'); if (Game.answerStageChoice) Game.answerStageChoice(st, opt); refresh(); });
     document.querySelectorAll('[data-table-seat]').forEach(b => b.onclick = () => { const r = Game.tableOfferSeatTaker ? Game.tableOfferSeatTaker() : Game.tableTakeSeat(); if (r && !r.ok && r.msg) Game.say(r.msg); refresh(); });
     // LADDER (leg 3, brief §b.7/b.10): feast-bundle buy-out, capstone
-    // delivery, and the Respected Village cash-out — all Haven actions.
+    // delivery — Haven actions.
     // The engine speaks success aloud; the handlers speak refusals aloud
     // (buy-out refusals arrive as sentences; capstone/cash-out refusals
     // arrive as codes, mapped to sentences here).
@@ -17033,16 +17224,11 @@
       }
       refresh();
     });
-    document.querySelectorAll('[data-ladder-cashout]').forEach(b => b.onclick = () => {
-      const r = Game.ladderCashOut ? Game.ladderCashOut() : null;
-      if (r && !r.ok) {
-        const why = { 'stage-short': 'The village must hold Regional Standing before it can end its run with dignity.', 'already-cashed-out': 'This village already ended its run — the ending stands.', 'already-over': 'This run has already ended.' }[r.why] || 'The run cannot end that way yet.';
-        Game.say(why);
-      }
-      refresh();
-    });
     // Alliance: the understanding (regional audit 2026-10-09 — was engine-only).
     document.querySelectorAll('[data-ally-propose]').forEach(b => b.onclick = () => { Game.proposeAlliance(b.dataset.allyPropose); refresh(); });
+    document.querySelectorAll('[data-aid-village]').forEach(b => b.onclick = () => { Game.aidVillage(b.dataset.aidVillage, 2000); refresh(); });
+    document.querySelectorAll('[data-sow-feud]').forEach(b => b.onclick = () => { const [a, c] = String(b.dataset.sowFeud).split('|'); Game.sowFeud(a, c); refresh(); });
+    document.querySelectorAll('[data-facilitate]').forEach(b => b.onclick = () => { const [k, vid] = String(b.dataset.facilitate).split(':'); Game.tableFacilitate(k, vid); refresh(); });
     document.querySelectorAll('[data-demand-yes]').forEach(b => b.onclick = () => { Game.answerDemand(b.dataset.demandYes, true); refresh(); });
     document.querySelectorAll('[data-demand-no]').forEach(b => b.onclick = () => { Game.answerDemand(b.dataset.demandNo, false); refresh(); });
     // Hierarchy: the climb (break-it social r2 2026-10-08 — were engine-only).
@@ -17187,7 +17373,7 @@
     const maxCarry = Game.carryCapacity();
     const waterRow = vWater.clean > 0 ? `<div class="card" style="margin:6px 0;padding:8px 10px;border-left:3px solid var(--sys-cyan)">
         <p class="small"><b>\uD83D\uDCA7 Water (clean)</b> \u00D7${vWater.clean} L<br>
-        <span style="opacity:.7">0 kcal/L \u00B7 1 kg/L \u00B7 from the Haven well</span></p>
+        <span style="opacity:.8">0 kcal/L \u00B7 1 kg/L \u00B7 from the Haven well</span></p>
         <div style="display:flex;align-items:center;gap:8px">
           <input type="range" min="0" max="${vWater.clean}" value="0" data-pack="water" style="flex:1">
           <span class="small" id="packq-water" style="min-width:44px;text-align:right">0 L</span>
@@ -17236,7 +17422,7 @@
           return `<div class="card" style="margin:6px 0;padding:8px 10px">
           <p class="small">${itemSpriteHtml(p)}<b>${dname}</b> \u00D7${p.units} ${unit}s
           ${p.safe ? '' : ' \u26A0 UNSAFE'}${(Game.isSpoiled && Game.isSpoiled(p)) ? ' \u26A0 SPOILED' : ''}${p.needsCooking ? ' \uD83C\uDF73 needs cooking' : ''}${(() => { try { const fm = Game.foodMarker ? Game.foodMarker(p) : ''; return fm ? ' \u00B7 ' + fm : ''; } catch (e) { return ''; } })()}<br>
-          <span style="opacity:.7">${(() => { try {
+          <span style="opacity:.8">${(() => { try {
             // KNOWLEDGE GATE (Steve 2026-10-07): pantry shows kcal only if YOU
             // know it's food. Name-known (L1) isn't enough.
             if (p.plantId && !String(p.plantId).startsWith('meat_')) {
@@ -17258,7 +17444,7 @@
           const unknownKg = unknownIdx.reduce((t, idx) => t + ((pantry[idx].kg || 0.1) * (pantry[idx].units || 1)), 0);
           rows.push(`<div class="card" style="margin:6px 0;padding:8px 10px;border-left:3px solid #8a8a8a">
           <p class="small"><b>Unfamiliar provisions</b> · ~${unknownKg.toFixed(1)} kg<br>
-          <span style="opacity:.7">Things in the pile you don't recognize yet -- no telling what's what, but you can feel the heft. Learn them (forage, ask around, codex) to pack them deliberately.</span></p>
+          <span style="opacity:.8">Things in the pile you don't recognize yet -- no telling what's what, but you can feel the heft. Learn them (forage, ask around, codex) to pack them deliberately.</span></p>
         </div>`);
         }
         return rows.length ? rows.join('') : '<p class="small">Empty.</p>';
@@ -17411,11 +17597,11 @@
       const qEmoji = r.quality === 2 ? '🌟' : r.quality === 1 ? '🍖' : '🥣';
       const servedBit = (r.servedList || []).slice(0, 5).map(x => `${x.units}× ${esc(x.name)}`).join(', ') || 'scraps';
       const showedBit = (r.showed || []).map(vid => { try { return esc(Game.displayName(vid)); } catch (e) { return 'someone'; } }).join(', ');
-      const skippedBit = (r.skipped || []).map(k => `${esc(k.name)} <span style="opacity:.7">(${esc(k.why)})</span>`).join(', ');
+      const skippedBit = (r.skipped || []).map(k => `${esc(k.name)} <span style="opacity:.8">(${esc(k.why)})</span>`).join(', ');
       const beatsBit = (r.beats || []).slice(-3).map(b => `<p class="small" style="opacity:.85">📺 ${esc(b)}</p>`).join('');
       slot.innerHTML = `<div class="inlinecard">${inlineHead(`${qEmoji} ${esc(r.qualityName)}`)}
         <div class="inline-body">
-          <p class="small"><b>On the table:</b> ${servedBit} <span style="opacity:.7">(−${(r.spent || 0).toLocaleString()} kcal)</span></p>
+          <p class="small"><b>On the table:</b> ${servedBit} <span style="opacity:.8">(−${(r.spent || 0).toLocaleString()} kcal)</span></p>
           <p class="small"><b>Showed up:</b> ${showedBit || '—'}</p>
           ${skippedBit ? `<p class="small"><b>Didn't make it:</b> ${skippedBit}</p>` : ''}
           ${beatsBit}
@@ -17447,20 +17633,20 @@
       const mark = g.status === 'sick' ? ' 🤒' : '';
       return `<button class="btn sm${on ? '' : ' ghost'}" data-fguest="${esc(g.vid)}" title="${esc(g.note || (on ? 'Invited — tap to uninvite' : 'Not invited — tap to invite'))}">${on ? '✓ ' : ''}${esc(g.name)}${mark}</button>`;
     }).join(' ');
-    const awayBit = plan.away.length ? `<p class="small" style="opacity:.6">Away: ${plan.away.map(a => esc(a.name)).join(', ')}</p>` : '';
+    const awayBit = plan.away.length ? `<p class="small" style="opacity:.8">Away: ${plan.away.map(a => esc(a.name)).join(', ')}</p>` : '';
     const menuBit = plan.menu.length
-      ? plan.menu.slice(0, 5).map(m => `${m.units}× ${esc(m.name)} <span style="opacity:.6">(${m.kcal.toLocaleString()} kcal)</span>`).join('<br>')
-      : '<span style="opacity:.6">The shelves are bare.</span>';
+      ? plan.menu.slice(0, 5).map(m => `${m.units}× ${esc(m.name)} <span style="opacity:.8">(${m.kcal.toLocaleString()} kcal)</span>`).join('<br>')
+      : '<span style="opacity:.8">The shelves are bare.</span>';
     const afford = plan.have >= plan.cost;
     slot.innerHTML = `<div class="inlinecard">${inlineHead('🍖 Plan the feast')}
       <div class="inline-body">
         ${view.result && !view.result.ok ? `<p class="inline-result">✕ ${esc(view.result.why)}</p>` : ''}
         <p class="small">Opens the pantry: <b>~${plan.cost.toLocaleString()} kcal</b> of real food, one evening, for ${view.invited.length} guest${view.invited.length === 1 ? '' : 's'} + you. The pantry holds ${plan.have.toLocaleString()} kcal.</p>
         ${afford ? '' : `<p class="small">⚠️ The pantry can't carry this feast — uninvite guests or come back after a good haul.</p>`}
-        <p class="small"><b>The pantry offers:</b><br>${menuBit}${plan.menuShort ? '<br><span style="opacity:.6">(the pantry runs thin past this)</span>' : ''}</p>
-        <p class="small"><b>Guest list</b> <span style="opacity:.6">(tap to invite / uninvite)</span><br>${chips}</p>
+        <p class="small"><b>The pantry offers:</b><br>${menuBit}${plan.menuShort ? '<br><span style="opacity:.8">(the pantry runs thin past this)</span>' : ''}</p>
+        <p class="small"><b>Guest list</b> <span style="opacity:.8">(tap to invite / uninvite)</span><br>${chips}</p>
         ${awayBit}
-        ${plan.armed ? `<p class="small">◈ A channeled keepsake is ARMED — this feast will carry it into the fight. <span style="opacity:.6">(First real combat use spends it — a feast that warms no blades spends no devotion.)</span></p>` : ''}
+        ${plan.armed ? `<p class="small">◈ A channeled keepsake is ARMED — this feast will carry it into the fight. <span style="opacity:.8">(First real combat use spends it — a feast that warms no blades spends no devotion.)</span></p>` : ''}
         <div class="btnrow"><button class="btn"${afford ? '' : ' disabled'} data-ffeast-go>🔥 Light the fire (−${plan.cost.toLocaleString()} kcal)</button></div>
       </div></div>`;
     wireInlineX(slot);
@@ -17489,7 +17675,7 @@
     let prev = null;
     try { prev = Game.sleepPreview(); } catch (e) {}
     if (!prev) return '';
-    return `<p class="small" style="opacity:.6">😴 ${esc(prev.name)} · +${prev.heal} health · energy restored${prev.note ? `<br>${esc(prev.note)}` : ''}${prev.warn ? `<br>⚠️ ${esc(prev.warn)}` : ''}</p>`;
+    return `<p class="small" style="opacity:.8">😴 ${esc(prev.name)} · +${prev.heal} health · energy restored${prev.note ? `<br>${esc(prev.note)}` : ''}${prev.warn ? `<br>⚠️ ${esc(prev.warn)}` : ''}</p>`;
   }
 
   // HAVEN GROWTH METER (2026-10-10): the visible progress bar toward the next
@@ -17504,7 +17690,7 @@
       ? `<p class="small" style="margin:4px 0 2px"><b>Next: ${esc(m.next.name)}</b> (cap ${m.next.cap})</p>${bars}<p class="small" style="opacity:.65">${m.next.effects.map(esc).join('<br>')}</p>`
       : `<p class="small" style="opacity:.65">The full muster. Haven stands complete.</p>`;
     return `<div class="card" style="margin-top:6px"><h3>🛖 Haven growth — ${esc(m.tierName)} (cap ${m.cap})</h3>
-      <p class="small" style="opacity:.7">${m.effects.map(esc).join('<br>')}</p>${nextBit}</div>`;
+      <p class="small" style="opacity:.8">${m.effects.map(esc).join('<br>')}</p>${nextBit}</div>`;
   }
 
   function panelHaven(st) {
@@ -17524,6 +17710,7 @@
         // in the long Haven management card.
         const g=Game.gardenStatus();return `<button class="btn sm" data-open-garden>Garden · ${g.count}/${g.capacity} beds</button>`;
       })()}
+      ${Game.state.systemArrived && Game.officeRosterHTML ? '<button class="btn sm ghost" data-open-roster>📋 Villager roster</button>' : ''}
       ${(() => {
         // STORES GATE (Steve 2026-10-04): the pantry and village stash are
         // physical — inside the hall, or via the System at Full Integration.
@@ -17538,6 +17725,7 @@
         <div id="haven-stores-slot"></div>
         ${Game.stashHtml()}
         ${Game.visitorHtml ? Game.visitorHtml() : ''}
+        ${(() => { try { return Game.wayfarerHtml ? Game.wayfarerHtml() : ''; } catch (e) { console.warn('[variety] wayfarerHtml', e && e.message); return ''; } })()}
         ${(() => {
           // RIVER TRADER (parity 2026-10-10): the day-21 trader's
           // feed/trade/snub actions were engine-only, unwired. The trader is
@@ -17579,10 +17767,10 @@
           const away = Game.awayMembers().length;
           const apps = (m.applications || []).map(a => {
             const j = Game.judgeApplication(a);
-            return `<p class="small">📨 <b>${a.name}</b>${a.fromVillageName ? ' <span style="opacity:.7">of ' + a.fromVillageName + '</span>' : ''} — ${a.formerOccupation || 'drifter'} · "${a.reason}"<br><span style="opacity:.7">${j.reasons.join(' ')}</span><br><button class="btn sm" data-mship-accept="${a.id}">Accept</button> <button class="btn sm ghost" data-mship-refuse="${a.id}">Turn away</button></p>`;
+            return `<p class="small">📨 <b>${a.name}</b>${a.fromVillageName ? ' <span style="opacity:.8">of ' + a.fromVillageName + '</span>' : ''} — ${a.formerOccupation || 'drifter'} · "${a.reason}"<br><span style="opacity:.8">${j.reasons.join(' ')}</span><br><button class="btn sm" data-mship-accept="${a.id}">Accept</button> <button class="btn sm ghost" data-mship-refuse="${a.id}">Turn away</button></p>`;
           }).join('');
           const ben = Game.memberBenefits ? Game.memberBenefits().map(b => String(b.label).split(' — ')[0]).join(' · ') : '';
-          return `<p class="small" style="margin-top:6px"><b>🏠 Membership:</b> ${gs.used}/${gs.housing} housed${away ? ' · ' + away + ' away (still ours — no check-ins)' : ''}${gs.room <= 0 ? ' · ⚠ FULL' : ''}${ben ? `<br><span style="opacity:.6">Membership means: ${esc(ben)}</span>` : ''}</p>
+          return `<p class="small" style="margin-top:6px"><b>🏠 Membership:</b> ${gs.used}/${gs.housing} housed${away ? ' · ' + away + ' away (still ours — no check-ins)' : ''}${gs.room <= 0 ? ' · ⚠ FULL' : ''}${ben ? `<br><span style="opacity:.8">Membership means: ${esc(ben)}</span>` : ''}</p>
           ${(() => { try { return Game.havenGrowthMeter ? havenGrowthHTML(Game.havenGrowthMeter()) : ''; } catch (e) { return ''; } })()}
           <div class="btnrow"><button class="btn sm ghost" data-mship-build>🔨 Build shelter (+2, 10 wood)</button></div>
           ${(() => {
@@ -17637,15 +17825,6 @@
                   if (d) bar += `<br><span style="opacity:.8">Capstone delivered: ${esc(String(d))} — the world holds its breath until you sit.</span>`;
                 }
               } catch (e) {}
-              // CASH-OUT (brief §b.10): offered once the village holds at
-              // least Regional stage (peak — a dip from deaths must not take
-              // away the dignified exit). Ends the run as a Respected
-              // Village and banks the climb for the next village.
-              try {
-                if ((L.peakStage | 0) >= 2 && typeof Game.ladderCashOut === 'function') {
-                  bar += `<br><button class="btn sm ghost" data-ladder-cashout title="End this run with dignity as a Respected Village. The village's climb is banked for the next village (at most 6 points toward its Village stage).">🏳️ End the run as a Respected Village</button>`;
-                }
-              } catch (e) {}
               return bar + '</div>';
             } catch (e) { return ''; }
           })()}
@@ -17662,11 +17841,31 @@
               // even when the link list is empty.
               if (Game.state.pendingNational) {
                 const pn = Game.state.pendingNational;
-                if (pn.led) {
-                  html += `<div style="margin-top:4px"><p class="small">👑 <b>The First Court:</b> the subordinate speakers ride in — Haven sets the terms of its realm.<br><button class="btn sm" data-national="feast">🍲 Feast the realm (5,000 kcal)</button> <button class="btn sm ghost" data-national="host">🏕️ Host the court (7 days)</button> <button class="btn sm ghost" data-national="cold">⚖️ Cold ink (tribute +10%)</button></p></div>`;
+                if (pn.shape === 'chaos') {
+                  // THE BROKEN CROWN (roads.js): national by chaos.
+                  html += `<div style="margin-top:4px"><p class="small">👑 <b>The Broken Crown:</b> nobody rules this region while Haven is in it. Claim it and Haven is national for as long as the region stays broken.<br><button class="btn sm" data-national="claim">👑 Claim the crown</button> <button class="btn sm ghost" data-national="walk">🚶 Let it lie (2 weeks)</button></p></div>`;
                 } else {
-                  let pnm = 'them'; try { pnm = Game._ovName(pn.primary); } catch (e) {}
-                  html += `<div style="margin-top:4px"><p class="small">📯 <b>The Binding:</b> ${esc(pnm)}'s court summons Haven's oath.<br><button class="btn sm" data-national="swear">🤝 Swear the oath (3,000 kcal)</button> <button class="btn sm ghost" data-national="serve">🚶 Serve at their court (7 days)</button> <button class="btn sm ghost" data-national="walk">🚶 Walk away</button></p></div>`;
+                  // EVERY SHAPE ITS OWN ANSWERS (2026-11-20): the panel knew
+                  // only lead and "The Binding". A conquest realm (led) showed
+                  // the First Court, and the Iron Court reads anything but
+                  // yoke or mercy as RELEASE, so "Feast" freed the realm.
+                  // Covenant and trade tables showed the Binding ("Swear"
+                  // founded the pool). Refusing the scale had no button.
+                  // The verbs are hierarchy.js answerNationalChoice's own.
+                  const refuseBtn = `<button class="btn sm ghost" data-national="refuse">✋ Refuse the scale (for good)</button>`;
+                  if (pn.shape === 'conquest') {
+                    html += `<div style="margin-top:4px"><p class="small">⚔️ <b>The Iron Court:</b> the conquered speakers kneel. What kind of conqueror is Haven?<br><button class="btn sm" data-national="yoke">⛓️ Hold the yoke (tribute up)</button> <button class="btn sm ghost" data-national="mercy">🕊️ Show mercy (ease the yoke)</button> <button class="btn sm ghost" data-national="release">🔓 Release them all</button> ${refuseBtn}</p></div>`;
+                  } else if (pn.led) {
+                    html += `<div style="margin-top:4px"><p class="small">👑 <b>The First Court:</b> the subordinate speakers ride in — Haven sets the terms of its realm.<br><button class="btn sm" data-national="feast">🍲 Feast the realm (5,000 kcal)</button> <button class="btn sm ghost" data-national="host">🏕️ Host the court (7 days)</button> <button class="btn sm ghost" data-national="cold">⚖️ Cold ink (tribute +10%)</button> ${refuseBtn}</p></div>`;
+                  } else if (pn.shape === 'covenant') {
+                    let rate = 2000; try { rate = Game._leaguePoolRate(); } catch (e) { console.warn('[app] pool rate', e); }
+                    html += `<div style="margin-top:4px"><p class="small">🤝 <b>The Founding Council:</b> a league of equals needs its first act.<br><button class="btn sm" data-national="pact">⚔️ Swear the war-pact (mutual defense)</button> <button class="btn sm ghost" data-national="pool">🌾 Found the shared pool (${rate.toLocaleString()} kcal a week each)</button> <button class="btn sm ghost" data-national="walk">🚶 Walk for now (2 weeks)</button> ${refuseBtn}</p></div>`;
+                  } else if (pn.shape === 'trade') {
+                    html += `<div style="margin-top:4px"><p class="small">📜 <b>The Charter:</b> pooled routes and weekly tariffs, and no mutual defense.<br><button class="btn sm" data-national="sign">✍️ Sign at the table rate</button> <button class="btn sm ghost" data-national="bargain">🗣️ Bargain for a better tariff</button> <button class="btn sm ghost" data-national="walk">🚶 Walk for now (2 weeks)</button> ${refuseBtn}</p></div>`;
+                  } else {
+                    let pnm = 'them'; try { pnm = Game._ovName(pn.primary); } catch (e) {}
+                    html += `<div style="margin-top:4px"><p class="small">📯 <b>The Binding:</b> ${esc(pnm)}'s court summons Haven's oath.<br><button class="btn sm" data-national="swear">🤝 Swear the oath (3,000 kcal)</button> <button class="btn sm ghost" data-national="serve">🚶 Serve at their court (7 days)</button> <button class="btn sm ghost" data-national="walk">🚶 Walk away</button> ${refuseBtn}</p></div>`;
+                  }
                 }
               }
               // THE TABLE SEAT (Steve 2026-10-14): an option at Haven once the
@@ -17684,8 +17883,40 @@
                   html += `<div style="margin-top:4px"><p class="small">◈ <b>The Table is set.</b> As your run stands today: a <b>${esc(tp.seat)}</b> seat; open doors: ${doors}. Nothing is final until you sit.${otLine}${tp.fullShortfall ? `<br>${esc(tp.fullShortfall)}` : ''}<br>` +
                     `<button class="btn sm" data-table-seat${tp.ready ? '' : ' disabled'}>◈ Take your seat</button>${tp.why ? `<br>${esc(tp.why)}` : ''}` +
                     `</p></div>`;
+                  // BACK SOMEONE (2026-11-18, docs/TABLE.md facilitation):
+                  // tableFacilitate was built and no button reached it.
+                  // The three villagers with the strongest claim, each with
+                  // the two backings that need no other office: teach, shield.
+                  try {
+                    const fac = ((Game.tableState && Game.tableState()) || {}).facilitated || {};
+                    const cands = (Game.state.village.roster || []).filter(id => id !== Game.villagerId && !(Game.deadMarked && Game.deadMarked(id)))
+                      .map(id => ({ id, sc: Game.villagerAscensionScore ? Game.villagerAscensionScore(id) : { score: 0 } }))
+                      .sort((a, b) => (b.sc.score || 0) - (a.sc.score || 0)).slice(0, 3);
+                    if (cands.length && Game.tableFacilitate) {
+                      html += '<div style="margin-top:4px"><p class="small">🕯️ <b>Back someone for the Table</b> — the god needs someone to build the door.</p>' + cands.map(c => {
+                        const acts = ((fac[c.id] || {}).acts || []);
+                        const shield = acts.indexOf('shield') >= 0 ? ' <span class="small">(shielded)</span>' : ` <button class="btn sm ghost" data-facilitate="shield:${c.id}">Shield them</button>`;
+                        return `<p class="small">${esc(c.sc.name || c.id)} · claim ${c.sc.score | 0}${(c.sc.notes || []).length ? ' (' + esc(c.sc.notes.slice(0, 2).join(', ')) + ')' : ''}<br><button class="btn sm ghost" data-facilitate="teach:${c.id}">Teach them what you know</button>${shield}</p>`;
+                      }).join('') + '</div>';
+                    }
+                  } catch (e) { console.warn('table facilitate html', e); }
                 }
               } catch (e) { console.warn('table seat html', e); }
+              // STAGE BEATS (2026-11-15): the stage's choice and its live
+              // headliners, answered here at Haven (stageBeats.js).
+              try {
+                const sc = Game.stageChoicesOpen ? Game.stageChoicesOpen() : [];
+                for (const c of sc) {
+                  html += `<div style="margin-top:4px"><p class="small">◈ <b>${esc(c.title)}:</b> ${esc(c.prompt)}<br>` +
+                    c.options.map(o => `<button class="btn sm${o.ok ? '' : ' ghost'}" data-stage-choice="${esc(c.stage)}|${esc(o.id)}"${o.ok ? '' : ' disabled'}>${esc(o.label)}</button>`).join(' ') +
+                    c.options.map(o => `<br><span style="opacity:.8">${esc(o.label)}: ${esc(o.desc || '')}${o.ok ? '' : ` (${esc(o.why || 'not now')})`}</span>`).join('') +
+                    `</p></div>`;
+                }
+                const hls = Game.stageHeadliners ? Game.stageHeadliners() : [];
+                if (hls.length) {
+                  html += `<div style="margin-top:4px"><p class="small">🎯 <b>Headliners:</b> ` + hls.map(h => `${esc(h.name)}, ${esc(Game._stageDirection ? Game._stageDirection(h.tx, h.ty) : 'near Haven')}${h.seeking ? ' — coming for Haven' : ` — ${h.daysLeft} day${h.daysLeft === 1 ? '' : 's'} left`}`).join('; ') + `</p></div>`;
+                }
+              } catch (e) { console.warn('stage beats html', e); }
               if (Game.state.pendingGlobal) {
                 html += `<div style="margin-top:4px"><p class="small">📡 <b>The Watchers:</b> the world feed wants Haven.<br><button class="btn sm" data-global="champion">📡 Send the champion (7 days)</button> <button class="btn sm ghost" data-global="feast">🍲 Feast the cameras (5,000 kcal)</button> <button class="btn sm ghost" data-global="decline">Decline on camera</button></p></div>`;
               }
@@ -17812,7 +18043,7 @@
                 if (pr0) {
                   const pv0 = (Game.state.otherVillages || []).find(x => x.id === pr0.target);
                   const pnm0 = (pv0 && pv0.name) || 'them';
-                  html += `<div style="margin-top:4px"><p class="small">⚔️ <b>War party mustered against ${esc(pnm0)}:</b> ${Game.pluralize((pr0.fighters || []).length, 'fighter')}, three days gone, blood on the table.<br><button class="btn sm" data-raid-answer="strike">STRIKE — take them by force</button> <button class="btn sm ghost" data-raid-answer="terms">Offer terms — yield or bleed</button> <button class="btn sm ghost" data-raid-answer="withdraw">Withdraw the party</button></p></div>`;
+                  html += `<div style="margin-top:4px"><p class="small">⚔️ <b>War party mustered against ${esc(pnm0)}:</b> ${Game.pluralize((pr0.fighters || []).length, 'fighter')}, three days gone, blood on the table.<br><button class="btn sm" data-raid-answer="strike">STRIKE — take them by force</button> <button class="btn sm ghost" data-raid-answer="plunder">🔥 Plunder and leave</button> <button class="btn sm ghost" data-raid-answer="terms">Offer terms — yield or bleed</button> <button class="btn sm ghost" data-raid-answer="withdraw">Withdraw the party</button></p></div>`;
                 }
                 try {
                   const covLinks0 = Game._peerLinks ? Game._peerLinks('covenant') : [];
@@ -17833,9 +18064,34 @@
                     return `<p class="small">${v.name || v.id}${opTxt}<br>${btns}${allied ? '' : ` <button class="btn sm ghost" data-ally-propose="${v.id}">🤝 Understanding</button>`}</p>`;
                   }).join('') + '</div>';
                 }
+                // SOW A FEUD (roads.js, the chaos road): set two neighbours
+                // against each other. Realm-mates first (it breaks the realm).
+                try {
+                  if (Game.feudPairs && canPledge0) {
+                    const pol = (id) => { const fps = Game.foreignPolities ? Game.foreignPolities() : []; const p = fps.find(f => f.primary === id || (f.subs || []).indexOf(id) >= 0); return p ? p.primary : null; };
+                    const pairs = Game.feudPairs().filter(([a, b]) => !(Game.linkWith && (Game.linkWith(a) || Game.linkWith(b))))
+                      .map(([a, b]) => ({ a, b, realm: pol(a) && pol(a) === pol(b) }))
+                      .sort((x, y) => (y.realm ? 1 : 0) - (x.realm ? 1 : 0)).slice(0, 3);
+                    if (pairs.length) {
+                      const nmOf = (id) => { const v = (Game.state.otherVillages || []).find(x => x.id === id); return esc((v && v.name) || id); };
+                      html += '<div style="margin-top:4px"><p class="small" style="opacity:.75"><b>🗣️ Set them against each other</b> (1,500 kcal of gifts and lies):</p><p class="small">' + pairs.map(p =>
+                        `<button class="btn sm ghost" data-sow-feud="${p.a}|${p.b}">${nmOf(p.a)} ⟷ ${nmOf(p.b)}${p.realm ? ' 👑' : ''}</button>`).join(' ') + '</p></div>';
+                    }
+                  }
+                } catch (e) { console.warn('[app] feud pairs', e); }
+                // STARVING NEIGHBOURS (2026-11-18): aidVillage was built and
+                // never reachable. Feeding a famine unasked is a real choice:
+                // Haven's food for their regard, and it can end the famine.
+                try {
+                  const starving = (Game.state.otherVillages || []).filter(v => v && !v.extinct && v.famine && (!Game.knowsVillage || Game.knowsVillage(v)));
+                  if (starving.length && Game.aidVillage) {
+                    html += '<div style="margin-top:4px"><p class="small" style="opacity:.75"><b>🥣 Starving neighbours:</b></p>' + starving.map(v =>
+                      `<p class="small">${esc(v.name || v.id)} is in famine. <button class="btn sm ghost" data-aid-village="${v.id}">Send 2,000 kcal</button></p>`).join('') + '</div>';
+                  }
+                } catch (e) { console.warn('[app] starving neighbours', e); }
               }
               return html;
-            } catch (e) { return ''; }
+            } catch (e) { console.warn('[app] haven links panel', e); return ''; }
           })()}`;
         } catch (e) { return ''; }
       })()}
@@ -17853,16 +18109,16 @@
           const e = (r.produced + (r.haven || 0)) / r.expected;
           return e >= 0.9 ? '💪' : e >= 0.5 ? '👍' : e >= 0.2 ? '😟' : '⚠️';
         };
-        return `<p class="small" style="margin-top:4px"><b>Who's pulling weight</b> <span style="opacity:.6">(today vs their own capacity)</span><br>` +
+        return `<p class="small" style="margin-top:4px"><b>Who's pulling weight</b> <span style="opacity:.8">(today vs their own capacity)</span><br>` +
           rows.map(r => `${band(r)} ${esc(r.name)}`).join(' · ') + '</p>';
       })()}
       <p class="small">Haven survives when: ${Game.journalName()} 10 (${st.codexCount}) · Pantry ${Game.fmtKcal(8000)}+ (${Game.fmtKcal(st.pantryKcal)})</p>
-      <p class="small" style="opacity:.7">Tap a person in the grid to talk. They\'re living their lives.</p>
+      <p class="small" style="opacity:.8">Tap a person in the grid to talk. They\'re living their lives.</p>
       ${mains.map(p => {
         const h = (Game.state.village.health && Game.state.village.health[p.id] !== undefined) ? Game.state.village.health[p.id] : 100;
         const hb = h >= 70 ? '🟢' : h >= 40 ? '🟡' : '🔴';
-        const lang = p.langNote ? ` <span style="opacity:.7">${p.langNote}</span>` : '';
-        const conf = p.conflictNote ? `<br><span style="opacity:.7">${p.conflictNote}</span>` : '';
+        const lang = p.langNote ? ` <span style="opacity:.8">${p.langNote}</span>` : '';
+        const conf = p.conflictNote ? `<br><span style="opacity:.8">${p.conflictNote}</span>` : '';
         // OCCUPATION GATE (Steve 2026-10-06): gated until learned, like names.
         // Unknown → omitted, not "???".
         const occ = (typeof Game.occupationLabel === 'function') ? Game.occupationLabel(p.id) : p.formerOccupation;
@@ -17872,7 +18128,7 @@
       ${(() => {
         const asg = (Game.state.village.assignments || {});
         const ids = Object.keys(asg);
-        if (!ids.length) return '<p class="small" style="opacity:.6">📋 No one assigned. Tap a person → Assign task to direct them.</p>';
+        if (!ids.length) return '<p class="small" style="opacity:.8">📋 No one assigned. Tap a person → Assign task to direct them.</p>';
         const tasks = Game.delegateTasks();
         const lines = ids.map(rid => {
           const vp = (Game.data.villagers || []).find(v => v.id === rid) /* unified: hydrated seeds are in villagers */ || {};
@@ -17891,7 +18147,7 @@
     return `
       <div class="card"><h3>${esc(n.epithet).toUpperCase()}</h3>
       <p class="small">${esc(n.title)}</p>
-      <p class="small" style="opacity:.7">Tap a square to see what you can do there.</p></div>`;
+      <p class="small" style="opacity:.8">Tap a square to see what you can do there.</p></div>`;
   }
 
   // COMBAT CARD: compact, non-obstructive, progressive disclosure.
@@ -18224,12 +18480,17 @@
         const entry = (Game.combatBarAbilityActions ? Game.combatBarAbilityActions() : [])
           .find(e => e.aid === aid && e.act === act);
         if (entry && entry.needsTarget) {
-          const list = tf.fighters.filter(x => (x.kind === 'monster' || x.kind === 'hostile') && x.alive && !x.fled)
-            .sort((x, y) => (x.hp || 0) - (y.hp || 0));
-          if (!list.length) return;
+          // TARGETING (2026-11-14): the legal targets (foes, allies or
+          // tiles) come from the game, already in picker shape. One
+          // choice needs no extra tap; none falls through so the action
+          // says why itself. Same picker as Shove/Bind/Goad: no new view.
+          const tc = Game.abilityTargetChoices ? Game.abilityTargetChoices(aid, act) : { choices: [] };
+          const list = tc.choices || [];
           if (list.length === 1) { Game.useAbility(aid, act, list[0].key); rerender(); return; }
-          enterTargeting({ prompt: '👁 Stare down which?', targets: monsterTargets(list), onPick: (t) => { Game.useAbility(aid, act, t.key); rerender(); } });
-          return;
+          if (list.length > 1) {
+            enterTargeting({ prompt: `⚡ ${entry.name}: ${tc.type === 'tile' ? 'where?' : tc.type === 'ally' ? 'on whom?' : 'which?'}`, targets: list, onPick: (t) => { Game.useAbility(aid, act, t.key); rerender(); } });
+            return;
+          }
         }
         Game.useAbility(aid, act); rerender();
       };
@@ -18482,6 +18743,15 @@
     return view;
   }
   function renderDetail(st) {
+    // CELL NAMES (2026-11-20, accessibility): a screen reader hears what the
+    // eye sees on a square: the names shown on it, else the ground. Built only
+    // from what is already drawn (an unknown plant reads "plant"), so "if you
+    // don't know, it doesn't show" holds for the ear too.
+    function cellAria(cell, glyphHtml, isMe) {
+      const shown = String(glyphHtml || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+      const ground = ({ dirt: 'ground', grass: 'grass', bigtree: 'big tree' })[cell] || String(cell || 'ground').replace(/_/g, ' ');
+      return ((isMe ? 'you, ' : '') + (shown && /[a-z]/i.test(shown) ? shown + ' on ' + ground : ground)).replace(/"/g, '');
+    }
     // Collect telegraph visuals once per render (not per cell)
     const _tg = tbAllTelegraphCells();
     const cells = Game.genDetail(st.px, st.py);
@@ -18561,6 +18831,12 @@
           const meName = meVp ? meVp.name.split(' ')[0] : 'You';
           g = `<span class="vent${_alert ? ' ' + _alert : ''}" data-ent="me"><span class="vtoken">${_mspr || '🧍'}</span>` + (meName ? `<span class="vname">${esc(meName)}</span>` : '') + `</span>`;
           cls += ' me';
+          // TAP YOURSELF (2026-11-19): the pods and the jackpot wheel answer
+          // from your own square; it carries the attention dot while they wait.
+          try {
+            const pods0 = (Game.state.village || {}).pods || {};
+            if ((pods0.jackpot && !pods0.jackpot.resolved) || pods0.pending) g += '<span class="dot me-dot" aria-label="tap yourself: a choice is waiting"></span>';
+          } catch (e) { console.warn('[app] me dot', e); }
           // TITAN FIGHT (Steve 2026-10-11): spotlight the player among the ants
           try {
             if (document.body.classList.contains('titan-fight')) cls += ' player-spotlight';
@@ -19069,7 +19345,7 @@
         const _isEdge = (cx === 0 || cx === 8 || cy === 0 || cy === 8);
         const _sealed = _inCombat && !!((Game.state || {}).arenaContest || ((Game.tbfight || {}).noFlee));
         const _barrierCls = (_sealed && _isEdge) ? ' barrierSealed' : '';
-        html += `<div class="${cls}${targetingCells().has(_k) ? ' targetable' : ''}${Game.cellScorched && Game.cellScorched(cx, cy) ? ' scorched' : ''}${_beamCls}${_srcCls}${_haloCls}${_tgCls}${_w2aCls}${_gwCls}${_cfCls}${_barrierCls}"${(_gwStyle || _cfStyle || _w2cStyle || _wbStyle) ? ` style="${[_gwStyle, _cfStyle, _w2cStyle, _wbStyle].filter(Boolean).join(';')}"` : ''} data-cx="${cx}" data-cy="${cy}">${g}</div>`;
+        html += `<div role="img" aria-label="${esc(cellAria(cell, g, isMe))}" class="${cls}${targetingCells().has(_k) ? ' targetable' : ''}${Game.cellScorched && Game.cellScorched(cx, cy) ? ' scorched' : ''}${_beamCls}${_srcCls}${_haloCls}${_tgCls}${_w2aCls}${_gwCls}${_cfCls}${_barrierCls}"${(_gwStyle || _cfStyle || _w2cStyle || _wbStyle) ? ` style="${[_gwStyle, _cfStyle, _w2cStyle, _wbStyle].filter(Boolean).join(';')}"` : ''} data-cx="${cx}" data-cy="${cy}">${g}</div>`;
       }
       html += '</div>';
     }
@@ -19207,7 +19483,7 @@
 .cell.me .vent.diveTarget, .cell.me .vent.sbLockTarget { position: relative; }
 @keyframes ppulse {
   0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: .6; transform: scale(.92); }
+  50% { opacity: .8; transform: scale(.92); }
 }
 /* WAVE 2 DIRECT-VOICE TOKEN RINGS (Steve 2026-10-08): the six direct attacks
    all land on the player's tile — the token swallows the tile fill, so the
@@ -19453,6 +19729,7 @@
           // GUARDED: if absent, nothing renders.
           let _bridgeBadge = '';
           try { _bridgeBadge = Game.bridgeBadgeHTML(x, y) || ''; } catch (e) {}
+          try { if (Game.landmarkBadgeHTML) _bridgeBadge += Game.landmarkBadgeHTML(x, y) || ''; } catch (e) { console.warn('[landmarks] badge', e && e.message); }
           const _tilePos = _bridgeBadge ? ' style="position:relative"' : '';
           if (_svgValid) {
             html += `<div class="tile" data-x="${x}" data-y="${y}"${_tilePos}>${_svgOut}${_bridgeBadge}</div>`;
@@ -19483,6 +19760,10 @@
             tl = Game.tileAt(x, y);
           }
         } catch (e) { tl = null; }
+        // OFF THE WORLD (2026-11-15): the window is centred on the bearer, so
+        // away from Haven it reaches coordinates with no tile; an empty cell,
+        // not a crash that kills the whole map (tl.maxStock below).
+        if (!tl) { html += `<div class="tile void" data-x="${x}" data-y="${y}"></div>`; continue; }
         const mpp = Game.map || {};
         const isP = (x === mpp.px && y === mpp.py);
         // VISIBILITY - ROOT CAUSE FIX (Steve 2026-10-06):
@@ -19604,7 +19885,9 @@
             }
           }
         }
-        html += `<div class="${cls}" data-x="${x}" data-y="${y}">${g}</div>`;
+        let _lmB = '';
+        try { if (Game.landmarkBadgeHTML) _lmB = Game.landmarkBadgeHTML(x, y) || ''; } catch (e) { console.warn('[landmarks] badge', e && e.message); }
+        html += `<div class="${cls}" data-x="${x}" data-y="${y}"${_lmB ? ' style="position:relative"' : ''}>${g}${_lmB}</div>`;
       }
       html += '</div>';
     }
@@ -19646,7 +19929,7 @@
         ? `YOU — ${esc(e.name ? e.name.value : Game.personDescriptor(vid))}`
         : (e.name ? esc(e.name.value) : esc(Game.personDescriptor(vid)));
       const nameNote = (!self && e.name)
-        ? (sys ? `<span class="small" style="opacity:.6"> · id: ${esc(e.name.how || 'filed')}</span>` : `<span class="small" style="opacity:.6"> · ${esc(e.name.how === 'overheard by the fire' ? 'heard someone say it' : e.name.how || '')}</span>`)
+        ? (sys ? `<span class="small" style="opacity:.8"> · id: ${esc(e.name.how || 'filed')}</span>` : `<span class="small" style="opacity:.8"> · ${esc(e.name.how === 'overheard by the fire' ? 'heard someone say it' : e.name.how || '')}</span>`)
         : '';
       const q = sys ? '—' : '?';
       const occ = e.occupation
@@ -19672,10 +19955,10 @@
           (p.requirements ? `<p class="small">${esc(p.requirements)}</p>` : '') + '</div>';
       }).join('');
       return `<div class="card codex"><h3>${title}${nameNote}</h3>
-        <p class="small">${sys ? `<b>OCC:</b> ${occ} · <b>GOAL:</b> ${goal} · <b>LANG:</b> ${langs}` : `${occ}<br>${goal}<br><span style="opacity:.7">Speaks: ${langs}</span>`}</p>
+        <p class="small">${sys ? `<b>OCC:</b> ${occ} · <b>GOAL:</b> ${goal} · <b>LANG:</b> ${langs}` : `${occ}<br>${goal}<br><span style="opacity:.8">Speaks: ${langs}</span>`}</p>
         ${promises}${traits}${story}${notes}
         ${Game.personDepthHTML ? Game.personDepthHTML(vid, e) : ''}
-        <p class="small" style="opacity:.6">${esc(rel)}</p></div>`;
+        <p class="small" style="opacity:.8">${esc(rel)}</p></div>`;
     }).join('');
     return `<h1 class="title" style="font-size:18px">PEOPLE</h1>
       <p class="small"><i>${sys ? 'personnel files. the System knows them better than you do.' : 'your handwriting. who these people are, as far as you can tell.'}</i></p>${cards}`;
@@ -19703,7 +19986,7 @@
         '</p>').join('') +
         ((el.ineligible && el.ineligible.length)
           ? '<p class="small" style="opacity:.75"><i>off the board:</i></p>' +
-            el.ineligible.map(e => `<p class="small" style="opacity:.6">🚫 <b>${esc(e.name)}</b> — <i>${esc(e.reason || 'not castable')}</i></p>`).join('')
+            el.ineligible.map(e => `<p class="small" style="opacity:.8">🚫 <b>${esc(e.name)}</b> — <i>${esc(e.reason || 'not castable')}</i></p>`).join('')
           : '');
     }
     return head + `<p class="small">${esc(el.reason || "The show isn't casting yet.")}</p>`;
@@ -19763,8 +20046,8 @@
         : 'some people you meet move wrong. the book keeps what you have seen — and nothing you have not.') + '</i></p>' +
       list.map(([pid, a]) => {
         const truth = a.species && a.species !== 'unknown';
-        return `<div class="card codex"><h3>${esc(a.name || 'someone')} <span class="small" style="opacity:.7">${esc(a.title || 'stranger')}</span></h3>` +
-          `<p class="small" style="opacity:.7">${esc(STAGE[a.stage] || 'encountered')}${truth ? ` · ${esc(a.species)} · ${esc(a.disposition || 'unknown')}` : ''}</p>` +
+        return `<div class="card codex"><h3>${esc(a.name || 'someone')} <span class="small" style="opacity:.8">${esc(a.title || 'stranger')}</span></h3>` +
+          `<p class="small" style="opacity:.8">${esc(STAGE[a.stage] || 'encountered')}${truth ? ` · ${esc(a.species)} · ${esc(a.disposition || 'unknown')}` : ''}</p>` +
           `<p class="small"><i>${esc(a.note || '')}</i></p></div>`;
       }).join('');
   }
@@ -19792,7 +20075,7 @@
       ${(() => { try { const jo = Game.journalOpening ? Game.journalOpening() : null; return jo && jo.line ? `<p class="hand note">${esc(jo.line)}</p>` : ''; } catch (e) { console.warn('[codex] journalOpening', e && e.message); return ''; } })()}
       ${villageMapSection()}
       ${entries.length ? entries.map(e => `
-        <div class="card codex"><h3>${e.wrongAs ? esc(e.wrongAs) + ' <span class="small" style="opacity:.6">(as taught)</span>' : e.name} <span class="small">· ${e.kcalKnown ? `${e.kcal} kcal/${e.unit}` : `<i>kcal unknown — learn preparation</i>`}</span> <span class="small" style="opacity:.7">[${LVL[e.level] || 'L1'}]</span></h3>
+        <div class="card codex"><h3>${e.wrongAs ? esc(e.wrongAs) + ' <span class="small" style="opacity:.8">(as taught)</span>' : e.name} <span class="small">· ${e.kcalKnown ? `${e.kcal} kcal/${e.unit}` : `<i>kcal unknown — learn preparation</i>`}</span> <span class="small" style="opacity:.8">[${LVL[e.level] || 'L1'}]</span></h3>
         ${e.contested ? `<p class="small" style="color:#e8a13c"><b>⚠ Disputed:</b> ${esc(e.contested.byName)} insists this is <b>${esc(e.contested.claim)}</b> — you know it's ${esc(e.name)}.${e.contested.deliberate ? ' (You think they knew better.)' : ''}</p>` : ''}
         ${e.wrongAs ? `<p class="small" style="color:#e8a13c"><b>⚠ Taught wrong:</b> ${esc(e.taughtByName || 'someone')} taught you this as <b>${esc(e.wrongAs)}</b>. You haven't verified it yourself.</p>` : ''}
         <p class="small"><b>Prep:</b> ${e.prepKnown ? (e.prep || '—') : '<i>unknown — eat it or reach L2 to learn</i>'}</p>
@@ -19804,13 +20087,13 @@
         <p class="small"><i>${esc(e.knowledge || '')}</i></p>${e.text ? `<p>${esc(e.text)}</p>` : ''}</div>`).join('')
         : '<div class="card"><h3>No entries yet.</h3><p>Forage something. Survive it. Write it down.</p></div>'}
       ${skills.length ? '<h1 class="title" style="font-size:18px">SKILLS</h1><p class="small"><i>knowledge about anything — not just plants. your old life, books, strangers, hard lessons.</i></p>' + skills.map(s => `
-        <div class="card codex"><h3>${esc(s.name)} <span class="small" style="opacity:.7">[L${s.level} · ${esc(s.domain)}]</span></h3>
+        <div class="card codex"><h3>${esc(s.name)} <span class="small" style="opacity:.8">[L${s.level} · ${esc(s.domain)}]</span></h3>
         <p class="small"><i>${esc(s.text)}</i></p>${s.via ? `<p class="small" style="opacity:.5">via ${esc(s.via)}</p>` : ''}</div>`).join('') : ''}
       ${languagesSection()}
       ${techniques.length ? '<h1 class="title" style="font-size:18px">TECHNIQUES</h1><p class="small"><i>where knowledge meets power.</i></p>' + techniques.map(t => `
         <div class="card codex"><h3>⚡ ${esc(t.name)}</h3><p class="small">${esc(t.effect)}</p></div>`).join('') : ''}
       ${Game.codexDeeds && Game.codexDeeds().length ? '<h1 class="title" style="font-size:18px">DEEDS</h1><p class="small"><i>the village remembers who did what. synced to the book.</i></p>' + Game.codexDeeds().slice(0, 12).map(d => `
-        <div class="card codex"><h3>${esc(Game.displayName ? Game.displayName(d.vid) : 'Someone')} <span class="small" style="opacity:.6">· day ${d.day}</span></h3><p class="small">${esc(d.text)}</p></div>`).join('') : ''}
+        <div class="card codex"><h3>${esc(Game.displayName ? Game.displayName(d.vid) : 'Someone')} <span class="small" style="opacity:.8">· day ${d.day}</span></h3><p class="small">${esc(d.text)}</p></div>`).join('') : ''}
       ${(() => { try { return Game.fallenMemorialHTML ? Game.fallenMemorialHTML() : ''; } catch (e) { console.warn('[codex] fallen memorial', e && e.message); return ''; } })()}
       ${Game.villagerBoard ? '<h1 class="title" style="font-size:18px">CONTEST</h1><p class="small"><i>the leaderboard. the show is watching.</i></p>' + Game.villagerBoard().slice(0, 6).map((r, i) => `
         <p class="small">${i + 1}. <b>${esc(r.name)}</b> — ${r.score}${r.you ? ' (you)' : ''}${r.trend ? ' ' + r.trend : ''}</p>`).join('') : ''}
@@ -19852,9 +20135,9 @@
         if (md.counter) {
           const cKnown = Game.monsterCounterKnown ? Game.monsterCounterKnown(id) : false;
           if (cKnown) counterHtml = `<p class="small">💡 <b>Counter — ${esc(md.counter.trick)}:</b> ${esc(md.counter.reveal)}</p>`;
-          else if (m.stage === 'slain') counterHtml = `<p class="small" style="opacity:.7">🔍 <i>Counter hint:</i> ${esc(md.counter.hint)}</p>`;
+          else if (m.stage === 'slain') counterHtml = `<p class="small" style="opacity:.8">🔍 <i>Counter hint:</i> ${esc(md.counter.hint)}</p>`;
         }
-        return `<div class="card codex"><h3>${esc(name)}</h3>${m.villageName ? `<p class="small" style="opacity:.7">named by the village</p>` : `<p class="small" style="opacity:.7">not yet named — the village is arguing about it</p>`}<p>${esc(stageText)}</p>${attacks}${counterHtml}</div>`;
+        return `<div class="card codex"><h3>${esc(name)}</h3>${m.villageName ? `<p class="small" style="opacity:.8">named by the village</p>` : `<p class="small" style="opacity:.8">not yet named — the village is arguing about it</p>`}<p>${esc(stageText)}</p>${attacks}${counterHtml}</div>`;
       }).join('') : ''}
       ${Object.entries(Game.state.codex.animals || {}).length ? '<h1 class="title" style="font-size:18px">ANIMALS</h1><p class="small"><i>what the land runs on — named only once learned. (break-it 2026-10-08: animal codex entries had no readable surface.)</i></p>' + Object.entries(Game.state.codex.animals).map(([aid, e]) => {
         const ad = (Game.data.animals || []).find(x => x.id === aid) || {};
@@ -19862,10 +20145,10 @@
         const aName = aKnown ? (ad.name || aid) : (ad.unknown || 'something');
         const aLvl = e.level || 1;
         const aText = ((ad.knowledgeLevels || {})[String(aLvl)] || '');
-        return `<div class="card codex"><h3>${esc(aName)} <span class="small" style="opacity:.7">[L${aLvl}]</span></h3>${aText ? `<p class="small"><i>${esc(aText)}</i></p>` : ''}${e.learnedFrom ? `<p class="small" style="opacity:.5">via ${esc(e.via || 'discovery')}${e.learnedFrom ? ' — ' + esc(e.learnedFrom) : ''}</p>` : ''}</div>`;
+        return `<div class="card codex"><h3>${esc(aName)} <span class="small" style="opacity:.8">[L${aLvl}]</span></h3>${aText ? `<p class="small"><i>${esc(aText)}</i></p>` : ''}${e.learnedFrom ? `<p class="small" style="opacity:.5">via ${esc(e.via || 'discovery')}${e.learnedFrom ? ' — ' + esc(e.learnedFrom) : ''}</p>` : ''}</div>`;
       }).join('') : ''}
       ${Object.entries(Game.state.codex.trees || {}).length ? '<h1 class="title" style="font-size:18px">TREES</h1><p class="small"><i>timber you know by name. (break-it 2026-10-08: tree codex entries had no readable surface.)</i></p>' + Object.entries(Game.state.codex.trees).map(([sp, e]) => {
-        return `<div class="card codex"><h3>${esc(sp)} <span class="small" style="opacity:.7">[L${e.level || 1}]</span></h3>${e.via ? `<p class="small" style="opacity:.5">via ${esc(e.via)}</p>` : ''}</div>`;
+        return `<div class="card codex"><h3>${esc(sp)} <span class="small" style="opacity:.8">[L${e.level || 1}]</span></h3>${e.via ? `<p class="small" style="opacity:.5">via ${esc(e.via)}</p>` : ''}</div>`;
       }).join('') : ''}
       ${codexAliensSection(Game.state.codex.aliens || {})}
       </div></section>`;
@@ -19912,19 +20195,37 @@
         const dstr = `${days} ${days === 1 ? 'day' : 'days'}`;
         let tail = '';
         if (e.outcome === 'village-lost') tail = ' — the last';
+        else if (e.outcome === 'lone-death') tail = ' — alone, the last';
+        else if (e.outcome === 'sad-winners') tail = ' — survived, barely';
         else if (e.outcome === 'haven-endures') tail = ` — ${esc(e.epithet || e.frame || 'the ending')}`;
         else if (e.cause) tail = ` (${esc(e.cause)})`;
         return `<p class="small">🕯️ ${nm} — ${dstr}${tail}</p>`;
       }).join('') + `</div>`
       : '';
     // Keep exactly the resolved story, independently of log truncation/build changes.
-    const resolution = st.won && ((Game.state.scholar.prog || {}).table || {}).resolution;
+    // A LOST DOOR (2026-11-14): the Table is losable. A run that lost the
+    // door it chose and took a smaller one still has a complete ending
+    // (TABLE.md law 4), told from its own resolution, but it is not a win.
+    const tbl = ((Game.state.scholar.prog || {}).table || {});
+    const tableLost = !st.won && !st.villageLost && (tbl.result === 'downgraded' || tbl.result === 'rockbottom');
+    const resolution = (st.won || tableLost) && tbl.resolution;
     const storyHtml = resolution && Array.isArray(resolution.lines)
       ? `<div class="card"><h3>At the Table</h3>${resolution.lines.map(line => `<p>${esc(line)}</p>`).join('')}</div>` : '';
     let endTitle, sub, record;
-    if (st.won) {
+    // LOSS MODEL (Steve 2026-11-15): a lone permadeath and the sad-winners
+    // ending carry their own copy (ledger.js runEndCopy).
+    const runCopy = (typeof Game.runEndCopy === 'function') ? Game.runEndCopy() : null;
+    if (runCopy) {
+      endTitle = runCopy.endTitle;
+      sub = runCopy.sub;
+      record = `Days: ${st.day} · Bearers: ${lin.length || 1} · Plants learned: ${entries}<br>${esc(runCopy.recordTail || '')}`;
+    } else if (st.won) {
       endTitle = String((resolution && resolution.title) || last.epithet || 'the ending').toUpperCase();
       sub = (resolution && resolution.label) || 'The village endures. The Codex closes on a story the galaxy will retell.';
+      record = `Days: ${st.day} · Bearers: ${lin.length || 1} · Plants learned: ${entries}`;
+    } else if (tableLost) {
+      endTitle = String((resolution && resolution.title) || 'a smaller door').toUpperCase();
+      sub = 'The door you chose was lost at the Table, and you took a smaller one. The village endures on the table\'s terms. The seat you came for went unwon.';
       record = `Days: ${st.day} · Bearers: ${lin.length || 1} · Plants learned: ${entries}`;
     } else if (st.villageLost) {
       // SCATTERING (journey-crisis r37 2026-10-21): villageLost covers both
@@ -19950,7 +20251,7 @@
       ? `<div class="card"><h3>What the village learned</h3>${debrief.map(l => `<p class="small">${esc(l)}</p>`).join('')}</div>`
       : '';
     screen.innerHTML = `
-      ${bar('scattering://end', st.won ? 'survived' : 'fallen')}
+      ${bar('scattering://end', st.won ? 'survived' : (tableLost ? 'endured' : 'fallen'))}
       <h1 class="title" style="font-size:26px">${esc(endTitle)}</h1>
       <p class="small">${esc(sub)}</p>
       ${storyHtml}
@@ -20010,7 +20311,7 @@
     const loadoutBtns = (typeof Game.debugLoadoutList === 'function' ? Game.debugLoadoutList() : [])
       .map(([id, label]) => `<button class="dbg-loadout" data-loadout="${id}" style="display:block;width:100%;text-align:left;margin:3px 0;padding:8px;font-size:14px">${label}</button>`).join('');
     const loadoutSection = loadoutBtns
-      ? `<p style="margin:10px 0 4px"><b>LOADOUTS</b> <span style="opacity:.6;font-size:12px">apply to current run</span></p>
+      ? `<p style="margin:10px 0 4px"><b>LOADOUTS</b> <span style="opacity:.8;font-size:12px">apply to current run</span></p>
          <div id="dbg-loadouts">${loadoutBtns}</div>`
       : '';
     // RETIRED: never deleted, saved for later — collapsed behind a toggle.
@@ -20018,15 +20319,15 @@
     const retBtns = retiredList
       .map(([id, label]) => `<button class="dbg-scen" data-scen="${id}" style="display:block;width:100%;text-align:left;margin:3px 0;padding:8px;font-size:14px;opacity:.65">${label}</button>`).join('');
     const retSection = retBtns
-      ? `<p style="margin:8px 0 4px"><button id="dbg-retired-toggle" style="font-size:12px;opacity:.7">🗄️ Retired (${retiredList.length}) ▸</button></p><div id="dbg-retired" style="display:none">${retBtns}</div>`
+      ? `<p style="margin:8px 0 4px"><button id="dbg-retired-toggle" style="font-size:12px;opacity:.8">🗄️ Retired (${retiredList.length}) ▸</button></p><div id="dbg-retired" style="display:none">${retBtns}</div>`
       : '';
     el.innerHTML = `<b>🐞 DEBUG</b> <button id="dbg-x" style="float:right">✕</button>
       ${(() => { try {
         const ps = Game.pacingStats ? Game.pacingStats() : null;
-        if (!ps) return `<p style="opacity:.6;font-size:12px">PACE: no day data yet</p>`;
+        if (!ps) return `<p style="opacity:.8;font-size:12px">PACE: no day data yet</p>`;
         return `<p style="font-size:12px">⏱️ PACE: ${ps.medianMin} min/day median (${ps.meanMin} mean) over ${ps.days}d — ${ps.totalMin} min total</p>`;
       } catch (e) { return ''; } })()}
-      <p style="margin:8px 0 4px"><b>SCENARIOS</b> <span style="opacity:.6;font-size:12px">one tap, fresh run</span></p>
+      <p style="margin:8px 0 4px"><b>SCENARIOS</b> <span style="opacity:.8;font-size:12px">one tap, fresh run</span></p>
       ${scenHtml}
       ${loadoutSection}
       ${retSection}
@@ -20195,11 +20496,11 @@
       let qs = [];
       try { qs = Game.listQuarantines(); } catch (e) {}
       if (!qs.length) { qzBox.innerHTML = ''; return; }
-      qzBox.innerHTML = '<p style="margin:8px 0 4px"><b>QUARANTINED SAVES</b> <span style="opacity:.6;font-size:12px">corrupt, set aside — not deleted</span></p>' +
+      qzBox.innerHTML = '<p style="margin:8px 0 4px"><b>QUARANTINED SAVES</b> <span style="opacity:.8;font-size:12px">corrupt, set aside — not deleted</span></p>' +
         qs.map(x => {
           let when = '';
           try { when = new Date(x.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); } catch (e) {}
-          return `<p style="margin:4px 0"><span style="font-size:12px">${esc(String(x.origKey).slice(-24))} <span style="opacity:.6">${when}</span></span><br>` +
+          return `<p style="margin:4px 0"><span style="font-size:12px">${esc(String(x.origKey).slice(-24))} <span style="opacity:.8">${when}</span></span><br>` +
             `<button class="dbg-qrestore" data-q="${esc(x.qkey)}">Restore</button></p>`;
         }).join('');
       qzBox.querySelectorAll('.dbg-qrestore').forEach(b => {

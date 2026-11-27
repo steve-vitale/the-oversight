@@ -3,6 +3,7 @@
 // description: Betrayal, accusation, trial & exile. Micro-quests disguise later betrayals; aftermath is the game.
 // provides:
 //   - betrayalState()
+//   - adoptJoinedVillage(opts) -> village|null (opts.carry: Haven's living people come too, the fold-in of 2026-11-18; loss model 2026-11-15: a voted-in foreign village becomes state.village, the new story; the old village is archived with a closing record)
 //   - phoenixVillagerTrigger (delegates to game.js): removeVillager('killed') on a villager holding phoenix_clause fires the link instead of the death (bypasses: _phoenixResolving, dyingLinks) (Steve 2026-10-09)
 //   - grievanceBetween(a, b)
 //   - motiveBetween(a, b)
@@ -49,7 +50,7 @@
 //   - switchboard_talker_cost: appointing the village's best talker to the relay weakens moots — trial swing -8 while they hold the office (code: betrayal.js — tallyVotes, switchboardTalkerCost)
 //   - switchboard_resentment: timed mood modifiers (village.moodMods) model appointment resentment — e.g. honoring the weakest forager (code: betrayal.js — villageMood)
 //   - switchboard_holder_absent: the relay holder runs the relay, not the moot — excluded from moot voters (code: betrayal.js — tallyVotes)
-//   - desperation_is_loud: a thin village (roster < 8) draws strangers below the notability gate at a 0.08/day floor — the desperate (curious/fleeing), not traders. (code: betrayal.js — considerStrangers, 2026-10-13)
+//   - visitors_belong_somewhere: an invited visitor stays only by leaving another village (takeMigrant), which resents it. No thin-village visitor floor (Steve 2026-11-17). (code: betrayal.js visitorInteract invite)
 // consumes:
 //   - village.trust
 //   - village.bonds
@@ -2342,7 +2343,7 @@
     const s = this.state.scholar;
     try { this.justiceState().exiled = true; this.justiceState().exileDay = s.day; } catch (e) {}
     // CRISIS (Steve 2026-10-09): the schism — the moot cast YOU out.
-    try { if (how === 'moot' && this.fireCrisis) this.fireCrisis('schism', { name: 'You' }); } catch (e) {}
+    try { if ((how === 'moot' || how === 'freeload') && this.fireCrisis) this.fireCrisis('schism', { name: 'You' }); } catch (e) {}
     this.say(`Exiled. You leave with what you carry — nothing more. Behind you, Haven keeps its fire. Ahead: the world, which just got much bigger.`);
     // DEFIED-EXILE GRACE (journey-social 2026-10-11): the deadline is spoken
     // aloud — defiance has to be a choice, not a surprise. justiceTick gives
@@ -2354,6 +2355,7 @@
     // the old village continues; gossip carries your name
     try { this.seedGossip('exile_' + s.day, { trustworthy: -15 }, this.npcIds().slice(0, 4)); } catch (e) {}
     s.exiled = true;
+    s.exileHow = how || null; // which road out (moot, fled, phoenix): the run's own receipt
     s.exileStartDay = s.day;
     s.exileReturnCount = 0; // EXILE REFRAIN (crisis leg r28): fresh exile, fresh refrain count // the solo clock starts now — founding takes 7+ days alone
     s.founding = null; // any previous founding project is gone with the old life
@@ -2556,13 +2558,136 @@
     this.say(`Fourteen days. You eat half shares, you work full days, and at the end they vote again. You're not one of them — not yet. You're the chance they took. Don't waste it.`);
     return true;
   },
+  // adoptJoinedVillage: THE JOINED VILLAGE BECOMES THE STORY (Steve
+  // 2026-11-15: "You can join a new village as a player and then that
+  // village is the new story."). Runs once the bearer is voted in (no
+  // probation left). The foreign village stops being a far record and
+  // becomes state.village: its people become real villagers (heirs, if
+  // the bearer dies), its stores become the pantry, its fire the home
+  // tile. The office goes with the bearer (Codex, arc, ladder, Table
+  // standing, abilities, pack). The old village is closed out honestly:
+  // archived into pastVillages with a closing record, its tile retagged so
+  // it never reads as this bearer's fire (same rule as _forkNewHaven). The
+  // severing stays on the old village's own record: they still remember.
+  // Returns the new village object, or null when there is nothing to adopt.
+  adoptJoinedVillage(opts) {
+    opts = opts || {};
+    const s = this.state.scholar || {};
+    const jvId = s.joinedVillage;
+    if (!jvId || s.probation) return null;
+    const ov = (this.state.otherVillages || []).find(x => x && x.id === jvId);
+    if (!ov) return null;
+    const pid = this.villagerId;
+    const day = s.day || 0;
+    const old = this.state.village || {};
+    // 1. close out the old village: archived, its own story now
+    this.state.pastVillages = this.state.pastVillages || [];
+    if (!this.state.pastVillages.includes(old)) this.state.pastVillages.push(old);
+    this.state.oldVillage = this.state.oldVillage || old.name;
+    try { old.closedOut = { day, how: 'bearer-joined-elsewhere', to: ov.name || null, bearer: pid }; } catch (e) {}
+    const playerChar = ((old.rosterChars || {})[pid]) || ((this.data.villagers || []).find(x => x && x.id === pid)) || null;
+    // 2. their people become persons (the far record held only name/age)
+    try { if (!Array.isArray(ov.roster) && typeof this.genVillageRoster === 'function') this.genVillageRoster(ov); } catch (e) { console.warn('[adopt] roster', e); }
+    const adults = (ov.roster || []).filter(p => p && p.alive !== false && (p.age || 18) >= 18);
+    const seats = Math.max(0, Math.min(adults.length, Math.max(1, (ov.population || 1) - 1), 11));
+    const used = this._usedNames || new Set();
+    const people = [];
+    for (let i = 0; i < seats; i++) {
+      let person = null;
+      try { person = (typeof this.genCharacter === 'function') ? this.genCharacter({ usedNames: used }) : null; } catch (e) { console.warn('[adopt] person', e); }
+      if (!person) continue;
+      person.id = 'gen_adopt_' + ov.id + '_' + i;
+      if (adults[i] && adults[i].age) person.age = adults[i].age;
+      person.homeVillage = ov.name || null;
+      people.push(person);
+    }
+    const trust0 = Math.max(10, Math.min(60, Math.round(ov.trust || 15)));
+    const kcal = Math.max(0, Math.round(ov.pantryKcal || 0));
+    const v = {
+      name: ov.name || 'the village', day: ov.day || 1, season: old.season || 'spring',
+      px: ov.x, py: ov.y,
+      // their stores, as stores: what the far record called pantryKcal
+      pantry: kcal >= 400 ? [{ name: 'Stored food', kcalEach: 400, units: Math.floor(kcal / 400), spoilDay: day + 90, safe: true, kg: 0.4, unit: 'measure' }] : [],
+      pantryKcal: 0,
+      water: { clean: 6, dirty: 0 }, waterL: 6, morale: 'steady', favor: 0, fallen: [],
+      roster: [pid].concat(people.map(p => p.id)),
+      villagers: [pid].concat(people.map(p => p.id)),
+      rosterChars: {},
+      trust: { [pid]: trust0 },
+      buildingType: 'haven', spawnBuilding: `${ov.name || 'the village'}'s longhouse`,
+      needs: {}, memory: {}, requests: {}, assignments: {}, sharedKnowledge: {},
+      grief: 0, cheer: 0, conflicts: [], groups: [], gossip: [], truthClaims: [],
+      taught: {}, familiar: {}, taughtByPlayer: {}, met: {},
+      positions: {}, nodePos: {}, away: {},
+      adoptedFrom: { id: ov.id, day, oldVillage: old.name || null },
+    };
+    if (playerChar) v.rosterChars[pid] = playerChar;
+    this.data.villagers = this.data.villagers || [];
+    for (const p of people) {
+      v.rosterChars[p.id] = p;
+      v.trust[p.id] = trust0;
+      if (!this.data.villagers.some(x => x && x.id === p.id)) this.data.villagers.push(p);
+    }
+    try { v.familiar[pid] = ((old.familiar || {})[pid] || []).slice(); } catch (e) { v.familiar[pid] = []; }
+    // THE FOLD-IN (Steve 2026-11-18: a village about to collapse "might
+    // combine with yours or vice versa"): with opts.carry, every living Haven
+    // villager comes along, with their trust and health.
+    const carried = [];
+    if (opts.carry) {
+      for (const id of (old.roster || [])) {
+        if (!id || id === pid || v.roster.indexOf(id) >= 0) continue;
+        let dead = false;
+        try { dead = this.deadMarked ? !!this.deadMarked(id) : false; } catch (e) { console.warn('[adopt] carry dead', e); }
+        if (dead) continue;
+        let rc = (old.rosterChars || {})[id] || null;
+        try { if (!rc && this.vpOf) rc = this.vpOf(id); } catch (e) { console.warn('[adopt] carry person', e); }
+        v.roster.push(id); v.villagers.push(id);
+        if (rc) v.rosterChars[id] = rc;
+        v.trust[id] = ((old.trust || {})[id] != null) ? old.trust[id] : 20;
+        if (old.health && old.health[id] != null) { v.health = v.health || {}; v.health[id] = old.health[id]; }
+        carried.push(id);
+      }
+      if (old.trust && old.trust[pid] != null) v.trust[pid] = Math.max(v.trust[pid], old.trust[pid]);
+      v.foldedFrom = { village: old.name || null, people: carried.length, day };
+    }
+    // 3. the map: their fire is home; the old fire is not this bearer's
+    try {
+      const t = this.tileAt ? this.tileAt(ov.x, ov.y) : null;
+      if (t) { t.type = 'haven'; t.isHaven = true; }
+    } catch (e) { console.warn('[adopt] tile', e); }
+    try {
+      const ot = this.tileAt ? this.tileAt(old.px, old.py) : null;
+      if (ot && (old.px !== ov.x || old.py !== ov.y)) { ot.type = 'oldhaven'; ot.isHaven = false; ot.pastVillage = old.name; }
+    } catch (e) { console.warn('[adopt] old tile', e); }
+    this.state.otherVillages = (this.state.otherVillages || []).filter(x => x !== ov);
+    this.state.village = v;
+    try { this.genGroups(); } catch (e) { console.warn('[adopt] groups', e); }
+    // 4. the bearer: a member here, the exile and the join both over
+    s.joinedVillage = null; s.probation = null;
+    s.exiled = false; s.drifting = false; s.founding = null; s.codexCut = false;
+    s.insideHaven = null;
+    try { this.justiceState().exiled = false; } catch (e) {}
+    try { this.state.pendingRaid = null; } catch (e) {}
+    s.adoptions = s.adoptions || [];
+    s.adoptions.push({ from: old.name || null, to: v.name, day, people: people.length, carried: carried.length });
+    try { this.journalNote && this.journalNote('village', 'adopted', `${v.name} is home now. ${old.name || 'The old village'} goes on without me.`); } catch (e) {}
+    if (opts.carry) this.say(`🔥 ${old.name || 'Haven'} folds into ${v.name}. ${carried.length ? carried.length + ' of yours walk in beside you' : 'You walk in alone'}, and ${people.length} of theirs make room. One fire now, and it is yours to keep alive.`);
+    else this.say(`🔥 ${v.name} is home now: their fire, their arguments, their dead to bury. ${people.length} people who voted you in, and they are yours to keep alive.`);
+    this.say(`${old.name || 'The old village'} is behind you. Its story goes on without you, and you are not in it anymore. If you fall now, ${v.name} chooses who picks up the Codex.`);
+    try { this.recordMoment(`${this.displayName ? this.displayName(pid) : 'The bearer'} made ${v.name} home.`); } catch (e) {}
+    try { if (typeof this.metaUnlock === 'function') this.metaUnlock('mx-adopted'); } catch (e) {}
+    return v;
+  },
   // probationTick: served at their fire — away days don't count. At day zero
   // they vote: trust 15+ and you're in; below it, you're back on the road and
   // the exile phase resumes (the road, not the sentence).
   probationTick() {
     const s = this.state.scholar;
     const p = s.probation;
-    if (!p) return;
+    // OLD SAVES (loss model 2026-11-15): a voted-in join saved before
+    // adoption existed still points at the old village. It becomes the
+    // story at the next dawn.
+    if (!p) { if (s.joinedVillage) { try { this.adoptJoinedVillage(); } catch (e) { console.warn('[adopt] dawn', e); } } return; }
     const ov = (this.state.otherVillages || []).find(x => x.id === p.villageId);
     if (!ov) {
       // BREAK-IT (social 2026-10-08): the village record can vanish
@@ -2591,6 +2716,9 @@
     if ((ov.trust || 0) >= 15) {
       try { this.journalNote && this.journalNote('village', 'member', 'Voted in at ' + ov.name + ' — full shares, full voice.'); } catch (e) {}
       this.say(`${ov.name} votes again. This time it's not close. "You're one of us now." Full shares. Full voice. The exile is a story you tell, not a name you wear.`);
+      // THE NEW STORY (Steve 2026-11-15): "You can join a new village as a
+      // player and then that village is the new story."
+      try { this.adoptJoinedVillage(); } catch (e) { console.warn('[adopt] vote', e); }
     } else {
       ov.population = Math.max(0, (ov.population || 1) - 1);
       s.joinedVillage = null;
@@ -2729,15 +2857,6 @@
           ? 'Trade news and plant knowledge. Takes time — stories aren\'t fast.'
           : 'Trade news. They\'ll share real knowledge once they know your face — come back.';
         card.actions.push({ id: 'talk', label: '💬 Sit & talk (a while)', hint: talkHint });
-        // NAMING RITE (rogue P0-8 2026-10-22): the parents asked the bearer
-        // to name their baby (villageTalk beat). The name is typed, never
-        // automatic — the card offers it while the offer stands.
-        try {
-          const pend = (typeof this.babyNamingPending === 'function') ? this.babyNamingPending(villageId) : null;
-          if (pend) {
-            card.actions.push({ id: 'namebaby', label: '👶 Name the baby', hint: `${pend.parentName} asked you to give the newborn a name. An honor — say it like you mean it.`, babyId: pend.babyId });
-          }
-        } catch (e) {}
         // STUDY THEIR CODEX (break-it knowledge 2026-10-08): studyVillageCodex
         // was engine-only — no UI ever called it, so systemIntegrationLevel
         // could never grow past 0 while the HUD promised "study 1 more
@@ -2783,10 +2902,6 @@
   villageCardAction(villageId, actionId, opts) {
     if (actionId === 'petition') return this.petitionVillage(villageId, opts);
     if (actionId === 'talk') return this.villageTalk(villageId);
-    // NAMING RITE (rogue P0-8 2026-10-22): name the baby whose parents asked.
-    // (app.js intercepts this action for a typed input; the engine path takes
-    // the name via opts for headless/test callers.)
-    if (actionId === 'namebaby') return this.nameBaby(villageId, opts && opts.babyId, opts && opts.name);
     if (actionId === 'territory') return this.villageTerritory(villageId);
     if (actionId === 'deal_split') return this.villageDeal(villageId, 'split');
     if (actionId === 'deal_tribute') return this.villageDeal(villageId, 'tribute');
@@ -2966,20 +3081,6 @@
     }
     // showing up, sitting down, staying a while: that's how faces get known.
     ov.trust = Math.min(100, ov.trust + (trustIn === 0 ? 8 : 4));
-    // NAMING RITE (rogue P0-8 2026-10-22): an unnamed baby — the parents
-    // hold the name for the bearer. Voiced once per baby (namingAsked); the
-    // name itself is a separate player action (nameBaby, village card),
-    // never automatic.
-    try {
-      const unnamed = (ov.roster || []).find(p => p && p.alive && p.unnamed && (p.age || 0) < 3);
-      if (unnamed && !unnamed.namingAsked) {
-        unnamed.namingAsked = true;
-        ov.pendingBabyNaming = unnamed.id;
-        const parent = (ov.roster || []).find(p => p.id === ((unnamed.parents || [])[0]));
-        const parentFirst = parent && parent.name ? parent.name.split(' ')[0] : 'One of the parents';
-        this.say(`${parentFirst} finds you after the meal — the baby asleep against their shoulder. "We haven't named them yet." A pause. "We were waiting. For you, I mean. The bearer giving the name — that's... it would mean something. Would you?"`);
-      }
-    } catch (e) {}
     // talk takes a while: stories aren't fast. (Named cost, no silent drain.)
     this.tickAction(64);
     return true;
@@ -3386,18 +3487,13 @@
     if (this.state.scholar.exiled) return; // no visitors for the exiled
     if ((v.visitors || []).length) return; // one at a time
     const n = this.villageNotability();
-    // DESPERATION (recruitment fix 2026-10-13): a thin village draws the
-    // desperate, not traders — fleeing families and the curious come to any
-    // fire that's still lit, even one the broadcast forgot. Same 0.08 floor
-    // as applications, so the village auto-recruit has something to work with.
-    const thin = ((this.state.village || {}).roster || []).length < 8;
-    if (n < 40 && !thin) return;
-    let sp = Math.max(0, (n - 35) / 100);
-    if (thin) sp = Math.max(sp, 0.08);
+    // PEOPLE ARE FINITE (Steve 2026-11-17): the thin-village floor
+    // (2026-10-13) fed the auto-recruit and is gone. Only a heard-of Haven
+    // draws visitors.
+    if (n < 40) return;
+    const sp = Math.max(0, (n - 35) / 100);
     if (R() > sp) return;
-    const type = (thin && n < 40)
-      ? pick(['curious', 'fleeing', 'curious', 'fleeing'])
-      : pick(['trader', 'trader', 'scout', 'curious', 'fleeing']);
+    const type = pick(['trader', 'trader', 'scout', 'curious', 'fleeing']);
     // VISITOR NAMES (Steve 2026-10-06): the old shared pool could name a
     // trader "a frightened family" — a family operating a trade cart breaks
     // the fiction. Names follow the type now.
@@ -3506,7 +3602,17 @@
       if (!s) { vis.pendingConfront = null; return true; }
       return this.resolveConfront(vis, s, how);
     } else if (how === 'invite' && (vis.type === 'fleeing' || vis.type === 'curious')) {
-      this.say(`${this.capFirst(vis.name)} ${vis.type === 'fleeing' ? 'cries — relief, mostly' : 'grins wide'}. Haven grows by one.`);
+      // PEOPLE ARE FINITE (Steve 2026-11-17): a visitor belongs to another
+      // village. Staying means leaving it, whether it likes it or not.
+      const roadTypes = ((((this.data || {}).migration || {}).roads || {}).visitorTypes) || [];
+      const mig = this.takeMigrant ? this.takeMigrant(vis.fromVillage || null, vis.name, { road: roadTypes.indexOf(vis.type) >= 0 }) : { ok: false };
+      if (!mig.ok) {
+        this.say(`${this.capFirst(vis.name)} shakes their head. "There's no one left where I came from to leave. I'm only passing through."`);
+        v.visitors = (v.visitors || []).filter(x => x.id !== visitorId);
+        return true;
+      }
+      if (!mig.road) vis.fromVillage = mig.id;
+      this.say(`${this.capFirst(vis.name)} ${vis.type === 'fleeing' ? 'cries — relief, mostly' : 'grins wide'}. ${mig.road ? 'The road is done with them.' : 'They leave ' + mig.name + ' for good.'} Haven grows by one.`);
       // they join the roster as a background survivor
       const nid = 'visjoin_' + vis.day;
       v.roster = v.roster || []; v.roster.push(nid);
@@ -4194,7 +4300,7 @@
           this.visitorWares(vis).map((w, i) => {
             let spr = '';
             try { const f = window.Scattering && window.Scattering.itemSpriteHtml; if (f && w.itemId) spr = f({ id: w.itemId }); } catch (e) {}
-            return `<span class="small">· ${spr}<b>${w.name}</b> — ${this.goodsTradePrice(w.price, vis)} kcal${w.kg ? ` · ${w.kg} kg` : ''}${w.sold ? ' <i>(sold)</i>' : ` <button class="btn ghost sm" data-ware-buy="${vis.id}:${i}">Buy</button>`}<br><span style="opacity:.7">${w.blurb}</span></span>`;
+            return `<span class="small">· ${spr}<b>${w.name}</b> — ${this.goodsTradePrice(w.price, vis)} kcal${w.kg ? ` · ${w.kg} kg` : ''}${w.sold ? ' <i>(sold)</i>' : ` <button class="btn ghost sm" data-ware-buy="${vis.id}:${i}">Buy</button>`}<br><span style="opacity:.8">${w.blurb}</span></span>`;
           }).join('<br>');
       }
       if (this.tradeSpirit(vis) > 0 && vis.selling) {
@@ -4205,7 +4311,7 @@
           const sellable = e.ap.pricePerUnit > 0;
           let spr = '';
           try { const f = window.Scattering && window.Scattering.itemSpriteHtml; if (f) spr = f(e.it); } catch (e2) {}
-          return `<span class="small">· ${spr}<b>${e.it.name}</b> ×${e.it.units} (${(((e.it.kg || 0.1)) * e.it.units).toFixed(1)} kg) — ${sellable ? `<b>${e.ap.pricePerUnit} kcal</b> each` : '<i>no sale</i>'}${sellable ? ` <button class="btn ghost sm" data-ware-sell="${vis.id}:${e.idx}">Sell</button>` : ''}<br><span style="opacity:.7">${e.ap.line}</span></span>`;
+          return `<span class="small">· ${spr}<b>${e.it.name}</b> ×${e.it.units} (${(((e.it.kg || 0.1)) * e.it.units).toFixed(1)} kg) — ${sellable ? `<b>${e.ap.pricePerUnit} kcal</b> each` : '<i>no sale</i>'}${sellable ? ` <button class="btn ghost sm" data-ware-sell="${vis.id}:${e.idx}">Sell</button>` : ''}<br><span style="opacity:.8">${e.ap.line}</span></span>`;
         }).join('<br>') : '<span class="small">Nothing in your pack worth selling.</span>';
         cart = `<br>💰 <b>Selling.</b> He appraises everything in the open. Your tab: <b>${vis.credit || 0} kcal</b>.<br>` + rows;
       }
@@ -5388,17 +5494,17 @@
     const esc2 = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const rows = [];
     // the CHARGE
-    rows.push(`<div style="margin-bottom:10px"><div style="opacity:.6;font-size:12px">CHARGE</div><b>${esc2(this.chargeLine(c.charge))}</b></div>`);
+    rows.push(`<div style="margin-bottom:10px"><div style="opacity:.8;font-size:12px">CHARGE</div><b>${esc2(this.chargeLine(c.charge))}</b></div>`);
     // the accuser(s) the player KNOWS about — never the unknown
     const accs = (c.knownAccusers || []).filter(Boolean);
-    rows.push(`<div style="margin-bottom:10px"><div style="opacity:.6;font-size:12px">ACCUSER${accs.length > 1 ? 'S' : ''}</div>${accs.length ? accs.map(a => esc2(this.whoTag(a))).join(', ') : '—'}</div>`);
+    rows.push(`<div style="margin-bottom:10px"><div style="opacity:.8;font-size:12px">ACCUSER${accs.length > 1 ? 'S' : ''}</div>${accs.length ? accs.map(a => esc2(this.whoTag(a))).join(', ') : '—'}</div>`);
     // the EVIDENCE the player knows
     const ev = c.playerEvidence || [];
-    rows.push(`<div style="margin-bottom:10px"><div style="opacity:.6;font-size:12px">WHAT YOU KNOW</div>${ev.length ? '<ul style="margin:4px 0;padding-left:18px">' + ev.map(e => `<li>${esc2(e.text)}</li>`).join('') + '</ul>' : '—'}</div>`);
+    rows.push(`<div style="margin-bottom:10px"><div style="opacity:.8;font-size:12px">WHAT YOU KNOW</div>${ev.length ? '<ul style="margin:4px 0;padding-left:18px">' + ev.map(e => `<li>${esc2(e.text)}</li>`).join('') + '</ul>' : '—'}</div>`);
     // inconsistencies FOUND (never unfound ones)
     const foundInc = (c.inconsistencies || []).filter(i => i.found);
     if (foundInc.length) {
-      rows.push(`<div style="margin-bottom:10px"><div style="opacity:.6;font-size:12px">CRACKS IN THEIR STORY</div><ul style="margin:4px 0;padding-left:18px">${foundInc.map(i => `<li>${esc2(this.inconsistencyLine(c, i))}</li>`).join('')}</ul></div>`);
+      rows.push(`<div style="margin-bottom:10px"><div style="opacity:.8;font-size:12px">CRACKS IN THEIR STORY</div><ul style="margin:4px 0;padding-left:18px">${foundInc.map(i => `<li>${esc2(this.inconsistencyLine(c, i))}</li>`).join('')}</ul></div>`);
     }
     // bribery: exposed, and suspected-but-unproven
     const exposed = c.exposedBribes || [];
@@ -5411,7 +5517,7 @@
       }
       for (const b of suspected) bhtml += `<li>Suspected: food moving toward ${esc2(this.whoTag(b.voter))} — unproven.</li>`;
       if (c.briberyRumored && !exposed.length && !suspected.length) bhtml += '<li>Rumor: votes are being bought. Follow the food.</li>';
-      rows.push(`<div style="margin-bottom:10px"><div style="opacity:.6;font-size:12px">BRIBERY</div><ul style="margin:4px 0;padding-left:18px">${bhtml}</ul></div>`);
+      rows.push(`<div style="margin-bottom:10px"><div style="opacity:.8;font-size:12px">BRIBERY</div><ul style="margin:4px 0;padding-left:18px">${bhtml}</ul></div>`);
     }
     // moot standing
     let standing;
@@ -5420,7 +5526,7 @@
       const left = Math.max(0, (c.mootIn || 2) - (day - (c.day || day)));
       standing = left > 0 ? `${left} day${left === 1 ? '' : 's'} until the moot is called. Use them.` : 'The moot could be called at any moment.';
     }
-    rows.push(`<div style="margin-bottom:4px"><div style="opacity:.6;font-size:12px">MOOT</div>${esc2(standing)}</div>`);
+    rows.push(`<div style="margin-bottom:4px"><div style="opacity:.8;font-size:12px">MOOT</div>${esc2(standing)}</div>`);
     const head = post
       ? `<p>📺 <i>"TONIGHT'S EPISODE: YOUR TRIAL! The galaxy is TUNED IN! The gamblers have odds and the odds are DELICIOUS! Know your case, little contestant — the fire does NOT do encores!"</i></p>`
       : '';

@@ -5118,7 +5118,7 @@
       // agency injectors can prepend after buildMenu. Subject-change /
       // leave / on-thread engage stay.
       if (!owns && typeof this.convoResumeOwnsSitting === 'function' && this.convoResumeOwnsSitting(vid)) {
-        const resumePivot = /^(teach|theorize|trade|hawker|compare_maps|observe|offer_help|invite_party|skill_learn:|skill_teach:|agency:)/;
+        const resumePivot = /^(teach|theorize|trade|hawker|compare_maps|observe|offer_help|invite_party|skill_learn:|skill_teach:|build:|agency:)/;
         choices = (choices || []).filter(ch => ch && !resumePivot.test(ch.id));
       }
       const full=(choices || []).filter(ch=>ch && ch.id && ch.id!=='menu:more' && !seen.has(ch.id) && seen.add(ch.id));
@@ -5144,7 +5144,7 @@
         // was rank 4 (default, sorts last), so a fresh 'others' in a long
         // menu paged to page 2+ almost always (~32% of r53 menu-problem
         // turns). It pages with the other social verbs now.
-        /^(teach|trade|hawker|invite_party|dlg:invite|skill_learn:|skill_teach:|ask:gossip$|ask:spread_rumor$|ask:others$)/.test(ch.id)?3:4;
+        /^(teach|trade|hawker|invite_party|dlg:invite|skill_learn:|skill_teach:|build:|ask:gossip$|ask:spread_rumor$|ask:others$)/.test(ch.id)?3:4;
       if(content.length+navigation.length<=7){c.menuPage=0;c.menuPages=1;return full;}
       content.sort((a,b)=>rank(a)-rank(b));
       const size=Math.max(1,7-navigation.length-1),pages=Math.ceil(content.length/size);
@@ -5749,6 +5749,11 @@
         if (!suppressPivot && this.convoSkillChoices) {
           try { for (const ch of this.convoSkillChoices(vid)) if (!sub.some(s => s.id === ch.id)) sub.push(ch); } catch (e) { console.warn('[skill-teaching] subject menu', e); }
         }
+        // BUILD-READ REPLIES (challengeOptions.js, kind 'convo'): what only
+        // this holder's gear, powers or lore lets them say. Earned verbs.
+        if (!suppressPivot && this.convoBuildChoices) {
+          try { for (const ch of this.convoBuildChoices(vid)) if (!sub.some(s => s.id === ch.id)) sub.push(ch); } catch (e) { console.warn('[challenge] convo subject menu', e); }
+        }
         // Deliberate topic changes also expose earned practical verbs.
         // Focusing ordinary replies must not strand those features.
         if (this.goalKnown(vid) && !c.offeredHelp && !(this.state.village.promises || {})[vid] &&
@@ -6028,6 +6033,9 @@
       if (!onThread && !suppressPivot && this.convoSkillChoices) {
         try { for (const ch of this.convoSkillChoices(vid)) choices.push(ch); } catch (e) { console.warn('[skill-teaching] menu', e); }
       }
+      if (!onThread && !suppressPivot && this.convoBuildChoices) {
+        try { for (const ch of this.convoBuildChoices(vid)) choices.push(ch); } catch (e) { console.warn('[challenge] convo menu', e); }
+      }
       if (tradeChoice) choices.push(tradeChoice);
       if (offerHelpChoice) choices.push(offerHelpChoice);
       // The subject-change is always available mid-thread (it's the explicit
@@ -6065,7 +6073,10 @@
         }
       }
       const vp = this.vpOf(vid);
-      if (!vp || !vp.id) return null;
+      if (!vp || !vp.id) {
+        if ((v.roster || []).includes(vid)) this.say('This resident’s personal details are missing from this older save. Their saved relationships and abilities remain, but conversation is unavailable.');
+        return null;
+      }
       // PHANTOM TALK (break-it social r6 2026-10-09): removeVillager drops the
       // roster but leaves rosterChars, so vpOf still resolved exiled/dead
       // villagers and startConvo opened full conversations with ghosts — you
@@ -7898,6 +7909,10 @@
       } else if (choiceId === 'hawker_no') {
         c.pendingHawk = null;
         done('"No hurry. It\'ll keep."', '"Not today."');
+      } else if (choiceId.indexOf('build:') === 0 && this.convoBuildTurn) {
+        // BUILD-READ REPLY (challengeOptions.js): consequences land inside.
+        const r = this.convoBuildTurn(vid, choiceId);
+        done(r.line, r.you);
       } else if (choiceId.indexOf('skill_learn:') === 0 || choiceId.indexOf('skill_teach:') === 0) {
         // SKILL LESSON (skill-teaching.js): one mechanic, either direction.
         const r = this.convoSkillLesson(vid, choiceId);
@@ -8358,7 +8373,9 @@
       // identical teach line was still in the run window). The lesson
       // line is the same lesson from another person, not a parrot bug.
       const inviteOutcome = choiceId === 'invite_party';
-      const lessonOutcome = choiceId.indexOf('skill_learn:') === 0 || choiceId.indexOf('skill_teach:') === 0 || choiceId === 'teach';
+      // BUILD-READ REPLIES are diegetic acts too: their consequence fired
+      // inside convoBuildTurn before emission (challengeOptions.js).
+      const lessonOutcome = choiceId.indexOf('skill_learn:') === 0 || choiceId.indexOf('skill_teach:') === 0 || choiceId === 'teach' || choiceId.indexOf('build:') === 0;
       // SECRET REPLIES ARE DIEGETIC ACTS TOO (journey-deepening r120
       // 2026-11-08): a promise/comfort is a speech act, not flavor — its
       // trust consequence already fired in the secret: handler, so

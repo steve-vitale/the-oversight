@@ -1,0 +1,80 @@
+{
+  "_doc": "Keepsake growth data (keepsakes.js). Steve 2026-10-14: 'Sentimental items need to compete with accessory gear for the extra slots ... each must grow into evolving levels of what act like skills or abilities. They start off doing nothing, they start doing a little, but they displace gear or accessories'. levels = bond needed for L1/L2/L3. Every lane has an L1 passive (a little), an L2 once-per-fight action (a new kind of action, not a stat), and an L3 evolution (the action becomes second nature). deeds = which deeds of the wearer feed the bond of a keepsake on that lane (tracks.json deed ids, plus feed / comfort / company / promise_kept from the promise ledger).",
+  "levels": [0, 10, 25, 50],
+  "_bond": "Worn-day growth stays +1/day. Deed bond: +deedGain to each worn keepsake whose lane lists the deed, at most once per keepsake every deedCooldownDays days. Passive wearer: L1 day 10, L2 day 25, L3 day 50. Engaged wearer (lane deeds most days): about L1 day 8, L2 day 19, L3 day 38.",
+  "deedGain": 1,
+  "deedCooldownDays": 3,
+  "_inheritShare": "When the mantle passes, the successor's own worn keepsakes each take this share of one of the dead bearer's keepsake bonds (deepest to deepest).",
+  "inheritShare": 0.4,
+  "_slotValue": "What a keepsake is worth when a villager chooses what to keep and what to wear, on the same scale as gear (weapon bonus x10, armor protection x5, tool 50). keep = choosing the personal five (keepKin more when the keepsake belongs to a named relative); perLevel is added per keepsake level when choosing accessory slots; accessory = plain accessory gear in the same four slots.",
+  "_keepLever": "keep is still 1000 (the old lock) on purpose: lowering it to about 110 makes real armor and weapons displace keepsakes in a villager's five (proved in scripts/godpath/test-keepsake-payoffs.js), but it changes every seeded villager kit, so it is a survival lever that needs a matched-seed panel first (AGENTS.md balanced measurement workflow). One number.",
+  "slotValue": { "keep": 1000, "keepKin": 0, "worn": 10, "perLevel": 15, "accessory": 30, "accessoryAvoidance": 80 },
+  "fieldReach": { "_doc": "Field fights have no turns to press an action in: a wearer with an L2 keepsake reaches for it once per field fight and the first blow lands at this fraction.", "firstBlowMult": 0.5 },
+  "lanes": {
+    "resolve": {
+      "label": "resolve", "passive": "trauma lands a quarter lighter",
+      "deeds": ["fight_survived", "death_in_family", "comfort"],
+      "action": { "id": "steady", "name": "Steady", "kcal": 40, "effect": "Hold it and breathe: clear fear and stun on yourself. Once per fight." },
+      "evolution": { "id": "evo_steady", "uses": 2, "kcal": 0 }
+    },
+    "anchor": {
+      "label": "anchor", "passive": "chasers tire faster when you flee",
+      "deeds": ["fight_survived", "patrol", "feed"],
+      "action": { "id": "hold", "name": "Hold", "kcal": 40, "effect": "Nothing moves you this fight, and your next flee through the edge cannot be cut off (the relentless still follow). Once per fight." },
+      "evolution": { "id": "evo_hold", "uses": 2, "kcal": 0 }
+    },
+    "quiet_luck": {
+      "label": "quiet luck", "passive": "1 blow in 10 goes wide of you; 1 in 5 of your misses lands anyway",
+      "deeds": ["discovery", "trade", "foraging", "fishing", "trapping"],
+      "action": { "id": "lucky_break", "name": "Lucky Break", "kcal": 40, "effect": "Your next miss this fight becomes a hit, and the next blow aimed at you goes wide. Once per fight." },
+      "evolution": { "id": "evo_lucky_break", "uses": 2, "kcal": 0 }
+    },
+    "hearth": {
+      "label": "hearth", "passive": "after a fight you live through, something warm: +3 health",
+      "deeds": ["cooking", "feed", "preserving", "gardening"],
+      "action": { "id": "pass_the_cup", "name": "Pass the Cup", "kcal": 40, "effect": "Hand it to the ally beside you: they shake off fear and stun and get 6 health back. Once per fight." },
+      "evolution": { "id": "evo_pass_the_cup", "uses": 2, "kcal": 0 }
+    },
+    "craft": {
+      "label": "steady hands", "passive": "your kit sits right: the first blow of each fight lands 2 lighter",
+      "deeds": ["crafting", "healing", "teaching"],
+      "action": { "id": "patch", "name": "Patch", "kcal": 40, "effect": "Stop and fix it properly: bleeding, burning and poison end on you or the ally beside you. Once per fight." },
+      "evolution": { "id": "evo_patch", "uses": 2, "kcal": 0 }
+    },
+    "voice": {
+      "label": "voice", "passive": "allies within two steps of you do not take fright",
+      "deeds": ["conversation", "company", "teaching", "contest"],
+      "action": { "id": "call_it", "name": "Call It", "kcal": 40, "effect": "The low, unhurried voice: every ally in the fight shakes off fear and stun. Once per fight." },
+      "evolution": { "id": "evo_call_it", "uses": 2, "kcal": 0 }
+    },
+    "wayfinding": {
+      "label": "wayfinding", "passive": "the first time each fight something would shove you, you keep your feet",
+      "deeds": ["discovery", "foraging", "patrol", "hunting"],
+      "action": { "id": "find_the_gap", "name": "Find the Gap", "kcal": 40, "effect": "You read the ground and slip up to three steps to the open tile furthest from them. Once per fight." },
+      "evolution": { "id": "evo_find_the_gap", "uses": 2, "kcal": 0 }
+    },
+    "vigil": {
+      "label": "vigil", "passive": "while you are above half health, fear does not take hold of you",
+      "deeds": ["fight_won", "fight_survived", "death_in_family", "comfort"],
+      "action": { "id": "stand_in", "name": "Stand In", "kcal": 40, "effect": "The next blow meant for an ally this fight lands on you instead. Once per fight." },
+      "evolution": { "id": "evo_stand_in", "uses": 2, "kcal": 0 }
+    },
+    "promise": {
+      "label": "promise", "passive": "while an ally stands with you, the first blow of each fight lands 2 lighter",
+      "deeds": ["promise_kept", "company", "feed", "comfort"],
+      "action": { "id": "come_for_you", "name": "Come For You", "kcal": 40, "effect": "Trade places with the most badly hurt ally within three steps. Once per fight." },
+      "evolution": { "id": "evo_come_for_you", "uses": 2, "kcal": 0 }
+    }
+  },
+  "items": {
+    "daughters_drawing": "resolve", "hoodie": "resolve", "energy_bar_wrapper": "resolve", "boot_stone": "resolve",
+    "home_key": "anchor", "locket": "anchor", "tote_bag": "anchor", "thermos": "anchor", "mothers_ring": "anchor",
+    "lucky_coin": "quiet_luck", "hard_candy": "quiet_luck", "paperback": "quiet_luck",
+    "tin_cup": "hearth", "tasting_spoon": "hearth", "knife_roll": "hearth", "seed_packet": "hearth",
+    "whetstone": "craft", "carpenters_square": "craft", "rope_50ft": "craft", "field_suture_kit": "craft", "contract_quill": "craft", "notebook": "craft",
+    "dispatchers_headset": "voice", "buskers_harmonica": "voice", "mixtape": "voice", "reading_glasses": "voice",
+    "trail_compass": "wayfinding", "bus_map": "wayfinding", "bus_schedule": "wayfinding", "spare_socks": "wayfinding",
+    "dog_tags": "vigil", "unnamed_photo": "vigil", "search_locket": "vigil", "photo_album": "vigil", "winter_coat_button": "vigil", "dead_phone": "vigil",
+    "oath_ring": "promise", "wedding_ring": "promise"
+  }
+}

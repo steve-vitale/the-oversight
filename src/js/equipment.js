@@ -280,6 +280,10 @@
     const def = defOf(itemDefs, itemId);
     if (!def) return -1;
     if (BODY_SLOTS.includes(slot) && (def.slot === 'acc' || ACC_SLOTS.includes(def.slot))) return -1;
+    // A keepsake is never a hat (rule keepsakes_in_accessory_slots): the
+    // head fallback below used to take one as improvised headwear, where it
+    // could not grow or work. Keepsakes wear in acc1-acc4 only.
+    if (BODY_SLOTS.includes(slot) && def.class === 'sentimental' && !def.armor) return -1;
     const temp = (personality && personality.temperament) || 'steady';
     const sharing = (personality && personality.sharing) || 'balanced';
     let score = 0;
@@ -423,6 +427,26 @@
     return { setTotal, piecesTotal, setId: bestSet, winner };
   }
 
+  // accessoryWorth(v, def): what one accessory-slot candidate is worth to
+  // this person. Reads the published keepsake data when the game has
+  // loaded it; the defaults match keepsakes.json.
+  function accessoryWorth(v, def) {
+    const kd = ((globalThis.Scattering || {}).Game || {}).data;
+    const kc = (kd && kd.keepsakes) || {};
+    const sv = kc.slotValue || { worn: 10, perLevel: 15, accessory: 30, accessoryAvoidance: 80 };
+    if (!def) return 0;
+    if (def.class === 'sentimental') {
+      const L = kc.levels || [0, 10, 25, 50];
+      const bond = ((v && v.ksBond) || {})[def.id] || 0;
+      let lv = 0;
+      for (let i = 1; i < L.length; i++) if (bond >= L[i]) lv = i;
+      return (sv.worn || 0) + (sv.perLevel || 0) * lv;
+    }
+    if (def.damageAvoidChance > 0) return sv.accessoryAvoidance || 80;
+    if (def.slot === 'acc' || ACC_SLOTS.indexOf(def.slot) !== -1) return sv.accessory || 30;
+    return 0; // a tool that merely fits no body slot: last
+  }
+
   // Auto-equip from inventory. Personality shapes the set-vs-pieces call.
   function autoEquip(v, itemDefs) {
     if (!v) return {};
@@ -508,8 +532,16 @@
       return def && def.slot && ACC_SLOTS.indexOf(def.slot) !== -1;
     });
     const pool = slottedAcc.concat(accPool.filter(id => slottedAcc.indexOf(id) === -1));
+    // KEEPSAKES COMPETE WITH ACCESSORY GEAR (Steve 2026-10-14): the four
+    // slots go to whatever is worth most to THIS person now — a keepsake by
+    // the level their own bond has reached (v.ksBond), accessory gear by a
+    // flat worth (more if it turns blows aside). A keepsake that does
+    // nothing yet loses to gear; one that has grown displaces it. Values
+    // are data (keepsakes.json slotValue, published by keepsakes.js).
     pool.sort((a, b) => {
       const da = defOf(itemDefs, a), db = defOf(itemDefs, b);
+      const va = accessoryWorth(v, da), vb = accessoryWorth(v, db);
+      if (vb !== va) return vb - va;
       const ba = (da.bondThresholds || []).length, bb = (db.bondThresholds || []).length;
       return bb - ba;
     });

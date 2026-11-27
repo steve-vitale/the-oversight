@@ -1,0 +1,2956 @@
+{
+ "flow": "conversation build replies",
+ "H": 844,
+ "trace": [
+  {
+   "prep": {
+    "inside": true,
+    "day": 7,
+    "bearer": "gen_7f86uio"
+   }
+  },
+  {
+   "prep2": {
+    "apron": "Mender's Apron",
+    "medicalSkill": null,
+    "abilities": [
+     "night_eyes"
+    ],
+    "note": "PREPARED: day-7 arrived run inside the hall; every villager except the bearer set to health 50 (wounded); a Mender's Apron put in the pack UNWORN; saved"
+   }
+  },
+  {
+   "tap": "Continue",
+   "box": [
+    27,
+    490,
+    337,
+    59
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 126,
+      "bottom": 500,
+      "h": 374
+     },
+     "msg": {
+      "y": 538,
+      "bottom": 642,
+      "h": 104
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "No free ability slots (1/1). Increase System integration to unlock more.",
+    "actions": [
+     "Talk ↖",
+     "Warm hands ↙",
+     "Actions…"
+    ],
+    "label": "field",
+    "ok": true
+   }
+  },
+  {
+   "shot": "cv-0-field"
+  },
+  {
+   "tap": "Talk locked",
+   "box": [
+    8,
+    696,
+    108,
+    44
+   ]
+  },
+  {
+   "tap": "target 0",
+   "box": [
+    120,
+    696,
+    108,
+    44
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 126,
+      "bottom": 500,
+      "h": 374
+     },
+     "msg": {
+      "y": 538,
+      "bottom": 642,
+      "h": 104
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": " 👤 Luke Perez\n✕\nabout them",
+    "actions": [
+     "💬 Talk (10 kcal)",
+     "🎁 Give food",
+     "🗣️ Ask for help",
+     "Actions…"
+    ],
+    "label": "person card locked",
+    "ok": true
+   }
+  },
+  {
+   "shot": "cv-locked-a-card"
+  },
+  {
+   "tap": "talk locked",
+   "box": [
+    8,
+    696,
+    108,
+    44
+   ]
+  },
+  {
+   "convoWith": null
+  },
+  {
+   "step": 0,
+   "convo": {
+    "vid": "gen_rfqscph",
+    "name": "Luke",
+    "thread": "want",
+    "pendingQ": null,
+    "health": 50,
+    "build": [
+     "build:convo_mend: \"Let me look at that wound.\" (needs Medical lore 2+)"
+    ]
+   }
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "dlg:commit",
+     "t": "\"I’ll come back to help.\"",
+     "dis": false
+    },
+    {
+     "cid": "dlg:favor_requirements",
+     "t": "Why can’t I do this now?",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 1,
+   "replies": [
+    {
+     "cid": "dlg:details",
+     "t": "\"Tell me why you need this.\"",
+     "dis": false
+    },
+    {
+     "cid": "dlg:cant",
+     "t": "\"I can’t right now.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 2,
+   "replies": [
+    {
+     "cid": "dlg:subject",
+     "t": "\"Can I ask you something else?\"",
+     "dis": false
+    },
+    {
+     "cid": "leave",
+     "t": "\"Actually — never mind.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 3,
+   "replies": [
+    {
+     "cid": "silence",
+     "t": "\"...\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "dlg:commit",
+     "t": "\"I’ll come back to help.\"",
+     "dis": false
+    },
+    {
+     "cid": "dlg:favor_requirements",
+     "t": "Why can’t I do this now?",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 1,
+   "replies": [
+    {
+     "cid": "dlg:details",
+     "t": "\"Tell me why you need this.\"",
+     "dis": false
+    },
+    {
+     "cid": "dlg:cant",
+     "t": "\"I can’t right now.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 2,
+   "replies": [
+    {
+     "cid": "dlg:subject",
+     "t": "\"Can I ask you something else?\"",
+     "dis": false
+    },
+    {
+     "cid": "leave",
+     "t": "\"Actually — never mind.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "reply dlg:subject",
+   "box": [
+    8,
+    648,
+    221,
+    44
+   ]
+  },
+  {
+   "step": 1,
+   "convo": {
+    "vid": "gen_rfqscph",
+    "name": "Luke",
+    "thread": "want",
+    "pendingQ": null,
+    "health": 50,
+    "build": [
+     "build:convo_mend: \"Let me look at that wound.\" (needs Medical lore 2+)"
+    ]
+   }
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "alive:want:ask_favor",
+     "t": "\"Is there something you need? Really.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 1,
+   "replies": [
+    {
+     "cid": "teach",
+     "t": "\"Can I show you something? It might help.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 2,
+   "replies": [
+    {
+     "cid": "skill_learn:steady_hands",
+     "t": "\"Teach me Steady Hands?\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 3,
+   "replies": [
+    {
+     "cid": "skill_teach:herbal_medicine",
+     "t": "\"I could show you Herbal Medicine.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 4,
+   "replies": [
+    {
+     "cid": "build:convo_mend",
+     "t": "\"Let me look at that wound.\" (needs Medical lore 2+)",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 108,
+      "bottom": 482,
+      "h": 374
+     },
+     "msg": {
+      "y": 502,
+      "bottom": 642,
+      "h": 140
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "💬 Luke Perez ▸\n✕\n\"Anyway — that's my problem, not yours. What did you want?\"",
+    "actions": [
+     "\"Let me look at that wound.\" (needs Medi",
+     "More choices · 5/8 →"
+    ],
+    "label": "locked reply visible",
+    "ok": true
+   }
+  },
+  {
+   "shot": "cv-1-locked-reply"
+  },
+  {
+   "lockedFound": "step 1",
+   "lockedLabel": "\"Let me look at that wound.\" (needs Medical lore 2+)"
+  },
+  {
+   "tap": "locked mend reply",
+   "box": [
+    8,
+    648,
+    221,
+    92
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 108,
+      "bottom": 482,
+      "h": 374
+     },
+     "msg": {
+      "y": 502,
+      "bottom": 642,
+      "h": 140
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "💬 Luke Perez ▸\n✕\nLuke hisses while you work, then lets out a breath. \"...That's better. Thank you.\"",
+    "actions": [
+     "\"I’ll come back to help.\"",
+     "Why can’t I do this now?",
+     "More choices · 1/4 →"
+    ],
+    "label": "after locked tap",
+    "ok": true
+   }
+  },
+  {
+   "shot": "cv-2-locked-tapped"
+  },
+  {
+   "lockedTap": {
+    "health": {
+     "gen_rfqscph": [
+      50,
+      65
+     ]
+    },
+    "trust": {
+     "gen_rfqscph": [
+      16,
+      18
+     ]
+    },
+    "kcal": [
+     2190,
+     2090
+    ],
+    "msg": "💬 Luke Perez ▸\n✕\nLuke hisses while you work, then lets out a breath. \"...That's better. Thank you.\"",
+    "convoBuild": {
+     "gen_rfqscph": {
+      "convo_mend": 7
+     }
+    }
+   }
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "dlg:commit",
+     "t": "\"I’ll come back to help.\"",
+     "dis": false
+    },
+    {
+     "cid": "dlg:favor_requirements",
+     "t": "Why can’t I do this now?",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 1,
+   "replies": [
+    {
+     "cid": "dlg:details",
+     "t": "\"Tell me why you need this.\"",
+     "dis": false
+    },
+    {
+     "cid": "dlg:cant",
+     "t": "\"I can’t right now.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 2,
+   "replies": [
+    {
+     "cid": "dlg:subject",
+     "t": "\"Can I ask you something else?\"",
+     "dis": false
+    },
+    {
+     "cid": "leave",
+     "t": "\"I should go.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "Leave",
+   "box": [
+    8,
+    696,
+    221,
+    44
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 126,
+      "bottom": 500,
+      "h": 374
+     },
+     "msg": {
+      "y": 538,
+      "bottom": 642,
+      "h": 104
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "📓 Codex: you UNDERSTAND Diplomatic Incident. It resonates with: something unnamed.",
+    "actions": [
+     "Talk ↖",
+     "Warm hands ↙",
+     "Actions…"
+    ],
+    "label": "after leave",
+    "ok": true
+   }
+  },
+  {
+   "afterLeave": [
+    "↖",
+    "↑",
+    "↗",
+    "←",
+    "■",
+    "→",
+    "↙",
+    "↓",
+    "↘",
+    "Talk ↖",
+    "Warm hands ↙",
+    "Actions…",
+    "🎒 Pack",
+    "🧬 You",
+    "Place",
+    "Messages",
+    "Menu"
+   ]
+  },
+  {
+   "tap": "Pack",
+   "box": [
+    8,
+    794,
+    72,
+    44
+   ]
+  },
+  {
+   "wearBtn": 1
+  },
+  {
+   "shot": "cv-3-pack"
+  },
+  {
+   "swipe": "Wear apron",
+   "d": 140,
+   "container": "inlineslot"
+  },
+  {
+   "swipe": "Wear apron",
+   "d": 129.4062728881836,
+   "container": "inlineslot"
+  },
+  {
+   "revealed": "Wear apron",
+   "container": "inlineslot"
+  },
+  {
+   "tap": "Wear Mender's Apron",
+   "box": [
+    21,
+    288,
+    349,
+    59
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 126,
+      "bottom": 500,
+      "h": 374
+     },
+     "msg": {
+      "y": 538,
+      "bottom": 642,
+      "h": 104
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 92,
+      "bottom": 534,
+      "h": 442
+     }
+    },
+    "msgText": "Equipped Mender's Apron (torso).",
+    "actions": [
+     "Talk ↖",
+     "Warm hands ↙",
+     "Actions…"
+    ],
+    "label": "after wear",
+    "ok": true
+   }
+  },
+  {
+   "afterWear": {
+    "equipped": [
+     "acc1:trail_compass",
+     "acc2:dispatchers_headset",
+     "acc3:photo_album",
+     "acc4:search_locket",
+     "torso:menders_apron"
+    ],
+    "apronInPack": false,
+    "msg": "Equipped Mender's Apron (torso)."
+   }
+  },
+  {
+   "shot": "cv-4-worn"
+  },
+  {
+   "tap": "close pack",
+   "box": [
+    333,
+    115,
+    32,
+    32
+   ]
+  },
+  {
+   "tap": "Talk open",
+   "box": [
+    8,
+    696,
+    108,
+    44
+   ]
+  },
+  {
+   "tap": "target 0",
+   "box": [
+    120,
+    696,
+    108,
+    44
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 126,
+      "bottom": 500,
+      "h": 374
+     },
+     "msg": {
+      "y": 538,
+      "bottom": 642,
+      "h": 104
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": " 👤 Luke Perez\n✕\nabout them",
+    "actions": [
+     "💬 Talk again (10 kcal)",
+     "🎁 Give food",
+     "🗣️ Ask for help",
+     "Actions…"
+    ],
+    "label": "person card open",
+    "ok": true
+   }
+  },
+  {
+   "shot": "cv-open-a-card"
+  },
+  {
+   "tap": "talk open",
+   "box": [
+    8,
+    696,
+    108,
+    44
+   ]
+  },
+  {
+   "convoWith": null
+  },
+  {
+   "step": 0,
+   "convo": {
+    "vid": "gen_rfqscph",
+    "name": "Luke",
+    "thread": "want",
+    "pendingQ": null,
+    "health": 65,
+    "build": []
+   }
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "dlg:subject",
+     "t": "\"Can I ask you something else?\"",
+     "dis": false
+    },
+    {
+     "cid": "leave",
+     "t": "\"Actually — never mind.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 1,
+   "replies": [
+    {
+     "cid": "silence",
+     "t": "\"...\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "dlg:subject",
+     "t": "\"Can I ask you something else?\"",
+     "dis": false
+    },
+    {
+     "cid": "leave",
+     "t": "\"Actually — never mind.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "reply dlg:subject",
+   "box": [
+    8,
+    648,
+    221,
+    44
+   ]
+  },
+  {
+   "step": 1,
+   "convo": {
+    "vid": "gen_rfqscph",
+    "name": "Luke",
+    "thread": "want",
+    "pendingQ": null,
+    "health": 65,
+    "build": []
+   }
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "alive:want:ask_favor",
+     "t": "\"Is there something you need? Really.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 1,
+   "replies": [
+    {
+     "cid": "ask:neighbors",
+     "t": "\"How are we with the neighbors, honestly?\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 2,
+   "replies": [
+    {
+     "cid": "ask:personal",
+     "t": "\"Tell me who you are, child. The whole of it.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 3,
+   "replies": [
+    {
+     "cid": "teach",
+     "t": "\"Can I show you something? It might help.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 4,
+   "replies": [
+    {
+     "cid": "skill_learn:steady_hands",
+     "t": "\"Teach me Steady Hands?\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 5,
+   "replies": [
+    {
+     "cid": "skill_teach:herbal_medicine",
+     "t": "\"I could show you Herbal Medicine.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 6,
+   "replies": [
+    {
+     "cid": "leave",
+     "t": "\"Actually — never mind.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 7,
+   "replies": [
+    {
+     "cid": "silence",
+     "t": "\"...\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "alive:want:ask_favor",
+     "t": "\"Is there something you need? Really.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "reply alive:want:ask_favor",
+   "box": [
+    8,
+    648,
+    221,
+    92
+   ]
+  },
+  {
+   "step": 2,
+   "convo": {
+    "vid": "gen_rfqscph",
+    "name": "Luke",
+    "thread": "want",
+    "pendingQ": null,
+    "health": 65,
+    "build": []
+   }
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "goon",
+     "t": "\"Take your time. I've got nowhere to be.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 1,
+   "replies": [
+    {
+     "cid": "dlg:subject",
+     "t": "\"Can I ask you something else?\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 2,
+   "replies": [
+    {
+     "cid": "leave",
+     "t": "\"I should go.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 3,
+   "replies": [
+    {
+     "cid": "silence",
+     "t": "\"...\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "goon",
+     "t": "\"Take your time. I've got nowhere to be.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 1,
+   "replies": [
+    {
+     "cid": "dlg:subject",
+     "t": "\"Can I ask you something else?\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "reply dlg:subject",
+   "box": [
+    8,
+    648,
+    221,
+    92
+   ]
+  },
+  {
+   "step": 3,
+   "convo": {
+    "vid": "gen_rfqscph",
+    "name": "Luke",
+    "thread": "want",
+    "pendingQ": null,
+    "health": 65,
+    "build": []
+   }
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "alive:want:ask_favor",
+     "t": "\"Is there something you need? Really.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 1,
+   "replies": [
+    {
+     "cid": "ask:others",
+     "t": "\"Who here surprised you lately?\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 2,
+   "replies": [
+    {
+     "cid": "ask:gossip",
+     "t": "\"What are people saying? I hear less than I used to.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 3,
+   "replies": [
+    {
+     "cid": "ask:spread_rumor",
+     "t": "\"Between you and me — have you heard about...?\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 4,
+   "replies": [
+    {
+     "cid": "invite_party",
+     "t": "\"Would you come with me? I'd feel better.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 5,
+   "replies": [
+    {
+     "cid": "menu:more",
+     "t": "More things to say (1/2)",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 6,
+   "replies": [
+    {
+     "cid": "leave",
+     "t": "\"I should go.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 7,
+   "replies": [
+    {
+     "cid": "silence",
+     "t": "\"...\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "alive:want:ask_favor",
+     "t": "\"Is there something you need? Really.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "reply alive:want:ask_favor",
+   "box": [
+    8,
+    648,
+    221,
+    92
+   ]
+  },
+  {
+   "step": 4,
+   "convo": {
+    "vid": "gen_rfqscph",
+    "name": "Luke",
+    "thread": "want",
+    "pendingQ": null,
+    "health": 65,
+    "build": []
+   }
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "goon",
+     "t": "\"Good question. What do YOU think?\"",
+     "dis": false
+    },
+    {
+     "cid": "dlg:subject",
+     "t": "\"Can I ask you something else?\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 1,
+   "replies": [
+    {
+     "cid": "leave",
+     "t": "\"I should go.\"",
+     "dis": false
+    },
+    {
+     "cid": "silence",
+     "t": "\"...\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "goon",
+     "t": "\"Good question. What do YOU think?\"",
+     "dis": false
+    },
+    {
+     "cid": "dlg:subject",
+     "t": "\"Can I ask you something else?\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "reply dlg:subject",
+   "box": [
+    8,
+    696,
+    221,
+    44
+   ]
+  },
+  {
+   "step": 5,
+   "convo": {
+    "vid": "gen_rfqscph",
+    "name": "Luke",
+    "thread": "want",
+    "pendingQ": null,
+    "health": 65,
+    "build": []
+   }
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "alive:want:ask_favor",
+     "t": "\"Is there something you need? Really.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 1,
+   "replies": [
+    {
+     "cid": "ask:others",
+     "t": "\"Who here surprised you lately?\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 2,
+   "replies": [
+    {
+     "cid": "ask:gossip",
+     "t": "\"What are people saying? I hear less than I used to.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 3,
+   "replies": [
+    {
+     "cid": "ask:spread_rumor",
+     "t": "\"Between you and me — have you heard about...?\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 4,
+   "replies": [
+    {
+     "cid": "invite_party",
+     "t": "\"Would you come with me? I'd feel better.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 5,
+   "replies": [
+    {
+     "cid": "menu:more",
+     "t": "More things to say (1/3)",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 6,
+   "replies": [
+    {
+     "cid": "leave",
+     "t": "\"I should go.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 7,
+   "replies": [
+    {
+     "cid": "silence",
+     "t": "\"...\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "alive:want:ask_favor",
+     "t": "\"Is there something you need? Really.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "reply alive:want:ask_favor",
+   "box": [
+    8,
+    648,
+    221,
+    92
+   ]
+  },
+  {
+   "step": 6,
+   "convo": {
+    "vid": "gen_rfqscph",
+    "name": "Luke",
+    "thread": "want",
+    "pendingQ": null,
+    "health": 65,
+    "build": []
+   }
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "goon",
+     "t": "\"Good question. What do YOU think?\"",
+     "dis": false
+    },
+    {
+     "cid": "dlg:subject",
+     "t": "\"Can I ask you something else?\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 1,
+   "replies": [
+    {
+     "cid": "leave",
+     "t": "\"I should go.\"",
+     "dis": false
+    },
+    {
+     "cid": "silence",
+     "t": "\"...\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "goon",
+     "t": "\"Good question. What do YOU think?\"",
+     "dis": false
+    },
+    {
+     "cid": "dlg:subject",
+     "t": "\"Can I ask you something else?\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "reply dlg:subject",
+   "box": [
+    8,
+    696,
+    221,
+    44
+   ]
+  },
+  {
+   "step": 7,
+   "convo": {
+    "vid": "gen_rfqscph",
+    "name": "Luke",
+    "thread": "want",
+    "pendingQ": null,
+    "health": 65,
+    "build": []
+   }
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "alive:want:ask_favor",
+     "t": "\"Is there something you need? Really.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 1,
+   "replies": [
+    {
+     "cid": "ask:others",
+     "t": "\"Who here surprised you lately?\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 2,
+   "replies": [
+    {
+     "cid": "ask:gossip",
+     "t": "\"What are people saying? I hear less than I used to.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 3,
+   "replies": [
+    {
+     "cid": "ask:spread_rumor",
+     "t": "\"Between you and me — have you heard about...?\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 4,
+   "replies": [
+    {
+     "cid": "invite_party",
+     "t": "\"Would you come with me? I'd feel better.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 5,
+   "replies": [
+    {
+     "cid": "menu:more",
+     "t": "More things to say (1/3)",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 6,
+   "replies": [
+    {
+     "cid": "leave",
+     "t": "\"I should go.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 7,
+   "replies": [
+    {
+     "cid": "silence",
+     "t": "\"...\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "More choices",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "tap": "More choices (survey)",
+   "box": [
+    8,
+    744,
+    221,
+    44
+   ]
+  },
+  {
+   "page": 0,
+   "replies": [
+    {
+     "cid": "alive:want:ask_favor",
+     "t": "\"Is there something you need? Really.\"",
+     "dis": false
+    }
+   ]
+  },
+  {
+   "tap": "reply alive:want:ask_favor",
+   "box": [
+    8,
+    648,
+    221,
+    92
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 108,
+      "bottom": 482,
+      "h": 374
+     },
+     "msg": {
+      "y": 502,
+      "bottom": 642,
+      "h": 140
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "💬 Luke Perez ▸\n✕\n\"We've covered this one. Ask me something else.\"",
+    "actions": [
+     "\"Take your time. I've got nowhere to be.",
+     "More choices · 1/4 →"
+    ],
+    "label": "open reply visible",
+    "ok": true
+   }
+  },
+  {
+   "shot": "cv-5-open-reply"
+  },
+  {
+   "openFound": false,
+   "openLabel": null
+  },
+  {
+   "touches": [
+    {
+     "trusted": true,
+     "t": "Continue"
+    },
+    {
+     "trusted": true,
+     "t": "Talk ↖"
+    },
+    {
+     "trusted": true,
+     "t": "↙ Luke"
+    },
+    {
+     "trusted": true,
+     "t": "💬 Talk (10 kcal)"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 3/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 4/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 3/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 4/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "\"Can I ask you something else?"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 3/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 4/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "\"Let me look at that wound.\" ("
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "\"I should go.\""
+    },
+    {
+     "trusted": true,
+     "t": "🎒 Pack"
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": "Eat"
+    },
+    {
+     "trusted": true,
+     "t": "Wear"
+    },
+    {
+     "trusted": true,
+     "t": "✕"
+    },
+    {
+     "trusted": true,
+     "t": "Talk ↖"
+    },
+    {
+     "trusted": true,
+     "t": "↙ Luke"
+    },
+    {
+     "trusted": true,
+     "t": "💬 Talk again (10 kcal)"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/2 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/2 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/2 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/2 →"
+    },
+    {
+     "trusted": true,
+     "t": "\"Can I ask you something else?"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 3/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 4/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 5/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 6/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 7/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 8/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 3/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 4/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 5/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 6/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 7/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 8/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "\"Is there something you need? "
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 3/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 4/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 3/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 4/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/4 →"
+    },
+    {
+     "trusted": true,
+     "t": "\"Can I ask you something else?"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 3/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 4/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 5/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 6/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 7/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 8/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 3/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 4/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 5/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 6/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 7/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 8/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "\"Is there something you need? "
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/2 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/2 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/2 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/2 →"
+    },
+    {
+     "trusted": true,
+     "t": "\"Can I ask you something else?"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 3/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 4/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 5/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 6/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 7/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 8/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 3/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 4/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 5/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 6/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 7/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 8/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "\"Is there something you need? "
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/2 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/2 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/2 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/2 →"
+    },
+    {
+     "trusted": true,
+     "t": "\"Can I ask you something else?"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 3/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 4/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 5/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 6/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 7/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 8/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 1/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 2/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 3/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 4/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 5/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 6/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 7/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "More choices · 8/8 →"
+    },
+    {
+     "trusted": true,
+     "t": "\"Is there something you need? "
+    }
+   ]
+  }
+ ],
+ "consoleErr": []
+}

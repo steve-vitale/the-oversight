@@ -240,7 +240,10 @@ async function main() {
   T.ok('both tributed villagers are off the roster', !((Game.state.village.roster || []).includes(vA)) && !((Game.state.village.roster || []).includes(vB)), 'vA ' + vA + ' vB ' + vB);
   T.ok('the scholar is still on the roster', (Game.state.village.roster || []).includes(scholarId), 'scholar ' + scholarId);
   T.ok('delivery is recorded on progState', Game.progState().ladderCapstone === 'military_tribute', 'capstone ' + Game.progState().ladderCapstone);
-  T.ok('delivery switches the sanctity hook on', Game.tableActive() === true, 'tableActive ' + Game.tableActive());
+  // Earned mercy (2026-11-16, on purpose): the hook needs the Table waiting.
+  Game.progState().tableWaiting = true;
+  T.ok('delivery switches the sanctity hook on (Table waiting)', Game.tableActive() === true, 'tableActive ' + Game.tableActive());
+  Game.progState().tableWaiting = false;
   dl = Game.ladderDeliverCapstone('trade_charter');
   T.ok('a second delivery of any kind is refused (irreversible)', dl.ok === false && dl.reason === 'delivered', JSON.stringify(dl));
   T.ok('the recorded capstone is unchanged by the refused delivery', Game.progState().ladderCapstone === 'military_tribute', 'capstone ' + Game.progState().ladderCapstone);
@@ -325,6 +328,12 @@ async function main() {
     G.state.nationalLive = true;
     const dl2 = G.ladderDeliverCapstone('trade_charter');
     T.ok('mercy: charter delivery succeeds in the posttable game', dl2.ok === true, JSON.stringify(dl2));
+    // DESIGN CHANGE ON PURPOSE (2026-11-16, earned mercy): delivery alone no
+    // longer opens the window; an early delivery froze the war for the rest
+    // of a run. The mercy holds once the Table is waiting (seat bar holds).
+    G.progState().tableWaiting = false;
+    T.ok('mercy: an early delivery (Table not waiting) opens NO mercy', G.tableActive() === false, 'tableActive ' + G.tableActive());
+    G.progState().tableWaiting = true;
     T.ok('mercy: tableActive is TRUE after delivery, before any sitting', G.tableActive() === true, 'tableActive ' + G.tableActive());
     const cnt = countFires(G);
     await quietLog(() => { for (let i = 0; i < 200; i++) G.monsterTurn(); });
@@ -344,6 +353,7 @@ async function main() {
     G.state.nationalLive = true;
     const dl2 = G.ladderDeliverCapstone('trade_charter');
     T.ok('mercy: charter delivery succeeds for the scaler check', dl2.ok === true, JSON.stringify(dl2));
+    G.progState().tableWaiting = true; // earned mercy: the Table is waiting
     G.tbfight = { fighters: [{ kind: 'monster', hp: 100, maxHp: 100, name: 'Congregation' }] };
     const refused = G.overtimeScaleFight('congregation');
     T.ok('mercy: overtimeScaleFight refuses under a delivered capstone', refused === false, 'scaled ' + refused);

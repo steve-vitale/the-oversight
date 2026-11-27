@@ -22,10 +22,16 @@ const T = K.reporter('blood-frenzy');
   // Record, per strike, the frenzy multiplier and whether it landed.
   const log = [];
   let pendingMult = null;
-  const realMult = BA.frenzyMult, realHit = BA.onStrikeHit, realMiss = BA.onStrikeMiss;
-  BA.frenzyMult = function (g) { pendingMult = realMult.call(BA, g); return pendingMult; };
-  BA.onStrikeHit = function (g, t) { log.push({ hit: true, m: pendingMult }); return realHit.call(BA, g, t); };
-  BA.onStrikeMiss = function (g) { log.push({ hit: false, m: pendingMult }); return realMiss.call(BA, g); };
+  // TRIGGER BUS (2026-11-14, design change on purpose): the frenzy count is
+  // no longer advanced by tbPlayerStrike calling BA.onStrikeHit/onStrikeMiss
+  // directly — the strike raises onStrike/onHit/onMiss on the bus
+  // (engine/triggers.js) and the build-around subscribes. The observation
+  // moves with it: same real strike path, same assertions, watched on the bus.
+  const Bus = globalThis.Scattering.triggers;
+  const realMult = BA.frenzyMult;
+  BA.frenzyMult = function (g, who) { pendingMult = realMult.call(BA, g, who); return pendingMult; };
+  Bus.on('onHit', (g, ctx) => { if (ctx.strike && ctx.actorIsPlayer) log.push({ hit: true, m: pendingMult }); });
+  Bus.on('onMiss', (g, ctx) => { if (ctx.actorIsPlayer) log.push({ hit: false, m: pendingMult }); });
   const says = K.captureSays(Game);
 
   for (let i = 0; i < 40 && log.length < 12; i++) {
@@ -36,7 +42,7 @@ const T = K.reporter('blood-frenzy');
     try { Game.tbPlayerStrike(mf.key); } catch (e) { console.log('strike error', e.message); }
   }
   says.restore();
-  BA.frenzyMult = realMult; BA.onStrikeHit = realHit; BA.onStrikeMiss = realMiss;
+  BA.frenzyMult = realMult;
 
   // Expected: within a run of consecutive hits, multipliers go 1,1,2,1,1,2…
   let run = 0, bad = [];

@@ -6,6 +6,7 @@
 //   - convoDawnPriorities(vid) -> {kind, drive, preferred[]} or null (dawn commitment + top drive)
 //   - convoFavorNeedGate(kind, vid, opts) -> {metric, op, gate, temper, baseGate, delta} or null
 //   - convoFavorNeedPresent(kind, vid, opts) -> bool (shared gate; selection and liveness agree)
+//   - convoFavorAskable(kind) -> bool: only favours with a playable joint activity are asked
 //   - convoWantOpener(vid, want) -> provisional {line, thread, question}
 //   - convoAcceptWantQuestion(vid, opener) -> accept only the spoken question
 //   - convoWantStaleOpener(vid, want) -> reframe line when all fresh variants are ledger-blocked
@@ -2092,7 +2093,11 @@
       } catch (e) {}
       let need = null;
       const readings = this.convoFavorNeedReadings(vid);
-      const present = (kind) => this.convoFavorNeedPresent(kind, vid, { readings });
+      // NO FAVOR IS ASKED THAT CANNOT BE DONE (release scope 2026-11-14): a
+      // need whose favor has no playable action is not voiced as a request.
+      // Shared snare repair and the watch handover have no action yet, so
+      // nobody asks for them; the next real need speaks instead.
+      const present = (kind) => this.convoFavorAskable(kind) && this.convoFavorNeedPresent(kind, vid, { readings });
       const annotate = (base, kind) => {
         const spec = this.convoFavorNeedGate(kind, vid) || {};
         const out = Object.assign({}, base, {
@@ -2149,10 +2154,26 @@
           const chars = this.data.villagers || [];
           const ch = chars.find(x => x.id === vid);
           const occ = ch && ch.occupationId;
-          if (occ === 'hunting_guide' && (day % 3 === 0)) need = { kind: 'snare_mend', urgency: 2 };
-        } catch (e) {}
+          if (occ === 'hunting_guide' && (day % 3 === 0) && this.convoFavorAskable('snare_mend')) need = { kind: 'snare_mend', urgency: 2 };
+        } catch (e) { console.warn('[favor] occupation need', e); }
       }
       return need;
+    },
+
+    // convoFavorAskable(kind): can a request of this kind be kept by a real
+    // action today? The food and care favors use the pack and tendVillager;
+    // the creek trip, the joint forage and the night by the fire each have
+    // their own module (favor-water.js, favor-forage.js, favor-company.js).
+    // snare_mend and watch_shift have authored requests and no activity:
+    // they are not askable until one is built (then add them here). Old
+    // saves that already hold such a request keep the no-penalty close
+    // (convoFavorAction `unsupported`).
+    convoFavorAskable(kind) {
+      if (kind === 'food_share' || kind === 'heal_help' || kind === 'sick_help') return true;
+      if (kind === 'water_haul') return typeof this.waterFavorAction === 'function';
+      if (kind === 'forage_help') return typeof this.forageFavorAction === 'function';
+      if (kind === 'stay_close') return typeof this.companyFavorAction === 'function';
+      return false;
     },
 
     // convoFavorHash: per-instance variation key. Hashes (stablePersonKey,

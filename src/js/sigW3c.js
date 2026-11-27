@@ -352,6 +352,12 @@
     if (!f) return;
     m.adCount = (m.adCount || 0) + 1;
     var skey = 'ad_sponsor_' + m.adCount;
+    // Different ad-break hosts have independent counters. A corpse still owns
+    // its key: reusing it makes the later living sponsor impossible to target.
+    while (f.fighters.some(function (fighter) { return fighter.key === skey; })) {
+      m.adCount += 1;
+      skey = 'ad_sponsor_' + m.adCount;
+    }
     m.adSponsorKey = skey;
     m.adSponsorSlain = false;
     try {

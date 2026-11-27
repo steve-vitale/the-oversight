@@ -24,7 +24,7 @@ global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(f
 global.window = global;
 const LOAD_ORDER = ['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
  'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
- 'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js', 'src/js/convo-mood.js',
+ 'src/js/text.js', 'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js', 'src/js/convo-mood.js',
  'src/js/convoTopics.js', 'src/js/convo-wants.js', 'src/js/convo-dialogue.js', 'src/js/convo-beats.js',
  'src/js/convo-scene.js', 'src/js/examine.js', 'src/js/equipment.js', 'src/js/journal.js', 'src/js/party.js',
  'src/js/party-formal.js', 'src/js/truth.js', 'src/js/contests.js', 'src/js/contestEngine.js',
@@ -116,7 +116,7 @@ const trustOf = (vid) => ((Game.state.village.trust || {})[vid] === undefined ? 
   Game.endConvo(vid, 'left');
 
   // ---- syntax sanity on edited files ----
-  for (const f of ['src/js/conversation.js', 'src/js/convo-dialogue.js', 'src/js/game.js', 'src/js/abilityActions.js']) {
+  for (const f of ['src/js/conversation.js', 'src/js/convo-dialogue.js', 'src/js/text.js', 'src/js/game.js', 'src/js/abilityActions.js']) {
     try { new (require('vm').Script)(fs.readFileSync(path.join(ROOT, f), 'utf8')); }
     catch (e) { check(`syntax ${f}`, false, String(e).slice(0, 100)); }
   }

@@ -64,7 +64,7 @@ Math.random = rng;
 // DOM-only: app.js, sprites.js, tile-scenes.js, move-anim.js, drama.js
 global.window = global; // equipment.js needs window at load; deleted after eval
 const LIST = ['engine/state.js', 'engine/modifiers.js', 'engine/calories.js', 'engine/day.js',
-  'engine/forage.js', 'engine/combat.js', 'game.js', 'encounters.js', 'conversation.js',
+  'engine/forage.js', 'engine/combat.js', 'text.js', 'game.js', 'encounters.js', 'conversation.js',
   'convo-mood.js', 'convoTopics.js', 'convo-wants.js', 'convo-dialogue.js', 'convo-beats.js',
   'convo-scene.js', 'examine.js', 'equipment.js', 'journal.js', 'party.js', 'party-formal.js',
   'truth.js', 'contests.js', 'broadcast.js', 'contestEngine.js', 'alienPlayers.js', 'storage.js',
@@ -664,6 +664,20 @@ sec('HONESTY H5b — the cheer perversity is fixed (hopeless now flee)');
   // A beast far above the villager's weight: wave-appropriate killer.
   const beasts = (Game.data.monsters || []).filter(m => (m.wave || 1) >= 2);
   const beast = beasts[0];
+  // UNARMED (2026-11-15): keepsakes now compete with gear in
+  // choosePersonalFive (a good weapon beats a flat keepsake lock), so the
+  // seed's first villager now carries a machete and simply WINS this fight.
+  // The proof is about hopeless fights, so make it hopeless on purpose:
+  // the villager fights bare-handed (weapons set aside from their pack and
+  // hands — fieldFight re-equips from the pack — and restored after), and
+  // the no-cheer arm must flee too (setup proof below).
+  const _vp = (Game.data.villagers || []).find(x => x.id === pid) ||
+    (Game.data.background_survivors || []).find(x => x.id === pid) || {};
+  const _eqSave = _vp.equipped ? JSON.parse(JSON.stringify(_vp.equipped)) : null;
+  const _itemsSave = Array.isArray(_vp.items) ? _vp.items.slice() : null;
+  const _isWeapon = (it) => { const id = (it && (it.itemId || it.id)) || it; const d = (Game.data.items || []).find(x => x.id === id); return !!(d && d.weapon); };
+  if (_itemsSave) _vp.items = _vp.items.filter(it => !_isWeapon(it));
+  if (_vp.equipped) { delete _vp.equipped.melee; delete _vp.equipped.ranged; delete _vp.equipped.weapon; }
   let fleeNoCheer = 0, fleeCheer = 0, dieCheer = 0;
   const T = 12;
   for (let t = 0; t < T; t++) {
@@ -684,7 +698,10 @@ sec('HONESTY H5b — the cheer perversity is fixed (hopeless now flee)');
       }
     }
   }
+  if (_eqSave) _vp.equipped = _eqSave;
+  if (_itemsSave) _vp.items = _itemsSave;
   console.log(`  hopeless fight vs ${beast.id}: no-cheer flee ${fleeNoCheer}/${T}, cheer flee ${fleeCheer}/${T}, cheer death ${dieCheer}/${T}`);
+  ok('H5b setup: the fight is hopeless (the uncheered villager flees)', fleeNoCheer > 0, `fleeNoCheer=${fleeNoCheer}`);
   ok('H5b hopeless villagers flee (not die) even at max cheer bravery', dieCheer === 0 && fleeCheer > 0,
     `dieCheer=${dieCheer} fleeCheer=${fleeCheer}`);
   // And the courage-honesty line fires when a cheered villager does die.

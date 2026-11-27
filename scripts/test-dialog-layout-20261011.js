@@ -143,8 +143,10 @@ const has = (block, prop, valRe) => {
 
 // --- 8. the three regions are never display:none-toggled by content ---
 {
+  // DESIGN CHANGE ON PURPOSE (2026-11-19): the narration div now carries
+  // role="log" aria-live for screen readers; still always rendered.
   ok('narration region div always rendered in expedition screen',
-    /<div class="ord-narration">/.test(APP));
+    /<div class="ord-narration"[^>]*>/.test(APP));
 }
 
 console.log(`\nlayout-stability: ${pass} passed, ${fail} failed`);

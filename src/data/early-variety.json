@@ -1,0 +1,130 @@
+{
+  "_comment": "Early-game variety (Steve 2026-11-15: 'Early survival should be easier, but due to difficulty of the game we need to keep the early game from feeling boring and repetitive. Random people and random locations should help this.'). Read by src/js/wayfarers.js (people on the road) and src/js/landmarks.js (seeded places on the map). The event calendar's windows live on the events themselves in events.json. Every roll is drawn from the run's world seed, so one shareable seed is one world, one road and one calendar.",
+  "_schema": "early-variety/1",
+  "wayfarers": {
+    "firstDay": [2, 4],
+    "gapDays": [3, 5],
+    "lateAfterDay": 40,
+    "lateGapDays": [8, 13],
+    "archetypes": [
+      {
+        "id": "hungry_stranger",
+        "label": "a hungry stranger",
+        "weight": 3, "minDay": 2, "stay": 2, "joinable": 1,
+        "arrive": [
+          "{name} comes up the path slowly, the way people walk when they have stopped expecting anything. Thin. Before all this: {occ}. Carrying nothing.",
+          "Someone is sitting at the edge of the firelight when the watch turns round: {name} ({occ}, before all this), too tired to be afraid of you."
+        ],
+        "meal": 300,
+        "mealNews": 1,
+        "turnAwayTrust": -2
+      },
+      {
+        "id": "refugee_pair",
+        "label": "two refugees",
+        "weight": 2, "minDay": 5, "stay": 2, "joinable": 2,
+        "arrive": [
+          "{name} and {name2} walk in together, holding each other up. \"Our place burned. We walked three days on what was in our pockets.\""
+        ],
+        "meal": 500,
+        "mealNews": 1,
+        "turnAwayTrust": -3
+      },
+      {
+        "id": "wounded_hunter",
+        "label": "a wounded hunter",
+        "weight": 2, "minDay": 4, "stay": 2, "joinable": 1,
+        "arrive": [
+          "{name} limps out of the trees with a spear for a crutch and a torn calf wrapped in a shirt. \"Something took a bite. I took worse from it.\""
+        ],
+        "tendKcal": 250,
+        "tendNews": "lair",
+        "turnAwayTrust": -2
+      },
+      {
+        "id": "pack_trader",
+        "label": "a pack trader",
+        "weight": 3, "minDay": 3, "stay": 1, "joinable": 0,
+        "arrive": [
+          "{name} sets down a frame pack taller than they are. \"Not a cart, not a caravan. Just me and what I can carry. Want to see?\""
+        ],
+        "offers": [
+          { "id": "hatchet", "give": 450, "item": "hatchet", "line": "a hatchet with a new handle" },
+          { "id": "fishing_line", "give": 300, "item": "fishing_line", "line": "a coil of fishing line and three hooks" },
+          { "id": "snare_wire", "give": 250, "item": "snare_wire", "line": "a spool of snare wire" },
+          { "id": "field_dressing_kit", "give": 400, "item": "field_dressing_kit", "line": "a field dressing kit, still sealed" },
+          { "id": "dried_meat", "giveWood": 8, "food": 600, "line": "a sack of dried meat for eight logs" }
+        ]
+      },
+      {
+        "id": "smooth_talker",
+        "label": "a smooth talker",
+        "weight": 2, "minDay": 6, "stay": 1, "joinable": 0,
+        "arrive": [
+          "{name} has a laugh that fills the clearing and a story for everyone. \"Just one night by your fire, friends. I'll be gone at first light, and I'll tell the whole valley how kind you were.\""
+        ],
+        "stealChance": 0.6,
+        "steal": [400, 800],
+        "honestGift": 300,
+        "sendOffKcal": 150,
+        "tell": "{teller} watches {name}'s hands more than {name}'s face. \"That one's lying about something,\" {teller} says quietly."
+      },
+      {
+        "id": "news_runner",
+        "label": "a runner with news",
+        "weight": 2, "minDay": 3, "stay": 1, "joinable": 0,
+        "arrive": [
+          "{name} arrives at a jog and doesn't sit until someone hands over water. \"From {village}. I carry word between fires. Feed me and I'll tell you what's out there.\""
+        ],
+        "meal": 200,
+        "mealNews": 2
+      }
+    ]
+  },
+  "landmarks": {
+    "count": [4, 5],
+    "minDist": 2,
+    "maxDist": 4,
+    "lairMinDist": 3,
+    "kinds": [
+      {
+        "id": "lair", "always": true, "glyph": "🦴", "name": "a den",
+        "found": "The ground is churned and the brush is flattened in a wide ring. Bones, picked clean, under a lip of rock. Something big sleeps in there — you can hear it breathing.",
+        "guardianWaves": [1, 2],
+        "hoard": { "food": 900, "items": ["hatchet", "binoculars"], "materials": { "hide": 2, "stone": 4 } },
+        "hoardText": "Behind where it slept: what it dragged home. Packs from people who didn't make it, a hatchet, a pair of binoculars, and meat it had cached against the cold."
+      },
+      {
+        "id": "wreck", "glyph": "🚙", "name": "a wreck",
+        "found": "A car on its roof in the brush, doors rusted open, the seats long since taken by mice. The trunk is still shut.",
+        "reward": { "items": ["crowbar"], "materials": { "stone": 3, "fiber": 4 } },
+        "rewardText": "You lever the trunk. A crowbar in a tool roll, a coil of seatbelt webbing you can cut into cord, and the jack-stand rocks somebody used for ballast."
+      },
+      {
+        "id": "cache", "glyph": "📦", "name": "a buried cache",
+        "found": "A cairn of three flat stones, too neat to be natural, and a scratched arrow pointing down.",
+        "reward": { "food": 1200, "items": ["snare_wire"] },
+        "rewardText": "Under the stones: a sealed bucket. Someone planned to come back. Dried beans, jerky in wax paper, and a spool of snare wire."
+      },
+      {
+        "id": "spring", "glyph": "⛲", "name": "a hidden spring",
+        "found": "Water you can hear before you see it: a spring coming out of the hillside into a stone basin, clear to the bottom. Every animal for a mile knows this place.",
+        "spring": { "stock": 3 },
+        "rewardText": "You clear the basin and mark the path. The animals still come — and now you know where they drink. (This ground forages richer from now on.)"
+      },
+      {
+        "id": "hermit", "glyph": "🛖", "name": "a hermit's hut",
+        "found": "A hut of lashed poles and tarp, a smoke-hole, a garden fenced against rabbits. Someone lives out here alone, on purpose.",
+        "meal": 200,
+        "talkText": "{name} takes your food, and gives you their map in exchange: three scratches on a board, and what each one is.",
+        "inviteYes": "{name} looks at the garden a long while. \"It gets lonely, being right about people.\" They come.",
+        "inviteNo": "{name} shakes their head. \"I left one of those. I'm not walking into another.\" No hard feelings — the door here stays open."
+      },
+      {
+        "id": "watchtower", "glyph": "🗼", "name": "an old fire tower",
+        "found": "A steel fire-lookout tower, a third of its stairs gone, still standing over the trees.",
+        "rewardText": "The climb is ugly and the view is worth it. You sketch everything around you before the wind drives you down."
+      }
+    ]
+  }
+}

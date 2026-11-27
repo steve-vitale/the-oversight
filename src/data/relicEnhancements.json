@@ -332,11 +332,11 @@
    "playstyle": "solitary"
   },
   "description": "Smells like leaf litter and rain. The forest keeps mistaking you for itself.",
-  "systemCommentary": "Olfactory camouflage deployed. Monster detection -8%. You smell like a Tuesday in the woods. This is a compliment.",
+  "systemCommentary": "Olfactory camouflage deployed. Monsters hear you 8% less. You smell like a Tuesday in the woods. This is a compliment.",
   "effect": {
-   "op": "add",
-   "target": "monster.detect_chance",
-   "value": -0.08
+   "op": "multiply",
+   "target": "monster.hear_mult",
+   "value": 0.92
   }
  },
  {
@@ -636,41 +636,112 @@
    "value": 0.05
   }
  },
- {
-  "id": "blood_bonded",
-  "name": "Blood-Bonded",
-  "class": "weapon",
-  "description": "The weapon has tasted enough blood to learn your style. On critical hits, it echoes your most-used combat ability (free, once per fight).",
+{
+  "id": "evo_steady",
+  "name": "Second Nature: Steady",
+  "class": "keepsake_evolution",
+  "description": "You no longer have to reach for it. Steady twice a fight, and it costs you nothing.",
+  "systemCommentary": "UNIT NO LONGER REQUIRES THE OBJECT TO PERFORM THE BEHAVIOR. UNIT KEEPS THE OBJECT ANYWAY. NOTED.",
   "effect": {
     "op": "grant",
-    "target": "abilityHook",
-    "value": "blood_bonded_trigger"
-  },
-  "systemCommentary": "THE WEAPON REMEMBERS. IT HAS OPINIONS NOW. WE FIND THIS DELIGHTFUL AND SLIGHTLY CONCERNING."
+    "target": "keepsake.action_evolved",
+    "value": "steady"
+  }
 },
- {
-  "id": "path_attuned",
-  "name": "Path-Attuned",
-  "class": "tool",
-  "description": "The item resonates with your dominant path. Abilities of that path cost 15% less kcal.",
+{
+  "id": "evo_hold",
+  "name": "Second Nature: Hold",
+  "class": "keepsake_evolution",
+  "description": "The way home is in your feet now. Hold twice a fight, and it costs you nothing.",
+  "systemCommentary": "UNIT CANNOT BE RELOCATED. WE TRIED. TWICE.",
   "effect": {
-    "op": "multiply",
-    "target": "ability.kcal_cost",
-    "value": 0.85,
-    "condition": "path:attuned"
-  },
-  "systemCommentary": "RESONANCE DETECTED. THE ITEM HUMS IN YOUR PATH'S KEY. EFFICIENT. MUSICAL. WE APPROVE."
+    "op": "grant",
+    "target": "keepsake.action_evolved",
+    "value": "hold"
+  }
 },
- {
-  "id": "veterans_edge",
-  "name": "Veteran's Edge",
-  "class": "weapon",
-  "description": "Fifty kills with this weapon. It knows the work. Your build-around abilities charge 25% faster.",
+{
+  "id": "evo_lucky_break",
+  "name": "Second Nature: Lucky Break",
+  "class": "keepsake_evolution",
+  "description": "Luck you have earned the habit of. Lucky Break twice a fight, and it costs you nothing.",
+  "systemCommentary": "PROBABILITY IS NOT SUPPOSED TO HAVE FAVORITES. WE ARE LOOKING INTO IT.",
   "effect": {
-    "op": "multiply",
-    "target": "buildaround.charge_rate",
-    "value": 1.25
-  },
-  "systemCommentary": "FIFTY. THE WEAPON COUNTS. IT IS PROUD. IT SHOULD BE."
+    "op": "grant",
+    "target": "keepsake.action_evolved",
+    "value": "lucky_break"
+  }
+},
+{
+  "id": "evo_pass_the_cup",
+  "name": "Second Nature: Pass the Cup",
+  "class": "keepsake_evolution",
+  "description": "There is always enough for one more. Pass the Cup twice a fight, and it costs you nothing.",
+  "systemCommentary": "THE CUP IS EMPTY. THE EFFECT PERSISTS. WE HAVE STOPPED ASKING.",
+  "effect": {
+    "op": "grant",
+    "target": "keepsake.action_evolved",
+    "value": "pass_the_cup"
+  }
+},
+{
+  "id": "evo_patch",
+  "name": "Second Nature: Patch",
+  "class": "keepsake_evolution",
+  "description": "Your hands know the work before you do. Patch twice a fight, and it costs you nothing.",
+  "systemCommentary": "REPAIR LATENCY: NEGLIGIBLE. THE HANDS ARE FASTER THAN THE DECISION.",
+  "effect": {
+    "op": "grant",
+    "target": "keepsake.action_evolved",
+    "value": "patch"
+  }
+},
+{
+  "id": "evo_call_it",
+  "name": "Second Nature: Call It",
+  "class": "keepsake_evolution",
+  "description": "They listen for you now. Call It twice a fight, and it costs you nothing.",
+  "systemCommentary": "ONE VOICE. MANY UNITS RECALIBRATED. EFFICIENT. UNSETTLING.",
+  "effect": {
+    "op": "grant",
+    "target": "keepsake.action_evolved",
+    "value": "call_it"
+  }
+},
+{
+  "id": "evo_find_the_gap",
+  "name": "Second Nature: Find the Gap",
+  "class": "keepsake_evolution",
+  "description": "You see the way through before you look. Find the Gap twice a fight, and it costs you nothing.",
+  "systemCommentary": "UNIT WAS THERE. UNIT IS NOT THERE. WE HAVE THE FOOTAGE AND STILL DO NOT KNOW HOW.",
+  "effect": {
+    "op": "grant",
+    "target": "keepsake.action_evolved",
+    "value": "find_the_gap"
+  }
+},
+{
+  "id": "evo_stand_in",
+  "name": "Second Nature: Stand In",
+  "class": "keepsake_evolution",
+  "description": "You stand where they would have fallen. Stand In twice a fight, and it costs you nothing.",
+  "systemCommentary": "UNIT VOLUNTEERS FOR DAMAGE ASSIGNED TO OTHERS. THIS IS NOT IN THE MODEL.",
+  "effect": {
+    "op": "grant",
+    "target": "keepsake.action_evolved",
+    "value": "stand_in"
+  }
+},
+{
+  "id": "evo_come_for_you",
+  "name": "Second Nature: Come For You",
+  "class": "keepsake_evolution",
+  "description": "You said you would come. Come For You twice a fight, and it costs you nothing.",
+  "systemCommentary": "A PROMISE IS NOT A MOVEMENT ABILITY. AND YET.",
+  "effect": {
+    "op": "grant",
+    "target": "keepsake.action_evolved",
+    "value": "come_for_you"
+  }
 }
 ]

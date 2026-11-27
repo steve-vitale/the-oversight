@@ -37,7 +37,7 @@ global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(f
 global.window = global;
 const ORDER = ['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
   'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
-  'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js', 'src/js/convo-mood.js',
+  'src/js/text.js', 'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js', 'src/js/convo-mood.js',
   'src/js/convoTopics.js', 'src/js/convo-wants.js', 'src/js/convo-dialogue.js', 'src/js/convo-beats.js',
   'src/js/convo-scene.js', 'src/js/examine.js', 'src/js/equipment.js', 'src/js/journal.js',
   'src/js/party.js', 'src/js/party-formal.js', 'src/js/truth.js', 'src/js/contests.js',
@@ -138,16 +138,18 @@ ok('S4 take-back sting applied as promised', trustOf() <= sTrust - 5, `trust ${s
 // ---------- HONESTY: "Take 5" at near-full pack ----------
 freshGame();
 Game.stashState().materials.branch = 10;
-// fill pack to 19.9/20 kg with a heavy stone
-Game.state.scholar.inventory = [{ material: 'stone', name: 'Stone', units: 66, kg: 0.3 }]; // 19.8kg
+// Measure this actual person's capacity and water; generated bodies differ.
+const branchKg=Game.data.items.find(i=>i.id==='branch').kg;
+const dryCapacity=Game.carryCapacity()-Game.waterWeight();
+Game.state.scholar.inventory = [{ material: 'stone', name: 'Prepared ballast', units: 1, kg: dryCapacity-branchKg/2 }];
 const before = Game.stashState().materials.branch;
 Game.takeMaterial('branch', 5);
 const after = Game.stashState().materials.branch;
 const taken = before - after;
 const said = (Game.log || []).slice(-3).join(' | ');
 ok('H1 partial take weighs honestly', taken === 0 && /Too heavy/.test(said), `took=${taken} said=${said.slice(-80)}`);
-// lighten a little: waterWeight()=2, so 56 stones (16.8kg) leaves room for exactly 2 branches
-Game.state.scholar.inventory = [{ material: 'stone', name: 'Stone', units: 56, kg: 0.3 }]; // 16.8+2=18.8kg
+// Leave room for exactly two actual branches, with half a unit margin.
+Game.state.scholar.inventory = [{ material: 'stone', name: 'Prepared ballast', units: 1, kg: dryCapacity-branchKg*2.5 }];
 Game.takeMaterial('branch', 5);
 const taken2 = after - Game.stashState().materials.branch;
 const said2 = (Game.log || []).slice(-3).join(' | ');

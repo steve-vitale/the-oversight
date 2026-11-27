@@ -1168,7 +1168,7 @@
       const st = this.partyFormalState();
       const role = st.partyRoles[vid];
       if (role && PARTY_ROLES[role]) {
-        html += ` <span class="small" style="opacity:.7">${PARTY_ROLES[role].icon} ${PARTY_ROLES[role].name}</span>`;
+        html += ` <span class="small" style="opacity:.8">${PARTY_ROLES[role].icon} ${PARTY_ROLES[role].name}</span>`;
       }
       if (this.inParty && this.inParty(vid) && st.partyName) {
         html += ` <span class="small" style="opacity:.5">${st.partyName}</span>`;

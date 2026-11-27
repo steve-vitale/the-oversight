@@ -106,6 +106,9 @@ const busCalls = [];
 let dlCalls = 0;
 let padSide = 'right', refreshes = 0;
 const fakeGame = {
+  // openSettings shows the run seed since 79886f9d5 (shareable run seeds).
+  // No run is staged in this fake, so the seed row stays hidden.
+  worldSeedString: () => '',
   dpadSide: () => padSide,
   setDpadSide: side => { padSide = side; },
   audio: {

@@ -1,6 +1,6 @@
 // @ontology
 // system: villager-brain
-// description: One dawn scoring entry for Haven villagers — candidates feed, one pass picks, a log explains every pick. Phase-1 coherence only; IAUS product-of-curves arithmetic stays deferred pending Steve review.
+// description: The villager's one decision core. Every feeder (needs, goals, win plan, standing assignment, duty ads, expedition, bonds) offers candidates; each is scored as base weight x a compensated product of 0..1 curves (personality, trust, believed danger, believed village need, body, kit, origin, plus the feeder's own); a standing pursuit earns a commitment bonus across days; the pick is a deterministic weighted draw among the top three distinct activities. Also the villager's spatial sense (own place memory) and the on-grid intent that acts the commitment out.
 // provides:
 //   - vbrainScorePick(vid, cands, opts)
 //   - vbrainLogGate(vid, kind, gateId, detail)
@@ -10,14 +10,26 @@
 //   - vbrainMarkPerception(vid, reason)
 //   - vbrainShouldRefresh(vid, opts)
 //   - vbrainLastLog(vid)
-//   - vbrainLogs()
+//   - vbrainLogs(live)
+//   - vbrainSpatialTarget(vid, purpose, hx, hy, reach)
+//   - vbrainNotePlace(vid, x, y, patch)
+//   - vbrainTellPlace(fromVid, toVid)
+//   - vbrainForageYield(vid, away, roll)
+//   - vbrainExpeditionQuarry(vid, pool, roll)
+//   - vbrainGridIntent(vid)
 //   - vbrainExecuteDepart(vid, hx, hy, announce)
 //   - vbrainOwnsDawn()
 //   - dutyFeedCands(vid)
 //   - assignFeedCand(vid)
 // rules:
 //   - vbrain_one_dawn_entry: every dawn lead pick (gate or lottery) is recorded through this module so one log explains the choice (code: vbrainScorePick, vbrainLogGate)
-//   - vbrain_legacy_weights: phase 1 keeps existing additive candidate weights and the weighted lottery; it does NOT ship the product-of-curves formula from VILLAGER-BRAIN.md (code: vbrainScorePick)
+//   - vbrain_utility_score: a candidate's score is its base weight times a compensated product of curves; a failed gate (able, garden keeper, a feeder's vbrainGate) scores zero; every curve is logged with its raw input (code: vbrainScorePick)
+//   - vbrain_top3_deterministic: the pick is a weighted draw among the top three distinct activities scoring at least 34% of the best, rolled from a hash of villager, day and a per-villager sequence — never Math.random; opts.rng is a test probe only (code: vbrainScorePick)
+//   - vbrain_pursuit_commitment: what a villager chose yesterday scores 15% higher today while it is still offered; the pursuit survives a day's gate interruption and lapses after three days unchosen (code: vbrainScorePick)
+//   - vbrain_assignment_binding: a standing assignment's weight keeps every other candidate under the 34% band, so the player's order stays the day's pick (code: assignFeedCand, vbrainScorePick)
+//   - vbrain_own_places: outdoor targets, away-forage yield and expedition quarry read only the villager's own place memory (walked, told, origin-seeded) and own sightings; unknown ground is a scored exploration choice (code: vbrainSpatialTarget, vbrainForageYield, vbrainExpeditionQuarry)
+//   - vbrain_no_codex_no_roster_scan: known prey is the village animal ledger or game the villager saw; a teach ad needs a present person the teacher has not yet taught — never the scholar's Codex or other heads (code: dutyFeedCands)
+//   - vbrain_grid_acts_commitment: on the watched grid a calm villager walks to and stays at the dawn commitment's work; it is movement and narration only, pays no energy/work/social, and the needs ladder still interrupts (code: vbrainGridIntent)
 //   - vbrain_feeders_not_deciders: goals bias, win-plan stage intents, EXPEDITION, bond/link social ads, and duty ads from believed needs feed candidates here; agency chance-rolls and win-plan re-decides stop owning the day when this module is loaded (code: vbrainFeedExtras, vbrainExecuteDepart)
 //   - vbrain_bond_candidates: PROPOSE_BOND / RAISE_LINK from bondFeedCands enter the dawn extras list so the initiator's scorer weighs them; warmth gate and npcInviteDecision stay in bond-initiation (code: vbrainFeedExtras, VILLAGER-BRAIN Phase 4)
 //   - vbrain_duty_candidates: unassigned villagers get DUTY ads from believed village needs (objResourceBelief → forage/cook/water) and combat/social/explore opportunity (heard danger → patrol, known prey/pantry → hunt, teachable knowledge → teach, unmapped haven ring → scout); player/convo assignTask stays a binding commitment — assigned people get no competing duty ads (code: dutyFeedCands, vbrainFeedExtras, VILLAGER-BRAIN Phase 6)
@@ -31,7 +43,7 @@
 //   - vbrain_chain_safe: missing feeders fail silent; agency falls back to the old chance roll only when vbrainOwnsDawn is absent (code: vbrainFeedExtras)
 // consumes:
 //   - npcRangeProfile, npcMaxDist, agencyState (villager-agency.js)
-//   - winPlanOf, winPlanHavenTick (win-plan.js) — optional feeders
+//   - winPlanFeedCands, winPlanGearUpNow, winPlanLaunchParty (win-plan.js) — the win feeder and its acts
 //   - vgoalBiasCands (villager-goals.js) — called by objPick before this scorer
 //   - bondFeedCands (bond-initiation.js) — optional PROPOSE_BOND / RAISE_LINK ads
 //   - objResourceBelief (villager-objectives.js) — believed pantry/cistern for duty ads
@@ -42,9 +54,9 @@
  *
  * Steve (2026-11-06): "Make sure all our intelligence systems are coherent
  * and in one spot. These aren't separate systems but building one villager
- * brain..." docs/VILLAGER-BRAIN.md is the contract. Its product-of-curves
- * scoring formula is marked for review — this module implements coherence
- * (one dawn entry + explanatory log + feeder demotion), not that arithmetic.
+ * brain..." docs/VILLAGER-BRAIN.md is the contract. Since 2026-11-14 this
+ * module is the decision core itself: product-of-curves utility, a
+ * commitment bonus on the standing pursuit, a deterministic top-3 draw.
  *
  * Phase 1 closes seams 1, 2, and 10 for the dawn:
  *   - objPick early returns and the lottery both log through here;
@@ -100,6 +112,16 @@
   function pushLog(self, entry) {
     var br = ensure(self);
     if (!br) return entry;
+    // The per-candidate scoring detail is ~90% of an entry (400 entries
+    // reached ~3 MB of a ~4 MB state by day 60, against a ~5 MB browser
+    // save quota). Nothing in the game reads it: keep it on the live entry
+    // for in-run readers, but non-enumerable, so saves and state hashes
+    // skip it. A reloaded log keeps every field the game acts on.
+    if (entry && entry.candidates !== undefined) {
+      var cands = entry.candidates;
+      delete entry.candidates;
+      Object.defineProperty(entry, 'candidates', { value: cands, enumerable: false, writable: true, configurable: true });
+    }
     br.logs.push(entry);
     if (br.logs.length > LOG_CAP) br.logs.splice(0, br.logs.length - LOG_CAP);
     return entry;
@@ -124,78 +146,8 @@
     } catch (e) {}
     return { armed: !!(weaponB > 0 || carriesWeapon), armored: armorP > 0 };
   }
-  // PROFILEGATE4 env gate (sim-profilegate-b, findings #2638/#2605):
-  // the scoped profile-gate relaxation is OFF unless the process env
-  // carries PROFILEGATE4=1 (node sims only; in the browser process
-  // is undefined, so the lever is off). Scoped: the gate opens only
-  // for a holder whose plan targets wave 4+ (plan.needWave >= 4) —
-  // see profilegate4OpenFor below. Do NOT confuse with PROFILEGATE=1
-  // (the unscoped parent lever, reverted NO-GO on B3).
-  function profilegate4On() {
-    try { return typeof process !== 'undefined' && process.env && process.env.PROFILEGATE4 === '1'; } catch (e) { return false; }
-  }
+  // (companion finding and veteran reads live in win-plan.js, with the plan.)
 
-  // PROFILEGATE4 scope: the profile gate opens only when the holder's
-  // own plan has needWave >= 4 (the VETREENGAGE / PARTYSIZE4 idiom).
-  // No plan, or a wave-3 plan, keeps the old gate — the safe default.
-  // Pure read: never writes, never rolls RNG.
-  function profilegate4OpenFor(self, vid) {
-    try {
-      if (!profilegate4On()) return false;
-      var vv = self.state && self.state.village;
-      var plan = (vv && vv.winPlan) ? vv.winPlan[vid] : null;
-      return !!(plan && ((plan.needWave | 0) >= 4));
-    } catch (e) { return false; }
-  }
-
-  // Party-path companion pick: eligibility stays local; ranking is the
-  // shared companionScore (OVE-54). Do not fold bond-candidate ads here.
-  function findCompanion(self, vid, hx, hy) {
-    try {
-      var v = villageOf(self);
-      if (!v) return null;
-      var roster = v.roster || [];
-      var trust = v.trust || {};
-      var away = v.away || {};
-      var elig = [];
-      for (var i = 0; i < roster.length; i++) {
-        var cid = roster[i];
-        if (!cid || cid === vid || cid === self.villagerId) continue;
-        try { var p = self.getPerson ? self.getPerson(cid) : null; if (p && p.dead) continue; } catch (e) {}
-        if (away[cid]) continue;
-        if (((trust[cid] === undefined) ? 10 : trust[cid]) < 15) continue;
-        try {
-          var n = self.npcNode ? self.npcNode(cid) : null;
-          if (!n || n.nx !== hx || n.ny !== hy) continue;
-        } catch (e) { continue; }
-        try { if (self.isEngaged && self.isEngaged(cid)) continue; } catch (e) {}
-        var prof = null;
-        try { prof = self.npcRangeProfile ? self.npcRangeProfile(cid) : null; } catch (e) {}
-        if (!profilegate4OpenFor(self, vid) && prof !== 'wanderer' && prof !== 'explorer') continue;
-        try {
-          var a = self.agencyState ? self.agencyState() : null;
-          if (a && a.exped && a.exped[cid]) continue;
-        } catch (e) {}
-        elig.push(cid);
-      }
-      if (!elig.length) return null;
-      try {
-        if (self.companionRank) {
-          var ranked = self.companionRank(vid, elig, { context: 'party' });
-          return (ranked[0] && ranked[0].id) || null;
-        }
-      } catch (e) {}
-      return elig[0];
-    } catch (e) {}
-    return null;
-  }
-  function hasKillWaveAtLeast(self, vid, w) {
-    try {
-      var ks = ((self.state && self.state.waveKillLog) || []).filter(function (e) { return e && e.by === vid; });
-      for (var i = 0; i < ks.length; i++) if ((ks[i].w | 0) >= w) return true;
-    } catch (e) {}
-    return false;
-  }
   // Deterministic [0,1) roll from villager+day — no shared Math.random, so
   // the core objective lottery's RNG stream stays byte-identical.
   function dawnHashRoll(self, vid, salt) {
@@ -210,95 +162,17 @@
     h ^= h >>> 13; h = Math.imul(h, 1274126177); h ^= h >>> 16;
     return ((h >>> 0) % 10000) / 10000;
   }
-  // Win-plan stage intents as candidates. Same stage reads as winPlanDepart,
-  // but they bid in the dawn pass instead of re-deciding at agencyTick.
-  // Read-only: never seed a plan here (winPlanOf / HavenTick would engage
-  // villagers the feeder merely inspects). Stage advances stay in agencyTick.
-  function winPlanCands(self, vid, hx, hy) {
-    var out = [];
+  // Win-plan intents as candidates. win-plan.js owns the reading of what
+  // the village lacks for the seat and turns each open bar into candidates
+  // (winPlanFeedCands: gear up for real, party for the lacking kill, the
+  // ladder lean); the brain only scores them. win-plan.js absent: no win
+  // candidates, everything else runs.
+  function winPlanCands(self, vid, cands, hx, hy) {
     try {
-      var plan = null;
-      try {
-        var vv = self.state && self.state.village;
-        plan = (vv && vv.winPlan) ? vv.winPlan[vid] : null;
-      } catch (e) {}
-      if (!plan || !plan.stage) return out;
-      var stage = plan.stage;
-      var gear = gearRead(self, vid);
-      if (stage === 'gear' && !gear.armed && !gear.armored) {
-        out.push({
-          kind: 'HAVEN_CHORE', w: 6.0, chore: 'repair',
-          vbrainSrc: 'win_plan', winPlanAction: 'gear_hold',
-          considerations: [
-            { id: 'win_plan_stage', raw: 1, note: 'gear' },
-            { id: 'unarmed', raw: 1, note: 'hold for kit' },
-          ],
-        });
-        return out;
-      }
-      var companion = findCompanion(self, vid, hx, hy);
-      if (stage === 'table' && hasKillWaveAtLeast(self, vid, 4) && !companion) {
-        out.push({
-          kind: 'HAVEN_CHORE', w: 5.5, chore: 'repair',
-          vbrainSrc: 'win_plan', winPlanAction: 'veteran_guard',
-          considerations: [
-            { id: 'win_plan_stage', raw: 1, note: 'table' },
-            { id: 'veteran', raw: 1, note: 'no party yet' },
-          ],
-        });
-        return out;
-      }
-      if ((stage === 'party' || stage === 'hunt' || stage === 'standing' || stage === 'table') && companion) {
-        var cand = {
-          kind: 'EXPEDITION', w: 5.0, companion: companion,
-          vbrainSrc: 'win_plan', winPlanAction: 'party_launch',
-          considerations: [
-            { id: 'win_plan_stage', raw: 1, note: stage },
-            { id: 'companion', raw: 1, note: String(companion) },
-          ],
-        };
-        // VETREENGAGE (sim-vetreengage-a): a second companion for wave-4-target
-        // plans, so the launch can go out as a trio. Pure read — the
-        // pick gears nobody and writes nothing; launch-time gates in
-        // the depart mirror decide whether the second companion can go.
-        // Env-gated: no second companion is picked unless VETREENGAGE=1.
-        var _vreC2 = false;
-        try { _vreC2 = (typeof process !== 'undefined' && process.env && process.env.VETREENGAGE === '1'); } catch (e2) {}
-        try {
-          if (_vreC2 && plan && (plan.needWave | 0) >= 4 && typeof self.winPlanSecondCompanion === 'function') {
-            var c2 = self.winPlanSecondCompanion(vid, hx, hy, companion);
-            if (c2) cand.companion2 = c2;
-          }
-        } catch (e) {}
-        // PARTYSIZE4 (sim-partysize4-b): a third companion for
-        // wave-4-target plans, so the launch can go out as a party
-        // of four. Pure read — the pick gears nobody and writes
-        // nothing; launch-time gates in the depart mirror decide
-        // whether the third companion can go. Env-gated: no third
-        // companion is picked unless PARTYSIZE4=1 (and the pick
-        // itself re-checks needWave + the wave-4 unlock). Only when
-        // a second companion was picked: no 4th without a 3rd.
-        var _ps4C3 = false;
-        try { _ps4C3 = (typeof process !== 'undefined' && process.env && process.env.PARTYSIZE4 === '1'); } catch (e2) {}
-        try {
-          if (_ps4C3 && c2 && plan && (plan.needWave | 0) >= 4 && typeof self.winPlanThirdCompanion === 'function') {
-            var c3 = self.winPlanThirdCompanion(vid, hx, hy, companion, c2);
-            if (c3) cand.companion3 = c3;
-          }
-        } catch (e) {}
-        out.push(cand);
-      } else if (stage === 'party' && !companion) {
-        out.push({
-          kind: 'HAVEN_CHORE', w: 4.0, chore: 'fire',
-          vbrainSrc: 'win_plan', winPlanAction: 'party_wait',
-          considerations: [
-            { id: 'win_plan_stage', raw: 1, note: 'party' },
-            { id: 'waiting_companion', raw: 1, note: 'none at haven' },
-          ],
-        });
-      }
-    } catch (e) {}
-    return out;
+      if (typeof self.winPlanFeedCands === 'function') return self.winPlanFeedCands(vid, cands, hx, hy) || [];
+    } catch (e) { brainWarn('winPlanCands', e); }
+    return [];
+
   }
   // Agency's old explorer/wanderer chance roll, expressed as a dawn candidate
   // so departure is one pick — not a second brain negotiating by exclusion.
@@ -410,11 +284,13 @@
   // Combat/social opportunity — heard danger, known prey, teachable knowledge.
   // Independent of pantry/cistern unknown: a hearer can patrol even with no
   // resource belief yet. Seam: vbrainDisableCombatSocialDuty.
-  function dutyKnownPrey(self) {
-    // Village carcass ledger (hunt-duty resolve) OR player/shared animal depth
-    // in codex.animals (_noteAnimalDepth / encounters / tasting). OVE-78: the
-    // village-only read chicken-egged known_prey — codex often had L≥1 while
-    // village.animals stayed empty, so hunt ads stayed soft pantry_protein.
+  // PERCEPTION (the codex leak, closed): "known prey" is what THIS villager
+  // can know — the hall's carcass ledger they see at Haven (village.animals),
+  // or game they have seen with their own eyes on ground they walked
+  // (place memory, written by vbrainNotePlace). The scholar's Codex is the
+  // scholar's; a villager does not read it. (OVE-78 added a state.codex
+  // read to break a chicken-and-egg; own sightings break it honestly.)
+  function dutyKnownPrey(self, vid) {
     try {
       var animals = (((self.state || {}).village || {}).animals) || {};
       for (var aid in animals) {
@@ -422,44 +298,48 @@
         var row = animals[aid];
         if (row && (row.level || 0) >= 1) return true;
       }
-    } catch (e) {}
+    } catch (e) { brainWarn('knownPrey ledger', e); }
+    if (!vid) return false;
     try {
-      var codex = (((self.state || {}).codex || {}).animals) || {};
-      for (var cid in codex) {
-        if (!Object.prototype.hasOwnProperty.call(codex, cid)) continue;
-        var crow = codex[cid];
-        if (crow && (crow.level || 0) >= 1) return true;
+      var places = placesOf(self, vid);
+      for (var k in places) {
+        if (!Object.prototype.hasOwnProperty.call(places, k)) continue;
+        if (places[k] && places[k].game && places[k].src === 'seen') return true;
       }
-    } catch (e2) {}
+    } catch (e2) { brainWarn('knownPrey places', e2); }
     return false;
   }
+  // PERCEPTION (the roster-scan leak, closed): a teacher cannot see inside
+  // other people's heads. What they can know is who is standing here with
+  // them, and what they themselves have already taught that person (the
+  // lesson log's `from` rows are the teacher's own memory). Someone present
+  // whom they have not yet taught everything they know is someone to
+  // teach; whether the lesson is new to the learner is found out by
+  // giving it.
   function dutyTeachOpportunity(self, vid) {
     var known = [];
     try { known = self.plantsKnownBy ? (self.plantsKnownBy(vid) || []) : []; } catch (e) { known = []; }
     var vp = null;
     try { vp = self.vpOf ? self.vpOf(vid) : null; } catch (e) { vp = null; }
-    var knowsTrap = !!(vp && (vp.knowsSnare || vp.knowsPit));
-    if ((!known || !known.length) && !knowsTrap) return false;
-    var roster = ((((self.state || {}).village || {}).roster) || []);
-    for (var i = 0; i < roster.length; i++) {
-      var rid = roster[i];
+    var trapN = (vp && vp.knowsSnare ? 1 : 0) + (vp && vp.knowsPit ? 1 : 0);
+    var knowN = ((known && known.length) || 0) + trapN;
+    if (!knowN) return false;
+    var here = [];
+    try {
+      var node = self.npcNode ? self.npcNode(vid) : null;
+      here = (node && self.npcsOnNode) ? (self.npcsOnNode(node.nx, node.ny) || []) : [];
+    } catch (e) { brainWarn('teach present', e); here = []; }
+    var lessons = {};
+    try { lessons = ((self.agencyState ? self.agencyState() : null) || {}).lessons || {}; }
+    catch (e) { brainWarn('teach lessons', e); lessons = {}; }
+    for (var i = 0; i < here.length; i++) {
+      var rid = here[i];
       if (!rid || rid === vid) continue;
-      try { if (rid === self.villagerId) continue; } catch (e) {}
-      var other = [];
-      try { other = self.plantsKnownBy ? (self.plantsKnownBy(rid) || []) : []; } catch (e) { other = []; }
-      for (var j = 0; j < known.length; j++) {
-        if (other.indexOf(known[j]) === -1) return true;
-      }
-      if (knowsTrap) {
-        var ovp = null;
-        try { ovp = self.vpOf ? self.vpOf(rid) : null; } catch (e) { ovp = null; }
-        if (ovp) {
-          if (vp.knowsSnare && !ovp.knowsSnare) return true;
-          if (vp.knowsPit && !ovp.knowsPit) return true;
-        } else {
-          return true;
-        }
-      }
+      try { if (rid === self.villagerId) continue; } catch (e) { continue; }
+      try { var op = self.vpOf ? self.vpOf(rid) : null; if (op && op.dead) continue; } catch (e) { continue; }
+      var mine = 0, rows = lessons[rid] || [];
+      for (var j = 0; j < rows.length; j++) if (rows[j] && rows[j].from === vid) mine++;
+      if (mine < knowN) return true;
     }
     return false;
   }
@@ -541,7 +421,7 @@
         var pc = dutyBuildCand(self, vid, 'patrol', patrolW, needs, danger.freshRaid ? 'fresh_raid' : 'heard_danger');
         if (pc) out.push(pc);
       }
-      var preyKnown = dutyKnownPrey(self);
+      var preyKnown = dutyKnownPrey(self, vid);
       var huntFromNeed = !needs.unknown && needs.pantryLow;
       if (preyKnown || huntFromNeed) {
         // OVE-76: warranted known-prey hunt must be able to win duty_top_score.
@@ -621,13 +501,561 @@
       ],
     };
   }
-  function annotateCand(c) {
-    var considerations = (c.considerations || []).slice();
-    considerations.unshift({
+  // ================= THE DECISION CORE (VILLAGER-BRAIN §4–5) =================
+  // score(candidate) = baseWeight × Π curve_i(raw_i(belief)), compensated so
+  // adding a consideration does not silently shrink every score; ×1.15 while
+  // the candidate is the villager's standing pursuit; weighted pick among the
+  // top 3. Feeders (objectives, goals, win-plan, agency range, duty, assign,
+  // bonds) only ADVERTISE: they put a candidate on the list with a base
+  // weight. Every candidate then reads the same four shared inputs from this
+  // villager's own belief state — personality, person trust, heard danger,
+  // believed village need — plus body and kit. No Math.random anywhere here.
+  var COMMIT_MULT = 1.15;
+  // growth consideration: the curve for work that earns no deed (work one
+  // step from a level reads 1).
+  var GROWTH_FLOOR = 0.8;
+  var TOP_N = 3;
+  // A candidate scoring under this share of the best is not a near-tie and
+  // never joins the pool: a standing order (base 99) stays binding, and a
+  // villager never "weighted-picks" something three times worse.
+  var NEAR_BAND = 0.34;
+  var PURSUIT_STALE_DAYS = 3;
+  var MANDATORY_INPUTS = ['personality', 'trust', 'danger_belief', 'village_need'];
+  // The single personality read, as curve parameters: [boldness, sociability].
+  var TEMPER_TRAITS = {
+    bold: [0.95, 0.6], restless: [0.85, 0.6], intense: [0.8, 0.45],
+    steady: [0.55, 0.55], stoic: [0.5, 0.4], warm: [0.5, 0.95],
+    gentle: [0.35, 0.85], prickly: [0.6, 0.25], withdrawn: [0.3, 0.2],
+    cautious: [0.2, 0.5], anxious: [0.15, 0.45], guarded: [0.3, 0.3],
+    suspicious: [0.4, 0.3], cynical: [0.45, 0.35],
+  };
+  function clamp01(x) { return x < 0 ? 0 : (x > 1 ? 1 : x); }
+  function r3(x) { return Math.round(x * 1000) / 1000; }
+  function ramp(x, lo, hi) { return clamp01((x - lo) / (hi - lo)); }
+  function brainWarn(where, e) {
+    try {
+      var GP = _g.Scattering && _g.Scattering.GP;
+      if (GP && typeof GP.warn === 'function') { GP.warn('vbrain:' + where, e); return; }
+    } catch (e2) { /* fall through to console */ }
+    try { console.warn('[vbrain] ' + where, e); } catch (e3) { /* no console in this host */ }
+  }
+  // Deterministic [0,1) roll: villager + day + per-villager pick sequence.
+  function seqHashRoll(self, vid, salt) {
+    var br = ensure(self);
+    var n = 0;
+    if (br) {
+      if (!br.seq) br.seq = {};
+      n = br.seq[vid] = ((br.seq[vid] || 0) + 1) % 1000000;
+    }
+    return dawnHashRoll(self, vid, (salt || 'pick') + ':' + n);
+  }
+  // One belief read per pick. Everything here is the villager's own: their
+  // temperament, their body, the gossip THEY heard, the pantry as THEY last
+  // saw it, what THEY carry. Nothing village-global is copied in.
+  function beliefOf(self, vid) {
+    var b = {
+      temper: 'steady', goal: null, bold: 0.55, social: 0.55,
+      energy: 0.7, hunger: 0.2, hp: 1, danger: 0, threat: false, freshRaid: false,
+      foodNeed: 0, waterNeed: 0, needKnown: false, armed: false, armored: false,
+      gardenKeeper: false,
+    };
+    try { b.temper = self.npcTemper(vid) || 'steady'; } catch (e) { b.temper = 'steady'; }
+    try { b.goal = self.npcGoal ? self.npcGoal(vid) : null; } catch (e) { b.goal = null; }
+    var tr = TEMPER_TRAITS[b.temper] || TEMPER_TRAITS.steady;
+    b.bold = tr[0]; b.social = tr[1];
+    if (b.goal === 'prove' || b.goal === 'protect' || b.goal === 'lead') b.bold = Math.min(1, b.bold + 0.1);
+    if (b.goal === 'survive' || b.goal === 'peace') b.bold = Math.max(0, b.bold - 0.15);
+    if (b.goal === 'alone') b.social = Math.max(0, b.social - 0.25);
+    if (b.goal === 'belong' || b.goal === 'family' || b.goal === 'joy') b.social = Math.min(1, b.social + 0.1);
+    try {
+      var n = self.npcNeeds ? (self.npcNeeds(vid) || {}) : {};
+      b.energy = clamp01((n.energy == null ? 70 : n.energy) / 100);
+      b.hunger = clamp01((n.hunger || 0) / 100);
+    } catch (e) { brainWarn('belief needs', e); }
+    try {
+      var hp = (((self.state || {}).village || {}).health || {})[vid];
+      if (hp != null && isFinite(hp)) b.hp = clamp01(hp / 100);
+    } catch (e) { brainWarn('belief hp', e); }
+    try {
+      var d = self.objDangerBelief ? self.objDangerBelief(vid) : null;
+      if (d) { b.danger = clamp01((d.score || 0) / 4); b.threat = !!d.threat; b.freshRaid = !!d.freshRaid; }
+    } catch (e) { brainWarn('belief danger', e); }
+    var needs = dutyBelievedNeeds(self, vid);
+    if (!needs.unknown) {
+      b.needKnown = true;
+      if (needs.pantryDays != null) b.foodNeed = 1 - ramp(needs.pantryDays, 1, 5);
+      else if (needs.pantryKcal != null) b.foodNeed = 1 - ramp(needs.pantryKcal, 1500, 6000);
+      if (needs.waterDays != null) b.waterNeed = 1 - ramp(needs.waterDays, 0.5, 3);
+    }
+    var gear = gearRead(self, vid);
+    b.armed = gear.armed; b.armored = gear.armored;
+    b.origin = originTierOf(self, vid);
+    b.grow = growthBelief(self, vid);
+    try {
+      var gk = ((self.state || {}).village || {}).gardenKeeper;
+      b.gardenKeeper = !!(gk && gk === vid);
+    } catch (e) { b.gardenKeeper = false; }
+    return b;
+  }
+  // GROWTH (2026-11-14, the named-class regression): a villager knows their
+  // own track XP — the System shows everyone their sheet — and wants the
+  // next level. growthBelief reads how close each track is to its next
+  // threshold (0..1 of the way there) and which track their build needs.
+  // deedTrackOf names the track a candidate's work actually credits a deed
+  // on (null when the work earns none: hauling water, resting, eating).
+  function growthBelief(self, vid) {
+    var g = { on: false, need: null, near: {} };
+    try {
+      if (self.vbrainDisableGrowth || !(self.state || {}).systemArrived) return g;
+      if (typeof self.npcXp !== 'function' || typeof self.trackData !== 'function') return g;
+      var T = self.trackData() || {}, th = T.thresholds || [], x = self.npcXp(vid) || {};
+      var tracks = T.tracks || [];
+      for (var i = 0; i < tracks.length; i++) {
+        var xp = +x[tracks[i]] || 0, prev = 0, next = null;
+        for (var j = 0; j < th.length; j++) { if (xp < th[j]) { next = th[j]; break; } prev = th[j]; }
+        g.near[tracks[i]] = next == null ? 0 : clamp01((xp - prev) / Math.max(1, next - prev));
+      }
+      g.need = self.villagerNeedTrack ? (self.villagerNeedTrack(vid) || null) : null;
+      g.on = true;
+    } catch (e) { brainWarn('growth belief', e); }
+    return g;
+  }
+  var DUTY_DEED_TRACK = {
+    hunt: 'field', forage: 'field', fish: 'field', deadfall: 'field', garden: 'field', scout: 'field',
+    patrol: 'combat', cook: 'craft', mend: 'craft', teach: 'social',
+  };
+  function deedTrackOf(c) {
+    var k = c.kind, t = c.dutyTask || c.assignTask || null;
+    if (k === 'DUTY' || k === 'ASSIGN') return DUTY_DEED_TRACK[t] || null;
+    if (k === 'FORAGE') return 'field';
+    if (k === 'HUNT' || k === 'EXPEDITION') return 'combat';
+    if (k === 'VISIT' || k === 'PROPOSE_BOND') return 'social';
+    if (k === 'HAVEN_CHORE' && c.chore === 'teach') return 'social';
+    return null;
+  }
+  // What sort of act is this candidate? Decides which curve family reads it.
+  //   cls: fight | far | near | social | home     purpose: food | water | guard | win | null
+  function candClass(c) {
+    var k = c.kind, t = c.dutyTask || c.assignTask || null;
+    if (k === 'DUTY' || k === 'ASSIGN') {
+      // Hunting game for the pot is ranging work with a weapon in hand —
+      // not the monster fight the HUNT errand is.
+      if (t === 'hunt') return { cls: 'far', purpose: 'food', kit: 'light' };
+      if (t === 'patrol') return { cls: 'fight', purpose: 'guard' };
+      if (t === 'scout') return { cls: 'far', purpose: null };
+      if (t === 'forage' || t === 'fish' || t === 'deadfall') return { cls: 'near', purpose: 'food' };
+      if (t === 'water') return { cls: 'near', purpose: 'water' };
+      if (t === 'wood' || t === 'stone') return { cls: 'near', purpose: null };
+      if (t === 'cook' || t === 'garden') return { cls: 'home', purpose: 'food' };
+      if (t === 'teach') return { cls: 'social', purpose: null };
+      return { cls: 'home', purpose: null };
+    }
+    if (k === 'HUNT') return { cls: 'fight', purpose: 'food' };
+    if (k === 'EXPEDITION') return { cls: 'fight', purpose: c.winNeed ? 'win' : null };
+    if (k === 'GUARD') return { cls: 'fight', purpose: 'guard' };
+    if (k === 'EXPLORE' || k === 'LEAVE') return { cls: 'far', purpose: null };
+    if (k === 'FORAGE' || k === 'TRAPS' || k === 'HAUL') return { cls: 'near', purpose: 'food' };
+    if (k === 'WATER') return { cls: 'near', purpose: 'water' };
+    if (k === 'VISIT' || k === 'SEEK' || k === 'PROPOSE_BOND' || k === 'RAISE_LINK') return { cls: 'social', purpose: null };
+    if (k === 'HAVEN_CHORE' && c.chore === 'teach') return { cls: 'social', purpose: null };
+    if (k === 'HAVEN_CHORE' && c.chore === 'cook') return { cls: 'home', purpose: 'food' };
+    if (k === 'GEAR_UP') return { cls: 'home', purpose: 'win' };
+    return { cls: 'home', purpose: c.winNeed ? 'win' : null };
+  }
+  // Two candidates are the same activity when acting on either looks the
+  // same from the outside (a duty ad vs the plain errand for that work).
+  function activityKey(c) {
+    var t = c.dutyTask || c.assignTask || null;
+    if (c.kind === 'DUTY' || c.kind === 'ASSIGN') {
+      if (t === 'forage') return 'FORAGE';
+      if (t === 'water') return 'WATER';
+      if (t === 'hunt') return 'HUNT';
+      if (t === 'scout') return 'EXPLORE';
+      return 'TASK:' + t;
+    }
+    if (c.kind === 'VISIT' || c.kind === 'PROPOSE_BOND') return 'VISIT:' + (c.targetVid || '');
+    if (c.kind === 'HAVEN_CHORE') return 'HAVEN_CHORE:' + (c.winPlanAction || c.chore || '');
+    return c.kind;
+  }
+  // The standing pursuit: the last non-emergency thing this villager chose.
+  // It persists across days (a REST or EAT gate does not erase it) while the
+  // reason holds — the reason holding IS the candidate still being on the
+  // list, because a candidate that cannot name its target does not exist.
+  function pursuitKey(c) {
+    return [c.kind || '', c.dutyTask || c.assignTask || '', c.winPlanAction || '',
+      c.targetVid || ''].join('|');
+  }
+  function pursuitOf(self, vid) {
+    var br = ensure(self);
+    if (!br) return null;
+    if (!br.pursuit) br.pursuit = {};
+    var p = br.pursuit[vid] || null;
+    if (!p) return null;
+    if (dayOf(self) - (p.lastDay || 0) > PURSUIT_STALE_DAYS) return null;
+    return p;
+  }
+  function notePursuit(self, vid, c, score) {
+    var br = ensure(self);
+    if (!br) return null;
+    if (!br.pursuit) br.pursuit = {};
+    var key = pursuitKey(c), day = dayOf(self);
+    var p = br.pursuit[vid];
+    if (p && p.key === key && day - (p.lastDay || 0) <= PURSUIT_STALE_DAYS) {
+      p.lastDay = day; p.scoreAtChoice = score;
+      if (p.countedDay !== day) { p.days = (p.days || 1) + 1; p.countedDay = day; }
+    } else {
+      p = br.pursuit[vid] = { key: key, kind: c.kind, target: c.targetVid || null,
+        sinceDay: day, lastDay: day, countedDay: day, days: 1, scoreAtChoice: score };
+    }
+    return p;
+  }
+  // The scoring pass for ONE candidate. Returns the shaped considerations
+  // (each {id, raw, curve, note}) and the utility. A curve of 0 is a gate.
+  function scoreCand(self, vid, c, bel, pursuit) {
+    var cc = candClass(c);
+    var cons = [];
+    function add(id, raw, curve, note) {
+      cons.push({ id: id, raw: r3(raw), curve: r3(clamp01(curve)), note: note });
+    }
+    // gates first (cheap, binary)
+    var gate = 1, gateNote = 'open';
+    if (c.kind === 'DUTY' && bel.gardenKeeper) { gate = 0; gateNote = 'garden keeper stays at Haven'; }
+    try {
+      if (c.kind === 'DUTY' && self.vbrainDisableDutyPick) { gate = 0; gateNote = 'duty pick seam off'; }
+      if (c.kind === 'ASSIGN' && self.vbrainDisableAssignPick) { gate = 0; gateNote = 'assign pick seam off'; }
+    } catch (e) { brainWarn('gate seams', e); }
+    if (c.vbrainGate === 0) { gate = 0; gateNote = c.vbrainGateNote || 'feeder gate'; }
+    add('able', gate, gate, gateNote);
+    // 1. the single personality source
+    var p;
+    if (cc.cls === 'fight') p = 0.45 + 0.55 * bel.bold;
+    else if (cc.cls === 'far') p = 0.5 + 0.5 * bel.bold;
+    else if (cc.cls === 'near') p = 0.8 + 0.2 * bel.bold;
+    else if (cc.cls === 'social') p = 0.5 + 0.5 * bel.social;
+    else p = 1 - 0.35 * bel.bold;
+    if (cc.purpose === 'guard') p = Math.max(p, 0.75); // answering a threat is duty, not appetite
+    add('personality', cc.cls === 'social' ? bel.social : bel.bold, p, bel.temper + (bel.goal ? '/' + bel.goal : ''));
+    // 2. the per-villager trust map: what THIS villager believes about the
+    // person this choice is with or toward.
+    var who = c.targetVid || c.companion || null;
+    var tcurve = 1, tnote = 'no person in this choice', traw = 0;
+    if (c.kind === 'ASSIGN') { tnote = 'order already obeyed'; traw = 1; }
+    else if (who) {
+      try { traw = clamp01((self.personTrustOf ? (self.personTrustOf(vid, who) || 0) : 0) / 100); }
+      catch (e) { brainWarn('trust read', e); traw = 0; }
+      tcurve = 0.7 + 0.3 * traw; tnote = 'trust in ' + who;
+    } else if (cc.cls === 'social') { tcurve = 0.85; tnote = 'nobody named'; }
+    add('trust', traw, tcurve, tnote);
+    // 3. perception-filtered danger (only gossip this villager heard)
+    var dcurve = 1;
+    if (cc.purpose === 'guard') dcurve = 0.7 + 0.3 * bel.danger;
+    else if (cc.cls === 'fight') dcurve = 1 - bel.danger * (0.5 + 0.4 * (1 - bel.bold));
+    else if (cc.cls === 'far') dcurve = 1 - bel.danger * (0.6 + 0.35 * (1 - bel.bold));
+    else if (cc.cls === 'near') dcurve = 1 - bel.danger * (0.3 + 0.3 * (1 - bel.bold));
+    add('danger_belief', bel.danger, Math.max(0.05, dcurve),
+      bel.freshRaid ? 'heard a raid' : (bel.threat ? 'heard of an attack' : 'quiet as far as they know'));
+    // 4. perception-filtered village need (the pantry/cistern as last seen)
+    var urgent = Math.max(bel.foodNeed, bel.waterNeed);
+    var ncurve;
+    if (cc.purpose === 'food') ncurve = 0.7 + 0.3 * bel.foodNeed;
+    else if (cc.purpose === 'water') ncurve = 0.7 + 0.3 * bel.waterNeed;
+    else if (cc.purpose === 'guard') ncurve = 1;
+    else if (cc.cls === 'home') ncurve = 1 - 0.3 * urgent;
+    else ncurve = 1 - 0.5 * urgent; // need defers leisure and ambition, never erases them
+    add('village_need', urgent, ncurve, bel.needKnown ? 'as last seen' : 'never saw the stores');
+    // body: wounds and tiredness bend strenuous work down, fights steeply
+    if (cc.cls === 'fight') {
+      add('body', bel.hp, (0.1 + 0.9 * ramp(bel.hp, 0.3, 0.8)) * (0.5 + 0.5 * ramp(bel.energy, 0.35, 0.65)), 'wounds and wear');
+      add('kit', (bel.armed ? 0.6 : 0) + (bel.armored ? 0.4 : 0),
+        bel.armed && bel.armored ? 1 : (bel.armed ? 0.85 : (bel.armored ? 0.6 : 0.35)),
+        bel.armed ? (bel.armored ? 'armed and armored' : 'armed, no armor') : (bel.armored ? 'armor, no weapon' : 'bare hands'));
+    } else if (cc.cls === 'far' || cc.cls === 'near') {
+      add('body', bel.hp, (0.4 + 0.6 * ramp(bel.hp, 0.2, 0.7)) * (0.6 + 0.4 * ramp(bel.energy, 0.35, 0.65)), 'wounds and wear');
+      if (cc.kit === 'light') add('kit', bel.armed ? 1 : 0, bel.armed ? 1 : 0.8, bel.armed ? 'a weapon for the hunt' : 'hunting bare-handed');
+    }
+    // origin: someone from this country walks out into it more readily than
+    // someone the Scattering dropped here from across the world.
+    if (cc.cls === 'fight' || cc.cls === 'far' || cc.cls === 'near') {
+      var oraw = bel.origin === 'local' ? 1 : (bel.origin === 'visitor' ? 0.5 : 0);
+      var span = cc.cls === 'near' ? 0.06 : 0.12;
+      add('origin', oraw, 1 - span * (1 - oraw), bel.origin === 'local' ? 'knows this country' : (bel.origin === 'visitor' ? 'has been in country like this' : 'a stranger to this land'));
+    }
+    // ORIGIN SHAPES WHO THEY SEEK (2026-11-14): people from the same part of
+    // the world find each other — someone the Scattering threw far from
+    // home most of all. Social choices toward a person from their own home
+    // region read higher; the further they are from home, the stronger.
+    if (cc.cls === 'social' && who && !self.vbrainDisableOriginPull) {
+      var mine = homeOf(self, vid), theirs = homeOf(self, who);
+      if (mine && theirs) {
+        var same = mine === theirs ? 1 : 0;
+        var span2 = bel.origin === 'local' || bel.origin === 'native' ? 0.08 : (bel.origin === 'stranger' ? 0.2 : 0.12);
+        add('shared_origin', same, 1 - span2 * (1 - same), same ? 'from the same part of the world' : 'from somewhere else');
+      }
+    }
+    // growth: work that earns a deed on a track they are close to levelling
+    // (or that their build needs) is worth more to them than work that earns
+    // nothing. Village need flattens it: a dry cistern is not the day to
+    // chase a level. (Failing-control seam: vbrainDisableGrowth.)
+    if (bel.grow && bel.grow.on) {
+      var gtrack = deedTrackOf(c), graw = 0, gnote = 'earns no deed';
+      if (gtrack) {
+        graw = Math.max(0.25, bel.grow.near[gtrack] || 0);
+        if (bel.grow.need === gtrack) graw = Math.min(1, graw + 0.25);
+        gnote = gtrack + ' deed' + (bel.grow.need === gtrack ? ', the track their build needs' : '');
+      }
+      var gcurve = GROWTH_FLOOR + (1 - GROWTH_FLOOR) * graw;
+      add('growth', graw, 1 - (1 - gcurve) * (1 - urgent), gnote);
+    }
+    // feeder-supplied curves (already normalized to [0,1]): e.g. how much the
+    // village still lacks a Table bar this candidate works toward.
+    var fc = c.curves || [];
+    for (var fi = 0; fi < fc.length; fi++) {
+      if (!fc[fi] || typeof fc[fi].curve !== 'number') continue;
+      add(fc[fi].id || 'feeder_curve', fc[fi].raw == null ? fc[fi].curve : fc[fi].raw, fc[fi].curve, fc[fi].note || '');
+    }
+    var prod = 1;
+    for (var i = 0; i < cons.length; i++) { prod *= cons[i].curve; if (prod <= 0) { prod = 0; break; } }
+    // compensation factor (IAUS): n considerations must not shrink the score
+    // just by being n.
+    var n = cons.length;
+    var comp = prod > 0 ? prod + (1 - prod) * (1 - 1 / n) * prod : 0;
+    var base = Math.max(0, c.w || 0);
+    var committed = !!(pursuit && comp > 0 && pursuit.key === pursuitKey(c));
+    var score = base * comp * (committed ? COMMIT_MULT : 1);
+    return { cons: cons, utility: r3(comp), score: r3(score), committed: committed, cls: cc.cls };
+  }
+  // ================= SPATIAL SENSE (VILLAGER-BRAIN §2 "Places") =================
+  // Where a villager goes is chosen from what THAT villager knows: nodes
+  // they have stood on (terrain, how the foraging went, whether there was
+  // water), nodes someone told them about (marked secondhand, fuzzed), and
+  // their own monster sightings. A node they know nothing about is worth an
+  // exploration value — a scored choice, not a dice roll.
+  var PLACE_CAP = 30;
+  var TERRAIN_RICH = {
+    grove: 1.3, forest: 1.25, forest_floor: 1.15, meadow: 1.2, thicket: 1.1,
+    wetland: 1.1, creek: 0.95, pond: 0.95, water: 0.85, trail_edge: 0.85,
+    ruin: 0.65, building: 0.6, haven: 0.5,
+  };
+  var TERRAIN_WATER = { creek: 1, pond: 1, water: 1, river: 1, lake: 1, spring: 1, wetland: 0.6 };
+  function terrainAt(self, x, y) {
+    try { var t = self.tileAt ? self.tileAt(x, y) : null; return (t && t.type) || null; }
+    catch (e) { brainWarn('terrainAt', e); return null; }
+  }
+  function placesOf(self, vid) {
+    var br = ensure(self);
+    if (!br) return {};
+    if (!br.places) br.places = {};
+    if (!br.places[vid]) {
+      br.places[vid] = {};
+      seedOriginPlaces(self, vid, br.places[vid]);
+    }
+    return br.places[vid];
+  }
+  // ORIGIN (item: origin seeds knowledge): someone who grew up in this
+  // country knows the lie of the land around home before they ever walk
+  // it — a local starts with the terrain of the nearest ring in memory;
+  // a visitor knows the doorstep; a stranger from across the world knows
+  // nothing they have not seen.
+  function originTierOf(self, vid) {
+    var br = ensure(self);
+    if (br) {
+      if (!br.origin) br.origin = {};
+      if (br.origin[vid]) return br.origin[vid];
+    }
+    var tier = 'stranger';
+    try {
+      var p = self.getPerson ? self.getPerson(vid) : (self.vpOf ? self.vpOf(vid) : null);
+      if (p && typeof self.familiarityTier === 'function') {
+        tier = self.familiarityTier(p.originTags || [], null, p.homeRegion || null) || 'stranger';
+      }
+    } catch (e) { brainWarn('originTier', e); tier = 'stranger'; }
+    if (br) br.origin[vid] = tier; // where someone is from does not change
+    return tier;
+  }
+  // homeOf: the world region a villager comes from (their origin's region,
+  // regions.json), or null when no region claims it. Does not change.
+  function homeOf(self, vid) {
+    var br = ensure(self);
+    if (br) { if (!br.home) br.home = {}; if (br.home[vid] !== undefined) return br.home[vid]; }
+    var home = null;
+    try {
+      var p = self.getPerson ? self.getPerson(vid) : (self.vpOf ? self.vpOf(vid) : null);
+      if (p && typeof self.originRegionsForTags === 'function') home = self.originRegionsForTags(p.originTags || [])[0] || null;
+      if (!home && p && p.homeRegion) home = p.homeRegion;
+    } catch (e) { brainWarn('homeOf', e); home = null; }
+    if (br) br.home[vid] = home;
+    return home;
+  }
+  function seedOriginPlaces(self, vid, places) {
+    var tier = originTierOf(self, vid);
+    var ring = tier === 'local' ? 2 : (tier === 'visitor' ? 1 : 0);
+    if (!ring) return;
+    var v = villageOf(self) || {};
+    var hx = v.px != null ? v.px : 4, hy = v.py != null ? v.py : 4;
+    for (var dy = -ring; dy <= ring; dy++) for (var dx = -ring; dx <= ring; dx++) {
+      if (!dx && !dy) continue;
+      var x = hx + dx, y = hy + dy;
+      if (x < 0 || x > 8 || y < 0 || y > 8) continue;
+      var ter = terrainAt(self, x, y);
+      if (!ter) continue;
+      places[x + ',' + y] = { terrain: ter, visits: 0, lastDay: 0, forage: null, src: 'origin' };
+    }
+  }
+  function notePlace(self, vid, x, y, patch) {
+    if (!vid || x == null || y == null) return null;
+    var places = placesOf(self, vid);
+    var key = x + ',' + y;
+    var p = places[key];
+    var day = dayOf(self);
+    if (!p) {
+      var keys = Object.keys(places);
+      if (keys.length >= PLACE_CAP) {
+        // forget the place least recently seen
+        var oldest = keys[0];
+        for (var i = 1; i < keys.length; i++) if ((places[keys[i]].lastDay || 0) < (places[oldest].lastDay || 0)) oldest = keys[i];
+        delete places[oldest];
+      }
+      p = places[key] = { terrain: null, visits: 0, lastDay: day, forage: null, src: 'seen' };
+    }
+    if (patch && patch.secondhand) {
+      if (p.src === 'seen' && p.visits > 0) return p; // their own eyes outrank a story
+      p.terrain = patch.terrain || p.terrain;
+      if (patch.forage != null) p.forage = patch.forage;
+      p.src = 'told'; p.toldBy = patch.toldBy || null; p.lastDay = day;
+      return p;
+    }
+    p.terrain = terrainAt(self, x, y) || p.terrain;
+    if (p.src !== 'seen') p.forage = null; // a story's yield is replaced, not averaged, by what they find themselves
+    p.src = 'seen'; p.toldBy = null;
+    // game seen on this ground, with their own eyes
+    try {
+      var tile = self.tileAt ? self.tileAt(x, y) : null;
+      var wl = (tile && tile.wildlife) || null, any = false;
+      if (wl) for (var wk in wl) if (Object.prototype.hasOwnProperty.call(wl, wk) && wl[wk] > 0) { any = true; break; }
+      p.game = any;
+    } catch (e) { brainWarn('notePlace game', e); }
+    if (p.lastVisitDay !== day) { p.visits = (p.visits || 0) + 1; p.lastVisitDay = day; }
+    p.lastDay = day;
+    if (patch && patch.forage != null) {
+      p.forage = p.forage == null ? patch.forage : Math.round(p.forage * 0.5 + patch.forage * 0.5);
+    }
+    return p;
+  }
+  // Own monster sightings at a node (objNoteMonsterSighting store): how
+  // dangerous THIS villager believes the place is, 0..1.
+  function placeDanger(self, vid, x, y) {
+    var d = 0;
+    try {
+      var list = (((self.state || {}).village || {}).monsterSightings || {})[vid] || [];
+      var day = dayOf(self);
+      for (var i = 0; i < list.length; i++) {
+        var s = list[i];
+        if (!s || s.tx !== x || s.ty !== y) continue;
+        if (day - (s.day || 0) > 6) continue;
+        d += 0.5;
+      }
+    } catch (e) { brainWarn('placeDanger', e); }
+    return clamp01(d);
+  }
+  // How many edible things this villager can name: the knowledge half of a
+  // forage. 0.8 (knows nothing) .. 1.3 (knows the country's plants).
+  function forageKnowledge(self, vid) {
+    var known = 0;
+    try { known = (self.plantsKnownBy ? (self.plantsKnownBy(vid) || []) : []).length; }
+    catch (e) { brainWarn('forageKnowledge', e); known = 0; }
+    var k = 0.8 + 0.5 * clamp01(known / 8);
+    var comp = dutyCompetenceOf(self, vid, 'forage');
+    return k * Math.min(1.15, Math.max(0.9, comp));
+  }
+  // Score every node in range for one purpose, from this villager's memory.
+  // Returns the ranked list (best first): [{x, y, score, why}].
+  function spatialScores(self, vid, purpose, hx, hy, maxD) {
+    var places = placesOf(self, vid);
+    var bel = beliefOf(self, vid);
+    var out = [];
+    maxD = Math.max(1, maxD | 0);
+    for (var dy = -maxD; dy <= maxD; dy++) for (var dx = -maxD; dx <= maxD; dx++) {
+      if (!dx && !dy) continue;
+      var x = hx + dx, y = hy + dy;
+      if (x < 0 || x > 8 || y < 0 || y > 8) continue;
+      var dist = Math.max(Math.abs(dx), Math.abs(dy));
+      var p = places[x + ',' + y] || null;
+      var known = !!(p && p.terrain);
+      var value, why;
+      if (purpose === 'water') {
+        if (known) { value = TERRAIN_WATER[p.terrain] != null ? TERRAIN_WATER[p.terrain] : 0.15; why = 'knows the ' + p.terrain; }
+        else { value = 0.3; why = 'unknown ground'; }
+      } else if (purpose === 'hunt') {
+        // a hunter goes where they have seen game
+        if (p && p.game && p.src === 'seen') { value = 1; why = 'saw game there'; }
+        else if (!known) { value = 0.4; why = 'unknown ground'; }
+        else { value = 0.2; why = 'no game seen there'; }
+      } else if (purpose === 'explore') {
+        // the point of exploring is the ground they have NOT seen
+        if (!p) { value = 1; why = 'never seen'; }
+        else if (p.src !== 'seen' || !p.visits) { value = 0.75; why = 'only heard of'; }
+        else { value = 0.25 / (1 + (p.visits || 0)); why = 'walked before'; }
+      } else if (purpose === 'expedition') {
+        // ranging far: new ground first, and ground where they met something
+        // worth going back for when they are fit for it.
+        var seenBeast = placeDanger(self, vid, x, y);
+        if (!p || !p.visits) { value = 0.8; why = 'new ground'; }
+        else { value = 0.35; why = 'known ground'; }
+        // A beast seen there draws the fit and armed, and turns away the
+        // hurt and the bare-handed.
+        var fit = (bel.armed ? 0.5 : 0) + (bel.armored ? 0.25 : 0) + 0.25 * ramp(bel.hp, 0.5, 0.9);
+        if (seenBeast > 0) {
+          if (fit >= 0.75) { value += 0.3 * bel.bold; why += ', beast seen there'; }
+          else { value *= 1 - 0.7 * seenBeast; why += ', beast seen there — not fit for it'; }
+        }
+        // How far out: the fit and bold range; everyone else stays nearer.
+        var reachWant = 0.25 + 0.75 * fit * (0.5 + 0.5 * bel.bold);
+        var far = maxD > 1 ? ramp(dist, 1, maxD) : 0;
+        value *= 1 - 0.5 * Math.abs(far - reachWant);
+      } else { // forage / traps / haul-less food trips
+        if (known) {
+          var rich = TERRAIN_RICH[p.terrain] != null ? TERRAIN_RICH[p.terrain] : 0.9;
+          value = rich / 1.3;
+          if (p.forage != null) { value = 0.5 * value + 0.5 * clamp01(p.forage / 600); why = 'foraged there (' + p.forage + ' kcal)'; }
+          else why = 'knows the ' + p.terrain + (p.src === 'told' ? ' (told)' : '');
+          if (p.src === 'told') value *= 0.9; // a story is worth less than a memory
+        } else { value = 0.45; why = 'unknown ground'; }
+      }
+      var danger = purpose === 'expedition' ? 0 : placeDanger(self, vid, x, y);
+      var dangerCurve = 1 - danger * (0.9 - 0.4 * bel.bold);
+      var distCurve = purpose === 'expedition' ? 1 : (1 - 0.14 * (dist - 1));
+      var score = Math.max(0, value) * Math.max(0.05, dangerCurve) * Math.max(0.3, distCurve);
+      out.push({ x: x, y: y, dist: dist, score: r3(score), why: why });
+    }
+    out.sort(function (a, b) { return (b.score - a.score) || (a.dist - b.dist) || (a.y - b.y) || (a.x - b.x); });
+    return out;
+  }
+  function spatialPick(self, vid, purpose, hx, hy, maxD) {
+    var ranked = spatialScores(self, vid, purpose, hx, hy, maxD);
+    if (!ranked.length) return null;
+    var pool = [];
+    for (var i = 0; i < ranked.length && pool.length < TOP_N; i++) {
+      if (ranked[i].score >= ranked[0].score * 0.75) pool.push(ranked[i]);
+    }
+    if (pool.length === 1 || !(pool[0].score > 0)) return pool[0];
+    var tot = 0;
+    for (i = 0; i < pool.length; i++) tot += pool[i].score;
+    var r = seqHashRoll(self, vid, 'where:' + purpose) * tot;
+    for (i = 0; i < pool.length; i++) { r -= pool[i].score; if (r < 0) return pool[i]; }
+    return pool[pool.length - 1];
+  }
+  function annotateCand(c, sc) {
+    var considerations = [{
       id: 'base_weight',
       raw: Math.round((c.w || 0) * 1000) / 1000,
-      note: 'legacy additive weight',
-    });
+      note: 'what the feeder advertised',
+    }];
+    var own = c.considerations || [];
+    for (var oi = 0; oi < own.length; oi++) considerations.push(own[oi]);
+    if (sc) for (var si = 0; si < sc.cons.length; si++) considerations.push(sc.cons[si]);
+    if (sc && sc.committed) {
+      considerations.push({ id: 'commitment', raw: COMMIT_MULT, note: 'standing pursuit' });
+    }
     if (c.vgoal) {
       considerations.push({
         id: 'vgoal_bias',
@@ -644,7 +1072,8 @@
     }
     return {
       kind: c.kind,
-      score: Math.round((c.w || 0) * 1000) / 1000,
+      score: sc ? sc.score : Math.round((c.w || 0) * 1000) / 1000,
+      utility: sc ? sc.utility : 1,
       targetVid: c.targetVid || null,
       villageId: c.villageId || null,
       chore: c.chore || null,
@@ -835,6 +1264,15 @@
       // when no second companion exists, per the vetreengage design.
       companion2: chosen.companion2 || null,
       companion3: chosen.companion3 || null,
+      targetVid: chosen.targetVid || null,
+      villageId: chosen.villageId || null,
+      bondAct: chosen.bondAct || null,
+      winNeed: chosen.winNeed || null,
+      // sinceDay / days: how long this has been the standing pursuit. A
+      // gate (REST/EAT/…) is an interruption, not a new pursuit.
+      sinceDay: chosen.sinceDay != null ? chosen.sinceDay : dayOf(self),
+      days: chosen.pursuitDays || 1,
+
       logIndex: br.logs.length - 1,
     };
     // A real re-score consumes the perception event that authorized it.
@@ -942,14 +1380,18 @@
     vbrainLastLog: function (vid) {
       var br = ensure(this);
       if (!br || !br.logs || !br.logs.length) return null;
-      for (var i = br.logs.length - 1; i >= 0; i--) {
-        if (br.logs[i] && br.logs[i].vid === vid) return br.logs[i];
+      var logs = this.vbrainLogs(true);
+      for (var i = logs.length - 1; i >= 0; i--) {
+        if (logs[i] && logs[i].vid === vid) return logs[i];
       }
       return null;
     },
-    vbrainLogs: function () {
+    // The pick log (capped). live=true returns the store itself (readers
+    // inside the brain); callers outside get a copy.
+    vbrainLogs: function (live) {
       var br = ensure(this);
-      return (br && br.logs) ? br.logs.slice() : [];
+      if (!br || !br.logs) return [];
+      return live === true ? br.logs : br.logs.slice();
     },
     // Hard early returns (escape/rest/eat/haul/seek) still win as gates —
     // scored in the open so the log shows why they beat the lottery.
@@ -986,36 +1428,61 @@
     // ASSIGN feeds the obeyed standing order as a binding commitment.
     vbrainFeedExtras: function (vid, cands, hx, hy) {
       if (!cands) return cands;
-      try { if (this.vbrainDisableExtras) return cands; } catch (e) {}
-      var wp = winPlanCands(this, vid, hx, hy);
-      for (var i = 0; i < wp.length; i++) cands.push(wp[i]);
+      try { if (this.vbrainDisableExtras) return cands; } catch (e) { return cands; }
+      // The ranging drive (agency's old chance roll, now a candidate).
       var hasExped = false;
       for (var j = 0; j < cands.length; j++) if (cands[j].kind === 'EXPEDITION') { hasExped = true; break; }
       if (!hasExped) {
         var ex = expeditionCand(this, vid, hx, hy);
         if (ex) cands.push(ex);
       }
-      // Phase 4 social: PROPOSE_BOND / RAISE_LINK as scored extras.
+      // Phase 4 social: PROPOSE_BOND / RAISE_LINK as scored candidates.
       try {
         if (typeof this.bondFeedCands === 'function' && !this.vbrainDisableBondCands) {
           var bondCands = this.bondFeedCands(vid) || [];
           for (var bi = 0; bi < bondCands.length; bi++) cands.push(bondCands[bi]);
         }
-      } catch (e) {}
+      } catch (e) { brainWarn('feed bonds', e); }
       // Phase 6 roles: DUTY ads from believed pantry/cistern needs.
       try {
         if (!this.vbrainDisableDutyCands) {
-          var dutyCands = dutyFeedCandsFor(this, vid) || [];
+          var dutyCands = this.dutyFeedCands(vid) || [];
           for (var di = 0; di < dutyCands.length; di++) cands.push(dutyCands[di]);
         }
-      } catch (e) {}
+      } catch (e) { brainWarn('feed duty', e); }
       // Phase 6: standing assignTask as a binding ASSIGN feeder.
       try {
         if (!this.vbrainDisableAssignCands) {
-          var assignCand = assignFeedCandFor(this, vid);
+          var assignCand = this.assignFeedCand(vid);
           if (assignCand) cands.push(assignCand);
         }
-      } catch (e) {}
+      } catch (e) { brainWarn('feed assign', e); }
+      // The standing garden caretaker (setGardenKeeper — a real order from
+      // the scholar, "will work the garden once each day while at Haven"):
+      // a strong standing candidate to stay and keep the rows. Only a real
+      // emergency (a dry cistern) outscores it.
+      try {
+        var gkv = ((this.state || {}).village || {}).gardenKeeper;
+        if (gkv && gkv === vid && !standingAssignmentOf(this, vid)) {
+          cands.push({
+            kind: 'HAVEN_CHORE', chore: 'garden', w: 8, vbrainSrc: 'garden_keeper',
+            considerations: [{ id: 'standing_order', raw: 1, note: 'garden keeper' }],
+          });
+        }
+      } catch (e) { brainWarn('feed garden keeper', e); }
+      // The win plan feeds LAST: it adds its own candidates (gear up, the
+      // party for the kill the village lacks, holds) and leans what is
+      // already on the list toward the open bars — so it must see the list.
+      // A party launch replaces the solo ranging candidate: nobody ranges
+      // alone on the day they could go together.
+      var wp = winPlanCands(this, vid, cands, hx, hy);
+      var party = false;
+      for (var wi = 0; wi < wp.length; wi++) if (wp[wi] && wp[wi].winPlanAction === 'party_launch') { party = true; break; }
+      if (party) {
+        for (var ci = cands.length - 1; ci >= 0; ci--) {
+          if (cands[ci] && cands[ci].kind === 'EXPEDITION' && cands[ci].vbrainSrc === 'agency_range') cands.splice(ci, 1);
+        }
+      }
       return cands;
     },
     // Dawn / probe feed: DUTY candidates for one unassigned villager from
@@ -1030,134 +1497,111 @@
     assignFeedCand: function (vid) {
       try { return assignFeedCandFor(this, vid); } catch (e) { return null; }
     },
-    // THE dawn scoring entry. Core candidates (no vbrainSrc) use the legacy
-    // additive weighted lottery — same arithmetic as pre-brain objPick, same
-    // RNG draws. Extras (win-plan / EXPEDITION) are scored into the log and
-    // may override without consuming Math.random (hash roll / priority).
-    // Product-of-curves IAUS formula is intentionally NOT used (for review).
+    // THE dawn scoring entry (VILLAGER-BRAIN §4–5). Every candidate on the
+    // list — objective kinds, goal-biased errands, win-plan intents,
+    // EXPEDITION, DUTY ads, a standing ASSIGN, bond/link ads — is scored the
+    // same way: base weight × product of curves read from this villager's
+    // belief state, ×1.15 for the standing pursuit. The pick is weighted
+    // among the top 3 near-ties by a per-villager hash roll. No Math.random.
+    //
+    // Returns the candidate objPick should MATERIALIZE: the winner when it is
+    // an objective kind objPick knows how to build, else the best-scoring
+    // objective-kind candidate (so chore/facing draws stay in objPick);
+    // vbrainAlignObjective then rewrites the live objective to the commitment.
     vbrainScorePick: function (vid, cands, opts) {
       opts = opts || {};
       var list = cands || [];
-      var core = [];
-      var extras = [];
       var i;
-      for (i = 0; i < list.length; i++) {
-        if (list[i] && list[i].vbrainSrc) extras.push(list[i]);
-        else core.push(list[i]);
-      }
+      var bel = beliefOf(this, vid);
+      var pursuit = pursuitOf(this, vid);
+      var scored = [];
       var annotated = [];
       var coreTot = 0;
-      for (i = 0; i < core.length; i++) {
-        var ac = annotateCand(core[i]);
-        annotated.push(ac);
-        if (ac.score > 0) coreTot += ac.score;
+      for (i = 0; i < list.length; i++) {
+        var c = list[i];
+        if (!c) continue;
+        var sc = scoreCand(this, vid, c, bel, pursuit);
+        var ann = annotateCand(c, sc);
+        annotated.push(ann);
+        scored.push({ c: c, sc: sc, ann: ann, idx: i, core: !c.vbrainSrc });
+        if (!c.vbrainSrc && sc.score > 0) coreTot += sc.score;
       }
-      for (i = 0; i < extras.length; i++) annotated.push(annotateCand(extras[i]));
-
-      var chosen = core.length ? core[core.length - 1] : null;
-      if (coreTot > 0 && core.length) {
-        var rng = typeof opts.rng === 'function' ? opts.rng : Math.random;
-        var r = rng() * coreTot;
-        for (i = 0; i < core.length; i++) {
-          r -= (core[i].w || 0);
-          if (r <= 0) { chosen = core[i]; break; }
+      // rank: score desc, list order breaks exact ties (stable, deterministic)
+      var ranked = scored.filter(function (s) { return s.sc.score > 0; });
+      ranked.sort(function (a, b) { return (b.sc.score - a.sc.score) || (a.idx - b.idx); });
+      // The top 3 are three different THINGS TO DO: a duty ad and the plain
+      // errand for the same work (DUTY water / WATER) are one activity, and
+      // only the better-scored of the two takes a place.
+      var pool = [], poolActs = {};
+      if (ranked.length) {
+        var best = ranked[0].sc.score;
+        for (i = 0; i < ranked.length && pool.length < TOP_N; i++) {
+          if (ranked[i].sc.score < best * NEAR_BAND) break;
+          var act = activityKey(ranked[i].c);
+          if (poolActs[act]) continue;
+          poolActs[act] = true;
+          pool.push(ranked[i]);
         }
       }
-      var coreKind = chosen ? chosen.kind : null;
-      var override = null;
+      var winner = null, roll = null;
+      if (pool.length === 1) winner = pool[0];
+      else if (pool.length > 1) {
+        var tot = 0;
+        for (i = 0; i < pool.length; i++) tot += pool[i].sc.score;
+        // Production callers pass no rng: the roll is this villager's own
+        // hash stream. opts.rng is the probe seam — a caller-supplied roll
+        // in [0,1) (a test passing () => 0 reads the top score).
+        roll = (typeof opts.rng === 'function') ? clamp01(Number(opts.rng()) || 0) : seqHashRoll(this, vid, 'top3');
+        if (roll >= 1) roll = 0.999999;
+        var r = roll * tot;
+        winner = pool[pool.length - 1];
+        for (i = 0; i < pool.length; i++) { r -= pool[i].sc.score; if (r < 0) { winner = pool[i]; break; } }
+      }
+      // Nothing scored above zero (every candidate gated): fall back to the
+      // last objective-kind candidate, as the old lottery did.
+      var bestCore = null;
+      for (i = 0; i < ranked.length; i++) if (ranked[i].core) { bestCore = ranked[i]; break; }
+      if (!bestCore) {
+        for (i = scored.length - 1; i >= 0; i--) if (scored[i].core) { bestCore = scored[i]; break; }
+      }
+      if (!winner) winner = bestCore;
+      var logged = winner ? winner.c : null;
+      var materialize = winner ? (winner.core ? winner.c : (bestCore ? bestCore.c : null)) : null;
       var overrideReason = null;
-      // Win-plan holds / party launches outrank the soft lottery when live.
-      for (i = 0; i < extras.length; i++) {
-        var exi = extras[i];
-        if (exi.winPlanAction === 'gear_hold' || exi.winPlanAction === 'veteran_guard' ||
-            exi.winPlanAction === 'party_wait' || exi.winPlanAction === 'party_launch') {
-          override = exi; overrideReason = 'win_plan:' + exi.winPlanAction; break;
-        }
+      if (winner && !winner.core) {
+        if (logged.winPlanAction) overrideReason = 'win_plan:' + logged.winPlanAction;
+        else if (logged.kind === 'ASSIGN') overrideReason = 'assign_standing';
+        else if (logged.kind === 'DUTY') overrideReason = 'duty_top_score';
+        else if (logged.kind === 'EXPEDITION') overrideReason = 'expedition_hash';
+        else if (logged.kind === 'PROPOSE_BOND' || logged.kind === 'RAISE_LINK') overrideReason = 'bond_candidate';
+        else overrideReason = 'extra:' + (logged.vbrainSrc || logged.kind);
       }
-      // Phase 6: standing assignTask is a binding commitment the scorer
-      // honors (hard inertia) — outranks soft DUTY ads / expedition hash.
-      // Win-plan holds/launches still outrank (table path). Materialize stays
-      // core (OVE-36); align maps assignTask onto a real objective. Seam:
-      // vbrainDisableAssignPick strips the pick hook (ASSIGN still scores).
-      if (!override) {
-        try {
-          if (!this.vbrainDisableAssignPick) {
-            for (i = 0; i < extras.length; i++) {
-              if (!extras[i] || extras[i].kind !== 'ASSIGN') continue;
-              override = extras[i];
-              overrideReason = 'assign_standing';
-              break;
-            }
-          }
-        } catch (e) {}
+      var poolLog = [];
+      for (i = 0; i < pool.length; i++) {
+        poolLog.push({
+          kind: pool[i].c.kind, score: pool[i].sc.score, src: pool[i].c.vbrainSrc || null,
+          task: pool[i].c.dutyTask || pool[i].c.assignTask || pool[i].c.winPlanAction || null,
+          picked: pool[i] === winner,
+        });
       }
-      // Phase 6: DUTY extras compete by score. When the best DUTY weight beats
-      // or ties the core lottery pick, it wins the commitment (no Math.random;
-      // core stream untouched). Does not call assignTask — align maps the
-      // dutyTask onto a real objective the person will pursue. Standing
-      // gardenKeeper never overrides (same honor as dutyFeedCands). Seams:
-      // vbrainDisableDutyPick strips the pick hook (ads still score).
-      if (!override) {
-        try {
-          if (!this.vbrainDisableDutyPick) {
-            var isGardenKeeper = false;
-            try {
-              var gkPick = ((this.state || {}).village || {}).gardenKeeper;
-              isGardenKeeper = !!(gkPick && gkPick === vid);
-            } catch (eGk) { isGardenKeeper = false; }
-            if (!isGardenKeeper) {
-              var bestDuty = null;
-              for (i = 0; i < extras.length; i++) {
-                if (!extras[i] || extras[i].kind !== 'DUTY') continue;
-                if (!bestDuty || (extras[i].w || 0) > (bestDuty.w || 0)) bestDuty = extras[i];
-              }
-              var coreW = chosen ? (chosen.w || 0) : 0;
-              if (bestDuty && (bestDuty.w || 0) >= coreW) {
-                override = bestDuty;
-                overrideReason = 'duty_top_score';
-              }
-            }
-          }
-        } catch (e) {}
-      }
-      // Soft EXPEDITION: only when the core pick would keep them home, so the
-      // ranging brain replaces hall time rather than stealing forage/water.
-      // Hash roll — no Math.random — keeps the core lottery stream intact.
-      if (!override) {
-        for (i = 0; i < extras.length; i++) {
-          if (extras[i].kind !== 'EXPEDITION') continue;
-          var indoorCore = coreKind === 'HAVEN_CHORE' || coreKind === 'REST' ||
-            coreKind === 'EAT' || coreKind === 'SEEK';
-          if (!indoorCore) break;
-          var chance = Math.min(0.95, (extras[i].w || 0) / 2); // w~0.55 → ~0.275
-          if (dawnHashRoll(this, vid, 'exped') < chance) {
-            override = extras[i];
-            overrideReason = 'expedition_hash';
-          }
-          break;
-        }
-      }
-      // Return the CORE pick so objPick still runs chore/facing draws on the
-      // legacy lottery kind (panel byte-stability). Commitment + log carry the
-      // aimed override; objPick calls vbrainAlignObjective afterward so the
-      // live objective kind matches the commit without extra Math.random.
-      var materialize = chosen;
-      var logged = override || chosen;
-      var chosenAnn = logged ? annotateCand(logged) : null;
-
       var entry = {
         day: dayOf(this),
         part: partOf(this),
         vid: vid,
         mode: 'lottery',
+        scorer: 'utility_top3',
+        inputs: MANDATORY_INPUTS,
         pick: logged ? logged.kind : null,
         total: Math.round(coreTot * 1000) / 1000,
         candidates: annotated,
-        pickScore: chosenAnn ? chosenAnn.score : 0,
+        pool: poolLog,
+        roll: roll,
+        pickScore: winner ? winner.sc.score : 0,
         pickSrc: logged ? (logged.vbrainSrc || logged.vgoal || 'objectives') : null,
         winPlanAction: logged ? (logged.winPlanAction || null) : null,
+        committed: !!(winner && winner.sc.committed),
         override: overrideReason,
-        corePick: coreKind,
+        corePick: materialize ? materialize.kind : null,
       };
       pushLog(this, entry);
       // NOTICKEXACT (sim-notickexact-a, finding #2498): a part-3
@@ -1203,14 +1647,192 @@
           _ntPlan && _ntPlan.target != null && ((_ntPlan.needWave | 0) >= 4));
       } catch (e) { deferNoTick = false; }
       if (deferNoTick) entry.deferred = 'party_launch:no-tick-exact';
-      if (logged && !deferNoTick) writeCommit(this, vid, Object.assign({}, logged, { score: chosenAnn ? chosenAnn.score : logged.w }), entry);
+      if (logged && !deferNoTick) {
+        var pur = notePursuit(this, vid, logged, winner.sc.score);
+        writeCommit(this, vid, Object.assign({}, logged, {
+          score: winner.sc.score,
+          sinceDay: pur ? pur.sinceDay : dayOf(this),
+          pursuitDays: pur ? pur.days : 1,
+        }), entry);
+      }
       if (deferNoTick) {
-        try {
-          var _ntBr = ensure(this);
-          if (_ntBr && _ntBr.commit) delete _ntBr.commit[vid];
-        } catch (e) {}
+        var noTickBrain = ensure(this);
+        if (noTickBrain && noTickBrain.commit) delete noTickBrain.commit[vid];
       }
       return materialize;
+    },
+    // ---------- SPATIAL SENSE: the public reads ----------
+    // Where should this villager go for this purpose? From their own place
+    // memory and sightings; unknown ground carries an exploration value.
+    // Returns {tx, ty, dist, why} or null (seam off / nothing in range).
+    // Failing-control seam: vbrainDisableSpatial → null, callers fall back
+    // to the old random facing.
+    vbrainSpatialTarget: function (vid, purpose, hx, hy, maxD) {
+      try { if (this.vbrainDisableSpatial) return null; } catch (e) { return null; }
+      var t = null;
+      try { t = spatialPick(this, vid, purpose, hx, hy, maxD); }
+      catch (e) { brainWarn('spatialTarget', e); t = null; }
+      if (!t) return null;
+      return { tx: t.x, ty: t.y, dist: t.dist, why: t.why, score: t.score };
+    },
+    // Perception writer: this villager stood on (x,y) — or, with
+    // patch.secondhand, was told about it by patch.toldBy.
+    vbrainNotePlace: function (vid, x, y, patch) {
+      try { return notePlace(this, vid, x, y, patch || null); }
+      catch (e) { brainWarn('notePlace', e); return null; }
+    },
+    // How many days this villager has stood on (x,y) with their own feet
+    // (0 = never: a story or a childhood memory is not a visit). Pure read.
+    vbrainPlaceVisits: function (vid, x, y) {
+      try {
+        var br = ensure(this);
+        var p = br && br.places && br.places[vid] ? br.places[vid][x + ',' + y] : null;
+        return (p && p.visits) || 0;
+      } catch (e) { brainWarn('placeVisits', e); return 0; }
+    },
+    // A teller passes on the best foraging ground they know. The listener's
+    // copy is secondhand and fuzzed (distortion is canon, as mapmemTell).
+    vbrainTellPlace: function (tellerVid, listenerVid) {
+      try {
+        if (!tellerVid || !listenerVid || tellerVid === listenerVid) return null;
+        var mine = placesOf(this, tellerVid);
+        var best = null, bestKey = null;
+        for (var k in mine) {
+          if (!Object.prototype.hasOwnProperty.call(mine, k)) continue;
+          var p = mine[k];
+          if (!p || p.src !== 'seen' || p.forage == null) continue;
+          if (!best || p.forage > best.forage) { best = p; bestKey = k; }
+        }
+        if (!best) return null;
+        var xy = bestKey.split(',');
+        var fuzz = 0.7 + 0.6 * dawnHashRoll(this, listenerVid, 'told:' + tellerVid + ':' + bestKey);
+        return notePlace(this, listenerVid, +xy[0], +xy[1], {
+          secondhand: true, toldBy: tellerVid, terrain: best.terrain, forage: Math.round(best.forage * fuzz),
+        });
+      } catch (e) { brainWarn('tellPlace', e); return null; }
+    },
+    // What a forage trip brings home: the place (terrain, how picked-over
+    // the ground is) times what this forager knows how to find. `roll` is
+    // the caller's one draw from its own seeded stream. Remembers the result
+    // so the next choice of ground can use it.
+    vbrainForageYield: function (vid, away, roll) {
+      roll = clamp01(Number(roll) || 0);
+      var legacy = 200 + Math.floor(roll * 400);
+      try { if (this.vbrainDisableSpatial) return legacy; } catch (e) { return legacy; }
+      try {
+        var x = away && away.nx, y = away && away.ny;
+        if (x == null || y == null) return legacy;
+        var ter = terrainAt(this, x, y);
+        var rich = (ter && TERRAIN_RICH[ter] != null) ? TERRAIN_RICH[ter] : 0.9;
+        var tile = this.tileAt ? this.tileAt(x, y) : null;
+        if (tile && tile.maxStock > 0) rich *= 0.7 + 0.3 * clamp01((tile.stock || 0) / tile.maxStock);
+        var kcal = Math.max(60, Math.round(legacy * rich * forageKnowledge(this, vid)));
+        notePlace(this, vid, x, y, { forage: kcal });
+        return kcal;
+      } catch (e) { brainWarn('forageYield', e); return legacy; }
+    },
+    // What an expedition meets is not a blind draw from the wave pool: a
+    // ranger who can read sign follows the beast the village still lacks a
+    // kill of, finds again the kinds they have fought, and goes round what
+    // is bigger than anything they have faced. With no tracking skill every
+    // weight is 1 — the old uniform draw. `roll` is the caller's one draw.
+    vbrainExpeditionQuarry: function (vid, pool, roll) {
+      if (!pool || !pool.length) return null;
+      roll = clamp01(Number(roll) || 0);
+      var legacy = pool[Math.min(pool.length - 1, Math.floor(roll * pool.length))];
+      try { if (this.vbrainDisableSpatial) return legacy; } catch (e) { return legacy; }
+      try {
+        var a = this.agencyState ? this.agencyState() : null;
+        var skill = clamp01((((a && a.xp && a.xp[vid]) || {}).tracking || 0) / 40);
+        if (skill <= 0) return legacy;
+        var fought = ((a && a.know && a.know[vid]) || {}).fought || [];
+        var topFought = 1;
+        var byId = {};
+        for (var pi = 0; pi < pool.length; pi++) if (pool[pi]) byId[pool[pi].id] = pool[pi];
+        for (var fi = 0; fi < fought.length; fi++) {
+          var fm = byId[fought[fi]];
+          if (fm && (fm.wave || 1) > topFought) topFought = fm.wave || 1;
+        }
+        var huntWave = null, seeking = false;
+        try {
+          var plan = (((this.state || {}).village || {}).winPlan || {})[vid] || null;
+          seeking = !!(plan && (plan.stage === 'hunt' || plan.stage === 'standing'));
+          if (seeking && typeof this.winPlanNeeds === 'function') huntWave = (this.winPlanNeeds() || {}).huntWave || null;
+        } catch (e2) { brainWarn('quarry plan', e2); }
+        var party = 0;
+        try { party = (this.villagerFightAllies ? (this.villagerFightAllies(vid) || []) : []).length; }
+        catch (e3) { brainWarn('quarry party', e3); }
+        var gear = gearRead(this, vid);
+        var hp = 1;
+        try { var hv = (((this.state || {}).village || {}).health || {})[vid]; if (hv != null && isFinite(hv)) hp = clamp01(hv / 100); }
+        catch (e4) { brainWarn('quarry hp', e4); }
+        // Ready for a hard fight: a party beside them, armed, and whole.
+        var ready = party > 0 && gear.armed && hp >= 0.7;
+        var ws = [], tot = 0;
+        for (var i = 0; i < pool.length; i++) {
+          var m = pool[i], w = 1, wave = (m && m.wave) || 1;
+          // the kill the village lacks: followed only by a party that is ready
+          if (seeking && ready && huntWave != null && wave === huntWave) w *= 1 + 2 * skill;
+          // sign they know: found again when ready, given room when not
+          if (m && fought.indexOf(m.id) !== -1) w *= ready ? (1 + 0.5 * skill) : (1 - 0.3 * skill);
+          // bigger than anything they have faced: a tracker goes round it
+          if (wave > topFought + 1 && !ready) w *= 1 - 0.8 * skill;
+          // hurt or bare-handed: every hard beast is given room
+          if (wave >= 3 && (hp < 0.6 || !gear.armed)) w *= 1 - 0.7 * skill;
+          ws.push(w); tot += w;
+        }
+        var r = roll * tot;
+        for (i = 0; i < pool.length; i++) { r -= ws[i]; if (r < 0) return pool[i]; }
+        return pool[pool.length - 1];
+      } catch (e) { brainWarn('expeditionQuarry', e); return legacy; }
+    },
+    // ---------- THE ON-GRID TURN: what the commitment means on the camp map ----------
+    // npcTakeAction asks this once per turn. It answers with what the
+    // villager committed to at dawn, as something that can be acted out on
+    // the 9x9 grid: where to walk and what to do there. Emergencies (fear,
+    // hunger, exhaustion, sickness) are npcTakeAction's own interrupts and
+    // run before this is read. Returns null when there is no live
+    // commitment for today (the old drift then applies).
+    //   { verb: 'tend'|'work'|'visit'|'rest'|'eat'|'depart'|'watch', cell?, targetVid?, facing?, label }
+    vbrainGridIntent: function (vid) {
+      try { if (this.vbrainDisableGridIntent) return null; } catch (e) { return null; }
+      var c = this.vbrainCommit(vid);
+      if (!c || c.day !== dayOf(this)) return null;
+      var v = villageOf(this) || {};
+      var hx = v.px != null ? v.px : 4, hy = v.py != null ? v.py : 4;
+      var o = null;
+      try { o = this.objOf ? this.objOf(vid) : null; } catch (e) { brainWarn('gridIntent obj', e); }
+      var kind = c.kind, task = c.dutyTask || c.assignTask || null;
+      if (o && o.state === 'done') return { verb: 'rest', label: 'done for the day' };
+      if (kind === 'REST') return { verb: 'rest', label: 'resting' };
+      if (kind === 'EAT') return { verb: 'eat', label: 'eating' };
+      if (kind === 'VISIT' || kind === 'SEEK' || kind === 'PROPOSE_BOND') {
+        var who = (o && o.targetVid) || c.targetVid || null;
+        if (who) return { verb: 'visit', targetVid: who, label: kind === 'SEEK' ? 'asking what they know' : 'visiting' };
+        return { verb: 'tend', cell: 'fire', label: 'at the fire' };
+      }
+      if (kind === 'HAVEN_CHORE' || kind === 'GEAR_UP' || kind === 'RAISE_LINK' ||
+          ((kind === 'DUTY' || kind === 'ASSIGN') && (task === 'cook' || task === 'tend' || task === 'teach' || task === 'mend' || task === 'garden'))) {
+        var chore = (o && o.chore) || c.chore || task || 'fire';
+        if (c.winPlanAction === 'gear_up' || c.winPlanAction === 'gear_hold') return { verb: 'work', cell: 'bunk', alt: 'tent', label: 'seeing to their kit' };
+        if (chore === 'teach') {
+          var pupil = (o && o.targetVid) || null;
+          if (pupil) return { verb: 'visit', targetVid: pupil, label: 'teaching' };
+          return { verb: 'tend', cell: 'fire', label: 'teaching at the fire' };
+        }
+        if (chore === 'garden') return { verb: 'work', cell: 'plant', alt: 'bush', label: 'working the garden rows' };
+        if (chore === 'repair' || chore === 'mend') return { verb: 'work', cell: 'tent', alt: 'bunk', label: 'mending' };
+        if (chore === 'sweep') return { verb: 'work', cell: 'bunk', alt: 'tent', label: 'sweeping out' };
+        return { verb: 'tend', cell: 'fire', label: chore === 'cook' ? 'cooking' : 'tending the fire' };
+      }
+      // Outdoor work: walk to the edge of camp on the side the work lies,
+      // ready to go; a patrol walks the edge itself.
+      var tx = o && o.tx != null ? o.tx : null, ty = o && o.ty != null ? o.ty : null;
+      var facing = null;
+      if (tx != null && ty != null && (tx !== hx || ty !== hy)) facing = [Math.sign(tx - hx), Math.sign(ty - hy)];
+      if ((kind === 'DUTY' || kind === 'ASSIGN') && task === 'patrol') return { verb: 'watch', facing: facing, label: 'walking the watch' };
+      if (kind === 'GUARD') return { verb: 'watch', facing: facing, label: 'on guard' };
+      return { verb: 'depart', facing: facing, label: 'heading out' };
     },
     // OVE-36 / Candidate A: after objPick materializes the core lottery kind
     // (preserving chore/facing RNG), rewrite the live objective to the dawn
@@ -1227,8 +1849,23 @@
       // Win-plan holds: hall chore matching the commit (repair/fire/…).
       // Always overwrite chore — core lottery may have drawn a different tag.
       if (c.winPlanAction === 'gear_hold' || c.winPlanAction === 'veteran_guard' ||
-          c.winPlanAction === 'party_wait') {
-        o.kind = c.kind || 'HAVEN_CHORE';
+          c.winPlanAction === 'party_wait' || c.winPlanAction === 'gear_up') {
+        // GEAR UP: the commitment is acted on at once — they go to their
+        // own things, the armory, the woodpile (win-plan's winPlanGearUpNow)
+        // and spend the day at the bench. Once a day.
+        if (c.winPlanAction === 'gear_up') {
+          try {
+            var brg = ensure(this);
+            if (brg) {
+              if (!brg.gearUpDay) brg.gearUpDay = {};
+              if (brg.gearUpDay[vid] !== dayOf(this) && typeof this.winPlanGearUpNow === 'function') {
+                brg.gearUpDay[vid] = dayOf(this);
+                this.winPlanGearUpNow(vid);
+              }
+            }
+          } catch (e) { brainWarn('gear up', e); }
+        }
+        o.kind = 'HAVEN_CHORE';
         o.purpose = 'chore';
         o.indoor = true;
         o.state = 'indoor';
@@ -1270,7 +1907,16 @@
           // Keep core outdoor facing when materialize already left home;
           // otherwise plant a hash facing (no Math.random — OVE-36).
           var atHome = (o.tx == null || o.ty == null || (o.tx === hx && o.ty === hy));
-          if (atHome) {
+          // SPATIAL SENSE: duty work goes to ground this villager knows is
+          // good for it (water they have seen, ground they foraged, game
+          // they saw), within a duty's short reach.
+          var reach = 2;
+          try { reach = Math.max(1, Math.min(2, this.npcMaxDist ? this.npcMaxDist(vid) : 2)); } catch (e) { reach = 2; }
+          if (purpose === 'explore') { try { reach = Math.max(reach, Math.min(3, this.npcMaxDist ? this.npcMaxDist(vid) : 2)); } catch (e) { brainWarn('duty reach', e); } }
+          var spot = this.vbrainSpatialTarget(vid, purpose, hx, hy, reach);
+          if (spot) {
+            o.tx = spot.tx; o.ty = spot.ty; o.tightness = spot.dist; o.where = spot.why || null;
+          } else if (atHome) {
             var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
             var di = Math.floor(dawnHashRoll(this, vid, faceKey) * dirs.length) % dirs.length;
             var dist = 1 + Math.floor(dawnHashRoll(this, vid, distKey) * 2);
@@ -1322,6 +1968,43 @@
         if (c.vgoal) { o.goal = c.vgoal; o.goalLine = c.vgoalLine || null; }
         return o;
       }
+      // The garden keeper's standing order: at Haven, in the rows.
+      if (c.vbrainSrc === 'garden_keeper') {
+        o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.chore = 'garden';
+        o.indoor = true; o.state = 'indoor';
+        o.tx = hx; o.ty = hy; o.tightness = 0;
+        o.targetVid = null; o.companion = null;
+        return o;
+      }
+      // A bond ad that won the dawn: the initiator goes and sees the person.
+      // The VISIT arrival is bond-initiation's own entry point — warmth gate
+      // and the target's npcInviteDecision still decide there. Asking the
+      // scholar, or raising a link, is done at the fire (the daily ticks
+      // stage those asks); the villager holds at Haven for it.
+      if (c.kind === 'PROPOSE_BOND' || c.kind === 'RAISE_LINK') {
+        var toPerson = (c.kind === 'PROPOSE_BOND' && c.bondAct === 'propose' && c.targetVid) ? c.targetVid : null;
+        o.companion = null;
+        if (toPerson) {
+          o.kind = 'VISIT'; o.purpose = 'visit'; o.chore = null;
+          o.targetVid = toPerson;
+          var tnode = null;
+          try { tnode = this.npcNode ? this.npcNode(toPerson) : null; } catch (e) { brainWarn('bond align node', e); }
+          if (tnode && (tnode.nx !== hx || tnode.ny !== hy)) {
+            o.indoor = false; o.state = 'ready';
+            o.tx = tnode.nx; o.ty = tnode.ny;
+            o.tightness = Math.abs(tnode.nx - hx) + Math.abs(tnode.ny - hy);
+            if (o.partsLeft == null || o.partsLeft < 3) o.partsLeft = 3;
+          } else {
+            o.indoor = true; o.state = 'indoor';
+            o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = 2;
+          }
+        } else {
+          o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.chore = 'fire';
+          o.indoor = true; o.state = 'indoor';
+          o.tx = hx; o.ty = hy; o.tightness = 0; o.targetVid = null;
+        }
+        return o;
+      }
       // Any other aimed override: kind/purpose follow commit; no new draws.
       o.kind = c.kind;
       if (c.chore) o.chore = c.chore;
@@ -1330,32 +2013,26 @@
       if (c.vgoal) { o.goal = c.vgoal; o.goalLine = c.vgoalLine || null; }
       return o;
     },
-    // Agency-tick executor: honor today's dawn commitment. No new strategy.
+    // Agency-tick executor: honor today's dawn commitment. No new strategy,
+    // no Math.random. A party launch goes through win-plan's one launcher
+    // (same launchability checks as the legacy gate, one shared target).
     vbrainExecuteDepart: function (vid, hx, hy, announce) {
       var c = this.vbrainCommit(vid);
       if (!c || c.day !== dayOf(this)) return 'normal';
-      if (c.winPlanAction === 'gear_hold' || c.winPlanAction === 'veteran_guard' || c.winPlanAction === 'party_wait') {
+      if (c.winPlanAction === 'gear_hold' || c.winPlanAction === 'veteran_guard' || c.winPlanAction === 'party_wait' || c.winPlanAction === 'gear_up') {
         // HOLDSPEAK (sim-holdspeak-a, finding #2713): the hold speaks —
         // the reason is the commit's own action (kit / companion /
         // veteran), voiced once per (holder, day) by holdVoice.
-        try { holdVoice(this, vid, hx, hy, c.winPlanAction === 'gear_hold' ? 'kit' : (c.winPlanAction === 'veteran_guard' ? 'veteran' : 'companion')); } catch (e) {}
+        try { holdVoice(this, vid, hx, hy, (c.winPlanAction === 'gear_hold' || c.winPlanAction === 'gear_up') ? 'kit' : (c.winPlanAction === 'veteran_guard' ? 'veteran' : 'companion')); } catch (e) {}
+
         return 'hold';
       }
       if (c.kind !== 'EXPEDITION') return 'normal';
       try {
         var a = this.agencyState ? this.agencyState() : null;
         if (a && a.exped && a.exped[vid]) return 'launch';
-      } catch (e) {}
-      var opts = null;
-      if (c.winPlanAction === 'party_launch' && c.companion && typeof this.startExpedition === 'function') {
-        // PLANRESEED (sim-reseed-b, finding #2626): the commit-time
-        // dead-target check — the committed party launch is the
-        // departure that fires in sims, so the check lives here, not
-        // in the dawn bid. A dead target is re-seeded from rumors
-        // the holder has heard (the launch proceeds on the new
-        // target) or the plan expires ('normal' — the day proceeds);
-        // an expired plan holds ('hold') until a rumor or a lived
-        // fight re-seeds it. Runs before any startExpedition below.
+      } catch (e) { brainWarn('executeDepart exped', e); }
+      if (c.winPlanAction === 'party_launch') {
         var _rs = null;
         try { _rs = (typeof this.winPlanCommitDeadTarget === 'function') ? this.winPlanCommitDeadTarget(vid) : null; } catch (e) {}
         if (_rs === 'expired') return 'normal';
@@ -1364,172 +2041,21 @@
         // plan keeps re-bidding daily while no trail arrives; the
         // hold line names the missing trail, once per (holder, day).
         if (_rs === 'held') { try { holdVoice(this, vid, hx, hy, 'no-trail'); } catch (e) {} return 'hold'; }
-        // Mirror winPlanDepart's shared-target party launch, owned by the
-        // dawn commitment rather than a midday re-decide.
-        var tx = null, ty = null, dur = 0;
+
+        var went = false;
         try {
-          var plan = this.winPlanOf ? this.winPlanOf(vid) : null;
-          if (plan && plan.node) { tx = plan.node.nx; ty = plan.node.ny; }
-        } catch (e) {}
-        if (tx == null) {
-          var maxD = 3;
-          try { maxD = this.npcMaxDist ? this.npcMaxDist(vid) : 3; } catch (e) {}
-          var dist = 1 + Math.floor(Math.random() * Math.max(1, maxD));
-          var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
-          var d = dirs[Math.floor(Math.random() * dirs.length)];
-          tx = Math.max(0, Math.min(8, hx + d[0] * dist));
-          ty = Math.max(0, Math.min(8, hy + d[1] * dist));
-        }
-        dur = 8 + Math.floor(Math.random() * 13);
-        opts = { tx: tx, ty: ty, duration: dur };
-        this.startExpedition(vid, hx, hy, announce, opts);
-        try {
-          var a2 = this.agencyState ? this.agencyState() : null;
-          if (!a2 || !a2.exped[vid]) {
-            // HOMEBODY HANDOFF (sim-homebody-a, findings #2498/#2568):
-            // a range-0 holder's wave-4+ plan moves to a walkable
-            // companion who leads the party out; the homebody never
-            // walks (finding #1409). If no walker can depart, the
-            // hold stands.
-            try {
-              if (typeof this.winPlanHomebodyHandoff === 'function') {
-                var _hb = this.winPlanHomebodyHandoff(vid, hx, hy, announce, opts, c, false);
-                if (_hb === 'launch') return 'launch';
-              }
-            } catch (e2) {}
-            // HOLDSPEAK (sim-holdspeak-a, finding #2713): the holder
-            // could not walk out and no walking companion could take
-            // the plan — the hold speaks its real block (sick / hurt
-            // / cannot-walk, read purely by holdBlockKind; the heal
-            // check is never re-called), once per (holder, day).
-            try { holdVoice(this, vid, hx, hy, holdBlockKind(this, vid)); } catch (e2) {}
-            return 'hold';
+          if (typeof this.winPlanLaunchParty === 'function') {
+            went = !!this.winPlanLaunchParty(vid, hx, hy, announce, c.companion || null, c);
           }
-        } catch (e) {}
-        this.startExpedition(c.companion, hx, hy, false, opts);
-        // COMPANIONGUARD (sim-companionguard-b): verify the companion
-        // actually left before recording them — a skipped companion
-        // (already out on their own trip) keeps that trip, and the
-        // plan record must stay honest: `launched` lists only
-        // villagers whose expedition record exists after the call.
-        // This also closes the pre-existing mirror gap for
-        // sick/hurt-blocked companions (same code path, same lie,
-        // same fix). The inviter still advances to 'hunt' with the
-        // honest party (possibly solo).
-        var launched = [];
-        try {
-          var a2c = this.agencyState ? this.agencyState() : null;
-          if (a2c && a2c.exped && a2c.exped[c.companion]) launched.push(c.companion);
-        } catch (e) {}
-        // VETREENGAGE (sim-vetreengage-a): launch the second companion on the
-        // same shared target when the dawn candidate carried one. Only
-        // a started expedition counts — a blocked second companion
-        // falls back to a pair launch, never a solo inviter.
-        // Env-gated: the second companion launches only when VETREENGAGE=1.
-        var _vreC2m = false;
-        try { _vreC2m = (typeof process !== 'undefined' && process.env && process.env.VETREENGAGE === '1'); } catch (e2) {}
-        if (_vreC2m && c.companion2) {
-          this.startExpedition(c.companion2, hx, hy, false, opts);
-          var ok2 = false;
-          try {
-            var a3 = this.agencyState ? this.agencyState() : null;
-            ok2 = !!(a3 && a3.exped && a3.exped[c.companion2]);
-          } catch (e) {}
-          if (ok2) launched.push(c.companion2);
-        }
-        // PARTYSIZE4 (sim-partysize4-b): launch the third companion on
-        // the same shared target when the dawn candidate carried one.
-        // Only a started expedition counts — a blocked third companion
-        // falls back to a trio launch, never a solo inviter.
-        // Env-gated: the third companion launches only when PARTYSIZE4=1.
-        var _ps4C3m = false;
-        try { _ps4C3m = (typeof process !== 'undefined' && process.env && process.env.PARTYSIZE4 === '1'); } catch (e2) {}
-        if (_ps4C3m && c.companion3) {
-          this.startExpedition(c.companion3, hx, hy, false, opts);
-          var ok3 = false;
-          try {
-            var a4 = this.agencyState ? this.agencyState() : null;
-            ok3 = !!(a4 && a4.exped && a4.exped[c.companion3]);
-          } catch (e) {}
-          if (ok3) launched.push(c.companion3);
-        }
-        // PINQUAD (sim-pinquaddoor-b, finding #2619): a launched quad
-        // travels as a unit — pin the party on every member's
-        // expedition record so the sense + the door read the launch,
-        // not the overnight churn. Mirrors the winPlanDepart call
-        // above; only a full quad pins. Gated inside pinQuadParty.
-        if (launched.length > 2) {
-          try { if (typeof this.pinQuadParty === 'function') this.pinQuadParty(vid, launched.slice()); } catch (e) {}
-        }
-        try {
-          var plan2 = this.winPlanOf ? this.winPlanOf(vid) : null;
-          if (plan2) { plan2.stage = 'hunt'; plan2.party = launched.slice(); }
-          var cplan = this.winPlanOf ? this.winPlanOf(c.companion) : null;
-          if (cplan && launched.indexOf(c.companion) !== -1) { cplan.stage = 'hunt'; cplan.party = [vid].concat(launched.filter(function (x) { return x !== c.companion; })); if (plan2 && plan2.needWave != null) cplan.needWave = plan2.needWave; }
-          if (launched.length > 1) {
-            var cplan2 = this.winPlanOf ? this.winPlanOf(c.companion2) : null;
-            if (cplan2) {
-              cplan2.stage = 'hunt'; cplan2.party = [vid, c.companion].concat(launched.length > 2 ? [launched[2]] : []);
-              cplan2.target = plan2 ? plan2.target : null; cplan2.node = plan2 ? plan2.node : null; if (plan2 && plan2.needWave != null) cplan2.needWave = plan2.needWave;
-            }
-            // PARTYTRIOS (sim-partytrios-b): the brain path is the
-            // launch path that fires in sims, but it never bumped
-            // partyTrios — only winPlanDepart did — so the stat read 0
-            // while 22 trios launched. A trio launched here counts the
-            // same as one launched there (winPlanStats() initializes
-            // the defaults, so this is safe on a fresh village).
-            try { var _pt = (typeof this.winPlanStats === 'function') ? this.winPlanStats() : null; if (_pt) _pt.partyTrios = (_pt.partyTrios || 0) + 1; } catch (e) {}
-          }
-          if (launched.length > 2) {
-            // PARTYSIZE4 (sim-partysize4-b): the third companion's
-            // plan mirrors the quad — same target, same party.
-            var cplan3 = this.winPlanOf ? this.winPlanOf(c.companion3) : null;
-            if (cplan3) {
-              cplan3.stage = 'hunt'; cplan3.party = [vid, c.companion, launched[1]];
-              cplan3.target = plan2 ? plan2.target : null; cplan3.node = plan2 ? plan2.node : null; if (plan2 && plan2.needWave != null) cplan3.needWave = plan2.needWave;
-            }
-            // PARTYQUADS (sim-partyquads-b): the brain path is the
-            // launch path that fires in sims, but it never bumped
-            // partyQuads — only winPlanDepart did (for trios) — so the
-            // stat read 0 while 6 quads launched on the HELD
-            // sim-partysize-recorder-b branch (commit 035034c9f). A
-            // quad launched here counts the same as one launched there
-            // (winPlanStats() initializes the defaults, so this is safe
-            // on a fresh village). The guard fires only once a third
-            // companion launches — the PARTYSIZE4 lever (sim-partysize4-b)
-            // sets companion3 on the dawn candidate; with the flag off
-            // the counter stays 0 by construction. The proof test
-            // bounds the placement (a trio must not bump it).
-            try { var _pq = (typeof this.winPlanStats === 'function') ? this.winPlanStats() : null; if (_pq) _pq.partyQuads = (_pq.partyQuads || 0) + 1; } catch (e) {}
-          }
-        } catch (e) {}
-        // PARTYDEPARTURES (r265 — DEPARTCOUNT): the brain path is the
-        // launch path that fires in sims, but it never bumped
-        // partyDepartures — only winPlanDepart did — so the stat read
-        // 0 while plans launched (r265 pilot seed 101966: two plans
-        // in 'hunt' with partyDepartures 0). A departure launched
-        // here counts the same as one launched there (winPlanStats()
-        // initializes the defaults, so this is safe on a fresh
-        // village). Same gap the trio/quad counters already had.
-        try { var _pd = (typeof this.winPlanStats === 'function') ? this.winPlanStats() : null; if (_pd) _pd.partyDepartures = (_pd.partyDepartures || 0) + 1; } catch (e) {}
-        // DEPARTURE LAUNCH BEAT (sim-departbeat-b): the
-        // holder is out the door — say so now, and only now.
-        // The shared hook speaks the re-seed beat when a stamp is
-        // pending and the ordinary wave-4+ beat otherwise, exactly
-        // once per launch. Mirrors winPlanDepart's launchParty
-        // hook; this is the departure path that fires in sims. A
-        // no-op on every launch below wave 4 and on every launch
-        // with DEPARTBEAT=0. Fallback: a caller that never received
-        // the shared hook still gets the re-seed beat exactly as
-        // before (the old call, not a second speak).
-        try {
-          if (typeof this.winPlanDepartLaunchBeat === 'function') this.winPlanDepartLaunchBeat(vid, launched);
-          else if (typeof this.winPlanReseedLaunchBeat === 'function') this.winPlanReseedLaunchBeat(vid);
-        } catch (e) {}
-        return 'launch';
+        } catch (e) { brainWarn('executeDepart party', e); went = false; }
+        // Not launchable right now (companion hurt, gone, or unarmed): they
+        // hold at Haven for the party rather than walk out alone.
+        if (!went) holdVoice(this, vid, hx, hy, holdBlockKind(this, vid));
+        return went ? 'launch' : 'hold';
+
       }
       if (typeof this.startExpedition === 'function') {
-        this.startExpedition(vid, hx, hy, announce, opts);
+        this.startExpedition(vid, hx, hy, announce, null);
         return 'launch';
       }
       return 'normal';

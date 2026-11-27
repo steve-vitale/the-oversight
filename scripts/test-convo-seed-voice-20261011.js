@@ -89,8 +89,10 @@ async function oneSeed(seed) {
   // Prepared unresolved wants cover the seed grammar independently of the
   // weighted want lottery. These notes are produced by the real resolve()
   // after an emitted opener and a real leave, not granted as final outcomes.
-  for(const wantId of ['seek_comfort','share_news']) if(!found[wantId]) {
-    const vid=npcs.find(id=>!collectedVids.has(id));if(!vid)throw Error('No unused prepared seed actor');
+  for(const wantId of ['seek_comfort','share_news','seek_taken']) if(!found[wantId]) {
+    const vid=npcs.find(id=>!collectedVids.has(id)&&(wantId!=='seek_taken'||Game.takenKinOf(id).length));
+    if(!vid&&wantId==='seek_taken'){console.log('EXCLUDED prepared taking case: no unused neighbor has actual taken kin in seed '+seed);continue;}
+    if(!vid)throw Error('No unused eligible prepared seed actor for '+wantId);
     Game.convoPlantSeed(vid,{wantId,note:'an unfinished conversation'});
     Game.startConvo(vid);Game.endConvo(vid,'left');
     const planted=Game.state.village.convoSeeds?.[vid];
@@ -161,12 +163,12 @@ function voiceCheck(seed) {
   // closer and let the real no-repeat cycle walk its authored pools.
   const random=Math.random;
   try {
-    for(let i=0;i<60;i++) {
+    // Question filtering changes the real pool. Exercise each pool separately,
+    // so alternating pools cannot reset the no-repeat cycle before the closer.
+    for(const question of [true,false]) for(let i=0;i<60;i++) {
       let call=0;Math.random=()=>call++===0?0:0.99;
-      const q=Game.voiceLine(quick,'"Will you help me clean it?"');
-      call=0;
-      const statement=Game.voiceLine(quick,'"I cannot clean it properly one-handed."');
-      if(q)qSeen.add(q);if(statement)sSeen.add(statement);
+      const line=Game.voiceLine(quick,question?'"Will you help me clean it?"':'"I cannot clean it properly one-handed."');
+      if(line)(question?qSeen:sSeen).add(line);
     }
   } finally { Math.random=random; }
   const badQ = [...qSeen].filter(l => /— (anyway|comedy)\."$/.test(l));

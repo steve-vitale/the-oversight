@@ -99,7 +99,8 @@ async function main() {
   G.doAction('forage');
   const cleanSaid = says.join(' || ');
   check('S1 picked-clean press is free and honest',
-    g0 === 0 && s.kcal === k0 && s.dayTicks === t0 && /worked out|nothing within reach|nothing left to take here/i.test(cleanSaid),
+    // 'picked clean' is the patch-vs-tile refusal copy from 55ed55398.
+    g0 === 0 && s.kcal === k0 && s.dayTicks === t0 && /worked out|nothing within reach|nothing left to take here|patch is picked clean/i.test(cleanSaid),
     `greens=${g0} kcalΔ=${s.kcal - k0} ticksΔ=${s.dayTicks - t0} msg="${cleanSaid.slice(0, 80)}"`);
 
   // S2: three days later the ground gives again (no stranded forager).

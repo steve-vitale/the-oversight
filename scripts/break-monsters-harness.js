@@ -7,10 +7,10 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 
-const ORDER = [
+const OLD_ORDER = [
   'src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
   'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
-  'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js',
+  'src/js/text.js', 'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js',
   'src/js/convo-mood.js', 'src/js/convoTopics.js', 'src/js/convo-wants.js',
   'src/js/convo-dialogue.js', 'src/js/convo-beats.js', 'src/js/convo-scene.js',
   'src/js/examine.js', 'src/js/equipment.js', 'src/js/journal.js', 'src/js/party.js',
@@ -22,6 +22,15 @@ const ORDER = [
   'src/js/statusEffects.js', 'src/js/villager-agency.js', 'src/js/codex-people.js',
   'src/js/membership.js', 'src/js/hierarchy.js', 'src/js/debug-scenarios.js',
 ];
+// FULL LIST (2026-11-15): OLD_ORDER above was hand-kept and went stale as
+// modules landed after 2026-10-08 (text.js, feast buffs, gardens, havens,
+// tables...), so the "full list" claim stopped being true. Read the list
+// from index.html the way sim-harness.js does, minus DOM-only files and the
+// generated build.js.
+const DOM_ONLY = /\/(app|sprites|tile-scenes|move-anim|drama|build)\.js$/;
+const ORDER = (fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')
+  .match(/src\/js\/[^"'?]*\.js/g) || [])
+  .filter(s => !DOM_ONLY.test(s));
 
 // Resettable shared RNG (mulberry32). Install BEFORE eval.
 let _s = 1;

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// DESIGN CHANGE ON PURPOSE (Steve 2026-11-17: "It's based on the build synergy, not any waves."): the live gate is the build (class + payoff + kit + 2 path synergies, no floor, deeds off). This test proves the deed-gated mode, still a data switch (godpaths.json rules.capstone.deedGates), so it loads with K.withDeedGates. The live gate is proven in test-ascension-final-power.js.
 // scripts/godpath/ladder.js — the god-path acceptance ladder (2026-10-14
 // redesign). Runtime contract checks: the ladder Job -> track -> CLASS ->
 // GOD -> Table works for the player and villagers through the same
@@ -36,7 +37,7 @@ const T = K.reporter('godpath-ladder');
     !/tableSeat\(|tableEarnedPaths\(|minSeat/.test(K.readSrc('src/js/endingKey.js')));
   T.ok('godpath.js loads from index.html', /src\/js\/godpath\.js/.test(K.readSrc('index.html')));
 
-  const Game = await K.load({ seed: 20261014 });
+  const Game = K.withDeedGates(await K.load({ seed: 20261014 }));
   T.ok('Game.data.godpaths is loaded at runtime', !!(Game.data && Game.data.godpaths && Game.data.godpaths.paths));
   T.ok('the god-path API exists (recognizeClass, classLine, pathLean, shapeOffers, buildScore)',
     ['recognizeClass', 'classLine', 'pathLean', 'shapeOffers', 'buildScore', 'abilityPaths'].every(n => typeof Game[n] === 'function'));

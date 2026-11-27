@@ -32,7 +32,7 @@ global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(f
 global.window = global; // equipment.js needs window at load; removed before play
 ['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
  'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
- 'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js', 'src/js/convo-mood.js',
+ 'src/js/text.js', 'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js', 'src/js/convo-mood.js',
  'src/js/convoTopics.js', 'src/js/convo-wants.js', 'src/js/convo-dialogue.js',
  'src/js/convo-beats.js', 'src/js/convo-scene.js', 'src/js/examine.js',
  'src/js/equipment.js', 'src/js/journal.js', 'src/js/party.js', 'src/js/party-formal.js',
@@ -43,7 +43,10 @@ global.window = global; // equipment.js needs window at load; removed before pla
  'src/js/abilityActions.js', 'src/js/monsterBehaviors.js', 'src/js/statusEffects.js',
  'src/js/villager-agency.js', 'src/js/fieldFights.js', 'src/js/villager-objectives.js',
  'src/js/codex-people.js', 'src/js/membership.js', 'src/js/hierarchy.js',
- 'src/js/debug-scenarios.js', 'src/js/build.js'
+ 'src/js/debug-scenarios.js', 'src/js/build.js',
+ // fallen-memorial provides fallenName, which a villager's combat death
+ // calls (2026-11-20: adult-only neighbours moved this seed onto that path).
+ 'src/js/fallen-memorial.js'
 ].forEach(f => eval(fs.readFileSync(path.join(ROOT, f), 'utf8')));
 delete global.window; // sync combat path, no async flip
 const Game = globalThis.Scattering.Game;

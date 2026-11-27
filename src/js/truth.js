@@ -1924,7 +1924,7 @@ try { this.noteTrialDeed('catch_3_lies', 1); } catch (e2) {}
       const sys = sysUp();
       const cards = doubts.map(d => {
         const name = this.displayName(d.vid);
-        const ev = (d.evidence || []).map(e => `<p class="small" style="opacity:.7">· ${e}</p>`).join('');
+        const ev = (d.evidence || []).map(e => `<p class="small" style="opacity:.8">· ${e}</p>`).join('');
         // HONEST (detective playtest 2026-10-10): watching and asking around
         // only gather threads — they never close a doubt. The old copy
         // promised three resolution paths ("confront them, watch them, or ask
@@ -1940,7 +1940,7 @@ try { this.noteTrialDeed('catch_3_lies', 1); } catch (e2) {}
         const status = d.resolved
           ? `<p class="small" style="color:#8f8">✓ resolved: ${d.resolution || ''}</p>`
           : `<p class="small" style="color:#fd8}">❓ unresolved — ${unresHint}</p>`;
-        return `<div class="card codex"><h3>❓ ${name} <span class="small" style="opacity:.6">· ${d.kind}</span></h3>
+        return `<div class="card codex"><h3>❓ ${name} <span class="small" style="opacity:.8">· ${d.kind}</span></h3>
           <p>${d.text}</p>${ev}${status}</div>`;
       }).join('');
       return `<h1 class="title" style="font-size:18px">${sys ? 'DOUBTS' : 'DOUBTS'}</h1>

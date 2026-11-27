@@ -48,7 +48,7 @@ const BEFORE = !!process.env.BEFORE;
 const SEED = parseInt(process.env.SEED || '20261010', 10);
 
 // Files this run changes. BEFORE mode loads them from git HEAD.
-const PRE = ['src/js/game.js', 'src/js/hierarchy.js', 'src/js/storage.js', 'src/js/justice.js', 'src/js/food.js', 'src/js/app.js'];
+const PRE = ['src/js/text.js', 'src/js/game.js', 'src/js/hierarchy.js', 'src/js/storage.js', 'src/js/justice.js', 'src/js/food.js', 'src/js/app.js'];
 if (BEFORE) {
   for (const f of PRE) {
     execSync(`git show HEAD:${f} > /tmp/bf10d-before-${path.basename(f)}`, { cwd: ROOT });
@@ -172,8 +172,14 @@ function eatAllPack() {
       takenEaten = eatAllPack();
     }
   }
-  const total = paid + pantryLeft + takenEaten;
-  ok('U2c pantry conservation: paid+left+eaten == 1000 in', total === 1000,
+  // EXACT SPLIT (e6911eb80, sim-tendexact-a #2072, 2026-11-10): the
+  // 2026-10-10 ceil rule (paid=1000) was deliberately replaced — a 700 debt
+  // now pays exactly 700 and leaves the rest as one whole reduced-kcal piece.
+  // The remainder is measured BEFORE the take, so counting both `left` and
+  // the eaten remainder double-counted the same food. Conservation is: the
+  // pantry accounts for every kcal (paid+left == 1000), AND the left piece is
+  // fully and only recoverable by take+eat (eaten == left, no phantom/sink).
+  ok('U2c pantry conservation: paid+left == 1000 in, eaten == left', paid + pantryLeft === 1000 && takenEaten === pantryLeft,
     'paid=' + paid + ' left=' + pantryLeft + ' eaten=' + takenEaten);
 })();
 
@@ -261,7 +267,7 @@ function eatAllPack() {
 
 // ---------- D3: dead reference scan ----------
 (function () {
-  const all = ['src/js/game.js', 'src/js/food.js', 'src/js/storage.js', 'src/js/justice.js',
+  const all = ['src/js/text.js', 'src/js/game.js', 'src/js/food.js', 'src/js/storage.js', 'src/js/justice.js',
     'src/js/hierarchy.js', 'src/js/comms.js', 'src/js/betrayal.js', 'src/js/app.js',
     'src/js/corpses.js', 'src/js/abilityActions.js', 'src/js/carexplore.js']
     .map(f => srcOf(f)).join('\n');

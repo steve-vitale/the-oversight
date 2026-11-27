@@ -369,6 +369,36 @@
       if (!j.pendingConfront || !j.confrontedBy) return null;
       const vid = j.confrontedBy;
       const name = vid ? this.displayName(vid) : 'They';
+      // BUILD-GATED (plan Phase 4, 2026-11-14): the one helper may open an
+      // amends the holder's build earns (challengeOptions.js): labor instead
+      // of food. It never buys off what the village will not price
+      // (cannibalism under the exile norm), and a locked answer costs nothing.
+      if (typeof choice === 'string' && choice.indexOf('build.') === 0) {
+        const cann = (j.crimes || []).some(c => c.type === 'cannibalism' && c.witnessed !== false);
+        let norm = 'exile';
+        try { norm = this.cannibalNorm ? this.cannibalNorm() : 'exile'; } catch (e) { console.warn('[justice] cannibal norm', e); }
+        if (cann && norm === 'exile') {
+          this.say(`${name} shakes their head before you finish. "No. You don't work your way back from eating one of us." The confrontation isn't over.`);
+          return { paid: 0, enough: false, refused: 'cannibalism' };
+        }
+        let bo = null;
+        try { bo = this.challengeAnswer ? this.challengeAnswer('justice', choice.slice(6)) : null; } catch (e) { console.warn('[justice] build answer', e); }
+        if (!bo) return null;
+        const owedB = this.justiceRestitutionOwed();
+        const credit = Math.round(owedB * (((bo.site || {}).credit) || 0.6));
+        j.amendsCredit = (j.amendsCredit || 0) + Math.round(credit / 100);
+        j.pendingConfront = false;
+        j.confrontedBy = null;
+        j.confrontRefused = false;
+        j.silenceRefused = false;
+        j.stage = this.justiceHeat() >= 25 ? 1 : 0;
+        this.say(`${name} looks at your empty hands, then at what you are offering to do with them. "...Where everyone can see," ${name} says. You work until dark, and the next day, and nobody says thank you. On the third day somebody brings you water. It's over. For now.`);
+        try { this.observe('amends', { target: vid }); } catch (e) { console.warn('[justice] amends observe', e); }
+        for (const rid of (this.state.village.roster || [])) {
+          if (rid !== this.villagerId) this.bumpTrust(rid, 3);
+        }
+        return { paid: credit, enough: true, worked: true };
+      }
       if (choice === 'pay') {
         // NO BUY-OFF FOR CANNIBALISM (crisis leg r24 2026-10-18): canon
         // (docs/CORRUPTION.md) — "Healthy village → exile. ... Exile, not a
@@ -912,7 +942,12 @@
       const attackers = lb.uprisingAttackers || [];
       const dead = attackers.filter(id => !(v.roster || []).includes(id));
       const alive = attackers.filter(id => (v.roster || []).includes(id));
-      if (result === 'lost') {
+      if (result === 'lost' && this.over && this.loneDeath) {
+        // LONE DEATH (loss model 2026-11-15): the uprising killed an exile.
+        // There is no village of theirs to pick up the Codex; playerDeath
+        // already ended the run. No successor line: nobody steps up.
+        this.say('The torches go out one by one. The village got who it came for, and none of them reaches for the Codex. It was never theirs to carry.');
+      } else if (result === 'lost') {
         // THEY GOT WHO THEY CAME FOR (brawler loop 2026-10-08): the uprising
         // killed the bearer. The village's justice is complete — the crimes
         // died with the criminal. There is no one left to rise against, so

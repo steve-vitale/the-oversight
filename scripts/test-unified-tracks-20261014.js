@@ -126,16 +126,25 @@ function resetPlayer(Game) {
     // except a duplicate role is swapped for the next kit entry with a new
     // role (spec: "the 3 offers should be different roles where possible").
     const roleOf = (id) => (ABIL.find(a => a.id === id) || {}).role;
-    T.ok('the sheet opens with the kit\'s next ability and draws only from the combat kit',
-      ids(ch)[0] === DATA.kits.combat[0] && ids(ch).every(id => DATA.kits.combat.includes(id)), ids(ch).join(','));
+    // REAL DRAFT (2026-11-14, on purpose; was "the sheet opens with the
+    // kit's next ability and draws only from the combat kit"): a sheet is
+    // drawn from the whole eligible pool by weight (godpath.js draftSheet),
+    // so it no longer opens with the kit's first entry or stays inside one
+    // kit. What holds: 3 distinct unheld magic abilities, each from a kit.
+    const ALLKIT = [].concat(...Object.values(DATA.kits));
+    T.ok('the sheet is 3 distinct unheld magic abilities from the whole pool (every kit)',
+      new Set(ids(ch)).size === 3 && ids(ch).every(id => ALLKIT.includes(id) && lane(id) === 'magic' && !K.abilityIds(Game).includes(id)), ids(ch).join(','));
     T.ok('the sheet\'s roles are distinct', new Set(ids(ch).map(roleOf)).size === ch.length, ids(ch).map(roleOf).join(','));
     T.ok('src names the track', ch.every(c => c.src === 'level_up:combat'));
     T.ok('tele track_level {who, track, level}', K.teleEvents(Game, 'track_level').length === t0 + 1);
-    Game.chooseAbility(DATA.kits.combat[1]);
-    T.ok('the pick lands in a slot', K.abilityIds(Game).includes(DATA.kits.combat[1]));
+    const pick1 = ids(ch)[1];
+    Game.chooseAbility(pick1);
+    T.ok('the pick lands in a slot', K.abilityIds(Game).includes(pick1));
     Game.gainTrackXP('player', 'combat', Game.trackThresholds('player')[1] - Game.playerTracks().combat.xp, 'test');
-    T.ok('the next sheet skips what you hold', ids(s.abilityChoices).length === 3 && !ids(s.abilityChoices).includes(DATA.kits.combat[1]) && ids(s.abilityChoices)[0] === DATA.kits.combat[0], ids(s.abilityChoices).join(','));
-    Game.chooseAbility(DATA.kits.combat[0]);
+    // REAL DRAFT (on purpose): no longer "opens with combat[0]" — the next
+    // sheet is another weighted draw; it still never offers what you hold.
+    T.ok('the next sheet skips what you hold', ids(s.abilityChoices).length === 3 && !ids(s.abilityChoices).includes(pick1), ids(s.abilityChoices).join(','));
+    Game.chooseAbility(ids(s.abilityChoices)[0]);
   }
 
   T.section('queue: never drop');
@@ -208,9 +217,14 @@ function resetPlayer(Game) {
     // choose now rather than go and seek it first.
     v.npcKnow = v.npcKnow || {}; v.npcKnow[vb] = { pocket_sand: 2, third_eye: 2 };
     Game.villagerGainXP(vb, 'combat', DATA.thresholds[0], 'test');
-    T.ok('threshold 1 -> one of the first 3 kit abilities (chosen)', v.npcAbilities[vb].length === 1 && DATA.kits.combat.slice(0, 3).includes(v.npcAbilities[vb][0]), (v.npcAbilities[vb] || []).join(','));
+    // REAL DRAFT (2026-11-14, on purpose; was "one of the first 3 kit
+    // abilities" / "from the next 3 unheld"): the villager's sheet is the
+    // player's — drawn from the whole pool — so the pick is a magic ability
+    // from some kit, not a fixed kit position.
+    const ALLKITV = [].concat(...Object.values(DATA.kits));
+    T.ok('threshold 1 -> one magic ability from the pool (chosen)', v.npcAbilities[vb].length === 1 && ALLKITV.includes(v.npcAbilities[vb][0]) && lane(v.npcAbilities[vb][0]) === 'magic', (v.npcAbilities[vb] || []).join(','));
     Game.villagerGainXP(vb, 'combat', DATA.thresholds[1] - x.combat, 'test');
-    T.ok('threshold 2 -> a second, from the next 3 unheld', v.npcAbilities[vb].length === 2 && DATA.kits.combat.slice(0, 4).includes(v.npcAbilities[vb][1]), (v.npcAbilities[vb] || []).join(','));
+    T.ok('threshold 2 -> a second, different one', v.npcAbilities[vb].length === 2 && v.npcAbilities[vb][1] !== v.npcAbilities[vb][0] && ALLKITV.includes(v.npcAbilities[vb][1]) && lane(v.npcAbilities[vb][1]) === 'magic', (v.npcAbilities[vb] || []).join(','));
     const sk0 = DATA.skills.combat[0];
     T.ok('level ' + DATA.skillLevels[0] + ' teaches the track skill (' + sk0 + ') as a SKILL', Game.npcKnowsSkill(vb, Game.abilitySkillId(sk0)) && !v.npcAbilities[vb].includes(sk0));
     T.ok('the skill answers npcHasAbility', Game.npcHasAbility(vb, sk0));
@@ -233,7 +247,13 @@ function resetPlayer(Game) {
     Game.state.systemArrived = true;
     v.npcKnow[vc] = { pocket_sand: 2, third_eye: 2 };
     Game.villagerGainXP(vc, 'field', 0, 'test');
-    T.ok('post-arrival: the pending sheet fires (one of the first 3 field abilities)', v.npcAbilities[vc].length === 1 && DATA.kits.field.slice(0, 3).includes(v.npcAbilities[vc][0]), (v.npcAbilities[vc] || []).join(','));
+    // 2026-11-14 (villager build brain asks "can I use it?"): the sheet has always been drawn from the
+    // next 6 unheld kit entries (godpath.js kitSheet); the villager used to take one of the first 3 by score and
+    // now takes the one a villager can actually use (green_thumb on this seed). Changed on purpose; re-measured.
+    // MERGED 2026-11-14 (real draft + villager build brain): the sheet is now drawn from every track's kit
+    // (godpath.js draftSheet), so the pick is no longer bound to the field kit's window; it must be one
+    // magic ability from some kit, and one a villager can use (stoke on this seed). Changed on purpose.
+    T.ok('post-arrival: the pending sheet fires (one magic ability from the draft pool, and one a villager can use)', v.npcAbilities[vc].length === 1 && Object.values(DATA.kits).some(k => k.includes(v.npcAbilities[vc][0])) && !Game.isSkillLane(v.npcAbilities[vc][0]) && !!Game.villagerAbilityUsable(v.npcAbilities[vc][0]), (v.npcAbilities[vc] || []).join(','));
     T.ok('the dead earn nothing', (() => { const vp = Game.vpOf(vc); vp.dead = true; const r = Game.villagerGainXP(vc, 'field', 5, 'test'); vp.dead = false; return r === 0; })());
   }
 

@@ -19,6 +19,8 @@
 //   - winPlanHomebodyHandoff(vid, hx, hy, announce, opts, c, fill)
 //   - winPlanBondsTick(hx, hy)
 //   - winPlanMusterTick(hx, hy)
+//   - winPlanTraderGear(vid) -> the ware a trader at Haven's gate sells that would arm or armor this villager and that the village can afford, or null (pure read)
+//   - winPlanTradeForGear(vid) -> {item, price, paid} | null: buy that ware with the village pantry's finished food and wear it
 // rules:
 //   - winplan_engagement: a plan starts from lived or heard knowledge (code: winPlanHavenTick)
 //     — a beast the villager personally fought (agency know.fought), or
@@ -241,7 +243,7 @@
   // alive, not engaged, not already out, a ranger by profile.
   // Ranking among eligibles is shared companionScore (OVE-54) — not
   // roster-first match.
-  function findCompanion(self, vid, hx, hy) {
+  function findCompanion(self, vid, hx, hy, hint) {
     try {
       var v = self.state && self.state.village;
       if (!v) return null;
@@ -267,6 +269,7 @@
         elig.push(cid);
       }
       if (!elig.length) return null;
+      if (hint && elig.indexOf(hint) !== -1) return hint;
       try {
         if (self.companionRank) {
           var ranked = self.companionRank(vid, elig, { context: 'party' });
@@ -817,6 +820,26 @@
       }
     } catch (e) {}
     return true;
+  }
+
+  // Trade for gear only leaves this many days of food per mouth in the pantry.
+  var TRADE_RESERVE_DAYS = 4;
+  function warnWP(where, e) {
+    try {
+      var GP = G.GP;
+      if (GP && typeof GP.warn === 'function') { GP.warn('winplan:' + where, e); return; }
+    } catch (e2) { /* fall through to console */ }
+    try { console.warn('[win-plan] ' + where, e); } catch (e3) { /* no console in this host */ }
+  }
+  // Deterministic [0,1) roll from villager + day + salt (no Math.random).
+  function planRoll(self, vid, salt) {
+    var day = 0;
+    try { day = (self.state.scholar || {}).day || 0; } catch (e) { day = 0; }
+    var str = String(vid || '') + ':' + day + ':wp:' + salt;
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    h ^= h >>> 13; h = Math.imul(h, 1274126177); h ^= h >>> 16;
+    return ((h >>> 0) % 10000) / 10000;
   }
 
   var methods = {
@@ -1379,6 +1402,91 @@
         return 'launch';
       } catch (e) { return departed ? 'launch' : 'hold'; }
     },
+    // The party launch, shared by the dawn brain's executor
+    // (vbrainExecuteDepart) and the legacy agency gate (winPlanDepart):
+    // one set of launchability checks, one shared target. `cidHint` is the
+    // companion the dawn commitment named; a companion who is no longer
+    // standing at Haven is re-found. Returns true when both walked out.
+    winPlanLaunchParty(vid, hx, hy, playerAtHaven, cidHint, commitment) {
+      var self = this;
+      var v = this.state && this.state.village;
+      var plan = (v && v.winPlan) ? v.winPlan[vid] : null;
+      if (!plan) return false;
+      try {
+        var cid = findCompanion(self, vid, hx, hy, cidHint);
+        if (!cid) return false;
+        if (!companionLaunchable(self, cid)) return false;
+        var c2 = null, c3 = null;
+        if (vetreengageOn()) {
+          c2 = commitment ? commitment.companion2 : self.winPlanSecondCompanion(vid, hx, hy, cid);
+        }
+        if (partysize4On() && c2) {
+          c3 = commitment ? commitment.companion3 : self.winPlanThirdCompanion(vid, hx, hy, cid, c2);
+        }
+        // One shared target, so the legs stay together and the fight
+        // engine can find the party: the plan's known node when there
+        // is one, else a fresh ranging target in the usual shape.
+        var tx = null, ty = null, dur = 0;
+        if (plan.node) { tx = plan.node.nx; ty = plan.node.ny; }
+        else {
+          // SPATIAL SENSE: the inviter leads to ground of their own
+          // choosing (villager-brain) — never a random compass point.
+          var maxD = 3;
+          try { maxD = self.npcMaxDist ? self.npcMaxDist(vid) : 3; } catch (e) { warnWP('launch range', e); }
+          var spot = null;
+          try { spot = self.vbrainSpatialTarget ? self.vbrainSpatialTarget(vid, 'expedition', hx, hy, Math.max(1, maxD)) : null; } catch (e) { warnWP('launch target', e); }
+          if (spot) { tx = spot.tx; ty = spot.ty; }
+          else {
+            var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+            var d = dirs[Math.floor(planRoll(self, vid, 'dir') * dirs.length) % dirs.length];
+            var dist = 1 + Math.floor(planRoll(self, vid, 'dist') * Math.max(1, maxD));
+            tx = Math.max(0, Math.min(8, hx + d[0] * dist));
+            ty = Math.max(0, Math.min(8, hy + d[1] * dist));
+          }
+        }
+        dur = 8 + Math.floor(planRoll(self, vid, 'dur') * 13);
+        var opts = { tx: tx, ty: ty, duration: dur };
+        self.startExpedition(vid, hx, hy, playerAtHaven, opts);
+        var agency = self.agencyState ? self.agencyState() : null;
+        if (!agency || !agency.exped || !agency.exped[vid]) {
+          return self.winPlanHomebodyHandoff(vid, hx, hy, playerAtHaven, opts,
+            commitment || { companion: cid, companion2: c2, companion3: c3 }, !commitment) === 'launch';
+        }
+        bump(self, 'partyInvites');
+        var launched = [];
+        var candidates = [cid, c2, c3];
+        for (var ci = 0; ci < candidates.length; ci++) {
+          var member = candidates[ci];
+          if (!member || member === vid || launched.indexOf(member) !== -1) continue;
+          // Existing independent expeditions never become this party's members.
+          if (agency.exped[member]) continue;
+          if (ci > 0 && !companionLaunchable(self, member)) continue;
+          self.startExpedition(member, hx, hy, false, opts);
+          if (agency.exped[member]) launched.push(member);
+        }
+        plan.stage = 'hunt';
+        plan.party = launched.slice();
+        for (var li = 0; li < launched.length; li++) {
+          var cp = self.winPlanOf ? self.winPlanOf(launched[li]) : null;
+          if (cp) {
+            cp.stage = 'hunt';
+            cp.party = [vid].concat(launched.filter(function(x) { return x !== launched[li]; }));
+            cp.target = plan.target; cp.node = plan.node;
+            if (plan.needWave != null) cp.needWave = plan.needWave;
+          }
+        }
+        if (launched.length > 1) bump(self, 'partyTrios');
+        if (launched.length > 2) {
+          bump(self, 'partyQuads');
+          if (self.pinQuadParty) self.pinQuadParty(vid, launched.slice());
+        }
+        bump(self, 'partyDepartures');
+        if (self.winPlanDepartLaunchBeat) self.winPlanDepartLaunchBeat(vid, launched);
+        else if (self.winPlanReseedLaunchBeat) self.winPlanReseedLaunchBeat(vid);
+        return true;
+      } catch (e) { warnWP('launchParty', e); return false; }
+
+    },
     // Departure gate for agencyTick. Returns 'hold' (stay today),
     // 'launch' (already departed with a party — skip the chance roll),
     // or 'normal' (no plan, or the plan imposes nothing today).
@@ -1390,153 +1498,8 @@
         var day = 0;
         try { day = (this.state.scholar || {}).day || 0; } catch (e) {}
         var self = this;
-        var launchParty = function () {
-          var cid = findCompanion(self, vid, hx, hy);
-          if (!cid) return false;
-          // The companion must be willing AND geared: gear them first
-          // (their own stash / the deposited armory / whittle, exactly
-          // what departure would do), then judge what they carry. The
-          // launchability gates are shared with the second-companion
-          // path (companionLaunchable) — the order is the same: checked
-          // BEFORE the inviter launches, so a blocked companion never
-          // leaves the inviter out solo (the 180-day smoke caught it:
-          // 2 invites, 0 departures, inviter solo, because a hurt
-          // companion's startExpedition returned early after the
-          // inviter left).
-          if (!companionLaunchable(self, cid)) return false;
-          // One shared target, so the legs stay together and the fight
-          // engine can find the party: the plan's known node when there
-          // is one, else a fresh ranging target in the usual shape.
-          var tx = null, ty = null, dur = 0;
-          if (plan.node) { tx = plan.node.nx; ty = plan.node.ny; }
-          else {
-            var maxD = 3;
-            try { maxD = self.npcMaxDist ? self.npcMaxDist(vid) : 3; } catch (e) {}
-            var dist = 1 + Math.floor(Math.random() * Math.max(1, maxD));
-            var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
-            var d = dirs[Math.floor(Math.random() * dirs.length)];
-            tx = Math.max(0, Math.min(8, hx + d[0] * dist));
-            ty = Math.max(0, Math.min(8, hy + d[1] * dist));
-          }
-          dur = 8 + Math.floor(Math.random() * 13);
-          self.startExpedition(vid, hx, hy, playerAtHaven, { tx: tx, ty: ty, duration: dur });
-          try {
-            var a = self.agencyState ? self.agencyState() : null;
-            if (a && !a.exped[vid]) {
-              // HOMEBODY HANDOFF (sim-homebody-a): a range-0 holder's
-              // wave-4+ plan moves to the picked companion, who leads;
-              // the second seat is filled after the transfer (it was
-              // picked after the holder launched). If no walker can
-              // depart, the launch fails as before.
-              try {
-                if (typeof self.winPlanHomebodyHandoff === 'function') {
-                  var _hb2 = self.winPlanHomebodyHandoff(vid, hx, hy, playerAtHaven, { tx: tx, ty: ty, duration: dur }, { companion: cid, companion2: null, companion3: null }, true);
-                  if (_hb2 === 'launch') return true;
-                }
-              } catch (e2) {}
-              return false;
-            }
-          } catch (e) {}
-          bump(self, 'partyInvites');
-          self.startExpedition(cid, hx, hy, false, { tx: tx, ty: ty, duration: dur });
-          try {
-            var a2 = self.agencyState ? self.agencyState() : null;
-            if (a2 && !a2.exped[cid]) return false;
-          } catch (e) {}
-          var launched = [cid];
-          // VETREENGAGE (sim-vetreengage-a): a wave-4-target plan goes out as
-          // a trio, because the gate demands three for wave-4+ fights
-          // and a launched pair can never pass it (the producerparty
-          // pilot proved it: SEEK 0, all avoid:outmatched). The second
-          // companion comes from the Haven-idle pool — no recalling
-          // foragers or workers — and is geared up and judged by the
-          // same launchability bar as the first. If nobody is free or
-          // launchable, the pair still goes: no extra waiting beyond
-          // the existing PARTY_WAIT_DAYS cap (the producergate pilot
-          // proved waiting never converts a second companion).
-          // Env-gated: no trio unless VETREENGAGE=1.
-          if (vetreengageOn() && (plan.needWave | 0) >= 4) {
-            var cid2 = null;
-            try { cid2 = self.winPlanSecondCompanion ? self.winPlanSecondCompanion(vid, hx, hy, cid) : null; } catch (e) { cid2 = null; }
-            if (cid2 && companionLaunchable(self, cid2)) {
-              self.startExpedition(cid2, hx, hy, false, { tx: tx, ty: ty, duration: dur });
-              var ok2 = false;
-              try {
-                var a3 = self.agencyState ? self.agencyState() : null;
-                ok2 = !!(a3 && a3.exped && a3.exped[cid2]);
-              } catch (e) {}
-              if (ok2) launched.push(cid2);
-            }
-          }
-          // PARTYSIZE4 (sim-partysize4-b): a wave-4-target plan that
-          // went out as a trio may take a FOURTH companion — the
-          // party scales with the threat, earned on the wave-4
-          // unlock (the pick re-checks partysize4On + needWave +
-          // unlockedWave). Same Haven-idle pool, same launchability
-          // bar as the first two; a blocked pick falls back to the
-          // trio launch, never a wait. Only when the trio formed:
-          // launched.length > 1 means cid2 is out, so launched[1]
-          // is the second companion to exclude from the pick.
-          if (partysize4On() && (plan.needWave | 0) >= 4 && launched.length > 1) {
-            var cid3 = null;
-            try { cid3 = self.winPlanThirdCompanion ? self.winPlanThirdCompanion(vid, hx, hy, launched[0], launched[1]) : null; } catch (e) { cid3 = null; }
-            if (cid3 && companionLaunchable(self, cid3)) {
-              self.startExpedition(cid3, hx, hy, false, { tx: tx, ty: ty, duration: dur });
-              var ok3 = false;
-              try {
-                var a4 = self.agencyState ? self.agencyState() : null;
-                ok3 = !!(a4 && a4.exped && a4.exped[cid3]);
-              } catch (e) {}
-              if (ok3) launched.push(cid3);
-            }
-          }
-          // PINQUAD (sim-pinquaddoor-b, finding #2619): a launched quad
-          // travels as a unit — pin the party on every member's
-          // expedition record (launcher + three companions) so the
-          // sense + the door read the launch, not the overnight churn.
-          // Only a full quad pins (launched.length === 3 companions);
-          // a trio/pair launch pins nothing. Gated inside pinQuadParty.
-          if (launched.length > 2) {
-            try { if (self.pinQuadParty) self.pinQuadParty(vid, launched.slice()); } catch (e) {}
-          }
-          plan.stage = 'hunt';
-          plan.party = launched.slice();
-          try {
-            var cplan = self.winPlanOf ? self.winPlanOf(cid) : null;
-            if (cplan) {
-              cplan.stage = 'hunt';
-              cplan.party = [vid].concat(launched.filter(function (x) { return x !== cid; }));
-              cplan.target = plan.target; cplan.node = plan.node;
-              if (plan.needWave != null) cplan.needWave = plan.needWave;
-            }
-            if (launched.length > 1) {
-              var cplan2 = self.winPlanOf ? self.winPlanOf(launched[1]) : null;
-              if (cplan2) { cplan2.stage = 'hunt'; cplan2.party = [vid, cid].concat(launched.length > 2 ? [launched[2]] : []); cplan2.target = plan.target; cplan2.node = plan.node; if (plan.needWave != null) cplan2.needWave = plan.needWave; }
-              bump(self, 'partyTrios');
-            }
-            if (launched.length > 2) {
-              var cplan3 = self.winPlanOf ? self.winPlanOf(launched[2]) : null;
-              if (cplan3) { cplan3.stage = 'hunt'; cplan3.party = [vid, cid, launched[1]]; cplan3.target = plan.target; cplan3.node = plan.node; if (plan.needWave != null) cplan3.needWave = plan.needWave; }
-              bump(self, 'partyQuads');
-            }
-          } catch (e) {}
-          bump(self, 'partyDepartures');
-          // DEPARTURE LAUNCH BEAT (sim-departbeat-b): the holder is
-          // out the door — say so now, and only now. The shared
-          // hook speaks the re-seed beat when a stamp is pending
-          // and the ordinary wave-4+ beat otherwise, exactly once
-          // per launch. A no-op on every launch below wave 4 and on
-          // every launch with DEPARTBEAT=0 (the method reads the
-          // plan without creating it). Fallback: a caller that
-          // never received the shared hook (test ctx, older caller)
-          // still gets the re-seed beat exactly as before — the
-          // fallback is the old call, not a second speak.
-          try {
-            if (typeof self.winPlanDepartLaunchBeat === 'function') self.winPlanDepartLaunchBeat(vid, launched);
-            else if (typeof self.winPlanReseedLaunchBeat === 'function') self.winPlanReseedLaunchBeat(vid);
-          } catch (e) {}
-          return true;
-        };
+        var launchParty = function () { return self.winPlanLaunchParty(vid, hx, hy, playerAtHaven); };
+
         if (plan.stage === 'gear') {
           try { if (this.villagerGearUp) this.villagerGearUp(vid, true); } catch (e) {}
           var g = gearOf(this, vid);
@@ -1636,6 +1599,384 @@
     // pick); this wrapper only forwards `this`.
     winPlanExtraCompanion(vid, hx, hy, exclude) {
       return extraCompanionScan(this, vid, hx, hy, exclude);
+    },
+    // ============ THEY WANT TO WIN AS WELL (Steve 2026-10-14) ============
+    // "It's about the village not the villager." What the village still
+    // lacks for the seat is village knowledge — the System reads the case
+    // aloud, the ladder is the village's own standing — so every villager
+    // at Haven can work toward it. winPlanNeeds() is the one read of the
+    // open bars; winPlanFeedCands turns each bar a villager can move into
+    // a candidate (or a lean on one) for the one dawn scorer to weigh.
+    // Nothing here departs anyone or decides anything.
+    winPlanNeeds() {
+      var v = stateOf(this);
+      if (!v) return { bars: [] };
+      var day = 0;
+      try { day = (this.state.scholar || {}).day || 0; } catch (e) { day = 0; }
+      if (v.winPlanNeedsCache && v.winPlanNeedsCache.day === day) return v.winPlanNeedsCache.needs;
+      var needs = {
+        day: day, bars: [], gearShort: false, weaponsShort: false, armorShort: false,
+        veteransShort: false, tricksShort: false, readyWave: null, huntWave: null,
+        waveType: null, waveTypeHave: 0, waveTypeNeed: 0,
+        ladderTrack: null, ladderShort: 0, seatReady: false,
+      };
+      // 1. the next draft's readiness bar (waveUnlockReady — capability)
+      try {
+        if (typeof this.waveUnlockReady === 'function') {
+          for (var w = 4; w <= 5; w++) {
+            var r = this.waveUnlockReady(w);
+            if (!r || r.ready) continue;
+            var sh = r.short || [];
+            needs.readyWave = w;
+            needs.weaponsShort = sh.indexOf('weapons') !== -1;
+            needs.armorShort = sh.indexOf('armor') !== -1;
+            needs.gearShort = needs.weaponsShort || needs.armorShort;
+            needs.tricksShort = sh.indexOf('tricks') !== -1;
+            needs.veteransShort = sh.indexOf('veterans') !== -1;
+            if (needs.gearShort) needs.bars.push('gear for wave ' + w);
+            if (needs.veteransShort) { needs.huntWave = w - 1; needs.bars.push('a wave-' + (w - 1) + ' kill'); }
+            break;
+          }
+        }
+      } catch (e) { warnWP('needs readiness', e); }
+      // The told kill (an existing beat) outranks the inferred one.
+      var told = needWave(this);
+      if (told != null) needs.huntWave = told;
+      // 2. the seat's own bars: wave kinds faced (deedGateReady — the same
+      // numbers tableMissingBars and fullSeatShortfall quote).
+      try {
+        var seat = (typeof this.tableSeat === 'function') ? this.tableSeat() : null;
+        var d = (seat && seat.detail) || ((typeof this.deedGateReady === 'function') ? this.deedGateReady() : null) || {};
+        var want = { 1: 5, 2: 5, 3: 4, 4: 3, 5: 2 };
+        for (var ww = 1; ww <= 5; ww++) {
+          var have = d['w' + ww] | 0;
+          if (have < want[ww]) { needs.waveType = ww; needs.waveTypeHave = have; needs.waveTypeNeed = want[ww]; break; }
+        }
+        if (needs.waveType != null) needs.bars.push('wave-' + needs.waveType + ' kinds faced ' + needs.waveTypeHave + '/' + needs.waveTypeNeed);
+        if (typeof this.tableMissingBars === 'function' && seat) needs.lesserLine = this.tableMissingBars(seat);
+        if (typeof this.fullSeatShortfall === 'function') {
+          var fs = this.fullSeatShortfall(seat);
+          needs.seatReady = !!(fs && fs.ready);
+          needs.fullMissing = (fs && fs.missing) ? fs.missing.length : 0;
+        }
+      } catch (e) { warnWP('needs seat', e); }
+      // 3. the ladder: the track with the most room under its cap is where
+      // a day's work still counts toward the next rung.
+      try {
+        var L = (typeof this.villageLadder === 'function') ? this.villageLadder() : null;
+        if (L && L.nextThreshold != null && (L.shortfall | 0) > 0) {
+          var best = null, room = -1;
+          var tr = L.countedTracks || {};
+          var capped = L.capped || [];
+          for (var k in tr) {
+            if (!Object.prototype.hasOwnProperty.call(tr, k)) continue;
+            if (capped.indexOf(k) !== -1) continue;
+            var rm = (L.cap | 0) - (tr[k] | 0);
+            if (rm > room) { room = rm; best = k; }
+          }
+          needs.ladderTrack = best; needs.ladderShort = L.shortfall | 0;
+          needs.ladderStage = L.stage | 0;
+          if (best) needs.bars.push('ladder: ' + best + ' (' + needs.ladderShort + ' short of ' + (L.nextStageName || 'the next rung') + ')');
+        }
+      } catch (e) { warnWP('needs ladder', e); }
+      v.winPlanNeedsCache = { day: day, needs: needs };
+      return needs;
+    },
+    // Can this villager actually get kit today, from what is theirs or what
+    // the village has put out for taking? Own stash, the deposited armory,
+    // the woodpile (a whittled stick), or a recipe they personally know.
+    winPlanGearMeans(vid) {
+      var out = { weapon: false, armor: false, any: false, how: [] };
+      try {
+        var person = personOf(this, vid);
+        if (!person) return out;
+        var defs = (this.data && this.data.items) || [];
+        var defOf = function (id) { for (var i = 0; i < defs.length; i++) if (defs[i] && defs[i].id === id) return defs[i]; return null; };
+        var stash = person.stashed || [];
+        for (var i = 0; i < stash.length; i++) {
+          var def = defOf((stash[i] && (stash[i].itemId || stash[i].id)) || stash[i]);
+          if (def && def.weapon) { out.weapon = true; if (out.how.indexOf('own stash') === -1) out.how.push('own stash'); }
+          if (def && def.armor) { out.armor = true; if (out.how.indexOf('own stash') === -1) out.how.push('own stash'); }
+        }
+        var st = this.stashState ? this.stashState() : null;
+        var pile = (st && st.weapons) || [];
+        for (var j = 0; j < pile.length; j++) {
+          var pd = defOf(pile[j].itemId || pile[j].id);
+          if ((pile[j].units == null ? 1 : pile[j].units) > 0 && pd && pd.weapon) { out.weapon = true; out.how.push('the armory'); break; }
+        }
+        var v = this.state.village || {};
+        if ((v.wood || 0) > 3) { out.weapon = true; out.how.push('the woodpile'); }
+        if (v.weaponCraft && v.weaponCraft[vid] && Object.keys(v.weaponCraft[vid]).length) { out.weapon = true; out.how.push('a weapon they know how to make'); }
+        if (v.avCraft && v.avCraft[vid] && Object.keys(v.avCraft[vid]).length) { out.armor = true; out.how.push('armor they know how to make'); }
+        // TRADE FOR GEAR (2026-11-14): a trader at the gate with a weapon or
+        // armor on the blanket, when the village can spare the food.
+        var tw = this.winPlanTraderGear(vid);
+        if (tw) { if (tw.weapon) out.weapon = true; if (tw.armor) out.armor = true; out.how.push('a trader at the gate'); }
+      } catch (e) { warnWP('gear means', e); }
+      out.any = out.weapon || out.armor;
+      return out;
+    },
+    // winPlanTraderGear(vid): what a visiting trader at Haven sells that
+    // this villager lacks (a weapon when unarmed, armor when unarmored),
+    // priced the way the cart prices it (goodsTradePrice), and only when the
+    // village pantry keeps TRADE_RESERVE_DAYS of food for every mouth after
+    // paying. The villager is at Haven and sees both the cart and the
+    // stores (no away read). Pure: nothing is bought here.
+    winPlanTraderGear(vid) {
+      try {
+        if (this.winPlanDisableTrade) return null;
+        var v = this.state.village || {};
+        var vs = v.visitors || [];
+        if (!vs.length) return null;
+        var hx = v.px != null ? v.px : 4, hy = v.py != null ? v.py : 4;
+        if (!atHaven(this, vid, hx, hy)) return null;
+        var g = gearOf(this, vid);
+        if (g.armed && g.armored) return null;
+        var defs = (this.data && this.data.items) || [];
+        var defOf = function (id) { for (var i = 0; i < defs.length; i++) if (defs[i] && defs[i].id === id) return defs[i]; return null; };
+        var mouths = Math.max(1, (v.roster || []).length);
+        var stores = this.pantryKcal ? this.pantryKcal() : 0;
+        var best = null;
+        for (var i = 0; i < vs.length; i++) {
+          var vis = vs[i];
+          if (!vis || vis.dead || vis.alive === false) continue;
+          if (!this.tradeSpirit || this.tradeSpirit(vis) <= 0 || !this.visitorWares) continue;
+          var wares = this.visitorWares(vis) || [];
+          for (var j = 0; j < wares.length; j++) {
+            var w = wares[j];
+            if (!w || w.sold || !w.itemId || (w.kind !== 'tool' && w.kind !== 'alien')) continue;
+            var d = defOf(w.itemId);
+            if (!d) continue;
+            var isW = !g.armed && !!d.weapon, isA = !g.armored && !!d.armor;
+            if (!isW && !isA) continue;
+            var price = this.goodsTradePrice ? this.goodsTradePrice(w.price, vis) : w.price;
+            var tab = Math.min(vis.credit || 0, price);
+            if (stores - (price - tab) < mouths * 2000 * TRADE_RESERVE_DAYS) continue;
+            var val = (isW ? 0.6 : 0) + (isA ? 0.4 : 0);
+            if (!best || val > best.val || (val === best.val && price < best.price)) best = { visId: vis.id, idx: j, itemId: w.itemId, name: w.name, price: price, tab: tab, weapon: isW, armor: isA, val: val };
+          }
+        }
+        return best;
+      } catch (e) { warnWP('trader gear', e); return null; }
+    },
+    // winPlanTradeForGear(vid): the GEAR_UP day's trade. Pays the cart's
+    // price with the village pantry's finished food (soonest to spoil
+    // first), the trader's tab first, as the bearer's own purchase does;
+    // the ware goes into the villager's own hands and is worn. Honest
+    // line; the market ledger and the trade deed credit the buyer.
+    winPlanTradeForGear(vid) {
+      try {
+        var best = this.winPlanTraderGear(vid);
+        if (!best) return null;
+        var v = this.state.village;
+        var vis = (v.visitors || []).find(function (x) { return x && x.id === best.visId; });
+        var w = vis && (this.visitorWares(vis) || [])[best.idx];
+        var person = personOf(this, vid);
+        if (!vis || !w || w.sold || !person) return null;
+        var due = best.price - best.tab;
+        var pantry = (v.pantry || []).map(function (it, k) { return { it: it, k: k }; })
+          .filter(function (e) { return (e.it.units || 0) > 0 && (e.it.kcalEach || 0) > 0; })
+          .sort(function (a, b) { return ((a.it.spoilDay != null ? a.it.spoilDay : 99999) - (b.it.spoilDay != null ? b.it.spoilDay : 99999)) || (a.k - b.k); });
+        var paid = 0, plan = [];
+        for (var i = 0; i < pantry.length && paid < due; i++) {
+          var e = pantry[i];
+          var take = Math.min(Math.floor(e.it.units), Math.ceil((due - paid) / e.it.kcalEach));
+          if (take <= 0) continue;
+          plan.push({ it: e.it, take: take });
+          paid += take * e.it.kcalEach;
+        }
+        if (paid < due) return null;
+        for (var p = 0; p < plan.length; p++) plan[p].it.units -= plan[p].take;
+        v.pantry = (v.pantry || []).filter(function (it) { return (it.units || 0) > 0 || !(it.kcalEach > 0); });
+        vis.credit = (vis.credit || 0) - best.tab;
+        w.sold = true;
+        var def = null, all = (this.data && this.data.items) || [];
+        for (var di = 0; di < all.length; di++) if (all[di] && all[di].id === w.itemId) { def = all[di]; break; }
+        var item = { itemId: w.itemId, name: w.name, units: 1, kcalEach: 0, kg: (def && def.kg) || w.kg || 0.8 };
+        person.items = person.items || [];
+        person.items.push(item);
+        try {
+          var EQ = ((typeof globalThis !== 'undefined' ? globalThis.Scattering : null) || {}).equipment;
+          if (EQ && EQ.autoEquip) EQ.autoEquip(person, all);
+        } catch (e) { warnWP('trade equip', e); }
+        try { if (this.recordMarketExchange) this.recordMarketExchange(vid, { route: 'cart', role: 'buyer', partner: vis.id, item: w.itemId, price: best.price, packKcal: 0, tabKcal: best.tab, pantryKcal: paid }, item); } catch (e) { warnWP('trade ledger', e); }
+        try { if (this.creditGoodsTrade) this.creditGoodsTrade(vid, best.price); } catch (e) { warnWP('trade deed', e); }
+        var st = stateOf(this);
+        if (st) st.winPlanStats.gearTrades = (st.winPlanStats.gearTrades || 0) + 1;
+        try {
+          var vn = this.displayName ? this.displayName(vid) : 'Someone';
+          this.say(vn + ' trades at ' + (vis.name || 'the trader') + "'s cart: " + paid + ' kcal from the stores' + (best.tab ? ' and ' + best.tab + ' off the tab' : '') + ' for the ' + w.name + '. They put it on before the cart is out of sight.');
+        } catch (e) { warnWP('trade line', e); }
+        try { if (this.tele) this.tele('villager_gear_trade', { vid: vid, item: w.itemId, price: best.price, pantryKcal: paid }); } catch (e) { warnWP('trade tele', e); }
+        return { item: w.itemId, price: best.price, paid: paid };
+      } catch (e) { warnWP('trade for gear', e); return null; }
+    },
+    // The dawn feeder. Pushes win candidates for `vid` and leans existing
+    // candidates toward the ladder track the village lacks. Returns the
+    // candidates it added (also appended to `cands`). Failing-control seam:
+    // winPlanDisableFeed.
+    winPlanFeedCands(vid, cands, hx, hy) {
+      var out = [];
+      try {
+        if (this.winPlanDisableFeed) return out;
+        var v = stateOf(this);
+        if (!v || !atHaven(this, vid, hx, hy)) return out;
+        try { if (typeof this.tableActive === 'function' && this.tableActive()) return out; } catch (e) { warnWP('feed table', e); }
+        var needs = this.winPlanNeeds();
+        // Stage upkeep that used to hang off the agency tick's ranger gate:
+        // the plan is seeded and advanced where the day is decided.
+        var plan = this.winPlanHavenTick(vid, hx, hy) || v.winPlan[vid] || null;
+        var g = gearOf(this, vid);
+        var day = 0;
+        try { day = (this.state.scholar || {}).day || 0; } catch (e) { day = 0; }
+        var push = function (c) { out.push(c); if (cands) cands.push(c); };
+        // ---- GEAR UP, for real: take it, make it, wear it ----
+        if (!g.armed || !g.armored) {
+          var means = this.winPlanGearMeans(vid);
+          var canWeapon = !g.armed && means.weapon, canArmor = !g.armored && means.armor;
+          if (canWeapon || canArmor) {
+            var gap = (g.armed ? 0 : 0.6) + (g.armored ? 0 : 0.4);
+            var gw = 1.6;
+            if (plan && plan.stage === 'gear') gw += 1.6;
+            if (needs.gearShort) gw += 1.2;
+            try {
+              var gwts = (typeof this.vgoalWeights === 'function') ? this.vgoalWeights(vid) : null;
+              if (gwts && gwts.gear_up > 0) gw += Math.min(2, gwts.gear_up);
+            } catch (e) { warnWP('feed gear goal', e); }
+            push({
+              kind: 'GEAR_UP', w: Math.round(gw * 1000) / 1000, chore: 'repair',
+              vbrainSrc: 'win_plan', winPlanAction: 'gear_up', winNeed: 'gear',
+              curves: [{ id: 'kit_gap', raw: gap, curve: 0.55 + 0.45 * gap, note: (canWeapon ? 'no weapon' : '') + (canWeapon && canArmor ? ', ' : '') + (canArmor ? 'no armor' : '') }],
+              considerations: [
+                { id: 'win_need', raw: needs.gearShort ? 1 : 0, note: needs.gearShort ? 'the village is short of ' + (needs.weaponsShort ? 'weapons' : 'armor') + ' for wave ' + needs.readyWave : 'own kit' },
+                { id: 'means', raw: 1, note: means.how.join(', ') },
+              ],
+            });
+          } else if (plan && plan.stage === 'gear' && !g.armed && !g.armored) {
+            // nothing to gear up WITH: a plan-holder does not walk out bare
+            push({
+              kind: 'HAVEN_CHORE', w: 6.0, chore: 'repair',
+              vbrainSrc: 'win_plan', winPlanAction: 'gear_hold', winNeed: 'gear',
+              considerations: [
+                { id: 'win_plan_stage', raw: 1, note: 'gear' },
+                { id: 'unarmed', raw: 1, note: 'hold for kit' },
+              ],
+            });
+          }
+        }
+        // ---- PARTY: the kill the village lacks, together, when ready ----
+        if (plan && plan.stage && plan.stage !== 'gear') {
+          var stage = plan.stage;
+          var veteran = hasKillWaveAtLeast(this, vid, 4);
+          var companion = findCompanion(this, vid, hx, hy);
+          // What this party would be going out FOR.
+          var winNeed = needs.veteransShort ? 'veterans' : (needs.waveType != null && needs.waveType >= 3 ? 'wave_kinds' : null);
+          if (companion) {
+            // Going out for a bar the village lacks is worth the risk;
+            // ranging in company for its own sake is worth much less.
+            var secondCompanion = vetreengageOn() ? this.winPlanSecondCompanion(vid, hx, hy, companion) : null;
+            var thirdCompanion = (partysize4On() && secondCompanion) ? this.winPlanThirdCompanion(vid, hx, hy, companion, secondCompanion) : null;
+            var pw = winNeed === 'veterans' ? 6.0 : (winNeed ? 5.0 : 2.5);
+            var readyRaw = (g.armed ? 0.5 : 0) + (g.armored ? 0.5 : 0);
+            push({
+              kind: 'EXPEDITION', w: pw, companion: companion,
+              companion2: secondCompanion,
+              companion3: thirdCompanion,
+              vbrainSrc: 'win_plan', winPlanAction: 'party_launch', winNeed: winNeed,
+              curves: [{ id: 'party_ready', raw: readyRaw, curve: 0.5 + 0.5 * readyRaw, note: 'own kit for a hard fight' }],
+              considerations: [
+                { id: 'win_plan_stage', raw: 1, note: stage },
+                { id: 'companion', raw: 1, note: String(companion) },
+                { id: 'win_need', raw: winNeed ? 1 : 0, note: winNeed === 'veterans' ? 'the village lacks a wave-' + needs.huntWave + ' kill' : (winNeed ? 'wave-' + needs.waveType + ' kinds still unfaced' : 'ranging') },
+              ],
+            });
+            plan.holdSinceDay = -1;
+          } else if (stage === 'table' && veteran) {
+            if (plan.holdSinceDay < 0) plan.holdSinceDay = day;
+            if (day - plan.holdSinceDay < VETERAN_GUARD_DAYS) {
+              push({
+                kind: 'HAVEN_CHORE', w: 5.5, chore: 'repair',
+                vbrainSrc: 'win_plan', winPlanAction: 'veteran_guard', winNeed: 'veterans',
+                considerations: [
+                  { id: 'win_plan_stage', raw: 1, note: 'table' },
+                  { id: 'veteran', raw: 1, note: 'no party yet' },
+                ],
+              });
+            } else plan.holdSinceDay = -1;
+          } else if (stage === 'party') {
+            if (plan.holdSinceDay < 0) plan.holdSinceDay = day;
+            if (day - plan.holdSinceDay < PARTY_WAIT_DAYS) {
+              push({
+                kind: 'HAVEN_CHORE', w: 4.0, chore: 'fire',
+                vbrainSrc: 'win_plan', winPlanAction: 'party_wait',
+                considerations: [
+                  { id: 'win_plan_stage', raw: 1, note: 'party' },
+                  { id: 'waiting_companion', raw: 1, note: 'none at haven' },
+                ],
+              });
+            } else plan.holdSinceDay = -1;
+          }
+        }
+        // ---- BANKED VETERANS: the fifth draft counts LIVING veterans. A
+        // villager who has made the wave-4 kill is worth more alive at
+        // Haven than dead on a second hunt — every fight-seeking candidate
+        // of theirs bends down while the village still needs its veterans
+        // counted. (Personality still routes it: the curve multiplies the
+        // bold villager's own appetite, it does not replace it.)
+        // (Failing-control seam: winPlanDisableBank.)
+        if (cands && !this.winPlanDisableBank && hasKillWaveAtLeast(this, vid, 4) && !needs.seatReady) {
+          for (var bi = 0; bi < cands.length; bi++) {
+            var bc = cands[bi];
+            if (!bc || bc.veteranBanked) continue;
+            var fightSeeking = bc.kind === 'EXPEDITION' || bc.kind === 'HUNT' || (bc.kind === 'DUTY' && bc.dutyTask === 'hunt');
+            if (!fightSeeking) continue;
+            bc.veteranBanked = true;
+            bc.curves = (bc.curves || []).concat([{ id: 'veteran_banked', raw: 1, curve: 0.4, note: 'the village needs its veterans alive' }]);
+          }
+        }
+        // ---- THE LADDER: lean the day's ordinary work toward the track
+        // where it still counts. A lean on what is already on the list —
+        // never a new errand, never an order.
+        if (needs.ladderTrack && cands) {
+          var TRACK_KINDS = {
+            forage: ['FORAGE', 'TRAPS', 'HAUL'], explore: ['EXPLORE'], fight: ['HUNT'],
+            craft: ['GEAR_UP'], talk: ['VISIT'],
+          };
+          var kinds = TRACK_KINDS[needs.ladderTrack] || [];
+          var lean = 0.4 + 0.6 * Math.min(1, needs.ladderShort / 10);
+          for (var ci = 0; ci < cands.length; ci++) {
+            var c = cands[ci];
+            if (!c || kinds.indexOf(c.kind) === -1 || c.winLean) continue;
+            if (c.kind === 'HAVEN_CHORE' && c.winPlanAction) continue;
+            c.w = Math.round(((c.w || 0) + lean) * 1000) / 1000;
+            c.winLean = needs.ladderTrack;
+            c.considerations = (c.considerations || []).concat([{ id: 'win_need', raw: Math.round(lean * 1000) / 1000, note: 'ladder: the village is ' + needs.ladderShort + ' short and ' + needs.ladderTrack + ' still counts' }]);
+          }
+        }
+      } catch (e) { warnWP('feedCands', e); }
+      return out;
+    },
+    // The GEAR_UP candidate won the dawn: do it. Own stash, the armory,
+    // the woodpile (villagerGearUp, acquire=true); the day's own craft
+    // beats (villagerArmorCraftDay / villagerWeaponCraftDay) then find
+    // them at the bench. Returns what changed.
+    winPlanGearUpNow(vid) {
+      var before = gearOf(this, vid);
+      try { if (this.villagerGearUp) this.villagerGearUp(vid, true); } catch (e) { warnWP('gearUpNow', e); }
+      // What the stash, armory and woodpile could not give, a trader at the
+      // gate may sell (only when the village can afford it).
+      var mid = gearOf(this, vid);
+      if (!mid.armed || !mid.armored) { try { this.winPlanTradeForGear(vid); } catch (e) { warnWP('gearUpNow trade', e); } }
+      var after = gearOf(this, vid);
+      var v = stateOf(this);
+      if (v) {
+        v.winPlanStats.gearUps = (v.winPlanStats.gearUps || 0) + 1;
+        if ((after.armed && !before.armed) || (after.armored && !before.armored)) v.winPlanStats.gearGains = (v.winPlanStats.gearGains || 0) + 1;
+        var plan = v.winPlan[vid];
+        if (plan && plan.stage === 'gear' && after.armed && after.armored) { plan.stage = 'party'; bump(this, 'stageAdvances'); }
+      }
+      return { armed: after.armed, armored: after.armored, gained: (after.armed && !before.armed) || (after.armored && !before.armored) };
+
     },
     // Pre-fight gate for expeditionMonster. Returns null (old path),
     // {avoid:true} (no fight; plan falls back to gathering help), or

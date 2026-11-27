@@ -23,6 +23,18 @@ const ok = (name, cond, detail) => {
   else { fail++; console.log('  FAIL: ' + name + (detail ? ' — ' + detail : '')); }
 };
 
+// PARTY DPS IS NOT THE MECHANIC (2026-11-15): since the villager-agency
+// survival floor (2026-11-14) a helper's fight tag is personality again, so
+// helpers no longer turn 'cautious' and leave an unknown monster in round 1.
+// The whole party now stays and swings; with four of them the monster can die
+// before the signature is exercised (the proof then crashed on a null
+// fighter). The monster is made too big to kill by attrition so every
+// counterplay below still runs against the real mechanic, villagers included.
+function toughen(Game) {
+  for (const f of (Game.tbfight ? Game.tbfight.fighters : [])) {
+    if (f.kind === 'monster') { f.hp = f.maxHp = 99999; }
+  }
+}
 function endTurn(Game) {
   if (!Game.tbfight || Game.tbfight.over) return;
   if (!Game.tbIsPlayerTurn()) return;
@@ -82,7 +94,7 @@ function monsterPhase(Game, said) {
   // capture from BEFORE startCombat: the opening monster turn (BEAT 1/4)
   // fires inside startCombat, and resetting after would lose it.
   said.length = 0; audio.length = 0;
-  Game.startCombat('chorus_line');
+  Game.startCombat('chorus_line'); toughen(Game);
   let m = monsterOf(Game);
   // stand still, wait through a full 4/4: beats must count, then the kick
   let kickDhp = 0, downbeatSeen = false;
@@ -136,7 +148,7 @@ function monsterPhase(Game, said) {
   // ---------- Fight 2: move on the beat ----------
   s.health = 9000; s.mx = 4; s.my = 4;
   s.inventory = [];
-  Game.startCombat('chorus_line');
+  Game.startCombat('chorus_line'); toughen(Game);
   m = monsterOf(Game);
   said.length = 0;
   // move every round (alternate two tiles); when the downbeat comes,
@@ -168,7 +180,7 @@ function monsterPhase(Game, said) {
 
   // ---------- Fight 3: flank halves the kick ----------
   s.health = 9000; s.mx = 4; s.my = 4;
-  Game.startCombat('chorus_line');
+  Game.startCombat('chorus_line'); toughen(Game);
   m = monsterOf(Game);
   const dmgAt = (faceDx, faceDy, px, py) => {
     m.clBeat = 3; // the next monster turn is the downbeat
@@ -199,7 +211,7 @@ function monsterPhase(Game, said) {
   // ---------- Fight 4: gravel breaks the count ----------
   s.health = 9000; s.mx = 4; s.my = 4;
   s.inventory = [{ itemId: 'gravel', name: 'Handful of gravel', units: 2 }];
-  Game.startCombat('chorus_line');
+  Game.startCombat('chorus_line'); toughen(Game);
   m = monsterOf(Game);
   said.length = 0;
   // wait for the player's turn, then throw gravel
@@ -220,7 +232,7 @@ function monsterPhase(Game, said) {
   // ---------- Fight 5: deafness hides the count, not the kick ----------
   s.health = 9000; s.mx = 4; s.my = 4;
   s.inventory = [];
-  Game.startCombat('chorus_line');
+  Game.startCombat('chorus_line'); toughen(Game);
   m = monsterOf(Game);
   // deaf lives on the FIGHTER (engine convention — seTickFighter expires it
   // per combat round). Scholar-scoped deaf never ticked; the test must apply

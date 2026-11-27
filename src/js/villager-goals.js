@@ -63,7 +63,10 @@
     'food_security', 'bonds', 'knowledge', 'safety'];
   var GOAL_KINDS = {
     party_up: ['VISIT'],
-    gear_up: ['FORAGE', 'TRAPS'],
+    // gear_up is about GEAR (the GEAR_UP candidate win-plan.js advertises:
+    // own stash, the armory, the woodpile, the bench) — it used to lean
+    // FORAGE/TRAPS, which got nobody a weapon.
+    gear_up: ['GEAR_UP'],
     bank_veterans: ['HUNT'],
     build_standing: ['VISIT'],
     food_security: ['FORAGE', 'WATER', 'HAUL'],

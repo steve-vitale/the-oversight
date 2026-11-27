@@ -454,7 +454,7 @@ powerful." Design: `evidence/2026-10-14/draft-abilities-skills-endgame-key.md`
 `src/data/titans.json` (`_overtime`, `the_network`).
 
 **Overtime** (`overtime.js`). The clock starts the dawn the Table is
-announced (it never exists before day 90) and runs only while the seat is
+announced (it never exists before the run is invited; the day-90 floor was lifted 2026-11-16) and runs only while the seat is
 not taken. Every 7 unseated days = +1 tier, cap 6. A withdrawn seat pauses
 the clock; sitting stops it. Per tier *t*:
 
@@ -607,6 +607,62 @@ controls; label prepared versus naturally earned campaign scope. Human coda
 voice/composition judgment remains needs-eyes. See the current dated
 coda-reconcile-audit.md for source, measurement, console and gate limits.
 
+## The close: priced, read, barred (2026-11-14)
+
+Steve: "the table prices the run, never gates on godhood" / "they can't
+lose their scenario no matter what path" (the defect) / "Winning shouldn't
+be easy" / "It should be a fight. A hard one." Measured before this change
+(seeds 190391-190406): capable won 16/16 and a bot that only sits won
+14/16, because no walk through the Table could end without `won` set.
+Evidence: `evidence/2026-11-14/table-losable.md`.
+
+Engine: `table.js` (`tableRunFacts`, `tablePrice`, `tableBar`,
+`tableDoorReads`, `tableClose`, `tableSettle`). Data: `table-beats.json`
+(`price`, and per path `main`, `bar`, `barFail`, `reads`).
+
+- **Price.** The door the bearer chooses opens at its main meter plus a
+  price read from the run: the door's standing (90+ +1, under 60 −1), a
+  full seat (+2), bearers lost (none +1, one 0, 2-3 −1, 4-5 −2, 6-7 −3,
+  8-9 −4, 10+ −5),
+  people left in Haven (10+ +1, 7-9 0, 5-6 −1, under 5 −2). Said aloud at
+  the door, term by term. A price, never a gate: no fact refuses a door.
+- **Reads.** Each door has two options that only work if the run earned
+  them, shown as "ALSO: … (needs veterans 2+)" with the
+  run's own number on the beat. They are played on top of the beat (they do
+  not spend its choice). Chosen short, the door fails. Feared: veterans,
+  monsters faced. Indispensable: food shared, ladder points. Beloved:
+  people, keepsake level. Witness: exposures, promises kept. Assimilated:
+  keepsake, food shared. Defiant: people, defiance. Relay: sysBond, people.
+- **Bar.** Before the last choice the main meter must reach the door's bar
+  (printed on every beat: "THE BAR — terror 3 of 9 needed"). Bars sit two
+  over the best unaided walk at price 0 (each read is worth +2), so a run
+  priced at 0 needs one read and its best answers, or both reads; a run
+  priced at −2 cannot get there; a run priced at +2 can win unaided. Short
+  of the bar the door fails.
+- **A lost door is not a win.** Failure still downgrades (law 4): the
+  table offers the remaining earned doors, the smaller door has no bar, and
+  the run gets its complete ending. But the run is recorded
+  `tableState().result = 'downgraded'` (or `'rockbottom'`) with
+  `Game.won === false`; `'won'` means the chosen door was walked to its
+  end at this sitting. The ending screen tells the lost door's own story.
+- **The door list** prints, per earned door, its price and its reads with
+  the run's numbers, so the door that fits the run can be chosen on sight.
+- **Old saves.** A walk saved mid-door before this change has no opening
+  record: it shows no bar and closes as it always did.
+- **Dark by play.** `ledger.js` gains `taken`: conquest (+3), yielded
+  tribute (+2), extortion (+2), each theft or shakedown of Haven's own
+  (+1). `tableBranch` reads it (3+ and 8+), and reads a villager dead by
+  the bearer's hand as dark on its own account. Before, `killed` had to
+  outnumber `protected`, which gains a point per party monster kill, so
+  murder was never read, and taking wrote nothing.
+- **Full seat.** No bar was lowered. The missing feeder was the capstone
+  delivery, a Haven action no bot pressed; the bots now deliver it when it
+  is the only thing the full seat still wants.
+
+Open for Steve (`docs/OPEN-QUESTIONS.md` Q8-Q10): whether a lost door
+should read as a loss in the record, the bar heights, and whether a kill
+in self-defence should read dark.
+
 ## File map
 
 - `src/js/table.js` (new): seat pricing, earned paths, branch axis,
@@ -624,3 +680,16 @@ coda-reconcile-audit.md for source, measurement, console and gate limits.
 - `src/js/feastBuff.js` (1 hook): `feastedMult()` × grounding
   conversion factor (telegraphed honestly in feastedLine).
 - `index.html`: table.js script tag after comms.js.
+
+## The build prices the door (2026-11-16)
+
+Steve 2026-11-16: "if they are strong enough to win they should be allowed
+to go early, but the final challenges etc shouldn't become easier. It should
+take an incredible build." With the day-90 floor lifted, the price
+(`table-beats.json` price) also reads the build on any day: the highest
+wave faced, living veterans, synergies in play, abilities held and the worn
+keepsake level (never godhood). `price.barAdd` (5) raises every door's bar,
+so the beats alone no longer carry a door. A thin early run opens low and
+usually loses the door; an incredible build can win early. A lesser-seat win
+is "survived game, but subjugated as a species" (table.js tableSettle,
+winTier). Each closed door is recorded on the Table state (`closes`).

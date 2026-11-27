@@ -132,7 +132,7 @@ h1.title { color: var(--acc); font-size: 28px; letter-spacing: 2px; margin: 24px
 }
 .btn:active { background: var(--acc); color: var(--bg); }
 .btn.ghost { border-color: var(--dim); color: var(--dim); }
-.btn:disabled { opacity: .35; }
+.btn:disabled { opacity: .55; border-style: dashed; }
 
 /* stat bars */
 .stat { margin: 8px 0; }
@@ -485,7 +485,7 @@ body.system-live .ord-narration .inlinecard .inline-btns {
   /* mirror glint: a sheen slash across each cell — "catching light wrong".
      Static-visible, so the flash reads even between blinks. */
   background-image: linear-gradient(135deg, transparent 42%, rgba(255,255,255,.65) 50%, transparent 58%);
-  animation: flashBlink 0.55s steps(2, jump-none) infinite; }
+  animation: flashBlink 1.4s steps(2, jump-none) infinite; } /* under 3 flashes a second (accessibility, 2026-11-19) */
 @keyframes flashBlink { 0%, 49% { filter: brightness(1.7); } 50%, 100% { filter: brightness(0.85); } }
 /* HERON STRIKE (Steve 2026-10-06): the white noise heron's Spearfish Strike —
    a needle out of TV static. Pale gray-white, dashed outline, snow-grain
@@ -496,7 +496,7 @@ body.system-live .ord-narration .inlinecard .inline-btns {
   background-image: radial-gradient(rgba(255,255,255,.8) 1px, transparent 1.7px),
     radial-gradient(rgba(150,160,175,.55) 1px, transparent 1.7px);
   background-size: 7px 7px, 11px 11px;
-  animation: staticFlicker .3s infinite alternate; }
+  animation: staticFlicker .8s infinite alternate; }
 @keyframes staticFlicker { from { filter: brightness(1); } to { filter: brightness(1.45); } }
 /* AMBUSH: ambush zone — dark, lurking */
 .cell.ambushZone { outline: 2px dashed var(--tg-ambush); outline-offset: -2px; background-color: rgba(40, 40, 40, .4); }
@@ -507,6 +507,9 @@ body.system-live .ord-narration .inlinecard .inline-btns {
   background: radial-gradient(circle, rgba(255, 242, 205, .9), rgba(255, 165, 60, .38) 55%, transparent 80%); }
 #beamflash.go { animation: beamFlashAnim 0.38s ease-out; }
 @keyframes beamFlashAnim { 0% { opacity: 0; } 7% { opacity: 1; } 100% { opacity: 0; } }
+body.reduce-motion #beamflash.go { animation-duration: 0.15s; }
+body.reduce-motion .cell.beamLane.beamLive, body.reduce-motion .cell.beamSource { animation-duration: 1.2s; }
+body.reduce-motion .cell.dozeLane, body.reduce-motion .cell.pepBurst, body.reduce-motion .cell.swarmHum, body.reduce-motion .cell.resonantBurst, body.reduce-motion .cell.flashBurst, body.reduce-motion .cell.heronStrike, body.reduce-motion .swarmRing { animation: none; }
 @media (prefers-reduced-motion: reduce) {
   #beamflash.go { animation-duration: 0.15s; }
   .cell.beamLane.beamLive, .cell.beamSource { animation-duration: 1.2s; }
@@ -817,7 +820,7 @@ body.system-live .ord-narration .inlinecard .inline-btns {
 .ss-biome { opacity: .6; font-weight: normal; }
 .ss-here { display: block; font-size: 12px; color: var(--ok); margin-top: 2px; }
 .surround-strip .perceiveline { margin: 4px 0 0; }
-.ss-expand { display: block; font-size: 12px; opacity: .45; margin-top: 3px; }
+.ss-expand { display: block; font-size: 12px; opacity: .8; margin-top: 3px; }
 .surround-detail { margin: 6px 6px 0; }
 
 /* BETTER HUMAN stats bar — compact, quiet */
@@ -2104,3 +2107,11 @@ body.stage-1 .ss-here, body.stage-2 .ss-here, body.stage-3 .ss-here, body.stage-
   .field-layout #inlineslot .garden-card > .inline-body { min-height:0; flex:1; overflow:auto; overscroll-behavior:contain; }
   .garden-work [data-garden-keeper] { font-size:13px; line-height:1.3; }
 }
+
+/* LARGER TEXT (2026-11-20, accessibility): the story box and opened sheets
+   read bigger; both scroll inside their fixed frames, so one phone screen
+   still holds the board, the message and the controls. */
+body.large-text .ord-narration { font-size: 18px; line-height: 1.4; }
+body.large-text .ord-narration .small { font-size: 16px; }
+body.large-text .sheet { font-size: 17px; }
+body.large-text .sheet .small { font-size: 15px; }

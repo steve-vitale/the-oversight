@@ -68,14 +68,34 @@ async function runPolicy(Game, policy, days, ctxProbe) {
   const g2 = await loadGame({ seed: SEED, mode: 'killroad-red1b' });
   await setupGame(g2.Game);
   let ctxOff = null;
-  const rowKillOff = await runPolicy(g2.Game, killroad, 25, (c) => { ctxOff = c; });
+  // LADDER GRANTS (2026-11-15): villagers now earn deeds for errand
+  // foraging, first steps and visits (28162a2ba), so on this seed the
+  // village reaches National Standing by day 24 and the ladder's stage-3
+  // reward (metaProgression _ladderRewardLink) forms ONE link on its own.
+  // That link is the game's grant, not the policy's courtship. The claim
+  // stays exact: every link the gate-off run holds is a recorded ladder
+  // grant, and the policy proposed nothing.
+  let ladderLinkVids = [], offLinkVids = [];
+  const rowKillOff = await runPolicy(g2.Game, killroad, 25, (c, G, m) => {
+    ctxOff = c;
+    try {
+      const lr = (G.progState().ladderRewards) || {};
+      ladderLinkVids = Object.values(lr).filter(r => r && r.kind === 'link' && r.detail).map(r => String(r.detail.village));
+    } catch (e) { console.log('ladder reward read', e.message); }
+    const seen = new Set();
+    for (const r of (m.scale.daily || [])) for (const l of (r.links || [])) seen.add(l.vid);
+    offLinkVids = [...seen];
+  });
   check('trajectories byte-identical (gate OFF)',
     JSON.stringify(stripRow(rowComp)) === JSON.stringify(stripRow(rowKillOff)),
     'rows diverged');
   check('no courtship counters when gate off',
     ctxOff && !ctxOff.proposedKill && !ctxOff.tended && !ctxOff.courtWalked,
     JSON.stringify(ctxOff));
-  check('no links formed when gate off', (rowKillOff.linksEver || 0) === 0);
+  check('no links formed when gate off (beyond the ladder\'s own grant)',
+    (rowKillOff.linksProposed || 0) === 0 && offLinkVids.every(v => ladderLinkVids.includes(v)) &&
+    (rowKillOff.linksEver || 0) === offLinkVids.length && offLinkVids.length <= 1,
+    `links=${JSON.stringify(offLinkVids)} ladderGranted=${JSON.stringify(ladderLinkVids)} proposed=${rowKillOff.linksProposed}`);
 
   console.log('== RED 2: gate ON, horizon 30d — no courtship before day 35 ==');
   process.env.KILLROAD_COURT = '1';

@@ -47,6 +47,10 @@ const DELTA_CHANNELS = Object.assign({}, CHANNELS, {
   interrogate: 'drain:interrogate',                 // truth.js — interrogation fallout
   graveRob: 'drain:grave-rob',                      // abilityActions.js — posturing resentment (-5)
   lashOut: 'drain:lashout',                         // game.js — gristlefit friendly fire (-10 on scholar's own entry)
+  challengeApplyDo: 'gain:challenge-choice',        // challengeOptions.js (2026-11-14) — trust a crisis/event/contest choice states; negative writes re-home to drain:challenge-choice below
+  convoBuildTrust: 'gain:build-convo',              // challengeOptions.js (2026-11-15) — a build-read conversation reply (mend, drill, seal); the seal's -2 re-homes to drain:build-convo
+  hostFeast: 'gain:feast-warmth',                   // game.js hostFeast (2026-11-18 census) — guests' warmth at a hosted feast (+1/+2)
+  trust: 'gain:trigger-effect',                     // engine/triggers.js trust effect (2026-11-18 census) — a declared trigger (e.g. onFeast) moves trust
 });
 
 function classifyDelta(w) {

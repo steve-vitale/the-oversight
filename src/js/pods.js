@@ -21,6 +21,7 @@
 //   - podJackpotStage(via) -> stage the televised Jackpot
 //   - podJackpotChoose() -> the approach choice
 //   - podJackpotApproach(how) -> spin the wheel
+//   - podJackpotOdds(how) -> {chance, reads}: each spin leans on what the run built (showmanship, codex breadth, System bond)
 //   - podJackpotSpin(how) -> resolve win/loss
 //   - podJackpotWin(how) -> pods open live
 //   - podJackpotLoss(how) -> the quiet beat
@@ -209,6 +210,10 @@
           try { Game.state.systemFavorsOwed = (Game.state.systemFavorsOwed || 0) + 1; } catch (e) {}
           Game.sysSay('📡 "A BARGAIN! Sealed! ...The peek: they dream. Did you know? Little flickers behind the glass. Cute! The promise: you\'ll owe us. We\'ll decide what for. That\'s the fun part — for US."');
           podRemember('acted', { intrusion: t, cost: 'favor owed', note: 'bargained with the System over the pods' });
+          // THE JACKPOT'S DOOR (2026-11-18): podJackpotStage was built with a
+          // 'dangle' default and never called. The bargain is how the System
+          // learns you'd pay for the pods, so it sells them back as a show.
+          try { if (!(vPods().jackpot)) Game.podJackpotStage('dangle'); } catch (e) { console.warn('[pods] jackpot stage', e); }
         }
       } else {
         podRemember('shrugged', { intrusion: t, note: 'let it play / let it hang / didn\'t bargain' });
@@ -275,14 +280,32 @@
       } catch (e) {}
       Game.podRemember('jackpot-staged', { note: 'the System made the pods the grand prize' });
       Game.say('📺📺📺 THE SYSTEM, ALL CAPS ENERGY: "TONIGHT! ONE NIGHT ONLY! THE JACKPOT — spin the wheel, win the PODS! That\'s right! Somebody\'s napping little ones, LIVE, as a PRIZE! The audience has been BEGGING! (We taught them to beg. We\'re very good teachers.)"');
+      Game.say('🎡 To step up to the wheel, tap yourself on the board.');
       Game.say('The wheel is enormous. Behind it, on the big screen: rows of pods, humming. The galaxy leans in.');
       return true;
     },
     // The Jackpot plays on the chance template: three beats, then the spin.
     // 15% win. The choices flavor the theater; the wheel decides.
+    // podJackpotOdds(how): THE SPIN READS THE RUN (2026-11-19; Steve:
+    // "contests are to be played, not as RNG"; the lead's reading of "Yes
+    // continue with all" on whether the build should move the wheel:
+    // [needs-eyes]). Each approach leans on one thing the run built:
+    // conviction on showmanship (playing to the cameras), finesse on what
+    // the village knows (codex breadth), ritual on the System bond (0-5).
+    // The base stays 15%; the lean adds up to 25 points.
+    podJackpotOdds(how) {
+      let lean = 0, reads = '';
+      try {
+        if (how === 'finesse') { lean = Math.min(0.25, ((Game.codexBreadth ? Game.codexBreadth() : 0) | 0) * 0.01); reads = 'what the village knows'; }
+        else if (how === 'ritual') { lean = Math.min(0.25, ((Game.sysBond ? Game.sysBond() : 0) | 0) * 0.05); reads = 'the System bond'; }
+        else { lean = Math.min(0.25, (((Game.ledger ? Game.ledger() : {}).showmanship) | 0) * 0.01); reads = 'showmanship'; }
+      } catch (e) { console.warn('[pods] jackpot odds', e && e.message); }
+      const base = 0.15 + lean;
+      return { chance: (typeof Game.luckChance === 'function') ? Game.luckChance(base) : base, reads: reads };
+    },
     podJackpotSpin(how) {
       const winRoll = R();
-      const won = winRoll < 0.15;
+      const won = winRoll < this.podJackpotOdds(how).chance;
       if (won) return this.podJackpotWin(how);
       return this.podJackpotLoss(how);
     },
@@ -492,6 +515,10 @@
       try {
         const p = (Game.state.village || {}).pods || {};
         if (!p.jackpot || p.jackpot.resolved) return null;
+        // 2026-11-18: the approach is a held choice the screen offers as
+        // three buttons (conviction, finesse, ritual); before, this line
+        // asked the question and no button could answer it.
+        p.jackpot.choosing = true;
       } catch (e) { return null; }
       Game.say('The wheel towers. The pods hum on the big screen. The audience is standing — the whole arena, on its feet, for children they\'ve never met.');
       Game.say('(How do you play it?)');

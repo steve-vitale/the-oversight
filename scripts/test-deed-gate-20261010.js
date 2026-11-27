@@ -181,7 +181,10 @@ function abortFight(Game) {
   // NO SPOILERS (Steve 2026-10-14): before day 90 the re-fire is silent;
   // from day 90 it is said aloud. Assert both halves.
   const _day = (Game.state.scholar || {}).day || 0;
-  if (_day < 90) ok('D: re-fire silent before day 90 (no spoilers)', !said.join(' ').includes('being set'));
+  // DAY FLOOR LIFTED (Steve 2026-11-16, design change on purpose): the
+  // invitation is the spoiler line, not the calendar, so a re-fire is said
+  // aloud on any day.
+  if (_day < 90) ok('D: re-fire said aloud before day 90 (no day floor)', said.join(' ').includes('being set'));
   pg().tableWaiting = false; pg().tableAnnounced = false; said.length = 0;
   Game.state.scholar.day = 95;
   Game.checkArc();

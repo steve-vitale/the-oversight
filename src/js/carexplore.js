@@ -355,6 +355,10 @@
       this.remember(vid, 'given_space', 'respected their need for distance');
     }
 
+    // KNOWLEDGE (2026-11-14): Calming Panic L1 (unlock calm) — grounding
+    // works: whatever fear your approach lifts, it lifts half again as much.
+    // (This is the live comfort; game.js's older comfort() is shadowed.)
+    if (fearDelta < 0 && this.hasKnowledgeUnlock && this.hasKnowledgeUnlock('calm')) fearDelta = Math.round(fearDelta * 1.5);
     n.fear = Math.max(0, (n.fear || 0) + fearDelta);
     n.social = Math.max(0, (n.social || 0) - 15);
     // PROGRESSIVE TRUST (break-it social 2026-10-08): the flat deltas paid
@@ -376,6 +380,21 @@
     }
 
     this.say(line);
+    // KNOWLEDGE (2026-11-14): Calming Panic L3 (village.comfort_cheer 2) —
+    // "you can steady a whole room": when you calm someone who is scared,
+    // everyone else's fear eases 10 per point.
+    try {
+      const room = this.modTarget ? Math.max(0, Math.round(this.modTarget('village.comfort_cheer', 0))) : 0;
+      if (room > 0 && mood === 'scared' && fearDelta < 0) {
+        let eased = 0;
+        for (const rid of (this.state.village.roster || [])) {
+          if (rid === this.villagerId || rid === vid) continue;
+          const nn = this.npcNeeds(rid);
+          if ((nn.fear || 0) > 0) { nn.fear = Math.max(0, nn.fear - 10 * room); eased++; }
+        }
+        if (eased) this.say(`Your voice carries. The whole room breathes with you. (${eased} other${eased === 1 ? '' : 's'} steadier: fear -${10 * room}.)`);
+      }
+    } catch (e) { console.warn('[knowledge] comfort room', e); }
     this.remember(vid, 'comforted', `via ${approach} when ${mood}`);
     this.observe('comfort', { target: vid, noTrust: true });
     this.notePlaystyle('social');

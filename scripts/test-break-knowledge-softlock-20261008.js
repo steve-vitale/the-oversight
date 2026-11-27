@@ -15,7 +15,11 @@ async function main() {
   const check = (n, c, d) => { console.log((c ? 'PASS' : 'FAIL') + ' | ' + n + (d ? ' | ' + d : '')); if (!c) fails++; };
 
   const plants = G.data.plants;
-  const pid = plants[10].id, otherPid = plants[11].id;
+  // Two plants the scholar does not already know. Fixed indexes 10/11 broke
+  // once the full module list loaded: the background's starting knowledge
+  // (day-0 codex entries) can already cover plants[10] on this seed.
+  const fresh = plants.slice(10).filter(p => !G.plantKnown(p.id));
+  const pdef = fresh[0], pid = fresh[0].id, otherPid = fresh[1].id;
   const v = G.state.village;
   const vid = v.roster.find(id => id !== G.villagerId);
 
@@ -27,7 +31,7 @@ async function main() {
 
   // read surfaces agree
   const line = G.codexPlantLine(pid), pj = G.plantJournalEntry(pid), gaps = G.knowledgeGaps(pid);
-  check('S1 codexPlantLine agrees (L1, true name)', !!line && line.includes('L1') && line.includes(plants[10].name),
+  check('S1 codexPlantLine agrees (L1, true name)', !!line && line.includes('L1') && line.includes(pdef.name),
     (line || '').slice(0, 80));
   check('S1b plantJournalEntry agrees (non-null at L1)', !!pj && pj.pid === pid);
   check('S1c knowledgeGaps honest (non-empty at L1)', Array.isArray(gaps) && gaps.length > 0);

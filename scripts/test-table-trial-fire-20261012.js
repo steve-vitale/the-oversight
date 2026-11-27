@@ -71,8 +71,9 @@ function setup() {
   for (const [k, v] of Object.entries({ might: 9, protected: 1, killed: 12, betrayed: 2, promisesBroken: 3, defiance: 6 })) {
     try { Game.ledgerAdd(k, v); } catch (e) {}
   }
-  for (const w of [1, 2, 3]) for (const id of monstersOfWave(w, w === 3 ? 3 : 4)) Game.recordDeedFight(id);
-  Game.deedState().contestsSurvived = 2;
+  // LESSER SEAT 2026-11-16 (design change on purpose): the seat also asks for 2 wave-4 and 1 wave-5 kinds faced and 3 contests.
+  for (const [w, n] of [[1, 4], [2, 4], [3, 3], [4, 2], [5, 1]]) for (const id of monstersOfWave(w, n)) Game.recordDeedFight(id);
+  Game.deedState().contestsSurvived = 3;
   Game.fireCrisis('breach'); Game.fireCrisis('first-grave');
   Game.state.networkLive = true;
   Game.progState().sentimentTaught = true;

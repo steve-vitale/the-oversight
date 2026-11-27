@@ -1,7 +1,8 @@
 'use strict';
+// DESIGN CHANGE ON PURPOSE (Steve 2026-11-17: "It's based on the build synergy, not any waves."): the live gate is the build (class + payoff + kit + 2 path synergies, no floor, deeds off). This test proves the deed-gated mode, still a data switch (godpaths.json rules.capstone.deedGates), so it loads with K.withDeedGates. The live gate is proven in test-ascension-final-power.js.
 const K=require('./lib'),A=require('../gear-usage-audit'),T=K.reporter('capstone-gear-observer');
 (async()=>{
- const G=await K.load({seed:Number(process.env.SEED||7),narration:true}),o=A.install(G);
+ const G=K.withDeedGates(await K.load({seed:Number(process.env.SEED||7),narration:true})),o=A.install(G);
  let s,v,id;
  const kit=['trophy_room','bloodhound','lucky_rock','static_toss'];
  function fresh(){G.tbfight=null;G.over=false;G.won=false;K.newRun(G);s=G.state.scholar;v=G.state.village;id=v.roster.find(x=>x!==G.villagerId&&G.npcAge(x)>=18);s.day=85;s.kcal=6000;s.health=100;s.backgroundAbilities=[];s.abilities=kit.map(id=>({id,level:1}));s.godhood={active:[],recognized:{}};s.equipped={};v.roster=[G.villagerId,id];v.party=[];v.followers=[];v.health={[id]:100};v.npcAbilities={[id]:kit.slice()};v.npcGodhood={};v.pantry=[{name:'Prepared stores',units:200,kcalEach:500,safe:true,spoilDay:9999}];G.npcNeeds(id).hunger=0;G.state.systemArrived=true;G.recognizeClass('player');G.recognizeClass(id);}

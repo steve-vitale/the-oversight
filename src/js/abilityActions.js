@@ -40,6 +40,18 @@
   var G = (_g.Scattering && _g.Scattering.Game) ? _g.Scattering.Game : null;
   if (!G) return;
 
+  // targetIf predicates (abilities.json action.targetIf): which fighters an
+  // aimed action may choose. The engines keep their own refusals; this is
+  // the same rule stated once so the picker never offers a wasted tap.
+  var _ctl = function (m) { return (m.stunned || 0) > 0 || (m._frozen || 0) > 0 || (m.blind || 0) > 0 || (m.hesitate || 0) > 0; };
+  var TARGET_IF = {
+    controlled: function (m) { return _ctl(m) || (m._bound || 0) > 0; },
+    bindable: function (m) { return _ctl(m); },
+    blinded: function (m) { return (m.blind || 0) > 0; },
+    calmable: function (m) { return m.kind !== 'monster'; }, // wired-exempt: dispatched by name from abilities.json targetIf
+    hurt: function (x) { return (x.hp || 0) < (x.maxHp || 0); }
+  };
+
   // Cost type handlers. Each returns {ok: bool, why: string} — if not ok,
   // the action is blocked with the explanation.
   var COST_HANDLERS = {
@@ -244,6 +256,19 @@
       // impls refused after costs were paid (used-up shake_off / read_stance /
       // settle_debt, targetless calm_beast) — the tap ate the turn on a
       // known no-op. Same class as round-1's unwired turn-eaters.
+      // DECLARED REACH (targeting 2026-11-14): an action that declares a
+      // range in data offers only targets inside it. An explicit target
+      // outside the offered list (a bot or a stale tap) is refused here,
+      // before anything is paid. No target at all keeps the old default.
+      var _tt = def.action.target;
+      if (target != null && def.action.range != null && (_tt === 'foe' || _tt === 'ally' || _tt === 'tile') && this.inCombat()) {
+        var _legal = this.abilityTargetChoices(abilityId, actionId).choices, _hit = false;
+        for (var _li = 0; _li < _legal.length; _li++) if (_legal[_li].key === target) { _hit = true; break; }
+        if (!_hit) {
+          this.say((_tt === 'tile' ? 'You can\'t reach that spot.' : 'That one is out of reach or not open to it.') + ' Nothing spent. (' + (def.action.name || actionId) + ')');
+          return false;
+        }
+      }
       var preKey2 = abilityId + '.' + actionId;
       var preFn2 = ABILITY_ACTION_PRECHECKS[preKey2];
       if (preFn2) {
@@ -380,7 +405,7 @@
             abilityId: ab.id,
             actionId: act.id,
             id: ab.id + '.' + act.id, // composite for UI
-            target: 'none', // TODO: per-action target types
+            target: act.target || 'none', // self | foe | ally | tile | none (abilities.json)
             name: act.name || act.id,
             desc: act.effect || act.desc || '',
             context: ctx,
@@ -397,6 +422,69 @@
       var legacy = this._legacyActivatables();
       for (var k = 0; k < legacy.length; k++) out.push(legacy[k]);
 
+      return out;
+    },
+
+    // abilityTargetChoices(abilityId, actionId): what this action may be
+    // aimed at right now -> {type, range, choices}. type is the action's
+    // declared target (abilities.json: self | foe | ally | tile | none).
+    // choices is filled for foe / ally / tile, in the shape the grid picker
+    // takes: {key, cx, cy, label, tiles}. A tile's key is "x,y". Data may
+    // narrow the list: range (Chebyshev tiles, +1 once the ability reaches
+    // level rangeUp), targetSize (largest body it works on), targetSelf
+    // (ally actions that may also choose you) and targetIf (TARGET_IF).
+    // The phone, the bots and useAbility all read this one list.
+    abilityTargetChoices: function (abilityId, actionId) {
+      var def = this.abilityActionDef(abilityId, actionId);
+      var act = def && def.action;
+      var type = (act && act.target) || 'none';
+      var out = { type: type, range: null, choices: [] };
+      var f = this.tbfight;
+      if (!act || !f || f.over || (type !== 'foe' && type !== 'ally' && type !== 'tile')) return out;
+      var p = this.tbFighter('p');
+      if (!p) return out;
+      var range = act.range != null ? act.range : null;
+      if (range != null && act.rangeUp && this.abilityLevel && (this.abilityLevel(abilityId) || 1) >= act.rangeUp) range += 1;
+      out.range = range;
+      var self = this;
+      var dist = function (x) { return self.fighterDistTo ? self.fighterDistTo(x, p.mx, p.my) : Math.max(Math.abs(x.mx - p.mx), Math.abs(x.my - p.my)); };
+      var entry = function (x) {
+        var tiles = null;
+        try { tiles = self.fighterTiles(x); } catch (e) { console.warn('[abilityTargetChoices] fighterTiles', e && e.message); }
+        return { key: x.key, cx: x.mx, cy: x.my, label: x.kind === 'player' ? 'You' : x.name, tiles: tiles || [[x.mx, x.my]] };
+      };
+      var pred = act.targetIf ? TARGET_IF[act.targetIf] : null;
+      if (act.targetIf && !pred) console.warn('[abilityTargetChoices] unknown targetIf ' + act.targetIf + ' on ' + abilityId + '.' + actionId);
+      var i, x;
+      if (type === 'tile') {
+        var r = range != null ? range : 1, gmax = this.tbGridMax ? this.tbGridMax() : 8;
+        for (var tx = Math.max(0, p.mx - r); tx <= Math.min(gmax, p.mx + r); tx++) {
+          for (var ty = Math.max(0, p.my - r); ty <= Math.min(gmax, p.my + r); ty++) {
+            if (tx === p.mx && ty === p.my) continue;
+            if (!this.tbCanOccupy(p, tx, ty)) continue;
+            out.choices.push({ key: tx + ',' + ty, cx: tx, cy: ty, label: 'there', tiles: [[tx, ty]] });
+          }
+        }
+        return out;
+      }
+      var pool;
+      if (type === 'foe') {
+        pool = [];
+        for (i = 0; i < f.fighters.length; i++) {
+          x = f.fighters[i];
+          if (x.alive && !x.fled && x.kind !== 'player' && x.kind !== 'villager' && x.kind !== 'ally') pool.push(x);
+        }
+      } else {
+        pool = (this.tbOtherAllies ? this.tbOtherAllies(p) : []).slice();
+        if (act.targetSelf) pool.unshift(p);
+      }
+      for (i = 0; i < pool.length; i++) {
+        x = pool[i];
+        if (range != null && x !== p && dist(x) > range) continue;
+        if (act.targetSize != null && (this.fighterSize ? (this.fighterSize(x) || 1) : 1) > act.targetSize) continue;
+        if (pred && !pred(x)) continue;
+        out.choices.push(entry(x));
+      }
       return out;
     },
 
@@ -1939,14 +2027,17 @@
       var f = game.tbfight;
       var p = game.tbFighter ? game.tbFighter('p') : null;
       var best = null, bestD = 1e9;
-      for (var i = 0; i < f.fighters.length; i++) {
+      // A chosen target wins; with none, the nearest (as before).
+      var chosen = target ? game.tbFighter(target) : null;
+      if (chosen && chosen.kind === 'monster' && chosen.alive && !chosen.fled) best = chosen;
+      for (var i = 0; !best && i < f.fighters.length; i++) {
         var m = f.fighters[i];
         if (m.kind !== 'monster' || !m.alive || m.fled) continue;
         var d = p ? Math.abs((m.mx || 0) - (p.mx || 0)) + Math.abs((m.my || 0) - (p.my || 0)) : 0;
         if (d < bestD) { bestD = d; best = m; }
       }
       if (!best) { game.say('Nothing left to throw sand at.'); return false; }
-      best.blind = 2;
+      game.applyControl(best, 'blind', 2);
       var label = game.encSubject ? game.encSubject(best) : (best.name || 'it');
       game.say('You fling a handful of grit into ' + label + '\'s eyes. It reels, clawing at its face — half-blind for 2 rounds. (Pocket Sand: attacks at disadvantage.)');
       return true;
@@ -1982,7 +2073,8 @@
         for (var i = 0; i < f.fighters.length; i++) {
           var c = f.fighters[i];
           if (c.kind !== 'monster' || !c.alive || c.fled) continue;
-          var d = p ? Math.abs((c.mx || 0) - (p.mx || 0)) + Math.abs((c.my || 0) - (p.my || 0)) : 0;
+          // Chebyshev, the same reach the target picker offers (abilityTargetChoices).
+          var d = p ? Math.max(Math.abs((c.mx || 0) - (p.mx || 0)), Math.abs((c.my || 0) - (p.my || 0))) : 0;
           if (d <= 3 && d < bestD) { bestD = d; best = c; }
         }
         m = best;
@@ -2054,6 +2146,17 @@
       var live = f.fighters.filter(function (m) { return m.kind === 'monster' && m.alive && !m.fled; });
       if (live.length < 2) { game.say('You need at least two monsters to turn against each other. (Turncoat: needs 2+.)'); return false; }
       var a = live[0], b = live[1];
+      // A chosen monster is the one you talk to; it turns on whichever
+      // other monster stands nearest to it. No choice: the first two.
+      var pick = target ? game.tbFighter(target) : null;
+      if (pick && live.indexOf(pick) >= 0) {
+        a = pick; b = null;
+        for (var ti = 0, tbest = 1e9; ti < live.length; ti++) {
+          if (live[ti] === a) continue;
+          var td = Math.max(Math.abs((live[ti].mx || 0) - (a.mx || 0)), Math.abs((live[ti].my || 0) - (a.my || 0)));
+          if (td < tbest) { tbest = td; b = live[ti]; }
+        }
+      }
       a._turncoatTarget = b.key; a._turncoatRounds = 2;
       b._turncoatTarget = a.key; b._turncoatRounds = 2;
       var la = game.encSubject ? game.encSubject(a) : (a.name || 'it');
@@ -2083,13 +2186,14 @@
         for (var i = 0; i < f.fighters.length; i++) {
           var c = f.fighters[i];
           if (c.kind !== 'monster' || !c.alive || c.fled) continue;
-          var d = p ? Math.abs((c.mx || 0) - (p.mx || 0)) + Math.abs((c.my || 0) - (p.my || 0)) : 0;
+          // Chebyshev: a diagonal neighbour is in touch range, as for Strike and Shove.
+          var d = p ? Math.max(Math.abs((c.mx || 0) - (p.mx || 0)), Math.abs((c.my || 0) - (p.my || 0))) : 0;
           if (d <= 1 && d < bestD) { bestD = d; best = c; }
         }
         m = best;
       }
       if (!m) { game.say('Nothing adjacent to tag. (Freeze Tag: touch range.)'); return false; }
-      m._frozen = 2;
+      game.applyControl(m, 'frozen', 2);
       var label = game.encSubject ? game.encSubject(m) : (m.name || 'it');
       game.say('You touch ' + label + ' and yell "YOU\'RE IT!" It freezes — rooted for 2 rounds. Nobody\'s coming to tag it back. (Freeze Tag: cannot move.)');
       return true;

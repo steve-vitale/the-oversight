@@ -136,7 +136,7 @@ const Game = {
   tileFeature(nx, ny, cx, cy) { return (cx === 4 && cy === 5) ? 'tracks' : null; },
 };
 globalThis.Scattering = { Game };
-for (const f of ['src/js/examine.js', 'src/js/codex-people.js', 'src/js/perceive.js']) {
+for (const f of ['src/js/text.js', 'src/js/examine.js', 'src/js/codex-people.js', 'src/js/perceive.js']) {
   eval(fs.readFileSync(path.join(ROOT, f), 'utf8'));
 }
 const Ex = globalThis.Scattering.Examine;

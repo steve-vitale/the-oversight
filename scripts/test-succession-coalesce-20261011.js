@@ -11,6 +11,8 @@
 // leverage). The cascade doesn't multiply.
 // Usage: node scripts/test-succession-coalesce-20261011.js
 'use strict';
+// Isolate the crisis haircut; production FUNERALMEND can pay to repair it.
+process.env.FUNERALMEND='0';
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const { loadGame, setupGame, runDays } = require('./sim-harness');

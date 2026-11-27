@@ -39,6 +39,7 @@
 // rules:
 //   - camera_rule: max 3 named faces per village (speaker, leader, champion); every beat goes through them, everything else via rumors (code: villageAgency.js)
 //   - petition_never_silent: intake is always a played beat with a vote; never silent population ticks (code: villageAgency.js)
+//   - merge_brings_roofs: a collapse-merge petition is voted on even when Haven is full and admits everyone; each admitted person adds a bed (mshipState().mergedRoofs, read by housingCap) (code: villageAgency.js — conductPetitionMoot, _vaAdmitPetitioners)
 //   - cap_is_ceiling: havenRoom() admits up to housingCap() (membership.js: max of shelters and the havenGrowth.js tier ladder 12/16/20/24) — the number the Haven UI shows (code: villageAgency.js — havenRoom)
 //   - knowledge_never_gates: a starving stranger doesn't check your codex; no beat here is knowledge-gated (code: villageAgency.js)
 //   - reactive_not_calendar: schisms, succession, famine fire from conditions (hunger, tension, leader death), never timers (code: villageAgency.js)
@@ -379,6 +380,23 @@
         return 'passed';
       }
       var nm = v.name || 'the village';
+      // BUILD-GATED (plan Phase 4, 2026-11-14): the one helper may open an
+      // answer the holder's build earns (challengeOptions.js). A locked or
+      // unknown answer is refused aloud and the beat stays open.
+      if (typeof how === 'string' && how.indexOf('build.') === 0) {
+        var bo = null;
+        try { bo = this.challengeAnswer ? this.challengeAnswer('succession', how.slice(6)) : null; } catch (e) { console.warn('[villageAgency] succession build answer', e); }
+        if (!bo) { this.state.pendingSuccession = ps; return null; }
+        var bs = bo.site || {};
+        var readWin = this._vaResolveSuccession(v, 0);
+        try { if (this._nudgeOpinion) this._nudgeOpinion(v.id, bs.opinion || 12); } catch (e) { console.warn('[villageAgency] succession opinion', e); }
+        var readLink = null;
+        try { readLink = this.linkWith(v.id); } catch (e) { console.warn('[villageAgency] succession link', e); }
+        if (readLink) readLink.trust = Math.min(100, (readLink.trust || 0) + (bs.trust || 10));
+        this.say(`You don't pick a side. You listen to the runners, and you name the one ${nm} is already following: ${readWin}. By the time Haven's word arrives it reads like prophecy, and nobody walks away sore. (Opinion +${bs.opinion || 12}${readLink ? ', trust +' + (bs.trust || 10) : ''}.)`);
+        try { if (this.journalNote) this.journalNote('village', 'succession', `Read ${nm}'s succession and named ${readWin} before the fire decided.`); } catch (e) { console.warn('[villageAgency] succession journal', e); }
+        return 'read';
+      }
       if (how === 'stayOut') {
         this.say(`Haven stays out of ${nm}'s fire-fight. Whatever happens there happens without you — and they'll remember you weren't there.`);
         try { if (this.journalNote) this.journalNote('village', 'succession', `Stayed out of ${nm}'s succession.`); } catch (e) {}
@@ -400,6 +418,8 @@
         if (link) link.trust = Math.max(0, (link.trust || 0) - 10);
         this.say(`Haven names its price: ${paid.toLocaleString()} kcal for Haven's backing. ${nm} pays — what choice do they have? ${winner} holds the fire now, and hates the price of it. (Opinion -15${link ? ', trust -10' : ''}.)`);
         try { if (this.journalNote) this.journalNote('village', 'succession', `Extorted ${nm}'s succession: ${paid} kcal for backing ${winner}.`); } catch (e) {}
+        // The moral ledger (2026-11-14): extortion is taking. The Table reads it.
+        try { if (this.ledgerAdd) this.ledgerAdd('villageAgency', 'extorted:' + v.id); } catch (e) { console.warn('ledger extorted', e); }
         return 'extorted';
       }
       var idx = how === 'backB' ? 1 : 0;
@@ -631,6 +651,7 @@
         'famine-flight': `"${origin} is eating bark and calling it dinner," ${sf} says. "We left before we started looking at each other like food."`,
         peaceful: `"${origin} voted for the raid," ${sf} says. "We voted no. We're done voting."`,
         'succession-loser': `"We backed the wrong fire and it burned us," ${sf} says. "${origin} isn't ours anymore."`,
+        collapse: `"${origin} is finished," ${sf} says. "This is all of us. We'd rather be Haven than be nothing." Behind them, their fire's last coals are wrapped in a pot.`,
       }[pet.cause] || `"We need a fire," ${sf} says.`;
       this.say(causeLine);
       this.say(`They're named, every one: ${names}. Your move — ask them questions (up to three), call a MOOT on it, or turn them away at the edge of the firelight.`);
@@ -740,6 +761,9 @@
         s += brave > 25 ? 6 : (brave < 0 ? -8 : 0);
       } else if (pet.cause === 'famine-flight') s += 8;
       else if (pet.cause === 'peaceful') s += 4;
+      // a whole village combining brings its hands, tools and roofs
+      // (2026-11-18: six merge moots in four runs all failed on the dice)
+      else if (pet.cause === 'collapse') s += 6;
       s += (pet.interviewBonus || 0);
       s += mood * 0.3;
       s += R() * 20 - 10;
@@ -755,7 +779,10 @@
       if (pet.vote) return pet.vote;
       var room = this.havenRoom();
       var names = pet.petitioners.map(function (p) { return firstOf(p.name); }).join(', ');
-      if (room <= 0) {
+      // A MERGE BRINGS ITS OWN ROOFS (2026-11-18, the lead's reading of
+      // Steve's "they might combine with yours"): a whole village combining
+      // carries its shelters, so a full Haven can still vote on it.
+      if (room <= 0 && !pet.mergeVillage) {
         // GRAMMAR (journey-social 2026-10-11): "Wren hear it plain" was
         // wrong — the verb must agree with the petitioner count.
         var hearVerb = pet.petitioners.length === 1 ? 'hears' : 'hear';
@@ -813,6 +840,23 @@
       if (!pet || pet.id !== petitionId) return null;
       if (how === 'reject' && !pet.vote && !pet.awaitingPlayerVote) {
         return this._vaTurnAway(pet, 'door');
+      }
+      // BUILD-GATED (plan Phase 4, 2026-11-14): see answerSuccession. Vouching
+      // is a vote to take them in that also turns up to site.votes - 1 of the
+      // voices against; the count is still taken aloud and can still fail.
+      if (pet.awaitingPlayerVote && typeof how === 'string' && how.indexOf('build.') === 0) {
+        var bo = null;
+        try { bo = this.challengeAnswer ? this.challengeAnswer('petition', how.slice(6)) : null; } catch (e) { console.warn('[villageAgency] petition build answer', e); }
+        if (!bo) return null;
+        var turn = Math.max(0, ((bo.site || {}).votes || 1) - 1), turned = 0;
+        var pv = (pet.vote && pet.vote.votes) || [];
+        for (var ti = 0; ti < pv.length && turned < turn; ti++) {
+          if (pv[ti] && pv[ti].vote !== 'accept') { pv[ti].vote = 'accept'; turned++; }
+        }
+        if (pet.vote) { pet.vote.accept = (pet.vote.accept || 0) + turned; pet.vote.playerVoted = true; }
+        pet.awaitingPlayerVote = false;
+        this.say(`You stand and put your own name under theirs: whatever they do in Haven, they do on your word.${turned ? ' ' + turned + ' of the voices against sit back down.' : ' Nobody against them moves.'}`);
+        return this._vaFinishPetition(pet, 1);
       }
       if (pet.awaitingPlayerVote && (how === 'accept' || how === 'reject')) {
         pet.awaitingPlayerVote = false;
@@ -891,6 +935,9 @@
     // The cap is the ceiling: only havenRoom() are admitted, said aloud.
     _vaAdmitPetitioners(pet) {
       var room = this.havenRoom();
+      // a merging village brings its own roofs: everyone can come, and each
+      // admitted person adds their bed to Haven (mshipState().mergedRoofs)
+      if (pet.mergeVillage) room = pet.petitioners.length;
       var admitted = pet.petitioners.slice(0, Math.max(0, room));
       var left = pet.petitioners.slice(admitted.length);
       var v = this.state.village || {};
@@ -936,10 +983,31 @@
       } catch (e) {}
       var adNames = admitted.map(function (p) { return p.name; }).join(', ');
       var allNames = pet.petitioners.map(function (p) { return p.name; }).join(', ');
+      // A VILLAGE COMBINES WITH HAVEN (Steve 2026-11-18): a collapse
+      // petition is the whole village. The admitted leave it; once none are
+      // left there, it is gone into Haven. The rest stay home.
+      if (pet.mergeVillage) {
+        try {
+          var mo = (this.state.otherVillages || []).find(function (x) { return x.id === pet.originVillage; });
+          if (mo && admitted.length) {
+            mo.population = Math.max(0, (mo.population | 0) - admitted.length);
+            mo.lostToHaven = (mo.lostToHaven | 0) + admitted.length;
+            if ((mo.population | 0) <= 0) { mo.extinct = true; mo.emptiedDay = (this.state.scholar || {}).day || 0; mo.mergedInto = 'haven'; }
+            var mm = this.mshipState ? this.mshipState() : null;
+            if (mm) { mm.migrants = (mm.migrants || 0) + admitted.length; mm.merged = (mm.merged || 0) + 1; mm.mergedRoofs = (mm.mergedRoofs || 0) + admitted.length; }
+          }
+        } catch (e) { console.warn('[villageAgency] merge', e); }
+      }
       if (admitted.length) {
         this.say(`The fire makes room. ${adNames} — said aloud, so the village learns the names. They're Haven's now, for better or worse.`);
+        if (pet.mergeVillage) this.say(`They come with what they could carry: hides, poles, the bones of their shelters. Haven has ${admitted.length} more ${admitted.length === 1 ? 'bed' : 'beds'} by dark.`);
+        if (pet.mergeVillage && !left.length) this.say(`${pet.originName || 'Their fire'} is not a village anymore. It is part of Haven.`);
         if (pet.cause === 'cannibal' && newIds.length) {
           this.say(`Nobody says it, but everyone thinks it: there are eaters at the fire now. The village will watch them. So will you.`);
+        }
+        if (left.length && !pet.mergeVillage && this.migrantLands) {
+          // no bed for them: they land in a real village, never into nothing
+          for (var li = 0; li < left.length; li++) this.migrantLands({ name: left[li].name, from: pet.originVillage }, 'left', pet.originVillage);
         }
         if (left.length) {
           var leftNames = left.map(function (p) { return firstOf(p.name); }).join(', ');
@@ -989,9 +1057,15 @@
         for (var i = 0; i < ovs.length; i++) {
           if (ovs[i].isSplinter && ovs[i].parentVillage === pet.originVillage) { remnant = ovs[i]; break; }
         }
-        if (remnant) {
+        if (pet.mergeVillage) {
+          // a collapse petition turned away goes home to what is left of it
+        } else if (remnant) {
           remnant.population += pet.petitioners.length;
           this.say(`Word later: they walked to ${remnant.name}. Another fire in the world, whether you wanted it or not.`);
+        } else if (this.migrantLands) {
+          // PEOPLE ARE FINITE (2026-11-17): with no remnant fire they land in
+          // a real village, never into nothing.
+          for (var pi = 0; pi < pet.petitioners.length; pi++) this.migrantLands({ name: pet.petitioners[pi].name, from: pet.originVillage }, 'left', pet.originVillage);
         }
       } catch (e) {}
       this._vaPetitionConsequences(pet, false);
@@ -1121,13 +1195,24 @@
       if (day < (inner.begCooldownUntil || 0)) return;
       var linked = null;
       try { linked = this.linkWith(v.id); } catch (e) {}
-      var p = linked ? 0.25 : 0.08;
-      if (R() > p) return;
+      // THE VILLAGE CHOOSES (minds.js 2026-11-14): beg, raid or endure,
+      // scored by who this village is (bold, proud, giving) and what it
+      // thinks of Haven — the decision core's idea at village grain. The
+      // old dice remain only as the fallback when minds.js is absent.
+      var choice;
+      if (typeof this.vaFamineChoice === 'function') choice = this.vaFamineChoice(v, !!linked);
+      else {
+        var p = linked ? 0.25 : 0.08;
+        if (R() > p) choice = 'endure';
+        else {
+          var raidP = (v.opinion || 0) < -10 ? 0.6 : 0.25;
+          if (v.isSplinter && v.splinterCause === 'hardline') raidP = 0.8;
+          choice = R() < raidP ? 'raid' : 'beg';
+        }
+      }
+      if (choice === 'endure') return;
       inner.begCooldownUntil = day + 14;
-      var opinion = v.opinion || 0;
-      var raidP = opinion < -10 ? 0.6 : 0.25;
-      if (v.isSplinter && v.splinterCause === 'hardline') raidP = 0.8;
-      if (R() < raidP) {
+      if (choice === 'raid') {
         // raiddensity r16 2026-10-15: the famine channel stages through the
         // guarded gate — a raid chosen inside the doubled-watch window
         // devolves into a beg (subject to the normal beg cooldown, already
@@ -1179,6 +1264,26 @@
       var v = null;
       try { v = this._otherVillage(pb.villageId); } catch (e) {}
       var nm = (v && v.name) || 'their fire';
+      // BUILD-GATED (plan Phase 4, 2026-11-14): see answerSuccession.
+      if (typeof how === 'string' && how.indexOf('build.') === 0) {
+        var bo = null;
+        try { bo = this.challengeAnswer ? this.challengeAnswer('beg', how.slice(6)) : null; } catch (e) { console.warn('[villageAgency] beg build answer', e); }
+        if (!bo) { this.state.pendingBeg = pb; return null; }
+        var bs = bo.site || {};
+        if (v) {
+          v.pantryKcal = (v.pantryKcal || 0) + (bs.feed || 0);
+          var binner = this._vaInner(v);
+          binner.tension = Math.max(0, binner.tension + (bs.tension || 0));
+          if (v.famine && (v.pantryKcal || 0) > 6000) v.famine = null;
+        }
+        try { if (this._nudgeOpinion) this._nudgeOpinion(pb.villageId, bs.opinion || 0); } catch (e) { console.warn('[villageAgency] beg opinion', e); }
+        var blink = null;
+        try { blink = this.linkWith(pb.villageId); } catch (e) { console.warn('[villageAgency] beg link', e); }
+        if (blink) blink.trust = Math.min(100, (blink.trust || 0) + (bs.trust || 0));
+        this.say(`You don't open the pantry. You take ${pb.speaker} out past the fence and walk your own patches with them until dark: what to pull, what to leave, what will be there again in a week. They go home carrying less than they asked for and knowing how to find the rest. (Opinion +${bs.opinion || 0}${blink ? ', trust +' + (bs.trust || 0) : ''}; Haven's pantry untouched.)`);
+        try { if (this.ledgerAdd) this.ledgerAdd('villageAgency', 'beg-taught:' + pb.villageId); } catch (e) { console.warn('[villageAgency] beg ledger', e); }
+        return 'taught';
+      }
       if (how === 'give') {
         var removed = 0;
         try { removed = this._removePantryKcal ? (this._removePantryKcal(pb.amount) || 0) : 0; } catch (e) {}
@@ -1248,6 +1353,26 @@
       try { day = (this.state.scholar || {}).day || 0; } catch (e) {}
       var nm = (v && v.name) || 'nowhere';
       var op = function (d) { try { if (this._nudgeOpinion) this._nudgeOpinion(pr.villageId, d); } catch (e) {} }.bind(this);
+      // BUILD-GATED (plan Phase 4, 2026-11-14): see answerSuccession.
+      if (typeof how === 'string' && how.indexOf('build.') === 0) {
+        var bo = null;
+        try { bo = this.challengeAnswer ? this.challengeAnswer('raid', how.slice(6)) : null; } catch (e) { console.warn('[villageAgency] raid build answer', e); }
+        if (!bo) { this.state.pendingRaidDefense = pr; return null; }
+        var bs = bo.site || {};
+        if (bs.outcome === 'haggled') {
+          var hpay = 0;
+          try { hpay = this._removePantryKcal ? (this._removePantryKcal(Math.round((pr.demand || 2000) * (bs.pay || 0.4))) || 0) : 0; } catch (e) { console.warn('[villageAgency] raid haggle pay', e); }
+          if (v) v.pantryKcal = (v.pantryKcal || 0) + hpay;
+          op(bs.opinion || 0);
+          this.say(`You walk out with empty hands and a number. ${pr.champion} laughs at it. Then stops laughing. Spears are a bad way to carry food and you both know it. ${hpay.toLocaleString()} kcal changes hands, well under what they came for, and they leave thinking it was their idea. (Opinion ${bs.opinion || 0}.)`);
+          try { if (this.ledgerAdd) this.ledgerAdd('villageAgency', 'raid-haggled:' + pr.villageId + ':' + hpay); } catch (e) { console.warn('[villageAgency] raid ledger', e); }
+          return 'haggled';
+        }
+        op(bs.opinion || 0);
+        this.say(`You walk out to the treeline alone. No line behind you, no torches. "${pr.champion}," you say, and wait. They count one. They look at how you are standing, and they count again. "...Not tonight." Nobody bled, and nobody in Haven had to hold a spear. (Opinion ${bs.opinion || 0}.)`);
+        try { if (this.recordMoment) this.recordMoment(`Stood alone at the treeline against ${nm}. They left.`); } catch (e) { console.warn('[villageAgency] raid moment', e); }
+        return 'stared';
+      }
       if (how === 'give') {
         var removed = 0;
         try { removed = this._removePantryKcal ? (this._removePantryKcal(pr.demand) || 0) : 0; } catch (e) {}
@@ -1273,6 +1398,8 @@
         if (v) v.pantryKcal = (v.pantryKcal || 0) + taken;
         op(-10);
         this.say(`They come anyway — you're outnumbered and they know it. The scuffle is short and ugly. They take ${taken.toLocaleString()} kcal for your defiance, on top of everything. (Opinion -10.)`);
+        // TAKEN BY FORCE (Steve 2026-11-17): they take people too.
+        try { if (this.carryOff) this.carryOff(pr.villageId, ((this.data.migration || {}).overrunTakes) | 0); } catch (e) { console.warn('[villageAgency] overrun carry-off', e && e.message); }
         try { if (this.journalNote) this.journalNote('village', 'raid', `Held the treeline vs ${nm}, outnumbered — lost ${taken} kcal.`); } catch (e) {}
         return 'overrun';
       }

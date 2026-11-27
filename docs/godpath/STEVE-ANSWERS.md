@@ -7,6 +7,58 @@ verbatim.
 
 ---
 
+## 2026-11-14 (plan, draft, cleanup)
+
+Said directly in the planning session of 2026-11-14:
+
+**Q: Should the scaffold-to-finished plan replace the ROADMAP ordering?**
+**A:** "Replace it" (chosen from the options offered). Breadth stays frozen;
+depth work is unfrozen. See `docs/ROADMAP.md`.
+
+**Q: How far should the ability draft change?**
+**A:** "Real draft" (chosen from the options offered): offers from the whole
+eligible pool with rarity weights and a bias toward what you hold, with
+limited rerolls and banishes paid in food.
+
+**On winnability:** "It's not consistently winnable." Also: "Continue all
+according to plan, work until completion. In parallel where possible."
+
+## 2026-10-22 to 2026-11-13 (rulings recorded elsewhere, gathered here)
+
+Each line is a quote as another repo file records it, with that file. They
+were law already; this section only puts them where agents are told to look.
+
+- **No pity timers** (2026-10-22): "No pity, that's why we have skills that
+  can be improved. Knowledge is the pity system." `docs/DECISIONS.md:1052`
+- **Village, not villager** (2026-10-23): "It's about the village not the
+  villager." Rejects bearer-only special cases. `docs/DECISIONS.md:1062`
+- **Dead gossip is a bug** (2026-10-23): "Gossip that never surfaces ever is
+  an issue somewhere." `docs/DECISIONS.md:1066`
+- **No protection at the Table** (2026-10-27): "idk why they need protection
+  at the endgame table". `docs/steve-call-decision-pack-20261024.md:57`
+- **One villager brain** (2026-11-06): "Make sure all our intelligence
+  systems are coherent and in one spot. These aren't separate systems but
+  building one villager brain that prioritizes based on who that person is
+  and the people and things around them they interact with." and "Address
+  all villager intelligence gaps." `docs/VILLAGER-BRAIN.md:12-16`
+- **Arena mirror** (2026-11-07, a lean): "Probably cap mirror for arenas."
+  `evidence/2026-11-07/sim-mirrorcap-prereg.md:5`
+- **The Standing ladder** (2026-11-07): "Yes build it and test it".
+  `evidence/2026-11-10/sim-capstoneready-b-prereg.md:6`
+- **Radiation** (2026-11-08): "There must be a cure for the radiation, not
+  just handing the pellet off." `evidence/2026-11-08/sim-pellet-rads-prereg.md:30`
+- **Reconcile** (2026-11-10): "get things reconciled and merged".
+  `evidence/2026-11-10/reconcile-divergence.md:3`
+- **Coverage** (2026-11-10): "Measure all so we can improve…" (the record
+  continues past this line). `evidence/2026-11-10/sim-cookfirst-a-prereg.md:3`
+- **Mirror panel** (2026-11-13): "Test a geared scholar first."
+  `evidence/2026-11-13/sim-mirrorcap-panel3-geared-prereg.md:19`
+
+Rulings from this period that exist only as paraphrase (path choice is
+player-only, monsters don't flee, an offered seat doesn't withdraw, medics
+can cure, the scholar counts as a villager for the veteran bar) are **not**
+copied here. Per AGENTS.md a paraphrase is not law; ask Steve.
+
 ## 2026-11-07 (alien players: twelve meddlers, not contestants)
 
 On what alien players are — meddlers, not contest opponents:
@@ -279,3 +331,369 @@ godhood path, moral choice version should have its own ending."
 ### Open (needs Steve)
 
 - How "playstyle × godhood path × moral side" combines into a manageable number of endings (see the assumption review follow-up).
+
+## 2026-11-15 — difficulty curve, the villager roster, early variety
+
+Steve, verbatim (chat, 2026-11-15):
+
+> "address all gaps. Tuning should make it so it's progressively more
+> difficult to survive. Winning should be tough and require thorough
+> understanding of the villagers as well as adaptability when their
+> original character dies and they wake up in one of their villagers
+> bodies. Early survival should be easier, but due to difficulty of the
+> game we need to keep the early game from feeling boring and repetitive.
+> Random people and random locations should help this. To help a player
+> win, after system wake-up each character should get access to the
+> villager roster which gives you basic build and class stats for each
+> other villager, updated each time they go to the haven/village building.
+> What other mechanics are missing to deliver intended game experience?"
+
+### What follows directly
+
+- Survival difficulty rises over the run: early survival easier than now,
+  later survival harder. The scorecard's first-bearer-at-day-60 target
+  (70%) stands; the win band (35-60%) stands, and winning must not be
+  near-certain for a bot that uses its verbs (97% on 2026-11-15 is a defect).
+- Winning should demand knowing the villagers and adapting after the
+  bearer dies and the player wakes in a villager's body.
+- The early game must not be boring or repetitive; random people and
+  random locations are the named tools.
+- After the system wakes, the bearer has a villager roster: basic build
+  and class stats for every other villager, refreshed each time the
+  bearer enters the Haven / village building (a snapshot, not live).
+
+## 2026-11-15 — raiders, run length, progressions (answers to OPEN-QUESTIONS Q11-Q15)
+
+Steve, verbatim (chat, 2026-11-15):
+
+> "Raiders shouldn't have knowledge of successor location, but a raid can
+> wipe out a whole village if all the villagers are home and unprepared for
+> a fight etc."
+
+> "Need more context on counter and die warning." (Q13)
+
+> "14 sounds silly and way too simple. Sounds like an over fixation by you
+> but need more context." (Q14)
+
+> "15 need more context of all the progressions. The game should last
+> 80-120 days on average. Tune using that. Make sure each progression is
+> more than just a banner, it's new objectives, gameplay, and monsters."
+
+### What follows directly
+
+- Q11: a raider that kills the bearer does not home in on the successor.
+  Raids themselves stay lethal: an unprepared village at home can be
+  wiped out.
+- Average run length target: 80-120 days. Tuning uses it.
+- Each progression stage must bring new objectives, gameplay and monsters,
+  not just an announcement.
+
+## 2026-11-15 — tune for village deaths, not bearer deaths
+
+Steve, verbatim (chat, 2026-11-15):
+
+> "But also we are tuning for village deaths not bearer deaths. I'm fine
+> with someone having an early accident and losing their original
+> character. But it should still be difficult to get a village to the end.
+> Even though some endings are basically just that you survived, barely. No
+> winning planet or people back, no intergalactic standing. Just sad winners
+> of a messed up game."
+
+### What follows directly
+
+- The survival target is the village, not the bearer. Losing the first
+  bearer early is acceptable; the scorecard's "first bearer alive at day
+  60 >= 70%" row is retired as a target (kept as context only).
+- Getting a village to the end should be difficult.
+- Some endings are bare survival: no planet won, no people back, no
+  standing. "Sad winners of a messed up game" is a real, intended ending.
+
+## 2026-11-15 — what loss means
+
+Steve, verbatim (chat, 2026-11-15):
+
+> "Village loss is true loss. Player death is a sad slap on the wrist. You
+> can join a new village as a player and then that village is the new
+> story. If the player dies when not a part of a village, they also
+> permadeath. Sounds like a good achievement to give."
+
+### What follows directly
+
+- The run is lost when the village is lost. A bearer's death is a setback,
+  not a loss, while a village remains to carry the story.
+- A player can join a new village, and that village becomes the story.
+- A player who dies while not part of any village dies for good (permadeath:
+  the run ends).
+- An achievement for that (surviving, or dying, as a lone player outside any
+  village) is welcome. Exact achievement wording is open.
+
+## 2026-11-15 — pulling weight, and pressure on big villages
+
+Steve, verbatim (chat, 2026-11-15), answering whether the freeloader exile
+should credit fighting and hunting, and which lever should threaten big,
+rich villages (population upkeep, winter storage, raids on away workers):
+
+> "Yes most activities should count towards pulling weight. I want all
+> those pressures. Give me more context and info on those targets."
+
+### What follows directly
+
+- The freeloader clock credits work, not only food handed in: hunting,
+  fighting, healing, crafting, teaching, patrol, trade and the other deeds
+  count. Same rule for villagers and the bearer.
+- All three village pressures ship: upkeep that grows with village size,
+  a lean season (winter/dry) the stores must carry, and raids on villagers
+  working away from the Haven.
+- The 35-60% win band and the day-90 cash-out floor are not yet confirmed (the cash-out was cut and the floor lifted 2026-11-16);
+  Steve asked for more context first (OPEN-QUESTIONS).
+
+## 2026-11-15 — season and place set the pressure
+
+Steve, verbatim (chat, 2026-11-15):
+
+> "Season and location should introduce different pressures. Some times and
+> locations means that food is abundant and survival is relatively easy.
+> Other locations and places are barren and it becomes more of a struggle to
+> survive with limited food and water etc. that starting randomization plus
+> accounting for that locations seasonality should allow for a lot of
+> natural replayability."
+
+### What follows directly
+
+- Each playable region has its own food and water abundance per season;
+  some starts are easy and some are a struggle, by design.
+- The random starting region plus its real seasonal calendar is the main
+  source of run-to-run variety in survival pressure.
+
+## 2026-11-16 — going early, and what the lowest win is
+
+Steve, verbatim (chat, 2026-11-16), answering the day-90 cash-out floor:
+
+> "I think if they are strong enough to win they should be allowed to go
+> early, but the final challenges etc shouldn't become easier. It should
+> take an incredible build. But we shouldn't stop them from trying and
+> losing. But no cop out respected village. What is that? This is a game
+> show with planetary stakes. The lowest level win is "survived game, but
+> subjugated as a species after a lesser table seat"."
+
+### What follows directly
+
+- No day floor on the Table (supersedes the 2026-10-13 "no win before day
+  90" floor). The Table exists once the run earns its seat; its doors, bars
+  and prices are the same on any day. A run may sit early and lose.
+- An early win must take an incredible build: the challenge is never eased
+  for sitting early.
+- The Respected Village cash-out is cut. A run ends won only at the Table.
+- The lowest win is a lesser-seat Table win: the game is survived and
+  humanity is subjugated as a species.
+- Still owed: the 35-60% win band (context given 2026-11-15, not ruled).
+
+## 2026-11-16 — early sitting, pace, and the phoenix
+
+Steve, verbatim (chat, 2026-11-16):
+
+> "Early sitting should probably be harder. Analyze current game pace to
+> see what's missing to get us to a longer game? Our our simulations
+> acting like players and trying for higher grade victories? All aspects
+> of game getting used now?
+>
+> Tell me more about the phoenix system, it should be not quite that quick
+> to get voted out but I'm wondering if you've properly simulated how a
+> person should grow their standing and earn the villagers respect enough
+> to make them willing to sacrifice. The phoenix ability is an end game
+> god path right? So the idea is that you are so valuable to the village
+> that they would give their life for you."
+
+### What follows directly
+
+- Sitting at the Table early should be harder than it is now (2026-11-16
+  record: half the strongest bot's wins came before day 60).
+- The phoenix exile should not come that quickly.
+- The phoenix is meant as an end-game power: the village values you so
+  much that someone would give their life for you. Respect and standing
+  have to be earned for that to work.
+
+## 2026-11-16 — god paths unlock the final power
+
+Steve, verbatim (chat, 2026-11-16):
+
+> "It sounds like the god paths don't work right. The idea is that the path
+> unlocks a final, partly game breaking ability as you ascend to godhood.
+> Phoenix is one of those abilities. Address thes godhood gaps and any
+> others you have found. We need our sims playing the whole game."
+
+### What follows directly
+
+- Ascending a god path unlocks that god's final, partly game-breaking
+  ability. The phoenix is one of them, so it arrives with godhood.
+- Fix the godhood gaps and the other gaps found (pace, early sitting,
+  unused systems).
+- The simulations must play the whole game.
+
+## 2026-11-16 — the win band is for a strong player
+
+Steve, verbatim (chat, 2026-11-16), answering whether the 35–60% win band
+applies to a strong bot or a median player:
+
+> "That target should probably apply to a strong player. I'm guessing our
+> strong sim player is probably worse than a competent human."
+
+### What follows directly
+
+- The 35–60% runs-won band applies to the strong reference bot.
+- Steve expects a competent human to play better than that bot, so the
+  bot's 86% means the game is too easy; tune toward the band, not the bot.
+
+## 2026-11-17 — ascension is the build, not waves
+
+Steve, verbatim (chat, 2026-11-17):
+
+> "The more you describe gods it feels like the build is all wrong. It's
+> based on the build synergy, not any waves. Once they get enough built in
+> the same path with enough synergy they can ascend. All gods need to work
+> this way. Only after ascension should they get that final game breaking
+> ability and those abilities have to actually be worth it."
+
+### What follows directly
+
+- Ascension reads the build: enough abilities in one path plus enough
+  synergy. No wave or day floor.
+- The same rule for every god (so no per-god gate that one god can't meet).
+- The final power arrives only with ascension, and each must be worth it.
+- Open (asked): whether the authored per-god deeds keep any role.
+
+## 2026-11-17 — deeds, Refuses Death, villager gods
+
+Steve, verbatim (chat, 2026-11-17), answering Q17-Q19:
+
+> "Idk about these deeds. Probably don't need them if too complicating. The
+> refuses death, it again sounds like you've misunderstood the mechanic I
+> described or this wouldn't even be a question. What fucking cards are you
+> talking about?
+>
+> There are 12 villagers and many god paths. 2-3 including the player
+> character isn't crazy in a single village"
+
+### What follows directly
+
+- Deeds: not needed. They stay out of ascension and out of the player's view.
+- Phoenix is the Unkillable's final ability, held from ascension. Refuses
+  Death (Phoenix + Second Wind) counts for whoever holds Phoenix that way;
+  there is no separate Phoenix card to draft.
+- 2-3 gods in one village, the player included, is fine.
+
+## 2026-11-17 — people are finite
+
+Asked whether Haven should be roughly its 12 starting people plus a handful
+who join over the run (the sims showed 27-93 newcomers a run replacing
+10-97 deaths). Steve, verbatim (chat, 2026-11-17):
+
+> "Yes build as you say. People are finite. They must come from another
+> village."
+
+### What follows directly
+
+- No one appears from nowhere: every newcomer to Haven is a real person who
+  lived in another village and leaves it to come.
+- Newcomers are rare and earned; there is no automatic top-up.
+- A death is a lasting loss to the village.
+
+## 2026-11-17 — moving between villages is not cooperative
+
+On the first build (villages gave up anyone above 6, politely). Steve,
+verbatim (chat, 2026-11-17):
+
+> "It's not necessarily cooperative. I think you built that mechanic wrong."
+
+Asked which way people should move, Steve picked all three offered options
+(the option wording is mine, the picks are his):
+- They choose to leave: a person leaves their village for Haven because
+  Haven looks better, whether or not their village agrees; their village
+  resents it and may retaliate; no minimum of 6, a village can be hollowed
+  out.
+- Taken by force: raids and conquest can carry people off, Haven from
+  others and others from Haven.
+- Both directions: Haven's own people can choose to leave for a village
+  that treats them better.
+
+## 2026-11-17 — what to fix next: the war, then the price
+
+Asked which cause of the 88% win rate to fix first ((1) the war rarely
+threatens Haven; (2) the Table's price mostly measures time survived),
+Steve picked "Both, war first" (option wording mine): make the war
+dangerous, measure it, then rework what the Table prices.
+
+## 2026-11-18 — war is a possibility; newcomers have many roads
+
+Steve, verbatim (chat, 2026-11-18), on the grudge raids and the rout:
+
+> "I don't want war to always happen. It's a possibility depending on the
+> neighboring villages that spawn and the people that spawn in them."
+
+> "New Villagers can also be nomads or people looking for their family etc.
+> or if a village nearby is about to collapse they might combine with yours
+> or vice versa"
+
+### What follows directly
+
+- Conflict with a neighbour depends on who that village and its people are;
+  some neighbours never go to war.
+- Newcomers are not only leavers from villages: nomads and people looking
+  for their family also come.
+- A village about to collapse may merge into Haven, and Haven about to
+  collapse may merge into a neighbour.
+
+## The rungs up to national (2026-11-19)
+
+> "It's seems like in general we aren't pulling off the intended impact of
+> the various levels up to national. This is supposed to represent larger
+> groups of organized efforts, either via cooperative, chaos, or domination
+> at each larger level of stakes. I feel like this is completely unrelated."
+
+### What follows directly
+
+- Each rung (village, regional, national) stands for a larger group of
+  people organised toward something, with higher stakes than the rung below.
+- Three ways to organise them: cooperation, chaos, or domination.
+- The rungs as built feel unrelated to that. Treat it as a defect, not a
+  matter of tuning.
+
+## Harder, luck, no change notices, findable features (2026-11-19)
+
+> "Make harder. For the finale, probably I just need more indie from you in
+> the plan. The wheel game, some abilities maybe should affect any RNG type
+> outcomes, or some luck stat somewhere. What path should be associated with
+> that? Synergies with any god builds?"
+
+> "Why are we using real estate to explain to people that a feature has
+> moved? We have no users."
+
+> "Make sure the game is approapriately accessible and that a human player
+> will know or learn how to access each feature in a timely manner."
+
+### What follows directly
+
+- Winning gets harder.
+- Luck reaches long-shot outcomes. Which path owns luck is still open.
+- No in-game notices about features that changed or moved.
+- Every feature must be accessible, and the game must teach where each one lives in time to use it.
+
+## 2026-11-20: no children
+
+> "What? There aren't supposed to be kids. SMH newborns? You really go off the rails"
+
+- Neighbours' people are all adults.
+- A village that regains a person takes in a named adult wanderer, never a birth.
+- The lead had added "villages have children" (2026-11-18/19) and named newborns (2026-11-20). Both are removed.
+- Older baby systems still exist but do not fire in a 150-day run: rare births at day 270+ in `simVillageDay`, and the naming rite (`naming-rite.js`). Whether to cut them is open (OPEN-QUESTIONS Q23).
+
+## 2026-11-20: armies supply themselves; no baby system
+
+> "No, armies need to supply themselves. You keep choosing mechanical simple solutions when the reality is that the army is made of the complex villagers that live in this world. This game doesn't turn into risk all of a sudden. Yeah there never should have been a baby system."
+
+- A titan muster is a camp of people. No flat food charge falls on anyone's stores.
+  - The camp's people forage near it by what they know, and the land thins as it stands.
+  - An ally's home sends food as far as its people are giving.
+  - The bearer may carry food out.
+  - Hungry people weaken, then walk home according to their temperament.
+- The baby system is removed entirely: births, the baby naming rite, and the birth drama.

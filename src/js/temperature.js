@@ -113,6 +113,8 @@
       if (rid && (lore[rid] || 0) >= 7) return true;
       if (skyReader()) return true;
       if (Game.hasAbility && Game.hasAbility('forecast')) return true;
+      // KNOWLEDGE (2026-11-14): Reading Weather L1 (unlock weather_sense).
+      if (Game.hasKnowledgeUnlock && Game.hasKnowledgeUnlock('weather_sense')) return true;
     } catch (e) {}
     return false;
   }
@@ -237,7 +239,13 @@
         }
       } else if (sky === 'storm' && !atHaven()) {
         try {
-          if (!(Game.shelteredFromSky && Game.shelteredFromSky())) {
+          // KNOWLEDGE (2026-11-14): Reading Weather L3 (weather.warning) —
+          // you saw it coming and are already in the lee of something.
+          let warned = false;
+          try { warned = !!(Game.modTarget && Game.modTarget('weather.warning', 0) > 0); } catch (eW) { console.warn('[knowledge] weather.warning', eW); }
+          if (warned) {
+            sayOnceToday('storm', 'The storm you read in the sky yesterday arrives on schedule. You are already in the lee of things. (No energy lost to the wind.)');
+          } else if (!(Game.shelteredFromSky && Game.shelteredFromSky())) {
             s.energy = Math.max(0, (s.energy || 0) - 3);
             sayOnceToday('storm', `${feltLine('storm')} (Fighting the wind wears you out. -3 energy out here.)`);
           }
@@ -299,6 +307,10 @@
       if (reader) {
         const fc = forecast();
         if (fc) say(`${reader} reads the sky: ${fc.kind} tomorrow, ${fc.band.toLowerCase()}.`);
+      } else if (Game.hasKnowledgeUnlock && Game.hasKnowledgeUnlock('weather_sense')) {
+        // KNOWLEDGE (2026-11-14): no sky-reader in the village — you are it.
+        const fcMine = forecast();
+        if (fcMine) say(`You read the sky: ${fcMine.kind} tomorrow, ${fcMine.band.toLowerCase()}.`);
       }
     } catch (e) {}
   }

@@ -43,7 +43,7 @@ Math.random = rng;
 
 global.window = global;
 const LIST = ['engine/state.js', 'engine/modifiers.js', 'engine/calories.js', 'engine/day.js',
-  'engine/forage.js', 'engine/combat.js', 'game.js', 'encounters.js', 'conversation.js',
+  'engine/forage.js', 'engine/combat.js', 'text.js', 'game.js', 'encounters.js', 'conversation.js',
   'convo-mood.js', 'convoTopics.js', 'convo-wants.js', 'convo-dialogue.js', 'convo-beats.js',
   'convo-scene.js', 'voice-piper.js', 'examine.js', 'equipment.js', 'journal.js', 'party.js',
   'party-formal.js', 'truth.js', 'galactic-cast.js', 'contests.js', 'broadcast.js',
@@ -196,7 +196,9 @@ sec('seek_taken want: mourning NPCs want news of the taken');
     const def = w.def;
     const eb = def.engageBeat.call(Game, 'm1');
     ok('engageBeat names the kin', /Anna/.test(eb), eb.slice(0, 70));
-    ok('engageBeat sounds human, not melodramatic', /dream|broadcast/i.test(eb));
+    // 2a3fc56b9 split the pod-dream tail into three per-villager variants;
+    // each names the dream/sleep, so match any of them.
+    ok('engageBeat sounds human, not melodramatic', /dream|broadcast|sleep/i.test(eb));
     const cb = def.commitBeat.call(Game, 'm1');
     ok('commitBeat records takenPromises', (Game.state.village.takenPromises || {}).m1 === 20);
     ok('commitBeat thank-you reads true', /Even asking is more than the silence/.test(cb));

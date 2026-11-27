@@ -1,0 +1,11 @@
+const path=require('path'),fs=require('fs');const root=process.argv[2];
+const SC=require(path.join(root,'scripts/sweep-compare.js'));
+const ref=SC.POLICY_REGISTRY.reference; const base=ref.setup;let log=[];
+ref.setup=(G,ctx)=>{log=[];
+  const gp=G.gardenPlant.bind(G);G.gardenPlant=function(plot,pid,d){log.push({ev:'plant',day:G.state.scholar.day,pid,mat:null});const r=gp(plot,pid,d);log[log.length-1].mat=G.gardenGrowthLeft(plot);return r;};
+  const sy=G.say.bind(G);G.say=function(t){const s=String(t);if(/garden|Garden|trampled|bed/.test(s))log.push({ev:'say',day:G.state.scholar.day,t:s.slice(0,110)});return sy.apply(null,arguments);};
+  const kt=G.gardenKeeperTurn.bind(G);let kn=0;G.gardenKeeperTurn=function(){const r=kt.apply(null,arguments);if(r&&kn++<6)log.push({ev:'keeper',day:G.state.scholar.day,r:JSON.stringify(r).slice(0,100)});return r;};
+  return base?base(G,ctx):undefined;};
+(async()=>{const seeds=process.argv.slice(3).map(Number);
+ const rep=await SC.runComparison({label:'garden',seeds,policies:['reference'],days:150,extraMetrics:(G)=>({log:log.slice(0,80),plots:(G.gardenPlots()||[]).map(p=>({pid:p.pid,dead:p.dead,weeds:p.weeds,left:G.gardenGrowthLeft(p),lastTend:p.lastTend})),keeper:(G.state.village||{}).gardenKeeper})});
+ for(const r of rep.runs)fs.writeFileSync(path.join(process.env.OUTDIR,'garden-'+r.seed+'.json'),JSON.stringify(r.extra,null,1));})();

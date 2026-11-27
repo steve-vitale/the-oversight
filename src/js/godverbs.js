@@ -54,6 +54,7 @@
 //   - unkillable_last_standing_army_lean: Unkillable scale.army — ascended Unkillable holder (player or Haven NPC) leans titan last-blade continuity via god.play.lastStandingLean: when the holder is the last living ours blade in a titan fight, refuse rout / steadiness + last-standing beat (code: unkillableLastStandingLeanFor, titans.js titanLastStandingContinuity; OVE-136)
 //   - opa_breach_army_lean: One-Person Army scale.army — ascended OPA holder (player or Haven NPC) leans titan breach pour-through via god.play.breachLean: when the holder opens the front in a titan fight (adjacent / Turn the Pain on titan), coalition blades pour through — steadiness + pour-count + breach beat; does not re-label partyRallyAt or titanPain (code: opaBreachLeanFor, titans.js titanBreachPourThrough; OVE-140)
 //   - ward_army_advance_lean: Undying Ward scale.army — ascended Ward holder (player or Haven NPC) leans titan advance-behind via god.play.advanceLean: when the holder holds the line in a titan fight (adjacent / Take the Wound redirects for the front), coalition blades advance behind the wall — steadiness + advance-count + advance beat; does not re-label Take the Wound PARTY/TITAN redirect or invent weep contests (code: wardAdvanceLeanFor, titans.js titanWardAdvanceBehind; OVE-144)
+//   - final_power_at_ascension: the verb is the god's final power and wakes only for the ascended; the recognised-class aspirant tier is off (godpaths.json rules.aspirant.enabled false, Steve 2026-11-16) (code: aspirantRule, aspirantGod)
 //   - table_never_reads_godhood: nothing here is read by table*.js (code: scripts/godpath/ladder.js)
 //   - never_silent: every verb narrates; errors are reported via warn (code: warn)
 (function () {
@@ -595,10 +596,86 @@
   }
   function isOurs(fi) { return !!fi && (fi.kind === 'player' || fi.kind === 'villager' || fi.kind === 'ally'); }
   function isFoeF(fi) { return !!fi && (fi.kind === 'monster' || fi.kind === 'hostile'); }
+  // ---------------- the aspirant: godhood felt earlier ----------------
+  // Ascension needs day 80+, four path abilities, the payoff and a deed, so a
+  // god verb used to arrive late and in a minority of runs, and the class the
+  // System recognises at three path abilities granted no verb at all. A
+  // recognised class (godpath.js recognizeClass: the player and villagers
+  // through one function) now holds a REDUCED form of its path's god verb:
+  //   - it wakes once a day: for the whole of the day's first fight (the
+  //     fight verb and its reactive side), or for one use of a day verb;
+  //   - it burns rules.aspirant.costMult (1.5x) the food;
+  //   - an action marked ascendedOnly stays with the god (Name Your Price:
+  //     the market's ledger of markers and audits is a god's burden);
+  //   - everything at contest, army and dawn scale stays with holderGod.
+  // Ascension lifts all of it: holderGod answers first. Nothing here is read
+  // by table*.js.
+  // OFF since 2026-11-16 (godpaths.json rules.aspirant.enabled false). Steve:
+  // "the path unlocks a final, partly game breaking ability as you ascend
+  // to godhood. Phoenix is one of those abilities." The god verb is that
+  // final power, so it no longer wakes for a recognised class before
+  // ascension. enabled true restores the reduced verb below.
+  function aspirantRule() {
+    const r = (((gpData() || {}).rules || {}).aspirant) || {};
+    return { enabled: r.enabled !== false, costMult: r.costMult > 0 ? r.costMult : 1.5 };
+  }
+  function classRec(who) {
+    try {
+      const GP = S.Godpath;
+      const rec = GP && GP.godpathClass ? GP.godpathClass(who === 'player' || who == null ? 'player' : who) : null;
+      return (rec && !rec.lapsed && rec.god && index().gods[rec.god]) ? rec : null;
+    } catch (e) { warn('classRec', e); return null; }
+  }
+  // aspirantGod(who) -> god id whose reduced verb this recognised, living,
+  // not-yet-ascended holder carries, or null. Makes no claim on the day.
+  function aspirantGod(who) {
+    try {
+      const id = who === 'player' || who == null ? Game.villagerId : who;
+      const person = id && Game.vpOf(id);
+      if (!person || person.id !== id || person.dead) return null;
+      if (holderGod(who)) return null;
+      if (!aspirantRule().enabled) return null; // the final power waits for ascension
+      const rec = classRec(id === Game.villagerId ? 'player' : id);
+      return rec ? rec.god : null;
+    } catch (e) { warn('aspirantGod', e); return null; }
+  }
+  let _fidSeq = 0;
+  function fightId(f) { return f.id != null ? f.id : (f._gvFid || (f._gvFid = 'gv' + (++_fidSeq))); }
+  // aspirantWake(who, f, peek): may the aspirant's verb act now? The first
+  // call of a day claims that day's one waking, for fight f (the whole
+  // fight) or, with no fight, for one use. peek asks without claiming.
+  function aspirantWake(who, f, peek) {
+    const rec = classRec(who);
+    if (!rec) return false;
+    const day = dayKey();
+    if (rec.verbDay === day) return !!(f && rec.verbFight != null && rec.verbFight === fightId(f));
+    if (peek) return true;
+    rec.verbDay = day; rec.verbFight = f ? fightId(f) : null;
+    try {
+      const isP = who === 'player' || who === Game.villagerId;
+      const g = index().gods[rec.god] || {};
+      if (isP) Game.say(`◈ Not a god. Not yet. But ${g.verb || 'the verb'} answers you today: once, and it burns half again the food. (Aspirant of ${g.name || rec.god})`);
+      else Game.say(`◈ ${Game.displayName ? Game.displayName(who) : 'Someone'} is no god yet, but ${g.verb || 'the verb'} answers them today. (Aspirant of ${g.name || rec.god})`);
+    } catch (e) { warn('aspirant say', e); }
+    tele('god_aspirant_wake', { who: (who === 'player' || who === Game.villagerId) ? 'player' : who, god: rec.god, fight: !!f });
+    return true;
+  }
+  // verbTier(who) -> 'god' | 'aspirant' | null.
+  function verbTier(who) { return holderGod(who) ? 'god' : (aspirantGod(who) ? 'aspirant' : null); }
+  function costMultFor(C) {
+    const who = C && (C.isP ? 'player' : C.vid);
+    return (who && verbTier(who) === 'aspirant') ? aspirantRule().costMult : 1;
+  }
   function fighterGod(fi) {
     if (!isOurs(fi) || fi._echoed || (fi.kind !== 'player' && fi.villagerId === Game.villagerId)) return null;
-    if (fi.kind === 'player' || fi.key === 'p') return holderGod('player');
-    return fi.villagerId ? holderGod(fi.villagerId) : null;
+    const who = (fi.kind === 'player' || fi.key === 'p') ? 'player' : (fi.villagerId || null);
+    if (!who) return null;
+    const g = holderGod(who);
+    if (g) return g;
+    const a = aspirantGod(who);
+    if (!a || godPlay(a).aspirantFight === false) return null;
+    const f = Game.tbfight;
+    return (f && !f.over && aspirantWake(who, f)) ? a : null;
   }
   function liveMons(f) { return ((f && f.fighters) || []).filter(m => isFoeF(m) && m.alive && !m.fled); }
   function liveOurs(f) { return ((f && f.fighters) || []).filter(x => isOurs(x) && x.alive && !x.fled); }
@@ -629,6 +706,7 @@
   // ---------------- food ----------------
   function canPay(C, kcal) {
     try {
+      kcal = Math.round(kcal * costMultFor(C)); // an aspirant burns half again
       if (C.isP) { const s = Game.state.scholar; return (s.kcal || 0) >= Math.max(HUNGER_GATE_KCAL, kcal); }
       if (!C.vid) return true; // a foreign blade: their camp feeds them (march upkeep)
       const tier = Game.villageFoodTier ? Game.villageFoodTier() : 'secure';
@@ -639,6 +717,7 @@
   }
   function pay(C, kcal) {
     try {
+      kcal = Math.round(kcal * costMultFor(C));
       if (C.isP) { const s = Game.state.scholar; s.kcal = Math.max(0, (s.kcal || 0) - kcal); return; }
       if (!C.vid) return;
       const n = Game.npcNeeds && Game.npcNeeds(C.vid);
@@ -717,9 +796,11 @@
       const g = GV(f);
       let titanBonus = 0;
       if (isTitanish(m)) titanBonus = g.titanPain[m.key] || 0;
-      const total = Math.round(pool + titanBonus);
+      // painMult (2026-11-17, "worth it"): what you survived comes back
+      // multiplied. A body of 100 HP can only bank ~100-200; wave-4/5 hide is 700-2000.
+      const total = Math.round((pool + titanBonus) * (P.painMult || 1));
       const landed = Game.tbDamage(m.key, total, C.isP ? 'you' : C.name, p.key, { quiet: true, _gvPain: true });
-      line(C, `Every wound you took this fight comes back at once: ${landed} into ${nm(m)}. No cap.${titanBonus ? ` (${titanBonus} of it is what it did to your people.)` : ''} (Turn the Pain)`,
+      line(C, `Every wound you took this fight comes back at once${(P.painMult || 1) > 1 ? ', ' + P.painMult + ' times over' : ''}: ${landed} into ${nm(m)}. No cap.${titanBonus ? ` (${titanBonus} of it is what it did to your people.)` : ''} (Turn the Pain)`,
         `${C.name} gives back every wound at once: ${landed} into ${nm(m)}. No cap. (Turn the Pain)`);
       tele('god_verb', { god: 'one_person_army', verb: 'turn_the_pain', who: C.isP ? 'player' : C.vid, dealt: landed, pool: total });
       // ARMY (OVE-140): Turn the Pain on a titan opens the breach — coalition
@@ -751,7 +832,7 @@
           s.ambushReady = { mult: Math.max(mult, (s.ambushReady && s.ambushReady.mult) || 0) };
         }
         else p._nextStrikes = { mult, n: 1, label: 'AMBUSH' };
-        for (const m of mons) m.hesitate = Math.max(m.hesitate || 0, 1);
+        for (const m of mons) Game.applyControl(m, 'hesitate', 1, { mode: 'max' });
         let armed = 0;
         for (const a of liveOurs(f)) {
           const allyId = a.kind === 'player' ? Game.villagerId : a.villagerId;
@@ -788,7 +869,7 @@
           `${C.name} sets the distance: ${moved} foe${moved === 1 ? '' : 's'} driven back. (Choose the Terms: Range)`);
       } else {
         const root = P.groundRoot || 2;
-        for (const m of mons) m._frozen = Math.max(m._frozen || 0, root);
+        for (const m of mons) Game.applyControl(m, 'frozen', root, { mode: 'max' });
         line(C, `The ground is yours: every foe is rooted ${root} rounds${mons.some(isTitanish) ? ', even the titan' : ''}, and you dodge +${Math.round((P.groundDodge || 0.25) * 100)}% until contact. (Choose the Terms: Ground)`,
           `${C.name} picks the ground: every foe rooted ${root} rounds. (Choose the Terms: Ground)`);
       }
@@ -814,7 +895,7 @@
       // Charge the actual speaker before commanded turns can pass the mantle.
       if (P.grounding) Game.addGrounding(-P.grounding, 'the voice', C.isP ? Game.villagerId : C.vid);
       const rr = P.rallyRounds || 3;
-      for (const m of liveMons(f)) m.hesitate = Math.max(m.hesitate || 0, 1);
+      for (const m of liveMons(f)) Game.applyControl(m, 'hesitate', 1, { mode: 'max' });
       line(C, `You speak and every ally hears it at once. ${allies.length} act${allies.length === 1 ? 's' : ''} NOW, emboldened. Every foe hesitates. (Speak and Be Heard)`,
         `${C.name} speaks and every ally hears it at once. Every foe hesitates. (Speak and Be Heard)`);
       for (const v of allies) {
@@ -941,7 +1022,19 @@
   function playerGodAction(actionId) {
     const a = index().actions[actionId];
     if (!a) return null;
-    return holderGod('player') === a.godId ? a : null;
+    if (holderGod('player') === a.godId) return a;
+    if (a.act.ascendedOnly || aspirantGod('player') !== a.godId) return null;
+    const f = Game.tbfight && !Game.tbfight.over ? Game.tbfight : null;
+    if (!aspirantWake('player', a.act.context === 'combat' ? f : null, true)) return null;
+    const mult = aspirantRule().costMult, cost = Object.assign({}, a.act.cost || {});
+    if (cost.kcal) cost.kcal = Math.round(cost.kcal * mult);
+    return { godId: a.godId, aspirant: true, act: Object.assign({}, a.act, { cost, name: a.act.name + ' (aspirant)' }) };
+  }
+  // The day's waking is claimed when the aspirant actually acts.
+  function claimAspirant(a) {
+    if (!a || !a.aspirant) return true;
+    const f = Game.tbfight && !Game.tbfight.over ? Game.tbfight : null;
+    return aspirantWake('player', a.act.context === 'combat' ? f : null);
   }
   function dayKey() { return (Game.state.scholar || {}).day || 0; }
   function playerDayUses() {
@@ -997,6 +1090,7 @@
   function runPlayer(actionId, target) {
     const a = playerGodAction(actionId);
     if (!a) return false;
+    if (a.act.context === 'combat' && !claimAspirant(a)) return false;
     const act = a.act, f = Game.tbfight;
     let r;
     if (act.context === 'combat') {
@@ -1015,6 +1109,7 @@
       if (a.godId === 'voice_of_the_relay' && act.perDay) markPlayerDay(actionId);
       r = impl(target);
       if (r !== false && act.perDay) markPlayerDay(actionId);
+      if (r !== false) claimAspirant(a);
     }
     return r;
   }
@@ -1022,6 +1117,8 @@
   const methods = {
     godPlay(godId) { return godPlay(godId); },
     holderGod(who) { return holderGod(who); },
+    aspirantGod(who) { return aspirantGod(who); },
+    godVerbTier(who) { return verbTier(who); },
     fighterGod(fi) { return fighterGod(fi); },
     isFeastContest(contest) { return isFeastContest(contest); },
     gardenFeastLeanFor(pid, contest) { return gardenFeastLeanFor(pid, contest); },
@@ -1048,7 +1145,7 @@
     voiceReachVillageIds() { return voiceReachVillageIds(); },
     voiceDeliverAllied(day) { return voiceDeliverAllied(day); },
     godActionDef(actionId) {
-      const a = index().actions[actionId];
+      const a = playerGodAction(actionId) || index().actions[actionId];
       if (!a) return null;
       return { ability: { id: 'god', name: godName(a.godId) }, action: a.act };
     },
@@ -1089,10 +1186,13 @@
     godActivatables() {
       const out = [];
       try {
-        const gid = holderGod('player');
+        const gid = holderGod('player') || aspirantGod('player');
         if (!gid) return out;
         const inCombat = !!(this.inCombat && this.inCombat());
-        for (const act of (godPlay(gid).actions || [])) {
+        for (const act0 of (godPlay(gid).actions || [])) {
+          const tiered = playerGodAction(act0.id);
+          if (!tiered) continue; // an aspirant whose waking is spent, or an ascendedOnly verb
+          const act = tiered.act;
           const combat = act.context === 'combat';
           if (combat !== inCombat) continue;
           const avail = this._actionAvailable ? this._actionAvailable('god', act) : { ok: true };
@@ -1219,8 +1319,14 @@
       const big = dmg >= (t.hp || 0) || dmg >= (P.minFrac || 0.25) * (t.maxHp || 100);
       const titanRound = src && isTitanish(src) && g.phased[t.key] === (f.round || 1);
       if (titanRound) { game.say(`${nm(src)} hits the place ${C.isP ? 'you were' : C.name + ' was'}. Still not there. (Phase Out)`); return { done: 0 }; }
-      if (big && !g.phased[t.key] && canPay(C, P.kcal || 100)) {
+      // perFight (2026-11-17, "worth it"): 0 = every big hit, once a round,
+      // each paid in food; the titan round still covers the rest of it.
+      const per = P.perFight != null ? P.perFight : 1;
+      g.phaseN = g.phaseN || {};
+      const phaseOpen = per > 0 ? (g.phaseN[t.key] || 0) < per : g.phased[t.key] !== (f.round || 1);
+      if (big && phaseOpen && canPay(C, P.kcal || 100)) {
         pay(C, P.kcal || 100);
+        g.phaseN[t.key] = (g.phaseN[t.key] || 0) + 1;
         g.phased[t.key] = f.round || 1;
         phaseRetreat(game, f, t, src, P.retreat || 3);
         line(C, `The blow lands where you were. You are simply not there: ${Math.round(dmg)} damage into empty air, and you are somewhere else. Phasing is a retreat; you hold no ground. (Phase Out)`,
@@ -1253,6 +1359,15 @@
         const n = g.strains[w.key], max = PP.strains || 3;
         line(C, `${t.name}'s wound is yours now: ${took} into you, and you keep standing (${w.hp} HP). (Take the Wound ${n}/${max})`,
           `${C.name} takes ${t.name}'s wound: ${took} lands on ${C.name}, who keeps standing. (Take the Wound ${n}/${max})`);
+        // THE WARD ANSWERS (2026-11-17, "worth it"): reflect x the whole blow
+        // goes back into whoever struck it (the wound was carried, not just moved).
+        if (PP.reflect > 0 && src && src.alive && !src.fled && isFoeF(src)) {
+          try {
+            const back = game.tbDamage(src.key, Math.round(dmg * PP.reflect), C.isP ? 'you' : C.name, w.key, { quiet: true, _gv: true });
+            if (back > 0) game.say(`The wound goes back the way it came: ${back} into ${nm(src)}. (Take the Wound)`);
+            tele('god_verb', { god: 'undying_ward', verb: 'ward_reflect', who: C.isP ? 'player' : C.vid, dealt: back });
+          } catch (e) { warn('ward reflect', e); }
+        }
         tele('god_verb', { god: 'undying_ward', verb: 'take_the_wound', who: C.isP ? 'player' : C.vid, saved: t.villagerId || t.key, took });
         // ARMY (OVE-144): Take the Wound holding the titan front lets the army
         // advance behind the wall — stripable via Game.wardAdvanceLeanFor /
@@ -1373,14 +1488,16 @@
         if (!canPay(C, kcal)) continue;
         pay(C, kcal);
         markUsed(f, h, 'raise_echo');
-        const rounds = P.rounds || 3;
+        // rounds 0 (2026-11-17, "worth it"): the echo stays until the fight ends.
+        const rounds = P.rounds != null ? P.rounds : 3;
         t.alive = true; t.fled = false; t.hp = t.maxHp || 30; t._echoed = true;
-        t._echo = { fade: (f.round || 1) + rounds };
+        t._echo = { fade: rounds > 0 ? (f.round || 1) + rounds : Infinity };
         t._nextStrikes = { mult: P.strikeMult || 2, n: 99, label: 'ECHO' };
         t.rallied = Math.max(t.rallied || 0, rounds);
         g.echoes++;
-        line(C, `${t.name} falls, and you won't let them leave yet. Their echo stands back up: themselves, their weapon, their voice, hitting x${P.strikeMult || 2}, for ${rounds} rounds. Then they're gone for good. (Raise Echo)`,
-          `${t.name} falls, and ${C.name} won't let them leave yet. Their echo stands back up for ${rounds} rounds. (Raise Echo)`);
+        const span = rounds > 0 ? `for ${rounds} rounds` : 'until this fight is over';
+        line(C, `${t.name} falls, and you won't let them leave yet. Their echo stands back up: themselves, their weapon, their voice, hitting x${P.strikeMult || 2}, ${span}. Then they're gone for good. (Raise Echo)`,
+          `${t.name} falls, and ${C.name} won't let them leave yet. Their echo stands back up ${span}. (Raise Echo)`);
         tele('god_verb', { god: 'shepherd_of_the_dead', verb: 'raise_echo', who: C.isP ? 'player' : C.vid, echo: t.villagerId || t.key, titan });
         return true;
       }
@@ -1398,22 +1515,38 @@
   }
 
   // ---------------- the Unkillable ----------------
+  // A villager acts as god godId when ascended to it, or as its aspirant on
+  // the day's one waking (claimed here: a death is a use).
+  function villagerActsAs(game, vid, godId) {
+    if (holderGod(vid) === godId) return true;
+    if (holderGod(vid) || aspirantGod(vid) !== godId) return false;
+    return aspirantWake(vid, game.tbfight && !game.tbfight.over ? game.tbfight : null);
+  }
   function phoenixPlayer(game) {
     const s = game.state.scholar, P = godPlay('unkillable').passive || {};
-    if (holderGod('player') !== 'unkillable' || (s.health || 0) > 0 || game.state.phoenixLink) return false;
-    if ((s.kcal || 0) < (P.kcal || 500)) {
+    if ((s.health || 0) > 0 || game.state.phoenixLink) return false;
+    const fT = game.tbfight && !game.tbfight.over ? game.tbfight : null;
+    const asp = !holderGod('player') && aspirantGod('player') === 'unkillable';
+    if (holderGod('player') !== 'unkillable' && !(asp && aspirantWake('player', fT, true))) return false;
+    const fuel = Math.round((P.kcal || 500) * (asp ? aspirantRule().costMult : 1));
+    if ((s.kcal || 0) < fuel) {
       game.say(`🔥 The phoenix stirs and finds nothing to burn in you: no fuel, no fire. Your death sticks. (Phoenix: ${P.kcal || 500} kcal)`);
       return false;
     }
-    s.kcal -= (P.kcal || 500);
-    game.say(`🔥 The Unkillable does not stay down. The fire takes ${P.kcal || 500} kcal of you and goes looking for someone else to burn. (Phoenix)`);
+    if (asp) aspirantWake('player', fT);
+    s.kcal -= fuel;
+    game.say(`🔥 The Unkillable does not stay down. The fire takes ${fuel} kcal of you and goes looking for someone else to burn. (Phoenix)`);
     tele('god_verb', { god: 'unkillable', verb: 'phoenix', who: 'player' });
-    return !!game.phoenixPlayerTrigger();
+    // the god rises whole (riseHpFrac, read by game.js phoenixResolveBurn)
+    game.state.phoenixGodRise = asp ? 0 : (P.riseHpFrac || 0);
+    const held = !!game.phoenixPlayerTrigger();
+    if (!held) game.state.phoenixGodRise = null;
+    return held;
   }
   // A world death must be held before registerDeath, not intercepted later at
   // roster removal after a corpse and dead flag already exist.
   function phoenixVillagerWorld(game, vid, cause) {
-    if (holderGod(vid) !== 'unkillable' || game._phoenixResolving || game.state.phoenixLink ||
+    if (!villagerActsAs(game, vid, 'unkillable') || game._phoenixResolving || game.state.phoenixLink ||
         game.state.village.dyingLinks?.[vid] || ['starvation', 'hunger'].includes(cause)) return false;
     const kcal = godPlay('unkillable').passive?.kcal || 500;
     const C = { isP: false, vid, name: game.displayName(vid) };
@@ -1426,7 +1559,7 @@
   }
   function phoenixVillagerTactical(game, t) {
     try {
-      if (!t || !t.villagerId || holderGod(t.villagerId) !== 'unkillable' || game.state.phoenixLink) return false;
+      if (!t || !t.villagerId || !villagerActsAs(game, t.villagerId, 'unkillable') || game.state.phoenixLink) return false;
       const P = godPlay('unkillable').passive || {};
       const C = actor(t);
       if (!canPay(C, P.kcal || 500)) return false;
@@ -1438,7 +1571,8 @@
       const victim = living[Math.floor(Math.random() * living.length)];
       game.phoenixLinkBeat && game.phoenixLinkBeat(false, t.villagerId, victim, 'burn');
       game.phoenixResolveBurn(false, t.villagerId, victim, {});
-      t.hp = 1; t.fled = true; // they crawl out of the ash somewhere else
+      // they crawl out of the ash somewhere else (whole, riseHpFrac 2026-11-17)
+      t.hp = P.riseHpFrac > 0 ? Math.max(1, Math.round((t.maxHp || 30) * Math.min(1, P.riseHpFrac))) : 1; t.fled = true;
       tele('god_verb', { god: 'unkillable', verb: 'phoenix', who: t.villagerId, burned: victim });
       return true;
     } catch (e) { warn('phoenixVillagerTactical', e); return false; }

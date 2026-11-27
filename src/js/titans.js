@@ -26,13 +26,17 @@
 //     last beat after the waiting outings set out (r236: the mid-dawn
 //     tick reads a volunteer pool the dawn's own tail drains)
 //   - titanHavenBlades(muster)
+//   - titanRestoreAbsent() -> respawns a located, unslain titan whose world piece is missing (dawn)
+//   - titanMend() -> titan and Network world pieces mend _coalition.mendPerDay of max HP per dawn
 //   - titanPlacementTile(offset) -> a free, non-village tile inside the travel map
 //   - titanLeaveArena() -> map a large battlefield back to its world node
 //   - titanReleaseCommitted(titanId) -> Haven's committed come home (shared with network-campaign.js)
-//   - titanStandDown(titanId) -> break an out-of-combat muster, release its workforce and stop upkeep
+//   - titanStandDown(titanId) -> break an out-of-combat muster, release its workforce and break the camp
 //   - titanReconcileFieldSlain(day) -> dawn reconciliation (r232): a located, unslain titan whose monster is
 //     absent AND whose death is recorded is marked slain, said aloud, and its muster released (upkeep stops).
 //     Outcome 'slain-field' — distinct from the muster-fight 'slain'. No relic, no viewership, no System broadcast.
+//   - titanSupplyCamp(titanId) -> the bearer carries food from the pack to the camp (the camp otherwise feeds itself: titanMusterUpkeep, Steve 2026-11-20)
+
 //   - titanLastStandingContinuity() -> Unkillable ARMY last-standing refuse-rout when Game.unkillableLastStandingLeanFor > 0 and holder is last living ours blade
 //   - titanBreachPourThrough() -> One-Person Army ARMY breach pour-through when Game.opaBreachLeanFor > 0 and holder opens the titan front
 //   - titanWardAdvanceBehind() -> Undying Ward ARMY advance-behind when Game.wardAdvanceLeanFor > 0 and holder holds the titan line
@@ -298,6 +302,8 @@
         live.push(third);
       }
       // advance omens, escalation, muster upkeep, turn tick
+      try { titanRestoreAbsent(); } catch (e) { console.warn('titan restore absent', e); }
+      try { titanMend(); } catch (e) { console.warn('titan mend', e); }
       live.forEach(function (tid) {
         titanAdvanceOmen(tid, day);
         titanEscalate(tid, day);
@@ -385,6 +391,56 @@
       Game.say('🗺️ Scouts correct their map — ' + m.id.replace(/_/g, ' ') + ' is at tile ' + site.x + ',' + site.y + '.');
     });
     if (changed) Game.syncMonsterAlias();
+  }
+
+  // titanRestoreAbsent(): a located, unslain titan always has a body in the
+  // world (endgame-reach 2026-11-14). The world AI could delete one (a lost
+  // trail, a villager's field kill: evidence/2026-11-01/sim-heraldkill-a.md);
+  // the omen then stayed "located" with nothing to march against, so the
+  // titan could never be slain and the Network's key could never be met in
+  // that run. game.js no longer removes titan pieces; this is the net under
+  // it, and it mends saves made while the hole was open. Runs at dawn, never
+  // during a fight (a piece in its own fight is off the map on purpose).
+  // Returns the titan ids it put back.
+  function titanRestoreAbsent() {
+    var back = [];
+    if (Game.tbfight && !Game.tbfight.over) return back;
+    var st = titanState(), defs = titanDefs();
+    Object.keys(defs).forEach(function (tid) {
+      var def = defs[tid];
+      if (!def || def.role === 'key') return; // the Network mends its own pieces (network-campaign.js)
+      var o = st.omens[tid];
+      if (!o || o.stage < 2 || st.slain[tid] || titanMonsterPresent(tid)) return;
+      var mon = null;
+      if (tid === 'finale' && typeof Game.finaleCampaignRestore === 'function') mon = Game.finaleCampaignRestore();
+      else {
+        var site = titanPlacementTile(3);
+        if (site) mon = Game.spawnWorldMonster(def.monster, site.x, site.y, { titan: true });
+      }
+      if (!mon) { console.warn('titan restore: no free map tile', tid); return; }
+      back.push(tid);
+      Game.say('🗺️ Scouts pick up the trail again — ' + def.title + ' never left. Tile ' + mon.tx + ',' + mon.ty + '. It is still waiting, and it still cannot be faced alone.');
+      try { Game.tele('titan_restored', { titan: tid }); } catch (e) { console.warn('titan restore tele', e); }
+    });
+    return back;
+  }
+
+  // titanMend(): a wounded titan piece (lone titan, finale node, Network
+  // piece) recovers _coalition.mendPerDay of its max HP each dawn
+  // (endgame-reach 2026-11-14). Pieces keep their wounds between assaults
+  // (game.js tbEnd); mending is what keeps that a siege rather than a slow
+  // grind: an assault every few days loses ground. Never during a fight.
+  function titanMend() {
+    if (Game.tbfight && !Game.tbfight.over) return 0;
+    var rate = 0.05;
+    try { var c = (Game.data.titans || {})._coalition || {}; if (typeof c.mendPerDay === 'number') rate = c.mendPerDay; } catch (e) { console.warn('titan mend cfg', e); }
+    var n = 0;
+    Game.worldMonsters().forEach(function (m) {
+      if (!(m.titan || m.networkNode) || !(m.maxHp > 0) || !(m.hp < m.maxHp)) return;
+      m.hp = Math.min(m.maxHp, Math.round(m.hp + m.maxHp * rate));
+      n++;
+    });
+    return n;
   }
 
   function titanPlace(titanId) {
@@ -585,7 +641,8 @@
     var trustedOpinion = cfg.trustedOpinion == null ? 10 : cfg.trustedOpinion;
     var trustedBlades = cfg.trustedBlades || 6;
     var baseBlades = cfg.baseBlades || 2;
-    var need = def.minAllies || 10;
+    // A wounded titan needs fewer blades (roads.js titanNeed).
+    var need = (typeof Game.titanNeed === 'function' ? Game.titanNeed(titanId) : null) || def.minAllies || 10;
     var out = { titanId: titanId, need: need, links: [], alliesProj: 0,
       havenProj: null, havenValid: 0, volunteers: 0, total: null,
       naiveTotal: 0, ready: false, generatedNow: [], errors: [] };
@@ -597,8 +654,11 @@
         var trust = link.trust || 0;
         var opinion = (ov && ov.opinion) || 0;
         var arrears = link.arrears || 0;
-        var wouldRefuse = trust < 25 || opinion < -10 || arrears > 0;
-        var quota = trust >= trustedAt && opinion >= trustedOpinion ? trustedBlades : baseBlades;
+        // THE ROADS (roads.js): a yoked village sends its levy whatever it
+        // thinks of Haven; a realm at national musters as a realm.
+        var levy = typeof Game.titanLevyFor === 'function' ? Game.titanLevyFor(link) : 0;
+        var wouldRefuse = levy ? false : (trust < 25 || opinion < -10 || arrears > 0);
+        var quota = levy || ((trust >= trustedAt && opinion >= trustedOpinion ? trustedBlades : baseBlades) * (typeof Game.titanRealmQuotaMult === 'function' ? Game.titanRealmQuotaMult(link) : 1));
         var already = muster ? muster.allies.filter(function (a) { return a.villageId === vid; }).length : 0;
         // Pre-generation snapshot count (the undercounting number).
         var snapFree = 0;
@@ -646,7 +706,9 @@
       var volN = vols ? vols.length : 0;
       out.havenValid = havenValid;
       out.volunteers = volN;
-      out.havenProj = havenValid + Math.max(0, Math.min(3 - havenValid, volN));
+      var hcap = typeof Game.titanHavenCap === 'function' ? Game.titanHavenCap() : 3;
+      out.havenCap = hcap;
+      out.havenProj = havenValid + Math.max(0, Math.min(hcap - havenValid, volN));
     } catch (e) {
       out.errors.push('volunteers: ' + String((e && e.message) || e).slice(0, 120));
       out.havenProj = null;
@@ -915,8 +977,10 @@
       var nm = (ov && ov.name) || 'them';
       var trust = link.trust || 0;
       var opinion = (ov && ov.opinion) || 0;
-      // refusal: fear, hatred, arrears, recent grief — said aloud with reasons
-      if (trust < 25 || opinion < -10 || (link.arrears || 0) > 0) {
+      var levy = typeof Game.titanLevyFor === 'function' ? Game.titanLevyFor(link) : 0;
+      // refusal: fear, hatred, arrears, recent grief — said aloud with reasons.
+      // A yoked village has no say (roads.js levy).
+      if (!levy && (trust < 25 || opinion < -10 || (link.arrears || 0) > 0)) {
         var why = trust < 25 ? 'they do not trust this coalition with their people' :
           opinion < -10 ? 'old blood between you' : 'debts unpaid between you';
         link.trust = Math.max(0, trust - 8);
@@ -924,8 +988,8 @@
         return;
       }
       var cfg = (Game.data.titans || {})._coalition || {};
-      var quota = trust >= (cfg.trustedAt || 70) && opinion >= (cfg.trustedOpinion == null ? 10 : cfg.trustedOpinion)
-        ? (cfg.trustedBlades || 6) : (cfg.baseBlades || 2);
+      var quota = levy || ((trust >= (cfg.trustedAt || 70) && opinion >= (cfg.trustedOpinion == null ? 10 : cfg.trustedOpinion)
+        ? (cfg.trustedBlades || 6) : (cfg.baseBlades || 2)) * (typeof Game.titanRealmQuotaMult === 'function' ? Game.titanRealmQuotaMult(link) : 1));
       var already = muster.allies.filter(function (a) { return a.villageId === vid; }).length;
       if (already >= quota) { Game.say('— ' + nm + '\u2019s volunteers already march. No new blades join.'); return; }
       var faces = titanAlliedFaces(vid, quota - already, committed);
@@ -934,10 +998,17 @@
         return;
       }
       faces.forEach(function (f) {
-        muster.allies.push({ villageId: vid, vid: f.id, name: f.name, hp: f.hp, outfitted: [], gearValue: 0 });
+        muster.allies.push({ villageId: vid, vid: f.id, name: f.name, hp: f.hp, outfitted: [], gearValue: 0, levy: !!levy });
         committed[vid + ':' + f.id] = true;
       });
       answered++;
+      if (levy) {
+        var LV = ((Game.data && Game.data.roads) || {}).levy || {};
+        link.trust = Math.max(0, trust + (LV.trust | 0));
+        try { if (Game._nudgeOpinion) Game._nudgeOpinion(vid, LV.opinion | 0, 'titan-levy'); } catch (e) { console.warn('titan levy opinion', e); }
+        Game.say('— ' + nm + ' is under Haven’s yoke and sends its levy: ' + faces.map(function (f) { return f.name; }).join(' and ') + '. They march because they must. (trust ' + (LV.trust | 0) + ', opinion ' + (LV.opinion | 0) + ': a levied blade may turn.)');
+        return;
+      }
       Game.say('— ' + nm + ' answers! ' + faces.map(function (f) { return f.name; }).join(' and ') + ' will march. (trust holds — they are counting on you.)');
       if (quota === (cfg.baseBlades || 2)) Game.say('Closer bonds with ' + nm + ' could bring more volunteers. For now, these are the people they can spare.');
     });
@@ -1048,13 +1119,14 @@
     var v = Game.state.village || {};
     var roster = v.roster || [];
     muster.haven = blades = blades.filter(function (h) { return h && roster.indexOf(h.vid) >= 0; });
-    if (blades.length >= 3) {
+    var hcap = typeof Game.titanHavenCap === 'function' ? Game.titanHavenCap() : 3;
+    if (blades.length >= hcap) {
       Game.say('Haven\u2019s blades already march — ' + blades.map(function (h) { return titanBladeName(h.vid); }).join(', ') + '. Haven cannot empty itself; the coalition is the many, our part is the few.');
       return muster;
     }
     var have = {};
     blades.forEach(function (h) { have[h.vid] = 1; });
-    var cands = titanVolunteers().filter(function (id) { return !have[id]; }).slice(0, 3 - blades.length);
+    var cands = titanVolunteers().filter(function (id) { return !have[id]; }).slice(0, hcap - blades.length);
     if (!cands.length) {
       Game.say('No one is free to march — every able body is away, engaged, or already committed. ' + def.title + ' waits. The coalition will have to be enough.');
       return null;
@@ -1074,7 +1146,7 @@
     cands.forEach(function (id) { muster.haven.push({ vid: id }); });
     v.titanCommitted = v.titanCommitted || {};
     cands.forEach(function (id) { v.titanCommitted[id] = titanId; });
-    Game.say('\uD83D\uDEE1\uFE0F Haven commits its own: ' + names + ' march' + (cands.length === 1 ? 'es' : '') + ' with the muster. Not loaned. Not asked-for. Ours. The coalition counts ' + (muster.allies.length + muster.haven.length) + ' blades against ' + def.title + ' — it needs ' + def.minAllies + '.');
+    Game.say('\uD83D\uDEE1\uFE0F Haven commits its own: ' + names + ' march' + (cands.length === 1 ? 'es' : '') + ' with the muster. Not loaned. Not asked-for. Ours. The coalition counts ' + (muster.allies.length + muster.haven.length) + ' blades against ' + def.title + ' — it needs ' + ((typeof Game.titanNeed === 'function' ? Game.titanNeed(titanId) : null) || def.minAllies) + '.');
     try { if (Game.recordMoment) Game.recordMoment('Haven committed its own blades against ' + def.title + ': ' + names + '.'); } catch (e) {}
     try { if (Game.ledgerAdd) Game.ledgerAdd('titan', 'commit-own:' + titanId + ':' + cands.length); } catch (e) {}
     try { if (Game.save) Game.save(); } catch (e) {}
@@ -1109,7 +1181,8 @@
         var networkStarted = tid === 'the_network' && march.network && march.network.started;
         var havenN = muster ? titanHavenBlades(muster).length : 0;
         var alliedN = muster ? (muster.allies || []).length : 0;
-        if (havenN < 3 && !networkStarted) {
+        var hcapS = typeof Game.titanHavenCap === 'function' ? Game.titanHavenCap() : 3;
+        if (havenN < hcapS && !networkStarted) {
           var pend = st.pendingCommit && st.pendingCommit.indexOf(tid + ':') === 0;
           acts.push(pend ? {
             id: 'titan:commit:' + tid,
@@ -1118,14 +1191,49 @@
           } : {
             id: 'titan:commit:' + tid,
             label: '\uD83D\uDEE1\uFE0F Commit Haven\u2019s blades',
-            hint: 'Up to 3 of ours march with the muster (' + alliedN + ' allied + ' + havenN + ' ours so far). They eat, they bleed, they can die.'
+            hint: 'Up to ' + hcapS + ' of ours march with the muster (' + alliedN + ' allied + ' + havenN + ' ours so far). They eat, they bleed, they can die.'
+          });
+        }
+        // ARM THE ALLIES (2026-11-18): titanOutfit was built (real gear,
+        // real effectiveness, the turn's temptation) and no button reached
+        // it. Spare weapons and armour in the pack go to the fire sending
+        // the most blades.
+        var spare = titanSpareGear();
+        if (muster && alliedN && spare.length) {
+          acts.push({
+            id: 'titan:outfit:' + tid,
+            label: '\uD83C\uDF92 Arm the allies (' + spare.length + ' spare piece' + (spare.length === 1 ? '' : 's') + ')',
+            hint: 'Your spare weapons and armour go to the fire sending the most blades \u2014 for good. Heavier blades; and armed allies are tempted allies.'
+          });
+        }
+        // THE CHAOS ROAD (roads.js baitTitan): lead it through a rival's
+        // land. The rival bleeds; the wounded titan needs fewer blades.
+        try {
+          if (typeof Game.baitTargets === 'function' && titanMonsterPresent(tid) && !networkStarted) {
+            Game.baitTargets(tid).slice(0, 3).forEach(function (vid) {
+              var ovb = Game._otherVillage ? Game._otherVillage(vid) : null;
+              acts.push({
+                id: 'titan:bait:' + tid + ':' + vid,
+                label: '🌋 Lead it through ' + ((ovb && ovb.name) || 'them'),
+                hint: 'Someone from Haven runs ahead of ' + def.title + ' and leads it through their land. They bleed for it; the titan comes out wounded and needs fewer blades. The runner may die. They will never forgive it.'
+              });
+            });
+          }
+        } catch (e) { console.warn('[titans] bait actions', e && e.message); }
+        // THE CAMP (Steve 2026-11-20): the bearer can carry food out to it.
+        if (muster && (alliedN + havenN) > 0 && (Game.playerPackKcal ? Game.playerPackKcal() : 0) > 0) {
+          var lc = muster.lastCamp;
+          acts.push({
+            id: 'titan:supply:' + tid,
+            label: '🎒 Carry food to the camp',
+            hint: 'The camp feeds itself by foraging and from its own fires' + (lc ? ' (yesterday: ' + Math.round(lc.share * 100) + '% fed, ' + (alliedN + havenN) + ' people)' : '') + '. Hungry people walk home. Carry up to ' + ((campCfg().supplyKcal || 4000)).toLocaleString() + ' kcal out from your pack.'
           });
         }
         if (muster) {
           acts.push({
             id: 'titan:standdown:' + tid,
             label: '\uD83D\uDD4A\uFE0F Stand the muster down',
-            hint: 'Break the muster (' + (alliedN + havenN) + ' blades). Haven\u2019s committed come home, upkeep stops, answering fires lose 5 trust. The titan stays unanswered.'
+            hint: 'Break the muster (' + (alliedN + havenN) + ' blades). Haven\u2019s committed come home, the camp breaks up, answering fires lose 5 trust. The titan stays unanswered.'
           });
         }
         var finaleStarted = tid === 'finale' && march.finale && march.finale.started;
@@ -1141,14 +1249,41 @@
     return acts;
   }
 
+  // titanSpareGear(): pack indexes of weapons and armour not worn (worn gear
+  // lives in the equipped slots), never a bonded or keepsake piece.
+  function titanSpareGear() {
+    var out = [];
+    try {
+      var inv = Game.state.scholar.inventory || [];
+      for (var i = 0; i < inv.length; i++) {
+        var it = inv[i];
+        if (!it || it.bonded || it.keepsake) continue;
+        var def = (Game.data.items || []).find(function (x) { return x.id === (it.itemId || it.id); });
+        if (def && (def.weapon || def.armor)) out.push(i);
+      }
+    } catch (e) { console.warn('[titans] spare gear', e && e.message); }
+    return out;
+  }
+
   function titanSelfDo(id) {
-    var m = /^titan:(council|call|commit|reinforce|standdown):(.+)$/.exec(id || '');
+    var bm = /^titan:bait:([^:]+):(.+)$/.exec(id || '');
+    if (bm) return typeof Game.baitTitan === 'function' ? Game.baitTitan(bm[1], bm[2]) : null;
+    var m = /^titan:(council|call|commit|reinforce|standdown|outfit|supply):(.+)$/.exec(id || '');
     if (!m) return null;
+    if (m[1] === 'outfit') {
+      var mu = titanState().musters[m[2]];
+      if (!mu || !(mu.allies || []).length) return null;
+      var by = {};
+      mu.allies.forEach(function (a) { by[a.villageId] = (by[a.villageId] || 0) + 1; });
+      var best = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; })[0];
+      return titanOutfit(m[2], best, titanSpareGear());
+    }
     if (m[1] === 'council') return Game.titanWarCouncil(m[2]);
     if (m[1] === 'call') return Game.soundTitanCall(m[2]);
     if (m[1] === 'commit') return titanCommitOwn(m[2]);
     if (m[1] === 'reinforce' && m[2] === 'finale' && Game.finaleReinforce) return Game.finaleReinforce();
     if (m[1] === 'standdown') return titanStandDown(m[2]);
+    if (m[1] === 'supply') return titanSupplyCamp(m[2]);
     return null;
   }
 
@@ -1391,56 +1526,215 @@
 
   // ---------- muster: food is the player's contribution ----------
 
+  // ---------- the camp (Steve 2026-11-20) ----------
+  // "Armies need to supply themselves. ... the army is made of the complex
+  // villagers that live in this world. This game doesn't turn into risk all
+  // of a sudden." / "They must have the intelligence like when exploring or
+  // anything else to stock up on food and supplies."
+  // A muster is a camp of people. Each one gets ready the way a villager
+  // gets ready for an expedition (gear up, see to wounds, pocket ammo) and
+  // packs food from their own home, as much as they think the trip needs
+  // and their home can spare. In camp they share what the camp forages and
+  // eat from their own packs; when a pack runs dry they go home to restock
+  // and come back. Only when home has nothing to spare do they go hungry,
+  // weaken, and in time walk home for good. No flat charge on anyone's
+  // stores. Numbers in titans.json _camp.
+  function campCfg() { return ((Game.data.titans || {})._camp) || {}; }
+
+  // titanCampPerson(blade): who this blade is: { temper, skills, home }.
+  function titanCampPerson(b) {
+    var out = { temper: null, skills: 0, home: b.villageId || 'haven' };
+    try {
+      if (out.home === 'haven') {
+        var p = Game.getPerson ? Game.getPerson(b.vid) : null;
+        out.temper = p && p.personality ? p.personality.temperament : null;
+        var known = (campCfg().foodSkills || []).filter(function (id) { return Game.npcHasAbility && Game.npcHasAbility(b.vid, id); });
+        out.skills = known.length;
+      } else {
+        var ov = Game._otherVillage ? Game._otherVillage(out.home) : null;
+        var r = ov && (ov.roster || []).find(function (x) { return x && x.id === b.vid; });
+        out.temper = r ? (r.temperament || (r.personality && r.personality.temperament)) : null;
+      }
+    } catch (e) { console.warn('[titans] camp person', e && e.message); }
+    return out;
+  }
+
+  // titanCampBlades(muster): every person in the camp, allies and Haven's.
+  function titanCampBlades(muster) {
+    var out = (muster.allies || []).filter(function (a) { return a && a.villageId !== 'haven'; }).map(function (a) { return { kind: 'ally', villageId: a.villageId, vid: a.vid, rec: a, name: a.name }; });
+    titanHavenBlades(muster).forEach(function (h) {
+      // Haven's entries may be bare ids in old saves: give them a record so
+      // a pack and a hungry count can live on it.
+      var rec = h;
+      try {
+        var idx = (muster.haven || []).findIndex(function (x) { return (typeof x === 'string' ? x : x && x.vid) === h.vid; });
+        if (idx >= 0 && typeof muster.haven[idx] === 'string') { muster.haven[idx] = { vid: h.vid }; }
+        if (idx >= 0) rec = muster.haven[idx];
+      } catch (e) { console.warn('[titans] camp haven record', e && e.message); }
+      out.push({ kind: 'haven', villageId: 'haven', vid: h.vid, rec: rec, name: Game.displayName ? Game.displayName(h.vid) : 'one of ours' });
+    });
+    return out;
+  }
+
+  // titanHomeSpare(b): what this person's home can spare without going
+  // hungry itself: its stores less reserveDays of food for everyone there.
+  function titanHomeSpare(b) {
+    var C = campCfg(), need = C.needKcal || 2000, days = C.reserveDays == null ? 3 : C.reserveDays;
+    try {
+      if (b.kind === 'haven') {
+        var v = Game.state.village || {};
+        var stock = Game.pantryKcal ? Game.pantryKcal() : 0;
+        return Math.max(0, stock - ((v.roster || []).length * need * days));
+      }
+      var ov = Game._otherVillage ? Game._otherVillage(b.villageId) : null;
+      if (!ov || ov.extinct) return 0;
+      return Math.max(0, (ov.pantryKcal || 0) - ((ov.population | 0) * need * days));
+    } catch (e) { console.warn('[titans] home spare', e && e.message); return 0; }
+  }
+
+  // titanTakeFromHome(b, kcal): actually take food from this person's home.
+  function titanTakeFromHome(b, kcal) {
+    if (!(kcal > 0)) return 0;
+    try {
+      if (b.kind === 'haven') {
+        var r = Game.pantryDraw ? Game.pantryDraw(Game.state.village, kcal) : null;
+        return Math.round((r && r.taken) || 0);
+      }
+      var ov = Game._otherVillage ? Game._otherVillage(b.villageId) : null;
+      if (!ov) return 0;
+      var got = Math.min(Math.max(0, ov.pantryKcal || 0), kcal);
+      ov.pantryKcal = (ov.pantryKcal || 0) - got;
+      return Math.round(got);
+    } catch (e) { console.warn('[titans] take from home', e && e.message); return 0; }
+  }
+
+  // titanCampPack(b): pack for the trip. How many days of food a person
+  // packs is their own judgement (their temperament: the cautious pack
+  // more), never more than one person can carry, never more than home can
+  // spare.
+  function titanCampPack(b) {
+    var C = campCfg(), need = C.needKcal || 2000;
+    var days = ((C.packDays || {})[b.who.temper]);
+    if (days == null) days = C.packDaysDefault || 3;
+    var want = Math.max(0, Math.min(C.carryKcal || 8000, days * need) - (b.rec.packKcal || 0));
+    var got = titanTakeFromHome(b, Math.min(want, titanHomeSpare(b)));
+    b.rec.packKcal = (b.rec.packKcal || 0) + got;
+    return got;
+  }
+
+  // titanCampReady(b): the first camp day is the departure: they get ready
+  // the way a villager gets ready for an expedition, then pack.
+  function titanCampReady(b) {
+    if (b.rec.provisioned) return 0;
+    b.rec.provisioned = true;
+    if (b.kind === 'haven') {
+      try { if (Game.villagerGearUp) Game.villagerGearUp(b.vid, true); } catch (e) { console.warn('[titans] camp gear up', e && e.message); }
+      try { if (Game.villagerPocketAmmo) Game.villagerPocketAmmo(b.vid); } catch (e) { console.warn('[titans] camp ammo', e && e.message); }
+    }
+    return titanCampPack(b);
+  }
+
+  // titanSupplyCamp(titanId): the bearer carries food from the pack out to
+  // the camp. A choice, never automatic.
+  function titanSupplyCamp(titanId) {
+    var C = campCfg(), st = titanState(), muster = st.musters[titanId];
+    if (!muster) return null;
+    var want = C.supplyKcal || 4000;
+    var got = 0;
+    try { got = Game.playerPackSpend ? Game.playerPackSpend(want) : 0; } catch (e) { console.warn('[titans] supply camp', e && e.message); }
+    if (!(got > 0)) { Game.say('You have nothing in your pack to carry out to the camp.'); return null; }
+    muster.campStores = (muster.campStores || 0) + got;
+    Game.say('🎒 You carry ' + got.toLocaleString() + ' kcal out to the camp. It goes into the common pot.');
+    return { ok: true, kcal: got, stores: muster.campStores };
+  }
+
   function titanMusterUpkeep(day) {
-    var st = titanState();
+    var st = titanState(), C = campCfg();
     Object.keys(st.musters).forEach(function (titanId) {
       var muster = st.musters[titanId];
       if (!muster || st.slain[titanId]) return;
       titanNormalizeMuster(muster);
-      if (!muster.allies.length && !titanHavenBlades(muster).length) return;
+      var blades = titanCampBlades(muster);
+      if (!blades.length) return;
       if (muster.lastUpkeep === day) return;
       muster.lastUpkeep = day;
-      // An army marches on its stomach: 1000 kcal/day per blade — allies AND
-      // Haven's committed (2026-10-13). Your own people eat from your stores too.
-      var need = ((muster.allies || []).length + titanHavenBlades(muster).length) * 1000;
-      // Living Garden ARMY (OVE-116): Feed the Multitude harvest day covers
-      // muster kcal before pack spend — call through Game so proofs can strip
-      // gardenMusterFeedFor without touching Haven hunger fill.
-      var covered = 0;
-      try { covered = Game.gardenMusterFeedFor ? Game.gardenMusterFeedFor(need) : 0; } catch (e) { covered = 0; }
-      if (!(covered > 0)) covered = 0;
-      if (covered > need) covered = need;
-      var remain = need - covered;
-      var got = covered;
-      if (remain > 0) {
-        try { got += Game.playerPackSpend ? Game.playerPackSpend(remain) : 0; } catch (e) {}
-      }
-      if (got < need) {
-        var hasAllies = (muster.allies || []).some(function(a) { return a.villageId !== 'haven'; });
-        Game.say('🍽️ The muster is hungry — ' + got.toLocaleString() + ' of ' + need.toLocaleString() + ' kcal fed. Bellies remember who feeds them.' + (hasAllies ? ' (loyalty strains when the food runs thin.) (trust −2 per fire per day while the muster stands hungry.)' : ''));
-        // hunger strains loyalty: small trust erosion across mustered links
-        var seen = {};
-        muster.allies.forEach(function (a) {
-          if (seen[a.villageId]) return;
-          seen[a.villageId] = 1;
-          var link = titanAlliedLinks().filter(function (l) { return titanLinkOther(l) === a.villageId; })[0];
-          if (link) {
-            link.trust = Math.max(0, (link.trust || 0) - 2);
-            // titanghost B2 (narration only — the −2 above is unchanged):
-            // book the charge in the link's own history, one entry per
-            // charged link per hunger day, so the bleed is attributable
-            // from history alone instead of silently falling trust.
-            try {
-              link.history = link.history || [];
-              link.history.push({ day: day, kind: 'muster-hunger', amount: -2, note: 'Muster hunger — trust −2; the muster stood hungry.' });
-              if (link.history.length > 40) link.history.shift();
-            } catch (e) {}
-          }
-        });
-      } else if (covered > 0) {
-        Game.say('🌿 The Living Garden feeds the muster — ' + covered.toLocaleString() + ' of ' + need.toLocaleString() + ' kcal from the harvest. The coalition marches because you feed it.');
+      muster.campDays = (muster.campDays || 0) + 1;
+      var need = C.needKcal || 2000;
+      var title = (titanDefs()[titanId] || {}).title || 'the titan';
+      // Who they are, and the newly arrived get ready and pack.
+      var packed = 0;
+      blades.forEach(function (b) { b.who = titanCampPerson(b); packed += titanCampReady(b); });
+      // The land around a standing camp is picked over day by day.
+      var land = Math.max(C.landFloor == null ? 0.3 : C.landFloor, 1 - (C.landDecay || 0) * (muster.campDays - 1));
+      var foraged = 0;
+      blades.forEach(function (b) {
+        foraged += Math.round(((C.forageKcal || 0) + Math.min(C.skillCap || 3, b.who.skills) * (C.skillKcal || 0)) * land);
+      });
+      // The Living Garden god can feed the multitude on a harvest day.
+      var garden = 0;
+      try { garden = Game.gardenMusterFeedFor ? Math.max(0, Game.gardenMusterFeedFor(blades.length * need) || 0) : 0; } catch (e) { console.warn('[titans] camp garden', e && e.message); }
+      // The common pot (what was foraged, what the Garden gave, what the
+      // bearer carried out) is shared first; each then eats from their pack.
+      var pot = (muster.campStores || 0) + foraged + garden;
+      var potEach = pot / blades.length;
+      var v = Game.state.village || {};
+      var restocked = [], hungry = 0, fedAll = 0, leave = [];
+      blades.forEach(function (b) {
+        var ate = Math.min(need, potEach);
+        pot -= ate;
+        var fromPack = Math.min(need - ate, Math.max(0, b.rec.packKcal || 0));
+        b.rec.packKcal = Math.max(0, (b.rec.packKcal || 0) - fromPack);
+        ate += fromPack;
+        // A pack running dry: go home and restock while home can spare it.
+        // They eat at home that day and come back with a fresh pack.
+        if ((b.rec.packKcal || 0) < need && titanHomeSpare(b) > 0) {
+          var home = titanTakeFromHome(b, Math.max(0, need - ate));
+          ate += home;
+          if (titanCampPack(b) > 0 || home > 0) restocked.push(String(b.name || 'someone').split(' ')[0]);
+        }
+        fedAll += ate;
+        if (b.kind === 'haven') { try { var n = Game.npcNeeds ? Game.npcNeeds(b.vid) : null; if (n) n.hunger = ate >= need ? Math.max(0, (n.hunger || 0) - 25) : Math.min(100, (n.hunger || 0) + Math.round(25 * (1 - ate / need))); } catch (e) { console.warn('[titans] camp needs', e && e.message); } }
+        if (ate >= need * (C.fedShare || 0.8)) { b.rec.campHungry = 0; return; }
+        hungry++;
+        b.rec.campHungry = (b.rec.campHungry || 0) + 1;
+        var hurt = Math.round((C.hungerHp || 0) * (1 - ate / need));
+        if (b.kind === 'ally') b.rec.hp = Math.max(1, (b.rec.hp == null ? 100 : b.rec.hp) - hurt);
+        else if (v.health && v.health[b.vid] != null) v.health[b.vid] = Math.max(1, v.health[b.vid] - hurt);
+        var patience = ((C.patience || {})[b.who.temper]);
+        if (patience == null) patience = C.patienceDefault || 4;
+        if (b.rec.campHungry >= patience) leave.push(b);
+      });
+      muster.campStores = Math.max(0, Math.round(pot));
+      var packs = blades.reduce(function (t, b) { return t + (b.rec.packKcal || 0); }, 0);
+      muster.lastCamp = { day: day, blades: blades.length, foraged: foraged, garden: garden, packed: packed, packs: Math.round(packs), restocked: restocked.length, hungry: hungry, share: Math.round(fedAll / (blades.length * need) * 100) / 100, land: Math.round(land * 100) / 100 };
+      if (packed > 0) Game.say('🎒 The camp against ' + title + ' fills: they come geared up, with ' + packed.toLocaleString() + ' kcal packed from home.');
+      if (garden > 0) Game.say('🌿 The Living Garden feeds the camp — ' + garden.toLocaleString() + ' kcal from the harvest. The coalition marches because you feed it.');
+      if (restocked.length) Game.say('🏠 ' + restocked.join(', ') + (restocked.length === 1 ? ' went' : ' went') + ' home to restock and came back with a full pack.');
+      if (leave.length) titanCampDesert(titanId, muster, leave, day);
+      else if (hungry) Game.say('🍲 The camp against ' + title + ' ate short today: ' + hungry + ' of ' + blades.length + ' went hungry, with nothing left at home to spare. The land nearby is ' + (land < 0.6 ? 'picked over' : 'thinning') + '.');
+    });
+  }
+
+  // titanCampDesert: hungry people walk home. An ally's fire remembers the
+  // hunger (link trust, once per person); Haven's own come back to work.
+  function titanCampDesert(titanId, muster, leave, day) {
+    var C = campCfg(), v = Game.state.village || {};
+    var names = [];
+    leave.forEach(function (b) {
+      names.push(String(b.name || 'someone').split(' ')[0]);
+      if (b.kind === 'ally') {
+        muster.allies = (muster.allies || []).filter(function (a) { return !(a.villageId === b.villageId && a.vid === b.vid); });
+        var link = titanAlliedLinks().filter(function (l) { return titanLinkOther(l) === b.villageId; })[0];
+        if (link) {
+          link.trust = Math.max(0, (link.trust || 0) - (C.desertTrust || 2));
+          try { link.history = link.history || []; link.history.push({ day: day, kind: 'camp-hunger', amount: -(C.desertTrust || 2), note: (b.name || 'One of theirs') + ' walked home hungry from the camp.' }); if (link.history.length > 40) link.history.shift(); } catch (e) { console.warn('[titans] desert history', e && e.message); }
+        }
+      } else {
+        muster.haven = (muster.haven || []).filter(function (h) { return (typeof h === 'string' ? h : h && h.vid) !== b.vid; });
+        if (v.titanCommitted) delete v.titanCommitted[b.vid];
       }
     });
+    Game.say('🚶 Hungry, ' + names.join(', ') + (names.length === 1 ? ' walks' : ' walk') + ' home from the camp against ' + ((titanDefs()[titanId] || {}).title || 'the titan') + '. ' + titanCampBlades(muster).length + ' remain.');
   }
 
   // GROWTH LINE (2026-11-17, journey-deepening r236): a short muster is a
@@ -1531,7 +1825,8 @@
     // HAVEN COUNTS (2026-10-13): committed Haven blades are allied blades —
     // the player's own commitment moves the hard gate. The coalition is
     // still mostly the many (cap 3 ours), never a solo with extra steps.
-    return titanMusterBladeCount(titanId) >= def.minAllies;
+    return titanMusterBladeCount(titanId) >= ((typeof Game.titanNeed === 'function' ? Game.titanNeed(titanId) : null) || def.minAllies);
+
   }
 
   // ---------- combat integration ----------
@@ -1574,7 +1869,9 @@
           // old read (raw muster.allies.length) understated the muster
           // whenever Haven stood with it (9 blades heard as 6).
           var have = 0;
+          var needNow = (typeof Game.titanNeed === 'function' ? Game.titanNeed(titanId) : null) || def.minAllies;
           try { have = titanMusterBladeCount(titanId); } catch (e) {}
+          var needNow = (typeof Game.titanNeed === 'function' ? Game.titanNeed(titanId) : null) || def.minAllies;
           // REFUSAL SPAM (journey-scale r233, r232-owed): the line is said
           // ONCE per titan per day — a scholar camped at a lair was
           // refused 10x in one day (103402) and heard the same line every
@@ -1585,10 +1882,11 @@
           var _st = titanState();
           _st.refusalSaidDay = _st.refusalSaidDay || {};
           if (_st.refusalSaidDay[titanId] !== titanOutcomeDay()) {
-            Game.say('⛔ ' + def.title + ' does not notice you the way prey notices a hunter. It notices you the way weather notices a field. You cannot face this alone — sound the call, muster ' + def.minAllies + ' allied blades (you have ' + have + '). This is not courage. This is arithmetic.');
+            Game.say('⛔ ' + def.title + ' does not notice you the way prey notices a hunter. It notices you the way weather notices a field. You cannot face this alone — sound the call, muster ' + needNow + ' allied blades (you have ' + have + '). This is not courage. This is arithmetic.');
             _st.refusalSaidDay[titanId] = titanOutcomeDay();
           }
-          titanRecordOutcome(titanId, 'refused', { gate: 'muster', have: have, need: def.minAllies });
+          titanRecordOutcome(titanId, 'refused', { gate: 'muster', have: have, need: needNow });
+
           return null;
         }
         // mark the fight so tbEnd can resolve it
@@ -1828,9 +2126,10 @@
     try { if (Game.ledgerAdd) Game.ledgerAdd('titan', 'slew:' + titanId); } catch (e) {}
     try { if (Game.recordMoment) Game.recordMoment(def.title + ' slain by the coalition.'); } catch (e) {}
     try {
-      if (Game.state) {
-        Game.state.viewership = (Game.state.viewership || 0) + 10;
-      }
+      // The old write went to state.viewership, which nothing reads;
+      // Haven's audience lives on state.village.viewership (ledger.js).
+      var vv = Game.state && Game.state.village;
+      if (vv) vv.viewership = (vv.viewership == null && Game.havenViewership ? Game.havenViewership() : (vv.viewership || 0)) + 10;
     } catch (e) {}
     Game.sysSay('"UNBELIEVABLE! ' + def.title + ' — SLAIN! The ratings are HISTORIC! The sponsors are weeping! WE are weeping! (We do not weep. Moving on!)"');
     // relic drop: apex-tier, LOW rate, on its own terms. Never a fountain.
@@ -2169,6 +2468,7 @@
     titanSelfActions: titanSelfActions,
     titanSelfDo: titanSelfDo,
     titanStandDown: titanStandDown,
+    titanSupplyCamp: titanSupplyCamp,
     titanLastStandingContinuity: titanLastStandingContinuity,
     titanBreachPourThrough: titanBreachPourThrough,
     titanWardAdvanceBehind: titanWardAdvanceBehind,
@@ -2187,6 +2487,8 @@
     titanSyncAllyHealth: titanSyncAllyHealth,
     // exposed for THE NETWORK (network-campaign.js): the committed come home
     titanReleaseCommitted: titanReleaseCommitted,
+    titanRestoreAbsent: titanRestoreAbsent,
+    titanMend: titanMend,
   };
 
   Object.assign(Game, methods);

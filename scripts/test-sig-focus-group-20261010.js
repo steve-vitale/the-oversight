@@ -199,7 +199,14 @@ function abandon(Game) {
   abandon(Game);
 
   // ---- Fight 7: boredom walkout ----
+  // BARE HANDS (2026-11-15): the fire-hardened spear now carries a real
+  // set-spear reaction (items.json onIncoming trigger: hold your ground and
+  // the attacker runs onto the point for 14). Waiting is exactly 'holding
+  // ground', so every boring round the spear popped a mouth-head and the
+  // group died before its third boring round. Boredom is about the player's
+  // verbs, so this fight is fought unarmed: waiting does no damage.
   giveSpear(Game);
+  Game.state.scholar.equipped = {};
   said.length = 0;
   Game.startCombat('focus_group');
   lead = leadOf(Game);

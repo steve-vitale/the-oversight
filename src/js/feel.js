@@ -10,6 +10,7 @@
 //   - haptic(kind) -> true when navigator.vibrate was called (feature-detected, setting-gated, throttled)
 //   - hapticsSupported() / hapticsEnabled() / setHaptics(on)
 //   - reducedMotion() / setReducedMotion(on) -> OS prefers-reduced-motion OR the in-game toggle
+//   - largeText() / setLargeText(on) -> the larger-text setting (body.large-text)
 //   - arrivalVoiceIds(beat) -> the recorded System line ids for one day-7 cinematic beat (text match, then ARRIVAL_VOICE)
 //   - FEEL_MOMENTS: moment name -> {drama, audio, haptic, system?, grounded?}
 //   - FEEL_VERBS: the 27 god-path abilities -> {fx, color, glyph, cue, tag?}
@@ -175,7 +176,35 @@
       return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches;
     } catch (e) { warn('matchMedia', e); return false; }
   }
-  function setReducedMotion(on) { lsSet('oversight_reduce_motion', on ? '1' : '0'); return reducedMotion(); }
+  function setReducedMotion(on) {
+    lsSet('oversight_reduce_motion', on ? '1' : '0');
+    const r = reducedMotion();
+    // The in-game toggle calms the CSS animations too, not only drama.js.
+    try { if (typeof document !== 'undefined' && document.body) document.body.classList.toggle('reduce-motion', !!r); } catch (e) { console.warn('[feel] reduce-motion class', e); }
+    return r;
+  }
+  // LARGER TEXT (2026-11-20, accessibility): the story box and the opened
+  // sheets read bigger. Both already scroll inside a fixed frame, so the
+  // board, the message and the controls still fit one phone screen.
+  function largeText() { return ls('oversight_large_text') === '1'; }
+  function setLargeText(on) {
+    lsSet('oversight_large_text', on ? '1' : '0');
+    try { if (typeof document !== 'undefined' && document.body) document.body.classList.toggle('large-text', largeText()); } catch (e) { console.warn('[feel] large-text class', e); }
+    return largeText();
+  }
+  try {
+    if (typeof document !== 'undefined') {
+      const applyLT = () => { try { document.body.classList.toggle('large-text', largeText()); } catch (e) { warn('large-text load', e); } };
+      if (document.body) applyLT(); else document.addEventListener('DOMContentLoaded', applyLT);
+    }
+  } catch (e) { warn('large-text init', e); }
+  // On load, the saved toggle (or the OS setting) calms the CSS as well.
+  try {
+    if (typeof document !== 'undefined') {
+      const applyRM = () => { try { document.body.classList.toggle('reduce-motion', !!reducedMotion()); } catch (e) { warn('reduce-motion load', e); } };
+      if (document.body) applyRM(); else document.addEventListener('DOMContentLoaded', applyRM);
+    }
+  } catch (e) { warn('reduce-motion init', e); }
 
   // Haptics are not motion: reduced-motion users keep them unless they turn
   // them off (separate toggle). Throttled so a flurry never buzzes nonstop.
@@ -391,11 +420,11 @@
   }, (g) => !!g.won);
 
   Object.assign(G, {
-    feel, feelVerb, haptic, hapticsSupported, hapticsEnabled, setHaptics, reducedMotion, setReducedMotion, arrivalVoiceIds,
+    feel, feelVerb, haptic, hapticsSupported, hapticsEnabled, setHaptics, reducedMotion, setReducedMotion, largeText, setLargeText, arrivalVoiceIds,
   });
   S.Feel = {
     FEEL_MOMENTS, FEEL_VERBS, GROUNDED_KINDS, HAPTIC_PATTERNS, ARRIVAL_VOICE, arrivalVoiceIds,
     groundedKind, groundedAudio, hapticFor, haptic, hapticsSupported, hapticsEnabled, setHaptics,
-    reducedMotion, setReducedMotion,
+    reducedMotion, setReducedMotion, largeText, setLargeText,
   };
 })();

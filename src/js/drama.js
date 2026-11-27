@@ -45,7 +45,6 @@
 //   - newLife: bright emergence — "A NEW SCHOLAR AWAKENS" (Steve 2026-10-07, Drama C2)
 //   - abilityLevelUp: golden burst + LEVEL UP + ability name (Steve 2026-10-07, Drama C2)
 //   - synergyShimmer: pre-reveal shimmer — "something is happening" (Steve 2026-10-07, Drama C2)
-//   - villageBirth: soft pink glow + baby (Steve 2026-10-07, Drama C2)
 //   - villageDeath: gray wisp + bell toll (Steve 2026-10-07, Drama C2)
 //   - plantIdentified: leaf unfurl + name reveal (Steve 2026-10-07, Drama D2)
 //   - techniqueLearned: scroll unroll + golden name (Steve 2026-10-07, Drama D2)
@@ -320,7 +319,7 @@
       this.fxAt(x, y, `<svg width="28" height="38" viewBox="0 0 28 38"><ellipse cx="14" cy="19" rx="10" ry="16" fill="${d.color}" opacity=".6"/></svg>`, 40, 'dfx-rise-slow', 1400);
     },
     ghost(d) { // Misdirection: it hit the you that wasn't there
-      this.fxAt(d.px, d.py, `<div style="font-size:22px;color:${d.color};opacity:.6;">${d.glyph}</div>`, 30, 'dfx-drift', 800, 12, 0);
+      this.fxAt(d.px, d.py, `<div style="font-size:22px;color:${d.color};opacity:.8;">${d.glyph}</div>`, 30, 'dfx-drift', 800, 12, 0);
     },
     aura(d) { // Rally Aura / Back from the Brink: a ring of resolve
       this.fxRing(d.px, d.py, d.color, 130, 'dfx-ring-out', 1000, 3);
@@ -1431,28 +1430,6 @@
       this.floatText('50%', '30%', 'something is happening…', { color: '#c792ea', size: 15 + integration });
     },
 
-    // villageBirth: rare and soft — pink glow, a baby emoji, the System coos at L2+.
-    // Steve 2026-10-07: transitions drama (Round C2). Births are gated to 270+ days.
-    villageBirth(babyName, parentName, integration) {
-      integration = integration || 0;
-      this.spawn(
-        '',
-        'position:absolute;inset:0;background:radial-gradient(ellipse at center, rgba(255,182,213,0.22) 0%, transparent 60%);',
-        'drama-birthglow',
-        2200 + (integration * 300)
-      );
-      this.spawn(
-        `<div style="text-align:center;">
-           <div style="font-size:42px;">👶</div>
-           <div style="font-size:16px;font-weight:bold;color:#ffc4dd;text-shadow:0 2px 6px rgba(0,0,0,0.9);">${babyName || 'A child'}</div>
-           <div style="font-size:13px;color:#d8d8e2;">born to ${parentName || 'the village'}</div>
-           ${integration >= 2 ? '<div style="font-size:13px;color:#4df3ff;margin-top:8px;font-style:italic;">⬢ "A NEW VIEWER! ...a new person! We mean person! Welcome, tiny human!"</div>' : ''}
-         </div>`,
-        'position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(0.9);',
-        'drama-birthcard',
-        2600 + (integration * 300)
-      );
-    },
 
     // villageDeath: gray wisp rises, a bell tolls (visual pulse). Muted, respectful.
     // Steve 2026-10-07: transitions drama (Round C2).

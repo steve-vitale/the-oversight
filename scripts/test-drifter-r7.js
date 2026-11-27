@@ -57,7 +57,7 @@ rng.reset();
 Math.random = rng;
 global.window = global;
 const LIST = ['engine/state.js', 'engine/modifiers.js', 'engine/calories.js', 'engine/day.js',
-  'engine/forage.js', 'engine/combat.js', 'game.js', 'encounters.js', 'conversation.js',
+  'engine/forage.js', 'engine/combat.js', 'text.js', 'game.js', 'encounters.js', 'conversation.js',
   'convo-mood.js', 'convoTopics.js', 'convo-wants.js', 'convo-dialogue.js', 'convo-beats.js',
   'convo-scene.js', 'examine.js', 'equipment.js', 'journal.js', 'party.js', 'party-formal.js',
   'truth.js', 'contests.js', 'contestEngine.js', 'alienPlayers.js', 'storage.js', 'perceive.js',
@@ -214,6 +214,10 @@ setup();
   ok('E4a ping-pong pair found', !!pair);
   if (!pair) return;
   const [ax,ay,bx,by] = pair;
+  // The route probe may already have spawned and debited an animal.
+  // Count only new encounters against the actual remaining populations.
+  s.animal=null;
+  for(const [x,y]of [[ax,ay],[bx,by]]){const tile=Game.map.tiles[y][x];if(!tile.wildlife)Game.backfillWildlife(tile,x,y);}
   const wA = Object.assign({}, (Game.map.tiles[ay][ax].wildlife || {}));
   const wB = Object.assign({}, (Game.map.tiles[by][bx].wildlife || {}));
   const popTotal = Object.values(wA).reduce((t,n)=>t+(n||0),0) + Object.values(wB).reduce((t,n)=>t+(n||0),0);

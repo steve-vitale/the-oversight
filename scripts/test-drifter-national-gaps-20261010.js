@@ -50,7 +50,7 @@ global.window = global; // equipment.js needs window at LOAD; deleted before pla
 [
   'src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/forage.js',
   'src/js/engine/combat.js', 'src/js/engine/day.js',
-  'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js',
+  'src/js/text.js', 'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js',
   'src/js/convo-mood.js', 'src/js/convoTopics.js', 'src/js/convo-wants.js',
   'src/js/convo-dialogue.js', 'src/js/convo-beats.js', 'src/js/convo-scene.js',
   'src/js/examine.js', 'src/js/equipment.js', 'src/js/journal.js', 'src/js/party.js',
@@ -152,7 +152,10 @@ function pantryHas(nameRe) {
   ok(party && party.untilDay === day0 + 3, 'party out for 3 days, honestly');
   const away = Game.awayMembers();
   const fighters = party ? party.vids : [];
-  ok(fighters.length >= 2 && fighters.every(id => away.indexOf(id) >= 0), 'awayMembers shows the raiders (' + fighters.length + ' out)');
+  // Raid settlement can kill a real fighter; corpses cannot be away members.
+  const survivors=fighters.filter(id=>Game.isMember(id));
+  ok(fighters.length >= 2 && survivors.length > 0 && survivors.every(id => away.includes(id)), 'awayMembers shows every surviving raider (' + survivors.length + ' out)');
+  ok(fighters.filter(id=>!Game.isMember(id)).every(id=>Game.getPerson(id)?.dead && !away.includes(id)), 'raid casualties stay dead and are excluded from away members');
   const bench = Game._musterAway(20, 'raid');
   ok(fighters.every(id => bench.indexOf(id) < 0), '_musterAway cannot re-draft villagers already out');
   // three days pass

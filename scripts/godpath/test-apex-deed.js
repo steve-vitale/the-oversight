@@ -1,8 +1,9 @@
 'use strict';
+// DESIGN CHANGE ON PURPOSE (Steve 2026-11-17: "It's based on the build synergy, not any waves."): the live gate is the build (class + payoff + kit + 2 path synergies, no floor, deeds off). This test proves the deed-gated mode, still a data switch (godpaths.json rules.capstone.deedGates), so it loads with K.withDeedGates. The live gate is proven in test-ascension-final-power.js.
 const K=require("./lib"),T=K.reporter("apex-deed");
 (async()=>{
  const saves=new Map();global.localStorage={getItem:k=>saves.get(String(k))??null,setItem:(k,v)=>saves.set(String(k),String(v)),removeItem:k=>saves.delete(String(k)),key:i=>[...saves.keys()][i]??null,get length(){return saves.size;}};
- const G=await K.load({seed:Number(process.env.SEED||7),narration:true}),S=globalThis.Scattering,GH=S.Godhood,god=GH.byId('apex_predator');let s,v,roster,id,m,f;
+ const G=K.withDeedGates(await K.load({seed:Number(process.env.SEED||7),narration:true})),S=globalThis.Scattering,GH=S.Godhood,god=GH.byId('apex_predator');let s,v,roster,id,m,f;
  const stalker=['trophy_room','bloodhound','lucky_rock','static_toss'],beasts=['pack_hunt','bird_strike','bird_whisperer','beast_calm'];
  function fresh(ids=stalker){G.tbfight=null;G.over=false;G.won=false;K.newRun(G);s=G.state.scholar;v=G.state.village;roster=v.roster.slice();id=roster.find(x=>x!==G.villagerId);s.day=85;s.kcal=6000;s.health=G.maxHealth();s.abilities=ids.map(id=>({id,level:1}));s.activeSynergies=[];s.godhood={active:[],recognized:{}};G.state.systemArrived=true;G.recognizeClass('player');}
  const status=who=>G.godpathDeedStatus(who||'player','apex_predator')||{observed:false,complete:false},book=who=>v.godpathDeeds?.[who||G.villagerId]?.apex_hunt;

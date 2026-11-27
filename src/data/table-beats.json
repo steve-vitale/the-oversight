@@ -1,5 +1,5 @@
 {
-  "_doc": "THE TABLE PLAYS THE BUILD (Steve 2026-10-14: \"Both, linked\" / \"Each playstyle and godhood path, moral choice version should have its own ending.\"). One beat per Table path (paths.<path>.beat, 0-based) gets ONE extra option, chosen from the locked ending key most-specific-first: 'god:<godId>' > 'class:<path>/<subclass>' > 'class:<path>' > 'track:<track>' > 'default'. A level with no bespoke entry falls back to templates.<level> (god and subclass only), then to the next level. An entry authors a moral only when it has BOTH label and say for it (light / dark; grey is the relay's middle band). Tokens: {name} the bearer's first name, {class} the class name, {god} the god's name, {verb} the god's verb. Order of candidates: god (bespoke, then templates.god), class/subclass and class (bespoke), templates.subclass, track, default. Effects: entry.effects[moral] exactly as authored; an entry without effects gets the path's gain[moral] plus levelBonus[level]; the titan finale's bonus adds to the path's meter either way (the odds). STAKE (losable for every key, light or dark): the option plays only if stake[moral] is met when chosen, else the path fails with stakeFail; the path's limits still apply after. Never gate the option on godhood: 'default' exists for every path and moral. Validate: node scripts/validate-table-endings.js (lists what's missing).",
+  "_doc": "THE TABLE PLAYS THE BUILD (Steve 2026-10-14: \"Both, linked\" / \"Each playstyle and godhood path, moral choice version should have its own ending.\"). One beat per Table path (paths.<path>.beat, 0-based) gets ONE extra option, chosen from the locked ending key most-specific-first: 'god:<godId>' > 'class:<path>/<subclass>' > 'class:<path>' > 'track:<track>' > 'default'. A level with no bespoke entry falls back to templates.<level> (god and subclass only), then to the next level. An entry authors a moral only when it has BOTH label and say for it (light / dark; grey is the relay's middle band). Tokens: {name} the bearer's first name, {class} the class name, {god} the god's name, {verb} the god's verb. Order of candidates: god (bespoke, then templates.god), class/subclass and class (bespoke), templates.subclass, track, default. Effects: entry.effects[moral] exactly as authored; an entry without effects gets the path's gain[moral] plus levelBonus[level]; the titan finale's bonus adds to the path's meter either way (the odds). STAKE (losable for every key, light or dark): the option plays only if stake[moral] is met when chosen, else the path fails with stakeFail; the path's limits still apply after. Never gate the option on godhood: 'default' exists for every path and moral. Validate: node scripts/validate-table-endings.js (lists what's missing). THE CLOSE (2026-11-14): each path names its 'main' meter and a 'bar' it must reach before the last choice (short of it the path fails with barFail and the usual downgrade), and 'reads': options played ON TOP of a given beat (they do not spend the beat's own choice) that only work if the run earned them ({id, beat, need: {fact, gte|lte}, label, effects, say, short}; label, effects and say may be moral-keyed). A read chosen short fails the path with 'short'. The door opens at 'price' (above). Facts are table.js tableRunFacts: veterans, people, bearers, keepsake, monsters, ladder, bond, promises, exposures, shared, defiance.",
   "levelBonus": { "god": 2, "subclass": 1, "class": 1, "track": 0, "default": 0 },
   "finale": {
     "_doc": "What the titan finale fed the Table (endingKey.titanFinale). bonus adds to the build option's meter; line is added to the build line.",
@@ -21,9 +21,32 @@
       "say": { "light": ["You play it the way a {class} plays everything: all the way, in public. The name holds."], "dark": ["You play it the way a {class} plays everything, and you let the cameras see the cost land on someone else. The name holds. It isn't flattering."], "grey": ["You play it the way a {class} plays everything, and keep one hand free. The name holds, for now."] }
     }
   },
+  "price": {
+    "_doc": "THE TABLE PRICES THE RUN (2026-11-14; Steve: \"the table prices the run, never gates on godhood\", \"Winning shouldn't be easy\"). Every door opens at its main meter plus the sum of these terms, read from the run by table.js tableRunFacts. A term is {fact, bands: [[atLeast, points], ...]} (first band whose floor the fact meets) or {fact, per} (points per unit), with optional min/max; 'say' is spoken at the door ({have} = the run's number). A price, never a gate: no term refuses a door. Facts: standing (the door's own standing, already docked by Overtime), seat (1 lesser, 2 full), bearers (mantles passed this run), people (Haven's roster). THE BUILD (Steve 2026-11-16: 'if they are strong enough to win they should be allowed to go early, but the final challenges etc shouldn't become easier. It should take an incredible build'): wave (highest wave faced), veterans, synergies (in play), abilities (held; never godhood) and keepsake (worn level) price the build on any day, and barAdd raises every door's bar so the beats alone never carry a door. Only the door the bearer chooses is priced and barred; a smaller door taken after a loss resolves on the path's own rules.",
+    "terms": [
+      { "fact": "standing", "bands": [[90,1],[60,0],[0,-1]], "say": "standing {have}" },
+      { "fact": "seat", "bands": [[2,2],[0,0]], "say": "a full seat" },
+      { "fact": "bearers", "bands": [[10,-5],[8,-4],[6,-3],[4,-2],[2,-1],[1,0],[0,1]], "say": "{have} bearers lost on the way" },
+      { "fact": "people", "bands": [[10,1],[7,0],[5,-1],[0,-2]], "say": "{have} people left in Haven" },
+      { "fact": "lateKills", "bands": [[10,3],[6,2],[3,1],[1,0],[0,-3]], "say": "{have} late-war kills (wave 5 counts double)" },
+      { "fact": "veterans", "bands": [[4,3],[2,1],[1,0],[0,-3]], "say": "{have} living veterans" },
+      { "fact": "discovered", "bands": [[16,2],[11,1],[7,0],[0,-2]], "say": "{have} synergies discovered" },
+      { "fact": "practice", "bands": [[6,2],[3,1],[1,0],[0,-1]], "say": "{have} ability levels earned by practice" },
+      { "fact": "keepsake", "bands": [[3,1],[2,0],[0,-1]], "say": "keepsake level {have}" }
+    ],
+    "_build2": "WHAT THE BUILD DID (Steve 2026-11-17, picked \"Both, war first\"): wave (highest wave faced), synergies (in play) and abilities (held) filled with time; at the door nearly every run had wave 5, 6 abilities and 6+ synergies (evidence/2026-11-17/war-comes-home). Replaced by lateKills (wave-4 kills, wave-5 kills double, by Haven's people), discovered (synergies found by use) and practice (ability levels above 1). The old facts are still read for the door reads.",
+    "barAdd": 8
+  },
   "paths": {
     "feared": {
       "beat": 1,
+      "main": "terror",
+      "bar": { "light": 9, "dark": 10 },
+      "barFail": "the demonstration underwhelmed, and the table stopped fearing and started pitying",
+      "reads": [
+        { "id": "veterans", "beat": 0, "need": { "fact": "veterans", "gte": 2 }, "label": { "light": "Stand your veterans up behind you.", "dark": "Stand your veterans up. Let the table count the scars." }, "effects": { "light": { "terror": 2, "horror": -1 }, "dark": { "terror": 3, "horror": 1 } }, "say": "They stand. The ones who killed the late-wave things and lived. Nobody has to roll any footage: the table can count.", "short": "you called for your veterans and the benches behind you stayed empty" },
+        { "id": "reel", "beat": 2, "need": { "fact": "monsters", "gte": 35 }, "label": "Run the whole reel. Every kind of thing you fought.", "effects": { "terror": 2 }, "say": "The reel runs long. Long enough that the delegates stop counting and start doing arithmetic about themselves.", "short": "the reel ran out early, and the table noticed how short it was" }
+      ],
       "meter": "terror",
       "stake": { "light": { "meter": "terror", "gte": 4 }, "dark": { "meter": "terror", "gte": 4 } },
       "stakeFail": "you played your hand before the fear was in the room, and the demonstration underwhelmed",
@@ -39,6 +62,13 @@
     },
     "indispensable": {
       "beat": 1,
+      "main": "leverage",
+      "bar": 13,
+      "barFail": "the table decided it could find another supplier, and said so",
+      "reads": [
+        { "id": "lessons", "beat": 0, "need": { "fact": "shared", "gte": 50 }, "label": "Put the count of meals you gave away on the table.", "effects": { "leverage": 2 }, "say": "You read the number. The economists check it against their own footage, and it is higher than theirs.", "short": "you offered the count of what you gave away, and it was a small number" },
+        { "id": "ladder", "beat": 2, "need": { "fact": "ladder", "gte": 70 }, "label": "Have the village's standing read into the contract.", "effects": { "leverage": 2, "cage": -1 }, "say": "The clerk reads the standing aloud, line by line. It takes a while. Nobody interrupts.", "short": "the clerk read the village's standing aloud, and it was over too quickly" }
+      ],
       "meter": "leverage",
       "stake": { "light": { "meter": "leverage", "gte": 5 }, "dark": { "meter": "cage", "lte": 4 } },
       "stakeFail": "you put your one irreplaceable thing on the table too early, and they priced it as replaceable",
@@ -54,6 +84,13 @@
     },
     "beloved": {
       "beat": 1,
+      "main": "audience",
+      "bar": { "light": 11, "dark": 13 },
+      "barFail": "the applause was polite, and polite is how an audience says no",
+      "reads": [
+        { "id": "everyone", "beat": 0, "need": { "fact": "people", "gte": 9 }, "label": "Bring all of Haven on. Every chair filled.", "effects": { "audience": 2 }, "say": "They come on in a line, squinting at the light. There are a lot of them. The audience counts, and likes the number.", "short": "you called all of Haven on stage, and the stage stayed mostly empty" },
+        { "id": "keepsake", "beat": 2, "need": { "fact": "keepsake", "gte": 2 }, "label": "Hold up the thing you carried the whole way.", "effects": { "audience": 2 }, "say": "You hold it up. It is small and worn smooth where your thumb goes. Trillions of things that never kept anything lean in.", "short": "you held up a thing you had barely carried, and the camera could tell" }
+      ],
       "meter": "audience",
       "stake": { "light": { "meter": "audience", "gte": 4 }, "dark": { "meter": "audience", "gte": 5 } },
       "stakeFail": "you went for the big number before the room was yours, and the audience turned",
@@ -75,6 +112,13 @@
     },
     "witness": {
       "beat": 1,
+      "main": "swing",
+      "bar": 10,
+      "barFail": "the court heard you out and was not moved",
+      "reads": [
+        { "id": "docket", "beat": 0, "need": { "fact": "exposures", "gte": 8 }, "label": "Enter the whole list. Every entry, dated.", "effects": { "swing": 2 }, "say": "The list goes in whole. The clerk needs a second tray.", "short": "you entered the whole list, and it fit on one page" },
+        { "id": "kept", "beat": 1, "need": { "fact": "promises", "gte": 3 }, "label": "Call the people you kept your word to.", "effects": { "swing": 2 }, "say": "They come up one at a time and say what you promised and that you did it. The defense has no questions.", "short": "you called for the people you kept your word to, and too few stood" }
+      ],
       "meter": "swing",
       "stake": { "light": { "meter": "swing", "gte": 4 }, "dark": { "meter": "swing", "gte": 4 } },
       "stakeFail": "you put yourself on the stand before the room believed you, and the defense took you apart",
@@ -90,6 +134,13 @@
     },
     "assimilated": {
       "beat": 1,
+      "main": { "light": "self", "dark": "comfort" },
+      "bar": { "light": 9, "dark": 12 },
+      "barFail": "the intake clerk found nothing worth a room, and gave you a number instead",
+      "reads": [
+        { "id": "keepsake", "beat": 0, "need": { "fact": "keepsake", "gte": 1 }, "label": { "light": "Wear the keepsake through intake.", "dark": "Trade the keepsake's story for a better room." }, "effects": { "light": { "self": 2 }, "dark": { "comfort": 2, "self": -1 } }, "say": { "light": "The scanner logs it as \"ornament, low value\". You know what it is. That is the whole trick.", "dark": "You tell the story well. The room is bigger. The story is theirs now." }, "short": "you reached for a keepsake that never came to mean anything, and the scanner logged an empty hand" },
+        { "id": "taught", "beat": 2, "need": { "fact": "shared", "gte": 40 }, "label": { "light": "List what you taught, and to whom.", "dark": "List what you taught. Offer to teach them." }, "effects": { "light": { "self": 2 }, "dark": { "comfort": 2 } }, "say": { "light": "You list it. Every name is a thread that still runs back out through the wall.", "dark": "You list it, and you offer it. They upgrade your clearance before you finish." }, "short": "you listed what you taught, and the list was short" }
+      ],
       "meter": { "light": "self", "dark": "comfort" },
       "stake": { "light": { "meter": "self", "gte": 2 }, "dark": { "meter": "self", "gte": 0 } },
       "stakeFail": "the intake scan found what you were carrying before you'd decided what it was, and filed you under furniture",
@@ -104,6 +155,13 @@
     },
     "defiant": {
       "beat": 1,
+      "main": "dignity",
+      "bar": { "light": 12, "dark": 9 },
+      "barFail": "the table watched you walk and did not believe you would keep walking",
+      "reads": [
+        { "id": "together", "beat": 0, "need": { "fact": "people", "gte": 8 }, "label": "Stand up, all of you, at once.", "effects": { "dignity": 2 }, "say": "The chairs go back together. It is a loud sound, a village standing up. The table had planned on one person.", "short": "you called the village to stand with you, and there were not enough of you to make a sound" },
+        { "id": "record", "beat": 2, "need": { "fact": "defiance", "gte": 7 }, "label": "Read them every no you already said.", "effects": { "dignity": 2 }, "say": "You read the record of refusals back to them. It is long, and none of them were bluffs.", "short": "you read out your record of refusals, and it was a short record" }
+      ],
       "meter": "dignity",
       "stake": { "light": { "meter": "dignity", "gte": 3 }, "dark": { "meter": "dignity", "gte": 1 } },
       "stakeFail": "you tried to pay the price your own way before the table believed you could, and the walk stalled at the door",
@@ -124,15 +182,119 @@
     },
     "relay": {
       "beat": 1,
+      "main": "merge",
+      "bar": 11,
+      "barFail": "the merge never took: the console timed out with you still outside it",
+      "reads": [
+        { "id": "vouch", "beat": 0, "need": { "fact": "bond", "gte": 2 }, "label": "Ask the System to say your name first.", "effects": { "merge": 2, "sysBond": 1 }, "say": "A pause on the wire. Then it says your name, correctly, the way the village says it.", "short": "you asked the System to vouch for you, and it had to look you up" },
+        { "id": "voices", "beat": 2, "need": { "fact": "people", "gte": 8 }, "label": "Patch every voice in Haven through at once.", "effects": { "merge": 2 }, "say": "They all talk at once, the way they do at the fire. The console holds every one of them.", "short": "you patched Haven through, and there were too few voices to fill the wire" }
+      ],
       "meter": "merge",
       "stake": { "light": { "meter": "merge", "gte": 2 }, "dark": { "meter": "merge", "gte": 2 }, "grey": { "meter": "merge", "gte": 2 } },
       "stakeFail": "you pushed your own pattern into the wires before the console knew your hands, and the System quarantined it",
-      "gain": { "light": { "merge": 2, "sysBond": 1 }, "dark": { "merge": 3, "grounding": -3 }, "grey": { "merge": 2 } },
+      "gain": { "light": { "merge": 2, "sysBond": 1 }, "dark": { "merge": 2, "grounding": -3 }, "grey": { "merge": 2 } },
       "options": {
         "default": {
           "label": { "light": "Teach the wires how you work.", "dark": "Overwrite the wires with how you work.", "grey": "Show the wires how you work. Keep a copy." },
           "line": { "light": "The System has watched you for ninety days. It has never asked how you do what you do. It's asking.", "dark": "The System has watched you for ninety days. Tonight the wires will learn your pattern whether they want it or not.", "grey": "The System has watched you for ninety days. It's asking how you do what you do, and you get to decide how much to answer." },
           "say": { "light": ["You show it, slowly, the way you'd show a child to bank a fire. The overlay's weather turns warm. It is learning a human thing."], "dark": ["You push your pattern into the wires until they hum in your rhythm. It works. Something human goes out with it, and does not come back."], "grey": ["You show it half, and keep half. The System notices the half you kept, and respects it, which is new."] }
+        }
+      }
+    },
+    "storm": {
+      "beat": 1,
+      "main": "awe",
+      "bar": {
+        "light": 9,
+        "dark": 10
+      },
+      "barFail": "the table watched the smoke and decided it had seen bigger fires",
+      "reads": [
+        {
+          "id": "names",
+          "beat": 0,
+          "need": {
+            "fact": "victims",
+            "gte": 3
+          },
+          "label": "Name every fire you set, and who lived there.",
+          "effects": {
+            "awe": 2
+          },
+          "say": "You name them, one village at a time. It takes a while. The delegates stop pretending not to listen.",
+          "short": "you started naming the fires you set and ran out of names"
+        },
+        {
+          "id": "record",
+          "beat": 2,
+          "need": {
+            "fact": "chaos",
+            "gte": 6
+          },
+          "label": {
+            "light": "Read them the whole record of what you broke, and why.",
+            "dark": "Read them the whole record of what you broke, slowly."
+          },
+          "effects": {
+            "light": {
+              "awe": 2
+            },
+            "dark": {
+              "awe": 2,
+              "alarm": 1
+            }
+          },
+          "say": "The record is long. Every entry is a village that used to be organised and is not. The table does arithmetic about itself.",
+          "short": "you reached for the record of what you broke, and it was a thin file"
+        }
+      ],
+      "meter": "awe",
+      "stake": {
+        "light": {
+          "meter": "awe",
+          "gte": 4
+        },
+        "dark": {
+          "meter": "awe",
+          "gte": 4
+        }
+      },
+      "stakeFail": "you played your build before the table was afraid of you, and it laughed",
+      "limits": [
+        {
+          "meter": "alarm",
+          "gte": 5,
+          "fail": "the delegates closed ranks — every fire at the table agreed, at last, on one thing: you"
+        }
+      ],
+      "gain": {
+        "light": {
+          "awe": 2,
+          "alarm": -1
+        },
+        "dark": {
+          "awe": 3,
+          "alarm": 2
+        }
+      },
+      "options": {
+        "default": {
+          "label": {
+            "light": "Show them what your hands do when the order breaks.",
+            "dark": "Show them what your hands do once the order is gone."
+          },
+          "line": {
+            "light": "The table has the footage of the fires. It does not have you, here, choosing where the next one goes.",
+            "dark": "The table has the footage of the fires. It wants to see the match."
+          },
+          "say": {
+            "light": [
+              "You show them the thing your hands learned, in the middle of the noise, and then you set it down. A storm that can stop is worse news than one that cannot."
+            ],
+            "dark": [
+              "You show them the thing your hands learned, and you let the room feel how much louder it gets when nothing holds it back. Nobody at the table breathes until you are done."
+            ]
+          }
         }
       }
     }

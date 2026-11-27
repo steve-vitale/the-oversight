@@ -11,7 +11,8 @@
 //   - genApplicant()
 //   - judgeApplication(app)
 //   - considerApplications()
-//   - villageAutoRecruit()
+//   - havenDecisionsWaiting(), havenPointerTick() -> what waits in the Haven card, and the one-time line saying where to answer (2026-11-19)
+//   - migrantSources(), villageGrowthTick(), migrantFrom(prefId), takeMigrant(villageId, name, opts), migrantDrawn(), migrantLands(person, how, destId), takeCaptives(villageId), carryOff(villageId, n), migrationDaily(), villageWarlike(ov), familyArrivalTick(), collapseMergeTick(), havenFailing(), foldOfferTick(), answerFoldOffer(how) — people are finite and moving is not cooperative (Steve 2026-11-17)
 //   - debateIntake(app)
 //   - rejoinMembership()
 //   - severMembership(vid)
@@ -36,8 +37,7 @@
 //   - the_loaned_come_home: m.loaned is surfaced in awayMembers and the return is said aloud by loanedReturnTick. (code: membership.js)
 //   - loaned_return_names_are_honest: the return line names the loaned via _repName — a stranger descriptor ("A person, maybe 40s") is used whole, never its first word ("A walks back in" read broken). (code: membership.js, travel lever r4 2026-10-12)
 //   - guest_meal_wastes_nothing: a full player is not served — the ally's pantry is never charged for zero gain. (code: membership.js)
-//   - thin_village_recruits_itself: roster < 8 and housing room — the village debates (aloud) and auto-accepts the best application or takes in a waiting joinable visitor, no player action needed. Split room costs -1 trust (decided without you); hostile room waits for the player; shady/hostile visitors never auto-taken. (code: membership.js, 2026-10-13)
-//   - desperation_is_loud: a thin village's need travels — applications and strangers get a 0.08/day arrival floor even below the notability gate; low-notability thin villages draw the desperate (curious/fleeing), not traders. (code: membership.js/betrayal.js, 2026-10-13)
+//   - people_are_finite: every person lives in one village. A newcomer left another village by choice (only while Haven has room and food and looks better than home: famine there, or lower standing) or was carried off; that village is not asked, can be emptied, and resents each loss (migration.json lossOpinion), which feeds its raids (grudge raids). Haven's people leave the same ways (low trust walks out, more readily while Haven is crowded or hungry; an overrunning raid carries off) and whoever leaves Haven alive lands in a real village. No automatic top-up, no thin-village arrival floor (Steve 2026-11-17: "People are finite. They must come from another village." / "It's not necessarily cooperative."). (code: membership.js migration section, removeVillager wrap; betrayal.js invite; hierarchy.js answerRaid; villageAgency.js answerRaidDefense)
 // consumes:
 //   - village.members
 /* VILLAGE MEMBERSHIP — src/js/membership.js
@@ -238,13 +238,22 @@
       // milestone ladder raises the ceiling — 12 → 16 → 20 → 24. Shelters
       // still add their own roof; the cap is whichever is higher. The tier
       // is the intended path; a shelter is a side roof.
-      let cap = (this.mshipState().housing) || 12;
-      try { if (this.havenTier) cap = Math.max(cap, 12 + 4 * this.havenTier()); } catch (e) {}
+      // A SHELTER IS A SIDE ROOF (2026-11-18): beds a shelter raised stand on
+      // top of the tier's ceiling. Before, the cap was the larger of the two,
+      // so once Haven reached tier 1 the first two shelters added nothing.
+      const housing = (this.mshipState().housing) || 12;
+      let cap = 12;
+      try { if (this.havenTier) cap = Math.max(cap, 12 + 4 * this.havenTier()); } catch (e) { console.warn('[membership] tier cap', e && e.message); }
+      cap += Math.max(0, housing - 12);
+      // a village that merged in brought its own shelters (villageAgency.js)
+      cap += (this.mshipState().mergedRoofs | 0);
       return cap;
     },
 
-    // buildShelter: +2 housing. Costs 10 wood from your pack and the work
-    // of hands. Villages grow by building, not by wishing.
+    // buildShelter: +2 housing. Costs 10 wood and the work of hands. Villages
+    // grow by building, not by wishing. At Haven the woodpile pays first
+    // (2026-11-18): ten logs are 20 kg, a whole pack, and hauling them from
+    // the pile into your arms to put them back down was a chore, not a choice.
     buildShelter() {
       var inv = (this.state.scholar.inventory || []);
       var w = null;
@@ -252,15 +261,23 @@
         if (inv[i].itemId === 'wood' || inv[i].id === 'wood') { w = inv[i]; break; }
       }
       var have = w ? (w.units || 0) : 0;
-      if (have < 10) {
-        this.say(`A new shelter takes 10 wood and willing hands. You have ${have}. The forest has the rest.`);
+      var v = this.state.village || {};
+      var home = false;
+      try { home = this.playerAtHaven ? !!this.playerAtHaven() : false; } catch (e) { console.warn('[membership] shelter home', e && e.message); }
+      var pile = home ? Math.max(0, v.wood || 0) : 0;
+      if (have + pile < 10) {
+        this.say(`A new shelter takes 10 wood and willing hands. You have ${have}${home ? ', the woodpile ' + pile : ''}. The forest has the rest.`);
         return null;
       }
-      w.units -= 10;
-      if (w.units <= 0) inv.splice(inv.indexOf(w), 1);
+      var fromPile = Math.min(10, pile);
+      v.wood = pile - fromPile;
+      var fromPack = 10 - fromPile;
+      if (fromPack > 0) { w.units -= fromPack; if (w.units <= 0) inv.splice(inv.indexOf(w), 1); }
       var m = this.mshipState();
       m.housing += 2;
-      this.say(`Raised together: posts, canvas, a fire ring. Two more sleep warm. Housing is now ${m.housing}.`);
+      var capNow = m.housing;
+      try { capNow = this.housingCap(); } catch (e) { console.warn('[membership] shelter cap', e && e.message); }
+      this.say(`Raised together: posts, canvas, a fire ring. Two more sleep warm. Haven has beds for ${capNow}.`);
       try { if (this.journalNote) this.journalNote('village', 'housing', 'Built shelter. Housing ' + m.housing + '.'); } catch (e) {}
       return true;
     },
@@ -344,12 +361,9 @@
         var view = 0;
         try { view = this.havenViewership ? this.havenViewership() : 0; } catch (e) {}
         var p = Math.max(0, (notab - 40) / 100) + view / 200;
-        // DESPERATION (recruitment fix 2026-10-13): a thin village's need is
-        // loud — word of an empty fire travels even when the haven doesn't
-        // look successful. Without this floor the auto-recruit has nothing
-        // to work with: the notability gate binds first.
-        var thin = ((this.state.village || {}).roster || []).length < 8;
-        if (thin) p = Math.max(p, 0.08);
+        // PEOPLE ARE FINITE (Steve 2026-11-17): the thin-village desperation
+        // floor (2026-10-13) is gone; only a heard-of Haven draws word, and
+        // only from a village with someone to spare (genApplicant).
         if (R() > p) return;
         var app = this.genApplicant();
         if (!app) return;
@@ -419,14 +433,17 @@
       var rr = R();
       var rep = rr < 0.15 ? 'bad' : (rr < (view > 20 ? 0.55 : 0.40) ? 'good' : 'unknown');
       // village-to-village: sometimes they come FROM somewhere (migration prototype)
-      var fromVillage = null, fromVillageName = null;
-      try {
-        var ovs = (this.state.otherVillages || []).filter(function (ov) { return ov.generated || ov.day > 0; });
-        if (ovs.length && R() < 0.35) {
-          var ov = pick(ovs);
-          fromVillage = ov.id; fromVillageName = ov.name || 'a far village';
-        }
-      } catch (e) {}
+      // PEOPLE ARE FINITE (Steve 2026-11-17): every applicant lives in a
+      // real village (was: a 35% label, nobody left anywhere).
+      // They leave it on arrival (arrivalTick -> takeMigrant).
+      // They choose Haven only when it looks better than home (migrantDrawn):
+      // a full or hungry Haven, or a home that stands higher, draws no one.
+      var srcs = this.migrantDrawn();
+      if (!srcs.length) return null;
+      var tw = 0; for (var si = 0; si < srcs.length; si++) tw += srcs[si].weight;
+      var roll = R() * tw, src = srcs[srcs.length - 1];
+      for (var sj = 0; sj < srcs.length; sj++) { roll -= srcs[sj].weight; if (roll < 0) { src = srcs[sj]; break; } }
+      var fromVillage = src.id, fromVillageName = src.name;
       var reasons = [
         'Heard about this place three valleys over. Had to try.',
         'My village is gone. Yours isn\'t. That\'s the whole of it.',
@@ -525,73 +542,6 @@
       return true;
     },
 
-    // villageAutoRecruit: the village recruits WITHOUT the player
-    // (recruitment fix 2026-10-13). A thin village (roster < 8) doesn't wait
-    // on the leader forever — the debate still happens (debateIntake, aloud),
-    // but if the room isn't hostile the village acts: the best pending
-    // application is accepted, or a waiting joinable visitor is taken in.
-    // The player pays a small price for absence: -1 trust when the room was
-    // split (decisions made without you); a warm room costs nothing (the
-    // village did the obvious thing); a hostile room (>= 60 against) waits
-    // for the player — that tension is preserved. Shady/hostile visitors are
-    // never auto-taken: the village isn't stupid. Housing-gated (room > 0):
-    // the village won't crowd itself. One intake per day, max.
-    // Steve overrule invited: Option A (auto-accept when thin) + a
-    // desperation arrival floor (Option C-lite). Option B (UI visibility)
-    // moves nothing in sims, so it wasn't the pick.
-    villageAutoRecruit() {
-      try {
-        var v = this.state.village || {};
-        if (this.state.scholar.exiled) return;
-        var roster = v.roster || [];
-        if (roster.length >= 8) return; // healthy villages wait on the leader
-        var g = this.growthStatus();
-        if (g.room <= 0) return; // no roof — no auto-recruit into homelessness
-        var m = this.mshipState();
-        // Snapshot: the trust cost lands on villagers who were there for the
-        // decision — a newcomer taken in mid-call doesn't grumble about it.
-        var rosterIds = roster.slice();
-        // 1. APPLICATIONS: best judged first, each considered once.
-        var apps = m.applications || [];
-        var best = null, bestScore = -1;
-        for (var i = 0; i < apps.length; i++) {
-          if (apps[i].autoConsidered) continue;
-          var j = this.judgeApplication(apps[i]);
-          if (j.score > bestScore) { bestScore = j.score; best = apps[i]; }
-        }
-        if (best && bestScore >= 50) {
-          best.autoConsidered = true;
-          var against = this.debateIntake(best); // the village weighs in, aloud
-          if (against >= 60) return; // hostile room waits for the player
-          this.say(`📨 The village didn't wait for you. ${best.name} was vouched for around the fire — they're walking.`);
-          this.acceptApplication(best.id);
-          if (against >= 40) {
-            for (var k = 0; k < rosterIds.length; k++) {
-              if (rosterIds[k] === this.villagerId) continue;
-              this.bumpTrust(rosterIds[k], -1, 'the village decided without you');
-            }
-          }
-          try { if (this.journalNote) this.journalNote('village', 'application', 'Village auto-accepted ' + best.name + ' (thin roster).'); } catch (e) {}
-          return; // one intake per day
-        }
-        // 2. VISITORS: a waiting joinable stranger, taken in by the village.
-        var visitors = v.visitors || [];
-        for (var vi = 0; vi < visitors.length; vi++) {
-          var vis = visitors[vi];
-          if (vis.type !== 'curious' && vis.type !== 'fleeing') continue;
-          if (vis.hostile || vis.shady) continue; // never the dangerous ones
-          if (this.visitorInteract) this.visitorInteract(vis.id, 'invite');
-          for (var k2 = 0; k2 < rosterIds.length; k2++) {
-            if (rosterIds[k2] === this.villagerId) continue;
-            this.bumpTrust(rosterIds[k2], -1, 'a stranger taken in without your word');
-          }
-          this.say(`👋 The village didn't wait for you — ${vis.name} was taken in around the fire. Another pair of hands.`);
-          try { if (this.journalNote) this.journalNote('village', 'stranger', 'Village took in ' + vis.name + ' (thin roster).'); } catch (e) {}
-          return; // one intake per day
-        }
-      } catch (e) {}
-    },
-
     // debateIntake: the village weighs a big intake. Weighted by trust —
     // the people you trust most count most. Sets app.debateAgainst (0-100).
     debateIntake(app) {
@@ -657,7 +607,17 @@
             try { if (this.journalNote) this.journalNote('village', 'arrival-refused', app.name + ' never arrived — already gone.'); } catch (e2) {}
             continue;
           }
-          if (v.roster.indexOf(nid) < 0) v.roster.push(nid);
+          if (v.roster.indexOf(nid) >= 0) continue;
+          // PEOPLE ARE FINITE (Steve 2026-11-17): they leave their village to
+          // come, whether it likes it or not. Only an emptied world sends no one.
+          var mig = this.takeMigrant(app.fromVillage, app.name, { road: !!app.road });
+          if (!mig.ok) {
+            this.say(app.road ? `${app.name} never comes. Whoever was on that road settled somewhere else.` : `Word came back: ${app.name} isn't coming. There is no one left out there to come.`);
+            try { if (this.journalNote) this.journalNote('village', 'arrival-refused', app.name + ' never came: no village has anyone left.'); } catch (e2) { console.warn('[membership] journal', e2 && e2.message); }
+            continue;
+          }
+          if (!mig.road) { app.fromVillage = mig.id; app.fromVillageName = mig.name; }
+          v.roster.push(nid);
           // RECRUIT-GHOST FIX (journey deepening r11 2026-10-13): a bare
           // roster id is an un-talkable ghost (vpOf misses -> startConvo
           // null). Hydrate the person once, here, at arrival.
@@ -667,7 +627,7 @@
           // PARTY-BOND (2026-10-12): arrival day — newcomers (<14d) get
           // paired with veterans on outdoor work, not sent out first.
           try { v.arrivedDay = v.arrivedDay || {}; v.arrivedDay[nid] = day; } catch (e2) {}
-          this.say(`🚶 ${app.name} walks in — pack light, eyes wide. Haven grows by one. (${v.roster.length} souls.)`);
+          this.say(mig.road ? `🚶 ${app.name} walks in off the road — pack light, eyes wide. Haven grows by one. (${v.roster.length} souls.)` : `🚶 ${app.name} walks in from ${mig.name} — pack light, eyes wide. Haven grows by one. (${v.roster.length} souls.)`);
           try { if (this.journalNote) this.journalNote('village', 'arrival', app.name + ' arrived and joined.'); } catch (e) {}
           this.memberReactions(nid);
         }
@@ -1039,12 +999,508 @@
       } catch (e) {}
     },
 
+    // ---------- 6. PEOPLE ARE FINITE, AND MOVING IS NOT COOPERATIVE ----------
+    // Steve 2026-11-17: "People are finite. They must come from another
+    // village." / "It's not necessarily cooperative. I think you built that
+    // mechanic wrong." (he picked: they choose to leave, taken by force, both
+    // directions). Every person lives in exactly one village. A newcomer to
+    // Haven left another village by choice (applications, visitors,
+    // wayfarers) or was carried off (takeCaptives, a Haven strike). The
+    // village is not asked: it can be emptied, and it resents each person it
+    // loses (data migration.json lossOpinion), which feeds its raids. Haven's
+    // people leave the same ways (migrationDaily: low trust walks; carryOff:
+    // an overrunning raid), and whoever leaves Haven alive lands in a real
+    // village (migrantLands, from the removeVillager wrap below).
+    // Petitioners already leave their village when it splits (villageAgency
+    // fireSplinter), so they do not pass through here.
+    _migRules() { return (this.data && this.data.migration) || {}; },
+    _migVillage(id) {
+      var ovs = (this.state && this.state.otherVillages) || [];
+      for (var i = 0; i < ovs.length; i++) if (ovs[i] && ovs[i].id === id) return ovs[i];
+      return null;
+    },
+    // _roads(): the people on the road, in no village (Steve 2026-11-18:
+    // "New Villagers can also be nomads or people looking for their family").
+    // Finite: drawn once (migration.json roads min-max), spent as they settle.
+    _roads() {
+      var st = this.state;
+      if (!st.roads) {
+        var rd = this._migRules().roads || {};
+        var lo = rd.min | 0, hi = Math.max(lo, rd.max | 0);
+        st.roads = { nomads: lo + Math.floor(R() * (hi - lo + 1)), settled: 0 };
+      }
+      return st.roads;
+    },
+    // villageWarlike(ov): WAR IS A POSSIBILITY (Steve 2026-11-18: "It's a
+    // possibility depending on the neighboring villages that spawn and the
+    // people that spawn in them"). Bold and ungiving villages make war; the
+    // rest resent, beg, endure. Read from minds.js vaCharacter (their people).
+    villageWarlike(ov) {
+      var w = this._migRules().war || {};
+      var ch = null;
+      try { ch = this.vaCharacter ? this.vaCharacter(ov) : null; } catch (e) { console.warn('[membership] vaCharacter', e && e.message); }
+      if (!ch) return false;
+      return ch.bold >= (w.boldAtLeast != null ? w.boldAtLeast : 0.6) && ch.giving < (w.givingBelow != null ? w.givingBelow : 0.6);
+    },
+    // _havenStrain(): { crowded, hungry } — what pushes Haven's own people out
+    // and keeps newcomers away (migration.json leave/draw).
+    _havenStrain() {
+      var L = this._migRules().leave || {};
+      var out = { crowded: false, hungry: false };
+      try { var g = this.growthStatus(); out.crowded = g.room < 0; } catch (e) { console.warn('[membership] strain room', e && e.message); }
+      try { var f = this.foodSupports(0); out.hungry = f.shortfall > 0 && f.pantryDays < (L.hungryPantryDays || 0); } catch (e) { console.warn('[membership] strain food', e && e.message); }
+      return out;
+    },
+    // migrantDrawn(): the villages whose people would choose Haven now —
+    // Haven has room and food, and their home is in famine or stands lower
+    // than Haven. Each entry carries a weight (famine pulls harder).
+    migrantDrawn() {
+      var out = [];
+      var room = 0;
+      try { room = this.growthStatus().room; } catch (e) { console.warn('[membership] drawn room', e && e.message); }
+      if (room <= 0 || this._havenStrain().hungry) return out;
+      var ours = 0;
+      try { ours = this.regionalStanding(); } catch (e) { console.warn('[membership] drawn standing', e && e.message); }
+      var pull = ((this._migRules().draw || {}).faminePull) || 1;
+      var src = this.migrantSources();
+      for (var i = 0; i < src.length; i++) {
+        var ov = this._migVillage(src[i].id);
+        var theirs = 0;
+        try { theirs = this.villageStandingOf(src[i].id); } catch (e) { console.warn('[membership] drawn theirs', e && e.message); }
+        if (ov && ov.famine) out.push({ id: src[i].id, name: src[i].name, weight: pull });
+        else if (theirs < ours) out.push({ id: src[i].id, name: src[i].name, weight: 1 });
+      }
+      return out;
+    },
+    // migrantSources: the villages someone could choose to leave. A village
+    // keeps its core (migration.json keep.atLeast) unless it is in famine;
+    // people counts only those free to go.
+    migrantSources() {
+      var out = [];
+      var ovs = (this.state && this.state.otherVillages) || [];
+      var keep = ((this._migRules().keep || {}).atLeast) | 0;
+      for (var i = 0; i < ovs.length; i++) {
+        var ov = ovs[i];
+        if (!ov || ov.extinct) continue;
+        // A village in famine keeps no core; one in disorder (roads.js)
+        // keeps a smaller one (roads.json disorder.keepFloor).
+        var floor = ov.famine ? 0 : (this.villageInDisorder && this.villageInDisorder(ov.id)) ? Math.min(keep, (((this.roadsCfg && this.roadsCfg().disorder) || {}).keepFloor) | 0) : keep;
+        var free = (ov.population | 0) - floor;
+        if (free > 0) out.push({ id: ov.id, name: ov.name || 'a far village', people: free });
+      }
+      return out;
+    },
+    // villageGrowthTick: a village not in famine, below the size it was
+    // first seen at, takes in one grown wanderer (migration.json growth).
+    // No children (Steve 2026-11-20: "There aren't supposed to be kids.").
+    villageGrowthTick() {
+      var G0 = this._migRules().growth || {};
+      if (!(G0.dailyChance > 0)) return 0;
+      var ovs = (this.state && this.state.otherVillages) || [];
+      var born = 0;
+      for (var i = 0; i < ovs.length; i++) {
+        var ov = ovs[i];
+        if (!ov || ov.extinct) continue;
+        var pop = ov.population | 0;
+        if (ov.homePop == null || pop > ov.homePop) ov.homePop = pop;
+        if (ov.famine || pop <= 0 || pop >= ov.homePop) continue;
+        if (R() >= G0.dailyChance) continue;
+        ov.population = pop + 1; born++;
+        // The newcomer is a named adult, so the roster keeps pace with the
+        // count and a titan call can find them.
+        var who = 'A wanderer';
+        if (Array.isArray(ov.roster)) {
+          try {
+            var nm = this.genNameForOrigin ? this.genNameForOrigin('village', true) : null;
+            var p = { id: ov.id + '_w' + ((this.state.scholar || {}).day || 0) + '_' + ov.roster.length, name: (nm && nm.name) || 'a wanderer', age: 18 + Math.floor(R() * 40), alive: true, partner: null, children: [], temperament: null };
+            ov.roster.push(p);
+            if (nm && nm.name) who = String(nm.name).split(' ')[0] + ', a wanderer,';
+          } catch (e) { console.warn('[membership] settler face', e && e.message); }
+        }
+        ov.news = ov.news || [];
+        ov.news.push(`🏕 ${who} settled at ${ov.name || 'their fire'} on day ${(this.state.scholar || {}).day || 0}.`);
+      }
+      return born;
+    },
+    // migrantFrom(prefId): where a newcomer comes from — prefId if anyone is
+    // left there, else the fullest village (list order on ties). Reads only.
+    migrantFrom(prefId) {
+      var src = this.migrantSources();
+      if (!src.length) return null;
+      for (var i = 0; i < src.length; i++) if (src[i].id === prefId) return src[i];
+      var best = src[0];
+      for (var j = 1; j < src.length; j++) if (src[j].people > best.people) best = src[j];
+      return best;
+    },
+    // _migFace(ov, name): take one face off a village roster (by name, else
+    // any living adult). Returns the person record taken, or null.
+    _migFace(ov, name) {
+      if (!Array.isArray(ov.roster) || !ov.roster.length) return null;
+      var at = -1, want = String(name || '').toLowerCase();
+      for (var r = 0; want && r < ov.roster.length; r++) {
+        var p = ov.roster[r];
+        if (p && p.alive !== false && String(p.name || '').toLowerCase() === want) { at = r; break; }
+      }
+      for (var r2 = 0; at < 0 && r2 < ov.roster.length; r2++) {
+        var p2 = ov.roster[r2];
+        if (p2 && p2.alive !== false && (p2.age | 0) >= 16) at = r2;
+      }
+      return at >= 0 ? ov.roster.splice(at, 1)[0] : null;
+    },
+    // takeMigrant(villageId, name, opts): a person leaves that village for
+    // Haven, by choice or (opts.taken) by force. Their village loses them,
+    // resents it, and can be emptied. Returns { ok, id, name, face }.
+    takeMigrant(villageId, name, opts) {
+      opts = opts || {};
+      if (opts.road) {
+        // A nomad settles: one fewer on the road. No village loses anyone.
+        var rds = this._roads();
+        if ((rds.nomads | 0) <= 0) return { ok: false, reason: 'no-one-on-the-road' };
+        rds.nomads--; rds.settled = (rds.settled | 0) + 1;
+        var mm = this.mshipState();
+        mm.migrants = (mm.migrants || 0) + 1;
+        mm.fromRoad = (mm.fromRoad || 0) + 1;
+        return { ok: true, id: null, name: 'the road', road: true, face: null };
+      }
+      var src = null;
+      if (opts.taken) {
+        var tv = this._migVillage(villageId);
+        if (tv && !tv.extinct && (tv.population | 0) > 0) src = { id: tv.id };
+      } else src = this.migrantFrom(villageId);
+      if (!src) return { ok: false, reason: 'no-one-left' };
+      var ov = this._migVillage(src.id);
+      if (!ov) return { ok: false, reason: 'no-one-left' };
+      var day = (this.state.scholar || {}).day || 0;
+      ov.population = Math.max(0, (ov.population | 0) - 1);
+      var face = this._migFace(ov, name);
+      var who = name || (face && face.name) || 'One of them';
+      ov.lostToHaven = (ov.lostToHaven | 0) + 1;
+      ov.news = ov.news || [];
+      ov.news.push(opts.taken ? `⛓️ ${who} was carried off to Haven on day ${day}.` : `🚶 ${who} left for Haven on day ${day}.`);
+      var R0 = this._migRules();
+      var pride = 0.5;
+      try { pride = (this.vaCharacter ? this.vaCharacter(ov).proud : 0.5); } catch (e) { console.warn('[membership] pride', e && e.message); }
+      try { if (this._nudgeOpinion) this._nudgeOpinion(ov.id, Math.round((R0.lossOpinion | 0) * (opts.taken ? 2 : (R0.chosenFactor == null ? 1 : R0.chosenFactor)) * (0.5 + pride)), opts.taken ? 'people-taken' : 'people-lost'); } catch (e) { console.warn('[membership] migrant opinion', e && e.message); }
+      if ((ov.population | 0) <= 0 && !ov.extinct) {
+        ov.extinct = true; ov.emptiedDay = day;
+        this.say(`🕯️ ${ov.name || 'A village'} is empty now. The last of them came to Haven.`);
+        try { if (this.journalNote) this.journalNote('village', 'emptied', (ov.name || ov.id) + ' emptied: its last person left for Haven.'); } catch (e) { console.warn('[membership] journal', e && e.message); }
+      }
+      var m = this.mshipState();
+      m.migrants = (m.migrants || 0) + 1;
+      return { ok: true, id: ov.id, name: ov.name || 'a far village', face: face };
+    },
+    // migrantLands(person, how, destId): someone who left Haven alive arrives
+    // in a real village: destId if it stands, else their home village, else
+    // the fullest. Returns the village id, or null when none stands.
+    migrantLands(person, how, destId) {
+      person = person || {};
+      var self = this;
+      var standing = function (id) { var o = id ? self._migVillage(id) : null; return o && !o.extinct ? o : null; };
+      var dest = standing(destId) || standing(person.from);
+      if (!dest) {
+        var ovs = (this.state && this.state.otherVillages) || [];
+        for (var i = 0; i < ovs.length; i++) if (ovs[i] && !ovs[i].extinct && (!dest || (ovs[i].population | 0) > (dest.population | 0))) dest = ovs[i];
+      }
+      if (!dest) return null;
+      var day = (this.state.scholar || {}).day || 0;
+      dest.population = (dest.population | 0) + 1;
+      if (Array.isArray(dest.roster)) dest.roster.push({ id: dest.id + '_from_haven_' + (person.vid || day), name: person.name || 'A stranger', age: person.age || 30, alive: true, partner: null, children: [], fromHaven: true });
+      dest.news = dest.news || [];
+      dest.news.push(how === 'taken' ? `⛓️ ${person.name || 'Someone'} was brought from Haven on day ${day}.` : `🚶 ${person.name || 'Someone'} came from Haven on day ${day}.`);
+      var m = this.mshipState();
+      m.lostTo = m.lostTo || {};
+      m.lostTo[dest.id] = (m.lostTo[dest.id] || 0) + 1;
+      return dest.id;
+    },
+    // takeCaptives(villageId): a Haven strike carries some of their people
+    // home (migration.json strikeCaptives). They join Haven at low trust and
+    // may try for home (migrationDaily). Returns the new roster ids.
+    takeCaptives(villageId) {
+      var R0 = this._migRules().strikeCaptives || {};
+      var lo = R0.min | 0, hi = Math.max(lo, R0.max | 0);
+      var n = lo + Math.floor(R() * (hi - lo + 1));
+      var v = this.state.village || {};
+      v.roster = v.roster || [];
+      var ids = [];
+      var day = (this.state.scholar || {}).day || 0;
+      for (var i = 0; i < n; i++) {
+        var mig = this.takeMigrant(villageId, null, { taken: true });
+        if (!mig.ok) break;
+        var nm = (mig.face && mig.face.name) || null;
+        if (!nm) { try { var g = this.genNameForOrigin('village', true); nm = g && g.name; } catch (e) { console.warn('[membership] captive name', e && e.message); } }
+        var nid = 'cap_' + villageId + '_' + day + '_' + i;
+        v.roster.push(nid);
+        try { if (this.ensureRosterPerson) this.ensureRosterPerson(nid, { id: nid, name: nm || 'a captive', age: (mig.face && mig.face.age) || 30, formerOccupation: 'survivor' }); } catch (e) { console.warn('[membership] captive hydrate', e && e.message); }
+        v.trust = v.trust || {}; v.trust[nid] = R0.trust | 0;
+        v.homeOf = v.homeOf || {}; v.homeOf[nid] = mig.id;
+        v.arrivedDay = v.arrivedDay || {}; v.arrivedDay[nid] = day;
+        ids.push(nid);
+      }
+      if (ids.length) {
+        var self = this;
+        var names = ids.map(function (id) { try { return String(self.displayName(id)).split(' ')[0]; } catch (e) { return 'someone'; } });
+        var tv = this._migVillage(villageId);
+        this.say(`⛓️ The war party brings ${names.join(' and ')} back from ${tv ? tv.name : 'the raid'}. Haven's people now, whether they like it or not. They don't.`);
+      }
+      return ids;
+    },
+    _migAway() {
+      var away = {};
+      try { (this.awayMembers ? this.awayMembers() : []).forEach(function (a) { away[(a && (a.vid || a.id)) || a] = 1; }); } catch (e) { console.warn('[membership] away read', e && e.message); }
+      return away;
+    },
+    // carryOff(villageId, n): a raid that overruns Haven takes n of Haven's
+    // people (never the bearer, never someone away) to the raiders' village.
+    carryOff(villageId, n) {
+      var v = this.state.village || {};
+      var taken = [];
+      var away = this._migAway();
+      var bearer = this.villagerId;
+      var pool = (v.roster || []).filter(function (id) { return id !== bearer && !away[id]; });
+      for (var i = 0; i < (n | 0) && pool.length; i++) {
+        var vid = pool.splice(Math.floor(R() * pool.length), 1)[0];
+        var nm = 'Someone';
+        try { nm = String(this.displayName(vid)); } catch (e) { console.warn('[membership] carryOff name', e && e.message); }
+        this.removeVillager(vid, 'taken', { dest: villageId });
+        taken.push(nm);
+      }
+      if (taken.length) this.say(`⛓️ When they go, they take ${taken.join(' and ')} with them, dragged into the trees toward ${(this._migVillage(villageId) || {}).name || 'their fire'}.`);
+      return taken;
+    },
+    // havenDecisionsWaiting(): DISCOVERABILITY (2026-11-19, Steve: "a human
+    // player will know or learn how to access each feature in a timely
+    // manner"). The decisions that wait in the Haven card, in plain words,
+    // so the phone can light Place and say where to answer. Read-only.
+    havenDecisionsWaiting() {
+      var out = [];
+      var st = this.state || {};
+      try {
+        if (st.pendingRaid) out.push({ id: 'raid', label: 'your war party' });
+        if (st.pendingNational) out.push({ id: 'national', label: st.pendingNational.shape === 'chaos' ? 'the Broken Crown' : 'the national court' });
+        if (st.pendingGlobal) out.push({ id: 'global', label: 'the world feed' });
+        if (st.pendingCounter) out.push({ id: 'counter', label: 'a counter-offer' });
+        if (st.pendingAccord) out.push({ id: 'accord', label: 'a first accord' });
+        var links = this.hierarchyState ? this.hierarchyState() : [];
+        if (links.some(function (l) { return l && l.status === 'active' && (l.pendingDemand || l.pendingRenegotiation || l.pendingDefense || l.pendingTradeCall); })) out.push({ id: 'link', label: 'a neighbour wants an answer' });
+        var apps = ((this.mshipState ? this.mshipState() : {}).applications) || [];
+        if (apps.length) out.push({ id: 'applicant', label: apps.length === 1 ? 'someone asking to join' : apps.length + ' people asking to join' });
+        var rt = (st.scholar || {}).riverTrader;
+        if (rt && rt.day === ((st.scholar || {}).day || 1)) out.push({ id: 'trader', label: 'the river trader (until dusk)' });
+        var tp = this.tablePreview ? this.tablePreview() : null;
+        var pg = this.progState ? this.progState() : {};
+        if (tp && tp.ready && !(pg && pg.tableDone) && !(this.tableActive && this.tableActive())) out.push({ id: 'table', label: 'your seat at the Table' });
+      } catch (e) { console.warn('[membership] haven waits', e && e.message); }
+      return out;
+    },
+    // havenPointerTick(): the first time each kind of Haven decision waits,
+    // say once where it is answered. Called daily.
+    havenPointerTick() {
+      var said = this.state._havenPointed = this.state._havenPointed || {};
+      var fresh = this.havenDecisionsWaiting().filter(function (w) { return !said[w.id]; });
+      if (!fresh.length) return 0;
+      fresh.forEach(function (w) { said[w.id] = 1; });
+      this.say('⌂ ' + fresh.map(function (w) { return w.label; }).join(', ') + ' — answered at Haven: stand on the Haven tile and open Place. (Place shows a dot while something waits.)');
+      return fresh.length;
+    },
+    // migrationDaily: the two daily pulls. A village that has lost people to
+    // Haven and holds a grudge may raid. A Haven villager whose trust is low
+    // may walk out to another village (captives try for home).
+    migrationDaily() {
+      var R0 = this._migRules();
+      var v = this.state.village || {};
+      if (this.over || !this.state.otherVillages) return;
+      var g = R0.grudge || {};
+      if (!this.state.pendingRaidDefense && !this.state.pendingBeg && this._vaStageRaidDefense && !(this._raidCooldownYoung && this._raidCooldownYoung())) {
+        var ovs = this.state.otherVillages || [];
+        for (var i = 0; i < ovs.length; i++) {
+          var ov = ovs[i];
+          if (!ov || ov.extinct || !(ov.lostToHaven > 0) || (ov.opinion || 0) >= (g.opinionBelow || -20) || (ov.population | 0) < 3) continue;
+          if (!this.villageWarlike(ov)) continue; // war is a possibility, not a rule
+          if (this.villageFeuding && this.villageFeuding(ov.id)) continue; // a feud turns their raids on each other (roads.js)
+          if (R() < (g.dailyChance || 0)) { ov.grudgeRaids = (ov.grudgeRaids | 0) + 1; this._vaStageRaidDefense(ov); break; }
+        }
+      }
+      try { this.familyArrivalTick(); } catch (e) { console.warn('[membership] family', e && e.message); }
+      try { this.collapseMergeTick(); } catch (e) { console.warn('[membership] collapse merge', e && e.message); }
+      try { this.villageGrowthTick(); } catch (e) { console.warn('[membership] village growth', e && e.message); }
+      try { this.havenPointerTick(); } catch (e) { console.warn('[membership] haven pointer', e && e.message); }
+      try { this.foldOfferTick(); } catch (e) { console.warn('[membership] fold offer', e && e.message); }
+      var L = R0.leave || {};
+      var t = v.trust || {};
+      var away = this._migAway();
+      var homeOf = v.homeOf || {};
+      var roster = (v.roster || []).slice();
+      var strain = this._havenStrain();
+      var bar = (strain.crowded || strain.hungry) ? Math.max(L.trustBelow || 0, L.strainedTrustBelow || 0) : (L.trustBelow || 0);
+      for (var k = 0; k < roster.length; k++) {
+        var id = roster[k];
+        if (id === this.villagerId || away[id]) continue;
+        var tr = t[id] == null ? 20 : t[id];
+        if (tr >= bar) continue;
+        var since = ((v.arrivedDay || {})[id]) || 0;
+        if (((this.state.scholar || {}).day || 0) < since + (L.graceDays || 0)) continue;
+        if (R() >= (L.dailyChance || 0)) continue;
+        if (!this.migrantSources().length && !homeOf[id]) continue;
+        var nm = 'Someone';
+        try { nm = String(this.displayName(id)); } catch (e) { console.warn('[membership] leave name', e && e.message); }
+        var home = homeOf[id] || null;
+        this.removeVillager(id, 'left', { dest: home });
+        this.say(home ? `🌲 ${nm} is gone by morning: out past the watch, back toward home. Nobody in Haven ever gave them a reason to stay.` : `🚶 ${nm} packs their things and walks out to another fire. Haven never earned them.`);
+        try { if (this.journalNote) this.journalNote('village', 'left', nm + ' left Haven for another village.'); } catch (e) { console.warn('[membership] journal', e && e.message); }
+        break; // one leaving a day
+      }
+    },
+    // familyArrivalTick: PEOPLE LOOKING FOR THEIR FAMILY (Steve 2026-11-18).
+    // A scattered relative of a living Haven villager (state.world.kin) may
+    // find their own way to Haven: "If they're out there, they're looking
+    // for me too." They join; the kin entry is found. Never the Taken.
+    familyArrivalTick() {
+      var F = this._migRules().family || {};
+      var w = this.state.world;
+      var v = this.state.village || {};
+      if (!w || !Array.isArray(w.kin) || !(F.dailyChance > 0)) return null;
+      // Kin wait for room like every newcomer (the draw rule): a family-seeker
+      // walking into a Haven already sleeping people rough overcrowded it and
+      // broke the village on seeded runs (2026-11-18, person-trust panel).
+      var kinRoom = 0;
+      try { kinRoom = this.growthStatus().room; } catch (e) { console.warn('[membership] kin room', e && e.message); }
+      if (kinRoom <= 0) return null;
+      var roster = v.roster || [];
+      for (var i = 0; i < w.kin.length; i++) {
+        var k = w.kin[i];
+        if (!k || k.found || k.fate !== 'scattered' || roster.indexOf(k.owner) < 0) continue;
+        if (k.owner === this.villagerId) continue; // the bearer's own kin are the Long Way Home's to seek
+        var dead = false;
+        try { dead = this.deadMarked ? !!this.deadMarked(k.owner) : false; } catch (e) { console.warn('[membership] kin owner', e && e.message); }
+        if (dead || R() >= F.dailyChance) continue;
+        var day = (this.state.scholar || {}).day || 0;
+        var nid = 'kin_' + String(k.owner) + '_' + i;
+        if (roster.indexOf(nid) >= 0) continue;
+        roster.push(nid);
+        try { if (this.ensureRosterPerson) this.ensureRosterPerson(nid, { id: nid, name: k.name, age: 30, formerOccupation: 'survivor' }); } catch (e) { console.warn('[membership] kin hydrate', e && e.message); }
+        v.trust = v.trust || {}; v.trust[nid] = 40;
+        v.arrivedDay = v.arrivedDay || {}; v.arrivedDay[nid] = day;
+        k.found = true; k.foundDay = day; k.foundHow = 'came to Haven';
+        var m = this.mshipState();
+        m.migrants = (m.migrants || 0) + 1; m.kinArrived = (m.kinArrived || 0) + 1;
+        var owner = 'someone here';
+        try { owner = String(this.displayName(k.owner)); } catch (e) { console.warn('[membership] kin owner name', e && e.message); }
+        this.say(`🕯️ Someone is at the edge of the firelight asking for ${owner} by name. It's ${k.name}, ${owner}'s ${k.relation || 'family'}, thin from the road. They looked until they found you. Haven grows by one.`);
+        try { if (this.recordMoment) this.recordMoment(`${k.name} walked in looking for ${owner}, and found them.`); } catch (e) { console.warn('[membership] kin moment', e && e.message); }
+        try { if (this.journalNote) this.journalNote('village', 'kin', k.name + ' (' + (k.relation || 'kin') + ' of ' + owner + ') found Haven.'); } catch (e) { console.warn('[membership] kin journal', e && e.message); }
+        return nid; // one a day
+      }
+      return null;
+    },
+    // havenFailing(): Haven about to collapse (migration.json fold): few
+    // living people besides the bearer, or days of an empty pantry.
+    havenFailing() {
+      var F = this._migRules().fold || {};
+      var v = this.state.village || {};
+      var bearer = this.villagerId, self = this;
+      var living = (v.roster || []).filter(function (id) {
+        if (!id || id === bearer) return false;
+        try { return !(self.deadMarked && self.deadMarked(id)); } catch (e) { return true; }
+      }).length;
+      return living <= (F.peopleAtMost | 0) || (v.hungryDays | 0) >= (F.hungryDays || 999);
+    },
+    // foldOfferTick: OR VICE VERSA (Steve 2026-11-18). A neighbour that could
+    // carry Haven offers to take it in while Haven is failing. A played
+    // offer (state.pendingFold), answered by answerFoldOffer.
+    foldOfferTick() {
+      var F = this._migRules().fold || {};
+      var st = this.state, s = st.scholar || {};
+      if (st.pendingFold || s.joinedVillage || s.exiled || !this.havenFailing()) return null;
+      var day = s.day || 0;
+      if (day < (st.foldDeclinedUntil || 0)) return null;
+      if (this.tableActive && this.tableActive()) return null;
+      var best = null;
+      var ovs = st.otherVillages || [];
+      for (var i = 0; i < ovs.length; i++) {
+        var ov = ovs[i];
+        if (!ov || ov.extinct || (ov.population | 0) < (F.hostMin | 0) || (ov.opinion || 0) < (F.opinionAtLeast || 0)) continue;
+        if (this.villageWarlike(ov)) continue;
+        var ch = null;
+        try { ch = this.vaCharacter ? this.vaCharacter(ov) : null; } catch (e) { console.warn('[membership] fold character', e && e.message); }
+        if (!ch || ch.giving < (F.givingAtLeast || 0)) continue;
+        if (!best || (ov.opinion || 0) > (best.opinion || 0)) best = ov;
+      }
+      if (!best || R() >= (F.dailyChance || 0)) return null;
+      var speaker = 'Their speaker';
+      try { var fc = this.ensureFaces ? this.ensureFaces(best) : null; if (fc && fc.speaker && fc.speaker.name) speaker = fc.speaker.name; } catch (e) { console.warn('[membership] fold faces', e && e.message); }
+      st.pendingFold = { villageId: best.id, villageName: best.name || 'a neighbour', speaker: speaker, day: day };
+      this.say(`🤝 ${speaker} of ${best.name || 'a neighbour'} comes to Haven's fire. "We've heard how it is with you. Come to us, all of you. We have room and we'd rather have you than bury you." Join them, or hold on here.`);
+      return best.id;
+    },
+    // answerFoldOffer(how): 'join' folds Haven into the neighbour (the bearer
+    // and every living villager move; betrayal adoptJoinedVillage carry);
+    // 'hold' declines, and the offer may come again after declineCooldown.
+    answerFoldOffer(how) {
+      var st = this.state, pf = st.pendingFold;
+      if (!pf) return null;
+      st.pendingFold = null;
+      var s = st.scholar || {};
+      if (how === 'join') {
+        var ov = this._migVillage(pf.villageId);
+        if (!ov || ov.extinct) { this.say(`${pf.villageName} is gone before you can get there.`); return 'gone'; }
+        s.joinedVillage = ov.id; s.probation = null;
+        var nv = null;
+        try { nv = this.adoptJoinedVillage ? this.adoptJoinedVillage({ carry: true }) : null; } catch (e) { console.warn('[membership] fold adopt', e && e.message); }
+        if (!nv) { s.joinedVillage = null; return 'failed'; }
+        var m = this.mshipState();
+        m.folded = (m.folded || 0) + 1;
+        try { if (this.journalNote) this.journalNote('village', 'folded', 'Haven folded into ' + nv.name + '.'); } catch (e) { console.warn('[membership] fold journal', e && e.message); }
+        return 'joined';
+      }
+      var F = this._migRules().fold || {};
+      st.foldDeclinedUntil = (s.day || 0) + (F.declineCooldown || 10);
+      this.say(`You thank ${pf.speaker} and send them home. Haven holds on, for now.`);
+      return 'held';
+    },
+    // collapseMergeTick: A VILLAGE ABOUT TO COLLAPSE MAY COMBINE WITH HAVEN
+    // (Steve 2026-11-18). A village down to a few people, or long in
+    // famine, that does not hate Haven and is not too proud comes to the
+    // fire as one petition (villageAgency openPetition, cause 'collapse').
+    collapseMergeTick() {
+      var M = this._migRules().merge || {};
+      if (this.state.pendingPetition || !this.openPetition) return null;
+      var ovs = this.state.otherVillages || [];
+      for (var i = 0; i < ovs.length; i++) {
+        var ov = ovs[i];
+        if (!ov || ov.extinct || ov.mergeAsked || (ov.population | 0) <= 0) continue;
+        var inner = ov.inner || {};
+        var dying = (ov.population | 0) <= (M.collapseAt | 0);
+        var starving = !!ov.famine && (inner.famineDays | 0) >= (M.famineDays || 999);
+        if (!dying && !starving) continue;
+        // At the very end grudges matter less than survival: a dying village
+        // asks whatever it thinks of Haven, unless it is warlike.
+        if (dying ? this.villageWarlike(ov) : (ov.opinion || 0) < (M.opinionAtLeast != null ? M.opinionAtLeast : -10)) continue;
+        var ch = null;
+        try { ch = this.vaCharacter ? this.vaCharacter(ov) : null; } catch (e) { console.warn('[membership] merge character', e && e.message); }
+        if (ch && ch.proud >= (M.proudBelow != null ? M.proudBelow : 0.7)) continue;
+        if (R() >= (M.dailyChance || 0)) continue;
+        var people = [];
+        var faces = (ov.roster || []).filter(function (p) { return p && p.alive !== false; });
+        for (var n = 0; n < (ov.population | 0); n++) {
+          var f = faces[n];
+          var nm = f && f.name;
+          if (!nm) { try { var g = this.genNameForOrigin('village', true); nm = g && g.name; } catch (e) { console.warn('[membership] merge name', e && e.message); } }
+          people.push({ name: nm || 'one of them', age: (f && f.age) || 30, temperament: (f && f.temperament) || 'steady', occupation: 'survivor' });
+        }
+        ov.mergeAsked = (this.state.scholar || {}).day || 0;
+        this.openPetition({ petitioners: people, cause: 'collapse', originVillage: ov.id, originName: ov.name || 'their fire', mergeVillage: true });
+        return ov.id;
+      }
+      return null;
+    },
+
     membershipDaily() {
       try { this.considerApplications(); } catch (e) {}
-      // AUTO-RECRUIT (recruitment fix 2026-10-13): a thin village doesn't
-      // wait on the leader forever. See villageAutoRecruit.
-      try { this.villageAutoRecruit(); } catch (e) {}
+      // PEOPLE ARE FINITE (Steve 2026-11-17): the thin-village auto-recruit
+      // (2026-10-13) is gone. Nobody is taken in without the bearer's word.
       try { this.arrivalTick(); } catch (e) {}
+      try { this.migrationDaily(); } catch (e) { console.warn('[membership] migrationDaily', e && e.message); }
       try { this.crowdingTick(); } catch (e) {}
       try { this.loanedReturnTick(); } catch (e) {}
       try { this.awayPartiesReturnTick(); } catch (e) {}
@@ -1151,8 +1607,23 @@
 
   // removeVillager: NPC exile severs too.
   var _removeVillager = G.removeVillager;
-  G.removeVillager = function (vid, how) {
+  // LEAVING ALIVE LANDS SOMEWHERE (Steve 2026-11-17, people are finite,
+  // both directions): whoever leaves Haven alive arrives in a real village
+  // (migrantLands). opts.dest names it (the raiders' fire, a captive's home).
+  var LIVING_DEPARTURES = { fled: 1, splinter: 1, exile: 1, exiled: 1, taken: 1, left: 1 };
+  G.removeVillager = function (vid, how, opts) {
+    var person = null;
+    if (LIVING_DEPARTURES[how]) {
+      try {
+        var hv = this.state.village || {};
+        var rc = (this.vpOf ? this.vpOf(vid) : null) || ((hv.rosterChars || {})[vid]) || {};
+        person = { vid: vid, name: String(this.displayName ? this.displayName(vid) : (rc.name || vid)), age: rc.age || 30, from: (hv.homeOf || {})[vid] || null };
+      } catch (e) { console.warn('[membership] departure read', e && e.message); }
+    }
     var r = _removeVillager ? _removeVillager.call(this, vid, how) : undefined;
+    if (person && (this.state.village.roster || []).indexOf(vid) < 0) {
+      try { this.migrantLands(person, how, opts && opts.dest); } catch (e) { console.warn('[membership] migrantLands', e && e.message); }
+    }
     try {
       if (how === 'exile' || how === 'exiled') {
         var v = this.state.village || {};

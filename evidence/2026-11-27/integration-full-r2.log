@@ -1,0 +1,61 @@
+check.js: 1163 scripts, 8 parallel
+....................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................F..............................................................................................................................................................................F...................................................................................................................................................................................................................................................................................................................................................................................................................................F.FF
+
+  FAIL scripts/test-drifter-r7.js (exit 1, 0.7s)
+        PASS E5e re-approach later advances exactly 5 more days
+        PASS S1a first entry drains to 2000 road-keep
+        PASS S1b old pantry got 3000
+        PASS S1c re-entry does not drain further
+        PASS S1d no negative units anywhere
+        PASS S1e pantry total stable across entries
+        PASS S2a exile runs
+        PASS S2b join lapsed
+        PASS S2c probation cleared
+        PASS S2d seat released (population 10->9)
+      
+      29 passed, 1 failed (seed 7)
+
+  FAIL scripts/test-miser-section-chronic-20261010.js (exit 1, 0.6s)
+      FAIL H2 take says the true number, not "5": took=5 said= active. | Too heavy. Lighten your pack first. | Took 5 branches from the stash.
+      
+      11 passed, 1 failed (seed default)
+
+  FAIL scripts/test-predation-instrument-20261014.js (exit null, 120.1s)
+        ok campaign seed 7: RNG continuation matches
+        ok campaign seed 7: days and ending match
+        ok campaign seed 7: no observer errors or warnings
+        ok campaign observed at least 30 real days
+        neutrality receipt {"kind":"campaign","off":{"seed":42,"hashes":["bb1bdd99d90fca9a8b30d357c9b86670d81a3bfd282434e8703e5e05eb719db1","27eefb6b1d1c4c57bcad653aef12646c4555d7ff727f08b1d641ceea81709277"
+        ok campaign seed 42: all state snapshots match
+        ok campaign seed 42: RNG continuation matches
+        ok campaign seed 42: days and ending match
+        ok campaign seed 42: no observer errors or warnings
+        ok campaign observed at least 30 real days
+      
+      [check.js] TIMEOUT after 120s
+
+  FAIL scripts/test-simopt-trajectory-20261010.js (exit null, 120.0s)
+      seed 3: PASS (days=57 end=village-lost tent=evicted)
+      seed 8: PASS (days=50 end=village-lost tent=evicted)
+      seed 11: PASS (days=67 end=village-lost tent=evicted)
+      seed 21: PASS (days=73 end=village-lost tent=evicted)
+      
+      [check.js] TIMEOUT after 120s
+
+  FAIL scripts/test-wincensus-20261014.js (exit null, 120.1s)
+        (s33: no table scene in 180d — village-lost d89 — chain -arc4 -wait -scene -path -finals -choice -won)
+        (s44: no table scene in 180d — village-lost d77 — chain -arc4 -wait -scene -path -finals -choice -won)
+        (s55: no table scene in 180d — village-lost d56 — chain -arc4 -wait -scene -path -finals -choice -won)
+        (s66: no table scene in 180d — village-lost d67 — chain -arc4 -wait -scene -path -finals -choice -won)
+        (s77: no table scene in 180d — village-lost d49 — chain -arc4 -wait -scene -path -finals -choice -won)
+        (s88: no table scene in 180d — village-lost d75 — chain -arc4 -wait -scene -path -finals -choice -won)
+        (s99: no table scene in 180d — village-lost d71 — chain -arc4 -wait -scene -path -finals -choice -won)
+        (s101: no table scene in 180d — village-lost d61 — chain -arc4 -wait -scene -path -finals -choice -won)
+        (s201: no table scene in 180d — village-lost d54 — chain -arc4 -wait -scene -path -finals -choice -won)
+        (s202: no table scene in 180d — village-lost d59 — chain -arc4 -wait -scene -path -finals -choice -won)
+      
+      [check.js] TIMEOUT after 120s
+
+  slowest: scripts/test-wincensus-20261014.js 120s, scripts/test-predation-instrument-20261014.js 120s, scripts/test-simopt-trajectory-20261010.js 120s
+
+check.js: 1158 passed, 5 failed in 364s

@@ -68,7 +68,7 @@
 //   - worldFeed()
 //   - _nudgeOpinion(villageId, delta, why)
 // rules:
-//   - courtship_moves_opinion: studying a village's codex (+3, once) and deeds the region hears (+2 per contest win) raise its opinion of Haven; the counter-offer band (35-54, judgeLink base 38) fires when the score lands there — struggling villages score below it, and the decline lines now say the climb aloud (codex +3 / wins +2 / time +1wk) instead of staying silent. "Join them" is not a climb verb: joining is leaving Haven, which ends proposing standing. Old slights fade +1/week (linkTick), so a shut door re-opens. A declined proposal banks courtshipDeclined — climb verbs ('codex'/'broadcast'/'aid'/'gift') land +1 harder for the next 28 days ("they're watching"); the decline names the single most relevant unbanked verb. (code: hierarchy.js)
+//   - courtship_moves_opinion: studying a village's codex (+3, once), coming back to their fire a week or more apart (+2 per visit, to 15) and deeds the region hears (+2 per contest win) raise its opinion of Haven; the counter-offer band (35-54, judgeLink base 38) fires when the score lands there — struggling villages score below it, and the decline lines now say the climb aloud (codex +3 / wins +2 / time +1wk) instead of staying silent. "Join them" is not a climb verb: joining is leaving Haven, which ends proposing standing. Old slights fade +1/week (linkTick), so a shut door re-opens. A declined proposal banks courtshipDeclined — climb verbs ('codex'/'broadcast'/'aid'/'gift') land +1 harder for the next 28 days ("they're watching"); the decline names the single most relevant unbanked verb. (code: hierarchy.js)
 //   - polity_links_must_be_seasoned: a link counts toward a polity only when the relationship is real — 30+ days old (ONE SEASON: 1 season = 30 days, Steve 2026-10-11) AND trust 40+ (formed at 30; tending required). Conquered links need the season, not the trust. BELONG's gates are unchanged (trust 50, arrears 0, 14 days). Three cold covenant accepts in three days is a pact, not a nation. (code: hierarchy.js)
 //   - peer_binding_needs_courtship: covenant/trade proposals require opinion 10+ — knowsVillage alone no longer unlocks polity-level proposals. Below the bar the binding is refused before judgment, honestly, with no -5 (a prerequisite, not an ask). (code: hierarchy.js)
 //   - seasons_are_said_aloud: when the third bond/subordinate forms but the polity doesn't qualify on maturity, one honest line says why ("bonds aren't seasons") — said once at formation, never ticked daily. (code: hierarchy.js)
@@ -498,7 +498,7 @@
         if (!ov) return 0;
         var day = (this.state.scholar || {}).day || 0;
         var watching = why && delta > 0 &&
-          (why === 'codex' || why === 'broadcast' || why === 'aid' || why === 'gift') &&
+          (why === 'codex' || why === 'broadcast' || why === 'aid' || why === 'gift' || why === 'visit') &&
           ov.courtshipDeclined != null && (day - ov.courtshipDeclined) <= 28;
         if (watching) delta += 1;
         ov.opinion = Math.max(-100, Math.min(100, (ov.opinion || 0) + delta));
@@ -1517,7 +1517,9 @@
             var _ov2 = _ovs[_oi];
             if (!_ov2 || _ov2.id === HOME) continue;
             if ((_ov2.opinion || 0) >= 0) continue;
-            if (this.linkWith && this.linkWith(_ov2.id)) continue;
+            // 2026-11-18: linked villages thaw too. Every neighbour was
+            // linked to Haven, so none ever thawed, and by day 60 they all
+            // sat at -50 to -100 and refused every titan call.
             _ov2.opinion = Math.min(0, (_ov2.opinion || 0) + 1);
           }
         } catch (_e3) {}
@@ -2466,6 +2468,8 @@
           // villages) once the mirror entries exist — only the trace
           // changed, not the pacing.
           if (!this.villageKnowsVillage(v.id, 'haven')) continue;
+          // A village in disorder (plundered, feuding) binds to no realm.
+          if (this.villageInDisorder && this.villageInDisorder(v.id)) continue;
           var inFp = false;
           for (var j = 0; j < fps.length; j++) {
             if (fps[j].primary === v.id || fps[j].subs.indexOf(v.id) >= 0) { inFp = true; break; }
@@ -2539,7 +2543,9 @@
     _checkNational() {
       try {
         var p = this._havenPolity();
-        if ((this.state.nationalLive || this.state.globalLive) && !this.state.pendingNational && !p) {
+        // THE BROKEN CROWN (roads.js): national by chaos has no polity; it
+        // holds while the region stays broken (chaosRealmHolds).
+        if ((this.state.nationalLive || this.state.globalLive) && !this.state.pendingNational && !p && !(this.state.chaosRealm && this.chaosRealmHolds && this.chaosRealmHolds())) {
           // THE REALM CAME APART (break-it regional r4 2026-10-10): national
           // was sticky — burn the realm after the court sat and keep
           // wave-5/scaleRank forever, dodging BELONG-road tribute upkeep. A
@@ -2600,8 +2606,8 @@
         // daily.
         if (this.state.pendingNational && (this.state.scholar || {}).exiled) {
           var _xp = this.state.pendingNational;
-          var _xbn = { lead: 'The First Court', conquest: 'The Iron Court', belong: 'The Binding', covenant: 'The Founding Council', trade: 'The Charter' }[_xp.shape] || 'The court';
-          var _xverb = { lead: 'never sits', conquest: 'never convenes', belong: 'never happens', covenant: 'never sits', trade: 'never seals' }[_xp.shape] || 'never happens';
+          var _xbn = { chaos: 'The Broken Crown', lead: 'The First Court', conquest: 'The Iron Court', belong: 'The Binding', covenant: 'The Founding Council', trade: 'The Charter' }[_xp.shape] || 'The court';
+          var _xverb = { chaos: 'lies in the ashes', lead: 'never sits', conquest: 'never convenes', belong: 'never happens', covenant: 'never sits', trade: 'never seals' }[_xp.shape] || 'never happens';
           this.state.pendingNational = null;
           this.say(`📯 ${_xbn} ${_xverb} — Haven's voice walks the road in exile, and no court waits on an outcast. The offer dies unmade; the climb can begin again.`);
           try { if (this.journalNote) this.journalNote('village', 'national', _xbn + ' died unanswered — the answerer is in exile.'); } catch (e) {}
@@ -2712,6 +2718,8 @@
     answerNationalChoice(how) {
       var pn = this.state.pendingNational;
       if (!pn) return null;
+      // THE BROKEN CROWN (roads.js): the chaos road's national beat.
+      if (pn.shape === 'chaos' && this.answerChaosCrown) return this.answerChaosCrown(how);
       var links = this.hierarchyState();
       var day = (this.state.scholar || {}).day || 0;
       var rep = null, rnm = 'Someone';
@@ -3082,6 +3090,11 @@
         // EXILED ANSWERER (travel lever r3 2026-10-11): no beat stages for
         // an exiled answerer — it would die unanswered at the next boundary.
         if ((this.state.scholar || {}).exiled) return;
+        // ONE RUNG PER SEASON (Steve 2026-10-11: "NATIONAL 61-90, GLOBAL
+        // 91+"): the world feed waits a season after the realm, as national
+        // waits a season after regional. Was unenforced here.
+        var _gday = (this.state.scholar || {}).day || 0;
+        if (this.state.nationalFirstDay != null && (_gday - this.state.nationalFirstDay) < 30) return;
         var v = (typeof this.havenViewership === 'function') ? this.havenViewership() : 0;
         if (v >= 32) this.stageGlobalBeat(v);
       } catch (e) {}
@@ -3845,6 +3858,8 @@
         this.say(`${nm} refuses the terms — laughs at them, even. The table is still set: STRIKE, or WITHDRAW.`);
         return 'refused';
       }
+      // PLUNDER (Steve 2026-11-19, the chaos road): strike and leave.
+      if (how === 'plunder' && this.roadsPlunder) return this.roadsPlunder(pr);
       // strike: blood and fire
       this.state.pendingRaid = null;
       // DRIFTER BREAK-IT 2026-10-10: state.raidParty was write-only — "raiders
@@ -3872,6 +3887,9 @@
       slink.conquered = true; slink.trust = 15;
       try { this._nudgeOpinion(pr.target, -40, 'raid'); } catch (e) {}
       this._linkNote(slink, 'conquered', 'Taken by force. Tribute 7,000 kcal/week under duress.');
+      // TAKEN BY FORCE (Steve 2026-11-17: moving is "not necessarily
+      // cooperative"): the strike carries some of their people home.
+      try { if (this.takeCaptives) this.takeCaptives(pr.target); } catch (e) { console.warn('[hierarchy] strike captives', e && e.message); }
       var loot = 3000 + Math.floor(R() * 3000);
       try {
         var v = this.state.village || {}; v.pantry = v.pantry || [];
@@ -4061,6 +4079,7 @@
       try { this._foreignPolitySim(); } catch (e) {}
       try { this._renegotiationTick(); } catch (e) {}
       try { this._checkRegional(); } catch (e) {}
+      try { if (this.roadsDaily) this.roadsDaily(); } catch (e) { console.warn('[hierarchy] roads', e && e.message); }
       try { this._trustDriftWatch(); } catch (e) {}
       try { this._checkNational(); } catch (e) {}
       try { this._checkGlobal(); } catch (e) {}
@@ -4141,6 +4160,7 @@
   var _studyVillageCodexH = G.studyVillageCodex;
   if (_studyVillageCodexH) {
     G.studyVillageCodex = function (villageId) {
+      var _arrivedDay = (this.state.scholar || {}).day || 0; // studying passes time
       var r = _studyVillageCodexH.apply(this, arguments);
       try {
         // success = a study summary ("You study..." or "...holds nothing you
@@ -4151,8 +4171,22 @@
         var ov = (this.state.otherVillages || []).find(function (x) { return x.id === villageId; });
         if (ok && ov && !ov._codexOpinionGiven) {
           ov._codexOpinionGiven = true;
+          ov._fireVisitDay = _arrivedDay;
           if (this._nudgeOpinion) this._nudgeOpinion(villageId, 3, 'codex');
           this.say(`Word gets around ${ov.name || 'the village'}: you sat with their book and treated it like it mattered. They noticed.`);
+        } else if (ok && ov && !(this.linkWith && this.linkWith(villageId))) {
+          // SITTING AT THEIR FIRE (2026-11-16): the decline line promises
+          // "walk to their fire ... give it weeks", but every positive source
+          // but broadcast wins was once per village (codex +3, join +5), so
+          // a village never heard to win could not reach the charter's 10.
+          // Coming back to their fire, a week or more apart, warms them +2,
+          // up to 15: earned in weeks of walking, never farmed in a day.
+          var _d = _arrivedDay;
+          if ((ov.opinion || 0) < 15 && (ov._fireVisitDay == null || _d - ov._fireVisitDay >= 7)) {
+            ov._fireVisitDay = _d;
+            if (this._nudgeOpinion) this._nudgeOpinion(villageId, 2, 'visit');
+            this.say(`${ov.name || 'The village'} knows your face now. You came back to their fire, and that counts for something.`);
+          }
         }
       } catch (e) {}
       return r;

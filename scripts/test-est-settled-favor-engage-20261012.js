@@ -53,6 +53,8 @@ const K=require('./godpath/lib'),T=K.reporter('settled-favor-engage');
  // Live contrasts are mandatory, single starts, no retry-until-selected.
  {
   const kind='heal_help',f=fresh();f.v.health[f.vid]=40;
+  // Established neighbors can open their urgent ask instead of first-meeting curiosity.
+  G.convoGet(f.vid).count=5;
   T.ok(kind+': actual live need exists',G.convoFindFavorNeed(f.vid)?.kind===kind);
   G.startConvo(f.vid);questions(f.vid);const c=G.convoGet(f.vid),favor=G.convoGetFavor(f.vid);
   T.ok(kind+': fresh actual ask selected',c.want?.id==='ask_favor'&&!c.want?.fromSeed&&favor?.kind===kind);

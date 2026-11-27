@@ -1,0 +1,4 @@
+const path=require('path');const root=process.argv[2];const SC=require(path.join(root,'scripts/sweep-compare.js'));
+const P=SC.POLICY_REGISTRY['reference-chaos'];const od=P.daily;const out=[];
+P.daily=function(G,ctx){const r=od.apply(this,arguments);try{const d=G.state.scholar.day;if(d%10===0){const k=G.playerKnowerId();out.push(d+' '+(G.state.otherVillages||[]).map(v=>v.id.slice(-1)+':p'+v.population+(v.extinct?'X':'')+(G.knowsVillage(v,k)?'K':'?')+(G.linkWith(v.id)?'L':'')+(v.disarray&&v.disarray.until>d?'D':'')+(G.villageFeuding(v.id)?'F':'')).join(' ')+' haven'+(G.state.village.roster||[]).length);}}catch(e){out.push(String(e))}return r;};
+(async()=>{await SC.runComparison({label:'d',seeds:[+process.argv[3]],policies:['reference-chaos'],days:+(process.argv[4]||90)});console.log(out.join('\n'));})();

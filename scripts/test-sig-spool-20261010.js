@@ -22,6 +22,18 @@ const ok = (name, cond, detail) => {
   else { fail++; console.log('  FAIL: ' + name + (detail ? ' — ' + detail : '')); }
 };
 
+// PARTY DPS IS NOT THE MECHANIC (2026-11-15): since the villager-agency
+// survival floor (2026-11-14) a helper's fight tag is personality again, so
+// helpers no longer turn 'cautious' and leave an unknown monster in round 1.
+// The whole party now stays and swings; with four of them the monster can die
+// before the signature is exercised (the proof then crashed on a null
+// fighter). The monster is made too big to kill by attrition so every
+// counterplay below still runs against the real mechanic, villagers included.
+function toughen(Game) {
+  for (const f of (Game.tbfight ? Game.tbfight.fighters : [])) {
+    if (f.kind === 'monster') { f.hp = f.maxHp = 99999; }
+  }
+}
 function endTurn(Game) {
   if (!Game.tbfight || Game.tbfight.over) return;
   if (!Game.tbIsPlayerTurn()) return;
@@ -86,7 +98,7 @@ function placePlayer(Game, x, y) {
 
   // ---------- Fight 1: record strikes -> replay mirrors them ----------
   s.health = 9000; s.mx = 4; s.my = 4;
-  Game.startCombat('spool');
+  Game.startCombat('spool'); toughen(Game);
   let m = monsterOf(Game);
   let p = Game.tbFighter('p');
   placePlayer(Game, m.mx + 1, m.my);
@@ -123,7 +135,7 @@ function placePlayer(Game, x, y) {
   // ---------- Fight 2: feed it a heal -> the replay heals ----------
   s.health = 100; s.mx = 4; s.my = 4;
   s.inventory = [{ itemId: 'field_sutures', name: 'Field Sutures', units: 1 }];
-  Game.startCombat('spool');
+  Game.startCombat('spool'); toughen(Game);
   m = monsterOf(Game);
   p = Game.tbFighter('p');
   placePlayer(Game, m.mx + 1, m.my);
@@ -173,7 +185,7 @@ function placePlayer(Game, x, y) {
   // ---------- Fight 3: boring tape -> useless replay, fight terminates ----------
   s.health = 9000; s.mx = 4; s.my = 4;
   s.inventory = [];
-  Game.startCombat('spool');
+  Game.startCombat('spool'); toughen(Game);
   m = monsterOf(Game);
   p = Game.tbFighter('p');
   rounds = 0;

@@ -39,6 +39,7 @@
   };
   const DEFAULT_KCAL = 40;
   const HUNGER_GATE_KCAL = 500; // the engine's STARVATION_THRESHOLD — the body won't burn what it doesn't have
+  const V_BODY_HUNGER_GATE = 90; // a villager's own hunger (0-100) at which their body refuses to cast
   const OVERCHARGE_FRAC = 0.75; // kcal >= 75% of cap → topped up
   const OVERCHARGE_MULT = 1.25;
 
@@ -137,6 +138,20 @@
       if (d >= 1) return 'tight';
       return 'starving';
     },
+    // villagerBodyCanCast(vid): the hunger gate, the villager's side of the
+    // player's "eat first" rule (scholar.kcal < 500). A villager whose own
+    // body is starving (hunger >= 90 of 100) burns nothing they do not
+    // have; everyone else may cast whatever the pantry holds. One gate for
+    // both grid casts (tbVillagerAbility) and subclass verbs
+    // (godpath.js villagerCast). Unknown villager: allowed (fail open —
+    // a foreign blade's camp feeds them).
+    villagerBodyCanCast(vid) {
+      try {
+        if (!vid || typeof this.npcNeeds !== 'function') return true;
+        const n = this.npcNeeds(vid);
+        return !n || (n.hunger || 0) < V_BODY_HUNGER_GATE;
+      } catch (e) { console.warn('[foodPower] villagerBodyCanCast', e); return true; }
+    },
   };
 
   Object.assign(Game, methods);
@@ -183,6 +198,14 @@
         const burned = (ctx && ctx.injectedKcal) || declared;
         if (result !== false && burned > 0) {
           try { this.say(`(−${burned} kcal — food becomes ${String(abilityId).replace(/_/g, ' ')}.)`); } catch (e) {}
+          // PULLING WEIGHT (Steve 2026-11-15: "most activities should count
+          // towards pulling weight"): food burned into an ability in a fight
+          // is the bearer's labour for the village, not a second dinner; the
+          // freeloader clock credits it as work.
+          try {
+            const fighting = (this.tbfight && !this.tbfight.over) || (typeof this.inCombat === 'function' && this.inCombat());
+            if (fighting && typeof this.recordWorkHist === 'function') this.recordWorkHist(this.villagerId, burned);
+          } catch (e) { console.warn('[foodPower] work credit', e); }
         }
       }
       return result;
@@ -268,8 +291,14 @@
     Game.tbVillagerAbility = function (v) {
       try {
         const tier = this.villageFoodTier();
-        if (tier === 'starving') return false;
-        if (tier === 'tight') {
+        // PARITY (Steve: "when in doubt we treat them the same way"): the
+        // player's cast gate is their own body (kcal < 500 refuses). The
+        // villager's is now the same kind of gate — THEIR body — not the
+        // village pantry. The old rule (starving village: no villager
+        // casts at all, the player unaffected) was a death spiral: the
+        // hungrier the village, the worse its fighters, the less it ate.
+        if (!this.villagerBodyCanCast(v && v.villagerId)) return false;
+        if (tier === 'tight' || tier === 'starving') {
           const f = this.tbfight;
           const liveMonsters = ((f && f.fighters) || []).filter(m => m.kind === 'monster' && m.alive && !m.fled);
           if (liveMonsters.length < 2) return false; // conserve unless outmatched

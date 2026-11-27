@@ -41,7 +41,7 @@ const src = fs.readFileSync(GAME_SRC, 'utf8');
 check('no `The ${m.name}` in tbAntlerThrash', !src.includes('`The ${m.name} thrashes'),
   'double-article composition still present');
 check('tbAntlerThrash uses monsterNoun(m.monsterId)',
-  /tbAntlerThrash\(m\)[\s\S]{0,900}?this\.monsterNoun\(m\.monsterId\)/.test(src),
+  /this\.monsterNoun\(m\.monsterId\)/.test(src.slice(src.indexOf('tbAntlerThrash(m) {')).split(/\n    },/)[0]),
   'monsterNoun call missing near tbAntlerThrash');
 check('identifyMonster capitalizes unk opener',
   /const unkC = unk\.charAt\(0\)\.toUpperCase\(\) \+ unk\.slice\(1\);/.test(src),

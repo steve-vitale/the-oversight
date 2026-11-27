@@ -26,10 +26,25 @@ const ok = (name, cond, extra) => {
 function fightSameTile(Game, id, seed, rounds) {
   H.seedRng(seed);
   Game.state.scholar.health = 100;
-  Game.startCombat(id);
+  // SOLO DUEL: this proof is about the monster's own zero-range geometry,
+  // so no villagers may join. Haven villagers within 4 squares always joined
+  // this fight, but under the 2026-10-08 hand-kept module list godpath.js
+  // was not loaded. Since the harness loads the full index.html list
+  // (9eb595871), godpath's well-fed OVERCHARGED x1.25 ally strikes kill the
+  // stag (121 HP) in round 5, before its forced same-tile Confrontation
+  // resolves, so the player took 0. Model the real solo case: nobody else
+  // on this node.
+  const vil = Game.state.village;
+  const savedPos = vil.positions;
+  const savedEnsure = Game.ensureVillagerPositions;
+  vil.positions = {};
+  Game.ensureVillagerPositions = function () {};
+  try { Game.startCombat(id); }
+  finally { Game.ensureVillagerPositions = savedEnsure; vil.positions = savedPos; }
   const tbf = Game.tbfight;
   const p = Game.tbFighter('p');
   const m = tbf.fighters.find(x => x.kind === 'monster');
+  if (tbf.fighters.some(x => x.kind === 'villager')) throw new Error('solo duel setup failed: a villager joined');
   // force the degenerate geometry: monster on the player's tile
   m.mx = p.mx; m.my = p.my;
   let dmg = 0;

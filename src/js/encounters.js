@@ -2349,8 +2349,9 @@
     var nightHuntBonus = 0;
     try {
       if (this.isNight && this.isNight()) {
-        if (this.skillKnown('night_hunting', 3)) nightHuntBonus = 0.35;
-        else if (this.skillKnown('night_hunting', 2)) nightHuntBonus = 0.2;
+        // KNOWLEDGE (2026-11-14): data-driven (knowledge.json night_hunt ->
+        // hunt.night_bonus), same numbers as the old hard-coded ladder.
+        nightHuntBonus = this.modTarget ? this.modTarget('hunt.night_bonus', 0) : 0;
         if (this.hasAbility && this.hasAbility('night_eyes')) nightHuntBonus += 0.1;
       }
     } catch (e) {}
@@ -2360,6 +2361,14 @@
     var awarePen = 1 - Math.min(0.5, (a.aware || 0) * 0.5);
     // winded prey barely dodges.
     if (a.pstate === 'winded') awarePen = 1.25;
+    // SILENT WEAPONS (weapon identity 2026-11-14): items.json weapon.silent
+    // (sling, starfall bow, apex bow) was authored and never read. From two
+    // tiles or more the animal cannot hear the release: its awareness does
+    // not spoil your first shot of the encounter, and if that shot misses
+    // it does not bolt (see the miss branches below). One second chance an
+    // encounter; after that a silent weapon hunts like any other.
+    var silentShot = !!(w && w.silent && dist >= 2 && !a._silentShotUsed && a.pstate !== 'winded');
+    if (silentShot && awarePen < 1) awarePen = 1;
     // CLEAN SHOT (hunter wiring 2026-10-07): patient_aim's "Line Up Clean Shot"
     // armed a flag nothing consumed — you paid 20 min + 15 kcal for nothing.
     // Now it steadies this strike: +0.25, in the same family as the tracker
@@ -2529,11 +2538,16 @@
       var maulDmg = 8 + Math.floor(Math.random() * 10);
       if (maulMethod === 'spear') maulDmg = Math.ceil(maulDmg / 2);
       try { s.health = Math.max(0, (s.health == null ? 100 : s.health) - maulDmg); } catch (e) {}
+      // REGIONS (lane D 2026-11-15): the maul names the land's own predator.
+      // It said "The bear" everywhere, tiger and jaguar included.
+      var maulWho = 'It';
+      try { maulWho = this.encCap(this.encAnimalLabel(a)); } catch (e) { console.warn('[maul] label', e); }
+      var maulMass = /bear/.test(String(a.id || '')) ? 'four hundred pounds' : 'all that weight';
       this.feedback(maulMethod === 'bow'
         ? 'It closes the distance before your shot lands — claws rake across your arm as you loose. (-' + maulDmg + ' HP) Too close for a bow.'
         : maulMethod === 'spear'
-        ? 'The bear is ON you — you set the spear and it takes the point, but four hundred pounds does not stop politely. Claws find you anyway. (-' + maulDmg + ' HP)'
-        : 'The bear is ON you — no reach, no plan, just claws and teeth and four hundred pounds of NO. (-' + maulDmg + ' HP)');
+        ? maulWho + ' is ON you — you set the spear and it takes the point, but ' + maulMass + ' does not stop politely. Claws find you anyway. (-' + maulDmg + ' HP)'
+        : maulWho + ' is ON you — no reach, no plan, just claws and teeth and ' + maulMass + ' of NO. (-' + maulDmg + ' HP)');
       try { this.audioEvent('animalBite'); } catch (e) {}
       chance *= (maulMethod === 'bow' ? 0.85 : maulMethod === 'spear' ? 0.6 : 0.4);
     }
@@ -2595,6 +2609,16 @@
         this.state.codex.animalEncounters = this.state.codex.animalEncounters || {};
         this.state.codex.animalEncounters[a.id] = (this.state.codex.animalEncounters[a.id] || 0) + 1;
       } catch (e) {}
+      this.encScholarDeathGate('the ' + (animal.name || 'hunt'));
+      return true;
+    }
+    if (silentShot && this.state.scholar.animal === a && !this.encNeverBolt(animal.behavior || '')) {
+      // A silent miss from range: nothing to hear, so nothing to run from.
+      // It stays where it is, a little warier, and you get one more shot.
+      a._silentShotUsed = true;
+      a.aware = Math.min(1, (a.aware || 0) + 0.2);
+      this.feedback('Missed. The ' + wname + ' made no sound: ' + label + ' lifts its head, finds nothing, and stays. One more shot before it works out where you are. (-100 kcal)');
+      this.encHuntPracticed('strike');
       this.encScholarDeathGate('the ' + (animal.name || 'hunt'));
       return true;
     }
@@ -2891,6 +2915,14 @@
     try { tgt = S.combat.nearestEnemy(f.fighters, m); } catch (e) {}
     if (!tgt || !tgt.f) { endTurn(); return; }
     var t = tgt.f;
+    // PERSONA MIND (minds.js 2026-11-14, Steve: "Monsters with intelligence
+    // and personality, characters."): who they go for is who they ARE — the
+    // hunter the strongest prey, the executioner the one on the warrant.
+    // Nearest stays the fallback (and the answer when only one stands).
+    try {
+      var _apT = (typeof this.apChooseTarget === 'function') ? this.apChooseTarget(m) : null;
+      if (_apT && _apT.alive && !_apT.fled) t = _apT;
+    } catch (eT) { console.warn('[minds] alien target', eT); }
 
     // 5. Close in (half speed while recovering).
     var budget = (m.apSpent > 0) ? Math.max(1, Math.ceil((m.speed || 4) / 2)) : (m.speed || 4);
@@ -2945,8 +2977,21 @@
       } catch (e6b2) {}
     }
 
+    // 6c. THE KIT (minds.js 2026-11-14): the six abilities the persona
+    // carries are used — free steps, then at most one scored move that
+    // takes the turn, by the persona's own preferences. Not while
+    // recovering from a heavy strike.
+    if (!(m.apSpent > 0)) {
+      try {
+        var _kit = (typeof this.apKitTurn === 'function') ? this.apKitTurn(m, t) : null;
+        if (_kit && _kit.consumed) { try { this.tbRefreshTelegraphUI(); } catch (e6c) { console.warn('[minds] refresh', e6c); } endTurn(); return; }
+        dist = Math.max(Math.abs(t.mx - m.mx), Math.abs(t.my - m.my));
+      } catch (eK) { console.warn('[minds] alien kit', eK); }
+    }
+
     // 7. Melee strike when adjacent. Persona-flavored but knowledge-safe:
     // behavior, never species — pre-reveal this is just a strange person.
+    var _apSkip = false;
     if (dist <= 1 && !(m.apSpent > 0)) {
       var base = 8 + Math.floor(Math.random() * 7);
       try { base += (typeof this.apProgressLevel === 'function') ? this.apProgressLevel(pid) : 0; } catch (e) {}
@@ -2972,8 +3017,23 @@
         : disp === 'benevolent'
         ? 'They pull the blow at the last instant — holding back, even now.'
         : 'Efficient. Practiced. No wasted motion.';
+      // KIT PASSIVES + RESTRAINT (minds.js): steady hands, the aimed blow,
+      // the fighter who will not strike the nearly down.
+      var _apLine = null;
+      try {
+        var _sm = (typeof this.apStrikeMod === 'function') ? this.apStrikeMod(m, t, base) : null;
+        if (_sm) { base = _sm.base; _apSkip = !!_sm.skip; _apLine = _sm.line; }
+      } catch (eS) { console.warn('[minds] alien strike mod', eS); }
+      if (_apSkip) {
+        this.say(_apLine || (mName + ' holds the blow.'));
+        if (m.apSpent > 0) m.apSpent -= 1;
+        endTurn();
+        return;
+      }
       this.say('🗡 ' + mName + ' strikes. ' + verb);
-      this.tbDamage(t.key, base, mName + "'s strike", m.key);
+      if (_apLine) this.say(_apLine);
+      var _apLanded = this.tbDamage(t.key, base, mName + "'s strike", m.key);
+      try { if (typeof this.apAfterStrike === 'function') this.apAfterStrike(m, t, _apLanded); } catch (eA) { console.warn('[minds] alien after strike', eA); }
       // DREAD PROJECTOR (break-it 2026-10-08): "Projects your worst memory."
       // Sable's strike leaves the player Afraid (the status engine's fizzle
       // is the hands not listening). KNOWLEDGE GATE: the status source must

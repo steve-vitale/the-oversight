@@ -14,7 +14,7 @@
 //    start a new fight — no phantom fighters, no dead tbfight.
 // H1 ARMOR CLAMP HONESTY: the 2026-10-09 armor model promises "at least 1
 //    of any real blow lands" — absorbed = min(hit-1, round(hit*r)),
-//    r = P/(P+20). Sweep P 0..120 x hit 1..40 through the REAL tbDamage
+//    r = P/(P+6) (K was 20 until 5c5481852). Sweep P 0..120 x hit 1..40 through the REAL tbDamage
 //    and assert the floor holds and no "Armor absorbs 0." is ever said.
 const fs = require('fs');
 const path = require('path');
@@ -207,7 +207,7 @@ freshGame(Game);
       said = [];
       const pierce = 0;
       const effP = P * (1 - Math.min(0.9, Math.max(0, pierce)));
-      const rr = effP / (effP + 20);
+      const rr = effP / (effP + 6); // K=6 since 5c5481852 (was 20)
       const expectedAbsorb = Math.min(hit - 1, Math.round(hit * rr));
       const expectedFinal = hit - expectedAbsorb;
       const dealt = Game.tbDamage('p', hit, 'armor probe', m.key, { quiet: true, undodgeable: true });

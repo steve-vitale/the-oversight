@@ -1,5 +1,113 @@
 # ROADMAP: what's built, what's next, how to do it
 
+## Current integration and next milestone (2026-11-27)
+
+Both development lines are reconciled in integration/muse-claude-20261127. See [the current state of the union](STATE-OF-UNION-2026-11-27.md). The older November 14 “unbuilt” inventory below is historical. New breadth stays frozen. Next: review the integration, investigate the campaign-loss cliff, complete an observed first-hour-to-ending journey, and qualify the installed release. The 16-seed capable/maker/merchant/caregiver screen has 0/64 candidate wins and village loss around 71–74 days; do not treat mechanics checks as a balanced-release clearance. Fresh fuller-controller screen: 45/64 wins, mean runs 98–110 days, with all 64 complete. A natural duplicate-sponsor endless fight is fixed. The league controller still takes the cooperative road. Explain the strategy gap; do not infer universal unwinnability or clear the earlier warnings.
+
+
+## Current plan: scaffold to a winnable, fun, finished game (2026-11-14)
+
+Steve approved this ordering on 2026-11-14 and said it **replaces** the
+ordering below. Breadth stays frozen (no new regions, gods or subclasses);
+depth work is unfrozen and comes first. Everything under "Older entries" is
+history: its backlogs, baselines and "next milestone" lines are superseded,
+and several of its numbers are stale (see State of the union).
+
+### State of the union (audited on master dcae77800)
+
+- **Winning.** Only bots that take the Table seat can win. The general bots
+  never sat, so two weeks of "scale wall" zeros measured the bot. With that
+  fixed and the OVE-52 fight regression repaired, seeds 190391-190406 at 150
+  days read: capable 16/16 won, competent 14/16, every win near day 90 from
+  the lesser seat, no dark win, no full seat, 2 to 5.75 bearer deaths per
+  run. The Table is currently a formality; the target is 35-60%.
+- **Minds.** villager-brain.js logs and overrides the old weighted lottery;
+  the utility scoring in VILLAGER-BRAIN.md is unbuilt. The on-grid turn
+  ignores the dawn commitment. Spatial picks are random. No villager works
+  toward the seat. No canonical bot hunts, fishes, examines, experiments,
+  answers raids or successions, runs a party, touches titans or travels.
+- **Depth.** Monsters are deep; what the player brings is not. Abilities are
+  untargeted, weapons differ by bonus and range, statuses are starved (burn
+  and slow never applied), contests and about 60 late beats ignore the build,
+  17 knowledge unlocks have no caller, keepsake payoffs never fire, and a
+  run gets about 8 ability picks from a fixed weakest-first window.
+- **Process.** About 12% of commits from 11-04 to 11-14 touched game code.
+
+### Definition of finished (scripts/scorecard.js prints this)
+
+One reference bot, 64 seeds, 150 days, plus recorded human runs. The numbers
+are proposed targets, not Steve rulings.
+
+| Area | Target |
+|---|---|
+| Winnable | reference bot wins 35-60%; Steve wins on a phone |
+| The village survives, barely | villages reaching the end 35-60% of reference runs (the lead's working proposal, 2026-11-15); village-loss rate reported; mean run length 80-120 days over runs that ended in a win or a loss (Steve 2026-11-15: "The game should last 80-120 days on average"; runs hitting the 150-day sim cap count as survived and stay out of the mean). First bearer alive at day 60 is a context line only: "we are tuning for village deaths not bearer deaths" (Steve 2026-11-15) |
+| Many roads | 5+ doors each 5%+ of wins; dark wins exist; full seat 15%+ of wins; wave 6 and THE NETWORK reached in some runs |
+| Builds | 8+ gods and every kept subclass across 256 runs; 2+ synergies and 6+ distinct abilities used per run; top-decile run visibly broken |
+| No dead content | every player-facing system, ability, keepsake, weapon effect and knowledge key is used somewhere or cut |
+| Minds | NPC named class 50%+; villagers kill wave-4 monsters; 40%+ of veterans alive at end |
+
+### Order of work
+
+0. **Tell the truth** (landed on branch claude/phase0-truth-20261114): weapon
+   damage type applies; villager ability telemetry counts real casts;
+   check-wired ignores comments; general bots take the seat and answer full
+   ability sheets; sweep default 150 days; OVE-52 survival floor; scorecard.
+1. **Consistently winnable, many roads.** Table scenarios losable and
+   build-reading, dark reachable, full seat earnable, early survival.
+   Not doing: a louder seat prompt. The Haven panel already shows the seat,
+   its doors and the full-seat shortfall, and Steve ruled it is "an option
+   at Haven once the table is set — never a morning prompt" (2026-10-14).
+2. **Build engine.** Trigger layer; statuses as shared currency; real draft
+   with reroll and banish paid in food; targeted abilities; weapons that
+   grant actions; evolutions that change play; godhood felt earlier.
+3. **Knowledge and keepsakes.** Every knowledge key read or cut; keepsake
+   payoffs fire, grow from play, pass on at death, apply to villagers.
+4. **Contests and events read the build.** One challengeOptions helper;
+   contests on meters; crises with choices; events across the whole run.
+5. **Minds** (parallel with 2-4). One decision core; the grid turn honours
+   the dawn commitment; spatial sense; villagers pursue the seat; combat
+   brain; aliens, foreign villages and contenders use the core; a reference
+   player bot on the same core.
+6. **Endgame and release.** Wave 5/6, THE NETWORK and THE HOSTS reachable;
+   ship 6 regions and hide the 14 stubs; close RELEASE-CANDIDATE.md.
+
+Working rule: land a game change, then measure it once on the scorecard. No
+new diagnostic policy or evidence round without a game change it judges.
+
+### Status (2026-11-15)
+
+All seven lanes of phases 2-6 plus the second wave are merged on the
+branch. Since then:
+- Full check green for the first time since ~2026-10-23 (1105/1105; it
+  failed 305 on origin/master too: old scripts' module lists predated
+  text.js and other modules). 47 quarantined with reasons, then all 12
+  "possible game bug" quarantines traced to stale tests or deliberate design
+  changes and lifted.
+- Game fixes: deed heals voided field-fight wound settlements (invalidated
+  the balance panel); villagers wore keepsakes as hats; the survival floor
+  had dropped fear-driven caution; the villager brain log pushed saves
+  toward the ~5 MB browser quota.
+- Bot fix: the reference bot forfeited every turn at the walled Haven
+  board (monster deaths 47 -> 10 on 16 seeds).
+- Scorecard, 64 holdout seeds: reference and capable win 84% (above band);
+  first bearer alive at day 60 30-47% (target 70%); dark wins and the full
+  seat met on reference; gods 4-5 of 8. evidence/2026-11-15/scorecard-holdout64.md.
+- Open calls for Steve: docs/OPEN-QUESTIONS.md Q5-Q15.
+
+Next: re-measure the 64-seed holdout with the reference fix; the remaining
+first-bearer deaths (strangers, thirst, starvation, the night) and the
+Q11/Q12 raider and Haven-flee calls; the win rate above band.
+
+### Owed before any of this merges to master
+
+- Done 2026-11-15: observer-neutral balance proof and phone-frame receipts
+  refreshed on the current tree; 64-seed holdout scorecard.
+- A recorded human playthrough. None exists after 2026-11-02.
+- Physical iOS/Android, installed-update and offline gates (RELEASE-CANDIDATE.md).
+
+## Older entries (superseded by the plan above)
+
 ## Partial gifts playable; next earned garden-build coverage (2026-10-21)
 
 Pack now chooses a fitting whole-unit donation, retaining meals from a large
@@ -227,7 +335,9 @@ Passive on/off diagnostic controls also retain state/outcome/all23/RNG. Both
 natural company calls were explicit cancellations; no natural Join or kept
 night is established. Actual blockers include location and other work orders.
 Do not treat menu calls or prepared completion as natural feature viability.
-Snare repair, watch shift and joint foraging remain unavailable.
+Snare repair, watch shift and joint foraging remain unavailable. (Update
+2026-11-15: joint foraging is playable; snare repair and watch shift are no
+longer asked for. See the favour blocker below.)
 
 Codex's next bounded milestone is
 cultivated-food provenance through actual consumption: retain crop delivery,
@@ -1973,14 +2083,29 @@ Each item: **spec**, **done when**, and the **tool** that measures it.
 
 ### 6. Region systems that are scaffolded but not read yet
 - **Spec:** `docs/WORLD-REGIONS.md` §4 rows 6, 7, 18–20.
-- **Pieces:**
-  - temperature and heat/cold stress
-  - weather effects beyond clear, rain and cold
-  - water abundance
-  - the region challenge ("boss")
-  - monster variants
-  - tile skins
-  - the predator maul text ("bear" is hardcoded)
+- **Pieces (audited 2026-11-15, lane D; release-scope decision per piece):**
+  - temperature and heat/cold stress: **built and read.** `src/js/temperature.js`
+    derives a daily °C from each region's climate calendar and applies
+    hydration, forage, travel and exposure costs (heatstroke, frostbite).
+  - weather beyond clear, rain and cold: **built and read** in the same module
+    (heatwave, frost, snow, storm; forecasts are knowledge-gated).
+  - water abundance: **read through map generation** (`regions.json`
+    `gen.creeks` and `gen.wetlands` set how much water each land has). There
+    is no separate abundance meter, and none is promised.
+  - the region challenge ("boss"): **out of release scope.** `regions.json`
+    `challenge` is design data; no code reads it and no screen shows it, so
+    nothing tells a player it exists.
+  - monster variants: **out of release scope.** No variants exist; the
+    `biomes` lists on 66 monsters are unread. Regional wave-1 monsters come
+    from `regions.json` `monsters` and, since 2026-11-14, each has its own
+    moves (`scripts/godpath/test-regional-monster-moves.js`).
+  - tile skins: **out of release scope.** No skin data exists; every region
+    draws the 8 logical tile kinds with the shared art.
+  - the predator maul text: **fixed 2026-11-15.** The maul names the land's
+    own predator; only the bear keeps "four hundred pounds"
+    (`scripts/godpath/test-predator-maul-name.js`).
+  - stub regions: **hidden 2026-11-14.** No landing in, travel to, kin in or
+    mention of a `stub` region (`scripts/godpath/test-stub-regions-hidden.js`).
 
 ### 7. Item art gap
 - **Local regional coverage (2026-10-17, needs eyes):**82 regional plant
@@ -2118,11 +2243,13 @@ promises; specific favors cannot be kept by unrelated generic events. Native
 phone care and Continue are covered. Read CONVERSATIONS.md and
 `evidence/2026-10-20/favor-action-audit-r3.md` before extending this contract.
 
-Release blocker: creek hauling, shared snare repair, watch handover, overnight
-company and joint foraging still have authored requests without playable joint
-activities. The explanations disclose this gap; they do not close it. Each job
-needs an actual action, concrete target/time/resource rules, exact fulfillment,
-blocked-state explanation and native phone/Continue coverage before release.
+Release blocker, closed in code 2026-11-15 (lane D): creek hauling, joint
+foraging and overnight company are playable joint activities. Shared snare
+repair and watch handover had no activity, so NPCs no longer ask for them
+(`convoFavorAskable` in convo-wants.js; `scripts/godpath/test-favor-askable.js`).
+Old saves keep the no-penalty close for an already-accepted snare or watch
+favour. Still open before release: native phone and Continue receipts for the
+three playable favours on a physical device.
 The final319-conversation sample also retains non-favor semantic voice closers
 and story-offer callbacks that acknowledge Yes without delivering the story
 (seed23 Petra and seed2026 Nina at stage30). Those response contracts need a

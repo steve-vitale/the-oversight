@@ -660,7 +660,9 @@
       try { if (typeof this.vbrainFeedExtras === 'function') this.vbrainFeedExtras(vid, cands, hx, hy); } catch (e) {}
       var chosen = null;
       if (typeof this.vbrainScorePick === 'function') {
-        try { chosen = this.vbrainScorePick(vid, cands, { rng: R }); } catch (e) { chosen = null; }
+        // No rng handed over: the brain's top-3 pick rolls on its own
+        // per-villager hash stream, never the shared Math.random.
+        try { chosen = this.vbrainScorePick(vid, cands); } catch (e) { console.warn('[objectives] vbrainScorePick', e); chosen = null; }
       }
       if (!chosen) {
         var tot = 0, i;
@@ -755,11 +757,26 @@
         o.chore = (chosen.chore && chores.indexOf(chosen.chore) >= 0) ? chosen.chore : pick(chores);
         return finishLottery(o);
       }
-      // outdoor target: a real direction, clamped to the 9x9 world
-      var d = pick(DIRS8);
-      o.tx = clampN(hx + d[0] * dist);
-      o.ty = clampN(hy + d[1] * dist);
-      if (o.tx === hx && o.ty === hy) { o.tx = clampN(hx + 1); }
+      // outdoor target. SPATIAL SENSE (villager-brain): the ground is chosen
+      // from what this villager knows — places they foraged, water they
+      // have seen, beasts they met — with unknown ground worth an
+      // exploration value. `dist` (drawn above) is how far they are willing
+      // to go today. Brain absent or its seam off: the old random facing.
+      var spot = null;
+      try {
+        if (typeof this.vbrainSpatialTarget === 'function') {
+          spot = this.vbrainSpatialTarget(vid, o.purpose === 'traps' ? 'forage' : o.purpose, hx, hy, Math.max(1, dist));
+        }
+      } catch (e) { console.warn('[objectives] spatial target', e); spot = null; }
+      if (spot) {
+        o.tx = spot.tx; o.ty = spot.ty; o.tightness = spot.dist; o.where = spot.why || null;
+      } else {
+        var d = pick(DIRS8);
+        o.tx = clampN(hx + d[0] * dist);
+        o.ty = clampN(hy + d[1] * dist);
+        if (o.tx === hx && o.ty === hy) { o.tx = clampN(hx + 1); }
+        o.where = null;
+      }
       return finishLottery(o);
     },
     // objFreshKillUnrevealed(ref) (r13 2026-10-17): true when the corpse was
@@ -1703,10 +1720,19 @@
             v.objectives[o.targetVid] = v.objectives[o.targetVid] || { kind: 'idle', state: 'idle' };
             this.seedGossip('deed', { generous: 2, who: rid }, [o.targetVid]);
           } catch (e) {}
+          // XP COVERAGE (2026-11-14): a visit that lands is the deed table's
+          // "conversation" (words shared at the fire) for the one who walked
+          // out — same deed, same cap of one a day, as the bearer's.
+          try { if (this.creditDeed) this.creditDeed(rid, 'conversation'); } catch (eC) { console.warn('[tracks] visit deed', eC); }
           // BOND-INITIATION (2026-11-05, Steve 2026-11-04): a visit that
           // lands is when a villager asks — the bonds drive decides, the
           // target decides by character. Perception-gated inside.
           try { if (this.bondProposalMaybe) this.bondProposalMaybe(rid, o.targetVid); } catch (e) {}
+          // SPATIAL SENSE: people who sit together trade where the good
+          // ground is. Each tells the other their best foraging place.
+          try {
+            if (this.vbrainTellPlace) { this.vbrainTellPlace(rid, o.targetVid); this.vbrainTellPlace(o.targetVid, rid); }
+          } catch (e) { console.warn('[objectives] tell place', e); }
           o.state = 'returning';
         }
       }
@@ -1743,6 +1769,17 @@
       // Agency expeditions return early above, so this hook never
       // double-fires with the expeditionLeg hook.
       try { if (this.villagerRearmExpeditionStep) this.villagerRearmExpeditionStep(rid, nx, ny); } catch (e) {}
+      // SPATIAL SENSE: they have now stood on this ground and know it.
+      // XP COVERAGE (2026-11-14): ground under their boots for the first
+      // time is the deed table's "discovery" — the bearer earns it per new
+      // tile walked, an expedition per step; an errand earned nothing. Read
+      // BEFORE the note below marks the place visited. Home is not new.
+      var _firstWalk = false;
+      try { _firstWalk = !!(this.vbrainPlaceVisits && !(nx === hx && ny === hy) && this.vbrainPlaceVisits(rid, nx, ny) === 0); }
+      catch (eF) { console.warn('[objectives] first walk', eF); }
+      try { if (this.vbrainNotePlace) this.vbrainNotePlace(rid, nx, ny); } catch (e) { console.warn('[objectives] note place', e); }
+      if (_firstWalk) { try { if (this.creditDeed) this.creditDeed(rid, 'discovery'); } catch (eD) { console.warn('[tracks] errand discovery deed', eD); } }
+
       // co-location: run into someone out here. Sometimes the village hears.
       try {
         var others = this.npcsOnNode(nx, ny).filter(function (id) {
@@ -1934,6 +1971,9 @@
               // TRUST LEDGER (journey landing r12 2026-10-13): reason attributed.
               this.bumpTrust(rid, 1, 'sat and talked a while'); this.bumpTrust(o.targetVid, 1, 'shared a quiet talk');
               var nn2 = this.npcNeeds(rid); nn2.social = Math.max(0, (nn2.social || 40) - 15);
+              // XP COVERAGE (2026-11-14): the talk that happened is the
+              // "conversation" deed for the visitor (one a day, like anyone's).
+              try { if (this.creditDeed) this.creditDeed(rid, 'conversation'); } catch (eC) { console.warn('[tracks] visit deed', eC); }
               if (playerAtHaven) {
                 var tname2 = 'someone';
                 try { tname2 = this.displayName(o.targetVid); } catch (e) {}
@@ -1946,6 +1986,10 @@
             // at home is when a villager asks — same drive, same gates
             // as the outdoor visit above.
             try { if (this.bondProposalMaybe) this.bondProposalMaybe(rid, o.targetVid); } catch (e) {}
+            // SPATIAL SENSE: a talk at home trades the good ground too.
+            try {
+              if (this.vbrainTellPlace) { this.vbrainTellPlace(rid, o.targetVid); this.vbrainTellPlace(o.targetVid, rid); }
+            } catch (e) { console.warn('[objectives] tell place', e); }
           }
         }
       }
@@ -2095,6 +2139,10 @@
         // SIM TELEMETRY (trapline 2026-10-13): NPC trapline activity per
         // return — measurement infrastructure, zero gameplay effect.
         try { this.tele('npc_trap', { vid: vid, caught: _caught, kcal: _kcal }); } catch (e) {}
+        // XP COVERAGE (2026-11-14): a catch on the snare line is the deed
+        // table's "trapping" for whoever set it (one a day) — the bearer
+        // earns it on a catch, and so does a villager.
+        if (_caught) { try { if (this.creditDeed) this.creditDeed(vid, 'trapping'); } catch (eT) { console.warn('[tracks] trapline deed', eT); } }
         // PIT LINE (pitknowledge 2026-10-18): a trapper who knows the pit
         // works one — abstract like the snare roll above, not a tile trap.
         // 18% a return; species from the pit_trap table (recipes.json); the

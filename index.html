@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="The Oversight">
 <title>The Oversight</title>
 <link rel="manifest" href="manifest.json?v=ebc163fe8-20261124-233806">
+<link rel="icon" type="image/png" href="assets/icons/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
 <link rel="stylesheet" href="src/css/main.css?v=ebc163fe8-20261124-233806">
 </head>
@@ -22,6 +23,7 @@
 </div>
 <script src="src/js/engine/state.js?v=ebc163fe8-20261124-233806"></script>
 <script src="src/js/engine/modifiers.js?v=ebc163fe8-20261124-233806"></script>
+<script src="src/js/engine/triggers.js?v=ebc163fe8-20261124-233806"></script>
 <script src="src/js/engine/calories.js?v=ebc163fe8-20261124-233806"></script>
 <script src="src/js/engine/day.js?v=ebc163fe8-20261124-233806"></script>
 <script src="src/js/engine/forage.js?v=ebc163fe8-20261124-233806"></script>
@@ -96,6 +98,7 @@
 <script src="src/js/villager-objectives.js?v=ebc163fe8-20261124-233806"></script>
 <script src="src/js/villager-goals.js?v=ebc163fe8-20261124-233806"></script>
 <script src="src/js/villager-brain.js?v=ebc163fe8-20261124-233806"></script>
+<script src="src/js/minds.js?v=ebc163fe8-20261124-233806"></script>
 <script src="src/js/bond-initiation.js?v=ebc163fe8-20261124-233806"></script>
 <script src="src/js/villager-mapmem.js?v=ebc163fe8-20261124-233806"></script>
 <script src="src/js/codex-people.js?v=ebc163fe8-20261124-233806"></script>
@@ -124,11 +127,16 @@
 <script src="src/js/relay-ext.js?v=ebc163fe8-20261124-233806"></script>
 <script src="src/js/relay-dialogue.js?v=ebc163fe8-20261124-233806"></script>
 <script src="src/js/table-relay.js?v=ebc163fe8-20261124-233806"></script>
+<script src="src/js/table-storm.js?v=ebc163fe8-20261124-233806"></script>
 <script src="src/js/safetynets.js?v=ebc163fe8-20261124-233806"></script>
 <script src="src/js/villageAgency.js?v=ebc163fe8-20261124-233806"></script>
+<script src="src/js/roads.js?v=ebc163fe8-20261124-233806"></script>
 <script src="src/js/memdepth.js?v=ebc163fe8-20261124-233806"></script>
+<script src="src/js/difficultyCurve.js?v=ebc163fe8-20261124-233806"></script>
+<script src="src/js/villagePressure.js?v=ebc163fe8-20261124-233806"></script>
 <script src="src/js/overtime.js?v=ebc163fe8-20261124-233806"></script>
 <script src="src/js/network-campaign.js?v=ebc163fe8-20261124-233806"></script>
+<script src="src/js/stageBeats.js?v=ebc163fe8-20261124-233806"></script>
 <script src="src/js/debug-scenarios.js?v=ebc163fe8-20261124-233806"></script>
 <script src="src/js/keepsakes.js?v=ebc163fe8-20261124-233806"></script>
 <script src="src/js/skill-teaching.js?v=ebc163fe8-20261124-233806"></script>
@@ -142,6 +150,10 @@
 <script src="src/js/temperature.js?v=ebc163fe8-20261124-233806"></script>
 <script src="src/js/godpath.js?v=ebc163fe8-20261124-233806"></script>
 <script src="src/js/godverbs.js?v=ebc163fe8-20261124-233806"></script>
+<script src="src/js/challengeOptions.js?v=ebc163fe8-20261124-233806"></script>
+<script src="src/js/villager-roster.js?v=ebc163fe8-20261124-233806"></script>
+<script src="src/js/wayfarers.js?v=ebc163fe8-20261124-233806"></script>
+<script src="src/js/landmarks.js?v=ebc163fe8-20261124-233806"></script>
 <script src="src/js/endingKey.js?v=ebc163fe8-20261124-233806"></script>
 <script src="src/js/telemetry-hooks.js?v=ebc163fe8-20261124-233806"></script>
 <script src="src/js/finishLog.js?v=ebc163fe8-20261124-233806"></script>
@@ -158,6 +170,7 @@
 <script src="src/js/timeSettlement.js?v=ebc163fe8-20261124-233806"></script>
 <script src="src/js/app.js?v=ebc163fe8-20261124-233806"></script>
 <script src="src/js/feel-audio.js?v=ebc163fe8-20261124-233806"></script>
+
 <script>
 /* PWA update flow (v2): version.json is the source of truth, NOT the service
    worker. The SW exists only for offline caching — updates no longer depend on

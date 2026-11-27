@@ -288,6 +288,8 @@ const CHANNELS = {
   // the balance so they never inflate the "gain side".
   arrivalTick: 'set:newcomer-trust',        // membership.js — newcomer trust SET to 20
   visitorInteract: 'set:newcomer-trust',    // betrayal.js — accepted visitor trust SET to 20
+  familyArrivalTick: 'set:newcomer-trust',  // membership.js (2026-11-18) — scattered kin who find Haven, trust SET to 40
+  adoptJoinedVillage: 'set:newcomer-trust', // betrayal.js (2026-11-18) — joining/folding into a village sets each member's starting trust
   playerDeath: 'set:succession-inherit',   // ledger.js — mantle inheritance SET (40% office + 40% own + vouch, floor 10)
   // DRAINS
   takeFromPantry: 'drain:pantry-take-sting', // -2 per take / thief -20 / revoke

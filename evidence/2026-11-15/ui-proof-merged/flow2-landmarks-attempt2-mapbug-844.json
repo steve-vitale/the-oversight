@@ -1,0 +1,466 @@
+{
+ "flow": "landmarks",
+ "H": 844,
+ "trace": [
+  {
+   "prep": {
+    "inside": true,
+    "day": 7,
+    "bearer": "gen_250rwjn"
+   }
+  },
+  {
+   "prep2": {
+    "pois": [
+     {
+      "id": "lm_lair_7_4",
+      "kind": "lair",
+      "x": 7,
+      "y": 4
+     },
+     {
+      "id": "lm_wreck_2_4",
+      "kind": "wreck",
+      "x": 2,
+      "y": 4
+     },
+     {
+      "id": "lm_hermit_5_6",
+      "kind": "hermit",
+      "x": 5,
+      "y": 6
+     },
+     {
+      "id": "lm_watchtower_5_3",
+      "kind": "watchtower",
+      "x": 5,
+      "y": 3
+     }
+    ],
+    "target": {
+     "id": "lm_wreck_2_4",
+     "kind": "wreck",
+     "x": 2,
+     "y": 4
+    },
+    "rumor": "lm_lair_7_4",
+    "told": 1,
+    "path": [
+     [
+      3,
+      4,
+      null,
+      3,
+      4
+     ],
+     [
+      2,
+      4,
+      null,
+      2,
+      4
+     ]
+    ],
+    "how": "travelTo",
+    "at": [
+     2,
+     4
+    ],
+    "discovered": true,
+    "note": "PREPARED: day-7 arrived run; landmarks placed (ensureLandmarks); one landmark heard of via landmarkReveal; bearer stepped out of the hall and walked tile-by-tile with travelTo to another landmark (arrival discovers it); saved"
+   }
+  },
+  {
+   "tap": "Continue",
+   "box": [
+    27,
+    490,
+    337,
+    59
+   ]
+  },
+  {
+   "s0": {
+    "done": false,
+    "ticks": 0,
+    "kcal": 2200,
+    "inv": [
+     "Dead Phonex1",
+     "Trail mixx2",
+     "Dried meatx2"
+    ],
+    "at": [
+     2,
+     4
+    ],
+    "scroll": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 126,
+      "bottom": 500,
+      "h": 374
+     },
+     "msg": {
+      "y": 538,
+      "bottom": 642,
+      "h": 104
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "📓 Codex: Found a wreck, west of Haven.",
+    "actions": [
+     "Forage ↖",
+     "Examine ↖",
+     "Actions…"
+    ],
+    "label": "field at landmark",
+    "ok": true
+   }
+  },
+  {
+   "shot": "lm-0-field"
+  },
+  {
+   "tap": "Menu",
+   "box": [
+    310,
+    794,
+    72,
+    44
+   ]
+  },
+  {
+   "shot": "lm-0b-menu"
+  },
+  {
+   "compassCount": 1,
+   "mapBtnVisible": true
+  },
+  {
+   "tap": "Menu > Map",
+   "box": [
+    17,
+    316,
+    357,
+    44
+   ]
+  },
+  {
+   "badges": [],
+   "overlay": {
+    "cls": "mapoverlay hidden",
+    "display": "none"
+   }
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 126,
+      "bottom": 500,
+      "h": 374
+     },
+     "msg": {
+      "y": 538,
+      "bottom": 642,
+      "h": 104
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "📓 Codex: Found a wreck, west of Haven.",
+    "actions": [
+     "Forage ↖",
+     "Examine ↖",
+     "Actions…"
+    ],
+    "label": "map overlay",
+    "ok": true
+   }
+  },
+  {
+   "shot": "lm-1-map"
+  },
+  {
+   "tap": "close tool",
+   "box": [
+    329,
+    95,
+    44,
+    59
+   ]
+  },
+  {
+   "me": {
+    "mx": 8,
+    "my": 5,
+    "found": true,
+    "sel": ".detail [data-cx=\"8\"][data-cy=\"5\"]"
+   }
+  },
+  {
+   "tap": "self tile",
+   "box": [
+    340,
+    334,
+    42,
+    42
+   ]
+  },
+  {
+   "popup": {
+    "text": "📓 Codex: Found a wreck, west of Haven.",
+    "btns": [
+     "✕",
+     "➡️ Head east",
+     "🔎 Search a wreck (a day-part)",
+     "📡 Ask about the pods",
+     "↖",
+     "↑",
+     "↗",
+     "←",
+     "■",
+     "→",
+     "↙",
+     "↓",
+     "↘",
+     "Forage ↖",
+     "Examine ↖",
+     "Actions…",
+     "🎒 Pack",
+     "🧬 You",
+     "Place",
+     "Messages",
+     "Menu"
+    ]
+   }
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 126,
+      "bottom": 500,
+      "h": 374
+     },
+     "msg": {
+      "y": 538,
+      "bottom": 642,
+      "h": 104
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 92,
+      "bottom": 534,
+      "h": 442
+     }
+    },
+    "msgText": "📓 Codex: Found a wreck, west of Haven.",
+    "actions": [
+     "Forage ↖",
+     "Examine ↖",
+     "Actions…"
+    ],
+    "label": "self menu",
+    "ok": true
+   }
+  },
+  {
+   "shot": "lm-3-self"
+  },
+  {
+   "tap": "landmark action: 🔎 Search a wreck (a day-part)",
+   "box": [
+    21,
+    279,
+    349,
+    59
+   ]
+  },
+  {
+   "frame": {
+    "scroll": [
+     0,
+     0,
+     844,
+     844
+    ],
+    "rects": {
+     "board": {
+      "y": 126,
+      "bottom": 500,
+      "h": 374
+     },
+     "msg": {
+      "y": 538,
+      "bottom": 642,
+      "h": 104
+     },
+     "controls": {
+      "y": 646,
+      "bottom": 790,
+      "h": 144
+     },
+     "menu": {
+      "y": 794,
+      "bottom": 838,
+      "h": 44
+     },
+     "slot": {
+      "y": 0,
+      "bottom": 0,
+      "h": 0
+     }
+    },
+    "msgText": "You lever the trunk. A crowbar in a tool roll, a coil of seatbelt webbing you can cut into cord, and the jack-stand rocks somebody used for ballast. (Crowbar, 3 stone, 4 fiber.)",
+    "actions": [
+     "Forage ↖",
+     "Examine ↖",
+     "Actions…"
+    ],
+    "label": "after landmark action",
+    "ok": true
+   }
+  },
+  {
+   "shot": "lm-4-after"
+  },
+  {
+   "action": {
+    "label": "🔎 Search a wreck (a day-part)",
+    "before": {
+     "done": false,
+     "ticks": 0,
+     "kcal": 2200,
+     "inv": [
+      "Dead Phonex1",
+      "Trail mixx2",
+      "Dried meatx2"
+     ],
+     "at": [
+      2,
+      4
+     ],
+     "scroll": [
+      0,
+      0
+     ]
+    },
+    "after": {
+     "done": true,
+     "ticks": 128,
+     "kcal": 2200,
+     "inv": [
+      "Dead Phonex1",
+      "Trail mixx2",
+      "Dried meatx2",
+      "Crowbarx1",
+      "Stonex3",
+      "Plant fiberx4"
+     ],
+     "at": [
+      2,
+      4
+     ],
+     "scroll": [
+      0,
+      0
+     ]
+    },
+    "msg": "You lever the trunk. A crowbar in a tool roll, a coil of seatbelt webbing you can cut into cord, and the jack-stand rocks somebody used for ballast. (Crowbar, 3 stone, 4 fiber.)"
+   }
+  },
+  {
+   "touches": [
+    {
+     "trusted": true,
+     "t": "Continue"
+    },
+    {
+     "trusted": true,
+     "t": "Menu"
+    },
+    {
+     "trusted": true,
+     "t": "🗺️ Map"
+    },
+    {
+     "trusted": true,
+     "t": "✕"
+    },
+    {
+     "trusted": true,
+     "t": ""
+    },
+    {
+     "trusted": true,
+     "t": "🔎 Search a wreck (a day-part)"
+    }
+   ]
+  }
+ ],
+ "consoleErr": [
+  "pageerror: Cannot read properties of undefined (reading 'wornPath')"
+ ]
+}

@@ -17,7 +17,7 @@ global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(f
 global.window = global;
 const ORDER = ['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
   'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
-  'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js', 'src/js/convo-mood.js',
+  'src/js/text.js', 'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js', 'src/js/convo-mood.js',
   'src/js/convoTopics.js', 'src/js/convo-wants.js', 'src/js/convo-dialogue.js', 'src/js/convo-beats.js',
   'src/js/convo-scene.js', 'src/js/examine.js', 'src/js/equipment.js', 'src/js/journal.js',
   'src/js/party.js', 'src/js/party-formal.js', 'src/js/truth.js', 'src/js/contests.js',
@@ -51,6 +51,9 @@ function freshGame() {
   Game.depart();
   Game.state.scholar.mx = 4; Game.state.scholar.my = 4;
   Game.state.scholar.inventory = [];
+  // The pack math below assumes the 20kg base capacity. Roster stats are
+  // seeded and now roll str 6 (+2kg) for this character, so pin str to 5.
+  Game.state.scholar.stats = Object.assign({}, Game.state.scholar.stats, { str: 5 });
   Game.state.scholar.insideHaven = true;
   try { Game.map.px = Game.state.village.px ?? 4; Game.map.py = Game.state.village.py ?? 4; } catch (e) {}
   return Game.havenStoresAccess();

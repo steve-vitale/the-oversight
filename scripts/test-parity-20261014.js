@@ -130,6 +130,13 @@ function freshVillager(Game, vid) {
     // next 6 unheld entries per holder, so the pinned kit holds exactly the
     // three this test is about (window = the whole kit, order kept).
     KITS.strange = ['pocket_sand', 'third_eye', 'static_toss'];
+    // REAL DRAFT (2026-11-14, on purpose): a sheet is now drawn from the
+    // whole eligible pool (every track's kit), so pinning one kit no longer
+    // pins the sheet. The test pins the whole pool to the same three (the
+    // other kits are emptied for this section and restored below); the
+    // assertions about the sheet and the build brain's pick are unchanged.
+    const savedKits = {};
+    for (const t of Object.keys(KITS)) if (t !== 'strange') { savedKits[t] = KITS[t]; KITS[t] = []; }
     const offers = Game.villagerLevelUpOffers(va, 'strange');
     T.ok('offers = the 3 unheld entries of the (pinned) strange kit, in kit order', JSON.stringify(offers) === JSON.stringify(KITS.strange.slice(0, 3)), offers.join(','));
     const X = 'static_toss'; // "THROW it" — a ranged ability
@@ -159,6 +166,7 @@ function freshVillager(Game, vid) {
     T.ok('without the knowledge and the bow, X is not their pick', dB.pick !== X, JSON.stringify(dB));
     T.ok('without the knowledge and the bow, X scores lower', scB < sc[offers.indexOf(X)], scB + ' < ' + sc[offers.indexOf(X)]);
     KITS.strange = savedStrange;
+    for (const t of Object.keys(savedKits)) KITS[t] = savedKits[t];
   }
 
   T.section('knows too little: defers and seeks');
@@ -173,9 +181,17 @@ function freshVillager(Game, vid) {
     const o = Game.objPick(va, v.px ?? 4, v.py ?? 4);
     T.ok('the agency picks a SEEK objective', o.kind === 'SEEK', o.kind);
     T.ok('the seek taught them something (tele villager_seek_knowledge)', K.teleEvents(Game, 'villager_seek_knowledge').length === t0 + 1);
-    // second seek (or day 3) settles the sheet
-    Game.villagerSeekKnowledge(va);
-    T.ok('with enough knowledge, the sheet is chosen', (x.sheets || []).length === 0 && (v.npcAbilities[va] || []).length === 1, (v.npcAbilities[va] || []).join(','));
+    // more seeking (or day 3) settles the sheet.
+    // REAL DRAFT (2026-11-14, on purpose; was exactly one more seek): the
+    // sheet now comes from the whole pool, and at this seed it carries an
+    // ability a neighbour would otherwise have taught them (pocket_sand), so
+    // one of the two teachings no longer counts as knowledge OUTSIDE the
+    // sheet (_knowsTooLittle). They keep asking until they know enough —
+    // bounded, and on the same day, so the 3-day timeout is not what settles it.
+    const seekDay = s.day;
+    let seeks = 1;
+    while ((x.sheets || []).length && seeks < 4) { Game.villagerSeekKnowledge(va); seeks++; }
+    T.ok('with enough knowledge, the sheet is chosen (by seeking, not by the day-3 timeout)', (x.sheets || []).length === 0 && (v.npcAbilities[va] || []).length === 1 && s.day === seekDay && seeks <= 4, seeks + ' seeks: ' + (v.npcAbilities[va] || []).join(','));
     // a sheet never waits forever: day 3 picks with what they know
     const vb = vids[6];
     freshVillager(Game, vb);
@@ -197,8 +213,16 @@ function freshVillager(Game, vid) {
     const dK = Game.buildDecide(va, offersK);
     const heldK = v.npcAbilities[va].slice();
     Game.gainTrackXP(va, 'craft', DATA.thresholds[0], 'test');
-    if (dK.keep) T.ok('full + weak offers: KEEP (nothing changes)', JSON.stringify(v.npcAbilities[va]) === JSON.stringify(heldK));
-    else T.ok('full + strong offer: REPLACE the weakest', v.npcAbilities[va].includes(dK.pick) && !v.npcAbilities[va].includes(dK.replace) && v.npcAbilities[va].length === 6);
+    // The sheet's decision is re-made at resolution (knowledge and the
+    // target build update first — see the GOD-PATH MERGE note below), so
+    // the branch is read from the swap the villager actually made, not
+    // from the pre-resolution dK. (2026-11-14: buildScore's can-a-villager-
+    // use-it term moved this fixture's resolution from keep to swap; dK
+    // predicted keep. Both branches still assert their full outcome.)
+    void dK;
+    const evK = K.teleEvents(Game, 'villager_level_up').filter(e => e.vid === va).slice(-1)[0] || {};
+    if (!evK.replaced) T.ok('full + weak offers: KEEP (nothing changes)', JSON.stringify(v.npcAbilities[va]) === JSON.stringify(heldK));
+    else T.ok('full + strong offer: REPLACE the weakest', v.npcAbilities[va].includes(evK.pick) && !v.npcAbilities[va].includes(evK.replaced) && heldK.includes(evK.replaced) && v.npcAbilities[va].length === 6, JSON.stringify({ pick: evK.pick, replaced: evK.replaced }));
     // force the other branch: six junk utility abilities vs a known, fitting offer
     const vb = vids[8];
     freshVillager(Game, vb);

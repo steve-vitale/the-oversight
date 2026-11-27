@@ -339,7 +339,7 @@ async function main() {
       // Hooks: the module self-wires into the engine.
       assert(Game.tbEnd !== undefined, 'seed ' + seed + ': tbEnd wrap installed');
       // Runtime smoke: safe calls return sane values.
-      assert(Array.isArray(Game.apPersonas()) && Game.apPersonas().length === 8, 'seed ' + seed + ': 8 personas');
+      assert(Array.isArray(Game.apPersonas()) && Game.apPersonas().length === 12, 'seed ' + seed + ': 12 personas'); // 8 -> 12 in 2bc17d793
       assert(Game.apEligible() === true, 'seed ' + seed + ': apEligible true post-System wave2');
       assert(Game.apEncounterEligible() === true, 'seed ' + seed + ': apEncounterEligible true off safe tile');
       assert(typeof Game.apFavor() === 'number', 'seed ' + seed + ': apFavor numeric');

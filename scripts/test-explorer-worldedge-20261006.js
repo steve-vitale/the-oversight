@@ -45,27 +45,32 @@ function ok(name, cond, note) {
   const ex = Game.edgeExit(Game.state.scholar.mx, Game.state.scholar.my);
   ok('standing on the world-border rim', ex && ex.dx === -1 && ex.dir === 'west', JSON.stringify(ex));
 
-  // 1. travelTo must not throw on out-of-bounds coords
-  let threw = null, res = 'unset';
-  try { res = Game.travelTo(-1, 3); } catch (e) { threw = e; }
-  ok('travelTo(-1,3) does not throw', !threw, threw && threw.message);
-  ok('travelTo(-1,3) returns null (no target)', res === null, JSON.stringify(res));
-  threw = null; res = 'unset';
-  try { res = Game.travelTo(7, 3); } catch (e) { threw = e; }
-  ok('travelTo(7,3) does not throw', !threw, threw && threw.message);
-  ok('travelTo(7,3) returns null (no target)', res === null, JSON.stringify(res));
-  ok('player still on the border node', Game.map.px === 0 && Game.map.py === 3);
-
-  // 2. tryNodeExit at the world edge: honest, once, not silent
+  // DESIGN CHANGE (5ddd06a84, tackle-map 2026-10-28): the old world-end
+  // refusal is gone; past the 9x9 home board the world keeps going. The
+  // edge stays honest: the first crossing says so once per game and names
+  // the way home, and travel brings you back.
+  // 1. crossing the old edge is a real move onto generated ground
   said.length = 0;
   const r1 = Game.tryNodeExit(-1, 0);
-  ok('tryNodeExit off the world returns null', r1 === null, JSON.stringify(r1));
-  ok('world-edge bump says the world ends here', said.some(t => /known world ends|no path/i.test(t)), said.slice(0, 3).join(' | ').slice(0, 120));
-  said.length = 0;
-  Game.tryNodeExit(-1, 0);
-  ok('world-edge message does not repeat (no hold-to-walk spam)', said.length === 0, said.slice(0, 2).join(' | ').slice(0, 120));
+  ok('stepping off the old edge crosses west', !!(r1 && r1.moved && r1.dir === 'west') && Game.map.px === -1 && Game.map.py === 3, JSON.stringify(r1) + ` at ${Game.map.px},${Game.map.py}`);
+  ok('the first crossing says the world keeps going', said.some(t => /world keeps going past the old edge/.test(t)), said.slice(0, 3).join(' | ').slice(0, 120));
 
-  // 3. sanity: a real in-bounds travel target still works
+  // 2. the way home still works, and the message never repeats
+  let threw = null;
+  try { Game.travelTo(0, 3); } catch (e) { threw = e; }
+  ok('travel back home does not throw', !threw, threw && threw.message);
+  ok('back on the home board', Game.map.px === 0 && Game.map.py === 3, `at ${Game.map.px},${Game.map.py}`);
+  said.length = 0;
+  Game.state.scholar.mx = 0; Game.state.scholar.my = 4;
+  Game.tryNodeExit(-1, 0);
+  ok('the edge message does not repeat (no hold-to-walk spam)', !said.some(t => /world keeps going/.test(t)), said.slice(0, 2).join(' | ').slice(0, 120));
+  Game.travelTo(0, 3);
+
+  // 3. far targets are still refused, and in-bounds travel still works
+  let res = 'unset'; threw = null;
+  try { res = Game.travelTo(7, 3); } catch (e) { threw = e; }
+  ok('travelTo(7,3) does not throw', !threw, threw && threw.message);
+  ok('travelTo(7,3) returns null (not adjacent)', res === null, JSON.stringify(res));
   const t = Game.travelTargets().find(tt => tt.x === 1 && tt.y === 3);
   ok('in-bounds target exists', !!t);
   said.length = 0;

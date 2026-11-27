@@ -59,7 +59,10 @@ function setup(day) {
     while (!fired && guard++ < 400) { ap.lastPackageDay = -999; s.day++; fired = G.apCarePackage(); }
     ok(fired, `seed ${seed}: care package fired at favor 60`);
     const giftIdx = (s.inventory || []).findIndex(i => i.itemId && !i.name === false);
-    const gifts = (s.inventory || []).filter(i => i.itemId && (G.data.items || []).some(d => d.id === i.itemId && d.origin === 'alien'));
+    // The gift pool is apWackyGift's: origin 'alien' plus the reward-economy
+    // extraItems for the earned tier (43498d1b9, 2026-10-19).
+    const extras = new Set(Object.values(((G.data.rewardEconomy || {}).extraItems) || {}).flat());
+    const gifts = (s.inventory || []).filter(i => i.itemId && (G.data.items || []).some(d => d.id === i.itemId && (d.origin === 'alien' || extras.has(d.id))));
     ok(gifts.length > 0, `seed ${seed}: alien gift in inventory`);
     for (const g of gifts) {
       ok(typeof g.name === 'string' && g.name.length > 0, `seed ${seed}: gift ${g.itemId} has a name`);

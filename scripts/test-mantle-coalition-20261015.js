@@ -29,7 +29,11 @@ const K = require('./godpath/lib'), T = K.reporter('mantle-coalition');
   T.ok('same person cannot supply the missing tenth allied blade', !G.titanMusterReady('herald'));
   G.state.scholar.inventory = [{ name: 'Prepared meals', units: 20, kcalEach: 1000, foodKind: 'plant', foodState: 'cooked', edible: true, safe: true, spoilDay: 9999 }];
   G.titanDawnTick();
-  T.ok('upkeep feeds nine allied bodies, not a duplicate bearer', G.playerPackKcal() === 11000);
+  // DESIGN CHANGE ON PURPOSE (Steve 2026-11-20, "Armies need to supply
+  // themselves"): the camp feeds itself; the pack is untouched. The count is
+  // still the claim: nine people in camp, never a duplicate bearer.
+  const lcM = (m.lastCamp || {});
+  T.ok('the camp counts nine allied bodies, not a duplicate bearer, and leaves the pack alone', lcM.blades === 9 && G.playerPackKcal() === 20000, JSON.stringify(lcM) + ' pack=' + G.playerPackKcal());
   G.state.scholar.insideHaven = false;
   G.startCombat('bulldozer'); G.titanInjectAllies('herald');
   const allies = G.tbfight.fighters.filter(f => f.kind === 'ally');

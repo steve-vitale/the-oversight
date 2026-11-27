@@ -106,8 +106,22 @@ const T = K.reporter('test-god-verbs-wired-20261015');
     T.ok('the verb fires through useAbility', use('turn_the_pain') === true);
     const e = ev('turn_the_pain', 'player').slice(-1)[0];
     T.ok('the monster takes the whole pool back, uncapped (>= the pool)', h0 - m.hp >= pool && e && (e.data || e).dealt === h0 - m.hp, `${h0 - m.hp} vs pool ${pool}`);
+    // WORTH IT (2026-11-17): painMult 3 — the pool comes back three times over.
+    T.ok('WORTH IT: the blow is three times the pool (painMult 3)', (e.data || e).pool === pool * 3, `${(e.data || e).pool} vs pool ${pool}`);
     T.ok('it cost 150 kcal of food', k0 - s.kcal === 150, k0 - s.kcal);
     T.ok('once per fight: a second Turn the Pain is refused', use('turn_the_pain') === false);
+    {
+      const PL = GV.godPlay('one_person_army'), keep = PL.painMult;
+      PL.painMult = 1;
+      const rc = arena({ px: 3, py: 4, mx: 4, my: 4 });
+      s.fightDamageTaken = 0;
+      hit('p', 30, 'claws', rc.m.key);
+      const pc = GV.painPool(rc.f, rc.p);
+      use('turn_the_pain');
+      const ec = ev('turn_the_pain', 'player').slice(-1)[0];
+      PL.painMult = keep;
+      T.ok('FAILING CONTROL: painMult 1 gives back the pool once', (ec.data || ec).pool === pc, `${(ec.data || ec).pool} vs ${pc}`);
+    }
     // PARTY: allies see you bleed
     const r2 = arena({ px: 3, py: 4, mx: 6, my: 6, a: { x: 3, y: 5 } });
     hit('p', 60, 'claws', r2.m.key);
@@ -138,8 +152,12 @@ const T = K.reporter('test-god-verbs-wired-20261015');
     ascendPlayer('undying_ward');
     const { f, m, p, A } = arena({ px: 3, py: 3, mx: 4, my: 4, a: { x: 5, y: 5, hp: 30 } });
     const k0 = s.kcal, pHp = p.hp;
+    const mW = m.hp;
     hit(A.key, 20, 'claws', m.key);
     T.ok('a big hit on an ally lands on the Ward instead', A.hp === 30 && p.hp === pHp - 20, `${A.hp} / ${p.hp}`);
+    // WORTH IT (2026-11-17): reflect 0.5 — half the blow goes back into the striker.
+    // the reflected half is the Ward's own blow (tbDamage applies its strike modifiers)
+    T.ok('WORTH IT: half the carried blow goes back into the monster (reflect 0.5)', mW - m.hp >= 10, mW - m.hp);
     T.ok('each redirect costs 60 kcal', k0 - s.kcal === 60, k0 - s.kcal);
     p.hp = 5; s.health = 5;
     hit(A.key, 80, 'claws', m.key);
@@ -148,6 +166,15 @@ const T = K.reporter('test-god-verbs-wired-20261015');
     T.ok('three strains: the Ward collapses (loses a whole turn)', (p.stunned || 0) >= 1 && p.stunFull === 1);
     hit(A.key, 20, 'claws', m.key);
     T.ok('after the collapse the ally takes their own wounds', A.hp === 10, A.hp);
+    {
+      const PW = GV.godPlay('undying_ward').passive, keep = PW.reflect;
+      PW.reflect = 0;
+      const rw = arena({ px: 3, py: 3, mx: 4, my: 4, a: { x: 5, y: 5, hp: 30 } });
+      const mw0 = rw.m.hp;
+      hit(rw.A.key, 20, 'claws', rw.m.key);
+      PW.reflect = keep;
+      T.ok('FAILING CONTROL: reflect 0, the Ward carries the wound and the monster is untouched', rw.m.hp === mw0 && rw.A.hp === 30, `${mw0 - rw.m.hp}`);
+    }
     // weakness: the priority target, slow self-heal
     const r2 = arena({ px: 6, py: 6, mx: 4, my: 4, a: { x: 4, y: 5, hp: 30 } });
     const aim = S.combat.nearestEnemy(r2.f.fighters, r2.m);
@@ -219,9 +246,29 @@ const T = K.reporter('test-god-verbs-wired-20261015');
     T.ok('the echo hits x2', r.A._nextStrikes && r.A._nextStrikes.mult === 2);
     hit(r.B.key, 999, 'claws', r.m.key);
     T.ok('once per fight: the second fallen ally stays down', !r.B.alive);
+    // DESIGN CHANGE ON PURPOSE (Steve 2026-11-17: "those abilities have to
+    // actually be worth it"): rounds 0 = the echo stays until the fight ends
+    // (was: fades after 3 rounds).
     r.f.round += 3;
     quiet(() => Game.tbRoundWrap(r.f));
-    T.ok('after 3 rounds the echo fades for good', !r.A.alive && !r.A._echo);
+    T.ok('three rounds on, the echo is still fighting (rounds 0: until the fight ends)', r.A.alive && !!r.A._echo);
+    r.f.round += 20;
+    quiet(() => Game.tbRoundWrap(r.f));
+    T.ok('...twenty rounds on, still standing', r.A.alive && !!r.A._echo);
+    const _ech = r.A;
+    quiet(() => { try { Game.tbEnd('won'); } catch (e) { console.error('tbEnd', e); } });
+    T.ok('when the fight ends the echo fades for good', !_ech.alive && !_ech._echo);
+    {
+      const PE = GV.godPlay('shepherd_of_the_dead').passive, keep = PE.rounds;
+      PE.rounds = 3;
+      const re = arena({ px: 2, py: 2, mx: 4, my: 4, a: { x: 4, y: 5, hp: 30 } });
+      s.kcal = 3000;
+      hit(re.A.key, 999, 'claws', re.m.key);
+      re.f.round += 3;
+      quiet(() => Game.tbRoundWrap(re.f));
+      PE.rounds = keep;
+      T.ok('FAILING CONTROL: rounds 3, the echo fades after three rounds', !re.A.alive && !re.A._echo);
+    }
     const fallen1 = (v.fallen || []).length;
     const r2 = arena({ px: 2, py: 2, mx: 4, my: 4, c: { x: 4, y: 5, hp: 30 } });
     hit(r2.C.key, 999, 'claws', r2.m.key);
@@ -267,7 +314,22 @@ const T = K.reporter('test-god-verbs-wired-20261015');
     T.ok('it cost 100 kcal', k0 - s.kcal === 100, k0 - s.kcal);
     T.ok('WEAKNESS: phasing is a retreat (moved away, hold broken)', (r.p.mx !== x0 || r.p.my !== y0) && !r.f.ksHold && Math.max(Math.abs(r.m.mx - r.p.mx), Math.abs(r.m.my - r.p.my)) > 1);
     hit('p', 60, 'claws', r.m.key);
-    T.ok('once per fight: the next big hit lands', r.p.hp === hp0 - 60, r.p.hp);
+    // DESIGN CHANGE ON PURPOSE (2026-11-17, "worth it"): perFight 0 = once a
+    // round, every round (was once per fight).
+    T.ok('once a round: the next big hit that same round lands', r.p.hp === hp0 - 60, r.p.hp);
+    r.p.hp = hp0; s.health = hp0;
+    r.f.round = (r.f.round || 1) + 1;
+    const k1 = s.kcal;
+    hit('p', 60, 'claws', r.m.key);
+    T.ok('WORTH IT: the next round it phases again, paid in food again', r.p.hp === hp0 && k1 - s.kcal === 100, `${r.p.hp} ${k1 - s.kcal}`);
+    {
+      const PB = GV.godPlay('the_between').passive, keep = PB.perFight;
+      PB.perFight = 1;
+      r.f.round += 1; s.kcal = 3000;
+      hit('p', 60, 'claws', r.m.key);
+      PB.perFight = keep;
+      T.ok('FAILING CONTROL: perFight 1 (two phases already spent) lets it land', r.p.hp === hp0 - 60, r.p.hp);
+    }
     const r2 = arena({ px: 6, py: 6, mx: 4, my: 4, a: { x: 4, y: 5 } });
     const aim = S.combat.nearestEnemy(r2.f.fighters, r2.m);
     T.ok('PARTY: the Between draws the fire (aimed at first)', aim && aim.f === r2.p);
@@ -376,6 +438,19 @@ const T = K.reporter('test-god-verbs-wired-20261015');
     T.ok('the player rises out of someone else\'s ash (no clause held)', ok === true && s.health >= 1 && !Game.hasAbility('phoenix_clause'));
     T.ok('a villager burned for it', Game.phoenixLivingVillagers().length === live0 - 1);
     T.ok('it cost 500 kcal', s.kcal === 2500, s.kcal);
+    // WORTH IT (2026-11-17): riseHpFrac 1 — the god comes up whole.
+    const mhP = (Game.maxHealth ? Game.maxHealth() : 100) || 100;
+    T.ok('WORTH IT: the god rises whole (full HP), not at 1 HP', s.health === mhP, `${s.health}/${mhP}`);
+    {
+      const PX = GV.godPlay('unkillable').passive, keep = PX.riseHpFrac;
+      PX.riseHpFrac = 0;
+      Game.state.phoenixLink = null; Game.tbfight = null;
+      s.kcal = 3000; s.health = 0;
+      const ok2 = quiet(() => Game.maybeCheatDeath('test'));
+      PX.riseHpFrac = keep;
+      T.ok('FAILING CONTROL: riseHpFrac 0 rises at 1 HP (the old Phoenix)', ok2 === true && s.health === 1, `${ok2} ${s.health}`);
+      s.health = 100;
+    }
     Game.state.phoenixLink = null;
     s.kcal = 520; s.health = 0;
     s.kcal = 300;
@@ -391,7 +466,8 @@ const T = K.reporter('test-god-verbs-wired-20261015');
     r.f.fighters.push(fi); r.f.order.push(fi.key);
     const lv = Game.phoenixLivingVillagers().length;
     hit(fi.key, 999, 'claws', r.m.key);
-    T.ok('a villager Unkillable crawls out of the ash (alive at 1 HP, out of the fight)', fi.alive && fi.hp === 1 && fi.fled && (v.roster || []).includes(bearer));
+    // DESIGN CHANGE ON PURPOSE (2026-11-17, "worth it"): the god rises whole (riseHpFrac 1), was 1 HP.
+    T.ok('a villager Unkillable crawls out of the ash (alive and whole, out of the fight)', fi.alive && fi.hp === fi.maxHp && fi.fled && (v.roster || []).includes(bearer), `hp ${fi.hp}/${fi.maxHp}`);
     T.ok('...and someone else burned', Game.phoenixLivingVillagers().length === lv - 1);
     Game.state.phoenixLink = null;
   }

@@ -23,6 +23,18 @@ const ok = (name, cond, detail) => {
   else { fail++; console.log('  FAIL: ' + name + (detail ? ' — ' + detail : '')); }
 };
 
+// PARTY DPS IS NOT THE MECHANIC (2026-11-15): since the villager-agency
+// survival floor (2026-11-14) a helper's fight tag is personality again, so
+// helpers no longer turn 'cautious' and leave an unknown monster in round 1.
+// The whole party now stays and swings; with four of them the monster can die
+// before the signature is exercised (the proof then crashed on a null
+// fighter). The monster is made too big to kill by attrition so every
+// counterplay below still runs against the real mechanic, villagers included.
+function toughen(Game) {
+  for (const f of (Game.tbfight ? Game.tbfight.fighters : [])) {
+    if (f.kind === 'monster') { f.hp = f.maxHp = 99999; }
+  }
+}
 function endTurn(Game) {
   if (!Game.tbfight || Game.tbfight.over) return;
   if (!Game.tbIsPlayerTurn()) return;
@@ -79,7 +91,7 @@ function waitForClause(Game, said, n) {
     { itemId: 'torch', name: 'Pitch torch', units: 1 },
     { itemId: 'gravel', name: 'Handful of gravel', units: 3 },
   ];
-  Game.startCombat('terms_of_service');
+  Game.startCombat('terms_of_service'); toughen(Game);
   let m = monsterOf(Game);
   let rounds = 0;
 

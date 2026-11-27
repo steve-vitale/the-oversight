@@ -48,13 +48,14 @@ async function runOne(seed) {
   ok('three mourning variants per level', pools.every(p => p.every(lv => lv.length === 3)),
     JSON.stringify(pools.map(p => p.map(lv => lv.length))));
   const flat = pools.flat(2);
-  ok('no raw {mname} left in pools', flat.every(l => !String(l).includes('{mname}')));
+  // Muse r231 keeps templates stable until selection so dedupe spans deaths.
+  ok('mourning pools defer name substitution until the real fill', flat.some(l => String(l).includes('{mname}')));
   ok('{habitI} survives for t2fill', flat.some(l => String(l).includes('{habitI}')));
   // the name made it in somewhere (or a 'them' fallback when name is null)
   const evName = (() => { try { const ev = Game.t2LatelyEvent(vids[0]); return ev && ev.name; } catch (e) { return null; } })();
   // compare against ev.name (firstRef, the knowledge-gated name the game uses),
   // not displayName — they legitimately differ
-  const named = evName ? flat.some(l => String(l).includes(evName)) : true;
+  const named = evName ? pools[0].flat().some(l => Game.t2fill(String(l), Game.vpOf(vids[0]), vids[0]).includes(evName)) : true;
   ok('dead person named in variants', named, `evName=${evName}`);
   // the three originals still present (regression: tone preserved)
   const joined = flat.join('\n');

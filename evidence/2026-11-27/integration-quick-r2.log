@@ -1,0 +1,199 @@
+check.js: 422 scripts, 8 parallel (quick)
+..........................................F............................F...................F..........................................................F....F.....................F..............................................................................F......F.F...F.F..............FF...............F......................................................................................................................
+
+  FAIL scripts/godpath/test-contest-win-credit.js (exit 1, 0.8s)
+      ok   real noncombat contest entry contains the player
+        ok   actual noncombat moot reaches a real victory
+        ok   a real victory adds exactly one win rather than phase plus terminal
+        ok   real noncombat contest entry contains the player
+        ok   the low-trust catalog Moot really loses its deterministic judgment
+        ok   a failed truthful climax does not mint win credit
+        ok   real noncombat contest entry contains the player
+        ok   other winning rhetoric keeps one terminal victory
+        ok   real noncombat contest entry contains the player
+      Error: Missing public choice Tell the truth
+          at pick (C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\oversight-audit\scripts\godpath\test-contest-win-credit.js:6:135)
+          at C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\oversight-audit\scripts\godpath\test-contest-win-credit.js:10:17
+
+  FAIL scripts/godpath/test-feast-healing-use.js (exit 1, 1.5s)
+        ok   caregiver reserves dinner instead of spending its low food balance
+        ok   clamped bonus records only the five HP that actually landed
+        ok   visible full treatment price equals its actual 140 kcal charge
+        ok   the final actual treatment notice reports the whole unchanged bill
+        ok   combat credit adds no diagnostic clock reads beyond its existing save
+        ok   landed healing belongs to the actual bearer
+        ok   real Continue preserves the landed healing receipt and personal credit
+        FAIL actual companion damage preserves Muse first-blow feast ownership
+        FAIL a later actual bearer hit cannot steal or repeat companion credit
+      
+      feast-healing-use: 19 passed, 2 failed, 0 todo (phase 0)
+      failing: actual companion damage preserves Muse first-blow feast ownership | a later actual bearer hit cannot steal or repeat companion credit
+
+  FAIL scripts/godpath/test-garden-cultivation.js (exit 1, 1.8s)
+        ok   a named standing caretaker can be appointed through real orders
+        ok   standing care consumes one actual daily assignment and tends the crop
+        ok   an incapacitated caretaker does not promise working garden care
+        ok   an active water-run companion is unavailable for standing garden work
+        ok   garden-only powers do not duplicate garden controls in the ability bar
+        ok   three paid NPC uses deepen their own ability at the same six-XP threshold
+        ok   the matching player casts deepen the player at that same threshold
+        ok   the real controller prepares allowed ground and returns to the hall
+        FAIL the controller reserves its caretaker rather than promising an absent person
+      
+      Garden cultivation: 38 passed, 1 failed, 0 todo (phase 0)
+      failing: the controller reserves its caretaker rather than promising an absent person
+
+  FAIL scripts/godpath/test-measurement-proof-update.js (exit 1, 0.6s)
+          at Object.validate (C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\oversight-audit\scripts\balance-proof-update.js:8:76)
+          at Object.<anonymous> (C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\oversight-audit\scripts\godpath\test-measurement-proof-update.js:4:40)
+          at Module._compile (node:internal/modules/cjs/loader:1761:14)
+          at Object..js (node:internal/modules/cjs/loader:1893:10)
+          at Module.load (node:internal/modules/cjs/loader:1481:32)
+          at Module._load (node:internal/modules/cjs/loader:1300:12)
+          at TracingChannel.traceSync (node:diagnostics_channel:328:14)
+          at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)
+          at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+          at node:internal/main/run_main_module:33:47
+      
+      Node.js v24.13.0
+
+  FAIL scripts/godpath/test-measurement-workflow.js (exit 1, 0.7s)
+      ok   metric IDs are unique and every contract declares units, direction and tolerance
+        ok   sampling and confirmation settings remain valid
+        ok   retained real panel matches its proof digest
+        FAIL retained neutrality proof covers the current Game/controller/harness inputs
+        ok   proof declares every collector and contract input rather than silently omitting one
+        ok   collector and contract have a current proof (see SIMULATING.md: Maintaining measurement)
+        ok   every retained real observation emits exactly the contracted metrics, with explicit unknowns
+        ok   all retained policy cohorts have passing sampled observer neutrality and stable sources
+        ok   retained NPC proof has eligible actor/day evidence and a reproducible class denominator
+      
+      measurement-workflow: 8 passed, 1 failed, 0 todo (phase 0)
+      failing: retained neutrality proof covers the current Game/controller/harness inputs
+
+  FAIL scripts/godpath/test-phone-frame-proof.js (exit 1, 0.7s)
+      ok   both actual target phone sizes are retained
+        FAIL every retained browser input matches current source — index.html,src/js/app.js,src/js/conversation.js,src/js/game.js
+        ok   all current boot inputs are covered
+        ok   receipt identity declares portable text normalization
+        ok   retained receipt hash 736
+        FAIL current phone evidence is required; follow MOBILE-PLAYTEST.md — Phone receipt source is stale or missing: index.html
+      
+      Phone frame proof: 4 passed, 2 failed, 0 todo (phase 0)
+      failing: every retained browser input matches current source | current phone evidence is required; follow MOBILE-PLAYTEST.md
+
+  FAIL scripts/test-ability-evolution.js (exit 1, 0.1s)
+          at Module._load (node:internal/modules/cjs/loader:1300:12) {
+        status: 1,
+        signal: null,
+        output: [
+          null,
+          <Buffer >,
+          <Buffer 27 67 72 65 70 27 20 69 73 20 6e 6f 74 20 72 65 63 6f 67 6e 69 7a 65 64 20 61 73 20 61 6e 20 69 6e 74 65 72 6e 61 6c 20 6f 72 20 65 78 74 65 72 6e 61 ... 45 more bytes>
+        ],
+        pid: 29340,
+        stdout: <Buffer >,
+        stderr: <Buffer 27 67 72 65 70 27 20 69 73 20 6e 6f 74 20 72 65 63 6f 67 6e 69 7a 65 64 20 61 73 20 61 6e 20 69 6e 74 65 72 6e 61 6c 20 6f 72 20 65 78 74 65 72 6e 61 ... 45 more bytes>
+      }
+
+  FAIL scripts/test-contest-prize-evolution-20261011.js (exit 1, 0.2s)
+          at Module._load (node:internal/modules/cjs/loader:1300:12) {
+        status: 1,
+        signal: null,
+        output: [
+          null,
+          <Buffer >,
+          <Buffer 27 67 72 65 70 27 20 69 73 20 6e 6f 74 20 72 65 63 6f 67 6e 69 7a 65 64 20 61 73 20 61 6e 20 69 6e 74 65 72 6e 61 6c 20 6f 72 20 65 78 74 65 72 6e 61 ... 45 more bytes>
+        ],
+        pid: 24532,
+        stdout: <Buffer >,
+        stderr: <Buffer 27 67 72 65 70 27 20 69 73 20 6e 6f 74 20 72 65 63 6f 67 6e 69 7a 65 64 20 61 73 20 61 6e 20 69 6e 74 65 72 6e 61 6c 20 6f 72 20 65 78 74 65 72 6e 61 ... 45 more bytes>
+      }
+
+  FAIL scripts/test-evolution-needles.js (exit 1, 0.1s)
+          at Module._load (node:internal/modules/cjs/loader:1300:12) {
+        status: 1,
+        signal: null,
+        output: [
+          null,
+          <Buffer >,
+          <Buffer 27 67 72 65 70 27 20 69 73 20 6e 6f 74 20 72 65 63 6f 67 6e 69 7a 65 64 20 61 73 20 61 6e 20 69 6e 74 65 72 6e 61 6c 20 6f 72 20 65 78 74 65 72 6e 61 ... 45 more bytes>
+        ],
+        pid: 5792,
+        stdout: <Buffer >,
+        stderr: <Buffer 27 67 72 65 70 27 20 69 73 20 6e 6f 74 20 72 65 63 6f 67 6e 69 7a 65 64 20 61 73 20 61 6e 20 69 6e 74 65 72 6e 61 6c 20 6f 72 20 65 78 74 65 72 6e 61 ... 45 more bytes>
+      }
+
+  FAIL scripts/test-feast-ritual-proof.js (exit 1, 0.2s)
+           39, 103, 114, 101, 112,  39,  32, 105, 115,  32, 110, 111,
+          116,  32, 114, 101,  99, 111, 103, 110, 105, 122, 101, 100,
+           32,  97, 115,  32,  97, 110,  32, 105, 110, 116, 101, 114,
+          110,  97, 108,  32, 111, 114,  32, 101, 120, 116, 101, 114,
+          110,  97, 108,  32,  99, 111, 109, 109,  97, 110, 100,  44,
+           13,  10, 111, 112, 101, 114,  97,  98, 108, 101,  32, 112,
+          114, 111, 103, 114,  97, 109,  32, 111, 114,  32,  98,  97,
+          116,  99, 104,  32, 102, 105, 108, 101,  46,  13,  10
+        ]
+      }
+      
+      Node.js v24.13.0
+
+  FAIL scripts/test-foodpower-20261014.js (exit 1, 0.2s)
+          at Module._load (node:internal/modules/cjs/loader:1300:12) {
+        status: 1,
+        signal: null,
+        output: [
+          null,
+          <Buffer >,
+          <Buffer 27 67 72 65 70 27 20 69 73 20 6e 6f 74 20 72 65 63 6f 67 6e 69 7a 65 64 20 61 73 20 61 6e 20 69 6e 74 65 72 6e 61 6c 20 6f 72 20 65 78 74 65 72 6e 61 ... 45 more bytes>
+        ],
+        pid: 41524,
+        stdout: <Buffer >,
+        stderr: <Buffer 27 67 72 65 70 27 20 69 73 20 6e 6f 74 20 72 65 63 6f 67 6e 69 7a 65 64 20 61 73 20 61 6e 20 69 6e 74 65 72 6e 61 6c 20 6f 72 20 65 78 74 65 72 6e 61 ... 45 more bytes>
+      }
+
+  FAIL scripts/test-table-ascension-20261013.js (exit 1, 0.1s)
+           39, 103, 114, 101, 112,  39,  32, 105, 115,  32, 110, 111,
+          116,  32, 114, 101,  99, 111, 103, 110, 105, 122, 101, 100,
+           32,  97, 115,  32,  97, 110,  32, 105, 110, 116, 101, 114,
+          110,  97, 108,  32, 111, 114,  32, 101, 120, 116, 101, 114,
+          110,  97, 108,  32,  99, 111, 109, 109,  97, 110, 100,  44,
+           13,  10, 111, 112, 101, 114,  97,  98, 108, 101,  32, 112,
+          114, 111, 103, 114,  97, 109,  32, 111, 114,  32,  98,  97,
+          116,  99, 104,  32, 102, 105, 108, 101,  46,  13,  10
+        ]
+      }
+      
+      Node.js v24.13.0
+
+  FAIL scripts/test-table-trial-fire-20261012.js (exit 1, 0.1s)
+           39, 103, 114, 101, 112,  39,  32, 105, 115,  32, 110, 111,
+          116,  32, 114, 101,  99, 111, 103, 110, 105, 122, 101, 100,
+           32,  97, 115,  32,  97, 110,  32, 105, 110, 116, 101, 114,
+          110,  97, 108,  32, 111, 114,  32, 101, 120, 116, 101, 114,
+          110,  97, 108,  32,  99, 111, 109, 109,  97, 110, 100,  44,
+           13,  10, 111, 112, 101, 114,  97,  98, 108, 101,  32, 112,
+          114, 111, 103, 114,  97, 109,  32, 111, 114,  32,  98,  97,
+          116,  99, 104,  32, 102, 105, 108, 101,  46,  13,  10
+        ]
+      }
+      
+      Node.js v24.13.0
+
+  FAIL scripts/test-util-synergy-gift-20261010.js (exit 1, 0.1s)
+           39, 103, 114, 101, 112,  39,  32, 105, 115,  32, 110, 111,
+          116,  32, 114, 101,  99, 111, 103, 110, 105, 122, 101, 100,
+           32,  97, 115,  32,  97, 110,  32, 105, 110, 116, 101, 114,
+          110,  97, 108,  32, 111, 114,  32, 101, 120, 116, 101, 114,
+          110,  97, 108,  32,  99, 111, 109, 109,  97, 110, 100,  44,
+           13,  10, 111, 112, 101, 114,  97,  98, 108, 101,  32, 112,
+          114, 111, 103, 114,  97, 109,  32, 111, 114,  32,  98,  97,
+          116,  99, 104,  32, 102, 105, 108, 101,  46,  13,  10
+        ]
+      }
+      
+      Node.js v24.13.0
+
+  slowest: scripts/godpath/test-living-garden-deed-attainment.js 68s, scripts/godpath/test-one-person-army-deed-attainment.js 46s
+
+check.js: 408 passed, 14 failed in 94s

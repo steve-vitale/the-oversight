@@ -50,6 +50,10 @@
 //   - _cxGossip(how, pid, contestName) -> seeds contest-outcome gossip so the village talks about wins/deaths (Steve 2026-10-08)
 //   - _contestWatchBeat(contest, pname) -> [setup, turn, ending] contest-specific watch beats (Steve 2026-10-06)
 //   - _cxCoaching(contest)
+//   - _contestPlayableRaw(contest) -> the authored phase builder for a contest id/category (what contestPlayable was before 2026-11-14)
+//   - _cxMeterize(contest, phases) -> phases on a meter: choices carry do.meter + stated stakes, the climax is next 'METER_JUDGE', gated options come from challengeOptions; numbers in src/data/challenge-options.json (meters)
+//   - _cxPlayerLean(contest) -> the player's own god contest lean (max of the godverbs *LeanFor for the bearer)
+//   - _cxArenaLean(ac) -> arena form of the player lean: the gate's beast starts hurt by lean% (said aloud)
 //   - _cxPhaseSay(text)
 //   - _contestTithe(contest) -> phases (knowledge-gated measure)
 //   - _contestSiege(contest) -> phases
@@ -801,6 +805,11 @@
       let best = null, bestN = 0;
       for (const ck in ap) { if (ap[ck] > bestN) { bestN = ap[ck]; best = parseInt(ck, 10); } }
       if (best == null || best < 0 || best >= p.choices.length) return p;
+      // STILL WINNABLE (2026-11-14, contests on meters): never ban the only
+      // judged (or winning) line of a phase. The dossier takes your favorite
+      // move, not the contest's only door.
+      const isDoor = (c) => !!c && !c.locked && (c.next === 'WIN' || c.next === 'METER_JUDGE' || c.next === 'MOOT_JUDGE' || c.next === 'MAW_JUDGE');
+      if (isDoor(p.choices[best]) && p.choices.filter(isDoor).length < 2) return p;
       const np = Object.assign({}, p, { choices: p.choices.slice() });
       const removed = np.choices.splice(best, 1)[0];
       banned++;
@@ -1326,7 +1335,13 @@
       do: Object.assign({ note: c.note }, c.do || {}),
       next: c.end === 'won' ? 'WIN' : (c.end === 'lost' ? 'LOSE' : 'MIXED'),
     }));
-    return [{ beat: 'showDeclare', text: beat.setup, choices }];
+    // BUILD-GATED (plan Phase 4): the one helper may add an option the
+    // holder's build opens. Appended last; authored choices stay as they are.
+    let list = choices;
+    try {
+      if (who === 'player' && typeof this.challengeApply === 'function') list = this.challengeApply({ kind: 'show', id: show.id, max: 1 }, choices).choices;
+    } catch (e) { console.warn('[show] challenge options: ' + (e && e.message)); }
+    return [{ beat: 'showDeclare', text: beat.setup, choices: list }];
   };
 
   // SHOW WATCH PHASES (audit-shows 2026-10-09): a villager was pulled — the
@@ -2473,6 +2488,10 @@
     const pc = this.state.pendingContest;
     if (!pc) return;
     this.state.pendingContest = null;
+    // An unanswered choice beat yields the modal: the show is unavoidable.
+    // The beat goes back on its queue and reopens at a later dawn.
+    try { if (typeof this.challengeYield === 'function') this.challengeYield(); }
+    catch (e) { console.warn('[contest] beat yield: ' + (e && e.message)); }
 
     const base = this.contestPool().find(c => c.id === pc.contestId);
     if (!base) return;
@@ -2583,7 +2602,94 @@
   //
   // contestChoose(idx): apply the choice at current phase, advance.
 
+  // CONTESTS ON METERS (plan Phase 4, 2026-11-14; Steve: "contests are to be
+  // played, not as RNG." / "control must change the board, not the numbers").
+  // contestPlayable = the authored builder + _cxMeterize: the played phases
+  // stop being WIN/LOSE menu lines and move a meter judged at the climax
+  // (the Moot/Maw pattern), and the holder's build opens extra options
+  // through the one helper, challengeOptions (src/js/challengeOptions.js).
+  // Numbers live in src/data/challenge-options.json.
   G.contestPlayable = function(contest) {
+    const phases = this._contestPlayableRaw(contest);
+    try { return this._cxMeterize(contest, phases); }
+    catch (e) { console.warn('[contest] meterize ' + (contest && contest.id) + ': ' + (e && e.message)); return phases; }
+  };
+
+  // The player's own god leans on their own contests (the same numbers the
+  // off-screen engine gives an ascended villager: godverbs.js *LeanFor).
+  G._cxPlayerLean = function(contest) {
+    let lean = 0;
+    for (const fn of ['gardenFeastLeanFor', 'voicePerformanceLeanFor', 'unkillableEnduranceLeanFor', 'allSeeingStrategyLeanFor', 'marketSponsorLeanFor', 'opaBloodLeanFor', 'betweenChaseLeanFor']) {
+      try { if (typeof this[fn] === 'function') lean = Math.max(lean, this[fn](this.villagerId, contest) || 0); }
+      catch (e) { console.warn('[contest] player lean ' + fn + ': ' + (e && e.message)); }
+    }
+    return lean;
+  };
+
+  G._cxMeterize = function(contest, phases) {
+    if (!phases || !phases.length || typeof this.challengeApply !== 'function') return phases;
+    const spec = ((this.challengeData().meters || {})[contest.id]) || null;
+    const isMoot = phases[0]._mootBase !== undefined;
+    const isMaw = phases[0]._mawDist !== undefined;
+    const lean = this._cxPlayerLean(contest);
+    if (!spec && !isMoot && !isMaw) return phases; // arenas and the unconverted keep their authored lines
+    const hot = contest.risk === 'high' || contest.risk === 'extreme';
+    const dmgScale = (hot ? 1.5 : 1) * (contest.variant === 'hardened' ? 1.25 : 1);
+    const meter = spec ? { label: spec.label, key: 'meter' } : (isMoot ? { label: 'Standing', key: 'sway' } : { label: 'Lead', key: 'mawDist' });
+    const judge = spec ? 'METER_JUDGE' : (isMoot ? 'MOOT_JUDGE' : 'MAW_JUDGE');
+    let lastIdx = phases.length - 1;
+    while (lastIdx > 0 && phases[lastIdx].unreachable) lastIdx--;
+    // "If you don't know, it doesn't show." A first-timer sees the meter and
+    // the demand, and every choice in its authored words only: how far each
+    // one moves the meter (and what it costs) is learned by playing it, or by
+    // watching or studying someone else's run (contestLearn: any level 1+).
+    // Your own build's options always state their stake: you know your powers.
+    const knowsMoves = this.contestKnowledge(contest.id).level >= 1;
+    let base = 0, baseWhy = [];
+    const out = phases.map((ph, i) => {
+      if (!ph || ph.unreachable || !ph.choices) return ph;
+      const ctx = { kind: 'contest', id: contest.id, cat: contest.cat, phase: i, meter, dmgScale, judge, prize: true, max: 1 };
+      const choices = ph.choices.map((c, j) => {
+        const nc = Object.assign({}, c, { do: Object.assign({}, c.do || {}) });
+        const e = spec && spec.phases[i] && spec.phases[i][j];
+        if (!e) return nc;
+        if (e.cost) Object.assign(nc.do, e.cost);
+        if (e.fold) { nc.fold = true; return nc; }
+        nc.do.meter = e.m || 0;
+        if (nc.next === 'WIN' || (nc.next === 'LOSE' && e.judge)) { nc.next = 'METER_JUDGE'; nc.do.prize = true; }
+        if (knowsMoves) nc.sub = [nc.sub, this.challengeStake(nc.do, ctx)].filter(Boolean).join(' · ');
+        else nc.unread = true; // stake not stated: not yet known to this holder
+        return nc;
+      });
+      const fwd = choices.find(c => typeof c.next === 'number');
+      ctx.next = i === lastIdx ? judge : (fwd ? fwd.next : judge);
+      const ap = this.challengeApply(ctx, choices);
+      if (i === 0) { base = ap.base || 0; baseWhy = ap.baseWhy || []; }
+      return Object.assign({}, ph, { choices: ap.choices });
+    });
+    const p0 = out[0];
+    let brought = baseWhy.slice();
+    if (spec) {
+      const leanPts = lean > 0 ? Math.max(1, Math.round(lean / 9)) : 0;
+      if (leanPts) brought.push('your godhood (+' + leanPts + ')');
+      const demand = (spec.demand || 6) + (contest.variant === 'hardened' ? 1 : 0);
+      p0._meter = { id: spec.id, label: spec.label, demand, base: (spec.start || 0) + base + leanPts };
+      p0.text = (p0.text || '') + `\n\n📺 ${spec.label}: ${p0._meter.base} of ${demand} needed. Every choice moves it. The last one is judged on it.`
+        + (knowsMoves ? '' : ` You have never seen this one played: nobody tells you how far each choice goes.`);
+    } else if (isMoot) {
+      const leanPts = lean > 0 ? Math.max(1, Math.round(lean / 4)) : 0;
+      if (leanPts) brought.push('your godhood (+' + leanPts + ')');
+      p0._mootBase = (p0._mootBase || 0) + base + leanPts;
+    } else if (isMaw) {
+      const head = (base > 0 ? 1 : (base < 0 ? -1 : 0)) + (lean > 0 ? 1 : 0);
+      if (lean > 0) brought.push('your godhood (+1 length)');
+      p0._mawDist = Math.max(1, (p0._mawDist || 3) + head);
+    }
+    if (brought.length) p0.text = (p0.text || '') + `\n\n📺 What you bring: ${brought.join(', ')}.`;
+    return out;
+  };
+
+  G._contestPlayableRaw = function(contest) {
     const id = contest.id;
     if (id === 'pit') return this._contestPit(contest);
     if (id === 'gauntlet') return this._contestGauntlet(contest);
@@ -4394,6 +4500,10 @@
   G.contestChoose = function(idx) {
     const ac = this.state.activeContest;
     if (!ac || ac.phase === 'done') return null;
+    // CHOICE BEATS (plan Phase 4, 2026-11-14): crises and data-driven events
+    // ride this modal as kind 'beat'; they resolve in challengeOptions.js
+    // and never touch the contest prize, ledger or death paths.
+    if (ac.kind === 'beat') return this.challengeBeatChoose(idx);
     // ARENA RE-ENTRY (break-it contest 2026-10-09): while the modal is
     // suspended for a real tactical fight, choice input is dead — a
     // double-tap race (or any re-entrant call) used to re-run the arena
@@ -4406,6 +4516,16 @@
     const phase = phases[ac.phaseIdx || 0];
     if (!phase || !phase.choices || !phase.choices[idx]) return null;
     const choice = phase.choices[idx];
+    // BUILD-GATED (challengeOptions): an option you know of but cannot yet
+    // take is refused aloud. No phase advance, no cost. Same honesty as reqKcal.
+    if (choice.locked) {
+      this.sysSay(`📺 Not yet. That one needs ${choice.need}.`);
+      return { blocked: true, log: ['locked: ' + choice.need] };
+    }
+    // GEAR-GATED: the piece that opened this option names itself.
+    if (choice.gear && choice.gear.length && this.challengeRevealGear) {
+      try { this.challengeRevealGear(choice.gear, 'contest:' + (ac.contestId || ac.id || '?')); } catch (e) { console.warn('[contest] gear reveal', e); }
+    }
     // ADAPTATION (Steve 2026-10-11): the dossier watches. Record which
     // choice was taken at each phase — winning lines get studied.
     try { ac._approach = ac._approach || {}; ac._approach[ac.phaseIdx || 0] = idx; } catch (e) {}
@@ -4419,6 +4539,12 @@
     if (phase._mawDist !== undefined && ac.mawDist === undefined) {
       ac.mawDist = phase._mawDist;
     }
+    // METER (2026-11-14): the contest's own meter starts where the build
+    // puts it (head starts are said aloud in the first phase text).
+    if (phase._meter && !ac.meter) {
+      ac.meter = { id: phase._meter.id, label: phase._meter.label, demand: phase._meter.demand, score: phase._meter.base || 0 };
+    }
+    if (choice.gated) ac._gatedTaken = (ac._gatedTaken || 0) + 1;
     const s = this.state.scholar;
     const log = [];
 
@@ -4485,6 +4611,18 @@
     // Deterministic — the argument is the argument.
     if (typeof d.sway === 'number') {
       ac.standing = (ac.standing || 0) + d.sway;
+    }
+    // METER MOVE (2026-11-14): deterministic, like the sway. An effort you
+    // cannot fuel only half lands: bodies and powers run on food.
+    if (typeof d.meter === 'number' && ac.meter) {
+      let mv = d.meter;
+      if (mv > 1 && typeof d.kcal === 'number' && d.kcal < 0 && (s.kcal || 0) < -d.kcal) {
+        mv = Math.floor(mv / 2);
+        this.sysSay('📺 You are running on empty. It only half works.');
+        log.push('unfuelled: half the gain');
+      }
+      ac.meter.score += mv;
+      log.push(`${ac.meter.label} ${mv >= 0 ? '+' : ''}${mv}`);
     }
     // MAW PURSUIT (Steve 2026-10-08): the thing gains or loses ground.
     // Distance 0 = caught. Not a roll — you stopped too many times.
@@ -4745,6 +4883,18 @@
     }
     // MAW JUDGMENT (Steve 2026-10-08): if you're still ahead of it when the
     // light comes, you walk out. The cost was the body, not the dice.
+    // METER JUDGMENT (2026-11-14): the played contests are scored the same
+    // way: what you built against what the contest demands. No menu line wins.
+    if (next === 'METER_JUDGE') {
+      const mt = ac.meter || { label: 'Meter', score: 0, demand: 1 };
+      this.sysSay(`📺 ${mt.label}: ${mt.score} of ${mt.demand}. The System tallies it where everyone can see.`);
+      if (mt.score >= mt.demand) {
+        this.sysSay('📺 Enough. The crowd knows it before the System says it.');
+        return this._contestEnd(ac, 'won', d.prize);
+      }
+      this.sysSay('📺 Not enough. The crowd knows it before the System says it.');
+      return this._contestEnd(ac, 'lost', false);
+    }
     if (next === 'MAW_JUDGE') {
       if ((ac.mawDist || 0) > 0) {
         this.sysSay(`📺 You break into the light. Behind you, the tunnel exhales — disappointed, patient, already waiting for the next one.`);
@@ -4756,6 +4906,11 @@
     const np = phases[next];
     if (!np) return this._contestEnd(ac, 'lost', false);
     this.sysSay('📺 ───');
+    // The meter is on the screen at every beat: the player reads the board.
+    if (ac.meter && !np._meterSaid) {
+      np._meterSaid = true;
+      np.text = (np.text || '') + `\n\n📺 ${ac.meter.label}: ${ac.meter.score} of ${ac.meter.demand} needed.`;
+    }
     const rendered = this._contestRenderPhase(ac, np, next);
     this._cxStorePhase(ac, next, rendered);
     this._cxPhaseSay(rendered.text);
@@ -4822,6 +4977,7 @@
     log.push(`arena: ${beasts.length} wave(s)`);
     try {
       this.startCombat(beasts[0]);
+      this._cxArenaLean(ac);
     } catch (e) {
       // startCombat throws loudly on unknown ids — fail loudly, unsuspend.
       this.state.arenaContest = null;
@@ -4830,6 +4986,27 @@
       return this._contestEnd(ac, 'lost', false);
     }
     return { arena: true, log };
+  };
+
+  // PLAYER GOD LEAN IN THE ARENA (plan Phase 4, 2026-11-14): the off-screen
+  // engine steadies an ascended villager in blood contests; the player's own
+  // arena fight got nothing. The lean lands on the board, not on a roll: the
+  // beast that comes through the gate has seen the tapes and starts hurt by
+  // the lean (percent of its health). Said aloud, once per wave.
+  G._cxArenaLean = function(ac) {
+    try {
+      const contest = this._cxScaledContest(ac);
+      const lean = contest ? this._cxPlayerLean(contest) : 0;
+      if (!(lean > 0) || !this.tbfight || this.tbfight.over) return 0;
+      let cut = 0;
+      for (const f of (this.tbfight.fighters || [])) {
+        if (!f || f.kind !== 'monster' || !(f.hp > 1)) continue;
+        const take = Math.min(f.hp - 1, Math.round((f.maxHp || f.hp) * Math.min(40, lean) / 100));
+        f.hp -= take; cut += take;
+      }
+      if (cut > 0) this.sysSay(`📺 It has seen your tapes. It comes through the gate already flinching. (the beast starts ${cut} health down: your godhood)`);
+      return cut;
+    } catch (e) { console.warn('[contest] arena lean: ' + (e && e.message)); return 0; }
   };
 
   // tbEnd lands here (game.js hook). The fight was real; so is the outcome.
@@ -4845,7 +5022,7 @@
         this.sysSay(`📺 WAVE ${wn}. The gate opens again. What comes out has seen the corpses and learned nothing, which is worse.`);
         ac.arenaSuspended = true;
         this.state.arenaContest = arc;
-        try { this.startCombat(arc.waves[arc.waveIdx]); }
+        try { this.startCombat(arc.waves[arc.waveIdx]); this._cxArenaLean(ac); }
         catch (e) {
           this.state.arenaContest = null;
           ac.arenaSuspended = false;

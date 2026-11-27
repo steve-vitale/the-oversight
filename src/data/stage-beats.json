@@ -1,0 +1,230 @@
+{
+  "_comment": "STAGE BEATS (2026-11-15, Steve: 'Make sure each progression is more than just a banner, it's new objectives, gameplay, and monsters.'). Read by src/js/stageBeats.js. When Haven first reaches a stage, the System recasts the season: (1) MONSTERS: a cohort of existing monsters is featured for cohortDays (roaming spawns prefer cohort kinds the village has never faced, inside the unlocked wave pool only — never over-levelled); (2) OBJECTIVE: one cohort monster is cast as the stage's HEADLINER, placed near Haven with a deadline — kill it (bearer or any villager) for the reward; let the deadline pass and it turns toward Haven (it joins the raid pool); (3) GAMEPLAY: a stage choice at Haven, answered once, whose options change the board (roaming monsters for a while, a second headliner, the headliner's reward) and write the moral ledger the Table doors read. Nothing is a quest chain: each beat is one opportunity, optional, and earlier waves never leave. detect kinds: wake, wave (n), ladder (n = peak ladder stage), rank (rank), arc (n), tableSet (the Table can be sat: day floor met and the seat waiting). headliner.wave: 'top' = the newest unlocked wave, or a number (clamped to the unlocked wave). reward: kcal (a preserved crate into the pantry, if it fits), ledger {dim: n}. Option effects: roam (+/- roaming cap) for days, kcal (paid from the pantry; the option is refused if the pantry cannot pay), ledger {dim: n}, rewardMult (the headliner's reward), extraHeadliner (cast a second one), cohortDays (extend the featured cohort).",
+  "cohortDays": 14,
+  "cohortShare": 0.5,
+  "headlinerDays": 10,
+  "headlinerRing": [2, 4],
+  "maxRoamDelta": 3,
+  "stages": {
+    "wake": {
+      "title": "The First Broadcast",
+      "detect": { "kind": "wake" },
+      "cohort": ["nevermore", "nightcourt", "gallowdeer", "white_noise_heron", "glasswing", "bulldozer"],
+      "headliner": { "wave": "top", "prefer": ["gallowdeer", "bulldozer", "nightcourt"], "reward": { "kcal": 1500, "ledger": { "showmanship": 1 } } },
+      "line": "📺 \"WE'RE LIVE! Week one was the pilot, folks — now the cameras are ON. And every pilot needs a monster of the week!\"",
+      "choice": {
+        "prompt": "The cameras are on. What does Haven show them first?",
+        "options": [
+          { "id": "watchfire", "label": "🔥 Light a watch-fire", "desc": "Fewer things roam near Haven for a week. The audience calls it boring.", "effects": { "roam": -1, "days": 7, "ledger": { "protected": 1 } } },
+          { "id": "showtime", "label": "🎬 Give them a show", "desc": "One more thing roams for a week, and the headliner's prize doubles.", "effects": { "roam": 1, "days": 7, "rewardMult": 2, "ledger": { "showmanship": 1 } } }
+        ]
+      }
+    },
+    "arc2": {
+      "title": "The Show",
+      "detect": { "kind": "arc", "n": 2 },
+      "cohort": ["mirrormoth", "belltoad", "lockpick_raccoon", "hushwolf", "speedbump_turtle", "sunbasker", "ducks_in_a_row"],
+      "headliner": { "wave": "top", "prefer": ["heckler", "paparazzo", "hushwolf"], "reward": { "kcal": 1500, "ledger": { "showmanship": 1 } } },
+      "line": "📺 \"Strangers are tuning in! And strangers want a STORY — so here's a villain for this week's episode.\"",
+      "choice": {
+        "prompt": "Strangers are coming to watch. How does Haven meet them?",
+        "options": [
+          { "id": "opengate", "label": "🚪 Open the gate", "desc": "Strangers are welcome at the fire. More eyes, more teeth: one more thing roams for ten days.", "effects": { "roam": 1, "days": 10, "ledger": { "embrace": 1 } } },
+          { "id": "keepgate", "label": "🛡️ Keep the gate", "desc": "Haven keeps to itself. Fewer things roam near Haven for ten days.", "effects": { "roam": -1, "days": 10, "ledger": { "defiance": 1 } } }
+        ]
+      }
+    },
+    "wave2": {
+      "title": "The Audience Notes",
+      "detect": { "kind": "wave", "n": 2 },
+      "cohort": ["voice_mimic_radio", "mirror_stag", "review_drone", "bright_idea", "memory_projector", "warranty_caller", "understudy", "landlord", "heckler", "paparazzo", "union_rep", "moderator", "statickite"],
+      "headliner": { "wave": 2, "prefer": ["moderator", "mirror_stag", "understudy"], "reward": { "kcal": 2500, "ledger": { "might": 1 } } },
+      "line": "📺 \"The audience had NOTES. So we made you some new friends — and one of them is the star of the week.\"",
+      "choice": {
+        "prompt": "The new things in the woods were built to hunt people. What does Haven do?",
+        "options": [
+          { "id": "holdline", "label": "🪵 Hold the treeline", "desc": "Haven spends 1,500 kcal on watches and stakes: fewer things roam for ten days.", "effects": { "roam": -1, "days": 10, "kcal": 1500, "ledger": { "protected": 1 } } },
+          { "id": "hunters", "label": "🏹 Send out hunters", "desc": "A second headliner is cast, and the cohort stays out a week longer.", "effects": { "extraHeadliner": true, "cohortDays": 7, "ledger": { "might": 1 } } }
+        ]
+      }
+    },
+    "ladderVillage": {
+      "title": "Haven's Name",
+      "detect": { "kind": "ladder", "n": 1 },
+      "cohort": ["lockpick_raccoon", "hummice", "mirrormoth", "belltoad"],
+      "headliner": { "wave": 1, "prefer": ["lockpick_raccoon", "bulldozer", "hushwolf"], "reward": { "kcal": 1200, "ledger": { "protected": 1 } } },
+      "line": "📡 \"A village with a NAME! Something out there heard it too — and it's hungry for whatever has a name.\"",
+      "choice": {
+        "prompt": "Haven has a name now. Who gets to hear it?",
+        "options": [
+          { "id": "downriver", "label": "🛶 Send it downriver", "desc": "Share 1,000 kcal with whoever is on the road. The road remembers.", "effects": { "kcal": 1000, "ledger": { "foodShared": 1 } } },
+          { "id": "keepquiet", "label": "🤫 Keep it close", "desc": "Haven stays quiet. Fewer things roam near Haven for a week.", "effects": { "roam": -1, "days": 7, "ledger": { "defiance": 1 } } }
+        ]
+      }
+    },
+    "ladderRegional": {
+      "title": "The Fires Around You",
+      "detect": { "kind": "ladder", "n": 2 },
+      "cohort": ["memory_projector", "warranty_caller", "statickite", "giant_mosquito", "alien_tick"],
+      "headliner": { "wave": "top", "prefer": ["union_rep", "landlord", "statickite"], "reward": { "kcal": 2500, "ledger": { "unified": 1 } } },
+      "line": "📡 \"The fires around you repeat your name now. So does something else, out in the dark.\"",
+      "choice": {
+        "prompt": "Other fires repeat Haven's name. What do you send them?",
+        "options": [
+          { "id": "grain", "label": "🌾 Send grain", "desc": "2,000 kcal to the neighbors. They will remember who fed them.", "effects": { "kcal": 2000, "ledger": { "foodShared": 1, "unified": 1 } } },
+          { "id": "scouts", "label": "🧭 Send scouts", "desc": "Haven's scouts mark the threat: a second headliner is cast.", "effects": { "extraHeadliner": true, "ledger": { "brokerage": 1 } } }
+        ]
+      }
+    },
+    "arc3": {
+      "title": "Engines",
+      "detect": { "kind": "arc", "n": 3 },
+      "cohort": ["moderator", "understudy", "union_rep", "landlord", "review_drone"],
+      "headliner": { "wave": "top", "prefer": ["moderator", "understudy", "spool"], "reward": { "kcal": 3000, "ledger": { "might": 1 } } },
+      "line": "📺 \"Compounding capability! You know what compounds faster? The opposition.\"",
+      "choice": {
+        "prompt": "Haven's gifts resonate now. What does the village build them toward?",
+        "options": [
+          { "id": "drill", "label": "⚔️ Drill the fighters", "desc": "A second headliner is cast: practice on something real.", "effects": { "extraHeadliner": true, "ledger": { "might": 1 } } },
+          { "id": "trade", "label": "⚖️ Trade on the name", "desc": "Haven's reputation buys quiet: fewer things roam for ten days.", "effects": { "roam": -1, "days": 10, "ledger": { "brokerage": 1 } } }
+        ]
+      }
+    },
+    "ladderNational": {
+      "title": "The Galaxy Reckons",
+      "detect": { "kind": "ladder", "n": 3 },
+      "cohort": ["redactor", "gavel", "focus_group", "callback"],
+      "headliner": { "wave": "top", "prefer": ["gavel", "callback", "eulogy"], "reward": { "kcal": 3500, "ledger": { "unified": 1 } } },
+      "line": "📡 \"The galaxy has to reckon with Haven now. The galaxy sends its regards — with teeth.\"",
+      "choice": {
+        "prompt": "One last deed stands between Haven and the Galactic Seat. How does the village carry itself?",
+        "options": [
+          { "id": "tribute", "label": "🛡️ As protectors", "desc": "Haven spends 2,500 kcal guarding the road for everyone.", "effects": { "kcal": 2500, "ledger": { "protected": 1, "foodShared": 1 } } },
+          { "id": "feared", "label": "💀 As a power", "desc": "Haven lets the woods fill: one more roams for two weeks, and the headliner pays double.", "effects": { "roam": 1, "days": 14, "rewardMult": 2, "ledger": { "might": 1 } } }
+        ]
+      }
+    },
+    "wave3": {
+      "title": "The Final Draft",
+      "detect": { "kind": "wave", "n": 3 },
+      "cohort": ["redactor", "gavel", "focus_group", "spool", "chorus_line", "terms_of_service", "callback", "buffering", "ad_break"],
+      "headliner": { "wave": 3, "prefer": ["terms_of_service", "gavel", "ad_break"], "reward": { "kcal": 4000, "ledger": { "might": 1 } } },
+      "line": "📺 \"The Final Draft! And our first draft pick is already walking toward your fire.\"",
+      "choice": {
+        "prompt": "What came out of the treeline was never an animal. What does Haven do about the treeline?",
+        "options": [
+          { "id": "burn", "label": "🔥 Burn back the thicket", "desc": "2,000 kcal of work clearing the near woods: fewer things roam for two weeks.", "effects": { "roam": -1, "days": 14, "kcal": 2000, "ledger": { "protected": 1 } } },
+          { "id": "mark", "label": "🎯 Mark it and hunt it", "desc": "The headliner's prize doubles, and the cohort stays out a week longer.", "effects": { "rewardMult": 2, "cohortDays": 7, "ledger": { "might": 1 } } }
+        ]
+      }
+    },
+    "rankRegional": {
+      "title": "The Regional Dawn",
+      "detect": { "kind": "rank", "rank": "regional" },
+      "cohort": ["chorus_line", "buffering", "spool", "ad_break"],
+      "headliner": { "wave": "top", "prefer": ["chorus_line", "buffering", "redactor"], "reward": { "kcal": 4000, "ledger": { "unified": 1 } } },
+      "line": "📡 \"A REGION! And regions get regional threats — one of them is headed for your link roads.\"",
+      "choice": {
+        "prompt": "Haven speaks for a region now. Who keeps the link roads?",
+        "options": [
+          { "id": "patrol", "label": "🧭 Patrol the roads", "desc": "Haven spends 2,500 kcal on patrols: fewer things roam for two weeks.", "effects": { "roam": -1, "days": 14, "kcal": 2500, "ledger": { "protected": 1, "unified": 1 } } },
+          { "id": "letcome", "label": "🗡️ Let them come", "desc": "Haven waits behind its walls. A second headliner is cast for the region's hunters.", "effects": { "extraHeadliner": true, "ledger": { "defiance": 1 } } }
+        ]
+      }
+    },
+    "wave4": {
+      "title": "The Mirror Draft",
+      "detect": { "kind": "wave", "n": 4 },
+      "cohort": ["congregation", "strike", "influencer", "audit", "reunion", "suburb", "eulogy", "algorithm", "eater"],
+      "headliner": { "wave": 4, "prefer": ["eater", "influencer", "congregation"], "reward": { "kcal": 6000, "ledger": { "might": 1 } } },
+      "line": "📺 \"The Mirror Draft is made of YOU. And the headliner has your eyes.\"",
+      "choice": {
+        "prompt": "The new things wear Haven's shapes. How does the village meet them?",
+        "options": [
+          { "id": "council", "label": "⚔️ Call a war council", "desc": "A second headliner is cast: veterans are made, not born.", "effects": { "extraHeadliner": true, "ledger": { "might": 1 } } },
+          { "id": "close", "label": "🚪 Close the gates", "desc": "Haven spends 3,000 kcal on walls and watches: fewer things roam for two weeks.", "effects": { "roam": -1, "days": 14, "kcal": 3000, "ledger": { "protected": 1 } } }
+        ]
+      }
+    },
+    "arc4": {
+      "title": "The Road to the Table",
+      "detect": { "kind": "arc", "n": 4 },
+      "tableRoad": true,
+      "cohort": ["eater", "suburb", "reunion", "eulogy", "audit", "algorithm"],
+      "headliner": { "wave": "top", "prefer": ["reunion", "eulogy", "eater"], "reward": { "kcal": 6000, "ledger": { "protected": 1 } } },
+      "line": "◈ The System has started pricing Haven. Somewhere a table is being measured for chairs, and the audience wants to see what the village does with the time it has left.",
+      "choice": {
+        "prompt": "Whatever is coming will read what Haven did on the way. What does the village prepare?",
+        "options": [
+          { "id": "shield", "label": "🛡️ Shield the region", "desc": "Haven spends 3,000 kcal guarding everyone's roads.", "effects": { "kcal": 3000, "ledger": { "protected": 1, "foodShared": 1 } } },
+          { "id": "terror", "label": "💀 Make them fear Haven", "desc": "A second headliner is cast and the woods fill: one more roams for two weeks.", "effects": { "extraHeadliner": true, "roam": 1, "days": 14, "ledger": { "might": 1, "defiance": 1 } } },
+          { "id": "court", "label": "🎙️ Court the cameras", "desc": "The headliner's prize doubles; the audience will remember who put on the show.", "effects": { "rewardMult": 2, "ledger": { "showmanship": 2 } } }
+        ]
+      }
+    },
+    "rankNational": {
+      "title": "The Realm",
+      "detect": { "kind": "rank", "rank": "national" },
+      "cohort": ["reunion", "audit", "algorithm", "strike"],
+      "headliner": { "wave": "top", "prefer": ["audit", "algorithm", "strike"], "reward": { "kcal": 7000, "ledger": { "unified": 1 } } },
+      "line": "📡 \"A REALM! Every realm needs a dragon. We found you one.\"",
+      "choice": {
+        "prompt": "Haven leads a realm. What does the realm see of its champion?",
+        "options": [
+          { "id": "champion", "label": "🗡️ A champion", "desc": "A second headliner is cast for the realm's fighters.", "effects": { "extraHeadliner": true, "ledger": { "might": 1 } } },
+          { "id": "steward", "label": "🌾 A steward", "desc": "Haven spends 3,000 kcal feeding the realm's fires.", "effects": { "kcal": 3000, "ledger": { "foodShared": 1, "unified": 1 } } }
+        ]
+      }
+    },
+    "rankGlobal": {
+      "title": "The Watchers",
+      "detect": { "kind": "rank", "rank": "global" },
+      "cohort": ["influencer", "congregation", "eulogy", "suburb"],
+      "headliner": { "wave": "top", "prefer": ["spoiler", "influencer", "congregation"], "reward": { "kcal": 8000, "ledger": { "showmanship": 1 } } },
+      "line": "📡 \"THE WORLD IS WATCHING — and the world loves a monster. Here is the one everyone is talking about.\"",
+      "choice": {
+        "prompt": "The world feed wants Haven. What do the cameras catch?",
+        "options": [
+          { "id": "spectacle", "label": "🎬 A spectacle", "desc": "One more thing roams for two weeks, and the headliner pays double.", "effects": { "roam": 1, "days": 14, "rewardMult": 2, "ledger": { "showmanship": 2 } } },
+          { "id": "truth", "label": "📢 The truth", "desc": "Haven tells the world what the show is. The audience flinches; the woods quiet for ten days.", "effects": { "roam": -1, "days": 10, "ledger": { "exposed": 1 } } }
+        ]
+      }
+    },
+    "wave5": {
+      "title": "The Producers",
+      "detect": { "kind": "wave", "n": 5 },
+      "cohort": ["cancellation", "editor", "rerun", "spoiler", "timeslot", "network_note", "finale_crew", "finale_opening"],
+      "headliner": { "wave": 5, "prefer": ["rerun", "timeslot", "network_note"], "reward": { "kcal": 10000, "ledger": { "might": 1 } } },
+      "line": "📺 \"The narrative is fighting back. Meet the headliner of the season finale.\"",
+      "choice": {
+        "prompt": "The show itself is coming for Haven. What does the village do?",
+        "options": [
+          { "id": "offscript", "label": "🎭 Go off-script", "desc": "Haven refuses the story: fewer things roam for two weeks.", "effects": { "roam": -1, "days": 14, "ledger": { "defiance": 1 } } },
+          { "id": "finale", "label": "⚔️ Fight for the finale", "desc": "A second headliner is cast. Kill the Producers' talent and the network itself takes notice.", "effects": { "extraHeadliner": true, "ledger": { "might": 1 } } }
+        ]
+      }
+    },
+    "wave6": {
+      "title": "The Long Night",
+      "detect": { "kind": "wave", "n": 6 },
+      "cohort": ["network_tower", "network_limb"],
+      "headliner": { "wave": 6, "prefer": ["network_tower"], "reward": { "kcal": 15000, "ledger": { "defiance": 1 } } },
+      "line": "📺 \"You killed our TALENT. Fine. No more casting. The network is coming to the set in person.\"",
+      "choice": {
+        "prompt": "The broadcast has grown a body and it is walking toward Haven. What does the village do?",
+        "options": [
+          { "id": "dig", "label": "⛏️ Dig in", "desc": "Haven spends 5,000 kcal on walls: fewer things roam for two weeks.", "effects": { "roam": -1, "days": 14, "kcal": 5000, "ledger": { "protected": 1 } } },
+          { "id": "siege", "label": "🔥 Break the siege", "desc": "Haven goes hunting the masts: a second headliner is cast.", "effects": { "extraHeadliner": true, "ledger": { "defiance": 1 } } }
+        ]
+      }
+    },
+    "tableSet": {
+      "title": "Last Call",
+      "detect": { "kind": "tableSet" },
+      "tableRoad": true,
+      "cohort": [],
+      "headliner": { "wave": "top", "prefer": ["finale_opening", "rerun", "reunion"], "reward": { "kcal": 8000, "ledger": { "showmanship": 1 } } },
+      "line": "◈ The table is set, and the show wants one more episode before the finale. Sit when you are ready; the season is still running."
+    }
+  }
+}

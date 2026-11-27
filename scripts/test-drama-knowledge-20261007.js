@@ -56,7 +56,7 @@ global.fetch = (f) => Promise.resolve({
 // --- load production scripts ---
 ['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
  'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
- 'src/js/game.js', 'src/js/ledger.js', 'src/js/drama.js',
+ 'src/js/text.js', 'src/js/game.js', 'src/js/ledger.js', 'src/js/drama.js',
 ].forEach(f => eval(fs.readFileSync(path.join(ROOT, f), 'utf8')));
 const Game = globalThis.Scattering.Game;
 const Drama = globalThis.Scattering.Drama;

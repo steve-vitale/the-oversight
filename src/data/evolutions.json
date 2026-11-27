@@ -59,16 +59,37 @@
     {
      "op": "add",
      "target": "hunt.success",
-     "value": 0.15
+     "value": 0.1
+    }
+   ],
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe",
+      "targetHas": "bleed"
+     },
+     "do": [
+      {
+       "op": "status",
+       "id": "frozen",
+       "to": "target",
+       "unique": true,
+       "turns": 1,
+       "source": "you follow the blood"
+      }
+     ],
+     "say": "{name}: it is bleeding, and it cannot get away from you. Rooted."
     }
    ],
    "name": "Bloodline",
    "needle": {
     "metric": "hunt success rate",
-    "delta": "+15% hunt success",
+    "delta": "+10% hunt success; a strike on a bleeding foe roots it for a turn (was a flat +15% hunt success)",
     "scenario": "hunt"
    },
-   "verb": "Wounded prey cannot shake you: +15% hunt success as the blood tells you everything.",
+   "verb": "Wounded prey cannot shake you: +10% hunt success, and your strike on a bleeding foe roots it where it stands.",
    "lane": "human"
   },
   {
@@ -81,16 +102,31 @@
     {
      "op": "add",
      "target": "hunt.find_chance",
-     "value": 0.2
+     "value": 0.1
+    }
+   ],
+   "triggers": [
+    {
+     "on": "onDayTick",
+     "if": {
+      "chance": 0.2
+     },
+     "do": [
+      {
+       "op": "pantry",
+       "kcal": 250
+      }
+     ],
+     "say": "{name}: you woke knowing where they would cross. The pantry has fresh meat in it before breakfast. (+250 kcal)"
     }
    ],
    "name": "Herd Dream",
    "needle": {
-    "delta": "+1 hunt opportunity/day",
+    "delta": "+10% hunt find chance; 1 dawn in 5 stocks 250 kcal (was a flat +20% find chance)",
     "metric": "hunt kcal per day",
     "scenario": "hunt"
    },
-   "verb": "You sense herds before you see them \u2014 the hunt comes to you.",
+   "verb": "You sense herds before you see them: +10% to find game, and about one dawn in five the herd comes to you and the pantry gains 250 kcal.",
    "lane": "human"
   },
   {
@@ -175,16 +211,31 @@
     {
      "op": "multiply",
      "target": "hunt.meat_yield",
-     "value": 1.6
+     "value": 1.3
+    }
+   ],
+   "triggers": [
+    {
+     "on": "onKill",
+     "if": {
+      "targetKind": "foe"
+     },
+     "do": [
+      {
+       "op": "pantry",
+       "kcal": 120
+      }
+     ],
+     "say": "{name}: nothing you kill is left to rot. (+120 kcal to the pantry)"
     }
    ],
    "name": "Waste Not",
    "needle": {
-    "delta": "+60% butcher yield",
+    "delta": "+30% butchering yield; each combat kill stocks 120 kcal (was a flat +60% yield)",
     "metric": "kcal per carcass",
     "scenario": "food"
    },
-   "verb": "Butchering yields +60%: you use the whole animal.",
+   "verb": "You use the whole animal: butchering yields +30%, and every kill you make in a fight sends 120 kcal of salvage to the pantry.",
    "lane": "human"
   },
   {
@@ -197,16 +248,29 @@
     {
      "op": "multiply",
      "target": "trust.gain_mult",
-     "value": 1.5
+     "value": 1.25
+    }
+   ],
+   "triggers": [
+    {
+     "on": "onFeast",
+     "do": [
+      {
+       "op": "trust",
+       "amount": 1,
+       "to": "village"
+      }
+     ],
+     "say": "{name}: you sit where everyone can see who you are backing. The whole table warms to you. (+1 trust with everyone)"
     }
    ],
    "name": "Kingmaker",
    "needle": {
-    "delta": "+50% trust on endorsed actions",
+    "delta": "+25% trust gain; each feast gives +1 trust with everyone (was a flat +50% trust gain)",
     "metric": "trust gained per endorsement",
     "scenario": "social"
    },
-   "verb": "Your endorsement decides leadership challenges: +50% trust gain when backing someone.",
+   "verb": "Your endorsement decides things: +25% trust gained, and every feast you hold raises your trust with every villager by 1.",
    "lane": "human"
   },
   {
@@ -241,16 +305,30 @@
     {
      "op": "multiply",
      "target": "travel.cost_mult",
-     "value": 0.5
+     "value": 0.65
+    }
+   ],
+   "triggers": [
+    {
+     "on": "onMove",
+     "if": {
+      "oncePerTurn": true
+     },
+     "do": [
+      {
+       "op": "move",
+       "tiles": 1
+      }
+     ]
     }
    ],
    "name": "Path Lord",
    "needle": {
-    "delta": "-50% travel kcal cost",
+    "delta": "travel cost -35%; first step of every combat turn is free (was a flat -50% travel cost)",
     "metric": "kcal spent per expedition",
     "scenario": "travel"
    },
-   "verb": "Travel costs half: you walk the world like a road you built.",
+   "verb": "You walk the world like a road you built: travel costs 35% less, and in a fight your first step each turn is free.",
    "lane": "human"
   },
   {
@@ -329,16 +407,33 @@
     {
      "op": "multiply",
      "target": "luck.global",
-     "value": 1.2
+     "value": 1.1
+    }
+   ],
+   "triggers": [
+    {
+     "on": "onIncoming",
+     "if": {
+      "role": "self",
+      "selfHpBelow": 0.35,
+      "oncePerFight": true
+     },
+     "do": [
+      {
+       "op": "heal",
+       "amount": 20
+      }
+     ],
+     "say": "{name}: something older than you refuses. The old blood wakes. (+20 HP)"
     }
    ],
    "name": "Old Blood",
    "needle": {
-    "delta": "knack teachable to 1 villager",
+    "delta": "+10% luck; once a fight +20 HP when struck below 35% health (was a flat +20% luck)",
     "metric": "village capability (new knack holder)",
     "scenario": "social"
    },
-   "verb": "The knack deepens into ancestry: +20% luck as the old blood wakes.",
+   "verb": "The knack deepens into ancestry: +10% luck, and once a fight, when a blow comes at you below 35% health, the old blood wakes and gives back 20 HP.",
    "lane": "human-deep"
   },
   {
@@ -351,16 +446,36 @@
     {
      "op": "add",
      "target": "monster.detect_chance",
-     "value": 0.25
+     "value": 0.15
+    }
+   ],
+   "triggers": [
+    {
+     "on": "onIncoming",
+     "if": {
+      "role": "self",
+      "targetKind": "foe",
+      "oncePerFight": true
+     },
+     "do": [
+      {
+       "op": "status",
+       "id": "hesitate",
+       "to": "target",
+       "turns": 1,
+       "source": "you saw it coming"
+      }
+     ],
+     "say": "{name}: you saw this blow a breath early. {target} is left off-balance and loses its next attack."
     }
    ],
    "name": "Second Sight",
    "needle": {
-    "delta": "+25% danger detection",
+    "delta": "+15% detection; the first attacker each fight hesitates a round (was a flat +25% detection)",
     "metric": "ambushes detected early",
     "scenario": "stealth"
    },
-   "verb": "A second sense wakes: +25% early danger detection, always on.",
+   "verb": "A second sense wakes: +15% early danger detection, and the first foe to strike at you in each fight loses its next attack.",
    "lane": "human-deep"
   },
   {
@@ -373,16 +488,27 @@
     {
      "op": "multiply",
      "target": "forage.yield",
-     "value": 1.6
+     "value": 1.3
+    }
+   ],
+   "triggers": [
+    {
+     "on": "onDayTick",
+     "do": [
+      {
+       "op": "pantry",
+       "kcal": 150
+      }
+     ]
     }
    ],
    "name": "Green Sovereign",
    "needle": {
-    "delta": "+60% forage yield",
+    "delta": "+30% forage yield; +150 kcal to the pantry every dawn (was a flat +60% forage yield)",
     "metric": "forage kcal per sweep",
     "scenario": "forage"
    },
-   "verb": "The gift overgrows its bounds: +60% forage yield, plants lean toward you.",
+   "verb": "The gift overgrows its bounds: +30% forage yield, and every dawn the green around Haven leaves 150 kcal at the pantry door.",
    "lane": "alien"
   },
   {
@@ -395,16 +521,27 @@
     {
      "op": "multiply",
      "target": "food.eat_target_mult",
-     "value": 1.3
+     "value": 1.15
+    }
+   ],
+   "triggers": [
+    {
+     "on": "onEat",
+     "do": [
+      {
+       "op": "heal",
+       "amount": 6
+      }
+     ]
     }
    ],
    "name": "Hearth King",
    "needle": {
-    "delta": "+30% rest efficiency",
+    "delta": "+15% eat target; +6 HP per meal (was a flat +30% eat target)",
     "metric": "kcal recovered per rest",
     "scenario": "food"
    },
-   "verb": "Your camp becomes a hearth: food goes +30% further when you rest.",
+   "verb": "Your camp becomes a hearth: food goes +15% further, and every meal you eat knits 6 HP.",
    "lane": "alien"
   },
   {
@@ -416,15 +553,33 @@
    "flavor": "\"The chaos has a FAVORITE! It's YOU! The statisticians are furious!\"",
    "needle": {
     "metric": "favorable RNG outcomes per session",
-    "delta": "+20% luck on all rolls",
+    "delta": "+10% luck; a missed strike makes the target hesitate (was a flat +20% luck)",
     "scenario": "luck"
    },
-   "verb": "Randomness bends toward you: +20% luck on every roll the game makes.",
+   "verb": "Randomness bends toward you: +10% luck, and a strike of yours that deals nothing still costs its target its next attack.",
    "modifiers": [
     {
      "target": "luck.global",
      "op": "add",
-     "value": 0.2
+     "value": 0.1
+    }
+   ],
+   "triggers": [
+    {
+     "on": "onMiss",
+     "if": {
+      "targetKind": "foe"
+     },
+     "do": [
+      {
+       "op": "status",
+       "id": "hesitate",
+       "to": "target",
+       "turns": 1,
+       "source": "whatever that was"
+      }
+     ],
+     "say": "{name}: you miss so strangely that {target} flinches anyway and loses its next attack."
     }
    ],
    "flags": []
@@ -438,15 +593,32 @@
    "flavor": "\"It's COMPOSING! The nonsense is COMPOSING! Someone get this a RECORD DEAL!\"",
    "needle": {
     "metric": "synergies discovered per season",
-    "delta": "+50% synergy discovery rate",
+    "delta": "+25% drama resolution; 6 damage whenever you apply a status to a foe (was a flat +50% drama resolution)",
     "scenario": "synergy"
    },
-   "verb": "Strange gifts resonate: +50% synergy discovery when combining odd abilities.",
+   "verb": "Strange gifts resonate: +25% drama resolution, and every state you put on a foe (burning, blind, afraid, slowed, any of them) also deals 6.",
    "modifiers": [
     {
      "target": "drama.resolve_bonus",
      "op": "multiply",
-     "value": 1.5
+     "value": 1.25
+    }
+   ],
+   "triggers": [
+    {
+     "on": "onStatusApplied",
+     "if": {
+      "targetKind": "foe"
+     },
+     "do": [
+      {
+       "op": "damage",
+       "amount": 6,
+       "to": "target",
+       "label": "method in madness",
+       "quiet": true
+      }
+     ]
     }
    ],
    "flags": []
@@ -460,15 +632,43 @@
    "flavor": "\"THERE it is! The KILLING shape! We KNEW it was in there!\"",
    "needle": {
     "metric": "damage per round",
-    "delta": "+60% strike damage",
+    "delta": "+20% strike damage; a further x1.75 vs targets under 50% HP; +2 movement on each kill (was a flat +60%)",
     "scenario": "combat"
    },
-   "verb": "The gift becomes the hunt itself: +60% strike damage, and prey knows it.",
+   "verb": "The gift becomes the hunt itself: +20% strike damage, strikes on prey below half health land a further x1.75, and every kill hands you 2 steps back.",
    "modifiers": [
     {
-     "target": "combat.strike_damage",
      "op": "multiply",
-     "value": 1.6
+     "target": "combat.strike_damage",
+     "value": 1.2
+    }
+   ],
+   "triggers": [
+    {
+     "on": "onStrike",
+     "if": {
+      "targetHpBelow": 0.5,
+      "targetKind": "foe"
+     },
+     "do": [
+      {
+       "op": "mult",
+       "value": 1.75
+      }
+     ]
+    },
+    {
+     "on": "onKill",
+     "if": {
+      "targetKind": "foe"
+     },
+     "do": [
+      {
+       "op": "move",
+       "tiles": 2
+      }
+     ],
+     "say": "{name}: the kill carries you forward. (+2 steps)"
     }
    ],
    "flags": []
@@ -482,15 +682,33 @@
    "flavor": "\"It DODGES now! The gift DODGES! Teach it to do taxes next!\"",
    "needle": {
     "metric": "damage taken per fight",
-    "delta": "+25% dodge chance",
+    "delta": "+15% dodge; a dodged attacker hesitates 1 round and you gain 1 movement (was a flat +25%)",
     "scenario": "combat"
    },
-   "verb": "The gift learns evasion: +25% dodge chance, and it looks effortless.",
+   "verb": "The gift learns evasion: +15% dodge, and whatever you dodge loses its next attack while you gain a step.",
    "modifiers": [
     {
-     "target": "combat.dodge_chance",
      "op": "add",
-     "value": 0.25
+     "target": "combat.dodge_chance",
+     "value": 0.15
+    }
+   ],
+   "triggers": [
+    {
+     "on": "onDodge",
+     "do": [
+      {
+       "op": "status",
+       "id": "hesitate",
+       "to": "target",
+       "turns": 1,
+       "source": "swinging at where you were"
+      },
+      {
+       "op": "move",
+       "tiles": 1
+      }
+     ]
     }
    ],
    "flags": []
@@ -504,15 +722,33 @@
    "flavor": "\"The polls! THE POLLS! You're WINNING the polls! We don't even know what the polls ARE!\"",
    "needle": {
     "metric": "trust per social action",
-    "delta": "+60% trust gain",
+    "delta": "+30% trust gain; 10 damage to whatever hits an ally, once a turn (was a flat +60% trust gain)",
     "scenario": "social"
    },
-   "verb": "The gift becomes charisma itself: +60% trust from every social action.",
+   "verb": "The gift becomes charisma itself: +30% trust from every social action, and whatever wounds an ally beside you takes 10 back from you, once a turn.",
    "modifiers": [
     {
      "target": "trust.gain_mult",
      "op": "multiply",
-     "value": 1.6
+     "value": 1.3
+    }
+   ],
+   "triggers": [
+    {
+     "on": "onAllyHit",
+     "if": {
+      "role": "ally",
+      "oncePerTurn": true
+     },
+     "do": [
+      {
+       "op": "damage",
+       "amount": 10,
+       "to": "attacker",
+       "label": "beloved monster"
+      }
+     ],
+     "say": "{name}: it hurt someone who loves you. You answer."
     }
    ],
    "flags": []
@@ -526,15 +762,32 @@
    "flavor": "\"It's playing them like an INSTRUMENT! A beautiful, ratings-friendly INSTRUMENT!\"",
    "needle": {
     "metric": "deals won per negotiation",
-    "delta": "+35% social leverage",
+    "delta": "+20% intimidation; a foe you frighten is pushed 2 tiles (was a flat +35% intimidation)",
     "scenario": "social"
    },
-   "verb": "Social leverage becomes control: +35% intimidation, and crowds follow your lead.",
+   "verb": "Social leverage becomes control: +20% intimidation, and any foe you frighten is driven two tiles back from you.",
    "modifiers": [
     {
      "target": "social.intimidate",
      "op": "add",
-     "value": 0.35
+     "value": 0.2
+    }
+   ],
+   "triggers": [
+    {
+     "on": "onStatusApplied",
+     "if": {
+      "status": "fear",
+      "targetKind": "foe"
+     },
+     "do": [
+      {
+       "op": "push",
+       "to": "target",
+       "tiles": 2
+      }
+     ],
+     "say": "{name}: what you frighten backs away from you."
     }
    ],
    "flags": []
@@ -548,15 +801,33 @@
    "flavor": "\"Oh no. OH NO. The dark one is BLOOMING. Ratings are UP though!\"",
    "needle": {
     "metric": "damage per round + enemy morale",
-    "delta": "+80% strike damage, fear aura",
+    "delta": "+40% strike damage; 50% per strike to frighten the target for 2 rounds (was a flat +80%)",
     "scenario": "combat"
    },
-   "verb": "The dark gift ascends: +80% damage, and enemies feel dread before you strike.",
+   "verb": "The dark gift ascends: +40% damage, and half your strikes land dread first \u2014 the target is afraid for two rounds.",
    "modifiers": [
     {
-     "target": "combat.strike_damage",
      "op": "multiply",
-     "value": 1.8
+     "target": "combat.strike_damage",
+     "value": 1.4
+    }
+   ],
+   "triggers": [
+    {
+     "on": "onStrike",
+     "if": {
+      "targetKind": "foe",
+      "targetLacks": "fear",
+      "chance": 0.5
+     },
+     "do": [
+      {
+       "op": "status",
+       "id": "fear",
+       "to": "target",
+       "source": "dread"
+      }
+     ]
     }
    ],
    "flags": []
@@ -570,15 +841,31 @@
    "flavor": "\"The contract! It's writing its OWN contract! Legal is SCREAMING!\"",
    "needle": {
     "metric": "survivability (effective HP)",
-    "delta": "+50 max HP",
+    "delta": "+30 max HP; every strike pushes a size-1 target back a tile (was a flat +50 max HP)",
     "scenario": "combat"
    },
-   "verb": "The dark gift makes you vast: +50 max HP, and you feel every beat of it.",
+   "verb": "The dark gift makes you vast: +30 max HP, and your strikes shove anything your size or smaller back a tile.",
    "modifiers": [
     {
      "target": "health.max_add",
      "op": "add",
-     "value": 50
+     "value": 30
+    }
+   ],
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe"
+     },
+     "do": [
+      {
+       "op": "push",
+       "to": "target",
+       "tiles": 1
+      }
+     ]
     }
    ],
    "flags": []

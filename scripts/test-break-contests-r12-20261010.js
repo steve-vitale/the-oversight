@@ -61,7 +61,7 @@ Math.random = rng;
 // DOM-only: app.js, sprites.js, tile-scenes.js, move-anim.js, drama.js
 global.window = global; // equipment.js needs window at load; deleted after eval
 const LIST = ['engine/state.js', 'engine/modifiers.js', 'engine/calories.js', 'engine/day.js',
-  'engine/forage.js', 'engine/combat.js', 'game.js', 'encounters.js', 'conversation.js',
+  'engine/forage.js', 'engine/combat.js', 'text.js', 'game.js', 'encounters.js', 'conversation.js',
   'convo-mood.js', 'convoTopics.js', 'convo-wants.js', 'convo-dialogue.js', 'convo-beats.js',
   'convo-scene.js', 'examine.js', 'equipment.js', 'journal.js', 'party.js', 'party-formal.js',
   'truth.js', 'contests.js', 'broadcast.js', 'contestEngine.js', 'alienPlayers.js', 'storage.js',
@@ -285,6 +285,12 @@ sec('HONESTY H2 — eligibility: who can go, AND WHY (K2)');
   Game.state.scholar.health = 100;
   // healthy baseline: nothing off the board
   const vills2 = freshGame(20);
+  // The seeded roster now includes an elder over 72, who sits out contests
+  // by design ('too old'). Healthy here means of age: pin ages to 40.
+  for (const rid of (Game.state.village.roster || [])) {
+    const vp = Game.vpOf(rid);
+    if (vp && typeof vp.age === 'number' && vp.age > 72) vp.age = 40;
+  }
   const r4 = Game.contestEligible();
   ok('H2 healthy roster: ineligible list empty', (r4.ineligible || []).length === 0,
     `n=${(r4.ineligible || []).length}: ${JSON.stringify((r4.ineligible || []).map(o => o.reason))}`);

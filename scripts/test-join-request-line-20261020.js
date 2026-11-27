@@ -48,6 +48,12 @@ const INVITE_QS = [
   // Clear pending requests here so the probe measures only what its own
   // overheardDiscussion calls create. The six checks below are unchanged.
   Game.state.village.talkRequests = {};
+  // Prepared first-invitation opportunity. The updated controller can have
+  // already spoken all three invitations during the four-day setup; those
+  // are correctly skipped by the run no-repeat ledger. Preserve the played
+  // residents, but isolate this proof from their earlier dialogue history.
+  Game.convoRunLedger().splice(0);
+  for (const vid of residents) Game.convoGet(vid).saidLinesConvo = [];
   const beats = [];
   const origSay = Game.say;
   Game.say = function (m) { beats.push(String(m)); return origSay.call(this, m); };

@@ -121,7 +121,8 @@ async function main() {
 
   // --- lesser opens at Village with sentimentTaught and no feast ---
   resetLadderState(Game);
-  rigDeeds(Game, { w: [4, 4, 3, 0, 0], contests: 2, crises: 2, rank: 'regional', sentiment: true, surge: false });
+  // LESSER SEAT 2026-11-16 (design change on purpose): 2 wave-4 and 1 wave-5 kinds and 3 contests.
+  rigDeeds(Game, { w: [4, 4, 3, 2, 1], contests: 3, crises: 2, rank: 'regional', sentiment: true, surge: false });
   rigVillage(Game);
   let seat = Game.tableSeat();
   T.ok('lesser opens at Village peak with sentimentTaught and no feast', seat.seat === 'lesser', seat.seat);
@@ -168,7 +169,8 @@ async function main() {
   rigNational(Game);
   Game.progState().ladderCapstone = 'trade_charter';
   seat = Game.tableSeat();
-  T.ok('full refuses when contests are short (2 of 3)', seat.seat === 'lesser', seat.seat);
+  // contests 2 of 3 now fails the lesser seat too (2026-11-16): no seat at all.
+  T.ok('full refuses when contests are short (2 of 3)', seat.seat !== 'full' && seat.seat === 'none', seat.seat);
   // A full seat with everything met names nothing missing.
   resetLadderState(Game);
   rigDeeds(Game, { rank: 'national', sentiment: true, surge: false });
@@ -194,8 +196,8 @@ async function main() {
   seat = Game.tableSeat();
   const fullLine = Game.tableSeatLine(seat);
   T.ok('full seat line names the ladder', /Ladder — National Standing/.test(fullLine), fullLine);
-  const plain = Game.tableSeatLine({ seat: 'lesser', detail: { rank: 'regional', w1: 4, w2: 4, w3: 3, contestsN: 2, crisesN: 2 } });
-  T.ok('seat without ladder detail reads the old line byte-identical', plain === 'A lesser seat — regional standing, waves 1–3 faced (4/4/3), 2 contests survived, 2 crises weathered. The table does not rise. It prices.', plain);
+  const plain = Game.tableSeatLine({ seat: 'lesser', detail: { rank: 'regional', w1: 4, w2: 4, w3: 3, w4: 2, w5: 1, contestsN: 3, crisesN: 2 } });
+  T.ok('seat without ladder detail reads the old line byte-identical', plain === 'A lesser seat — regional standing, waves 1–5 faced (4/4/3/2/1), 3 contests survived, 2 crises weathered. The table does not rise. It prices.', plain);
 
   // --- tablePreview carries the ladder block (leg 3 renders it) ---
   resetLadderState(Game);

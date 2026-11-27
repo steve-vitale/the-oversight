@@ -152,7 +152,16 @@ function setPack(pid, kcal) {
   s2.probation.daysLeft = 1;
   Game.probationTick();
   ok('probation cleared on success', !s2.probation);
-  ok('still a member', s2.joinedVillage === home.id && s2.exiled === false);
+  // LOSS MODEL (432a4ef83, Steve 2026-11-15: "You can join a new village as
+  // a player and then that village is the new story."): a passed vote no
+  // longer leaves a far-record seat. adoptJoinedVillage makes the joined
+  // village state.village, so membership is now "this is home", not a
+  // joinedVillage pointer.
+  const adopted = Game.state.village || {};
+  ok('still a member: the joined village is now home (adopted)',
+    adopted.adoptedFrom && adopted.adoptedFrom.id === home.id && adopted.name === home.name &&
+    s2.joinedVillage == null && s2.exiled === false &&
+    !(Game.state.otherVillages || []).some(x => x && x.id === home.id));
 
   console.log('== 8. JOIN ARC: probation failed -> back on the road ==');
   const home2 = ovs[2] || ovs[0];

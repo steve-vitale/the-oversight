@@ -12,7 +12,7 @@ const ROOT = path.join(__dirname, '..');
 global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
 ['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
  'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
- 'src/js/game.js'].forEach(f => eval(fs.readFileSync(path.join(ROOT, f), 'utf8')));
+ 'src/js/text.js', 'src/js/game.js'].forEach(f => eval(fs.readFileSync(path.join(ROOT, f), 'utf8')));
 const Game = globalThis.Scattering.Game;
 
 const monsters = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/monsters.json'), 'utf8'));
@@ -66,9 +66,12 @@ Game.data = Game.data || {};
 Game.data.items = [1, 2, 3, 4].map(t => ({ id: `alien_t${t}`, origin: 'alien', lootTier: t }));
 const tierOf = (id) => Game.data.items.find(i => i.id === id).lootTier;
 const realUnlockedWave = Game.unlockedWave;
-// Force the chance roll to always pass.
+// Force the chance roll to always pass. 0.5, not 0: the wave>=2 loot
+// taper (Steve 2026-11-02, rollAlienLoot) moves the tier up on rolls below
+// 5-20% and down on the next 5%; 0.5 is a neutral roll for every wave.
+// The taper itself is checked separately below.
 const realRandom = Math.random;
-Math.random = () => 0;
+Math.random = () => 0.5;
 
 function roll(mdef, fighter, waveUnlock) {
   Game.unlockedWave = () => waveUnlock;
@@ -103,6 +106,13 @@ ok('moderator apex reaches tier 4',
 // Wave-2 veteran flag irrelevant (wave-2 uses data tier).
 ok('wave-2 data tier respected',
   roll({ wave: 2, loot: { chance: 1, tier: 2 } }, { veteranVariant: 'scarred' }, 2) <= 2);
+// Taper: a low roll pays one tier up (wave 2: < 5%), the next 5% one down.
+Math.random = () => 0;
+ok('wave-2 taper-up roll pays tier 4 from a tier-3 base',
+  roll({ wave: 2, loot: { chance: 1, tier: 3 } }, null, 2) === 4);
+Math.random = () => 0.07;
+ok('wave-2 taper-down roll pays tier 2 from a tier-3 base',
+  roll({ wave: 2, loot: { chance: 1, tier: 3 } }, null, 2) === 2);
 
 Math.random = realRandom;
 Game.unlockedWave = realUnlockedWave;

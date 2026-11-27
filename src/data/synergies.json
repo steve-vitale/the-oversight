@@ -424,15 +424,27 @@
       "cornered_rat"
     ],
     "minLevel": 1,
-    "modifiers": [
+    "modifiers": [],
+    "triggers": [
       {
-        "target": "combat.strike_damage",
-        "op": "multiply",
-        "value": 1.25
+        "on": "onHit",
+        "if": {
+          "role": "target",
+          "selfHpBelow": 0.5,
+          "oncePerTurn": true
+        },
+        "do": [
+          {
+            "op": "push",
+            "to": "attacker",
+            "tiles": 1
+          }
+        ],
+        "say": "{name}: cornered \u2014 it is thrown back a step."
       }
     ],
     "flags": [],
-    "flavor": "Backs to walls hit harder. Violence stays desperate, never clean.",
+    "flavor": "Backs to walls hit harder. Violence stays desperate, never clean. (Below half health, a blow that lands on you throws its dealer back a tile \u2014 once a turn.)",
     "discovery": "\"You let them SURROUND you ON PURPOSE?! That's not a plan! That's a LIFESTYLE! The safety counselors are concerned! The audience is THRILLED!\"",
     "discovery_method": {
       "type": "simultaneous",
@@ -569,13 +581,24 @@
       "intimidating_presence"
     ],
     "minLevel": 1,
-    "flavor": "Fight where they can see you. The crowd is a weapon too.",
+    "flavor": "Fight where they can see you. The crowd is a weapon too. (When you drop one, every other foe that saw it is afraid for two rounds.)",
     "discovery": "\"OHHH! You fight DIRTY and you look GOOD doing it! The audience is taking notes AND taking cover! FIGHT WHERE THEY CAN SEE YOU!\"",
-    "modifiers": [
+    "modifiers": [],
+    "triggers": [
       {
-        "op": "multiply",
-        "target": "combat.strike_damage",
-        "value": 1.3
+        "on": "onKill",
+        "if": {
+          "targetKind": "foe"
+        },
+        "do": [
+          {
+            "op": "status",
+            "id": "fear",
+            "to": "foes",
+            "unique": true,
+            "source": "what they just watched"
+          }
+        ]
       }
     ],
     "discovery_method": {
@@ -598,13 +621,25 @@
       "second_wind"
     ],
     "minLevel": 1,
-    "flavor": "Trade damage like currency. You can afford the exchange rate.",
+    "flavor": "Trade damage like currency. You can afford the exchange rate. (When a blow of 6 or more lands on you, half of it goes straight back \u2014 once a turn.)",
     "discovery": "\"You TAKE the hit to LAND the hit?! That's not strategy! That's... okay that's actually strategy! The medics are FURIOUS! KEEP TRADING!\"",
-    "modifiers": [
+    "modifiers": [],
+    "triggers": [
       {
-        "op": "multiply",
-        "target": "combat.strike_damage",
-        "value": 1.25
+        "on": "onHit",
+        "if": {
+          "role": "target",
+          "minAmount": 6,
+          "oncePerTurn": true
+        },
+        "do": [
+          {
+            "op": "damage",
+            "pct": 0.5,
+            "to": "attacker",
+            "label": "the debt, repaid"
+          }
+        ]
       }
     ],
     "discovery_method": {
@@ -654,13 +689,28 @@
       "brawler_instinct"
     ],
     "minLevel": 1,
-    "flavor": "Hold the surge. Spend it on the one hit that matters.",
+    "flavor": "Hold the surge. Spend it on the one hit that matters. (Every third strike lands for more than double and staggers what it hits.)",
     "discovery": "\"You SAVED it?! You banked the adrenaline like POCKET MONEY and spent it ALL on one punch! The economists are taking notes! SPEND BIG!\"",
-    "modifiers": [
+    "modifiers": [],
+    "triggers": [
       {
-        "op": "multiply",
-        "target": "combat.strike_damage",
-        "value": 1.4
+        "on": "onStrike",
+        "if": {
+          "every": 3
+        },
+        "do": [
+          {
+            "op": "mult",
+            "value": 2.2
+          },
+          {
+            "op": "status",
+            "id": "stun",
+            "to": "target",
+            "turns": 1,
+            "source": "the held surge"
+          }
+        ]
       }
     ],
     "discovery_method": {
@@ -1426,13 +1476,26 @@
       "scream_cheese"
     ],
     "minLevel": 1,
-    "flavor": "Noise is a weapon. You are the weapon.",
+    "flavor": "Noise is a weapon. You are the weapon. (Whatever your scream stuns is also blown a tile back.)",
     "discovery": "\"You chew LOUD and you SCREAM louder?! The monsters don't know whether to eat you or run! It's... it's a STRATEGY! A LOUD strategy!\"",
-    "modifiers": [
+    "modifiers": [],
+    "triggers": [
       {
-        "op": "multiply",
-        "target": "combat.strike_damage",
-        "value": 1.2
+        "on": "onStatusApplied",
+        "if": {
+          "status": [
+            "stun",
+            "stun_full"
+          ],
+          "targetKind": "foe"
+        },
+        "do": [
+          {
+            "op": "push",
+            "to": "target",
+            "tiles": 1
+          }
+        ]
       }
     ],
     "discovery_method": {
@@ -1454,13 +1517,25 @@
       "camp_cook"
     ],
     "minLevel": 1,
-    "flavor": "The fire obeys. The food remembers.",
+    "flavor": "The fire obeys. The food remembers. (Fire you set jumps to every foe standing beside the one that caught.)",
     "discovery": "\"You coax flame from NOTHING and then COOK with it?! The fire respects you! The food tastes the difference! The System wants your recipe!\"",
-    "modifiers": [
+    "modifiers": [],
+    "triggers": [
       {
-        "op": "multiply",
-        "target": "cook.kcal",
-        "value": 1.25
+        "on": "onStatusApplied",
+        "if": {
+          "status": "burn",
+          "targetKind": "foe"
+        },
+        "do": [
+          {
+            "op": "status",
+            "id": "burn",
+            "to": "foesNearTarget",
+            "unique": true,
+            "source": "spreading fire"
+          }
+        ]
       }
     ],
     "discovery_method": {
@@ -1510,13 +1585,25 @@
       "chitin_skin"
     ],
     "minLevel": 1,
-    "flavor": "The armor is not worn. It is grown.",
+    "flavor": "The armor is not worn. It is grown. (What your armor absorbs is dealt back to whatever swung.)",
     "discovery": "\"Your armor doesn't slow you AND it's part of your SKIN?! You're not wearing armor, you ARE armor! The System is reclassifying you as 'fortified'!\"",
-    "modifiers": [
+    "modifiers": [],
+    "triggers": [
       {
-        "op": "add",
-        "target": "armor.flat",
-        "value": 15
+        "on": "onBlocked",
+        "if": {
+          "minAmount": 3
+        },
+        "do": [
+          {
+            "op": "damage",
+            "pct": 1,
+            "to": "target",
+            "label": "living armor",
+            "quiet": true
+          }
+        ],
+        "say": "{name}: what the plates stop, they give back. ({n})"
       }
     ],
     "discovery_method": {
@@ -1581,17 +1668,34 @@
   {
     "id": "blood_rage",
     "name": "Blood Rage",
-    "flavor": "The rage finds the hammer. Every swing lands like the first one did \u2014 when you were angry.",
+    "flavor": "The rage finds the hammer. Every swing lands like the first one did \u2014 when you were angry. (A strike that lands for 25 or more knocks its target back a tile and leaves it bleeding.)",
     "requires": [
       "rage",
       "haymaker"
     ],
     "minLevel": 1,
-    "modifiers": [
+    "modifiers": [],
+    "triggers": [
       {
-        "op": "multiply",
-        "target": "combat.strike_damage",
-        "value": 1.2
+        "on": "onHit",
+        "if": {
+          "strike": true,
+          "minAmount": 25,
+          "targetKind": "foe"
+        },
+        "do": [
+          {
+            "op": "push",
+            "to": "target",
+            "tiles": 1
+          },
+          {
+            "op": "status",
+            "id": "bleed",
+            "to": "target",
+            "source": "the hammer blow"
+          }
+        ]
       }
     ],
     "discovery": "\"RAGE! And the HAMMER! TOGETHER?! The audience just felt that one through the SCREEN! When you are angry AND armed, the arithmetic of violence changes! BLOOD RAGE!\"",
@@ -1656,17 +1760,26 @@
   {
     "id": "blood_iron",
     "name": "Blood Iron",
-    "flavor": "The blade drinks what you spend. Blood price, blood edge.",
+    "flavor": "The blade drinks what you spend. Blood price, blood edge. (Each kill gives back 8 HP.)",
     "requires": [
       "blood_magic",
       "item:phase_blade"
     ],
     "minLevel": 1,
-    "modifiers": [
+    "modifiers": [],
+    "triggers": [
       {
-        "op": "multiply",
-        "target": "combat.strike_damage",
-        "value": 1.25
+        "on": "onKill",
+        "if": {
+          "targetKind": "foe"
+        },
+        "do": [
+          {
+            "op": "heal",
+            "amount": 8
+          }
+        ],
+        "say": "{name}: the blade drinks. (+8 HP)"
       }
     ],
     "discovery": "\"BLOOD MAGIC! And the PHASE BLADE! TOGETHER?! You pay in blood and the blade REMEMBERS the price! It cuts deeper for the debt! BLOOD IRON!\"",

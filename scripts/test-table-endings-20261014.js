@@ -116,6 +116,11 @@ const PATHS = ['feared', 'indispensable', 'beloved', 'witness', 'assimilated', '
 
   // ---------------------------------------------------------------- 3
   T.section('3. The scenario plays the build');
+  // PREPARED PRICE (2026-11-14): the Table now prices the run at the door
+  // (scripts/godpath/test-table-losable.js). This section pins the build
+  // option's own arithmetic (its stake and its gains), so the door is priced
+  // at +0 here: the numbers below are the path's and the option's alone.
+  Game.tablePrice = () => ({ open: 0, terms: [], line: 'prepared: priced at nothing' });
   const startAt = (b, p, moral) => {
     setBuild(b);
     pg.table = {}; pg.tableDone = true; Game.over = false; Game.won = false;
@@ -161,6 +166,17 @@ const PATHS = ['feared', 'indispensable', 'beloved', 'witness', 'assimilated', '
 
   // ---------------------------------------------------------------- 4
   T.section('4. Every path losable and winnable, for every fixture key');
+  // PREPARED PRICE (2026-11-14): every door now closes on a bar set one over
+  // the best unaided walk, so a run priced at +0 with none of the door's
+  // reads cannot win it, with or without a class or a god. 'Winnable with
+  // every key' is therefore asked of a run that earned its door: sections
+  // 4-8 are priced as a strong run (+3: standing, no bearer lost, a full
+  // village). The assertions are unchanged; 'none' (no class, no god) must
+  // still win every door, which is the never-a-gate law.
+  // THE BUILD (2026-11-16, design change on purpose): every bar now carries
+  // price.barAdd and the price reads the build, so a strong run opens
+  // barAdd higher than it did. The assertions are unchanged.
+  Game.tablePrice = () => ({ open: 3 + ((Game.data.tableBeats.price || {}).barAdd | 0), terms: [], line: 'prepared: a strong run with an incredible build' });
   let fails = 0;
   const _fail = Game.tableFail;
   Game.tableFail = function () { fails++; return _fail.apply(this, arguments); };

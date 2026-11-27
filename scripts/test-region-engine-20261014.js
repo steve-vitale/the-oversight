@@ -275,15 +275,17 @@ async function main() {
   const w = Game.state.world.regions;
   ok(w[FX].known && w[FX].visited, 'landing region known + visited');
   ok(w.na_eastern_woodlands.known, 'the player\'s origin region (Columbus) is known');
-  ok(Game.worldRegions().length === 21 && Game.worldRegions().every(r => typeof r.known === 'boolean'), 'worldRegions lists every region');
+  // RELEASE SCOPE (2026-11-14, updated on purpose): worldRegions and the heard-of
+  // registry cover playable regions only; a stub is never a place (test-stub-regions-hidden.js).
+  ok(Game.worldRegions().length === Game.playableRegions().length && Game.worldRegions().every(r => typeof r.known === 'boolean' && r.status !== 'stub'), 'worldRegions lists every playable region, no stub');
   const target = Game.worldRegions().find(r => !r.known && r.id !== FX);
   ok(Game.hearOfRegion(target.id, 'rumor') === true && Game.hearOfRegion(target.id, 'rumor') === false && w[target.id].known, 'hearOfRegion marks a region known once');
   // keepsake clue names the region only once known
-  st.keepsakeThread = { clues: [{ kind: 'place', itemId: 'x', kinName: 'K', relation: 'mother', region: 'oceania', text: 'clue.' }] };
-  w.oceania.known = false;
+  st.keepsakeThread = { clues: [{ kind: 'place', itemId: 'x', kinName: 'K', relation: 'mother', region: 'eu_temperate', text: 'clue.' }] };
+  w.eu_temperate.known = false;
   ok(!Game.keepsakeClues()[0].regionName, 'a keepsake clue hides an unknown region');
-  Game.hearOfRegion('oceania', 'keepsake');
-  ok(Game.keepsakeClues()[0].regionName === 'Oceania', 'once known, the clue names the region');
+  Game.hearOfRegion('eu_temperate', 'keepsake');
+  ok(Game.keepsakeClues()[0].regionName === Game.regionDef('eu_temperate').name, 'once known, the clue names the region');
   const tele = (Game.state.telemetry || []).find(e => e.type === 'region_start');
   ok(tele && tele.region === FX && tele.landing === st.startLocation, 'region_start telemetry names region + landing');
   // determinism across processes
@@ -309,7 +311,7 @@ async function main() {
   ok(Game.load(key) === true, 'Continue loads');
   ok(Game.state.region === FX, 'region survives save/load');
   ok(JSON.stringify(Game.state.world.kin) === kinBefore, 'world kin survives save/load');
-  ok(Game.state.world.regions.oceania.known === true, 'known regions survive save/load');
+  ok(Game.state.world.regions.eu_temperate.known === true, 'known regions survive save/load');
   // old save: strip region + world, re-save raw, load
   const raw = JSON.parse(localStorage.getItem(key));
   const oldState = raw && raw.state ? raw.state : raw;

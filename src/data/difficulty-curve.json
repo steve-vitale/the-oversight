@@ -1,0 +1,258 @@
+{
+  "_comment": "THE DIFFICULTY CURVE (Steve 2026-11-15: 'Tuning should make it so it's progressively more difficult to survive. Winning should be tough'; 'Early survival should be easier'; 'we are tuning for village deaths not bearer deaths'; 'The game should last 80-120 days on average. Tune using that'). One curve for the survival pressure levers, read by difficultyCurve.js. Each key is linearly interpolated between the keyframes by game day and held flat after the last one. Neutral values (the pre-curve game) are: raidChance 0.18, raidCooldown 7, raidExtra 0, raidMax 5, raidCarryOn 0, strengthWeight 0, monsterCapAdd 0, alienEncounter 1, production 1, raidTopWave 0, raidGorge 1, upkeepPer 0, seasonSeverity 0, awayRaidChance 0. Overtime (titans.json _overtime) still stacks on top after day 90. Every lever change is recorded in docs/SURVIVAL-LEVERS.md.",
+  "enabled": true,
+  "keyframes": [
+    {
+      "day": 1,
+      "raidChance": 0.06,
+      "raidCooldown": 10,
+      "raidExtra": 0,
+      "raidMax": 5,
+      "raidCarryOn": 0,
+      "strengthWeight": 0,
+      "monsterCapAdd": -1,
+      "alienEncounter": 0.5,
+      "production": 1.1,
+      "raidTopWave": 0,
+      "raidGorge": 1,
+      "upkeepPer": 0,
+      "awayRaidChance": 0,
+      "seasonSeverity": 0.5
+    },
+    {
+      "day": 21,
+      "raidChance": 0.18,
+      "raidCooldown": 7,
+      "raidExtra": 0,
+      "raidMax": 5,
+      "raidCarryOn": 0,
+      "strengthWeight": 0,
+      "monsterCapAdd": 0,
+      "alienEncounter": 1,
+      "production": 1,
+      "raidTopWave": 0,
+      "raidGorge": 1,
+      "upkeepPer": 0,
+      "awayRaidChance": 0,
+      "seasonSeverity": 0.7
+    },
+    {
+      "day": 45,
+      "raidChance": 0.3,
+      "raidCooldown": 6,
+      "raidExtra": 1,
+      "raidMax": 7,
+      "raidCarryOn": 1,
+      "strengthWeight": 0.5,
+      "monsterCapAdd": 1,
+      "alienEncounter": 1.2,
+      "production": 0.92,
+      "raidTopWave": 0.2,
+      "raidGorge": 1.5,
+      "upkeepPer": 60,
+      "awayRaidChance": 0.1,
+      "seasonSeverity": 0.85
+    },
+    {
+      "day": 70,
+      "raidChance": 0.4,
+      "raidCooldown": 5,
+      "raidExtra": 1,
+      "raidMax": 9,
+      "raidCarryOn": 2,
+      "strengthWeight": 1,
+      "monsterCapAdd": 2,
+      "alienEncounter": 1.4,
+      "production": 0.75,
+      "raidTopWave": 0.4,
+      "raidGorge": 2.5,
+      "upkeepPer": 200,
+      "awayRaidChance": 0.16,
+      "seasonSeverity": 0.95
+    },
+    {
+      "day": 90,
+      "raidChance": 0.45,
+      "raidCooldown": 4,
+      "raidExtra": 2,
+      "raidMax": 10,
+      "raidCarryOn": 3,
+      "strengthWeight": 1,
+      "monsterCapAdd": 2,
+      "alienEncounter": 1.5,
+      "production": 0.65,
+      "raidTopWave": 0.6,
+      "raidGorge": 3,
+      "upkeepPer": 300,
+      "awayRaidChance": 0.22,
+      "seasonSeverity": 1
+    }
+  ],
+  "strength": {
+    "_comment": "Village strength draws teeth: extra raiders = floor(max(0, living villagers - base) / per) * strengthWeight (rounded down).",
+    "base": 5,
+    "per": 4
+  },
+  "integerKeys": [
+    "raidCooldown",
+    "raidExtra",
+    "raidMax",
+    "raidCarryOn",
+    "monsterCapAdd"
+  ],
+  "pressure": {
+    "_comment": "villagePressure.js (Steve 2026-11-15, 'I want all those pressures'; 'Season and location should introduce different pressures'): upkeep = (living villagers - upkeepBase) x upkeepPer kcal a day from the stores (x leanUpkeepMult in a lean season: firewood). abundance: food and water the land gives, region base x season (1 = as before); below 1 the gap is scaled by the curve's seasonSeverity, above 1 is kept whole; applied to villager production, the player's forage yield and each water haul. A region with no row uses default (its leanIds/leanTemps get its food/water). A season is lean when food < leanBelow and is announced leanWarnDays ahead. An away raid finds a villager away from the Haven with chance awayRaidChance a day, using a living monster within awayReach tiles of them, else a fresh one from the top unlocked wave.",
+    "upkeepBase": 6,
+    "leanUpkeepMult": 1.5,
+    "leanWarnDays": 10,
+    "awayReach": 3,
+    "leanBelow": 0.85,
+    "abundance": {
+      "_comment": "food, water per region and season. The starting region is random among playable regions and day 1 is the real-world season there, so the same date can land in plenty or in want.",
+      "default": {
+        "leanIds": [
+          "winter",
+          "dry",
+          "dry_cool",
+          "dry_hot"
+        ],
+        "leanTemps": [
+          "cold",
+          "frozen"
+        ],
+        "food": 0.65,
+        "water": 0.9
+      },
+      "regions": {
+        "na_eastern_woodlands": {
+          "base": {
+            "food": 1,
+            "water": 1
+          },
+          "seasons": {
+            "spring": {
+              "food": 0.9,
+              "water": 1.1
+            },
+            "summer": {
+              "food": 1.2,
+              "water": 1.1
+            },
+            "fall": {
+              "food": 1.35,
+              "water": 1
+            },
+            "winter": {
+              "food": 0.85,
+              "water": 0.9
+            }
+          }
+        },
+        "eu_temperate": {
+          "base": {
+            "food": 0.95,
+            "water": 1
+          },
+          "seasons": {
+            "spring": {
+              "food": 0.65,
+              "water": 1.1
+            },
+            "summer": {
+              "food": 1.15,
+              "water": 1
+            },
+            "fall": {
+              "food": 1.3,
+              "water": 1
+            },
+            "winter": {
+              "food": 0.85,
+              "water": 0.9
+            }
+          }
+        },
+        "east_asia": {
+          "base": {
+            "food": 1.05,
+            "water": 1.05
+          },
+          "seasons": {
+            "spring": {
+              "food": 0.85,
+              "water": 1
+            },
+            "summer": {
+              "food": 1.1,
+              "water": 1.2
+            },
+            "fall": {
+              "food": 1.35,
+              "water": 1
+            },
+            "winter": {
+              "food": 0.85,
+              "water": 0.75
+            }
+          }
+        },
+        "sa_amazon": {
+          "base": {
+            "food": 1.15,
+            "water": 1.2
+          },
+          "seasons": {
+            "dry": {
+              "food": 1.25,
+              "water": 0.8
+            },
+            "wet": {
+              "food": 0.8,
+              "water": 1.25
+            }
+          }
+        },
+        "africa_sahel_savanna": {
+          "base": {
+            "food": 0.8,
+            "water": 0.7
+          },
+          "seasons": {
+            "dry": {
+              "food": 0.6,
+              "water": 0.55
+            },
+            "wet": {
+              "food": 1.15,
+              "water": 1.3
+            },
+            "dry_cool": {
+              "food": 1.15,
+              "water": 0.8
+            }
+          }
+        },
+        "south_asia": {
+          "base": {
+            "food": 1,
+            "water": 0.9
+          },
+          "seasons": {
+            "hot": {
+              "food": 0.7,
+              "water": 0.55
+            },
+            "wet": {
+              "food": 1,
+              "water": 1.3
+            },
+            "cool": {
+              "food": 1.3,
+              "water": 0.95
+            }
+          }
+        }
+      }
+    }
+  }
+}

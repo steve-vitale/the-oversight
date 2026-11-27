@@ -148,10 +148,21 @@ if (hasTitans) {
   packSpent = 0;
   muster.allies.push({ villageId: 'ashford', vid: 'ash_fighter', name: 'Tomm Rill', hp: 100, outfitted: [], gearValue: 0 });
   Game._titanTest.titanMusterUpkeep(40);
-  const expectKcal = (muster.allies.length + blades.length) * 1000;
-  check('muster upkeep feeds haven blades too (' + expectKcal + ' kcal)', packSpent === expectKcal, 'spent=' + packSpent);
+  // DESIGN CHANGE ON PURPOSE (Steve 2026-11-20, "Armies need to supply
+  // themselves"): no flat 1000 kcal per blade from the bearer's pack. The
+  // camp counts Haven's blades among the people it feeds, and takes nothing
+  // from the pack unless the bearer carries food out
+  // (scripts/godpath/test-titan-camp.js).
+  const lc = (Game.state.titans.musters.herald || {}).lastCamp || muster.lastCamp;
+  check('the camp counts haven blades among its people, and takes nothing from the pack', packSpent === 0 && lc && lc.blades === muster.allies.length + blades.length, 'spent=' + packSpent + ' camp=' + JSON.stringify(lc));
 
   // EFFECTS: the hard gate counts haven blades
+  // DESIGN CHANGE ON PURPOSE (Steve 2026-11-19, "Yes do 1, 2, and 3"): a
+  // titan's need is now sized to the region (roads.js titanNeed). This
+  // fixture is a full region, where the Herald still needs its 10; the thin
+  // region case is proven in scripts/godpath/test-roads.js.
+  for (const ov of (Game.state.otherVillages || [])) if (ov && ov.id !== 'haven') { ov.extinct = false; ov.population = Math.max(40, ov.population | 0); if (Array.isArray(ov.roster)) for (let i = ov.roster.length; i < 40; i++) ov.roster.push({ id: ov.id + '_fx' + i, name: 'Fixture ' + i, age: 30, alive: true }); }
+  check('full region: the Herald needs its 10', Game.titanNeed('herald') === 10, 'need=' + Game.titanNeed('herald'));
   Game.state.titans.musters['herald'] = {
     allies: [], haven: blades.map(h => ({ vid: h.vid })), day: 40, outfitted: {},
   };

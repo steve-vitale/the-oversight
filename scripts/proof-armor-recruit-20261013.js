@@ -2,8 +2,8 @@
 // Armor + recruitment discovery fixes 2026-10-13.
 // Proves the discovery graph is reachable: bark_armor L1 (old cuirass dawn
 // beat + owner teach), hide_armor L1 (hide-handling beat), the stale DR
-// comment fix, the dead items.json materials cleanup, and the village
-// auto-recruit (thin villages recruit without the player).
+// comment fix, the dead items.json materials cleanup. The village
+// auto-recruit it once proved is removed (people are finite, 2026-11-17).
 //
 // RED/GREEN: on pre-fix code every section FAILs (functions undefined /
 // data present / comment stale). On fixed code all pass.
@@ -36,7 +36,7 @@ global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(f
 global.window = global;
 const FILES = ['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
   'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
-  'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js', 'src/js/convo-mood.js',
+  'src/js/text.js', 'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js', 'src/js/convo-mood.js',
   'src/js/convoTopics.js', 'src/js/convo-wants.js', 'src/js/convo-dialogue.js', 'src/js/convo-scene.js',
   'src/js/examine.js', 'src/js/equipment.js', 'src/js/journal.js',
   'src/js/party.js', 'src/js/party-formal.js', 'src/js/truth.js', 'src/js/contests.js',
@@ -225,130 +225,61 @@ function has(fn) { return typeof Game[fn] === 'function'; }
     }
   }
 
-  console.log('== R1. AUTO-ACCEPT — thin village, warm room ==');
-  ok(has('villageAutoRecruit'), 'villageAutoRecruit exists');
+  // DESIGN CHANGE ON PURPOSE (Steve 2026-11-17: "People are finite. They
+  // must come from another village." / "Yes build as you say": no automatic
+  // top-up). The 2026-10-13 thin-village auto-recruit and its 0.08/day
+  // desperation floors are removed. These sections used to prove they
+  // fired; they now prove they are gone. The new rule is proven in
+  // scripts/godpath/test-finite-people.js.
+  console.log('== R1. NO AUTO-RECRUIT: a thin village waits for the bearer ==');
+  ok(!has('villageAutoRecruit'), 'villageAutoRecruit is removed');
   {
     freshGame();
     thinRoster(5);
     setTemperaments('generous');
     setTrustAll(20);
     const m = Game.mshipState();
+    // People choose Haven only when it looks better than home (2026-11-17):
+    // prepared here so an applicant exists for the waiting check.
+    const vs0 = Game.villageStandingOf; Game.villageStandingOf = () => -1;
     const app = Game.genApplicant();
+    Game.villageStandingOf = vs0;
+    ok(!!app && !!app.fromVillage, 'an applicant names the village they would leave', JSON.stringify(app && app.fromVillage));
     app.reputation = 'good';
     m.applications.push(app);
-    const trustBefore = Game.state.village.trust[npcIds()[0]];
-    const before = said.length;
-    if (has('villageAutoRecruit')) Game.villageAutoRecruit();
-    ok(m.applications.length === 0, 'application accepted without the player');
-    ok((m.arrivals || []).some(a => a.id === app.id), 'accepted app walks (arrivals)');
-    const line = said.slice(before).find(mm => /didn't wait for you/i.test(mm));
-    ok(!!line, 'auto-accept says its line aloud');
-    if (line) console.log('    SAY: ' + line.slice(0, 160) + '...');
-    ok(Game.state.village.trust[npcIds()[0]] === trustBefore, 'warm room: no trust cost');
+    Game.membershipDaily();
+    ok(m.applications.length === 1, 'thin village: the application waits for the bearer');
   }
-
-  console.log('== R1b. AUTO-ACCEPT — split room costs trust ==');
   {
     freshGame();
     thinRoster(5);
-    const ids = npcIds();
-    const v = Game.state.village;
-    v.rosterChars = v.rosterChars || {};
-    ids.forEach((id, k) => { v.rosterChars[id] = v.rosterChars[id] || {}; v.rosterChars[id].temperament = k < 2 ? 'generous' : 'suspicious'; });
-    setTrustAll(20);
-    const m = Game.mshipState();
-    const app = Game.genApplicant();
-    app.reputation = 'good';
-    m.applications.push(app);
-    if (has('villageAutoRecruit')) Game.villageAutoRecruit();
-    ok(m.applications.length === 0, 'split room still auto-accepts (not hostile)');
-    ok(Game.state.village.trust[ids[0]] === 19, 'split room: -1 trust (decided without you)', 'trust=' + Game.state.village.trust[ids[0]]);
-  }
-
-  console.log('== R2. AUTO-INVITE — waiting visitor, thin village ==');
-  {
-    freshGame();
-    thinRoster(5);
-    setTrustAll(20);
     const v = Game.state.village;
     v.visitors = [{ id: 'vis_test1', type: 'curious', name: 'a curious wanderer', day: 3, hostile: false, shady: false, leavesDay: 4 }];
     const r0 = v.roster.length;
-    const before = said.length;
-    if (has('villageAutoRecruit')) Game.villageAutoRecruit();
-    ok((v.visitors || []).length === 0, 'visitor taken in (slot cleared)');
-    ok(v.roster.length === r0 + 1 && v.roster.includes('visjoin_3'), 'joinable visitor joins the roster');
-    ok(v.trust['visjoin_3'] === 20, 'newcomer starts at trust 20');
-    const line = said.slice(before).find(mm => /taken in around the fire/i.test(mm));
-    ok(!!line, 'auto-invite says its line aloud');
-    if (line) console.log('    SAY: ' + line.slice(0, 160) + '...');
-    ok(v.trust[npcIds()[0]] === 19, 'stranger intake without your word: -1 trust');
-  }
-  {
-    // shady visitors are never auto-taken
-    freshGame();
-    thinRoster(5);
-    const v = Game.state.village;
-    v.visitors = [{ id: 'vis_test2', type: 'fleeing', name: 'a frightened family', day: 3, hostile: false, shady: true, leavesDay: 4 }];
-    if (has('villageAutoRecruit')) Game.villageAutoRecruit();
-    ok((v.visitors || []).length === 1, 'shady visitor NOT auto-taken');
+    Game.membershipDaily();
+    ok(v.roster.length === r0, 'thin village: no visitor is taken in without the bearer');
   }
 
-  console.log('== R3/R4/R6. GUARDS — healthy waits, hostile waits, no roof ==');
-  {
-    freshGame();
-    thinRoster(5);
-    const v = Game.state.village;
-    v.roster = v.roster.concat(['fake_a', 'fake_b', 'fake_c', 'fake_d', 'fake_e']);
-    const m = Game.mshipState();
-    m.applications.push(Object.assign(Game.genApplicant(), { reputation: 'good' }));
-    if (has('villageAutoRecruit')) Game.villageAutoRecruit();
-    ok(m.applications.length === 1, 'healthy village (10): waits on the leader');
-  }
-  {
-    freshGame();
-    thinRoster(5);
-    setTemperaments('suspicious');
-    setTrustAll(20);
-    const m = Game.mshipState();
-    const app = Object.assign(Game.genApplicant(), { reputation: 'good' });
-    m.applications.push(app);
-    if (has('villageAutoRecruit')) Game.villageAutoRecruit();
-    ok(m.applications.length === 1, 'hostile room: waits for the player');
-    ok(app.autoConsidered === true, 'hostile app considered once (no daily debate spam)');
-  }
-  {
-    freshGame();
-    thinRoster(5);
-    const m = Game.mshipState();
-    m.housing = 5; // room = 0
-    m.applications.push(Object.assign(Game.genApplicant(), { reputation: 'good' }));
-    if (has('villageAutoRecruit')) Game.villageAutoRecruit();
-    ok(m.applications.length === 1, 'no roof: no auto-recruit into homelessness');
-  }
-
-  console.log('== R5. DESPERATION FLOOR — arrivals below the notability gate ==');
-  // NOTE: membership.js / betrayal.js capture R = Math.random at module load,
-  // so withForcedRandom can't steer these rolls — loop days instead (p=0.08
-  // fires in ~12 days; 300 is a hard ceiling, not an expectation).
+  console.log('== R5. NO DESPERATION FLOOR: a thin, unheard-of Haven draws no one ==');
   {
     freshGame();
     thinRoster(5);
     Game.state.scholar.day = 10; // notability 30 < 40
     const m = Game.mshipState();
-    let tries = 0;
-    while (m.applications.length === 0 && tries < 300) { Game.considerApplications(); tries++; }
-    ok(m.applications.length === 1, 'thin village: application arrives at the 0.08 floor', 'fired after ' + tries + ' days');
+    // Unheard-of: no notability above the gate, no broadcast audience.
+    const nv = Game.villageNotability, hv = Game.havenViewership;
+    Game.villageNotability = () => 30; Game.havenViewership = () => 0;
+    for (let d = 0; d < 300; d++) Game.considerApplications();
+    Game.villageNotability = nv; Game.havenViewership = hv;
+    ok(m.applications.length === 0, 'thin village: no application below the notability gate in 300 days');
   }
   {
     freshGame();
     thinRoster(5);
     Game.state.scholar.day = 10;
     const v = Game.state.village;
-    let tries = 0;
-    while ((v.visitors || []).length === 0 && tries < 300) { Game.considerStrangers(); tries++; }
-    ok((v.visitors || []).length === 1, 'thin village: stranger arrives below the gate', 'fired after ' + tries + ' days');
-    const t = (v.visitors || [])[0] && v.visitors[0].type;
-    ok(t === 'curious' || t === 'fleeing', 'low-notability thin village draws the desperate, not traders', 'type=' + t);
+    for (let d = 0; d < 300; d++) Game.considerStrangers();
+    ok((v.visitors || []).length === 0, 'thin village: no stranger below the notability gate in 300 days');
   }
 
   console.log('\nseed=0x' + SEED.toString(16) + '  pass=' + pass + ' fail=' + fail);

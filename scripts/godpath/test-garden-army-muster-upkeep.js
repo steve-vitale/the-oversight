@@ -8,6 +8,12 @@
 // Covered kcal skip pack debit and hunger trust bleed. Seeded proof + failing
 // control that strips the helper. Preserves feast contest lean and Voice Be
 // Heard. Muse prices untouched.
+//
+// DESIGN CHANGE ON PURPOSE (Steve 2026-11-20, "Armies need to supply
+// themselves"): the muster is a camp that feeds itself (titans.js
+// titanMusterUpkeep). Nothing is charged to the pack; a hungry camp says it
+// "ate short"; trust drops only when a hungry person walks home. The
+// Garden's claim is unchanged: on a harvest day it feeds the army.
 'use strict';
 const K = require('./lib');
 const T = K.reporter('garden-army-muster-upkeep');
@@ -67,6 +73,8 @@ const T = K.reporter('garden-army-muster-upkeep');
   };
 
   function plantMuster(blades) {
+    ash.pantryKcal = 0; // their home sends nothing: the camp lives on foraging
+
     const st = Game._titanTest.titanState();
     const allies = [];
     for (let i = 0; i < blades; i++) {
@@ -128,14 +136,11 @@ const T = K.reporter('garden-army-muster-upkeep');
     linkAsh.history = [];
     plantMuster(2);
     const said = runUpkeep(day);
-    T.ok('CONTROL: pack asked for full need', spendCalls.length === 1 && spendCalls[0] === 2000,
-      JSON.stringify(spendCalls));
-    T.ok('CONTROL: hunger line said', said.some(t => /muster is hungry/i.test(t) && /of 2,000 kcal fed/.test(t)),
+    T.ok('CONTROL: nothing charged to the pack', spendCalls.length === 0, JSON.stringify(spendCalls));
+    T.ok('CONTROL: the camp says it ate short', said.some(t => /ate short today/i.test(t)),
       said.join(' | ').slice(0, 200));
-    T.ok('CONTROL: trust bleeds −2', linkAsh.trust === 58, linkAsh.trust);
-    T.ok('CONTROL: muster-hunger history booked',
-      (linkAsh.history || []).some(h => h.kind === 'muster-hunger' && h.amount === -2 && h.day === day),
-      JSON.stringify(linkAsh.history));
+    T.ok('CONTROL: one short day costs no trust (only walking home does)', linkAsh.trust === 60, linkAsh.trust);
+    T.ok('CONTROL: no Garden food', (Game._titanTest.titanState().musters.herald.lastCamp || {}).garden === 0);
   }
 
   T.section('TREATMENT: Garden + harvestDay covers muster');
@@ -148,10 +153,8 @@ const T = K.reporter('garden-army-muster-upkeep');
     // Ascended but no Harvest day yet — still hungry.
     delete v.harvestDay;
     let said = runUpkeep(day);
-    T.ok('Garden without Harvest still spends pack', spendCalls.length === 1 && spendCalls[0] === 2000,
-      JSON.stringify(spendCalls));
-    T.ok('Garden without Harvest still hungry', said.some(t => /muster is hungry/i.test(t)));
-    T.ok('Garden without Harvest still bleeds trust', linkAsh.trust === 58, linkAsh.trust);
+    T.ok('Garden without Harvest: no Garden food', (Game._titanTest.titanState().musters.herald.lastCamp || {}).garden === 0);
+    T.ok('Garden without Harvest still eats short', said.some(t => /ate short today/i.test(t)));
 
     // Activate Harvest day (Feed the Multitude stamp) without relying on pack food.
     linkAsh.trust = 60;
@@ -160,17 +163,16 @@ const T = K.reporter('garden-army-muster-upkeep');
     v.harvestDay = day;
     T.ok('helper covers full 2-blade need on Harvest day', Game.gardenMusterFeedFor(2000) === 2000);
     said = runUpkeep(day);
-    T.ok('TREATMENT: pack spend skipped when Garden covers', spendCalls.length === 0,
+    T.ok('TREATMENT: nothing charged to the pack', spendCalls.length === 0,
       JSON.stringify(spendCalls));
+    T.ok('TREATMENT: the Garden feeds the camp', (Game._titanTest.titanState().musters.herald.lastCamp || {}).garden > 0,
+      JSON.stringify(Game._titanTest.titanState().musters.herald.lastCamp));
     T.ok('TREATMENT: garden feed line said',
-      said.some(t => /Living Garden feeds the muster/i.test(t) && /coalition marches because you feed it/i.test(t)),
+      said.some(t => /Living Garden feeds the camp/i.test(t) && /coalition marches because you feed it/i.test(t)),
       said.join(' | ').slice(0, 240));
-    T.ok('TREATMENT: no hunger line', !said.some(t => /muster is hungry/i.test(t)),
+    T.ok('TREATMENT: the camp does not eat short', !said.some(t => /ate short today/i.test(t)),
       said.join(' | ').slice(0, 200));
     T.ok('TREATMENT: trust unchanged', linkAsh.trust === 60, linkAsh.trust);
-    T.ok('TREATMENT: no muster-hunger history',
-      !(linkAsh.history || []).some(h => h.kind === 'muster-hunger'),
-      JSON.stringify(linkAsh.history));
   }
 
   T.section('FAILING CONTROL: strip gardenMusterFeedFor');
@@ -189,10 +191,9 @@ const T = K.reporter('garden-army-muster-upkeep');
     } finally {
       Game.gardenMusterFeedFor = hook;
     }
-    T.ok('FAILING CONTROL: pack spend restored when helper stripped',
-      spendCalls.length === 1 && spendCalls[0] === 2000, JSON.stringify(spendCalls));
-    T.ok('FAILING CONTROL: hunger line restored', said.some(t => /muster is hungry/i.test(t)));
-    T.ok('FAILING CONTROL: trust bleed restored', linkAsh.trust === 58, linkAsh.trust);
+    T.ok('FAILING CONTROL: no Garden food when the helper is stripped',
+      (Game._titanTest.titanState().musters.herald.lastCamp || {}).garden === 0);
+    T.ok('FAILING CONTROL: the camp eats short again', said.some(t => /ate short today/i.test(t)));
     // Haven harvestDay stamp alone is not army LIVE without the muster hook.
     T.ok('FAILING CONTROL: harvestDay still stamped (Haven feed alone is not enough)',
       v.harvestDay === day);
@@ -209,9 +210,8 @@ const T = K.reporter('garden-army-muster-upkeep');
     v.harvestDay = day; // stamped alone must not cover for Market
     T.ok('Market holder + harvestDay stamp covers nothing', Game.gardenMusterFeedFor(2000) === 0);
     const said = runUpkeep(day);
-    T.ok('Market: pack still charged', spendCalls.length === 1 && spendCalls[0] === 2000);
-    T.ok('Market: hunger still said', said.some(t => /muster is hungry/i.test(t)));
-    T.ok('Market: trust still bleeds', linkAsh.trust === 58, linkAsh.trust);
+    T.ok('Market: no Garden food', (Game._titanTest.titanState().musters.herald.lastCamp || {}).garden === 0);
+    T.ok('Market: the camp still eats short', said.some(t => /ate short today/i.test(t)));
 
     clearGods();
     linkAsh.trust = 60;
@@ -220,8 +220,8 @@ const T = K.reporter('garden-army-muster-upkeep');
     ascendPlayer('voice_of_the_relay');
     v.harvestDay = day;
     T.ok('Voice holder + harvestDay stamp covers nothing', Game.gardenMusterFeedFor(2000) === 0);
-    runUpkeep(day);
-    T.ok('Voice: trust still bleeds', linkAsh.trust === 58, linkAsh.trust);
+    const saidV = runUpkeep(day);
+    T.ok('Voice: the camp still eats short', saidV.some(t => /ate short today/i.test(t)));
   }
 
   T.section('NPC Living Garden holder covers');
@@ -239,7 +239,7 @@ const T = K.reporter('garden-army-muster-upkeep');
     const said = runUpkeep(day);
     T.ok('NPC Garden: pack spend skipped', spendCalls.length === 0, JSON.stringify(spendCalls));
     T.ok('NPC Garden: trust unchanged', linkAsh.trust === 60, linkAsh.trust);
-    T.ok('NPC Garden: feed line said', said.some(t => /Living Garden feeds the muster/i.test(t)));
+    T.ok('NPC Garden: feed line said', said.some(t => /Living Garden feeds the camp/i.test(t)));
   }
 
   T.section('prior contest leans + Voice army preserved');

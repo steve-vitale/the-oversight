@@ -59,6 +59,14 @@ function section(t) { console.log('\n=== ' + t + ' ==='); }
 const SEED = parseInt(process.env.SEED || '20261009', 10);
 const SEEDS = [SEED, SEED + 1, SEED + 2];
 
+// A villager holding phoenix_clause only exists in a pre-2026-11-16 save
+// (the card is god-final now, npcGrantAbility refuses it). These checks keep
+// the legacy holder's mechanics honest, so the fixture writes the save shape.
+function legacyClause(vid) {
+  const v = Game.state.village; v.npcAbilities = v.npcAbilities || {};
+  v.npcAbilities[vid] = v.npcAbilities[vid] || [];
+  if (!v.npcAbilities[vid].includes('phoenix_clause')) v.npcAbilities[vid].push('phoenix_clause');
+}
 function grant(id, level) {
   const s = Game.state.scholar;
   s.abilities = s.abilities || [];
@@ -198,8 +206,8 @@ async function main() {
     const s = Game.state.scholar, v = Game.state.village;
     const vids = nonPlayerVillagers();
     const b1 = vids[0], b2 = vids[1];
-    Game.npcGrantAbility(b1, 'phoenix_clause');
-    Game.npcGrantAbility(b2, 'phoenix_clause');
+    legacyClause(b1); // god-final since 2026-11-16: never granted; a legacy save may still hold it
+    legacyClause(b2); // god-final since 2026-11-16: never granted; a legacy save may still hold it
     // Player is the most beloved: volunteer === player -> choice stage.
     for (const id of allVillagers()) v.trust[id] = 0;
     v.trust[Game.villagerId] = 90;
@@ -231,7 +239,7 @@ async function main() {
     const s = Game.state.scholar, v = Game.state.village;
     const vids = nonPlayerVillagers();
     const b1 = vids[0];
-    Game.npcGrantAbility(b1, 'phoenix_clause');
+    legacyClause(b1); // god-final since 2026-11-16: never granted; a legacy save may still hold it
     for (const id of allVillagers()) v.trust[id] = 0;
     v.trust[Game.villagerId] = 90;
     Game.removeVillager(b1, 'killed');
@@ -276,9 +284,14 @@ async function main() {
     const s = Game.state.scholar;
     grant('adrenaline_control', 3); // x1.3^3 = 2.197
     grant('patient_aim');           // x2 round 1
-    s.synergies = ['cornered_fury', 'ringcraft']; // x1.25 x1.3
+    // TRIGGER LAYER (2026-11-14, design change on purpose): cornered_fury
+    // and ringcraft no longer multiply strike damage flat (x1.25, x1.3) —
+    // like every strike synergy they now carry a triggered behaviour
+    // (scripts/godpath/test-triggered-synergies.js). The intended product
+    // is the abilities' own; holding the synergies must add nothing flat.
+    s.synergies = ['cornered_fury', 'ringcraft'];
     const mult = Game.modTarget('combat.strike_damage', 1, { round: 1 });
-    const expected = 2 * Math.pow(1.3, 3) * 1.25 * 1.3;
+    const expected = 2 * Math.pow(1.3, 3);
     assert(Math.abs(mult - expected) < 0.01,
       `T8a: alpha-strike mult is exactly the intended product (got ${mult.toFixed(3)}, want ${expected.toFixed(3)}, seed ${seed})`);
     assert(Number.isFinite(mult) && mult < 50,

@@ -77,13 +77,108 @@ function ok(name, cond, detail) {
 // WATER/EAT/VISIT stay pinned (they pass tolerance; VISIT is not in the
 // bar). Honest rebaseline, not a loosened assertion: the bar shape is
 // unchanged, and the new baseline 3 admits 2-4 under the r136 ±1 rule.
+// Re-pinned 2026-11-14 (fight survival floor): FORAGE 2 -> 1. The flee
+// change ends some field fights differently, which moves one forage errand
+// on this seed; every other kind stays inside tolerance. Measured,
+// identical across two re-runs. Tolerance stays ±25%.
+// Re-pinned 2026-11-14 (knowledge wiring, design change on purpose): WATER
+// 187 -> 191, EAT 59 -> 64, FORAGE 2 -> 1 (VISIT 10 -> 15 is outside the
+// bar). Measured panel, identical on each re-run of this tree. Mechanism: the panel
+// character's own knowledge skills now reach live readers (encounter
+// slip-away, traps, disease, crafting — several draw RNG only when the
+// knowledge is held), which moves the seeded 30-day trajectory. Bisected:
+// with the player's knowledge modifiers removed the panel reads FORAGE 2;
+// the villager-side hooks, the unlocks, the techniques, the haul scaling
+// and the forage ranking do not move it. Not a loosened bar: tolerance
+// stays ±25%; FORAGE has moved 1 <-> 2 at every trajectory change since
+// 2026-11-08 because the count is that small.
+// Re-pinned 2026-11-14 (keepsake lane, design changed on purpose): villagers
+// now grow their worn keepsakes (+1/day and by deed) and the bearer's grow
+// by deed, so from about day 8-10 keepsake L1 effects exist in this 30-day
+// seeded run and it diverges from the old one. Measured panel, identical
+// across four re-runs: WATER 187 -> 221, EAT 59 -> 51, VISIT 10 -> 9,
+// FORAGE 2 -> 1, maxTrust 56 -> 61, entries 48 -> 65. Only FORAGE (a count
+// of 2) left the old ±25% bar; with the daily villager growth and the deed
+// bond both switched off the old panel reproduces exactly. Tolerance stays
+// ±25%. Honest rebaseline, not a loosened assertion.
+// MERGED 2026-11-14: the three re-pins above were each measured on one lane.
+// This baseline is the merged tree (survival floor + real draft + knowledge
+// wiring + keepsakes), measured twice, identical. It will move again as the
+// remaining lanes merge; re-measure, never widen the tolerance.
+// Re-pinned 2026-11-14 (villager decision core): EAT 59 -> 43, FORAGE 1 -> 0,
+// WATER 187 -> 207, VISIT 10 -> 5, SEEK 19 -> 22. The dawn pick is now a
+// utility score with a top-3 draw instead of the additive lottery, on
+// purpose, so the errand mix on this seed moved. Measured, identical across
+// two re-runs. Tolerance stays ±25%; no assertion loosened.
+
 const BASELINE = {
   seed: 84101,
   days: 30,
-  maxTrust: 56,
-  entries: 48,
+  // Six-lane merged tree (adds contests and events: the bot now plays
+  // contests from stakes and answers beats), measured twice, identical.
+  maxTrust: 86,
+  // Re-pinned 2026-11-14 (minds lane: growth consideration, errand deeds,
+  // combat brain, other minds): EAT 41 -> 53, WATER 200 -> 228, VISIT 9 -> 2,
+  // SEEK 22 -> 20; entries 51 -> 63, trustedOpen 6 -> 7. Villagers now weigh
+  // deed-earning work by how close they are to a level, on purpose, so the
+  // mix on this seed moved. Measured twice, identical. Tolerance stays ±25%.
+  // Re-pinned 2026-11-15 (stage beats, design changed on purpose): from the
+  // System's wake (day 8) and the ladder's first rung each stage casts a
+  // headliner near Haven and features a monster cohort, so the 30-day seeded
+  // run meets different monsters and its errands move: HAUL 0 -> 4 (the only
+  // kind outside ±25%), WATER 228 -> 216, EAT 53 -> 52, VISIT 2 -> 5,
+  // SEEK 20 -> 16; entries 63 -> 65, trustedOpen 7 -> 6, maxTrust 100 -> 87.
+  // Measured twice, identical. Tolerance stays ±25%; no assertion loosened.
+  // Re-pinned 2026-11-15 (difficulty curve, src/data/difficulty-curve.json,
+  // on purpose: "Early survival should be easier"): HAUL 4 -> 0 (the only
+  // kind outside ±25%), WATER 216 -> 207, EAT 52 -> 56, VISIT 5 -> 1, SEEK
+  // 16 -> 19; entries 65 -> 47, trustedOpen 6 -> 3, maxTrust 87 -> 86.
+  // Bisected to the curve's early villager production (x1.1 in the first
+  // three weeks): with it held at 1 the stage-beats panel above returns
+  // (HAUL 4, EAT 55); with the curve disabled it returns exactly. Measured
+  // twice, identical. Tolerance stays ±25%; no assertion loosened.
+  // Re-pinned 2026-11-15 (season and place, villagePressure.js, on purpose:
+  // "Some times and locations means that food is abundant"): this seed lands
+  // in a woodland fall (food x1.35), villagers are better fed and EAT
+  // 56 -> 35 (the only kind outside ±25%), WATER 207 -> 217, SEEK 19 -> 16,
+  // VISIT 1 -> 4, HAUL 0 -> 1; entries 47 -> 55, trustedOpen 3 -> 7,
+  // maxTrust 86 -> 100. Bisected: with pressure.abundance removed the old
+  // baseline passes. Measured twice, identical. Tolerance stays ±25%.
+  // Re-pinned 2026-11-17 (people are finite, membership.js takeMigrant, on
+  // purpose: Steve "People are finite. They must come from another
+  // village."): newcomers now leave a real village and the thin-village
+  // auto-recruit is gone, so Haven's 30-day roster differs and HAUL 1 -> 0
+  // (the only kind outside ±25%), WATER 217 -> 230, EAT 35 -> 29, SEEK
+  // 16 -> 17, HUNT 0 -> 1, VISIT 4 -> 1; entries 55 -> 57, trustedOpen 7,
+  // maxTrust 100 -> 87. Bisected: the unchanged tree (5ce0bfdc2) gives HAUL 1
+  // and passes. Measured twice, identical. Tolerance stays ±25%.
+  // Re-pinned again 2026-11-17 (moving is not cooperative, migration.json,
+  // on purpose: Steve "It's not necessarily cooperative. I think you built
+  // that mechanic wrong."): people choose Haven only when it has room and
+  // food and looks better than home, so this 30-day run takes in fewer and
+  // HUNT 1 -> 0 (the only kind outside ±25%), WATER 230 -> 223, EAT 29 -> 28,
+  // SEEK 17 -> 18, VISIT 1 -> 2, HAUL 0 -> 1; entries 57 -> 54, trustedOpen
+  // 7 -> 6, maxTrust 87 -> 100. Bisected: the cooperative tree (7c731aaee)
+  // passes the previous pin. Tolerance stays ±25%.
+  // Re-pinned 2026-11-18 (war is a possibility; nomads, family, merges, on
+  // purpose: Steve "It's a possibility depending on the neighboring villages
+  // that spawn and the people that spawn in them"): other villages' people
+  // now draw temperaments, which moves the shared RNG, so HAUL 1 -> 0 (the
+  // only kind outside ±25%), WATER 223 -> 217, EAT 28 -> 27, SEEK 18 -> 16,
+  // VISIT 2 -> 13, HUNT 0 -> 1; entries 54, trustedOpen 6 -> 5, maxTrust
+  // 100 -> 76. Bisected: 8de046b85 passes the previous pin. Measured twice,
+  // identical. Tolerance stays ±25%.
+  // Re-pinned again 2026-11-18 (kin wait for room): with kin walking into a
+  // full Haven this seed overcrowded on day 9 and three people walked out by
+  // day 15, so the bonds gate opened for nobody (trustedOpen 0, maxTrust 39;
+  // bisected: kin arrivals off restored 6). Kin now wait for room like every
+  // newcomer. Panel: WATER 217 -> 211, EAT 27 -> 28, SEEK 16 -> 18, VISIT 13
+  // -> 2, HUNT 1 -> 0 (one draw); entries 54 -> 36, trustedOpen 5, maxTrust
+  // 62. Tolerance stays ±25%.
+  entries: 36,
   trustedOpen: 5,
-  kinds: { LEAVE: 2, WATER: 187, EAT: 59, VISIT: 10, FORAGE: 1, SEEK: 19, HAUL: 3 },
+  kinds: { LEAVE: 2, WATER: 211, EAT: 28, VISIT: 2, FORAGE: 0, SEEK: 18, HUNT: 0, HAUL: 0 },
+
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];
 const TOLERANCE = 0.25; // ±25% of baseline count; zero-baseline allows +2 absolute

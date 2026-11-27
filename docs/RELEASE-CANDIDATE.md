@@ -2,6 +2,34 @@
 
 Status: integration in progress; not cleared for public launch.
 
+Release-scope closures (2026-11-15, lane D, unpublished worktree branch):
+- Stub regions: no landing in, travel to, kin in, rumour of or listing of a
+  `stub` region; old saves have stub kin and legs moved and stub regions
+  un-known on load (`hideStubRegions`). Test:
+  `scripts/godpath/test-stub-regions-hidden.js`.
+- Favours: creek hauling, joint foraging and overnight company are playable.
+  Shared snare repair and watch handover have no joint activity, so NPCs no
+  longer ask for them (`convoFavorAskable`); old accepted ones keep the
+  no-penalty close. Test: `scripts/godpath/test-favor-askable.js`.
+- Predator maul text names the land's own predator (jaguar, tiger, lion,
+  wolf); only the bear keeps "four hundred pounds". Test:
+  `scripts/godpath/test-predator-maul-name.js`.
+- ROADMAP §6 region pieces: temperature, heat/cold stress and extended
+  weather are built and read; water abundance is read through map
+  generation; the region challenge, monster variants and tile skins are out
+  of release scope (nothing reads or shows them).
+- Regional wave-1 monsters and the Network's mast and limb have their own
+  moves as data. Test: `scripts/godpath/test-regional-monster-moves.js`.
+- Endgame road: titans and Network pieces keep their wounds between assaults
+  and mend 5% a day; titan pieces no longer vanish or follow the bearer. See
+  `evidence/2026-11-14/endgame-reach.md`.
+
+Still needs a physical device (none of the above was checked on one): the
+three playable favours through Sleep and Continue on a phone; the travel and
+landing screens with stub regions hidden; the regional monster telegraphs
+and status lines in the combat card at 390x736 and 390x844; the Network march
+screens. Browser emulation does not clear these.
+
 Current shared development release (2026-10-20): e83b78097, production build
 d09f47ea2-20261021-042230. Atomic time/Sleep saves, crash recovery and current
 UTF-8 report readers are shared. Fresh prepush quick276/0 and full1,048/0 pass;

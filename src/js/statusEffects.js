@@ -11,6 +11,14 @@
 //   - seMoveMod(f)
 //   - seSteps(f)
 //   - seFizzle(f)
+//   -- STATUS CURRENCY (build engine phase 2, 2026-11-14) --
+//   - applyControl(target, id, turns, opts)
+//   - seSyncControl(target)
+//   - seAttackStatus(m, attackName, target, dealt)
+//   - seInteractions()
+//   - seApplyInteractions(target, effectId, opts)
+//   - seStrikeInteractions(attacker, target)
+//   - seSlowBlocksStep(m)
 //   -- DISEASE REWORK (Steve 2026-10-09) --
 //   - seIsDisease(id)
 //   - isDiagnosed(target, id)
@@ -29,8 +37,12 @@
 //   - bridge: stun-family writes legacy stunned/stunFull fields; poison/disease mirror s.poisons/s.diseases (code: applyStatus)
 //   - legacy_countdown: stun-family turn countdown stays with existing consumption sites; engine tracks parallel turnsLeft (code: seTickFighter)
 //   - resistible: resistMod is read via modTarget as an apply-chance multiplier (code: applyStatus)
+//   - control_plumbing: the control states (frozen/bound/blind/hesitate) are statuses whose legacy fighter field stays authoritative — every write goes through applyControl, the old readers and countdowns are untouched, and the engine entry is dropped when the field runs out (code: applyControl, seSyncControl)
+//   - one_interaction_table: status-on-status rules live in statusEffects.json `interactions` and are resolved only here (code: seApplyInteractions, seStrikeInteractions)
+//   - attack_statuses: a monster attack's `status: {id, chance, stacks, turns}` lands through seAttackStatus (called from tbDamage for any blow labelled with that attack) only when the blow dealt damage (code: seAttackStatus)
+//   - bus_events: every application raises onStatusApplied and every natural expiry onStatusExpired on the trigger bus (code: applyStatus, tickStatuses)
 // consumes:
-//   - say, audioEvent, modTarget, tbEndCheck, monsterDisplayName, encSubject
+//   - say, audioEvent, modTarget, tbEndCheck, monsterDisplayName, encSubject, trig, tbDamage, encDamageSourceText
 /* STATUS EFFECTS — src/js/statusEffects.js
  *
  * Steve (2026-10-07): s.diseases/s.poisons were bare arrays with no tick,
@@ -125,6 +137,13 @@
     },
 
     hasStatus: function (target, id) {
+      // CONTROL PLUMBING: a control state is true exactly while its legacy
+      // field is running — also for fields written before this plumbing
+      // (old mid-fight saves) and after the old countdown sites spend it.
+      if (target && typeof target === 'object') {
+        var cdef = this.seDef(id);
+        if (cdef && cdef.bridge && cdef.bridge.control) return (target[cdef.bridge.legacyField] || 0) > 0;
+      }
       var list = this.seList(target);
       for (var i = 0; i < list.length; i++) if (list[i].id === id) return true;
       return false;
@@ -176,6 +195,7 @@
         if (dur.turns != null) entry.turnsLeft = (opts.turns != null) ? opts.turns : dur.turns;
         if (dur.dayParts != null) entry.dayPartsLeft = (opts.dayParts != null) ? opts.dayParts : dur.dayParts;
         if (opts.name) entry.name = opts.name;
+        if (opts.by) entry.by = opts.by; // fighter key of whoever applied it (trigger bus: onKill by a tick)
         // MIRROR SYNC (break-it disease 2026-10-10): each engine entry gets a
         // session-unique seq, stamped onto its legacy mirror entry too. The
         // old seRemove/cureStatus used shift() / blanket-clear on the mirror
@@ -235,6 +255,13 @@
               s.poisons = s.poisons || [];
               if (!existing) s.poisons.push({ name: opts.name || def.name, day: s.day, seq: entry._seq });
             }
+          } else if (t && def.bridge.control) {
+            // CONTROL PLUMBING: the legacy field is the clock. The caller's
+            // mode keeps each old write exactly as it was: set (m.blind = 2),
+            // add (m.hesitate += 1) or max (Math.max(m._frozen, n)).
+            var cTurns = (opts.turns != null) ? opts.turns : 1;
+            var cCur = t[def.bridge.legacyField] || 0;
+            t[def.bridge.legacyField] = opts.mode === 'add' ? cCur + cTurns : opts.mode === 'max' ? Math.max(cCur, cTurns) : cTurns;
           } else if (t) {
             if (def.bridge.legacyField) t[def.bridge.legacyField] = Math.max(t[def.bridge.legacyField] || 0, entry.turnsLeft || 1);
             if (def.bridge.legacyFullField) t[def.bridge.legacyFullField] = 1;
@@ -293,7 +320,173 @@
       try {
         if (target === 'scholar' && effectId === 'poison' && this.maybeOfferPurify) this.maybeOfferPurify();
       } catch (e) {}
+      // STATUS CURRENCY (phase 2): the status landed — tell the trigger bus
+      // (who applied it, on whom), then let the interaction table react to
+      // what the target was already carrying.
+      try {
+        if (this.trig) this.trig('onStatusApplied', { actor: opts.by || null, target: target === 'scholar' ? 'p' : target, statusId: effectId, stacks: entry.stacks || 1 });
+      } catch (e) { console.warn('[status] onStatusApplied', e); }
+      try { this.seApplyInteractions(target, effectId, opts); } catch (e) { console.warn('[status] interactions', e); }
       return true;
+    },
+
+    // ============ STATUS CURRENCY (build engine phase 2, 2026-11-14) ============
+
+    // applyControl: the ONE write path for the control states (frozen, bound,
+    // blind, hesitate). Plumbing only — the legacy fighter field every reader
+    // and countdown already uses is still what gets written, in the caller's
+    // own mode ('set' default, 'add', 'max'); the status entry beside it is
+    // what lets triggers and the interaction table see the control. Silent:
+    // each call site narrates its own line, as before.
+    applyControl: function (target, id, turns, opts) {
+      opts = opts || {};
+      var def = this.seDef(id);
+      if (!target || typeof target !== 'object') return false;
+      if (!def || !def.bridge || !def.bridge.control) {
+        // Data missing (old cached JSON): keep the fight working the old way.
+        var legacy = { frozen: '_frozen', bound: '_bound', blind: 'blind', hesitate: 'hesitate' }[id];
+        if (!legacy) return false;
+        var cur = target[legacy] || 0;
+        target[legacy] = opts.mode === 'add' ? cur + turns : opts.mode === 'max' ? Math.max(cur, turns) : turns;
+        return true;
+      }
+      return this.applyStatus(target, id, { turns: turns, mode: opts.mode || 'set', by: opts.by || null, source: opts.source, silent: true });
+    },
+
+    // Drop control entries whose legacy field has run out; raise the expiry.
+    seSyncControl: function (target) {
+      if (!target || typeof target !== 'object' || !Array.isArray(target.statuses) || !target.statuses.length) return;
+      for (var i = target.statuses.length - 1; i >= 0; i--) {
+        var st = target.statuses[i];
+        var def = this.seDef(st.id);
+        if (!def || !def.bridge || !def.bridge.control) continue;
+        if ((target[def.bridge.legacyField] || 0) > 0) continue;
+        target.statuses.splice(i, 1);
+        try { if (this.trig) this.trig('onStatusExpired', { actor: target, target: target, statusId: st.id }); }
+        catch (e) { console.warn('[status] onStatusExpired', e); }
+      }
+    },
+
+    // A monster attack that carries `status: {id, chance, stacks, turns}` (or
+    // a list of them) in monsters.json lands it when the blow dealt damage.
+    // Called from tbDamage for any blow whose label encDamageSource built for
+    // that attack — the generic resolve paths and the per-monster ones alike.
+    seAttackStatus: function (m, attackName, target, dealt) {
+      try {
+        if (!m || !m.mdef || !target || !target.alive || !(dealt > 0)) return false;
+        var atks = m.mdef.attacks || [];
+        var atk = null;
+        for (var i = 0; i < atks.length; i++) if (atks[i] && atks[i].name === attackName) { atk = atks[i]; break; }
+        if (!atk && m.mdef.attack && m.mdef.attack.name === attackName) atk = m.mdef.attack;
+        if (!atk || !atk.status) return false;
+        var list = Array.isArray(atk.status) ? atk.status : [atk.status];
+        var src = 'the blow';
+        try { src = String(this.encDamageSourceText(m, attackName) || src).replace(/^The /, 'the '); } catch (e) { console.warn('[status] attack source', e); }
+        var any = false;
+        for (var j = 0; j < list.length; j++) {
+          var s = list[j];
+          if (!s || !s.id || !this.seDef(s.id)) continue;
+          for (var k = 0; k < (s.stacks || 1); k++) {
+            var o = { source: src, by: m.key };
+            if (s.chance != null) o.chance = s.chance;
+            if (s.turns != null) o.turns = s.turns;
+            if (this.applyStatus(target, s.id, o)) any = true; else break;
+          }
+        }
+        return any;
+      } catch (e) { console.warn('[status] seAttackStatus', e); return false; }
+    },
+
+    // The interaction table (statusEffects.json `interactions`).
+    seInteractions: function () {
+      try { return ((this.data || {}).statusEffects || {}).interactions || []; }
+      catch (e) { return []; }
+    },
+
+    // when:'apply' — `applied` just landed on a target that already carries
+    // `targetHas` (or is winding up `targetWindup`). Effects: remove, extend,
+    // apply, control, interrupt, damage / damagePerStack. One place.
+    seApplyInteractions: function (target, effectId, opts) {
+      var table = this.seInteractions();
+      if (!table.length) return 0;
+      this._seIxDepth = this._seIxDepth || 0;
+      if (this._seIxDepth >= 2) return 0;
+      var fired = 0, isObj = target && typeof target === 'object';
+      this._seIxDepth++;
+      try {
+        for (var i = 0; i < table.length; i++) {
+          var ix = table[i];
+          if (!ix || ix.when !== 'apply') continue;
+          var ids = Array.isArray(ix.applied) ? ix.applied : [ix.applied];
+          if (ids.indexOf(effectId) === -1) continue;
+          if (ix.targetHas && !this.hasStatus(target, ix.targetHas)) continue;
+          if (ix.targetWindup) {
+            var tg = isObj ? target.telegraph : null;
+            if (!tg || !tg.pattern || tg.pattern.type !== ix.targetWindup) continue;
+            if (target.mdef && target.mdef.uninterruptible) continue;
+          }
+          var fx = ix.effect || {}, n = 0;
+          var stacks = 1;
+          if (ix.targetHas) { var l = this.seList(target); for (var j = 0; j < l.length; j++) if (l[j].id === ix.targetHas) stacks = l[j].stacks || 1; }
+          if (ix.text) { try { this.say(this.seFill(ix.text, target, { n: (fx.damage || 0) + (fx.damagePerStack || 0) * stacks, stacks: stacks })); } catch (e) { console.warn('[status] interaction text', e); } }
+          if (fx.remove) {
+            var rdef = this.seDef(fx.remove), lst = this.seList(target);
+            for (var r = lst.length - 1; r >= 0; r--) if (lst[r].id === fx.remove) this.seRemove(target, lst[r]);
+            if (isObj && rdef && rdef.bridge && rdef.bridge.legacyField) target[rdef.bridge.legacyField] = 0;
+          }
+          if (fx.extend && fx.extend.id) {
+            var el = this.seList(target);
+            for (var x = 0; x < el.length; x++) if (el[x].id === fx.extend.id && el[x].turnsLeft != null) el[x].turnsLeft += (fx.extend.turns || 1);
+          }
+          if (fx.interrupt && isObj && target.telegraph) {
+            target.telegraph = null;
+            try { if (this.tbRefreshTelegraphUI) this.tbRefreshTelegraphUI(); } catch (e) { console.warn('[status] telegraph ui', e); }
+          }
+          if (fx.control && isObj) this.applyControl(target, fx.control.id, fx.control.turns || 1, { mode: fx.control.mode || 'max', by: opts && opts.by });
+          if (fx.apply && fx.apply.id) this.applyStatus(target, fx.apply.id, { turns: fx.apply.turns, source: ix.name || ix.id, by: opts && opts.by, silent: true });
+          n = (fx.damage || 0) + (fx.damagePerStack || 0) * stacks;
+          if (n > 0 && isObj && target.alive && target.key && this.tbDamage && this.tbfight && !this.tbfight.over) {
+            // Through tbDamage: worn avoidance, armor, kills and the bus all apply.
+            this.tbDamage(target.key, n, ix.name || ix.id, (opts && opts.by) || null, { quiet: true, undodgeable: true });
+          }
+          fired++;
+          try { if (this.tele) this.tele('statusInteraction', { id: ix.id, on: effectId }); } catch (e) { console.warn('[status] interaction tele', e); }
+        }
+      } finally { this._seIxDepth--; }
+      return fired;
+    },
+
+    // when:'strike' — the attacker carries `attackerHas`, the target carries
+    // `targetHas`. Returns {add, mult} for the swing and narrates. `attacker`
+    // is a fighter; the player's own scholar-scale statuses count too.
+    seStrikeInteractions: function (attacker, target) {
+      var out = { add: 0, mult: 1 };
+      var table = this.seInteractions();
+      for (var i = 0; i < table.length; i++) {
+        var ix = table[i];
+        if (!ix || ix.when !== 'strike') continue;
+        if (ix.attackerHas) {
+          var mine = this.hasStatus(attacker, ix.attackerHas) || (attacker && attacker.kind === 'player' && this.hasStatus('scholar', ix.attackerHas));
+          if (!mine) continue;
+        }
+        if (ix.targetHas && !(target && this.hasStatus(target, ix.targetHas))) continue;
+        var fx = ix.effect || {};
+        if (fx.strikeAdd) out.add += fx.strikeAdd;
+        if (fx.strikeMult) out.mult *= fx.strikeMult;
+        if (ix.text && attacker && attacker.kind === 'player') { try { this.say(this.seFill(ix.text, target, {})); } catch (e) { console.warn('[status] strike interaction text', e); } }
+      }
+      return out;
+    },
+
+    // Slow, for anything that walks with tbStepToward: a slowed fighter has
+    // seSteps(f) steps this turn (half its speed, at least one). The count
+    // resets when its turn begins (seTickFighter). True = this step is refused.
+    seSlowBlocksStep: function (m) {
+      if (!m || !Array.isArray(m.statuses) || !m.statuses.length) return false;
+      if (!(this.seMoveMod(m) < 1)) return false;
+      if ((m._slowSteps || 0) >= this.seSteps(m)) return true;
+      m._slowSteps = (m._slowSteps || 0) + 1;
+      return false;
     },
 
     // Remove one status entry from a target's list. Returns the removed entry or null.
@@ -353,9 +546,12 @@
       var isScholar = (target === 'scholar');
       var pIdx = 0;
       try { pIdx = this.partIdx ? this.partIdx() : 0; } catch (e) {}
+      if (!isScholar) this.seSyncControl(target);
       list.slice().forEach(function (st) {
         var def = self.seDef(st.id);
         if (!def) { self.seRemove(target, st); return; }
+        // CONTROL PLUMBING: the legacy field is the clock; nothing to tick.
+        if (def.bridge && def.bridge.control) return;
         var want = (scope === 'dayPart') ? 'dayPart' : 'turn';
         var eased = !!(st.easedUntil && pIdx < st.easedUntil);
         if (def.tick && def.tick.per === want) {
@@ -407,6 +603,9 @@
                       if (self.registerDeath) self.registerDeath({ kind: 'person', villagerId: target.villagerId, name: target.name, mx: target.mx, my: target.my, cause: 'combat', witnesses: self.fightWitnesses ? self.fightWitnesses(target.villagerId) : [] });
                     }
                   } catch (e2) {}
+                  // TRIGGER BUS: a status tick dropped them — credit whoever applied it.
+                  try { if (st.by && self.trig) self.trig('onKill', { actor: st.by, target: target, amount: n, label: st.id, statusId: st.id }); }
+                  catch (e4) { console.warn('[status] tick onKill', e4); }
                   try { if (self.inCombat && self.inCombat()) self.tbEndCheck(); } catch (e3) {}
                 }
                 self.say(self.seFill(def.tickText || '{name} {verb} hurting. (-{n} HP)', target, { n: n }));
@@ -473,6 +672,8 @@
             }
             self.seRemove(target, st);
             try { self.say(self.seFill(def.expireText || ('{name} {verb} no longer ' + def.name.toLowerCase() + '.'), target, {})); } catch (e) {}
+            try { if (self.trig) self.trig('onStatusExpired', { actor: isScholar ? 'p' : target, target: isScholar ? 'p' : target, statusId: st.id }); }
+            catch (e) { console.warn('[status] onStatusExpired', e); }
           }
         }
       });
@@ -481,6 +682,7 @@
     // Combat tick for one fighter at turn start. Returns true if the fight ended.
     seTickFighter: function (f) {
       if (!f || !f.alive) return false;
+      f._slowSteps = 0; // a new turn: the slowed step budget starts over
       this.tickStatuses(f, 'combat');
       try {
         if ((f.hp || 0) <= 0 && this.tbEndCheck && this.tbEndCheck()) return true;

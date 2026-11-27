@@ -1,0 +1,20 @@
+check.js: 422 scripts, 8 parallel (quick)
+.......................................................................F..............................................................................................................................................................................................................................................................................................................................................................
+
+  FAIL scripts/godpath/test-feast-healing-use.js (exit 1, 1.3s)
+        ok   clamped bonus records only the five HP that actually landed
+        ok   visible full treatment price equals its actual 140 kcal charge
+        ok   the final actual treatment notice reports the whole unchanged bill
+        ok   combat credit adds no diagnostic clock reads beyond its existing save
+        ok   landed healing belongs to the actual bearer
+        ok   real Continue preserves the landed healing receipt and personal credit
+        FAIL companion fixture starts with unused food power
+        FAIL actual companion damage preserves Muse first-blow feast ownership
+        FAIL a later actual bearer hit cannot steal or repeat companion credit
+      
+      feast-healing-use: 19 passed, 3 failed, 0 todo (phase 0)
+      failing: companion fixture starts with unused food power | actual companion damage preserves Muse first-blow feast ownership | a later actual bearer hit cannot steal or repeat companion credit
+
+  slowest: scripts/godpath/test-living-garden-deed-attainment.js 53s, scripts/godpath/test-one-person-army-deed-attainment.js 33s
+
+check.js: 421 passed, 1 failed in 83s

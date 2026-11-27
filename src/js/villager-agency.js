@@ -176,9 +176,27 @@
       if (fought) fleeLine -= 0.14;
       fleeLine = Math.round(Math.max(0.15, Math.min(0.75, fleeLine)) * 1000) / 1000;
 
+      // SURVIVAL FLOOR (2026-11-14): lived knowledge and confidence may make
+      // a villager hold a line longer in a fight that is still live, but
+      // never stay in a LOST one longer than they did before Phase 5.
+      // Letting know.fought lower the leave line (and retag steady people as
+      // 'brave') was the carrier of the survival collapse on the matched
+      // band (4/8 -> 1/8, sim-transplant15c): veterans stayed and died.
+      // rawLine keeps the personality curve for readers that only ever make
+      // a fighter more careful; fleeLine is what every leave decision uses.
+      var rawLine = fleeLine;
+      var legacyLine = temper === 'bold' ? 0.4 : temper === 'cautious' ? 0.5 : 0.7;
+      fleeLine = Math.max(rawLine, legacyLine);
+
+      // The tag is personality, as before Phase 5; knowledge reaches the
+      // fight through speciesFought, not by turning helpers into chargers.
+      // Bravery comes from temperament only (a low lived line must not make
+      // a steady villager 'brave'); caution still comes from fear of the
+      // unknown (a high personality line) or a careful temperament, as on
+      // master, so frightened helpers still run in the first round.
       var aiTag = 'helpful';
-      if (fleeLine <= 0.42 || temper === 'bold' || temper === 'intense') aiTag = 'brave';
-      else if (fleeLine >= 0.58 || temper === 'cautious' || temper === 'withdrawn' || temper === 'guarded') aiTag = 'cautious';
+      if (temper === 'bold' || temper === 'intense') aiTag = 'brave';
+      else if (rawLine >= 0.58 || temper === 'cautious' || temper === 'withdrawn' || temper === 'guarded') aiTag = 'cautious';
 
       // knowsTricks stays false here — villageKnowsTrick is a different
       // (village-shared) channel; Phase 5's personal channel is know.fought.
@@ -188,7 +206,7 @@
         fear: fear,
         confidence: confidence,
         temperament: temper,
-        curve: { fleeLine: fleeLine, aiTag: aiTag },
+        curve: { fleeLine: fleeLine, rawLine: rawLine, aiTag: aiTag },
         species: {
           id: foeId,
           fought: fought,
@@ -220,9 +238,13 @@
       var hpFrac = sit.hpFrac != null ? sit.hpFrac : st.hpFrac;
       if (!Number.isFinite(hpFrac)) return false;
       var fleeLine = (st.curve && st.curve.fleeLine != null) ? st.curve.fleeLine : 0.5;
+      // Past the caller's own break point (the field engine's fleeAt already
+      // folds in gear, allies and the day): leave, as before Phase 5.
+      if (sit.floorFlee) return true;
       if (sit.winning && hpFrac >= 0.05) return false;
+      // A fight read as lost with certainty is left at any HP.
+      if (sit.hopeless && sit.certain) return true;
       if (sit.hopeless && hpFrac < fleeLine) return true;
-      if (sit.floorFlee && !sit.winning && hpFrac < fleeLine) return true;
       return false;
     },
 
@@ -534,6 +556,18 @@
       var d = pick(dirs);
       var tx = Math.max(0, Math.min(8, hx + d[0] * dist)); // 9x9 world (2026-10-07)
       var ty = Math.max(0, Math.min(8, hy + d[1] * dist)); // 9x9 world (2026-10-07)
+      // SPATIAL SENSE (villager-brain): where they range is their own
+      // choice from their own map — ground they have not seen, or ground
+      // where they met something worth going back for. The draw above
+      // stays as the fallback (brain absent / seam off) and sets how far
+      // they are willing to go this time.
+      if (!(opts && opts.tx != null && opts.ty != null)) {
+        try {
+          var _spot = (typeof this.vbrainSpatialTarget === 'function')
+            ? this.vbrainSpatialTarget(vid, 'expedition', hx, hy, Math.max(1, dist)) : null;
+          if (_spot) { tx = _spot.tx; ty = _spot.ty; dist = Math.max(1, _spot.dist); }
+        } catch (e) { console.warn('[agency] expedition target', e); }
+      }
       var duration = 8 + Math.floor(R() * 13); // 2-5 days of parts
       if (opts && opts.tx != null && opts.ty != null) {
         tx = Math.max(0, Math.min(8, opts.tx));
@@ -653,6 +687,8 @@
         try { this.npcSetNode(vid, nx, ny); } catch (e) {}
         var key = nx + ',' + ny;
         a.stats[vid].nodes[key] = true;
+        // SPATIAL SENSE: ground walked is ground known.
+        try { if (this.vbrainNotePlace) this.vbrainNotePlace(vid, nx, ny); } catch (e) { console.warn('[agency] note place', e); }
       }
       // REARM-WITNESS (sim-rearm-witness-b): standing on this node, the
       // walker sees what's here — a wild corpse holding a loaded gun is
@@ -701,7 +737,14 @@
       try { pool = this.monsterWavePool ? this.monsterWavePool() : (this.data.monsters || []); }
       catch (e) { pool = this.data.monsters || []; }
       if (!pool.length) return;
-      var m = pick(pool);
+      // What they meet follows what they can track (villager-brain): one
+      // draw from this module's stream, weighted by the ranger's own
+      // tracking skill, fight memory and the kill the village lacks.
+      var _qRoll = R();
+      var m = null;
+      try { m = (typeof this.vbrainExpeditionQuarry === 'function') ? this.vbrainExpeditionQuarry(vid, pool, _qRoll) : null; }
+      catch (e) { console.warn('[agency] expedition quarry', e); m = null; }
+      if (!m) m = pool[Math.min(pool.length - 1, Math.floor(_qRoll * pool.length))];
       var mName = 'something';
       try { mName = this.encDescribeMonster ? this.encDescribeMonster(m) : (m.unknown || 'something'); } catch (e) {}
       var nm = '';
@@ -1343,7 +1386,11 @@
         try { goal = this.npcGoal(id); } catch (e) {}
         if (goal !== 'lead') continue;
         var score = this.agencyScore(id);
-        if (score >= 20 && R() < 0.10) {
+        // THE CONTENDER CHOOSES (minds.js 2026-11-14): standing 20+ is the
+        // gate; whether they press today is theirs — bold, distrustful of
+        // the bearer, standing high. Old 10% dice only without minds.js.
+        var presses = score >= 20 && (typeof this.contenderPresses === 'function' ? this.contenderPresses(id, score) : R() < 0.10);
+        if (presses) {
           v.heat = v.heat || {};
           v.heat[id] = (v.heat[id] || 0) + 1;
           var nm = '';

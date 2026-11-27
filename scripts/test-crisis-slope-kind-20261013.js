@@ -96,6 +96,17 @@ async function main() {
   const near = Game.nearButcherableCorpse ? Game.nearButcherableCorpse() : null;
   ok(near && near.id === cA.id, 'nearButcherableCorpse finds an adjacent starvation (villager-kind) corpse');
 
+  // minimal data for the modifier pipeline (no abilities -> no modifiers).
+  // Staged BEFORE the butcher (2026-11-15): addTrauma now reads the
+  // knowledge pipeline (psych.fear_resist via modTarget), so butchering
+  // needs the same loaded-data world the eat step always needed. In play
+  // Game.data is always loaded before any corpse exists.
+  Game.data = Game.data || {};
+  Game.data.abilities = Game.data.abilities || [];
+  Game.data.synergies = Game.data.synergies || [];
+  Game.data.knowledge = Game.data.knowledge || [];
+  Game.state.codex = Game.state.codex || { skills: {} };
+
   // ---- 2. corpseButcher works on it ----
   const meat = Game.corpseButcher(cA.id);
   ok(meat && meat.plantId === 'meat_human', 'corpseButcher butchers a villager corpse -> human meat');
@@ -103,12 +114,6 @@ async function main() {
   ok(s.corruption >= 4, 'butchering adds corruption (>=4, got ' + s.corruption + ')');
 
   // ---- 3. the dark path continues: eat ----
-  // minimal data for the modifier pipeline (no abilities -> no modifiers)
-  Game.data = Game.data || {};
-  Game.data.abilities = Game.data.abilities || [];
-  Game.data.synergies = Game.data.synergies || [];
-  Game.data.knowledge = Game.data.knowledge || [];
-  Game.state.codex = Game.state.codex || { skills: {} };
   const idx = s.inventory.findIndex(x => x.plantId === 'meat_human');
   const corrBefore = s.corruption;
   const ate = idx >= 0 ? Game.eatCannibal(idx) : false;

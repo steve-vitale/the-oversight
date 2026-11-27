@@ -213,3 +213,74 @@ existing food/tab rails; no free stock, passive day unlock or ordinary apex cart
 Fan gifts stay nonfood and preserve low-tier curios/fuel/medicine. See
 `SURVIVAL-LEVERS.md` for exact restored values and pending matched screening.
 These mechanic proofs do not establish natural cadence or pacifist viability.
+
+## Contests on meters, and options that read the build (2026-11-14)
+
+Steve: "It should be a fight. A hard one." / "contests are to be played, not
+as RNG." / "control must change the board, not the numbers" / "Decisions, not
+chores." / "Make sure that combat isn't the only viable way to obtain good
+gear". Until this change the played phases were menu lines: 67 `next:'WIN'`
+against 49 `next:'LOSE'`, and no played phase read an ability, skill,
+keepsake or item.
+
+**Meters.** A converted contest has one meter (Cover, Lead, Haul, Case...).
+Every authored choice moves it by a stated amount and costs something real
+(damage, kcal, trauma, a divided village). The last choice is judged:
+meter >= demand wins, anything less loses. A fold line (surrender, walk
+away) still loses outright. Nothing is rolled except the damage a choice
+already carried. An effort the body cannot fuel (a kcal cost above the bank)
+lands for half. The meter and the demand are on screen at every beat; the
+`blind` stipulation still hides the sub lines.
+
+"If you don't know, it doesn't show." The first time you are in a contest
+the authored choices carry their words only: how far each one moves the
+meter, and what it costs, is not stated. You learn it by playing the contest
+once, or by watching or studying someone else's run (any contest knowledge,
+level 1+); from then on every choice states its stake. Your own build's
+options always state theirs.
+
+Numbers are data: `src/data/challenge-options.json` `meters.<contest id>`,
+indexed by played phase and choice in the order `contests.js` authors them
+(`scripts/godpath/test-challenge-options.js` fails if a table and its builder
+drift apart). Converted: all 7 category templates (drop, starve, moot, lies,
+cookfight, fetch, box, pattern, whoate, informant, calorie_run, pantry_raid,
+wheel, lottery; Moot and Lies keep their standing meter) and 16 bespoke
+builders (hide, duel, tithe, oath, beastmaster, riddle, honey, quiet, vigil,
+cache, longodds, impress, exchange, auction, lockpick, tidepool). The Maw
+keeps its length counter. Pit, Gauntlet and Siege stay real grid fights.
+Not converted (authored WIN/LOSE lines remain): confession, secrets, guest,
+sorting, witness, price, wrongmap, alibi, echo, windfall, and the generic
+fallback.
+
+**The build.** One helper, `Game.challengeOptions(ctx)`
+(`src/js/challengeOptions.js`), reads abilities by path/role/pool/subclass,
+tracks, knowledge by domain, worn keepsakes by lane and level, statuses,
+worn gear and godhood, and returns: extra options (one per phase at most,
+appended last), meter head starts, and changes to authored choices. A gated
+option's label ends "(needs X N+)" and its sub line states the stake. "If
+you don't know, it doesn't show": an unmet option appears (dimmed, refused
+aloud, free) only when the holder has evidence the requirement exists: a
+track (always on the sheet), some lore of that domain, a worn keepsake of
+that lane, a carried item of that class. Every converted contest stays
+winnable with no build at all; the test enumerates the authored lines.
+One third way is a real fight: Hide's "Hunt the hunter" (Combat 3+) turns
+the climax into a one-wave arena.
+
+**The player's god.** The contest leans in `godverbs.js` reached only
+villagers resolved off screen. The bearer's own lean is now a head start on
+the meter (lean/9, rounded), on Moot standing (lean/4), one length in the
+Maw, and in an arena the beast comes through the gate hurt by lean percent.
+Each is said aloud.
+
+**Beats outside contests.** Crises (`progression.js fireCrisis`) and the
+data-driven events past day 26 (`events.json`, handler `evChallenge`) open a
+played choice on the contest modal as kind `beat`: three authored options
+with stated consequences plus up to two build-gated ones. A beat never opens
+from inside the thing that caused it (a breach fires as the fight starts);
+it queues and opens after the player's next action or sleep has settled.
+Beat damage never kills. Shows, begging, raids, succession, petitions and
+justice confrontations each take build-gated answers from the same helper.
+
+Receipts owed: the contest box, the beats panel and the person card gained
+text and buttons. No phone receipt (390x736, 390x844, trusted touch) exists
+for any of it yet.

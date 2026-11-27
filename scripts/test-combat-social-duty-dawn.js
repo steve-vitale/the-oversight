@@ -80,6 +80,8 @@ function clearCommit(Game, vid) {
   try {
     const br = Game.state.village.vbrain;
     if (br && br.commit) delete br.commit[vid];
+    // the standing pursuit (×1.15 commitment) is part of the commitment now
+    if (br && br.pursuit) delete br.pursuit[vid];
   } catch (e) {}
 }
 
@@ -107,6 +109,46 @@ function plantCodexPrey(Game, aid, level, day) {
   Game.state.codex = Game.state.codex || {};
   Game.state.codex.animals = Game.state.codex.animals || {};
   Game.state.codex.animals[aid] = { level: level || 1, learnedDay: day || 0, via: 'test' };
+}
+
+// 2026-11-14 (decision core): the dawn pick is utility-scored — personality,
+// kit and origin shape every candidate. "Known prey → the hunt wins" is true
+// of a HUNTER (bold, armed, at home in this country); a cautious, bare-handed
+// stranger forages instead. These helpers make the villager one or the other.
+function makeHunter(Game, vid) {
+  const p = Game.getPerson(vid);
+  const saved = { temper: (p.personality || {}).temperament, items: (p.items || []).slice(), origin: null };
+  p.personality = p.personality || {}; p.personality.temperament = 'bold';
+  p.items = (p.items || []).concat(['sharpened_stick']);
+  const br = Game.state.village.vbrain = Game.state.village.vbrain || {};
+  br.origin = br.origin || {}; saved.origin = br.origin[vid]; br.origin[vid] = 'local';
+  return saved;
+}
+function makeTimid(Game, vid) {
+  const p = Game.getPerson(vid);
+  const defs = {}; for (const d of (Game.data.items || [])) defs[d.id] = d;
+  const saved = { temper: (p.personality || {}).temperament, items: (p.items || []).slice(), origin: null };
+  p.personality = p.personality || {}; p.personality.temperament = 'cautious';
+  p.items = (p.items || []).filter(it => { const d = defs[(it && (it.itemId || it.id)) || it]; return !(d && d.weapon); });
+  const br = Game.state.village.vbrain = Game.state.village.vbrain || {};
+  br.origin = br.origin || {}; saved.origin = br.origin[vid]; br.origin[vid] = 'stranger';
+  return saved;
+}
+function restorePerson(Game, vid, saved) {
+  const p = Game.getPerson(vid);
+  p.personality.temperament = saved.temper; p.items = saved.items;
+  const br = Game.state.village.vbrain;
+  if (saved.origin === undefined) delete br.origin[vid]; else br.origin[vid] = saved.origin;
+}
+// The villager's OWN sighting of game: stand them on a tile that holds some.
+function plantOwnGameSighting(Game, vid, x, y) {
+  const t = Game.tileAt(x, y);
+  t.wildlife = t.wildlife || {}; t.wildlife.rabbit = 2;
+  return Game.vbrainNotePlace(vid, x, y);
+}
+function clearOwnPlaces(Game, vid) {
+  const br = Game.state.village.vbrain = Game.state.village.vbrain || {};
+  br.places = br.places || {}; br.places[vid] = {};
 }
 
 // OVE-81: ±2 Chebyshev haven ring — same ring resolveOneAssignment scout maps.
@@ -258,47 +300,73 @@ function clearScoutRingFog(Game, hx, hy) {
     v.animals = { rabbit: { level: 1, learnedDay: day, learnedBy: vid } };
   }
 
-  console.log('== OVE-78: codex-only prey → known_prey (village.animals empty) ==');
+  console.log('== prey knowledge is the villager\'s own (codex leak closed; OVE-78 chicken-egg broken by own sightings) ==');
   {
+    // 2026-11-14 design change, on purpose: OVE-78 let a villager read the
+    // SCHOLAR'S Codex (state.codex.animals) to know prey — a perception
+    // leak. Known prey is now the hall's carcass ledger OR game the villager
+    // has seen with their own eyes (place memory). The old assertions
+    // (codex-only → known_prey) are inverted into the failing control.
     plantLowBelief(Game, vid, day);
     clearPlantKnowledge(v, roster);
     v.gossip = [];
     v.animals = {};
     clearCodexAnimals(Game);
-    // Failing control: neither store has prey → soft pantry_protein under forage.
+    clearOwnPlaces(Game, vid);
     const soft = Game.dutyFeedCands(vid) || [];
     const softHunt = soft.find(c => c.dutyTask === 'hunt');
     const softForage = soft.find(c => c.dutyTask === 'forage');
-    check('OVE-78 control: empty stores → pantry_protein',
+    check('own-prey control: nothing known → pantry_protein',
       !!(softHunt && (softHunt.considerations || []).some(x =>
         x.id === 'believed_need' && x.note === 'pantry_protein')),
       JSON.stringify(softHunt && softHunt.considerations));
-    check('OVE-78 control: soft hunt under forage',
+    check('own-prey control: soft hunt under forage',
       !!(softHunt && softForage && softHunt.w < softForage.w),
       JSON.stringify({ huntW: softHunt && softHunt.w, forageW: softForage && softForage.w }));
-    // Treatment: codex animal depth only (same path encounters/_noteAnimalDepth use).
+    // Failing control for the leak: the scholar's Codex alone tells a villager nothing.
     plantCodexPrey(Game, 'rabbit', 1, day);
+    const leak = (Game.dutyFeedCands(vid) || []).find(c => c.dutyTask === 'hunt');
+    check('codex-only: villager does NOT read the scholar\'s Codex (still pantry_protein)',
+      !!(leak && (leak.considerations || []).some(x =>
+        x.id === 'believed_need' && x.note === 'pantry_protein')),
+      JSON.stringify(leak && leak.considerations));
+    clearCodexAnimals(Game);
+    // Treatment: game seen with their own eyes on ground they walked.
+    const seenPlace = plantOwnGameSighting(Game, vid, Math.min(8, hx + 1), hy);
+    check('own sighting recorded (place memory, seen, game)', !!(seenPlace && seenPlace.game && seenPlace.src === 'seen'), JSON.stringify(seenPlace));
     const feed = Game.dutyFeedCands(vid) || [];
     const forage = feed.find(c => c.dutyTask === 'forage');
     const hunt = feed.find(c => c.dutyTask === 'hunt');
-    check('OVE-78: codex-only → known_prey note',
+    check('own sighting → known_prey note',
       !!(hunt && (hunt.considerations || []).some(x =>
         x.id === 'believed_need' && x.note === 'known_prey')),
       JSON.stringify(hunt && hunt.considerations));
-    check('OVE-78: codex-only hunt beats forage',
+    check('own sighting: hunt ad beats forage ad',
       !!(forage && hunt && hunt.w > forage.w),
       JSON.stringify({ huntW: hunt && hunt.w, forageW: forage && forage.w }));
-    // Dawn-commit hunt via duty_top_score with village.animals still empty.
-    const cands = [{ kind: 'HAVEN_CHORE', w: 0.01, chore: 'fire' }].concat(feed);
+    // Dawn-commit: a hunter takes the hunt (village.animals still empty).
+    const savedH = makeHunter(Game, vid);
+    const cands = [{ kind: 'HAVEN_CHORE', w: 0.01, chore: 'fire' }].concat(Game.dutyFeedCands(vid) || []);
     clearCommit(Game, vid);
     Game.vbrainScorePick(vid, cands, { rng: () => 0 });
     const commit = Game.vbrainCommit(vid);
-    check('OVE-78: codex-only dawn-commits hunt',
+    restorePerson(Game, vid, savedH);
+    check('own sighting: a hunter dawn-commits hunt',
       commit && commit.kind === 'DUTY' && commit.dutyTask === 'hunt',
       JSON.stringify(commit));
-    check('OVE-78: village.animals still empty',
+    check('own sighting: village.animals still empty',
       !Object.keys(v.animals || {}).length, JSON.stringify(v.animals));
-    clearCodexAnimals(Game);
+    // Someone else's sighting is not this villager's knowledge.
+    const other = roster.find(id => id !== vid);
+    if (other) {
+      clearOwnPlaces(Game, other);
+      plantLowBelief(Game, other, day);
+      const oh = (Game.dutyFeedCands(other) || []).find(c => c.dutyTask === 'hunt');
+      check('another villager did not see it: no known_prey for them',
+        !(oh && (oh.considerations || []).some(x => x.id === 'believed_need' && x.note === 'known_prey')),
+        JSON.stringify(oh && oh.considerations));
+    }
+    clearOwnPlaces(Game, vid);
     v.animals = {};
   }
 
@@ -415,10 +483,22 @@ function clearScoutRingFog(Game, hx, hy) {
       JSON.stringify({ huntW: hunt && hunt.w, forageW: forage && forage.w }));
     // Full extras list as dawn would see them (forage+cook+hunt) + soft core.
     const cands = [{ kind: 'HAVEN_CHORE', w: 0.01, chore: 'fire' }].concat(feed);
+    // Personality routes the same ads (2026-11-14, decision core): the
+    // cautious, bare-handed stranger takes the forage; the hunter the hunt.
+    const savedT = makeTimid(Game, vid);
+    clearCommit(Game, vid);
+    Game.vbrainScorePick(vid, cands.map(c => Object.assign({}, c)), { rng: () => 0 });
+    const timidCommit = Game.vbrainCommit(vid);
+    restorePerson(Game, vid, savedT);
+    check('hunt pick control: a timid unarmed stranger forages instead',
+      timidCommit && timidCommit.kind === 'DUTY' && timidCommit.dutyTask === 'forage',
+      JSON.stringify(timidCommit));
+    const savedH2 = makeHunter(Game, vid);
     clearCommit(Game, vid);
     const mat = Game.vbrainScorePick(vid, cands, { rng: () => 0 });
     const log = Game.vbrainLastLog(vid);
     const commit = Game.vbrainCommit(vid);
+    restorePerson(Game, vid, savedH2);
     check('hunt pick: materialize stays core', mat && mat.kind === 'HAVEN_CHORE',
       JSON.stringify(mat));
     check('hunt pick: override duty_top_score', log && log.override === 'duty_top_score',

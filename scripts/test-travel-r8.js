@@ -63,7 +63,7 @@ rng.reset();
 Math.random = rng;
 global.window = global;
 const LIST = ['engine/state.js', 'engine/modifiers.js', 'engine/calories.js', 'engine/day.js',
-  'engine/forage.js', 'engine/combat.js', '__GAME__', 'encounters.js', 'conversation.js',
+  'engine/forage.js', 'engine/combat.js', 'text.js', '__GAME__', 'encounters.js', 'conversation.js',
   'convo-mood.js', 'convoTopics.js', 'convo-wants.js', 'convo-dialogue.js', 'convo-beats.js',
   'convo-scene.js', 'examine.js', 'equipment.js', 'journal.js', 'party.js', 'party-formal.js',
   'truth.js', 'contests.js', 'contestEngine.js', 'alienPlayers.js', 'storage.js', 'perceive.js',
@@ -158,8 +158,9 @@ function goWild() {
     // The speed-5 darter OPENS (Steve 2026-10-04 opening-turns rule), burning
     // one grounded tick before the player moves: 3 -> 2 is the designed
     // window (GROUNDED WINDOW PARITY comment), not a leak.
-    ok('AFTER: fighter holds the slam site, grounded, window intact after the opening tick',
-      mf && mf.mx === 4 && mf.my === 4 && mf.gwGrounded === 2 && mf.beamPhase === 'grounded',
+    ok('AFTER: fighter lands beside the occupied slam site without overlap, grounded window intact',
+      // Claude legal placement separates the fighter from the player at 4,4.
+      mf && Math.abs(mf.mx-4)+Math.abs(mf.my-4)===1 && !Game.tbfight.fighters.some(f=>f!==mf&&f.hp>0&&f.mx===mf.mx&&f.my===mf.my) && mf.gwGrounded === 2 && mf.beamPhase === 'grounded',
       mf ? `@${mf.mx},${mf.my} g=${mf.gwGrounded} p=${mf.beamPhase}` : 'no fighter');
     ok('AFTER: the drive-off is narrated honestly',
       log.some(l => /drives the|drives something|scatters the|scatters something/i.test(l)),

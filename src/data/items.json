@@ -168,7 +168,7 @@
   }
  },
  {
-  "baseEffect": "Melee +8. +15% cooking yield (proper prep)",
+  "baseEffect": "Melee +8. +15% cooking yield (proper prep). Knife: a strike on a foe that is stunned, rooted, bound, blinded or hesitating opens a bleeding wound.",
   "class": "tool",
   "flavor": "Eleven years of mornings. The edge is a meditation.",
   "id": "chefs_knife",
@@ -187,7 +187,26 @@
   "weapon": {
    "bonus": 8,
    "type": "melee",
-   "range": 1
+   "range": 1,
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe",
+      "targetIs": "controlled"
+     },
+     "do": [
+      {
+       "op": "status",
+       "id": "bleed",
+       "to": "target",
+       "source": "the knife found the gap"
+      }
+     ],
+     "say": "{target} cannot guard itself. The {name} goes in where it likes and leaves a wound open."
+    }
+   ]
   },
   "findable": true,
   "findContext": "ruins"
@@ -491,11 +510,33 @@
  {
   "id": "sharpened_stick",
   "name": "Sharpened stick",
+  "baseEffect": "Melee +5. Spear: if you did not move this turn, the first foe to hit you from within 2 tiles each turn takes 6 first.",
   "weapon": {
    "bonus": 5,
    "type": "melee",
    "range": 1,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onIncoming",
+     "if": {
+      "role": "self",
+      "selfUnmoved": true,
+      "targetKind": "foe",
+      "maxDist": 2,
+      "oncePerTurn": true
+     },
+     "do": [
+      {
+       "op": "damage",
+       "amount": 6,
+       "to": "target",
+       "label": "the set spear"
+      }
+     ],
+     "say": "You held your ground, so {target} comes in onto the point of the {name} first."
+    }
+   ]
   },
   "materials": {
    "stick": 1
@@ -508,11 +549,31 @@
  {
   "id": "stone_knife",
   "name": "Stone knife",
+  "baseEffect": "Melee +12. Knife: a strike on a foe that is stunned, rooted, bound, blinded or hesitating opens a bleeding wound.",
   "weapon": {
    "bonus": 12,
    "type": "melee",
    "range": 1,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe",
+      "targetIs": "controlled"
+     },
+     "do": [
+      {
+       "op": "status",
+       "id": "bleed",
+       "to": "target",
+       "source": "the knife found the gap"
+      }
+     ],
+     "say": "{target} cannot guard itself. The {name} goes in where it likes and leaves a wound open."
+    }
+   ]
   },
   "materials": {
    "stone": 1,
@@ -529,11 +590,33 @@
  {
   "id": "hunting_spear",
   "name": "Hunting spear",
+  "baseEffect": "Melee +30, reach 2. Spear: if you did not move this turn, a foe that hits you from within 2 tiles takes 14 first.",
   "weapon": {
    "bonus": 30,
    "type": "melee",
    "range": 2,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onIncoming",
+     "if": {
+      "role": "self",
+      "selfUnmoved": true,
+      "targetKind": "foe",
+      "maxDist": 2,
+      "oncePerTurn": true
+     },
+     "do": [
+      {
+       "op": "damage",
+       "amount": 14,
+       "to": "target",
+       "label": "the set spear"
+      }
+     ],
+     "say": "You held your ground, so {target} comes in onto the point of the {name} first."
+    }
+   ]
   },
   "materials": {
    "stick": 1,
@@ -547,11 +630,31 @@
  {
   "id": "kitchen_knife",
   "name": "Kitchen knife",
+  "baseEffect": "Melee +8. Knife: a strike on a foe that is stunned, rooted, bound, blinded or hesitating opens a bleeding wound.",
   "weapon": {
    "bonus": 8,
    "type": "melee",
    "range": 1,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe",
+      "targetIs": "controlled"
+     },
+     "do": [
+      {
+       "op": "status",
+       "id": "bleed",
+       "to": "target",
+       "source": "the knife found the gap"
+      }
+     ],
+     "say": "{target} cannot guard itself. The {name} goes in where it likes and leaves a wound open."
+    }
+   ]
   },
   "findable": true,
   "class": "weapon",
@@ -610,13 +713,34 @@
   "name": "Sling",
   "class": "weapon",
   "flavor": "Two cords and a pouch. David's technology, still working.",
-  "baseEffect": "Ranged. Bonus +8. Quiet.",
+  "baseEffect": "Ranged. Bonus +8. Quiet: your first miss from range does not spook prey. Sling: a hit from 3 or more tiles slows the target.",
   "weapon": {
    "bonus": 8,
    "type": "ranged",
    "range": 4,
    "ammo": "stone",
-   "damageType": "physical"
+   "damageType": "physical",
+   "silent": true,
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe",
+      "minDist": 3
+     },
+     "do": [
+      {
+       "op": "status",
+       "id": "slow",
+       "to": "target",
+       "unique": true,
+       "source": "a stone to the leg"
+      }
+     ],
+     "say": "The stone takes {target} in the leg from range. It comes on slower."
+    }
+   ]
   },
   "materials": {
    "vine": 1,
@@ -641,12 +765,33 @@
   "name": "Fire-hardened spear",
   "class": "weapon",
   "flavor": "The tip is black and hard as iron. Fire did half the work.",
-  "baseEffect": "Melee. Bonus +15.",
+  "baseEffect": "Melee. Bonus +15, reach 2. Spear: if you did not move this turn, a foe that hits you from within 2 tiles takes 10 first.",
   "weapon": {
    "bonus": 15,
    "type": "melee",
    "range": 2,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onIncoming",
+     "if": {
+      "role": "self",
+      "selfUnmoved": true,
+      "targetKind": "foe",
+      "maxDist": 2,
+      "oncePerTurn": true
+     },
+     "do": [
+      {
+       "op": "damage",
+       "amount": 10,
+       "to": "target",
+       "label": "the set spear"
+      }
+     ],
+     "say": "You held your ground, so {target} comes in onto the point of the {name} first."
+    }
+   ]
   },
   "materials": {
    "stick": 1
@@ -669,12 +814,30 @@
   "name": "Hatchet",
   "class": "weapon",
   "flavor": "Chops wood. Chops other things. The edge doesn't judge.",
-  "baseEffect": "Melee. Bonus +15. Also a tool.",
+  "baseEffect": "Melee. Bonus +15. Also a tool. Axe: a killing strike carries on into every foe beside the one that fell, for half.",
   "weapon": {
    "bonus": 15,
    "type": "melee",
    "range": 1,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onKill",
+     "if": {
+      "strike": true,
+      "targetKind": "foe"
+     },
+     "do": [
+      {
+       "op": "damage",
+       "pct": 0.5,
+       "to": "foesNearTarget",
+       "label": "the follow-through"
+      }
+     ],
+     "say": "The {name} does not stop at one. The swing carries on into whatever stood beside it."
+    }
+   ]
   },
   "findable": true,
   "bondThresholds": [
@@ -697,12 +860,30 @@
   "name": "Machete",
   "class": "weapon",
   "flavor": "Clears brush. Clears problems. Still has the price sticker.",
-  "baseEffect": "Melee. Bonus +35.",
+  "baseEffect": "Melee. Bonus +35. Blade: a killing strike carries on into every foe beside the one that fell, for half.",
   "weapon": {
    "bonus": 35,
    "type": "melee",
    "range": 1,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onKill",
+     "if": {
+      "strike": true,
+      "targetKind": "foe"
+     },
+     "do": [
+      {
+       "op": "damage",
+       "pct": 0.5,
+       "to": "foesNearTarget",
+       "label": "the follow-through"
+      }
+     ],
+     "say": "The {name} does not stop at one. The swing carries on into whatever stood beside it."
+    }
+   ]
   },
   "findable": true,
   "bondThresholds": [
@@ -726,13 +907,32 @@
   "name": "Crude bow",
   "class": "weapon",
   "flavor": "Bent stick, twisted cord. The arrows are straighter than the bow.",
-  "baseEffect": "Ranged. Bonus +18.",
+  "baseEffect": "Ranged. Bonus +18. Bow: once a fight, if you have not moved this turn, your arrow breaks the wind-up of the foe it hits.",
   "weapon": {
    "bonus": 18,
    "type": "ranged",
    "range": 5,
    "ammo": "arrow",
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe",
+      "selfUnmoved": true,
+      "targetIs": "winding",
+      "oncePerFight": true
+     },
+     "do": [
+      {
+       "op": "interrupt",
+       "to": "target"
+      }
+     ],
+     "say": "You had not moved, and the arrow was already on its way: {target} loses what it was winding up."
+    }
+   ]
   },
   "materials": {
    "stick": 1,
@@ -1012,12 +1212,28 @@
   "name": "Crowbar",
   "class": "weapon",
   "flavor": "Opens doors. Opens cans. Opens arguments.",
-  "baseEffect": "Melee. Bonus +12. Pries things open.",
+  "baseEffect": "Melee. Bonus +12. Pries things open: +40% against armored monsters.",
   "weapon": {
    "bonus": 12,
    "type": "melee",
    "range": 1,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onStrike",
+     "if": {
+      "targetKind": "foe",
+      "targetIs": "armored"
+     },
+     "do": [
+      {
+       "op": "mult",
+       "value": 1.4
+      }
+     ],
+     "say": "You get the bar under a plate and lean. The {name} pries {target} open."
+    }
+   ]
   },
   "findable": true,
   "bondThresholds": [
@@ -1268,8 +1484,8 @@
   "flavor": "A spear the System assembled from a fence post, a kitchen knife, and total confidence. It works. Nobody is more surprised than the System.",
   "kg": 0.9,
   "findable": false,
-  "weapon": {"bonus": 25, "type": "melee", "range": 2, "damageType": "physical"},
-  "baseEffect": "Melee. Bonus +25."
+  "weapon": {"bonus": 25, "type": "melee", "range": 2, "damageType": "physical", "triggers": [{"on":"onIncoming","if":{"role":"self","selfUnmoved":true,"targetKind":"foe","maxDist":2,"oncePerTurn":true},"do":[{"op":"damage","amount":14,"to":"target","label":"the set spear"}],"say":"You held your ground, so {target} comes in onto the point of the {name} first."}]},
+  "baseEffect": "Melee. Bonus +25, reach 2. Spear: if you did not move this turn, a foe that hits you from within 2 tiles takes 14 first."
  },
  {
   "id": "apology_padding",
@@ -1346,9 +1562,29 @@
    "bonus": 45,
    "type": "melee",
    "range": 1,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe",
+      "targetIs": "controlled"
+     },
+     "do": [
+      {
+       "op": "status",
+       "id": "bleed",
+       "to": "target",
+       "source": "the knife found the gap",
+       "stacks": 2
+      }
+     ],
+     "say": "{target} cannot guard itself. The {name} goes in where it likes and leaves a wound open."
+    }
+   ]
   },
-  "baseEffect": "+45 melee (range 1)"
+  "baseEffect": "+45 melee (range 1). Knife: a strike on a foe that is stunned, rooted, bound, blinded or hesitating opens two bleeding wounds."
  },
  {
   "id": "medfoam_canister",
@@ -1815,7 +2051,7 @@
   "lootTier": 3, "tier": 3,
   "flavor": "Creates a point of intense gravity. Don't drop it.",
   "kg": 0.5,
-  "baseEffect": "Immobilizes enemies in 3x3 area for 2 turns"
+  "baseEffect": "Use in a fight (spent): every monster within 3 tiles is held in place for 2 turns and loses its wind-up"
  },
  {
   "id": "starfall_lance",
@@ -1827,12 +2063,48 @@
   "kg": 0.4,
   "damage": 80,
   "range": 3,
-  "baseEffect": "+80 damage, +3 range, burns",
+  "baseEffect": "+80 damage, reach 2, burns what it strikes. Spear: if you did not move this turn, a foe that hits you from within 2 tiles takes 20 first.",
   "weapon": {
    "bonus": 80,
    "type": "melee",
    "range": 2,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe"
+     },
+     "do": [
+      {
+       "op": "status",
+       "id": "burn",
+       "to": "target",
+       "source": "the Starfall lance"
+      }
+     ]
+    },
+    {
+     "on": "onIncoming",
+     "if": {
+      "role": "self",
+      "selfUnmoved": true,
+      "targetKind": "foe",
+      "maxDist": 2,
+      "oncePerTurn": true
+     },
+     "do": [
+      {
+       "op": "damage",
+       "amount": 20,
+       "to": "target",
+       "label": "the set spear"
+      }
+     ],
+     "say": "You held your ground, so {target} comes in onto the point of the {name} first."
+    }
+   ]
   }
  },
  {
@@ -1854,13 +2126,32 @@
   "kg": 0.8,
   "damage": 22,
   "range": 5,
-  "baseEffect": "+22 damage, range 5, uses arrows",
+  "baseEffect": "+22 damage, range 5, uses arrows. Bow: once a fight, if you have not moved this turn, your arrow breaks the wind-up of the foe it hits.",
   "weapon": {
    "bonus": 22,
    "type": "ranged",
    "range": 5,
    "ammo": "arrow",
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe",
+      "selfUnmoved": true,
+      "targetIs": "winding",
+      "oncePerFight": true
+     },
+     "do": [
+      {
+       "op": "interrupt",
+       "to": "target"
+      }
+     ],
+     "say": "You had not moved, and the arrow was already on its way: {target} loses what it was winding up."
+    }
+   ]
   },
   "materials": {
    "stick": 2,
@@ -1885,13 +2176,30 @@
   "kg": 2.5,
   "damage": 28,
   "range": 6,
-  "baseEffect": "+28 damage, range 6, uses bolts",
+  "baseEffect": "+28 damage, range 6, uses bolts. Crossbow: a hit knocks a size-1 target back a tile.",
   "weapon": {
    "bonus": 28,
    "type": "ranged",
    "range": 6,
    "ammo": "bolt",
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe"
+     },
+     "do": [
+      {
+       "op": "push",
+       "to": "target",
+       "tiles": 1
+      }
+     ],
+     "say": "The bolt hits like a kick. {target} goes back a step if there is room."
+    }
+   ]
   },
   "materials": {
    "stick": 3,
@@ -1917,14 +2225,34 @@
   "kg": 0.1,
   "damage": 35,
   "range": 5,
-  "baseEffect": "+35 damage, range 5, uses stones, phases through cover",
+  "baseEffect": "+35 damage, range 5, uses stones, phases through cover (other ranged shots land half without a clear line). Sling: a hit from 3 or more tiles slows the target.",
   "weapon": {
    "bonus": 35,
    "type": "ranged",
    "range": 5,
    "ammo": "stone",
    "ignoresCover": true,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe",
+      "minDist": 3
+     },
+     "do": [
+      {
+       "op": "status",
+       "id": "slow",
+       "to": "target",
+       "unique": true,
+       "source": "a stone to the leg"
+      }
+     ],
+     "say": "The stone takes {target} in the leg from range. It comes on slower."
+    }
+   ]
   }
  },
  {
@@ -1937,14 +2265,33 @@
   "kg": 0.5,
   "damage": 50,
   "range": 7,
-  "baseEffect": "+50 damage, range 7, uses arrows, silent",
+  "baseEffect": "+50 damage, range 7, uses arrows, silent (your first miss from range does not spook prey). Bow: once a fight, if you have not moved this turn, your arrow breaks the wind-up of the foe it hits.",
   "weapon": {
    "bonus": 50,
    "type": "ranged",
    "range": 7,
    "ammo": "arrow",
    "silent": true,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe",
+      "selfUnmoved": true,
+      "targetIs": "winding",
+      "oncePerFight": true
+     },
+     "do": [
+      {
+       "op": "interrupt",
+       "to": "target"
+      }
+     ],
+     "say": "You had not moved, and the arrow was already on its way: {target} loses what it was winding up."
+    }
+   ]
   }
  },
  {
@@ -2063,7 +2410,7 @@
   "class": "clothing",
   "slot": "torso",
   "flavor": "The dead follow orders. The living follow the coat.",
-  "baseEffect": "+2 party size, allies within 3 tiles gain +10% damage",
+  "baseEffect": "+30 protection, resists alien beams",
   "lootTier": 4,
   "armor": {
    "protection": 30,
@@ -2077,7 +2424,41 @@
   "name": "War Horn",
   "class": "tool",
   "flavor": "One blast and the scared remember they have somewhere to stand.",
-  "baseEffect": "Rally: party immune to fear for the rest of the fight",
+  "baseEffect": "Carried: fear cannot hold you or anyone fighting beside you; it is shaken off the moment it lands. At a breach, sound it to rally Haven",
+  "triggers": [
+   {
+    "on": "onStatusApplied",
+    "if": {
+     "role": "any",
+     "status": "fear",
+     "targetKind": "player"
+    },
+    "do": [
+     {
+      "op": "cure",
+      "id": "fear",
+      "to": "target"
+     }
+    ],
+    "say": "The {name} is still sounding. {target} shakes the fear off."
+   },
+   {
+    "on": "onStatusApplied",
+    "if": {
+     "role": "any",
+     "status": "fear",
+     "targetKind": "villager"
+    },
+    "do": [
+     {
+      "op": "cure",
+      "id": "fear",
+      "to": "target"
+     }
+    ],
+    "say": "The {name} is still sounding. {target} shakes the fear off."
+   }
+  ],
   "lootTier": 3,
   "kg": 0.9,
   "findable": true
@@ -2087,7 +2468,7 @@
   "name": "Banner of the Fallen",
   "class": "tool",
   "flavor": "Every name stitched into it ever fell beside someone. They don't mind falling again.",
-  "baseEffect": "+1 party size; fallen allies fight on as echoes until the fight ends",
+  "baseEffect": "Carried: at Haven's first grave, stitch the name into it and the village grieves together instead of apart",
   "lootTier": 4,
   "kg": 1.2,
   "findable": true
@@ -2098,7 +2479,7 @@
   "class": "clothing",
   "slot": "head",
   "flavor": "Wear the face of the recently gone. They'll talk. They always have more to say.",
-  "baseEffect": "Speak with the recently dead; reveals what they knew (detection)",
+  "baseEffect": "+10 protection; at Haven's first grave, ask the dead what they knew",
   "lootTier": 3,
   "armor": {
    "protection": 10
@@ -2112,7 +2493,7 @@
   "class": "weapon",
   "slot": "ranged",
   "flavor": "The last thing the old world ever built right. It doesn't miss. Neither do you.",
-  "baseEffect": "+95 damage, range 9, silent",
+  "baseEffect": "+95 damage, range 9, silent (your first miss from range does not spook prey). Any turn you have not moved, your arrow breaks the wind-up of the foe it hits.",
   "lootTier": 4,
   "damage": 95,
   "range": 9,
@@ -2124,7 +2505,26 @@
    "range": 9,
    "ammo": "arrow",
    "silent": true,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe",
+      "selfUnmoved": true,
+      "targetIs": "winding",
+      "oncePerTurn": true
+     },
+     "do": [
+      {
+       "op": "interrupt",
+       "to": "target"
+      }
+     ],
+     "say": "You had not moved, and the arrow was already on its way: {target} loses what it was winding up."
+    }
+   ]
   }
  },
  {
@@ -2133,7 +2533,7 @@
   "class": "clothing",
   "slot": "torso",
   "flavor": "Stand still and the forest files you under 'weather'.",
-  "baseEffect": "Near-invisible while still (enemies can't detect you until you move)",
+  "baseEffect": "+10 protection; in a hiding contest, go still and disappear",
   "lootTier": 3,
   "armor": {
    "protection": 10
@@ -2146,7 +2546,27 @@
   "name": "Predator's Trophy",
   "class": "tool",
   "flavor": "A claw the size of your forearm. Beasts know what it means. They remember being prey.",
-  "baseEffect": "Fear aura vs beasts (they may hesitate and not act)",
+  "baseEffect": "Carried: when something attacks you, 3 times in 10 it falters and hesitates (loses its next action)",
+  "triggers": [
+   {
+    "on": "onIncoming",
+    "if": {
+     "role": "self",
+     "targetKind": "foe",
+     "chance": 0.3
+    },
+    "do": [
+     {
+      "op": "status",
+      "id": "hesitate",
+      "to": "target",
+      "unique": true,
+      "source": "the trophy"
+     }
+    ],
+    "say": "{target} sees what hangs from your belt and falters."
+   }
+  ],
   "lootTier": 3,
   "kg": 0.5,
   "findable": true
@@ -2167,7 +2587,7 @@
   "name": "Seed Vault",
   "class": "tool",
   "flavor": "Every seed you have ever pocketed, kept dry and dreaming. It weighs almost nothing. Almost.",
-  "baseEffect": "Carry every seed you own (seeds weigh nothing); plant any seed anywhere",
+  "baseEffect": "Carried: in a hunger winter, open it and the village eats the seed stock (+1400 kcal to the pantry)",
   "lootTier": 4,
   "kg": 0.6,
   "findable": true
@@ -2178,7 +2598,7 @@
   "class": "clothing",
   "slot": "torso",
   "flavor": "The hem is composting. The shoulders are sprouting. You are a walking garden bed.",
-  "baseEffect": "+50% forage yields; plants regrow twice as fast",
+  "baseEffect": "+12 protection; in a forage contest, kneel in the robes and the ground gives",
   "lootTier": 3,
   "armor": {
    "protection": 12
@@ -2192,7 +2612,7 @@
   "class": "weapon",
   "slot": "melee",
   "flavor": "It was made for wheat. It works on everything. The swing is the same.",
-  "baseEffect": "+40 damage (range 1); harvest sweeps double radius",
+  "baseEffect": "+40 damage (range 1); the swing sweeps on: every other enemy within 2 tiles of you takes half",
   "lootTier": 3,
   "damage": 40,
   "range": 1,
@@ -2202,7 +2622,26 @@
    "bonus": 40,
    "type": "melee",
    "range": 1,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe"
+     },
+     "do": [
+      {
+       "op": "damage",
+       "pct": 0.5,
+       "to": "foesNearSelf",
+       "radius": 2,
+       "notTarget": true,
+       "label": "the scythe's sweep"
+      }
+     ]
+    }
+   ]
   }
  },
  {
@@ -2236,7 +2675,24 @@
   "name": "Undying Heart",
   "class": "tool",
   "flavor": "It beats once a day, whether you need it or not. On the day you need it, it beats twice.",
-  "baseEffect": "Cheat death once per day (survive at 1 HP)",
+  "baseEffect": "Carried: once a day, when a blow comes at you below a quarter of your health, it surges and heals you 15 before the blow lands",
+  "triggers": [
+   {
+    "on": "onIncoming",
+    "if": {
+     "role": "self",
+     "selfHpBelow": 0.25,
+     "oncePerDay": true
+    },
+    "do": [
+     {
+      "op": "heal",
+      "amount": 15
+     }
+    ],
+    "say": "The {name} kicks once, hard. {self} stands back up into the blow."
+   }
+  ],
   "lootTier": 4,
   "kg": 0.3,
   "findable": true
@@ -2247,7 +2703,7 @@
   "class": "clothing",
   "slot": "hands",
   "flavor": "Layer upon layer of old almost-died. The skin underneath has stopped asking questions.",
-  "baseEffect": "Wounds close twice as fast (+healing rate)",
+  "baseEffect": "+8 protection",
   "lootTier": 3,
   "armor": {
    "protection": 8
@@ -2261,7 +2717,7 @@
   "class": "clothing",
   "slot": "shoes",
   "flavor": "Soles like bedrock. The ground has agreed to hold you up. It signed in triplicate.",
-  "baseEffect": "Cannot be knocked down",
+  "baseEffect": "+12 protection",
   "lootTier": 3,
   "armor": {
    "protection": 12
@@ -2285,7 +2741,27 @@
    "bonus": 120,
    "type": "melee",
    "range": 1,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onHit",
+     "if": {
+      "strike": true,
+      "targetKind": "foe"
+     },
+     "do": [
+      {
+       "op": "status",
+       "id": "fear",
+       "to": "foesNearSelf",
+       "radius": 2,
+       "unique": true,
+       "source": "the shockwave"
+      }
+     ],
+     "say": "The Maul lands and the ground rings with it."
+    }
+   ]
   }
  },
  {
@@ -2294,7 +2770,7 @@
   "class": "clothing",
   "slot": "torso",
   "flavor": "It drinks what you spill and gives it back as momentum. A fair trade, it insists.",
-  "baseEffect": "Damage taken feeds your attacks (+1 damage per 2 HP lost this fight)",
+  "baseEffect": "+40 protection, resists alien beams",
   "lootTier": 4,
   "armor": {
    "protection": 40,
@@ -2309,7 +2785,7 @@
   "class": "clothing",
   "slot": "hands",
   "flavor": "Wrap them tight when you're bleeding. They get stronger the worse it gets. So do you.",
-  "baseEffect": "+damage when wounded (up to +40 below half HP)",
+  "baseEffect": "+8 protection",
   "lootTier": 3,
   "armor": {
    "protection": 8
@@ -2323,7 +2799,27 @@
   "class": "clothing",
   "slot": "head",
   "flavor": "Something big died in this. People can tell. They decide not to be next.",
-  "baseEffect": "Fear aura vs humans (they hesitate)",
+  "baseEffect": "+18 protection; a human who attacks you may falter and hesitate (about 1 in 3)",
+  "triggers": [
+   {
+    "on": "onIncoming",
+    "if": {
+     "role": "self",
+     "targetKind": "hostile",
+     "chance": 0.35
+    },
+    "do": [
+     {
+      "op": "status",
+      "id": "hesitate",
+      "to": "target",
+      "unique": true,
+      "source": "the skull helm"
+     }
+    ],
+    "say": "{target} looks into the {name} and falters."
+   }
+  ],
   "lootTier": 3,
   "armor": {
    "protection": 18
@@ -2337,7 +2833,7 @@
   "class": "tool",
   "slot": "head",
   "flavor": "The world, unredacted. Lies show up as smudges. Hidden things show up as outlines.",
-  "baseEffect": "See lies in conversation; see hidden things (detection)",
+  "baseEffect": "Worn: in conversation, see whether someone is lying to you (a doubt you can press); in a lying contest, watch them through the lenses",
   "lootTier": 4,
   "kg": 0.15,
   "findable": true
@@ -2348,7 +2844,7 @@
   "class": "clothing",
   "slot": "torso",
   "flavor": "Twenty-seven pockets, and you remember what's in all of them. That's the real trick.",
-  "baseEffect": "+deduction (detection); endless pockets (+6kg carry)",
+  "baseEffect": "+12 protection, +6 kg carry; in a detective contest, turn out the pockets of evidence",
   "lootTier": 3,
   "armor": {
    "protection": 12
@@ -2362,7 +2858,7 @@
   "name": "The Ledger",
   "class": "tool",
   "flavor": "Everything you ever witnessed, written down in your own hand. Even the things you wish you hadn't.",
-  "baseEffect": "Perfect recall of everything witnessed (detection; witnessed knowledge never fades)",
+  "baseEffect": "Carried: in a detective contest, read the facts back from it; at the wall of names, read back who they were",
   "lootTier": 4,
   "kg": 0.8,
   "findable": true
@@ -2382,7 +2878,7 @@
   "name": "Vault Key",
   "class": "tool",
   "flavor": "One key. Every cache you ever buried answers to it, from anywhere. Don't lose it. You won't.",
-  "baseEffect": "Open any of your caches from anywhere (trade)",
+  "baseEffect": "Carried: when Haven is besieged, open your far caches (+700 kcal to the pantry)",
   "lootTier": 4,
   "kg": 0.05,
   "findable": true
@@ -2392,7 +2888,7 @@
   "name": "Merchant's Seals",
   "class": "tool",
   "flavor": "Stamped by traders who never met you but heard the stories. Doors open. Prices drop.",
-  "baseEffect": "Traders seek you out; +25% better trade rates",
+  "baseEffect": "Carried: in an auction, exchange or haggle over a price, show the seals for a stronger opening; sponsors deal with you",
   "lootTier": 3,
   "kg": 0.1,
   "findable": true
@@ -2424,7 +2920,7 @@
   "class": "clothing",
   "slot": "shoes",
   "flavor": "Broken in across three biomes. Mud, scree, thorns \u2014 the boots have a policy: walk through.",
-  "baseEffect": "+move speed; ignore difficult terrain",
+  "baseEffect": "+12 protection, resists alien beams",
   "lootTier": 4,
   "armor": {
    "protection": 12,
@@ -2438,7 +2934,7 @@
   "name": "Wayfinder's Atlas",
   "class": "tool",
   "flavor": "Half the pages are places that don't exist yet. The other half are places you haven't been. Same thing.",
-  "baseEffect": "Never lost; map reveals twice as fast (detection)",
+  "baseEffect": "Carried: when a child is lost, it finds them",
   "lootTier": 4,
   "kg": 0.7,
   "findable": true
@@ -2449,7 +2945,7 @@
   "class": "clothing",
   "slot": "torso",
   "flavor": "Woven from the calm inside a storm. Weather happens to other people.",
-  "baseEffect": "Immune to weather (storms, rain, heat)",
+  "baseEffect": "+15 protection",
   "lootTier": 3,
   "armor": {
    "protection": 15
@@ -2485,7 +2981,7 @@
   "class": "clothing",
   "slot": "shoes",
   "flavor": "They land between the twigs. Every step is the step nobody heard.",
-  "baseEffect": "+dodge; move silently",
+  "baseEffect": "+8 protection",
   "lootTier": 3,
   "armor": {
    "protection": 8
@@ -2498,7 +2994,7 @@
   "name": "Anchor's Locket",
   "class": "tool",
   "flavor": "Inside: a sketch of home, drawn from memory, getting more accurate the further you roam.",
-  "baseEffect": "Always find your way back to Haven (detection)",
+  "baseEffect": "Carried: when a child is lost, it points the way home and the child is on that path",
   "lootTier": 3,
   "kg": 0.1,
   "findable": true
@@ -2529,7 +3025,7 @@
   "name": "Ward Banner",
   "class": "tool",
   "flavor": "Plant it and the air gets kinder. Wounds itch less. People stand straighter. Nobody knows why.",
-  "baseEffect": "Party regenerates HP near the banner (+healing)",
+  "baseEffect": "Carried: at a breach, plant it where the wall broke and Haven rallies behind it",
   "lootTier": 3,
   "kg": 1.0,
   "findable": true
@@ -2540,7 +3036,7 @@
   "class": "clothing",
   "slot": "torso",
   "flavor": "Their pain arrives as warmth in your chest. You take it. That's the job. That's the whole job.",
-  "baseEffect": "Absorb allies' damage as your own; share healing with the party",
+  "baseEffect": "+35 protection, resists alien beams",
   "lootTier": 4,
   "armor": {
    "protection": 35,
@@ -2566,7 +3062,7 @@
   "slot": "torso",
   "fullBody": true,
   "flavor": "It learns. Burned once, it runs cool. Cut once, it runs thick. It is always one lesson behind you.",
-  "baseEffect": "Adaptive protection (+50); hardens against what last hurt you",
+  "baseEffect": "+50 protection, resists alien beams, full-body (blocks head/legs/shoes)",
   "lootTier": 4,
   "armor": {
    "protection": 50,
@@ -2580,7 +3076,7 @@
   "name": "Whispering Compass",
   "class": "tool",
   "flavor": "It doesn't point north. It points at the thing you need most and won't admit to.",
-  "baseEffect": "Points to what you need most (detection)",
+  "baseEffect": "Carried: when a child is lost, it points to them",
   "lootTier": 3,
   "kg": 0.2,
   "findable": true
@@ -2590,7 +3086,7 @@
   "name": "Feast-King Cauldron",
   "class": "tool",
   "flavor": "Feeds forty. Has fed forty. Will feed forty again tomorrow. Bring a bigger spoon.",
-  "baseEffect": "Cook for armies; bulk recipes use half the fuel, double the yield",
+  "baseEffect": "Carried: in a hunger winter, cook one pot for everyone (+800 kcal to the pantry); at the long table, cook for the whole village",
   "lootTier": 3,
   "kg": 8.0,
   "findable": true
@@ -2622,7 +3118,7 @@
   "class": "weapon",
   "slot": "melee",
   "flavor": "Made for one job. The point is patient. Apex things can feel it coming.",
-  "baseEffect": "+85 damage (range 2); +100% damage vs apex and wave-2 monsters",
+  "baseEffect": "+85 damage (range 2); +100% damage vs apex and wave-2 monsters. Spear: if you did not move this turn, a foe that hits you from within 2 tiles takes 24 first.",
   "lootTier": 4,
   "damage": 85,
   "range": 2,
@@ -2632,7 +3128,45 @@
    "bonus": 85,
    "type": "melee",
    "range": 2,
-   "damageType": "physical"
+   "damageType": "physical",
+   "triggers": [
+    {
+     "on": "onStrike",
+     "if": {
+      "targetKind": "foe",
+      "targetIs": [
+       "apex",
+       "wave2"
+      ]
+     },
+     "do": [
+      {
+       "op": "mult",
+       "value": 2
+      }
+     ],
+     "say": "The {name} knows what it was made for."
+    },
+    {
+     "on": "onIncoming",
+     "if": {
+      "role": "self",
+      "selfUnmoved": true,
+      "targetKind": "foe",
+      "maxDist": 2,
+      "oncePerTurn": true
+     },
+     "do": [
+      {
+       "op": "damage",
+       "amount": 24,
+       "to": "target",
+       "label": "the set spear"
+      }
+     ],
+     "say": "You held your ground, so {target} comes in onto the point of the {name} first."
+    }
+   ]
   }
  },
  {
@@ -2677,7 +3211,7 @@
   "class": "tool",
   "slot": "acc",
   "flavor": "It doesn't translate words. It translates intent. The Vex stopped mid-threat to listen.",
-  "baseEffect": "Communicate with any intelligent being; +50% negotiation outcomes",
+  "baseEffect": "Worn: in conversation, ask someone what they really want and hear the true answer; hear a runner at the gate in their own tongue",
   "lootTier": 4,
   "kg": 0.3,
   "findable": true
@@ -2688,7 +3222,7 @@
   "class": "tool",
   "slot": "acc",
   "flavor": "Every treaty you've brokered, in your handwriting. Paper shouldn't bind monsters. This does.",
-  "baseEffect": "Signed truces hold; brokered enemies will not re-engage for 7 days",
+  "baseEffect": "Worn: in a duel or an oath, lay the accords down and the terms are yours to write",
   "lootTier": 3,
   "kg": 0.4,
   "findable": true
@@ -2699,7 +3233,7 @@
   "class": "clothing",
   "slot": "head",
   "flavor": "Not worn. Grown. Your party's thoughts braid through it like light through water.",
-  "baseEffect": "+3 party coordination; party acts as one mind in combat",
+  "baseEffect": "Worn: in a moot, speak with one voice for the whole village",
   "lootTier": 4,
   "kg": 0.5,
   "findable": true
@@ -2710,7 +3244,7 @@
   "class": "clothing",
   "slot": "acc",
   "flavor": "Threads of your own hair, your people's hair, woven while you talked through the night.",
-  "baseEffect": "Share senses with bonded party within 1km",
+  "baseEffect": "Worn: in a vigil, share the watch with the people you trust and nothing gets past",
   "lootTier": 3,
   "kg": 0.2,
   "findable": true
@@ -2721,7 +3255,7 @@
   "class": "clothing",
   "slot": "torso",
   "flavor": "The aliens have sensors that see through walls. They do not see through this.",
-  "baseEffect": "Undetectable by tech and most senses while still",
+  "baseEffect": "Worn: in a hiding contest, go still and vanish",
   "lootTier": 4,
   "kg": 1.1,
   "findable": true
@@ -2732,7 +3266,28 @@
   "class": "tool",
   "slot": "acc",
   "flavor": "Ammunition that makes no sound. The target never hears the shot that kills them.",
-  "baseEffect": "Ranged attacks are silent; +30% damage from stealth",
+  "baseEffect": "Worn: the first shot you land from two or more tiles away each fight leaves the target hesitating",
+  "triggers": [
+   {
+    "on": "onHit",
+    "if": {
+     "strike": true,
+     "targetKind": "foe",
+     "minDist": 2,
+     "oncePerFight": true
+    },
+    "do": [
+     {
+      "op": "status",
+      "id": "hesitate",
+      "to": "target",
+      "unique": true,
+      "source": "a shot from nowhere"
+     }
+    ],
+    "say": "No sound at all. {target} turns the wrong way, looking for where it came from."
+   }
+  ],
   "lootTier": 3,
   "kg": 0.6,
   "findable": true
@@ -2743,7 +3298,7 @@
   "class": "tool",
   "slot": "acc",
   "flavor": "Carved from a Highbeam's antler. When you blow it, the wild answers.",
-  "baseEffect": "Call 1d3 wild allies to fight for you (1/day)",
+  "baseEffect": "Worn: in a beast-taming contest, call to it in its own voice",
   "lootTier": 4,
   "kg": 0.8,
   "findable": true
@@ -2754,7 +3309,7 @@
   "class": "clothing",
   "slot": "hands",
   "flavor": "Scent-marks of every pack you've run with. Animals read your hands like a resume.",
-  "baseEffect": "Animals and tameable monsters start Friendly",
+  "baseEffect": "Worn: in a beast-taming contest, offer the wildmarked hand and it lets you close",
   "lootTier": 3,
   "kg": 0.3,
   "findable": true
@@ -2765,7 +3320,7 @@
   "class": "tool",
   "slot": "acc",
   "flavor": "Every seed that matters, in packets labeled in your hand. This is Earth's backup.",
-  "baseEffect": "Plant any crop in any biome; terraformed tiles stay fertile",
+  "baseEffect": "Worn: in a hunger winter, plant what it carries and the village eats (+1400 kcal to the pantry)",
   "lootTier": 4,
   "kg": 1.4,
   "findable": true
@@ -2776,7 +3331,7 @@
   "class": "tool",
   "slot": "acc",
   "flavor": "Copper, glass, and a prayer. It doesn't make rain. It convinces the sky.",
-  "baseEffect": "Call rain 1/day; doubles crop growth in your territory",
+  "baseEffect": "Worn: when the creek runs thin, call the rain",
   "lootTier": 3,
   "kg": 2.2,
   "findable": true
@@ -2787,7 +3342,7 @@
   "class": "tool",
   "slot": "acc",
   "flavor": "If Earth burns, this is what's left. Ten thousand species in a box you can carry.",
-  "baseEffect": "Nothing in your territory goes extinct; +100% seed yields",
+  "baseEffect": "Worn: in a hunger winter, open the seed vault and the village eats (+1400 kcal to the pantry)",
   "lootTier": 4,
   "kg": 1.0,
   "findable": true
@@ -2798,7 +3353,7 @@
   "class": "tool",
   "slot": "acc",
   "flavor": "Every plant you ever learned, pressed between pages. Your grandmother's handwriting on page one.",
-  "baseEffect": "+3 foraging knowledge; identify any plant on sight",
+  "baseEffect": "Worn: in a forage contest, name every plant on the page",
   "lootTier": 3,
   "kg": 0.9,
   "findable": true
@@ -2809,7 +3364,7 @@
   "class": "clothing",
   "slot": "torso",
   "flavor": "Grown from your own scar tissue and alien cultures. It remembers every wound.",
-  "baseEffect": "Gain resistance to last damage type taken (stacks to immunity)",
+  "baseEffect": "+35 protection, resists alien beams",
   "lootTier": 4,
   "armor": {
    "protection": 35,
@@ -2824,7 +3379,7 @@
   "class": "tool",
   "slot": "acc",
   "flavor": "Vials of everything that tried to poison you. Labeled. Dated. Survived.",
-  "baseEffect": "Immune to known poisons; +50% disease resistance",
+  "baseEffect": "Worn: in the fever tent, find the illness in its pages and learn medicine from the cure",
   "lootTier": 3,
   "kg": 0.7,
   "findable": true
@@ -2835,7 +3390,39 @@
   "class": "clothing",
   "slot": "acc",
   "flavor": "Warm. Always warm. People sleep better within ten steps of you.",
-  "baseEffect": "Party within 10 tiles: immune to cold, fear halved",
+  "baseEffect": "Worn: a freeze that lands on you in a fight falls away at once, and frostbite never settles on you",
+  "triggers": [
+   {
+    "on": "onStatusApplied",
+    "if": {
+     "role": "target",
+     "status": "frozen"
+    },
+    "do": [
+     {
+      "op": "cure",
+      "id": "frozen",
+      "to": "target"
+     }
+    ],
+    "say": "The {name} glows. The ice on {self} runs off as water."
+   },
+   {
+    "on": "onStatusApplied",
+    "if": {
+     "role": "target",
+     "status": "frostbite"
+    },
+    "do": [
+     {
+      "op": "cure",
+      "id": "frostbite",
+      "to": "scholar"
+     }
+    ],
+    "say": "The {name} is warm against your chest. The frostbite never takes."
+   }
+  ],
   "lootTier": 4,
   "kg": 0.2,
   "findable": true
@@ -2846,7 +3433,7 @@
   "class": "clothing",
   "slot": "torso",
   "flavor": "Big enough for two. You've carried children in it through blizzards.",
-  "baseEffect": "+20 protection; can shelter one ally from all damage 1/day",
+  "baseEffect": "+20 protection",
   "lootTier": 3,
   "armor": {
    "protection": 20
@@ -2860,7 +3447,25 @@
   "class": "clothing",
   "slot": "hands",
   "flavor": "Your knuckles did this. Not the wraps. The wraps just keep up.",
-  "baseEffect": "Unarmed attacks deal tier-4 melee damage",
+  "baseEffect": "Worn: once a turn, a strike that lands shoves its target back a tile",
+  "triggers": [
+   {
+    "on": "onHit",
+    "if": {
+     "strike": true,
+     "targetKind": "foe",
+     "oncePerTurn": true
+    },
+    "do": [
+     {
+      "op": "push",
+      "tiles": 1,
+      "to": "target"
+     }
+    ],
+    "say": "The {name} land like a door slamming. {target} goes back a step."
+   }
+  ],
   "lootTier": 4,
   "kg": 0.4,
   "findable": true
@@ -2871,7 +3476,7 @@
   "class": "clothing",
   "slot": "acc",
   "flavor": "The buckle is a gear from a machine you broke. It fits.",
-  "baseEffect": "+50% carry capacity; +20% melee damage",
+  "baseEffect": "Worn: on a calorie run or pantry raid, carry it all out at once",
   "lootTier": 3,
   "kg": 1.1,
   "findable": true
@@ -2882,7 +3487,26 @@
   "class": "tool",
   "slot": "acc",
   "flavor": "Your banner. People have died for less. People have lived for this.",
-  "baseEffect": "Allies within 5 tiles: +25% damage, immune to rout",
+  "baseEffect": "Worn: when you drop a foe, every enemy within two tiles of you falters (hesitates)",
+  "triggers": [
+   {
+    "on": "onKill",
+    "if": {
+     "role": "self"
+    },
+    "do": [
+     {
+      "op": "status",
+      "id": "hesitate",
+      "to": "foesNearSelf",
+      "radius": 2,
+      "unique": true,
+      "source": "the standard"
+     }
+    ],
+    "say": "The {name} snaps in the wind over the body. Everything near it falters."
+   }
+  ],
   "lootTier": 4,
   "kg": 1.8,
   "findable": true
@@ -2893,7 +3517,27 @@
   "class": "clothing",
   "slot": "torso",
   "flavor": "Dented in forty places. Each dent is someone who tried.",
-  "baseEffect": "+35 protection; enemies must pass morale or flee",
+  "baseEffect": "+35 protection, resists alien beams; when it turns a blow, the attacker may lose its nerve and be afraid (1 in 4)",
+  "triggers": [
+   {
+    "on": "onBlocked",
+    "if": {
+     "role": "self",
+     "targetKind": "foe",
+     "chance": 0.25
+    },
+    "do": [
+     {
+      "op": "status",
+      "id": "fear",
+      "to": "target",
+      "unique": true,
+      "source": "the plate"
+     }
+    ],
+    "say": "The blow rings off the {name}. {target} backs away from what it just hit."
+   }
+  ],
   "lootTier": 4,
   "armor": {
    "protection": 35,
@@ -2908,7 +3552,7 @@
   "class": "tool",
   "slot": "head",
   "flavor": "Look through it and see not what is, but what leads to what. The future has threads. Pull them.",
-  "baseEffect": "See 3 likely outcomes of any planned action",
+  "baseEffect": "Worn: in a game of chance, look three ways down the line before you commit",
   "lootTier": 4,
   "kg": 0.3,
   "findable": true
@@ -2919,7 +3563,7 @@
   "class": "tool",
   "slot": "acc",
   "flavor": "Red string, tied between everything that matters. You can feel which ones are taut.",
-  "baseEffect": "+50% chance to predict ambushes and betrayals",
+  "baseEffect": "Worn: in a duel, follow the thread to the feint before it comes",
   "lootTier": 3,
   "kg": 0.1,
   "findable": true
@@ -2930,7 +3574,7 @@
   "class": "tool",
   "slot": "acc",
   "flavor": "A stamp. When you press it, people tell the truth. They can't help it.",
-  "baseEffect": "No one can lie to you while you hold this",
+  "baseEffect": "Worn: in conversation, make someone swear on it and any lie they hold comes out (once per person; an honest person resents being asked); in a detective contest, make the accused swear",
   "lootTier": 4,
   "kg": 0.2,
   "findable": true
@@ -2941,7 +3585,7 @@
   "class": "tool",
   "slot": "melee",
   "flavor": "It doesn't cut flesh. It cuts pretense. People flinch from it before it touches them.",
-  "baseEffect": "Melee weapon; struck enemies cannot deceive for 1 day",
+  "baseEffect": "In a detective contest, lay it on the table and the guilty cannot hold their story",
   "lootTier": 3,
   "kg": 1.0,
   "findable": true
@@ -2952,7 +3596,7 @@
   "class": "tool",
   "slot": "acc",
   "flavor": "One key. It opens every cache you've ever buried. You buried a lot.",
-  "baseEffect": "Access any of your caches from anywhere (1/day each)",
+  "baseEffect": "Worn: when Haven is besieged, open your far caches (+700 kcal to the pantry)",
   "lootTier": 4,
   "kg": 0.1,
   "findable": true
@@ -2963,7 +3607,7 @@
   "class": "tool",
   "slot": "acc",
   "flavor": "Spikes, wire, and unpleasant surprises. Your caches defend themselves now.",
-  "baseEffect": "Caches are trapped; thieves take 50 damage",
+  "baseEffect": "Worn: when Haven is besieged, open your far caches (+700 kcal to the pantry)",
   "lootTier": 3,
   "kg": 2.5,
   "findable": true
@@ -2974,7 +3618,7 @@
   "class": "tool",
   "slot": "acc",
   "flavor": "You don't trade goods. You trade outcomes. Page 40: the Vex owes you a favor. She doesn't know it yet.",
-  "baseEffect": "Trade in favors and futures; call in debts for major boons",
+  "baseEffect": "Worn: when a sponsor calls, sell them a future (a System gift)",
   "lootTier": 4,
   "kg": 0.5,
   "findable": true
@@ -2985,7 +3629,7 @@
   "class": "tool",
   "slot": "acc",
   "flavor": "Your mark. It means the deal is real. Everyone knows what happens to people who break your deals.",
-  "baseEffect": "+40% trade values; broken deals against you have consequences",
+  "baseEffect": "Worn: when raiders come for your food, broker a deal that pays a fifth of their demand; sponsors deal with you",
   "lootTier": 3,
   "kg": 0.2,
   "findable": true
@@ -2996,7 +3640,7 @@
   "class": "tool",
   "slot": "acc",
   "flavor": "Maps of places that don't exist yet. You're going to fix that.",
-  "baseEffect": "Reveal 3 unknown map tiles per day; never lost",
+  "baseEffect": "Worn: when a child is lost, it finds them",
   "lootTier": 4,
   "kg": 0.8,
   "findable": true
@@ -3007,7 +3651,7 @@
   "class": "tool",
   "slot": "acc",
   "flavor": "It doesn't point north. It points to interesting.",
-  "baseEffect": "Always know direction to nearest undiscovered feature",
+  "baseEffect": "Worn: when a child is lost, the needle swings to them",
   "lootTier": 3,
   "kg": 0.3,
   "findable": true
@@ -3018,7 +3662,7 @@
   "class": "clothing",
   "slot": "shoes",
   "flavor": "Worn through in seventeen places. Every hole is a place no one had been.",
-  "baseEffect": "+50% travel speed; ignore difficult terrain",
+  "baseEffect": "Worn: in a race (a fetch or a calorie run), outpace it",
   "lootTier": 4,
   "kg": 0.9,
   "findable": true
@@ -3029,8 +3673,8 @@
   "class": "tool",
   "slot": "melee",
   "flavor": "It's cut a path through jungle, ice, and one alien barricade.",
-  "baseEffect": "Clear paths 3x faster; +20 melee damage",
-  "weapon": {"bonus": 20, "type": "melee", "range": 1, "damageType": "physical"},
+  "baseEffect": "Clear paths 3x faster; +20 melee damage. A killing strike carries on into every foe beside the one that fell, for half.",
+  "weapon": {"bonus": 20, "type": "melee", "range": 1, "damageType": "physical", "triggers": [{"on":"onKill","if":{"strike":true,"targetKind":"foe"},"do":[{"op":"damage","pct":0.5,"to":"foesNearTarget","label":"the follow-through"}],"say":"The {name} does not stop at one. The swing carries on into whatever stood beside it."}]},
   "lootTier": 3,
   "kg": 1.2,
   "findable": true
@@ -3041,7 +3685,7 @@
   "class": "tool",
   "slot": "acc",
   "flavor": "It's empty. That's the point. Everything you need, you find. Everything you find, you leave.",
-  "baseEffect": "Need 50% less food/water; +30% move speed unencumbered",
+  "baseEffect": "Worn: in a starving contest, go without the way the pack taught you",
   "lootTier": 4,
   "kg": 0.4,
   "findable": true
@@ -3052,7 +3696,57 @@
   "class": "tool",
   "slot": "acc",
   "flavor": "A carving of no place. Hold it and remember: you are never trapped.",
-  "baseEffect": "Escape any grapple, trap, or binding 1/day",
+  "baseEffect": "Worn: once a day each, a binding, a freeze or a stun that lands on you falls away at once",
+  "triggers": [
+   {
+    "on": "onStatusApplied",
+    "if": {
+     "role": "target",
+     "status": "bound",
+     "oncePerDay": true
+    },
+    "do": [
+     {
+      "op": "cure",
+      "id": "bound",
+      "to": "target"
+     }
+    ],
+    "say": "The {name} goes cold in the pocket. Whatever held {self} lets go."
+   },
+   {
+    "on": "onStatusApplied",
+    "if": {
+     "role": "target",
+     "status": "frozen",
+     "oncePerDay": true
+    },
+    "do": [
+     {
+      "op": "cure",
+      "id": "frozen",
+      "to": "target"
+     }
+    ],
+    "say": "The {name} goes cold in the pocket. Whatever held {self} lets go."
+   },
+   {
+    "on": "onStatusApplied",
+    "if": {
+     "role": "target",
+     "status": "stun",
+     "oncePerDay": true
+    },
+    "do": [
+     {
+      "op": "cure",
+      "id": "stun",
+      "to": "target"
+     }
+    ],
+    "say": "The {name} goes cold in the pocket. Whatever held {self} lets go."
+   }
+  ],
   "lootTier": 3,
   "kg": 0.3,
   "findable": true
@@ -3063,7 +3757,7 @@
   "class": "tool",
   "slot": "acc",
   "flavor": "It burns with every story you've carried. Villages gather when you light it.",
-  "baseEffect": "Record events perfectly; share memories with others",
+  "baseEffect": "Worn: at the wall of names, play back what the lantern kept of them",
   "lootTier": 4,
   "kg": 0.6,
   "findable": true
@@ -3074,7 +3768,7 @@
   "class": "clothing",
   "slot": "torso",
   "flavor": "Patches from forty villages. Each one is someone who asked you to remember them.",
-  "baseEffect": "+30% trust gains; your testimony is believed",
+  "baseEffect": "+15 protection; in a detective contest, your testimony is believed",
   "lootTier": 3,
   "armor": {
    "protection": 15
@@ -3088,7 +3782,7 @@
   "class": "tool",
   "slot": "acc",
   "flavor": "One drop. That's all it takes. You don't know what's in it. The forest gave it to you.",
-  "baseEffect": "Regrow lost limbs; cure any non-magical affliction 1/week",
+  "baseEffect": "Worn: in the fever tent, dose the sick and they mend",
   "lootTier": 4,
   "kg": 0.2,
   "findable": true
@@ -3099,7 +3793,7 @@
   "class": "clothing",
   "slot": "torso",
   "flavor": "Stained with forty kinds of blood. All of it someone else's. All of them alive.",
-  "baseEffect": "+50% healing effectiveness; heal 2 targets at once",
+  "baseEffect": "+10 protection; in conversation, see to a wound on the person in front of you",
   "lootTier": 3,
   "armor": {
    "protection": 10
@@ -3113,7 +3807,7 @@
   "class": "tool",
   "slot": "acc",
   "flavor": "Ring it and the fighting stops. Not by magic. By agreement. Everyone's tired.",
-  "baseEffect": "Create 1-hour sanctuary zone; no violence within 10 tiles",
+  "baseEffect": "Worn: when Haven splits, ring it and the village sits down together instead of choosing sides",
   "lootTier": 4,
   "kg": 1.5,
   "findable": true
@@ -3124,7 +3818,7 @@
   "class": "clothing",
   "slot": "torso",
   "flavor": "You've stood in doorways wearing this while monsters tested you. They always left.",
-  "baseEffect": "+25 protection; allies behind you take -50% damage",
+  "baseEffect": "+25 protection",
   "lootTier": 3,
   "armor": {
    "protection": 25

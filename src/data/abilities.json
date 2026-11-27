@@ -83,6 +83,7 @@
         "effect": "Study tracks, scat, browse lines. Learn what's been here, how long ago, which direction."
       },
       {
+        "target": "foe",
         "id": "read_stance",
         "context": "combat",
         "name": "Read Stance",
@@ -121,6 +122,7 @@
     },
     "actions": [
       {
+        "target": "self",
         "id": "take_aim",
         "context": "combat",
         "name": "Take Aim",
@@ -257,6 +259,7 @@
     "knackName": "Iron Gut",
     "alsoKnack": true,
     "lane": "magic",
+    "rarity": "common",
     "path": "survivalist",
     "subclass": "furnace"
   },
@@ -309,6 +312,7 @@
       "3": "Time stutters for you alone: once per fight, dodge the undodgeable."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "brawler",
     "subclass": "juggernaut"
   },
@@ -359,6 +363,7 @@
       }
     ],
     "lane": "magic",
+    "rarity": "common",
     "path": "forager",
     "subclass": "gardener"
   },
@@ -539,6 +544,7 @@
       "3": "The forest provides: gifts arrive when you need them most."
     },
     "lane": "magic",
+    "rarity": "uncommon",
     "path": "miser",
     "subclass": "hoarder"
   },
@@ -569,6 +575,7 @@
       "3": "You call the rain: dance, and water comes (once per week)."
     },
     "lane": "magic",
+    "rarity": "uncommon",
     "path": "forager",
     "subclass": "gardener"
   },
@@ -604,6 +611,7 @@
       "3": "Your appetite is legend: the village eats better just watching you."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "forager",
     "subclass": "feaster"
   },
@@ -634,6 +642,7 @@
       "3": "You never lack: once per week, produce exactly what's needed from your hoard."
     },
     "lane": "magic",
+    "rarity": "uncommon",
     "path": "miser",
     "subclass": "hoarder"
   },
@@ -697,6 +706,7 @@
       "3": "You bloom: in daylight, you barely need to eat."
     },
     "lane": "magic",
+    "rarity": "uncommon",
     "path": "forager",
     "subclass": "gardener"
   },
@@ -706,6 +716,7 @@
     "slotRole": "sustain",
     "actions": [
       {
+        "target": "self",
         "id": "refuse_death",
         "context": "combat",
         "name": "Refuse",
@@ -731,6 +742,7 @@
       "3": "Twice per day, death is refused."
     },
     "lane": "magic",
+    "rarity": "uncommon",
     "path": "survivalist",
     "subclass": "undying"
   },
@@ -761,6 +773,7 @@
       "3": "Luck is a skill now: once per day, reroll any failure."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "hunter",
     "subclass": "stalker"
   },
@@ -791,6 +804,7 @@
       "3": "The sky watches for you: you'll always know what's coming."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "hunter",
     "subclass": "beastmaster"
   },
@@ -826,6 +840,7 @@
       "3": "Living fortress: your skin turns blades, and you feel nothing."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "shieldbearer",
     "subclass": "bulwark"
   },
@@ -856,6 +871,7 @@
       "3": "You can feast for the village: share your second stomach's bounty."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "survivalist",
     "subclass": "furnace"
   },
@@ -886,6 +902,7 @@
       "3": "You are the reserve: in famine, your body feeds others."
     },
     "lane": "magic",
+    "rarity": "uncommon",
     "path": "survivalist",
     "subclass": "furnace"
   },
@@ -910,6 +927,7 @@
       "3": "You see everything: ambushes are impossible, and you see... more."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "explorer",
     "subclass": "seer"
   },
@@ -946,6 +964,7 @@
       "3": "You molt at will: heal to full once per week, keep your gear."
     },
     "lane": "magic",
+    "rarity": "uncommon",
     "path": "survivalist",
     "subclass": "undying"
   },
@@ -974,6 +993,7 @@
       "3": "Your blood is currency: convert HP to kcal at will, no wound."
     },
     "lane": "magic",
+    "rarity": "uncommon",
     "path": "brawler",
     "subclass": "berserker",
     "alsoPath": "survivalist"
@@ -989,6 +1009,7 @@
     ],
     "actions": [
       {
+        "target": "self",
         "id": "unleash_rage",
         "context": "combat",
         "name": "Unleash Rage",
@@ -1016,6 +1037,7 @@
       "3": "Perfect fury: your rage never misses and never fades mid-fight."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "brawler",
     "subclass": "berserker"
   },
@@ -1040,6 +1062,7 @@
       "3": "The hunger is wise: you gain their strength, not just their meat."
     },
     "lane": "magic",
+    "rarity": "uncommon",
     "path": "brawler",
     "subclass": "berserker",
     "alsoPath": "survivalist"
@@ -1065,6 +1088,7 @@
       "3": "You renegotiate: choose which ability the pact takes."
     },
     "lane": "magic",
+    "rarity": "uncommon",
     "path": "miser",
     "subclass": "dealer"
   },
@@ -1091,6 +1115,7 @@
     },
     "actions": [
       {
+        "target": "none",
         "id": "scream",
         "context": "combat",
         "name": "Scream",
@@ -1106,6 +1131,7 @@
       "3": "The scream is a weapon: shatter stone, not just nerves."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "socialite",
     "subclass": "showrunner"
   },
@@ -1132,6 +1158,7 @@
     },
     "actions": [
       {
+        "target": "foe",
         "id": "throw_sand",
         "context": "combat",
         "name": "Pocket Sand",
@@ -1146,6 +1173,7 @@
       "3": "Pocket everything: sand, yes, but also keys, knives, secrets."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "drifter",
     "subclass": "trickster",
     "alsoPath": "brawler"
@@ -1178,6 +1206,7 @@
       "3": "You taste truth: lies have a flavor, and it's unmistakable."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "miser",
     "subclass": "hoarder"
   },
@@ -1219,6 +1248,7 @@
     "slotRole": "control",
     "actions": [
       {
+        "target": "none",
         "context": "combat",
         "cost": {
           "turn": true
@@ -1260,6 +1290,7 @@
       "3": "Terror is a tool: you can aim your fear like a weapon."
     },
     "lane": "magic",
+    "rarity": "uncommon",
     "path": "socialite",
     "subclass": "demagogue"
   },
@@ -1323,6 +1354,7 @@
       "3": "You skip with precision: arrive exactly when needed."
     },
     "lane": "magic",
+    "rarity": "uncommon",
     "path": "drifter",
     "subclass": "phantom"
   },
@@ -1347,6 +1379,7 @@
       "3": "You are the hive: see through every allied eye."
     },
     "lane": "magic",
+    "rarity": "uncommon",
     "path": "explorer",
     "subclass": "cartographer"
   },
@@ -1371,6 +1404,7 @@
       "3": "Your blood is antifreeze: cold cannot touch you or yours."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "survivalist",
     "subclass": "furnace"
   },
@@ -1395,6 +1429,7 @@
       "3": "You see through walls: sound maps the unseen."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "explorer",
     "subclass": "cartographer",
     "alsoPath": "hunter"
@@ -1447,6 +1482,7 @@
       "3": "Living beard: your moss heals small wounds and hides you."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "forager",
     "subclass": "feaster"
   },
@@ -1471,6 +1507,7 @@
       "3": "You find more than water: the stick points to what you need."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "explorer",
     "subclass": "cartographer"
   },
@@ -1495,6 +1532,7 @@
       "3": "The corner is your throne: surrounded, you are unstoppable."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "brawler",
     "subclass": "juggernaut"
   },
@@ -1525,6 +1563,7 @@
     },
     "actions": [
       {
+        "target": "self",
         "id": "dead_aim_shot",
         "context": "combat",
         "name": "Dead Aim",
@@ -1569,6 +1608,7 @@
       "3": "You ARE the journey: distance shortens under your stride."
     },
     "lane": "magic",
+    "rarity": "rare",
     "path": "drifter",
     "subclass": "phantom"
   },
@@ -1669,6 +1709,7 @@
     },
     "actions": [
       {
+        "target": "self",
         "id": "leech_stance",
         "context": "combat",
         "name": "Leech Stance",
@@ -1683,6 +1724,7 @@
       "3": "You drink wounds: take their injuries as your strength."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "shieldbearer",
     "subclass": "bulwark",
     "alsoPath": "caregiver"
@@ -1759,6 +1801,7 @@
       "3": "You could fly if you believed: falls can't hurt you."
     },
     "lane": "magic",
+    "rarity": "rare",
     "path": "drifter",
     "subclass": "phantom"
   },
@@ -1789,6 +1832,7 @@
       "3": "The eye sees all: danger has no secrets from you."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "explorer",
     "subclass": "seer"
   },
@@ -1797,12 +1841,16 @@
     "role": "support",
     "slotRole": "sustain",
     "name": "Phoenix Clause",
-    "description": "When you would die: the clause burns a RANDOM living villager of yours \u2014 body and all, no corpse, only ash \u2014 and you emerge from their ashes wherever they were, at 1 HP. The fire cannot take another bearer: only bearers left, and your death sticks. No villagers left, or no village, and your death sticks. Their gear survives the fire where they fell \u2014 it belongs to the village now, not to you. Pocket it and the village will judge you; bring it home to Haven and they will honor you. The devoted may offer themselves willingly; the resentful may fight the pull. Use it twice and the village will judge you: earn their love or be exiled. The cost is plain. The horror is knowing and doing it anyway.",
+    "description": "When you would die: the clause burns a RANDOM living villager of yours \u2014 body and all, no corpse, only ash \u2014 and you emerge from their ashes wherever they were, at 1 HP. The fire cannot take another bearer: only bearers left, and your death sticks. No villagers left, or no village, and your death sticks. Their gear survives the fire where they fell \u2014 it belongs to the village now, not to you. Pocket it and the village will judge you; bring it home to Haven and they will honor you. The devoted (trust 90+) may offer themselves willingly; the resentful may fight the pull. Burn the unwilling and the village judges you: two unwilling burns with the village's trust in you under 25 and you are exiled. Earn their love. The cost is plain. The horror is knowing and doing it anyway.",
     "flavor": "You DIE! Then \u2014 KABOOM! \u2014 you're BACK! ...in someone else's ashes. The audience LOVED it! The ratings! THE RATINGS! (Someone's family is screaming. The ratings don't cover that.)",
     "pool": "system",
     "tier": "overpowered",
     "unlock": {
-      "type": "system_offer"
+      "type": "ascension",
+      "god": "unkillable",
+      "minWave": 5,
+      "_why": "END GAME (Steve 2026-11-16: 'The phoenix ability is an end game god path right? So the idea is that you are so valuable to the village that they would give their life for you.'): not drafted or gifted before wave 5.",
+      "_ascension": "GOD-FINAL (Steve 2026-11-16: 'the path unlocks a final, partly game breaking ability as you ascend to godhood. Phoenix is one of those abilities.'): type ascension = never drafted, gifted by the Static, prized or granted to a villager (Game.abilityUnlockReady, npcGrantAbility). It arrives with the Unkillable's ascension as the god verb Phoenix (godverbs.js phoenixPlayer: no card held, never spent, fuelled by food). minWave stays for any future ordinary offer."
     },
     "modifiers": [],
     "metabolic": {
@@ -1813,6 +1861,7 @@
       "3": "You choose who burns: the clause takes your chosen, not random."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "survivalist",
     "subclass": "undying"
   },
@@ -1837,6 +1886,7 @@
       "3": "Perfect symbiosis: it wants what you want now."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "survivalist",
     "subclass": "undying"
   },
@@ -1867,6 +1917,7 @@
       "3": "You cannot be outlasted: hunger and cold break first."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "survivalist",
     "subclass": "undying"
   },
@@ -1960,6 +2011,7 @@
     "knackDescription": "The dark stopped bothering you days ago. You see shapes in it that others miss \u2014 movement, mostly. You\u2019re always watching the movement now.",
     "alsoKnack": true,
     "lane": "magic",
+    "rarity": "common",
     "path": "hunter",
     "subclass": "stalker"
   },
@@ -1981,6 +2033,7 @@
       "3": "You speak the unsaid: meaning beyond words."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "caregiver",
     "subclass": "keeper"
   },
@@ -2051,6 +2104,7 @@
       "3": "MASTER: you purify at scale \u2014 a whole barrel in the time of a cup."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "caregiver",
     "subclass": "healer",
     "alsoPath": "forager"
@@ -2061,6 +2115,7 @@
     "slotRole": "opener",
     "actions": [
       {
+        "target": "self",
         "context": "combat",
         "cost": {
           "turn": true
@@ -2113,6 +2168,7 @@
       "3": "You fight through pain. Wounds don't slow you."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "brawler",
     "subclass": "berserker"
   },
@@ -2122,6 +2178,7 @@
     "slotRole": "control",
     "actions": [
       {
+        "target": "foe",
         "context": "combat",
         "cost": {
           "turn": true
@@ -2191,8 +2248,20 @@
     "slotRole": "wildcard",
     "name": "Gossip Network",
     "pool": "social",
-    "description": "You hear things. People tell you things. You remember who told you what.",
+    "description": "You hear things. People tell you things. You remember who told you what. Every feast, the whole village warms to you a little (+1 trust with everyone).",
     "modifiers": [],
+    "triggers": [
+      {
+        "on": "onFeast",
+        "do": [
+          {
+            "op": "trust",
+            "amount": 1
+          }
+        ],
+        "say": "{name}: a feast is where people talk, and they talk to you. (+1 trust with everyone)"
+      }
+    ],
     "unlock": {
       "type": "trial",
       "trial": "hear_10_rumors"
@@ -2217,6 +2286,7 @@
     },
     "actions": [
       {
+        "target": "none",
         "id": "walk_in",
         "context": "combat",
         "name": "Walk In",
@@ -2328,8 +2398,14 @@
     "slotRole": "wildcard",
     "name": "Evidence Board",
     "pool": "investigation",
-    "description": "You keep track. Who said what, when. The contradictions surface.",
-    "modifiers": [],
+    "description": "You keep track. Who said what, when. The contradictions surface: +15% to catch a lie.",
+    "modifiers": [
+      {
+        "target": "social.lie_detect",
+        "op": "add",
+        "value": 0.15
+      }
+    ],
     "unlock": {
       "type": "trial",
       "trial": "catch_3_lies"
@@ -2365,6 +2441,25 @@
         "value": 1
       }
     ],
+    "triggers": [
+      {
+        "on": "onHit",
+        "if": {
+          "strike": true,
+          "targetKind": "foe",
+          "targetLacks": "burn",
+          "chance": 0.25
+        },
+        "do": [
+          {
+            "op": "status",
+            "id": "burn",
+            "to": "target",
+            "source": "the flame you carry"
+          }
+        ]
+      }
+    ],
     "metabolic": {
       "daily": 40
     },
@@ -2373,6 +2468,7 @@
       "3": "You are the flame: fire obeys your mood."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "forager",
     "subclass": "feaster"
   },
@@ -2485,6 +2581,7 @@
     ],
     "actions": [
       {
+        "target": "self",
         "id": "set_ambush",
         "context": "combat",
         "name": "Ambush",
@@ -2542,6 +2639,8 @@
         "effect": "Study an animal. Learn if it's hungry, afraid, aggressive, or sick."
       },
       {
+        "target": "foe",
+        "targetIf": "calmable",
         "id": "calm_beast",
         "context": "combat",
         "name": "Calm",
@@ -2589,6 +2688,7 @@
       "3": "You belong below: the water hides and feeds you."
     },
     "lane": "magic",
+    "rarity": "uncommon",
     "path": "explorer",
     "subclass": "cartographer"
   },
@@ -2614,6 +2714,7 @@
     ],
     "actions": [
       {
+        "target": "self",
         "id": "open_trade",
         "context": "combat",
         "name": "Open the Trade",
@@ -2624,6 +2725,7 @@
         "effect": "Take 10 damage voluntarily. Your next 3 attacks deal +50% damage. The pain focuses you."
       },
       {
+        "target": "self",
         "id": "settle_debt",
         "context": "combat",
         "name": "Settle the Debt",
@@ -2638,6 +2740,7 @@
       "3": "You turn their strength against them: their hits open your counters."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "brawler",
     "subclass": "juggernaut"
   },
@@ -2656,6 +2759,7 @@
     "modifiers": [],
     "actions": [
       {
+        "target": "self",
         "id": "brace",
         "context": "combat",
         "name": "Brace",
@@ -2665,6 +2769,7 @@
         "effect": "Plant your feet. Reduce next incoming damage by 60%."
       },
       {
+        "target": "self",
         "id": "shake_off",
         "context": "combat",
         "name": "Shake It Off",
@@ -2680,6 +2785,7 @@
       "3": "You cannot be broken: once per fight, ignore what would drop you."
     },
     "lane": "magic",
+    "rarity": "uncommon",
     "path": "brawler",
     "subclass": "juggernaut"
   },
@@ -2709,6 +2815,7 @@
     ],
     "actions": [
       {
+        "target": "none",
         "id": "bellow",
         "context": "combat",
         "name": "War Cry",
@@ -2733,6 +2840,7 @@
       "3": "Your cry is legend: enemies break before the fighting starts."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "socialite",
     "subclass": "demagogue",
     "alsoPath": "brawler"
@@ -2763,6 +2871,7 @@
     ],
     "actions": [
       {
+        "target": "self",
         "id": "throw_haymaker",
         "context": "combat",
         "name": "Haymaker",
@@ -2807,6 +2916,7 @@
       "3": "You smell truth: fear, lies, and water, all distinct."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "hunter",
     "subclass": "stalker"
   },
@@ -2837,6 +2947,7 @@
       "3": "Beasts know you: predators stand down in your presence."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "hunter",
     "subclass": "beastmaster"
   },
@@ -2867,6 +2978,7 @@
       "3": "The green obeys: you can coax growth from bare ground."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "forager",
     "subclass": "gardener",
     "actions": [
@@ -2977,6 +3089,7 @@
       "3": "Hands that heal and know: you feel sickness like a texture."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "caregiver",
     "subclass": "healer"
   },
@@ -2990,6 +3103,24 @@
       "daily": 0
     },
     "modifiers": [],
+    "triggers": [
+      {
+        "on": "onHit",
+        "if": {
+          "targetKind": "foe",
+          "targetLacks": "burn",
+          "chance": 0.2
+        },
+        "do": [
+          {
+            "op": "status",
+            "id": "burn",
+            "to": "target",
+            "source": "reactor fire"
+          }
+        ]
+      }
+    ],
     "name": "Fusion Reactor",
     "pool": "system",
     "tier": "rare",
@@ -3001,6 +3132,7 @@
       "3": "You forget what hunger felt like. You are not sure what else you forgot."
     },
     "lane": "magic",
+    "rarity": "rare",
     "path": "survivalist",
     "subclass": "furnace"
   },
@@ -3150,8 +3282,28 @@
       "type": "system_offer"
     },
     "modifiers": [],
+    "triggers": [
+      {
+        "on": "onHit",
+        "if": {
+          "label": "static toss",
+          "targetKind": "foe",
+          "minLevel": 2
+        },
+        "do": [
+          {
+            "op": "status",
+            "id": "slow",
+            "to": "target",
+            "source": "the static sticks"
+          }
+        ]
+      }
+    ],
     "actions": [
       {
+        "target": "foe",
+        "range": 3,
         "id": "toss",
         "name": "Toss Static",
         "cost": {
@@ -3159,8 +3311,7 @@
           "kcal": 50
         },
         "context": "combat",
-        "target": "monster",
-        "desc": "Hit a monster up to three tiles away for 20–30 energy damage. Once per fight."
+        "desc": "Hit a monster up to three tiles away for 20\u201330 energy damage. Once per fight."
       }
     ],
     "deepening": {
@@ -3168,6 +3319,7 @@
       "3": "CHAIN LIGHTNING: arcs to a second monster for half damage."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "hunter",
     "subclass": "stalker"
   },
@@ -3185,6 +3337,7 @@
     "modifiers": [],
     "actions": [
       {
+        "target": "foe",
         "id": "hurl",
         "name": "Hurl Cheese Wheel",
         "cost": {
@@ -3192,7 +3345,6 @@
           "kcal": 80
         },
         "context": "combat",
-        "target": "monster",
         "desc": "Hit a monster for 25–35 damage. Cannot miss. Once a day."
       }
     ],
@@ -3201,6 +3353,7 @@
       "3": "The wheel multiplies mid-flight. Two wheels. Twice the screaming."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "socialite",
     "subclass": "showrunner"
   },
@@ -3218,6 +3371,7 @@
     "modifiers": [],
     "actions": [
       {
+        "target": "foe",
         "id": "call",
         "name": "Call the Birds",
         "cost": {
@@ -3225,7 +3379,6 @@
           "kcal": 60
         },
         "context": "combat",
-        "target": "monster",
         "desc": "Birds attack a monster for three rounds: 8–12 damage each round, with a 20% chance to blind."
       }
     ],
@@ -3234,6 +3387,7 @@
       "3": "The birds learn to aim for eyes. 40% blind chance."
     },
     "lane": "magic",
+    "rarity": "uncommon",
     "path": "hunter",
     "subclass": "beastmaster"
   },
@@ -3255,6 +3409,7 @@
     "modifiers": [],
     "actions": [
       {
+        "target": "none",
         "id": "string",
         "name": "String Tripwire",
         "cost": {
@@ -3285,6 +3440,7 @@
     "modifiers": [],
     "actions": [
       {
+        "target": "foe",
         "id": "persuade",
         "name": "Turn Them",
         "cost": {
@@ -3292,7 +3448,6 @@
           "kcal": 100
         },
         "context": "combat",
-        "target": "monster",
         "desc": "Make two monsters attack each other for two rounds. Requires at least two monsters."
       }
     ],
@@ -3301,6 +3456,7 @@
       "3": "They hold a grudge. The feud persists after the fight (they'll remember)."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "drifter",
     "subclass": "trickster"
   },
@@ -3318,6 +3474,8 @@
     "modifiers": [],
     "actions": [
       {
+        "target": "foe",
+        "range": 1,
         "id": "tag",
         "name": "Tag It",
         "cost": {
@@ -3325,7 +3483,6 @@
           "kcal": 40
         },
         "context": "combat",
-        "target": "monster",
         "desc": "Stop a monster moving for two rounds. It can still attack adjacent targets."
       }
     ],
@@ -3334,6 +3491,7 @@
       "3": "Everyone's it: root all adjacent monsters."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "shieldbearer",
     "subclass": "warden"
   },
@@ -3364,6 +3522,10 @@
     },
     "actions": [
       {
+        "target": "foe",
+        "range": 1,
+        "targetIf": "controlled",
+        "targetSize": 1,
         "id": "shove",
         "context": "combat",
         "name": "Shoulder Check",
@@ -3408,6 +3570,10 @@
     },
     "actions": [
       {
+        "target": "foe",
+        "range": 1,
+        "targetIf": "bindable",
+        "targetSize": 1,
         "id": "bind",
         "context": "combat",
         "name": "Hogtie",
@@ -3452,6 +3618,9 @@
     },
     "actions": [
       {
+        "target": "foe",
+        "range": 3,
+        "targetIf": "blinded",
         "id": "goad",
         "context": "combat",
         "name": "Come Get Some",
@@ -3493,6 +3662,7 @@
       "3": "Missing no longer fully breaks it \u2014 halves instead."
     },
     "lane": "magic",
+    "rarity": "uncommon",
     "path": "brawler",
     "subclass": "berserker"
   },
@@ -3511,6 +3681,7 @@
     },
     "actions": [
       {
+        "target": "none",
         "id": "unleash",
         "context": "combat",
         "name": "Unleash Retribution",
@@ -3531,6 +3702,7 @@
       "3": "Unleash also staggers."
     },
     "lane": "magic",
+    "rarity": "uncommon",
     "path": "shieldbearer",
     "subclass": "bulwark"
   },
@@ -3568,6 +3740,7 @@
       "3": "Two marks per day."
     },
     "lane": "magic",
+    "rarity": "uncommon",
     "path": "hunter",
     "subclass": "stalker"
   },
@@ -3594,6 +3767,7 @@
       "3": "Cap +75%."
     },
     "lane": "magic",
+    "rarity": "uncommon",
     "path": "survivalist",
     "subclass": "furnace"
   },
@@ -3620,6 +3794,7 @@
       "3": "Also grants +1 round of courage."
     },
     "lane": "magic",
+    "rarity": "uncommon",
     "path": "caregiver",
     "subclass": "healer"
   },
@@ -3646,6 +3821,7 @@
       "3": "Cap +60%."
     },
     "lane": "magic",
+    "rarity": "uncommon",
     "path": "drifter",
     "subclass": "phantom"
   },
@@ -3672,6 +3848,7 @@
       "3": "Cap +45%."
     },
     "lane": "magic",
+    "rarity": "uncommon",
     "path": "explorer",
     "subclass": "cartographer"
   },
@@ -3698,6 +3875,7 @@
       "3": "\u00d7(1 + fans/6)."
     },
     "lane": "magic",
+    "rarity": "common",
     "path": "socialite",
     "subclass": "showrunner"
   },
@@ -3724,6 +3902,7 @@
       "3": "2% per day."
     },
     "lane": "magic",
+    "rarity": "uncommon",
     "path": "miser",
     "subclass": "hoarder"
   },
@@ -3750,11 +3929,13 @@
       "3": "Cap +200%."
     },
     "lane": "magic",
+    "rarity": "uncommon",
     "path": "forager",
     "subclass": "gardener"
   },
   {
     "lane": "magic",
+    "rarity": "uncommon",
     "id": "aegis_link",
     "name": "Aegis Link",
     "path": "shieldbearer",
@@ -3774,6 +3955,7 @@
     },
     "actions": [
       {
+        "target": "ally",
         "id": "link",
         "context": "combat",
         "name": "Link",
@@ -3781,7 +3963,6 @@
           "turn": true,
           "kcal": 40
         },
-        "target": "ally",
         "do": "aegis",
         "rounds": 3,
         "effect": "Pick an ally: for 3 rounds every hit on them lands on you instead."
@@ -3794,6 +3975,7 @@
   },
   {
     "lane": "magic",
+    "rarity": "rare",
     "id": "raise_earth",
     "name": "Raise Earth",
     "path": "shieldbearer",
@@ -3813,6 +3995,7 @@
     },
     "actions": [
       {
+        "target": "foe",
         "id": "raise",
         "context": "combat",
         "name": "Raise Wall",
@@ -3834,6 +4017,7 @@
   },
   {
     "lane": "magic",
+    "rarity": "rare",
     "id": "gravity_well",
     "name": "Gravity Well",
     "path": "shieldbearer",
@@ -3853,6 +4037,7 @@
     },
     "actions": [
       {
+        "target": "none",
         "id": "pull",
         "context": "combat",
         "name": "Pull",
@@ -3873,6 +4058,7 @@
   },
   {
     "lane": "magic",
+    "rarity": "rare",
     "id": "landslide",
     "name": "Landslide",
     "path": "shieldbearer",
@@ -3888,11 +4074,29 @@
     "description": "Every monster within 2 tiles is hurled 2 tiles away from you. Whatever slams into a wall, a raised wall, the edge, or another body takes 14-22 and is stunned 1 round. Once per fight. The board is the weapon.",
     "flavor": "YOU MOVED THE FLOOR. THE FLOOR TOOK SIDES.",
     "modifiers": [],
+    "triggers": [
+      {
+        "on": "onHit",
+        "if": {
+          "label": "landslide",
+          "targetKind": "foe"
+        },
+        "do": [
+          {
+            "op": "status",
+            "id": "slow",
+            "to": "target",
+            "source": "half-buried in the slide"
+          }
+        ]
+      }
+    ],
     "metabolic": {
       "daily": 80
     },
     "actions": [
       {
+        "target": "none",
         "id": "quake",
         "context": "combat",
         "name": "Landslide",
@@ -3922,6 +4126,7 @@
   },
   {
     "lane": "magic",
+    "rarity": "rare",
     "id": "pack_hunt",
     "name": "Pack Hunt",
     "path": "hunter",
@@ -3942,6 +4147,7 @@
     },
     "actions": [
       {
+        "target": "foe",
         "id": "sic",
         "context": "combat",
         "name": "Sic 'Em",
@@ -3949,7 +4155,6 @@
           "turn": true,
           "kcal": 70
         },
-        "target": "monster",
         "do": "pack",
         "rounds": 3,
         "pin": 2,
@@ -3967,6 +4172,7 @@
   },
   {
     "lane": "magic",
+    "rarity": "uncommon",
     "id": "mending_hands",
     "name": "Mending Hands",
     "path": "caregiver",
@@ -3986,6 +4192,11 @@
     },
     "actions": [
       {
+        "target": "ally",
+        "targetSelf": true,
+        "targetIf": "hurt",
+        "range": 1,
+        "rangeUp": 3,
         "id": "mend",
         "context": "combat",
         "name": "Mend",
@@ -3993,7 +4204,6 @@
           "turn": true,
           "kcal": 60
         },
-        "target": "ally",
         "do": "heal",
         "amount": [
           12,
@@ -4009,6 +4219,7 @@
   },
   {
     "lane": "magic",
+    "rarity": "rare",
     "id": "lifeline",
     "name": "Lifeline",
     "path": "caregiver",
@@ -4033,6 +4244,7 @@
   },
   {
     "lane": "magic",
+    "rarity": "rare",
     "id": "keepers_oath",
     "name": "Keeper's Oath",
     "path": "caregiver",
@@ -4062,6 +4274,7 @@
   },
   {
     "lane": "magic",
+    "rarity": "rare",
     "id": "mourners_bond",
     "name": "Mourner's Bond",
     "path": "caregiver",
@@ -4092,6 +4305,7 @@
   },
   {
     "lane": "magic",
+    "rarity": "rare",
     "id": "last_rites",
     "name": "Last Rites",
     "path": "caregiver",
@@ -4116,6 +4330,7 @@
   },
   {
     "lane": "magic",
+    "rarity": "rare",
     "id": "blink",
     "name": "Blink",
     "path": "drifter",
@@ -4135,6 +4350,8 @@
     },
     "actions": [
       {
+        "target": "tile",
+        "rangeUp": 2,
         "id": "blink",
         "context": "combat",
         "name": "Blink",
@@ -4157,6 +4374,7 @@
   },
   {
     "lane": "magic",
+    "rarity": "rare",
     "id": "switcheroo",
     "name": "Switcheroo",
     "path": "drifter",
@@ -4176,6 +4394,9 @@
     },
     "actions": [
       {
+        "target": "foe",
+        "targetSize": 1,
+        "rangeUp": 2,
         "id": "swap",
         "context": "combat",
         "name": "Swap",
@@ -4183,7 +4404,6 @@
           "turn": true,
           "kcal": 50
         },
-        "target": "monster",
         "do": "swap",
         "range": 3,
         "effect": "Swap places with a monster within 3 tiles (size 1). Its wind-up fizzles; it hesitates 1 round."
@@ -4196,6 +4416,7 @@
   },
   {
     "lane": "magic",
+    "rarity": "uncommon",
     "id": "misdirection",
     "name": "Misdirection",
     "path": "drifter",
@@ -4208,9 +4429,15 @@
       "type": "system_offer",
       "buildaround": true
     },
-    "description": "Confusion is an opening. Your strikes deal +50% to any monster that is blinded, turned against its own, hesitating or rooted.",
+    "description": "Confusion is an opening. Your strikes deal +50% to any monster that is blinded, turned against its own, hesitating or rooted. And the long shots start landing your way: luck +25% (the wheel, feuds, baits, plunder).",
     "flavor": "THEY NEVER KNEW WHICH WAY TO LOOK. THE ANSWER WAS ALWAYS \"AT THE KNIFE\".",
-    "modifiers": [],
+    "modifiers": [
+      {
+        "target": "luck.global",
+        "op": "multiply",
+        "value": 1.25
+      }
+    ],
     "metabolic": {
       "daily": 80
     },
@@ -4226,6 +4453,7 @@
   },
   {
     "lane": "magic",
+    "rarity": "uncommon",
     "id": "foresight",
     "name": "Foresight",
     "path": "explorer",
@@ -4245,6 +4473,7 @@
     },
     "actions": [
       {
+        "target": "self",
         "id": "foresee",
         "context": "combat",
         "name": "Foresee",
@@ -4264,6 +4493,7 @@
   },
   {
     "lane": "magic",
+    "rarity": "rare",
     "id": "prophecy",
     "name": "Prophecy",
     "path": "explorer",
@@ -4293,6 +4523,7 @@
   },
   {
     "lane": "magic",
+    "rarity": "rare",
     "id": "live_broadcast",
     "name": "Live Broadcast",
     "path": "socialite",
@@ -4312,6 +4543,7 @@
     },
     "actions": [
       {
+        "target": "none",
         "id": "go_live",
         "context": "combat",
         "name": "Go Live",
@@ -4333,6 +4565,7 @@
   },
   {
     "lane": "magic",
+    "rarity": "uncommon",
     "id": "rally_aura",
     "name": "Rally Aura",
     "path": "socialite",
@@ -4357,6 +4590,7 @@
   },
   {
     "lane": "magic",
+    "rarity": "rare",
     "id": "the_crowd_moves",
     "name": "The Crowd Moves",
     "path": "socialite",
@@ -4377,6 +4611,7 @@
     },
     "actions": [
       {
+        "target": "none",
         "id": "command",
         "context": "combat",
         "name": "Command",
@@ -4400,6 +4635,7 @@
   },
   {
     "lane": "magic",
+    "rarity": "rare",
     "id": "stoke",
     "name": "Stoke",
     "path": "survivalist",
@@ -4419,6 +4655,7 @@
     },
     "actions": [
       {
+        "target": "self",
         "id": "stoke",
         "context": "combat",
         "name": "Stoke",
@@ -4443,6 +4680,7 @@
   },
   {
     "lane": "magic",
+    "rarity": "rare",
     "id": "ember_heart",
     "name": "Ember Heart",
     "path": "survivalist",
@@ -4467,6 +4705,7 @@
   },
   {
     "lane": "magic",
+    "rarity": "rare",
     "id": "back_from_the_brink",
     "name": "Back from the Brink",
     "path": "survivalist",
@@ -4496,6 +4735,7 @@
   },
   {
     "lane": "magic",
+    "rarity": "rare",
     "id": "coin_guard",
     "name": "Coin Guard",
     "path": "miser",
@@ -4515,6 +4755,7 @@
     },
     "actions": [
       {
+        "target": "self",
         "id": "coins",
         "context": "combat",
         "name": "Coin Guard",
@@ -4535,6 +4776,7 @@
   },
   {
     "lane": "magic",
+    "rarity": "uncommon",
     "id": "haggle",
     "name": "Haggle",
     "path": "miser",
@@ -4570,6 +4812,7 @@
   },
   {
     "lane": "magic",
+    "rarity": "uncommon",
     "id": "bribe",
     "name": "Bribe",
     "path": "miser",
@@ -4589,6 +4832,7 @@
     },
     "actions": [
       {
+        "target": "foe",
         "id": "pay_off",
         "context": "combat",
         "name": "Pay Off",
@@ -4596,7 +4840,6 @@
           "turn": true,
           "kcal": 150
         },
-        "target": "monster",
         "do": "bribe",
         "back": 2,
         "hesitate": 2,
@@ -4610,6 +4853,7 @@
   },
   {
     "lane": "magic",
+    "rarity": "rare",
     "id": "sweetener",
     "name": "Sweetener",
     "path": "miser",
@@ -4639,6 +4883,7 @@
   },
   {
     "lane": "magic",
+    "rarity": "rare",
     "id": "harvest_table",
     "name": "Harvest Table",
     "path": "forager",
@@ -4668,6 +4913,7 @@
   },
   {
     "lane": "magic",
+    "rarity": "uncommon",
     "id": "long_table",
     "name": "Long Table",
     "path": "forager",

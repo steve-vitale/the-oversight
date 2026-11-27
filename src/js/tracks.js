@@ -1,6 +1,6 @@
 // @ontology
 // system: tracks
-// description: ONE progression system for the player and villagers (Steve 2026-10-14: "I think we need to sync the player and villager system. But the villager system sounds like the better model."). Five tracks (combat, field, social, craft, strange) fed by real deeds; thresholds and kits are data (src/data/tracks.json). Crossing a threshold is a level-up: a villager gets the same 1-of-3 sheet and picks by buildScore (villager-build.js), and learns the next track skill; the player gets a level-up sheet, pick 1 of the next 3 unheld kit abilities (src 'level_up:<track>'). Kits are magic only; skill-lane entries become villager SKILLS (no slot). Occupations seed a starting lean (characterGen trackLean), below the first threshold.
+// description: ONE progression system for the player and villagers (Steve 2026-10-14: "I think we need to sync the player and villager system. But the villager system sounds like the better model."). Five tracks (combat, field, social, craft, strange) fed by real deeds; thresholds and kits are data (src/data/tracks.json). Crossing a threshold is a level-up: a villager gets the same 1-of-3 sheet and picks by buildScore (villager-build.js), and learns the next track skill; the player gets a level-up sheet, pick 1 of 3 drafted from the whole eligible pool, with limited rerolls and banishes paid in food (src 'level_up:<track>'). Kits are magic only; skill-lane entries become villager SKILLS (no slot). Occupations seed a starting lean (characterGen trackLean), below the first threshold.
 // provides:
 //   - trackData() -> the tracks.json record (tracks, thresholds, kits, skills, deeds)
 //   - trackThresholds(who) -> threshold list: ONE scale, the same for the player and every villager (who is ignored; kept for callers)
@@ -15,7 +15,11 @@
 //   - noteDeed(deedId, trackOverride) -> creditDeed('player', ...)
 //   - creditSynergy(who, synergyId) -> extra track XP when a deed is done synergistically (tracks.json synergies table); capped per day per doer; tele's 'track_synergy' + says a line for the player. The caller judges the shape.
 //   - convertDeedToTrackXP(key, abilityId) -> once-only track XP for a deed that used to grant magic
-//   - levelUpOffers(track, level) -> offerSize of the next 6 unheld magic abilities of the track's kit, drawn per holder/level and leaned to a recognised god path or, before one, the job path (godpath.js kitSheet, the same function villagers use)
+//   - levelUpOffers(track, level, opts) -> the level-up sheet (godpath.js kitSheet, the same function villagers use): the real draft from the whole eligible pool, weighted by rarity and by what the bearer holds (godpaths.json rules.offers.draft), or with the draft off the next 6 unheld magic abilities of the track's kit; leaned to a forming god path or, before one, the job path
+//   - draftState() -> scholar.draft {rerolls, banishes, banished} with safe defaults (old saves)
+//   - draftStatus() -> {sheet, reroll: {ok, left, kcal, why}, banish: {...}} for the sheet's controls and the bots
+//   - rerollOffers() -> pays kcal, deals a fresh level-up sheet (none of the cards just shown); limited per run (rules.offers.reroll)
+//   - banishOffer(id) -> pays kcal, removes one offered ability from this run's pool for good and deals a replacement; limited per run (rules.offers.banish)
 //   - pumpLevelUps() -> opens the next queued level-up sheet when none is pending
 //   - keepAbilities() -> declines a level-up sheet ("Keep what I have")
 //   - isLevelUpSheet() -> the pending ability sheet is a track level-up
@@ -34,8 +38,9 @@
 //   - shared_data: thresholds, tracks and kits come from tracks.json for both (code: trackData)
 //   - one_xp_scale: the player and villagers use the same thresholds, the same per-deed credit and the same per-day caps — no player-only multiplier (Steve 2026-10-14: "Villagers and players should get the same XP, when in doubt we treat them the same way.") (code: trackThresholds, creditDeed)
 //   - kits_magic_only: kits hold lane 'magic' ids only; a villager's skill-lane grant becomes a villager skill, never a slot (code: npcGrantAbility, npcLearnSkill)
-//   - villager_chooses_like_player: a villager crossing a threshold gets the player's sheet (next 3 unheld kit abilities), queued on npcXp.sheets and chosen by buildScore; full slots = swap or keep, same rule (code: _villagerTrackXP, villager-build.js villagerResolveLevelUps)
-//   - player_pick_one_of_three: a player level-up offers the next 3 unheld kit abilities; full slots = each pick REPLACES a held ability, or keep what you have (code: pumpLevelUps, chooseAbility, keepAbilities)
+//   - villager_chooses_like_player: a villager crossing a threshold gets the player's sheet (the same draft from the whole pool), queued on npcXp.sheets and chosen by buildScore; full slots = swap or keep, same rule (code: _villagerTrackXP, villager-build.js villagerResolveLevelUps)
+//   - player_pick_one_of_three: a player level-up offers 3 unheld magic abilities drawn from the whole pool (godpath.js draftSheet); full slots = each pick REPLACES a held ability, or keep what you have (code: pumpLevelUps, chooseAbility, keepAbilities)
+//   - reroll_banish_paid_in_food: the player may reroll a level-up sheet or banish one card, each for kcal out of scholar.kcal and each capped per run; a banished id is never offered again this run; villagers use the same generator and never reroll (code: rerollOffers, banishOffer, draftStatus)
 //   - queue_never_drop: level-ups wait in scholar.levelUpQueue behind any pending sheet and before the System's arrival (code: pumpLevelUps)
 //   - lean_below_first_threshold: occupation lean never grants a free level-up at spawn (code: playerTracks, npcXp)
 (function () {
@@ -50,7 +55,7 @@
     _warned[k] = true;
     console.warn('[tracks] ' + msg + (e ? ': ' + (e && e.message || e) : ''));
   }
-  const FALLBACK = { tracks: [], thresholds: [18, 48, 96, 192, 384], offerSize: 3, maxAbilities: 6, kits: {}, skills: {}, deeds: {}, deedConversions: {}, labels: {}, icons: {}, nouns: {} };
+  const FALLBACK = { tracks: [], thresholds: [18, 32, 50, 72, 98, 130, 168, 215], offerSize: 3, maxAbilities: 6, kits: {}, skills: {}, deeds: {}, deedConversions: {}, labels: {}, icons: {}, nouns: {} };
   const emptyRec = (T) => {
     const r = { granted: {}, skilled: {} };
     for (const t of T.tracks) { r[t] = 0; r.granted[t] = 0; r.skilled[t] = 0; }
@@ -324,8 +329,40 @@
           if (book[deedId].n >= d.perDay) return 0;
           book[deedId].n++;
         }
+        if (d.work > 0) this.recordWorkHist(isPlayer ? this.villagerId : who, d.work);
         return this.gainTrackXP(isPlayer ? 'player' : who, trackOverride || d.track, d.n || 1, deedId);
       } catch (e) { warn('creditDeed', e); return 0; }
+    },
+
+    // PULLING WEIGHT (Steve 2026-11-15: "most activities should count towards
+    // pulling weight"): each counted deed with a "work" value in tracks.json
+    // adds kcal-equivalent work to the doer's dated ledger. freeloaderTick
+    // subtracts the trailing-7-day rate from net pantry take. Same window
+    // and prune as giveHist.
+    recordWorkHist(vid, kcal) {
+      try {
+        const v = this.state.village; if (!v || !vid) return;
+        v.workHist = v.workHist || {};
+        const h = (v.workHist[vid] = v.workHist[vid] || []);
+        const day = (this.state.scholar || {}).day || 0;
+        h.push({ day, kcal: Math.round(kcal) || 0 });
+        while (h.length && h[0].day < day - 7) h.shift();
+      } catch (e) { warn('recordWorkHist', e); }
+    },
+    workRate7(vid) {
+      try {
+        const v = this.state.village; if (!v) return 0;
+        const h = (v.workHist || {})[vid] || [];
+        const day = (this.state.scholar || {}).day || 0;
+        let sum = 0;
+        for (const e of h) { if (e && e.day >= day - 6) sum += e.kcal || 0; }
+        return sum / 7;
+      } catch (e) { warn('workRate7', e); return 0; }
+    },
+    workToday(vid) {
+      const v = (this.state || {}).village; if (!v) return 0;
+      const day = (this.state.scholar || {}).day || 0;
+      return ((v.workHist || {})[vid] || []).reduce((t, e) => t + (e && e.day === day ? (e.kcal || 0) : 0), 0);
     },
 
     noteDeed(deedId, trackOverride) {
@@ -397,13 +434,16 @@
     },
 
     // --- the player's level-up sheet ---
-    levelUpOffers(track, level) {
+    levelUpOffers(track, level, opts) {
       const T = this.trackData();
       const owned = new Set(this.ownedAbilityIds ? this.ownedAbilityIds() : []);
       const all = this.data.abilities || [];
+      const banned = this.draftState().banished;
       const cands = [];
       for (const id of ((T.kits || {})[track] || [])) {
         if (owned.has(id)) continue;
+        if (banned.indexOf(id) >= 0) continue; // banished this run (banishOffer)
+        if (opts && opts.exclude && opts.exclude.indexOf(id) >= 0) continue; // a reroll never re-deals the cards just shown
         if (id === 'fusion_reactor' && this.state.fusionReactorHolder) continue;
         const def = all.find(a => a.id === id);
         if (!def || def.lane === 'skill') continue;
@@ -411,14 +451,17 @@
       }
       const n = T.offerSize || 3;
       const out = cands.slice(0, n);
-      // ONE SHEET (class-diversity 2026-10-14): godpath.js kitSheet draws the
-      // offers from the next 6 unheld entries (weighted to earlier ones,
-      // deterministic per holder/track/level) and leans them: a recognised
-      // class first, before that the bearer's job path. Villagers use the
-      // same function (villager-build.js villagerLevelUpOffers).
+      // ONE SHEET: godpath.js kitSheet. THE REAL DRAFT (2026-11-14, rules in
+      // godpaths.json rules.offers.draft): offers come from the whole
+      // eligible pool (every kit), weighted by rarity and by what the bearer
+      // already holds, deterministic per holder/track/level/reroll count,
+      // then leaned: a forming class first, before that the bearer's job
+      // path. With the draft off it is the old window: the next 6 unheld
+      // entries of this track's kit (cands). Villagers use the same function
+      // (villager-build.js villagerLevelUpOffers).
       if (typeof this.kitSheet === 'function') {
         if (level == null) { try { level = (this.playerTracks()[track] || {}).level || 0; } catch (e) { warn('levelUpOffers level', e); level = 0; } }
-        const shaped = this.kitSheet(cands, 'player', track, level);
+        const shaped = this.kitSheet(cands, 'player', track, level, opts);
         if (shaped._leaned) this.trackStat('leaned');
         if (shaped._jobLeaned) this.trackStat('jobLeaned');
         return shaped;
@@ -458,8 +501,114 @@
       } catch (e) { warn('pumpLevelUps', e); return false; }
     },
 
+    // --- the draft: reroll and banish, paid in food (Steve 2026-11-14) ---
+    // draftState(): scholar.draft = {rerolls, banishes, banished: [ids]}.
+    // It belongs to the office (mantleBecome never replaces it), so the
+    // limits and the banished list hold for the whole run. Old saves have no
+    // record: it is created with zeros, and a damaged one is repaired.
+    draftState() {
+      const s = (this.state && this.state.scholar) || null;
+      if (!s) return { rerolls: 0, banishes: 0, banished: [] };
+      let d = s.draft;
+      if (!d || typeof d !== 'object') d = s.draft = {};
+      if (!Number.isFinite(d.rerolls) || d.rerolls < 0) d.rerolls = 0;
+      if (!Number.isFinite(d.banishes) || d.banishes < 0) d.banishes = 0;
+      if (!Array.isArray(d.banished)) d.banished = [];
+      return d;
+    },
+
+    _draftRule(kind) {
+      const gp = (this.data && this.data.godpaths) || {};
+      const r = (((gp.rules || {}).offers) || {})[kind];
+      return (r && typeof r === 'object') ? r : null;
+    },
+
+    // draftStatus(): what the sheet's Reroll / Banish controls show, and what
+    // a bot reads before it spends food. {sheet, reroll: {ok, left, kcal,
+    // why}, banish: {...}}. kcal is the price of the NEXT use.
+    draftStatus() {
+      const s = (this.state && this.state.scholar) || {};
+      const d = this.draftState();
+      const sheet = this.isLevelUpSheet();
+      const one = (kind, used) => {
+        const r = this._draftRule(kind);
+        if (!r) return { ok: false, left: 0, kcal: 0, why: 'not on offer' };
+        const left = Math.max(0, (r.perRun || 0) - used);
+        const kcal = Math.max(0, Math.round((r.kcal || 0) + (r.kcalStep || 0) * used));
+        let why = null;
+        if (!sheet) why = 'no level-up sheet is open';
+        else if (!left) why = 'none left this run';
+        else if ((s.kcal || 0) - kcal < (r.minKcalAfter || 0)) why = `needs ${kcal} kcal to spare — eat first`;
+        return { ok: !why, left, kcal, why };
+      };
+      return { sheet, reroll: one('reroll', d.rerolls), banish: one('banish', d.banishes) };
+    },
+
+    // _draftSheetRef(): {track, level} of the open level-up sheet.
+    _draftSheetRef() {
+      const ch = ((this.state.scholar || {}).abilityChoices) || [];
+      if (!ch.length || !this.isLevelUpSheet()) return null;
+      return { track: String(ch[0].src).slice('level_up:'.length), level: ch[0].level, ids: ch.map(c => c.id) };
+    },
+    _draftCards(defs, ref) {
+      return defs.map(d => ({ id: d.id, name: d.name, description: d.description, flavor: d.flavor, src: 'level_up:' + ref.track, level: ref.level }));
+    },
+
+    // rerollOffers(): pay food, get a fresh sheet — none of the cards just
+    // shown. Level-up sheets only. Returns true when the sheet changed.
+    rerollOffers() {
+      try {
+        const s = this.state.scholar;
+        const ref = this._draftSheetRef();
+        const st = this.draftStatus().reroll;
+        if (!ref || !st.ok) { if (ref && st.why) this.say(`No reroll: ${st.why}.`); return false; }
+        const d = this.draftState();
+        const offers = this.levelUpOffers(ref.track, ref.level, { reroll: d.rerolls + 1, exclude: ref.ids });
+        if (!offers || !offers.length) { this.say('No reroll: there is nothing else on the shelf.'); return false; }
+        s.kcal = (s.kcal || 0) - st.kcal;
+        d.rerolls++;
+        s.abilityChoices = this._draftCards(offers, ref);
+        this.trackStat('rerolled');
+        this.sysSay(`◈ "Not to your taste? Fine. That appetite of yours pays for the kitchen." (Reroll: −${st.kcal} kcal. ${Math.max(0, st.left - 1)} left this run.)`);
+        try { this.tele('offer_rerolled', { track: ref.track, level: ref.level, kcal: st.kcal, n: d.rerolls }); } catch (e) { warn('tele reroll', e); }
+        return true;
+      } catch (e) { warn('rerollOffers', e); return false; }
+    },
+
+    // banishOffer(id): pay food, and one card on the open level-up sheet is
+    // gone from this run's pool for good; another card is dealt in its place
+    // (the sheet is one shorter only when the pool is empty). Returns true
+    // when the ability was banished.
+    banishOffer(id) {
+      try {
+        const s = this.state.scholar;
+        const ref = this._draftSheetRef();
+        if (!ref || ref.ids.indexOf(id) < 0) return false;
+        const st = this.draftStatus().banish;
+        if (!st.ok) { if (st.why) this.say(`No banish: ${st.why}.`); return false; }
+        const d = this.draftState();
+        const gone = s.abilityChoices.find(c => c.id === id);
+        s.kcal = (s.kcal || 0) - st.kcal;
+        d.banishes++;
+        if (d.banished.indexOf(id) < 0) d.banished.push(id);
+        let fresh = [];
+        if (typeof this.draftSheet === 'function') {
+          fresh = this.draftSheet('player', ref.track, ref.level, { n: 1, raw: true, exclude: ref.ids, reroll: d.rerolls, tag: 'b' + d.banishes }) || [];
+        }
+        const at = s.abilityChoices.indexOf(gone);
+        const cards = this._draftCards(fresh, ref);
+        s.abilityChoices.splice.apply(s.abilityChoices, [at, 1].concat(cards));
+        this.trackStat('banished');
+        this.sysSay(`◈ "${(gone && gone.name) || id}? Struck from your file. You will not see it again." (Banish: −${st.kcal} kcal. ${Math.max(0, st.left - 1)} left this run.)`);
+        try { this.tele('offer_banished', { id, track: ref.track, level: ref.level, kcal: st.kcal, n: d.banishes }); } catch (e) { warn('tele banish', e); }
+        if (!s.abilityChoices.length) { s.abilityChoices = null; this.pumpLevelUps(); }
+        return true;
+      } catch (e) { warn('banishOffer', e); return false; }
+    },
+
     // trackStat(k): level-up sheet counters on the scholar (offered / picked /
-    // replaced / kept) — what the sims read, and what a run actually chose.
+    // replaced / kept / rerolled / banished) — what the sims read, and what a
+    // run actually chose.
     trackStat(k) {
       const s = this.state.scholar;
       if (!s) return;

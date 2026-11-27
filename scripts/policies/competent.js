@@ -282,6 +282,122 @@ function nearFire(Game) {
 }
 
 // Cook every raw item in the pack when a fire is near. Raw = disease risk.
+// sitAtTable: take the seat the day tablePreview() says it is ready, then
+// answer the Table's choices the way a player reading the screen would:
+// the strongest earned path (light branch preferred), never a volunteered
+// trial by combat, never a build option whose stated stake ("(needs X N+)")
+// the run does not meet. Deterministic: ties go to the first option.
+const SIT_POLICIES = new Set((process.env.COMPETENT_SIT_POLICIES != null ? process.env.COMPETENT_SIT_POLICIES
+  : 'competent,risk-aware,kind,deed-seeking,larceny-leaning,socialite,winseek').split(',').filter(Boolean));
+// READ THE SCREEN (2026-11-14): the Table prints, per earned door, the price
+// this run opens it at and the run facts it will read ("veterans 2+ (you
+// have 1)"); each beat prints the bar ("THE BAR — terror 3 of 7 needed")
+// and the facts its options need. The bot parses that text, the same text
+// a player sees, and nothing else.
+const TABLE_NEEDS_RE = /\(needs (\w+) (?:(\d+)\+|≤(\d+))\)/;
+const TABLE_BOLD_WORDS = /kill|lean|keep|name|real|freely|own|hunt|song|cold|public|truth|grain|no one|tear|twice|probe|deepen|refuse/i;
+function tableText(html) { return String(html || '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'); }
+function tableDoorsOnScreen(prompt) {
+  const out = {};
+  for (const para of String(prompt || '').split(/<p>/)) {
+    const t = tableText(para);
+    const nm = /^\s*[◈◇]\s*(.+?)\s+—/.exec(t);
+    if (!nm) continue;
+    const pm = /price on this door: ([+−-])(\d+)/.exec(t);
+    const d = { price: pm ? (pm[1] === '+' ? 1 : -1) * +pm[2] : 0, met: 0, reads: 0 };
+    const re = /(\w+) (?:(\d+)\+|≤(\d+)) \(you have (\d+)\)/g;
+    let m;
+    while ((m = re.exec(t))) { d.reads++; if (m[2] != null ? +m[4] >= +m[2] : +m[4] <= +m[3]) d.met++; }
+    out[nm[1]] = d;
+  }
+  return out;
+}
+function tableStakesOnScreen(prompt) {
+  const t = tableText(prompt), out = { bar: null, have: null, facts: {} };
+  const b = /THE BAR — (\w+) (-?\d+) of (-?\d+) needed/.exec(t);
+  if (b) { out.have = +b[2]; out.bar = +b[3]; }
+  const fr = /The table reads your run: ([^.]*)\./.exec(t);
+  if (fr) for (const part of fr[1].split('·')) { const m = /(\w+) (-?\d+)/.exec(part); if (m) out.facts[m[1]] = +m[2]; }
+  return out;
+}
+function tableOptionScore(Game, o, T, prompt) {
+  const id = String(o.id || ''), label = String(o.label || '');
+  if (/trial/i.test(id) || /TRIAL BY COMBAT/i.test(label)) return -100;
+  if (id.indexOf('path:') === 0 || id.indexOf('downgrade:') === 0) {
+    // The door that fits what the run earned: its printed price and how many
+    // of its reads the run meets; standing and the light branch break ties.
+    const pid = id.slice(id.indexOf(':') + 1);
+    let sc = 0;
+    try {
+      const doors = tableDoorsOnScreen(prompt);
+      const nm = Object.keys(doors).find(n => label.indexOf(n) >= 0);
+      const d = nm ? doors[nm] : null;
+      if (d) sc += d.price * 2 + d.met * 3;
+      const ep = (Game.tableEarnedPaths() || []).find(p => p.id === pid);
+      sc += ((ep && ep.strength) || 0) / 50;
+      const br = Game.tableBranch(pid);
+      if (br && br.branch === 'light') sc += 1;
+    } catch (e) { console.warn('[competent] table path score', e && e.message); }
+    return sc;
+  }
+  const st = tableStakesOnScreen(prompt);
+  const m = TABLE_NEEDS_RE.exec(label);
+  if (m) {
+    const meters = (T && T.meters) || {};
+    const cur = (m[1] in st.facts) ? st.facts[m[1]] : (meters[m[1]] | 0);
+    const short = m[2] != null ? cur < +m[2] : cur > +m[3];
+    // 'ALSO' options are extra plays that do not spend the beat: first.
+    return short ? -50 : (/^ALSO:/.test(label) ? 12 : 6);
+  }
+  // Under the bar, the bolder-sounding option; otherwise the first one.
+  if (st.bar != null && st.have < st.bar && TABLE_BOLD_WORDS.test(label)) return 2;
+  return 0;
+}
+const { priceReady: tablePriceReady } = require('./table-judgment');
+function sitAtTable(Game, ctx) {
+  try {
+    const pg = Game.progState ? Game.progState() : {};
+    if (!pg.tableDone && Game.tablePreview && Game.tableTakeSeat) {
+      const pv = Game.tablePreview();
+      if (pv && pv.ready && !tablePriceReady(Game)) { ctx.priceWaits = (ctx.priceWaits || 0) + 1; }
+      else if (pv && pv.ready) {
+        // The Haven panel offers the capstone delivery; press it when the
+        // capstone is the only thing the full seat still wants.
+        let seatKind = pv.seat;
+        const missing = String(pv.fullShortfall || '').replace(/^[^:]*:\s*/, '').replace(/\.$/, '').split(';').map(x => x.trim()).filter(Boolean);
+        if (!pv.fullReady && missing.length && missing.every(x => /capstone/.test(x)) && Game.ladderCapstoneReady && Game.ladderDeliverCapstone) {
+          for (const kind of ['feast_embassy', 'trade_charter', 'military_tribute']) {
+            const rd = Game.ladderCapstoneReady(kind);
+            if (!rd || !rd.ready) continue;
+            const dr = Game.ladderDeliverCapstone(kind);
+            if (dr && dr.ok) { ctx.capstoneDelivered = kind; seatKind = (Game.tablePreview() || pv).seat; break; }
+          }
+        }
+        const r = Game.tableTakeSeat();
+        if (r && r.ok) { ctx.seatTaken = (ctx.seatTaken || 0) + 1; ctx.seatDay = (Game.state.scholar || {}).day; ctx.seatKind = seatKind; }
+      }
+    }
+    let n = 0, lastSig = null, stall = 0;
+    while (!Game.over && n < 30) {
+      if (Game.tbfight && !Game.tbfight.over) break; // a trial fight: the driver plays it
+      const tc = (Game.state.scholar || {}).tableChoices;
+      if (!tc || !tc.options || !tc.options.length || !Game.chooseTableOption) break;
+      const sig = tc.frame + '|' + tc.options.map(o => o.id).join(',');
+      if (sig === lastSig && ++stall >= 2) break;
+      lastSig = sig;
+      let T = {};
+      try { T = Game.tableState ? Game.tableState() : {}; } catch (e) { T = {}; }
+      let best = null;
+      for (const o of tc.options) { const sc = tableOptionScore(Game, o, T, tc.prompt); if (!best || sc > best.sc) best = { o, sc }; }
+      Game.chooseTableOption(best.o.id);
+      n++;
+      ctx.tableAnswers = (ctx.tableAnswers || 0) + 1;
+    }
+  } catch (e) {
+    ctx.tableErrors = (ctx.tableErrors || 0) + 1;
+    console.warn('[competent] sitAtTable', e && e.message);
+  }
+}
 function cookPack(Game, ctx) {
   const active=gardenActorGuard(Game,true),encounterBefore=Game.inCombat()||Game.pendingEncounter;
   const gardenPrepared=prepareGardenFood(Game,ctx);
@@ -1071,7 +1187,9 @@ function trySow(Game, ctx) {
   if (!Game.gardenPlots || !Game.sowOptions || !Game.sowPlot || Game.map.px !== 4 || Game.map.py !== 4) return false;
   const plots=Game.gardenPlots(),plot=plots.find(p=>!p.pid&&!p.dead);
   if(!plot)return false;
-  const opts=(Game.sowOptions()||[]).slice().sort((a,b)=>a.growthDays-b.growthDays||(b.kcalEach||0)-(a.kcalEach||0));
+  // ctx.maxSowDays (2026-11-18): a layered policy may refuse seed that cannot
+  // ripen in a run (the screen prints the days); unset, competent sows as before.
+  const opts=(Game.sowOptions()||[]).filter(o=>!ctx.maxSowDays||!(o.growthDays>ctx.maxSowDays)).sort((a,b)=>a.growthDays-b.growthDays||(b.kcalEach||0)-(a.kcalEach||0));
   if(!opts.length)return false;
   const inside=Game.state.scholar.insideHaven,active=gardenActorGuard(Game);
   try {
@@ -2690,6 +2808,26 @@ function abilityPressPlay(Game, f, ctx, p, endTurn, opts) {
       } catch (e) { return false; }
     };
     const onlyLosing = !!(opts && opts.onlyLosing);
+    // 0. Worn keepsake actions (2026-11-14; kinfirst 2026-11-11: useAbility
+    // ran 1,019 times, 0 with a keepsake, because tryPress only knows held
+    // abilities). Each is once per fight; press one when the game's own
+    // plain-sense test says this is the moment (Game.keepsakeActionWanted,
+    // the test villagers use on their turn). Same dinner reserve.
+    try {
+      const kacts = (Game.keepsakeActivatables ? Game.keepsakeActivatables() : []) || [];
+      for (const ka of kacts) {
+        if (!ka || !ka.available || !Game.keepsakeActionWanted || !Game.keepsakeActionWanted(ka.actionId, p)) continue;
+        if ((scholar.kcal || 0) - ((ka.cost || {}).kcal || 0) < DINNER_RESERVE) continue;
+        const ok = Game.useAbility('keepsake', ka.actionId);
+        const pf = Game.tbFighter ? Game.tbFighter('p') : p;
+        if (ok) { ctx.abilityPresses = ctx.abilityPresses || {}; ctx.abilityPresses['keepsake.' + ka.actionId] = (ctx.abilityPresses['keepsake.' + ka.actionId] || 0) + 1; }
+        if (pf && pf.acted) {
+          if (Game.tbfight && !Game.tbfight.over && Game.tbIsPlayerTurn()) endTurn();
+          return true;
+        }
+        if (!Game.tbfight || Game.tbfight.over || !Game.tbIsPlayerTurn()) return true;
+      }
+    } catch (e) { ctx.policyErrors = (ctx.policyErrors || 0) + 1; }
     // 1. Turncoat: split a multi-monster fight before anything else.
     if (!onlyLosing && live.length >= 2 && tryPress('turncoat', 'persuade')) return true;
     // 2. Losing: rally first.
@@ -3570,6 +3708,15 @@ const competent = {
   setup(Game, ctx) {
     ctx.knownAtStart = Object.keys((Game.state.codex || {}).plants || {}).length;
   },
+  // CONTESTS (plan Phase 4, 2026-11-14): the harness default was "always
+  // option 0". Contests are judged on meters now, so the policy reads the
+  // stakes and requirements on the options and plans the phases ahead
+  // (scripts/policies/contest-play.js). Crisis and event choice beats ride
+  // the same modal and are answered by the same reader.
+  contest(Game, ctx) {
+    try { return require('./contest-play').playContest(Game, ctx); }
+    catch (e) { if (ctx && ctx.notes) ctx.notes.push('competent contest: ' + e.message); return false; }
+  },
   upkeep(Game, ctx) {
     cookPack(Game, ctx);
     competentEat(Game);
@@ -3701,10 +3848,49 @@ const competent = {
     try {
       const ch = (Game.state.scholar || {}).abilityChoices;
       if (ch && ch.length && Game.chooseAbility) {
-        Game.chooseAbility(ch[0].id);
+        // THE REAL DRAFT (2026-11-14): a level-up sheet with FULL slots asks
+        // what the pick replaces; the bare chooseAbility(first) below was
+        // refused there and the sheet sat open for the rest of the run,
+        // blocking every later level-up. Answer it with the game's own swap
+        // rule (buildDecide, the villagers' brain): swap when an offer beats
+        // the weakest held ability, otherwise — with food comfortably above
+        // reserve (half the stomach, at least 1200 kcal left after paying)
+        // — pay for ONE reroll and judge the fresh sheet, then keep.
+        const sc = Game.state.scholar || {};
+        const lvlUp = !!(Game.isLevelUpSheet && Game.isLevelUpSheet());
+        const full = (sc.abilities || []).length >= (Game.abilitySlots ? Game.abilitySlots() : 6);
+        if (lvlUp && full && typeof Game.buildDecide === 'function' && Game.keepAbilities) {
+          let d = Game.buildDecide('player', ch.map(c => c.id));
+          if (d.keep && Game.rerollOffers && Game.draftStatus) {
+            const st = Game.draftStatus().reroll;
+            const reserve = Math.max(1200, (Game.kcalCap ? Game.kcalCap() : 3000) * 0.5);
+            if (st.ok && (sc.kcal || 0) - st.kcal >= reserve && Game.rerollOffers()) {
+              ctx.rerolledOffers = (ctx.rerolledOffers || 0) + 1;
+              d = Game.buildDecide('player', (sc.abilityChoices || []).map(c => c.id));
+            }
+          }
+          if (d.pick && d.replace) { Game.chooseAbility(d.pick, d.replace); ctx.replacedAbility = (ctx.replacedAbility || 0) + 1; }
+          else { Game.keepAbilities(); ctx.keptAbilities = (ctx.keptAbilities || 0) + 1; }
+        } else {
+          Game.chooseAbility(ch[0].id);
+        }
         ctx.choseAbility = (ctx.choseAbility || 0) + 1;
       }
-    } catch (e) {}
+    } catch (e) { ctx.notes && ctx.notes.push('competent offer: ' + e.message); }
+    // ANSWER THE RELIC SHEET (2026-11-14; kinfirst 2026-11-11: 20 keepsakes
+    // reached L3, 0 offers). One pending enhancement sheet blocks every
+    // later offer, and this policy never answered the first one (a tool at
+    // bond 10, about day 10) — so no keepsake evolution was ever offered.
+    // A competent player answers it: the unnamed option when there is one
+    // (nobody passes on that), else the first.
+    try {
+      const rc = (Game.state.scholar || {}).relicChoices;
+      if (rc && rc.options && rc.options.length && Game.chooseRelicEnhancement) {
+        const pick = rc.options.find(o => o && o.secret) || rc.options[0];
+        Game.chooseRelicEnhancement(pick.id);
+        ctx.choseRelic = (ctx.choseRelic || 0) + 1;
+      }
+    } catch (e) { ctx.policyErrors = (ctx.policyErrors || 0) + 1; }
     const known = Object.keys((Game.state.codex || {}).plants || {}).length;
     ctx.knownPlants = known;
     // KEEP YOUR WORD, EVENING PASS (journey landing r20): promises made
@@ -3729,6 +3915,12 @@ const competent = {
     // for the scholar, and a shared meal for hungry villagers at Haven —
     // the r88 driver step, in-policy, before the harness sleeps.
     try { doorstepStep(Game, ctx); } catch (e) {}
+    // TAKE THE SEAT: the Table is the only win, and an experienced player
+    // sits when invited. Only the general-purpose bots sit here (SIT_POLICIES);
+    // policies with their own Table play (capable sets ctx.tableOwner, the
+    // seat/door experiment variants are simply not listed) are untouched.
+    // COMPETENT_SIT_POLICIES= (empty) restores the old never-sits bots.
+    if (!ctx.tableOwner && SIT_POLICIES.has(ctx.policyId)) sitAtTable(Game, ctx);
   },
   // Fight only with advantage: assess at fight START and walk away from bad
   // ones (an experienced player doesn't take 3:1 fights). Below 35% HP,
@@ -4351,6 +4543,10 @@ module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beas
 
 // The public shared gearing routine, also used by prepared policy proofs.
 module.exports.gearUp = gearUp;
+module.exports.sitAtTable = sitAtTable;
+module.exports.tableOptionScore = tableOptionScore;
+module.exports.tableDoorsOnScreen = tableDoorsOnScreen;
+module.exports.tableStakesOnScreen = tableStakesOnScreen;
 
 module.exports.workGarden = workGarden;
 module.exports.staffDeadfallDuty = staffDeadfallDuty;
@@ -4360,3 +4556,4 @@ module.exports.DEADFALL_WANT = DEADFALL_WANT;
 module.exports.DOORSTEP_HUNGER = DOORSTEP_HUNGER;
 module.exports.donateSurplus = donateSurplus;
 module.exports.assignAnother = assignAnother; // sim-fishfallback-b proof test
+module.exports.abilityPressPlay = abilityPressPlay; // test-keepsake-payoffs (2026-11-14)

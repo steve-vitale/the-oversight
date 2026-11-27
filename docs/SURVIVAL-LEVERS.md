@@ -1,5 +1,182 @@
 # Survival levers and investigation register
 
+## Integration investigation (2026-11-27)
+
+The Claude difficulty curve and village-loss model are now included in the combined candidate, alongside later Muse fixes. No new numeric balance lever was tuned during this integration. One current observer/controller on both roots gives 0/64 candidate wins for capable/maker/merchant/caregiver and village loss at mean 71–74 days; the public baseline won 64/64. This large multi-system comparison does not isolate a cause. Retain review_required; inspect real starvation/scattering, raid, water, succession and Table-opportunity trajectories before changing a lever. Current full 31-metric comparison is in evidence/2026-11-27. Steve’s 80–120-day average ended-run intent remains the design reference. Fresh reference/chaos/dark/league screen wins 45/64 with mean runs 98–110 days and no village losses; these are different policies/seeds, not a causal comparison. Wins exceed the working target, route/god diversity remains narrow, and league never takes a distinct league road. A duplicate sponsor-ID combat softlock was fixed without RNG or numeric tuning. Investigate player affordances and intended route execution before selecting a balance lever.
+
+
+## The difficulty curve (2026-11-15, branch only, measured)
+
+Steve 2026-11-15: "progressively more difficult to survive", "Early survival
+should be easier", "we are tuning for village deaths not bearer deaths".
+One data table, `src/data/difficulty-curve.json` (read by
+`src/js/difficultyCurve.js`), now sets these levers by game day (keyframes
+1/21/45/70/90, linear, flat after 90; neutral when missing or disabled):
+
+| Lever | Read in | Before | Day 1 -> 21 -> 45 -> 70 -> 90 |
+|---|---|---|---|
+| Raid roll when ripe | havenRaidTick | 18% | 6 -> 18 -> 30 -> 40 -> 45% |
+| Raid cooldown | havenRaidTick | 7 d | 10 -> 7 -> 6 -> 5 -> 4 |
+| Extra raiders / raid cap | havenRaidTick | 0 / 5 | 0/5 -> 0/5 -> 1/6 -> 1/7 -> 2/8 |
+| Village-strength raiders | havenRaidTick | none | +1 per 4 living villagers past 5, weight 0 -> 0 -> 0.5 -> 1 -> 1 |
+| Fresh top-wave raiders (share of slots) | havenRaidTick | 0 | 0 -> 0 -> 0.2 -> 0.4 -> 0.6 |
+| Siege gorge per lingerer-night | havenGrowthDaily | x1 | 1 -> 1 -> 1.5 -> 2.5 -> 3 |
+| Carry-on through the houses (no fleeing inside; palisade -1) | havenRaidTick | none | 0 -> 0 -> 1 -> 2 -> 3 |
+| Roaming monster cap | worldMonsterCap wrap | +0 | -1 -> 0 -> +1 -> +2 -> +2 |
+| Stranger (alien) encounter roll | apRollEncounter | x1 | 0.5 -> 1 -> 1.2 -> 1.4 -> 1.5 |
+| Villager daily production | villagerMealDay | x1 | 1.1 -> 1 -> 0.92 -> 0.85 -> 0.8 |
+| Population upkeep, kcal/day per living villager past 6 (x1.5 in the lean season) | villagePressure.js pressureDaily | none | 0 -> 0 -> 60 -> 120 -> 180 |
+| Season and place: food and water abundance (region base x season, e.g. woodland fall food 1.35, temperate winter food 0.85, Sahel dry food 0.48 / water 0.39); applied to villager production, the player's forage yield and each water haul | villagePressure.js seasonAbundance | x1 | table in difficulty-curve.json pressure.abundance |
+| Severity of the scarce side of a season (plenty is never scaled) | seasonAbundance | none | 0.5 -> 0.7 -> 0.85 -> 0.95 -> 1.0 |
+| Daily raid on a villager away from the Haven | villagePressure.js awayRaidTick | none | 0 -> 0 -> 10 -> 16 -> 22% |
+
+Overtime knobs still stack on top after day 90 (the tier deltas are kept).
+Pressure on big villages (Steve 2026-11-15, "I want all those pressures"):
+the upkeep, season and away-raid rows. Season and place (Steve 2026-11-15,
+"Season and location should introduce different pressures") make some
+starts plentiful and some barren. Measured and tuned in
+`evidence/2026-11-15/village-pressure/README.md` (winter food 0.5 lost
+15/16 capable villages on the woodland start; 0.85 loses 8/16). A season is lean when food is under 0.85; the lean season is announced 10 days ahead with the
+stores and the mouths. An away raid is a real fieldFight settled through
+hurtVillager. Also: deeds with a `work` value in `tracks.json` count as
+pulling weight on the freeloader clock ("most activities should count
+towards pulling weight"); the clock subtracts the 7-day work rate from net
+pantry take, for the bearer and villagers alike.
+Also on this branch: lingering raiders do not hunt a successor (Q11), and
+`ladderCashOut` waits for day 90.
+
+Measured (64 holdout seeds 190423-190486, base vs candidate, one collector;
+`evidence/2026-11-15/difficulty-curve.md`): villages reaching the end
+reference 97% -> 95%, capable 94% -> 88%, competent 61% -> 44%; villages lost
+0 -> 2, 2 -> 8, 24 -> 36; wins 62 -> 56, 54 -> 44, 24 -> 9; mean ended-run
+length 97.9 -> 95.4, 92.9 -> 97.9, 84.0 -> 79.7; first bearers lost by day 21
+11 -> 7, 10 -> 6, 6 -> 3, but more lost on days 22-60. Community warning:
+reference villagers alive at the end 41 -> 22, villager monster deaths x2.6.
+Sensitivity: raid levers do not lose reference villages even doubled;
+production is a cliff that kills capable villages long before reference ones
+(x0.45 from day 70: capable 16/16 lost, reference 3/16). Reference stays
+above the proposed 35-60% band; the lever that would place it there is a
+design call (population-scaled upkeep, a storage-testing winter, raids on
+the people away working). Unknown: maker/merchant/caregiver, the neutral
+proof refresh, phone receipts for the hidden cash-out button.
+
+## Real ability draft and track thresholds (2026-11-14, branch only, not shipped)
+
+Progression lever, Steve's ruling for Phase 2 item 3: level-up sheets (player
+and villagers) are drawn from the whole eligible pool by rarity and by what the
+holder already has, instead of 3 of the next 6 entries of one kit; the player
+may reroll or banish for kcal (4 each per run); track thresholds went from
+18/48/96/192/384 to 18/32/50/72/98/130/168/215. All numbers are data
+(`godpaths.json` `rules.offers.draft` / `reroll` / `banish`, `tracks.json`
+`thresholds`); `draft.enabled: false` restores the old sheet.
+
+Survival relevance: the old fixed order handed everyone each kit's first,
+life-keeping entries; the draft does not, and it charges food for rerolls.
+Measured on capable only, 12 seeds, 150-day cap: wins 12/12 before and after;
+sheets per run 9.58 -> 13.75; bearer deaths per run 1.67 -> 1.92 (not separable
+from noise at 12 seeds); payoffs held 0.67 -> 1.33; abilities on one path
+3.42 -> 4.92; active synergies 4.83 -> 5.33. Two intermediate threshold tables
+each lost a different one of four seeds. Detail and tables:
+`evidence/2026-11-14/real-draft.md`.
+
+Unknown, and owed before this is treated as cleared: the 16-seed matched
+screen and 64-seed holdout for capable / maker / merchant / caregiver, the
+observer-neutral proof refresh, villager outcomes (they level on the same
+scale and now see more sheets), and the phone receipts for the sheet's two new
+buttons. Decision: land on the branch for review; do not tune these numbers to
+a win-rate target.
+## Knowledge wiring (2026-11-14 candidate, unmeasured)
+
+Steve: "No pity, that's why we have skills that can be improved. Knowledge is
+the pity system." Before this change all 17 `unlock` ids, 11 mechanical keys
+and 15 mapped targets in `src/data/knowledge.json` had no reader. They now do
+(`node scripts/audit-knowledge.js` prints the full table; the guard is
+`scripts/godpath/test-knowledge-wired.js`). Every one is an addition or a
+removed penalty for someone who holds the skill; nothing that was free is
+locked. No sweep has been run: the direction of each lever is known, the
+size of its effect on survival, community and progression metrics is not.
+
+Survival-affecting levers added (holder = the player unless stated):
+
+| Lever | Skill | Effect |
+|---|---|---|
+| Boil time | purify_boil L1 | 32 -> 24 ticks per boil; fuel x0.8 (L2) / x0.6 (L3) |
+| Solar purification | purify_solar L1-3 | 1 / 2 / 3 L of risky water made clean per clear day, no fire; L3 1 L under cloud |
+| Rain fire | fire_rain L1 | the -0.25 friction-fire rain penalty is waived |
+| Cold-night exposure | shelter_debris L1-3 | health loss 15 -> 10 (L1) -> 4 (L2) -> 1 (L3) |
+| Wound infection | wound_care L1 | daily wound-fever / lockjaw chance halved below 40 health |
+| Wound death | wound_care L3 | with the player at Haven, a villager's wound that would kill holds at 1 health |
+| Disease resistance | herbal_medicine L3 | 30% chance a mundane contraction never takes hold |
+| Night travel | star_navigate L1/L3 | night encounter surcharge x1.5 -> x1.35 -> x1.10 |
+| Encounter slip-away | animal_behavior L3, tactics_small L3 | +0.3 each on the existing avoid roll |
+| Night detection | nocturnal_patterns L3 | 0.15 -> 0.30 (authored value; L2 unchanged) |
+| Strike criticals | anatomy L2/L3, fear_manage L3 | 10% / 20% for x1.5; +15% at or below 40% health |
+| Party tactics | tactics_small L1-3 | villager strikes +1 (L1), x1.15 (L2), x1.3 (L3); villagers who know it count |
+| Crafting | tool_knap L1, cordage L1 | stone / vine / fiber recipes 85% -> 100% (blind 35% -> 60%); L3 knapping +2 tool uses |
+| Traps | snare_wire L1, mending L1/L3 | wire snare 2 -> 4 uses; one mend for 2 more uses; 50% of catches cost no use |
+| Smoking meat | preserve_food L1 | the solid job (0.95x, 30 d) without the rough first try |
+| Trauma | fear_manage L2/L3 | marks land at 50% / 10%; a villager who knows it takes half the fear from a monster attack |
+| Grief and cheer | ritual_meaning L2, morale_keep L2/L3 | village grief days halved; cheer +1 / +2 days; any living member carries it |
+| Integration | system_theology L2/L3 | integration gains x1.2 / x1.5 (faster ability slots) |
+| Away-forage haul | plants known by that villager | x1.0 knowing nothing, up to x1.4; never below the old haul |
+| Forage ground choice | plants known by that villager | villagers work the ground they know first; unchanged for one who knows nothing |
+| Villager hunt | track_read (villager) | the hunter's own tracking multiplies their find chance |
+
+Techniques (skill + ability) also became mechanical: Precise Mend (healing
+x1.5), Ghost Trail (hunt finds x1.25), Still Hunt (+0.15 night hunt),
+Surgical Grace (one heal in four doubled), Clean Transfer (no wound
+infection), Steam Veil (rain cannot stop or tax your fire), Owl's Ledger (no
+night encounter surcharge), Peaceweaver, Deep Read, Front Runner.
+
+Watch items for the first sweep, either direction: Precise Mend and Ghost
+Trail unlock for anyone who knows the skill, because `field_medicine` and
+`tracker` are now skill-lane abilities carried by the same skill, so a
+wound_care knower heals x1.5 on top of the existing triage / field-medicine
+multipliers; away-forage hauls can only rise; integration can run up to 50%
+faster. The seeded errand panel in `scripts/test-person-trust-20261108.js`
+was re-pinned (FORAGE 2 -> 1, WATER 187 -> 191, EAT 59 -> 64) with the
+bisected mechanism recorded in the test. The balance observer proof was not
+refreshed here (it was already stale on this branch).
+## Trigger layer and status currency (2026-11-14 candidate, UNMEASURED)
+
+Lane branch `worktree-agent-a4c322e76b4aeb673` (build engine phase 2, items 1
+and 2). No balance panel has been run on it; every claim below is what the
+code and the proof tests do, not a measured effect. Measure before merge
+calibration:16 matched screening seeds per policy, then64 holdouts, all23
+metrics, with a fresh observer proof (Game inputs changed).
+
+Enemy-pressure levers that moved (monsters.json `attacks[].status`, landed by
+`Game.seAttackStatus` from `tbDamage`): burn on Sun-Charged Bite0.5, Sunflash
+Lunge0.35, Full Discharge0.4, Eureka0.5, The Broadcast0.35; slow on Lure and
+Grasp0.5, Death Coil0.6, Sporefall0.4, Dust-Choked Charge0.4, Cliffhanger
+Drag0.5, Catch Up0.5; bleed on Raking Claws0.4. Burn is3 HP a turn for three
+turns (two stacks at most) and goes through `wornDamage`; slow halves the
+player's movement for two turns and now also caps what a slowed monster or
+villager walks through `tbStepToward`. Expect more incoming damage and fewer
+clean retreats against those twelve attacks; watch bearer and companion
+deaths, retreat use and first-bearer survival.
+
+Build levers that moved: all seven synergies that multiplied strike damage
+flat (cornered_fury1.25, ringcraft1.3, trade_of_blows1.25, borrowed_surge1.4,
+loud_and_proud1.2, blood_rage1.2, blood_iron1.25) plus master_of_flame
+(cook.kcal1.25) and living_armor (armor.flat+15) lost the multiplier and
+gained a triggered behaviour; evolutions system_combat__apex1.6→1.2 with x1.75
+on targets under half health, system_combat__untouchable dodge+0.25→+0.15
+with a hesitate on dodge, system_dark__ascendant1.8→1.4 with a50% fear. Four
+abilities apply burn or slow (pyrokinesis, fusion_reactor, static_toss at
+level2, landslide). Seven status interactions exist where one did. Villagers
+who hold blood_frenzy, feast_engine, trophy_room or any synergy with a trigger
+now get the effect in tactical fights; before, eight of ten payoffs were
+player-only. Net strike damage for a synergy-heavy player build is lower on
+paper and control is higher; whether that is a survival regression is unknown.
+
+Known unknowns: villager synergy holders are rare (12 held days to discover),
+so NPC exposure may be near zero in a panel; read opportunity before calling
+any lever inert. A save made before this change keeps the old evolution
+multiplier copied on the ability and also gets the new trigger. Decision: land
+as plumbing plus content for measurement; do not tune these numbers to a
+win-rate target.
+
 ## Partial food transfer granularity (2026-10-21)
 
 Player decision lever: whole units from a large pack stack can now be donated
@@ -1806,3 +1983,338 @@ Decision: neither arm lands as a change. The cadence mode is deleted; the
 overcourt instrument stays env-gated default-off pending a re-stage with the
 metric review's mean-dip primary (evidence/2026-10-23/sim-links-diag.md).
 Re-stage must carry the starvation/median-days guardrails with tighter bars.
+
+## Contests on meters and choice beats (2026-11-14, screening only)
+
+Lever changes (plan Phase 4; numbers in `src/data/challenge-options.json`,
+design in `docs/CONTESTS.md`):
+
+- 14 template contests and 16 bespoke contests resolve on a meter judged at
+  the climax instead of a WIN menu line. Winning now requires taking paid
+  options: the cheapest build-less winning line costs roughly 25-50 health
+  on high and extreme billing (duel, drop, hide, tithe, honey, tidepool,
+  exchange) and a few health, trauma or kcal on low and medium billing.
+  Demand 7 of a build-less maximum of 9 (quiet and vigil 6; wheel and
+  lottery 6; tithe 5); hardened +1.
+- Build head starts and gated options lower that cost (two fitting path
+  abilities +1, contest lore 2/3 +1 each, godhood lean, one gated option per
+  phase). Sickness, trauma 60+ lower the start by 1 in the matching
+  categories.
+- A first-timer is not told how far an authored choice moves the meter or
+  what it costs; one play or one watched run of that contest states them.
+- Six crises and twelve events (days 30-134) open a choice. Costs are the
+  bearer's own kcal, health (floored at 1), trauma, village trust and
+  unity/fracture; gains are pantry kcal, trust, audience favor, track XP,
+  lore, and four System gifts (tier 2-3) outside combat.
+- Bots: `capable` and `competent` (and every policy composed from it) plan
+  the contest phase tree from the stated stakes
+  (`scripts/policies/contest-play.js`); the harness default "option 0" no
+  longer applies to them. `CAPABLE_CONTEST_PLAN=0` restores capable's old
+  per-phase scoring for an A/B.
+
+Measured: 4 seeds x 150 days x capable, one observer, before and after, in
+`evidence/2026-11-14/contests-read-build.md`. That is a screening read, not
+the 16 matched seeds and 64 holdouts the measurement plan asks for a small
+balance effect, and the maker/merchant/caregiver columns were not run.
+Unknown: effect on first-bearer survival to day 60, on the pacifist roads,
+and on the Table's three-contests-survived bar. The balance proof inputs
+(Game, policies) changed and the neutral maintenance proof was not
+refreshed here.
+
+## The Table: no day floor, the build is priced (2026-11-16)
+
+Steve 2026-11-16: "if they are strong enough to win they should be allowed to
+go early, but the final challenges etc shouldn't become easier. It should take
+an incredible build." Levers: `winDayFloorOk` always true; the cash-out cut;
+`table-beats.json` price terms wave (6:+4, 5:+3, 4:0, 3:-2, else -4), veterans
+(4:+3 ... 0:-3), synergies (9:+2, 6:+1, 3:0, else -2), abilities (6:+1, 3:0,
+else -1), keepsake (3:+1, 2:0, else -1); `price.barAdd` 5. Bearer burn on a
+working day counts as pulling weight. Measured in
+`evidence/2026-11-16/table-early/README.md`: reference won 44/64 (69%),
+capable 28/64, competent 6/64; mean ended run 69 days.
+
+## The god layer and the whole-game bot (2026-11-16)
+
+Steve 2026-11-16: "the path unlocks a final, partly game breaking ability as
+you ascend to godhood. Phoenix is one of those abilities ... We need our sims
+playing the whole game." Levers:
+- `phoenix_clause` unlock.type `ascension`: no longer drafted, gifted or
+  NPC-granted. Phoenix arrives as the Unkillable's god verb at ascension
+  (rise from someone else's ash, 500 kcal). Volunteers need trust
+  90+; exile needs two unwilling burns with the village's real trust under 25.
+- Ascension needs class + subclass payoff + 4 path abilities + the path's
+  authored deed + (wave 4 or day 80). The aspirant tier is off.
+- Earned mercy (`table.js tableActive`): a delivered capstone shelters the
+  village from raids and roaming monsters only once the Table is waiting. Before,
+  a feast bundle delivered by day 15 froze the war for the rest of the run.
+- Fishing line is craftable (2 fiber + 1 stone), seen (L1) from day 0.
+- Courtship: returning to a village's fire a week or more apart is +2 opinion,
+  to 15 (the trade charter needs 10).
+- Bots: the reference bot runs `scripts/policies/ambition.js` (god intent,
+  deeds, capstones, peer charters and courtship, the late war, contests,
+  full-seat hold); `reference-dark` is the dark-branch variant.
+Measured in `evidence/2026-11-16/whole-game/README.md`.
+
+## Ascension is the build; the final powers are worth it (2026-11-17)
+
+Steve 2026-11-17: "It's based on the build synergy, not any waves. Once they
+get enough built in the same path with enough synergy they can ascend. All
+gods need to work this way. Only after ascension should they get that final
+game breaking ability and those abilities have to actually be worth it."
+Levers (`src/data/godpaths.json`):
+- `rules.capstone`: `synergiesNeeded` 2 (discovered synergies that use an
+  ability of the path), `minWave` 0 and `minDay` 0 (no floor), `deedGates`
+  false (the deeds are recorded but no longer gate). Same rule for every god.
+- Turn the Pain `painMult` 3; Take the Wound `reflect` 0.5; Raise Echo
+  `rounds` 0 (until the fight ends); Phase Out `perFight` 0 (once a round,
+  100 kcal each); Phoenix `riseHpFrac` 1 (rises whole, player and villager).
+- Bots: the reference bot drafts its path's synergy partners (`AMBITION_SYN`)
+  and practises held legs of undiscovered synergies (`REF_PRACTICE`); its deed
+  rules run only while `deedGates` is true.
+Measured in `evidence/2026-11-17/build-gate/README.md`.
+
+## People are finite (2026-11-17)
+
+Steve 2026-11-17: "People are finite. They must come from another village."
+Levers: `membership.js` `takeMigrant` (every newcomer leaves another village,
+which keeps `MIGRANT_KEEP` 6); applications, invited visitors and wayfarers
+pass it; the thin-village auto-recruit and both 0.08/day desperation floors
+are removed. Measured in `evidence/2026-11-17/finite-people/README.md`
+(reference, 64 matched seeds): won 60 -> 56/64, villages lost 0 -> 2, mean
+ended run 77 -> 88 days, Haven at run end 31 -> 17. No holdout round and no
+maker/merchant/caregiver panel yet. A raise of `price.barAdd` was measured
+first (5 -> 9/10/11/12: 50/41/19/13 wins) and discarded as a symptom lever.
+
+## Moving is not cooperative (2026-11-17)
+
+Steve 2026-11-17: "It's not necessarily cooperative. I think you built that
+mechanic wrong." (picked: they choose to leave, taken by force, both
+directions). Replaces `MIGRANT_KEEP`. Levers in `src/data/migration.json`:
+`lossOpinion` -8 (x2 taken), `grudge` (opinion < -20, 4%/day),
+`strikeCaptives` 1-2 at trust 0, `overrunTakes` 1, `leave` (trust < 12, < 40
+when crowded or hungry, 4%/day, 14-day grace), `draw` (room, food, home in
+famine x2 or standing lower). Measured in
+`evidence/2026-11-17/migration/README.md` (reference, 64 matched seeds): won
+56/64, villages lost 2, doors lost 4, mean ended run 87 days, Haven at run
+end 20. No holdout round.
+
+## The rout (2026-11-17)
+
+Steve 2026-11-17 picked "Both, war first". Lever: `havenGrowth.js havenRout`,
+`migration.json rout` (2+ raiders standing outnumber able unsheltered
+defenders at home: scatterChance 0.4 each, pantryTake 0.3). Measured in
+`evidence/2026-11-17/war-comes-home/README.md` (reference, 64 matched
+seeds): won 56 -> 56, 5.3 routs a run, 0.9 people scattered, 66k kcal
+sacked. No holdout round.
+
+## The Table prices what the build did (2026-11-18)
+
+Steve 2026-11-17 picked "Both, war first" (second half). Levers:
+`table-beats.json price.terms` replace wave / synergies / abilities with
+`lateKills` (10:+3, 6:+2, 3:+1, 1:0, else -3), `discovered` (16:+2, 11:+1,
+7:0, else -2), `practice` (6:+2, 3:+1, 1:0, else -1); `barAdd` 5 unchanged.
+Measured in `evidence/2026-11-18/price-what-the-build-did/README.md`
+(reference): won 37/64 matched and 37/64 holdout (58%), doors lost 16/20,
+mean ended run 101/97 days.
+
+## Villages with character; nomads, kin, collapse merges and the fold-in (2026-11-18)
+
+Steve 2026-11-18: "I don't want war to always happen. It's a possibility
+depending on the neighboring villages that spawn and the people that spawn in
+them." and "New Villagers can also be nomads or people looking for their
+family etc. or if a village nearby is about to collapse they might combine
+with yours or vice versa". Levers (`migration.json`):
+- `villagePeople.temperaments`: rostered adults get a temperament, and the
+  village's character (`vaCharacter`) is read from them.
+- `war {boldAtLeast 0.6, givingBelow 0.6}`: only warlike villages raid on a
+  grudge, and warlike villages never ask to merge.
+- `roads {min 4, max 10}`: a finite pool of nomads joins without costing any
+  village.
+- `family.dailyChance 0.004`: scattered kin of a living villager find Haven,
+  only when Haven has room.
+- `merge {collapseAt 4, famineDays 10, dailyChance 0.08}`: a dying or starving
+  neighbour petitions to combine with Haven.
+- `fold {peopleAtMost 3, hungryDays 2, dailyChance 0.5, declineCooldown 10}`:
+  a generous neighbour offers to take a failing Haven in.
+
+Measured in `evidence/2026-11-18/village-character/README.md` (reference, 64
+matched seeds): won 37 -> 38 (59%), mean ended run 101 -> 97 days, median
+run 85, doors at 5% or more of wins: 4, full-seat wins 63%. No holdout round.
+
+## Shelters, merges and the parts nobody played (2026-11-18)
+
+Steve 2026-11-18: "Address all gaps. Are all parts of game getting played yet?
+Engaging content or just filler?" Levers:
+- `membership.js buildShelter`: at Haven, wood comes from the woodpile first.
+- `housingCap`: shelter beds add on top of the tier's ceiling (before, the cap
+  was the larger of the two).
+- `villageAgency.js`: a collapse merge is voted on even when Haven is full,
+  brings its own beds, and counts +6 at the vote.
+- `pods.js`: the Jackpot is staged by the pod bargain.
+- Reference-bot rules R50-R61.
+
+Measured in `evidence/2026-11-18/census/README.md` (reference, 64 matched
+seeds):
+- won 38 -> 43 with the old bot on the new game, 45 (70%) with the new bot;
+- mean ended run 96 days;
+- doors at 5%+ of wins: 4.
+
+Above the 35-60% band. No counter-lever applied, pending Steve. No holdout round.
+
+## Villages keep a core; old slights fade; titans can be fought (2026-11-19)
+
+Steve 2026-11-19: "Unblock all these things. It's probably a sim/intelligence
+system issue if paths aren't being properly explored." Levers:
+- `migration.json keep.atLeast` 4, `growth.dailyChance` 0.05,
+  `chosenFactor` 0.5;
+- `hierarchy.js linkTick` thaws linked neighbours too;
+- `titans.js` "Arm the allies";
+- reference R62-R64.
+
+Measured in `evidence/2026-11-18/census/README.md` "Round 2" (reference, 64
+matched seeds): won 45 -> 48 (75%), mean ended run 94 days. First titan kills
+(Herald, Nielsen). No holdout round. Above the 35-60% band.
+
+## The three roads: chaos, levies, realm musters, answered courts (2026-11-19)
+
+Steve 2026-11-19: "Chaos must actually be a viable strategy- how does it get
+you to the table?" Levers (`src/data/roads.json`, `src/js/roads.js`):
+- plunder: spoils 2,500-5,000, 1-2 of theirs dead, 60% of their stores burned, disarray 30 days;
+- feud: 1,500 kcal, 60% (+20% if trusted), 40 days, weekly raid 50%;
+- chaos regional: 2 villages broken, the first 21+ days ago;
+- chaos national: a realm broken, or 2 villages in disorder at once; holds 21 days past the last deed;
+- disorder core: 4;
+- bait: titan -35% max HP, floor 15%, 1-3 of theirs dead, 25% the runner dies;
+- titanNeed: proportional to titan health, floor 3;
+- levy: 3 blades, -5 trust, -10 opinion;
+- realm muster at national: x2;
+- global: a season after national.
+
+Reference bot R65 answers the national and global beats.
+
+Measured in `evidence/2026-11-19/roads/README.md` (64 matched seeds, no holdout):
+- reference: won 53/64 (83%), up from 48;
+- reference-chaos: won 54/64 (84%), 41 by the Storm door.
+
+Both are above the 35-60% band.
+
+## Harder: the Table bar and late food pressure (2026-11-19)
+
+Steve 2026-11-19: "Make harder."
+- Table `barAdd`: 5 -> 8.
+- Production: day 70 0.85 -> 0.75; day 90 0.8 -> 0.65.
+- Upkeep per villager past 6: day 70 120 -> 200; day 90 180 -> 300.
+
+64 matched seeds (`evidence/2026-11-19/harder/README.md`):
+- reference won 45%, reference-chaos 53%, reference-dark 38% (8 dark wins); the first two were 83% and 84%.
+- Mean ended run: 112-124 days.
+- Villages reaching the end: still 86-91%, because a lost door is an ending.
+
+Luck now reaches the wheel, feuds, titan baiting and plunder deaths (`luckChance`/`luckAvoid`).
+
+## The Finale is sized to the world (2026-11-19)
+
+Steve 2026-11-19, on three proposed Finale changes: "Yes do 1, 2, and 3."
+- **Army sized to the region** (`roads.js titanNeed`, roads.json `titanMuster`):
+  - The need is Haven's own cap plus 60% of the neighbours' fighters (each living neighbour's population x 0.7).
+  - At least one ally is always required, and the need never exceeds the titan's own number (Herald 10, Nielsen 12, Finale 20).
+  - The Network keeps its flat 20.
+  - The march floors follow the army it started with: the heart wants half (at most 10), a node a quarter (at most 5, at least 2).
+- **Haven's own blades** (`titanHavenCap`, roads.json `havenBlades`): 3, plus 1 per 4 villagers past 12, at most 8.
+- **Chaos reaches the Finale's march** (`titanPiece`): bait wounds the march node now standing, and the wound carries into that fight.
+
+Measured on 64 matched seeds with the same observer; the reference bots did not change. Results: `evidence/2026-11-19/finale/README.md`.
+
+| Bot | Titans slain, before → after | Wins, before → after |
+|---|---|---|
+| reference | 10 → 26 | 29 → 30 |
+| reference-chaos | 19 → 39 | 34 → 34 |
+| reference-dark | 7 → 31 | 24 → 28 |
+
+- Every extra kill was a Herald.
+- Villages reaching the end: 86-91% → 92-95%.
+
+The Finale still never fell. The reference bot hunted it under the heart's id; with that bot fix (same game), wins went 30 → 33, 34 → 38 and 28 → 28, and the Finale still never fell:
+- Many runs are won at the Table around day 62-72, before the Finale is located.
+- In longer runs no ally answers the second call. Haven's own 7-8 march, against a need of 9-14.
+
+The spent coalition is the next lever (open for Steve).
+
+## Named neighbours; the Trickster's luck (2026-11-20)
+
+- No children (Steve 2026-11-20). Neighbours' people are all adults, and a village regains people as named adult wanderers. Before this, the roster drifted until a "4-person" fire listed only children.
+- The titan need counts each neighbour's named living adults. A village never met still counts population x 0.7.
+- Misdirection (Trickster payoff) multiplies `luck.global` by 1.25. This is the lead's default for OPEN-QUESTIONS Q20.
+
+64 matched seeds (`evidence/2026-11-20/coalition/README.md`).
+
+| Bot | Wins, before → after | Finale kills |
+|---|---|---|
+| reference | 33 → 37 | 3 |
+| chaos | 38 → 37 | 0 |
+| dark | 28 → 35 | 5 |
+
+- These are the first Finale kills.
+- All three bots stay inside the 35-60% band, near its top.
+- Villages reaching the end: 91-95%.
+
+## The camp: armies supply themselves (2026-11-20)
+
+Steve 2026-11-20: "armies need to supply themselves ... the army is made of the complex villagers that live in this world."
+
+**Removed:** 1,000 kcal per blade per day from the bearer's pack; Haven's committed eating at Haven as well.
+
+**Now** (titans.json `_camp`), each person in camp:
+- needs 2,000 kcal;
+- forages 1,100, plus 350 per food skill a Haven villager knows (at most 3);
+- forages on land that thins 5% per camp day, down to 30%.
+
+**Food from outside the camp:**
+- Each ally's home sends need x giving x 0.5 from its own pantry.
+- The Living Garden feeds the camp on a harvest day.
+- The bearer may carry 4,000 kcal out from the pack.
+
+**Hunger:**
+- Below 80% fed, a person loses up to 8 health a day.
+- They walk home after 2 (anxious) to 7 (stoic) hungry days.
+- An ally walking home costs their link 2 trust.
+
+Measured in `evidence/2026-11-20/camp/README.md`.
+
+## The camp provisions itself (2026-11-20, later)
+
+Steve: "They must have the intelligence like when exploring or anything else to stock up on food and supplies."
+- **Getting ready:** people in a camp gear up like an expedition.
+- **Packing:** they pack 1-5 days of food by temperament, at most 8,000 kcal, from their own home, never below 3 days of food for those who stay.
+- **In camp:** they share the forage, then eat from their packs.
+- **Restocking:** a dry pack sends them home to restock. The daily delivery from home is removed.
+- **Bot:** judges mid-march readiness by the node floor.
+
+64 seeds (`evidence/2026-11-20/camp-provision/README.md`):
+
+| Bot | Wins, before → after |
+|---|---|
+| reference | 36 → 43 |
+| chaos | 35 → 42 |
+| dark | 41 → 37 |
+
+- Finale kills: 1 → 7.
+- Reference and chaos are now above the 35-60% band.
+
+## The whole game, played: bot rules and the national panel (2026-11-20, later)
+
+Steve: "Continue fleshing out the game so the whole thing is being played."
+- **Game:** the national beat shows each shape's own answers, plus Refuse. Before, a conquest realm's "Feast" released the realm.
+- **Measuring bot (no game lever):** the reference bot uses the kitchen counter, sells to traders, declines betrayal from people it distrusts, buys from hawkers, searches monster bodies when fit (each body once), stocks the armory and pharmacy, and repays aid debt.
+- **New `reference-league` bot:** plays covenants and charters.
+
+64 seeds (`evidence/2026-11-20/whole-game/README.md`):
+
+| Bot | Wins, before → after |
+|---|---|
+| reference | 43 → 40 |
+| chaos | 42 → 45 |
+| dark | 37 → 35 (4 dark-branch wins, was 0) |
+| league | 36 (new) |
+
+- Bearer deaths for reference and chaos are at baseline once body searching waits for fitness. Dark is at 3.44 per run (was 3.00).

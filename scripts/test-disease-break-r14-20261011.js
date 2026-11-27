@@ -589,7 +589,23 @@ function stripMedical() {
   ok('ambient mosquito is 1.5%/part (mr < 0.015)', /if \(mr < 0\.015\)/.test(gameSrc));
   ok('tick escalation formula 3%+3%/day capped 15%', /0\.03 \+ 0\.03 \* \(daysOn - 1\)/.test(gameSrc) && /0\.15\)/.test(gameSrc));
   ok('gristlefit is exactly +25% (Math.round(d * 1.25))', /Math\.round\(d \* 1\.25\)/.test(gameSrc));
-  ok('lemons blood-sense is +2 vs bleeding', /hasStatus\('scholar', 'lemons'\)[\s\S]{0,120}hasStatus\(t, 'bleed'\)/.test(gameSrc) && /d \+= 2;/.test(gameSrc));
+  // BLOOD-SENSE MOVED TO DATA (statuses lane, 2026-11-14): the rule left
+  // tbPlayerStrike for statusEffects.json `interactions` (blood_sense),
+  // resolved by statusEffects.js seStrikeInteractions, which the player
+  // strike calls. Prove the same +2 at runtime (lemons + bleeding target
+  // only; neither alone), and that the player strike adds it.
+  {
+    setup();
+    const mkT = (bleed) => ({ key: 'm_0', kind: 'monster', alive: true, hp: 50, statuses: bleed ? [{ id: 'bleed', turns: 3, stacks: 1 }] : [] });
+    const P = { key: 'p', kind: 'player', alive: true, statuses: [] };
+    const noLemons = Game.seStrikeInteractions(P, mkT(true)).add;
+    Game.applyStatus('scholar', 'lemons', { source: 'test', silent: true });
+    const both = Game.seStrikeInteractions(P, mkT(true));
+    const noBleed = Game.seStrikeInteractions(P, mkT(false)).add;
+    ok('lemons blood-sense is +2 vs bleeding', both.add === 2 && both.mult === 1 && noBleed === 0 && noLemons === 0
+      && /const _six = this\.seStrikeInteractions\(p, t\);\s*if \(_six\.add\) d \+= _six\.add;/.test(gameSrc),
+      `both=${both.add} noBleed=${noBleed} noLemons=${noLemons}`);
+  }
   ok('eurika wired at wanderer + tent breach (2 sites)', (gameSrc.match(/hasStatus\('scholar', 'eurika'\)/g) || []).length >= 2);
   ok('east_nile wired (crow warning)', /hasStatus\('scholar', 'east_nile'\)/.test(gameSrc));
   ok('alien tick latch rolls 50% lemons once per latch', /Math\.random\(\) < 0\.5\)/.test(gameSrc));

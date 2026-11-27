@@ -49,9 +49,15 @@ const K=require('./lib'),T=K.reporter('hoarder-interest-parity');
  T.ok('actual food clips at the same shared pantry capacity',G.pantryKcal()===cap&&v.hoarderInterest?.paid[npc]?.kcal===10);
  G._removePantryKcal(1000);const afterTake=G.pantryKcal();BA.onDayTick(G);
  T.ok('making room later the same day cannot draw a second payment',G.pantryKcal()===afterTake);
- fresh();v.npcAbilities[npc]=['hoarders_interest','hoarder'];const original=BA.onDayTick;let calls=0,opening,closing;
- BA.onDayTick=function(g){calls++;opening=g.pantryKcal();const r=original.call(this,g);closing=g.pantryKcal();return r;};
- try{G.endDay();}finally{BA.onDayTick=original;}
+ // TRIGGER BUS (2026-11-14, design change on purpose): endDay raises onDayTick on the bus and the
+ // build-around's subscribed handler runs BA.dayTick; BA.onDayTick is now only the public emitter.
+ // The observation moves to the function the real dawn reaches; the assertions are unchanged.
+ fresh();v.npcAbilities[npc]=['hoarders_interest','hoarder'];const original=BA.dayTick;let calls=0,opening,closing;
+ BA.dayTick=function(g){calls++;opening=g.pantryKcal();const r=original.call(this,g);closing=g.pantryKcal();return r;};
+ // VILLAGE PRESSURE (2026-11-15, design change on purpose): day 85 is winter on this seed, so the lean-season
+// food cut and upkeep empty the 10000 kcal before dawn. The parity question is the payoff itself: hold both neutral here.
+const _lean=G.seasonFoodFactor,_upk=G.villageUpkeepDue;G.seasonFoodFactor=()=>1;G.villageUpkeepDue=()=>0;
+try{G.endDay();}finally{BA.dayTick=original;G.seasonFoodFactor=_lean;G.villageUpkeepDue=_upk;}
  T.ok('real endDay invokes the payoff once at the next dawn',calls===1&&s.day===86&&v.hoarderInterest?.day===86);
  T.ok('actual dawn food movement equals the clipped NPC interest',closing-opening===v.hoarderInterest?.paid[npc]?.kcal&&closing>opening);
  T.done();

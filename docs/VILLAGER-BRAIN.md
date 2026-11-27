@@ -1,13 +1,26 @@
 # The Villager Brain — one brain, one scorer (design contract)
 
-*2026-11-06. Status: design contract for review. Phase 1 coherence landed
-2026-11-08 in `src/js/villager-brain.js` (one dawn scoring entry + pick log;
-win-plan / EXPEDITION feed that pass; agency chance-roll demoted). The
-product-of-curves formula in §4, the ×1.15 commitment multiplier, and the
-top-3 weighted pick remain **for Steve review** and are not shipped — phase 1
-keeps the existing additive weights and weighted lottery underneath the one
-entry. Drive re-home, curve tuning, and later phases are still unbuilt.
-Each phase lands as its own reviewed branch with proof and gate.*
+*2026-11-06 design contract; phase 1 coherence landed 2026-11-08.
+**Status 2026-11-14 (branch, pending ship; Steve has not reviewed the feel):**
+the decision core in `src/js/villager-brain.js` now runs §4/§5 for the dawn —
+base weight × a compensated product of 0..1 curves, a ×1.15 bonus on the
+villager's standing pursuit, a deterministic weighted draw among the top
+three distinct activities. The watched grid turn acts the commitment out;
+outdoor targets, forage yield and expedition quarry come from the villager's
+own place memory; the win plan feeds candidates from the village's open bars.
+Measurement of the core is in `evidence/2026-11-14/minds-decision-core.md`.
+**Minds lane (2026-11-14, branch, pending review):** the named-class
+regression is fixed (a calling term in buildScore, a growth consideration in
+the core, and the bearer's deeds for the errands villagers now choose); one
+scored combat chooser (`src/js/minds.js`: target, out-of-telegraph step,
+patch up the badly wounded, hand-written abilities and subclass verbs on one
+scale) on the grid engine; the twelve alien personas use the kit they carry
+with per-persona preferences (`alienPlayers.json` `mind`); foreign villages'
+famine acts and contenders' claims are scored picks; origin pulls people
+from the same home region together; GEAR_UP trades at a visitor's cart when
+the pantry can spare it. Not built: the field engine's ability cascade
+(`godpath.js fieldAct`) is still first-match. Evidence:
+`evidence/2026-11-14/minds-combat-and-class.md`.*
 
 Steve's order (2026-11-06): "Make sure all our intelligence systems are
 coherent and in one spot. These aren't separate systems but building one

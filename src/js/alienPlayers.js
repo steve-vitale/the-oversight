@@ -349,6 +349,9 @@
       // Rival due: 15%. This is its own pool — not competing with monsters.
       var roll = Math.random();
       var chance = dueRival ? 0.15 : 0.08;
+      // DIFFICULTY CURVE (2026-11-15): fewer strangers early, more late
+      // (difficulty-curve.json 'alienEncounter'; 1 = the old rate).
+      try { if (this.curveValue) chance *= Math.max(0, this.curveValue('alienEncounter', 1)); } catch (e) { console.warn('[curve] alien', e); }
       if (roll >= chance) return null;
 
       var chosen = null;
@@ -415,9 +418,11 @@
     // HONEST (break-it 2026-10-08): the old comment claimed "these are real
     // abilities from the game's pool — they fight like players." The kit ids
     // must be real pool ids (two weren't: pattern_recognition,
-    // forage_identification), but the kit itself is persona flavor data
-    // carried on the fighter — the bespoke tbAlienTurn AI does not consume
-    // ability ids. Don't claim engine use the code doesn't have.
+    // forage_identification). USED SINCE 2026-11-14: the kit carried on the
+    // fighter is read by minds.js (apKitTurn / apStrikeMod / apChooseTarget,
+    // called from tbAlienTurn) — each ability id maps to a move or a passive
+    // there, weighted by the persona's own mind record (alienPlayers.json
+    // mind). An id minds.js has no move for is still flavor only.
     // DATA-DRIVEN (Steve 2026-10-07): kits live in alienPlayers.json; the
     // hardcoded table below is a fallback for unknown pids only.
     apAbilityKit: function (pid) {
@@ -1735,6 +1740,12 @@
           if (day - (ap.lastMeddleDay || -999) < 5) continue; // LIMIT: max 1 per 5 days
           var mi = Math.floor(_apContestDraw(this, ac, 'meddle-pick:' + mpid) * moves.length);
           var mv = moves[mi % moves.length];
+          // KNOWLEDGE (2026-11-14): System Architecture L3 (system.hide) —
+          // "uninteresting on purpose": a meddler does not bother rigging
+          // against someone the cameras slide off. Helpful leans still land.
+          var _hide = 0;
+          try { _hide = this.modTarget ? this.modTarget('system.hide', 0) : 0; } catch (eH) { console.warn('[knowledge] system.hide', eH); }
+          if (_hide > 0 && !(typeof mv.lean === 'number' && mv.lean >= 0)) continue;
           if (_apContestDraw(this, ac, 'meddle:' + mpid + ':' + (mv.id || mi)) < 0.35) {
             ap.lastMeddleDay = day;
             result.winMod += (typeof mv.lean === 'number' ? mv.lean : -0.05);

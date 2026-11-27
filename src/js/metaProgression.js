@@ -27,9 +27,7 @@
 //   - ladderBankedHeadStart()
 //   - ladderBankPoints(kind)
 //   - ladderGrantStageReward(stage)
-//   - ladderCashOut()
 //   - _ladderBankApply(L)
-//   - _ladderCashOutEnding(L)
 //   - _ladderRewardTrader()
 //   - _ladderRewardShelter()
 //   - _ladderRewardLink()
@@ -40,7 +38,7 @@
 //   - read_only_power: achievements write ONLY to localStorage key oversight.meta.v1. They never touch game state, save slots, knowledge, or items. A fresh game is provably unaffected (code: every metaNote* writes store-only; test-meta-progression-20261010.js)
 //   - ladder_banked_points: the ONE approved exception to read_only_power (Steve 2026-11-07, brief §b.11, Q1 kept capped): a lost or cashed-out village's counted ladder points bank into the store (ladderBank, REPLACE), and at most 6 count toward the NEXT village's Village stage only — never Regional/National, never wave Standing. The bank is spent (cleared) once the new village reaches Village peak. (code: ladderBankPoints, _ladderBankApply, ladderBankedHeadStart)
 //   - ladder_stage_rewards: each ladder stage grants one concrete benefit from existing systems — Village a river trader, Regional a free shelter, National a link (or a shelter when no known unlinked village exists) — once per stage, recorded on progState().ladderRewards. (code: ladderGrantStageReward)
-//   - ladder_cash_out: a village holding at least Regional peak stage may end the run as a Respected Village: the ending is recorded as a table_won frame (legend + Records table frame, never the mt-table achievement), the climb is banked, and the run ends won. (code: ladderCashOut)
+//   - no_cash_out: there is no Respected Village exit; a run ends won only at the Table (Steve 2026-11-16: 'no cop out respected village. What is that? This is a game show with planetary stakes.') (code: tableSettle in table.js is the only place a run ends won)
 //   - corrupt_safe: corrupt stored JSON resets that key; nothing ever throws out of the meta layer (code: metaGet/metaSave try/catch)
 //   - defensive_wrap: hooks wrap existing Game methods at load; an absent method is skipped silently; every hook is exception-guarded so a meta failure can never break gameplay (code: wrapHook)
 //   - no_leak_hints: unmet achievements render as ??? with a vague hint, never content — "if you don't know, it doesn't show" (code: metaList, app.js recordsScreen)
@@ -145,6 +143,13 @@
     { id: 'mx-grave', cat: 'milestones', name: 'The First Grave', desc: 'Bury the village\u2019s first dead.', hint: 'Someone won\u2019t make it. Honor them.' },
     { id: 'mx-win', cat: 'milestones', name: 'A Story Worth Telling', desc: 'End a run with Haven standing.', hint: 'Finish a run. Leave a legend.' },
     { id: 'mx-death', cat: 'milestones', name: 'The Village Remembers', desc: 'End a run in death.', hint: 'Not every story ends standing.' },
+    // WHAT LOSS MEANS (Steve 2026-11-15): "If the player dies when not a
+    // part of a village, they also permadeath. Sounds like a good
+    // achievement to give." / "Just sad winners of a messed up game."
+    // (Exact wording is open: STEVE-ANSWERS 2026-11-15.)
+    { id: 'mx-lone', cat: 'milestones', name: 'Nobody’s Village', desc: 'Die outside every village, with no one to carry the Codex on. Permadeath.', hint: 'Not every bearer has a fire to be mourned at.' },
+    { id: 'mx-adopted', cat: 'milestones', name: 'The New Story', desc: 'Be voted into another village and make it your story.', hint: 'Cast out is not the end, if another fire opens a place.' },
+    { id: 'mx-sad', cat: 'milestones', name: 'Sad Winners', desc: 'Reach the end with the village alive and nothing won.', hint: 'Survive everything. See what that buys you.' },
     // style — ESOTERIC (rogue P1, V6-3): story-shaped feats. HOW you played,
     // not what you saw. Each fires from a real game event reading real
     // state — never RNG-gated outcome tables. Recognition only: the
@@ -442,6 +447,16 @@
       } else if (outcome === 'died' || outcome === 'village-lost') {
         s.legend.deaths++;
         this.metaUnlock('mx-death');
+      } else if (outcome === 'lone-death') {
+        // permadeath outside any village (ledger.js loneDeathEnd)
+        s.legend.deaths++;
+        this.metaUnlock('mx-death');
+        this.metaUnlock('mx-lone');
+        this._metaCommit();
+      } else if (outcome === 'sad-winners') {
+        // the village lived and won nothing (table.js rock bottom)
+        this.metaUnlock('mx-sad');
+        this._metaCommit();
       } else this._metaCommit();
     },
     metaNoteSystemArrival() {
@@ -518,8 +533,8 @@
       } catch (e) { return L; }
     },
     // ladderBankPoints(kind): bank the CURRENT village's counted ladder
-    // points. kind 'lost' (game over) or 'cashout'. REPLACE: the bank holds
-    // the most recent fallen/cashed-out village's points only. A fall with
+    // points. kind 'lost' (game over). REPLACE: the bank holds the most
+    // recent fallen village's points only. A fall with
     // 0 counted points leaves an empty bank. Idempotent per run
     // (pg._ladderBanked): a second call in the same run returns the record
     // without re-banking. Reads the UNWRAPPED villageLadder (kept on
@@ -644,79 +659,6 @@
         if (sh && sh.ok) return { ok: true, kind: 'shelter-fallback', detail: { housing: (sh.detail && sh.detail.housing) || null, reason: 'no-link-candidate' } };
         return { ok: false, why: 'no-link-candidate' };
       } catch (e) { return { ok: false, why: 'read-error' }; }
-    },
-    // ladderCashOut(): end the run as a Respected Village (brief §b.10).
-    // Offered once the village holds at least Regional stage (PEAK stage
-    // >= 2 — the same peak reading leg 2 chose for the seat gate: a dip
-    // from deaths must not take away the dignified exit). Records the
-    // ending as a table_won frame — recordLegend({outcome:'table',
-    // frame:'respected-village'}) + the frame written to the Records
-    // store's table.frames DIRECTLY (not via metaNoteTable, which would
-    // grant the "Reach the galactic table" achievement for a run that never
-    // reached the table) — banks the village's counted ladder points under
-    // the b.11 capped rule, says the ending lines from
-    // src/data/table-endings.json (paths.respected-village, picked by the
-    // village's top counted track), then ends the run (over + won + wipe,
-    // mirroring the table-win ending sequence in table.js). Returns
-    // {ok, kind, title, banked, peak, day} or {ok:false, why}.
-    ladderCashOut() { // wired-exempt: leg-3 Haven entry point (app.js panelHaven calls it; the cash-out button lives there)
-      try {
-        const pg = (typeof this.progState === 'function') ? this.progState() : null;
-        if (!pg) return { ok: false, why: 'no-prog' };
-        if (this.over || this.won) return { ok: false, why: 'already-over' };
-        if (pg.ladderCashedOut) return { ok: false, why: 'already-cashed-out' };
-        let peak = 0, L = null;
-        try { L = (typeof this.villageLadder === 'function') ? this.villageLadder() : null; peak = (L && (L.peakStage | 0)) || 0; } catch (e) {}
-        if (peak < 2) return { ok: false, why: 'stage-short', peak };
-        // 1. Bank the climb (capped at the read side: at most 6 toward the
-        // next village's Village stage).
-        const banked = this.ladderBankPoints('cashout');
-        // 2. The ending lines: the respected-village entry for the
-        // village's top counted track.
-        const entry = this._ladderCashOutEnding(L);
-        for (const line of (entry.lines || [])) { try { this.say(line); } catch (e) {} }
-        try { if (typeof this.recordMoment === 'function') this.recordMoment('Haven ends its run as a Respected Village — ' + (entry.title || 'the climb banked') + '.'); } catch (e) {}
-        try { if (typeof this.recordLegend === 'function') this.recordLegend({ outcome: 'table', frame: 'respected-village', choice: entry.title || 'The Respected Village' }); } catch (e) {}
-        // 3. Records frame (direct store write — see the header above).
-        try {
-          const s = this._meta();
-          s.table = s.table || { frames: {}, choices: {} };
-          s.table.frames = s.table.frames || {};
-          s.table.frames['respected-village'] = 1;
-          this._metaCommit();
-        } catch (e) {}
-        // 4. Mark + end the run like a table win.
-        const day = ((this.state && this.state.scholar && this.state.scholar.day) || 0);
-        pg.ladderCashedOut = { day, banked: (banked && banked.banked) || 0, peak };
-        try { pg.tableWaiting = false; } catch (e) {}
-        this.over = true; this.won = true;
-        try { if (typeof this.wipe === 'function') this.wipe(); } catch (e) {}
-        try { if (typeof this.save === 'function') this.save(); } catch (e) {}
-        return { ok: true, kind: 'respected-village', title: entry.title || null, banked: (banked && banked.banked) || 0, peak, day };
-      } catch (e) { return { ok: false, why: 'read-error' }; }
-    },
-    // _ladderCashOutEnding(L): the respected-village ending entry for the
-    // village's top counted track. Reads Game.data.tableEndings (loaded by
-    // game.js init); falls back to a generic two-line ending when the data
-    // is absent so cash-out never fails for missing data. Ladder tracks
-    // (fight/forage/craft/talk/explore) map to the file's track selectors
-    // (combat/field/craft/social/strange).
-    _ladderCashOutEnding(L) {
-      const FALLBACK = { title: 'THE RESPECTED VILLAGE', lines: ['You do not take the seat. You take the long way home instead — and the village walks it standing taller than it ever stood.', 'The table remembers the villages that knew when to stop climbing. Haven is one of them now. The next fire starts higher for it.'] };
-      try {
-        const paths = (this.data && this.data.tableEndings && this.data.tableEndings.paths) || null;
-        const entry = (paths && paths['respected-village']) || null;
-        if (!entry) return FALLBACK;
-        const MAP = { fight: 'combat', forage: 'field', craft: 'craft', talk: 'social', explore: 'strange' };
-        const ORDER = ['fight', 'forage', 'craft', 'talk', 'explore'];
-        const ct = (L && L.countedTracks) || {};
-        let top = 'fight';
-        for (const k of ORDER) if (((ct[k] | 0) || 0) > ((ct[top] | 0) || 0)) top = k;
-        const sel = entry['track:' + (MAP[top] || 'field')] || entry['track:field'] || null;
-        const e = (sel && sel.light) || null;
-        if (!e || !Array.isArray(e.lines) || !e.lines.length) return FALLBACK;
-        return { title: e.title || FALLBACK.title, lines: e.lines.slice() };
-      } catch (e2) { return FALLBACK; }
     },
     metaNoteDisease(effectId) {
       if (!effectId) return;
@@ -874,9 +816,7 @@
     // wipe wrap: a LOST village banks its climb (brief §b.11). Every
     // game-over path ends in wipe(); the wrap banks only when the run
     // actually ended lost (over + villageLost, not won) and only once per
-    // run (ladderBankPoints is idempotent via pg._ladderBanked). Cash-out
-    // banks explicitly inside ladderCashOut() before wipe, so this wrap
-    // must not re-bank it (the idempotency marker covers that too).
+    // run (ladderBankPoints is idempotent via pg._ladderBanked).
     wrapHook('wipe', function () {
       try {
         if (this.over && this.villageLost && !this.won && typeof this.ladderBankPoints === 'function') this.ladderBankPoints('lost');
