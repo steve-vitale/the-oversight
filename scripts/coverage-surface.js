@@ -34,7 +34,6 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { spawn } = require('child_process');
 
 const inFight = (G) => { try { return !!(G.tbfight && !G.tbfight.over); } catch (e) { return false; } };
 const arg0 = (a) => String(a[0] == null ? '?' : a[0]).slice(0, 40);
@@ -249,8 +248,8 @@ function render(policy, sum) {
     const top = Object.entries(s.subs).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k}:${v}`).join(' ');
     lines.push(`    ${s.runsUsed ? '    ' : 'NEVER'} ${s.id.padEnd(18)} runs ${String(s.runsUsed).padStart(2)}/${sum.known}  calls ${String(s.calls).padStart(6)}  truthy ${String(s.truthy).padStart(6)}${s.present ? '' : '  (no such function in this build)'}${top ? '  · ' + top : ''}`);
   }
-  lines.push(`NEVER (${sum.never.length}): ${sum.never.join(', ') || '-'}`);
-  if (sum.neverTruthy.length) lines.push(`called but never returned truthy (check the policy's own counters): ${sum.neverTruthy.join(', ')}`);
+  lines.push(`NOT ATTEMPTED (${sum.never.length}; opportunity unknown): ${sum.never.join(', ') || '-'}`);
+  if (sum.neverTruthy.length) lines.push(`called but never returned truthy (return-contract diagnostic, NOT effect failure): ${sum.neverTruthy.join(', ')}`);
   if (sum.absent.length) lines.push(`functions not present in this build: ${sum.absent.join(', ')}`);
   if (sum.observerErrors) lines.push(`${sum.observerErrors} observer errors (the tally may undercount)`);
   return lines.join('\n');
@@ -259,11 +258,13 @@ function render(policy, sum) {
 function parseSeeds(text) { return require('./scorecard').parseSeeds(text); }
 
 async function child(seeds, policies, days, outFile) {
+  if(seeds.length!==1||policies.length!==1)throw Error('Coverage children require exactly one seed and one policy');
   const sweep = require('./sweep-compare');
   const scorecard = require('./scorecard');
   for (const pid of policies) {
     if (!sweep.POLICY_REGISTRY[pid]) throw new Error('unknown policy: ' + pid);
-    sweep.POLICY_REGISTRY[pid] = withCoverage(sweep.POLICY_REGISTRY[pid]);
+    const covered=withCoverage(sweep.POLICY_REGISTRY[pid]);
+    sweep.POLICY_REGISTRY[pid] = Object.assign({},covered,{setup(Game,ctx){scorecard.observeRun(Game);return covered.setup(Game,ctx)}});
   }
   const rep = await sweep.runComparison({ label: 'coverage', seeds, policies, days,
     extraMetrics: (Game) => Object.assign(scorecard.collect(Game), { coverage: collectCoverage(Game) }) });
@@ -277,28 +278,14 @@ async function main() {
   const seeds = parseSeeds(process.env.SEEDS || '190391-190406');
   const policies = (process.env.POLICIES || 'capable').split(',').map(s => s.trim()).filter(Boolean);
   const days = parseInt(process.env.DAYS || '150', 10);
-  const jobs = Math.max(1, Math.min(seeds.length, parseInt(process.env.JOBS || String(Math.max(1, os.cpus().length - 2)), 10)));
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'oversight-coverage-'));
-  const chunks = Array.from({ length: jobs }, () => []);
-  seeds.forEach((s, i) => chunks[i % jobs].push(s));
+  const jobs = Number(process.env.JOBS || Math.min(8,os.cpus().length));
+  const timeoutSeconds=Number(process.env.CASE_TIMEOUT_SECONDS||600),scorecard=require('./scorecard');
+  const identityStart=scorecard.sourceIdentity();
   console.log(`coverage: ${policies.join(',')} x ${seeds.length} seeds x ${days} days, ${jobs} processes`);
-  const failures = [];
-  await Promise.all(chunks.map((chunk, i) => new Promise(resolveDone => {
-    const outFile = path.join(tmp, `part-${i}.json`);
-    const p = spawn(process.execPath, [__filename], {
-      cwd: path.join(__dirname, '..'), stdio: ['ignore', 'ignore', 'pipe'],
-      env: Object.assign({}, process.env, { COVERAGE_CHILD: outFile, SEEDS: chunk.join(','), POLICIES: policies.join(','), DAYS: String(days) }),
-    });
-    let err = '';
-    p.stderr.on('data', d => { err += d; });
-    p.on('close', code => { if (code !== 0 || !fs.existsSync(outFile)) failures.push({ seeds: chunk, code, err: err.slice(-400) }); resolveDone(); });
-  })));
-  const rows = [];
-  for (const f of fs.readdirSync(tmp)) rows.push(...JSON.parse(fs.readFileSync(path.join(tmp, f), 'utf8')));
-  fs.rmSync(tmp, { recursive: true, force: true });
-  rows.sort((a, b) => (a.policy < b.policy ? -1 : a.policy > b.policy ? 1 : a.seed - b.seed));
-  const report = { generated: new Date().toISOString(), seeds, policies, days, failures, byPolicy: {}, scorecard: {}, rows };
-  const scorecard = require('./scorecard');
+  const result=await require('./lib/campaign-runner').runCases({script:__filename,childVariable:'COVERAGE_CHILD',seeds,policies,days,jobs,timeoutSeconds,registry:require('./sweep-compare').POLICY_REGISTRY});
+  const {rows,failures}=result,identityEnd=scorecard.sourceIdentity(),sourcesStable=JSON.stringify(identityStart)===JSON.stringify(identityEnd);
+  const observerErrors=rows.reduce((n,r)=>n+(r.extra?.coverage?.observerErrors||0)+(r.extra?.errors?.length||0)+(r.policyDiagnostics?.errors?.length||0),0);
+  const report = { schemaVersion:2,generated: new Date().toISOString(), seeds, policies, days,...result,provenance:{identityStart,identityEnd,sourcesStable,nodeVersion:process.version},validity:{status:failures.length||!sourcesStable||observerErrors?'invalid':'call_census',qualityQualified:false,observerErrors},byPolicy: {}, scorecard: {}, rows };
   for (const pid of policies) {
     const rs = rows.filter(r => r.policy === pid);
     report.byPolicy[pid] = summarize(rs.map(r => (r.extra || {}).coverage || null));
@@ -306,9 +293,9 @@ async function main() {
     report.scorecard[pid] = scorecard.summarize(rs);
     if (process.env.SCORECARD === '1') console.log(scorecard.render(pid, report.scorecard[pid]));
   }
-  if (failures.length) console.log(`\n${failures.length} chunk(s) FAILED and are missing from the table: ${JSON.stringify(failures).slice(0, 600)}`);
+  if (failures.length) console.log(`\n${failures.length} case(s) FAILED and remain missing evidence: ${JSON.stringify(failures).slice(0, 600)}`);
   if (process.env.OUT) { fs.writeFileSync(process.env.OUT, JSON.stringify(report)); console.log('\nwrote ' + process.env.OUT); }
-  process.exitCode = failures.length ? 1 : 0;
+  process.exitCode = report.validity.status==='invalid' ? 1 : 0;
 }
 
 module.exports = { SURFACE, CARRIERS, instrument, withCoverage, collectCoverage, summarize, render };

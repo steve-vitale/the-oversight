@@ -159,6 +159,19 @@ h1.title { color: var(--acc); font-size: 28px; letter-spacing: 2px; margin: 24px
 .card { border: 1px solid var(--line); border-radius: 4px; padding: 14px; margin: 10px 0; background: var(--bg2); }
 .card h3 { margin: 0 0 6px; color: var(--acc); font-size: 16px; }
 .card p { margin: 4px 0; font-size: 14px; color: var(--dim); }
+/* Opening uses the same terminal palette and type scale as field management.
+   Story detail is an explicit list, so it may scroll without changing play. */
+.opening-story { padding: 16px 2px; }
+.opening-story .title { font-size: 22px; margin-bottom: 24px; }
+.opening-story p { margin: 0 0 20px; line-height: 1.7; }
+.opening-candidate h2 { margin: 0 0 4px; font-size: 18px; color: var(--acc); }
+.opening-candidate .opening-traits { color: var(--dim); font-size: 13px; }
+.opening-candidate .opening-hook { color: var(--ink); margin: 12px 0; }
+.opening-candidate details { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.opening-candidate summary { cursor: pointer; font-size: 13px; color: var(--ink); min-height: 32px; }
+.opening-candidate details p { margin-top: 10px; line-height: 1.6; }
+.opening-next { border-left: 3px solid var(--amber); padding: 8px 12px; color: var(--ink) !important; }
+.itempick:focus-visible, .opening-candidate summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .card.warn { border-color: var(--warn); }
 .card.warn h3 { color: var(--warn); }
 .card.codex { border-left: 3px solid var(--warn); }

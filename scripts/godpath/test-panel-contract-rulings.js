@@ -14,6 +14,11 @@ T.ok('a run that waited and sat counts once', B.tableSitting({ table: 1, entered
 let d = B.deathMetrics({ 'player:starved': 2, 'villager:eaten': 3, 'monster:slain': 5 });
 T.ok('player deaths count only the player-flagged character', d.playerDeaths === 2);
 T.ok('village deaths count every recorded death', d.villageDeaths === 10);
+T.ok('human mortality excludes all five slain monsters',d.humanDeaths===5);
+T.ok('unknown or missing mortality remains unknown',B.deathMetrics(null).humanDeaths===null&&B.deathMetrics({'?:unknown':1}).humanDeaths===null&&B.deathMetrics({'villager:eaten':-1}).humanDeaths===null);
+T.ok('known deathless and monster-only runs have no human mortality',B.deathMetrics({}).humanDeaths===0&&B.deathMetrics({'monster:slain':5}).humanDeaths===0);
+const contract=require('../balance-metrics.json');
+T.ok('legacy monster-inclusive counts cannot penalize killing enemies',contract.metrics.filter(m=>/^villageDeaths/.test(m.id)).every(m=>m.direction==='neutral'&&!m.reviewChanges));
 d = B.deathMetrics({});
 T.ok('a deathless run has zero village and player deaths', d.playerDeaths === 0 && d.villageDeaths === 0);
 d = B.deathMetrics({ 'player:slain': 1 });

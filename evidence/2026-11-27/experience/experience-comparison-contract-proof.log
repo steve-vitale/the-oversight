@@ -1,0 +1,16 @@
+  ok   the ordinary comparator still rejects changed harnesses
+  ok   the explicit lane labels methodology and preserves all current metric vectors
+  ok   a declared comparison does not rewrite either source identity
+  ok   omitting the declaration remains invalid
+  ok   incorrect exact source identities remain invalid
+  ok   even declared extra Game changes cannot use the harness-only lane
+  ok   different horizons cannot hide behind a harness declaration
+  ok   incomplete observations cannot be interpreted as a harness effect
+  ok   policy experiments retain their own explicit label and all current metrics
+  ok   a policy declaration cannot admit a changed harness
+  ok   ordinary Game-only scoring still rejects declared policy changes
+  ok   ordinary calendar windows still reject changed methodology
+  ok   explicit harness windows preserve changed-source identity and label
+  ok   explicit policy windows retain conditional coverage under their own label
+
+Explicit harness comparison: 14 passed, 0 failed, 0 todo (phase 0)

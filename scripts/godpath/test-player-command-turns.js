@@ -72,6 +72,23 @@ const K=require('./lib'),T=K.reporter('player-command-turns');
   fresh();G.tbPlayerWait();m.hp=0;m.alive=false;G.tbPlayerWait();T.ok('ending the fight during a bonus clears its tagged charge and leaves no live handoff',!G.inCombat()&&!s._nextStrikes);
   fresh(false,true);K.openSlots(G,6);K.giveAbility(G,'the_crowd_moves');const ownFood=s.kcal;G.useAbility('the_crowd_moves','command');
   T.ok('player Crowd Moves still commands NPC allies, pays80 and never commands itself',trace.includes(a.key)&&trace.includes(b.key)&&!trace.includes('p')&&!f.playerCommands?.length&&s.kcal===ownFood-80&&p.acted);
+  // Prepared low-health foe, actual commanded AI and actual fight settlement.
+  // Later recipients must never get a turn after a previous one settles it.
+  for (const voice of [false,true]) {
+    fresh(false,true);m.hp=1;m.maxHp=1;m.dodge=0;m.armor=0;
+    a.mx=3;a.my=4;b.mx=3;b.my=3;
+    const third={...b,key:'v_third',villagerId:v.roster.find(x=>![G.villagerId,id,b.villagerId].includes(x)),mx:4,my:3};
+    f.fighters.push(third);f.order.push(third.key);
+    const commanded=G.tbVillagerTurn;let staleTurns=0;
+    // Settle inside the recipient boundary, as nested abilities do, instead
+    // of waiting for the outer command loop's own end check.
+    G.tbVillagerTurn=function(x){if(this.tbfight!==f||f.over)staleTurns++;const r=commanded.apply(this,arguments);this.tbEndCheck();return r;};
+    if(voice)s.godhood={active:['voice_of_the_relay'],recognized:{voice_of_the_relay:85}};
+    else {K.openSlots(G,6);K.giveAbility(G,'the_crowd_moves');}
+    const warnings=[],oldWarn=console.warn;console.warn=(...xs)=>warnings.push(xs.map(String).join(' '));
+    let result;try{result=fixed(()=>G.useAbility(voice?'god':'the_crowd_moves',voice?'rally_cry':'command'));}finally{console.warn=oldWarn;G.tbVillagerTurn=commanded;}
+    T.ok(`${voice?'Rally Cry':'Crowd Moves'} stops after an actual commanded kill without stale turns`,result===true&&!G.inCombat()&&trace.includes(a.key)&&!trace.includes(third.key)&&staleTurns===0&&warnings.length===0,JSON.stringify({trace,warnings,staleTurns,combat:G.inCombat()}));
+  }
   // Browser scheduler: real AI/turn methods, a deterministic timer queue.
   fresh();const timers=[],events=[],oldTimer=global.setTimeout,oldWindow=global.window,oldEvent=global.CustomEvent;
   global.window={dispatchEvent:e=>events.push(e.detail)};global.CustomEvent=class{constructor(type,o){this.detail=o.detail;}};global.setTimeout=(fn)=>{timers.push(fn);return timers.length;};

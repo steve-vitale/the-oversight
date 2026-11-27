@@ -1,0 +1,642 @@
+{
+  "scope": "Source-bound descriptive studies; no automated release/fun verdict.",
+  "screen": {
+    "validity": {
+      "status": "screen",
+      "qualityQualified": false,
+      "observationErrors": []
+    },
+    "requested": 64,
+    "completed": 64,
+    "byPolicy": {
+      "reference": {
+        "metrics": {
+          "runs": 16,
+          "wins": 15,
+          "winRate": 0.9375,
+          "villagesLost": 0,
+          "villageLossRate": 0,
+          "lossDayMean": null,
+          "villagesReachedEnd": 0.9375,
+          "villagesReachedEndCount": 15,
+          "survivedToCap": 0,
+          "endedRuns": 16,
+          "runLengthMean": 103,
+          "runLengthMedian": 99,
+          "runLengthP10": 65,
+          "runLengthP90": 126,
+          "doorsLostAtTable": 0,
+          "medianDays": 99,
+          "bearerDeathsPerRun": 1.9375,
+          "firstBearerDay60": 0.0625,
+          "firstBearerKnown": 16,
+          "promisesKeptPerRun": 12.8125,
+          "promisesBrokenPerRun": 11.3125,
+          "keepsakeLevelMean": 2.759259259259259,
+          "doors": {
+            "feared": 6,
+            "beloved": 3,
+            "witness": 4,
+            "indispensable": 1,
+            "relay": 1
+          },
+          "branches": {
+            "light": 15
+          },
+          "seats": {
+            "full": 10,
+            "lesser": 5
+          },
+          "doorsAtFivePercent": 5,
+          "darkWins": 0,
+          "fullSeatShare": 0.6666666666666666,
+          "godsSeen": 5,
+          "gods": [
+            "apex_predator",
+            "living_garden",
+            "shepherd_of_the_dead",
+            "unkillable",
+            "voice_of_the_relay"
+          ],
+          "synergiesPerRun": 10.3125,
+          "abilitiesHeldPerRun": 6,
+          "wave5Reached": 16,
+          "readErrors": 0,
+          "roads": {
+            "coop": 16
+          },
+          "roadWins": {
+            "coop": 15
+          },
+          "ranks": {
+            "national": 5,
+            "regional": 2,
+            "global": 9
+          },
+          "regionalBy": {
+            "bond": 16
+          },
+          "nationalBy": {
+            "realm": 14,
+            "unknown": 2
+          },
+          "nationalShapes": {
+            "lead": 14,
+            "unknown": 2
+          },
+          "activePeerLinks": 0,
+          "regionalDayMedian": 33,
+          "nationalDayMedian": 64,
+          "titanKills": 14,
+          "abilityUsesPerRun": 243.125,
+          "abilitiesUsedPerRun": 16.375,
+          "beatsPerRun": 12.0625,
+          "beatsGatedShare": 0.8549222797927462
+        },
+        "verdicts": {
+          "winRate": "above",
+          "villagesReachedEnd": "above",
+          "runLengthMean": "met",
+          "doorsAtFivePercent": "met",
+          "darkWins": "below",
+          "fullSeatShare": "met",
+          "godsSeen": "below",
+          "synergiesPerRun": "met",
+          "abilitiesUsedPerRun": "met"
+        },
+        "coverage": {
+          "gods": 16,
+          "abilities": 16,
+          "observedActions": 16,
+          "promises": 16,
+          "nationalShape": 16
+        },
+        "scope": {
+          "status": "screen",
+          "campaignTargetMinimum": 64,
+          "godDiversityMinimum": 256,
+          "godDiversitySufficient": false,
+          "qualityQualified": false
+        }
+      },
+      "reference-chaos": {
+        "metrics": {
+          "runs": 16,
+          "wins": 12,
+          "winRate": 0.75,
+          "villagesLost": 0,
+          "villageLossRate": 0,
+          "lossDayMean": null,
+          "villagesReachedEnd": 0.9375,
+          "villagesReachedEndCount": 15,
+          "survivedToCap": 0,
+          "endedRuns": 16,
+          "runLengthMean": 112.5,
+          "runLengthMedian": 125,
+          "runLengthP10": 82,
+          "runLengthP90": 125,
+          "doorsLostAtTable": 3,
+          "medianDays": 125,
+          "bearerDeathsPerRun": 2.4375,
+          "firstBearerDay60": 0.3125,
+          "firstBearerKnown": 16,
+          "promisesKeptPerRun": 14.5,
+          "promisesBrokenPerRun": 10.5625,
+          "keepsakeLevelMean": 2.8545454545454545,
+          "doors": {
+            "storm": 10,
+            "feared": 2
+          },
+          "branches": {
+            "light": 12
+          },
+          "seats": {
+            "lesser": 9,
+            "full": 3
+          },
+          "doorsAtFivePercent": 2,
+          "darkWins": 0,
+          "fullSeatShare": 0.25,
+          "godsSeen": 4,
+          "gods": [
+            "all_seeing",
+            "apex_predator",
+            "living_garden",
+            "voice_of_the_relay"
+          ],
+          "synergiesPerRun": 11.0625,
+          "abilitiesHeldPerRun": 6.375,
+          "wave5Reached": 16,
+          "readErrors": 0,
+          "roads": {
+            "chaos": 16
+          },
+          "roadWins": {
+            "chaos": 12
+          },
+          "ranks": {
+            "regional": 13,
+            "national": 2,
+            "global": 1
+          },
+          "regionalBy": {
+            "chaos": 15,
+            "bond": 1
+          },
+          "nationalBy": {
+            "unknown": 12,
+            "chaos": 4
+          },
+          "nationalShapes": {
+            "unknown": 16
+          },
+          "activePeerLinks": 0,
+          "regionalDayMedian": 30,
+          "nationalDayMedian": 63,
+          "titanKills": 14,
+          "abilityUsesPerRun": 286.0625,
+          "abilitiesUsedPerRun": 18.125,
+          "beatsPerRun": 13.375,
+          "beatsGatedShare": 0.897196261682243
+        },
+        "verdicts": {
+          "winRate": "above",
+          "villagesReachedEnd": "above",
+          "runLengthMean": "met",
+          "doorsAtFivePercent": "below",
+          "darkWins": "below",
+          "fullSeatShare": "met",
+          "godsSeen": "below",
+          "synergiesPerRun": "met",
+          "abilitiesUsedPerRun": "met"
+        },
+        "coverage": {
+          "gods": 16,
+          "abilities": 16,
+          "observedActions": 16,
+          "promises": 16,
+          "nationalShape": 16
+        },
+        "scope": {
+          "status": "screen",
+          "campaignTargetMinimum": 64,
+          "godDiversityMinimum": 256,
+          "godDiversitySufficient": false,
+          "qualityQualified": false
+        }
+      },
+      "reference-dark": {
+        "metrics": {
+          "runs": 16,
+          "wins": 12,
+          "winRate": 0.75,
+          "villagesLost": 0,
+          "villageLossRate": 0,
+          "lossDayMean": null,
+          "villagesReachedEnd": 1,
+          "villagesReachedEndCount": 16,
+          "survivedToCap": 0,
+          "endedRuns": 16,
+          "runLengthMean": 113.5,
+          "runLengthMedian": 117,
+          "runLengthP10": 79,
+          "runLengthP90": 126,
+          "doorsLostAtTable": 4,
+          "medianDays": 117,
+          "bearerDeathsPerRun": 3.1875,
+          "firstBearerDay60": 0.25,
+          "firstBearerKnown": 16,
+          "promisesKeptPerRun": 13.75,
+          "promisesBrokenPerRun": 11.1875,
+          "keepsakeLevelMean": 2.943396226415094,
+          "doors": {
+            "beloved": 6,
+            "witness": 2,
+            "defiant": 1,
+            "indispensable": 1,
+            "feared": 2
+          },
+          "branches": {
+            "dark": 2,
+            "light": 10
+          },
+          "seats": {
+            "full": 10,
+            "lesser": 2
+          },
+          "doorsAtFivePercent": 5,
+          "darkWins": 2,
+          "fullSeatShare": 0.8333333333333334,
+          "godsSeen": 3,
+          "gods": [
+            "apex_predator",
+            "shepherd_of_the_dead",
+            "unkillable"
+          ],
+          "synergiesPerRun": 11,
+          "abilitiesHeldPerRun": 6.1875,
+          "wave5Reached": 16,
+          "readErrors": 0,
+          "roads": {
+            "coop": 16
+          },
+          "roadWins": {
+            "coop": 12
+          },
+          "ranks": {
+            "global": 11,
+            "national": 3,
+            "regional": 2
+          },
+          "regionalBy": {
+            "bond": 16
+          },
+          "nationalBy": {
+            "realm": 14,
+            "unknown": 2
+          },
+          "nationalShapes": {
+            "lead": 14,
+            "unknown": 2
+          },
+          "activePeerLinks": 1,
+          "regionalDayMedian": 31,
+          "nationalDayMedian": 64,
+          "titanKills": 21,
+          "abilityUsesPerRun": 302.125,
+          "abilitiesUsedPerRun": 18.5625,
+          "beatsPerRun": 13.1875,
+          "beatsGatedShare": 0.8625592417061612
+        },
+        "verdicts": {
+          "winRate": "above",
+          "villagesReachedEnd": "above",
+          "runLengthMean": "met",
+          "doorsAtFivePercent": "met",
+          "darkWins": "met",
+          "fullSeatShare": "met",
+          "godsSeen": "below",
+          "synergiesPerRun": "met",
+          "abilitiesUsedPerRun": "met"
+        },
+        "coverage": {
+          "gods": 16,
+          "abilities": 16,
+          "observedActions": 16,
+          "promises": 16,
+          "nationalShape": 16
+        },
+        "scope": {
+          "status": "screen",
+          "campaignTargetMinimum": 64,
+          "godDiversityMinimum": 256,
+          "godDiversitySufficient": false,
+          "qualityQualified": false
+        }
+      },
+      "reference-league": {
+        "metrics": {
+          "runs": 16,
+          "wins": 11,
+          "winRate": 0.6875,
+          "villagesLost": 0,
+          "villageLossRate": 0,
+          "lossDayMean": null,
+          "villagesReachedEnd": 1,
+          "villagesReachedEndCount": 16,
+          "survivedToCap": 0,
+          "endedRuns": 16,
+          "runLengthMean": 111.875,
+          "runLengthMedian": 125,
+          "runLengthP10": 81,
+          "runLengthP90": 126,
+          "doorsLostAtTable": 5,
+          "medianDays": 125,
+          "bearerDeathsPerRun": 3.5625,
+          "firstBearerDay60": 0.125,
+          "firstBearerKnown": 16,
+          "promisesKeptPerRun": 14.875,
+          "promisesBrokenPerRun": 9.5,
+          "keepsakeLevelMean": 3,
+          "doors": {
+            "beloved": 2,
+            "feared": 5,
+            "witness": 2,
+            "indispensable": 2
+          },
+          "branches": {
+            "light": 11
+          },
+          "seats": {
+            "lesser": 8,
+            "full": 3
+          },
+          "doorsAtFivePercent": 4,
+          "darkWins": 0,
+          "fullSeatShare": 0.2727272727272727,
+          "godsSeen": 5,
+          "gods": [
+            "apex_predator",
+            "living_garden",
+            "one_person_army",
+            "unkillable",
+            "voice_of_the_relay"
+          ],
+          "synergiesPerRun": 10.9375,
+          "abilitiesHeldPerRun": 6.25,
+          "wave5Reached": 16,
+          "readErrors": 0,
+          "roads": {
+            "coop": 16
+          },
+          "roadWins": {
+            "coop": 11
+          },
+          "ranks": {
+            "regional": 12,
+            "national": 2,
+            "global": 2
+          },
+          "regionalBy": {
+            "bond": 16
+          },
+          "nationalBy": {
+            "unknown": 12,
+            "realm": 4
+          },
+          "nationalShapes": {
+            "unknown": 11,
+            "lead": 3,
+            "covenant": 2
+          },
+          "activePeerLinks": 19,
+          "regionalDayMedian": 33,
+          "nationalDayMedian": 62,
+          "titanKills": 18,
+          "abilityUsesPerRun": 260.5,
+          "abilitiesUsedPerRun": 18.1875,
+          "beatsPerRun": 13.1875,
+          "beatsGatedShare": 0.8767772511848341
+        },
+        "verdicts": {
+          "winRate": "above",
+          "villagesReachedEnd": "above",
+          "runLengthMean": "met",
+          "doorsAtFivePercent": "below",
+          "darkWins": "below",
+          "fullSeatShare": "met",
+          "godsSeen": "below",
+          "synergiesPerRun": "met",
+          "abilitiesUsedPerRun": "met"
+        },
+        "coverage": {
+          "gods": 16,
+          "abilities": 16,
+          "observedActions": 16,
+          "promises": 16,
+          "nationalShape": 16
+        },
+        "scope": {
+          "status": "screen",
+          "campaignTargetMinimum": 64,
+          "godDiversityMinimum": 256,
+          "godDiversitySufficient": false,
+          "qualityQualified": false
+        }
+      }
+    }
+  },
+  "holdout": {
+    "validity": {
+      "status": "review_required",
+      "qualityQualified": false,
+      "observationErrors": []
+    },
+    "requested": 64,
+    "completed": 64,
+    "byPolicy": {
+      "reference": {
+        "metrics": {
+          "runs": 64,
+          "wins": 47,
+          "winRate": 0.734375,
+          "villagesLost": 1,
+          "villageLossRate": 0.015625,
+          "lossDayMean": 106,
+          "villagesReachedEnd": 0.96875,
+          "villagesReachedEndCount": 62,
+          "survivedToCap": 0,
+          "endedRuns": 64,
+          "runLengthMean": 103.59375,
+          "runLengthMedian": 109,
+          "runLengthP10": 68,
+          "runLengthP90": 126,
+          "doorsLostAtTable": 15,
+          "medianDays": 109,
+          "bearerDeathsPerRun": 3.390625,
+          "firstBearerDay60": 0.1875,
+          "firstBearerKnown": 64,
+          "promisesKeptPerRun": 17.375,
+          "promisesBrokenPerRun": 13.953125,
+          "keepsakeLevelMean": 2.960591133004926,
+          "doors": {
+            "feared": 14,
+            "beloved": 8,
+            "defiant": 3,
+            "indispensable": 8,
+            "witness": 11,
+            "relay": 2,
+            "assimilated": 1
+          },
+          "branches": {
+            "light": 47
+          },
+          "seats": {
+            "full": 41,
+            "lesser": 6
+          },
+          "doorsAtFivePercent": 5,
+          "darkWins": 0,
+          "fullSeatShare": 0.8723404255319149,
+          "godsSeen": 7,
+          "gods": [
+            "all_seeing",
+            "apex_predator",
+            "living_garden",
+            "shepherd_of_the_dead",
+            "undying_ward",
+            "unkillable",
+            "voice_of_the_relay"
+          ],
+          "synergiesPerRun": 10.78125,
+          "abilitiesHeldPerRun": 5.984375,
+          "wave5Reached": 62,
+          "readErrors": 0,
+          "roads": {
+            "coop": 64
+          },
+          "roadWins": {
+            "coop": 47
+          },
+          "ranks": {
+            "global": 34,
+            "national": 19,
+            "regional": 11
+          },
+          "regionalBy": {
+            "bond": 64
+          },
+          "nationalBy": {
+            "realm": 53,
+            "unknown": 11
+          },
+          "nationalShapes": {
+            "lead": 54,
+            "unknown": 10
+          },
+          "activePeerLinks": 5,
+          "regionalDayMedian": 35,
+          "nationalDayMedian": 67,
+          "titanKills": 64,
+          "abilityUsesPerRun": 245.796875,
+          "abilitiesUsedPerRun": 18.09375,
+          "beatsPerRun": 12.4375,
+          "beatsGatedShare": 0.878140703517588
+        },
+        "verdicts": {
+          "winRate": "above",
+          "villagesReachedEnd": "above",
+          "runLengthMean": "met",
+          "doorsAtFivePercent": "met",
+          "darkWins": "below",
+          "fullSeatShare": "met",
+          "godsSeen": "below",
+          "synergiesPerRun": "met",
+          "abilitiesUsedPerRun": "met"
+        },
+        "coverage": {
+          "gods": 64,
+          "abilities": 64,
+          "observedActions": 64,
+          "promises": 64,
+          "nationalShape": 64
+        },
+        "scope": {
+          "status": "review_required",
+          "campaignTargetMinimum": 64,
+          "godDiversityMinimum": 256,
+          "godDiversitySufficient": false,
+          "qualityQualified": false
+        }
+      }
+    }
+  },
+  "livelihood": {
+    "contract": "human-mortality-separation-2026-11-27",
+    "metrics": 33,
+    "validity": {
+      "sourcesStable": true,
+      "neutrality": [
+        {
+          "policy": "capable",
+          "seed": 27001,
+          "match": true,
+          "warnings": 0
+        },
+        {
+          "policy": "maker",
+          "seed": 27001,
+          "match": true,
+          "warnings": 0
+        },
+        {
+          "policy": "merchant",
+          "seed": 27001,
+          "match": true,
+          "warnings": 0
+        },
+        {
+          "policy": "caregiver",
+          "seed": 27001,
+          "match": true,
+          "warnings": 0
+        }
+      ]
+    },
+    "policies": {
+      "capable": {
+        "runs": 16,
+        "wins": 0,
+        "communityLost": 16,
+        "meanDays": 78.6875,
+        "humanDeathsMean": 2.6875,
+        "legacyAllDeathsMean": 57.75
+      },
+      "maker": {
+        "runs": 16,
+        "wins": 0,
+        "communityLost": 15,
+        "meanDays": 80,
+        "humanDeathsMean": 2,
+        "legacyAllDeathsMean": 52.625
+      },
+      "merchant": {
+        "runs": 16,
+        "wins": 0,
+        "communityLost": 16,
+        "meanDays": 86.8125,
+        "humanDeathsMean": 2.8125,
+        "legacyAllDeathsMean": 56.75
+      },
+      "caregiver": {
+        "runs": 16,
+        "wins": 0,
+        "communityLost": 13,
+        "meanDays": 84.75,
+        "humanDeathsMean": 2.4375,
+        "legacyAllDeathsMean": 52.0625
+      }
+    }
+  },
+  "sourceLimits": "Whole-game screen and independent campaign were completed before the final food-line wording and mortality-only observer revision. Exact measured identities are retained, never rewritten. Game rules/controllers were unchanged by those later presentation/measurement changes. The current33-metric livelihood panel and neutral receipt are fresh. Earlier two-arm comparison remains invalid due to real baseline runtime warnings."
+}

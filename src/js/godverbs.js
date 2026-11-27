@@ -899,12 +899,15 @@
       line(C, `You speak and every ally hears it at once. ${allies.length} act${allies.length === 1 ? 's' : ''} NOW, emboldened. Every foe hesitates. (Speak and Be Heard)`,
         `${C.name} speaks and every ally hears it at once. Every foe hesitates. (Speak and Be Heard)`);
       for (const v of allies) {
+        // Commanded turns can settle the fight before the next recipient.
+        if (Game.tbfight !== f || f.over) break;
         v.rallyBuff = Math.max(v.rallyBuff || 0, rr); v.rallied = Math.max(v.rallied || 0, rr);
         const hold = v.kind === 'player' ? Game.state.scholar : v;
         hold._nextStrikes = { mult: P.strikeMult || 1.5, n: 2, label: 'RALLY CRY', ...(v.kind === 'player' ? { _relayAlly: true } : {}) };
         if (!v.alive || v.fled) continue;
         if (v.kind === 'player') { Game.tbCommandPlayer(p, 'Speak and Be Heard'); continue; }
         try { v._gpCommanded = true; Game.tbVillagerTurn(v); } catch (e) { warn('rally turn', e); } finally { delete v._gpCommanded; }
+        if (Game.tbfight !== f || f.over) break;
         if (Game.tbEndCheck && Game.tbEndCheck()) break;
       }
       tele('god_verb', { god: 'voice_of_the_relay', verb: 'rally_cry', who: C.isP ? 'player' : C.vid, allies: allies.length });

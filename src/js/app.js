@@ -855,7 +855,7 @@
       <p class="small">The sky changed. Twelve strangers woke up in the ashes of the world — and something vast is watching. It calls this a show. You call it staying alive.</p>
       <p class="small">Food is everything: healing, stamina, power. Learn what's edible, teach the village, and turn surplus into strength.</p>
       <p class="small">You are not the hero — the <b>village</b> is. When your bearer falls, another picks up the mantle, carrying everything that was learned.</p>
-      <p class="small">Grow from a single fire to linked villages across the region, and earn a seat at the galactic table. Fourteen endings. One year.</p>
+      <p class="small">Grow from a single fire to linked villages across the region, and earn a seat at the galactic Table. Your choices decide how the run ends.</p>
       <button class="btn ghost" id="b-back">Back</button>`;
     document.getElementById('b-back').onclick = title;
   }
@@ -890,20 +890,18 @@
   // ---------- onboarding ----------
   let ob = {};
   function obColdOpen() {
-    screen.innerHTML = `${bar('scattering://wake', '...')}
-      <div style="margin:60px 0 30px;min-height:120px" id="ob-lines"></div>
-      <button class="btn ghost" id="b-c1">...</button>`;
     const lines = [
       'You wake up with dirt in your mouth and blood on your hands that isn\'t yours.',
       'The sky is the wrong color — not sunset-wrong, wound-wrong.',
       'That was yesterday. This is now.'
     ];
-    const el = document.getElementById('ob-lines');
-    let i = 0;
-    document.getElementById('b-c1').onclick = () => {
-      if (i < lines.length) { el.innerHTML += `<p class="term-line">${lines[i++]}</p>`; }
-      if (i >= lines.length) obHome();
-    };
+    screen.innerHTML = `${bar('scattering://wake', 'before')}
+      <section class="opening-story" aria-labelledby="opening-title">
+        <h1 class="title" id="opening-title">THE SKY CHANGED</h1>
+        <div id="ob-lines">${lines.map(line=>`<p>${esc(line)}</p>`).join('')}</div>
+        <button class="btn" id="b-c1">Choose your story</button>
+      </section>`;
+    document.getElementById('b-c1').onclick = obHome;
   }
   function obHome() {
     // WHERE ARE YOU FROM? Visual picker — tap a place. No typing.
@@ -979,13 +977,20 @@
       <p class="small">People from ${esc(ob.home)} are waking up in a clearing. One of them is you.</p>
       ${vs.map(v => {
         const lang = Game.langLabel(v.languages);
+        const story = String(v.backstory || '');
+        const sentences = story.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [];
+        const hook = (sentences[sentences.length-1] || '').trim();
         return `
-        <div class="card"><h3>${v.name}</h3>
-        <p>${v.formerOccupation}, ${v.age} · from ${v.homeRegion}</p>
-        <p class="small">🗣 ${lang}</p>
-        <p class="small">${v.backstory}</p>
-        <p class="small" style="opacity:.8">${v.personality.temperament}, ${v.personality.sharing} · ${v.systemAssessment}</p>
-        <button class="btn" data-v="${v.id}">I am ${v.name.split(' ')[0]}</button></div>`; }).join('')}`;
+        <article class="card opening-candidate"><h2>${esc(v.name)}</h2>
+        <p>${esc(v.formerOccupation)}, ${v.age}</p>
+        <p class="opening-traits">${esc(v.personality.temperament)} · ${esc(v.personality.sharing)}</p>
+        <p class="opening-hook">${esc(hook)}</p>
+        <button class="btn" data-v="${v.id}">I am ${esc(v.name.split(' ')[0])}</button>
+        <details><summary>Read ${esc(v.name.split(' ')[0])}'s story</summary>
+          <p class="small">From ${esc(v.homeRegion)} · ${esc(lang)}</p>
+          <p class="small">${esc(story)}</p>
+          <p class="small">${esc(v.systemAssessment)}</p>
+        </details></article>`; }).join('')}`;
     screen.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { ob.villager = b.dataset.v; obItems(); });
   }
   function obItems() {
@@ -1013,7 +1018,7 @@
       // carrying them, using them, and (for keepsakes) bonding until the
       // System can translate them. The old ⚙ baseEffect line is gone.
       const sub = `<p class="small">${showFlavor}</p>`;
-      return `<div class="card itempick${picked.has(i.id) ? ' sel' : ''}" data-i="${i.id}"><h3>${itemSpriteHtml(i)}${picked.has(i.id) ? '✓ ' : ''}${showName}</h3>${sub}</div>`;
+      return `<div class="card itempick${picked.has(i.id) ? ' sel' : ''}" data-i="${i.id}" role="button" tabindex="0" aria-pressed="${picked.has(i.id)}" aria-label="${esc(showName)}"><h3>${itemSpriteHtml(i)}${picked.has(i.id) ? '✓ ' : ''}${esc(showName)}</h3>${sub}</div>`;
     };
     const render = () => {
       screen.innerHTML = `${bar('scattering://pack', picked.size + '/5')}
@@ -1022,6 +1027,7 @@
       ${pool.map(card).join('')}
       <button class="btn" id="b-go" ${picked.size !== 5 ? 'disabled style="opacity:.4"' : ''}>${picked.size === 5 ? 'This is me. Begin.' : `Pick ${5 - picked.size} more`}</button>`;
       screen.querySelectorAll('.itempick').forEach(el => {
+        el.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); el.click(); } };
         el.onclick = () => {
           const id = el.dataset.i;
           if (picked.has(id)) picked.delete(id);
@@ -1077,6 +1083,7 @@
       <div class="card" style="margin-top:24px">
         <p style="font-size:17px;line-height:1.7">${lines.join('<br><br>')}</p>
         <p class="small" style="opacity:.8;margin-top:16px">What you know grows where you're from. It doesn't grow here.</p>
+        <p class="opening-next">Stay fed. Find drinking water. Bring supplies and what you learn back to the others.</p>
         <button class="btn" id="b-wake">Open your eyes</button>
       </div>`;
     document.getElementById('b-wake').onclick = () => {
@@ -17695,15 +17702,15 @@
 
   function panelHaven(st) {
     const v = Game.villageInfo();
+    const pantryMeasured = (Game.state.village.burnHistory || []).length > 0;
     const vs = Game.data.villagers;
     const roster = Game.villageRoster();
     const mains = roster.filter(r => r.isMain);
     const bg = roster.filter(r => !r.isMain);
-    const net = st.villageEat - st.villageGive;
     return `
       <div class="card"><h3>🏠 HAVEN — ${st.rosterCount} souls</h3>
       <p class="small"><i>${v.atmos}</i></p>
-      <p class="small">Pantry: ${Game.fmtKcal(st.pantryKcal)} (${st.pantryDays >= 999 ? 'holding steady — the village feeds itself' : st.pantryNetBurn ? `about ${Game.pluralize(st.pantryDays, 'day')} at a net draw of ${st.pantryNetBurn.toLocaleString()}/day (after what the village brings in)` : `about ${Game.pluralize(st.pantryDays, 'day')} at this burn`})${st.hungryDays ? ' · ⚠ HUNGRY day ' + st.hungryDays : ''}</p>
+      <p class="small">Pantry: ${Game.fmtKcal(st.pantryKcal)} (${!pantryMeasured ? `about ${Game.pluralize(st.pantryDays, 'day')} if everyone draws 2,000 kcal/day; no full day measured yet` : st.pantryDays >= 999 ? 'holding steady — measured food inflows cover the draw' : `about ${Game.pluralize(st.pantryDays, 'day')} at a net draw of ${st.pantryNetBurn.toLocaleString()}/day (7-day average, after inflows)`})${st.hungryDays ? ' · ⚠ HUNGRY day ' + st.hungryDays : ''}</p>
       <p class="small">💧 Water: ${st.waterClean}L clean / ${st.waterDirty}L dirty</p>
       ${(() => {
         // One entry: controls live in the Garden panel, never duplicated
@@ -18095,7 +18102,7 @@
           })()}`;
         } catch (e) { return ''; }
       })()}
-      <p class="small" style="opacity:.75">${st.rosterCount} mouths need ${st.villageEat.toLocaleString()}/day · the village brings in ${st.villageGive.toLocaleString()}${st.pantryNetBurn ? ` · pantry net draw ${st.pantryNetBurn.toLocaleString()}/day (7-day average)` : ` · shortfall ${net.toLocaleString()}/day`}</p>
+      <p class="small" style="opacity:.75">${pantryMeasured ? `Last day: villagers ate ${st.villageEat.toLocaleString()} kcal, including their own catches · brought ${st.villageGive.toLocaleString()} kcal into the pantry. Pantry duration uses the rolling net draw, including your meals.` : 'The first dawn will show actual village meals and production.'}</p>
       ${(() => {
         // WHO'S PULLING WEIGHT (Steve 2026-10-09): per-person actual vs expected.
         // Knowledge-gated like everything: you see effort bands, not numbers

@@ -1,0 +1,19 @@
+  ok: footstep soft peak >= 0.1
+  ok: footstep stone peak >= 0.1
+  ok: uiSelect peak raised (>= 0.1)
+  ok: Game.uiBlip defined with debounce
+  ok: document-level click capture on buttons
+  ok: title per-button wiring removed
+  ok: settings Done uses Game.uiBlip
+  ok: playFile exposed on Game.audio
+  ok: playFile routes via MediaElementSource to sfxBus
+  ok: playFile rejects when muted
+  ok: audioEvent uses playFile with synth fallback
+  ok: no silent swallow (old catch(function () {}) gone)
+  ok: duck() exposed on Game.audio
+  ok: horrorSting ducks
+  ok: About: no seven-days copy
+  ok: About: no unsupported year-long campaign promise
+  ok: About: no scattering:// URL
+
+17 passed, 0 failed

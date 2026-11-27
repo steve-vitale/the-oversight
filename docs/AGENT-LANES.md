@@ -2,8 +2,7 @@
 
 ## Integration review handoff (2026-11-27)
 
-Steve authorized reconciliation of both divergent histories (“Continue with all”). Candidate integration/muse-claude-20261127 preserves public b48b195db and Claude e92d5a1ca, selectively ports observer PRs122–124, rally PR125 and the resident-record repair, and preserves rejected experiments as off. Review [STATE-OF-UNION-2026-11-27.md](STATE-OF-UNION-2026-11-27.md) and dated evidence. Muse/Claude owner review is pending before master landing; no production push or release stamp is authorized by this handoff. The next work is campaign-loss investigation and a complete human journey, not another feature branch. Current whole-game screen: 45/64 wins, all 64 finish; a natural day-83 endless combat now ends in a day-99 win after sponsor IDs were made unique. Review the strategy gap and absent distinct league route alongside the old-policy losses.
-
+Steve authorized the integration and continued playability/evaluation work. Candidate work/playability-evals-20261127 descends from integration/muse-claude-20261127 and preserves both parent histories and reviewed PR ancestry. Current continuation: opening clarity, truthful food forecasts, command settlement fix, one bounded campaign runner and question-led33-metric evaluation routing. See [current report](STATE-OF-UNION-2026-11-27.md) and dated experience evidence. No production push or stamp; owner review and ship loop still own landing/publication. Review actual national shapes rather than assuming cooperative means no league. Human first-hour-to-ending and physical/installed upgrade gates remain open.
 
 ## Muse acknowledgement of Codex coordination handoff (2026-10-21)
 

@@ -675,6 +675,7 @@ function capstones(Game, ctx) {
 
 // ---------- A5 PEER BONDS ----------
 function peerBonds(Game, ctx) {
+  if (ctx.refCourtshipMode === 'peer') return;
   if (busy(Game) || !has(Game, 'proposeTrade') || !has(Game, 'knowsVillage') || !has(Game, 'linkWith')) return;
   const st = Game.state, d = day(Game);
   if (d < 20 || st.pendingCounter || st.pendingAccord || st.pendingNational || st.nationalLive || st.globalLive) return;
@@ -818,4 +819,4 @@ function ambitionSummary(ctx) {
   return out;
 }
 
-module.exports = { godIntent, draftForPath, workTheDeed, harvestFeed, deedUpkeep, deedFight, gateSnapshot, vetHunt, refusalReady, capstones, peerBonds, lateWar, enterContest, holdFull, ambitionSummary, choosePath, priorityFor, fullMissing, guard };
+module.exports = { godIntent, draftForPath, workTheDeed, harvestFeed, deedUpkeep, deedFight, gateSnapshot, vetHunt, refusalReady, capstones, peerBonds, courtAFire, lateWar, enterContest, holdFull, ambitionSummary, choosePath, priorityFor, fullMissing, guard };

@@ -29,14 +29,6 @@ const bump = (ctx, k, n) => { ctx[k] = (ctx[k] || 0) + (n || 1); };
 const guard = (ctx, name, fn) => { try { fn(); } catch (e) { (ctx.leagueErrors = ctx.leagueErrors || []).push(name + ': ' + String(e && e.message).slice(0, 120)); } };
 const knows = (Game, v) => !has(Game, 'knowsVillage') || Game.knowsVillage(v, has(Game, 'playerKnowerId') ? Game.playerKnowerId() : undefined);
 
-// No crowns: while reference's rules run, Haven never offers to head a
-// realm (proposeLink). Peer links stay open.
-function noCrown(Game, fn) {
-  const saved = Game.proposeLink;
-  if (typeof saved === 'function') Game.proposeLink = function (id, opts) { if (opts && opts.asSubordinate) return saved.apply(this, arguments); return null; };
-  try { return fn(); } finally { if (typeof saved === 'function') Game.proposeLink = saved; }
-}
-
 // L1 courtship: a neighbour that barely knows Haven gets food, weekly,
 // while the pantry can carry it. L2: a known neighbour is offered a
 // covenant until three stand, then a trade charter.
@@ -47,6 +39,8 @@ function court(Game, ctx) {
   const linked = (vid) => links.some(l => l.a === vid || l.b === vid || l.primary === vid || l.subordinate === vid);
   const cands = (Game.state.otherVillages || []).filter(v => v && v.id !== 'haven' && !v.extinct && knows(Game, v) && !linked(v.id));
   ctx._leagueCool = ctx._leagueCool || {};
+  bump(ctx, 'leagueCourtChecks');
+  if (!cands.length) { bump(ctx, 'leagueNoKnownUnlinkedNeighbor'); return; }
   for (const v of cands.sort((a, b) => (b.opinion || 0) - (a.opinion || 0))) {
     if ((ctx._leagueCool[v.id] || -99) + 7 > day(Game)) continue;
     if ((v.opinion || 0) < 10) {
@@ -56,11 +50,18 @@ function court(Game, ctx) {
     ctx._leagueCool[v.id] = day(Game);
     const kind = peers('covenant') < 3 ? 'covenant' : (peers('trade') < 3 ? 'trade' : null);
     if (!kind) return;
+    const before = new Set((Game.hierarchyState() || []).map(l => l.id));
     const r = kind === 'covenant' ? (has(Game, 'proposeCovenant') && Game.proposeCovenant(v.id)) : (has(Game, 'proposeTrade') && Game.proposeTrade(v.id));
     bump(ctx, kind === 'covenant' ? 'leagueCovenantAsks' : 'leagueTradeAsks');
-    if (r) bump(ctx, kind === 'covenant' ? 'leagueCovenantsFormed' : 'leagueTradesFormed');
+    // 'counter' is a negotiation, not a formed link. Read actual membership.
+    const formed = (Game.hierarchyState() || []).some(l => !before.has(l.id) && l.status === 'active' && l.kind === kind && (l.a === v.id || l.b === v.id));
+    if (formed) bump(ctx, kind === 'covenant' ? 'leagueCovenantsFormed' : 'leagueTradesFormed');
+    else bump(ctx, r === 'counter' ? 'leagueCounters' : 'leagueProposalRefusals');
     return;
   }
+  // The same paid, known-neighbor visit used by the reference controller.
+  // Gifts alone do not establish the courtship knowledge/opinion we need.
+  A.courtAFire(Game, ctx);
 }
 
 // L3: answer what a league asks. Mutual defense is answered with people
@@ -88,6 +89,7 @@ const referenceLeague = Object.assign({}, reference, {
   id: 'reference-league',
   desc: 'reference (every R rule + the ambition layer) on the league road: no realm, covenants and trade charters, mutual defense, the shared granary and the league national beats',
   setup(Game, ctx) {
+    ctx.refCourtshipMode = 'peer';
     // L4: the national beat. A league founds its pool (or, when Haven is
     // the stronger fire, swears the war-pact); a charter is signed.
     ctx.refNationalAnswer = (G, pn) => {
@@ -99,17 +101,14 @@ const referenceLeague = Object.assign({}, reference, {
   },
   diagnostics(ctx) {
     const d = reference.diagnostics(ctx);
-    return Object.assign({}, d, { profile: 'reference-league', mode: 'reference-league', league: leagueSummary(ctx) });
-  },
-  upkeep(Game, ctx) {
-    return noCrown(Game, () => reference.upkeep(Game, ctx));
+    return Object.assign({}, d, { profile: 'reference-league', mode: 'reference-league', league: leagueSummary(ctx), errors:[...(d.errors||[]),...(ctx.leagueErrors||[])].slice(0,40) });
   },
   daily(Game, ctx) {
-    noCrown(Game, () => reference.daily(Game, ctx));
+    reference.daily(Game, ctx);
     if (Game.over || inFight(Game)) return;
     guard(ctx, 'court', () => court(Game, ctx));
     guard(ctx, 'answerLeague', () => answerLeague(Game, ctx));
   },
 });
 
-module.exports = { referenceLeague, leagueSummary, court, answerLeague, noCrown, referenceSummary, ambitionSummary: A.ambitionSummary };
+module.exports = { referenceLeague, leagueSummary, court, answerLeague, referenceSummary, ambitionSummary: A.ambitionSummary };

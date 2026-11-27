@@ -1,0 +1,16 @@
+AssertionError [ERR_ASSERTION]: AssertionError [ERR_ASSERTION]: end-state collector must not mutate an initialized world
++ actual - expected
+
++ '3d5fbddbef1d5901c9a0920d765da86f3e0148c5d2f3f0b9d76281c5fbec2ccb'
+- 'dc5e566d8eb5490a7eecb36d26ec9fd9f28eaf6059ab1843c185a9a1081e4bf3'
+
+    at C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\oversight-audit\scripts\godpath\test-evaluation-tools.js:8:48
+
+
+1 !== 0
+
+    at C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\oversight-audit\scripts\godpath\test-evaluation-tools.js:41:160
+    at Array.map (<anonymous>)
+    at C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\oversight-audit\scripts\godpath\test-evaluation-tools.js:41:29
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+.FT

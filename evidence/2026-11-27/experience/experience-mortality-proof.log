@@ -1,0 +1,15 @@
+  ok   an invitation without a sitting does not count as table progress
+  ok   a prompt seat counts even when no waiting invitation was observed
+  ok   a run that neither waited nor sat counts zero
+  ok   a run that waited and sat counts once
+  ok   player deaths count only the player-flagged character
+  ok   village deaths count every recorded death
+  ok   human mortality excludes all five slain monsters
+  ok   unknown or missing mortality remains unknown
+  ok   known deathless and monster-only runs have no human mortality
+  ok   legacy monster-inclusive counts cannot penalize killing enemies
+  ok   a deathless run has zero village and player deaths
+  ok   a lone player death appears in both series (the documented overlap)
+  ok   missing death records read as zero, not a crash
+
+panel contract rulings: 13 passed, 0 failed, 0 todo (phase 0)

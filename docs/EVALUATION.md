@@ -1,0 +1,54 @@
+# Evaluating the player experience
+
+Start with `node scripts/evaluate.js list`. Use `plan <suite>` to inspect the exact question, policies, seeds, command and limits before `run <suite> --out <fresh-path>`. The executable index is [evaluation-suites.json](../scripts/evaluation-suites.json). It coordinates existing tools; it is not another Game harness.
+
+## What we are trying to produce
+
+Steve's recorded directions are the design reference: “Decisions, not chores”; “If you don't know, it doesn't show”; “It's about the village not the villager”; “Knowledge is the pity system”; and “The game should last 80-120 days on average.” See [Steve's answers](godpath/STEVE-ANSWERS.md), [directives](DIRECTIVES.md), [the coherence spine](COHERENCE-SPINE.md), and the November 15 survival record in [the lever register](SURVIVAL-LEVERS.md).
+
+The desired experience is a comprehensible survival decision leading to useful knowledge, equipment and a build; a village whose people matter and retain their own identities through succession; increasing pressure that offers difficult choices; and an earned, playable ending. A test count, cast count or win percentage cannot establish this experience by itself.
+
+## Choose the question, then the evidence
+
+| Question | Canonical tool | What to inspect before deciding |
+| --- | --- | --- |
+| Did we break a known contract? | `check.js --quick`, then full `check.js` | Actual failures and changed rules; a green suite establishes regression safety only. |
+| Can an informed strategy finish? | `campaign-screen` → `scorecard.js` | Every requested case, completed endings versus censored runs, village losses, run length, doors/builds and actual national shape. |
+| What did a Game intervention change? | `balance-screen` → `balance-panel.js` on BOTH roots | All current contract metrics (currently 33), uncertainty, missing coverage, warnings, same-controller identities and individual causes. |
+| Does a small effect persist? | `balance-holdout` after freezing the intervention | 64 distinct eligible matched holdouts per declared policy, plus named job/region cohorts. Never promote the screening seeds into holdouts. |
+| What did the bot attempt? | `feature-surface` → `coverage-surface.js` | Attempted calls, absent APIs and eligible opportunities. Truthy returns are not successes, and silence is not proof of dead content. |
+| Did observation change the world? | `observer-neutrality`, plus `test-evaluation-tools.js` | Actual on/off state, outcomes and RNG. Scorecard collection must not initialize state. This qualifies the apparatus, not the game. |
+| Can controls be used on a phone? | `phone-frame` actual browser recipe | Trusted touches, both heights, screenshots, costs, refusal, interrupted fight/Continue and loaded source bytes. |
+| Can a new person understand it? | [Player observation protocol](PLAYER-EXPERIENCE.md) | Their stated expectations, decisions, confusion and actual outcomes. An agent familiar with source code is a separate walkthrough. |
+| Can an installed player keep progress? | [Release checklist](RELEASE-CANDIDATE.md), OFFLINE/TIME-SETTLEMENT | Actual committed saves, install/update, stopped network, Continue and rollback. Emulation is separate from physical devices. |
+
+## Run and interpret
+
+```powershell
+node scripts/evaluate.js plan campaign-screen
+node scripts/evaluate.js run campaign-screen --out ../campaign-screen-<new>.json
+node scripts/evaluate.js run balance-screen --root <frozen-baseline> --out ../balance-before-<new>
+node scripts/evaluate.js run balance-screen --root <frozen-candidate> --out ../balance-after-<new>
+node scripts/balance-panel.js compare --before ../balance-before-<new>/panel.json.gz --after ../balance-after-<new>/panel.json.gz --out ../balance-comparison-<new>
+```
+
+The comparison's `review_required` is a result to investigate, not a broken command to suppress. It deliberately returns exit 2. More wins do not cancel a food, community, gear or coverage warning. Small screens identify causes and cases; they do not establish small effects. `campaign-holdout` is an independent description of one strategy, not a Game-only causal estimate. The 8-god breadth proposal belongs to 256 runs, not a 16-run screen.
+
+Contract revision `human-mortality-separation-2026-11-27` contains33 metrics. Ruling753's `villageDeaths` and per100-day counterpart retain their historical arithmetic over **all recorded deaths, including monsters**. Their labels now say so and they are neutral context: killing foes cannot be a mortality regression. New `humanDeaths` columns count only known `player:`/`villager:` death records, with unknown kinds, invalid counts or absent records staying null. They establish recorded human mortality, not residence or faction. Old31-metric studies remain unchanged and cannot be directly compared with this contract. Reobserve both roots under the same contract.
+
+The scorecard separates proposed targets from Steve's quoted run-length intent. It now targets accepted distinct ability actions rather than merely filling six slots. Acceptance still does not prove damage, useful control, healing or economic value. Synergies listed on a build are held coverage. Pair a natural opportunity with an observed effect and a targeted contrast before claiming usefulness.
+
+“Cooperative” contains lead realms, covenants and trade charters. Read `nationalShape` and real active links; never infer that a league was absent from `road='coop'`. The default reference, chaos, dark and league policies are informed strategies, not independent samples of ordinary human behavior. The livelihood profiles are mixed non-hunting strategies, not pacifists.
+
+## Keep evidence honest
+
+- Freeze Game, collector, controller, configuration and Node identities. A changed controller requires an explicitly named controller experiment on the same Game. Copy the same controller into both Game roots before a subsequent Game-only comparison.
+- Scorecard and coverage now share one bounded process runner: exactly one policy/seed per child, upfront validation, deterministic ordering, explicit requested/completed counts and retained timeout/corrupt-output failures. A timeout is missing evidence, never a loss, cap survivor or excluded difficult seed.
+- Balance panels retain their source-bound cache and on/off controls. They now reject unknown command options (`--par`, not `--jobs`) and bound cases. Reuse only verified cache identities; never rewrite old report identities.
+- Preserve nulls, unknown identities, absent offers, failed reads and unobserved opportunities. Endings, lost Table doors, engine losses, day-cap censoring and harness errors are distinct. A generic engine stop without an identified ending is not a completed campaign.
+- Keep raw failed pilots. Publish summaries, manifests, selected trajectories and actual browser receipts; keep bulk per-case caches outside the repository. Every conclusion needs a named next action, a tradeoff and a test that could disprove it.
+- Human/device entries have no automatic `run` implementation. The CLI refuses to manufacture clearance for them. There is no aggregate “quality score” and no automated lever adjustment.
+
+`sim-harness.js` remains the only Node Game loader. `sweep-compare.js` is its per-case driver; scorecard adds whole-game end facts, balance-panel adds the contracted observer, and coverage adds an API call census. `sim-audit.js`, historical sweep variants and experimental policy files are retained for reproducing named old studies, not as competing release gates. Use a relevant diagnostic only to answer a written question that the main report cannot answer.
+
+After changes, refresh the real neutral and phone proofs through their actual updaters, run quick/full, and follow the existing owner-review and ship-loop rules. Tool validity, campaign evidence, human playability and release safety must retain separate statuses.

@@ -2,8 +2,7 @@
 
 ## Current integration and next milestone (2026-11-27)
 
-Both development lines are reconciled in integration/muse-claude-20261127. See [the current state of the union](STATE-OF-UNION-2026-11-27.md). The older November 14 “unbuilt” inventory below is historical. New breadth stays frozen. Next: review the integration, investigate the campaign-loss cliff, complete an observed first-hour-to-ending journey, and qualify the installed release. The 16-seed capable/maker/merchant/caregiver screen has 0/64 candidate wins and village loss around 71–74 days; do not treat mechanics checks as a balanced-release clearance. Fresh fuller-controller screen: 45/64 wins, mean runs 98–110 days, with all 64 complete. A natural duplicate-sponsor endless fight is fixed. The league controller still takes the cooperative road. Explain the strategy gap; do not infer universal unwinnability or clear the earlier warnings.
-
+Muse/Claude histories remain reconciled; continuation lives on work/playability-evals-20261127. See [state of the union](STATE-OF-UNION-2026-11-27.md), [evaluation map](EVALUATION.md) and [player observation protocol](PLAYER-EXPERIENCE.md). The opening/pantry/commanded-turn repairs and a real day2/offline Continue walkthrough are implemented. Current informed-strategy screen50/64 wins; independent reference47/64,103.59-day mean; livelihood screen0/64 with60 community losses. These are distinct strategies, not human clearance. Cooperative roads include leagues; inspect actual shapes. Current measurement contract33 metrics separates human mortality from the neutral historical monster-inclusive series. New regions/gods/classes stay frozen. Next: owner review, unassisted human journey, targeted causes/effects and exact-release installed/physical qualification. Earlier inventories and numeric31/23 references below are historical.
 
 ## Current plan: scaffold to a winnable, fun, finished game (2026-11-14)
 

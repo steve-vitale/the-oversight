@@ -1,5 +1,8 @@
 # Balanced measurement on Muse's current game
 
+**Current routing (2026-11-27): [EVALUATION.md](EVALUATION.md), [PLAYER-EXPERIENCE.md](PLAYER-EXPERIENCE.md) and `scripts/evaluation-suites.json`.** The executable contract currently contains 33 metrics, including explicit luck unknowns. Retained all-23 references below describe those historical studies. Campaign scorecard targets are descriptive proposals with declared sample scopes; a 16-run screen cannot qualify the 256-run god-diversity target. Tool neutrality, regression safety, human comprehension and installed safety are separate evidence. Do not optimize an aggregate score or count API calls as useful effects.
+
+
 Current population-loss contract (2026-10-21): revision
 community-history-2026-10-21 separates a real engine ending from sustained
 community collapse (ten completed driver iterations with known zero NPCs).

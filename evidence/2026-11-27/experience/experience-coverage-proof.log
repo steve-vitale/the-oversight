@@ -1,0 +1,42 @@
+  ok   system ids are unique
+  ok   every system names at least one function and a group
+  ok   the systems Steve asked about are on the surface
+  ok   the tally is not an enumerable Game property (it can never be saved)
+  ok   instrumenting twice returns the same tally and does not double-wrap
+  ok   a policy call is counted and its return value passes through
+  ok   the same call outside a policy hook is not a use
+  ok   a harness-driver call is not a use
+  ok   a null return is a call but not a truthy one
+  ok   a structured refusal ({ok:false}) is a call but not a truthy one
+  ok   what the world does inside a verb (time passing) is not the policy using it
+  ok   time passing on its own is a carrier: its internals are not uses either
+  ok   a routed row counts the outer verb (forage), not the verb it calls inside
+  ok   a `when` filter keeps other kinds of the same function out
+  ok   one function splits into two systems by context (in a fight / outside one)
+  ok   sub-keys say which kind (three assignments, two kinds)
+  ok   `this` passes through the wrapper
+  ok   a throwing verb still throws, and the nesting count recovers
+  ok   functions on sub-objects are reached by dotted name
+  ok   a function this build does not have is reported absent, not silently zero
+  ok   a verb the harness also wraps is still counted once at top level
+  ok   calls made inside another harness-wrapped verb are internal
+  ok   no observer errors on the fixture
+  ok   withCoverage instruments in setup and still runs the policy's own setup
+  ok   control: without the hook there is no tally (null), not a tally of zeros
+  ok   control: a wrapper without the nesting rule miscounts the world as the player
+  ok   runs used and calls add up per system
+  ok   a run with no tally is unknown: it is not counted as a run that did not use the system
+  ok   a system no run touched is on the NEVER list; a touched one is not
+  ok   called but never truthy is its own list, not NEVER and not success
+  ok   a system whose functions are all missing from the build says so
+  ok   with no tallies at all nothing is declared NEVER
+  ok   the report labels unattempted calls with unknown opportunity, not dead content
+  ok   control: dropping a system from play adds it to NEVER
+  ok   both real runs finished
+  ok   the observed run ends in exactly the state of the unobserved run (bearer, food, health, pack, trust, verb counts, next random draw)
+  ok   the unobserved run carries no tally; the observed one does
+  ok   nothing is written into saved state
+  ok   a real capable run registers real use (several systems, including forage and assign)
+  ok   no observer errors on a real run
+
+coverage-surface: 40 passed, 0 failed, 0 todo (phase 0)

@@ -33,7 +33,10 @@ const b = S.summarize(varied);
 T.ok('8/16 is inside the win-rate band', b.metrics.wins === 8 && b.verdicts.winRate === 'met');
 T.ok('five doors each over 5% of wins are counted', b.metrics.doorsAtFivePercent === 5 && b.verdicts.doorsAtFivePercent === 'met');
 T.ok('the dark win and the full-seat share are read from wins only', b.metrics.darkWins === 1 && b.metrics.fullSeatShare === 0.25 && b.verdicts.fullSeatShare === 'met');
-T.ok('gods are distinct across all runs', b.metrics.godsSeen === 2 && b.verdicts.godsSeen === 'below');
+T.ok('distinct known gods are counted but missing observations do not become absent gods', b.metrics.godsSeen === 2 && b.verdicts.godsSeen === 'unknown');
+T.ok('an explicitly observed empty god list is different from an unobserved one', S.summarize([row({extra:{gods:[]}})]).verdicts.godsSeen === 'below');
+T.ok('missing promises remain unknown', S.summarize([row({})]).metrics.promisesKeptPerRun === null);
+T.ok('a generic engine stop without an ending is not a completed campaign', S.summarize([row({endReason:'over-other',gameDays:80})]).metrics.endedRuns===0);
 T.ok('bearer deaths count player entries only', b.metrics.bearerDeathsPerRun === 1);
 T.ok('villages lost are counted from the end reason', b.metrics.villagesLost === 3);
 

@@ -1,5 +1,7 @@
 # scripts/policies/ — the policy library (measurement 2026-10-11)
 
+Current suite membership is executable in `../evaluation-suites.json`; run `node scripts/evaluate.js list` from the repo root. See `docs/EVALUATION.md` for current interpretation. Reference/chaos/dark/league are informed whole-game strategies; capable/maker/merchant/caregiver are the fixed matched balance cohort. Other files are targeted diagnostics or historical reproductions, not additional independent “players” to pool into a single win percentage. League is a cooperative polity shape, measured through actual `nationalShape` and links. Its controller now selects peer proposals through policy context rather than disabling Game methods; counters require formed links, not a truthy counteroffer. Controller revisions require their own same-Game comparison.
+
 A policy is a named way of playing; a module may export several. Every lever is measured with
 **multiple policies on identical seeds** so results show strategy-dependence,
 not just one competent player's luck.

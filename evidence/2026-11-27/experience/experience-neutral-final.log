@@ -1,0 +1,39 @@
+{
+  "suite": "observer-neutrality",
+  "question": "Does the measurement apparatus leave the actual run unchanged?",
+  "tool": "scripts/balance-panel.js",
+  "kind": "apparatus_control",
+  "seeds": "7",
+  "policies": [
+    "capable",
+    "risk-aware",
+    "socialite",
+    "winseek",
+    "maker",
+    "merchant",
+    "caregiver"
+  ],
+  "days": 150,
+  "cannotEstablish": "Balance or campaign quality. Refresh the maintenance proof with the actual updater after collection.",
+  "automated": true,
+  "executable": "C:\\Program Files\\nodejs\\node.exe",
+  "args": [
+    "C:\\Users\\Steve\\Documents\\Codex\\2026-11-27\\get-a-state-of-the-union\\oversight-audit\\scripts\\balance-panel.js",
+    "--root",
+    "C:\\Users\\Steve\\Documents\\Codex\\2026-11-27\\get-a-state-of-the-union\\oversight-audit",
+    "--seeds",
+    "7",
+    "--policies",
+    "capable,risk-aware,socialite,winseek,maker,merchant,caregiver",
+    "--days",
+    "150",
+    "--par",
+    "8",
+    "--out",
+    "C:\\Users\\Steve\\Documents\\Codex\\2026-11-27\\get-a-state-of-the-union\\experience-neutral-final"
+  ],
+  "env": {},
+  "cwd": "C:\\Users\\Steve\\Documents\\Codex\\2026-11-27\\get-a-state-of-the-union\\oversight-audit"
+}
+..............
+Saved C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\experience-neutral-final; 7 cases, 0 cached jobs.

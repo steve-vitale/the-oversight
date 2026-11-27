@@ -34,7 +34,9 @@ Start every session by reading `docs/godpath/STEVE-ANSWERS.md` (outranks everyth
 ## Balanced simulation maintenance
 
 Read docs/MEASUREMENT-PLAN.md and docs/SIMULATING.md before balance work.
-Use all23 per-policy metrics; win movement in either direction prompts
+Start with docs/EVALUATION.md and `node scripts/evaluate.js list` for the
+current tool/question map. Use all current per-policy contract metrics
+(currently33; scripts/balance-metrics.json is authoritative); win movement in either direction prompts
 investigation. Use16 matched screening seeds and64 distinct holdout seeds
 for small balance effects. Changed Game/controller/harness or collector/
 contract inputs require a fresh real observer-neutral maintenance proof.

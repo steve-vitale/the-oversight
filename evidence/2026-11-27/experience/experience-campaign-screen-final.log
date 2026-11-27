@@ -1,0 +1,121 @@
+{
+  "suite": "campaign-screen",
+  "question": "Can whole-game strategies finish, and what endings, costs and roads actually occur?",
+  "tool": "scripts/scorecard.js",
+  "kind": "descriptive_screen",
+  "seeds": "27001-27016",
+  "policies": [
+    "reference",
+    "reference-chaos",
+    "reference-dark",
+    "reference-league"
+  ],
+  "days": 150,
+  "cannotEstablish": "A novice can discover these strategies; intended policy labels occurred; small balance effects; fun.",
+  "automated": true,
+  "executable": "C:\\Program Files\\nodejs\\node.exe",
+  "args": [
+    "C:\\Users\\Steve\\Documents\\Codex\\2026-11-27\\get-a-state-of-the-union\\oversight-audit\\scripts\\scorecard.js"
+  ],
+  "env": {
+    "SEEDS": "27001-27016",
+    "POLICIES": "reference,reference-chaos,reference-dark,reference-league",
+    "DAYS": "150",
+    "JOBS": "8",
+    "OUT": "C:\\Users\\Steve\\Documents\\Codex\\2026-11-27\\get-a-state-of-the-union\\experience-campaign-screen-final.json",
+    "CASE_TIMEOUT_SECONDS": "600"
+  },
+  "cwd": "C:\\Users\\Steve\\Documents\\Codex\\2026-11-27\\get-a-state-of-the-union\\oversight-audit"
+}
+scorecard: reference,reference-chaos,reference-dark,reference-league x 16 seeds x 150 days, 8 processes
+................................................................
+
+=== scorecard: reference, 16 runs ===
+DESCRIPTIVE screen; no automated fun/release verdict. Targets are reference-strategy proposals except the quoted 80–120-day intent; other controllers are context.
+won 15/16, villages lost 0, sat and lost the door 0, median day 99, bearer deaths per run 1.94, wave 5 reached 16
+doors {"feared":6,"beloved":3,"witness":4,"indispensable":1,"relay":1}  branches {"light":15}  seats {"full":10,"lesser":5}
+gods ["apex_predator","living_garden","shepherd_of_the_dead","unkillable","voice_of_the_relay"]
+promises kept 12.81 / broken 11.31 per run, worn keepsake level (mean) 2.76
+village: reached the end 15/16, lost 0 (0%; mean loss day unknown), survived to the day cap 0
+run length (16 ended runs): mean 103, median 99, p10 65, p90 126
+  CONTEXT first bearer alive at day 60: 6% (retired as a target 2026-11-15: bearer death is "a sad slap on the wrist")
+  ABOVE   runs won: 94% (target 35%–60%)
+  ABOVE   villages reaching the end (working proposal): 94% (target 35%–60%)
+  MET     mean run length in days, runs ended in a win or loss: 103 (target 80–120)
+  MET     doors each taking 5% or more of wins: 5 (target ≥ 5)
+  BELOW   dark wins: 0 (target ≥ 1)
+  MET     wins from the full seat: 67% (target ≥ 15%)
+  BELOW   distinct gods ascended: 5 (target ≥ 8) [breadth target requires 256 runs]
+  MET     active synergies per run (mean): 10.31 (target ≥ 2)
+  MET     distinct ability actions accepted per run (mean; usefulness separate): 16.38 (target ≥ 6)
+  CONTEXT roads {"coop":16}, wins by road {"coop":15}; rank reached {"national":5,"regional":2,"global":9}; regional by {"bond":16} (median day 33), national by {"realm":14,"unknown":2} (median day 64); titans slain 14
+  CONTEXT played, not held: ability uses per run 243.13, distinct abilities used 16.38 (held 6); choice beats per run 12.06, build-reading picks 85%
+  COVERAGE {"gods":16,"abilities":16,"observedActions":16,"promises":16,"nationalShape":16}; actual national shapes {"lead":14,"unknown":2}. Calls/accepted actions do not prove effects, value or human discoverability.
+
+=== scorecard: reference-chaos, 16 runs ===
+DESCRIPTIVE screen; no automated fun/release verdict. Targets are reference-strategy proposals except the quoted 80–120-day intent; other controllers are context.
+won 12/16, villages lost 0, sat and lost the door 3, median day 125, bearer deaths per run 2.44, wave 5 reached 16
+doors {"storm":10,"feared":2}  branches {"light":12}  seats {"lesser":9,"full":3}
+gods ["all_seeing","apex_predator","living_garden","voice_of_the_relay"]
+promises kept 14.5 / broken 10.56 per run, worn keepsake level (mean) 2.85
+village: reached the end 15/16, lost 0 (0%; mean loss day unknown), survived to the day cap 0
+run length (16 ended runs): mean 112.5, median 125, p10 82, p90 125
+  CONTEXT first bearer alive at day 60: 31% (retired as a target 2026-11-15: bearer death is "a sad slap on the wrist")
+  ABOVE   runs won: 75% (target 35%–60%)
+  ABOVE   villages reaching the end (working proposal): 94% (target 35%–60%)
+  MET     mean run length in days, runs ended in a win or loss: 112.5 (target 80–120)
+  BELOW   doors each taking 5% or more of wins: 2 (target ≥ 5)
+  BELOW   dark wins: 0 (target ≥ 1)
+  MET     wins from the full seat: 25% (target ≥ 15%)
+  BELOW   distinct gods ascended: 4 (target ≥ 8) [breadth target requires 256 runs]
+  MET     active synergies per run (mean): 11.06 (target ≥ 2)
+  MET     distinct ability actions accepted per run (mean; usefulness separate): 18.13 (target ≥ 6)
+  CONTEXT roads {"chaos":16}, wins by road {"chaos":12}; rank reached {"regional":13,"national":2,"global":1}; regional by {"chaos":15,"bond":1} (median day 30), national by {"unknown":12,"chaos":4} (median day 63); titans slain 14
+  CONTEXT played, not held: ability uses per run 286.06, distinct abilities used 18.13 (held 6.38); choice beats per run 13.38, build-reading picks 90%
+  COVERAGE {"gods":16,"abilities":16,"observedActions":16,"promises":16,"nationalShape":16}; actual national shapes {"unknown":16}. Calls/accepted actions do not prove effects, value or human discoverability.
+
+=== scorecard: reference-dark, 16 runs ===
+DESCRIPTIVE screen; no automated fun/release verdict. Targets are reference-strategy proposals except the quoted 80–120-day intent; other controllers are context.
+won 12/16, villages lost 0, sat and lost the door 4, median day 117, bearer deaths per run 3.19, wave 5 reached 16
+doors {"beloved":6,"witness":2,"defiant":1,"indispensable":1,"feared":2}  branches {"dark":2,"light":10}  seats {"full":10,"lesser":2}
+gods ["apex_predator","shepherd_of_the_dead","unkillable"]
+promises kept 13.75 / broken 11.19 per run, worn keepsake level (mean) 2.94
+village: reached the end 16/16, lost 0 (0%; mean loss day unknown), survived to the day cap 0
+run length (16 ended runs): mean 113.5, median 117, p10 79, p90 126
+  CONTEXT first bearer alive at day 60: 25% (retired as a target 2026-11-15: bearer death is "a sad slap on the wrist")
+  ABOVE   runs won: 75% (target 35%–60%)
+  ABOVE   villages reaching the end (working proposal): 100% (target 35%–60%)
+  MET     mean run length in days, runs ended in a win or loss: 113.5 (target 80–120)
+  MET     doors each taking 5% or more of wins: 5 (target ≥ 5)
+  MET     dark wins: 2 (target ≥ 1)
+  MET     wins from the full seat: 83% (target ≥ 15%)
+  BELOW   distinct gods ascended: 3 (target ≥ 8) [breadth target requires 256 runs]
+  MET     active synergies per run (mean): 11 (target ≥ 2)
+  MET     distinct ability actions accepted per run (mean; usefulness separate): 18.56 (target ≥ 6)
+  CONTEXT roads {"coop":16}, wins by road {"coop":12}; rank reached {"global":11,"national":3,"regional":2}; regional by {"bond":16} (median day 31), national by {"realm":14,"unknown":2} (median day 64); titans slain 21
+  CONTEXT played, not held: ability uses per run 302.13, distinct abilities used 18.56 (held 6.19); choice beats per run 13.19, build-reading picks 86%
+  COVERAGE {"gods":16,"abilities":16,"observedActions":16,"promises":16,"nationalShape":16}; actual national shapes {"lead":14,"unknown":2}. Calls/accepted actions do not prove effects, value or human discoverability.
+
+=== scorecard: reference-league, 16 runs ===
+DESCRIPTIVE screen; no automated fun/release verdict. Targets are reference-strategy proposals except the quoted 80–120-day intent; other controllers are context.
+won 11/16, villages lost 0, sat and lost the door 5, median day 125, bearer deaths per run 3.56, wave 5 reached 16
+doors {"beloved":2,"feared":5,"witness":2,"indispensable":2}  branches {"light":11}  seats {"lesser":8,"full":3}
+gods ["apex_predator","living_garden","one_person_army","unkillable","voice_of_the_relay"]
+promises kept 14.88 / broken 9.5 per run, worn keepsake level (mean) 3
+village: reached the end 16/16, lost 0 (0%; mean loss day unknown), survived to the day cap 0
+run length (16 ended runs): mean 111.88, median 125, p10 81, p90 126
+  CONTEXT first bearer alive at day 60: 13% (retired as a target 2026-11-15: bearer death is "a sad slap on the wrist")
+  ABOVE   runs won: 69% (target 35%–60%)
+  ABOVE   villages reaching the end (working proposal): 100% (target 35%–60%)
+  MET     mean run length in days, runs ended in a win or loss: 111.88 (target 80–120)
+  BELOW   doors each taking 5% or more of wins: 4 (target ≥ 5)
+  BELOW   dark wins: 0 (target ≥ 1)
+  MET     wins from the full seat: 27% (target ≥ 15%)
+  BELOW   distinct gods ascended: 5 (target ≥ 8) [breadth target requires 256 runs]
+  MET     active synergies per run (mean): 10.94 (target ≥ 2)
+  MET     distinct ability actions accepted per run (mean; usefulness separate): 18.19 (target ≥ 6)
+  CONTEXT roads {"coop":16}, wins by road {"coop":11}; rank reached {"regional":12,"national":2,"global":2}; regional by {"bond":16} (median day 33), national by {"unknown":12,"realm":4} (median day 62); titans slain 18
+  CONTEXT played, not held: ability uses per run 260.5, distinct abilities used 18.19 (held 6.25); choice beats per run 13.19, build-reading picks 88%
+  COVERAGE {"gods":16,"abilities":16,"observedActions":16,"promises":16,"nationalShape":16}; actual national shapes {"unknown":11,"lead":3,"covenant":2}. Calls/accepted actions do not prove effects, value or human discoverability.
+
+wrote C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\experience-campaign-screen-final.json

@@ -1401,6 +1401,8 @@
       say(C, `You say one word. Everyone hears "NOW." (The Crowd Moves: ${allies.length} extra turn${allies.length === 1 ? '' : 's'}.)`,
         `${C.name} says one word. Everyone hears "NOW." (The Crowd Moves: ${allies.length} extra turn${allies.length === 1 ? '' : 's'}.)`);
       for (const v of allies) {
+        // An earlier commanded ally may have settled (and cleared) this fight.
+        if (Game.tbfight !== f || f.over) return true;
         if (!v.alive || v.fled) continue;
         if (v.kind === 'player') {
           Game.tbCommandPlayer(C.p, ab.name || 'The Crowd Moves');
@@ -1408,6 +1410,7 @@
           continue;
         }
         try { v._gpCommanded = true; Game.tbVillagerTurn(v); } catch (e) { warn('command turn', e); } finally { delete v._gpCommanded; }
+        if (Game.tbfight !== f || f.over) return true;
         if (lvlC(C, ab.id) >= 2 && v.alive) { v.hp = Math.min(v.maxHp, v.hp + 5); Game.tbSyncHumanHealth(v); }
         if (Game.tbEndCheck && Game.tbEndCheck()) return true;
       }

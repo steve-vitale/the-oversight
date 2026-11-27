@@ -67,7 +67,7 @@ check('horrorSting ducks', /function horrorSting\(\)[\s\S]{0,600}duckMusic\(\);/
 
 // 5. About rewritten
 check('About: no seven-days copy', !/seven days/.test(app));
-check('About: year-long saga', /Fourteen endings\. One year\./.test(app));
+check('About: no unsupported year-long campaign promise', !/Fourteen endings\. One year\./.test(app));
 check('About: no scattering:// URL', !/scattering:\/\/about/.test(app));
 
 console.log(`\n${pass} passed, ${fail} failed${process.env.PRISTINE ? ' (PRISTINE — expect failures)' : ''}`);

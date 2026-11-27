@@ -1,0 +1,29 @@
+check.js: 1165 scripts, 8 parallel
+..................................................................................................................................................................................................................F.............................................................................................F............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+
+  FAIL scripts/godpath/test-measurement-cache-flags.js (exit 1, 61.0s)
+      FAIL both actual CLI configurations complete valid neutral panels
+        ok   two flags create four independent observer-on/off cache entries
+        ok   cache identities retain each actual SIMOPT value
+        ok   repeating the same setting reuses its two verified cases
+      
+      measurement cache flag isolation: 3 passed, 1 failed, 0 todo (phase 0)
+      failing: both actual CLI configurations complete valid neutral panels
+
+  FAIL scripts/test-audio-mix-20261013.js (exit 1, 0.2s)
+        ok: playFile exposed on Game.audio
+        ok: playFile routes via MediaElementSource to sfxBus
+        ok: playFile rejects when muted
+        ok: audioEvent uses playFile with synth fallback
+        ok: no silent swallow (old catch(function () {}) gone)
+        ok: duck() exposed on Game.audio
+        ok: horrorSting ducks
+        ok: About: no seven-days copy
+        FAIL: About: year-long saga
+        ok: About: no scattering:// URL
+      
+      16 passed, 1 failed
+
+  slowest: scripts/test-wincensus-20261014.js 137s, scripts/test-predation-instrument-20261014.js 119s, scripts/godpath/test-living-garden-deed-attainment.js 106s
+
+check.js: 1163 passed, 2 failed in 478s

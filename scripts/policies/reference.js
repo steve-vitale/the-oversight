@@ -1579,7 +1579,7 @@ function fullerLife(Game, ctx) {
   if (!atHaven(Game)) return;
   const ovs = (Game.state.otherVillages || []).filter(o => o && !o.extinct && (!has(Game, 'knowsVillage') || Game.knowsVillage(o)));
   // R53
-  if (has(Game, 'proposeAlliance') && pantry >= 9000 && everyDays(Game, ctx, 'ally', 7)) {
+  if (ctx.refCourtshipMode !== 'peer' && has(Game, 'proposeAlliance') && pantry >= 9000 && everyDays(Game, ctx, 'ally', 7)) {
     const cand = ovs.find(o => (o.opinion || 0) >= 10 && !(has(Game, 'linkWith') && Game.linkWith(o.id)) && !(has(Game, 'isAllied') && Game.isAllied('haven', o.id)) && !(has(Game, 'villageWarlike') && Game.villageWarlike(o)));
     if (cand) { Game.proposeAlliance(cand.id); bump(ctx, 'refAlliancesProposed'); }
   }

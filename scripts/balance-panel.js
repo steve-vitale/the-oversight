@@ -111,8 +111,13 @@ function communityLossCoverage(row,engineLost,unknownPopulation=false){
 function deathMetrics(deaths) {
   const entries = Object.entries(deaths || {});
   const finite = v => Number.isFinite(v) ? v : 0;
+  // Keep ruling753's historical all-death series intact. It includes slain
+  // monsters, so it cannot establish village mortality or a bad outcome.
+  // A missing/invalid/unknown-kind record cannot establish human mortality.
+  const known = deaths && typeof deaths === 'object' && !Array.isArray(deaths) && entries.every(([k,v]) => /^(player|villager|monster):/.test(k) && Number.isSafeInteger(v) && v >= 0);
   return { playerDeaths: entries.filter(([k]) => k.startsWith('player:')).reduce((n, [, v]) => n + finite(v), 0),
-    villageDeaths: entries.reduce((n, [, v]) => n + finite(v), 0) };
+    villageDeaths: entries.reduce((n, [, v]) => n + finite(v), 0),
+    humanDeaths: known ? entries.filter(([k]) => /^(player|villager):/.test(k)).reduce((n,[,v])=>n+v,0) : null };
 }
 function tableSitting(row) { return row && row.entered ? 1 : 0; }
 function install(G) {
@@ -276,7 +281,7 @@ function install(G) {
   };
   function finish(row) {
     sample(); delete census.sample;
-    const sampled = [...days.values()], food = [...intake.values()], { playerDeaths, villageDeaths } = deathMetrics(row.deaths);
+    const sampled = [...days.values()], food = [...intake.values()], { playerDeaths, villageDeaths, humanDeaths } = deathMetrics(row.deaths);
     const ratio = (n, d) => d > 0 ? n / d : null;
     const distress = (field, threshold) => { const known = sampled.filter(d => Number.isFinite(d[field])); return ratio(known.filter(d => d[field] < threshold).length, known.length); };
     const good = census.grants.filter(g => g.who === 'player' && g.gear && g.tier >= 3);
@@ -305,6 +310,7 @@ function install(G) {
       metrics: { won: row.won, entered: row.entered, table: tableSitting(row), national: row.national,
         survival30: survival(30), survival60: survival(60), playerDeaths, playerDeaths100Days: ratio(playerDeaths * 100, row.gameDays),
         villageDeaths, villageDeaths100Days: ratio(villageDeaths * 100, row.gameDays),
+        humanDeaths, humanDeaths100Days: humanDeaths == null ? null : ratio(humanDeaths * 100, row.gameDays),
         communityLost: community.lost,
         livingNpcs: sampled.some(d => d.unknownRosterPeople) ? null : score.mean(sampled.map(d => d.livingNpcs)),
         lowFood: distress('kcal', 500), lowWater: distress('hydration', 25), lowHealth: distress('health', 25),
@@ -365,6 +371,8 @@ async function child() {
   process.stdout.write('@@BALANCE@@' + JSON.stringify({ row, stateHashVersion: 2, stateHash, warnings, ...(observed || {}) }) + '\n');
 }
 async function run() {
+  const caseTimeoutSeconds=Number(arg('case-timeout',600));
+  if(!Number.isFinite(caseTimeoutSeconds)||caseTimeoutSeconds<=0)throw Error('--case-timeout must be positive seconds');
   const root = path.resolve(arg('root', path.join(__dirname, '..'))), out = arg('out', null);
   if (!out) throw new Error('--out <panel-directory> required');
   const flagNames = 'BEAM_FATIGUE BELONG_V3 CAMPAIGN_LASTDAY CAPABLE_AID_CALL CAPABLE_BEAM_FLEE CAPABLE_BEAM_RESIST_MIN CAPABLE_CONTEST_LETHAL CAPABLE_DEER_FLEE CAPABLE_DRAW_DECIDE CAPABLE_GREEDY CAPABLE_GREEDY_LASTDAY CAPABLE_GREEDY_MAXTIER CAPABLE_GREEDY_RECKLESS CAPABLE_HAVEN_FLEE CAPABLE_HUNT CAPABLE_OFF CAPABLE_READ_STAKES CAPABLE_TREAT_LOCKJAW COMPETENT_AID COMPETENT_CLEAN_CATCH COMPETENT_COOK_HAUL COMPETENT_CRAFT_ARMOR COMPETENT_DETECTIVE COMPETENT_DIRECTIONAL_FLEE COMPETENT_DPS_RACE COMPETENT_FEAST COMPETENT_FIGHT_ASSESS COMPETENT_KEEP_KNIFE COMPETENT_KITCHEN COMPETENT_ROUTE_AROUND COMPETENT_SEEK_FIGHTS COMPETENT_SURPLUS_FEAST COMPETENT_TALK COMPETENT_TALK_SKILLS COMPETENT_TRADE_RESERVE COMPETENT_TRAPLINE_SET COMPETENT_TRAUMA_RELIEF COMPETENT_TREAT_SICK COMPETENT_W2DISENGAGE COURTKILL EAT_FRAC FEASTSCALE_R13 FIFTHLINK FOCUSGROUP_CLOSE FOODLEVER_R5 FORCE_OCC FOURTHLINK GORGEDRIVE HIDE_R15 KILLROAD_COURT LOOT_ALL MEATSEEK_TEST MECHANIC POINTER_GATED SELFEED_DEBUG TALETELL_OFF TELEMETRY_FULL TRADE_POOL_GROWTH WAVE_EXTRA_CAP WHIFFGUARD WINSEEK_R8'.split(' ');
@@ -393,10 +401,11 @@ async function run() {
       const result = await new Promise((resolve, reject) => {
         const args = [__filename, '--child', '--root', root, '--policy', job.policy, '--seed', String(job.seed), '--observe', job.observe, '--days', String(options.days), '--origin', options.origin, ...(options.region ? ['--region', options.region] : [])];
         if (options.occupation != null) args.push('--occupation', options.occupation);
-        const p = cp.spawn(process.execPath, args, { cwd: root, env: process.env }); let stdout = '', stderr = '';
+        const p = cp.spawn(process.execPath, args, { cwd: root, env: process.env }); let stdout = '', stderr = '',timedOut=false;
+        const timer=setTimeout(()=>{timedOut=true;p.kill('SIGKILL')},caseTimeoutSeconds*1000);
         p.stdout.setEncoding('utf8'); p.stderr.setEncoding('utf8');
-        p.stdout.on('data', x => { stdout += x; }); p.stderr.on('data', x => { stderr += x; }); p.on('error', reject);
-        p.on('close', code => { try { if (code) throw new Error(stderr || stdout.slice(-2000)); resolve(JSON.parse(stdout.split('@@BALANCE@@').pop())); } catch (e) { reject(e); } });
+        p.stdout.on('data', x => { stdout += x; }); p.stderr.on('data', x => { stderr=(stderr+x).slice(-10000); }); p.on('error',e=>{clearTimeout(timer);reject(e)});
+        p.on('close', code => { clearTimeout(timer);try { if (timedOut)throw Error(`Case timeout (${caseTimeoutSeconds}s): ${job.policy}/${job.seed}, observe=${job.observe}; this is missing evidence, not a game loss. ${stderr}`);if (code) throw new Error(stderr || stdout.slice(-2000)); resolve(JSON.parse(stdout.split('@@BALANCE@@').pop())); } catch (e) { reject(e); } });
       }).catch(e => { fs.writeFileSync(file + '.error.json', JSON.stringify({ key, identity, error: e.message }) + '\n'); throw e; });
       const value = { key, identity, result, resultDigest: digest(JSON.stringify(result)) }, tmp = file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(value) + '\n'); fs.renameSync(tmp, file); results.push(value); process.stdout.write('.');
     }
@@ -412,11 +421,13 @@ async function run() {
   const sourcesStable = JSON.stringify(sources) === JSON.stringify(manifest(root)) && observerDigest === observerHash() && contractDigest === observerIdentity(observerRoot).contractDigest;
   const panel = { schemaVersion: 1, flagCoverage:{discovered:require('./lib/simulation-flags').discover(root,sources,flagNames),rule:'Legacy flags retain explicit null defaults; additional source-declared flags enter cache inputs when set. Discovery names remain source-bound metadata, not a changed simulation setting.'}, sourceHeadStart, sourceHeadEnd: head(), sourceDigest, observerDigest, contractDigest, registrationDigest: registrationDigest(root, options.policies), sources, options, validity: { sourcesStable, neutrality }, reused, rows };
   if (options.occupation != null) { panel.exclusions = exclusions; panel.validity.selection = proofs.filter(p => p.kind === 'selection'); }
+  panel.execution={caseTimeoutSeconds,parallel};
   fs.writeFileSync(path.join(out, 'panel.json.gz'), zlib.gzipSync(JSON.stringify(panel) + '\n'));
   console.log(`\nSaved ${out}; ${rows.length} cases, ${reused} cached jobs.`);
   if (!sourcesStable || proofs.some(p => !p.match || p.warnings) || cohorts.validate(panel).length || rows.some(r => r.warnings.length || r.observerErrors.length || r.gear.errors.length)) throw new Error('Invalid panel; inspect retained results: ' + cohorts.validate(panel).join('; '));
 }
 async function main() {
+  validateArguments(process.argv.slice(2));
   if (process.argv.includes('--child')) return child();
   if (process.argv[2] === 'compare') {
     if (!arg('before', null) || !arg('after', null) || !arg('out', null)) throw new Error('compare --before <panel.json.gz> --after <panel.json.gz> --out <prefix>');
@@ -436,5 +447,16 @@ function sourceHead(root) {
   if (!fs.existsSync(path.join(root, '.git'))) return null;
   return cp.execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 }
-module.exports = { install, manifest, sourceHead, intakeSnapshot, observerIdentity, observerFiles, communityLossCoverage, deathMetrics, tableSitting, registrationNormalizedSource, registrationDigest };
+function validateArguments(argv){
+  const values=new Set(['root','out','seeds','n','policies','days','region','origin','occupation','proof-seeds','par','case-timeout','before','after','intervention-flags','policy','seed','observe']);
+  const seen=new Set();
+  for(let i=0;i<argv.length;i++){
+    const token=argv[i];if(i===0&&token==='compare')continue;
+    if(token==='--child'){if(seen.has(token))throw Error('Duplicate '+token);seen.add(token);continue;}
+    if(!token.startsWith('--')||!values.has(token.slice(2)))throw Error('Unknown panel option '+token+(token==='--jobs'?'; use --par for process parallelism':''));
+    if(seen.has(token)||i+1>=argv.length||argv[i+1].startsWith('--'))throw Error('Duplicate or missing value for '+token);
+    seen.add(token);i++;
+  }
+}
+module.exports = { install, manifest, sourceHead, intakeSnapshot, observerIdentity, observerFiles, communityLossCoverage, deathMetrics, tableSitting, registrationNormalizedSource, registrationDigest,validateArguments };
 if (require.main === module) main().catch(e => { console.error(e.stack); process.exitCode = 1; });

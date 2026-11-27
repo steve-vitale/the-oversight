@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "principle": "A completed command establishes only its named claim. No aggregate quality score or automatic balance tuning.",
+  "suites": {
+    "safety": {
+      "question": "Do current contracts and regression checks still hold?",
+      "tool": "scripts/check.js",
+      "args": ["--quick"],
+      "kind": "regression",
+      "cannotEstablish": "Fun, human understanding, campaign balance, physical phones or installed-save safety."
+    },
+    "campaign-screen": {
+      "question": "Can whole-game strategies finish, and what endings, costs and roads actually occur?",
+      "tool": "scripts/scorecard.js",
+      "kind": "descriptive_screen",
+      "seeds": "27001-27016",
+      "policies": ["reference", "reference-chaos", "reference-dark", "reference-league"],
+      "days": 150,
+      "cannotEstablish": "A novice can discover these strategies; intended policy labels occurred; small balance effects; fun."
+    },
+    "campaign-holdout": {
+      "question": "Does the declared reference strategy retain its campaign outcomes on independent seeds?",
+      "tool": "scripts/scorecard.js",
+      "kind": "independent_description",
+      "seeds": "28001-28064",
+      "policies": ["reference"],
+      "days": 150,
+      "cannotEstablish": "A causal balance change without a same-method baseline; breadth over 256 runs; human usability."
+    },
+    "balance-screen": {
+      "question": "What changes across all contracted outcomes for four declared livelihood strategies?",
+      "tool": "scripts/balance-panel.js",
+      "kind": "matched_screen_arm",
+      "seeds": "27001-27016",
+      "policies": ["capable", "maker", "merchant", "caregiver"],
+      "days": 150,
+      "requires": "Run both frozen Game roots with identical current observer/controller inputs, then compare all contract metrics.",
+      "cannotEstablish": "Pacifist viability, small-effect confirmation, or a causal result from a single arm."
+    },
+    "balance-holdout": {
+      "question": "Does a preregistered small-effect comparison survive independent matched seeds?",
+      "tool": "scripts/balance-panel.js",
+      "kind": "matched_confirmation_arm",
+      "seeds": "28001-28064",
+      "policies": ["capable", "maker", "merchant", "caregiver"],
+      "days": 150,
+      "requires": "Freeze the intervention and both roots before running; use only after the screen and retain every warning.",
+      "cannotEstablish": "Broad viability outside the named job/region cohorts, or human experience."
+    },
+    "observer-neutrality": {
+      "question": "Does the measurement apparatus leave the actual run unchanged?",
+      "tool": "scripts/balance-panel.js",
+      "kind": "apparatus_control",
+      "seeds": "7",
+      "policies": ["capable", "risk-aware", "socialite", "winseek", "maker", "merchant", "caregiver"],
+      "days": 150,
+      "cannotEstablish": "Balance or campaign quality. Refresh the maintenance proof with the actual updater after collection."
+    },
+    "feature-surface": {
+      "question": "Which player-facing APIs did these controllers attempt, and which need opportunity/effect investigation?",
+      "tool": "scripts/coverage-surface.js",
+      "kind": "call_census",
+      "seeds": "27001-27016",
+      "policies": ["reference", "reference-league"],
+      "days": 150,
+      "cannotEstablish": "Success from truthiness; useful effects from call counts; a dead feature without eligible opportunities."
+    },
+    "phone-frame": {
+      "question": "Do source-bound trusted-touch controls fit and work at both required phone heights?",
+      "kind": "browser_recipe",
+      "recipe": "evidence/2026-10-18/phone-frame-replay-r1.js",
+      "requires": "Actual Chromium touch replay at 390x736 and 390x844, screenshots, loaded-response identities and the real proof updater.",
+      "cannotEstablish": "Natural acquisition, a complete human campaign, physical devices or installed lifecycle."
+    },
+    "human-journey": {
+      "question": "Can a player understand and complete the real journey without an agent supplying hidden answers?",
+      "kind": "human_observation",
+      "protocol": "docs/PLAYER-EXPERIENCE.md",
+      "cannotEstablish": "Human findings from a bot or an agent familiar with source code. Record agent walkthroughs separately."
+    },
+    "installed-lifecycle": {
+      "question": "Do exact release bytes preserve committed progress through installation, update, offline Continue and rollback?",
+      "kind": "device_observation",
+      "protocol": "docs/RELEASE-CANDIDATE.md",
+      "cannotEstablish": "Clearance from a worker-disabled preview or emulated phone frame."
+    }
+  }
+}

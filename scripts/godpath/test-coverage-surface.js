@@ -161,7 +161,7 @@ const asPolicy = (ctx, fn) => { const prev = ctx._verbOrigin; ctx._verbOrigin = 
   const none = Cov.summarize([null, null]);
   T.ok('with no tallies at all nothing is declared NEVER', none.known === 0 && none.never.length === 0);
   const text = Cov.render('p', sum);
-  T.ok('the report prints the NEVER list and the unknown run', /NEVER \(\d+\):/.test(text) && text.includes('books') && text.includes('+1 with no tally'));
+  T.ok('the report labels unattempted calls with unknown opportunity, not dead content', text.includes('NOT ATTEMPTED') && text.includes('opportunity unknown') && text.includes('books') && text.includes('+1 with no tally'));
   // Control: a regression that stops using a system moves it onto NEVER.
   const before = Cov.summarize([run({ hunt: { calls: 1, truthy: 1 } })]).never, after = Cov.summarize([run({})]).never;
   T.ok('control: dropping a system from play adds it to NEVER', before.indexOf('hunt') < 0 && after.indexOf('hunt') >= 0);
