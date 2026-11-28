@@ -1095,24 +1095,24 @@
   function questOverlay(cb) {
     const q = Game.getQuest();
     if (!q) { cb(); return; }
-    let i = 0;
-    const render = () => {
-      screen.innerHTML = `${bar('scattering://village', 'mara')}
-        <div class="card" style="margin-top:40px">
-          <h3>${q.from}</h3>
-          <p style="font-size:17px;line-height:1.6">"${q.lines[i]}"</p>
-          <button class="btn" id="b-qnext">${i < q.lines.length - 1 ? '...' : 'Understood.'}</button>
-        </div>`;
-      // The waker's lines are SPOKEN dialogue — voice them like every other
-      // NPC line (Steve 2026-10-12: the waker was silent). Fire-and-forget:
-      // mute/unlock/foreign gates live inside convoSpeakLine.
-      try { if (typeof Game.convoSpeakLine === 'function') Game.convoSpeakLine(q.giver, q.lines[i], {}); } catch (e) {}
-      document.getElementById('b-qnext').onclick = () => {
-        i++;
-        if (i < q.lines.length) render(); else cb();
-      };
+    // The original three beats introduce the person and the practical ask.
+    // Later variations remain optional; reaching play is one decision.
+    const opening = q.lines.slice(0, 3), more = q.lines.slice(3);
+    const paragraphs = lines => lines.map(line => `<p style="line-height:1.6">${esc(line)}</p>`).join('');
+    screen.innerHTML = `${bar('scattering://village', esc(q.from))}
+      <div class="card" style="margin-top:16px">
+        <h3>${esc(q.from)}</h3>
+        ${paragraphs(opening)}
+        ${more.length ? `<details class="small"><summary>Listen a little longer</summary>${paragraphs(more)}</details>` : ''}
+        <button class="btn" id="b-qnext">Join the others</button>
+      </div>`;
+    // Keep the normal language/mute/unlock gates and the actual waker's voice.
+    try { if (typeof Game.convoSpeakLine === 'function') Game.convoSpeakLine(q.giver, opening.join(' '), {}); }
+    catch (e) { console.warn('[app] wake speech', e); }
+    document.getElementById('b-qnext').onclick = event => {
+      event.currentTarget.disabled = true;
+      cb();
     };
-    render();
   }
 
   // cellPopup: click any space, see your options.
@@ -1476,7 +1476,8 @@
     } catch (e) {}
     return `<div class="contextbar"><span class="ctx-label">nearby:</span>` +
       items.map((it, i) => {
-        const arrow = dirArrow(it.cx, it.cy);
+        // Talk is a nearby-person picker, not an action on this scanned cell.
+        const arrow = it.label === 'Talk' ? '…' : dirArrow(it.cx, it.cy);
         const desc = abilityDescs[it.label];
         return `<button class="ctx-btn" data-ctx="${i}"${desc ? ` title="${esc(desc)}"` : ''}>${esc(it.label)} ${arrow}${it.label === 'Talk' && wantTalk ? '<span class="dot"></span>' : ''}${desc ? `<span class="ctx-desc"> — ${esc(desc)}</span>` : ''}</button>`;
       }).join('') +
@@ -15489,6 +15490,7 @@
   function packActionFeedback(fn, fallback) {
     const before = (Game.log || []).slice(), last = before[before.length - 1];
     const state=Game.state, eatenBefore=state.village.harvestIntakeTotals?.records || 0;
+    const actor=state.scholar, dayBefore=actor.day, ticksBefore=actor.dayTicks;
     const giver=Game.villagerId,giftsBefore=(state.village.gives||{})[giver]||0;
     Game.feedbackMark();
     const result = fn(), log = Game.log || [];
@@ -15510,6 +15512,15 @@
     // that handled flag into a success claim.
     const from = last == null ? 0 : log.indexOf(last) + 1;
     const lines = log.slice(from).slice(-4).map(String);
+    // Teaching and ambient reactions can displace the action's own clock
+    // narration. Keep the actual settled price visible, even within one part.
+    if(Game.state===state&&state.scholar===actor){
+      const elapsed=(actor.day-dayBefore)*Game.TIME.TICKS_PER_DAY+actor.dayTicks-ticksBefore;
+      if(Number.isFinite(elapsed)&&elapsed>0){
+        const percent=Math.round(elapsed/Game.TIME.TICKS_PER_DAY*100);
+        lines.unshift(`Time spent: ${percent ? percent+'%' : 'less than 1%'} of a day.`);
+      }
+    }
     if(saveNote)lines.push(saveNote);
     if (lines.length) return lines.join('\n');
     if (result?.ok === true) return fallback || null;
@@ -15548,6 +15559,7 @@
     const bodyHtml = `
         ${(() => { const w = Game.state.scholar.water || []; if (!w.length) return ''; const clean = w.filter(b => b.quality === 'clean').length; const risky = w.filter(b => b.quality === 'risky').length; const hasFilter = (Game.state.scholar.tools || []).some(t => t.recipeId === 'water_filter' && (t.uses || 0) > 0); return `<p class="small" style="margin:8px 0;padding:8px;background:#1a2a3a;border-radius:6px"><b>\uD83D\uDCA7 Water:</b> ${clean}L clean${risky ? `, ${risky}L risky` : ''} (${w.length}kg)${risky && hasFilter ? ` <button class="btn ghost sm" data-filterwater="1">Filter ${risky}L</button>` : ''} <button class="btn ghost sm" data-drinkwater="1" title="Drink 1L from your bottles (clean first). 1 tick.">Drink</button> <button class="btn ghost sm" data-pourwater="1" title="Pour out 1L, risky first. Water is heavy.">Pour out 1L</button></p>`; })()}
         <h3 style="margin:12px 0 6px">🎒 Carried <span style="opacity:.8;font-weight:normal;font-size:13px">(${Game.pluralize(inv.length, 'item')})</span></h3>
+        ${inv.some(i => i.lump) ? '<p class="small">Careful testing takes up to an eighth of a day. Rushing is faster and risks more sickness. Animal signs are hints, not proof.</p>' : ''}
         ${inv.length ? inv.map((i, idx) => {
           // FOOD REALITY: per-item processing buttons + state markers.
           let foodBtns = '';
@@ -15567,10 +15579,10 @@
             // always honest): unknown lumps can be tested from the pack, not
             // just at camp. Sorting stays camp-only (flat surface, good light).
             if (i.lump) {
-              foodBtns += ` <button class="btn ghost sm" data-test="${idx}">Test cautiously</button>`;
+              foodBtns += ` <button class="btn ghost sm" data-test="${idx}" title="Small tastes and waits, up to an eighth of a day. May make you ill; learns whether it is food.">Test cautiously</button>`;
               foodBtns += ` <button class="btn ghost sm" data-experiment="${idx}" title="Nibble it: learn how filling it is and whether your body objects — without naming it. 8 ticks.">Nibble</button>`;
-              foodBtns += ` <button class="btn ghost sm" data-rush="${idx}">Rush it</button>`;
-              foodBtns += ` <button class="btn ghost sm" data-watch="${idx}">Watch the fauna</button>`;
+              foodBtns += ` <button class="btn ghost sm" data-rush="${idx}" title="Skip the waits: 16 ticks, with much greater risk of sickness.">Rush it</button>`;
+              foodBtns += ` <button class="btn ghost sm" data-watch="${idx}" title="Watch for 16 ticks. An animal's reaction is a hint, not proof that you can eat it.">Watch the fauna</button>`;
             }
             // UNKNOWN MONSTER MEAT (Steve 2026-10-05): if you don't know it's safe,
             // you can test it — cautiously (honest risk) or not. This is how you learn.
@@ -18154,7 +18166,7 @@
         return `<p class="small" style="margin-top:4px"><b>Who's pulling weight</b> <span style="opacity:.8">(today vs their own capacity)</span><br>` +
           rows.map(r => `${band(r)} ${esc(r.name)}`).join(' · ') + '</p>';
       })()}
-      <p class="small">Haven survives when: ${Game.journalName()} 10 (${st.codexCount}) · Pantry ${Game.fmtKcal(8000)}+ (${Game.fmtKcal(st.pantryKcal)})</p>
+      <p class="small">Food in the shared pantry supports the village. Bring back supplies and what you learn; the ${esc(Game.journalName())} keeps that knowledge when the mantle passes.</p>
       <p class="small" style="opacity:.8">Tap a person in the grid to talk. They\'re living their lives.</p>
       ${mains.map(p => {
         const h = (Game.state.village.health && Game.state.village.health[p.id] !== undefined) ? Game.state.village.health[p.id] : 100;

@@ -1,0 +1,13 @@
+# Worth-playing delivery — checkpoint 1, goal active
+
+Steve asked for a game worth playing and a substantive account of the experience. This checkpoint repairs concrete early-play problems found in an unprepared touch-control expedition. It does **not** satisfy the complete-campaign goal.
+
+The arrival now introduces the actual waker and reaches play with one Join control, retaining later dialogue as optional reading. Generic Talk no longer claims a direction it cannot honor. Place no longer presents obsolete journal/pantry thresholds as survival conditions. The Pack explains cautious testing's time/risk tradeoff and reports its actual settled time before ambient chatter. An adult-only Haven atmosphere line replaces an inappropriate child reference. No numeric survival, food yield, ability or controller tuning was made.
+
+[The working account](WORKING.md) records the character, choices, costs, payoffs, failures and unfinished questions. Four compressed captures retain the actual live/committed-save identities, visible text and touch traces. Snapshot0003 has unequal live/committed hashes before reload; do not claim immediate persistence for that trip. Snapshot0004 records an actually committed dawn3. Run A is source-informed agent play with declared mid-run UI interventions, not novice or human enjoyment evidence. The separate fresh-start recheck is only entry coverage.
+
+The next confirmed issue is Ella's blackberry errand: Dante has the requested berries, but no person-facing exchange exists; another forage silently completes it remotely and its promised item is absent. Preserve this failed path. Repair the real exchange and continue the expedition before making a playability claim.
+
+Validation:426 quick scripts pass in82s;1,167 full scripts pass in306s with the required per-process Git usr/bin PATH and Git bash ComSpec. Failed unqualified environment runs are retained. The actual neutral updater accepted the7-policy on/off panel with no warnings. Both source-bound unedited16-stage phone receipts were accepted, covering205 required boot/recipe inputs. Entry and settled Pack screenshots were inspected, along with prepared conversation/combat phone frames. Those checks establish narrow behavior and regression safety. They do not establish a good campaign, a human playtest, physical-device behavior or installed-update safety.
+
+This is a local review branch checkpoint. Muse/Claude history remains preserved. Owner review, master landing and publication remain separate; no deployment or service-worker release stamp was made. Owned journey tabs and preview remain open for continued goal work.

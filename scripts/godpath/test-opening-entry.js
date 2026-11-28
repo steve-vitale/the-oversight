@@ -1,0 +1,18 @@
+'use strict';
+const K=require('./lib'),T=K.reporter('opening-entry'),source=K.readSrc('src/js/app.js');
+const chunk=source.slice(source.indexOf('  function questOverlay(cb)'),source.indexOf('  // cellPopup:'));
+if(!chunk.includes('function questOverlay'))throw Error('Actual arrival renderer missing');
+const q={from:'Ella <friend>',giver:'ella',lines:['Wake up.','I am Ella.','Bring three handfuls for the pot.','Water by the door.','We will talk later.','Take care.']};
+const screen={innerHTML:''},next={},spoken=[];let exits=0,gets=0;
+const G={getQuest(){gets++;return q;},convoSpeakLine(...args){spoken.push(args);}};
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const render=new Function('Game','screen','document','esc','bar',chunk+';return questOverlay;')(G,screen,{getElementById:id=>id==='b-qnext'?next:null},esc,(a,b)=>a+' '+b);
+render(()=>exits++);
+T.ok('arrival renders the actual introduced person, safely escaped',screen.innerHTML.includes('Ella &lt;friend&gt;')&&!screen.innerHTML.includes("'mara'"));
+T.ok('the practical ask stays visible before optional continuation',screen.innerHTML.indexOf('Bring three handfuls')<screen.innerHTML.indexOf('<details'));
+T.ok('every later speech line is preserved in optional detail',q.lines.slice(3).every(l=>screen.innerHTML.includes(l))&&screen.innerHTML.includes('Listen a little longer'));
+T.ok('one entry control reaches play without paging the speech',screen.innerHTML.match(/<button/g)?.length===1&&screen.innerHTML.includes('Join the others')&&exits===0&&gets===1);
+T.ok('the actual waker voices the visible introduction once',spoken.length===1&&spoken[0][0]==='ella'&&spoken[0][1]===q.lines.slice(0,3).join(' '));
+next.onclick({currentTarget:next});T.ok('entry disables the tapped control and invokes the normal continuation',next.disabled&&exits===1);
+G.getQuest=()=>null;render(()=>exits++);T.ok('returning players do not get another introduction',exits===2);
+T.done();

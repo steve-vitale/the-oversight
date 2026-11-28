@@ -9147,7 +9147,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const atmos = [
         'The fire is lit. Someone is mending something. It smells like smoke and rain.',
         'Morning in Haven. Twelve people, one fire, no plan beyond today.',
-        'The clearing is quiet. A child is stacking stones. It feels like a beginning.',
+        'The clearing is quiet. Someone is stacking stones beside the fire. It feels like a beginning.',
       ];
       return {
         name: v.name, pop: 12, pantryKcal: Math.round(this.pantryKcalLive(v)),

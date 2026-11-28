@@ -1,0 +1,6 @@
+### Result
+"Haven\n☀️\n🌙\nday 2 · midday\n1▤\n2▤\n🏠\n🏠\n🏠\n🔥\n🏠\n🏠\n🏠\n⛺\n🍇\n🌱\nDante\n🍇\n🌿\n↖\n↑\n↗\n←\n■\n→\n↙\n↓\n↘\nForage ←\nExamine ←\nForage ↙\nActions (4 more)…\nHome — the lodge fire, the hall, your people. The walk back is done.\n❤ 100\n🍽 2190/2400 kcal\n💧 95% · 2L clean\n🎒 5.7/22kg\n🎒 Pack\n🧬 You\nPlace\nMessages\nMenu"
+### Ran Playwright code
+```js
+await (async(page)=>{const p=page.context().browser().contexts().flatMap(c=>c.pages()).find(p=>p.url().includes('journey=first'));await p.getByRole('button',{name:'🏠 Walk home',exact:true}).tap();await p.waitForTimeout(1500);return await p.locator('body').innerText();})(page);
+```

@@ -1,0 +1,6 @@
+### Result
+{"body":"scattering://wake\nclearing\nWHICH ONE IS YOU?\n\nPeople from Chicago, Illinois are waking up in a clearing. One of them is you.\n\nCarolina Daniels\n\nmason, 22\n\nearnest · hoarder\n\nCarolina keeps coming back to one thing: keep the dog fed — the rest will follow.\n\nI am Carolina\nRead Carolina's story\nHannah Su\n\nVeterinarian, 29\n\nintense · stingy\n\nThese days Hannah wants to find somebody who remembers Peoria the way Hannah does.\n\nI am Hannah\nRead Hannah's story\nIngrid Boyd\n\nradio DJ, 40\n\nwithdrawn · stingy\n\nThese days Ingrid wants to learn what the System actually wants.\n\nI am Ingrid\nRead Ingrid's story\nDante Bernstein\n\nBaker, 26\n\nmischievous · stingy\n\nThese days Dante wants to learn Hank's recipe the way Hank actually made it.\n\nI am Dante\nRead Dante's story","buttons":["I am Carolina","I am Hannah","I am Ingrid","I am Dante"]}
+### Ran Playwright code
+```js
+await (async(page)=>{const p=page.context().browser().contexts().flatMap(c=>c.pages()).find(p=>p.url().includes('journey=first'));await p.getByRole('button',{name:'🇺🇸 Chicago, Illinois',exact:true}).tap();return {body:await p.locator('body').innerText(),buttons:await p.getByRole('button').allTextContents()};})(page);
+```

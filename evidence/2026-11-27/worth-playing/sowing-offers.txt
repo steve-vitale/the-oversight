@@ -1,0 +1,6 @@
+### Result
+"Haven\n☀️\n🌙\nday 2 · midday\n1▤\n2▤\n🏠\n🏠\n🏠\n🔥\n🏠\n🏠\n🏠\n⛺\n🍇\n🌱\nDante\n🍇\n🌿\nGarden\n✕\n\n1/2 prepared beds · 1 empty\n\nSow seeds\nNew bed · 120 kcal\nSow Muscadine Grapes\n2 of 7 units · 365 days to first harvest · 45 days between later harvests\nSow Jerusalem Artichoke\n2 of 2 units · 90 days to first harvest · replant after harvest\nSow Blackberry\n2 of 6 units · 180 days to first harvest · 45 days between later harvests\nSow Chickweed\n2 of 5 units · 30 days to first harvest · 28 days between later harvests\nCaretaker: none\nCrop details and costs\n↖\n↑\n↗\n←\n■\n→\n↙\n↓\n↘\nForage ←\nExamine ←\nForage ↙\nActions (4 more)…\nYou break ground behind the hall — bed 1 of 2, turned and ready. Sow seed to start a crop.\n❤ 100\n🍽 2070/2400 kcal\n💧 95% · 2L clean\n🎒 5.7/22kg\n🎒 Pack\n🧬 You\nPlace\nMessages\nMenu"
+### Ran Playwright code
+```js
+await (async(page)=>{const p=page.context().browser().contexts().flatMap(c=>c.pages()).find(p=>p.url().includes('journey=first'));await p.getByRole('button',{name:'Sow seeds',exact:true}).tap();return await p.locator('body').innerText();})(page);
+```
