@@ -1,6 +1,6 @@
 // test-dmgpin-b.js — proof test, arm sim-dmgpin-b (finding #2605/#2619:
 // DAMAGE carried with the pin — a pinned quad strikes as one unit).
-// The pin gate (test-pinquaddoor-b.js 35/35) is the base gate; this test
+// The pin gate (test-pinquaddoor-b.js) is the base gate; this test
 // proves the DMGPIN lever on the pinned base.
 //
 // WHAT IT PROVES (observable effect, not just assertions):
@@ -27,6 +27,7 @@
 const path = require('path');
 const fs = require('fs');
 const { spawnSync } = require('child_process');
+const childProof = require('./lib/child-proof');
 const REPO = path.join(__dirname, '..');
 const { loadGame, setupGame } = require(path.join(REPO, 'scripts', 'sim-harness'));
 
@@ -70,8 +71,8 @@ const ffSrc = fs.readFileSync(path.join(REPO, 'src', 'js', 'fieldFights.js'), 'u
   // self-contained proof of the base it stands on.
   const r = spawnSync(process.execPath, [path.join(REPO, 'scripts', 'test-pinquaddoor-b.js')],
     { cwd: REPO, env: process.env, encoding: 'utf8', timeout: 600000 });
-  check('§0 pin gate re-runs green (test-pinquaddoor-b.js 35/35)',
-    r.status === 0 && /35 passed, 0 failed/.test(r.stdout || ''), (r.stdout || '').split('\n').slice(-2).join(' / '));
+  check('§0 pin gate completes with passing nonempty result (test-pinquaddoor-b.js)',
+    childProof(r, 'test-pinquaddoor-b'), (r.stdout || '').split('\n').slice(-2).join(' / '));
 })();
 
 // ================= STAGING HELPERS (same as test-pinquaddoor-b.js) =================

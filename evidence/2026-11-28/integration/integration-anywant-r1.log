@@ -1,0 +1,31 @@
+  ok enough full-comm villagers to stage
+  ok helper exists
+  ok helper true for bearer-ended forage run (asked state)
+  ok ending ready at Haven for the bearer-ended run (panel shape)
+  ok grief sitting opens
+  [probe] grief-want menu: 7 choices, cancelIdx=0
+  [probe] grief-want ids: dlg:favor_cancel,dlg:react,recap,goon,dlg:subject,leave,silence
+  ok menu is a real non-favor menu (favor menu did not fire)
+  ok urgent cancel IS offered on a non-favor want (the fix)
+  ok urgent cancel is FIRST on page 1 (r280 rank applies)
+  ok helper false for a healthy live run
+  ok healthy control sitting opens
+  [probe] healthy grief-want ids: dlg:help,dlg:cant,dlg:subject,leave,silence
+  ok healthy run gets NO injected cancel on a non-favor want
+  ok ending NOT ready away from Haven (ready gate)
+  ok away sitting opens
+  [probe] away grief-want ids: dlg:react,dlg:subject,leave,silence
+  ok bearer-ended run away from Haven gets NO injected cancel
+  ok end sitting opens
+  [probe] end-sitting ids: dlg:favor_cancel,dlg:help,dlg:cant,recap,goon,dlg:subject,leave,silence
+  [probe] end-sitting active=true menuPages=1 urgent=true ready={"ready":true,"action":"forage_end","reason":"This outing belonged to A, who is gone. Their share is lost with them. Unload what you carry and close the books."}
+  ok cancel offered in the end sitting
+  ok pressing the injected cancel ends the run (returned)
+  ok helper true for bearer-ended water run
+  ok water ending ready at Haven
+  ok water sitting opens
+  [probe] water grief-want ids: dlg:favor_cancel,dlg:react,recap,goon,dlg:subject,leave,silence
+  ok water cancel IS offered on a non-favor want
+  ok water cancel is FIRST on page 1
+
+=== RESULT: 22 pass ===

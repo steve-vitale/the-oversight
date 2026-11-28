@@ -1,0 +1,145 @@
+PASS shared production module loads through index
+PASS production app installs shared renderer before dispatch assignment
+PASS sporefallShimmer: actual installed hook schedules bounded sound
+PASS sporefallShimmer: sound reaches supplied effects mixer
+PASS sporefallShimmer: mixer and envelope have nonzero gain
+PASS sporefallShimmer: deterministic noise has finite nonzero samples
+PASS sporefallShimmer: explicit stop cancels once
+PASS sporefallShimmer: completed voice disconnects graph
+PASS sporefallShimmer: muted mixer schedules no nodes
+PASS sporefallBreath: actual installed hook schedules bounded sound
+PASS sporefallBreath: sound reaches supplied effects mixer
+PASS sporefallBreath: mixer and envelope have nonzero gain
+PASS sporefallBreath: deterministic noise has finite nonzero samples
+PASS sporefallBreath: explicit stop cancels once
+PASS sporefallBreath: completed voice disconnects graph
+PASS sporefallBreath: muted mixer schedules no nodes
+PASS rutKingBellow: actual installed hook schedules bounded sound
+PASS rutKingBellow: sound reaches supplied effects mixer
+PASS rutKingBellow: mixer and envelope have nonzero gain
+PASS rutKingBellow: deterministic noise has finite nonzero samples
+PASS rutKingBellow: explicit stop cancels once
+PASS rutKingBellow: completed voice disconnects graph
+PASS rutKingBellow: muted mixer schedules no nodes
+PASS rutKingCharge: actual installed hook schedules bounded sound
+PASS rutKingCharge: sound reaches supplied effects mixer
+PASS rutKingCharge: mixer and envelope have nonzero gain
+PASS rutKingCharge: deterministic noise has finite nonzero samples
+PASS rutKingCharge: explicit stop cancels once
+PASS rutKingCharge: completed voice disconnects graph
+PASS rutKingCharge: muted mixer schedules no nodes
+PASS wireCrackle: actual installed hook schedules bounded sound
+PASS wireCrackle: sound reaches supplied effects mixer
+PASS wireCrackle: mixer and envelope have nonzero gain
+PASS wireCrackle: deterministic noise has finite nonzero samples
+PASS wireCrackle: explicit stop cancels once
+PASS wireCrackle: completed voice disconnects graph
+PASS wireCrackle: muted mixer schedules no nodes
+PASS anacondaCoil: actual installed hook schedules bounded sound
+PASS anacondaCoil: sound reaches supplied effects mixer
+PASS anacondaCoil: mixer and envelope have nonzero gain
+PASS anacondaCoil: deterministic noise has finite nonzero samples
+PASS anacondaCoil: explicit stop cancels once
+PASS anacondaCoil: completed voice disconnects graph
+PASS anacondaCoil: muted mixer schedules no nodes
+PASS dustboarGrunt: actual installed hook schedules bounded sound
+PASS dustboarGrunt: sound reaches supplied effects mixer
+PASS dustboarGrunt: mixer and envelope have nonzero gain
+PASS dustboarGrunt: deterministic noise has finite nonzero samples
+PASS dustboarGrunt: explicit stop cancels once
+PASS dustboarGrunt: completed voice disconnects graph
+PASS dustboarGrunt: muted mixer schedules no nodes
+PASS sunbackHiss: actual installed hook schedules bounded sound
+PASS sunbackHiss: sound reaches supplied effects mixer
+PASS sunbackHiss: mixer and envelope have nonzero gain
+PASS sunbackHiss: deterministic noise has finite nonzero samples
+PASS sunbackHiss: explicit stop cancels once
+PASS sunbackHiss: completed voice disconnects graph
+PASS sunbackHiss: muted mixer schedules no nodes
+PASS tigerBreath: actual installed hook schedules bounded sound
+PASS tigerBreath: sound reaches supplied effects mixer
+PASS tigerBreath: mixer and envelope have nonzero gain
+PASS tigerBreath: deterministic noise has finite nonzero samples
+PASS tigerBreath: explicit stop cancels once
+PASS tigerBreath: completed voice disconnects graph
+PASS tigerBreath: muted mixer schedules no nodes
+PASS crocJaw: actual installed hook schedules bounded sound
+PASS crocJaw: sound reaches supplied effects mixer
+PASS crocJaw: mixer and envelope have nonzero gain
+PASS crocJaw: deterministic noise has finite nonzero samples
+PASS crocJaw: explicit stop cancels once
+PASS crocJaw: completed voice disconnects graph
+PASS crocJaw: muted mixer schedules no nodes
+PASS mountainTigerGrowl: actual installed hook schedules bounded sound
+PASS mountainTigerGrowl: sound reaches supplied effects mixer
+PASS mountainTigerGrowl: mixer and envelope have nonzero gain
+PASS mountainTigerGrowl: deterministic noise has finite nonzero samples
+PASS mountainTigerGrowl: explicit stop cancels once
+PASS mountainTigerGrowl: completed voice disconnects graph
+PASS mountainTigerGrowl: muted mixer schedules no nodes
+PASS tanukiDrum: actual installed hook schedules bounded sound
+PASS tanukiDrum: sound reaches supplied effects mixer
+PASS tanukiDrum: mixer and envelope have nonzero gain
+PASS tanukiDrum: deterministic noise has finite nonzero samples
+PASS tanukiDrum: explicit stop cancels once
+PASS tanukiDrum: completed voice disconnects graph
+PASS tanukiDrum: muted mixer schedules no nodes
+PASS all authored voices have distinct deterministic noise
+PASS unknown or unavailable voice does not allocate audio
+PASS murkcap: actual encounter starts
+PASS murkcap: actual combat start respects configured notice or silence
+PASS murkcap: actual turn driver emits configured declaration
+PASS murkcap: game and Lab share registered callable voices
+PASS rut_king: actual encounter starts
+PASS rut_king: actual combat start respects configured notice or silence
+PASS rut_king: actual turn driver emits configured declaration
+PASS rut_king: game and Lab share registered callable voices
+PASS living_wire: actual encounter starts
+PASS living_wire: actual combat start respects configured notice or silence
+PASS living_wire: actual turn driver emits configured declaration
+PASS living_wire: game and Lab share registered callable voices
+PASS anaconda_empress: actual encounter starts
+PASS anaconda_empress: actual combat start respects configured notice or silence
+PASS anaconda_empress: actual turn driver emits configured declaration
+PASS anaconda_empress: game and Lab share registered callable voices
+PASS anaconda_empress: ambush voice starts only after real damage
+PASS dustboar: actual encounter starts
+PASS dustboar: actual combat start respects configured notice or silence
+PASS dustboar: actual turn driver emits configured declaration
+PASS dustboar: game and Lab share registered callable voices
+PASS sunback: actual encounter starts
+PASS sunback: actual combat start respects configured notice or silence
+PASS sunback: actual turn driver emits configured declaration
+PASS sunback: game and Lab share registered callable voices
+PASS sweeps_week: actual encounter starts
+PASS sweeps_week: actual combat start respects configured notice or silence
+PASS sweeps_week: actual turn driver emits configured declaration
+PASS sweeps_week: game and Lab share registered callable voices
+PASS sweeps_week: ambush voice starts only after real damage
+PASS cliffhanger: actual encounter starts
+PASS cliffhanger: actual combat start respects configured notice or silence
+PASS cliffhanger: actual turn driver emits configured declaration
+PASS cliffhanger: game and Lab share registered callable voices
+PASS sanjun: actual encounter starts
+PASS sanjun: actual combat start respects configured notice or silence
+PASS sanjun: actual turn driver emits configured declaration
+PASS sanjun: game and Lab share registered callable voices
+PASS drumbelly_tanuki: actual encounter starts
+PASS drumbelly_tanuki: actual combat start respects configured notice or silence
+PASS drumbelly_tanuki: actual turn driver emits configured declaration
+PASS drumbelly_tanuki: game and Lab share registered callable voices
+PASS Lab has every current creature exactly once
+PASS murkcap: honest labeled Lab entry uses the same voice
+PASS rut_king: honest labeled Lab entry uses the same voice
+PASS living_wire: honest labeled Lab entry uses the same voice
+PASS anaconda_empress: honest labeled Lab entry uses the same voice
+PASS dustboar: honest labeled Lab entry uses the same voice
+PASS sunback: honest labeled Lab entry uses the same voice
+PASS sweeps_week: honest labeled Lab entry uses the same voice
+PASS cliffhanger: honest labeled Lab entry uses the same voice
+PASS sanjun: honest labeled Lab entry uses the same voice
+PASS drumbelly_tanuki: honest labeled Lab entry uses the same voice
+REGIONAL_AUDIO_RESULT {"seed":20261017,"checks":141,"renderRows":[{"hook":"sporefallShimmer","duration":0.7,"nodes":6,"noiseHash":"201f53beb11cea6c5c4a746fd60f824fba1a14e73fe8fe23f2612d70ec253ed7"},{"hook":"sporefallBreath","duration":1.05,"nodes":6,"noiseHash":"bc656ea3f7a5329c0914b22e9698a3171c6f07ea0383e86fbfa13e2cb2aed41c"},{"hook":"rutKingBellow","duration":1.1,"nodes":6,"noiseHash":"81d4da42cfd1917d35acb0e95731a6495ac1f1c986ea2c9c5210af533276e1dd"},{"hook":"rutKingCharge","duration":0.55,"nodes":6,"noiseHash":"4a5240e607347719e28130c2dafe887177eb2d333c4777a2b4f702acda77b96b"},{"hook":"wireCrackle","duration":0.42,"nodes":6,"noiseHash":"ce2a690962b047cde78664d391d55fb8130750e58f3742cb2993de6001bf5bc1"},{"hook":"anacondaCoil","duration":0.95,"nodes":6,"noiseHash":"84d066fe92b64b9484152933dd88f13b2d36bebe333e55ddaef8f91b62c56d7a"},{"hook":"dustboarGrunt","duration":0.45,"nodes":6,"noiseHash":"c6939222b4293c9010ae95914c17e056f21e085512b8b0f212fa6d2c8fb4c5b4"},{"hook":"sunbackHiss","duration":0.8,"nodes":6,"noiseHash":"e30eb54ff267086ae4a93e700e538f23f968ca36a157e9cf333eedfb7ab44c44"},{"hook":"tigerBreath","duration":0.8,"nodes":6,"noiseHash":"124a2bc2bebf549bf5c9c0f4f8fe7450ae9c7e0e4f4617caa2eebd1c5cea801c"},{"hook":"crocJaw","duration":0.32,"nodes":6,"noiseHash":"ec6c6cc94a7926a6f6c7c405b4f31d44858c3879585eefecb222cefcd1305538"},{"hook":"mountainTigerGrowl","duration":0.95,"nodes":6,"noiseHash":"f0f02aaacdc67bea1d4b1b4cba8c400579121bcbb27b81c64db3699f44f45a35"},{"hook":"tanukiDrum","duration":0.62,"nodes":11,"noiseHash":"fda1145975ef068751c0b204dc3f422035994e3f1765a47eb47a94211252250e"}],"emitted":[{"id":"murkcap","preparedAuthoredInstant":false,"notice":"sporefallShimmer","aggro":"sporefallBreath","turns":1,"events":[{"name":"sporefallShimmer"},{"name":"sporefallBreath"},{"name":"sporefallBreath"}]},{"id":"rut_king","preparedAuthoredInstant":false,"notice":"rutKingBellow","aggro":"rutKingCharge","turns":2,"events":[{"name":"rutKingBellow"},{"name":"rutKingCharge"},{"name":"rutKingCharge"},{"name":"rutKingCharge"}]},{"id":"living_wire","preparedAuthoredInstant":false,"notice":"wireCrackle","aggro":"wireCrackle","turns":1,"events":[{"name":"wireCrackle"},{"name":"wireCrackle"}]},{"id":"anaconda_empress","preparedAuthoredInstant":true,"notice":null,"aggro":"anacondaCoil","turns":0,"events":[{"name":"anacondaCoil"}]},{"id":"dustboar","preparedAuthoredInstant":false,"notice":"dustboarGrunt","aggro":"dustboarGrunt","turns":1,"events":[{"name":"dustboarGrunt"},{"name":"dustboarGrunt"},{"name":"dustboarGrunt"},{"name":"dustboarGrunt"},{"name":"dustboarGrunt"}]},{"id":"sunback","preparedAuthoredInstant":false,"notice":"sunbackHiss","aggro":"sunbackHiss","turns":1,"events":[{"name":"sunbackHiss"},{"name":"sunbackHiss"}]},{"id":"sweeps_week","preparedAuthoredInstant":true,"notice":null,"aggro":"tigerBreath","turns":1,"events":[{"name":"tigerBreath"}]},{"id":"cliffhanger","preparedAuthoredInstant":false,"notice":"crocJaw","aggro":"crocJaw","turns":1,"events":[{"name":"crocJaw"},{"name":"crocJaw"},{"name":"crocJaw"},{"name":"crocJaw"},{"name":"crocJaw"}]},{"id":"sanjun","preparedAuthoredInstant":false,"notice":"mountainTigerGrowl","aggro":"mountainTigerGrowl","turns":1,"events":[{"name":"mountainTigerGrowl"},{"name":"mountainTigerGrowl"},{"name":"mountainTigerGrowl"},{"name":"mountainTigerGrowl"},{"name":"mountainTigerGrowl"},{"name":"mountainTigerGrowl"},{"name":"mountainTigerGrowl"},{"name":"mountainTigerGrowl"}]},{"id":"drumbelly_tanuki","preparedAuthoredInstant":false,"notice":"tanukiDrum","aggro":"tanukiDrum","turns":1,"events":[{"name":"tanukiDrum"},{"name":"tanukiDrum"},{"name":"tanukiDrum"}]}]}
+regional-audio proof green: 141 checks
+
+687 pass, 0 fail

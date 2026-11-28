@@ -1,5 +1,9 @@
 # Agent lanes (2026-10-20)
 
+## Authorized current Muse/Claude reconciliation (2026-11-28)
+
+Steve: “Yes integrate. Muse is still working on its branch.” The isolated work/playability-evals-20261127 candidate preserves checkpoint6 as400f37d277 and reconciles the published shared line throughcbdfc740e9. No active peer checkout or uncommitted work is imported/reset. Recent remote heads and exact parents are recorded in the [integration account](../evidence/2026-11-28/integration/README.md). The central win-plan launcher, candidate build-reply priority and incoming ammo/urgent-cancel/mourning/Table/Eulogy changes are retained together. Departure unit fixtures now call the actual shared launcher. New experimental combat diagnostics retain their parent-control failures; no numeric retune or default-off lever adoption follows. Owner-lane review and the normal ship loop remain required for landing/publication. Next product work stays the observed phone diplomacy, completed-decision persistence and dominant pressure/overnight outcome, then the damaged campaign's recovery and ending. Muse's ongoing work remains distinct from this bounded published snapshot.
+
 ## Integration review handoff (2026-11-27)
 
 Steve authorized the integration and continued playability/evaluation work. Candidate work/playability-evals-20261127 descends from integration/muse-claude-20261127 and preserves both parent histories and reviewed PR ancestry. Current continuation: opening clarity, truthful food forecasts, command settlement fix, one bounded campaign runner and question-led33-metric evaluation routing. See [current report](STATE-OF-UNION-2026-11-27.md) and dated experience evidence. No production push or stamp; owner review and ship loop still own landing/publication. Review actual national shapes rather than assuming cooperative means no league. Human first-hour-to-ending and physical/installed upgrade gates remain open.

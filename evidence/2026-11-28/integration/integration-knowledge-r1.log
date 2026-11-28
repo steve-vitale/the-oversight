@@ -1,0 +1,100 @@
+
+Unlocks add an option, a better outcome, or remove a penalty
+  ok   no knowledge: a boil takes 32 ticks
+  ok   Boiling Water L1 (boil_water): a boil takes 24 ticks
+  ok   control: without the unlock hook it is 32 again
+  ok   fuel_save reads as authored at the top level (L3 = 0.6x fuel, not 0.8*0.6)
+  ok   no knowledge: a day of sun purifies nothing
+  ok   Solar Purification L1 (solar_purify): 1L made safe on a clear day, no fire
+  ok   control: without the unlock hook nothing is purified
+  ok   L1 does nothing under rain
+  ok   L3 still manages 1L under cloud
+  ok   L3 does 3L on a clear day
+  ok   chemical contamination survives the sun, as it survives boiling
+  ok   nothing in a storm
+  ok   no knowledge: a 0.90 roll fails a known stone knife (85%)
+  ok   Knapping L1 (knap_tool): the same roll succeeds — stone work does not fail
+  ok   control: without the unlock hook the roll fails again
+  ok   no knowledge: a 0.90 roll fails braided cord
+  ok   Cordage L1 (make_cordage): fiber work does not fail
+  ok   no knowledge: a crafted snare has its recipe uses (10)
+  ok   Knapping L3 (craft.tool_uses +2): the snare has 12 uses
+  ok   control: without the knowledge modifiers it is 10 again
+  ok   Reading Tracks L1 (track): sign reads as knowledge
+  ok   Herbal Medicine L1 (herbal_remedy): herb lore counts for diagnosis
+  ok   Food Preservation L1 (preserve): you know the smoke without the rough first try
+  ok   control: without the unlock hook all three fall back to the baseline
+  ok   Reading Weather L1 (weather_sense): you can read the sky yourself
+  ok   control: without the unlock hook the sky is as unreadable as before
+  ok   no knowledge: an empty sweep gives no direction
+  ok   the hint is a pure read (no species rolled, no RNG)
+  ok   Reading the Land L1 (forage_read): it names the nearest food plant
+  ok   Calming Panic L1 (calm): sitting with them lifts 30 fear, not 20
+  ok   control: without the unlock hook comfort lifts 20 again
+  ok   Calming Panic L3 (village.comfort_cheer 2): everyone else eases by 20
+
+Mapped keys and targets have real readers (player)
+  ok   fear_resist is the L3 number (0.9), not L2+L3
+  ok   Managing Fear L3: a 20-point mark lands as 2
+  ok   control: without the knowledge modifiers it lands as 20
+  ok   keys that were already live keep the old cumulative rule (heal_bonus L3 = 5 + 12)
+  ok   night_hunt is data-driven with the old numbers (L3 = 0.35)
+  ok   night_spot reads as authored (L3 = 0.30)
+  ok   Herbal Medicine L3 (health.disease_resist 0.3): a 0.10 roll shrugs the sickness off
+  ok   opts.force skips the resist roll
+  ok   System Theology L3 (system.favor 0.5): +10 integration lands as +15
+  ok   control: without the knowledge modifiers it lands as +10
+  ok   Reading People L1 (social.trust_read): the card shows where they actually stand
+  ok   control: without the knowledge modifiers it is the band alone
+  ok   Mediation L3 puts +0.6 on social.conflict_resolve
+  ok   Ritual & Meaning L2 (village.grief_recover 0.5): 5 days of grief become 3
+  ok   Keeping Morale L3 (village.morale 2): a 1-day cheer lasts 3
+  ok   Keeping Morale L3 (village.desertion_resist): the village holds
+  ok   control: without the knowledge modifiers grief and cheer are the base numbers
+  ok   Anatomy L3 (combat.crit 0.2): a 0.05 roll in the real strike is a critical
+  ok   control: without the knowledge modifiers the same roll is no critical
+
+Villagers who know a skill get it too (holder-aware)
+  ok   a taught villager knows the skill at L1
+  ok   the unlock is theirs (boil_water)
+  ok   L1 tactics: party.coord +1 for that villager, nothing for the player
+  ok   a villager whose old job is the skill knows it at L2 (party.damage x1.15)
+  ok   one living villager who knows ritual carries grief for the village (4 -> 2)
+  ok   a monster attack frightens the villager who manages fear half as much
+  ok   a scout who tracks people adds scout.find 0.2 to their own reveal chance
+  ok   control: without the knowledge collectors the villager gets nothing
+  ok   the holder helpers are pure reads (no seeding)
+
+Techniques have an effect of their own, and say so
+  ok   Precise Mend unlocks (wound_care + field_medicine) and the line names the mechanic
+  ok   Precise Mend: healing x1.5 through the one pipeline
+  ok   control: with the technique collector removed the x1.5 is gone
+  ok   the Codex entry shows the mechanic text
+  ok   the saved technique entry itself is unchanged in shape
+  ok   skill alone: no Peaceweaver yet
+  ok   ability arriving second still unlocks Peaceweaver
+  ok   control: with the technique hook removed the rule is off
+  ok   Surgical Grace: a 0.10 roll doubles the heal
+  ok   control: with the technique hook removed no heal is critical
+  ok   Still Hunt: +0.15 on top of night_hunt L2 (0.2)
+  ok   a technique sleeps when the ability it amplifies is gone
+
+knownForageValue: a forager is worth what they know
+  ok   found stocked wild ground with plants that favor it
+  ok   knowing nothing that grows there is half value; plants from elsewhere do not help
+  ok   each known local plant adds (2 -> 1.0, 4 -> 1.5)
+  ok   control: with what-they-know removed the value is the ignorant base
+  ok   stripped ground is worth nothing to anyone
+  ok   a ruin is not forage ground
+  ok   the helper and the ranking draw no RNG and write nothing to the map
+  ok   a forager who knows nothing ranks the ground exactly as before (lushest first)
+  ok   a forager who knows what grows on one kind of ground works that ground sooner
+  ok   control: with the knowledge helper flattened the ranking is the old one
+
+The Journal reads the mixed learned-technique store without inventing knowledge
+  ok   learned food preparation, ordinary technique and old named note remain readable
+  ok   false preparation flags do not become learned techniques
+  ok   ordinary taught technique keeps its source and learned day
+  ok   reading the Journal changes no state and draws no randomness
+
+knowledge-effects: 86 passed, 0 failed, 0 todo (phase 0)

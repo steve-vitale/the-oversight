@@ -1,0 +1,48 @@
+check.js: 430 scripts, 4 parallel (quick)
+............................................F...........................................................................................................................................................F.............F.......................................................................................................................................................................................................................
+
+  FAIL scripts/godpath/test-controller-census.js (exit 1, 0.1s)
+          at Object..js (node:internal/modules/cjs/loader:1893:10)
+          at Module.load (node:internal/modules/cjs/loader:1481:32)
+          at Module._load (node:internal/modules/cjs/loader:1300:12)
+          at TracingChannel.traceSync (node:diagnostics_channel:328:14)
+          at wrapModuleLoad (node:internal/modules/cjs/loader:245:24) {
+        errno: -4058,
+        code: 'ENOENT',
+        syscall: 'open',
+        path: 'C:\\Users\\Steve\\Documents\\Codex\\2026-11-27\\get-a-state-of-the-union\\oversight-audit\\evidence\\2026-10-17\\livelihood-port-r3-neutral.json.gz'
+      }
+      
+      Node.js v24.13.0
+
+  FAIL scripts/godpath/test-regional-sprites.js (exit 1, 0.1s)
+          at Module.load (node:internal/modules/cjs/loader:1481:32)
+          at Module._load (node:internal/modules/cjs/loader:1300:12)
+          at TracingChannel.traceSync (node:diagnostics_channel:328:14)
+          at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)
+          at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5) {
+        errno: -4058,
+        code: 'ENOENT',
+        syscall: 'open',
+        path: 'C:\\Users\\Steve\\Documents\\Codex\\2026-11-27\\get-a-state-of-the-union\\oversight-audit\\evidence\\2026-10-17\\regional-visual-legacy.json'
+      }
+      
+      Node.js v24.13.0
+
+  FAIL scripts/godpath/test-resident-record-lifecycle.js (exit 1, 3.0s)
+      1 !== 0
+      
+          at C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\oversight-audit\scripts\godpath\test-resident-record-lifecycle.js:6:393
+          at Object.<anonymous> (C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\oversight-audit\scripts\godpath\test-resident-record-lifecycle.js:35:3)
+          at Module._compile (node:internal/modules/cjs/loader:1761:14)
+          at Object..js (node:internal/modules/cjs/loader:1893:10)
+          at Module.load (node:internal/modules/cjs/loader:1481:32)
+          at Module._load (node:internal/modules/cjs/loader:1300:12)
+          at TracingChannel.traceSync (node:diagnostics_channel:328:14)
+          at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)
+          at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+          at node:internal/main/run_main_module:33:47
+
+  slowest: scripts/godpath/test-living-garden-deed-attainment.js 39s
+
+check.js: 427 passed, 3 failed in 131s

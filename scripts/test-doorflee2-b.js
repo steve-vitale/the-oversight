@@ -359,8 +359,8 @@ function summarize(rec) {
   // ---------- §6 BASE GATES ----------
   const r6a = spawnSync(process.execPath, [path.join(REPO, 'scripts', 'test-dmgpin-b.js')],
     { cwd: REPO, env: process.env, encoding: 'utf8', timeout: 600000 });
-  check('§6 damage gate re-runs green (test-dmgpin-b.js 29/29)',
-    r6a.status === 0 && /29 passed, 0 failed/.test(r6a.stdout || ''), (r6a.stdout || '').split('\n').slice(-2).join(' / '));
+  check('§6 damage gate completes with passing nonempty result (test-dmgpin-b.js)',
+    require('./lib/child-proof')(r6a, 'test-dmgpin-b'), (r6a.stdout || '').split('\n').slice(-2).join(' / '));
   const r6b = spawnSync(process.execPath, [path.join(REPO, 'scripts', 'test-downedtwice-b.js')],
     { cwd: REPO, env: process.env, encoding: 'utf8', timeout: 600000 });
   check('§6 downedtwice regression re-runs green (test-downedtwice-b.js, exit 0)',

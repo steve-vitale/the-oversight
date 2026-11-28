@@ -62,13 +62,13 @@ declare -A BASE_MODES=() INDEX_MODES=() INDEX_HASHES=() SKIP_FILES=()
 git ls-tree -rz "$BASE" > "$IDX.base-modes"
 while IFS= read -r -d '' row; do
   meta=${row%%$'\t'*}; entry=${row#*$'\t'}
-  read -r mode type hash <<< "$meta"
+  mode=${meta%% *}
   BASE_MODES["$entry"]="$mode"
 done < "$IDX.base-modes"
 GIT_INDEX_FILE="$REAL_INDEX" git ls-files -s -z > "$IDX.real-entries"
 while IFS= read -r -d '' row; do
   meta=${row%%$'\t'*}; entry=${row#*$'\t'}
-  read -r mode hash stage <<< "$meta"
+  mode=${meta%% *}; rest=${meta#* }; hash=${rest%% *}
   INDEX_MODES["$entry"]="$mode"; INDEX_HASHES["$entry"]="$hash"
 done < "$IDX.real-entries"
 GIT_INDEX_FILE="$REAL_INDEX" git ls-files -v -z > "$IDX.sparse-entries"
@@ -76,34 +76,32 @@ while IFS= read -r -d '' row; do
   if [[ "$row" = 'S '* ]]; then SKIP_FILES["${row:2}"]=1; fi
 done < "$IDX.sparse-entries"
 
-# Stage exactly the specified paths from worktree
+# Build the same exact entries in one index update. Rewriting the entire
+# private index per sparse path makes large reconciliations needlessly slow.
+: > "$IDX.entries"
 for p in "${PATHS[@]}"; do
   if [ -e "$p" ]; then
     HASH=$(git hash-object -w "$p")
     MODE=${BASE_MODES[$p]:-${INDEX_MODES[$p]:-100644}}
-    # Check if file is tracked (has blob in HEAD) or new
-    if [ -n "${BASE_MODES[$p]:-}" ]; then
-      git update-index --cacheinfo "$MODE,$HASH,$p"
-    else
-      git update-index --add --cacheinfo "$MODE,$HASH,$p"
-    fi
+    printf '%s %s\t%s\0' "$MODE" "$HASH" "$p" >> "$IDX.entries"
   else
     # A sparse incoming merge entry is intentionally absent from disk. Keep
     # its reviewed blob/mode from the real index; absence is not a deletion.
     if [ -n "${SKIP_FILES[$p]:-}" ]; then
       MODE=${INDEX_MODES[$p]}; HASH=${INDEX_HASHES[$p]}
-      git update-index --add --cacheinfo "$MODE,$HASH,$p"
+      printf '%s %s\t%s\0' "$MODE" "$HASH" "$p" >> "$IDX.entries"
       continue
     fi
     # Path deleted from the worktree but tracked in HEAD: stage the deletion
     # (#762: kill-commits came out empty because deletions were never staged).
     if [ -n "${BASE_MODES[$p]:-}" ]; then
-      git update-index --force-remove "$p"
+      printf '0 %040d\t%s\0' 0 "$p" >> "$IDX.entries"
     else
       echo "WARNING: $p does not exist and is not tracked, skipping"
     fi
   fi
 done
+git update-index -z --index-info < "$IDX.entries"
 
 # MASS-DELETION GUARD: compare private index to base
 DELETED_LINES=$(git diff --cached --numstat "$BASE" -- src/ | awk '$2 ~ /^[0-9]+$/ {sum += $2} END {print sum+0}')

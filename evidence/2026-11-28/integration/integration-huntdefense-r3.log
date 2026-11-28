@@ -1,0 +1,16 @@
+PASS corpus has 32 per-seed files — got 32
+PASS determinism: byte-identical re-run — len 9314 vs 9314
+PASS read-only: corpus checksums unchanged
+PASS 16 seed x policy pairs — got 16
+PASS raw totals match landed b2 evidence (615/564) — {"armed":615,"control":564,"delta":51}
+PASS dedup only removes records
+PASS deduped delta arithmetic — 31 vs 31
+PASS primary share arithmetic — -0.0323 vs -0.03225806451612903
+PASS pilot noise band has 16 deltas
+PASS pilot band sd ~12.9 (documented combat-noise band) — sd=12.8657
+PASS verdict is a pre-registered class — NOISE
+PASS non-HARM verdict requires share < 0.80 — share=-0.0323
+PASS 151 assignment records, 0 hunt-attributable — {"assignedHunterDeathRecords":151,"controlHuntDutyLogEntries":0,"huntAttributable":0,"hunterOccDeathsArmed":12,"hunterOccDeathsControl":9}
+PASS raid-outcome gap declared — NOT MEASURABLE — no raid telemetry in per-seed schema (key l
+
+ALL GREEN

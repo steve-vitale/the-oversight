@@ -1,5 +1,7 @@
 # Integration stop after the final upstream fetch
 
+**Resolved direction,2026-11-28:** Steve explicitly authorized integration while Muse continues working. This file preserves the original stop and input snapshot. See the [subsequent integration account](../../2026-11-28/integration/README.md) for the later151-commit shared tip, preserved checkpoint and three-way reconciliation. Do not read the historical waiting status below as a new approval requirement.
+
 The candidate's final runtime checks apply to its own source, not the newly published upstream game. No merged-current or readiness claim is valid yet.
 
 The actual GitHub remote is `upstream` in this audit checkout; `origin` is the original local `C:/Users/Steve/oversight` repository. The final read-only fetch advanced `upstream/master` from `b48b195dbb58b1e87dc342738de09025c31bc377` to `bf21c02bbf3d96c9bdb88f2fe58a0ffc8c4a3a44`. Current candidate HEAD is `687ee0dffffee30e7d4c45c3d09790570b971634`, with checkpoint6 still in its working tree. `git rev-list --left-right --count HEAD...upstream/master` returned213 candidate-only commits and75 upstream-only commits. The common ancestor is the earlier `b48b195` tip.

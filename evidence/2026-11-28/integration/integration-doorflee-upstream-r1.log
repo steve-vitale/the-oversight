@@ -1,0 +1,55 @@
+PASS §0 fieldFights.js carries the DOORFLEE2 gate (DOORFLEE2 env + doorFlee2Quad + pinnedQuadAllies trio match)
+PASS §0 the gate is wave-gated (>= 4), door-gated (allyFromStart) and env-gated OFF by default
+PASS §0 the old DOORFLEE flag is no longer read (superseded, held branch keeps it)
+PASS §0 the hold re-reads the race on live numbers (live party HP vs live taken rate, 1.1 margin)
+PASS §0 the hold fires only on a P4-hopeless round (hopeless in the gate) and counts it (doorHold)
+PASS §0 the LEADER-SURVIVAL-ONLY guard is in the hold (vHp > leaderRate * rounds-to-kill)
+PASS §0 the old one-round guard is gone (no bare vHp > leaderRate in the hold)
+PASS §0 the hold narrates once per fight (doorHoldLogged + "(Door hold)" line)
+PASS §0 the hold draws no RNG (no RR() inside the DOORFLEE2 block)
+PASS §0 learn-first is untouched (intent learn in the hold gate)
+PASS §1a staging: control load stages (pinned quad vs herald, leader 60)
+PASS §1a staging: armed load stages (pinned quad vs herald, DOORFLEE2=1)
+  [§1a] control={"outcome":"vFlee","rounds":2,"mDealt":306,"vTaken":18,"vHpLeft":42,"everHopeless":true,"everWinning":false,"doorHold":0,"holdLines":0,"fleeLines":1,"fleeHpFrac":0.42} armed={"outcome":"vKill","rounds":6,"mDealt":780,"vTaken":39,"vHpLeft":21,"everHopeless":true,"everWinning":true,"doorHold":2,"holdLines":1,"fleeLines":0,"fleeHpFrac":null}
+PASS §1a both loads pin the quad (pinQuadParty true)
+PASS §1a both loads open at the door with all three allies (ally3Vid set)
+PASS §1a round-1 strikes are identical (the lever draws no RNG before the hold)
+PASS §1a control flees at round 2 on the hopeless branch (vFlee, everHopeless, flee line)
+PASS §1a armed holds (doorHold 2, "(Door hold)" line exactly once)
+PASS §1a armed fights on to the kill (vKill at round 6, not a later flee)
+PASS §1a armed deals more (mDealt 780 > 306) — the held rounds land
+PASS §1a armed leader survives the whole fight (vHpLeft 21 > 0)
+PASS §1b staging: control load stages (pinned quad vs algorithm, leader 60)
+PASS §1b staging: armed load stages (pinned quad vs algorithm, DOORFLEE2=1)
+  [§1b] control={"outcome":"vFlee","rounds":2,"mDealt":306,"vTaken":32,"vHpLeft":28,"everHopeless":true,"everWinning":false,"doorHold":0,"holdLines":0,"fleeLines":1,"fleeHpFrac":0.28} armed={"outcome":"vFlee","rounds":2,"mDealt":306,"vTaken":32,"vHpLeft":28,"everHopeless":true,"everWinning":false,"doorHold":0,"holdLines":0,"fleeLines":1,"fleeHpFrac":0.28}
+PASS §1b control flees at round 2 on the hopeless branch (the doorflee-b control shape)
+PASS §1b armed is identical to control under DOORFLEE2 (outcome/rounds/dealt equal, doorHold 0)
+PASS §1b the old one-round guard WAS true at the flee (leader HP > incoming rate)
+PASS §1b the new whole-fight guard is FALSE at the flee (leader HP <= rate x rounds-to-kill)
+PASS §2 staging: no-pin control load stages (PINQUAD unset)
+PASS §2 staging: no-pin armed load stages (DOORFLEE2=1, PINQUAD unset)
+PASS §2 pinQuadParty writes nothing with PINQUAD unset (returns false on both loads)
+  [§2] no-pin control={"outcome":"vFlee","rounds":2,"mDealt":153,"vTaken":32,"vHpLeft":28,"everHopeless":true,"everWinning":false,"doorHold":0,"holdLines":0,"fleeLines":1,"fleeHpFrac":0.28} armed={"outcome":"vFlee","rounds":2,"mDealt":153,"vTaken":32,"vHpLeft":28,"everHopeless":true,"everWinning":false,"doorHold":0,"holdLines":0,"fleeLines":1,"fleeHpFrac":0.28}
+PASS §2 DOORFLEE2 without the pin changes nothing (outcome/rounds/dealt equal exactly)
+PASS §2 no hold without the pin (doorHold 0 both legs, no hold line)
+PASS §2 the no-pin loads deal undoubled damage (153 — DMGPIN needs the pin too)
+PASS §3 staging: armed wave-1 load stages
+PASS §3 staging: control wave-1 load stages
+  [§3] wave-1 armed={"outcome":"vKill","rounds":2,"mDealt":158,"vTaken":0,"vHpLeft":60,"everHopeless":false,"everWinning":false,"doorHold":0,"holdLines":0,"fleeLines":0,"fleeHpFrac":null} control={"outcome":"vKill","rounds":2,"mDealt":158,"vTaken":0,"vHpLeft":60,"everHopeless":false,"everWinning":false,"doorHold":0,"holdLines":0,"fleeLines":0,"fleeHpFrac":null}
+PASS §3 both wave-1 loads pin the quad
+PASS §3 the wave-1 monster really is wave 1
+PASS §3 DOORFLEE2 holds nothing at wave 1 (doorHold 0 both legs, no hold line)
+PASS §3 wave-1 outcome is identical with the lever on (no behavior change below wave 4)
+PASS §4 staging: control non-door load stages
+PASS §4 staging: armed non-door load stages
+  [§4] non-door control={"outcome":"vFlee","rounds":2,"mDealt":17,"vTaken":40,"vHpLeft":20,"everHopeless":true,"everWinning":false,"doorHold":0,"holdLines":0,"fleeLines":0,"fleeHpFrac":0.2} armed={"outcome":"vFlee","rounds":2,"mDealt":17,"vTaken":40,"vHpLeft":20,"everHopeless":true,"everWinning":false,"doorHold":0,"holdLines":0,"fleeLines":0,"fleeHpFrac":0.2}
+PASS §4 both non-door loads pin the quad
+PASS §4 DOORFLEE2 holds nothing off the door (doorHold 0 both legs, no hold line)
+PASS §4 non-door outcome is identical with the lever on
+PASS §5 driver smoke (direct, armed): exit 0 on one 30d seed
+PASS §5 driver smoke: corpus file written, doorflee2Flag 1 + dmgpinFlag 1 + pinquadFlag 1 + slotPresent true
+PASS §5 driver smoke: 0 instrument errors
+PASS §5 driver smoke: every v4 row carries a numeric doorHold
+FAIL §6 damage gate re-runs green (test-dmgpin-b.js 29/29) :: "test-dmgpin-b: 28 passed, 1 failed / "
+PASS §6 downedtwice regression re-runs green (test-downedtwice-b.js, exit 0)
+test-doorflee2-b: 48 passed, 1 failed

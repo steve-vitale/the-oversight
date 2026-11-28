@@ -10,6 +10,8 @@ The desired experience is a comprehensible survival decision leading to useful k
 
 ## Choose the question, then the evidence
 
+The [November 28 integration](../evidence/2026-11-28/integration/README.md) retains Muse's incoming journey/launch/scale/endgame drivers as named studies. The evaluation index below remains the main route. A historical study's exact HP/round goldens are source-bound. FLEEGUARD remains 41/9 on the combined source. Its incoming control reaches 50/0 after restoring tracked corpus data and fixing two parent gates that required obsolete child assertion totals. Those gates now require successful completion and the child's own positive, zero-failure result; their mechanic assertions and frozen numbers are unchanged. This fixes a false failure, not the combined game's nine diagnostic failures. Do not enable the default-off lever, rewrite its frozen numbers, or treat direct-call counts as human coverage to obtain a green summary. Reproduce a question on its frozen source, then use an explicitly declared same-Game contrast for a new claim. The new sitting policy is an additive named variant, not a silent replacement of the existing reference/livelihood controllers.
+
 | Question | Canonical tool | What to inspect before deciding |
 | --- | --- | --- |
 | Did we break a known contract? | `check.js --quick`, then full `check.js` | Actual failures and changed rules; a green suite establishes regression safety only. |

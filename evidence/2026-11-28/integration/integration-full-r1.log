@@ -1,0 +1,90 @@
+check.js: 1171 scripts, 4 parallel
+............................................F..........................................................................................................................................................................................................................................................................................F.................................................................................................................F....................................................................F.....................................................................................................................F............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................F.................................................
+
+  FAIL scripts/godpath/test-controller-census.js (exit 1, 0.1s)
+          at Object..js (node:internal/modules/cjs/loader:1893:10)
+          at Module.load (node:internal/modules/cjs/loader:1481:32)
+          at Module._load (node:internal/modules/cjs/loader:1300:12)
+          at TracingChannel.traceSync (node:diagnostics_channel:328:14)
+          at wrapModuleLoad (node:internal/modules/cjs/loader:245:24) {
+        errno: -4058,
+        code: 'ENOENT',
+        syscall: 'open',
+        path: 'C:\\Users\\Steve\\Documents\\Codex\\2026-11-27\\get-a-state-of-the-union\\oversight-audit\\evidence\\2026-10-17\\livelihood-port-r1-neutral-failed.json.gz'
+      }
+      
+      Node.js v24.13.0
+
+  FAIL scripts/test-blitz-audiolab.js (exit 1, 0.1s)
+           98, 105, 110, 100, 105, 110, 103,  46, 114, 101,  97, 100,
+           70, 105, 108, 101,  85, 116, 102,  56,  40, 112,  97, 116,
+          104,  44,  32, 115, 116, 114, 105, 110, 103,  84, 111,  70,
+          108,  97, 103, 115,  40, 111, 112, 116, 105, 111, 110, 115,
+           46, 102, 108,  97, 103,  41,  41,  59,  13,  10,  32,  32,
+           32,  32,  32,  32,  32,  32,  32,  32,  32,  32,  32,  32,
+           32,  32,  32,  32,
+          ... 1092 more items
+        ]
+      }
+      
+      Node.js v24.13.0
+
+  FAIL scripts/test-break-monsters3-fieldfights-20261008.js (exit 2, 7.9s)
+          '\n' +
+          '    at genericNodeError (node:internal/errors:985:15)\n' +
+          '    at wrappedFn (node:internal/errors:539:14)\n' +
+          '    at checkExecSyncError (node:child_process:925:11)\n' +
+          '    at execFileSync (node:child_process:961:15)\n' +
+          '    at main (C:\\Users\\Steve\\Documents\\Codex\\2026-11-27\\get-a-state-of-the-union\\oversight-audit\\scripts\\test-fieldfight-terminal-20261017.js:94:17)\n' +
+          '    at Object.<anonymous> (C:\\Users\\Steve\\Documents\\Codex\\2026-11-27\\get-a-state-of-the-union\\oversight-audit\\scripts\\test-fieldfight-terminal-20261017.js:100:1)\n' +
+          '    at Module._compile (node:internal/modules/cjs/loader:1761:14)\n' +
+          '    at Object..js (node:internal/modules/cjs/loader:1893:10)\n' +
+          '    at Module.load (node:internal/modules/cjs/loader:1481:32)\n' +
+          '    at Module._load (node:internal/modules/cjs/loader:1300:12)\n'
+      }
+
+  FAIL scripts/test-counter-teach-threshold-20261011.js (exit 1, 0.5s)
+                         ^
+      
+      Error: ENOENT: no such file or directory, open 'C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\oversight-audit\sweep-out\combat-lever-before.json'
+          at Object.readFileSync (node:fs:439:20)
+          at C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\oversight-audit\scripts\test-counter-teach-threshold-20261011.js:41:32 {
+        errno: -4058,
+        code: 'ENOENT',
+        syscall: 'open',
+        path: 'C:\\Users\\Steve\\Documents\\Codex\\2026-11-27\\get-a-state-of-the-union\\oversight-audit\\sweep-out\\combat-lever-before.json'
+      }
+      
+      Node.js v24.13.0
+
+  FAIL scripts/test-flee-exit-telemetry.js (exit 1, 0.8s)
+          at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1064:22)
+          at Module._load (node:internal/modules/cjs/loader:1227:37)
+          at TracingChannel.traceSync (node:diagnostics_channel:328:14)
+          at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)
+          at Module.require (node:internal/modules/cjs/loader:1504:12)
+          at require (node:internal/modules/helpers:152:16)
+          at C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\oversight-audit\scripts\test-flee-exit-telemetry.js:171:16 {
+        code: 'MODULE_NOT_FOUND',
+        requireStack: [
+          'C:\\Users\\Steve\\Documents\\Codex\\2026-11-27\\get-a-state-of-the-union\\oversight-audit\\scripts\\test-flee-exit-telemetry.js'
+        ]
+      }
+
+  FAIL scripts/test-huntdefense-b.js (exit 1, 0.1s)
+          at Module.load (node:internal/modules/cjs/loader:1481:32)
+          at Module._load (node:internal/modules/cjs/loader:1300:12)
+          at TracingChannel.traceSync (node:diagnostics_channel:328:14)
+          at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)
+          at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5) {
+        errno: -4058,
+        code: 'ENOENT',
+        syscall: 'scandir',
+        path: 'C:\\Users\\Steve\\Documents\\Codex\\2026-11-27\\get-a-state-of-the-union\\oversight-audit\\evidence\\2026-10-17\\perseed-huntstaff-b2'
+      }
+      
+      Node.js v24.13.0
+
+  slowest: scripts/test-predation-instrument-20261014.js 92s, scripts/test-simopt-trajectory-20261010.js 69s, scripts/test-deterministic-clock-20261014.js 53s
+
+check.js: 1165 passed, 6 failed in 440s

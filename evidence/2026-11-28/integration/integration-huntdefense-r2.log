@@ -1,0 +1,118 @@
+PASS corpus has 32 per-seed files — got 32
+node:fs:1583
+  const result = binding.readdir(
+                         ^
+
+Error: ENOENT: no such file or directory, scandir 'C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\oversight-audit\evidence\2026-10-17\perseed-huntstaff'
+    at Object.readdirSync (node:fs:1583:26)
+    at loadPairs (C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\oversight-audit\scripts\analyze-huntdefense-b.js:53:20)
+    at main (C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\oversight-audit\scripts\analyze-huntdefense-b.js:103:22)
+    at Object.<anonymous> (C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\oversight-audit\scripts\analyze-huntdefense-b.js:301:15)
+    at Module._compile (node:internal/modules/cjs/loader:1761:14)
+    at Object..js (node:internal/modules/cjs/loader:1893:10)
+    at Module.load (node:internal/modules/cjs/loader:1481:32)
+    at Module._load (node:internal/modules/cjs/loader:1300:12)
+    at TracingChannel.traceSync (node:diagnostics_channel:328:14)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:245:24) {
+  errno: -4058,
+  code: 'ENOENT',
+  syscall: 'scandir',
+  path: 'C:\\Users\\Steve\\Documents\\Codex\\2026-11-27\\get-a-state-of-the-union\\oversight-audit\\evidence\\2026-10-17\\perseed-huntstaff'
+}
+
+Node.js v24.13.0
+node:child_process:964
+    throw err;
+    ^
+
+Error: Command failed: node C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\oversight-audit\scripts\analyze-huntdefense-b.js C:\Users\Steve\AppData\Local\Temp\oversight-huntdefense-eC4xLs\proof-1.json
+node:fs:1583
+
+  const result = binding.readdir(
+
+                         ^
+
+
+
+Error: ENOENT: no such file or directory, scandir 'C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\oversight-audit\evidence\2026-10-17\perseed-huntstaff'
+
+    at Object.readdirSync (node:fs:1583:26)
+
+    at loadPairs (C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\oversight-audit\scripts\analyze-huntdefense-b.js:53:20)
+
+    at main (C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\oversight-audit\scripts\analyze-huntdefense-b.js:103:22)
+
+    at Object.<anonymous> (C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\oversight-audit\scripts\analyze-huntdefense-b.js:301:15)
+
+    at Module._compile (node:internal/modules/cjs/loader:1761:14)
+
+    at Object..js (node:internal/modules/cjs/loader:1893:10)
+
+    at Module.load (node:internal/modules/cjs/loader:1481:32)
+
+    at Module._load (node:internal/modules/cjs/loader:1300:12)
+
+    at TracingChannel.traceSync (node:diagnostics_channel:328:14)
+
+    at wrapModuleLoad (node:internal/modules/cjs/loader:245:24) {
+
+  errno: -4058,
+
+  code: 'ENOENT',
+
+  syscall: 'scandir',
+
+  path: 'C:\\Users\\Steve\\Documents\\Codex\\2026-11-27\\get-a-state-of-the-union\\oversight-audit\\evidence\\2026-10-17\\perseed-huntstaff'
+
+}
+
+
+
+Node.js v24.13.0
+
+
+    at genericNodeError (node:internal/errors:985:15)
+    at wrappedFn (node:internal/errors:539:14)
+    at checkExecSyncError (node:child_process:925:11)
+    at execFileSync (node:child_process:961:15)
+    at main (C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\oversight-audit\scripts\test-huntdefense-b.js:35:3)
+    at Object.<anonymous> (C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\oversight-audit\scripts\test-huntdefense-b.js:96:1)
+    at Module._compile (node:internal/modules/cjs/loader:1761:14)
+    at Object..js (node:internal/modules/cjs/loader:1893:10)
+    at Module.load (node:internal/modules/cjs/loader:1481:32)
+    at Module._load (node:internal/modules/cjs/loader:1300:12) {
+  status: 1,
+  signal: null,
+  output: [
+    null,
+    Buffer(0) [Uint8Array] [],
+    Buffer(1344) [Uint8Array] [
+      110, 111, 100, 101,  58, 102, 115,  58,  49,  53,  56,  51,
+       13,  10,  32,  32,  99, 111, 110, 115, 116,  32, 114, 101,
+      115, 117, 108, 116,  32,  61,  32,  98, 105, 110, 100, 105,
+      110, 103,  46, 114, 101,  97, 100, 100, 105, 114,  40,  13,
+       10,  32,  32,  32,  32,  32,  32,  32,  32,  32,  32,  32,
+       32,  32,  32,  32,  32,  32,  32,  32,  32,  32,  32,  32,
+       32,  32,  94,  13,  10,  13,  10,  69, 114, 114, 111, 114,
+       58,  32,  69,  78,  79,  69,  78,  84,  58,  32, 110, 111,
+       32, 115, 117,  99,
+      ... 1244 more items
+    ]
+  ],
+  pid: 46380,
+  stdout: Buffer(0) [Uint8Array] [],
+  stderr: Buffer(1344) [Uint8Array] [
+    110, 111, 100, 101,  58, 102, 115,  58,  49,  53,  56,  51,
+     13,  10,  32,  32,  99, 111, 110, 115, 116,  32, 114, 101,
+    115, 117, 108, 116,  32,  61,  32,  98, 105, 110, 100, 105,
+    110, 103,  46, 114, 101,  97, 100, 100, 105, 114,  40,  13,
+     10,  32,  32,  32,  32,  32,  32,  32,  32,  32,  32,  32,
+     32,  32,  32,  32,  32,  32,  32,  32,  32,  32,  32,  32,
+     32,  32,  94,  13,  10,  13,  10,  69, 114, 114, 111, 114,
+     58,  32,  69,  78,  79,  69,  78,  84,  58,  32, 110, 111,
+     32, 115, 117,  99,
+    ... 1244 more items
+  ]
+}
+
+Node.js v24.13.0

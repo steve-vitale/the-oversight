@@ -2,7 +2,7 @@
 
 ## Current integration and next milestone (2026-11-27)
 
-The final upstream fetch found a new divergent75-commit line at bf21c02bbf. Per the explicit AGENTS.md stop rule, further integration awaits direction; checkpoint6 remains locally preserved and uncommitted. No candidate check qualifies that prospective merge. [Heads and concrete overlaps](../evidence/2026-11-27/build-consequences/UPSTREAM-DIVERGENCE.md).
+Steve authorized integration on2026-11-28 while Muse continues working. The [current integration account](../evidence/2026-11-28/integration/README.md) preserves checkpoint6 as400f37d277 and combines the151 incoming commits throughcbdfc740e9. Both lines remain represented; original active checkouts and publication are separate. Fresh combined-source validation and retained failures are recorded there. The [earlier divergence stop](../evidence/2026-11-27/build-consequences/UPSTREAM-DIVERGENCE.md) is historical; no additional integration approval is needed for this authorized reconciliation.
 
 Latest play, days9–11: [earnedL2 and an actual failed harvest attempt](../evidence/2026-11-27/build-consequences/DAY-9-11-CONTINUATION.md). Creek report → Dog Tags → Green ThumbL2 changed real paid cultivation; Sofia tended. The phone UI omitted the existing Emberhold conversation/commons actions at the actually visited village. Emberhold later destroyed both beds in a raid; no rollback or harvest was granted. After integration direction, prioritize reachable existing village actions, consistently committed decisions, and a dominant actionable night/pressure report. Then continue the damaged run through recovery, livelihood and an earned ending. No counterfactual raid prevention or human enjoyment claim.
 

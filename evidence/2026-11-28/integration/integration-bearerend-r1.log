@@ -1,0 +1,27 @@
+  ok   P1 urgent: picker presses the bearer-end cancel
+  ok   P2 not urgent: picker does NOT press the cancel (asks why instead)
+  ok   P3 no urgency arg: backward compatible, does NOT press the cancel
+  ok   B0 commit ok
+  ok   B1 urgency gate reads true on the staged shape
+  ok   B2 a sitting offers dlg:favor_cancel (r286 offer, regression)
+  ok   B3 requirements answer names the ending ("close the books")
+  ok   B4 requirements answer does NOT say "not your promise"
+  ok   B5 cancel is still offered after the requirements ask
+  ok   B6 driver pickChoice on the live menu returns the cancel
+  ok   B7 pressing the cancel closes the run
+  ok   B8 cancel line does NOT say "not your promise"
+  ok   B9 favor no longer sits open (state moved on)
+  ok   C0 commit ok
+  ok   C1 urgency gate reads false on the healthy run
+  ok   C2 a sitting opens with the requirements choice
+  ok   C2b the healthy sitting opens on repay (haul to deliver)
+  ok   C3 the healthy menu offers the cancel as an early end (the control is meaningful: it is right there and must be left alone)
+  ok   C4 picker does NOT press the cancel on the healthy run
+  ok   C5 healthy requirements line is unchanged (carries kcal, no "close the books")
+  ok   D0 commit ok
+  ok   D1 urgency gate reads false on the healthy empty run
+  ok   D2 a sitting opens with the requirements choice
+  ok   D3 healthy empty-run line stays "nothing to bring home yet"
+  ok   D4 healthy empty-run line is NOT the ending line
+
+25 passed, 0 failed
