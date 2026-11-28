@@ -1,5 +1,9 @@
 # Survival levers and investigation register
 
+## Reachable work-refusal follow-up (2026-11-28)
+
+The [real assignment-refusal renderer exception](../evidence/2026-11-28/assignment-refusal/README.md) blocked the existing food-deal and known-goal appeal options. Guarding the absent Back button restores their availability; existing obedience, trust, one-portion price and task settlement are unchanged. Prepared real UI/Game contrasts verify Leave it, an actual250kcal soup payment, goal-aligned wood work, saved assignment and Continue. The original campaign's later accepted request returned4wood; this is a separate natural result. Restored delegation can affect resources/survival and must not be described as human-neutral merely because the headless policies do not load app.js. Fresh seven-policy/all33 maintenance hashes and metrics agree with the parent in these seven cases; the real comparison remains review_required for insufficient sampling. No numeric tuning or new outcome rule.
+
 ## Actual preparation and retained evolved cultivation (2026-11-28)
 
 The [food repair](../evidence/2026-11-28/food-recovery/README.md) preserves actual private butcher/cook/smoke results until edibility is learned, rather than reprocessing them into35kcal/raw text. It keeps unknown flesh unavailable as food, preserves poison/parasites/portions and commits completed Pack work. Legacy lost outcomes are not reconstructed. This restores an authored food route; no claim of unchanged human survival follows from unchanged prices.

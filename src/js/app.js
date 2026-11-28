@@ -14523,7 +14523,8 @@
       <div class="inline-btns">${btns}</div>
     </div>`;
     wireInlineX(slot);
-    slot.querySelector('[data-act="back"]').onclick = () => {
+    const back = slot.querySelector('[data-act="back"]');
+    if (back) back.onclick = () => {
       inlineView = { kind: 'person', vid: villagerId, line: view.line, result: null, nvMode: null, mapKey: inlineMapKey() };
       refresh();
     };
