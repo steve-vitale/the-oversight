@@ -1023,6 +1023,14 @@
       // obligation was created.
       defaultResolution(vid, want, how) {
         if ((want.stage || 0) >= 2) return 'stated';
+        // WITHDRAWN FAVOR (journey-landing r297): the follow-up opener
+        // settled the favor ("Never mind the food I needed — we got it
+        // handled") before the want ever engaged — the need is closed,
+        // not unresolved. 'handled' names it; resolve() already plants
+        // nothing for settled favors, so no dead ask is replanted.
+        const favor = want.favor;
+        if (favor && (favor.state === 'moot' || favor.state === 'thanked' ||
+                      favor.state === 'acknowledged' || favor.state === 'fulfilled')) return 'handled';
         return null;
       },
       // SETTLE-ON-SPEAK (journey-succession r28 2026-10-19): the follow-up's
