@@ -50,8 +50,14 @@ const units = (Game, id) => Game.state.scholar.inventory.filter(item => item.pla
   scholar.inventory.push({ plantId: 'dandelion', name: 'Dandelion', units: 3, kcalEach: 45, spoilDay: scholar.day + 3, kg: 0.1 });
   const beforeUnits = units(Game, 'dandelion'), beforePantry = pantryKcal(Game);
   Game.checkQuest('forage');
-  T.ok('actual identified-haul turn-in clears the quest', scholar.activeQuest === null);
+  T.ok('gathering does not silently deliver food to a remote giver',scholar.activeQuest===bring&&units(Game,'dandelion')===beforeUnits);
+  const village=Game.state.village;
+  village.nodePos=village.nodePos||{};village.nodePos[bring.giver]={nx:Game.map.px,ny:Game.map.py};
+  village.npcInside=village.npcInside||{};village.npcInside[bring.giver]=scholar.insideHaven!==false;
+  village.positions[bring.giver]={mx:scholar.mx??4,my:scholar.my??4};
+  Game.completeVillageQuest(bring.giver,bring);
+  T.ok('an actual identified-food handoff clears the quest', scholar.activeQuest === null);
   T.ok('turn-in consumes exactly the promised three units', units(Game, 'dandelion') === beforeUnits - 3);
-  T.ok('turn-in delivers the actual 500-kcal pantry reward', pantryKcal(Game) === beforePantry + 500);
+  T.ok('the food gift does not create the old phantom 500-kcal pantry reward', pantryKcal(Game) === beforePantry);
   T.done();
 })().catch(error => { console.error(error); process.exitCode = 1; });

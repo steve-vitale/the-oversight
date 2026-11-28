@@ -1668,14 +1668,14 @@
           const near = villagersNear(8);
           if (!near.length) { Game.say('No one in reach.'); return; }
           enterTargeting({ prompt: `⚡ ${a.name} — on whom?`, targets: near,
-            onPick: (t) => { try { if (Game.feedbackMark) Game.feedbackMark(); } catch (e) {} Game.activateAbility(id, t.id); refresh(); } });
+            onPick: (t) => { const feedback=packActionFeedback(()=>Game.activateAbility(id,t.id));refresh();showFieldActionFeedback(feedback); } });
           return;
         }
-        try { if (Game.feedbackMark) Game.feedbackMark(); } catch (e) {}
-        Game.activateAbility(id);
+        const feedback=packActionFeedback(()=>Game.activateAbility(id));
         // in combat, an ability IS your action for the turn
         if (Game.tbfight) Game.tbPlayerActed();
         refresh();
+        showFieldActionFeedback(feedback);
       };
     });
   }
@@ -13153,6 +13153,12 @@
     if (line) { line.textContent = text; line.classList.toggle('important', !!important); line.hidden = false; }
   }
 
+  function showFieldActionFeedback(feedback){
+    if(!feedback||chatView||Game.inCombat()||!matchMedia('(max-width: 899px)').matches)return;
+    const line=document.querySelector('.field-layout .ord-narration .narr-box .dlg-line');
+    if(line){line.textContent=feedback;line.style.whiteSpace='pre-line';}
+  }
+
   function decorateFieldMessage() {
     if (!document.querySelector('.field-layout') || !matchMedia('(max-width: 899px)').matches) return null;
     const message = document.querySelector('.ord-narration');
@@ -13322,7 +13328,7 @@
     const primary = deciding
       ? decisionButtons.length ? decisionButtons.slice(fieldChoicePage * perPage, (fieldChoicePage + 1) * perPage) : nextBeat ? [nextBeat] : []
       : inlineView && inlineView.kind === 'person' && personButtons.length
-      ? personButtons.filter(b => ['talk','give','ask'].includes(b.dataset.act)).slice(0,3)
+      ? personButtons.filter(b => ['errand','talk','give','ask'].includes(b.dataset.act)).slice(0,3)
       : targeting
       ? [...targetButtons.filter(b => b.id === 't-cancel'), ...targetButtons.filter(b => b.id !== 't-cancel')].slice(0,3)
       : st.inCombat
@@ -13340,13 +13346,28 @@
     if (deciding && pages > 1) {
       const page = document.createElement('button'); page.className = 'self-btn';
       page.dataset.replyPage = '';
+      const browse=document.createElement('div');browse.className='reply-browse';
+      const all=document.createElement('button');all.className='self-btn';all.textContent='All replies…';
+      all.dataset.allReplies='';
+      browse.append(page,all);
       const showPage = () => {
         decisionButtons.forEach(b => contents.actions.appendChild(b));
-        row.replaceChildren(...decisionButtons.slice(fieldChoicePage * perPage, (fieldChoicePage + 1) * perPage), page);
-        page.textContent = 'More choices · ' + (fieldChoicePage + 1) + '/' + pages + ' →';
+        row.replaceChildren(...decisionButtons.slice(fieldChoicePage * perPage, (fieldChoicePage + 1) * perPage), browse);
+        page.textContent = 'Next · ' + (fieldChoicePage + 1) + '/' + pages + ' →';
       };
       // Paging is a DOM operation: no engine reads, RNG or gameplay refresh.
       page.onclick = () => { fieldChoicePage = (fieldChoicePage + 1) % pages; showPage(); };
+      all.onclick=()=>{
+        // Clone already wired controls, not a newly queried menu. Reading the
+        // complete list cannot advance a conversation or change its replies.
+        contents.actions.replaceChildren(...decisionButtons.map(button=>{
+          const copy=button.cloneNode(true);
+          copy.onclick=event=>{fieldPanel=null;button.onclick(event);};
+          return copy;
+        }));
+        choose('actions');
+        workspace.querySelector('.field-tool-title').textContent='Choose a reply';
+      };
       showPage();
     } else if (!deciding && (extra.length || allyStrip)) {
       const more = document.createElement('button'); more.className = 'self-btn';
@@ -13355,7 +13376,7 @@
       more.textContent = targeting ? 'Targets…' : allyStrip ? 'Party / actions…' : (extra.length ? `Actions (${extra.length} more)…` : 'Actions…'); more.dataset.fieldPanel = 'actions';
       if (extra.some(b => /^titan:/.test(b.dataset.self || ''))) { const d = document.createElement('span'); d.className = 'dot'; more.appendChild(d); more.setAttribute('aria-label', more.textContent + ' — a titan decision is waiting'); }
       // Phones cannot hover: each hidden action shows its hint as a line.
-      extra.forEach(b => { if (b.title && !b.querySelector('.act-hint')) { const h = document.createElement('span'); h.className = 'act-hint'; h.style.cssText = 'display:block;font-size:12px;opacity:.8;font-weight:normal'; h.textContent = b.title; b.appendChild(h); } });
+      extra.forEach(b => { if (b.title && !b.querySelector('.act-hint,.ctx-desc')) { const h = document.createElement('span'); h.className = 'act-hint'; h.style.cssText = 'display:block;font-size:12px;opacity:.8;font-weight:normal'; h.textContent = b.title; b.appendChild(h); } });
       more.onclick = () => choose(fieldPanel === 'actions' ? null : 'actions'); row.appendChild(more);
     }
     actions.appendChild(row);
@@ -13446,6 +13467,7 @@
     else if (inlineView.kind === 'pantry') renderPantryInline(target, inlineView);
     else if (inlineView.kind === 'caches') renderCachesInline(target, inlineView);
     else if (inlineView.kind === 'givefood') renderGiveFoodInline(target, inlineView);
+    else if (inlineView.kind === 'errand') renderVillageQuestInline(target, inlineView);
     else if (inlineView.kind === 'comfort') renderComfortInline(target, inlineView);
     else if (inlineView.kind === 'inv') renderInvInline(target, inlineView);
     else if (inlineView.kind === 'character') renderCharacterInline(target, inlineView);
@@ -13584,7 +13606,8 @@
     const theyKnow = (typeof Game.plantsKnownBy === 'function') ? Game.plantsKnownBy(villagerId) : ((Game.state.village.taught && Game.state.village.taught[villagerId]) || []);
     const teachable = youKnow.filter(pid => !theyKnow.includes(pid));
 
-    let btns = `${talkLabel ? `<button class="btn sm" data-act="talk">${talkLabel}</button>\n      ` : ''}<button class="btn sm ghost" data-act="give"${Game.edibleCount() ? '' : ' disabled'}>\uD83C\uDF81 Give food${Game.edibleCount() ? '' : ' (none)'}</button>
+    const errand=Game.villageQuestStatus(villagerId);
+    let btns = `${errand ? '<button class="btn sm" data-act="errand">Help with request…</button>' : ''}${talkLabel ? `<button class="btn sm" data-act="talk">${talkLabel}</button>\n      ` : ''}<button class="btn sm ghost" data-act="give"${Game.edibleCount() ? '' : ' disabled'}>\uD83C\uDF81 Give food${Game.edibleCount() ? '' : ' (none)'}</button>
       <button class="btn sm ghost" data-act="ask">\uD83D\uDDE3\uFE0F Ask for help</button>`;
     if (comm.level === 'none') {
       if (view.nvMode === 'gesture') {
@@ -13835,7 +13858,13 @@
     let mi = cv.msgIndex || 0;
     if (mi >= transcript.length) mi = Math.max(0, transcript.length - 1);
     const atEnd = mi >= transcript.length - 1 || transcript.length === 0;
-    const choices = (atEnd && !thinking) ? (convo.choices || []) : [];
+    // The engine has already filtered this snapshot for the spoken question,
+    // pending offers and spent answers. On phones use one presentation pager
+    // instead of nesting it inside the engine's seven-option pager.
+    const offered=Game.state.village.conv?.[vid]?.offeredReplies;
+    const phoneReplies=matchMedia('(max-width: 899px)').matches&&offered
+      ? Object.entries(offered).map(([id,label])=>({id,label})) : null;
+    const choices = (atEnd && !thinking) ? (phoneReplies || convo.choices || []) : [];
     let body;
     if (thinking) {
       body = `<div class="dlg-line"><span class="thinking-dots" aria-label="thinking"><span>.</span><span>.</span><span>.</span></span></div>`;
@@ -14080,6 +14109,10 @@
     const vp = (Game.data.villagers || []).find(v => v.id === vid) ||
                (Game.data.background_survivors || []).find(v => v.id === vid) || {};
     const dname = Game.displayName(vid);
+    if(act==='errand'){
+      inlineView={kind:'errand',vid,quest:Game.state.scholar.activeQuest,mapKey:inlineMapKey()};
+      refresh();return;
+    }
     if (act === 'talk') {
       // Talk opens the full-screen chat — the one acceptable interruption.
       openChat(vid);
@@ -15487,6 +15520,32 @@
   // inventory: your pack. Inline — one screen, no overlay hopping.
   // Returns actual action feedback, including refusals. A status object or
   // null return is not a success receipt (drinking uses null in both cases).
+  function renderVillageQuestInline(slot,view){
+    const status=Game.villageQuestStatus(view.vid),current=status&&status.quest===view.quest;
+    const name=Game.displayName(view.vid),q=view.quest;
+    const legacyTrade=q?.reward==='item';
+    slot.innerHTML=`<div class="inlinecard">${inlineHead('A request from '+name)}<div class="inline-body">
+      <p>${esc(current ? status.label||status.why : 'That request changed. Review it again.')}</p>
+      ${current&&status.kind==='bring' ? `<p class="small">${status.available!=null ? status.available+' usable units in your pack; ' : ''}${q.qty} requested. ${legacyTrade ? 'This is a gift; they have no goods on offer.' : 'A food gift for '+esc(name)+'.'}</p>` : ''}
+      ${current&&!status.ready&&status.label ? `<p class="small">${esc(status.why)}</p>` : ''}
+      <p class="small">Giving takes a moment. Cancel is free.</p>
+      <div class="btnrow"><button class="btn" data-errand-confirm ${current&&status.ready ? '' : 'disabled'}>${current&&status.kind==='visit' ? 'Tell them what you saw' : 'Give the requested food'}</button><button class="btn ghost" data-errand-cancel>Cancel</button></div>
+      </div></div>`;
+    wireInlineX(slot);
+    slot.querySelector('[data-errand-cancel]').onclick=()=>{inlineView={kind:'person',vid:view.vid,mapKey:inlineMapKey()};refresh();};
+    slot.querySelector('[data-errand-confirm]').onclick=event=>{
+      event.currentTarget.disabled=true;
+      let receipt;
+      let feedback=packActionFeedback(()=>receipt=Game.completeVillageQuest(view.vid,view.quest));
+      if(receipt?.ok&&!Game.state.scholar.activeQuest){
+        feedback=status.kind==='bring'
+          ? `Gave ${name} ${Game.questPlantRef(q.plant,q.qty)}. ${receipt.recognized ? 'They recognized their stolen food.' : 'Request fulfilled.'}`
+          : `Told ${name} what you saw at the creek. Request fulfilled.`;
+      }
+      inlineView={kind:'person',vid:view.vid,result:feedback,mapKey:inlineMapKey()};refresh();
+    };
+  }
+
   function packActionFeedback(fn, fallback) {
     const before = (Game.log || []).slice(), last = before[before.length - 1];
     const state=Game.state, eatenBefore=state.village.harvestIntakeTotals?.records || 0;

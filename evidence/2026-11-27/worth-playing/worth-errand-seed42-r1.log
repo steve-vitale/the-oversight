@@ -1,0 +1,21 @@
+  ok   a real nearby giver offers the carried requested food
+  ok   repeated status reads do not initialize or mutate any Game state
+  ok   another forage cannot remotely hand over already carried berries
+  ok   another person cannot claim the request
+  ok   an off-node giver cannot take the food
+  ok   the hall door is a real handoff boundary
+  ok   a visible but distant giver cannot receive a remote gift
+  ok   normal food-gift settlement consumes exactly two berries across canonical stacks
+  ok   the recipient eats the gift and pays the native two social ticks plus one handoff tick
+  ok   completion clears the errand without a phantom item or 500-kcal stock grant
+  ok   a repeated or stale confirmation cannot pay twice
+  ok   not enough requested food refuses without substituting the other meal
+  ok   spoiled food cannot satisfy a fresh request
+  ok   changing the request requires a new review
+  ok   an actual unresolved fight blocks handoff without spending food
+  ok   recognized stolen food fulfils the request without gratitude credit
+  ok   an ended expedition cannot hand over food
+  ok   seeing the requested place records an unfinished report instead of a remote conversation
+  ok   the actual nearby giver can hear the report
+
+village quest handoff: 19 passed, 0 failed, 0 todo (phase 0)

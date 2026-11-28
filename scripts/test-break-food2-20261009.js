@@ -434,8 +434,17 @@ function meatEntry(day) {
     ok('app.js renders stashClock live per row', appSrc.includes('Game.stashClock(it)'));
   }
   {
-    // the dead flat+12 giveFood in game.js is shadowed by carexplore's progressive one
-    ok('live giveFood is the progressive 2-arg version', Game.giveFood.length === 2);
+    // The exact-food errand adds an optional selection argument. Prove the
+    // original two-argument meal path still runs the live care settlement;
+    // function.length cannot distinguish it from the dead flat+12 version.
+    const s=freshGame(),vid=Game.state.village.roster.find(id=>id!==Game.villagerId);
+    s.activeQuest=null;s.dayTicks=32;s.actionClock=0;
+    s.inventory=[{name:'Prepared meal',units:4,kcalEach:100,spoilDay:s.day+20}];
+    const needs=Game.npcNeeds(vid);needs.hunger=80;
+    const r=Game.giveFood(vid,'meal');
+    ok('ordinary two-argument giveFood consumes three units, feeds the recipient and settles three ticks',
+      r?.ok&&r.units===3&&s.inventory[0].units===1&&needs.hunger===68&&s.dayTicks===35,
+      JSON.stringify({result:r,hunger:needs.hunger,ticks:s.dayTicks,inventory:s.inventory}));
   }
 
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');

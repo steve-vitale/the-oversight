@@ -1,0 +1,57 @@
+{
+  "scope": "Checkpoint2 regression/maintenance evidence; delivery goal remains active. No completed real campaign, novice or physical/installed clearance.",
+  "node": "v24.13.0",
+  "baseHead": "4b4a05e0cdf6891ef7827bcada8bcb88211f7a2f",
+  "normalization": "lf-v1",
+  "sources": {
+    "src/js/app.js": "e68f04d130d0bd9de593f7aaa29e1a07c927a746dfbd47e6df926053d98f841e",
+    "src/js/game.js": "eafe5945adb76bb26cd4b5f07ca3dee76700e619531a167a8742b20ed77dcede",
+    "src/js/carexplore.js": "f2bec771497f84a87390c6ab7bf76904eb93c01455dbc52943807a22a1f95ad2",
+    "src/css/main.css": "bcadc046279e32fc4599e7b3dc462ce2db95bc50387f95170cc1b271b214e064",
+    "scripts/godpath/test-village-quest-handoff.js": "470bbc37aed78ac3e5c79776647b23a3b3ec8c12d6cc3d2199dfed07620bf6e0",
+    "scripts/godpath/test-phone-reply-menu.js": "ba813db424cd0c1bd07036662398e2f553aab066cd8d48d226261db5890e8d22",
+    "scripts/test-quest-knowledge-gate-20261007.js": "29ba01b1abe1834cf2ba147508b027e295323527e5067d0afb5f37552ed2208f",
+    "scripts/test-break-food2-20261009.js": "b5e7fc9640094f6c8ee40ebffe444814b104c8db9e18f90d75571320d9657736",
+    "scripts/phone-frame-proof.json": "47262647985da39a7b59c43be3eff09abec2b61894f682ce22ddbb4a636d8568",
+    "scripts/balance-proof.json": "460578d9b7249d72a3c6ae94ef7960c406598c2ff807971cfe2b94be81ebc118"
+  },
+  "checks": {
+    "quick": {
+      "path": "worth-errand-quick-r3.log",
+      "passed": 428,
+      "failed": 0,
+      "seconds": 78,
+      "sha256": "f7eb48938359bba9ebc0f749e26b460355c9c8bb0570b0c7541dd36a45aae1d0"
+    },
+    "full": {
+      "path": "worth-errand-full-r5.log",
+      "passed": 1169,
+      "failed": 0,
+      "seconds": 462,
+      "sha256": "b7c36d61cb5bba3342acb33879720aefcb588d1ee962280a84f928c86f5eacee"
+    }
+  },
+  "environment": {
+    "prependPATH": "C:/Program Files/Git/usr/bin",
+    "ComSpec": "C:/Program Files/Git/bin/bash.exe",
+    "scope": "Per-process only; legacy tests contain Unix shell pipelines."
+  },
+  "matched": {
+    "before": "errand-before-r1.json.gz",
+    "after": "errand-after-r2.json.gz",
+    "casesPerArm": 64,
+    "metrics": 33,
+    "decision": "review_required",
+    "sourceDigest": "a4e1ec507155aa11a61ecf1355fa294936aa40f99dcee3854d80fb22d3f66598",
+    "controllerChanged": false,
+    "limitation": "Current bots never call the new creek report. Adverse signals remain open."
+  },
+  "phone": {
+    "path": "scripts/phone-frame-proof.json",
+    "receipts": [
+      "evidence/2026-11-27/worth-playing/phone-errand-736-r3.json",
+      "evidence/2026-11-27/worth-playing/phone-errand-844-r3.json"
+    ],
+    "inputs": 205
+  }
+}

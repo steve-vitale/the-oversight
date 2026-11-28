@@ -1,4 +1,6 @@
-# Worth-playing delivery — checkpoint 1, goal active
+# Worth-playing delivery — goal active
+
+Current continuation: [checkpoint2](CHECKPOINT-2.md) records real request delivery, a single phone reply menu, readable field-ability results and a board-sized world map. It retains the adverse balance findings and controller coverage gap, plus the actual expedition's trader payment and remaining presentation problems. The goal is still active. The original checkpoint1 account follows unchanged.
 
 Steve asked for a game worth playing and a substantive account of the experience. This checkpoint repairs concrete early-play problems found in an unprepared touch-control expedition. It does **not** satisfy the complete-campaign goal.
 

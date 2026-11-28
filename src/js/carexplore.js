@@ -111,8 +111,9 @@
   // amount: 'bite' | 'meal' | 'full'
   // ================================================================
   const _origGiveFood = Game.giveFood;
-  Game.giveFood = function (vid, amount) {
+  Game.giveFood = function (vid, amount, selection) {
     amount = amount || 'meal';
+    if(selection&&amount!=='meal')return null;
     // PHANTOM TARGET (break-it social r6 2026-10-09): killed records stay in
     // data.villagers with dead=true, so this lookup resolved corpses. Same
     // bug class as the startConvo phantom — roster is the truth.
@@ -121,7 +122,11 @@
       /* unified: hydrated seeds are in villagers */;
     if (!v) return null;
 
-    const stacks = edibleStacks();
+    const stacks = edibleStacks().filter(i => !selection || i.plantId === selection.plantId);
+    if (selection && (!Number.isSafeInteger(selection.units) || selection.units < 1 ||
+        stacks.reduce((n,i)=>n+i.units,0) < selection.units)) {
+      this.say('You no longer have the requested food. Nothing was handed over.'); return null;
+    }
     if (!stacks.length) { this.say("You have no food to give."); return null; }
 
     const first = this.displayName(vid);
@@ -146,6 +151,7 @@
     let units = 1;
     if (amount === 'meal') units = Math.min(3, totalUnits);
     else if (amount === 'full') units = totalUnits;
+    if (selection) units = selection.units;
     const fullKcal = Math.max(0, hunger * 25);
 
     // take the food — best stacks first (lowest kcal? no: use oldest/spoiling first is complex; just take in order)
@@ -155,7 +161,7 @@
       if (amount === 'full' ? (taken > 0 && takenKcal >= fullKcal) : taken >= units) break;
       const want = amount === 'full' ? Math.max(1, Math.ceil((fullKcal - takenKcal) / st.kcalEach)) : units - taken;
       const take = Math.min(st.units, want);
-      portions.push({item:st,kcal:take*(st.kcalEach || 0)});
+      portions.push({item:st,units:take,kcal:take*(st.kcalEach || 0)});
       st.units -= take; taken += take; takenKcal += take * (st.kcalEach || 0);
       if (st.stolen) stolenTaken += take;
       if (!takenName) takenName = st.name;
@@ -171,6 +177,9 @@
     n.hunger = Math.max(0, hunger - hungerRelief);
     const useful=Math.min(takenKcal,Math.max(0,Math.min(hunger,hungerRelief))*25);
     this.recordHarvestIntake(intakeEater,portions.map(p=>({...p,nourishment:takenKcal>0?p.kcal*useful/takenKcal:0})),'gift');
+    // The errand resolves on the real recipient's paid handoff, before its
+    // clock/save settles. Gathering elsewhere cannot deliver food to them.
+    this.checkQuest('gift', {giver:vid,portions,recognized:knowsTheft&&stolenTaken>0});
 
     // recognized theft: the generosity beats below don't apply
     if (knowsTheft && stolenTaken > 0) {

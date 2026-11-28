@@ -1,5 +1,9 @@
 # Survival levers and investigation register
 
+## Physical errand settlement (2026-11-27, candidate only)
+
+Bring requests now settle through actual nearby food gifts, rather than remote forage turn-in with a phantom500-kcal pantry grant. Visit requests require returning a report instead of remotely crediting5 integration. New bring offers promise gratitude; no item is fabricated for legacy barter copy. Native gift substance, food intake and3-tick settlement remain. This is a progression/resource intervention: [checkpoint2 and all33 outcomes](../evidence/2026-11-27/worth-playing/CHECKPOINT-2.md) retain the matched16-per-policy comparison as review_required. Maker deaths/run0.5→1 is a signal to investigate. An exact maker27006 replay isolates remote creek credit versus an unfinished report; the unchanged bot never uses the new return action. No difficulty/yield/price knob was adjusted to offset this. Next: a separately declared same-Game controller coverage experiment, actual player-visible reporting and continued natural play; no small-effect or general survival clearance.
+
 ## Current reserve investigation (2026-11-27)
 
 Use [the current report](STATE-OF-UNION-2026-11-27.md) and [evaluation routing](EVALUATION.md). The current33-metric livelihood screen has0/64 wins and60 community losses; the distinct fuller-controller screen has50/64 wins and the independent reference47/64. Those are strategy descriptions, not a matched causal comparison or ordinary-player difficulty. Cooperative roads can include actual covenants; the earlier absence inference below was wrong.

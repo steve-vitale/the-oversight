@@ -6220,9 +6220,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         { type: 'visit', tileType: 'creek', reward: 'knowledge', text: `${this.displayName(giver.id)} wants to know what's by the creek. "Just look. Come back and tell me."` },
       ];
       if (this.plantKnown('dandelion')) quests.push(
-        { type: 'bring', plant: 'dandelion', qty: 3, reward: 'pantry', text: `${this.displayName(giver.id)} needs ${this.questPlantRef('dandelion', 3)}. "For tea. For morale. For reasons."` });
+        { type: 'bring', plant: 'dandelion', qty: 3, reward: 'gratitude', text: `${this.displayName(giver.id)} needs ${this.questPlantRef('dandelion', 3)}. "For tea. For morale. For reasons. Bring them to me when you can."` });
       if (this.plantKnown('blackberry')) quests.push(
-        { type: 'bring', plant: 'blackberry', qty: 2, reward: 'item', text: `${this.displayName(giver.id)} is craving ${this.questPlantRef('blackberry', 2)}. "I'll trade you something good."` });
+        { type: 'bring', plant: 'blackberry', qty: 2, reward: 'gratitude', text: `${this.displayName(giver.id)} is craving ${this.questPlantRef('blackberry', 2)}. "Could you spare them? I'd be grateful. Bring them to me."` });
       const q = quests[Math.floor(Math.random() * quests.length)];
       q.giver = giver.id; q.giverName = giver.name.split(' ')[0];
       s.activeQuest = q;
@@ -29338,7 +29338,41 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return this.tickAction(ticks, { foraging: kind === 'forage' }) || this.status();
     },
 
-    checkQuest(kind) {
+    villageQuestStatus(vid) {
+      const s=this.state.scholar,v=this.state.village,q=s.activeQuest;
+      if(!q||q.giver!==vid||!['bring','visit'].includes(q.type))return null;
+      const result={quest:q,giver:vid,ready:false,kind:q.type};
+      const refuse=why=>({...result,why});
+      if(this.over)return refuse('This expedition has ended.');
+      if(this.inCombat())return refuse('Finish the fight first.');
+      const person=this.getPerson(vid),p=v.positions?.[vid];
+      if(!(v.roster||[]).includes(vid)||!person||person.dead)return refuse('They are no longer here.');
+      const node=v.nodePos?.[vid]||{nx:v.px??4,ny:v.py??4};
+      if(node.nx!==this.map.px||node.ny!==this.map.py||v.away?.[vid])return refuse('Find them before handing anything over.');
+      const atHaven=this.map.px===(v.px??4)&&this.map.py===(v.py??4);
+      if(atHaven&&(v.npcInside?.[vid]!==false)!==(s.insideHaven!==false))return refuse('They are on the other side of the hall door.');
+      if(!p||Math.max(Math.abs(p.mx-(s.mx??4)),Math.abs(p.my-(s.my??4)))>3)return refuse('Step within speaking distance of them.');
+      if(q.type==='visit')return{...result,ready:!!q.visited,label:'Tell them about the creek',why:q.visited?'':"Visit the creek, then return to tell them what you saw."};
+      if(!Number.isSafeInteger(q.qty)||q.qty<1||!q.plant)return refuse('This old request has no usable quantity.');
+      const available=s.inventory.filter(i=>i.plantId===q.plant&&!i.lump&&!i.bonded&&(i.kcalEach||0)>0&&
+        Number.isSafeInteger(i.units)&&i.units>0&&!this.isSpoiled(i)).reduce((n,i)=>n+i.units,0);
+      return{...result,available,required:q.qty,ready:available>=q.qty,label:'Give '+this.questPlantRef(q.plant,q.qty),
+        why:available>=q.qty?'':`You have ${available} of the ${q.qty} requested units as usable food.`};
+    },
+
+    completeVillageQuest(vid,expectedQuest) {
+      const status=this.villageQuestStatus(vid);
+      if(!status||expectedQuest&&status.quest!==expectedQuest){this.say('That request changed. Review it again.');return{ok:false,why:'Request changed.'};}
+      if(!status.ready){this.say(status.why);return{ok:false,why:status.why};}
+      if(status.kind==='bring')return this.giveFood(vid,'meal',{plantId:status.quest.plant,units:status.quest.qty});
+      this.state.scholar.activeQuest=null;
+      this.remember(vid,'errand','came back with news from the creek');
+      this.integrate(5,'reported the creek');
+      this.say(`✅ You tell ${this.displayName(vid)} what you saw at the creek. "Good. Now we know."`);
+      this.tickAction(1);this.save();return{ok:true};
+    },
+
+    checkQuest(kind,delivery) {
       const q = this.state.scholar.activeQuest;
       // SYSTEM QUESTS (bal-scale 2026-10-10): the system line has its own
       // slot and completes on ANY action — teaching lands mid-day, not on
@@ -29361,36 +29395,24 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // (bal-scale 2026-10-10: the system line lives in activeSystemQuest,
       // its own slot — but legacy saves may still hold it in activeQuest.)
       if (q && q.type === 'system_teach') { this.checkSystemQuest(); return; }
-      if (q.type === 'bring' && kind === 'forage') {
-        const has = this.state.scholar.inventory.filter(i => i.plantId === q.plant).reduce((t, i) => t + i.units, 0);
-        if (has >= q.qty) {
-          // turn in: remove from inventory, give reward
-          let need = q.qty;
-          for (const item of this.state.scholar.inventory) {
-            if (item.plantId === q.plant && need > 0) {
-              const take = Math.min(item.units, need);
-              item.units -= take; need -= take;
-            }
-          }
-          this.state.scholar.inventory = this.state.scholar.inventory.filter(i => i.units > 0);
-          this.state.scholar.activeQuest = null;
-          if (q.reward === 'pantry') {
-            this.stockPantry(500, 'Foraged food');
-            const qp = (this.data.plants || []).find(x => x.id === q.plant) || {};
-            this.say(`✅ ${this.displayName(q.giver)} takes the ${qp.name || q.plant}. "+500 kcal to the pantry. You're good people."`);
-          } else if (q.reward === 'knowledge') {
-            this.integrate(5, 'quest');
-            this.say(`✅ ${this.displayName(q.giver)} listens carefully. You understand the land a little better. (+integration)`);
-          } else {
-            this.say(`✅ ${this.displayName(q.giver)} grins. "Pleasure doing business." (The barter economy grows.)`);
-            this.integrate(2, 'barter');
-          }
+      if(q.type==='bring'&&kind==='gift'&&delivery?.giver===q.giver){
+        // A caller handing food to someone off-screen cannot complete a
+        // local errand. Status checks location without changing the world.
+        if(!this.villageQuestStatus(q.giver)?.label)return;
+        const delivered=(delivery.portions||[]).filter(p=>p.item?.plantId===q.plant).reduce((n,p)=>n+(p.units||0),0);
+        if(delivered>=q.qty){
+          this.state.scholar.activeQuest=null;
+          // Returning food they recognize as stolen fulfils the physical
+          // request, but the normal gift path owns their adverse reaction.
+          if(delivery.recognized)return;
+          this.remember(q.giver,'errand','brought the food they asked for');
+          this.integrate(2,'kept a food errand');
+          this.say(`✅ You brought ${this.displayName(q.giver)} the ${this.questPlantRef(q.plant,q.qty)} they asked for. "You remembered. Thank you."`);
         }
       } else if (q.type === 'visit' && kind === 'travel') {
-        if (this.playerTile().type === q.tileType) {
-          this.state.scholar.activeQuest = null;
-          this.integrate(5, 'quest');
-          this.say(`✅ You saw the ${q.tileType}. ${this.displayName(q.giver)} nods. "Good. Now we know." (+integration)`);
+        if (!q.visited && this.playerTile().type === q.tileType) {
+          q.visited=true;
+          this.say(`You saw the ${q.tileType}. Return to ${this.displayName(q.giver)} to tell them what you found.`);
         }
       }
     },
