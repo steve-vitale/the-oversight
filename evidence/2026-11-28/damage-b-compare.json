@@ -1,0 +1,71 @@
+{
+  "killLine": 111,
+  "before": {
+    "fought": 6,
+    "kills": 0,
+    "lineCrossings": 0,
+    "meanDpr": 33.24,
+    "seeds": 8,
+    "instrumentErrors": 0
+  },
+  "after": {
+    "fought": 26,
+    "kills": 0,
+    "lineCrossings": 3,
+    "meanDpr": 76.59,
+    "seeds": 8,
+    "instrumentErrors": 0
+  },
+  "pairedSeeds": [
+    {
+      "seed": 112604,
+      "before": 55,
+      "after": 82.06
+    },
+    {
+      "seed": 112606,
+      "before": 26.56,
+      "after": 162.75
+    }
+  ],
+  "unpairedSeeds": [
+    {
+      "seed": 112602,
+      "leg": "before-only"
+    },
+    {
+      "seed": 112601,
+      "leg": "after-only"
+    },
+    {
+      "seed": 112605,
+      "leg": "after-only"
+    }
+  ],
+  "pairedMeanDpr": {
+    "before": 40.78,
+    "after": 122.41
+  },
+  "ratio": 3.002,
+  "D1": {
+    "threshold": "after >= before x 1.15",
+    "pass": true
+  },
+  "D2": {
+    "threshold": "after kills >= 1 OR after line-crossings >= 2",
+    "pass": true,
+    "kills": 0,
+    "lineCrossings": 3
+  },
+  "W0": {
+    "afterRowsWithAllies": 26,
+    "afterNotEngaged": 0,
+    "beforeRowsEngaged": 0,
+    "pass": true
+  },
+  "W1": {
+    "afterFought": 26,
+    "pass": true
+  },
+  "verdict": "GO"
+}
