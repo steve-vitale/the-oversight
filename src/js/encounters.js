@@ -2104,7 +2104,7 @@
     try { if (this.isNight && this.isNight() && this.nightHuntPractice) this.nightHuntPractice(); } catch (e) {}
     this.animalTurn(); // one quiet reaction
     if (!s.animal) {
-      this.feedback('You stalk closer — but ' + label + ' was already gone.');
+      this.feedback('You take a quiet step — but ' + label + ' was already gone.');
       return true;
     }
     // PRACTICE DEEDS (longsim abilities r5 2026-10-12): stalk — a quiet step
@@ -2118,35 +2118,24 @@
       if (_sa2 && ((_sa2.aware || 0) < 0.5)) this.notePracticeDeed('stalk', 1);
     } catch (e) {}
     var now = this.encAnimalLabel(s.animal);
-    // TRACKING (Steve): reading sign is a skill. The tracker knows what left
-    // the prints and how fresh; the ignorant see disturbed earth. Button honest.
-    // DEEPENED (Steve 2026-10-06): tracker levels read more. L1: species (if
-    // known) + heading. L2: + freshness (fresh vs hours old). L3: + gait
-    // (ambling, running, moving). The name stays knowledge-gated either way —
-    // "if you don't know, it doesn't show."
-    var trackK = false, trackLvl = 0;
+    // Report the animal's current range after its reaction. Encounter age is
+    // not the age of a footprint, and its position is not a travel heading.
+    var trackK = false;
     try { trackK = this.trackKnown && this.trackKnown(); } catch (e) {}
-    try { trackLvl = this.abilityLevel ? this.abilityLevel('tracker') : 0; } catch (e) {}
     var signNote = '';
     if (trackK) {
       var spName = now;
       try { if (this.encAnimalKnown && !this.encAnimalKnown(s.animal.id)) spName = 'something'; } catch (e) {}
-      var heading = ((s.animal.mx >= px) ? 'east' : 'west');
-      if (trackLvl >= 2) {
-        var fresh = (s.animal.turns || 0) <= 4 ? 'fresh' : 'hours old';
-        var gait = (s.animal.pstate === 'bolt') ? 'running' : (s.animal.pstate === 'graze' ? 'ambling' : 'moving');
-        signNote = ' You read the sign as you move — ' + spName + ' prints, ' + fresh + ', ' + gait + ' ' + heading + '.';
-      } else {
-        signNote = ' You read the sign as you move — ' + spName + ' prints, heading ' + heading + '.';
-      }
+      var range = Math.max(Math.abs(s.animal.mx - s.mx), Math.abs(s.animal.my - s.my));
+      signNote = ' You keep track of ' + spName + ' — ' + range + ' square' + (range === 1 ? '' : 's') + ' away now.';
     } else if (!s._signNoted) {
       s._signNoted = true;
       signNote = ' Disturbed earth underfoot. Something passed here — you can\'t read the rest.';
     }
     if ((s.animal.aware || 0) >= 0.5) {
-      this.feedback("You stalk closer, low and slow. " + this.encCap(now) + " is watching you now. Careful." + signNote);
+      this.feedback("You take a quiet step, low and slow. " + this.encCap(now) + " is watching you now. Careful." + signNote);
     } else {
-      this.feedback("You stalk closer, low and slow. " + this.encCap(now) + " hasn't noticed." + signNote);
+      this.feedback("You take a quiet step, low and slow. " + this.encCap(now) + " hasn't noticed." + signNote);
     }
     return true;
   };

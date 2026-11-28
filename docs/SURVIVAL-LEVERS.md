@@ -1,5 +1,9 @@
 # Survival levers and investigation register
 
+## Completed tile results and phone-loss persistence (2026-11-27)
+
+Hunts now update the visible resources/creature immediately and commit the completed action through the existing saver. This changes recovery after a killed phone tab, not native damage, food costs, hit odds, yield or AI. The initial browser pilot retained stale HUD and missing immediate-storage failures. Both phone sizes now retain every paid attempt, actual wound and final carcass before leaving; separate recovery processes load the original bytes unchanged. Unchanged refusals request no new checkpoint. Stalk copy now reports settled range rather than invented footprint age or travel heading. Actual seven-policy neutral maintenance qualifies the apparatus; no balance gain is claimed, and earlier0/64 controller outcomes remain unresolved. [Checkpoint5](../evidence/2026-11-27/tile-outcomes/README.md) also retains the natural raccoon weapon loss and hidden end-of-fight narration as the next repair.
+
 ## Local trail refusal and reviewed meal convenience (2026-11-27)
 
 Follow fleeing prey now refuses without payment when no current bolted animal exists; Read Sign/Track stop inventing fresh sign from lifetime sightings. Multi-portion eating repeats native bites, risks and ticks until full or interrupted, retaining single-bite combat. No yield/pressure/victory numbers changed. Same current controller on both frozen Game roots gives identical all33 outcomes across64 pairs, no validity errors; review_required and no human-quality claim. Native risky-bite equivalence and real paid/Cancel/Continue touch proof qualify the narrow change. [Checkpoint4](../evidence/2026-11-27/trails-meals/README.md) retains limitations, including the newly observed stale Hunt HUD.

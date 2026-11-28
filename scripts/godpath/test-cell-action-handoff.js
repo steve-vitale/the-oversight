@@ -1,15 +1,29 @@
 'use strict';
 const fs=require('fs'),path=require('path'),K=require('./lib'),T=K.reporter('cell-action-handoff');
 (async()=>{
+ const blobs=new Map();let writes=0;
+ globalThis.localStorage={get length(){return blobs.size;},key:i=>[...blobs.keys()][i]??null,getItem:k=>blobs.get(k)??null,removeItem:k=>blobs.delete(k),setItem(k,v){blobs.set(k,String(v));if(k.startsWith('scattering-save-v1-'))writes++;}};
  const G=await K.load({seed:7});K.newRun(G);
  const source=fs.readFileSync(path.join(K.ROOT,'src/js/app.js'),'utf8').replace(/\r\n/g,'\n');
  const body=source.match(/  function runCellAction\([^\n]*\) \{[\s\S]*?\n  \}\n/);
  if(!body)throw Error('Missing actual cell-action handoff');
- const paints=[],partials=[];
- const run=new Function('Game','refresh','refreshTilePanel',body[0]+';return runCellAction;')(
-  G,()=>paints.push({fight:G.tbfight,allies:(G.tbfight?.fighters||[]).filter(f=>f.kind==='ally').length}),()=>partials.push(true));
+ const receipt=source.match(/  function packActionFeedback\([^\n]*\) \{[\s\S]*?\n  \}\n/);
+ if(!receipt)throw Error('Missing actual completed-action receipt');
+ const paints=[],feedback=[];
+ const run=new Function('Game','refresh','showFieldActionFeedback',receipt[0]+body[0]+';return runCellAction;')(
+  G,()=>paints.push({fight:G.tbfight,allies:(G.tbfight?.fighters||[]).filter(f=>f.kind==='ally').length}),text=>feedback.push(text));
  run(()=>G.examineCell(G.state.scholar.mx,G.state.scholar.my));
- T.ok('real in-place examine keeps the contextual panel', partials.length===1&&paints.length===0);
+ T.ok('a completed in-place action redraws all field surfaces', paints.length===1&&feedback.length===1);
+ const unchangedWrites=writes;run(()=>false);
+ T.ok('unchanged refusal does not request another checkpoint',writes===unchangedWrites);
+ const s=G.state.scholar;s.kcal=2000;s.health=100;s.mx=4;s.my=4;s.insideHaven=false;
+ G.map.px=6;G.map.py=4;G.genDetail=()=>Array.from({length:9},()=>Array(9).fill('grass'));
+ s.equipped.melee={itemId:'machete',name:'Machete'};
+ s.animal={id:'north_american_porcupine',mx:5,my:4,aware:0,pstate:'winded',stamina:0};
+ run(()=>G.huntAnimal());
+ const committed=JSON.parse(blobs.get(G.state.runKey));
+ T.ok('real native hunt food and wound are committed before unload',s.kcal===1900&&s.health<100&&committed.scholar.kcal===s.kcal&&committed.scholar.health===s.health);
+ T.ok('completed hunt preserves the full coherent checkpoint',blobs.get(G.state.runKey)===JSON.stringify(G.state));
  const links=G.hierarchyState();links.length=0;
  for(const v of G.state.otherVillages){
   G.genVillageRoster(v);v.opinion=30;
@@ -21,10 +35,10 @@ const fs=require('fs'),path=require('path'),K=require('./lib'),T=K.reporter('cel
  const muster=G.soundTitanCall('herald');
  T.ok('prepared real recruitment supplies the unchanged entry floor', G.titanMusterReady('herald')&&muster.allies.length>=10);
  run(()=>G.startCombat('herald'));
- T.ok('native encounter entry paints after all real coalition wrappers finish', paints.length===1&&paints[0].fight===G.tbfight&&paints[0].allies===muster.allies.length);
+ T.ok('native encounter entry paints after all real coalition wrappers finish', paints.at(-1).fight===G.tbfight&&paints.at(-1).allies===muster.allies.length);
  T.ok('opening paint needs no move or action to reveal the army', G.tbfight.round===1&&G.tbFighter('p').moveLeft===G.tbFighter('p').speed&&!G.tbFighter('p').acted);
  // Explicit terminal fixture: verify the UI boundary, not fight win probability.
  run(()=>G.tbEnd('fled'));
- T.ok('resolved encounter also replaces the old battle immediately', paints.length===2&&paints[1].fight==null);
+ T.ok('resolved encounter also replaces the old battle immediately', paints.at(-1).fight==null);
  T.done();
 })().catch(e=>{console.error(e.stack);process.exitCode=1;});

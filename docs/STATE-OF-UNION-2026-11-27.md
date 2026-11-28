@@ -1,10 +1,10 @@
 # The Oversight: state of the union, November 27, 2026
 
-Latest delivery checkpoint: [day5 relationships, Longhouse and meaningful choices](../evidence/2026-11-27/controller-requests/README.md). The worthwhile-to-play goal remains active. The source-informed normal run now shows actual shared growth, while feedback obscures its cause; a separately frozen controller screen remains adverse. Historical reference results below used the earlier controller and must not be presented as current qualification. No completed actual campaign or human enjoyment is claimed.
+Latest delivery checkpoint: [day7, earned shared food and a real tactical loss](../evidence/2026-11-27/tile-outcomes/README.md). The worthwhile-to-play goal remains active. The original baker expedition delivered a hunted, cleaned and cooked meal to Dante and Haven, then lost its chosen Machete after Study allowed a thief to escape. The candidate repairs stale tile results and commits completed hunts before unload; original missing-storage failures, paid misses and independent recovery are retained. Combat-ending narration and build guidance still need work. Earlier reference results below used the earlier controller and must not be presented as current qualification. No completed actual campaign or human enjoyment is claimed.
 
 The game has enough systems. Its immediate problem is turning two disconnected development lines into one dependable player experience. Muse repaired continuity and reliability while Claude expanded the actual game. The integration candidate now combines those changes, the outstanding observer/rally patches, a repair for recruited villagers disappearing on Continue, and a fix for a naturally reproduced endless combat. It is not a qualified public release.
 
-The combined game reaches real endings, but its strategy is poorly exposed. The continued fuller-controller screen won **50/64 runs**; an independent reference-only campaign won **47/64**, averaging **103.59 days**. The latest livelihood screen won0/64, with60 community losses. These are distinct strategies and panels, not a causal estimate of controller quality. The gap calls for investigation of strategy, discoverability and pressure; it does not justify blindly making the game easier. Green mechanics tests cannot establish a playable human campaign.
+Earlier automated campaigns reached real endings, but their strategy is poorly exposed. The earlier fuller-controller screen won **50/64 runs**; an independent reference-only campaign won **47/64**, averaging **103.59 days**. The subsequent nearby-request controller comparison still won0/64 in both arms, with mixed mortality and progression signals. These are distinct strategies and panels, not a causal estimate of controller quality or current release qualification. The gap calls for investigation of strategy, discoverability and pressure; it does not justify blindly making the game easier. Green mechanics tests cannot establish a playable human campaign.
 
 ## Continued playability and evaluation work (November 27)
 
@@ -12,7 +12,7 @@ The review branch now includes a question-led evaluation index (node scripts/eva
 
 The apparatus now separates requested/completed cases, attempts/refusals/accepted actions, missing observations and actual polity shapes. Scorecard collection no longer initializes game state; fresh-process combined observers preserve complete normalized state, RNG and run results. Coverage and scorecard use one bounded process queue, with exactly one world per child. Unknown opportunities are not called dead content. The contract now has **33 metrics**: ruling753's old monster-inclusive death series is retained as neutral context, with two separately named human-mortality measures added. The historical series is never silently redefined.
 
-Current fuller-controller descriptive screen, fixed27001–27016,150-day horizon:
+Earlier fuller-controller descriptive screen, fixed27001–27016,150-day horizon (historical qualification only):
 
 | Controller | Wins | Mean ended-run days | Actual end-state national shape |
 | --- | ---: | ---: | --- |

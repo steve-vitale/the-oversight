@@ -37,6 +37,17 @@ const K=require('./lib'),T=K.reporter('local trails and reviewed meals');
  s.animal={id:'gila_monster',mx:7,my:4,aware:.2,pstate:'winded'};
  said.length=0;G.useAbility('animal_ken','read_beast');
  T.ok('read beast reflects actual exhaustion rather than a random condition',said.some(t=>/winded/.test(t))&&!said.some(t=>/hungry|sick/.test(t)));
+ // Real native stalk: encounter age does not establish old tracks, and the
+ // animal's reaction can change the range. Read the settled encounter.
+ s.mx=4;s.my=4;s.animal={id:'north_american_porcupine',mx:6,my:4,aware:0,pstate:'graze',turns:100,stamina:6};
+ G.learnSkill('track_read',2,'prepared stalk proof');G.encIdentifyAnimal('north_american_porcupine');
+ G.genDetail=()=>Array.from({length:9},()=>Array(9).fill('grass'));
+ said.length=0;const stalkKcal=s.kcal,stalkTick=s.dayTicks;G.feedbackMark();G.stalkAnimal();
+ const stalkText=G.feedbackLines().map(String).join(' ');
+ const range=s.animal&&Math.max(Math.abs(s.animal.mx-s.mx),Math.abs(s.animal.my-s.my));
+ T.ok('stalking reports the real current range after the animal reaction',s.animal&&stalkText.includes(range+' square away now'),JSON.stringify({range,known:G.trackKnown(),stalkText}));
+ T.ok('stalking does not invent footprint age or direction of travel',!/hours old|prints|heading/.test(stalkText));
+ T.ok('truthful stalk narration retains the native step payment',s.kcal===stalkKcal-15&&s.dayTicks===stalkTick+1);
  s.animal=null;s.kcal=2000;
  T.ok('exploration actions do not advertise a damage multiplier',G.activatableAbilities().filter(a=>!a.combat).every(a=>!/OVERCHARGED/.test(a.desc)));
  const food={itemId:'review-meal',name:'Meal portions',units:8,kcalEach:100,kg:.1,edible:true,foodState:'preserved',spoilDay:s.day+20};

@@ -2119,7 +2119,7 @@
     if (!info) { expeditionScreen(); return; } // fallback if panel target missing
     info.innerHTML = `
       <div class="tilepanel">
-        <div class="tp-head"><b>${esc(name)}</b><button class="btn ghost sm tp-x" id="tp-close">✕</button></div>
+        <div class="tp-head"><b>${esc(name)}</b><button class="btn ghost sm tp-x" id="tp-close" aria-label="Close tile details">✕</button></div>
         <p class="small">${desc}</p>
         <div class="btnrow">
           ${actions.map((a, i) => `<button class="btn sm" data-tpact="${i}">${a[0]}</button>`).join('')}
@@ -2139,14 +2139,12 @@
   function refresh() { expeditionScreen(); }
 
   function runCellAction(action) {
-    const px0 = Game.state.scholar.mx, py0 = Game.state.scholar.my, fight0 = Game.tbfight;
-    try { if (Game.feedbackMark) Game.feedbackMark(); }
-    catch (error) { console.warn('[cell action] feedback marker failed', error); }
-    action();
     // Combat wrappers add the real party after core entry has rendered.
-    // Paint the completed encounter immediately, without requiring a turn.
-    if (Game.tbfight !== fight0 || Game.state.scholar.mx !== px0 || Game.state.scholar.my !== py0) refresh();
-    else refreshTilePanel();
+    // Render the completed action too: a hunt can change HP, food and the
+    // animal without moving the bearer or starting a tactical fight.
+    const feedback=packActionFeedback(action,null,true);
+    refresh();
+    showFieldActionFeedback(feedback);
   }
 
   // ACTION FEEDBACK (ONE SURFACE, Steve 2026-10-12): every action's result
@@ -15573,26 +15571,30 @@
     };
   }
 
-  function packActionFeedback(fn, fallback) {
+  function packActionFeedback(fn, fallback, persistAction=false) {
     const before = (Game.log || []).slice(), last = before[before.length - 1];
     const state=Game.state, eatenBefore=state.village.harvestIntakeTotals?.records || 0;
     const actor=state.scholar, dayBefore=actor.day, ticksBefore=actor.dayTicks;
+    const actionBefore=persistAction?JSON.stringify({actor,combat:Game.tbfight}):null;
     const woodBefore=state.village.wood||0,tierBefore=state.village.havenTier||0,kcalBefore=actor.kcal;
     const giver=Game.villagerId,giftsBefore=(state.village.gives||{})[giver]||0;
     Game.feedbackMark();
     const result = fn(), log = Game.log || [];
-    // Pack and prep-counter bites finish here, after food, benefits and the
-    // action/clock settle. Persist an actual meal now; background/unload saves
-    // must not be the only protection against a phone tab being killed.
+    // Meals, transfers and changed tile actions finish here, after wrappers
+    // and clocks settle. Do not depend on unloading a phone tab to save a
+    // paid hunt, injury or combat entry. An unchanged refusal requests no save.
     let saveNote='';
     const gifted=Game.state===state&&((state.village.gives||{})[giver]||0)>giftsBefore;
-    if(Game.state===state&&!Game.over&&((state.village.harvestIntakeTotals?.records || 0)>eatenBefore||gifted)){
+    const ate=Game.state===state&&(state.village.harvestIntakeTotals?.records || 0)>eatenBefore;
+    const acted=persistAction&&Game.state===state&&state.scholar===actor&&actionBefore!==JSON.stringify({actor,combat:Game.tbfight});
+    if(Game.state===state&&!Game.over&&(ate||gifted||acted)){
       const saved=Game.save();
-      const action=gifted?'transfer':'meal';
+      const action=gifted?'transfer':ate?'meal':'action';
       if(saved===false)saveNote=`The ${action} finished, but could not be saved. Storage may be full.`;
       else if(saved==='stale')saveNote=`Another tab has a newer save. This ${action} was not saved over it.`;
       else if(saved==='tombstoned')saveNote=`This expedition’s save ended elsewhere. This ${action} was not saved.`;
       else if(saved==='settlement_failed')saveNote='Time could not finish safely. Reload and Continue from the last saved checkpoint.';
+      else if(saved==='deferred')saveNote='Saving is waiting for time to finish. Keep this page open until settlement completes.';
     }
     // Browser command wrappers can reset feedback marks and return true merely
     // for handling a command. Read newly emitted outcomes directly; never turn
@@ -15605,7 +15607,7 @@
       // and earned payoffs in the current message; the original stream stays
       // intact behind Messages. No outcome is inferred from an attempt flag.
       const important=lines.filter(t=>/^⚠|^☠|^💛 |^Village meal:|^★ IDENTIFIED:|^◈ SYSTEM/.test(t));
-      lines=[`Dawn ${actor.day} · Food ${Math.round(actor.kcal)} kcal · Health ${Math.round(actor.health)} · Water ${Math.round(actor.hydration)}%.`,
+      lines=[`Dawn ${actor.day} · Food ${Math.round(actor.kcal)} kcal · Health ${Math.round(actor.health)} · Water ${Math.round(actor.hydration)}%.`, 'During the night:',
         ...important.slice(0,4),'Full night report in Messages.'];
     }
     if(Game.state===state){
@@ -15709,7 +15711,7 @@
                 const butchers = Game.specialistsHere ? Game.specialistsHere('butcher') : [];
                 foodBtns += butchers.length
                   ? ` <button class="btn ghost sm" data-ask="${idx}" data-vid="${butchers[0].id}">Ask ${butchers[0].name}</button>`
-                  : ` <span class="small" style="opacity:.8">(find a butcher)</span>`;
+                  : ` <span class="small" style="opacity:.8">(bring to the camp counter to try cleaning, or find a butcher)</span>`;
               }
             }
             const cookable = (i.rawKcal || (i.foodKind === 'meat' && i.foodState === 'cleaned') || (i.needsCooking && i.diseaseRisk)) && Game.nearFire();
@@ -17097,7 +17099,7 @@
         // HIVE SIGHT (break-it travel 2026-10-10): name the sense in the header.
         let _hiveHead = false;
         try { _hiveHead = !!(Game.hiveSight && Game.hiveSight()); } catch (e) {}
-        overlay.innerHTML = `<div class="mapoverlay-back"></div><div class="mapoverlay-box"><div class="mapoverlay-head"><span>🗺️ World (${_seenCount} seen${_hiveHead ? ' · hive sight' : ''})</span><button class="btn sm ghost" id="mapoverlay-x">✕</button></div><div class="map minimap">${renderMap(st, tset)}</div></div>`;
+        overlay.innerHTML = `<div class="mapoverlay-back"></div><div class="mapoverlay-box"><div class="mapoverlay-head"><span>🗺️ World (${_seenCount} seen${_hiveHead ? ' · hive sight' : ''})</span><button class="btn sm ghost" id="mapoverlay-x" aria-label="Close world map">✕</button></div><div class="map minimap">${renderMap(st, tset)}</div></div>`;
         overlay.classList.remove('hidden');
         overlay.querySelector('#mapoverlay-x').onclick = () => overlay.classList.add('hidden');
         overlay.querySelector('.mapoverlay-back').onclick = () => overlay.classList.add('hidden');

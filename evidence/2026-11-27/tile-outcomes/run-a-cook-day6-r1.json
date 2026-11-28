@@ -1,0 +1,169 @@
+{
+  "scope": "Actual earned Run A carcass after normal counter cleaning; native Cook review/action.",
+  "before": {
+    "day": 6,
+    "ticks": 42,
+    "kcal": 1111,
+    "health": 94,
+    "prep": [
+      {
+        "plantId": "plantain_leaf",
+        "units": 5,
+        "kg": 0.1,
+        "unit": "leaf",
+        "harvestShares": {
+          "gen_bstl208": 1
+        },
+        "spoilDay": 4,
+        "foodKind": "plant",
+        "foodState": "ready",
+        "edible": true,
+        "kcalEach": 35,
+        "hiddenKcal": null,
+        "name": "Common Plantain",
+        "prep": "Identified — preparation unknown. Eat it or reach L2 to learn."
+      },
+      {
+        "plantId": "meat_north_american_porcupine",
+        "foodKind": "meat",
+        "foodState": "cleaned",
+        "edible": true,
+        "units": 2,
+        "kcalEach": 405,
+        "hiddenKcal": 2700,
+        "spoilDay": 8,
+        "unit": "portion",
+        "how": "hunted",
+        "name": "North American Porcupine (cleaned)",
+        "prep": "⚠️ Risky: raw meat. Cook it, or preserve it. Spoils in ~2 days.",
+        "kg": 0.405,
+        "diseaseRisk": {
+          "p": 0.35,
+          "dmg": 12,
+          "note": "raw meat"
+        },
+        "_messyCleans": 1
+      },
+      {
+        "material": "hide",
+        "units": 1,
+        "name": "Hide",
+        "kcalEach": 0,
+        "spoilDay": 9999,
+        "kg": 0.8
+      },
+      {
+        "material": "quill",
+        "units": 12,
+        "name": "Quills",
+        "kcalEach": 0,
+        "spoilDay": 9999,
+        "kg": 0.02
+      }
+    ],
+    "pantry": 38550,
+    "techniques": {
+      "clean": true,
+      "cook": true,
+      "preserve": false,
+      "shell": true,
+      "render": false,
+      "tick_removal": {
+        "level": 1,
+        "learnedDay": 1,
+        "learnedFrom": "A person, maybe 30s, with restless hands",
+        "via": "taught"
+      },
+      "track_read_tracker": {
+        "skill": "track_read",
+        "ability": "tracker",
+        "name": "Ghost Trail",
+        "effect": "You read tracks so well it's almost seeing the past. Hunt finds +25%.",
+        "unlockedDay": 4
+      }
+    }
+  },
+  "quote": "North American Porcupine (cleaned) ×2 — spoils in 8d\nneeds: decide: raw / cook / smoke\n\nEat raw now\nfast, no time · risky (35% sick) · 405/portion · spoils in 8d\nCook — you\n32 ticks · safe · ~405/portion · keeps ~5d\nSmoke — you\n16 ticks · safe · ~385/portion · keeps ~30d",
+  "after": {
+    "day": 6,
+    "ticks": 74,
+    "kcal": 1111,
+    "health": 94,
+    "prep": [
+      {
+        "plantId": "plantain_leaf",
+        "units": 5,
+        "kg": 0.1,
+        "unit": "leaf",
+        "harvestShares": {
+          "gen_bstl208": 1
+        },
+        "spoilDay": 4,
+        "foodKind": "plant",
+        "foodState": "ready",
+        "edible": true,
+        "kcalEach": 35,
+        "hiddenKcal": null,
+        "name": "Common Plantain",
+        "prep": "Identified — preparation unknown. Eat it or reach L2 to learn."
+      },
+      {
+        "plantId": "meat_north_american_porcupine",
+        "foodKind": "meat",
+        "foodState": "cooked",
+        "edible": true,
+        "units": 2,
+        "kcalEach": 405,
+        "hiddenKcal": null,
+        "spoilDay": 11,
+        "unit": "portion",
+        "how": "hunted",
+        "name": "North American Porcupine (cooked)",
+        "prep": "Cooked perfect — Fire kills the parasites and loosens the protein. Worth the fuel..",
+        "kg": 0.405,
+        "diseaseRisk": null,
+        "_messyCleans": 1,
+        "undercooked": false,
+        "safe": true
+      },
+      {
+        "material": "hide",
+        "units": 1,
+        "name": "Hide",
+        "kcalEach": 0,
+        "spoilDay": 9999,
+        "kg": 0.8
+      },
+      {
+        "material": "quill",
+        "units": 12,
+        "name": "Quills",
+        "kcalEach": 0,
+        "spoilDay": 9999,
+        "kg": 0.02
+      }
+    ],
+    "pantry": 38550,
+    "techniques": {
+      "clean": true,
+      "cook": true,
+      "preserve": false,
+      "shell": true,
+      "render": false,
+      "tick_removal": {
+        "level": 1,
+        "learnedDay": 1,
+        "learnedFrom": "A person, maybe 30s, with restless hands",
+        "via": "taught"
+      },
+      "track_read_tracker": {
+        "skill": "track_read",
+        "ability": "tracker",
+        "name": "Ghost Trail",
+        "effect": "You read tracks so well it's almost seeing the past. Hunt finds +25%.",
+        "unlockedDay": 4
+      }
+    }
+  },
+  "text": "Haven\n☀️\n🌙\nday 6 · dawn\nDante\nElla\n1🌱\n2▤\n3▤\n4▤\n🏠\n🏠\n🏠\n🔥\n🏠\n🏠\n🏠\n⛺\n🍇\n🍇\n🍇\n🎒 Pack (28 items)\n✕\n\n💧 Water: 1L clean (1kg)\nDrink\nPour out 1L\n\n🎒 Carried (12 items)\n\n❖ Camp Pot x1 (0 kcal · 0.3 kg) bond 4\n\n?\nVine x1 (0 kcal · 0.1 kg)\nLeave it\nStash\n\nBlackberry x3 (? kcal · 0.3 kg)\nEat\nDonate\nLeave it\n\nChickweed x3 (? kcal · 0.3 kg)\nEat\nDonate\nLeave it\n\n?\nBranch x1 (0 kcal · 0.5 kg)\nLeave it\nStash\n\n?\nBark strip x1 (0 kcal · 0.3 kg)\nLeave it\nStash\n\nMuscadine Grapes x1 (? kcal · 0.1 kg)\nEat\nDonate\nLeave it\n\nBlackberry x5 (? kcal · 0.5 kg)\nEat\nDonate\nLeave it\n\nWild Black Cherry x5 (? kcal · 0.5 kg)\nEat\nDonate\nLeave it\n\n?\nVine x1 (0 kcal · 0.1 kg)\nLeave it\nStash\n\n?\nDownriver salt (a whole pouch) x1 (0 kcal · 0.5 kg)\nLeave it\n\nJewelweed x5 (? kcal · 0.5 kg)\nLeave it\n\n🍳 Prep stash — the counter\n\nUnprocessed hauls, rotting-first. Pick your battles.\n\nCommon Plantain ×5 — spoils in 4d\nneeds: ready to put away\n\nPack food (2 ticks)\n\nNorth American Porcupine (cooked) ×2 — spoils in 11d\nneeds: ready to put away\n\nPack food (2 ticks)\nSmoke — you\n16 ticks · ~385/portion · keeps ~30d\n\nHide ×1 — spoils in 9999d\nneeds: take to your pack for crafting\n\nTake to pack\n\nQuills ×12 — spoils in 9999d\nneeds: take to your pack for crafting\n\nTake to pack\n\nStage unprocessed\nPut away finished food\nSmoke all (1)\n\nCraft\n\nWoven cloth — 3 fiber\nMake (100%)\n\nWater Filter — 1 cloth, 1 charcoal\nMake (100%)\n\nStone knife — 1 stone, 1 vine\nMake (100%)\n\nFishing Line — materials unknown — bring your best guess\nTry blind (57%)\n\nBark armor — materials unknown — bring your best guess\nTry blind (57%)\n\nHide armor — materials unknown — bring your best guess\nTry blind (57%)\n\n↖\n↑\n↗\n←\n■\n→\n↙\n↓\n↘\nTalk …\nGarden ←\nActions (3 more)…\nTime spent: 6% of a day.\nCooked North American Porcupine (cooked): 810 → 810 kcal, perfect — Fire kills the parasites and loosens the protein. Worth the fuel.. (32 ticks)\n❤ 94\n🍽 1111/2400 kcal\n💧 72% · 1L clean\n🎒 5.1/22kg\n🎒 Pack\n🧬 You\nPlace\nMessages\nMenu"
+}
