@@ -333,4 +333,14 @@ The run's own proofs all pass (cancel-press 31/31, bearer-end-anywant
 landing.
 
 ## Closeout
-[PENDING]
+Base moved after registration (sim-partystart-confirm-b landed on local
+master as 0584d3243; scripts-only — instruments + prereg + proof, zero
+src/js; the PARTYSTART confirm is an ENABLE-GO measurement of the lever
+already in this run's base, corroborating the Q9 watch with a first
+wave-4 kill on its own band): rebased the branch onto 0584d3243 — clean,
+no conflicts, proof tests re-run after the rebase (31/31 cancel-press,
+22/22 bearer-end-anywant, 20/20 menu-priority, 33 bearer-end-r265).
+Merged ff-only into master, worktree released + removed, branch deleted,
+rotation 1→2 (deepening next), lock deleted, heartbeat loop killed.
+Merged locally, pending ship — no version bump, no push (ship loop
+owns those).
