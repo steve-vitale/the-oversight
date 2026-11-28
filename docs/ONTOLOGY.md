@@ -2044,12 +2044,13 @@ Composes each world-map tile as a miniature auto-composed SVG scene: terrain bas
 **Consumes:** Game.tileAt, Game.genDetail (detail-grid generation), Game.map.px/py (player tile), Game.state.scholar (mx,my,animal), Game.state.worldMonsters (NOT rendered on map — geography only, Steve 2026-10-06), Game.state.village.positions (villager detail-grid positions)
 
 ### timeSettlement (`timeSettlement.js`)
-Commit saves only after complete time/sleep/dawn settlement; preserve the last durable checkpoint after a thrown settlement.
+Commit saves only after complete time/sleep/dawn/combat settlement; preserve the last durable checkpoint after a thrown settlement.
 
 **Provides:** init() (wrap: installs after all engine initialization), installTimeSettlement(game), deferSettlementSave(state)
 
 **Rules:**
-- whole_settlement: nested save requests sync runtime normally but do not write partial payloads; the outer successful tickAction/advancePart/endDay/sleep call commits the complete result (code: installTimeSettlement)
+- whole_settlement: nested save requests sync runtime normally but do not write partial payloads; the outer successful tickAction/advancePart/endDay/sleep/tbEnd call commits the complete result (code: installTimeSettlement)
+- completed_combat: an actual resolved fight requests a checkpoint after the final wrapped outcome, including property loss, counterplay and any mantle handoff; a no-op tbEnd requests none (code: installTimeSettlement)
 - failed_settlement: an exception preserves the prior durable checkpoint and prevents later saves of that partial state until reload/new run (code: installTimeSettlement)
 - honest_status: deferred work never reports durable success; ordinary quota/stale/tombstone results are retained (code: deferSettlementSave)
 

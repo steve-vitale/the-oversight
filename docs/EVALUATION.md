@@ -23,6 +23,8 @@ The desired experience is a comprehensible survival decision leading to useful k
 | Can a new person understand it? | [Player observation protocol](PLAYER-EXPERIENCE.md) | Their stated expectations, decisions, confusion and actual outcomes. An agent familiar with source code is a separate walkthrough. |
 | Can an installed player keep progress? | [Release checklist](RELEASE-CANDIDATE.md), OFFLINE/TIME-SETTLEMENT | Actual committed saves, install/update, stopped network, Continue and rollback. Emulation is separate from physical devices. |
 
+The [day9–11 native journey](../evidence/2026-11-27/build-consequences/DAY-9-11-CONTINUATION.md) supplies a specific missing question: can the player reach the village conversation/commons response the pressure warning names? An engine card or direct action call cannot answer it. The next repair needs a trusted-touch trip and response on both phone heights, actual costs/eligibility, committed bytes before unload, and independent recovery. A separately declared seeded engine contrast can test an accepted deal's payment and pressure/raid eligibility. Keep declined, unavailable and unobserved opportunities distinct; do not substitute aggregate campaign wins or API coverage for the path. This is a required follow-up, not an implemented or passing suite.
+
 ## Run and interpret
 
 ```powershell

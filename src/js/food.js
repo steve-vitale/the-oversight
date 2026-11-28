@@ -178,6 +178,8 @@
 
     // ---------- technique knowledge ----------
 
+    foodTechniqueName(id) { return TECHNIQUE_NAMES[id] || null; },
+
     techniques() {
       const c = this.state.codex;
       if (!c.techniques) {

@@ -1,0 +1,37 @@
+{
+  "scope": "Read-only evidence validation and preservation; no new runtime, browser recovery, efficacy, integration or readiness qualification.",
+  "frozenCheckpoint6SourcesVerified": [
+    "src/js/app.js",
+    "src/js/food.js",
+    "src/js/game.js",
+    "src/js/timeSettlement.js",
+    "scripts/godpath/test-cell-action-handoff.js",
+    "scripts/godpath/test-knowledge-effects.js"
+  ],
+  "sourceComparisons": "Canonical phone-proof normalized hashes match validation-checkpoint6; exact raw hashes independently match the earlier preserved snapshot.",
+  "verificationPilot": "Initial verifier compared raw CRLF bytes against normalized proof hashes and stopped at food.js. Corrected to use the canonical normalizer plus exact prior raw preservation hashes; no runtime was edited.",
+  "jsonFilesParsed": 41,
+  "capsules": [
+    {
+      "file": "run-a-0017.capture.json",
+      "day": 9,
+      "ticks": 0,
+      "matchingOriginalCommittedBytes": true,
+      "sha256": "162cb1948125b9518850ffd436d7bd77b50c911150a1a3d279ccde0a3cb21a17"
+    },
+    {
+      "file": "run-a-0018.capture.json",
+      "day": 9,
+      "ticks": 181,
+      "matchingOriginalCommittedBytes": true,
+      "sha256": "ca24ddac03300dffcddb6ca42122cf51956456fbb2af7930dae8947da14a365f"
+    },
+    {
+      "file": "run-a-0019.capture.json",
+      "day": 11,
+      "ticks": 0,
+      "matchingOriginalCommittedBytes": true,
+      "sha256": "faf72bb266a64919593c324fb2477284fe909a71f7418328d49ec42e2c8e6e08"
+    }
+  ]
+}

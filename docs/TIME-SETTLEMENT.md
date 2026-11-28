@@ -1,10 +1,16 @@
 # Time settlement and durable saves
 
 `timeSettlement.js` installs after `Game.init` completes, around the final
-synchronous `tickAction`, `advancePart`, `endDay` and `sleep` methods. Load
+synchronous `tickAction`, `advancePart`, `endDay`, `sleep` and `tbEnd` methods. Load
 engine extensions before initialization, as the entry page/shared harness do.
 Keep new before/after-dawn hooks inside this chain. A direct endDay call needs
 the same protection as Sleep or a clock action.
+
+A resolved combat requests a checkpoint after the final initialized outcome
+chain, including theft, food counterplay and any mantle handoff. Combat entry
+alone cannot preserve a later fight result. A no-op `tbEnd` requests no new
+checkpoint. Actual run-ending wipes remain immediate. This uses the same
+transaction and ordinary saver; it adds no separate combat save queue.
 
 Nested `Game.save()` requests still run `syncRun` normally. The storage write
 is deferred until the outer successful time call has finished all hooks and
@@ -44,6 +50,9 @@ The shared-kit tests run automatically in quick/full:
   recovery processes, before/after commit and before index update.
 - `test-time-save-failures.js`: reported throw before/after core, refused partial
   retry, quota, stale tab, tombstone, index failure and reload/new-run recovery.
+- `test-cell-action-handoff.js`: actual native thief withdrawal and food
+  counterplay persist the lost/returned weapon and exact consumed portion
+  before unload, with no checkpoint from a repeated no-op fight ending.
 
 See `evidence/2026-10-20/overnight-save-audit-r1.md` for natural/prepared mobile
 scope, unchanged all23 metrics, source identities and publication gates.

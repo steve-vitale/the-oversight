@@ -1322,6 +1322,7 @@
     gardenFeedback = null;
     if (action === 'sow') { gardenSowOpen = !gardenSowOpen; gardenRefresh(); return; }
     gardenSowOpen = false;
+    const feedback=packActionFeedback(()=>{
     if (action === 'make') {
       const before = Game.gardenPlots().length;
       Game.makePlot();
@@ -1331,7 +1332,9 @@
     else if (action === 'cultivate') Game.cultivateGarden();
     else if (action === 'tend') Game.tendGarden();
     else if (action === 'harvest') Game.harvestGarden();
+    },null,true);
     gardenRefresh();
+    showFieldActionFeedback(feedback);
   }
   function wireGardenControls(root = document) {
     root.querySelectorAll('[data-open-garden]').forEach(b=>b.onclick=openGarden);
@@ -1340,10 +1343,11 @@
     root.querySelectorAll('[data-garden]').forEach(b => b.onclick = () => gardenTap(b.dataset.garden));
     root.querySelectorAll('[data-garden-seed]').forEach(b => b.onclick = () => {
       const pid = b.dataset.gardenSeed, before = Game.gardenStatus().live;
-      Game.sowPlot(pid);
+      const feedback=packActionFeedback(()=>Game.sowPlot(pid),null,true);
       gardenSowOpen = false;
       gardenFeedback = null;
       gardenRefresh();
+      showFieldActionFeedback(feedback);
     });
   }
 
@@ -20287,7 +20291,7 @@
         <div class="card codex"><h3>${esc(s.name)} <span class="small" style="opacity:.8">[L${s.level} · ${esc(s.domain)}]</span></h3>
         <p class="small"><i>${esc(s.text)}</i></p>${s.via ? `<p class="small" style="opacity:.5">via ${esc(s.via)}</p>` : ''}</div>`).join('') : ''}
       ${languagesSection()}
-      ${techniques.length ? '<h1 class="title" style="font-size:18px">TECHNIQUES</h1><p class="small"><i>where knowledge meets power.</i></p>' + techniques.map(t => `
+      ${techniques.length ? '<h1 class="title" style="font-size:18px">TECHNIQUES</h1><p class="small"><i>preparation, practical skills, and knowledge that amplifies power.</i></p>' + techniques.map(t => `
         <div class="card codex"><h3>⚡ ${esc(t.name)}</h3><p class="small">${esc(t.effect)}</p></div>`).join('') : ''}
       ${Game.codexDeeds && Game.codexDeeds().length ? '<h1 class="title" style="font-size:18px">DEEDS</h1><p class="small"><i>the village remembers who did what. synced to the book.</i></p>' + Game.codexDeeds().slice(0, 12).map(d => `
         <div class="card codex"><h3>${esc(Game.displayName ? Game.displayName(d.vid) : 'Someone')} <span class="small" style="opacity:.8">· day ${d.day}</span></h3><p class="small">${esc(d.text)}</p></div>`).join('') : ''}
@@ -20336,7 +20340,7 @@
         }
         return `<div class="card codex"><h3>${esc(name)}</h3>${m.villageName ? `<p class="small" style="opacity:.8">named by the village</p>` : `<p class="small" style="opacity:.8">not yet named — the village is arguing about it</p>`}<p>${esc(stageText)}</p>${attacks}${counterHtml}</div>`;
       }).join('') : ''}
-      ${Object.entries(Game.state.codex.animals || {}).length ? '<h1 class="title" style="font-size:18px">ANIMALS</h1><p class="small"><i>what the land runs on — named only once learned. (break-it 2026-10-08: animal codex entries had no readable surface.)</i></p>' + Object.entries(Game.state.codex.animals).map(([aid, e]) => {
+      ${Object.entries(Game.state.codex.animals || {}).length ? '<h1 class="title" style="font-size:18px">ANIMALS</h1><p class="small"><i>what the land runs on — named only once learned.</i></p>' + Object.entries(Game.state.codex.animals).map(([aid, e]) => {
         const ad = (Game.data.animals || []).find(x => x.id === aid) || {};
         const aKnown = Game.encAnimalKnown ? Game.encAnimalKnown(aid) : true;
         const aName = aKnown ? (ad.name || aid) : (ad.unknown || 'something');
@@ -20344,7 +20348,7 @@
         const aText = ((ad.knowledgeLevels || {})[String(aLvl)] || '');
         return `<div class="card codex"><h3>${esc(aName)} <span class="small" style="opacity:.8">[L${aLvl}]</span></h3>${aText ? `<p class="small"><i>${esc(aText)}</i></p>` : ''}${e.learnedFrom ? `<p class="small" style="opacity:.5">via ${esc(e.via || 'discovery')}${e.learnedFrom ? ' — ' + esc(e.learnedFrom) : ''}</p>` : ''}</div>`;
       }).join('') : ''}
-      ${Object.entries(Game.state.codex.trees || {}).length ? '<h1 class="title" style="font-size:18px">TREES</h1><p class="small"><i>timber you know by name. (break-it 2026-10-08: tree codex entries had no readable surface.)</i></p>' + Object.entries(Game.state.codex.trees).map(([sp, e]) => {
+      ${Object.entries(Game.state.codex.trees || {}).length ? '<h1 class="title" style="font-size:18px">TREES</h1><p class="small"><i>timber you know by name.</i></p>' + Object.entries(Game.state.codex.trees).map(([sp, e]) => {
         return `<div class="card codex"><h3>${esc(sp)} <span class="small" style="opacity:.8">[L${e.level || 1}]</span></h3>${e.via ? `<p class="small" style="opacity:.5">via ${esc(e.via)}</p>` : ''}</div>`;
       }).join('') : ''}
       ${codexAliensSection(Game.state.codex.aliens || {})}

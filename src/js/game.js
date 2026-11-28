@@ -20945,11 +20945,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // techniques: list your unlocked knowledge-ability techniques
     // KNOWLEDGE WIRING (2026-11-14): a knowledge+ability technique shows its
     // real mechanic (from data) after the flavor line, and says so when the
-    // ability it needs is gone. Other technique entries pass through as-is.
+    // ability it needs is gone. Preparation flags and ordinary learned records
+    // share this store; listing them must neither initialize knowledge nor
+    // turn false flags into unnamed techniques.
     techniqueList() {
-      return Object.values(this.state.codex.techniques || {}).map(entry => {
+      return Object.entries(this.state.codex.techniques || {}).filter(([,entry]) => !!entry).map(([id,entry]) => {
         const syn = this._techniqueSyn(entry);
-        if (!syn || !syn.mechanic || !syn.mechanic.text) return entry;
+        if (!syn || !syn.mechanic || !syn.mechanic.text) {
+          const record = typeof entry === 'object' ? entry : {};
+          const name = record.name || (this.foodTechniqueName && this.foodTechniqueName(id)) || id.replace(/_/g, ' ');
+          const source = record.learnedFrom ? `Learned from ${record.learnedFrom}${record.learnedDay != null ? ' on day ' + record.learnedDay : ''}.` : 'Learned.';
+          return Object.assign({}, record, {name, effect:record.effect || source});
+        }
         const live = this.hasAbility(entry.ability);
         return Object.assign({}, entry, {
           effect: `${syn.effect} ${syn.mechanic.text}${live ? '' : ' (Dormant: you no longer hold the ability it amplifies.)'}`,
@@ -43894,6 +43901,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (m.mx === 0 || m.mx === 8 || m.my === 0 || m.my === 8) {
           m.fled = true;
           const lost = m.stolen ? m.stolen.name : 'nothing';
+          if (m.stolen) (f.lostItems || (f.lostItems = [])).push(lost);
           m.stolen = null; // it's gone. so is your stuff.
           this.say(`It's over the ridge with your ${lost}. Gone.`);
           this.audioEvent('lockpickChitter');
@@ -43908,6 +43916,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (m.boltStuck >= 2) {
             m.fled = true;
             const lost = m.stolen ? m.stolen.name : 'nothing';
+            if (m.stolen) (f.lostItems || (f.lostItems = [])).push(lost);
             m.stolen = null; // it's gone. so is your stuff.
             this.say(`It finds a gap in the treeline — over the ridge with your ${lost}. Gone.`);
             this.audioEvent('lockpickChitter');
@@ -48892,6 +48901,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const f = this.tbfight;
       if (!f || f.over) return;
       const _fightBearer = this.villagerId;
+      const outcomeState = this.state, outcomeActor = this.state.scholar;
       if (f.coalitionArena && this.titanLeaveArena) this.titanLeaveArena();
       const settledPeople = new Set();
       for (const person of f.fighters || []) {
@@ -49371,6 +49381,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (typeof this._contestArenaAfter === 'function') this._contestArenaAfter(arc, result);
         }
       } catch (e) {}
+      // Presentation receipt only. It belongs to this body and this encounter;
+      // a death/succession must keep its own handoff. No reward, save or RNG.
+      if(this.state===outcomeState && this.state.scholar===outcomeActor && this.villagerId===_fightBearer){
+        const title={won:'You won the fight.',routed:'The enemy withdrew.',fled:'You escaped.',calmed:'The encounter ended peacefully.',lost:'You were defeated.'}[result] || 'The fight ended.';
+        this.feedback([title,...(f.lostItems||[]).map(name=>`Lost: ${name}.`),'Full encounter report in Messages.'].join('\n'));
+      }
     },
 
     // ONE TEXT STREAM (Steve 2026-10-11): Game.log is the single text

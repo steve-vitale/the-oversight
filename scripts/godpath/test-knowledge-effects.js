@@ -373,5 +373,17 @@ const fixed = (x, fn) => { const r = Math.random; Math.random = () => x; try { r
     }
   }
 
+  T.section('The Journal reads the mixed learned-technique store without inventing knowledge');
+  G.state.codex.techniques={clean:true,cook:true,preserve:false,shell:true,render:false,
+    tick_removal:{level:1,learnedDay:1,learnedFrom:'the camp healer',via:'taught'},
+    old_custom:{name:'An old lesson',effect:'A retained field note.'}};
+  const journalBefore=JSON.stringify(G.state);
+  let journalDraws=0;const journalRng=Math.random;
+  let listed;
+  try{Math.random=()=>{journalDraws++;return journalRng();};listed=G.techniqueList();}finally{Math.random=journalRng;}
+  T.ok('learned food preparation, ordinary technique and old named note remain readable',listed.length===5&&listed.every(t=>typeof t.name==='string'&&t.name.length&&typeof t.effect==='string'&&t.effect.length));
+  T.ok('false preparation flags do not become learned techniques',!listed.some(t=>/preserv|render/.test(t.name)));
+  T.ok('ordinary taught technique keeps its source and learned day',listed.some(t=>t.name==='tick removal'&&t.effect.includes('the camp healer')&&t.effect.includes('day 1')));
+  T.ok('reading the Journal changes no state and draws no randomness',JSON.stringify(G.state)===journalBefore&&journalDraws===0);
   T.done();
 })().catch(e => { console.error(e.stack); process.exitCode = 1; });

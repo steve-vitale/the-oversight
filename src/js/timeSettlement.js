@@ -1,12 +1,13 @@
 // @ontology
 // system: timeSettlement
-// description: Commit saves only after complete time/sleep/dawn settlement; preserve the last durable checkpoint after a thrown settlement.
+// description: Commit saves only after complete time/sleep/dawn/combat settlement; preserve the last durable checkpoint after a thrown settlement.
 // provides:
 //   - init() (wrap: installs after all engine initialization)
 //   - installTimeSettlement(game)
 //   - deferSettlementSave(state)
 // rules:
-//   - whole_settlement: nested save requests sync runtime normally but do not write partial payloads; the outer successful tickAction/advancePart/endDay/sleep call commits the complete result (code: installTimeSettlement)
+//   - whole_settlement: nested save requests sync runtime normally but do not write partial payloads; the outer successful tickAction/advancePart/endDay/sleep/tbEnd call commits the complete result (code: installTimeSettlement)
+//   - completed_combat: an actual resolved fight requests a checkpoint after the final wrapped outcome, including property loss, counterplay and any mantle handoff; a no-op tbEnd requests none (code: installTimeSettlement)
 //   - failed_settlement: an exception preserves the prior durable checkpoint and prevents later saves of that partial state until reload/new run (code: installTimeSettlement)
 //   - honest_status: deferred work never reports durable success; ordinary quota/stale/tombstone results are retained (code: deferSettlementSave)
 // consumes:
@@ -26,7 +27,7 @@
       if(active&&active.state===state){active.requested=true;return 'deferred';}
       return save.apply(this,arguments);
     };
-    for(const name of ['tickAction','advancePart','endDay','sleep']){
+    for(const name of ['tickAction','advancePart','endDay','sleep','tbEnd']){
       const original=game[name];
       game[name]=function(...args){
         if(failed.has(this.state)){
@@ -36,7 +37,10 @@
         const outer=!active,transaction=active||(active={state:this.state,requested:false});
         let complete=false;
         try{
-          const result=original.apply(this,args);complete=true;return result;
+          const fight=name==='tbEnd'?this.tbfight:null;
+          const result=original.apply(this,args);
+          if(fight&&!this.tbfight&&!this.over)this.save();
+          complete=true;return result;
         }catch(error){
           if(!failed.has(transaction.state)){
             failed.add(transaction.state);

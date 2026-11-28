@@ -3,7 +3,7 @@ const fs=require('fs'),path=require('path'),K=require('./lib'),T=K.reporter('cel
 (async()=>{
  const blobs=new Map();let writes=0;
  globalThis.localStorage={get length(){return blobs.size;},key:i=>[...blobs.keys()][i]??null,getItem:k=>blobs.get(k)??null,removeItem:k=>blobs.delete(k),setItem(k,v){blobs.set(k,String(v));if(k.startsWith('scattering-save-v1-'))writes++;}};
- const G=await K.load({seed:7});K.newRun(G);
+ const G=await K.load({seed:7,narration:true});K.newRun(G);
  const source=fs.readFileSync(path.join(K.ROOT,'src/js/app.js'),'utf8').replace(/\r\n/g,'\n');
  const body=source.match(/  function runCellAction\([^\n]*\) \{[\s\S]*?\n  \}\n/);
  if(!body)throw Error('Missing actual cell-action handoff');
@@ -40,5 +40,30 @@ const fs=require('fs'),path=require('path'),K=require('./lib'),T=K.reporter('cel
  // Explicit terminal fixture: verify the UI boundary, not fight win probability.
  run(()=>G.tbEnd('fled'));
  T.ok('resolved encounter also replaces the old battle immediately', paints.at(-1).fight==null);
+ K.newRun(G);
+ G.state.scholar.equipped.melee={itemId:'machete',name:'Machete'};
+ G.startCombat('lockpick_raccoon');
+ const thiefFight=G.tbfight;
+ for(let turn=0;G.tbfight&&turn<12;turn++)G.tbPlayerWait();
+ const ending=String(G.log.at(-1));
+ T.ok('native thief escape ends as a withdrawal and retains the real weapon loss',thiefFight.result==='routed'&&!G.state.scholar.equipped.melee);
+ T.ok('the final stream beat names the loss ahead of secondary Journal progress',ending.includes('The enemy withdrew.')&&ending.includes('Lost: Machete.')&&G.log.at(-1).surface==='feedback',ending);
+ const lostCheckpoint=JSON.parse(blobs.get(G.state.runKey));
+ T.ok('the finished native theft is committed without an unload or test save',!lostCheckpoint.scholar.equipped.melee&&!lostCheckpoint.run.tbfight&&blobs.get(G.state.runKey)===JSON.stringify(G.state));
+ const endedWrites=writes;G.tbEnd('routed');
+ T.ok('a no-op end does not request another completed-fight checkpoint',writes===endedWrites);
+ const oldSummary=ending;
+ K.newRun(G);
+ G.state.scholar.equipped.melee={itemId:'machete',name:'Machete'};
+ G.state.scholar.inventory.push({name:'A food portion',units:2,kcalEach:90});
+ G.startCombat('lockpick_raccoon');
+ const portionsBefore=G.state.scholar.inventory.filter(i=>i.kcalEach>0).reduce((n,i)=>n+i.units,0);
+ const boughtOff=G.tbPlayerOfferFood();
+ T.ok('native food counterplay still ends the encounter and returns the weapon',boughtOff===true&&!G.tbfight&&G.state.scholar.equipped.melee?.itemId==='machete');
+ const returnedCheckpoint=JSON.parse(blobs.get(G.state.runKey));
+ T.ok('counterplay commits the returned weapon and exact consumed food',returnedCheckpoint.scholar.equipped.melee?.itemId==='machete'&&JSON.stringify(returnedCheckpoint.scholar.inventory)===JSON.stringify(G.state.scholar.inventory)&&!returnedCheckpoint.run.tbfight);
+ T.ok('a new encounter does not inherit the earlier loss receipt',oldSummary.includes('Lost: Machete.')&&!String(G.log.at(-1)).includes('Lost:'));
+ T.ok('native food counterplay pays exactly one real carried portion',G.state.scholar.inventory.filter(i=>i.kcalEach>0).reduce((n,i)=>n+i.units,0)===portionsBefore-1);
+ T.ok('completed counterplay is already durable without unload',blobs.get(G.state.runKey)===JSON.stringify(G.state));
  T.done();
 })().catch(e=>{console.error(e.stack);process.exitCode=1;});
