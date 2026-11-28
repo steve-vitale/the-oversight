@@ -599,8 +599,8 @@
         try { if (Game.feedbackMark) Game.feedbackMark(); } catch (e) {}
         if (a === 'pack') { invSheet(); }
         else if (a === 'character') { characterSheet(); }
-        else if (a === 'sleep') { Game.sleep(); rerender(); }
-        else if (a === 'wait') { Game.doAction('wait'); rerender(); }
+        else if (a === 'sleep') { actAndRefresh(() => Game.sleep()); }
+        else if (a === 'wait') { actAndRefresh(() => Game.doAction('wait')); }
         else if (a === 'roadmove') { try { if (Game.nomadDrive) Game.nomadDrive.moveOnTap(); } catch (e) {} rerender(); }
         else if (a === 'roadsettle') { try { if (Game.nomadDrive) Game.nomadDrive.settleTap(); } catch (e) {} rerender(); }
         else if (a === 'map') {
@@ -2181,9 +2181,10 @@
     }
   }
   function actAndRefresh(fn) {
-    try { if (Game.feedbackMark) Game.feedbackMark(); } catch (e) {}
-    try { fn(); } catch (e) { console.error(e); }
+    let feedback;
+    try { feedback=packActionFeedback(fn); } catch (e) { console.error(e); }
     refresh();
+    showFieldActionFeedback(feedback);
   }
 
   // SYNERGY TEASE STRINGS currently alive: tease1 (attempt 1) / tease2
@@ -13153,8 +13154,10 @@
     if (line) { line.textContent = text; line.classList.toggle('important', !!important); line.hidden = false; }
   }
 
+  let latestFieldActionFeedback=null;
   function showFieldActionFeedback(feedback){
     if(!feedback||chatView||Game.inCombat()||!matchMedia('(max-width: 899px)').matches)return;
+    latestFieldActionFeedback={text:feedback,state:Game.state,actor:Game.state.scholar,last:(Game.log||[]).slice(-1)[0]};
     const line=document.querySelector('.field-layout .ord-narration .narr-box .dlg-line');
     if(line){line.textContent=feedback;line.style.whiteSpace='pre-line';}
   }
@@ -13169,6 +13172,8 @@
     }
     const notice = document.createElement('div'); notice.className = 'field-notice'; notice.hidden = true;
     notice.setAttribute('role','status'); message.prepend(notice);
+    const receipt=latestFieldActionFeedback;
+    if(receipt&&receipt.state===Game.state&&receipt.actor===Game.state.scholar&&receipt.last===(Game.log||[]).slice(-1)[0])showFieldActionFeedback(receipt.text);
     if (targeting) { notice.textContent = targeting.prompt; notice.hidden = false; }
     return notice;
   }
@@ -15572,6 +15577,7 @@
     const before = (Game.log || []).slice(), last = before[before.length - 1];
     const state=Game.state, eatenBefore=state.village.harvestIntakeTotals?.records || 0;
     const actor=state.scholar, dayBefore=actor.day, ticksBefore=actor.dayTicks;
+    const woodBefore=state.village.wood||0,tierBefore=state.village.havenTier||0,kcalBefore=actor.kcal;
     const giver=Game.villagerId,giftsBefore=(state.village.gives||{})[giver]||0;
     Game.feedbackMark();
     const result = fn(), log = Game.log || [];
@@ -15592,12 +15598,31 @@
     // for handling a command. Read newly emitted outcomes directly; never turn
     // that handled flag into a success claim.
     const from = last == null ? 0 : log.indexOf(last) + 1;
-    const lines = log.slice(from).slice(-4).map(String);
+    let lines = log.slice(from).map(String);
+    const overnight=Game.state===state&&state.scholar===actor&&actor.day>dayBefore;
+    if(overnight){
+      // A night emits village chatter as well as consequences. Keep warnings
+      // and earned payoffs in the current message; the original stream stays
+      // intact behind Messages. No outcome is inferred from an attempt flag.
+      const important=lines.filter(t=>/^⚠|^☠|^💛 |^Village meal:|^★ IDENTIFIED:|^◈ SYSTEM/.test(t));
+      lines=[`Dawn ${actor.day} · Food ${Math.round(actor.kcal)} kcal · Health ${Math.round(actor.health)} · Water ${Math.round(actor.hydration)}%.`,
+        ...important.slice(0,4),'Full night report in Messages.'];
+    }
+    if(Game.state===state){
+      const gains=[];
+      if((state.village.havenTier||0)>tierBefore)gains.push(`Village grew: ${Game.havenGrowthMeter().tierName}. Open Place for its new capacity and benefits.`);
+      if((state.village.wood||0)!==woodBefore)gains.push(`Shared wood: ${woodBefore} → ${state.village.wood||0}.`);
+      if(result?.eaten){
+        for(let i=lines.length-1;i>=0;i--)if(/^You eat the |^Meal:/.test(lines[i]))lines.splice(i,1);
+        gains.push(`Meal: ${result.eaten} portion${result.eaten===1?'':'s'} eaten. Food: ${Math.round(kcalBefore)} → ${Math.round(actor.kcal)} kcal.`);
+      }
+      lines.unshift(...gains);
+    }
     // Teaching and ambient reactions can displace the action's own clock
     // narration. Keep the actual settled price visible, even within one part.
     if(Game.state===state&&state.scholar===actor){
       const elapsed=(actor.day-dayBefore)*Game.TIME.TICKS_PER_DAY+actor.dayTicks-ticksBefore;
-      if(Number.isFinite(elapsed)&&elapsed>0){
+      if(!overnight&&Number.isFinite(elapsed)&&elapsed>0){
         const percent=Math.round(elapsed/Game.TIME.TICKS_PER_DAY*100);
         lines.unshift(`Time spent: ${percent ? percent+'%' : 'less than 1%'} of a day.`);
       }
@@ -15618,6 +15643,11 @@
 
   function renderInvInline(slot, view) {
     const selection=view.donation;
+    const meal=view.meal;
+    const mealCurrent=()=>meal&&Game.state===meal.state&&Game.state.scholar===meal.scholar&&
+      Game.villagerId===meal.bearer&&inlineMapKey()===meal.mapKey&&
+      Game.state.scholar.inventory[meal.index]===meal.item&&JSON.stringify(meal.item)===meal.signature&&!Game.inCombat();
+    if(meal&&!mealCurrent()){view.meal=null;view.result='The food or your situation changed. Choose Eat again.';view.resultLog=(Game.log||[]).slice(-1)[0];}
     const donationCurrent=()=>selection&&Game.state===selection.state&&Game.state.scholar===selection.scholar&&
       Game.villagerId===selection.bearer&&inlineMapKey()===selection.mapKey&&
       Game.state.scholar.inventory[selection.index]===selection.item&&JSON.stringify(selection.item)===selection.signature;
@@ -15717,7 +15747,13 @@
     slot.innerHTML = `<div class="inlinecard">
       ${inlineHead('\uD83C\uDF92 Pack (' + st.invCount + ' items)')}
       ${view.result ? `<p class="inline-result pack-feedback">${esc(view.result)}</p>` : ''}
-      <div class="inline-body">${view.donation?`<section class="donation-picker">
+      <div class="inline-body">${view.meal?`<section class="donation-picker">
+        <b>Eat ${esc(Game.itemDisplayName(meal.item))}</b>
+        <p class="small">${meal.item.units} portions carried. Each portion takes a moment. Stops when full; food can still make you ill.</p>
+        <label>Portions <input data-meal-units type="number" inputmode="numeric" min="1" max="${meal.item.units}" step="1" value="1"></label>
+        <p class="small" data-meal-preview aria-live="polite"></p>
+        <div class="donation-actions"><button class="btn ghost" data-meal-all>All portions</button><button class="btn" data-meal-confirm>Eat selected</button><button class="btn ghost" data-meal-cancel>Cancel</button></div>
+      </section>`:view.donation?`<section class="donation-picker">
         <b>Donate ${esc(Game.itemDisplayName(view.donation.item))}</b>
         <p class="small" data-donation-room></p>
         <label>Units to donate <input data-donation-units type="number" inputmode="numeric" min="1" step="1" value="1"></label>
@@ -15742,7 +15778,26 @@
     // FAN PACKAGE (parity 2026-10-10): the unopened package promised a Use
     // path ("Use it from your pack") that never existed. Open it on camera.
     slot.querySelectorAll('[data-openpkg]').forEach(b => b.onclick = rewire(() => Game.openFanPackage(), 'Opened.'));
-    slot.querySelectorAll('[data-eatone]').forEach(b => b.onclick = rewire(() => Game.eatOne(+b.dataset.eatone), 'Eaten.'));
+    slot.querySelectorAll('[data-eatone]').forEach(b => b.onclick = e => {
+      const index=+b.dataset.eatone,item=Game.state.scholar.inventory[index];
+      if(!item||item.units<=1||Game.inCombat())return rewire(()=>Game.eatOne(index),'Eaten.')(e);
+      view.meal={index,item,state:Game.state,scholar:Game.state.scholar,bearer:Game.villagerId,mapKey:inlineMapKey(),signature:JSON.stringify(item)};
+      view.result=null;refresh();
+      const body=slot.querySelector('.inline-body');if(body)body.scrollTop=0;
+    });
+    if(view.meal){
+      const input=slot.querySelector('[data-meal-units]'),confirm=slot.querySelector('[data-meal-confirm]');
+      const preview=()=>{const n=Number(input.value),valid=Number.isSafeInteger(n)&&n>0&&n<=meal.item.units;
+        confirm.disabled=!valid;slot.querySelector('[data-meal-preview]').textContent=valid?`Up to ${n} portions; at least ${meal.item.units-n} stay in your pack.`:'Choose a whole number of carried portions.';};
+      input.oninput=preview;preview();
+      slot.querySelector('[data-meal-all]').onclick=()=>{input.value=String(meal.item.units);preview();};
+      slot.querySelector('[data-meal-cancel]').onclick=()=>{view.meal=null;view.result=null;refresh();};
+      confirm.onclick=rewire(()=>{
+        confirm.disabled=true;
+        if(!mealCurrent()){view.meal=null;return{ok:false,why:'The food or your situation changed. Choose Eat again.'};}
+        const quantity=Number(input.value);view.meal=null;return Game.eatPortions(meal.index,quantity);
+      },null);
+    }
     slot.querySelectorAll('[data-channel]').forEach(b => b.onclick = rewire(() => Game.channelSentiment(+b.dataset.channel), 'Channeled.'));
     slot.querySelectorAll('[data-cook]').forEach(b => b.onclick = rewire(() => Game.cookFood(+b.dataset.cook), 'Cooked.'));
     // FOOD REALITY: processing buttons.

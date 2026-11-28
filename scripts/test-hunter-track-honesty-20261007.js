@@ -101,13 +101,14 @@ function fresh() {
   clearSays();
   Game.useAbility('tracker', 'track');
   const t3 = said();
-  check('recent sign: followable', /fresh enough to follow/.test(t3), t3.slice(0, 110));
-  check('recent sign: unknown species stays "something"', /something/.test(t3) && !/cottontail_rabbit/.test(t3), t3.slice(0, 110));
+  check('lifetime sightings do not establish a fresh local trail', /Cold ground/.test(t3) && !/fresh enough to follow/.test(t3), t3.slice(0, 110));
+  check('no current sign invents no species', !/cottontail_rabbit|Cottontail Rabbit/.test(t3), t3.slice(0, 110));
 
   // ============ 4. read_sign: no raw ids, knowledge-gated ============
   console.log('\n=== 4. read_sign: knowledge gating ===');
   s = fresh();
   Game.state.codex.animalEncounters = { gila_monster: 2 }; // seen, not known (<3, non-common)
+  s.animal = {id:'gila_monster',mx:7,my:4,aware:0}; // actual local sign
   clearSays();
   Game.useAbility('game_sense', 'read_sign');
   const t4 = said();

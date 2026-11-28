@@ -875,7 +875,29 @@
     }
     return null;
   }
+  // Current local encounter only. Lifetime sightings are knowledge, not a
+  // location/time record; they cannot establish a fresh trail on this ground.
+  function _localAnimal(game) {
+    var a = game.state.scholar.animal;
+    return a && a.id && Number.isFinite(a.mx) && Number.isFinite(a.my) ? a : null;
+  }
+  function _animalSign(game, a) {
+    var s = game.state.scholar, dx = a.mx - s.mx, dy = a.my - s.my;
+    var distance = Math.max(Math.abs(dx), Math.abs(dy));
+    var direction = (dy < 0 ? 'north' : dy > 0 ? 'south' : '') +
+      (dx < 0 ? 'west' : dx > 0 ? 'east' : '');
+    var def = (game.data.animals || []).find(function (x) { return x.id === a.id; });
+    var name = def && game.encAnimalKnown(a.id) ? def.name : 'something';
+    return name + (distance ? ', ' + distance + ' square' + (distance === 1 ? '' : 's') + ' ' + direction : ', right under your feet');
+  }
   var ABILITY_ACTION_PRECHECKS = {
+    'blood_trail.follow_blood': function (game) {
+      var a = _localAnimal(game);
+      return a && a.boltedOnce ? { ok: true } : { ok: false, why: 'No fleeing animal here to follow.' };
+    },
+    'animal_ken.read_beast': function (game) {
+      return _localAnimal(game) ? { ok: true } : { ok: false, why: 'No animal here to observe.' };
+    },
     'game_sense.read_stance': function (game) {
       var fid = game.tbfight ? game.tbfight.id : null;
       if (fid != null && game.state.scholar.stanceReadFight === fid)
@@ -1255,34 +1277,10 @@
     // ---- HUNTER ----
 
     'game_sense.read_sign': function (game, target) {
-      // Study tracks, scat, browse. Give real information.
-      var s = game.state.scholar;
-      // Look for recent animal activity in the area.
-      var findings = [];
-      try {
-        var codex = game.state.codex || {};
-        var encounters = codex.animalEncounters || {};
-        var recent = Object.keys(encounters).filter(function (id) {
-          return encounters[id] > 0;
-        }).slice(0, 3);
-        if (recent.length) {
-          // KNOWLEDGE-GATED (hunter playtest 2026-10-07): the old line joined
-          // raw animal ids ("Sign of gray_squirrel") — builder text leaking
-          // onto the surface. Tracks say *something* passed; the species name
-          // is earned the same way everywhere else (encAnimalKnown).
-          var names = recent.map(function (id) {
-            var ad = (game.data.animals || []).find(function (x) { return x.id === id; });
-            if (ad && game.encAnimalKnown && game.encAnimalKnown(id)) return ad.name;
-            return 'something';
-          });
-          findings.push('Sign of ' + names.join(', ') + ' — fresh enough to follow.');
-        }
-      } catch (e) {}
-      if (!findings.length) {
-        findings.push('Old sign — something passed through a day or more ago. Nothing fresh.');
-      }
-      // Direction hint from tile data if available.
-      game.say('You crouch, reading the ground. ' + findings.join(' ') + ' (Read Sign)');
+      var a = _localAnimal(game);
+      game.say('You crouch, reading the ground. ' + (a
+        ? 'Fresh sign of ' + _animalSign(game, a) + '. ' + (a.boltedOnce ? 'It has bolted; follow carefully.' : 'Move carefully.')
+        : 'No fresh local trail you can read. Earlier sightings do not tell you what is here now.') + ' (Read Sign)');
       return true;
     },
 
@@ -1392,43 +1390,9 @@
     },
 
     'tracker.track': function (game, target) {
-      // STATE-HONEST (hunter playtest 2026-10-07): the old line always claimed
-      // a fresh eastward trail ("headed east, not long ago") — even on cold
-      // ground, and it contradicted read_sign's honest "nothing fresh" in the
-      // same kit. Track reads what's actually here: the live encounter,
-      // recent sign, or nothing — and says which. Names stay knowledge-gated.
-      var s = game.state.scholar;
-      var line = null;
-      try {
-        var a = s.animal;
-        if (a && a.id) {
-          var px = (s.mx == null ? 4 : s.mx), py = (s.my == null ? 4 : s.my);
-          var dx = a.mx - px, dy = a.my - py;
-          var dist = Math.max(Math.abs(dx), Math.abs(dy));
-          var dir = Math.abs(dx) >= Math.abs(dy)
-            ? (dx > 0 ? 'east' : dx < 0 ? 'west' : '')
-            : (dy > 0 ? 'south' : dy < 0 ? 'north' : '');
-          var aname = 'something';
-          try {
-            var adef = (game.data.animals || []).find(function (x) { return x.id === a.id; });
-            if (adef && game.encAnimalKnown && game.encAnimalKnown(a.id)) aname = adef.name;
-          } catch (e) {}
-          line = 'Fresh sign — ' + aname + (dir ? ', ' + dist + ' square' + (dist === 1 ? '' : 's') + ' ' + dir : ', right under your feet') + '. Move careful.';
-        } else {
-          var encounters = (game.state.codex || {}).animalEncounters || {};
-          var recent = Object.keys(encounters).filter(function (id) { return encounters[id] > 0; }).slice(0, 3);
-          if (recent.length) {
-            var names = recent.map(function (id) {
-              var ad = (game.data.animals || []).find(function (x) { return x.id === id; });
-              if (ad && game.encAnimalKnown && game.encAnimalKnown(id)) return ad.name;
-              return 'something';
-            });
-            line = 'Sign of ' + names.join(', ') + ' — fresh enough to follow.';
-          }
-        }
-      } catch (e) {}
-      if (line) game.say('You follow the trail — ' + line + ' (Track)');
-      else game.say('Cold ground. Nothing fresh has passed here — no trail worth following. (Track)');
+      var a = _localAnimal(game);
+      if (a) game.say('You follow the trail — Fresh sign — ' + _animalSign(game, a) + '. Move carefully. (Track)');
+      else game.say('Cold ground. No fresh local trail you can read. (Track)');
       return true;
     },
 
@@ -1452,7 +1416,10 @@
     },
 
     'blood_trail.follow_blood': function (game, target) {
-      game.say('The blood tells you everything: lung shot, running east, slowing. It won\'t go far. Follow the drops — they\'re getting closer together. (Follow Blood Trail — east, ~3 tiles.)');
+      var a = _localAnimal(game);
+      if (!a || !a.boltedOnce) { game.say('No fleeing animal here to follow.'); return false; }
+      game.say('You pick up the fleeing animal\'s trail — ' + _animalSign(game, a) +
+        (a.pstate === 'winded' ? '. It is winded.' : '. It is still in this area.') + ' (Follow fleeing prey)');
       return true;
     },
 
@@ -1471,10 +1438,12 @@
     },
 
     'animal_ken.read_beast': function (game, target) {
-      // Study an animal: hungry, afraid, aggressive, sick?
-      var states = ['hungry — it\'s looking for food, not a fight', 'afraid — it wants to run, give it space', 'aggressive — it\'s protecting something, back off slow', 'sick — something\'s wrong, don\'t eat this one'];
-      var pick = states[Math.floor(Math.random() * states.length)];
-      game.say('You watch how it moves, how it breathes. It\'s ' + pick + '. (Read the Beast)');
+      var a = _localAnimal(game);
+      if (!a) { game.say('No animal here to observe.'); return false; }
+      var posture = a.pstate === 'winded' ? 'winded — its sides are heaving' :
+        a.pstate === 'bolt' ? 'fleeing — it is moving away from you' :
+        a.aware >= 0.75 ? 'alert — it is watching your movements' : 'not yet alarmed by you';
+      game.say('You watch how it moves, how it breathes. It is ' + posture + '. (Read the Beast)');
       return true;
     },
 

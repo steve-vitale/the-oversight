@@ -1,5 +1,9 @@
 # Survival levers and investigation register
 
+## Local trail refusal and reviewed meal convenience (2026-11-27)
+
+Follow fleeing prey now refuses without payment when no current bolted animal exists; Read Sign/Track stop inventing fresh sign from lifetime sightings. Multi-portion eating repeats native bites, risks and ticks until full or interrupted, retaining single-bite combat. No yield/pressure/victory numbers changed. Same current controller on both frozen Game roots gives identical all33 outcomes across64 pairs, no validity errors; review_required and no human-quality claim. Native risky-bite equivalence and real paid/Cancel/Continue touch proof qualify the narrow change. [Checkpoint4](../evidence/2026-11-27/trails-meals/README.md) retains limitations, including the newly observed stale Hunt HUD.
+
 ## Nearby-request controller coverage (2026-11-27)
 
 A separately declared same-Game experiment enables only already-ready local handoffs; explicit COMPETENT_VILLAGE_REQUESTS=0 preserves the prior controller. It completes35 visit reports and2 food gifts in27/64 runs. Both arms win0/64; capable mortality rises and its one Table entry disappears, while the three livelihood profiles have lower player mortality. All33 metrics and exact reproduced cases remain review_required. No Game price/yield/pressure tuning. [Checkpoint3](../evidence/2026-11-27/controller-requests/README.md) separates this from the prior Game intervention, records limitations and selects continued cause tracing and actual player flow as next work.

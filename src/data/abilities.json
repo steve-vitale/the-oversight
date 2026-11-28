@@ -52,7 +52,7 @@
     "lane": "skill"
   },
   {
-    "description": "Read sign: tracks, scat, browse lines. You know what's been here and how long ago.",
+    "description": "Read fresh animal sign nearby. At a fight, study a known enemy's stance.",
     "id": "game_sense",
     "role": "enabler",
     "slotRole": "opener",
@@ -80,7 +80,7 @@
         "cost": {
           "time_min": 15
         },
-        "effect": "Study tracks, scat, browse lines. Learn what's been here, how long ago, which direction."
+        "effect": "Read fresh sign from the current animal encounter. Earlier sightings do not establish a local trail."
       },
       {
         "target": "foe",
@@ -397,7 +397,7 @@
         "cost": {
           "time_min": 15
         },
-        "effect": "Follow tracks. Find where an animal went, how many, how long ago."
+        "effect": "Read the current animal's direction and distance in this area. Does not move you."
       }
     ],
     "deepening": {
@@ -2526,8 +2526,8 @@
       "Dead Aim: the first shot is a promise kept."
     ],
     "name": "Blood Trail",
-    "description": "You can follow a wounded animal through anything. It doesn't get away.",
-    "flavor": "The blood tells you everything: how deep, how fast, how long it has.",
+    "description": "Read a fleeing animal's trail while it remains in the area. It can still escape.",
+    "flavor": "Broken stems and scuffed ground: a direction, not a promise.",
     "pool": "fieldcraft",
     "tier": "uncommon",
     "unlock": {
@@ -2538,17 +2538,17 @@
       {
         "id": "follow_blood",
         "context": "explore",
-        "name": "Follow Blood Trail",
+        "name": "Follow fleeing prey",
         "cost": {
           "time_min": 20,
           "kcal": 25
         },
-        "effect": "Track a wounded animal to its location. Reveals direction and distance."
+        "effect": "Locate the current animal after it bolts. Reveals its direction and distance; does not move you."
       }
     ],
     "deepening": {
-      "2": "Old blood speaks as loud as fresh.",
-      "3": "You follow trails days cold \u2014 the land remembers, and so do you."
+      "2": "You recognize the marks of a hurried escape.",
+      "3": "Following is patience, not certainty."
     },
     "lane": "skill",
     "skillId": "track_read",
@@ -2636,7 +2636,7 @@
         "cost": {
           "time_min": 10
         },
-        "effect": "Study an animal. Learn if it's hungry, afraid, aggressive, or sick."
+        "effect": "Read the current animal's alertness, flight or exhaustion. Does not diagnose hunger or disease."
       },
       {
         "target": "foe",

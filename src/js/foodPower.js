@@ -275,7 +275,7 @@
         const native = a.actionId ? 0 : (((ab || {}).legacyCost || {}).kcal || 0);
         const kc = ((a.cost && a.cost.kcal) || this.abilityKcalCost(a.abilityId, a.actionId)) + native;
         if (kc && !/kcal/.test(a.desc || '')) a.desc = (a.desc ? a.desc + ' ' : '') + `(${kc} kcal)`;
-        if (oc && !/OVERCHARGED/.test(a.desc || '')) a.desc = (a.desc ? a.desc + ' ' : '') + oc;
+        if (oc && a.combat && !/OVERCHARGED/.test(a.desc || '')) a.desc = (a.desc ? a.desc + ' ' : '') + 'Your attacks: ' + oc;
       }
     } catch (e) {}
     return out;

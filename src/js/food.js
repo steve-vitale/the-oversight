@@ -869,6 +869,31 @@
       return null;
     },
 
+    // A reviewed meal repeats the native bite, including its risks, learning,
+    // intake ledger and one-tick cost. Never continue into another body,
+    // a full stomach, a pending encounter or a new combat turn.
+    eatPortions(idx, quantity) {
+      const state=this.state,s=state.scholar,item=s.inventory[idx];
+      if(!Number.isSafeInteger(quantity)||quantity<1||!item||quantity>item.units)
+        return {ok:false,why:'Choose a whole number of carried portions.'};
+      if(this.over||this.inCombat()||this.pendingEncounter)
+        return {ok:false,why:'Finish the encounter first. In combat, eat one portion per action.'};
+      if(!(item.kcalEach>0)||item.edible===false||item.bonded||item.lump||this.isSpoiled(item))
+        return {ok:false,why:'This is not ready to eat.'};
+      let eaten=0;
+      for(let n=0;n<quantity;n++){
+        if(this.state!==state||state.scholar!==s||this.over||this.inCombat()||this.pendingEncounter||s.health<=0||s.kcal>=this.kcalCap())break;
+        const at=s.inventory.indexOf(item);if(at<0)break;
+        const units=item.units;
+        this.eatOne(at);
+        const consumed=units-(s.inventory.includes(item)?item.units:0);
+        if(consumed!==1)break;
+        eaten++;
+      }
+      if(eaten)this.say(`Meal: ate ${eaten} portion${eaten===1?'':'s'} of ${this.itemDisplayName(item)}. ${quantity-eaten?`${quantity-eaten} requested portion${quantity-eaten===1?'':'s'} left uneaten.`:'Selected portions finished.'}`);
+      return {ok:eaten>0,eaten,why:eaten?null:'No portions eaten. You may be full or unable to continue.'};
+    },
+
     // PRESERVE: smoking/drying. Needs fire + knowing how. ~a month of safety.
     preserveFood(idx, container) {
       if (!this.nearFire()) { this.say('Need a fire to smoke meat.'); return null; }

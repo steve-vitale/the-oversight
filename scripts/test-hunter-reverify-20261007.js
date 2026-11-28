@@ -391,7 +391,7 @@ function awaitPlayerTurn(max = 12) {
   clearSays();
   Game.useAbility('blood_trail', 'follow_blood');
   const bloodTxt = says.join(' ');
-  check('track + follow_blood narrate the wounded-trail fantasy', trackTxt.length > 40 && bloodTxt.length > 40, `${trackTxt.slice(0, 60)} || ${bloodTxt.slice(0, 60)}`);
+  check('cold ground has no invented wounded animal', /Cold ground/.test(trackTxt) && /No fleeing animal/.test(bloodTxt) && !/lung shot/.test(bloodTxt), `${trackTxt.slice(0, 60)} || ${bloodTxt.slice(0, 60)}`);
 
   note(`\n=== RESULT: ${pass} ok, ${fail} FAIL ===`);
   process.exit(fail ? 1 : 0);
