@@ -7,6 +7,7 @@ const idle = require('./idle');
 const {chooseConversationChoice}=require('./conversation-pages');
 const { vinebank } = require('./vinebank'); // materials-banking arm (VINEBANK=1, default OFF)
 const snareteach = require('./snareteach'); // teach-drive arm (SNARETEACH=1, default OFF)
+const {answerNearbyRequest}=require('./village-requests');
 
 // COMPETENT_WARM (journey social r39 2026-10-21): warm acts (donations,
 // promise-keeping, comfort, answering begs) are part of the competent base.
@@ -3729,6 +3730,7 @@ const competent = {
     surplusFeast(Game, ctx); // feast on surplus when nobody starves (blitz simpolicy 2026-10-13, COMPETENT_SURPLUS_FEAST=1)
   },
   daily(Game, ctx) {
+    answerNearbyRequest(Game,ctx);
     // ANSWER THE TABLE (sim-counterclose-a 2026-11-10): a pending
     // counter blocks every new propose until answered — first, before
     // keepPromises' sittings or deepTalk can re-knock on it.
@@ -3781,6 +3783,7 @@ const competent = {
     if (!rec) stoneRun(Game, ctx); // deliberate rubble detour when the knife needs stone (food r6)
     if (!rec && needTrip(Game, ctx)) forageTripSeedFirst(Game, ctx);
     sortHaul(Game, ctx); // identify the haul at camp — unknowns become food
+    answerNearbyRequest(Game,ctx); // offer requested food before donating it
     armUp(Game, ctx); // knap a weapon BEFORE any fighting (combat r1) — runs
     // BEFORE keepKnife deliberately: the fighting knife and the butchering
     // knife are the same object, and the weapon gets priority.

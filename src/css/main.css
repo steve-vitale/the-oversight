@@ -2148,3 +2148,10 @@ body.large-text .ord-narration { font-size: 18px; line-height: 1.4; }
 body.large-text .ord-narration .small { font-size: 16px; }
 body.large-text .sheet { font-size: 17px; }
 body.large-text .sheet .small { font-size: 15px; }
+@media (max-width: 899px) {
+  [data-haven-resources] p, .place-decisions p { margin: 3px 0; }
+  .place-decisions h3, .place-choice h4 { margin: 3px 0; font-size: 13px; }
+  .place-choice-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .field-workspace .place-choice-options button { width: 100%; min-height: 44px; margin: 0; padding: 8px; font-size: 14px; line-height: 1.35; white-space: normal; }
+  .place-choice-options p { line-height: 1.4; opacity: .85; }
+}

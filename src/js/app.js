@@ -13206,6 +13206,25 @@
     // readiness/cost explanation. Move the existing entry; never duplicate it.
     const tableEntry=frame.querySelector('[data-table-seat]')?.closest('p')?.parentElement;
     if(tableEntry){tableEntry.classList.add('field-table-entry');contents.place.appendChild(tableEntry);}
+    const resources=frame.querySelector('[data-haven-resources]');
+    if(resources)contents.place.prepend(resources);
+    // Move complete, already-wired decision paragraphs, including terms and
+    // refusals. Stock lists must not bury a visitor or a staged choice.
+    const decisions=document.createElement('section');decisions.className='place-decisions';
+    decisions.setAttribute('aria-label','Waiting decisions');
+    const choiceCards=new Set();
+    for(const selector of ['[data-stage-choice]','[data-national]','[data-global]',
+      '[data-counter-accept]','[data-raid-answer]','[data-accord-gift]',
+      '[data-wayfarer]','[data-trader]','[data-visitor-act]']){
+      frame.querySelectorAll('.ord-panel '+selector).forEach(b=>{
+        const card=b.closest('[data-place-decision]')||b.closest('p');if(card)choiceCards.add(card);
+      });
+    }
+    for(const card of choiceCards)decisions.appendChild(card);
+    if(decisions.children.length){
+      const heading=document.createElement('h3');heading.textContent='Waiting decisions';
+      decisions.prepend(heading);contents.place.appendChild(decisions);
+    }
     const gardenEntry=frame.querySelector('[data-open-garden]');
     if(gardenEntry)contents.place.appendChild(gardenEntry);
     // The villager roster entry sits with the Garden at the top of Place (villager-roster.js).
@@ -13215,7 +13234,10 @@
       const el = frame.querySelector(selector); if (el) contents.place.appendChild(el);
     }
     const statusNotes = [...frame.querySelectorAll('.ord-status > .statrow')];
-    statusNotes.forEach(el => contents.place.appendChild(el));
+    statusNotes.forEach(el => {
+      if(el.classList.contains('beat-open')&&el.querySelector('button'))contents.place.prepend(el);
+      else contents.place.appendChild(el);
+    });
     // WHERE TO ANSWER (2026-11-19): away from Haven, Place says what waits
     // there and how to reach it. At Haven the card itself is below.
     try {
@@ -13223,9 +13245,9 @@
       if (waits.length) {
         const p = document.createElement('p'); p.className = 'small haven-waits';
         p.innerHTML = ((Game.nodeDetail && Game.nodeDetail().isHaven) || (Game.playerAtHaven && Game.playerAtHaven()))
-          ? `⌂ <b>Waiting for you here:</b> ${waits.map(w => esc(w.label)).join(' · ')}. Scroll down to answer.`
+          ? `⌂ <b>Waiting at Haven:</b> ${waits.map(w => esc(w.label)).join(' · ')}. ${decisions.children.length ? 'Choices are above.' : 'Enter the hall to answer visitors and use the stores.'}`
           : `⌂ <b>Waiting at Haven:</b> ${waits.map(w => esc(w.label)).join(' · ')}. Walk home and open Place to answer.`;
-        contents.place.prepend(p);
+        contents.place.appendChild(p);
       }
     } catch (e) { console.warn('[app] haven waits', e); }
     let reserveCard = frame.querySelector('[data-pantry-reserve]');
@@ -17739,18 +17761,22 @@
       ? plan.menu.slice(0, 5).map(m => `${m.units}× ${esc(m.name)} <span style="opacity:.8">(${m.kcal.toLocaleString()} kcal)</span>`).join('<br>')
       : '<span style="opacity:.8">The shelves are bare.</span>';
     const afford = plan.have >= plan.cost;
+    const menuKcal=plan.menu.reduce((n,m)=>n+m.kcal,0);
+    const foodBill=menuKcal>0?menuKcal:plan.cost;
+    const surgeReady=plan.armed||(Game.hasAbility&&Game.hasAbility('harvest_table'));
     slot.innerHTML = `<div class="inlinecard">${inlineHead('🍖 Plan the feast')}
       <div class="inline-body">
         ${view.result && !view.result.ok ? `<p class="inline-result">✕ ${esc(view.result.why)}</p>` : ''}
-        <p class="small">Opens the pantry: <b>~${plan.cost.toLocaleString()} kcal</b> of real food, one evening, for ${view.invited.length} guest${view.invited.length === 1 ? '' : 's'} + you. The pantry holds ${plan.have.toLocaleString()} kcal.</p>
+        <p class="small">${view.invited.length} guest${view.invited.length === 1 ? '' : 's'} + you. <b>${foodBill.toLocaleString()} kcal</b> from ${plan.have.toLocaleString()} in the pantry. Whole portions; gathering takes time.</p>
         ${afford ? '' : `<p class="small">⚠️ The pantry can't carry this feast — uninvite guests or come back after a good haul.</p>`}
-        <p class="small"><b>The pantry offers:</b><br>${menuBit}${plan.menuShort ? '<br><span style="opacity:.8">(the pantry runs thin past this)</span>' : ''}</p>
-        <p class="small"><b>Guest list</b> <span style="opacity:.8">(tap to invite / uninvite)</span><br>${chips}</p>
-        ${awayBit}
+        <details><summary>Menu · ${plan.menu.length} food stacks — inspect</summary><p class="small">${menuBit}${plan.menuShort ? '<br><span style="opacity:.8">(the pantry runs thin past this)</span>' : ''}</p></details>
+        <details data-feast-guests${view.guestListOpen?' open':''}><summary>Guests · ${view.invited.length} invited — change</summary><p class="small">Tap to invite or uninvite:<br>${chips}</p>${awayBit}</details>
+        ${!surgeReady?'<p class="small">No combat surge armed. Channel a keepsake before feasting to carry one.</p>':''}
         ${plan.armed ? `<p class="small">◈ A channeled keepsake is ARMED — this feast will carry it into the fight. <span style="opacity:.8">(First real combat use spends it — a feast that warms no blades spends no devotion.)</span></p>` : ''}
-        <div class="btnrow"><button class="btn"${afford ? '' : ' disabled'} data-ffeast-go>🔥 Light the fire (−${plan.cost.toLocaleString()} kcal)</button></div>
+        <div class="btnrow"><button class="btn"${afford ? '' : ' disabled'} data-ffeast-go>🔥 Light the fire (−${foodBill.toLocaleString()} kcal)</button></div>
       </div></div>`;
     wireInlineX(slot);
+    slot.querySelector('[data-feast-guests]').ontoggle=e=>{view.guestListOpen=e.currentTarget.open;};
     slot.querySelectorAll('[data-fguest]').forEach(b => b.onclick = () => {
       const vid = b.dataset.fguest;
       view.invited = (view.invited || []).filter(id => id !== vid);
@@ -17760,12 +17786,14 @@
     });
     const go = slot.querySelector('[data-ffeast-go]');
     if (go) go.onclick = () => {
+      go.disabled=true;
       let rep = null;
       try { rep = Game.hostFeast({ guests: view.invited }); } catch (e) { rep = { ok: false, why: 'The fire wouldn\'t light.' }; }
       view.result = rep;
       if (inlineView === view) view.mapKey = inlineMapKey();
       if (rep && rep.ok) view.invited = null;
       refresh();
+      if(rep?.ok)showFieldActionFeedback(`${rep.qualityName} · ${rep.showed.length} guests. Shared ${(rep.spent||0).toLocaleString()} pantry kcal.${rep.buffGranted?' Combat surge granted.':' No combat surge granted.'}`);
     };
   }
 
@@ -17816,8 +17844,8 @@
       <div class="card"><h3>🏠 HAVEN — ${st.rosterCount} souls</h3>
       ${pantryReserveHTML(Game.pantryReserveStatus())}
       <p class="small"><i>${v.atmos}</i></p>
-      <p class="small">Pantry: ${Game.fmtKcal(st.pantryKcal)} (${st.pantryKcal <= 0 ? 'no shared food left' : !pantryMeasured ? `about ${Game.pluralize(st.pantryDays, 'day')} if everyone draws 2,000 kcal/day; no full day measured yet` : st.pantryDays >= 999 ? 'recent inflows cover the measured draw; this is not a guarantee for tonight' : `about ${Game.pluralize(st.pantryDays, 'day')} at a net draw of ${st.pantryNetBurn.toLocaleString()}/day (7-day average, after inflows)`})</p>
-      <p class="small">💧 Water: ${st.waterClean}L clean / ${st.waterDirty}L dirty</p>
+      <div data-haven-resources><p class="small">Pantry: ${Game.fmtKcal(st.pantryKcal)} (${st.pantryKcal <= 0 ? 'no shared food left' : !pantryMeasured ? `about ${Game.pluralize(st.pantryDays, 'day')} if everyone draws 2,000 kcal/day; no full day measured yet` : st.pantryDays >= 999 ? 'recent inflows cover the measured draw; this is not a guarantee for tonight' : `about ${Game.pluralize(st.pantryDays, 'day')} at a net draw of ${st.pantryNetBurn.toLocaleString()}/day (7-day average, after inflows)`})</p>
+      <p class="small">💧 Water: ${st.waterClean}L clean / ${st.waterDirty}L dirty</p></div>
       ${(() => {
         // One entry: controls live in the Garden panel, never duplicated
         // in the long Haven management card.
@@ -18020,14 +18048,13 @@
               try {
                 const sc = Game.stageChoicesOpen ? Game.stageChoicesOpen() : [];
                 for (const c of sc) {
-                  html += `<div style="margin-top:4px"><p class="small">◈ <b>${esc(c.title)}:</b> ${esc(c.prompt)}<br>` +
-                    c.options.map(o => `<button class="btn sm${o.ok ? '' : ' ghost'}" data-stage-choice="${esc(c.stage)}|${esc(o.id)}"${o.ok ? '' : ' disabled'}>${esc(o.label)}</button>`).join(' ') +
-                    c.options.map(o => `<br><span style="opacity:.8">${esc(o.label)}: ${esc(o.desc || '')}${o.ok ? '' : ` (${esc(o.why || 'not now')})`}</span>`).join('') +
-                    `</p></div>`;
+                  html += `<section class="place-choice" data-place-decision><h4>◈ ${esc(c.title)}</h4><p class="small">${esc(c.prompt)}</p><div class="place-choice-options">` +
+                    c.options.map(o => `<div><button class="btn sm${o.ok ? '' : ' ghost'}" data-stage-choice="${esc(c.stage)}|${esc(o.id)}"${o.ok ? '' : ' disabled'}>${esc(o.label)}</button><p class="small">${esc(o.desc || '')}${o.ok ? '' : ` (${esc(o.why || 'not now')})`}</p></div>`).join('') +
+                    `</div></section>`;
                 }
                 const hls = Game.stageHeadliners ? Game.stageHeadliners() : [];
                 if (hls.length) {
-                  html += `<div style="margin-top:4px"><p class="small">🎯 <b>Headliners:</b> ` + hls.map(h => `${esc(h.name)}, ${esc(Game._stageDirection ? Game._stageDirection(h.tx, h.ty) : 'near Haven')}${h.seeking ? ' — coming for Haven' : ` — ${h.daysLeft} day${h.daysLeft === 1 ? '' : 's'} left`}`).join('; ') + `</p></div>`;
+                  html += `<div style="margin-top:4px"><p class="small">🎯 <b>Headliners — last reported:</b> ` + hls.map(h => `${esc(h.name)}, ${esc(Game._stageDirection ? Game._stageDirection(h.tx, h.ty) : 'near Haven')}${h.seeking ? ' — coming for Haven' : ` — ${h.daysLeft} day${h.daysLeft === 1 ? '' : 's'} left`}`).join('; ') + `. They can move.</p></div>`;
                 }
               } catch (e) { console.warn('stage beats html', e); }
               if (Game.state.pendingGlobal) {

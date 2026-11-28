@@ -1,5 +1,9 @@
 # Survival levers and investigation register
 
+## Nearby-request controller coverage (2026-11-27)
+
+A separately declared same-Game experiment enables only already-ready local handoffs; explicit COMPETENT_VILLAGE_REQUESTS=0 preserves the prior controller. It completes35 visit reports and2 food gifts in27/64 runs. Both arms win0/64; capable mortality rises and its one Table entry disappears, while the three livelihood profiles have lower player mortality. All33 metrics and exact reproduced cases remain review_required. No Game price/yield/pressure tuning. [Checkpoint3](../evidence/2026-11-27/controller-requests/README.md) separates this from the prior Game intervention, records limitations and selects continued cause tracing and actual player flow as next work.
+
 ## Physical errand settlement (2026-11-27, candidate only)
 
 Bring requests now settle through actual nearby food gifts, rather than remote forage turn-in with a phantom500-kcal pantry grant. Visit requests require returning a report instead of remotely crediting5 integration. New bring offers promise gratitude; no item is fabricated for legacy barter copy. Native gift substance, food intake and3-tick settlement remain. This is a progression/resource intervention: [checkpoint2 and all33 outcomes](../evidence/2026-11-27/worth-playing/CHECKPOINT-2.md) retain the matched16-per-policy comparison as review_required. Maker deaths/run0.5→1 is a signal to investigate. An exact maker27006 replay isolates remote creek credit versus an unfinished report; the unchanged bot never uses the new return action. No difficulty/yield/price knob was adjusted to offset this. Next: a separately declared same-Game controller coverage experiment, actual player-visible reporting and continued natural play; no small-effect or general survival clearance.

@@ -1301,7 +1301,8 @@ function finishLiveFight(Game, ctx) {
 // ---------- the policy ----------
 const capable = Object.assign({}, BASE, {
   id: 'capable',
-  diagnostics(ctx) { const d=conversationDiagnostics(ctx); return {version:1,profile:'capable',mode:'capable-mixed',blocked:{},errors:[...(ctx?.capErrors||[]),...d.errors],counters:d.counters}; },
+  diagnostics(ctx) { const d=conversationDiagnostics(ctx); return {version:1,profile:'capable',mode:'capable-mixed',blocked:{},errors:[...(ctx?.capErrors||[]),...d.errors],
+    counters:{...d.counters,villageRequestReports:ctx?.villageRequests?.visit||0,villageRequestGifts:ctx?.villageRequests?.bring||0}}; },
   desc: 'leadfeast base + real fleeing, combat abilities + signature verbs, scored choices (offers/contests/table/relic), held conversations by need, relay',
   setup(Game, ctx) {
     if (BASE.setup) withEnv(() => BASE.setup(Game, ctx));
