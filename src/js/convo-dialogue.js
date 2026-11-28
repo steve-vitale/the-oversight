@@ -239,7 +239,18 @@
           c._favorReqSaid = c._favorReqSaid || {};
           const rawReq = String(line);
           if (c._favorReqSaid[rawReq]) {
-            c._favorReqReframes = (c._favorReqReframes || 0) + 1;
+            // PER-LINE REFRAME COUNT (journey-social r297 2026-11-28):
+            // the rung counts repeats of THIS raw line in this sitting,
+            // not repeats of any blocked line — the shared counter let a
+            // second line inherit the first's rung and say "I've told
+            // you three times now" about something the player heard once
+            // (r283 panel: a forage press inheriting the requirements
+            // count, n3=2 in one sitting). Same-line sequences escalate
+            // exactly as before; _favorReqSaid still persists across
+            // sittings (they told you before), so a re-serve across
+            // sittings starts at rung 1 for that line.
+            c._favorReqReframesByLine = c._favorReqReframesByLine || {};
+            const reframesN = (c._favorReqReframesByLine[rawReq] = (c._favorReqReframesByLine[rawReq] || 0) + 1);
             // FAVOR-REQUIREMENTS SPEND-OUT (journey-social r35 2026-10-20):
             // the r21 reframe pool has no cap — past the escalation the NPC
             // parrots "I've told you three times now — ..." verbatim
@@ -264,7 +275,7 @@
             // stops answering, they don't find a fourth synonym — the
             // re-serve press voices the honest exit instead of the repeat.
             let favorReqSpentOut = false;
-            if (c._favorReqReframes > 3) {
+            if (reframesN > 3) {
               const escKey = status.reasonKey || rawReq;
               // M12-CAP (journey-succession r262 2026-11-21): once the
               // circles exit has fired for this block reason in this
@@ -302,8 +313,8 @@
                 `Like I said — ${rawReq}`,
                 `Still the same thing — ${rawReq}`,
               ];
-              line = c._favorReqReframes <= 3
-                ? reframes[(c._favorReqReframes - 1) % reframes.length]
+              line = reframesN <= 3
+                ? reframes[(reframesN - 1) % reframes.length]
                 : `I've told you three times now — ${rawReq}`;
             }
           }
@@ -870,14 +881,34 @@
           // deepens — the fear gets said out loud — and the want resolves
           // as 'heeded' instead of looping. Same shape as the dlg:stay
           // deepen.
-          const raw = this.convoPickCycle(vid, 'dlg:heed:deepen', [
+          // HEED-DEEPEN PRE-CHECK (journey-social r297, Arm C): the
+          // r283 generic-branch fix never reached this branch —
+          // convoPickCycle never asks convoWouldBlock, and sayLine
+          // dry-replaces RUN-blocked lines even when a fallback is
+          // supplied (the fallback only covers same-sitting
+          // self-repeats). Same treatment as the generic branch: serve
+          // the first unblocked deepen line; if all are blocked, fall
+          // back to a fresh warning variant; last resort pool[0].
+          const deepenPool = [
             '"I mean it. I\'ve watched people walk out sure and not walk back. Don\'t be the next one I have to stop waiting for."',
             '"...I keep seeing it. Whatever it was, out past the treeline. I don\'t want to be the one telling the fire you didn\'t come back."',
             '"You hear me, right? Not the words — the part underneath. I\'m scared, and I\'m asking you not to make me watch it happen."',
             '"Last night I laid awake listening. Every sound was you not coming back. Please. Just — come back."',
             '"I\'m not trying to fence you in. I\'m trying to still have you here tomorrow. That\'s the whole of it."',
-          ]) || '"I mean it. I\'ve watched people walk out sure and not walk back."';
-          line = raw;
+          ];
+          line = null;
+          for (let di = 0; di < deepenPool.length; di++) {
+            let cand = null;
+            try { cand = this.convoPickCycle(vid, 'dlg:heed:deepen', deepenPool); } catch (e) { cand = null; }
+            if (!cand) break;
+            try { if (typeof this.convoWouldBlock === 'function' && this.convoWouldBlock(vid, cand)) continue; } catch (e) {}
+            line = cand;
+            break;
+          }
+          if (!line) {
+            try { if (typeof this.convoWantWarning === 'function') line = this.convoWantWarning(vid); } catch (e) { line = null; }
+          }
+          if (!line) line = deepenPool[0];
           this.sayLine(vid, line, { tag: 'warning', fallback: () => this.convoSelfRepeatLine(vid) });
           // warn_you resolves as 'heeded' — the want's own closeLine
           // ("Good. Just — be careful. I mean it.") carries the goodbye.

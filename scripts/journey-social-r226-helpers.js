@@ -334,7 +334,7 @@ function pickConversationChoice(choices, opts) {
   return pick || null;
 }
 
-module.exports = { aggregateNightlyNews, summarizeBondProposed, tallyOffered, summarizeCounters, tallyRecap, mapTranscriptEntry, tallyReoffers, tallyDroppedThreads, tallyNarrDup, tallyConfessions, tallyVendetta, tallyRecapEmpty, tallyDoorReq, maxDoorServes, tallyThreeTimes, proposalsPerVillageDay, classifyM4Flag, splitM4Flags, stripM4RepeatPrefix, stripM4DiscourseOpener, pickConversationChoice };
+module.exports = { aggregateNightlyNews, summarizeBondProposed, tallyOffered, summarizeCounters, tallyRecap, mapTranscriptEntry, tallyReoffers, tallyDroppedThreads, tallyNarrDup, tallyConfessions, tallyVendetta, tallyRecapEmpty, tallyDoorReq, maxDoorServes, tallyThreeTimes, tallyThreeTimesSplit, proposalsPerVillageDay, classifyM4Flag, splitM4Flags, stripM4RepeatPrefix, stripM4DiscourseOpener, pickConversationChoice };
 
 // r195 (M11) RECAP-EMPTY TALLY: count M4 near-dup flags carrying the
 // empty-thread recap core "We were just talking. Nothing important."
@@ -426,6 +426,37 @@ function tallyThreeTimes(transcripts) {
     if (n3 >= 2) sittings2plus++;
   }
   return { total, max, sittings2plus, exits, worstTag: worst ? worst.tag : null, worstVid: worst ? worst.vid : null, worstTurns: worst ? worst.turns : null };
+}
+
+// r297 (M12-SPLIT): for each sitting with >= 1 "three times now" line,
+// list the DISTINCT normalized lines (prefix-stripped) with counts, so a
+// residual n3 >= 2 is classifiable: same line twice = a villager loop
+// (game); two distinct lines = a cross-path recount (two escalators
+// each serving their "three times now" once — the r283 shape: a
+// favor-requirements escalation plus a forage-action escalation in one
+// sitting). Returns { sittings: [{ tag, vid, turns, n3, lines:
+// [{ text, n }] }] } — one entry per sitting with n3 >= 1.
+function tallyThreeTimesSplit(transcripts) {
+  const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const sittings = [];
+  for (const t of (transcripts || [])) {
+    const byLine = {};
+    for (const e of (t.transcript || [])) {
+      if (!e || e.who !== 'NPC') continue;
+      const n = norm(e.text);
+      if (n.indexOf('three times now') === -1) continue;
+      const key = String(e.text || '').slice(0, 140);
+      byLine[key] = (byLine[key] || 0) + 1;
+    }
+    const keys = Object.keys(byLine);
+    if (!keys.length) continue;
+    sittings.push({
+      tag: t.tag || null, vid: t.vid || null, turns: t.turns || null,
+      n3: keys.reduce((a, k) => a + byLine[k], 0),
+      lines: keys.map(k => ({ text: k, n: byLine[k] })),
+    });
+  }
+  return { sittings };
 }
 
 // r220 (M2 RATE WATCH, r200 metric review): bond proposals per village-day

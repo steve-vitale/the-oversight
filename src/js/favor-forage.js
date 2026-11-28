@@ -53,7 +53,7 @@
    return{ok:false,reason:g.convoFavorPartnerBlockLine(vid),reasonKey:'favorpartner'};
   return{ok:true};
  }
- function talkLine(g,vid,r){
+ function talkLine(g,vid,r,f){
   const first=(()=>{try{return g.displayName(vid).split(' ')[0];}catch(e){return 'They';}})();
   const temp=(()=>{try{return g.npcTemper?g.npcTemper(vid):'steady';}catch(e){return 'steady';}})();
   const pk=haulKcal(r.partnerHaul),total=haulKcal(r.playerHaul)+pk;
@@ -70,37 +70,55 @@
   // flavor — no fabricated shared history, no named plants, no claims
   // about unseen things. r.talkUsed persists on the forageRun, so the
   // set survives save/Continue; it resets only when exhausted.
+  // TRAIL PERSISTENCE (journey-social r297 2026-11-28): the used-set
+  // now also lives on the FAVOR (f.trailTalkUsed) — a fresh forageRun
+  // per outing used to restart the pool at 0, so pool[0] was served
+  // once per outing (r283: 5x on one seed; adding lines alone cannot
+  // move that). The pool walks continuously across outings of the same
+  // favor and resets only on exhaustion. Pools widen 6 -> 8 at the
+  // same time (r283 metric review: new lines).
   const pools={
    bold:[`"${first} grins. Good ground — keep your eyes up, the good stuff hides."`,
      `"${total>0?('We are carrying '+total+' kcal between us already. ') : ''}Not bad for two pairs of hands."`,
      `"Another patch, another haul. That is how a pantry gets full."`,
      `"${first} kicks at a root. 'There is more here than the patch shows. Dig deeper.'"`,
      `"Keep up. The good ground is never where you stopped last time."`,
-     `"The day is not done, and neither are we. Keep walking."`],
+     `"The day is not done, and neither are we. Keep walking."`,
+     `"${first} scans the treeline once, then nods. 'Nothing following us. Keep picking.'"`,
+     `"Another haul like this and the pantry stops worrying for a week."`],
    warm:[`"This is the part I like. Just us and the green."`,
      `"${pk>0?('I have got '+pk+' kcal in my pack so far. ') : ''}Tell me what you see that I missed."`,
      `"It is quiet out here in the good way. Just the walking and the finding."`,
      `"I like this — you, me, and a patch that gives."`,
      `"When we get home, this will be worth telling over the fire."`,
      `"${first} hums something tuneless, then grins. 'The work feels lighter with two.'"`,
+     `"${first} pauses to watch a bird work the far edge. 'Even the birds are gathering. Good sign.'"`,
+     `"I keep thinking about the fire tonight, with all this in the packs."`,
     ],
    cautious:[`"Slow. The patch gives more when you do not rush it."`,
      `"Keep together out here. The green is generous; the rest of the wild is not."`,
      `"Check behind you as you pick. Something that follows is quieter than we are."`,
      `"Not too far from the path. The green is good here; there is no need to wander."`,
      `"If the light starts to go, we go home. A full pack is not worth a dark walk."`,
-     `"${total>0?(total+' kcal between us. ') : ''}Enough to be worth the walk, not enough to be careless."`],
+     `"${total>0?(total+' kcal between us. ') : ''}Enough to be worth the walk, not enough to be careless."`,
+     `"The ground is soft here. Step where I step — the roots trip the careless."`,
+     `"${first} counts the packs under their breath. 'Enough. We head back before the light turns.'"`,
+   ],
   };
   const pool=pools[temp]||[`"Two pairs of eyes, twice the ground. That was the deal, and it is working."`,
     `"${total>0?('Between us we are carrying '+total+' kcal. ') : ''}Onward — there is more green ahead."`,
     `"The pantry is counting on us. Eyes on the ground, ears open."`,
     `"You walk well together. ${first} keeps pace without a word wasted."`,
     `"${total>0?('Good weight in the packs — '+total+' kcal between us. ') : ''}Another patch like this and the pantry eats well tonight."`,
-    `"If the green runs out here, we try the next patch. That is the whole plan, and it works."`];
-  const used=Array.isArray(r.talkUsed)?r.talkUsed.filter(i=>Number.isInteger(i)&&i>=0&&i<pool.length):[];
+    `"If the green runs out here, we try the next patch. That is the whole plan, and it works."`,
+    `"The trail bends here. Stay on it — the green is thickest where the path runs."`,
+    `"${first} wipes their hands on their coat. 'Good ground. We are making a day of it.'"`,
+  ];
+  const prior=Array.isArray(f&&f.trailTalkUsed)?f.trailTalkUsed:r.talkUsed;
+  const used=Array.isArray(prior)?prior.filter(i=>Number.isInteger(i)&&i>=0&&i<pool.length):[];
   let idx=pool.findIndex((_,i)=>!used.includes(i));
-  if(idx<0){r.talkUsed=[0];return pool[0];}
-  r.talkUsed=[...used,idx];
+  if(idx<0){r.talkUsed=[0];if(f)f.trailTalkUsed=[0];return pool[0];}
+  r.talkUsed=[...used,idx];if(f)f.trailTalkUsed=[...used,idx];
   return pool[idx];
  }
  Object.assign(G,{
@@ -230,7 +248,7 @@
   performForageTalk(vid,f){
    f=f||this.convoGetFavor(vid);
    if(!this.forageFavorTalkReady(vid,f))return{ok:false,line:'You are not out together right now, so there is no trail to talk on.'};
-   const r=f.forageRun,line=talkLine(this,vid,r);
+   const r=f.forageRun,line=talkLine(this,vid,r,f);
    r.talked=true;r.talkCount=(r.talkCount||0)+1;
    try{this.tele('favor_forage_talk',{favorId:f.id,partner:vid,talkCount:r.talkCount});}catch(e){}
    this.save();
