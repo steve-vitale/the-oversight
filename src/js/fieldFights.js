@@ -621,6 +621,12 @@
       var vSpeed = 3;
       try { if (this.villagerSpeed) vSpeed = this.villagerSpeed(vid) || 3; } catch (e) {}
       var bravery = 0, temper = 'steady', potential = false, wb = 0, varmor = 0;
+      // TIERSTRIKE (sim-gearup-b2): gear tier scales strike damage.
+      // Flag read once, here; the multiplier is computed with the gear
+      // below. Off-mode (flag unset) the multiplier stays exactly 1
+      // and no strike line below fires — byte-identical by construction.
+      var tierStrikeOn = false, gearTier = 1, gearTierMult = 1;
+      try { tierStrikeOn = (typeof process !== 'undefined' && process.env && process.env.TIERSTRIKE === '1'); } catch (e) { tierStrikeOn = false; }
       try { bravery = (((this.agencyOf(vid) || {}).xp || {})[vid] || {}).bravery || 0; } catch (e) {}
       // CONTESTS (Steve 2026-10-08): the crowd's roar steadies the arm —
       // watcher's cheer arrives as real bravery, not win-odds.
@@ -642,6 +648,23 @@
         if (S.equipment && S.equipment.weaponBonusOf)
           wb = Math.round(((S.equipment.weaponBonusOf(vp, this.data.items, 'melee') || 0) +
                            (S.equipment.weaponBonusOf(vp, this.data.items, 'ranged') || 0)) / 2);
+        // TIERSTRIKE (sim-gearup-b2): the fighter's tier is the best
+        // tier among their equipped weapons — a weapon def's tier is
+        // def.tier || def.lootTier || 1 (only the 7 alien weapons carry
+        // either field; ordinary weapons are tier 1). Multiplier
+        // 1 + 0.5*(tier-1): T1 x1.0, T2 x1.5, T3 x2.0, T4 x2.5.
+        // The fold-in above is untouched (un-halving stays a later
+        // option); this scales the rolled strike, same idiom as the
+        // ability strikeMult / Blooded / DMGPIN multipliers.
+        try {
+          var _tsDefs = this.data.items || [];
+          var _tsDefOf = function (id) { for (var _di = 0; _di < _tsDefs.length; _di++) if (_tsDefs[_di].id === id) return _tsDefs[_di]; return null; };
+          var _tsTierOf = function (ent) { if (!ent) return 1; var _d = _tsDefOf(ent.itemId || ent.id); if (!_d) return 1; return (_d.tier || _d.lootTier || 1); };
+          var _tsEq = vp.equipped || {};
+          gearTier = Math.max(_tsTierOf(_tsEq.melee || _tsEq.weapon), _tsTierOf(_tsEq.ranged));
+          gearTierMult = 1 + 0.5 * (gearTier - 1);
+          rec.gearTier = { on: !!tierStrikeOn, leadTier: gearTier, leadMult: gearTierMult, allyMult: 1, ally2Mult: 1, ally3Mult: 1 };
+        } catch (e) {}
         // ARMOR (Steve 2026-10-09): equipped armor absorbs, mirroring the
         // tactical engine's diminishing-returns curve (r = P/(P+20)).
         // Villagers wear armor now — the fight must respect it.
@@ -946,6 +969,8 @@
         if (vHasAb('ambush')) {
           ffFired('ambush');
           var _od = lroll([4 + wb, 8 + wb]);
+          // TIERSTRIKE (sim-gearup-b2): the ambush is the lead's own strike.
+          if (tierStrikeOn && gearTierMult !== 1) _od = Math.round(_od * gearTierMult);
           members[0].hp -= _od; rec.mDealt += _od;
           if (members[0].hp <= 0) members[0].alive = false;
           rec.log.push(vName + ' was already waiting — ambush! Opening strike for ' + _od + '.');
@@ -1106,6 +1131,9 @@
               _ammoN--;
               if (RR() < _hitP) {
                 var _vd = lroll([4 + _wbR, 8 + _wbR]);
+                // TIERSTRIKE (sim-gearup-b2): the volley shot scales with
+                // the ranged weapon's own tier, not the lead's best tier.
+                if (tierStrikeOn && _rdef) { var _tsT = (_rdef.tier || _rdef.lootTier || 1); if (_tsT > 1) _vd = Math.round(_vd * (1 + 0.5 * (_tsT - 1))); }
                 members[0].hp -= _vd; rec.mDealt += _vd; _vh++; _vdmg += _vd;
                 if (members[0].hp <= 0) members[0].alive = false;
                 if (_isGun) {
@@ -1251,6 +1279,9 @@
           if (_cfW) _cfW = _cfW.charAt(0).toLowerCase() + _cfW.slice(1);
           if (wave >= 3 && _cf && rec.mDealt === 0 && !opts.noFlee && members[0].hp > 0) {
             var _cfVd = lroll([4 + wb, 8 + wb]);
+            // TIERSTRIKE (sim-gearup-b2): the finish strike is the lead's
+            // own weapon strike — same tier scaling as the round strikes.
+            if (tierStrikeOn && gearTierMult !== 1) _cfVd = Math.round(_cfVd * gearTierMult);
             rec.contactFinishAttempted = true;
             rec.contactFinishWeapon = _cf.def.name || null;
             rec.contactFinishInstrument = _cf.kind;
@@ -1394,7 +1425,7 @@
       var ally2On = false;
       try { ally2On = (typeof process !== 'undefined' && process.env && process.env.FIGHTALLY2 === '1'); } catch (e) { ally2On = false; }
       var ally2In = false, ally2Hp = 0, ally2Max = 70, ally2Vid = null, ally2Name = 'Someone';
-      var ally2EntryHp = 0, ally2Wb = null, ally2Armor = 0, ally2StrikeMult = 1, ally2Called = false;
+      var ally2EntryHp = 0, ally2Wb = null, ally2Armor = 0, ally2StrikeMult = 1, ally2TierMult = 1, ally2Called = false;
       // ALLYSLOT3 (sim-allyslot3-b, finding #2515): the third ally slot.
       // Same shape as the second slot (own body, gear, wound settlement),
       // gated on ALLYSLOT3=1. The slot only ever fills from a launched
@@ -1405,7 +1436,7 @@
       var ally3On = false;
       try { ally3On = (typeof process !== 'undefined' && process.env && process.env.ALLYSLOT3 === '1'); } catch (e) { ally3On = false; }
       var ally3In = false, ally3Hp = 0, ally3Max = 70, ally3Vid = null, ally3Name = 'Someone';
-      var ally3EntryHp = 0, ally3Wb = null, ally3Armor = 0, ally3StrikeMult = 1, ally3Called = false;
+      var ally3EntryHp = 0, ally3Wb = null, ally3Armor = 0, ally3StrikeMult = 1, ally3TierMult = 1, ally3Called = false;
       var helpCalled = false, allyIn = false, allyHp = 0;
       // JOINENDLINES (sim-joinendlines-a, 2026-10-29): true only when the
       // hopeless-shout branch below fired this fight — NOT for
@@ -1440,7 +1471,7 @@
       // Read from the ally's own fieldBegin state — numbers only, no
       // counter consumption (no harry/birds side effects borrowed
       // from the leader's state).
-      var allyWb = null, allyArmor = 0, allyStrikeMult = 1;
+      var allyWb = null, allyArmor = 0, allyStrikeMult = 1, allyTierMult = 1;
       // FIGHTALLY2: allyGear used to write the single ally's gear into
       // shared closure vars — a second call would have overwritten the
       // first ally's numbers. It now RETURNS the gear read ({wb, armor,
@@ -1454,11 +1485,21 @@
           var ap = ((_G.data.villagers || []).find(function (x) { return x.id === id; }) ||
                     (_G.data.background_survivors || []).find(function (x) { return x.id === id; })) || null;
           if (!ap) return null;
-          var _wb = 0, _armor = 0, _mult = 1;
+          var _wb = 0, _armor = 0, _mult = 1, _tier = 1, _tierMult = 1;
           if (S.equipment && S.equipment.weaponBonusOf)
             _wb = Math.round(((S.equipment.weaponBonusOf(ap, _G.data.items, 'melee') || 0) +
                                  (S.equipment.weaponBonusOf(ap, _G.data.items, 'ranged') || 0)) / 2);
           else _wb = 0;
+          // TIERSTRIKE (sim-gearup-b2): the ally's own best-weapon tier,
+          // same rule as the lead (def.tier || def.lootTier || 1).
+          try {
+            var _tDefs = _G.data.items || [];
+            var _tDefOf = function (id) { for (var _tdi = 0; _tdi < _tDefs.length; _tdi++) if (_tDefs[_tdi].id === id) return _tDefs[_tdi]; return null; };
+            var _tTierOf = function (ent) { if (!ent) return 1; var _td = _tDefOf(ent.itemId || ent.id); if (!_td) return 1; return (_td.tier || _td.lootTier || 1); };
+            var _tEq = ap.equipped || {};
+            _tier = Math.max(_tTierOf(_tEq.melee || _tEq.weapon), _tTierOf(_tEq.ranged));
+            _tierMult = 1 + 0.5 * (_tier - 1);
+          } catch (e) {}
           if (S.equipment && S.equipment.armorOf) _armor = S.equipment.armorOf(ap, _G.data.items) || 0;
           try {
             var _aAbs = [];
@@ -1470,7 +1511,7 @@
               if (_aGp) _mult = ((_aGp.strikeMult || 1) * (_aGp.power || 1));
             }
           } catch (e) {}
-          return { wb: _wb, armor: _armor, strikeMult: _mult };
+          return { wb: _wb, armor: _armor, strikeMult: _mult, tierMult: _tierMult, tier: _tier };
         } catch (e) { return null; }
       };
       // anyAllyLive(): FIGHTALLY2 — "someone stands beside them" reads
@@ -1506,7 +1547,7 @@
         var _ab0 = allyBody(allyVid); allyHp = _ab0.entry; allyMax = _ab0.max; allyEntryHp = _ab0.entry;
         rec.allyTakenP4 = 0; // FIGHTBLEND-B: a new ally starts a new P4 total.
         var _g0 = allyGear(allyVid);
-        if (_g0) { allyWb = _g0.wb; allyArmor = _g0.armor; allyStrikeMult = _g0.strikeMult; }
+        if (_g0) { allyWb = _g0.wb; allyArmor = _g0.armor; allyStrikeMult = _g0.strikeMult; allyTierMult = _g0.tierMult || 1; }
         // FIGHTALLY2: with the second slot on, the second ally at the
         // door charges in too — same body/gear read, same trust bump,
         // same "already at the door" line. Off-mode this block never
@@ -1517,7 +1558,7 @@
           var _ab0b = allyBody(ally2Vid); ally2Hp = _ab0b.entry; ally2Max = _ab0b.max; ally2EntryHp = _ab0b.entry;
           rec.ally2TakenP4 = 0;
           var _g0b = allyGear(ally2Vid);
-          if (_g0b) { ally2Wb = _g0b.wb; ally2Armor = _g0b.armor; ally2StrikeMult = _g0b.strikeMult; }
+          if (_g0b) { ally2Wb = _g0b.wb; ally2Armor = _g0b.armor; ally2StrikeMult = _g0b.strikeMult; ally2TierMult = _g0b.tierMult || 1; }
           try {
             var _fa0b = (opts.foreignAllies || {})[ally2Vid];
             ally2Name = (_fa0b && _fa0b.name) || opts.allyName || refName(ally2Vid);
@@ -1536,7 +1577,7 @@
           var _ab0c = allyBody(ally3Vid); ally3Hp = _ab0c.entry; ally3Max = _ab0c.max; ally3EntryHp = _ab0c.entry;
           rec.ally3TakenP4 = 0;
           var _g0c = allyGear(ally3Vid);
-          if (_g0c) { ally3Wb = _g0c.wb; ally3Armor = _g0c.armor; ally3StrikeMult = _g0c.strikeMult; }
+          if (_g0c) { ally3Wb = _g0c.wb; ally3Armor = _g0c.armor; ally3StrikeMult = _g0c.strikeMult; ally3TierMult = _g0c.tierMult || 1; }
           try {
             var _fa0c = (opts.foreignAllies || {})[ally3Vid];
             ally3Name = (_fa0c && _fa0c.name) || opts.allyName || refName(ally3Vid);
@@ -2554,6 +2595,8 @@
             } else {
               var vd = lroll([4 + wb, 8 + wb]); // tactical formula, verbatim
               var abNote = '';
+              // TIERSTRIKE (sim-gearup-b2): gear tier scales the strike.
+              if (tierStrikeOn && gearTierMult !== 1) { vd = Math.round(vd * gearTierMult); abNote += ' (tier x' + gearTierMult.toFixed(1) + ')'; }
               // SIG W3C (2026-10-10): buffering mirage — the strike lands on
               // the brightest frame (where it was), not the faintest (where it is).
               if (sigFx.vMiss && RR() < 0.5) { vd = 0; abNote += ' (bright frame — mirage miss)'; }
@@ -2663,6 +2706,8 @@
             if (allyIn && allyHp > 0 && lead.hp > 0) {
               var ad = (allyWb != null) ? lroll([4 + allyWb, 8 + allyWb]) : lroll([3, 6]);
               if (allyWb != null && allyStrikeMult !== 1) ad = Math.round(ad * allyStrikeMult);
+              // TIERSTRIKE (sim-gearup-b2): the ally's own gear tier.
+              if (allyWb != null && tierStrikeOn && allyTierMult !== 1) ad = Math.round(ad * allyTierMult);
               // BLOODED (sim-wave5kill-a): the ally's strike, same rule.
               // Village allies only — a foreign ally was never taught by
               // the village's veterans (opts.foreignAllies marks them).
@@ -2682,7 +2727,7 @@
               if (dmgPinOn && ad > 0) { ad = Math.round(ad * 2); dmgPinTell(); }
               lead.hp -= ad; rec.mDealt += ad; rec.allyDealt += ad;
               if (lead.hp <= 0) lead.alive = false;
-              rec.log.push('R' + round + ': ' + allyName + ' strikes for ' + ad + (allyStrikeMult !== 1 ? ' (x' + allyStrikeMult.toFixed(1) + ')' : '') + (dmgPinOn ? ' (pinned x2)' : '') + ' (' + Math.max(0, lead.hp) + ' left)');
+              rec.log.push('R' + round + ': ' + allyName + ' strikes for ' + ad + (allyStrikeMult !== 1 ? ' (x' + allyStrikeMult.toFixed(1) + ')' : '') + (tierStrikeOn && allyTierMult !== 1 ? ' (tier x' + allyTierMult.toFixed(1) + ')' : '') + (dmgPinOn ? ' (pinned x2)' : '') + ' (' + Math.max(0, lead.hp) + ' left)');
               // GEARTIER-A (abilities pass): Live Broadcast — the ally
               // fights louder for two rounds. The counter is set by
               // fieldAct on the call round and consumed here, one
@@ -2692,6 +2737,9 @@
                 gpF.broadcastN--;
                 var _bd = (allyWb != null) ? lroll([4 + allyWb, 8 + allyWb]) : lroll([3, 6]);
                 if (allyWb != null && allyStrikeMult !== 1) _bd = Math.round(_bd * allyStrikeMult);
+                // TIERSTRIKE (sim-gearup-b2): the broadcast echo is the
+                // same ally's extra strike — it scales with their tier.
+                if (allyWb != null && tierStrikeOn && allyTierMult !== 1) _bd = Math.round(_bd * allyTierMult);
                 // DMGPIN (sim-dmgpin-b): the broadcast echo is the same
                 // ally's extra strike — it doubles with the rest.
                 if (dmgPinOn && _bd > 0) { _bd = Math.round(_bd * 2); dmgPinTell(); }
@@ -2708,6 +2756,8 @@
             if (ally2On && ally2In && ally2Hp > 0 && lead.hp > 0) {
               var ad2 = (ally2Wb != null) ? lroll([4 + ally2Wb, 8 + ally2Wb]) : lroll([3, 6]);
               if (ally2Wb != null && ally2StrikeMult !== 1) ad2 = Math.round(ad2 * ally2StrikeMult);
+              // TIERSTRIKE (sim-gearup-b2): the second ally's own gear tier.
+              if (ally2Wb != null && tierStrikeOn && ally2TierMult !== 1) ad2 = Math.round(ad2 * ally2TierMult);
               if ((mdef && (mdef.wave | 0)) === 5 && ad2 > 0 && ally2Wb != null && !(opts.foreignAllies || {})[ally2Vid] && this.villageBlooded && this.villageBlooded()) {
                 try {
                   var _bdm2b = (typeof this.bloodedCfg === 'function' ? this.bloodedCfg().dmgMult : 1.5) || 1.5;
@@ -2722,7 +2772,7 @@
               if (dmgPinOn && ad2 > 0) { ad2 = Math.round(ad2 * 2); dmgPinTell(); }
               lead.hp -= ad2; rec.mDealt += ad2; rec.allyDealt += ad2; rec.ally2Dealt += ad2;
               if (lead.hp <= 0) lead.alive = false;
-              rec.log.push('R' + round + ': ' + ally2Name + ' strikes for ' + ad2 + (ally2StrikeMult !== 1 ? ' (x' + ally2StrikeMult.toFixed(1) + ')' : '') + (dmgPinOn ? ' (pinned x2)' : '') + ' (' + Math.max(0, lead.hp) + ' left)');
+              rec.log.push('R' + round + ': ' + ally2Name + ' strikes for ' + ad2 + (ally2StrikeMult !== 1 ? ' (x' + ally2StrikeMult.toFixed(1) + ')' : '') + (tierStrikeOn && ally2TierMult !== 1 ? ' (tier x' + ally2TierMult.toFixed(1) + ')' : '') + (dmgPinOn ? ' (pinned x2)' : '') + ' (' + Math.max(0, lead.hp) + ' left)');
             }
             // ALLYSLOT3: the third ally fights too — same tactical
             // formula on their OWN weapon, same blooded rule, their own
@@ -2731,6 +2781,8 @@
             if (ally3On && ally3In && ally3Hp > 0 && lead.hp > 0) {
               var ad3 = (ally3Wb != null) ? lroll([4 + ally3Wb, 8 + ally3Wb]) : lroll([3, 6]);
               if (ally3Wb != null && ally3StrikeMult !== 1) ad3 = Math.round(ad3 * ally3StrikeMult);
+              // TIERSTRIKE (sim-gearup-b2): the third ally's own gear tier.
+              if (ally3Wb != null && tierStrikeOn && ally3TierMult !== 1) ad3 = Math.round(ad3 * ally3TierMult);
               if ((mdef && (mdef.wave | 0)) === 5 && ad3 > 0 && ally3Wb != null && !(opts.foreignAllies || {})[ally3Vid] && this.villageBlooded && this.villageBlooded()) {
                 try {
                   var _bdm3b = (typeof this.bloodedCfg === 'function' ? this.bloodedCfg().dmgMult : 1.5) || 1.5;
@@ -2745,7 +2797,7 @@
               if (dmgPinOn && ad3 > 0) { ad3 = Math.round(ad3 * 2); dmgPinTell(); }
               lead.hp -= ad3; rec.mDealt += ad3; rec.allyDealt += ad3; rec.ally3Dealt += ad3;
               if (lead.hp <= 0) lead.alive = false;
-              rec.log.push('R' + round + ': ' + ally3Name + ' strikes for ' + ad3 + (ally3StrikeMult !== 1 ? ' (x' + ally3StrikeMult.toFixed(1) + ')' : '') + (dmgPinOn ? ' (pinned x2)' : '') + ' (' + Math.max(0, lead.hp) + ' left)');
+              rec.log.push('R' + round + ': ' + ally3Name + ' strikes for ' + ad3 + (ally3StrikeMult !== 1 ? ' (x' + ally3StrikeMult.toFixed(1) + ')' : '') + (tierStrikeOn && ally3TierMult !== 1 ? ' (tier x' + ally3TierMult.toFixed(1) + ')' : '') + (dmgPinOn ? ' (pinned x2)' : '') + ' (' + Math.max(0, lead.hp) + ' left)');
             }
           }
         }
@@ -2765,7 +2817,7 @@
             var _gpHp = GPf.fieldCheatDeath(gpF, gpC({ round: round }));
             if (_gpHp) {
               vHp = _gpHp; vAlive = true;
-              if (gpF.shedGear) { wb = 0; varmor = gpF.armorAdd || 0; gpF.shedGear = false; }
+              if (gpF.shedGear) { wb = 0; varmor = gpF.armorAdd || 0; gearTier = 1; gearTierMult = 1; gpF.shedGear = false; }
             }
           } catch (e) { console.warn('[godpath] cheat death', e); }
           gpTag(_gpLogN5);
@@ -3025,7 +3077,7 @@
           var _ab1 = allyBody(allyVid); allyHp = _ab1.entry; allyMax = _ab1.max; allyEntryHp = _ab1.entry;
           rec.allyTakenP4 = 0; // FIGHTBLEND-B: a new ally starts a new P4 total.
           var _g1 = allyGear(allyVid);
-          if (_g1) { allyWb = _g1.wb; allyArmor = _g1.armor; allyStrikeMult = _g1.strikeMult; }
+          if (_g1) { allyWb = _g1.wb; allyArmor = _g1.armor; allyStrikeMult = _g1.strikeMult; allyTierMult = _g1.tierMult || 1; }
           // AID (comms 2026-10-10): foreign allies carry their own names.
           try {
             var _fa2 = (opts.foreignAllies || {})[allyVid];
@@ -3068,7 +3120,7 @@
           var _ab2 = allyBody(ally2Vid); ally2Hp = _ab2.entry; ally2Max = _ab2.max; ally2EntryHp = _ab2.entry;
           rec.ally2TakenP4 = 0; // FIGHTBLEND-B: a new ally starts a new P4 total.
           var _g2 = allyGear(ally2Vid);
-          if (_g2) { ally2Wb = _g2.wb; ally2Armor = _g2.armor; ally2StrikeMult = _g2.strikeMult; }
+          if (_g2) { ally2Wb = _g2.wb; ally2Armor = _g2.armor; ally2StrikeMult = _g2.strikeMult; ally2TierMult = _g2.tierMult || 1; }
           try {
             var _fa2b = (opts.foreignAllies || {})[ally2Vid];
             ally2Name = (_fa2b && _fa2b.name) || opts.allyName || refName(ally2Vid);
@@ -3091,7 +3143,7 @@
           var _ab3 = allyBody(ally3Vid); ally3Hp = _ab3.entry; ally3Max = _ab3.max; ally3EntryHp = _ab3.entry;
           rec.ally3TakenP4 = 0; // FIGHTBLEND-B: a new ally starts a new P4 total.
           var _g3 = allyGear(ally3Vid);
-          if (_g3) { ally3Wb = _g3.wb; ally3Armor = _g3.armor; ally3StrikeMult = _g3.strikeMult; }
+          if (_g3) { ally3Wb = _g3.wb; ally3Armor = _g3.armor; ally3StrikeMult = _g3.strikeMult; ally3TierMult = _g3.tierMult || 1; }
           try {
             var _fa3b = (opts.foreignAllies || {})[ally3Vid];
             ally3Name = (_fa3b && _fa3b.name) || opts.allyName || refName(ally3Vid);
@@ -3534,6 +3586,10 @@
       // FINISHLOG (2026-11-05): emit the fight_finish record for wave-4+
       // fights (finishLogField filters by wave). Record-only; the returned
       // record is unchanged.
+      // TIERSTRIKE (sim-gearup-b2): refresh the record with the final
+      // ally multipliers (they are assigned at the join sites, after
+      // the early rec.gearTier write at the lead gear read).
+      try { if (rec.gearTier) { rec.gearTier.allyMult = allyTierMult; rec.gearTier.ally2Mult = ally2TierMult; rec.gearTier.ally3Mult = ally3TierMult; } } catch (e) {}
       try { if (_flOn && this.finishLogField) this.finishLogField(rec, { vid: vid, mdef: mdef, wave: wave, vHpStart: vHpStart, vHpMax: vHpMax, wb: wb, varmor: varmor, vAbs: vAbs }); } catch (e) { console.warn('[finishLog] field', e); }
       var _sealEntries = [[vid, rec.vTaken,
         vid !== 'player' && vid !== this.villagerId ? { start: vHpStart, end: rec.vHpLeft } : null]];
