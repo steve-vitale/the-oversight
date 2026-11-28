@@ -304,12 +304,24 @@ the wild instead of stranding for a month.
   this run never touched). Refreshing the balance/phone proofs is a
   measurement-workflow job, not this run's. Gate verdict: GREEN modulo
   known pre-existing + flakes (same call as r293).
-- Triage log:
-  `hidden_files/evidence/2026-11-28/journey-deepening-r299-gate-triage.log`.
+- Proof tests re-green on the rebased tip `61eecf06b`: holderdeath
+  35/35, favorend 21/21, analyzer 113/113, march 11/11, muster 41/41
+  (re-run log:
+  `hidden_files/evidence/2026-11-28/journey-deepening-r299-rebased-proofs.log`).
 
 ## Closeout
-- PENDING — commit, rebase, merge, rotation, release, and lock
-  deletion to be recorded in the run's memory-log entry for 2026-11-28
-  and the final report, not here.
+- Committed on branch `journey-deepening` (2 source files, driver,
+  analyzer, 5 proof tests, this note) via safe-commit as `015a81d21`;
+  safe-commit index clobber struck (8 new files staged-deleted + 2
+  files MM in the worktree index after a correct commit) — repaired
+  via ls-tree -r + update-index --index-info, verified status/diff
+  clean. Local master had moved since registration (sim-gearup-b2
+  TIERSTRIKE + sim-partystart-enable-b landed on top of the base);
+  rebased onto local master `4f1783dd4` as `61eecf06b` — clean, no
+  conflicts, no rebase quirk (5.4 min, mostly index re-hash). Proof
+  tests re-green on the rebased tip (see above). This note was
+  corrected (gate + closeout paragraphs) before the merge. The merge,
+  rotation advance, tree release, and lock deletion are recorded in the
+  run's memory-log entry for 2026-11-28 and the final report, not here.
 - Merged locally, pending ship. No push, no bump, no live verification
   (ship loop owns those).
