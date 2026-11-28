@@ -584,7 +584,7 @@
     } catch (e) {}
     return `<div class="lowermenu">` +
       `<button class="lm-btn" data-lm="pack">🎒 Pack</button>` +
-      `<button class="lm-btn" data-lm="character">🧬 You</button>` +
+      `<button class="lm-btn" data-lm="character"${evolutionOffer() ? ' aria-label="You: choose an evolution"' : ''}>${evolutionOffer() ? '🧬 Evolve' : '🧬 You'}</button>` +
       `<button class="lm-btn" data-lm="sleep">😴 Sleep${sleepDot}</button>` +
       `<button class="lm-btn" data-lm="wait">⏳ Wait</button>` +
       (roadBtns || `<button class="lm-btn" data-lm="map">🗺️ Map</button>`) +
@@ -15321,7 +15321,7 @@
             <p class="small" style="margin:0"><b>Empty slot ${idx + 1}</b> — learn abilities from the System: offers, trials, and service.</p>
           </div>`;
         }
-        const def = defs.find(d => d.id === (ab.id || ab)) || {};
+        const def = defs.find(d => d.id === (ab.id || ab)) || defs.find(d=>d.id===ab.evolvedFrom) || {};
         const name = ab.name || def.name || ab.id || 'Unknown';
         const level = ab.level || 1;
         const xp = ab.xp || 0;
@@ -15340,6 +15340,8 @@
         }).join(' ');
         // Detail: description, actions, modifiers
         let detail = `<p class="small" style="opacity:.8">${esc(ab.desc || def.description || '')}</p>`;
+        const evolution=ab.evolution&&((Game.data.evolutions||{}).evolutions||[]).find(e=>e.id===ab.evolution.id);
+        if(evolution)detail+=`<p class="small"><b>Evolution:</b> ${esc(evolution.verb||evolution.choiceText||'')}</p>`;
         if (def.actions && def.actions.length) {
           detail += `<p class="small"><b>Actions:</b></p>` + def.actions.map(a => {
             const cost = a.cost ? Object.entries(a.cost).map(([k, v]) => `${k}: ${v}`).join(', ') : '—';
@@ -15641,6 +15643,7 @@
         if(/^⚠ STARVING:/.test(t))return /health and energy falling/.test(t)
           ? 'Food ran short overnight; health and energy fell.'
           : 'Food ran short overnight; energy fell.';
+        if(/^⚠ WARNING: reserves critical\./.test(t))return 'Food reserves ran low overnight.';
         if(/^⚠ DEHYDRATED:/.test(t))return 'Water ran out overnight. Refill and drink today.';
         return t;
       });
@@ -16383,6 +16386,44 @@
     } catch (e) { console.warn('[tracks] renderTracksSection', e); return ''; }
   }
 
+  function evolutionOffer() {
+    const scholar=Game.state?.scholar;if(!scholar)return null;
+    const ability=(scholar.abilities||[]).concat(scholar.backgroundAbilities||[])
+      .find(a=>a.id===scholar.pendingEvolution&&a.level>=3&&!a.evolution);
+    const choices=scholar.evolutionChoices;
+    return ability&&Array.isArray(choices)&&choices.length ? {ability,choices} : null;
+  }
+
+  function renderEvolutionOffer() {
+    const offer=evolutionOffer();if(!offer)return '';
+    return `<section class="evolution-offer"><h3>🌀 Evolve ${esc(offer.ability.name||offer.ability.id)}</h3>
+      <p class="small">Choose what this power becomes. The choice replaces its current form.</p>
+      ${offer.choices.map(c=>`<section style="margin:10px 0"><b>${esc(c.name)}</b>
+        <p class="small">${esc(c.verb||c.choiceText||'')}</p>
+        ${c.choiceText?`<details><summary class="small">More about this choice</summary><p class="small">${esc(c.choiceText)}</p>${c.flavor?`<p class="small">${esc(c.flavor)}</p>`:''}</details>`:''}
+        <button class="btn" data-evolution-choice="${esc(c.id)}">Choose ${esc(c.name)}</button></section>`).join('')}
+      <button class="btn ghost" data-evolution-choice="defer">Not yet</button></section>`;
+  }
+
+  function wireEvolutionOffer(slot, view) {
+    const offer=evolutionOffer();if(!offer)return;
+    const state=Game.state,actor=state.scholar,bearer=Game.villagerId;
+    const signature=JSON.stringify(offer.choices),root=actor.pendingEvolution;
+    slot.querySelectorAll('[data-evolution-choice]').forEach(button=>button.onclick=()=>{
+      const current=evolutionOffer();
+      if(inlineView!==view)return;
+      if(Game.state!==state||state.scholar!==actor||Game.villagerId!==bearer||Game.over||Game.inCombat()||
+        !current||current.ability!==offer.ability||actor.pendingEvolution!==root||JSON.stringify(current.choices)!==signature){
+        view.result='This evolution choice changed. Open You to review it again.';refresh();return;
+      }
+      const id=button.dataset.evolutionChoice;
+      if(id!=='defer'&&!current.choices.some(c=>c.id===id))return;
+      const feedback=packActionFeedback(()=>Game.chooseEvolution(id),null,true);
+      if(inlineView===view){view.result=feedback;view.mapKey=inlineMapKey();}
+      refresh();
+    });
+  }
+
   function renderCharacterInline(slot, view) {
     const st = Game.status();
     const bodyHtml = `
@@ -16425,9 +16466,9 @@
     slot.innerHTML = `<div class="inlinecard">
       ${inlineHead('🧬 You — ' + esc(Game.state.scholar.name || 'Wanderer'))}
       ${view.result ? `<p class="inline-result">✓ ${esc(view.result)}</p>` : ''}
-      <div class="inline-body">${Game.state.systemArrived && Game.officeRosterHTML ? '<p><button class="btn sm ghost" data-open-roster>📋 Villager roster</button></p>' : ''}${bodyHtml}</div>
+      <div class="inline-body">${renderEvolutionOffer()}${Game.state.systemArrived && Game.officeRosterHTML ? '<p><button class="btn sm ghost" data-open-roster>📋 Villager roster</button></p>' : ''}${bodyHtml}</div>
     </div>`;
-    wireInlineX(slot); wireRosterControls(slot);
+    wireInlineX(slot); wireRosterControls(slot); wireEvolutionOffer(slot,view);
     const rewire = (fn, ok) => (e) => { fn(e); inlineView.result = ok; refresh(); };
     slot.querySelectorAll('[data-unequip-slot]').forEach(b => b.onclick = rewire(() => Game.unequip(b.dataset.unequipSlot), 'Taken off.'));
     slot.querySelectorAll('[data-channel-slot]').forEach(b => b.onclick = rewire(() => Game.channelSentiment(b.dataset.channelSlot), 'Channeled.'));

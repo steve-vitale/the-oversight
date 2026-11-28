@@ -15,6 +15,9 @@ const extract=name=>{const m=src.match(new RegExp('  function '+name+'\\([^\\n]*
  assert(report.includes('Health '+Math.round(s.health)+' ('+(s.health-before>=0?'+':'')+Math.round(s.health-before)+')'),'net same-bearer health must match the settled body');
  assert(report.includes('Now: '+Math.round(s.kcal).toLocaleString()+' kcal'),'current food must match the actual final dawn');
  assert(raw.some(t=>/STARVING:/.test(t)),'summary cannot rewrite the detailed original warning');
+ const warningBody=fresh();warningBody.kcal=2400;const warning=run(()=>G.sleep());
+ assert(G.log.map(String).some(t=>/^⚠ WARNING: reserves critical\./.test(t)),'actual overnight warning must be exercised');assert(warningBody.kcal>500,'the later actual village meal must resolve the critical reserve band');
+ assert(warning.includes('Food reserves ran low overnight.')&&!warning.includes('Eat tomorrow or the spiral begins.'),'earlier reserve warning cannot masquerade as current danger');
  fresh();const tile=G.tileAt(4,4);tile.plots=[{},{}];for(const p of tile.plots)G.gardenPlant(p,'dandelion',2);
  const other=G.state.otherVillages[0];other.commons={tension:80};
  const lost=run(()=>{const random=Math.random;try{Math.random=()=>0.1;G.commonsRaid(other);}finally{Math.random=random;}G.endDay();});

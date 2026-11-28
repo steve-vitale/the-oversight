@@ -163,7 +163,7 @@
     },
     gardenMagicPlan(vid = this.villagerId) {
       const abilities = vid === this.villagerId ? this.state.scholar.abilities || [] : this.state.village.npcAbilities?.[vid] || [];
-      const level = id => Math.max(0,...abilities.filter(a=>a.id===id).map(a=>Math.min(3,a.level||1)));
+      const level = id => Math.max(0,...abilities.filter(a=>a.id===id||a.evolvedFrom===id).map(a=>Math.min(3,a.level||1)));
       const thumb=level('green_thumb'),whisper=level('green_whisper'),corn=level('cornucopia'),magic=rules().magic;
       if (!thumb && !whisper) return null;
       const source=thumb >= whisper ? 'green_thumb' : 'green_whisper';
@@ -208,7 +208,7 @@
         plot.magicDay=day();plot.magicOwner=vid;plot.lastTend=day();plot.weeds=0;n++;
       }
       if(npc){
-        const held=this.state.village.npcAbilities[vid].find(a=>a.id===plan.source);
+        const held=this.state.village.npcAbilities[vid].find(a=>a.id===plan.source||a.evolvedFrom===plan.source);
         if(this.advanceAbilityPractice(held,2))this.say(`${this.displayName(vid)}'s ${plan.source.replace(/_/g,' ')} deepens to level ${held.level}.`);
         if(this.map.px===4&&this.map.py===4&&!this.state.scholar.insideHaven)this.noteVillagerAbilityUse(vid,plan.source);
       }
