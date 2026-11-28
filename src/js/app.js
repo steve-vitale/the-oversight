@@ -13158,10 +13158,27 @@
 
   let latestFieldActionFeedback=null;
   function showFieldActionFeedback(feedback){
-    if(!feedback||chatView||Game.inCombat()||!matchMedia('(max-width: 899px)').matches)return;
+    if(!feedback||Game.over||chatView||Game.inCombat()||!matchMedia('(max-width: 899px)').matches)return;
     latestFieldActionFeedback={text:feedback,state:Game.state,actor:Game.state.scholar,last:(Game.log||[]).slice(-1)[0]};
     const line=document.querySelector('.field-layout .ord-narration .narr-box .dlg-line');
-    if(line){line.textContent=feedback;line.style.whiteSpace='pre-line';}
+    if(line){
+      line.textContent=feedback;line.style.whiteSpace='pre-line';
+      document.querySelectorAll('[data-field-recover-garden]').forEach(b=>b.remove());
+      // Reuse the real Garden entry. Never offer remote recovery or cover a
+      // waiting fight/story choice with an ordinary work shortcut.
+      if(/Garden: .*crop bed|^You clear a dead bed/m.test(feedback)&&
+        Game.playerTile()?.type==='haven'&&!Game.pendingEncounter&&!Game.state.activeContest&&
+        (Game.tileAt(4,4)?.plots||[]).some(p=>p.dead)){
+        const state=Game.state,actor=state.scholar,bearer=actor.villagerId;
+        const button=document.createElement('button');button.className='self-btn';
+        button.dataset.fieldRecoverGarden='';button.textContent='Recover garden';
+        button.onclick=()=>{
+          if(Game.state===state&&state.scholar===actor&&actor.villagerId===bearer&&!Game.over&&!Game.inCombat()&&
+            !Game.pendingEncounter&&!state.activeContest&&Game.playerTile()?.type==='haven')openGarden();
+        };
+        document.querySelector('.phone-primary-actions:not(.reply-actions)')?.prepend(button);
+      }
+    }
   }
 
   function decorateFieldMessage() {
@@ -15583,6 +15600,9 @@
     const before = (Game.log || []).slice(), last = before[before.length - 1];
     const state=Game.state, eatenBefore=state.village.harvestIntakeTotals?.records || 0;
     const actor=state.scholar, dayBefore=actor.day, ticksBefore=actor.dayTicks;
+    const healthBefore=actor.health,waterBefore=actor.hydration,bearerBefore=actor.villagerId;
+    // Read existing beds only: reporting must not initialize a garden.
+    const bedsBefore=(Game.tileAt(4,4)?.plots||[]).map(p=>({pid:p.pid,dead:!!p.dead}));
     // Include village-only decisions and foreign agreements in the same checkpoint.
     const actionBefore=persistAction?JSON.stringify({actor,combat:Game.tbfight,village:state.village,otherVillages:state.otherVillages,stageBeats:state.stageBeats}):null;
     const woodBefore=state.village.wood||0,tierBefore=state.village.havenTier||0,kcalBefore=actor.kcal;
@@ -15611,13 +15631,32 @@
     const from = last == null ? 0 : log.indexOf(last) + 1;
     let lines = log.slice(from).map(String);
     const overnight=Game.state===state&&state.scholar===actor&&actor.day>dayBefore;
-    if(overnight){
-      // A night emits village chatter as well as consequences. Keep warnings
-      // and earned payoffs in the current message; the original stream stays
-      // intact behind Messages. No outcome is inferred from an attempt flag.
-      const important=lines.filter(t=>/^⚠|^☠|^💛 |^Village meal:|^★ IDENTIFIED:|^◈ SYSTEM/.test(t));
-      lines=[`Dawn ${actor.day} · Food ${Math.round(actor.kcal)} kcal · Health ${Math.round(actor.health)} · Water ${Math.round(actor.hydration)}%.`, 'During the night:',
-        ...important.slice(0,4),'Full night report in Messages.'];
+    const gardenLines=lines.filter(t=>/^You (?:clear a dead bed|sow |coax |work the garden|tend |harvest |prepare .*bed|make a garden)|^\([−-]\d+ kcal — food becomes green thumb\./.test(t));
+    if(overnight&&!Game.over){
+      // Final condition and earlier night events are different facts. Keep
+      // physical losses ahead of unlocks/chatter, without changing the log.
+      const beds=Game.tileAt(4,4)?.plots||[];
+      const lost=bedsBefore.filter((p,i)=>p.pid&&!p.dead&&beds[i]?.dead).length;
+      const warnings=lines.filter(t=>/^⚠|^☠/.test(t)).map(t=>{
+        if(/^⚠ STARVING:/.test(t))return /health and energy falling/.test(t)
+          ? 'Food ran short overnight; health and energy fell.'
+          : 'Food ran short overnight; energy fell.';
+        if(/^⚠ DEHYDRATED:/.test(t))return 'Water ran out overnight. Refill and drink today.';
+        return t;
+      });
+      const meal=lines.filter(t=>/^Village meal:/.test(t));
+      const earned=lines.filter(t=>/^💛 |^★ IDENTIFIED:|^◈ SYSTEM/.test(t));
+      const delta=Math.round(actor.health)-Math.round(healthBefore),sameBearer=actor.villagerId===bearerBefore;
+      lines=[`Dawn ${actor.day} · Health ${Math.round(actor.health)}${sameBearer?` (${delta>=0?'+':''}${delta})`:''}.`,
+        ...(!sameBearer?['The mantle passed. Open You to meet the new bearer.']:[]),
+        ...(lost?[`Garden: ${lost} crop bed${lost===1?'':'s'} died. Clear dead beds and sow fresh seed.`]:[]),
+        `Now: ${Math.round(actor.kcal).toLocaleString()} kcal · Water ${Math.round(actor.hydration)}%${sameBearer?` (was ${Math.round(waterBefore)}%)`:''}.`,
+        ...warnings.slice(0,2),...meal.slice(-1),...earned.slice(0,1),
+        'Full night report in Messages.'];
+    }else if(gardenLines.length){
+      // A timed garden job can also run the whole village. Keep the paid
+      // job's own result readable; every original notice stays in Messages.
+      lines=[...gardenLines,...(lines.length>gardenLines.length?['Other village updates are in Messages.']:[])];
     }
     if(Game.state===state){
       const gains=[];
@@ -15627,7 +15666,7 @@
         for(let i=lines.length-1;i>=0;i--)if(/^You eat the |^Meal:/.test(lines[i]))lines.splice(i,1);
         gains.push(`Meal: ${result.eaten} portion${result.eaten===1?'':'s'} eaten. Food: ${Math.round(kcalBefore)} → ${Math.round(actor.kcal)} kcal.`);
       }
-      lines.unshift(...gains);
+      if(overnight||gardenLines.length)lines.push(...gains);else lines.unshift(...gains);
     }
     // Teaching and ambient reactions can displace the action's own clock
     // narration. Keep the actual settled price visible, even within one part.
