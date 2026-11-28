@@ -388,6 +388,12 @@ attributable to the fix.** No conversation test failed in either gate.
 
 - Run note written: evidence/2026-11-28/journey-landing-r297.md (this file).
 - Telemetry check: quiet, baseline NOT rolled (see above).
-- Gate: pre-fix 339/5 standing; post-fix [PENDING]
-- Commit: [PENDING]
-- Merge / rotation / release / lock: [PENDING]
+- Gate: pre-fix 339/5 standing; post-fix 334/10 = 5 standing + 5
+  proven load flakes, 0 attributable to the fix.
+- Commit: `5e3bf6ff` (journey-landing branch) — driver, prereg,
+  analyzers, run note, `src/js/convo-wants.js` fix, proof test.
+  Post-commit index clobber struck (5 files staged-deleted, convo-
+  wants.js MM) — repaired via `git ls-tree -r HEAD | git
+  update-index --add --index-info`; status + diff HEAD clean after.
+- Merge: `git merge --ff-only journey-landing` into master [PENDING]
+- Rotation: 0→1 [PENDING]. Release / reap / lock delete: [PENDING]
