@@ -1,0 +1,16 @@
+check.js: 1172 scripts, 4 parallel
+................................................................................................................................................................F...................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+
+  FAIL scripts/godpath/test-mobile-actions.js (exit 1, 0.6s)
+      ok   visible Examine never harvests or changes carried inventory
+        ok   visible Examine uses the existing cheap two-tick action
+        ok   visible Examine records examination memory through the real recognition system
+        ok   Forage still harvests through the actual interaction entry point
+        ok   real generated field supplies identical context labels with a changed target
+      ReferenceError: runCellAction is not defined
+          at b.onclick (eval at <anonymous> (C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\oversight-audit\scripts\godpath\test-mobile-actions.js:19:217), <anonymous>:11:9)
+          at C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\oversight-audit\scripts\godpath\test-mobile-actions.js:19:596
+
+  slowest: scripts/test-predation-instrument-20261014.js 93s, scripts/test-simopt-trajectory-20261010.js 70s, scripts/test-wincensus-20261014.js 48s
+
+check.js: 1171 passed, 1 failed in 404s

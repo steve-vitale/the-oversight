@@ -1496,7 +1496,7 @@
         // Identical labels can now refer to a different nearby square.
         const it = nearbyActionItems()[+b.dataset.ctx];
         if (!it) return;
-        actAndRefresh(() => doContextAction(it.cx, it.cy, it.label, it));
+        runCellAction(() => doContextAction(it.cx, it.cy, it.label, it));
       };
     });
   }
@@ -2256,7 +2256,7 @@
       const ac2 = Game.state && Game.state.activeContest;
       if (ac2 && ac2.phase !== 'done') {
         narr.querySelectorAll('[data-contest-choice]').forEach(b => {
-          b.onclick = () => { try { Game.contestChoose(+b.dataset.contestChoice); } catch (e) {} rerender(); };
+          b.onclick = () => runCellAction(() => Game.contestChoose(+b.dataset.contestChoice));
         });
       }
     } catch (e) {}
@@ -13237,6 +13237,10 @@
     // The villager roster entry sits with the Garden at the top of Place (villager-roster.js).
     const rosterEntry=frame.querySelector('.ord-panel [data-open-roster]');
     if(rosterEntry)contents.place.appendChild(rosterEntry);
+    // A visited village is actionable before terrain and route details. Move
+    // the actual wired card, as with the other Place controls.
+    const visitEntry=frame.querySelector('.ord-panel [data-foreign-village]');
+    if(visitEntry)contents.place.prepend(visitEntry);
     for (const selector of ['.ord-surround','.ord-compass','.ord-quest-top','.ord-panel','.ord-taphint']) {
       const el = frame.querySelector(selector); if (el) contents.place.appendChild(el);
     }
@@ -15579,7 +15583,8 @@
     const before = (Game.log || []).slice(), last = before[before.length - 1];
     const state=Game.state, eatenBefore=state.village.harvestIntakeTotals?.records || 0;
     const actor=state.scholar, dayBefore=actor.day, ticksBefore=actor.dayTicks;
-    const actionBefore=persistAction?JSON.stringify({actor,combat:Game.tbfight}):null;
+    // Include village-only decisions and foreign agreements in the same checkpoint.
+    const actionBefore=persistAction?JSON.stringify({actor,combat:Game.tbfight,village:state.village,otherVillages:state.otherVillages,stageBeats:state.stageBeats}):null;
     const woodBefore=state.village.wood||0,tierBefore=state.village.havenTier||0,kcalBefore=actor.kcal;
     const giver=Game.villagerId,giftsBefore=(state.village.gives||{})[giver]||0;
     Game.feedbackMark();
@@ -15590,7 +15595,7 @@
     let saveNote='';
     const gifted=Game.state===state&&((state.village.gives||{})[giver]||0)>giftsBefore;
     const ate=Game.state===state&&(state.village.harvestIntakeTotals?.records || 0)>eatenBefore;
-    const acted=persistAction&&Game.state===state&&state.scholar===actor&&actionBefore!==JSON.stringify({actor,combat:Game.tbfight});
+    const acted=persistAction&&Game.state===state&&state.scholar===actor&&actionBefore!==JSON.stringify({actor,combat:Game.tbfight,village:state.village,otherVillages:state.otherVillages,stageBeats:state.stageBeats});
     if(Game.state===state&&!Game.over&&(ate||gifted||acted)){
       const saved=Game.save();
       const action=gifted?'transfer':ate?'meal':'action';
@@ -17182,18 +17187,8 @@
         if (otherV && Game.villageCard) {
           const card = Game.villageCard(otherV.id);
           if (card) {
-            const btns = (card.actions || []).map((a, i) =>
-              `<button class="btn sm" data-vact="${i}">${esc(a.label)}</button>`).join('');
-            const hints = (card.actions || []).map(a => `<p class="small" style="opacity:.8">${esc(a.hint || '')}</p>`).join('');
-            info.innerHTML = `<div class="card"><p>🏘️ <b>${esc(card.name)}</b><br><span class="small">${esc(card.sub)}</span></p>${hints}<div class="actions">${btns}</div>${card.hint ? `<p class="small" style="opacity:.8">${esc(card.hint)}</p>` : ''}</div>`;
-            info.querySelectorAll('[data-vact]').forEach(b => {
-              b.onclick = () => {
-                const a = card.actions[+b.dataset.vact];
-                try { if (Game.feedbackMark) Game.feedbackMark(); } catch (e) {}
-                Game.villageCardAction(otherV.id, a.id, { giftKcal: a.giftKcal || 0 });
-                refresh();
-              };
-            });
+            info.innerHTML = villageCardHTML(otherV.id, card);
+            wireVillageCards(info);
             return;
           }
         }
@@ -17261,11 +17256,12 @@
     // already names the gate; the tap speaks it.)
     wireGardenControls();
     wireRosterControls();
+    wireVillageCards();
     // Visitors (Haven panel). Trade opens the cart; ware buys are real exchanges.
-    document.querySelectorAll('[data-visitor-act]').forEach(b => b.onclick = () => { Game.visitorInteract(b.dataset.visitorAct, b.dataset.how); refresh(); });
+    document.querySelectorAll('[data-visitor-act]').forEach(b => b.onclick = () => runCellAction(() => Game.visitorInteract(b.dataset.visitorAct, b.dataset.how)));
     // WAYFARERS (early variety 2026-11-15): every button answers aloud,
     // including a refused one (no roof, short stores).
-    document.querySelectorAll('[data-wayfarer]').forEach(b => b.onclick = () => { Game.wayfarerChoose(b.dataset.wayfarer, b.dataset.wfc); refresh(); });
+    document.querySelectorAll('[data-wayfarer]').forEach(b => b.onclick = () => runCellAction(() => Game.wayfarerChoose(b.dataset.wayfarer, b.dataset.wfc)));
     // RIVER TRADER (parity 2026-10-10): the day-21 trader's feed/trade/snub
     // were engine-only. Feed and snub are direct; trade takes a good id
     // (or none — the trader sizes Haven up).
@@ -17356,8 +17352,8 @@
     document.querySelectorAll('[data-ware-buy]').forEach(b => b.onclick = () => { const p = b.dataset.wareBuy.split(':'); Game.visitorBuyWare(p[0], +p[1]); refresh(); });
     document.querySelectorAll('[data-ware-sell]').forEach(b => b.onclick = () => { const p = b.dataset.wareSell.split(':'); Game.traderSell(p[0], +p[1]); refresh(); });
     // Membership: remote applications + shelter building (Haven panel).
-    document.querySelectorAll('[data-mship-accept]').forEach(b => b.onclick = () => { Game.acceptApplication(b.dataset.mshipAccept); refresh(); });
-    document.querySelectorAll('[data-mship-refuse]').forEach(b => b.onclick = () => { Game.refuseApplication(b.dataset.mshipRefuse); refresh(); });
+    document.querySelectorAll('[data-mship-accept]').forEach(b => b.onclick = () => runCellAction(() => Game.acceptApplication(b.dataset.mshipAccept)));
+    document.querySelectorAll('[data-mship-refuse]').forEach(b => b.onclick = () => runCellAction(() => Game.refuseApplication(b.dataset.mshipRefuse)));
     document.querySelectorAll('[data-mship-build]').forEach(b => b.onclick = () => { Game.buildShelter(); refresh(); });
     // Hierarchy: tribute + demands (Haven panel).
     document.querySelectorAll('[data-link-pay]').forEach(b => b.onclick = () => { Game.payTribute(b.dataset.linkPay); refresh(); });
@@ -17391,7 +17387,7 @@
     // accord: the state drives the panel, the buttons drive the answer.
     document.querySelectorAll('[data-national]').forEach(b => b.onclick = () => { Game.answerNationalChoice(b.dataset.national); refresh(); });
     document.querySelectorAll('[data-global]').forEach(b => b.onclick = () => { Game.answerGlobalChoice(b.dataset.global); refresh(); });
-    document.querySelectorAll('[data-stage-choice]').forEach(b => b.onclick = () => { const [st, opt] = String(b.dataset.stageChoice).split('|'); if (Game.answerStageChoice) Game.answerStageChoice(st, opt); refresh(); });
+    document.querySelectorAll('[data-stage-choice]').forEach(b => b.onclick = () => runCellAction(() => { const [st, opt] = String(b.dataset.stageChoice).split('|'); return Game.answerStageChoice ? Game.answerStageChoice(st, opt) : null; }));
     document.querySelectorAll('[data-table-seat]').forEach(b => b.onclick = () => { const r = Game.tableOfferSeatTaker ? Game.tableOfferSeatTaker() : Game.tableTakeSeat(); if (r && !r.ok && r.msg) Game.say(r.msg); refresh(); });
     // LADDER (leg 3, brief §b.7/b.10): feast-bundle buy-out, capstone
     // delivery — Haven actions.
@@ -18342,7 +18338,49 @@
       </div></div>`;
   }
 
+  function villageActionQuote(action) {
+    if(action.id!=='deal_tribute')return null;
+    // Use the same whole-portion draw as the agreement, on private item copies.
+    // This is the established feast-preview path; no food or RNG is consumed.
+    const pantry=(Game.state.village.pantry||[]).map(item=>({...item}));
+    const drawn=Game.pantryDraw({pantry},2000,{});
+    return drawn.taken>=2000?drawn.taken:null;
+  }
+
+  function villageCardHTML(villageId, card) {
+    const actions=card.actions||[];
+    return `<section class="card" data-foreign-village="${esc(villageId)}"><h3>${esc(card.name)}</h3><p class="small">${esc(card.sub)}</p>${actions.map((a,i)=>{
+      const quote=villageActionQuote(a),label=quote?a.label.replace('2000 kcal',`${quote} kcal`):a.label;
+      const hint=(a.hint||'')+(quote?' Whole portions to meet their 2000-kcal offer.':'');
+      return `<p class="small">${esc(hint)}</p><button class="btn sm" data-vact="${i}" data-offer-kcal="${quote??''}">${esc(label)}</button>`;
+    }).join('')}${card.hint?`<p class="small">${esc(card.hint)}</p>`:''}</section>`;
+  }
+
+  function wireVillageCards(root=document) {
+    root.querySelectorAll('[data-foreign-village]').forEach(el=>{
+      const villageId=el.dataset.foreignVillage, card=Game.villageCard(villageId);
+      if(!card)return;
+      const state=Game.state, actor=state.scholar, place=inlineMapKey();
+      el.querySelectorAll('[data-vact]').forEach(b=>{
+        const action=card.actions[+b.dataset.vact];
+        if(!action)return;
+        const quote=b.dataset.offerKcal===''?null:+b.dataset.offerKcal;
+        b.onclick=()=>runCellAction(()=>{
+          const current=Game.villageCard(villageId);
+          if(Game.state!==state||Game.state.scholar!==actor||inlineMapKey()!==place||Game.over||Game.inCombat()||Game.pendingEncounter||
+            !current?.actions.some(a=>JSON.stringify(a)===JSON.stringify(action))||villageActionQuote(action)!==quote){
+            Game.say('The visit or offer changed. Open Place and choose again.');return null;
+          }
+          return Game.villageCardAction(villageId,action.id,{giftKcal:action.giftKcal||0});
+        });
+      });
+    });
+  }
+
   function panelNode(st, n) {
+    const visited=(Game.state.otherVillages||[]).find(v=>v.generated&&v.x===Game.map.px&&v.y===Game.map.py);
+    const card=visited&&Game.villageCard?Game.villageCard(visited.id):null;
+    if(card)return villageCardHTML(visited.id,card);
     // Self-care (Eat/Sleep/Pack/Wait) lives in the persistent self bar above
     // the fold. This panel is information only — no redundant buttons.
     return `
@@ -18735,7 +18773,7 @@
       const ac2 = Game.state && Game.state.activeContest;
       if (narrBox && ac2 && ac2.phase !== 'done') {
         narrBox.querySelectorAll('[data-contest-choice]').forEach(b => {
-          b.onclick = () => { try { Game.contestChoose(+b.dataset.contestChoice); } catch (e) {} rerender(); };
+          b.onclick = () => runCellAction(() => Game.contestChoose(+b.dataset.contestChoice));
         });
       }
     } catch (e) {}
