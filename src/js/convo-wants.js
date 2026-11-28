@@ -2405,6 +2405,40 @@
       } catch (e) { console.warn('moot-close', e); return false; }
     },
 
+    // convoCloseDeadHolderRuns: HOLDER-DEATH MOOT-CLOSE (journey-
+    // deepening r299 — r293 NEW finding): the cancel path assumes a
+    // living holder. When a favor's holder dies (or leaves the roster)
+    // while a joint forage/water run is live-unreturned, no sitting can
+    // ever offer the cancel — the dead hold no sittings — and the run
+    // strands forever (r287 seed 109603: bearer died d71, holder died
+    // d75, stranded d72–100). Close its books at dawn through the r269
+    // moot-close (returned, 0 delivered, mooted:true, favor state
+    // 'moot'), same honesty rule (the player keeps what they carry;
+    // the pantry/cistern receives 0; nothing is conjured). Deliberately
+    // NOT the bearer-dead / holder-alive shape — that stays the sitting
+    // cancel's job (Q1). Called once per dawn from endDay(). Returns
+    // the count closed.
+    convoCloseDeadHolderRuns() {
+      try {
+        const v = this.state.village || {};
+        const ledger = v.favorLedger || {};
+        const roster = v.roster || [];
+        let closed = 0;
+        for (const vid of Object.keys(ledger)) {
+          const favor = ledger[vid];
+          if (!favor) continue;
+          const run = (favor.kind === 'forage_help' && favor.forageRun) || (favor.kind === 'water_haul' && favor.waterRun) || null;
+          if (!run || run.returned) continue;
+          let holder = null;
+          try { holder = this.getPerson(vid); } catch (e) { holder = null; }
+          const gone = !holder || !!holder.dead || roster.indexOf(vid) < 0;
+          if (!gone) continue;
+          try { if (this.convoCloseMootedRun(favor)) closed++; } catch (e) { console.warn('holder-death moot-close', e); }
+        }
+        return closed;
+      } catch (e) { console.warn('holder-death moot-close', e); return 0; }
+    },
+
     // convoRunGoneBearerName: the r265 BEARER-END mirror for dialogue.
     // The first name of a joint run's bearer when that bearer is a
     // previous scholar who is dead or roster-gone — null otherwise. The

@@ -34408,6 +34408,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // 2026-10-12): overnight recovery of the dead bearer's body — grave
       // dug by the fire, burial left to the successor. See recoverBearer.
       try { this.recoverBearer && this.recoverBearer(); } catch (e) {}
+      // HOLDER-DEATH MOOT-CLOSE (journey-deepening r299): a joint run
+      // whose holder died strands forever — the cancel is only offered
+      // in a sitting with the holder, and the dead hold no sittings.
+      // Close its books at dawn through the r269 moot-close (0
+      // delivered, nothing conjured).
+      try { this.convoCloseDeadHolderRuns && this.convoCloseDeadHolderRuns(); } catch (e) {}
       // REARM (sim-rearm-b, finding #2717): villagers at Haven take
       // fusion cells (and the gun) from a dead holder's corpse at the
       // fire — the same-tile channel, env-gated inside the sweep.
