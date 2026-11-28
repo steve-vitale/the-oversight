@@ -256,3 +256,61 @@ talkturn-a).
   per the talkturn-a precedent; the telemetry deviation check
   runs per body step 10 and any LOUD lines are reported with a
   verdict).
+
+## Correction 1 (2026-11-28, BEFORE any judged sim — probe finding)
+
+A scratch probe of the proof fixture (`/tmp/
+raiserseat2-probe150206.js`, seed 150206, COMPETENT_TALK=1,
+30 days, talk recorder only — NOT a judged sim) shows the Nov
+10 failure mode does NOT reproduce on current master in the
+first 30 days:
+
+- Seat-off (the Nov 10 control leg, verbatim flags): 94 talks,
+  330 turns, **2 link picks**, 7 talks with a raiser pending.
+  Day 14: `link:accept` picked with gen_zwr9wzo while a raise
+  was pending — the raiser got a seat and the ask got answered
+  without the signal. devon_okafor was talked to with a raise
+  pending on days 12 and 25.
+- Seat-on (same window): 94 talks, 332 turns, 2 link picks, **9
+  talks with a raiser pending** — devon_okafor seated days 12,
+  13, 14 (vs day 12 only seat-off). The day-14 gen pick is
+  identical on both legs (same vid, same day) — not
+  signal-caused.
+- Mode string is NOT a confound (sim-harness `mode` is a
+  manifest label only). The difference from Nov 10 is the
+  moved substrate (journey-scale raise-answer / want-bridge /
+  heed changes since Nov 10 shifted the talk counts that
+  decide seating).
+
+Consequences, recorded here before any judged computation:
+
+1. Comparison R half (b) (150206-class elimination) is now
+   LIKELY VACUOUS: the Nov 10 prereg's contingency applies —
+   if the control leg contains 0 150206-class seeds over the
+   full 150d, the verdict rests on half (a) alone, and the
+   evidence will state this plainly rather than claim an
+   elimination that was never tested. The class may still
+   appear on other seeds or later in the horizon; the pilot
+   counts it, it does not assume it.
+2. Comparison S half (b)'s expiry-load clause (control
+   expiries >= 20) is now an OPEN QUESTION for the pilot, not
+   an assumption: if the control leg answers raises more
+   readily on current master, expiries will be lower than Nov
+   10's 65. The bar stands as written; a miss is reported,
+   not re-scored.
+3. The proof's live 150206 leg is REDESIGNED (the prereg's
+   proof plan said flag-off must show 0 link picks in the same
+   window — that is now false on current master): the
+   observable-effect leg asserts the PAIRED difference — over
+   a 30d window on 150206, seat-on takes MORE talks with a
+   raiser pending than seat-off (probe: 9 vs 7, deterministic
+   across repeat runs) AND seat-on shows >= 1 link pick while
+   a raise is pending (the answered raise). The unit legs
+   (talkScore +35, ordering, answerability gate) are unchanged
+   and carry the mechanism proof. The pilot — not the proof —
+   judges whether the seating difference matters band-wide.
+4. No GO bar changes. No seed or leg changes. The pilot runs
+   as preregistered; this correction only records that the
+   150206 exemplar is already partly answered on current
+   master, so a replication that finds no class is a finding
+   about the moved substrate, not a void pilot.
