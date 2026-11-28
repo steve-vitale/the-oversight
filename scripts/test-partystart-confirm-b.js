@@ -231,10 +231,19 @@ async function main() {
   }
 
   // ---- §4. Call-site wiring (static) ----
+  // ENABLEMENT UPDATE (sim-partystart-enable-b, 2026-11-28): the
+  // lever is ON by default since the 1345Z confirm passed ENABLE-GO.
+  // The env read is now the '0' OPT-OUT (was the '1' opt-in); the
+  // call site is unchanged. This test's §3 staged fights still prove
+  // the on/off engine shapes through the explicit opts.
   const agencySrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'villager-agency.js'), 'utf8');
-  check('call site reads PARTYSTART from the env exactly once',
-    (agencySrc.match(/process\.env\.PARTYSTART === '1'/g) || []).length === 1,
-    'count=' + (agencySrc.match(/process\.env\.PARTYSTART === '1'/g) || []).length);
+  check('call site reads PARTYSTART from the env exactly once (the \'0\' opt-out)',
+    (agencySrc.match(/process\.env\.PARTYSTART === '0'/g) || []).length === 1,
+    'count=' + (agencySrc.match(/process\.env\.PARTYSTART === '0'/g) || []).length);
+  check('no stale \'1\' opt-in read remains',
+    (agencySrc.match(/process\.env\.PARTYSTART === '1'/g) || []).length === 0);
+  check('default is ON (var _partyStart = true)',
+    /var _partyStart = true;/.test(agencySrc));
   check('call site passes allyFromStart: (_pinDoor || _partyStart) at the expedition fieldFight call',
     agencySrc.indexOf('allyFromStart: (_pinDoor || _partyStart)') !== -1);
   check('PARTYSTART appears nowhere else in src/js (no second lever, no TB path)',
@@ -245,12 +254,14 @@ async function main() {
         const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', f), 'utf8');
         n += (src.match(/PARTYSTART/g) || []).length;
       }
-      // villager-agency.js only: comment (2) + env read (1) = 3.
-      // The _partyStart local and the call site use the lowercase
-      // local, so they do not match the uppercase flag name.
-      return n === 3;
+      // villager-agency.js only: comment (3) + env read (1) = 4.
+      // (Was 3 before the enablement: the enablement comment names
+      // the flag once more.) The _partyStart local and the call site
+      // use the lowercase local, so they do not match the uppercase
+      // flag name.
+      return n === 4;
     })(),
-    'total PARTYSTART hits in src/js (expect 3, all in villager-agency.js)');
+    'total PARTYSTART hits in src/js (expect 4, all in villager-agency.js)');
 
   console.log('\n' + passed + ' passed, ' + failed + ' failed' + (fails.length ? ' — ' + fails.join('; ') : ''));
   if (failed) process.exitCode = 1;

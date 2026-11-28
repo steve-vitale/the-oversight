@@ -739,21 +739,25 @@
           _pinDoor = _pinned.length === 3 && allyVids[0] === _pinned[0] && allyVids[1] === _pinned[1] && allyVids[2] === _pinned[2];
         }
       } catch (e) { _pinDoor = false; }
-      // PARTYSTART (sim-damage-b, lever A DAMAGE): the expedition
-      // party launched together to hunt this monster — with
-      // PARTYSTART=1 the launch companions fight from round 1
-      // (allyFromStart) instead of standing by until the lead's
-      // morale read turns hopeless on round 2+ and shouts them in
-      // one per round. The winflee band measured allies answering
-      // on rounds 3-4 while the party dealt 20-90 damage/round
-      // against a ~111 kill line; the committed-corpus
-      // counterfactual puts allies-from-round-1 at +20% mean party
-      // dpr. Off-mode (flag unset) is byte-identical: _pinDoor ||
+      // PARTYSTART (sim-damage-b, lever A DAMAGE; ENABLED BY DEFAULT
+      // sim-partystart-enable-b, 2026-11-28 — the 1345Z confirm passed
+      // ENABLE-GO on a fresh 16-seed band: median party dpr 34.75 ->
+      // 76.66, first wave-4 kill, deaths guardrail held): the
+      // expedition party launched together to hunt this monster —
+      // the launch companions fight from round 1 (allyFromStart)
+      // instead of standing by until the lead's morale read turns
+      // hopeless on round 2+ and shouts them in one per round. The
+      // winflee band measured allies answering on rounds 3-4 while
+      // the party dealt 20-90 damage/round against a ~111 kill line;
+      // the committed-corpus counterfactual puts allies-from-round-1
+      // at +20% mean party dpr. PARTYSTART=0 turns it off (future
+      // before/after work needs it). Off-mode (PARTYSTART=0) is
+      // byte-identical to the old default-off behavior: _pinDoor ||
       // false === _pinDoor, no new RNG, no state writes. The flag
       // only opens the door at this expedition call site — the TB
       // engine and the aid/wild routers never see it.
-      var _partyStart = false;
-      try { _partyStart = (typeof process !== 'undefined' && process.env && process.env.PARTYSTART === '1'); } catch (e) { _partyStart = false; }
+      var _partyStart = true;
+      try { if (typeof process !== 'undefined' && process.env && process.env.PARTYSTART === '0') _partyStart = false; } catch (e) { _partyStart = true; }
       // POST-FLEE REST: entry HP, so a vFlee below 25% of max can be
       // recognized after the fight's wounds land (max = max(100, entry)).
       var _pfEntryHp = 100;
