@@ -1897,7 +1897,12 @@ if (require.main === module) (async function () {
   if (process.env.PINQUAD === '1') { console.error('DAMAGE STOP: PINQUAD must be UNSET on both legs (prereg §5).'); process.exit(2); }
   if (process.env.ALLYSLOT3 === '1') { console.error('DAMAGE STOP: ALLYSLOT3 must be UNSET on both legs (prereg §5).'); process.exit(2); }
   if (process.env.DMGPIN === '1') { console.error('DAMAGE STOP: DMGPIN must be UNSET on both legs (prereg §5).'); process.exit(2); }
-  if (!PARTYSTART_PRESENT) { console.error('DAMAGE STOP: the PARTYSTART lever must be present in src/js/villager-agency.js (substrate).'); process.exit(2); }
+  if (MODE === 'after' && !PARTYSTART_PRESENT) { console.error('DAMAGE STOP: the PARTYSTART lever must be present in src/js/villager-agency.js for the after leg (substrate).'); process.exit(2); }
+  // W3 NOTE: the before leg does NOT require the lever present — the
+  // off-mode identity check (prereg §4 W3) runs the before leg
+  // against pre-lever code, where PARTYSTART_PRESENT is false by
+  // design. The MODE=before + PARTYSTART-unset guards above are the
+  // ones that pin the before leg off.
   if (!SENSE_PRESENT) { console.error('DAMAGE STOP: the SENSEEXPED launch-preference sense must be present in src/js/party-wiring.js (substrate).'); process.exit(2); }
   if (!SENSEEXPED_ON) { console.error('DAMAGE STOP: SENSEEXPED=1 required (substrate).'); process.exit(2); }
   if (!BOWOPEN_PRESENT) { console.error('DAMAGE STOP: the bow-staging mechanism (villagerStageBow) must be present in src/js/game.js.'); process.exit(2); }
