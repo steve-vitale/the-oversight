@@ -101,6 +101,12 @@ try { const ct = require('./policies/cheaptend-a'); POLICY_REGISTRY['cheaptend-a
 // (§15) can build its column. Additive; zero behavior change to existing
 // entries (the variant stays default-OFF: nothing loads it unless named).
 try { const sp = require('./policies/competent-sit'); POLICY_REGISTRY['competent-sit'] = sp.competentSit; } catch (e) {}
+// bundledefer instrument (sim-bundledefer-a, 2026-11-28, Loop A scale-onramp):
+// competent-sit verbatim with the feast-bundle buy-out DISABLED,
+// registered so the balanced panel (§15) can build its column.
+// Additive; zero behavior change to existing entries (the variant
+// stays default-OFF: nothing loads it unless named).
+try { const nb = require('./policies/competent-sit-nobundle'); POLICY_REGISTRY['competent-sit-nobundle'] = nb.competentSitNoBundle; } catch (e) {}
 const RANK_ORDER = { village: 0, regional: 1, national: 2, global: 3 };
 
 function stdSnapshot(Game) {
