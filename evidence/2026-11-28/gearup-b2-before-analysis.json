@@ -1,0 +1,1203 @@
+{
+  "verdict": {
+    "poolFloor": true,
+    "instrumentErrors": 0,
+    "unclassifiedFlees": 0,
+    "calibrationFlee": true
+  },
+  "poolDefinition": "expedition-origin wave-4+ encounters (fought + evade) in v4encounters",
+  "seeds": 8,
+  "pool": 24,
+  "fought": 6,
+  "evades": 18,
+  "deathsPerRun": 104.88,
+  "deathsPer100d": 76.3,
+  "classes": {
+    "F2": 1,
+    "F3": 3,
+    "vKill": 2
+  },
+  "vFlee": 4,
+  "winnableFlees": 1,
+  "winnableShare": 0.25,
+  "withinOneRoundFlees": 0,
+  "unclassifiedFlees": 0,
+  "seekSuburbWalks": 0,
+  "instrumentErrors": 0,
+  "wall": {
+    "national": "0/8",
+    "table": null,
+    "wins": "0/8",
+    "wave4": "8/8",
+    "wave5": "4/8",
+    "medianSurvivalDays": 150
+  },
+  "perSeed": [
+    {
+      "seed": 112721,
+      "days": 150,
+      "endReason": "survived",
+      "scaleRank": "regional",
+      "standing": 199,
+      "maxWave": 4,
+      "won": false,
+      "deaths": 150,
+      "instrumentErrors": 0,
+      "pool": 8,
+      "fought": 1,
+      "evades": 7,
+      "classes": {
+        "F2": 1
+      },
+      "fleeRows": [
+        {
+          "seed": 112721,
+          "day": 67,
+          "vid": "gen_u8tmvcl",
+          "mid": "audit",
+          "rounds": 8,
+          "outcome": "vFlee",
+          "branch": "hopeless",
+          "mHpStart": 1147,
+          "mHpLeft": 355,
+          "vHpLeft": 38,
+          "mDealt": 792,
+          "vTaken": 72,
+          "fleeHpFrac": 0.38,
+          "everWinning": false,
+          "everHopeless": true,
+          "rtk": 3.59,
+          "rtd": 4.22,
+          "partyDpr": 99,
+          "monsterDpr": 9,
+          "winnable": true,
+          "withinOneRound": false,
+          "unclassified": false,
+          "allyFromStart": true,
+          "alliesN": 2,
+          "gearTier": {
+            "on": false,
+            "leadTier": 1,
+            "leadMult": 1,
+            "allyMult": 2,
+            "ally2Mult": 2,
+            "ally3Mult": 1
+          },
+          "cls": "F2"
+        }
+      ],
+      "evadeRows": [
+        {
+          "seed": 112721,
+          "day": 44,
+          "vid": "gen_u8tmvcl",
+          "mid": "eulogy",
+          "trickBefore": false,
+          "alliesN": 2,
+          "gate": {
+            "result": "null",
+            "reason": null,
+            "planStage": "hunt",
+            "planTarget": null,
+            "partySize": 3,
+            "trickKnown": false
+          }
+        },
+        {
+          "seed": 112721,
+          "day": 47,
+          "vid": "gen_u8tmvcl",
+          "mid": "eater",
+          "trickBefore": false,
+          "alliesN": 2,
+          "gate": {
+            "result": "null",
+            "reason": null,
+            "planStage": "hunt",
+            "planTarget": null,
+            "partySize": 3,
+            "trickKnown": false
+          }
+        },
+        {
+          "seed": 112721,
+          "day": 50,
+          "vid": "gen_ko1c6k5",
+          "mid": "audit",
+          "trickBefore": false,
+          "alliesN": 2,
+          "gate": {
+            "result": "null",
+            "reason": null,
+            "planStage": "hunt",
+            "planTarget": null,
+            "partySize": 3,
+            "trickKnown": false
+          }
+        },
+        {
+          "seed": 112721,
+          "day": 66,
+          "vid": "rafael_torres",
+          "mid": "eulogy",
+          "trickBefore": false,
+          "alliesN": 2,
+          "gate": {
+            "result": "null",
+            "reason": null,
+            "planStage": "hunt",
+            "planTarget": null,
+            "partySize": 3,
+            "trickKnown": false
+          }
+        },
+        {
+          "seed": 112721,
+          "day": 71,
+          "vid": "somchai_prasert",
+          "mid": "strike",
+          "trickBefore": false,
+          "alliesN": 2,
+          "gate": {
+            "result": "null",
+            "reason": null,
+            "planStage": "hunt",
+            "planTarget": null,
+            "partySize": 3,
+            "trickKnown": false
+          }
+        },
+        {
+          "seed": 112721,
+          "day": 78,
+          "vid": "diana_osei",
+          "mid": "influencer",
+          "trickBefore": false,
+          "alliesN": 2,
+          "gate": {
+            "result": "null",
+            "reason": null,
+            "planStage": "hunt",
+            "planTarget": null,
+            "partySize": 3,
+            "trickKnown": false
+          }
+        },
+        {
+          "seed": 112721,
+          "day": 86,
+          "vid": "somchai_prasert",
+          "mid": "strike",
+          "trickBefore": false,
+          "alliesN": 2,
+          "gate": {
+            "result": "null",
+            "reason": null,
+            "planStage": "hunt",
+            "planTarget": null,
+            "partySize": 3,
+            "trickKnown": false
+          }
+        }
+      ],
+      "seekSuburb": 0,
+      "file": "gearup-b2-s112721-field.json"
+    },
+    {
+      "seed": 112722,
+      "days": 150,
+      "endReason": "survived",
+      "scaleRank": "regional",
+      "standing": 385,
+      "maxWave": 5,
+      "won": false,
+      "deaths": 107,
+      "instrumentErrors": 0,
+      "pool": 0,
+      "fought": 0,
+      "evades": 0,
+      "classes": {},
+      "fleeRows": [],
+      "evadeRows": [],
+      "seekSuburb": 0,
+      "file": "gearup-b2-s112722-field.json"
+    },
+    {
+      "seed": 112723,
+      "days": 103,
+      "endReason": "village-lost",
+      "scaleRank": "regional",
+      "standing": 175,
+      "maxWave": 4,
+      "won": false,
+      "deaths": 89,
+      "instrumentErrors": 0,
+      "pool": 0,
+      "fought": 0,
+      "evades": 0,
+      "classes": {},
+      "fleeRows": [],
+      "evadeRows": [],
+      "seekSuburb": 0,
+      "file": "gearup-b2-s112723-field.json"
+    },
+    {
+      "seed": 112724,
+      "days": 130,
+      "endReason": "village-lost",
+      "scaleRank": "regional",
+      "standing": 375,
+      "maxWave": 5,
+      "won": false,
+      "deaths": 104,
+      "instrumentErrors": 0,
+      "pool": 5,
+      "fought": 1,
+      "evades": 4,
+      "classes": {
+        "F3": 1
+      },
+      "fleeRows": [
+        {
+          "seed": 112724,
+          "day": 51,
+          "vid": "gen_lw3m8yr",
+          "mid": "eater",
+          "rounds": 7,
+          "outcome": "vFlee",
+          "branch": "hopeless",
+          "mHpStart": 1095,
+          "mHpLeft": 732,
+          "vHpLeft": 44,
+          "mDealt": 363,
+          "vTaken": 53,
+          "fleeHpFrac": 0.44,
+          "everWinning": false,
+          "everHopeless": true,
+          "rtk": 14.12,
+          "rtd": 5.81,
+          "partyDpr": 51.86,
+          "monsterDpr": 7.57,
+          "winnable": false,
+          "withinOneRound": false,
+          "unclassified": false,
+          "allyFromStart": true,
+          "alliesN": 2,
+          "gearTier": {
+            "on": false,
+            "leadTier": 1,
+            "leadMult": 1,
+            "allyMult": 1,
+            "ally2Mult": 1,
+            "ally3Mult": 1
+          },
+          "cls": "F3"
+        }
+      ],
+      "evadeRows": [
+        {
+          "seed": 112724,
+          "day": 53,
+          "vid": "gen_lw3m8yr",
+          "mid": "influencer",
+          "trickBefore": false,
+          "alliesN": 2,
+          "gate": {
+            "result": "null",
+            "reason": null,
+            "planStage": "hunt",
+            "planTarget": null,
+            "partySize": 3,
+            "trickKnown": false
+          }
+        },
+        {
+          "seed": 112724,
+          "day": 57,
+          "vid": "gen_cuxitkm",
+          "mid": "algorithm",
+          "trickBefore": false,
+          "alliesN": 2,
+          "gate": {
+            "result": "null",
+            "reason": null,
+            "planStage": "hunt",
+            "planTarget": null,
+            "partySize": 3,
+            "trickKnown": false
+          }
+        },
+        {
+          "seed": 112724,
+          "day": 61,
+          "vid": "gen_osgcvjo",
+          "mid": "algorithm",
+          "trickBefore": false,
+          "alliesN": 2,
+          "gate": {
+            "result": "null",
+            "reason": null,
+            "planStage": "hunt",
+            "planTarget": "terms_of_service",
+            "partySize": 3,
+            "trickKnown": false
+          }
+        },
+        {
+          "seed": 112724,
+          "day": 61,
+          "vid": "gen_osgcvjo",
+          "mid": "suburb",
+          "trickBefore": false,
+          "alliesN": 2,
+          "gate": {
+            "result": "null",
+            "reason": null,
+            "planStage": "hunt",
+            "planTarget": "terms_of_service",
+            "partySize": 3,
+            "trickKnown": false
+          }
+        }
+      ],
+      "seekSuburb": 0,
+      "file": "gearup-b2-s112724-field.json"
+    },
+    {
+      "seed": 112725,
+      "days": 133,
+      "endReason": "village-lost",
+      "scaleRank": "regional",
+      "standing": 199,
+      "maxWave": 4,
+      "won": false,
+      "deaths": 100,
+      "instrumentErrors": 0,
+      "pool": 1,
+      "fought": 0,
+      "evades": 1,
+      "classes": {},
+      "fleeRows": [],
+      "evadeRows": [
+        {
+          "seed": 112725,
+          "day": 115,
+          "vid": "fatima_hassan",
+          "mid": "suburb",
+          "trickBefore": false,
+          "alliesN": 2,
+          "gate": {
+            "result": "null",
+            "reason": null,
+            "planStage": "hunt",
+            "planTarget": "strike",
+            "partySize": 3,
+            "trickKnown": false
+          }
+        }
+      ],
+      "seekSuburb": 0,
+      "file": "gearup-b2-s112725-field.json"
+    },
+    {
+      "seed": 112726,
+      "days": 150,
+      "endReason": "survived",
+      "scaleRank": "regional",
+      "standing": 660,
+      "maxWave": 5,
+      "won": false,
+      "deaths": 85,
+      "instrumentErrors": 0,
+      "pool": 0,
+      "fought": 0,
+      "evades": 0,
+      "classes": {},
+      "fleeRows": [],
+      "evadeRows": [],
+      "seekSuburb": 0,
+      "file": "gearup-b2-s112726-field.json"
+    },
+    {
+      "seed": 112727,
+      "days": 134,
+      "endReason": "village-lost",
+      "scaleRank": "regional",
+      "standing": 199,
+      "maxWave": 4,
+      "won": false,
+      "deaths": 76,
+      "instrumentErrors": 0,
+      "pool": 0,
+      "fought": 0,
+      "evades": 0,
+      "classes": {},
+      "fleeRows": [],
+      "evadeRows": [],
+      "seekSuburb": 0,
+      "file": "gearup-b2-s112727-field.json"
+    },
+    {
+      "seed": 112728,
+      "days": 150,
+      "endReason": "survived",
+      "scaleRank": "regional",
+      "standing": 560,
+      "maxWave": 5,
+      "won": false,
+      "deaths": 128,
+      "instrumentErrors": 0,
+      "pool": 10,
+      "fought": 4,
+      "evades": 6,
+      "classes": {
+        "F3": 2,
+        "vKill": 2
+      },
+      "fleeRows": [
+        {
+          "seed": 112728,
+          "day": 37,
+          "vid": "gen_56g9bs2",
+          "mid": "strike",
+          "rounds": 4,
+          "outcome": "vFlee",
+          "branch": "hopeless",
+          "mHpStart": 1075,
+          "mHpLeft": 871,
+          "vHpLeft": 16,
+          "mDealt": 204,
+          "vTaken": 78,
+          "fleeHpFrac": 0.16,
+          "everWinning": false,
+          "everHopeless": true,
+          "rtk": 17.08,
+          "rtd": 0.82,
+          "partyDpr": 51,
+          "monsterDpr": 19.5,
+          "winnable": false,
+          "withinOneRound": false,
+          "unclassified": false,
+          "allyFromStart": true,
+          "alliesN": 2,
+          "gearTier": {
+            "on": false,
+            "leadTier": 1,
+            "leadMult": 1,
+            "allyMult": 1,
+            "ally2Mult": 1,
+            "ally3Mult": 1
+          },
+          "cls": "F3"
+        },
+        {
+          "seed": 112728,
+          "day": 67,
+          "vid": "gen_fsfu52v",
+          "mid": "eater",
+          "rounds": 3,
+          "outcome": "vFlee",
+          "branch": "hopeless",
+          "mHpStart": 1099,
+          "mHpLeft": 839,
+          "vHpLeft": 38,
+          "mDealt": 260,
+          "vTaken": 62,
+          "fleeHpFrac": 0.38,
+          "everWinning": false,
+          "everHopeless": true,
+          "rtk": 9.68,
+          "rtd": 1.84,
+          "partyDpr": 86.67,
+          "monsterDpr": 20.67,
+          "winnable": false,
+          "withinOneRound": false,
+          "unclassified": false,
+          "allyFromStart": true,
+          "alliesN": 2,
+          "gearTier": {
+            "on": false,
+            "leadTier": 1,
+            "leadMult": 1,
+            "allyMult": 1,
+            "ally2Mult": 1,
+            "ally3Mult": 1
+          },
+          "cls": "F3"
+        },
+        {
+          "seed": 112728,
+          "day": 79,
+          "vid": "somchai_prasert",
+          "mid": "eater",
+          "rounds": 9,
+          "outcome": "vKill",
+          "branch": null,
+          "mHpStart": null,
+          "mHpLeft": 0,
+          "vHpLeft": 48,
+          "mDealt": 970,
+          "vTaken": 46,
+          "fleeHpFrac": null,
+          "everWinning": false,
+          "everHopeless": true,
+          "rtk": 0,
+          "rtd": 9.39,
+          "partyDpr": 107.78,
+          "monsterDpr": 5.11,
+          "winnable": true,
+          "withinOneRound": true,
+          "unclassified": false,
+          "allyFromStart": true,
+          "alliesN": 2,
+          "gearTier": {
+            "on": false,
+            "leadTier": 2,
+            "leadMult": 1.5,
+            "allyMult": 1,
+            "ally2Mult": 1,
+            "ally3Mult": 1
+          },
+          "cls": "vKill"
+        },
+        {
+          "seed": 112728,
+          "day": 98,
+          "vid": "somchai_prasert",
+          "mid": "timeslot",
+          "rounds": 5,
+          "outcome": "vKill",
+          "branch": null,
+          "mHpStart": null,
+          "mHpLeft": 0,
+          "vHpLeft": 53,
+          "mDealt": 1438,
+          "vTaken": 13,
+          "fleeHpFrac": null,
+          "everWinning": true,
+          "everHopeless": true,
+          "rtk": 0,
+          "rtd": 20.38,
+          "partyDpr": 287.6,
+          "monsterDpr": 2.6,
+          "winnable": true,
+          "withinOneRound": true,
+          "unclassified": false,
+          "allyFromStart": true,
+          "alliesN": 2,
+          "gearTier": {
+            "on": false,
+            "leadTier": 4,
+            "leadMult": 2.5,
+            "allyMult": 1,
+            "ally2Mult": 2,
+            "ally3Mult": 1
+          },
+          "cls": "vKill"
+        }
+      ],
+      "evadeRows": [
+        {
+          "seed": 112728,
+          "day": 46,
+          "vid": "somchai_prasert",
+          "mid": "suburb",
+          "trickBefore": false,
+          "alliesN": 2,
+          "gate": {
+            "result": "null",
+            "reason": null,
+            "planStage": "hunt",
+            "planTarget": null,
+            "partySize": 3,
+            "trickKnown": false
+          }
+        },
+        {
+          "seed": 112728,
+          "day": 54,
+          "vid": "gen_turtxj4",
+          "mid": "congregation",
+          "trickBefore": false,
+          "alliesN": 2,
+          "gate": {
+            "result": "null",
+            "reason": null,
+            "planStage": "hunt",
+            "planTarget": null,
+            "partySize": 3,
+            "trickKnown": false
+          }
+        },
+        {
+          "seed": 112728,
+          "day": 57,
+          "vid": "gen_turtxj4",
+          "mid": "suburb",
+          "trickBefore": false,
+          "alliesN": 2,
+          "gate": {
+            "result": "null",
+            "reason": null,
+            "planStage": "hunt",
+            "planTarget": null,
+            "partySize": 3,
+            "trickKnown": false
+          }
+        },
+        {
+          "seed": 112728,
+          "day": 66,
+          "vid": "leo_martin",
+          "mid": "eulogy",
+          "trickBefore": false,
+          "alliesN": 2,
+          "gate": {
+            "result": "null",
+            "reason": null,
+            "planStage": "hunt",
+            "planTarget": null,
+            "partySize": 3,
+            "trickKnown": false
+          }
+        },
+        {
+          "seed": 112728,
+          "day": 100,
+          "vid": "somchai_prasert",
+          "mid": "audit",
+          "trickBefore": false,
+          "alliesN": 2,
+          "gate": {
+            "result": "null",
+            "reason": null,
+            "planStage": "hunt",
+            "planTarget": null,
+            "partySize": 3,
+            "trickKnown": false
+          }
+        },
+        {
+          "seed": 112728,
+          "day": 108,
+          "vid": "leo_martin",
+          "mid": "suburb",
+          "trickBefore": false,
+          "alliesN": 2,
+          "gate": {
+            "result": "null",
+            "reason": null,
+            "planStage": "hunt",
+            "planTarget": null,
+            "partySize": 3,
+            "trickKnown": false
+          }
+        }
+      ],
+      "seekSuburb": 0,
+      "file": "gearup-b2-s112728-field.json"
+    }
+  ],
+  "fleeRows": [
+    {
+      "seed": 112721,
+      "day": 67,
+      "vid": "gen_u8tmvcl",
+      "mid": "audit",
+      "rounds": 8,
+      "outcome": "vFlee",
+      "branch": "hopeless",
+      "mHpStart": 1147,
+      "mHpLeft": 355,
+      "vHpLeft": 38,
+      "mDealt": 792,
+      "vTaken": 72,
+      "fleeHpFrac": 0.38,
+      "everWinning": false,
+      "everHopeless": true,
+      "rtk": 3.59,
+      "rtd": 4.22,
+      "partyDpr": 99,
+      "monsterDpr": 9,
+      "winnable": true,
+      "withinOneRound": false,
+      "unclassified": false,
+      "allyFromStart": true,
+      "alliesN": 2,
+      "gearTier": {
+        "on": false,
+        "leadTier": 1,
+        "leadMult": 1,
+        "allyMult": 2,
+        "ally2Mult": 2,
+        "ally3Mult": 1
+      },
+      "cls": "F2"
+    },
+    {
+      "seed": 112724,
+      "day": 51,
+      "vid": "gen_lw3m8yr",
+      "mid": "eater",
+      "rounds": 7,
+      "outcome": "vFlee",
+      "branch": "hopeless",
+      "mHpStart": 1095,
+      "mHpLeft": 732,
+      "vHpLeft": 44,
+      "mDealt": 363,
+      "vTaken": 53,
+      "fleeHpFrac": 0.44,
+      "everWinning": false,
+      "everHopeless": true,
+      "rtk": 14.12,
+      "rtd": 5.81,
+      "partyDpr": 51.86,
+      "monsterDpr": 7.57,
+      "winnable": false,
+      "withinOneRound": false,
+      "unclassified": false,
+      "allyFromStart": true,
+      "alliesN": 2,
+      "gearTier": {
+        "on": false,
+        "leadTier": 1,
+        "leadMult": 1,
+        "allyMult": 1,
+        "ally2Mult": 1,
+        "ally3Mult": 1
+      },
+      "cls": "F3"
+    },
+    {
+      "seed": 112728,
+      "day": 37,
+      "vid": "gen_56g9bs2",
+      "mid": "strike",
+      "rounds": 4,
+      "outcome": "vFlee",
+      "branch": "hopeless",
+      "mHpStart": 1075,
+      "mHpLeft": 871,
+      "vHpLeft": 16,
+      "mDealt": 204,
+      "vTaken": 78,
+      "fleeHpFrac": 0.16,
+      "everWinning": false,
+      "everHopeless": true,
+      "rtk": 17.08,
+      "rtd": 0.82,
+      "partyDpr": 51,
+      "monsterDpr": 19.5,
+      "winnable": false,
+      "withinOneRound": false,
+      "unclassified": false,
+      "allyFromStart": true,
+      "alliesN": 2,
+      "gearTier": {
+        "on": false,
+        "leadTier": 1,
+        "leadMult": 1,
+        "allyMult": 1,
+        "ally2Mult": 1,
+        "ally3Mult": 1
+      },
+      "cls": "F3"
+    },
+    {
+      "seed": 112728,
+      "day": 67,
+      "vid": "gen_fsfu52v",
+      "mid": "eater",
+      "rounds": 3,
+      "outcome": "vFlee",
+      "branch": "hopeless",
+      "mHpStart": 1099,
+      "mHpLeft": 839,
+      "vHpLeft": 38,
+      "mDealt": 260,
+      "vTaken": 62,
+      "fleeHpFrac": 0.38,
+      "everWinning": false,
+      "everHopeless": true,
+      "rtk": 9.68,
+      "rtd": 1.84,
+      "partyDpr": 86.67,
+      "monsterDpr": 20.67,
+      "winnable": false,
+      "withinOneRound": false,
+      "unclassified": false,
+      "allyFromStart": true,
+      "alliesN": 2,
+      "gearTier": {
+        "on": false,
+        "leadTier": 1,
+        "leadMult": 1,
+        "allyMult": 1,
+        "ally2Mult": 1,
+        "ally3Mult": 1
+      },
+      "cls": "F3"
+    },
+    {
+      "seed": 112728,
+      "day": 79,
+      "vid": "somchai_prasert",
+      "mid": "eater",
+      "rounds": 9,
+      "outcome": "vKill",
+      "branch": null,
+      "mHpStart": null,
+      "mHpLeft": 0,
+      "vHpLeft": 48,
+      "mDealt": 970,
+      "vTaken": 46,
+      "fleeHpFrac": null,
+      "everWinning": false,
+      "everHopeless": true,
+      "rtk": 0,
+      "rtd": 9.39,
+      "partyDpr": 107.78,
+      "monsterDpr": 5.11,
+      "winnable": true,
+      "withinOneRound": true,
+      "unclassified": false,
+      "allyFromStart": true,
+      "alliesN": 2,
+      "gearTier": {
+        "on": false,
+        "leadTier": 2,
+        "leadMult": 1.5,
+        "allyMult": 1,
+        "ally2Mult": 1,
+        "ally3Mult": 1
+      },
+      "cls": "vKill"
+    },
+    {
+      "seed": 112728,
+      "day": 98,
+      "vid": "somchai_prasert",
+      "mid": "timeslot",
+      "rounds": 5,
+      "outcome": "vKill",
+      "branch": null,
+      "mHpStart": null,
+      "mHpLeft": 0,
+      "vHpLeft": 53,
+      "mDealt": 1438,
+      "vTaken": 13,
+      "fleeHpFrac": null,
+      "everWinning": true,
+      "everHopeless": true,
+      "rtk": 0,
+      "rtd": 20.38,
+      "partyDpr": 287.6,
+      "monsterDpr": 2.6,
+      "winnable": true,
+      "withinOneRound": true,
+      "unclassified": false,
+      "allyFromStart": true,
+      "alliesN": 2,
+      "gearTier": {
+        "on": false,
+        "leadTier": 4,
+        "leadMult": 2.5,
+        "allyMult": 1,
+        "ally2Mult": 2,
+        "ally3Mult": 1
+      },
+      "cls": "vKill"
+    }
+  ],
+  "evadeRows": [
+    {
+      "seed": 112721,
+      "day": 44,
+      "vid": "gen_u8tmvcl",
+      "mid": "eulogy",
+      "trickBefore": false,
+      "alliesN": 2,
+      "gate": {
+        "result": "null",
+        "reason": null,
+        "planStage": "hunt",
+        "planTarget": null,
+        "partySize": 3,
+        "trickKnown": false
+      }
+    },
+    {
+      "seed": 112721,
+      "day": 47,
+      "vid": "gen_u8tmvcl",
+      "mid": "eater",
+      "trickBefore": false,
+      "alliesN": 2,
+      "gate": {
+        "result": "null",
+        "reason": null,
+        "planStage": "hunt",
+        "planTarget": null,
+        "partySize": 3,
+        "trickKnown": false
+      }
+    },
+    {
+      "seed": 112721,
+      "day": 50,
+      "vid": "gen_ko1c6k5",
+      "mid": "audit",
+      "trickBefore": false,
+      "alliesN": 2,
+      "gate": {
+        "result": "null",
+        "reason": null,
+        "planStage": "hunt",
+        "planTarget": null,
+        "partySize": 3,
+        "trickKnown": false
+      }
+    },
+    {
+      "seed": 112721,
+      "day": 66,
+      "vid": "rafael_torres",
+      "mid": "eulogy",
+      "trickBefore": false,
+      "alliesN": 2,
+      "gate": {
+        "result": "null",
+        "reason": null,
+        "planStage": "hunt",
+        "planTarget": null,
+        "partySize": 3,
+        "trickKnown": false
+      }
+    },
+    {
+      "seed": 112721,
+      "day": 71,
+      "vid": "somchai_prasert",
+      "mid": "strike",
+      "trickBefore": false,
+      "alliesN": 2,
+      "gate": {
+        "result": "null",
+        "reason": null,
+        "planStage": "hunt",
+        "planTarget": null,
+        "partySize": 3,
+        "trickKnown": false
+      }
+    },
+    {
+      "seed": 112721,
+      "day": 78,
+      "vid": "diana_osei",
+      "mid": "influencer",
+      "trickBefore": false,
+      "alliesN": 2,
+      "gate": {
+        "result": "null",
+        "reason": null,
+        "planStage": "hunt",
+        "planTarget": null,
+        "partySize": 3,
+        "trickKnown": false
+      }
+    },
+    {
+      "seed": 112721,
+      "day": 86,
+      "vid": "somchai_prasert",
+      "mid": "strike",
+      "trickBefore": false,
+      "alliesN": 2,
+      "gate": {
+        "result": "null",
+        "reason": null,
+        "planStage": "hunt",
+        "planTarget": null,
+        "partySize": 3,
+        "trickKnown": false
+      }
+    },
+    {
+      "seed": 112724,
+      "day": 53,
+      "vid": "gen_lw3m8yr",
+      "mid": "influencer",
+      "trickBefore": false,
+      "alliesN": 2,
+      "gate": {
+        "result": "null",
+        "reason": null,
+        "planStage": "hunt",
+        "planTarget": null,
+        "partySize": 3,
+        "trickKnown": false
+      }
+    },
+    {
+      "seed": 112724,
+      "day": 57,
+      "vid": "gen_cuxitkm",
+      "mid": "algorithm",
+      "trickBefore": false,
+      "alliesN": 2,
+      "gate": {
+        "result": "null",
+        "reason": null,
+        "planStage": "hunt",
+        "planTarget": null,
+        "partySize": 3,
+        "trickKnown": false
+      }
+    },
+    {
+      "seed": 112724,
+      "day": 61,
+      "vid": "gen_osgcvjo",
+      "mid": "algorithm",
+      "trickBefore": false,
+      "alliesN": 2,
+      "gate": {
+        "result": "null",
+        "reason": null,
+        "planStage": "hunt",
+        "planTarget": "terms_of_service",
+        "partySize": 3,
+        "trickKnown": false
+      }
+    },
+    {
+      "seed": 112724,
+      "day": 61,
+      "vid": "gen_osgcvjo",
+      "mid": "suburb",
+      "trickBefore": false,
+      "alliesN": 2,
+      "gate": {
+        "result": "null",
+        "reason": null,
+        "planStage": "hunt",
+        "planTarget": "terms_of_service",
+        "partySize": 3,
+        "trickKnown": false
+      }
+    },
+    {
+      "seed": 112725,
+      "day": 115,
+      "vid": "fatima_hassan",
+      "mid": "suburb",
+      "trickBefore": false,
+      "alliesN": 2,
+      "gate": {
+        "result": "null",
+        "reason": null,
+        "planStage": "hunt",
+        "planTarget": "strike",
+        "partySize": 3,
+        "trickKnown": false
+      }
+    },
+    {
+      "seed": 112728,
+      "day": 46,
+      "vid": "somchai_prasert",
+      "mid": "suburb",
+      "trickBefore": false,
+      "alliesN": 2,
+      "gate": {
+        "result": "null",
+        "reason": null,
+        "planStage": "hunt",
+        "planTarget": null,
+        "partySize": 3,
+        "trickKnown": false
+      }
+    },
+    {
+      "seed": 112728,
+      "day": 54,
+      "vid": "gen_turtxj4",
+      "mid": "congregation",
+      "trickBefore": false,
+      "alliesN": 2,
+      "gate": {
+        "result": "null",
+        "reason": null,
+        "planStage": "hunt",
+        "planTarget": null,
+        "partySize": 3,
+        "trickKnown": false
+      }
+    },
+    {
+      "seed": 112728,
+      "day": 57,
+      "vid": "gen_turtxj4",
+      "mid": "suburb",
+      "trickBefore": false,
+      "alliesN": 2,
+      "gate": {
+        "result": "null",
+        "reason": null,
+        "planStage": "hunt",
+        "planTarget": null,
+        "partySize": 3,
+        "trickKnown": false
+      }
+    },
+    {
+      "seed": 112728,
+      "day": 66,
+      "vid": "leo_martin",
+      "mid": "eulogy",
+      "trickBefore": false,
+      "alliesN": 2,
+      "gate": {
+        "result": "null",
+        "reason": null,
+        "planStage": "hunt",
+        "planTarget": null,
+        "partySize": 3,
+        "trickKnown": false
+      }
+    },
+    {
+      "seed": 112728,
+      "day": 100,
+      "vid": "somchai_prasert",
+      "mid": "audit",
+      "trickBefore": false,
+      "alliesN": 2,
+      "gate": {
+        "result": "null",
+        "reason": null,
+        "planStage": "hunt",
+        "planTarget": null,
+        "partySize": 3,
+        "trickKnown": false
+      }
+    },
+    {
+      "seed": 112728,
+      "day": 108,
+      "vid": "leo_martin",
+      "mid": "suburb",
+      "trickBefore": false,
+      "alliesN": 2,
+      "gate": {
+        "result": "null",
+        "reason": null,
+        "planStage": "hunt",
+        "planTarget": null,
+        "partySize": 3,
+        "trickKnown": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "killLine": 111,
+  "before": {
+    "fought": 6,
+    "kills": 2,
+    "lineCrossings": 1,
+    "meanDpr": 113.99,
+    "medianDpr": 92.84,
+    "killsPerExposure": 0.333,
+    "deathsPerRun": 104.88,
+    "deathsPer100d": 76.3,
+    "seeds": 8,
+    "instrumentErrors": 0
+  },
+  "after": {
+    "fought": 22,
+    "kills": 9,
+    "lineCrossings": 15,
+    "meanDpr": 309.88,
+    "medianDpr": 265.52,
+    "killsPerExposure": 0.409,
+    "deathsPerRun": 114.5,
+    "deathsPer100d": 83,
+    "seeds": 8,
+    "instrumentErrors": 0
+  },
+  "pairedSeeds": [
+    {
+      "seed": 112721,
+      "before": 99,
+      "after": 54.56
+    },
+    {
+      "seed": 112724,
+      "before": 51.86,
+      "after": 51.86
+    },
+    {
+      "seed": 112728,
+      "before": 133.26,
+      "after": 429.21
+    }
+  ],
+  "unpairedSeeds": [],
+  "pairedMeanDpr": {
+    "before": 94.71,
+    "after": 178.54
+  },
+  "ratio": 1.885,
+  "medianDpr": {
+    "before": 92.84,
+    "after": 265.52
+  },
+  "medianRatio": 2.86,
+  "D1": {
+    "threshold": "median after >= median before x 1.15",
+    "pass": true,
+    "ratio": 2.86
+  },
+  "K1": {
+    "threshold": "after kills >= 1 AND kills/fought after > kills/fought before",
+    "pass": true,
+    "kills": 9,
+    "beforeRate": 0.333,
+    "afterRate": 0.409
+  },
+  "G1": {
+    "threshold": "deaths/run after <= before + 15 AND deaths/100d after <= before + 8",
+    "pass": true,
+    "deathsPerRun": {
+      "before": 104.88,
+      "after": 114.5,
+      "delta": 9.62,
+      "pass": true
+    },
+    "deathsPer100d": {
+      "before": 76.3,
+      "after": 83,
+      "delta": 6.7,
+      "pass": true
+    }
+  },
+  "D2": {
+    "threshold": "after line-crossings >= 2",
+    "pass": true,
+    "kills": 9,
+    "lineCrossings": 15
+  },
+  "W0": {
+    "afterFought": 22,
+    "afterGearOff": 0,
+    "beforeGearOn": 0,
+    "afterAlliedNotStarted": 0,
+    "beforeAlliedNotStarted": 0,
+    "pass": true
+  },
+  "W1": {
+    "beforeFought": 6,
+    "afterFought": 22,
+    "pass": true
+  },
+  "verdict": "GO"
+}
