@@ -74,6 +74,23 @@
     ? globalThis.Scattering.Game
     : (typeof Game !== 'undefined' ? Game : null);
   if (!G) return;
+  // Processing has physical results even before the flesh is identified.
+  // Keep those results private; learning may reveal them, never recalculate
+  // the butcher's yield, fire outcome or actual portions.
+  const hasUnrevealedMeat = it => Number.isFinite(it?.unrevealedMeat?.kcalEach) && it.unrevealedMeat.kcalEach >= 0;
+  const meatCookInput = it => hasUnrevealedMeat(it) ? { ...it, kcalEach: it.unrevealedMeat.kcalEach } : it;
+  const hideMeatResult = (it, kcalEach, safe, prep) => {
+    it.unrevealedMeat = { kcalEach, safe, prep };
+    it.kcalEach = 0; it.edible = false; it.safe = false;
+    it.prep = '⚠️ Prepared, but still unknown flesh. Test it cautiously before trusting it.';
+  };
+  const meatOptions = (game, it, options) => {
+    const mid = String(it.plantId || '').replace(/^meat_/, '');
+    if (it.foodKind !== 'meat' || !game.monsterMeatGated(mid) || game.monsterFoodSafe(mid)) return options;
+    return options.filter(o => o.id !== 'raw').map(o => ({ ...o, detail: o.detail
+      .replace(/~?[\d,]+(?: kcal|\/portion)/g, 'yield unknown until tested')
+      .replace(/\bsafe\b/g, 'edibility still unknown') }));
+  };
   // Private meal identities bind the original living eater to this run.
   // No lookup here hydrates a person or consumes game randomness.
   const intakeFrames = new WeakMap();
@@ -713,6 +730,8 @@
       // Calories hidden until known-safe. The gross is remembered for when you learn.
       it.kcalEach = foodSafe ? per : 0;
       it.hiddenKcal = gross; // full gross remembered for cooking
+      if (!foodSafe) it.unrevealedMeat = { kcalEach: per, ...(it.safe === undefined ? {} : { safe: it.safe }),
+        prep: '⚠️ Risky: raw meat. Cook it, or preserve it. Spoils in ~2 days.' };
       if (!foodSafe) {
         it.prep = '⚠️ Unknown flesh. You have no idea if this is food or poison. Test it cautiously, or ask someone who knows.';
       }
@@ -934,6 +953,8 @@
         const it = inv[i];
         const wasCooked = it.foodState === 'cooked';
         const eff = solid ? 0.95 : 0.80;
+        const hidden = it.edible === false && hasUnrevealedMeat(it);
+        const kept = Math.round((hidden ? it.unrevealedMeat.kcalEach : it.kcalEach) * eff);
         it.kcalEach = Math.round(it.kcalEach * eff);
         it.foodState = 'preserved';
         it.diseaseRisk = null; it.safe = true;
@@ -953,6 +974,7 @@
         it.prep = solid ? 'Smoked. Keeps ~a month. The pantry\'s future.'
           : fuelDied ? 'Smoked (rough job). The fire died halfway — uneven, damp in spots. Keeps ~two weeks.'
           : 'Smoked (rough job). Keeps ~two weeks — a real preserver could do better.';
+        if (hidden) hideMeatResult(it, kept, true, it.prep);
         n++;
         // SELF-TRIAL TEACHES (2026-10-13, fleshout-a): the attempt teaches the
         // technique; the sting is one-time (canon: docs/PRESERVATION.md). The
@@ -1374,6 +1396,8 @@
         it.foodKind = 'meat'; it.foodState = 'cleaned'; it.edible = foodSafe;
         it.units = units2; it.unit = 'portion';
         it.kcalEach = foodSafe ? per : 0; it.hiddenKcal = gross;
+        if (!foodSafe) it.unrevealedMeat = { kcalEach: per, ...(it.safe === undefined ? {} : { safe: it.safe }),
+          prep: '⚠️ Risky: raw meat. Cook it, or preserve it.' };
         it.diseaseRisk = Object.assign({}, RISK.rawMeat);
         // TRICHINOSIS (disease rework 2026-10-09): bear and boar carry it.
         // HUNTER BREAK-IT 2026-10-09: this used `aid2` — declared LATER and
@@ -1462,10 +1486,10 @@
           const sIsMonster = this.monsterMeatGated(sMeatId);
           const sFoodSafe = !sIsMonster || this.monsterFoodSafe(sMeatId);
           const units = it.units || 1;
-          const sR2 = this.cookTransform(it, { knows: true, outcome: { key: 'perfect', mult: 1.0 } });
-          if (sFoodSafe && sR2) {
-            it.kcalEach = sR2.kcalEach;
-            it.hiddenKcal = null;
+          const sR2 = this.cookTransform(meatCookInput(it), { knows: true, outcome: { key: 'perfect', mult: 1.0 } });
+          if (sR2) {
+            it.kcalEach = sFoodSafe ? sR2.kcalEach : 0;
+            if (sFoodSafe) it.hiddenKcal = null;
           } else if (!sFoodSafe) {
             it.kcalEach = 0;
             it.hiddenKcal = it.hiddenKcal || ((it.kcalEach || 0) * units);
@@ -1478,6 +1502,7 @@
           it.name = it.name.replace(' (cleaned)', '') + ' (cooked)';
           it.prep = sFoodSafe ? 'Cooked through. Safe.'
             : '\u26A0\uFE0F Cooked, but still unknown flesh. Test it cautiously before trusting it.';
+          if (!sFoodSafe && sR2) hideMeatResult(it, sR2.kcalEach, true, 'Cooked through. Safe.');
         } else if (it.needsCooking && it.diseaseRisk) {
           // DIGESTIBILITY HONESTY (break-it food r4): the old branch just
           // cleared the risk and left kcalEach untouched — the specialist's
@@ -1502,7 +1527,9 @@
         // shrinks with skill (a master wastes nothing) but smoking must never
         // PRINT calories — 0.95+0.02*skill hit 1.01 at skill 3. Energy is
         // never created (PRESERVATION.md).
-        it.kcalEach = Math.round(it.kcalEach * Math.min(1.0, 0.95 + 0.02 * spec.skill));
+        const hidden = it.edible === false && hasUnrevealedMeat(it);
+        const kept = Math.round((hidden ? it.unrevealedMeat.kcalEach : it.kcalEach) * Math.min(1.0, 0.95 + 0.02 * spec.skill));
+        it.kcalEach = hidden ? 0 : kept;
         // TRICHINOSIS HONESTY (break-it disease r10): smoking can't resurrect
         // worms a proper cooking already killed.
         if (it.foodState === 'cooked' && !it.undercooked) delete it.parasiteRisk;
@@ -1510,6 +1537,7 @@
         it.spoilDay = day + 30 + 5 * spec.skill;
         it.name = it.name.replace(' (cleaned)', '').replace(' (cooked)', '') + ' (smoked)';
         it.prep = 'Smoked by knowing hands. Keeps well over a month.';
+        if (hidden) hideMeatResult(it, kept, true, it.prep);
         it.wellMade = true; // a specialist made this — it burns hotter as fuel
         this.say(`${spec.name}${this.specOccLabel(spec)} smokes it over the fire — quick work. This will keep for weeks.`);
       }
@@ -2940,6 +2968,7 @@
       if (num(a.spoilDay) !== num(b.spoilDay)) return false;
       if (num(a.kg) !== num(b.kg)) return false;
       if (num(a.hiddenKcal) !== num(b.hiddenKcal)) return false;
+      if (JSON.stringify(a.unrevealedMeat || null) !== JSON.stringify(b.unrevealedMeat || null)) return false;
       if (num(a.rawKcal) !== num(b.rawKcal)) return false;
       // safe/edible are only ever false when explicitly false.
       if ((a.safe === false) !== (b.safe === false)) return false;
@@ -2995,7 +3024,7 @@
         // villagers ate it risk-free. It also dropped hiddenKcal (broke the
         // cautious-test reveal math), rawKcal, and burnt. Same field contract
         // as takeFromPantry's takenStack.
-        poisonRisk: item.poisonRisk, hiddenKcal: item.hiddenKcal,
+        poisonRisk: item.poisonRisk, hiddenKcal: item.hiddenKcal, unrevealedMeat: item.unrevealedMeat,
         rawKcal: item.rawKcal, cookedKcal: item.cookedKcal, burnt: item.burnt,
         // TRICHINOSIS (break-it food 2026-10-10): parasiteRisk rides the same
         // contract — the pantry never washes worms (only a real cooking does).
@@ -3077,7 +3106,7 @@
           blocked: !this.nearFire() ? 'needs fire' : null,
         });
       }
-      return opts;
+      return meatOptions(this, it, opts);
     },
 
     // whoOptions(it, task): the delegation decision — stated upfront.
@@ -3154,7 +3183,7 @@
       } else if (task === 'shell') {
         opts.push({ id: 'you', label: 'Shell them', detail: '4 ticks · net 75% of gross · everyone knows how' });
       }
-      return opts;
+      return meatOptions(this, it, opts);
     },
 
     // migrateReserve: one-time fold of the old separate reserve pool into the
@@ -3475,10 +3504,10 @@
       const fireState = this.consumeCookFire(cookTime);
       let outcome = this.cookOutcome(knows);
       if (fireState === 'died') outcome = this.downgradeOutcome(outcome);
-      const r = cFoodSafe ? this.cookTransform(item, { knows, outcome }) : null;
-      if (cFoodSafe && r) {
-        item.kcalEach = r.kcalEach;
-        item.hiddenKcal = null;
+      const r = this.cookTransform(meatCookInput(item), { knows, outcome });
+      if (r) {
+        item.kcalEach = cFoodSafe ? r.kcalEach : 0;
+        if (cFoodSafe) item.hiddenKcal = null;
         if (r.outcome.key === 'burnt') item.burnt = true;
         // Undercooked: the normal parasites survive. Cooked through: dead.
         // (Monster weirdness is NOT cured by fire \u2014 that's an eat-time roll.)
@@ -3496,6 +3525,7 @@
         item.spoilDay = this.state.scholar.day + 5;
         item.name = item.name.replace(' (cleaned)', '').replace(' (cooked)', '') + ' (cooked)';
         item.prep = 'Cooked ' + this.cookOutcomePhrase(r.outcome, r.cls) + '.';
+        if (!cFoodSafe) hideMeatResult(item, r.kcalEach, true, item.prep);
       } else {
         item.hiddenKcal = item.hiddenKcal || Math.round(item.kcalEach * 2.5 * units);
         item.kcalEach = 0;

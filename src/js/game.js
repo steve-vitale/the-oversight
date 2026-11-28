@@ -9490,7 +9490,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             spoilDay: item.spoilDay ?? 9999, unit: item.unit,
             safe: item.safe !== false, kg: item.kg || 0.2, prep: item.prep,
             foodKind: item.foodKind, foodState: item.foodState, edible: item.edible,
-            hiddenKcal: item.hiddenKcal, diseaseRisk: item.diseaseRisk,
+            hiddenKcal: item.hiddenKcal, unrevealedMeat: item.unrevealedMeat, diseaseRisk: item.diseaseRisk,
             poisonRisk: item.poisonRisk, wellMade: item.wellMade, burnt: item.burnt,
             needsCooking: item.needsCooking, rawKcal: item.rawKcal, cookedKcal: item.cookedKcal,
             // TRICHINOSIS (break-it food 2026-10-10): the homecoming pool
@@ -9648,7 +9648,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           foodKind: item.foodKind, foodState: item.foodState, edible: item.edible,
           diseaseRisk: item.diseaseRisk, poisonRisk: item.poisonRisk,
           needsCooking: item.needsCooking, wellMade: item.wellMade,
-          hiddenKcal: item.hiddenKcal, rawKcal: item.rawKcal,
+          hiddenKcal: item.hiddenKcal, unrevealedMeat: item.unrevealedMeat, rawKcal: item.rawKcal,
           cookedKcal: item.cookedKcal, burnt: item.burnt, prep: item.prep,
           // TRICHINOSIS (break-it food 2026-10-10): exile amends don't wash
           // worms either — same field contract as takenStack.
@@ -17311,7 +17311,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // contaminated spoilDay clocks, and dropped diseaseRisk silently.
         const takenStack = { name: item.name, kcalEach: item.kcalEach, units: canTake, spoilDay: this.pantryTakeSpoilDay(item), safe: item.safe, kg: item.kg, unit: item.unit || 'item', rawKcal: item.rawKcal, cookedKcal: item.cookedKcal, needsCooking: item.needsCooking,
           // FOOD REALITY: keep processing state — the haul stays workable.
-          plantId: item.plantId, foodKind: item.foodKind, foodState: item.foodState, edible: item.edible, hiddenKcal: item.hiddenKcal, diseaseRisk: item.diseaseRisk, poisonRisk: item.poisonRisk, wellMade: item.wellMade, prep: item.prep,
+          plantId: item.plantId, foodKind: item.foodKind, foodState: item.foodState, edible: item.edible, hiddenKcal: item.hiddenKcal, unrevealedMeat: item.unrevealedMeat, diseaseRisk: item.diseaseRisk, poisonRisk: item.poisonRisk, wellMade: item.wellMade, prep: item.prep,
           // TRICHINOSIS (break-it food 2026-10-10): the take never washes worms.
           parasiteRisk: item.parasiteRisk, harvestShares: item.harvestShares, gardenShares: item.gardenShares };
         const existing = inv.find(i => this.stacksMatch(i, takenStack));
@@ -17521,7 +17521,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // taken-back "cleaned" portion forgot it was cleaned (uncookable,
       // untestable — a phantom downgrade).
       const takenStack = { name: item.name, kcalEach: item.kcalEach, units: 1, spoilDay: this.pantryTakeSpoilDay(item), safe: item.safe, kg: item.kg, unit: item.unit || 'item', rawKcal: item.rawKcal, cookedKcal: item.cookedKcal, needsCooking: item.needsCooking,
-        plantId: item.plantId, foodKind: item.foodKind, foodState: item.foodState, edible: item.edible, hiddenKcal: item.hiddenKcal, diseaseRisk: item.diseaseRisk, poisonRisk: item.poisonRisk, wellMade: item.wellMade, prep: item.prep,
+        plantId: item.plantId, foodKind: item.foodKind, foodState: item.foodState, edible: item.edible, hiddenKcal: item.hiddenKcal, unrevealedMeat: item.unrevealedMeat, diseaseRisk: item.diseaseRisk, poisonRisk: item.poisonRisk, wellMade: item.wellMade, prep: item.prep,
           // TRICHINOSIS (break-it food 2026-10-10): the take never washes worms.
           parasiteRisk: item.parasiteRisk, harvestShares: item.harvestShares, gardenShares: item.gardenShares };
       const existing = inv.find(i => this.stacksMatch(i, takenStack));
@@ -23949,7 +23949,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             spoilDay: item.spoilDay ?? 9999, unit: item.unit,
             safe: item.safe !== false, kg: item.kg || 0.2, prep: item.prep,
             foodKind: item.foodKind, foodState: item.foodState, edible: item.edible,
-            hiddenKcal: item.hiddenKcal, diseaseRisk: item.diseaseRisk,
+            hiddenKcal: item.hiddenKcal, unrevealedMeat: item.unrevealedMeat, diseaseRisk: item.diseaseRisk,
             poisonRisk: item.poisonRisk, wellMade: item.wellMade, burnt: item.burnt,
             needsCooking: item.needsCooking, rawKcal: item.rawKcal, cookedKcal: item.cookedKcal,
             parasiteRisk: item.parasiteRisk, harvestShares:item.harvestShares, gardenShares:item.gardenShares }, 500);
@@ -50959,6 +50959,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (!it || it.foodKind !== 'meat') continue;
           const id = (it.plantId || '').replace(/^meat_/, '');
           if (id === mid && !it.edible) {
+              const prepared = it.unrevealedMeat;
+              if (prepared && Number.isFinite(prepared.kcalEach) && prepared.kcalEach >= 0) {
+                // Knowledge reveals the real processing result. It cannot
+                // replace actual portions with an old guessed four, erase a
+                // specialist's work, or turn cooked flesh back into raw meat.
+                it.edible = true; it.kcalEach = prepared.kcalEach;
+                if (prepared.safe === undefined) delete it.safe; else it.safe = prepared.safe;
+                it.prep = prepared.prep;
+                delete it.unrevealedMeat;
+                continue;
+              }
             const gross = it.hiddenKcal || 0;
             // HONESTY (break-it 2026-10-09): the reveal must not depend on
             // test order. Cleaned meat already paid the butcher's cut — the

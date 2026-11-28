@@ -1,0 +1,106 @@
+{
+  "scope": "Prepared veterinarian and unknown Nevermore carcass; actual specialized clean, actual fire/cook with declared controlled perfect RNG, actual cautious test.",
+  "snapshots": [
+    {
+      "stage": "declared prepared unknown carcass",
+      "item": {
+        "plantId": "meat_nevermore",
+        "foodKind": "meat",
+        "foodState": "carcass",
+        "edible": false,
+        "units": 1,
+        "kcalEach": 0,
+        "hiddenKcal": 350,
+        "spoilDay": 12,
+        "name": "Nevermore (carcass)",
+        "kg": 0.5
+      }
+    },
+    {
+      "stage": "real specialist clean",
+      "item": {
+        "plantId": "meat_nevermore",
+        "foodKind": "meat",
+        "foodState": "cleaned",
+        "edible": false,
+        "units": 1,
+        "kcalEach": 0,
+        "hiddenKcal": 350,
+        "spoilDay": 4,
+        "name": "Nevermore (cleaned)",
+        "kg": 0.182,
+        "unit": "portion",
+        "unrevealedMeat": {
+          "kcalEach": 182,
+          "safe": false,
+          "prep": "⚠️ Risky: raw meat. Cook it, or preserve it. Spoils in ~2 days."
+        },
+        "diseaseRisk": {
+          "p": 0.35,
+          "dmg": 12,
+          "note": "raw meat"
+        },
+        "prep": "⚠️ Unknown flesh. You have no idea if this is food or poison. Test it cautiously, or ask someone who knows."
+      },
+      "options": [
+        {
+          "id": "cook",
+          "label": "Cook it",
+          "detail": "40 ticks · edibility still unknown · yield unknown until tested · keeps ~5d",
+          "blocked": null
+        },
+        {
+          "id": "smoke",
+          "label": "Smoke it (you're learning)",
+          "detail": "16 ticks · edibility still unknown · yield unknown until tested · keeps ~15d",
+          "blocked": null
+        }
+      ]
+    },
+    {
+      "stage": "real controlled perfect cook",
+      "item": {
+        "plantId": "meat_nevermore",
+        "foodKind": "meat",
+        "foodState": "cooked",
+        "edible": false,
+        "units": 1,
+        "kcalEach": 0,
+        "hiddenKcal": 350,
+        "spoilDay": 7,
+        "name": "Nevermore (cooked)",
+        "kg": 0.182,
+        "unit": "portion",
+        "unrevealedMeat": {
+          "kcalEach": 182,
+          "safe": true,
+          "prep": "Cooked perfect — Cooking helps. It does not make it safe. Nothing makes it safe.."
+        },
+        "diseaseRisk": null,
+        "prep": "⚠️ Prepared, but still unknown flesh. Test it cautiously before trusting it.",
+        "undercooked": false,
+        "safe": false
+      }
+    },
+    {
+      "stage": "real cautious test and reveal",
+      "item": {
+        "plantId": "meat_nevermore",
+        "foodKind": "meat",
+        "foodState": "cooked",
+        "edible": true,
+        "units": 1,
+        "kcalEach": 182,
+        "hiddenKcal": 350,
+        "spoilDay": 7,
+        "name": "Nevermore (cooked)",
+        "kg": 0.182,
+        "unit": "portion",
+        "diseaseRisk": null,
+        "prep": "Cooked perfect — Cooking helps. It does not make it safe. Nothing makes it safe..",
+        "undercooked": false,
+        "safe": true
+      }
+    }
+  ]
+}

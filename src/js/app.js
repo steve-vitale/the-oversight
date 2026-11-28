@@ -15136,7 +15136,7 @@
     try {
       const mid = String(it.plantId || '').replace(/^meat_/, '');
       if (it.foodKind === 'meat' && it.edible === false
-          && (it.foodState === 'cleaned' || it.foodState === 'cooked')
+          && (it.foodState === 'cleaned' || it.foodState === 'cooked' || it.foodState === 'preserved')
           && mid && Game.monsterMeatGated(mid) && !Game.monsterFoodSafe(mid)) {
         html += ` <button class="btn ghost sm" data-stash-meattest="${idx}" title="Taste it cautiously, the way the village tests unknown flesh: small taste, wait, learn if it is food or poison. Honest risk.">Test cautiously</button>`;
       }
@@ -15814,7 +15814,7 @@
     wireInlineX(slot);
     // obvious feedback: every action confirms, then the panel re-renders fresh.
     const rewire = (fn, ok) => (e) => {
-      const view = inlineView, result = packActionFeedback(() => fn(e), ok);
+      const view = inlineView, result = packActionFeedback(() => fn(e), ok, true);
       if (view && inlineView === view) {
         view.result = result; view.resultLog = (Game.log || []).slice(-1)[0];
         view.mapKey = inlineMapKey();

@@ -1,0 +1,20 @@
+AssertionError [ERR_ASSERTION]: same actual preparation differs only in knowledge: {"cook":"specialist"}
++ actual - expected
+... Skipped lines
+
+  {
+    diseaseRisk: {
+      dmg: 12,
+      note: 'raw meat',
+      p: 0.35
+...
+    parasiteRisk: null,
++   prep: '⚠️ Risky: raw meat. Cook it, or preserve it. Spoils in ~2 days.',
++   safe: false,
+-   prep: '⚠️ Risky: raw meat. Cook it, or preserve it.',
+-   safe: undefined,
+    undercooked: false,
+    units: 1
+  }
+
+    at C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\oversight-audit\scripts\godpath\test-unrevealed-meat-yield.js:53:10

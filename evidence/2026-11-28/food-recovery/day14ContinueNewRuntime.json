@@ -1,0 +1,8 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "### Result\n{\"body\":\"Haven\\n☀\\n☾\\n454\\nday 14 · dawn\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\nBillie\\nIngrid\\n⬛\\n⬛\\nQuinn\\n🛏️\\n🛏️\\n⬛\\n⬛\\nSomchai\\nCarolina\\nZoltan\\n⬛\\n⬛\\nHannah\\nNathan\\n⬛\\n⬛\\n🔥\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n🚪\\n🚪\\n⬛\\n⬛\\n⬛\\n⬛\\nDante\\nElla\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n↖\\n↑\\n↗\\n←\\n■\\n→\\n↙\\n↓\\n↘\\nTalk …\\nStep outside ↑\\nActions (5 more)…\\nA mother from Emberhold pressed a carved token into your hand: \\\"for the winter you fed us.\\\" You didn't know there was a winter you'd fed.\\n❤ 100\\n🍽 2398/2400 kcal\\n💧 100%\\n🎒 4.4/22kg\\n◈ 75%\\n🎒 Pack\\n🧬 You\\nPlace\\nMessages\\nMenu\",\"loaded\":14}\n### Ran Playwright code\n```js\nawait (async(page)=>{const p=page.context().pages().find(p=>p.url().includes('8775'));await p.reload();await p.getByRole('button',{name:'Continue',exact:true}).click();return {body:await p.locator('body').innerText(),loaded:await p.evaluate(()=>Scattering.Game.state.scholar.day)};})(page);\n```\n### Events\n- New console entries: .playwright-mcp\\console-2026-11-28T17-33-08-647Z.log#L25-L28"
+    }
+  ]
+}

@@ -1,0 +1,567 @@
+{
+  "scope": "Unmodified actual committed capsule0036; native trusted-touch Continue in a fresh browser context; same Chromium process.",
+  "ok": true,
+  "expected": {
+    "day": 14,
+    "ticks": 165,
+    "kcal": 2398,
+    "health": 100,
+    "hydration": 100,
+    "equipped": {
+      "acc1": {
+        "itemId": "dog_tags",
+        "units": 1,
+        "kcalEach": 0,
+        "kg": 0.03,
+        "name": "Dog Tags",
+        "flavor": "Hank Brown, your friend: was supposed to visit that spring.",
+        "owner": "gen_bstl208",
+        "bonded": true,
+        "bond": 37,
+        "bondOffered": [],
+        "enhancements": [],
+        "sentimental": true,
+        "chosen": true,
+        "ksLevelSeen": 2,
+        "accessory": true,
+        "flashbackPlayed": true,
+        "effectRevealed": true,
+        "ksDeedDay": 14,
+        "ksDeeds": 2
+      },
+      "acc2": {
+        "itemId": "knife_roll",
+        "units": 1,
+        "kcalEach": 0,
+        "kg": 0.8,
+        "name": "Knife roll",
+        "flavor": "His. Eight knives, every edge shaving-sharp — 'a dull knife is a tired cook.' He fed the whole block out of a kitchen the size of a closet.",
+        "owner": "gen_bstl208",
+        "bonded": true,
+        "bond": 38,
+        "bondOffered": [],
+        "enhancements": [],
+        "sentimental": true,
+        "chosen": true,
+        "ksLevelSeen": 2,
+        "accessory": true,
+        "ksDeedDay": 12,
+        "ksDeeds": 3,
+        "flashbackPlayed": true,
+        "effectRevealed": true
+      },
+      "melee": {
+        "itemId": "stone_knife",
+        "name": "Stone knife"
+      },
+      "torso": {
+        "itemId": "flannel_shirt",
+        "name": "Flannel Shirt",
+        "armorTier": "light",
+        "bonded": true,
+        "bond": 10,
+        "bondOffered": [
+          10
+        ],
+        "enhancements": [
+          "spare_plating"
+        ]
+      }
+    },
+    "food": [
+      {
+        "plantId": "meat_living_wire",
+        "foodKind": "meat",
+        "foodState": "cooked",
+        "edible": true,
+        "units": 3,
+        "kcalEach": 433,
+        "hiddenKcal": null,
+        "spoilDay": 19,
+        "name": "The Living Wire (cooked)",
+        "unit": "portion",
+        "kg": 0.43333333333333335,
+        "prep": "Cooked perfect — Cooking helps. It does not make it safe. Nothing makes it safe..",
+        "diseaseRisk": null,
+        "undercooked": false,
+        "safe": true
+      }
+    ],
+    "stage": {
+      "stages": {
+        "ladderVillage": {
+          "day": 3,
+          "title": "Haven's Name",
+          "headliners": [
+            "hl1"
+          ],
+          "cohort": [
+            "lockpick_raccoon",
+            "hummice",
+            "mirrormoth",
+            "belltoad"
+          ],
+          "choice": "downriver",
+          "answerDay": 3
+        },
+        "wake": {
+          "day": 8,
+          "title": "The First Broadcast",
+          "headliners": [
+            "hl2"
+          ],
+          "cohort": [
+            "nevermore",
+            "nightcourt",
+            "gallowdeer",
+            "white_noise_heron",
+            "glasswing",
+            "bulldozer"
+          ],
+          "choice": "watchfire",
+          "answerDay": 8
+        },
+        "arc2": {
+          "day": 9,
+          "title": "The Show",
+          "headliners": [
+            "hl3"
+          ],
+          "cohort": [
+            "mirrormoth",
+            "belltoad",
+            "lockpick_raccoon",
+            "hushwolf",
+            "speedbump_turtle",
+            "sunbasker",
+            "ducks_in_a_row"
+          ],
+          "choice": "keepgate",
+          "answerDay": 9
+        },
+        "wave2": {
+          "day": 14,
+          "title": "The Audience Notes",
+          "headliners": [
+            "hl4"
+          ],
+          "cohort": [
+            "voice_mimic_radio",
+            "mirror_stag",
+            "review_drone",
+            "bright_idea",
+            "memory_projector",
+            "warranty_caller",
+            "understudy",
+            "landlord",
+            "heckler",
+            "paparazzo",
+            "union_rep",
+            "moderator",
+            "statickite"
+          ],
+          "choice": "holdline",
+          "answerDay": 14
+        }
+      },
+      "headliners": [
+        {
+          "hlId": "hl1",
+          "stage": "ladderVillage",
+          "mid": "lockpick_raccoon",
+          "wave": 1,
+          "name": "a raccoon with too many fingers, working at something",
+          "spawnDay": 3,
+          "deadline": 13,
+          "status": "gone",
+          "tx": 7,
+          "ty": 3,
+          "mult": 1,
+          "endDay": 7
+        },
+        {
+          "hlId": "hl2",
+          "stage": "wake",
+          "mid": "nevermore",
+          "wave": 1,
+          "name": "Nevermore",
+          "spawnDay": 8,
+          "deadline": 18,
+          "status": "slain",
+          "tx": 4,
+          "ty": 6,
+          "mult": 1,
+          "endDay": 14,
+          "by": "gen_bstl208"
+        },
+        {
+          "hlId": "hl3",
+          "stage": "arc2",
+          "mid": "speedbump_turtle",
+          "wave": 1,
+          "name": "Speedbump",
+          "spawnDay": 9,
+          "deadline": 19,
+          "status": "active",
+          "tx": 2,
+          "ty": 4,
+          "mult": 1
+        },
+        {
+          "hlId": "hl4",
+          "stage": "wave2",
+          "mid": "bright_idea",
+          "wave": 2,
+          "name": "Inspiration",
+          "spawnDay": 14,
+          "deadline": 24,
+          "status": "active",
+          "tx": 3,
+          "ty": 1,
+          "mult": 1
+        }
+      ],
+      "effects": [
+        {
+          "kind": "roam",
+          "delta": -1,
+          "until": 15,
+          "stage": "wake"
+        },
+        {
+          "kind": "roam",
+          "delta": -1,
+          "until": 19,
+          "stage": "arc2"
+        },
+        {
+          "kind": "roam",
+          "delta": -1,
+          "until": 24,
+          "stage": "wave2"
+        }
+      ],
+      "kills": {
+        "mirrormoth": {
+          "day": 6,
+          "by": "gen_4oga154"
+        },
+        "living_wire": {
+          "day": 14,
+          "by": "ella_johnson"
+        },
+        "belltoad": {
+          "day": 11,
+          "by": "gen_bstl208"
+        },
+        "nevermore": {
+          "day": 13,
+          "by": "gen_bstl208"
+        }
+      },
+      "seq": 4,
+      "adopted": true,
+      "cohort": {
+        "stage": "wave2",
+        "ids": [
+          "voice_mimic_radio",
+          "mirror_stag",
+          "review_drone",
+          "bright_idea",
+          "memory_projector",
+          "warranty_caller",
+          "understudy",
+          "landlord",
+          "heckler",
+          "paparazzo",
+          "union_rep",
+          "moderator",
+          "statickite"
+        ],
+        "until": 28
+      }
+    }
+  },
+  "actual": {
+    "day": 14,
+    "ticks": 165,
+    "kcal": 2398,
+    "health": 100,
+    "hydration": 100,
+    "equipped": {
+      "acc1": {
+        "itemId": "dog_tags",
+        "units": 1,
+        "kcalEach": 0,
+        "kg": 0.03,
+        "name": "Dog Tags",
+        "flavor": "Hank Brown, your friend: was supposed to visit that spring.",
+        "owner": "gen_bstl208",
+        "bonded": true,
+        "bond": 37,
+        "bondOffered": [],
+        "enhancements": [],
+        "sentimental": true,
+        "chosen": true,
+        "ksLevelSeen": 2,
+        "accessory": true,
+        "flashbackPlayed": true,
+        "effectRevealed": true,
+        "ksDeedDay": 14,
+        "ksDeeds": 2
+      },
+      "acc2": {
+        "itemId": "knife_roll",
+        "units": 1,
+        "kcalEach": 0,
+        "kg": 0.8,
+        "name": "Knife roll",
+        "flavor": "His. Eight knives, every edge shaving-sharp — 'a dull knife is a tired cook.' He fed the whole block out of a kitchen the size of a closet.",
+        "owner": "gen_bstl208",
+        "bonded": true,
+        "bond": 38,
+        "bondOffered": [],
+        "enhancements": [],
+        "sentimental": true,
+        "chosen": true,
+        "ksLevelSeen": 2,
+        "accessory": true,
+        "ksDeedDay": 12,
+        "ksDeeds": 3,
+        "flashbackPlayed": true,
+        "effectRevealed": true
+      },
+      "melee": {
+        "itemId": "stone_knife",
+        "name": "Stone knife"
+      },
+      "torso": {
+        "itemId": "flannel_shirt",
+        "name": "Flannel Shirt",
+        "armorTier": "light",
+        "bonded": true,
+        "bond": 10,
+        "bondOffered": [
+          10
+        ],
+        "enhancements": [
+          "spare_plating"
+        ]
+      }
+    },
+    "food": [
+      {
+        "plantId": "meat_living_wire",
+        "foodKind": "meat",
+        "foodState": "cooked",
+        "edible": true,
+        "units": 3,
+        "kcalEach": 433,
+        "hiddenKcal": null,
+        "spoilDay": 19,
+        "name": "The Living Wire (cooked)",
+        "unit": "portion",
+        "kg": 0.43333333333333335,
+        "prep": "Cooked perfect — Cooking helps. It does not make it safe. Nothing makes it safe..",
+        "diseaseRisk": null,
+        "undercooked": false,
+        "safe": true
+      }
+    ],
+    "stage": {
+      "stages": {
+        "ladderVillage": {
+          "day": 3,
+          "title": "Haven's Name",
+          "headliners": [
+            "hl1"
+          ],
+          "cohort": [
+            "lockpick_raccoon",
+            "hummice",
+            "mirrormoth",
+            "belltoad"
+          ],
+          "choice": "downriver",
+          "answerDay": 3
+        },
+        "wake": {
+          "day": 8,
+          "title": "The First Broadcast",
+          "headliners": [
+            "hl2"
+          ],
+          "cohort": [
+            "nevermore",
+            "nightcourt",
+            "gallowdeer",
+            "white_noise_heron",
+            "glasswing",
+            "bulldozer"
+          ],
+          "choice": "watchfire",
+          "answerDay": 8
+        },
+        "arc2": {
+          "day": 9,
+          "title": "The Show",
+          "headliners": [
+            "hl3"
+          ],
+          "cohort": [
+            "mirrormoth",
+            "belltoad",
+            "lockpick_raccoon",
+            "hushwolf",
+            "speedbump_turtle",
+            "sunbasker",
+            "ducks_in_a_row"
+          ],
+          "choice": "keepgate",
+          "answerDay": 9
+        },
+        "wave2": {
+          "day": 14,
+          "title": "The Audience Notes",
+          "headliners": [
+            "hl4"
+          ],
+          "cohort": [
+            "voice_mimic_radio",
+            "mirror_stag",
+            "review_drone",
+            "bright_idea",
+            "memory_projector",
+            "warranty_caller",
+            "understudy",
+            "landlord",
+            "heckler",
+            "paparazzo",
+            "union_rep",
+            "moderator",
+            "statickite"
+          ],
+          "choice": "holdline",
+          "answerDay": 14
+        }
+      },
+      "headliners": [
+        {
+          "hlId": "hl1",
+          "stage": "ladderVillage",
+          "mid": "lockpick_raccoon",
+          "wave": 1,
+          "name": "a raccoon with too many fingers, working at something",
+          "spawnDay": 3,
+          "deadline": 13,
+          "status": "gone",
+          "tx": 7,
+          "ty": 3,
+          "mult": 1,
+          "endDay": 7
+        },
+        {
+          "hlId": "hl2",
+          "stage": "wake",
+          "mid": "nevermore",
+          "wave": 1,
+          "name": "Nevermore",
+          "spawnDay": 8,
+          "deadline": 18,
+          "status": "slain",
+          "tx": 4,
+          "ty": 6,
+          "mult": 1,
+          "endDay": 14,
+          "by": "gen_bstl208"
+        },
+        {
+          "hlId": "hl3",
+          "stage": "arc2",
+          "mid": "speedbump_turtle",
+          "wave": 1,
+          "name": "Speedbump",
+          "spawnDay": 9,
+          "deadline": 19,
+          "status": "active",
+          "tx": 2,
+          "ty": 4,
+          "mult": 1
+        },
+        {
+          "hlId": "hl4",
+          "stage": "wave2",
+          "mid": "bright_idea",
+          "wave": 2,
+          "name": "Inspiration",
+          "spawnDay": 14,
+          "deadline": 24,
+          "status": "active",
+          "tx": 3,
+          "ty": 1,
+          "mult": 1
+        }
+      ],
+      "effects": [
+        {
+          "kind": "roam",
+          "delta": -1,
+          "until": 15,
+          "stage": "wake"
+        },
+        {
+          "kind": "roam",
+          "delta": -1,
+          "until": 19,
+          "stage": "arc2"
+        },
+        {
+          "kind": "roam",
+          "delta": -1,
+          "until": 24,
+          "stage": "wave2"
+        }
+      ],
+      "kills": {
+        "mirrormoth": {
+          "day": 6,
+          "by": "gen_4oga154"
+        },
+        "living_wire": {
+          "day": 14,
+          "by": "ella_johnson"
+        },
+        "belltoad": {
+          "day": 11,
+          "by": "gen_bstl208"
+        },
+        "nevermore": {
+          "day": 13,
+          "by": "gen_bstl208"
+        }
+      },
+      "seq": 4,
+      "adopted": true,
+      "cohort": {
+        "stage": "wave2",
+        "ids": [
+          "voice_mimic_radio",
+          "mirror_stag",
+          "review_drone",
+          "bright_idea",
+          "memory_projector",
+          "warranty_caller",
+          "understudy",
+          "landlord",
+          "heckler",
+          "paparazzo",
+          "union_rep",
+          "moderator",
+          "statickite"
+        ],
+        "until": 28
+      }
+    }
+  },
+  "body": "Haven\n☀\n☾\n347\nday 14 · midday\n⬛\n⬛\n⬛\n⬛\n⬛\n⬛\n⬛\n⬛\n⬛\n⬛\nSofia\n⬛\n⬛\nSomchai\n🛏️\n🛏️\n⬛\n⬛\nHannah\nBillie\nIngrid\n⬛\n⬛\n⬛\n⬛\n🔥\nDesmond\n⬛\n⬛\n⬛\n⬛\n⬛\nDante\n🚪\nQuinn\n⬛\n⬛\n⬛\n⬛\n⬛\n⬛\n⬛\n⬛\n⬛\n⬛\n⬛\n⬛\n⬛\n⬛\n↖\n↑\n↗\n←\n■\n→\n↙\n↓\n↘\nTalk …\nWarm hands ↖\nStep outside ⊙\nActions (5 more)…\nYou pack 3× The Living Wire (cooked) from the counter. (2 ticks)\n❤ 100\n🍽 2398/2400 kcal\n💧 100%\n🎒 6.1/22kg\n◈ 75%\n🎒 Pack\n🧬 You\nPlace\nMessages\nMenu"
+}

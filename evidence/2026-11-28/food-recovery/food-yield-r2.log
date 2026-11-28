@@ -1,0 +1,18 @@
+AssertionError [ERR_ASSERTION]: repeated knowledge must not reprocess food
++ actual - expected
+... Skipped lines
+
+  {
+    diseaseRisk: {
+      dmg: 12,
+      note: 'raw meat',
+      p: 0.35
+...
+    prep: '⚠️ Risky: raw meat. Cook it, or preserve it.',
++   safe: undefined,
+    spoilDay: 4,
+    unit: 'portion',
+    units: 1
+  }
+
+    at C:\Users\Steve\Documents\Codex\2026-11-27\get-a-state-of-the-union\oversight-audit\scripts\godpath\test-unrevealed-meat-yield.js:59:84
