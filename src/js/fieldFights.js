@@ -501,6 +501,11 @@
         // its accumulators. vHpHypoLeft/allyHpHypoLeft are set at the
         // close (record-only).
         vTakenP4: 0, allyTakenP4: 0, ally2TakenP4: 0, ally3TakenP4: 0, vHpHypoLeft: null, allyHpHypoLeft: null, ally2HpHypoLeft: null, ally3HpHypoLeft: null,
+        // REALARMOR (sim-realarmor-b): parallel incoming totals mitigated
+        // with each target's ACTUAL armor protection (same pre-armor
+        // total and exclusions as the P4 totals above). Recorded always;
+        // read by the morale race only when REALARMOR=1 (see below).
+        vTakenReal: 0, allyTakenReal: 0, ally2TakenReal: 0, ally3TakenReal: 0, realArmor: null,
         // TWOBLOW (sim-twoblow-a, 2026-10-31): the committed-finish
         // window's audit fields. committedFinish/ committedRounds are
         // set at the in-round break check; twoblowLastTwo/twoblowSum
@@ -627,6 +632,17 @@
       // and no strike line below fires — byte-identical by construction.
       var tierStrikeOn = false, gearTier = 1, gearTierMult = 1;
       try { tierStrikeOn = (typeof process !== 'undefined' && process.env && process.env.TIERSTRIKE === '1'); } catch (e) { tierStrikeOn = false; }
+      // REALARMOR (sim-realarmor-b): the hopeless/winning morale race
+      // judges incoming damage as if armor were protection 4 (the P4
+      // parallel totals). With REALARMOR=1 the race instead reads the
+      // parallel totals mitigated with each fighter's ACTUAL armor
+      // protection — a party in hide armor stops deciding to run as
+      // if it wore a flannel shirt. Env-gated, OFF by default: in the
+      // browser `process` is undefined, so the flag is never on there;
+      // with it unset the race reads the P4 totals exactly as before
+      // and no new RNG is drawn (off-mode byte-identical decisions).
+      var realArmorOn = false;
+      try { realArmorOn = (typeof process !== 'undefined' && process.env && process.env.REALARMOR === '1'); } catch (e) { realArmorOn = false; }
       try { bravery = (((this.agencyOf(vid) || {}).xp || {})[vid] || {}).bravery || 0; } catch (e) {}
       // CONTESTS (Steve 2026-10-08): the crowd's roar steadies the arm —
       // watcher's cheer arrives as real bravery, not win-odds.
@@ -692,6 +708,7 @@
       var GPf = (_g.Scattering || {}).Godpath || null, gpF = null;
       try { if (GPf && GPf.fieldBegin) gpF = GPf.fieldBegin(this, vid, vAbs); } catch (e) { console.warn('[godpath] fieldBegin', e); }
       if (gpF && gpF.armorAdd) varmor += gpF.armorAdd; // chitin_skin's armor.flat, held
+      rec.realArmor = { on: !!realArmorOn, leadArmor: varmor }; // REALARMOR audit (sim-realarmor-b)
       var gpC = function (extra) {
         var c = { round: rec.rounds, vHp: vHp, vHpMax: vHpMax, allyIn: allyIn, allyHp: allyHp, allyMax: allyMax, RR: RR, lroll: lroll, vName: vName, mName: mName, log: rec.log, members: members };
         for (var k in (extra || {})) c[k] = extra[k];
@@ -1545,7 +1562,7 @@
         helpCalled = true; allyIn = true;
         allyVid = allyVids.shift(); allies--;
         var _ab0 = allyBody(allyVid); allyHp = _ab0.entry; allyMax = _ab0.max; allyEntryHp = _ab0.entry;
-        rec.allyTakenP4 = 0; // FIGHTBLEND-B: a new ally starts a new P4 total.
+        rec.allyTakenP4 = 0; rec.allyTakenReal = 0; // FIGHTBLEND-B/REALARMOR: a new ally starts new parallel totals.
         var _g0 = allyGear(allyVid);
         if (_g0) { allyWb = _g0.wb; allyArmor = _g0.armor; allyStrikeMult = _g0.strikeMult; allyTierMult = _g0.tierMult || 1; }
         // FIGHTALLY2: with the second slot on, the second ally at the
@@ -1556,7 +1573,7 @@
           ally2Called = true; ally2In = true;
           ally2Vid = allyVids.shift(); allies--;
           var _ab0b = allyBody(ally2Vid); ally2Hp = _ab0b.entry; ally2Max = _ab0b.max; ally2EntryHp = _ab0b.entry;
-          rec.ally2TakenP4 = 0;
+          rec.ally2TakenP4 = 0; rec.ally2TakenReal = 0;
           var _g0b = allyGear(ally2Vid);
           if (_g0b) { ally2Wb = _g0b.wb; ally2Armor = _g0b.armor; ally2StrikeMult = _g0b.strikeMult; ally2TierMult = _g0b.tierMult || 1; }
           try {
@@ -1575,7 +1592,7 @@
           ally3Called = true; ally3In = true;
           ally3Vid = allyVids.shift(); allies--;
           var _ab0c = allyBody(ally3Vid); ally3Hp = _ab0c.entry; ally3Max = _ab0c.max; ally3EntryHp = _ab0c.entry;
-          rec.ally3TakenP4 = 0;
+          rec.ally3TakenP4 = 0; rec.ally3TakenReal = 0;
           var _g0c = allyGear(ally3Vid);
           if (_g0c) { ally3Wb = _g0c.wb; ally3Armor = _g0c.armor; ally3StrikeMult = _g0c.strikeMult; ally3TierMult = _g0c.tierMult || 1; }
           try {
@@ -2054,6 +2071,20 @@
                 var _p4r = this.armorReduction(4, _p4Pierce);
                 _p4Total = total - Math.min(total - 1, Math.round(total * _p4r));
               }
+              // REALARMOR (sim-realarmor-b): the same parallel total
+              // mitigated with the TARGET's actual armor protection
+              // (lead varmor / ally _hArmor — the values the live
+              // absorption below uses), same pierce hook and same
+              // exclusions as the P4 total. No RNG draw. Accumulated
+              // beside the P4 totals; the morale race reads it only
+              // when REALARMOR=1.
+              var _realTotal = 0;
+              if (total > 0) {
+                var _realPierce = 0;
+                try { _realPierce = (mdef && mdef.pierce) || 0; } catch (e) {}
+                var _realR = this.armorReduction(hittingAlly ? _hArmor : varmor, _realPierce);
+                _realTotal = total - Math.min(total - 1, Math.round(total * _realR));
+              }
               if (!hittingAlly && varmor > 0 && total > 0) {
                 // ARMOR (Steve 2026-10-09; retuned sim-survivaltime-b
                 // 2026-11-06): diminishing-returns curve, mirroring the
@@ -2137,6 +2168,12 @@
                 if (_hIdx === 3) rec.ally3TakenP4 += (_p4Total - _p4Leech);
                 else if (_hIdx === 2) rec.ally2TakenP4 += (_p4Total - _p4Leech);
                 else rec.allyTakenP4 += (_p4Total - _p4Leech);
+                // REALARMOR: same split at the real-armor rate.
+                var _realLeech = (vHasAb('leech') && total > 0) ? Math.floor(_realTotal / 2) : 0;
+                rec.vTakenReal += _realLeech;
+                if (_hIdx === 3) rec.ally3TakenReal += (_realTotal - _realLeech);
+                else if (_hIdx === 2) rec.ally2TakenReal += (_realTotal - _realLeech);
+                else rec.allyTakenReal += (_realTotal - _realLeech);
                 // GOD-PATH HOLD (fieldAllyDown) is singular by design —
                 // it only ever knew the one ally. The second slot
                 // bypasses it (documented in the prereg).
@@ -2189,6 +2226,7 @@
                 vHp -= total; rec.vTaken += total; abRoundTaken += total;
                 // FIGHTBLEND-B: the P4 parallel total lands on the leader.
                 rec.vTakenP4 += _p4Total;
+                rec.vTakenReal += _realTotal; // REALARMOR parallel total
                 vBeamTaken += Math.max(0, Math.min(total, Math.round(total * beamShare)));
                 if (_wardVia && _wardAllyVid && total > 0 && mdef.id && !wardCarries.some(x => x.ally === _wardAllyVid))
                   wardCarries.push({ ally: _wardAllyVid, via: _wardVia, wound: total, day: day });
@@ -2867,7 +2905,15 @@
           var mlead = null;
           for (var lj = 0; lj < members.length; lj++) { if (members[lj].hp > 0) { mlead = members[lj]; break; } }
           if (mlead) {
-            var vDpr = rec.mDealt / round, mDpr = rec.vTakenP4 / round;
+            // REALARMOR (sim-realarmor-b): with the lever on, the race
+            // reads the real-armor parallel totals; off, the P4 totals
+            // exactly as before. Everything below (hypo HP, party pool,
+            // 0.85 hopeless / 1.1 winning margins) is unchanged.
+            var _raceV = realArmorOn ? rec.vTakenReal : rec.vTakenP4;
+            var _raceA1 = realArmorOn ? rec.allyTakenReal : rec.allyTakenP4;
+            var _raceA2 = realArmorOn ? rec.ally2TakenReal : rec.ally2TakenP4;
+            var _raceA3 = realArmorOn ? rec.ally3TakenReal : rec.ally3TakenP4;
+            var vDpr = rec.mDealt / round, mDpr = _raceV / round;
             var rtk = mlead.hp / Math.max(1, vDpr);  // rounds to drop the lead
             // FIGHTBLEND-B (sim-fightblend-b, 2026-11-08): the morale read
             // runs on the HYPOTHETICAL trajectory — the HP the fighter
@@ -2876,7 +2922,7 @@
             // The live HP still carries the worn protection; only the
             // judgment imagines protection 4. The party variant uses the
             // hypothetical ally HP the same way.
-            var vHpHypo = vHpStart - rec.vTakenP4;
+            var vHpHypo = vHpStart - _raceV;
             // HYPOFLOOR (sim-hypofloor-b): a fighter cannot be "more
             // than dead" in the imagined fight — floor each
             // hypothetical HP at 0 so one deeply-negative term stops
@@ -2894,20 +2940,20 @@
             // live ally's hypothetical HP, against the party's total
             // incoming rate. With only the first ally live this is
             // algebraically the old formula.
-            var _partyHpHypo = vHpHypo, _partyTakenP4 = rec.vTakenP4;
+            var _partyHpHypo = vHpHypo, _partyTakenP4 = _raceV;
             if (allyIn && allyHp > 0 && allyEntryHp > 0) {
-              _partyHpHypo += hypoFloorQuad ? Math.max(0, allyEntryHp - rec.allyTakenP4) : (allyEntryHp - rec.allyTakenP4);
-              _partyTakenP4 += rec.allyTakenP4;
+              _partyHpHypo += hypoFloorQuad ? Math.max(0, allyEntryHp - _raceA1) : (allyEntryHp - _raceA1);
+              _partyTakenP4 += _raceA1;
             }
             if (ally2On && ally2In && ally2Hp > 0 && ally2EntryHp > 0) {
-              _partyHpHypo += hypoFloorQuad ? Math.max(0, ally2EntryHp - rec.ally2TakenP4) : (ally2EntryHp - rec.ally2TakenP4);
-              _partyTakenP4 += rec.ally2TakenP4;
+              _partyHpHypo += hypoFloorQuad ? Math.max(0, ally2EntryHp - _raceA2) : (ally2EntryHp - _raceA2);
+              _partyTakenP4 += _raceA2;
             }
             if (ally3On && ally3In && ally3Hp > 0 && ally3EntryHp > 0) {
-              _partyHpHypo += hypoFloorQuad ? Math.max(0, ally3EntryHp - rec.ally3TakenP4) : (ally3EntryHp - rec.ally3TakenP4);
-              _partyTakenP4 += rec.ally3TakenP4;
+              _partyHpHypo += hypoFloorQuad ? Math.max(0, ally3EntryHp - _raceA3) : (ally3EntryHp - _raceA3);
+              _partyTakenP4 += _raceA3;
             }
-            if (_partyTakenP4 !== rec.vTakenP4) {
+            if (_partyTakenP4 !== _raceV) {
               rtd = _partyHpHypo / Math.max(1, _partyTakenP4 / round);
             }
             hopeless = rtd < rtk * 0.85;              // losing before the lead falls — slow bleeds count (loosened 2026-10-13, was 0.6)
@@ -3075,7 +3121,7 @@
           helpCalled = true; allyIn = true;
           allyVid = allyVids.shift(); allies--;
           var _ab1 = allyBody(allyVid); allyHp = _ab1.entry; allyMax = _ab1.max; allyEntryHp = _ab1.entry;
-          rec.allyTakenP4 = 0; // FIGHTBLEND-B: a new ally starts a new P4 total.
+          rec.allyTakenP4 = 0; rec.allyTakenReal = 0; // FIGHTBLEND-B/REALARMOR: a new ally starts new parallel totals.
           var _g1 = allyGear(allyVid);
           if (_g1) { allyWb = _g1.wb; allyArmor = _g1.armor; allyStrikeMult = _g1.strikeMult; allyTierMult = _g1.tierMult || 1; }
           // AID (comms 2026-10-10): foreign allies carry their own names.
@@ -3118,7 +3164,7 @@
           ally2Called = true; ally2In = true;
           ally2Vid = allyVids.shift(); allies--;
           var _ab2 = allyBody(ally2Vid); ally2Hp = _ab2.entry; ally2Max = _ab2.max; ally2EntryHp = _ab2.entry;
-          rec.ally2TakenP4 = 0; // FIGHTBLEND-B: a new ally starts a new P4 total.
+          rec.ally2TakenP4 = 0; rec.ally2TakenReal = 0;
           var _g2 = allyGear(ally2Vid);
           if (_g2) { ally2Wb = _g2.wb; ally2Armor = _g2.armor; ally2StrikeMult = _g2.strikeMult; ally2TierMult = _g2.tierMult || 1; }
           try {
@@ -3141,7 +3187,7 @@
           ally3Called = true; ally3In = true;
           ally3Vid = allyVids.shift(); allies--;
           var _ab3 = allyBody(ally3Vid); ally3Hp = _ab3.entry; ally3Max = _ab3.max; ally3EntryHp = _ab3.entry;
-          rec.ally3TakenP4 = 0; // FIGHTBLEND-B: a new ally starts a new P4 total.
+          rec.ally3TakenP4 = 0; rec.ally3TakenReal = 0;
           var _g3 = allyGear(ally3Vid);
           if (_g3) { ally3Wb = _g3.wb; ally3Armor = _g3.armor; ally3StrikeMult = _g3.strikeMult; ally3TierMult = _g3.tierMult || 1; }
           try {
