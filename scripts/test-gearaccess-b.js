@@ -89,4 +89,58 @@ eq(driver.gearIsTierWeapon({ weapon: { bonus: 95 }, lootTier: 4 }), true, 'lootT
 eq(driver.gearIsTierWeapon({ weapon: { bonus: 15 } }), false, 'ordinary weapon excluded');
 eq(driver.gearIsTierWeapon({ armor: { protection: 30 }, lootTier: 4 }), false, 'armor not weapon');
 
-console.log('test-gearaccess-b: ' + n + ' checks PASS');
+// ---- Lever staged proof (encounter gear, geared scholar WITH party) ----
+// Scholar equipped phase_blade (melee) + crude_bow (ranged); pack spares:
+// searcaster (best ranged upgrade — kept), hardlight_knife + starfall_bow
+// (true spares — deposited + distributed). Party villagers in average
+// encounter kit (hide/leather + ordinary weapons). GEARACCESS off: spares
+// stay in scholar pack. On: spares move to armory and out to villagers
+// same gear pass; scholar keeps equipped + best upgrade.
+(async function () {
+  const { loadGame, setupGame, quietLog } = require('./sim-harness');
+  const { Game, loadFails } = await loadGame({ seed: 7, mode: 'gearaccess-b-unit' });
+  if (loadFails && loadFails.length) { console.log('FAIL module load: ' + loadFails.join('; ')); process.exitCode = 1; return; }
+  await quietLog(async () => { await setupGame(Game); });
+  const roster = (Game.state.village.roster || []).filter(id => id !== Game.villagerId);
+  assert(roster.length >= 2, 'need party villagers'); n++;
+  const party = roster.slice(0, 2).map(id => Game.getPerson(id));
+  function stage() {
+    const sch = Game.state.scholar;
+    sch.equipped = { melee: { itemId: 'phase_blade', name: 'Phase blade' },
+      ranged: { itemId: 'crude_bow', name: 'Crude bow' } };
+    sch.inventory = [{ itemId: 'searcaster', name: 'Searcaster', units: 1 },
+      { itemId: 'hardlight_knife', name: 'Hardlight knife', units: 1 },
+      { itemId: 'starfall_bow', name: 'Starfall bow', units: 1 }];
+    party[0].items = [{ itemId: 'hatchet', units: 1 }, { itemId: 'hide_armor', units: 1 }];
+    party[0].equipped = { melee: { itemId: 'hatchet' }, torso: { itemId: 'hide_armor' } };
+    party[0].stashed = [];
+    party[1].items = [{ itemId: 'stone_knife', units: 1 }, { itemId: 'leather_jacket', units: 1 }];
+    party[1].equipped = { melee: { itemId: 'stone_knife' }, torso: { itemId: 'leather_jacket' } };
+    party[1].stashed = [];
+    const st = Game.stashState(); st.weapons = [];
+    Game.state.village.gearAccessFires = 0;
+  }
+  const packIds = () => Game.state.scholar.inventory.map(i => i.itemId || i.id);
+  const heldIds = p => (p.items || []).map(i => (typeof i === 'string' ? i : i.itemId || i.id));
+  // Off-mode identity: nothing moves.
+  delete process.env.GEARACCESS;
+  stage();
+  await quietLog(async () => { Game.villagerGearDay(); });
+  deep(packIds().sort(), ['hardlight_knife', 'searcaster', 'starfall_bow'], 'off: scholar spares stay in pack');
+  eq(Game.state.village.gearAccessFires, 0, 'off: lever never fires');
+  // On-mode: spares deposit + distribute; scholar keeps kit + upgrade.
+  process.env.GEARACCESS = '1';
+  stage();
+  await quietLog(async () => { Game.villagerGearDay(); });
+  delete process.env.GEARACCESS;
+  deep(packIds(), ['searcaster'], 'on: scholar keeps best ranged upgrade, spares deposited');
+  eq(Game.state.scholar.equipped.melee.itemId, 'phase_blade', 'on: scholar equipped melee untouched');
+  eq(Game.state.village.gearAccessFires, 2, 'on: two spare deposits fired');
+  const partyHeld = roster.flatMap(id => heldIds(Game.getPerson(id) || {}));
+  assert(partyHeld.includes('hardlight_knife') && partyHeld.includes('starfall_bow'),
+    'on: deposited spares reached party villagers same pass: ' + partyHeld.join(',')); n++;
+  const partyEq = roster.map(id => Object.values((Game.getPerson(id) || {}).equipped || {}).map(e => e && e.itemId));
+  assert(JSON.stringify(partyEq).includes('hardlight_knife') || JSON.stringify(partyEq).includes('starfall_bow'),
+    'on: a party villager equips a deposited tier weapon: ' + JSON.stringify(partyEq)); n++;
+  console.log('test-gearaccess-b: ' + n + ' checks PASS');
+})().catch(e => { console.error(e.stack); process.exitCode = 1; });

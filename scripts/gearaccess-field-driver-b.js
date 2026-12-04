@@ -2091,6 +2091,7 @@ async function oneRun(seed) {
     dawnbidScores: dawnbidScores, dawnbidDeparts: dawnbidDeparts, dawnbidCensus: dawnbidCensus,
     dawnbidStarts: dawnbidStarts, launchdefSkips: launchdefSkips,
     companionPool: companionPool,
+    gearaccessFires: (st.village && st.village.gearAccessFires) || 0,
     gearGrants: gearGrants, gearTakes: gearTakes, gearFightEntry: gearFightEntry,
     gearDaily: gearDaily, gearEnd: (function () { try { return gearHolderSnapshot(Game); } catch (e) { return null; } })(),
     wave4Ids: loadWave4Ids(),

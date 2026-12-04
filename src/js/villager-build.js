@@ -910,6 +910,66 @@
           people.push({ vid: rid, p });
         }
         const slotVal = (p, slot) => { const e = (p.equipped || {})[slot]; return e ? this._gearValue(defOf(e.itemId)) : 0; };
+        // GEARACCESS (sim-gearaccess-b, census 2026-12-04): the scholar
+        // is excluded from this daily gear pass, so tier>1 weapons that
+        // land with the scholar (contest/broadcast/trade prizes, corpse
+        // takes) pile up spare in the scholar pack — census: 69 of 123
+        // tier>1 weapon grants went to the scholar, B-SCHOLAR-SPARE met
+        // on 10/16 seeds, armory empty on every seed — while expedition
+        // parties (villagers, never the scholar) fight tier-1. With
+        // GEARACCESS=1 the scholar, at haven, deposits SPARE tier>1
+        // weapons to the communal armory (deposit is consent, Steve
+        // 2026-10-09; same entry/ledger shape as donateWeapon without
+        // its tick cost, inside the daily pass), and step 3 below
+        // distributes them biggest-gain first the same day. The
+        // scholar keeps their equipped weapons plus the best pack
+        // upgrade per weapon slot; bonded/keepsake pieces never move.
+        // Env-gated OFF by default (browser has no process.env); off =
+        // no writes, no RNG, byte-identical old behavior.
+        try {
+          let _gaOn = false;
+          try { _gaOn = (typeof process !== 'undefined' && process.env && process.env.GEARACCESS === '1'); } catch (e2) {}
+          if (_gaOn && (!this.playerAtHaven || this.playerAtHaven())) {
+            const sch = this.state.scholar || {};
+            const inv = sch.inventory || [];
+            const tierOf = (d) => (d && (d.tier || d.lootTier || 1)) || 1;
+            const isTierWeapon = (d) => !!(d && d.weapon && tierOf(d) > 1);
+            // Keep the scholar's own best pack upgrade per slot.
+            const keep = new Set();
+            for (const wslot of ['melee', 'ranged']) {
+              const worn = (sch.equipped || {})[wslot];
+              const wornVal = worn ? this._gearValue(defOf(worn.itemId)) : 0;
+              let bestIdx = -1, bestVal = wornVal;
+              inv.forEach((it, idx) => {
+                const d = defOf(idOf(it));
+                if (!isTierWeapon(d) || eq.slotForItem(d) !== wslot) return;
+                const val = this._gearValue(d);
+                if (val > bestVal) { bestVal = val; bestIdx = idx; }
+              });
+              if (bestIdx >= 0) keep.add(bestIdx);
+            }
+            let pile = null;
+            try { const st = this.stashState ? this.stashState() : null; pile = st && st.weapons; } catch (e2) {}
+            if (pile) {
+              for (let idx = inv.length - 1; idx >= 0; idx--) {
+                if (keep.has(idx)) continue;
+                const it = inv[idx];
+                const d = defOf(idOf(it));
+                if (!isTierWeapon(d)) continue;
+                if (it && typeof it === 'object' && it.bonded) continue;
+                if (this.isKeepsake && it && typeof it === 'object' && this.isKeepsake(it)) continue;
+                inv.splice(idx, 1);
+                pile.push({ itemId: d.id, name: (it && it.name) || d.name || d.id,
+                  kg: (it && it.kg != null) ? it.kg : (d.kg || 0.3), units: (it && it.units) || 1 });
+                try { if (this.stashLog) this.stashLog('give', d.name || d.id, 1); } catch (e2) {}
+                v.gearAccessFires = (v.gearAccessFires || 0) + 1;
+                moved++;
+                try { this.say('You leave the ' + (d.name || d.id) + ' in the armory. It was gathering dust in your pack; someone who walks into the wild can use it.'); } catch (e2) {}
+                try { if (this.tele) this.tele('villager_gear', { item: d.id, via: 'scholar_spare' }); } catch (e2) {}
+              }
+            }
+          }
+        } catch (e) { warn('gearaccess scholar spare', e); }
         // 1. own things
         for (const { p } of people) {
           try {
