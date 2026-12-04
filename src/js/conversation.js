@@ -6462,7 +6462,15 @@
       // when another villager used the same lure recently (or this one did
       // in an earlier sitting). The menu quotes the label verbatim, so the
       // spoken beat and the menu can never disagree.
-      const openerOwnsReply = c.pendingQ || c.reactiveQ || c.genericQ || (c.thread === 'want' && c.want && (c.want.stage || 0) < 3);
+      // GRIEF OWNS THE REPLY (journey-scale r300 2026-12-04): an acute-
+      // grief opener ("We gave them a good burial. Doesn't feel like
+      // enough, does it?") mostly doesn't parse as a generic question,
+      // so a pending invite/bond/link beat spoke over it as a second
+      // opener and turn-0 choices were betrayal-only — the mourning was
+      // never answered (wild: seeds 106360 d120, 106361 d90, identical
+      // shape). Grief holds the staged beats for the continuer, same as
+      // a surfacing want; nothing is lost, it surfaces after.
+      const openerOwnsReply = c.pendingQ || c.reactiveQ || c.genericQ || opThread === 'grief' || (c.thread === 'want' && c.want && (c.want.stage || 0) < 3);
       if (inviteBeat) {
         if (openerOwnsReply) c.invitePending = inviteBeat;
         else this.sayLine(vid, inviteBeat, { inviteBeat: true, tag: 'invitation' });
