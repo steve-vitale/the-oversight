@@ -1,0 +1,147 @@
+{
+  "killLine": 111,
+  "before": {
+    "fought": 16,
+    "kills": 0,
+    "lineCrossings": 1,
+    "meanDpr": 81.1,
+    "medianDpr": 87.85,
+    "killsPerExposure": 0,
+    "deathsPerRun": 91.31,
+    "deathsPer100d": 73.5,
+    "deathsPer100dPerSeedMean": 76.33,
+    "seeds": 16,
+    "instrumentErrors": 0
+  },
+  "after": {
+    "fought": 29,
+    "kills": 7,
+    "lineCrossings": 12,
+    "meanDpr": 154.6,
+    "medianDpr": 85.9,
+    "killsPerExposure": 0.241,
+    "deathsPerRun": 99.25,
+    "deathsPer100d": 71.5,
+    "deathsPer100dPerSeedMean": 73.2,
+    "seeds": 16,
+    "instrumentErrors": 0
+  },
+  "pairedSeeds": [
+    {
+      "seed": 112804,
+      "before": 116.44,
+      "after": 92.93
+    },
+    {
+      "seed": 112806,
+      "before": 38.87,
+      "after": 38.87
+    },
+    {
+      "seed": 112810,
+      "before": 64.06,
+      "after": 96.75
+    },
+    {
+      "seed": 112814,
+      "before": 109,
+      "after": 67.67
+    }
+  ],
+  "unpairedSeeds": [
+    {
+      "seed": 112803,
+      "leg": "before-only"
+    },
+    {
+      "seed": 112809,
+      "leg": "before-only"
+    },
+    {
+      "seed": 112802,
+      "leg": "after-only"
+    },
+    {
+      "seed": 112805,
+      "leg": "after-only"
+    },
+    {
+      "seed": 112808,
+      "leg": "after-only"
+    },
+    {
+      "seed": 112813,
+      "leg": "after-only"
+    },
+    {
+      "seed": 112816,
+      "leg": "after-only"
+    }
+  ],
+  "pairedMeanDpr": {
+    "before": 82.09,
+    "after": 74.06
+  },
+  "ratio": 0.902,
+  "medianDpr": {
+    "before": 87.85,
+    "after": 85.9
+  },
+  "medianRatio": 0.978,
+  "D1": {
+    "threshold": "median after >= median before x 1.15",
+    "pass": false,
+    "ratio": 0.978
+  },
+  "K1": {
+    "threshold": "after kills >= 1 AND kills/fought after > kills/fought before",
+    "pass": true,
+    "kills": 7,
+    "beforeRate": 0,
+    "afterRate": 0.241
+  },
+  "G1": {
+    "threshold": "deaths/run after <= before + 15 AND pooled deaths/100d after <= before + 8 AND per-seed-mean deaths/100d after <= before + 8",
+    "pass": true,
+    "deathsPerRun": {
+      "before": 91.31,
+      "after": 99.25,
+      "delta": 7.94,
+      "pass": true
+    },
+    "deathsPer100d": {
+      "before": 73.5,
+      "after": 71.5,
+      "delta": -2,
+      "pass": true
+    },
+    "deathsPer100dPerSeedMean": {
+      "before": 76.33,
+      "after": 73.2,
+      "delta": -3.13,
+      "pass": true
+    }
+  },
+  "D2": {
+    "threshold": "after line-crossings >= 2",
+    "pass": true,
+    "kills": 7,
+    "lineCrossings": 12
+  },
+  "W0": {
+    "afterFought": 29,
+    "afterGearOff": 0,
+    "beforeGearOn": 0,
+    "afterAlliedNotStarted": 0,
+    "beforeAlliedNotStarted": 0,
+    "beforeInstrumentErrors": 0,
+    "afterInstrumentErrors": 0,
+    "pass": true
+  },
+  "W1": {
+    "beforeFought": 16,
+    "afterFought": 29,
+    "pass": true
+  },
+  "verdict": "NO-GO"
+}
