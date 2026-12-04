@@ -626,12 +626,20 @@
       var vSpeed = 3;
       try { if (this.villagerSpeed) vSpeed = this.villagerSpeed(vid) || 3; } catch (e) {}
       var bravery = 0, temper = 'steady', potential = false, wb = 0, varmor = 0;
-      // TIERSTRIKE (sim-gearup-b2): gear tier scales strike damage.
-      // Flag read once, here; the multiplier is computed with the gear
-      // below. Off-mode (flag unset) the multiplier stays exactly 1
-      // and no strike line below fires — byte-identical by construction.
-      var tierStrikeOn = false, gearTier = 1, gearTierMult = 1;
-      try { tierStrikeOn = (typeof process !== 'undefined' && process.env && process.env.TIERSTRIKE === '1'); } catch (e) { tierStrikeOn = false; }
+      // TIERSTRIKE (sim-gearup-b2; ENABLED BY DEFAULT
+      // sim-tierrejudge-b, 2026-12-04 — the fresh-band re-judge under
+      // the tierconfirm-b §7 revised bar passed ENABLE-GO on seeds
+      // 112901-112916: wave-4 kills 1 -> 7 (rate 0.045 -> 0.318),
+      // any-tier median party dpr 77.25 -> 241.75, deaths guardrail
+      // held under all five definitions incl. villager+person-only):
+      // gear tier scales strike damage. Flag read once, here; the
+      // multiplier is computed with the gear below. TIERSTRIKE=0
+      // turns it off (future before/after work needs it). Off-mode
+      // (TIERSTRIKE=0) the multiplier stays exactly 1 and no strike
+      // line below fires — byte-identical to the old default-off
+      // behavior by construction.
+      var tierStrikeOn = true, gearTier = 1, gearTierMult = 1;
+      try { if (typeof process !== 'undefined' && process.env && process.env.TIERSTRIKE === '0') tierStrikeOn = false; } catch (e) { tierStrikeOn = true; }
       // REALARMOR (sim-realarmor-b): the hopeless/winning morale race
       // judges incoming damage as if armor were protection 4 (the P4
       // parallel totals). With REALARMOR=1 the race instead reads the

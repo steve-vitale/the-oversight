@@ -364,6 +364,12 @@ formula and its measurement are both closed as questions.
 - Determinism (W2): `perseed-tierrejudge-b-d2/` (112901, 112902 —
   byte-identical to corpus)
 - Enablement: `src/js/fieldFights.js` TIERSTRIKE default ON (opt-out
-  `TIERSTRIKE=0`), separate commit after this evidence, `[needs-eyes]`,
-  with default-on equivalence + opt-out identity proofs on seed 112901
-  retained under `perseed-tierrejudge-b-enable/`.
+  `TIERSTRIKE=0`), separate commit after this evidence, `[needs-eyes]`.
+  Proofs on seed 112901 under the flipped code, retained under
+  `perseed-tierrejudge-b-enable-default/` (TIERSTRIKE unset) and
+  `perseed-tierrejudge-b-enable-optout/` (TIERSTRIKE=0): default-on run
+  identical to the after-leg corpus file and opt-out run identical to
+  the before-leg corpus file, each modulo `anchorCommit` / `fightsSha`
+  / `tierstrikeEnv` / `tierstrikeDefaultOn`; proof test 24/24 green
+  under the flipped default (default on, `=0` off, multipliers
+  unchanged).
