@@ -538,6 +538,7 @@ function v2Fight(Game, ctx) {
         if (mapBefore != null && mapPos() !== mapBefore) {
           ctx._fleeFailedKey = null;
           ctx._L3Hold = 0;
+          ctx._L3Cycles = 0;
           ctx._closeStuck = 0;
           ctx.fledCrossed = (ctx.fledCrossed || 0) + 1;
           return;
@@ -644,7 +645,7 @@ function v2Fight(Game, ctx) {
       // the same monster on the same day keeps the count (spool-replay /
       // influencer churn, r262). A new monster set or a new day restarts it.
       const _sk = stuckKey(Game, f);
-      if (ctx._closeStuckKey !== _sk) { ctx._closeStuck = 0; ctx._fleeFailedGeo = null; ctx._closeStuckKey = _sk; ctx._L3Hold = 0; ctx._fleeFailedKey = null; }
+      if (ctx._closeStuckKey !== _sk) { ctx._closeStuck = 0; ctx._fleeFailedGeo = null; ctx._closeStuckKey = _sk; ctx._L3Hold = 0; ctx._L3Cycles = 0; ctx._fleeFailedKey = null; }
       // STUCK-TRACE (journey-crisis r264, record-only): log the fight-start
       // key + counter so the panel can see whether the key churns inside a
       // stall day or holds while the counter resets elsewhere.
@@ -790,7 +791,17 @@ function v2Fight(Game, ctx) {
             // waits. The first flee at a key is never gated — only
             // repeats after a failed one.
             if (ctx._fleeFailedKey && ctx._fleeFailedKey === ctx._closeStuckKey) {
-              ctx._L3Hold = 2;
+              // ESCALATING HOLD (adoption closeout 2026-12-04, mechanism E):
+              // a fixed 2-turn hold burns 1 failed probe per 3 turns
+              // forever — pilot2 seed 14601 d149, a flagging mosquito that
+              // never closes and cannot be closed on, burned 42 failed
+              // calls over 199 turns (bar >=10/day). Each repeat cycle
+              // doubles the hold (2,4,8,16,32,64 cap): a fight that will
+              // not resolve waits it out (the monster acts every turn; a
+              // close-in is still struck first), and total failed probes
+              // stay in single digits however long the stall lasts.
+              ctx._L3Cycles = (ctx._L3Cycles || 0) + 1;
+              ctx._L3Hold = Math.min(2 * Math.pow(2, ctx._L3Cycles - 1), 64);
               ctx._turnN = (ctx._turnN || 0) + 1;
               return waitTurn('close_L3');
             }
