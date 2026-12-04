@@ -709,6 +709,14 @@
     // link on their terms; 'sweeten' spends real food for a re-judgment at
     // your terms (the gift is kept either way — that's what sweeteners
     // risk); 'walk' leaves the table, and opinion remembers.
+    // THE ANSWER SPEAKS (sim-sweetenvoice-a 2026-12-04): every path
+    // narrates the answer itself — village, gift, whose terms — before
+    // the formation line, which only narrates the link. Accept was
+    // silent except formation (and peer formation never states the
+    // 2,500 pool / 1,200 tariff being accepted); sweeten-success never
+    // confirmed the 1,500 kcal left the pantry. Pantry-short removed
+    // the partial food silently while saying the offer stands — the
+    // pre-check keeps Haven's food until the full gift can go.
     answerCounter(how) {
       var c = this.state.pendingCounter;
       if (!c) return null;
@@ -717,30 +725,45 @@
       if (how === 'accept') {
         this.state.pendingCounter = null;
         if (c.kind === 'covenant' || c.kind === 'trade') {
+          this.say(c.kind === 'covenant'
+            ? `You take ${nm}'s terms — the covenant stands, and every fire pours 2,500 kcal a week into the shared pool. Their price, paid weekly, in the open.`
+            : `You take ${nm}'s terms — the charter stands, tariff 1,200 kcal a week. Their price, paid weekly, in the open.`);
           return this._formPeerLink(c.targetId, {
             kind: c.kind,
             poolKcalPerWeek: c.kind === 'covenant' ? 2500 : undefined,
             tariffRate: c.kind === 'trade' ? 1200 : undefined,
           });
         }
+        // Formation states the bow + tribute; the answer line states
+        // whose price it is (peer formation states neither pool nor
+        // tariff, so peer accept lines above carry their numbers).
+        this.say(`You take ${nm}'s terms — no gift, no haggling left. The price they named is the price Haven pays.`);
         return this._formLink(c.targetId, { asSubordinate: c.asSubordinate, tributeKcalPerWeek: c.tributeKcalPerWeek }, null);
       }
       if (how === 'sweeten') {
-        var paid = this._removePantryKcal(1500);
-        if (paid < 1500) {
-          this.say(`The pantry can't cover the sweetener — only ${paid.toLocaleString()} kcal to hand. They watch you count. The offer stands; the table waits.`);
+        var have = ((this.state.village || {}).pantry || []).reduce(function (t, it) {
+          return t + (it.kcalEach || 0) * (it.units || 0);
+        }, 0);
+        if (have < 1500) {
+          this.say(`The pantry can't cover the sweetener for ${nm} — only ${Math.round(have).toLocaleString()} kcal to hand, and Haven keeps every kcal of it until the full 1,500 can go. They watch you count. The offer stands; the table waits.`);
           return 'counter';
         }
+        this._removePantryKcal(1500);
         var j2 = (c.kind === 'covenant' || c.kind === 'trade') ? this._judgePeer(c.targetId, c.opts) : this.judgeLink(c.targetId, c.opts);
         if (j2.score + 12 >= 45) {
           this.state.pendingCounter = null;
-          this.say(`The gift talks. ${nm} reconsiders — at YOUR terms.`);
+          var yourTerms = c.kind === 'covenant'
+            ? ': every fire pours 2,000 kcal a week into the pool, not 2,500'
+            : c.kind === 'trade'
+              ? ': tariff 1,000 kcal a week, not 1,200'
+              : ((c.opts || {}).asSubordinate ? ', Haven subordinate as you offered' : ', Haven primary as you asked');
+          this.say(`You send ${nm} 1,500 kcal of Haven's food — no strings, just weight behind your words. The gift talks. ${nm} reconsiders — at YOUR terms${yourTerms}.`);
           if (c.kind === 'covenant' || c.kind === 'trade') return this._formPeerLink(c.targetId, { kind: c.kind });
           return this._formLink(c.targetId, c.opts, j2);
         }
         this._nudgeOpinion(c.targetId, -5, 'counter-refused');
         this.state.pendingCounter = null;
-        this.say(`They take the food — all 1,500 kcal of it — and turn you away anyway. "${j2.reasons.join(' ')}" The gift is gone. That's what sweeteners risk.`);
+        this.say(`${nm} takes the food — all 1,500 kcal of it — and turns you away anyway. "${j2.reasons.join(' ')}" The gift is gone. That's what sweeteners risk.`);
         return null;
       }
       // walk away
