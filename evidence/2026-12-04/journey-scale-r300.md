@@ -146,4 +146,15 @@ sums lived-days; total 962, mean 120.3). Baseline NOT rolled.
 
 ## Gate + closeout
 
-[filled at closeout]
+Gate `node scripts/check.js --quick` (344 scripts, 4 parallel) hit the
+run's 30-min timeout under sibling load near the end (~340/344 dots,
+no summary printed — log in hidden_files). Failures seen en route are
+not attributable from dots alone; targeted standalone proofs on the
+touched surface are green: griefinvite 6/6, invite-reserve 6/6,
+betrayal-accept-state 24/24, convo-dawn-priorities pass, analyzer
+proof 190/190. Gate verdict: INCOMPLETE under load, targeted green —
+recorded plainly, not claimed green. Committed `719b2a59c` via
+safe-commit (index clobber struck, repaired via ls-tree -r +
+update-index, verified clean). Merge, rotation, release, and lock
+deletion are recorded in the 2026-12-04 memory log and final report.
+Merged locally, pending ship. No push, no bump, no live verification.
