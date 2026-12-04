@@ -6820,6 +6820,24 @@
       // the continuer. One is grace; two is stonewalling.
       c.winddownSpurns = (c.winddownSpurns || 0) + 1;
       if (c.winddownSpurns >= 2) {
+        // STATED-FAVOR GUARD (journey-landing r301): the unilateral
+        // goodbye replaces the whole turn result — when that turn is the
+        // one that states the favor, the goodbye chops the ask before
+        // the player can answer it (wild: seed 1435 d10 Yeliz, favor
+        // surfaced on [dlg:help], returned line was the goodbye, menu
+        // [leave]/[joke], commit never offered, resolution 'stated').
+        // A queued question already gates the winddown (heldAsk above);
+        // a stated favor is the same shape — asked, awaiting its answer.
+        // Hold the unilateral fire (goodbye stays queued; the player may
+        // still take it via the continuer or leave) until the favor is
+        // answered or settles, then enforcement resumes unchanged.
+        const _w = c.want;
+        if (_w && _w.id === 'ask_favor' && (_w.stage || 0) >= 2 && _w.favor &&
+            !_w.resolution &&
+            !['moot', 'fulfilled', 'thanked', 'broken', 'acknowledged', 'declined'].includes(_w.favor.state)) {
+          c.winddownSpurns = 0;
+          return null;
+        }
         const bi = (c.heldBeats || []).findIndex(h => h && h.winddown);
         const hb = bi >= 0 ? c.heldBeats.splice(bi, 1)[0] : null;
         c.windingDown = true;
