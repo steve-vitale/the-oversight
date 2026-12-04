@@ -490,7 +490,7 @@ function mergePolicyCtx(rec, ctx) {
   try {
     if (!rec || !ctx) return;
     const acc = rec.oracleCtx || (rec.oracleCtx = {});
-    const keys = ['fled', 'fled_unreachable', 'fled_nodeed', 'fled_outmatched', 'fled_neardeath', 'struck', 'engagedFavored', 'assessments', 'v2FightsAssessed', 'v2CounterSeen', 'barrierExits', 'fledBlocked', 'fledBlocked_neardeath', 'fledBlocked_nodeed', 'fledBlocked_outmatched', 'fledBlocked_unreachable', 'fledBlocked_pocket', 'fledBlocked_arena', 'altCloses', 'waited_edge', 'waited_close', 'fledFailed', 'waited_close_L3'];
+    const keys = ['fled', 'fled_unreachable', 'fled_nodeed', 'fled_outmatched', 'fled_neardeath', 'struck', 'engagedFavored', 'assessments', 'v2FightsAssessed', 'v2CounterSeen', 'barrierExits', 'fledBlocked', 'fledBlocked_neardeath', 'fledBlocked_nodeed', 'fledBlocked_outmatched', 'fledBlocked_unreachable', 'fledBlocked_pocket', 'fledBlocked_arena', 'altCloses', 'waited_edge', 'waited_close', 'fledFailed', 'fledCrossed', 'waited_close_L3'];
     for (const k of keys) acc[k] = (acc[k] || 0) + (ctx[k] || 0);
     const tr = ctx._stuckTrace;
     if (tr && tr.length) {

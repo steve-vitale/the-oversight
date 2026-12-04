@@ -518,14 +518,37 @@ function v2Fight(Game, ctx) {
     // repeat: a repeat flee against the same refused exit, after the
     // monster has repositioned and L2's geometry gate re-armed, burns
     // another failed call for nothing. Counted (fledFailed) for the panel.
-    const markFleeFailed = () => {
+    // CROSSING IS NOT REFUSAL (adoption closeout 2026-12-04, mechanism D):
+    // a barrier crossing can SUCCEED while the fight stays live — the
+    // chase continues on the new node (tbBarrierExit: pursuit stamina
+    // decrements per crossing, default 2, "flagging" at 1). The Nov 28
+    // mark treated that as a refused exit, so L3 forbade re-fleeing for
+    // the rest of the fight-day and trapped the policy in a 200-turn
+    // mutual stall (pilot seed 14600 d27: one crossing, monster flagging,
+    // then 41 failed close probes + 117 L3 waits; one more crossing ends
+    // the chase). The map position is the ground truth: if it changed,
+    // the exit WORKS — clear the failed mark and the stuck counter (new
+    // grid, new geometry) and let the close path flee again. Only an
+    // unchanged map position is a refusal. Counted (fledCrossed).
+    const mapPos = () => {
+      try { return Game.map ? Game.map.px + ',' + Game.map.py : null; } catch (e) { return null; }
+    };
+    const markFleeFailed = (mapBefore) => {
       try {
+        if (mapBefore != null && mapPos() !== mapBefore) {
+          ctx._fleeFailedKey = null;
+          ctx._L3Hold = 0;
+          ctx._closeStuck = 0;
+          ctx.fledCrossed = (ctx.fledCrossed || 0) + 1;
+          return;
+        }
         ctx._fleeFailedKey = ctx._closeStuckKey;
         ctx.fledFailed = (ctx.fledFailed || 0) + 1;
       } catch (e) {}
     };
     const flee = (why) => {
       try {
+        const mapBefore = mapPos();
         const gmax = (typeof Game.tbGridMax === 'function') ? Game.tbGridMax() : 8;
         const q0 = Game.tbFighter('p');
         const px = q0 ? (q0.mx != null ? q0.mx : 4) : 4, py = q0 ? (q0.my != null ? q0.my : 4) : 4;
@@ -547,15 +570,25 @@ function v2Fight(Game, ctx) {
             endTurn();
             return true;
           }
+          // CROSSING SUCCEEDED, chase continues (mechanism D): the turn
+          // is spent on the new node — do not search for another edge
+          // with movement the crossing already consumed.
+          if (mapBefore != null && mapPos() !== mapBefore) {
+            markFleeFailed(mapBefore);
+            ctx.fled = (ctx.fled || 0) + 1;
+            ctx['fled_' + why] = (ctx['fled_' + why] || 0) + 1;
+            endTurn();
+            return true;
+          }
           const failedDirs = [];
           if (px === 0) failedDirs.push('w');
           if (px === gmax) failedDirs.push('e');
           if (py === 0) failedDirs.push('n');
           if (py === gmax) failedDirs.push('s');
           const mv = q0 ? (q0.moveLeft || 0) : 0;
-          if (mv <= 0) { markFleeFailed(); return waitTurn('edge'); }
+          if (mv <= 0) { markFleeFailed(mapBefore); return waitTurn('edge'); }
           const stepped = stepToOtherEdge(failedDirs);
-          if (!stepped) { markFleeFailed(); return waitTurn('edge'); }
+          if (!stepped) { markFleeFailed(mapBefore); return waitTurn('edge'); }
           pushThrough();
           if (!Game.tbfight || Game.tbfight.over) {
             ctx.fled = (ctx.fled || 0) + 1;
@@ -567,7 +600,7 @@ function v2Fight(Game, ctx) {
           // movement is spent on a real search, not a failed own-tile
           // move. Fall through to the fled count below (a flee was
           // attempted, honestly) — no further move this turn.
-          markFleeFailed();
+          markFleeFailed(mapBefore);
           ctx.fled = (ctx.fled || 0) + 1;
           ctx['fled_' + why] = (ctx['fled_' + why] || 0) + 1;
           endTurn();
@@ -594,7 +627,7 @@ function v2Fight(Game, ctx) {
           }
           else { return waitTurn('edge'); }
           pushThrough();
-          if (Game.tbfight && !Game.tbfight.over) markFleeFailed();
+          if (Game.tbfight && !Game.tbfight.over) markFleeFailed(mapBefore);
         }
         ctx.fled = (ctx.fled || 0) + 1;
         ctx['fled_' + why] = (ctx['fled_' + why] || 0) + 1;
