@@ -1313,29 +1313,40 @@
         // "You came through on the sickness I'm fighting" and the closer
         // "that sickness help, settled", yet dlg:cant served "Debts unpaid
         // just sit there." A settled debt is not unpaid. When the favor's
-        // state is settled, serve the settled pool instead. Same state
-        // list the opener/staleOpener branch on (fulfilled/thanked kept,
-        // acknowledged/moot done-and-gone); the lines say "settled/done"
-        // without claiming gratitude, so they fit either shape.
+        // state is settled, serve the settled pool instead. SETTLED here
+        // means fulfilled/thanked/moot only (r298): 'acknowledged' is a
+        // surfaced BROKEN debt, not done-and-gone — the engine flips
+        // broken->acknowledged when the repay opener speaks, so by
+        // dlg:cant time a broken favor reads 'acknowledged' while the
+        // debt still stands. The lines say "settled/done" without
+        // claiming gratitude, so they fit either settled shape.
         try {
           const c = this.convoGet(vid);
           const favor = (c && c.want && c.want.favor) || (typeof this.convoGetFavor === 'function' && this.convoGetFavor(vid)) || null;
-          if (favor && ['fulfilled', 'thanked', 'acknowledged', 'moot', 'broken'].includes(favor.state)) {
-            // False-settlement guard (r240): a broken/acknowledged favor
-            // whose need is still live is not settled — fall through to
-            // the unpaid pool, which is honest about it. Fulfilled /
-            // thanked / moot mean the need really is gone, so they keep
-            // the settled pool.
-            let liveNeed = false;
-            try { liveNeed = (favor.state === 'broken' || favor.state === 'acknowledged') && !!this.convoFavorNeedLive(favor); } catch (e) { liveNeed = false; }
-            if (!liveNeed) {
-              return this.convoPickCycle(vid, 'deflect:repay:settled', [
-                '"Right. Forget it." A pause. "No — that one\'s settled. I just like saying it out loud."',
-                '"...Fine." They shake their head. "It\'s done now. I keep turning it over anyway."',
-                '"Okay. Your call." They file it away — settled, and counted.',
-              ]) || '"Right. Forget it." A pause. "No — that one\'s settled. I just like saying it out loud."';
-            }
+          if (favor && ['fulfilled', 'thanked', 'moot'].includes(favor.state)) {
+            // Settled pool: fulfilled / thanked / moot mean the need really
+            // is gone AND the promise resolved, so "settled/done" is honest.
+            return this.convoPickCycle(vid, 'deflect:repay:settled', [
+              '"Right. Forget it." A pause. "No — that one\'s settled. I just like saying it out loud."',
+              '"...Fine." They shake their head. "It\'s done now. I keep turning it over anyway."',
+              '"Okay. Your call." They file it away — settled, and counted.',
+            ]) || '"Right. Forget it." A pause. "No — that one\'s settled. I just like saying it out loud."';
           }
+          // BROKEN / ACKNOWLEDGED (journey-crisis r298, supersedes the
+          // r240 live-need branch): a broken favor NEVER serves the settled
+          // pool — the promise died unfulfilled, so "that one's settled" /
+          // "settled, and counted" is a false settlement even when the need
+          // was resolved without the player (transcript-caught: crisis r287
+          // seed 14600 d32/d33 Alba — forage_help broken, "It's handled now,
+          // not by you", yet dlg:cant claimed settled while the recap said
+          // "Still on that debt"). Handled-without-you is not
+          // settled-between-us. 'Acknowledged' is the same debt: the
+          // engine flips broken->acknowledged when the repay opener speaks
+          // (favorSettleOnSurfaced), so by the time dlg:cant is picked a
+          // surfaced broken favor READS 'acknowledged' — the debt stands,
+          // merely named aloud. Both states fall through to the unpaid
+          // pool below, whether or not the need is still live (the r240
+          // live-need case lands in the same pool).
         } catch (e) { /* fall through to the unpaid pool */ }
         return this.convoPickCycle(vid, 'deflect:repay', [
           '"Right. Forget it." They won\'t forget. Debts unpaid just sit there.',

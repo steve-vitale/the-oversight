@@ -2530,7 +2530,24 @@
         }
       } else {
         const last = log[log.length - 1];
-        if (log.length >= 2) {
+        // FAVOR-STATE RECAP (journey-crisis r298): when the last thread is
+        // the sitting's favor want, the recap reads the FAVOR STATE, not
+        // just the thread label — "Still on that debt" is a lie after a
+        // real settlement and a truth while the favor is broken/open
+        // (transcript-caught: crisis r287 seed 14600 d32/d33 Alba — the
+        // label happened to be right; a fulfilled favor would have
+        // recapped the same way). Settled favors recap as settled; every
+        // other state keeps the label line below, unchanged.
+        let favorLine = null;
+        try {
+          const fav = (c.want && c.want.favor) || null;
+          if (fav && last.thread === 'want' &&
+              (fav.state === 'fulfilled' || fav.state === 'thanked')) {
+            favorLine = `"We were talking about ${labelOf(last.thread)} — that's settled now."`;
+          }
+        } catch (e) {}
+        if (favorLine) line = favorLine;
+        else if (log.length >= 2) {
           const prev = log[log.length - 2];
           line = prev.thread === last.thread
             ? `"Still on ${labelOf(last.thread)}."`
@@ -2828,6 +2845,23 @@
         // favor thread only when its label IS that favor's label (same
         // kind->label map as convoTopicLabel's ask_favor branch), so a
         // pending favor never blocks an unrelated want thread.
+        // SITTING-FAVOR ANCHOR (journey-crisis r298): when the sitting's
+        // want carries a favor that is not fulfilled/thanked, no "settled"
+        // closer is spoken in this sitting, whatever the closed thread's
+        // tid — the sitting IS about that favor (transcript-caught: crisis
+        // r287 seed 14600 d33 Alba — closed thread `lately`, label "what's
+        // been happening", sitting's want the repay want on a broken
+        // forage_help; the closer declared settled while the recap said
+        // "still on that debt" twice). Keys on the SITTING's want favor
+        // (c.want.favor), never on a pending ledger favor, so the r201
+        // anchor stands: a sitting whose want is a link proposal while a
+        // favor pends still closes its own thread.
+        try {
+          const sitFav0 = (c.want && c.want.favor) || null;
+          if (sitFav0 && !(sitFav0.state === 'fulfilled' || sitFav0.state === 'thanked')) {
+            L.lastClosed = null; return null;
+          }
+        } catch (e) {}
         if (lc.tid === 'want') {
           try {
             // SITTING-FAVOR ANCHOR (journey-crisis r263): the r201 gate
