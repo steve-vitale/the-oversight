@@ -854,11 +854,16 @@ const RETEND_LIVING_MIN = 3;
 // remains for every living mouth, zero inflow assumed.
 // Gross roster-days, deliberately NOT pantryDaysEstimate
 // (net burn reads thin pantries as many days while inflow
-// lasts — the 154103 shape). Default OFF; both envs off =
-// zero reads / zero ctx writes. RETEND=1 alone unchanged.
-// Both set (never in judged legs): RETEND2 floor wins.
+// lasts — the 154103 shape). Default ON since
+// sim-retendflip-a (2026-12-05 flip pricing on current
+// substrate; prereg evidence/2026-12-05/
+// sim-retendflip-a-prereg.md): RETEND2=0 opts out and
+// restores exact pre-flip behavior (both envs off = zero
+// reads / zero ctx writes; RETEND=1 + RETEND2=0 = old flat
+// floor). RETEND=1 with RETEND2 unset gets the roster
+// floor (RETEND2 wins, as the both-set rule stated).
 // Prereg: evidence/2026-12-05/sim-retend2-a-prereg.md.
-function retend2On() { return process.env.RETEND2 === '1'; }
+function retend2On() { return process.env.RETEND2 !== '0'; }
 const RETEND2_TEND_KCAL = 1500;
 const RETEND2_KCAL_PER_MOUTH = 2000;
 function retend2PantryMin(living) {
@@ -4220,7 +4225,7 @@ const competent = {
     // keepPromises' sittings or deepTalk can re-knock on it.
     answerPendingCounter(Game, ctx);
     answerPendingCourt(Game, ctx); // COURT_ANSWER=1 only (sim-courtmail-a)
-    retendLinks(Game, ctx); // RETEND/RETEND2=1 only (sim-retend-a/-retend2-a); off = zero reads
+    retendLinks(Game, ctx); // RETEND2 default ON (sim-retendflip-a), RETEND2=0+RETEND off = zero reads
     takeSeatVerb(Game, ctx); // default ON (sim-sitflip-a); SITVERB=0 = no reads
     // steady yourself at dawn: channel a keepsake when the trauma is up
     // (longsim combat r7 2026-10-12)

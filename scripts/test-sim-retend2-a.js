@@ -18,7 +18,7 @@ const { loadGame, setupGame, quietLog } = require(path.join(__dirname, 'sim-harn
 let pass = 0;
 function ok(n, f) { f(); pass++; console.log('ok ' + pass + ' - ' + n); }
 async function aok(n, f) { await f(); pass++; console.log('ok ' + pass + ' - ' + n); }
-function clearEnv() { delete process.env.RETEND; delete process.env.RETEND2; }
+function clearEnv() { delete process.env.RETEND; process.env.RETEND2 = '0'; } // sim-retendflip-a: default ON, off semantics pin =0
 
 ok('flags control: SITVERB=0 substrate pinned, RETEND/RETEND2/WAITFULL/CORPSEGEAR/FLEESTAY/DOORCHOICE unset', () => {
   for (const k of ['RETEND', 'RETEND2', 'WAITFULL', 'CORPSEGEAR', 'FLEESTAY', 'DOORCHOICE', 'RAISER_SEAT', 'ANSWERMAIL_DRIVE'])
@@ -40,10 +40,10 @@ ok('flags armed: RETEND2=1, RETEND deleted, substrate identical', () => {
   assert.strictEqual(process.env.DOORCHOICE, undefined);
   clearEnv();
 });
-ok('retend2On: only =1 arms; floor formula frozen + roster-scaled', () => {
-  clearEnv(); assert.strictEqual(POL.retend2On(), false);
-  process.env.RETEND2 = '0'; assert.strictEqual(POL.retend2On(), false);
-  process.env.RETEND2 = 'yes'; assert.strictEqual(POL.retend2On(), false);
+ok('retend2On: default ON since sim-retendflip-a, only =0 opts out; floor formula frozen + roster-scaled', () => {
+  clearEnv(); assert.strictEqual(POL.retend2On(), false); // clearEnv pins =0
+  delete process.env.RETEND2; assert.strictEqual(POL.retend2On(), true);
+  process.env.RETEND2 = 'yes'; assert.strictEqual(POL.retend2On(), true);
   process.env.RETEND2 = '1'; assert.strictEqual(POL.retend2On(), true);
   clearEnv();
   assert.strictEqual(POL.RETEND2_TEND_KCAL, 1500);
@@ -105,8 +105,8 @@ function setRosterPantry(G, living, pantryKcal) {
   G.state.village.pantry = [{ kcalEach: 1, units: pantryKcal }];
 }
 
-ok('OFF (both unset, either =0): zero reads, zero ctx writes, links untouched', () => {
-  for (const [r, r2] of [[null, null], ['0', null], [null, '0'], ['0', '0']]) {
+ok('OFF (RETEND2=0 opt-out since sim-retendflip-a): zero reads, zero ctx writes, links untouched', () => {
+  for (const [r, r2] of [[null, '0'], ['0', '0']]) {
     clearEnv();
     if (r !== null) process.env.RETEND = r;
     if (r2 !== null) process.env.RETEND2 = r2;
