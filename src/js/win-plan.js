@@ -383,8 +383,12 @@
   }
 
   // LAUNCHREPEAT (sim-launchrepeat-b): holder-launch voice
-  // rotation + cross-plan same-day dedup, default ON inside
-  // HOLDERLAUNCH; LAUNCHREPEAT=0 restores the exact holderlaunch
+  // rotation + cross-plan same-day dedup. Built default-ON inside
+  // HOLDERLAUNCH and judged pooled NO-GO on the frozen
+  // same-speaker bar (40.6% vs <=35%; exact-line and same-day
+  // dedup bars passed) — per the prereg enablement rule the
+  // default does NOT stand: opt-in LAUNCHREPEAT=1 only, unset/=0
+  // is the exact holderlaunch
   // beat (first holder in party order, day % 3 line, per-plan
   // dedup, no memory read or written). The launchcapture corpus
   // measured the old beat repeating robotically: same speaker on
@@ -398,8 +402,8 @@
   // again that day; a deduped beat stamps the plan but does NOT
   // increment holderLaunchFires, so captured lines == fires holds.
   function launchrepeatOn() {
-    try { return holderlaunchOn() && !(typeof process !== 'undefined' && process.env &&
-      process.env.LAUNCHREPEAT === '0'); } catch (e) { return false; }
+    try { return holderlaunchOn() && typeof process !== 'undefined' && process.env &&
+      process.env.LAUNCHREPEAT === '1'; } catch (e) { return false; }
   }
   // Normalized holder-beat memory, or null if village state will
   // not hold it. Every field is shape-checked; junk resets that

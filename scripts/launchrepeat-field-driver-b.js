@@ -6,8 +6,11 @@
 // STAYVOICE/STAYSEVERITY/STAYREPEAT unset, GEARACCESS=1
 // HOLDERLAUNCH=1 LEADSHIELD=0 etc.). Capture (launchSays +
 // sysSays) ON BOTH legs — before-leg repetition must be audible.
-// SOLE VARIABLE: MODE=before LAUNCHREPEAT=0 (exact old beat) vs
-// MODE=after LAUNCHREPEAT UNSET (default ON inside HOLDERLAUNCH).
+// SOLE VARIABLE (corpus as run, anchor b8e8e8a96): MODE=before
+// LAUNCHREPEAT=0 (exact old beat) vs MODE=after LAUNCHREPEAT
+// UNSET (then-default ON inside HOLDERLAUNCH). Pooled NO-GO =>
+// enablement flip to opt-in =1 post-corpus; future reruns pair
+// before UNSET vs after =1 (labels differ from this corpus).
 // Driver refuses any other MODE/env pairing. Competent verbatim,
 // 120d win-truncated.
 // OUTDIR relative to evidence/2026-12-05/.
@@ -162,8 +165,9 @@ const HOLDERLAUNCH_ENV = (process.env.HOLDERLAUNCH != null ? process.env.HOLDERL
 const HOLDERLAUNCH_ON = HOLDERLAUNCH_ENV === '1';
 let HOLDERLAUNCH_PRESENT = false;
 try { HOLDERLAUNCH_PRESENT = /HOLDERLAUNCH/.test(fs.readFileSync(path.join(REPO, 'src', 'js', 'companion-score.js'), 'utf8')) && /HOLDERLAUNCH/.test(fs.readFileSync(path.join(REPO, 'src', 'js', 'win-plan.js'), 'utf8')) && /HOLDERLAUNCH/.test(fs.readFileSync(path.join(REPO, 'src', 'js', 'villager-brain.js'), 'utf8')) && /HOLDERLAUNCH/.test(fs.readFileSync(path.join(REPO, 'src', 'js', 'villager-agency.js'), 'utf8')); } catch (e) {}
-// LAUNCHREPEAT (sim-launchrepeat-b): sole variable. Before leg
-// explicit =0, after UNSET (default ON inside HOLDERLAUNCH).
+// LAUNCHREPEAT (sim-launchrepeat-b): sole variable. Corpus legs
+// were before =0 / after UNSET (pre-flip default ON); post-NO-GO
+// opt-in flip makes future legs before UNSET / after =1.
 const LAUNCHREPEAT_ENV = (process.env.LAUNCHREPEAT != null ? process.env.LAUNCHREPEAT : null);
 let LAUNCHREPEAT_PRESENT = false;
 try { const _lrSrc = fs.readFileSync(path.join(REPO, 'src', 'js', 'win-plan.js'), 'utf8');
@@ -2304,8 +2308,8 @@ if (require.main === module) (async function () {
   if (GEARACCESS_ENV !== '1') { console.error('LAUNCHREPEAT-B STOP: GEARACCESS=1 required on BOTH legs (pair on, prereg).'); process.exit(2); }
   if (HOLDERLAUNCH_ENV !== '1') { console.error('LAUNCHREPEAT-B STOP: HOLDERLAUNCH=1 required on BOTH legs (pair on, prereg).'); process.exit(2); }
   if (!LAUNCHREPEAT_PRESENT) { console.error('LAUNCHREPEAT-B STOP: LAUNCHREPEAT lever code must be present in src/js/win-plan.js (both legs).'); process.exit(2); }
-  if (MODE === 'before' && LAUNCHREPEAT_ENV !== '0') { console.error('LAUNCHREPEAT-B STOP: before leg requires LAUNCHREPEAT=0 (exact old beat, prereg).'); process.exit(2); }
-  if (MODE === 'after' && LAUNCHREPEAT_ENV !== null) { console.error('LAUNCHREPEAT-B STOP: after leg requires LAUNCHREPEAT UNSET (default ON, prereg).'); process.exit(2); }
+  if (MODE === 'before' && LAUNCHREPEAT_ENV !== null && LAUNCHREPEAT_ENV !== '0') { console.error('LAUNCHREPEAT-B STOP: before leg requires LAUNCHREPEAT UNSET or =0 (exact old beat).'); process.exit(2); }
+  if (MODE === 'after' && LAUNCHREPEAT_ENV !== '1') { console.error('LAUNCHREPEAT-B STOP: after leg requires LAUNCHREPEAT=1 (opt-in post-NO-GO flip; corpus after leg was UNSET pre-flip).'); process.exit(2); }
   if (LEADSHIELD_ENV !== '0') { console.error('LAUNCHREPEAT-B STOP: LEADSHIELD=0 required on BOTH legs (shield judged PILOT-NO-GO, prereg).'); process.exit(2); }
   if (FLEESTAY_ENV !== 'narrow') { console.error('LAUNCHREPEAT-B STOP: FLEESTAY=narrow required on BOTH legs (voice inside narrow, prereg).'); process.exit(2); }
   if (!FLEESTAY_PRESENT) { console.error('LAUNCHREPEAT-B STOP: FLEESTAY lever code + expedition tag must be present (both legs).'); process.exit(2); }

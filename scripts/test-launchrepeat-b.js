@@ -8,7 +8,8 @@
 // spoken), line rotation (least-used per speaker, village last
 // shape excluded), cross-plan same-day dedup (fires NOT
 // incremented, stamp set, another holder may speak instead),
-// LAUNCHREPEAT=0 exact old first-holder + day%3 line + no memory,
+// LAUNCHREPEAT unset/=0 exact old first-holder + day%3 line + no
+// memory (opt-in =1 only; pooled NO-GO enablement flip),
 // BROKEN CONTROL (memory wiped per call => repetition returns),
 // memory JSON round-trip, malformed memory never throws, RNG
 // draws identical on/off, HOLDERLAUNCH off = no beat.
@@ -27,7 +28,7 @@ const ok = (c, m) => { assert(c, m); n++; };
   ok(/LAUNCHREPEAT/.test(src), 'LAUNCHREPEAT present in win-plan.js');
   ok(/launchrepeatOn/.test(src), 'launchrepeatOn gate present');
   ok(/holderBeatMemory/.test(src), 'holderBeatMemory present');
-  ok(/process\.env\.LAUNCHREPEAT === '0'/.test(src), 'opt-out =0 shape (default ON)');
+  ok(/process\.env\.LAUNCHREPEAT === '1'/.test(src), 'opt-in =1 shape (NO-GO enablement flip)');
 }
 
 process.env.MODE = 'after';
@@ -39,7 +40,7 @@ const { parseLaunchLine } = require('./launchrepeat-field-driver-b');
   process.env.VETREENGAGE = '1';
   process.env.PARTYSIZE4 = '1';
   process.env.DEPARTBEAT = '0'; // isolate holder beat from ordinary depart beat
-  delete process.env.LAUNCHREPEAT;
+  process.env.LAUNCHREPEAT = '1';
   const { loadGame, setupGame, quietLog } = require('./sim-harness');
   const { Game, loadFails } = await loadGame({ seed: 7, mode: 'launchrepeat-b-unit' });
   if (loadFails && loadFails.length) { console.log('FAIL module load: ' + loadFails.join('; ')); process.exitCode = 1; return; }
@@ -140,8 +141,8 @@ const { parseLaunchLine } = require('./launchrepeat-field-driver-b');
   lines = beat(81, leader, [holderA]);
   eq(lines.length, 1, 'dedup: next day holder A voices again');
 
-  // ---- OFF (LAUNCHREPEAT=0): exact old behavior ----
-  process.env.LAUNCHREPEAT = '0';
+  // ---- OFF (LAUNCHREPEAT unset, post-NO-GO default): exact old ----
+  delete process.env.LAUNCHREPEAT;
   stage(81);
   lines = beat(81, leader, [holderA, holderB]);
   eq(lines.length, 1, 'off d81: one line');
@@ -160,7 +161,12 @@ const { parseLaunchLine } = require('./launchrepeat-field-driver-b');
   eq(l2.length, 1, 'off same-day: second plan speaks too (old dedup is per-plan only)');
   eq(said[said.length - 1], t1, 'off same-day: exact identical line twice (the measured defect)');
   eq(v.holderLaunchFires, 2, 'off same-day: both counted');
-  delete process.env.LAUNCHREPEAT;
+  process.env.LAUNCHREPEAT = '0';
+  stage(84);
+  lines = beat(84, leader, [holderA, holderB]);
+  eq(lines[0].shape, 84 % 3, 'off =0: shape == day%3');
+  eq(v.holderBeatMemory, undefined, 'off =0: no memory written');
+  process.env.LAUNCHREPEAT = '1';
 
   // ---- BROKEN CONTROL: memory wiped per call => repetition returns ----
   stage(90);
@@ -207,10 +213,10 @@ const { parseLaunchLine } = require('./launchrepeat-field-driver-b');
   };
   stage(120);
   const drawsOn = countDraws(() => beat(120, leader, [holderA, holderB]));
-  process.env.LAUNCHREPEAT = '0';
+  delete process.env.LAUNCHREPEAT;
   stage(120);
   const drawsOff = countDraws(() => beat(120, leader, [holderA, holderB]));
-  delete process.env.LAUNCHREPEAT;
+  process.env.LAUNCHREPEAT = '1';
   eq(drawsOn, drawsOff, 'RNG draws identical on/off (' + drawsOn + ')');
 
   // ---- HOLDERLAUNCH off: no beat at all ----
