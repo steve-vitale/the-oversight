@@ -1044,7 +1044,10 @@
         } catch (e) {}
         return;
       }
-      var rec = this.fieldFight(vid, m, null, { awareness: !_wpSeek, allies: allyVids.length, allyVids: allyVids, allyFromStart: (_pinDoor || _partyStart) });
+      // FLEESTAY (sim-fleestay-b): expedition origin tag — the only
+      // caller that passes it; the stay decision is scoped to
+      // expedition fights and every other origin stays inert.
+      var rec = this.fieldFight(vid, m, null, { awareness: !_wpSeek, allies: allyVids.length, allyVids: allyVids, allyFromStart: (_pinDoor || _partyStart), expedition: true });
       try { if (this.winPlanNoteFight) this.winPlanNoteFight(vid, allyVids); } catch (e) {}
       // The village hears about a rescue — gossip fodder, honestly sourced.
       // "Mara ran into the treeline when she heard James scream."

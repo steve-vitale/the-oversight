@@ -580,6 +580,19 @@
         leadShield: { fires: 0, shapeWounded: false,
           leadAimedWoundedBlows: 0, eligibleBlows: 0,
           fleeBeforeBlow: false, fleeBeforeEligibleBlow: false },
+        // FLEESTAY (sim-fleestay-b): stay-decision counters,
+        // record-only in BOTH env modes (before leg prices the
+        // eligible pool with the lever off). No engine code reads
+        // them back; no RNG. checks: morale checks round>=2 at
+        // wave>=4 expedition scope. shapeChecks: party>=2 live with
+        // a tier>1 weapon among them. hopelessShapeChecks: shape +
+        // P4 race hopeless. eligibleChecks: hopeless shape passing
+        // the clearly-winnable real-numbers margin (would fire at
+        // FLEESTAY=1). fires: hopeless suppressed. firstEligible:
+        // race inputs at the first eligible check.
+        fleeStay: { on: false, checks: 0, shapeChecks: 0,
+          hopelessShapeChecks: 0, eligibleChecks: 0, fires: 0,
+          eligibleRow: false, firstEligible: null },
       };
       // LEARN-VS-FIGHT JUDGMENT (Steve 2026-10-13): default is learn-first.
       // It's much less risky to learn about a monster (observe, track,
@@ -685,6 +698,19 @@
       // both modes so contact is priced, not guessed.
       var leadShieldOn = false;
       try { leadShieldOn = (typeof process !== 'undefined' && process.env && process.env.LEADSHIELD === '1'); } catch (e) { leadShieldOn = false; }
+      // FLEESTAY (sim-fleestay-b): geared-party stay decision. The
+      // P4 hopeless race makes parties visibly winning on real
+      // numbers run (tierrejudge winnable flees 4/15); REALARMOR's
+      // every-party race fix paid in lead deaths/villages
+      // (realarmor2 NO-GO). FLEESTAY suppresses hopeless ONLY at
+      // expedition wave>=4, party>=2 live, a tier>1 weapon in the
+      // party, and a clearly-winnable real-numbers margin (see the
+      // morale block). Env-gated, OFF by default: browser process
+      // undefined = off; unset/=0 outcome+log+RNG byte-identical
+      // (counters record-only both modes).
+      var fleeStayOn = false;
+      try { fleeStayOn = (typeof process !== 'undefined' && process.env && process.env.FLEESTAY === '1'); } catch (e) { fleeStayOn = false; }
+      rec.fleeStay.on = !!fleeStayOn;
       try { bravery = (((this.agencyOf(vid) || {}).xp || {})[vid] || {}).bravery || 0; } catch (e) {}
       // CONTESTS (Steve 2026-10-08): the crowd's roar steadies the arm —
       // watcher's cheer arrives as real bravery, not win-odds.
@@ -3208,6 +3234,68 @@
               winning = true;
               rec.everWinning = true;
               fleeAt = 0.05;
+            }
+          }
+        }
+        // FLEESTAY (sim-fleestay-b): geared-party stay decision +
+        // denominator counters (record-only both env modes). Scope:
+        // expedition origin only (opts.expedition, passed solely by
+        // expeditionMonster — the leadshield2 scope-leak lesson),
+        // wave>=4, round>=2 morale check. Shape: party>=2 live and
+        // a tier>1 weapon multiplier among the live party. Eligible:
+        // shape + P4 hopeless + clearly winnable on REAL numbers —
+        // rtkReal (monster lead HP / party dpr, tier multipliers
+        // already in rec.mDealt) <= 6, party survival margin
+        // rtkReal*1.5 <= rtdRealParty (live party HP / actual taken
+        // rate through real armor), leader survival margin
+        // vHp > leaderRealRate * rtkReal * 1.25 (realarmor2: pooled
+        // race can read winning while the front person dies). Fire
+        // (FLEESTAY=1 only): hopeless suppressed, fleeAt 0.05,
+        // voiced once per fight by the lead. No RNG drawn; a later
+        // round failing the test flees exactly as today. Ordinary
+        // (un-geared / solo / non-expedition / wave<4) parties never
+        // reach the fire branch.
+        if (!opts.noFlee && opts.expedition === true && wave >= 4 && round >= 2 && members[0].hp > 0 && vHp > 0) {
+          rec.fleeStay.checks++;
+          var _fstLive = 1, _fstMaxMult = gearTierMult || 1;
+          var _fstLiveHp = Math.max(0, vHp), _fstEntryHp = vHpStart;
+          if (allyIn && allyHp > 0) { _fstLive++; _fstLiveHp += allyHp; _fstEntryHp += Math.max(0, allyEntryHp); if ((allyTierMult || 1) > _fstMaxMult) _fstMaxMult = allyTierMult; }
+          if (ally2In && ally2Hp > 0) { _fstLive++; _fstLiveHp += ally2Hp; _fstEntryHp += Math.max(0, ally2EntryHp); if ((ally2TierMult || 1) > _fstMaxMult) _fstMaxMult = ally2TierMult; }
+          if (ally3In && ally3Hp > 0) { _fstLive++; _fstLiveHp += ally3Hp; _fstEntryHp += Math.max(0, ally3EntryHp); if ((ally3TierMult || 1) > _fstMaxMult) _fstMaxMult = ally3TierMult; }
+          if (_fstLive >= 2 && _fstMaxMult > 1) {
+            rec.fleeStay.shapeChecks++;
+            if (hopeless && rec.intent !== 'learn') {
+              rec.fleeStay.hopelessShapeChecks++;
+              var _fstDpr = rec.mDealt / round;
+              var _fstRtk = _fstDpr > 0 ? members[0].hp / _fstDpr : Infinity;
+              var _fstTakenRate = Math.max(0, _fstEntryHp - _fstLiveHp) / round;
+              var _fstRtd = _fstTakenRate > 0 ? _fstLiveHp / _fstTakenRate : Infinity;
+              var _fstLeaderRate = Math.max(0, vHpStart - vHp) / round;
+              var _fstLeaderMargin = (_fstLeaderRate * _fstRtk) > 0 ? vHp / (_fstLeaderRate * _fstRtk) : Infinity;
+              if (_fstRtk <= 6 && _fstRtk * 1.5 <= _fstRtd && vHp > _fstLeaderRate * _fstRtk * 1.25) {
+                rec.fleeStay.eligibleChecks++;
+                rec.fleeStay.eligibleRow = true;
+                if (!rec.fleeStay.firstEligible) {
+                  rec.fleeStay.firstEligible = { round: round,
+                    rtkReal: +_fstRtk.toFixed(2),
+                    rtdRealParty: isFinite(_fstRtd) ? +_fstRtd.toFixed(2) : 'Inf',
+                    leaderMargin: isFinite(_fstLeaderMargin) ? +_fstLeaderMargin.toFixed(2) : 'Inf',
+                    partyLive: _fstLive, maxTierMult: _fstMaxMult,
+                    monsterHp: members[0].hp, partyDpr: +_fstDpr.toFixed(2),
+                    leadHp: vHp };
+                }
+                if (fleeStayOn) {
+                  rec.fleeStay.fires++;
+                  if (!rec.fleeStayTold) {
+                    rec.fleeStayTold = true;
+                    rec.log.push(vName + ' looks at ' + mPhrase + ', at the gear in their hands, and shakes their head. "No. We are winning this. We stay." (Stay decision)');
+                  }
+                  hopeless = false;
+                  winning = true;
+                  rec.everWinning = true;
+                  fleeAt = 0.05;
+                }
+              }
             }
           }
         }
