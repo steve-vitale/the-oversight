@@ -765,6 +765,38 @@ function answerPendingCounter(Game, ctx) {
   } catch (e) { ctx.counterAnswerErr = String(e && e.message).slice(0, 80); }
 }
 
+// ---------- COURT ANSWER (sim-courtmail-a 2026-12-05) ----------
+// Env gate COURT_ANSWER=1 enables; default OFF — baseline byte-identical
+// in behavior. A staged national beat (pendingNational) never expires
+// while its polity holds and has no reminder: tributebar census staged
+// the First Court on 5/8 seeds, pending 73-88d, answers 0, because the
+// only answer UI is DOM buttons (app.js data-national) this policy never
+// touches and _answermailDriveDaily explicitly never answers national
+// beats. A competent player answers the court: shape-mapped generous
+// answer (Nov 14 answercourt map), never refuse/walk, unknown shape not
+// answered. Called once daily at the top of daily(), right after the
+// counter answer: a beat staged at day N's boundary is answered at the
+// start of day N+1's policy daily. No default flip: the Nov 14 cost
+// (starvation 6 vs 3 on 16 seeds) is a pending Steve-call.
+function courtAnswerOn() { return process.env.COURT_ANSWER === '1'; }
+const COURT_ANSWERS = { lead: 'feast', conquest: 'mercy', belong: 'swear', covenant: 'pact', trade: 'sign' };
+
+function answerPendingCourt(Game, ctx) {
+  if (!courtAnswerOn()) return null;
+  ctx = ctx || {};
+  try {
+    const pn = (Game.state || {}).pendingNational;
+    if (!pn || !Game.answerNationalChoice) return null;
+    const how = COURT_ANSWERS[pn.shape];
+    if (!how) { ctx.courtUnknownShape = (ctx.courtUnknownShape || 0) + 1; return 'unknown-shape'; }
+    const r = Game.answerNationalChoice(how);
+    ctx.courtAnswered = (ctx.courtAnswered || 0) + 1;
+    ctx.courtAnswerShape = pn.shape;
+    ctx.courtAnswerHow = how;
+    return how;
+  } catch (e) { ctx.courtAnswerErr = String(e && e.message).slice(0, 80); return null; }
+}
+
 // Structural menu ids: never picked mid-conversation. 'goon' ("go on") is
 // structural here too — the 5-turn cap owns continuation, not the menu.
 const TALK_STRUCTURAL = { leave: 1, goon: 1, subject: 1, 'dlg:subject': 1, 'menu:more':1, deflect_q: 1, honest_pass: 1 };
@@ -3629,6 +3661,7 @@ const competent = {
     // counter blocks every new propose until answered — first, before
     // keepPromises' sittings or deepTalk can re-knock on it.
     answerPendingCounter(Game, ctx);
+    answerPendingCourt(Game, ctx); // COURT_ANSWER=1 only (sim-courtmail-a)
     // steady yourself at dawn: channel a keepsake when the trauma is up
     // (longsim combat r7 2026-10-12)
     sootheTrauma(Game, ctx);
@@ -4389,7 +4422,7 @@ const competent = {
   },
 };
 
-module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine };
+module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine };
 
 
 // The public shared gearing routine, also used by prepared policy proofs.
