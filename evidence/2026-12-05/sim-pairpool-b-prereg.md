@@ -80,7 +80,9 @@ the pair; unset both legs).
 
 Driver-required substrate pins, BOTH legs, identical to the three
 existing corpora: `VETREENGAGE=1 PARTYSIZE4=1 FLEEREPAIR2=1
-FIGHTALLY2=1 SENSEEXPED=1 BOWOPEN=1 TIERSTRIKE=1 PARTYSTART=1`.
+FIGHTALLY2=1 SENSEEXPED=1 SPEARGATE=1 BOWOPEN=1 TIERSTRIKE=1
+PARTYSTART=1` (SPEARGATE added by pre-corpus correction — the
+driver requires it, as did the existing corpora's driver).
 TIERSTRIKE/PARTYSTART pins equal their current master defaults
 (default ON, `==='0'` opt-out); the rest are the same opt-in
 substrate the existing corpora ran. COUNTER_ANSWER and VETVOICE
