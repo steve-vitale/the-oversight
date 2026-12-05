@@ -81,8 +81,13 @@ r250 resolved-without-you pool). Proof
 code (square line served), green after ("About the pantry run — It's
 handled now, not by you. I'm not asking again."); fulfilled/thanked
 control never serves the broken pool. Regressions: r298 C3b proof PASS,
-r176 repay-deflect 18/18 PASS. Same-seed confirm seed14624 re-run:
-CONFIRM-RESULT.
+r176 repay-deflect 18/18 PASS, proof re-green post-rebase onto
+`c7ee288a1`. Same-seed confirm seed14624 re-run (fix code, pre-rebase
+base; corpus hidden_files `crisis-r318-confirm/`): the d32 sitting now
+reads "About the food I needed — It's handled now, not by you. I'm not
+asking again." and the deflect agrees ("file it away — unpaid, and
+counted") — the square line and the self-contradiction are gone in the
+wild transcript, not just the fixture.
 
 ## Stall mechanism (filed, not fixed)
 
