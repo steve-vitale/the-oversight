@@ -651,6 +651,17 @@
       // and no new RNG is drawn (off-mode byte-identical decisions).
       var realArmorOn = false;
       try { realArmorOn = (typeof process !== 'undefined' && process.env && process.env.REALARMOR === '1'); } catch (e) { realArmorOn = false; }
+      // LEADSHIELD (sim-leadshield-b): the armed ally interposes for a
+      // badly wounded lead whose weapon tier is below the ally's —
+      // the pairpool death shape (tier-1 lead, armed ally, lead takes
+      // the 60% share and dies beside a healthy damage-dealer; the
+      // only interposition in this engine was the lead bodyguarding
+      // the ally). Env-gated, OFF by default: in the browser
+      // `process` is undefined, so the flag is never on there; with
+      // it unset the interpose branch below is unreachable and no
+      // RNG is drawn (off-mode byte-identical to pair-only).
+      var leadShieldOn = false;
+      try { leadShieldOn = (typeof process !== 'undefined' && process.env && process.env.LEADSHIELD === '1'); } catch (e) { leadShieldOn = false; }
       try { bravery = (((this.agencyOf(vid) || {}).xp || {})[vid] || {}).bravery || 0; } catch (e) {}
       // CONTESTS (Steve 2026-10-08): the crowd's roar steadies the arm —
       // watcher's cheer arrives as real bravery, not win-odds.
@@ -740,7 +751,8 @@
       var abAim = false, abAimed = false, abWarCried = false, abScreamed = false,
           abBraced = false, abDebtSettled = false, abStun = 0, abRoundTaken = 0,
           abLastRoundTaken = 0, abHaymakerRound = false, abMedicated = false,
-          abDrewFire = false, abBodyguarded = false, abRallied = false;
+          abDrewFire = false, abBodyguarded = false, abRallied = false,
+          leadShieldTold = false;
       // ABILITY TRANSLATION, WAVE 2 (lootabilities Arm 4, 2026-10-31): the
       // combat cards the field engine never read — freeze_tag, tripwire,
       // shoulder_check, hogtie, come_get_some, leech, brawler_instinct,
@@ -2057,6 +2069,44 @@
                 _wardVia = 'bodyguard';
                 _wardAllyVid = _hVid;
                 rec.log.push(vName + ' steps into the blow meant for ' + _hName + '. Not them.');
+              }
+              // LEADSHIELD (sim-leadshield-b): the reverse interposition,
+              // for the pairpool death shape only. A blow aimed at a
+              // badly wounded lead (HP <= 40 — every pooled lead death
+              // was at <=38 HP at the killing blow) is taken instead by
+              // a live ally carrying a strictly higher weapon tier than
+              // the lead and standing healthier than the lead: the armed
+              // companion steps between their leader and the beast. The
+              // blow then runs the ally's own armor/worn-damage path
+              // below — damage is moved, never deleted. Runs after
+              // bodyguard, so a wounded lead who just stepped in for
+              // the armed ally gets pulled back behind them. Voiced
+              // once per fight; repeats counted on rec.leadShieldFires.
+              // No RNG draw; off-mode unreachable.
+              if (leadShieldOn && !hittingAlly && total > 0 && vHp > 0 && vHp <= 40 && _liveAllies.length) {
+                var _lsBest = null;
+                for (var _lsi = 0; _lsi < _liveAllies.length; _lsi++) {
+                  var _lsIdx = _liveAllies[_lsi];
+                  var _lsTier = _lsIdx === 3 ? ally3TierMult : (_lsIdx === 2 ? ally2TierMult : allyTierMult);
+                  var _lsHp = _lsIdx === 3 ? ally3Hp : (_lsIdx === 2 ? ally2Hp : allyHp);
+                  if (!(_lsTier > gearTierMult) || !(_lsHp > vHp)) continue;
+                  if (!_lsBest || _lsTier > _lsBest.tier || (_lsTier === _lsBest.tier && _lsHp > _lsBest.hp))
+                    _lsBest = { idx: _lsIdx, tier: _lsTier, hp: _lsHp };
+                }
+                if (_lsBest) {
+                  hittingAlly = true;
+                  _hitAllyIdx = _lsBest.idx;
+                  _hIdx = _lsBest.idx;
+                  _hVid = _hIdx === 3 ? ally3Vid : (_hIdx === 2 ? ally2Vid : allyVid);
+                  _hName = _hIdx === 3 ? ally3Name : (_hIdx === 2 ? ally2Name : allyName);
+                  _hArmor = _hIdx === 3 ? ally3Armor : (_hIdx === 2 ? ally2Armor : allyArmor);
+                  _hHp = _lsBest.hp;
+                  rec.leadShieldFires = (rec.leadShieldFires | 0) + 1;
+                  if (!leadShieldTold) {
+                    leadShieldTold = true;
+                    rec.log.push(_hName + ' steps between ' + vName + ' and ' + mPhrase + '. "Behind me. You\'ve taken enough."');
+                  }
+                }
               }
               if (!hittingAlly && gpF && total > 0) {
                 var beamDamage = beamShare > 0 ? Math.min(d, total) : 0;
