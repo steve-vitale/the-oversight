@@ -900,6 +900,105 @@ function sitVerbDeliverFirst(Game, ctx) {
   return null;
 }
 
+// ---------- WAIT-FOR-FULL (sim-waitfull-a 2026-12-05) ----------
+// WAITFULL=1 armed, default OFF (off = zero extra reads, exact
+// sit-first behavior). Sit-first forecloses the deed gate
+// (sitverb: 14/15 lesser, deedOkDays 0 on 14 seeds). Armed, a
+// lesser-ready dawn waits while the full seat is plausibly
+// closable: distance D <= 3 over player-visible reads
+// (deedGateReady breakdown, preview ladder, capstone ready
+// reads; roster/pantry/scholar hp = own village). Bound 42
+// waited dawns (overtime cap tier 6), hard stop day 140,
+// deterioration guard sits lesser at once. Deliver-first
+// above still runs first every dawn, so a closed deed gate
+// delivers + sits full the dawn it closes. Waiting is
+// canon-priced (overtime tiers, docs/TABLE.md). No other
+// competent behavior changes. Prereg:
+// evidence/2026-12-05/sim-waitfull-a-prereg.md.
+function waitFullOn() { return process.env.WAITFULL === '1'; }
+const WAITFULL_MAX_DAWNS = 42;
+const WAITFULL_HARD_STOP_DAY = 140;
+const WAITFULL_MAX_DISTANCE = 3;
+
+function waitFullDistance(Game, pv) {
+  // null when the deed breakdown cannot be read (sit, honest).
+  try {
+    if (typeof Game.deedGateReady !== 'function') return null;
+    const g = Game.deedGateReady();
+    if (!g) return null;
+    const bars = [5, 5, 4, 3, 2];
+    let d = 0;
+    for (let w = 1; w <= 5; w++) d += Math.max(0, bars[w - 1] - (g['w' + w] | 0));
+    d += Math.max(0, 3 - (g.contestsN | 0));
+    d += Math.max(0, 3 - (g.crisesN | 0));
+    if (!g.scale) d += 1;
+    if (!g.stageOk) d += 1;
+    if (!g.foodDeeds) d += 1;
+    const lad = (pv && pv.ladder) || null;
+    if (lad && (lad.peakStage | 0) < 3) d += (lad.counted | 0) >= 32 ? 1 : 2;
+    let cap = 1;
+    try {
+      if (typeof Game.ladderCapstoneDelivered === 'function' && Game.ladderCapstoneDelivered()) cap = 0;
+      else if (lad && lad.capstone) cap = 0;
+      else {
+        for (const kind of SITVERB_CAPSTONES) {
+          let read = null;
+          try { read = Game.ladderCapstoneReady ? Game.ladderCapstoneReady(kind) : null; } catch (e) { read = null; }
+          if (read && read.ready && !(kind === 'military_tribute' && (read.payable | 0) < 2)) { cap = 0; break; }
+        }
+      }
+    } catch (e) { cap = 1; }
+    return d + cap;
+  } catch (e) { return null; }
+}
+
+function waitFullLiving(Game) {
+  try {
+    const roster = ((Game.state || {}).village || {}).roster || [];
+    let n = 0;
+    for (const id of roster) {
+      if (id === Game.villagerId) { n++; continue; }
+      try { const p = Game.getPerson ? Game.getPerson(id) : null; if (p && !p.dead) n++; }
+      catch (e) { n++; }
+    }
+    return n;
+  } catch (e) { return null; }
+}
+
+// Returns 'waiting' to defer sitting this dawn, or null to sit
+// (recording why the wait ended). Caller: lesser-ready, no
+// capstone just delivered.
+function waitFullDecision(Game, ctx, pv) {
+  if (!waitFullOn()) return null; // zero reads when off
+  try {
+    const day = ((Game.state || {}).scholar || {}).day | 0;
+    if (ctx.waitfullStartDay == null) {
+      ctx.waitfullStartDay = day;
+      const liv0 = waitFullLiving(Game);
+      if (liv0 != null) ctx.waitfullStartLiving = liv0;
+    }
+    const dist = waitFullDistance(Game, pv);
+    if (dist != null) {
+      ctx.waitfullLastDistance = dist;
+      if (ctx.waitfullStartDistance == null) ctx.waitfullStartDistance = dist;
+    }
+    const end = why => { if (!ctx.waitfullEndReason) ctx.waitfullEndReason = why; return null; };
+    if (day >= WAITFULL_HARD_STOP_DAY) return end('hard-stop');
+    if ((ctx.waitfullWaitDawns | 0) >= WAITFULL_MAX_DAWNS) return end('bound');
+    if (dist == null || dist > WAITFULL_MAX_DISTANCE) return end('hopeless');
+    const living = waitFullLiving(Game);
+    if (living != null && living <= 4) return end('deterioration-living-floor');
+    if (living != null && ctx.waitfullStartLiving != null &&
+        living <= ctx.waitfullStartLiving - 3) return end('deterioration-living-drop');
+    if (pantryKcalTotal(Game) <= 0) return end('deterioration-pantry');
+    const sch = (Game.state || {}).scholar || {};
+    if (sch.hp != null && sch.maxHp && sch.hp <= sch.maxHp * 0.25)
+      return end('deterioration-scholar-hp');
+    ctx.waitfullWaitDawns = (ctx.waitfullWaitDawns | 0) + 1;
+    return 'waiting';
+  } catch (e) { ctx.waitfullErr = String(e && e.message).slice(0, 80); return null; }
+}
+
 function takeSeatVerb(Game, ctx) {
   if (!sitVerbOn()) return null;
   ctx = ctx || {};
@@ -914,7 +1013,10 @@ function takeSeatVerb(Game, ctx) {
     if (pv.seat === 'lesser') {
       const delivered = sitVerbDeliverFirst(Game, ctx);
       if (delivered) { pv = Game.tablePreview() || pv; if (!pv.ready) return null; }
+      else if (waitFullDecision(Game, ctx, pv) === 'waiting') return 'waiting';
     }
+    if ((ctx.waitfullWaitDawns | 0) > 0 && !ctx.waitfullEndReason)
+      ctx.waitfullEndReason = pv.seat === 'full' ? 'converted-full' : 'sat-after-wait';
     const r = Game.tableTakeSeat();
     ctx.sitverbSeatAttempts = (ctx.sitverbSeatAttempts || 0) + 1;
     if (r && r.ok) {
@@ -4555,7 +4657,7 @@ const competent = {
   },
 };
 
-module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine };
+module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine };
 
 
 // The public shared gearing routine, also used by prepared policy proofs.
