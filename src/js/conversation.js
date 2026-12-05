@@ -2549,7 +2549,13 @@
         if (favorLine) line = favorLine;
         else if (log.length >= 2) {
           const prev = log[log.length - 2];
-          line = prev.thread === last.thread
+          // TAUTOLOGY (journey-social r314 people check): different
+          // thread keys can carry the SAME label ('want' and 'request'
+          // both "that foraging help") — comparing keys alone served
+          // "We started on that foraging help, then got onto that
+          // foraging help." 15x on the r314 pilot (r297: 4). Compare
+          // labels: same words, same topic, honest "Still on".
+          line = (prev.thread === last.thread || labelOf(prev.thread) === labelOf(last.thread))
             ? `"Still on ${labelOf(last.thread)}."`
             : `"We started on ${labelOf(prev.thread)}, then got onto ${labelOf(last.thread)}."`;
         } else {
