@@ -16,6 +16,7 @@
 //   - _standingHoldBeat()
 //   - _standingReleaseBeat()
 //   - _standingShortfallVoice()
+//   - _standingVeteranVoice()
 // rules:
 //   - standing_village_level: true (code: standing.js — computed from village state: the ledger, the link roll, the feast log. Never the scholar alone; a new adventurer inherits the village's standing, like the ledger.)
 //   - standing_no_new_tracking: true (code: standing.js — reads waveLedgerPoints(), _linkSeasoned(), _linkRegionalPlus() (which itself reads only polityOf/_covenantPolity/_tradePolity), state.feastLog (written by hostFeast). No parallel counters.)
@@ -23,7 +24,7 @@
 //   - standing_villager_kills_count: true (code: standing.js — the war source reads waveLedgerPoints, which scores player AND villager kills (recordWaveKill). A mayor whose villagers do the killing earns war standing.)
 //   - standing_regional_plus: true (code: standing.js — the diplomacy source counts only SEASONED REGIONAL+ links: a link participates in a regional-scale polity (LEAD realm via polityOf('haven'), BELONG realm via polityOf(primary), seasoned covenant/trade league). A lone seasoned bond with a splinter village is courtship, not regional power — it scores 0. 2026-10-14 design call, Steve can overrule.)
 //   - standing_readiness_gate: true (code: standing.js — villageStandingTotal() gates the unlock number: (1) COMBAT-READINESS DEFERRAL (design call #4, 2026-10-16) — waveUnlockReady() reads waveCombatReadiness(): four named bars from LIVE village state — armor WORN (S.equipment.armorOf / armorBonus for the scholar), weapons TO HAND (meleeWeaponOf/rangedWeaponOf equipped or a weapon item carried), counters KNOWN (the monsterCounterKnown convention), VETERANS alive (living roster members with a wave-(w-1)+ kill in state.waveKillLog). The old faced-experience bar (distinct wave-(w-1) types faced, fleeing counted) measured EXPOSURE, not capability — a village could flee its way into a war it can't fight — so it was replaced, not stacked (Steve's 2026-10-10 reversal of 8730921c already said engagements don't unlock waves). Demands live in standingCfg().readyDemand — sim starting points, not canon; Steve can overrule. (2) plenty cap — plenty counts at most plentyCapT5 toward the T5 bar, else held at t5-1; (3) monotonic peak ratchet — _standingPeakWave floors the total at the released wave's threshold forever.)
-//   - standing_no_silent_gates: true (code: standing.js — every hold/cap is named: standingLine() appends HELD/capped notes, _standingHoldBeat() fires the System beat (initial + 7-day reminders for deferrals, one-time for the cap), _standingReleaseBeat() announces the opening, and _standingShortfallVoice() has a living villager name the wave-5 armed shortfall at the morning briefing when a pair holds and the armed bar is short.)
+//   - standing_no_silent_gates: true (code: standing.js — every hold/cap is named: standingLine() appends HELD/capped notes, _standingHoldBeat() fires the System beat (initial + 7-day reminders for deferrals, one-time for the cap), _standingReleaseBeat() announces the opening, and _standingShortfallVoice() has a living villager name the wave-5 armed shortfall at the morning briefing when a pair holds and the armed bar is short, and _standingVeteranVoice() has a living villager name the veterans bind — how many living wave-4 veterans, how many the fifth draft waits for, who they are — when fewer than the demanded pair live (the dominant 199 pin, villager-silent across 992 censused pin-days, sim-standing199-b).)
 (function () {
   const Game = (globalThis.Scattering || {}).Game;
   if (!Game) return;
@@ -715,6 +716,108 @@
         } catch (e) {}
         st._shortfallVoice[5] = day;
         try { if (typeof this.tele === 'function') this.tele('shortfall_voice', { wave: 5, armed: armed, need: armedNeed, veterans: (rd5.veterans | 0) }); } catch (e) {}
+        return true;
+      } catch (e) { return false; }
+    },
+    // _standingVeteranVoice(): VETVOICE (sim-vetvoice-b, 2026-12-05,
+    // tracker blank #2). The standing-199 pin census
+    // (sim-standing199-b) found 992 pin-days, 100% defer5,
+    // veterans-bound 990/992 — and villager-silent: the only
+    // gate-voice line fires in the veterans-held/armed-short shape
+    // (_standingShortfallVoice requires veterans >= 2). For the
+    // dominant bind — fewer than 2 living wave-4 veterans — nobody
+    // in the village ever said why it was stuck; only the System
+    // hold beat named it, in System voice. This is the village
+    // naming its own bind at the morning briefing: how many living
+    // veterans, how many the fifth draft waits for, who the one is
+    // when there is one, and what changes it (a second fighter
+    // kills a fourth-draft beast and lives, both alive at once).
+    // Co-short bars are named in a trailing clause so the line
+    // never claims veterans are the sole bind when they are not.
+    // Grounding (perception-first, voiceless-a pattern): speaker is
+    // a living non-scholar roster member, preferring a non-veteran
+    // — they live here, saw the kills on camera, know who is still
+    // breathing. Veterans named by firstRef (the village knows its
+    // own blooded fighters). The wave-5 TITLE is never named
+    // (numbered drafts only); no standing points, no "199" — words
+    // a person could actually say. Cadence: first briefing under
+    // the bind, then at most every 7 days. Dedicated mulberry32
+    // stream for speaker + phrasing — never the main Math.random
+    // stream, so trajectories are identical voice on or off (the
+    // paired corpus leg proves it). Default ON; VETVOICE=0 opts
+    // out (house env pattern). Returns true when fired; never
+    // throws — fiction never breaks the briefing.
+    _standingVeteranVoice() {
+      try {
+        if (typeof process !== 'undefined' && process.env && process.env.VETVOICE === '0') return false;
+        const st = this.state || {};
+        const day = ((st.scholar || {}).day || 0);
+        let def5 = null, rd5 = null;
+        try { def5 = (typeof this.standingDeferral === 'function') ? this.standingDeferral(5) : null; } catch (e) { return false; }
+        if (!def5 || !def5.deferred) return false;
+        try { rd5 = (typeof this.waveCombatReadiness === 'function') ? this.waveCombatReadiness(5) : null; } catch (e) { return false; }
+        if (!rd5 || !(rd5.short || []).includes('veterans')) return false;
+        const dem = rd5.demand || {};
+        const need = (dem.veterans | 0) || 2;
+        const have = rd5.veterans | 0;
+        if (have >= need) return false;
+        // Cadence: first firing, then every 7 days.
+        st._vetVoice = st._vetVoice || {};
+        const last = st._vetVoice[5];
+        if (last != null && day - last < 7) return false;
+        // Speaker: living non-scholar roster member, preferring
+        // someone who is not the veteran being named. No living
+        // speaker — a village of one says nothing.
+        const me = this.villagerId;
+        let ids = [];
+        try {
+          ids = (((st.village || {}).roster) || []).filter(id => {
+            if (!id || id === me) return false;
+            let p = null;
+            try { p = this.getPerson(id); } catch (e) { return false; }
+            return !!(p && !p.dead && p.name);
+          });
+        } catch (e) { ids = []; }
+        if (!ids.length) return false;
+        let vets = [];
+        try { vets = (typeof this.livingVeteranIds === 'function') ? (this.livingVeteranIds(5) || []) : []; } catch (e) { vets = []; }
+        let TR = null;
+        try {
+          TR = this.mulberry32(this._hashStr('vetvoice|' + day + '|' + vets.slice().sort().join(',')));
+        } catch (e) { TR = null; }
+        const pick = (arr) => TR ? arr[Math.floor(TR() * arr.length)] : arr[0];
+        const pool = ids.filter(id => vets.indexOf(id) < 0);
+        const speaker = pick(pool.length ? pool : ids);
+        const sname = (typeof this.firstRef === 'function' ? this.firstRef(speaker) : null) || 'Someone';
+        const vnames = vets.map(vid => {
+          try { return (typeof this.firstRef === 'function' ? this.firstRef(vid) : null) || 'someone'; } catch (e) { return 'someone'; }
+        });
+        const words = { 0: 'none', 1: 'one', 2: 'two', 3: 'three', 4: 'four' };
+        const needW = words[need] || String(need);
+        const vet = vnames[0] || null;
+        // Co-short clause: honest about the other bars.
+        const co = [];
+        if ((rd5.short || []).includes('armor')) co.push(`only ${rd5.armored | 0} of us wear real armor, and it waits for ${dem.armored | 0}`);
+        if ((rd5.short || []).includes('weapons')) co.push(`only ${rd5.armed | 0} of us carry a weapon, and it waits for ${dem.armed | 0}`);
+        if ((rd5.short || []).includes('tricks')) co.push(`we know ${rd5.tricks | 0} of their tricks, and it waits for ${dem.tricks | 0}`);
+        const coClause = co.length ? ` And it isn't only that — ${co.join('; ')}.` : '';
+        let shapes;
+        if (have <= 0 || !vet) {
+          shapes = [
+            `Not one of us living has killed a fourth-draft beast. The fifth draft waits for ${needW} blooded fighters alive at once — until ${needW} of us have done it and come home breathing, we're stuck just short, whatever else we pile up.`,
+            `We keep piling up everything except the one thing that counts. Nobody here has blooded a fourth-draft beast and lived. ${needW[0].toUpperCase() + needW.slice(1)} blooded fighters alive at once — that's the price of the fifth draft, and we're at none.`,
+            `The fifth draft isn't waiting on food or walls. It's waiting on ${needW} blooded fighters alive at once, and not one of us has killed a fourth-draft beast yet. That's why nothing we build moves us.`,
+          ];
+        } else {
+          shapes = [
+            `${vet} killed a fourth-draft beast and lived — one of the ${needW} blooded fighters the fifth draft waits for. We need a second, alive at the same time as ${vet}. Until then our standing stays stuck just short.`,
+            `Count us: ${vet} is blooded, and that's the whole list — one where the fifth draft wants ${needW} blooded fighters alive at once. Somebody else has to kill a fourth-draft beast and come home. Then we're through.`,
+            `${vet} did their part — a fourth-draft beast dead, and ${vet} home breathing. One of ${needW}. The fifth draft wants ${needW} blooded fighters alive at once, so the next kill has to be somebody else's, and they have to live through it.`,
+          ];
+        }
+        const body = pick(shapes);
+        this.say(`${sname}: "${body}${coClause}"`);
+        st._vetVoice[5] = day;
         return true;
       } catch (e) { return false; }
     },

@@ -9001,6 +9001,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // armed shortfall, in a living villager's voice. Guarded: fiction
       // never breaks the briefing.
       try { this._standingShortfallVoice(); } catch (e) {}
+      // VETVOICE (sim-vetvoice-b, 2026-12-05): the other half of the
+      // briefing's honesty — when fewer than two living wave-4
+      // veterans hold the fifth draft shut (the dominant 199 pin),
+      // a villager names that bind too. Mutually exclusive with the
+      // armed-shortfall voice above by construction.
+      try { this._standingVeteranVoice(); } catch (e) {}
       const asg = this.state.village.assignments || {};
       const ids = Object.keys(asg);
       if (ids.length && !this.state.village.briefingNoticed) {
