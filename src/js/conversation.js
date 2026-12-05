@@ -5209,7 +5209,22 @@
       // choices on one page, and the injected cancel would otherwise
       // land last, after silence).
       const favorEndUrgent = (() => { try { return typeof this.convoFavorEndUrgent === 'function' && this.convoFavorEndUrgent(vid); } catch (e) { return false; } })();
+      // R309 STAGE-0 WANT MENU (journey-landing r309 2026-12-04): a
+      // stage-0 seek_comfort/ask_favor/repay want owns nothing above
+      // (want-owns requires stage > 0), so betrayal-case actions at
+      // rank 0 flooded page 1 and the want never surfaced — grief got
+      // interrogation options (r305 1446), favors went unestablished
+      // (r309 1454 d15, 1460 d8). While such a want is the thread,
+      // case actions page AFTER the want's replies (rank 6); nothing
+      // is stripped. Curious/share_news and stage>0 menus unchanged.
+      // NB thread is still 'small' at stage 0 (it flips to 'want' on
+      // establishment) — key on the sitting's selected want itself.
+      const stage0Want = c.thread !== 'ambush' && c.thread !== 'nonverbal' &&
+        !c.windingDown && !c.choosingSubject && (c.want?.stage || 0) === 0 &&
+        ['seek_comfort', 'ask_favor', 'repay'].includes(c.want?.id);
       const rank=ch=>(ch.id==='dlg:favor_cancel'&&favorEndUrgent)?-1:
+        (stage0Want && /^(betrayal:|confront:)/.test(ch.id))?6:
+        (stage0Want && ch.id.startsWith('dlg:'))?1:
         /^(betrayal:|confront:|agency:|nv:accept|nv:decline)/.test(ch.id)?0:
         /^(alive:|dlg:commit|dlg:cant|dlg:help|dlg:heed|dlg:stay)/.test(ch.id)?1:
         /^(ask:goal$|offer_help$)/.test(ch.id)?2:
