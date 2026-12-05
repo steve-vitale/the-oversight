@@ -326,6 +326,20 @@
   Game.convoGriefLive = function (vid) {
     let griefLive = false;
     try { griefLive = this.npcMood(vid) === 'grieving'; } catch (e) {}
+    // OWED-GRIEF SITTING (journey-establishment r324): a resumed grief
+    // thread planted days back is neither npcMood-grieving nor a fresh
+    // corpse, so the warm pool smiled over it (Brianna 110557: "We
+    // never finished talking about grief — 3 days back", grief never
+    // returned to, ends smiling "Come back anytime."). The sitting
+    // itself carries the mark: resume-owned grief thread, grief
+    // thread, or a comfort/taken-kin want. Quiet parting instead.
+    if (!griefLive) {
+      try {
+        const c = (typeof this.convoGet === 'function') ? this.convoGet(vid) : null;
+        griefLive = !!(c && (c._resumeOwnsTid === 'grief' || c.thread === 'grief' ||
+          (c.want && (c.want.id === 'seek_comfort' || c.want.id === 'seek_taken'))));
+      } catch (e) {}
+    }
     if (!griefLive) {
       try {
         const corpses = (typeof this.corpses === 'function') ? this.corpses() : (this.state.corpses || []);

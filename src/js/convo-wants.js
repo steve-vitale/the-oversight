@@ -3259,6 +3259,17 @@
           try { res = w.def.defaultResolution.call(this, vid, w, 'closed'); } catch (e) {}
         }
         const l = w.def.closeLine.call(this, vid, res || (w.stage >= 2 ? 'engaged' : 'unresolved'));
+        // PURE-FAREWELL CLOSE AFTER WINDDOWN (journey-establishment
+        // r324): the winddown beat already said goodbye; a close line
+        // that is itself only a farewell stacks a second one (Henry
+        // 110558: "We'll pick this up later." then "Good talk. I feel
+        // like I know you a little better now."). Content closes that
+        // name the resolution (warn_you heeded, seek_comfort thanks)
+        // still land — only the pure farewells suppress.
+        if (l && c.windingDown && [
+          '"Good talk. I feel like I know you a little better now."',
+          '"Thanks for the company. Really."',
+        ].includes(l)) return null;
         return l || null;
       } catch (e) { return null; }
     },
