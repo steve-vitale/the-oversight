@@ -1,0 +1,3952 @@
+{
+  "mode": "pooled",
+  "verdict": "NO-GO",
+  "bars": {
+    "MECH": {
+      "rule": "after expW4 narrow fires >= 6, scope-clean (out-of-scope 0 both legs, before fires 0), counters nest",
+      "firesBefore": 0,
+      "firesAfter": 28,
+      "fireRowsAfter": 6,
+      "fireSeeds": [
+        124306,
+        124308,
+        124309,
+        124315
+      ],
+      "narrowChecks": 28,
+      "eligibleChecks": 30,
+      "waveLt4Before": 0,
+      "waveLt4After": 0,
+      "nonExpW4Before": 0,
+      "nonExpW4After": 0,
+      "scopeClean": true,
+      "nest": true,
+      "voicedAfter": 6,
+      "woundAwareAfter": 6,
+      "falseWoundClaims": 0,
+      "pass": true
+    },
+    "KILLS": {
+      "rule": "PRIMARY expedition wave-4+ vKill delta >= +2 (pooled); conversion share + w4+ monster-death kills reported beside",
+      "expKillsBefore": 7,
+      "expKillsAfter": 8,
+      "expKillsDelta": 1,
+      "eligibleBefore": {
+        "eligibleRows": 8,
+        "vKill": 5,
+        "vFlee": 3,
+        "vDie": 0,
+        "other": 0,
+        "killSeeds": [
+          124308,
+          124309,
+          124315
+        ],
+        "share": 0.625
+      },
+      "eligibleAfter": {
+        "eligibleRows": 7,
+        "vKill": 6,
+        "vFlee": 1,
+        "vDie": 0,
+        "other": 0,
+        "killSeeds": [
+          124306,
+          124308,
+          124309,
+          124315
+        ],
+        "share": 0.8571
+      },
+      "w4Before": 24,
+      "w4After": 24,
+      "w4Delta": 0,
+      "pass": false
+    },
+    "GUARD": {
+      "rule": "lead (player deaths) delta <= +1; villages lost delta <= +1; vp deaths/100d delta <= +1.0",
+      "leadBefore": 56,
+      "leadAfter": 56,
+      "leadDelta": 0,
+      "expLeadBefore": 2,
+      "expLeadAfter": 2,
+      "lostBefore": 2,
+      "lostAfter": 2,
+      "lostDelta": 0,
+      "vpBefore": 7.63,
+      "vpAfter": 7.39,
+      "vpDelta": -0.24,
+      "pass": true
+    },
+    "W0": {
+      "rule": "wins delta >= -1 pooled; national/wave4/wave5/median/maxStanding reported",
+      "nationalBefore": 0,
+      "nationalAfter": 0,
+      "winsBefore": 14,
+      "winsAfter": 14,
+      "winsDelta": 0,
+      "table": null,
+      "wave4Before": 15,
+      "wave4After": 15,
+      "wave5Before": 3,
+      "wave5After": 3,
+      "medianBefore": 90,
+      "medianAfter": 90,
+      "maxStandingBefore": 500,
+      "maxStandingAfter": 450,
+      "pass": true
+    }
+  },
+  "insufficient": null,
+  "validity": [],
+  "before": {
+    "n": 16,
+    "seeds": [
+      124301,
+      124302,
+      124303,
+      124304,
+      124305,
+      124306,
+      124307,
+      124308,
+      124309,
+      124310,
+      124311,
+      124312,
+      124313,
+      124314,
+      124315,
+      124316
+    ],
+    "anyTierSeedCount": 9,
+    "kills": 7,
+    "killSeedCount": 4,
+    "villagesLost": 2,
+    "vpDeaths": 112,
+    "totalDays": 1467,
+    "vpDeathsPer100d": 7.63,
+    "leadDeaths": 2,
+    "fought": 31,
+    "pool": 76,
+    "idleStranded": 5,
+    "holderLaunchFires": 202,
+    "gearaccessFires": 21,
+    "instrumentErrors": 0,
+    "scopes": {
+      "all": {
+        "rows": 2555,
+        "checks": 91,
+        "shapeChecks": 77,
+        "hopelessShapeChecks": 54,
+        "eligibleChecks": 26,
+        "narrowChecks": 24,
+        "eligibleRows": 8,
+        "fires": 0,
+        "fireRows": 0,
+        "voiced": 0
+      },
+      "expW4": {
+        "rows": 76,
+        "checks": 91,
+        "shapeChecks": 77,
+        "hopelessShapeChecks": 54,
+        "eligibleChecks": 26,
+        "narrowChecks": 24,
+        "eligibleRows": 8,
+        "fires": 0,
+        "fireRows": 0,
+        "voiced": 0
+      },
+      "waveLt4": {
+        "rows": 2418,
+        "checks": 0,
+        "shapeChecks": 0,
+        "hopelessShapeChecks": 0,
+        "eligibleChecks": 0,
+        "narrowChecks": 0,
+        "eligibleRows": 0,
+        "fires": 0,
+        "fireRows": 0,
+        "voiced": 0
+      },
+      "nonExpW4": {
+        "rows": 61,
+        "checks": 0,
+        "shapeChecks": 0,
+        "hopelessShapeChecks": 0,
+        "eligibleChecks": 0,
+        "narrowChecks": 0,
+        "eligibleRows": 0,
+        "fires": 0,
+        "fireRows": 0,
+        "voiced": 0
+      }
+    },
+    "allyDowns": 0,
+    "w4Fires": 0,
+    "fireSeeds": [],
+    "conversion": {
+      "eligibleRows": 8,
+      "vKill": 5,
+      "vFlee": 3,
+      "vDie": 0,
+      "other": 0,
+      "killSeeds": [
+        124308,
+        124309,
+        124315
+      ],
+      "share": 0.625
+    },
+    "eligibleRowList": [
+      {
+        "seed": 124306,
+        "day": 48,
+        "vid": "ella_johnson",
+        "mid": "eater",
+        "wave": 4,
+        "outcome": "vFlee",
+        "rounds": 6,
+        "fires": 0,
+        "stayLines": []
+      },
+      {
+        "seed": 124306,
+        "day": 76,
+        "vid": "ines_duarte",
+        "mid": "audit",
+        "wave": 4,
+        "outcome": "vFlee",
+        "rounds": 4,
+        "fires": 0,
+        "stayLines": []
+      },
+      {
+        "seed": 124308,
+        "day": 77,
+        "vid": "benoit_lambert",
+        "mid": "suburb",
+        "wave": 4,
+        "outcome": "vKill",
+        "rounds": 12,
+        "fires": 0,
+        "stayLines": []
+      },
+      {
+        "seed": 124309,
+        "day": 46,
+        "vid": "gen_u8qfyfk",
+        "mid": "reunion",
+        "wave": 4,
+        "outcome": "vFlee",
+        "rounds": 3,
+        "fires": 0,
+        "stayLines": []
+      },
+      {
+        "seed": 124309,
+        "day": 87,
+        "vid": "gen_5qejfg2",
+        "mid": "suburb",
+        "wave": 4,
+        "outcome": "vKill",
+        "rounds": 7,
+        "fires": 0,
+        "stayLines": []
+      },
+      {
+        "seed": 124309,
+        "day": 88,
+        "vid": "gen_u8qfyfk",
+        "mid": "cancellation",
+        "wave": 5,
+        "outcome": "vKill",
+        "rounds": 4,
+        "fires": 0,
+        "stayLines": []
+      },
+      {
+        "seed": 124309,
+        "day": 89,
+        "vid": "gen_2szsi7i",
+        "mid": "timeslot",
+        "wave": 5,
+        "outcome": "vKill",
+        "rounds": 4,
+        "fires": 0,
+        "stayLines": []
+      },
+      {
+        "seed": 124315,
+        "day": 85,
+        "vid": "sari_wulandari",
+        "mid": "eater",
+        "wave": 4,
+        "outcome": "vKill",
+        "rounds": 6,
+        "fires": 0,
+        "stayLines": []
+      }
+    ],
+    "stayFires": 0,
+    "stayFiresAll": 0,
+    "winnableFixed": 3,
+    "winnableOld": 3,
+    "winnableRows": [
+      {
+        "seed": 124305,
+        "day": 85,
+        "mid": "eulogy",
+        "rounds": 7,
+        "mHpLeft": 272,
+        "vHpLeft": 36,
+        "trigger": "T-HOPELESS-P4"
+      },
+      {
+        "seed": 124306,
+        "day": 48,
+        "mid": "eater",
+        "rounds": 6,
+        "mHpLeft": 214,
+        "vHpLeft": 51,
+        "trigger": "T-HOPELESS-P4"
+      },
+      {
+        "seed": 124306,
+        "day": 76,
+        "mid": "audit",
+        "rounds": 4,
+        "mHpLeft": 285,
+        "vHpLeft": 25,
+        "trigger": "T-HOPELESS-P4"
+      }
+    ],
+    "national": 0,
+    "wins": 14,
+    "table": null,
+    "wave4": 15,
+    "wave5": 3,
+    "medianSurvivalDays": 90,
+    "maxStanding": 500,
+    "perSeed": [
+      {
+        "seed": 124301,
+        "days": 90,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 100,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 0,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 0,
+        "vpDeaths": 6,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124302,
+        "days": 78,
+        "endReason": "village-lost",
+        "scaleRank": "regional",
+        "standing": 99,
+        "maxWave": 3,
+        "won": false,
+        "villageLost": true,
+        "fought": 0,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 0,
+        "vpDeaths": 14,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124303,
+        "days": 96,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 125,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 1,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 1,
+        "vpDeaths": 3,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124304,
+        "days": 90,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 4,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 4,
+        "vpDeaths": 9,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124305,
+        "days": 90,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 2,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 1,
+        "vpDeaths": 8,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 1,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124306,
+        "days": 96,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 5,
+        "kills": 0,
+        "leadDeaths": 1,
+        "anyTierRows": 5,
+        "vpDeaths": 14,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 2,
+        "winnableFixed": 2,
+        "conversion": {
+          "eligibleRows": 2,
+          "vKill": 0,
+          "vFlee": 2,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124307,
+        "days": 90,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 2,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 0,
+        "vpDeaths": 6,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124308,
+        "days": 94,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 1,
+        "kills": 1,
+        "leadDeaths": 0,
+        "anyTierRows": 1,
+        "vpDeaths": 5,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 1,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 1,
+          "vKill": 1,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124309,
+        "days": 90,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 500,
+        "maxWave": 5,
+        "won": true,
+        "villageLost": false,
+        "fought": 8,
+        "kills": 4,
+        "leadDeaths": 0,
+        "anyTierRows": 8,
+        "vpDeaths": 0,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 4,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 4,
+          "vKill": 3,
+          "vFlee": 1,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124310,
+        "days": 69,
+        "endReason": "village-lost",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": false,
+        "villageLost": true,
+        "fought": 0,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 0,
+        "vpDeaths": 7,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124311,
+        "days": 93,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 125,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 0,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 0,
+        "vpDeaths": 5,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124312,
+        "days": 97,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 375,
+        "maxWave": 5,
+        "won": true,
+        "villageLost": false,
+        "fought": 4,
+        "kills": 1,
+        "leadDeaths": 1,
+        "anyTierRows": 4,
+        "vpDeaths": 9,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124313,
+        "days": 103,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 3,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 3,
+        "vpDeaths": 7,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124314,
+        "days": 111,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 165,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 0,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 0,
+        "vpDeaths": 5,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124315,
+        "days": 90,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 325,
+        "maxWave": 5,
+        "won": true,
+        "villageLost": false,
+        "fought": 1,
+        "kills": 1,
+        "leadDeaths": 0,
+        "anyTierRows": 1,
+        "vpDeaths": 6,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 1,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 1,
+          "vKill": 1,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124316,
+        "days": 90,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 0,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 0,
+        "vpDeaths": 8,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      }
+    ],
+    "corpse": {
+      "takes": 47,
+      "takeLines": 47,
+      "gearLines": 106,
+      "seedsWithTakes": 12,
+      "holderDays": 1931,
+      "corpseDays": 76,
+      "maxCorpseTier": 4,
+      "poolSeeds": 12,
+      "w4kills": 24,
+      "leadPlayer": 56,
+      "cadenceOk": true,
+      "truthOk": true,
+      "takeSamples": [
+        {
+          "seed": 124302,
+          "day": 33,
+          "line": "Morris: \"I took the Trailblazer Machete from beside Gulnara. Forgive me. I'll carry it the way you did — out front.\""
+        },
+        {
+          "seed": 124302,
+          "day": 55,
+          "line": "Aroha: \"I lifted the Trailblazer Machete from beside Morris. My hands shook doing it. They still do, holding it.\""
+        },
+        {
+          "seed": 124302,
+          "day": 58,
+          "line": "Marcus: \"Off Blanca's hands, the Hardlight knife. I hate that I'm the one holding it. I won't waste what it cost.\""
+        },
+        {
+          "seed": 124302,
+          "day": 62,
+          "line": "Dipu: \"Aroha's Trailblazer Machete is in my hands now. It should have stayed with them. It can't help them there. It can help us.\""
+        },
+        {
+          "seed": 124302,
+          "day": 68,
+          "line": "Jesse: \"Marcus's Hardlight knife is in my hands now, and I keep listening for them to ask for it back.\""
+        },
+        {
+          "seed": 124302,
+          "day": 75,
+          "line": "Onni: \"Off Jesse's hands, the Hardlight knife. I hate that I'm the one holding it. I won't waste what it cost.\""
+        },
+        {
+          "seed": 124303,
+          "day": 93,
+          "line": "Erlan: \"Aaron's Apex Bow is in my hands now, and I keep listening for them to ask for it back.\""
+        },
+        {
+          "seed": 124303,
+          "day": 94,
+          "line": "Nino: \"Off Aaron's hands, the Phase blade. I hate that I'm the one holding it. I won't waste what it cost.\""
+        },
+        {
+          "seed": 124304,
+          "day": 79,
+          "line": "Earl: \"Ursula's Starfall bow is in my hands now. It should have stayed with them. It can't help them there. It can help us.\""
+        },
+        {
+          "seed": 124304,
+          "day": 88,
+          "line": "Gregoria: \"Chloe's Phase blade is in my hands now. It should have stayed with them. It can't help them there. It can help us.\""
+        },
+        {
+          "seed": 124304,
+          "day": 89,
+          "line": "Stan: \"I took the Phase blade from beside Chloe. Forgive me. I'll carry it the way you did — out front.\""
+        },
+        {
+          "seed": 124305,
+          "day": 49,
+          "line": "Layla: \"Off Henry's hands, the Hardlight knife. I hate that I'm the one holding it. I won't waste what it cost.\""
+        },
+        {
+          "seed": 124306,
+          "day": 31,
+          "line": "Ines: \"I lifted the Hardlight knife from beside Sung. My hands shook doing it. They still do, holding it.\""
+        },
+        {
+          "seed": 124306,
+          "day": 50,
+          "line": "Ines: \"Seamus's Phase sling is in my hands now. It should have stayed with them. It can't help them there. It can help us.\""
+        },
+        {
+          "seed": 124306,
+          "day": 76,
+          "line": "Dmitri: \"Off Karim's hands, the Phase sling. I hate that I'm the one holding it. I won't waste what it cost.\""
+        },
+        {
+          "seed": 124306,
+          "day": 79,
+          "line": "Carlos: \"Off Karim's hands, the Phase blade. I hate that I'm the one holding it. I won't waste what it cost.\""
+        },
+        {
+          "seed": 124306,
+          "day": 84,
+          "line": "Carlos: \"I took the Phase sling from beside Ines. Forgive me. I'll carry it the way you did — out front.\""
+        },
+        {
+          "seed": 124306,
+          "day": 88,
+          "line": "David: \"Ella's Worldbreaker Maul is in my hands now. It should have stayed with them. It can't help them there. It can help us.\""
+        },
+        {
+          "seed": 124306,
+          "day": 89,
+          "line": "Dmitri: \"Off Ella's hands, the Apex Bow — taken, not inherited. There's a difference, and I feel every bit of it.\""
+        },
+        {
+          "seed": 124307,
+          "day": 62,
+          "line": "Nathan: \"Off Michael's hands, the Hardlight knife. I hate that I'm the one holding it. I won't waste what it cost.\""
+        },
+        {
+          "seed": 124307,
+          "day": 75,
+          "line": "Everton: \"Off Hans's hands, the Phase sling. I hate that I'm the one holding it. I won't waste what it cost.\""
+        },
+        {
+          "seed": 124307,
+          "day": 83,
+          "line": "Nathan: \"Salvador's Phase sling is in my hands now. It should have stayed with them. It can't help them there. It can help us.\""
+        },
+        {
+          "seed": 124307,
+          "day": 88,
+          "line": "Greta: \"Marcus's Apex Bow is in my hands now. It should have stayed with them. It can't help them there. It can help us.\""
+        },
+        {
+          "seed": 124310,
+          "day": 52,
+          "line": "Marvin: \"I lifted the Hardlight knife from beside Elif. My hands shook doing it. They still do, holding it.\""
+        },
+        {
+          "seed": 124311,
+          "day": 31,
+          "line": "Wei: \"Gianna's Phase sling is in my hands now, and I keep listening for them to ask for it back.\""
+        },
+        {
+          "seed": 124311,
+          "day": 71,
+          "line": "Maryam: \"Off Wei's hands, the Phase sling — taken, not inherited. There's a difference, and I feel every bit of it.\""
+        },
+        {
+          "seed": 124312,
+          "day": 57,
+          "line": "Pavel: \"Carl's Phase sling is in my hands now. It should have stayed with them. It can't help them there. It can help us.\""
+        },
+        {
+          "seed": 124312,
+          "day": 68,
+          "line": "Nikos: \"I lifted the Phase sling from beside Gerald. My hands shook doing it. They still do, holding it.\""
+        },
+        {
+          "seed": 124312,
+          "day": 72,
+          "line": "Tashi: \"I took the Phase sling from beside Siobhan. Forgive me. I'll carry it the way you did — out front.\""
+        },
+        {
+          "seed": 124312,
+          "day": 77,
+          "line": "Ella: \"I lifted the Starfall bow from beside Svein. My hands shook doing it. They still do, holding it.\""
+        },
+        {
+          "seed": 124312,
+          "day": 89,
+          "line": "Nadia: \"I took the Harvest Scythe from beside Tashi. Forgive me. I'll carry it the way you did — out front.\""
+        },
+        {
+          "seed": 124312,
+          "day": 90,
+          "line": "Maya: \"Tashi's Phase sling is in my hands now, and I keep listening for them to ask for it back.\""
+        },
+        {
+          "seed": 124312,
+          "day": 91,
+          "line": "Nadia: \"Nikos's Phase sling is in my hands now. It should have stayed with them. It can't help them there. It can help us.\""
+        },
+        {
+          "seed": 124313,
+          "day": 39,
+          "line": "Ezra: \"Off Carmela's hands, the Harvest Scythe — taken, not inherited. There's a difference, and I feel every bit of it.\""
+        },
+        {
+          "seed": 124313,
+          "day": 74,
+          "line": "Mónica: \"I took the Hardlight knife from beside Wanjiru. Forgive me. I'll carry it the way you did — out front.\""
+        },
+        {
+          "seed": 124313,
+          "day": 75,
+          "line": "Hassan: \"Off Wanjiru's hands, the Starfall bow. I hate that I'm the one holding it. I won't waste what it cost.\""
+        },
+        {
+          "seed": 124313,
+          "day": 84,
+          "line": "Olivia: \"Ezra's Harvest Scythe is in my hands now, and I keep listening for them to ask for it back.\""
+        },
+        {
+          "seed": 124313,
+          "day": 85,
+          "line": "Mónica: \"Off Ezra's hands, the Phase sling. I hate that I'm the one holding it. I won't waste what it cost.\""
+        },
+        {
+          "seed": 124315,
+          "day": 9,
+          "line": "Lena: \"I lifted the Trailblazer Machete from beside Sanne. My hands shook doing it. They still do, holding it.\""
+        },
+        {
+          "seed": 124315,
+          "day": 67,
+          "line": "Hassan: \"Off Eduardo's hands, the Hardlight knife. I hate that I'm the one holding it. I won't waste what it cost.\""
+        }
+      ],
+      "perSeed": {
+        "124301": {
+          "takes": 0,
+          "takeLines": 0,
+          "holderDays": 50,
+          "corpseDays": 0,
+          "maxCorpseTier": 0,
+          "w4kills": 0,
+          "leadPlayer": 0
+        },
+        "124302": {
+          "takes": 6,
+          "takeLines": 6,
+          "holderDays": 140,
+          "corpseDays": 9,
+          "maxCorpseTier": 1,
+          "w4kills": 0,
+          "leadPlayer": 1
+        },
+        "124303": {
+          "takes": 2,
+          "takeLines": 2,
+          "holderDays": 78,
+          "corpseDays": 3,
+          "maxCorpseTier": 2,
+          "w4kills": 0,
+          "leadPlayer": 2
+        },
+        "124304": {
+          "takes": 3,
+          "takeLines": 3,
+          "holderDays": 98,
+          "corpseDays": 1,
+          "maxCorpseTier": 1,
+          "w4kills": 3,
+          "leadPlayer": 3
+        },
+        "124305": {
+          "takes": 1,
+          "takeLines": 1,
+          "holderDays": 83,
+          "corpseDays": 1,
+          "maxCorpseTier": 1,
+          "w4kills": 1,
+          "leadPlayer": 4
+        },
+        "124306": {
+          "takes": 7,
+          "takeLines": 7,
+          "holderDays": 179,
+          "corpseDays": 35,
+          "maxCorpseTier": 4,
+          "w4kills": 1,
+          "leadPlayer": 8
+        },
+        "124307": {
+          "takes": 4,
+          "takeLines": 4,
+          "holderDays": 115,
+          "corpseDays": 3,
+          "maxCorpseTier": 1,
+          "w4kills": 1,
+          "leadPlayer": 6
+        },
+        "124308": {
+          "takes": 0,
+          "takeLines": 0,
+          "holderDays": 57,
+          "corpseDays": 1,
+          "maxCorpseTier": 1,
+          "w4kills": 1,
+          "leadPlayer": 3
+        },
+        "124309": {
+          "takes": 0,
+          "takeLines": 0,
+          "holderDays": 283,
+          "corpseDays": 0,
+          "maxCorpseTier": 0,
+          "w4kills": 6,
+          "leadPlayer": 0
+        },
+        "124310": {
+          "takes": 1,
+          "takeLines": 1,
+          "holderDays": 17,
+          "corpseDays": 0,
+          "maxCorpseTier": 0,
+          "w4kills": 1,
+          "leadPlayer": 3
+        },
+        "124311": {
+          "takes": 2,
+          "takeLines": 2,
+          "holderDays": 61,
+          "corpseDays": 3,
+          "maxCorpseTier": 1,
+          "w4kills": 0,
+          "leadPlayer": 3
+        },
+        "124312": {
+          "takes": 7,
+          "takeLines": 7,
+          "holderDays": 242,
+          "corpseDays": 6,
+          "maxCorpseTier": 2,
+          "w4kills": 5,
+          "leadPlayer": 6
+        },
+        "124313": {
+          "takes": 5,
+          "takeLines": 5,
+          "holderDays": 147,
+          "corpseDays": 3,
+          "maxCorpseTier": 1,
+          "w4kills": 1,
+          "leadPlayer": 4
+        },
+        "124314": {
+          "takes": 0,
+          "takeLines": 0,
+          "holderDays": 82,
+          "corpseDays": 0,
+          "maxCorpseTier": 0,
+          "w4kills": 0,
+          "leadPlayer": 2
+        },
+        "124315": {
+          "takes": 7,
+          "takeLines": 7,
+          "holderDays": 281,
+          "corpseDays": 9,
+          "maxCorpseTier": 2,
+          "w4kills": 2,
+          "leadPlayer": 5
+        },
+        "124316": {
+          "takes": 2,
+          "takeLines": 2,
+          "holderDays": 18,
+          "corpseDays": 2,
+          "maxCorpseTier": 1,
+          "w4kills": 2,
+          "leadPlayer": 6
+        }
+      }
+    },
+    "voice": {
+      "voiced": 0,
+      "fires": 0,
+      "woundOpportunities": 0,
+      "woundAware": 0,
+      "woundAwareSeeds": [],
+      "cleanLines": 0,
+      "rotatedClean": 0,
+      "oldLines": 0,
+      "falseWoundClaims": 0,
+      "cleanWinningOnWound": 0,
+      "missedWound": 0,
+      "kindMismatch": 0,
+      "namedUnwounded": 0,
+      "missingVoiceRecord": 0,
+      "lines": [],
+      "perSeed": {
+        "124301": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        },
+        "124302": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        },
+        "124303": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        },
+        "124304": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        },
+        "124305": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        },
+        "124306": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        },
+        "124307": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        },
+        "124308": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        },
+        "124309": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        },
+        "124310": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        },
+        "124311": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        },
+        "124312": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        },
+        "124313": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        },
+        "124314": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        },
+        "124315": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        },
+        "124316": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        }
+      }
+    }
+  },
+  "after": {
+    "n": 16,
+    "seeds": [
+      124301,
+      124302,
+      124303,
+      124304,
+      124305,
+      124306,
+      124307,
+      124308,
+      124309,
+      124310,
+      124311,
+      124312,
+      124313,
+      124314,
+      124315,
+      124316
+    ],
+    "anyTierSeedCount": 9,
+    "kills": 8,
+    "killSeedCount": 5,
+    "villagesLost": 2,
+    "vpDeaths": 108,
+    "totalDays": 1461,
+    "vpDeathsPer100d": 7.39,
+    "leadDeaths": 2,
+    "fought": 29,
+    "pool": 77,
+    "idleStranded": 5,
+    "holderLaunchFires": 211,
+    "gearaccessFires": 20,
+    "instrumentErrors": 0,
+    "scopes": {
+      "all": {
+        "rows": 2570,
+        "checks": 91,
+        "shapeChecks": 77,
+        "hopelessShapeChecks": 55,
+        "eligibleChecks": 30,
+        "narrowChecks": 28,
+        "eligibleRows": 7,
+        "fires": 28,
+        "fireRows": 6,
+        "voiced": 6
+      },
+      "expW4": {
+        "rows": 77,
+        "checks": 91,
+        "shapeChecks": 77,
+        "hopelessShapeChecks": 55,
+        "eligibleChecks": 30,
+        "narrowChecks": 28,
+        "eligibleRows": 7,
+        "fires": 28,
+        "fireRows": 6,
+        "voiced": 6
+      },
+      "waveLt4": {
+        "rows": 2447,
+        "checks": 0,
+        "shapeChecks": 0,
+        "hopelessShapeChecks": 0,
+        "eligibleChecks": 0,
+        "narrowChecks": 0,
+        "eligibleRows": 0,
+        "fires": 0,
+        "fireRows": 0,
+        "voiced": 0
+      },
+      "nonExpW4": {
+        "rows": 46,
+        "checks": 0,
+        "shapeChecks": 0,
+        "hopelessShapeChecks": 0,
+        "eligibleChecks": 0,
+        "narrowChecks": 0,
+        "eligibleRows": 0,
+        "fires": 0,
+        "fireRows": 0,
+        "voiced": 0
+      }
+    },
+    "allyDowns": 0,
+    "w4Fires": 28,
+    "fireSeeds": [
+      124306,
+      124308,
+      124309,
+      124315
+    ],
+    "conversion": {
+      "eligibleRows": 7,
+      "vKill": 6,
+      "vFlee": 1,
+      "vDie": 0,
+      "other": 0,
+      "killSeeds": [
+        124306,
+        124308,
+        124309,
+        124315
+      ],
+      "share": 0.8571
+    },
+    "eligibleRowList": [
+      {
+        "seed": 124306,
+        "day": 48,
+        "vid": "ella_johnson",
+        "mid": "eater",
+        "wave": 4,
+        "outcome": "vKill",
+        "rounds": 8,
+        "fires": 6,
+        "stayLines": [
+          "Ella looks at The Eater, then at Ines, and shakes their head. \"We are both hurt, Ines. Running hurt is how it picks us off. We stay.\" (Stay decision)"
+        ]
+      },
+      {
+        "seed": 124306,
+        "day": 52,
+        "vid": "ella_johnson",
+        "mid": "congregation",
+        "wave": 4,
+        "outcome": "vKill",
+        "rounds": 7,
+        "fires": 5,
+        "stayLines": [
+          "Ella looks at The Congregation, then at Ines, and shakes their head. \"We are both hurt, Ines. Running hurt is how it picks us off. We stay.\" (Stay decision)"
+        ]
+      },
+      {
+        "seed": 124308,
+        "day": 77,
+        "vid": "benoit_lambert",
+        "mid": "suburb",
+        "wave": 4,
+        "outcome": "vKill",
+        "rounds": 12,
+        "fires": 5,
+        "stayLines": [
+          "Benoit looks at The Suburb, then at Devon, and shakes their head. \"We are both hurt, Devon. Running hurt is how it picks us off. We stay.\" (Stay decision)"
+        ]
+      },
+      {
+        "seed": 124309,
+        "day": 46,
+        "vid": "gen_u8qfyfk",
+        "mid": "reunion",
+        "wave": 4,
+        "outcome": "vFlee",
+        "rounds": 3,
+        "fires": 0,
+        "stayLines": []
+      },
+      {
+        "seed": 124309,
+        "day": 87,
+        "vid": "gen_5qejfg2",
+        "mid": "suburb",
+        "wave": 4,
+        "outcome": "vKill",
+        "rounds": 7,
+        "fires": 5,
+        "stayLines": [
+          "Judith looks at The Suburb, then at Ingrid, and shakes their head. \"I know, Ingrid. I am hurt too. Hold on — we stay and finish this.\" (Stay decision)"
+        ]
+      },
+      {
+        "seed": 124309,
+        "day": 88,
+        "vid": "gen_u8qfyfk",
+        "mid": "cancellation",
+        "wave": 5,
+        "outcome": "vKill",
+        "rounds": 5,
+        "fires": 3,
+        "stayLines": [
+          "Lily looks at The Cancellation, then at Judith, and shakes their head. \"We are both hurt, Judith. Running hurt is how it picks us off. We stay.\" (Stay decision)"
+        ]
+      },
+      {
+        "seed": 124315,
+        "day": 85,
+        "vid": "sari_wulandari",
+        "mid": "eater",
+        "wave": 4,
+        "outcome": "vKill",
+        "rounds": 6,
+        "fires": 4,
+        "stayLines": [
+          "Sari looks at The Eater, then at Finn, and shakes their head. \"Finn is bleeding, I am bleeding, and we are still here. We stay.\" (Stay decision)"
+        ]
+      }
+    ],
+    "stayFires": 28,
+    "stayFiresAll": 28,
+    "winnableFixed": 1,
+    "winnableOld": 1,
+    "winnableRows": [
+      {
+        "seed": 124305,
+        "day": 85,
+        "mid": "eulogy",
+        "rounds": 7,
+        "mHpLeft": 272,
+        "vHpLeft": 36,
+        "trigger": "T-HOPELESS-P4"
+      }
+    ],
+    "national": 0,
+    "wins": 14,
+    "table": null,
+    "wave4": 15,
+    "wave5": 3,
+    "medianSurvivalDays": 90,
+    "maxStanding": 450,
+    "perSeed": [
+      {
+        "seed": 124301,
+        "days": 90,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 100,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 0,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 0,
+        "vpDeaths": 6,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124302,
+        "days": 78,
+        "endReason": "village-lost",
+        "scaleRank": "regional",
+        "standing": 99,
+        "maxWave": 3,
+        "won": false,
+        "villageLost": true,
+        "fought": 0,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 0,
+        "vpDeaths": 14,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124303,
+        "days": 96,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 125,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 1,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 1,
+        "vpDeaths": 3,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124304,
+        "days": 90,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 4,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 4,
+        "vpDeaths": 9,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124305,
+        "days": 90,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 2,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 1,
+        "vpDeaths": 8,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 1,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124306,
+        "days": 90,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 4,
+        "kills": 2,
+        "leadDeaths": 1,
+        "anyTierRows": 4,
+        "vpDeaths": 10,
+        "stayFiresExpW4": 11,
+        "eligibleRowsExpW4": 2,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 2,
+          "vKill": 2,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124307,
+        "days": 90,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 2,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 0,
+        "vpDeaths": 6,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124308,
+        "days": 94,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 1,
+        "kills": 1,
+        "leadDeaths": 0,
+        "anyTierRows": 1,
+        "vpDeaths": 5,
+        "stayFiresExpW4": 5,
+        "eligibleRowsExpW4": 1,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 1,
+          "vKill": 1,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124309,
+        "days": 90,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 450,
+        "maxWave": 5,
+        "won": true,
+        "villageLost": false,
+        "fought": 7,
+        "kills": 3,
+        "leadDeaths": 0,
+        "anyTierRows": 7,
+        "vpDeaths": 0,
+        "stayFiresExpW4": 8,
+        "eligibleRowsExpW4": 3,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 3,
+          "vKill": 2,
+          "vFlee": 1,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124310,
+        "days": 69,
+        "endReason": "village-lost",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": false,
+        "villageLost": true,
+        "fought": 0,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 0,
+        "vpDeaths": 7,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124311,
+        "days": 93,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 125,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 0,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 0,
+        "vpDeaths": 5,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124312,
+        "days": 97,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 375,
+        "maxWave": 5,
+        "won": true,
+        "villageLost": false,
+        "fought": 4,
+        "kills": 1,
+        "leadDeaths": 1,
+        "anyTierRows": 4,
+        "vpDeaths": 9,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124313,
+        "days": 103,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 3,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 3,
+        "vpDeaths": 7,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124314,
+        "days": 111,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 165,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 0,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 0,
+        "vpDeaths": 5,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124315,
+        "days": 90,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 325,
+        "maxWave": 5,
+        "won": true,
+        "villageLost": false,
+        "fought": 1,
+        "kills": 1,
+        "leadDeaths": 0,
+        "anyTierRows": 1,
+        "vpDeaths": 6,
+        "stayFiresExpW4": 4,
+        "eligibleRowsExpW4": 1,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 1,
+          "vKill": 1,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 124316,
+        "days": 90,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 0,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 0,
+        "vpDeaths": 8,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      }
+    ],
+    "corpse": {
+      "takes": 45,
+      "takeLines": 45,
+      "gearLines": 97,
+      "seedsWithTakes": 12,
+      "holderDays": 1942,
+      "corpseDays": 44,
+      "maxCorpseTier": 2,
+      "poolSeeds": 12,
+      "w4kills": 24,
+      "leadPlayer": 56,
+      "cadenceOk": true,
+      "truthOk": true,
+      "takeSamples": [
+        {
+          "seed": 124302,
+          "day": 33,
+          "line": "Morris: \"I took the Trailblazer Machete from beside Gulnara. Forgive me. I'll carry it the way you did — out front.\""
+        },
+        {
+          "seed": 124302,
+          "day": 55,
+          "line": "Aroha: \"I lifted the Trailblazer Machete from beside Morris. My hands shook doing it. They still do, holding it.\""
+        },
+        {
+          "seed": 124302,
+          "day": 58,
+          "line": "Marcus: \"Off Blanca's hands, the Hardlight knife. I hate that I'm the one holding it. I won't waste what it cost.\""
+        },
+        {
+          "seed": 124302,
+          "day": 62,
+          "line": "Dipu: \"Aroha's Trailblazer Machete is in my hands now. It should have stayed with them. It can't help them there. It can help us.\""
+        },
+        {
+          "seed": 124302,
+          "day": 68,
+          "line": "Jesse: \"Marcus's Hardlight knife is in my hands now, and I keep listening for them to ask for it back.\""
+        },
+        {
+          "seed": 124302,
+          "day": 75,
+          "line": "Onni: \"Off Jesse's hands, the Hardlight knife. I hate that I'm the one holding it. I won't waste what it cost.\""
+        },
+        {
+          "seed": 124303,
+          "day": 93,
+          "line": "Erlan: \"Aaron's Apex Bow is in my hands now, and I keep listening for them to ask for it back.\""
+        },
+        {
+          "seed": 124303,
+          "day": 94,
+          "line": "Nino: \"Off Aaron's hands, the Phase blade. I hate that I'm the one holding it. I won't waste what it cost.\""
+        },
+        {
+          "seed": 124304,
+          "day": 79,
+          "line": "Earl: \"Ursula's Starfall bow is in my hands now. It should have stayed with them. It can't help them there. It can help us.\""
+        },
+        {
+          "seed": 124304,
+          "day": 88,
+          "line": "Gregoria: \"Chloe's Phase blade is in my hands now. It should have stayed with them. It can't help them there. It can help us.\""
+        },
+        {
+          "seed": 124304,
+          "day": 89,
+          "line": "Stan: \"I took the Phase blade from beside Chloe. Forgive me. I'll carry it the way you did — out front.\""
+        },
+        {
+          "seed": 124305,
+          "day": 49,
+          "line": "Layla: \"Off Henry's hands, the Hardlight knife. I hate that I'm the one holding it. I won't waste what it cost.\""
+        },
+        {
+          "seed": 124306,
+          "day": 31,
+          "line": "Ines: \"I lifted the Hardlight knife from beside Sung. My hands shook doing it. They still do, holding it.\""
+        },
+        {
+          "seed": 124306,
+          "day": 50,
+          "line": "David: \"I took the Phase sling from beside Seamus. Forgive me. I'll carry it the way you did — out front.\""
+        },
+        {
+          "seed": 124306,
+          "day": 54,
+          "line": "Aroha: \"Karim's Phase sling is in my hands now, and I keep listening for them to ask for it back.\""
+        },
+        {
+          "seed": 124306,
+          "day": 66,
+          "line": "Dmitri: \"Off Ella's hands, the Starfall bow. I hate that I'm the one holding it. I won't waste what it cost.\""
+        },
+        {
+          "seed": 124306,
+          "day": 86,
+          "line": "Carlos: \"I lifted the Phase sling from beside David. My hands shook doing it. They still do, holding it.\""
+        },
+        {
+          "seed": 124307,
+          "day": 62,
+          "line": "Nathan: \"Off Michael's hands, the Hardlight knife. I hate that I'm the one holding it. I won't waste what it cost.\""
+        },
+        {
+          "seed": 124307,
+          "day": 75,
+          "line": "Everton: \"Off Hans's hands, the Phase sling. I hate that I'm the one holding it. I won't waste what it cost.\""
+        },
+        {
+          "seed": 124307,
+          "day": 83,
+          "line": "Nathan: \"Salvador's Phase sling is in my hands now. It should have stayed with them. It can't help them there. It can help us.\""
+        },
+        {
+          "seed": 124307,
+          "day": 88,
+          "line": "Greta: \"Marcus's Apex Bow is in my hands now. It should have stayed with them. It can't help them there. It can help us.\""
+        },
+        {
+          "seed": 124310,
+          "day": 52,
+          "line": "Marvin: \"I lifted the Hardlight knife from beside Elif. My hands shook doing it. They still do, holding it.\""
+        },
+        {
+          "seed": 124311,
+          "day": 31,
+          "line": "Wei: \"Gianna's Phase sling is in my hands now, and I keep listening for them to ask for it back.\""
+        },
+        {
+          "seed": 124311,
+          "day": 71,
+          "line": "Maryam: \"Off Wei's hands, the Phase sling — taken, not inherited. There's a difference, and I feel every bit of it.\""
+        },
+        {
+          "seed": 124312,
+          "day": 57,
+          "line": "Pavel: \"Carl's Phase sling is in my hands now. It should have stayed with them. It can't help them there. It can help us.\""
+        },
+        {
+          "seed": 124312,
+          "day": 68,
+          "line": "Nikos: \"I lifted the Phase sling from beside Gerald. My hands shook doing it. They still do, holding it.\""
+        },
+        {
+          "seed": 124312,
+          "day": 72,
+          "line": "Tashi: \"I took the Phase sling from beside Siobhan. Forgive me. I'll carry it the way you did — out front.\""
+        },
+        {
+          "seed": 124312,
+          "day": 77,
+          "line": "Ella: \"I lifted the Starfall bow from beside Svein. My hands shook doing it. They still do, holding it.\""
+        },
+        {
+          "seed": 124312,
+          "day": 89,
+          "line": "Nadia: \"I took the Harvest Scythe from beside Tashi. Forgive me. I'll carry it the way you did — out front.\""
+        },
+        {
+          "seed": 124312,
+          "day": 90,
+          "line": "Maya: \"Tashi's Phase sling is in my hands now, and I keep listening for them to ask for it back.\""
+        },
+        {
+          "seed": 124312,
+          "day": 91,
+          "line": "Nadia: \"Nikos's Phase sling is in my hands now. It should have stayed with them. It can't help them there. It can help us.\""
+        },
+        {
+          "seed": 124313,
+          "day": 39,
+          "line": "Ezra: \"Off Carmela's hands, the Harvest Scythe — taken, not inherited. There's a difference, and I feel every bit of it.\""
+        },
+        {
+          "seed": 124313,
+          "day": 74,
+          "line": "Mónica: \"I took the Hardlight knife from beside Wanjiru. Forgive me. I'll carry it the way you did — out front.\""
+        },
+        {
+          "seed": 124313,
+          "day": 75,
+          "line": "Hassan: \"Off Wanjiru's hands, the Starfall bow. I hate that I'm the one holding it. I won't waste what it cost.\""
+        },
+        {
+          "seed": 124313,
+          "day": 84,
+          "line": "Olivia: \"Ezra's Harvest Scythe is in my hands now, and I keep listening for them to ask for it back.\""
+        },
+        {
+          "seed": 124313,
+          "day": 85,
+          "line": "Mónica: \"Off Ezra's hands, the Phase sling. I hate that I'm the one holding it. I won't waste what it cost.\""
+        },
+        {
+          "seed": 124315,
+          "day": 9,
+          "line": "Lena: \"I lifted the Trailblazer Machete from beside Sanne. My hands shook doing it. They still do, holding it.\""
+        },
+        {
+          "seed": 124315,
+          "day": 67,
+          "line": "Hassan: \"Off Eduardo's hands, the Hardlight knife. I hate that I'm the one holding it. I won't waste what it cost.\""
+        },
+        {
+          "seed": 124315,
+          "day": 68,
+          "line": "Colleen: \"I took the Phase sling from beside Eduardo. Forgive me. I'll carry it the way you did — out front.\""
+        },
+        {
+          "seed": 124315,
+          "day": 79,
+          "line": "Finn: \"Off Pablo's hands, the Hardlight knife. I hate that I'm the one holding it. I won't waste what it cost.\""
+        }
+      ],
+      "perSeed": {
+        "124301": {
+          "takes": 0,
+          "takeLines": 0,
+          "holderDays": 50,
+          "corpseDays": 0,
+          "maxCorpseTier": 0,
+          "w4kills": 0,
+          "leadPlayer": 0
+        },
+        "124302": {
+          "takes": 6,
+          "takeLines": 6,
+          "holderDays": 140,
+          "corpseDays": 9,
+          "maxCorpseTier": 1,
+          "w4kills": 0,
+          "leadPlayer": 1
+        },
+        "124303": {
+          "takes": 2,
+          "takeLines": 2,
+          "holderDays": 78,
+          "corpseDays": 3,
+          "maxCorpseTier": 2,
+          "w4kills": 0,
+          "leadPlayer": 2
+        },
+        "124304": {
+          "takes": 3,
+          "takeLines": 3,
+          "holderDays": 98,
+          "corpseDays": 1,
+          "maxCorpseTier": 1,
+          "w4kills": 3,
+          "leadPlayer": 3
+        },
+        "124305": {
+          "takes": 1,
+          "takeLines": 1,
+          "holderDays": 83,
+          "corpseDays": 1,
+          "maxCorpseTier": 1,
+          "w4kills": 1,
+          "leadPlayer": 4
+        },
+        "124306": {
+          "takes": 5,
+          "takeLines": 5,
+          "holderDays": 190,
+          "corpseDays": 3,
+          "maxCorpseTier": 1,
+          "w4kills": 3,
+          "leadPlayer": 8
+        },
+        "124307": {
+          "takes": 4,
+          "takeLines": 4,
+          "holderDays": 115,
+          "corpseDays": 3,
+          "maxCorpseTier": 1,
+          "w4kills": 1,
+          "leadPlayer": 6
+        },
+        "124308": {
+          "takes": 0,
+          "takeLines": 0,
+          "holderDays": 57,
+          "corpseDays": 1,
+          "maxCorpseTier": 1,
+          "w4kills": 1,
+          "leadPlayer": 3
+        },
+        "124309": {
+          "takes": 0,
+          "takeLines": 0,
+          "holderDays": 283,
+          "corpseDays": 0,
+          "maxCorpseTier": 0,
+          "w4kills": 4,
+          "leadPlayer": 0
+        },
+        "124310": {
+          "takes": 1,
+          "takeLines": 1,
+          "holderDays": 17,
+          "corpseDays": 0,
+          "maxCorpseTier": 0,
+          "w4kills": 1,
+          "leadPlayer": 3
+        },
+        "124311": {
+          "takes": 2,
+          "takeLines": 2,
+          "holderDays": 61,
+          "corpseDays": 3,
+          "maxCorpseTier": 1,
+          "w4kills": 0,
+          "leadPlayer": 3
+        },
+        "124312": {
+          "takes": 7,
+          "takeLines": 7,
+          "holderDays": 242,
+          "corpseDays": 6,
+          "maxCorpseTier": 2,
+          "w4kills": 5,
+          "leadPlayer": 6
+        },
+        "124313": {
+          "takes": 5,
+          "takeLines": 5,
+          "holderDays": 147,
+          "corpseDays": 3,
+          "maxCorpseTier": 1,
+          "w4kills": 1,
+          "leadPlayer": 4
+        },
+        "124314": {
+          "takes": 0,
+          "takeLines": 0,
+          "holderDays": 82,
+          "corpseDays": 0,
+          "maxCorpseTier": 0,
+          "w4kills": 0,
+          "leadPlayer": 2
+        },
+        "124315": {
+          "takes": 7,
+          "takeLines": 7,
+          "holderDays": 281,
+          "corpseDays": 9,
+          "maxCorpseTier": 2,
+          "w4kills": 2,
+          "leadPlayer": 5
+        },
+        "124316": {
+          "takes": 2,
+          "takeLines": 2,
+          "holderDays": 18,
+          "corpseDays": 2,
+          "maxCorpseTier": 1,
+          "w4kills": 2,
+          "leadPlayer": 6
+        }
+      }
+    },
+    "voice": {
+      "voiced": 6,
+      "fires": 28,
+      "woundOpportunities": 6,
+      "woundAware": 6,
+      "woundAwareSeeds": [
+        124306,
+        124308,
+        124309,
+        124315
+      ],
+      "cleanLines": 0,
+      "rotatedClean": 0,
+      "oldLines": 0,
+      "falseWoundClaims": 0,
+      "cleanWinningOnWound": 0,
+      "missedWound": 0,
+      "kindMismatch": 0,
+      "namedUnwounded": 0,
+      "missingVoiceRecord": 0,
+      "lines": [
+        {
+          "seed": 124306,
+          "day": 48,
+          "mid": "eater",
+          "wave": 4,
+          "origin": "expedition",
+          "outcome": "vKill",
+          "kind": "both",
+          "woundKind": "both",
+          "speaker": "Ella",
+          "named": "Ines",
+          "members": [
+            {
+              "name": "Ella",
+              "role": "speaker",
+              "hp": 75,
+              "max": 100,
+              "wounded": true,
+              "down": false
+            },
+            {
+              "name": "Ines",
+              "role": "companion",
+              "hp": 48,
+              "max": 100,
+              "wounded": true,
+              "down": false
+            },
+            {
+              "name": "Jovan",
+              "role": "companion",
+              "hp": 54,
+              "max": 100,
+              "wounded": true,
+              "down": false
+            }
+          ],
+          "line": "Ella looks at The Eater, then at Ines, and shakes their head. \"We are both hurt, Ines. Running hurt is how it picks us off. We stay.\" (Stay decision)"
+        },
+        {
+          "seed": 124306,
+          "day": 52,
+          "mid": "congregation",
+          "wave": 4,
+          "origin": "expedition",
+          "outcome": "vKill",
+          "kind": "both",
+          "woundKind": "both",
+          "speaker": "Ella",
+          "named": "Ines",
+          "members": [
+            {
+              "name": "Ella",
+              "role": "speaker",
+              "hp": 50,
+              "max": 100,
+              "wounded": true,
+              "down": false
+            },
+            {
+              "name": "Ines",
+              "role": "companion",
+              "hp": 39,
+              "max": 100,
+              "wounded": true,
+              "down": false
+            },
+            {
+              "name": "Dmitri",
+              "role": "companion",
+              "hp": 84,
+              "max": 100,
+              "wounded": true,
+              "down": false
+            }
+          ],
+          "line": "Ella looks at The Congregation, then at Ines, and shakes their head. \"We are both hurt, Ines. Running hurt is how it picks us off. We stay.\" (Stay decision)"
+        },
+        {
+          "seed": 124308,
+          "day": 77,
+          "mid": "suburb",
+          "wave": 4,
+          "origin": "expedition",
+          "outcome": "vKill",
+          "kind": "both",
+          "woundKind": "both",
+          "speaker": "Benoit",
+          "named": "Devon",
+          "members": [
+            {
+              "name": "Benoit",
+              "role": "speaker",
+              "hp": 71,
+              "max": 100,
+              "wounded": true,
+              "down": false
+            },
+            {
+              "name": "Elijah",
+              "role": "companion",
+              "hp": 82,
+              "max": 100,
+              "wounded": true,
+              "down": false
+            },
+            {
+              "name": "Devon",
+              "role": "companion",
+              "hp": 66,
+              "max": 100,
+              "wounded": true,
+              "down": false
+            }
+          ],
+          "line": "Benoit looks at The Suburb, then at Devon, and shakes their head. \"We are both hurt, Devon. Running hurt is how it picks us off. We stay.\" (Stay decision)"
+        },
+        {
+          "seed": 124309,
+          "day": 87,
+          "mid": "suburb",
+          "wave": 4,
+          "origin": "expedition",
+          "outcome": "vKill",
+          "kind": "both",
+          "woundKind": "both",
+          "speaker": "Judith",
+          "named": "Ingrid",
+          "members": [
+            {
+              "name": "Judith",
+              "role": "speaker",
+              "hp": 58,
+              "max": 100,
+              "wounded": true,
+              "down": false
+            },
+            {
+              "name": "Ingrid",
+              "role": "companion",
+              "hp": 27,
+              "max": 100,
+              "wounded": true,
+              "down": false
+            },
+            {
+              "name": "Amina",
+              "role": "companion",
+              "hp": 36,
+              "max": 100,
+              "wounded": true,
+              "down": false
+            }
+          ],
+          "line": "Judith looks at The Suburb, then at Ingrid, and shakes their head. \"I know, Ingrid. I am hurt too. Hold on — we stay and finish this.\" (Stay decision)"
+        },
+        {
+          "seed": 124309,
+          "day": 88,
+          "mid": "cancellation",
+          "wave": 5,
+          "origin": "expedition",
+          "outcome": "vKill",
+          "kind": "both",
+          "woundKind": "both",
+          "speaker": "Lily",
+          "named": "Judith",
+          "members": [
+            {
+              "name": "Lily",
+              "role": "speaker",
+              "hp": 61,
+              "max": 100,
+              "wounded": true,
+              "down": false
+            },
+            {
+              "name": "Monique",
+              "role": "companion",
+              "hp": 86,
+              "max": 100,
+              "wounded": true,
+              "down": false
+            },
+            {
+              "name": "Judith",
+              "role": "companion",
+              "hp": 61,
+              "max": 100,
+              "wounded": true,
+              "down": false
+            }
+          ],
+          "line": "Lily looks at The Cancellation, then at Judith, and shakes their head. \"We are both hurt, Judith. Running hurt is how it picks us off. We stay.\" (Stay decision)"
+        },
+        {
+          "seed": 124315,
+          "day": 85,
+          "mid": "eater",
+          "wave": 4,
+          "origin": "expedition",
+          "outcome": "vKill",
+          "kind": "both",
+          "woundKind": "both",
+          "speaker": "Sari",
+          "named": "Finn",
+          "members": [
+            {
+              "name": "Sari",
+              "role": "speaker",
+              "hp": 83,
+              "max": 100,
+              "wounded": true,
+              "down": false
+            },
+            {
+              "name": "Finn",
+              "role": "companion",
+              "hp": 45,
+              "max": 100,
+              "wounded": true,
+              "down": false
+            },
+            {
+              "name": "Lena",
+              "role": "companion",
+              "hp": 73,
+              "max": 100,
+              "wounded": true,
+              "down": false
+            }
+          ],
+          "line": "Sari looks at The Eater, then at Finn, and shakes their head. \"Finn is bleeding, I am bleeding, and we are still here. We stay.\" (Stay decision)"
+        }
+      ],
+      "perSeed": {
+        "124301": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        },
+        "124302": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        },
+        "124303": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        },
+        "124304": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        },
+        "124305": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        },
+        "124306": {
+          "voiced": 2,
+          "woundOpportunities": 2,
+          "woundAware": 2
+        },
+        "124307": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        },
+        "124308": {
+          "voiced": 1,
+          "woundOpportunities": 1,
+          "woundAware": 1
+        },
+        "124309": {
+          "voiced": 2,
+          "woundOpportunities": 2,
+          "woundAware": 2
+        },
+        "124310": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        },
+        "124311": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        },
+        "124312": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        },
+        "124313": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        },
+        "124314": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        },
+        "124315": {
+          "voiced": 1,
+          "woundOpportunities": 1,
+          "woundAware": 1
+        },
+        "124316": {
+          "voiced": 0,
+          "woundOpportunities": 0,
+          "woundAware": 0
+        }
+      }
+    }
+  },
+  "confirmOnly": {
+    "before": {
+      "n": 8,
+      "seeds": [
+        124309,
+        124310,
+        124311,
+        124312,
+        124313,
+        124314,
+        124315,
+        124316
+      ],
+      "anyTierSeedCount": 4,
+      "kills": 6,
+      "killSeedCount": 3,
+      "villagesLost": 1,
+      "vpDeaths": 47,
+      "totalDays": 743,
+      "vpDeathsPer100d": 6.33,
+      "leadDeaths": 1,
+      "fought": 16,
+      "pool": 35,
+      "idleStranded": 3,
+      "holderLaunchFires": 105,
+      "gearaccessFires": 9,
+      "instrumentErrors": 0,
+      "scopes": {
+        "all": {
+          "rows": 1230,
+          "checks": 40,
+          "shapeChecks": 40,
+          "hopelessShapeChecks": 24,
+          "eligibleChecks": 14,
+          "narrowChecks": 13,
+          "eligibleRows": 5,
+          "fires": 0,
+          "fireRows": 0,
+          "voiced": 0
+        },
+        "expW4": {
+          "rows": 35,
+          "checks": 40,
+          "shapeChecks": 40,
+          "hopelessShapeChecks": 24,
+          "eligibleChecks": 14,
+          "narrowChecks": 13,
+          "eligibleRows": 5,
+          "fires": 0,
+          "fireRows": 0,
+          "voiced": 0
+        },
+        "waveLt4": {
+          "rows": 1173,
+          "checks": 0,
+          "shapeChecks": 0,
+          "hopelessShapeChecks": 0,
+          "eligibleChecks": 0,
+          "narrowChecks": 0,
+          "eligibleRows": 0,
+          "fires": 0,
+          "fireRows": 0,
+          "voiced": 0
+        },
+        "nonExpW4": {
+          "rows": 22,
+          "checks": 0,
+          "shapeChecks": 0,
+          "hopelessShapeChecks": 0,
+          "eligibleChecks": 0,
+          "narrowChecks": 0,
+          "eligibleRows": 0,
+          "fires": 0,
+          "fireRows": 0,
+          "voiced": 0
+        }
+      },
+      "allyDowns": 0,
+      "w4Fires": 0,
+      "fireSeeds": [],
+      "conversion": {
+        "eligibleRows": 5,
+        "vKill": 4,
+        "vFlee": 1,
+        "vDie": 0,
+        "other": 0,
+        "killSeeds": [
+          124309,
+          124315
+        ],
+        "share": 0.8
+      },
+      "eligibleRowList": [
+        {
+          "seed": 124309,
+          "day": 46,
+          "vid": "gen_u8qfyfk",
+          "mid": "reunion",
+          "wave": 4,
+          "outcome": "vFlee",
+          "rounds": 3,
+          "fires": 0,
+          "stayLines": []
+        },
+        {
+          "seed": 124309,
+          "day": 87,
+          "vid": "gen_5qejfg2",
+          "mid": "suburb",
+          "wave": 4,
+          "outcome": "vKill",
+          "rounds": 7,
+          "fires": 0,
+          "stayLines": []
+        },
+        {
+          "seed": 124309,
+          "day": 88,
+          "vid": "gen_u8qfyfk",
+          "mid": "cancellation",
+          "wave": 5,
+          "outcome": "vKill",
+          "rounds": 4,
+          "fires": 0,
+          "stayLines": []
+        },
+        {
+          "seed": 124309,
+          "day": 89,
+          "vid": "gen_2szsi7i",
+          "mid": "timeslot",
+          "wave": 5,
+          "outcome": "vKill",
+          "rounds": 4,
+          "fires": 0,
+          "stayLines": []
+        },
+        {
+          "seed": 124315,
+          "day": 85,
+          "vid": "sari_wulandari",
+          "mid": "eater",
+          "wave": 4,
+          "outcome": "vKill",
+          "rounds": 6,
+          "fires": 0,
+          "stayLines": []
+        }
+      ],
+      "stayFires": 0,
+      "stayFiresAll": 0,
+      "winnableFixed": 0,
+      "winnableOld": 0,
+      "winnableRows": [],
+      "national": 0,
+      "wins": 7,
+      "table": null,
+      "wave4": 8,
+      "wave5": 3,
+      "medianSurvivalDays": 93,
+      "maxStanding": 500,
+      "perSeed": [
+        {
+          "seed": 124309,
+          "days": 90,
+          "endReason": "over-other",
+          "scaleRank": "regional",
+          "standing": 500,
+          "maxWave": 5,
+          "won": true,
+          "villageLost": false,
+          "fought": 8,
+          "kills": 4,
+          "leadDeaths": 0,
+          "anyTierRows": 8,
+          "vpDeaths": 0,
+          "stayFiresExpW4": 0,
+          "eligibleRowsExpW4": 4,
+          "winnableFixed": 0,
+          "conversion": {
+            "eligibleRows": 4,
+            "vKill": 3,
+            "vFlee": 1,
+            "vDie": 0,
+            "other": 0
+          },
+          "allyDowns": 0
+        },
+        {
+          "seed": 124310,
+          "days": 69,
+          "endReason": "village-lost",
+          "scaleRank": "regional",
+          "standing": 199,
+          "maxWave": 4,
+          "won": false,
+          "villageLost": true,
+          "fought": 0,
+          "kills": 0,
+          "leadDeaths": 0,
+          "anyTierRows": 0,
+          "vpDeaths": 7,
+          "stayFiresExpW4": 0,
+          "eligibleRowsExpW4": 0,
+          "winnableFixed": 0,
+          "conversion": {
+            "eligibleRows": 0,
+            "vKill": 0,
+            "vFlee": 0,
+            "vDie": 0,
+            "other": 0
+          },
+          "allyDowns": 0
+        },
+        {
+          "seed": 124311,
+          "days": 93,
+          "endReason": "over-other",
+          "scaleRank": "regional",
+          "standing": 125,
+          "maxWave": 4,
+          "won": true,
+          "villageLost": false,
+          "fought": 0,
+          "kills": 0,
+          "leadDeaths": 0,
+          "anyTierRows": 0,
+          "vpDeaths": 5,
+          "stayFiresExpW4": 0,
+          "eligibleRowsExpW4": 0,
+          "winnableFixed": 0,
+          "conversion": {
+            "eligibleRows": 0,
+            "vKill": 0,
+            "vFlee": 0,
+            "vDie": 0,
+            "other": 0
+          },
+          "allyDowns": 0
+        },
+        {
+          "seed": 124312,
+          "days": 97,
+          "endReason": "over-other",
+          "scaleRank": "regional",
+          "standing": 375,
+          "maxWave": 5,
+          "won": true,
+          "villageLost": false,
+          "fought": 4,
+          "kills": 1,
+          "leadDeaths": 1,
+          "anyTierRows": 4,
+          "vpDeaths": 9,
+          "stayFiresExpW4": 0,
+          "eligibleRowsExpW4": 0,
+          "winnableFixed": 0,
+          "conversion": {
+            "eligibleRows": 0,
+            "vKill": 0,
+            "vFlee": 0,
+            "vDie": 0,
+            "other": 0
+          },
+          "allyDowns": 0
+        },
+        {
+          "seed": 124313,
+          "days": 103,
+          "endReason": "over-other",
+          "scaleRank": "regional",
+          "standing": 199,
+          "maxWave": 4,
+          "won": true,
+          "villageLost": false,
+          "fought": 3,
+          "kills": 0,
+          "leadDeaths": 0,
+          "anyTierRows": 3,
+          "vpDeaths": 7,
+          "stayFiresExpW4": 0,
+          "eligibleRowsExpW4": 0,
+          "winnableFixed": 0,
+          "conversion": {
+            "eligibleRows": 0,
+            "vKill": 0,
+            "vFlee": 0,
+            "vDie": 0,
+            "other": 0
+          },
+          "allyDowns": 0
+        },
+        {
+          "seed": 124314,
+          "days": 111,
+          "endReason": "over-other",
+          "scaleRank": "regional",
+          "standing": 165,
+          "maxWave": 4,
+          "won": true,
+          "villageLost": false,
+          "fought": 0,
+          "kills": 0,
+          "leadDeaths": 0,
+          "anyTierRows": 0,
+          "vpDeaths": 5,
+          "stayFiresExpW4": 0,
+          "eligibleRowsExpW4": 0,
+          "winnableFixed": 0,
+          "conversion": {
+            "eligibleRows": 0,
+            "vKill": 0,
+            "vFlee": 0,
+            "vDie": 0,
+            "other": 0
+          },
+          "allyDowns": 0
+        },
+        {
+          "seed": 124315,
+          "days": 90,
+          "endReason": "over-other",
+          "scaleRank": "regional",
+          "standing": 325,
+          "maxWave": 5,
+          "won": true,
+          "villageLost": false,
+          "fought": 1,
+          "kills": 1,
+          "leadDeaths": 0,
+          "anyTierRows": 1,
+          "vpDeaths": 6,
+          "stayFiresExpW4": 0,
+          "eligibleRowsExpW4": 1,
+          "winnableFixed": 0,
+          "conversion": {
+            "eligibleRows": 1,
+            "vKill": 1,
+            "vFlee": 0,
+            "vDie": 0,
+            "other": 0
+          },
+          "allyDowns": 0
+        },
+        {
+          "seed": 124316,
+          "days": 90,
+          "endReason": "over-other",
+          "scaleRank": "regional",
+          "standing": 199,
+          "maxWave": 4,
+          "won": true,
+          "villageLost": false,
+          "fought": 0,
+          "kills": 0,
+          "leadDeaths": 0,
+          "anyTierRows": 0,
+          "vpDeaths": 8,
+          "stayFiresExpW4": 0,
+          "eligibleRowsExpW4": 0,
+          "winnableFixed": 0,
+          "conversion": {
+            "eligibleRows": 0,
+            "vKill": 0,
+            "vFlee": 0,
+            "vDie": 0,
+            "other": 0
+          },
+          "allyDowns": 0
+        }
+      ],
+      "corpse": {
+        "takes": 24,
+        "takeLines": 24,
+        "gearLines": 48,
+        "seedsWithTakes": 6,
+        "holderDays": 1131,
+        "corpseDays": 23,
+        "maxCorpseTier": 2,
+        "poolSeeds": 5,
+        "w4kills": 17,
+        "leadPlayer": 29,
+        "cadenceOk": true,
+        "truthOk": true,
+        "takeSamples": [
+          {
+            "seed": 124310,
+            "day": 52,
+            "line": "Marvin: \"I lifted the Hardlight knife from beside Elif. My hands shook doing it. They still do, holding it.\""
+          },
+          {
+            "seed": 124311,
+            "day": 31,
+            "line": "Wei: \"Gianna's Phase sling is in my hands now, and I keep listening for them to ask for it back.\""
+          },
+          {
+            "seed": 124311,
+            "day": 71,
+            "line": "Maryam: \"Off Wei's hands, the Phase sling — taken, not inherited. There's a difference, and I feel every bit of it.\""
+          },
+          {
+            "seed": 124312,
+            "day": 57,
+            "line": "Pavel: \"Carl's Phase sling is in my hands now. It should have stayed with them. It can't help them there. It can help us.\""
+          },
+          {
+            "seed": 124312,
+            "day": 68,
+            "line": "Nikos: \"I lifted the Phase sling from beside Gerald. My hands shook doing it. They still do, holding it.\""
+          },
+          {
+            "seed": 124312,
+            "day": 72,
+            "line": "Tashi: \"I took the Phase sling from beside Siobhan. Forgive me. I'll carry it the way you did — out front.\""
+          },
+          {
+            "seed": 124312,
+            "day": 77,
+            "line": "Ella: \"I lifted the Starfall bow from beside Svein. My hands shook doing it. They still do, holding it.\""
+          },
+          {
+            "seed": 124312,
+            "day": 89,
+            "line": "Nadia: \"I took the Harvest Scythe from beside Tashi. Forgive me. I'll carry it the way you did — out front.\""
+          },
+          {
+            "seed": 124312,
+            "day": 90,
+            "line": "Maya: \"Tashi's Phase sling is in my hands now, and I keep listening for them to ask for it back.\""
+          },
+          {
+            "seed": 124312,
+            "day": 91,
+            "line": "Nadia: \"Nikos's Phase sling is in my hands now. It should have stayed with them. It can't help them there. It can help us.\""
+          },
+          {
+            "seed": 124313,
+            "day": 39,
+            "line": "Ezra: \"Off Carmela's hands, the Harvest Scythe — taken, not inherited. There's a difference, and I feel every bit of it.\""
+          },
+          {
+            "seed": 124313,
+            "day": 74,
+            "line": "Mónica: \"I took the Hardlight knife from beside Wanjiru. Forgive me. I'll carry it the way you did — out front.\""
+          },
+          {
+            "seed": 124313,
+            "day": 75,
+            "line": "Hassan: \"Off Wanjiru's hands, the Starfall bow. I hate that I'm the one holding it. I won't waste what it cost.\""
+          },
+          {
+            "seed": 124313,
+            "day": 84,
+            "line": "Olivia: \"Ezra's Harvest Scythe is in my hands now, and I keep listening for them to ask for it back.\""
+          },
+          {
+            "seed": 124313,
+            "day": 85,
+            "line": "Mónica: \"Off Ezra's hands, the Phase sling. I hate that I'm the one holding it. I won't waste what it cost.\""
+          },
+          {
+            "seed": 124315,
+            "day": 9,
+            "line": "Lena: \"I lifted the Trailblazer Machete from beside Sanne. My hands shook doing it. They still do, holding it.\""
+          },
+          {
+            "seed": 124315,
+            "day": 67,
+            "line": "Hassan: \"Off Eduardo's hands, the Hardlight knife. I hate that I'm the one holding it. I won't waste what it cost.\""
+          },
+          {
+            "seed": 124315,
+            "day": 68,
+            "line": "Colleen: \"I took the Phase sling from beside Eduardo. Forgive me. I'll carry it the way you did — out front.\""
+          },
+          {
+            "seed": 124315,
+            "day": 79,
+            "line": "Finn: \"Off Pablo's hands, the Hardlight knife. I hate that I'm the one holding it. I won't waste what it cost.\""
+          },
+          {
+            "seed": 124315,
+            "day": 80,
+            "line": "Finn: \"I lifted the Phase sling from beside Pablo. My hands shook doing it. They still do, holding it.\""
+          },
+          {
+            "seed": 124315,
+            "day": 86,
+            "line": "Ethan: \"I took the Phase sling from beside Colleen. Forgive me. I'll carry it the way you did — out front.\""
+          },
+          {
+            "seed": 124315,
+            "day": 87,
+            "line": "Sari: \"Colleen's Trailblazer Machete is in my hands now. It should have stayed with them. It can't help them there. It can help us.\""
+          },
+          {
+            "seed": 124316,
+            "day": 72,
+            "line": "Maisie: \"Off Layla's hands, the Hardlight knife — taken, not inherited. There's a difference, and I feel every bit of it.\""
+          },
+          {
+            "seed": 124316,
+            "day": 74,
+            "line": "Maisie: \"Noah's Searcaster is in my hands now. It should have stayed with them. It can't help them there. It can help us.\""
+          }
+        ],
+        "perSeed": {
+          "124309": {
+            "takes": 0,
+            "takeLines": 0,
+            "holderDays": 283,
+            "corpseDays": 0,
+            "maxCorpseTier": 0,
+            "w4kills": 6,
+            "leadPlayer": 0
+          },
+          "124310": {
+            "takes": 1,
+            "takeLines": 1,
+            "holderDays": 17,
+            "corpseDays": 0,
+            "maxCorpseTier": 0,
+            "w4kills": 1,
+            "leadPlayer": 3
+          },
+          "124311": {
+            "takes": 2,
+            "takeLines": 2,
+            "holderDays": 61,
+            "corpseDays": 3,
+            "maxCorpseTier": 1,
+            "w4kills": 0,
+            "leadPlayer": 3
+          },
+          "124312": {
+            "takes": 7,
+            "takeLines": 7,
+            "holderDays": 242,
+            "corpseDays": 6,
+            "maxCorpseTier": 2,
+            "w4kills": 5,
+            "leadPlayer": 6
+          },
+          "124313": {
+            "takes": 5,
+            "takeLines": 5,
+            "holderDays": 147,
+            "corpseDays": 3,
+            "maxCorpseTier": 1,
+            "w4kills": 1,
+            "leadPlayer": 4
+          },
+          "124314": {
+            "takes": 0,
+            "takeLines": 0,
+            "holderDays": 82,
+            "corpseDays": 0,
+            "maxCorpseTier": 0,
+            "w4kills": 0,
+            "leadPlayer": 2
+          },
+          "124315": {
+            "takes": 7,
+            "takeLines": 7,
+            "holderDays": 281,
+            "corpseDays": 9,
+            "maxCorpseTier": 2,
+            "w4kills": 2,
+            "leadPlayer": 5
+          },
+          "124316": {
+            "takes": 2,
+            "takeLines": 2,
+            "holderDays": 18,
+            "corpseDays": 2,
+            "maxCorpseTier": 1,
+            "w4kills": 2,
+            "leadPlayer": 6
+          }
+        }
+      },
+      "voice": {
+        "voiced": 0,
+        "fires": 0,
+        "woundOpportunities": 0,
+        "woundAware": 0,
+        "woundAwareSeeds": [],
+        "cleanLines": 0,
+        "rotatedClean": 0,
+        "oldLines": 0,
+        "falseWoundClaims": 0,
+        "cleanWinningOnWound": 0,
+        "missedWound": 0,
+        "kindMismatch": 0,
+        "namedUnwounded": 0,
+        "missingVoiceRecord": 0,
+        "lines": [],
+        "perSeed": {
+          "124309": {
+            "voiced": 0,
+            "woundOpportunities": 0,
+            "woundAware": 0
+          },
+          "124310": {
+            "voiced": 0,
+            "woundOpportunities": 0,
+            "woundAware": 0
+          },
+          "124311": {
+            "voiced": 0,
+            "woundOpportunities": 0,
+            "woundAware": 0
+          },
+          "124312": {
+            "voiced": 0,
+            "woundOpportunities": 0,
+            "woundAware": 0
+          },
+          "124313": {
+            "voiced": 0,
+            "woundOpportunities": 0,
+            "woundAware": 0
+          },
+          "124314": {
+            "voiced": 0,
+            "woundOpportunities": 0,
+            "woundAware": 0
+          },
+          "124315": {
+            "voiced": 0,
+            "woundOpportunities": 0,
+            "woundAware": 0
+          },
+          "124316": {
+            "voiced": 0,
+            "woundOpportunities": 0,
+            "woundAware": 0
+          }
+        }
+      }
+    },
+    "after": {
+      "n": 8,
+      "seeds": [
+        124309,
+        124310,
+        124311,
+        124312,
+        124313,
+        124314,
+        124315,
+        124316
+      ],
+      "anyTierSeedCount": 4,
+      "kills": 5,
+      "killSeedCount": 3,
+      "villagesLost": 1,
+      "vpDeaths": 47,
+      "totalDays": 743,
+      "vpDeathsPer100d": 6.33,
+      "leadDeaths": 1,
+      "fought": 15,
+      "pool": 34,
+      "idleStranded": 3,
+      "holderLaunchFires": 105,
+      "gearaccessFires": 9,
+      "instrumentErrors": 0,
+      "scopes": {
+        "all": {
+          "rows": 1233,
+          "checks": 39,
+          "shapeChecks": 39,
+          "hopelessShapeChecks": 23,
+          "eligibleChecks": 13,
+          "narrowChecks": 12,
+          "eligibleRows": 4,
+          "fires": 12,
+          "fireRows": 3,
+          "voiced": 3
+        },
+        "expW4": {
+          "rows": 34,
+          "checks": 39,
+          "shapeChecks": 39,
+          "hopelessShapeChecks": 23,
+          "eligibleChecks": 13,
+          "narrowChecks": 12,
+          "eligibleRows": 4,
+          "fires": 12,
+          "fireRows": 3,
+          "voiced": 3
+        },
+        "waveLt4": {
+          "rows": 1177,
+          "checks": 0,
+          "shapeChecks": 0,
+          "hopelessShapeChecks": 0,
+          "eligibleChecks": 0,
+          "narrowChecks": 0,
+          "eligibleRows": 0,
+          "fires": 0,
+          "fireRows": 0,
+          "voiced": 0
+        },
+        "nonExpW4": {
+          "rows": 22,
+          "checks": 0,
+          "shapeChecks": 0,
+          "hopelessShapeChecks": 0,
+          "eligibleChecks": 0,
+          "narrowChecks": 0,
+          "eligibleRows": 0,
+          "fires": 0,
+          "fireRows": 0,
+          "voiced": 0
+        }
+      },
+      "allyDowns": 0,
+      "w4Fires": 12,
+      "fireSeeds": [
+        124309,
+        124315
+      ],
+      "conversion": {
+        "eligibleRows": 4,
+        "vKill": 3,
+        "vFlee": 1,
+        "vDie": 0,
+        "other": 0,
+        "killSeeds": [
+          124309,
+          124315
+        ],
+        "share": 0.75
+      },
+      "eligibleRowList": [
+        {
+          "seed": 124309,
+          "day": 46,
+          "vid": "gen_u8qfyfk",
+          "mid": "reunion",
+          "wave": 4,
+          "outcome": "vFlee",
+          "rounds": 3,
+          "fires": 0,
+          "stayLines": []
+        },
+        {
+          "seed": 124309,
+          "day": 87,
+          "vid": "gen_5qejfg2",
+          "mid": "suburb",
+          "wave": 4,
+          "outcome": "vKill",
+          "rounds": 7,
+          "fires": 5,
+          "stayLines": [
+            "Judith looks at The Suburb, then at Ingrid, and shakes their head. \"I know, Ingrid. I am hurt too. Hold on — we stay and finish this.\" (Stay decision)"
+          ]
+        },
+        {
+          "seed": 124309,
+          "day": 88,
+          "vid": "gen_u8qfyfk",
+          "mid": "cancellation",
+          "wave": 5,
+          "outcome": "vKill",
+          "rounds": 5,
+          "fires": 3,
+          "stayLines": [
+            "Lily looks at The Cancellation, then at Judith, and shakes their head. \"We are both hurt, Judith. Running hurt is how it picks us off. We stay.\" (Stay decision)"
+          ]
+        },
+        {
+          "seed": 124315,
+          "day": 85,
+          "vid": "sari_wulandari",
+          "mid": "eater",
+          "wave": 4,
+          "outcome": "vKill",
+          "rounds": 6,
+          "fires": 4,
+          "stayLines": [
+            "Sari looks at The Eater, then at Finn, and shakes their head. \"Finn is bleeding, I am bleeding, and we are still here. We stay.\" (Stay decision)"
+          ]
+        }
+      ],
+      "stayFires": 12,
+      "stayFiresAll": 12,
+      "winnableFixed": 0,
+      "winnableOld": 0,
+      "winnableRows": [],
+      "national": 0,
+      "wins": 7,
+      "table": null,
+      "wave4": 8,
+      "wave5": 3,
+      "medianSurvivalDays": 93,
+      "maxStanding": 450,
+      "perSeed": [
+        {
+          "seed": 124309,
+          "days": 90,
+          "endReason": "over-other",
+          "scaleRank": "regional",
+          "standing": 450,
+          "maxWave": 5,
+          "won": true,
+          "villageLost": false,
+          "fought": 7,
+          "kills": 3,
+          "leadDeaths": 0,
+          "anyTierRows": 7,
+          "vpDeaths": 0,
+          "stayFiresExpW4": 8,
+          "eligibleRowsExpW4": 3,
+          "winnableFixed": 0,
+          "conversion": {
+            "eligibleRows": 3,
+            "vKill": 2,
+            "vFlee": 1,
+            "vDie": 0,
+            "other": 0
+          },
+          "allyDowns": 0
+        },
+        {
+          "seed": 124310,
+          "days": 69,
+          "endReason": "village-lost",
+          "scaleRank": "regional",
+          "standing": 199,
+          "maxWave": 4,
+          "won": false,
+          "villageLost": true,
+          "fought": 0,
+          "kills": 0,
+          "leadDeaths": 0,
+          "anyTierRows": 0,
+          "vpDeaths": 7,
+          "stayFiresExpW4": 0,
+          "eligibleRowsExpW4": 0,
+          "winnableFixed": 0,
+          "conversion": {
+            "eligibleRows": 0,
+            "vKill": 0,
+            "vFlee": 0,
+            "vDie": 0,
+            "other": 0
+          },
+          "allyDowns": 0
+        },
+        {
+          "seed": 124311,
+          "days": 93,
+          "endReason": "over-other",
+          "scaleRank": "regional",
+          "standing": 125,
+          "maxWave": 4,
+          "won": true,
+          "villageLost": false,
+          "fought": 0,
+          "kills": 0,
+          "leadDeaths": 0,
+          "anyTierRows": 0,
+          "vpDeaths": 5,
+          "stayFiresExpW4": 0,
+          "eligibleRowsExpW4": 0,
+          "winnableFixed": 0,
+          "conversion": {
+            "eligibleRows": 0,
+            "vKill": 0,
+            "vFlee": 0,
+            "vDie": 0,
+            "other": 0
+          },
+          "allyDowns": 0
+        },
+        {
+          "seed": 124312,
+          "days": 97,
+          "endReason": "over-other",
+          "scaleRank": "regional",
+          "standing": 375,
+          "maxWave": 5,
+          "won": true,
+          "villageLost": false,
+          "fought": 4,
+          "kills": 1,
+          "leadDeaths": 1,
+          "anyTierRows": 4,
+          "vpDeaths": 9,
+          "stayFiresExpW4": 0,
+          "eligibleRowsExpW4": 0,
+          "winnableFixed": 0,
+          "conversion": {
+            "eligibleRows": 0,
+            "vKill": 0,
+            "vFlee": 0,
+            "vDie": 0,
+            "other": 0
+          },
+          "allyDowns": 0
+        },
+        {
+          "seed": 124313,
+          "days": 103,
+          "endReason": "over-other",
+          "scaleRank": "regional",
+          "standing": 199,
+          "maxWave": 4,
+          "won": true,
+          "villageLost": false,
+          "fought": 3,
+          "kills": 0,
+          "leadDeaths": 0,
+          "anyTierRows": 3,
+          "vpDeaths": 7,
+          "stayFiresExpW4": 0,
+          "eligibleRowsExpW4": 0,
+          "winnableFixed": 0,
+          "conversion": {
+            "eligibleRows": 0,
+            "vKill": 0,
+            "vFlee": 0,
+            "vDie": 0,
+            "other": 0
+          },
+          "allyDowns": 0
+        },
+        {
+          "seed": 124314,
+          "days": 111,
+          "endReason": "over-other",
+          "scaleRank": "regional",
+          "standing": 165,
+          "maxWave": 4,
+          "won": true,
+          "villageLost": false,
+          "fought": 0,
+          "kills": 0,
+          "leadDeaths": 0,
+          "anyTierRows": 0,
+          "vpDeaths": 5,
+          "stayFiresExpW4": 0,
+          "eligibleRowsExpW4": 0,
+          "winnableFixed": 0,
+          "conversion": {
+            "eligibleRows": 0,
+            "vKill": 0,
+            "vFlee": 0,
+            "vDie": 0,
+            "other": 0
+          },
+          "allyDowns": 0
+        },
+        {
+          "seed": 124315,
+          "days": 90,
+          "endReason": "over-other",
+          "scaleRank": "regional",
+          "standing": 325,
+          "maxWave": 5,
+          "won": true,
+          "villageLost": false,
+          "fought": 1,
+          "kills": 1,
+          "leadDeaths": 0,
+          "anyTierRows": 1,
+          "vpDeaths": 6,
+          "stayFiresExpW4": 4,
+          "eligibleRowsExpW4": 1,
+          "winnableFixed": 0,
+          "conversion": {
+            "eligibleRows": 1,
+            "vKill": 1,
+            "vFlee": 0,
+            "vDie": 0,
+            "other": 0
+          },
+          "allyDowns": 0
+        },
+        {
+          "seed": 124316,
+          "days": 90,
+          "endReason": "over-other",
+          "scaleRank": "regional",
+          "standing": 199,
+          "maxWave": 4,
+          "won": true,
+          "villageLost": false,
+          "fought": 0,
+          "kills": 0,
+          "leadDeaths": 0,
+          "anyTierRows": 0,
+          "vpDeaths": 8,
+          "stayFiresExpW4": 0,
+          "eligibleRowsExpW4": 0,
+          "winnableFixed": 0,
+          "conversion": {
+            "eligibleRows": 0,
+            "vKill": 0,
+            "vFlee": 0,
+            "vDie": 0,
+            "other": 0
+          },
+          "allyDowns": 0
+        }
+      ],
+      "corpse": {
+        "takes": 24,
+        "takeLines": 24,
+        "gearLines": 48,
+        "seedsWithTakes": 6,
+        "holderDays": 1131,
+        "corpseDays": 23,
+        "maxCorpseTier": 2,
+        "poolSeeds": 5,
+        "w4kills": 15,
+        "leadPlayer": 29,
+        "cadenceOk": true,
+        "truthOk": true,
+        "takeSamples": [
+          {
+            "seed": 124310,
+            "day": 52,
+            "line": "Marvin: \"I lifted the Hardlight knife from beside Elif. My hands shook doing it. They still do, holding it.\""
+          },
+          {
+            "seed": 124311,
+            "day": 31,
+            "line": "Wei: \"Gianna's Phase sling is in my hands now, and I keep listening for them to ask for it back.\""
+          },
+          {
+            "seed": 124311,
+            "day": 71,
+            "line": "Maryam: \"Off Wei's hands, the Phase sling — taken, not inherited. There's a difference, and I feel every bit of it.\""
+          },
+          {
+            "seed": 124312,
+            "day": 57,
+            "line": "Pavel: \"Carl's Phase sling is in my hands now. It should have stayed with them. It can't help them there. It can help us.\""
+          },
+          {
+            "seed": 124312,
+            "day": 68,
+            "line": "Nikos: \"I lifted the Phase sling from beside Gerald. My hands shook doing it. They still do, holding it.\""
+          },
+          {
+            "seed": 124312,
+            "day": 72,
+            "line": "Tashi: \"I took the Phase sling from beside Siobhan. Forgive me. I'll carry it the way you did — out front.\""
+          },
+          {
+            "seed": 124312,
+            "day": 77,
+            "line": "Ella: \"I lifted the Starfall bow from beside Svein. My hands shook doing it. They still do, holding it.\""
+          },
+          {
+            "seed": 124312,
+            "day": 89,
+            "line": "Nadia: \"I took the Harvest Scythe from beside Tashi. Forgive me. I'll carry it the way you did — out front.\""
+          },
+          {
+            "seed": 124312,
+            "day": 90,
+            "line": "Maya: \"Tashi's Phase sling is in my hands now, and I keep listening for them to ask for it back.\""
+          },
+          {
+            "seed": 124312,
+            "day": 91,
+            "line": "Nadia: \"Nikos's Phase sling is in my hands now. It should have stayed with them. It can't help them there. It can help us.\""
+          },
+          {
+            "seed": 124313,
+            "day": 39,
+            "line": "Ezra: \"Off Carmela's hands, the Harvest Scythe — taken, not inherited. There's a difference, and I feel every bit of it.\""
+          },
+          {
+            "seed": 124313,
+            "day": 74,
+            "line": "Mónica: \"I took the Hardlight knife from beside Wanjiru. Forgive me. I'll carry it the way you did — out front.\""
+          },
+          {
+            "seed": 124313,
+            "day": 75,
+            "line": "Hassan: \"Off Wanjiru's hands, the Starfall bow. I hate that I'm the one holding it. I won't waste what it cost.\""
+          },
+          {
+            "seed": 124313,
+            "day": 84,
+            "line": "Olivia: \"Ezra's Harvest Scythe is in my hands now, and I keep listening for them to ask for it back.\""
+          },
+          {
+            "seed": 124313,
+            "day": 85,
+            "line": "Mónica: \"Off Ezra's hands, the Phase sling. I hate that I'm the one holding it. I won't waste what it cost.\""
+          },
+          {
+            "seed": 124315,
+            "day": 9,
+            "line": "Lena: \"I lifted the Trailblazer Machete from beside Sanne. My hands shook doing it. They still do, holding it.\""
+          },
+          {
+            "seed": 124315,
+            "day": 67,
+            "line": "Hassan: \"Off Eduardo's hands, the Hardlight knife. I hate that I'm the one holding it. I won't waste what it cost.\""
+          },
+          {
+            "seed": 124315,
+            "day": 68,
+            "line": "Colleen: \"I took the Phase sling from beside Eduardo. Forgive me. I'll carry it the way you did — out front.\""
+          },
+          {
+            "seed": 124315,
+            "day": 79,
+            "line": "Finn: \"Off Pablo's hands, the Hardlight knife. I hate that I'm the one holding it. I won't waste what it cost.\""
+          },
+          {
+            "seed": 124315,
+            "day": 80,
+            "line": "Finn: \"I lifted the Phase sling from beside Pablo. My hands shook doing it. They still do, holding it.\""
+          },
+          {
+            "seed": 124315,
+            "day": 86,
+            "line": "Ethan: \"I took the Phase sling from beside Colleen. Forgive me. I'll carry it the way you did — out front.\""
+          },
+          {
+            "seed": 124315,
+            "day": 87,
+            "line": "Sari: \"Colleen's Trailblazer Machete is in my hands now. It should have stayed with them. It can't help them there. It can help us.\""
+          },
+          {
+            "seed": 124316,
+            "day": 72,
+            "line": "Maisie: \"Off Layla's hands, the Hardlight knife — taken, not inherited. There's a difference, and I feel every bit of it.\""
+          },
+          {
+            "seed": 124316,
+            "day": 74,
+            "line": "Maisie: \"Noah's Searcaster is in my hands now. It should have stayed with them. It can't help them there. It can help us.\""
+          }
+        ],
+        "perSeed": {
+          "124309": {
+            "takes": 0,
+            "takeLines": 0,
+            "holderDays": 283,
+            "corpseDays": 0,
+            "maxCorpseTier": 0,
+            "w4kills": 4,
+            "leadPlayer": 0
+          },
+          "124310": {
+            "takes": 1,
+            "takeLines": 1,
+            "holderDays": 17,
+            "corpseDays": 0,
+            "maxCorpseTier": 0,
+            "w4kills": 1,
+            "leadPlayer": 3
+          },
+          "124311": {
+            "takes": 2,
+            "takeLines": 2,
+            "holderDays": 61,
+            "corpseDays": 3,
+            "maxCorpseTier": 1,
+            "w4kills": 0,
+            "leadPlayer": 3
+          },
+          "124312": {
+            "takes": 7,
+            "takeLines": 7,
+            "holderDays": 242,
+            "corpseDays": 6,
+            "maxCorpseTier": 2,
+            "w4kills": 5,
+            "leadPlayer": 6
+          },
+          "124313": {
+            "takes": 5,
+            "takeLines": 5,
+            "holderDays": 147,
+            "corpseDays": 3,
+            "maxCorpseTier": 1,
+            "w4kills": 1,
+            "leadPlayer": 4
+          },
+          "124314": {
+            "takes": 0,
+            "takeLines": 0,
+            "holderDays": 82,
+            "corpseDays": 0,
+            "maxCorpseTier": 0,
+            "w4kills": 0,
+            "leadPlayer": 2
+          },
+          "124315": {
+            "takes": 7,
+            "takeLines": 7,
+            "holderDays": 281,
+            "corpseDays": 9,
+            "maxCorpseTier": 2,
+            "w4kills": 2,
+            "leadPlayer": 5
+          },
+          "124316": {
+            "takes": 2,
+            "takeLines": 2,
+            "holderDays": 18,
+            "corpseDays": 2,
+            "maxCorpseTier": 1,
+            "w4kills": 2,
+            "leadPlayer": 6
+          }
+        }
+      },
+      "voice": {
+        "voiced": 3,
+        "fires": 12,
+        "woundOpportunities": 3,
+        "woundAware": 3,
+        "woundAwareSeeds": [
+          124309,
+          124315
+        ],
+        "cleanLines": 0,
+        "rotatedClean": 0,
+        "oldLines": 0,
+        "falseWoundClaims": 0,
+        "cleanWinningOnWound": 0,
+        "missedWound": 0,
+        "kindMismatch": 0,
+        "namedUnwounded": 0,
+        "missingVoiceRecord": 0,
+        "lines": [
+          {
+            "seed": 124309,
+            "day": 87,
+            "mid": "suburb",
+            "wave": 4,
+            "origin": "expedition",
+            "outcome": "vKill",
+            "kind": "both",
+            "woundKind": "both",
+            "speaker": "Judith",
+            "named": "Ingrid",
+            "members": [
+              {
+                "name": "Judith",
+                "role": "speaker",
+                "hp": 58,
+                "max": 100,
+                "wounded": true,
+                "down": false
+              },
+              {
+                "name": "Ingrid",
+                "role": "companion",
+                "hp": 27,
+                "max": 100,
+                "wounded": true,
+                "down": false
+              },
+              {
+                "name": "Amina",
+                "role": "companion",
+                "hp": 36,
+                "max": 100,
+                "wounded": true,
+                "down": false
+              }
+            ],
+            "line": "Judith looks at The Suburb, then at Ingrid, and shakes their head. \"I know, Ingrid. I am hurt too. Hold on — we stay and finish this.\" (Stay decision)"
+          },
+          {
+            "seed": 124309,
+            "day": 88,
+            "mid": "cancellation",
+            "wave": 5,
+            "origin": "expedition",
+            "outcome": "vKill",
+            "kind": "both",
+            "woundKind": "both",
+            "speaker": "Lily",
+            "named": "Judith",
+            "members": [
+              {
+                "name": "Lily",
+                "role": "speaker",
+                "hp": 61,
+                "max": 100,
+                "wounded": true,
+                "down": false
+              },
+              {
+                "name": "Monique",
+                "role": "companion",
+                "hp": 86,
+                "max": 100,
+                "wounded": true,
+                "down": false
+              },
+              {
+                "name": "Judith",
+                "role": "companion",
+                "hp": 61,
+                "max": 100,
+                "wounded": true,
+                "down": false
+              }
+            ],
+            "line": "Lily looks at The Cancellation, then at Judith, and shakes their head. \"We are both hurt, Judith. Running hurt is how it picks us off. We stay.\" (Stay decision)"
+          },
+          {
+            "seed": 124315,
+            "day": 85,
+            "mid": "eater",
+            "wave": 4,
+            "origin": "expedition",
+            "outcome": "vKill",
+            "kind": "both",
+            "woundKind": "both",
+            "speaker": "Sari",
+            "named": "Finn",
+            "members": [
+              {
+                "name": "Sari",
+                "role": "speaker",
+                "hp": 83,
+                "max": 100,
+                "wounded": true,
+                "down": false
+              },
+              {
+                "name": "Finn",
+                "role": "companion",
+                "hp": 45,
+                "max": 100,
+                "wounded": true,
+                "down": false
+              },
+              {
+                "name": "Lena",
+                "role": "companion",
+                "hp": 73,
+                "max": 100,
+                "wounded": true,
+                "down": false
+              }
+            ],
+            "line": "Sari looks at The Eater, then at Finn, and shakes their head. \"Finn is bleeding, I am bleeding, and we are still here. We stay.\" (Stay decision)"
+          }
+        ],
+        "perSeed": {
+          "124309": {
+            "voiced": 2,
+            "woundOpportunities": 2,
+            "woundAware": 2
+          },
+          "124310": {
+            "voiced": 0,
+            "woundOpportunities": 0,
+            "woundAware": 0
+          },
+          "124311": {
+            "voiced": 0,
+            "woundOpportunities": 0,
+            "woundAware": 0
+          },
+          "124312": {
+            "voiced": 0,
+            "woundOpportunities": 0,
+            "woundAware": 0
+          },
+          "124313": {
+            "voiced": 0,
+            "woundOpportunities": 0,
+            "woundAware": 0
+          },
+          "124314": {
+            "voiced": 0,
+            "woundOpportunities": 0,
+            "woundAware": 0
+          },
+          "124315": {
+            "voiced": 1,
+            "woundOpportunities": 1,
+            "woundAware": 1
+          },
+          "124316": {
+            "voiced": 0,
+            "woundOpportunities": 0,
+            "woundAware": 0
+          }
+        }
+      }
+    }
+  }
+}
