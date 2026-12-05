@@ -590,9 +590,9 @@
         // the clearly-winnable real-numbers margin (would fire at
         // FLEESTAY=1). fires: hopeless suppressed. firstEligible:
         // race inputs at the first eligible check.
-        fleeStay: { on: false, checks: 0, shapeChecks: 0,
-          hopelessShapeChecks: 0, eligibleChecks: 0, fires: 0,
-          eligibleRow: false, firstEligible: null },
+        fleeStay: { on: false, narrow: false, checks: 0, shapeChecks: 0,
+          hopelessShapeChecks: 0, eligibleChecks: 0, narrowChecks: 0,
+          fires: 0, eligibleRow: false, firstEligible: null },
       };
       // LEARN-VS-FIGHT JUDGMENT (Steve 2026-10-13): default is learn-first.
       // It's much less risky to learn about a monster (observe, track,
@@ -708,9 +708,13 @@
       // morale block). Env-gated, OFF by default: browser process
       // undefined = off; unset/=0 outcome+log+RNG byte-identical
       // (counters record-only both modes).
-      var fleeStayOn = false;
-      try { fleeStayOn = (typeof process !== 'undefined' && process.env && process.env.FLEESTAY === '1'); } catch (e) { fleeStayOn = false; }
+      var fleeStayOn = false, fleeStayNarrow = false;
+      try { fleeStayOn = (typeof process !== 'undefined' && process.env &&
+        (process.env.FLEESTAY === '1' || process.env.FLEESTAY === 'narrow'));
+        fleeStayNarrow = (typeof process !== 'undefined' && process.env &&
+        process.env.FLEESTAY === 'narrow'); } catch (e) { fleeStayOn = false; fleeStayNarrow = false; }
       rec.fleeStay.on = !!fleeStayOn;
+      rec.fleeStay.narrow = !!fleeStayNarrow;
       try { bravery = (((this.agencyOf(vid) || {}).xp || {})[vid] || {}).bravery || 0; } catch (e) {}
       // CONTESTS (Steve 2026-10-08): the crowd's roar steadies the arm —
       // watcher's cheer arrives as real bravery, not win-odds.
@@ -3250,7 +3254,11 @@
         // rate through real armor), leader survival margin
         // vHp > leaderRealRate * rtkReal * 1.25 (realarmor2: pooled
         // race can read winning while the front person dies). Fire
-        // (FLEESTAY=1 only): hopeless suppressed, fleeAt 0.05,
+        // (FLEESTAY=1, or FLEESTAY=narrow with leader margin
+        // >=2.0 — sim-narrowstay-b: fleestay2 fatal tail sat at
+        // margin 1.51/1.79, kills median 4.68; narrow keeps the
+        // broad eligible denominator, narrowChecks counts the
+        // margin>=2.0 subset): hopeless suppressed, fleeAt 0.05,
         // voiced once per fight by the lead. No RNG drawn; a later
         // round failing the test flees exactly as today. Ordinary
         // (un-geared / solo / non-expedition / wave<4) parties never
@@ -3274,6 +3282,7 @@
               var _fstLeaderMargin = (_fstLeaderRate * _fstRtk) > 0 ? vHp / (_fstLeaderRate * _fstRtk) : Infinity;
               if (_fstRtk <= 6 && _fstRtk * 1.5 <= _fstRtd && vHp > _fstLeaderRate * _fstRtk * 1.25) {
                 rec.fleeStay.eligibleChecks++;
+                if (_fstLeaderMargin >= 2.0) rec.fleeStay.narrowChecks++;
                 rec.fleeStay.eligibleRow = true;
                 if (!rec.fleeStay.firstEligible) {
                   rec.fleeStay.firstEligible = { round: round,
@@ -3284,7 +3293,7 @@
                     monsterHp: members[0].hp, partyDpr: +_fstDpr.toFixed(2),
                     leadHp: vHp };
                 }
-                if (fleeStayOn) {
+                if (fleeStayOn && (!fleeStayNarrow || _fstLeaderMargin >= 2.0)) {
                   rec.fleeStay.fires++;
                   if (!rec.fleeStayTold) {
                     rec.fleeStayTold = true;
