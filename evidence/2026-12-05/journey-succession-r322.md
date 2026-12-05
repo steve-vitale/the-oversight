@@ -84,5 +84,9 @@ SUM-vs-MEAN artifact (per-seed means 3.6 / 8.75). Baseline NOT rolled.
 
 ## Gate
 
-check.js --quick on worktree tip: see journey-succession-r322-gate.log
-(adoption run). Merged locally, pending ship; rotation 7→4.
+check.js --quick on worktree tip: 334 passed, 10 failed in 958s
+(journey-succession-r322-gate.log). The identical 10 failures appear on
+lane A r323's gate the same day (3× 120s timeouts under load,
+measurement×3 + phone-frame stale retained proofs, repay,
+capable-bot, deathcleanup) — pre-existing, none touches the closer
+change. Merged locally, pending ship; rotation 7→4.
