@@ -1,0 +1,40 @@
+
+PRE-DEATH d41: bearer <redacted>, topTrust=[{"id":"Aurora","t":91},{"id":"Ramón","t":90},{"id":"Elif","t":90},{"id":"Liam","t":90}], roster=12
+INH readable=true scripted=true deadItems=10 distinct=9 transferred=1 vanished=2 keptPlants=14 inheritedPlants=3 keptSkills=5 inheritedSkills=11 succTrustPre=90 succTrustPost=62
+PARITY readable=true equal=true inherited=[] pre=["the_touch","echo_location","rage","green_thumb"] post=["the_touch","echo_location","rage","green_thumb"]
+DEATH d41 (the expedition, scripted): Leroy -> Ramón | passed=true lin=true mo=true trust=62 vouchers=10
+  BURIAL d+3: corpse found=true respects=true bury=true
+  INH d+3: transferred=5 vanished=2 of 9 distinct dead-bearer items
+  CONVO d+3 with Liam (refused=false)
+  CONVO d+3 with Elif (refused=false)
+  STRANGER-PROBE d+3: no unbonded living villager
+  BOND-CONVO d+3 with Aurora (depth=2 v=50 refused=false)
+  CONVO d+7 with Liam (refused=false)
+  CONVO d+7 with Aurora (refused=false)
+  CONVO d+14 with Liam (refused=false)
+  CONVO d+14 with Aurora (refused=false)
+  CONVO d+30 with Elif (refused=false)
+  CONVO d+30 with Kennedy (refused=false)
+  CONVO d+45 with Liam (refused=false)
+  CONVO d+45 with Aurora (refused=false)
+  CONVO d+53 with Liam (refused=false)
+  CONVO d+53 with Aurora (refused=false)
+  CONVO d+64 with Luke (refused=false)
+  CONVO d+64 with Hryhoriy (refused=false)
+
+FUNERAL: deathBeat=5 recover=1 vouch=1 (eligible=10) echo=3 organicBurial={"respects":false,"bury":false} halfRation=18
+
+MEAL-GATE: audited=70 violations=0 noMealDays=11 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=69 signals={"levelUp":true,"systemVoice":45,"offerLines":51,"codexPlantsDelta":17,"codexSkillsDelta":16,"codexAbilitiesDelta":12,"xpDelta":200,"any":true} pantry 72220->33343
+TRUST-DIALS: office 62->80 (+18, climb) | villageMean 84->90 (+6, climb) | ge60 10->7 | movers>=5: [{"id":"Kennedy","from":73,"to":90,"delta":17},{"id":"Mara","from":74,"to":90,"delta":16},{"id":"Tom","from":75,"to":90,"delta":15},{"id":"Hryhoriy","from":80,"to":90,"delta":10},{"id":"Liam","from":100,"to":90,"delta":-10}]
+DEED-LEDGER: calls=21 summary={"giveFood":{"calls":8,"ok":8,"deltaSum":8,"deltaN":8,"positive":6,"meanDelta":1},"donateToPantry":{"calls":13,"ok":13,"deltaSum":0,"deltaN":0,"positive":0,"meanDelta":null}}
+
+IDENTITY TRIPS: raw=0 grief-excluded=0
+METRICS: m1=true m2a=true m2b=true m3=true(echoMentions=3 (convo=3, say=0)) m4=true m5=manual | endDay=110 alive=8 over=false
+anomalies: 0
+S-METRICS: s1=true s2=true s3=true s4=true s5=true dayAdv=69
+T-METRICS: t1=true(panels=d+0,d+7,d+15,d+30,d+69) t2=true(deedCalls=21) trustVerdict={"readable":true,"officeMantle":62,"officeLast":80,"officeDelta":18,"officeClass":"climb","villageMantle":84,"villageLast":90,"villageDelta":6,"villageClass":"climb","villageGe60Mantle":10,"villageGe60Last":7,"movers":[{"id":"Kennedy","from":73,"to":90,"delta":17},{"id":"Mara","from":74,"to":90,"delta":16},{"id":"Tom","from":75,"to":90,"delta":15},{"id":"Hryhoriy","from":80,"to":90,"delta":10},{"id":"Liam","from":100,"to":90,"delta":-10}]}
+E6/CALLCHECK: e6={"callMoves":12,"withCensus":12,"chainHandoffs":2,"trustMoves":10} callCheck={"dailyMoveDays":12,"callMoveDays":11,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=true(echoV2b=4 (v2=5, excludedLoot=1))
+E7/R47: e7={"trustMoves":10,"soloOffice":5,"soloOfficeDeltas":[2,2,2,2,1],"soloBearerDeltaExact":[2,2,2,2,1],"singleMoverBearer":2,"singleMoverOther":1,"eventClass":{"event-only":0,"deed-only":1,"both":9,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":3,"v2":5,"v2Say":2,"v2Delta":2,"arcExcluded":3,"teleWeek2":5,"collision":[]} e2={"chainN":2,"known":2,"unknown":0} e3={"dailyDays":71,"moves":12}

@@ -1,0 +1,40 @@
+  WIT-SIT [pre] d14: Kate sits for witnessed Paloma (sitSeq=1, freshPersonN=1, latelyDead=Paloma, latelyKind=mourning, witnessed=true, witnessServed=none) refused=false
+
+PRE-DEATH d41: bearer <redacted>, topTrust=[{"id":"Kate","t":92},{"id":"Ashanti","t":90},{"id":"Adriano","t":90},{"id":"Lillian","t":90}], roster=11
+INH readable=true scripted=true deadItems=9 distinct=9 transferred=1 vanished=2 keptPlants=22 inheritedPlants=0 keptSkills=7 inheritedSkills=11 succTrustPre=92 succTrustPost=63
+PARITY readable=true equal=true inherited=[] pre=["beast_calm"] post=["beast_calm"]
+DEATH d41 (the expedition, scripted): Ella -> Kate | passed=true lin=true mo=true trust=63 vouchers=8
+  BURIAL d+3: corpse found=true respects=true bury=true
+  INH d+3: transferred=5 vanished=2 of 9 distinct dead-bearer items
+  CONVO d+3 with Ashanti (refused=false)
+  CONVO d+3 with Adriano (refused=false)
+  STRANGER-PROBE d+3: no unbonded living villager
+  CONVO d+7 with Ashanti (refused=false)
+  CONVO d+7 with Adriano (refused=false)
+  CONVO d+14 with Ashanti (refused=false)
+  CONVO d+14 with Lillian (refused=false)
+  CONVO d+30 with Ashanti (refused=false)
+  CONVO d+30 with Lillian (refused=false)
+  CONVO d+45 with Ashanti (refused=false)
+  CONVO d+45 with Lillian (refused=false)
+  CONVO d+53 with Ashanti (refused=false)
+  CONVO d+53 with Lillian (refused=false)
+  CONVO d+64 with Ashanti (refused=false)
+  CONVO d+64 with Lillian (refused=false)
+
+FUNERAL: deathBeat=4 recover=1 vouch=1 (eligible=8) echo=3 organicBurial={"respects":false,"bury":false} halfRation=2
+
+MEAL-GATE: audited=70 violations=0 noMealDays=8 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=69 signals={"levelUp":true,"systemVoice":51,"offerLines":42,"codexPlantsDelta":20,"codexSkillsDelta":13,"codexAbilitiesDelta":14,"xpDelta":133,"any":true} pantry 7997->10267
+TRUST-DIALS: office 63->84 (+21, climb) | villageMean 78.3->88.3 (+10, climb) | ge60 8->8 | movers>=5: [{"id":"Theo","from":36,"to":63,"delta":27},{"id":"Vasyl","from":63,"to":90,"delta":27},{"id":"Raj","from":79,"to":90,"delta":11},{"id":"Brian","from":84,"to":93,"delta":9},{"id":"Lillian","from":90,"to":98,"delta":8},{"id":"Nino","from":85,"to":90,"delta":5}]
+DEED-LEDGER: calls=19 summary={"giveFood":{"calls":19,"ok":19,"deltaSum":16,"deltaN":19,"positive":16,"meanDelta":0.84}}
+
+IDENTITY TRIPS: raw=0 grief-excluded=0
+METRICS: m1=true m2a=true m2b=true m3=true(echoMentions=3 (convo=3, say=0)) m4=true m5=manual | endDay=110 alive=9 over=false
+anomalies: 0
+S-METRICS: s1=true s2=true s3=true s4=true s5=true dayAdv=69
+T-METRICS: t1=true(panels=d+0,d+7,d+14,d+30,d+69) t2=true(deedCalls=19) trustVerdict={"readable":true,"officeMantle":63,"officeLast":84,"officeDelta":21,"officeClass":"climb","villageMantle":78.3,"villageLast":88.3,"villageDelta":10,"villageClass":"climb","villageGe60Mantle":8,"villageGe60Last":8,"movers":[{"id":"Theo","from":36,"to":63,"delta":27},{"id":"Vasyl","from":63,"to":90,"delta":27},{"id":"Raj","from":79,"to":90,"delta":11},{"id":"Brian","from":84,"to":93,"delta":9},{"id":"Lillian","from":90,"to":98,"delta":8},{"id":"Nino","from":85,"to":90,"delta":5}]}
+E6/CALLCHECK: e6={"callMoves":6,"withCensus":6,"chainHandoffs":1,"trustMoves":5} callCheck={"dailyMoveDays":6,"callMoveDays":6,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=true(echoV2b=4 (v2=4, excludedLoot=0))
+E7/R47: e7={"trustMoves":5,"soloOffice":4,"soloOfficeDeltas":[1,1,1,1],"soloBearerDeltaExact":[1,1,1,1],"singleMoverBearer":0,"singleMoverOther":1,"eventClass":{"event-only":0,"deed-only":2,"both":3,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":3,"v2":4,"v2Say":1,"v2Delta":1,"arcExcluded":3,"teleWeek2":4,"collision":[]} e2={"chainN":1,"known":1,"unknown":0} e3={"dailyDays":71,"moves":6}
