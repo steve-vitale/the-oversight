@@ -128,7 +128,7 @@ async function oneSeed(seed) {
   check('broadcast: line, recipient speaks, gratitude register',
     grantLines(lines).length === n + 1 &&
     lastGrant().startsWith(Game.firstRef(fan) + ':') &&
-    /They sent me the Hardlight knife/.test(lastGrant()) && GRAT.test(lastGrant()));
+    /(The System|A viewer) sent me the Hardlight knife/.test(lastGrant()) && GRAT.test(lastGrant()));
 
   // KILL loot to villager (roll stubbed to fixed drop, staging only).
   roster = stage(Game, 63);

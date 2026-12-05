@@ -1311,7 +1311,7 @@
     // usable: useItem reads item.name and decrements item.units, and a bare
     // {itemId,id} entry crashed the first and NaN'd the second (break-it
     // 2026-10-08 r4: the "beautiful alien medkit" was an unusable brick).
-    apGrantItem: function (itemId, voiceSource) {
+    apGrantItem: function (itemId, voiceSource, voiceSender) {
       var def = null;
       try {
         var items = this.data.items || [];
@@ -1339,7 +1339,7 @@
       } catch (e2) {}
       // GRANTVOICE (sim-grantvoice-b): true fan/show grants voice the
       // scholar recipient; salvage strip passes no voiceSource.
-      if (voiceSource) { try { this._gearVoice('grant', { itemId: itemId, speakerId: this.villagerId, source: voiceSource }); } catch (e3) {} }
+      if (voiceSource) { try { this._gearVoice('grant', { itemId: itemId, speakerId: this.villagerId, source: voiceSource, sender: voiceSender }); } catch (e3) {} }
       return entry;
     },
 

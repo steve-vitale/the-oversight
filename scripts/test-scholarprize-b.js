@@ -43,7 +43,7 @@ function captureSay(Game) {
   return lines;
 }
 const grantLines = (lines) => lines.filter(l => GRANT_RE.test(l));
-const broadcastLines = (lines) => lines.filter(l => /They sent me the/.test(l));
+const broadcastLines = (lines) => lines.filter(l => /(They sent me the|The System sent me the|A viewer sent me the)/.test(l));
 
 function stage(Game, day) {
   const st = Game.state;
@@ -113,7 +113,7 @@ function census(Game) {
   const contests = fs.readFileSync(path.join(__dirname, '..', 'src/js/contests.js'), 'utf8');
   check('census: _showEnd gate = prize || player && !summons && won && 35%',
     /earnedGift = prize \|\| \(isPlayer && !isSummons && outcome === 'won'/.test(contests) &&
-    /apGrantItem\(gift\.id, 'broadcast'\)/.test(contests));
+    /apGrantItem\(gift\.id, 'broadcast', 'system'\)/.test(contests));
   check('census: summons stunt carries no prize flag (care package singular)',
     Game.ratingsSummonsPhases()[0].choices.every(c => !(c.do && c.do.prize)));
   check('census: together WIN carries no prize flag, participant not player',
@@ -152,15 +152,15 @@ async function oneSeed(seed) {
   const ac1 = playerShow(Game, 'tiny_door');
   const r1 = withRandom(0.99, () => Game.contestChoose(0)); // roll would fail; flag bypasses
   const announceIdx = lines.findIndex(l => /presses something humming into your hands/.test(l));
-  const voiceIdx = lines.findIndex(l => /They sent me the/.test(l));
+  const voiceIdx = lines.findIndex(l => /(The System|A viewer) sent me the/.test(l));
   console.log('  prize-flag moment: ' + lines.slice(Math.max(0, voiceIdx - 1), announceIdx + 1).join(' | '));
   check('prize-flag won: grant lands despite 35% roll pinned fail',
     Game.state.scholar.inventory.length === inv0 + 1 && r1 && r1.outcome === 'show_won');
   check('prize-flag won: scholar voices, item named, announcement present',
     broadcastLines(lines).length === n + 1 && announceIdx >= 0 &&
     broadcastLines(lines)[n].startsWith(Game.firstRef(Game.villagerId) + ':'));
-  check('ordering recorded: recipient voice precedes announcement (known shape)',
-    voiceIdx >= 0 && announceIdx > voiceIdx, `voice${voiceIdx} announce${announceIdx}`);
+  check('ordering (sim-prizeorder-b): announcement precedes recipient voice',
+    voiceIdx >= 0 && announceIdx >= 0 && announceIdx < voiceIdx, `voice${voiceIdx} announce${announceIdx}`);
   // Re-entry: same ac again grants nothing.
   Game._showEnd(ac1, 'won', true);
   check('idempotent: re-entrant _showEnd grants nothing twice',

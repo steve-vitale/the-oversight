@@ -1057,9 +1057,19 @@
           // truthful, register tail by temperament. No effect claim:
           // what it does is learned by using it, not by receiving it.
           if (!ctx.speakerId) return false;
+          // PRIZEORDER (sim-prizeorder-b, 2026-12-05): broadcast
+          // opener names the sender the announcement named —
+          // scholar announcement is the System pressing it into
+          // your hands, villager announcement is a viewer sending
+          // a gift; "They sent me" matched neither. Sender rides
+          // ctx.sender ('system'|'viewer', default system).
+          // PRIZEORDER=0 restores the exact old opener.
+          const _poOff = (typeof process !== 'undefined' && process.env && process.env.PRIZEORDER === '0');
           const openers = {
             contest: `I won the ${wname}.`,
-            broadcast: `They sent me the ${wname}.`,
+            broadcast: _poOff ? `They sent me the ${wname}.`
+              : ctx.sender === 'viewer' ? `A viewer sent me the ${wname}.`
+              : `The System sent me the ${wname}.`,
             kill: `I took the ${wname} off the body.`,
             fan: `The package held the ${wname}.`,
             arena: `They handed me the ${wname}.`,

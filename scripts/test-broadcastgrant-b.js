@@ -81,8 +81,8 @@ function census(Game) {
     ['hunting_spear', 'stone_knife'].every(id => { const d = defOf(id);
       return d && d.weapon && ((d.tier || d.lootTier || 1)) <= 1 && d.origin !== 'alien'; }));
   check('census: broadcast villager + scholar sites voice-hooked',
-    /alienLootGrant\(gift\.id, person, \{ voice: \{ speakerId: pid, source: 'broadcast' \} \}\)/.test(contests) &&
-    /apGrantItem\(gift\.id, 'broadcast'\)/.test(contests));
+    /alienLootGrant\(gift\.id, person, \{ voice: \{ speakerId: pid, source: 'broadcast', sender: 'viewer' \} \}\)/.test(contests) &&
+    /apGrantItem\(gift\.id, 'broadcast', 'system'\)/.test(contests));
   check('census: arena site voice-hooked',
     /_gearVoice\('grant', \{ itemId: def\.id, speakerId: this\.villagerId, source: 'arena' \}\)/.test(contests));
   check('census: fan sites voice-hooked, salvage unhooked',
@@ -133,19 +133,19 @@ async function oneSeed(seed) {
     !!granted && fp.items.some(e => (e.itemId || e.id) === 'wrong_bandage') &&
     grantLines(lines).length === n + 1 &&
     lastGrant().startsWith(Game.firstRef(fan) + ':') &&
-    /They sent me the Wrong bandage/.test(lastGrant()) && !/\btier\b/i.test(lastGrant()));
+    /(The System|A viewer) sent me the Wrong bandage/.test(lastGrant()) && !/\btier\b/i.test(lastGrant()));
 
   // BROADCAST tier1 weapon (shard spear) + tier2 non-weapon (medfoam).
   roster = stage(Game, 61);
   n = grantLines(lines).length;
   check('broadcast tier1 weapon voices',
     Game._gearVoice('grant', { itemId: 'shard_spear', speakerId: roster[0], source: 'broadcast' }) === true &&
-    grantLines(lines).length === n + 1 && /They sent me the Shard spear/.test(lastGrant()));
+    grantLines(lines).length === n + 1 && /(The System|A viewer) sent me the Shard spear/.test(lastGrant()));
   roster = stage(Game, 62);
   n = grantLines(lines).length;
   check('broadcast tier2 non-weapon voices (medfoam corpus case)',
     Game._gearVoice('grant', { itemId: 'medfoam_canister', speakerId: roster[0], source: 'broadcast' }) === true &&
-    grantLines(lines).length === n + 1 && /They sent me the Medfoam canister/.test(lastGrant()));
+    grantLines(lines).length === n + 1 && /(The System|A viewer) sent me the Medfoam canister/.test(lastGrant()));
 
   // BROADCAST scholar prize via apGrantItem.
   roster = stage(Game, 63);
@@ -154,7 +154,7 @@ async function oneSeed(seed) {
   console.log('  broadcast scholar line: ' + lastGrant());
   check('broadcast scholar: prize lands + scholar speaks',
     grantLines(lines).length === n + 1 &&
-    /They sent me the Audience token/.test(lastGrant()) &&
+    /(The System|A viewer) sent me the Audience token/.test(lastGrant()) &&
     Game.state.scholar.inventory.some(e => e.itemId === 'audience_token'));
 
   // ARENA mundane weapons: grounded tails, every register.

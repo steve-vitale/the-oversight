@@ -226,6 +226,16 @@
     // Never redirect a missing/dead winner's personal reward to the bearer.
     if (recip !== 'player' && (!person || !this.isMember(recip))) return false;
     if (person) person.items = person.items || [];
+    // PRIZEORDER (sim-prizeorder-b, 2026-12-05): announcement
+    // BEFORE the grant (voice fires inside alienLootGrant) — a
+    // person reacts after being handed the thing. Def pre-checked
+    // so a shy vault never announces a phantom. PRIZEORDER=0 =
+    // exact old order (voice, then announcement).
+    var _poOn = !(typeof process !== 'undefined' && process.env && process.env.PRIZEORDER === '0');
+    var _poDef = loot ? ((this.data.items || []).find(i => i.id === loot) || null) : null;
+    var _poName = recip === 'player' ? 'your' : this.displayName(recip) + "'s";
+    if (_poOn && _poDef)
+      this.sysSay(`📺 The System presses something humming into ${_poName} hands: ${_poDef.name}.${_poDef.flavor ? ' ' + _poDef.flavor : ''}`);
     const granted = loot ? this.alienLootGrant(loot, person, { voice: { speakerId: recip === 'player' ? this.villagerId : recip, source: 'contest' } }) : null;
     if (granted) {
       // Bundle: 2 fusion cells beside a granted searcaster, same recipient.
@@ -235,8 +245,8 @@
         else { const s = this.state.scholar || {}; s.inventory = s.inventory || []; s.inventory.push(_cell); }
       }
       const d = granted.def;
-      const name = recip === 'player' ? 'your' : this.displayName(recip) + "'s";
-      this.sysSay(`📺 The System presses something humming into ${name} hands: ${d.name}.${d.flavor ? ' ' + d.flavor : ''}`);
+      if (!_poOn)
+        this.sysSay(`📺 The System presses something humming into ${_poName} hands: ${d.name}.${d.flavor ? ' ' + d.flavor : ''}`);
       this.tele('broadcast_item_prize', { who, id: d.id, tier: d.lootTier || 1, contest: contest.id });
       return true;
     }
@@ -1450,8 +1460,15 @@
         const person = this.getPerson(pid);
         if (gift && person && this.isMember(pid)) {
           person.items = person.items || [];
-          this.alienLootGrant(gift.id, person, { voice: { speakerId: pid, source: 'broadcast' } });
-          this.sysSay(`📺 A viewer sends ${this.displayName(pid)} a gift: ${gift.name}. It belongs to them.`);
+          // PRIZEORDER (sim-prizeorder-b): viewer announcement
+          // before the grant/voice; sender 'viewer' grounds the
+          // recipient opener. PRIZEORDER=0 = exact old order.
+          var _poOnV = !(typeof process !== 'undefined' && process.env && process.env.PRIZEORDER === '0');
+          if (_poOnV)
+            this.sysSay(`📺 A viewer sends ${this.displayName(pid)} a gift: ${gift.name}. It belongs to them.`);
+          this.alienLootGrant(gift.id, person, { voice: { speakerId: pid, source: 'broadcast', sender: 'viewer' } });
+          if (!_poOnV)
+            this.sysSay(`📺 A viewer sends ${this.displayName(pid)} a gift: ${gift.name}. It belongs to them.`);
           this.tele('broadcast_item_prize', { who: pid, id: gift.id, tier: gift.lootTier || 1, show: ac.showId });
         }
       }
@@ -1605,8 +1622,15 @@
         // The prize is the same never-dinner curio the fan paths grant.
         const gift = (typeof this.apWackyGift === 'function') ? this.apWackyGift(this.broadcastRewardTier('player')) : null;
         if (gift && this.apGrantItem) {
-          this.apGrantItem(gift.id, 'broadcast');
-          this.sysSay(`📺 The System presses something humming into your hands: ${gift.name || gift.id}. It's wacky. It's yours.`);
+          // PRIZEORDER (sim-prizeorder-b): System announcement
+          // before the grant/voice; sender 'system' grounds the
+          // recipient opener. PRIZEORDER=0 = exact old order.
+          var _poOnS = !(typeof process !== 'undefined' && process.env && process.env.PRIZEORDER === '0');
+          if (_poOnS)
+            this.sysSay(`📺 The System presses something humming into your hands: ${gift.name || gift.id}. It's wacky. It's yours.`);
+          this.apGrantItem(gift.id, 'broadcast', 'system');
+          if (!_poOnS)
+            this.sysSay(`📺 The System presses something humming into your hands: ${gift.name || gift.id}. It's wacky. It's yours.`);
           this.tele('broadcast_item_prize', { who: 'player', id: gift.id, tier: gift.lootTier || 1, show: ac.showId });
         } else {
           this.sysSay('📺 Prize: the System\'s favor (and a story). The vault was feeling shy tonight.');
@@ -4437,6 +4461,12 @@
     // ARENA WEAPON (Steve 2026-10-08): the System's "choose your weapon" is
     // a real grant — a real item, equipped, yours to keep. The System
     // doesn't reclaim props.
+    // PRIZEORDER (sim-prizeorder-b): when the choice carries a
+    // do.note announcement (all current grantWeapon choices do),
+    // the recipient voice defers until after that note below —
+    // react after being handed the thing. PRIZEORDER=0 = exact
+    // old order (voice in-block, note after).
+    let _poArenaVoice = null;
     if (d.grantWeapon) {
       try {
         const def = (this.data.items || []).find(i => i.id === d.grantWeapon);
@@ -4479,7 +4509,10 @@
           if (!d.note) this.sysSay(`📺 You take the ${def.name}. It feels honest. It's yours now.`);
           // GRANTVOICE: arena weapon grant voices the scholar
           // (tier-1 today — gate silences; complete for tier>1).
-          try { this._gearVoice('grant', { itemId: def.id, speakerId: this.villagerId, source: 'arena' }); } catch (e) {}
+          // PRIZEORDER: defer past the do.note announcement.
+          var _poOnA = !(typeof process !== 'undefined' && process.env && process.env.PRIZEORDER === '0');
+          if (_poOnA && d.note) _poArenaVoice = def.id;
+          else try { this._gearVoice('grant', { itemId: def.id, speakerId: this.villagerId, source: 'arena' }); } catch (e) {}
           log.push(`armed: ${def.name}`);
         }
       } catch (e) {}
@@ -4494,6 +4527,10 @@
     if (typeof d.mawDist === 'number' && ac.mawDist !== undefined) {
       ac.mawDist += d.mawDist;
       if (ac.mawDist <= 0) {
+        // PRIZEORDER: never strand a deferred arena voice (no
+        // current grantWeapon choice carries mawDist — census-
+        // pinned in test-prizeorder-b).
+        if (_poArenaVoice) { try { this._gearVoice('grant', { itemId: _poArenaVoice, speakerId: this.villagerId, source: 'arena' }); } catch (e) {} _poArenaVoice = null; }
         this.sysSay('📺 It doesn\'t rush. It just... arrives. The tunnel goes quiet in a new way.');
         return this._contestDie(ac, 'the Maw');
       }
@@ -4502,9 +4539,15 @@
     // contest's fight is a REAL tactical fight — the contest modal suspends,
     // the grid becomes the arena, and tbEnd resumes the contest.
     if (d.arena) {
+      if (_poArenaVoice) { try { this._gearVoice('grant', { itemId: _poArenaVoice, speakerId: this.villagerId, source: 'arena' }); } catch (e) {} _poArenaVoice = null; }
       return this._contestArena(ac, d.arena, log);
     }
     if (d.note) { this.sysSay('📺 ' + d.note); log.push(d.note); }
+    // PRIZEORDER: deferred arena recipient voice, after the note.
+    if (_poArenaVoice) {
+      try { this._gearVoice('grant', { itemId: _poArenaVoice, speakerId: this.villagerId, source: 'arena' }); } catch (e) {}
+      _poArenaVoice = null;
+    }
     // Phase cues are attempts; only terminal wins award victory credit.
     // BROADCAST CONSEQUENCES fire on the ACT, before damage resolves
     // (journey-endgame r25): the cameras witnessed the choice — a heroic

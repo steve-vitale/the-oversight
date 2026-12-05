@@ -47836,7 +47836,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // opts.voice are true person grants (contest/broadcast);
         // monster-corpse loot passes none (not yet taken, already
         // narrated) and trader purchases pass none (bought).
-        if (opts && opts.voice) { try { this._gearVoice('grant', { itemId: def.id, speakerId: opts.voice.speakerId, source: opts.voice.source }); } catch (e) {} }
+        if (opts && opts.voice) { try { this._gearVoice('grant', { itemId: def.id, speakerId: opts.voice.speakerId, source: opts.voice.source, sender: opts.voice.sender }); } catch (e) {} }
         return { def, entry }; }
       const s = this.state.scholar || {};
       s.inventory = s.inventory || [];
@@ -47856,7 +47856,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           } else if (this.maybeOfferFusionReactor) this.maybeOfferFusionReactor();
         }
       } catch (e) {}
-      if (opts && opts.voice) { try { this._gearVoice('grant', { itemId: def.id, speakerId: opts.voice.speakerId, source: opts.voice.source }); } catch (e) {} }
+      if (opts && opts.voice) { try { this._gearVoice('grant', { itemId: def.id, speakerId: opts.voice.speakerId, source: opts.voice.source, sender: opts.voice.sender }); } catch (e) {} }
       return { def, entry };
     },
     // ALIEN LOOT REVEAL (Steve 2026-10-06): first use = the learning moment.

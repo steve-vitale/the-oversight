@@ -23,7 +23,7 @@ const SEEDS = (process.env.SEEDS ? process.env.SEEDS.split(',').map(s => parseIn
 const DAYS = parseInt(process.env.DAYS || '120', 10) || 120;
 const MODE = process.env.MODE || '';
 const OUTDIR = process.env.OUTDIR || ('perseed-scholarprize-b-' + MODE);
-const GRANT_RE = /: "[^"]*(I won the|They sent me the|off the body\.|The package held the|They handed me the)/;
+const GRANT_RE = /: "[^"]*(I won the|They sent me the|The System sent me the|A viewer sent me the|off the body\.|The package held the|They handed me the)/;
 let ANCHOR = 'unknown';
 try { ANCHOR = execSync('git rev-parse HEAD', { cwd: REPO }).toString().trim(); } catch (e) {}
 
