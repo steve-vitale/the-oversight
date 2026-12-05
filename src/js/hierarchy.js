@@ -59,6 +59,7 @@
 //   - _foreignEyes(contestName, outcome)
 //   - _checkNational()
 //   - stageNationalBeat(polity)
+//   - _courtWaitingVoice()
 //   - answerNationalChoice(how)
 //   - _repName(rep)
 //   - _checkGlobal()
@@ -117,6 +118,8 @@
 //   - grief_beats_feed_the_choke: the young-link renegotiation answers route trust through _trustGain — the mourning choke stays single and every fed gesture stamps lastKeptDay. (code: hierarchy.js)
 //   - the_table_is_weekly: renegotiateLink/bidForPrimacy are one hard conversation per week (lastTableWeek) — the climb is paced in weeks, not ground out in an afternoon. (code: hierarchy.js)
 //   - diplomacy_is_knowledge_gated: proposeLink/proposeAlliance AND peer proposals (proposeCovenant/proposeTrade) refuse villages the player never heard of or visited (knower-traced knowsVillage, 2026-10-29). (code: hierarchy.js)
+//   - court_answers_are_whitelisted: answerNationalChoice accepts only the staged shape's own verbs (lead feast/host/cold, conquest yoke/mercy/release, belong swear/serve/walk, covenant pact/pool/walk, trade sign/bargain/walk, refuse on every beat — docs/SCALE.md). A wrong verb is a voiced refusal/no-op returning 'invalid', never silently reinterpreted as the shape's third answer (the else-fallback trap sim-courtbuttons-a mapped: conquest+feast released the realm). Shape-less legacy beats normalize led->lead / non-led->belong, as the card renders them; unknown shapes take refuse only. (code: hierarchy.js, sim-courtvoice-a 2026-12-05)
+//   - waiting_courts_are_voiced: a national court pending 7+ days is named by a living villager every 7 days — court, waiting fires, days waited, priced answers, cost of silence — speaker rotation least-spoken/never-previous, dedicated RNG stream, voice-only, COURTVOICE=0 opts out. Staging day and answered courts stay silent; the village, not a banner, notices the waiting. (code: hierarchy.js, sim-courtvoice-a 2026-12-05)
 //   - trust_drift_is_voiced: when a seasoned-age (30+ days) Haven link's trust crosses BELOW the trust-40 bar trending down, the village says the bond is cooling — once per crossing, re-arming only above the bar; no numbers, only what the village can know; conquered links skip it; the policy-side tend-skip is engine-invisible by design. (code: hierarchy.js)
 // consumes:
 //   - state.otherVillages
@@ -2729,12 +2732,140 @@
       return true;
     },
 
+    // _courtWaitingVoice(): COURTVOICE (sim-courtvoice-a, 2026-12-05,
+    // blank #4). A staged court spoke 3 lines, then nothing across
+    // 50-92 pending days (courtmail/confirm/shape census legs) —
+    // speakers waiting a season, village silent. Now a living
+    // villager names the waiting at the daily tick: which court, who
+    // is waiting, how long, the priced answers in plain words, what
+    // silence costs. Cadence: first at 7 days waited (staging day
+    // already spoke), then at most every 7 days. Speaker: living
+    // non-scholar roster member — the speakers rode in publicly, the
+    // village knows (perception-grounded, vetvoice pattern);
+    // rotation memory state._courtVoice.speakers {last, counts}
+    // least-spoken, never the previous speaker when the pool has
+    // anyone else (own store, so vet/defer speakers are untouched).
+    // Dedicated mulberry32 stream — never main Math.random, so
+    // trajectories are identical voice on or off (paired corpus
+    // proves it). Voice-only: no trust/price/gate change. Default
+    // ON; COURTVOICE=0 opts out. Returns true when fired; never
+    // throws — fiction never breaks the daily tick.
+    _courtWaitingVoice() {
+      try {
+        if (typeof process !== 'undefined' && process.env && process.env.COURTVOICE === '0') return false;
+        var st = this.state || {};
+        var pn = st.pendingNational;
+        if (!pn) return false;
+        if ((st.scholar || {}).exiled) return false;
+        var shape = pn.shape || (pn.led ? 'lead' : 'belong');
+        var court = { lead: 'The First Court', conquest: 'The Iron Court', belong: 'The Binding', covenant: 'The Founding Council', trade: 'The Charter' }[shape];
+        if (!court) return false;
+        var day = (st.scholar || {}).day || 0;
+        var wait = day - (pn.day || 0);
+        if (wait < 7) return false;
+        st._courtVoice = st._courtVoice || {};
+        var last = st._courtVoice.lastDay;
+        if (last != null && day - last < 7) return false;
+        var me = this.villagerId;
+        var ids = [];
+        try {
+          ids = (((st.village || {}).roster) || []).filter(function (id) {
+            if (!id || id === me) return false;
+            var p = null;
+            try { p = this.getPerson(id); } catch (e) { return false; }
+            return !!(p && !p.dead && p.name);
+          }.bind(this));
+        } catch (e) { ids = []; }
+        if (!ids.length) return false;
+        var TR = null;
+        try { TR = this.mulberry32(this._hashStr('courtvoice|' + day + '|' + shape)); } catch (e) { TR = null; }
+        var pick = function (arr) { return TR ? arr[Math.floor(TR() * arr.length)] : arr[0]; };
+        var mem = st._courtVoice.speakers = st._courtVoice.speakers || { last: null, counts: {} };
+        mem.counts = mem.counts || {};
+        var cand = ids.slice();
+        if (cand.length >= 2 && mem.last) {
+          var f = cand.filter(function (id) { return id !== mem.last; });
+          if (f.length) cand = f;
+        }
+        var min = Infinity;
+        for (var ci = 0; ci < cand.length; ci++) min = Math.min(min, mem.counts[cand[ci]] | 0);
+        cand = cand.filter(function (id) { return (mem.counts[id] | 0) === min; });
+        var speaker = pick(cand);
+        mem.last = speaker;
+        mem.counts[speaker] = (mem.counts[speaker] | 0) + 1;
+        var sname = (typeof this.firstRef === 'function' ? this.firstRef(speaker) : null) || 'Someone';
+        var names = [];
+        if (shape === 'belong') {
+          if (pn.primary) names.push(this._ovName(pn.primary));
+        } else {
+          for (var vi = 0; vi < (pn.villages || []).length; vi++) {
+            if (pn.villages[vi] !== 'haven') names.push(this._ovName(pn.villages[vi]));
+          }
+        }
+        if (!names.length) names.push('the other fires');
+        var who = names.join(', ');
+        var answers = {
+          lead: 'feast them, host them, or write the law cold',
+          conquest: 'hold the yoke, show mercy, or let them go',
+          belong: 'swear the oath, serve at their court, or walk away for good',
+          covenant: 'swear the war-pact, found the shared pool, or walk for now',
+          trade: 'sign the charter, bargain for more, or walk for now',
+        }[shape];
+        var stake = {
+          lead: 'Until we answer we\'re a realm on paper, not in fact.',
+          conquest: 'Every week under an unanswered yoke teaches them to hate the waiting as much as the taking.',
+          belong: 'Their court won\'t hold our place forever.',
+          covenant: 'A league that can\'t found itself is just neighbors with good intentions.',
+          trade: 'Routes don\'t run on an unsigned charter.',
+        }[shape];
+        var shapes = [
+          court + ' is still waiting — ' + who + ' ' + (names.length > 1 ? 'have' : 'has') + ' been waiting ' + wait + ' days for Haven to ' + answers + '. ' + stake,
+          'It\'s been ' + wait + ' days and ' + court + ' is still waiting. ' + who + ' came for an answer — ' + answers + ' — and all they\'ve had from us is silence. ' + stake,
+          'Day ' + wait + ' of ' + court + ' still waiting: ' + who + ' need Haven to ' + answers + '. Silence is an answer too, and they\'re hearing it. ' + stake,
+        ];
+        this.say(sname + ': "' + pick(shapes) + '"');
+        st._courtVoice.lastDay = day;
+        return true;
+      } catch (e) { return false; }
+    },
+
     // answerNationalChoice: the court's answer. Every option has a real
     // cost — food, time, or love. 'walk' (belong case) refuses the scale:
     // the realm continues without Haven and national stays unachieved.
     answerNationalChoice(how) {
       var pn = this.state.pendingNational;
       if (!pn) return null;
+      // VERB WHITELIST (sim-courtvoice-a, 2026-12-05, blank #5): the
+      // branches below else-fallback (lead else=cold, conquest
+      // else=release, belong else=serve, covenant else=pool, trade
+      // else=bargain), so a wrong verb used to be silently
+      // reinterpreted as the shape's third answer — conquest+feast
+      // released the realm (sim-courtbuttons-a defect map). Only the
+      // staged shape's own verbs (docs/SCALE.md) plus refuse reach
+      // the branches; anything else is a voiced refusal/no-op.
+      // Shape-less legacy beats normalize as the card renders them
+      // (led->lead, non-led->belong); unknown shapes take refuse
+      // only. Valid verbs fall through byte-identically.
+      if (!pn.shape) pn.shape = pn.led ? 'lead' : 'belong';
+      var _validVerbs = {
+        lead: ['feast', 'host', 'cold', 'refuse'],
+        conquest: ['yoke', 'mercy', 'release', 'refuse'],
+        belong: ['swear', 'serve', 'walk', 'refuse'],
+        covenant: ['pact', 'pool', 'walk', 'refuse'],
+        trade: ['sign', 'bargain', 'walk', 'refuse'],
+      }[pn.shape] || ['refuse'];
+      if (_validVerbs.indexOf(how) < 0) {
+        var _court = { lead: 'The First Court', conquest: 'The Iron Court', belong: 'The Binding', covenant: 'The Founding Council', trade: 'The Charter' }[pn.shape] || 'This court';
+        var _plain = {
+          lead: 'feast, host, write it cold, or refuse the scale',
+          conquest: 'hold the yoke, show mercy, release them, or refuse the scale',
+          belong: 'swear, serve, walk away, or refuse the scale',
+          covenant: 'swear the pact, found the pool, walk for now, or refuse the scale',
+          trade: 'sign, bargain, walk for now, or refuse the scale',
+        }[pn.shape] || 'refuse the scale, and nothing else — this summons does not parse';
+        this.say('📯 That isn\'t an answer ' + _court + ' takes. Haven can ' + _plain + ' — nothing has been decided, and nobody has been answered by accident.');
+        return 'invalid';
+      }
       var links = this.hierarchyState();
       var day = (this.state.scholar || {}).day || 0;
       var rep = null, rnm = 'Someone';
@@ -4086,6 +4217,10 @@
       try { this._checkRegional(); } catch (e) {}
       try { this._trustDriftWatch(); } catch (e) {}
       try { this._checkNational(); } catch (e) {}
+      // COURTVOICE (sim-courtvoice-a): a court pending 7+ days gets
+      // a villager voice weekly — after _checkNational so an
+      // exile-killed or freshly staged court never voices.
+      try { this._courtWaitingVoice(); } catch (e) {}
       try { this._checkGlobal(); } catch (e) {}
       try { this.deliverVillageRumors(); } catch (e) {}
       try { this.polityNews(); } catch (e) {}
