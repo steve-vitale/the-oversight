@@ -7,6 +7,9 @@
 // from stayvoice-field-driver-b.js; allFights/w4dmgFights fleeStay rows
 // also carry rec.fleeStay.voice (speaker, member wound state, line)
 // for the truthful join. OUTDIR relative to evidence/2026-12-05/.
+// VERDICT NO-GO pooled, flip reverted: corpus below ran on flip
+// build c4237e24c; re-running the after leg requires re-applying
+// the default-narrow gate first (unset alone no longer flips).
 // Substrate pins both legs per prereg §3 (GEARACCESS=1
 // HOLDERLAUNCH=1 LEADSHIELD=0 etc.). SITVERB/COURT_ANSWER/GEARVOICE
 // unset both legs (default ON). Competent verbatim, 120d win-truncated.
@@ -174,7 +177,7 @@ const CHAMPRESTRAINT_ENV = (process.env.CHAMPRESTRAINT != null ? process.env.CHA
 // explicit =0 (pair-only), after =1. Present = lever code in
 // fieldFights.js + expedition tag in villager-agency.js.
 const FLEESTAY_ENV = (process.env.FLEESTAY != null ? process.env.FLEESTAY : null);
-const FLEESTAY_ON = (FLEESTAY_ENV == null || FLEESTAY_ENV === '1' || FLEESTAY_ENV === 'narrow'); // narrowflip: unset = narrow (default), =0 off, =1 broad
+const FLEESTAY_ON = (FLEESTAY_ENV === '1' || FLEESTAY_ENV === 'narrow'); // narrowflip corpus ran with flip build c4237e24c (unset=narrow); gate reverted NO-GO, opt-in exact
 const STAYVOICE_ENV = (process.env.STAYVOICE != null ? process.env.STAYVOICE : null);
 const CORPSEGEAR_ENV = (process.env.CORPSEGEAR != null ? process.env.CORPSEGEAR : null);
 const CORPSEGEAR_ON = CORPSEGEAR_ENV !== '0'; // narrowflip: default ON, =0 opts out
@@ -183,7 +186,7 @@ try { const _fsSrc = fs.readFileSync(path.join(REPO, 'src', 'js', 'fieldFights.j
   const _agSrc = fs.readFileSync(path.join(REPO, 'src', 'js', 'villager-agency.js'), 'utf8');
   const _vbSrc = fs.readFileSync(path.join(REPO, 'src', 'js', 'villager-build.js'), 'utf8');
   FLEESTAY_PRESENT = /FLEESTAY/.test(_fsSrc) && /fleeStayOn/.test(_fsSrc) && /fleeStayNarrow/.test(_fsSrc) && /narrowChecks/.test(_fsSrc) && /eligibleChecks/.test(_fsSrc) && /STAYVOICE/.test(_fsSrc) && /stayVoiceOn/.test(_fsSrc) &&
-    /_fsEnv === undefined/.test(_fsSrc) && /process\.env\.CORPSEGEAR === '0'/.test(_vbSrc) &&
+    /process\.env\.FLEESTAY === 'narrow'/.test(_fsSrc) && /process\.env\.CORPSEGEAR === '0'/.test(_vbSrc) &&
     /expedition: true/.test(_agSrc); } catch (e) {}
 const GRANTVOICE_ENV = (process.env.GRANTVOICE != null ? process.env.GRANTVOICE : null);
 const COURT_ANSWER_ENV = (process.env.COURT_ANSWER != null ? process.env.COURT_ANSWER : null);

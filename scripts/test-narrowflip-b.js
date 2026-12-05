@@ -22,9 +22,9 @@ const eq = (a, b, m) => { assert.strictEqual(a, b, m); n++; };
 const ok = (c, m) => { assert(c, m); n++; };
 
 const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'fieldFights.js'), 'utf8');
-ok(/_fsEnv === undefined \|\| _fsEnv === 'narrow'/.test(src), 'gate: unset = narrow');
-ok(/fleeStayOn = fleeStayNarrow \|\| _fsEnv === '1'/.test(src), 'gate: broad =1 retained');
-ok(!/process\.env\.FLEESTAY === 'narrow'/.test(src), 'gate: old opt-in read gone');
+ok(/process\.env\.FLEESTAY === 'narrow'/.test(src), 'gate: narrow opt-in restored (revert)');
+ok(/process\.env\.FLEESTAY === '1'/.test(src), 'gate: broad =1 retained');
+ok(!/_fsEnv === undefined/.test(src), 'gate: default-narrow read reverted');
 const agency = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'villager-agency.js'), 'utf8');
 ok(!/process\.env\.FLEESTAY/.test(agency), 'villager-agency: no second FLEESTAY read');
 const drv = fs.readFileSync(path.join(__dirname, 'narrowflip-field-driver-b.js'), 'utf8');
@@ -136,15 +136,13 @@ const OLD_RE = /looks at .+, at the gear in their hands, and shakes their head\.
   ok(base.fleeStay.voice && base.fleeStay.voice.woundKind !== 'clean',
     'staged party wounded at fire (voice join staged)');
 
-  // Unset = narrow: byte-identical to explicit narrow.
+  // Unset = off after revert: byte-identical to =0 (below).
   delete process.env.FLEESTAY;
   stage();
   const unset = fight(baseSeed);
-  eq(unset.fleeStay.fires, base.fleeStay.fires, 'unset: fires identical to explicit narrow');
-  eq(unset.fleeStay.narrow, true, 'unset: narrow-flag true');
-  eq(unset.fleeStay.on, true, 'unset: on-flag true');
-  eq(unset.outcome, base.outcome, 'unset: outcome identical to explicit narrow');
-  eq(JSON.stringify(unset.log), JSON.stringify(base.log), 'unset: log byte-identical to explicit narrow');
+  eq(unset.fleeStay.fires | 0, 0, 'unset: no fires (opt-in restored)');
+  eq(unset.fleeStay.narrow, false, 'unset: narrow-flag false');
+  eq(unset.fleeStay.on, false, 'unset: on-flag false');
 
   // =0 exact old off, twice byte-identical; counters still counted.
   process.env.FLEESTAY = '0';
@@ -159,6 +157,8 @@ const OLD_RE = /looks at .+, at the gear in their hands, and shakes their head\.
   const off2 = fight(baseSeed);
   eq(JSON.stringify(off2.log), JSON.stringify(off.log), '=0: second pass log byte-identical');
   eq(off2.outcome, off.outcome, '=0: second pass outcome identical');
+  eq(JSON.stringify(unset.log), JSON.stringify(off.log), 'unset: log byte-identical to =0');
+  eq(unset.outcome, off.outcome, 'unset: outcome identical to =0');
 
   // Garbage value = off (only unset/narrow/1 arm the lever).
   process.env.FLEESTAY = 'yes';
@@ -177,27 +177,27 @@ const OLD_RE = /looks at .+, at the gear in their hands, and shakes their head\.
   ok(OLD_RE.test(stayLines(broad)[0]), 'broad: exact old voice line');
   eq(broad.fleeStay.voice.kind, 'old', 'broad: voice kind old');
 
-  // STAYVOICE=0 inside default-narrow: exact old line, same trajectory.
-  delete process.env.FLEESTAY;
+  // STAYVOICE=0 inside narrow: exact old line, same trajectory.
+  process.env.FLEESTAY = 'narrow';
   process.env.STAYVOICE = '0';
   stage();
   const voiceOff = fight(baseSeed);
-  eq(voiceOff.fleeStay.fires, base.fleeStay.fires, 'STAYVOICE=0 default-narrow: fires identical');
-  ok(OLD_RE.test(stayLines(voiceOff)[0]), 'STAYVOICE=0 default-narrow: exact old line');
+  eq(voiceOff.fleeStay.fires, base.fleeStay.fires, 'STAYVOICE=0 narrow: fires identical');
+  ok(OLD_RE.test(stayLines(voiceOff)[0]), 'STAYVOICE=0 narrow: exact old line');
   eq(voiceOff.outcome, base.outcome, 'STAYVOICE=0: outcome identical (voice-only)');
   delete process.env.STAYVOICE;
 
-  // Scope: non-expedition + wave<4 inert under default-narrow.
-  delete process.env.FLEESTAY;
+  // Scope: non-expedition + wave<4 inert under narrow.
+  process.env.FLEESTAY = 'narrow';
   stage();
   const nonExp = fight(baseSeed, { expedition: false });
-  eq(nonExp.fleeStay.fires | 0, 0, 'default-narrow non-expedition: no fires');
+  eq(nonExp.fleeStay.fires | 0, 0, 'narrow non-expedition: no fires');
   const heraldW3 = Object.assign({}, herald, { wave: 3 });
   stage();
   const w3 = Game.fieldFight(lead, heraldW3, null,
     { awareness: false, rng: mulberry32(baseSeed), allies: 2,
       allyVids: [ally, third], allyFromStart: true, expedition: true });
-  eq(w3.fleeStay.fires | 0, 0, 'default-narrow wave-3: no fires');
+  eq(w3.fleeStay.fires | 0, 0, 'narrow wave-3: no fires');
 
   console.log('test-narrowflip-b: ' + n + ' checks PASS (+ analyzer selftest 15)');
 })().catch(e => { console.error(e.stack); process.exitCode = 1; });

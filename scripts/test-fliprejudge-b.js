@@ -28,8 +28,8 @@ const ok = (c, m) => { assert(c, m); n++; };
 
 // Source pins: both gates are opt-out shaped, broad term retained.
 const ff = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'fieldFights.js'), 'utf8');
-ok(/_fsEnv === undefined \|\| _fsEnv === 'narrow'/.test(ff), 'FLEESTAY default-narrow present (sim-narrowflip-b)');
-ok(/_fsEnv === '1'/.test(ff), 'FLEESTAY broad =1 term retained');
+ok(/process\.env\.FLEESTAY === 'narrow'/.test(ff), 'FLEESTAY narrow opt-in present (default OFF restored)');
+ok(/process\.env\.FLEESTAY === '1'/.test(ff), 'FLEESTAY broad =1 term retained');
 ok(/_fstLeaderMargin >= 2\.0/.test(ff), 'narrow leader-margin >=2.0 term present');
 const vb = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'villager-build.js'), 'utf8');
 ok(/process\.env\.CORPSEGEAR === '1'/.test(vb), 'CORPSEGEAR opt-in ===1 restored (default OFF)');
@@ -245,12 +245,12 @@ const TAKE_RE = /: "[^"]*(from beside|in my hands now|'s hands, the)/i;
   ok(defRec.fleeStay.narrowChecks >= defRec.fleeStay.fires,
     'narrow: narrowChecks >= fires');
 
-  // Unset = narrow default (sim-narrowflip-b), identical to explicit.
+  // Unset inert, byte-identical to =0 (default OFF restored).
   delete process.env.FLEESTAY;
   stageFight();
   const unsetRec = fight(defSeed, herald);
-  ok((unsetRec.fleeStay.fires | 0) >= 1, 'unset: narrow fires by default');
-  eq(unsetRec.fleeStay.on, true, 'unset: on-flag true');
+  eq(unsetRec.fleeStay.fires | 0, 0, 'unset: no stay fires (default OFF restored)');
+  eq(unsetRec.fleeStay.on, false, 'unset: on-flag false');
   process.env.FLEESTAY = '0';
   stageFight();
   const offRec = fight(defSeed, herald);
@@ -258,9 +258,9 @@ const TAKE_RE = /: "[^"]*(from beside|in my hands now|'s hands, the)/i;
   eq(stayLines(offRec).length, 0, 'opt-out: no stay voice');
   eq(offRec.fleeStay.on, false, 'opt-out: on-flag false');
   ok(offRec.fleeStay.eligibleChecks >= 1, 'opt-out: eligible pool still counted');
-  eq(JSON.stringify(unsetRec.log), JSON.stringify(defRec.log),
-    'unset log byte-identical to explicit narrow');
-  eq(unsetRec.outcome, defRec.outcome, 'unset outcome identical to explicit narrow');
+  eq(JSON.stringify(unsetRec.log), JSON.stringify(offRec.log),
+    'unset log byte-identical to =0');
+  eq(unsetRec.outcome, offRec.outcome, 'unset outcome identical to =0');
   process.env.FLEESTAY = 'narrow';
   stageFight();
   const defAgain = fight(defSeed, herald);

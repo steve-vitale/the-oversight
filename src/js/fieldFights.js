@@ -705,31 +705,29 @@
       // (realarmor2 NO-GO). FLEESTAY suppresses hopeless ONLY at
       // expedition wave>=4, party>=2 live, a tier>1 weapon in the
       // party, and a clearly-winnable real-numbers margin (see the
-      // morale block). DEFAULT NARROW (sim-narrowflip-b): unset =
-      // narrow in browser + node; FLEESTAY=0 = off (exact old
-      // default behavior, counters record-only); FLEESTAY=narrow =
-      // narrow; FLEESTAY=1 = broad (unchanged, still refused
-      // scope); any other value = off. History: combined
-      // CORPSEGEAR+narrow flip measured twice and reverted both
-      // times per frozen enablement (sim-flipconfirm-b pilot
-      // NO-GO metric-broken w4+ kills -3; sim-fliprejudge-b pilot
-      // NO-GO absolute guardrails lead +5, vp/100d +1.03 despite
-      // expedition vKill +2); CORPSEGEAR alone then flipped GO
-      // pooled (sim-corpseflip-b). This default prices narrow
-      // singly on that substrate (sim-narrowflip-b prereg, fresh
-      // band 124301-124316, absolute bars); a NO-GO reverts this
-      // gate to opt-in exactly as before.
+      // morale block). Env-gated, OFF by default: browser process
+      // undefined = off; unset/=0 outcome+log+RNG byte-identical
+      // (counters record-only both modes). Default-narrow flip
+      // measured three times and reverted every time per frozen
+      // enablement: sim-flipconfirm-b pilot NO-GO (metric-broken
+      // w4+ kills -3), sim-fliprejudge-b pilot NO-GO on absolute
+      // guardrails (lead +5, vp/100d +1.03) despite expedition
+      // vKill +2, and sim-narrowflip-b pooled NO-GO pricing
+      // narrow singly as default on the CORPSEGEAR-default-ON
+      // substrate (band 124301-124316: fires 28 scope-clean,
+      // guardrails all flat/negative, but primary expedition
+      // vKill delta +1 vs frozen bar +2). Narrow remains opt-in
+      // FLEESTAY=narrow, broad FLEESTAY=1 refused.
       var fleeStayOn = false, fleeStayNarrow = false;
-      try { var _fsEnv = (typeof process !== 'undefined' && process.env)
-          ? process.env.FLEESTAY : undefined;
-        fleeStayNarrow = (_fsEnv === undefined || _fsEnv === 'narrow');
-        fleeStayOn = fleeStayNarrow || _fsEnv === '1';
-      } catch (e) { fleeStayOn = false; fleeStayNarrow = false; }
+      try { fleeStayOn = (typeof process !== 'undefined' && process.env &&
+        (process.env.FLEESTAY === '1' || process.env.FLEESTAY === 'narrow'));
+        fleeStayNarrow = (typeof process !== 'undefined' && process.env &&
+        process.env.FLEESTAY === 'narrow'); } catch (e) { fleeStayOn = false; fleeStayNarrow = false; }
       // STAYVOICE (sim-stayvoice-b): wound-aware narrow-stay voice.
-      // Default ON inside narrow only (incl. default-narrow);
-      // STAYVOICE=0 restores the exact single clean-winning line.
-      // Broad FLEESTAY=1 keeps the old line (refused scope, not
-      // polished here); FLEESTAY=0 never fires.
+      // Default ON inside FLEESTAY=narrow only; STAYVOICE=0 restores
+      // the exact single clean-winning line. Broad FLEESTAY=1 keeps
+      // the old line (refused scope, not polished here); FLEESTAY
+      // unset never fires, so the default game is byte-identical.
       // Voice-only: the pick is a deterministic hash of speaker/day/
       // monster/kind/temperament — no RNG drawn, no state written
       // beyond the log line + record-only fleeStay.voice below.

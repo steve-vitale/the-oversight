@@ -24,7 +24,7 @@ const ok = (c, m) => { assert(c, m); n++; };
 
 const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'fieldFights.js'), 'utf8');
 ok(/fleeStayNarrow/.test(src) && /narrowChecks/.test(src), 'narrow gate + counters present');
-ok(/_fsEnv === undefined \|\| _fsEnv === 'narrow'/.test(src), 'gate default-narrow (sim-narrowflip-b; =0 opt-out)');
+ok(/process\.env\.FLEESTAY === 'narrow'/.test(src), 'gate is opt-in (===narrow), default OFF');
 ok(/_fstLeaderMargin >= 2\.0/.test(src), 'leader-margin >=2.0 term present');
 const drv = fs.readFileSync(path.join(__dirname, 'narrowstay-field-driver-b.js'), 'utf8');
 eq((drv.match(/narrowChecks: rec\.fleeStay\.narrowChecks/g) || []).length, 2,
@@ -184,16 +184,14 @@ ok(refused, 'driver refuses without substrate env (exit 2, NARROWSTAY-B STOP)');
   eq(stayLines(offRec).length, 0, 'off: no stay voice');
   ok(offRec.fleeStay.eligibleChecks >= 1, 'off: eligibleChecks counted with lever off');
   eq(offRec.fleeStay.narrow, false, 'off: narrow-flag false');
-  delete process.env.FLEESTAY; // sim-narrowflip-b: unset = narrow default
+  delete process.env.FLEESTAY;
   stage();
   const unsetRec = fight(narrowSeed, herald);
-  ok((unsetRec.fleeStay.fires | 0) >= 1, 'unset: narrow fires by default');
-  eq(unsetRec.fleeStay.narrow, true, 'unset: narrow-flag true');
+  eq(unsetRec.outcome, offRec.outcome, 'unset: outcome identical to off');
+  eq(JSON.stringify(unsetRec.log), JSON.stringify(offRec.log), 'unset: log byte-identical to off');
   process.env.FLEESTAY = 'narrow';
   stage();
   const narrowAgain = fight(narrowSeed, herald);
-  eq(unsetRec.outcome, narrowAgain.outcome, 'unset: outcome identical to explicit narrow');
-  eq(JSON.stringify(unsetRec.log), JSON.stringify(narrowAgain.log), 'unset: log byte-identical to explicit narrow');
   ok((narrowAgain.fleeStay.fires | 0) >= 1, 'narrow-again: fires again (deterministic)');
   process.env.FLEESTAY = '0';
   stage();

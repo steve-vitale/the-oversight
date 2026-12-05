@@ -223,20 +223,18 @@ const OLD_RE = /looks at .+, at the gear in their hands, and shakes their head\.
     process.env.FLEESTAY = 'narrow';
   }
 
-  // FLEESTAY unset = narrow default (sim-narrowflip-b): identical
-  // to explicit narrow incl. wound-aware voice; =0 exact old off.
+  // FLEESTAY unset byte-identity vs =0 (default game untouched)
   {
-    const { rs, dial, rec, mdef } = found.both;
+    const { rs, dial, mdef } = found.both;
     process.env.FLEESTAY = '0';
     stage(dial);
     const off = fight(rs, mdef);
-    eq(stayLines(off).length, 0, 'FLEESTAY=0: no stay voice (exact old off)');
     delete process.env.FLEESTAY;
     stage(dial);
     const unset = fight(rs, mdef);
-    eq(unset.outcome, rec.outcome, 'FLEESTAY unset: outcome identical to explicit narrow');
-    eq(JSON.stringify(unset.log), JSON.stringify(rec.log), 'FLEESTAY unset: log byte-identical to explicit narrow');
-    eq(stayLines(unset).length, 1, 'FLEESTAY unset: wound-aware stay voice fires');
+    eq(unset.outcome, off.outcome, 'FLEESTAY unset: outcome identical to off');
+    eq(JSON.stringify(unset.log), JSON.stringify(off.log), 'FLEESTAY unset: log byte-identical to off');
+    eq(stayLines(unset).length, 0, 'FLEESTAY unset: no stay voice');
   }
 
   console.log('test-stayvoice-b: ' + n + ' checks PASS (+ analyzer selftest 12)');
