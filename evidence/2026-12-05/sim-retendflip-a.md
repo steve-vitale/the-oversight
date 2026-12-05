@@ -3,7 +3,10 @@
 Run: fleshout-20261205T2115Z (Loop A), arm 1 of 2. Axis:
 scale-onramp. Prereg: `sim-retendflip-a-prereg.md` (frozen,
 §14 binding; prereg 860941863, flip build a6a1a801e, base
-master 6bf5219ad). Policy-side only, NO src/js change, no
+master 6bf5219ad; rebased onto master 64d4270f0 post-
+corpus, corpus judged on its substrate disclosed, proof
+re-run post-rebase 12/12 + inherited 15/15 + 12/12;
+branch head d50944871 pre-this-note). Policy-side only, NO src/js change, no
 win price/deed gate/seasoning bar touched (trust>=40 +
 age>=30 frozen). Heartbeat script run mid-arm from main
 tree: ok (no timeout).
