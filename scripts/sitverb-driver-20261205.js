@@ -123,7 +123,8 @@ async function oneRun(seed, leg) {
   return {
     seed, leg, arm: 'sitverb', anchorCommit: ANCHOR,
     flags: { talk: '1', partystart: '1', tierstrike: '1', counterAnswer: '1', raiserSeat: null, answermail: null, courtAnswer: '1', courtShape: 'host', sitverb: leg === 'armed' ? '1' : '0' },
-    ctx: ctxRef ? JSON.parse(JSON.stringify(ctxRef, (k, v) => (typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean' ? v : undefined))) : null,
+    ctx: ctxRef ? Object.fromEntries(Object.entries(ctxRef).filter(([, v]) =>
+      typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean')) : null,
     days: result.days, gameDays: gday(Game), endReason: result.endReason,
     won: !!Game.won, over: !!Game.over, villageLost: !!Game.villageLost,
     maxWave: result.maxWaveUnlocked || 1,
