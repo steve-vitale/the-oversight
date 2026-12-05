@@ -12,7 +12,6 @@ const AN = require(path.join(__dirname, 'retend-analyze-20261205'));
 const DRV = require(path.join(__dirname, 'retend-driver-20261205'));
 const POL = require(path.join(__dirname, 'policies', 'competent'));
 const { loadGame, setupGame, quietLog } = require(path.join(__dirname, 'sim-harness'));
-process.env.RETEND2 = '0'; // sim-retendflip-a: RETEND2 default ON; flat-floor proof pins opt-out
 let pass = 0;
 function ok(n, f) { f(); pass++; console.log('ok ' + pass + ' - ' + n); }
 async function aok(n, f) { await f(); pass++; console.log('ok ' + pass + ' - ' + n); }

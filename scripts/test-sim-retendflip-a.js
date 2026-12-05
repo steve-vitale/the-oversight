@@ -1,9 +1,11 @@
-// test-sim-retendflip-a.js — proof for RETEND2 default-ON
-// flip (arm sim-retendflip-a). Flip default (unset on),
-// RETEND2=0 exact old (zero-read off; RETEND=1+RETEND2=0
-// flat floor), unset-vs-=1 identity, floor audit fixtures,
-// driver substrate asserts, analyzer verdict per clause +
-// pilot gate, live engine verb. BEFORE+AFTER corpus.
+// test-sim-retendflip-a.js — proof for RETEND2 flip pricing
+// (arm sim-retendflip-a), re-pinned to the REVERTED gate
+// after pilot NO-GO: default OFF (unset off, =1 opt-in
+// exact as retend2), RETEND2=0 zero-read, floor audit
+// fixtures under =1, driver substrate asserts, analyzer
+// verdict per clause + pilot gate, live engine verb.
+// Corpus was judged under the flip build a6a1a801e
+// (unset = on); this proof pins the landed state.
 'use strict';
 const path = require('path');
 const assert = require('assert');
@@ -44,13 +46,13 @@ ok('flags after: RETEND2 UNSET (treatment), substrate identical', () => {
   assert.strictEqual(process.env.RETEND2, undefined);
   assert.strictEqual(process.env.RETEND, undefined);
   assert.strictEqual(process.env.SITVERB, undefined);
-  assert.strictEqual(POL.retend2On(), true);
+  assert.strictEqual(POL.retend2On(), false); // reverted gate: unset = off
   clearEnv();
 });
-ok('retend2On flip: unset/=1/other on, only =0 off; floor formula frozen', () => {
-  clearEnv(); assert.strictEqual(POL.retend2On(), true);
+ok('retend2On reverted: only =1 arms (opt-in settled); floor formula frozen', () => {
+  clearEnv(); assert.strictEqual(POL.retend2On(), false);
   process.env.RETEND2 = '1'; assert.strictEqual(POL.retend2On(), true);
-  process.env.RETEND2 = 'yes'; assert.strictEqual(POL.retend2On(), true);
+  process.env.RETEND2 = 'yes'; assert.strictEqual(POL.retend2On(), false);
   process.env.RETEND2 = '0'; assert.strictEqual(POL.retend2On(), false);
   clearEnv();
   assert.strictEqual(POL.retend2PantryMin(5), 11500);
@@ -105,8 +107,8 @@ ok('OPT-OUT exact old: RETEND2=0 (+RETEND off/unset) zero reads, zero ctx writes
   }
   clearEnv();
 });
-ok('DEFAULT ON: unset tends priority candidates, log floor-auditable', () => {
-  clearEnv(); // RETEND2 unset = treatment
+ok('OPT-IN =1: tends priority candidates, log floor-auditable', () => {
+  clearEnv(); process.env.RETEND2 = '1';
   const G = fakeGame(); const ctx = {};
   assert.strictEqual(POL.retendLinks(G, ctx), 2);
   assert.deepStrictEqual(G._calls.filter(c => c.startsWith('tend:')), ['tend:L-old', 'tend:L-window']);
@@ -119,31 +121,31 @@ ok('DEFAULT ON: unset tends priority candidates, log floor-auditable', () => {
   }
   clearEnv();
 });
-ok('IDENTITY: unset behavior byte-identical to RETEND2=1 fixture', () => {
+ok('IDENTITY: unset behavior byte-identical to RETEND2=0 fixture (reverted)', () => {
   const run = val => {
     clearEnv(); if (val !== null) process.env.RETEND2 = val;
     const G = fakeGame(); const ctx = {};
     const r = POL.retendLinks(G, ctx);
     return JSON.stringify({ r, calls: G._calls, ctx, trust: G._links.map(l => l.trust) });
   };
-  assert.strictEqual(run(null), run('1'));
+  assert.strictEqual(run(null), run('0'));
   clearEnv();
 });
-ok('RETEND=1 + RETEND2=0 = old flat floor; RETEND=1 unset = roster floor (disclosed)', () => {
+ok('RETEND=1 + RETEND2=0 = old flat floor; both set = roster floor', () => {
   clearEnv(); process.env.RETEND = '1'; process.env.RETEND2 = '0';
   let G = fakeGame(g => setRosterPantry(g, 6, 7657));
   let ctx = {};
   assert.strictEqual(POL.retendLinks(G, ctx), 2); // flat 4,500 never binds
   assert.strictEqual(ctx.retendLog[0].floorMin, undefined);
-  clearEnv(); process.env.RETEND = '1'; // RETEND2 unset: roster floor wins
+  clearEnv(); process.env.RETEND = '1'; process.env.RETEND2 = '1'; // both set: roster floor wins
   G = fakeGame(g => setRosterPantry(g, 6, 7657));
   ctx = {};
   assert.strictEqual(POL.retendLinks(G, ctx), 0);
   assert.strictEqual(ctx.retendSkippedPantry, 1);
   clearEnv();
 });
-ok('floor audit shapes: 154103 thin refused default-on, surplus allowed, boundary equality', () => {
-  clearEnv();
+ok('floor audit shapes: 154103 thin refused under =1, surplus allowed, boundary equality', () => {
+  clearEnv(); process.env.RETEND2 = '1';
   for (const [living, pantry] of [[6, 7657], [8, 9361], [5, 11499]]) {
     const G = fakeGame(g => setRosterPantry(g, living, pantry));
     const ctx = {};
@@ -254,19 +256,23 @@ ok('analyzer pilotGate: extend shape passes; each clause can block', () => {
 });
 
 (async () => {
-  await aok('live engine: tendLink verb exists; default-on fresh game no error; =0 zero ctx', async () => {
+  await aok('live engine: tendLink verb exists; opt-in fresh game no error; unset/=0 zero ctx', async () => {
     DRV.setFlags('after');
     await quietLog(async () => {
       const { Game } = await loadGame({ seed: 158299, mode: 'retendflip-proof', fullTelemetry: false });
       await setupGame(Game);
       assert.strictEqual(typeof Game.tendLink, 'function');
       assert.ok(Array.isArray(Game.hierarchyState()));
-      clearEnv(); // default ON
+      clearEnv(); process.env.RETEND2 = '1'; // opt-in
       const ctx = {};
       const r = POL.retendLinks(Game, ctx);
       assert.ok(r === 0 || r === null || r > 0);
       assert.strictEqual(ctx.retendErr, undefined);
-      clearEnv(); process.env.RETEND2 = '0';
+      clearEnv(); // unset = reverted off
+      const ctx0 = {};
+      assert.strictEqual(POL.retendLinks(Game, ctx0), null);
+      assert.deepStrictEqual(ctx0, {});
+      process.env.RETEND2 = '0';
       const ctx2 = {};
       assert.strictEqual(POL.retendLinks(Game, ctx2), null);
       assert.deepStrictEqual(ctx2, {});
