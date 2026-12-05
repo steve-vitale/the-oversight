@@ -1290,6 +1290,16 @@
       const pr = (this.state.village || {}).promises || {};
       if (pr[vid] && !pr[vid].kept) {
         pr[vid].kept = 'released';
+        // r328 (journey-social-life): the favor closes with the promise.
+        // Leaving it 'promised' made a zombie obligation — seed 45885,
+        // Thabo ambushed with a promised forage_help, the outing seek
+        // attempted the dead partner 46 dawns. Mantle handoff already
+        // reverts its favors (ledger.js); removal moots (the creditor
+        // is gone, nobody can re-ask).
+        try {
+          const fav = ((this.state.village || {}).favorLedger || {})[vid];
+          if (fav && fav.id === pr[vid].favorId && fav.state === 'promised') fav.state = 'moot';
+        } catch (e2) {}
         const nm = (() => { try { return this.displayName(vid); } catch (e) { return 'They'; } })();
         this.say(`The promise you made ${nm} isn't broken — it's just unkeepable now. You carry that differently.`);
       }

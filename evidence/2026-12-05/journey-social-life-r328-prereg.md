@@ -76,3 +76,19 @@ Main clean, disk 49%, no prior lock. First registration timed out at
 300s (registry contention, Lane A registering r327); detached retry
 registered `journey2-social` at d9bc79218 after ~11 min queue+checkout
 (117k files). Reap SKIP (registry lock). hbloop 9-min cycle.
+
+## Amendment (pilot panel judged, before Arm B build — 2026-12-05)
+
+Pilot (45885–45888, Arm A instrument): RECAP-TAUT 0 GO (r314 corpus
+reads 15 — fix holds in wild); M4-SPLIT conversational 8 GO;
+DOOR-DILUTION 0/79 GO; M12 max1/0/123 GO; TRAIL 14/1 GO; F6 0 GO;
+OUTING attempts 65 GO. **F5W 0 NO-GO** (funnel settled-at-last-sight
+0/8005 dawns — seed-lifetime design still owed, not re-scored).
+Outing conversion 7.7%: blocked-positioning 47, ALL on 45885, ALL one
+favor — Thabo, ambushed d8 with a promised forage_help. Replay probe:
+promise kept='released' (removeVillager) but favor.state stayed
+'promised' d9–d54; checkPromises skips released, so nothing ever
+closes it. Mantle handoff reverts its favors (ledger.js); removal and
+migrateDeadPromises did not. Arm B (GAME): favor -> 'moot' at both
+release sites, proof red→green (6/6; gap-batch13 F-pin superseded).
+Confirmation panel: same seeds, same frozen bars.

@@ -9851,6 +9851,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (!dead) continue;
           p.kept = 'released';
           released++;
+          // r328: close the favor too — a 'promised' favor behind a
+          // released promise is a zombie obligation (see betrayal.js
+          // removeVillager). Supersedes the favorLedger-untouched note
+          // above: the call-time backstop can never speak for the dead.
+          try {
+            const fav = (v.favorLedger || {})[vid];
+            if (fav && fav.id === p.favorId && fav.state === 'promised') fav.state = 'moot';
+          } catch (e) { console.warn('[promises] migrateDeadPromises favor', e); }
           try { if (this.journalFavorPromise) this.journalFavorPromise(vid, p); } catch (e) { console.warn('[promises] migrateDeadPromises journal', e); }
         }
       } catch (e) { console.warn('[promises] migrateDeadPromises', e); }
