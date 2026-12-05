@@ -4621,6 +4621,21 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const known = this.state.systemArrived || this.nameKnown(vid);
       const goal = this.npcGoal(vid);
       const want = this.goalWant(vid);
+      // NV BEAST TOPICS (journey-landing r323 2026-12-05): askAbout had
+      // no commLevel gate, so tellbeast/namebeast put fluent quoted
+      // English in a no-shared-words villager's mouth after a
+      // gesture-only sitting (seed 1487 d3 Sergio; r319 counted x4).
+      // When comm is 'none' and the translator is not mediating, those
+      // two topics gesture-narrate instead. Mechanics (knower, news,
+      // naming kick, vote payload) unchanged; partial/full comm and
+      // translator-mediated paths byte-unchanged.
+      const nvNoWords = (() => {
+        try {
+          if (this.mediatedBySystem && this.mediatedBySystem(vid)) return false;
+          const cl = this.commLevel ? this.commLevel(vid) : null;
+          return !!cl && cl.level === 'none';
+        } catch (e) { return false; }
+      })();
       // HONESTY (socialite r11 2026-10-10): the conversation already charged
       // 10 kcal on open (named on the Talk button). The old unconditional
       // charge here double-billed every in-conversation gossip ask — a silent
@@ -5004,7 +5019,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const cands = Object.entries(this.state.codex.monsters || {})
           .filter(([id, e]) => e.reported && !e.namingKicked);
         if (!cands.length) {
-          this.say(`${first} shrugs. "Seen what? It's been quiet out there."`);
+          this.say(nvNoWords
+            ? `${first} shrugs, palms up — nothing to tell, or nothing they can say.`
+            : `${first} shrugs. "Seen what? It's been quiet out there."`);
           return { ok: true };
         }
         const [mid, e] = cands[0];
@@ -5017,7 +5034,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // branch used to render the raw lowercase opener mid-quote.
         const tUnk = mdef.unknown || 'That thing';
         const tUnkC = tUnk.charAt(0).toUpperCase() + tUnk.slice(1);
-        this.say(`${first} goes still. "${tUnkC}. You're sure." They'll tell the others — word travels fast around a fire.`);
+        this.say(nvNoWords
+          ? `You mime it as best you can — size, shape, the way it moved. ${first} goes still, then nods once, hard. They understood. They'll tell the others — word travels fast around a fire, in whatever language it needs.`
+          : `${first} goes still. "${tUnkC}. You're sure." They'll tell the others — word travels fast around a fire.`);
         this.socialTick(vid);
         this.monsterNewsCheck(mid);
         // NAMING RECENCY (journey-landing r152 2026-11-21): remember the
@@ -5086,7 +5105,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (_ix > 0) { const _row = cands.splice(_ix, 1)[0]; cands.unshift(_row); }
         }
         if (!cands.length) {
-          this.say(`${first} shrugs. "Name what? We haven't seen anything worth naming lately."`);
+          this.say(nvNoWords
+            ? `${first} shrugs, palms up — no beast, no name, or no words for either.`
+            : `${first} shrugs. "Name what? We haven't seen anything worth naming lately."`);
           return { ok: true };
         }
         const [mid, e] = cands[0];
@@ -5103,7 +5124,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // the template adds its own — "behavior..". Strip the
         // descriptor's trailing periods; the template supplies the stop.
         const unkDesc = String(mdef.unknown || 'you know the one').replace(/\.+$/, '');
-        this.say(`${first} leans in. "That thing — ${unkDesc}. We're naming it. So far: ${opts.map(o => `"${o.name}" (${o.backers.join(', ')})`).join('; ')}. What's your vote?"`);
+        this.say(nvNoWords
+          ? `${first} points out past the fire, then taps their chest and spreads their hands — the naming argument, in gesture. The village is fighting over what to call it: ${opts.map(o => `"${o.name}" (${o.backers.join(', ')})`).join('; ')}. They look at you, eyebrows up. Your vote counts too.`
+          : `${first} leans in. "That thing — ${unkDesc}. We're naming it. So far: ${opts.map(o => `"${o.name}" (${o.backers.join(', ')})`).join('; ')}. What's your vote?"`);
         this.socialTick(vid);
         return { ok: true, naming: { mid, descriptor: mdef.unknown || 'the beast', options: opts.map(o => o.name) } };
       }
