@@ -815,6 +815,114 @@ function answerPendingCourt(Game, ctx) {
   } catch (e) { ctx.courtAnswerErr = String(e && e.message).slice(0, 80); return null; }
 }
 
+// ---------- TAKE-SEAT VERB (sim-sitverb-a 2026-12-05) ----------
+// Default OFF (SITVERB=1 arms it). Deedgate diagnosis: national
+// 14/16, lesser seat 16/16, offer announced 16/16, preview-ready
+// 408 national-seed-days, tableTakeSeat calls 0, sat/wins 0/16 —
+// competent had no take-seat / capstone-deliver / door verb, so
+// wins were unmeasurable on this policy. Armed, once per dawn
+// after the counter/court answers: drain any pending table modal,
+// then on the first preview-ready dawn deliver a payable capstone
+// first when the deed gate is already ok (full seat = deed ok +
+// ladder peak>=3 + delivered capstone; 9/14 deedgate nationals
+// were blocked only by the missing delivery), re-read the
+// preview, sit via the real tableTakeSeat(), and play the doors.
+// Door rule frozen in the prereg: first presented option, except
+// conscript:* never accepted, beat:trial never taken, seat:*
+// picks the player character. Never waits for a better seat.
+// Off returns before any Game read — byte-identical behavior.
+function sitVerbOn() { return process.env.SITVERB === '1'; }
+const SITVERB_CAPSTONES = ['military_tribute', 'trade_charter', 'feast_embassy'];
+
+function sitVerbPickOption(tc, Game) {
+  try {
+    const opts = (tc && Array.isArray(tc.options)) ? tc.options : [];
+    if (!opts.length) return null;
+    if (opts.some(o => o && typeof o.id === 'string' && o.id.indexOf('conscript:') === 0)) {
+      return opts.find(o => o && o.id === 'conscript:no') || null;
+    }
+    const seatOpts = opts.filter(o => o && typeof o.id === 'string' && o.id.indexOf('seat:') === 0);
+    if (seatOpts.length) return seatOpts.find(o => o.id === 'seat:' + Game.villagerId) || seatOpts[0];
+    const nonTrial = opts.filter(o => !(o && o.id === 'beat:trial'));
+    if (nonTrial.length < opts.length) return nonTrial[0] || null;
+    return opts[0];
+  } catch (e) { return null; }
+}
+
+function sitVerbDrain(Game, ctx) {
+  let n = 0, lastSig = null, stall = 0;
+  for (;;) {
+    if (Game.over || n >= 30) break;
+    if (Game.tbfight && !Game.tbfight.over) break;
+    const tc = ((Game.state || {}).scholar || {}).tableChoices;
+    if (!tc || !tc.options || !tc.options.length || !Game.chooseTableOption) break;
+    const sig = tc.frame + '|' + tc.options.map(o => o.id).join(',');
+    if (sig === lastSig && ++stall >= 2) break;
+    lastSig = sig;
+    const opt = sitVerbPickOption(tc, Game);
+    if (!opt) { ctx.sitverbDrainBlocked = (ctx.sitverbDrainBlocked || 0) + 1; break; }
+    Game.chooseTableOption(opt.id);
+    n++;
+    ctx.sitverbAnswers = (ctx.sitverbAnswers || 0) + 1;
+    if (String(opt.id).indexOf('path:') === 0) ctx.sitverbPath = opt.id.slice(5);
+  }
+  return n;
+}
+
+function sitVerbDeliverFirst(Game, ctx) {
+  // Only when the deed gate is already ok: delivery then prices
+  // the full seat this same dawn. Deliverable = ready AND, for
+  // the tribute, payable >= 2 (readiness counts the scholar,
+  // delivery pays 2 non-scholar veterans — scholarcount split).
+  try {
+    if (typeof Game.deedGateReady !== 'function' || typeof Game.ladderDeliverCapstone !== 'function') return null;
+    const g = Game.deedGateReady();
+    if (!g || !g.ok) return null;
+    if (typeof Game.ladderCapstoneDelivered === 'function' && Game.ladderCapstoneDelivered()) return null;
+    for (const kind of SITVERB_CAPSTONES) {
+      let read = null;
+      try { read = Game.ladderCapstoneReady ? Game.ladderCapstoneReady(kind) : null; } catch (e) { read = null; }
+      if (!read || !read.ready) continue;
+      if (kind === 'military_tribute' && (read.payable | 0) < 2) continue;
+      const r = Game.ladderDeliverCapstone(kind);
+      ctx.sitverbDeliverAttempts = (ctx.sitverbDeliverAttempts || 0) + 1;
+      if (r && r.ok) { ctx.sitverbDelivered = kind; return kind; }
+      ctx.sitverbDeliverFailed = (ctx.sitverbDeliverFailed || 0) + 1;
+      return null; // one attempt per dawn, honest refusal stands
+    }
+  } catch (e) { ctx.sitverbErr = String(e && e.message).slice(0, 80); }
+  return null;
+}
+
+function takeSeatVerb(Game, ctx) {
+  if (!sitVerbOn()) return null;
+  ctx = ctx || {};
+  try {
+    sitVerbDrain(Game, ctx); // a modal left from a prior dawn first
+    if (Game.over) return null;
+    const pg = Game.progState ? Game.progState() : {};
+    if (pg.tableDone) return null;
+    if (typeof Game.tablePreview !== 'function' || typeof Game.tableTakeSeat !== 'function') return null;
+    let pv = Game.tablePreview();
+    if (!pv || !pv.ready) return null;
+    if (pv.seat === 'lesser') {
+      const delivered = sitVerbDeliverFirst(Game, ctx);
+      if (delivered) { pv = Game.tablePreview() || pv; if (!pv.ready) return null; }
+    }
+    const r = Game.tableTakeSeat();
+    ctx.sitverbSeatAttempts = (ctx.sitverbSeatAttempts || 0) + 1;
+    if (r && r.ok) {
+      ctx.sitverbSat = (ctx.sitverbSat || 0) + 1;
+      ctx.sitverbSeatKind = pv.seat || null;
+      try { ctx.sitverbSeatDay = ((Game.state || {}).scholar || {}).day || null; } catch (e) {}
+      sitVerbDrain(Game, ctx);
+      return pv.seat || 'sat';
+    }
+    ctx.sitverbSeatFailed = (ctx.sitverbSeatFailed || 0) + 1;
+    return null;
+  } catch (e) { ctx.sitverbErr = String(e && e.message).slice(0, 80); return null; }
+}
+
 // Structural menu ids: never picked mid-conversation. 'goon' ("go on") is
 // structural here too — the 5-turn cap owns continuation, not the menu.
 const TALK_STRUCTURAL = { leave: 1, goon: 1, subject: 1, 'dlg:subject': 1, 'menu:more':1, deflect_q: 1, honest_pass: 1 };
@@ -3680,6 +3788,7 @@ const competent = {
     // keepPromises' sittings or deepTalk can re-knock on it.
     answerPendingCounter(Game, ctx);
     answerPendingCourt(Game, ctx); // COURT_ANSWER=1 only (sim-courtmail-a)
+    takeSeatVerb(Game, ctx); // SITVERB=1 only (sim-sitverb-a); off = no reads
     // steady yourself at dawn: channel a keepsake when the trauma is up
     // (longsim combat r7 2026-10-12)
     sootheTrauma(Game, ctx);
@@ -4440,7 +4549,7 @@ const competent = {
   },
 };
 
-module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine };
+module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine };
 
 
 // The public shared gearing routine, also used by prepared policy proofs.
