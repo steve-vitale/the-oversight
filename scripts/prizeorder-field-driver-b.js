@@ -161,9 +161,9 @@ async function oneRun(seed) {
     return dropId;
   };
   const origApGrant = Game.apGrantItem;
-  if (typeof origApGrant === 'function') Game.apGrantItem = function (itemId, voiceSource) {
+  if (typeof origApGrant === 'function') Game.apGrantItem = function (itemId, voiceSource, voiceSender) {
     const r = origApGrant.apply(this, arguments);
-    try { if (r && voiceSource) ledger(Game.villagerId, itemId, voiceSource); } catch (e) {}
+    try { if (r && voiceSource) ledger(Game.villagerId, itemId, voiceSource, voiceSender); } catch (e) {}
     return r;
   };
   const origChoose = Game.contestChoose;
