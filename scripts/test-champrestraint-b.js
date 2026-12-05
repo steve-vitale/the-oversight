@@ -71,6 +71,7 @@ ok(/champRestraintFires/.test(src), 'restraint counter present');
         encounters: [], sinceDay: 58, sincePart: 0 };
     }
     delete a.champRestraintFires;
+    Game._postFleeRest = {}; // stage residue: prior stage's flee rest
     a.gateAvoids = [];
     v.away = {};
     v.sick = {};
@@ -141,6 +142,17 @@ ok(/champRestraintFires/.test(src), 'restraint counter present');
   stage({ leadHp: 40 });
   await meet();
   eq(fires(), 0, 'on+hp40: boundary does not fire');
+
+  // ---- On + wounded lead IS the holder: self-call voice ----
+  process.env.CHAMPRESTRAINT = '1';
+  stage({ holderWeapon: 'hatchet' });
+  const lp = Game.getPerson(lead);
+  lp.items = [{ itemId: 'phase_blade', units: 1 }, { itemId: 'hide_armor', units: 1 }];
+  lp.equipped = { melee: { itemId: 'phase_blade' }, torso: { itemId: 'hide_armor' } };
+  await meet();
+  eq(fires(), 1, 'on+lead-holder: restraint fires');
+  ok(said.some(l => l.includes('their own wounds')), 'on+lead-holder: self-call voice, not third-person self: ' + JSON.stringify(said));
+  delete process.env.CHAMPRESTRAINT;
 
   // ---- Off again after on: inert, no residue ----
   delete process.env.CHAMPRESTRAINT;

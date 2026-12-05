@@ -1037,8 +1037,10 @@
             name: _crLeadNm, hp: _crGate.hp, projHp2: null, note: _crNote });
         } catch (e) {}
         try {
-          if (this.say) this.say(_crHolderNm + ' looks at ' + _crLeadNm +
-            '\'s wounds and shakes their head. "Not like this. We walk home while we can still walk."');
+          if (this.say) this.say(_crGate.holder === vid
+            ? _crLeadNm + ' looks down at their own wounds and shakes their head. "Not like this. We walk home while we can still walk."'
+            : _crHolderNm + ' looks at ' + _crLeadNm +
+              '\'s wounds and shakes their head. "Not like this. We walk home while we can still walk."');
         } catch (e) {}
         return;
       }
