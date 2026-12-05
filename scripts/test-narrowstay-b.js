@@ -9,9 +9,7 @@
 // (b) broad-eligible fight with margin in [1.25,2) — FLEESTAY=1
 // fires, FLEESTAY=narrow inert on identical seed+staging;
 // (c) inert legs un-geared/wave-3/non-expedition/solo under narrow;
-// (d) OFF/off-after-narrow byte-identical outcome+log; unset =
-// narrow default since sim-fliprejudge-b (byte-identical to
-// explicit narrow).
+// (d) OFF/unset/off-after-narrow byte-identical outcome+log.
 // Analyzer selftest + inherited test-fleestay-b.js regression.
 // Run: node scripts/test-narrowstay-b.js
 'use strict';
@@ -26,8 +24,7 @@ const ok = (c, m) => { assert(c, m); n++; };
 
 const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'fieldFights.js'), 'utf8');
 ok(/fleeStayNarrow/.test(src) && /narrowChecks/.test(src), 'narrow gate + counters present');
-ok(/process\.env\.FLEESTAY === '0'/.test(src) && /process\.env\.FLEESTAY === '1'/.test(src),
-  'gate default narrow (flipconfirm): =0 opts out, =1 broad');
+ok(/process\.env\.FLEESTAY === 'narrow'/.test(src), 'gate is opt-in (===narrow), default OFF');
 ok(/_fstLeaderMargin >= 2\.0/.test(src), 'leader-margin >=2.0 term present');
 const drv = fs.readFileSync(path.join(__dirname, 'narrowstay-field-driver-b.js'), 'utf8');
 eq((drv.match(/narrowChecks: rec\.fleeStay\.narrowChecks/g) || []).length, 2,
@@ -190,14 +187,8 @@ ok(refused, 'driver refuses without substrate env (exit 2, NARROWSTAY-B STOP)');
   delete process.env.FLEESTAY;
   stage();
   const unsetRec = fight(narrowSeed, herald);
-  eq(unsetRec.fleeStay.narrow, true, 'unset: narrow default (flipconfirm)');
-  ok((unsetRec.fleeStay.fires | 0) >= 1, 'unset: narrow stay fires by default');
-  process.env.FLEESTAY = 'narrow';
-  stage();
-  const explicitNarrow = fight(narrowSeed, herald);
-  eq(unsetRec.outcome, explicitNarrow.outcome, 'unset: outcome identical to explicit narrow');
-  eq(JSON.stringify(unsetRec.log), JSON.stringify(explicitNarrow.log),
-    'unset: log byte-identical to explicit narrow');
+  eq(unsetRec.outcome, offRec.outcome, 'unset: outcome identical to off');
+  eq(JSON.stringify(unsetRec.log), JSON.stringify(offRec.log), 'unset: log byte-identical to off');
   process.env.FLEESTAY = 'narrow';
   stage();
   const narrowAgain = fight(narrowSeed, herald);

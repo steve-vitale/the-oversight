@@ -8,10 +8,8 @@
 // (herald/strike), seeded rng per fight.
 // On (expedition wave-4 geared): stay fires, voiced once, counters
 // agree, race inputs recorded. Inert: un-geared party, wave-3,
-// non-expedition, solo geared. Off/off-after-on byte-identical
-// outcome+log; unset = narrow default since sim-fliprejudge-b
-// (byte-identical to explicit narrow; broad =1 unchanged).
-// Analyzer fixtures included.
+// non-expedition, solo geared. Off/unset/off-after-on:
+// byte-identical outcome+log. Analyzer fixtures included.
 // Run: node scripts/test-fleestay-b.js
 'use strict';
 const assert = require('assert');
@@ -25,8 +23,7 @@ const ok = (c, m) => { assert(c, m); n++; };
 const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'fieldFights.js'), 'utf8');
 ok(/FLEESTAY/.test(src) && /fleeStayOn/.test(src), 'FLEESTAY gate present in fieldFights.js');
 ok(/eligibleChecks/.test(src) && /hopelessShapeChecks/.test(src), 'denominator counters present');
-ok(/process\.env\.FLEESTAY === '0'/.test(src) && /process\.env\.FLEESTAY === '1'/.test(src),
-  'gate default narrow (flipconfirm): =0 opts out, =1 broad');
+ok(!/process\.env\.FLEESTAY !== '0'/.test(src), 'gate is opt-in (===1), default OFF');
 const agency = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'villager-agency.js'), 'utf8');
 ok(/expedition: true/.test(agency), 'expedition tag passed by expeditionMonster');
 
@@ -153,18 +150,12 @@ eq(winnableFixed({ outcome: 'vFlee', rounds: 5, mDealt: 500, vTaken: 50, mHpLeft
     'off: eligibleChecks counted with lever off (' + offRec.fleeStay.eligibleChecks + ')');
   eq(offRec.fleeStay.on, false, 'off: counter on-flag false');
 
-  // ---- Unset: narrow default, byte-identical to explicit narrow ----
+  // ---- Unset: byte-identical to off ----
   delete process.env.FLEESTAY;
   stage();
   const unsetRec = fight(usedSeed, herald);
-  eq(unsetRec.fleeStay.on, true, 'unset: stay on by default (flipconfirm)');
-  eq(unsetRec.fleeStay.narrow, true, 'unset: narrow by default, not broad');
-  process.env.FLEESTAY = 'narrow';
-  stage();
-  const explicitNarrow = fight(usedSeed, herald);
-  eq(unsetRec.outcome, explicitNarrow.outcome, 'unset: outcome identical to explicit narrow');
-  eq(JSON.stringify(unsetRec.log), JSON.stringify(explicitNarrow.log),
-    'unset: log byte-identical to explicit narrow');
+  eq(unsetRec.outcome, offRec.outcome, 'unset: outcome identical to off');
+  eq(JSON.stringify(unsetRec.log), JSON.stringify(offRec.log), 'unset: log byte-identical to off');
 
   // ---- Off-after-on: byte-identical to off ----
   process.env.FLEESTAY = '1';
