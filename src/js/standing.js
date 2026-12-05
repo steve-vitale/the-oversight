@@ -17,6 +17,8 @@
 //   - _standingReleaseBeat()
 //   - _standingShortfallVoice()
 //   - _standingVeteranVoice()
+//   - _standingDeferVoice()
+//   - _standingVoiceSpeaker()
 // rules:
 //   - standing_village_level: true (code: standing.js — computed from village state: the ledger, the link roll, the feast log. Never the scholar alone; a new adventurer inherits the village's standing, like the ledger.)
 //   - standing_no_new_tracking: true (code: standing.js — reads waveLedgerPoints(), _linkSeasoned(), _linkRegionalPlus() (which itself reads only polityOf/_covenantPolity/_tradePolity), state.feastLog (written by hostFeast). No parallel counters.)
@@ -24,7 +26,7 @@
 //   - standing_villager_kills_count: true (code: standing.js — the war source reads waveLedgerPoints, which scores player AND villager kills (recordWaveKill). A mayor whose villagers do the killing earns war standing.)
 //   - standing_regional_plus: true (code: standing.js — the diplomacy source counts only SEASONED REGIONAL+ links: a link participates in a regional-scale polity (LEAD realm via polityOf('haven'), BELONG realm via polityOf(primary), seasoned covenant/trade league). A lone seasoned bond with a splinter village is courtship, not regional power — it scores 0. 2026-10-14 design call, Steve can overrule.)
 //   - standing_readiness_gate: true (code: standing.js — villageStandingTotal() gates the unlock number: (1) COMBAT-READINESS DEFERRAL (design call #4, 2026-10-16) — waveUnlockReady() reads waveCombatReadiness(): four named bars from LIVE village state — armor WORN (S.equipment.armorOf / armorBonus for the scholar), weapons TO HAND (meleeWeaponOf/rangedWeaponOf equipped or a weapon item carried), counters KNOWN (the monsterCounterKnown convention), VETERANS alive (living roster members with a wave-(w-1)+ kill in state.waveKillLog). The old faced-experience bar (distinct wave-(w-1) types faced, fleeing counted) measured EXPOSURE, not capability — a village could flee its way into a war it can't fight — so it was replaced, not stacked (Steve's 2026-10-10 reversal of 8730921c already said engagements don't unlock waves). Demands live in standingCfg().readyDemand — sim starting points, not canon; Steve can overrule. (2) plenty cap — plenty counts at most plentyCapT5 toward the T5 bar, else held at t5-1; (3) monotonic peak ratchet — _standingPeakWave floors the total at the released wave's threshold forever.)
-//   - standing_no_silent_gates: true (code: standing.js — every hold/cap is named: standingLine() appends HELD/capped notes, _standingHoldBeat() fires the System beat (initial + 7-day reminders for deferrals, one-time for the cap), _standingReleaseBeat() announces the opening, and _standingShortfallVoice() has a living villager name the wave-5 armed shortfall at the morning briefing when a pair holds and the armed bar is short, and _standingVeteranVoice() has a living villager name the veterans bind — how many living wave-4 veterans, how many the fifth draft waits for, who they are — when fewer than the demanded pair live (the dominant 199 pin, villager-silent across 992 censused pin-days, sim-standing199-b).)
+//   - standing_no_silent_gates: true (code: standing.js — every hold/cap is named: standingLine() appends HELD/capped notes, _standingHoldBeat() fires the System beat (initial + 7-day reminders for deferrals, one-time for the cap), _standingReleaseBeat() announces the opening, and _standingShortfallVoice() has a living villager name the wave-5 armed shortfall at the morning briefing when a pair holds and the armed bar is short, and _standingVeteranVoice() has a living villager name the veterans bind — how many living wave-4 veterans, how many the fifth draft waits for, who they are — when fewer than the demanded pair live (the dominant 199 pin, villager-silent across 992 censused pin-days, sim-standing199-b), and _standingDeferVoice() does the same one draft down — nobody living has killed a third-draft beast, the fourth draft waits for one blooded fighter — when the defer4 veterans bar holds the village at 99 (sim-defervoice-b). The two veteran voices share speaker-rotation memory (_standingVoiceSpeaker: least-spoken, never the previous speaker when others are eligible) so a long pin is not one voice weekly for months.
 (function () {
   const Game = (globalThis.Scattering || {}).Game;
   if (!Game) return;
@@ -787,7 +789,13 @@
         } catch (e) { TR = null; }
         const pick = (arr) => TR ? arr[Math.floor(TR() * arr.length)] : arr[0];
         const pool = ids.filter(id => vets.indexOf(id) < 0);
-        const speaker = pick(pool.length ? pool : ids);
+        // DEFERVOICE rotation (sim-defervoice-b): shared speaker
+        // memory across the veteran voices. DEFERVOICE=0 restores
+        // the legacy pick exactly (paired before leg = master).
+        const rotationOff = (typeof process !== 'undefined' && process.env && process.env.DEFERVOICE === '0');
+        const speaker = (!rotationOff && typeof this._standingVoiceSpeaker === 'function')
+          ? this._standingVoiceSpeaker(pool.length ? pool : ids, TR)
+          : pick(pool.length ? pool : ids);
         const sname = (typeof this.firstRef === 'function' ? this.firstRef(speaker) : null) || 'Someone';
         const vnames = vets.map(vid => {
           try { return (typeof this.firstRef === 'function' ? this.firstRef(vid) : null) || 'someone'; } catch (e) { return 'someone'; }
@@ -818,6 +826,112 @@
         const body = pick(shapes);
         this.say(`${sname}: "${body}${coClause}"`);
         st._vetVoice[5] = day;
+        return true;
+      } catch (e) { return false; }
+    },
+    // _standingVoiceSpeaker(pool, TR): DEFERVOICE speaker-rotation
+    // memory (sim-defervoice-b, 2026-12-05). Vetvoice's pick had no
+    // memory: on long pins the same villager spoke weekly for
+    // months (114506 Everton 4/4; 114501 Valeria 5 of last 6).
+    // Shared by the two veteran voices (defer4 + defer5): pick the
+    // least-spoken eligible speaker, never the previous speaker
+    // when the pool has anyone else, tie-break on the caller's
+    // dedicated stream. Memory is plain JSON in state
+    // (_standingVoiceSpeakers {last, counts}) — same persistence
+    // as the cadence store, survives save/load with state.
+    _standingVoiceSpeaker(pool, TR) {
+      const st = this.state || {};
+      st._standingVoiceSpeakers = st._standingVoiceSpeakers || { last: null, counts: {} };
+      const mem = st._standingVoiceSpeakers;
+      mem.counts = mem.counts || {};
+      let cand = (pool || []).slice();
+      if (cand.length >= 2 && mem.last) {
+        const f = cand.filter(id => id !== mem.last);
+        if (f.length) cand = f;
+      }
+      let min = Infinity;
+      for (const id of cand) min = Math.min(min, mem.counts[id] | 0);
+      cand = cand.filter(id => (mem.counts[id] | 0) === min);
+      const speaker = TR ? cand[Math.floor(TR() * cand.length)] : cand[0];
+      mem.last = speaker;
+      mem.counts[speaker] = (mem.counts[speaker] | 0) + 1;
+      return speaker;
+    },
+    // _standingDeferVoice(): DEFERVOICE (sim-defervoice-b,
+    // 2026-12-05, tracker blank #4). The defer4 veterans bind —
+    // standing held at 99, demand 1 living wave-3 veteran — had
+    // no villager voice; vetvoice scoped defer5 only. Same shape
+    // one draft down: under defer4 with veterans short (have 0
+    // of 1 by construction), a living villager names the bind at
+    // the morning briefing — nobody living has killed a
+    // third-draft beast, the fourth draft waits for one blooded
+    // fighter, somebody kills one and comes home breathing.
+    // Co-short bars named in a trailing clause. Grounding
+    // (perception-first, vetvoice pattern): speaker is a living
+    // non-scholar roster member — they live here, saw the kills
+    // on camera, know who is still breathing. Wave TITLES never
+    // named (numbered drafts only); no standing points, no "99".
+    // Cadence: first briefing under the bind, then at most every
+    // 7 days (state._vetVoice[4], vetvoice's cadence store).
+    // Speaker via shared rotation memory. Dedicated mulberry32
+    // stream — never main Math.random. Default ON; DEFERVOICE=0
+    // opts out of this voice AND rotation (before leg = master
+    // exactly). Precedence (game.js villageBriefing): defer4 is
+    // the binding hold, so this voice speaks before the defer5
+    // veteran voice; if it fires, that voice does not speak the
+    // same briefing and its cadence is not consumed. Returns
+    // true when fired; never throws.
+    _standingDeferVoice() {
+      try {
+        if (typeof process !== 'undefined' && process.env && process.env.DEFERVOICE === '0') return false;
+        const st = this.state || {};
+        const day = ((st.scholar || {}).day || 0);
+        let def4 = null, rd4 = null;
+        try { def4 = (typeof this.standingDeferral === 'function') ? this.standingDeferral(4) : null; } catch (e) { return false; }
+        if (!def4 || !def4.deferred) return false;
+        try { rd4 = (typeof this.waveCombatReadiness === 'function') ? this.waveCombatReadiness(4) : null; } catch (e) { return false; }
+        if (!rd4 || !(rd4.short || []).includes('veterans')) return false;
+        const dem = rd4.demand || {};
+        const need = (dem.veterans | 0) || 1;
+        const have = rd4.veterans | 0;
+        if (have >= need) return false;
+        if (have > 0) return false; // shapes below state nobody; never lie
+        st._vetVoice = st._vetVoice || {};
+        const last = st._vetVoice[4];
+        if (last != null && day - last < 7) return false;
+        const me = this.villagerId;
+        let ids = [];
+        try {
+          ids = (((st.village || {}).roster) || []).filter(id => {
+            if (!id || id === me) return false;
+            let p = null;
+            try { p = this.getPerson(id); } catch (e) { return false; }
+            return !!(p && !p.dead && p.name);
+          });
+        } catch (e) { ids = []; }
+        if (!ids.length) return false;
+        let TR = null;
+        try {
+          TR = this.mulberry32(this._hashStr('defervoice|' + day));
+        } catch (e) { TR = null; }
+        const pick = (arr) => TR ? arr[Math.floor(TR() * arr.length)] : arr[0];
+        const speaker = (typeof this._standingVoiceSpeaker === 'function')
+          ? this._standingVoiceSpeaker(ids, TR)
+          : pick(ids);
+        const sname = (typeof this.firstRef === 'function' ? this.firstRef(speaker) : null) || 'Someone';
+        const co = [];
+        if ((rd4.short || []).includes('armor')) co.push(`only ${rd4.armored | 0} of us wear real armor, and it waits for ${dem.armored | 0}`);
+        if ((rd4.short || []).includes('weapons')) co.push(`only ${rd4.armed | 0} of us carry a weapon, and it waits for ${dem.armed | 0}`);
+        if ((rd4.short || []).includes('tricks')) co.push(`we know ${rd4.tricks | 0} of their tricks, and it waits for ${dem.tricks | 0}`);
+        const coClause = co.length ? ` And it isn't only that — ${co.join('; ')}.` : '';
+        const shapes = [
+          `We haven't got the blooded fighter the fourth draft waits for — not one of us living has killed a third-draft beast. Somebody has to kill one and come home breathing, or we stay stuck just short.`,
+          `Count us: nobody here has killed a third-draft beast and lived. Until one of us does, we're missing the blooded fighter the fourth draft waits for, and nothing else we pile up opens it.`,
+          `It's not food or walls holding us. We're missing the blooded fighter the fourth draft waits for — nobody living here has killed a third-draft beast yet. One kill, and the killer home breathing: that's the price.`,
+        ];
+        const body = pick(shapes);
+        this.say(`${sname}: "${body}${coClause}"`);
+        st._vetVoice[4] = day;
         return true;
       } catch (e) { return false; }
     },
