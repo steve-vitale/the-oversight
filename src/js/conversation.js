@@ -8747,6 +8747,18 @@
       // shape ("should get back to it" + "Right. Go on, then." + dry-line
       // trail-offs). A person says goodbye once.
       const goodbyeSaid = !!c.windingDown;
+      // CLOSER ARBITRATION (journey-scale r313): capture the sitting's
+      // language and outcome BEFORE the reset below nulls c.thread.
+      // wasNV: the NV wrapper at the foot of this file swaps only the
+      // RETURNED transcript copy's last entry for a gesture — the
+      // engine transcript (the dialogue record convoUI renders) kept
+      // the fluent English leftexit (5/5 NV raise talks, r313 panel).
+      // acceptedHere: a proposal was accepted and carried this sitting;
+      // the deferral leftexit pool ("Later, then.") after a yes reads
+      // as contradiction (6/13 accepted raise talks, r313 panel).
+      const wasNV = !!(c.wasNonverbal || c.thread === 'nonverbal');
+      const acceptedHere = (c.transcript || []).slice(-12).some(e =>
+        e && e.who === 'them' && String(e.text || '').includes('You carry the proposal to'));
       // TRADE INTRO ACROSS CONTINUE: an unspoken trader introduction that
       // survived this sitting stays deferred. The next open may pick a new
       // want (dawn priorities); queueTraderIntro must still surface the
@@ -8789,10 +8801,22 @@
       // needs-driven life (fleeing, foraging, seeking people).
       try { if (this.state.village.engaged) delete this.state.village.engaged[vid]; } catch (e) {}
       let line;
-      if (goodbyeSaid) {
+      if (wasNV) {
+        // The gesture IS the goodbye, in the engine transcript itself —
+        // no fluent English from someone you share no words with.
+        line = (typeof this.nvEndLine === 'function') ? this.nvEndLine(vid) : null;
+      } else if (goodbyeSaid) {
         // the winddown beat WAS the goodbye — close quietly. The want's
         // closing beat (below) still lands; bookkeeping is untouched.
         line = null;
+      } else if (how === 'left' && acceptedHere) {
+        // They said yes and you carry it — the closer acknowledges the
+        // errand, never defers it.
+        line = this.convoPickCycle(vid, 'leftexit:accepted', [
+          '"Good. Go — I\'ll be here when word comes back."',
+          '"Then it\'s settled. Tell me how they answer."',
+          '"Right. We\'ll know soon enough."',
+        ]);
       } else if (how === 'left') {
         line = this.convoPickCycle(vid, 'leftexit', [
           '"Oh — okay. Later, then."',
@@ -8837,7 +8861,8 @@
       // reads as contradiction). Suppress the generic exit when the
       // want-close will speak; coherence beats below are content and
       // still land.
-      if (wantClose) line = null;
+      if (wasNV) wantClose = null; // English want-close would leak past the gesture
+      else if (wantClose) line = null;
       try { line = this.convoFillPeople(line); } catch (e) {}
       // GOODBYES ARE GRAMMAR (journey-social r25 2026-10-18): the exit pools
       // (leftexit 3 lines, temperament exits, close-tier shorthand) are
@@ -8917,7 +8942,7 @@
       // closing beat at goodbye; a lapsed thread circled back to gets the
       // honest nod, never a fresh-start lie. Close beats take precedence.
       try {
-        const closeBeat = (typeof this.convoCloseLine === 'function') ? this.convoCloseLine(vid) : null;
+        const closeBeat = (!wasNV && typeof this.convoCloseLine === 'function') ? this.convoCloseLine(vid) : null;
         const lapseBeat = closeBeat ? null : ((typeof this.convoLapseLine === 'function') ? this.convoLapseLine(vid) : null);
         const cbeat = closeBeat || lapseBeat;
         if (cbeat) {
