@@ -1,0 +1,40 @@
+
+PRE-DEATH d41: bearer <redacted>, topTrust=[{"id":"Amelia","t":90},{"id":"Regina","t":90},{"id":"Sebastián","t":90},{"id":"Tariq","t":90}], roster=11
+INH readable=true scripted=true deadItems=11 distinct=11 transferred=3 vanished=2 keptPlants=17 inheritedPlants=4 keptSkills=3 inheritedSkills=8 succTrustPre=90 succTrustPost=58
+PARITY readable=true equal=true inherited=[] pre=["iron_stomach"] post=["iron_stomach"]
+DEATH d41 (the expedition, scripted): Greta -> Amelia | passed=true lin=true mo=true trust=58 vouchers=6
+  BURIAL d+3: corpse found=true respects=true bury=true
+  INH d+3: transferred=3 vanished=2 of 11 distinct dead-bearer items
+  CONVO d+3 with Regina (refused=false)
+  CONVO d+3 with Sebastián (refused=false)
+  STRANGER-PROBE d+3: no unbonded living villager
+  CONVO d+7 with Sebastián (refused=false)
+  CONVO d+7 with Tariq (refused=false)
+  CONVO d+14 with Regina (refused=false)
+  CONVO d+14 with Sebastián (refused=false)
+  CONVO d+30 with Regina (refused=false)
+  CONVO d+30 with Sebastián (refused=false)
+  CONVO d+45 with Jesse (refused=false)
+  CONVO d+45 with Regina (refused=false)
+  CONVO d+53 with Jesse (refused=false)
+  CONVO d+53 with Regina (refused=false)
+  NEWCOMER-PROBE d+62 with Onni (arrived d+62, trust=28 refused=false)
+  CONVO d+64 with Sebastián (refused=false)
+  CONVO d+64 with Farid (refused=false)
+
+FUNERAL: deathBeat=3 recover=1 vouch=1 (eligible=6) echo=0 organicBurial={"respects":false,"bury":false} halfRation=2
+
+MEAL-GATE: audited=70 violations=0 noMealDays=4 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=70 signals={"levelUp":true,"systemVoice":51,"offerLines":17,"codexPlantsDelta":33,"codexSkillsDelta":21,"codexAbilitiesDelta":7,"xpDelta":27,"any":true} pantry 10135->10000
+TRUST-DIALS: office 58->92 (+34, climb) | villageMean 69.8->65.4 (-4.4, fall) | ge60 6->5 | movers>=5: [{"id":"Macarena","from":27,"to":81,"delta":54},{"id":"Omar","from":38,"to":90,"delta":52},{"id":"Farid","from":48,"to":90,"delta":42}]
+DEED-LEDGER: calls=3 summary={"giveFood":{"calls":3,"ok":3,"deltaSum":21,"deltaN":3,"positive":3,"meanDelta":7}}
+
+IDENTITY TRIPS: raw=0 grief-excluded=0
+METRICS: m1=true m2a=true m2b=true m3=false(echoMentions=0 (convo=0, say=0)) m4=true m5=manual | endDay=111 alive=9 over=false
+anomalies: 0
+S-METRICS: s1=true s2=true s3=true s4=true s5=true dayAdv=70
+T-METRICS: t1=true(panels=d+0,d+7,d+14,d+30,d+70) t2=true(deedCalls=3) trustVerdict={"readable":true,"officeMantle":58,"officeLast":92,"officeDelta":34,"officeClass":"climb","villageMantle":69.8,"villageLast":65.4,"villageDelta":-4.4,"villageClass":"fall","villageGe60Mantle":6,"villageGe60Last":5,"movers":[{"id":"Macarena","from":27,"to":81,"delta":54},{"id":"Omar","from":38,"to":90,"delta":52},{"id":"Farid","from":48,"to":90,"delta":42}]}
+E6/CALLCHECK: e6={"callMoves":7,"withCensus":7,"chainHandoffs":4,"trustMoves":3} callCheck={"dailyMoveDays":7,"callMoveDays":7,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=false(echoV2b=1 (v2=1, excludedLoot=0))
+E7/R47: e7={"trustMoves":3,"soloOffice":2,"soloOfficeDeltas":[1,1],"soloBearerDeltaExact":[1,1],"singleMoverBearer":1,"singleMoverOther":0,"eventClass":{"event-only":0,"deed-only":0,"both":3,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":0,"v2":1,"v2Say":1,"v2Delta":1,"arcExcluded":3,"teleWeek2":4,"collision":[]} e2={"chainN":4,"known":4,"unknown":0} e3={"dailyDays":71,"moves":7}

@@ -1,0 +1,42 @@
+
+PRE-DEATH d40: bearer <redacted>, topTrust=[{"id":"Riaan","t":90},{"id":"Ruby","t":90},{"id":"Clarence","t":87},{"id":"Theo","t":70}], roster=9
+INH readable=true scripted=true deadItems=21 distinct=17 transferred=2 vanished=0 keptPlants=21 inheritedPlants=4 keptSkills=5 inheritedSkills=11 succTrustPre=90 succTrustPost=57
+PARITY readable=true equal=true inherited=[] pre=["beast_calm","lucky_rock","trophy_room","bloodhound"] post=["beast_calm","lucky_rock","trophy_room","bloodhound"]
+DEATH d40 (the expedition, scripted): Maya -> Ruby | passed=true lin=true mo=true trust=57 vouchers=5
+  BURIAL d+4: corpse found=true respects=true bury=true
+  INH d+4: transferred=2 vanished=0 of 17 distinct dead-bearer items
+  CONVO d+3 with Clarence (refused=false)
+  CONVO d+3 with Riaan (refused=false)
+  STRANGER-PROBE d+3 with Priya (trust=72 refused=false)
+  BOND-CONVO d+3 with Sigrun (depth=0 v=16 refused=false)
+  CONVO d+7 with Clarence (refused=false)
+  CONVO d+7 with Riaan (refused=false)
+  CONVO d+14 with Riaan (refused=false)
+  CONVO d+14 with Priya (refused=false)
+  BOND-CONVO d+14 with Sigrun (depth=0 v=16 refused=false)
+  NEWCOMER-PROBE d+24 with Adaeze (arrived d+24, trust=25 refused=false)
+  CONVO d+30 with Priya (refused=false)
+  CONVO d+30 with Riaan (refused=false)
+  CONVO d+45 with Riaan (refused=false)
+  CONVO d+45 with Sigrun (refused=false)
+  CONVO d+53 with Riaan (refused=false)
+  CONVO d+53 with Sigrun (refused=false)
+  CONVO d+64 with Riaan (refused=false)
+  CONVO d+64 with Tom (refused=false)
+
+FUNERAL: deathBeat=4 recover=1 vouch=1 (eligible=5) echo=4 organicBurial={"respects":false,"bury":false} halfRation=6
+
+MEAL-GATE: audited=70 violations=0 noMealDays=11 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=71 signals={"levelUp":true,"systemVoice":57,"offerLines":45,"codexPlantsDelta":28,"codexSkillsDelta":31,"codexAbilitiesDelta":9,"xpDelta":63,"any":true} pantry 81006->29685
+TRUST-DIALS: office 57->86 (+29, climb) | villageMean 70.4->89.1 (+18.7, climb) | ge60 5->7 | movers>=5: [{"id":"Tariq","from":30,"to":90,"delta":60},{"id":"Tom","from":58,"to":90,"delta":32},{"id":"Sigrun","from":68,"to":90,"delta":22},{"id":"Riaan","from":90,"to":96,"delta":6}]
+DEED-LEDGER: calls=25 summary={"teachPlant":{"calls":3,"ok":3,"deltaSum":0,"deltaN":3,"positive":0,"meanDelta":0},"giveFood":{"calls":19,"ok":19,"deltaSum":35,"deltaN":19,"positive":19,"meanDelta":1.84},"donateToPantry":{"calls":3,"ok":3,"deltaSum":0,"deltaN":0,"positive":0,"meanDelta":null}}
+
+IDENTITY TRIPS: raw=4 grief-excluded=0
+METRICS: m1=true m2a=true m2b=true m3=true(echoMentions=4 (convo=4, say=0)) m4=true m5=manual | endDay=111 alive=8 over=false
+anomalies: 0
+S-METRICS: s1=true s2=true s3=true s4=true s5=true dayAdv=71
+T-METRICS: t1=true(panels=d+0,d+8,d+14,d+30,d+71) t2=true(deedCalls=25) trustVerdict={"readable":true,"officeMantle":57,"officeLast":86,"officeDelta":29,"officeClass":"climb","villageMantle":70.4,"villageLast":89.1,"villageDelta":18.7,"villageClass":"climb","villageGe60Mantle":5,"villageGe60Last":7,"movers":[{"id":"Tariq","from":30,"to":90,"delta":60},{"id":"Tom","from":58,"to":90,"delta":32},{"id":"Sigrun","from":68,"to":90,"delta":22},{"id":"Riaan","from":90,"to":96,"delta":6}]}
+E6/CALLCHECK: e6={"callMoves":7,"withCensus":7,"chainHandoffs":3,"trustMoves":4} callCheck={"dailyMoveDays":7,"callMoveDays":7,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=true(echoV2b=6 (v2=6, excludedLoot=0))
+E7/R47: e7={"trustMoves":4,"soloOffice":2,"soloOfficeDeltas":[1,1],"soloBearerDeltaExact":[1,1],"singleMoverBearer":0,"singleMoverOther":0,"eventClass":{"event-only":0,"deed-only":0,"both":4,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":4,"v2":6,"v2Say":2,"v2Delta":2,"arcExcluded":3,"teleWeek2":5,"collision":[]} e2={"chainN":3,"known":3,"unknown":0} e3={"dailyDays":71,"moves":7}
