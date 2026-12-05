@@ -785,6 +785,13 @@ function answerPendingCounter(Game, ctx) {
 // (starvation 6 vs 3 on 16 seeds) is a pending Steve-call.
 function courtAnswerOn() { return process.env.COURT_ANSWER === '1'; }
 const COURT_ANSWERS = { lead: 'feast', conquest: 'mercy', belong: 'swear', covenant: 'pact', trade: 'sign' };
+// COURT_SHAPE=host (sim-courtshape-a 2026-12-05): shaped First Court
+// answer — host (speaker loaned 7d, trust +6, no kcal) instead of feast
+// (-5,000 kcal, trust +10). Courtconfirm feast answered 12/12, national
+// 0->12/16, but deaths +3.11/100d breached the +2.0 guardrail; this
+// env gate tests whether keeping the granary closed cuts that cost.
+// Unset/other = feast map byte-identical; only the lead shape moves.
+function courtShape() { return process.env.COURT_SHAPE === 'host' ? 'host' : null; }
 
 function answerPendingCourt(Game, ctx) {
   if (!courtAnswerOn()) return null;
@@ -792,7 +799,7 @@ function answerPendingCourt(Game, ctx) {
   try {
     const pn = (Game.state || {}).pendingNational;
     if (!pn || !Game.answerNationalChoice) return null;
-    const how = COURT_ANSWERS[pn.shape];
+    const how = (pn.shape === 'lead' && courtShape() === 'host') ? 'host' : COURT_ANSWERS[pn.shape];
     if (!how) { ctx.courtUnknownShape = (ctx.courtUnknownShape || 0) + 1; return 'unknown-shape'; }
     const r = Game.answerNationalChoice(how);
     ctx.courtAnswered = (ctx.courtAnswered || 0) + 1;
@@ -4427,7 +4434,7 @@ const competent = {
   },
 };
 
-module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine };
+module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine };
 
 
 // The public shared gearing routine, also used by prepared policy proofs.
