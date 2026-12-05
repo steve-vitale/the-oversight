@@ -6,7 +6,7 @@
 // evidence/2026-12-05/journey-landing-r319-prereg.md
 // Journey leg: LANDING R314 (2026-12-05) -- R309 driver verbatim
 // except header, default seeds (fresh band 1462-1471, see prereg),
-// OUTDIR landing-r319-after. WALK_ACCEPT retained, OFF. First full
+// OUTDIR landing-r314-after. WALK_ACCEPT retained, OFF. First full
 // landing band under stage-0 want-menu fix (r309) + closer
 // arbitration (r313) + talkReason variety (r311).
 // Pre-registered:
@@ -582,7 +582,7 @@ const WALK_ACCEPT = process.env.WALK_ACCEPT === '1'; // R297 probe: accept the w
 // (takenPromises + podRemember). Set FAVOR_ACCEPT=0 to get r14 behavior.
 const OUTDIR = process.env.OUTDIR ||
   path.join(process.env.HOME || '/home/hatch',
-    'workspace/goals/the-scattering-roguelite-survival-game/hidden_files/evidence/2026-12-05/landing-r314-after');
+    'workspace/goals/the-scattering-roguelite-survival-game/hidden_files/evidence/2026-12-05/landing-r319-after');
 try { fs.mkdirSync(OUTDIR, { recursive: true }); } catch (e) {}
 
 // ---- text-stream capture (loadGame silences Game.say; we keep the silence) ----
