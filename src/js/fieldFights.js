@@ -745,6 +745,24 @@
       var staySeverityOn = false;
       try { staySeverityOn = stayVoiceOn && !(typeof process !== 'undefined' && process.env &&
         process.env.STAYSEVERITY === '0'); } catch (e) { staySeverityOn = false; }
+      // STAYREPEAT (sim-stayrepeat-b): clause/tail rotation inside
+      // the severity narrow-stay voice. Default ON inside
+      // FLEESTAY=narrow + STAYVOICE-on + STAYSEVERITY-on only;
+      // STAYREPEAT=0 restores the exact stayseverity lines (same
+      // pools, same hash picks, no memory read or written). The
+      // stateless hash repeated clauses robotically ("It got me
+      // good" 4/9 corpus lines, tails x2 — stayseverity sense
+      // read); rotation is per-village least-used counts in
+      // state._stayRepeatVoice (corpse-take/grant shape-rotation
+      // precedent, defervoice least-spoken shape), hash tiebreak
+      // on the same offsets, so a slot's first pick is byte-
+      // identical to the hash pick and only would-be repeats
+      // deflect. Voice-only: no RNG drawn, pools/tier thresholds
+      // frozen, rotation chooses only within the described
+      // person's own tier pool.
+      var stayRepeatOn = false;
+      try { stayRepeatOn = staySeverityOn && !(typeof process !== 'undefined' && process.env &&
+        process.env.STAYREPEAT === '0'); } catch (e) { stayRepeatOn = false; }
       rec.fleeStay.on = !!fleeStayOn;
       rec.fleeStay.narrow = !!fleeStayNarrow;
       try { bravery = (((this.agencyOf(vid) || {}).xp || {})[vid] || {}).bravery || 0; } catch (e) {}
@@ -3379,6 +3397,13 @@
                     var _svLine = vName + ' looks at ' + mPhrase +
                       ', at the gear in their hands, and shakes their head. "No. We are winning this. We stay." (Stay decision)';
                     var _svShape = -1;
+                    // STAYREPEAT record (both legs, record-only):
+                    // pool indices actually spoken in the severity
+                    // composition; nulls outside it / when a slot
+                    // is not spoken. Before leg records its hash
+                    // indices with on:false.
+                    var _svRepeat = { on: false, speakerClause: null,
+                      namedClause: null, tail: null, shape: null };
                     if (stayVoiceOn) {
                       var _svName = _svNamed ? _svNamed.name : '';
                       var _svPools = {
@@ -3462,19 +3487,91 @@
                           'No. We stay.',
                           'We finish this here. We stay.',
                           'Not on the road home. We stay.'];
-                        var _svTail = _svTails[(_svHash >>> 7) % _svTails.length];
+                        // STAYREPEAT picks: least-used index per
+                        // slot (speaker clause by tier, named
+                        // clause by tier, tail, shape by kind),
+                        // hash-offset tiebreak identical to the
+                        // old pick when counts are fresh, last
+                        // pick excluded from the candidate set
+                        // (at a cycle boundary counts equalize
+                        // and least-used alone could re-pick the
+                        // clause just spoken). Counts within a
+                        // slot differ by at most 1, consecutive
+                        // picks in a slot never repeat, and max
+                        // share is ceil(N/pool)/N. With
+                        // STAYREPEAT=0 (or no state) every pick is
+                        // exactly the old hash pick.
+                        _svRepeat.on = !!stayRepeatOn;
+                        var _svMem = null;
+                        if (stayRepeatOn) {
+                          try {
+                            var _svSt = this.state || (this.state = {});
+                            _svMem = _svSt._stayRepeatVoice ||
+                              (_svSt._stayRepeatVoice = { counts: {}, last: {} });
+                            if (!_svMem.counts) _svMem.counts = {};
+                            if (!_svMem.last) _svMem.last = {};
+                          } catch (e) { _svMem = null; }
+                        }
+                        var _svPick = function (key, len, salt) {
+                          if (!_svMem) return salt % len;
+                          var counts = _svMem.counts[key];
+                          if (!Array.isArray(counts) || counts.length !== len) {
+                            counts = [];
+                            for (var _svi2 = 0; _svi2 < len; _svi2++) counts.push(0);
+                            _svMem.counts[key] = counts;
+                          }
+                          var min = Infinity, cand = [];
+                          for (var _svi3 = 0; _svi3 < len; _svi3++)
+                            if (counts[_svi3] < min) min = counts[_svi3];
+                          for (var _svi4 = 0; _svi4 < len; _svi4++)
+                            if (counts[_svi4] === min) cand.push(_svi4);
+                          if (cand.length > 1 && _svMem.last[key] != null) {
+                            var _svF = cand.filter(function (i) {
+                              return i !== _svMem.last[key]; });
+                            if (_svF.length) cand = _svF;
+                          }
+                          var idx = cand[salt % cand.length];
+                          counts[idx]++;
+                          _svMem.last[key] = idx;
+                          return idx;
+                        };
+                        _svShape = _svPick('shape:' + _svKind, 4, _svHash);
+                        _svRepeat.shape = _svShape;
                         var _svSpeakerPool = _svSpeakerClauses[_svSpeakerTier] ||
                           _svSpeakerClauses.heavy;
-                        var _svS = _svSpeakerTier
-                          ? _svSpeakerPool[(_svHash >>> 3) % _svSpeakerPool.length] : '';
-                        var _svC = _svNamedTier && _svNamedClauses[_svNamedTier]
-                          ? _svNamedClauses[_svNamedTier][(_svHash >>> 5) %
-                              _svNamedClauses[_svNamedTier].length] : '';
+                        var _svS = '';
+                        if (_svSpeakerTier) {
+                          _svRepeat.speakerClause = _svPick(
+                            'speaker:' + _svSpeakerTier,
+                            _svSpeakerPool.length, _svHash >>> 3);
+                          _svS = _svSpeakerPool[_svRepeat.speakerClause];
+                        }
+                        var _svC = '';
+                        if (_svNamedTier && _svNamedClauses[_svNamedTier]) {
+                          _svRepeat.namedClause = _svPick(
+                            'named:' + _svNamedTier,
+                            _svNamedClauses[_svNamedTier].length, _svHash >>> 5);
+                          _svC = _svNamedClauses[_svNamedTier][_svRepeat.namedClause];
+                        }
+                        // Tail counts only when actually spoken:
+                        // both always, companion shapes 0-1,
+                        // speaker shape 0 (other shapes carry
+                        // fixed endings).
+                        var _svTailSpoken = _svKind === 'both' ||
+                          (_svKind === 'companion' && _svShape <= 1) ||
+                          (_svKind === 'speaker' && _svShape === 0);
+                        var _svTail;
+                        if (_svTailSpoken) {
+                          _svRepeat.tail = _svPick('tail', _svTails.length,
+                            _svHash >>> 7);
+                          _svTail = _svTails[_svRepeat.tail];
+                        } else {
+                          _svTail = _svTails[(_svHash >>> 7) % _svTails.length];
+                        }
                         var _svLower = function (s) {
                           return s.replace(/^(It|I took)/, function (w) {
                             return w.toLowerCase(); });
                         };
-                        _svShape = _svHash % 4;
                         if (_svKind === 'both') {
                           _svSpoken = '"' + [
                             _svC + '. ' + _svS + '. ' + _svTail,
@@ -3506,6 +3603,7 @@
                       namedId: _svNamed ? _svNamed.id : null,
                       namedName: _svNamed ? _svNamed.name : null,
                       severity: { speaker: _svSpeakerTier, named: _svNamedTier },
+                      repeat: _svRepeat,
                       members: _svMembers, line: _svLine };
                     rec.log.push(_svLine);
                   }
