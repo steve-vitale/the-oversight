@@ -1,0 +1,1150 @@
+{
+ "stage": "pilot",
+ "verdict": "PILOT-GO",
+ "seeds": [
+  124201,
+  124202,
+  124203,
+  124204,
+  124205,
+  124206,
+  124207,
+  124208
+ ],
+ "validityErrors": [],
+ "insufficient": {
+  "voicedAfter": 5,
+  "woundOpportunities": 5,
+  "hit": false
+ },
+ "bars": {
+  "MECH": {
+   "rule": "wound-aware lines >= 3 on >=2 seeds; every wound-stay wound-aware; 0 false claims; 0 clean-winning on wound; before wound-aware 0",
+   "woundAwareAfter": 5,
+   "woundAwareSeeds": [
+    124201,
+    124202,
+    124205,
+    124206
+   ],
+   "woundOpportunities": 5,
+   "voicedAfter": 5,
+   "missedWound": 0,
+   "falseWoundClaims": 0,
+   "cleanWinningOnWound": 0,
+   "namedUnwounded": 0,
+   "kindMismatch": 0,
+   "missingVoiceRecord": 0,
+   "beforeOldLines": 5,
+   "beforeVoiced": 5,
+   "pass": true
+  },
+  "IDENTITY": {
+   "rule": "legs byte-identical except stay voice; sayDiff = wound-aware + rotated-clean",
+   "seedsCompared": 8,
+   "identicalSeeds": 8,
+   "diffSeeds": [],
+   "sayDiff": 5,
+   "stayLinesBefore": 5,
+   "stayLinesAfter": 5,
+   "firstDiffPaths": [],
+   "expectedSayDiff": 5,
+   "pass": true
+  },
+  "GATE": {
+   "rule": "out-of-scope fires 0 both legs; narrowChecks >= fires <= eligibleChecks both legs",
+   "beforeScopes": {
+    "all": {
+     "rows": 1612,
+     "checks": 72,
+     "shapeChecks": 62,
+     "hopelessShapeChecks": 43,
+     "eligibleChecks": 22,
+     "narrowChecks": 16,
+     "eligibleRows": 6,
+     "fires": 16,
+     "fireRows": 5,
+     "voiced": 5
+    },
+    "expW4": {
+     "rows": 61,
+     "checks": 72,
+     "shapeChecks": 62,
+     "hopelessShapeChecks": 43,
+     "eligibleChecks": 22,
+     "narrowChecks": 16,
+     "eligibleRows": 6,
+     "fires": 16,
+     "fireRows": 5,
+     "voiced": 5
+    },
+    "waveLt4": {
+     "rows": 1510,
+     "checks": 0,
+     "shapeChecks": 0,
+     "hopelessShapeChecks": 0,
+     "eligibleChecks": 0,
+     "narrowChecks": 0,
+     "eligibleRows": 0,
+     "fires": 0,
+     "fireRows": 0,
+     "voiced": 0
+    },
+    "nonExpW4": {
+     "rows": 41,
+     "checks": 0,
+     "shapeChecks": 0,
+     "hopelessShapeChecks": 0,
+     "eligibleChecks": 0,
+     "narrowChecks": 0,
+     "eligibleRows": 0,
+     "fires": 0,
+     "fireRows": 0,
+     "voiced": 0
+    }
+   },
+   "afterScopes": {
+    "all": {
+     "rows": 1612,
+     "checks": 72,
+     "shapeChecks": 62,
+     "hopelessShapeChecks": 43,
+     "eligibleChecks": 22,
+     "narrowChecks": 16,
+     "eligibleRows": 6,
+     "fires": 16,
+     "fireRows": 5,
+     "voiced": 5
+    },
+    "expW4": {
+     "rows": 61,
+     "checks": 72,
+     "shapeChecks": 62,
+     "hopelessShapeChecks": 43,
+     "eligibleChecks": 22,
+     "narrowChecks": 16,
+     "eligibleRows": 6,
+     "fires": 16,
+     "fireRows": 5,
+     "voiced": 5
+    },
+    "waveLt4": {
+     "rows": 1510,
+     "checks": 0,
+     "shapeChecks": 0,
+     "hopelessShapeChecks": 0,
+     "eligibleChecks": 0,
+     "narrowChecks": 0,
+     "eligibleRows": 0,
+     "fires": 0,
+     "fireRows": 0,
+     "voiced": 0
+    },
+    "nonExpW4": {
+     "rows": 41,
+     "checks": 0,
+     "shapeChecks": 0,
+     "hopelessShapeChecks": 0,
+     "eligibleChecks": 0,
+     "narrowChecks": 0,
+     "eligibleRows": 0,
+     "fires": 0,
+     "fireRows": 0,
+     "voiced": 0
+    }
+   },
+   "pass": true
+  }
+ },
+ "wallBefore": {
+  "national": 0,
+  "table": null,
+  "wins": 7,
+  "n": 8,
+  "wave4": 8,
+  "wave5": 3,
+  "medianSurvivalDays": 90,
+  "villagesLost": 1,
+  "maxStanding": 500,
+  "kills": 8,
+  "leadDeaths": 2,
+  "vpDeathsPer100d": 9.97,
+  "allyDowns": 5,
+  "conversion": {
+   "eligibleRows": 6,
+   "vKill": 3,
+   "vFlee": 3,
+   "vDie": 0,
+   "other": 0,
+   "killSeeds": [
+    124201,
+    124202,
+    124205
+   ],
+   "share": 0.5
+  }
+ },
+ "wallAfter": {
+  "national": 0,
+  "table": null,
+  "wins": 7,
+  "n": 8,
+  "wave4": 8,
+  "wave5": 3,
+  "medianSurvivalDays": 90,
+  "villagesLost": 1,
+  "maxStanding": 500,
+  "kills": 8,
+  "leadDeaths": 2,
+  "vpDeathsPer100d": 9.97,
+  "allyDowns": 5,
+  "conversion": {
+   "eligibleRows": 6,
+   "vKill": 3,
+   "vFlee": 3,
+   "vDie": 0,
+   "other": 0,
+   "killSeeds": [
+    124201,
+    124202,
+    124205
+   ],
+   "share": 0.5
+  }
+ },
+ "voiceBefore": {
+  "voiced": 5,
+  "fires": 16,
+  "woundOpportunities": 5,
+  "woundAware": 0,
+  "woundAwareSeeds": [],
+  "cleanLines": 0,
+  "rotatedClean": 0,
+  "oldLines": 5,
+  "falseWoundClaims": 0,
+  "cleanWinningOnWound": 0,
+  "missedWound": 0,
+  "kindMismatch": 0,
+  "namedUnwounded": 0,
+  "missingVoiceRecord": 0,
+  "lines": [
+   {
+    "seed": 124201,
+    "day": 70,
+    "mid": "algorithm",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "old",
+    "woundKind": "both",
+    "speaker": "Elena",
+    "named": "Mara",
+    "members": [
+     {
+      "name": "Elena",
+      "role": "speaker",
+      "hp": 45,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Mara",
+      "role": "companion",
+      "hp": 46,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Morgan",
+      "role": "companion",
+      "hp": 95,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Elena looks at The Algorithm, at the gear in their hands, and shakes their head. \"No. We are winning this. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124202,
+    "day": 46,
+    "mid": "audit",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "old",
+    "woundKind": "both",
+    "speaker": "Nora",
+    "named": "Helga",
+    "members": [
+     {
+      "name": "Nora",
+      "role": "speaker",
+      "hp": 96,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Owen",
+      "role": "companion",
+      "hp": 60,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Helga",
+      "role": "companion",
+      "hp": 49,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Nora looks at The Audit, at the gear in their hands, and shakes their head. \"No. We are winning this. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124202,
+    "day": 88,
+    "mid": "timeslot",
+    "wave": 5,
+    "origin": "expedition",
+    "outcome": "vFlee",
+    "kind": "old",
+    "woundKind": "down",
+    "speaker": "Nora",
+    "named": "Owen",
+    "members": [
+     {
+      "name": "Nora",
+      "role": "speaker",
+      "hp": 46,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Owen",
+      "role": "companion",
+      "hp": -10,
+      "max": 100,
+      "wounded": true,
+      "down": true
+     },
+     {
+      "name": "Aroha",
+      "role": "companion",
+      "hp": 17,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Nora looks at The Timeslot, at the gear in their hands, and shakes their head. \"No. We are winning this. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124205,
+    "day": 37,
+    "mid": "eulogy",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "old",
+    "woundKind": "both",
+    "speaker": "Catalina",
+    "named": "Gilberto",
+    "members": [
+     {
+      "name": "Catalina",
+      "role": "speaker",
+      "hp": 46,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Gilberto",
+      "role": "companion",
+      "hp": 23,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Ingrid",
+      "role": "companion",
+      "hp": 61,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Catalina looks at The Eulogy, at the gear in their hands, and shakes their head. \"No. We are winning this. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124206,
+    "day": 74,
+    "mid": "audit",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vFlee",
+    "kind": "old",
+    "woundKind": "both",
+    "speaker": "Vasyl",
+    "named": "Elena",
+    "members": [
+     {
+      "name": "Vasyl",
+      "role": "speaker",
+      "hp": 73,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Elena",
+      "role": "companion",
+      "hp": 74,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Sanne",
+      "role": "companion",
+      "hp": 81,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Vasyl looks at The Audit, at the gear in their hands, and shakes their head. \"No. We are winning this. We stay.\" (Stay decision)"
+   }
+  ],
+  "perSeed": {
+   "124201": {
+    "voiced": 1,
+    "woundOpportunities": 1,
+    "woundAware": 0
+   },
+   "124202": {
+    "voiced": 2,
+    "woundOpportunities": 2,
+    "woundAware": 0
+   },
+   "124203": {
+    "voiced": 0,
+    "woundOpportunities": 0,
+    "woundAware": 0
+   },
+   "124204": {
+    "voiced": 0,
+    "woundOpportunities": 0,
+    "woundAware": 0
+   },
+   "124205": {
+    "voiced": 1,
+    "woundOpportunities": 1,
+    "woundAware": 0
+   },
+   "124206": {
+    "voiced": 1,
+    "woundOpportunities": 1,
+    "woundAware": 0
+   },
+   "124207": {
+    "voiced": 0,
+    "woundOpportunities": 0,
+    "woundAware": 0
+   },
+   "124208": {
+    "voiced": 0,
+    "woundOpportunities": 0,
+    "woundAware": 0
+   }
+  }
+ },
+ "voiceAfter": {
+  "voiced": 5,
+  "fires": 16,
+  "woundOpportunities": 5,
+  "woundAware": 5,
+  "woundAwareSeeds": [
+   124201,
+   124202,
+   124205,
+   124206
+  ],
+  "cleanLines": 0,
+  "rotatedClean": 0,
+  "oldLines": 0,
+  "falseWoundClaims": 0,
+  "cleanWinningOnWound": 0,
+  "missedWound": 0,
+  "kindMismatch": 0,
+  "namedUnwounded": 0,
+  "missingVoiceRecord": 0,
+  "lines": [
+   {
+    "seed": 124201,
+    "day": 70,
+    "mid": "algorithm",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Elena",
+    "named": "Mara",
+    "members": [
+     {
+      "name": "Elena",
+      "role": "speaker",
+      "hp": 45,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Mara",
+      "role": "companion",
+      "hp": 46,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Morgan",
+      "role": "companion",
+      "hp": 95,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Elena looks at The Algorithm, then at Mara, and shakes their head. \"We are both hurt, Mara. Running hurt is how it picks us off. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124202,
+    "day": 46,
+    "mid": "audit",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Nora",
+    "named": "Helga",
+    "members": [
+     {
+      "name": "Nora",
+      "role": "speaker",
+      "hp": 96,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Owen",
+      "role": "companion",
+      "hp": 60,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Helga",
+      "role": "companion",
+      "hp": 49,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Nora looks at The Audit, then at Helga, and shakes their head. \"Helga is bleeding, I am bleeding, and we are still here. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124202,
+    "day": 88,
+    "mid": "timeslot",
+    "wave": 5,
+    "origin": "expedition",
+    "outcome": "vFlee",
+    "kind": "down",
+    "woundKind": "down",
+    "speaker": "Nora",
+    "named": "Owen",
+    "members": [
+     {
+      "name": "Nora",
+      "role": "speaker",
+      "hp": 46,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Owen",
+      "role": "companion",
+      "hp": -10,
+      "max": 100,
+      "wounded": true,
+      "down": true
+     },
+     {
+      "name": "Aroha",
+      "role": "companion",
+      "hp": 17,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Nora looks at The Timeslot, then at Owen, and shakes their head. \"No. Not with Owen on the ground. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124205,
+    "day": 37,
+    "mid": "eulogy",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Catalina",
+    "named": "Gilberto",
+    "members": [
+     {
+      "name": "Catalina",
+      "role": "speaker",
+      "hp": 46,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Gilberto",
+      "role": "companion",
+      "hp": 23,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Ingrid",
+      "role": "companion",
+      "hp": 61,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Catalina looks at The Eulogy, then at Gilberto, and shakes their head. \"I know, Gilberto. I am hurt too. Hold on — we stay and finish this.\" (Stay decision)"
+   },
+   {
+    "seed": 124206,
+    "day": 74,
+    "mid": "audit",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vFlee",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Vasyl",
+    "named": "Elena",
+    "members": [
+     {
+      "name": "Vasyl",
+      "role": "speaker",
+      "hp": 73,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Elena",
+      "role": "companion",
+      "hp": 74,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Sanne",
+      "role": "companion",
+      "hp": 81,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Vasyl looks at The Audit, then at Elena, and shakes their head. \"I know, Elena. I am hurt too. Hold on — we stay and finish this.\" (Stay decision)"
+   }
+  ],
+  "perSeed": {
+   "124201": {
+    "voiced": 1,
+    "woundOpportunities": 1,
+    "woundAware": 1
+   },
+   "124202": {
+    "voiced": 2,
+    "woundOpportunities": 2,
+    "woundAware": 2
+   },
+   "124203": {
+    "voiced": 0,
+    "woundOpportunities": 0,
+    "woundAware": 0
+   },
+   "124204": {
+    "voiced": 0,
+    "woundOpportunities": 0,
+    "woundAware": 0
+   },
+   "124205": {
+    "voiced": 1,
+    "woundOpportunities": 1,
+    "woundAware": 1
+   },
+   "124206": {
+    "voiced": 1,
+    "woundOpportunities": 1,
+    "woundAware": 1
+   },
+   "124207": {
+    "voiced": 0,
+    "woundOpportunities": 0,
+    "woundAware": 0
+   },
+   "124208": {
+    "voiced": 0,
+    "woundOpportunities": 0,
+    "woundAware": 0
+   }
+  }
+ },
+ "perSeedBefore": [
+  {
+   "seed": 124201,
+   "days": 90,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 199,
+   "maxWave": 4,
+   "won": true,
+   "villageLost": false,
+   "fought": 3,
+   "kills": 3,
+   "leadDeaths": 0,
+   "anyTierRows": 3,
+   "vpDeaths": 10,
+   "stayFiresExpW4": 4,
+   "eligibleRowsExpW4": 1,
+   "winnableFixed": 0,
+   "conversion": {
+    "eligibleRows": 1,
+    "vKill": 1,
+    "vFlee": 0,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 0
+  },
+  {
+   "seed": 124202,
+   "days": 101,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 375,
+   "maxWave": 5,
+   "won": true,
+   "villageLost": false,
+   "fought": 3,
+   "kills": 1,
+   "leadDeaths": 0,
+   "anyTierRows": 3,
+   "vpDeaths": 2,
+   "stayFiresExpW4": 10,
+   "eligibleRowsExpW4": 2,
+   "winnableFixed": 1,
+   "conversion": {
+    "eligibleRows": 2,
+    "vKill": 1,
+    "vFlee": 1,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 3
+  },
+  {
+   "seed": 124203,
+   "days": 91,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 265,
+   "maxWave": 5,
+   "won": true,
+   "villageLost": false,
+   "fought": 0,
+   "kills": 0,
+   "leadDeaths": 0,
+   "anyTierRows": 0,
+   "vpDeaths": 7,
+   "stayFiresExpW4": 0,
+   "eligibleRowsExpW4": 0,
+   "winnableFixed": 0,
+   "conversion": {
+    "eligibleRows": 0,
+    "vKill": 0,
+    "vFlee": 0,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 0
+  },
+  {
+   "seed": 124204,
+   "days": 90,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 199,
+   "maxWave": 4,
+   "won": true,
+   "villageLost": false,
+   "fought": 2,
+   "kills": 0,
+   "leadDeaths": 1,
+   "anyTierRows": 1,
+   "vpDeaths": 3,
+   "stayFiresExpW4": 0,
+   "eligibleRowsExpW4": 0,
+   "winnableFixed": 0,
+   "conversion": {
+    "eligibleRows": 0,
+    "vKill": 0,
+    "vFlee": 0,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 1
+  },
+  {
+   "seed": 124205,
+   "days": 90,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 199,
+   "maxWave": 4,
+   "won": true,
+   "villageLost": false,
+   "fought": 5,
+   "kills": 3,
+   "leadDeaths": 1,
+   "anyTierRows": 4,
+   "vpDeaths": 12,
+   "stayFiresExpW4": 1,
+   "eligibleRowsExpW4": 1,
+   "winnableFixed": 0,
+   "conversion": {
+    "eligibleRows": 1,
+    "vKill": 1,
+    "vFlee": 0,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 0
+  },
+  {
+   "seed": 124206,
+   "days": 90,
+   "endReason": "village-lost",
+   "scaleRank": "regional",
+   "standing": 150,
+   "maxWave": 4,
+   "won": false,
+   "villageLost": true,
+   "fought": 1,
+   "kills": 0,
+   "leadDeaths": 0,
+   "anyTierRows": 1,
+   "vpDeaths": 16,
+   "stayFiresExpW4": 1,
+   "eligibleRowsExpW4": 1,
+   "winnableFixed": 1,
+   "conversion": {
+    "eligibleRows": 1,
+    "vKill": 0,
+    "vFlee": 1,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 0
+  },
+  {
+   "seed": 124207,
+   "days": 89,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 500,
+   "maxWave": 5,
+   "won": true,
+   "villageLost": false,
+   "fought": 5,
+   "kills": 1,
+   "leadDeaths": 0,
+   "anyTierRows": 5,
+   "vpDeaths": 10,
+   "stayFiresExpW4": 0,
+   "eligibleRowsExpW4": 1,
+   "winnableFixed": 0,
+   "conversion": {
+    "eligibleRows": 1,
+    "vKill": 0,
+    "vFlee": 1,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 1
+  },
+  {
+   "seed": 124208,
+   "days": 91,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 199,
+   "maxWave": 4,
+   "won": true,
+   "villageLost": false,
+   "fought": 2,
+   "kills": 0,
+   "leadDeaths": 0,
+   "anyTierRows": 2,
+   "vpDeaths": 13,
+   "stayFiresExpW4": 0,
+   "eligibleRowsExpW4": 0,
+   "winnableFixed": 0,
+   "conversion": {
+    "eligibleRows": 0,
+    "vKill": 0,
+    "vFlee": 0,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 0
+  }
+ ],
+ "perSeedAfter": [
+  {
+   "seed": 124201,
+   "days": 90,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 199,
+   "maxWave": 4,
+   "won": true,
+   "villageLost": false,
+   "fought": 3,
+   "kills": 3,
+   "leadDeaths": 0,
+   "anyTierRows": 3,
+   "vpDeaths": 10,
+   "stayFiresExpW4": 4,
+   "eligibleRowsExpW4": 1,
+   "winnableFixed": 0,
+   "conversion": {
+    "eligibleRows": 1,
+    "vKill": 1,
+    "vFlee": 0,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 0
+  },
+  {
+   "seed": 124202,
+   "days": 101,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 375,
+   "maxWave": 5,
+   "won": true,
+   "villageLost": false,
+   "fought": 3,
+   "kills": 1,
+   "leadDeaths": 0,
+   "anyTierRows": 3,
+   "vpDeaths": 2,
+   "stayFiresExpW4": 10,
+   "eligibleRowsExpW4": 2,
+   "winnableFixed": 1,
+   "conversion": {
+    "eligibleRows": 2,
+    "vKill": 1,
+    "vFlee": 1,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 3
+  },
+  {
+   "seed": 124203,
+   "days": 91,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 265,
+   "maxWave": 5,
+   "won": true,
+   "villageLost": false,
+   "fought": 0,
+   "kills": 0,
+   "leadDeaths": 0,
+   "anyTierRows": 0,
+   "vpDeaths": 7,
+   "stayFiresExpW4": 0,
+   "eligibleRowsExpW4": 0,
+   "winnableFixed": 0,
+   "conversion": {
+    "eligibleRows": 0,
+    "vKill": 0,
+    "vFlee": 0,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 0
+  },
+  {
+   "seed": 124204,
+   "days": 90,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 199,
+   "maxWave": 4,
+   "won": true,
+   "villageLost": false,
+   "fought": 2,
+   "kills": 0,
+   "leadDeaths": 1,
+   "anyTierRows": 1,
+   "vpDeaths": 3,
+   "stayFiresExpW4": 0,
+   "eligibleRowsExpW4": 0,
+   "winnableFixed": 0,
+   "conversion": {
+    "eligibleRows": 0,
+    "vKill": 0,
+    "vFlee": 0,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 1
+  },
+  {
+   "seed": 124205,
+   "days": 90,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 199,
+   "maxWave": 4,
+   "won": true,
+   "villageLost": false,
+   "fought": 5,
+   "kills": 3,
+   "leadDeaths": 1,
+   "anyTierRows": 4,
+   "vpDeaths": 12,
+   "stayFiresExpW4": 1,
+   "eligibleRowsExpW4": 1,
+   "winnableFixed": 0,
+   "conversion": {
+    "eligibleRows": 1,
+    "vKill": 1,
+    "vFlee": 0,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 0
+  },
+  {
+   "seed": 124206,
+   "days": 90,
+   "endReason": "village-lost",
+   "scaleRank": "regional",
+   "standing": 150,
+   "maxWave": 4,
+   "won": false,
+   "villageLost": true,
+   "fought": 1,
+   "kills": 0,
+   "leadDeaths": 0,
+   "anyTierRows": 1,
+   "vpDeaths": 16,
+   "stayFiresExpW4": 1,
+   "eligibleRowsExpW4": 1,
+   "winnableFixed": 1,
+   "conversion": {
+    "eligibleRows": 1,
+    "vKill": 0,
+    "vFlee": 1,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 0
+  },
+  {
+   "seed": 124207,
+   "days": 89,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 500,
+   "maxWave": 5,
+   "won": true,
+   "villageLost": false,
+   "fought": 5,
+   "kills": 1,
+   "leadDeaths": 0,
+   "anyTierRows": 5,
+   "vpDeaths": 10,
+   "stayFiresExpW4": 0,
+   "eligibleRowsExpW4": 1,
+   "winnableFixed": 0,
+   "conversion": {
+    "eligibleRows": 1,
+    "vKill": 0,
+    "vFlee": 1,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 1
+  },
+  {
+   "seed": 124208,
+   "days": 91,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 199,
+   "maxWave": 4,
+   "won": true,
+   "villageLost": false,
+   "fought": 2,
+   "kills": 0,
+   "leadDeaths": 0,
+   "anyTierRows": 2,
+   "vpDeaths": 13,
+   "stayFiresExpW4": 0,
+   "eligibleRowsExpW4": 0,
+   "winnableFixed": 0,
+   "conversion": {
+    "eligibleRows": 0,
+    "vKill": 0,
+    "vFlee": 0,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 0
+  }
+ ]
+}
