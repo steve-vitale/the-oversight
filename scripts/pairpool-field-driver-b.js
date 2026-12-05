@@ -2173,7 +2173,7 @@ if (require.main === module) (async function () {
   let lostSeeds = [];
   for (const seed of SEEDS) {
     const out = await oneRun(seed);
-    const file = path.join(outDir, 'standing199-b-s' + seed + '-field.json');
+    const file = path.join(outDir, 'pairpool-b-s' + seed + '-field.json');
     const saved = writeRobust(file, JSON.stringify(out, null, 2) + '\n');
     if (!saved) {
       lostSeeds.push(seed);
