@@ -196,10 +196,19 @@ systemDay,villagerDeaths,monsterKills,folTelemetry.fires,
 starvAutopsies`: **quiet (10 files, 5 metrics)**. Baseline NOT rolled.
 
 ## Gate
-[PENDING — check.js --quick detached 06:20Z, log
-`hidden_files/evidence/2026-12-04/journey-landing-r309-gate.log`]
-Targeted proofs green standalone: r309 stage0-want-menu PASS,
-r305/r301 winddown PASS, sweep above all green.
+`node scripts/check.js --quick --cacheDirectory=/tmp/jest-cache-playtest-r309`
+(worktree, with fix): **331 passed, 13 failed in 1822s** (GATE_EXIT 1,
+load ~12). Log: `hidden_files/evidence/2026-12-04/
+journey-landing-r309-gate.log`. The 13 = 6 load-class 120s timeouts
+(living-garden, occupation-panels, one-person-army, time-save,
+synergy-stall, capable-bot) + r305 standing exit-1s
+(measurement-proof-update, measurement-workflow,
+measurement-cache-flags, phone-frame-proof, repay-broken-live-need)
++ trust-observer-neutrality + deathcleanup-instrument (diff scope
+is convoMenuPage rank only — not attributable to r309).
+**No conversation/winddown test failed.** Targeted proofs green
+standalone: r309 stage0-want-menu PASS, r305/r301 winddown PASS,
+sweep above all green.
 
 ## Closeout record (filled as the closeout proceeds)
 - Run note: evidence/2026-12-04/journey-landing-r309.md.
