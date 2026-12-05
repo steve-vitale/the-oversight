@@ -998,39 +998,63 @@
         c.transcript.push({ who: 'you', text: '"I\'ll stay a while."' });
         try { this.resolveConsequence(vid, { trust: 1, mood: 1, temper: 'kind', name: 'dlg:stay' }); } catch (e) {}
         const stays = (c._stayCount = (c._stayCount || 0) + 1);
+        // COMFORT POOLS (journey scale r4 2026-10-14): deepen was 2
+        // lines (identical grief scripts), generic was 3 (Ruby d85 /
+        // Wolfgang d105 / Kai d105 recited the identical sequence).
+        // Five deepen + seven generic variants now, originals first.
+        const stayDeepenPool = [
+          '"...I keep thinking about them. About — everyone. Sorry. It just comes out, sitting here."',
+          '"You know what\'s worst? The quiet parts. When the fire\'s the only one talking."',
+          '"I keep count of who\'s at the fire. I don\'t mean to — I just notice the gaps."',
+          '"Some nights I\'m fine. Tonight I\'m not. That\'s the whole story."',
+          '"Don\'t tell the others —" a glance sideways. "I don\'t know if I\'m doing any of this right."',
+        ];
+        const stayGenericPool = [
+          '"Nice. Sit. The fire\'s warm."',
+          '"Good. Company\'s company."',
+          'They shift over, making room. "Stay as long as you like."',
+          'They lean back on their hands. "Wind\'s up tonight. Good night to not be walking."',
+          'They pat the ground beside them. "Here. It\'s dry."',
+          '"Careful — that log\'s hotter than it looks." They shift it with a boot, making space.',
+          '"Mm." They don\'t look up from the fire, but they nod you down. "Sit."',
+        ];
+        // STAY-DRY PRE-CHECK (journey-social r314 Arm B): both stay
+        // branches picked via convoPickCycle with no convoWouldBlock
+        // pre-check and no sayLine fallback — a stay line another
+        // villager said recently is run-ledger-blocked and sayLine
+        // dry-replaced it ("...Sorry, lost my train of thought."
+        // answering "I'll stay a while.", Rosa 45879 r314 pilot; the
+        // suspect r297's metric review named). Mirror heed (r283
+        // generic / r297 deepen): serve the first unblocked candidate;
+        // if the whole pool is blocked, fall back to the other stay
+        // pool (company lines either way); last resort pool[0] with
+        // the self-repeat fallback.
+        const pickStay = (key, pool, fbKey, fbPool) => {
+          for (const [k, pl] of [[key, pool], [fbKey, fbPool]]) {
+            for (let i = 0; i < pl.length; i++) {
+              let cand = null;
+              try { cand = this.convoPickCycle(vid, k, pl); } catch (e) { cand = null; }
+              if (!cand) break;
+              try { if (typeof this.convoWouldBlock === 'function' && this.convoWouldBlock(vid, cand)) continue; } catch (e) {}
+              return cand;
+            }
+          }
+          // Both pools run-blocked: the self-repeat deflection pool is
+          // never ledgered, so it cannot dry — serve it directly
+          // (sayLine's fallback only covers same-sitting repeats;
+          // run-blocks dry-replace despite a fallback, r297).
+          try { return this.convoSelfRepeatLine(vid) || pool[0]; } catch (e) { return pool[0]; }
+        };
         let line;
         if (stays >= 4) {
-          // COMFORT POOLS (journey scale r4 2026-10-14): was 2 lines —
-          // the fourth stay deepened into one of two identical grief
-          // scripts. Five variants now, each naming the weight out loud
-          // without fabricating shared history.
-          const raw = this.convoPickCycle(vid, 'dlg:stay:deepen', [
-            '"...I keep thinking about them. About — everyone. Sorry. It just comes out, sitting here."',
-            '"You know what\'s worst? The quiet parts. When the fire\'s the only one talking."',
-            '"I keep count of who\'s at the fire. I don\'t mean to — I just notice the gaps."',
-            '"Some nights I\'m fine. Tonight I\'m not. That\'s the whole story."',
-            '"Don\'t tell the others —" a glance sideways. "I don\'t know if I\'m doing any of this right."',
-          ]) || '"...I keep thinking about them. About — everyone."';
-          line = raw;
-          this.sayLine(vid, line, { tag: 'comfort' });
+          line = pickStay('dlg:stay:deepen', stayDeepenPool, 'dlg:stay:lines', stayGenericPool);
+          this.sayLine(vid, line, { tag: 'comfort', fallback: () => this.convoSelfRepeatLine(vid) });
           // seek_comfort resolves as 'comforted' — the want's own closeLine
           // ("Thanks for... you know. Just listening.") carries the goodbye.
           this.convoWantEngage(vid, 'commit');
         } else {
-          // COMFORT POOLS (journey scale r4 2026-10-14): was 3 lines —
-          // Ruby d85 ≡ Wolfgang d105 ≡ Kai d105 recited the identical
-          // stay sequence verbatim. Seven variants now, gritty-warm,
-          // no filler. Originals stay first (tone kept).
-          line = this.convoPickCycle(vid, 'dlg:stay:lines', [
-            '"Nice. Sit. The fire\'s warm."',
-            '"Good. Company\'s company."',
-            'They shift over, making room. "Stay as long as you like."',
-            'They lean back on their hands. "Wind\'s up tonight. Good night to not be walking."',
-            'They pat the ground beside them. "Here. It\'s dry."',
-            '"Careful — that log\'s hotter than it looks." They shift it with a boot, making space.',
-            '"Mm." They don\'t look up from the fire, but they nod you down. "Sit."',
-          ]) || '"Nice. Sit. The fire\'s warm."';
-          this.sayLine(vid, line, { tag: 'small' });
+          line = pickStay('dlg:stay:lines', stayGenericPool, 'dlg:stay:deepen', stayDeepenPool);
+          this.sayLine(vid, line, { tag: 'small', fallback: () => this.convoSelfRepeatLine(vid) });
           this.convoWantEngage(vid, 'engage');
         }
         return { line, choices: this.convoChoices(vid), ended: false, transcript: c.transcript.slice() };

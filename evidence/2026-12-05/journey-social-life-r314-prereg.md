@@ -116,3 +116,36 @@ convo-dialogue.js is the design record, preserved.
   safe-commit in worktree, ff-merge, release, rotation 5→6, lock
   deleted same-call verified. Telemetry vs r297 ad-hoc baseline,
   not rolled without adjudication.
+
+## Amendment (pilot panel judged, before Arm B/C build — 2026-12-05)
+
+Pilot panel (45877–45880, fixed Arm A code) judged against frozen bars:
+DOOR-DILUTION 0 sittings / 105 serves GO; M12-native max 1, 0
+sittings2plus, exits 211 GO; F5W 1 GO; OUTING 55 GO. Three NO-GOs:
+TRAIL max recurrence 5 (> 4), M4 conversational 18 (> 12), F6 dry 1
+(> 0). Attribution, verified in corpus + code:
+
+- **F6 dry = dlg:stay** (Rosa, 45879): both stay branches pick via
+  convoPickCycle with no convoWouldBlock pre-check and no sayLine
+  fallback — the exact suspect r297's metric review named. Arm B:
+  mirror the heed pre-check (r283/r297) on both stay pools, cross-pool
+  fallback, self-repeat fallback. Proof red→green (poison pool lines
+  through other sittings, heed-dry shape).
+- **TRAIL max 5 = cross-favor restart** (45877: Ingrid/Carlos/Wren/
+  Andre favors each restart the fallback pool at index 0; per-favor
+  persistence cannot move it, per-villager carry cannot either —
+  different speakers). Arm C: scholar-level carry — used-set per
+  temperament pool on village state, seeded into and written back
+  from each favor, so the pool the PLAYER hears walks continuously
+  across favors. Proof: two favors / two villagers, second favor's
+  first talk is not pool[0] again; first-8 distinct across favors.
+- **M4 conversational 18 = classifier gap, NOT re-scored.** 15/18 on
+  45877, dominant shape "We were talking about that debt — that's
+  settled now." vs its circles-exit twin — recap/interface grammar
+  like the already-instructional /that's still where we are/ family,
+  missing from M4_INSTR_PATTERNS. Per §14 the NO-GO stands under the
+  frozen classifier; pattern addition proposed in metric review for
+  the next run (with M4-split proof cases), not applied here.
+
+Confirmation panel: same seeds 45877–45880 re-run after Arm B/C
+proofs green, judged on the same frozen bars. Both panels reported.

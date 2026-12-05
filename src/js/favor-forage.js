@@ -114,11 +114,23 @@
     `"The trail bends here. Stay on it — the green is thickest where the path runs."`,
     `"${first} wipes their hands on their coat. 'Good ground. We are making a day of it.'"`,
   ];
-  const prior=Array.isArray(f&&f.trailTalkUsed)?f.trailTalkUsed:r.talkUsed;
-  const used=Array.isArray(prior)?prior.filter(i=>Number.isInteger(i)&&i>=0&&i<pool.length):[];
+  // TRAIL CARRY (journey-social r314 Arm C): per-favor persistence
+  // (r297) still restarted the pool at index 0 for every NEW favor —
+  // Ingrid, Carlos, Wren, Andre on seed 45877 each served pool[0]
+  // first, 5x in one seed. The speakers differ; what repeats is what
+  // the player hears. The used-set now also lives per temperament
+  // pool on village state (the scholar's memory of trail talk),
+  // seeded into and written back from each favor/run, so the pool
+  // walks continuously across favors and resets only on exhaustion.
+  const poolKey=pools[temp]?temp:'fallback';
+  const village=(g.state&&g.state.village)||null;
+  const carry=(village&&village.trailTalkUsedByPool&&Array.isArray(village.trailTalkUsedByPool[poolKey]))?village.trailTalkUsedByPool[poolKey]:[];
+  const prior=[...(Array.isArray(f&&f.trailTalkUsed)?f.trailTalkUsed:[]),...(Array.isArray(r.talkUsed)?r.talkUsed:[]),...carry];
+  const used=[...new Set(prior.filter(i=>Number.isInteger(i)&&i>=0&&i<pool.length))];
+  const writeBack=(set)=>{r.talkUsed=set;if(f)f.trailTalkUsed=set;if(village){village.trailTalkUsedByPool=village.trailTalkUsedByPool||{};village.trailTalkUsedByPool[poolKey]=set;}};
   let idx=pool.findIndex((_,i)=>!used.includes(i));
-  if(idx<0){r.talkUsed=[0];if(f)f.trailTalkUsed=[0];return pool[0];}
-  r.talkUsed=[...used,idx];if(f)f.trailTalkUsed=[...used,idx];
+  if(idx<0){writeBack([0]);return pool[0];}
+  writeBack([...used,idx]);
   return pool[idx];
  }
  Object.assign(G,{
