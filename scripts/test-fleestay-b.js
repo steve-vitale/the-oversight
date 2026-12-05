@@ -150,12 +150,12 @@ eq(winnableFixed({ outcome: 'vFlee', rounds: 5, mDealt: 500, vTaken: 50, mHpLeft
     'off: eligibleChecks counted with lever off (' + offRec.fleeStay.eligibleChecks + ')');
   eq(offRec.fleeStay.on, false, 'off: counter on-flag false');
 
-  // ---- Unset: byte-identical to off ----
+  // ---- Unset: narrow by default (sim-narrowflip-b) ----
   delete process.env.FLEESTAY;
   stage();
   const unsetRec = fight(usedSeed, herald);
-  eq(unsetRec.outcome, offRec.outcome, 'unset: outcome identical to off');
-  eq(JSON.stringify(unsetRec.log), JSON.stringify(offRec.log), 'unset: log byte-identical to off');
+  eq(unsetRec.fleeStay.narrow, true, 'unset: narrow-flag true (default narrow)');
+  eq(unsetRec.fleeStay.on, true, 'unset: on-flag true (default narrow)');
 
   // ---- Off-after-on: byte-identical to off ----
   process.env.FLEESTAY = '1';
