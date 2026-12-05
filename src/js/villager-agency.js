@@ -966,6 +966,82 @@
         } catch (e) {}
         return;
       }
+      // CHAMPRESTRAINT (sim-champrestraint-b, tracker blank #1):
+      // lead protection for champion parties. The standing199
+      // corpus: 5 wave-4 lead deaths after HOLDERLAUNCH+GEARACCESS,
+      // 4 in round 1 taking 14-37 damage — leads wounded
+      // mid-expedition (launch already blocks health <70; fight
+      // entry HP is village health verbatim) meeting another
+      // wave-4 beast while the tier-weapon ally keeps the party
+      // strong enough to stay out. When a party carrying an
+      // equipped tier>1 weapon meets a wave-4+ monster and the
+      // leader is below 40 health (one round of wave-4 damage,
+      // 35-95), the champion calls it: give it room, walk home,
+      // voiced by name — no fight, no flee, no death, no RNG.
+      // Ordinary parties (no tier holder) keep today's behavior;
+      // attribution stays on the holderlaunch pair. Env-gated
+      // OFF by default; off = no writes, no counter key,
+      // byte-identical.
+      var _crGate = null;
+      try {
+        if (typeof process !== 'undefined' && process.env && process.env.CHAMPRESTRAINT === '1' &&
+            m && ((m.wave | 0) >= 4)) {
+          var _crHealth = (this.state.village || {}).health || {};
+          var _crHp = (_crHealth[vid] !== undefined) ? _crHealth[vid] : 100;
+          if (_crHp < 40) {
+            var _crParty = [vid].concat(allyVids || []);
+            var _crHolder = null;
+            for (var _cri = 0; _cri < _crParty.length && !_crHolder; _cri++) {
+              var _crP = null;
+              try { _crP = this.getPerson ? this.getPerson(_crParty[_cri]) : null; } catch (e2) {}
+              if (!_crP) { try { _crP = this.vpOf ? this.vpOf(_crParty[_cri]) : null; } catch (e2) {} }
+              if (!_crP || _crP.dead || !_crP.equipped) continue;
+              var _crItems = (this.data && this.data.items) || [];
+              var _crSlots = ['melee', 'ranged'];
+              for (var _crs = 0; _crs < _crSlots.length && !_crHolder; _crs++) {
+                var _crE = _crP.equipped[_crSlots[_crs]];
+                var _crIid = _crE && (_crE.itemId || _crE.id);
+                if (!_crIid) continue;
+                for (var _crj = 0; _crj < _crItems.length; _crj++) {
+                  var _crD = _crItems[_crj];
+                  if (_crD && _crD.id === _crIid) {
+                    if (_crD.weapon && ((_crD.tier || _crD.lootTier || 1) > 1)) _crHolder = _crParty[_cri];
+                    break;
+                  }
+                }
+              }
+            }
+            if (_crHolder) _crGate = { holder: _crHolder, hp: _crHp };
+          }
+        }
+      } catch (e) { _crGate = null; }
+      if (_crGate) {
+        try { st.champRestraintFires = (st.champRestraintFires | 0) + 1; } catch (e) {}
+        var _crLeadNm = 'Someone', _crHolderNm = 'Someone';
+        try { _crLeadNm = this.displayName(vid).split(' ')[0]; } catch (e) {}
+        try { _crHolderNm = this.displayName(_crGate.holder).split(' ')[0]; } catch (e) {}
+        var _crNote = 'gave ' + (m.id || 'it') + ' room — ' + _crLeadNm +
+          ' is too hurt to lead this fight (' + _crGate.hp + ' HP); ' +
+          _crHolderNm + ' called the walk home';
+        try {
+          if (st.exped[vid]) {
+            st.exped[vid].encounters.push(_crNote);
+            // cut the expedition short — the body insists (expedHurt shape)
+            st.exped[vid].duration = Math.min(st.exped[vid].duration, st.exped[vid].legs + 1);
+          }
+        } catch (e) {}
+        try {
+          var _crDay = (this.state.scholar && this.state.scholar.day) || 0;
+          var _crLog = st.gateAvoids || (st.gateAvoids = []);
+          _crLog.push({ day: _crDay, vid: vid, mid: m.id || null, kind: 'restraint',
+            name: _crLeadNm, hp: _crGate.hp, projHp2: null, note: _crNote });
+        } catch (e) {}
+        try {
+          if (this.say) this.say(_crHolderNm + ' looks at ' + _crLeadNm +
+            '\'s wounds and shakes their head. "Not like this. We walk home while we can still walk."');
+        } catch (e) {}
+        return;
+      }
       var rec = this.fieldFight(vid, m, null, { awareness: !_wpSeek, allies: allyVids.length, allyVids: allyVids, allyFromStart: (_pinDoor || _partyStart) });
       try { if (this.winPlanNoteFight) this.winPlanNoteFight(vid, allyVids); } catch (e) {}
       // The village hears about a rescue — gossip fodder, honestly sourced.
