@@ -382,6 +382,51 @@
     return null;
   }
 
+  // LAUNCHREPEAT (sim-launchrepeat-b): holder-launch voice
+  // rotation + cross-plan same-day dedup, default ON inside
+  // HOLDERLAUNCH; LAUNCHREPEAT=0 restores the exact holderlaunch
+  // beat (first holder in party order, day % 3 line, per-plan
+  // dedup, no memory read or written). The launchcapture corpus
+  // measured the old beat repeating robotically: same speaker on
+  // 161/306 consecutive pairs, exact line back-to-back 83/306, 37
+  // same-day exact duplicates across plans. Rotation mirrors the
+  // stayrepeat shape: village-level least-recently / least-used
+  // memory in v.holderBeatMemory (plain JSON on village state —
+  // absent or malformed = fresh, survives save/load shape-safely),
+  // deterministic tiebreaks, no RNG draw, voice-only. A
+  // speaker+weapon already voiced today (any plan) does not voice
+  // again that day; a deduped beat stamps the plan but does NOT
+  // increment holderLaunchFires, so captured lines == fires holds.
+  function launchrepeatOn() {
+    try { return holderlaunchOn() && !(typeof process !== 'undefined' && process.env &&
+      process.env.LAUNCHREPEAT === '0'); } catch (e) { return false; }
+  }
+  // Normalized holder-beat memory, or null if village state will
+  // not hold it. Every field is shape-checked; junk resets that
+  // field only, never throws.
+  function holderBeatMemoryOf(v) {
+    try {
+      var m = v.holderBeatMemory;
+      if (!m || typeof m !== 'object' || Array.isArray(m)) {
+        m = { seq: 0, lastSeq: {}, lineCounts: {}, lastLine: -1, voicedDay: null, voiced: {} };
+        v.holderBeatMemory = m;
+      }
+      if (!(typeof m.seq === 'number' && isFinite(m.seq) && m.seq >= 0)) m.seq = 0;
+      if (!m.lastSeq || typeof m.lastSeq !== 'object' || Array.isArray(m.lastSeq)) m.lastSeq = {};
+      if (!m.lineCounts || typeof m.lineCounts !== 'object' || Array.isArray(m.lineCounts)) m.lineCounts = {};
+      if (!(m.lastLine === 0 || m.lastLine === 1 || m.lastLine === 2)) m.lastLine = -1;
+      if (!m.voiced || typeof m.voiced !== 'object' || Array.isArray(m.voiced)) m.voiced = {};
+      return m;
+    } catch (e) { return null; }
+  }
+  // Deterministic string hash (stayrepeat salt shape), no RNG.
+  function holderBeatHash(s) {
+    var h = 2166136261;
+    s = String(s);
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    return h >>> 0;
+  }
+
   // PLANRESEED env gate (sim-reseed-b, finding #2626): the
   // commit-time dead-target re-seed / expiry is OFF unless the
   // process env carries PLANRESEED=1 (node sims only; in the browser
@@ -1177,23 +1222,87 @@
         try {
           if (holderlaunchOn() && plan.holderBeatDay !== day) {
             var _hlParty = [vid].concat(launched || []);
+            // Eligible equipped tier>1 holders, party order (the
+            // old pick was simply the first of these).
+            var _hlEligible = [];
             for (var _hli = 0; _hli < _hlParty.length; _hli++) {
-              var _hlVid = _hlParty[_hli];
-              if (!_hlVid || _hlVid === this.villagerId) continue;
-              var _hlDef = holderlaunchWeaponOf(this, _hlVid);
-              if (!_hlDef) continue;
-              plan.holderBeatDay = day;
-              v.holderLaunchFires = (v.holderLaunchFires || 0) + 1;
-              var _hlNm = 'Someone';
-              try { _hlNm = beatName(this, _hlVid).split(' ')[0]; } catch (e2) {}
-              var _hlWpn = _hlDef.name || _hlDef.id;
-              var _hlLines = [
-                _hlNm + ' hefts the ' + _hlWpn + '. "This thing didn\'t come to me to hang on a wall. I\'m walking with you."',
-                '"Ask ' + _hlNm + '," someone says at the fire. "That ' + _hlWpn + ' of theirs is the best argument we\'ve got." ' + _hlNm + ' is already shouldering a pack.',
-                _hlNm + ' checks the ' + _hlWpn + ' one last time. "If I\'m carrying this, I\'m carrying it out there. Lead on."',
-              ];
-              try { if (this.say) this.say(_hlLines[Math.abs(day) % _hlLines.length]); } catch (e2) {}
-              break;
+              var _hlVid0 = _hlParty[_hli];
+              if (!_hlVid0 || _hlVid0 === this.villagerId) continue;
+              var _hlDef0 = holderlaunchWeaponOf(this, _hlVid0);
+              if (!_hlDef0) continue;
+              _hlEligible.push({ vid: _hlVid0, def: _hlDef0 });
+            }
+            if (_hlEligible.length) {
+              var _hlPick = _hlEligible[0];
+              var _hlLineIdx = Math.abs(day) % 3;
+              var _hlMem = launchrepeatOn() ? holderBeatMemoryOf(v) : null;
+              if (_hlMem) {
+                // LAUNCHREPEAT: cross-plan same-day dedup first —
+                // a speaker+weapon already voiced today (any plan)
+                // is out of the pool; another holder may speak
+                // instead. Nobody left = deduped beat: stamp the
+                // plan (no retry today), do NOT count a fire.
+                if (_hlMem.voicedDay !== day) { _hlMem.voicedDay = day; _hlMem.voiced = {}; }
+                var _hlPool = _hlEligible.filter(function (c) {
+                  return !_hlMem.voiced[c.vid + '|' + (c.def.id || c.def.name)];
+                });
+                if (!_hlPool.length) {
+                  plan.holderBeatDay = day;
+                  _hlPick = null;
+                } else {
+                  // Holder rotation: least-recently-spoken wins;
+                  // never-spoken is least recent; ties keep party
+                  // order (strict <), so fresh memory picks the
+                  // old first holder.
+                  _hlPick = _hlPool[0];
+                  var _hlBestSeq = (typeof _hlMem.lastSeq[_hlPick.vid] === 'number')
+                    ? _hlMem.lastSeq[_hlPick.vid] : 0;
+                  for (var _hlj = 1; _hlj < _hlPool.length; _hlj++) {
+                    var _hlSeq = (typeof _hlMem.lastSeq[_hlPool[_hlj].vid] === 'number')
+                      ? _hlMem.lastSeq[_hlPool[_hlj].vid] : 0;
+                    if (_hlSeq < _hlBestSeq) { _hlBestSeq = _hlSeq; _hlPick = _hlPool[_hlj]; }
+                  }
+                  // Line rotation: least-used for this speaker,
+                  // village's last-spoken index excluded when an
+                  // alternative exists, hash tiebreak within the
+                  // candidate set (stayrepeat shape, no RNG).
+                  var _hlCounts = _hlMem.lineCounts[_hlPick.vid];
+                  if (!Array.isArray(_hlCounts) || _hlCounts.length !== 3 ||
+                      _hlCounts.some(function (c) { return !(typeof c === 'number' && isFinite(c) && c >= 0); })) {
+                    _hlCounts = [0, 0, 0];
+                    _hlMem.lineCounts[_hlPick.vid] = _hlCounts;
+                  }
+                  var _hlMin = Math.min(_hlCounts[0], _hlCounts[1], _hlCounts[2]);
+                  var _hlCand = [0, 1, 2].filter(function (i) { return _hlCounts[i] === _hlMin; });
+                  if (_hlCand.length > 1 && _hlMem.lastLine >= 0) {
+                    var _hlF = _hlCand.filter(function (i) { return i !== _hlMem.lastLine; });
+                    if (_hlF.length) _hlCand = _hlF;
+                  }
+                  _hlLineIdx = _hlCand[holderBeatHash(_hlPick.vid + '|' + day) % _hlCand.length];
+                }
+              }
+              if (_hlPick) {
+                plan.holderBeatDay = day;
+                v.holderLaunchFires = (v.holderLaunchFires || 0) + 1;
+                var _hlVid = _hlPick.vid;
+                var _hlDef = _hlPick.def;
+                if (_hlMem) {
+                  _hlMem.seq += 1;
+                  _hlMem.lastSeq[_hlVid] = _hlMem.seq;
+                  _hlMem.lineCounts[_hlVid][_hlLineIdx] += 1;
+                  _hlMem.lastLine = _hlLineIdx;
+                  _hlMem.voiced[_hlVid + '|' + (_hlDef.id || _hlDef.name)] = 1;
+                }
+                var _hlNm = 'Someone';
+                try { _hlNm = beatName(this, _hlVid).split(' ')[0]; } catch (e2) {}
+                var _hlWpn = _hlDef.name || _hlDef.id;
+                var _hlLines = [
+                  _hlNm + ' hefts the ' + _hlWpn + '. "This thing didn\'t come to me to hang on a wall. I\'m walking with you."',
+                  '"Ask ' + _hlNm + '," someone says at the fire. "That ' + _hlWpn + ' of theirs is the best argument we\'ve got." ' + _hlNm + ' is already shouldering a pack.',
+                  _hlNm + ' checks the ' + _hlWpn + ' one last time. "If I\'m carrying this, I\'m carrying it out there. Lead on."',
+                ];
+                try { if (this.say) this.say(_hlLines[_hlLineIdx]); } catch (e2) {}
+              }
             }
           }
         } catch (e) {}
