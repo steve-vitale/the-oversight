@@ -815,6 +815,84 @@ function answerPendingCourt(Game, ctx) {
   } catch (e) { ctx.courtAnswerErr = String(e && e.message).slice(0, 80); return null; }
 }
 
+// ---------- RE-TEND (sim-retend-a 2026-12-05) ----------
+// RETEND=1 armed, default OFF (off = zero reads, no ctx writes).
+// Seasoning census (sim-seasoning-a DIAG-GO): both non-stagers
+// were trust-window misses — subordinate trust peaked >=40
+// while young, decayed below 40 before age-30 seasoning
+// completed, and nobody ever re-tended (villager
+// winPlanBondsTick stops when plan-holders/pantryDays gates
+// fail; competent had no link-tending verb). A competent
+// player clicks the links panel's Send grain button
+// (app.js data-link-tend -> Game.tendLink, 1,500 kcal ->
+// +8 trust, once/week/link) on bonds going cold: trust<40,
+// age>=21 (early villager tending has had its chance; catch
+// the crossing before/at age 30), not conquered/mourning/
+// already-tended-this-week. Priority age>=30, then trust
+// descending (closest to seasoning first). Cap 2/dawn.
+// Floors re-read per tend: pantry>=4,500 (never take it below
+// 3,000), living>=3 (never send grain from a dying fire).
+// Reads are the player's own link rows (trust/formed day as
+// the panel shows them). Prereg:
+// evidence/2026-12-05/sim-retend-a-prereg.md.
+function retendOn() { return process.env.RETEND === '1'; }
+const RETEND_TRUST_BAR = 40;
+const RETEND_MIN_AGE = 21;
+const RETEND_MAX_PER_DAWN = 2;
+const RETEND_PANTRY_MIN = 4500;
+const RETEND_LIVING_MIN = 3;
+
+function retendLinks(Game, ctx) {
+  if (!retendOn()) return null; // zero reads when off
+  ctx = ctx || {};
+  try {
+    ctx.retendChecks = (ctx.retendChecks || 0) + 1;
+    if (!Game.tendLink || !Game.hierarchyState) return null;
+    const day = ((Game.state || {}).scholar || {}).day | 0;
+    const week = Game._week ? Game._week() : Math.floor(day / 7);
+    const links = Game.hierarchyState() || [];
+    const cands = [];
+    for (const l of links) {
+      if (!l || l.status !== 'active' || l.primary !== 'haven') continue;
+      const age = day - (l.day || 0);
+      if ((l.trust || 0) >= RETEND_TRUST_BAR || age < RETEND_MIN_AGE) continue;
+      if (l.conquered) { ctx.retendSkippedConquered = (ctx.retendSkippedConquered || 0) + 1; continue; }
+      if (l.mourningUntil && day < l.mourningUntil) { ctx.retendSkippedMourning = (ctx.retendSkippedMourning || 0) + 1; continue; }
+      if (l.tendedWeek === week) { ctx.retendSkippedWeek = (ctx.retendSkippedWeek || 0) + 1; continue; }
+      cands.push({ l, age });
+    }
+    ctx.retendCandidates = (ctx.retendCandidates || 0) + cands.length;
+    if (!cands.length) return 0;
+    cands.sort((x, y) =>
+      ((y.age >= 30) - (x.age >= 30)) ||
+      ((y.l.trust || 0) - (x.l.trust || 0)) ||
+      (y.age - x.age));
+    let fired = 0;
+    for (const c of cands) {
+      if (fired >= RETEND_MAX_PER_DAWN) { ctx.retendSkippedCap = (ctx.retendSkippedCap || 0) + 1; continue; }
+      const living = waitFullLiving(Game);
+      if (living != null && living < RETEND_LIVING_MIN) { ctx.retendSkippedLiving = (ctx.retendSkippedLiving || 0) + 1; break; }
+      if (pantryKcalTotal(Game) < RETEND_PANTRY_MIN) { ctx.retendSkippedPantry = (ctx.retendSkippedPantry || 0) + 1; break; }
+      const trustBefore = c.l.trust || 0;
+      const paid = Game.tendLink(c.l.id) || 0;
+      const trustAfter = c.l.trust || 0;
+      if (paid > 0) {
+        fired++;
+        ctx.retendFired = (ctx.retendFired || 0) + 1;
+        ctx.retendPaidKcal = (ctx.retendPaidKcal || 0) + paid;
+        ctx.retendTrustGain = (ctx.retendTrustGain || 0) + (trustAfter - trustBefore);
+        (ctx.retendLog = ctx.retendLog || []).push({
+          day, linkId: c.l.id, other: c.l.subordinate || null,
+          age: c.age, trustBefore, trustAfter, paid,
+        });
+      } else {
+        ctx.retendRefused = (ctx.retendRefused || 0) + 1;
+      }
+    }
+    return fired;
+  } catch (e) { ctx.retendErr = String(e && e.message).slice(0, 80); return null; }
+}
+
 // ---------- TAKE-SEAT VERB (sim-sitverb-a 2026-12-05) ----------
 // Default ON since sim-sitflip-a (2026-12-05, coordinator executive
 // flip — see evidence/2026-12-05/sim-sitflip-a.md; the sitverb arm
@@ -3896,6 +3974,7 @@ const competent = {
     // keepPromises' sittings or deepTalk can re-knock on it.
     answerPendingCounter(Game, ctx);
     answerPendingCourt(Game, ctx); // COURT_ANSWER=1 only (sim-courtmail-a)
+    retendLinks(Game, ctx); // RETEND=1 only (sim-retend-a); off = zero reads
     takeSeatVerb(Game, ctx); // default ON (sim-sitflip-a); SITVERB=0 = no reads
     // steady yourself at dawn: channel a keepsake when the trauma is up
     // (longsim combat r7 2026-10-12)
@@ -4657,7 +4736,7 @@ const competent = {
   },
 };
 
-module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine };
+module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine };
 
 
 // The public shared gearing routine, also used by prepared policy proofs.
