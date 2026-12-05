@@ -721,7 +721,12 @@ function raiserSeatOn() { return process.env.RAISER_SEAT === '1'; }
 const RAISER_SEAT_BONUS = 35;
 
 // ---------- COUNTER ANSWER (sim-counterclose-a 2026-11-10) ----------
-// Env gate COUNTER_ANSWER=1 enables; default OFF. A staged counter is
+// Default ON since sim-counterflip-a (2026-12-04 enriched flip
+// re-judge FLIP-GO: gate 5 counters incl 3/3 known-stall, pending
+// days 715->6, second links 12->16/16, starvation rate flat,
+// deaths/100d down, panel community loss unchanged; evidence
+// evidence/2026-12-04/sim-counterflip-a.md). COUNTER_ANSWER=0 is
+// the explicit opt-out; =1 also on. A staged counter is
 // the table waiting for an answer: pendingCounter never expires and
 // proposeLink refuses every new propose while one sits, so one early
 // counter (raiserseat-a: day 6 / day 10, the seed's first propose)
@@ -736,7 +741,7 @@ const RAISER_SEAT_BONUS = 35;
 // does not bow for the asking). Called once daily at the top of
 // daily(), before any conversation can re-knock: a counter staged
 // during day N's talks is answered at the start of day N+1.
-function counterAnswerOn() { return process.env.COUNTER_ANSWER === '1'; }
+function counterAnswerOn() { return process.env.COUNTER_ANSWER !== '0'; }
 const COUNTER_SWEETEN_PANTRY_MIN = 12000; // same bar as courting a subordinate link
 const COUNTER_SWEETEN_KCAL = 1500; // the engine's sweetener price (hierarchy.js answerCounter)
 
