@@ -148,9 +148,13 @@ function armWinddown(Game, vid) {
       console.log('  C commit line:', JSON.stringify((rc && rc.line) || ''), 'resolution:', c.want && c.want.resolution);
       check('C1 commit answered (promised or stated)', ['promised', 'stated'].includes(c.want && c.want.resolution),
         'resolution=' + JSON.stringify(c.want && c.want.resolution));
-      // Two more non-continuer beats: spurn rule must land the goodbye
+      // More non-continuer beats: spurn rule must land the goodbye
       // or end the sitting — it must not be blocked forever.
+      // r305: the answered favor gets one held beat (answer guard), so
+      // enforcement may take one extra spurn pair to land.
       let wd = Game.convoMaybeWinddown(st.vid);
+      if (!wd) wd = Game.convoMaybeWinddown(st.vid);
+      if (!wd) wd = Game.convoMaybeWinddown(st.vid);
       if (!wd) wd = Game.convoMaybeWinddown(st.vid);
       const c2 = Game.convoGet(st.vid);
       check('C2 winddown enforcement resumes after answer', !!wd || !!(c2 && (c2.windingDown || !c2.active)),

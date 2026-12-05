@@ -6881,6 +6881,26 @@
           c.winddownSpurns = 0;
           return null;
         }
+        // ANSWERED-FAVOR GUARD (journey-landing r305): the same chop one
+        // turn later. The commit handler resolves the want ('promised',
+        // or 'stated' on the away refusal) BEFORE this tail runs, so
+        // the guard above no longer applies on the answering turn and
+        // the goodbye replaces the commit answer — wild seed 1449 d6
+        // Necati: player committed, away refusal + remedy spoken only
+        // in transcript-diff, returned line was the goodbye. An
+        // answered favor gets one held beat so its answer is heard;
+        // the marker makes it once-only per want+resolution, then
+        // enforcement resumes unchanged.
+        if (_w && _w.id === 'ask_favor' && (_w.stage || 0) >= 2 && _w.favor &&
+            ['promised', 'stated'].includes(_w.resolution) &&
+            !['moot', 'fulfilled', 'thanked', 'broken', 'acknowledged', 'declined'].includes(_w.favor.state)) {
+          const _key = String(_w.favor.id || vid) + ':' + _w.resolution;
+          if (c._wdFavorAnswerHeld !== _key) {
+            c._wdFavorAnswerHeld = _key;
+            c.winddownSpurns = 0;
+            return null;
+          }
+        }
         const bi = (c.heldBeats || []).findIndex(h => h && h.winddown);
         const hb = bi >= 0 ? c.heldBeats.splice(bi, 1)[0] : null;
         c.windingDown = true;
