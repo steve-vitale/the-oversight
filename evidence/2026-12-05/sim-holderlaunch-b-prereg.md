@@ -109,6 +109,14 @@ Why an equipped holder never launches, in code:
   2. Both `findCompanion` copies: the wanderer/explorer profile
      gate is waived for an equipped tier>1 holder when
      HOLDERLAUNCH=1. Every other eligibility gate unchanged.
+     **Pre-sim correction (2026-12-05, before any judged sim):**
+     code read during lever build found the waiver alone is dead
+     for homebodies — `npcMaxDist` homebody = 0, and both
+     `companionLaunchable` and `startExpedition` refuse maxD < 1.
+     Lever therefore also floors a holder's `npcMaxDist` at 1
+     (walk WITH a party; shared target from the leader; solo
+     ranging still profile-gated elsewhere). Same env gate, off =
+     profile range exactly. Bars unchanged.
   3. Voice + fire counter at the launch beat
      (`winPlanDepartLaunchBeat`, both departure paths): when a
      launched party (leader + launched companions) includes an

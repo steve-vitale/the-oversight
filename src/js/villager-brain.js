@@ -205,6 +205,41 @@
     } catch (e) { return false; }
   }
 
+  // HOLDERLAUNCH (sim-holderlaunch-b): env gate + equipped tier>1
+  // read, duplicated from companion-score.js (the PROFILEGATE4
+  // duplication pattern). When on, findCompanion's wanderer/explorer
+  // profile gate is waived for a villager visibly carrying an
+  // equipped tier>1 weapon at haven — the village asks the
+  // blade-carrier to walk even if they usually stay home. Every
+  // other eligibility gate (trust, node, engaged, away, exped)
+  // stands. Off = gate exactly as before, byte-identical.
+  function holderlaunchOn() {
+    try { return typeof process !== 'undefined' && process.env && process.env.HOLDERLAUNCH === '1'; } catch (e) { return false; }
+  }
+  function holderlaunchHolder(self, vid) {
+    try {
+      var p = null;
+      try { p = self.getPerson ? self.getPerson(vid) : null; } catch (e) {}
+      if (!p) { try { p = self.vpOf ? self.vpOf(vid) : null; } catch (e) {} }
+      if (!p || p.dead || !p.equipped) return false;
+      var items = (self.data && self.data.items) || [];
+      var slots = ['melee', 'ranged'];
+      for (var i = 0; i < slots.length; i++) {
+        var e = p.equipped[slots[i]];
+        var iid = e && (e.itemId || e.id);
+        if (!iid) continue;
+        for (var j = 0; j < items.length; j++) {
+          var d = items[j];
+          if (d && d.id === iid) {
+            if (d.weapon && ((d.tier || d.lootTier || 1) > 1)) return true;
+            break;
+          }
+        }
+      }
+    } catch (e) {}
+    return false;
+  }
+
   // Party-path companion pick: eligibility stays local; ranking is the
   // shared companionScore (OVE-54). Do not fold bond-candidate ads here.
   function findCompanion(self, vid, hx, hy) {
@@ -228,7 +263,8 @@
         try { if (self.isEngaged && self.isEngaged(cid)) continue; } catch (e) {}
         var prof = null;
         try { prof = self.npcRangeProfile ? self.npcRangeProfile(cid) : null; } catch (e) {}
-        if (!profilegate4OpenFor(self, vid) && prof !== 'wanderer' && prof !== 'explorer') continue;
+        if (!profilegate4OpenFor(self, vid) && prof !== 'wanderer' && prof !== 'explorer'
+            && !(holderlaunchOn() && holderlaunchHolder(self, cid))) continue;
         try {
           var a = self.agencyState ? self.agencyState() : null;
           if (a && a.exped && a.exped[cid]) continue;

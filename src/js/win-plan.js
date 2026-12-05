@@ -259,7 +259,8 @@
         try { if (self.isEngaged && self.isEngaged(cid)) continue; } catch (e) {}
         var prof = null;
         try { prof = self.npcRangeProfile ? self.npcRangeProfile(cid) : null; } catch (e) {}
-        if (!profilegate4OpenFor(self, vid) && prof !== 'wanderer' && prof !== 'explorer') continue;
+        if (!profilegate4OpenFor(self, vid) && prof !== 'wanderer' && prof !== 'explorer'
+            && !(holderlaunchOn() && holderlaunchWeaponOf(self, cid))) continue;
         try {
           var a = self.agencyState ? self.agencyState() : null;
           if (a && a.exped && a.exped[cid]) continue;
@@ -343,6 +344,42 @@
       var plan = (vv && vv.winPlan) ? vv.winPlan[vid] : null;
       return !!(plan && ((plan.needWave | 0) >= 4));
     } catch (e) { return false; }
+  }
+
+  // HOLDERLAUNCH (sim-holderlaunch-b, gearaccess NO-GO follow-up):
+  // paired with the GEARACCESS deposit, launch-party selection
+  // prefers a villager visibly carrying an equipped tier>1 weapon
+  // (companionScore party bonus, companion-score.js). Here: (1)
+  // findCompanion's wanderer/explorer profile gate is waived for
+  // such a holder at haven — every other eligibility gate stands;
+  // (2) the launch beat voices the holder volunteering / being
+  // asked and counts the fire (winPlanDepartLaunchBeat). Env-gated
+  // OFF by default; off = no writes, no RNG, byte-identical.
+  function holderlaunchOn() {
+    try { return typeof process !== 'undefined' && process.env && process.env.HOLDERLAUNCH === '1'; } catch (e) { return false; }
+  }
+  // Equipped tier>1 weapon def for a villager, or null (melee or
+  // ranged slot; gearaccess tier-weapon definition). Pure read.
+  function holderlaunchWeaponOf(self, vid) {
+    try {
+      var p = personOf(self, vid);
+      if (!p || p.dead || !p.equipped) return null;
+      var items = (self.data && self.data.items) || [];
+      var slots = ['melee', 'ranged'];
+      for (var i = 0; i < slots.length; i++) {
+        var e = p.equipped[slots[i]];
+        var iid = e && (e.itemId || e.id);
+        if (!iid) continue;
+        for (var j = 0; j < items.length; j++) {
+          var d = items[j];
+          if (d && d.id === iid) {
+            if (d.weapon && ((d.tier || d.lootTier || 1) > 1)) return d;
+            break;
+          }
+        }
+      }
+    } catch (e) {}
+    return null;
   }
 
   // PLANRESEED env gate (sim-reseed-b, finding #2626): the
@@ -1130,6 +1167,36 @@
         var day = 0;
         try { day = (this.state.scholar || {}).day || 0; } catch (e) {}
         var target = plan.target || null;
+        // HOLDERLAUNCH voice + fire counter (sim-holderlaunch-b):
+        // when the launched party (leader + launched companions)
+        // includes an equipped tier>1 holder, the holder is heard
+        // volunteering / being asked by name, weapon named — not a
+        // silent sort. Dedup per plan per day, stamped BEFORE
+        // speaking; deterministic line rotation, no RNG draw.
+        // Independent of DEPARTBEAT (its own beat). Off = nothing.
+        try {
+          if (holderlaunchOn() && plan.holderBeatDay !== day) {
+            var _hlParty = [vid].concat(launched || []);
+            for (var _hli = 0; _hli < _hlParty.length; _hli++) {
+              var _hlVid = _hlParty[_hli];
+              if (!_hlVid || _hlVid === this.villagerId) continue;
+              var _hlDef = holderlaunchWeaponOf(this, _hlVid);
+              if (!_hlDef) continue;
+              plan.holderBeatDay = day;
+              v.holderLaunchFires = (v.holderLaunchFires || 0) + 1;
+              var _hlNm = 'Someone';
+              try { _hlNm = beatName(this, _hlVid).split(' ')[0]; } catch (e2) {}
+              var _hlWpn = _hlDef.name || _hlDef.id;
+              var _hlLines = [
+                _hlNm + ' hefts the ' + _hlWpn + '. "This thing didn\'t come to me to hang on a wall. I\'m walking with you."',
+                '"Ask ' + _hlNm + '," someone says at the fire. "That ' + _hlWpn + ' of theirs is the best argument we\'ve got." ' + _hlNm + ' is already shouldering a pack.',
+                _hlNm + ' checks the ' + _hlWpn + ' one last time. "If I\'m carrying this, I\'m carrying it out there. Lead on."',
+              ];
+              try { if (this.say) this.say(_hlLines[Math.abs(day) % _hlLines.length]); } catch (e2) {}
+              break;
+            }
+          }
+        } catch (e) {}
         var reseedSpoke = false;
         try { if (typeof this.winPlanReseedLaunchBeat === 'function') reseedSpoke = !!this.winPlanReseedLaunchBeat(vid); } catch (e) {}
         if (reseedSpoke) {

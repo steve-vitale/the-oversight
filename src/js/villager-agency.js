@@ -348,7 +348,41 @@
     },
     npcMaxDist(vid) {
       var p = this.npcRangeProfile(vid);
-      return p === 'explorer' ? 6 : p === 'wanderer' ? 3 : p === 'forager' ? 1 : 0;
+      var d = p === 'explorer' ? 6 : p === 'wanderer' ? 3 : p === 'forager' ? 1 : 0;
+      // HOLDERLAUNCH (sim-holderlaunch-b): a homebody (range 0)
+      // carrying an equipped tier>1 weapon can walk WITH a party —
+      // range floor 1, party travel only in effect (the shared
+      // target comes from the leader; solo ranging still needs the
+      // profile gates elsewhere). Without this the profile-gate
+      // waiver in findCompanion is dead: companionLaunchable and
+      // startExpedition both refuse maxD < 1. Env-gated OFF;
+      // off = profile range exactly, byte-identical.
+      if (d < 1) {
+        try {
+          if (typeof process !== 'undefined' && process.env && process.env.HOLDERLAUNCH === '1') {
+            var person = null;
+            try { person = this.getPerson ? this.getPerson(vid) : null; } catch (e) {}
+            if (!person) { try { person = this.vpOf ? this.vpOf(vid) : null; } catch (e) {} }
+            if (person && !person.dead && person.equipped) {
+              var items = (this.data && this.data.items) || [];
+              var slots = ['melee', 'ranged'];
+              for (var i = 0; i < slots.length && d < 1; i++) {
+                var e = person.equipped[slots[i]];
+                var iid = e && (e.itemId || e.id);
+                if (!iid) continue;
+                for (var j = 0; j < items.length; j++) {
+                  var def = items[j];
+                  if (def && def.id === iid) {
+                    if (def.weapon && ((def.tier || def.lootTier || 1) > 1)) d = 1;
+                    break;
+                  }
+                }
+              }
+            }
+          }
+        } catch (e) {}
+      }
+      return d;
     },
 
     // ---------- 2. EXPEDITIONS ----------
