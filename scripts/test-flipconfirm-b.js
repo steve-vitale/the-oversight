@@ -1,13 +1,17 @@
 // test-flipconfirm-b.js — staged proof for arm sim-flipconfirm-b
 // (prereg evidence/2026-12-05/sim-flipconfirm-b-prereg.md §6).
-// Combined flip: CORPSEGEAR default ON (=0 opt-out) +
-// FLEESTAY default narrow (=0 opt-out, =1 broad unchanged).
+// Combined flip measured at build 34c4b0a79 (defaults ON pilot
+// corpus), PILOT-NO-GO on frozen P-KILLS, flip REVERTED per the
+// prereg enablement rule. This proof now pins the post-revert
+// state: both defaults OFF again, opt-ins unchanged
+// (CORPSEGEAR=1, FLEESTAY=narrow, FLEESTAY=1 broad).
 // Encounter-gear fixtures (Steve 2026-11-13): geared scholar WITH
 // party, hatchet+hide villagers, tier-3 ally, haven corpse with
-// tier>1 weapon — never fresh un-geared solo. Observable effects:
-// unset corpse take fires+equips+voiced; =0 byte-identical off;
-// unset narrow stay fires voiced once; band fight (margin
-// [1.25,2)) broad fires / default inert; =0 stay byte-identical.
+// tier>1 weapon — never fresh un-geared solo. Observable
+// effects (post-revert): unset corpse take inert, CORPSEGEAR=1
+// fires+equips+voiced, =0 byte-identical off; FLEESTAY=narrow
+// fires voiced once, unset inert byte-identical to =0; band
+// fight (margin [1.25,2)) broad fires / narrow inert.
 // Analyzer selftest + driver refusal spot checks included.
 // Run: node scripts/test-flipconfirm-b.js
 'use strict';
@@ -22,12 +26,11 @@ const ok = (c, m) => { assert(c, m); n++; };
 
 // Source pins: both gates are opt-out shaped, broad term retained.
 const ff = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'fieldFights.js'), 'utf8');
-ok(/process\.env\.FLEESTAY === '0'/.test(ff), 'FLEESTAY opt-out =0 present');
+ok(/process\.env\.FLEESTAY === 'narrow'/.test(ff), 'FLEESTAY narrow opt-in present (default OFF restored)');
 ok(/process\.env\.FLEESTAY === '1'/.test(ff), 'FLEESTAY broad =1 term retained');
 ok(/_fstLeaderMargin >= 2\.0/.test(ff), 'narrow leader-margin >=2.0 term present');
 const vb = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'villager-build.js'), 'utf8');
-ok(/process\.env\.CORPSEGEAR === '0'/.test(vb), 'CORPSEGEAR opt-out =0 present');
-ok(!/process\.env\.CORPSEGEAR === '1'/.test(vb), 'CORPSEGEAR no longer opt-in ===1');
+ok(/process\.env\.CORPSEGEAR === '1'/.test(vb), 'CORPSEGEAR opt-in ===1 restored (default OFF)');
 
 // Analyzer selftest (frozen bars pass/fail + insufficient).
 execFileSync(process.execPath, [path.join(__dirname, 'analyze-flipconfirm-b.js'), '--selftest'],
@@ -138,19 +141,26 @@ const TAKE_RE = /: "[^"]*(from beside|in my hands now|'s hands, the)/i;
       items: [{ itemId: 'godslayer_spear', units: 1 }] }];
   }
 
-  // Default ON: unset CORPSEGEAR take fires, equips, voiced, tele.
-  stageHome(60); stageCorpse('fc-1');
+  // Default OFF restored: unset CORPSEGEAR inert.
+  stageHome(55); stageCorpse('fc-0');
   delete process.env.CORPSEGEAR;
   let nTake = takeLines().length;
   Game.villagerGearDay();
-  eq(takeLines().length, nTake + 1, 'default-on: corpse take voiced with env unset');
+  eq(takeLines().length, nTake, 'default-off restored: no take with env unset');
+  eq(Game.state.corpses[0].items.length, 1, 'default-off restored: corpse item intact');
+  // Opt-in: CORPSEGEAR=1 take fires, equips, voiced, tele.
+  stageHome(60); stageCorpse('fc-1');
+  process.env.CORPSEGEAR = '1';
+  nTake = takeLines().length;
+  Game.villagerGearDay();
+  eq(takeLines().length, nTake + 1, 'opt-in: corpse take voiced at CORPSEGEAR=1');
   const line = takeLines().slice(-1)[0] || '';
-  console.log('  default-on take line: ' + line);
+  console.log('  opt-in take line: ' + line);
   ok(/Godslayer Spear/.test(line) && line.includes(String(deadName).split(' ')[0]) && !/\btier\b/i.test(line),
-    'default-on: line names weapon + dead, no tier number');
-  ok(!!holderOf('godslayer_spear'), 'default-on: villager equipped corpse weapon');
-  eq(Game.state.corpses[0].items.length, 0, 'default-on: corpse weapon removed');
-  eq(tele.length, 1, 'default-on: tele via=corpse fired once');
+    'opt-in: line names weapon + dead, no tier number');
+  ok(!!holderOf('godslayer_spear'), 'opt-in: villager equipped corpse weapon');
+  eq(Game.state.corpses[0].items.length, 0, 'opt-in: corpse weapon removed');
+  eq(tele.length, 1, 'opt-in: tele via=corpse fired once');
 
   // Opt-out: CORPSEGEAR=0 restores off byte-identity (notice may
   // fire on first pass; second pass must add nothing).
@@ -168,12 +178,6 @@ const TAKE_RE = /: "[^"]*(from beside|in my hands now|'s hands, the)/i;
   eq(JSON.stringify(Game.state), snapOff, 'opt-out: second pass byte-identical state');
   eq(lines.length, nLinesOff, 'opt-out: second pass no new lines');
 
-  // Explicit =1 still on (unchanged).
-  stageHome(80); stageCorpse('fc-3');
-  process.env.CORPSEGEAR = '1';
-  nTake = takeLines().length;
-  Game.villagerGearDay();
-  eq(takeLines().length, nTake + 1, 'explicit =1: corpse take still fires');
   delete process.env.CORPSEGEAR;
 
   // ---- Stay staging (narrowstay pattern) ----
@@ -218,33 +222,31 @@ const TAKE_RE = /: "[^"]*(from beside|in my hands now|'s hands, the)/i;
     return fe.leaderMargin === 'Inf' ? Infinity : fe.leaderMargin;
   };
 
-  // Default narrow: unset FLEESTAY fires on margin>=2 fight.
-  delete process.env.FLEESTAY;
+  // Narrow opt-in fires on margin>=2 fight (default OFF restored).
+  process.env.FLEESTAY = 'narrow';
   let defRec = null, defSeed = null;
   for (let rs = 1; rs <= 60 && !defRec; rs++) {
     stageFight();
     const r = fight(rs, herald);
     if (r && (r.fleeStay.fires | 0) >= 1) { defRec = r; defSeed = rs; }
   }
-  ok(defRec, 'default-narrow: stay fires with env unset');
-  console.log('  (default herald: rngSeed ' + defSeed + ', outcome ' + defRec.outcome +
+  ok(defRec, 'narrow: stay fires with env unset');
+  console.log('  (narrow herald: rngSeed ' + defSeed + ', outcome ' + defRec.outcome +
     ', fires ' + defRec.fleeStay.fires + ', narrowChecks ' + defRec.fleeStay.narrowChecks +
     ', firstMargin ' + marginOf(defRec) + ')');
-  eq(stayLines(defRec).length, 1, 'default-narrow: voiced exactly once');
+  eq(stayLines(defRec).length, 1, 'narrow: voiced exactly once');
   console.log('  voice: ' + stayLines(defRec)[0]);
-  eq(defRec.fleeStay.on, true, 'default-narrow: on-flag true');
-  eq(defRec.fleeStay.narrow, true, 'default-narrow: narrow-flag true');
+  eq(defRec.fleeStay.on, true, 'narrow: on-flag true');
+  eq(defRec.fleeStay.narrow, true, 'narrow: narrow-flag true');
   ok(defRec.fleeStay.narrowChecks >= defRec.fleeStay.fires,
-    'default-narrow: narrowChecks >= fires');
+    'narrow: narrowChecks >= fires');
 
-  // Unset byte-identical to explicit narrow; opt-out byte-identical
-  // to itself after default (off restores pre-flip off).
-  process.env.FLEESTAY = 'narrow';
+  // Unset inert, byte-identical to =0 (default OFF restored).
+  delete process.env.FLEESTAY;
   stageFight();
-  const explicitNarrow = fight(defSeed, herald);
-  eq(JSON.stringify(explicitNarrow.log), JSON.stringify(defRec.log),
-    'unset log byte-identical to explicit narrow');
-  eq(explicitNarrow.outcome, defRec.outcome, 'unset outcome identical to explicit narrow');
+  const unsetRec = fight(defSeed, herald);
+  eq(unsetRec.fleeStay.fires | 0, 0, 'unset: no stay fires (default OFF restored)');
+  eq(unsetRec.fleeStay.on, false, 'unset: on-flag false');
   process.env.FLEESTAY = '0';
   stageFight();
   const offRec = fight(defSeed, herald);
@@ -252,19 +254,22 @@ const TAKE_RE = /: "[^"]*(from beside|in my hands now|'s hands, the)/i;
   eq(stayLines(offRec).length, 0, 'opt-out: no stay voice');
   eq(offRec.fleeStay.on, false, 'opt-out: on-flag false');
   ok(offRec.fleeStay.eligibleChecks >= 1, 'opt-out: eligible pool still counted');
-  delete process.env.FLEESTAY;
+  eq(JSON.stringify(unsetRec.log), JSON.stringify(offRec.log),
+    'unset log byte-identical to =0');
+  eq(unsetRec.outcome, offRec.outcome, 'unset outcome identical to =0');
+  process.env.FLEESTAY = 'narrow';
   stageFight();
   const defAgain = fight(defSeed, herald);
-  ok((defAgain.fleeStay.fires | 0) >= 1, 'default-again: fires again (deterministic)');
+  ok((defAgain.fleeStay.fires | 0) >= 1, 'narrow-again: fires again (deterministic)');
   process.env.FLEESTAY = '0';
   stageFight();
   const offAfter = fight(defSeed, herald);
   eq(JSON.stringify(offAfter.log), JSON.stringify(offRec.log),
-    'off-after-default: log byte-identical to opt-out');
-  eq(offAfter.outcome, offRec.outcome, 'off-after-default: outcome identical');
+    'off-after-narrow: log byte-identical to opt-out');
+  eq(offAfter.outcome, offRec.outcome, 'off-after-narrow: outcome identical');
 
   // Broad unchanged: band fight margin [1.25,2) — =1 fires,
-  // default (narrow) inert on identical seed+staging.
+  // narrow inert on identical seed+staging.
   let band = null;
   for (const leadHp of [100, 80, 65, 55, 45, 35]) {
     for (const mdef of [herald, strike]) {
@@ -275,7 +280,7 @@ const TAKE_RE = /: "[^"]*(from beside|in my hands now|'s hands, the)/i;
         if (!broad || (broad.fleeStay.fires | 0) < 1) continue;
         const m = marginOf(broad);
         if (!(m >= 1.25 && m < 2.0)) continue;
-        delete process.env.FLEESTAY;
+        process.env.FLEESTAY = 'narrow';
         stageFight({ leadHp });
         const def = fight(rs, mdef);
         if ((def.fleeStay.fires | 0) === 0 && def.fleeStay.eligibleRow) {
@@ -286,17 +291,17 @@ const TAKE_RE = /: "[^"]*(from beside|in my hands now|'s hands, the)/i;
     }
     if (band) break;
   }
-  ok(band, 'band: broad-eligible margin [1.25,2) staged (broad fires, default inert)');
+  ok(band, 'band: broad-eligible margin [1.25,2) staged (broad fires, narrow inert)');
   if (band) {
     console.log('  (band: ' + band.mdef.id + ' rngSeed ' + band.rs + ' leadHp ' + band.leadHp +
       ' firstMargin ' + band.margin + ' broadFires ' + band.broad.fleeStay.fires +
-      ' defaultFires ' + band.def.fleeStay.fires + ')');
+      ' narrowFires ' + band.def.fleeStay.fires + ')');
     ok(band.broad.fleeStay.fires >= 1, 'band: broad FLEESTAY=1 fires (unchanged)');
     eq(band.broad.fleeStay.narrow, false, 'band: broad narrow-flag false');
-    eq(band.def.fleeStay.fires | 0, 0, 'band: default narrow does not fire');
-    eq(stayLines(band.def).length, 0, 'band: default no stay voice');
+    eq(band.def.fleeStay.fires | 0, 0, 'band: narrow does not fire');
+    eq(stayLines(band.def).length, 0, 'band: narrow no stay voice');
     eq(band.def.fleeStay.eligibleRow, true,
-      'band: default still counts broad eligible row (denominator unchanged)');
+      'band: narrow still counts broad eligible row (denominator unchanged)');
   }
   delete process.env.FLEESTAY;
   delete process.env.CORPSEGEAR;
