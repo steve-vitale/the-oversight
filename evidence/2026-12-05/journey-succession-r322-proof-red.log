@@ -1,0 +1,24 @@
+PASS grief-wantclose: roster has >= 3 villagers — roster=11
+PASS grief-wantclose: curious want staged by engine selection — speaker=gen_462okca
+PASS grief-wantclose: speaker npcMood grieving — grieving
+FAIL grief-wantclose: no warm want-close while grief live — "\"Good talk. I feel like I know you a little better now.\""
+PASS grief-wantclose: quiet parting served (non-null) — "\"Good talk. I feel like I know you a little better now.\""
+GRIEF-WANTCLOSE FAIL (4/5)
+PASS fresh-death-only: roster has >= 3 villagers — roster=11
+PASS fresh-death-only: curious want staged by engine selection — speaker=gen_miu81u4
+FAIL fresh-death-only: no warm want-close while grief live — "\"Good talk. I feel like I know you a little better now.\""
+PASS fresh-death-only: quiet parting served (non-null) — "\"Good talk. I feel like I know you a little better now.\""
+FRESH-DEATH-ONLY FAIL (3/4)
+PASS no-grief-warm: roster has >= 3 villagers — roster=11
+PASS no-grief-warm: curious want staged by engine selection — speaker=gen_y8yxrks
+PASS no-grief-warm: warm want-close still served without grief — "\"Good talk. I feel like I know you a little better now.\""
+NO-GRIEF-WARM PASS (3/3)
+PASS grief-unresolved: roster has >= 3 villagers — roster=11
+PASS grief-unresolved: curious want staged by engine selection — speaker=gen_lixte9f
+PASS grief-unresolved: unresolved close stays null under grief — null
+GRIEF-UNRESOLVED PASS (3/3)
+PASS grief-endconvo: roster has >= 3 villagers — roster=11
+PASS grief-endconvo: curious want staged by engine selection — speaker=gen_ghuc67u
+FAIL grief-endconvo: endConvo transcript has no warm want-close — "The way I read it — Have you — sorry. I keep thinking about them." | "Good talk. I feel like I know you a little better now."
+GRIEF-ENDCONVO FAIL (2/3)
+ALL FAIL (2/5 cases)

@@ -1,0 +1,35 @@
+
+PRE-DEATH d41: bearer <redacted>, topTrust=[{"id":"Ashanti","t":90},{"id":"Mangasi","t":90},{"id":"Priya","t":82},{"id":"Sam","t":75}], roster=10
+INH readable=true scripted=true deadItems=19 distinct=18 transferred=2 vanished=1 keptPlants=18 inheritedPlants=4 keptSkills=6 inheritedSkills=14 succTrustPre=90 succTrustPost=58
+PARITY readable=true equal=false inherited=[] pre=["green_whisper","echo_location","dowsing"] post=["green_whisper","echo_location","dowsing","pocket_sand"]
+DEATH d41 (the expedition, scripted): Moshe -> Ashanti | passed=true lin=true mo=true trust=58 vouchers=3
+  BURIAL d+3: corpse found=true respects=true bury=true
+  INH d+3: transferred=14 vanished=1 of 18 distinct dead-bearer items
+  CONVO d+3 with Mangasi (refused=false)
+  CONVO d+3 with Priya (refused=false)
+  STRANGER-PROBE d+3 with Ruth (trust=36 refused=false)
+  CONVO d+7 with Mangasi (refused=false)
+  CONVO d+7 with Priya (refused=false)
+  CONVO d+14 with Mangasi (refused=false)
+  CONVO d+14 with Priya (refused=false)
+  CONVO d+30 with Mangasi (refused=false)
+  CONVO d+30 with Priya (refused=false)
+  CONVO d+45 with Mangasi (refused=false)
+  CONVO d+45 with Priya (refused=false)
+
+FUNERAL: deathBeat=7 recover=1 vouch=1 (eligible=3) echo=7 organicBurial={"respects":false,"bury":false} halfRation=3
+
+MEAL-GATE: audited=50 violations=0 noMealDays=4 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=50 signals={"levelUp":true,"systemVoice":44,"offerLines":50,"codexPlantsDelta":14,"codexSkillsDelta":4,"codexAbilitiesDelta":3,"xpDelta":96,"any":true} pantry 3491->4677
+TRUST-DIALS: office 58->58 (+0, flat) | villageMean 50->78.1 (+28.1, climb) | ge60 3->5 | movers>=5: [{"id":"Ruth","from":16,"to":90,"delta":74},{"id":"Tom","from":32,"to":90,"delta":58},{"id":"Chunlin","from":49,"to":90,"delta":41},{"id":"Taras","from":22,"to":49,"delta":27},{"id":"Nina","from":22,"to":48,"delta":26},{"id":"Priya","from":82,"to":90,"delta":8}]
+DEED-LEDGER: calls=0 summary={}
+
+IDENTITY TRIPS: raw=0 grief-excluded=0
+METRICS: m1=true m2a=true m2b=true m3=true(echoMentions=7 (convo=7, say=0)) m4=true m5=manual | endDay=91 alive=7 over=true
+anomalies: 0
+S-METRICS: s1=false s2=false s3=true s4=false s5=true dayAdv=50
+T-METRICS: t1=true(panels=d+0,d+7,d+14,d+30) t2=false(deedCalls=0) trustVerdict={"readable":true,"officeMantle":58,"officeLast":58,"officeDelta":0,"officeClass":"flat","villageMantle":50,"villageLast":78.1,"villageDelta":28.1,"villageClass":"climb","villageGe60Mantle":3,"villageGe60Last":5,"movers":[{"id":"Ruth","from":16,"to":90,"delta":74},{"id":"Tom","from":32,"to":90,"delta":58},{"id":"Chunlin","from":49,"to":90,"delta":41},{"id":"Taras","from":22,"to":49,"delta":27},{"id":"Nina","from":22,"to":48,"delta":26},{"id":"Priya","from":82,"to":90,"delta":8}]}
+E6/CALLCHECK: e6={"callMoves":1,"withCensus":1,"chainHandoffs":0,"trustMoves":1} callCheck={"dailyMoveDays":1,"callMoveDays":1,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=true(echoV2b=8 (v2=9, excludedLoot=1))
+E7/R47: e7={"trustMoves":1,"soloOffice":0,"soloOfficeDeltas":[],"soloBearerDeltaExact":[],"singleMoverBearer":0,"singleMoverOther":0,"eventClass":{"event-only":0,"deed-only":0,"both":1,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":7,"v2":9,"v2Say":2,"v2Delta":2,"arcExcluded":3,"teleWeek2":5,"collision":[]} e2={"chainN":0,"known":0,"unknown":0} e3={"dailyDays":51,"moves":1}
