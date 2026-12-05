@@ -1,9 +1,9 @@
 # sim-prizeorder-b — evidence (prize voice ordering + sender)
 
 **Verdict: GO** (frozen prereg bars A–F,
-`sim-prizeorder-b-prereg.md` 81ef1d273). A person now reacts
+`sim-prizeorder-b-prereg.md` bba241f17 (pre-rebase 81ef1d273)). A person now reacts
 AFTER being handed the thing, naming the sender the
-announcement named. Build (0cbbdda14, [needs-eyes]):
+announcement named. Build (2fc449701, [needs-eyes]; pre-rebase 0cbbdda14):
 announcement-before-grant on scholar show prize, villager show
 gift, and contest prize; arena recipient voice deferred past
 the do.note announcement; broadcast opener sender-grounded
@@ -23,7 +23,7 @@ competent verbatim, 120d death-aware win-truncated horizon
 sole leg variable before PRIZEORDER=0 / after unset. Validity
 clean: seed sets exact 16+16, env labels exact all 32 files
 (before prizeorder `0`, after null, fleestay `0`), anchor
-0cbbdda14 all files, 0 instrument errors. Pilot alone:
+0cbbdda14 all files (pre-rebase build hash), 0 instrument errors. Pilot alone:
 ordering after 33/33 vs before 0/33, broadcast voiced 9,
 GO-pending-F (`prizeorder-b-pilot-analysis.json`). Analyzer
 `scripts/analyze-prizeorder-b.js` pooled verdict GO-pending-F,
@@ -154,6 +154,10 @@ round.
 - [open] villager show gift staged 1/16 this band vs scholar
   12/16 — cast-share lock-in bimodality (scholarprize
   residual, steve-call on casting shape).
+
+Branch rebased onto master 3fdfacf99 before close (journey
+r325/r326 evidence-only, no src overlap); proof re-run
+post-rebase 33/51/62/41 green, analyzer selftest pass.
 
 Convergence line: prize voice ordering converged (GO, default
 ON stands). No push/bump/merge by worker — coordinator merges
