@@ -957,6 +957,44 @@ function doorChoiceStandings(prompt) {
   }
   return out;
 }
+// ---------- DOOR TIE-BREAK (sim-doortie-a 2026-12-05) ----------
+// DOORTIE=1 armed, default OFF, effective only inside
+// DOORCHOICE=1 (off = byte-identical doorchoice behavior,
+// no doortie* ctx). Printed standing saturates at cap
+// (feared=beloved tied-max 8/8, sim-doorchoice-a), so
+// presentation order decided every door. Armed, among
+// tied-max printed-standing doors ONLY (never overrides a
+// strictly-highest door), the pick is the door whose
+// why-line in tc.prompt cites the largest sum of printed
+// counts (feared distinct monsters, beloved viewership +
+// fan favor, witness exposures, indispensable food-truth
+// shares, defiant defiance, relay stage + sysbond,
+// assimilated none = 0), standing parenthetical excluded.
+// Player-visible prompt text only; no weights, no door
+// preference list, no reverse order. Signal ties and
+// downgrade offers (no why count printed) break by
+// presented order. Prereg: evidence/2026-12-05/
+// sim-doortie-a-prereg.md.
+function doorTieOn() { return process.env.DOORTIE === '1'; }
+// Parse why-line count sums per door from the paths prompt.
+// Returns { id: signal } for every named door line; the
+// caller intersects with the tied-max offered pool.
+function doorTieSignals(prompt) {
+  const out = {};
+  if (typeof prompt !== 'string' || !prompt) return out;
+  for (const chunk of prompt.split('<p>')) {
+    const m = chunk.match(/<b>[◈◇]\s*(the [^<]+)<\/b>/i);
+    if (!m) continue;
+    const id = DOORCHOICE_NAMES[m[1].trim().toLowerCase()];
+    if (!id) continue;
+    const why = chunk.replace(/\(standing:?\s*\d+\)/i, '');
+    let sum = 0;
+    const nums = why.match(/\d+/g) || [];
+    for (const n of nums) sum += parseInt(n, 10);
+    out[id] = sum;
+  }
+  return out;
+}
 function doorChoicePick(tc, opts, ctx) {
   // opts: offered path:*/downgrade:* options in presented order.
   const kind = String(opts[0].id).indexOf('downgrade:') === 0 ? 'downgrade' : 'path';
@@ -967,7 +1005,8 @@ function doorChoicePick(tc, opts, ctx) {
       ctx.doorchoiceOffered = ids.join(',');
     } else ctx.doorchoiceDowngradeOffers = (ctx.doorchoiceDowngradeOffers || 0) + 1;
   }
-  const standings = doorChoiceStandings(tc && tc.prompt);
+  const prompt = tc && tc.prompt;
+  const standings = doorChoiceStandings(prompt);
   const parsed = {};
   let best = null, bestStanding = -1, allParsed = true;
   for (let i = 0; i < opts.length; i++) {
@@ -983,6 +1022,37 @@ function doorChoicePick(tc, opts, ctx) {
   if (!best) {
     if (ctx) ctx.doorchoiceParseFail = (ctx.doorchoiceParseFail || 0) + 1;
     return null; // caller falls back to first-option rule
+  }
+  if (doorTieOn()) {
+    // Tied-max pool in presented order; best is its first member.
+    const tiedIdx = [];
+    for (let i = 0; i < opts.length; i++) {
+      if (parsed[ids[i]] === bestStanding) tiedIdx.push(i);
+    }
+    const signals = doorTieSignals(prompt);
+    const tiedSignals = {};
+    let pickIdx = tiedIdx[0], pickSignal = -1;
+    for (const i of tiedIdx) {
+      const sig = signals[ids[i]] != null ? signals[ids[i]] : 0;
+      tiedSignals[ids[i]] = sig;
+      if (sig > pickSignal) { pickSignal = sig; pickIdx = i; }
+    }
+    if (ctx) {
+      if (kind === 'path') {
+        ctx.doortieEvaluated = (ctx.doortieEvaluated || 0) + 1;
+        ctx.doortieTiedPool = tiedIdx.length;
+        ctx.doortieTiedSet = tiedIdx.map(i => ids[i]).join(',');
+        ctx.doortieSignals = JSON.stringify(tiedSignals);
+        ctx.doortieChosen = ids[pickIdx];
+        ctx.doortieSignal = pickSignal;
+        ctx.doortieChanged = pickIdx !== tiedIdx[0] ? 1 : 0;
+      } else {
+        ctx.doortieDowngradeEvaluated = (ctx.doortieDowngradeEvaluated || 0) + 1;
+        ctx.doortieDowngradeTiedPool = tiedIdx.length;
+        ctx.doortieDowngradeChosen = ids[pickIdx];
+      }
+    }
+    best = opts[pickIdx];
   }
   if (ctx) {
     if (kind === 'path') {
@@ -4824,7 +4894,7 @@ const competent = {
   },
 };
 
-module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine };
+module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine };
 
 
 // The public shared gearing routine, also used by prepared policy proofs.
