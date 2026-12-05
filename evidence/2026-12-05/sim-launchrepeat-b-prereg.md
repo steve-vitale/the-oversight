@@ -46,10 +46,13 @@ Total/defensive like surrounding code (try/catch, never throws).
 2. **Line rotation:** least-used line index **for that speaker**
    (per-speaker counts in the same memory), excluding the village's
    last-spoken line index when an alternative exists (stayrepeat
-   shape: least-used set, last-pick excluded, deterministic tiebreak
-   = lowest index). Fresh memory for a speaker ⇒ line 0 unless it is
-   the village's last-spoken index, in which case line 1 — stated
-   here so the proof pins it, not discovered later.
+   shape: least-used set, last-pick excluded, deterministic hash
+   tiebreak within the candidate set — hash of speaker id + day,
+   no RNG — so the village shape sequence does not become a
+   0,1,2 metronome replacing the `day % 3` one; amended pre-build,
+   pre-corpus, for exactly that sense reason). Counts per speaker
+   differ by ≤1; a speaker's consecutive lines never repeat shape
+   unless their least-used set is exactly the village's last index.
 3. **Cross-plan same-day dedup:** a speaker+weapon already voiced
    today (any plan) does not voice again that day. Rotation first
    excludes already-voiced-today speaker+weapon pairs from the
