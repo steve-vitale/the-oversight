@@ -80,7 +80,7 @@ function snap(Game) {
 
 async function oneRun(seed) {
   const { Game } = await loadGame({ seed: seed, mode: 'gearvoice-' + MODE, fullTelemetry: false });
-  const gearLines = [], vetLines = [], pinSays = [], errors = [];
+  const gearLines = [], vetLines = [], pinSays = [], gearSuspects = [], errors = [];
   let sayCount = 0;
   const origSay = Game.say;
   Game.say = function () {
@@ -89,6 +89,8 @@ async function oneRun(seed) {
       if (typeof arg === 'string') {
         sayCount++;
         if (GEAR_RE.test(arg)) gearLines.push({ day: gday(Game), line: String(arg).slice(0, 600) });
+        else if (/(armory|lying with|handed me)/.test(arg) && gearSuspects.length < 60)
+          gearSuspects.push({ day: gday(Game), line: String(arg).slice(0, 600) });
         if (VET_RE.test(arg)) vetLines.push({ day: gday(Game), line: String(arg).slice(0, 600) });
         if (PIN_SAY_RE.test(arg) && pinSays.length < 600) pinSays.push({ day: gday(Game), line: String(arg).slice(0, 600) });
       }
@@ -129,7 +131,7 @@ async function oneRun(seed) {
     villageLost: !!Game.villageLost, scaleRank: scaleRank,
     maxWave: result.maxWaveUnlocked || 1, unlockedWave: unlocked, standing: standing,
     peakWave: Game._standingPeakWave ? Game._standingPeakWave() : null,
-    sayCount: sayCount, gearLines: gearLines, vetLines: vetLines,
+    sayCount: sayCount, gearLines: gearLines, gearSuspects: gearSuspects, vetLines: vetLines,
     pinSays: pinSays, pinDaily: pinDaily,
     deaths: deaths, instrumentErrors: errors,
   };

@@ -189,6 +189,30 @@ async function oneSeed(seed) {
   Game.villagerGearDay();
   check('corpse silent when not at haven (perception)', gearLines(lines).length === n);
 
+  // Notice cadence is per KIND: a second corpse (different body,
+  // different weapon) inside 7 days stays silent — the corpse
+  // pool must not cycle into daily notices (first-corpus defect).
+  roster = stage(Game, 135);
+  Game.state.corpses = [
+    { id: 'gv-corpse-4', kind: 'villager', villagerId: deadId, name: deadName,
+      buried: false, node: { x: v.px != null ? v.px : 4, y: v.py != null ? v.py : 4 },
+      items: [{ itemId: 'godslayer_spear', units: 1 }] },
+    { id: 'gv-corpse-5', kind: 'villager', villagerId: roster[0],
+      name: Game.firstRef(roster[0]), buried: false,
+      node: { x: v.px != null ? v.px : 4, y: v.py != null ? v.py : 4 },
+      items: [{ itemId: 'phase_blade', units: 1 }] }];
+  n = gearLines(lines).length;
+  Game.villagerGearDay();
+  check('corpse notice fires (pool staged)', gearLines(lines).length === n + 1);
+  Game.state.scholar.day = 138;
+  Game.villagerGearDay();
+  check('corpse cadence per-kind: second body silent 3d later',
+    gearLines(lines).length === n + 1);
+  Game.state.scholar.day = 142;
+  Game.villagerGearDay();
+  check('corpse cadence per-kind: fires again 7d later',
+    gearLines(lines).length === n + 2);
+
   // Silence legs (direct).
   roster = stage(Game, 140);
   n = gearLines(lines).length;

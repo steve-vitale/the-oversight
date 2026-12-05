@@ -899,7 +899,8 @@
     // hand / communal pile / corpse at haven — seen); unknown def
     // or tier-1 = no line; no tier numbers, no stats. Cadence:
     // take/gift/deposit <=2/day; spare/corpse <=1/day and <=1/7d
-    // per item (spare) or corpse+item (corpse). Speaker rotation
+    // per kind total (per-item keys alone cycle the corpse pool
+    // into near-daily notices — first-corpus cadence defect). Speaker rotation
     // for deposit/spare/corpse via own memory (defervoice shape,
     // separate store). Dedicated mulberry32 stream — never main
     // Math.random — so trajectories are identical voice on or off.
@@ -922,9 +923,18 @@
         const notice = (kind === 'spare' || kind === 'corpse');
         if (notice) {
           if (gv.notices >= 1) return false;
+          // Cadence is per KIND, not only per item/corpse: the
+          // haven corpse pool holds many tier>1 weapons on many
+          // bodies, so per-corpse keys cycle into a near-daily
+          // notice (first corpus: 275 corpse lines / 8 seeds).
+          // One spare notice and one corpse notice per 7 days,
+          // total — the village remarks on it weekly, not daily.
+          const kindKey = kind + '|*';
+          if (gv.seen[kindKey] != null && day - gv.seen[kindKey] < 7) return false;
           const key = kind + '|' + (ctx.corpseId || '') + '|' + ctx.itemId;
           if (gv.seen[key] != null && day - gv.seen[key] < 7) return false;
           gv._pendingKey = key;
+          gv._pendingKindKey = kindKey;
         } else if (gv.events >= 2) return false;
         const nameOf = (vid) => {
           try { return (typeof this.firstRef === 'function' ? this.firstRef(vid) : null) || null; } catch (e) { return null; }
@@ -997,7 +1007,9 @@
         }
         if (!shapes) return false;
         this.say(`${sname}: "${pick(shapes)}"`);
-        if (notice) { gv.notices++; if (gv._pendingKey) { gv.seen[gv._pendingKey] = day; gv._pendingKey = null; } }
+        if (notice) { gv.notices++;
+          if (gv._pendingKey) { gv.seen[gv._pendingKey] = day; gv._pendingKey = null; }
+          if (gv._pendingKindKey) { gv.seen[gv._pendingKindKey] = day; gv._pendingKindKey = null; } }
         else gv.events++;
         return true;
       } catch (e) { return false; }
