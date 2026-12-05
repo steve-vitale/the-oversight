@@ -8193,6 +8193,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           } catch (e2) {}
         }
       } catch (e) {}
+      // GRANTVOICE (sim-grantvoice-b): the killer speaks at the
+      // grant moment (only if the item actually landed in their pack).
+      try { const _kp = this.getPerson ? this.getPerson(vid) : null;
+        if (_kp) this._gearVoice('grant', { itemId: dropId, speakerId: vid, source: 'kill' }); } catch (e2) {}
       // GODHOOD REWORK (Steve 2026-10-13): a tier-4 drop can complete a build.
       try { this.checkVillagerGodhoodAscension(vid); } catch (e2) {}
       return dropId;
@@ -47795,7 +47799,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // baseEffect stays hidden until first use (alienEffectHidden). The flag is
     // a plain JSON field on the inventory entry, so it survives save/load like
     // every other inventory field. Callers: tbEnd loot drop, _contestEnd prize.
-    alienLootGrant(itemId, toCorpse) {
+    alienLootGrant(itemId, toCorpse, opts) {
       const def = (this.data.items || []).find(i => i.id === itemId);
       if (!def) return null;
       const entry = { itemId: def.id, name: def.name, units: 1,
@@ -47804,7 +47808,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { this.tele('loot_dropped', { id: def.id, tier: def.lootTier || '?', to: (toCorpse && toCorpse.items) ? 'corpse' : 'player' }); } catch (e) {}
       // LOOT-AS-ACTION (Steve 2026-10-06): monster-kill loot goes on the
       // corpse, not the pack. Contest prizes still go direct (no corpse).
-      if (toCorpse && toCorpse.items) { toCorpse.items.push(entry); return { def, entry }; }
+      if (toCorpse && toCorpse.items) { toCorpse.items.push(entry);
+        // GRANTVOICE (sim-grantvoice-b): only call sites that pass
+        // opts.voice are true person grants (contest/broadcast);
+        // monster-corpse loot passes none (not yet taken, already
+        // narrated) and trader purchases pass none (bought).
+        if (opts && opts.voice) { try { this._gearVoice('grant', { itemId: def.id, speakerId: opts.voice.speakerId, source: opts.voice.source }); } catch (e) {} }
+        return { def, entry }; }
       const s = this.state.scholar || {};
       s.inventory = s.inventory || [];
       s.inventory.push(entry);
@@ -47823,6 +47833,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           } else if (this.maybeOfferFusionReactor) this.maybeOfferFusionReactor();
         }
       } catch (e) {}
+      if (opts && opts.voice) { try { this._gearVoice('grant', { itemId: def.id, speakerId: opts.voice.speakerId, source: opts.voice.source }); } catch (e) {} }
       return { def, entry };
     },
     // ALIEN LOOT REVEAL (Steve 2026-10-06): first use = the learning moment.

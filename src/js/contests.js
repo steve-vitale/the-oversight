@@ -226,7 +226,7 @@
     // Never redirect a missing/dead winner's personal reward to the bearer.
     if (recip !== 'player' && (!person || !this.isMember(recip))) return false;
     if (person) person.items = person.items || [];
-    const granted = loot ? this.alienLootGrant(loot, person) : null;
+    const granted = loot ? this.alienLootGrant(loot, person, { voice: { speakerId: recip === 'player' ? this.villagerId : recip, source: 'contest' } }) : null;
     if (granted) {
       // Bundle: 2 fusion cells beside a granted searcaster, same recipient.
       if (_grOn && loot === 'searcaster') {
@@ -1450,7 +1450,7 @@
         const person = this.getPerson(pid);
         if (gift && person && this.isMember(pid)) {
           person.items = person.items || [];
-          this.alienLootGrant(gift.id, person);
+          this.alienLootGrant(gift.id, person, { voice: { speakerId: pid, source: 'broadcast' } });
           this.sysSay(`📺 A viewer sends ${this.displayName(pid)} a gift: ${gift.name}. It belongs to them.`);
           this.tele('broadcast_item_prize', { who: pid, id: gift.id, tier: gift.lootTier || 1, show: ac.showId });
         }
@@ -1605,7 +1605,7 @@
         // The prize is the same never-dinner curio the fan paths grant.
         const gift = (typeof this.apWackyGift === 'function') ? this.apWackyGift(this.broadcastRewardTier('player')) : null;
         if (gift && this.apGrantItem) {
-          this.apGrantItem(gift.id);
+          this.apGrantItem(gift.id, 'broadcast');
           this.sysSay(`📺 The System presses something humming into your hands: ${gift.name || gift.id}. It's wacky. It's yours.`);
           this.tele('broadcast_item_prize', { who: 'player', id: gift.id, tier: gift.lootTier || 1, show: ac.showId });
         } else {
@@ -4477,6 +4477,9 @@
           // (longsim contests r8 2026-10-12: the bespoke do.note already
           // announces the take — the generic line doubled it.)
           if (!d.note) this.sysSay(`📺 You take the ${def.name}. It feels honest. It's yours now.`);
+          // GRANTVOICE: arena weapon grant voices the scholar
+          // (tier-1 today — gate silences; complete for tier>1).
+          try { this._gearVoice('grant', { itemId: def.id, speakerId: this.villagerId, source: 'arena' }); } catch (e) {}
           log.push(`armed: ${def.name}`);
         }
       } catch (e) {}

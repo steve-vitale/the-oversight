@@ -906,9 +906,22 @@
     // Math.random — so trajectories are identical voice on or off.
     // Default ON; GEARVOICE=0 opts out. Returns true when fired;
     // never throws — fiction never breaks the gear pass.
+    // GRANTVOICE (sim-grantvoice-b, 2026-12-05): kind 'grant' — the
+    // recipient (villager or scholar) speaks at the moment alien gear
+    // is granted (contest prize / broadcast gift / fan package /
+    // villager kill loot), item named, source opener truthful,
+    // wonder/fear/gratitude tail by temperament; name only, never
+    // tier/stats/effect (effect hidden until first use). Own cadence
+    // counter <=2/day, NOT the shared event cap (a grant line must
+    // not suppress an armory line). Default ON; GRANTVOICE=0 opts
+    // out before any state write (GEARVOICE=0 also silences it).
+    // Corpse-take shapes widened 3 -> 6 with per-taker last-shape
+    // rotation memory (identical-shape consecutive-day takes read
+    // robotic — corpsegear/flipconfirm weakness).
     _gearVoice(kind, ctx) {
       try {
         if (typeof process !== 'undefined' && process.env && process.env.GEARVOICE === '0') return false;
+        if (kind === 'grant' && typeof process !== 'undefined' && process.env && process.env.GRANTVOICE === '0') return false;
         ctx = ctx || {};
         const defs = this.data.items || [];
         const def = defs.find(d => d.id === ctx.itemId) || null;
@@ -919,7 +932,7 @@
         const day = ((st.scholar || {}).day || 0);
         st._gearVoice = st._gearVoice || { day: -1, events: 0, notices: 0, seen: {} };
         const gv = st._gearVoice;
-        if (gv.day !== day) { gv.day = day; gv.events = 0; gv.notices = 0; }
+        if (gv.day !== day) { gv.day = day; gv.events = 0; gv.notices = 0; gv.grants = 0; }
         const notice = (kind === 'spare' || kind === 'corpse');
         if (notice) {
           if (gv.notices >= 1) return false;
@@ -939,12 +952,14 @@
         // its own cadence is the 1/day take cap, and a take must
         // never be silent because two armory lines fired first. It
         // still increments events below.
+        } else if (kind === 'grant') {
+          if ((gv.grants | 0) >= 2) return false;
         } else if (kind !== 'corpse-take' && gv.events >= 2) return false;
         const nameOf = (vid) => {
           try { return (typeof this.firstRef === 'function' ? this.firstRef(vid) : null) || null; } catch (e) { return null; }
         };
         let TR = null;
-        try { TR = this.mulberry32(this._hashStr('gearvoice|' + day + '|' + kind + '|' + ctx.itemId + '|' + (ctx.speakerId || ''))); } catch (e) { TR = null; }
+        try { TR = this.mulberry32(this._hashStr('gearvoice|' + day + '|' + kind + '|' + ctx.itemId + '|' + (ctx.speakerId || '') + (ctx.source ? '|' + ctx.source : ''))); } catch (e) { TR = null; }
         const pick = (arr) => TR ? arr[Math.floor(TR() * arr.length)] : arr[0];
         // Speaker: receiver for take/gift; rotation pick from the
         // present people for deposit/spare/corpse.
@@ -1010,19 +1025,81 @@
           ];
         } else if (kind === 'corpse-take') {
           // CORPSEGEAR (sim-corpsegear-b): the taker speaks, dead
-          // and weapon named, grief/respect register.
+          // and weapon named, grief/respect register. GRANTVOICE arm
+          // widened 3 -> 6 shapes; marker phrases retained so the
+          // inherited capture regexes still see every shape.
           if (!dead) return false;
           shapes = [
             `I took the ${wname} from beside ${dead}. Forgive me. I'll carry it the way you did — out front.`,
             `${dead}'s ${wname} is in my hands now. It should have stayed with them. It can't help them there. It can help us.`,
             `Off ${dead}'s hands, the ${wname}. I hate that I'm the one holding it. I won't waste what it cost.`,
+            `I lifted the ${wname} from beside ${dead}. My hands shook doing it. They still do, holding it.`,
+            `${dead}'s ${wname} is in my hands now, and I keep listening for them to ask for it back.`,
+            `Off ${dead}'s hands, the ${wname} — taken, not inherited. There's a difference, and I feel every bit of it.`,
           ];
+        } else if (kind === 'grant') {
+          // GRANTVOICE: recipient speaks, item named, source opener
+          // truthful, register tail by temperament. No effect claim:
+          // what it does is learned by using it, not by receiving it.
+          if (!ctx.speakerId) return false;
+          const openers = {
+            contest: `I won the ${wname}.`,
+            broadcast: `They sent me the ${wname}.`,
+            kill: `I took the ${wname} off the body.`,
+            fan: `The package held the ${wname}.`,
+            arena: `They handed me the ${wname}.`,
+          };
+          const opener = openers[ctx.source] || null;
+          if (!opener) return false;
+          let temper = null;
+          try { const p = this.getPerson ? this.getPerson(speakerId) : null;
+            temper = p && p.personality && p.personality.temperament; } catch (e) {}
+          const tails = {
+            wonder: [
+              `Look at it. Whatever it does, it hums like it already knows.`,
+              `I've never held anything like this. I don't want to put it down.`,
+              `Feel that? It's warm. Nothing we make is warm like that.`,
+            ],
+            fear: [
+              `I don't know what it wants from me yet. Things like this always want something.`,
+              `My hands won't steady. What if I'm the wrong person to be holding this?`,
+              `It scares me a little. I'll carry it anyway — but it scares me.`,
+            ],
+            gratitude: [
+              `Me. They picked me. I'll earn having it.`,
+              `Thank you. Whoever's listening — thank you. I won't waste it.`,
+              `I didn't expect this. Nobody expects this. I'll make it count for all of us.`,
+            ],
+          };
+          let register = null;
+          if (['cautious', 'anxious', 'withdrawn', 'prickly'].includes(temper)) register = 'fear';
+          else if (['warm', 'gentle', 'earnest'].includes(temper)) register = 'gratitude';
+          else if (['bold', 'intense', 'restless', 'mischievous'].includes(temper)) register = 'wonder';
+          else register = pick(['wonder', 'fear', 'gratitude']);
+          shapes = tails[register].map(t => opener + ' ' + t);
+          gv._pendingShapeKey = register;
         }
         if (!shapes) return false;
-        this.say(`${sname}: "${pick(shapes)}"`);
+        // Shape rotation (grant + corpse-take): never re-pick the
+        // speaker's last shape for that kind. Other kinds keep the
+        // plain hash pick.
+        let line = null;
+        if (kind === 'corpse-take' || kind === 'grant') {
+          st._gearVoiceShapes = st._gearVoiceShapes || {};
+          const store = st._gearVoiceShapes[kind] = st._gearVoiceShapes[kind] || {};
+          const last = store[speakerId];
+          const candIdx = shapes.map((s, i) => i)
+            .filter(i => (kind === 'grant' ? gv._pendingShapeKey + ':' + i : i) !== last);
+          const idx = pick(candIdx.length ? candIdx : shapes.map((s, i) => i));
+          store[speakerId] = kind === 'grant' ? gv._pendingShapeKey + ':' + idx : idx;
+          gv._pendingShapeKey = null;
+          line = shapes[idx];
+        } else line = pick(shapes);
+        this.say(`${sname}: "${line}"`);
         if (notice) { gv.notices++;
           if (gv._pendingKey) { gv.seen[gv._pendingKey] = day; gv._pendingKey = null; }
           if (gv._pendingKindKey) { gv.seen[gv._pendingKindKey] = day; gv._pendingKindKey = null; } }
+        else if (kind === 'grant') gv.grants = (gv.grants | 0) + 1;
         else gv.events++;
         return true;
       } catch (e) { return false; }
