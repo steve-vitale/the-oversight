@@ -304,7 +304,12 @@ async function rngNeutrality(seed) {
 }
 
 async function main() {
+  // corpseflip: CORPSEGEAR default ON would take the staged corpse
+  // weapons before the notice voice this proof prices; pin the
+  // opt-out (notice subject unchanged, take priced by corpsegear).
+  process.env.CORPSEGEAR = '0';
   for (const seed of [7, 42]) await oneSeed(seed);
+  delete process.env.CORPSEGEAR;
   await rngNeutrality(7);
   console.log('\ngearvoice-b: ' + pass + ' passed, ' + fail + ' failed' +
     (fail ? ' — ' + failures.join('; ') : ''));
