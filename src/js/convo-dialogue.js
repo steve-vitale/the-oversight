@@ -230,27 +230,39 @@
         // verbatim requirements line (Angelo seed 61 / Ruth seed 82 / Erin
         // seed 103 — the position-blocked line x6-7, transcript-verified).
         // The recap handler already solved this class (convoRecapLine's
-        // count-aware reframe); same treatment here, keyed on the raw line
-        // so a state change (they move next to you -> ready) naturally
-        // resets the counter. Deterministic rotation (not convoPickCycle):
+        // count-aware reframe); same treatment here, keyed on the block
+        // reason (r314; raw line when no reasonKey) so a state change
+        // (they move next to you -> ready) naturally re-arms. Deterministic
+        // rotation (not convoPickCycle):
         // interface info wants predictability, not flavor variety. Blocked
         // lines only — a successful favor_action performance is untouched.
         if (!result.ok && line) {
           c._favorReqSaid = c._favorReqSaid || {};
           const rawReq = String(line);
           if (c._favorReqSaid[rawReq]) {
-            // PER-LINE REFRAME COUNT (journey-social r297 2026-11-28):
-            // the rung counts repeats of THIS raw line in this sitting,
-            // not repeats of any blocked line — the shared counter let a
-            // second line inherit the first's rung and say "I've told
-            // you three times now" about something the player heard once
-            // (r283 panel: a forage press inheriting the requirements
-            // count, n3=2 in one sitting). Same-line sequences escalate
-            // exactly as before; _favorReqSaid still persists across
-            // sittings (they told you before), so a re-serve across
-            // sittings starts at rung 1 for that line.
-            c._favorReqReframesByLine = c._favorReqReframesByLine || {};
-            const reframesN = (c._favorReqReframesByLine[rawReq] = (c._favorReqReframesByLine[rawReq] || 0) + 1);
+            // PER-REASON REFRAME COUNT (journey-social r314 2026-12-05,
+            // replacing r297's per-raw-line count): the rung counts
+            // repeats of THIS REQUIREMENT in this sitting. r297 keyed
+            // on the raw line so a second line could not inherit the
+            // first's rung and say "I've told you three times now"
+            // about something heard once (r283: a forage press
+            // inheriting the requirements count, n3=2) — but the
+            // Haven-door block rotates 4 variant phrasings per pool
+            // (favorblock / favorpartner), so the raw-line key
+            // fragmented the rung across wordings: "As I said —" x4
+            // (once per variant), never past "Like I said" in a
+            // sitting (r297 corpus: 9 dilution sittings; it also
+            // broke the r195 proof, RED unnoticed). The reasonKey is
+            // the requirement's identity: variants of one pool climb
+            // ONE ladder, while lines with no reasonKey (food, wound
+            // care, a forage-press result) keep the raw-line key, so
+            // a different requirement still starts at rung 1.
+            // _favorReqSaid stays per raw line — the 4 variants still
+            // serve raw first (r130 variety) and persists across
+            // sittings (they told you before).
+            const reframeKey = status.reasonKey || rawReq;
+            c._favorReqReframesByKey = c._favorReqReframesByKey || {};
+            const reframesN = (c._favorReqReframesByKey[reframeKey] = (c._favorReqReframesByKey[reframeKey] || 0) + 1);
             // FAVOR-REQUIREMENTS SPEND-OUT (journey-social r35 2026-10-20):
             // the r21 reframe pool has no cap — past the escalation the NPC
             // parrots "I've told you three times now — ..." verbatim

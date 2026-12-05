@@ -6241,7 +6241,7 @@
       // M12-CAP (journey-succession r262 2026-11-21): the circles latch
       // resets with the counters — a new sitting, fresh patience; the cap
       // is per-sitting, not per-acquaintance.
-      c._favorReqReframes = 0; c._favorReqReframesByLine = {}; c._favorReqEscalations = 0; c._favorReqLastEscKey = null; c._favorReqCirclesServed = {};
+      c._favorReqReframes = 0; c._favorReqReframesByKey = {}; c._favorReqEscalations = 0; c._favorReqLastEscKey = null; c._favorReqCirclesServed = {};
       // SILENCE-EXHAUSTION (journey-social r31 2026-10-20): per-sitting,
       // per-band silence count — a new sitting, fresh quiet.
       c._msil = {};
