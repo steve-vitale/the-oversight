@@ -56,8 +56,10 @@ const DAYS = 150;
 function load(dir, leg, prefix, seeds) {
   const rows = [];
   for (const seed of seeds) {
-    const fp = path.join(dir, prefix + '-s' + seed + '-field.json');
-    if (!fs.existsSync(fp)) throw new Error('missing per-seed file: ' + fp);
+    // dir may be a comma list (pilot+confirm pooled)
+    const fp = String(dir).split(',').map(d => path.join(d, prefix + '-s' + seed + '-field.json'))
+      .find(f => fs.existsSync(f));
+    if (!fp) throw new Error('missing per-seed file: ' + seed);
     rows.push({ seed: seed, run: leg, r: JSON.parse(fs.readFileSync(fp, 'utf8')) });
   }
   return rows;
