@@ -1,0 +1,24 @@
+PASS grief-wantclose: roster has >= 3 villagers — roster=11
+PASS grief-wantclose: curious want staged by engine selection — speaker=gen_462okca
+PASS grief-wantclose: speaker npcMood grieving — grieving
+PASS grief-wantclose: no warm want-close while grief live — "\"Take care.\" It comes out soft."
+PASS grief-wantclose: quiet parting served (non-null) — "\"Take care.\" It comes out soft."
+GRIEF-WANTCLOSE PASS (5/5)
+PASS fresh-death-only: roster has >= 3 villagers — roster=11
+PASS fresh-death-only: curious want staged by engine selection — speaker=gen_miu81u4
+PASS fresh-death-only: no warm want-close while grief live — "They squeeze your arm once, and let you go."
+PASS fresh-death-only: quiet parting served (non-null) — "They squeeze your arm once, and let you go."
+FRESH-DEATH-ONLY PASS (4/4)
+PASS no-grief-warm: roster has >= 3 villagers — roster=11
+PASS no-grief-warm: curious want staged by engine selection — speaker=gen_y8yxrks
+PASS no-grief-warm: warm want-close still served without grief — "\"Good talk. I feel like I know you a little better now.\""
+NO-GRIEF-WARM PASS (3/3)
+PASS grief-unresolved: roster has >= 3 villagers — roster=11
+PASS grief-unresolved: curious want staged by engine selection — speaker=gen_lixte9f
+PASS grief-unresolved: unresolved close stays null under grief — null
+GRIEF-UNRESOLVED PASS (3/3)
+PASS grief-endconvo: roster has >= 3 villagers — roster=11
+PASS grief-endconvo: curious want staged by engine selection — speaker=gen_ghuc67u
+PASS grief-endconvo: endConvo transcript has no warm want-close — "The way I read it — Have you — sorry. I keep thinking about them." | They squeeze your arm once, and let you go.
+GRIEF-ENDCONVO PASS (3/3)
+ALL PASS (5/5 cases)

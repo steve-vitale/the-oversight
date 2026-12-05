@@ -9,6 +9,8 @@
 //   - convoMoodBeat(from, to)
 //   - convoMoodSilence(vid)
 //   - convoMoodSilenceLines() -> all silence/closing lines (memory-quote gate)
+//   - convoGriefLive(vid)
+//   - convoGriefParting(vid, key)
 //   - convoMoodGoodbye(vid)
 //   - convoMoodMod(vid)
 //   - convoMoodReceptivity(vid)
@@ -314,19 +316,14 @@
     return out;
   };
 
-  // convoMoodGoodbye: the parting beat carries the temperature out the door.
-  Game.convoMoodGoodbye = function (vid) {
-    const band = this.convoMoodBand(vid);
-    // NO SMILING CLOSER WHILE GRIEF IS LIVE (journey-succession r306
-    // 2026-12-04): the warm/plain pools served "Come back anytime" /
-    // "This was good" / "See you around" in 30 of 31 grief-live
-    // sittings on the r306 panel — smiling partings minutes after
-    // mourning lines named the dead. The exit pool in endConvo already
-    // keys grieving/scared; this beat never learned to. Live grief =
-    // speaker npcMood grieving (village grief weather) OR a fresh
-    // person death inside the mourning block's own 3-day acute window
-    // (same corpse read as convoTopics t2LatelyEvent). Quiet parting
-    // instead; tense/cool partings already read quiet and are unchanged.
+  // convoGriefLive: is grief in the room for this speaker right now?
+  // Live grief = speaker npcMood grieving (village grief weather) OR a
+  // fresh person death inside the mourning block's own 3-day acute
+  // window (same corpse read as convoTopics t2LatelyEvent). Extracted
+  // r322 from convoMoodGoodbye (r306) so every warm closer reads the
+  // same room: the mood goodbye (r306) and the curious want-close
+  // (r322, convo-wants.js) both gate on this.
+  Game.convoGriefLive = function (vid) {
     let griefLive = false;
     try { griefLive = this.npcMood(vid) === 'grieving'; } catch (e) {}
     if (!griefLive) {
@@ -340,12 +337,32 @@
           (day - (c.dayDied || 0)) >= 0 && (day - (c.dayDied || 0)) <= 3);
       } catch (e) {}
     }
-    if (griefLive && (band === 'warm' || band === 'friendly' || band === 'neutral')) {
-      return this.convoPickCycle(vid, 'mbye:grief', [
-        'They nod, quiet. Nothing more needs saying.',
-        '"Take care." It comes out soft.',
-        'They squeeze your arm once, and let you go.',
-      ]) || null;
+    return griefLive;
+  };
+
+  // convoGriefParting: the quiet parting served instead of a warm
+  // closer while grief is live (r306 pool; key separates cycles per
+  // beat so the want-close and mood goodbye don't march in lockstep).
+  Game.convoGriefParting = function (vid, key) {
+    return this.convoPickCycle(vid, key || 'mbye:grief', [
+      'They nod, quiet. Nothing more needs saying.',
+      '"Take care." It comes out soft.',
+      'They squeeze your arm once, and let you go.',
+    ]) || null;
+  };
+
+  // convoMoodGoodbye: the parting beat carries the temperature out the door.
+  Game.convoMoodGoodbye = function (vid) {
+    const band = this.convoMoodBand(vid);
+    // NO SMILING CLOSER WHILE GRIEF IS LIVE (journey-succession r306
+    // 2026-12-04): the warm/plain pools served "Come back anytime" /
+    // "This was good" / "See you around" in 30 of 31 grief-live
+    // sittings on the r306 panel — smiling partings minutes after
+    // mourning lines named the dead. The exit pool in endConvo already
+    // keys grieving/scared; this beat never learned to. Quiet parting
+    // instead; tense/cool partings already read quiet and are unchanged.
+    if (this.convoGriefLive(vid) && (band === 'warm' || band === 'friendly' || band === 'neutral')) {
+      return this.convoGriefParting(vid, 'mbye:grief');
     }
     if (band === 'warm') {
       return this.convoPickCycle(vid, 'mbye:warm', [

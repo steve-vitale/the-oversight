@@ -1650,8 +1650,20 @@
         try { return !!this.convoPickUnaskedQuestion(vid); } catch (e) { return true; }
       },
       closeLine(vid, resolution) {
-        if (resolution === 'engaged') return '"Good talk. I feel like I know you a little better now."';
-        return null;
+        if (resolution !== 'engaged') return null;
+        // NO WARM WANT-CLOSE WHILE GRIEF IS LIVE (journey-succession
+        // r322 2026-12-05): this line served in 24 of 49 grief-live
+        // sittings on the r322 panel — "Good talk. I feel like I know
+        // you a little better now" minutes after mourning lines named
+        // the dead. r306 gated the mood goodbye on the same read; the
+        // want-close is one beat earlier and never learned. Quiet
+        // parting instead (convo-mood.js convoGriefLive/Parting).
+        try {
+          if (typeof this.convoGriefLive === 'function' && this.convoGriefLive(vid)) {
+            return this.convoGriefParting(vid, 'wantclose:grief');
+          }
+        } catch (e) {}
+        return '"Good talk. I feel like I know you a little better now."';
       },
       // A walked-away-from question hangs: the curiosity plants a seed so
       // the next conversation resumes it instead of evaporating. A natural

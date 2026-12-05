@@ -418,7 +418,7 @@ Dialogue-driven conversation turn handling. Phase 1 (2026-10-08): the dead menu 
 ### convo-mood (`convo-mood.js`)
 Per-conversation emotional state (rapport). Warmth and tension shift as you talk; mood is derived from who they are now, never stored per villager.
 
-**Provides:** convoMoodInit(vid), convoMoodBand(vid), convoMoodShift(vid, delta), convoMoodFlush(vid), convoMoodBeat(from, to), convoMoodSilence(vid), convoMoodSilenceLines() -> all silence/closing lines (memory-quote gate), convoMoodGoodbye(vid), convoMoodMod(vid), convoMoodReceptivity(vid)
+**Provides:** convoMoodInit(vid), convoMoodBand(vid), convoMoodShift(vid, delta), convoMoodFlush(vid), convoMoodBeat(from, to), convoMoodSilence(vid), convoMoodSilenceLines() -> all silence/closing lines (memory-quote gate), convoGriefLive(vid), convoGriefParting(vid, key), convoMoodGoodbye(vid), convoMoodMod(vid), convoMoodReceptivity(vid)
 
 **Rules:**
 - mood_derived: c.mood is -3..3, re-initialized every startConvo from current trust + current npcMood; nothing is stored per villager (code: convo-mood.js, convoMoodInit; Steve 2026-10-06 unique-person law)
