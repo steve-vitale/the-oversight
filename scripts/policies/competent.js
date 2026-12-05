@@ -1033,7 +1033,64 @@ function doorTieSignals(prompt) {
   }
   return out;
 }
-function doorChoicePick(tc, opts, ctx) {
+// ---------- DOOR BY PERSON (sim-doorperson-a 2026-12-05) ----------
+// DOORPERSON=1 armed, default OFF, effective only inside
+// DOORCHOICE=1 (off/=0 = byte-identical prior behavior incl.
+// doortie, no doorperson* ctx, scholar identity never read).
+// Printed standing saturates and every deterministic GLOBAL
+// ranking crowns its own door (presentation order -> Feared
+// 16/16, why-count -> Beloved 15/16). Armed, among tied-max
+// printed-standing doors ONLY (never overrides a strictly-
+// highest door), the sitting scholar's temperament decides:
+// doors equally earned, the person chooses. Temperament read
+// via Game.getPerson(Game.villagerId).personality (the seat-
+// taker is the player character); missing/unknown temperament
+// falls back to presented order inside the tied pool, counted.
+// Affinity = full 7-door ranking per temperament, grounded in
+// docs/TABLE.md path characters + the game's temperament
+// assessment lines. No seed/name hash. Takes precedence over
+// DOORTIE if both =1. Prereg: evidence/2026-12-05/
+// sim-doorperson-a-prereg.md.
+function doorPersonOn() { return process.env.DOORPERSON === '1'; }
+const DOORPERSON_RANK = {
+  steady: ['indispensable', 'beloved', 'witness', 'feared', 'assimilated', 'relay', 'defiant'],
+  bold: ['feared', 'defiant', 'beloved', 'witness', 'indispensable', 'relay', 'assimilated'],
+  cautious: ['witness', 'assimilated', 'indispensable', 'beloved', 'relay', 'feared', 'defiant'],
+  warm: ['beloved', 'indispensable', 'witness', 'assimilated', 'relay', 'feared', 'defiant'],
+  prickly: ['defiant', 'feared', 'witness', 'relay', 'indispensable', 'assimilated', 'beloved'],
+  restless: ['defiant', 'relay', 'feared', 'beloved', 'witness', 'indispensable', 'assimilated'],
+  dry: ['witness', 'defiant', 'feared', 'relay', 'indispensable', 'beloved', 'assimilated'],
+  gentle: ['beloved', 'indispensable', 'assimilated', 'witness', 'relay', 'defiant', 'feared'],
+  intense: ['feared', 'relay', 'witness', 'defiant', 'beloved', 'indispensable', 'assimilated'],
+  withdrawn: ['relay', 'witness', 'assimilated', 'indispensable', 'defiant', 'feared', 'beloved'],
+  anxious: ['assimilated', 'witness', 'indispensable', 'beloved', 'feared', 'relay', 'defiant'],
+  sardonic: ['witness', 'defiant', 'beloved', 'feared', 'relay', 'indispensable', 'assimilated'],
+  earnest: ['beloved', 'witness', 'indispensable', 'defiant', 'feared', 'assimilated', 'relay'],
+  fidgety: ['indispensable', 'relay', 'beloved', 'defiant', 'feared', 'witness', 'assimilated'],
+  stoic: ['feared', 'indispensable', 'defiant', 'witness', 'assimilated', 'relay', 'beloved'],
+  mischievous: ['beloved', 'defiant', 'relay', 'feared', 'witness', 'indispensable', 'assimilated'],
+};
+function doorPersonIdentity(Game) {
+  // Returns {temperament, sharing, curiosity, occupation, name}
+  // with temperament null when unreadable/unknown. Only called
+  // when DOORPERSON=1.
+  const out = { temperament: null, sharing: null, curiosity: null, occupation: null, name: null };
+  try {
+    const p = (Game && typeof Game.getPerson === 'function' && Game.villagerId)
+      ? Game.getPerson(Game.villagerId) : null;
+    if (!p) return out;
+    const pers = p.personality || {};
+    const t = typeof pers.temperament === 'string' ? pers.temperament.toLowerCase() : null;
+    out.temperament = (t && DOORPERSON_RANK[t]) ? t : null;
+    out.rawTemperament = t;
+    out.sharing = pers.sharing || null;
+    out.curiosity = pers.curiosity || null;
+    out.occupation = p.formerOccupation || null;
+    out.name = p.name || null;
+  } catch (e) { /* unreadable identity = honest fallback */ }
+  return out;
+}
+function doorChoicePick(tc, opts, ctx, Game) {
   // opts: offered path:*/downgrade:* options in presented order.
   const kind = String(opts[0].id).indexOf('downgrade:') === 0 ? 'downgrade' : 'path';
   const ids = opts.map(o => String(o.id).slice(kind.length + 1));
@@ -1061,7 +1118,46 @@ function doorChoicePick(tc, opts, ctx) {
     if (ctx) ctx.doorchoiceParseFail = (ctx.doorchoiceParseFail || 0) + 1;
     return null; // caller falls back to first-option rule
   }
-  if (doorTieOn()) {
+  if (doorPersonOn()) {
+    // Tied-max pool in presented order; best is its first member.
+    // The scholar's temperament ranking picks inside the pool only.
+    const tiedIdx = [];
+    for (let i = 0; i < opts.length; i++) {
+      if (parsed[ids[i]] === bestStanding) tiedIdx.push(i);
+    }
+    const ident = doorPersonIdentity(Game);
+    const rank = ident.temperament ? DOORPERSON_RANK[ident.temperament] : null;
+    let pickIdx = tiedIdx[0], pickRank = null;
+    if (rank) {
+      for (const i of tiedIdx) {
+        const r = rank.indexOf(ids[i]);
+        if (r >= 0 && (pickRank == null || r < pickRank)) { pickRank = r; pickIdx = i; }
+      }
+    }
+    if (ctx) {
+      if (kind === 'path') {
+        ctx.doorpersonEvaluated = (ctx.doorpersonEvaluated || 0) + 1;
+        ctx.doorpersonTiedPool = tiedIdx.length;
+        ctx.doorpersonTiedSet = tiedIdx.map(i => ids[i]).join(',');
+        ctx.doorpersonTemperament = ident.temperament || ident.rawTemperament || 'missing';
+        ctx.doorpersonSharing = ident.sharing || 'missing';
+        ctx.doorpersonCuriosity = ident.curiosity || 'missing';
+        ctx.doorpersonOccupation = ident.occupation || 'missing';
+        ctx.doorpersonName = ident.name || 'missing';
+        ctx.doorpersonChosen = ids[pickIdx];
+        ctx.doorpersonRank = pickRank == null ? -1 : pickRank;
+        ctx.doorpersonChanged = pickIdx !== tiedIdx[0] ? 1 : 0;
+        if (!rank) ctx.doorpersonFallback = (ctx.doorpersonFallback || 0) + 1;
+      } else {
+        ctx.doorpersonDowngradeEvaluated = (ctx.doorpersonDowngradeEvaluated || 0) + 1;
+        ctx.doorpersonDowngradeTiedPool = tiedIdx.length;
+        ctx.doorpersonDowngradeChosen = ids[pickIdx];
+        ctx.doorpersonDowngradeTemperament = ident.temperament || ident.rawTemperament || 'missing';
+        if (!rank) ctx.doorpersonFallback = (ctx.doorpersonFallback || 0) + 1;
+      }
+    }
+    best = opts[pickIdx];
+  } else if (doorTieOn()) {
     // Tied-max pool in presented order; best is its first member.
     const tiedIdx = [];
     for (let i = 0; i < opts.length; i++) {
@@ -1119,7 +1215,7 @@ function sitVerbPickOption(tc, Game, ctx) {
       const doorOpts = opts.filter(o => o && typeof o.id === 'string' &&
         (o.id.indexOf('path:') === 0 || o.id.indexOf('downgrade:') === 0));
       if (doorOpts.length) {
-        const pick = doorChoicePick(tc, doorOpts, ctx || null);
+        const pick = doorChoicePick(tc, doorOpts, ctx || null, Game);
         if (pick) return pick;
       }
     }
@@ -4987,7 +5083,7 @@ const competent = {
   },
 };
 
-module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH };
+module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH };
 
 
 // The public shared gearing routine, also used by prepared policy proofs.
