@@ -2,7 +2,10 @@
 
 Run: fleshout-20261205T2115Z (Loop A), arm 2 of 2.
 Axis: scale-onramp. Base master d9bc79218; prereg+build
-4040ef5ac; proof 25/25 pre-corpus and post-corpus
+4040ef5ac (rebased onto master 2c4b955f7 before
+closeout, clean, proof re-green post-rebase
+25/25 + 22/22 + 24/24, analyzer go=true;
+corpus substrate as run, not re-run); proof 25/25 pre-corpus and post-corpus
 (doorchoice 22/22, doortie 24/24 each time; inherited
 proofs unchanged, not stale). Fresh band 159101-159116
 paired x 120d death-aware win-truncated, control
