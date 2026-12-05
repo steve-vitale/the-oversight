@@ -882,6 +882,127 @@
       } catch (e) { warn('vesselArmorFetch', e); return null; }
     },
 
+
+    // _gearVoice(kind, ctx): GEARVOICE (sim-gearvoice-b, 2026-12-05,
+    // tracker blank #3). Gear had no social life (gearaccess census:
+    // 123 tier>1 grants, nobody wants/asks/boasts; equip automatic
+    // and silent; deposit scholar-voiced only; corpse tier>1 never
+    // taken, never noticed). This is villagers acting like people
+    // about the best gear in the village, voice-only: take (armory
+    // receiver speaks), gift (spare receiver, giver named), deposit
+    // (present villager reacts to scholar deposit), spare (tier>1
+    // still on the armory pile, noticed), corpse (tier>1 lying with
+    // an unburied person corpse at the haven node, noticed, dead
+    // named). Perception/knowledge gate: speakers are the gear
+    // pass's people (living, non-scholar, at home) or the
+    // receiver/giver; the weapon is named only from its def (in
+    // hand / communal pile / corpse at haven — seen); unknown def
+    // or tier-1 = no line; no tier numbers, no stats. Cadence:
+    // take/gift/deposit <=2/day; spare/corpse <=1/day and <=1/7d
+    // per item (spare) or corpse+item (corpse). Speaker rotation
+    // for deposit/spare/corpse via own memory (defervoice shape,
+    // separate store). Dedicated mulberry32 stream — never main
+    // Math.random — so trajectories are identical voice on or off.
+    // Default ON; GEARVOICE=0 opts out. Returns true when fired;
+    // never throws — fiction never breaks the gear pass.
+    _gearVoice(kind, ctx) {
+      try {
+        if (typeof process !== 'undefined' && process.env && process.env.GEARVOICE === '0') return false;
+        ctx = ctx || {};
+        const defs = this.data.items || [];
+        const def = defs.find(d => d.id === ctx.itemId) || null;
+        if (!def || !def.weapon) return false;
+        if (((def.tier || def.lootTier || 1)) <= 1) return false;
+        const wname = def.name || def.id;
+        const st = this.state || {};
+        const day = ((st.scholar || {}).day || 0);
+        st._gearVoice = st._gearVoice || { day: -1, events: 0, notices: 0, seen: {} };
+        const gv = st._gearVoice;
+        if (gv.day !== day) { gv.day = day; gv.events = 0; gv.notices = 0; }
+        const notice = (kind === 'spare' || kind === 'corpse');
+        if (notice) {
+          if (gv.notices >= 1) return false;
+          const key = kind + '|' + (ctx.corpseId || '') + '|' + ctx.itemId;
+          if (gv.seen[key] != null && day - gv.seen[key] < 7) return false;
+          gv._pendingKey = key;
+        } else if (gv.events >= 2) return false;
+        const nameOf = (vid) => {
+          try { return (typeof this.firstRef === 'function' ? this.firstRef(vid) : null) || null; } catch (e) { return null; }
+        };
+        let TR = null;
+        try { TR = this.mulberry32(this._hashStr('gearvoice|' + day + '|' + kind + '|' + ctx.itemId + '|' + (ctx.speakerId || ''))); } catch (e) { TR = null; }
+        const pick = (arr) => TR ? arr[Math.floor(TR() * arr.length)] : arr[0];
+        // Speaker: receiver for take/gift; rotation pick from the
+        // present people for deposit/spare/corpse.
+        let speakerId = ctx.speakerId || null;
+        if (!speakerId) {
+          const pool = (ctx.peopleIds || []).filter(id => id && id !== this.villagerId && nameOf(id));
+          if (!pool.length) return false;
+          st._gearVoiceSpeakers = st._gearVoiceSpeakers || { last: null, counts: {} };
+          const mem = st._gearVoiceSpeakers;
+          mem.counts = mem.counts || {};
+          let cand = pool.slice();
+          if (cand.length >= 2 && mem.last) {
+            const f = cand.filter(id => id !== mem.last);
+            if (f.length) cand = f;
+          }
+          let min = Infinity;
+          for (const id of cand) min = Math.min(min, mem.counts[id] | 0);
+          cand = cand.filter(id => (mem.counts[id] | 0) === min);
+          speakerId = pick(cand);
+          mem.last = speakerId;
+          mem.counts[speakerId] = (mem.counts[speakerId] | 0) + 1;
+        }
+        const sname = nameOf(speakerId);
+        if (!sname) return false;
+        const giver = ctx.giverId ? nameOf(ctx.giverId) : null;
+        const dead = ctx.deadName || null;
+        let shapes = null;
+        if (kind === 'take') {
+          shapes = ctx.equipped ? [
+            `The ${wname}, off the armory pile and into my hands. Let the next beast come and see it.`,
+            `I took the ${wname} off the armory pile. I've wanted a weapon like this since the first draft.`,
+            `Off the armory pile, the ${wname} — and I'll carry it like it matters, because it does.`,
+          ] : [
+            `The ${wname} is mine now, off the armory pile. I'll learn its weight before I need it.`,
+            `I took the ${wname} off the armory pile. Not carrying it yet — but it's spoken for.`,
+            `Off the armory pile and into my keeping: the ${wname}. Nobody leaves that sitting.`,
+          ];
+        } else if (kind === 'gift') {
+          if (!giver) return false;
+          shapes = [
+            `${giver} handed me the ${wname} — their spare, they said. Spare. I'll put it to work.`,
+            `You handed me the ${wname}, ${giver}. I won't forget whose hands it came from.`,
+            `${giver} handed me the ${wname} like it was nothing. It isn't nothing. Watch me carry it.`,
+          ];
+        } else if (kind === 'deposit') {
+          shapes = [
+            `The ${wname} goes into the armory, then. Whoever walks out next — that's the one you want in your hands.`,
+            `Into the armory with the ${wname}. Good. It was wasted sitting in a pack.`,
+            `That's the ${wname} into the armory. Somebody here is about to get a lot harder to kill.`,
+          ];
+        } else if (kind === 'spare') {
+          shapes = [
+            `The ${wname} is still sitting in the armory. A weapon like that, waiting — somebody should be carrying it.`,
+            `Still sitting in the armory: the ${wname}. We bleed out there with lesser steel while that waits.`,
+            `I keep seeing the ${wname} still sitting in the armory. If nobody else wants it, I do.`,
+          ];
+        } else if (kind === 'corpse') {
+          if (!dead) return false;
+          shapes = [
+            `The ${wname} is still lying with ${dead}. I know why nobody's taken it. I also know what it could do out there.`,
+            `Still lying with ${dead}: the ${wname}. It feels wrong to touch it. It feels worse to leave it.`,
+            `${dead}'s ${wname} is still lying with them. When we're ready to say it out loud, somebody should carry it again.`,
+          ];
+        }
+        if (!shapes) return false;
+        this.say(`${sname}: "${pick(shapes)}"`);
+        if (notice) { gv.notices++; if (gv._pendingKey) { gv.seen[gv._pendingKey] = day; gv._pendingKey = null; } }
+        else gv.events++;
+        return true;
+      } catch (e) { return false; }
+    },
+
     // villagerGearDay(): daily, cheap, greedy. Every villager at home:
     //  1. wears the best of their own things (autoEquip) and fetches upgrades
     //     from their own stash;
@@ -965,6 +1086,7 @@
                 v.gearAccessFires = (v.gearAccessFires || 0) + 1;
                 moved++;
                 try { this.say('You leave the ' + (d.name || d.id) + ' in the armory. It was gathering dust in your pack; someone who walks into the wild can use it.'); } catch (e2) {}
+                try { this._gearVoice('deposit', { itemId: d.id, peopleIds: people.map(x => x.vid) }); } catch (e2) {}
                 try { if (this.tele) this.tele('villager_gear', { item: d.id, via: 'scholar_spare' }); } catch (e2) {}
               }
             }
@@ -1019,6 +1141,7 @@
           best.p.items.push(sp.id);
           eq.autoEquip(best.p, defs);
           moved++;
+          try { this._gearVoice('gift', { itemId: sp.id, speakerId: best.vid, giverId: sp.from }); } catch (e) {}
           try { this.tele('villager_gear', { vid: best.vid, item: sp.id, from: sp.from, via: 'gift' }); } catch (e) { warn('tele', e); }
         }
         // 3. the armory: biggest gains first, one per villager per day
@@ -1062,6 +1185,8 @@
             eq.autoEquip(w.p, defs);
             served.add(w.vid);
             moved++;
+            try { this._gearVoice('take', { itemId: w.id, speakerId: w.vid,
+              equipped: !!((w.p.equipped || {})[w.slot] && (w.p.equipped || {})[w.slot].itemId === w.id) }); } catch (e) {}
             try { this.tele('villager_gear', { vid: w.vid, item: w.id, via: 'armory' }); } catch (e) { warn('tele', e); }
           }
         }
@@ -1119,6 +1244,42 @@
               }
             }
         } catch (e) { warn('gear armor pile', e); }
+        // 4. GEARVOICE notices (sim-gearvoice-b): a tier>1 weapon
+        // still on the armory pile after the pass, or lying with an
+        // unburied person corpse at the haven node, gets noticed by
+        // someone present (people list = at home, perceiving).
+        // Corpse first (the sharper blank); the voice's own cadence
+        // caps notices at 1/day. Wild corpses never scanned.
+        try {
+          const peopleIds = people.map(x => x.vid);
+          let noticed = false;
+          const v2 = this.state.village || {};
+          const hx = (v2.px != null ? v2.px : 4), hy = (v2.py != null ? v2.py : 4);
+          for (const c of ((typeof this.corpses === 'function' ? this.corpses() : []) || [])) {
+            if (noticed) break;
+            if (!c || c.buried || !c.node || c.node.x !== hx || c.node.y !== hy) continue;
+            if (typeof this.corpseIsPerson === 'function' && !this.corpseIsPerson(c)) continue;
+            for (const it of (c.items || [])) {
+              const cid2 = idOf(it);
+              const d2 = defOf(cid2);
+              if (!d2 || !d2.weapon || ((d2.tier || d2.lootTier || 1)) <= 1) continue;
+              let deadName = null;
+              try { deadName = (c.villagerId && typeof this.firstRef === 'function' ? this.firstRef(c.villagerId) : null) || c.name || null; } catch (e2) { deadName = c.name || null; }
+              if (this._gearVoice('corpse', { itemId: cid2, corpseId: c.id, deadName: deadName, peopleIds: peopleIds })) { noticed = true; break; }
+            }
+          }
+          if (!noticed) {
+            let pile2 = [];
+            try { const st3 = this.stashState ? this.stashState() : null; pile2 = (st3 && st3.weapons) || []; } catch (e2) {}
+            for (const ent of pile2) {
+              const pid2 = idOf(ent);
+              const d3 = defOf(pid2);
+              if (!d3 || !d3.weapon || ((d3.tier || d3.lootTier || 1)) <= 1) continue;
+              if ((ent.units || 1) <= 0) continue;
+              if (this._gearVoice('spare', { itemId: pid2, peopleIds: peopleIds })) break;
+            }
+          }
+        } catch (e) { warn('gearvoice notices', e); }
       } catch (e) { warn('villagerGearDay', e); }
       return moved;
     },
