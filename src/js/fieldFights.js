@@ -705,17 +705,19 @@
       // (realarmor2 NO-GO). FLEESTAY suppresses hopeless ONLY at
       // expedition wave>=4, party>=2 live, a tier>1 weapon in the
       // party, and a clearly-winnable real-numbers margin (see the
-      // morale block). Env-gated, OFF by default: browser process
-      // undefined = off; unset/=0 outcome+log+RNG byte-identical
-      // (counters record-only both modes). Default-narrow flip
-      // measured sim-flipconfirm-b pilot NO-GO (w4+ kills -3) and
-      // reverted per its frozen enablement rule; narrow remains
-      // opt-in FLEESTAY=narrow, broad FLEESTAY=1 refused.
-      var fleeStayOn = false, fleeStayNarrow = false;
-      try { fleeStayOn = (typeof process !== 'undefined' && process.env &&
-        (process.env.FLEESTAY === '1' || process.env.FLEESTAY === 'narrow'));
-        fleeStayNarrow = (typeof process !== 'undefined' && process.env &&
-        process.env.FLEESTAY === 'narrow'); } catch (e) { fleeStayOn = false; fleeStayNarrow = false; }
+      // morale block). DEFAULT NARROW (sim-fliprejudge-b flip,
+      // 2026-12-05: narrowstay GO pooled 40; broad refused;
+      // flipconfirm pilot NO-GO was metric-broken, re-judged on
+      // expedition vKill): unset/'narrow'/browser = narrow stay
+      // (leader margin >=2.0); FLEESTAY=0 opts out (off,
+      // outcome+log+RNG byte-identical to pre-flip off);
+      // FLEESTAY=1 = broad, still available, refused as default.
+      // Counters record-only both modes.
+      var fleeStayOn = true, fleeStayNarrow = true;
+      try { fleeStayOn = !(typeof process !== 'undefined' && process.env &&
+        process.env.FLEESTAY === '0');
+        fleeStayNarrow = fleeStayOn && !(typeof process !== 'undefined' && process.env &&
+        process.env.FLEESTAY === '1'); } catch (e) { fleeStayOn = true; fleeStayNarrow = true; }
       rec.fleeStay.on = !!fleeStayOn;
       rec.fleeStay.narrow = !!fleeStayNarrow;
       try { bravery = (((this.agencyOf(vid) || {}).xp || {})[vid] || {}).bravery || 0; } catch (e) {}
@@ -3257,7 +3259,8 @@
         // rate through real armor), leader survival margin
         // vHp > leaderRealRate * rtkReal * 1.25 (realarmor2: pooled
         // race can read winning while the front person dies). Fire
-        // (FLEESTAY=1, or FLEESTAY=narrow with leader margin
+        // (FLEESTAY=1 broad, or narrow — the default since
+        // sim-fliprejudge-b — with leader margin
         // >=2.0 — sim-narrowstay-b: fleestay2 fatal tail sat at
         // margin 1.51/1.79, kills median 4.68; narrow keeps the
         // broad eligible denominator, narrowChecks counts the

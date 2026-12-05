@@ -1293,14 +1293,16 @@
         // bookkeeping), unless bonded/keepsake, then it stays in
         // the taker's items. Voiced via _gearVoice('corpse-take')
         // (grief register, dead named; GEARVOICE=0 silences the
-        // line, take still happens). Env-gated CORPSEGEAR=1,
-        // default OFF: off returns on the env read alone — zero
-        // state reads/writes, zero RNG, byte-identical old
-        // behavior. Default-on flip measured sim-flipconfirm-b
-        // pilot NO-GO and reverted per its enablement rule.
+        // line, take still happens). DEFAULT ON
+        // (sim-fliprejudge-b flip, 2026-12-05: corpsegear GO
+        // pooled 16; flipconfirm pilot NO-GO was metric-broken,
+        // re-judged on expedition vKill): unset/'1'/browser = on;
+        // CORPSEGEAR=0 opts out — off returns on the env read
+        // alone, zero state reads/writes, zero RNG, byte-identical
+        // old behavior.
         try {
-          let _cgOn = false;
-          try { _cgOn = (typeof process !== 'undefined' && process.env && process.env.CORPSEGEAR === '1'); } catch (e2) {}
+          let _cgOn = true;
+          try { if (typeof process !== 'undefined' && process.env && process.env.CORPSEGEAR === '0') _cgOn = false; } catch (e2) {}
           if (_cgOn && people.length) {
             const tierOf2 = (d) => (d && (d.tier || d.lootTier || 1)) || 1;
             const vh = this.state.village || {};
