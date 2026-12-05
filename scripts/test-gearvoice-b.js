@@ -258,6 +258,26 @@ async function oneSeed(seed) {
   check('rotation: nobody > ceil(6/2)=3',
     Math.max(...Object.values(counts)) <= 3, JSON.stringify(counts));
 
+  // Marker pin (all shapes): sentence-initial shapes capitalize
+  // the marker phrase ("Off the armory pile...", "Into the
+  // armory...") — the capture regex must be case-insensitive or
+  // corpus lines vanish from gearLines while sayCount moves
+  // (first-corpus instrument defect, vetvoice lesson).
+  const shapeSamples = [
+    'A: "The Phase blade, off the armory pile and into my hands."',
+    'A: "Off the armory pile, the Phase blade — and I\'ll carry it."',
+    'A: "B handed me the Phase blade — their spare, they said."',
+    'A: "The Phase blade goes into the armory, then."',
+    'A: "Into the armory with the Phase blade. Good."',
+    'A: "The Phase blade is still sitting in the armory."',
+    'A: "Still sitting in the armory: the Phase blade."',
+    'A: "The Phase blade is still lying with B."',
+    'A: "Still lying with B: the Phase blade."',
+  ];
+  check('marker: every phrasing shape captured (case-insensitive)',
+    shapeSamples.every(l => GEAR_RE.test(l)),
+    shapeSamples.filter(l => !GEAR_RE.test(l)).join(' | '));
+
   // Marker pin: every gear line this proof produced matches the
   // driver capture regex (vetvoice instrument-bug lesson).
   check('marker: all gear lines captured by GEAR_RE',

@@ -22,7 +22,7 @@ const SEEDS = (process.env.SEEDS ? process.env.SEEDS.split(',').map(s => parseIn
 const DAYS = parseInt(process.env.DAYS || '150', 10) || 150;
 const MODE = process.env.MODE || '';
 const OUTDIR = process.env.OUTDIR || ('perseed-gearvoice-b-' + MODE);
-const GEAR_RE = /: "[^"]*(off the armory pile|handed me the|into the armory|still sitting in the armory|lying with)/; // every gearvoice shape (proof-pinned)
+const GEAR_RE = /: "[^"]*(off the armory pile|handed me the|into the armory|still sitting in the armory|lying with)/i; // every gearvoice shape (proof-pinned)
 const VET_RE = /blooded fighters (alive at once|the fifth draft)/;
 const PIN_SAY_RE = /fifth draft|fourth draft|bread alone|blood your fighters|armor the village|put weapons in hands|learn their tricks|carry a weapon|next act is/i;
 let ANCHOR = 'unknown';

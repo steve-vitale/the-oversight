@@ -17,11 +17,11 @@ const tierNames = list.filter(d => d && d.weapon && ((d.tier || d.lootTier || 1)
   .map(d => d.name || d.id);
 
 function kindOf(line) {
-  if (/off the armory pile/.test(line)) return 'take';
-  if (/handed me the/.test(line)) return 'gift';
-  if (/into the armory/.test(line)) return 'deposit';
-  if (/still sitting in the armory/.test(line)) return 'spare';
-  if (/lying with/.test(line)) return 'corpse';
+  if (/off the armory pile/i.test(line)) return 'take';
+  if (/handed me the/i.test(line)) return 'gift';
+  if (/into the armory/i.test(line)) return 'deposit';
+  if (/still sitting in the armory/i.test(line)) return 'spare';
+  if (/lying with/i.test(line)) return 'corpse';
   return 'unknown';
 }
 const speakerOf = (line) => String(line).split(': "')[0];
