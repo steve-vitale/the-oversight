@@ -5228,9 +5228,19 @@
       const stage0Want = c.thread !== 'ambush' && c.thread !== 'nonverbal' &&
         !c.windingDown && !c.choosingSubject && (c.want?.stage || 0) === 0 &&
         ['seek_comfort', 'ask_favor', 'repay'].includes(c.want?.id);
+      // R319 SECRET MENU (journey-landing r319 2026-12-05): a confession
+      // rides thread='secret' under any want (Lena 1472 d15, curious
+      // stage 0), so the r309 stage-0 rank fix never fired and case
+      // actions flooded page 1 over the secret: replies (default rank
+      // 4) — she confessed theft and got interrogation options. While
+      // the confession is unanswered, secret replies rank 1 and case
+      // actions page after them (rank 6); nothing stripped.
+      const secretThread = c.thread === 'secret' && !c.secretAnswered &&
+        !c.windingDown && !c.choosingSubject;
       const rank=ch=>(ch.id==='dlg:favor_cancel'&&favorEndUrgent)?-1:
-        (stage0Want && /^(betrayal:|confront:)/.test(ch.id))?6:
+        ((stage0Want || secretThread) && /^(betrayal:|confront:)/.test(ch.id))?6:
         (stage0Want && ch.id.startsWith('dlg:'))?1:
+        (secretThread && ch.id.startsWith('secret:'))?1:
         /^(betrayal:|confront:|agency:|nv:accept|nv:decline)/.test(ch.id)?0:
         /^(alive:|dlg:commit|dlg:cant|dlg:help|dlg:heed|dlg:stay)/.test(ch.id)?1:
         /^(ask:goal$|offer_help$)/.test(ch.id)?2:
