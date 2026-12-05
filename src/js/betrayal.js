@@ -580,6 +580,9 @@
           // walk once the villager is well, and say so out loud: the
           // withdrawal names the reschedule.
           hist.owedWalk = { defId: inv.defId, day: this.state.scholar.day };
+          if (this.inviteNonverbal(vid)) {
+            return { outcome: 'sick', line: `${first} starts to stand, then sinks back down, palm pressed to their own forehead. A head-shake, then a gesture at tomorrow's sun \u2014 the walk is owed, not cancelled.` };
+          }
           return { outcome: 'sick', line: `"All right \u2014" ${first} starts to stand, then sinks back down. "Maybe not today. The fire's got me. Tomorrow, when it lets me go \u2014 same walk?"` };
         }
       } catch (e) {}
@@ -617,7 +620,22 @@
     // the canonical line when fresh, the first un-ledgered alternate when it
     // isn't. Same no-verbatim-parroting guarantee, kept in the fiction of
     // being declined.
+    // NV INVITE OUTCOMES (journey-scale r317): the invite outcome pools
+    // below never asked whether the sitting is nonverbal \u2014 Farid
+    // (106524, no shared words) closed an nv:accept with fluent quoted
+    // English, Vasyl (106527) likewise. Same rewards/trust; NV sittings
+    // get gesture narration, verbal sittings unchanged.
+    inviteNonverbal(vid) {
+      try {
+        const c = (typeof this.convoGet === 'function') ? this.convoGet(vid) : null;
+        return !!(c && c.active && (c.wasNonverbal || c.thread === 'nonverbal'));
+      } catch (e) { return false; }
+    },
     declineLine(vid) {
+      if (this.inviteNonverbal(vid)) {
+        const first = (typeof this.whoTag === 'function') ? this.whoTag(vid) : 'They';
+        return `${first} reads the head-shake, nods once \u2014 no hard feelings in it \u2014 and turns back to their work.`;
+      }
       const pool = [
         '"Another time, then." A small thing, pocketed.',
         '"Right — another time."',
@@ -670,7 +688,11 @@
         // line when all three were said. Reward/wild lines are
         // untouched — their lines carry granted rewards / trauma,
         // not pure flavor.
-        const smallPool = [
+        const smallPool = this.inviteNonverbal(vid) ? [
+          `You walk to ${def.spot} with ${first}. Nothing much there \u2014 but the silence is companionable, and you learn the shape of them a little better.`,
+          `It's quiet at ${def.spot}. ${first} doesn't gesture much. Sometimes that's the whole point.`,
+          `${first} shows you where they go to think, then presses a finger to their lips. Everyone needs one place.`,
+        ] : [
           `You walk to ${def.spot} with ${first}. Nothing much there — but they talk the whole way, and you learn the shape of them a little better.`,
           `It's quiet at ${def.spot}. ${first} doesn't say much. Sometimes that's the whole point.`,
           `${first} shows you where they go to think. "Don't tell the others. Everyone needs one place."`,
@@ -697,7 +719,10 @@
         // wild danger — teaches caution about the WILD
         outcome = 'wild';
         inviteTrust(4, 'invite:wild');
-        line = pick([
+        line = pick(this.inviteNonverbal(vid) ? [
+          `Halfway to ${def.spot}, ${first} freezes. Fresh tracks \u2014 big. A flat palm: stop. A thumb over the shoulder: back, now, quietly. You do. The wild, reminding you.`,
+          `At ${def.spot} the ground is torn up. Something was here, recently, and it wasn't careful. ${first}'s hand finds your sleeve. You leave together, faster than you came.`,
+        ] : [
           `Halfway to ${def.spot}, ${first} freezes. Fresh tracks — big. "We go back now. Quietly." You do. The wild, reminding you.`,
           `At ${def.spot} the ground is torn up. Something was here, recently, and it wasn't careful. ${first}'s hand finds your sleeve. You leave together, faster than you came.`,
         ]);
@@ -725,6 +750,7 @@
         // so the promised cache evaporated. Real food arrives as a real item.
         try { this.stockPantry(kcal, 'Buried cache'); } catch (e) {}
         const digVerb = you ? 'dig' : 'digs';
+        if (!you && this.inviteNonverbal(vid)) return { kind, line: `${first} kneels at a spot only they know and ${digVerb} up a wrapped bundle \u2014 food, still good, buried long before. A shrug: no point keeping it secret now. (+${kcal} kcal to the pantry.)` };
         return { kind, line: `"I buried this before the Scattering. Seemed stupid to keep it secret." ${first} ${digVerb} up a wrapped bundle — food, still good. (+${kcal} kcal to the pantry.)` };
       }
       if (kind === 'bundle') {
@@ -733,6 +759,7 @@
           if (st) { st.materials = st.materials || {}; st.materials.wood = (st.materials.wood || 0) + 4; st.materials.fiber = (st.materials.fiber || 0) + 4; }
         } catch (e) {}
         const haveVerb = you ? 'have' : 'has';
+        if (!you && this.inviteNonverbal(vid)) return { kind, line: `${first} ${haveVerb} been stockpiling where nobody looks. They split the pile with the edge of a hand \u2014 half for the village, and a nod at your arms: you've got the hands for it. (+4 wood, +4 fiber to the village stash.)` };
         return { kind, line: `${first} ${haveVerb} been stockpiling where nobody looks. "Take half. You've got the hands for it." (+4 wood, +4 fiber to the village stash.)` };
       }
       if (kind === 'knowledge') {
@@ -740,6 +767,7 @@
         return { kind, line: `On the way, ${first} stops and actually teaches you something — how they read a slope for water, how their grandmother did it. (Knowledge, freely given. The Codex notes it.)` };
       }
       if (you) return { kind, line: `"Here. I made an extra." You press something into their hand — a decent tool, oiled and kept. (Useful. Keep it.)` };
+      if (this.inviteNonverbal(vid)) return { kind, line: `${first} presses something into your hand \u2014 a decent tool, oiled and kept, an extra they made. A small bow of the head: it's yours. (Useful. Keep it.)` };
       return { kind, line: `"Here. I made an extra." ${first} presses something into your hand — a decent tool, oiled and kept. (Useful. Keep it.)` };
     },
 
