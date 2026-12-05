@@ -7243,7 +7243,23 @@
         // thread continues on the continuer instead of going dry after one
         // react. When deeper exists it replaces the follow roll on this path.
         if (qd && qd.deeper) {
-          extraLine = this.voiceLine(vid, this.fillTalkLine(this.convoDeeperPick(vid, qd), this.vpOf(vid)));
+          let deeperTpl = this.convoDeeperPick(vid, qd);
+          // SAME-TOWN ACKNOWLEDGMENT (journey-scale r322 2026-12-05): a
+          // villager who shares the scholar's home town said "Me?
+          // Columbus, Ohio." right after the scholar named Columbus —
+          // true (roster villagers can share the origin) but unremarked,
+          // so it reads as parroted/fabricated history. When the place
+          // just named in a_tell IS their homeRegion, acknowledge the
+          // match: "Me too — {origin}." Template-level, before fill, so
+          // voiceLine/truth scrub see the same shape as before; every
+          // other origin keeps the original line byte-identical.
+          if (qd.id === 'q_origin' && aid === 'a_tell') {
+            const vpHome = String((this.vpOf(vid) || {}).homeRegion || '').trim().toLowerCase();
+            if (vpHome && vpHome === String(regionNow || '').trim().toLowerCase()) {
+              deeperTpl = String(deeperTpl).replace('"Me? {origin}.', '"Me too — {origin}.');
+            }
+          }
+          extraLine = this.voiceLine(vid, this.fillTalkLine(deeperTpl, this.vpOf(vid)));
         } else if (qd && qd.follow && Math.random() < 0.5) {
           extraLine = this.voiceLine(vid, this.fillTalkLine(qd.follow, this.vpOf(vid)));
         }
