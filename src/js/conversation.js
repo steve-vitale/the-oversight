@@ -9761,7 +9761,14 @@
     const wasNV = c.wasNonverbal || c.thread === 'nonverbal';
     const r = _endConvo.call(this, vid, how);
     if (wasNV && r) {
-      const line = this.nvEndLine(vid);
+      // ONE GESTURE (journey-deepening r321): the base endConvo wasNV
+      // branch already spoke nvEndLine pick A into the engine
+      // transcript. Re-picking here advanced the cycle to a DIFFERENT
+      // gesture B for the returned line — two farewells at every NV
+      // ending (6/6 NV sittings, r321 panel). Reuse the spoken line;
+      // pick fresh only when the base returned none (redundant
+      // endConvo on an already-over NV chat).
+      const line = r.line || this.nvEndLine(vid);
       const tr = (r.transcript || []).slice();
       if (tr.length) tr[tr.length - 1] = { who: 'them', text: line, foreign: c.nativeLang || undefined };
       // LEDGER SYNC (convo rebuild 2026-10-11): the transcript's last entry
