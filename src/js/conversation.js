@@ -8947,8 +8947,17 @@
       // that was hanging and got discussed this conversation earns its
       // closing beat at goodbye; a lapsed thread circled back to gets the
       // honest nod, never a fresh-start lie. Close beats take precedence.
+      // SAME-WANT ARBITRATION (journey-deepening r316): when the closed
+      // thread IS the want thread and the want-close above already named
+      // that resolution ("Good. Just — be careful. I mean it."), the
+      // coherence beat ("Good — that warning, settled…") is a second
+      // goodbye for the same settlement — consume it silently. A beat
+      // for a different thread is distinct content and still lands.
       try {
-        const closeBeat = (!wasNV && typeof this.convoCloseLine === 'function') ? this.convoCloseLine(vid) : null;
+        const lcBefore = (typeof this.convoTopicLedger === 'function')
+          ? (this.convoTopicLedger(vid) || {}).lastClosed : null;
+        let closeBeat = (!wasNV && typeof this.convoCloseLine === 'function') ? this.convoCloseLine(vid) : null;
+        if (closeBeat && wantClose && lcBefore && lcBefore.tid === 'want') closeBeat = null;
         const lapseBeat = closeBeat ? null : ((typeof this.convoLapseLine === 'function') ? this.convoLapseLine(vid) : null);
         const cbeat = closeBeat || lapseBeat;
         if (cbeat) {
