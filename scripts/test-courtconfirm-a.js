@@ -132,8 +132,8 @@ ok('lever OFF (=0 explicit): no pick even with staged court', () => {
   assert.strictEqual(POL.answerPendingCourt(g, {}), null);
   assert.deepStrictEqual(g._calls, []);
 });
-ok('lever ON: shape map x5, never refuse/walk', () => {
-  process.env.COURT_ANSWER = '1';
+ok('lever ON + COURT_SHAPE=feast: shape map x5, never refuse/walk', () => {
+  process.env.COURT_ANSWER = '1'; process.env.COURT_SHAPE = 'feast';
   const want = { lead: 'feast', conquest: 'mercy', belong: 'swear', covenant: 'pact', trade: 'sign' };
   for (const shape of Object.keys(want)) {
     const g = fakeGame(shape);
@@ -199,9 +199,9 @@ async function stageMiniature(seed) {
     await quietLog(async () => {
       Game._checkNational();
       assert.ok(Game.state.pendingNational, 'beat staged');
-      process.env.COURT_ANSWER = '1';
+      process.env.COURT_ANSWER = '1'; process.env.COURT_SHAPE = 'feast';
       try { assert.strictEqual(POL.answerPendingCourt(Game, {}), 'feast'); }
-      finally { process.env.COURT_ANSWER = '0'; }
+      finally { process.env.COURT_ANSWER = '0'; delete process.env.COURT_SHAPE; }
       assert.ok(Game.state.nationalLive, 'national after answer');
       assert.strictEqual(Game.scaleRank(), 'national');
     });

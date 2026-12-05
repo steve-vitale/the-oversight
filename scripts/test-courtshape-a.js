@@ -1,6 +1,6 @@
 // test-courtshape-a.js — proof for shaped court answer HOST
 // (arm sim-courtshape-a). Flags all 3 legs, analyzer fixtures +
-// pilot-gate + verdict bars per clause, lever gate off/feast/host,
+// pilot-gate + verdict bars per clause, lever default-on/host/feast-opt,
 // live miniature (beat stages -> shaped answers host -> national;
 // census leaves pending), overwrite refusal. BEFORE+AFTER corpus.
 'use strict';
@@ -28,11 +28,11 @@ ok('flags census: substrate pinned, COURT=0 explicit, COURT_SHAPE unset, RAISER/
   assert.strictEqual(process.env.COURT_ANSWER, '0');
   assert.strictEqual(process.env.COURT_SHAPE, undefined);
 });
-ok('flags feast: COURT_ANSWER=1, COURT_SHAPE unset (leak-proof)', () => {
+ok('flags feast: COURT_ANSWER=1, COURT_SHAPE=feast explicit post-flip (leak-proof)', () => {
   process.env.COURT_SHAPE = 'host';
   DRV.setFlags('feast');
   assert.strictEqual(process.env.COURT_ANSWER, '1');
-  assert.strictEqual(process.env.COURT_SHAPE, undefined);
+  assert.strictEqual(process.env.COURT_SHAPE, 'feast');
   assert.strictEqual(process.env.COUNTER_ANSWER, '1');
 });
 ok('flags shaped: COURT_ANSWER=1, COURT_SHAPE=host', () => {
@@ -163,10 +163,11 @@ ok('lever OFF (=0 explicit): no pick even with COURT_SHAPE=host', () => {
   assert.deepStrictEqual(g._calls, []);
   delete process.env.COURT_SHAPE;
 });
-ok('lever ON + shape unset: feast map x5, never refuse/walk (byte-identical default)', () => {
-  process.env.COURT_ANSWER = '1'; delete process.env.COURT_SHAPE;
-  assert.strictEqual(POL.courtShape(), null);
-  const want = { lead: 'feast', conquest: 'mercy', belong: 'swear', covenant: 'pact', trade: 'sign' };
+ok('default ON + shape unset: host lead, other shapes map x4, never refuse/walk (post-flip)', () => {
+  delete process.env.COURT_ANSWER; delete process.env.COURT_SHAPE;
+  assert.strictEqual(POL.courtAnswerOn(), true);
+  assert.strictEqual(POL.courtShape(), 'host');
+  const want = { lead: 'host', conquest: 'mercy', belong: 'swear', covenant: 'pact', trade: 'sign' };
   for (const shape of Object.keys(want)) {
     const g = fakeGame(shape);
     assert.strictEqual(POL.answerPendingCourt(g, {}), want[shape]);
@@ -185,10 +186,13 @@ ok('lever ON + COURT_SHAPE=host: lead->host, other shapes unchanged', () => {
   }
   process.env.COURT_ANSWER = '0'; delete process.env.COURT_SHAPE;
 });
-ok('lever ON + COURT_SHAPE=garbage: feast map (unknown value inert)', () => {
-  process.env.COURT_ANSWER = '1'; process.env.COURT_SHAPE = 'cold';
-  assert.strictEqual(POL.courtShape(), null);
+ok('lever ON + COURT_SHAPE=feast restores feast; garbage = host default', () => {
+  process.env.COURT_ANSWER = '1'; process.env.COURT_SHAPE = 'feast';
+  assert.strictEqual(POL.courtShape(), 'feast');
   assert.strictEqual(POL.answerPendingCourt(fakeGame('lead'), {}), 'feast');
+  process.env.COURT_SHAPE = 'cold';
+  assert.strictEqual(POL.courtShape(), 'host');
+  assert.strictEqual(POL.answerPendingCourt(fakeGame('lead'), {}), 'host');
   process.env.COURT_ANSWER = '0'; delete process.env.COURT_SHAPE;
 });
 ok('lever ON: unknown shape + no beat -> no answer', () => {

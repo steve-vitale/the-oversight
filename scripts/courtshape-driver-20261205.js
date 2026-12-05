@@ -1,8 +1,10 @@
 // courtshape-driver-20261205.js — shaped court answer HOST
 // (arm sim-courtshape-a, run fleshout-20261205T0615Z). Copy-extended
 // from courtconfirm-driver. LEG=census: COURT_ANSWER=0 explicit,
-// COURT_SHAPE unset. LEG=feast: COURT_ANSWER=1, COURT_SHAPE unset.
-// LEG=shaped: COURT_ANSWER=1, COURT_SHAPE=host. COUNTER_ANSWER=1 +
+// COURT_SHAPE unset. LEG=feast: COURT_ANSWER=1, COURT_SHAPE=feast
+// explicit (post-flip default lead is host; corpus feast leg ran with
+// shape unset pre-flip — explicit feast reproduces it). LEG=shaped:
+// COURT_ANSWER=1, COURT_SHAPE=host. COUNTER_ANSWER=1 +
 // TALK/PARTYSTART/TIERSTRIKE pinned ALL legs. Daily court-state
 // snapshot, record-only wraps, anchored court say bucket (host lines
 // added). Refuses overwrite.
@@ -25,7 +27,9 @@ function setFlags(leg) {
   delete process.env.RAISER_SEAT;
   delete process.env.ANSWERMAIL_DRIVE;
   process.env.COURT_ANSWER = leg === 'census' ? '0' : '1';
-  if (leg === 'shaped') process.env.COURT_SHAPE = 'host'; else delete process.env.COURT_SHAPE;
+  if (leg === 'shaped') process.env.COURT_SHAPE = 'host';
+  else if (leg === 'feast') process.env.COURT_SHAPE = 'feast';
+  else delete process.env.COURT_SHAPE;
 }
 if (require.main === module) {
   LEG = process.env.LEG || 'census';
@@ -99,7 +103,7 @@ async function oneRun(seed, leg) {
   const deaths = (((result || {}).samples || {}).deaths || []).map(d => ({ day: d.day, kind: d.kind || null, who: d.who || null, cause: d.cause || null, player: !!d.player }));
   return {
     seed, leg, arm: 'courtshape', anchorCommit: ANCHOR,
-    flags: { talk: '1', partystart: '1', tierstrike: '1', counterAnswer: '1', raiserSeat: null, answermail: null, courtAnswer: leg === 'census' ? '0' : '1', courtShape: leg === 'shaped' ? 'host' : null },
+    flags: { talk: '1', partystart: '1', tierstrike: '1', counterAnswer: '1', raiserSeat: null, answermail: null, courtAnswer: leg === 'census' ? '0' : '1', courtShape: leg === 'shaped' ? 'host' : leg === 'feast' ? 'feast' : null },
     days: result.days, gameDays: gday(Game), endReason: result.endReason,
     won: !!Game.won, over: !!Game.over, villageLost: !!Game.villageLost,
     maxWave: result.maxWaveUnlocked || 1,

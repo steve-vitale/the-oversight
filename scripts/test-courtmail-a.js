@@ -15,7 +15,7 @@ let pass = 0;
 function ok(n, f) { f(); pass++; console.log('ok ' + pass + ' - ' + n); }
 async function aok(n, f) { await f(); pass++; console.log('ok ' + pass + ' - ' + n); }
 
-ok('flags census: TALK/PARTYSTART/TIERSTRIKE=1, COUNTER/RAISER/ANSWERMAIL/COURT unset', () => {
+ok('flags census: TALK/PARTYSTART/TIERSTRIKE=1, COUNTER/RAISER/ANSWERMAIL unset, COURT=0 explicit post-flip', () => {
   process.env.COUNTER_ANSWER = '1'; process.env.COURT_ANSWER = '1';
   DRV.setFlags('census');
   assert.strictEqual(process.env.COMPETENT_TALK, '1');
@@ -24,11 +24,12 @@ ok('flags census: TALK/PARTYSTART/TIERSTRIKE=1, COUNTER/RAISER/ANSWERMAIL/COURT 
   assert.strictEqual(process.env.COUNTER_ANSWER, undefined);
   assert.strictEqual(process.env.RAISER_SEAT, undefined);
   assert.strictEqual(process.env.ANSWERMAIL_DRIVE, undefined);
-  assert.strictEqual(process.env.COURT_ANSWER, undefined);
+  assert.strictEqual(process.env.COURT_ANSWER, '0');
 });
-ok('flags pilot: COURT_ANSWER=1, counter still unset', () => {
+ok('flags pilot: COURT_ANSWER=1 + COURT_SHAPE=feast, counter still unset', () => {
   DRV.setFlags('pilot');
   assert.strictEqual(process.env.COURT_ANSWER, '1');
+  assert.strictEqual(process.env.COURT_SHAPE, 'feast');
   assert.strictEqual(process.env.COUNTER_ANSWER, undefined);
   delete process.env.COURT_ANSWER;
 });
@@ -88,14 +89,14 @@ function fakeGame(shape) {
   return { state: { pendingNational: shape ? { shape, day: 70, villages: ['haven','a','b','c'] } : null },
     answerNationalChoice: how => { calls.push(how); return true; }, _calls: calls };
 }
-ok('lever OFF: no pick even with staged court', () => {
-  delete process.env.COURT_ANSWER;
+ok('lever OFF (=0 explicit post-flip): no pick even with staged court', () => {
+  process.env.COURT_ANSWER = '0';
   const g = fakeGame('lead');
   assert.strictEqual(POL.answerPendingCourt(g, {}), null);
   assert.deepStrictEqual(g._calls, []);
 });
-ok('lever ON: shape map x5, never refuse/walk', () => {
-  process.env.COURT_ANSWER = '1';
+ok('lever ON + COURT_SHAPE=feast: shape map x5, never refuse/walk', () => {
+  process.env.COURT_ANSWER = '1'; process.env.COURT_SHAPE = 'feast';
   const want = { lead: 'feast', conquest: 'mercy', belong: 'swear', covenant: 'pact', trade: 'sign' };
   for (const shape of Object.keys(want)) {
     const g = fakeGame(shape);
@@ -142,8 +143,8 @@ async function stageMiniature(seed) {
   return Game;
 }
 (async () => {
-  await aok('live miniature: beat stages, gate OFF leaves pending + regional', async () => {
-    delete process.env.COURT_ANSWER;
+  await aok('live miniature: beat stages, gate OFF (=0) leaves pending + regional', async () => {
+    process.env.COURT_ANSWER = '0';
     const Game = await stageMiniature(150421);
     await quietLog(async () => {
       assert.ok(Game.polityOf('haven'), 'polity forms');
@@ -161,9 +162,9 @@ async function stageMiniature(seed) {
     await quietLog(async () => {
       Game._checkNational();
       assert.ok(Game.state.pendingNational, 'beat staged');
-      process.env.COURT_ANSWER = '1';
+      process.env.COURT_ANSWER = '1'; process.env.COURT_SHAPE = 'feast';
       try { assert.strictEqual(POL.answerPendingCourt(Game, {}), 'feast'); }
-      finally { delete process.env.COURT_ANSWER; }
+      finally { process.env.COURT_ANSWER = '0'; delete process.env.COURT_SHAPE; }
       assert.ok(Game.state.nationalLive, 'national after answer');
       assert.strictEqual(Game.scaleRank(), 'national');
     });

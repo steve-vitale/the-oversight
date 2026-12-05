@@ -771,8 +771,8 @@ function answerPendingCounter(Game, ctx) {
 }
 
 // ---------- COURT ANSWER (sim-courtmail-a 2026-12-05) ----------
-// Env gate COURT_ANSWER=1 enables; default OFF — baseline byte-identical
-// in behavior. A staged national beat (pendingNational) never expires
+// Default ON (COURT_ANSWER=0 opts out — flip note below). A staged
+// national beat (pendingNational) never expires
 // while its polity holds and has no reminder: tributebar census staged
 // the First Court on 5/8 seeds, pending 73-88d, answers 0, because the
 // only answer UI is DOM buttons (app.js data-national) this policy never
@@ -781,17 +781,23 @@ function answerPendingCounter(Game, ctx) {
 // answer (Nov 14 answercourt map), never refuse/walk, unknown shape not
 // answered. Called once daily at the top of daily(), right after the
 // counter answer: a beat staged at day N's boundary is answered at the
-// start of day N+1's policy daily. No default flip: the Nov 14 cost
-// (starvation 6 vs 3 on 16 seeds) is a pending Steve-call.
-function courtAnswerOn() { return process.env.COURT_ANSWER === '1'; }
+// start of day N+1's policy daily. DEFAULT ON since sim-courtshape-a
+// (2026-12-05, frozen flip rule fired at 16 seeds: gate 14/16 staged,
+// shaped answered 14/14, national census/feast/shaped 0/14/14, deaths
+// shaped-vs-census -2.67/100d, starvation -0.042/100d, panel community
+// loss no regression). COURT_ANSWER=0 is the opt-out (mirror
+// counterAnswerOn); census legs must pin =0 explicitly.
+function courtAnswerOn() { return process.env.COURT_ANSWER !== '0'; }
 const COURT_ANSWERS = { lead: 'feast', conquest: 'mercy', belong: 'swear', covenant: 'pact', trade: 'sign' };
-// COURT_SHAPE=host (sim-courtshape-a 2026-12-05): shaped First Court
-// answer — host (speaker loaned 7d, trust +6, no kcal) instead of feast
-// (-5,000 kcal, trust +10). Courtconfirm feast answered 12/12, national
-// 0->12/16, but deaths +3.11/100d breached the +2.0 guardrail; this
-// env gate tests whether keeping the granary closed cuts that cost.
-// Unset/other = feast map byte-identical; only the lead shape moves.
-function courtShape() { return process.env.COURT_SHAPE === 'host' ? 'host' : null; }
+// Shaped First Court answer (sim-courtshape-a): HOST is the default lead
+// answer — speaker loaned 7d, trust +6, no kcal — instead of feast
+// (-5,000 kcal, trust +10). Courtconfirm feast breached the deaths
+// guardrail (+3.11/100d vs +2.0 bar); courtshape host passed every
+// frozen bar on a fresh band (feast also passed there at -2.12/100d —
+// see evidence; the flip follows the pre-registered rule, not a claim
+// host is proven cheaper than feast). COURT_SHAPE=feast restores the
+// feast lead; any other/unset value = host. Only the lead shape moves.
+function courtShape() { return process.env.COURT_SHAPE === 'feast' ? 'feast' : 'host'; }
 
 function answerPendingCourt(Game, ctx) {
   if (!courtAnswerOn()) return null;

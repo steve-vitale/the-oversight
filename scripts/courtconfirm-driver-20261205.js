@@ -1,6 +1,8 @@
 // courtconfirm-driver-20261205.js — COURT_ANSWER confirm
 // (arm sim-courtconfirm-a, run fleshout-20261205T0415Z). LEG=census:
-// COURT_ANSWER=0 explicit. LEG=armed: COURT_ANSWER=1. COUNTER_ANSWER=1
+// COURT_ANSWER=0 explicit. LEG=armed: COURT_ANSWER=1 +
+// COURT_SHAPE=feast explicit (post-courtshape-flip default lead is host;
+// corpus armed leg ran shape-unset pre-flip = feast). COUNTER_ANSWER=1
 // pinned BOTH legs (default ON since 41a728df1, substrate explicit). Daily court-state snapshot (tributebar census
 // reused + exiled), record-only wraps, anchored court say bucket.
 // Refuses overwrite.
@@ -23,6 +25,7 @@ function setFlags(leg) {
   delete process.env.RAISER_SEAT;
   delete process.env.ANSWERMAIL_DRIVE;
   process.env.COURT_ANSWER = leg === 'armed' ? '1' : '0';
+  if (leg === 'armed') process.env.COURT_SHAPE = 'feast'; else delete process.env.COURT_SHAPE;
 }
 if (require.main === module) {
   LEG = process.env.LEG || 'census';

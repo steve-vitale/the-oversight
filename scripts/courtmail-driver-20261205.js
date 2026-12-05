@@ -1,7 +1,9 @@
 // courtmail-driver-20261205.js — court-mail census + contingent pilot
 // (arm sim-courtmail-a, run fleshout-20261205T0215Z). LEG=census:
-// competent verbatim + talk pinned, COURT_ANSWER unset. LEG=pilot:
-// same + COURT_ANSWER=1. Daily court-state snapshot (tributebar census
+// competent verbatim + talk pinned, COURT_ANSWER=0 explicit
+// (post-courtshape-flip default is ON; corpus census ran unset pre-flip
+// = off). LEG=pilot: same + COURT_ANSWER=1 + COURT_SHAPE=feast explicit
+// (post-flip default lead is host; corpus pilot ran shape-unset = feast). Daily court-state snapshot (tributebar census
 // reused + exiled), record-only wraps, anchored court say bucket.
 // Refuses overwrite.
 // Usage: LEG=census SEEDS=150421,... DAYS=150 node scripts/courtmail-driver-20261205.js
@@ -22,8 +24,8 @@ function setFlags(leg) {
   delete process.env.COUNTER_ANSWER;
   delete process.env.RAISER_SEAT;
   delete process.env.ANSWERMAIL_DRIVE;
-  if (leg === 'pilot') process.env.COURT_ANSWER = '1';
-  else delete process.env.COURT_ANSWER;
+  if (leg === 'pilot') { process.env.COURT_ANSWER = '1'; process.env.COURT_SHAPE = 'feast'; }
+  else { process.env.COURT_ANSWER = '0'; delete process.env.COURT_SHAPE; }
 }
 if (require.main === module) {
   LEG = process.env.LEG || 'census';
