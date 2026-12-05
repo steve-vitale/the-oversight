@@ -564,6 +564,22 @@
         foodgateTierBlocked: null, foodgateTierBlockedRound: null, foodgateTierBlockedCount: 0,
         foodgatePayBlocked: 0, foodgatePayBlockedRage: false, foodgatePayBlockedFirst: null,
         rageFired: false, carrierRageHeld: false, carrierRageFired: false,
+        // LEADSHIELD2 (sim-leadshield2-b): all-fight conjunction
+        // counters, record-only in BOTH env modes (the before leg
+        // prices the conjunction with the shield off). No engine
+        // code reads them back; no RNG is drawn. shapeWounded: lead
+        // alive <=40 HP beside a live ally of strictly higher tier
+        // multiplier at any check point (door entry / blow
+        // resolution / morale entry). leadAimedWoundedBlows: blows
+        // reaching target resolution aimed at a <=40 HP lead.
+        // eligibleBlows: subset with an eligible ally (tier higher
+        // AND HP greater) — would fire at LEADSHIELD=1, wave>=4.
+        // fleeBeforeBlow / fleeBeforeEligibleBlow are closed at the
+        // fight's end from outcome + counters.
+        leadShieldFires: 0,
+        leadShield: { fires: 0, shapeWounded: false,
+          leadAimedWoundedBlows: 0, eligibleBlows: 0,
+          fleeBeforeBlow: false, fleeBeforeEligibleBlow: false },
       };
       // LEARN-VS-FIGHT JUDGMENT (Steve 2026-10-13): default is learn-first.
       // It's much less risky to learn about a monster (observe, track,
@@ -651,15 +667,22 @@
       // and no new RNG is drawn (off-mode byte-identical decisions).
       var realArmorOn = false;
       try { realArmorOn = (typeof process !== 'undefined' && process.env && process.env.REALARMOR === '1'); } catch (e) { realArmorOn = false; }
-      // LEADSHIELD (sim-leadshield-b): the armed ally interposes for a
-      // badly wounded lead whose weapon tier is below the ally's —
-      // the pairpool death shape (tier-1 lead, armed ally, lead takes
-      // the 60% share and dies beside a healthy damage-dealer; the
-      // only interposition in this engine was the lead bodyguarding
-      // the ally). Env-gated, OFF by default: in the browser
-      // `process` is undefined, so the flag is never on there; with
-      // it unset the interpose branch below is unreachable and no
-      // RNG is drawn (off-mode byte-identical to pair-only).
+      // LEADSHIELD (sim-leadshield-b; wave-gated sim-leadshield2-b):
+      // the armed ally interposes for a badly wounded lead whose
+      // weapon tier is below the ally's — the pairpool death shape
+      // (tier-1 lead, armed ally, lead takes the 60% share and dies
+      // beside a healthy damage-dealer; the only interposition in
+      // this engine was the lead bodyguarding the ally). Env-gated,
+      // OFF by default: in the browser `process` is undefined, so
+      // the flag is never on there; with it unset the interpose
+      // branch below is unreachable and no RNG is drawn (off-mode
+      // outcome/log byte-identical to pair-only). WAVE-GATE
+      // (leadshield2): interpose only at monster wave>=4 — the
+      // priced shape; the ungated lever fired in wave-1-3 /
+      // non-expedition fights the instrument never counted and
+      // churned trajectories (pilot villages 4/8 -> 6/8 with zero
+      // counted wave-4 fires). Counters below run at every wave in
+      // both modes so contact is priced, not guessed.
       var leadShieldOn = false;
       try { leadShieldOn = (typeof process !== 'undefined' && process.env && process.env.LEADSHIELD === '1'); } catch (e) { leadShieldOn = false; }
       try { bravery = (((this.agencyOf(vid) || {}).xp || {})[vid] || {}).bravery || 0; } catch (e) {}
@@ -1565,6 +1588,22 @@
         if (ally3On && ally3In && ally3Hp > 0) return ally3Name;
         return allyName;
       };
+      // LEADSHIELD2 shape check (record-only): lead alive <=40 HP
+      // beside a live in-fight ally of strictly higher tier
+      // multiplier. Ally HP superiority is eligibility, not shape.
+      // Called at door-join entry, monster-phase blow resolution,
+      // morale entry (catches wounded-by-the-blow then flee before
+      // the next monster phase), and fight close.
+      var _lsNoteShape = function () {
+        try {
+          if (rec.leadShield.shapeWounded) return;
+          if (!(vHp > 0 && vHp <= 40)) return;
+          if ((allyIn && allyHp > 0 && allyTierMult > gearTierMult) ||
+              (ally2On && ally2In && ally2Hp > 0 && ally2TierMult > gearTierMult) ||
+              (ally3On && ally3In && ally3Hp > 0 && ally3TierMult > gearTierMult))
+            rec.leadShield.shapeWounded = true;
+        } catch (e) {}
+      };
       var allyBody = function (id) {
         try {
           if ((opts.foreignAllies || {})[id]) return { entry: 70, max: 70 };
@@ -1633,6 +1672,7 @@
         rec.log.push(allyName + ' is already at the door — charges in with ' + vName + '!');
         try { if (this.bumpTrust) this.bumpTrust(allyVid, 1); } catch (e) {}
       }
+      _lsNoteShape(); // LEADSHIELD2: entry shape (door party, wounded lead)
       // DMGPIN (sim-dmgpin-b, finding #2605/#2619): a pinned quad
       // strikes as one unit. The gate is computed ONCE, here, after
       // the door block and before the round loop — so only a FULL
@@ -2070,20 +2110,29 @@
                 _wardAllyVid = _hVid;
                 rec.log.push(vName + ' steps into the blow meant for ' + _hName + '. Not them.');
               }
-              // LEADSHIELD (sim-leadshield-b): the reverse interposition,
-              // for the pairpool death shape only. A blow aimed at a
-              // badly wounded lead (HP <= 40 — every pooled lead death
-              // was at <=38 HP at the killing blow) is taken instead by
-              // a live ally carrying a strictly higher weapon tier than
-              // the lead and standing healthier than the lead: the armed
-              // companion steps between their leader and the beast. The
-              // blow then runs the ally's own armor/worn-damage path
-              // below — damage is moved, never deleted. Runs after
-              // bodyguard, so a wounded lead who just stepped in for
-              // the armed ally gets pulled back behind them. Voiced
-              // once per fight; repeats counted on rec.leadShieldFires.
-              // No RNG draw; off-mode unreachable.
-              if (leadShieldOn && !hittingAlly && total > 0 && vHp > 0 && vHp <= 40 && _liveAllies.length) {
+              // LEADSHIELD (sim-leadshield-b; wave-gated +
+              // all-fight counting sim-leadshield2-b): the reverse
+              // interposition, for the pairpool death shape only. A
+              // blow aimed at a badly wounded lead (HP <= 40 — every
+              // pooled lead death was at <=38 HP at the killing blow)
+              // is taken instead by a live ally carrying a strictly
+              // higher weapon tier than the lead and standing
+              // healthier than the lead: the armed companion steps
+              // between their leader and the beast. The blow then
+              // runs the ally's own armor/worn-damage path below —
+              // damage is moved, never deleted. Runs after bodyguard,
+              // so a wounded lead who just stepped in for the armed
+              // ally gets pulled back behind them. Voiced once per
+              // fight; repeats counted on rec.leadShieldFires.
+              // WAVE-GATE: fires only at monster wave>=4 (the priced
+              // pool); wave-1-3 blows are counted, never interposed.
+              // Counters run in both env modes, every wave: aimed
+              // wounded blows and eligible blows price the
+              // conjunction whether or not the shield may act.
+              // No RNG draw; off-mode outcome/log unchanged.
+              _lsNoteShape();
+              if (!hittingAlly && total > 0 && vHp > 0 && vHp <= 40) {
+                rec.leadShield.leadAimedWoundedBlows++;
                 var _lsBest = null;
                 for (var _lsi = 0; _lsi < _liveAllies.length; _lsi++) {
                   var _lsIdx = _liveAllies[_lsi];
@@ -2093,7 +2142,8 @@
                   if (!_lsBest || _lsTier > _lsBest.tier || (_lsTier === _lsBest.tier && _lsHp > _lsBest.hp))
                     _lsBest = { idx: _lsIdx, tier: _lsTier, hp: _lsHp };
                 }
-                if (_lsBest) {
+                if (_lsBest) rec.leadShield.eligibleBlows++;
+                if (leadShieldOn && wave >= 4 && _lsBest) {
                   hittingAlly = true;
                   _hitAllyIdx = _lsBest.idx;
                   _hIdx = _lsBest.idx;
@@ -2102,6 +2152,7 @@
                   _hArmor = _hIdx === 3 ? ally3Armor : (_hIdx === 2 ? ally2Armor : allyArmor);
                   _hHp = _lsBest.hp;
                   rec.leadShieldFires = (rec.leadShieldFires | 0) + 1;
+                  rec.leadShield.fires = rec.leadShieldFires;
                   if (!leadShieldTold) {
                     leadShieldTold = true;
                     rec.log.push(_hName + ' steps between ' + vName + ' and ' + mPhrase + '. "Behind me. You\'ve taken enough."');
@@ -2920,6 +2971,7 @@
         }
         if (vHp <= 0) { vAlive = false; rec.outcome = 'vDie'; break; }
         if (vHp / vHpMax < rec.minHpFrac) rec.minHpFrac = vHp / vHpMax;
+        _lsNoteShape(); // LEADSHIELD2: wounded-by-the-blow shape, before any flee below
         // TWOBLOW COMPANION (sim-twoblow-a, 2026-10-31; retained from
         // fieldfinish2): a committed fighter holds to 40%, not to
         // the 5% winning floor. Additional, never a replacement for
@@ -3687,6 +3739,15 @@
           }
         }
       } catch (e) { console.warn('[rearGuard]', e); }
+      // LEADSHIELD2 close (record-only): final shape read, then
+      // flee-before-blow from outcome + counters. A shape row that
+      // fled with zero wounded lead-aimed blows never gave the
+      // shield a blow to take; eligible variant likewise.
+      _lsNoteShape();
+      rec.leadShield.fleeBeforeBlow = !!(rec.leadShield.shapeWounded &&
+        rec.outcome === 'vFlee' && rec.leadShield.leadAimedWoundedBlows === 0);
+      rec.leadShield.fleeBeforeEligibleBlow = !!(rec.leadShield.shapeWounded &&
+        rec.outcome === 'vFlee' && rec.leadShield.eligibleBlows === 0);
       // FINISHLOG (2026-11-05): emit the fight_finish record for wave-4+
       // fights (finishLogField filters by wave). Record-only; the returned
       // record is unchanged.
