@@ -212,6 +212,63 @@
   }
   function esc(s) { return String(s).replace(/</g, '&lt;'); }
 
+  // nationalCourtCardHtml (sim-courtbuttons-a 2026-12-05): the pending
+  // national court's answer card, branched on pn.shape — NOT pn.led. The
+  // old led-only branch showed First Court feast/host/cold for conquest
+  // (led=true) and Binding swear/serve/walk for covenant/trade, and
+  // answerNationalChoice's else-fallbacks silently turned those clicks
+  // into each shape's third answer (ANY button at the Iron Court RELEASED
+  // every conquered link; swear/serve at the council founded the pool;
+  // at the charter they bargained). REFUSE was on no card at all. Every shape now shows its own
+  // priced answers (docs/SCALE.md) plus REFUSE, which every beat offers.
+  // Labels name the cost/terms (no silent actions). Pure string builder
+  // over pn + Game name/rate lookups so the proof can extract and click it.
+  function nationalCourtCardHtml(pn) {
+    if (!pn) return '';
+    const shape = pn.shape || (pn.led ? 'lead' : 'belong');
+    const btn = (how, label, ghost) => `<button class="btn sm${ghost ? ' ghost' : ''}" data-national="${how}">${label}</button>`;
+    const refuse = btn('refuse', '🚶 Refuse the scale (permanent)', true);
+    const names = (pn.villages || []).filter(v => v !== 'haven').map(v => {
+      let n = v; try { n = Game._ovName(v); } catch (e) {} return esc(n);
+    }).join(', ') || 'the speakers';
+    let title = '', btns = '';
+    if (shape === 'lead') {
+      title = '👑 <b>The First Court:</b> the subordinate speakers ride in — Haven sets the terms of its realm.';
+      btns = [btn('feast', '🍲 Feast the realm (5,000 kcal)'),
+        btn('host', '🏕️ Host the court (7 days)', true),
+        btn('cold', '⚖️ Cold ink (tribute +10%)', true), refuse].join(' ');
+    } else if (shape === 'conquest') {
+      title = `⚔️ <b>The Iron Court:</b> ${names} kneel because they lost — Haven sets terms for the taken.`;
+      btns = [btn('yoke', '⚔️ Hold the yoke (tribute +10%, trust −12)'),
+        btn('mercy', '🕊️ Show mercy (tribute 4,000 kcal/wk, trust +8)', true),
+        btn('release', '🕊️ Release them (realm dissolves, no national)', true), refuse].join(' ');
+    } else if (shape === 'belong') {
+      let pnm = 'them'; try { pnm = Game._ovName(pn.primary); } catch (e) {}
+      title = `📯 <b>The Binding:</b> ${esc(pnm)}'s court summons Haven's oath.`;
+      btns = [btn('swear', '🤝 Swear the oath (3,000 kcal)'),
+        btn('serve', '🚶 Serve at their court (7 days)', true),
+        btn('walk', '🚶 Walk away (breaks the link, refuses the scale for good)', true),
+        btn('refuse', '🚶 Refuse the scale (permanent, link stays)', true)].join(' ');
+    } else if (shape === 'covenant') {
+      let rate = 2000; try { rate = Game._leaguePoolRate(); } catch (e) {}
+      title = `🤝 <b>The Founding Council:</b> ${names} sit as equals — no throne, no kneeling.`;
+      btns = [btn('pact', '🤝 Swear the war-pact (mutual defense, trust +8)'),
+        btn('pool', `🌾 Found the shared pool (every fire pours ${rate.toLocaleString()} kcal now + weekly, trust +6)`, true),
+        btn('walk', '🚶 Walk for now (this offer waits 14 days)', true), refuse].join(' ');
+    } else if (shape === 'trade') {
+      title = `📜 <b>The Charter:</b> ${names} wait for Haven's seal — pooled routes, no mutual defense.`;
+      btns = [btn('sign', '📜 Sign (1,000 kcal/wk tariff per route, trust +6)'),
+        btn('bargain', '📜 Bargain for 1,500 (trust −5 if accepted, −3 if refused)', true),
+        btn('walk', '🚶 Walk for now (this offer waits 14 days)', true), refuse].join(' ');
+    } else {
+      // Unknown shape: the engine kills such a beat on any answer but
+      // refuse — offer only the honest button, never a mislabeled one.
+      title = '📯 <b>The court:</b> the summons does not parse, and the System hates a malformed ceremony.';
+      btns = refuse;
+    }
+    return `<div style="margin-top:4px"><p class="small">${title}<br>${btns}</p></div>`;
+  }
+
   // ---------- shared ----------
   function statRow(label, val, pct, low, cls, clickable) {
     const clickAttr = clickable ? ` data-statclick="${clickable}" style="cursor:pointer"` : '';
@@ -17661,13 +17718,10 @@
               // Rendered outside the links gate so the beats are answerable
               // even when the link list is empty.
               if (Game.state.pendingNational) {
-                const pn = Game.state.pendingNational;
-                if (pn.led) {
-                  html += `<div style="margin-top:4px"><p class="small">👑 <b>The First Court:</b> the subordinate speakers ride in — Haven sets the terms of its realm.<br><button class="btn sm" data-national="feast">🍲 Feast the realm (5,000 kcal)</button> <button class="btn sm ghost" data-national="host">🏕️ Host the court (7 days)</button> <button class="btn sm ghost" data-national="cold">⚖️ Cold ink (tribute +10%)</button></p></div>`;
-                } else {
-                  let pnm = 'them'; try { pnm = Game._ovName(pn.primary); } catch (e) {}
-                  html += `<div style="margin-top:4px"><p class="small">📯 <b>The Binding:</b> ${esc(pnm)}'s court summons Haven's oath.<br><button class="btn sm" data-national="swear">🤝 Swear the oath (3,000 kcal)</button> <button class="btn sm ghost" data-national="serve">🚶 Serve at their court (7 days)</button> <button class="btn sm ghost" data-national="walk">🚶 Walk away</button></p></div>`;
-                }
+                // Branched on pn.shape inside the helper — the old pn.led
+                // branch mis-buttoned conquest/covenant/trade courts with
+                // Binding answers (sim-courtbuttons-a).
+                html += nationalCourtCardHtml(Game.state.pendingNational);
               }
               // THE TABLE SEAT (Steve 2026-10-14): an option at Haven once the
               // table is set — never a morning prompt. Priced live until you sit.
