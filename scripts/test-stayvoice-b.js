@@ -237,5 +237,5 @@ const OLD_RE = /looks at .+, at the gear in their hands, and shakes their head\.
     eq(stayLines(unset).length, 0, 'FLEESTAY unset: no stay voice');
   }
 
-  console.log('test-stayvoice-b: ' + n + ' checks PASS (+ analyzer selftest 11)');
+  console.log('test-stayvoice-b: ' + n + ' checks PASS (+ analyzer selftest 12)');
 })().catch(e => { console.error(e.stack); process.exitCode = 1; });

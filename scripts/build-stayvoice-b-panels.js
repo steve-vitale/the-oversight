@@ -3,7 +3,7 @@
 // horizon; ported from build-gearup-b-panels.js). Builds panels in
 // the scripts/balance-panel.js schema from the stayvoice-b
 // FIELD-leg per-seed JSONs: before = STAYVOICE=0, after = STAYVOICE UNSET (FLEESTAY=narrow both legs);
-// FLEESTAY=0 both legs, IDENTICAL seeds (124101-124116) —
+// FLEESTAY=narrow both legs, IDENTICAL seeds (124201-124216) —
 // PAIRED, so the compare CAN decide. The frozen prereg bars are
 // still the judge; the panel is the village-level instrument check
 // (wins, national, survival, deaths).
@@ -50,7 +50,7 @@ const contract = require('./balance-metrics.json');
 
 const SEEDS = (process.env.SEEDS ? process.env.SEEDS.split(',').map(function (s) { return parseInt(s.trim(), 10); }) : null)
   || (argvVal('--seeds', null) ? argvVal('--seeds', '').split(',').map(function (s) { return parseInt(s.trim(), 10); }) : null)
-  || Array.from({ length: 8 }, (_, i) => 124101 + i);
+  || Array.from({ length: 16 }, (_, i) => 124201 + i);
 const POLICIES = ['stayvoice-b']; // pseudo-policy: case identity is the seed
 const DAYS = 120;
 

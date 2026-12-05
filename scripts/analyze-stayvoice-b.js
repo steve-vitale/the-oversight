@@ -78,7 +78,7 @@ function voiceMetrics(rows, leg) {
           if (!out.woundAwareSeeds.includes(r.seed)) out.woundAwareSeeds.push(r.seed);
           if (!isWound || v.kind !== wk) out.falseWoundClaims++;
           if (/winning/i.test(line)) out.cleanWinningOnWound++;
-          if (!/hurt|bleeding|down|got me|count me out/i.test(line)) out.falseWoundClaims++;
+          if (!/hurt|bleeding|down|on the ground|got me|count me out/i.test(line)) out.falseWoundClaims++;
           if (['down', 'both', 'companion'].includes(v.kind)) {
             const named = v.members.find(m => m.id === v.namedId);
             if (!named || !(named.wounded || named.down)) { out.namedUnwounded++; out.falseWoundClaims++; }
@@ -268,6 +268,9 @@ function selftest() {
   vm = voiceMetrics([row('clean', 'companion', old,
     [M(100, 100, 'speaker'), M(50, 100, 'companion')], 'companion50', 'Bo')], 'after');
   t('missed wound + clean-winning caught', vm.missedWound === 1 && vm.cleanWinningOnWound === 1);
+  vm = voiceMetrics([row('down', 'down', 'Ana looks at The Audit, then at Bo, and shakes their head. "No. Not with Bo on the ground. We stay." (Stay decision)',
+    [M(100, 100, 'speaker'), M(0, 100, 'companion')], 'companion0', 'Bo')], 'after');
+  t('truthful down on-the-ground shape', vm.woundAware === 1 && vm.falseWoundClaims === 0);
   vm = voiceMetrics([row('old', 'speaker', old, [M(50, 100, 'speaker'), M(100, 100, 'companion')], null, null)], 'before');
   t('before old line', vm.oldLines === 1 && vm.falseWoundClaims === 0);
   const bRow = { seed: 7, mode: 'before', leg: 'before', stayvoiceEnv: '0', kills: 3,
