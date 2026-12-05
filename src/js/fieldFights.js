@@ -719,6 +719,17 @@
         (process.env.FLEESTAY === '1' || process.env.FLEESTAY === 'narrow'));
         fleeStayNarrow = (typeof process !== 'undefined' && process.env &&
         process.env.FLEESTAY === 'narrow'); } catch (e) { fleeStayOn = false; fleeStayNarrow = false; }
+      // STAYVOICE (sim-stayvoice-b): wound-aware narrow-stay voice.
+      // Default ON inside FLEESTAY=narrow only; STAYVOICE=0 restores
+      // the exact single clean-winning line. Broad FLEESTAY=1 keeps
+      // the old line (refused scope, not polished here); FLEESTAY
+      // unset never fires, so the default game is byte-identical.
+      // Voice-only: the pick is a deterministic hash of speaker/day/
+      // monster/kind/temperament — no RNG drawn, no state written
+      // beyond the log line + record-only fleeStay.voice below.
+      var stayVoiceOn = false;
+      try { stayVoiceOn = fleeStayNarrow && !(typeof process !== 'undefined' && process.env &&
+        process.env.STAYVOICE === '0'); } catch (e) { stayVoiceOn = false; }
       rec.fleeStay.on = !!fleeStayOn;
       rec.fleeStay.narrow = !!fleeStayNarrow;
       try { bravery = (((this.agencyOf(vid) || {}).xp || {})[vid] || {}).bravery || 0; } catch (e) {}
@@ -3303,7 +3314,99 @@
                   rec.fleeStay.fires++;
                   if (!rec.fleeStayTold) {
                     rec.fleeStayTold = true;
-                    rec.log.push(vName + ' looks at ' + mPhrase + ', at the gear in their hands, and shakes their head. "No. We are winning this. We stay." (Stay decision)');
+                    // STAYVOICE (sim-stayvoice-b): read the party's
+                    // real wound state at the fire moment — lead +
+                    // every joined ally slot (a down ally keeps its
+                    // vid/name with hp<=0 after allyIn clears).
+                    // Wounded = joined and hp < max; down = hp<=0.
+                    // Recorded in BOTH voice modes (record-only) so
+                    // the analyzer can join fire -> line and prove
+                    // the named person was actually hurt.
+                    var _svMembers = [{ id: vid, name: vName, role: 'speaker',
+                      hp: vHp, max: vHpMax, entry: vHpStart,
+                      wounded: vHp < vHpMax, down: vHp <= 0 }];
+                    if (allyVid) _svMembers.push({ id: allyVid, name: allyName, role: 'companion',
+                      hp: allyHp, max: allyMax, entry: allyEntryHp,
+                      wounded: allyHp < allyMax, down: allyHp <= 0 });
+                    if (ally2Vid) _svMembers.push({ id: ally2Vid, name: ally2Name, role: 'companion',
+                      hp: ally2Hp, max: ally2Max, entry: ally2EntryHp,
+                      wounded: ally2Hp < ally2Max, down: ally2Hp <= 0 });
+                    if (ally3Vid) _svMembers.push({ id: ally3Vid, name: ally3Name, role: 'companion',
+                      hp: ally3Hp, max: ally3Max, entry: ally3EntryHp,
+                      wounded: ally3Hp < ally3Max, down: ally3Hp <= 0 });
+                    var _svSpeakerW = _svMembers[0].wounded;
+                    var _svDown = null, _svCompW = null;
+                    for (var _svi = 1; _svi < _svMembers.length; _svi++) {
+                      var _svm = _svMembers[_svi];
+                      if (_svm.down && !_svDown) _svDown = _svm;
+                      if (_svm.wounded && !_svm.down &&
+                          (!_svCompW || (_svm.hp / Math.max(1, _svm.max)) < (_svCompW.hp / Math.max(1, _svCompW.max))))
+                        _svCompW = _svm;
+                    }
+                    var _svKind = _svDown ? 'down'
+                      : (_svSpeakerW && _svCompW) ? 'both'
+                      : _svCompW ? 'companion'
+                      : _svSpeakerW ? 'speaker' : 'clean';
+                    var _svNamed = _svDown || _svCompW || null;
+                    var _svLine = vName + ' looks at ' + mPhrase +
+                      ', at the gear in their hands, and shakes their head. "No. We are winning this. We stay." (Stay decision)';
+                    var _svShape = -1;
+                    if (stayVoiceOn) {
+                      var _svName = _svNamed ? _svNamed.name : '';
+                      var _svPools = {
+                        down: [
+                          '"' + _svName + ' is down. We are not leaving them. We stay."',
+                          '"No. Not with ' + _svName + ' on the ground. We stay."',
+                          '"' + _svName + ' went down beside us. We finish this beside them. We stay."',
+                        ],
+                        both: [
+                          '"' + _svName + ' is hurt. So am I. We are still standing — we stay."',
+                          '"I know, ' + _svName + '. I am hurt too. Hold on — we stay and finish this."',
+                          '"' + _svName + ' is bleeding, I am bleeding, and we are still here. We stay."',
+                          '"We are both hurt, ' + _svName + '. Running hurt is how it picks us off. We stay."',
+                        ],
+                        companion: [
+                          '"' + _svName + ' is hurt. Running with ' + _svName + ' bleeding is how we lose them. We stay."',
+                          '"I see it, ' + _svName + '. Hold on. We stay — this ends here, not on the road home."',
+                          '"' + _svName + ' is bleeding and we are still standing. No. We stay."',
+                          '"Not while ' + _svName + ' is hurt and that thing can follow. We stay."',
+                        ],
+                        speaker: [
+                          '"I am hurt. I am still standing. We stay."',
+                          '"It got me. It does not get the rest of us. We stay."',
+                          '"I am bleeding, not beaten. We finish this. We stay."',
+                          '"Do not count me out yet. We stay."',
+                        ],
+                        clean: [
+                          '"No. We are winning this. We stay."',
+                          '"No. Look at it — we are winning. We stay."',
+                          '"We are not running from a fight we are winning. We stay."',
+                          '"No. This one is ours. We stay."',
+                        ],
+                      };
+                      var _svPool = _svPools[_svKind];
+                      // Deterministic rotation: hash of stable
+                      // speaker/day/monster/kind/temperament. No RNG.
+                      var _svKey = String(vid) + '|' + day + '|' + String(mdef.id || '') +
+                        '|' + _svKind + '|' + String(temper || '');
+                      var _svHash = 0;
+                      for (var _svk = 0; _svk < _svKey.length; _svk++)
+                        _svHash = ((_svHash * 31) + _svKey.charCodeAt(_svk)) >>> 0;
+                      _svShape = _svHash % _svPool.length;
+                      var _svPrefix = (_svKind === 'clean')
+                        ? vName + ' looks at ' + mPhrase + ', at the gear in their hands, and shakes their head. '
+                        : (_svNamed
+                          ? vName + ' looks at ' + mPhrase + ', then at ' + _svNamed.name + ', and shakes their head. '
+                          : vName + ' looks at ' + mPhrase + ', at the gear in their hands, and shakes their head. ');
+                      _svLine = _svPrefix + _svPool[_svShape] + ' (Stay decision)';
+                    }
+                    rec.fleeStay.voice = { speakerId: vid, speakerName: vName,
+                      day: day, round: round, kind: stayVoiceOn ? _svKind : 'old',
+                      woundKind: _svKind, shape: _svShape,
+                      namedId: _svNamed ? _svNamed.id : null,
+                      namedName: _svNamed ? _svNamed.name : null,
+                      members: _svMembers, line: _svLine };
+                    rec.log.push(_svLine);
                   }
                   hopeless = false;
                   winning = true;
