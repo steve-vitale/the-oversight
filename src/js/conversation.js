@@ -6504,7 +6504,16 @@
       // never answered (wild: seeds 106360 d120, 106361 d90, identical
       // shape). Grief holds the staged beats for the continuer, same as
       // a surfacing want; nothing is lost, it surfaces after.
-      const openerOwnsReply = c.pendingQ || c.reactiveQ || c.genericQ || opThread === 'grief' || (c.thread === 'want' && c.want && (c.want.stage || 0) < 3);
+      // SECRET OWNS THE REPLY (journey-scale r304 2026-12-04): same shape
+      // as grief above — a confession opener ("Can I tell you something?
+      // ...I'm terrified someone will find out.", 106374 d12 Aki) had the
+      // pending link raise speak over it and turn-0 choices were
+      // link-only; with a pending invite instead (106377 d90 Scott) the
+      // invite spoke and choices were betrayal-only. Either way the
+      // secret:promise/comfort answers were stripped and the confession
+      // was never answered. Secret holds the staged beats for the
+      // continuer, nothing lost.
+      const openerOwnsReply = c.pendingQ || c.reactiveQ || c.genericQ || opThread === 'grief' || opThread === 'secret' || (c.thread === 'want' && c.want && (c.want.stage || 0) < 3);
       if (inviteBeat) {
         if (openerOwnsReply) c.invitePending = inviteBeat;
         else this.sayLine(vid, inviteBeat, { inviteBeat: true, tag: 'invitation' });
