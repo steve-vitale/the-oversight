@@ -734,6 +734,17 @@
       var stayVoiceOn = false;
       try { stayVoiceOn = fleeStayNarrow && !(typeof process !== 'undefined' && process.env &&
         process.env.STAYVOICE === '0'); } catch (e) { stayVoiceOn = false; }
+      // STAYSEVERITY (sim-stayseverity-b): severity-calibrated
+      // narrow-stay voice. Default ON inside FLEESTAY=narrow +
+      // STAYVOICE-on only; STAYSEVERITY=0 restores the exact
+      // stayvoice lines (same pools, same hash pick). A scratch
+      // (hp/max >= 0.80) is spoken as a scratch, never bleeding;
+      // a heavy wound (< 0.40) keeps strong wording. Voice-only:
+      // deterministic hash, no RNG, no state beyond the log line
+      // + record-only fleeStay.voice.severity below.
+      var staySeverityOn = false;
+      try { staySeverityOn = stayVoiceOn && !(typeof process !== 'undefined' && process.env &&
+        process.env.STAYSEVERITY === '0'); } catch (e) { staySeverityOn = false; }
       rec.fleeStay.on = !!fleeStayOn;
       rec.fleeStay.narrow = !!fleeStayNarrow;
       try { bravery = (((this.agencyOf(vid) || {}).xp || {})[vid] || {}).bravery || 0; } catch (e) {}
@@ -3352,6 +3363,19 @@
                       : _svCompW ? 'companion'
                       : _svSpeakerW ? 'speaker' : 'clean';
                     var _svNamed = _svDown || _svCompW || null;
+                    // STAYSEVERITY tiers (frozen prereg §2): light
+                    // hp/max >= 0.80 (scratch words only), hurt
+                    // 0.40-0.80 (hurt/bleeding), heavy < 0.40
+                    // (strong wording required), down hp<=0.
+                    // Recorded in BOTH severity modes (record-only).
+                    var _svTier = function (m) {
+                      if (!m || !m.wounded) return null;
+                      if (m.down) return 'down';
+                      var r = m.hp / Math.max(1, m.max);
+                      return r >= 0.80 ? 'light' : r >= 0.40 ? 'hurt' : 'heavy';
+                    };
+                    var _svSpeakerTier = _svTier(_svMembers[0]);
+                    var _svNamedTier = _svTier(_svNamed);
                     var _svLine = vName + ' looks at ' + mPhrase +
                       ', at the gear in their hands, and shakes their head. "No. We are winning this. We stay." (Stay decision)';
                     var _svShape = -1;
@@ -3402,13 +3426,86 @@
                         : (_svNamed
                           ? vName + ' looks at ' + mPhrase + ', then at ' + _svNamed.name + ', and shakes their head. '
                           : vName + ' looks at ' + mPhrase + ', at the gear in their hands, and shakes their head. ');
-                      _svLine = _svPrefix + _svPool[_svShape] + ' (Stay decision)';
+                      var _svSpoken = _svPool[_svShape];
+                      if (staySeverityOn && (_svKind === 'both' ||
+                          _svKind === 'companion' || _svKind === 'speaker')) {
+                        // STAYSEVERITY composition: per-person
+                        // clauses calibrated to each described
+                        // person's own tier; hash-rotated templates
+                        // + resolve tails. Down/clean pools above
+                        // are unchanged (already severity-true).
+                        var _svSpeakerClauses = {
+                          light: ['It scratched me', 'It only marked me',
+                            'I took a knock', 'It grazed me'],
+                          hurt: ['I am hurt', 'I am bleeding',
+                            'It got me good', 'I am hurt but standing'],
+                          heavy: ['I am badly hurt', 'I am bleeding hard',
+                            'I am barely standing', 'It hurt me bad'],
+                        };
+                        var _svNamedClauses = {
+                          light: [_svName + ' is scratched',
+                            _svName + ' took a knock',
+                            _svName + ' is only marked',
+                            _svName + ' is grazed'],
+                          hurt: [_svName + ' is hurt',
+                            _svName + ' is bleeding',
+                            _svName + ' is hurt but standing',
+                            _svName + ' is bleeding but standing'],
+                          heavy: [_svName + ' is badly hurt',
+                            _svName + ' is bleeding hard',
+                            _svName + ' is barely standing',
+                            _svName + ' is hurt bad'],
+                        };
+                        var _svTails = ['We stay.',
+                          'Hold on — we stay and finish this.',
+                          'Running now is how it picks us off. We stay.',
+                          'No. We stay.',
+                          'We finish this here. We stay.',
+                          'Not on the road home. We stay.'];
+                        var _svTail = _svTails[(_svHash >>> 7) % _svTails.length];
+                        var _svSpeakerPool = _svSpeakerClauses[_svSpeakerTier] ||
+                          _svSpeakerClauses.heavy;
+                        var _svS = _svSpeakerTier
+                          ? _svSpeakerPool[(_svHash >>> 3) % _svSpeakerPool.length] : '';
+                        var _svC = _svNamedTier && _svNamedClauses[_svNamedTier]
+                          ? _svNamedClauses[_svNamedTier][(_svHash >>> 5) %
+                              _svNamedClauses[_svNamedTier].length] : '';
+                        var _svLower = function (s) {
+                          return s.replace(/^(It|I took)/, function (w) {
+                            return w.toLowerCase(); });
+                        };
+                        _svShape = _svHash % 4;
+                        if (_svKind === 'both') {
+                          _svSpoken = '"' + [
+                            _svC + '. ' + _svS + '. ' + _svTail,
+                            _svS + '. ' + _svC + '. ' + _svTail,
+                            _svC + ', and ' + _svLower(_svS) + '. ' + _svTail,
+                            _svS + ', and ' + _svC + '. ' + _svTail,
+                          ][_svShape] + '"';
+                        } else if (_svKind === 'companion') {
+                          _svSpoken = '"' + [
+                            _svC + '. ' + _svTail,
+                            'I see it, ' + _svName + '. ' + _svC + '. ' + _svTail,
+                            _svC + ' — running now is how we lose them. We stay.',
+                            _svC + '. Not while that thing can follow. We stay.',
+                          ][_svShape] + '"';
+                        } else {
+                          _svSpoken = '"' + [
+                            _svS + '. ' + _svTail,
+                            _svS + '. It does not get the rest of us. We stay.',
+                            _svS + ' — not beaten. We stay.',
+                            _svS + '. Do not count me out yet. We stay.',
+                          ][_svShape] + '"';
+                        }
+                      }
+                      _svLine = _svPrefix + _svSpoken + ' (Stay decision)';
                     }
                     rec.fleeStay.voice = { speakerId: vid, speakerName: vName,
                       day: day, round: round, kind: stayVoiceOn ? _svKind : 'old',
                       woundKind: _svKind, shape: _svShape,
                       namedId: _svNamed ? _svNamed.id : null,
                       namedName: _svNamed ? _svNamed.name : null,
+                      severity: { speaker: _svSpeakerTier, named: _svNamedTier },
                       members: _svMembers, line: _svLine };
                     rec.log.push(_svLine);
                   }
