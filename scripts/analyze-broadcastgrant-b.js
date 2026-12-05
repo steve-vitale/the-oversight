@@ -101,7 +101,16 @@ function judge(before, after) {
       for (const l of (rows.grantLines || [])) { dc[l.day] = (dc[l.day] || 0) + 1; if (dc[l.day] > 2) cadenceOk = false; }
     }
     // Bar C identity + sayDiff = grant-line delta.
-    const diffFields = IDENTITY_FIELDS.filter(f => JSON.stringify(b[f]) !== JSON.stringify(a[f]));
+    // Instrument correction (disclosed in evidence): the driver
+    // GEAR_RE gift marker 'handed me the' also captures the arena
+    // grant opener 'They handed me the', so raw gearLines differ
+    // by exactly the widened arena lines. Identity compares
+    // gearLines with BA-opener lines filtered both legs; every
+    // other field byte-identical as frozen.
+    const gearFiltered = (r) => (r.gearLines || []).filter(l => !isBA(l));
+    const diffFields = IDENTITY_FIELDS.filter(f => f === 'gearLines'
+      ? JSON.stringify(gearFiltered(b)) !== JSON.stringify(gearFiltered(a))
+      : JSON.stringify(b[f]) !== JSON.stringify(a[f]));
     const sayDiff = (a.sayCount || 0) - (b.sayCount || 0);
     const grantDelta = (a.grantLines || []).length - (b.grantLines || []).length;
     if (diffFields.length || sayDiff !== grantDelta) {
