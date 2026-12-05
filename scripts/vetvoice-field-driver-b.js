@@ -18,7 +18,7 @@ const SEEDS = (process.env.SEEDS ? process.env.SEEDS.split(',').map(s => parseIn
 const DAYS = parseInt(process.env.DAYS || '150', 10) || 150;
 const MODE = process.env.MODE || '';
 const OUTDIR = process.env.OUTDIR || ('perseed-vetvoice-b-' + MODE);
-const VETVOICE_RE = /blooded fighters alive at once/;
+const VETVOICE_RE = /blooded fighters (alive at once|the fifth draft)/; // all six shapes; 1-vet shape A says 'one of the two blooded fighters the fifth draft waits for' (instrument fix post-corpus, see evidence)
 let ANCHOR = 'unknown';
 try { ANCHOR = execSync('git rev-parse HEAD', { cwd: REPO }).toString().trim(); } catch (e) {}
 

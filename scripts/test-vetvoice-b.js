@@ -27,7 +27,7 @@ function check(name, cond, extra) {
   if (cond) { pass++; console.log('  ok: ' + name); }
   else { fail++; failures.push(name); console.log('  FAIL: ' + name + (extra ? ' — ' + extra : '')); }
 }
-const MARK = /blooded fighters alive at once/;
+const MARK = /blooded fighters (alive at once|the fifth draft)/;
 
 function captureSay(Game) {
   const lines = [];
