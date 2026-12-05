@@ -1276,9 +1276,18 @@
           }
           return picked;
         }
-        if (favor && favor.state === 'broken') {
-          // False-settlement guard (r240): both pool lines claim the
-          // matter is done. When the need is still live, say that instead.
+        if (favor && (favor.state === 'broken' || favor.state === 'acknowledged')) {
+          // False-settlement guard (r240; acknowledged joined r318):
+          // 'acknowledged' is the surfaced broken debt — the engine flips
+          // broken->acknowledged when the repay opener speaks
+          // (favorSettleOnSurfaced), so by engage time a broken favor
+          // READS 'acknowledged' while the debt stands. r298 taught
+          // deflectBeat this; engageBeat only guarded
+          // acknowledged+need-live, so acknowledged+handled-without-you
+          // fell through to "we're square" (transcript-caught: crisis
+          // r318 seed 14624 d32 — "Good. Then we're square." contradicted
+          // three lines later by "Debts unpaid just sit there.").
+          // Handled-without-you is not settled-between-us.
           if (this.convoFavorNeedLive(favor)) {
             return this.convoPickCycle(vid, 'repay:help:broken:live:' + (favor.kind || 'favor'), [
               `"You said you'd help with ${favor.short}. It's still open — but that promise is dead."`,
@@ -1291,15 +1300,6 @@
             `"You said you'd help with ${favor.short}. ...${_res} Forget it."`,
             `"About ${favor.short} — ${_res} I'm not asking again."`,
           ]) || `"You said you'd help with ${favor.short}. ...${_res} Forget it."`;
-        }
-        // False-settlement guard (r240): an acknowledged favor whose need
-        // has returned (re-wounded after a legitimate settle) is not
-        // square either — the need is live again.
-        if (favor && favor.state === 'acknowledged' && this.convoFavorNeedLive(favor)) {
-          return this.convoPickCycle(vid, 'repay:help:acknowledged:live:' + (favor.kind || 'favor'), [
-            `"You said you'd help with ${favor.short}. It's still open — but that promise is dead."`,
-            `"About ${favor.short} — still open. The promise died, not the need."`,
-          ]) || `"You said you'd help with ${favor.short}. It's still open — but that promise is dead."`;
         }
         return '"Good. Then we\'re square." They look lighter for it.';
       },
