@@ -5,7 +5,8 @@
 //
 // THE GAP (gearvoice GO): tier>1 weapons on haven corpses noticed
 // weekly, never taken; holders 1-3 vs corpse pool 2-8. THE BUILD:
-// step 3c in villagerGearDay, CORPSEGEAR=1 default OFF, strictly-
+// step 3c in villagerGearDay, CORPSEGEAR default ON since
+// sim-flipconfirm-b (=0 opts out; =1 explicit on), strictly-
 // worse slot tier, 1 take/day, old weapon to armory pile, grief
 // voice via _gearVoice('corpse-take').
 //
@@ -85,7 +86,8 @@ async function oneSeed(seed) {
     return origTele.apply(this, arguments);
   };
 
-  // OFF leg byte-identity: staged corpse, CORPSEGEAR unset. Stage
+  // OFF leg byte-identity: staged corpse, CORPSEGEAR=0 opt-out
+  // (flipconfirm: unset now means ON, so pin the opt-out). Stage
   // everyone best-gear so no other gear step moves anything; the
   // corpse notice is cadence-armed off via a fresh store + day, so
   // snapshot state JSON around the pass: identical, no take line,
@@ -96,7 +98,7 @@ async function oneSeed(seed) {
   const deadId = roster[roster.length - 1];
   const deadName = Game.firstRef(deadId);
   Game.state.corpses = [corpse(Game, 'cg-1', deadId, [{ itemId: 'godslayer_spear', units: 1 }])];
-  delete process.env.CORPSEGEAR;
+  process.env.CORPSEGEAR = '0';
   Game.villagerGearDay(); // notice fires here (voice on), no take
   check('off: corpse item intact, nobody equipped it',
     Game.state.corpses[0].items.length === 1 && !holderOf(Game, roster, 'godslayer_spear'));
