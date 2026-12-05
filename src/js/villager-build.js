@@ -935,7 +935,11 @@
           if (gv.seen[key] != null && day - gv.seen[key] < 7) return false;
           gv._pendingKey = key;
           gv._pendingKindKey = kindKey;
-        } else if (gv.events >= 2) return false;
+        // corpse-take (sim-corpsegear-b): exempt from the event cap —
+        // its own cadence is the 1/day take cap, and a take must
+        // never be silent because two armory lines fired first. It
+        // still increments events below.
+        } else if (kind !== 'corpse-take' && gv.events >= 2) return false;
         const nameOf = (vid) => {
           try { return (typeof this.firstRef === 'function' ? this.firstRef(vid) : null) || null; } catch (e) { return null; }
         };
@@ -1003,6 +1007,15 @@
             `The ${wname} is still lying with ${dead}. I know why nobody's taken it. I also know what it could do out there.`,
             `Still lying with ${dead}: the ${wname}. It feels wrong to touch it. It feels worse to leave it.`,
             `${dead}'s ${wname} is still lying with them. When we're ready to say it out loud, somebody should carry it again.`,
+          ];
+        } else if (kind === 'corpse-take') {
+          // CORPSEGEAR (sim-corpsegear-b): the taker speaks, dead
+          // and weapon named, grief/respect register.
+          if (!dead) return false;
+          shapes = [
+            `I took the ${wname} from beside ${dead}. Forgive me. I'll carry it the way you did — out front.`,
+            `${dead}'s ${wname} is in my hands now. It should have stayed with them. It can't help them there. It can help us.`,
+            `Off ${dead}'s hands, the ${wname}. I hate that I'm the one holding it. I won't waste what it cost.`,
           ];
         }
         if (!shapes) return false;
@@ -1256,6 +1269,104 @@
               }
             }
         } catch (e) { warn('gear armor pile', e); }
+        // 3c. CORPSEGEAR (sim-corpsegear-b, 2026-12-05): corpse
+        // tier>1 weapons were noticed weekly (gearvoice, 89 lines /
+        // 8 seeds) but never taken — holders peak 1-3 vs corpse
+        // pool 2-8. A person who sees a better weapon lying with a
+        // dead comrade, and knows what it is, takes it, with
+        // feeling. Perception/knowledge gate exactly as the corpse
+        // notice below: takers are this pass's people (living,
+        // non-scholar, at home, not away); corpses are unburied
+        // person corpses AT the haven node only (wild corpses are
+        // not perceivable from home, never scanned); weapon known
+        // only from its def; unknown def / tier<=1 / sentimental /
+        // bonded-or-keepsake corpse item never taken (the dead's
+        // personal piece stays). Eligible: equipped weapon in that
+        // slot strictly worse in tier (empty = 0) AND gear-value
+        // gain > 0 (autoEquip then actually equips — no spoken
+        // carry that didn't happen). Biggest gain x fit wins; at
+        // most ONE take per day village-wide (somebody finally
+        // does it while the village watches; pool drains over
+        // days, not one silent sweep). Replaced weapon goes to
+        // the armory pile (step-3 pattern — lesser steel stays
+        // communal; swapping steel onto a body is ghoulish
+        // bookkeeping), unless bonded/keepsake, then it stays in
+        // the taker's items. Voiced via _gearVoice('corpse-take')
+        // (grief register, dead named; GEARVOICE=0 silences the
+        // line, take still happens). Env-gated CORPSEGEAR=1,
+        // default OFF: off returns on the env read alone — zero
+        // state reads/writes, zero RNG, byte-identical old
+        // behavior. No default flip in this arm.
+        try {
+          let _cgOn = false;
+          try { _cgOn = (typeof process !== 'undefined' && process.env && process.env.CORPSEGEAR === '1'); } catch (e2) {}
+          if (_cgOn && people.length) {
+            const tierOf2 = (d) => (d && (d.tier || d.lootTier || 1)) || 1;
+            const vh = this.state.village || {};
+            const hx2 = (vh.px != null ? vh.px : 4), hy2 = (vh.py != null ? vh.py : 4);
+            let bestCg = null;
+            for (const c of ((typeof this.corpses === 'function' ? this.corpses() : []) || [])) {
+              if (!c || c.buried || !c.node || c.node.x !== hx2 || c.node.y !== hy2) continue;
+              if (typeof this.corpseIsPerson === 'function' && !this.corpseIsPerson(c)) continue;
+              const cItems = c.items || [];
+              for (let ci = 0; ci < cItems.length; ci++) {
+                const it = cItems[ci];
+                const cid = idOf(it);
+                const d = defOf(cid);
+                if (!d || !d.weapon || tierOf2(d) <= 1 || d.class === 'sentimental') continue;
+                if (it && typeof it === 'object' && it.bonded) continue;
+                if (this.isKeepsake && it && typeof it === 'object' && this.isKeepsake(it)) continue;
+                const slot = eq.slotForItem(d);
+                if (!slot) continue;
+                for (const { vid, p } of people) {
+                  const worn = (p.equipped || {})[slot];
+                  const wornTier = worn ? tierOf2(defOf(worn.itemId)) : 0;
+                  if (wornTier >= tierOf2(d)) continue;
+                  const gain = (this._gearValue(d) - slotVal(p, slot)) * this.villagerGearFit(vid, cid);
+                  if (gain > 0 && (!bestCg || gain > bestCg.gain))
+                    bestCg = { vid, p, c, ci, id: cid, d, slot, gain };
+                }
+              }
+            }
+            if (bestCg) {
+              const cItems = bestCg.c.items || [];
+              // Re-verify the exact entry (nothing mutated since scan).
+              if (idOf(cItems[bestCg.ci]) === bestCg.id) {
+                const ent2 = cItems[bestCg.ci];
+                if (ent2 && typeof ent2 === 'object' && (ent2.units || 1) > 1) ent2.units -= 1;
+                else cItems.splice(bestCg.ci, 1);
+                const old = (bestCg.p.equipped || {})[bestCg.slot];
+                bestCg.p.items = bestCg.p.items || [];
+                bestCg.p.items.push(bestCg.id);
+                eq.autoEquip(bestCg.p, defs);
+                if (old && old.itemId && old.itemId !== bestCg.id) {
+                  const oldEnt = bestCg.p.items.find(x => idOf(x) === old.itemId);
+                  const oldBonded = !!(oldEnt && typeof oldEnt === 'object' && oldEnt.bonded);
+                  const oldKeep = !!(this.isKeepsake && oldEnt && typeof oldEnt === 'object' && this.isKeepsake(oldEnt));
+                  if (!oldBonded && !oldKeep) {
+                    const oi = bestCg.p.items.findIndex(x => idOf(x) === old.itemId);
+                    if (oi >= 0) {
+                      bestCg.p.items.splice(oi, 1);
+                      let pile3 = null;
+                      try { const st4 = this.stashState ? this.stashState() : null; pile3 = st4 && st4.weapons; } catch (e2) {}
+                      if (pile3) {
+                        const back = pile3.find(e => idOf(e) === old.itemId);
+                        if (back) back.units = (back.units || 1) + 1;
+                        else pile3.push({ itemId: old.itemId, units: 1 });
+                        try { if (this.stashLog) this.stashLog('deposit', old.itemId, 1, bestCg.vid); } catch (e2) {}
+                      } else bestCg.p.items.push(old.itemId);
+                    }
+                  }
+                }
+                moved++;
+                let deadName2 = null;
+                try { deadName2 = (bestCg.c.villagerId && typeof this.firstRef === 'function' ? this.firstRef(bestCg.c.villagerId) : null) || bestCg.c.name || null; } catch (e2) { deadName2 = bestCg.c.name || null; }
+                try { this._gearVoice('corpse-take', { itemId: bestCg.id, speakerId: bestCg.vid, deadName: deadName2 }); } catch (e2) {}
+                try { if (this.tele) this.tele('villager_gear', { vid: bestCg.vid, item: bestCg.id, via: 'corpse' }); } catch (e2) {}
+              }
+            }
+          }
+        } catch (e) { warn('corpsegear take', e); }
         // 4. GEARVOICE notices (sim-gearvoice-b): a tier>1 weapon
         // still on the armory pile after the pass, or lying with an
         // unburied person corpse at the haven node, gets noticed by
