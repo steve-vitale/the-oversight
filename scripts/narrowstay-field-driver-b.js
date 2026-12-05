@@ -1058,9 +1058,9 @@ function installPartydmgRecorder(Game, L, errors) {
               fleeBeforeBlow: !!rec.leadShield.fleeBeforeBlow,
               fleeBeforeEligibleBlow: !!rec.leadShield.fleeBeforeEligibleBlow } : null,
             shieldLines: (rec.log || []).filter(function (ln) { return String(ln).includes("You've taken enough"); }).map(String),
-            fleeStay: rec.fleeStay ? { on: !!rec.fleeStay.on, checks: rec.fleeStay.checks | 0,
+            fleeStay: rec.fleeStay ? { on: !!rec.fleeStay.on, narrow: !!rec.fleeStay.narrow, checks: rec.fleeStay.checks | 0,
               shapeChecks: rec.fleeStay.shapeChecks | 0, hopelessShapeChecks: rec.fleeStay.hopelessShapeChecks | 0,
-              eligibleChecks: rec.fleeStay.eligibleChecks | 0, fires: rec.fleeStay.fires | 0,
+              eligibleChecks: rec.fleeStay.eligibleChecks | 0, narrowChecks: rec.fleeStay.narrowChecks | 0, fires: rec.fleeStay.fires | 0,
               eligibleRow: !!rec.fleeStay.eligibleRow, firstEligible: rec.fleeStay.firstEligible || null } : null,
             stayLines: (rec.log || []).filter(function (ln) { return String(ln).includes('(Stay decision)'); }).map(String) });
         }
@@ -1133,9 +1133,9 @@ function installPartydmgRecorder(Game, L, errors) {
                 eligibleBlows: rec.leadShield.eligibleBlows | 0,
                 fleeBeforeBlow: !!rec.leadShield.fleeBeforeBlow,
                 fleeBeforeEligibleBlow: !!rec.leadShield.fleeBeforeEligibleBlow } : null,
-              fleeStay: rec.fleeStay ? { on: !!rec.fleeStay.on, checks: rec.fleeStay.checks | 0,
+              fleeStay: rec.fleeStay ? { on: !!rec.fleeStay.on, narrow: !!rec.fleeStay.narrow, checks: rec.fleeStay.checks | 0,
                 shapeChecks: rec.fleeStay.shapeChecks | 0, hopelessShapeChecks: rec.fleeStay.hopelessShapeChecks | 0,
-                eligibleChecks: rec.fleeStay.eligibleChecks | 0, fires: rec.fleeStay.fires | 0,
+                eligibleChecks: rec.fleeStay.eligibleChecks | 0, narrowChecks: rec.fleeStay.narrowChecks | 0, fires: rec.fleeStay.fires | 0,
                 eligibleRow: !!rec.fleeStay.eligibleRow, firstEligible: rec.fleeStay.firstEligible || null } : null,
               log: (rec.log || []).slice(),
               roundsDetail: rec.roundsDetail ? JSON.parse(JSON.stringify(rec.roundsDetail)) : null });

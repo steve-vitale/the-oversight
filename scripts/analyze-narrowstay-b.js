@@ -44,7 +44,7 @@ function winnableOld(row) {
 
 function emptyScope() {
   return { rows: 0, checks: 0, shapeChecks: 0, hopelessShapeChecks: 0,
-    eligibleChecks: 0, narrowChecks: 0, eligibleRows: 0, fires: 0, fireRows: 0, voiced: 0, fireSeeds: [] };
+    eligibleChecks: 0, narrowChecks: 0, eligibleRows: 0, fires: 0, fireRows: 0, voiced: 0 };
 }
 function addRow(sc, r) {
   const fsx = r.fleeStay || {};

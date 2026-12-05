@@ -26,6 +26,9 @@ const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'fieldFights
 ok(/fleeStayNarrow/.test(src) && /narrowChecks/.test(src), 'narrow gate + counters present');
 ok(/process\.env\.FLEESTAY === 'narrow'/.test(src), 'gate is opt-in (===narrow), default OFF');
 ok(/_fstLeaderMargin >= 2\.0/.test(src), 'leader-margin >=2.0 term present');
+const drv = fs.readFileSync(path.join(__dirname, 'narrowstay-field-driver-b.js'), 'utf8');
+eq((drv.match(/narrowChecks: rec\.fleeStay\.narrowChecks/g) || []).length, 2,
+  'driver recorder copies narrowChecks on both ledgers');
 
 // analyzer selftest (conversion fixtures + frozen bars)
 execFileSync(process.execPath, [path.join(__dirname, 'analyze-narrowstay-b.js'), '--selftest'],
