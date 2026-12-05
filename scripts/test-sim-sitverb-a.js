@@ -52,11 +52,8 @@ function fakeGame(mut) {
   if (mut) mut(G, calls);
   return G;
 }
-ok('verb OFF (unset and =0): zero Game reads', () => {
-  delete process.env.SITVERB;
+ok('verb OFF (=0 explicit; unset is default ON since sim-sitflip-a): zero Game reads', () => {
   const G = fakeGame(); const ctx = {};
-  assert.strictEqual(POL.takeSeatVerb(G, ctx), null);
-  assert.deepStrictEqual(G._calls, []);
   process.env.SITVERB = '0';
   assert.strictEqual(POL.takeSeatVerb(G, ctx), null);
   assert.deepStrictEqual(G._calls, []);

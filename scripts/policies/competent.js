@@ -816,7 +816,12 @@ function answerPendingCourt(Game, ctx) {
 }
 
 // ---------- TAKE-SEAT VERB (sim-sitverb-a 2026-12-05) ----------
-// Default OFF (SITVERB=1 arms it). Deedgate diagnosis: national
+// Default ON since sim-sitflip-a (2026-12-05, coordinator executive
+// flip — see evidence/2026-12-05/sim-sitflip-a.md; the sitverb arm
+// verdict stands NO-GO metric-broken, this flip is not a re-score).
+// SITVERB=0 opts out (mirror counterAnswerOn/courtAnswerOn);
+// census legs that must not sit pin =0 explicitly. Deedgate
+// diagnosis: national
 // 14/16, lesser seat 16/16, offer announced 16/16, preview-ready
 // 408 national-seed-days, tableTakeSeat calls 0, sat/wins 0/16 —
 // competent had no take-seat / capstone-deliver / door verb, so
@@ -830,8 +835,9 @@ function answerPendingCourt(Game, ctx) {
 // Door rule frozen in the prereg: first presented option, except
 // conscript:* never accepted, beat:trial never taken, seat:*
 // picks the player character. Never waits for a better seat.
-// Off returns before any Game read — byte-identical behavior.
-function sitVerbOn() { return process.env.SITVERB === '1'; }
+// SITVERB=0 returns before any Game read — exact pre-flip off
+// behavior (zero reads, no ctx writes; proof test-sim-sitflip-a).
+function sitVerbOn() { return process.env.SITVERB !== '0'; }
 const SITVERB_CAPSTONES = ['military_tribute', 'trade_charter', 'feast_embassy'];
 
 function sitVerbPickOption(tc, Game) {
@@ -3788,7 +3794,7 @@ const competent = {
     // keepPromises' sittings or deepTalk can re-knock on it.
     answerPendingCounter(Game, ctx);
     answerPendingCourt(Game, ctx); // COURT_ANSWER=1 only (sim-courtmail-a)
-    takeSeatVerb(Game, ctx); // SITVERB=1 only (sim-sitverb-a); off = no reads
+    takeSeatVerb(Game, ctx); // default ON (sim-sitflip-a); SITVERB=0 = no reads
     // steady yourself at dawn: channel a keepsake when the trauma is up
     // (longsim combat r7 2026-10-12)
     sootheTrauma(Game, ctx);
