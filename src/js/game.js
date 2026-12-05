@@ -18851,24 +18851,65 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // firing and the player answering it, so the name renders at delivery.
     talkReason(rid) {
       const v = this.state.village;
+      // VARIETY POOLS (journey-endgame r311, r296 F3): one fixed line per
+      // reason re-fired verbatim every time an unanswered request expired
+      // (~3 days) — a static menu, not a person. Pools rotate via rotLine
+      // (zero Math.random draws, so trajectories are stream-neutral);
+      // the original line is first in each pool, so first asks are
+      // unchanged and only repeats find new words.
       for (const g of (v.gossip || [])) {
         if (!g.heard.includes(rid)) continue;
         const neg = Object.entries(g.dims).some(([k, val]) => val < -3);
         if (neg && Math.random() < 0.6) {
-          return { line: `"Can we talk?" __NAME__ glances around first. "People are saying things. About you. Is any of it true?"` };
+          return { line: this.rotLine('talkReason:gossip', [
+            `"Can we talk?" __NAME__ glances around first. "People are saying things. About you. Is any of it true?"`,
+            `"Can we talk?" __NAME__ waits until nobody is close. "There's a story going round. About you. I want to hear it from you."`,
+            `__NAME__ falls in beside you. "Can we talk? People are talking. I'd rather ask than listen."`,
+            `"Can we talk?" __NAME__ keeps their voice down. "What they're saying — tell me which part is true."`,
+          ]) };
         }
       }
       const goal = this.npcGoal(rid);
       const pantryLow = this.pantryKcalLive(v) < 4000;
       const roll = Math.random();
-      if (goal === 'prove' && roll < 0.5) return { line: `"Can we talk?" __NAME__ shifts their weight. "I need something to do. Anything. Please."` };
-      if (goal === 'alone' && roll < 0.4) return { line: `"Can we talk?" __NAME__ sighs. "I need some space. A corner nobody needs me in. Is that okay?"` };
-      if (goal === 'family' && roll < 0.4) return { line: `"Can we talk? Have you seen anyone on the roads? Anyone at all? I'm asking everyone."` };
-      if (goal === 'lead' && (v.heat || {})[rid] > 0 && roll < 0.5) return { line: `"Can we talk?" __NAME__ doesn't wait for an answer. "We need to discuss how things are run here."` };
-      if (pantryLow && roll < 0.35) return { line: `"Can we talk?" __NAME__ keeps their voice low. "The stores. Have you looked at the stores? We're running thin."` };
+      if (goal === 'prove' && roll < 0.5) return { line: this.rotLine('talkReason:prove', [
+        `"Can we talk?" __NAME__ shifts their weight. "I need something to do. Anything. Please."`,
+        `__NAME__ hovers at the edge of the work. "Can we talk? Give me a job. A real one."`,
+        `"Can we talk?" __NAME__ looks at their empty hands. "I'm tired of being the one who watches."`,
+        `__NAME__ catches your eye. "Can we talk? I can carry, dig, run — just point me at something that matters."`,
+      ]) };
+      if (goal === 'alone' && roll < 0.4) return { line: this.rotLine('talkReason:alone', [
+        `"Can we talk?" __NAME__ sighs. "I need some space. A corner nobody needs me in. Is that okay?"`,
+        `__NAME__ speaks quietly. "Can we talk? Not about anything. I just need a while where nobody needs me."`,
+        `"Can we talk?" __NAME__ rubs their face. "It's too many people, all day. Help me find somewhere quiet."`,
+        `__NAME__ lingers after the others move off. "Can we talk? I want one hour that's mine. That's all."`,
+      ]) };
+      if (goal === 'family' && roll < 0.4) return { line: this.rotLine('talkReason:family', [
+        `"Can we talk? Have you seen anyone on the roads? Anyone at all? I'm asking everyone."`,
+        `__NAME__ scans the treeline before speaking. "Can we talk? If anyone comes down that road, I need to know first."`,
+        `"Can we talk?" __NAME__ twists a cord between their fingers. "I keep listening for voices that aren't ours."`,
+        `__NAME__ asks it like they've asked it all day. "Can we talk? No word from the roads? None?"`,
+      ]) };
+      if (goal === 'lead' && (v.heat || {})[rid] > 0 && roll < 0.5) return { line: this.rotLine('talkReason:lead', [
+        `"Can we talk?" __NAME__ doesn't wait for an answer. "We need to discuss how things are run here."`,
+        `__NAME__ plants themselves in front of you. "Can we talk? About who decides things. Because it isn't working."`,
+        `"Can we talk?" __NAME__ folds their arms. "People are asking me questions I can't answer. That stops today."`,
+        `__NAME__ keeps it short. "Can we talk? The way this place is run — I have thoughts, and you'll hear them."`,
+      ]) };
+      if (pantryLow && roll < 0.35) return { line: this.rotLine('talkReason:pantry', [
+        `"Can we talk?" __NAME__ keeps their voice low. "The stores. Have you looked at the stores? We're running thin."`,
+        `__NAME__ glances toward the pantry. "Can we talk? I counted what's left. We need a plan before it's gone."`,
+        `"Can we talk?" __NAME__ doesn't look at the cooking fire. "How many days do the stores actually cover?"`,
+        `__NAME__ waits until the meal is done. "Can we talk? Thin shelves make thin tempers. What's coming in?"`,
+      ]) };
       // JUST TALK (Steve 2026-10-05): people should come talk to you more.
       // Was 0.25 — approaches were so rare players never noticed the mechanic.
-      if (roll < 0.5) return { line: `"Can we talk?" __NAME__ sits down near you. "Just... talk. Like people used to."` };
+      if (roll < 0.5) return { line: this.rotLine('talkReason:justtalk', [
+        `"Can we talk?" __NAME__ sits down near you. "Just... talk. Like people used to."`,
+        `__NAME__ settles in like the day can wait. "Can we talk? Nothing's wrong. That's why I want to."`,
+        `"Can we talk?" __NAME__ smiles a little. "Tell me something that isn't about food or monsters."`,
+        `__NAME__ kicks a stone along the path beside you. "Can we talk? I miss ordinary conversation."`,
+      ]) };
       return null;
     },
     // renderTalkLine: a stored talk-request line is a template; the name is
