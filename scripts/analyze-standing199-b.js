@@ -191,7 +191,7 @@ function analyzeFile(data) {
     tierstrikeOn: !!data.tierstrikeOn, partystartOn: !!data.partystartOn,
     gearaccessOn: !!data.gearaccessOn, gearaccessEnv: data.gearaccessEnv != null ? data.gearaccessEnv : null,
     gearaccessFires: data.gearaccessFires != null ? data.gearaccessFires : null,
-    standing199On: !!data.standing199On, standing199Env: data.standing199Env != null ? data.standing199Env : null,
+    standing199On: !!data.holderlaunchOn, standing199Env: data.holderlaunchEnv != null ? data.holderlaunchEnv : null, // corpus fields keep arm-1 names
     holderLaunchFires: data.holderLaunchFires != null ? data.holderLaunchFires : null,
     villageLost: ['village-lost', 'village-dead', 'pop-zero'].includes(data.endReason),
     deathsTotal: deaths.length, vpDeaths: vpDeaths.length, deathCauses: {},
