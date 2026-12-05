@@ -8815,6 +8815,14 @@
         } catch (e) {}
         line = this.convoPickCycle(vid, 'exit', pool);
       }
+      // ONE GOODBYE (journey-scale r308): the want's closing beat names
+      // the resolution — it IS the goodbye. A generic exit line spoken
+      // alongside it stacks farewells (12/12 raise talks double, 3
+      // triple; "Oh — okay. Later, then." after an accepted proposal
+      // reads as contradiction). Suppress the generic exit when the
+      // want-close will speak; coherence beats below are content and
+      // still land.
+      if (wantClose) line = null;
       try { line = this.convoFillPeople(line); } catch (e) {}
       // GOODBYES ARE GRAMMAR (journey-social r25 2026-10-18): the exit pools
       // (leftexit 3 lines, temperament exits, close-tier shorthand) are
@@ -8903,9 +8911,16 @@
       } catch (e) {}
       // (exit line already emitted via sayLine above — single emission point,
       // no second feed write.)
-      // MOOD GOODBYE: the parting beat carries the temperature out the door.
+      // MOOD GOODBYE: the parting beat carries the temperature out the
+      // door — but only when no farewell has spoken yet (r308 one-
+      // goodbye arbitration). The r214 plain parting assumed the exit
+      // line is null after a winddown goodbye; the 'left' path always
+      // speaks a leftexit line, so the mood parting stacked a second
+      // farewell on every walked-away ending (and, for nonverbal
+      // sittings, displaced the gesture exit's transcript swap, leaving
+      // a fluent English leftexit from someone you share no words with).
       try {
-        const mgb = this.convoMoodGoodbye(vid);
+        const mgb = (!line && !wantClose) ? this.convoMoodGoodbye(vid) : null;
         if (mgb) {
           this.sayLine(vid, mgb, { structural: true });
         }
