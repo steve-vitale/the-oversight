@@ -918,6 +918,17 @@
     // Corpse-take shapes widened 3 -> 6 with per-taker last-shape
     // rotation memory (identical-shape consecutive-day takes read
     // robotic — corpsegear/flipconfirm weakness).
+    // BROADCASTGRANT (sim-broadcastgrant-b, 2026-12-05): broadcast
+    // gifts stage in honest play (~1.25/seed) but the pool is
+    // curios by canon (wacky, never dinner) and arena grantWeapon
+    // choices are tier-1 mundane by design — so the tier>1-weapon
+    // gate silenced every broadcast/arena recipient (grantvoice
+    // corpus: 10 broadcast grants, 0 voiced; arena opener could
+    // never fire). Grant eligibility for broadcast/arena sources
+    // widens to any known def; contest/fan/kill keep the tier>1
+    // weapon gate. Arena tails are grounded (a mundane spear does
+    // not hum). Default ON; BROADCASTGRANT=0 restores the exact
+    // old gate before any state write.
     _gearVoice(kind, ctx) {
       try {
         if (typeof process !== 'undefined' && process.env && process.env.GEARVOICE === '0') return false;
@@ -925,8 +936,12 @@
         ctx = ctx || {};
         const defs = this.data.items || [];
         const def = defs.find(d => d.id === ctx.itemId) || null;
-        if (!def || !def.weapon) return false;
-        if (((def.tier || def.lootTier || 1)) <= 1) return false;
+        const widened = kind === 'grant'
+          && (ctx.source === 'broadcast' || ctx.source === 'arena')
+          && !(typeof process !== 'undefined' && process.env && process.env.BROADCASTGRANT === '0');
+        if (!def) return false;
+        if (!widened && !def.weapon) return false;
+        if (!widened && ((def.tier || def.lootTier || 1)) <= 1) return false;
         const wname = def.name || def.id;
         const st = this.state || {};
         const day = ((st.scholar || {}).day || 0);
@@ -1054,7 +1069,25 @@
           let temper = null;
           try { const p = this.getPerson ? this.getPerson(speakerId) : null;
             temper = p && p.personality && p.personality.temperament; } catch (e) {}
-          const tails = {
+          // BROADCASTGRANT: arena weapons are mundane (spear/knife,
+          // yours to keep) — grounded tails, no alien properties.
+          const tails = ctx.source === 'arena' ? {
+            wonder: [
+              `Honest weight. Honest edge. Whatever's coming, it meets this first.`,
+              `It feels like it was made for a hand. Mine, apparently.`,
+              `No tricks in it. I like that. I can work with honest.`,
+            ],
+            fear: [
+              `My hands won't steady. It isn't the weapon. It's what it's for.`,
+              `They don't hand you this for nothing. Something's coming.`,
+              `It scares me a little, how ready this feels. I'll carry it anyway.`,
+            ],
+            gratitude: [
+              `Mine to keep, they said. I'll earn having it.`,
+              `Thank you. Whoever's listening — thank you. I won't waste it.`,
+              `I didn't expect this. Nobody expects this. I'll make it count for all of us.`,
+            ],
+          } : {
             wonder: [
               `Look at it. Whatever it does, it hums like it already knows.`,
               `I've never held anything like this. I don't want to put it down.`,
