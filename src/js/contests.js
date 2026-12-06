@@ -1498,6 +1498,114 @@
     return { done: true, outcome: 'show_' + outcome };
   };
 
+  // SHOWENDVOICE (sim-showendvoice-b): _showEnd landing lines were
+  // one verbatim line per surface, every landing, forever
+  // (summonsvoice residual). Variety pools: 6 variants per surface,
+  // variant 0 = exact old verbatim, FNV-1a hash of
+  // villagerId|day|completed-airings (showStale read read-only
+  // after _showEnd's own increment; no _cxAdapt() call). No
+  // Math.random, no state writes. Truthful-only copy, mechanics
+  // read first: summons-won anchors "numbers tick" (+2 viewership
+  // + recordMoment, dip cleared, favor +3; care package only as
+  // the separate attempt that may whiff — never guaranteed here);
+  // summons-lost anchors phoned-in + "numbers don't move up"
+  // (favor +1 filed, said in the paired note); refused anchors
+  // "say no" with no no-cost claim (favor -2 summons / -1 show);
+  // fallbacks fire only when the show's beat lacks that copy
+  // (beat copy still wins); stunt copy stays act-generic (the
+  // brief's act varies — act-matching, summonsvoice sense fix).
+  // SHOWENDVOICE=0 = exact old verbatim everywhere.
+  const SHOWEND_POOLS = {
+    summonsWon: [
+      `Stunt delivered. The numbers tick up in real time — you can SEE the galaxy lean in. The System is already cutting the promo.`,
+      `Stunt delivered, full commitment, no winking. The numbers tick up while the System is still applauding with borrowed hands.`,
+      `You gave them the minute and then some. The numbers tick up in real time; somewhere a producer-drone unclenches.`,
+      `Delivered. Whatever that was, it worked — the numbers tick up and the chat is clipping the best three seconds.`,
+      `The stunt lands. The numbers tick up, the dip forgets itself, and the System starts saying "again" in a hopeful voice.`,
+      `Full send, no safety net. The numbers tick up before you've caught your breath. The promo cuts itself.`,
+    ],
+    summonsLost: [
+      `You phoned it in and seventeen systems could tell. The numbers don't move up. The System makes a note — you were there, and being there counts, somehow.`,
+      `You phone it in so gently the cameras almost miss it. They don't. The numbers don't move up, and the System files you under: present.`,
+      `Minimum viable moment: delivered, technically. The numbers don't move up. Seventeen systems saw the effort, or the outline of it.`,
+      `You give them the smallest possible version and keep the change. The numbers don't move up; the chat clocks it in caps.`,
+      `Phoned in, wave and all. The numbers don't move up — but you showed up, and the System writes that down too.`,
+      `Eleven percent, generously rounded. The numbers don't move up. The System makes its little note and moves on.`,
+    ],
+    summonsLostNote: [
+      `📺 The System files it under: showed up. (+1 showbiz favor, quietly.)`,
+      `📺 Filed under: present. (+1 showbiz favor, quietly.)`,
+      `📺 The note is small, but it is a note. (+1 showbiz favor, quietly.)`,
+      `📺 Attendance counts for something. (+1 showbiz favor, quietly.)`,
+      `📺 The System underlines "was there." (+1 showbiz favor, quietly.)`,
+      `📺 Barely a performance; still a filing. (+1 showbiz favor, quietly.)`,
+    ],
+    refused: [
+      `📺 You say no — on camera, clearly, where everyone can see it. The refusal IS the content. The System files your defiance under: interesting.`,
+      `📺 You say no like a door closing politely — on camera, where it counts. The refusal IS the content. The System remembers.`,
+      `📺 "No." You say no once and don't decorate it. The silence is the segment. The System files it under: interesting.`,
+      `📺 You look into the lens and say no. The refusal IS the content, and everyone watching knows it.`,
+      `📺 No speech, no storming off — you say no and stand there. The System does its favor math in silence.`,
+      `📺 You smile, shake your head, and say no like you mean it as a gift. The galaxy argues about it all week.`,
+    ],
+    wonFallback: [
+      `You were good. Genuinely good. The chat is making clips.`,
+      `That landed. The chat is clipping it before you've even sat down.`,
+      `Genuinely good television. Somewhere, a producer-drone is taking notes.`,
+      `You won the room — all seventeen systems of it. The clips write themselves.`,
+      `Clean win. The audience leans in like it forgot it was supposed to be detached.`,
+      `Good. Better than good. The chat has already decided this is your era.`,
+    ],
+    lostFallback: [
+      `It went badly. The clip will outlive you. But the galaxy loves a trainwreck — the shame comes with fans attached.`,
+      `That went badly in high definition. The clip will outlive you; the galaxy loves a trainwreck anyway.`,
+      `A beautiful disaster. The shame airs, the clip loops, and somehow the audience stays.`,
+      `It fell apart on camera. The village will quote it back at you forever, lovingly, mostly.`,
+      `Badly, then worse, then television. The trainwreck has its own fan club by morning.`,
+      `The clip is forever. So is the audience's affection for a glorious mess.`,
+    ],
+    mixedFallback: [
+      `Both. Fans AND shame, in the same broadcast. The chat can't decide whether to crown you or roast you, so it does both.`,
+      `Both kinds of famous at once. The chat crowns you with one hand and roasts you with the other.`,
+      `Fans and shame, same segment. Nobody can decide what that was, so everybody watches it again.`,
+      `A triumph and a trainwreck sharing a couch. The chat does both verdicts, loudly.`,
+      `Half the galaxy is applauding. The other half is making the clip. You get both.`,
+      `Crowned and roasted in one broadcast. The System calls that range.`,
+    ],
+    noPackage: [
+      `📺 The fans aren't organized enough yet — no care package this time. The stunt still counted.`,
+      `📺 No care package shakes loose this time. The stunt still counted; the fans are still organizing.`,
+      `📺 The package attempt whiffs — no care package tonight. The numbers moved anyway.`,
+      `📺 Fans: enthusiastic. Logistics: no care package this time. The stunt still counted.`,
+      `📺 Nothing drops from the sky. No care package — but the stunt landed, and that was the job.`,
+      `📺 No care package this time; the fan club is a chat thread and a dream. The stunt still counted.`,
+    ],
+  };
+  function _showEndVoiceOn() {
+    try { return !(typeof process !== 'undefined' && process.env && process.env.SHOWENDVOICE === '0'); }
+    catch (e) { return true; }
+  }
+  function _showEndPick(G, ac, surface) {
+    const pool = SHOWEND_POOLS[surface];
+    if (!_showEndVoiceOn()) return pool[0];
+    let h = 0x811c9dc5;
+    try {
+      const st = (G && G.state) || {};
+      const day = ((st.scholar || {}).day | 0);
+      const stale = ((st.cxAdapt || {}).showStale || {});
+      const count = (stale[(ac && ac.showId) || '__summons'] | 0);
+      const key = String((G && G.villagerId) || '') + '|' + day + '|' + count + '|' + surface;
+      for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    } catch (e) { return pool[0]; }
+    return pool[h % pool.length];
+  }
+  // Paired surfaces (summonsLost + its note) share one index:
+  // pick the note by the lost line's variant, never independently.
+  function _showEndPairedNote(G, ac, lostLine) {
+    const idx = SHOWEND_POOLS.summonsLost.indexOf(lostLine);
+    return SHOWEND_POOLS.summonsLostNote[idx >= 0 ? idx : 0];
+  }
+
   // SHOW END (audit-shows 2026-10-09): lands the player's (or village's)
   // show — fans, shame, or both. Lower-stakes than contests, higher
   // embarrassment (docs/CONTESTS.md). A prize, when earned, is a wacky
@@ -1538,8 +1646,8 @@
     this.sysSay('📺 ───');
     const sayFavor = (n, why) => { try { if (this.apAdjustFavor) this.apAdjustFavor(n, why, 'showbiz'); } catch (e) {} };
     if (outcome === 'won') {
-      this.sysSay('📺 ' + (isSummons ? `Stunt delivered. The numbers tick up in real time — you can SEE the galaxy lean in. The System is already cutting the promo.`
-        : (beat.win || `You were good. Genuinely good. The chat is making clips.`)));
+      this.sysSay('📺 ' + (isSummons ? _showEndPick(this, ac, 'summonsWon')
+        : (beat.win || _showEndPick(this, ac, 'wonFallback'))));
       if (isPlayer || isSummons) {
         this.addNotability('player', 'showmanship');
         sayFavor(isSummons ? 3 : 2, (isSummons ? 'ratings stunt' : 'show: ' + showName));
@@ -1581,28 +1689,29 @@
         try { if (this.recordMoment) this.recordMoment('Ratings stunt delivered — the numbers ticked up.'); } catch (e) {}
         let pkg = false;
         try { if (this.apCarePackage) pkg = !!this.apCarePackage(); } catch (e) {}
-        if (!pkg) this.sysSay(`📺 The fans aren't organized enough yet — no care package this time. The stunt still counted.`);
+        if (!pkg) this.sysSay(_showEndPick(this, ac, 'noPackage'));
       }
     } else if (outcome === 'lost') {
-      this.sysSay('📺 ' + (isSummons ? `You phoned it in and seventeen systems could tell. The numbers don't move up. The System makes a note — you were there, and being there counts, somehow.`
-        : (beat.lose || `It went badly. The clip will outlive you. But the galaxy loves a trainwreck — the shame comes with fans attached.`)));
+      var _seLost = isSummons ? _showEndPick(this, ac, 'summonsLost') : null;
+      this.sysSay('📺 ' + (isSummons ? _seLost
+        : (beat.lose || _showEndPick(this, ac, 'lostFallback'))));
       if (isPlayer || isSummons) {
         this.addNotability('player', 'showmanship');
         sayFavor(1, 'beautiful disaster: ' + showName);
         // HONEST (break-it shows 2026-10-09): the old copy said "the numbers
         // don't move" while this +1 favor landed silently. The note is real
         // and now said out loud.
-        if (isSummons) this.sysSay(`📺 The System files it under: showed up. (+1 showbiz favor, quietly.)`);
+        if (isSummons) this.sysSay(_showEndPairedNote(this, ac, _seLost));
       }
     } else if (outcome === 'mixed') {
-      this.sysSay('📺 ' + (beat.mixed || `Both. Fans AND shame, in the same broadcast. The chat can't decide whether to crown you or roast you, so it does both.`));
+      this.sysSay('📺 ' + (beat.mixed || _showEndPick(this, ac, 'mixedFallback')));
       if (isPlayer) {
         this.addNotability('player', 'showmanship');
         sayFavor(2, 'show: ' + showName);
         try { this.leadShift('showmanship', 1); } catch (e) {}
       }
     } else { // refused
-      this.sysSay(`📺 You say no — on camera, clearly, where everyone can see it. The refusal IS the content. The System files your defiance under: interesting.`);
+      this.sysSay(_showEndPick(this, ac, 'refused'));
       if (isPlayer || isSummons) {
         this.addNotability('player', 'showmanship');
         sayFavor(isSummons ? -2 : -1, 'refused ' + (isSummons ? 'the ratings summons' : showName));
