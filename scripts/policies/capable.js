@@ -646,6 +646,18 @@ function contestReward(ch) {
   if (d.heckle) r -= 2;
   return r;
 }
+// BLOCKED-CHOICE FALLTHROUGH (sim-retryspam-b, shark r6 shape):
+// contestChoose can refuse a choice out loud without advancing the
+// phase ({blocked:true} — the ratings stunt's reqKcal gate on an
+// empty tank, contests.js). Ignoring the return and returning true
+// spins the driver to its 400-guard, re-voicing the identical
+// refusal every retry (sightings: 400x and 3,600x in one day).
+// So: try choices in preference order — old pick first, REFUSE
+// last — skip blocked ones, and never return true on a
+// no-advance. The refusal is voiced once by the engine, then the
+// next choice is taken, like a person. Default ON;
+// CAPABLE_BLOCKED_FALLTHROUGH=0 restores the exact old behavior
+// (single pick, return true regardless) for paired measurement.
 function capableContest(Game, ctx) {
   try {
     const ac = Game.state && Game.state.activeContest;
@@ -659,24 +671,50 @@ function capableContest(Game, ctx) {
     try { wave = Game.unlockedWave ? Game.unlockedWave() : 1; } catch (e) { wave = 1; }
     const refuseIdx = choices.findIndex(ch => ch && ch.next === 'REFUSE');
     let pick = 0;
+    let order = null;
     if (refuseIdx >= 0 && (!ac.participant || ac.participant === 'player')) {
       let risk = 'medium';
       try { const c = (Game.contestPool ? Game.contestPool() : []).find(x => x && x.id === ac.contestId); risk = (c && c.risk) || 'medium'; } catch (e) { risk = 'medium'; }
       const refuse = (risk === 'extreme' && hp < 0.8) || (risk === 'high' && hp < 0.6) || hp < 0.4;
       pick = refuse ? refuseIdx : (refuseIdx === 0 ? 1 : 0);
       if (refuse) bump(ctx, 'capContestRefusals');
+      // Preference: old pick, then the rest in index order, REFUSE
+      // last (it has no cost gate and always advances).
+      order = [pick].concat(choices.map((c, i) => i)
+        .filter(i => i !== pick && i !== refuseIdx));
+      if (pick !== refuseIdx) order.push(refuseIdx);
     } else {
       const w = 1 + Math.max(0, 1 - hp) * 3 + (wave >= 3 ? 0.5 : 0);
       let best = -Infinity;
+      const scores = [];
       for (let i = 0; i < choices.length; i++) {
         const sc = contestReward(choices[i]) - harmScore(choices[i]) * w + rnd() * 2;
+        scores.push(sc);
         if (sc > best) { best = sc; pick = i; }
       }
+      // Stable descending sort: order[0] is exactly the old argmax
+      // pick, rnd() consumption identical to the old code.
+      order = choices.map((c, i) => i)
+        .sort((a, b) => (scores[b] - scores[a]) || (a - b));
     }
     bump(ctx, 'capContestChoices');
     if (pick !== 0) bump(ctx, 'capContestNotFirst');
-    Game.contestChoose(pick);
-    return true;
+    if (process.env.CAPABLE_BLOCKED_FALLTHROUGH === '0') {
+      Game.contestChoose(pick);
+      return true;
+    }
+    let skips = 0;
+    for (const i of order) {
+      let r = null;
+      try { r = Game.contestChoose(i); } catch (e) { r = null; }
+      if (r && r.blocked) { skips++; bump(ctx, 'capContestBlockedSkips'); continue; }
+      if (skips > 0) {
+        bump(ctx, 'capContestFallthroughs');
+        if (i === refuseIdx) bump(ctx, 'capContestFallthroughRefusals');
+      }
+      return true;
+    }
+    return false; // nothing advanced — do not spin
   } catch (e) { note(ctx, 'capableContest: ' + e.message); return false; }
 }
 
@@ -1062,7 +1100,7 @@ const capable = Object.assign({}, BASE, {
 function capableSummary(ctx) {
   const k = ['capFights', 'capFleeDecisions', 'capFleeSteps', 'capFleePushes', 'capFleeExits', 'capFleeNodeExits', 'capFleeChased', 'capFleeHeld',
     'capAbilityUses', 'capAbilityRefused', 'capAbilityHungerSkips', 'capSigUses', 'capOffersChosen', 'capOffersNotFirst', 'capRelicChosen',
-    'capContestChoices', 'capContestNotFirst', 'capContestRefusals', 'capTableAnswers', 'capTableNotFirst', 'capSeatTaken', 'capGreedyWaits', 'capGreedyMaxTier',
+    'capContestChoices', 'capContestNotFirst', 'capContestRefusals', 'capContestBlockedSkips', 'capContestFallthroughs', 'capContestFallthroughRefusals', 'capTableAnswers', 'capTableNotFirst', 'capSeatTaken', 'capGreedyWaits', 'capGreedyMaxTier',
     'capConvos', 'capConvosHeld', 'deepTurns', 'capHuntSorties', 'capHuntFeastFights', 'capHuntWaveFights', 'capHuntNoTarget', 'capHuntUnreached', 'capHuntGone', 'capRelayClaimed', 'capRelayAppointed', 'capRelayAnswers', 'capRelayCommunes', 'capKeepsakesWorn'];
   const out = {};
   for (const x of k) out[x] = (ctx && ctx[x]) || 0;
