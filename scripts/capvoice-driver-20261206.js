@@ -219,7 +219,7 @@ async function oneRun(seed, leg) {
       const a = arguments[0];
       if (typeof a === 'string') {
         sayCount++;
-        if (/the table|table is|lesser seat|full seat|take your seat|deed|capstone|tribute|embassy|charter|ladder|standing|arc iv|the audit|seven doors|galactic seat|ledger still wants|national|first court|iron court|you win|humanity|the door|the feared|the beloved|the witness|the defiant|the assimilated|the relay|the indispensable|sit\. watch|everyone\. sit|overtime|rerun|waiting|the ring of pale light|producer|wave 5|wave-5|fifth draft|hunt|seek|going after|went after|after the beast|the cancellation|the editor|the rerun|the spoiler|the timeslot|the nielsen|the finale|network note|bundle|feast|veteran|blooded/i.test(a) && says.length < 800)
+        if (/the table|table is|lesser seat|full seat|take your seat|deed|capstone|tribute|embassy|charter|ladder|standing|arc iv|the audit|seven doors|galactic seat|ledger still wants|national|first court|iron court|you win|humanity|the door|the feared|the beloved|the witness|the defiant|the assimilated|the relay|the indispensable|sit\. watch|everyone\. sit|overtime|rerun|waiting|the ring of pale light|producer|wave 5|wave-5|fifth draft|hunt|seek|going after|went after|after the beast|the cancellation|the editor|the rerun|the spoiler|the timeslot|the nielsen|the finale|network note|bundle|feast|veteran|blooded/i.test(a) && says.length < 4000)
           says.push({ seq: nextSeq(), day: gday(Game), line: a.slice(0, 600) });
       }
     } catch (e) { errors.push('say: ' + String(e.message).slice(0, 80)); }
@@ -248,11 +248,12 @@ async function oneRun(seed, leg) {
     const origSit = Game.tableTakeSeat;
     if (typeof origSit !== 'function') errors.push('tableTakeSeat-missing');
     else Game.tableTakeSeat = function () {
+      const seq = nextSeq(); // entry seq: audit says inside the sit are post-sit
       let before = null;
       try { before = priceSnapshot(Game); } catch (e) { errors.push('sit-before: ' + String(e.message).slice(0, 80)); }
       let r, threw = null;
       try { r = origSit.apply(Game, arguments); } catch (e) { threw = e; }
-      try { sitAttempts.push({ seq: nextSeq(), day: gday(Game), before,
+      try { sitAttempts.push({ seq, day: gday(Game), before,
         ret: r && typeof r === 'object' ? { ok: !!r.ok, reason: r.reason || null } : r,
         threw: threw ? String(threw.message).slice(0, 80) : null }); }
       catch (e) { errors.push('sit-record'); }

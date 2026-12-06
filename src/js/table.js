@@ -572,7 +572,7 @@
           const FRAMES = [
             `The capstone deed is in our hands: ${roadList} can be delivered now from Haven. ${pay}. Somebody should say it plain before another dawn files it away.`,
             `Paperwork, but ours: the capstone deed — ${roadList} — deliverable now, from Haven, whenever we choose. ${pay}.`,
-            `I keep coming back to the capstone deed. ${roadList} can be delivered now; we are holding a finished thing. ${pay}.`,
+            `I keep coming back to the capstone deed. ${roadList.charAt(0).toUpperCase() + roadList.slice(1)} can be delivered now; we are holding a finished thing. ${pay}.`,
             `Nobody has said it aloud, so I will: the capstone deed, ${roadList}, is ready to deliver from Haven today. ${pay}.`,
             `The ledger has a finished page in it — the capstone deed, ${roadList}, deliverable now from Haven. ${pay}. It only waits on us choosing.`,
             `If we mean to deliver the capstone deed, the road is ${roadList} and it can be delivered now from Haven. ${pay}.`,
@@ -585,7 +585,7 @@
           const FRAMES = [
             `The capstone deed is close and not payable: the military tribute reads ready, but only ${p} of the ${need} who can leave stand ready — short by ${short}.${scholarBit}`,
             `Paperwork again: the military tribute, ready on paper, ${p} of ${need} payable veterans in hand, short by ${short}. The capstone deed cannot be delivered until that gap closes.${scholarBit}`,
-            `I counted the tribute twice. ${p} of the ${need} who would leave are standing here; short by ${short}, so the capstone deed cannot be delivered yet.${scholarBit}`,
+            `I counted the military tribute twice. ${p} of the ${need} who would leave are standing here; short by ${short}, so the capstone deed cannot be delivered yet.${scholarBit}`,
             `The military tribute is the capstone deed we almost hold: ${p} of ${need} payable, short by ${short}. Almost is not delivered.${scholarBit}`,
           ];
           body = FRAMES[hash(String(speaker.id) + '|' + st.key + '|' + day) % FRAMES.length];
