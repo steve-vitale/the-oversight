@@ -1,9 +1,9 @@
 // build-riskfall-b-panels.js — balanced-panel build for arm
 // sim-riskfall-b (paired GEARACCESS+HOLDERLAUNCH pair fresh band; 120d
-// horizon; ported from build-riskfall-b-panels.js). Builds panels in
+// horizon; ported from build-harnessfall-b-panels.js). Builds panels in
 // the scripts/balance-panel.js schema from the riskfall-b
 // FIELD-leg per-seed JSONs: before = RISK_BLOCKED_FALLTHROUGH=0, after = fallthrough default-ON (capture ON both legs, FLEESTAY=narrow both legs);
-// FLEESTAY=narrow both legs, IDENTICAL seeds (165101-125524 pilot) —
+// FLEESTAY=narrow both legs, IDENTICAL seeds (165101-165116 pooled) —
 // PAIRED, so the compare CAN decide. The frozen prereg bars are
 // still the judge; the panel is the village-level instrument check
 // (wins, national, survival, deaths).
