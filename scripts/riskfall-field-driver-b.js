@@ -2378,7 +2378,7 @@ if (require.main === module) (async function () {
       killCalls: out.killCalls ? out.killCalls.length : null,
       snapshots: out.daily ? out.daily.length : null,
       vetSays: out.vetSays.length, pinDays: out.pinDaily.filter(x => x.pinKind).length, pinSays: out.pinSays.length,
-      captureOn: out.captureOn, fallthroughEnv: out.fallthroughEnv, refusalLines: out.sysSays.filter(x => /don't have the body/.test(x.line)).length, blockedSkips: out.harnessSummary.harnessContestBlockedSkips, fallthroughs: out.harnessSummary.harnessContestFallthroughs, allBlocked: out.harnessSummary.harnessContestAllBlocked, launchSays: out.launchSays.length, holderLaunchFires: out.holderLaunchFires, sysSays: out.sysSays.length, sysSayCalls: out.sysSayCalls,
+      captureOn: out.captureOn, fallthroughEnv: out.fallthroughEnv, refusalLines: out.sysSays.filter(x => /don't have the body/.test(x.line)).length, blockedSkips: out.riskSummary.riskContestBlockedSkips, fallthroughs: out.riskSummary.riskContestFallthroughs, allBlocked: out.riskSummary.riskContestAllBlocked, launchSays: out.launchSays.length, holderLaunchFires: out.holderLaunchFires, sysSays: out.sysSays.length, sysSayCalls: out.sysSayCalls,
       deaths: out.deaths.length,
       v4seeds: out.v4seeds.length, v4departs: out.v4departs.length,
       v4gates: out.v4gates.length, v4encounters: out.v4encounters.length,
