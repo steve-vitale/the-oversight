@@ -1609,7 +1609,7 @@ async function oneRun(seed) {
   let sysCap = null;
   const sysCapRef = { game: null };
   if (CAPTURE_ON) sysCap = makeSysCap(function () { return sysCapRef.game || (globalThis.Scattering && globalThis.Scattering.Game); });
-  const loadOpts = { seed: seed, mode: 'summonsvoice-' + MODE, fullTelemetry: false };
+  const loadOpts = { seed: seed, mode: 'showendvoice-' + MODE, fullTelemetry: false };
   if (CAPTURE_ON) loadOpts.captureSysSay = sysCap;
   const { Game } = await loadGame(loadOpts);
   sysCapRef.game = Game;
@@ -2513,13 +2513,13 @@ if (require.main === module) (async function () {
   const outDir = path.join(REPO, 'evidence', '2026-12-06', OUTDIR);
   fs.mkdirSync(outDir, { recursive: true });
   for (const seed of SEEDS) {
-    const file = path.join(outDir, 'summonsvoice-b-s' + seed + '-field.json');
+    const file = path.join(outDir, 'showendvoice-b-s' + seed + '-field.json');
     if (fs.existsSync(file)) { console.error('SHOWENDVOICE-B STOP: refusing to overwrite ' + file); process.exit(3); }
   }
   let lostSeeds = [];
   for (const seed of SEEDS) {
     const out = await oneRun(seed);
-    const file = path.join(outDir, 'summonsvoice-b-s' + seed + '-field.json');
+    const file = path.join(outDir, 'showendvoice-b-s' + seed + '-field.json');
     const saved = writeRobust(file, JSON.stringify(out, null, 2) + '\n');
     if (!saved) {
       lostSeeds.push(seed);
