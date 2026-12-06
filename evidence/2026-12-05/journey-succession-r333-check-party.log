@@ -1,0 +1,32 @@
+check.js: 12 scripts, 4 parallel (only "party")
+........F..F
+
+  FAIL scripts/test-social-party-betrayal-state-20261008.js (exit 1, 0.9s)
+              const pb = Text.proBundle(pro);
+                         ^
+      
+      ReferenceError: Text is not defined
+          at Object.genCharacter (eval at <anonymous> (/home/hatch/workspace/worktrees/journey2-succession/scripts/harness-detective.js:24:16), <anonymous>:1046:20)
+          at Game.genCharacter (eval at <anonymous> (/home/hatch/workspace/worktrees/journey2-succession/scripts/harness-detective.js:24:16), <anonymous>:602:48)
+          at Object.genRoster (eval at <anonymous> (/home/hatch/workspace/worktrees/journey2-succession/scripts/harness-detective.js:24:16), <anonymous>:1679:25)
+          at G.genRoster (eval at <anonymous> (/home/hatch/workspace/worktrees/journey2-succession/scripts/harness-detective.js:24:16), <anonymous>:2274:43)
+          at Object.fresh (/home/hatch/workspace/worktrees/journey2-succession/scripts/harness-detective.js:30:8)
+          at /home/hatch/workspace/worktrees/journey2-succession/scripts/test-social-party-betrayal-state-20261008.js:25:5
+      
+      Node.js v24.22.1
+
+  FAIL scripts/test-party-bond-20261012.js (exit 1, 6.7s)
+        PASS bodyguard has undying_ward resonance
+        PASS bodyguard carries the shieldbearer path
+        PASS shield_wall exists as a combat-lane System ability
+        PASS shield_wall description names the wild/party context
+        PASS shield_wall has undying_ward resonance
+        PASS shield_wall carries the shieldbearer path
+        PASS rally exists as a combat-lane System ability
+        PASS rally description names the wild/party context
+        PASS rally has undying_ward resonance
+        PASS rally carries the shieldbearer path
+      
+      44 passed, 1 failed
+
+check.js: 10 passed, 2 failed in 11s
