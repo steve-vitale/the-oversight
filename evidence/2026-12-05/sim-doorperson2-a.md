@@ -69,8 +69,23 @@ proof re-run post-rebase (see closeout note below).
   160108 indispensable->feared; same deaths, same
   days) — every door walked won, zero cost, different
   ending.
-- **Panel §15:** PANEL_PLACEHOLDER
-- **Telemetry:** TELEMETRY_PLACEHOLDER
+- **Panel §15:** review_required (16 paired competent,
+  120d, DOORTIE+DOORPERSON declared intervention;
+  compare attached doorperson2-panel-compare.md).
+  Every judged row delta exactly 0, no_material_signal
+  (table win/entry/sitting 0.9375 flat, national
+  0.6875 flat, community loss 0.0625 flat);
+  review_required rests only on not_observed/
+  insufficient luck rows. Panel = instrument, bars =
+  judge; zero delta corroborates outcome-identical
+  legs except door walked. First panel run completed
+  into /tmp and was wiped by a VM restart (uptime 1m)
+  before copy-out; panel re-run in full into the
+  worktree, cases/ removed, only panel.json.gz +
+  compare committed.
+- **Telemetry:** attempted vs scale-wall baseline —
+  REFUSED (recorder-corpus, exit 2, known); baseline
+  NOT rolled. No LOUD lines beyond the refusal.
 
 ## Flip-rule verdict (frozen in prereg)
 Clause (1) this-band primary: FAIL (distinct 2 < 3,
