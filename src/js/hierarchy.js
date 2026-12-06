@@ -60,6 +60,7 @@
 //   - _checkNational()
 //   - stageNationalBeat(polity)
 //   - _courtWaitingVoice()
+//   - _trustRemindWatch()
 //   - answerNationalChoice(how)
 //   - _repName(rep)
 //   - _checkGlobal()
@@ -122,6 +123,7 @@
 //   - waiting_courts_are_voiced: a national court pending 7+ days is named by a living villager every 7 days — court, waiting fires, days waited, priced answers, cost of silence — speaker rotation least-spoken/never-previous, dedicated RNG stream, voice-only, COURTVOICE=0 opts out. Staging day and answered courts stay silent; the village, not a banner, notices the waiting. (code: hierarchy.js, sim-courtvoice-a 2026-12-05)
 //   - trust_drift_is_voiced: when a seasoned-age (30+ days) Haven link's trust crosses BELOW the trust-40 bar trending down, the village says the bond is cooling — once per crossing, re-arming only above the bar; no numbers, only what the village can know; conquered links skip it; the policy-side tend-skip is engine-invisible by design. (code: hierarchy.js)
 //   - trust_window_voice_is_truthful (TRUSTVOICE default ON, =0 exact old, sim-trustvoice-a 2026-12-05): the third-fire formation line names the binding term from actual link ages/trusts — old trust-short fires are named as old and cold (tending, not waiting), youth is claimed only when no old-cold bond binds, seasoned realms hear the court is a matter of season. The drift watch also covers young links that once rose to the trust-40 bar and cross below it before age 30 (the window-miss pattern), once per crossing, init-silent for links that never rose; formed-at-30 decay stays silent. Voice-only: no bar, price, or mechanics change. (code: hierarchy.js)
+//   - old_cold_bonds_are_reminded (TRUSTREMIND default ON, =0 exact old, sim-trustremind-a 2026-12-06): a Haven lead/peer link past its season (age 30+) still trust-short (<40) is named aloud at the daily tick at most once per season per link and at most one reminder a day village-wide — tending, not waiting, is the verb; no meter numbers. Young links stay the drift watch's window (no double voice), conquered and mercy-held links skip it, and a same-day drift crossing defers the reminder a season. Voice-only: no bar, price, or mechanics change. (code: hierarchy.js)
 // consumes:
 //   - state.otherVillages
 /* INTER-VILLAGE HIERARCHY — src/js/hierarchy.js
@@ -325,6 +327,94 @@
           }
         }
       } catch (e) { try { console.warn('trustDriftWatch: ' + (e && e.message || e)); } catch (e2) {} }
+    },
+
+    // _trustRemindOn: TRUSTREMIND default ON, =0 exact old voice
+    // (sim-trustremind-a 2026-12-06; TRUSTVOICE pattern). Read at
+    // call time; browser (no process) = ON.
+    _trustRemindOn() {
+      try { return !(typeof process !== 'undefined' && process.env && process.env.TRUSTREMIND === '0'); }
+      catch (e) { return true; }
+    },
+
+    // _trustRemindWatch: the periodic trust-shortfall reminder
+    // (sim-trustremind-a 2026-12-06, trustvoice residual). A cold
+    // bond named once at formation could sit silent 100+ days if
+    // it never crossed the trust-40 bar from above — links formed
+    // at trust 30 that only decay never trip the drift watch, by
+    // design while young. Past the season that silence stops
+    // being patience: the bond is old enough to have seasoned and
+    // hasn't, and waiting is no longer the verb. This names the
+    // fire at the daily tick, at most once per season (30 days)
+    // per link and at most one reminder a day village-wide
+    // (longest-due first; the rest stay due tomorrow), so it
+    // cannot spam. Young links (<30) are the drift watch's
+    // window — never double-voiced. Conquered links skip it
+    // (their bar is the season, not the trust); mercy-held links
+    // skip it (grace holds their place; trust is not the binding
+    // term today); subordinate-Haven links answer to BELONG's
+    // bar, a different fiction (drift precedent). A same-day
+    // drift crossing already voiced the cooling, so the reminder
+    // defers a season instead of echoing it. Copy names the fire,
+    // carries no meter numbers, and rotates by per-link ordinal
+    // (a day-parity pick would repeat verbatim every 30 days).
+    // Deterministic: no RNG. Runs inside hierarchyDaily right
+    // after _trustDriftWatch, before _checkNational, so the
+    // reminder lands ahead of the realm's verdict that day.
+    // TRUSTREMIND=0 restores the exact old transcript: no line,
+    // no stamp, no note, no ledger entry.
+    _trustRemindWatch() {
+      try {
+        if (!this._trustRemindOn()) return;
+        var day = (this.state.scholar || {}).day || 0;
+        var links = this.hierarchyState();
+        var due = [];
+        for (var i = 0; i < links.length; i++) {
+          var link = links[i];
+          if (!link || link.status !== 'active') continue;
+          var lead = link.primary === HOME;
+          var peer = !lead && (link.a === HOME || link.b === HOME);
+          if (!lead && !peer) continue;
+          if (link.conquered) continue;
+          if ((day - (link.day || 0)) < 30) continue;
+          if ((link.trust || 0) >= 40) continue;
+          if (link.mercyUntil && day < link.mercyUntil) continue;
+          // Same-day drift deferral: the crossing was just voiced.
+          var hist = link.history || [];
+          var driftToday = false;
+          for (var h = hist.length - 1; h >= 0; h--) {
+            if (hist[h].day === day && hist[h].kind === 'drift') { driftToday = true; break; }
+            if (hist[h].day < day) break;
+          }
+          if (driftToday) { link._trustRemindDay = day; continue; }
+          if (link._trustRemindDay != null && (day - link._trustRemindDay) < 30) continue;
+          due.push({ link: link, lead: lead,
+            last: (link._trustRemindDay == null ? -Infinity : link._trustRemindDay),
+            formed: link.day || 0,
+            other: this._linkOther(link, HOME) || '' });
+        }
+        if (!due.length) return;
+        due.sort(function (x, y) {
+          if (x.last !== y.last) return x.last - y.last;
+          if (x.formed !== y.formed) return x.formed - y.formed;
+          return x.other < y.other ? -1 : (x.other > y.other ? 1 : 0);
+        });
+        var pickDue = due[0];
+        var l2 = pickDue.link;
+        var onm = this._ovName(pickDue.other);
+        var ord = (l2._trustRemindCount || 0) % 2;
+        if (pickDue.lead) {
+          if (ord) this.say(`⚠️ ${onm}'s bond with Haven is past its season and still cold — age isn't what's missing; it's the trust that's short. A tended fire remembers who fed it; go tend it.`);
+          else this.say(`⚠️ ${onm} has bowed past a season and still keeps its distance — the bond is old enough; it's the trust that's short. Tend that fire: grain, a visit, a kept promise. Waiting won't warm it.`);
+        } else {
+          if (ord) this.say(`⚠️ ${onm} still holds back at council though the bond is past its season — age isn't what's missing; it's the trust that's short. Tend the league while there's warmth to save.`);
+          else this.say(`⚠️ The bond with ${onm} is past its season and still careful — the league is old enough; it's the trust that's short. Leagues are kept warm by tending, not by waiting.`);
+        }
+        l2._trustRemindDay = day;
+        l2._trustRemindCount = (l2._trustRemindCount || 0) + 1;
+        this._linkNote(l2, 'remind', 'Old bond still trust-short past its season; the village named it aloud.');
+        try { if (this.ledgerAdd) this.ledgerAdd('hierarchy', 'trust-remind:' + pickDue.other); } catch (e2) {}
+      } catch (e) { try { console.warn('trustRemindWatch: ' + (e && e.message || e)); } catch (e2) {} }
     },
 
     // _succPolityGate: the succession-persistence lever (sim-succpolity,
@@ -4277,6 +4367,11 @@
       try { this._renegotiationTick(); } catch (e) {}
       try { this._checkRegional(); } catch (e) {}
       try { this._trustDriftWatch(); } catch (e) {}
+      // TRUSTREMIND (sim-trustremind-a): old trust-short bonds are
+      // named once a season — after the drift watch so a same-day
+      // crossing defers it, before _checkNational so it lands
+      // ahead of the realm's verdict.
+      try { this._trustRemindWatch(); } catch (e) {}
       try { this._checkNational(); } catch (e) {}
       // COURTVOICE (sim-courtvoice-a): a court pending 7+ days gets
       // a villager voice weekly — after _checkNational so an
