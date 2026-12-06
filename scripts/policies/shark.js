@@ -266,6 +266,23 @@ function sharkFight(Game, ctx) {
 // phase 0 x401). So: try choices in preference order, skip blocked ones,
 // and never return true on a no-advance. The REFUSE choice has no cost gate
 // and always advances, so putting it last guarantees termination.
+//
+// ARENA/NULL NO-ADVANCE GUARD (sim-arenafall-b): contestChoose also
+// returns null (done/no phase/bad idx) and {arena:true} with no log
+// (arenaSuspended re-entry guard — input dead, resume via tbEnd;
+// this handler has no tbfight guard). Claiming those as handled
+// (and counting a Take/Refusal) spins the drive guard silently;
+// state-level, further choices return the same. A real arena start
+// returns {arena:true, log} — exact old handling + counters. Thrown
+// was caught to null and claimed; guard ON returns false (state
+// unknown, double-grant risk). Default ON;
+// CONTEST_NOADVANCE_GUARD=0 restores exact old on every surface.
+function contestNoAdvanceGuardOn() {
+  return process.env.CONTEST_NOADVANCE_GUARD !== '0';
+}
+function contestIsNoAdvance(r) {
+  return r == null || !!(r.arena && !r.log);
+}
 function sharkHarm(choice) {
   try { return harmScore ? harmScore(choice) : 0; }
   catch (e) { return 0; }
@@ -303,9 +320,14 @@ function sharkContest(Game, ctx) {
         .sort((a, b) => sharkHarm(choices[a]) - sharkHarm(choices[b]));
     }
     for (const i of order) {
-      let r = null;
-      try { r = Game.contestChoose(i); } catch (e) { r = null; }
+      let r = null, threw = false;
+      try { r = Game.contestChoose(i); } catch (e) { r = null; threw = true; }
       if (r && r.blocked) continue; // cost gate unmet — try the next choice
+      if (contestNoAdvanceGuardOn() && (threw || contestIsNoAdvance(r))) {
+        if (threw) ctx.sharkContestThrew = (ctx.sharkContestThrew || 0) + 1;
+        else ctx.sharkContestNoAdvance = (ctx.sharkContestNoAdvance || 0) + 1;
+        return false; // state-level / unknown: do not try further choices
+      }
       if (i === refuseIdx) ctx.sharkContestRefusals = (ctx.sharkContestRefusals || 0) + 1;
       else ctx.sharkContestTakes = (ctx.sharkContestTakes || 0) + 1;
       return true;
@@ -393,6 +415,7 @@ const SHARK_KEYS = ['sharkTopUps', 'sharkTopUpTakes', 'sharkDrain',
   'sharkPatrols', 'sharkPatrolSkippedHungry', 'sharkPatrolSkippedDrain',
   'sharkFightsTopped', 'sharkFightsUntopped', 'sharkEjects', 'sharkFlees',
   'sharkContestChoices', 'sharkContestTakes', 'sharkContestRefusals',
+  'sharkContestNoAdvance', 'sharkContestThrew',
   'sharkDrawsFaced', 'sharkDrawsDrivenOff',
   'sharkTablePreviewSeen', 'sharkSeatTaken', 'sharkSeatDay', 'sharkSeatKind',
   'sharkTableAnswers', 'sharkAnsweredTable'];

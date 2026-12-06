@@ -76,6 +76,23 @@ function hpPct(Game) {
 // Default ON; RISK_BLOCKED_FALLTHROUGH=0 restores the exact old
 // behavior (single pick, return true regardless) for paired
 // measurement.
+//
+// ARENA/NULL NO-ADVANCE GUARD (sim-arenafall-b): contestChoose also
+// returns null (done/no phase/bad idx) and {arena:true} with no log
+// (arenaSuspended re-entry guard — input dead, resume via tbEnd;
+// this handler has no tbfight guard, so it meets the arena return
+// directly). Claiming those as handled spins the drive guard
+// silently; state-level, further choices return the same. A real
+// arena start returns {arena:true, log} — exact old handling.
+// Thrown was caught to null and claimed as advance; guard ON
+// returns false (state unknown, double-grant risk). Default ON;
+// CONTEST_NOADVANCE_GUARD=0 restores exact old on every surface.
+function contestNoAdvanceGuardOn() {
+  return process.env.CONTEST_NOADVANCE_GUARD !== '0';
+}
+function contestIsNoAdvance(r) {
+  return r == null || !!(r.arena && !r.log);
+}
 function riskContest(Game, ctx) {
   try {
     const ac = Game.state && Game.state.activeContest;
@@ -118,17 +135,28 @@ function riskContest(Game, ctx) {
     }
 
     if (process.env.RISK_BLOCKED_FALLTHROUGH === '0') {
-      try { Game.contestChoose(pick); } catch (e) {}
+      let rOld = null, threwOld = false;
+      try { rOld = Game.contestChoose(pick); } catch (e) { threwOld = true; }
+      if (contestNoAdvanceGuardOn() && (threwOld || contestIsNoAdvance(rOld))) {
+        if (threwOld) ctx.riskContestThrew = (ctx.riskContestThrew || 0) + 1;
+        else ctx.riskContestNoAdvance = (ctx.riskContestNoAdvance || 0) + 1;
+        return false; // dead modal — never claim a no-advance
+      }
       return true;
     }
     let skips = 0;
     for (const i of order) {
-      let r = null;
-      try { r = Game.contestChoose(i); } catch (e) { r = null; }
+      let r = null, threw = false;
+      try { r = Game.contestChoose(i); } catch (e) { r = null; threw = true; }
       if (r && r.blocked) {
         skips++;
         ctx.riskContestBlockedSkips = (ctx.riskContestBlockedSkips || 0) + 1;
         continue; // cost gate unmet — try the next choice
+      }
+      if (contestNoAdvanceGuardOn() && (threw || contestIsNoAdvance(r))) {
+        if (threw) ctx.riskContestThrew = (ctx.riskContestThrew || 0) + 1;
+        else ctx.riskContestNoAdvance = (ctx.riskContestNoAdvance || 0) + 1;
+        return false; // state-level / unknown: do not try further choices
       }
       if (skips > 0) {
         ctx.riskContestFallthroughs = (ctx.riskContestFallthroughs || 0) + 1;

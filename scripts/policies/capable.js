@@ -658,6 +658,23 @@ function contestReward(ch) {
 // next choice is taken, like a person. Default ON;
 // CAPABLE_BLOCKED_FALLTHROUGH=0 restores the exact old behavior
 // (single pick, return true regardless) for paired measurement.
+//
+// ARENA/NULL NO-ADVANCE GUARD (sim-arenafall-b): contestChoose also
+// returns null (done/no phase/bad idx) and {arena:true} with no log
+// (arenaSuspended re-entry guard — input dead, resume via tbEnd).
+// Claiming those as handled (return true) spins the drive guard
+// silently; they are state-level, so further choices return the
+// same. A real arena start returns {arena:true, log} — exact old
+// handling. Thrown was caught to null and claimed as advance; with
+// the guard ON it returns false (engine state unknown mid-choice,
+// trying another choice risks double-grant). Default ON;
+// CONTEST_NOADVANCE_GUARD=0 restores exact old on every surface.
+function contestNoAdvanceGuardOn() {
+  return process.env.CONTEST_NOADVANCE_GUARD !== '0';
+}
+function contestIsNoAdvance(r) {
+  return r == null || !!(r.arena && !r.log);
+}
 function capableContest(Game, ctx) {
   try {
     const ac = Game.state && Game.state.activeContest;
@@ -700,14 +717,22 @@ function capableContest(Game, ctx) {
     bump(ctx, 'capContestChoices');
     if (pick !== 0) bump(ctx, 'capContestNotFirst');
     if (process.env.CAPABLE_BLOCKED_FALLTHROUGH === '0') {
-      Game.contestChoose(pick);
+      const rOld = Game.contestChoose(pick); // throw -> outer catch -> false (old)
+      if (contestNoAdvanceGuardOn() && contestIsNoAdvance(rOld)) {
+        bump(ctx, 'capContestNoAdvance');
+        return false; // dead modal — never claim a no-advance
+      }
       return true;
     }
     let skips = 0;
     for (const i of order) {
-      let r = null;
-      try { r = Game.contestChoose(i); } catch (e) { r = null; }
+      let r = null, threw = false;
+      try { r = Game.contestChoose(i); } catch (e) { r = null; threw = true; }
       if (r && r.blocked) { skips++; bump(ctx, 'capContestBlockedSkips'); continue; }
+      if (contestNoAdvanceGuardOn() && (threw || contestIsNoAdvance(r))) {
+        bump(ctx, threw ? 'capContestThrew' : 'capContestNoAdvance');
+        return false; // state-level / unknown: do not try further choices
+      }
       if (skips > 0) {
         bump(ctx, 'capContestFallthroughs');
         if (i === refuseIdx) bump(ctx, 'capContestFallthroughRefusals');
