@@ -931,6 +931,127 @@ function retendLinks(Game, ctx) {
   } catch (e) { ctx.retendErr = String(e && e.message).slice(0, 80); return null; }
 }
 
+
+// ---------- TRADE PEER (journey-scale r337 2026-12-06) ----------
+// TRADEPEER=1 armed, default OFF (off = zero reads, no ctx
+// writes, exact old). Capstone census: charter road dead in
+// ordinary play (0 trade links 16/16) because proposeTrade is
+// a player button this policy never pressed. A competent
+// player who can see a known village thinks well of Haven
+// (opinion shown; 10+ is the game's own courtship
+// prerequisite) proposes the charter: pooled routes, tariff
+// 1,000 kcal/week, no mutual defense. The policy never reads
+// the hidden judge score — opinion>=10 is the visible,
+// designed ask point; a counter is the played negotiation and
+// the existing COUNTER_ANSWER verb answers it (sweeten to
+// 1,000 terms when pantry carries it, walk when it cannot).
+// Gates mirror the CHARTERVOICE eligibility: regional+,
+// <3 trade bonds, capstone undelivered, not over/exiled/
+// joined, no pendingCounter, known peer (knowsVillage),
+// opinion>=10, no active link of any kind. Throttle >=7d
+// between proposals; a declined or walked-counter peer is
+// not re-asked for 28 days (cold-ask -5 honesty; ctx memory
+// plus the engine courtshipDeclined stamp). Best peer =
+// highest opinion, tie by id. Prereg:
+// evidence/2026-12-06/journey-scale-r337-prereg.md.
+function tradePeerOn() { return process.env.TRADEPEER === '1'; }
+const TRADEPEER_OPINION_MIN = 10;
+const TRADEPEER_THROTTLE_DAYS = 7;
+const TRADEPEER_DECLINE_COOLDOWN = 28;
+const TRADEPEER_BONDS_MAX = 3;
+
+function tradePeerEligible(Game, ctx) {
+  // Returns {bonds, peers:[{id,name,opinion}]} or null when a
+  // village-level gate closes the road. Reads only what the
+  // player can see: rank, own links, known villages, opinion.
+  const st = Game.state || {};
+  if (Game.over || Game.won || Game.villageLost) return null;
+  const scholar = st.scholar || {};
+  if (scholar.exiled || scholar.joinedVillage) return null;
+  if (st.pendingCounter) return null;
+  let rank = null;
+  try { rank = Game.scaleRank(); } catch (e) { rank = null; }
+  if (rank !== 'regional' && rank !== 'national' && rank !== 'global') return null;
+  let bonds = 0;
+  try { bonds = Game._peerLinks ? Game._peerLinks('trade').length : 0; } catch (e) { return null; }
+  if (bonds >= TRADEPEER_BONDS_MAX) return null;
+  let delivered = null;
+  try { delivered = Game.ladderCapstoneDelivered ? Game.ladderCapstoneDelivered() : null; } catch (e) {}
+  if (delivered) return null;
+  const day = scholar.day | 0;
+  const declined = (ctx && ctx.tradePeerDeclined) || {};
+  const peers = [];
+  for (const ov of (st.otherVillages || [])) {
+    if (!ov || ov.id === 'haven') continue;
+    if ((ov.opinion || 0) < TRADEPEER_OPINION_MIN) continue;
+    let known = false;
+    try { known = !!Game.knowsVillage(ov, Game.playerKnowerId()); } catch (e) { known = false; }
+    if (!known) continue;
+    let linked = false;
+    try { linked = !!(Game.linkWith && Game.linkWith(ov.id)); } catch (e) { linked = true; }
+    if (linked) continue;
+    if (declined[ov.id] != null && day - declined[ov.id] < TRADEPEER_DECLINE_COOLDOWN) continue;
+    if (ov.courtshipDeclined != null && day - ov.courtshipDeclined < TRADEPEER_DECLINE_COOLDOWN) continue;
+    peers.push({ id: ov.id, name: ov.name || ov.id, opinion: ov.opinion || 0 });
+  }
+  peers.sort((a, b) => (b.opinion - a.opinion) || (a.id < b.id ? -1 : 1));
+  return { bonds, peers };
+}
+
+function tradePeerVerb(Game, ctx) {
+  if (!tradePeerOn()) return null; // zero reads when off
+  ctx = ctx || {};
+  try {
+    ctx.tradePeerChecks = (ctx.tradePeerChecks || 0) + 1;
+    if (!Game.proposeTrade) return null;
+    const day = ((Game.state || {}).scholar || {}).day | 0;
+    // A counter staged by our last proposal and then walked by
+    // COUNTER_ANSWER (pantry thin) counts as a decline: the
+    // peer named terms and Haven left the table.
+    if (ctx.tradePeerPendingCounter) {
+      const pc = ctx.tradePeerPendingCounter;
+      const still = (Game.state || {}).pendingCounter;
+      if (!still || still.targetId !== pc.id) {
+        const linked = Game.linkWith ? Game.linkWith(pc.id) : null;
+        if (!(linked && linked.kind === 'trade')) {
+          ctx.tradePeerDeclined = ctx.tradePeerDeclined || {};
+          if (ctx.tradePeerDeclined[pc.id] == null) {
+            ctx.tradePeerDeclined[pc.id] = day;
+            ctx.tradePeerWalked = (ctx.tradePeerWalked || 0) + 1;
+          }
+        }
+        ctx.tradePeerPendingCounter = null;
+      }
+    }
+    if (ctx.tradePeerLastDay != null &&
+        day - ctx.tradePeerLastDay < TRADEPEER_THROTTLE_DAYS) {
+      ctx.tradePeerThrottled = (ctx.tradePeerThrottled || 0) + 1;
+      return 0;
+    }
+    const elig = tradePeerEligible(Game, ctx);
+    if (!elig || !elig.peers.length) return 0;
+    const peer = elig.peers[0];
+    ctx.tradePeerLastDay = day;
+    ctx.tradePeerProposals = (ctx.tradePeerProposals || 0) + 1;
+    const r = Game.proposeTrade(peer.id);
+    const outcome = (r && typeof r === 'object') ? 'link'
+      : (r === 'counter' ? 'counter' : 'declined');
+    (ctx.tradePeerLog = ctx.tradePeerLog || []).push(
+      { day, id: peer.id, name: peer.name, opinion: peer.opinion,
+        bonds: elig.bonds, outcome });
+    if (outcome === 'link') ctx.tradePeerFormed = (ctx.tradePeerFormed || 0) + 1;
+    else if (outcome === 'counter') {
+      ctx.tradePeerCountered = (ctx.tradePeerCountered || 0) + 1;
+      ctx.tradePeerPendingCounter = { id: peer.id, day };
+    } else {
+      ctx.tradePeerDeclinedCount = (ctx.tradePeerDeclinedCount || 0) + 1;
+      ctx.tradePeerDeclined = ctx.tradePeerDeclined || {};
+      ctx.tradePeerDeclined[peer.id] = day;
+    }
+    return outcome;
+  } catch (e) { ctx.tradePeerErr = String(e && e.message).slice(0, 80); return null; }
+}
+
 // ---------- TAKE-SEAT VERB (sim-sitverb-a 2026-12-05) ----------
 // Default ON since sim-sitflip-a (2026-12-05, coordinator executive
 // flip — see evidence/2026-12-05/sim-sitflip-a.md; the sitverb arm
@@ -4322,6 +4443,7 @@ const competent = {
     answerPendingCounter(Game, ctx);
     answerPendingCourt(Game, ctx); // COURT_ANSWER=1 only (sim-courtmail-a)
     retendLinks(Game, ctx); // RETEND/RETEND2=1 only (sim-retend-a/-retend2-a; flip NO-GO sim-retendflip-a); off = zero reads
+    tradePeerVerb(Game, ctx); // TRADEPEER=1 only (journey-scale r337); off = zero reads
     takeSeatVerb(Game, ctx); // default ON (sim-sitflip-a); SITVERB=0 = no reads
     // steady yourself at dawn: channel a keepsake when the trauma is up
     // (longsim combat r7 2026-10-12)
@@ -5083,7 +5205,7 @@ const competent = {
   },
 };
 
-module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH };
+module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX };
 
 
 // The public shared gearing routine, also used by prepared policy proofs.

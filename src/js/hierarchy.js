@@ -60,6 +60,8 @@
 //   - _checkNational()
 //   - stageNationalBeat(polity)
 //   - _courtWaitingVoice()
+//   - _charterRoadVoice()
+//   - _charterVoiceLine(speaker, peerName, bonds, day, peerId)
 //   - _trustRemindWatch()
 //   - answerNationalChoice(how)
 //   - _repName(rep)
@@ -124,6 +126,7 @@
 //   - trust_drift_is_voiced: when a seasoned-age (30+ days) Haven link's trust crosses BELOW the trust-40 bar trending down, the village says the bond is cooling — once per crossing, re-arming only above the bar; no numbers, only what the village can know; conquered links skip it; the policy-side tend-skip is engine-invisible by design. (code: hierarchy.js)
 //   - trust_window_voice_is_truthful (TRUSTVOICE default ON, =0 exact old, sim-trustvoice-a 2026-12-05): the third-fire formation line names the binding term from actual link ages/trusts — old trust-short fires are named as old and cold (tending, not waiting), youth is claimed only when no old-cold bond binds, seasoned realms hear the court is a matter of season. The drift watch also covers young links that once rose to the trust-40 bar and cross below it before age 30 (the window-miss pattern), once per crossing, init-silent for links that never rose; formed-at-30 decay stays silent. Voice-only: no bar, price, or mechanics change. (code: hierarchy.js)
 //   - old_cold_bonds_are_reminded (TRUSTREMIND=1 opt-in, default OFF after pilot NO-GO, sim-trustremind-a 2026-12-06): a Haven lead/peer link past its season (age 30+) still trust-short (<40) is named aloud at the daily tick at most once per season per link and at most one reminder a day village-wide — tending, not waiting, is the verb; no meter numbers. Young links stay the drift watch's window (no double voice), conquered and mercy-held links skip it, and a same-day drift crossing defers the reminder a season. Voice-only: no bar, price, or mechanics change. (code: hierarchy.js)
+//   - charter_road_is_named (CHARTERVOICE default ON, =0 exact old, journey-scale r337 2026-12-06): when Haven is regional+, holds <3 trade bonds, no capstone delivered, and a KNOWN peer village thinks well enough of Haven (opinion 10+, the courtship prerequisite) with no active link, a living in-village speaker names the charter road at the daily tick — peer, bond count of three, three seasoned routes seal a charter, tariff 1,000 kcal/week, no mutual defense in plain words. Throttle 14d/peer + 7d village-wide, hash-picked variants, no RNG, voice-only (throttle marks only). The road was player-button-only and unvoiced: 0 trade links on 16/16 capstone-census seeds. (code: hierarchy.js)
 // consumes:
 //   - state.otherVillages
 /* INTER-VILLAGE HIERARCHY — src/js/hierarchy.js
@@ -2982,6 +2985,93 @@
       } catch (e) { return false; }
     },
 
+
+    // _charterVoiceLine: pure line builder (CHARTERVOICE,
+    // journey-scale r337). Truthful anchors only: speaker, peer
+    // name, current bond count of three, three seasoned routes
+    // seal a charter, tariff 1,000 kcal/week, no mutual
+    // defense. Every variant carries the "charter road" marker.
+    // Hash-picked (peer|day|bonds) — no RNG draws, so voice
+    // on/off trajectories are identical but for the line and
+    // its throttle marks.
+    _charterVoiceLine(speaker, peerName, bonds, day, peerId) {
+      var count = ['none', 'one', 'two'][bonds] || String(bonds);
+      var variants = [
+        speaker + ': "The charter road is sitting there unbuilt. ' + peerName + ' knows our name and thinks well enough of Haven to hear an offer — we hold ' + count + ' of three trade bonds, and three seasoned routes are what seal a charter. Tariff 1,000 kcal a week per route, and the clause in plain ink: no mutual defense. Nobody owes anybody swords; the roads just pay."',
+        speaker + ': "We keep saying the table wants a deed. The charter road is a deed: ' + count + ' of three trade bonds held, and ' + peerName + ' is known to us and warm enough to ask. Three routes kept a season and kept warm seal the charter — tariff 1,000 kcal a week, no mutual defense promised to anyone."',
+        speaker + ': "' + peerName + ' would hear a trade offer from us — they know Haven and their opinion of us is earned, not cold. That is the charter road: ' + count + ' of three bonds so far, three seasoned routes to seal it, 1,000 kcal a week in tariff, and no mutual defense written into it. Trade, not an alliance. We should ask before someone else does."',
+        speaker + ': "Count our roads: ' + count + ' of three trade bonds. The charter road needs three seasoned routes, and ' + peerName + ' is a known fire that thinks well of Haven with no bond between us yet. The terms are honest ones — tariff 1,000 kcal a week, pooled routes, no mutual defense. It is sitting there waiting for someone to propose it."',
+        speaker + ': "If we want the charter road, ' + peerName + ' is where it starts — known to us, warm toward Haven, no link yet. We hold ' + count + ' of three trade bonds; three routes seasoned a full season seal the charter. Tariff 1,000 kcal a week comes in, and no mutual defense goes out. That is the whole bargain, said plainly."',
+      ];
+      var h = 0, key = String(peerId || peerName) + '|' + (day | 0) + '|' + (bonds | 0);
+      for (var i = 0; i < key.length; i++) h = ((h * 31) + key.charCodeAt(i)) >>> 0;
+      return variants[h % variants.length];
+    },
+
+    // _charterRoadVoice(): CHARTERVOICE (journey-scale r337).
+    // The charter road was decoration in ordinary play:
+    // proposeTrade is a player button, no villager ever named
+    // the road, capstone census saw 0 trade links on 16/16
+    // seeds. Now a living in-village speaker names it when it
+    // is honestly askable: regional+, <3 trade bonds, capstone
+    // undelivered, a known peer (player-knower lore) at
+    // opinion 10+ with no active link of any kind. Perception-
+    // gated: unknown villages are never named. Throttle 14d
+    // per peer, 7d village-wide; state marks only, no
+    // opinion/trust writes, no RNG. Default ON;
+    // CHARTERVOICE=0 exact old. Returns true when fired; never
+    // throws — fiction never breaks the daily tick.
+    _charterRoadVoice() {
+      try {
+        if (typeof process !== 'undefined' && process.env && process.env.CHARTERVOICE === '0') return false;
+        var st = this.state || {};
+        if (this.over || this.won || this.villageLost) return false;
+        var scholar = st.scholar || {};
+        if (scholar.exiled || scholar.joinedVillage) return false;
+        if (st.pendingCounter) return false; // the table is occupied
+        var rank = null;
+        try { rank = this.scaleRank(); } catch (e) { rank = null; }
+        if (rank !== 'regional' && rank !== 'national' && rank !== 'global') return false;
+        var bonds = this._peerLinks('trade').length;
+        if (bonds >= 3) return false;
+        var delivered = null;
+        try { delivered = this.ladderCapstoneDelivered ? this.ladderCapstoneDelivered() : null; } catch (e) {}
+        if (delivered) return false;
+        var day = scholar.day || 0;
+        var mem = st._charterVoice = st._charterVoice || { lastDay: null, peers: {}, count: 0 };
+        mem.peers = mem.peers || {};
+        if (mem.lastDay != null && day - mem.lastDay < 7) return false;
+        var ovs = st.otherVillages || [];
+        var best = null;
+        for (var i = 0; i < ovs.length; i++) {
+          var ov = ovs[i];
+          if (!ov || ov.id === 'haven') continue;
+          if ((ov.opinion || 0) < 10) continue;
+          if (!this.knowsVillage(ov, this.playerKnowerId())) continue;
+          if (this.linkWith(ov.id)) continue;
+          var lastPeer = mem.peers[ov.id];
+          if (lastPeer != null && day - lastPeer < 14) continue;
+          if (!best || (ov.opinion || 0) > (best.opinion || 0) ||
+              ((ov.opinion || 0) === (best.opinion || 0) && ov.id < best.id)) best = ov;
+        }
+        if (!best) return false;
+        var rep = null;
+        try { rep = this._availableRepresentative(); } catch (e) {}
+        if (!rep) { try { rep = this.representative(); } catch (e) {} }
+        if (!rep || rep.id === this.villagerId) return false;
+        var person = null;
+        try { person = this.getPerson(rep.id); } catch (e) {}
+        if (!person || person.dead) return false;
+        var speaker = this._repName(rep);
+        if (!speaker || speaker === 'Someone') return false;
+        this.say(this._charterVoiceLine(speaker, best.name || this._ovName(best.id), bonds, day, best.id));
+        mem.lastDay = day;
+        mem.peers[best.id] = day;
+        mem.count = (mem.count || 0) + 1;
+        return true;
+      } catch (e) { return false; }
+    },
+
     // answerNationalChoice: the court's answer. Every option has a real
     // cost — food, time, or love. 'walk' (belong case) refuses the scale:
     // the realm continues without Haven and national stays unachieved.
@@ -4379,6 +4469,9 @@
       // a villager voice weekly — after _checkNational so an
       // exile-killed or freshly staged court never voices.
       try { this._courtWaitingVoice(); } catch (e) {}
+      // CHARTERVOICE (journey-scale r337): name the charter
+      // road when a known warm peer makes it askable.
+      try { this._charterRoadVoice(); } catch (e) {}
       try { this._checkGlobal(); } catch (e) {}
       try { this.deliverVillageRumors(); } catch (e) {}
       try { this.polityNews(); } catch (e) {}
