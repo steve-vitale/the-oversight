@@ -25,6 +25,7 @@
 //   - tableDoorVoiceLine(pathId) — sitter temperament/reason spoken at the door (DOORVOICE default ON, =0 exact old, sim-doorvoice-a)
 //   - tableDoorReactLine(pathId) — one present villager reacts to the door walked (DOORREACT default ON, =0 exact old, sim-doorreact-a)
 //   - tableDoorBeatLine(pathId, beat, beatsTotal) — sitter speaks in temperament at each beat of the door walked (DOORBEAT default ON, =0 exact old, sim-doorbeat-a)
+//   - tableDoorFinalLine(surface, pathId, beat, beatsTotal, choiceId) — sitter answers opening/choice/finale templates in temperament (DOORFINAL default ON, =0 exact old, sim-doorfinal-a)
 //   - tableChoose(choiceId)
 //   - tableFail(reason)
 //   - tableDowngradePick(pathId)
@@ -1549,6 +1550,158 @@
         return `◈ THE BEAT — ${first}: "${CLAUSES[temp][h % 2]} — ${doorClause}."`;
       } catch (e) { return null; }
     },
+    // _doorFinalOn: DOORFINAL default ON, =0 exact old transcript
+    // (sim-doorfinal-a 2026-12-06; DOORVOICE/DOORBEAT pattern).
+    // Read at call time; browser (no process) = ON.
+    _doorFinalOn() {
+      try { return !(typeof process !== 'undefined' && process.env && process.env.DOORFINAL === '0'); }
+      catch (e) { return true; }
+    },
+    // tableDoorFinalLine(surface, pathId, beat, beatsTotal, choiceId):
+    // the sitter answers the three remaining template surfaces of a
+    // sitting — the door's opening line, each beat choice, the
+    // finale prompt — in their own temperament, so a sitting reads
+    // end-to-end as one person, not one person framed by three
+    // templates (sim-doorfinal-a; doorbeat residual). The templates
+    // in table-<door>.js are not rewritten; the sitter answers them
+    // after they render. Claims ONLY the sitter's temperament
+    // (getPerson record, as doorvoice read it), the door walked, the
+    // surface moment (opening heard / choice made / finale live),
+    // on choices the beat position class, and the sitter's first
+    // name — never the choice's content, deeds, meters, standing,
+    // branch, outcome, or that the door was favourite/freely
+    // chosen, so downgrade and rock-bottom walks still read true.
+    // Phrasing variant is a deterministic FNV-1a hash of
+    // sitter|surface|door|beat|choice|day, variant bits from high
+    // hash bits (doorbeat's low-bit pick alternated by beat parity):
+    // no RNG, no game state, no meter numbers. Unknown temperament:
+    // door+surface line, no temperament claim. Unknown door/surface
+    // or out-of-range choice beat: null (honest silence).
+    // DOORFINAL=0 returns null (exact old). Dedupe lives in
+    // _doorFinalSay (transient voice bookkeeping, not saved).
+    tableDoorFinalLine(surface, pathId, beat, beatsTotal, choiceId) {
+      try {
+        if (!this._doorFinalOn()) return null;
+        const CLAUSES = {
+          steady: ["Steady, that's me, even with trillions watching", "I'm steady; I don't borrow panic from a room"],
+          bold: ["Bold is the word they'd use, and I won't argue", "Call me bold; I say it standing up"],
+          cautious: ["Cautious, yes — I look twice and then I move", "I'm cautious, and I move anyway"],
+          warm: ["Warm as I am, I think of who sent me here", "I'm warm; people are the point, even here"],
+          prickly: ["Prickly, I know — softening was never the plan", "I'm prickly, and the ring can cope"],
+          restless: ["Restless as I am, I want the next thing named", "I'm restless; waiting in light itches"],
+          dry: ["Dry as ever, I'll keep the plain part plain", "I'm dry about grandeur; the facts still stand"],
+          gentle: ["Gentle as I am, I won't perform hardness", "I'm gentle, and I can be firm without cruelty"],
+          intense: ["Intense as I am, I feel the weight of every eye", "I'm intense; nothing here is small to me"],
+          withdrawn: ["Withdrawn as I am, I speak because it matters", "I'm withdrawn, and my quiet is not absence"],
+          anxious: ["Anxious as I am, I name it and keep standing", "I'm anxious, heart loud, feet planted"],
+          sardonic: ["Sardonic as I am, I notice the theatre of it", "I'm sardonic, and still I mean what I say"],
+          earnest: ["Earnest as I am, I won't hide behind a joke", "I'm earnest; plain words, meant fully"],
+          fidgety: ["Fidgety as I am, my hands want honest work", "I'm fidgety, and I channel it into staying"],
+          stoic: ["Stoic as I am, I let the silence do some work", "I'm stoic; few words, all of them mine"],
+          mischievous: ["Mischievous as I am, I keep the grin in check", "I'm mischievous, and even I know this counts"],
+        };
+        const SURFACES = {
+          open: {
+            marker: 'THE OPENING',
+            doors: {
+              feared: "the feared door's opening is a threat read aloud; I heard it",
+              indispensable: "the indispensable door's opening says need, plainly; I heard it",
+              beloved: "the beloved door's opening is a chant with my village in it; I heard it",
+              witness: "the witness door's opening puts the list on the table; I heard it",
+              assimilated: "the assimilated door's opening offers comfort with teeth; I heard it",
+              defiant: "the defiant door's opening prices freedom out loud; I heard it",
+              relay: "the relay door's opening hums like a wire waiting; I heard it",
+            },
+          },
+          choice: {
+            marker: 'THE CHOICE',
+            doors: {
+              feared: 'the feared door takes that choice the way it takes everything, watching',
+              indispensable: 'the indispensable door weighs that choice like a term in a contract',
+              beloved: 'the beloved door carries that choice back to every watching face',
+              witness: 'the witness door writes that choice into the list, ink still wet',
+              assimilated: 'the assimilated door folds that choice into its comfort, softly',
+              defiant: 'the defiant door hears that choice and recalculates',
+              relay: 'the relay door routes that choice through wires that remember',
+            },
+          },
+          final: {
+            marker: 'THE FINALE',
+            doors: {
+              feared: "the feared door's finale is live, and nobody here is comfortable",
+              indispensable: "the indispensable door's finale is live, and need is still need",
+              beloved: "the beloved door's finale is live, and the chant is holding",
+              witness: "the witness door's finale is live, and the list is still open",
+              assimilated: "the assimilated door's finale is live, and comfort is still a trap with terms",
+              defiant: "the defiant door's finale is live, and walking still has its price",
+              relay: "the relay door's finale is live, and the machine is listening",
+            },
+          },
+        };
+        const POSITIONS = {
+          first: ['and that was the first of these', 'with the first of these behind me'],
+          middle: ['and that was the middle of these', 'with the middle of these under my feet'],
+          last: ['and that was the last of these', 'with the last of these behind me'],
+          only: ['and that was the only one of these', 'with the only one of these behind me'],
+        };
+        const surf = SURFACES[surface];
+        if (!surf || !surf.doors[pathId]) return null;
+        let posClause = null;
+        if (surface === 'choice') {
+          const total = beatsTotal | 0, idx = beat | 0;
+          if (total < 1 || idx < 0 || idx >= total) return null;
+          const pos = total === 1 ? 'only' : idx === 0 ? 'first' : idx === total - 1 ? 'last' : 'middle';
+          posClause = pos;
+        }
+        const st = (typeof this.tableSeatTaker === 'function') ? this.tableSeatTaker() : null;
+        let name = (st && st.name) || 'the Bearer';
+        let temp = null;
+        try {
+          const person = (st && st.id && typeof this.getPerson === 'function') ? this.getPerson(st.id) : null;
+          if (person && person.name) name = person.name;
+          const t = person && person.personality && typeof person.personality.temperament === 'string'
+            ? person.personality.temperament.toLowerCase() : null;
+          if (t && CLAUSES[t]) temp = t;
+        } catch (e) {}
+        const first = String(name).split(' ')[0] || 'the Bearer';
+        let day = 0;
+        try { day = ((this.state.scholar || {}).day | 0); } catch (e) {}
+        const key = String((st && st.id) || '') + '|' + surface + '|' + pathId + '|' +
+          (surface === 'choice' ? (beat | 0) : '-') + '|' + String(choiceId || '') + '|' + day;
+        let h = 0x811c9dc5;
+        for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+        // Finalizer mix: decorrelate variant bits from key suffixes
+        // (surface/beat) so one sitting does not lock to one phrasing.
+        h ^= h >>> 16; h = Math.imul(h, 0x21f0aaad) >>> 0; h ^= h >>> 15;
+        let doorClause = surf.doors[pathId];
+        if (surface === 'choice') doorClause += ', ' + POSITIONS[posClause][(h >>> 7) % 2];
+        if (!temp) return `◈ ${surf.marker} — ${first}: "${doorClause.charAt(0).toUpperCase() + doorClause.slice(1)}."`;
+        return `◈ ${surf.marker} — ${first}: "${CLAUSES[temp][(h >>> 13) % 2]} — ${doorClause}."`;
+      } catch (e) { return null; }
+    },
+    // _doorFinalSay(surface, pathId, beat, beatsTotal, choiceId):
+    // render one DOORFINAL line with transient dedupe (not saved,
+    // no outcome effect; reload mid-sitting may re-voice once).
+    // Open/final key includes weakened, so a downgrade re-walk
+    // speaks again while a re-render of the same walk does not;
+    // choice key includes choiceId, so revisiting a beat and
+    // choosing differently speaks again. Voice only.
+    _doorFinalSay(surface, pathId, beat, beatsTotal, choiceId) {
+      try {
+        if (!this._doorFinalOn()) return;
+        const st = (typeof this.tableSeatTaker === 'function') ? this.tableSeatTaker() : null;
+        let day = 0, weakened = 0;
+        try { day = ((this.state.scholar || {}).day | 0); } catch (e) {}
+        try { weakened = (this.tableState().weakened | 0); } catch (e) {}
+        const key = surface === 'choice'
+          ? 'choice|' + String((st && st.id) || '') + '|' + pathId + '|' + (beat | 0) + '|' + String(choiceId || '') + '|' + day
+          : surface + '|' + String((st && st.id) || '') + '|' + pathId + '|' + day + '|' + weakened;
+        this._doorFinalVoiced = this._doorFinalVoiced || {};
+        if (this._doorFinalVoiced[key]) return;
+        const line = this.tableDoorFinalLine(surface, pathId, beat, beatsTotal, choiceId);
+        if (line) { this._doorFinalVoiced[key] = 1; this.say(line); }
+      } catch (e) {}
+    },
     tableSeatTaker() {
       try {
         const T = this.tableState();
@@ -1757,6 +1910,9 @@
       // The show component: televised in the path's genre.
       this.tableLiveWrap(def.showLive);
       this.say(`◈ ${def.name.toUpperCase()} — ${def.openLine}`);
+      // DOORFINAL (sim-doorfinal-a): the sitter answers the opening
+      // line in temperament. Voice only; DOORFINAL=0 = exact old.
+      try { this._doorFinalSay('open', pathId); } catch (e) {}
       if (branch.notes.length) {
         const noteStr = branch.notes.join('; ');
         // GREY (journey-endgame r5 2026-10-12): the relay path resolves on
@@ -1892,6 +2048,10 @@
         const ls = typeof choice.say === 'function' ? choice.say.call(this, T) : choice.say;
         (Array.isArray(ls) ? ls : [ls]).forEach(l => this.say(l));
       }
+      // DOORFINAL (sim-doorfinal-a): the sitter answers the choice
+      // in temperament (failed choices returned above, silent).
+      // Voice only; DOORFINAL=0 = exact old.
+      try { this._doorFinalSay('choice', T.path, T.beat, (def.beats || []).length, choice.id); } catch (e) {}
       // Trial by combat (feared path): the challenge pauses — the fight is
       // real, on the grid, right now. tbEnd resumes the table.
       if (eff.trial && typeof this.tableTrialByCombat === 'function') { this.tableTrialByCombat(); return; }
@@ -1938,6 +2098,9 @@
           T.path = 'assimilated'; T.phase = 'challenge'; T.beat = 0; T.meters = {};
           try { if (this.endingKeyEnter) this.endingKeyEnter('assimilated', T.branch); } catch (e) { console.warn('table ending key rock-bottom', e); }
           this.say(`◈ ${ad.name.toUpperCase()} — ${ad.openLine}`);
+          // DOORFINAL (sim-doorfinal-a): rock-bottom opening answered
+          // in temperament (temperament+door claims stay true here).
+          try { this._doorFinalSay('open', 'assimilated'); } catch (e) {}
           this.tableRunBeat();
         } else {
           this.say('You take the comfort. It is gentle. It is a trap. It is an ending — the story resolves, which is more than the void offered.');
@@ -1979,6 +2142,9 @@
       const branch = T.branch || 'light';
       const finals = (def.finals && (def.finals[branch] || def.finals.light)) || [];
       this.say(`◈ ${def.name.toUpperCase()} — the last choice is yours, and it's live.`);
+      // DOORFINAL (sim-doorfinal-a): the sitter answers the finale
+      // prompt in temperament. Voice only; DOORFINAL=0 = exact old.
+      try { this._doorFinalSay('final', T.path); } catch (e) {}
       const finalOpts = finals.map(f => ({ id: 'final:' + f.id, label: f.label }));
       // PODS WEIGHT (2026-10-11, KIN canon "a weight, not a meter"): the prize
       // of the good path is replaced by a DEMAND — history determines what
