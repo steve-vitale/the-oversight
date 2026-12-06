@@ -1,0 +1,5917 @@
+{
+  "pilot": {
+    "controlSat": 8,
+    "armedSat": 8,
+    "sittings": 8,
+    "eligible": 40,
+    "present": 40,
+    "per": {
+      "open": {
+        "eligible": 8,
+        "present": 8,
+        "truthful": 8,
+        "silences": 0,
+        "extraLines": 0
+      },
+      "choice": {
+        "eligible": 24,
+        "present": 24,
+        "truthful": 24,
+        "silences": 0,
+        "extraLines": 0
+      },
+      "final": {
+        "eligible": 8,
+        "present": 8,
+        "truthful": 8,
+        "silences": 0,
+        "extraLines": 0
+      }
+    },
+    "truthful": 40,
+    "fallback": 0,
+    "distinctShapes": 35,
+    "identityOk": 8,
+    "n": 8,
+    "controlWins": 8,
+    "armedWins": 8,
+    "errors": 0,
+    "controlFinal": 0,
+    "extend": true
+  },
+  "verdict": {
+    "control": {
+      "n": 16,
+      "national": 10,
+      "nationalDays": 215,
+      "regional": 16,
+      "lesserEver": 16,
+      "fullEver": 1,
+      "sat": 16,
+      "satFull": 1,
+      "satLesser": 15,
+      "wins": 16,
+      "paths": {
+        "feared": 7,
+        "witness": 2,
+        "beloved": 7
+      },
+      "wave4": 16,
+      "wave5": 11,
+      "medianGameDays": 90,
+      "villageLost": 0,
+      "vpDeaths": 56,
+      "starv": 0,
+      "deaths": 1326,
+      "beatLines": 48,
+      "finalLines": 0,
+      "voiceLines": 16,
+      "reactLines": 16,
+      "errors": 0
+    },
+    "armed": {
+      "n": 16,
+      "national": 10,
+      "nationalDays": 215,
+      "regional": 16,
+      "lesserEver": 16,
+      "fullEver": 1,
+      "sat": 16,
+      "satFull": 1,
+      "satLesser": 15,
+      "wins": 16,
+      "paths": {
+        "feared": 7,
+        "witness": 2,
+        "beloved": 7
+      },
+      "wave4": 16,
+      "wave5": 11,
+      "medianGameDays": 90,
+      "villageLost": 0,
+      "vpDeaths": 56,
+      "starv": 0,
+      "deaths": 1326,
+      "beatLines": 48,
+      "finalLines": 80,
+      "voiceLines": 16,
+      "reactLines": 16,
+      "errors": 0
+    },
+    "gate": true,
+    "primary": {
+      "sittings": 16,
+      "eligible": 80,
+      "per": {
+        "open": {
+          "eligible": 16,
+          "present": 16,
+          "truthful": 16,
+          "silences": 0,
+          "extraLines": 0
+        },
+        "choice": {
+          "eligible": 48,
+          "present": 48,
+          "truthful": 48,
+          "silences": 0,
+          "extraLines": 0
+        },
+        "final": {
+          "eligible": 16,
+          "present": 16,
+          "truthful": 16,
+          "silences": 0,
+          "extraLines": 0
+        }
+      },
+      "present": 80,
+      "silences": 0,
+      "extraLines": 0,
+      "presencePass": true,
+      "controlFinal": 0,
+      "controlFinalPass": true,
+      "truthful": 80,
+      "totalLines": 80,
+      "fallback": 0,
+      "truthPass": true,
+      "downgradeEvents": 0,
+      "downgradePresent": 0,
+      "downgradeTruthful": 0,
+      "distinctShapes": 70,
+      "shapes": [
+        "choice+anxious+beloved+first",
+        "choice+anxious+beloved+last",
+        "choice+anxious+beloved+middle",
+        "choice+anxious+witness+first",
+        "choice+anxious+witness+last",
+        "choice+anxious+witness+middle",
+        "choice+bold+feared+first",
+        "choice+bold+feared+last",
+        "choice+bold+feared+middle",
+        "choice+cautious+witness+first",
+        "choice+cautious+witness+last",
+        "choice+cautious+witness+middle",
+        "choice+dry+feared+first",
+        "choice+dry+feared+last",
+        "choice+dry+feared+middle",
+        "choice+earnest+beloved+first",
+        "choice+earnest+beloved+last",
+        "choice+earnest+beloved+middle",
+        "choice+fidgety+beloved+first",
+        "choice+fidgety+beloved+last",
+        "choice+fidgety+beloved+middle",
+        "choice+gentle+beloved+first",
+        "choice+gentle+beloved+last",
+        "choice+gentle+beloved+middle",
+        "choice+mischievous+beloved+first",
+        "choice+mischievous+beloved+last",
+        "choice+mischievous+beloved+middle",
+        "choice+prickly+feared+first",
+        "choice+prickly+feared+last",
+        "choice+prickly+feared+middle",
+        "choice+restless+feared+first",
+        "choice+restless+feared+last",
+        "choice+restless+feared+middle",
+        "choice+steady+beloved+first",
+        "choice+steady+beloved+last",
+        "choice+steady+beloved+middle",
+        "choice+warm+beloved+first",
+        "choice+warm+beloved+last",
+        "choice+warm+beloved+middle",
+        "choice+warm+feared+first",
+        "choice+warm+feared+last",
+        "choice+warm+feared+middle",
+        "final+anxious+beloved",
+        "final+anxious+witness",
+        "final+bold+feared",
+        "final+cautious+witness",
+        "final+dry+feared",
+        "final+earnest+beloved",
+        "final+fidgety+beloved",
+        "final+gentle+beloved",
+        "final+mischievous+beloved",
+        "final+prickly+feared",
+        "final+restless+feared",
+        "final+steady+beloved",
+        "final+warm+beloved",
+        "final+warm+feared",
+        "open+anxious+beloved",
+        "open+anxious+witness",
+        "open+bold+feared",
+        "open+cautious+witness",
+        "open+dry+feared",
+        "open+earnest+beloved",
+        "open+fidgety+beloved",
+        "open+gentle+beloved",
+        "open+mischievous+beloved",
+        "open+prickly+feared",
+        "open+restless+feared",
+        "open+steady+beloved",
+        "open+warm+beloved",
+        "open+warm+feared"
+      ],
+      "distinctFullLines": 80,
+      "distinctPass": true,
+      "pass": true
+    },
+    "identity": {
+      "ok": 16,
+      "n": 16,
+      "rows": [
+        {
+          "seed": 170101,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 170102,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 170103,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 170104,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 170105,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 170106,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 170107,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 170108,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 170109,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 170110,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 170111,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 170112,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 170113,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 170114,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 170115,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 170116,
+          "ok": true,
+          "diffs": []
+        }
+      ],
+      "pass": true
+    },
+    "guardrails": {
+      "starvDelta": 0,
+      "vpDelta": 0,
+      "lostDelta": 0,
+      "pass": true
+    },
+    "final": {
+      "sittings": 16,
+      "per": {
+        "open": {
+          "eligible": 16,
+          "present": 16,
+          "truthful": 16,
+          "silences": 0,
+          "extraLines": 0
+        },
+        "choice": {
+          "eligible": 48,
+          "present": 48,
+          "truthful": 48,
+          "silences": 0,
+          "extraLines": 0
+        },
+        "final": {
+          "eligible": 16,
+          "present": 16,
+          "truthful": 16,
+          "silences": 0,
+          "extraLines": 0
+        }
+      },
+      "eligible": 80,
+      "present": 80,
+      "truthful": 80,
+      "fallback": 0,
+      "silences": 0,
+      "extraLines": 0,
+      "totalLines": 80,
+      "distinctShapes": 70,
+      "shapes": [
+        "choice+anxious+beloved+first",
+        "choice+anxious+beloved+last",
+        "choice+anxious+beloved+middle",
+        "choice+anxious+witness+first",
+        "choice+anxious+witness+last",
+        "choice+anxious+witness+middle",
+        "choice+bold+feared+first",
+        "choice+bold+feared+last",
+        "choice+bold+feared+middle",
+        "choice+cautious+witness+first",
+        "choice+cautious+witness+last",
+        "choice+cautious+witness+middle",
+        "choice+dry+feared+first",
+        "choice+dry+feared+last",
+        "choice+dry+feared+middle",
+        "choice+earnest+beloved+first",
+        "choice+earnest+beloved+last",
+        "choice+earnest+beloved+middle",
+        "choice+fidgety+beloved+first",
+        "choice+fidgety+beloved+last",
+        "choice+fidgety+beloved+middle",
+        "choice+gentle+beloved+first",
+        "choice+gentle+beloved+last",
+        "choice+gentle+beloved+middle",
+        "choice+mischievous+beloved+first",
+        "choice+mischievous+beloved+last",
+        "choice+mischievous+beloved+middle",
+        "choice+prickly+feared+first",
+        "choice+prickly+feared+last",
+        "choice+prickly+feared+middle",
+        "choice+restless+feared+first",
+        "choice+restless+feared+last",
+        "choice+restless+feared+middle",
+        "choice+steady+beloved+first",
+        "choice+steady+beloved+last",
+        "choice+steady+beloved+middle",
+        "choice+warm+beloved+first",
+        "choice+warm+beloved+last",
+        "choice+warm+beloved+middle",
+        "choice+warm+feared+first",
+        "choice+warm+feared+last",
+        "choice+warm+feared+middle",
+        "final+anxious+beloved",
+        "final+anxious+witness",
+        "final+bold+feared",
+        "final+cautious+witness",
+        "final+dry+feared",
+        "final+earnest+beloved",
+        "final+fidgety+beloved",
+        "final+gentle+beloved",
+        "final+mischievous+beloved",
+        "final+prickly+feared",
+        "final+restless+feared",
+        "final+steady+beloved",
+        "final+warm+beloved",
+        "final+warm+feared",
+        "open+anxious+beloved",
+        "open+anxious+witness",
+        "open+bold+feared",
+        "open+cautious+witness",
+        "open+dry+feared",
+        "open+earnest+beloved",
+        "open+fidgety+beloved",
+        "open+gentle+beloved",
+        "open+mischievous+beloved",
+        "open+prickly+feared",
+        "open+restless+feared",
+        "open+steady+beloved",
+        "open+warm+beloved",
+        "open+warm+feared"
+      ],
+      "distinctFullLines": 80,
+      "downgradeEvents": 0,
+      "downgradePresent": 0,
+      "downgradeTruthful": 0,
+      "details": [
+        {
+          "seed": 170101,
+          "surface": "open",
+          "kind": "walk",
+          "walk": 0,
+          "door": "feared",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Aki Tanaka",
+          "temperament": "prickly",
+          "line": "◈ THE OPENING — Aki: \"I'm prickly, and the ring can cope — the feared door's opening is a threat read aloud; I heard it.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170101,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "feared",
+          "beat": 0,
+          "choiceId": "kill",
+          "sitter": "Aki Tanaka",
+          "temperament": "prickly",
+          "line": "◈ THE CHOICE — Aki: \"I'm prickly, and the ring can cope — the feared door takes that choice the way it takes everything, watching, and that was the first of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170101,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "feared",
+          "beat": 1,
+          "choiceId": "lean",
+          "sitter": "Aki Tanaka",
+          "temperament": "prickly",
+          "line": "◈ THE CHOICE — Aki: \"Prickly, I know — softening was never the plan — the feared door takes that choice the way it takes everything, watching, with the middle of these under my feet.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170101,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "feared",
+          "beat": 2,
+          "choiceId": "spend",
+          "sitter": "Aki Tanaka",
+          "temperament": "prickly",
+          "line": "◈ THE CHOICE — Aki: \"Prickly, I know — softening was never the plan — the feared door takes that choice the way it takes everything, watching, and that was the last of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170101,
+          "surface": "final",
+          "kind": "final",
+          "walk": 0,
+          "door": "feared",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Aki Tanaka",
+          "temperament": "prickly",
+          "line": "◈ THE FINALE — Aki: \"Prickly, I know — softening was never the plan — the feared door's finale is live, and nobody here is comfortable.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170102,
+          "surface": "open",
+          "kind": "walk",
+          "walk": 0,
+          "door": "feared",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Felipe Gallo",
+          "temperament": "warm",
+          "line": "◈ THE OPENING — Felipe: \"Warm as I am, I think of who sent me here — the feared door's opening is a threat read aloud; I heard it.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170102,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "feared",
+          "beat": 0,
+          "choiceId": "kill",
+          "sitter": "Felipe Gallo",
+          "temperament": "warm",
+          "line": "◈ THE CHOICE — Felipe: \"I'm warm; people are the point, even here — the feared door takes that choice the way it takes everything, watching, and that was the first of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170102,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "feared",
+          "beat": 1,
+          "choiceId": "lean",
+          "sitter": "Felipe Gallo",
+          "temperament": "warm",
+          "line": "◈ THE CHOICE — Felipe: \"I'm warm; people are the point, even here — the feared door takes that choice the way it takes everything, watching, and that was the middle of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170102,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "feared",
+          "beat": 2,
+          "choiceId": "spend",
+          "sitter": "Felipe Gallo",
+          "temperament": "warm",
+          "line": "◈ THE CHOICE — Felipe: \"I'm warm; people are the point, even here — the feared door takes that choice the way it takes everything, watching, and that was the last of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170102,
+          "surface": "final",
+          "kind": "final",
+          "walk": 0,
+          "door": "feared",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Felipe Gallo",
+          "temperament": "warm",
+          "line": "◈ THE FINALE — Felipe: \"I'm warm; people are the point, even here — the feared door's finale is live, and nobody here is comfortable.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170103,
+          "surface": "open",
+          "kind": "walk",
+          "walk": 0,
+          "door": "witness",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Carlos Wagner",
+          "temperament": "anxious",
+          "line": "◈ THE OPENING — Carlos: \"I'm anxious, heart loud, feet planted — the witness door's opening puts the list on the table; I heard it.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170103,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "witness",
+          "beat": 0,
+          "choiceId": "cold",
+          "sitter": "Carlos Wagner",
+          "temperament": "anxious",
+          "line": "◈ THE CHOICE — Carlos: \"Anxious as I am, I name it and keep standing — the witness door writes that choice into the list, ink still wet, and that was the first of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170103,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "witness",
+          "beat": 1,
+          "choiceId": "let",
+          "sitter": "Carlos Wagner",
+          "temperament": "anxious",
+          "line": "◈ THE CHOICE — Carlos: \"Anxious as I am, I name it and keep standing — the witness door writes that choice into the list, ink still wet, with the middle of these under my feet.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170103,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "witness",
+          "beat": 2,
+          "choiceId": "public",
+          "sitter": "Carlos Wagner",
+          "temperament": "anxious",
+          "line": "◈ THE CHOICE — Carlos: \"I'm anxious, heart loud, feet planted — the witness door writes that choice into the list, ink still wet, with the last of these behind me.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170103,
+          "surface": "final",
+          "kind": "final",
+          "walk": 0,
+          "door": "witness",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Carlos Wagner",
+          "temperament": "anxious",
+          "line": "◈ THE FINALE — Carlos: \"Anxious as I am, I name it and keep standing — the witness door's finale is live, and the list is still open.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170104,
+          "surface": "open",
+          "kind": "walk",
+          "walk": 0,
+          "door": "beloved",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Ines Duarte",
+          "temperament": "warm",
+          "line": "◈ THE OPENING — Ines: \"Warm as I am, I think of who sent me here — the beloved door's opening is a chant with my village in it; I heard it.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170104,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "beloved",
+          "beat": 0,
+          "choiceId": "hunter",
+          "sitter": "Ines Duarte",
+          "temperament": "warm",
+          "line": "◈ THE CHOICE — Ines: \"I'm warm; people are the point, even here — the beloved door carries that choice back to every watching face, and that was the first of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170104,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "beloved",
+          "beat": 1,
+          "choiceId": "song",
+          "sitter": "Ines Duarte",
+          "temperament": "warm",
+          "line": "◈ THE CHOICE — Ines: \"I'm warm; people are the point, even here — the beloved door carries that choice back to every watching face, with the middle of these under my feet.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170104,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "beloved",
+          "beat": 2,
+          "choiceId": "quiet",
+          "sitter": "Ines Duarte",
+          "temperament": "warm",
+          "line": "◈ THE CHOICE — Ines: \"I'm warm; people are the point, even here — the beloved door carries that choice back to every watching face, with the last of these behind me.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170104,
+          "surface": "final",
+          "kind": "final",
+          "walk": 0,
+          "door": "beloved",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Ines Duarte",
+          "temperament": "warm",
+          "line": "◈ THE FINALE — Ines: \"Warm as I am, I think of who sent me here — the beloved door's finale is live, and the chant is holding.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170105,
+          "surface": "open",
+          "kind": "walk",
+          "walk": 0,
+          "door": "beloved",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Tashi Sherpa",
+          "temperament": "steady",
+          "line": "◈ THE OPENING — Tashi: \"Steady, that's me, even with trillions watching — the beloved door's opening is a chant with my village in it; I heard it.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170105,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "beloved",
+          "beat": 0,
+          "choiceId": "hunter",
+          "sitter": "Tashi Sherpa",
+          "temperament": "steady",
+          "line": "◈ THE CHOICE — Tashi: \"Steady, that's me, even with trillions watching — the beloved door carries that choice back to every watching face, and that was the first of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170105,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "beloved",
+          "beat": 1,
+          "choiceId": "song",
+          "sitter": "Tashi Sherpa",
+          "temperament": "steady",
+          "line": "◈ THE CHOICE — Tashi: \"I'm steady; I don't borrow panic from a room — the beloved door carries that choice back to every watching face, with the middle of these under my feet.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170105,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "beloved",
+          "beat": 2,
+          "choiceId": "quiet",
+          "sitter": "Tashi Sherpa",
+          "temperament": "steady",
+          "line": "◈ THE CHOICE — Tashi: \"I'm steady; I don't borrow panic from a room — the beloved door carries that choice back to every watching face, with the last of these behind me.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170105,
+          "surface": "final",
+          "kind": "final",
+          "walk": 0,
+          "door": "beloved",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Tashi Sherpa",
+          "temperament": "steady",
+          "line": "◈ THE FINALE — Tashi: \"Steady, that's me, even with trillions watching — the beloved door's finale is live, and the chant is holding.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170106,
+          "surface": "open",
+          "kind": "walk",
+          "walk": 0,
+          "door": "feared",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Jovan Milic",
+          "temperament": "bold",
+          "line": "◈ THE OPENING — Jovan: \"Call me bold; I say it standing up — the feared door's opening is a threat read aloud; I heard it.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170106,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "feared",
+          "beat": 0,
+          "choiceId": "kill",
+          "sitter": "Jovan Milic",
+          "temperament": "bold",
+          "line": "◈ THE CHOICE — Jovan: \"Call me bold; I say it standing up — the feared door takes that choice the way it takes everything, watching, and that was the first of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170106,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "feared",
+          "beat": 1,
+          "choiceId": "lean",
+          "sitter": "Jovan Milic",
+          "temperament": "bold",
+          "line": "◈ THE CHOICE — Jovan: \"Call me bold; I say it standing up — the feared door takes that choice the way it takes everything, watching, and that was the middle of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170106,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "feared",
+          "beat": 2,
+          "choiceId": "spend",
+          "sitter": "Jovan Milic",
+          "temperament": "bold",
+          "line": "◈ THE CHOICE — Jovan: \"Call me bold; I say it standing up — the feared door takes that choice the way it takes everything, watching, and that was the last of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170106,
+          "surface": "final",
+          "kind": "final",
+          "walk": 0,
+          "door": "feared",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Jovan Milic",
+          "temperament": "bold",
+          "line": "◈ THE FINALE — Jovan: \"Call me bold; I say it standing up — the feared door's finale is live, and nobody here is comfortable.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170107,
+          "surface": "open",
+          "kind": "walk",
+          "walk": 0,
+          "door": "feared",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Rowan Kuznetsov",
+          "temperament": "prickly",
+          "line": "◈ THE OPENING — Rowan: \"I'm prickly, and the ring can cope — the feared door's opening is a threat read aloud; I heard it.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170107,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "feared",
+          "beat": 0,
+          "choiceId": "kill",
+          "sitter": "Rowan Kuznetsov",
+          "temperament": "prickly",
+          "line": "◈ THE CHOICE — Rowan: \"Prickly, I know — softening was never the plan — the feared door takes that choice the way it takes everything, watching, and that was the first of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170107,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "feared",
+          "beat": 1,
+          "choiceId": "lean",
+          "sitter": "Rowan Kuznetsov",
+          "temperament": "prickly",
+          "line": "◈ THE CHOICE — Rowan: \"I'm prickly, and the ring can cope — the feared door takes that choice the way it takes everything, watching, with the middle of these under my feet.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170107,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "feared",
+          "beat": 2,
+          "choiceId": "spend",
+          "sitter": "Rowan Kuznetsov",
+          "temperament": "prickly",
+          "line": "◈ THE CHOICE — Rowan: \"I'm prickly, and the ring can cope — the feared door takes that choice the way it takes everything, watching, and that was the last of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170107,
+          "surface": "final",
+          "kind": "final",
+          "walk": 0,
+          "door": "feared",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Rowan Kuznetsov",
+          "temperament": "prickly",
+          "line": "◈ THE FINALE — Rowan: \"Prickly, I know — softening was never the plan — the feared door's finale is live, and nobody here is comfortable.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170108,
+          "surface": "open",
+          "kind": "walk",
+          "walk": 0,
+          "door": "beloved",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Claire Cisse",
+          "temperament": "fidgety",
+          "line": "◈ THE OPENING — Claire: \"I'm fidgety, and I channel it into staying — the beloved door's opening is a chant with my village in it; I heard it.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170108,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "beloved",
+          "beat": 0,
+          "choiceId": "hunter",
+          "sitter": "Claire Cisse",
+          "temperament": "fidgety",
+          "line": "◈ THE CHOICE — Claire: \"Fidgety as I am, my hands want honest work — the beloved door carries that choice back to every watching face, with the first of these behind me.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170108,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "beloved",
+          "beat": 1,
+          "choiceId": "song",
+          "sitter": "Claire Cisse",
+          "temperament": "fidgety",
+          "line": "◈ THE CHOICE — Claire: \"Fidgety as I am, my hands want honest work — the beloved door carries that choice back to every watching face, and that was the middle of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170108,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "beloved",
+          "beat": 2,
+          "choiceId": "cut",
+          "sitter": "Claire Cisse",
+          "temperament": "fidgety",
+          "line": "◈ THE CHOICE — Claire: \"Fidgety as I am, my hands want honest work — the beloved door carries that choice back to every watching face, and that was the last of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170108,
+          "surface": "final",
+          "kind": "final",
+          "walk": 0,
+          "door": "beloved",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Claire Cisse",
+          "temperament": "fidgety",
+          "line": "◈ THE FINALE — Claire: \"Fidgety as I am, my hands want honest work — the beloved door's finale is live, and the chant is holding.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170109,
+          "surface": "open",
+          "kind": "walk",
+          "walk": 0,
+          "door": "beloved",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Walt Corpuz",
+          "temperament": "mischievous",
+          "line": "◈ THE OPENING — Walt: \"I'm mischievous, and even I know this counts — the beloved door's opening is a chant with my village in it; I heard it.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170109,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "beloved",
+          "beat": 0,
+          "choiceId": "hunter",
+          "sitter": "Walt Corpuz",
+          "temperament": "mischievous",
+          "line": "◈ THE CHOICE — Walt: \"I'm mischievous, and even I know this counts — the beloved door carries that choice back to every watching face, and that was the first of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170109,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "beloved",
+          "beat": 1,
+          "choiceId": "song",
+          "sitter": "Walt Corpuz",
+          "temperament": "mischievous",
+          "line": "◈ THE CHOICE — Walt: \"I'm mischievous, and even I know this counts — the beloved door carries that choice back to every watching face, and that was the middle of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170109,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "beloved",
+          "beat": 2,
+          "choiceId": "quiet",
+          "sitter": "Walt Corpuz",
+          "temperament": "mischievous",
+          "line": "◈ THE CHOICE — Walt: \"Mischievous as I am, I keep the grin in check — the beloved door carries that choice back to every watching face, with the last of these behind me.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170109,
+          "surface": "final",
+          "kind": "final",
+          "walk": 0,
+          "door": "beloved",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Walt Corpuz",
+          "temperament": "mischievous",
+          "line": "◈ THE FINALE — Walt: \"I'm mischievous, and even I know this counts — the beloved door's finale is live, and the chant is holding.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170110,
+          "surface": "open",
+          "kind": "walk",
+          "walk": 0,
+          "door": "feared",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Xavier Dubois",
+          "temperament": "dry",
+          "line": "◈ THE OPENING — Xavier: \"Dry as ever, I'll keep the plain part plain — the feared door's opening is a threat read aloud; I heard it.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170110,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "feared",
+          "beat": 0,
+          "choiceId": "kill",
+          "sitter": "Xavier Dubois",
+          "temperament": "dry",
+          "line": "◈ THE CHOICE — Xavier: \"I'm dry about grandeur; the facts still stand — the feared door takes that choice the way it takes everything, watching, with the first of these behind me.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170110,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "feared",
+          "beat": 1,
+          "choiceId": "lean",
+          "sitter": "Xavier Dubois",
+          "temperament": "dry",
+          "line": "◈ THE CHOICE — Xavier: \"I'm dry about grandeur; the facts still stand — the feared door takes that choice the way it takes everything, watching, with the middle of these under my feet.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170110,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "feared",
+          "beat": 2,
+          "choiceId": "spend",
+          "sitter": "Xavier Dubois",
+          "temperament": "dry",
+          "line": "◈ THE CHOICE — Xavier: \"I'm dry about grandeur; the facts still stand — the feared door takes that choice the way it takes everything, watching, and that was the last of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170110,
+          "surface": "final",
+          "kind": "final",
+          "walk": 0,
+          "door": "feared",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Xavier Dubois",
+          "temperament": "dry",
+          "line": "◈ THE FINALE — Xavier: \"Dry as ever, I'll keep the plain part plain — the feared door's finale is live, and nobody here is comfortable.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170111,
+          "surface": "open",
+          "kind": "walk",
+          "walk": 0,
+          "door": "beloved",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Jamie Serrano",
+          "temperament": "gentle",
+          "line": "◈ THE OPENING — Jamie: \"I'm gentle, and I can be firm without cruelty — the beloved door's opening is a chant with my village in it; I heard it.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170111,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "beloved",
+          "beat": 0,
+          "choiceId": "hunter",
+          "sitter": "Jamie Serrano",
+          "temperament": "gentle",
+          "line": "◈ THE CHOICE — Jamie: \"Gentle as I am, I won't perform hardness — the beloved door carries that choice back to every watching face, with the first of these behind me.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170111,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "beloved",
+          "beat": 1,
+          "choiceId": "song",
+          "sitter": "Jamie Serrano",
+          "temperament": "gentle",
+          "line": "◈ THE CHOICE — Jamie: \"Gentle as I am, I won't perform hardness — the beloved door carries that choice back to every watching face, with the middle of these under my feet.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170111,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "beloved",
+          "beat": 2,
+          "choiceId": "quiet",
+          "sitter": "Jamie Serrano",
+          "temperament": "gentle",
+          "line": "◈ THE CHOICE — Jamie: \"I'm gentle, and I can be firm without cruelty — the beloved door carries that choice back to every watching face, and that was the last of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170111,
+          "surface": "final",
+          "kind": "final",
+          "walk": 0,
+          "door": "beloved",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Jamie Serrano",
+          "temperament": "gentle",
+          "line": "◈ THE FINALE — Jamie: \"I'm gentle, and I can be firm without cruelty — the beloved door's finale is live, and the chant is holding.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170112,
+          "surface": "open",
+          "kind": "walk",
+          "walk": 0,
+          "door": "feared",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Oscar Hicks",
+          "temperament": "restless",
+          "line": "◈ THE OPENING — Oscar: \"Restless as I am, I want the next thing named — the feared door's opening is a threat read aloud; I heard it.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170112,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "feared",
+          "beat": 0,
+          "choiceId": "kill",
+          "sitter": "Oscar Hicks",
+          "temperament": "restless",
+          "line": "◈ THE CHOICE — Oscar: \"Restless as I am, I want the next thing named — the feared door takes that choice the way it takes everything, watching, and that was the first of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170112,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "feared",
+          "beat": 1,
+          "choiceId": "lean",
+          "sitter": "Oscar Hicks",
+          "temperament": "restless",
+          "line": "◈ THE CHOICE — Oscar: \"I'm restless; waiting in light itches — the feared door takes that choice the way it takes everything, watching, and that was the middle of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170112,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "feared",
+          "beat": 2,
+          "choiceId": "spend",
+          "sitter": "Oscar Hicks",
+          "temperament": "restless",
+          "line": "◈ THE CHOICE — Oscar: \"I'm restless; waiting in light itches — the feared door takes that choice the way it takes everything, watching, with the last of these behind me.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170112,
+          "surface": "final",
+          "kind": "final",
+          "walk": 0,
+          "door": "feared",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Oscar Hicks",
+          "temperament": "restless",
+          "line": "◈ THE FINALE — Oscar: \"I'm restless; waiting in light itches — the feared door's finale is live, and nobody here is comfortable.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170113,
+          "surface": "open",
+          "kind": "walk",
+          "walk": 0,
+          "door": "feared",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Quinn Murphy",
+          "temperament": "warm",
+          "line": "◈ THE OPENING — Quinn: \"Warm as I am, I think of who sent me here — the feared door's opening is a threat read aloud; I heard it.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170113,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "feared",
+          "beat": 0,
+          "choiceId": "kill",
+          "sitter": "Quinn Murphy",
+          "temperament": "warm",
+          "line": "◈ THE CHOICE — Quinn: \"Warm as I am, I think of who sent me here — the feared door takes that choice the way it takes everything, watching, with the first of these behind me.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170113,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "feared",
+          "beat": 1,
+          "choiceId": "lean",
+          "sitter": "Quinn Murphy",
+          "temperament": "warm",
+          "line": "◈ THE CHOICE — Quinn: \"Warm as I am, I think of who sent me here — the feared door takes that choice the way it takes everything, watching, and that was the middle of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170113,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "feared",
+          "beat": 2,
+          "choiceId": "spend",
+          "sitter": "Quinn Murphy",
+          "temperament": "warm",
+          "line": "◈ THE CHOICE — Quinn: \"Warm as I am, I think of who sent me here — the feared door takes that choice the way it takes everything, watching, and that was the last of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170113,
+          "surface": "final",
+          "kind": "final",
+          "walk": 0,
+          "door": "feared",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Quinn Murphy",
+          "temperament": "warm",
+          "line": "◈ THE FINALE — Quinn: \"I'm warm; people are the point, even here — the feared door's finale is live, and nobody here is comfortable.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170114,
+          "surface": "open",
+          "kind": "walk",
+          "walk": 0,
+          "door": "beloved",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Liam Wieczorek",
+          "temperament": "earnest",
+          "line": "◈ THE OPENING — Liam: \"I'm earnest; plain words, meant fully — the beloved door's opening is a chant with my village in it; I heard it.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170114,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "beloved",
+          "beat": 0,
+          "choiceId": "hunter",
+          "sitter": "Liam Wieczorek",
+          "temperament": "earnest",
+          "line": "◈ THE CHOICE — Liam: \"Earnest as I am, I won't hide behind a joke — the beloved door carries that choice back to every watching face, with the first of these behind me.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170114,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "beloved",
+          "beat": 1,
+          "choiceId": "song",
+          "sitter": "Liam Wieczorek",
+          "temperament": "earnest",
+          "line": "◈ THE CHOICE — Liam: \"Earnest as I am, I won't hide behind a joke — the beloved door carries that choice back to every watching face, with the middle of these under my feet.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170114,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "beloved",
+          "beat": 2,
+          "choiceId": "quiet",
+          "sitter": "Liam Wieczorek",
+          "temperament": "earnest",
+          "line": "◈ THE CHOICE — Liam: \"Earnest as I am, I won't hide behind a joke — the beloved door carries that choice back to every watching face, and that was the last of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170114,
+          "surface": "final",
+          "kind": "final",
+          "walk": 0,
+          "door": "beloved",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Liam Wieczorek",
+          "temperament": "earnest",
+          "line": "◈ THE FINALE — Liam: \"Earnest as I am, I won't hide behind a joke — the beloved door's finale is live, and the chant is holding.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170115,
+          "surface": "open",
+          "kind": "walk",
+          "walk": 0,
+          "door": "witness",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Shanice Cabrera",
+          "temperament": "cautious",
+          "line": "◈ THE OPENING — Shanice: \"Cautious, yes — I look twice and then I move — the witness door's opening puts the list on the table; I heard it.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170115,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "witness",
+          "beat": 0,
+          "choiceId": "cold",
+          "sitter": "Shanice Cabrera",
+          "temperament": "cautious",
+          "line": "◈ THE CHOICE — Shanice: \"Cautious, yes — I look twice and then I move — the witness door writes that choice into the list, ink still wet, with the first of these behind me.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170115,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "witness",
+          "beat": 1,
+          "choiceId": "let",
+          "sitter": "Shanice Cabrera",
+          "temperament": "cautious",
+          "line": "◈ THE CHOICE — Shanice: \"I'm cautious, and I move anyway — the witness door writes that choice into the list, ink still wet, with the middle of these under my feet.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170115,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "witness",
+          "beat": 2,
+          "choiceId": "public",
+          "sitter": "Shanice Cabrera",
+          "temperament": "cautious",
+          "line": "◈ THE CHOICE — Shanice: \"I'm cautious, and I move anyway — the witness door writes that choice into the list, ink still wet, with the last of these behind me.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170115,
+          "surface": "final",
+          "kind": "final",
+          "walk": 0,
+          "door": "witness",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Shanice Cabrera",
+          "temperament": "cautious",
+          "line": "◈ THE FINALE — Shanice: \"I'm cautious, and I move anyway — the witness door's finale is live, and the list is still open.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170116,
+          "surface": "open",
+          "kind": "walk",
+          "walk": 0,
+          "door": "beloved",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Ella Fuentes",
+          "temperament": "anxious",
+          "line": "◈ THE OPENING — Ella: \"I'm anxious, heart loud, feet planted — the beloved door's opening is a chant with my village in it; I heard it.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170116,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "beloved",
+          "beat": 0,
+          "choiceId": "hunter",
+          "sitter": "Ella Fuentes",
+          "temperament": "anxious",
+          "line": "◈ THE CHOICE — Ella: \"Anxious as I am, I name it and keep standing — the beloved door carries that choice back to every watching face, with the first of these behind me.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170116,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "beloved",
+          "beat": 1,
+          "choiceId": "song",
+          "sitter": "Ella Fuentes",
+          "temperament": "anxious",
+          "line": "◈ THE CHOICE — Ella: \"I'm anxious, heart loud, feet planted — the beloved door carries that choice back to every watching face, and that was the middle of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170116,
+          "surface": "choice",
+          "kind": "choice",
+          "walk": 0,
+          "door": "beloved",
+          "beat": 2,
+          "choiceId": "quiet",
+          "sitter": "Ella Fuentes",
+          "temperament": "anxious",
+          "line": "◈ THE CHOICE — Ella: \"Anxious as I am, I name it and keep standing — the beloved door carries that choice back to every watching face, and that was the last of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 170116,
+          "surface": "final",
+          "kind": "final",
+          "walk": 0,
+          "door": "beloved",
+          "beat": null,
+          "choiceId": null,
+          "sitter": "Ella Fuentes",
+          "temperament": "anxious",
+          "line": "◈ THE FINALE — Ella: \"Anxious as I am, I name it and keep standing — the beloved door's finale is live, and the chant is holding.\"",
+          "audit": "claimed"
+        }
+      ]
+    },
+    "go": true
+  },
+  "controlRows": [
+    {
+      "seed": 170101,
+      "leg": "control",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": true,
+      "nationalDays": 14,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "feared",
+      "initialDoor": "feared",
+      "downgradeDoors": [],
+      "temperament": "prickly",
+      "occupation": "Fisherman",
+      "personName": "Aki Tanaka",
+      "personRank": 1,
+      "beatLines": [
+        "◈ THE BEAT — Aki: \"I'm prickly and it keeps me honest in this light — the feared door asks what my fear is for, and this is the first of these.\"",
+        "◈ THE BEAT — Aki: \"Prickly, yes; I won't sand myself down for them — the feared door asks what my fear is for, and we're in the middle of it now.\"",
+        "◈ THE BEAT — Aki: \"I'm prickly and it keeps me honest in this light — the feared door asks what my fear is for, and the last of these gets no rehearsal.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Aki: \"I'm prickly, I know it, and I won't perform friendliness for the ring — I walk the feared door because a shield nobody believes in protects no one.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Aidos Orynbayev: \"Earnest as I am, my silence meant respect — Aki walks the feared door, and I felt safer and ashamed of feeling safer.\""
+      ],
+      "finalLines": [],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "feared",
+          "weakened": 0,
+          "sitterId": "aki_tanaka",
+          "sitterName": "Aki Tanaka",
+          "scholarId": "aki_tanaka",
+          "sitterTemperament": "prickly"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "feared",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "feared",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 90,
+          "door": "feared",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "feared",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "kill",
+          "sitterId": "aki_tanaka",
+          "sitterName": "Aki Tanaka",
+          "scholarId": "aki_tanaka",
+          "sitterTemperament": "prickly",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 90,
+          "door": "feared",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "lean",
+          "sitterId": "aki_tanaka",
+          "sitterName": "Aki Tanaka",
+          "scholarId": "aki_tanaka",
+          "sitterTemperament": "prickly",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 90,
+          "door": "feared",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "spend",
+          "sitterId": "aki_tanaka",
+          "sitterName": "Aki Tanaka",
+          "scholarId": "aki_tanaka",
+          "sitterTemperament": "prickly",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 90,
+          "door": "feared",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "aki_tanaka",
+          "sitterName": "Aki Tanaka",
+          "scholarId": "aki_tanaka",
+          "sitterTemperament": "prickly"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 70,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170102,
+      "leg": "control",
+      "gameDays": 98,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 6,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 98,
+      "path": "feared",
+      "initialDoor": "feared",
+      "downgradeDoors": [],
+      "temperament": "warm",
+      "occupation": "crossing guard",
+      "personName": "Felipe Gallo",
+      "personRank": 5,
+      "beatLines": [
+        "◈ THE BEAT — Felipe: \"I'm warm; I carry the village in with me — the feared door asks what my fear is for, and the first of these is mine to carry.\"",
+        "◈ THE BEAT — Felipe: \"Warm as I am, I keep thinking of faces back home — the feared door asks what my fear is for, and the middle is where it gets honest.\"",
+        "◈ THE BEAT — Felipe: \"I'm warm; I carry the village in with me — the feared door asks what my fear is for, and the last of these gets no rehearsal.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Felipe: \"I'm warm by nature; names and faces are how I keep count — I walk the feared door because a shield nobody believes in protects no one.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Wei Chen: \"Gentle as I am, I hope the ring is gentle back — Felipe walks the feared door, and I felt safer and ashamed of feeling safer.\""
+      ],
+      "finalLines": [],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 98,
+          "door": "feared",
+          "weakened": 0,
+          "sitterId": "gen_13t9gd3",
+          "sitterName": "Felipe Gallo",
+          "scholarId": "gen_13t9gd3",
+          "sitterTemperament": "warm"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 98,
+          "door": "feared",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 98,
+          "door": "feared",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 98,
+          "door": "feared",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 98,
+          "door": "feared",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "kill",
+          "sitterId": "gen_13t9gd3",
+          "sitterName": "Felipe Gallo",
+          "scholarId": "gen_13t9gd3",
+          "sitterTemperament": "warm",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 98,
+          "door": "feared",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "lean",
+          "sitterId": "gen_13t9gd3",
+          "sitterName": "Felipe Gallo",
+          "scholarId": "gen_13t9gd3",
+          "sitterTemperament": "warm",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 98,
+          "door": "feared",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "spend",
+          "sitterId": "gen_13t9gd3",
+          "sitterName": "Felipe Gallo",
+          "scholarId": "gen_13t9gd3",
+          "sitterTemperament": "warm",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 98,
+          "door": "feared",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "gen_13t9gd3",
+          "sitterName": "Felipe Gallo",
+          "scholarId": "gen_13t9gd3",
+          "sitterTemperament": "warm"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 50,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170103,
+      "leg": "control",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": false,
+      "nationalDays": 0,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "witness",
+      "initialDoor": "witness",
+      "downgradeDoors": [],
+      "temperament": "anxious",
+      "occupation": "exterminator",
+      "personName": "Carlos Wagner",
+      "personRank": 1,
+      "beatLines": [
+        "◈ THE BEAT — Carlos: \"Anxious as I am, my heart is loud and I stay — the witness door asks whether the list can stay honest, and the first of these is mine to carry.\"",
+        "◈ THE BEAT — Carlos: \"I'm anxious and still standing in the light — the witness door asks whether the list can stay honest, and the middle is where it gets honest.\"",
+        "◈ THE BEAT — Carlos: \"Anxious as I am, my heart is loud and I stay — the witness door asks whether the list can stay honest, and this is the last of these.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Carlos: \"I'm anxious, I checked the perimeter twice, and I'm still here — I walk the witness door because somebody kept the list, and the list deserves a hearing.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Elijah Scott: \"I'm warm; I wanted to reach out and didn't dare — Carlos walks the witness door, and the list finally had somewhere to go.\""
+      ],
+      "finalLines": [],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "witness",
+          "weakened": 0,
+          "sitterId": "gen_8apg84j",
+          "sitterName": "Carlos Wagner",
+          "scholarId": "gen_8apg84j",
+          "sitterTemperament": "anxious"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "witness",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "witness",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 90,
+          "door": "witness",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "witness",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "cold",
+          "sitterId": "gen_8apg84j",
+          "sitterName": "Carlos Wagner",
+          "scholarId": "gen_8apg84j",
+          "sitterTemperament": "anxious",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 90,
+          "door": "witness",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "let",
+          "sitterId": "gen_8apg84j",
+          "sitterName": "Carlos Wagner",
+          "scholarId": "gen_8apg84j",
+          "sitterTemperament": "anxious",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 90,
+          "door": "witness",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "public",
+          "sitterId": "gen_8apg84j",
+          "sitterName": "Carlos Wagner",
+          "scholarId": "gen_8apg84j",
+          "sitterTemperament": "anxious",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 90,
+          "door": "witness",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "gen_8apg84j",
+          "sitterName": "Carlos Wagner",
+          "scholarId": "gen_8apg84j",
+          "sitterTemperament": "anxious"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 54,
+      "vpDeaths": 4,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170104,
+      "leg": "control",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 21,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": true,
+      "satEver": true,
+      "seatKind": "full",
+      "sitDay": 90,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "warm",
+      "occupation": "florist",
+      "personName": "Ines Duarte",
+      "personRank": 0,
+      "beatLines": [
+        "◈ THE BEAT — Ines: \"Warm as I am, I keep thinking of faces back home — the beloved door asks whether love can hold a room this size, and the first of these is mine to carry.\"",
+        "◈ THE BEAT — Ines: \"I'm warm; I carry the village in with me — the beloved door asks whether love can hold a room this size, and the middle is where it gets honest.\"",
+        "◈ THE BEAT — Ines: \"Warm as I am, I keep thinking of faces back home — the beloved door asks whether love can hold a room this size, and this is the last of these.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Ines: \"I'm warm by nature; names and faces are how I keep count — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Botros Botros: \"I'm warm; I wanted to reach out and didn't dare — Ines walks the beloved door, and every face around me was suddenly evidence.\""
+      ],
+      "finalLines": [],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "beloved",
+          "weakened": 0,
+          "sitterId": "ines_duarte",
+          "sitterName": "Ines Duarte",
+          "scholarId": "ines_duarte",
+          "sitterTemperament": "warm"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "beloved",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "beloved",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 90,
+          "door": "beloved",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "beloved",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "hunter",
+          "sitterId": "ines_duarte",
+          "sitterName": "Ines Duarte",
+          "scholarId": "ines_duarte",
+          "sitterTemperament": "warm",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 90,
+          "door": "beloved",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "song",
+          "sitterId": "ines_duarte",
+          "sitterName": "Ines Duarte",
+          "scholarId": "ines_duarte",
+          "sitterTemperament": "warm",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 90,
+          "door": "beloved",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "quiet",
+          "sitterId": "ines_duarte",
+          "sitterName": "Ines Duarte",
+          "scholarId": "ines_duarte",
+          "sitterTemperament": "warm",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 90,
+          "door": "beloved",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "ines_duarte",
+          "sitterName": "Ines Duarte",
+          "scholarId": "ines_duarte",
+          "sitterTemperament": "warm"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 57,
+      "vpDeaths": 7,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170105,
+      "leg": "control",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 15,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "steady",
+      "occupation": "arborist",
+      "personName": "Tashi Sherpa",
+      "personRank": 1,
+      "beatLines": [
+        "◈ THE BEAT — Tashi: \"Steady is what I am, even with the ring watching — the beloved door asks whether love can hold a room this size, and this is the first of these.\"",
+        "◈ THE BEAT — Tashi: \"I'm steady; my breathing stays where I put it — the beloved door asks whether love can hold a room this size, and the middle is where it gets honest.\"",
+        "◈ THE BEAT — Tashi: \"Steady is what I am, even with the ring watching — the beloved door asks whether love can hold a room this size, and this is the last of these.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Tashi: \"I'm steady, not flashy, and I mean to stay that way — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Felicia Barnes: \"Stoic as I am, I nodded once and meant it — Tashi walks the beloved door, and every face around me was suddenly evidence.\""
+      ],
+      "finalLines": [],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "beloved",
+          "weakened": 0,
+          "sitterId": "tashi_sherpa",
+          "sitterName": "Tashi Sherpa",
+          "scholarId": "tashi_sherpa",
+          "sitterTemperament": "steady"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "beloved",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "beloved",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 90,
+          "door": "beloved",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "beloved",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "hunter",
+          "sitterId": "tashi_sherpa",
+          "sitterName": "Tashi Sherpa",
+          "scholarId": "tashi_sherpa",
+          "sitterTemperament": "steady",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 90,
+          "door": "beloved",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "song",
+          "sitterId": "tashi_sherpa",
+          "sitterName": "Tashi Sherpa",
+          "scholarId": "tashi_sherpa",
+          "sitterTemperament": "steady",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 90,
+          "door": "beloved",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "quiet",
+          "sitterId": "tashi_sherpa",
+          "sitterName": "Tashi Sherpa",
+          "scholarId": "tashi_sherpa",
+          "sitterTemperament": "steady",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 90,
+          "door": "beloved",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "tashi_sherpa",
+          "sitterName": "Tashi Sherpa",
+          "scholarId": "tashi_sherpa",
+          "sitterTemperament": "steady"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 111,
+      "vpDeaths": 10,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170106,
+      "leg": "control",
+      "gameDays": 92,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 24,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 92,
+      "path": "feared",
+      "initialDoor": "feared",
+      "downgradeDoors": [],
+      "temperament": "bold",
+      "occupation": "tattoo artist",
+      "personName": "Jovan Milic",
+      "personRank": 0,
+      "beatLines": [
+        "◈ THE BEAT — Jovan: \"Bold, still; I don't shrink for an audience — the feared door asks what my fear is for, and the first of these is mine to carry.\"",
+        "◈ THE BEAT — Jovan: \"Call me bold; I meet the light head-on — the feared door asks what my fear is for, and we're in the middle of it now.\"",
+        "◈ THE BEAT — Jovan: \"Bold, still; I don't shrink for an audience — the feared door asks what my fear is for, and the last of these gets no rehearsal.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Jovan: \"Call it bold if you like; I don't do halfway — I walk the feared door because a shield nobody believes in protects no one.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Chester Patil: \"I'm warm; I wanted to reach out and didn't dare — Jovan walks the feared door, and I felt safer and ashamed of feeling safer.\""
+      ],
+      "finalLines": [],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 92,
+          "door": "feared",
+          "weakened": 0,
+          "sitterId": "jovan_milic",
+          "sitterName": "Jovan Milic",
+          "scholarId": "jovan_milic",
+          "sitterTemperament": "bold"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 92,
+          "door": "feared",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 92,
+          "door": "feared",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 92,
+          "door": "feared",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 92,
+          "door": "feared",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "kill",
+          "sitterId": "jovan_milic",
+          "sitterName": "Jovan Milic",
+          "scholarId": "jovan_milic",
+          "sitterTemperament": "bold",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 92,
+          "door": "feared",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "lean",
+          "sitterId": "jovan_milic",
+          "sitterName": "Jovan Milic",
+          "scholarId": "jovan_milic",
+          "sitterTemperament": "bold",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 92,
+          "door": "feared",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "spend",
+          "sitterId": "jovan_milic",
+          "sitterName": "Jovan Milic",
+          "scholarId": "jovan_milic",
+          "sitterTemperament": "bold",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 92,
+          "door": "feared",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "jovan_milic",
+          "sitterName": "Jovan Milic",
+          "scholarId": "jovan_milic",
+          "sitterTemperament": "bold"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 119,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170107,
+      "leg": "control",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 33,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "feared",
+      "initialDoor": "feared",
+      "downgradeDoors": [],
+      "temperament": "prickly",
+      "occupation": "HVAC tech",
+      "personName": "Rowan Kuznetsov",
+      "personRank": 1,
+      "beatLines": [
+        "◈ THE BEAT — Rowan: \"Prickly, yes; I won't sand myself down for them — the feared door asks what my fear is for, and this is the first of these.\"",
+        "◈ THE BEAT — Rowan: \"I'm prickly and it keeps me honest in this light — the feared door asks what my fear is for, and we're in the middle of it now.\"",
+        "◈ THE BEAT — Rowan: \"Prickly, yes; I won't sand myself down for them — the feared door asks what my fear is for, and the last of these gets no rehearsal.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Rowan: \"I'm prickly, I know it, and I won't perform friendliness for the ring — I walk the feared door because a shield nobody believes in protects no one.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Hattie Ferrari: \"Stoic as I am, I nodded once and meant it — Rowan walks the feared door, and I felt safer and ashamed of feeling safer.\""
+      ],
+      "finalLines": [],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "feared",
+          "weakened": 0,
+          "sitterId": "gen_vftqiio",
+          "sitterName": "Rowan Kuznetsov",
+          "scholarId": "gen_vftqiio",
+          "sitterTemperament": "prickly"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "feared",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "feared",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 90,
+          "door": "feared",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "feared",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "kill",
+          "sitterId": "gen_vftqiio",
+          "sitterName": "Rowan Kuznetsov",
+          "scholarId": "gen_vftqiio",
+          "sitterTemperament": "prickly",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 90,
+          "door": "feared",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "lean",
+          "sitterId": "gen_vftqiio",
+          "sitterName": "Rowan Kuznetsov",
+          "scholarId": "gen_vftqiio",
+          "sitterTemperament": "prickly",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 90,
+          "door": "feared",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "spend",
+          "sitterId": "gen_vftqiio",
+          "sitterName": "Rowan Kuznetsov",
+          "scholarId": "gen_vftqiio",
+          "sitterTemperament": "prickly",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 90,
+          "door": "feared",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "gen_vftqiio",
+          "sitterName": "Rowan Kuznetsov",
+          "scholarId": "gen_vftqiio",
+          "sitterTemperament": "prickly"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 151,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170108,
+      "leg": "control",
+      "gameDays": 92,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": false,
+      "nationalDays": 0,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 92,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "fidgety",
+      "occupation": "physical therapy aide",
+      "personName": "Claire Cisse",
+      "personRank": 2,
+      "beatLines": [
+        "◈ THE BEAT — Claire: \"I'm fidgety; the stillness itches — the beloved door asks whether love can hold a room this size, and this is the first of these.\"",
+        "◈ THE BEAT — Claire: \"Fidgety as I am, my hands look for work — the beloved door asks whether love can hold a room this size, and we're in the middle of it now.\"",
+        "◈ THE BEAT — Claire: \"I'm fidgety; the stillness itches — the beloved door asks whether love can hold a room this size, and this is the last of these.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Claire: \"I'm fidgety — my hands want a job, not a pedestal — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Lucas Brown: \"I'm steady, and still my hands shook — Claire walks the beloved door, and every face around me was suddenly evidence.\""
+      ],
+      "finalLines": [],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 92,
+          "door": "beloved",
+          "weakened": 0,
+          "sitterId": "gen_iex8dsh",
+          "sitterName": "Claire Cisse",
+          "scholarId": "gen_iex8dsh",
+          "sitterTemperament": "fidgety"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 92,
+          "door": "beloved",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 92,
+          "door": "beloved",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 92,
+          "door": "beloved",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 92,
+          "door": "beloved",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "hunter",
+          "sitterId": "gen_iex8dsh",
+          "sitterName": "Claire Cisse",
+          "scholarId": "gen_iex8dsh",
+          "sitterTemperament": "fidgety",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 92,
+          "door": "beloved",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "song",
+          "sitterId": "gen_iex8dsh",
+          "sitterName": "Claire Cisse",
+          "scholarId": "gen_iex8dsh",
+          "sitterTemperament": "fidgety",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 92,
+          "door": "beloved",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "cut",
+          "sitterId": "gen_iex8dsh",
+          "sitterName": "Claire Cisse",
+          "scholarId": "gen_iex8dsh",
+          "sitterTemperament": "fidgety",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 92,
+          "door": "beloved",
+          "weakened": 0,
+          "branch": "dark",
+          "sitterId": "gen_iex8dsh",
+          "sitterName": "Claire Cisse",
+          "scholarId": "gen_iex8dsh",
+          "sitterTemperament": "fidgety"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 55,
+      "vpDeaths": 1,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170109,
+      "leg": "control",
+      "gameDays": 91,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": false,
+      "nationalDays": 0,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 91,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "mischievous",
+      "occupation": "tailor",
+      "personName": "Walt Corpuz",
+      "personRank": 0,
+      "beatLines": [
+        "◈ THE BEAT — Walt: \"Mischievous as I am, I keep the glint leashed — the beloved door asks whether love can hold a room this size, and the first of these is mine to carry.\"",
+        "◈ THE BEAT — Walt: \"I'm mischievous, and even mischief can behave — the beloved door asks whether love can hold a room this size, and we're in the middle of it now.\"",
+        "◈ THE BEAT — Walt: \"Mischievous as I am, I keep the glint leashed — the beloved door asks whether love can hold a room this size, and the last of these gets no rehearsal.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Walt: \"I'm mischievous, glint and all; usually harmless, not tonight — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Vasyl Shevchenko: \"Withdrawn, mostly; I came close enough to hear — Walt walks the beloved door, and every face around me was suddenly evidence.\""
+      ],
+      "finalLines": [],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 91,
+          "door": "beloved",
+          "weakened": 0,
+          "sitterId": "gen_brqmc24",
+          "sitterName": "Walt Corpuz",
+          "scholarId": "gen_brqmc24",
+          "sitterTemperament": "mischievous"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 91,
+          "door": "beloved",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 91,
+          "door": "beloved",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 91,
+          "door": "beloved",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 91,
+          "door": "beloved",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "hunter",
+          "sitterId": "gen_brqmc24",
+          "sitterName": "Walt Corpuz",
+          "scholarId": "gen_brqmc24",
+          "sitterTemperament": "mischievous",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 91,
+          "door": "beloved",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "song",
+          "sitterId": "gen_brqmc24",
+          "sitterName": "Walt Corpuz",
+          "scholarId": "gen_brqmc24",
+          "sitterTemperament": "mischievous",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 91,
+          "door": "beloved",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "quiet",
+          "sitterId": "gen_brqmc24",
+          "sitterName": "Walt Corpuz",
+          "scholarId": "gen_brqmc24",
+          "sitterTemperament": "mischievous",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 91,
+          "door": "beloved",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "gen_brqmc24",
+          "sitterName": "Walt Corpuz",
+          "scholarId": "gen_brqmc24",
+          "sitterTemperament": "mischievous"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 86,
+      "vpDeaths": 1,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170110,
+      "leg": "control",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 23,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "feared",
+      "initialDoor": "feared",
+      "downgradeDoors": [],
+      "temperament": "dry",
+      "occupation": "lawyer",
+      "personName": "Xavier Dubois",
+      "personRank": 2,
+      "beatLines": [
+        "◈ THE BEAT — Xavier: \"I'm dry about ceremony; the words still count — the feared door asks what my fear is for, and this is the first of these.\"",
+        "◈ THE BEAT — Xavier: \"Dry as ever; somebody has to keep this plain — the feared door asks what my fear is for, and we're in the middle of it now.\"",
+        "◈ THE BEAT — Xavier: \"I'm dry about ceremony; the words still count — the feared door asks what my fear is for, and the last of these gets no rehearsal.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Xavier: \"I'm dry about most things; somebody should say the plain part aloud — I walk the feared door because a shield nobody believes in protects no one.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Grace Obi: \"I'm warm; I wanted to reach out and didn't dare — Xavier walks the feared door, and I felt safer and ashamed of feeling safer.\""
+      ],
+      "finalLines": [],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "feared",
+          "weakened": 0,
+          "sitterId": "xavier_dubois",
+          "sitterName": "Xavier Dubois",
+          "scholarId": "xavier_dubois",
+          "sitterTemperament": "dry"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "feared",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "feared",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 90,
+          "door": "feared",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "feared",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "kill",
+          "sitterId": "xavier_dubois",
+          "sitterName": "Xavier Dubois",
+          "scholarId": "xavier_dubois",
+          "sitterTemperament": "dry",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 90,
+          "door": "feared",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "lean",
+          "sitterId": "xavier_dubois",
+          "sitterName": "Xavier Dubois",
+          "scholarId": "xavier_dubois",
+          "sitterTemperament": "dry",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 90,
+          "door": "feared",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "spend",
+          "sitterId": "xavier_dubois",
+          "sitterName": "Xavier Dubois",
+          "scholarId": "xavier_dubois",
+          "sitterTemperament": "dry",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 90,
+          "door": "feared",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "xavier_dubois",
+          "sitterName": "Xavier Dubois",
+          "scholarId": "xavier_dubois",
+          "sitterTemperament": "dry"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 47,
+      "vpDeaths": 2,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170111,
+      "leg": "control",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": false,
+      "nationalDays": 0,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "gentle",
+      "occupation": "electrician",
+      "personName": "Jamie Serrano",
+      "personRank": 0,
+      "beatLines": [
+        "◈ THE BEAT — Jamie: \"I'm gentle, and gentleness is not surrender — the beloved door asks whether love can hold a room this size, and the first of these is mine to carry.\"",
+        "◈ THE BEAT — Jamie: \"Gentle as I am, I won't harden for the ring — the beloved door asks whether love can hold a room this size, and the middle is where it gets honest.\"",
+        "◈ THE BEAT — Jamie: \"I'm gentle, and gentleness is not surrender — the beloved door asks whether love can hold a room this size, and the last of these gets no rehearsal.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Jamie: \"I'm gentle with people, even here, especially here — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Alessandra Del Río: \"I'm steady, and still my hands shook — Jamie walks the beloved door, and every face around me was suddenly evidence.\""
+      ],
+      "finalLines": [],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "beloved",
+          "weakened": 0,
+          "sitterId": "gen_e4vcmvb",
+          "sitterName": "Jamie Serrano",
+          "scholarId": "gen_e4vcmvb",
+          "sitterTemperament": "gentle"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "beloved",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "beloved",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 90,
+          "door": "beloved",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "beloved",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "hunter",
+          "sitterId": "gen_e4vcmvb",
+          "sitterName": "Jamie Serrano",
+          "scholarId": "gen_e4vcmvb",
+          "sitterTemperament": "gentle",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 90,
+          "door": "beloved",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "song",
+          "sitterId": "gen_e4vcmvb",
+          "sitterName": "Jamie Serrano",
+          "scholarId": "gen_e4vcmvb",
+          "sitterTemperament": "gentle",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 90,
+          "door": "beloved",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "quiet",
+          "sitterId": "gen_e4vcmvb",
+          "sitterName": "Jamie Serrano",
+          "scholarId": "gen_e4vcmvb",
+          "sitterTemperament": "gentle",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 90,
+          "door": "beloved",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "gen_e4vcmvb",
+          "sitterName": "Jamie Serrano",
+          "scholarId": "gen_e4vcmvb",
+          "sitterTemperament": "gentle"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 62,
+      "vpDeaths": 4,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170112,
+      "leg": "control",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 26,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "feared",
+      "initialDoor": "feared",
+      "downgradeDoors": [],
+      "temperament": "restless",
+      "occupation": "fishing guide",
+      "personName": "Oscar Hicks",
+      "personRank": 2,
+      "beatLines": [
+        "◈ THE BEAT — Oscar: \"I'm restless; stillness was never my gift — the feared door asks what my fear is for, and this is the first of these.\"",
+        "◈ THE BEAT — Oscar: \"Restless as I am, standing here costs me something — the feared door asks what my fear is for, and we're in the middle of it now.\"",
+        "◈ THE BEAT — Oscar: \"I'm restless; stillness was never my gift — the feared door asks what my fear is for, and this is the last of these.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Oscar: \"I'm restless; sitting still in this light was never going to hold me — I walk the feared door because a shield nobody believes in protects no one.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Vasyl Shevchenko: \"Withdrawn, mostly; I came close enough to hear — Oscar walks the feared door, and I felt safer and ashamed of feeling safer.\""
+      ],
+      "finalLines": [],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "feared",
+          "weakened": 0,
+          "sitterId": "gen_r1danfg",
+          "sitterName": "Oscar Hicks",
+          "scholarId": "gen_r1danfg",
+          "sitterTemperament": "restless"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "feared",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "feared",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 90,
+          "door": "feared",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "feared",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "kill",
+          "sitterId": "gen_r1danfg",
+          "sitterName": "Oscar Hicks",
+          "scholarId": "gen_r1danfg",
+          "sitterTemperament": "restless",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 90,
+          "door": "feared",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "lean",
+          "sitterId": "gen_r1danfg",
+          "sitterName": "Oscar Hicks",
+          "scholarId": "gen_r1danfg",
+          "sitterTemperament": "restless",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 90,
+          "door": "feared",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "spend",
+          "sitterId": "gen_r1danfg",
+          "sitterName": "Oscar Hicks",
+          "scholarId": "gen_r1danfg",
+          "sitterTemperament": "restless",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 90,
+          "door": "feared",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "gen_r1danfg",
+          "sitterName": "Oscar Hicks",
+          "scholarId": "gen_r1danfg",
+          "sitterTemperament": "restless"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 86,
+      "vpDeaths": 2,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170113,
+      "leg": "control",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": false,
+      "nationalDays": 0,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "feared",
+      "initialDoor": "feared",
+      "downgradeDoors": [],
+      "temperament": "warm",
+      "occupation": "bartender",
+      "personName": "Quinn Murphy",
+      "personRank": 5,
+      "beatLines": [
+        "◈ THE BEAT — Quinn: \"Warm as I am, I keep thinking of faces back home — the feared door asks what my fear is for, and the first of these is mine to carry.\"",
+        "◈ THE BEAT — Quinn: \"I'm warm; I carry the village in with me — the feared door asks what my fear is for, and the middle is where it gets honest.\"",
+        "◈ THE BEAT — Quinn: \"Warm as I am, I keep thinking of faces back home — the feared door asks what my fear is for, and the last of these gets no rehearsal.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Quinn: \"I'm warm by nature; names and faces are how I keep count — I walk the feared door because a shield nobody believes in protects no one.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Luis Katz: \"Stoic as I am, I nodded once and meant it — Quinn walks the feared door, and I felt safer and ashamed of feeling safer.\""
+      ],
+      "finalLines": [],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "feared",
+          "weakened": 0,
+          "sitterId": "quinn_murphy",
+          "sitterName": "Quinn Murphy",
+          "scholarId": "quinn_murphy",
+          "sitterTemperament": "warm"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "feared",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "feared",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 90,
+          "door": "feared",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "feared",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "kill",
+          "sitterId": "quinn_murphy",
+          "sitterName": "Quinn Murphy",
+          "scholarId": "quinn_murphy",
+          "sitterTemperament": "warm",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 90,
+          "door": "feared",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "lean",
+          "sitterId": "quinn_murphy",
+          "sitterName": "Quinn Murphy",
+          "scholarId": "quinn_murphy",
+          "sitterTemperament": "warm",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 90,
+          "door": "feared",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "spend",
+          "sitterId": "quinn_murphy",
+          "sitterName": "Quinn Murphy",
+          "scholarId": "quinn_murphy",
+          "sitterTemperament": "warm",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 90,
+          "door": "feared",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "quinn_murphy",
+          "sitterName": "Quinn Murphy",
+          "scholarId": "quinn_murphy",
+          "sitterTemperament": "warm"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 33,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170114,
+      "leg": "control",
+      "gameDays": 93,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 30,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 93,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "earnest",
+      "occupation": "Chef",
+      "personName": "Liam Wieczorek",
+      "personRank": 0,
+      "beatLines": [
+        "◈ THE BEAT — Liam: \"I'm earnest, no varnish, not tonight — the beloved door asks whether love can hold a room this size, and the first of these is mine to carry.\"",
+        "◈ THE BEAT — Liam: \"Earnest as I am, I mean it in front of everyone — the beloved door asks whether love can hold a room this size, and we're in the middle of it now.\"",
+        "◈ THE BEAT — Liam: \"I'm earnest, no varnish, not tonight — the beloved door asks whether love can hold a room this size, and this is the last of these.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Liam: \"I'm earnest; I mean every word I'm about to spend — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Ruby Callaghan: \"Call me bold — I held my breath anyway — Liam walks the beloved door, and every face around me was suddenly evidence.\""
+      ],
+      "finalLines": [],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 93,
+          "door": "beloved",
+          "weakened": 0,
+          "sitterId": "gen_sc7u2u3",
+          "sitterName": "Liam Wieczorek",
+          "scholarId": "gen_sc7u2u3",
+          "sitterTemperament": "earnest"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 93,
+          "door": "beloved",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 93,
+          "door": "beloved",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 93,
+          "door": "beloved",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 93,
+          "door": "beloved",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "hunter",
+          "sitterId": "gen_sc7u2u3",
+          "sitterName": "Liam Wieczorek",
+          "scholarId": "gen_sc7u2u3",
+          "sitterTemperament": "earnest",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 93,
+          "door": "beloved",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "song",
+          "sitterId": "gen_sc7u2u3",
+          "sitterName": "Liam Wieczorek",
+          "scholarId": "gen_sc7u2u3",
+          "sitterTemperament": "earnest",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 93,
+          "door": "beloved",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "quiet",
+          "sitterId": "gen_sc7u2u3",
+          "sitterName": "Liam Wieczorek",
+          "scholarId": "gen_sc7u2u3",
+          "sitterTemperament": "earnest",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 93,
+          "door": "beloved",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "gen_sc7u2u3",
+          "sitterName": "Liam Wieczorek",
+          "scholarId": "gen_sc7u2u3",
+          "sitterTemperament": "earnest"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 88,
+      "vpDeaths": 4,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170115,
+      "leg": "control",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": false,
+      "nationalDays": 0,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "witness",
+      "initialDoor": "witness",
+      "downgradeDoors": [],
+      "temperament": "cautious",
+      "occupation": "trail crew lead",
+      "personName": "Shanice Cabrera",
+      "personRank": 0,
+      "beatLines": [
+        "◈ THE BEAT — Shanice: \"Cautious as ever, I weigh each word before it leaves — the witness door asks whether the list can stay honest, and the first of these is mine to carry.\"",
+        "◈ THE BEAT — Shanice: \"I'm cautious, and caution is a kind of care here — the witness door asks whether the list can stay honest, and the middle is where it gets honest.\"",
+        "◈ THE BEAT — Shanice: \"Cautious as ever, I weigh each word before it leaves — the witness door asks whether the list can stay honest, and the last of these gets no rehearsal.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Shanice: \"I'm cautious — I checked the exits twice before I sat down — I walk the witness door because somebody kept the list, and the list deserves a hearing.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Wanjiru Kamau: \"I'm warm; I wanted to reach out and didn't dare — Shanice walks the witness door, and the list finally had somewhere to go.\""
+      ],
+      "finalLines": [],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "witness",
+          "weakened": 0,
+          "sitterId": "gen_vjd6eds",
+          "sitterName": "Shanice Cabrera",
+          "scholarId": "gen_vjd6eds",
+          "sitterTemperament": "cautious"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "witness",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "witness",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 90,
+          "door": "witness",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "witness",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "cold",
+          "sitterId": "gen_vjd6eds",
+          "sitterName": "Shanice Cabrera",
+          "scholarId": "gen_vjd6eds",
+          "sitterTemperament": "cautious",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 90,
+          "door": "witness",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "let",
+          "sitterId": "gen_vjd6eds",
+          "sitterName": "Shanice Cabrera",
+          "scholarId": "gen_vjd6eds",
+          "sitterTemperament": "cautious",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 90,
+          "door": "witness",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "public",
+          "sitterId": "gen_vjd6eds",
+          "sitterName": "Shanice Cabrera",
+          "scholarId": "gen_vjd6eds",
+          "sitterTemperament": "cautious",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 90,
+          "door": "witness",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "gen_vjd6eds",
+          "sitterName": "Shanice Cabrera",
+          "scholarId": "gen_vjd6eds",
+          "sitterTemperament": "cautious"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 127,
+      "vpDeaths": 4,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170116,
+      "leg": "control",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 23,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "anxious",
+      "occupation": "Baker",
+      "personName": "Ella Fuentes",
+      "personRank": 3,
+      "beatLines": [
+        "◈ THE BEAT — Ella: \"I'm anxious and still standing in the light — the beloved door asks whether love can hold a room this size, and the first of these is mine to carry.\"",
+        "◈ THE BEAT — Ella: \"Anxious as I am, my heart is loud and I stay — the beloved door asks whether love can hold a room this size, and the middle is where it gets honest.\"",
+        "◈ THE BEAT — Ella: \"I'm anxious and still standing in the light — the beloved door asks whether love can hold a room this size, and the last of these gets no rehearsal.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Ella: \"I'm anxious, I checked the perimeter twice, and I'm still here — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Ruby Callaghan: \"Call me bold — I held my breath anyway — Ella walks the beloved door, and every face around me was suddenly evidence.\""
+      ],
+      "finalLines": [],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "beloved",
+          "weakened": 0,
+          "sitterId": "gen_a6garmw",
+          "sitterName": "Ella Fuentes",
+          "scholarId": "gen_a6garmw",
+          "sitterTemperament": "anxious"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "beloved",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "beloved",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 90,
+          "door": "beloved",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "beloved",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "hunter",
+          "sitterId": "gen_a6garmw",
+          "sitterName": "Ella Fuentes",
+          "scholarId": "gen_a6garmw",
+          "sitterTemperament": "anxious",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 90,
+          "door": "beloved",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "song",
+          "sitterId": "gen_a6garmw",
+          "sitterName": "Ella Fuentes",
+          "scholarId": "gen_a6garmw",
+          "sitterTemperament": "anxious",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 90,
+          "door": "beloved",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "quiet",
+          "sitterId": "gen_a6garmw",
+          "sitterName": "Ella Fuentes",
+          "scholarId": "gen_a6garmw",
+          "sitterTemperament": "anxious",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 90,
+          "door": "beloved",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "gen_a6garmw",
+          "sitterName": "Ella Fuentes",
+          "scholarId": "gen_a6garmw",
+          "sitterTemperament": "anxious"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 130,
+      "vpDeaths": 2,
+      "starv": 0,
+      "errors": 0
+    }
+  ],
+  "armedRows": [
+    {
+      "seed": 170101,
+      "leg": "armed",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": true,
+      "nationalDays": 14,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "feared",
+      "initialDoor": "feared",
+      "downgradeDoors": [],
+      "temperament": "prickly",
+      "occupation": "Fisherman",
+      "personName": "Aki Tanaka",
+      "personRank": 1,
+      "beatLines": [
+        "◈ THE BEAT — Aki: \"I'm prickly and it keeps me honest in this light — the feared door asks what my fear is for, and this is the first of these.\"",
+        "◈ THE BEAT — Aki: \"Prickly, yes; I won't sand myself down for them — the feared door asks what my fear is for, and we're in the middle of it now.\"",
+        "◈ THE BEAT — Aki: \"I'm prickly and it keeps me honest in this light — the feared door asks what my fear is for, and the last of these gets no rehearsal.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Aki: \"I'm prickly, I know it, and I won't perform friendliness for the ring — I walk the feared door because a shield nobody believes in protects no one.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Aidos Orynbayev: \"Earnest as I am, my silence meant respect — Aki walks the feared door, and I felt safer and ashamed of feeling safer.\""
+      ],
+      "finalLines": [
+        "◈ THE OPENING — Aki: \"I'm prickly, and the ring can cope — the feared door's opening is a threat read aloud; I heard it.\"",
+        "◈ THE CHOICE — Aki: \"I'm prickly, and the ring can cope — the feared door takes that choice the way it takes everything, watching, and that was the first of these.\"",
+        "◈ THE CHOICE — Aki: \"Prickly, I know — softening was never the plan — the feared door takes that choice the way it takes everything, watching, with the middle of these under my feet.\"",
+        "◈ THE CHOICE — Aki: \"Prickly, I know — softening was never the plan — the feared door takes that choice the way it takes everything, watching, and that was the last of these.\"",
+        "◈ THE FINALE — Aki: \"Prickly, I know — softening was never the plan — the feared door's finale is live, and nobody here is comfortable.\""
+      ],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "feared",
+          "weakened": 0,
+          "sitterId": "aki_tanaka",
+          "sitterName": "Aki Tanaka",
+          "scholarId": "aki_tanaka",
+          "sitterTemperament": "prickly"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "feared",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "feared",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 90,
+          "door": "feared",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "feared",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "kill",
+          "sitterId": "aki_tanaka",
+          "sitterName": "Aki Tanaka",
+          "scholarId": "aki_tanaka",
+          "sitterTemperament": "prickly",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 90,
+          "door": "feared",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "lean",
+          "sitterId": "aki_tanaka",
+          "sitterName": "Aki Tanaka",
+          "scholarId": "aki_tanaka",
+          "sitterTemperament": "prickly",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 90,
+          "door": "feared",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "spend",
+          "sitterId": "aki_tanaka",
+          "sitterName": "Aki Tanaka",
+          "scholarId": "aki_tanaka",
+          "sitterTemperament": "prickly",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 90,
+          "door": "feared",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "aki_tanaka",
+          "sitterName": "Aki Tanaka",
+          "scholarId": "aki_tanaka",
+          "sitterTemperament": "prickly"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 70,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170102,
+      "leg": "armed",
+      "gameDays": 98,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 6,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 98,
+      "path": "feared",
+      "initialDoor": "feared",
+      "downgradeDoors": [],
+      "temperament": "warm",
+      "occupation": "crossing guard",
+      "personName": "Felipe Gallo",
+      "personRank": 5,
+      "beatLines": [
+        "◈ THE BEAT — Felipe: \"I'm warm; I carry the village in with me — the feared door asks what my fear is for, and the first of these is mine to carry.\"",
+        "◈ THE BEAT — Felipe: \"Warm as I am, I keep thinking of faces back home — the feared door asks what my fear is for, and the middle is where it gets honest.\"",
+        "◈ THE BEAT — Felipe: \"I'm warm; I carry the village in with me — the feared door asks what my fear is for, and the last of these gets no rehearsal.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Felipe: \"I'm warm by nature; names and faces are how I keep count — I walk the feared door because a shield nobody believes in protects no one.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Wei Chen: \"Gentle as I am, I hope the ring is gentle back — Felipe walks the feared door, and I felt safer and ashamed of feeling safer.\""
+      ],
+      "finalLines": [
+        "◈ THE OPENING — Felipe: \"Warm as I am, I think of who sent me here — the feared door's opening is a threat read aloud; I heard it.\"",
+        "◈ THE CHOICE — Felipe: \"I'm warm; people are the point, even here — the feared door takes that choice the way it takes everything, watching, and that was the first of these.\"",
+        "◈ THE CHOICE — Felipe: \"I'm warm; people are the point, even here — the feared door takes that choice the way it takes everything, watching, and that was the middle of these.\"",
+        "◈ THE CHOICE — Felipe: \"I'm warm; people are the point, even here — the feared door takes that choice the way it takes everything, watching, and that was the last of these.\"",
+        "◈ THE FINALE — Felipe: \"I'm warm; people are the point, even here — the feared door's finale is live, and nobody here is comfortable.\""
+      ],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 98,
+          "door": "feared",
+          "weakened": 0,
+          "sitterId": "gen_13t9gd3",
+          "sitterName": "Felipe Gallo",
+          "scholarId": "gen_13t9gd3",
+          "sitterTemperament": "warm"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 98,
+          "door": "feared",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 98,
+          "door": "feared",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 98,
+          "door": "feared",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 98,
+          "door": "feared",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "kill",
+          "sitterId": "gen_13t9gd3",
+          "sitterName": "Felipe Gallo",
+          "scholarId": "gen_13t9gd3",
+          "sitterTemperament": "warm",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 98,
+          "door": "feared",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "lean",
+          "sitterId": "gen_13t9gd3",
+          "sitterName": "Felipe Gallo",
+          "scholarId": "gen_13t9gd3",
+          "sitterTemperament": "warm",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 98,
+          "door": "feared",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "spend",
+          "sitterId": "gen_13t9gd3",
+          "sitterName": "Felipe Gallo",
+          "scholarId": "gen_13t9gd3",
+          "sitterTemperament": "warm",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 98,
+          "door": "feared",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "gen_13t9gd3",
+          "sitterName": "Felipe Gallo",
+          "scholarId": "gen_13t9gd3",
+          "sitterTemperament": "warm"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 50,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170103,
+      "leg": "armed",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": false,
+      "nationalDays": 0,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "witness",
+      "initialDoor": "witness",
+      "downgradeDoors": [],
+      "temperament": "anxious",
+      "occupation": "exterminator",
+      "personName": "Carlos Wagner",
+      "personRank": 1,
+      "beatLines": [
+        "◈ THE BEAT — Carlos: \"Anxious as I am, my heart is loud and I stay — the witness door asks whether the list can stay honest, and the first of these is mine to carry.\"",
+        "◈ THE BEAT — Carlos: \"I'm anxious and still standing in the light — the witness door asks whether the list can stay honest, and the middle is where it gets honest.\"",
+        "◈ THE BEAT — Carlos: \"Anxious as I am, my heart is loud and I stay — the witness door asks whether the list can stay honest, and this is the last of these.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Carlos: \"I'm anxious, I checked the perimeter twice, and I'm still here — I walk the witness door because somebody kept the list, and the list deserves a hearing.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Elijah Scott: \"I'm warm; I wanted to reach out and didn't dare — Carlos walks the witness door, and the list finally had somewhere to go.\""
+      ],
+      "finalLines": [
+        "◈ THE OPENING — Carlos: \"I'm anxious, heart loud, feet planted — the witness door's opening puts the list on the table; I heard it.\"",
+        "◈ THE CHOICE — Carlos: \"Anxious as I am, I name it and keep standing — the witness door writes that choice into the list, ink still wet, and that was the first of these.\"",
+        "◈ THE CHOICE — Carlos: \"Anxious as I am, I name it and keep standing — the witness door writes that choice into the list, ink still wet, with the middle of these under my feet.\"",
+        "◈ THE CHOICE — Carlos: \"I'm anxious, heart loud, feet planted — the witness door writes that choice into the list, ink still wet, with the last of these behind me.\"",
+        "◈ THE FINALE — Carlos: \"Anxious as I am, I name it and keep standing — the witness door's finale is live, and the list is still open.\""
+      ],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "witness",
+          "weakened": 0,
+          "sitterId": "gen_8apg84j",
+          "sitterName": "Carlos Wagner",
+          "scholarId": "gen_8apg84j",
+          "sitterTemperament": "anxious"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "witness",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "witness",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 90,
+          "door": "witness",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "witness",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "cold",
+          "sitterId": "gen_8apg84j",
+          "sitterName": "Carlos Wagner",
+          "scholarId": "gen_8apg84j",
+          "sitterTemperament": "anxious",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 90,
+          "door": "witness",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "let",
+          "sitterId": "gen_8apg84j",
+          "sitterName": "Carlos Wagner",
+          "scholarId": "gen_8apg84j",
+          "sitterTemperament": "anxious",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 90,
+          "door": "witness",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "public",
+          "sitterId": "gen_8apg84j",
+          "sitterName": "Carlos Wagner",
+          "scholarId": "gen_8apg84j",
+          "sitterTemperament": "anxious",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 90,
+          "door": "witness",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "gen_8apg84j",
+          "sitterName": "Carlos Wagner",
+          "scholarId": "gen_8apg84j",
+          "sitterTemperament": "anxious"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 54,
+      "vpDeaths": 4,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170104,
+      "leg": "armed",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 21,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": true,
+      "satEver": true,
+      "seatKind": "full",
+      "sitDay": 90,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "warm",
+      "occupation": "florist",
+      "personName": "Ines Duarte",
+      "personRank": 0,
+      "beatLines": [
+        "◈ THE BEAT — Ines: \"Warm as I am, I keep thinking of faces back home — the beloved door asks whether love can hold a room this size, and the first of these is mine to carry.\"",
+        "◈ THE BEAT — Ines: \"I'm warm; I carry the village in with me — the beloved door asks whether love can hold a room this size, and the middle is where it gets honest.\"",
+        "◈ THE BEAT — Ines: \"Warm as I am, I keep thinking of faces back home — the beloved door asks whether love can hold a room this size, and this is the last of these.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Ines: \"I'm warm by nature; names and faces are how I keep count — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Botros Botros: \"I'm warm; I wanted to reach out and didn't dare — Ines walks the beloved door, and every face around me was suddenly evidence.\""
+      ],
+      "finalLines": [
+        "◈ THE OPENING — Ines: \"Warm as I am, I think of who sent me here — the beloved door's opening is a chant with my village in it; I heard it.\"",
+        "◈ THE CHOICE — Ines: \"I'm warm; people are the point, even here — the beloved door carries that choice back to every watching face, and that was the first of these.\"",
+        "◈ THE CHOICE — Ines: \"I'm warm; people are the point, even here — the beloved door carries that choice back to every watching face, with the middle of these under my feet.\"",
+        "◈ THE CHOICE — Ines: \"I'm warm; people are the point, even here — the beloved door carries that choice back to every watching face, with the last of these behind me.\"",
+        "◈ THE FINALE — Ines: \"Warm as I am, I think of who sent me here — the beloved door's finale is live, and the chant is holding.\""
+      ],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "beloved",
+          "weakened": 0,
+          "sitterId": "ines_duarte",
+          "sitterName": "Ines Duarte",
+          "scholarId": "ines_duarte",
+          "sitterTemperament": "warm"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "beloved",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "beloved",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 90,
+          "door": "beloved",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "beloved",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "hunter",
+          "sitterId": "ines_duarte",
+          "sitterName": "Ines Duarte",
+          "scholarId": "ines_duarte",
+          "sitterTemperament": "warm",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 90,
+          "door": "beloved",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "song",
+          "sitterId": "ines_duarte",
+          "sitterName": "Ines Duarte",
+          "scholarId": "ines_duarte",
+          "sitterTemperament": "warm",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 90,
+          "door": "beloved",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "quiet",
+          "sitterId": "ines_duarte",
+          "sitterName": "Ines Duarte",
+          "scholarId": "ines_duarte",
+          "sitterTemperament": "warm",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 90,
+          "door": "beloved",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "ines_duarte",
+          "sitterName": "Ines Duarte",
+          "scholarId": "ines_duarte",
+          "sitterTemperament": "warm"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 57,
+      "vpDeaths": 7,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170105,
+      "leg": "armed",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 15,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "steady",
+      "occupation": "arborist",
+      "personName": "Tashi Sherpa",
+      "personRank": 1,
+      "beatLines": [
+        "◈ THE BEAT — Tashi: \"Steady is what I am, even with the ring watching — the beloved door asks whether love can hold a room this size, and this is the first of these.\"",
+        "◈ THE BEAT — Tashi: \"I'm steady; my breathing stays where I put it — the beloved door asks whether love can hold a room this size, and the middle is where it gets honest.\"",
+        "◈ THE BEAT — Tashi: \"Steady is what I am, even with the ring watching — the beloved door asks whether love can hold a room this size, and this is the last of these.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Tashi: \"I'm steady, not flashy, and I mean to stay that way — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Felicia Barnes: \"Stoic as I am, I nodded once and meant it — Tashi walks the beloved door, and every face around me was suddenly evidence.\""
+      ],
+      "finalLines": [
+        "◈ THE OPENING — Tashi: \"Steady, that's me, even with trillions watching — the beloved door's opening is a chant with my village in it; I heard it.\"",
+        "◈ THE CHOICE — Tashi: \"Steady, that's me, even with trillions watching — the beloved door carries that choice back to every watching face, and that was the first of these.\"",
+        "◈ THE CHOICE — Tashi: \"I'm steady; I don't borrow panic from a room — the beloved door carries that choice back to every watching face, with the middle of these under my feet.\"",
+        "◈ THE CHOICE — Tashi: \"I'm steady; I don't borrow panic from a room — the beloved door carries that choice back to every watching face, with the last of these behind me.\"",
+        "◈ THE FINALE — Tashi: \"Steady, that's me, even with trillions watching — the beloved door's finale is live, and the chant is holding.\""
+      ],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "beloved",
+          "weakened": 0,
+          "sitterId": "tashi_sherpa",
+          "sitterName": "Tashi Sherpa",
+          "scholarId": "tashi_sherpa",
+          "sitterTemperament": "steady"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "beloved",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "beloved",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 90,
+          "door": "beloved",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "beloved",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "hunter",
+          "sitterId": "tashi_sherpa",
+          "sitterName": "Tashi Sherpa",
+          "scholarId": "tashi_sherpa",
+          "sitterTemperament": "steady",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 90,
+          "door": "beloved",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "song",
+          "sitterId": "tashi_sherpa",
+          "sitterName": "Tashi Sherpa",
+          "scholarId": "tashi_sherpa",
+          "sitterTemperament": "steady",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 90,
+          "door": "beloved",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "quiet",
+          "sitterId": "tashi_sherpa",
+          "sitterName": "Tashi Sherpa",
+          "scholarId": "tashi_sherpa",
+          "sitterTemperament": "steady",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 90,
+          "door": "beloved",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "tashi_sherpa",
+          "sitterName": "Tashi Sherpa",
+          "scholarId": "tashi_sherpa",
+          "sitterTemperament": "steady"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 111,
+      "vpDeaths": 10,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170106,
+      "leg": "armed",
+      "gameDays": 92,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 24,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 92,
+      "path": "feared",
+      "initialDoor": "feared",
+      "downgradeDoors": [],
+      "temperament": "bold",
+      "occupation": "tattoo artist",
+      "personName": "Jovan Milic",
+      "personRank": 0,
+      "beatLines": [
+        "◈ THE BEAT — Jovan: \"Bold, still; I don't shrink for an audience — the feared door asks what my fear is for, and the first of these is mine to carry.\"",
+        "◈ THE BEAT — Jovan: \"Call me bold; I meet the light head-on — the feared door asks what my fear is for, and we're in the middle of it now.\"",
+        "◈ THE BEAT — Jovan: \"Bold, still; I don't shrink for an audience — the feared door asks what my fear is for, and the last of these gets no rehearsal.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Jovan: \"Call it bold if you like; I don't do halfway — I walk the feared door because a shield nobody believes in protects no one.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Chester Patil: \"I'm warm; I wanted to reach out and didn't dare — Jovan walks the feared door, and I felt safer and ashamed of feeling safer.\""
+      ],
+      "finalLines": [
+        "◈ THE OPENING — Jovan: \"Call me bold; I say it standing up — the feared door's opening is a threat read aloud; I heard it.\"",
+        "◈ THE CHOICE — Jovan: \"Call me bold; I say it standing up — the feared door takes that choice the way it takes everything, watching, and that was the first of these.\"",
+        "◈ THE CHOICE — Jovan: \"Call me bold; I say it standing up — the feared door takes that choice the way it takes everything, watching, and that was the middle of these.\"",
+        "◈ THE CHOICE — Jovan: \"Call me bold; I say it standing up — the feared door takes that choice the way it takes everything, watching, and that was the last of these.\"",
+        "◈ THE FINALE — Jovan: \"Call me bold; I say it standing up — the feared door's finale is live, and nobody here is comfortable.\""
+      ],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 92,
+          "door": "feared",
+          "weakened": 0,
+          "sitterId": "jovan_milic",
+          "sitterName": "Jovan Milic",
+          "scholarId": "jovan_milic",
+          "sitterTemperament": "bold"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 92,
+          "door": "feared",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 92,
+          "door": "feared",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 92,
+          "door": "feared",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 92,
+          "door": "feared",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "kill",
+          "sitterId": "jovan_milic",
+          "sitterName": "Jovan Milic",
+          "scholarId": "jovan_milic",
+          "sitterTemperament": "bold",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 92,
+          "door": "feared",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "lean",
+          "sitterId": "jovan_milic",
+          "sitterName": "Jovan Milic",
+          "scholarId": "jovan_milic",
+          "sitterTemperament": "bold",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 92,
+          "door": "feared",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "spend",
+          "sitterId": "jovan_milic",
+          "sitterName": "Jovan Milic",
+          "scholarId": "jovan_milic",
+          "sitterTemperament": "bold",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 92,
+          "door": "feared",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "jovan_milic",
+          "sitterName": "Jovan Milic",
+          "scholarId": "jovan_milic",
+          "sitterTemperament": "bold"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 119,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170107,
+      "leg": "armed",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 33,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "feared",
+      "initialDoor": "feared",
+      "downgradeDoors": [],
+      "temperament": "prickly",
+      "occupation": "HVAC tech",
+      "personName": "Rowan Kuznetsov",
+      "personRank": 1,
+      "beatLines": [
+        "◈ THE BEAT — Rowan: \"Prickly, yes; I won't sand myself down for them — the feared door asks what my fear is for, and this is the first of these.\"",
+        "◈ THE BEAT — Rowan: \"I'm prickly and it keeps me honest in this light — the feared door asks what my fear is for, and we're in the middle of it now.\"",
+        "◈ THE BEAT — Rowan: \"Prickly, yes; I won't sand myself down for them — the feared door asks what my fear is for, and the last of these gets no rehearsal.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Rowan: \"I'm prickly, I know it, and I won't perform friendliness for the ring — I walk the feared door because a shield nobody believes in protects no one.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Hattie Ferrari: \"Stoic as I am, I nodded once and meant it — Rowan walks the feared door, and I felt safer and ashamed of feeling safer.\""
+      ],
+      "finalLines": [
+        "◈ THE OPENING — Rowan: \"I'm prickly, and the ring can cope — the feared door's opening is a threat read aloud; I heard it.\"",
+        "◈ THE CHOICE — Rowan: \"Prickly, I know — softening was never the plan — the feared door takes that choice the way it takes everything, watching, and that was the first of these.\"",
+        "◈ THE CHOICE — Rowan: \"I'm prickly, and the ring can cope — the feared door takes that choice the way it takes everything, watching, with the middle of these under my feet.\"",
+        "◈ THE CHOICE — Rowan: \"I'm prickly, and the ring can cope — the feared door takes that choice the way it takes everything, watching, and that was the last of these.\"",
+        "◈ THE FINALE — Rowan: \"Prickly, I know — softening was never the plan — the feared door's finale is live, and nobody here is comfortable.\""
+      ],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "feared",
+          "weakened": 0,
+          "sitterId": "gen_vftqiio",
+          "sitterName": "Rowan Kuznetsov",
+          "scholarId": "gen_vftqiio",
+          "sitterTemperament": "prickly"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "feared",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "feared",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 90,
+          "door": "feared",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "feared",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "kill",
+          "sitterId": "gen_vftqiio",
+          "sitterName": "Rowan Kuznetsov",
+          "scholarId": "gen_vftqiio",
+          "sitterTemperament": "prickly",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 90,
+          "door": "feared",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "lean",
+          "sitterId": "gen_vftqiio",
+          "sitterName": "Rowan Kuznetsov",
+          "scholarId": "gen_vftqiio",
+          "sitterTemperament": "prickly",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 90,
+          "door": "feared",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "spend",
+          "sitterId": "gen_vftqiio",
+          "sitterName": "Rowan Kuznetsov",
+          "scholarId": "gen_vftqiio",
+          "sitterTemperament": "prickly",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 90,
+          "door": "feared",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "gen_vftqiio",
+          "sitterName": "Rowan Kuznetsov",
+          "scholarId": "gen_vftqiio",
+          "sitterTemperament": "prickly"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 151,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170108,
+      "leg": "armed",
+      "gameDays": 92,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": false,
+      "nationalDays": 0,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 92,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "fidgety",
+      "occupation": "physical therapy aide",
+      "personName": "Claire Cisse",
+      "personRank": 2,
+      "beatLines": [
+        "◈ THE BEAT — Claire: \"I'm fidgety; the stillness itches — the beloved door asks whether love can hold a room this size, and this is the first of these.\"",
+        "◈ THE BEAT — Claire: \"Fidgety as I am, my hands look for work — the beloved door asks whether love can hold a room this size, and we're in the middle of it now.\"",
+        "◈ THE BEAT — Claire: \"I'm fidgety; the stillness itches — the beloved door asks whether love can hold a room this size, and this is the last of these.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Claire: \"I'm fidgety — my hands want a job, not a pedestal — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Lucas Brown: \"I'm steady, and still my hands shook — Claire walks the beloved door, and every face around me was suddenly evidence.\""
+      ],
+      "finalLines": [
+        "◈ THE OPENING — Claire: \"I'm fidgety, and I channel it into staying — the beloved door's opening is a chant with my village in it; I heard it.\"",
+        "◈ THE CHOICE — Claire: \"Fidgety as I am, my hands want honest work — the beloved door carries that choice back to every watching face, with the first of these behind me.\"",
+        "◈ THE CHOICE — Claire: \"Fidgety as I am, my hands want honest work — the beloved door carries that choice back to every watching face, and that was the middle of these.\"",
+        "◈ THE CHOICE — Claire: \"Fidgety as I am, my hands want honest work — the beloved door carries that choice back to every watching face, and that was the last of these.\"",
+        "◈ THE FINALE — Claire: \"Fidgety as I am, my hands want honest work — the beloved door's finale is live, and the chant is holding.\""
+      ],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 92,
+          "door": "beloved",
+          "weakened": 0,
+          "sitterId": "gen_iex8dsh",
+          "sitterName": "Claire Cisse",
+          "scholarId": "gen_iex8dsh",
+          "sitterTemperament": "fidgety"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 92,
+          "door": "beloved",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 92,
+          "door": "beloved",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 92,
+          "door": "beloved",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 92,
+          "door": "beloved",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "hunter",
+          "sitterId": "gen_iex8dsh",
+          "sitterName": "Claire Cisse",
+          "scholarId": "gen_iex8dsh",
+          "sitterTemperament": "fidgety",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 92,
+          "door": "beloved",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "song",
+          "sitterId": "gen_iex8dsh",
+          "sitterName": "Claire Cisse",
+          "scholarId": "gen_iex8dsh",
+          "sitterTemperament": "fidgety",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 92,
+          "door": "beloved",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "cut",
+          "sitterId": "gen_iex8dsh",
+          "sitterName": "Claire Cisse",
+          "scholarId": "gen_iex8dsh",
+          "sitterTemperament": "fidgety",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 92,
+          "door": "beloved",
+          "weakened": 0,
+          "branch": "dark",
+          "sitterId": "gen_iex8dsh",
+          "sitterName": "Claire Cisse",
+          "scholarId": "gen_iex8dsh",
+          "sitterTemperament": "fidgety"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 55,
+      "vpDeaths": 1,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170109,
+      "leg": "armed",
+      "gameDays": 91,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": false,
+      "nationalDays": 0,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 91,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "mischievous",
+      "occupation": "tailor",
+      "personName": "Walt Corpuz",
+      "personRank": 0,
+      "beatLines": [
+        "◈ THE BEAT — Walt: \"Mischievous as I am, I keep the glint leashed — the beloved door asks whether love can hold a room this size, and the first of these is mine to carry.\"",
+        "◈ THE BEAT — Walt: \"I'm mischievous, and even mischief can behave — the beloved door asks whether love can hold a room this size, and we're in the middle of it now.\"",
+        "◈ THE BEAT — Walt: \"Mischievous as I am, I keep the glint leashed — the beloved door asks whether love can hold a room this size, and the last of these gets no rehearsal.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Walt: \"I'm mischievous, glint and all; usually harmless, not tonight — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Vasyl Shevchenko: \"Withdrawn, mostly; I came close enough to hear — Walt walks the beloved door, and every face around me was suddenly evidence.\""
+      ],
+      "finalLines": [
+        "◈ THE OPENING — Walt: \"I'm mischievous, and even I know this counts — the beloved door's opening is a chant with my village in it; I heard it.\"",
+        "◈ THE CHOICE — Walt: \"I'm mischievous, and even I know this counts — the beloved door carries that choice back to every watching face, and that was the first of these.\"",
+        "◈ THE CHOICE — Walt: \"I'm mischievous, and even I know this counts — the beloved door carries that choice back to every watching face, and that was the middle of these.\"",
+        "◈ THE CHOICE — Walt: \"Mischievous as I am, I keep the grin in check — the beloved door carries that choice back to every watching face, with the last of these behind me.\"",
+        "◈ THE FINALE — Walt: \"I'm mischievous, and even I know this counts — the beloved door's finale is live, and the chant is holding.\""
+      ],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 91,
+          "door": "beloved",
+          "weakened": 0,
+          "sitterId": "gen_brqmc24",
+          "sitterName": "Walt Corpuz",
+          "scholarId": "gen_brqmc24",
+          "sitterTemperament": "mischievous"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 91,
+          "door": "beloved",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 91,
+          "door": "beloved",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 91,
+          "door": "beloved",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 91,
+          "door": "beloved",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "hunter",
+          "sitterId": "gen_brqmc24",
+          "sitterName": "Walt Corpuz",
+          "scholarId": "gen_brqmc24",
+          "sitterTemperament": "mischievous",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 91,
+          "door": "beloved",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "song",
+          "sitterId": "gen_brqmc24",
+          "sitterName": "Walt Corpuz",
+          "scholarId": "gen_brqmc24",
+          "sitterTemperament": "mischievous",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 91,
+          "door": "beloved",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "quiet",
+          "sitterId": "gen_brqmc24",
+          "sitterName": "Walt Corpuz",
+          "scholarId": "gen_brqmc24",
+          "sitterTemperament": "mischievous",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 91,
+          "door": "beloved",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "gen_brqmc24",
+          "sitterName": "Walt Corpuz",
+          "scholarId": "gen_brqmc24",
+          "sitterTemperament": "mischievous"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 86,
+      "vpDeaths": 1,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170110,
+      "leg": "armed",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 23,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "feared",
+      "initialDoor": "feared",
+      "downgradeDoors": [],
+      "temperament": "dry",
+      "occupation": "lawyer",
+      "personName": "Xavier Dubois",
+      "personRank": 2,
+      "beatLines": [
+        "◈ THE BEAT — Xavier: \"I'm dry about ceremony; the words still count — the feared door asks what my fear is for, and this is the first of these.\"",
+        "◈ THE BEAT — Xavier: \"Dry as ever; somebody has to keep this plain — the feared door asks what my fear is for, and we're in the middle of it now.\"",
+        "◈ THE BEAT — Xavier: \"I'm dry about ceremony; the words still count — the feared door asks what my fear is for, and the last of these gets no rehearsal.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Xavier: \"I'm dry about most things; somebody should say the plain part aloud — I walk the feared door because a shield nobody believes in protects no one.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Grace Obi: \"I'm warm; I wanted to reach out and didn't dare — Xavier walks the feared door, and I felt safer and ashamed of feeling safer.\""
+      ],
+      "finalLines": [
+        "◈ THE OPENING — Xavier: \"Dry as ever, I'll keep the plain part plain — the feared door's opening is a threat read aloud; I heard it.\"",
+        "◈ THE CHOICE — Xavier: \"I'm dry about grandeur; the facts still stand — the feared door takes that choice the way it takes everything, watching, with the first of these behind me.\"",
+        "◈ THE CHOICE — Xavier: \"I'm dry about grandeur; the facts still stand — the feared door takes that choice the way it takes everything, watching, with the middle of these under my feet.\"",
+        "◈ THE CHOICE — Xavier: \"I'm dry about grandeur; the facts still stand — the feared door takes that choice the way it takes everything, watching, and that was the last of these.\"",
+        "◈ THE FINALE — Xavier: \"Dry as ever, I'll keep the plain part plain — the feared door's finale is live, and nobody here is comfortable.\""
+      ],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "feared",
+          "weakened": 0,
+          "sitterId": "xavier_dubois",
+          "sitterName": "Xavier Dubois",
+          "scholarId": "xavier_dubois",
+          "sitterTemperament": "dry"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "feared",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "feared",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 90,
+          "door": "feared",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "feared",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "kill",
+          "sitterId": "xavier_dubois",
+          "sitterName": "Xavier Dubois",
+          "scholarId": "xavier_dubois",
+          "sitterTemperament": "dry",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 90,
+          "door": "feared",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "lean",
+          "sitterId": "xavier_dubois",
+          "sitterName": "Xavier Dubois",
+          "scholarId": "xavier_dubois",
+          "sitterTemperament": "dry",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 90,
+          "door": "feared",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "spend",
+          "sitterId": "xavier_dubois",
+          "sitterName": "Xavier Dubois",
+          "scholarId": "xavier_dubois",
+          "sitterTemperament": "dry",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 90,
+          "door": "feared",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "xavier_dubois",
+          "sitterName": "Xavier Dubois",
+          "scholarId": "xavier_dubois",
+          "sitterTemperament": "dry"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 47,
+      "vpDeaths": 2,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170111,
+      "leg": "armed",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": false,
+      "nationalDays": 0,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "gentle",
+      "occupation": "electrician",
+      "personName": "Jamie Serrano",
+      "personRank": 0,
+      "beatLines": [
+        "◈ THE BEAT — Jamie: \"I'm gentle, and gentleness is not surrender — the beloved door asks whether love can hold a room this size, and the first of these is mine to carry.\"",
+        "◈ THE BEAT — Jamie: \"Gentle as I am, I won't harden for the ring — the beloved door asks whether love can hold a room this size, and the middle is where it gets honest.\"",
+        "◈ THE BEAT — Jamie: \"I'm gentle, and gentleness is not surrender — the beloved door asks whether love can hold a room this size, and the last of these gets no rehearsal.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Jamie: \"I'm gentle with people, even here, especially here — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Alessandra Del Río: \"I'm steady, and still my hands shook — Jamie walks the beloved door, and every face around me was suddenly evidence.\""
+      ],
+      "finalLines": [
+        "◈ THE OPENING — Jamie: \"I'm gentle, and I can be firm without cruelty — the beloved door's opening is a chant with my village in it; I heard it.\"",
+        "◈ THE CHOICE — Jamie: \"Gentle as I am, I won't perform hardness — the beloved door carries that choice back to every watching face, with the first of these behind me.\"",
+        "◈ THE CHOICE — Jamie: \"Gentle as I am, I won't perform hardness — the beloved door carries that choice back to every watching face, with the middle of these under my feet.\"",
+        "◈ THE CHOICE — Jamie: \"I'm gentle, and I can be firm without cruelty — the beloved door carries that choice back to every watching face, and that was the last of these.\"",
+        "◈ THE FINALE — Jamie: \"I'm gentle, and I can be firm without cruelty — the beloved door's finale is live, and the chant is holding.\""
+      ],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "beloved",
+          "weakened": 0,
+          "sitterId": "gen_e4vcmvb",
+          "sitterName": "Jamie Serrano",
+          "scholarId": "gen_e4vcmvb",
+          "sitterTemperament": "gentle"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "beloved",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "beloved",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 90,
+          "door": "beloved",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "beloved",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "hunter",
+          "sitterId": "gen_e4vcmvb",
+          "sitterName": "Jamie Serrano",
+          "scholarId": "gen_e4vcmvb",
+          "sitterTemperament": "gentle",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 90,
+          "door": "beloved",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "song",
+          "sitterId": "gen_e4vcmvb",
+          "sitterName": "Jamie Serrano",
+          "scholarId": "gen_e4vcmvb",
+          "sitterTemperament": "gentle",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 90,
+          "door": "beloved",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "quiet",
+          "sitterId": "gen_e4vcmvb",
+          "sitterName": "Jamie Serrano",
+          "scholarId": "gen_e4vcmvb",
+          "sitterTemperament": "gentle",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 90,
+          "door": "beloved",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "gen_e4vcmvb",
+          "sitterName": "Jamie Serrano",
+          "scholarId": "gen_e4vcmvb",
+          "sitterTemperament": "gentle"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 62,
+      "vpDeaths": 4,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170112,
+      "leg": "armed",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 26,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "feared",
+      "initialDoor": "feared",
+      "downgradeDoors": [],
+      "temperament": "restless",
+      "occupation": "fishing guide",
+      "personName": "Oscar Hicks",
+      "personRank": 2,
+      "beatLines": [
+        "◈ THE BEAT — Oscar: \"I'm restless; stillness was never my gift — the feared door asks what my fear is for, and this is the first of these.\"",
+        "◈ THE BEAT — Oscar: \"Restless as I am, standing here costs me something — the feared door asks what my fear is for, and we're in the middle of it now.\"",
+        "◈ THE BEAT — Oscar: \"I'm restless; stillness was never my gift — the feared door asks what my fear is for, and this is the last of these.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Oscar: \"I'm restless; sitting still in this light was never going to hold me — I walk the feared door because a shield nobody believes in protects no one.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Vasyl Shevchenko: \"Withdrawn, mostly; I came close enough to hear — Oscar walks the feared door, and I felt safer and ashamed of feeling safer.\""
+      ],
+      "finalLines": [
+        "◈ THE OPENING — Oscar: \"Restless as I am, I want the next thing named — the feared door's opening is a threat read aloud; I heard it.\"",
+        "◈ THE CHOICE — Oscar: \"Restless as I am, I want the next thing named — the feared door takes that choice the way it takes everything, watching, and that was the first of these.\"",
+        "◈ THE CHOICE — Oscar: \"I'm restless; waiting in light itches — the feared door takes that choice the way it takes everything, watching, and that was the middle of these.\"",
+        "◈ THE CHOICE — Oscar: \"I'm restless; waiting in light itches — the feared door takes that choice the way it takes everything, watching, with the last of these behind me.\"",
+        "◈ THE FINALE — Oscar: \"I'm restless; waiting in light itches — the feared door's finale is live, and nobody here is comfortable.\""
+      ],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "feared",
+          "weakened": 0,
+          "sitterId": "gen_r1danfg",
+          "sitterName": "Oscar Hicks",
+          "scholarId": "gen_r1danfg",
+          "sitterTemperament": "restless"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "feared",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "feared",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 90,
+          "door": "feared",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "feared",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "kill",
+          "sitterId": "gen_r1danfg",
+          "sitterName": "Oscar Hicks",
+          "scholarId": "gen_r1danfg",
+          "sitterTemperament": "restless",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 90,
+          "door": "feared",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "lean",
+          "sitterId": "gen_r1danfg",
+          "sitterName": "Oscar Hicks",
+          "scholarId": "gen_r1danfg",
+          "sitterTemperament": "restless",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 90,
+          "door": "feared",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "spend",
+          "sitterId": "gen_r1danfg",
+          "sitterName": "Oscar Hicks",
+          "scholarId": "gen_r1danfg",
+          "sitterTemperament": "restless",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 90,
+          "door": "feared",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "gen_r1danfg",
+          "sitterName": "Oscar Hicks",
+          "scholarId": "gen_r1danfg",
+          "sitterTemperament": "restless"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 86,
+      "vpDeaths": 2,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170113,
+      "leg": "armed",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": false,
+      "nationalDays": 0,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "feared",
+      "initialDoor": "feared",
+      "downgradeDoors": [],
+      "temperament": "warm",
+      "occupation": "bartender",
+      "personName": "Quinn Murphy",
+      "personRank": 5,
+      "beatLines": [
+        "◈ THE BEAT — Quinn: \"Warm as I am, I keep thinking of faces back home — the feared door asks what my fear is for, and the first of these is mine to carry.\"",
+        "◈ THE BEAT — Quinn: \"I'm warm; I carry the village in with me — the feared door asks what my fear is for, and the middle is where it gets honest.\"",
+        "◈ THE BEAT — Quinn: \"Warm as I am, I keep thinking of faces back home — the feared door asks what my fear is for, and the last of these gets no rehearsal.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Quinn: \"I'm warm by nature; names and faces are how I keep count — I walk the feared door because a shield nobody believes in protects no one.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Luis Katz: \"Stoic as I am, I nodded once and meant it — Quinn walks the feared door, and I felt safer and ashamed of feeling safer.\""
+      ],
+      "finalLines": [
+        "◈ THE OPENING — Quinn: \"Warm as I am, I think of who sent me here — the feared door's opening is a threat read aloud; I heard it.\"",
+        "◈ THE CHOICE — Quinn: \"Warm as I am, I think of who sent me here — the feared door takes that choice the way it takes everything, watching, with the first of these behind me.\"",
+        "◈ THE CHOICE — Quinn: \"Warm as I am, I think of who sent me here — the feared door takes that choice the way it takes everything, watching, and that was the middle of these.\"",
+        "◈ THE CHOICE — Quinn: \"Warm as I am, I think of who sent me here — the feared door takes that choice the way it takes everything, watching, and that was the last of these.\"",
+        "◈ THE FINALE — Quinn: \"I'm warm; people are the point, even here — the feared door's finale is live, and nobody here is comfortable.\""
+      ],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "feared",
+          "weakened": 0,
+          "sitterId": "quinn_murphy",
+          "sitterName": "Quinn Murphy",
+          "scholarId": "quinn_murphy",
+          "sitterTemperament": "warm"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "feared",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "feared",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 90,
+          "door": "feared",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "feared",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "kill",
+          "sitterId": "quinn_murphy",
+          "sitterName": "Quinn Murphy",
+          "scholarId": "quinn_murphy",
+          "sitterTemperament": "warm",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 90,
+          "door": "feared",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "lean",
+          "sitterId": "quinn_murphy",
+          "sitterName": "Quinn Murphy",
+          "scholarId": "quinn_murphy",
+          "sitterTemperament": "warm",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 90,
+          "door": "feared",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "spend",
+          "sitterId": "quinn_murphy",
+          "sitterName": "Quinn Murphy",
+          "scholarId": "quinn_murphy",
+          "sitterTemperament": "warm",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 90,
+          "door": "feared",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "quinn_murphy",
+          "sitterName": "Quinn Murphy",
+          "scholarId": "quinn_murphy",
+          "sitterTemperament": "warm"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 33,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170114,
+      "leg": "armed",
+      "gameDays": 93,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 30,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 93,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "earnest",
+      "occupation": "Chef",
+      "personName": "Liam Wieczorek",
+      "personRank": 0,
+      "beatLines": [
+        "◈ THE BEAT — Liam: \"I'm earnest, no varnish, not tonight — the beloved door asks whether love can hold a room this size, and the first of these is mine to carry.\"",
+        "◈ THE BEAT — Liam: \"Earnest as I am, I mean it in front of everyone — the beloved door asks whether love can hold a room this size, and we're in the middle of it now.\"",
+        "◈ THE BEAT — Liam: \"I'm earnest, no varnish, not tonight — the beloved door asks whether love can hold a room this size, and this is the last of these.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Liam: \"I'm earnest; I mean every word I'm about to spend — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Ruby Callaghan: \"Call me bold — I held my breath anyway — Liam walks the beloved door, and every face around me was suddenly evidence.\""
+      ],
+      "finalLines": [
+        "◈ THE OPENING — Liam: \"I'm earnest; plain words, meant fully — the beloved door's opening is a chant with my village in it; I heard it.\"",
+        "◈ THE CHOICE — Liam: \"Earnest as I am, I won't hide behind a joke — the beloved door carries that choice back to every watching face, with the first of these behind me.\"",
+        "◈ THE CHOICE — Liam: \"Earnest as I am, I won't hide behind a joke — the beloved door carries that choice back to every watching face, with the middle of these under my feet.\"",
+        "◈ THE CHOICE — Liam: \"Earnest as I am, I won't hide behind a joke — the beloved door carries that choice back to every watching face, and that was the last of these.\"",
+        "◈ THE FINALE — Liam: \"Earnest as I am, I won't hide behind a joke — the beloved door's finale is live, and the chant is holding.\""
+      ],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 93,
+          "door": "beloved",
+          "weakened": 0,
+          "sitterId": "gen_sc7u2u3",
+          "sitterName": "Liam Wieczorek",
+          "scholarId": "gen_sc7u2u3",
+          "sitterTemperament": "earnest"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 93,
+          "door": "beloved",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 93,
+          "door": "beloved",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 93,
+          "door": "beloved",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 93,
+          "door": "beloved",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "hunter",
+          "sitterId": "gen_sc7u2u3",
+          "sitterName": "Liam Wieczorek",
+          "scholarId": "gen_sc7u2u3",
+          "sitterTemperament": "earnest",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 93,
+          "door": "beloved",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "song",
+          "sitterId": "gen_sc7u2u3",
+          "sitterName": "Liam Wieczorek",
+          "scholarId": "gen_sc7u2u3",
+          "sitterTemperament": "earnest",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 93,
+          "door": "beloved",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "quiet",
+          "sitterId": "gen_sc7u2u3",
+          "sitterName": "Liam Wieczorek",
+          "scholarId": "gen_sc7u2u3",
+          "sitterTemperament": "earnest",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 93,
+          "door": "beloved",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "gen_sc7u2u3",
+          "sitterName": "Liam Wieczorek",
+          "scholarId": "gen_sc7u2u3",
+          "sitterTemperament": "earnest"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 88,
+      "vpDeaths": 4,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170115,
+      "leg": "armed",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": false,
+      "nationalDays": 0,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "witness",
+      "initialDoor": "witness",
+      "downgradeDoors": [],
+      "temperament": "cautious",
+      "occupation": "trail crew lead",
+      "personName": "Shanice Cabrera",
+      "personRank": 0,
+      "beatLines": [
+        "◈ THE BEAT — Shanice: \"Cautious as ever, I weigh each word before it leaves — the witness door asks whether the list can stay honest, and the first of these is mine to carry.\"",
+        "◈ THE BEAT — Shanice: \"I'm cautious, and caution is a kind of care here — the witness door asks whether the list can stay honest, and the middle is where it gets honest.\"",
+        "◈ THE BEAT — Shanice: \"Cautious as ever, I weigh each word before it leaves — the witness door asks whether the list can stay honest, and the last of these gets no rehearsal.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Shanice: \"I'm cautious — I checked the exits twice before I sat down — I walk the witness door because somebody kept the list, and the list deserves a hearing.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Wanjiru Kamau: \"I'm warm; I wanted to reach out and didn't dare — Shanice walks the witness door, and the list finally had somewhere to go.\""
+      ],
+      "finalLines": [
+        "◈ THE OPENING — Shanice: \"Cautious, yes — I look twice and then I move — the witness door's opening puts the list on the table; I heard it.\"",
+        "◈ THE CHOICE — Shanice: \"Cautious, yes — I look twice and then I move — the witness door writes that choice into the list, ink still wet, with the first of these behind me.\"",
+        "◈ THE CHOICE — Shanice: \"I'm cautious, and I move anyway — the witness door writes that choice into the list, ink still wet, with the middle of these under my feet.\"",
+        "◈ THE CHOICE — Shanice: \"I'm cautious, and I move anyway — the witness door writes that choice into the list, ink still wet, with the last of these behind me.\"",
+        "◈ THE FINALE — Shanice: \"I'm cautious, and I move anyway — the witness door's finale is live, and the list is still open.\""
+      ],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "witness",
+          "weakened": 0,
+          "sitterId": "gen_vjd6eds",
+          "sitterName": "Shanice Cabrera",
+          "scholarId": "gen_vjd6eds",
+          "sitterTemperament": "cautious"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "witness",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "witness",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 90,
+          "door": "witness",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "witness",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "cold",
+          "sitterId": "gen_vjd6eds",
+          "sitterName": "Shanice Cabrera",
+          "scholarId": "gen_vjd6eds",
+          "sitterTemperament": "cautious",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 90,
+          "door": "witness",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "let",
+          "sitterId": "gen_vjd6eds",
+          "sitterName": "Shanice Cabrera",
+          "scholarId": "gen_vjd6eds",
+          "sitterTemperament": "cautious",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 90,
+          "door": "witness",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "public",
+          "sitterId": "gen_vjd6eds",
+          "sitterName": "Shanice Cabrera",
+          "scholarId": "gen_vjd6eds",
+          "sitterTemperament": "cautious",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 90,
+          "door": "witness",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "gen_vjd6eds",
+          "sitterName": "Shanice Cabrera",
+          "scholarId": "gen_vjd6eds",
+          "sitterTemperament": "cautious"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 127,
+      "vpDeaths": 4,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 170116,
+      "leg": "armed",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 23,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "anxious",
+      "occupation": "Baker",
+      "personName": "Ella Fuentes",
+      "personRank": 3,
+      "beatLines": [
+        "◈ THE BEAT — Ella: \"I'm anxious and still standing in the light — the beloved door asks whether love can hold a room this size, and the first of these is mine to carry.\"",
+        "◈ THE BEAT — Ella: \"Anxious as I am, my heart is loud and I stay — the beloved door asks whether love can hold a room this size, and the middle is where it gets honest.\"",
+        "◈ THE BEAT — Ella: \"I'm anxious and still standing in the light — the beloved door asks whether love can hold a room this size, and the last of these gets no rehearsal.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Ella: \"I'm anxious, I checked the perimeter twice, and I'm still here — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Ruby Callaghan: \"Call me bold — I held my breath anyway — Ella walks the beloved door, and every face around me was suddenly evidence.\""
+      ],
+      "finalLines": [
+        "◈ THE OPENING — Ella: \"I'm anxious, heart loud, feet planted — the beloved door's opening is a chant with my village in it; I heard it.\"",
+        "◈ THE CHOICE — Ella: \"Anxious as I am, I name it and keep standing — the beloved door carries that choice back to every watching face, with the first of these behind me.\"",
+        "◈ THE CHOICE — Ella: \"I'm anxious, heart loud, feet planted — the beloved door carries that choice back to every watching face, and that was the middle of these.\"",
+        "◈ THE CHOICE — Ella: \"Anxious as I am, I name it and keep standing — the beloved door carries that choice back to every watching face, and that was the last of these.\"",
+        "◈ THE FINALE — Ella: \"Anxious as I am, I name it and keep standing — the beloved door's finale is live, and the chant is holding.\""
+      ],
+      "voiceN": 1,
+      "reactN": 1,
+      "beatN": 3,
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "beloved",
+          "weakened": 0,
+          "sitterId": "gen_a6garmw",
+          "sitterName": "Ella Fuentes",
+          "scholarId": "gen_a6garmw",
+          "sitterTemperament": "anxious"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "beloved",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "beloved",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 5,
+          "day": 90,
+          "door": "beloved",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "choiceEvents": [
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "beloved",
+          "beat": 0,
+          "phaseBefore": "challenge",
+          "choiceId": "hunter",
+          "sitterId": "gen_a6garmw",
+          "sitterName": "Ella Fuentes",
+          "scholarId": "gen_a6garmw",
+          "sitterTemperament": "anxious",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 4,
+          "day": 90,
+          "door": "beloved",
+          "beat": 1,
+          "phaseBefore": "challenge",
+          "choiceId": "song",
+          "sitterId": "gen_a6garmw",
+          "sitterName": "Ella Fuentes",
+          "scholarId": "gen_a6garmw",
+          "sitterTemperament": "anxious",
+          "phaseAfter": "challenge",
+          "failed": false
+        },
+        {
+          "seq": 6,
+          "day": 90,
+          "door": "beloved",
+          "beat": 2,
+          "phaseBefore": "challenge",
+          "choiceId": "quiet",
+          "sitterId": "gen_a6garmw",
+          "sitterName": "Ella Fuentes",
+          "scholarId": "gen_a6garmw",
+          "sitterTemperament": "anxious",
+          "phaseAfter": "finals",
+          "failed": false
+        }
+      ],
+      "finalEvents": [
+        {
+          "seq": 7,
+          "day": 90,
+          "door": "beloved",
+          "weakened": 0,
+          "branch": "light",
+          "sitterId": "gen_a6garmw",
+          "sitterName": "Ella Fuentes",
+          "scholarId": "gen_a6garmw",
+          "sitterTemperament": "anxious"
+        }
+      ],
+      "rockbottomOpens": [],
+      "deaths": 130,
+      "vpDeaths": 2,
+      "starv": 0,
+      "errors": 0
+    }
+  ]
+}
