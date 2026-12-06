@@ -707,6 +707,7 @@
 
     // lootCorpse(id, takeAll): search the body. Weight, trauma, disease, witnesses.
     lootCorpse(id, takeAll) {
+      if (this.over) return null; // epilogue guard (r335): no verbs past the ending
       const c = this.corpses().find(x => x.id === id);
       if (!c || c.buried) { this.say('Nothing there.'); return null; }
       // must be close: same node, adjacent cell

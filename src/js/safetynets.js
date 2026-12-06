@@ -1109,6 +1109,7 @@
     // answerAidOffer: a richer neighbor OFFERED. Accept with grace or refuse
     // with pride — both remembered.
     answerAidOffer(how) {
+      if (this.over) return null; // epilogue guard (r335): no verbs past the ending
       var st = this.state;
       var of = st.pendingAidOffer;
       if (!of) { this.say('No aid offer on the table.'); return null; }

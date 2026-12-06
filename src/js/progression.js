@@ -340,6 +340,7 @@
     // One tap, context-smart: soothe trauma, inspire practice, or surge the
     // feast. Once per item per day. Chosen keepsakes and deep grief hit harder.
     channelSentiment(idx) {
+      if (this.over) return null; // epilogue guard (r335): no verbs past the ending
       const s = this.state.scholar, pg = this.progState();
       const item = this.keepsakeAtRef(idx);
       if (!item || !this.isKeepsake(item)) return 'Not a keepsake.';
