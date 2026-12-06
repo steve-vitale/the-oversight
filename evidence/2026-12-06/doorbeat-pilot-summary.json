@@ -1,0 +1,1477 @@
+{
+  "pilot": {
+    "controlSat": 7,
+    "armedSat": 7,
+    "sittings": 7,
+    "eligibleBeats": 21,
+    "present": 21,
+    "truthful": 21,
+    "fallback": 0,
+    "distinctShapes": 15,
+    "identityOk": 8,
+    "n": 8,
+    "controlWins": 7,
+    "armedWins": 7,
+    "errors": 0,
+    "controlBeat": 0,
+    "extend": true
+  },
+  "verdict": {
+    "control": {
+      "n": 8,
+      "national": 6,
+      "nationalDays": 155,
+      "regional": 8,
+      "lesserEver": 8,
+      "fullEver": 0,
+      "sat": 7,
+      "satFull": 0,
+      "satLesser": 7,
+      "wins": 7,
+      "paths": {
+        "feared": 2,
+        "beloved": 5
+      },
+      "wave4": 8,
+      "wave5": 5,
+      "medianGameDays": 90,
+      "villageLost": 1,
+      "vpDeaths": 39,
+      "starv": 2,
+      "deaths": 727,
+      "beatLines": 0,
+      "voiceLines": 7,
+      "reactLines": 7,
+      "errors": 0
+    },
+    "armed": {
+      "n": 8,
+      "national": 6,
+      "nationalDays": 155,
+      "regional": 8,
+      "lesserEver": 8,
+      "fullEver": 0,
+      "sat": 7,
+      "satFull": 0,
+      "satLesser": 7,
+      "wins": 7,
+      "paths": {
+        "feared": 2,
+        "beloved": 5
+      },
+      "wave4": 8,
+      "wave5": 5,
+      "medianGameDays": 90,
+      "villageLost": 1,
+      "vpDeaths": 39,
+      "starv": 2,
+      "deaths": 727,
+      "beatLines": 21,
+      "voiceLines": 7,
+      "reactLines": 7,
+      "errors": 0
+    },
+    "gate": true,
+    "primary": {
+      "sittings": 7,
+      "eligibleBeats": 21,
+      "present": 21,
+      "silences": 0,
+      "extraLines": 0,
+      "presencePass": true,
+      "controlBeat": 0,
+      "controlBeatPass": true,
+      "truthful": 21,
+      "totalLines": 21,
+      "fallback": 0,
+      "truthPass": true,
+      "downgradeBeats": 0,
+      "downgradePresent": 0,
+      "downgradeTruthful": 0,
+      "distinctShapes": 15,
+      "shapes": [
+        "bold+feared+first",
+        "bold+feared+last",
+        "bold+feared+middle",
+        "earnest+beloved+first",
+        "earnest+beloved+last",
+        "earnest+beloved+middle",
+        "prickly+feared+first",
+        "prickly+feared+last",
+        "prickly+feared+middle",
+        "steady+beloved+first",
+        "steady+beloved+last",
+        "steady+beloved+middle",
+        "warm+beloved+first",
+        "warm+beloved+last",
+        "warm+beloved+middle"
+      ],
+      "distinctFullLines": 21,
+      "distinctPass": true,
+      "pass": true
+    },
+    "identity": {
+      "ok": 8,
+      "n": 8,
+      "rows": [
+        {
+          "seed": 167101,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 167102,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 167103,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 167104,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 167105,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 167106,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 167107,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 167108,
+          "ok": true,
+          "diffs": []
+        }
+      ],
+      "pass": true
+    },
+    "guardrails": {
+      "starvDelta": 0,
+      "vpDelta": 0,
+      "lostDelta": 0,
+      "pass": true
+    },
+    "beat": {
+      "sittings": 7,
+      "eligibleBeats": 21,
+      "present": 21,
+      "truthful": 21,
+      "fallback": 0,
+      "silences": 0,
+      "extraLines": 0,
+      "renders": 21,
+      "totalLines": 21,
+      "distinctShapes": 15,
+      "shapes": [
+        "bold+feared+first",
+        "bold+feared+last",
+        "bold+feared+middle",
+        "earnest+beloved+first",
+        "earnest+beloved+last",
+        "earnest+beloved+middle",
+        "prickly+feared+first",
+        "prickly+feared+last",
+        "prickly+feared+middle",
+        "steady+beloved+first",
+        "steady+beloved+last",
+        "steady+beloved+middle",
+        "warm+beloved+first",
+        "warm+beloved+last",
+        "warm+beloved+middle"
+      ],
+      "distinctFullLines": 21,
+      "downgradeBeats": 0,
+      "downgradePresent": 0,
+      "downgradeTruthful": 0,
+      "details": [
+        {
+          "seed": 167101,
+          "seg": 0,
+          "door": "feared",
+          "beat": 0,
+          "sitter": "Rahul Zeng",
+          "temperament": "prickly",
+          "line": "◈ THE BEAT — Rahul: \"I'm prickly and it keeps me honest in this light — the feared door asks what my fear is for, and the first of these is mine to carry.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 167101,
+          "seg": 0,
+          "door": "feared",
+          "beat": 1,
+          "sitter": "Rahul Zeng",
+          "temperament": "prickly",
+          "line": "◈ THE BEAT — Rahul: \"Prickly, yes; I won't sand myself down for them — the feared door asks what my fear is for, and we're in the middle of it now.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 167101,
+          "seg": 0,
+          "door": "feared",
+          "beat": 2,
+          "sitter": "Rahul Zeng",
+          "temperament": "prickly",
+          "line": "◈ THE BEAT — Rahul: \"I'm prickly and it keeps me honest in this light — the feared door asks what my fear is for, and the last of these gets no rehearsal.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 167102,
+          "seg": 0,
+          "door": "feared",
+          "beat": 0,
+          "sitter": "Regina Caruso",
+          "temperament": "bold",
+          "line": "◈ THE BEAT — Regina: \"Call me bold; I meet the light head-on — the feared door asks what my fear is for, and the first of these is mine to carry.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 167102,
+          "seg": 0,
+          "door": "feared",
+          "beat": 1,
+          "sitter": "Regina Caruso",
+          "temperament": "bold",
+          "line": "◈ THE BEAT — Regina: \"Bold, still; I don't shrink for an audience — the feared door asks what my fear is for, and the middle is where it gets honest.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 167102,
+          "seg": 0,
+          "door": "feared",
+          "beat": 2,
+          "sitter": "Regina Caruso",
+          "temperament": "bold",
+          "line": "◈ THE BEAT — Regina: \"Call me bold; I meet the light head-on — the feared door asks what my fear is for, and the last of these gets no rehearsal.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 167104,
+          "seg": 0,
+          "door": "beloved",
+          "beat": 0,
+          "sitter": "Gina Rothstein",
+          "temperament": "steady",
+          "line": "◈ THE BEAT — Gina: \"Steady is what I am, even with the ring watching — the beloved door asks whether love can hold a room this size, and this is the first of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 167104,
+          "seg": 0,
+          "door": "beloved",
+          "beat": 1,
+          "sitter": "Gina Rothstein",
+          "temperament": "steady",
+          "line": "◈ THE BEAT — Gina: \"I'm steady; my breathing stays where I put it — the beloved door asks whether love can hold a room this size, and the middle is where it gets honest.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 167104,
+          "seg": 0,
+          "door": "beloved",
+          "beat": 2,
+          "sitter": "Gina Rothstein",
+          "temperament": "steady",
+          "line": "◈ THE BEAT — Gina: \"Steady is what I am, even with the ring watching — the beloved door asks whether love can hold a room this size, and this is the last of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 167105,
+          "seg": 0,
+          "door": "beloved",
+          "beat": 0,
+          "sitter": "Anna Powell",
+          "temperament": "warm",
+          "line": "◈ THE BEAT — Anna: \"I'm warm; I carry the village in with me — the beloved door asks whether love can hold a room this size, and this is the first of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 167105,
+          "seg": 0,
+          "door": "beloved",
+          "beat": 1,
+          "sitter": "Anna Powell",
+          "temperament": "warm",
+          "line": "◈ THE BEAT — Anna: \"Warm as I am, I keep thinking of faces back home — the beloved door asks whether love can hold a room this size, and we're in the middle of it now.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 167105,
+          "seg": 0,
+          "door": "beloved",
+          "beat": 2,
+          "sitter": "Anna Powell",
+          "temperament": "warm",
+          "line": "◈ THE BEAT — Anna: \"I'm warm; I carry the village in with me — the beloved door asks whether love can hold a room this size, and the last of these gets no rehearsal.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 167106,
+          "seg": 0,
+          "door": "beloved",
+          "beat": 0,
+          "sitter": "Sari Wulandari",
+          "temperament": "steady",
+          "line": "◈ THE BEAT — Sari: \"Steady is what I am, even with the ring watching — the beloved door asks whether love can hold a room this size, and this is the first of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 167106,
+          "seg": 0,
+          "door": "beloved",
+          "beat": 1,
+          "sitter": "Sari Wulandari",
+          "temperament": "steady",
+          "line": "◈ THE BEAT — Sari: \"I'm steady; my breathing stays where I put it — the beloved door asks whether love can hold a room this size, and we're in the middle of it now.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 167106,
+          "seg": 0,
+          "door": "beloved",
+          "beat": 2,
+          "sitter": "Sari Wulandari",
+          "temperament": "steady",
+          "line": "◈ THE BEAT — Sari: \"Steady is what I am, even with the ring watching — the beloved door asks whether love can hold a room this size, and this is the last of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 167107,
+          "seg": 0,
+          "door": "beloved",
+          "beat": 0,
+          "sitter": "Jasper Hussain",
+          "temperament": "earnest",
+          "line": "◈ THE BEAT — Jasper: \"I'm earnest, no varnish, not tonight — the beloved door asks whether love can hold a room this size, and this is the first of these.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 167107,
+          "seg": 0,
+          "door": "beloved",
+          "beat": 1,
+          "sitter": "Jasper Hussain",
+          "temperament": "earnest",
+          "line": "◈ THE BEAT — Jasper: \"Earnest as I am, I mean it in front of everyone — the beloved door asks whether love can hold a room this size, and we're in the middle of it now.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 167107,
+          "seg": 0,
+          "door": "beloved",
+          "beat": 2,
+          "sitter": "Jasper Hussain",
+          "temperament": "earnest",
+          "line": "◈ THE BEAT — Jasper: \"I'm earnest, no varnish, not tonight — the beloved door asks whether love can hold a room this size, and the last of these gets no rehearsal.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 167108,
+          "seg": 0,
+          "door": "beloved",
+          "beat": 0,
+          "sitter": "Grace Obi",
+          "temperament": "warm",
+          "line": "◈ THE BEAT — Grace: \"Warm as I am, I keep thinking of faces back home — the beloved door asks whether love can hold a room this size, and the first of these is mine to carry.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 167108,
+          "seg": 0,
+          "door": "beloved",
+          "beat": 1,
+          "sitter": "Grace Obi",
+          "temperament": "warm",
+          "line": "◈ THE BEAT — Grace: \"I'm warm; I carry the village in with me — the beloved door asks whether love can hold a room this size, and the middle is where it gets honest.\"",
+          "audit": "claimed"
+        },
+        {
+          "seed": 167108,
+          "seg": 0,
+          "door": "beloved",
+          "beat": 2,
+          "sitter": "Grace Obi",
+          "temperament": "warm",
+          "line": "◈ THE BEAT — Grace: \"Warm as I am, I keep thinking of faces back home — the beloved door asks whether love can hold a room this size, and the last of these gets no rehearsal.\"",
+          "audit": "claimed"
+        }
+      ]
+    },
+    "go": true
+  },
+  "controlRows": [
+    {
+      "seed": 167101,
+      "leg": "control",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": true,
+      "nationalDays": 34,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "feared",
+      "initialDoor": "feared",
+      "downgradeDoors": [],
+      "temperament": "prickly",
+      "occupation": "ER nurse",
+      "personName": "Rahul Zeng",
+      "personRank": 1,
+      "beatLines": [],
+      "voiceLines": [
+        "◈ THE DOOR — Rahul: \"I'm prickly, I know it, and I won't perform friendliness for the ring — I walk the feared door because a shield nobody believes in protects no one.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Meera Reddy: \"I'm dry about most things; no joke came — Rahul walks the feared door, and I felt safer and ashamed of feeling safer.\""
+      ],
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "feared",
+          "sitterId": "gen_ujb2yba",
+          "sitterName": "Rahul Zeng",
+          "scholarId": "gen_ujb2yba",
+          "sitterTemperament": "prickly"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "feared",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "feared",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "feared",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "deaths": 84,
+      "vpDeaths": 1,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 167102,
+      "leg": "control",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 16,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "feared",
+      "initialDoor": "feared",
+      "downgradeDoors": [],
+      "temperament": "bold",
+      "occupation": "community gardener",
+      "personName": "Regina Caruso",
+      "personRank": 0,
+      "beatLines": [],
+      "voiceLines": [
+        "◈ THE DOOR — Regina: \"Call it bold if you like; I don't do halfway — I walk the feared door because a shield nobody believes in protects no one.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Tashi Sherpa: \"I'm steady, and still my hands shook — Regina walks the feared door, and I felt safer and ashamed of feeling safer.\""
+      ],
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "feared",
+          "sitterId": "gen_c3rt9hl",
+          "sitterName": "Regina Caruso",
+          "scholarId": "gen_c3rt9hl",
+          "sitterTemperament": "bold"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "feared",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "feared",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "feared",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "deaths": 93,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 167103,
+      "leg": "control",
+      "gameDays": 75,
+      "endReason": "village-lost",
+      "won": false,
+      "villageLost": true,
+      "maxWave": 4,
+      "nationalEver": false,
+      "nationalDays": 0,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": false,
+      "seatKind": null,
+      "sitDay": null,
+      "path": null,
+      "initialDoor": null,
+      "downgradeDoors": [],
+      "temperament": null,
+      "occupation": null,
+      "personName": null,
+      "personRank": null,
+      "beatLines": [],
+      "voiceLines": [],
+      "reactLines": [],
+      "doorWalks": [],
+      "beatRenders": [],
+      "deaths": 99,
+      "vpDeaths": 14,
+      "starv": 2,
+      "errors": 0
+    },
+    {
+      "seed": 167104,
+      "leg": "control",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": true,
+      "nationalDays": 13,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "steady",
+      "occupation": "rail conductor",
+      "personName": "Gina Rothstein",
+      "personRank": 1,
+      "beatLines": [],
+      "voiceLines": [
+        "◈ THE DOOR — Gina: \"I'm steady, not flashy, and I mean to stay that way — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Elena Petrova: \"I'm warm; I wanted to reach out and didn't dare — Gina walks the beloved door, and every face around me was suddenly evidence.\""
+      ],
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "beloved",
+          "sitterId": "gen_c0e54ds",
+          "sitterName": "Gina Rothstein",
+          "scholarId": "gen_c0e54ds",
+          "sitterTemperament": "steady"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "beloved",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "beloved",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "beloved",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "deaths": 106,
+      "vpDeaths": 7,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 167105,
+      "leg": "control",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": false,
+      "nationalDays": 0,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "warm",
+      "occupation": "hotel housekeeper",
+      "personName": "Anna Powell",
+      "personRank": 0,
+      "beatLines": [],
+      "voiceLines": [
+        "◈ THE DOOR — Anna: \"I'm warm by nature; names and faces are how I keep count — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Grace Obi: \"I'm warm; I wanted to reach out and didn't dare — Anna walks the beloved door, and every face around me was suddenly evidence.\""
+      ],
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "beloved",
+          "sitterId": "gen_us5clkb",
+          "sitterName": "Anna Powell",
+          "scholarId": "gen_us5clkb",
+          "sitterTemperament": "warm"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "beloved",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "beloved",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "beloved",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "deaths": 116,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 167106,
+      "leg": "control",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 25,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "steady",
+      "occupation": "postal worker",
+      "personName": "Sari Wulandari",
+      "personRank": 1,
+      "beatLines": [],
+      "voiceLines": [
+        "◈ THE DOOR — Sari: \"I'm steady, not flashy, and I mean to stay that way — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Carmine Luo: \"Sardonic as I am, I kept the clever line to myself — Sari walks the beloved door, and every face around me was suddenly evidence.\""
+      ],
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "beloved",
+          "sitterId": "sari_wulandari",
+          "sitterName": "Sari Wulandari",
+          "scholarId": "sari_wulandari",
+          "sitterTemperament": "steady"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "beloved",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "beloved",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "beloved",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "deaths": 65,
+      "vpDeaths": 5,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 167107,
+      "leg": "control",
+      "gameDays": 97,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 24,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 97,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "earnest",
+      "occupation": "exterminator",
+      "personName": "Jasper Hussain",
+      "personRank": 0,
+      "beatLines": [],
+      "voiceLines": [
+        "◈ THE DOOR — Jasper: \"I'm earnest; I mean every word I'm about to spend — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Wei Chen: \"Gentle as I am, I hope the ring is gentle back — Jasper walks the beloved door, and every face around me was suddenly evidence.\""
+      ],
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 97,
+          "door": "beloved",
+          "sitterId": "gen_a6408u6",
+          "sitterName": "Jasper Hussain",
+          "scholarId": "gen_a6408u6",
+          "sitterTemperament": "earnest"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 97,
+          "door": "beloved",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 2,
+          "day": 97,
+          "door": "beloved",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 97,
+          "door": "beloved",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "deaths": 64,
+      "vpDeaths": 2,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 167108,
+      "leg": "control",
+      "gameDays": 100,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 43,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 100,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "warm",
+      "occupation": "ESL teacher",
+      "personName": "Grace Obi",
+      "personRank": 0,
+      "beatLines": [],
+      "voiceLines": [
+        "◈ THE DOOR — Grace: \"I'm warm by nature; names and faces are how I keep count — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Morten Bergersen: \"Cautious, me: I counted who was standing near — Grace walks the beloved door, and every face around me was suddenly evidence.\""
+      ],
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 100,
+          "door": "beloved",
+          "sitterId": "grace_obi",
+          "sitterName": "Grace Obi",
+          "scholarId": "grace_obi",
+          "sitterTemperament": "warm"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 100,
+          "door": "beloved",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 2,
+          "day": 100,
+          "door": "beloved",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 100,
+          "door": "beloved",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "deaths": 100,
+      "vpDeaths": 4,
+      "starv": 0,
+      "errors": 0
+    }
+  ],
+  "armedRows": [
+    {
+      "seed": 167101,
+      "leg": "armed",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": true,
+      "nationalDays": 34,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "feared",
+      "initialDoor": "feared",
+      "downgradeDoors": [],
+      "temperament": "prickly",
+      "occupation": "ER nurse",
+      "personName": "Rahul Zeng",
+      "personRank": 1,
+      "beatLines": [
+        "◈ THE BEAT — Rahul: \"I'm prickly and it keeps me honest in this light — the feared door asks what my fear is for, and the first of these is mine to carry.\"",
+        "◈ THE BEAT — Rahul: \"Prickly, yes; I won't sand myself down for them — the feared door asks what my fear is for, and we're in the middle of it now.\"",
+        "◈ THE BEAT — Rahul: \"I'm prickly and it keeps me honest in this light — the feared door asks what my fear is for, and the last of these gets no rehearsal.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Rahul: \"I'm prickly, I know it, and I won't perform friendliness for the ring — I walk the feared door because a shield nobody believes in protects no one.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Meera Reddy: \"I'm dry about most things; no joke came — Rahul walks the feared door, and I felt safer and ashamed of feeling safer.\""
+      ],
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "feared",
+          "sitterId": "gen_ujb2yba",
+          "sitterName": "Rahul Zeng",
+          "scholarId": "gen_ujb2yba",
+          "sitterTemperament": "prickly"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "feared",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "feared",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "feared",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "deaths": 84,
+      "vpDeaths": 1,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 167102,
+      "leg": "armed",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 16,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "feared",
+      "initialDoor": "feared",
+      "downgradeDoors": [],
+      "temperament": "bold",
+      "occupation": "community gardener",
+      "personName": "Regina Caruso",
+      "personRank": 0,
+      "beatLines": [
+        "◈ THE BEAT — Regina: \"Call me bold; I meet the light head-on — the feared door asks what my fear is for, and the first of these is mine to carry.\"",
+        "◈ THE BEAT — Regina: \"Bold, still; I don't shrink for an audience — the feared door asks what my fear is for, and the middle is where it gets honest.\"",
+        "◈ THE BEAT — Regina: \"Call me bold; I meet the light head-on — the feared door asks what my fear is for, and the last of these gets no rehearsal.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Regina: \"Call it bold if you like; I don't do halfway — I walk the feared door because a shield nobody believes in protects no one.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Tashi Sherpa: \"I'm steady, and still my hands shook — Regina walks the feared door, and I felt safer and ashamed of feeling safer.\""
+      ],
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "feared",
+          "sitterId": "gen_c3rt9hl",
+          "sitterName": "Regina Caruso",
+          "scholarId": "gen_c3rt9hl",
+          "sitterTemperament": "bold"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "feared",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "feared",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "feared",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "deaths": 93,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 167103,
+      "leg": "armed",
+      "gameDays": 75,
+      "endReason": "village-lost",
+      "won": false,
+      "villageLost": true,
+      "maxWave": 4,
+      "nationalEver": false,
+      "nationalDays": 0,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": false,
+      "seatKind": null,
+      "sitDay": null,
+      "path": null,
+      "initialDoor": null,
+      "downgradeDoors": [],
+      "temperament": null,
+      "occupation": null,
+      "personName": null,
+      "personRank": null,
+      "beatLines": [],
+      "voiceLines": [],
+      "reactLines": [],
+      "doorWalks": [],
+      "beatRenders": [],
+      "deaths": 99,
+      "vpDeaths": 14,
+      "starv": 2,
+      "errors": 0
+    },
+    {
+      "seed": 167104,
+      "leg": "armed",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": true,
+      "nationalDays": 13,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "steady",
+      "occupation": "rail conductor",
+      "personName": "Gina Rothstein",
+      "personRank": 1,
+      "beatLines": [
+        "◈ THE BEAT — Gina: \"Steady is what I am, even with the ring watching — the beloved door asks whether love can hold a room this size, and this is the first of these.\"",
+        "◈ THE BEAT — Gina: \"I'm steady; my breathing stays where I put it — the beloved door asks whether love can hold a room this size, and the middle is where it gets honest.\"",
+        "◈ THE BEAT — Gina: \"Steady is what I am, even with the ring watching — the beloved door asks whether love can hold a room this size, and this is the last of these.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Gina: \"I'm steady, not flashy, and I mean to stay that way — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Elena Petrova: \"I'm warm; I wanted to reach out and didn't dare — Gina walks the beloved door, and every face around me was suddenly evidence.\""
+      ],
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "beloved",
+          "sitterId": "gen_c0e54ds",
+          "sitterName": "Gina Rothstein",
+          "scholarId": "gen_c0e54ds",
+          "sitterTemperament": "steady"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "beloved",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "beloved",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "beloved",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "deaths": 106,
+      "vpDeaths": 7,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 167105,
+      "leg": "armed",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": false,
+      "nationalDays": 0,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "warm",
+      "occupation": "hotel housekeeper",
+      "personName": "Anna Powell",
+      "personRank": 0,
+      "beatLines": [
+        "◈ THE BEAT — Anna: \"I'm warm; I carry the village in with me — the beloved door asks whether love can hold a room this size, and this is the first of these.\"",
+        "◈ THE BEAT — Anna: \"Warm as I am, I keep thinking of faces back home — the beloved door asks whether love can hold a room this size, and we're in the middle of it now.\"",
+        "◈ THE BEAT — Anna: \"I'm warm; I carry the village in with me — the beloved door asks whether love can hold a room this size, and the last of these gets no rehearsal.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Anna: \"I'm warm by nature; names and faces are how I keep count — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Grace Obi: \"I'm warm; I wanted to reach out and didn't dare — Anna walks the beloved door, and every face around me was suddenly evidence.\""
+      ],
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "beloved",
+          "sitterId": "gen_us5clkb",
+          "sitterName": "Anna Powell",
+          "scholarId": "gen_us5clkb",
+          "sitterTemperament": "warm"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "beloved",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "beloved",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "beloved",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "deaths": 116,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 167106,
+      "leg": "armed",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 25,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "steady",
+      "occupation": "postal worker",
+      "personName": "Sari Wulandari",
+      "personRank": 1,
+      "beatLines": [
+        "◈ THE BEAT — Sari: \"Steady is what I am, even with the ring watching — the beloved door asks whether love can hold a room this size, and this is the first of these.\"",
+        "◈ THE BEAT — Sari: \"I'm steady; my breathing stays where I put it — the beloved door asks whether love can hold a room this size, and we're in the middle of it now.\"",
+        "◈ THE BEAT — Sari: \"Steady is what I am, even with the ring watching — the beloved door asks whether love can hold a room this size, and this is the last of these.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Sari: \"I'm steady, not flashy, and I mean to stay that way — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Carmine Luo: \"Sardonic as I am, I kept the clever line to myself — Sari walks the beloved door, and every face around me was suddenly evidence.\""
+      ],
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 90,
+          "door": "beloved",
+          "sitterId": "sari_wulandari",
+          "sitterName": "Sari Wulandari",
+          "scholarId": "sari_wulandari",
+          "sitterTemperament": "steady"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 90,
+          "door": "beloved",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 2,
+          "day": 90,
+          "door": "beloved",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 90,
+          "door": "beloved",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "deaths": 65,
+      "vpDeaths": 5,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 167107,
+      "leg": "armed",
+      "gameDays": 97,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 24,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 97,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "earnest",
+      "occupation": "exterminator",
+      "personName": "Jasper Hussain",
+      "personRank": 0,
+      "beatLines": [
+        "◈ THE BEAT — Jasper: \"I'm earnest, no varnish, not tonight — the beloved door asks whether love can hold a room this size, and this is the first of these.\"",
+        "◈ THE BEAT — Jasper: \"Earnest as I am, I mean it in front of everyone — the beloved door asks whether love can hold a room this size, and we're in the middle of it now.\"",
+        "◈ THE BEAT — Jasper: \"I'm earnest, no varnish, not tonight — the beloved door asks whether love can hold a room this size, and the last of these gets no rehearsal.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Jasper: \"I'm earnest; I mean every word I'm about to spend — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Wei Chen: \"Gentle as I am, I hope the ring is gentle back — Jasper walks the beloved door, and every face around me was suddenly evidence.\""
+      ],
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 97,
+          "door": "beloved",
+          "sitterId": "gen_a6408u6",
+          "sitterName": "Jasper Hussain",
+          "scholarId": "gen_a6408u6",
+          "sitterTemperament": "earnest"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 97,
+          "door": "beloved",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 2,
+          "day": 97,
+          "door": "beloved",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 97,
+          "door": "beloved",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "deaths": 64,
+      "vpDeaths": 2,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 167108,
+      "leg": "armed",
+      "gameDays": 100,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 43,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 100,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "warm",
+      "occupation": "ESL teacher",
+      "personName": "Grace Obi",
+      "personRank": 0,
+      "beatLines": [
+        "◈ THE BEAT — Grace: \"Warm as I am, I keep thinking of faces back home — the beloved door asks whether love can hold a room this size, and the first of these is mine to carry.\"",
+        "◈ THE BEAT — Grace: \"I'm warm; I carry the village in with me — the beloved door asks whether love can hold a room this size, and the middle is where it gets honest.\"",
+        "◈ THE BEAT — Grace: \"Warm as I am, I keep thinking of faces back home — the beloved door asks whether love can hold a room this size, and the last of these gets no rehearsal.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Grace: \"I'm warm by nature; names and faces are how I keep count — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "reactLines": [
+        "◈ AT THE DOOR — Morten Bergersen: \"Cautious, me: I counted who was standing near — Grace walks the beloved door, and every face around me was suddenly evidence.\""
+      ],
+      "doorWalks": [
+        {
+          "seq": 0,
+          "day": 100,
+          "door": "beloved",
+          "sitterId": "grace_obi",
+          "sitterName": "Grace Obi",
+          "scholarId": "grace_obi",
+          "sitterTemperament": "warm"
+        }
+      ],
+      "beatRenders": [
+        {
+          "seq": 1,
+          "day": 100,
+          "door": "beloved",
+          "beat": 0,
+          "phase": "challenge"
+        },
+        {
+          "seq": 2,
+          "day": 100,
+          "door": "beloved",
+          "beat": 1,
+          "phase": "challenge"
+        },
+        {
+          "seq": 3,
+          "day": 100,
+          "door": "beloved",
+          "beat": 2,
+          "phase": "challenge"
+        }
+      ],
+      "deaths": 100,
+      "vpDeaths": 4,
+      "starv": 0,
+      "errors": 0
+    }
+  ]
+}
