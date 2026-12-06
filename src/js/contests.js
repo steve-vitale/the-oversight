@@ -1691,8 +1691,8 @@
   const SUMMONS_STUNT_NOTES = [
     'You commit completely — dance, pratfall, a speech about turnips that somehow lands. The numbers tick UP while you\'re still moving. The System is delighted in seventeen languages.',
     'You give them the whole minute — voice cracking, arms wide, no irony anywhere to hide. The numbers tick up before you\'ve even caught your breath.',
-    'You commit like the village\'s honor is stapled to it. Somewhere a producer-drone makes a happy noise. The numbers tick up in real time.',
-    'Full send: sweat, sincerity, a finish you stick out of pure spite. The chat loses its mind. The numbers tick up and keep ticking.',
+    'You juggle like the village\'s honor is stapled to it — nothing drops, somehow, not even your dignity. The numbers tick up in real time.',
+    'You say the held-back part out loud, all of it, and stick the landing out of pure spite. The chat loses its mind. The numbers tick up and keep ticking.',
     'You do it properly, the way you\'d do anything that mattered, and the galaxy can tell. The numbers tick up while the System applauds with borrowed hands.',
     'No winking at the camera, no safety net of sarcasm — just you, all in, for the full minute. The numbers tick up. It turns out sincerity is the stunt.',
   ];
@@ -1731,7 +1731,10 @@
     return {
       opening: pick(SUMMONS_OPENINGS, 4),
       brief: pick(SUMMONS_BRIEFS, 0),
-      stunt: pick(SUMMONS_STUNT_NOTES, 8),
+      // Stunt note shares the brief's variant index: the note's
+      // act (dance/song/juggle/speech/reenact/teach) must match
+      // the brief that asked for it (sense-read, sim-summonsvoice-b).
+      stunt: pick(SUMMONS_STUNT_NOTES, 0),
       phone: pick(SUMMONS_PHONE_NOTES, 12),
       refuse: pick(SUMMONS_REFUSE_NOTES, 16),
     };
