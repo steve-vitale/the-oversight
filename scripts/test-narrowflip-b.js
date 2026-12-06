@@ -28,10 +28,13 @@ ok(!/_fsEnv === undefined/.test(src), 'gate: default-narrow read reverted');
 const agency = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'villager-agency.js'), 'utf8');
 ok(!/process\.env\.FLEESTAY/.test(agency), 'villager-agency: no second FLEESTAY read');
 const drv = fs.readFileSync(path.join(__dirname, 'narrowflip-field-driver-b.js'), 'utf8');
-ok(/MODE=before requires FLEESTAY=0/.test(drv) && /MODE=after requires FLEESTAY UNSET/.test(drv),
-  'driver FLEESTAY leg refusals');
-ok(/STAYVOICE must be UNSET both legs/.test(drv) && /CORPSEGEAR must be UNSET both legs/.test(drv) &&
-  /GRANTVOICE must be UNSET both legs/.test(drv), 'driver default-ON unset refusals');
+// RETIRED sim-drivertruth-b: banner refuses every env before
+// harness load; historical leg guards remain below as record.
+ok(/NARROWFLIP-B RETIRED/.test(drv) && /concept-dead/.test(drv) &&
+  drv.indexOf('NARROWFLIP-B RETIRED') < drv.indexOf("require(path.join(REPO, 'scripts', 'sim-harness'))"),
+  'driver retired banner before harness load');
+ok(/narrowstay-field-driver-b\.js/.test(drv) && /CORPSEGEAR default ON/.test(drv) &&
+  /FLEESTAY default OFF/.test(drv), 'driver retired successor + substrate truth');
 
 execFileSync(process.execPath, [path.join(__dirname, 'analyze-narrowflip-b.js'), '--selftest'],
   { stdio: 'pipe' });
@@ -47,20 +50,23 @@ function driverRefused(env, label) {
     execFileSync(process.execPath, [path.join(__dirname, 'narrowflip-field-driver-b.js')],
       { stdio: 'pipe', env });
   } catch (e) {
-    refused = e.status === 2 && /NARROWFLIP-B STOP/.test(String(e.stderr));
+    const err = String(e.stderr);
+    refused = e.status === 2 && /NARROWFLIP-B RETIRED/.test(err) &&
+      /narrowstay-field-driver-b\.js/.test(err) && /CORPSEGEAR default ON/.test(err) &&
+      /FLEESTAY default OFF/.test(err);
   }
   ok(refused, label);
 }
 driverRefused(Object.assign({}, substrate, { FLEESTAY: 'narrow' }),
-  'driver refuses after leg with FLEESTAY set (unset is the treatment)');
+  'retired driver refuses after leg with FLEESTAY set');
 driverRefused(Object.assign({}, substrate, { MODE: 'before' }),
-  'driver refuses before leg without FLEESTAY=0');
+  'retired driver refuses before leg without FLEESTAY=0');
 driverRefused(Object.assign({}, substrate, { CORPSEGEAR: '1' }),
-  'driver refuses CORPSEGEAR set (unset default-ON both legs)');
+  'retired driver refuses CORPSEGEAR set');
 driverRefused(Object.assign({}, substrate, { STAYVOICE: '0' }),
-  'driver refuses STAYVOICE set (unset both legs)');
+  'retired driver refuses STAYVOICE set');
 driverRefused(Object.assign({}, substrate, { GRANTVOICE: '0' }),
-  'driver refuses GRANTVOICE set (unset both legs)');
+  'retired driver refuses GRANTVOICE set');
 
 const OLD_RE = /looks at .+, at the gear in their hands, and shakes their head\. "No\. We are winning this\. We stay\." \(Stay decision\)$/;
 

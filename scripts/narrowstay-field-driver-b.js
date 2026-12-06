@@ -1,15 +1,21 @@
-// fleestay-field-driver-b.js — arm sim-narrowstay-b: geared-party
+// narrowstay-field-driver-b.js — arm sim-narrowstay-b: geared-party
 // stay decision FLEESTAY + denominator counters, pilot
 // 122101-122124 + confirm 122201-122216 (prereg
 // evidence/2026-12-05/sim-narrowstay-b-prereg.md). Clone of
 // leadshield2-field-driver-b.js; recorders unchanged except
 // allFights/w4dmgFights rows also carry rec.fleeStay counters +
 // stay voice lines. OUTDIR relative to evidence/2026-12-05/.
-// Legs: MODE=before pair GEARACCESS=1 HOLDERLAUNCH=1
-// LEADSHIELD=0 FLEESTAY=0 explicit; MODE=after FLEESTAY=narrow.
-// SITVERB/COURT_ANSWER unset both legs (default ON); CORPSEGEAR unset (OFF).
+// Legs (current substrate, header corrected sim-drivertruth-b
+// 2026-12-06): MODE=before pair GEARACCESS=1 HOLDERLAUNCH=1
+// LEADSHIELD=0 FLEESTAY=0 explicit; MODE=after FLEESTAY=narrow
+// (FLEESTAY default OFF, opt-in narrow — the default flip was
+// judged NO-GO pooled in sim-narrowflip-b, driver retired).
+// CORPSEGEAR unset both legs = default ON since sim-corpseflip-b
+// (opt-out CORPSEGEAR=0 is refused by guard, not a leg).
+// SITVERB/COURT_ANSWER/STAYVOICE/GRANTVOICE/GEARVOICE unset both
+// legs (default ON; guards refuse any set value).
 // CHAMPRESTRAINT=1 refused. Competent verbatim, 120d win-truncated.
-// Usage: substrate env + MODE=before OUTDIR=perseed-narrowstay-b-before SEEDS=119001,... RUN=narrowstay-b node scripts/fleestay2-field-driver-b.js
+// Usage: substrate env + MODE=before OUTDIR=perseed-narrowstay-b-before SEEDS=119001,... RUN=narrowstay-b node scripts/narrowstay-field-driver-b.js
 'use strict';
 const path = require('path');
 const fs = require('fs');
@@ -171,14 +177,20 @@ try { const _lsSrc = fs.readFileSync(path.join(REPO, 'src', 'js', 'fieldFights.j
     /leadShieldOn && wave >= 4/.test(_lsSrc) && /eligibleBlows/.test(_lsSrc) && /fleeBeforeBlow/.test(_lsSrc); } catch (e) {}
 const CHAMPRESTRAINT_ENV = (process.env.CHAMPRESTRAINT != null ? process.env.CHAMPRESTRAINT : null);
 // FLEESTAY (sim-fleestay-b): this arm's lever flag. Before leg
-// explicit =0 (pair-only), after =1. Present = lever code in
-// fieldFights.js + expedition tag in villager-agency.js.
+// explicit =0 (pair-only), after =narrow (default OFF, opt-in).
+// Present = lever code in fieldFights.js + expedition tag in
+// villager-agency.js + substrate gate shapes the header claims
+// (sim-drivertruth-b: narrow opt-in term, STAYVOICE term, and
+// CORPSEGEAR opt-out term in villager-build.js = default ON).
 const FLEESTAY_ENV = (process.env.FLEESTAY != null ? process.env.FLEESTAY : null);
 const FLEESTAY_ON = FLEESTAY_ENV === 'narrow';
 let FLEESTAY_PRESENT = false;
 try { const _fsSrc = fs.readFileSync(path.join(REPO, 'src', 'js', 'fieldFights.js'), 'utf8');
   const _agSrc = fs.readFileSync(path.join(REPO, 'src', 'js', 'villager-agency.js'), 'utf8');
+  const _vbSrc = fs.readFileSync(path.join(REPO, 'src', 'js', 'villager-build.js'), 'utf8');
   FLEESTAY_PRESENT = /FLEESTAY/.test(_fsSrc) && /fleeStayOn/.test(_fsSrc) && /fleeStayNarrow/.test(_fsSrc) && /narrowChecks/.test(_fsSrc) && /eligibleChecks/.test(_fsSrc) &&
+    /process\.env\.FLEESTAY === 'narrow'/.test(_fsSrc) && /STAYVOICE/.test(_fsSrc) && /stayVoiceOn/.test(_fsSrc) &&
+    /process\.env\.CORPSEGEAR === '0'/.test(_vbSrc) &&
     /expedition: true/.test(_agSrc); } catch (e) {}
 const COURT_ANSWER_ENV = (process.env.COURT_ANSWER != null ? process.env.COURT_ANSWER : null);
 const COUNTER_ANSWER_ENV = (process.env.COUNTER_ANSWER != null ? process.env.COUNTER_ANSWER : null);
@@ -2209,7 +2221,10 @@ if (require.main === module) (async function () {
   if (COURT_ANSWER_ENV !== null) { console.error('NARROWSTAY-B STOP: COURT_ANSWER must be UNSET both legs (default ON, prereg).'); process.exit(2); }
   if (COUNTER_ANSWER_ENV !== null) { console.error('NARROWSTAY-B STOP: COUNTER_ANSWER must be UNSET both legs (prereg).'); process.exit(2); }
   if (process.env.SITVERB != null) { console.error('NARROWSTAY-B STOP: SITVERB must be UNSET both legs (default ON, prereg).'); process.exit(2); }
-  if (process.env.CORPSEGEAR != null) { console.error('NARROWSTAY-B STOP: CORPSEGEAR must be UNSET both legs (default OFF, prereg).'); process.exit(2); }
+  if (process.env.CORPSEGEAR != null) { console.error('NARROWSTAY-B STOP: CORPSEGEAR must be UNSET both legs (default ON since sim-corpseflip-b; =0 opt-out is not a leg).'); process.exit(2); }
+  if (process.env.STAYVOICE != null) { console.error('NARROWSTAY-B STOP: STAYVOICE must be UNSET both legs (default-on-inside-narrow).'); process.exit(2); }
+  if (process.env.GRANTVOICE != null) { console.error('NARROWSTAY-B STOP: GRANTVOICE must be UNSET both legs (default ON).'); process.exit(2); }
+  if (process.env.GEARVOICE != null) { console.error('NARROWSTAY-B STOP: GEARVOICE must be UNSET both legs (default ON).'); process.exit(2); }
   if (DAYS !== 120) { console.error('NARROWSTAY-B STOP: DAYS must be 120 (prereg horizon).'); process.exit(2); }
   if (!LEADSHIELD_PRESENT) { console.error('NARROWSTAY-B STOP: LEADSHIELD lever code must be present in src/js/fieldFights.js (both legs).'); process.exit(2); }
   if (process.env.CHAMPRESTRAINT === '1') { console.error('NARROWSTAY-B STOP: CHAMPRESTRAINT must be OFF on both legs (restraint is not part of the pair, prereg).'); process.exit(2); }

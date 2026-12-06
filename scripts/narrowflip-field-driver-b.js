@@ -13,6 +13,50 @@
 // Substrate pins both legs per prereg §3 (GEARACCESS=1
 // HOLDERLAUNCH=1 LEADSHIELD=0 etc.). SITVERB/COURT_ANSWER/GEARVOICE
 // unset both legs (default ON). Competent verbatim, 120d win-truncated.
+// RETIRED 2026-12-06 (sim-drivertruth-b, prereg
+// evidence/2026-12-06/sim-drivertruth-b-prereg.md): this driver
+// refuses immediately, in every env. The experiment it priced
+// (FLEESTAY=narrow as the DEFAULT vs opted out) was judged NO-GO
+// pooled (expedition wave-4+ vKill 7->8, Δ+1 vs bar ≥+2), the
+// flip was reverted, and the default-flip claim is concept-dead
+// at this effect size (third default-narrow refusal). The after
+// leg flipped only on flip build c4237e24c; on current substrate
+// FLEESTAY default OFF (opt-in FLEESTAY=narrow or =1), so unset
+// is byte-identical to FLEESTAY=0 and BOTH legs are now the same
+// treatment — an after-leg corpus run today would be silently
+// labelled default-narrow while running narrow-off (observed
+// pre-retirement: exit 0, fleestayOn false). CORPSEGEAR default
+// ON stands (opt-out CORPSEGEAR=0, sim-corpseflip-b GO pooled).
+// The live question — narrow opt-in vs off on current substrate —
+// is priced by the successor, legs exact:
+//   scripts/narrowstay-field-driver-b.js -- MODE=before
+//     FLEESTAY=0; MODE=after FLEESTAY=narrow; CORPSEGEAR unset
+//     both legs (default ON); STAYVOICE/GRANTVOICE/GEARVOICE
+//     unset both legs.
+// The body below is the historical record of what ran; it is
+// unreachable. Analyzers + frozen bars untouched.
+if (require.main === module) {
+  console.error([
+    'NARROWFLIP-B RETIRED (2026-12-06, sim-drivertruth-b): the',
+    'FLEESTAY=narrow default flip was judged NO-GO pooled',
+    '(expedition wave-4+ vKill 7->8, Δ+1 vs bar ≥+2), the flip',
+    'was reverted, and the default-flip claim is concept-dead at',
+    'this effect size. The after leg (FLEESTAY UNSET) flipped',
+    'only on flip build c4237e24c. Substrate truth today:',
+    'CORPSEGEAR default ON (opt-out CORPSEGEAR=0,',
+    'sim-corpseflip-b GO pooled); FLEESTAY default OFF (opt-in',
+    'FLEESTAY=narrow or =1). Unset is now byte-identical to',
+    'FLEESTAY=0, so both legs are the same treatment and an',
+    'after-leg corpus would be silently mislabelled. Do not run',
+    'corpora on it. Successor, legs exact:',
+    '  scripts/narrowstay-field-driver-b.js (FLEESTAY=narrow',
+    '    opt-in, current substrate): MODE=before FLEESTAY=0;',
+    '    MODE=after FLEESTAY=narrow; CORPSEGEAR unset both legs',
+    '    (default ON); STAYVOICE/GRANTVOICE/GEARVOICE unset',
+    '    both legs.'
+  ].join('\n'));
+  process.exit(2);
+}
 'use strict';
 const path = require('path');
 const fs = require('fs');
