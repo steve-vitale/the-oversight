@@ -61,7 +61,9 @@ function landingShapes(rows) {
   rows.forEach(r => (r.showEndEvents || []).forEach(e => {
     const surf = surfaceOf(e);
     if (surf === 'beat') return;
-    (e.landingLines || []).forEach(l => out.push(surf + '|' + l));
+    // Favor-announcement lines (apAdjustFavor |n|>=3) ride along in
+    // the capture; they are not a pooled surface.
+    (e.landingLines || []).filter(l => !/^[\u{1F4C8}\u{1F4C9}]/u.test(l)).forEach(l => out.push(surf + '|' + l));
   }));
   return out;
 }
@@ -94,7 +96,7 @@ function truthAudit(rows) {
   rows.forEach(r => (r.showEndEvents || []).forEach((e, ei) => {
     const surf = surfaceOf(e);
     const tag = 'seed ' + r.seed + ' event ' + ei + ' ' + surf;
-    (e.landingLines || []).forEach(l => {
+    (e.landingLines || []).filter(l => !/^[\u{1F4C8}\u{1F4C9}]/u.test(l)).forEach(l => {
       if (PACKAGE_GUARANTEE.test(l)) bad.push(tag + ' guarantees care package: ' + l);
       if (surf === 'summonsWon' && !/numbers tick/.test(l) && !/no care package/i.test(l))
         bad.push(tag + ' missing numbers-tick anchor: ' + l);

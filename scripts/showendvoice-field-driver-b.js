@@ -1755,7 +1755,8 @@ async function oneRun(seed) {
         const lines = CAPTURE_ON ? Array.from(sysCap).slice(capStart).map(x => x.line) : [];
         const landingLines = lines.filter(l => l !== '\u{1F4FA} \u2500\u2500\u2500'
           && !/PLAY-BY-PLAY|COLOR:/.test(l)
-          && !/presses something humming|Prize: the System|Broadcast over/.test(l));
+          && !/presses something humming|Prize: the System|Broadcast over/.test(l)
+          && !/^[\u{1F4C8}\u{1F4C9}]/u.test(l));
         showEndEvents.push({ day: gday(Game), kind: (ac && ac.kind) || null,
           showId: (ac && ac.showId) || null, outcome: outcome || null,
           participant: (ac && ac.participant) || null,
