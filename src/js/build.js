@@ -8,4 +8,4 @@
 // consumes: (none)
 /* Build version — stamped by scripts/bump-sw-version.sh on every player-facing commit.
    Displayed in the title-screen footer so we always know which build is running. */
-window.BUILD_VERSION = '68f41aebb-20261205-233837';
+window.BUILD_VERSION = '7ae12efad-20261206-001446';
