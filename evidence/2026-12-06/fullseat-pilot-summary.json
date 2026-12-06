@@ -1,0 +1,2141 @@
+{
+  "verdict": {
+    "summary": {
+      "n": 8,
+      "national": 6,
+      "nationalDays": 155,
+      "regional": 8,
+      "lesserEver": 8,
+      "fullEver": 0,
+      "sat": 7,
+      "satFull": 0,
+      "satLesser": 7,
+      "wins": 7,
+      "paths": {
+        "feared": 2,
+        "beloved": 5
+      },
+      "wave4": 8,
+      "wave5": 5,
+      "medianGameDays": 90,
+      "villageLost": 1,
+      "vpDeaths": 39,
+      "starv": 2,
+      "deaths": 727,
+      "errors": 0,
+      "primaryCounts": {
+        "deed+capstone": 6,
+        "capstone-only": 1
+      },
+      "slotCounts": {
+        "deed-slot:w5": 6,
+        "deed-slot:crises": 1,
+        "capstone-none-ready": 3,
+        "capstone-tribute-payable-short": 3,
+        "deed-slot:scale-national": 1,
+        "capstone-ready-undelivered": 1,
+        "deed-slot:w4": 1
+      },
+      "capstoneCounts": {
+        "none-ready": 3,
+        "tribute-payable-short": 3,
+        "ready-undelivered": 1
+      },
+      "satEarly": {
+        "far": 2,
+        "close": 5
+      },
+      "nationalNeverLesser": 1,
+      "distances": [
+        1,
+        2,
+        3,
+        3,
+        3,
+        4,
+        5
+      ],
+      "standingShortfalls": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "gate": false,
+    "lesser": 7,
+    "classified": 7,
+    "residual": 0,
+    "completeness": 1,
+    "snapshotOk": true,
+    "primaryPass": true,
+    "go": false
+  },
+  "rows": [
+    {
+      "seed": 167101,
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": true,
+      "nationalDays": 34,
+      "regionalEver": true,
+      "nationalBySit": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 55,
+        "lesser": 34,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "offerDay": 58,
+      "offerSeat": "lesser",
+      "readyDay": null,
+      "windowDays": 32,
+      "path": "feared",
+      "sitter": "Rahul Zeng",
+      "temperament": "prickly",
+      "occupation": "ER nurse",
+      "primary": "deed+capstone",
+      "slots": [
+        "deed-slot:w5",
+        "deed-slot:crises",
+        "capstone-none-ready"
+      ],
+      "capstoneState": "none-ready",
+      "distance": 4,
+      "standingShortfall": 0,
+      "inconsistent": false,
+      "missingPillars": [
+        "deed",
+        "capstone"
+      ],
+      "satEarly": "far",
+      "nationalNever": false,
+      "sitPrice": {
+        "day": 90,
+        "rank": "national",
+        "deed": {
+          "ok": false,
+          "waves": false,
+          "contests": true,
+          "crises": false,
+          "scale": true,
+          "stageOk": true,
+          "foodDeeds": true,
+          "w": [
+            23,
+            12,
+            8,
+            3,
+            0
+          ],
+          "contestsN": 6,
+          "crisesN": 2,
+          "rank": "national",
+          "stage": 3
+        },
+        "ladder": {
+          "stage": 3,
+          "peakStage": 3,
+          "counted": 82,
+          "nationalCounted": 82,
+          "total": 134,
+          "tracks": {
+            "fight": 5,
+            "forage": 59,
+            "craft": 17,
+            "talk": 12,
+            "explore": 41
+          },
+          "countedTracks": {
+            "fight": 5,
+            "forage": 24,
+            "craft": 17,
+            "talk": 12,
+            "explore": 24
+          },
+          "capped": [
+            "forage",
+            "explore"
+          ],
+          "bundleBonus": 0,
+          "shortfallNext": 0,
+          "nextThreshold": null
+        },
+        "capstoneDelivered": null,
+        "capstone": {
+          "military_tribute": {
+            "ready": false,
+            "reason": "veterans-short",
+            "veterans": 1,
+            "payable": 1,
+            "charteredLinks": null,
+            "bundle": null,
+            "stage": null
+          },
+          "trade_charter": {
+            "ready": false,
+            "reason": "no-sealed-charter",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": 0,
+            "bundle": null,
+            "stage": null
+          },
+          "feast_embassy": {
+            "ready": false,
+            "reason": "no-bundle-feast",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": null,
+            "bundle": false,
+            "stage": 3
+          }
+        },
+        "seat": "lesser",
+        "preview": {
+          "seat": "lesser",
+          "ready": true,
+          "why": "",
+          "fullReady": false,
+          "doors": [
+            "the Feared",
+            "the Beloved",
+            "the Witness",
+            "the Assimilated",
+            "the Relay"
+          ],
+          "fullShortfall": "For a full seat, the ledger still wants: only 0 of 2 different wave-5 monsters faced; only 2 of 3 crises weathered; no capstone deed delivered (military tribute, trade charter, or feast embassy).",
+          "overtime": 0
+        },
+        "unlockedWave": 4,
+        "roster": 11,
+        "living": 11
+      },
+      "offerPrice": {
+        "day": 58,
+        "rank": "national",
+        "deed": {
+          "ok": false,
+          "waves": false,
+          "contests": false,
+          "crises": false,
+          "scale": true,
+          "stageOk": true,
+          "foodDeeds": true,
+          "w": [
+            21,
+            11,
+            8,
+            3,
+            0
+          ],
+          "contestsN": 2,
+          "crisesN": 2,
+          "rank": "national",
+          "stage": 3
+        },
+        "ladder": {
+          "stage": 3,
+          "peakStage": 3,
+          "counted": 76,
+          "nationalCounted": 76,
+          "total": 107,
+          "tracks": {
+            "fight": 4,
+            "forage": 48,
+            "craft": 16,
+            "talk": 8,
+            "explore": 31
+          },
+          "countedTracks": {
+            "fight": 4,
+            "forage": 24,
+            "craft": 16,
+            "talk": 8,
+            "explore": 24
+          },
+          "capped": [
+            "forage",
+            "explore"
+          ],
+          "bundleBonus": 0,
+          "shortfallNext": 0,
+          "nextThreshold": null
+        },
+        "capstoneDelivered": null,
+        "capstone": {
+          "military_tribute": {
+            "ready": false,
+            "reason": "veterans-short",
+            "veterans": 0,
+            "payable": 0,
+            "charteredLinks": null,
+            "bundle": null,
+            "stage": null
+          },
+          "trade_charter": {
+            "ready": false,
+            "reason": "no-sealed-charter",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": 0,
+            "bundle": null,
+            "stage": null
+          },
+          "feast_embassy": {
+            "ready": false,
+            "reason": "no-bundle-feast",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": null,
+            "bundle": false,
+            "stage": 3
+          }
+        },
+        "seat": "lesser",
+        "preview": null,
+        "unlockedWave": 4,
+        "roster": 12,
+        "living": 12
+      },
+      "offerClass": {
+        "primary": "deed+capstone",
+        "slots": [
+          "deed-slot:w5",
+          "deed-slot:contests",
+          "deed-slot:crises",
+          "capstone-none-ready"
+        ],
+        "capstoneState": "none-ready",
+        "distance": 5,
+        "standingShortfall": 0,
+        "inconsistent": false,
+        "missing": [
+          "deed",
+          "capstone"
+        ]
+      },
+      "window": {
+        "ncDelta": 6,
+        "deedDelta": 7,
+        "rankFrom": "national",
+        "rankTo": "national",
+        "capstoneFrom": "none-ready",
+        "capstoneTo": "none-ready",
+        "distFrom": 5,
+        "distTo": 4
+      },
+      "traj": {
+        "maxNc": 82,
+        "maxNcDay": 81,
+        "ncAtOffer": 76,
+        "ncAtSit": 82,
+        "nc14BeforeSit": 1,
+        "peakStage": 3
+      },
+      "deaths": 84,
+      "vpDeaths": 1,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 167102,
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 16,
+      "regionalEver": true,
+      "nationalBySit": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 42,
+        "lesser": 45,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "offerDay": 45,
+      "offerSeat": "lesser",
+      "readyDay": null,
+      "windowDays": 45,
+      "path": "feared",
+      "sitter": "Regina Caruso",
+      "temperament": "bold",
+      "occupation": "community gardener",
+      "primary": "deed+capstone",
+      "slots": [
+        "deed-slot:w5",
+        "capstone-tribute-payable-short"
+      ],
+      "capstoneState": "tribute-payable-short",
+      "distance": 3,
+      "standingShortfall": 0,
+      "inconsistent": false,
+      "missingPillars": [
+        "deed",
+        "capstone"
+      ],
+      "satEarly": "close",
+      "nationalNever": false,
+      "sitPrice": {
+        "day": 90,
+        "rank": "national",
+        "deed": {
+          "ok": false,
+          "waves": false,
+          "contests": true,
+          "crises": true,
+          "scale": true,
+          "stageOk": true,
+          "foodDeeds": true,
+          "w": [
+            23,
+            11,
+            8,
+            3,
+            0
+          ],
+          "contestsN": 12,
+          "crisesN": 3,
+          "rank": "national",
+          "stage": 3
+        },
+        "ladder": {
+          "stage": 3,
+          "peakStage": 3,
+          "counted": 85,
+          "nationalCounted": 85,
+          "total": 122,
+          "tracks": {
+            "fight": 6,
+            "forage": 39,
+            "craft": 9,
+            "talk": 22,
+            "explore": 46
+          },
+          "countedTracks": {
+            "fight": 6,
+            "forage": 24,
+            "craft": 9,
+            "talk": 22,
+            "explore": 24
+          },
+          "capped": [
+            "forage",
+            "explore"
+          ],
+          "bundleBonus": 0,
+          "shortfallNext": 0,
+          "nextThreshold": null
+        },
+        "capstoneDelivered": null,
+        "capstone": {
+          "military_tribute": {
+            "ready": true,
+            "reason": "ready",
+            "veterans": 2,
+            "payable": 1,
+            "charteredLinks": null,
+            "bundle": null,
+            "stage": null
+          },
+          "trade_charter": {
+            "ready": false,
+            "reason": "no-sealed-charter",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": 0,
+            "bundle": null,
+            "stage": null
+          },
+          "feast_embassy": {
+            "ready": false,
+            "reason": "no-bundle-feast",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": null,
+            "bundle": false,
+            "stage": 3
+          }
+        },
+        "seat": "lesser",
+        "preview": {
+          "seat": "lesser",
+          "ready": true,
+          "why": "",
+          "fullReady": false,
+          "doors": [
+            "the Feared",
+            "the Beloved",
+            "the Witness",
+            "the Assimilated",
+            "the Defiant",
+            "the Relay"
+          ],
+          "fullShortfall": "For a full seat, the ledger still wants: only 0 of 2 different wave-5 monsters faced; no capstone deed delivered (military tribute, trade charter, or feast embassy).",
+          "overtime": 0
+        },
+        "unlockedWave": 5,
+        "roster": 9,
+        "living": 9
+      },
+      "offerPrice": {
+        "day": 45,
+        "rank": "regional",
+        "deed": {
+          "ok": false,
+          "waves": false,
+          "contests": true,
+          "crises": true,
+          "scale": false,
+          "stageOk": true,
+          "foodDeeds": true,
+          "w": [
+            19,
+            10,
+            6,
+            0,
+            0
+          ],
+          "contestsN": 4,
+          "crisesN": 3,
+          "rank": "regional",
+          "stage": 3
+        },
+        "ladder": {
+          "stage": 3,
+          "peakStage": 3,
+          "counted": 66,
+          "nationalCounted": 66,
+          "total": 76,
+          "tracks": {
+            "fight": 3,
+            "forage": 27,
+            "craft": 11,
+            "talk": 4,
+            "explore": 31
+          },
+          "countedTracks": {
+            "fight": 3,
+            "forage": 24,
+            "craft": 11,
+            "talk": 4,
+            "explore": 24
+          },
+          "capped": [
+            "forage",
+            "explore"
+          ],
+          "bundleBonus": 0,
+          "shortfallNext": 0,
+          "nextThreshold": null
+        },
+        "capstoneDelivered": null,
+        "capstone": {
+          "military_tribute": {
+            "ready": false,
+            "reason": "veterans-short",
+            "veterans": 0,
+            "payable": 0,
+            "charteredLinks": null,
+            "bundle": null,
+            "stage": null
+          },
+          "trade_charter": {
+            "ready": false,
+            "reason": "no-sealed-charter",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": 0,
+            "bundle": null,
+            "stage": null
+          },
+          "feast_embassy": {
+            "ready": false,
+            "reason": "no-bundle-feast",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": null,
+            "bundle": false,
+            "stage": 3
+          }
+        },
+        "seat": "lesser",
+        "preview": null,
+        "unlockedWave": 4,
+        "roster": 10,
+        "living": 10
+      },
+      "offerClass": {
+        "primary": "deed+capstone",
+        "slots": [
+          "deed-slot:w4",
+          "deed-slot:w5",
+          "deed-slot:scale-national",
+          "capstone-none-ready"
+        ],
+        "capstoneState": "none-ready",
+        "distance": 7,
+        "standingShortfall": 0,
+        "inconsistent": false,
+        "missing": [
+          "deed",
+          "capstone"
+        ]
+      },
+      "window": {
+        "ncDelta": 19,
+        "deedDelta": 18,
+        "rankFrom": "regional",
+        "rankTo": "national",
+        "capstoneFrom": "none-ready",
+        "capstoneTo": "tribute-payable-short",
+        "distFrom": 7,
+        "distTo": 3
+      },
+      "traj": {
+        "maxNc": 85,
+        "maxNcDay": 90,
+        "ncAtOffer": 66,
+        "ncAtSit": 85,
+        "nc14BeforeSit": 4,
+        "peakStage": 3
+      },
+      "deaths": 93,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 167103,
+      "gameDays": 75,
+      "endReason": "village-lost",
+      "won": false,
+      "villageLost": true,
+      "maxWave": 4,
+      "nationalEver": false,
+      "nationalDays": 0,
+      "regionalEver": true,
+      "nationalBySit": false,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 34,
+        "lesser": 36,
+        "full": 0
+      },
+      "satEver": false,
+      "seatKind": null,
+      "sitDay": null,
+      "offerDay": 37,
+      "offerSeat": "lesser",
+      "readyDay": null,
+      "windowDays": null,
+      "path": null,
+      "sitter": null,
+      "temperament": null,
+      "occupation": null,
+      "primary": "none",
+      "slots": [],
+      "capstoneState": null,
+      "distance": null,
+      "standingShortfall": null,
+      "inconsistent": false,
+      "missingPillars": [],
+      "satEarly": null,
+      "nationalNever": null,
+      "sitPrice": null,
+      "offerPrice": {
+        "day": 37,
+        "rank": "regional",
+        "deed": {
+          "ok": false,
+          "waves": false,
+          "contests": true,
+          "crises": true,
+          "scale": false,
+          "stageOk": true,
+          "foodDeeds": true,
+          "w": [
+            16,
+            12,
+            4,
+            0,
+            0
+          ],
+          "contestsN": 3,
+          "crisesN": 4,
+          "rank": "regional",
+          "stage": 3
+        },
+        "ladder": {
+          "stage": 3,
+          "peakStage": 3,
+          "counted": 54,
+          "nationalCounted": 54,
+          "total": 59,
+          "tracks": {
+            "fight": 1,
+            "forage": 29,
+            "craft": 6,
+            "talk": 3,
+            "explore": 20
+          },
+          "countedTracks": {
+            "fight": 1,
+            "forage": 24,
+            "craft": 6,
+            "talk": 3,
+            "explore": 20
+          },
+          "capped": [
+            "forage"
+          ],
+          "bundleBonus": 0,
+          "shortfallNext": 0,
+          "nextThreshold": null
+        },
+        "capstoneDelivered": null,
+        "capstone": {
+          "military_tribute": {
+            "ready": false,
+            "reason": "veterans-short",
+            "veterans": 0,
+            "payable": 0,
+            "charteredLinks": null,
+            "bundle": null,
+            "stage": null
+          },
+          "trade_charter": {
+            "ready": false,
+            "reason": "no-sealed-charter",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": 0,
+            "bundle": null,
+            "stage": null
+          },
+          "feast_embassy": {
+            "ready": false,
+            "reason": "no-bundle-feast",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": null,
+            "bundle": false,
+            "stage": 3
+          }
+        },
+        "seat": "lesser",
+        "preview": null,
+        "unlockedWave": 3,
+        "roster": 10,
+        "living": 10
+      },
+      "offerClass": {
+        "primary": "deed+capstone",
+        "slots": [
+          "deed-slot:w4",
+          "deed-slot:w5",
+          "deed-slot:scale-national",
+          "capstone-none-ready"
+        ],
+        "capstoneState": "none-ready",
+        "distance": 7,
+        "standingShortfall": 0,
+        "inconsistent": false,
+        "missing": [
+          "deed",
+          "capstone"
+        ]
+      },
+      "window": null,
+      "traj": {
+        "maxNc": 61,
+        "maxNcDay": 51,
+        "ncAtOffer": 54,
+        "ncAtSit": null,
+        "nc14BeforeSit": null,
+        "peakStage": 3
+      },
+      "deaths": 99,
+      "vpDeaths": 14,
+      "starv": 2,
+      "errors": 0
+    },
+    {
+      "seed": 167104,
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": true,
+      "nationalDays": 13,
+      "regionalEver": true,
+      "nationalBySit": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 35,
+        "lesser": 54,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "offerDay": 38,
+      "offerSeat": "lesser",
+      "readyDay": null,
+      "windowDays": 52,
+      "path": "beloved",
+      "sitter": "Gina Rothstein",
+      "temperament": "steady",
+      "occupation": "rail conductor",
+      "primary": "deed+capstone",
+      "slots": [
+        "deed-slot:w5",
+        "capstone-none-ready"
+      ],
+      "capstoneState": "none-ready",
+      "distance": 3,
+      "standingShortfall": 0,
+      "inconsistent": false,
+      "missingPillars": [
+        "deed",
+        "capstone"
+      ],
+      "satEarly": "close",
+      "nationalNever": false,
+      "sitPrice": {
+        "day": 90,
+        "rank": "national",
+        "deed": {
+          "ok": false,
+          "waves": false,
+          "contests": true,
+          "crises": true,
+          "scale": true,
+          "stageOk": true,
+          "foodDeeds": true,
+          "w": [
+            21,
+            13,
+            8,
+            5,
+            0
+          ],
+          "contestsN": 6,
+          "crisesN": 3,
+          "rank": "national",
+          "stage": 3
+        },
+        "ladder": {
+          "stage": 3,
+          "peakStage": 3,
+          "counted": 61,
+          "nationalCounted": 61,
+          "total": 68,
+          "tracks": {
+            "fight": 7,
+            "forage": 9,
+            "craft": 9,
+            "talk": 12,
+            "explore": 31
+          },
+          "countedTracks": {
+            "fight": 7,
+            "forage": 9,
+            "craft": 9,
+            "talk": 12,
+            "explore": 24
+          },
+          "capped": [
+            "explore"
+          ],
+          "bundleBonus": 0,
+          "shortfallNext": 0,
+          "nextThreshold": null
+        },
+        "capstoneDelivered": null,
+        "capstone": {
+          "military_tribute": {
+            "ready": false,
+            "reason": "veterans-short",
+            "veterans": 1,
+            "payable": 1,
+            "charteredLinks": null,
+            "bundle": null,
+            "stage": null
+          },
+          "trade_charter": {
+            "ready": false,
+            "reason": "no-sealed-charter",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": 0,
+            "bundle": null,
+            "stage": null
+          },
+          "feast_embassy": {
+            "ready": false,
+            "reason": "no-bundle-feast",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": null,
+            "bundle": false,
+            "stage": 3
+          }
+        },
+        "seat": "lesser",
+        "preview": {
+          "seat": "lesser",
+          "ready": true,
+          "why": "",
+          "fullReady": false,
+          "doors": [
+            "the Feared",
+            "the Beloved",
+            "the Witness",
+            "the Assimilated",
+            "the Defiant",
+            "the Relay"
+          ],
+          "fullShortfall": "For a full seat, the ledger still wants: only 0 of 2 different wave-5 monsters faced; no capstone deed delivered (military tribute, trade charter, or feast embassy).",
+          "overtime": 0
+        },
+        "unlockedWave": 4,
+        "roster": 8,
+        "living": 8
+      },
+      "offerPrice": {
+        "day": 38,
+        "rank": "regional",
+        "deed": {
+          "ok": false,
+          "waves": false,
+          "contests": false,
+          "crises": false,
+          "scale": false,
+          "stageOk": true,
+          "foodDeeds": true,
+          "w": [
+            18,
+            13,
+            6,
+            0,
+            0
+          ],
+          "contestsN": 2,
+          "crisesN": 2,
+          "rank": "regional",
+          "stage": 3
+        },
+        "ladder": {
+          "stage": 3,
+          "peakStage": 3,
+          "counted": 59,
+          "nationalCounted": 59,
+          "total": 62,
+          "tracks": {
+            "fight": 3,
+            "forage": 27,
+            "craft": 12,
+            "talk": 2,
+            "explore": 18
+          },
+          "countedTracks": {
+            "fight": 3,
+            "forage": 24,
+            "craft": 12,
+            "talk": 2,
+            "explore": 18
+          },
+          "capped": [
+            "forage"
+          ],
+          "bundleBonus": 0,
+          "shortfallNext": 0,
+          "nextThreshold": null
+        },
+        "capstoneDelivered": null,
+        "capstone": {
+          "military_tribute": {
+            "ready": false,
+            "reason": "veterans-short",
+            "veterans": 0,
+            "payable": 0,
+            "charteredLinks": null,
+            "bundle": null,
+            "stage": null
+          },
+          "trade_charter": {
+            "ready": false,
+            "reason": "no-sealed-charter",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": 0,
+            "bundle": null,
+            "stage": null
+          },
+          "feast_embassy": {
+            "ready": false,
+            "reason": "no-bundle-feast",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": null,
+            "bundle": false,
+            "stage": 3
+          }
+        },
+        "seat": "lesser",
+        "preview": null,
+        "unlockedWave": 4,
+        "roster": 11,
+        "living": 11
+      },
+      "offerClass": {
+        "primary": "deed+capstone",
+        "slots": [
+          "deed-slot:w4",
+          "deed-slot:w5",
+          "deed-slot:contests",
+          "deed-slot:crises",
+          "deed-slot:scale-national",
+          "capstone-none-ready"
+        ],
+        "capstoneState": "none-ready",
+        "distance": 9,
+        "standingShortfall": 0,
+        "inconsistent": false,
+        "missing": [
+          "deed",
+          "capstone"
+        ]
+      },
+      "window": {
+        "ncDelta": 2,
+        "deedDelta": 15,
+        "rankFrom": "regional",
+        "rankTo": "national",
+        "capstoneFrom": "none-ready",
+        "capstoneTo": "none-ready",
+        "distFrom": 9,
+        "distTo": 3
+      },
+      "traj": {
+        "maxNc": 80,
+        "maxNcDay": 78,
+        "ncAtOffer": 59,
+        "ncAtSit": 61,
+        "nc14BeforeSit": -13,
+        "peakStage": 3
+      },
+      "deaths": 106,
+      "vpDeaths": 7,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 167105,
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": false,
+      "nationalDays": 0,
+      "regionalEver": true,
+      "nationalBySit": false,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 30,
+        "lesser": 58,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "offerDay": 33,
+      "offerSeat": "lesser",
+      "readyDay": null,
+      "windowDays": 57,
+      "path": "beloved",
+      "sitter": "Anna Powell",
+      "temperament": "warm",
+      "occupation": "hotel housekeeper",
+      "primary": "deed+capstone",
+      "slots": [
+        "deed-slot:w5",
+        "deed-slot:scale-national",
+        "capstone-ready-undelivered"
+      ],
+      "capstoneState": "ready-undelivered",
+      "distance": 2,
+      "standingShortfall": 0,
+      "inconsistent": false,
+      "missingPillars": [
+        "deed",
+        "capstone"
+      ],
+      "satEarly": "close",
+      "nationalNever": true,
+      "sitPrice": {
+        "day": 90,
+        "rank": "regional",
+        "deed": {
+          "ok": false,
+          "waves": false,
+          "contests": true,
+          "crises": true,
+          "scale": false,
+          "stageOk": true,
+          "foodDeeds": true,
+          "w": [
+            23,
+            11,
+            6,
+            6,
+            1
+          ],
+          "contestsN": 6,
+          "crisesN": 3,
+          "rank": "regional",
+          "stage": 3
+        },
+        "ladder": {
+          "stage": 3,
+          "peakStage": 3,
+          "counted": 69,
+          "nationalCounted": 69,
+          "total": 97,
+          "tracks": {
+            "fight": 6,
+            "forage": 43,
+            "craft": 9,
+            "talk": 6,
+            "explore": 33
+          },
+          "countedTracks": {
+            "fight": 6,
+            "forage": 24,
+            "craft": 9,
+            "talk": 6,
+            "explore": 24
+          },
+          "capped": [
+            "forage",
+            "explore"
+          ],
+          "bundleBonus": 0,
+          "shortfallNext": 0,
+          "nextThreshold": null
+        },
+        "capstoneDelivered": null,
+        "capstone": {
+          "military_tribute": {
+            "ready": true,
+            "reason": "ready",
+            "veterans": 3,
+            "payable": 3,
+            "charteredLinks": null,
+            "bundle": null,
+            "stage": null
+          },
+          "trade_charter": {
+            "ready": false,
+            "reason": "no-sealed-charter",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": 0,
+            "bundle": null,
+            "stage": null
+          },
+          "feast_embassy": {
+            "ready": false,
+            "reason": "no-bundle-feast",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": null,
+            "bundle": false,
+            "stage": 3
+          }
+        },
+        "seat": "lesser",
+        "preview": {
+          "seat": "lesser",
+          "ready": true,
+          "why": "",
+          "fullReady": false,
+          "doors": [
+            "the Feared",
+            "the Beloved",
+            "the Assimilated",
+            "the Defiant",
+            "the Relay"
+          ],
+          "fullShortfall": "For a full seat, the ledger still wants: only 1 of 2 different wave-5 monsters faced; standing is regional — the full seat asks for national standing or higher; no capstone deed delivered (military tribute, trade charter, or feast embassy).",
+          "overtime": 0
+        },
+        "unlockedWave": 5,
+        "roster": 9,
+        "living": 9
+      },
+      "offerPrice": {
+        "day": 33,
+        "rank": "regional",
+        "deed": {
+          "ok": false,
+          "waves": false,
+          "contests": false,
+          "crises": true,
+          "scale": false,
+          "stageOk": true,
+          "foodDeeds": true,
+          "w": [
+            21,
+            9,
+            3,
+            0,
+            0
+          ],
+          "contestsN": 2,
+          "crisesN": 3,
+          "rank": "regional",
+          "stage": 3
+        },
+        "ladder": {
+          "stage": 3,
+          "peakStage": 3,
+          "counted": 56,
+          "nationalCounted": 56,
+          "total": 56,
+          "tracks": {
+            "fight": 1,
+            "forage": 23,
+            "craft": 12,
+            "talk": 2,
+            "explore": 18
+          },
+          "countedTracks": {
+            "fight": 1,
+            "forage": 23,
+            "craft": 12,
+            "talk": 2,
+            "explore": 18
+          },
+          "capped": [],
+          "bundleBonus": 0,
+          "shortfallNext": 0,
+          "nextThreshold": null
+        },
+        "capstoneDelivered": null,
+        "capstone": {
+          "military_tribute": {
+            "ready": false,
+            "reason": "veterans-short",
+            "veterans": 0,
+            "payable": 0,
+            "charteredLinks": null,
+            "bundle": null,
+            "stage": null
+          },
+          "trade_charter": {
+            "ready": false,
+            "reason": "no-sealed-charter",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": 0,
+            "bundle": null,
+            "stage": null
+          },
+          "feast_embassy": {
+            "ready": false,
+            "reason": "no-bundle-feast",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": null,
+            "bundle": false,
+            "stage": 3
+          }
+        },
+        "seat": "lesser",
+        "preview": null,
+        "unlockedWave": 3,
+        "roster": 11,
+        "living": 11
+      },
+      "offerClass": {
+        "primary": "deed+capstone",
+        "slots": [
+          "deed-slot:w3",
+          "deed-slot:w4",
+          "deed-slot:w5",
+          "deed-slot:contests",
+          "deed-slot:scale-national",
+          "capstone-none-ready"
+        ],
+        "capstoneState": "none-ready",
+        "distance": 9,
+        "standingShortfall": 0,
+        "inconsistent": false,
+        "missing": [
+          "deed",
+          "capstone"
+        ]
+      },
+      "window": {
+        "ncDelta": 13,
+        "deedDelta": 18,
+        "rankFrom": "regional",
+        "rankTo": "regional",
+        "capstoneFrom": "none-ready",
+        "capstoneTo": "ready-undelivered",
+        "distFrom": 9,
+        "distTo": 2
+      },
+      "traj": {
+        "maxNc": 72,
+        "maxNcDay": 84,
+        "ncAtOffer": 56,
+        "ncAtSit": 69,
+        "nc14BeforeSit": 0,
+        "peakStage": 3
+      },
+      "deaths": 116,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 167106,
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 25,
+      "regionalEver": true,
+      "nationalBySit": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 32,
+        "lesser": 56,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "offerDay": 36,
+      "offerSeat": "lesser",
+      "readyDay": null,
+      "windowDays": 54,
+      "path": "beloved",
+      "sitter": "Sari Wulandari",
+      "temperament": "steady",
+      "occupation": "postal worker",
+      "primary": "deed+capstone",
+      "slots": [
+        "deed-slot:w4",
+        "deed-slot:w5",
+        "capstone-none-ready"
+      ],
+      "capstoneState": "none-ready",
+      "distance": 5,
+      "standingShortfall": 0,
+      "inconsistent": false,
+      "missingPillars": [
+        "deed",
+        "capstone"
+      ],
+      "satEarly": "far",
+      "nationalNever": false,
+      "sitPrice": {
+        "day": 90,
+        "rank": "national",
+        "deed": {
+          "ok": false,
+          "waves": false,
+          "contests": true,
+          "crises": true,
+          "scale": true,
+          "stageOk": true,
+          "foodDeeds": true,
+          "w": [
+            18,
+            9,
+            6,
+            1,
+            0
+          ],
+          "contestsN": 10,
+          "crisesN": 4,
+          "rank": "national",
+          "stage": 3
+        },
+        "ladder": {
+          "stage": 3,
+          "peakStage": 3,
+          "counted": 66,
+          "nationalCounted": 66,
+          "total": 77,
+          "tracks": {
+            "fight": 5,
+            "forage": 14,
+            "craft": 5,
+            "talk": 18,
+            "explore": 35
+          },
+          "countedTracks": {
+            "fight": 5,
+            "forage": 14,
+            "craft": 5,
+            "talk": 18,
+            "explore": 24
+          },
+          "capped": [
+            "explore"
+          ],
+          "bundleBonus": 0,
+          "shortfallNext": 0,
+          "nextThreshold": null
+        },
+        "capstoneDelivered": null,
+        "capstone": {
+          "military_tribute": {
+            "ready": false,
+            "reason": "veterans-short",
+            "veterans": 1,
+            "payable": 1,
+            "charteredLinks": null,
+            "bundle": null,
+            "stage": null
+          },
+          "trade_charter": {
+            "ready": false,
+            "reason": "no-sealed-charter",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": 0,
+            "bundle": null,
+            "stage": null
+          },
+          "feast_embassy": {
+            "ready": false,
+            "reason": "no-bundle-feast",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": null,
+            "bundle": false,
+            "stage": 3
+          }
+        },
+        "seat": "lesser",
+        "preview": {
+          "seat": "lesser",
+          "ready": true,
+          "why": "",
+          "fullReady": false,
+          "doors": [
+            "the Feared",
+            "the Beloved",
+            "the Witness",
+            "the Assimilated",
+            "the Defiant",
+            "the Relay"
+          ],
+          "fullShortfall": "For a full seat, the ledger still wants: only 1 of 3 different wave-4 monsters faced; only 0 of 2 different wave-5 monsters faced; no capstone deed delivered (military tribute, trade charter, or feast embassy).",
+          "overtime": 0
+        },
+        "unlockedWave": 5,
+        "roster": 7,
+        "living": 7
+      },
+      "offerPrice": {
+        "day": 36,
+        "rank": "regional",
+        "deed": {
+          "ok": false,
+          "waves": false,
+          "contests": true,
+          "crises": true,
+          "scale": false,
+          "stageOk": true,
+          "foodDeeds": true,
+          "w": [
+            17,
+            9,
+            4,
+            0,
+            0
+          ],
+          "contestsN": 3,
+          "crisesN": 4,
+          "rank": "regional",
+          "stage": 3
+        },
+        "ladder": {
+          "stage": 3,
+          "peakStage": 3,
+          "counted": 58,
+          "nationalCounted": 58,
+          "total": 60,
+          "tracks": {
+            "fight": 1,
+            "forage": 21,
+            "craft": 9,
+            "talk": 3,
+            "explore": 26
+          },
+          "countedTracks": {
+            "fight": 1,
+            "forage": 21,
+            "craft": 9,
+            "talk": 3,
+            "explore": 24
+          },
+          "capped": [
+            "explore"
+          ],
+          "bundleBonus": 0,
+          "shortfallNext": 0,
+          "nextThreshold": null
+        },
+        "capstoneDelivered": null,
+        "capstone": {
+          "military_tribute": {
+            "ready": false,
+            "reason": "veterans-short",
+            "veterans": 0,
+            "payable": 0,
+            "charteredLinks": null,
+            "bundle": null,
+            "stage": null
+          },
+          "trade_charter": {
+            "ready": false,
+            "reason": "no-sealed-charter",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": 0,
+            "bundle": null,
+            "stage": null
+          },
+          "feast_embassy": {
+            "ready": false,
+            "reason": "no-bundle-feast",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": null,
+            "bundle": false,
+            "stage": 3
+          }
+        },
+        "seat": "lesser",
+        "preview": null,
+        "unlockedWave": 3,
+        "roster": 9,
+        "living": 9
+      },
+      "offerClass": {
+        "primary": "deed+capstone",
+        "slots": [
+          "deed-slot:w4",
+          "deed-slot:w5",
+          "deed-slot:scale-national",
+          "capstone-none-ready"
+        ],
+        "capstoneState": "none-ready",
+        "distance": 7,
+        "standingShortfall": 0,
+        "inconsistent": false,
+        "missing": [
+          "deed",
+          "capstone"
+        ]
+      },
+      "window": {
+        "ncDelta": 8,
+        "deedDelta": 11,
+        "rankFrom": "regional",
+        "rankTo": "national",
+        "capstoneFrom": "none-ready",
+        "capstoneTo": "none-ready",
+        "distFrom": 7,
+        "distTo": 5
+      },
+      "traj": {
+        "maxNc": 75,
+        "maxNcDay": 86,
+        "ncAtOffer": 58,
+        "ncAtSit": 66,
+        "nc14BeforeSit": -3,
+        "peakStage": 3
+      },
+      "deaths": 65,
+      "vpDeaths": 5,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 167107,
+      "gameDays": 97,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 24,
+      "regionalEver": true,
+      "nationalBySit": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 35,
+        "lesser": 60,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 97,
+      "offerDay": 39,
+      "offerSeat": "lesser",
+      "readyDay": null,
+      "windowDays": 58,
+      "path": "beloved",
+      "sitter": "Jasper Hussain",
+      "temperament": "earnest",
+      "occupation": "exterminator",
+      "primary": "deed+capstone",
+      "slots": [
+        "deed-slot:w5",
+        "capstone-tribute-payable-short"
+      ],
+      "capstoneState": "tribute-payable-short",
+      "distance": 3,
+      "standingShortfall": 0,
+      "inconsistent": false,
+      "missingPillars": [
+        "deed",
+        "capstone"
+      ],
+      "satEarly": "close",
+      "nationalNever": false,
+      "sitPrice": {
+        "day": 97,
+        "rank": "national",
+        "deed": {
+          "ok": false,
+          "waves": false,
+          "contests": true,
+          "crises": true,
+          "scale": true,
+          "stageOk": true,
+          "foodDeeds": true,
+          "w": [
+            15,
+            14,
+            7,
+            4,
+            0
+          ],
+          "contestsN": 15,
+          "crisesN": 4,
+          "rank": "national",
+          "stage": 3
+        },
+        "ladder": {
+          "stage": 3,
+          "peakStage": 3,
+          "counted": 87,
+          "nationalCounted": 87,
+          "total": 101,
+          "tracks": {
+            "fight": 6,
+            "forage": 30,
+            "craft": 12,
+            "talk": 21,
+            "explore": 32
+          },
+          "countedTracks": {
+            "fight": 6,
+            "forage": 24,
+            "craft": 12,
+            "talk": 21,
+            "explore": 24
+          },
+          "capped": [
+            "forage",
+            "explore"
+          ],
+          "bundleBonus": 0,
+          "shortfallNext": 0,
+          "nextThreshold": null
+        },
+        "capstoneDelivered": null,
+        "capstone": {
+          "military_tribute": {
+            "ready": true,
+            "reason": "ready",
+            "veterans": 2,
+            "payable": 1,
+            "charteredLinks": null,
+            "bundle": null,
+            "stage": null
+          },
+          "trade_charter": {
+            "ready": false,
+            "reason": "no-sealed-charter",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": 0,
+            "bundle": null,
+            "stage": null
+          },
+          "feast_embassy": {
+            "ready": false,
+            "reason": "no-bundle-feast",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": null,
+            "bundle": false,
+            "stage": 3
+          }
+        },
+        "seat": "lesser",
+        "preview": {
+          "seat": "lesser",
+          "ready": true,
+          "why": "",
+          "fullReady": false,
+          "doors": [
+            "the Feared",
+            "the Beloved",
+            "the Witness",
+            "the Assimilated",
+            "the Defiant",
+            "the Relay"
+          ],
+          "fullShortfall": "For a full seat, the ledger still wants: only 0 of 2 different wave-5 monsters faced; no capstone deed delivered (military tribute, trade charter, or feast embassy).",
+          "overtime": 0
+        },
+        "unlockedWave": 5,
+        "roster": 8,
+        "living": 8
+      },
+      "offerPrice": {
+        "day": 39,
+        "rank": "regional",
+        "deed": {
+          "ok": false,
+          "waves": false,
+          "contests": false,
+          "crises": true,
+          "scale": false,
+          "stageOk": true,
+          "foodDeeds": true,
+          "w": [
+            14,
+            12,
+            3,
+            0,
+            0
+          ],
+          "contestsN": 2,
+          "crisesN": 4,
+          "rank": "regional",
+          "stage": 3
+        },
+        "ladder": {
+          "stage": 3,
+          "peakStage": 3,
+          "counted": 50,
+          "nationalCounted": 50,
+          "total": 50,
+          "tracks": {
+            "fight": 1,
+            "forage": 21,
+            "craft": 9,
+            "talk": 2,
+            "explore": 17
+          },
+          "countedTracks": {
+            "fight": 1,
+            "forage": 21,
+            "craft": 9,
+            "talk": 2,
+            "explore": 17
+          },
+          "capped": [],
+          "bundleBonus": 0,
+          "shortfallNext": 0,
+          "nextThreshold": null
+        },
+        "capstoneDelivered": null,
+        "capstone": {
+          "military_tribute": {
+            "ready": false,
+            "reason": "veterans-short",
+            "veterans": 0,
+            "payable": 0,
+            "charteredLinks": null,
+            "bundle": null,
+            "stage": null
+          },
+          "trade_charter": {
+            "ready": false,
+            "reason": "no-sealed-charter",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": 0,
+            "bundle": null,
+            "stage": null
+          },
+          "feast_embassy": {
+            "ready": false,
+            "reason": "no-bundle-feast",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": null,
+            "bundle": false,
+            "stage": 3
+          }
+        },
+        "seat": "lesser",
+        "preview": null,
+        "unlockedWave": 4,
+        "roster": 9,
+        "living": 9
+      },
+      "offerClass": {
+        "primary": "deed+capstone",
+        "slots": [
+          "deed-slot:w3",
+          "deed-slot:w4",
+          "deed-slot:w5",
+          "deed-slot:contests",
+          "deed-slot:scale-national",
+          "capstone-none-ready"
+        ],
+        "capstoneState": "none-ready",
+        "distance": 9,
+        "standingShortfall": 0,
+        "inconsistent": false,
+        "missing": [
+          "deed",
+          "capstone"
+        ]
+      },
+      "window": {
+        "ncDelta": 37,
+        "deedDelta": 24,
+        "rankFrom": "regional",
+        "rankTo": "national",
+        "capstoneFrom": "none-ready",
+        "capstoneTo": "tribute-payable-short",
+        "distFrom": 9,
+        "distTo": 3
+      },
+      "traj": {
+        "maxNc": 87,
+        "maxNcDay": 97,
+        "ncAtOffer": 50,
+        "ncAtSit": 87,
+        "nc14BeforeSit": 3,
+        "peakStage": 3
+      },
+      "deaths": 64,
+      "vpDeaths": 2,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 167108,
+      "gameDays": 100,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 43,
+      "regionalEver": true,
+      "nationalBySit": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 32,
+        "lesser": 66,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 100,
+      "offerDay": 35,
+      "offerSeat": "lesser",
+      "readyDay": 96,
+      "windowDays": 65,
+      "path": "beloved",
+      "sitter": "Grace Obi",
+      "temperament": "warm",
+      "occupation": "ESL teacher",
+      "primary": "capstone-only",
+      "slots": [
+        "capstone-tribute-payable-short"
+      ],
+      "capstoneState": "tribute-payable-short",
+      "distance": 1,
+      "standingShortfall": 0,
+      "inconsistent": false,
+      "missingPillars": [
+        "capstone"
+      ],
+      "satEarly": "close",
+      "nationalNever": false,
+      "sitPrice": {
+        "day": 100,
+        "rank": "national",
+        "deed": {
+          "ok": true,
+          "waves": true,
+          "contests": true,
+          "crises": true,
+          "scale": true,
+          "stageOk": true,
+          "foodDeeds": true,
+          "w": [
+            21,
+            14,
+            7,
+            6,
+            2
+          ],
+          "contestsN": 5,
+          "crisesN": 3,
+          "rank": "national",
+          "stage": 3
+        },
+        "ladder": {
+          "stage": 3,
+          "peakStage": 3,
+          "counted": 81,
+          "nationalCounted": 81,
+          "total": 96,
+          "tracks": {
+            "fight": 6,
+            "forage": 30,
+            "craft": 16,
+            "talk": 11,
+            "explore": 33
+          },
+          "countedTracks": {
+            "fight": 6,
+            "forage": 24,
+            "craft": 16,
+            "talk": 11,
+            "explore": 24
+          },
+          "capped": [
+            "forage",
+            "explore"
+          ],
+          "bundleBonus": 0,
+          "shortfallNext": 0,
+          "nextThreshold": null
+        },
+        "capstoneDelivered": null,
+        "capstone": {
+          "military_tribute": {
+            "ready": true,
+            "reason": "ready",
+            "veterans": 2,
+            "payable": 1,
+            "charteredLinks": null,
+            "bundle": null,
+            "stage": null
+          },
+          "trade_charter": {
+            "ready": false,
+            "reason": "no-sealed-charter",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": 0,
+            "bundle": null,
+            "stage": null
+          },
+          "feast_embassy": {
+            "ready": false,
+            "reason": "no-bundle-feast",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": null,
+            "bundle": false,
+            "stage": 3
+          }
+        },
+        "seat": "lesser",
+        "preview": {
+          "seat": "lesser",
+          "ready": true,
+          "why": "",
+          "fullReady": false,
+          "doors": [
+            "the Feared",
+            "the Beloved",
+            "the Witness",
+            "the Assimilated",
+            "the Defiant",
+            "the Relay"
+          ],
+          "fullShortfall": "For a full seat, the ledger still wants: no capstone deed delivered (military tribute, trade charter, or feast embassy).",
+          "overtime": 0
+        },
+        "unlockedWave": 5,
+        "roster": 8,
+        "living": 8
+      },
+      "offerPrice": {
+        "day": 35,
+        "rank": "regional",
+        "deed": {
+          "ok": false,
+          "waves": false,
+          "contests": false,
+          "crises": true,
+          "scale": false,
+          "stageOk": true,
+          "foodDeeds": true,
+          "w": [
+            19,
+            11,
+            5,
+            0,
+            0
+          ],
+          "contestsN": 2,
+          "crisesN": 3,
+          "rank": "regional",
+          "stage": 3
+        },
+        "ladder": {
+          "stage": 3,
+          "peakStage": 3,
+          "counted": 59,
+          "nationalCounted": 59,
+          "total": 61,
+          "tracks": {
+            "fight": 1,
+            "forage": 26,
+            "craft": 13,
+            "talk": 2,
+            "explore": 19
+          },
+          "countedTracks": {
+            "fight": 1,
+            "forage": 24,
+            "craft": 13,
+            "talk": 2,
+            "explore": 19
+          },
+          "capped": [
+            "forage"
+          ],
+          "bundleBonus": 0,
+          "shortfallNext": 0,
+          "nextThreshold": null
+        },
+        "capstoneDelivered": null,
+        "capstone": {
+          "military_tribute": {
+            "ready": false,
+            "reason": "veterans-short",
+            "veterans": 0,
+            "payable": 0,
+            "charteredLinks": null,
+            "bundle": null,
+            "stage": null
+          },
+          "trade_charter": {
+            "ready": false,
+            "reason": "no-sealed-charter",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": 0,
+            "bundle": null,
+            "stage": null
+          },
+          "feast_embassy": {
+            "ready": false,
+            "reason": "no-bundle-feast",
+            "veterans": null,
+            "payable": null,
+            "charteredLinks": null,
+            "bundle": false,
+            "stage": 3
+          }
+        },
+        "seat": "lesser",
+        "preview": null,
+        "unlockedWave": 3,
+        "roster": 11,
+        "living": 11
+      },
+      "offerClass": {
+        "primary": "deed+capstone",
+        "slots": [
+          "deed-slot:w4",
+          "deed-slot:w5",
+          "deed-slot:contests",
+          "deed-slot:scale-national",
+          "capstone-none-ready"
+        ],
+        "capstoneState": "none-ready",
+        "distance": 8,
+        "standingShortfall": 0,
+        "inconsistent": false,
+        "missing": [
+          "deed",
+          "capstone"
+        ]
+      },
+      "window": {
+        "ncDelta": 22,
+        "deedDelta": 18,
+        "rankFrom": "regional",
+        "rankTo": "national",
+        "capstoneFrom": "none-ready",
+        "capstoneTo": "tribute-payable-short",
+        "distFrom": 8,
+        "distTo": 1
+      },
+      "traj": {
+        "maxNc": 81,
+        "maxNcDay": 100,
+        "ncAtOffer": 59,
+        "ncAtSit": 81,
+        "nc14BeforeSit": 3,
+        "peakStage": 3
+      },
+      "deaths": 100,
+      "vpDeaths": 4,
+      "starv": 0,
+      "errors": 0
+    }
+  ]
+}
