@@ -24,6 +24,7 @@
 //   - tableStartPath(pathId)
 //   - tableDoorVoiceLine(pathId) — sitter temperament/reason spoken at the door (DOORVOICE default ON, =0 exact old, sim-doorvoice-a)
 //   - tableDoorReactLine(pathId) — one present villager reacts to the door walked (DOORREACT default ON, =0 exact old, sim-doorreact-a)
+//   - tableDoorBeatLine(pathId, beat, beatsTotal) — sitter speaks in temperament at each beat of the door walked (DOORBEAT default ON, =0 exact old, sim-doorbeat-a)
 //   - tableChoose(choiceId)
 //   - tableFail(reason)
 //   - tableDowngradePick(pathId)
@@ -1462,6 +1463,92 @@
         return `◈ AT THE DOOR — ${rName}: "${OPENERS[temp]} — ${sFirst} walks ${door}, and ${FEELINGS[pathId]}."`;
       } catch (e) { return null; }
     },
+    // _doorBeatOn: DOORBEAT default ON, =0 exact old transcript
+    // (sim-doorbeat-a 2026-12-06; DOORVOICE/DOORREACT pattern).
+    // Read at call time; browser (no process) = ON.
+    _doorBeatOn() {
+      try { return !(typeof process !== 'undefined' && process.env && process.env.DOORBEAT === '0'); }
+      catch (e) { return true; }
+    },
+    // tableDoorBeatLine(pathId, beat, beatsTotal): the sitter speaks
+    // in their own temperament at each beat of the door being walked
+    // — beats after the DOORVOICE opener were template-identical for
+    // every sitter (sim-doorbeat-a; doorvoice/doorreact residual).
+    // Claims ONLY the sitter's temperament (getPerson record, as
+    // doorvoice read it), the door walked, the beat position class
+    // (first/middle/last/only from beat vs beatsTotal), and the
+    // sitter's first name — never the choice about to be made,
+    // deeds, meters, or that the door was favourite/freely chosen,
+    // so a downgrade walk's beats still read true. Phrasing variant
+    // is a deterministic FNV-1a hash of sitter|door|beat|day: no
+    // RNG, no game state, no meter numbers. Unknown temperament:
+    // door+position line, no temperament claim. Unknown door or
+    // out-of-range beat: null (honest silence). DOORBEAT=0 returns
+    // null (exact old). Dedupe lives in tableRunBeat (transient
+    // voice bookkeeping, not saved): a beat re-rendered within the
+    // same walk does not re-speak.
+    tableDoorBeatLine(pathId, beat, beatsTotal) {
+      try {
+        if (!this._doorBeatOn()) return null;
+        const CLAUSES = {
+          steady: ["Steady is what I am, even with the ring watching", "I'm steady; my breathing stays where I put it"],
+          bold: ["Bold, still; I don't shrink for an audience", "Call me bold; I meet the light head-on"],
+          cautious: ["Cautious as ever, I weigh each word before it leaves", "I'm cautious, and caution is a kind of care here"],
+          warm: ["Warm as I am, I keep thinking of faces back home", "I'm warm; I carry the village in with me"],
+          prickly: ["Prickly, yes; I won't sand myself down for them", "I'm prickly and it keeps me honest in this light"],
+          restless: ["Restless as I am, standing here costs me something", "I'm restless; stillness was never my gift"],
+          dry: ["Dry as ever; somebody has to keep this plain", "I'm dry about ceremony; the words still count"],
+          gentle: ["Gentle as I am, I won't harden for the ring", "I'm gentle, and gentleness is not surrender"],
+          intense: ["Intense as I am, I feel every eye in the room", "I'm intense; halfway was never on offer"],
+          withdrawn: ["Withdrawn as I am, I speak from my own quiet", "I'm withdrawn, present in the way I can be"],
+          anxious: ["Anxious as I am, my heart is loud and I stay", "I'm anxious and still standing in the light"],
+          sardonic: ["Sardonic as I am, I keep the joke sheathed", "I'm sardonic; even here, somebody should notice the absurd"],
+          earnest: ["Earnest as I am, I mean it in front of everyone", "I'm earnest, no varnish, not tonight"],
+          fidgety: ["Fidgety as I am, my hands look for work", "I'm fidgety; the stillness itches"],
+          stoic: ["Stoic as I am, I spend words like water", "I'm stoic; what needs saying gets said"],
+          mischievous: ["Mischievous as I am, I keep the glint leashed", "I'm mischievous, and even mischief can behave"],
+        };
+        const DOORS = {
+          feared: 'asks what my fear is for',
+          indispensable: 'asks what my knowing is worth',
+          beloved: 'asks whether love can hold a room this size',
+          witness: 'asks whether the list can stay honest',
+          assimilated: 'asks what of me survives going inside',
+          defiant: 'asks what my freedom costs out loud',
+          relay: 'asks whether a human voice can live in the machine',
+        };
+        const POSITIONS = {
+          first: ['and this is the first of these', 'and the first of these is mine to carry'],
+          middle: ["and we're in the middle of it now", 'and the middle is where it gets honest'],
+          last: ['and this is the last of these', 'and the last of these gets no rehearsal'],
+          only: ['and this is the only one of these', 'and the only one of these is this'],
+        };
+        if (!DOORS[pathId]) return null;
+        const total = beatsTotal | 0, idx = beat | 0;
+        if (total < 1 || idx < 0 || idx >= total) return null;
+        const pos = total === 1 ? 'only' : idx === 0 ? 'first' : idx === total - 1 ? 'last' : 'middle';
+        const st = (typeof this.tableSeatTaker === 'function') ? this.tableSeatTaker() : null;
+        let name = (st && st.name) || 'the Bearer';
+        let temp = null;
+        try {
+          const person = (st && st.id && typeof this.getPerson === 'function') ? this.getPerson(st.id) : null;
+          if (person && person.name) name = person.name;
+          const t = person && person.personality && typeof person.personality.temperament === 'string'
+            ? person.personality.temperament.toLowerCase() : null;
+          if (t && CLAUSES[t]) temp = t;
+        } catch (e) {}
+        const first = String(name).split(' ')[0] || 'the Bearer';
+        let day = 0;
+        try { day = ((this.state.scholar || {}).day | 0); } catch (e) {}
+        const key = String((st && st.id) || '') + '|' + pathId + '|' + idx + '|' + day;
+        let h = 0x811c9dc5;
+        for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+        const posClause = POSITIONS[pos][(h >>> 8) % 2];
+        const doorClause = 'the ' + pathId + ' door ' + DOORS[pathId] + ', ' + posClause;
+        if (!temp) return `◈ THE BEAT — ${first}: "The ${pathId} door ${DOORS[pathId]}, ${posClause}."`;
+        return `◈ THE BEAT — ${first}: "${CLAUSES[temp][h % 2]} — ${doorClause}."`;
+      } catch (e) { return null; }
+    },
     tableSeatTaker() {
       try {
         const T = this.tableState();
@@ -1722,6 +1809,22 @@
       const def = pathDef(T.path);
       if (!def || !def.beats || !def.beats[T.beat]) { this.tableFail('the challenge lost its thread'); return; }
       const beat = def.beats[T.beat];
+      // DOORBEAT (sim-doorbeat-a): the sitter speaks in temperament
+      // at each beat, before the beat prompt renders. Voice only:
+      // no state/RNG; DOORBEAT=0 = exact old. Transient dedupe
+      // (not saved): a beat re-rendered within the same walk —
+      // beloved callback goto, modal re-render — does not re-speak.
+      try {
+        const _st = (typeof this.tableSeatTaker === 'function') ? this.tableSeatTaker() : null;
+        let _day = 0;
+        try { _day = ((this.state.scholar || {}).day | 0); } catch (e2) {}
+        const _key = String((_st && _st.id) || '') + '|' + T.path + '|' + (T.beat | 0) + '|' + _day;
+        this._doorBeatVoiced = this._doorBeatVoiced || {};
+        if (!this._doorBeatVoiced[_key]) {
+          const _db = this.tableDoorBeatLine(T.path, T.beat, def.beats.length);
+          if (_db) { this._doorBeatVoiced[_key] = 1; this.say(_db); }
+        }
+      } catch (e) {}
       let lines = [];
       try { lines = (typeof beat.say === 'function' ? beat.say.call(this, T) : beat.say) || []; } catch (e) {}
       // THE TABLE PLAYS THE BUILD (Steve 2026-10-14, "Both, linked"): one
