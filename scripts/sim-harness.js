@@ -778,6 +778,54 @@ function driveFightsImpl(Game, policy, ctx) {
 
 // Default contest driver: pick choice 0 until the contest clears.
 // Policies override via policy.contest(Game, ctx) returning true when handled.
+//
+// BLOCKED-CHOICE FALLTHROUGH (sim-harnessfall-b, shark r6 /
+// sim-retryspam-b shape): contestChoose can refuse a choice out loud
+// without advancing the phase ({blocked:true} — the ratings stunt's
+// reqKcal gate on an empty tank, contests.js). The old fallback
+// ignored that return and re-tried choice 0 until the 400-guard
+// burned out, re-voicing the identical refusal every retry
+// (sightings under handler-less competent: 400x and 3,600x in one
+// day; the same pad catches any policy returning false on
+// all-block). So: try choices in preference order — old pick 0
+// first, the rest in index order, REFUSE last (it has no cost gate
+// and always advances) — skip blocked ones, and if every choice
+// blocks, terminate this drive call instead of spinning. The
+// refusal is voiced once by the engine, then the next choice is
+// taken, like a person. Default ON;
+// HARNESS_BLOCKED_FALLTHROUGH=0 restores the exact old behavior
+// (single contestChoose(0), return ignored) for paired measurement.
+function harnessFallbackChoose(Game, ctx) {
+  // Returns 'advanced' | 'all-blocked' | 'threw'.
+  const ac = Game.state.activeContest;
+  const phase = ac && (ac.phases || [])[ac.phaseIdx || 0];
+  const choices = phase && phase.choices;
+  if (!choices || !choices.length) {
+    try { Game.contestChoose(0); } catch (e) { return 'threw'; }
+    return 'advanced';
+  }
+  const refuseIdx = choices.findIndex(ch => ch && ch.next === 'REFUSE');
+  const order = [0].concat(choices.map((c, i) => i)
+    .filter(i => i !== 0 && i !== refuseIdx));
+  if (refuseIdx > 0) order.push(refuseIdx);
+  let skips = 0;
+  for (const i of order) {
+    let r = null;
+    try { r = Game.contestChoose(i); } catch (e) { return 'threw'; }
+    if (r && r.blocked) {
+      skips++;
+      if (ctx) ctx.harnessContestBlockedSkips = (ctx.harnessContestBlockedSkips || 0) + 1;
+      continue; // cost gate unmet — try the next choice
+    }
+    if (skips > 0 && ctx) {
+      ctx.harnessContestFallthroughs = (ctx.harnessContestFallthroughs || 0) + 1;
+      if (i === refuseIdx) ctx.harnessContestFallthroughRefusals = (ctx.harnessContestFallthroughRefusals || 0) + 1;
+    }
+    return 'advanced';
+  }
+  if (ctx) ctx.harnessContestAllBlocked = (ctx.harnessContestAllBlocked || 0) + 1;
+  return 'all-blocked'; // nothing advanced — do not spin the guard
+}
 function driveContests(Game, policy, ctx) {
   const run = () => driveContestsImpl(Game, policy, ctx);
   return (ctx && ctx._withOrigin) ? ctx._withOrigin('driver', run) : run();
@@ -792,11 +840,13 @@ function driveContestsImpl(Game, policy, ctx) {
       try { handled = (ctx && ctx._withOrigin) ? ctx._withOrigin('policy', () => { ctx._pacingBump('policyCalls'); return policy.contest(Game, ctx); }) : policy.contest(Game, ctx); } catch (e) {}
       if (handled) continue;
     }
-    try {
-      if (Game.state.activeContest && !(Game.tbfight && !Game.tbfight.over)) {
-        Game.contestChoose(0);
+    if (Game.state.activeContest && !(Game.tbfight && !Game.tbfight.over)) {
+      if (process.env.HARNESS_BLOCKED_FALLTHROUGH === '0') {
+        try { Game.contestChoose(0); } catch (e) { break; }
+      } else if (harnessFallbackChoose(Game, ctx) !== 'advanced') {
+        break; // all-blocked or threw: terminate, never spin
       }
-    } catch (e) { break; }
+    }
     if (Game.over) break;
   }
   driveFights(Game, policy, ctx);
