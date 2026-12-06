@@ -23,6 +23,7 @@
 //   - chooseTableOption(id)
 //   - tableStartPath(pathId)
 //   - tableDoorVoiceLine(pathId) — sitter temperament/reason spoken at the door (DOORVOICE default ON, =0 exact old, sim-doorvoice-a)
+//   - tableDoorReactLine(pathId) — one present villager reacts to the door walked (DOORREACT default ON, =0 exact old, sim-doorreact-a)
 //   - tableChoose(choiceId)
 //   - tableFail(reason)
 //   - tableDowngradePick(pathId)
@@ -1373,6 +1374,94 @@
         return `\u25c8 THE DOOR \u2014 ${first}: "${OPENERS[temp]} \u2014 I walk ${door} ${REASONS[pathId]}."`;
       } catch (e) { return null; }
     },
+    // _doorReactOn: DOORREACT default ON, =0 exact old transcript
+    // (sim-doorreact-a 2026-12-06; DOORVOICE/TRUSTVOICE pattern).
+    // Read at call time; browser (no process) = ON.
+    _doorReactOn() {
+      try { return !(typeof process !== 'undefined' && process.env && process.env.DOORREACT === '0'); }
+      catch (e) { return true; }
+    },
+    // tableDoorReactLine(pathId): ONE present living villager reacts
+    // aloud to the door walked — the village that earned the seat is
+    // not silent while one of its own walks it (sim-doorreact-a;
+    // doorvoice residual: sitter speaks, nobody answers). Reactor =
+    // tableSeatTakerOptions' presence rule (data.villagers, living,
+    // not away) minus the sitter and minus the scholar (the player's
+    // voice is never scripted). Claims ONLY the reactor's own
+    // temperament (personality.temperament off the villager record —
+    // direct read, no getPerson hydrate fallback, no state/RNG),
+    // the sitter's first name (present, heard them speak), the door
+    // walked, and the reactor's own feeling — never deeds, standing
+    // numbers, or relationships. Pick is a deterministic FNV-1a hash
+    // of sitter|door|day over the eligible pool, preferring readable
+    // temperaments (the voice needs a person, not a blank); eligible
+    // but none readable = door-only fallback, no temperament claim;
+    // no eligible villager = null (honest silence). DOORREACT=0
+    // returns null (exact old). Rock-bottom assimilated never reaches
+    // tableStartPath and gets no reaction: no door was chosen there.
+    tableDoorReactLine(pathId) {
+      try {
+        if (!this._doorReactOn()) return null;
+        const OPENERS = {
+          steady: "I'm steady, and still my hands shook",
+          bold: "Call me bold — I held my breath anyway",
+          cautious: "Cautious, me: I counted who was standing near",
+          warm: "I'm warm; I wanted to reach out and didn't dare",
+          prickly: "Prickly as ever, and I won't pretend this is nothing",
+          restless: "Restless usually — I stood still for this",
+          dry: "I'm dry about most things; no joke came",
+          gentle: "Gentle as I am, I hope the ring is gentle back",
+          intense: "Intense as I am, I felt it in my teeth",
+          withdrawn: "Withdrawn, mostly; I came close enough to hear",
+          anxious: "Anxious as I am, I watched every face twice",
+          sardonic: "Sardonic as I am, I kept the clever line to myself",
+          earnest: "Earnest as I am, my silence meant respect",
+          fidgety: "Fidgety as I am, my hands finally went quiet",
+          stoic: "Stoic as I am, I nodded once and meant it",
+          mischievous: "Mischievous as I am, I didn't grin this time",
+        };
+        const FEELINGS = {
+          feared: 'I felt safer and ashamed of feeling safer',
+          indispensable: 'I heard need turn into terms we can live with',
+          beloved: 'every face around me was suddenly evidence',
+          witness: 'the list finally had somewhere to go',
+          assimilated: 'I hoped going inside still leaves a way back',
+          defiant: 'my spine remembered it was mine',
+          relay: 'I listened for a human voice in the machine',
+        };
+        if (!FEELINGS[pathId]) return null;
+        const st = (typeof this.tableSeatTaker === 'function') ? this.tableSeatTaker() : null;
+        const sitterId = st && st.id;
+        const away = ((this.state && this.state.village) || {}).away || {};
+        const eligible = (this.data.villagers || []).filter(v =>
+          v && v.id && v.id !== sitterId && v.id !== this.villagerId && !v.dead && !away[v.id]);
+        if (!eligible.length) return null;
+        const tempOf = v => {
+          const t = v.personality && typeof v.personality.temperament === 'string'
+            ? v.personality.temperament.toLowerCase() : null;
+          return (t && OPENERS[t]) ? t : null;
+        };
+        const readable = eligible.filter(v => tempOf(v));
+        const pool = readable.length ? readable : eligible;
+        let day = 0;
+        try { day = ((this.state.scholar || {}).day | 0); } catch (e) {}
+        const key = String(sitterId || '') + '|' + pathId + '|' + day;
+        let h = 0x811c9dc5;
+        for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+        const reactor = pool[h % pool.length];
+        const temp = tempOf(reactor);
+        const rName = reactor.name || 'someone';
+        let sitterName = (st && st.name) || 'the Bearer';
+        try {
+          const sv = (this.data.villagers || []).find(v => v.id === sitterId);
+          if (sv && sv.name) sitterName = sv.name;
+        } catch (e) {}
+        const sFirst = String(sitterName).split(' ')[0] || 'the Bearer';
+        const door = 'the ' + pathId + ' door';
+        if (!temp) return `◈ AT THE DOOR — ${rName}: "${sFirst} walks ${door}, and ${FEELINGS[pathId]}."`;
+        return `◈ AT THE DOOR — ${rName}: "${OPENERS[temp]} — ${sFirst} walks ${door}, and ${FEELINGS[pathId]}."`;
+      } catch (e) { return null; }
+    },
     tableSeatTaker() {
       try {
         const T = this.tableState();
@@ -1543,6 +1632,10 @@
       // and reason, first person — before the door's grants/openLine.
       // Voice only: no state, no RNG; DOORVOICE=0 = exact old.
       try { const _dv = this.tableDoorVoiceLine(pathId); if (_dv) this.say(_dv); } catch (e) {}
+      // DOORREACT (sim-doorreact-a): one present villager answers —
+      // temperament + feeling, truthful-only claims. Voice only: no
+      // state, no RNG; DOORREACT=0 = exact old; no eligible = silence.
+      try { const _dr = this.tableDoorReactLine(pathId); if (_dr) this.say(_dr); } catch (e) {}
       // Path abilities: mostly shared + several branch-unique. Granted
       // aloud at the door; grant effects are immediate and honest.
       const ab = def.abilities || {};
