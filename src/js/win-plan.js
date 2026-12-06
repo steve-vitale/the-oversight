@@ -52,6 +52,13 @@
 //     the System's broadcast hold beats (state._standingDeferBeat) as
 //     what the village was TOLD, and waveUnlockReady's short bars only
 //     behind an existing beat, to name which kill the village lacks.
+//   - winplan_w5seek: a lesser-offer holder whose village has heard (code: winPlanHavenTick)
+//     the fifth draft released and still lacks the wave-5 deed (2 distinct
+//     faced) retargets their plan at wave 5 — target species only from
+//     heard channels (know.fought / villageLastSeenDay / villageSlain),
+//     never a worldMonsters scan — and a w5seek party of 2+ armed walks
+//     in to MEET a Producer (facing counts on flee) instead of giving it
+//     room (code: winPlanFightGate). Env-gated W5SEEK (see w5seekOn).
 //   - winplan_bonds: tending and muster stand-down follow Arm 4's (code: winPlanBondsTick, winPlanMusterTick)
 //     natwindow policy bars (tend weekly at trust<50 when
 //     pantry-days>=3; stand down a >=3-day-old hungry muster when the
@@ -451,6 +458,108 @@
   // control leg silences it. Fiction only — see departLaunchBeat.
   function departbeatOn() {
     try { return !(typeof process !== 'undefined' && process.env && process.env.DEPARTBEAT === '0'); } catch (e) { return true; }
+  }
+
+  // W5SEEK (sim-w5seek-a): wave-5 seek drive for lesser-offer
+  // holders in the floor-wait. Measured (sim-w5contact-a): nobody
+  // seeks wave-5 — 2 incidental seeks in 165 window launches,
+  // plan-target-w5 holder-days 0/16, deed voiced only at the sit
+  // audit; unlock d59-90 vs sit d90-108, supply honest once
+  // unlocked, facing counts on flee. Opt-in W5SEEK=1 during
+  // measurement (prereg enablement: GO pooled flips default ON,
+  // NO-GO/INSUFFICIENT stays opt-in); =0/unset exact old.
+  function w5seekOn() {
+    try { return typeof process !== 'undefined' && process.env && process.env.W5SEEK === '1'; } catch (e) { return false; }
+  }
+  // Heard wave-5 species not yet deed-faced, or null. Channels
+  // that actually exist: villageLastSeenDay (seen alive in a
+  // fight, deed talk tells everyone), villageSlain, holders'
+  // agency know.fought. No location channel exists (lastSeen
+  // carries no tile), so no node is ever set from this — the
+  // expedition ranges in the usual shape. Never scans
+  // worldMonsters (perception law). Deterministic, no RNG.
+  function w5seekHeardTarget(self, vid) {
+    try {
+      var faced = {};
+      try { faced = (((self.state.scholar || {}).prog || {}).deeds || {}).wavesFaced || {}; } catch (e) {}
+      var cands = [];
+      var lastSeen = (self.state || {}).villageLastSeenDay || {};
+      Object.keys(lastSeen).sort(function (x, y) { return (lastSeen[y] || 0) - (lastSeen[x] || 0); })
+        .forEach(function (id) { cands.push(id); });
+      Object.keys((self.state || {}).villageSlain || {}).forEach(function (id) { cands.push(id); });
+      try {
+        var know = (((self.state.village || {}).agency || {}).know || {})[vid] || {};
+        (know.fought || []).slice().reverse().forEach(function (id) { cands.push(id); });
+      } catch (e) {}
+      for (var i = 0; i < cands.length; i++) {
+        var id = cands[i];
+        if (!id || faced[id]) continue;
+        if (monsterWaveOf(self, id) === 5) return id;
+      }
+    } catch (e) {}
+    return null;
+  }
+  // Deed voice: the missing wave-5 deed spoken truthfully in the
+  // floor-wait, once per faced-count state (0, then 1) per
+  // village — not spam. Counts come from tableSeat detail.w5.
+  function w5seekVoice(self, v, vid, faced) {
+    try {
+      var stamp = v.w5seekVoice || {};
+      if (stamp.faced === faced) return false;
+      v.w5seekVoice = { faced: faced };
+      if (typeof self.say !== 'function') return false;
+      var name = beatName(self, vid);
+      var h = 0; var key = String(vid) + ':' + faced;
+      for (var i = 0; i < key.length; i++) h = ((h * 31) + key.charCodeAt(i)) >>> 0;
+      var lines = faced === 0 ? [
+        name + ': "The table\'s ledger wants two different Producers faced before it calls our seat the full one. We\'ve faced none. I\'m going out to meet one \u2014 meeting counts, even if we run."',
+        name + ' looks at the offer and shakes their head. "A lesser seat, unless we face two different Producers. None so far. Somebody has to go and be seen by one \u2014 might as well be us."',
+      ] : [
+        name + ': "One Producer faced, one to go \u2014 the ledger wants two different Producers for the full seat. I\'m going out after a second face. We don\'t have to kill it. We have to meet it."',
+        '"We\'ve faced one of the Producers," ' + name + ' says. "The full seat wants two different Producers. I\'m going out to find the other kind \u2014 and if it runs us off, that still counts as facing it."',
+      ];
+      self.say(lines[h % lines.length]);
+      bump(self, 'w5seekVoices');
+      return true;
+    } catch (e) { return false; }
+  }
+  // Retarget one holder's plan at wave 5 when the deed state
+  // calls for it; stand a w5seek plan down when the deed is met.
+  // Returns true when the plan was (re)targeted this tick.
+  function w5seekTick(self, v, vid, plan) {
+    try {
+      if (!w5seekOn() || !plan || vid === self.villagerId) return false;
+      var seat = null;
+      try { seat = self.tableSeat ? self.tableSeat() : null; } catch (e) {}
+      var faced = (seat && seat.detail && seat.detail.w5 != null) ? (seat.detail.w5 | 0) : null;
+      if (plan.w5seek && faced != null && faced >= 2) {
+        plan.w5seek = false;
+        if (plan.stage === 'hunt' || plan.stage === 'party') plan.stage = 'standing';
+        bump(self, 'w5seekStanddowns');
+        return false;
+      }
+      if (!seat || seat.seat !== 'lesser' || faced == null || faced >= 2) return false;
+      var uw = 0;
+      try { uw = self.unlockedWave ? self.unlockedWave() : 0; } catch (e) {}
+      if ((uw | 0) < 5) return false;
+      if (plan.stage === 'table') return false;
+      var target = w5seekHeardTarget(self, vid);
+      if (plan.w5seek && (plan.needWave | 0) === 5 && (plan.target || null) === target) {
+        w5seekVoice(self, v, vid, faced);
+        return false;
+      }
+      plan.needWave = 5;
+      plan.w5seek = true;
+      plan.target = target;
+      plan.node = null;
+      plan.party = [];
+      plan.holdSinceDay = -1;
+      var g = gearOf(self, vid);
+      plan.stage = (g.armed && g.armored) ? 'party' : 'gear';
+      bump(self, 'w5seekRetargets');
+      w5seekVoice(self, v, vid, faced);
+      return true;
+    } catch (e) { return false; }
   }
 
   // lastKillDayOf(self, type): the day of the village's most recent
@@ -1392,6 +1501,9 @@
             return null;
           }
         } catch (e) {}
+        // W5SEEK (sim-w5seek-a): lesser-offer holder + wave 5
+        // released + deed unmet -> plan retargets at wave 5.
+        w5seekTick(this, v, vid, plan);
         // VETREENGAGE (sim-vetreengage-a): the party persists until the type
         // is killed or a member dies. A dead recorded party member
         // dissolves the hunting party back to re-formation (stage
@@ -1424,7 +1536,7 @@
         }
         // Seed table stage from the fifth-draft beat for a living veteran
         // standing at Haven: they heard the village needs them alive.
-        if (plan.stage === 'standing' || plan.stage === 'hunt') {
+        if ((plan.stage === 'standing' || plan.stage === 'hunt') && !plan.w5seek) {
           var beat2 = deferBeat(this);
           if (beat2[5] != null && hasKillWaveAtLeast(this, vid, 4)) {
             plan.stage = 'table'; bump(this, 'stageAdvances');
@@ -1924,6 +2036,19 @@
           plan.stage = 'party'; plan.party = [];
           bump(this, 'avoidances');
           return { avoid: true, reason: 'veteran-guard', party: party.slice() };
+        }
+        // W5SEEK deed-seek (sim-w5seek-a): a w5seek party meeting a
+        // Producer walks in to FACE it — the deed wants meetings,
+        // not kills, and facing counts on flee. Exempt from the
+        // outmatched avoid + trick-withhold below, which otherwise
+        // make every pair give a Producer room and never face it.
+        // Solo or unarmed still falls through to the old avoid.
+        if (w5seekOn() && plan && plan.w5seek && wave === 5 &&
+            (plan.stage === 'hunt' || plan.stage === 'standing') &&
+            party.length >= 2 && allArmed) {
+          bump(this, 'seekContacts');
+          bump(this, 'w5seekContacts');
+          return { seek: true, reason: 'w5seek', party: party.slice() };
         }
         // OUTMATCHED: the rule lives in winPlanOutmatched (the wild
         // routers consult the same rule); the gate keeps its side
