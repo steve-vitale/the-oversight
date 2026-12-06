@@ -497,7 +497,25 @@ function classifyBlockedForage(entry) {
       if (Object.keys(ss).some(st => ['moot', 'thanked', 'acknowledged', 'fulfilled'].indexOf(st) !== -1)) settledSeen++;
     }
   }
-  console.log('PANEL F5-SEED-LIFETIME: funnelEntries=' + entries + ' withAge=' + withAge + ' maxAge=' + (withAge ? maxAge : 'no-data') + ' meanMaxAge=' + (withAge ? (ageSum / withAge).toFixed(2) : 'no-data') + ' settledWhileAlive=' + settledSeen + ' statesSeen=' + JSON.stringify(stateTotals));
+  // r337 Arm D: F5-ALL settled servings across every pool (watch; F5W
+// remains the binding read and is not re-scored). Pilot: never-mind 11,
+// engageBeat 1, F5W pool 0 — settled favors serve, the re-ask pool is
+// the unreachable one under driver policy.
+{
+  const pools = { neverMind: /Never mind .*we got it handled/, cameThrough: /You came through on/, handledReally: /It's handled\. Really/, alreadyHandled: /It's already handled/, f5w: null };
+  const counts = { neverMind: 0, cameThrough: 0, handledReally: 0, alreadyHandled: 0 };
+  let probes = 0;
+  for (const s of seeds) for (const tr of ((s.social || {}).transcripts || [])) {
+    if (tr.settledReask) probes++;
+    for (const e of (tr.transcript || [])) {
+      if (e.who !== 'NPC' && e.who !== 'them') continue;
+      const txt = String(e.text || '');
+      for (const k of Object.keys(counts)) if (pools[k].test(txt)) counts[k]++;
+    }
+  }
+  console.log('PANEL F5-ALL settled servings (watch): ' + JSON.stringify(counts) + ' settledReaskProbes=' + probes);
+}
+console.log('PANEL F5-SEED-LIFETIME: funnelEntries=' + entries + ' withAge=' + withAge + ' maxAge=' + (withAge ? maxAge : 'no-data') + ' meanMaxAge=' + (withAge ? (ageSum / withAge).toFixed(2) : 'no-data') + ' settledWhileAlive=' + settledSeen + ' statesSeen=' + JSON.stringify(stateTotals));
 }
 
 // r277 Arm D PANTRY-DAWN panel rollup: the outing chain's want gate.

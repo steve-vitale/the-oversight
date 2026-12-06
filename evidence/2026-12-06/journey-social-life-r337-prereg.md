@@ -72,3 +72,27 @@ combat-on-travel-out 1. Arm B on r328: resumeStubs=42, inviteLines=9
 (shape tally; speaker field is 'NPC' — first cut read 0, fixed and
 re-validated before panel). Arm C fields absent on r328 corpus:
 reported no-data, not zero.
+
+## Amendment (pilot judged, before Arm D — 2026-12-06)
+
+Pilot 45893–45896: RECAP-TAUT 0 GO; M4 conv 6 GO; TRAIL 24/3 GO;
+F6 0 GO; M12-native 1/0/135 GO; DOOR-DILUTION 0 sittings, serves 0
+(insufficient-data); OUTING attempts 57 GO, conversion 19.3% watch
+miss (blocked-positioning 20, blocked-forage 18: nothing-came 14,
+combat 2, no-haul 1, pack-full 1 — attribution GO, other=0);
+RESUME-INVITE 60/11 watch. **F5W 0 NO-GO.** Seed-lifetime census:
+137 funnel entries, statesSeen only 'asked' (3144 sightings),
+settledWhileAlive 0, maxAge 7, mean 3.06 — an ask_favor seed's favor
+never settles while the seed lives at dawn. Attribution: favors
+settle AT the sitting opener (convoFavorFollowup asked+need-dead ->
+moot, "Never mind X — we got it handled" 11x; engageBeat settled
+pool 1x); the F5W pool serves only on alive:want re-ask after that,
+which driver policy never presses. Harness/policy attribution, not
+engine absence. Arm D: driver settled re-ask probe (once per
+sitting, only when menu offers alive:want:*) + analyzer F5-ALL
+watch tally. Confirmation: same seeds, same frozen bars.
+Arm D v1 probe fired 0: alive:want is offered only after dlg:subject,
+by which time the settled opener is no longer the last NPC line.
+Probe v2 remembers the settled opener for the sitting and presses
+alive:want when it appears. Confirmation re-run, same seeds/bars;
+v1 panel numbers identical to pilot (probe never fired).

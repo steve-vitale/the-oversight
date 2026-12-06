@@ -177,7 +177,20 @@ function driveConversation(Game, vid, tag, maxTurns, log) {
     // (favor_requirements, never spent) was pressed forever and no outing
     // was ever promised (r268: 0 attempts; r277 probe: 198 offers, 0 presses).
     const favorKind = c.want && c.want.favor ? c.want.favor.kind : null;
-    const pick = pickConversationChoice(choices, {
+    // r337 Arm D settled re-ask probe: pilot attribution — favors settle
+    // AT the sitting opener ("Never mind X — we got it handled", 11x)
+    // and the F5W pool serves only on a re-ask after that; the driver
+    // policy never re-asks, so F5W read 0 while settled servings fired
+    // via other pools. Probe once per sitting when the settled opener
+    // just spoke and the menu offers the want re-ask (alive:want:*).
+    let pick = null;
+    const lastTxt = lastNPC ? String(lastNPC.text || '') : '';
+    if (/Never mind .*we got it handled|You came through on/.test(lastTxt)) out._settledSeen = true;
+    if (!out.settledReask && out._settledSeen) {
+      pick = choices.find(x => x && String(x.id || '').indexOf('alive:want:') === 0) || null;
+      if (pick) out.settledReask = pick.id;
+    }
+    if (!pick) pick = pickConversationChoice(choices, {
       lastNPCText: lastNPC ? String(lastNPC.text || '') : '',
       favorKind,
     });
