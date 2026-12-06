@@ -102,11 +102,16 @@ function trajectoryIdentity(a, b) {
   };
   return strip(a) === strip(b);
 }
-function analyze(before, after, rev, seeds) {
+function analyze(before, after, rev, seeds, processSplits) {
+  // processSplits: seed indices where a NEW before-leg process
+  // starts (pilot/confirm are separate processes; the pollution
+  // offset formula is per-process, prereg S5). Default [0].
   // Process order = seeds order as passed (before/after legs run
   // in that order; rev leg ran reversed but files load by seed).
   let priorUnique = 0;
+  const splits = new Set(processSplits && processSplits.length ? processSplits : [0]);
   const perSeed = seeds.map((seed, i) => {
+    if (splits.has(i)) priorUnique = 0;
     const b = before[i], a = after[i], rv = rev[i];
     const bs = seqStats(b), as = seqStats(a), rs = seqStats(rv);
     const expectedBeforeMin = 1 + priorUnique;
@@ -156,8 +161,8 @@ function analyze(before, after, rev, seeds) {
     });
   }
   const withRows = perSeed.filter(r => r.beforeSeq.unique > 0 && r.afterSeq.unique > 0).length;
-  const pollutedSlots = perSeed.slice(1).filter((r, i) =>
-    perSeed.slice(0, i + 1).every(x => x.beforeSeq.unique > 0)).length;
+  const pollutedSlots = perSeed.filter((r, i) => !splits.has(i) &&
+    perSeed.slice(0, i).every(x => x.beforeSeq.unique > 0)).length;
   const insufficient = withRows < 8 || pollutedSlots < 7;
   const refusalSpam = perSeed.some(r => r.beforeRefusalMaxPerDay > 1 || r.afterRefusalMaxPerDay > 1);
   const bars = {
@@ -225,6 +230,16 @@ function selftest() {
   const empty = seeds.map(s => mk(s, 1, 0, '0'));
   const r5 = analyze(empty, after, rev, seeds);
   t('insufficient when no rows', r5.bars.insufficientExposure === true && r5.bars.go === false);
+  // Pooled pilot+confirm: two before processes, split at index 8.
+  const seeds16 = seeds.concat(seeds.map(x => x + 8));
+  const before16 = before.concat(seeds.map((s2, i) => mk(s2 + 8, 1 + i * 3, 3, '0')));
+  const after16 = after.concat(seeds.map(s2 => mk(s2 + 8, 1, 3, null)));
+  const rev16 = rev.concat(seeds.map(s2 => mk(s2 + 8, 1, 3, null)));
+  const r6 = analyze(before16, after16, rev16, seeds16, [0, 8]);
+  t('pooled two-process pollution', r6.bars.pollution === true && r6.perSeed[8].expectedBeforeMin === 1);
+  t('pooled two-process go', r6.bars.go === true);
+  const r7 = analyze(before16, after16, rev16, seeds16);
+  t('pooled without split fails pollution (process boundary is real)', r7.bars.pollution === false);
   console.log('selftest ' + pass + '/' + (pass + fail));
   process.exitCode = fail ? 1 : 0;
 }
@@ -235,7 +250,8 @@ if (require.main === module) {
     const before = loadLeg(argvVal('--before', 'evidence/2026-12-06/perseed-seqfix-b-before'), seeds);
     const after = loadLeg(argvVal('--after', 'evidence/2026-12-06/perseed-seqfix-b-after'), seeds);
     const rev = loadLeg(argvVal('--rev', 'evidence/2026-12-06/perseed-seqfix-b-after-rev'), seeds);
-    const out = analyze(before, after, rev, seeds);
+    const splits = argvVal('--process-splits', '0').split(',').map(x => parseInt(x.trim(), 10)).filter(Number.isFinite);
+    const out = analyze(before, after, rev, seeds, splits);
     const outPath = argvVal('--out', null);
     if (outPath) fs.writeFileSync(path.isAbsolute(outPath) ? outPath : path.join(REPO, outPath),
       JSON.stringify(out, null, 2) + '\n');
