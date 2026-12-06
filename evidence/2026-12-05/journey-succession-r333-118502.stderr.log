@@ -1,0 +1,37 @@
+
+ORGANIC DEATH d41: Gladys -> Finn, topTrust=[{"id":"Rosa","t":90},{"id":"Valentina","t":85},{"id":"Ella","t":85},{"id":"Giulia","t":72}]
+INH readable=true scripted=false deadItems=0 distinct=0 transferred=0 vanished=0 keptPlants=19 inheritedPlants=0 keptSkills=4 inheritedSkills=0 succTrustPre=90 succTrustPost=52
+PARITY readable=true equal=true inherited=[] pre=["beast_calm"] post=["beast_calm"]
+DEATH d41 (organic (phase A)): Gladys -> Finn | passed=true lin=true mo=true trust=52 vouchers=4
+  BURIAL d+3: corpse found=true respects=true bury=true
+  CONVO d+3 with Ella (refused=false)
+  CONVO d+3 with Rosa (refused=false)
+  STRANGER-PROBE d+3 with Ava (trust=11 refused=false)
+  BOND-CONVO d+3 with Giulia (depth=1 v=32 refused=false)
+  NEWCOMER-PROBE d+4 with Digna (arrived d+4, trust=24 refused=false)
+  CONVO d+7 with Ella (refused=false)
+  CONVO d+7 with Valentina (refused=false)
+  CONVO d+14 with Valentina (refused=false)
+  CONVO d+14 with Giulia (refused=false)
+  WIT-SIT [post] d+18: Digna sits for witnessed Valentina (sitSeq=1, freshPersonN=1, latelyDead=Valentina, latelyKind=mourning, witnessed=true, witnessServed=none) refused=false
+  CONVO d+30 with Masaki (refused=false)
+  CONVO d+30 with Catalina (refused=false)
+  CONVO d+45 with Masaki (refused=false)
+  CONVO d+45 with Carlos (refused=false)
+
+FUNERAL: deathBeat=3 recover=1 vouch=1 (eligible=4) echo=6 organicBurial={"respects":false,"bury":false} halfRation=2
+
+MEAL-GATE: audited=51 violations=0 noMealDays=0 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=51 signals={"levelUp":true,"systemVoice":55,"offerLines":20,"codexPlantsDelta":28,"codexSkillsDelta":11,"codexAbilitiesDelta":8,"xpDelta":23,"any":true} pantry 82362->18785
+TRUST-DIALS: office 52->54 (+2, flat) | villageMean 63.7->31.7 (-32, fall) | ge60 4->0 | movers>=5: []
+DEED-LEDGER: calls=29 summary={"giveFood":{"calls":20,"ok":20,"deltaSum":52,"deltaN":20,"positive":20,"meanDelta":2.6},"donateToPantry":{"calls":9,"ok":9,"deltaSum":0,"deltaN":0,"positive":0,"meanDelta":null}}
+
+IDENTITY TRIPS: raw=0 grief-excluded=0
+METRICS: m1=true m2a=true m2b=true m3=true(echoMentions=6 (convo=6, say=0)) m4=true m5=manual | endDay=92 alive=7 over=true
+anomalies: 0
+S-METRICS: s1=false s2=true s3=true s4=false s5=true dayAdv=51
+T-METRICS: t1=true(panels=d+0,d+7,d+14,d+30) t2=true(deedCalls=29) trustVerdict={"readable":true,"officeMantle":52,"officeLast":54,"officeDelta":2,"officeClass":"flat","villageMantle":63.7,"villageLast":31.7,"villageDelta":-32,"villageClass":"fall","villageGe60Mantle":4,"villageGe60Last":0,"movers":[]}
+E6/CALLCHECK: e6={"callMoves":8,"withCensus":8,"chainHandoffs":2,"trustMoves":6} callCheck={"dailyMoveDays":8,"callMoveDays":7,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=true(echoV2b=7 (v2=7, excludedLoot=0))
+E7/R47: e7={"trustMoves":6,"soloOffice":1,"soloOfficeDeltas":[2],"soloBearerDeltaExact":[2],"singleMoverBearer":0,"singleMoverOther":2,"eventClass":{"event-only":0,"deed-only":1,"both":5,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":6,"v2":7,"v2Say":1,"v2Delta":1,"arcExcluded":3,"teleWeek2":4,"collision":[]} e2={"chainN":2,"known":2,"unknown":0} e3={"dailyDays":52,"moves":8}

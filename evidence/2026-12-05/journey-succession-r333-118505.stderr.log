@@ -1,0 +1,36 @@
+
+PRE-DEATH d41: bearer <redacted>, topTrust=[{"id":"Esmeralda","t":87},{"id":"Hussein","t":83},{"id":"Diana","t":82},{"id":"Jovan","t":80}], roster=11
+INH readable=true scripted=true deadItems=6 distinct=6 transferred=1 vanished=3 keptPlants=15 inheritedPlants=5 keptSkills=5 inheritedSkills=9 succTrustPre=87 succTrustPost=56
+PARITY readable=true equal=true inherited=[] pre=["night_eyes","war_cry","lucky_rock","beast_calm","trophy_room"] post=["night_eyes","war_cry","lucky_rock","beast_calm","trophy_room"]
+DEATH d41 (the expedition, scripted): Claire -> Esmeralda | passed=true lin=true mo=true trust=56 vouchers=7
+  BURIAL d+4: corpse found=true respects=true bury=true
+  INH d+4: transferred=2 vanished=3 of 6 distinct dead-bearer items
+  CONVO d+3 with Jovan (refused=false)
+  CONVO d+3 with Jalen (refused=false)
+  STRANGER-PROBE d+3 with Josephine (trust=16 refused=false)
+  CONVO d+7 with Jovan (refused=false)
+  CONVO d+7 with Diana (refused=false)
+  CONVO d+14 with Diana (refused=false)
+  CONVO d+14 with Jovan (refused=false)
+  BOND-CONVO d+14 with Sanne (depth=1 v=42 refused=false)
+  CONVO d+30 with Jovan (refused=false)
+  CONVO d+30 with Diana (refused=false)
+  CONVO d+45 with Jovan (refused=false)
+  CONVO d+45 with Diana (refused=false)
+
+FUNERAL: deathBeat=5 recover=1 vouch=1 (eligible=7) echo=2 organicBurial={"respects":false,"bury":false} halfRation=7
+
+MEAL-GATE: audited=49 violations=0 noMealDays=0 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=49 signals={"levelUp":true,"systemVoice":52,"offerLines":35,"codexPlantsDelta":34,"codexSkillsDelta":13,"codexAbilitiesDelta":3,"xpDelta":43,"any":true} pantry 84627->9708
+TRUST-DIALS: office 56->76 (+20, climb) | villageMean 69.7->81.8 (+12.1, climb) | ge60 7->7 | movers>=5: [{"id":"Sanne","from":60,"to":90,"delta":30},{"id":"Ingrid","from":58,"to":87,"delta":29},{"id":"Priya","from":72,"to":90,"delta":18},{"id":"Josephine","from":4,"to":14,"delta":10},{"id":"Aria","from":80,"to":90,"delta":10},{"id":"Jovan","from":92,"to":99,"delta":7}]
+DEED-LEDGER: calls=14 summary={"teachPlant":{"calls":2,"ok":2,"deltaSum":0,"deltaN":2,"positive":0,"meanDelta":0},"donateToPantry":{"calls":3,"ok":3,"deltaSum":0,"deltaN":0,"positive":0,"meanDelta":null},"giveFood":{"calls":9,"ok":9,"deltaSum":4,"deltaN":9,"positive":4,"meanDelta":0.44}}
+
+IDENTITY TRIPS: raw=0 grief-excluded=0
+METRICS: m1=true m2a=true m2b=true m3=true(echoMentions=2 (convo=2, say=0)) m4=true m5=manual | endDay=90 alive=9 over=true
+anomalies: 0
+S-METRICS: s1=false s2=true s3=true s4=false s5=true dayAdv=49
+T-METRICS: t1=true(panels=d+0,d+7,d+14,d+30) t2=true(deedCalls=14) trustVerdict={"readable":true,"officeMantle":56,"officeLast":76,"officeDelta":20,"officeClass":"climb","villageMantle":69.7,"villageLast":81.8,"villageDelta":12.1,"villageClass":"climb","villageGe60Mantle":7,"villageGe60Last":7,"movers":[{"id":"Sanne","from":60,"to":90,"delta":30},{"id":"Ingrid","from":58,"to":87,"delta":29},{"id":"Priya","from":72,"to":90,"delta":18},{"id":"Josephine","from":4,"to":14,"delta":10},{"id":"Aria","from":80,"to":90,"delta":10},{"id":"Jovan","from":92,"to":99,"delta":7}]}
+E6/CALLCHECK: e6={"callMoves":5,"withCensus":5,"chainHandoffs":1,"trustMoves":4} callCheck={"dailyMoveDays":5,"callMoveDays":5,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=true(echoV2b=3 (v2=4, excludedLoot=1))
+E7/R47: e7={"trustMoves":4,"soloOffice":2,"soloOfficeDeltas":[2,-2],"soloBearerDeltaExact":[2,-2],"singleMoverBearer":0,"singleMoverOther":0,"eventClass":{"event-only":0,"deed-only":1,"both":3,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":2,"v2":4,"v2Say":2,"v2Delta":2,"arcExcluded":3,"teleWeek2":5,"collision":[]} e2={"chainN":1,"known":1,"unknown":0} e3={"dailyDays":50,"moves":5}
