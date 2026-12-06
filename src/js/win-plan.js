@@ -59,6 +59,12 @@
 //     never a worldMonsters scan — and a w5seek party of 2+ armed walks
 //     in to MEET a Producer (facing counts on flee) instead of giving it
 //     room (code: winPlanFightGate). Env-gated W5SEEK (see w5seekOn).
+//   - winplan_deedparty: a w5seek holder who is armed may ask ANY
+//     Haven-sensed villager to walk (code: winPlanDepart) — profile
+//     gate waived, trust floor 10, up to 3 ranked candidates tried
+//     through the same launchability bar, pick must be armed; the
+//     ask is voiced when the companion is widened-only or a fallback.
+//     Env-gated DEEDPARTY, inert unless W5SEEK (see deedpartyOn).
 //   - winplan_bonds: tending and muster stand-down follow Arm 4's (code: winPlanBondsTick, winPlanMusterTick)
 //     natwindow policy bars (tend weekly at trust<50 when
 //     pantry-days>=3; stand down a >=3-day-old hungry muster when the
@@ -558,6 +564,90 @@
       plan.stage = (g.armed && g.armored) ? 'party' : 'gear';
       bump(self, 'w5seekRetargets');
       w5seekVoice(self, v, vid, faced);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // DEEDPARTY (sim-deedparty-a): companion supply for w5seek
+  // deed parties. w5seek measured holders waiting at party
+  // stage: findCompanion's wanderer/explorer profile gate +
+  // trust>=15 (default trust 10 excluded) + single-pick-no-
+  // fallback starve launchParty late game, while the trio
+  // scan (extraCompanionScan) has no profile gate at all.
+  // Opt-in DEEDPARTY=1 only; unset/=0 exact old; inert
+  // unless W5SEEK=1 and the plan is w5seek-stamped. GO does
+  // not flip either default (prereg enablement frozen).
+  function deedpartyOn() {
+    try { return w5seekOn() && typeof process !== 'undefined' && process.env && process.env.DEEDPARTY === '1'; } catch (e) { return false; }
+  }
+  // Ranked Haven-sensed candidates for a w5seek holder: same
+  // sensed gates as findCompanion (alive, not scholar/away/
+  // engaged/on-expedition, at Haven) with profile gate
+  // waived and trust floor 10. Perception-only: nobody the
+  // holder has not sensed at Haven is ever listed. Each
+  // entry flags widened-only (non-ranger profile or
+  // trust <15 — ineligible under the old gates). Pure read.
+  function deedpartyCandidates(self, vid, hx, hy) {
+    try {
+      var v = self.state && self.state.village;
+      if (!v) return [];
+      var roster = v.roster || [];
+      var trust = v.trust || {};
+      var away = v.away || {};
+      var elig = [];
+      for (var i = 0; i < roster.length; i++) {
+        var cid = roster[i];
+        if (!cid || cid === vid || cid === self.villagerId) continue;
+        if (!alive(self, cid)) continue;
+        if (away[cid]) continue;
+        var tv = (trust[cid] === undefined) ? 10 : trust[cid];
+        if (tv < 10) continue;
+        if (!atHaven(self, cid, hx, hy)) continue;
+        try { if (self.isEngaged && self.isEngaged(cid)) continue; } catch (e) {}
+        try {
+          var a = self.agencyState ? self.agencyState() : null;
+          if (a && a.exped && a.exped[cid]) continue;
+        } catch (e) {}
+        var prof = null;
+        try { prof = self.npcRangeProfile ? self.npcRangeProfile(cid) : null; } catch (e) {}
+        elig.push({ id: cid, widened: !!(tv < 15 || (prof !== 'wanderer' && prof !== 'explorer')) });
+      }
+      if (!elig.length) return [];
+      try {
+        if (self.companionRank) {
+          var ranked = self.companionRank(vid, elig.map(function (e) { return e.id; }), { context: 'party' });
+          var byId = {};
+          elig.forEach(function (e) { byId[e.id] = e; });
+          var out = [];
+          (ranked || []).forEach(function (r) { if (r && byId[r.id]) { out.push(byId[r.id]); delete byId[r.id]; } });
+          elig.forEach(function (e) { if (byId[e.id]) out.push(e); });
+          return out;
+        }
+      } catch (e) {}
+      return elig;
+    } catch (e) {}
+    return [];
+  }
+  // Ask voice: holder asks, companion agrees — one truthful
+  // line naming both, <=1/day village stamp. Only for
+  // widened-only or fallback picks; ordinary picks keep the
+  // depart beat alone. Deterministic template, no RNG.
+  function deedpartyAskVoice(self, v, vid, cid, day) {
+    try {
+      if (v.deedpartyVoiceDay === day) return false;
+      v.deedpartyVoiceDay = day;
+      if (typeof self.say !== 'function') return false;
+      var hn = beatName(self, vid);
+      var cn = beatName(self, cid);
+      var h = 0; var key = String(vid) + ':' + String(cid) + ':' + day;
+      for (var i = 0; i < key.length; i++) h = ((h * 31) + key.charCodeAt(i)) >>> 0;
+      var lines = [
+        hn + ' asks ' + cn + ' straight out: "The ledger wants a second Producer faced, and I won\'t meet one alone. Walk with me?" ' + cn + ' picks up their weapon. "Then we walk."',
+        '"I need somebody beside me when a Producer looks at us," ' + hn + ' says to ' + cn + '. "Meeting one counts, even if we run." ' + cn + ' nods. "I\'ll be beside you."',
+        hn + ' finds ' + cn + ' at Haven. "The full seat wants two Producers faced. Come and be seen by one with me — we don\'t have to kill it." ' + cn + ' agrees: "Together, then."',
+      ];
+      self.say(lines[h % lines.length]);
+      bump(self, 'deedpartyVoices');
       return true;
     } catch (e) { return false; }
   }
@@ -1683,8 +1773,27 @@
         try { day = (this.state.scholar || {}).day || 0; } catch (e) {}
         var self = this;
         var launchParty = function () {
-          var cid = findCompanion(self, vid, hx, hy);
-          if (!cid) return false;
+          // DEEDPARTY (sim-deedparty-a): a w5seek holder who is
+          // armed asks from the widened Haven-sensed pool, up
+          // to 3 ranked candidates through the launchability
+          // bar, pick must be armed (party of 2+ armed, never
+          // a solo deed hunt). Everyone else: old single pick.
+          var deedpartyPick = null;
+          var cid = null;
+          if (deedpartyOn() && plan.w5seek && (plan.needWave | 0) === 5 && gearOf(self, vid).armed) {
+            var cands = deedpartyCandidates(self, vid, hx, hy);
+            for (var ci = 0; ci < Math.min(3, cands.length); ci++) {
+              if (companionLaunchable(self, cands[ci].id) && gearOf(self, cands[ci].id).armed) {
+                cid = cands[ci].id;
+                deedpartyPick = { widened: cands[ci].widened, fallback: ci > 0 };
+                break;
+              }
+            }
+            if (!cid) return false;
+          } else {
+            cid = findCompanion(self, vid, hx, hy);
+            if (!cid) return false;
+          }
           // The companion must be willing AND geared: gear them first
           // (their own stash / the deposited armory / whittle, exactly
           // what departure would do), then judge what they carry. The
@@ -1695,7 +1804,7 @@
           // 2 invites, 0 departures, inviter solo, because a hurt
           // companion's startExpedition returned early after the
           // inviter left).
-          if (!companionLaunchable(self, cid)) return false;
+          if (!deedpartyPick && !companionLaunchable(self, cid)) return false;
           // One shared target, so the legs stay together and the fight
           // engine can find the party: the plan's known node when there
           // is one, else a fresh ranging target in the usual shape.
@@ -1813,6 +1922,17 @@
             }
           } catch (e) {}
           bump(self, 'partyDepartures');
+          // DEEDPARTY: count the widened-path launch only once
+          // the party is actually out; voice the ask when the
+          // companion was widened-only or a fallback pick.
+          if (deedpartyPick) {
+            bump(self, 'deedpartyLaunches');
+            if (deedpartyPick.widened) bump(self, 'deedpartyWidened');
+            if (deedpartyPick.fallback) bump(self, 'deedpartyFallbacks');
+            if (deedpartyPick.widened || deedpartyPick.fallback) {
+              try { deedpartyAskVoice(self, v, vid, cid, day); } catch (e) {}
+            }
+          }
           // DEPARTURE LAUNCH BEAT (sim-departbeat-b): the holder is
           // out the door — say so now, and only now. The shared
           // hook speaks the re-seed beat when a stamp is pending
