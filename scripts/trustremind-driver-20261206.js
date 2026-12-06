@@ -2,7 +2,8 @@
 // reminder census (arm sim-trustremind-a, run
 // fleshout-20261206T0215Z). Cloned from trustvoice-driver.
 // Two legs LEG=control (TRUSTREMIND=0 exact old) / LEG=armed
-// (TRUSTREMIND unset, default ON); TRUSTVOICE unset both legs
+// (TRUSTREMIND=1 opt-in; pilot corpus ran default-ON build
+// b0ce9cb6b, flipped opt-in after pilot NO-GO); TRUSTVOICE unset
 // (landed default ON is the shared substrate). SITVERB=0 pinned
 // (census must not truncate at sit/win; late formations are the
 // phenomenon), COMPETENT_TALK/PARTYSTART/TIERSTRIKE/
@@ -26,7 +27,7 @@ const TB = require(path.join(REPO, 'scripts', 'tributebar-driver-20261204'));
 let SEEDS = [], DAYS = 150, ANCHOR = 'unknown', outDir = null, LEG = 'census';
 function setFlags(leg) {
   if (leg === 'control') process.env.TRUSTREMIND = '0';
-  else delete process.env.TRUSTREMIND; // armed = default ON, asserted in flags
+  else process.env.TRUSTREMIND = '1'; // armed = opt-in voice (post-NO-GO flip)
   delete process.env.TRUSTVOICE; // landed default ON, both legs
   for (const k of ['RETEND','RETEND2','DOORCHOICE','DOORTIE','DOORPERSON','CAPFIRST']) delete process.env[k];
   process.env.SITVERB = '0';

@@ -1,8 +1,8 @@
 // test-sim-trustremind-a.js — proof for periodic trust-shortfall
 // reminder (arm sim-trustremind-a). Old-cold fires named, young/
 // warm/conquered/subordinate/mercy silent, cadence cap,
-// one-per-day queue, same-day drift deferral, TRUSTREMIND=0
-// exact old, identity except say, broken-control audit.
+// one-per-day queue, same-day drift deferral, default OFF
+// exact old (pilot NO-GO flip), TRUSTREMIND=1 opt-in, identity except say, broken-control audit.
 // Prints lines for sense-read.
 // Usage: SEED=777001 node scripts/test-sim-trustremind-a.js
 'use strict';
@@ -58,30 +58,32 @@ function addPeer(Game, day, id, name, age, trust, extra) {
 }
 
 (async () => {
-  ok('flags: control TRUSTREMIND=0, armed unset (default ON), substrate pinned', () => {
+  ok('flags: control TRUSTREMIND=0, armed =1 opt-in, substrate pinned', () => {
     DRV.setFlags('control');
     assert.strictEqual(process.env.TRUSTREMIND, '0');
     assert.strictEqual(process.env.TRUSTVOICE, undefined);
     assert.strictEqual(process.env.SITVERB, '0');
     assert.strictEqual(process.env.COURT_SHAPE, 'host');
     DRV.setFlags('armed');
-    assert.strictEqual(process.env.TRUSTREMIND, undefined);
+    assert.strictEqual(process.env.TRUSTREMIND, '1');
     assert.strictEqual(process.env.TRUSTVOICE, undefined);
     for (const k of ['RETEND', 'RETEND2', 'DOORPERSON', 'CAPFIRST', 'RAISER_SEAT'])
       assert.strictEqual(process.env[k], undefined, k);
   });
 
-  await aok('default ON: _trustRemindOn true unset, false at =0', async () => {
+  await aok('default OFF (pilot NO-GO flip): _trustRemindOn false unset/=0, true at =1', async () => {
     delete process.env.TRUSTREMIND;
     const Game = await fresh(100);
-    assert.strictEqual(Game._trustRemindOn(), true);
+    assert.strictEqual(Game._trustRemindOn(), false);
     process.env.TRUSTREMIND = '0';
     assert.strictEqual(Game._trustRemindOn(), false);
+    process.env.TRUSTREMIND = '1';
+    assert.strictEqual(Game._trustRemindOn(), true);
     delete process.env.TRUSTREMIND;
   });
 
   await aok('old-cold lead (age114/trust34, Emberhold shape): fires named, no digits, tend verb', async () => {
-    delete process.env.TRUSTREMIND;
+    process.env.TRUSTREMIND = '1';
     const Game = await fresh(150);
     const link = addSub(Game, 150, 'ember', 'Emberhold', 114, 34);
     Game._trustRemindWatch();
@@ -97,7 +99,7 @@ function addPeer(Game, day, id, name, age, trust, extra) {
   });
 
   await aok('old-cold peer: fires league copy', async () => {
-    delete process.env.TRUSTREMIND;
+    process.env.TRUSTREMIND = '1';
     const Game = await fresh(100);
     addPeer(Game, 100, 'peer', 'Peerfire', 60, 25);
     Game._trustRemindWatch();
@@ -108,7 +110,7 @@ function addPeer(Game, day, id, name, age, trust, extra) {
   });
 
   await aok('young cold silent (drift window, no double voice); fires at season boundary', async () => {
-    delete process.env.TRUSTREMIND;
+    process.env.TRUSTREMIND = '1';
     const Game = await fresh(100);
     addSub(Game, 100, 'stone', 'Stonebridge', 29, 20);
     Game._trustRemindWatch();
@@ -119,7 +121,7 @@ function addPeer(Game, day, id, name, age, trust, extra) {
   });
 
   await aok('warm old silent; conquered silent; subordinate-Haven silent; mercy-held silent', async () => {
-    delete process.env.TRUSTREMIND;
+    process.env.TRUSTREMIND = '1';
     const Game = await fresh(100);
     addSub(Game, 100, 'warm', 'Warmfire', 90, 55);
     addSub(Game, 100, 'taken', 'Takenfire', 90, 15, { conquered: true });
@@ -137,7 +139,7 @@ function addPeer(Game, day, id, name, age, trust, extra) {
   });
 
   await aok('cadence: no refire at +29, refire at +30, variant alternates', async () => {
-    delete process.env.TRUSTREMIND;
+    process.env.TRUSTREMIND = '1';
     const Game = await fresh(100);
     addSub(Game, 100, 'ember', 'Emberhold', 60, 30);
     Game._trustRemindWatch();
@@ -158,7 +160,7 @@ function addPeer(Game, day, id, name, age, trust, extra) {
   });
 
   await aok('one per day: two due links queue across days, longest-due first', async () => {
-    delete process.env.TRUSTREMIND;
+    process.env.TRUSTREMIND = '1';
     const Game = await fresh(100);
     const a = addSub(Game, 100, 'alpha', 'Alphafire', 90, 20);
     const b = addSub(Game, 100, 'beta', 'Betafire', 40, 20);
@@ -175,7 +177,7 @@ function addPeer(Game, day, id, name, age, trust, extra) {
   });
 
   await aok('same-day drift deferral: crossing voiced, reminder waits a season', async () => {
-    delete process.env.TRUSTREMIND;
+    process.env.TRUSTREMIND = '1';
     const Game = await fresh(100);
     const link = addSub(Game, 100, 'stone', 'Stonebridge', 60, 45);
     Game._trustDriftWatch(); // init above
@@ -193,8 +195,8 @@ function addPeer(Game, day, id, name, age, trust, extra) {
     assert.strictEqual(reminders(Game).length, 1, 'still cold a season later: reminded');
   });
 
-  await aok('opt-out: TRUSTREMIND=0 exact old (no line, no stamp, no note)', async () => {
-    process.env.TRUSTREMIND = '0';
+  await aok('opt-out: default OFF exact old (no line, no stamp, no note)', async () => {
+    delete process.env.TRUSTREMIND;
     const Game = await fresh(150);
     const link = addSub(Game, 150, 'ember', 'Emberhold', 114, 34);
     Game._trustRemindWatch();
@@ -209,7 +211,7 @@ function addPeer(Game, day, id, name, age, trust, extra) {
 
   await aok('identity: same fixture both legs, outcomes equal except say/stamps', async () => {
     async function run(on) {
-      if (on) delete process.env.TRUSTREMIND; else process.env.TRUSTREMIND = '0';
+      if (on) process.env.TRUSTREMIND = '1'; else delete process.env.TRUSTREMIND;
       const Game = await fresh(100);
       addSub(Game, 100, 'ember', 'Emberhold', 80, 30);
       addPeer(Game, 100, 'peer', 'Peerfire', 50, 55);

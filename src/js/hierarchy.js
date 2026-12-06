@@ -123,7 +123,7 @@
 //   - waiting_courts_are_voiced: a national court pending 7+ days is named by a living villager every 7 days — court, waiting fires, days waited, priced answers, cost of silence — speaker rotation least-spoken/never-previous, dedicated RNG stream, voice-only, COURTVOICE=0 opts out. Staging day and answered courts stay silent; the village, not a banner, notices the waiting. (code: hierarchy.js, sim-courtvoice-a 2026-12-05)
 //   - trust_drift_is_voiced: when a seasoned-age (30+ days) Haven link's trust crosses BELOW the trust-40 bar trending down, the village says the bond is cooling — once per crossing, re-arming only above the bar; no numbers, only what the village can know; conquered links skip it; the policy-side tend-skip is engine-invisible by design. (code: hierarchy.js)
 //   - trust_window_voice_is_truthful (TRUSTVOICE default ON, =0 exact old, sim-trustvoice-a 2026-12-05): the third-fire formation line names the binding term from actual link ages/trusts — old trust-short fires are named as old and cold (tending, not waiting), youth is claimed only when no old-cold bond binds, seasoned realms hear the court is a matter of season. The drift watch also covers young links that once rose to the trust-40 bar and cross below it before age 30 (the window-miss pattern), once per crossing, init-silent for links that never rose; formed-at-30 decay stays silent. Voice-only: no bar, price, or mechanics change. (code: hierarchy.js)
-//   - old_cold_bonds_are_reminded (TRUSTREMIND default ON, =0 exact old, sim-trustremind-a 2026-12-06): a Haven lead/peer link past its season (age 30+) still trust-short (<40) is named aloud at the daily tick at most once per season per link and at most one reminder a day village-wide — tending, not waiting, is the verb; no meter numbers. Young links stay the drift watch's window (no double voice), conquered and mercy-held links skip it, and a same-day drift crossing defers the reminder a season. Voice-only: no bar, price, or mechanics change. (code: hierarchy.js)
+//   - old_cold_bonds_are_reminded (TRUSTREMIND=1 opt-in, default OFF after pilot NO-GO, sim-trustremind-a 2026-12-06): a Haven lead/peer link past its season (age 30+) still trust-short (<40) is named aloud at the daily tick at most once per season per link and at most one reminder a day village-wide — tending, not waiting, is the verb; no meter numbers. Young links stay the drift watch's window (no double voice), conquered and mercy-held links skip it, and a same-day drift crossing defers the reminder a season. Voice-only: no bar, price, or mechanics change. (code: hierarchy.js)
 // consumes:
 //   - state.otherVillages
 /* INTER-VILLAGE HIERARCHY — src/js/hierarchy.js
@@ -329,12 +329,14 @@
       } catch (e) { try { console.warn('trustDriftWatch: ' + (e && e.message || e)); } catch (e2) {} }
     },
 
-    // _trustRemindOn: TRUSTREMIND default ON, =0 exact old voice
-    // (sim-trustremind-a 2026-12-06; TRUSTVOICE pattern). Read at
-    // call time; browser (no process) = ON.
+    // _trustRemindOn: TRUSTREMIND=1 opt-in (sim-trustremind-a
+    // 2026-12-06). Pilot NO-GO on frozen anti-spam/coverage bars
+    // (evidence sim-trustremind-a.md), so default OFF per prereg;
+    // unset/=0 is the exact old transcript. Read at call time;
+    // browser (no process) = OFF.
     _trustRemindOn() {
-      try { return !(typeof process !== 'undefined' && process.env && process.env.TRUSTREMIND === '0'); }
-      catch (e) { return true; }
+      try { return typeof process !== 'undefined' && process.env && process.env.TRUSTREMIND === '1'; }
+      catch (e) { return false; }
     },
 
     // _trustRemindWatch: the periodic trust-shortfall reminder
@@ -361,7 +363,7 @@
     // Deterministic: no RNG. Runs inside hierarchyDaily right
     // after _trustDriftWatch, before _checkNational, so the
     // reminder lands ahead of the realm's verdict that day.
-    // TRUSTREMIND=0 restores the exact old transcript: no line,
+    // Default OFF (pilot NO-GO) is the exact old transcript: no line,
     // no stamp, no note, no ledger entry.
     _trustRemindWatch() {
       try {
