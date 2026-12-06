@@ -24,8 +24,12 @@ Master moved mid-arm (flipproof-b merged, 68f41aebb):
 diff ad7c66bcd..master touches only flipproof
 evidence/scripts/tests — no competent.js/hierarchy.js/
 table substrate — corpus stands as run, not re-run;
-branch rebased onto current master before closeout,
-proof re-run post-rebase (see closeout note below).
+branch rebased onto master f99b9ee57 before closeout
+(clean, 3 commits db5b24751/c6e33f835/e3dfecc50),
+proof re-run post-rebase 25/25 + 22/22 + 24/24,
+analyzer go=false unchanged; corpus substrate as run
+(ad7c66bcd), not re-run — rebase base touched no
+substrate files.
 
 ## Verdict vs prereg (metric binding §14 — miss = NO-GO)
 - **PILOT GATE: EXTEND.** Errors 0 both legs, armed
