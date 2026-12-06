@@ -708,6 +708,14 @@
         if (!Array.isArray(choices)) return;
         const v = this.partyFormalState();
         const c = this.convoGet ? this.convoGet(vid) : null;
+        // NO ENGLISH PARTY MENU WITHOUT SHARED WORDS (journey-succession
+        // r333 2026-12-05): naming/roles are talk — "Let's talk roles."
+        // and the five-role list served in fluent English to Diana
+        // (118505, Twi-only) in two nonverbal sittings, because this
+        // appender never asked whether the sitting is nonverbal. Every
+        // other verbal topic is gated out of NV sittings. An
+        // interpreter makes words possible again, so the menu returns.
+        if (c && (c.wasNonverbal || c.thread === 'nonverbal') && !c.interpreter) return;
         // JOURNEY SOCIAL r67 (2026-10-29): the name/role sub-menus must
         // be offered by the menu itself, not only in one convoTurn
         // return value. Before this fix the wrapper returned
@@ -1123,6 +1131,16 @@
         choiceId === 'party_role' || choiceId.indexOf('party_rolepick:') === 0) {
       const c = this.convoGet(vid);
       if (!c || !c.active) return null;
+      // NV TURN GUARD (journey-succession r333): the menu no longer
+      // offers party ids in a nonverbal sitting, but a stale menu must
+      // not serve the English naming/role beat either — gesture
+      // fallback instead, no pending sub-menu planted.
+      if ((c.wasNonverbal || c.thread === 'nonverbal') && !c.interpreter) {
+        const line = (typeof this.convoNonverbalFallbackLine === 'function')
+          ? this.convoNonverbalFallbackLine(vid) : null;
+        if (line) c.transcript.push({ who: 'them', text: line });
+        return { line, choices: this.convoChoices(vid), ended: false, transcript: c.transcript.slice() };
+      }
       // SUBSTANCE (socialite r8 2026-10-09): this early return never
       // reaches convo-dialogue.js's choke-point wrapper. Naming the party
       // and assigning roles is real engagement — mark it here.
