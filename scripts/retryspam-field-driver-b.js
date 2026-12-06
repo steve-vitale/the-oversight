@@ -1,4 +1,6 @@
 // retryspam-field-driver-b.js — arm sim-retryspam-b: unaffordable-
+// SEQFIX (sim-seqfix-b): rowSeq resets per seed (default ON,
+// ROWSEQ_RESET=0 exact old cross-seed seq pollution).
 // action retry spam in capableContest (prereg
 // evidence/2026-12-06/sim-retryspam-b-prereg.md). Clone of
 // launchcapture-field-driver-b.js; substrate pins identical
@@ -760,6 +762,14 @@ function makeSysCap(getGame) {
 // Copied verbatim from scripts/launchdef-driver-20261116.js.
 let rowSeq = 0;
 function nextSeq() { return ++rowSeq; }
+// SEQFIX (sim-seqfix-b): rowSeq was module-global across seeds in
+// one process, so an exposed seed shifted recorder seq for every
+// later seed in that leg (riskfall 165114-116 identity defect).
+// Reset per seed at oneRun start (default ON) so each seed's rows
+// are deterministic regardless of process order; ROWSEQ_RESET=0
+// restores exact old cross-seed pollution for paired measurement.
+function resetRowSeq() { if (process.env.ROWSEQ_RESET !== '0') rowSeq = 0; }
+function getRowSeq() { return rowSeq; }
 function commitKindOf(commit) {
   if (!commit) return null;
   if (commit.part === 0) return 'dawn';
@@ -1590,6 +1600,7 @@ function pinSnapshot(Game) {
 }
 
 async function oneRun(seed) {
+  resetRowSeq(); // SEQFIX: per-seed seq determinism (ROWSEQ_RESET=0 exact old)
   const policy = capable;
   let sysCap = null;
   const sysCapRef = { game: null };
