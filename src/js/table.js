@@ -22,6 +22,7 @@
 //   - tableEntryBlock()
 //   - chooseTableOption(id)
 //   - tableStartPath(pathId)
+//   - tableDoorVoiceLine(pathId) — sitter temperament/reason spoken at the door (DOORVOICE default ON, =0 exact old, sim-doorvoice-a)
 //   - tableChoose(choiceId)
 //   - tableFail(reason)
 //   - tableDowngradePick(pathId)
@@ -1303,6 +1304,75 @@
     // without a choice (older flows, debug scenes, direct tableScene).
     // The choice locks for the sitting: once the doors are offered or
     // a challenge runs, the sitter cannot be swapped mid-sitting.
+    // _doorVoiceOn: DOORVOICE default ON, =0 exact old transcript
+    // (sim-doorvoice-a 2026-12-06; PRIZEORDER/TRUSTVOICE pattern).
+    // Read at call time; browser (no process) = ON.
+    _doorVoiceOn() {
+      try { return !(typeof process !== 'undefined' && process.env && process.env.DOORVOICE === '0'); }
+      catch (e) { return true; }
+    },
+    // tableDoorVoiceLine(pathId): the sitter speaks at the door —
+    // temperament and reason in first person, varied by
+    // temperament+door, so two sittings don't read identical and a
+    // succession seat-taker's reason is audible (sim-doorvoice-a;
+    // doorperson findings: beats verbatim across seeds, temperament
+    // unvoiced). Claims ONLY the sitter's temperament (read from
+    // getPerson(seatTaker.id).personality, the record doorperson
+    // read policy-side), the door walked, and that door's purpose —
+    // never that it was the sitter's favourite or freely chosen, so
+    // a strictly-highest or downgrade door still reads true.
+    // Unknown temperament: door-only line, no temperament claim.
+    // Deterministic: no RNG, no state, no meter numbers.
+    // DOORVOICE=0 returns null (exact old). Rock-bottom assimilated
+    // never reaches tableStartPath and stays unvoiced: no door was
+    // chosen there, a reason line would be dishonest.
+    tableDoorVoiceLine(pathId) {
+      try {
+        if (!this._doorVoiceOn()) return null;
+        const OPENERS = {
+          steady: "I'm steady, not flashy, and I mean to stay that way",
+          bold: "Call it bold if you like; I don't do halfway",
+          cautious: "I'm cautious \u2014 I checked the exits twice before I sat down",
+          warm: "I'm warm by nature; names and faces are how I keep count",
+          prickly: "I'm prickly, I know it, and I won't perform friendliness for the ring",
+          restless: "I'm restless; sitting still in this light was never going to hold me",
+          dry: "I'm dry about most things; somebody should say the plain part aloud",
+          gentle: "I'm gentle with people, even here, especially here",
+          intense: "I'm intense \u2014 whatever this costs, I won't do it halfway",
+          withdrawn: "I'm withdrawn, present but elsewhere; crowds were never my instrument",
+          anxious: "I'm anxious, I checked the perimeter twice, and I'm still here",
+          sardonic: "I'm sardonic enough to say the quiet part out loud",
+          earnest: "I'm earnest; I mean every word I'm about to spend",
+          fidgety: "I'm fidgety \u2014 my hands want a job, not a pedestal",
+          stoic: "I'm stoic; few words, weighed before they're spent",
+          mischievous: "I'm mischievous, glint and all; usually harmless, not tonight",
+        };
+        const REASONS = {
+          feared: 'because a shield nobody believes in protects no one',
+          indispensable: 'because they need what we know, and need can be honest terms',
+          beloved: 'because the village is the cast, and love earned in the open is hard to fake',
+          witness: 'because somebody kept the list, and the list deserves a hearing',
+          assimilated: 'because going inside with eyes open is still a way to carry us through',
+          defiant: "because freedom priced plainly is still freedom, and I won't beg for it",
+          relay: 'because the voice in the machine should be one of ours, remembering food and names',
+        };
+        if (!REASONS[pathId]) return null;
+        const st = (typeof this.tableSeatTaker === 'function') ? this.tableSeatTaker() : null;
+        let name = (st && st.name) || 'the Bearer';
+        let temp = null;
+        try {
+          const person = (st && st.id && typeof this.getPerson === 'function') ? this.getPerson(st.id) : null;
+          if (person && person.name) name = person.name;
+          const t = person && person.personality && typeof person.personality.temperament === 'string'
+            ? person.personality.temperament.toLowerCase() : null;
+          if (t && OPENERS[t]) temp = t;
+        } catch (e) {}
+        const first = String(name).split(' ')[0] || 'the Bearer';
+        const door = 'the ' + pathId + ' door';
+        if (!temp) return `\u25c8 THE DOOR \u2014 ${first}: "I walk ${door} ${REASONS[pathId]}."`;
+        return `\u25c8 THE DOOR \u2014 ${first}: "${OPENERS[temp]} \u2014 I walk ${door} ${REASONS[pathId]}."`;
+      } catch (e) { return null; }
+    },
     tableSeatTaker() {
       try {
         const T = this.tableState();
@@ -1469,6 +1539,10 @@
       // grey middle is an honest ending color, not a coin flip.
       if (pathId === 'relay' && branch.band) { T.branch = branch.band; T.band = branch.band; }
       try { if (this.endingKeyEnter) this.endingKeyEnter(pathId, T.branch); } catch (e) { console.warn('table ending key door', e); }
+      // DOORVOICE (sim-doorvoice-a): the sitter speaks — temperament
+      // and reason, first person — before the door's grants/openLine.
+      // Voice only: no state, no RNG; DOORVOICE=0 = exact old.
+      try { const _dv = this.tableDoorVoiceLine(pathId); if (_dv) this.say(_dv); } catch (e) {}
       // Path abilities: mostly shared + several branch-unique. Granted
       // aloud at the door; grant effects are immediate and honest.
       const ab = def.abilities || {};
