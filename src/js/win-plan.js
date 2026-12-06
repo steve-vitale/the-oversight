@@ -652,6 +652,89 @@
     } catch (e) { return false; }
   }
 
+  // DEEDPARTY dawn ask (sim-deedparty-a): the brain owns dawn
+  // in live sims (vbrainOwnsDawn -> winPlanDepart never runs;
+  // pilot v1 dpLaunches 0 on identical legs proved it), and
+  // the brain's companion pick is its own findCompanion copy
+  // in villager-brain.js. The supply gap is therefore filled
+  // here, on the Haven tick the agency loop still runs: a
+  // w5seek holder at party/hunt stage, armed, whom the OLD
+  // gates cannot supply (findCompanion null — same gates as
+  // the brain copy) asks a widened-pool villager straight
+  // out, once per day, and the pair walks on one shared
+  // target. When old supply exists this never fires — the
+  // ordinary brain launch owns the day. Returns true when
+  // the pair departed.
+  function deedpartyDawnAsk(self, v, vid, hx, hy, plan) {
+    try {
+      if (!deedpartyOn() || !plan.w5seek || (plan.needWave | 0) !== 5) return false;
+      if (plan.stage !== 'party' && plan.stage !== 'hunt') return false;
+      var day = 0;
+      try { day = (self.state.scholar || {}).day || 0; } catch (e) {}
+      if (plan.deedpartyAskDay === day) return false;
+      if (!gearOf(self, vid).armed) return false;
+      try {
+        var a0 = self.agencyState ? self.agencyState() : null;
+        if (a0 && a0.exped && a0.exped[vid]) return false;
+      } catch (e) {}
+      if (findCompanion(self, vid, hx, hy)) return false;
+      plan.deedpartyAskDay = day;
+      var cands = deedpartyCandidates(self, vid, hx, hy);
+      var cid = null, pick = null;
+      for (var ci = 0; ci < Math.min(3, cands.length); ci++) {
+        if (companionLaunchable(self, cands[ci].id) && gearOf(self, cands[ci].id).armed) {
+          cid = cands[ci].id;
+          pick = { widened: cands[ci].widened, fallback: ci > 0 };
+          break;
+        }
+      }
+      if (!cid) return false;
+      var tx = null, ty = null;
+      if (plan.node) { tx = plan.node.nx; ty = plan.node.ny; }
+      else {
+        var maxD = 3;
+        try { maxD = self.npcMaxDist ? self.npcMaxDist(vid) : 3; } catch (e) {}
+        var dist = 1 + Math.floor(Math.random() * Math.max(1, maxD));
+        var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+        var d = dirs[Math.floor(Math.random() * dirs.length)];
+        tx = Math.max(0, Math.min(8, hx + d[0] * dist));
+        ty = Math.max(0, Math.min(8, hy + d[1] * dist));
+      }
+      var dur = 8 + Math.floor(Math.random() * 13);
+      self.startExpedition(vid, hx, hy, false, { tx: tx, ty: ty, duration: dur });
+      try {
+        var a1 = self.agencyState ? self.agencyState() : null;
+        if (a1 && !a1.exped[vid]) return false;
+      } catch (e) {}
+      bump(self, 'partyInvites');
+      self.startExpedition(cid, hx, hy, false, { tx: tx, ty: ty, duration: dur });
+      try {
+        var a2 = self.agencyState ? self.agencyState() : null;
+        if (a2 && !a2.exped[cid]) return false;
+      } catch (e) {}
+      plan.stage = 'hunt';
+      plan.party = [cid];
+      try {
+        var cplan = self.winPlanOf ? self.winPlanOf(cid) : null;
+        if (cplan) {
+          cplan.stage = 'hunt';
+          cplan.party = [vid];
+          cplan.target = plan.target; cplan.node = plan.node;
+          if (plan.needWave != null) cplan.needWave = plan.needWave;
+        }
+      } catch (e) {}
+      bump(self, 'partyDepartures');
+      bump(self, 'deedpartyLaunches');
+      if (pick.widened) bump(self, 'deedpartyWidened');
+      if (pick.fallback) bump(self, 'deedpartyFallbacks');
+      deedpartyAskVoice(self, v, vid, cid, day);
+      try {
+        if (typeof self.winPlanDepartLaunchBeat === 'function') self.winPlanDepartLaunchBeat(vid, [cid]);
+      } catch (e) {}
+      return true;
+    } catch (e) { return false; }
+  }
+
   // lastKillDayOf(self, type): the day of the village's most recent
   // dated kill of a monster type, from the waveKillLog (the dated
   // kill record maintained by recordWaveKill / recordPyrrhicKill).
@@ -1632,6 +1715,10 @@
             plan.stage = 'table'; bump(this, 'stageAdvances');
           }
         }
+        // DEEDPARTY dawn ask: fill the companion supply gap
+        // the old gates leave for a w5seek holder (see
+        // deedpartyDawnAsk). No-op unless DEEDPARTY+W5SEEK.
+        deedpartyDawnAsk(this, v, vid, hx, hy, plan);
         return plan;
       } catch (e) { return null; }
     },

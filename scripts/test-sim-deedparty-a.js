@@ -82,8 +82,7 @@ function widenedTarget(Game, holder) {
     assert.ok(target, 'widened target exists in fixture');
     const { holder, says, plan, v } = stage(Game, [target]);
     arm(Game, target);
-    const r = Game.winPlanDepart(holder, 4, 4, false);
-    assert.strictEqual(r, 'launch', 'depart launches');
+    Game.winPlanHavenTick(holder, 4, 4);
     assert.ok(expedOf(Game, holder), 'holder out');
     assert.ok(expedOf(Game, target), 'companion out');
     assert.deepStrictEqual(plan.party, [target]);
@@ -108,10 +107,9 @@ function widenedTarget(Game, holder) {
     const target = widenedTarget(Game, holder0);
     const { holder, says, v } = stage(Game, [target]);
     arm(Game, target);
-    const r = Game.winPlanDepart(holder, 4, 4, false);
-    assert.strictEqual(r, 'hold');
+    Game.winPlanHavenTick(holder, 4, 4);
     assert.ok(!expedOf(Game, holder) && !expedOf(Game, target));
-    assert.ok(!v.winPlanStats.deedpartyLaunches);
+    assert.ok(!(v.winPlanStats || {}).deedpartyLaunches);
     assert.strictEqual(says.filter(s => AN.ASK_RE.test(s)).length, 0);
   });
 
@@ -123,9 +121,9 @@ function widenedTarget(Game, holder) {
     const target = widenedTarget(Game, holder0);
     const { holder, v } = stage(Game, [target]);
     arm(Game, target);
-    assert.strictEqual(Game.winPlanDepart(holder, 4, 4, false), 'hold');
+    Game.winPlanHavenTick(holder, 4, 4);
     assert.ok(!expedOf(Game, target));
-    assert.ok(!v.winPlanStats.deedpartyLaunches);
+    assert.ok(!(v.winPlanStats || {}).deedpartyLaunches);
   });
 
   await aok('broken controls: distrusted (<10) / away / unarmed holder never launch widened', async () => {
@@ -142,8 +140,7 @@ function widenedTarget(Game, holder) {
       const { holder } = stage(Game, [target]);
       arm(Game, target);
       mutate(Game, holder, target);
-      const r = Game.winPlanDepart(holder, 4, 4, false);
-      assert.notStrictEqual(r, 'launch');
+      Game.winPlanHavenTick(holder, 4, 4);
       assert.ok(!expedOf(Game, target), 'companion stays home');
     }
   });
@@ -162,11 +159,27 @@ function widenedTarget(Game, holder) {
     const { holder, v } = stage(Game, [first, second]);
     arm(Game, first); arm(Game, second);
     v.sick = v.sick || {}; v.sick[first] = true;
-    const r = Game.winPlanDepart(holder, 4, 4, false);
-    assert.strictEqual(r, 'launch');
+    Game.winPlanHavenTick(holder, 4, 4);
     assert.ok(expedOf(Game, second) && !expedOf(Game, first));
     assert.strictEqual(v.winPlanStats.deedpartyFallbacks, 1);
     assert.strictEqual(v.winPlanStats.deedpartyLaunches, 1);
+  });
+
+  await aok('supply-gap only: old-eligible companion exists -> dawn ask never fires', async () => {
+    process.env.W5SEEK = '1'; process.env.DEEDPARTY = '1';
+    const Game = await fresh();
+    const v0 = Game.state.village;
+    const holder0 = v0.roster.find(x => x !== Game.villagerId &&
+      Game.npcRangeProfile(x) === 'explorer');
+    const old = v0.roster.find(x => x !== holder0 && x !== Game.villagerId &&
+      (Game.npcRangeProfile(x) === 'wanderer' || Game.npcRangeProfile(x) === 'explorer'));
+    const { holder, v } = stage(Game, [old]);
+    v.trust[old] = 20;
+    arm(Game, old);
+    Game.winPlanHavenTick(holder, 4, 4);
+    assert.ok(!expedOf(Game, holder) && !expedOf(Game, old),
+      'ordinary brain launch owns the day');
+    assert.ok(!(v.winPlanStats || {}).deedpartyLaunches);
   });
 
   ok('analyzer verdict: GO fixture passes, faced-flat broken control NO-GOs', () => {
