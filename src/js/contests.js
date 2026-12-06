@@ -120,6 +120,7 @@
 //   - villager_show_fates: a pulled villager comes home with fans or shame, sometimes both — deterministic score (2 base + min(showmanship,3)*2 fame bonus + stable per-villager hash + player cheer, -2 heckle, -2/deed overexposure beyond 5 deeds), fans>=7, shame<=3, else both; fame has a lifecycle (debut risky -> celebrity -> overexposed), never a permanent ratchet (code: showResolveVillager, _showVillagerEnd, audit-shows 2026-10-09; lifecycle playtest fame-seeker 2026-10-10)
 //   - show_favor: show beats move the showbiz fan club via do.fanLane ({lane, n, why} or bare n); shame still moves it +1, said out loud — the galaxy loves a trainwreck (code: contestChoose, _showEnd, _showVillagerEnd, audit-shows 2026-10-09)
 //   - ratings_summons: when viewership dips, 20% of scheduled TV is a played ratings summons — do the stunt (real cost, showbiz favor, shakes a care package loose — THE prize, singular), phone it in, or refuse on camera; canon basis is the OVERSIGHT design (Steve 2026-10-04), no doc covers it (code: contestTick, fireRatingsSummons, audit-shows 2026-10-09; break-it shows 2026-10-09: removed the double-dip curio grant, gated the 200 kcal honestly)
+//   - summons_voice: ratings-summons opening/brief/choice notes vary by deterministic hash of scholar|day|completed-summons count (6 variants each, variant 0 = old verbatim; no RNG, no state writes; truthful anchors only — sixty seconds/body-is-the-budget, numbers tick, chat clocks it, say no; SUMMONSVOICE=0 exact old) (code: _summonsVoicePick, fireRatingsSummons, ratingsSummonsPhases, sim-summonsvoice-b 2026-12-06)
 //   - ratings_drift: audience drift — weekly, viewership sags 10% (min 2.5, floor 12); hype must outpace the leak. This is what lets the dip-gate arm: without it viewership only ratcheted up and the summons was dead content (0/120 runs). Dip = falling week-over-week OR low (<15) and not rising — a rising week coasts even when low (parity audit 2026-10-10; reconciles break-it r13's pinned rising-coast). (code: contestTick, util audit 2026-10-10)
 //   - summons_ratings_recovery: a delivered stunt REALLY moves the numbers — +2 viewership plus recordMoment's +1, because the stunt copy promised "the numbers tick UP" while the engine moved nothing (the dip never recovered, so the next dawn could re-summon on the same dip); phone-it-in promises nothing and moves nothing (code: _showEnd, break-it fame-seeker 2026-10-10)
 //   - together_unity_once: a watch-together win grants unity only through its choice's narrated do.unity — the old silent +1 in _showEnd's 'won' else-branch doubled the snacks choice's unity with no line said (code: _showEnd, break-it fame-seeker 2026-10-10)
@@ -1649,6 +1650,93 @@
   // cost, showbiz favor, shakes a care package loose — the prize, singular;
   // break-it shows 2026-10-09 removed the extra curio double-dip), phone it
   // in, or refuse on camera (a sequence, with consequences).
+  // SUMMONSVOICE (sim-summonsvoice-b): the summons brief, opening
+  // lines, and choice notes were one verbatim line each, every
+  // summons, forever (arenafall sense residual). Variety pool:
+  // 6 variants each, variant 0 = the exact old line(s), picked by
+  // deterministic FNV-1a hash of villagerId|day|completed-summons
+  // count (state.cxAdapt.showStale.__summons, read read-only —
+  // _showEnd increments it per landing; no _cxAdapt() call, so no
+  // state creation). No Math.random, no state writes: trajectory
+  // cannot perturb (doorbeat precedent). Truthful-only copy:
+  // briefs anchor "sixty seconds" + "Your body is the budget.",
+  // a care package only as may/might (the attempt can whiff);
+  // stunt notes anchor "numbers tick" (+2 viewership +
+  // recordMoment on delivery), phone notes "chat clocks it"
+  // (lands as a loss), refuse notes "say no" with no no-cost
+  // claim (-2 showbiz favor). Labels/subs/next/costs are NOT
+  // pooled. SUMMONSVOICE=0 = exact old verbatim everywhere.
+  const SUMMONS_OPENINGS = [
+    [`📺 RATINGS SUMMONS — the numbers are soft and the System is nervous.`,
+     `📺 "WE NEED A MOMENT. YOU WILL PROVIDE THE MOMENT." The cameras are already rolling.`],
+    [`📺 RATINGS SUMMONS — the numbers are soft, and soft numbers make the System itchy.`,
+     `📺 "A MOMENT, PLEASE. A SMALL ONE. YOURS." The cameras are already rolling.`],
+    [`📺 RATINGS SUMMONS — viewership is drifting and the System has noticed, loudly.`,
+     `📺 "YOU. YES, YOU. SIXTY SECONDS." Nobody asked whether you were busy.`],
+    [`📺 RATINGS SUMMONS — the chat is quiet, and quiet is the one sound the System fears.`,
+     `📺 "WE REQUIRE A MOMENT." The cameras found you before the sentence ended.`],
+    [`📺 RATINGS SUMMONS — the numbers are soft enough that the System is doing arithmetic in public.`,
+     `📺 "BE INTERESTING, BRIEFLY." The cameras are already rolling.`],
+    [`📺 RATINGS SUMMONS — somewhere, a producer-drone just felt the ratings sag.`,
+     `📺 "ONE MOMENT. LIVE. NO REHEARSAL." The cameras are already rolling.`],
+  ];
+  const SUMMONS_BRIEFS = [
+    `📺 The brief: a promo stunt, live, sixty seconds, for the ratings. The System suggests interpretive dance about the food supply. The chat suggests worse.\n\nYour body is the budget. Your dignity is the marketing spend.`,
+    `📺 The brief: a promo stunt, live, sixty seconds, for the ratings. The System wants a song about hunger, sung like a love song. The chat wants it louder.\n\nYour body is the budget. Spend it like you mean it.`,
+    `📺 The brief: a promo stunt, live, sixty seconds, for the ratings. Juggle something. Anything. The System has provided no props and total confidence.\n\nYour body is the budget. A care package might shake loose if the numbers move.`,
+    `📺 The brief: a promo stunt, live, sixty seconds, for the ratings. A speech, the System says — thirty seconds of gratitude, thirty of whatever you've been holding back.\n\nYour body is the budget. Your dignity is negotiable; the clock isn't.`,
+    `📺 The brief: a promo stunt, live, sixty seconds, for the ratings. Reenact your worst day, but make it charming. The chat is already clipping the rehearsal.\n\nYour body is the budget. The marketing department is a drone with a ring light.`,
+    `📺 The brief: a promo stunt, live, sixty seconds, for the ratings. Teach the galaxy one human thing — a handshake, a lullaby, how to wait for water to boil.\n\nYour body is the budget. Sixty seconds of you, unedited, is the whole pitch.`,
+  ];
+  const SUMMONS_STUNT_NOTES = [
+    'You commit completely — dance, pratfall, a speech about turnips that somehow lands. The numbers tick UP while you\'re still moving. The System is delighted in seventeen languages.',
+    'You give them the whole minute — voice cracking, arms wide, no irony anywhere to hide. The numbers tick up before you\'ve even caught your breath.',
+    'You commit like the village\'s honor is stapled to it. Somewhere a producer-drone makes a happy noise. The numbers tick up in real time.',
+    'Full send: sweat, sincerity, a finish you stick out of pure spite. The chat loses its mind. The numbers tick up and keep ticking.',
+    'You do it properly, the way you\'d do anything that mattered, and the galaxy can tell. The numbers tick up while the System applauds with borrowed hands.',
+    'No winking at the camera, no safety net of sarcasm — just you, all in, for the full minute. The numbers tick up. It turns out sincerity is the stunt.',
+  ];
+  const SUMMONS_PHONE_NOTES = [
+    'You do the smallest possible version. A wave. A nod. The chat clocks it instantly — "HE\'S PHONING IT IN" trends in four systems.',
+    'You wave at the lens like it\'s a neighbor you owe money. The chat clocks it before your hand comes down.',
+    'Minimum viable human: a nod, a shrug, a smile that doesn\'t reach anywhere. The chat clocks it instantly and says so, in caps, forever.',
+    'You read the moment off an invisible cue card and miss every cue. The chat clocks it. The System files you under: present.',
+    'A thumbs-up held a second too long is the whole performance. The chat clocks it, clips it, captions it \'EFFORT\'.',
+    'You give them eleven percent and keep the change. The chat clocks it in four systems before the minute is out.',
+  ];
+  const SUMMONS_REFUSE_NOTES = [
+    'You look straight into the lens and say no. The silence that follows is the most-watched nine seconds of the week.',
+    'You fold your arms and say no, clearly, like a door closing politely. The chat has never been more awake.',
+    'No speech, no storming off — you say no and stand there, letting the silence do the talking. It talks.',
+    'You say no to the lens, then nod once, courteous as a headsman. The refusal clips itself.',
+    '"No." You say no once and don\'t decorate it. Somewhere, a producer-drone rewinds to hear it again.',
+    'You smile, shake your head, and say no like you mean it as a gift. The galaxy argues about it all week.',
+  ];
+  function _summonsVoiceOn() {
+    try { return !(typeof process !== 'undefined' && process.env && process.env.SUMMONSVOICE === '0'); }
+    catch (e) { return true; }
+  }
+  function _summonsVoicePick(G) {
+    let h = 0;
+    try {
+      const st = (G && G.state) || {};
+      const day = ((st.scholar || {}).day | 0);
+      const count = (((st.cxAdapt || {}).showStale || {}).__summons | 0);
+      const key = String((G && G.villagerId) || '') + '|' + day + '|' + count;
+      h = 0x811c9dc5;
+      for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    } catch (e) { h = 0; }
+    if (!_summonsVoiceOn()) h = 0;
+    const pick = (pool, shift) => pool[h === 0 ? 0 : ((h >>> shift) % pool.length)];
+    return {
+      opening: pick(SUMMONS_OPENINGS, 4),
+      brief: pick(SUMMONS_BRIEFS, 0),
+      stunt: pick(SUMMONS_STUNT_NOTES, 8),
+      phone: pick(SUMMONS_PHONE_NOTES, 12),
+      refuse: pick(SUMMONS_REFUSE_NOTES, 16),
+    };
+  }
+
   G.fireRatingsSummons = function() {
     // CASTABILITY (break-it contest r10 2026-10-09): belt-and-suspenders with
     // the tick gate above — direct/debug callers must not summon a corpse or
@@ -1659,8 +1747,9 @@
       this.sysSay(`📺 The System looks for its star... and finds no one fit for the cameras. The summons dies in the green room.`);
       return null;
     }
-    this.sysSay(`📺 RATINGS SUMMONS — the numbers are soft and the System is nervous.`);
-    this.sysSay(`📺 "WE NEED A MOMENT. YOU WILL PROVIDE THE MOMENT." The cameras are already rolling.`);
+    const _svOpen = _summonsVoicePick(this).opening;
+    this.sysSay(_svOpen[0]);
+    this.sysSay(_svOpen[1]);
     try { this.audioEvent('contestTaken'); } catch (e) {}
     const phases = this.ratingsSummonsPhases();
     this.state.activeContest = {
@@ -1693,12 +1782,13 @@
   };
 
   G.ratingsSummonsPhases = function() {
+    const _sv = _summonsVoicePick(this);
     return [{
       // SILENT ENTRANCE (break-it audio r5): the summons phase declared no
       // beat — its entrance played nothing while every show pull got one.
       // It's a TV appearance like any show pull: the call + cameras.
       beat: 'showDeclare',
-      text: `📺 The brief: a promo stunt, live, sixty seconds, for the ratings. The System suggests interpretive dance about the food supply. The chat suggests worse.\n\nYour body is the budget. Your dignity is the marketing spend.`,
+      text: _sv.brief,
       // BREAK-IT shows 2026-10-09: the stunt's prize IS the fan care package
       // (canon: "ratings summons stunt wins a care package" — singular). The
       // old `prize: true` here ALSO fired the alien-curio grant in _showEnd,
@@ -1707,9 +1797,9 @@
       // at an empty tank the 200 kcal would silently floor to 0 and the
       // prize would be free (contestChoose refuses, says why, no advance).
       choices: [
-        { label: 'Do the stunt', sub: '200 kcal, 4 trauma — full commitment', do: { reqKcal: 200, kcal: -200, trauma: 4, note: 'You commit completely — dance, pratfall, a speech about turnips that somehow lands. The numbers tick UP while you\'re still moving. The System is delighted in seventeen languages.' }, next: 'WIN' },
-        { label: 'Phone it in', sub: '2 trauma, minimum viable effort', do: { trauma: 2, note: 'You do the smallest possible version. A wave. A nod. The chat clocks it instantly — "HE\'S PHONING IT IN" trends in four systems.' }, next: 'LOSE' },
-        { label: 'Refuse on camera', sub: 'the no is the content', do: { note: 'You look straight into the lens and say no. The silence that follows is the most-watched nine seconds of the week.' }, next: 'REFUSE' },
+        { label: 'Do the stunt', sub: '200 kcal, 4 trauma — full commitment', do: { reqKcal: 200, kcal: -200, trauma: 4, note: _sv.stunt }, next: 'WIN' },
+        { label: 'Phone it in', sub: '2 trauma, minimum viable effort', do: { trauma: 2, note: _sv.phone }, next: 'LOSE' },
+        { label: 'Refuse on camera', sub: 'the no is the content', do: { note: _sv.refuse }, next: 'REFUSE' },
       ],
     }];
   };
