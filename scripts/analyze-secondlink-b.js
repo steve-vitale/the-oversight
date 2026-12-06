@@ -152,8 +152,10 @@ function summarizeSeed(r) {
       // accept) return after the inner _formLink event for the
       // same target/day — they are the first formation, not a
       // post-first attempt.
-      if (ev.day === sum.firstLinkDay && ev.targetId &&
-          ev.targetId === firstTarget && ev.channel !== 'npcLinkRaiseTick')
+      if (ev.day === sum.firstLinkDay && ev.channel !== 'npcLinkRaiseTick' &&
+          ((ev.targetId && ev.targetId === firstTarget) ||
+           ev.channel === 'ladderRewardLink' ||
+           ev.channel === 'ladderGrantStageReward'))
         return false;
       return true;
     }
