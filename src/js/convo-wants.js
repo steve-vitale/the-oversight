@@ -2282,10 +2282,28 @@
     // conv ledger, and the journal path calls the action function
     // outside any sitting.
     convoFavorBlockLineCycle(vid) {
-      return this.convoPickCycle(vid, 'favor:block', this.convoFavorBlockPool());
+      return this.convoPickCycle(vid, 'favor:block', this.convoFavorBlockMePool());
+    },
+    // FIRST-PERSON DISPLAY POOL (journey-crisis r330): the cycle helpers
+    // run only inside a live sitting, face to face with the favor's
+    // recipient — who IS the speaker (the delegated partner is the same
+    // vid). The third-person pools above are the journal/menuKey wording
+    // and stay byte-identical there; spoken in the sitting they read as
+    // system gating in the NPC's voice ("You need to be right next to
+    // them…" said by the person standing in front of you, r330 pilot
+    // seeds 14631 d59 / 14632 d28 / 14633 d53). Same truth, same four
+    // shapes, first person. Both cycle helpers draw this one pool: in a
+    // sitting, block and partner-block name the same person — me.
+    convoFavorBlockMePool() {
+      return [
+        'Move next to me, on the same side of the Haven door, to help.',
+        'Stand beside me first — same side of the Haven door — then help.',
+        'You need to be right next to me, same side of the Haven door, to help.',
+        'Get to my side of the Haven door and stand next to me — then you can help.',
+      ];
     },
     convoFavorPartnerBlockLineCycle(vid) {
-      return this.convoPickCycle(vid, 'favor:partnerblock', this.convoFavorPartnerBlockPool());
+      return this.convoPickCycle(vid, 'favor:partnerblock', this.convoFavorBlockMePool());
     },
     convoFavorAwayLineCycle(vid) {
       return this.convoPickCycle(vid, 'favor:away', this.convoFavorAwayPool());
