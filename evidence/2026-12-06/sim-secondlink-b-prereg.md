@@ -271,3 +271,23 @@ never reach a polity), or only prove the classifier? Which
 channel/supply counts carried the information? Residuals named
 with counts. Convergence: converging | converged | parked |
 killed-at-pilot, reported in evidence.
+
+## 8. Amendment — pilot instrument repair (2026-12-06, before confirm)
+
+Pilot 176101–176108 ran paired: identity 8/8, residual 0,
+distribution raise-staged-unanswered 7 / no-first-link 1 — but
+validity FAILED: formed links carried no formation event, and
+coverage failed on 176103 (96 rows vs 99 days). Cause found in
+code: the first link on this surface forms via the ladder
+stage-3 reward (`_ladderRewardLink` → `_formLink`,
+metaProgression.js), never via `proposeLink`; and policy-daily
+snapshots miss contest days. Repair (bars/taxonomy/seeds
+unchanged, channels expanded): wrappers added for `_formLink`,
+`_formPeerLink`, `_ladderRewardLink`, `ladderGrantStageReward`;
+daily census row moved to the `npcLinkRaiseTick` wrapper (fires
+every simulated day) + final row; pending-raise line captured
+for sense-read; analyzer formation = formLink/formPeerLink/
+propose formed, with same-day same-target formation-cluster
+outer events counted pre-first. Pilot corpora discarded and
+re-run on the same pilot seeds with the repaired instrument
+(§9: fix instrument, no confirm spend on a broken classifier).

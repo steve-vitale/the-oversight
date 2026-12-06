@@ -1767,7 +1767,7 @@ function secondlinkSnapshot(Game) {
   for (const vid of Object.keys(vil.linkRaises || {})) {
     const r = (vil.linkRaises || {})[vid];
     if (r) pendingRaises.push({ vid: vid, villageId: r.villageId || null,
-      day: r.day != null ? r.day : null });
+      day: r.day != null ? r.day : null, line: r.line || null });
   }
   const raiseOutcomes = {};
   for (const k of Object.keys(vil.linkRaiseState || {})) {
@@ -1821,7 +1821,7 @@ function slPreState(Game, targetId) {
     villageExists: !!ov,
     pendingCounter: pc ? { targetId: pc.targetId || null, kind: pc.kind || 'primary' } : null };
 }
-function installSecondlinkWrappers(Game, events, errors) {
+function installSecondlinkWrappers(Game, events, errors, censusRows, censusOn) {
   const wrap = function (name, channel, describe) {
     if (typeof Game[name] !== 'function') {
       if (errors) errors.push('secondlink-wrap-missing: ' + name);
@@ -1869,6 +1869,15 @@ function installSecondlinkWrappers(Game, events, errors) {
     return { vid: a[0] || null, targetId: villageId };
   });
   wrap('stageLinkRaise', 'stageLinkRaise', a => ({ vid: a[0] || null, targetId: a[1] || null }));
+  // Formation channels (pilot repair): first link on this surface
+  // forms via ladder stage-3 reward -> _formLink, never proposeLink.
+  wrap('_formLink', 'formLink', a => ({ targetId: a[0] || null,
+    asSubordinate: !!(a[1] && a[1].asSubordinate),
+    tributeKcalPerWeek: a[1] && a[1].tributeKcalPerWeek != null ? a[1].tributeKcalPerWeek : null }));
+  wrap('_formPeerLink', 'formPeerLink', a => ({ targetId: a[0] || null,
+    kind: a[1] && a[1].kind ? a[1].kind : null }));
+  wrap('_ladderRewardLink', 'ladderRewardLink', () => ({}));
+  wrap('ladderGrantStageReward', 'ladderGrantStageReward', () => ({}));
   // npcLinkRaiseTick: record pending-raise sets pre/post so staged
   // and expired raises are visible even between daily snapshots.
   if (typeof Game.npcLinkRaiseTick === 'function') {
@@ -1878,12 +1887,17 @@ function installSecondlinkWrappers(Game, events, errors) {
         const vil = (Game.state || {}).village || {};
         return Object.keys(vil.linkRaises || {}).map(vid => {
           const r = (vil.linkRaises || {})[vid] || {};
-          return { vid: vid, villageId: r.villageId || null, day: r.day != null ? r.day : null };
+          return { vid: vid, villageId: r.villageId || null, day: r.day != null ? r.day : null, line: r.line || null };
         });
       };
       let pre = [];
       try { pre = snap(); } catch (e) {}
       const r = origTick.apply(this, arguments);
+      // Daily census row from the tick (fires every simulated day;
+      // policy-daily snapshot missed contest days — pilot repair).
+      // Computed BOTH legs, retained census leg only.
+      try { const _row = secondlinkSnapshot(Game); if (censusOn && censusRows) censusRows.push(_row); }
+      catch (e) { if (errors) errors.push('secondlink-census-tick: ' + String(e.message).slice(0, 80)); }
       try {
         events.push({ day: gday(Game), channel: 'npcLinkRaiseTick',
           preRaises: pre, postRaises: snap(),
@@ -2019,7 +2033,7 @@ async function oneRun(seed) {
   const secondlinkDaily = [];
   const secondlinkEvents = [];
   // SECONDLINK: proposal-channel wrappers BOTH legs (prereg S2).
-  try { installSecondlinkWrappers(Game, secondlinkEvents, errors); } catch (e) { errors.push('secondlink-wrap-install: ' + String(e.message).slice(0, 80)); }
+  try { installSecondlinkWrappers(Game, secondlinkEvents, errors, secondlinkDaily, CENSUS_ON); } catch (e) { errors.push('secondlink-wrap-install: ' + String(e.message).slice(0, 80)); }
   const gearL = { gearGrants: gearGrants, gearTakes: gearTakes, gearFightEntry: gearFightEntry };
   // ---- LAUNCHSURVIVE TRACKER (sim-launchsurvive-a) ----
   // One row per live wave-4 plan holder per day (recorded in the
@@ -2503,7 +2517,7 @@ async function oneRun(seed) {
             }
             // SECONDLINK: daily census computed BOTH legs
             // (identical reads), retained census leg only.
-            try { const _slRow = secondlinkSnapshot(Game); if (CENSUS_ON) secondlinkDaily.push(_slRow); } catch (e) { errors.push('secondlink-census: ' + String(e.message).slice(0, 80)); }
+            try { secondlinkSnapshot(Game); } catch (e) { errors.push('secondlink-census: ' + String(e.message).slice(0, 80)); }
           }
         } catch (e) { errors.push('snapshot: ' + String(e.message).slice(0, 80)); }
       }
@@ -2516,7 +2530,7 @@ async function oneRun(seed) {
   try { if (vf) vf.uninstall(); } catch (e) { errors.push('uninstall-vf: ' + String(e.message).slice(0, 80)); }
   // PARTYDMG: end-of-run close of open spear departures.
   try { closeSpearTrack(Game, spearL, gday(Game)); } catch (e) { errors.push('spear-track-close: ' + String(e.message).slice(0, 80)); }
-  try { const _slFinal = secondlinkSnapshot(Game); if (CENSUS_ON) secondlinkDaily.push(_slFinal); } catch (e) { errors.push('secondlink-census-final: ' + String(e.message).slice(0, 80)); }
+  try { const _slFinal = secondlinkSnapshot(Game); if (CENSUS_ON && (!secondlinkDaily.length || secondlinkDaily[secondlinkDaily.length - 1].day !== _slFinal.day)) secondlinkDaily.push(_slFinal); } catch (e) { errors.push('secondlink-census-final: ' + String(e.message).slice(0, 80)); }
 
   const st = Game.state || {};
   let scaleRank = null, unlocked = null;

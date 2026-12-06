@@ -46,7 +46,9 @@ function gateRefusalOf(ev) {
   return null;
 }
 function isFormation(ev) {
-  return PROPOSE_CHANNELS.includes(ev.channel) && ev.ret === 'formed-link';
+  return (PROPOSE_CHANNELS.includes(ev.channel) ||
+    ev.channel === 'formLink' || ev.channel === 'formPeerLink') &&
+    ev.ret === 'formed-link';
 }
 
 // summarizeSeed(r): first/second link, channel census pre/post,
@@ -76,7 +78,7 @@ function summarizeSeed(r) {
     gateRefusedPost: 0, gateRefusalsPost: {}, declinedPost: 0,
     shutDoorPost: 0, counterStagedPost: 0, counterAnsweredPost: {},
     counterPendingAtEnd: false, courtBeatsPost: 0,
-    proposeTargetsPost: [], raiseTargetsPost: [],
+    proposeTargetsPost: [], raiseTargetsPost: [], formationChannels: [],
   };
   if (!rows || !rows.length || !events) return sum;
   // First link day: earliest census row with active>=1 or formation
@@ -142,8 +144,19 @@ function summarizeSeed(r) {
   sum.pendingCounterAtEnd = lastRow ? lastRow.pendingCounter : null;
   // Channel census. Post = after first formation event in order;
   // if no formation event but census first link, post = day > first.
+  const firstTarget = firstFormIdx !== -1 ? events[firstFormIdx].targetId : null;
   const isPost = (ev, i) => {
-    if (firstFormIdx !== -1) return i > firstFormIdx;
+    if (firstFormIdx !== -1) {
+      if (i <= firstFormIdx) return false;
+      // Formation cluster: outer wrappers (propose/answer/ladder/
+      // accept) return after the inner _formLink event for the
+      // same target/day — they are the first formation, not a
+      // post-first attempt.
+      if (ev.day === sum.firstLinkDay && ev.targetId &&
+          ev.targetId === firstTarget && ev.channel !== 'npcLinkRaiseTick')
+        return false;
+      return true;
+    }
     return sum.firstLinkDay != null && ev.day > sum.firstLinkDay;
   };
   const bump = (bucket, key) => { bucket[key] = (bucket[key] || 0) + 1; };
@@ -208,6 +221,8 @@ function summarizeSeed(r) {
       if (how === 'sweeten' && ev.ret === 'null') sum.declinedPost++;
     }
   });
+  sum.formationChannels = events.filter(isFormation)
+    .map(ev => ev.channel + '@' + ev.day + ':' + ev.targetId);
   // Court beats post-first: pendingNational rows post-first.
   sum.courtBeatsPost = rows.filter(row => postRow(row) && row.pendingNational).length;
   return sum;

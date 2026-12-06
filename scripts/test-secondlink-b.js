@@ -152,6 +152,8 @@ const ok = (c, m) => { assert(c, m); n++; };
   const r1 = Game.proposeLink(ovA.id, { asSubordinate: false, tributeKcalPerWeek: 4000 });
   const ev1 = events.find(e => e.channel === 'proposeLink' && e.targetId === ovA.id);
   ok(ev1, 'first proposeLink event recorded');
+  ok(events.some(e => e.channel === 'formLink' || ev1.ret !== 'formed-link'),
+    'formLink formation event recorded when link forms');
   ok(['formed-link', 'counter', 'null'].includes(ev1.ret), 'first propose return class recorded: ' + ev1.ret);
   if (ev1.ret === 'counter') {
     Game.answerCounter('accept');
