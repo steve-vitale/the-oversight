@@ -121,6 +121,7 @@
 //   - court_answers_are_whitelisted: answerNationalChoice accepts only the staged shape's own verbs (lead feast/host/cold, conquest yoke/mercy/release, belong swear/serve/walk, covenant pact/pool/walk, trade sign/bargain/walk, refuse on every beat — docs/SCALE.md). A wrong verb is a voiced refusal/no-op returning 'invalid', never silently reinterpreted as the shape's third answer (the else-fallback trap sim-courtbuttons-a mapped: conquest+feast released the realm). Shape-less legacy beats normalize led->lead / non-led->belong, as the card renders them; unknown shapes take refuse only. (code: hierarchy.js, sim-courtvoice-a 2026-12-05)
 //   - waiting_courts_are_voiced: a national court pending 7+ days is named by a living villager every 7 days — court, waiting fires, days waited, priced answers, cost of silence — speaker rotation least-spoken/never-previous, dedicated RNG stream, voice-only, COURTVOICE=0 opts out. Staging day and answered courts stay silent; the village, not a banner, notices the waiting. (code: hierarchy.js, sim-courtvoice-a 2026-12-05)
 //   - trust_drift_is_voiced: when a seasoned-age (30+ days) Haven link's trust crosses BELOW the trust-40 bar trending down, the village says the bond is cooling — once per crossing, re-arming only above the bar; no numbers, only what the village can know; conquered links skip it; the policy-side tend-skip is engine-invisible by design. (code: hierarchy.js)
+//   - trust_window_voice_is_truthful (TRUSTVOICE default ON, =0 exact old, sim-trustvoice-a 2026-12-05): the third-fire formation line names the binding term from actual link ages/trusts — old trust-short fires are named as old and cold (tending, not waiting), youth is claimed only when no old-cold bond binds, seasoned realms hear the court is a matter of season. The drift watch also covers young links that once rose to the trust-40 bar and cross below it before age 30 (the window-miss pattern), once per crossing, init-silent for links that never rose; formed-at-30 decay stays silent. Voice-only: no bar, price, or mechanics change. (code: hierarchy.js)
 // consumes:
 //   - state.otherVillages
 /* INTER-VILLAGE HIERARCHY — src/js/hierarchy.js
@@ -262,6 +263,14 @@
       } catch (e) { return false; }
     },
 
+    // _trustVoiceOn: TRUSTVOICE default ON, =0 exact old voice
+    // (sim-trustvoice-a 2026-12-05; PRIZEORDER pattern). Read at call
+    // time; browser (no process) = ON.
+    _trustVoiceOn() {
+      try { return !(typeof process !== 'undefined' && process.env && process.env.TRUSTVOICE === '0'); }
+      catch (e) { return true; }
+    },
+
     // _trustDriftWatch: the trust-erosion warning leg (sim-trustdrift-voice
     // 2026-10-21; backlogs #751, #753). A link's trust can erode for weeks
     // with nothing said, then the realm dissolves at the trust-40 seasoned
@@ -277,9 +286,16 @@
     // fixed copy — paired same-seed runs differ only by these lines. Runs
     // inside hierarchyDaily, right before _checkNational, so the warning
     // lands the same day the link un-seasons — ahead of the realm's verdict.
+    // TRUSTVOICE (sim-trustvoice-a): young links that once rose to the bar
+    // are watched too — crossing below 40 before age 30 is the window-miss
+    // pattern (trust decays before the season completes) and was exactly
+    // the silence the seasoning census found. Init-silent first observation
+    // is preserved, so links formed at trust 30 that only decay never fire.
+    // TRUSTVOICE=0 restores the exact old age gate and lines.
     _trustDriftWatch() {
       try {
         var day = (this.state.scholar || {}).day || 0;
+        var tvOn = this._trustVoiceOn();
         var links = this.hierarchyState();
         for (var i = 0; i < links.length; i++) {
           var link = links[i];
@@ -291,13 +307,16 @@
           var peer = !lead && (link.a === HOME || link.b === HOME);
           if (!lead && !peer) continue;
           if (link.conquered) continue;
-          if ((day - (link.day || 0)) < 30) continue;
+          var young = (day - (link.day || 0)) < 30;
+          if (young && !tvOn) continue;
           var above = (link.trust || 0) >= 40;
           if (link._trustDriftAbove === undefined) { link._trustDriftAbove = above; continue; }
           if (link._trustDriftAbove && !above) {
             link._trustDriftAbove = false;
             var onm = this._ovName(this._linkOther(link, HOME));
-            if (lead) this.say(`⚠️ ${onm}'s fire is drifting from ours — their speaker doesn't linger at the gate the way they used to, and nobody over there says why. Bonds don't mend themselves; a tended fire remembers who fed it.`);
+            if (young && lead) this.say(`⚠️ ${onm}'s fire is drifting from ours before the bond has even seasoned — their speaker doesn't linger at the gate the way they used to. A young bond gone cold now may never season; tend it while there's warmth to save.`);
+            else if (young) this.say(`⚠️ The bond with ${onm}'s fire is cooling before it has even seasoned — their manner at the council has gone careful, all courtesy and no warmth. Leagues are kept warm or they go cold young.`);
+            else if (lead) this.say(`⚠️ ${onm}'s fire is drifting from ours — their speaker doesn't linger at the gate the way they used to, and nobody over there says why. Bonds don't mend themselves; a tended fire remembers who fed it.`);
             else this.say(`⚠️ The bond with ${onm}'s fire is cooling — their manner at the council has gone careful, all courtesy and no warmth. Leagues are kept warm or they go cold.`);
             this._linkNote(link, 'drift', 'Trust crossed below the seasoned bar; the village noticed the cooling.');
             try { if (this.ledgerAdd) this.ledgerAdd('hierarchy', 'drift-warn:' + this._linkOther(link, HOME)); } catch (e2) {}
@@ -846,6 +865,15 @@
       // SEASONS NOT DAYS (scale-pacing 2026-10-11): three subordinates with
       // no season behind them is leverage, not a realm. Said once, at the
       // third — never ticked daily.
+      // TRUSTVOICE (sim-trustvoice-a 2026-12-05): the line names the
+      // binding term from the actual bonds. The old copy claimed youth
+      // even when the binding fires were old and trust-short (seasoning
+      // census: age 118/trust 19 heard "these bonds are young") — false
+      // comfort that sends the player to wait when tending is the verb.
+      // Old-cold fires are named; youth is claimed only when no old-cold
+      // bond binds; a seasoned realm hears the court is a matter of
+      // season. Deterministic rotation by day, no RNG, no new state.
+      // TRUSTVOICE=0 restores the exact old line.
       try {
         if (!opts.asSubordinate && !this.polityOf(HOME) && !link._seasonSaid) {
           var _subs = 0;
@@ -855,7 +883,40 @@
           }
           if (_subs >= 3) {
             link._seasonSaid = true;
-            this.say(`Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come.`);
+            if (!this._trustVoiceOn()) {
+              this.say(`Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come.`);
+            } else {
+              var _day = (this.state.scholar || {}).day || 0;
+              var _oldCold = [], _seasoned = 0;
+              for (var _ci = 0; _ci < _ls.length; _ci++) {
+                var _cl = _ls[_ci];
+                if (_cl.status !== 'active' || _cl.primary !== HOME) continue;
+                if (this._linkSeasoned(_cl, !!_cl.conquered, true)) _seasoned++;
+                else if (!_cl.conquered && (_day - (_cl.day || 0)) >= 30 && (_cl.trust || 0) < 40) _oldCold.push(_cl);
+              }
+              var _pre = `Three fires bow to Haven. But a realm isn't leverage — it's seasons.`;
+              var _rot = _day % 2;
+              if (_seasoned >= 3) {
+                this.say(_rot
+                  ? `${_pre} Three fires stand seasoned already — these bonds have done their part. The court comes in the realm's own season now.`
+                  : `${_pre} The bonds have seasoned; what waits now is the realm's own season, and then the court.`);
+              } else if (_oldCold.length >= 2) {
+                var _n1 = this._ovName(_oldCold[0].subordinate);
+                var _n2 = this._ovName(_oldCold[1].subordinate);
+                this.say(_rot
+                  ? `${_pre} ${_n1} and ${_n2} have bowed for seasons already and gone cold — it isn't youth holding the court back, it's trust. Tend those fires; waiting won't warm them.`
+                  : `${_pre} The newest bond is young, true enough — but ${_n1} and ${_n2} are old bonds gone cold. Young bonds need time; those two need tending, and then the court will come.`);
+              } else if (_oldCold.length === 1) {
+                var _n = this._ovName(_oldCold[0].subordinate);
+                this.say(_rot
+                  ? `${_pre} The newest bond is young, true enough — but ${_n}'s fire has bowed for seasons already and gone cold. It isn't youth holding the court back; it's trust. Tend that fire — waiting won't warm it.`
+                  : `${_pre} ${_n} has stood with us past a season and still doesn't trust us enough to season. Young bonds need time; that one needs tending. Keep its trust warm and the court will come.`);
+              } else {
+                this.say(_rot
+                  ? `${_pre} These bonds are young yet; tend them, keep the trust warm through their season, and the court will come.`
+                  : `${_pre} These bonds are young — a season apiece, trust kept warm, and the court will come.`);
+              }
+            }
           }
         }
       } catch (e) {}
