@@ -22,6 +22,7 @@
 //   - tableEntryBlock()
 //   - chooseTableOption(id)
 //   - tableStartPath(pathId)
+//   - tableCapVoiceBeat(seat) — villager names the capstone deed in hand / payable shortfall during the lesser-offer floor-wait (CAPVOICE default ON, =0 exact old, sim-capvoice-a)
 //   - tableDoorVoiceLine(pathId) — sitter temperament/reason spoken at the door (DOORVOICE default ON, =0 exact old, sim-doorvoice-a)
 //   - tableDoorReactLine(pathId) — one present villager reacts to the door walked (DOORREACT default ON, =0 exact old, sim-doorreact-a)
 //   - tableDoorBeatLine(pathId, beat, beatsTotal) — sitter speaks in temperament at each beat of the door walked (DOORBEAT default ON, =0 exact old, sim-doorbeat-a)
@@ -452,6 +453,149 @@
     tableHoldingLine(seat) {
       const named = this.tableMissingBars(seat);
       return `◈ THE TABLE — the ring of pale light holds its place, and does not come tonight. "THE CASE IS NOT COMPLETE. ${named}. BUT THE TABLE DOES NOT TAKE BACK WHAT IT SET. IT WAITS — COME WHEN THE CASE IS WHOLE."`;
+    },
+
+    // _capVoiceOn: CAPVOICE default ON, =0 exact old transcript
+    // (sim-capvoice-a 2026-12-06; DOORVOICE/TRUSTVOICE pattern).
+    // Read at call time; browser (no process) = ON.
+    _capVoiceOn() {
+      try { return !(typeof process !== 'undefined' && process.env && process.env.CAPVOICE === '0'); }
+      catch (e) { return true; }
+    },
+    // _capVoiceState: the capstone deed as it stands, read-only.
+    // Deliverable = a road ladderCapstoneReady calls ready AND
+    // payable (tribute payable>=2; charter/feast ready is
+    // deliverable, no price). Payable-short = tribute ready,
+    // payable<2, no deliverable road (the scholar split: readiness
+    // counts the scholar, delivery pays 2 non-scholar veterans —
+    // voiced truthfully, price untouched). Never-ready = null
+    // (no deed in hand to name; the sit audit names it).
+    // Tribute names = first two payable veterans in waveKillLog
+    // order, the same pair ladderDeliverCapstone would pay.
+    _capVoiceState() {
+      try {
+        if (typeof this.ladderCapstoneReady !== 'function') return null;
+        try { if (this.ladderCapstoneDelivered && this.ladderCapstoneDelivered()) return null; } catch (e) {}
+        const roads = [];
+        let trib = null;
+        for (const kind of ['military_tribute', 'trade_charter', 'feast_embassy']) {
+          let r = null;
+          try { r = this.ladderCapstoneReady(kind); } catch (e) { r = null; }
+          if (!r || !r.ready) continue;
+          if (kind === 'military_tribute') {
+            trib = { payable: r.payable | 0, veterans: r.veterans | 0, need: (r.need | 0) || 2 };
+            if (trib.payable >= trib.need) roads.push(kind);
+          } else roads.push(kind);
+        }
+        if (roads.length) {
+          let names = [];
+          if (roads.indexOf('military_tribute') >= 0) {
+            const roster = ((this.state && this.state.village && this.state.village.roster) || []);
+            const seen = [];
+            for (const e of ((this.state && this.state.waveKillLog) || [])) {
+              if (!e || !e.by || ((e.w | 0) < 4) || e.by === this.villagerId) continue;
+              if (roster.indexOf(e.by) < 0 || seen.indexOf(e.by) >= 0) continue;
+              let living = true;
+              try { const vp = (typeof this.vpOf === 'function') ? this.vpOf(e.by) : null; living = !!(vp && !vp.dead); } catch (e2) {}
+              if (!living) continue;
+              seen.push(e.by);
+              if (seen.length >= 2) break;
+            }
+            // Speaker naming fellow villagers uses the villager
+            // record name (doorreact precedent): displayName's
+            // knowledge-gated "A person, maybe 50s" is the player's
+            // ignorance, not the speaker's.
+            names = seen.map(vid => {
+              const v = (this.data.villagers || []).find(x => x && x.id === vid);
+              if (v && v.name) return String(v.name);
+              try { return String(this.displayName ? this.displayName(vid) : vid); } catch (e) { return vid; }
+            });
+            if (names.length < 2) return null; // payable count and names disagree: silence over a false name
+          }
+          return { kind: 'deliverable', roads, tribute: trib, names, key: 'deliverable:' + roads.join('+') };
+        }
+        if (trib) {
+          const shortfall = trib.need - trib.payable;
+          return { kind: 'short', roads: ['military_tribute'], tribute: trib, names: [], shortfall, key: 'short:' + trib.payable };
+        }
+        return null;
+      } catch (e) { return null; }
+    },
+    // tableCapVoiceBeat(seat): CAPVOICE floor-wait voice
+    // (sim-capvoice-a). The capstone census found lesser villages
+    // holding a deliverable capstone 4-41 days with zero strict
+    // capstone voice pre-sit — nobody's job was to mention the
+    // deed in hand. During the lesser-offer window ONLY (seat
+    // lesser; full implies delivered, dipped/none stays silent),
+    // one present living non-scholar villager names the deed
+    // truthfully: road(s) actually deliverable, who/what would
+    // be paid, that it can be delivered now from Haven — or the
+    // exact payable shortfall. Voice only: no delivery, no
+    // spend, no price/gate/standing change; delivering stays the
+    // player's Haven-button choice. The ladder bar already shows
+    // this paperwork publicly (app.js, no day-90 gate), so the
+    // line spoils nothing and never names the table or a seat.
+    // Once per state-change (pg.capVoiceStamp {key,count,day},
+    // save-safe like tableHoldingTold), cap 3/seed, deterministic
+    // FNV-1a hash speaker+frame pick, no RNG. No eligible
+    // villager = honest silence, stamp untouched (retry at the
+    // next dawn). CAPVOICE=0 = exact old (no line, no stamp).
+    tableCapVoiceBeat(seat) {
+      try {
+        if (!this._capVoiceOn()) return null;
+        if (!seat || seat.seat !== 'lesser') return null;
+        const pg = (typeof this.progState === 'function') ? this.progState() : null;
+        if (!pg || pg.tableDone) return null;
+        const st = this._capVoiceState();
+        if (!st) return null;
+        const stamp = (pg.capVoiceStamp && typeof pg.capVoiceStamp === 'object') ? pg.capVoiceStamp : null;
+        if (stamp && stamp.key === st.key) return null;
+        if (stamp && (stamp.count | 0) >= 3) return null;
+        const away = ((this.state && this.state.village) || {}).away || {};
+        const pool = (this.data.villagers || []).filter(v =>
+          v && v.id && v.id !== this.villagerId && !v.dead && !away[v.id]);
+        if (!pool.length) return null;
+        let day = 0;
+        try { day = ((this.state.scholar || {}).day | 0); } catch (e) {}
+        const hash = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h; };
+        const speaker = pool[hash(st.key + '|' + day) % pool.length];
+        const LABEL = { military_tribute: 'the military tribute', trade_charter: 'the trade charter', feast_embassy: 'the feast embassy' };
+        const roadList = st.roads.map(r => LABEL[r]).join(' and ');
+        let body = null;
+        if (st.kind === 'deliverable') {
+          const pay = st.roads.map(r => {
+            if (r === 'military_tribute')
+              return `${st.names[0]} and ${st.names[1]} would be the two who leave — ${st.tribute.payable} payable veterans stand ready and the price is ${st.tribute.need}`;
+            if (r === 'trade_charter') return 'The sealed charter is the deed itself — nothing more to pay';
+            return 'The feast bundle is already served — nothing more to pay';
+          }).join('; ');
+          const FRAMES = [
+            `The capstone deed is in our hands: ${roadList} can be delivered now from Haven. ${pay}. Somebody should say it plain before another dawn files it away.`,
+            `Paperwork, but ours: the capstone deed — ${roadList} — deliverable now, from Haven, whenever we choose. ${pay}.`,
+            `I keep coming back to the capstone deed. ${roadList} can be delivered now; we are holding a finished thing. ${pay}.`,
+            `Nobody has said it aloud, so I will: the capstone deed, ${roadList}, is ready to deliver from Haven today. ${pay}.`,
+            `The ledger has a finished page in it — the capstone deed, ${roadList}, deliverable now from Haven. ${pay}. It only waits on us choosing.`,
+            `If we mean to deliver the capstone deed, the road is ${roadList} and it can be delivered now from Haven. ${pay}.`,
+          ];
+          body = FRAMES[hash(String(speaker.id) + '|' + st.key + '|' + day) % FRAMES.length];
+        } else {
+          const p = st.tribute.payable, need = st.tribute.need, short = st.shortfall;
+          const scholarBit = st.tribute.veterans > p
+            ? ' The count that calls it ready includes you, and you cannot be the one who leaves.' : '';
+          const FRAMES = [
+            `The capstone deed is close and not payable: the military tribute reads ready, but only ${p} of the ${need} who can leave stand ready — short by ${short}.${scholarBit}`,
+            `Paperwork again: the military tribute, ready on paper, ${p} of ${need} payable veterans in hand, short by ${short}. The capstone deed cannot be delivered until that gap closes.${scholarBit}`,
+            `I counted the tribute twice. ${p} of the ${need} who would leave are standing here; short by ${short}, so the capstone deed cannot be delivered yet.${scholarBit}`,
+            `The military tribute is the capstone deed we almost hold: ${p} of ${need} payable, short by ${short}. Almost is not delivered.${scholarBit}`,
+          ];
+          body = FRAMES[hash(String(speaker.id) + '|' + st.key + '|' + day) % FRAMES.length];
+        }
+        const line = `◈ THE CAPSTONE DEED — ${speaker.name || 'someone'}: "${body}"`;
+        pg.capVoiceStamp = { key: st.key, count: ((stamp && stamp.count) | 0) + 1, day };
+        this.say(line);
+        try { this.save(); } catch (e) {}
+        return line;
+      } catch (e) { return null; }
     },
 
     // tableReturnLine: the re-fire beat (Steve 2026-11-06, sticky offer).
@@ -1217,6 +1361,12 @@
           }
           pg.tableAnnounced = false; this.tableScene(); return;
         }
+        // CAPVOICE (sim-capvoice-a): the floor-wait deed voice. Runs
+        // at every dawn of the lesser-offer window, before the
+        // day-90 announce gate — the ladder paperwork it names is
+        // already public in the Haven panel. Voice only, once per
+        // state-change; see tableCapVoiceBeat.
+        try { this.tableCapVoiceBeat(seat); } catch (e) {}
         if (pg.tableAnnounced) {
           // The case is whole again after a dip: the held offer re-fires.
           if (pg.tableHoldingTold) {
