@@ -11,6 +11,59 @@
 // Substrate pins both legs per prereg §3 (GEARACCESS=1
 // HOLDERLAUNCH=1 LEADSHIELD=0 etc.). SITVERB/COURT_ANSWER/GEARVOICE
 // unset both legs (default ON). Competent verbatim, 120d win-truncated.
+// RETIRED 2026-12-06 (sim-flipdriver-b, prereg
+// evidence/2026-12-06/sim-flipdriver-b-prereg.md): this combined-flip
+// driver refuses immediately, in every env. The experiment it priced
+// (CORPSEGEAR + FLEESTAY=narrow defaults ON vs both opted out) was
+// judged twice and is concept-dead (flipconfirm PILOT-NO-GO;
+// fliprejudge combined price lead +5, vp +1.03). Both levers were
+// then priced singly on current substrate: CORPSEGEAR default ON
+// stands (sim-corpseflip-b GO pooled, opt-out CORPSEGEAR=0);
+// FLEESTAY default OFF settled (sim-narrowflip-b NO-GO pooled,
+// opt-in FLEESTAY=narrow or =1). The old after leg (both unset) is
+// no longer a treatment -- it is today's shipped defaults -- and
+// this driver's FLEESTAY_PRESENT regex still demands the dead
+// FLEESTAY === '0' gate term, so it refused even valid env. Use the
+// single-lever successors instead (legs exact):
+//   scripts/corpseflip-field-driver-b.js -- CORPSEGEAR alone,
+//     current: MODE=before CORPSEGEAR=0, MODE=after CORPSEGEAR
+//     UNSET, FLEESTAY=0 both legs.
+//   scripts/narrowstay-field-driver-b.js -- FLEESTAY=narrow opt-in
+//     on current substrate: MODE=before FLEESTAY=0, MODE=after
+//     FLEESTAY=narrow, CORPSEGEAR unset both legs (default ON).
+//   scripts/narrowflip-field-driver-b.js -- historical
+//     default-narrow pricing: MODE=before FLEESTAY=0, MODE=after
+//     FLEESTAY UNSET only on flip build c4237e24c (reverted; unset
+//     alone no longer flips -- do not run its after leg on current
+//     substrate expecting narrow).
+// The body below is the historical record of what ran; it is
+// unreachable. Analyzers + frozen bars untouched.
+if (require.main === module) {
+  console.error([
+    'FLIPCONFIRM-B RETIRED (2026-12-06, sim-flipdriver-b): the combined',
+    'CORPSEGEAR+FLEESTAY default flip was judged twice and is',
+    'concept-dead (flipconfirm PILOT-NO-GO; fliprejudge lead +5,',
+    'vp +1.03). Substrate has moved: CORPSEGEAR default ON',
+    '(opt-out CORPSEGEAR=0, sim-corpseflip-b GO pooled); FLEESTAY',
+    'default OFF (opt-in FLEESTAY=narrow or =1, sim-narrowflip-b',
+    'NO-GO pooled). Both-unset is now the shipped defaults, not a',
+    'treatment, and this driver\'s FLEESTAY_PRESENT regex demands',
+    'the dead FLEESTAY === \'0\' gate term. Do not run corpora on',
+    'it. Single-lever successors, legs exact:',
+    '  scripts/corpseflip-field-driver-b.js (CORPSEGEAR alone,',
+    '    current): MODE=before CORPSEGEAR=0; MODE=after CORPSEGEAR',
+    '    UNSET; FLEESTAY=0 both legs.',
+    '  scripts/narrowstay-field-driver-b.js (FLEESTAY=narrow',
+    '    opt-in, current substrate): MODE=before FLEESTAY=0;',
+    '    MODE=after FLEESTAY=narrow; CORPSEGEAR unset both legs',
+    '    (default ON).',
+    '  scripts/narrowflip-field-driver-b.js (historical',
+    '    default-narrow pricing): MODE=before FLEESTAY=0;',
+    '    MODE=after FLEESTAY UNSET only on flip build c4237e24c',
+    '    (reverted -- unset alone no longer flips).'
+  ].join('\n'));
+  process.exit(2);
+}
 'use strict';
 const path = require('path');
 const fs = require('fs');

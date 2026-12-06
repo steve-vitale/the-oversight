@@ -13,10 +13,11 @@
 // party, hatchet+hide villagers, tier-3 ally, haven corpse with
 // tier>1 weapon — never fresh un-geared solo.
 // Analyzer selftest + driver refusal spot checks included; the old
-// flipconfirm driver is NOT edited here — its FLEESTAY_PRESENT regex still
-// demands the pre-flip FLEESTAY==='0' gate term, so it now refuses
-// even its own valid after-leg env (pinned below, enumerated in
-// sim-flipproof-b evidence).
+// flipconfirm driver was RETIRED by sim-flipdriver-b (2026-12-06): the
+// combined flip is concept-dead, both levers priced singly, and the
+// driver now refuses immediately in every env with a RETIRED
+// message naming the single-lever successors (pinned below; the
+// stale-regex refusal flipproof pinned is superseded).
 // Run: node scripts/test-flipconfirm-b.js
 'use strict';
 const assert = require('assert');
@@ -44,15 +45,22 @@ execFileSync(process.execPath, [path.join(__dirname, 'analyze-flipconfirm-b.js')
   { stdio: 'pipe' });
 n++;
 
-// Driver refusals: no substrate env; after leg with env set (must be
-// unset = default-on); before leg without opt-outs.
+// Driver refusals: the retired driver refuses EVERY env shape
+// immediately (exit 2, RETIRED message naming successors) — empty
+// env, after leg with env set, before leg without opt-outs, and
+// the valid current-default after env alike. Same refusal-check
+// count as the stale-regex pins these replace (sim-flipdriver-b).
 function driverRefused(env, label) {
   let refused = false;
   try {
     execFileSync(process.execPath, [path.join(__dirname, 'flipconfirm-field-driver-b.js')],
       { stdio: 'pipe', env: Object.assign({ PATH: process.env.PATH }, env) });
   } catch (e) {
-    refused = e.status === 2 && /FLIPCONFIRM-B STOP/.test(String(e.stderr));
+    const err = String(e.stderr);
+    refused = e.status === 2 && /FLIPCONFIRM-B RETIRED/.test(err) &&
+      /corpseflip-field-driver-b/.test(err) && /narrowstay-field-driver-b/.test(err) &&
+      /narrowflip-field-driver-b/.test(err) && /CORPSEGEAR default ON/.test(err) &&
+      /FLEESTAY\s+default OFF/.test(err);
   }
   ok(refused, label);
 }
@@ -60,19 +68,19 @@ const substrate = { VETREENGAGE: '1', PARTYSIZE4: '1', FLEEREPAIR2: '1',
   FIGHTALLY2: '1', SENSEEXPED: '1', SPEARGATE: '1', BOWOPEN: '1',
   TIERSTRIKE: '1', PARTYSTART: '1', GEARACCESS: '1', HOLDERLAUNCH: '1',
   LEADSHIELD: '0', SEEDS: '123101', DAYS: '120', MODE: 'after' };
-driverRefused({}, 'driver refuses without substrate env');
+driverRefused({}, 'retired driver refuses empty env (RETIRED + successors named)');
 driverRefused(Object.assign({}, substrate, { FLEESTAY: 'narrow' }),
-  'driver refuses after leg with FLEESTAY set (unset is the treatment)');
+  'retired driver refuses after leg with FLEESTAY set');
 driverRefused(Object.assign({}, substrate, { CORPSEGEAR: '1' }),
-  'driver refuses after leg with CORPSEGEAR set');
+  'retired driver refuses after leg with CORPSEGEAR set');
 driverRefused(Object.assign({}, substrate, { MODE: 'before' }),
-  'driver refuses before leg without both opt-outs');
-// Current-substrate equivalent: the valid after-leg env (both unset
-// = today's defaults) is refused by the stale driver itself — its
-// FLEESTAY_PRESENT regex demands the dead FLEESTAY==='0' gate term.
-// Pinned so the dead instrument is loud, not silently trusted.
+  'retired driver refuses before leg without both opt-outs');
+// The valid current-default after env (both unset = today's
+// shipped defaults) is refused too — retirement is unconditional,
+// not env-dependent. Pinned so nobody re-trusts the dead
+// instrument because their env happened to be well-formed.
 driverRefused(Object.assign({}, substrate),
-  'stale driver refuses valid current-default after env (dead FLEESTAY_PRESENT regex)');
+  'retired driver refuses valid current-default after env (unconditional)');
 
 const TAKE_RE = /: "[^"]*(from beside|in my hands now|'s hands, the)/i;
 
