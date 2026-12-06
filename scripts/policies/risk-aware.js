@@ -59,6 +59,23 @@ function hpPct(Game) {
 
 // The policy's contest hook: called by driveContests when activeContest is up.
 // Return true when we handled this step (driveContests loops again).
+//
+// BLOCKED-CHOICE FALLTHROUGH (sim-riskfall-b, shark r6 /
+// sim-retryspam-b / sim-harnessfall-b shape): contestChoose can
+// refuse a choice out loud without advancing the phase
+// ({blocked:true} — the ratings stunt's reqKcal gate on an empty
+// tank, contests.js). The old handler ignored that return and
+// returned true in both branches, spinning the driver to its
+// 400-guard re-voicing the identical refusal (the harness
+// fallthrough never gets the beat while this handler claims
+// it). So: try choices in preference order — old pick first,
+// REFUSE last — skip blocked ones, and never return true on a
+// no-advance (all-block returns false; the harness fallback
+// then terminates bounded). The refusal is voiced once by the
+// engine, then the next choice is taken, like a person.
+// Default ON; RISK_BLOCKED_FALLTHROUGH=0 restores the exact old
+// behavior (single pick, return true regardless) for paired
+// measurement.
 function riskContest(Game, ctx) {
   try {
     const ac = Game.state && Game.state.activeContest;
@@ -69,31 +86,58 @@ function riskContest(Game, ctx) {
     if (!phase || !phase.choices || !phase.choices.length) return false;
     const choices = phase.choices;
 
-    // 1. CHOICE PHASE: participate vs refuse.
+    // Preference order; order[0] is exactly the old pick.
     const refuseIdx = choices.findIndex(ch => ch && ch.next === 'REFUSE');
+    let pick, order;
     if (refuseIdx >= 0) {
+      // 1. CHOICE PHASE: participate vs refuse.
       const risk = baseRisk(Game, ac.contestId);
       const hp = hpPct(Game);
       ctx.contestChoices = (ctx.contestChoices || 0) + 1;
       if (RISKY[risk] && hp < 0.7) {
         ctx.contestRefusals = (ctx.contestRefusals || 0) + 1;
-        try { Game.contestChoose(refuseIdx); } catch (e) {}
-        return true;
+        pick = refuseIdx;
+      } else {
+        pick = 0; // Participate: choice 0 (the Participate button).
       }
-      // Participate: take choice 0 (the Participate button).
-      try { Game.contestChoose(0); } catch (e) {}
-      return true;
+      // Old pick, then the rest in index order, REFUSE last
+      // (it has no cost gate and always advances) — unless the
+      // old pick IS the refuse, where it stays first.
+      order = [pick].concat(choices.map((c, i) => i)
+        .filter(i => i !== pick && i !== refuseIdx));
+      if (pick !== refuseIdx) order.push(refuseIdx);
+    } else {
+      // 2. IN-PHASE: min-harm choice instead of blind choice 0.
+      // Stable harm-ascending sort: order[0] is exactly the old
+      // argmin pick (ties to the lowest index).
+      const scores = choices.map(ch => harmScore(ch));
+      order = choices.map((c, i) => i)
+        .sort((a, b) => (scores[a] - scores[b]) || (a - b));
+      pick = order[0];
+      if (pick !== 0) ctx.contestHedges = (ctx.contestHedges || 0) + 1;
     }
 
-    // 2. IN-PHASE: min-harm choice instead of blind choice 0.
-    let best = 0, bestScore = Infinity;
-    for (let i = 0; i < choices.length; i++) {
-      const sc = harmScore(choices[i]);
-      if (sc < bestScore - 1e-9) { bestScore = sc; best = i; }
+    if (process.env.RISK_BLOCKED_FALLTHROUGH === '0') {
+      try { Game.contestChoose(pick); } catch (e) {}
+      return true;
     }
-    if (best !== 0) ctx.contestHedges = (ctx.contestHedges || 0) + 1;
-    try { Game.contestChoose(best); } catch (e) {}
-    return true;
+    let skips = 0;
+    for (const i of order) {
+      let r = null;
+      try { r = Game.contestChoose(i); } catch (e) { r = null; }
+      if (r && r.blocked) {
+        skips++;
+        ctx.riskContestBlockedSkips = (ctx.riskContestBlockedSkips || 0) + 1;
+        continue; // cost gate unmet — try the next choice
+      }
+      if (skips > 0) {
+        ctx.riskContestFallthroughs = (ctx.riskContestFallthroughs || 0) + 1;
+        if (i === refuseIdx) ctx.riskContestFallthroughRefusals = (ctx.riskContestFallthroughRefusals || 0) + 1;
+      }
+      return true;
+    }
+    ctx.riskContestAllBlocked = (ctx.riskContestAllBlocked || 0) + 1;
+    return false; // nothing advanced — do not spin
   } catch (e) { return false; }
 }
 
