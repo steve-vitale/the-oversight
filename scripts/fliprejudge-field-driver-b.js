@@ -30,12 +30,15 @@
 //     UNSET, FLEESTAY=0 both legs.
 //   scripts/narrowstay-field-driver-b.js -- FLEESTAY=narrow opt-in
 //     on current substrate: MODE=before FLEESTAY=0, MODE=after
-//     FLEESTAY=narrow, CORPSEGEAR unset both legs (default ON).
-//   scripts/narrowflip-field-driver-b.js -- historical
-//     default-narrow pricing: MODE=before FLEESTAY=0, MODE=after
-//     FLEESTAY UNSET only on flip build c4237e24c (reverted; unset
-//     alone no longer flips -- do not run its after leg on current
-//     substrate expecting narrow).
+//     FLEESTAY=narrow, CORPSEGEAR unset both legs (default ON);
+//     STAYVOICE/GRANTVOICE/GEARVOICE unset both legs.
+// Pointer corrected 2026-12-06 (sim-pointertruth-b): the third
+// route this banner used to name,
+// scripts/narrowflip-field-driver-b.js, was itself RETIRED by
+// sim-drivertruth-b -- it refuses exit 2 in every env (its after
+// leg flipped only on reverted flip build c4237e24c; unset is now
+// byte-identical to FLEESTAY=0). Do not run either narrowflip
+// leg; narrowstay above is its live successor.
 // The body below is the historical record of what ran; it is
 // unreachable. Analyzers + frozen bars untouched.
 if (require.main === module) {
@@ -56,11 +59,12 @@ if (require.main === module) {
     '  scripts/narrowstay-field-driver-b.js (FLEESTAY=narrow',
     '    opt-in, current substrate): MODE=before FLEESTAY=0;',
     '    MODE=after FLEESTAY=narrow; CORPSEGEAR unset both legs',
-    '    (default ON).',
-    '  scripts/narrowflip-field-driver-b.js (historical',
-    '    default-narrow pricing): MODE=before FLEESTAY=0;',
-    '    MODE=after FLEESTAY UNSET only on flip build c4237e24c',
-    '    (reverted -- unset alone no longer flips).'
+    '    (default ON); STAYVOICE/GRANTVOICE/GEARVOICE unset',
+    '    both legs.',
+    '  scripts/narrowflip-field-driver-b.js is itself RETIRED',
+    '    (sim-drivertruth-b): it refuses exit 2 in every env --',
+    '    do not run either leg; narrowstay above is its live',
+    '    successor.'
   ].join('\n'));
   process.exit(2);
 }

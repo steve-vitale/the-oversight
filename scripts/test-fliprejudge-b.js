@@ -59,7 +59,9 @@ function driverRefused(env, label) {
     const err = String(e.stderr);
     refused = e.status === 2 && /FLIPREJUDGE-B RETIRED/.test(err) &&
       /corpseflip-field-driver-b/.test(err) && /narrowstay-field-driver-b/.test(err) &&
-      /narrowflip-field-driver-b/.test(err) && /CORPSEGEAR default ON/.test(err) &&
+      /narrowflip-field-driver-b\.js is itself RETIRED/.test(err) &&
+      /sim-drivertruth-b/.test(err) && !/historical/.test(err) &&
+      /CORPSEGEAR default ON/.test(err) &&
       /FLEESTAY\s+default OFF/.test(err);
   }
   ok(refused, label);

@@ -74,11 +74,12 @@ for (const d of DRIVERS) {
       d.tag + ' ' + label + ': RETIRED + concept-dead reason');
     ok(/corpseflip-field-driver-b/.test(err) &&
        /narrowstay-field-driver-b/.test(err) &&
-       /narrowflip-field-driver-b/.test(err),
-      d.tag + ' ' + label + ': all three successors named');
+       /narrowflip-field-driver-b\.js is itself RETIRED/.test(err) &&
+       !/historical/.test(err),
+      d.tag + ' ' + label + ': live successors named, narrowflip retired (pointertruth re-pin)');
     ok(/CORPSEGEAR default ON/.test(err) && /FLEESTAY\s+default OFF/.test(err) &&
-       /c4237e24c/.test(err),
-      d.tag + ' ' + label + ': substrate truth + narrowflip caveat stated');
+       /sim-drivertruth-b/.test(err),
+      d.tag + ' ' + label + ': substrate truth + narrowflip retirement stated');
     matrix++;
   }
 }
@@ -97,10 +98,10 @@ ok(/MODE === 'before' && FLEESTAY_ENV !== '0'/.test(narrowstay) &&
    /MODE === 'after' && FLEESTAY_ENV !== 'narrow'/.test(narrowstay),
   'narrowstay successor legs: before FLEESTAY=0, after FLEESTAY=narrow');
 const narrowflip = read('scripts/narrowflip-field-driver-b.js');
-ok(/MODE === 'before' && FLEESTAY_ENV !== '0'/.test(narrowflip) &&
-   /MODE === 'after' && FLEESTAY_ENV !== null/.test(narrowflip) &&
+ok(/NARROWFLIP-B RETIRED/.test(narrowflip) &&
+   /sim-drivertruth-b/.test(narrowflip) &&
    /c4237e24c/.test(narrowflip),
-  'narrowflip successor legs + flip-build caveat present in its own source');
+  'narrowflip itself RETIRED (drivertruth), not a successor (pointertruth re-pin)');
 
 // --- Inherited suites green at flipproof counts (R2) ----------------
 for (const [suite, count] of [['test-flipconfirm-b.js', 51],
