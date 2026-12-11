@@ -133,6 +133,15 @@ above. Next ordinary panels must confirm it is not one band.
    effect from seed variance. A paired =0 control on this band
    would, but that is a build-arm panel (§15), not this leg.
 
+## Correction (closeout)
+
+Lane A landing r344 concurrently used seeds 189101–189110
+(merged to master during this run) — the band was fresh at
+assignment but not exclusive. Different leg, horizon, and
+policy; no pairing claimed or contaminated, but future bands
+should check sibling preregs in flight, not just merged
+evidence.
+
 ## Gate / closeout
 
 No src/js change; prereg/driver/analyzer/proof/this note only.
