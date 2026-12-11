@@ -217,9 +217,9 @@ const pantryKcal = (v) => (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0
   // ============ G4: talk gate parity ============
   console.log('\n[G4] talk gate parity: gate off -> deepTalk is a strict no-op');
   {
-    delete process.env.COMPETENT_SURPLUS_FEAST; delete process.env.COMPETENT_TALK;
+    delete process.env.COMPETENT_SURPLUS_FEAST; process.env.COMPETENT_TALK = '0'; // talkflip: =0 is the opt-out (unset now defaults ON)
     const { ctx } = freshGame();
-    assert.ok(!talkOn(), 'gate should be OFF with the env unset');
+    assert.ok(!talkOn(), 'gate should be OFF at COMPETENT_TALK=0');
     deepTalk(Game, ctx);
     check('no talkTo calls with the gate off', () => assert.strictEqual(talkCalls.length, 0));
     check('ctx untouched with the gate off', () => assert.deepStrictEqual(ctx, {}));

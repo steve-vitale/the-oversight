@@ -73,9 +73,9 @@ function fakeGame(opts) {
 }
 const RAISE = { villageId: 'emberhold', day: 6, kind: 'link' };
 
-ok('raiserSeatOn: RAISER_SEAT=1 on, unset/0 off; bonus is 35', function () {
+ok('raiserSeatOn: RAISER_SEAT unset/1 on (talkflip default), 0 off; bonus is 35', function () {
   assert.strictEqual(withEnv({ seat: '1' }, function () { return raiserSeatOn(); }), true);
-  assert.strictEqual(withEnv({ seat: undefined }, function () { return raiserSeatOn(); }), false);
+  assert.strictEqual(withEnv({ seat: undefined }, function () { return raiserSeatOn(); }), true);
   assert.strictEqual(withEnv({ seat: '0' }, function () { return raiserSeatOn(); }), false);
   assert.strictEqual(RAISER_SEAT_BONUS, 35);
 });
@@ -87,7 +87,7 @@ ok('talkScore: answerable raiser outranks a stranger (zero-base raiser 35 > stra
     pending: { devon: RAISE },
     comm: { devon: 'full' },
   });
-  const base = withEnv({ seat: undefined }, function () { return talkScore(g, {}, 'devon'); });
+  const base = withEnv({ seat: '0' }, function () { return talkScore(g, {}, 'devon'); }); // talkflip: =0 is exact old off
   assert.strictEqual(base, 0, 'devon base is 0 (trusted, talked-to)');
   const armed = withEnv({ seat: '1' }, function () { return talkScore(g, {}, 'devon'); });
   assert.strictEqual(armed, 35, 'devon armed is 35');
@@ -103,7 +103,7 @@ ok('talkScore: 150206-shaped case — raiser base 8 vs stranger 29 -> 43 > 29', 
     pending: { devon: RAISE },
     comm: { devon: 'full' },
   });
-  assert.strictEqual(withEnv({ seat: undefined }, function () { return talkScore(g, {}, 'devon'); }), 8);
+  assert.strictEqual(withEnv({ seat: '0' }, function () { return talkScore(g, {}, 'devon'); }), 8); // talkflip: =0 exact old
   assert.strictEqual(withEnv({ seat: '1' }, function () { return talkScore(g, {}, 'devon'); }), 43);
   assert.strictEqual(withEnv({ seat: '1' }, function () { return talkScore(g, {}, 'ella'); }), 29);
 });
@@ -115,7 +115,7 @@ ok('talkScore: no pending raise = picker unchanged (flag on scores equal flag of
     comm: { devon: 'full' },
   });
   ['devon', 'ella'].forEach(function (vid) {
-    const off = withEnv({ seat: undefined }, function () { return talkScore(g, {}, vid); });
+    const off = withEnv({ seat: '0' }, function () { return talkScore(g, {}, vid); }); // talkflip: =0 exact old
     const on = withEnv({ seat: '1' }, function () { return talkScore(g, {}, vid); });
     assert.strictEqual(on, off, vid + ' unchanged without a pending raise');
   });
@@ -128,7 +128,7 @@ ok('talkScore: unanswerable raiser (commLevel none) gets no bonus', function () 
     pending: { gen: RAISE },
     comm: { gen: 'none' },
   });
-  const base = withEnv({ seat: undefined }, function () { return talkScore(g, {}, 'gen'); });
+  const base = withEnv({ seat: '0' }, function () { return talkScore(g, {}, 'gen'); }); // talkflip: =0 exact old
   const armed = withEnv({ seat: '1' }, function () { return talkScore(g, {}, 'gen'); });
   assert.strictEqual(armed, base, 'no bonus when the ask cannot appear in the menu');
   assert.strictEqual(base, 25, 'base is stranger 20 + count 5');
@@ -173,7 +173,7 @@ ok('pickTalkTargets: raiser first with the flag on, order unchanged with it off'
     comm: { devon: 'full' },
   });
   const alive = ['devon', 'ella', 'raj'];
-  const off = withEnv({ seat: undefined }, function () { return pickTalkTargets(g, {}, alive); });
+  const off = withEnv({ seat: '0' }, function () { return pickTalkTargets(g, {}, alive); }); // talkflip: =0 exact old
   assert.deepStrictEqual(off, ['ella', 'raj', 'devon'], 'flag off: strangers first, raiser last');
   const on = withEnv({ seat: '1' }, function () { return pickTalkTargets(g, {}, alive); });
   assert.strictEqual(on[0], 'devon', 'flag on: raiser takes the first seat');
@@ -323,8 +323,8 @@ ok('driver2: setLegFlags matrix for comparisons R and S (armed/control x counter
   await aok('live: RAISER_SEAT-off + COMPETENT_TALK-on takes held turns (substrate on); both flags off is byte-identical to plain competent', async function () {
     async function shortRun(flags) {
       // flags: 'seat-off' (substrate on, signal off) or 'both-off' (plain competent).
-      if (flags === 'seat-off') DRV.setRaiserFlags('control');
-      else { delete process.env.COMPETENT_TALK; delete process.env.RAISER_SEAT; }
+      if (flags === 'seat-off') { DRV.setRaiserFlags('control'); process.env.RAISER_SEAT = '0'; } // talkflip: driver deletes env, =0 pins exact old off
+      else { process.env.COMPETENT_TALK = '0'; process.env.RAISER_SEAT = '0'; } // talkflip: =0 exact old both-off
       delete process.env.COUNTER_ANSWER;
       const { Game } = await loadGame({ seed: 150201, mode: 'competent-raiserseat-test', fullTelemetry: false });
       await setupGame(Game);
@@ -360,7 +360,7 @@ ok('driver2: setLegFlags matrix for comparisons R and S (armed/control x counter
     // raise is pending on the seat-on leg.
     async function run150206(seatOn) {
       if (seatOn) DRV2.setLegFlags('R', 'armed');
-      else DRV2.setLegFlags('R', 'control');
+      else { DRV2.setLegFlags('R', 'control'); process.env.RAISER_SEAT = '0'; } // talkflip: driver deletes env, =0 pins exact old off
       const { Game } = await loadGame({ seed: 150206, mode: 'competent-raiserseat-test', fullTelemetry: false });
       await setupGame(Game);
       const rec = TDRV.createTalkRecorder(Game);

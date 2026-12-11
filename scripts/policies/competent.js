@@ -665,7 +665,11 @@ function talkRound(Game, ctx) {
 }
 
 // ---------- HELD CONVERSATIONS (blitz simpolicy 2026-10-13) ----------
-// Env gate COMPETENT_TALK=1 enables; default OFF — baseline byte-identical.
+// Default ON since sim-talkflip-b (2026-12-11): linktalk-b proved
+// held conversations + raiser seating convert raises (second link
+// 16/16, national 15/16 vs flags-off 0/16, 0/16), so the competent
+// scholar sits down by default. COMPETENT_TALK=0 is the explicit
+// opt-out (exact old behavior); =1 also on. Mirror counterAnswerOn.
 //
 // talkRound opens a conversation and walks straight out (endConvo 'left',
 // zero exchanges): the trust stipend without the talk. The driverless
@@ -691,11 +695,12 @@ function talkRound(Game, ctx) {
 // journey-endgame r8 convo-in-daily wedge used a different driver shape
 // (a separate probe driver, endConvo 'done'); the pilot watches run timing
 // for any recurrence.
-function talkOn() { return process.env.COMPETENT_TALK === '1'; }
+function talkOn() { return process.env.COMPETENT_TALK !== '0'; }
 
 // ---------- RAISER SEAT (sim-raiserseat-a 2026-11-10, re-applied 2026-11-28) ----------
-// Env gate RAISER_SEAT=1 enables; default OFF — the control leg is the
-// talkturn-a policy verbatim. A villager with a pending link raise is
+// Default ON since sim-talkflip-b (2026-12-11, with talkOn above;
+// linktalk-b evidence). RAISER_SEAT=0 is the explicit opt-out
+// (exact old behavior); =1 also on. A villager with a pending link raise is
 // carrying an undelivered ask the village knows about (it appears in the
 // talk menu when the scholar sits with them) with a 3-day life; on seed
 // 150206 twenty-eight such asks expired unanswered while the scholar
@@ -717,7 +722,7 @@ function talkOn() { return process.env.COMPETENT_TALK === '1'; }
 // it) and reverted; it is re-applied here for a re-test on current master
 // (comparison R) and with COUNTER_ANSWER on both legs (comparison S),
 // now that counterconfirm-a GO'd. See evidence/2026-11-28/sim-raiserseat-a-prereg.md.
-function raiserSeatOn() { return process.env.RAISER_SEAT === '1'; }
+function raiserSeatOn() { return process.env.RAISER_SEAT !== '0'; }
 const RAISER_SEAT_BONUS = 35;
 
 // ---------- COUNTER ANSWER (sim-counterclose-a 2026-11-10) ----------
@@ -1747,7 +1752,7 @@ function talkScore(Game, ctx, vid) {
   try {
     // Pending-raise signal (sim-raiserseat-a): a raiser with an
     // undelivered, answerable link ask outranks a stranger. Gate is
-    // env-off by default; see raiserSeatOn above.
+    // default ON (RAISER_SEAT=0 opts out); see raiserSeatOn above.
     if (raiserSeatOn() && Game.pendingLinkRaise) {
       const pending = Game.pendingLinkRaise(vid);
       if (pending) {
@@ -4653,7 +4658,7 @@ const competent = {
       if (known < 5) { talkRound(Game, ctx); talkRound(Game, ctx); }
     } catch (e) {}
     talkRound(Game, ctx);
-    deepTalk(Game, ctx); // hold real conversations (blitz simpolicy 2026-10-13, COMPETENT_TALK=1)
+    deepTalk(Game, ctx); // hold real conversations (default ON, COMPETENT_TALK=0 opts out)
     lootCorpses(Game, ctx); // strip the dead after fights
     // the fire network: accept offers, answer begs. COMPETENT_WARM=0: the
     // cold player walks past the fire network — no answering begs.

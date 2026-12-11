@@ -86,14 +86,14 @@ const ok = (c, m) => { assert(c, m); n++; };
   // ---- flag gates read env exactly ----
   const competent = require('./policies/competent');
   delete process.env.COMPETENT_TALK; delete process.env.RAISER_SEAT;
-  eq(competent.talkOn(), false, 'talkOn off when COMPETENT_TALK unset');
-  eq(competent.raiserSeatOn(), false, 'raiserSeatOn off when RAISER_SEAT unset');
+  eq(competent.talkOn(), true, 'talkOn ON when COMPETENT_TALK unset (talkflip default)');
+  eq(competent.raiserSeatOn(), true, 'raiserSeatOn ON when RAISER_SEAT unset (talkflip default)');
   process.env.COMPETENT_TALK = '1'; process.env.RAISER_SEAT = '1';
   eq(competent.talkOn(), true, 'talkOn on at COMPETENT_TALK=1');
   eq(competent.raiserSeatOn(), true, 'raiserSeatOn on at RAISER_SEAT=1');
   process.env.COMPETENT_TALK = '0'; process.env.RAISER_SEAT = 'yes';
   eq(competent.talkOn(), false, 'talkOn off at COMPETENT_TALK=0');
-  eq(competent.raiserSeatOn(), false, 'raiserSeatOn off at RAISER_SEAT=yes');
+  eq(competent.raiserSeatOn(), true, 'raiserSeatOn on at RAISER_SEAT=yes (only =0 opts out)');
   delete process.env.COMPETENT_TALK; delete process.env.RAISER_SEAT;
 
   // ---- staged encounter-gear fixture ----

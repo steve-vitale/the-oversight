@@ -39,11 +39,11 @@ function withTalkEnv(value, fn) {
   }
 }
 
-ok('talkOn: COMPETENT_TALK=1 on, unset/0 off', function () {
+ok('talkOn: COMPETENT_TALK unset/1 on (talkflip default), 0 off', function () {
   assert.strictEqual(withTalkEnv('1', function () { return talkOn(); }), true);
-  assert.strictEqual(withTalkEnv(undefined, function () { return talkOn(); }), false);
+  assert.strictEqual(withTalkEnv(undefined, function () { return talkOn(); }), true);
   assert.strictEqual(withTalkEnv('0', function () { return talkOn(); }), false);
-  assert.strictEqual(withTalkEnv('', function () { return talkOn(); }), false);
+  assert.strictEqual(withTalkEnv('', function () { return talkOn(); }), true);
 });
 
 ok('pickTalkChoice: link:accept is the fallback first live choice', function () {
@@ -203,7 +203,7 @@ ok('driver: setTalkFlag sets/deletes COMPETENT_TALK explicitly', function () {
 
   await aok('live: flag-OFF 12d is byte-identical to plain competent (true control)', async function () {
     async function shortRun(withFlag) {
-      if (withFlag) DRV.setTalkFlag('armed'); else DRV.setTalkFlag('control');
+      if (withFlag) DRV.setTalkFlag('armed'); else { DRV.setTalkFlag('control'); process.env.COMPETENT_TALK = '0'; } // talkflip: control driver deletes env, =0 pins exact old off
       const { Game } = await loadGame({ seed: 150201, mode: 'competent-talkturn-test', fullTelemetry: false });
       await setupGame(Game);
       let lastCtx = null;

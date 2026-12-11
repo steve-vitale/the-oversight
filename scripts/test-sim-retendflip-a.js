@@ -37,7 +37,7 @@ ok('flags before: RETEND2=0 exact, substrate pins + default-ON/OFF sets unset', 
   assert.strictEqual(POL.capFirstOn(), false);
   assert.strictEqual(POL.doorChoiceOn(), false);
   assert.strictEqual(POL.doorTieOn(), false);
-  assert.strictEqual(POL.raiserSeatOn(), false);
+  assert.strictEqual(POL.raiserSeatOn(), true); // talkflip-b: default ON
   assert.strictEqual(POL.retendOn(), false);
 });
 ok('flags after: RETEND2 UNSET (treatment), substrate identical', () => {

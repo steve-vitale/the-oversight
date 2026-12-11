@@ -36,7 +36,7 @@ ok('driver: paired sets TALK=1 COUNTER=1 PARTYSTART=1 TIERSTRIKE=1, RAISER_SEAT 
   assert.strictEqual(process.env.RAISER_SEAT, undefined);
   assert.strictEqual(talkOn(), true);
   assert.strictEqual(counterAnswerOn(), true);
-  assert.strictEqual(raiserSeatOn(), false);
+  assert.strictEqual(raiserSeatOn(), true); // talkflip-b: RAISER_SEAT unset now defaults ON (driver deletes it; not rewritten)
   process.env.RAISER_SEAT = '1';
   DRV.setPairFlags('talkonly');
   assert.strictEqual(process.env.COMPETENT_TALK, '1');
