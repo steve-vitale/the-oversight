@@ -4484,7 +4484,14 @@
       (x.status === 'open' || x.status === 'dormant') && (x.knownToPlayer || x.playerRole !== 'bystander'));
     for (const cs of cases) {
       const tag = cs.id + ':';
-      if (cs.accused.includes(vid) && cs.status === 'open') {
+      // PRESS AFTER FLIP (journey-crisis r339 2026-12-11, seed 14642 d9):
+      // the weakest took leniency and talked — pressing them again served
+      // "their story holds" about a confession already given. Leniency and
+      // interrogation are exclusive stances toward the same person; once
+      // flipped, the press leaves their menu (the other accused keep it,
+      // and a refused approach leaves flipped null, so pressure after
+      // refused leniency stays legal).
+      if (cs.accused.includes(vid) && cs.status === 'open' && cs.flipped !== vid) {
         // PRESSED DRY (journey-succession r9 2026-10-12): a press with no
         // unfound inconsistencies stops being offered after two honest dry
         // presses — no infinite dead choice, no filler loop. Fresh
@@ -4673,6 +4680,12 @@
     }
     if (act === 'decline') { const l = this.declineInvite(vid); return finish(l, '"Not this time."'); }
     if (act === 'press') {
+      // PRESS AFTER FLIP backstop (r339): menu hides it; a stale pick must
+      // not claim the confessed story holds.
+      const pcs = this.getCase(parts[2]);
+      if (pcs && pcs.flipped && pcs.flipped === parts[3]) {
+        return finish('They already talked — leniency bought the whole story. Pressing them now would only teach the village the offer was a lie.', '"Slowly."');
+      }
       const pres = this.pressAccomplice(parts[2], parts[3]);
       // PRESSED DRY (journey-succession r9 2026-10-12): the terminal press.
       // pressAccomplice already stayed silent on 'dry' — one clean line
