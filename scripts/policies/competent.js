@@ -1704,6 +1704,43 @@ function takeSeatVerb(Game, ctx) {
 // structural here too — the 5-turn cap owns continuation, not the menu.
 const TALK_STRUCTURAL = { leave: 1, goon: 1, subject: 1, 'dlg:subject': 1, 'menu:more':1, deflect_q: 1, honest_pass: 1 };
 
+// ---------- TURNPICK (sim-turnpick-b 2026-12-11) ----------
+// Default ON (TURNPICK=0 = exact old picker + exact old paging).
+// talkflip-b residual: recap+silence+menu:more = 41.1% of convoTurns —
+// the old picker fell through to live[0] (whatever the menu listed
+// first) and conversation-pages paged every menu before choosing. A
+// person answers the question in front of them, engages the thread,
+// and only recaps or sits silent when nothing substantive is offered.
+// Ranking below; deterministic hash rotation among near-top substantive
+// candidates (salt in seen.__salt) so the same menu on different days
+// doesn't produce the same scholar. NO RNG draws. link:accept and
+// ans:* are never rotated away — raise answering is the conversion
+// channel talkflip proved, variety must not starve it.
+function turnpickOn() { return process.env.TURNPICK !== '0'; }
+function talkChoiceScore(id) {
+  const s = String(id || '');
+  if (s === 'link:accept') return 100; // answer the raise — conversion
+  if (s.indexOf('ans:') === 0) return 90; // answer their question
+  if (s === 'dlg:comfort' || s === 'dlg:help' || s === 'dlg:heed' || s === 'dlg:stay') return 82;
+  if (s === 'teach') return 78; // knowledge is the food economy
+  if (s.indexOf('gq') === 0) return 72; // the canon questions
+  if (s === 'ask' || s.indexOf('ask:') === 0) return 68;
+  if (s.indexOf('agency:ask') === 0) return 64;
+  if (s === 'dlg:more' || s === 'dlg:react' || s === 'dlg:theorize' ||
+      s === 'dlg:doubt' || s === 'dlg:invite') return 60; // engage the thread
+  if (s === 'recap') return 6; // "what were we talking about?" — last resort
+  if (s === 'silence' || s.indexOf('nv:') === 0) return 4; // sit silent — last resort
+  if (s === 'betrayal:accept' || s === 'dlg:commit' || s === 'secret:promise' ||
+      s === 'trade_yes' || s === 'hawker_yes') return 34; // consequential accepts: deliberate, not fallthrough
+  if (s.indexOf('party_role') === 0 || s === 'party_name') return 30; // role talk is real, not every sitting
+  if (s.indexOf('dlg:') === 0) return 52;
+  return 50; // unknown substantive id — the engine offered it for a reason
+}
+function talkHash(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
 function pickTalkChoice(choices, seen) {
   try {
     // NO REPEATS (blitz simpolicy 2026-10-13): teaching three plants in a
@@ -1713,15 +1750,31 @@ function pickTalkChoice(choices, seen) {
     const live = (choices || []).filter(c =>
       c && c.id && !TALK_STRUCTURAL[String(c.id)] && !(seen && seen[String(c.id)]));
     if (!live.length) return null;
-    const ans = live.find(c => String(c.id).indexOf('ans:') === 0);
-    if (ans) return ans; // answer their question first — it's rude to ignore it
-    const teach = live.find(c => String(c.id) === 'teach');
-    if (teach) return teach; // knowledge is the food economy
-    const gq = live.find(c => String(c.id).indexOf('gq') === 0);
-    if (gq) return gq; // the canon questions
-    const ask = live.find(c => String(c.id) === 'ask');
-    if (ask) return ask;
-    return live[0];
+    if (!turnpickOn()) {
+      // TURNPICK=0: exact old picker.
+      const ans = live.find(c => String(c.id).indexOf('ans:') === 0);
+      if (ans) return ans;
+      const teach = live.find(c => String(c.id) === 'teach');
+      if (teach) return teach;
+      const gq = live.find(c => String(c.id).indexOf('gq') === 0);
+      if (gq) return gq;
+      const ask = live.find(c => String(c.id) === 'ask');
+      if (ask) return ask;
+      return live[0];
+    }
+    let best = -1;
+    for (const c of live) best = Math.max(best, talkChoiceScore(c.id));
+    // Never rotate away a raise answer or a question answer.
+    if (best >= 90) return live.find(c => talkChoiceScore(c.id) === best);
+    // Rotate among near-top substantive candidates (within 12 of best,
+    // floor 40 so filler/consequential never rotates in over substance).
+    const band = live.filter(c => {
+      const sc = talkChoiceScore(c.id);
+      return sc >= best - 12 && sc >= 40;
+    });
+    if (band.length <= 1) return live.find(c => talkChoiceScore(c.id) === best);
+    const salt = (seen && seen.__salt) || '';
+    return band[talkHash(salt + '|' + band.map(c => c.id).join(',')) % band.length];
   } catch (e) { return null; }
 }
 
@@ -1783,12 +1836,38 @@ function holdConversation(Game, ctx, vid) {
     Game.talkTo(vid);
     ctx.deepConvos = (ctx.deepConvos || 0) + 1;
     const seen = {}; // choice ids already taken this sitting — no repeats
+    // TURNPICK rotation salt: who + which day + which sitting. Pure
+    // reads, no RNG; TURNPICK=0 ignores it (exact old picker).
+    try {
+      const day = ((Game.state || {}).scholar || {}).day || 0;
+      seen.__salt = String(vid) + '@' + day + '#' + ctx.deepConvos;
+    } catch (e) { seen.__salt = String(vid); }
     try {
       for (let turn = 0; turn < 5; turn++) {
         let c = null;
         try { c = Game.convoGet ? Game.convoGet(vid) : null; } catch (e) {}
         if (!c || !c.active) break;
-        const pick = chooseConversationChoice(Game,vid,choices=>pickTalkChoice(choices,seen),ctx);
+        // TURNPICK paging shortcut: a person doesn't flip through the
+        // whole menu when a strong choice is already in front of them.
+        // Page one strong pick (score >= ask tier) is taken directly —
+        // UNLESS a link raise is pending for this villager, when the
+        // exact old full paging runs so link:accept is never hidden
+        // behind a page. Any doubt/error fails open to full paging.
+        let pick = null;
+        if (turnpickOn()) {
+          try {
+            const pending = Game.pendingLinkRaise ? Game.pendingLinkRaise(vid) : null;
+            if (!pending && Game.convoChoices) {
+              const page1 = Game.convoChoices(vid) || [];
+              const p1 = pickTalkChoice(page1, seen);
+              if (p1 && talkChoiceScore(p1.id) >= 68) {
+                pick = p1;
+                ctx.turnpickShortcut = (ctx.turnpickShortcut || 0) + 1;
+              }
+            }
+          } catch (e) { pick = null; }
+        }
+        if (!pick) pick = chooseConversationChoice(Game,vid,choices=>pickTalkChoice(choices,seen),ctx);
         if (!pick) break;
         seen[String(pick.id)] = 1;
         let result;
@@ -5330,7 +5409,7 @@ const competent = {
   },
 };
 
-module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX };
+module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX };
 
 
 // The public shared gearing routine, also used by prepared policy proofs.
