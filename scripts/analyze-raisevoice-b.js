@@ -28,7 +28,7 @@ function median(a) {
 function maxLinksOf(r) {
   let m = 0;
   (r.secondlinkDaily || []).forEach(d => {
-    const n = (d.activeLinks || []).length;
+    const n = typeof d.activeLinks === 'number' ? d.activeLinks : (d.activeLinks || []).length;
     if (n > m) m = n;
   });
   return m;
@@ -50,7 +50,23 @@ function wall(rows) {
   };
 }
 function stagingsOf(r) {
-  return (r.secondlinkEvents || []).filter(e => e.channel === 'stageLinkRaise' && e.staged && e.line);
+  // Stagings derive from npcLinkRaiseTick pre/post pending sets:
+  // the tick stages internally, bypassing Game.stageLinkRaise.
+  // A pending in postRaises whose (vid,villageId,day) was not in
+  // preRaises was staged by this tick; its line/prior/how were
+  // captured in the tick snapshot.
+  const out = [];
+  (r.secondlinkEvents || []).forEach(e => {
+    if (e.channel !== 'npcLinkRaiseTick') return;
+    const pre = new Set((e.preRaises || []).map(x => x.vid + '|' + x.villageId + '|' + x.day));
+    (e.postRaises || []).forEach(x => {
+      if (!pre.has(x.vid + '|' + x.villageId + '|' + x.day) && x.line) {
+        out.push({ day: x.day, vid: x.vid, targetId: x.villageId,
+          prior: x.prior || null, how: x.how || null, line: x.line });
+      }
+    });
+  });
+  return out;
 }
 const TIER2 = [/times now and heard nothing back/, /keep asking about .* keeps going quiet/,
   /isn't the first time I've said/, /times I've brought up/,
@@ -111,6 +127,9 @@ function stripForIdentity(r) {
     ['preRaises', 'postRaises'].forEach(k => {
       (e[k] || []).forEach(x => { if (x.line) { voiceLines.push(x.line); x.line = '<RAISEVOICE>'; } });
     });
+  });
+  (c.secondlinkDaily || []).forEach(d => {
+    (d.pendingRaises || []).forEach(x => { if (x.line) { voiceLines.push(x.line); x.line = '<RAISEVOICE>'; } });
   });
   (c.sysSays || []).forEach(x => {
     if (typeof x.line === 'string') {
@@ -235,11 +254,12 @@ function selftest() {
     deaths: [], instrumentErrors: [], allFights: [],
     sysSays: stagings.map((e, i) => ({ day: e.day, seq: i + 1, line: e.line })),
     sysSayCalls: stagings.length,
-    secondlinkDaily: [{ day: 90, activeLinks: [{ kind: 'primary' }] }],
+    secondlinkDaily: [{ day: 90, activeLinks: 1, pendingRaises: [] }],
     secondlinkEvents: stagings,
   });
-  const mkSt = (i, line, prior) => ({ day: 30 + i, channel: 'stageLinkRaise', staged: true,
-    vid: 'v' + (i % 4), targetId: 'stonebridge', prior: prior || null, how: 'rumor', line });
+  const mkSt = (i, line, prior) => ({ day: 30 + i, channel: 'npcLinkRaiseTick',
+    preRaises: [], postRaises: [{ vid: 'v' + (i % 4), villageId: 'stonebridge',
+      day: 30 + i, prior: prior || null, how: 'rumor', line }] });
   const seeds = Array.from({ length: 16 }, (_, i) => 184101 + i);
   // GO-shaped: before verbatim fresh; after varied fresh + truthful memory.
   const beforeSt = () => Array.from({ length: 6 }, (_, i) =>
@@ -257,14 +277,14 @@ function selftest() {
   // identity: stagings differ only in line/prior.expiredCount — prior
   // outcome/day must match; align before priors to after shape.
   before.forEach((r, ri) => r.secondlinkEvents.forEach((e, i) => {
-    e.prior = after[ri].secondlinkEvents[i].prior
+    e.postRaises[0].prior = after[ri].secondlinkEvents[i].postRaises[0].prior
       ? { outcome: 'expired', expiredCount: null, day: 10 } : null;
   }));
   let r = analyze(before, after, seeds);
   ok(r.verdict === 'GO', 'varied+memory after => GO, got ' + r.verdict + ' ' + JSON.stringify(r.bars) + ' ' + JSON.stringify(r.truthBad));
   // Verbatim after => NO-GO.
   const verbA = seeds.map(s => mkRow(s, null, beforeSt().map(e =>
-    Object.assign({}, e, { prior: e.prior ? { outcome: 'expired', expiredCount: 1, day: 10 } : null }))));
+    Object.assign({}, e, { postRaises: e.postRaises.map(x => Object.assign({}, x, { prior: x.prior ? { outcome: 'expired', expiredCount: 1, day: 10 } : null })) }))));
   r = analyze(before, verbA, seeds);
   ok(r.verdict === 'NO-GO', 'verbatim after => NO-GO, got ' + r.verdict);
   // Thin exposure => INSUFFICIENT.
@@ -279,13 +299,13 @@ function selftest() {
   ok(r.verdict === 'NO-GO' && !r.bars.identity, 'identity breach caught');
   // Untruthful memory (tier2 numeral != counter; memory without prior).
   after = seeds.map(s => mkRow(s, null, afterSt(s)));
-  after[0].secondlinkEvents[5].line = '"I\'ve raised Stonebridge 7 times now and heard nothing back. ' + tail;
-  after[0].sysSays[5].line = after[0].secondlinkEvents[5].line;
+  after[0].secondlinkEvents[5].postRaises[0].line = '"I\'ve raised Stonebridge 7 times now and heard nothing back. ' + tail;
+  after[0].sysSays[5].line = after[0].secondlinkEvents[5].postRaises[0].line;
   r = analyze(before, after, seeds);
   ok(r.verdict === 'NO-GO' && !r.bars.memoryTruth && r.truthBad.length > 0, 'untruthful numeral caught');
   after = seeds.map(s => mkRow(s, null, afterSt(s)));
-  after[1].secondlinkEvents[0].line = '"I raised Stonebridge a while back and never heard back. ' + tail;
-  after[1].sysSays[0].line = after[1].secondlinkEvents[0].line;
+  after[1].secondlinkEvents[0].postRaises[0].line = '"I raised Stonebridge a while back and never heard back. ' + tail;
+  after[1].sysSays[0].line = after[1].secondlinkEvents[0].postRaises[0].line;
   r = analyze(before, after, seeds);
   ok(r.verdict === 'NO-GO' && r.truthBad.length > 0, 'memory without prior caught');
   console.log('analyze-raisevoice-b selftest: ' + n + '/' + n + ' passed');

@@ -1927,7 +1927,22 @@ function installSecondlinkWrappers(Game, events, errors, censusRows, censusOn) {
         const vil = (Game.state || {}).village || {};
         return Object.keys(vil.linkRaises || {}).map(vid => {
           const r = (vil.linkRaises || {})[vid] || {};
-          return { vid: vid, villageId: r.villageId || null, day: r.day != null ? r.day : null, line: r.line || null };
+          // RAISEVOICE: prior record + how per pending raise (pure
+          // reads). Staging does not write linkRaiseState, so the
+          // record read here is the pair's prior at staging — the
+          // truth-audit anchor (npcLinkRaiseTick stages internally,
+          // bypassing the Game.stageLinkRaise wrapper).
+          let prior = null, how = null;
+          try {
+            const key = vid < r.villageId ? vid + '|' + r.villageId : r.villageId + '|' + vid;
+            const rec = (vil.linkRaiseState || {})[key] || null;
+            if (rec) prior = { outcome: rec.outcome || null,
+              expiredCount: typeof rec.expiredCount === 'number' ? rec.expiredCount : null,
+              day: rec.day != null ? rec.day : null };
+            const lore = (Game.villageLoreOf ? Game.villageLoreOf(vid) : {}) || {};
+            how = ((lore[r.villageId] || {}).how) || null;
+          } catch (e) {}
+          return { vid: vid, villageId: r.villageId || null, day: r.day != null ? r.day : null, line: r.line || null, prior: prior, how: how };
         });
       };
       let pre = [];

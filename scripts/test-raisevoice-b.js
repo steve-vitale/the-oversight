@@ -193,11 +193,13 @@ const ok = (c, m) => { assert(c, m); n++; };
 
   // ---- broken controls ----
   const badRow = { seed: 1, secondlinkEvents: [
-    { channel: 'stageLinkRaise', staged: true, vid: 'a', targetId: 'x', prior: null,
-      line: '"I raised Stonebridge a while back and never heard back. ' + tail },
-    { channel: 'stageLinkRaise', staged: true, vid: 'a', targetId: 'x',
-      prior: { outcome: 'expired', expiredCount: 2 },
-      line: '"I\'ve raised Stonebridge 9 times now and heard nothing back. ' + tail },
+    { channel: 'npcLinkRaiseTick', preRaises: [], postRaises: [
+      { vid: 'a', villageId: 'x', day: 40, prior: null,
+        line: '"I raised Stonebridge a while back and never heard back. ' + tail } ] },
+    { channel: 'npcLinkRaiseTick', preRaises: [], postRaises: [
+      { vid: 'a', villageId: 'x', day: 60,
+        prior: { outcome: 'expired', expiredCount: 2 },
+        line: '"I\'ve raised Stonebridge 9 times now and heard nothing back. ' + tail } ] },
   ] };
   eq(truthAudit([badRow]).length, 2, 'broken control: audit catches memory-without-prior + wrong numeral');
   // Counter read by nothing but voice: expiredCount appears only in
