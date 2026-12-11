@@ -126,7 +126,12 @@ function legSummary(rows) {
     return Object.assign({}, sum, funnel, {
       talkSummary: r.talkSummary || null,
       refusalMax: refusalMaxPerDay(r),
-      coverageOk: sum.censusRows >= Math.max(1, (r.days || 0) - 2),
+      // Coverage denominator is gameDays, not harness days
+      // (prereg S8 amendment): census fires per game day;
+      // contest/epilogue tail inflates harness days.
+      coverageOk: sum.censusRows >= Math.max(1, (r.gameDays || r.days || 0) - 2) &&
+        (() => { const ds = (r.secondlinkDaily || []).map(x => x.day);
+          return ds.every((d, i) => i === 0 || d === ds[i - 1] + 1); })(),
     });
   });
 }

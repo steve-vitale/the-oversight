@@ -249,3 +249,24 @@ Steve cares about (villages reaching a polity), or only the
 talk surface? Which funnel stage carried the information?
 Convergence: converging | converged | parked | killed-at-pilot,
 reported in evidence.
+
+## 8. Amendment — pilot coverage denominator (2026-12-11, before confirm)
+
+Pilot 183101–183108 ran paired: treatment second-link 8/8,
+control 0/8, residual 0, validity clean, guardrails hold —
+pilot extension rule met. One bar failed as written: COVERAGE
+on control 183102 (census rows 95 vs harness `days` 98, bar
+rows ≥ days−2). Diagnosis: census rows are contiguous game
+days 1–95 with no dupes/gaps on **every** pilot seed both legs
+(verified per file); harness `days` exceeds `gameDays` (95) by
+contest/epilogue tail days on which no game day ticks and the
+daily census correctly does not fire. The denominator was
+mis-scoped (§14 metric review), the census is complete.
+Amendment (primary metric, GO bar, seeds, taxonomy unchanged;
+made before confirm spend, pilot numbers already seen and
+disclosed here): coverage = census rows ≥ `gameDays`−2 AND row
+days contiguous. Pilot corpora retained — re-running the same
+seeds deterministically would reproduce the identical corpora
+and the identical denominator mismatch. Analyzer updated
+accordingly; confirm judged pooled under the amended coverage
+definition, original failure reported in evidence.
