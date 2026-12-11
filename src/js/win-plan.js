@@ -1573,6 +1573,12 @@
         if (!meetsupplyOn() || !ex || !ex.meetSign) return false;
         if (ex.meetSign.holder !== vid || ex.meetSign.metW5) return false;
         if (typeof this.say !== 'function') return false;
+        // Shared <=1/day voice stamp with directed/stale lines
+        // (pilot v2: empty return + directed launch spoke the
+        // same day, breaking the frozen voice construction).
+        var v = this.state && this.state.village;
+        if (v && v.meetVoiceDay === meetDay(this)) return false;
+        if (v) v.meetVoiceDay = meetDay(this);
         var holder = beatName(this, vid);
         var lines = [
           holder + ' comes home empty-handed from the sign ground. "No Producer showed. The sign lied, or it moved on."',
