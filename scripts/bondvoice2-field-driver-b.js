@@ -746,7 +746,10 @@ function parseLaunchLine(line) {
   }
   return null;
 }
-const CAPTURE_CAP = 10000;
+const CAPTURE_CAP = 60000; // bondvoice2 instrument repair: pilot seed
+// 188102 overflowed the inherited 10000 cap (20495 sysSay calls),
+// breaking capture-completeness validity; bars unchanged, pilot
+// corpora discarded and re-run.
 // sysSay capture array: harness pushes joined strings; stamp day
 // from live scholar state at call time (init beats stamp 0).
 function makeSysCap(getGame) {
