@@ -1542,6 +1542,54 @@ function capFirstDeliver(Game, ctx) {
   return null;
 }
 
+// ---------- CAPSTONE DELIVERY ACTOR (sim-capdeliver-a 2026-12-11) ----------
+// CAPDELIVER=1 armed, default OFF (off = env check only, zero Game
+// reads, zero ctx writes, exact old sit-first behavior). Census
+// (sim-capstone-a): 7/15 lesser sitters held a deliverable capstone
+// 4-41 days in the offer->sit window with zero delivery attempts,
+// because sitVerbDeliverFirst delivers only on a deed-ok dawn and
+// deed-ok never occurred in a lesser window; CAPVOICE voices the
+// deed in-world but delivery stayed human-button-only. Armed, on
+// any dawn of the lesser-offer floor-wait (tableSeat lesser, the
+// CAPVOICE window) holding a deliverable capstone, deliver it then
+// — not gated on deed-ok. ladderDeliverCapstone voices truthfully
+// itself (who leaves / what road / honest seat clause + mercy
+// line), records permanently, opens the mercy window. The open
+// question is the drain: tribute pays 2 living wave-4 veterans
+// away early. Price/who-pays untouched (scholar-split steve-call).
+// Prereg: evidence/2026-12-11/sim-capdeliver-a-prereg.md.
+function capDeliverOn() { return process.env.CAPDELIVER === '1'; }
+
+function capDeliverVerb(Game, ctx) {
+  if (!capDeliverOn()) return null; // zero reads when off
+  ctx = ctx || {};
+  try {
+    if (Game.over) return null;
+    if (typeof Game.tableSeat !== 'function' || typeof Game.ladderDeliverCapstone !== 'function') return null;
+    const pg = Game.progState ? Game.progState() : null;
+    if (pg && pg.tableDone) return null;
+    const seat = Game.tableSeat();
+    if (!seat || seat.seat !== 'lesser') return null;
+    if (typeof Game.ladderCapstoneDelivered === 'function' && Game.ladderCapstoneDelivered()) return null;
+    for (const kind of SITVERB_CAPSTONES) {
+      let read = null;
+      try { read = Game.ladderCapstoneReady ? Game.ladderCapstoneReady(kind) : null; } catch (e) { read = null; }
+      if (!read || !read.ready) continue;
+      if (kind === 'military_tribute' && (read.payable | 0) < 2) continue;
+      const r = Game.ladderDeliverCapstone(kind);
+      ctx.capdeliverAttempts = (ctx.capdeliverAttempts || 0) + 1;
+      if (r && r.ok) {
+        ctx.capdeliverDelivered = kind;
+        try { ctx.capdeliverDay = ((Game.state || {}).scholar || {}).day || null; } catch (e) {}
+        return kind;
+      }
+      ctx.capdeliverFailed = (ctx.capdeliverFailed || 0) + 1;
+      return null; // one attempt per dawn, honest refusal stands
+    }
+  } catch (e) { ctx.capdeliverErr = String(e && e.message).slice(0, 80); }
+  return null;
+}
+
 function takeSeatVerb(Game, ctx) {
   if (!sitVerbOn()) return null;
   ctx = ctx || {};
@@ -4444,6 +4492,7 @@ const competent = {
     answerPendingCourt(Game, ctx); // COURT_ANSWER=1 only (sim-courtmail-a)
     retendLinks(Game, ctx); // RETEND/RETEND2=1 only (sim-retend-a/-retend2-a; flip NO-GO sim-retendflip-a); off = zero reads
     tradePeerVerb(Game, ctx); // TRADEPEER=1 only (journey-scale r337); off = zero reads
+    capDeliverVerb(Game, ctx); // CAPDELIVER=1 only (sim-capdeliver-a); off = zero reads
     takeSeatVerb(Game, ctx); // default ON (sim-sitflip-a); SITVERB=0 = no reads
     // steady yourself at dawn: channel a keepsake when the trauma is up
     // (longsim combat r7 2026-10-12)
@@ -5205,7 +5254,7 @@ const competent = {
   },
 };
 
-module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX };
+module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX };
 
 
 // The public shared gearing routine, also used by prepared policy proofs.
