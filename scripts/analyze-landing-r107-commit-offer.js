@@ -43,6 +43,7 @@ for (const f of files) {
     "No, really, it's fine. Forget I even asked.", // handled pool (convo-wants.js:748)
     'All sorted. Some things just work out.',      // handled pool (convo-wants.js:749)
     "It's already handled. Thank you for asking.", // settled favor (convo-dialogue.js:450)
+    "It's already handled — ",                     // named settled favor (r247, convo-dialogue.js:660; r344: Xavier 189103 d11 counted never-offered)
   ];
   const settledFavor = lines.some(l => l.startsWith('THEM: ') && SETTLED_LINES.some(s => l.includes(s)));
   // Refusal line (only meaningful when the pick did NOT promise): the first
