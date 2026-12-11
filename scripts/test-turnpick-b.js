@@ -22,9 +22,9 @@ const pick = (ids, seen) => {
 (async function () {
   // ---- gate semantics ----
   delete process.env.TURNPICK;
-  eq(competent.turnpickOn(), true, 'turnpickOn ON unset (new default)');
-  process.env.TURNPICK = '1'; eq(competent.turnpickOn(), true, 'on at =1');
-  process.env.TURNPICK = 'yes'; eq(competent.turnpickOn(), true, 'on at =yes (only =0 opts out)');
+  eq(competent.turnpickOn(), false, 'turnpickOn OFF unset (opt-in after pilot NO-GO)');
+  process.env.TURNPICK = '1'; eq(competent.turnpickOn(), true, 'on at =1 (opt-in)');
+  process.env.TURNPICK = 'yes'; eq(competent.turnpickOn(), false, 'off at =yes (only =1 opts in)');
   process.env.TURNPICK = '0'; eq(competent.turnpickOn(), false, 'off at =0 (exact old)');
 
   // ---- control identity: =0 exact old ans>teach>gq>ask>live[0] ----
@@ -37,7 +37,7 @@ const pick = (ids, seen) => {
   eq(pick(['recap'], { recap: 1 }), null, 'old: seen excluded, empty -> null');
 
   // ---- treatment ranking ----
-  delete process.env.TURNPICK;
+  process.env.TURNPICK = '1';
   eq(pick(['ans:q:a', 'link:accept']), 'link:accept', 'raise answer top, never rotated away');
   eq(pick(['teach', 'ans:q:a']), 'ans:q:a', 'answer their question');
   ok(pick(['recap', 'silence', 'dlg:more', 'party_role']) === 'dlg:more',
@@ -101,7 +101,7 @@ const pick = (ids, seen) => {
   competent.holdConversation(g, ctx3, 'v1');
   ok(g.turns.includes('menu:more'), 'TURNPICK=0: exact old paging');
   eq(ctx3.turnpickShortcut || 0, 0, 'TURNPICK=0: no shortcut');
-  delete process.env.TURNPICK;
+  process.env.TURNPICK = '1'; // staged fixture runs treatment opt-in
 
   // ---- analyzer turn census ----
   const { turnCensus } = require('./analyze-turnpick-b');

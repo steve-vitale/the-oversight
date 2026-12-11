@@ -1705,7 +1705,11 @@ function takeSeatVerb(Game, ctx) {
 const TALK_STRUCTURAL = { leave: 1, goon: 1, subject: 1, 'dlg:subject': 1, 'menu:more':1, deflect_q: 1, honest_pass: 1 };
 
 // ---------- TURNPICK (sim-turnpick-b 2026-12-11) ----------
-// Default ON (TURNPICK=0 = exact old picker + exact old paging).
+// OPT-IN (TURNPICK=1): pilot NO-GO killed-at-pilot — filler share
+// 35.3% vs 39.9% control, extension bar (<=30% and -8pp) missed;
+// recap/silence are mostly the only unseen choices left late in a
+// 5-turn sitting, so ranking alone can't fix share (evidence
+// sim-turnpick-b.md). Default = exact old picker + exact old paging.
 // talkflip-b residual: recap+silence+menu:more = 41.1% of convoTurns —
 // the old picker fell through to live[0] (whatever the menu listed
 // first) and conversation-pages paged every menu before choosing. A
@@ -1716,7 +1720,7 @@ const TALK_STRUCTURAL = { leave: 1, goon: 1, subject: 1, 'dlg:subject': 1, 'menu
 // doesn't produce the same scholar. NO RNG draws. link:accept and
 // ans:* are never rotated away — raise answering is the conversion
 // channel talkflip proved, variety must not starve it.
-function turnpickOn() { return process.env.TURNPICK !== '0'; }
+function turnpickOn() { return process.env.TURNPICK === '1'; }
 function talkChoiceScore(id) {
   const s = String(id || '');
   if (s === 'link:accept') return 100; // answer the raise — conversion
