@@ -92,6 +92,20 @@
   function raiseVoiceOn() {
     try { return !(typeof process !== 'undefined' && process.env && process.env.RAISEVOICE === '0'); } catch (e) { return true; }
   }
+  // BONDVOICE2 (sim-bondvoice2-b): bond-proposal opener pool widens
+  // 3 -> 6 with a refused-memory pool keyed on the pair's real
+  // bondState record, and the link-decline reply widens 1 -> 6
+  // (variant 0 = old verbatim in each pool). Hash pick, no RNG
+  // draws; global + per-speaker/per-pair last-line guards (module
+  // vars, run-scoped, written only gate-on). No new persisted
+  // state. BONDVOICE2=0 = exact old pools, pick, and verbatim.
+  var BOND_LAST_LINE = null;
+  var BOND_LAST_BY_SPEAKER = {};
+  var DECLINE_LAST_LINE = null;
+  var DECLINE_LAST_BY_PAIR = {};
+  function bondVoice2On() {
+    try { return !(typeof process !== 'undefined' && process.env && process.env.BONDVOICE2 === '0'); } catch (e) { return true; }
+  }
   // INDEX served per `how` (see linkRaiseLine). Same ledger-window problem
   // as the accept line: first-unledgered alone always returns pool[0]
   // once the ledger ages out, so rotation breaks ties among unledgered
@@ -645,13 +659,53 @@
   }
 
   // ---------- NPC -> SCHOLAR PROPOSALS (pending beats) ----------
+  // sim-bondvoice2-b pick: bondHash on (surface|speaker|key|day),
+  // no RNG draws; advance one index if the pick would repeat the
+  // global last line or this speaker/pair's last line verbatim.
+  function bondVoice2Pick(pool, surface, vid, key, lastGlobal, lastByKey) {
+    var idx = Math.floor(bondRoll('bondvoice2', surface, vid, key, dayOf()) * pool.length);
+    if (idx < 0) idx = 0;
+    if (idx >= pool.length) idx = pool.length - 1;
+    var keyLast = lastByKey[key] || null;
+    var guard = 0;
+    while (pool.length > 1 && guard < pool.length
+        && (pool[idx] === lastGlobal || pool[idx] === keyLast)) {
+      idx = (idx + 1) % pool.length; guard++;
+    }
+    lastByKey[key] = pool[idx];
+    return pool[idx];
+  }
   function bondProposalLine(vid) {
-    var n = nameOf(vid);
-    return bondPick([
+    var fresh = [
       '"Can I ask you something? ... I want us to stick together. Properly. Watch each other\'s backs."',
       '"I\'ve been thinking. You and me — we should be bonded. Not just neighbors. Will you stick with me?"',
       '"Hey. I want to ask it plain: will you be my bonded friend? I\'ll watch your back if you watch mine."',
-    ], 'bondline:' + vid);
+      '"I keep thinking we look out for each other anyway. Make it real? Stick with me."',
+      '"No speeches. You\'re who I want at my back. Will you be bonded with me?"',
+      '"When it goes bad out there, I want us answering for each other. Bond with me?"'
+    ];
+    if (!bondVoice2On()) return bondPick(fresh.slice(0, 3), 'bondline:' + vid);
+    // Refused-memory: only when the pair's real record says the
+    // bearer <redacted> no before (staging enforces the 14d cooldown, so
+    // this is a weeks-old answer being revisited, truthfully).
+    var prior = null;
+    try { prior = bondState()[pairKey(vid, scholarId())] || null; } catch (e) { prior = null; }
+    if (prior && prior.outcome === 'refused') {
+      var mem = [
+        '"I asked once and you said no. I\'m asking again — stick with me?"',
+        '"You turned me down before. I still think we\'d watch each other\'s backs well."',
+        '"Last time was a no. Hear me out anyway: be bonded with me?"',
+        '"I haven\'t forgotten your answer. Things change. Will you stick with me now?"',
+        '"Maybe I asked too soon before. I\'m asking plain now: watch my back, I\'ll watch yours."',
+        '"You said not then. Is it still no? I want us bonded, properly."'
+      ];
+      var mline = bondVoice2Pick(mem, 'bondmem', vid, vid, BOND_LAST_LINE, BOND_LAST_BY_SPEAKER);
+      BOND_LAST_LINE = mline;
+      return mline;
+    }
+    var line = bondVoice2Pick(fresh, 'bondfresh', vid, vid, BOND_LAST_LINE, BOND_LAST_BY_SPEAKER);
+    BOND_LAST_LINE = line;
+    return line;
   }
   function stageBondProposal(vid) {
     var day = dayOf();
@@ -1121,10 +1175,32 @@
   function declineLinkRaise(vid) {
     var pending = pendingLinkRaise(vid);
     if (!pending) return { ok: false, reason: 'no-pending' };
+    // sim-bondvoice2-b: the raiser answers the bearer's no in varied
+    // words (variant 0 = old verbatim); variants naming the village
+    // read its name from the pending record's village, as accept does.
+    var vname = 'them';
+    try {
+      var ovs = ((G.state || {}).otherVillages || []);
+      for (var i = 0; i < ovs.length; i++) if (ovs[i] && ovs[i].id === pending.villageId) { vname = ovs[i].name || ovs[i].id; break; }
+    } catch (e) {}
     consumeLinkRaise(vid);
     recordLinkRaiseOutcome(vid, pending.villageId, 'refused');
     tele({ initiator: vid, target: pending.villageId, kind: 'link', outcome: 'refused', chance: null });
-    return { ok: true, line: '"Not them. Not now." The idea is set aside, not forgotten.' };
+    if (!bondVoice2On()) {
+      return { ok: true, line: '"Not them. Not now." The idea is set aside, not forgotten.' };
+    }
+    var pool = [
+      '"Not them. Not now." The idea is set aside, not forgotten.',
+      '"Not ' + vname + ', then. Not now." The idea is set aside, not forgotten.',
+      '"All right. ' + vname + ' can wait." They let it go for now.',
+      '"Your call. Not ' + vname + '." The idea is set aside, not forgotten.',
+      '"Not now, then." They nod and let it rest.',
+      '"Fine. We leave ' + vname + ' be — for now." The idea is set aside, not forgotten.'
+    ];
+    var line = bondVoice2Pick(pool, 'linkdecline', vid, vid + '|' + pending.villageId,
+      DECLINE_LAST_LINE, DECLINE_LAST_BY_PAIR);
+    DECLINE_LAST_LINE = line;
+    return { ok: true, line: line };
   }
   // Daily tick beside npcBondTick: at most one staging a day; stale
   // pendings (> 2 days) expire.
