@@ -229,6 +229,7 @@ function plantSign(Game, v, source, ageDays, hx, hy) {
     Game.winPlanDepart(holder, hx, hy, false);
     const ex = expedOf(Game, holder);
     assert.ok(ex.meetSign);
+    Game.state.scholar.day += 3; // return days later; shared voice stamp is per-day
     Game.expeditionReturn(holder, false);
     const lines = says.filter(s => /empty-handed|walked the sign/.test(s));
     assert.strictEqual(lines.length, 1, JSON.stringify(says));
