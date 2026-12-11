@@ -76,6 +76,15 @@
 //     sign is voiced as gone cold, empty return voiced empty.
 //     Env-gated MEETSUPPLY, inert unless W5SEEK (see
 //     meetsupplyOn). (sim-meetsupply-a)
+//   - winplan_signscholar: the scholar's own perceived
+//     Producer contact also leaves sign — pending at
+//     startCombat (place = the scholar's map node), noted at
+//     tbEnd only if that same scholar survived to tell it;
+//     a dead scholar tells nobody. Directed/stale voice is
+//     first person when source == speaker, and Haven-tile
+//     signs (no direction in them) never voice as gone cold.
+//     Env-gated SIGNSCHOLAR, layered on MEETSUPPLY+W5SEEK
+//     (see signscholarOn). (sim-signscholar-a)
 //   - winplan_bonds: tending and muster stand-down follow Arm 4's (code: winPlanBondsTick, winPlanMusterTick)
 //     natwindow policy bars (tend weekly at trust<50 when
 //     pantry-days>=3; stand down a >=3-day-old hungry muster when the
@@ -771,39 +780,63 @@
   function meetsupplyOn() {
     try { return w5seekOn() && typeof process !== 'undefined' && process.env && process.env.MEETSUPPLY === '1'; } catch (e) { return false; }
   }
+  // SIGNSCHOLAR (sim-signscholar-a): scholar-perceived sign
+  // + first-person voice, layered on MEETSUPPLY+W5SEEK.
+  // Opt-in =1 only; unset/=0 exact old meetsupply behavior.
+  function signscholarOn() {
+    try { return meetsupplyOn() && process.env.SIGNSCHOLAR === '1'; } catch (e) { return false; }
+  }
   function meetDay(self) {
     try { return (self.state.scholar || {}).day || 0; } catch (e) { return 0; }
   }
   // Note one perceived Producer sign. kind: 'met' (fight),
   // 'evaded', 'gave-room'. Teller must be alive, or an ally
   // who was there alive to tell it; a solo death tells nobody.
-  function meetSignNote(self, mid, vid, kind, allies) {
+  function meetSignNote(self, mid, vid, kind, allies, place) {
     try {
       if (!meetsupplyOn() || !mid || !vid) return null;
       if (monsterWaveOf(self, mid) !== 5) return null;
+      // Scholar contact: only under SIGNSCHOLAR, only the
+      // scholar themself tells it (no ally substitution —
+      // the pending tbEnd path already proved survival),
+      // and place is the scholar's map node, never
+      // npcNode(villagerId) (which defaults to Haven).
+      var isScholar = !!(self.villagerId && vid === self.villagerId);
+      if (isScholar && !signscholarOn()) return null;
       var teller = null;
       if (alive(self, vid)) teller = vid;
-      else {
+      else if (!isScholar) {
         var list = allies || [];
         for (var i = 0; i < list.length; i++) if (list[i] && alive(self, list[i])) { teller = list[i]; break; }
       }
       if (!teller) return null;
       var node = null;
-      try { node = self.npcNode ? self.npcNode(vid) : null; } catch (e) {}
-      if (!node && teller !== vid) { try { node = self.npcNode ? self.npcNode(teller) : null; } catch (e) {} }
+      if (place && place.x != null && place.y != null) node = { nx: place.x, ny: place.y };
+      else if (isScholar) {
+        try { if (self.map && self.map.px != null && self.map.py != null) node = { nx: self.map.px, ny: self.map.py }; } catch (e) {}
+      } else {
+        try { node = self.npcNode ? self.npcNode(vid) : null; } catch (e) {}
+        if (!node && teller !== vid) { try { node = self.npcNode ? self.npcNode(teller) : null; } catch (e) {} }
+      }
       if (!node || node.nx == null || node.ny == null) return null;
       var v = self.state && self.state.village;
       if (!v) return null;
       v.meetSigns = v.meetSigns || [];
-      var day = meetDay(self);
+      var day = (place && place.day != null) ? place.day : meetDay(self);
       for (var j = 0; j < v.meetSigns.length; j++) {
         var e = v.meetSigns[j];
         if (e && e.mid === mid && e.day === day && e.source === teller && e.x === node.nx && e.y === node.ny) return e;
       }
       var sign = { mid: mid, x: node.nx, y: node.ny, day: day, source: teller, kind: kind || 'met' };
+      if (isScholar) sign.scholar = true;
       v.meetSigns.push(sign);
       while (v.meetSigns.length > 16) v.meetSigns.shift();
       bump(self, 'meetSignsNoted');
+      if (isScholar) {
+        bump(self, 'scholarSignsNoted');
+        var hx0 = v.px != null ? v.px : 4, hy0 = v.py != null ? v.py : 4;
+        if (node.nx === hx0 && node.ny === hy0) bump(self, 'scholarHavenSigns');
+      }
       return sign;
     } catch (e) { return null; }
   }
@@ -824,6 +857,15 @@
         if (!sg || sg.x == null || sg.y == null) continue;
         if (sg.x === hx && sg.y === hy) continue;
         if (day - sg.day <= MEET_SIGN_MAX_AGE) return { sign: sg };
+      }
+      if (signscholarOn()) {
+        // A Haven-tile sign has no direction in it; it is
+        // not cold sign and must not voice as gone cold.
+        for (var k = 0; k < sorted.length; k++) {
+          var s2 = sorted[k];
+          if (s2 && !(s2.x === hx && s2.y === hy)) return { stale: s2 };
+        }
+        return null;
       }
       return { stale: sorted[0] };
     } catch (e) { return null; }
@@ -873,6 +915,15 @@
           }
         } catch (e) {}
         bump(self, 'meetDirectedLaunches');
+        if (signscholarOn()) {
+          if (sg.scholar) bump(self, 'meetDirectedScholarSign');
+          try {
+            var faced = (((self.state.scholar || {}).prog || {}).deeds || {}).wavesFaced || {};
+            var faced5 = 0;
+            for (var fk in faced) if ((faced[fk] | 0) === 5) faced5++;
+            if (faced5 < 2) bump(self, 'meetDirectedDeedUnmet');
+          } catch (e) {}
+        }
         if (v.meetVoiceDay !== day && typeof self.say === 'function') {
           v.meetVoiceDay = day;
           var src = beatName(self, sg.source);
@@ -885,6 +936,15 @@
             '"' + src + ' brought word of ' + sp + ' ' + dir + ' of Haven, ' + age + '," ' + holder + ' says. "That\'s where the Producers are working. We walk the sign."',
             holder + ' points ' + dir + '. "' + src + ' ' + saw + ' ' + sp + ' out that way ' + age + '. No more ranging blind — we go where one was seen."',
           ];
+          if (signscholarOn() && sg.source === vid) {
+            // First person: the speaker is the source.
+            lines = [
+              holder + ': "I ' + saw + ' ' + sp + ' ' + dir + ' of here ' + age + '. Producer country — we range that way and meet one of them."',
+              '"I brought word of ' + sp + ' ' + dir + ' of Haven, ' + age + '," ' + holder + ' says. "That\'s where the Producers are working. We walk the sign."',
+              holder + ' points ' + dir + '. "I ' + saw + ' ' + sp + ' out that way ' + age + '. No more ranging blind — we go where one was seen."',
+            ];
+            bump(self, 'meetFirstPersonVoices');
+          }
           self.say(lines[meetHash(String(vid) + ':' + day) % lines.length]);
           bump(self, 'meetVoices');
         }
@@ -901,6 +961,13 @@
             holder + ' shakes their head. "' + ssrc + '\'s sign of ' + ssp + ' is from ' + sage + ' — gone cold. We range blind and hope."',
             '"The last Producer sign we have is ' + ssrc + '\'s, ' + sage + '," ' + holder + ' says. "Too old to walk. We go out and listen."',
           ];
+          if (signscholarOn() && st.source === vid) {
+            slines = [
+              holder + ' shakes their head. "My sign of ' + ssp + ' is from ' + sage + ' — gone cold. We range blind and hope."',
+              '"The last Producer sign we have is mine, ' + sage + '," ' + holder + ' says. "Too old to walk. We go out and listen."',
+            ];
+            bump(self, 'meetFirstPersonVoices');
+          }
           self.say(slines[meetHash(String(vid) + ':stale:' + day) % slines.length]);
           bump(self, 'meetStaleVoices');
         }
@@ -2661,4 +2728,47 @@
   }
 
   Object.assign(Game, methods);
+
+  // SIGNSCHOLAR pending scholar contact: stash at
+  // startCombat (armed only; place = scholar's map node at
+  // perception), note at tbEnd only if that same scholar
+  // survived to tell it. Pass-through otherwise: no writes,
+  // no RNG, exact old when unset/=0 or layers missing.
+  try {
+    var _ssStart = Game.startCombat, _ssEnd = Game.tbEnd;
+    if (typeof _ssStart === 'function' && typeof _ssEnd === 'function' && !Game._signScholarWrapped) {
+      Game._signScholarWrapped = true;
+      Game.startCombat = function () {
+        var pre = this.tbfight || null;
+        var r = _ssStart.apply(this, arguments);
+        try {
+          if (signscholarOn() && this.tbfight && this.tbfight !== pre && !this.tbfight.over) {
+            var fighters = this.tbfight.fighters || [], mid = null;
+            for (var i = 0; i < fighters.length; i++) {
+              if (fighters[i] && fighters[i].kind === 'monster' && fighters[i].monsterId) { mid = fighters[i].monsterId; break; }
+            }
+            if (mid && monsterWaveOf(this, mid) === 5 && this.map && this.map.px != null && this.map.py != null) {
+              var v = this.state && this.state.village;
+              if (v) v._signScholarPending = { mid: mid, x: this.map.px, y: this.map.py, day: meetDay(this), scholarId: this.villagerId };
+            }
+          }
+        } catch (e) {}
+        return r;
+      };
+      Game.tbEnd = function (result) {
+        var v = this.state && this.state.village;
+        var pend = v && v._signScholarPending;
+        var r = _ssEnd.apply(this, arguments);
+        try {
+          if (pend && v) {
+            delete v._signScholarPending;
+            if (signscholarOn() && result !== 'lost' && this.villagerId === pend.scholarId && alive(this, pend.scholarId)) {
+              meetSignNote(this, pend.mid, pend.scholarId, 'met', [], pend);
+            }
+          }
+        } catch (e) {}
+        return r;
+      };
+    }
+  } catch (e) {}
 })();
