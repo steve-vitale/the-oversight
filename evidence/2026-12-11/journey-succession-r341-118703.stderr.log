@@ -1,0 +1,35 @@
+
+PRE-DEATH d41: bearer <redacted>, topTrust=[{"id":"Sarah","t":91},{"id":"Willie","t":90},{"id":"Ryan","t":90},{"id":"Wanjiru","t":90}], roster=12
+INH readable=true scripted=true deadItems=7 distinct=7 transferred=1 vanished=2 keptPlants=25 inheritedPlants=4 keptSkills=5 inheritedSkills=9 succTrustPre=90 succTrustPost=60
+PARITY readable=true equal=true inherited=[] pre=["green_whisper","rage","bird_whisperer","pyrokinesis","green_thumb"] post=["green_whisper","rage","bird_whisperer","pyrokinesis","green_thumb"]
+DEATH d41 (the expedition, scripted): Natalia -> Willie | passed=true lin=true mo=true trust=60 vouchers=6
+  BURIAL d+3: corpse found=true respects=true bury=true
+  INH d+3: transferred=3 vanished=2 of 7 distinct dead-bearer items
+  CONVO d+3 with Sarah (refused=false)
+  CONVO d+3 with Ryan (refused=false)
+  STRANGER-PROBE d+3 with Tashi (trust=40 refused=false)
+  CONVO d+7 with Sarah (refused=false)
+  CONVO d+7 with Ryan (refused=false)
+  CONVO d+14 with Sarah (refused=false)
+  CONVO d+14 with Ryan (refused=false)
+  CONVO d+30 with Ryan (refused=false)
+  CONVO d+30 with Sarah (refused=false)
+  CONVO d+45 with Ryan (refused=false)
+  CONVO d+45 with Sarah (refused=false)
+
+FUNERAL: deathBeat=4 recover=1 vouch=1 (eligible=6) echo=0 organicBurial={"respects":false,"bury":false} halfRation=1
+
+MEAL-GATE: audited=49 violations=0 noMealDays=0 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=49 signals={"levelUp":true,"systemVoice":60,"offerLines":53,"codexPlantsDelta":10,"codexSkillsDelta":5,"codexAbilitiesDelta":5,"xpDelta":86,"any":true} pantry 108826->57779
+TRUST-DIALS: office 60->89 (+29, climb) | villageMean 67.9->81.4 (+13.5, climb) | ge60 6->8 | movers>=5: [{"id":"Naran","from":47,"to":84,"delta":37},{"id":"James","from":9,"to":34,"delta":25},{"id":"Pavel","from":52,"to":74,"delta":22},{"id":"Sarah","from":100,"to":90,"delta":-10}]
+DEED-LEDGER: calls=30 summary={"teachPlant":{"calls":3,"ok":3,"deltaSum":0,"deltaN":3,"positive":0,"meanDelta":0},"donateToPantry":{"calls":23,"ok":23,"deltaSum":0,"deltaN":0,"positive":0,"meanDelta":null},"giveFood":{"calls":4,"ok":4,"deltaSum":4,"deltaN":4,"positive":4,"meanDelta":1}}
+
+IDENTITY TRIPS: raw=1 grief-excluded=0
+METRICS: m1=true m2a=true m2b=true m3=false(echoMentions=0 (convo=0, say=0)) m4=true m5=manual | endDay=90 alive=10 over=true
+anomalies: 0
+S-METRICS: s1=false s2=true s3=true s4=false s5=true dayAdv=49
+T-METRICS: t1=true(panels=d+0,d+7,d+14,d+30) t2=true(deedCalls=30) trustVerdict={"readable":true,"officeMantle":60,"officeLast":89,"officeDelta":29,"officeClass":"climb","villageMantle":67.9,"villageLast":81.4,"villageDelta":13.5,"villageClass":"climb","villageGe60Mantle":6,"villageGe60Last":8,"movers":[{"id":"Naran","from":47,"to":84,"delta":37},{"id":"James","from":9,"to":34,"delta":25},{"id":"Pavel","from":52,"to":74,"delta":22},{"id":"Sarah","from":100,"to":90,"delta":-10}]}
+E6/CALLCHECK: e6={"callMoves":10,"withCensus":10,"chainHandoffs":0,"trustMoves":10} callCheck={"dailyMoveDays":10,"callMoveDays":10,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=false(echoV2b=1 (v2=2, excludedLoot=1))
+E7/R47: e7={"trustMoves":10,"soloOffice":7,"soloOfficeDeltas":[2,2,1,2,2,1,1],"soloBearerDeltaExact":[2,2,1,2,2,1,1],"singleMoverBearer":1,"singleMoverOther":1,"eventClass":{"event-only":0,"deed-only":3,"both":7,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":0,"v2":2,"v2Say":2,"v2Delta":2,"arcExcluded":3,"teleWeek2":5,"collision":[]} e2={"chainN":0,"known":0,"unknown":0} e3={"dailyDays":50,"moves":10}
