@@ -14,7 +14,7 @@ const eq = (a, b, m) => { assert.strictEqual(a, b, m); n++; };
 const ok = (c, m) => { assert(c, m); n++; };
 
 (async function () {
-  delete process.env.BONDVOICE2;
+  process.env.BONDVOICE2 = '1'; // opt-in after pilot NO-GO flip
   delete process.env.RAISEVOICE;
   const { loadGame, setupGame, quietLog } = require('./sim-harness');
   const { classifyBondLine, truthAudit, OLD_BOND_POOL, OLD_DECLINE } =
@@ -187,17 +187,17 @@ const ok = (c, m) => { assert(c, m); n++; };
   } finally { Math.random = realRandom; }
   eq(draws, 0, 'bond staging + decline draw no RNG (hash pick)');
 
-  // ---- BONDVOICE2=0 exact old ----
-  process.env.BONDVOICE2 = '0';
+  // ---- gate off (unset and =0) exact old: opt-in flip ----
+  delete process.env.BONDVOICE2;
   for (let d = 0; d < 12; d++) {
     const l0 = stageBondWith(proposer, { outcome: 'refused' }, 30000 + d * 17);
     ok(OLD_BOND_POOL.includes(l0),
-      'BONDVOICE2=0 serves exact old 3-pool even with prior refusal: ' + l0);
+      'gate-off serves exact old 3-pool even with prior refusal: ' + l0);
   }
   // Deterministic old pick: same vid+day => same line.
   const a0 = stageBondWith(proposer, null, 31000);
   const b0 = stageBondWith(proposer, null, 31000);
-  eq(a0, b0, 'BONDVOICE2=0 pick deterministic (old bondPick salt)');
+  eq(a0, b0, 'gate-off pick deterministic (old bondPick salt)');
   const ov0 = ovs[1];
   if (vil.linkRaises) delete vil.linkRaises[raiser];
   if (vil.talkRequests) delete vil.talkRequests[raiser];
@@ -206,7 +206,10 @@ const ok = (c, m) => { assert(c, m); n++; };
   Game.recordVillageLore(raiser, ov0.id, { how: 'told', toldBy: Game.villagerId, secondhand: true });
   ok(Game.stageLinkRaise(raiser, ov0.id), 'gate-off decline fixture stages');
   const dec0 = Game.declineLinkRaise(raiser);
-  eq(dec0.line, OLD_DECLINE, 'BONDVOICE2=0 decline exact old verbatim');
+  eq(dec0.line, OLD_DECLINE, 'gate-off decline exact old verbatim');
+  process.env.BONDVOICE2 = '0';
+  eq(stageBondWith(proposer, null, 33000) && OLD_BOND_POOL.includes(stageBondWith(proposer, null, 33017)), true,
+    'BONDVOICE2=0 also exact old pool');
   delete process.env.BONDVOICE2;
 
   // ---- broken controls ----

@@ -99,12 +99,18 @@
   // draws; global + per-speaker/per-pair last-line guards (module
   // vars, run-scoped, written only gate-on). No new persisted
   // state. BONDVOICE2=0 = exact old pools, pick, and verbatim.
+  // PILOT NO-GO (sim-bondvoice2-b, identity 7/8: nameless bond
+  // lines repeat into the conversation run-ledger, so variety
+  // changes ledger-block frequency and diverges the sim) — flipped
+  // to OPT-IN per the frozen enablement rule: BONDVOICE2=1 required,
+  // unset/=0 = exact old. Finding stays open for a re-prereg with
+  // outcome-equivalence bars instead of byte identity.
   var BOND_LAST_LINE = null;
   var BOND_LAST_BY_SPEAKER = {};
   var DECLINE_LAST_LINE = null;
   var DECLINE_LAST_BY_PAIR = {};
   function bondVoice2On() {
-    try { return !(typeof process !== 'undefined' && process.env && process.env.BONDVOICE2 === '0'); } catch (e) { return true; }
+    try { return !(typeof process !== 'undefined' && process.env && process.env.BONDVOICE2 !== '1'); } catch (e) { return true; }
   }
   // INDEX served per `how` (see linkRaiseLine). Same ledger-window problem
   // as the accept line: first-unledgered alone always returns pool[0]
