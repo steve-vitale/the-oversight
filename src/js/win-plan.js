@@ -85,6 +85,18 @@
 //     signs (no direction in them) never voice as gone cold.
 //     Env-gated SIGNSCHOLAR, layered on MEETSUPPLY+W5SEEK
 //     (see signscholarOn). (sim-signscholar-a)
+//   - winplan_signlaunch: a fresh usable Producer sign is
+//     itself a reason to launch — a w5seek holder at Haven,
+//     deed unmet, actively launches a directed deed party
+//     toward the sign (code: winPlanHavenTick) instead of
+//     waiting for a party to happen by. Existing gates stand
+//     (armed holder + companion through companionLaunchable,
+//     Haven-sensed companion at findCompanion's willingness
+//     bars, pantry-days>=3, 7-day directed cooldown); the
+//     launch reason is spoken naming source/species/
+//     direction/age. Env-gated SIGNLAUNCH, layered on
+//     MEETSUPPLY+W5SEEK (see signlaunchOn).
+//     (sim-signlaunch-a)
 //   - winplan_bonds: tending and muster stand-down follow Arm 4's (code: winPlanBondsTick, winPlanMusterTick)
 //     natwindow policy bars (tend weekly at trust<50 when
 //     pantry-days>=3; stand down a >=3-day-old hungry muster when the
@@ -786,6 +798,12 @@
   function signscholarOn() {
     try { return meetsupplyOn() && process.env.SIGNSCHOLAR === '1'; } catch (e) { return false; }
   }
+  // SIGNLAUNCH (sim-signlaunch-a): sign + launch together.
+  // Opt-in =1 only, layered on MEETSUPPLY+W5SEEK; unset/=0
+  // exact old (no launch, stamps, voice, RNG, or stats).
+  function signlaunchOn() {
+    try { return meetsupplyOn() && process.env.SIGNLAUNCH === '1'; } catch (e) { return false; }
+  }
   function meetDay(self) {
     try { return (self.state.scholar || {}).day || 0; } catch (e) { return 0; }
   }
@@ -915,6 +933,10 @@
           }
         } catch (e) {}
         bump(self, 'meetDirectedLaunches');
+        // SIGNLAUNCH cooldown stamp: any directed launch (any
+        // path) starts the 7-day clock. Armed only, so the
+        // control leg writes nothing new.
+        if (signlaunchOn()) v.meetDirectedLastDay = day;
         if (signscholarOn()) {
           if (sg.scholar) bump(self, 'meetDirectedScholarSign');
           try {
@@ -975,6 +997,159 @@
       }
     } catch (e) {}
     return false;
+  }
+
+  // Distinct wave-5 species faced, from the deed ledger —
+  // the same read meetDirectedDeedUnmet uses. Pure read.
+  function deedFaced5(self) {
+    try {
+      var faced = (((self.state.scholar || {}).prog || {}).deeds || {}).wavesFaced || {};
+      var n = 0;
+      for (var k in faced) if ((faced[k] | 0) === 5) n++;
+      return n;
+    } catch (e) { return 0; }
+  }
+  // SIGNLAUNCH launch-reason voice: spoken on every
+  // signlaunch launch, naming companion, sign source
+  // (first person when source == speaker, second person
+  // when source == companion), species, direction, age,
+  // and the faced count that makes the deed unmet — all
+  // from the sign store / deed ledger, truthful by
+  // construction. Replaces the meet directed line that
+  // day (caller pre-stamps meetVoiceDay), never doubles it.
+  function signlaunchVoice(self, v, vid, cid, sg, hx, hy, day, faced5) {
+    try {
+      if (typeof self.say !== 'function') return false;
+      var holder = beatName(self, vid);
+      var comp = beatName(self, cid);
+      var src = beatName(self, sg.source);
+      var sp = meetSpeciesPhrase(self, sg.mid);
+      var dir = meetDirection(hx, hy, sg.x, sg.y);
+      var age = meetAgePhrase(day - sg.day);
+      var saw = sg.kind === 'gave-room' ? 'saw' : sg.kind === 'evaded' ? 'slipped past' : 'met';
+      var who = sg.source === vid ? 'I ' + saw
+        : sg.source === cid ? 'You ' + saw
+        : src + ' ' + saw;
+      var facedPhrase = faced5 === 0 ? 'we have faced none of them yet'
+        : 'we have faced only one kind so far';
+      var lines = [
+        holder + ': "' + comp + ', with me. ' + who + ' ' + sp + ' ' + dir + ' of here ' + age + '. The ledger wants two different Producers faced and ' + facedPhrase + ' — we walk that sign now, while it is fresh."',
+        '"' + who + ' ' + sp + ' ' + dir + ' of Haven, ' + age + '," ' + holder + ' says to ' + comp + '. "That is Producer country and the deed is still short — ' + facedPhrase + '. We go and meet one."',
+        holder + ' points ' + dir + '. "' + comp + ' — ' + who + ' ' + sp + ' out that way ' + age + '. No waiting for a party to happen by: the sign is fresh, so we are the party."',
+      ];
+      self.say(lines[meetHash(String(vid) + ':signlaunch:' + day) % lines.length]);
+      bump(self, 'signLaunchVoices');
+      bump(self, 'meetVoices');
+      return true;
+    } catch (e) { return false; }
+  }
+  // SIGNLAUNCH dawn ask (sim-signlaunch-a): the sign is the
+  // reason. A w5seek holder at Haven (party/hunt stage),
+  // deed unmet (distinct wave-5 faced < 2), with a fresh
+  // usable Producer sign in the village store, actively
+  // launches a directed deed party toward the sign on the
+  // Haven tick the agency loop already runs — the same
+  // seat as deedpartyDawnAsk, upstream agency gates
+  // (ranger/commit, Haven, night, indoor objective,
+  // village danger) reused, not bypassed. Gates, all
+  // documented in the prereg: 7-day directed cooldown
+  // (meetDirectedLastDay, any path), one try per holder
+  // per day, pantry-days >= 3 when measurable (the bonds/
+  // muster hungry threshold), holder + companion through
+  // companionLaunchable and armed (the w5seek seek gate is
+  // party>=2 all-armed), companion Haven-sensed at
+  // findCompanion's willingness bars (trust>=15, ranger
+  // profile — deedpartyCandidates non-widened only, up to
+  // 3 ranked tries; no widened pool, no roster recall).
+  // Perception law: sign only from the perceived +
+  // survived-to-tell store; people only Haven-sensed.
+  // Returns true when the pair departed.
+  var SIGNLAUNCH_COOLDOWN_DAYS = 7;
+  function signlaunchDawnAsk(self, v, vid, hx, hy, plan) {
+    try {
+      if (!signlaunchOn() || !plan || !plan.w5seek || (plan.needWave | 0) !== 5) return false;
+      if (plan.stage !== 'party' && plan.stage !== 'hunt') return false;
+      if (vid === self.villagerId || !alive(self, vid)) return false;
+      var day = meetDay(self);
+      if (plan.signLaunchTryDay === day) return false;
+      var faced5 = deedFaced5(self);
+      if (faced5 >= 2) return false;
+      var uw = 0;
+      try { uw = self.unlockedWave ? self.unlockedWave() : 0; } catch (e) {}
+      if ((uw | 0) < 5) return false;
+      if (v.meetDirectedLastDay != null && day - v.meetDirectedLastDay < SIGNLAUNCH_COOLDOWN_DAYS) return false;
+      var aim0 = meetAimSign(self, hx, hy);
+      if (!aim0 || !aim0.sign) return false;
+      try {
+        if ((v.away || {})[vid]) return false;
+        if (self.isEngaged && self.isEngaged(vid)) return false;
+        var a0 = self.agencyState ? self.agencyState() : null;
+        if (a0 && a0.exped && a0.exped[vid]) return false;
+      } catch (e) {}
+      // A real try: stamp it so a blocked holder does not
+      // re-gear/re-ask every tick today. Armed only.
+      plan.signLaunchTryDay = day;
+      var pd = pantryDays(self);
+      if (pd != null && pd < 3) { bump(self, 'signLaunchBlocks'); return false; }
+      if (!companionLaunchable(self, vid) || !gearOf(self, vid).armed) {
+        bump(self, 'signLaunchBlocks'); return false;
+      }
+      var cands = deedpartyCandidates(self, vid, hx, hy)
+        .filter(function (e) { return e && !e.widened; });
+      var cid = null;
+      for (var ci = 0; ci < Math.min(3, cands.length); ci++) {
+        if (companionLaunchable(self, cands[ci].id) && gearOf(self, cands[ci].id).armed) {
+          cid = cands[ci].id;
+          break;
+        }
+      }
+      if (!cid) {
+        bump(self, 'signLaunchBlocks');
+        bump(self, 'signLaunchNoCompanion');
+        return false;
+      }
+      // Aim reads any member's w5seek stamp (holder carries
+      // it here; the call shape is the shared one).
+      var meetAim = null;
+      try { meetAim = self.winPlanMeetAim ? self.winPlanMeetAim(vid, hx, hy, [vid, cid]) : null; } catch (e) {}
+      if (!meetAim || !meetAim.sign) { bump(self, 'signLaunchBlocks'); return false; }
+      var sg = meetAim.sign;
+      var dur = 8 + Math.floor(Math.random() * 13);
+      self.startExpedition(vid, hx, hy, false, { tx: sg.x, ty: sg.y, duration: dur });
+      try {
+        var a1 = self.agencyState ? self.agencyState() : null;
+        if (a1 && !a1.exped[vid]) { bump(self, 'signLaunchBlocks'); return false; }
+      } catch (e) {}
+      bump(self, 'partyInvites');
+      self.startExpedition(cid, hx, hy, false, { tx: sg.x, ty: sg.y, duration: dur });
+      try {
+        var a2 = self.agencyState ? self.agencyState() : null;
+        if (a2 && !a2.exped[cid]) { bump(self, 'signLaunchBlocks'); return false; }
+      } catch (e) {}
+      plan.stage = 'hunt';
+      plan.party = [cid];
+      try {
+        var cplan = self.winPlanOf ? self.winPlanOf(cid) : null;
+        if (cplan) {
+          cplan.stage = 'hunt';
+          cplan.party = [vid];
+          cplan.target = plan.target; cplan.node = plan.node;
+          if (plan.needWave != null) cplan.needWave = plan.needWave;
+        }
+      } catch (e) {}
+      bump(self, 'partyDepartures');
+      bump(self, 'signLaunchLaunches');
+      // The launch-reason line replaces the meet directed
+      // line today: pre-stamp its <=1/day stamp, then speak
+      // ours (source/species/direction/age + deed state).
+      v.meetVoiceDay = day;
+      try { if (self.winPlanMeetLaunched) self.winPlanMeetLaunched(vid, [vid, cid], meetAim, hx, hy); } catch (e) {}
+      signlaunchVoice(self, v, vid, cid, sg, hx, hy, day, faced5);
+      try {
+        if (typeof self.winPlanDepartLaunchBeat === 'function') self.winPlanDepartLaunchBeat(vid, [cid]);
+      } catch (e) {}
+      return true;
+    } catch (e) { return false; }
   }
 
   // lastKillDayOf(self, type): the day of the village's most recent
@@ -2015,6 +2190,11 @@
         // the old gates leave for a w5seek holder (see
         // deedpartyDawnAsk). No-op unless DEEDPARTY+W5SEEK.
         deedpartyDawnAsk(this, v, vid, hx, hy, plan);
+        // SIGNLAUNCH dawn ask: a fresh usable Producer sign
+        // launches the directed deed party itself (see
+        // signlaunchDawnAsk). No-op unless SIGNLAUNCH +
+        // MEETSUPPLY + W5SEEK.
+        signlaunchDawnAsk(this, v, vid, hx, hy, plan);
         return plan;
       } catch (e) { return null; }
     },
