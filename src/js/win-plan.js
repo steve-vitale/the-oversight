@@ -713,7 +713,7 @@
       }
       var dur = 8 + Math.floor(Math.random() * 13);
       var meetAim = null;
-      try { meetAim = self.winPlanMeetAim ? self.winPlanMeetAim(vid, hx, hy) : null; } catch (e) {}
+      try { meetAim = self.winPlanMeetAim ? self.winPlanMeetAim(vid, hx, hy, [vid, cid]) : null; } catch (e) {}
       if (meetAim && meetAim.sign) { tx = meetAim.sign.x; ty = meetAim.sign.y; }
       self.startExpedition(vid, hx, hy, false, { tx: tx, ty: ty, duration: dur });
       try {
@@ -1542,12 +1542,23 @@
     // MEETSUPPLY aim for a deed-party launch: {sign} to range
     // on, {stale} when only cold sign exists, null for exact
     // old ranging. W5seek-stamped plans only. Pure read.
-    winPlanMeetAim(vid, hx, hy) {
+    winPlanMeetAim(vid, hx, hy, members) {
       try {
         if (!meetsupplyOn()) return null;
         var v = this.state && this.state.village;
-        var plan = (v && v.winPlan) ? v.winPlan[vid] : null;
-        if (!plan || !plan.w5seek || (plan.needWave | 0) !== 5) return null;
+        if (!v || !v.winPlan) return null;
+        // The deed party is the unit: the launcher is often a
+        // table/veteran holder while the w5seek stamp rides on
+        // the companion (pilot v1 inert: signs noted, directed
+        // 0, launcher plan w5seek=false on every post-sign
+        // launch). Any party member's w5seek plan aims the party.
+        var list = (members && members.length) ? members : [vid];
+        var deedParty = false;
+        for (var i = 0; i < list.length; i++) {
+          var plan = v.winPlan[list[i]];
+          if (plan && plan.w5seek && (plan.needWave | 0) === 5) { deedParty = true; break; }
+        }
+        if (!deedParty) return null;
         return meetAimSign(this, hx, hy);
       } catch (e) { return null; }
     },
@@ -2120,7 +2131,7 @@
           }
           dur = 8 + Math.floor(Math.random() * 13);
           var meetAim = null;
-          try { meetAim = self.winPlanMeetAim ? self.winPlanMeetAim(vid, hx, hy) : null; } catch (e) {}
+          try { meetAim = self.winPlanMeetAim ? self.winPlanMeetAim(vid, hx, hy, [vid, cid]) : null; } catch (e) {}
           if (meetAim && meetAim.sign) { tx = meetAim.sign.x; ty = meetAim.sign.y; }
           self.startExpedition(vid, hx, hy, playerAtHaven, { tx: tx, ty: ty, duration: dur });
           try {

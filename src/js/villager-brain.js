@@ -1588,7 +1588,7 @@
         // was actually told about, overriding the blind target
         // AFTER the old draws. No usable sign = exact old.
         var _meetAim = null;
-        try { _meetAim = this.winPlanMeetAim ? this.winPlanMeetAim(vid, hx, hy) : null; } catch (e) {}
+        try { _meetAim = this.winPlanMeetAim ? this.winPlanMeetAim(vid, hx, hy, [vid, c.companion, c.companion2, c.companion3]) : null; } catch (e) {}
         if (_meetAim && _meetAim.sign) { tx = _meetAim.sign.x; ty = _meetAim.sign.y; }
         opts = { tx: tx, ty: ty, duration: dur };
         this.startExpedition(vid, hx, hy, announce, opts);

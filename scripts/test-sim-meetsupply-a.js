@@ -102,6 +102,25 @@ function plantSign(Game, v, source, ageDays, hx, hy) {
     console.log('  directed:', lines[0]);
   });
 
+  await aok('party stamp: w5seek companion aims a non-w5seek launcher party', async () => {
+    process.env.W5SEEK = '1'; process.env.MEETSUPPLY = '1'; process.env.DEEDPARTY = '0';
+    const Game = await fresh();
+    const { holder, companion, says, v, hx, hy, plan } = stage(Game);
+    // pilot v1 inert shape: launcher plan needWave 5 but not
+    // w5seek-stamped; companion carries the stamp.
+    plan.w5seek = false; plan.stage = 'hunt';
+    v.winPlan[companion] = { stage: 'hunt', target: null, needWave: 5, w5seek: true,
+      node: null, party: [holder], sinceDay: 0, holdSinceDay: -1 };
+    const sign = plantSign(Game, v, companion, 2, hx, hy);
+    assert.strictEqual(Game.winPlanMeetAim(holder, hx, hy), null, 'launcher alone no aim');
+    const aim = Game.winPlanMeetAim(holder, hx, hy, [holder, companion]);
+    assert.ok(aim && aim.sign && aim.sign.x === sign.x, 'party aim on sign');
+    const r = Game.winPlanDepart(holder, hx, hy, false);
+    assert.strictEqual(r, 'launch');
+    assert.strictEqual(expedOf(Game, holder).tx, sign.x);
+    assert.strictEqual(v.winPlanStats.meetDirectedLaunches, 1);
+  });
+
   await aok('identity broken control: MEETSUPPLY=0 planted sign ignored, exact old', async () => {
     process.env.W5SEEK = '1'; process.env.MEETSUPPLY = '0'; process.env.DEEDPARTY = '0';
     const Game = await fresh();

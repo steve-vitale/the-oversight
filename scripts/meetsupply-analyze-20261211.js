@@ -10,7 +10,7 @@ const { classifySeed, summarize } = require('./w5contact-analyze-20261206');
 const { seekMetrics } = require('./w5seek-analyze-20261206');
 const SEEDS = Array.from({ length: 16 }, (_, i) => 181101 + i);
 const ASK_RE = /Walk with me|beside me when a Producer|be seen by one with me/;
-const MEET_RE = /Producer country|range that way|walk the sign|gone cold|range blind|ranging blind|sign ground|walked the sign|No Producer showed/;
+const MEET_RE = /Producer country|range that way|walk the sign|sign of .*gone cold|Too old to walk|range blind|ranging blind|sign ground|walked the sign|No Producer showed/;
 const MEET_DIRECTED_RE = /Producer country|range that way|walk the sign|ranging blind/;
 
 function meetMetrics(j) {
