@@ -1099,7 +1099,7 @@
           // sighting — the type was seen alive today. The stamp is
           // the re-seed's liveness half; the method itself is
           // flag-gated (a no-op with PLANRESEED unset).
-          try { if (this.winPlanNoteSighting) this.winPlanNoteSighting(mdef && mdef.id); } catch (e) {}
+          try { if (this.winPlanNoteSighting) this.winPlanNoteSighting(mdef && mdef.id, vid, 'evaded', []); } catch (e) {}
           return rec;
         }
         rec.log.push(vName + ' walks straight into ' + mPhrase + '. No avoiding it.');
@@ -4182,7 +4182,7 @@
       // above never reaches here). The stamp is the re-seed's
       // liveness half; the method itself is flag-gated (a no-op with
       // PLANRESEED unset).
-      try { if (this.winPlanNoteSighting) this.winPlanNoteSighting(mdef && mdef.id); } catch (e) {}
+      try { if (this.winPlanNoteSighting) this.winPlanNoteSighting(mdef && mdef.id, vid, 'met', [allyVid, ally2Vid, ally3Vid]); } catch (e) {}
       return _sealed;
     },
 

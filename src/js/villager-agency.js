@@ -735,7 +735,47 @@
       try { pool = this.monsterWavePool ? this.monsterWavePool() : (this.data.monsters || []); }
       catch (e) { pool = this.data.monsters || []; }
       if (!pool.length) return;
-      var m = pick(pool);
+      // MEETSUPPLY (sim-meetsupply-a): sign ground is Producer
+      // country. A directed deed party (expedition stamped
+      // meetSign from a perceived sign) standing within 1 of
+      // the sign node, sign still fresh (<=14d), meets a
+      // Producer with probability 0.50 (uniform among wave-5
+      // in the pool — any Producer, never ledger-targeted),
+      // else the old uniform pick. One extra draw only here.
+      var m = null;
+      try {
+        var _msOn = (typeof process !== 'undefined' && process.env && process.env.MEETSUPPLY === '1' && process.env.W5SEEK === '1');
+        var _ex0 = st.exped && st.exped[vid];
+        var _ms = _msOn && _ex0 && _ex0.meetSign;
+        if (_ms) {
+          var _node = this.npcNode ? this.npcNode(vid) : null;
+          var _day = ((this.state || {}).scholar || {}).day || 0;
+          if (_node && Math.abs(_node.nx - _ms.x) <= 1 && Math.abs(_node.ny - _ms.y) <= 1 && _day - _ms.day <= 14) {
+            var _w5 = pool.filter(function (x) { return x && (x.wave | 0) === 5; });
+            if (_w5.length && R() < 0.50) {
+              m = pick(_w5);
+              try {
+                var _vv = this.state.village || {};
+                _vv.winPlanStats = _vv.winPlanStats || {};
+                _vv.winPlanStats.meetSignGroundPicks = (_vv.winPlanStats.meetSignGroundPicks || 0) + 1;
+                _vv.winPlanStats.meetSignGroundW5 = (_vv.winPlanStats.meetSignGroundW5 || 0) + 1;
+              } catch (e) {}
+            }
+          }
+        }
+      } catch (e) { m = null; }
+      if (!m) m = pick(pool);
+      // MEETSUPPLY: a directed party that meets a Producer
+      // anywhere on the trip does not claim an empty return.
+      try {
+        if ((m.wave | 0) === 5 && st.exped) {
+          var _holder = st.exped[vid] && st.exped[vid].meetSign && st.exped[vid].meetSign.holder;
+          if (_holder) for (var _k in st.exped) {
+            var _e2 = st.exped[_k];
+            if (_e2 && _e2.meetSign && _e2.meetSign.holder === _holder) _e2.meetSign.metW5 = true;
+          }
+        }
+      } catch (e) {}
       var mName = 'something';
       try { mName = this.encDescribeMonster ? this.encDescribeMonster(m) : (m.unknown || 'something'); } catch (e) {}
       var nm = '';
@@ -751,6 +791,9 @@
       try { _wpg = this.winPlanFightGate ? this.winPlanFightGate(vid, m) : null; } catch (e) { _wpg = null; }
       if (_wpg && _wpg.avoid) {
         try { if (st.exped[vid]) st.exped[vid].encounters.push('gave ' + (m.id || 'it') + ' room — not ready alone, going back for help'); } catch (e) {}
+        // MEETSUPPLY: saw it, gave it room, lived to tell —
+        // that is Producer sign with a place and a source.
+        try { if (this.winPlanNoteSighting) this.winPlanNoteSighting(m.id, vid, 'gave-room', []); } catch (e) {}
         return;
       }
       var _wpSeek = !!(_wpg && _wpg.seek);
@@ -1274,6 +1317,9 @@
       var ex = st.exped[vid];
       delete st.exped[vid];
       if (!ex) return;
+      // MEETSUPPLY: a directed holder who met no Producer
+      // says so on coming home (no-op otherwise).
+      try { if (this.winPlanMeetReturn) this.winPlanMeetReturn(vid, ex); } catch (e) {}
       var nm = '';
       try { nm = this.displayName(vid); } catch (e) { nm = 'Someone'; }
       // bring home the food

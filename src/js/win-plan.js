@@ -65,6 +65,17 @@
 //     through the same launchability bar, pick must be armed; the
 //     ask is voiced when the companion is widened-only or a fallback.
 //     Env-gated DEEDPARTY, inert unless W5SEEK (see deedpartyOn).
+//   - winplan_meetsupply: a w5seek deed party ranges toward
+//     the freshest Producer sign a villager actually perceived
+//     and told the village (species/place/day/source/kind in
+//     village.meetSigns, age <= 14d), and sign ground is
+//     Producer country in the expedition encounter pick
+//     (code: winPlanMeetAim, winPlanNoteSighting,
+//     expeditionMonster). Never a worldMonsters/spawn scan;
+//     no usable sign = exactly the old blind ranging; stale
+//     sign is voiced as gone cold, empty return voiced empty.
+//     Env-gated MEETSUPPLY, inert unless W5SEEK (see
+//     meetsupplyOn). (sim-meetsupply-a)
 //   - winplan_bonds: tending and muster stand-down follow Arm 4's (code: winPlanBondsTick, winPlanMusterTick)
 //     natwindow policy bars (tend weekly at trust<50 when
 //     pantry-days>=3; stand down a >=3-day-old hungry muster when the
@@ -701,6 +712,9 @@
         ty = Math.max(0, Math.min(8, hy + d[1] * dist));
       }
       var dur = 8 + Math.floor(Math.random() * 13);
+      var meetAim = null;
+      try { meetAim = self.winPlanMeetAim ? self.winPlanMeetAim(vid, hx, hy) : null; } catch (e) {}
+      if (meetAim && meetAim.sign) { tx = meetAim.sign.x; ty = meetAim.sign.y; }
       self.startExpedition(vid, hx, hy, false, { tx: tx, ty: ty, duration: dur });
       try {
         var a1 = self.agencyState ? self.agencyState() : null;
@@ -728,11 +742,172 @@
       if (pick.widened) bump(self, 'deedpartyWidened');
       if (pick.fallback) bump(self, 'deedpartyFallbacks');
       deedpartyAskVoice(self, v, vid, cid, day);
+      try { if (self.winPlanMeetLaunched) self.winPlanMeetLaunched(vid, [vid, cid], meetAim, hx, hy); } catch (e) {}
       try {
         if (typeof self.winPlanDepartLaunchBeat === 'function') self.winPlanDepartLaunchBeat(vid, [cid]);
       } catch (e) {}
       return true;
     } catch (e) { return false; }
+  }
+
+
+  // MEETSUPPLY (sim-meetsupply-a): meeting supply for deed
+  // hunts. Dec 6: w5seek retarget+voice works but faced flat;
+  // deedparty companion supply concept-dead — parties range
+  // to a random shared target, meetings don't follow
+  // launches. Audit: no location channel exists for heard
+  // Producers (villageLastSeenDay is day-only, know.fought
+  // place-less, plan.node cleared by w5seek retarget). This
+  // lever keeps WHERE a Producer was perceived and WHO told
+  // the village, ranges the deed party toward that sign,
+  // and weights the expedition encounter pick toward
+  // Producers on sign ground (the crew works that ground).
+  // Perception law: sign comes only from live contacts a
+  // villager perceived and survived to tell (or allies did);
+  // never worldMonsters, spawn tables, unperceived coords.
+  // Opt-in MEETSUPPLY=1 only; unset/=0 exact old; inert
+  // unless W5SEEK=1 and the plan is w5seek-stamped.
+  var MEET_SIGN_MAX_AGE = 14;
+  function meetsupplyOn() {
+    try { return w5seekOn() && typeof process !== 'undefined' && process.env && process.env.MEETSUPPLY === '1'; } catch (e) { return false; }
+  }
+  function meetDay(self) {
+    try { return (self.state.scholar || {}).day || 0; } catch (e) { return 0; }
+  }
+  // Note one perceived Producer sign. kind: 'met' (fight),
+  // 'evaded', 'gave-room'. Teller must be alive, or an ally
+  // who was there alive to tell it; a solo death tells nobody.
+  function meetSignNote(self, mid, vid, kind, allies) {
+    try {
+      if (!meetsupplyOn() || !mid || !vid) return null;
+      if (monsterWaveOf(self, mid) !== 5) return null;
+      var teller = null;
+      if (alive(self, vid)) teller = vid;
+      else {
+        var list = allies || [];
+        for (var i = 0; i < list.length; i++) if (list[i] && alive(self, list[i])) { teller = list[i]; break; }
+      }
+      if (!teller) return null;
+      var node = null;
+      try { node = self.npcNode ? self.npcNode(vid) : null; } catch (e) {}
+      if (!node && teller !== vid) { try { node = self.npcNode ? self.npcNode(teller) : null; } catch (e) {} }
+      if (!node || node.nx == null || node.ny == null) return null;
+      var v = self.state && self.state.village;
+      if (!v) return null;
+      v.meetSigns = v.meetSigns || [];
+      var day = meetDay(self);
+      for (var j = 0; j < v.meetSigns.length; j++) {
+        var e = v.meetSigns[j];
+        if (e && e.mid === mid && e.day === day && e.source === teller && e.x === node.nx && e.y === node.ny) return e;
+      }
+      var sign = { mid: mid, x: node.nx, y: node.ny, day: day, source: teller, kind: kind || 'met' };
+      v.meetSigns.push(sign);
+      while (v.meetSigns.length > 16) v.meetSigns.shift();
+      bump(self, 'meetSignsNoted');
+      return sign;
+    } catch (e) { return null; }
+  }
+  // Freshest usable sign for ranging from Haven (hx,hy), or
+  // {stale} when signs exist but every one is too old / at
+  // Haven. Pure read, deterministic, no RNG.
+  function meetAimSign(self, hx, hy) {
+    try {
+      var v = self.state && self.state.village;
+      var signs = (v && v.meetSigns) || [];
+      if (!signs.length) return null;
+      var day = meetDay(self);
+      var sorted = signs.slice().sort(function (a, b) {
+        return (b.day - a.day) || String(a.mid).localeCompare(String(b.mid)) || String(a.source).localeCompare(String(b.source));
+      });
+      for (var i = 0; i < sorted.length; i++) {
+        var sg = sorted[i];
+        if (!sg || sg.x == null || sg.y == null) continue;
+        if (sg.x === hx && sg.y === hy) continue;
+        if (day - sg.day <= MEET_SIGN_MAX_AGE) return { sign: sg };
+      }
+      return { stale: sorted[0] };
+    } catch (e) { return null; }
+  }
+  function meetDirection(hx, hy, x, y) {
+    var dx = x - hx, dy = y - hy;
+    var ns = dy < 0 ? 'north' : dy > 0 ? 'south' : '';
+    var ew = dx > 0 ? 'east' : dx < 0 ? 'west' : '';
+    if (ns && ew) return ns + ew;
+    return ns || ew || 'out';
+  }
+  function meetAgePhrase(age) {
+    if (age <= 0) return 'today';
+    if (age === 1) return 'yesterday';
+    return age + ' days ago';
+  }
+  function meetSpeciesPhrase(self, mid) {
+    var nname = null;
+    try { nname = self.monsterNoun ? self.monsterNoun(mid) : null; } catch (e) {}
+    if (!nname) nname = mid;
+    try { return (typeof self.articlePhrase === 'function') ? self.articlePhrase(nname, false) : nname; } catch (e) { return nname; }
+  }
+  function meetHash(key) {
+    var h = 0;
+    for (var i = 0; i < key.length; i++) h = ((h * 31) + key.charCodeAt(i)) >>> 0;
+    return h;
+  }
+  // Voice + stamp + count, only once the party is actually
+  // out. Directed: name holder, source, species, direction,
+  // age — all from the sign store, truthful by construction.
+  // Stale: say the sign has gone cold; ranging was old.
+  function meetLaunched(self, vid, members, aim, hx, hy) {
+    try {
+      if (!meetsupplyOn() || !aim) return false;
+      var v = self.state && self.state.village;
+      if (!v) return false;
+      var day = meetDay(self);
+      var holder = beatName(self, vid);
+      if (aim.sign) {
+        var sg = aim.sign;
+        try {
+          var a = self.agencyState ? self.agencyState() : null;
+          var list = members || [vid];
+          for (var i = 0; i < list.length; i++) {
+            var ex = a && a.exped && a.exped[list[i]];
+            if (ex) ex.meetSign = { mid: sg.mid, x: sg.x, y: sg.y, day: sg.day, source: sg.source, holder: vid, metW5: false };
+          }
+        } catch (e) {}
+        bump(self, 'meetDirectedLaunches');
+        if (v.meetVoiceDay !== day && typeof self.say === 'function') {
+          v.meetVoiceDay = day;
+          var src = beatName(self, sg.source);
+          var sp = meetSpeciesPhrase(self, sg.mid);
+          var dir = meetDirection(hx, hy, sg.x, sg.y);
+          var age = meetAgePhrase(day - sg.day);
+          var saw = sg.kind === 'gave-room' ? 'saw' : sg.kind === 'evaded' ? 'slipped past' : 'met';
+          var lines = [
+            holder + ': "' + src + ' ' + saw + ' ' + sp + ' ' + dir + ' of here ' + age + '. Producer country — we range that way and meet one of them."',
+            '"' + src + ' brought word of ' + sp + ' ' + dir + ' of Haven, ' + age + '," ' + holder + ' says. "That\'s where the Producers are working. We walk the sign."',
+            holder + ' points ' + dir + '. "' + src + ' ' + saw + ' ' + sp + ' out that way ' + age + '. No more ranging blind — we go where one was seen."',
+          ];
+          self.say(lines[meetHash(String(vid) + ':' + day) % lines.length]);
+          bump(self, 'meetVoices');
+        }
+        return true;
+      }
+      if (aim.stale) {
+        if (v.meetVoiceDay !== day && typeof self.say === 'function') {
+          v.meetVoiceDay = day;
+          var st = aim.stale;
+          var ssrc = beatName(self, st.source);
+          var ssp = meetSpeciesPhrase(self, st.mid);
+          var sage = meetAgePhrase(day - st.day);
+          var slines = [
+            holder + ' shakes their head. "' + ssrc + '\'s sign of ' + ssp + ' is from ' + sage + ' — gone cold. We range blind and hope."',
+            '"The last Producer sign we have is ' + ssrc + '\'s, ' + sage + '," ' + holder + ' says. "Too old to walk. We go out and listen."',
+          ];
+          self.say(slines[meetHash(String(vid) + ':stale:' + day) % slines.length]);
+          bump(self, 'meetStaleVoices');
+        }
+        return true;
+      }
+    } catch (e) {}
+    return false;
   }
 
   // lastKillDayOf(self, type): the day of the village's most recent
@@ -1348,8 +1523,12 @@
     // unset this is a no-op, so the whole arm is inert when the lever
     // is off. Total by construction (the catch returns null), so call
     // sites need no try/catch — only a typeof guard.
-    winPlanNoteSighting(mid) {
+    winPlanNoteSighting(mid, vid, kind, allies) {
       try {
+        // MEETSUPPLY: a perceived Producer contact also leaves
+        // sign (place/source/day) for deed hunts. Independent
+        // of PLANRESEED; a no-op unless MEETSUPPLY+W5SEEK.
+        try { meetSignNote(this, mid, vid, kind, allies); } catch (e) {}
         if (!planreseedOn()) return null;
         if (!mid) return null;
         var day = 0;
@@ -1359,6 +1538,39 @@
         this.state.villageLastSeenDay[mid] = day;
         return day;
       } catch (e) { return null; }
+    },
+    // MEETSUPPLY aim for a deed-party launch: {sign} to range
+    // on, {stale} when only cold sign exists, null for exact
+    // old ranging. W5seek-stamped plans only. Pure read.
+    winPlanMeetAim(vid, hx, hy) {
+      try {
+        if (!meetsupplyOn()) return null;
+        var v = this.state && this.state.village;
+        var plan = (v && v.winPlan) ? v.winPlan[vid] : null;
+        if (!plan || !plan.w5seek || (plan.needWave | 0) !== 5) return null;
+        return meetAimSign(this, hx, hy);
+      } catch (e) { return null; }
+    },
+    winPlanMeetLaunched(vid, members, aim, hx, hy) {
+      return meetLaunched(this, vid, members, aim, hx, hy);
+    },
+    // MEETSUPPLY empty return: a directed holder who met no
+    // Producer says so once, on coming home. A party that met
+    // one never claims empty (metW5 stamped at the meeting).
+    winPlanMeetReturn(vid, ex) {
+      try {
+        if (!meetsupplyOn() || !ex || !ex.meetSign) return false;
+        if (ex.meetSign.holder !== vid || ex.meetSign.metW5) return false;
+        if (typeof this.say !== 'function') return false;
+        var holder = beatName(this, vid);
+        var lines = [
+          holder + ' comes home empty-handed from the sign ground. "No Producer showed. The sign lied, or it moved on."',
+          '"We walked the sign and found nothing with a face," ' + holder + ' says. "Producer country, and no Producer."',
+        ];
+        this.say(lines[meetHash(String(vid) + ':empty:' + meetDay(this)) % lines.length]);
+        bump(this, 'meetEmptyReturns');
+        return true;
+      } catch (e) { return false; }
     },
     // COMMIT-TIME DEAD-TARGET CHECK (sim-reseed-b, finding #2626):
     // the re-seed / expiry decision, run at the commit point on both
@@ -1907,6 +2119,9 @@
             ty = Math.max(0, Math.min(8, hy + d[1] * dist));
           }
           dur = 8 + Math.floor(Math.random() * 13);
+          var meetAim = null;
+          try { meetAim = self.winPlanMeetAim ? self.winPlanMeetAim(vid, hx, hy) : null; } catch (e) {}
+          if (meetAim && meetAim.sign) { tx = meetAim.sign.x; ty = meetAim.sign.y; }
           self.startExpedition(vid, hx, hy, playerAtHaven, { tx: tx, ty: ty, duration: dur });
           try {
             var a = self.agencyState ? self.agencyState() : null;
@@ -2020,6 +2235,7 @@
               try { deedpartyAskVoice(self, v, vid, cid, day); } catch (e) {}
             }
           }
+          try { if (self.winPlanMeetLaunched) self.winPlanMeetLaunched(vid, [vid].concat(launched), meetAim, hx, hy); } catch (e) {}
           // DEPARTURE LAUNCH BEAT (sim-departbeat-b): the holder is
           // out the door — say so now, and only now. The shared
           // hook speaks the re-seed beat when a stamp is pending

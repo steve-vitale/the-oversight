@@ -1583,6 +1583,13 @@
           ty = Math.max(0, Math.min(8, hy + d[1] * dist));
         }
         dur = 8 + Math.floor(Math.random() * 13);
+        // MEETSUPPLY (sim-meetsupply-a): a w5seek deed party
+        // ranges toward the freshest Producer sign the village
+        // was actually told about, overriding the blind target
+        // AFTER the old draws. No usable sign = exact old.
+        var _meetAim = null;
+        try { _meetAim = this.winPlanMeetAim ? this.winPlanMeetAim(vid, hx, hy) : null; } catch (e) {}
+        if (_meetAim && _meetAim.sign) { tx = _meetAim.sign.x; ty = _meetAim.sign.y; }
         opts = { tx: tx, ty: ty, duration: dur };
         this.startExpedition(vid, hx, hy, announce, opts);
         try {
@@ -1724,6 +1731,7 @@
         // with DEPARTBEAT=0. Fallback: a caller that never received
         // the shared hook still gets the re-seed beat exactly as
         // before (the old call, not a second speak).
+        try { if (this.winPlanMeetLaunched) this.winPlanMeetLaunched(vid, [vid].concat(launched), _meetAim, hx, hy); } catch (e) {}
         try {
           if (typeof this.winPlanDepartLaunchBeat === 'function') this.winPlanDepartLaunchBeat(vid, launched);
           else if (typeof this.winPlanReseedLaunchBeat === 'function') this.winPlanReseedLaunchBeat(vid);
