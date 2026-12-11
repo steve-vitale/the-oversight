@@ -28,7 +28,11 @@ function loadLeg(leg, seeds) {
     const okDel = deliveries.filter(d => d.ok);
     // delivery voice: game delivery lines in says, seq-ordered
     const voiceLines = (j.says || []).filter(s => DELIVERY_LINE_RE.test(s.line));
-    const heldDeliverable = (row.deliverableDaysWin | 0) > 0;
+    // Held-deliverable: census deliverable days OR a pre-sit delivery
+    // itself (daily census is post-delivery, so the delivery dawn
+    // never shows deliverable in the armed leg; delivering proves held).
+    const heldDeliverable = (row.deliverableDaysWin | 0) > 0 ||
+      okDel.some(d => d.beforeSitDay);
     return { seed, leg, row, deliveries, okDel, voiceLines,
       heldDeliverable,
       mechanism: !!(row.satEver && heldDeliverable &&
