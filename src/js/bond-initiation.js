@@ -79,6 +79,10 @@
   var LINK_RAISE_ROTATION = {}; // journey-scale r248: last raise-opener pool
   var LINK_RAISE_LAST_LINE = null; // sim-raisevoice-b: last served raise
   // line (exact text) — the consecutive-verbatim guard. Run-scoped.
+  var LINK_RAISE_LAST_BY_PAIR = {}; // sim-raisevoice-b pilot repair:
+  // last line served per raiser|village pair — a villager re-raising
+  // the same village never repeats their own last words verbatim,
+  // even when other raises intervened (pilot same-pair repeats 2).
   // RAISEVOICE (sim-raisevoice-b): raise voice remembers prior
   // unanswered raises for the same raiser/village pair (tier pools
   // keyed on the real linkRaiseState record) and residual opener
@@ -824,8 +828,14 @@
     var idx = Math.floor(bondRoll('raisevoice', vid, villageId, dayOf(), poolKey) * pool.length);
     if (idx < 0) idx = 0;
     if (idx >= pool.length) idx = pool.length - 1;
-    if (pool[idx] === LINK_RAISE_LAST_LINE && pool.length > 1) idx = (idx + 1) % pool.length;
+    var pairLast = LINK_RAISE_LAST_BY_PAIR[vid + '|' + villageId] || null;
+    var guard = 0;
+    while (pool.length > 1 && guard < pool.length
+        && (pool[idx] === LINK_RAISE_LAST_LINE || pool[idx] === pairLast)) {
+      idx = (idx + 1) % pool.length; guard++;
+    }
     LINK_RAISE_LAST_LINE = pool[idx];
+    LINK_RAISE_LAST_BY_PAIR[vid + '|' + villageId] = pool[idx];
     return pool[idx];
   }
   function linkRaiseLine(vid) {
