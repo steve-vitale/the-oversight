@@ -15,7 +15,7 @@ const SIGNLAUNCH_RE = /walk that sign now, while it is fresh|deed is still short
 const MEET_DIRECTED_RE = /Producer country — we range|range that way|We walk the sign|ranging blind|walk that sign now|deed is still short|we are the party/;
 const SELF_THIRD_RE = /^(\w+)(?: \w+)?: "\1 (?:met|saw|slipped past) |"(\w+)(?: \w+)? brought word of .*," \2 says|^(\w+)(?: \w+)? points \w+\. "\3 (?:met|saw|slipped past) |^(\w+)(?: \w+)? shakes their head\. "\4's sign of /;
 
-const COMPWIDE_RE = /not your usual road|walk it with me/;
+const COMPWIDE_RE = /[Ww]alk it with me/;
 const SIGNLAUNCH_SELF_RE = /^(\w+)(?: \w+)?: "\w+, with me\. \1 (?:met|saw|slipped past) |^"(\w+)(?: \w+)? (?:met|saw|slipped past) .*" \2 says to |^(\w+)(?: \w+)? points \w+\. "\w+ — \3 (?:met|saw|slipped past) /;
 function meetMetrics(j) {
   const seek = seekMetrics(j);

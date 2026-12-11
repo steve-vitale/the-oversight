@@ -804,6 +804,14 @@
   function signlaunchOn() {
     try { return meetsupplyOn() && process.env.SIGNLAUNCH === '1'; } catch (e) { return false; }
   }
+  // COMPWIDE (sim-compwide-a): widened companion eligibility
+  // for the signlaunch directed launch ONLY. Opt-in =1 only,
+  // layered on SIGNLAUNCH; unset/=0 exact signlaunch behavior
+  // (no widened tries, stats, voice, or RNG). See the
+  // fallback pass in signlaunchDawnAsk.
+  function compwideOn() {
+    try { return signlaunchOn() && process.env.COMPWIDE === '1'; } catch (e) { return false; }
+  }
   function meetDay(self) {
     try { return (self.state.scholar || {}).day || 0; } catch (e) { return 0; }
   }
@@ -1043,6 +1051,26 @@
       return true;
     } catch (e) { return false; }
   }
+  // COMPWIDE ask voice: the holder asks a present neighbour
+  // straight out and they agree — one truthful line naming
+  // both, no claim about why they were outside the usual
+  // pool (trust or profile), so it holds for either reason.
+  // Deterministic template, no RNG.
+  function compwideAskVoice(self, vid, cid, day) {
+    try {
+      if (typeof self.say !== 'function') return false;
+      var hn = beatName(self, vid);
+      var cn = beatName(self, cid);
+      var lines = [
+        hn + ' asks ' + cn + ' straight out: "The sign is fresh and I will not walk it alone. Walk it with me?" ' + cn + ' picks up their weapon. "I will walk it with you."',
+        '"I need somebody beside me on this sign, and you are here," ' + hn + ' says to ' + cn + '. "Walk it with me?" ' + cn + ' nods. "I will walk."',
+        hn + ' finds ' + cn + ' at Haven. "Fresh Producer sign, deed still short. Walk it with me — we meet one together, or we come home and say so." ' + cn + ' agrees: "Together, then."',
+      ];
+      self.say(lines[meetHash(String(vid) + ':compwide:' + String(cid) + ':' + day) % lines.length]);
+      bump(self, 'compWideVoices');
+      return true;
+    } catch (e) { return false; }
+  }
   // SIGNLAUNCH dawn ask (sim-signlaunch-a): the sign is the
   // reason. A w5seek holder at Haven (party/hunt stage),
   // deed unmet (distinct wave-5 faced < 2), with a fresh
@@ -1060,7 +1088,10 @@
   // party>=2 all-armed), companion Haven-sensed at
   // findCompanion's willingness bars (trust>=15, ranger
   // profile — deedpartyCandidates non-widened only, up to
-  // 3 ranked tries; no widened pool, no roster recall).
+  // 3 ranked tries; no roster recall). COMPWIDE=1 adds a
+  // fallback pass over the widened pool (trust>=10, profile
+  // waived, still Haven-sensed) only when the usual pool
+  // supplied nobody.
   // Perception law: sign only from the perceived +
   // survived-to-tell store; people only Haven-sensed.
   // Returns true when the pair departed.
@@ -1094,13 +1125,28 @@
       if (!companionLaunchable(self, vid) || !gearOf(self, vid).armed) {
         bump(self, 'signLaunchBlocks'); return false;
       }
-      var cands = deedpartyCandidates(self, vid, hx, hy)
-        .filter(function (e) { return e && !e.widened; });
-      var cid = null;
+      var allCands = deedpartyCandidates(self, vid, hx, hy);
+      var cands = allCands.filter(function (e) { return e && !e.widened; });
+      var cid = null, widenedPick = false;
       for (var ci = 0; ci < Math.min(3, cands.length); ci++) {
         if (companionLaunchable(self, cands[ci].id) && gearOf(self, cands[ci].id).armed) {
           cid = cands[ci].id;
           break;
+        }
+      }
+      // COMPWIDE fallback: only when the usual pool supplied
+      // nobody, ask a widened-pool neighbour who is present
+      // at Haven (trust>=10, profile waived — the
+      // deedpartyCandidates widened flag) through the same
+      // launchable + armed gates, up to 3 ranked tries.
+      if (!cid && compwideOn()) {
+        var wide = allCands.filter(function (e) { return e && e.widened; });
+        for (var wi = 0; wi < Math.min(3, wide.length); wi++) {
+          if (companionLaunchable(self, wide[wi].id) && gearOf(self, wide[wi].id).armed) {
+            cid = wide[wi].id;
+            widenedPick = true;
+            break;
+          }
         }
       }
       if (!cid) {
@@ -1139,6 +1185,10 @@
       } catch (e) {}
       bump(self, 'partyDepartures');
       bump(self, 'signLaunchLaunches');
+      if (widenedPick) {
+        bump(self, 'compWideLaunches');
+        compwideAskVoice(self, vid, cid, day);
+      }
       // The launch-reason line replaces the meet directed
       // line today: pre-stamp its <=1/day stamp, then speak
       // ours (source/species/direction/age + deed state).
