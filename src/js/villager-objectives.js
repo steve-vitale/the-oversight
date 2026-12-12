@@ -525,25 +525,60 @@
           waterDays = _wsup / _wdem;
         } catch (e) {}
       }
-      // FRAGILEFLOOR (sim-fragilefloor-b): fragile-village food-labor
-      // floor / collapse early-warning. Opt-in FRAGILEFLOOR=1 only;
-      // unset/0 = no computation beyond the gate read, no RNG, no
-      // state write, no voice (byte-identical behavior). Inputs are
-      // perception-only: believed pantry + believed headcount from
-      // objResourceBelief (saw the bins / last-seen; unknown fails
-      // closed — the live fallback above is NOT used here), plus
-      // own goal/temperament/profile/hunger already read by objPick.
-      // Thin <1500 kcal/capita believed, desperate <1000 (the
-      // collapsetail collapse marker), empty-ish <500. Standdown is
-      // automatic when believed stores recover to >=1500.
+      // FRAGILEFLOOR (sim-fragilefloor-b; sustained mode
+      // sim-fragilescreen-b): fragile-village food-labor floor /
+      // collapse early-warning. Opt-in only: unset/0 = no
+      // computation beyond the gate read, no RNG, no state write,
+      // no voice (byte-identical behavior); =1 = one-day trigger,
+      // no history write; =2 = sustained-thinness trigger (below).
+      // Inputs are perception-only: believed pantry + believed
+      // headcount from objResourceBelief (saw the bins / last-seen;
+      // unknown fails closed — the live fallback above is NOT used
+      // here), plus own goal/temperament/profile/hunger already
+      // read by objPick. Thin <1500 kcal/capita believed,
+      // desperate <1000 (the collapsetail collapse marker),
+      // empty-ish <500. Standdown is automatic when believed
+      // stores recover to >=1500.
+      // Sustained (=2): each villager keeps their own believed
+      // sample history on their objective record (o.ffThinDays,
+      // one sample per calendar day, recorded here at the first
+      // lottery pick that day with a known belief — the early
+      // returns above record nothing). The floor fires only when
+      // today is thin AND the window [today-6, today] holds >=3
+      // thin sample-days including today, or >=2 empty-ish
+      // sample-days including today. A single thin morning never
+      // fires; a recovered sample is recorded so the window
+      // dilutes/expires honestly; unknown belief records nothing.
       var ff = null;
       try {
-        if (typeof process !== 'undefined' && process.env && process.env.FRAGILEFLOOR === '1' &&
+        var ffMode = null;
+        if (typeof process !== 'undefined' && process.env && process.env.FRAGILEFLOOR === '1') ffMode = '1';
+        else if (typeof process !== 'undefined' && process.env && process.env.FRAGILEFLOOR === '2') ffMode = '2';
+        if (ffMode &&
             resBelief && !resBelief.unknown &&
             typeof resBelief.pantryKcal === 'number' && isFinite(resBelief.pantryKcal) &&
             typeof resBelief.rosterN === 'number' && resBelief.rosterN >= 1) {
           var ffPerCap = resBelief.pantryKcal / resBelief.rosterN;
-          if (ffPerCap < 1500) {
+          var ffSustained = (ffMode === '1');
+          if (ffMode === '2') {
+            var ffToday = 0;
+            try { ffToday = (this.state.scholar || {}).day || 0; } catch (e) {}
+            if (!Array.isArray(o.ffThinDays)) o.ffThinDays = [];
+            var ffHist = o.ffThinDays.filter(function (s) {
+              return s && typeof s.day === 'number' && s.day >= ffToday - 6 && s.day <= ffToday;
+            });
+            if (!ffHist.some(function (s) { return s.day === ffToday; })) {
+              ffHist.push({ day: ffToday, perCap: Math.round(ffPerCap) });
+            }
+            o.ffThinDays = ffHist;
+            var ffThinDays = 0, ffEmptyDays = 0;
+            for (var ffHi = 0; ffHi < ffHist.length; ffHi++) {
+              if (ffHist[ffHi].perCap < 1500) ffThinDays++;
+              if (ffHist[ffHi].perCap < 500) ffEmptyDays++;
+            }
+            ffSustained = ffThinDays >= 3 || ffEmptyDays >= 2;
+          }
+          if (ffPerCap < 1500 && ffSustained) {
             var ffW = ffPerCap < 500 ? 4.6 : ffPerCap < 1000 ? 3.8 : 2.8;
             if (goal === 'feed') ffW += 0.8;
             else if (goal === 'protect') ffW += 0.4;
@@ -554,7 +589,7 @@
             if (prof === 'homebody') ffW -= 0.7;
             if ((n.hunger || 0) > 50) ffW += 0.5;
             ff = { perCap: Math.round(ffPerCap), w: Math.max(1.2, Math.round(ffW * 1000) / 1000),
-                   desperate: ffPerCap < 1000 };
+                   desperate: ffPerCap < 1000, sustained: ffMode === '2' };
           }
         }
       } catch (e) { ff = null; }
@@ -719,7 +754,15 @@
       if (ff && chosen.fragileFloor != null && (chosen.kind === 'FORAGE' || chosen.kind === 'TRAPS')) {
         o.fragileFloor = chosen.fragileFloor;
         if (!o.goalLine) {
-          var ffLines = [
+          // Sustained mode (=2) speaks only the watched-it-stay-thin
+          // truth — the floor cannot fire on a first dip, so these
+          // lines can never claim days of thin bins falsely.
+          var ffLines = ff.sustained ? [
+            '"The bins have been thin for days now. I\'m going out."',
+            '"Day after day the stores stay low. Time to bring something in."',
+            '"I\'ve watched the bins stay thin all week. Going while there\'s strength for it."',
+            '"Thin stores again this morning — that\'s too many mornings. I\'m foraging."',
+          ] : [
             '"I counted the bins this morning. We need more coming in."',
             '"Stores are thin. I\'m not waiting for them to empty."',
             '"Thin stores and mouths to feed. Going while there\'s strength for it."',
@@ -736,6 +779,7 @@
           ffStats.floorPicks++;
           if (chosen.kind === 'FORAGE') ffStats.foragePicks++; else ffStats.trapPicks++;
           if (ff.desperate) ffStats.desperatePicks++;
+          if (ff.sustained) ffStats.sustainedPicks = (ffStats.sustainedPicks || 0) + 1;
           var ffD2 = 0;
           try { ffD2 = (this.state.scholar || {}).day || 0; } catch (e) {}
           ffStats.pickDays[ffD2] = (ffStats.pickDays[ffD2] || 0) + 1;
@@ -754,7 +798,7 @@
         // thin-stores reason must not ride a different objective.
         if (obj && obj.fragileFloor != null && obj.kind !== 'FORAGE' && obj.kind !== 'TRAPS') {
           obj.fragileFloor = null;
-          if (obj.goalLine && /bins|Stores are thin|Thin stores|forage now/.test(obj.goalLine)) obj.goalLine = null;
+          if (obj.goalLine && /bins|Stores are thin|Thin stores|forage now|stores stay low|too many mornings/.test(obj.goalLine)) obj.goalLine = null;
         }
         return obj;
       }.bind(this);
