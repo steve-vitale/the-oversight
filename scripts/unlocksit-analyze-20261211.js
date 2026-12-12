@@ -180,7 +180,13 @@ function analyzeSeed(j) {
   // ranging launches
   const holderLaunches = (j.expeditionsEv || []).filter(e => e.launched && e.planW5seek);
   const directedLaunches = (j.launchedEv || []).filter(l => l.result === 'sign').length;
-  const directedHolderLaunches = holderLaunches.filter(e => e.meetSign).length;
+  // directed holder launch: meetSign stamp on expedition OR
+  // a launchedEv sign credit same day+vid (expedition stamp
+  // is not always present at startExpedition post-read).
+  const directedKeys = new Set((j.launchedEv || [])
+    .filter(l => l.result === 'sign').map(l => l.day + '|' + l.vid));
+  const directedHolderLaunches = holderLaunches.filter(e =>
+    e.meetSign || directedKeys.has(e.day + '|' + e.vid)).length;
   // binding term at sit/end row + max standing row
   const rowsToEnd = daily.filter(d => d.day <= endDay);
   const endRow = rowsToEnd[rowsToEnd.length - 1] || daily[daily.length - 1] || null;
