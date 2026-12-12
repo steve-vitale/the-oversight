@@ -1,9 +1,10 @@
 // test-rolefit-b.js — proof for sim-rolefit-b
 // (prereg evidence/2026-12-12/sim-rolefit-b-prereg.md S3/S6).
-// Gate semantics (ROLEFIT opt-in, supersedes ROLEPICK), staged
+// Gate semantics (ROLEFIT default-ON after sim-stackflip-b
+// pooled GO flip; =0 exact old, supersedes ROLEPICK), staged
 // persons staffed to fitting roles, same person stable across
 // salts/days, different persons diverge, promise continuity /
-// handover cost, =0/unset exact old scout sequence, ans/teach/
+// handover cost, =0 exact old scout sequence, unset = on, ans/teach/
 // link:accept never displaced, seen-exclusion, no-__fit base
 // pick, no RNG, analyzer coherence, staged encounter-gear
 // fixture (geared scholar WITH party — Steve 2026-11-13):
@@ -36,20 +37,20 @@ const PERSONS = {
 };
 
 (async function () {
-  // ---- gate semantics (opt-in at build; prereg S1) ----
+  // ---- gate semantics (default-ON post stackflip flip) ----
   delete process.env.ROLEFIT; process.env.TURNPICK = '0'; process.env.ENDFILLER = '0';
   process.env.ROLEPICK = '0'; process.env.ACCEPTFLOOR = '0';
   eq(typeof competent.rolefitOn, 'function', 'rolefitOn exists (fails on pre-ROLEFIT code)');
-  eq(competent.rolefitOn(), false, 'rolefitOn OFF unset (exact old)');
-  process.env.ROLEFIT = '1'; eq(competent.rolefitOn(), true, 'on at =1 (opt-in treatment)');
-  process.env.ROLEFIT = 'yes'; eq(competent.rolefitOn(), false, 'off at =yes (only =1 opts in)');
+  eq(competent.rolefitOn(), true, 'rolefitOn ON unset (default-ON flip)');
+  process.env.ROLEFIT = '1'; eq(competent.rolefitOn(), true, 'on at =1 (treatment)');
+  process.env.ROLEFIT = 'yes'; eq(competent.rolefitOn(), true, 'on at =yes (only =0 opts out)');
   process.env.ROLEFIT = '0'; eq(competent.rolefitOn(), false, 'off at =0 (exact old)');
 
   let draws = 0; const realRandom = Math.random;
   Math.random = function () { draws++; return realRandom(); };
 
-  // ---- exact old at unset/=0: scout fallthrough even with fit ----
-  for (const gate of [null, '0']) {
+  // ---- exact old at =0: scout fallthrough even with fit ----
+  for (const gate of ['0']) {
     if (gate === null) delete process.env.ROLEFIT; else process.env.ROLEFIT = gate;
     for (const role of Object.keys(PERSONS)) {
       eq(competent.pickTalkChoice(menu(ROLE_MENU),

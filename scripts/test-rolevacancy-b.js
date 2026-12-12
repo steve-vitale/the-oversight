@@ -1,7 +1,8 @@
 // test-rolevacancy-b.js — proof for sim-rolevacancy-b
 // (prereg evidence/2026-12-12/sim-rolevacancy-b-prereg.md S2/S6).
-// Gate semantics (ROLEVACANCY opt-in, layered on ROLEFIT, inert
-// without it), unset/=0 exact ROLEFIT incl. continuity-lock case,
+// Gate semantics (ROLEVACANCY default-ON after sim-stackflip-b
+// pooled GO flip, layered on ROLEFIT, inert at ROLEFIT=0),
+// =0 exact ROLEFIT incl. continuity-lock case, unset = on,
 // gate-on medical + unheld healer + holding scout => healer,
 // pharmacist/dentist occupation-only (tend 1.0), tend>=1.3
 // non-listed, healer held by another => no override steal,
@@ -67,9 +68,9 @@ const FLAT = fit('p_flat', 'programmer', {}, { held: { scout: 'p_flat' } });
   process.env.ROLEPICK = '0'; process.env.ACCEPTFLOOR = '0';
   delete process.env.ROLEVACANCY; delete process.env.ROLEFIT;
   eq(typeof competent.rolevacancyOn, 'function', 'rolevacancyOn exists (fails on pre-ROLEVACANCY code)');
-  eq(competent.rolevacancyOn(), false, 'rolevacancyOn OFF unset (exact rolefit)');
-  process.env.ROLEVACANCY = '1'; eq(competent.rolevacancyOn(), true, 'on at =1 (opt-in treatment)');
-  process.env.ROLEVACANCY = 'yes'; eq(competent.rolevacancyOn(), false, 'off at =yes (only =1 opts in)');
+  eq(competent.rolevacancyOn(), true, 'rolevacancyOn ON unset (default-ON flip)');
+  process.env.ROLEVACANCY = '1'; eq(competent.rolevacancyOn(), true, 'on at =1 (treatment)');
+  process.env.ROLEVACANCY = 'yes'; eq(competent.rolevacancyOn(), true, 'on at =yes (only =0 opts out)');
   process.env.ROLEVACANCY = '0'; eq(competent.rolevacancyOn(), false, 'off at =0 (exact rolefit)');
 
   let draws = 0; const realRandom = Math.random;
@@ -86,10 +87,10 @@ const FLAT = fit('p_flat', 'programmer', {}, { held: { scout: 'p_flat' } });
   eq(competent.rolefitMedical(fit('p_soc', 'social worker', { tend: 1.2 })), false,
     'social worker tend 1.2 not vacancy-medical');
 
-  // ---- exact ROLEFIT at gate unset/=0, incl. continuity lock ----
+  // ---- exact ROLEFIT at gate =0, incl. continuity lock ----
   process.env.ROLEFIT = '1';
-  for (const gate of [null, '0']) {
-    if (gate === null) delete process.env.ROLEVACANCY; else process.env.ROLEVACANCY = gate;
+  for (const gate of ['0']) {
+    process.env.ROLEVACANCY = gate;
     eq(competent.pickTalkChoice(menu(ROLE_MENU), { __salt: 'x@1#1', __fit: LOCKED }).id,
       'party_rolepick:carrier', 'gate ' + gate + ': continuity lock holds (pharmacist stays carrier)');
     const sc = competent.rolefitScores(LOCKED);
@@ -154,10 +155,10 @@ const FLAT = fit('p_flat', 'programmer', {}, { held: { scout: 'p_flat' } });
     { held: { carrier: 'p_pharm' }, hp: 50 });
   eq(competent.rolefitScores(edge).healer, 93, 'hp exactly 50: vacancy fires (guard is hp >= 50)');
 
-  // ---- inert without ROLEFIT (frozen) ----
+  // ---- inert without ROLEFIT (ROLEFIT=0 spelling, frozen) ----
   process.env.ROLEVACANCY = '1';
-  for (const rf of [null, '0']) {
-    if (rf === null) delete process.env.ROLEFIT; else process.env.ROLEFIT = rf;
+  for (const rf of ['0']) {
+    process.env.ROLEFIT = rf;
     eq(competent.pickTalkChoice(menu(ROLE_MENU), { __salt: 'x@1#1', __fit: LOCKED }).id,
       'party_rolepick:scout', 'ROLEVACANCY=1 ROLEFIT=' + rf + ': exact old scout (inert)');
   }
@@ -217,12 +218,12 @@ const FLAT = fit('p_flat', 'programmer', {}, { held: { scout: 'p_flat' } });
   competent.holdConversation(g, {}, 'p_pharm');
   eq(g.turns[0], 'party_rolepick:carrier', 'control sitting: continuity lock (carrier first): ' + g.turns.join(','));
   // inert without ROLEFIT: no __fit stash, exact old sequence
-  delete process.env.ROLEFIT; process.env.ROLEVACANCY = '1';
+  process.env.ROLEFIT = '0'; process.env.ROLEVACANCY = '1';
   g = fakeGame([menu(ROLE_MENU)], LOCKED, { p_pharm: 'carrier' });
   competent.holdConversation(g, {}, 'p_pharm');
   eq(g.turns.join(','),
     'party_rolepick:scout,party_rolepick:talker,party_rolepick:carrier,party_rolepick:healer,party_rolepick:point',
-    'ROLEVACANCY=1 without ROLEFIT: exact old splice-order sequence (inert)');
+    'ROLEVACANCY=1 ROLEFIT=0: exact old splice-order sequence (inert)');
   process.env.ROLEFIT = '1'; process.env.ROLEVACANCY = '1';
 
   Math.random = realRandom;

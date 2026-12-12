@@ -1867,9 +1867,13 @@ function pickTalkChoiceBase(choices, seen) {
   } catch (e) { return null; }
 }
 // ---------- ROLEFIT (sim-rolefit-b 2026-12-12) ----------
-// OPT-IN (ROLEFIT=1) at build; prereg evidence
-// sim-rolefit-b-prereg.md: pooled GO flips default-ON (!== '0'),
-// NO-GO stays opt-in. Successor to ROLEPICK pure rotation (pilot
+// DEFAULT-ON (ROLEFIT!=='0', flipped sim-stackflip-b pooled
+// GO 2026-12-12, band 213101-213116 on the ROLETRIM-default
+// substrate, evidence sim-stackflip-b.md; =0 exact old).
+// Built OPT-IN (ROLEFIT=1); sim-roletrim-b pooled GO deferred
+// the stack, sim-stackflip-b judged it as shipped by default:
+// healer 17.7%, medical conversion 115/115, coherence 91.4%,
+// deaths 1341=1341 vs point-monoculture control. Successor to ROLEPICK pure rotation (pilot
 // NO-GO: variety real but wins 6/8 vs 8/8, lost 2 vs 0, healer
 // 4% — roulette, not staffing judgement; picker had no person
 // context). ROLEFIT=1 SUPERSEDES ROLEPICK rotation when both set
@@ -1884,14 +1888,14 @@ function pickTalkChoiceBase(choices, seen) {
 // + promise continuity/handover cost), near-top band 6pts broken
 // by per-person stable hash (vid|role — NOT day/sitting, so the
 // same person keeps their fitting role across days). No RNG.
-// No __fit (outside held sitting) = base pick as-is. Unset/=0 =
-// exact current behavior (ROLEPICK rotation if =1, else scout).
-function rolefitOn() { return process.env.ROLEFIT === '1'; }
+// No __fit (outside held sitting) = base pick as-is. =0 =
+// exact old behavior (ROLEPICK rotation if =1, else base pick).
+function rolefitOn() { return process.env.ROLEFIT !== '0'; }
 // ---------- ROLEVACANCY (sim-rolevacancy-b 2026-12-12) ----------
-// OPT-IN (ROLEVACANCY=1) at build, layered on ROLEFIT; prereg
-// evidence sim-rolevacancy-b-prereg.md: pooled GO flips ROLEFIT +
-// ROLEVACANCY default-ON (!== '0'), NO-GO both stay opt-in;
-// ROLEPICK gate untouched. ROLEFIT pilot: varied/coherent (5
+// DEFAULT-ON (ROLEVACANCY!=='0', flipped with ROLEFIT on
+// sim-stackflip-b pooled GO 2026-12-12, evidence
+// sim-stackflip-b.md; =0 exact ROLEFIT scores). Built OPT-IN
+// layered on ROLEFIT; ROLEPICK gate untouched. ROLEFIT pilot: varied/coherent (5
 // distinct, max 40.2%, coherence 73.6%, guardrails held) but
 // healer 2.9% vs 8% — medical persons 9.6% of rolepicks, only
 // 8/30 got healer; continuity +18 / handover -18 locks the first
@@ -1909,8 +1913,9 @@ function rolefitOn() { return process.env.ROLEFIT === '1'; }
 // vacancy: the other four roles already staff (talker 40.2%,
 // scout 24.4%, point 19.0%, carrier 13.5% predecessor pilot).
 // Inert without ROLEFIT (fit branch + __fit stash require
-// rolefitOn). Unset/=0 = exact ROLEFIT scores. No RNG.
-function rolevacancyOn() { return process.env.ROLEVACANCY === '1'; }
+// rolefitOn; ROLEFIT=0 spelling). =0 = exact ROLEFIT scores.
+// No RNG.
+function rolevacancyOn() { return process.env.ROLEVACANCY !== '0'; }
 function rolefitMedical(fit) {
   const occ = String((fit && fit.occ) || '');
   const c = (fit && fit.comp) || {};
