@@ -1,0 +1,37 @@
+
+PRE-DEATH d41: bearer <redacted>, topTrust=[{"id":"Lena","t":100},{"id":"Austin","t":93},{"id":"Pedro","t":91},{"id":"Meera","t":90}], roster=12
+INH readable=true scripted=true deadItems=9 distinct=9 transferred=0 vanished=0 keptPlants=25 inheritedPlants=3 keptSkills=4 inheritedSkills=8 succTrustPre=93 succTrustPost=58
+PARITY readable=true equal=true inherited=[] pre=["green_whisper","green_thumb","rain_dancer","cornucopia"] post=["green_whisper","green_thumb","rain_dancer","cornucopia"]
+DEATH d41 (the expedition, scripted): Michael -> Austin | passed=true lin=true mo=true trust=58 vouchers=9
+  BURIAL d+3: corpse found=true respects=true bury=true
+  INH d+3: transferred=3 vanished=0 of 9 distinct dead-bearer items
+  CONVO d+3 with Afua (refused=false)
+  CONVO d+3 with Mateo (refused=false)
+  STRANGER-PROBE d+3: no unbonded living villager
+  BOND-CONVO d+3 with Pedro (depth=2 v=72 refused=false)
+  CONVO d+7 with Afua (refused=false)
+  CONVO d+7 with Caleb (refused=false)
+  CONVO d+14 with Mateo (refused=false)
+  CONVO d+14 with Afua (refused=false)
+  BOND-CONVO d+14 with Pedro (depth=2 v=72 refused=false)
+  CONVO d+30 with Mateo (refused=false)
+  CONVO d+30 with Afua (refused=false)
+  CONVO d+45 with Afua (refused=false)
+  CONVO d+45 with Tashi (refused=false)
+
+FUNERAL: deathBeat=6 recover=1 vouch=1 (eligible=9) echo=4 organicBurial={"respects":false,"bury":false} halfRation=5
+
+MEAL-GATE: audited=49 violations=0 noMealDays=4 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=49 signals={"levelUp":true,"systemVoice":72,"offerLines":53,"codexPlantsDelta":31,"codexSkillsDelta":11,"codexAbilitiesDelta":7,"xpDelta":-57,"any":true} pantry 72832->10100
+TRUST-DIALS: office 58->59 (+1, flat) | villageMean 89.3->87.8 (-1.5, flat) | ge60 9->9 | movers>=5: [{"id":"Makafui","from":84,"to":90,"delta":6},{"id":"Mateo","from":100,"to":93,"delta":-7},{"id":"Kelly","from":99,"to":90,"delta":-9},{"id":"Lena","from":100,"to":91,"delta":-9}]
+DEED-LEDGER: calls=12 summary={"giveFood":{"calls":8,"ok":8,"deltaSum":8,"deltaN":8,"positive":7,"meanDelta":1},"donateToPantry":{"calls":4,"ok":4,"deltaSum":0,"deltaN":0,"positive":0,"meanDelta":null}}
+
+IDENTITY TRIPS: raw=5 grief-excluded=3
+METRICS: m1=true m2a=true m2b=true m3=true(echoMentions=4 (convo=4, say=0)) m4=true m5=manual | endDay=90 alive=9 over=true
+anomalies: 0
+S-METRICS: s1=false s2=true s3=true s4=false s5=true dayAdv=49
+T-METRICS: t1=true(panels=d+0,d+8,d+14,d+30) t2=true(deedCalls=12) trustVerdict={"readable":true,"officeMantle":58,"officeLast":59,"officeDelta":1,"officeClass":"flat","villageMantle":89.3,"villageLast":87.8,"villageDelta":-1.5,"villageClass":"flat","villageGe60Mantle":9,"villageGe60Last":9,"movers":[{"id":"Makafui","from":84,"to":90,"delta":6},{"id":"Mateo","from":100,"to":93,"delta":-7},{"id":"Kelly","from":99,"to":90,"delta":-9},{"id":"Lena","from":100,"to":91,"delta":-9}]}
+E6/CALLCHECK: e6={"callMoves":6,"withCensus":6,"chainHandoffs":1,"trustMoves":5} callCheck={"dailyMoveDays":6,"callMoveDays":6,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=true(echoV2b=5 (v2=6, excludedLoot=1))
+E7/R47: e7={"trustMoves":5,"soloOffice":4,"soloOfficeDeltas":[1,1,1,2],"soloBearerDeltaExact":[1,1,1,2],"singleMoverBearer":0,"singleMoverOther":0,"eventClass":{"event-only":0,"deed-only":1,"both":4,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":4,"v2":6,"v2Say":2,"v2Delta":2,"arcExcluded":3,"teleWeek2":5,"collision":[]} e2={"chainN":1,"known":1,"unknown":0} e3={"dailyDays":50,"moves":6}
