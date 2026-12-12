@@ -1653,6 +1653,70 @@
       } catch (e) { return false; }
     },
 
+    // TRADEGIVEUP (sim-tradegiveup-b 2026-12-12, OPT-IN
+    // TRADEGIVEUP=1; unset/=0/other = exact current behavior,
+    // browser default OFF): give-up escalation layered on
+    // TRADECOOL spacing. traderetain-b proved spacing alone
+    // sets a metronome — one hawker declined 22x in 60 days,
+    // same ware, seller never gave up. Under the gate, counted
+    // declines per person+verb (explicit no, or failed yes —
+    // a decline in effect; NOT terms left unanswered, which
+    // is not a no, and not an empty pitch) accumulate on
+    // c.tradeGiveUp[verb] = {n, until} on that person's convo
+    // record (village state, survives save/load; written only
+    // from witnessed sittings — no roster magic). At 3
+    // consecutive counted declines the seller gives up: the
+    // verb rests until decline day + 30 (not owed, stripped
+    // from non-owned menus — same surface as TRADECOOL, a
+    // choosing-subject deliberate ask still kept: the seller
+    // stops pushing, the player may still ask) and the
+    // triggering decline is voiced as giving up. A successful
+    // deal clears count + rest; rest expiry resets the count
+    // (a fresh try after a month is a person, not the
+    // metronome). Gate off: no writes, no reads, stale
+    // records ignored. No RNG draws.
+    tradeGiveUpOn() {
+      try { return (typeof process !== 'undefined' && process.env && process.env.TRADEGIVEUP === '1'); } catch (e) { return false; }
+    },
+    // Count one decline; returns true when this decline
+    // triggers (or re-triggers) the give-up rest.
+    tradeGiveUpDecline(c, verb) {
+      if (!c || !this.tradeGiveUpOn()) return false;
+      try {
+        const day = (this.state.scholar || {}).day || 1;
+        if (!c.tradeGiveUp) c.tradeGiveUp = {};
+        let rec = c.tradeGiveUp[verb];
+        if (rec && typeof rec.until === 'number' && day >= rec.until) {
+          delete c.tradeGiveUp[verb]; // rest served: fresh count
+          rec = null;
+        }
+        const n = ((rec && rec.n) || 0) + 1;
+        if (n >= 3) {
+          c.tradeGiveUp[verb] = { n, until: day + 30 };
+          return true;
+        }
+        c.tradeGiveUp[verb] = { n };
+        return false;
+      } catch (e) { return false; }
+    },
+    tradeGiveUpClear(c, verb) {
+      if (!c || !this.tradeGiveUpOn()) return;
+      try { if (c.tradeGiveUp) delete c.tradeGiveUp[verb]; } catch (e) {}
+    },
+    tradeGiveUpActive(c, verb) {
+      if (!c || !c.tradeGiveUp || !this.tradeGiveUpOn()) return false;
+      try {
+        const rec = c.tradeGiveUp[verb];
+        if (!rec || typeof rec.until !== 'number') return false;
+        const day = (this.state.scholar || {}).day || 1;
+        if (day >= rec.until) {
+          delete c.tradeGiveUp[verb]; // rest served: fresh count
+          return false;
+        }
+        return true;
+      } catch (e) { return false; }
+    },
+
     // ============ CONVERSATION DEPTH (Steve 2026-10-07) ============
     // Dialogue coherence is the highest-leverage open problem. Four
     // deepening systems for the BASE conversation layer (this file only):
@@ -5368,9 +5432,13 @@
       // menu keeps it: deliberate player initiation is not the
       // pushed verb. Owned menus (live terms/question/ask) are
       // untouched; yes/no answers are never stripped.
-      if (!owns && this.tradeCoolOn()) {
-        const cooledTrade = this.tradeCoolActive(c, 'trade');
-        const cooledHawker = this.tradeCoolActive(c, 'hawker');
+      if (!owns && (this.tradeCoolOn() || this.tradeGiveUpOn())) {
+        // TRADEGIVEUP rest suppresses on the same surface,
+        // independent of TRADECOOL (see tradeGiveUpOn).
+        const cooledTrade = this.tradeCoolActive(c, 'trade') ||
+          this.tradeGiveUpActive(c, 'trade');
+        const cooledHawker = this.tradeCoolActive(c, 'hawker') ||
+          this.tradeGiveUpActive(c, 'hawker');
         if (cooledTrade) owedTrade = false;
         if (cooledHawker) owedHawker = false;
         if ((cooledTrade || cooledHawker) && !c.choosingSubject) {
@@ -8282,8 +8350,13 @@
           const after = ((this.state.codex.plants || {})[pt.pid] || {}).level || 0;
           // TRADECOOL: done deal clears the cooldown; a failed yes
           // (known/nothing/contested/can't pay) is a decline in effect.
-          if (res === 'ok' || res === 'taught-wrong' || after > before) this.tradeCoolClear(c, 'trade');
-          else this.tradeCoolStamp(c, 'trade');
+          if (res === 'ok' || res === 'taught-wrong' || after > before) {
+            this.tradeCoolClear(c, 'trade');
+            this.tradeGiveUpClear(c, 'trade'); // TRADEGIVEUP: done deal clears count + rest
+          } else {
+            this.tradeCoolStamp(c, 'trade');
+            this.tradeGiveUpDecline(c, 'trade'); // TRADEGIVEUP: failed yes counts
+          }
           if (res === 'ok' || res === 'taught-wrong' || after > before) {
             done('"Pleasure doing business."', '"Deal."');
           } else if (res === 'known') {
@@ -8301,7 +8374,12 @@
       } else if (choiceId === 'trade_no') {
         c.pendingTrade = null; c.thread = null;
         this.tradeCoolStamp(c, 'trade'); // TRADECOOL: window runs from the decline
-        done('"Another time, then. Knowledge keeps."', '"Another time, maybe."');
+        // TRADEGIVEUP: third consecutive decline is voiced as
+        // giving up; the verb then rests 30 days.
+        const gaveUpTrade = this.tradeGiveUpDecline(c, 'trade');
+        done(gaveUpTrade
+          ? '"Another time, then. I won\'t keep asking."'
+          : '"Another time, then. Knowledge keeps."', '"Another time, maybe."');
       } else if (choiceId === 'callout_quiet' || choiceId === 'callout_public') {
         // CALLOUT (Steve 2026-10-06): you know better — say so. Quiet or
         // public, the social consequences are real either way.
@@ -8334,12 +8412,23 @@
         c.pendingHawk = null;
         const ok = this.hawkerBuy(vid);
         // TRADECOOL: bought ware clears; couldn't-pay is a decline in effect.
-        if (ok) this.tradeCoolClear(c, 'hawker'); else this.tradeCoolStamp(c, 'hawker');
+        if (ok) {
+          this.tradeCoolClear(c, 'hawker');
+          this.tradeGiveUpClear(c, 'hawker'); // TRADEGIVEUP: done deal clears count + rest
+        } else {
+          this.tradeCoolStamp(c, 'hawker');
+          this.tradeGiveUpDecline(c, 'hawker'); // TRADEGIVEUP: failed yes counts
+        }
         done(ok ? '"Pleasure." (the deal is done)' : '"Another time." (you couldn\'t pay)', '"Deal."');
       } else if (choiceId === 'hawker_no') {
         c.pendingHawk = null;
         this.tradeCoolStamp(c, 'hawker'); // TRADECOOL: window runs from the decline
-        done('"No hurry. It\'ll keep."', '"Not today."');
+        // TRADEGIVEUP: third consecutive decline is voiced as
+        // giving up; the verb then rests 30 days.
+        const gaveUpHawker = this.tradeGiveUpDecline(c, 'hawker');
+        done(gaveUpHawker
+          ? '"Fair enough. I\'ll stop bringing it up for a while."'
+          : '"No hurry. It\'ll keep."', '"Not today."');
       } else if (choiceId.indexOf('skill_learn:') === 0 || choiceId.indexOf('skill_teach:') === 0) {
         // SKILL LESSON (skill-teaching.js): one mechanic, either direction.
         const r = this.convoSkillLesson(vid, choiceId);
