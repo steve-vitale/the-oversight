@@ -1731,6 +1731,39 @@
       return true;
     } catch (e) { return false; }
   }
+  // WINDOWRESTRAINT (sim-windowrestraint-a): window-aware
+  // restraint. sweepcombo 216107: FRAGILESWEEP withheld
+  // 10 thin-pantry days through the contact window; late
+  // sweeps faced none, deed+full lost vs control ranging
+  // unaided. Restraint priced pantry, not calendar. The
+  // window term is the holder's own prior withheld asks
+  // in this deed-unmet window (plan.windowHeldDays,
+  // written only when armed; reset on pantry recovery
+  // or sweep launch): after 2 held days, a third fragile
+  // ask (3 <= pantry < 7 — never bypassing the pd<3
+  // hard floor) overrides withholding and sweeps,
+  // voiced truthfully. Opt-in WINDOWRESTRAINT=1 layered
+  // on FRAGILESWEEP=1; unset/=0 exact old behavior.
+  function windowrestraintOn() {
+    try { return fragilesweepOn() && typeof process !== 'undefined' && process.env && process.env.WINDOWRESTRAINT === '1'; } catch (e) { return false; }
+  }
+  var WINDOWRESTRAINT_HELD_DAYS = 2;
+  function windowOverrideVoice(self, vid, cid, dirName, day, faced5, heldDays, pantryDaysN) {
+    try {
+      if (typeof self.say !== 'function') return false;
+      var holder = beatName(self, vid);
+      var comp = beatName(self, cid);
+      var facedPhrase = faced5 === 0 ? 'we have faced none of them yet'
+        : 'we have faced only one kind so far';
+      var lines = [
+        holder + ': "' + comp + ', with me. I held this sweep ' + heldDays + ' days for a pantry of about ' + pantryDaysN + ' days, and ' + facedPhrase + ' — the window is closing, so we sweep far ' + dirName + ' now. No fresh Producer sign to walk; meeting one counts, even if we run."',
+        '"The stores are still thin — about ' + pantryDaysN + ' days," ' + holder + ' says to ' + comp + '. "But I have held this sweep ' + heldDays + ' days already and ' + facedPhrase + '. The window is closing. We range far ' + dirName + ' together."',
+      ];
+      self.say(lines[meetHash(String(vid) + ':windowrestraint:' + day) % lines.length]);
+      bump(self, 'windowOverrideVoices');
+      return true;
+    } catch (e) { return false; }
+  }
   var FIRSTCONTACT_COOLDOWN_DAYS = 5;
   function firstContactVoice(self, vid, cid, dirName, day, faced5) {
     try {
@@ -1774,13 +1807,24 @@
       } catch (e) {}
       plan.firstContactTryDay = day;
       var pd = pantryDays(self);
+      var windowOverride = false;
       if (fragilesweepOn() && pd != null && pd < FRAGILESWEEP_PANTRY_DAYS) {
-        bump(self, 'fragileSweepWithheld');
-        if (plan.fragileVoiceDay == null || day - plan.fragileVoiceDay >= FIRSTCONTACT_COOLDOWN_DAYS) {
-          plan.fragileVoiceDay = day;
-          fragileSweepVoice(self, vid, pd, day, faced5);
+        if (windowrestraintOn() && pd >= 3
+            && (plan.windowHeldDays | 0) >= WINDOWRESTRAINT_HELD_DAYS) {
+          // Window closing: restraint already held its
+          // days; sweep proceeds through unchanged gates.
+          windowOverride = true;
+        } else {
+          bump(self, 'fragileSweepWithheld');
+          if (windowrestraintOn()) plan.windowHeldDays = (plan.windowHeldDays | 0) + 1;
+          if (plan.fragileVoiceDay == null || day - plan.fragileVoiceDay >= FIRSTCONTACT_COOLDOWN_DAYS) {
+            plan.fragileVoiceDay = day;
+            fragileSweepVoice(self, vid, pd, day, faced5);
+          }
+          return false;
         }
-        return false;
+      } else if (windowrestraintOn() && pd != null && pd >= FRAGILESWEEP_PANTRY_DAYS) {
+        plan.windowHeldDays = 0;
       }
       if (pd != null && pd < 3) { bump(self, 'firstContactBlocks'); return false; }
       if (!companionLaunchable(self, vid) || !gearOf(self, vid).armed) {
@@ -1838,7 +1882,14 @@
       v.firstContactLastDay = day;
       bump(self, 'partyDepartures');
       bump(self, 'firstContactSweeps');
-      firstContactVoice(self, vid, cid, d[2], day, faced5);
+      if (windowOverride) {
+        bump(self, 'windowOverrideSweeps');
+        windowOverrideVoice(self, vid, cid, d[2], day, faced5, plan.windowHeldDays | 0, pd);
+        plan.windowHeldDays = 0;
+      } else {
+        if (windowrestraintOn()) plan.windowHeldDays = 0;
+        firstContactVoice(self, vid, cid, d[2], day, faced5);
+      }
       try {
         if (typeof self.winPlanDepartLaunchBeat === 'function') self.winPlanDepartLaunchBeat(vid, [cid]);
       } catch (e) {}
