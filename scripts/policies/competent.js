@@ -1831,6 +1831,32 @@ function pickTalkTargets(Game, ctx, alive) {
   } catch (e) { return alive.slice(); }
 }
 
+// ---------- ENDFILLER (sim-endfiller-b 2026-12-11) ----------
+// OPT-IN (ENDFILLER=1) at build; prereg evidence
+// sim-endfiller-b-prereg.md: pooled GO flips default-ON, NO-GO stays
+// opt-in. turnpick-b proved recap/silence are menu exhaustion in a
+// fixed 5-turn sitting, not pick order (share 35.3% vs 39.9% control,
+// killed-at-pilot). Canon (CONVERSATIONS.md): an exhausted topic
+// offers a pivot or exit rather than filler; silence and leaving are
+// options; short real beats long loop. So: when the full unseen menu
+// (all pages — paging itself unchanged, hidden substantive choices
+// are seen before deciding) offers only recap/silence, leave instead
+// of taking the filler turn. NEVER end while a link raise is pending
+// for this villager (conversion must not starve; any doubt/error
+// fails open to the old sitting). Nonverbal nv:* gestures are the
+// conversation where no language is shared — never filler here.
+// No RNG draws. Unset/=0 = exact old sitting.
+function endfillerOn() { return process.env.ENDFILLER === '1'; }
+function isFillerTalkChoice(id) {
+  const s = String(id || '');
+  return s === 'recap' || s === 'silence';
+}
+function fillerOnlyMenu(choices, seen) {
+  const live = (choices || []).filter(c =>
+    c && c.id && !TALK_STRUCTURAL[String(c.id)] && !(seen && seen[String(c.id)]));
+  return live.length > 0 && live.every(c => isFillerTalkChoice(c.id));
+}
+
 // One held sitting: open, take up to 5 real turns, close honestly. The
 // engine may wind the conversation down sooner (natural end) — the loop
 // respects it. endConvo('left') always runs (finally) so modal state never
@@ -1871,8 +1897,23 @@ function holdConversation(Game, ctx, vid) {
             }
           } catch (e) { pick = null; }
         }
-        if (!pick) pick = chooseConversationChoice(Game,vid,choices=>pickTalkChoice(choices,seen),ctx);
+        let capturedMenu = null;
+        if (!pick) pick = chooseConversationChoice(Game,vid,choices=>{ capturedMenu = choices; return pickTalkChoice(choices,seen); },ctx);
         if (!pick) break;
+        // ENDFILLER: only filler remains on the full unseen menu —
+        // leave instead of recapping / sitting silent. Pending-raise
+        // guard: never end while a raise is pending/acceptable for
+        // this villager; error/doubt fails open to the old sitting.
+        if (endfillerOn() && capturedMenu && fillerOnlyMenu(capturedMenu, seen)) {
+          let pending = null, pendingKnown = true;
+          try { pending = Game.pendingLinkRaise ? Game.pendingLinkRaise(vid) : null; }
+          catch (e) { pendingKnown = false; }
+          if (pendingKnown && !pending) {
+            ctx.endfillerEnds = (ctx.endfillerEnds || 0) + 1;
+            break;
+          }
+          if (pending) ctx.endfillerGuarded = (ctx.endfillerGuarded || 0) + 1;
+        }
         seen[String(pick.id)] = 1;
         let result;
         try { result=Game.convoTurn(vid, pick.id); } catch (e) { console.warn('[policy/conversation]',e.message); break; }
@@ -5413,7 +5454,7 @@ const competent = {
   },
 };
 
-module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX };
+module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX };
 
 
 // The public shared gearing routine, also used by prepared policy proofs.
