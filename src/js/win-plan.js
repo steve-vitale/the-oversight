@@ -1702,6 +1702,35 @@
   function firstcontactOn() {
     try { return w5seekOn() && typeof process !== 'undefined' && process.env && process.env.FIRSTCONTACT === '1'; } catch (e) { return false; }
   }
+  // FRAGILESWEEP (sim-fragilesweep-a): fragility-priced
+  // restraint on the blind sweep. firstflip NO-GO: sweep
+  // bought contact at village deaths +2.625/run; 206104
+  // starvation cluster followed a sweep the pantry>=3
+  // gate allowed — 3 days is shorter than the 20-part
+  // (~5-day) trip itself. Fragile = pantryDaysEstimate()
+  // < 7 (trip + 2-day buffer), village-local state the
+  // holder can see. Withhold today only; daily ask
+  // delays, never denies. Opt-in FRAGILESWEEP=1 layered
+  // on FIRSTCONTACT=1; unset/=0 exact old behavior.
+  function fragilesweepOn() {
+    try { return firstcontactOn() && typeof process !== 'undefined' && process.env && process.env.FRAGILESWEEP === '1'; } catch (e) { return false; }
+  }
+  var FRAGILESWEEP_PANTRY_DAYS = 7;
+  function fragileSweepVoice(self, vid, pantryDays, day, faced5) {
+    try {
+      if (typeof self.say !== 'function') return false;
+      var holder = beatName(self, vid);
+      var facedPhrase = faced5 === 0 ? 'we have faced none of them yet'
+        : 'we have faced only one kind so far';
+      var lines = [
+        holder + ': "No blind sweep today. The pantry holds about ' + pantryDays + ' days, and two of us gone ranging would eat into that — ' + facedPhrase + ', but we range when the stores can spare us."',
+        '"Hold the sweep," ' + holder + ' says. "About ' + pantryDays + ' days of food in the pantry is too thin to send two people far out. We wait until the stores can spare us."',
+      ];
+      self.say(lines[meetHash(String(vid) + ':fragilesweep:' + day) % lines.length]);
+      bump(self, 'fragileSweepVoices');
+      return true;
+    } catch (e) { return false; }
+  }
   var FIRSTCONTACT_COOLDOWN_DAYS = 5;
   function firstContactVoice(self, vid, cid, dirName, day, faced5) {
     try {
@@ -1745,6 +1774,14 @@
       } catch (e) {}
       plan.firstContactTryDay = day;
       var pd = pantryDays(self);
+      if (fragilesweepOn() && pd != null && pd < FRAGILESWEEP_PANTRY_DAYS) {
+        bump(self, 'fragileSweepWithheld');
+        if (plan.fragileVoiceDay == null || day - plan.fragileVoiceDay >= FIRSTCONTACT_COOLDOWN_DAYS) {
+          plan.fragileVoiceDay = day;
+          fragileSweepVoice(self, vid, pd, day, faced5);
+        }
+        return false;
+      }
       if (pd != null && pd < 3) { bump(self, 'firstContactBlocks'); return false; }
       if (!companionLaunchable(self, vid) || !gearOf(self, vid).armed) {
         bump(self, 'firstContactBlocks'); return false;
