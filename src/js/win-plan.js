@@ -1145,10 +1145,22 @@
     } catch (e) {}
     return [];
   }
+  // ASKVOICE (sim-askvoice-a): faced-aware ask wording +
+  // voiced residual companion block. The old ask templates
+  // claim "a second Producer faced" even at faced 0, and a
+  // dawn ask that finds no companion is silent. Opt-in
+  // ASKVOICE=1 only, layered under deedpartyOn (W5SEEK);
+  // unset/=0 exact old lines, no block voice, no new state.
+  function askvoiceOn() {
+    try { return deedpartyOn() && typeof process !== 'undefined' && process.env && process.env.ASKVOICE === '1'; } catch (e) { return false; }
+  }
   // Ask voice: holder asks, companion agrees — one truthful
   // line naming both, <=1/day village stamp. Only for
   // widened-only or fallback picks; ordinary picks keep the
   // depart beat alone. Deterministic template, no RNG.
+  // ASKVOICE: pool chosen by true deed-ledger faced count
+  // (deedFaced5) so the count word matches the ledger;
+  // faced >=2 never claims the ledger still wants the deed.
   function deedpartyAskVoice(self, v, vid, cid, day) {
     try {
       if (v.deedpartyVoiceDay === day) return false;
@@ -1158,13 +1170,55 @@
       var cn = beatName(self, cid);
       var h = 0; var key = String(vid) + ':' + String(cid) + ':' + day;
       for (var i = 0; i < key.length; i++) h = ((h * 31) + key.charCodeAt(i)) >>> 0;
-      var lines = [
+      var lines;
+      if (askvoiceOn()) {
+        var faced = deedFaced5(self);
+        if (faced === 0) lines = [
+          hn + ' asks ' + cn + ' straight out: "The ledger wants two different Producers faced and we\'ve faced none yet. I won\'t meet the first one alone. Walk with me?" ' + cn + ' picks up their weapon. "Then we walk."',
+          '"I need somebody beside me when a Producer looks at us," ' + hn + ' says to ' + cn + '. "We\'ve faced none yet — meeting the first Producer counts, even if we run." ' + cn + ' nods. "I\'ll be beside you."',
+          hn + ' finds ' + cn + ' at Haven. "Not one Producer faced yet, and the full seat wants two different kinds. Come and be seen by the first one with me — we don\'t have to kill it." ' + cn + ' agrees: "Together, then."',
+        ];
+        else if (faced === 1) lines = [
+          hn + ' asks ' + cn + ' straight out: "One Producer faced, one to go — the ledger wants a second Producer faced, and I won\'t meet it alone. Walk with me?" ' + cn + ' picks up their weapon. "Then we walk."',
+          '"I need somebody beside me when a Producer looks at us," ' + hn + ' says to ' + cn + '. "We\'ve faced one kind so far; meeting a second Producer counts, even if we run." ' + cn + ' nods. "I\'ll be beside you."',
+          hn + ' finds ' + cn + ' at Haven. "The full seat wants two different Producers faced and we have one Producer faced. Come and be seen by a second one with me — we don\'t have to kill it." ' + cn + ' agrees: "Together, then."',
+        ];
+        else lines = [
+          hn + ' asks ' + cn + ' straight out: "The ledger already counts two Producers faced, so this walk isn\'t for the seat. I still won\'t meet one alone. Walk with me?" ' + cn + ' picks up their weapon. "Then we walk."',
+          '"The deed is met — two different Producers faced," ' + hn + ' says to ' + cn + '. "I\'m walking out anyway, and I\'d rather have somebody beside me when one looks at us." ' + cn + ' nods. "I\'ll be beside you."',
+          hn + ' finds ' + cn + ' at Haven. "Two Producers already faced; the ledger asks nothing more of us there. Come out with me anyway — we don\'t have to kill anything." ' + cn + ' agrees: "Together, then."',
+        ];
+      } else lines = [
         hn + ' asks ' + cn + ' straight out: "The ledger wants a second Producer faced, and I won\'t meet one alone. Walk with me?" ' + cn + ' picks up their weapon. "Then we walk."',
         '"I need somebody beside me when a Producer looks at us," ' + hn + ' says to ' + cn + '. "Meeting one counts, even if we run." ' + cn + ' nods. "I\'ll be beside you."',
         hn + ' finds ' + cn + ' at Haven. "The full seat wants two Producers faced. Come and be seen by one with me — we don\'t have to kill it." ' + cn + ' agrees: "Together, then."',
       ];
       self.say(lines[h % lines.length]);
       bump(self, 'deedpartyVoices');
+      return true;
+    } catch (e) { return false; }
+  }
+  // ASKVOICE residual companion block voice: the dawn ask
+  // reached the no-companion outcome (old gates cannot
+  // supply, widened top-3 none launchable/armed) — say so,
+  // naming the holder, <=1/day village-wide. Deterministic
+  // template, no RNG. Only called from that residual.
+  function deedpartyBlockVoice(self, v, vid, day) {
+    try {
+      if (!askvoiceOn()) return false;
+      if (v.deedpartyBlockVoiceDay === day) return false;
+      v.deedpartyBlockVoiceDay = day;
+      if (typeof self.say !== 'function') return false;
+      var hn = beatName(self, vid);
+      var h = 0; var key = String(vid) + ':block:' + day;
+      for (var i = 0; i < key.length; i++) h = ((h * 31) + key.charCodeAt(i)) >>> 0;
+      var lines = [
+        hn + ' asks around Haven: "Who walks out with me today?" Nobody asked can walk. "Then I wait," ' + hn + ' says. "I won\'t go alone."',
+        '"I need somebody beside me out there," ' + hn + ' says at Haven, asking around. No one asked can go today, so ' + hn + ' stays, weapon in hand, watching the edge of Haven.',
+        hn + ' asks at Haven for a companion for the walk out, and everybody asked has to stay today. "Tomorrow, then," ' + hn + ' says. "I\'ll ask again."',
+      ];
+      self.say(lines[h % lines.length]);
+      bump(self, 'deedpartyBlockVoices');
       return true;
     } catch (e) { return false; }
   }
@@ -1205,7 +1259,15 @@
           break;
         }
       }
-      if (!cid) return false;
+      if (!cid) {
+        // Residual companion block: old gates cannot supply
+        // and no widened candidate can walk. Counted under
+        // DEEDPARTY either ASKVOICE leg (stat only, auditable
+        // in control); voiced only ASKVOICE=1 (sim-askvoice-a).
+        bump(self, 'deedpartyResidualBlocks');
+        deedpartyBlockVoice(self, v, vid, day);
+        return false;
+      }
       var tx = null, ty = null;
       if (plan.node) { tx = plan.node.nx; ty = plan.node.ny; }
       else {
