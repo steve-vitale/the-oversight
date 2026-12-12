@@ -115,6 +115,40 @@
   function bondVoice2On() {
     try { return !(typeof process !== 'undefined' && process.env && process.env.BONDVOICE2 === '0'); } catch (e) { return true; }
   }
+  // ACCEPTVOICE (sim-acceptvoice-b): the two accept replies widen
+  // to 6-line pools — acceptBondProposal (was 1 verbatim line) and
+  // linkAcceptLine (was 2 per lore `how`; both pre-existing lines
+  // keep their indices). First-unledgered pick with rotation: the
+  // search starts past the last served index, so widened lines
+  // actually serve instead of pool[0]/[1] alternating once the
+  // 48-entry run ledger ages out (r148 lesson). 0 RNG draws; lines
+  // claim no name/numeral/prior event they cannot prove (link lines
+  // claim only their lore `how`). Opt-in pending pooled verdict:
+  // ACCEPTVOICE=1 widened; unset/=0 = exact old pools/pick/verbatim.
+  var ACCEPT_BOND_LAST_IDX = null;
+  var ACCEPT_BOND_LAST_BY_SPEAKER = {};
+  var LINK_ACCEPT_LAST_BY_SPEAKER = {};
+  function acceptVoiceOn() {
+    try { return typeof process !== 'undefined' && process.env && process.env.ACCEPTVOICE === '1'; } catch (e) { return false; }
+  }
+  function acceptVoicePick(pool, lastIdx, speakerLastLine) {
+    var start = (typeof lastIdx === 'number') ? (lastIdx + 1) % pool.length : 0;
+    var rl = [];
+    try { rl = (typeof G.convoRunLedger === 'function') ? G.convoRunLedger() : []; } catch (e) { rl = []; }
+    var key = function (t) {
+      var ch = (typeof G.convoSplitBeats === 'function') ? G.convoSplitBeats(t) : [t];
+      return String((ch && ch[0]) || t).trim();
+    };
+    for (var o = 0; o < pool.length; o++) {
+      var idx = (start + o) % pool.length;
+      if (pool.length > 1 && pool[idx] === speakerLastLine) continue;
+      if (rl.indexOf(key(pool[idx])) === -1) return idx;
+    }
+    // All ledgered (or speaker-skipped): rotation still moves on —
+    // a fresh index beats repeating the last served line verbatim.
+    if (pool.length > 1 && pool[start] === speakerLastLine) return (start + 1) % pool.length;
+    return start;
+  }
   // INDEX served per `how` (see linkRaiseLine). Same ledger-window problem
   // as the accept line: first-unledgered alone always returns pool[0]
   // once the ledger ages out, so rotation breaks ties among unledgered
@@ -777,7 +811,21 @@
       if (bnd) { bnd.proposed = true; bnd.proposedDay = day; bnd.proposer = vid; }
     } catch (e) { bondWarn('accept:bondAdd', e); }
     tele({ initiator: vid, target: scholarId(), kind: 'person', outcome: 'accepted', chance: null });
-    return { ok: true, line: '"Stick together, then." They look steadier already.' };
+    if (!acceptVoiceOn()) {
+      return { ok: true, line: '"Stick together, then." They look steadier already.' };
+    }
+    var acceptPool = [
+      '"Stick together, then." They look steadier already.',
+      '"Then we watch each other\'s backs. Properly." Something in them settles.',
+      '"You mean it. Good — bonded, then." They say it like a promise kept.',
+      '"Good. I\'d rather face it with you beside me." A breath let out.',
+      '"Bonded, then. Whatever comes, we answer together." They nod, firm.',
+      '"Then it\'s settled. We look out for each other." Relief, plain and real.'
+    ];
+    var aIdx = acceptVoicePick(acceptPool, ACCEPT_BOND_LAST_IDX, ACCEPT_BOND_LAST_BY_SPEAKER[vid] || null);
+    ACCEPT_BOND_LAST_IDX = aIdx;
+    ACCEPT_BOND_LAST_BY_SPEAKER[vid] = acceptPool[aIdx];
+    return { ok: true, line: acceptPool[aIdx] };
   }
   function declineBondProposal(vid) {
     if (!pendingBondProposal(vid)) return { ok: false, reason: 'no-pending' };
@@ -1107,26 +1155,61 @@
     var pools = {
       'visit': [
         '"Good. Tell them I remember their fires — and that we\'re ready." You carry the proposal to {V}.',
-        '"Good — I\'ve sat by their fires. They\'ll listen." You carry the proposal to {V}.'
+        '"Good — I\'ve sat by their fires. They\'ll listen." You carry the proposal to {V}.',
+        '"Good. Their fires were kind to me — they\'ll hear us out." You carry the proposal to {V}.',
+        '"Then ask. I remember their welcome; I\'ll vouch for them." You carry the proposal to {V}.',
+        '"Good. I know their hearths. This link will hold." You carry the proposal to {V}.',
+        '"Ask them. I\'ve eaten with them — they keep faith." You carry the proposal to {V}.'
       ],
       'seen-nearby': [
         '"Good. I\'ve watched their fires from the road. They\'ll listen." You carry the proposal to {V}.',
-        '"Good. Their fires are close enough to trust — go and ask." You carry the proposal to {V}.'
+        '"Good. Their fires are close enough to trust — go and ask." You carry the proposal to {V}.',
+        '"Good. I\'ve seen their smoke every morning. They endure." You carry the proposal to {V}.',
+        '"Then go. Their fires are near, and steady." You carry the proposal to {V}.',
+        '"Good — close neighbors make strong ones. Ask." You carry the proposal to {V}.',
+        '"I\'ve watched their ridge fires. They\'re still standing. Ask." You carry the proposal to {V}.'
       ],
       'rumor': [
         '"Good. What I\'ve heard of them, I believe. Go and ask." You carry the proposal to {V}.',
-        '"Good — the word on them is kind. Go and ask." You carry the proposal to {V}.'
+        '"Good — the word on them is kind. Go and ask." You carry the proposal to {V}.',
+        '"Good. Every word I\'ve heard of them is decent. Ask." You carry the proposal to {V}.',
+        '"Then ask. Their name travels well." You carry the proposal to {V}.',
+        '"Good. People speak of them with respect. Go." You carry the proposal to {V}.',
+        '"Ask. What\'s said of them, I trust." You carry the proposal to {V}.'
       ],
       'told': [
         '"Good. What I\'ve heard of them, I believe. Go and ask." You carry the proposal to {V}.',
-        '"Good — the word on them is kind. Go and ask." You carry the proposal to {V}.'
+        '"Good — the word on them is kind. Go and ask." You carry the proposal to {V}.',
+        '"Good. Every word I\'ve heard of them is decent. Ask." You carry the proposal to {V}.',
+        '"Then ask. Their name travels well." You carry the proposal to {V}.',
+        '"Good. People speak of them with respect. Go." You carry the proposal to {V}.',
+        '"Ask. What\'s said of them, I trust." You carry the proposal to {V}.'
       ]
     };
     var raw = pools[how] || [
       '"Good. I know them — they\'ll listen." You carry the proposal to {V}.',
-      '"Good. Go and ask — I\'ll stand behind it." You carry the proposal to {V}.'
+      '"Good. Go and ask — I\'ll stand behind it." You carry the proposal to {V}.',
+      '"Good. I know them well enough. Ask." You carry the proposal to {V}.',
+      '"Then ask. I\'ll stand by the asking." You carry the proposal to {V}.',
+      '"Good. They\'re the right neighbors. Go and ask." You carry the proposal to {V}.',
+      '"Ask them. I trust my read on this." You carry the proposal to {V}.'
     ];
+    // ACCEPTVOICE off: exact old 2-line pools and the old
+    // first-unledgered + rotation pick below.
+    if (!acceptVoiceOn()) raw = raw.slice(0, 2);
     var pool = raw.map(function (s) { return s.replace('{V}', name); });
+    if (acceptVoiceOn()) {
+      var lastIdxOn = (typeof LINK_ACCEPT_ROTATION[how] === 'number') ? LINK_ACCEPT_ROTATION[how] : null;
+      // Speaker guard stores the TEMPLATE ({V} unfilled): the same
+      // villager accepting for another village must not repeat their
+      // own last wording just because the carry name differs.
+      var speakerLast = LINK_ACCEPT_LAST_BY_SPEAKER[vid]
+        ? LINK_ACCEPT_LAST_BY_SPEAKER[vid].replace('{V}', name) : null;
+      var pickedIdxOn = acceptVoicePick(pool, lastIdxOn, speakerLast);
+      LINK_ACCEPT_ROTATION[how] = pickedIdxOn;
+      LINK_ACCEPT_LAST_BY_SPEAKER[vid] = raw[pickedIdxOn];
+      return pool[pickedIdxOn];
+    }
     // First-unledgered pick (declineLine precedent): the same villager
     // does not repeat one accept line across villages.
     var picked = pool[0];
