@@ -87,7 +87,8 @@ if (require.main === module) {
       'seat', r.seat, 'w5', r.w5unlock ? r.unlockDay : '-', 'vets', r.maxVets, 'bind', r.bindingDays, 'pin', r.pinDays,
       'stamp', r.stampDays, 'seekW4', r.seekW4, r.seekParty.join('/'), 'avoidW4', r.avoidW4, 'killsW4', r.killsW4,
       'faced5', r.facedW5, 'deaths', r.deaths, 'starv', r.starvation, 'lost', r.lost ? 1 : 0, 'err', r.errors,
-      'trios', r.stats.partyTrios || 0, 'vsRetarget', r.stats.vettrickRetargets || 0, 'vsContact', r.stats.vettrickContacts || 0);
+      'trios', r.stats.partyTrios || 0, 'vsContact', r.stats.vetseekContacts || 0, 'trickHolds', r.stats.trickHolds || 0,
+      'vtPref', r.stats.vettrickPrefs || 0, 'vtPick', r.stats.vettrickPicks || 0, 'distinctK', r.distinctKillersW4);
   }
   const summary = { control: wall(out.control), armed: wall(out.armed),
     perSeed: { control: out.control.map(({ says, causes, stats, ...r }) => r), armed: out.armed.map(({ says, causes, stats, ...r }) => r) } };
