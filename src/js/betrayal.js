@@ -4563,7 +4563,13 @@
           out.push({ id: 'betrayal:moot:' + cs.id, label: `Call a moot — put the ${cs.charge} of ${tname} to the village` });
         }
       }
-      if (cs.status === 'open' && !cs.flipped && cs.playerRole !== 'accused') {
+      // LETLIE vs PENDING VOTE (journey-crisis r355 2026-12-12): while a
+      // trial vote pends, the vote IS the pending decision — offering
+      // letlie let one sitting park the case dormant and then vote guilty
+      // with no consequence between (r348 confirm2 14722 d10, S2). Suppress
+      // letlie until the vote resolves; it returns on the next sitting.
+      if (cs.status === 'open' && !cs.flipped && cs.playerRole !== 'accused' &&
+          !(cs.trial && cs.trial.awaitingPlayerVote)) {
         out.push({ id: 'betrayal:letlie:' + cs.id, label: 'Say nothing. Watch your back. (the game remembers)' });
       }
       // bribe offer from a case party to the player

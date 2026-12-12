@@ -1835,6 +1835,12 @@
         // thread id must never leak raw into resume/recap lines
         // ("talking about table") — the honest label is the table.
         table: 'the table',
+        // CRISIS THREAD (journey-crisis r355 2026-12-12): the r348 crisis
+        // opener's thread id had no label, so resume/recap/close frames
+        // spoke the raw id as a topic noun ("Still on crisis", "Good —
+        // crisis, settled" — pilot 228101-104, 10 leak lines). The honest
+        // label names what they lived: that raid.
+        crisis: 'that raid',
       };
       if (base[tid]) return base[tid];
       // T2 SPEECH LABELS (journey-social r13 2026-10-14): t2 ask-labels are
@@ -2808,6 +2814,10 @@
       try {
         const l = label || this.convoTopicLabel(vid, tid);
         if (l === 'themselves') return 'your story';
+        // STORED CRISIS LABEL (r355): ledgers/saves planted before the
+        // label existed carry label 'crisis' verbatim — remap on render
+        // so old threads also speak honestly, never the raw id.
+        if (tid === 'crisis' || l === 'crisis') return 'that raid';
         if (typeof l === 'string' && l.trim().endsWith('?')) return 'that question';
         return l;
       } catch (e) { return label || tid || 'that'; }
