@@ -214,7 +214,9 @@
     mournShapeRecord(deadId, template) {
       try {
         const arr = this.mournShapesFor(deadId);
-        if (arr.indexOf(template) === -1) arr.push(template);
+        const i = arr.indexOf(template);
+        if (i !== -1) arr.splice(i, 1);
+        arr.push(template);
       } catch (e) {}
     },
     topic2Ask(vid, topic) {
@@ -279,6 +281,7 @@
       } catch (e) {}
       const mournShapeBlocked = (cand) => !!(mournDeadId && typeof this.mournShapeServed === 'function' && this.mournShapeServed(mournDeadId, cand));
       if (typeof this.convoWouldBlock === 'function' && (this.convoWouldBlock(vid, composed) || mournShapeBlocked(picked))) {
+        let steered = false;
         for (const cand of cands) {
           if (cand === picked) continue;
           if (mournShapeBlocked(cand)) continue;
@@ -286,8 +289,35 @@
           try { alt = this.t2fill(cand, this.vpOf(vid), vid); } catch (e) { alt = null; }
           if (alt && !this.convoWouldBlock(vid, ack + alt)) {
             try { (c.said['t2:' + topic] = c.said['t2:' + topic] || []).push(cand); } catch (e) {}
-            line = alt; composed = ack + alt; finalTemplate = cand; break;
+            line = alt; composed = ack + alt; finalTemplate = cand; steered = true; break;
           }
+        }
+        // MOURN-EXHAUSTION OLDEST-FIRST (journey-succession r349
+        // 2026-12-12): the village can ask about one dead more times
+        // than the generic pool has shapes (118904 Elena: 7th ask,
+        // 118906 Abigail: 6th ask — every shape already recorded, so
+        // the retry above finds nothing and the original pick repeats
+        // a shape served days earlier in another mouth, the r341
+        // MOURN-TEMPLATE repeat). When every candidate is already
+        // served for this dead, repeat the STALEST shape (earliest in
+        // the served order, which mournShapeRecord keeps as recency)
+        // instead of whatever the pick drew — grief circling back to
+        // the oldest words reads as memory, not a script. Ledger-
+        // blocked alternates are still skipped in oldest-first order.
+        if (!steered && mournDeadId && mournShapeBlocked(picked)) {
+          try {
+            const servedOrder = this.mournShapesFor(mournDeadId);
+            const byAge = cands.filter(cd => cd !== picked)
+              .sort((a, b) => servedOrder.indexOf(a) - servedOrder.indexOf(b));
+            for (const cand of byAge) {
+              let alt = null;
+              try { alt = this.t2fill(cand, this.vpOf(vid), vid); } catch (e) { alt = null; }
+              if (alt && !this.convoWouldBlock(vid, ack + alt)) {
+                try { (c.said['t2:' + topic] = c.said['t2:' + topic] || []).push(cand); } catch (e) {}
+                line = alt; composed = ack + alt; finalTemplate = cand; break;
+              }
+            }
+          } catch (e) {}
         }
       }
       // STAGE-2 PREFIXED RETRY (journey-succession r268 2026-11-23):
@@ -1515,7 +1545,16 @@
                // across villagers. Same plainspoken grief-through-routine voice.
                '"{mname} owed me a favor. I keep thinking about collecting. Stupid."',
                '"I dreamed {mname} was still here. Woke up angry at the dream. Stupid."',
-               '"{mname} always took the burnt piece. Said someone had to. I take it now."'];
+               '"{mname} always took the burnt piece. Said someone had to. I take it now."',
+               // R349 (2026-12-12): 5 generics exhaust when the village
+               // asks about one dead 6+ times inside the mourning window
+               // (118904/118906 repeats). Four more in the same
+               // grief-through-routine voice; exhaustion still falls
+               // back oldest-first in topic2Ask.
+               '"I keep saving {mname} a seat. Then I remember. Every time, I remember second."',
+               '"{mname} would have had an opinion about today. I keep hearing it anyway."',
+               '"We don\'t say {mname}\'s name at the fire much. It isn\'t forgetting. It\'s the opposite."',
+               '"I found {mname}\'s cup by the water. I washed it. I don\'t know why I washed it."'];
             // REL-MOURN (journey-succession r232 2026-11-17): the lines
             // now know the speaker's relationship with the dead — a close
             // bond, shared veteran standing, witnessing the death. Each
