@@ -174,7 +174,8 @@ Convergence: **killed-at-pilot**.
 
 - `scripts/test-tradecontact-b.js` 14/14 and analyzer
   `--selftest` 56/56, re-run green on the rebased branch
-  (master f7c7c515a) by the adoption worker.
+  (master f7c7c515a, then 478048188, then 492fff792 as
+  siblings landed) by the adoption worker.
 - Inherited re-run green post-rebase: test-tradegiveup-b
   66/66, test-tradecool2-b 66/66, test-tradecool-b 46/46,
   test-tradestage-b 38/38, test-tradeprice-b 59/59. All
@@ -182,8 +183,9 @@ Convergence: **killed-at-pilot**.
 - Corpus: `perseed-tradecontact-b-screen/` 128 control
   files + `tradecontact-b-screen.json`; no treatment/equiv
   corpora (frozen rule). Screening ran on prereg base
-  71875b7c6 substrate; branch rebased onto master f7c7c515a
-  after screening completed (adoption-finish; coordinator
+  71875b7c6 substrate; branch rebased onto master (f7c7c515a →
+  492fff792 as windowdeliver/dawnask landed) after
+  screening completed (adoption-finish; coordinator
   merge ff-only pending).
 - Safe-commit index clobber struck twice (staged-deleted
   lies on both screening commits); repaired via
