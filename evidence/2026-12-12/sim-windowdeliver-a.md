@@ -2,7 +2,12 @@
 
 Run fleshout-20261212T1515Z Loop A, axis scale-onramp.
 Base 3bd956edc, prereg 6d831a70a frozen before corpus,
-instruments f92d03b22. Band 239101-239116 whole-token
+instruments f92d03b22. Adoption fleshout-20261212T1815Z:
+rebased clean onto master f7c7c515a (prereg 76b7f6e84,
+instruments ae93dbd46, evidence 85489804a); proof 13/13
+green post-rebase; analyzer re-run on committed corpus
+byte-identical to windowdeliver-pilot-summary.json.
+Band 239101-239116 whole-token
 verified zero hits (prereg); pilot 239101-239108 paired,
 120d death-aware win-truncated, competent, shipped stack
 defaults both legs (flipped flags unset = ON, opt-ins
