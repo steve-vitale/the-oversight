@@ -736,6 +736,51 @@
         } else {
           items = [{ id: 'party_role', label: '"Let\'s talk roles."' }];
         }
+        // ROLETRIM (sim-roletrim-b 2026-12-12): protect the five
+        // role sub-menu picks from MAXC trim. The old loop splices
+        // each pick at index 1 in point/healer/carrier/talker/scout
+        // order, so surviving order is scout/talker/carrier/healer/
+        // point and trim-from-the-end eats healer+point first in
+        // long menus (rolevacancy diagnostic: healer offered 3/40
+        // rolepick menus, 0/27 medical-person menus). Gate opt-in
+        // (ROLETRIM=1; unset/=0 exact old path below). Gate on +
+        // role sub-menu: insert the five as a block at index 1 in
+        // PARTY_ROLES order, then trim displacing ONLY allowlisted
+        // recoverable small talk — ans:*/teach/link:*/leave/
+        // ask:others and every other consequential or earned verb
+        // is protected by construction (not on the allowlist). If
+        // no allowlisted victim remains, extra rows past MAXC are
+        // kept rather than eating a protected choice (ask-others
+        // precedent). Other items (name/opener) keep the old path.
+        const roletrimOn = (() => {
+          try { return typeof process !== 'undefined' && process.env && process.env.ROLETRIM === '1'; }
+          catch (e) { return false; }
+        })();
+        const isRolePickMenu = items.length === 5 &&
+          items.every(it => it.id.indexOf('party_rolepick:') === 0);
+        if (roletrimOn && isRolePickMenu) {
+          const fresh = items.filter(it => !choices.some(ch => ch.id === it.id));
+          choices.splice(1, 0, ...fresh);
+          const displaceable = id => {
+            const s = String(id || '');
+            if (s === 'ask:others') return false;
+            if (s.indexOf('ask:') === 0) return true;
+            return s === 'recap' || s === 'silence' || s === 'agree' ||
+              s === 'joke' || s === 'goon' || s === 'subject' ||
+              s === 'dlg:more' || s === 'dlg:subject' ||
+              s === 'theorize' || s === 'dlg:theorize' ||
+              s === 'observe' || s === 'compare_maps';
+          };
+          while (choices.length > MAXC) {
+            let rm = -1;
+            for (let i = choices.length - 1; i > 1; i--) {
+              if (displaceable(choices[i].id)) { rm = i; break; }
+            }
+            if (rm === -1) break;
+            choices.splice(rm, 1);
+          }
+          return;
+        }
         for (const item of items) {
           if (choices.some(ch => ch.id === item.id)) continue;
           if (choices.length < MAXC) {
