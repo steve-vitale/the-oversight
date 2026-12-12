@@ -440,12 +440,14 @@
           // (read only, no roster scan) bypasses ONLY this
           // profile skip; every other gate stands (Haven node,
           // night, indoor objective, danger trigger, and all
-          // firstContactDawnAsk terms). Opt-in HOLDERBYPASS=1
-          // under W5SEEK=1; unset/=0 exact old behavior.
+          // firstContactDawnAsk terms). Default ON
+          // (sim-stackflip-a) under W5SEEK; opt-out
+          // HOLDERBYPASS=0 (or W5SEEK=0) exact old behavior.
+          // Browser-safe: no process at all reads ON.
           if (!_pgLaunch) {
             try {
-              if (typeof process !== 'undefined' && process.env &&
-                  process.env.W5SEEK === '1' && process.env.HOLDERBYPASS === '1') {
+              if (!(typeof process !== 'undefined' && process.env &&
+                  (process.env.W5SEEK === '0' || process.env.HOLDERBYPASS === '0'))) {
                 var _hbPlan = (v.winPlan || {})[rid];
                 if (_hbPlan && _hbPlan.w5seek && (_hbPlan.needWave | 0) === 5) {
                   _hbBypass = true;
@@ -775,7 +777,7 @@
       // else the old uniform pick. One extra draw only here.
       var m = null;
       try {
-        var _msOn = (typeof process !== 'undefined' && process.env && process.env.MEETSUPPLY === '1' && process.env.W5SEEK === '1');
+        var _msOn = !(typeof process !== 'undefined' && process.env && (process.env.MEETSUPPLY === '0' || process.env.W5SEEK === '0')); // default ON (sim-stackflip-a), browser-safe
         var _ex0 = st.exped && st.exped[vid];
         var _ms = _msOn && _ex0 && _ex0.meetSign;
         if (_ms) {

@@ -106,8 +106,8 @@ function stats(s) { return s.v.winPlanStats || {}; }
       'voice names both walkers: ' + line);
     console.log('  ask: ' + line);
   });
-  await aok('control =0 and unset: exact old companion block, holder not solo', async () => {
-    for (const env of ['0', undefined]) {
+  await aok('control =0: exact old companion block, holder not solo (unset = default ON since sim-stackflip-a)', async () => {
+    for (const env of ['0']) {
       setEnv(env);
       const Game = await fresh();
       const s = stage(Game);
@@ -150,12 +150,11 @@ function stats(s) { return s.v.winPlanStats || {}; }
     assert.ok((stats(s).firstContactNoCompanion || 0) >= 1, 'block counted');
     assert.ok(!Game.agencyState().exped[s.ids[0]], 'holder not sent solo');
   });
-  ok('guard form: DEEDPARTY opt-in ===1 with typeof guard under W5SEEK', () => {
+  ok('guard form: DEEDPARTY default-ON opt-out =0 under W5SEEK (sim-stackflip-a)', () => {
     const src = require('fs').readFileSync(
       path.join(__dirname, '..', 'src', 'js', 'win-plan.js'), 'utf8');
-    assert.ok(/function deedpartyOn\(\) \{\s*\n\s*try \{ return w5seekOn\(\) && typeof process !== 'undefined' && process\.env && process\.env\.DEEDPARTY === '1'/.test(src),
-      'house opt-in form');
-    assert.ok(!/DEEDPARTY !== '0'/.test(src), 'not default-ON form');
+    assert.ok(/function deedpartyOn\(\) \{\s*\n\s*try \{ return w5seekOn\(\) && !\(typeof process !== 'undefined' && process\.env && process\.env\.DEEDPARTY === '0'\)/.test(src),
+      'default-ON form');
   });
   // ---- analyzer fixtures ----
   function row(over) {

@@ -58,7 +58,7 @@
 //     heard channels (know.fought / villageLastSeenDay / villageSlain),
 //     never a worldMonsters scan — and a w5seek party of 2+ armed walks
 //     in to MEET a Producer (facing counts on flee) instead of giving it
-//     room (code: winPlanFightGate). Env-gated W5SEEK (see w5seekOn).
+//     room (code: winPlanFightGate). W5SEEK default ON, opt-out =0 (see w5seekOn).
 //   - winplan_vetseek: while veterans bind the fifth draft (code: winPlanHavenTick)
 //     (capped standing clears t5, readiness5 short veterans, living
 //     veterans < demand), a holder who has heard of a wave-4 species
@@ -80,7 +80,7 @@
 //     gate waived, trust floor 10, up to 3 ranked candidates tried
 //     through the same launchability bar, pick must be armed; the
 //     ask is voiced when the companion is widened-only or a fallback.
-//     Env-gated DEEDPARTY, inert unless W5SEEK (see deedpartyOn).
+//     DEEDPARTY default ON, opt-out =0, inert unless W5SEEK (see deedpartyOn).
 //   - winplan_meetsupply: a w5seek deed party ranges toward
 //     the freshest Producer sign a villager actually perceived
 //     and told the village (species/place/day/source/kind in
@@ -90,8 +90,8 @@
 //     expeditionMonster). Never a worldMonsters/spawn scan;
 //     no usable sign = exactly the old blind ranging; stale
 //     sign is voiced as gone cold, empty return voiced empty.
-//     Env-gated MEETSUPPLY, inert unless W5SEEK (see
-//     meetsupplyOn). (sim-meetsupply-a)
+//     MEETSUPPLY default ON, opt-out =0, inert unless W5SEEK
+//     (see meetsupplyOn). (sim-meetsupply-a)
 //   - winplan_signscholar: the scholar's own perceived
 //     Producer contact also leaves sign — pending at
 //     startCombat (place = the scholar's map node), noted at
@@ -99,8 +99,8 @@
 //     a dead scholar tells nobody. Directed/stale voice is
 //     first person when source == speaker, and Haven-tile
 //     signs (no direction in them) never voice as gone cold.
-//     Env-gated SIGNSCHOLAR, layered on MEETSUPPLY+W5SEEK
-//     (see signscholarOn). (sim-signscholar-a)
+//     SIGNSCHOLAR default ON, opt-out =0, layered on
+//     MEETSUPPLY+W5SEEK (see signscholarOn). (sim-signscholar-a)
 //   - winplan_signlaunch: a fresh usable Producer sign is
 //     itself a reason to launch — a w5seek holder at Haven,
 //     deed unmet, actively launches a directed deed party
@@ -128,8 +128,8 @@
 //     day, never sensed; edge target, 20-part duration,
 //     5-day cooldown) because expedition first contact is a
 //     ranging lottery and sign levers need a prior sign
-//     (code: firstContactDawnAsk). Env-gated FIRSTCONTACT
-//     under W5SEEK. (sim-firstcontact-a)
+//     (code: firstContactDawnAsk). FIRSTCONTACT default ON,
+//     opt-out =0, under W5SEEK. (sim-firstcontact-a)
 //   - winplan_bonds: tending and muster stand-down follow Arm 4's (code: winPlanBondsTick, winPlanMusterTick)
 //     natwindow policy bars (tend weekly at trust<50 when
 //     pantry-days>=3; stand down a >=3-day-old hungry muster when the
@@ -541,11 +541,13 @@
   // seeks wave-5 — 2 incidental seeks in 165 window launches,
   // plan-target-w5 holder-days 0/16, deed voiced only at the sit
   // audit; unlock d59-90 vs sit d90-108, supply honest once
-  // unlocked, facing counts on flee. Opt-in W5SEEK=1 during
-  // measurement (prereg enablement: GO pooled flips default ON,
-  // NO-GO/INSUFFICIENT stays opt-in); =0/unset exact old.
+  // unlocked, facing counts on flee. Default ON
+  // (sim-stackflip-a, after stackenable GO pooled 16);
+  // opt-out W5SEEK=0 exact old. Browser-safe: no process
+  // at all reads ON. Historical drivers that delete this
+  // env var now run stack-ON unless they pin =0.
   function w5seekOn() {
-    try { return typeof process !== 'undefined' && process.env && process.env.W5SEEK === '1'; } catch (e) { return false; }
+    try { return !(typeof process !== 'undefined' && process.env && process.env.W5SEEK === '0'); } catch (e) { return true; }
   }
   // Heard wave-5 species not yet deed-faced, or null. Channels
   // that actually exist: villageLastSeenDay (seen alive in a
@@ -1091,11 +1093,11 @@
   // trust>=15 (default trust 10 excluded) + single-pick-no-
   // fallback starve launchParty late game, while the trio
   // scan (extraCompanionScan) has no profile gate at all.
-  // Opt-in DEEDPARTY=1 only; unset/=0 exact old; inert
-  // unless W5SEEK=1 and the plan is w5seek-stamped. GO does
-  // not flip either default (prereg enablement frozen).
+  // Default ON (sim-stackflip-a); opt-out DEEDPARTY=0 exact
+  // old; inert unless W5SEEK on and plan w5seek-stamped.
+  // Browser-safe: no process reads ON.
   function deedpartyOn() {
-    try { return w5seekOn() && typeof process !== 'undefined' && process.env && process.env.DEEDPARTY === '1'; } catch (e) { return false; }
+    try { return w5seekOn() && !(typeof process !== 'undefined' && process.env && process.env.DEEDPARTY === '0'); } catch (e) { return true; }
   }
   // Ranked Haven-sensed candidates for a w5seek holder: same
   // sensed gates as findCompanion (alive, not scholar/away/
@@ -1148,11 +1150,12 @@
   // ASKVOICE (sim-askvoice-a): faced-aware ask wording +
   // voiced residual companion block. The old ask templates
   // claim "a second Producer faced" even at faced 0, and a
-  // dawn ask that finds no companion is silent. Opt-in
-  // ASKVOICE=1 only, layered under deedpartyOn (W5SEEK);
-  // unset/=0 exact old lines, no block voice, no new state.
+  // dawn ask that finds no companion is silent. Default ON
+  // (sim-stackflip-a, after askvoice GO identity exact);
+  // opt-out ASKVOICE=0 exact old lines, no block voice.
+  // Layered under deedpartyOn (W5SEEK); browser-safe.
   function askvoiceOn() {
-    try { return deedpartyOn() && typeof process !== 'undefined' && process.env && process.env.ASKVOICE === '1'; } catch (e) { return false; }
+    try { return deedpartyOn() && !(typeof process !== 'undefined' && process.env && process.env.ASKVOICE === '0'); } catch (e) { return true; }
   }
   // Ask voice: holder asks, companion agrees — one truthful
   // line naming both, <=1/day village stamp. Only for
@@ -1263,7 +1266,7 @@
         // Residual companion block: old gates cannot supply
         // and no widened candidate can walk. Counted under
         // DEEDPARTY either ASKVOICE leg (stat only, auditable
-        // in control); voiced only ASKVOICE=1 (sim-askvoice-a).
+        // in control); voiced unless ASKVOICE=0 (sim-askvoice-a/flip).
         bump(self, 'deedpartyResidualBlocks');
         deedpartyBlockVoice(self, v, vid, day);
         return false;
@@ -1333,23 +1336,25 @@
   // Perception law: sign comes only from live contacts a
   // villager perceived and survived to tell (or allies did);
   // never worldMonsters, spawn tables, unperceived coords.
-  // Opt-in MEETSUPPLY=1 only; unset/=0 exact old; inert
-  // unless W5SEEK=1 and the plan is w5seek-stamped.
+  // Default ON (sim-stackflip-a); opt-out MEETSUPPLY=0
+  // exact old; inert unless W5SEEK on + w5seek-stamped.
   var MEET_SIGN_MAX_AGE = 14;
   function meetsupplyOn() {
-    try { return w5seekOn() && typeof process !== 'undefined' && process.env && process.env.MEETSUPPLY === '1'; } catch (e) { return false; }
+    try { return w5seekOn() && !(typeof process !== 'undefined' && process.env && process.env.MEETSUPPLY === '0'); } catch (e) { return true; }
   }
   // SIGNSCHOLAR (sim-signscholar-a): scholar-perceived sign
   // + first-person voice, layered on MEETSUPPLY+W5SEEK.
-  // Opt-in =1 only; unset/=0 exact old meetsupply behavior.
+  // Default ON (sim-stackflip-a); opt-out =0 exact old
+  // meetsupply behavior. Browser-safe typeof guard (was
+  // bare process.env — dead gate in the browser).
   function signscholarOn() {
-    try { return meetsupplyOn() && process.env.SIGNSCHOLAR === '1'; } catch (e) { return false; }
+    try { return meetsupplyOn() && !(typeof process !== 'undefined' && process.env && process.env.SIGNSCHOLAR === '0'); } catch (e) { return true; }
   }
   // SIGNLAUNCH (sim-signlaunch-a): sign + launch together.
   // Opt-in =1 only, layered on MEETSUPPLY+W5SEEK; unset/=0
   // exact old (no launch, stamps, voice, RNG, or stats).
   function signlaunchOn() {
-    try { return meetsupplyOn() && process.env.SIGNLAUNCH === '1'; } catch (e) { return false; }
+    try { return meetsupplyOn() && typeof process !== 'undefined' && process.env && process.env.SIGNLAUNCH === '1'; } catch (e) { return false; }
   }
   // COMPWIDE (sim-compwide-a): widened companion eligibility
   // for the signlaunch directed launch ONLY. Opt-in =1 only,
@@ -1357,7 +1362,7 @@
   // (no widened tries, stats, voice, or RNG). See the
   // fallback pass in signlaunchDawnAsk.
   function compwideOn() {
-    try { return signlaunchOn() && process.env.COMPWIDE === '1'; } catch (e) { return false; }
+    try { return signlaunchOn() && typeof process !== 'undefined' && process.env && process.env.COMPWIDE === '1'; } catch (e) { return false; }
   }
   function meetDay(self) {
     try { return (self.state.scholar || {}).day || 0; } catch (e) { return 0; }
@@ -1760,9 +1765,10 @@
   // direction rotating by day — chosen, never sensed) and
   // long (20 parts, top of ordinary range) with a
   // Haven-sensed non-widened companion, 5-day cooldown.
-  // Opt-in FIRSTCONTACT=1 under W5SEEK; unset/=0 exact old.
+  // Default ON (sim-stackflip-a) under W5SEEK; opt-out
+  // FIRSTCONTACT=0 exact old. Browser-safe: no process ON.
   function firstcontactOn() {
-    try { return w5seekOn() && typeof process !== 'undefined' && process.env && process.env.FIRSTCONTACT === '1'; } catch (e) { return false; }
+    try { return w5seekOn() && !(typeof process !== 'undefined' && process.env && process.env.FIRSTCONTACT === '0'); } catch (e) { return true; }
   }
   // FRAGILESWEEP (sim-fragilesweep-a): fragility-priced
   // restraint on the blind sweep. firstflip NO-GO: sweep
@@ -1773,7 +1779,7 @@
   // < 7 (trip + 2-day buffer), village-local state the
   // holder can see. Withhold today only; daily ask
   // delays, never denies. Opt-in FRAGILESWEEP=1 layered
-  // on FIRSTCONTACT=1; unset/=0 exact old behavior.
+  // on FIRSTCONTACT; unset/=0 exact old behavior.
   function fragilesweepOn() {
     try { return firstcontactOn() && typeof process !== 'undefined' && process.env && process.env.FRAGILESWEEP === '1'; } catch (e) { return false; }
   }
@@ -3741,7 +3747,7 @@
   // startCombat (armed only; place = scholar's map node at
   // perception), note at tbEnd only if that same scholar
   // survived to tell it. Pass-through otherwise: no writes,
-  // no RNG, exact old when unset/=0 or layers missing.
+  // no RNG, exact old when SIGNSCHOLAR=0 or layers missing.
   try {
     var _ssStart = Game.startCombat, _ssEnd = Game.tbEnd;
     if (typeof _ssStart === 'function' && typeof _ssEnd === 'function' && !Game._signScholarWrapped) {

@@ -2,7 +2,7 @@
 // + voiced residual companion block (arm sim-askvoice-a):
 // ASKVOICE=1 ask pool matches deed-ledger faced 0/1/>=2,
 // residual dawn-ask block voiced <=1/day village-wide only
-// on the true no-companion residual, ASKVOICE=0/unset exact
+// on the true no-companion residual, ASKVOICE=0 exact
 // old lines + silent block, guard form, no RNG, analyzer bars.
 // Fixtures stage encounter gear (armed+armored, party stage)
 // as a wave-5 village holder would carry.
@@ -131,8 +131,8 @@ const OLD_LINES = [
       console.log('  ask faced' + faced + ': ' + line);
     });
   }
-  await aok('ASKVOICE=0 and unset at faced 0: exact old ask line', async () => {
-    for (const env of ['0', undefined]) {
+  await aok('ASKVOICE=0 at faced 0: exact old ask line (unset = default ON since sim-stackflip-a)', async () => {
+    for (const env of ['0']) {
       setEnv(env);
       const Game = await fresh();
       const s = stage(Game, { faced: 0 });
@@ -184,12 +184,11 @@ const OLD_LINES = [
     assert.strictEqual(stats(s).deedpartyResidualBlocks || 0, 0, 'unarmed: no residual');
     assert.strictEqual(stats(s).deedpartyBlockVoices || 0, 0, 'unarmed: no block voice');
   });
-  ok('guard form: ASKVOICE opt-in ===1 typeof guard under deedpartyOn', () => {
+  ok('guard form: ASKVOICE default-ON opt-out =0 under deedpartyOn (sim-stackflip-a)', () => {
     const src = require('fs').readFileSync(
       path.join(__dirname, '..', 'src', 'js', 'win-plan.js'), 'utf8');
-    assert.ok(/function askvoiceOn\(\) \{\s*\n\s*try \{ return deedpartyOn\(\) && typeof process !== 'undefined' && process\.env && process\.env\.ASKVOICE === '1'/.test(src),
-      'house opt-in form layered under deedpartyOn');
-    assert.ok(!/ASKVOICE !== '0'/.test(src), 'not default-ON form');
+    assert.ok(/function askvoiceOn\(\) \{\s*\n\s*try \{ return deedpartyOn\(\) && !\(typeof process !== 'undefined' && process\.env && process\.env\.ASKVOICE === '0'\)/.test(src),
+      'default-ON form layered under deedpartyOn');
   });
   ok('no RNG in ask/block voice functions', () => {
     const src = require('fs').readFileSync(
