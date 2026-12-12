@@ -99,7 +99,7 @@ function stamped(Game, s) {
     const Game = await fresh(); const s = stage(Game, 1);
     Game.winPlanBondsTick(s.hx, s.hy);
     assert.ok(stamped(Game, s));
-    assert.ok(/one Producer faced, one still to meet/.test(s.says[0]), s.says[0]);
+    assert.ok(/one Producer faced, one still to meet|one more Producer faced/.test(s.says[0]), s.says[0]);
   });
   await aok('env-off identity: INITSTAMP=0 and unset, no stamp/voice', async () => {
     for (const val of ['0', undefined]) {

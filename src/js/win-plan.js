@@ -904,10 +904,12 @@
       var name = beatName(self, vid);
       var deed = faced === 1 ? 'one Producer faced, one still to meet'
         : 'two different Producers still to face';
+      var need = faced === 1 ? 'one more Producer faced'
+        : 'two different Producers faced';
       var lines = [
         name + ': "The ledger still wants ' + deed + ', and nobody is carrying that errand. I\'ll take it up — meeting one counts, even if we run."',
         '"Nobody has taken up the Producer errand," ' + name + ' says at the fire. "The ledger wants ' + deed + '. Somebody has to go and be seen by one. I\'ll go."',
-        name + ' takes up the unclaimed errand. "We still need ' + deed + ', and I\'m fit to walk. I\'m going out to meet one."',
+        name + ' takes up the unclaimed errand. "We still need ' + need + ', and I\'m fit to walk. I\'m going out to meet one."',
       ];
       var h = 0; var key = String(vid) + ':' + faced;
       for (var i = 0; i < key.length; i++) h = ((h * 31) + key.charCodeAt(i)) >>> 0;
