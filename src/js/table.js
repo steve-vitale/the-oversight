@@ -486,6 +486,26 @@
       try { return typeof process !== 'undefined' && !!process.env && process.env.CAPSPEND === '1'; }
       catch (e) { return false; }
     },
+    // _capReserveOn: CAPRESERVE opt-in (sim-capreserve-a
+    // 2026-12-12), layered on CAPSPEND=1 (both required).
+    // CAPSPEND fixed numeric-only spend, but villages traverse
+    // 4+ MATERIAL states from ~d54, so flat cap-3 still
+    // exhausts before the deliverable/last-gate window — the
+    // one line that matters most is the one the cap eats
+    // (capspend pilot: cap-material silence 16d treatment).
+    // Both =1: material state changes are cap-exempt up to a
+    // spam ceiling of 8 utterances/village; numeric progress
+    // still never voices (material stamp), same-signature
+    // re-voice still suppressed while the state holds, line
+    // text/truth clause unchanged. CAPRESERVE unset/=0/other
+    // or CAPSPEND not =1 = exact CAPSPEND behavior;
+    // browser (no process) = current.
+    _capReserveOn() {
+      try {
+        return typeof process !== 'undefined' && !!process.env &&
+          process.env.CAPSPEND === '1' && process.env.CAPRESERVE === '1';
+      } catch (e) { return false; }
+    },
     _capVoiceMaterialKey(st, blockers) {
       const cats = (blockers || []).map(m =>
         String(m).replace(/ — Ladder — [\s\S]*$/, '').replace(/\d+/g, '#'));
@@ -599,7 +619,9 @@
           : st.key;
         const stamp = (pg.capVoiceStamp && typeof pg.capVoiceStamp === 'object') ? pg.capVoiceStamp : null;
         if (stamp && stamp.key === stampKey) return null;
-        if (stamp && (stamp.count | 0) >= 3) return null;
+        // CAPRESERVE (both gates =1): material changes exempt
+        // from cap-3, spam ceiling 8. Off = cap 3 exact.
+        if (stamp && (stamp.count | 0) >= (this._capReserveOn() ? 8 : 3)) return null;
         const away = ((this.state && this.state.village) || {}).away || {};
         const pool = (this.data.villagers || []).filter(v =>
           v && v.id && v.id !== this.villagerId && !v.dead && !away[v.id]);
