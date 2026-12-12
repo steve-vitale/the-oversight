@@ -642,8 +642,10 @@ async function oneRun(seed) {
     throw new Error('VETPAIR absent assertion failed');
   if (process.env.VETASK !== undefined)
     throw new Error('VETASK absent assertion failed');
-  if (process.env.TRADEPEER !== (LEG === 'treatment' ? '1' : undefined))
-    throw new Error('TRADEPEER leg assertion failed');
+  if (process.env.TRADEPEER !== '1')
+    throw new Error('TRADEPEER=1 both-legs assertion failed');
+  if (process.env.CHARTERCOURT !== (LEG === 'treatment' ? '1' : undefined))
+    throw new Error('CHARTERCOURT leg assertion failed');
   if (process.env.SOLESHORT !== '0')
     throw new Error('SOLESHORT=0 assertion failed');
   if (!sitVerbOn()) throw new Error('SITVERB default ON assertion failed');
