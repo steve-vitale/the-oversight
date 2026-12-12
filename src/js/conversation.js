@@ -1595,14 +1595,18 @@
     },
 
     // TRADECOOL (sim-tradecool-b 2026-12-12, OPT-IN TRADECOOL=1;
-    // unset/=0/other = exact TRADESTAGE behavior, browser default
-    // OFF): decline/terms memory layered on TRADESTAGE staging.
+    // sim-tradecool2-b adds TRADECOOL=2, a 2-day window — =1
+    // stays exactly the 3-day window below, unset/=0/other =
+    // exact TRADESTAGE behavior, browser default OFF):
+    // decline/terms memory layered on TRADESTAGE staging.
     // TRADESTAGE staged the pool (terms 127, accepted 23 pilot)
     // but the guarantee had no memory — trade taken 54x with 47
     // terms never answered, hawker declined 32x on the same ware
     // — and filler breached its bar. Under the gate, terms laid
     // out to a person (or an empty pitch: nothing-known /
-    // sold-out) stamp c.tradeCool[verb] = day+3 on that person's
+    // sold-out) stamp c.tradeCool[verb] = day+window on that person's
+    // (window 3 under =1, 2 under =2: suppressed rest of D and
+    // D+1, re-staged from D+2)
     // convo record (village state, survives save/load with it);
     // a decline re-stamps from the decline day; a SUCCESSFUL
     // deal clears it; a failed yes keeps it. While day < until,
@@ -1617,14 +1621,24 @@
     // that person — no roster magic. Gate off: no writes, no
     // reads, stale records ignored. No RNG draws.
     tradeCoolOn() {
-      try { return (typeof process !== 'undefined' && process.env && process.env.TRADECOOL === '1'); } catch (e) { return false; }
+      try { return (typeof process !== 'undefined' && process.env && process.env.TRADECOOL === '1') || (typeof process !== 'undefined' && process.env && process.env.TRADECOOL === '2'); } catch (e) { return false; }
+    },
+    // Window length from the same guarded spelling: '2' -> 2
+    // days (sim-tradecool2-b), '1' -> 3 days (predecessor,
+    // unchanged). 0 when the gate is off.
+    tradeCoolWindow() {
+      try {
+        if (typeof process !== 'undefined' && process.env && process.env.TRADECOOL === '2') return 2;
+        if (typeof process !== 'undefined' && process.env && process.env.TRADECOOL === '1') return 3;
+        return 0;
+      } catch (e) { return 0; }
     },
     tradeCoolStamp(c, verb) {
       if (!c || !this.tradeCoolOn()) return;
       try {
         const day = (this.state.scholar || {}).day || 1;
         if (!c.tradeCool) c.tradeCool = {};
-        c.tradeCool[verb] = day + 3;
+        c.tradeCool[verb] = day + this.tradeCoolWindow();
       } catch (e) {}
     },
     tradeCoolClear(c, verb) {
