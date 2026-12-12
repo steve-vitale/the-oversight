@@ -959,7 +959,19 @@
   function initstampOn() {
     try { return w5seekOn() && !(typeof process !== 'undefined' && process.env && process.env.INITSTAMP === '0'); } catch (e) { return false; }
   }
-  function initStampVoice(self, vid, faced) {
+  // RANGERSTAMP (sim-rangerstamp-a): opt-in ranking. Sweepgate
+  // census: INITSTAMP stamped forager holders agencyTick never
+  // HavenTicks (profile gate, villager-agency.js), so the dawn
+  // sweep ask was never evaluated (50 never-asked pre-deed
+  // days). Armed: wanderer/explorer candidates rank first in
+  // initStampTick; fallback to old ranking when none eligible.
+  // Unset/=0 exact old sort + voice. Profiles are cached and
+  // never switch, and initStampTick already computes them via
+  // npcMaxDist, so reading profile here freezes nothing new.
+  function rangerstampOn() {
+    try { return typeof process !== 'undefined' && process.env && process.env.RANGERSTAMP === '1'; } catch (e) { return false; }
+  }
+  function initStampVoice(self, vid, faced, ranger) {
     try {
       if (typeof self.say !== 'function') return false;
       var name = beatName(self, vid);
@@ -972,6 +984,17 @@
         '"Nobody has taken up the Producer errand," ' + name + ' says at the fire. "The ledger wants ' + deed + '. Somebody has to go and be seen by one. I\'ll go."',
         name + ' takes up the unclaimed errand. "We still need ' + need + ', and I\'m fit to walk. I\'m going out to meet one."',
       ];
+      // RANGERSTAMP fallback voice: a non-ranger holder does not
+      // range alone, so the line must not claim solo walking --
+      // carrying the errand and walking out with a party is the
+      // truthful shape (party_launch commit can still launch).
+      if (rangerstampOn() && ranger === false) {
+        lines = [
+          name + ': "The ledger still wants ' + deed + ', and nobody is carrying that errand. I\'ll carry it -- and walk out with a party when one forms."',
+          '"Nobody has taken up the Producer errand," ' + name + ' says at the fire. "The ledger wants ' + deed + '. I\'ll hold the errand until we can go out together."',
+          name + ' takes up the unclaimed errand. "We still need ' + need + '. I don\'t range far alone, but I\'ll carry this until a party walks."',
+        ];
+      }
       var h = 0; var key = String(vid) + ':' + faced;
       for (var i = 0; i < key.length; i++) h = ((h * 31) + key.charCodeAt(i)) >>> 0;
       self.say(lines[h % lines.length]);
@@ -1025,10 +1048,16 @@
         if (!cg.armed) continue;
         var cplan = v.winPlan[cid];
         if (cplan && cplan.stage === 'table') continue;
-        cands.push({ vid: cid, hasPlan: !!cplan, armored: !!cg.armored, health: healthOf(self, v, cid) });
+        var ranger = false;
+        if (rangerstampOn()) {
+          try { var prof = self.npcRangeProfile ? self.npcRangeProfile(cid) : null;
+            ranger = (prof === 'wanderer' || prof === 'explorer'); } catch (e) {}
+        }
+        cands.push({ vid: cid, hasPlan: !!cplan, armored: !!cg.armored, health: healthOf(self, v, cid), ranger: ranger });
       }
       if (!cands.length) return false;
       cands.sort(function (x, y) {
+        if (rangerstampOn() && x.ranger !== y.ranger) return x.ranger ? -1 : 1;
         if (x.hasPlan !== y.hasPlan) return x.hasPlan ? -1 : 1;
         if (x.armored !== y.armored) return x.armored ? -1 : 1;
         if (x.health !== y.health) return y.health - x.health;
@@ -1051,7 +1080,7 @@
       plan.stage = (g.armed && g.armored) ? 'party' : 'gear';
       plan.initStamp = { day: day, faced: faced };
       bump(self, 'initStamps');
-      initStampVoice(self, succ, faced);
+      initStampVoice(self, succ, faced, cands[0].ranger);
       return true;
     } catch (e) { return false; }
   }
