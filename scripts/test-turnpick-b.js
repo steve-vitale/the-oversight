@@ -21,10 +21,10 @@ const pick = (ids, seen) => {
 
 (async function () {
   // ---- gate semantics ----
-  delete process.env.TURNPICK;
-  eq(competent.turnpickOn(), false, 'turnpickOn OFF unset (opt-in after pilot NO-GO)');
-  process.env.TURNPICK = '1'; eq(competent.turnpickOn(), true, 'on at =1 (opt-in)');
-  process.env.TURNPICK = 'yes'; eq(competent.turnpickOn(), false, 'off at =yes (only =1 opts in)');
+  delete process.env.TURNPICK; process.env.ACCEPTFLOOR = '0'; process.env.ACCEPTRATION = '0';
+  eq(competent.turnpickOn(), true, 'turnpickOn ON unset (default-ON flip, sim-acceptration-b GO)');
+  process.env.TURNPICK = '1'; eq(competent.turnpickOn(), true, 'on at =1');
+  process.env.TURNPICK = 'yes'; eq(competent.turnpickOn(), true, 'on at =yes (only =0 opts out)');
   process.env.TURNPICK = '0'; eq(competent.turnpickOn(), false, 'off at =0 (exact old)');
 
   // ---- control identity: =0 exact old ans>teach>gq>ask>live[0] ----

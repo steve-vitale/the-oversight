@@ -20,10 +20,11 @@ const menu = ids => ids.map(id => ({ id }));
 
 (async function () {
   // ---- gate semantics (opt-in at build; prereg S1) ----
-  delete process.env.ENDFILLER; delete process.env.TURNPICK;
-  eq(competent.endfillerOn(), false, 'endfillerOn OFF unset (exact old)');
-  process.env.ENDFILLER = '1'; eq(competent.endfillerOn(), true, 'on at =1 (opt-in treatment)');
-  process.env.ENDFILLER = 'yes'; eq(competent.endfillerOn(), false, 'off at =yes (only =1 opts in)');
+  delete process.env.ENDFILLER; process.env.TURNPICK = '0';
+  process.env.ACCEPTFLOOR = '0'; process.env.ACCEPTRATION = '0';
+  eq(competent.endfillerOn(), true, 'endfillerOn ON unset (default-ON flip, sim-acceptration-b GO)');
+  process.env.ENDFILLER = '1'; eq(competent.endfillerOn(), true, 'on at =1');
+  process.env.ENDFILLER = 'yes'; eq(competent.endfillerOn(), true, 'on at =yes (only =0 opts out)');
   process.env.ENDFILLER = '0'; eq(competent.endfillerOn(), false, 'off at =0 (exact old)');
 
   // ---- filler truth table ----
@@ -120,8 +121,8 @@ const menu = ids => ids.map(id => ({ id }));
   delete process.env.ENDFILLER;
   g = fakeGame([menu(['recap', 'silence', 'leave'])], null); ctx = {};
   competent.holdConversation(g, ctx, 'v1');
-  eq(g.turns.join(','), 'recap,silence', 'ENDFILLER unset: exact old filler turns');
-  eq(ctx.endfillerEnds || 0, 0, 'ENDFILLER unset: zero ends');
+  eq(g.turns.join(','), '', 'ENDFILLER unset: default-ON ends filler sitting');
+  eq(ctx.endfillerEnds || 0, 1, 'ENDFILLER unset: one end (default-ON)');
 
   Math.random = realRandom;
   eq(draws, 0, 'endfiller path draws no RNG');
@@ -141,7 +142,7 @@ const menu = ids => ids.map(id => ({ id }));
 
   // ---- staged encounter-gear fixture, real verbs ----
   process.env.ENDFILLER = '1';
-  delete process.env.TURNPICK;
+  process.env.TURNPICK = '0'; // pin predecessor substrate
   process.env.SECONDLINK_CENSUS = '1';
   delete process.env.COMPETENT_TALK; delete process.env.RAISER_SEAT;
   const { loadGame, setupGame, quietLog } = require('./sim-harness');

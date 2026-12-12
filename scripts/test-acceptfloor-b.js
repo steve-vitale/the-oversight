@@ -26,7 +26,8 @@ const menu = ids => ids.map(id => ({ id }));
 (async function () {
   // ---- gate semantics (opt-in at build; prereg S2) ----
   delete process.env.TURNPICK; delete process.env.ENDFILLER; delete process.env.ACCEPTFLOOR;
-  eq(competent.acceptfloorOn(), false, 'acceptfloorOn OFF unset (exact combo)');
+  process.env.ACCEPTRATION = '0'; // pin predecessor substrate (ration default-ON since sim-acceptration-b GO)
+  eq(competent.acceptfloorOn(), true, 'acceptfloorOn ON unset (default-ON flip, sim-acceptration-b GO)');
   process.env.ACCEPTFLOOR = '1';
   eq(competent.acceptfloorOn(), true, 'acceptfloor on at =1');
   process.env.ACCEPTFLOOR = '0';

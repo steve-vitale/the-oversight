@@ -32,7 +32,7 @@ const salt = i => 'v' + i + '@' + (i % 90) + '#' + i;
   // ---- gate semantics (opt-in at build; prereg S2) ----
   delete process.env.TURNPICK; delete process.env.ENDFILLER;
   delete process.env.ACCEPTFLOOR; delete process.env.ACCEPTRATION;
-  eq(competent.acceptrationOn(), false, 'acceptrationOn OFF unset (exact acceptfloor)');
+  eq(competent.acceptrationOn(), true, 'acceptrationOn ON unset (default-ON flip, pooled GO)');
   process.env.ACCEPTRATION = '1';
   eq(competent.acceptrationOn(), true, 'acceptration on at =1');
   process.env.ACCEPTRATION = '0';
@@ -44,7 +44,7 @@ const salt = i => 'v' + i + '@' + (i % 90) + '#' + i;
   let draws = 0; const realRandom = Math.random;
   Math.random = function () { draws++; return realRandom(); };
 
-  // ---- exact old behavior: ration unset == ration =0, pick for pick ----
+  // ---- exact old behavior: ration =0 == acceptfloor; unset == =1 ----
   const seqFor = ration => {
     if (ration == null) delete process.env.ACCEPTRATION;
     else process.env.ACCEPTRATION = ration;
@@ -55,8 +55,9 @@ const salt = i => 'v' + i + '@' + (i % 90) + '#' + i;
           { __salt: salt(i) }).id);
     return seq;
   };
-  const seqUnset = seqFor(null), seqZero = seqFor('0');
-  eq(seqUnset.join(','), seqZero.join(','), 'ACCEPTRATION unset == =0 exact acceptfloor sequence');
+  const seqUnset = seqFor(null), seqZero = seqFor('0'), seqOne = seqFor('1');
+  eq(seqUnset.join(','), seqOne.join(','), 'ACCEPTRATION unset == =1 (default-ON)');
+  ok(seqZero.join(',') !== seqOne.join(','), 'ACCEPTRATION =0 differs (exact acceptfloor)');
   ok(seqZero.includes('dlg:commit'), 'control sequence does take commits (floor live)');
 
   // ---- fractions over salts, both outcomes, neither 100% ----

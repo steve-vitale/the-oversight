@@ -22,8 +22,9 @@ const menu = ids => ids.map(id => ({ id }));
 (async function () {
   // ---- gate semantics (both opt-in at build; prereg S1) ----
   delete process.env.TURNPICK; delete process.env.ENDFILLER;
-  eq(competent.turnpickOn(), false, 'turnpickOn OFF unset (exact old)');
-  eq(competent.endfillerOn(), false, 'endfillerOn OFF unset (exact old)');
+  process.env.ACCEPTFLOOR = '0'; process.env.ACCEPTRATION = '0'; // pin combo substrate
+  eq(competent.turnpickOn(), true, 'turnpickOn ON unset (default-ON flip, sim-acceptration-b GO)');
+  eq(competent.endfillerOn(), true, 'endfillerOn ON unset (default-ON flip)');
   process.env.TURNPICK = '1'; process.env.ENDFILLER = '1';
   eq(competent.turnpickOn(), true, 'turnpick on at =1');
   eq(competent.endfillerOn(), true, 'endfiller on at =1');

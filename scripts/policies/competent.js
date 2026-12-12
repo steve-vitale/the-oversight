@@ -1705,7 +1705,8 @@ function takeSeatVerb(Game, ctx) {
 const TALK_STRUCTURAL = { leave: 1, goon: 1, subject: 1, 'dlg:subject': 1, 'menu:more':1, deflect_q: 1, honest_pass: 1 };
 
 // ---------- TURNPICK (sim-turnpick-b 2026-12-11) ----------
-// OPT-IN (TURNPICK=1): pilot NO-GO killed-at-pilot — filler share
+// DEFAULT-ON (TURNPICK!=='0', flipped sim-acceptration-b pooled GO
+// 2026-12-12; =0 exact old): pilot NO-GO killed-at-pilot — filler share
 // 35.3% vs 39.9% control, extension bar (<=30% and -8pp) missed;
 // recap/silence are mostly the only unseen choices left late in a
 // 5-turn sitting, so ranking alone can't fix share (evidence
@@ -1720,7 +1721,7 @@ const TALK_STRUCTURAL = { leave: 1, goon: 1, subject: 1, 'dlg:subject': 1, 'menu
 // doesn't produce the same scholar. NO RNG draws. link:accept and
 // ans:* are never rotated away — raise answering is the conversion
 // channel talkflip proved, variety must not starve it.
-function turnpickOn() { return process.env.TURNPICK === '1'; }
+function turnpickOn() { return process.env.TURNPICK !== '0'; }
 function talkChoiceScore(id) {
   const s = String(id || '');
   if (s === 'link:accept') return 100; // answer the raise — conversion
@@ -1746,9 +1747,8 @@ function talkHash(str) {
   return h >>> 0;
 }
 // ---------- ACCEPTFLOOR (sim-acceptfloor-b 2026-12-12) ----------
-// OPT-IN (ACCEPTFLOOR=1) at build; prereg evidence
-// sim-acceptfloor-b-prereg.md: pooled GO flips TURNPICK+ENDFILLER+
-// ACCEPTFLOOR default-ON (!== '0'), NO-GO all stay opt-in.
+// DEFAULT-ON (ACCEPTFLOOR!=='0', flipped sim-acceptration-b pooled
+// GO 2026-12-12; =0 exact combo picker).
 // combofill-b pooled: filler 9.9% vs 42.3%, entropy +0.388, but
 // consequential accepts dlg:commit/betrayal:accept/secret:promise
 // 574 -> 0 while betrayal:decline 0 -> 199 — ranking scores
@@ -1764,17 +1764,15 @@ function talkHash(str) {
 // invitation, ambush-adjacent — the dangerous accept, braver
 // fraction refused). trade_yes/hawker_yes excluded: price-bearing
 // economic accepts, picker sees no price/pantry/need — blind
-// sometimes-buy is not deliberate. Unset/=0 = exact combo picker.
-function acceptfloorOn() { return process.env.ACCEPTFLOOR === '1'; }
+// sometimes-buy is not deliberate. =0 = exact combo picker.
+function acceptfloorOn() { return process.env.ACCEPTFLOOR !== '0'; }
 function isConsequentialAccept(id) {
   const s = String(id || '');
   return s === 'dlg:commit' || s === 'betrayal:accept' || s === 'secret:promise';
 }
 // ---------- ACCEPTRATION (sim-acceptration-b 2026-12-12) ----------
-// OPT-IN (ACCEPTRATION=1) at build; prereg evidence
-// sim-acceptration-b-prereg.md: pooled GO flips TURNPICK+ENDFILLER+
-// ACCEPTFLOOR+ACCEPTRATION default-ON (!== '0'), NO-GO all stay
-// opt-in. acceptfloor pilot: accepts 118 restored but raise
+// DEFAULT-ON (ACCEPTRATION!=='0', flipped on pooled GO 2026-12-12,
+// evidence sim-acceptration-b.md; =0 exact ACCEPTFLOOR). acceptfloor pilot: accepts 118 restored but raise
 // accepted 21 vs 27 (-6, bar >=-3) killed it — commits mint
 // obligations, betrayal invitations eat raiser sittings/calendar.
 // Ration, both halves frozen: (a) no accept promotion in a sitting
@@ -1784,8 +1782,8 @@ function isConsequentialAccept(id) {
 // proceeds, fail-open to exact ACCEPTFLOOR); (b) commit fraction
 // 1/3 -> 1/6 (obligation-minting kind, 72 of 118 accepts; hash%6
 // subset of hash%3), betrayal 1/4 and promise 1/3 unchanged.
-// Unset/=0 = exact ACCEPTFLOOR behavior. No RNG.
-function acceptrationOn() { return process.env.ACCEPTRATION === '1'; }
+// =0 = exact ACCEPTFLOOR behavior. No RNG.
+function acceptrationOn() { return process.env.ACCEPTRATION !== '0'; }
 function acceptfloorPromote(live, basePick, seen) {
   if (!basePick || talkChoiceScore(basePick.id) > 60) return basePick;
   const ration = acceptrationOn();
@@ -2039,9 +2037,8 @@ function pickTalkTargets(Game, ctx, alive) {
 }
 
 // ---------- ENDFILLER (sim-endfiller-b 2026-12-11) ----------
-// OPT-IN (ENDFILLER=1) at build; prereg evidence
-// sim-endfiller-b-prereg.md: pooled GO flips default-ON, NO-GO stays
-// opt-in. turnpick-b proved recap/silence are menu exhaustion in a
+// DEFAULT-ON (ENDFILLER!=='0', flipped sim-acceptration-b pooled GO
+// 2026-12-12; =0 exact old sitting). turnpick-b proved recap/silence are menu exhaustion in a
 // fixed 5-turn sitting, not pick order (share 35.3% vs 39.9% control,
 // killed-at-pilot). Canon (CONVERSATIONS.md): an exhausted topic
 // offers a pivot or exit rather than filler; silence and leaving are
@@ -2053,7 +2050,7 @@ function pickTalkTargets(Game, ctx, alive) {
 // fails open to the old sitting). Nonverbal nv:* gestures are the
 // conversation where no language is shared — never filler here.
 // No RNG draws. Unset/=0 = exact old sitting.
-function endfillerOn() { return process.env.ENDFILLER === '1'; }
+function endfillerOn() { return process.env.ENDFILLER !== '0'; }
 function isFillerTalkChoice(id) {
   const s = String(id || '');
   return s === 'recap' || s === 'silence';
