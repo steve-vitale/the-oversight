@@ -601,8 +601,12 @@ async function oneRun(seed) {
     if (process.env[k] !== undefined) throw new Error(k + ' unset default-ON assertion failed');
   for (const k of ['SIGNLAUNCH','COMPWIDE','HOLDERSUCC','RANGERSTAMP','FRAGILESWEEP','WINDOWRESTRAINT','VETSEEK','VETTRICK','VETREENGAGE'])
     if (process.env[k] !== '0') throw new Error(k + '=0 both-legs assertion failed');
-  if (process.env.VETPAIR !== (LEG === 'treatment' ? '1' : '0'))
-    throw new Error('VETPAIR leg assertion failed');
+  if (process.env.VETPAIR !== undefined)
+    throw new Error('VETPAIR absent assertion failed');
+  if (process.env.VETASK !== (LEG === 'treatment' ? '1' : undefined))
+    throw new Error('VETASK leg assertion failed');
+  if (process.env.SOLESHORT !== '0')
+    throw new Error('SOLESHORT=0 assertion failed');
   if (!sitVerbOn()) throw new Error('SITVERB default ON assertion failed');
   if (!doorChoiceOn()) throw new Error('DOORCHOICE=1 assertion failed');
   if (doorTieOn()) throw new Error('DOORTIE unset assertion failed');
