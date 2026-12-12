@@ -960,6 +960,27 @@ function retendLinks(Game, ctx) {
 // highest opinion, tie by id. Prereg:
 // evidence/2026-12-06/journey-scale-r337-prereg.md.
 function tradePeerOn() { return process.env.TRADEPEER === '1'; }
+// CHARTERCOURT=1 (sim-chartercourt-b 2026-12-12, opt-in,
+// default OFF): early third-fire courtship. TRADEPEER's
+// regional+ gate opens d29-35, after the lead road has
+// linked every warm peer as a subordinate (d7-13;
+// sim-tradepeer-b: 0 proposals, 0 eligible days 8/8).
+// proposeTrade itself has no regional gate. With
+// CHARTERCOURT=1 (and TRADEPEER=1) eligibility may open
+// below regional once >=2 Haven-primary links are secured
+// — the lead road's first two links are never cannibalized,
+// the charter courts the next fire before absorption.
+// Unset/!=1: zero extra reads, exact old behavior.
+// Prereg: evidence/2026-12-12/sim-chartercourt-b-prereg.md.
+function charterCourtOn() { return process.env.CHARTERCOURT === '1'; }
+const CHARTERCOURT_LEAD_LINKS_MIN = 2;
+function charterCourtLeadLinks(Game) {
+  try {
+    const links = Game.hierarchyState ? Game.hierarchyState() : [];
+    return links.filter(l => l && l.status === 'active' &&
+      l.primary === 'haven').length;
+  } catch (e) { return 0; }
+}
 const TRADEPEER_OPINION_MIN = 10;
 const TRADEPEER_THROTTLE_DAYS = 7;
 const TRADEPEER_DECLINE_COOLDOWN = 28;
@@ -976,7 +997,14 @@ function tradePeerEligible(Game, ctx) {
   if (st.pendingCounter) return null;
   let rank = null;
   try { rank = Game.scaleRank(); } catch (e) { rank = null; }
-  if (rank !== 'regional' && rank !== 'national' && rank !== 'global') return null;
+  const regionalPlus = rank === 'regional' || rank === 'national' || rank === 'global';
+  let leadLinks = null, early = false;
+  if (!regionalPlus) {
+    if (!charterCourtOn()) return null; // exact old gate
+    leadLinks = charterCourtLeadLinks(Game);
+    if (leadLinks < CHARTERCOURT_LEAD_LINKS_MIN) return null;
+    early = true;
+  }
   let bonds = 0;
   try { bonds = Game._peerLinks ? Game._peerLinks('trade').length : 0; } catch (e) { return null; }
   if (bonds >= TRADEPEER_BONDS_MAX) return null;
@@ -1000,7 +1028,7 @@ function tradePeerEligible(Game, ctx) {
     peers.push({ id: ov.id, name: ov.name || ov.id, opinion: ov.opinion || 0 });
   }
   peers.sort((a, b) => (b.opinion - a.opinion) || (a.id < b.id ? -1 : 1));
-  return { bonds, peers };
+  return { bonds, peers, rank, leadLinks, early };
 }
 
 function tradePeerVerb(Game, ctx) {
@@ -1043,7 +1071,9 @@ function tradePeerVerb(Game, ctx) {
       : (r === 'counter' ? 'counter' : 'declined');
     (ctx.tradePeerLog = ctx.tradePeerLog || []).push(
       { day, id: peer.id, name: peer.name, opinion: peer.opinion,
-        bonds: elig.bonds, outcome });
+        bonds: elig.bonds, outcome, rank: elig.rank || null,
+        leadLinks: elig.leadLinks != null ? elig.leadLinks : null,
+        early: !!elig.early });
     if (outcome === 'link') ctx.tradePeerFormed = (ctx.tradePeerFormed || 0) + 1;
     else if (outcome === 'counter') {
       ctx.tradePeerCountered = (ctx.tradePeerCountered || 0) + 1;
@@ -5869,4 +5899,4 @@ const competent = {
   },
 };
 
-module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, acceptrationOn, tradepriceOn, tradepriceContext, tradepriceAccepts, tradepricePick, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, rolefitOn, rolefitContext, rolefitScores, rolevacancyOn, rolefitMedical, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX };
+module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, acceptrationOn, tradepriceOn, tradepriceContext, tradepriceAccepts, tradepricePick, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, rolefitOn, rolefitContext, rolefitScores, rolevacancyOn, rolefitMedical, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX, charterCourtOn, charterCourtLeadLinks, CHARTERCOURT_LEAD_LINKS_MIN };
