@@ -526,11 +526,13 @@
         } catch (e) {}
       }
       // FRAGILEFLOOR (sim-fragilefloor-b; sustained mode
-      // sim-fragilescreen-b): fragile-village food-labor floor /
-      // collapse early-warning. Opt-in only: unset/0 = no
-      // computation beyond the gate read, no RNG, no state write,
-      // no voice (byte-identical behavior); =1 = one-day trigger,
-      // no history write; =2 = sustained-thinness trigger (below).
+      // sim-fragilescreen-b; sickness-aware mode sim-sickfloor-b):
+      // fragile-village food-labor floor / collapse early-warning.
+      // Opt-in only: unset/0 = no computation beyond the gate
+      // read, no RNG, no state write, no voice (byte-identical
+      // behavior); =1 = one-day trigger, no history write;
+      // =2 = sustained-thinness trigger (below); =3 = sustained
+      // trigger PLUS the sickness-aware guard (below).
       // Inputs are perception-only: believed pantry + believed
       // headcount from objResourceBelief (saw the bins / last-seen;
       // unknown fails closed — the live fallback above is NOT used
@@ -539,7 +541,7 @@
       // desperate <1000 (the collapsetail collapse marker),
       // empty-ish <500. Standdown is automatic when believed
       // stores recover to >=1500.
-      // Sustained (=2): each villager keeps their own believed
+      // Sustained (=2 and =3): each villager keeps their own believed
       // sample history on their objective record (o.ffThinDays,
       // one sample per calendar day, recorded here at the first
       // lottery pick that day with a known belief — the early
@@ -549,18 +551,37 @@
       // sample-days including today. A single thin morning never
       // fires; a recovered sample is recorded so the window
       // dilutes/expires honestly; unknown belief records nothing.
+      // Sickness-aware guard (=3 only, sim-sickfloor-b): when the
+      // sustained floor would fire AND the belief is fresh
+      // (resBelief.fromLive — at Haven, saw the bins this pick, can
+      // see who is feverish in the hall; stale/away fails closed to
+      // plain =2, never a live sick read from the field) AND sick
+      // villagers are present (v.sick, the same state the companion
+      // and departure gates in this file read), labor divides: the
+      // feverish themselves and heal-capable villagers (goal
+      // 'heal' or isMedicDutyEligible — medical occupation / skill
+      // / healing ability, pure reads) are exempt from the floor
+      // (ordinary candidates at ordinary weights remain; the medic
+      // duty holder already stays home at departure, this extends
+      // the logic to the other hands the sick need) and get a
+      // HAVEN_CHORE care floor instead. Non-exempt villagers keep
+      // the =2 floor exactly. No sickness = =2 exactly, stats
+      // included: sick stats are written only when the guard
+      // engages. No extra RNG anywhere.
       var ff = null;
+      var ffCare = null;
       try {
         var ffMode = null;
         if (typeof process !== 'undefined' && process.env && process.env.FRAGILEFLOOR === '1') ffMode = '1';
         else if (typeof process !== 'undefined' && process.env && process.env.FRAGILEFLOOR === '2') ffMode = '2';
+        else if (typeof process !== 'undefined' && process.env && process.env.FRAGILEFLOOR === '3') ffMode = '3';
         if (ffMode &&
             resBelief && !resBelief.unknown &&
             typeof resBelief.pantryKcal === 'number' && isFinite(resBelief.pantryKcal) &&
             typeof resBelief.rosterN === 'number' && resBelief.rosterN >= 1) {
           var ffPerCap = resBelief.pantryKcal / resBelief.rosterN;
           var ffSustained = (ffMode === '1');
-          if (ffMode === '2') {
+          if (ffMode === '2' || ffMode === '3') {
             var ffToday = 0;
             try { ffToday = (this.state.scholar || {}).day || 0; } catch (e) {}
             if (!Array.isArray(o.ffThinDays)) o.ffThinDays = [];
@@ -589,10 +610,42 @@
             if (prof === 'homebody') ffW -= 0.7;
             if ((n.hunger || 0) > 50) ffW += 0.5;
             ff = { perCap: Math.round(ffPerCap), w: Math.max(1.2, Math.round(ffW * 1000) / 1000),
-                   desperate: ffPerCap < 1000, sustained: ffMode === '2' };
+                   desperate: ffPerCap < 1000, sustained: ffMode !== '1' };
           }
         }
-      } catch (e) { ff = null; }
+        if (ffMode === '3' && ff && resBelief && resBelief.fromLive) {
+          var ffSickIds = [];
+          try {
+            var ffSickMap = v.sick || {};
+            for (var ffSid in ffSickMap) {
+              if (!ffSickMap[ffSid]) continue;
+              var ffSp = null;
+              try { ffSp = this.getPerson ? this.getPerson(ffSid) : null; } catch (e) {}
+              if (ffSp && ffSp.dead) continue;
+              ffSickIds.push(ffSid);
+            }
+          } catch (e) { ffSickIds = []; }
+          if (ffSickIds.length) {
+            ff.sickPresent = true;
+            var ffSelfSick = ffSickIds.indexOf(vid) >= 0;
+            var ffHeal = false;
+            try { ffHeal = (goal === 'heal') || !!(this.isMedicDutyEligible && this.isMedicDutyEligible(vid)); } catch (e) {}
+            try {
+              var ffGStats = v.fragileFloorStats || (v.fragileFloorStats = { floorPicks: 0, foragePicks: 0, trapPicks: 0, desperatePicks: 0, pickDays: {} });
+              var ffGDay = 0;
+              try { ffGDay = (this.state.scholar || {}).day || 0; } catch (e) {}
+              ffGStats.sickDays = ffGStats.sickDays || {};
+              ffGStats.sickDays[ffGDay] = (ffGStats.sickDays[ffGDay] || 0) + 1;
+              if (ffSelfSick) ffGStats.sickSelfExemptions = (ffGStats.sickSelfExemptions || 0) + 1;
+              else if (ffHeal) ffGStats.sickExemptions = (ffGStats.sickExemptions || 0) + 1;
+            } catch (e) {}
+            if (ffSelfSick || ffHeal) {
+              ffCare = { kind: ffSelfSick ? 'self' : 'heal', perCap: ff.perCap };
+              ff = null;
+            }
+          }
+        }
+      } catch (e) { ff = null; ffCare = null; }
       var cands = [];
       // DORMANT MOTIVATIONS (rogue P1, audit Talk 2 P2-2): the 11 generated
       // goals with no objPick voice now bias the lottery as visible weights
@@ -720,7 +773,15 @@
       // DORMANT MOTIVATIONS (rogue P1): belong/home/legacy/survive/peace lean
       // into hall life; legacy villagers teach when they can (the honest
       // 'teach' gate in the build below keeps the chore real).
-      cands.push({ kind: 'HAVEN_CHORE', w: (prof === 'homebody' ? 3 : 1.4) + gwChore, chore: gwChoreTag });
+      // FRAGILEFLOOR=3 care floor: an exempt villager's hall work
+      // is floored at 3.6 (max-merge; ordinary chore tag — fire /
+      // cook / repair / sweep, keeping a hall with sick in it).
+      var ffChoreCand = { kind: 'HAVEN_CHORE',
+        w: ffCare ? Math.max((prof === 'homebody' ? 3 : 1.4) + gwChore, 3.6)
+                  : (prof === 'homebody' ? 3 : 1.4) + gwChore,
+        chore: gwChoreTag };
+      if (ffCare) ffChoreCand.sickCare = ffCare.kind;
+      cands.push(ffChoreCand);
       // VILLAGER GOALS (goals-sys 2026-11-03): persistent-goal bias from
       // villager-goals.js — adds weight to existing candidates only, no
       // new RNG draws, no candidate suppressed. Fails silent by design:
@@ -754,10 +815,17 @@
       if (ff && chosen.fragileFloor != null && (chosen.kind === 'FORAGE' || chosen.kind === 'TRAPS')) {
         o.fragileFloor = chosen.fragileFloor;
         if (!o.goalLine) {
-          // Sustained mode (=2) speaks only the watched-it-stay-thin
-          // truth — the floor cannot fire on a first dip, so these
-          // lines can never claim days of thin bins falsely.
-          var ffLines = ff.sustained ? [
+          // Sustained mode (=2/=3) speaks only the watched-it-stay-
+          // thin truth — the floor cannot fire on a first dip, so
+          // these lines can never claim days of thin bins falsely.
+          // =3 with fever in the hall speaks the division of labor
+          // instead — sick named only when sick are present.
+          var ffLines = ff.sickPresent ? [
+            '"Bins thin for days and fever in the hall. I\'ll bring food in; others tend."',
+            '"Stores stay low and kin are sick — food first, from me."',
+            '"Thin bins again, and fever besides. Going out so the tenders can stay."',
+            '"Day after day thin, and now sickness too. I\'ll forage; the healers stay."',
+          ] : ff.sustained ? [
             '"The bins have been thin for days now. I\'m going out."',
             '"Day after day the stores stay low. Time to bring something in."',
             '"I\'ve watched the bins stay thin all week. Going while there\'s strength for it."',
@@ -780,9 +848,39 @@
           if (chosen.kind === 'FORAGE') ffStats.foragePicks++; else ffStats.trapPicks++;
           if (ff.desperate) ffStats.desperatePicks++;
           if (ff.sustained) ffStats.sustainedPicks = (ffStats.sustainedPicks || 0) + 1;
+          if (ff.sickPresent) ffStats.sickFloorPicks = (ffStats.sickFloorPicks || 0) + 1;
           var ffD2 = 0;
           try { ffD2 = (this.state.scholar || {}).day || 0; } catch (e) {}
           ffStats.pickDays[ffD2] = (ffStats.pickDays[ffD2] || 0) + 1;
+        } catch (e) {}
+      }
+      // FRAGILEFLOOR=3: an exempt villager who takes the care-
+      // floored chore speaks why they are staying (deterministic
+      // vid+day variant, zero extra RNG) and counts the care pick.
+      // Only on the marked candidate — never when nobody is sick.
+      if (ffCare || o.sickCare != null) o.sickCare = null;
+      if (ffCare && chosen.sickCare && chosen.kind === 'HAVEN_CHORE') {
+        o.sickCare = chosen.sickCare;
+        if (!o.goalLine) {
+          var ffCareLines = ffCare.kind === 'self' ? [
+            '"I\'m feverish and the bins are thin. I\'d only fall out there — staying by the fire."',
+            '"Fever\'s got me. No use dragging myself out; I\'ll keep to the hall."',
+            '"Sick as I am, I\'d bring back nothing but worse. Staying in."',
+          ] : [
+            '"Bins are thin, but the fever needs hands here. I\'ll stay."',
+            '"Stores low and sickness in the hall — my place is with the sick today."',
+            '"Others can forage. Someone has to sit with the feverish."',
+            '"Thin bins, sick kin. I\'m staying where I\'m needed."',
+          ];
+          var ffCDay = 0;
+          try { ffCDay = (this.state.scholar || {}).day || 0; } catch (e) {}
+          var ffCKey = String(vid) + ':' + ffCDay, ffCH = 0;
+          for (var ffCI = 0; ffCI < ffCKey.length; ffCI++) ffCH = ((ffCH << 5) - ffCH + ffCKey.charCodeAt(ffCI)) | 0;
+          o.goalLine = ffCareLines[((ffCH % ffCareLines.length) + ffCareLines.length) % ffCareLines.length];
+        }
+        try {
+          var ffCStats = v.fragileFloorStats || (v.fragileFloorStats = { floorPicks: 0, foragePicks: 0, trapPicks: 0, desperatePicks: 0, pickDays: {} });
+          ffCStats.carePicks = (ffCStats.carePicks || 0) + 1;
         } catch (e) {}
       }
       o.companion = null; o.indoor = false; o.state = 'ready';
@@ -798,7 +896,12 @@
         // thin-stores reason must not ride a different objective.
         if (obj && obj.fragileFloor != null && obj.kind !== 'FORAGE' && obj.kind !== 'TRAPS') {
           obj.fragileFloor = null;
-          if (obj.goalLine && /bins|Stores are thin|Thin stores|forage now|stores stay low|too many mornings/.test(obj.goalLine)) obj.goalLine = null;
+          if (obj.goalLine && /bins|Stores are thin|Thin stores|forage now|stores stay low|too many mornings|fever in the hall|kin are sick|fever besides|sickness too/.test(obj.goalLine)) obj.goalLine = null;
+        }
+        // FRAGILEFLOOR=3: same discipline for the care reason.
+        if (obj && obj.sickCare != null && obj.kind !== 'HAVEN_CHORE') {
+          obj.sickCare = null;
+          if (obj.goalLine && /fever needs hands|sickness in the hall|sit with the feverish|sick kin|feverish and the bins|Fever's got me|Sick as I am/.test(obj.goalLine)) obj.goalLine = null;
         }
         return obj;
       }.bind(this);
