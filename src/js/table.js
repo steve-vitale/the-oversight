@@ -471,6 +471,26 @@
       try { return !(typeof process !== 'undefined' && process.env && process.env.CAPVOICETRUTH === '0'); }
       catch (e) { return true; }
     },
+    // _capSpendOn: CAPSPEND opt-in (sim-capspend-a 2026-12-12).
+    // The truth stamp key embeds exact blocker strings, so a
+    // numeric-only progress step ("only 0 of 2" -> "only 1 of
+    // 2") re-voices and spends one of the flat cap-3 lines —
+    // 244115 spent its 3rd voice that way, then the wave-5
+    // gate closing went cap-silent to the sit. =1 keys the
+    // stamp on the MATERIAL signature (blocker categories,
+    // digits normalized, ladder detail stripped): numeric
+    // progress neither re-voices nor spends cap; a gate
+    // opening/closing still does. Unset/=0 = exact current
+    // key and lines; browser (no process) = current.
+    _capSpendOn() {
+      try { return typeof process !== 'undefined' && !!process.env && process.env.CAPSPEND === '1'; }
+      catch (e) { return false; }
+    },
+    _capVoiceMaterialKey(st, blockers) {
+      const cats = (blockers || []).map(m =>
+        String(m).replace(/ — Ladder — [\s\S]*$/, '').replace(/\d+/g, '#'));
+      return st.key + '|mat:' + cats.join(';');
+    },
     // _capVoiceBlockers: full-seat gates still closed OTHER
     // than the capstone itself, from fullSeatShortfall's own
     // missing list (single source of truth, voicing only).
@@ -573,7 +593,9 @@
         const truthOn = this._capVoiceTruthOn();
         const blockers = truthOn ? this._capVoiceBlockers() : null;
         const stampKey = truthOn
-          ? st.key + '|blk:' + (blockers ? blockers.join(';') : 'unreadable')
+          ? (this._capSpendOn() && blockers
+            ? this._capVoiceMaterialKey(st, blockers)
+            : st.key + '|blk:' + (blockers ? blockers.join(';') : 'unreadable'))
           : st.key;
         const stamp = (pg.capVoiceStamp && typeof pg.capVoiceStamp === 'object') ? pg.capVoiceStamp : null;
         if (stamp && stamp.key === stampKey) return null;
