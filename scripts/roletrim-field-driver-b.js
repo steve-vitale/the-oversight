@@ -2842,13 +2842,13 @@ if (require.main === module) (async function () {
   const outDir = path.join(REPO, 'evidence', '2026-12-12', OUTDIR);
   fs.mkdirSync(outDir, { recursive: true });
   for (const seed of SEEDS) {
-    const file = path.join(outDir, 'rolevacancy-b-s' + seed + '-field.json');
+    const file = path.join(outDir, 'roletrim-b-s' + seed + '-field.json');
     if (fs.existsSync(file)) { console.error('ROLETRIM-B STOP: refusing to overwrite ' + file); process.exit(3); }
   }
   let lostSeeds = [];
   for (const seed of SEEDS) {
     const out = await oneRun(seed);
-    const file = path.join(outDir, 'rolevacancy-b-s' + seed + '-field.json');
+    const file = path.join(outDir, 'roletrim-b-s' + seed + '-field.json');
     const saved = writeRobust(file, JSON.stringify(out, null, 2) + '\n');
     if (!saved) {
       lostSeeds.push(seed);
