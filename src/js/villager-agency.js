@@ -738,6 +738,32 @@
       // one encounter roll per leg, weighted by distance
       var roll = R();
       var mChance = 0.10 + dist * 0.035;
+      // SIGNWEIGHT (sim-signweight-a): a directed wave-4 trio
+      // (expedition stamped seekSign from a perceived sign,
+      // SEEKCONTACT) working the sign ground — within 1 node
+      // of the sign, sign age <=21d (fresh <=14 at launch +
+      // the 20-part trip) — meets something likelier: they
+      // are hunting where a beast was seen, not wandering.
+      // mChance +0.25 capped 0.55. Opt-in SIGNWEIGHT=1
+      // layered on SEEKCONTACT=1 + VETASK=1; =0/unset/other
+      // or browser: exact old chance, no stat. Perception-
+      // clean: only the walker's own stamp + the node they
+      // stand on (nx,ny above) are read.
+      try {
+        var _swLegOn = (typeof process !== 'undefined' && process.env &&
+          process.env.SIGNWEIGHT === '1' && process.env.SEEKCONTACT === '1' &&
+          process.env.VETASK === '1');
+        var _swEx = _swLegOn && ex && ex.seekSign;
+        if (_swEx && Math.abs(nx - _swEx.x) <= 1 && Math.abs(ny - _swEx.y) <= 1 &&
+            (((this.state || {}).scholar || {}).day || 0) - _swEx.day <= 21) {
+          mChance = Math.min(0.55, mChance + 0.25);
+          try {
+            var _swV = this.state.village || {};
+            _swV.winPlanStats = _swV.winPlanStats || {};
+            _swV.winPlanStats.signWeightLegBoosts = (_swV.winPlanStats.signWeightLegBoosts || 0) + 1;
+          } catch (e) {}
+        }
+      } catch (e) {}
       if (roll < mChance) { this.expeditionMonster(vid, dist, playerAtHaven); return; }
       if (roll < mChance + 0.14) { this.expeditionCache(vid, dist); return; }
       if (roll < mChance + 0.14 + 0.22) { this.expeditionSign(vid, dist); return; }
@@ -797,6 +823,91 @@
           }
         }
       } catch (e) { m = null; }
+      // SIGNWEIGHT (sim-signweight-a): sign ground is wave-4
+      // country. Seekcontact pooled: directed trio walked
+      // fresh sign 17/17, gateW4 70, contacts 1 — the uniform
+      // pool pick drowned the sign, and the gate's SEEK opens
+      // only on a trick the village knows. A directed trio
+      // (seekSign stamp from perceived sign) within 1 node
+      // of the sign, age <=21d, meets with p=0.60 a wave-4
+      // species whose trick the village knows (sign species
+      // weighted 3x — the beast they walked to find is
+      // likeliest; its kin hold the same ground). No
+      // trick-known wave-4 in pool: the sign species itself
+      // (gate trick-holds honestly, observation teaches).
+      // Opt-in SIGNWEIGHT=1 layered on SEEKCONTACT=1 +
+      // VETASK=1; =0/unset/other or browser draws nothing,
+      // exact old. MEETSUPPLY above keeps precedence (a
+      // Producer pick is never overwritten). Perception-
+      // clean: stamp + standing node + village trick
+      // knowledge only; never worldMonsters/spawn tables.
+      if (!m) {
+        try {
+          var _swOn = (typeof process !== 'undefined' && process.env &&
+            process.env.SIGNWEIGHT === '1' && process.env.SEEKCONTACT === '1' &&
+            process.env.VETASK === '1');
+          var _swEx2 = _swOn && st.exped && st.exped[vid] && st.exped[vid].seekSign;
+          if (_swEx2) {
+            var _swNode = this.npcNode ? this.npcNode(vid) : null;
+            var _swDay = ((this.state || {}).scholar || {}).day || 0;
+            if (_swNode && Math.abs(_swNode.nx - _swEx2.x) <= 1 &&
+                Math.abs(_swNode.ny - _swEx2.y) <= 1 && _swDay - _swEx2.day <= 21 &&
+                R() < 0.60) {
+              var _swSelf = this;
+              var _swKnown = pool.filter(function (x) {
+                return x && (x.wave | 0) === 4 && _swSelf.villageKnowsTrick &&
+                  _swSelf.villageKnowsTrick(x.id);
+              });
+              var _swSignDef = null;
+              for (var _swi = 0; _swi < pool.length; _swi++)
+                if (pool[_swi] && pool[_swi].id === _swEx2.mid) { _swSignDef = pool[_swi]; break; }
+              if (_swKnown.length) {
+                m = pickW(_swKnown, function (x) { return x.id === _swEx2.mid ? 3 : 1; });
+              } else if (_swSignDef) {
+                m = _swSignDef;
+              }
+              if (m) {
+                var _swTrick = !!(this.villageKnowsTrick && this.villageKnowsTrick(m.id));
+                try {
+                  var _swV2 = this.state.village || {};
+                  _swV2.winPlanStats = _swV2.winPlanStats || {};
+                  var _swSt = _swV2.winPlanStats;
+                  _swSt.signWeightPicks = (_swSt.signWeightPicks || 0) + 1;
+                  if (m.id === _swEx2.mid) _swSt.signWeightSignSpecies = (_swSt.signWeightSignSpecies || 0) + 1;
+                  if (_swTrick) _swSt.signWeightTrickKnown = (_swSt.signWeightTrickKnown || 0) + 1;
+                } catch (e) {}
+                // Voice once per member expedition, truthful:
+                // sign beast vs kin, trick claimed only if known.
+                try {
+                  var _swExp = st.exped[vid];
+                  if (_swExp && !_swExp.signWeightVoiced && this.say) {
+                    _swExp.signWeightVoiced = true;
+                    var _swNm = 'Someone';
+                    try { _swNm = this.displayName(vid); } catch (e) {}
+                    var _swSrc = '';
+                    try { _swSrc = _swEx2.source ? this.displayName(_swEx2.source) : ''; } catch (e) {}
+                    var _swWhere = _swSrc ? ' where ' + _swSrc + ' said it would be' : ' right on the sign';
+                    var _swLine = (m.id === _swEx2.mid)
+                      ? '◈ ' + _swNm + ': "Fresh sign — and the beast itself,' + _swWhere + '.' +
+                        (_swTrick ? ' We know its trick. Three strong, on purpose."' :
+                          ' We don\'t know its trick yet. Eyes open."')
+                      : '◈ ' + _swNm + ': "Fresh sign, and kin of it on the same ground' +
+                        (_swSrc ? ' ' + _swSrc + ' marked' : '') + '.' +
+                        (_swTrick ? ' This one\'s trick we know. On purpose, three strong."' :
+                          ' Eyes open."');
+                    this.say(_swLine);
+                    try {
+                      var _swV3 = this.state.village || {};
+                      _swV3.winPlanStats = _swV3.winPlanStats || {};
+                      _swV3.winPlanStats.signWeightVoices = (_swV3.winPlanStats.signWeightVoices || 0) + 1;
+                    } catch (e) {}
+                  }
+                } catch (e) {}
+              }
+            }
+          }
+        } catch (e) { m = null; }
+      }
       // VETTRICK (sim-vettrick-a): a vetseek trio ranges where
       // its trick-known target's sign is known — p=0.50 that
       // species instead of the uniform pick (MEETSUPPLY idiom
