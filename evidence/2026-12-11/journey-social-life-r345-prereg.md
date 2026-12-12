@@ -109,3 +109,14 @@ settledQuotes=2 mismatch=2 (45893 foraging-help label quoting
 "Never mind the food I needed…"); confirmation resume=53 quoted=51
 settledQuotes=1 mismatch=1 (45894 same shape). Same-kind settled
 quotes 0. Classifier finds the r337 nit; bar binds as written.
+
+## Amendment (pilot judged, before confirm — 2026-12-11)
+
+Pilot 45911–45914: all carried bars GO; DOOR serves read 0 by the
+r328 regex but actual first-person door reframes served 62 with 0
+dilution sittings (analyzer pool regex fixed, r337 retroactive
+serves 54/0). Outing conversion 18.4% watch miss (blocked-forage
+50, travel-did-not-arrive 28). RESUME-MISMATCH 3/69 reproduced →
+fix arm per prereg: convoSnippetIsRealBeat rejects settled-favor
+shapes (679cc543f, proof red 9 → green 15). Confirm 45915–45918
+judges fixed code, same frozen bars.

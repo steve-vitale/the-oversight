@@ -703,6 +703,11 @@ console.log('PANEL SCATTERING: villages ended scattered=' + scattered.length + '
   const poolOf = (text) => {
     if (/your partner/.test(text) && /Haven door/.test(text)) return 'favorpartner';
     if (/(next to them|beside them|their side of the Haven door)/.test(text)) return 'favorblock';
+    // r345 Q3: the first-person door pool (convo-wants.js "Move next to
+    // me, on the same side of the Haven door…", "Get to my side…") was
+    // invisible to the r328 regex — serves read 0 for three panels while
+    // actually serving 62 pilot / 48 confirm. Same dilution signature.
+    if (/(next to me|beside me|my side of the Haven door)/.test(text) && /Haven door/.test(text)) return 'favorblock-me';
     return null;
   };
   let dilutionSittings = 0, doorReframeServes = 0;
