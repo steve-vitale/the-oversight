@@ -209,3 +209,25 @@ vs 15/16 control, full 5/16 vs 7/16.
   instrument avoid reason split per member gear.
 - B1-conversion losses (243102/243106): ask+sign walk
   can cost the ordinary unlock; guardrail in successor.
+
+## Adoption note (fleshout-20261212T2115Z, stale-lock recovery of 1915Z)
+
+Adoption worker verified the completed 1915Z arm as-is
+(no redesign, no sim rerun): tree clean pre-rebase,
+evidence numbers spot-checked exact against
+seekcontact-pooled-summary.json (contacts 1 vs bar 9,
+directed 17/17, gateW4 70 vs 41, wave5 13 vs 15,
+people 70 vs 78, panel review_required) and 32
+perseed files present. Rebased cleanly (no conflict,
+no stop-at-pick) from base cc240037e onto current
+master 643cf12e6 (tradepeer/journey r361-r362 landed
+meanwhile; no win-plan.js overlap). Hash map after
+rebase: prereg f7e6ed43a -> 77bb1cc76, lever e1d46de79
+-> 3e50ed764, driver fix 96acd063d -> 63c5adb0a,
+evidence 06130a8cb -> eb1688862; this note is the
+adoption commit on top. Proof re-run on rebased code:
+scripts/test-sim-seekcontact-a.js 10/10 green,
+scripts/test-sim-dawnask-a.js 10/10 green. Verdict
+unchanged: NO-GO pooled 16, lever stays opt-in.
+Master is ancestor of HEAD; ff-ready for coordinator
+merge (not merged/pushed/bumped by adoption worker).
