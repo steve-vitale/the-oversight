@@ -59,6 +59,14 @@
 //     never a worldMonsters scan — and a w5seek party of 2+ armed walks
 //     in to MEET a Producer (facing counts on flee) instead of giving it
 //     room (code: winPlanFightGate). Env-gated W5SEEK (see w5seekOn).
+//   - winplan_vetseek: while veterans bind the fifth draft (code: winPlanHavenTick)
+//     (capped standing clears t5, readiness5 short veterans, living
+//     veterans < demand), a holder who has heard of a wave-4 species
+//     (know.fought / villageSlain / wavesFaced / villageLastSeenDay,
+//     never a worldMonsters scan, never the Suburb) retargets at
+//     wave 4 and launches as a geared trio (VETREENGAGE machinery,
+//     vetseek-stamped plans only) so the fight gate's SEEK branch is
+//     reachable. Env-gated VETSEEK (see vetseekOn). (sim-vetseek-a)
 //   - winplan_deedparty: a w5seek holder who is armed may ask ANY
 //     Haven-sensed villager to walk (code: winPlanDepart) — profile
 //     gate waived, trust floor 10, up to 3 ranked candidates tried
@@ -596,6 +604,119 @@
       plan.stage = (g.armed && g.armored) ? 'party' : 'gear';
       bump(self, 'w5seekRetargets');
       w5seekVoice(self, v, vid, faced);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // VETSEEK (sim-vetseek-a): wave-4 seek party when veterans
+  // are the binding term. Unlocksit census (pooled 16):
+  // never-unlock 7/11 deed-unmet, ALL readiness5 veterans
+  // (standing 220-365 vs bar 200, gated pinned 199, wave-4
+  // gate seek 0/16, gate party never 3 — the SEEK branch
+  // demands a geared trio and trio formation was gated
+  // behind VETREENGAGE, off-substrate). Opt-in VETSEEK=1
+  // during measurement; =0/unset exact old. Demand 2 is
+  // Steve's bar — read, never tuned here.
+  function vetseekOn() {
+    try { return typeof process !== 'undefined' && process.env && process.env.VETSEEK === '1'; } catch (e) { return false; }
+  }
+  // Heard wave-4 species, or null. Channels that exist:
+  // holder's agency know.fought (personally fought),
+  // villageSlain (fire knowledge), deed-ledger wavesFaced
+  // (faced types the village talks about), villageLastSeenDay
+  // (read if present; this lever never stamps it). Never a
+  // worldMonsters scan (perception law). The Suburb is never
+  // a target: leave-counter, unkillable by fighting.
+  function vetseekHeardTarget(self, vid) {
+    try {
+      var cands = [];
+      try {
+        var know = (((self.state.village || {}).agency || {}).know || {})[vid] || {};
+        (know.fought || []).slice().reverse().forEach(function (id) { cands.push(id); });
+      } catch (e) {}
+      Object.keys((self.state || {}).villageSlain || {}).forEach(function (id) { cands.push(id); });
+      try {
+        var faced = (((self.state.scholar || {}).prog || {}).deeds || {}).wavesFaced || {};
+        Object.keys(faced).forEach(function (id) { if ((faced[id] | 0) === 4) cands.push(id); });
+      } catch (e) {}
+      var lastSeen = (self.state || {}).villageLastSeenDay || {};
+      Object.keys(lastSeen).sort(function (x, y) { return (lastSeen[y] || 0) - (lastSeen[x] || 0); })
+        .forEach(function (id) { cands.push(id); });
+      for (var i = 0; i < cands.length; i++) {
+        var id = cands[i];
+        if (!id || id === 'suburb') continue;
+        if (monsterWaveOf(self, id) === 4) return id;
+      }
+    } catch (e) {}
+    return null;
+  }
+  // Binding read: capped standing clears t5 (deferral holds)
+  // and veterans short. Returns living veterans or null.
+  function vetseekBinding(self) {
+    try {
+      if (!self.standingDeferral || !self.waveUnlockReady) return null;
+      var d = self.standingDeferral(5);
+      if (!d || !d.deferred) return null;
+      var r = self.waveUnlockReady(5);
+      if (!r || (r.short || []).indexOf('veterans') === -1) return null;
+      var vets = r.veterans | 0;
+      var demand = (r.demand && r.demand.veterans) || 2;
+      if (vets >= demand) return null;
+      return vets;
+    } catch (e) { return null; }
+  }
+  // Voice: once per veterans-count state per village,
+  // truthful counts — the shortfall is already voiced weekly
+  // by standing.js; this names the party intent, not spam.
+  function vetseekVoice(self, v, vid, vets) {
+    try {
+      var stamp = v.vetseekVoice || {};
+      if (stamp.vets === vets) return false;
+      v.vetseekVoice = { vets: vets };
+      if (typeof self.say !== 'function') return false;
+      var name = beatName(self, vid);
+      var h = 0; var key = String(vid) + ':' + vets;
+      for (var i = 0; i < key.length; i++) h = ((h * 31) + key.charCodeAt(i)) >>> 0;
+      var lines = vets === 0 ? [
+        name + ': "Standing isn\'t what holds the fifth draft — blood is. Nobody living has killed a fourth-draft beast. We go out three strong, geared, and we change that."',
+        '"We have the standing and none of the blood," ' + name + ' says. "The fifth draft wants two of us blooded on the fourth. A party of three, armed and armored — that\'s the hunt now."',
+      ] : [
+        name + ': "One of us is blooded on the fourth draft; the fifth wants two alive at once. We hunt in three until somebody else comes home with that kill."',
+        '"One blooded fighter isn\'t the price — two is," ' + name + ' says. "So we walk out geared, three together, after a fourth-draft beast. Somebody else has to live through killing one."',
+      ];
+      self.say(lines[h % lines.length]);
+      bump(self, 'vetseekVoices');
+      return true;
+    } catch (e) { return false; }
+  }
+  // Retarget one holder's plan at wave 4 while veterans bind;
+  // stand the stamp down when they no longer do.
+  function vetseekTick(self, v, vid, plan) {
+    try {
+      if (!vetseekOn() || !plan || vid === self.villagerId) return false;
+      var vets = vetseekBinding(self);
+      if (vets == null) {
+        if (plan.vetseek) { plan.vetseek = false; bump(self, 'vetseekStanddowns'); }
+        return false;
+      }
+      if (plan.w5seek || plan.stage === 'table') return false;
+      if (plan.stage === 'standing' && hasKillWaveAtLeast(self, vid, 4)) return false;
+      var target = vetseekHeardTarget(self, vid);
+      if (!target) return false;
+      if (plan.vetseek && (plan.needWave | 0) === 4 && plan.target === target) {
+        vetseekVoice(self, v, vid, vets);
+        return false;
+      }
+      plan.needWave = 4;
+      plan.vetseek = true;
+      if (plan.target !== target) { plan.target = target; plan.node = null; }
+      plan.holdSinceDay = -1;
+      if (plan.stage !== 'hunt') {
+        var g = gearOf(self, vid);
+        plan.stage = (g.armed && g.armored) ? 'party' : 'gear';
+      }
+      bump(self, 'vetseekRetargets');
+      vetseekVoice(self, v, vid, vets);
       return true;
     } catch (e) { return false; }
   }
@@ -2198,6 +2319,9 @@
         // W5SEEK (sim-w5seek-a): lesser-offer holder + wave 5
         // released + deed unmet -> plan retargets at wave 5.
         w5seekTick(this, v, vid, plan);
+        // VETSEEK (sim-vetseek-a): veterans bind the fifth
+        // draft -> plan retargets at a heard wave-4 species.
+        vetseekTick(this, v, vid, plan);
         // VETREENGAGE (sim-vetreengage-a): the party persists until the type
         // is killed or a member dies. A dead recorded party member
         // dissolves the hunting party back to re-formation (stage
@@ -2329,7 +2453,7 @@
         // same pick the holder's launch would have made.
         if (fill) {
           try {
-            if (vetreengageOn() && typeof self.winPlanSecondCompanion === 'function') {
+            if ((vetreengageOn() || vetseekOn()) && typeof self.winPlanSecondCompanion === 'function') {
               var c2 = self.winPlanSecondCompanion(leader, hx, hy, null);
               if (c2 && others.indexOf(c2) === -1) others.push(c2);
             }
@@ -2353,7 +2477,7 @@
               cp.stage = 'hunt';
               cp.party = [leader].concat(launched.filter(function (x) { return x !== selfId; }));
               cp.target = plan.target; cp.node = plan.node;
-              if (plan.needWave != null) cp.needWave = plan.needWave;
+              if (plan.needWave != null) cp.needWave = plan.needWave; if (plan.vetseek) cp.vetseek = true;
             }
           }
         } catch (e2) {}
@@ -2472,7 +2596,7 @@
           // the existing PARTY_WAIT_DAYS cap (the producergate pilot
           // proved waiting never converts a second companion).
           // Env-gated: no trio unless VETREENGAGE=1.
-          if (vetreengageOn() && (plan.needWave | 0) >= 4) {
+          if ((vetreengageOn() || (vetseekOn() && plan.vetseek)) && (plan.needWave | 0) >= 4) {
             var cid2 = null;
             try { cid2 = self.winPlanSecondCompanion ? self.winPlanSecondCompanion(vid, hx, hy, cid) : null; } catch (e) { cid2 = null; }
             if (cid2 && companionLaunchable(self, cid2)) {
@@ -2524,11 +2648,11 @@
               cplan.stage = 'hunt';
               cplan.party = [vid].concat(launched.filter(function (x) { return x !== cid; }));
               cplan.target = plan.target; cplan.node = plan.node;
-              if (plan.needWave != null) cplan.needWave = plan.needWave;
+              if (plan.needWave != null) cplan.needWave = plan.needWave; if (plan.vetseek) cplan.vetseek = true;
             }
             if (launched.length > 1) {
               var cplan2 = self.winPlanOf ? self.winPlanOf(launched[1]) : null;
-              if (cplan2) { cplan2.stage = 'hunt'; cplan2.party = [vid, cid].concat(launched.length > 2 ? [launched[2]] : []); cplan2.target = plan.target; cplan2.node = plan.node; if (plan.needWave != null) cplan2.needWave = plan.needWave; }
+              if (cplan2) { cplan2.stage = 'hunt'; cplan2.party = [vid, cid].concat(launched.length > 2 ? [launched[2]] : []); cplan2.target = plan.target; cplan2.node = plan.node; if (plan.needWave != null) cplan2.needWave = plan.needWave; if (plan.vetseek) cplan2.vetseek = true; }
               bump(self, 'partyTrios');
             }
             if (launched.length > 2) {
@@ -2633,8 +2757,13 @@
     // this wrapper only forwards the first companion as the exclusion.
     winPlanSecondCompanion(vid, hx, hy, firstCid) {
       try {
-        // Env-gated: no second companion unless VETREENGAGE=1.
-        if (!vetreengageOn()) return null;
+        // Env-gated: no second companion unless VETREENGAGE=1,
+        // or VETSEEK=1 for a vetseek-stamped plan (sim-vetseek-a).
+        if (!vetreengageOn()) {
+          var _vsPlan = null;
+          try { var _vsV = this.state && this.state.village; _vsPlan = (_vsV && _vsV.winPlan) ? _vsV.winPlan[vid] : null; } catch (e) {}
+          if (!(vetseekOn() && _vsPlan && _vsPlan.vetseek)) return null;
+        }
         return extraCompanionScan(this, vid, hx, hy, [firstCid]);
       } catch (e) { return null; }
     },
@@ -2690,8 +2819,14 @@
         // the SAME target as the fighter count. The fight itself still
         // starts with the sensed allies only — counted members are
         // never injected into fieldFight.
-        // Env-gated: no co-tasked counting unless VETREENGAGE=1.
-        if (vetreengageOn()) try {
+        // Env-gated: no co-tasked counting unless VETREENGAGE=1,
+        // or VETSEEK=1 for a vetseek-stamped plan (sim-vetseek-a:
+        // the trio that set out together is the party judged).
+        var _vsCo = vetreengageOn();
+        if (!_vsCo && vetseekOn()) {
+          try { var _vsV2 = this.state && this.state.village; var _vsP2 = (_vsV2 && _vsV2.winPlan) ? _vsV2.winPlan[vid] : null; _vsCo = !!(_vsP2 && _vsP2.vetseek); } catch (e) {}
+        }
+        if (_vsCo) try {
           var v0 = this.state && this.state.village;
           var plan0 = (v0 && v0.winPlan) ? v0.winPlan[vid] : null;
           if (plan0 && plan0.party && plan0.party.length) {
@@ -2827,6 +2962,7 @@
           if (isTarget && partyOk) {
             if (plan.stage === 'standing') bump(this, 'standingContacts');
             else bump(this, 'seekContacts');
+            if (vetseekOn() && plan.vetseek && wave === 4) bump(this, 'vetseekContacts');
             return { seek: true, reason: 'seek', party: party.slice() };
           }
         }

@@ -357,6 +357,10 @@
         // Env-gated: no second companion is picked unless VETREENGAGE=1.
         var _vreC2 = false;
         try { _vreC2 = (typeof process !== 'undefined' && process.env && process.env.VETREENGAGE === '1'); } catch (e2) {}
+        // VETSEEK (sim-vetseek-a): a vetseek-stamped wave-4 plan
+        // also picks a second companion — the trio is the party
+        // the fight gate demands. Stamped plans only.
+        try { if (!_vreC2 && plan && plan.vetseek && typeof process !== 'undefined' && process.env && process.env.VETSEEK === '1') _vreC2 = true; } catch (e2) {}
         try {
           if (_vreC2 && plan && (plan.needWave | 0) >= 4 && typeof self.winPlanSecondCompanion === 'function') {
             var c2 = self.winPlanSecondCompanion(vid, hx, hy, companion);
@@ -1557,6 +1561,9 @@
         if (c.companion) _dfMembers.push(c.companion);
         var _dfVre = false, _dfPs4 = false;
         try { _dfVre = (typeof process !== 'undefined' && process.env && process.env.VETREENGAGE === '1'); } catch (e2) {}
+        // VETSEEK (sim-vetseek-a): companion2 only exists on a
+        // vetseek-stamped candidate; fitness judges the trio.
+        try { if (!_dfVre && typeof process !== 'undefined' && process.env && process.env.VETSEEK === '1') _dfVre = true; } catch (e2) {}
         try { _dfPs4 = (typeof process !== 'undefined' && process.env && process.env.PARTYSIZE4 === '1'); } catch (e2) {}
         if (_dfVre && c.companion2) _dfMembers.push(c.companion2);
         if (_dfPs4 && c.companion3) _dfMembers.push(c.companion3);
@@ -1637,6 +1644,9 @@
         // Env-gated: the second companion launches only when VETREENGAGE=1.
         var _vreC2m = false;
         try { _vreC2m = (typeof process !== 'undefined' && process.env && process.env.VETREENGAGE === '1'); } catch (e2) {}
+        // VETSEEK (sim-vetseek-a): launch the vetseek trio's
+        // second companion (candidate was stamp-gated at dawn).
+        try { if (!_vreC2m && typeof process !== 'undefined' && process.env && process.env.VETSEEK === '1') _vreC2m = true; } catch (e2) {}
         if (_vreC2m && c.companion2) {
           this.startExpedition(c.companion2, hx, hy, false, opts);
           var ok2 = false;
@@ -1674,12 +1684,12 @@
           var plan2 = this.winPlanOf ? this.winPlanOf(vid) : null;
           if (plan2) { plan2.stage = 'hunt'; plan2.party = launched.slice(); }
           var cplan = this.winPlanOf ? this.winPlanOf(c.companion) : null;
-          if (cplan && launched.indexOf(c.companion) !== -1) { cplan.stage = 'hunt'; cplan.party = [vid].concat(launched.filter(function (x) { return x !== c.companion; })); if (plan2 && plan2.needWave != null) cplan.needWave = plan2.needWave; }
+          if (cplan && launched.indexOf(c.companion) !== -1) { cplan.stage = 'hunt'; cplan.party = [vid].concat(launched.filter(function (x) { return x !== c.companion; })); if (plan2 && plan2.needWave != null) cplan.needWave = plan2.needWave; if (plan2 && plan2.vetseek) cplan.vetseek = true; }
           if (launched.length > 1) {
             var cplan2 = this.winPlanOf ? this.winPlanOf(c.companion2) : null;
             if (cplan2) {
               cplan2.stage = 'hunt'; cplan2.party = [vid, c.companion].concat(launched.length > 2 ? [launched[2]] : []);
-              cplan2.target = plan2 ? plan2.target : null; cplan2.node = plan2 ? plan2.node : null; if (plan2 && plan2.needWave != null) cplan2.needWave = plan2.needWave;
+              cplan2.target = plan2 ? plan2.target : null; cplan2.node = plan2 ? plan2.node : null; if (plan2 && plan2.needWave != null) cplan2.needWave = plan2.needWave; if (plan2 && plan2.vetseek) cplan2.vetseek = true;
             }
             // PARTYTRIOS (sim-partytrios-b): the brain path is the
             // launch path that fires in sims, but it never bumped
