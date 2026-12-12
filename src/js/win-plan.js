@@ -105,6 +105,11 @@
 //     direction/age. Env-gated SIGNLAUNCH, layered on
 //     MEETSUPPLY+W5SEEK (see signlaunchOn).
 //     (sim-signlaunch-a)
+//   - winplan_holdersucc: when the stamped w5seek holder dies or is
+//     unfit (health<70 launchability bar, or sick) and no living fit
+//     holder remains, a Haven-sensed armed villager who heard the deed
+//     shortfall takes the stamp, voiced naming predecessor + reason
+//     (code: holderSuccTick). Env-gated HOLDERSUCC under W5SEEK.
 //   - winplan_bonds: tending and muster stand-down follow Arm 4's (code: winPlanBondsTick, winPlanMusterTick)
 //     natwindow policy bars (tend weekly at trust<50 when
 //     pantry-days>=3; stand down a >=3-day-old hungry muster when the
@@ -184,10 +189,12 @@
       veteranGuardHolds: 0, partyFights: 0, planSeeds: 0, stageAdvances: 0,
       bondTends: 0, musterStanddowns: 0, trickHolds: 0,
       partyTrios: 0, partyQuads: 0, partyDissolved: 0, deathCleanups: 0, removalCleanups: 0,
-      planReseeds: 0, planExpiries: 0,
+      planReseeds: 0, planExpiries: 0, holderSuccStamps: 0, holderSuccVoices: 0,
     };
     if (v.winPlanStats.planReseeds == null) v.winPlanStats.planReseeds = 0;
     if (v.winPlanStats.planExpiries == null) v.winPlanStats.planExpiries = 0;
+    if (v.winPlanStats.holderSuccStamps == null) v.winPlanStats.holderSuccStamps = 0;
+    if (v.winPlanStats.holderSuccVoices == null) v.winPlanStats.holderSuccVoices = 0;
     if (v.winPlanStats.trickHolds == null) v.winPlanStats.trickHolds = 0;
     if (v.winPlanStats.partyTrios == null) v.winPlanStats.partyTrios = 0;
     if (v.winPlanStats.partyQuads == null) v.winPlanStats.partyQuads = 0;
@@ -717,6 +724,159 @@
       }
       bump(self, 'vetseekRetargets');
       vetseekVoice(self, v, vid, vets);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // HOLDERSUCC (sim-holdersucc-a): holder succession. Measured
+  // (sim-unlocksit-a seed 191107): sole w5seek holder stamped at
+  // health 6 on unlock day, died next day, no successor ever
+  // stamped in 31d runway — stamping is opportunistic per-holder
+  // HavenTick, death deletes the plan, no memory survives.
+  // Opt-in HOLDERSUCC=1 under W5SEEK during measurement;
+  // =0/unset exact old (no stamp, no voice, no memory write).
+  function holdersuccOn() {
+    try { return w5seekOn() && typeof process !== 'undefined' && process.env && process.env.HOLDERSUCC === '1'; } catch (e) { return false; }
+  }
+  function healthOf(self, v, vid) {
+    try { var h = (v.health || {})[vid]; return h != null ? h : 100; } catch (e) { return 100; }
+  }
+  // Fit to carry the deed: alive, health at/above the 70
+  // launchability bar (companionLaunchable), not sick. Away /
+  // on-expedition fit holders count — they are doing the job.
+  function holderFit(self, v, vid) {
+    try {
+      if (!alive(self, vid)) return false;
+      if ((v.sick || {})[vid]) return false;
+      return healthOf(self, v, vid) >= 70;
+    } catch (e) { return false; }
+  }
+  function holderSuccVoice(self, succVid, predName, reason, faced) {
+    try {
+      if (typeof self.say !== 'function') return false;
+      var name = beatName(self, succVid);
+      var why = reason === 'died' ? predName + ' is dead'
+        : reason === 'sick' ? predName + ' is sick in bed'
+        : predName + ' is hurt too badly to walk out';
+      var deed = faced === 1 ? 'one Producer faced, one still to meet'
+        : 'two different Producers still to face';
+      var lines = [
+        name + ': "' + why + ', and the ledger still wants ' + deed + '. I\'ll carry that errand now — meeting one counts, even if we run."',
+        '"' + why + '," ' + name + ' says at the fire. "The full seat still wants ' + deed + '. Somebody has to go and be seen by one. I\'ll go."',
+        name + ' takes up the errand ' + predName + ' was carrying. "' + why + ' — but the deed doesn\'t die with that. We still need ' + deed + ', and I\'m fit to walk."',
+      ];
+      var h = 0; var key = String(succVid) + ':' + predName + ':' + reason;
+      for (var i = 0; i < key.length; i++) h = ((h * 31) + key.charCodeAt(i)) >>> 0;
+      self.say(lines[h % lines.length]);
+      bump(self, 'holderSuccVoices');
+      return true;
+    } catch (e) { return false; }
+  }
+  // Succession tick: piggybacks winPlanBondsTick head (agency
+  // calls it every tick; bonds' national early-return is after).
+  // Stamps a successor only when a predecessor holder existed
+  // and no living fit holder remains. Successor is Haven-sensed
+  // (atHaven filter, findCompanion precedent), armed, fit, can
+  // walk; ranking deterministic, no RNG. No eligible successor
+  // = no stamp, no voice (retried next tick).
+  function holderSuccTick(self, hx, hy) {
+    try {
+      if (!holdersuccOn()) return false;
+      var v = self.state && self.state.village;
+      if (!v || !v.winPlan) return false;
+      var seat = null;
+      try { seat = self.tableSeat ? self.tableSeat() : null; } catch (e) {}
+      var faced = (seat && seat.detail && seat.detail.w5 != null) ? (seat.detail.w5 | 0) : null;
+      if (!seat || seat.seat !== 'lesser' || faced == null || faced >= 2) return false;
+      var uw = 0;
+      try { uw = self.unlockedWave ? self.unlockedWave() : 0; } catch (e) {}
+      if ((uw | 0) < 5) return false;
+      var day = 0;
+      try { day = (self.state.scholar || {}).day || 0; } catch (e) {}
+      var holders = [];
+      for (var hid in v.winPlan) {
+        if (!Object.prototype.hasOwnProperty.call(v.winPlan, hid)) continue;
+        var hp = v.winPlan[hid];
+        if (hp && hp.w5seek && (hp.needWave | 0) === 5) holders.push(hid);
+      }
+      for (var i = 0; i < holders.length; i++) {
+        if (holderFit(self, v, holders[i])) {
+          v.holderSuccMemory = { vid: holders[i], name: beatName(self, holders[i]), day: day };
+          return false;
+        }
+      }
+      if (holders.length) {
+        // Remember the unfit holder too: if they die before the
+        // next tick their plan is deleted, and memory is the only
+        // record a deed holder ever existed (191107 shape).
+        v.holderSuccMemory = { vid: holders[0], name: beatName(self, holders[0]), day: day };
+      }
+      // No fit holder. Predecessor: a living unfit holder, else
+      // the remembered holder (dead/gone — plan was deleted).
+      var pred = null, reason = null;
+      for (var j = 0; j < holders.length; j++) {
+        if (alive(self, holders[j])) {
+          pred = { vid: holders[j], name: beatName(self, holders[j]) };
+          reason = (v.sick || {})[holders[j]] ? 'sick' : 'hurt';
+          break;
+        }
+      }
+      if (!pred) {
+        var mem = v.holderSuccMemory;
+        if (!mem || !mem.vid) return false; // no predecessor: initial stamping unchanged
+        pred = { vid: mem.vid, name: mem.name || beatName(self, mem.vid) };
+        reason = alive(self, mem.vid) ? ((v.sick || {})[mem.vid] ? 'sick' : 'hurt') : 'died';
+        if (alive(self, mem.vid) && holderFit(self, v, mem.vid)) return false;
+      }
+      // Haven-sensed successor candidates.
+      var roster = v.roster || [];
+      var cands = [];
+      for (var r = 0; r < roster.length; r++) {
+        var cid = roster[r];
+        if (!cid || cid === self.villagerId || cid === pred.vid) continue;
+        if (!holderFit(self, v, cid)) continue;
+        if ((v.away || {})[cid]) continue;
+        if (!atHaven(self, cid, hx, hy)) continue;
+        try { if (self.isEngaged && self.isEngaged(cid)) continue; } catch (e) {}
+        try {
+          var a = self.agencyState ? self.agencyState() : null;
+          if (a && a.exped && a.exped[cid]) continue;
+        } catch (e) {}
+        var maxD = -1;
+        try { maxD = self.npcMaxDist ? self.npcMaxDist(cid) : -1; } catch (e) {}
+        if (maxD < 1) continue;
+        var cg = gearOf(self, cid);
+        if (!cg.armed) continue;
+        var cplan = v.winPlan[cid];
+        if (cplan && cplan.stage === 'table') continue;
+        cands.push({ vid: cid, hasPlan: !!cplan, armored: !!cg.armored, health: healthOf(self, v, cid) });
+      }
+      if (!cands.length) return false;
+      cands.sort(function (x, y) {
+        if (x.hasPlan !== y.hasPlan) return x.hasPlan ? -1 : 1;
+        if (x.armored !== y.armored) return x.armored ? -1 : 1;
+        if (x.health !== y.health) return y.health - x.health;
+        return x.vid < y.vid ? -1 : (x.vid > y.vid ? 1 : 0);
+      });
+      var succ = cands[0].vid;
+      var plan = v.winPlan[succ];
+      if (!plan) {
+        plan = { stage: 'gear', target: null, node: null, party: [], sinceDay: day, holdSinceDay: -1 };
+        v.winPlan[succ] = plan;
+        bump(self, 'planSeeds');
+      }
+      plan.needWave = 5;
+      plan.w5seek = true;
+      plan.target = w5seekHeardTarget(self, succ);
+      plan.node = null;
+      plan.party = [];
+      plan.holdSinceDay = -1;
+      var g = gearOf(self, succ);
+      plan.stage = (g.armed && g.armored) ? 'party' : 'gear';
+      plan.holderSucc = { from: pred.vid, fromName: pred.name, day: day, reason: reason };
+      v.holderSuccMemory = { vid: succ, name: beatName(self, succ), day: day };
+      bump(self, 'holderSuccStamps');
+      holderSuccVoice(self, succ, pred.name, reason, faced);
       return true;
     } catch (e) { return false; }
   }
@@ -2970,6 +3130,7 @@
       } catch (e) { return null; }
     },
     winPlanBondsTick(hx, hy) {
+    try { holderSuccTick(this, hx, hy); } catch (e) {}
     try {
       var st = this.state || {};
       if (st.nationalLive || st.pendingNational) return null;
