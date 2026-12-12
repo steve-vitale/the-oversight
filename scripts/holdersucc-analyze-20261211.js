@@ -108,7 +108,7 @@ if (require.main === module) {
   const load = leg => seeds.map(seed => summarizeSeed(JSON.parse(
     fs.readFileSync(path.join(dir, 'holdersucc-' + leg + '-s' + seed + '.json'), 'utf8'))));
   const control = load('control'), armed = load('armed');
-  const out = { seeds, control, armed, ...verdict(control, armed) };
+  const out = { seeds, controlRows: control, armedRows: armed, ...verdict(control, armed) };
   if (process.argv[3]) fs.writeFileSync(process.argv[3], JSON.stringify(out, null, 2) + '\n');
   console.log(JSON.stringify({ verdict: out.verdict, gate: out.gate,
     primary: out.primary, guardrails: out.guardrails, voice: out.voice,
