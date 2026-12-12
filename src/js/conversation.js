@@ -3710,6 +3710,80 @@
         }
       } catch (e) {}
 
+      // CRISIS VOICE (journey crisis r348 2026-12-11): r339 measured 0/29
+      // defender+sheltered transcripts naming the crisis — people who
+      // bled at the door opened with small talk. A villager who LIVED a
+      // crisis in the last few days leads with it, from their OWN stamped
+      // memory only: 'defended' (fought at the door), 'mustered'
+      // (sheltered behind the barred door), 'raid_heard' (present at
+      // Haven when the raid hit — havenGrowth.stampRaidHeard). No stamp,
+      // no crisis line: never roster knowledge, never fabricated. Below
+      // talk request/table/seed/acute grief (commitments and the dead
+      // first) and acute bodily need; above secret/taught/want default.
+      // Once per episode per villager: firing marks every live crisis
+      // stamp voiced, so the next conversation moves on; a NEW raid
+      // stamps fresh and speaks again. Window 4 days — acute, then the
+      // lately topic carries it (defense/muster kinds, 7d).
+      {
+        let acuteNeed = false;
+        try {
+          if (want && want.id === 'ask_favor' && typeof this.convoFindFavorNeed === 'function') {
+            const wneed = this.convoFindFavorNeed(vid);
+            acuteNeed = !!(wneed && (wneed.urgency || 0) >= 4);
+          }
+        } catch (e) {}
+        if (!acuteNeed) {
+          try {
+            const day = (this.state.scholar || {}).day || 0;
+            const mem = ((v.memory || {})[vid]) || [];
+            const live = mem.filter(m => m && !m.crisisVoiced &&
+              (m.t === 'defended' || m.t === 'mustered' || m.t === 'raid_heard') &&
+              (day - (m.day || 0)) >= 0 && (day - (m.day || 0)) <= 4);
+            // Their own fight outranks sheltering, which outranks hearing.
+            const rank = { defended: 0, mustered: 1, raid_heard: 2 };
+            live.sort((a, b) => (rank[a.t] - rank[b.t]) || ((b.day || 0) - (a.day || 0)));
+            const cm = live[0];
+            if (cm) {
+              const age = day - (cm.day || 0);
+              const when = age <= 1 ? 'last night' : age === 2 ? 'the other night' : 'days back';
+              const note = String(cm.note || '');
+              let pool;
+              if (cm.t === 'defended') {
+                pool = [
+                  `"That raid ${when} — ${note}. I keep hearing it when I try to sleep."`,
+                  `"You want to know how I am? The raid. ${note}. Don't call it brave. Call it awake."`,
+                  `"Still thinking about the raid. ${note}. My hands remember before I do."`,
+                ];
+              } else if (cm.t === 'mustered') {
+                const threat = cm.threat || 'whatever was hunting us';
+                pool = [
+                  `"That siege ${when} — barred inside while ${threat} hunted the treeline. I counted every sound through that door."`,
+                  `"I was inside for the muster, ${when}. ${threat} out there, us behind the door. Safe isn't the same as calm."`,
+                  `"The raid never reached us — we were barred in. Doesn't mean I slept. ${threat.charAt(0).toUpperCase() + threat.slice(1)} was right there."`,
+                ];
+              } else {
+                const heard = note.replace(/^heard the raid hit Haven — /, '');
+                pool = [
+                  `"That raid ${when}. I heard it hit Haven — ${heard}. Nobody slept right after."`,
+                  `"Still jumpy from the raid. ${heard.charAt(0).toUpperCase() + heard.slice(1)} — that's the sound I keep listening for."`,
+                  `"You heard the raid too, ${when}? ${heard}. I keep checking the stores like that helps."`,
+                ];
+              }
+              const l = this.convoPick(vid, 'crisis', pool, true);
+              if (l) {
+                const vline = this.voiceLine(vid, l);
+                if (!this.convoWouldBlock(vid, vline)) {
+                  for (const m of live) m.crisisVoiced = true;
+                  return { line: vline, thread: 'crisis' };
+                }
+                // Blocked: stamps stay unvoiced, crisis fires next time.
+              }
+            }
+          } catch (e) { console.warn('[convo] crisis voice', e); }
+        }
+      }
+
+
       // 3. UNFINISHED BUSINESS — a seed from last time opens the conversation.
       // The want was established before; now it resurfaces, named. The seed
       // is consumed by the resolution at endConvo (or expiry after 7 days).
@@ -3861,79 +3935,6 @@
           // the villager grieves next conversation.
           const l = this.convoPick(vid, 'grief', this.convoGriefOpenerPool(), true);
           if (l) return { line: this.voiceLine(vid, l), thread: 'grief' };
-        }
-      }
-
-      // CRISIS VOICE (journey crisis r348 2026-12-11): r339 measured 0/29
-      // defender+sheltered transcripts naming the crisis — people who
-      // bled at the door opened with small talk. A villager who LIVED a
-      // crisis in the last few days leads with it, from their OWN stamped
-      // memory only: 'defended' (fought at the door), 'mustered'
-      // (sheltered behind the barred door), 'raid_heard' (present at
-      // Haven when the raid hit — havenGrowth.stampRaidHeard). No stamp,
-      // no crisis line: never roster knowledge, never fabricated. Below
-      // talk request/table/seed/acute grief (commitments and the dead
-      // first) and acute bodily need; above secret/taught/want default.
-      // Once per episode per villager: firing marks every live crisis
-      // stamp voiced, so the next conversation moves on; a NEW raid
-      // stamps fresh and speaks again. Window 4 days — acute, then the
-      // lately topic carries it (defense/muster kinds, 7d).
-      {
-        let acuteNeed = false;
-        try {
-          if (want && want.id === 'ask_favor' && typeof this.convoFindFavorNeed === 'function') {
-            const wneed = this.convoFindFavorNeed(vid);
-            acuteNeed = !!(wneed && (wneed.urgency || 0) >= 4);
-          }
-        } catch (e) {}
-        if (!acuteNeed) {
-          try {
-            const day = (this.state.scholar || {}).day || 0;
-            const mem = ((v.memory || {})[vid]) || [];
-            const live = mem.filter(m => m && !m.crisisVoiced &&
-              (m.t === 'defended' || m.t === 'mustered' || m.t === 'raid_heard') &&
-              (day - (m.day || 0)) >= 0 && (day - (m.day || 0)) <= 4);
-            // Their own fight outranks sheltering, which outranks hearing.
-            const rank = { defended: 0, mustered: 1, raid_heard: 2 };
-            live.sort((a, b) => (rank[a.t] - rank[b.t]) || ((b.day || 0) - (a.day || 0)));
-            const cm = live[0];
-            if (cm) {
-              const age = day - (cm.day || 0);
-              const when = age <= 1 ? 'last night' : age === 2 ? 'the other night' : 'days back';
-              const note = String(cm.note || '');
-              let pool;
-              if (cm.t === 'defended') {
-                pool = [
-                  `"That raid ${when} — ${note}. I keep hearing it when I try to sleep."`,
-                  `"You want to know how I am? The raid. ${note}. Don't call it brave. Call it awake."`,
-                  `"Still thinking about the raid. ${note}. My hands remember before I do."`,
-                ];
-              } else if (cm.t === 'mustered') {
-                const threat = cm.threat || 'whatever was hunting us';
-                pool = [
-                  `"That siege ${when} — barred inside while ${threat} hunted the treeline. I counted every sound through that door."`,
-                  `"I was inside for the muster, ${when}. ${threat} out there, us behind the door. Safe isn't the same as calm."`,
-                  `"The raid never reached us — we were barred in. Doesn't mean I slept. ${threat.charAt(0).toUpperCase() + threat.slice(1)} was right there."`,
-                ];
-              } else {
-                const heard = note.replace(/^heard the raid hit Haven — /, '');
-                pool = [
-                  `"That raid ${when}. I heard it hit Haven — ${heard}. Nobody slept right after."`,
-                  `"Still jumpy from the raid. ${heard.charAt(0).toUpperCase() + heard.slice(1)} — that's the sound I keep listening for."`,
-                  `"You heard the raid too, ${when}? ${heard}. I keep checking the stores like that helps."`,
-                ];
-              }
-              const l = this.convoPick(vid, 'crisis', pool, true);
-              if (l) {
-                const vline = this.voiceLine(vid, l);
-                if (!this.convoWouldBlock(vid, vline)) {
-                  for (const m of live) m.crisisVoiced = true;
-                  return { line: vline, thread: 'crisis' };
-                }
-                // Blocked: stamps stay unvoiced, crisis fires next time.
-              }
-            }
-          } catch (e) { console.warn('[convo] crisis voice', e); }
         }
       }
 
