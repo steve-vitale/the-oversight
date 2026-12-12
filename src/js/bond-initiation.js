@@ -123,13 +123,18 @@
   // actually serve instead of pool[0]/[1] alternating once the
   // 48-entry run ledger ages out (r148 lesson). 0 RNG draws; lines
   // claim no name/numeral/prior event they cannot prove (link lines
-  // claim only their lore `how`). Opt-in pending pooled verdict:
-  // ACCEPTVOICE=1 widened; unset/=0 = exact old pools/pick/verbatim.
+  // claim only their lore `how`). RE-JUDGED GO (sim-acceptvoice-b,
+  // pooled 16 paired, outcome-equivalence bars: link distinct
+  // templates 2->6, max share 57.6%->24.2%, consec-verbatim 0,
+  // truth 100%, wall identical both legs, identity 16/16
+  // diagnostic; bond-accept staged-proof-only at 5 pooled) —
+  // flipped DEFAULT-ON per the frozen enablement rule:
+  // unset/=1 widened, ACCEPTVOICE=0 = exact old pools/pick/verbatim.
   var ACCEPT_BOND_LAST_IDX = null;
   var ACCEPT_BOND_LAST_BY_SPEAKER = {};
   var LINK_ACCEPT_LAST_BY_SPEAKER = {};
   function acceptVoiceOn() {
-    try { return typeof process !== 'undefined' && process.env && process.env.ACCEPTVOICE === '1'; } catch (e) { return false; }
+    try { return !(typeof process !== 'undefined' && process.env && process.env.ACCEPTVOICE === '0'); } catch (e) { return true; }
   }
   function acceptVoicePick(pool, lastIdx, speakerLastLine) {
     var start = (typeof lastIdx === 'number') ? (lastIdx + 1) % pool.length : 0;
