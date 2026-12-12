@@ -1,0 +1,40 @@
+
+ORGANIC DEATH d27: Elena -> Maya, topTrust=[{"id":"Ingrid","t":92},{"id":"Stephen","t":91},{"id":"Gerald","t":90},{"id":"Ava","t":90}]
+INH readable=true scripted=false deadItems=0 distinct=0 transferred=0 vanished=0 keptPlants=17 inheritedPlants=0 keptSkills=3 inheritedSkills=0 succTrustPre=98 succTrustPost=74
+PARITY readable=true equal=true inherited=[] pre=["beast_calm","lucky_rock","green_whisper","bloodhound"] post=["beast_calm","lucky_rock","green_whisper","bloodhound"]
+DEATH d27 (organic (phase A)): Elena -> Maya | passed=true lin=true mo=true trust=74 vouchers=9
+  BURIAL d+4: corpse found=true respects=true bury=true
+  CONVO d+3 with Katarina (refused=false)
+  CONVO d+3 with Ingrid (refused=false)
+  STRANGER-PROBE d+3: no unbonded living villager
+  BOND-CONVO d+3 with Gerald (depth=1 v=26 refused=false)
+  CONVO d+7 with Tariq (refused=false)
+  CONVO d+7 with Katarina (refused=false)
+  CONVO d+14 with Katarina (refused=false)
+  CONVO d+14 with Tariq (refused=false)
+  BOND-CONVO d+14 with Gerald (depth=1 v=26 refused=false)
+  CONVO d+30 with Ava (refused=false)
+  CONVO d+30 with Tariq (refused=false)
+  CONVO d+45 with Tariq (refused=false)
+  CONVO d+45 with Gerald (refused=false)
+  CONVO d+53 with Tariq (refused=false)
+  CONVO d+53 with Gerald (refused=false)
+  CONVO d+64 with Tariq (refused=false)
+  CONVO d+64 with Gerald (refused=false)
+
+FUNERAL: deathBeat=11 recover=1 vouch=1 (eligible=9) echo=8 organicBurial={"respects":false,"bury":false} halfRation=5
+
+MEAL-GATE: audited=67 violations=0 noMealDays=0 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=68 signals={"levelUp":true,"systemVoice":88,"offerLines":35,"codexPlantsDelta":21,"codexSkillsDelta":17,"codexAbilitiesDelta":7,"xpDelta":38,"any":true} pantry 31183->10842
+TRUST-DIALS: office 74->74 (+0, flat) | villageMean 83.9->95 (+11.1, climb) | ge60 9->9 | movers>=5: [{"id":"Blanca","from":70,"to":92,"delta":22},{"id":"Luis","from":72,"to":92,"delta":20},{"id":"Pavel","from":82,"to":97,"delta":15},{"id":"Tariq","from":86,"to":98,"delta":12},{"id":"Katarina","from":82,"to":94,"delta":12},{"id":"Ava","from":90,"to":100,"delta":10}]
+DEED-LEDGER: calls=26 summary={"teachPlant":{"calls":4,"ok":4,"deltaSum":0,"deltaN":4,"positive":0,"meanDelta":0},"giveFood":{"calls":22,"ok":22,"deltaSum":68,"deltaN":22,"positive":21,"meanDelta":3.09}}
+
+IDENTITY TRIPS: raw=2 grief-excluded=1
+METRICS: m1=true m2a=true m2b=true m3=true(echoMentions=8 (convo=8, say=0)) m4=true m5=manual | endDay=95 alive=9 over=true
+anomalies: 0
+S-METRICS: s1=false s2=true s3=true s4=false s5=true dayAdv=68
+T-METRICS: t1=true(panels=d+0,d+7,d+14,d+30) t2=true(deedCalls=26) trustVerdict={"readable":true,"officeMantle":74,"officeLast":74,"officeDelta":0,"officeClass":"flat","villageMantle":83.9,"villageLast":95,"villageDelta":11.1,"villageClass":"climb","villageGe60Mantle":9,"villageGe60Last":9,"movers":[{"id":"Blanca","from":70,"to":92,"delta":22},{"id":"Luis","from":72,"to":92,"delta":20},{"id":"Pavel","from":82,"to":97,"delta":15},{"id":"Tariq","from":86,"to":98,"delta":12},{"id":"Katarina","from":82,"to":94,"delta":12},{"id":"Ava","from":90,"to":100,"delta":10}]}
+E6/CALLCHECK: e6={"callMoves":2,"withCensus":2,"chainHandoffs":1,"trustMoves":1} callCheck={"dailyMoveDays":2,"callMoveDays":2,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=true(echoV2b=9 (v2=9, excludedLoot=0))
+E7/R47: e7={"trustMoves":1,"soloOffice":0,"soloOfficeDeltas":[],"soloBearerDeltaExact":[],"singleMoverBearer":0,"singleMoverOther":0,"eventClass":{"event-only":0,"deed-only":0,"both":1,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":8,"v2":9,"v2Say":1,"v2Delta":1,"arcExcluded":3,"teleWeek2":4,"collision":[]} e2={"chainN":1,"known":1,"unknown":0} e3={"dailyDays":68,"moves":2}
