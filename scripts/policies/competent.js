@@ -1770,12 +1770,31 @@ function isConsequentialAccept(id) {
   const s = String(id || '');
   return s === 'dlg:commit' || s === 'betrayal:accept' || s === 'secret:promise';
 }
+// ---------- ACCEPTRATION (sim-acceptration-b 2026-12-12) ----------
+// OPT-IN (ACCEPTRATION=1) at build; prereg evidence
+// sim-acceptration-b-prereg.md: pooled GO flips TURNPICK+ENDFILLER+
+// ACCEPTFLOOR+ACCEPTRATION default-ON (!== '0'), NO-GO all stay
+// opt-in. acceptfloor pilot: accepts 118 restored but raise
+// accepted 21 vs 27 (-6, bar >=-3) killed it — commits mint
+// obligations, betrayal invitations eat raiser sittings/calendar.
+// Ration, both halves frozen: (a) no accept promotion in a sitting
+// where a link raise is pending for that villager
+// (holdConversation stamps seen.__pendingRaise each turn from
+// Game.pendingLinkRaise; absent/throwing = flag false = promotion
+// proceeds, fail-open to exact ACCEPTFLOOR); (b) commit fraction
+// 1/3 -> 1/6 (obligation-minting kind, 72 of 118 accepts; hash%6
+// subset of hash%3), betrayal 1/4 and promise 1/3 unchanged.
+// Unset/=0 = exact ACCEPTFLOOR behavior. No RNG.
+function acceptrationOn() { return process.env.ACCEPTRATION === '1'; }
 function acceptfloorPromote(live, basePick, seen) {
   if (!basePick || talkChoiceScore(basePick.id) > 60) return basePick;
+  const ration = acceptrationOn();
+  if (ration && seen && seen.__pendingRaise) return basePick;
   const salt = (seen && seen.__salt) || '';
   for (const c of live) {
     if (!isConsequentialAccept(c.id)) continue;
-    const mod = String(c.id) === 'betrayal:accept' ? 4 : 3;
+    let mod = String(c.id) === 'betrayal:accept' ? 4 : 3;
+    if (ration && String(c.id) === 'dlg:commit') mod = 6;
     if (talkHash(salt + '|' + c.id) % mod === 0) return c;
   }
   return basePick;
@@ -2063,11 +2082,20 @@ function holdConversation(Game, ctx, vid) {
     // ROLEFIT person context (sim-rolefit-b): pure reads, only when
     // the gate is on — exact old sitting otherwise.
     if (rolefitOn()) { try { seen.__fit = rolefitContext(Game, vid); } catch (e) {} }
+    // ACCEPTRATION pending-raise flag (sim-acceptration-b): refreshed
+    // every turn below; only stamped when the gate is on. Absent/
+    // throwing pendingLinkRaise leaves it false — fail-open to exact
+    // ACCEPTFLOOR promotion (prereg).
+    if (acceptrationOn()) seen.__pendingRaise = false;
     try {
       for (let turn = 0; turn < 5; turn++) {
         let c = null;
         try { c = Game.convoGet ? Game.convoGet(vid) : null; } catch (e) {}
         if (!c || !c.active) break;
+        if (acceptrationOn()) {
+          try { seen.__pendingRaise = !!(Game.pendingLinkRaise && Game.pendingLinkRaise(vid)); }
+          catch (e) { seen.__pendingRaise = false; }
+        }
         // TURNPICK paging shortcut: a person doesn't flip through the
         // whole menu when a strong choice is already in front of them.
         // Page one strong pick (score >= ask tier) is taken directly —
@@ -5645,7 +5673,7 @@ const competent = {
   },
 };
 
-module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, rolefitOn, rolefitContext, rolefitScores, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX };
+module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, acceptrationOn, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, rolefitOn, rolefitContext, rolefitScores, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX };
 
 
 // The public shared gearing routine, also used by prepared policy proofs.
