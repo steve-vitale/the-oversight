@@ -224,5 +224,42 @@ function stats(s) { return s.v.winPlanStats || {}; }
         'fresh-sign': 2, 'sweep-blocked': 1, 'gate-never-asked': 7, residual: 1 } })]);
     assert.strictEqual(v.verdict, 'INVALID');
   });
+  ok('analyzer ask regex: deedparty templates only, stamp/sweep excluded', () => {
+    const j = { seed: 9, leg: 'armed', gameDays: 90, won: true,
+      daily: [], sitAttempts: [], unlockBeats: [], sweepGateEv: [],
+      bondsEv: [], deaths: [], stats: {}, instrumentErrors: [],
+      says: [
+        { day: 1, line: 'Alex asks Fatima straight out: "Walk with me?" Fatima: "Then we walk."' },
+        { day: 2, line: '"I need somebody beside me when a Producer looks at us," Theo says.' },
+        { day: 3, line: '"Come and be seen by one with me," Nina says. "Together, then."' },
+        { day: 4, line: '"Nobody has taken up the Producer errand," Olivia says. "Somebody has to go and be seen by one. I\'ll go."' },
+        { day: 5, line: 'Olivia points northwest. "Theo — blind sweep, far out. Nobody has brought word of a Producer, so we go and be seen by one."' },
+      ] };
+    const r = AN.classifySeed(j);
+    assert.strictEqual(r.askLines.length, 3, JSON.stringify(r.askLines));
+  });
+  ok('analyzer missing-census day classifies from gate ledger', () => {
+    const daily = [70, 71, 73, 74].map(day => ({ day, faced5: 1,
+      freshSign: day >= 73 ? { mid: 'editor', day: 72 } : null,
+      nationalLive: true, seat: { seat: 'lesser' },
+      w5: { unlockedWave: 5, facedW5: ['editor'],
+        holders: [{ vid: 'h1', dead: false, sick: false, health: 100 }] },
+      holderSet: { fitHolders: ['h1'], seatFacedW5: 1 },
+      candidates: [] }));
+    const j = { seed: 9, leg: 'control', gameDays: 74, won: false,
+      daily, sitAttempts: [{ day: 74, ret: { ok: true } }],
+      unlockBeats: [], bondsEv: [], deaths: [], stats: {},
+      instrumentErrors: [], says: [],
+      sweepGateEv: [{ day: 72, vid: 'h1', postStage: 'party',
+        postW5seek: true, postTryDay: null, dSweeps: 0, dBlocks: 0,
+        pre: { day: 72, stage: 'party', faced5: 1, uw: 5,
+          freshSign: { mid: 'editor', day: 72 }, dead: false,
+          sick: false, health: 100 } }] };
+    const r = AN.classifySeed(j);
+    assert.strictEqual(r.buckets.residual, 0, JSON.stringify(r.buckets));
+    assert.strictEqual(r.buckets['fresh-sign'], 3, JSON.stringify(r.buckets));
+    assert.ok(r.days.find(d => d.day === 72 &&
+      d.tags.includes('missing-census-classified-from-ledger')));
+  });
   console.log('PASS ' + pass + '/' + pass);
 })().catch(e => { console.error(e.stack); process.exitCode = 1; });

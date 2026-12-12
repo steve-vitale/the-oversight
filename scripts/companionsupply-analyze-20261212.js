@@ -11,7 +11,9 @@ const BUCKETS = ['deed-met', 'sweep-fired', 'no-fit-holder',
   'fresh-sign', 'sweep-blocked', 'gate-never-asked', 'residual'];
 const SWEEP_RE = /blind sweep|sweep far|range far|No fresh Producer sign|No sign worth walking/;
 const STAMP_RE = /takes up the|take it up|carrying that errand|Producer errand|unclaimed errand/;
-const ASK_RE = /Walk with me|Then we walk|beside you|Together, then|seen by one|meet one alone/;
+// Deedparty ask templates only (win-plan deedpartyAskVoice):
+// stamp/sweep/table lines also say 'seen by one' — excluded.
+const ASK_RE = /Walk with me\?|beside me when a Producer|seen by one with me/;
 
 function fitOf(h) {
   return !!(h && !h.dead && !h.sick && (h.health == null || h.health >= 70));
@@ -170,12 +172,14 @@ function classifySeed(j) {
       const tickedFit = evs.some(e => fitIds.has(e.vid));
       let bucket, sub = null;
       const tags = [];
-      if (!row) { bucket = 'residual'; sub = 'missing-census'; }
-      else if (facedEntering != null && facedEntering >= 2) bucket = 'deed-met';
+      if (!row) tags.push('missing-census-classified-from-ledger');
+      if (!row && !evs.length && !(bondsByDay.get(day) || []).length) {
+        bucket = 'residual'; sub = 'missing-census';
+      } else if (facedEntering != null && facedEntering >= 2) bucket = 'deed-met';
       else if (sweeps > 0) {
         bucket = 'sweep-fired';
         if (!fitIds.size) tags.push('fired-without-fit-holder');
-      } else if (!fitIds.size) {
+      } else if (!fitIds.size && row) {
         bucket = 'no-fit-holder'; sub = noFitSub(row);
         if (blocks > 0) tags.push('block-without-fit-holder');
       } else if (fresh && blocks === 0) {
@@ -196,9 +200,9 @@ function classifySeed(j) {
         if (stop === 'fresh-sign') bucket = 'fresh-sign';
         else if (stop) { bucket = 'sweep-blocked'; sub = stop; }
         else { bucket = 'residual'; sub = 'tick-no-stop'; }
-      } else {
+      } else if (row) {
         bucket = 'gate-never-asked'; sub = neverAskedSub(row, fitIds);
-      }
+      } else { bucket = 'residual'; sub = 'missing-census-unclassifiable'; }
       buckets[bucket]++;
       if (sub) subs[bucket + '/' + sub] = (subs[bucket + '/' + sub] || 0) + 1;
       days.push({ day, bucket, sub, tags, fitHolders: [...fitIds],
