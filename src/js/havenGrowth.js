@@ -510,6 +510,37 @@
       return 1;
     },
 
+    // CRISIS VOICE (journey crisis r348 2026-12-11): r339 measured 0/29
+    // defender+sheltered transcripts naming the crisis. Defenders carry a
+    // 'defended' memory and the mustered a 'mustered' one, but villagers
+    // who were simply THERE — inside Haven, hearing the raid hit — got no
+    // stamp at all, so no conversation could honestly name their night.
+    // stampRaidHeard books that perception: present at Haven (not away),
+    // alive, not the scholar, not a defender (they have their own stamp).
+    // Away villagers hear about it later through gossip/news, never this.
+    // names is the knowledge-gated raider list (monsterNoun via mname).
+    stampRaidHeard(names, unmet, excludeIds) {
+      try {
+        const v = this.state.village;
+        if (!v || !this.remember) return 0;
+        const excl = {};
+        for (const id of (excludeIds || [])) excl[id] = true;
+        const note = 'heard the raid hit Haven — ' + (names || 'something at the door') +
+          (unmet ? '; ' + unmet + ' still out there, gorging at the treeline' : '');
+        let n = 0;
+        for (const id of (v.roster || [])) {
+          if (id === this.villagerId || excl[id]) continue;
+          if (v.away && v.away[id]) continue;
+          let dead = false;
+          try { const p = this.vpOf(id); dead = !!(p && p.dead); } catch (e) {}
+          if (dead) continue;
+          this.remember(id, 'raid_heard', note, { unmet: unmet || 0 });
+          n++;
+        }
+        return n;
+      } catch (e) { console.warn('stampRaidHeard', e); return 0; }
+    },
+
     // ---------- raids: what the palisade defends against ----------
     // Reactive, never a schedule: the woods must be thick (3+ world monsters)
     // and the pantry must smell (3,000+ kcal). ~18%/day when ripe, ≥7 days
@@ -731,6 +762,14 @@
           this.sayHavenNews(line, 'raid');
         } catch (e) { console.warn('raid defense beat', e); }
       }
+      // CRISIS VOICE (r348): everyone present at Haven heard this raid —
+      // book it on their own memory (defenders excluded; they carry
+      // 'defended'). Unmet raiders still lingering are part of what was
+      // perceived: the gorge threat hanging over the stores.
+      try {
+        const unmet = raiders.filter(m => m && m.lingering && (m.hp || 0) > 0).length;
+        if (this.stampRaidHeard) this.stampRaidHeard(names, unmet, defenseReport.map(r => r.vid));
+      } catch (e) {}
       // the player: without a palisade, one raider can reach a sleeper.
       let playerAtHaven = false;
       try { playerAtHaven = this.playerAtHaven ? this.playerAtHaven() : false; } catch (e) {}
