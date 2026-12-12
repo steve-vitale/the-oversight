@@ -1745,6 +1745,41 @@ function talkHash(str) {
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
   return h >>> 0;
 }
+// ---------- ACCEPTFLOOR (sim-acceptfloor-b 2026-12-12) ----------
+// OPT-IN (ACCEPTFLOOR=1) at build; prereg evidence
+// sim-acceptfloor-b-prereg.md: pooled GO flips TURNPICK+ENDFILLER+
+// ACCEPTFLOOR default-ON (!== '0'), NO-GO all stay opt-in.
+// combofill-b pooled: filler 9.9% vs 42.3%, entropy +0.388, but
+// consequential accepts dlg:commit/betrayal:accept/secret:promise
+// 574 -> 0 while betrayal:decline 0 -> 199 — ranking scores
+// accepts 34, decline/deflect ~50-52, rotation floor 40 excludes
+// accepts, sitting ends before reaching them. A person sometimes
+// commits/promises/goes along, sometimes declines — never always,
+// never never. So: when the TURNPICK base pick scores <=60
+// (decline/deflect/engage tier; never displaces link:accept 100,
+// ans:* 90, comfort/help 82, teach 78, ask 68) and an eligible
+// accept is live on the same menu, a deterministic per-sitting
+// hash (salt who@day#sitting + accept id, NO RNG) promotes it:
+// commit/promise 1/3 of sittings, betrayal:accept 1/4 (plot
+// invitation, ambush-adjacent — the dangerous accept, braver
+// fraction refused). trade_yes/hawker_yes excluded: price-bearing
+// economic accepts, picker sees no price/pantry/need — blind
+// sometimes-buy is not deliberate. Unset/=0 = exact combo picker.
+function acceptfloorOn() { return process.env.ACCEPTFLOOR === '1'; }
+function isConsequentialAccept(id) {
+  const s = String(id || '');
+  return s === 'dlg:commit' || s === 'betrayal:accept' || s === 'secret:promise';
+}
+function acceptfloorPromote(live, basePick, seen) {
+  if (!basePick || talkChoiceScore(basePick.id) > 60) return basePick;
+  const salt = (seen && seen.__salt) || '';
+  for (const c of live) {
+    if (!isConsequentialAccept(c.id)) continue;
+    const mod = String(c.id) === 'betrayal:accept' ? 4 : 3;
+    if (talkHash(salt + '|' + c.id) % mod === 0) return c;
+  }
+  return basePick;
+}
 // ---------- ROLEPICK (sim-rolepick-b 2026-12-11) ----------
 // OPT-IN (ROLEPICK=1) at build; prereg evidence
 // sim-rolepick-b-prereg.md: pooled GO flips default-ON
@@ -1793,17 +1828,25 @@ function pickTalkChoiceBase(choices, seen) {
     }
     let best = -1;
     for (const c of live) best = Math.max(best, talkChoiceScore(c.id));
+    let basePick;
     // Never rotate away a raise answer or a question answer.
-    if (best >= 90) return live.find(c => talkChoiceScore(c.id) === best);
-    // Rotate among near-top substantive candidates (within 12 of best,
-    // floor 40 so filler/consequential never rotates in over substance).
-    const band = live.filter(c => {
-      const sc = talkChoiceScore(c.id);
-      return sc >= best - 12 && sc >= 40;
-    });
-    if (band.length <= 1) return live.find(c => talkChoiceScore(c.id) === best);
-    const salt = (seen && seen.__salt) || '';
-    return band[talkHash(salt + '|' + band.map(c => c.id).join(',')) % band.length];
+    if (best >= 90) basePick = live.find(c => talkChoiceScore(c.id) === best);
+    else {
+      // Rotate among near-top substantive candidates (within 12 of best,
+      // floor 40 so filler/consequential never rotates in over substance).
+      const band = live.filter(c => {
+        const sc = talkChoiceScore(c.id);
+        return sc >= best - 12 && sc >= 40;
+      });
+      if (band.length <= 1) basePick = live.find(c => talkChoiceScore(c.id) === best);
+      else {
+        const salt = (seen && seen.__salt) || '';
+        basePick = band[talkHash(salt + '|' + band.map(c => c.id).join(',')) % band.length];
+      }
+    }
+    // ACCEPTFLOOR: deliberate sometimes-accept (see above).
+    if (acceptfloorOn()) return acceptfloorPromote(live, basePick, seen);
+    return basePick;
   } catch (e) { return null; }
 }
 function pickTalkChoice(choices, seen) {
@@ -5492,7 +5535,7 @@ const competent = {
   },
 };
 
-module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX };
+module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX };
 
 
 // The public shared gearing routine, also used by prepared policy proofs.
