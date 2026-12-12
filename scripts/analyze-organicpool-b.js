@@ -798,7 +798,7 @@ function selftest() {
   const peopleB = b16.map(x => Object.assign({}, x, { deaths: Array(2).fill({ kind: 'villager' }) }));
   const peopleA = wallify(a16, 2).map(x => Object.assign({}, x, { deaths: Array(4).fill({ kind: 'person' }) }));
   t('people-deaths breach blocks guardrails', analyze(peopleB, peopleA, seeds16).bars.peopleGuard === false);
-  // RAISEDISP broken controls (prereg S4/S5): pilot raise drop
+  // Raise broken controls (carried) (prereg S4/S5): pilot raise drop
   // alone must NOT block extension; pooled breach beyond -6
   // MUST block GO; displacement census counts exactly.
   const acceptEv = day => ({ day, channel: 'acceptLinkRaise', vid: 'a', targetId: 'v2', ret: 'ok', pre: { activeLinks: 1 } });

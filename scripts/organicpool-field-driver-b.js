@@ -2782,37 +2782,37 @@ async function oneRun(seed) {
 }
 
 if (require.main === module) (async function () {
-  if (['before', 'after'].indexOf(MODE) < 0) { console.error('RAISEDISP-B STOP: MODE must be before or after, got ' + JSON.stringify(MODE)); process.exit(2); }
-  if (RUN !== 'organicpool-b') { console.error('RAISEDISP-B STOP: RUN must be organicpool-b (prereg).'); process.exit(2); }
+  if (['before', 'after'].indexOf(MODE) < 0) { console.error('ORGANICPOOL-B STOP: MODE must be before or after, got ' + JSON.stringify(MODE)); process.exit(2); }
+  if (RUN !== 'organicpool-b') { console.error('ORGANICPOOL-B STOP: RUN must be organicpool-b (prereg).'); process.exit(2); }
   // Organic discipline (prereg S2): env allowlist — ANY other key
   // refused by name, so no opt-in lever can leak into an
   // ordinary village. Run under env -i (PATH/HOME + named pins).
   const _extraKeys = ENV_KEYS.filter(k => ENV_ALLOWLIST.indexOf(k) < 0);
-  if (_extraKeys.length) { console.error('RAISEDISP-B STOP: env keys outside organic allowlist refused: ' + _extraKeys.join(',') + ' (defaults-only substrate, prereg S2).'); process.exit(2); }
-  if (CENSUS_ENV !== '1') { console.error('RAISEDISP-B STOP: SECONDLINK_CENSUS=1 required on BOTH legs (recorder retention only, prereg S2).'); process.exit(2); }
+  if (_extraKeys.length) { console.error('ORGANICPOOL-B STOP: env keys outside organic allowlist refused: ' + _extraKeys.join(',') + ' (defaults-only substrate, prereg S2).'); process.exit(2); }
+  if (CENSUS_ENV !== '1') { console.error('ORGANICPOOL-B STOP: SECONDLINK_CENSUS=1 required on BOTH legs (recorder retention only, prereg S2).'); process.exit(2); }
   // Substrate pins ABSENT both legs (pin audit prereg S2).
   for (const k of SUBSTRATE_PINS) {
-    if (SUBSTRATE_ENV[k] !== null) { console.error('RAISEDISP-B STOP: substrate pin ' + k + ' must be ABSENT both legs (organic defaults-only, prereg S2).'); process.exit(2); }
+    if (SUBSTRATE_ENV[k] !== null) { console.error('ORGANICPOOL-B STOP: substrate pin ' + k + ' must be ABSENT both legs (organic defaults-only, prereg S2).'); process.exit(2); }
   }
   // Shipped defaults UNSET both legs (labels null).
   const _defaults = [['COMPETENT_TALK', TALK_ENV], ['RAISER_SEAT', RAISER_ENV], ['TURNPICK', TURNPICK_ENV], ['ENDFILLER', ENDFILLER_ENV], ['ROLETRIM', ROLETRIM_ENV], ['ACCEPTRATION', ACCEPTRATION_ENV], ['ROLEPICK', ROLEPICK_ENV], ['ACCEPTFLOOR', ACCEPTFLOOR_ENV]];
   for (const pair of _defaults) {
-    if (pair[1] !== null) { console.error('RAISEDISP-B STOP: ' + pair[0] + ' must be UNSET both legs (shipped default, prereg S2).'); process.exit(2); }
+    if (pair[1] !== null) { console.error('ORGANICPOOL-B STOP: ' + pair[0] + ' must be UNSET both legs (shipped default, prereg S2).'); process.exit(2); }
   }
   // Sole variable: control spelled 0/0 vs treatment UNSET
   // (shipped default-ON spelling; spelled =1 refused — unset
   // is the point, prereg S3).
-  if (MODE === 'before' && (ROLEFIT_ENV !== '0' || ROLEVACANCY_ENV !== '0')) { console.error('RAISEDISP-B STOP: before/control leg requires ROLEFIT=0 ROLEVACANCY=0 (exact pre-flip staffing, prereg).'); process.exit(2); }
-  if (MODE === 'after' && (ROLEFIT_ENV !== null || ROLEVACANCY_ENV !== null)) { console.error('RAISEDISP-B STOP: after/treatment leg requires ROLEFIT and ROLEVACANCY UNSET (shipped default-ON spelling; spelled =1 refused, prereg).'); process.exit(2); }
-  if (DAYS !== 120) { console.error('RAISEDISP-B STOP: DAYS must be 120 (prereg horizon).'); process.exit(2); }
-  if (!TIERSTRIKE_PRESENT || !TIERSTRIKE_DEFAULT_ON) { console.error('RAISEDISP-B STOP: TIERSTRIKE must be present and default-ON in shipped code (pin audit, prereg S2).'); process.exit(2); }
-  if (!PARTYSTART_PRESENT) { console.error('RAISEDISP-B STOP: the PARTYSTART lever must be present in src/js/villager-agency.js (pin audit, prereg S2).'); process.exit(2); }
-  if (!SEEDS.length) { console.error('RAISEDISP-B STOP: SEEDS required.'); process.exit(2); }
+  if (MODE === 'before' && (ROLEFIT_ENV !== '0' || ROLEVACANCY_ENV !== '0')) { console.error('ORGANICPOOL-B STOP: before/control leg requires ROLEFIT=0 ROLEVACANCY=0 (exact pre-flip staffing, prereg).'); process.exit(2); }
+  if (MODE === 'after' && (ROLEFIT_ENV !== null || ROLEVACANCY_ENV !== null)) { console.error('ORGANICPOOL-B STOP: after/treatment leg requires ROLEFIT and ROLEVACANCY UNSET (shipped default-ON spelling; spelled =1 refused, prereg).'); process.exit(2); }
+  if (DAYS !== 120) { console.error('ORGANICPOOL-B STOP: DAYS must be 120 (prereg horizon).'); process.exit(2); }
+  if (!TIERSTRIKE_PRESENT || !TIERSTRIKE_DEFAULT_ON) { console.error('ORGANICPOOL-B STOP: TIERSTRIKE must be present and default-ON in shipped code (pin audit, prereg S2).'); process.exit(2); }
+  if (!PARTYSTART_PRESENT) { console.error('ORGANICPOOL-B STOP: the PARTYSTART lever must be present in src/js/villager-agency.js (pin audit, prereg S2).'); process.exit(2); }
+  if (!SEEDS.length) { console.error('ORGANICPOOL-B STOP: SEEDS required.'); process.exit(2); }
   const outDir = path.join(REPO, 'evidence', '2026-12-12', OUTDIR);
   fs.mkdirSync(outDir, { recursive: true });
   for (const seed of SEEDS) {
     const file = path.join(outDir, 'organicpool-b-s' + seed + '-field.json');
-    if (fs.existsSync(file)) { console.error('RAISEDISP-B STOP: refusing to overwrite ' + file); process.exit(3); }
+    if (fs.existsSync(file)) { console.error('ORGANICPOOL-B STOP: refusing to overwrite ' + file); process.exit(3); }
   }
   let lostSeeds = [];
   for (const seed of SEEDS) {
@@ -2821,7 +2821,7 @@ if (require.main === module) (async function () {
     const saved = writeRobust(file, JSON.stringify(out, null, 2) + '\n');
     if (!saved) {
       lostSeeds.push(seed);
-      console.error('RAISEDISP-B STOP: could not write ' + path.relative(REPO, file) + ' after 10 min of retries (write flap?) — seed ' + seed + ' NOT saved; re-run this seed after the flap clears.');
+      console.error('ORGANICPOOL-B STOP: could not write ' + path.relative(REPO, file) + ' after 10 min of retries (write flap?) — seed ' + seed + ' NOT saved; re-run this seed after the flap clears.');
     }
     console.log(JSON.stringify({
       seed: out.seed, mode: out.mode, anchor: (out.anchorCommit || '').slice(0, 12),
@@ -2860,7 +2860,7 @@ if (require.main === module) (async function () {
     }));
   }
   if (lostSeeds.length) {
-    console.error('RAISEDISP-B STOP: ' + lostSeeds.length + ' seed(s) NOT saved (' + lostSeeds.join(',') + ') — re-run them after the flap clears. Exit 4.');
+    console.error('ORGANICPOOL-B STOP: ' + lostSeeds.length + ' seed(s) NOT saved (' + lostSeeds.join(',') + ') — re-run them after the flap clears. Exit 4.');
     process.exitCode = 4;
   }
 })().catch(function (e) { console.error(e.stack); process.exitCode = 1; });
