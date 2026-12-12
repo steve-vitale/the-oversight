@@ -75,6 +75,15 @@
 //     MEETSUPPLY idiom) because plan.target alone is a label.
 //     Env-gated VETTRICK layered on VETSEEK (see vettrickOn).
 //     (sim-vettrick-a)
+//   - winplan_vetpair: while veterans bind the fifth draft
+//     (code: winPlanHavenTick) (deferral live, readiness5
+//     short veterans, living veterans <=1), a candidate who
+//     has NOT blooded a wave-4 beast holds the plan and the
+//     living veteran (Haven-sensed only; unsensed = no plan)
+//     is the named partner who walks with them, voiced with
+//     true names/counts, trio launch + seek via the vetseek
+//     machinery. Env-gated VETPAIR (see vetpairOn).
+//     (sim-vetpair-a)
 //   - winplan_deedparty: a w5seek holder who is armed may ask ANY
 //     Haven-sensed villager to walk (code: winPlanDepart) — profile
 //     gate waived, trust floor 10, up to 3 ranked candidates tried
@@ -793,6 +802,116 @@
       }
       bump(self, 'vetseekRetargets');
       vetseekVoice(self, v, vid, vets);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // VETPAIR (sim-vetpair-a): second-veteran pair-hunt drive.
+  // Wave5gate census: B1 readiness-held 4/16, living w4+
+  // killers 0-1, diagnosis voiced, nobody voices a PLAN to
+  // blood a second fighter. Vetseek (trio, any holder) and
+  // vettrick both NO-GO pooled. Here the CANDIDATE (not yet
+  // a wave-4 killer) holds the plan and the living veteran
+  // is the named partner. Opt-in VETPAIR=1; =0/unset exact
+  // old. Browser-safe typeof guard.
+  function vetpairOn() {
+    try { return typeof process !== 'undefined' && process.env && process.env.VETPAIR === '1'; } catch (e) { return false; }
+  }
+  // Haven-sensed partner: findCompanion's willingness bars
+  // (same node, trust>=15, alive, not away/engaged/exped,
+  // ranger profile). wantVeteran: only a living wave-4+
+  // killer the candidate can actually see at Haven — an
+  // unsensed veteran is never named (perception law).
+  function vetpairPartner(self, vid, hx, hy, wantVeteran) {
+    try {
+      var v = self.state && self.state.village;
+      if (!v) return null;
+      var roster = v.roster || [], trust = v.trust || {}, away = v.away || {};
+      var elig = [];
+      for (var i = 0; i < roster.length; i++) {
+        var cid = roster[i];
+        if (!cid || cid === vid || cid === self.villagerId) continue;
+        if (!alive(self, cid) || away[cid]) continue;
+        if (((trust[cid] === undefined) ? 10 : trust[cid]) < 15) continue;
+        if (!atHaven(self, cid, hx, hy)) continue;
+        try { if (self.isEngaged && self.isEngaged(cid)) continue; } catch (e) {}
+        var prof = null;
+        try { prof = self.npcRangeProfile ? self.npcRangeProfile(cid) : null; } catch (e) {}
+        if (prof !== 'wanderer' && prof !== 'explorer') continue;
+        try {
+          var a = self.agencyState ? self.agencyState() : null;
+          if (a && a.exped && a.exped[cid]) continue;
+        } catch (e) {}
+        if (wantVeteran && !hasKillWaveAtLeast(self, cid, 4)) continue;
+        elig.push(cid);
+      }
+      if (!elig.length) return null;
+      try {
+        if (self.companionRank) {
+          var ranked = self.companionRank(vid, elig, { context: 'party' });
+          return (ranked[0] && ranked[0].id) || null;
+        }
+      } catch (e) {}
+      return elig[0];
+    } catch (e) { return null; }
+  }
+  // Voice: once per village per (vets,partner) state, naming
+  // candidate + partner + true count. People planning, not
+  // a rota announcement.
+  function vetpairVoice(self, v, vid, pid, vets) {
+    try {
+      var stamp = v.vetpairVoice || {};
+      var key = vets + ':' + pid;
+      if (stamp.key === key) return false;
+      v.vetpairVoice = { key: key };
+      if (typeof self.say !== 'function') return false;
+      var cand = beatName(self, vid), part = beatName(self, pid);
+      var h = 0, ks = String(vid) + ':' + key;
+      for (var i = 0; i < ks.length; i++) h = ((h * 31) + ks.charCodeAt(i)) >>> 0;
+      var lines = vets === 1 ? [
+        cand + ': "' + part + ' is the only one of us blooded on the fourth draft, and the fifth wants two alive at once. So ' + part + ' walks with me — I\'m the second, or I don\'t come home trying."',
+        '"Here\'s the plan," ' + cand + ' says. "' + part + ' has the fourth-draft kill; I don\'t. We hunt together, geared, three strong, until I do. One blooded fighter holds the fifth draft shut."',
+      ] : [
+        cand + ': "Nobody living has blooded a fourth-draft beast, and the fifth wants two. ' + part + ' and I start it — geared, together, after a fourth-draft beast. Somebody has to be first."',
+        '"We have the standing and none of the blood," ' + cand + ' says. "' + part + ', you\'re with me. We hunt in three until one of us comes home with a fourth-draft kill — then we do it again for the second."',
+      ];
+      self.say(lines[h % lines.length]);
+      bump(self, 'vetpairVoices');
+      return true;
+    } catch (e) { return false; }
+  }
+  // Stamp/refresh the candidate's pair-hunt plan while
+  // veterans bind; stand down when they no longer do.
+  function vetpairTick(self, v, vid, hx, hy, plan) {
+    try {
+      if (!vetpairOn() || !plan || vid === self.villagerId) return false;
+      var vets = vetseekBinding(self);
+      if (vets == null || vets > 1) {
+        if (plan.vetpair) { plan.vetpair = false; plan.vetpairPartner = null; bump(self, 'vetpairStanddowns'); }
+        return false;
+      }
+      if (plan.w5seek || plan.stage === 'table') return false;
+      if (hasKillWaveAtLeast(self, vid, 4)) return false;
+      var picked = vetseekHeardTarget(self, vid);
+      if (!picked) return false;
+      var pid = vetpairPartner(self, vid, hx, hy, vets === 1);
+      if (!pid) return false;
+      if (plan.vetpair && (plan.needWave | 0) === 4 &&
+          plan.target === picked.id && plan.vetpairPartner === pid) {
+        vetpairVoice(self, v, vid, pid, vets);
+        return false;
+      }
+      plan.needWave = 4;
+      plan.vetpair = true;
+      plan.vetpairPartner = pid;
+      if (plan.target !== picked.id) { plan.target = picked.id; plan.node = null; }
+      plan.holdSinceDay = -1;
+      if (plan.stage !== 'hunt') {
+        var g = gearOf(self, vid);
+        plan.stage = (g.armed && g.armored) ? 'party' : 'gear';
+      }
+      bump(self, 'vetpairPlans');
+      vetpairVoice(self, v, vid, pid, vets);
       return true;
     } catch (e) { return false; }
   }
@@ -2964,6 +3083,9 @@
         // VETSEEK (sim-vetseek-a): veterans bind the fifth
         // draft -> plan retargets at a heard wave-4 species.
         vetseekTick(this, v, vid, plan);
+        // VETPAIR (sim-vetpair-a): candidate + named veteran
+        // pair-hunt while veterans bind. No-op unless VETPAIR=1.
+        vetpairTick(this, v, vid, hx, hy, plan);
         // VETREENGAGE (sim-vetreengage-a): the party persists until the type
         // is killed or a member dies. A dead recorded party member
         // dissolves the hunting party back to re-formation (stage
@@ -3099,7 +3221,7 @@
         // same pick the holder's launch would have made.
         if (fill) {
           try {
-            if ((vetreengageOn() || vetseekOn()) && typeof self.winPlanSecondCompanion === 'function') {
+            if ((vetreengageOn() || vetseekOn() || vetpairOn()) && typeof self.winPlanSecondCompanion === 'function') {
               var c2 = self.winPlanSecondCompanion(leader, hx, hy, null);
               if (c2 && others.indexOf(c2) === -1) others.push(c2);
             }
@@ -3123,7 +3245,7 @@
               cp.stage = 'hunt';
               cp.party = [leader].concat(launched.filter(function (x) { return x !== selfId; }));
               cp.target = plan.target; cp.node = plan.node;
-              if (plan.needWave != null) cp.needWave = plan.needWave; if (plan.vetseek) cp.vetseek = true;
+              if (plan.needWave != null) cp.needWave = plan.needWave; if (plan.vetseek) cp.vetseek = true; if (plan.vetpair) cp.vetpair = true;
             }
           }
         } catch (e2) {}
@@ -3162,6 +3284,7 @@
           // bar, pick must be armed (party of 2+ armed, never
           // a solo deed hunt). Everyone else: old single pick.
           var deedpartyPick = null;
+          var vetpairPick = false;
           var cid = null;
           if (deedpartyOn() && plan.w5seek && (plan.needWave | 0) === 5 && gearOf(self, vid).armed) {
             var cands = deedpartyCandidates(self, vid, hx, hy);
@@ -3172,6 +3295,14 @@
                 break;
               }
             }
+            if (!cid) return false;
+          } else if (vetpairOn() && plan.vetpair && plan.vetpairPartner) {
+            // VETPAIR: the named partner walks first if still
+            // Haven-sensed at launch; else honest fallback.
+            var _vp = plan.vetpairPartner;
+            if (_vp !== vid && alive(self, _vp) && atHaven(self, _vp, hx, hy) &&
+                companionLaunchable(self, _vp)) { cid = _vp; vetpairPick = true; }
+            else { cid = findCompanion(self, vid, hx, hy); if (cid) bump(self, 'vetpairFallbacks'); }
             if (!cid) return false;
           } else {
             cid = findCompanion(self, vid, hx, hy);
@@ -3187,7 +3318,7 @@
           // 2 invites, 0 departures, inviter solo, because a hurt
           // companion's startExpedition returned early after the
           // inviter left).
-          if (!deedpartyPick && !companionLaunchable(self, cid)) return false;
+          if (!deedpartyPick && !vetpairPick && !companionLaunchable(self, cid)) return false;
           // One shared target, so the legs stay together and the fight
           // engine can find the party: the plan's known node when there
           // is one, else a fresh ranging target in the usual shape.
@@ -3242,7 +3373,7 @@
           // the existing PARTY_WAIT_DAYS cap (the producergate pilot
           // proved waiting never converts a second companion).
           // Env-gated: no trio unless VETREENGAGE=1.
-          if ((vetreengageOn() || (vetseekOn() && plan.vetseek)) && (plan.needWave | 0) >= 4) {
+          if ((vetreengageOn() || (vetseekOn() && plan.vetseek) || (vetpairOn() && plan.vetpair)) && (plan.needWave | 0) >= 4) {
             var cid2 = null;
             try { cid2 = self.winPlanSecondCompanion ? self.winPlanSecondCompanion(vid, hx, hy, cid) : null; } catch (e) { cid2 = null; }
             if (cid2 && companionLaunchable(self, cid2)) {
@@ -3294,11 +3425,13 @@
               cplan.stage = 'hunt';
               cplan.party = [vid].concat(launched.filter(function (x) { return x !== cid; }));
               cplan.target = plan.target; cplan.node = plan.node;
-              if (plan.needWave != null) cplan.needWave = plan.needWave; if (plan.vetseek) cplan.vetseek = true;
+              if (plan.needWave != null) cplan.needWave = plan.needWave; if (plan.vetseek) cplan.vetseek = true; if (plan.vetpair) cplan.vetpair = true;
             }
+            if (vetpairOn() && plan.vetpair && plan.vetpairPartner &&
+                launched.indexOf(plan.vetpairPartner) !== -1) bump(self, 'vetpairLaunches');
             if (launched.length > 1) {
               var cplan2 = self.winPlanOf ? self.winPlanOf(launched[1]) : null;
-              if (cplan2) { cplan2.stage = 'hunt'; cplan2.party = [vid, cid].concat(launched.length > 2 ? [launched[2]] : []); cplan2.target = plan.target; cplan2.node = plan.node; if (plan.needWave != null) cplan2.needWave = plan.needWave; if (plan.vetseek) cplan2.vetseek = true; }
+              if (cplan2) { cplan2.stage = 'hunt'; cplan2.party = [vid, cid].concat(launched.length > 2 ? [launched[2]] : []); cplan2.target = plan.target; cplan2.node = plan.node; if (plan.needWave != null) cplan2.needWave = plan.needWave; if (plan.vetseek) cplan2.vetseek = true; if (plan.vetpair) cplan2.vetpair = true; }
               bump(self, 'partyTrios');
             }
             if (launched.length > 2) {
@@ -3408,7 +3541,8 @@
         if (!vetreengageOn()) {
           var _vsPlan = null;
           try { var _vsV = this.state && this.state.village; _vsPlan = (_vsV && _vsV.winPlan) ? _vsV.winPlan[vid] : null; } catch (e) {}
-          if (!(vetseekOn() && _vsPlan && _vsPlan.vetseek)) return null;
+          if (!((vetseekOn() && _vsPlan && _vsPlan.vetseek) ||
+                (vetpairOn() && _vsPlan && _vsPlan.vetpair))) return null;
         }
         return extraCompanionScan(this, vid, hx, hy, [firstCid]);
       } catch (e) { return null; }
@@ -3469,8 +3603,8 @@
         // or VETSEEK=1 for a vetseek-stamped plan (sim-vetseek-a:
         // the trio that set out together is the party judged).
         var _vsCo = vetreengageOn();
-        if (!_vsCo && vetseekOn()) {
-          try { var _vsV2 = this.state && this.state.village; var _vsP2 = (_vsV2 && _vsV2.winPlan) ? _vsV2.winPlan[vid] : null; _vsCo = !!(_vsP2 && _vsP2.vetseek); } catch (e) {}
+        if (!_vsCo && (vetseekOn() || vetpairOn())) {
+          try { var _vsV2 = this.state && this.state.village; var _vsP2 = (_vsV2 && _vsV2.winPlan) ? _vsV2.winPlan[vid] : null; _vsCo = !!(_vsP2 && ((vetseekOn() && _vsP2.vetseek) || (vetpairOn() && _vsP2.vetpair))); } catch (e) {}
         }
         if (_vsCo) try {
           var v0 = this.state && this.state.village;
@@ -3609,6 +3743,7 @@
             if (plan.stage === 'standing') bump(this, 'standingContacts');
             else bump(this, 'seekContacts');
             if (vetseekOn() && plan.vetseek && wave === 4) bump(this, 'vetseekContacts');
+            if (vetpairOn() && plan.vetpair && wave === 4) bump(this, 'vetpairContacts');
             return { seek: true, reason: 'seek', party: party.slice() };
           }
         }
