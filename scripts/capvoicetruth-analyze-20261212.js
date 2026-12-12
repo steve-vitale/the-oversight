@@ -33,7 +33,7 @@ function classifyUtterance(u) {
   } else if (st.kind === 'short') {
     const p = st.tribute ? st.tribute.payable : null;
     const need = st.tribute ? st.tribute.need : null;
-    if (!/cannot be delivered|not payable|almost is not delivered/.test(line))
+    if (!/cannot be delivered|not payable|almost is not delivered/i.test(line))
       problems.push('short-claim-missing');
     if (p != null && line.indexOf(p + ' of') < 0 && line.indexOf(p + ' of the ' + need) < 0)
       problems.push('short-count-missing');

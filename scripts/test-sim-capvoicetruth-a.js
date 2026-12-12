@@ -46,10 +46,10 @@ function snap(Game) {
 }
 
 (async () => {
-  await aok('gate form: CAPVOICETRUTH default OFF, =1 on, =0 off', async () => {
+  await aok('gate form: CAPVOICETRUTH default ON, =1 on, =0 off', async () => {
     const Game = await fresh();
     delete process.env.CAPVOICETRUTH;
-    assert.strictEqual(Game._capVoiceTruthOn(), false);
+    assert.strictEqual(Game._capVoiceTruthOn(), true);
     process.env.CAPVOICETRUTH = '1';
     assert.strictEqual(Game._capVoiceTruthOn(), true);
     process.env.CAPVOICETRUTH = '0';
@@ -164,6 +164,14 @@ function snap(Game) {
       line: '◈ THE CAPSTONE DEED — X: "deliverable now. Ada and Bo would leave — 2 payable. But delivering it would not by itself open the full seat — the ledger still wants: only 2 of 3 crises weathered."',
       snap: { state: st, missing, price: { seat: 'lesser' } } });
     assert.strictEqual(honest.cls, 'truthful', JSON.stringify(honest));
+    const almost = AN.classifyUtterance({ day: 66,
+      line: '◈ THE CAPSTONE DEED — X: "1 of 2 payable, short by 1. Almost is not delivered. And even with the pair standing, the full seat would still want: only 0 of 2 different wave-5 monsters faced."',
+      snap: { state: { kind: 'short', roads: ['military_tribute'],
+        tribute: { payable: 1, veterans: 2, need: 2 }, names: [], shortfall: 1, key: 'short:1' },
+        missing: ['only 0 of 2 different wave-5 monsters faced',
+          'no capstone deed delivered (military tribute, trade charter, or feast embassy)'],
+        price: { seat: 'lesser' } } });
+    assert.strictEqual(almost.cls, 'truthful', JSON.stringify(almost));
   });
 
   console.log('PASS ' + pass + '/' + pass);

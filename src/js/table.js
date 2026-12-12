@@ -462,13 +462,14 @@
       try { return !(typeof process !== 'undefined' && process.env && process.env.CAPVOICE === '0'); }
       catch (e) { return true; }
     },
-    // _capVoiceTruthOn: CAPVOICETRUTH opt-in (sim-capvoice-a
-    // 2026-12-12 truth audit). Default OFF = exact shipped
-    // line + stamp key; =1 appends the other-full-seat-gate
+    // _capVoiceTruthOn: CAPVOICETRUTH default ON (sim-capvoice-a
+    // 2026-12-12 truth audit GO pooled 16: treatment truth
+    // 18/18 vs control 2/9, identity exact). =0 = exact old
+    // line + stamp key; ON appends the other-full-seat-gate
     // blocker clause and keys the stamp on the blocker set.
     _capVoiceTruthOn() {
-      try { return typeof process !== 'undefined' && process.env && process.env.CAPVOICETRUTH === '1'; }
-      catch (e) { return false; }
+      try { return !(typeof process !== 'undefined' && process.env && process.env.CAPVOICETRUTH === '0'); }
+      catch (e) { return true; }
     },
     // _capVoiceBlockers: full-seat gates still closed OTHER
     // than the capstone itself, from fullSeatShortfall's own
