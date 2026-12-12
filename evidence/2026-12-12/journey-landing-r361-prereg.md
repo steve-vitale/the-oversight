@@ -160,7 +160,23 @@ Reachable / fun / winnable for landing, plain words. No
 convergence claim from this leg.
 
 ## Metric review (filled after the run)
-- (to fill)
+- Adoption replay on base `f7c7c515a` (original run timed
+  out on `ef97b274e`; partial corpus archived preadopt).
+  Full verdicts: evidence/2026-12-12/journey-landing-r361.md.
+- M-PR1 0, M-PR2 0 scoped (0 nulls at all). Both hold.
+- Q1 NOT GO on Q2 + Q5. Resolved scholar deaths 2 ≤ 2
+  passes at the bar (total 3, Ellie unresolved d29).
+- Q2 revised 25.0% (2/8) FAIL. Denom 8 answers the r357
+  low-information worry. Proposal next band: split
+  neverOffered by favor end-state (moot vs stated).
+- Q3 supply 0/122 NO-OPPORTUNITY, bars untested.
+- Q4 literal bars PASS 0/12; interpreter 2/6.
+- Q5 double-goodbye 3/18 + buried 6/18 FAIL, seventh
+  band; smiling-on-grief 0 clear.
+- Q6: silent roster departure 0 (did not recur); grief
+  mourned 2/15; case picks 0/6; over-claim 48/122; away
+  remedy 0/2; R66 HUNGRY (slideSeeds 1). Telemetry quiet,
+  baseline not rolled. No src change.
 
 ## Tooling
 Driver: scripts/journey-landing-r361-20261212.js (r357
