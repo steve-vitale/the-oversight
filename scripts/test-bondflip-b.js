@@ -13,7 +13,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const EXPECTED_GATE = 'opt-in';
+const EXPECTED_GATE = 'default-on';
 let n = 0;
 const eq = (a, b, m) => { assert.strictEqual(a, b, m); n++; };
 const ok = (c, m) => { assert(c, m); n++; };

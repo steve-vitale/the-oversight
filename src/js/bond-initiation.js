@@ -101,16 +101,19 @@
   // state. BONDVOICE2=0 = exact old pools, pick, and verbatim.
   // PILOT NO-GO (sim-bondvoice2-b, identity 7/8: nameless bond
   // lines repeat into the conversation run-ledger, so variety
-  // changes ledger-block frequency and diverges the sim) — flipped
-  // to OPT-IN per the frozen enablement rule: BONDVOICE2=1 required,
-  // unset/=0 = exact old. Finding stays open for a re-prereg with
-  // outcome-equivalence bars instead of byte identity.
+  // changes ledger-block frequency and diverges the sim) — was
+  // OPT-IN pending a re-prereg. RE-JUDGED GO (sim-bondflip-b,
+  // pooled 16 paired on talkflip base, outcome-equivalence bars:
+  // distinct 3->7, max share 36.7%->22.2%, consec-verbatim 9->0,
+  // truth 100%, national/second/wins/full/deaths inside frozen
+  // deltas) — flipped DEFAULT-ON per the frozen enablement rule:
+  // unset/=1 widened, BONDVOICE2=0 = exact old.
   var BOND_LAST_LINE = null;
   var BOND_LAST_BY_SPEAKER = {};
   var DECLINE_LAST_LINE = null;
   var DECLINE_LAST_BY_PAIR = {};
   function bondVoice2On() {
-    try { return !(typeof process !== 'undefined' && process.env && process.env.BONDVOICE2 !== '1'); } catch (e) { return true; }
+    try { return !(typeof process !== 'undefined' && process.env && process.env.BONDVOICE2 === '0'); } catch (e) { return true; }
   }
   // INDEX served per `how` (see linkRaiseLine). Same ledger-window problem
   // as the accept line: first-unledgered alone always returns pool[0]

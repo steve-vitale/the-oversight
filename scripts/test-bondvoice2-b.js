@@ -14,7 +14,7 @@ const eq = (a, b, m) => { assert.strictEqual(a, b, m); n++; };
 const ok = (c, m) => { assert(c, m); n++; };
 
 (async function () {
-  process.env.BONDVOICE2 = '1'; // opt-in after pilot NO-GO flip
+  process.env.BONDVOICE2 = '1'; // widened pools (default-ON since sim-bondflip-b GO)
   delete process.env.RAISEVOICE;
   const { loadGame, setupGame, quietLog } = require('./sim-harness');
   const { classifyBondLine, truthAudit, OLD_BOND_POOL, OLD_DECLINE } =
@@ -187,8 +187,8 @@ const ok = (c, m) => { assert(c, m); n++; };
   } finally { Math.random = realRandom; }
   eq(draws, 0, 'bond staging + decline draw no RNG (hash pick)');
 
-  // ---- gate off (unset and =0) exact old: opt-in flip ----
-  delete process.env.BONDVOICE2;
+  // ---- gate off (=0) exact old; unset widened (bondflip GO flip) ----
+  process.env.BONDVOICE2 = '0';
   for (let d = 0; d < 12; d++) {
     const l0 = stageBondWith(proposer, { outcome: 'refused' }, 30000 + d * 17);
     ok(OLD_BOND_POOL.includes(l0),
@@ -207,10 +207,13 @@ const ok = (c, m) => { assert(c, m); n++; };
   ok(Game.stageLinkRaise(raiser, ov0.id), 'gate-off decline fixture stages');
   const dec0 = Game.declineLinkRaise(raiser);
   eq(dec0.line, OLD_DECLINE, 'gate-off decline exact old verbatim');
-  process.env.BONDVOICE2 = '0';
-  eq(stageBondWith(proposer, null, 33000) && OLD_BOND_POOL.includes(stageBondWith(proposer, null, 33017)), true,
-    'BONDVOICE2=0 also exact old pool');
   delete process.env.BONDVOICE2;
+  const unsetSeen = new Set();
+  for (let d = 0; d < 60; d++) {
+    unsetSeen.add(stageBondWith(proposer, { outcome: 'refused' }, 40000 + d * 17));
+  }
+  ok([...unsetSeen].some(l => classifyBondLine(l) === 'memory'),
+    'unset widened memory pool (default-ON, sim-bondflip-b)');
 
   // ---- broken controls ----
   const badAfter = [{ seed: 1, bondvoiceEvents: [
