@@ -122,6 +122,14 @@
 //     w5seek holder — a Haven-sensed armed villager takes the stamp
 //     with no predecessor required, voiced naming the person
 //     (code: initStampTick). Env-gated INITSTAMP under W5SEEK.
+//   - winplan_firstcontact: fit w5seek holder, deed unmet, no
+//     fresh usable Producer sign — blind far sweep with a
+//     Haven-sensed companion (direction chosen rotating by
+//     day, never sensed; edge target, 20-part duration,
+//     5-day cooldown) because expedition first contact is a
+//     ranging lottery and sign levers need a prior sign
+//     (code: firstContactDawnAsk). Env-gated FIRSTCONTACT
+//     under W5SEEK. (sim-firstcontact-a)
 //   - winplan_bonds: tending and muster stand-down follow Arm 4's (code: winPlanBondsTick, winPlanMusterTick)
 //     natwindow policy bars (tend weekly at trust<50 when
 //     pantry-days>=3; stand down a >=3-day-old hungry muster when the
@@ -1650,6 +1658,128 @@
     } catch (e) { return false; }
   }
 
+  // FIRSTCONTACT (sim-firstcontact-a): blind far sweep for
+  // first Producer contact given a fit holder. Expedition
+  // contact draws uniformly from monsterWavePool (10/69
+  // wave-5 at uw5) per leg, encounter chance rising with
+  // distance from Haven; MEETSUPPLY/SIGNLAUNCH both need a
+  // prior perceived sign, so faced-0/no-sign contact is a
+  // ranging lottery. A fit w5seek holder at Haven, deed
+  // unmet, NO fresh usable sign, sweeps far (edge target,
+  // direction rotating by day — chosen, never sensed) and
+  // long (20 parts, top of ordinary range) with a
+  // Haven-sensed non-widened companion, 5-day cooldown.
+  // Opt-in FIRSTCONTACT=1 under W5SEEK; unset/=0 exact old.
+  function firstcontactOn() {
+    try { return w5seekOn() && typeof process !== 'undefined' && process.env && process.env.FIRSTCONTACT === '1'; } catch (e) { return false; }
+  }
+  var FIRSTCONTACT_COOLDOWN_DAYS = 5;
+  function firstContactVoice(self, vid, cid, dirName, day, faced5) {
+    try {
+      if (typeof self.say !== 'function') return false;
+      var holder = beatName(self, vid);
+      var comp = beatName(self, cid);
+      var facedPhrase = faced5 === 0 ? 'we have faced none of them yet'
+        : 'we have faced only one kind so far';
+      var lines = [
+        holder + ': "' + comp + ', with me. No fresh Producer sign to walk, and ' + facedPhrase + ' — we sweep far ' + dirName + ' and listen. Meeting one counts, even if we run."',
+        '"No sign worth walking," ' + holder + ' says to ' + comp + '. "So we range far ' + dirName + ' together — the ledger wants two different Producers faced and ' + facedPhrase + '."',
+        holder + ' points ' + dirName + '. "' + comp + ' — blind sweep, far out. Nobody has brought word of a Producer, so we go and be seen by one."',
+      ];
+      self.say(lines[meetHash(String(vid) + ':firstcontact:' + day) % lines.length]);
+      bump(self, 'firstContactVoices');
+      return true;
+    } catch (e) { return false; }
+  }
+  function firstContactDawnAsk(self, v, vid, hx, hy, plan) {
+    try {
+      if (!firstcontactOn() || !plan || !plan.w5seek || (plan.needWave | 0) !== 5) return false;
+      if (plan.stage !== 'party' && plan.stage !== 'hunt') return false;
+      if (vid === self.villagerId || !alive(self, vid)) return false;
+      var day = meetDay(self);
+      if (plan.firstContactTryDay === day) return false;
+      var faced5 = deedFaced5(self);
+      if (faced5 >= 2) return false;
+      var uw = 0;
+      try { uw = self.unlockedWave ? self.unlockedWave() : 0; } catch (e) {}
+      if ((uw | 0) < 5) return false;
+      if (v.firstContactLastDay != null && day - v.firstContactLastDay < FIRSTCONTACT_COOLDOWN_DAYS) return false;
+      // Blind case only: a fresh usable sign is meetsupply/
+      // signlaunch territory, never swept over.
+      var aim0 = meetAimSign(self, hx, hy);
+      if (aim0 && aim0.sign) return false;
+      try {
+        if ((v.away || {})[vid]) return false;
+        if (self.isEngaged && self.isEngaged(vid)) return false;
+        var a0 = self.agencyState ? self.agencyState() : null;
+        if (a0 && a0.exped && a0.exped[vid]) return false;
+      } catch (e) {}
+      plan.firstContactTryDay = day;
+      var pd = pantryDays(self);
+      if (pd != null && pd < 3) { bump(self, 'firstContactBlocks'); return false; }
+      if (!companionLaunchable(self, vid) || !gearOf(self, vid).armed) {
+        bump(self, 'firstContactBlocks'); return false;
+      }
+      var cands = deedpartyCandidates(self, vid, hx, hy).filter(function (e) { return e && !e.widened; });
+      var cid = null;
+      for (var ci = 0; ci < Math.min(3, cands.length); ci++) {
+        if (companionLaunchable(self, cands[ci].id) && gearOf(self, cands[ci].id).armed) {
+          cid = cands[ci].id;
+          break;
+        }
+      }
+      if (!cid) {
+        bump(self, 'firstContactBlocks');
+        bump(self, 'firstContactNoCompanion');
+        return false;
+      }
+      // Far sweep target: direction rotates by day (chosen,
+      // not sensed); reach is the holder's own maxDist,
+      // target clamped to the 9x9 board edge.
+      var dirs = [[1, 0, 'east'], [1, 1, 'southeast'], [0, 1, 'south'], [-1, 1, 'southwest'],
+        [-1, 0, 'west'], [-1, -1, 'northwest'], [0, -1, 'north'], [1, -1, 'northeast']];
+      var maxD = 3;
+      try { maxD = self.npcMaxDist ? self.npcMaxDist(vid) : 3; } catch (e) {}
+      if (maxD < 1) { bump(self, 'firstContactBlocks'); return false; }
+      var reach = Math.max(3, maxD);
+      var d = dirs[((day % 8) + 8) % 8];
+      var tx = Math.max(0, Math.min(8, hx + d[0] * reach));
+      var ty = Math.max(0, Math.min(8, hy + d[1] * reach));
+      if (tx === hx && ty === hy) { bump(self, 'firstContactBlocks'); return false; }
+      var dur = 20;
+      self.startExpedition(vid, hx, hy, false, { tx: tx, ty: ty, duration: dur });
+      try {
+        var a1 = self.agencyState ? self.agencyState() : null;
+        if (a1 && !a1.exped[vid]) { bump(self, 'firstContactBlocks'); return false; }
+      } catch (e) {}
+      bump(self, 'partyInvites');
+      self.startExpedition(cid, hx, hy, false, { tx: tx, ty: ty, duration: dur });
+      try {
+        var a2 = self.agencyState ? self.agencyState() : null;
+        if (a2 && !a2.exped[cid]) { bump(self, 'firstContactBlocks'); return false; }
+      } catch (e) {}
+      plan.stage = 'hunt';
+      plan.party = [cid];
+      try {
+        var cplan = self.winPlanOf ? self.winPlanOf(cid) : null;
+        if (cplan) {
+          cplan.stage = 'hunt';
+          cplan.party = [vid];
+          cplan.target = plan.target; cplan.node = plan.node;
+          if (plan.needWave != null) cplan.needWave = plan.needWave;
+        }
+      } catch (e) {}
+      v.firstContactLastDay = day;
+      bump(self, 'partyDepartures');
+      bump(self, 'firstContactSweeps');
+      firstContactVoice(self, vid, cid, d[2], day, faced5);
+      try {
+        if (typeof self.winPlanDepartLaunchBeat === 'function') self.winPlanDepartLaunchBeat(vid, [cid]);
+      } catch (e) {}
+      return true;
+    } catch (e) { return false; }
+  }
+
   // lastKillDayOf(self, type): the day of the village's most recent
   // dated kill of a monster type, from the waveKillLog (the dated
   // kill record maintained by recordWaveKill / recordPyrrhicKill).
@@ -2696,6 +2826,10 @@
         // signlaunchDawnAsk). No-op unless SIGNLAUNCH +
         // MEETSUPPLY + W5SEEK.
         signlaunchDawnAsk(this, v, vid, hx, hy, plan);
+        // FIRSTCONTACT dawn ask: no fresh sign + fit holder ->
+        // blind far sweep (see firstContactDawnAsk). No-op
+        // unless FIRSTCONTACT + W5SEEK.
+        firstContactDawnAsk(this, v, vid, hx, hy, plan);
         return plan;
       } catch (e) { return null; }
     },
