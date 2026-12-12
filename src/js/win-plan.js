@@ -92,6 +92,16 @@
 //     trio from the Haven tick itself, or stands down
 //     voiced if the window closes unlaunched. Env-gated
 //     VETASK (see vetaskOn). (sim-dawnask-a)
+//   - winplan_seekcontact: dawnask's successor — the
+//     launched trio actively seeks perceived wave-4 sign
+//     (village.seekSigns from live contacts a villager
+//     survived to tell, age <= 14d, trick-known species
+//     preferred), ranges to the sign node for a long trip,
+//     and launches only gate-ready (armed+armored trio).
+//     Never a worldMonsters/spawn scan; no fresh sign =
+//     dawnask blind ranging, counted. Env-gated
+//     SEEKCONTACT layered on VETASK (see seekcontactOn).
+//     (sim-seekcontact-a)
 //   - winplan_deedparty: a w5seek holder who is armed may ask ANY
 //     Haven-sensed villager to walk (code: winPlanDepart) — profile
 //     gate waived, trust floor 10, up to 3 ranked candidates tried
@@ -942,6 +952,112 @@
     try { return typeof process !== 'undefined' && process.env && process.env.VETASK === '1'; } catch (e) { return false; }
   }
   var VETASK_COOLDOWN_DAYS = 7;
+  // SEEKCONTACT (sim-seekcontact-a): dawnask's successor.
+  // Dawnask pooled: launches 10, SEEK contacts 1, trickHolds
+  // +12 vs control — trios met wave-4 beasts ranging blind
+  // (random direction) and the gate withheld SEEK (trick
+  // unknown / not all armored). Here the trio walks
+  // perceived wave-4 sign (MEETSUPPLY idiom, wave 4),
+  // preferring trick-known species, gate-ready or blocked.
+  // Opt-in SEEKCONTACT=1 layered on VETASK=1; otherwise
+  // exact dawnask. Browser-safe typeof guard.
+  function seekcontactOn() {
+    try { return vetaskOn() && typeof process !== 'undefined' && process.env && process.env.SEEKCONTACT === '1'; } catch (e) { return false; }
+  }
+  var SEEK_SIGN_MAX_AGE = 14;
+  // Note one perceived wave-4 sign. Teller must be alive, or
+  // an ally who was there alive to tell it; solo death tells
+  // nobody. Place is where the teller perceived it.
+  function seekSignNote(self, mid, vid, kind, allies, place) {
+    try {
+      if (!seekcontactOn() || !mid || !vid || mid === 'suburb') return null;
+      if (monsterWaveOf(self, mid) !== 4) return null;
+      var isScholar = !!(self.villagerId && vid === self.villagerId);
+      var teller = null;
+      if (alive(self, vid)) teller = vid;
+      else if (!isScholar) {
+        var list = allies || [];
+        for (var i = 0; i < list.length; i++) if (list[i] && alive(self, list[i])) { teller = list[i]; break; }
+      }
+      if (!teller) return null;
+      var node = null;
+      if (place && place.x != null && place.y != null) node = { nx: place.x, ny: place.y };
+      else if (isScholar) {
+        try { if (self.map && self.map.px != null && self.map.py != null) node = { nx: self.map.px, ny: self.map.py }; } catch (e) {}
+      } else {
+        try { node = self.npcNode ? self.npcNode(vid) : null; } catch (e) {}
+        if (!node && teller !== vid) { try { node = self.npcNode ? self.npcNode(teller) : null; } catch (e) {} }
+      }
+      if (!node || node.nx == null || node.ny == null) return null;
+      var v = self.state && self.state.village;
+      if (!v) return null;
+      v.seekSigns = v.seekSigns || [];
+      var day = (place && place.day != null) ? place.day : meetDay(self);
+      for (var j = 0; j < v.seekSigns.length; j++) {
+        var e = v.seekSigns[j];
+        if (e && e.mid === mid && e.day === day && e.source === teller && e.x === node.nx && e.y === node.ny) return e;
+      }
+      var sign = { mid: mid, x: node.nx, y: node.ny, day: day, source: teller, kind: kind || 'met' };
+      v.seekSigns.push(sign);
+      while (v.seekSigns.length > 16) v.seekSigns.shift();
+      bump(self, 'seekSignsNoted');
+      return sign;
+    } catch (e) { return null; }
+  }
+  // Freshest usable wave-4 sign for ranging from Haven, or
+  // null. Preference: target+trick-known, trick-known,
+  // target, freshest — the gate's SEEK opens only on a
+  // trick the village knows, so sign of a known beast is
+  // worth more than fresher sign of an unknown one.
+  function seekAimSign(self, hx, hy, targetId) {
+    try {
+      var v = self.state && self.state.village;
+      var signs = (v && v.seekSigns) || [];
+      if (!signs.length) return null;
+      var day = meetDay(self);
+      var best = null, bestScore = -1;
+      for (var i = 0; i < signs.length; i++) {
+        var sg = signs[i];
+        if (!sg || sg.x == null || sg.y == null) continue;
+        if (sg.x === hx && sg.y === hy) continue;
+        if (day - sg.day > SEEK_SIGN_MAX_AGE) continue;
+        var trick = false;
+        try { trick = !!(self.villageKnowsTrick && self.villageKnowsTrick(sg.mid)); } catch (e) {}
+        var score = (trick ? 2 : 0) + (sg.mid === targetId ? 1 : 0);
+        if (score > bestScore || (score === bestScore && best && sg.day > best.day)) {
+          best = sg; bestScore = score;
+        }
+      }
+      return best;
+    } catch (e) { return null; }
+  }
+  // Directed-launch voice: source/species/direction/age all
+  // from the sign store, truthful by construction; trick
+  // claimed only when the village knows it.
+  function seekDirectedVoice(self, cand, sg, hx, hy) {
+    try {
+      if (typeof self.say !== 'function') return false;
+      var holder = beatName(self, cand);
+      var src = beatName(self, sg.source);
+      var sp = meetSpeciesPhrase(self, sg.mid);
+      var dir = meetDirection(hx, hy, sg.x, sg.y);
+      var age = meetAgePhrase(meetDay(self) - sg.day);
+      var saw = sg.kind === 'gave-room' ? 'saw' : sg.kind === 'evaded' ? 'slipped past' : 'met';
+      var who = sg.source === cand ? 'I ' + saw : src + ' ' + saw;
+      var trick = false;
+      try { trick = !!(self.villageKnowsTrick && self.villageKnowsTrick(sg.mid)); } catch (e) {}
+      var lines = trick ? [
+        holder + ': "' + who + ' ' + sp + ' ' + dir + ' of here ' + age + ', and we know its trick. We walk that sign, three strong and armored, until it shows."',
+        '"' + who + ' ' + sp + ' ' + dir + ' of Haven, ' + age + '," ' + holder + ' says. "That is fourth-draft country and the fire taught us its trick. We hunt the sign, not the whole wild."',
+      ] : [
+        holder + ': "' + who + ' ' + sp + ' ' + dir + ' of here ' + age + '. We do not know its trick yet — we walk that sign three strong and learn it or leave it."',
+        '"' + who + ' ' + sp + ' ' + dir + ' of Haven, ' + age + '," ' + holder + ' says. "No more ranging blind after a fourth-draft kill. We go where one was seen."',
+      ];
+      self.say(lines[meetHash(String(cand) + ':seek:' + meetDay(self)) % lines.length]);
+      bump(self, 'seekVoices');
+      return true;
+    } catch (e) { return false; }
+  }
   function vetaskPairKey(a, b) {
     return [String(a), String(b)].sort().join('|');
   }
@@ -1124,9 +1240,30 @@
           !companionLaunchable(self, third) || !gearOf(self, third).armed) {
         bump(self, 'vetaskBlocks'); return false;
       }
-      // Shared ranging target, deedparty shape.
-      var tx = null, ty = null;
-      if (cplan.node) { tx = cplan.node.nx; ty = cplan.node.ny; }
+      var members = [cand, part, third];
+      // SEEKCONTACT gate-ready trio: the fight gate's SEEK
+      // needs three armed AND armored; sending less only
+      // earns an outmatched avoid. Block today, pair retries.
+      if (seekcontactOn()) {
+        for (var gi = 0; gi < members.length; gi++) {
+          var gg = gearOf(self, members[gi]);
+          if (!gg.armed || !gg.armored) {
+            bump(self, 'vetaskBlocks');
+            bump(self, 'seekArmorBlocks');
+            return false;
+          }
+        }
+      }
+      // Shared ranging target, deedparty shape. SEEKCONTACT:
+      // fresh perceived wave-4 sign aims the trio (long trip,
+      // work the sign ground); no fresh sign = blind dawnask
+      // ranging below, counted at launch.
+      var seekAim = seekcontactOn() ? seekAimSign(self, hx, hy, picked.id) : null;
+      var tx = null, ty = null, dur = null;
+      if (seekAim) {
+        tx = seekAim.x; ty = seekAim.y; dur = 20;
+        cplan.target = seekAim.mid; cplan.node = null;
+      } else if (cplan.node) { tx = cplan.node.nx; ty = cplan.node.ny; }
       else {
         var maxD = 3;
         try { maxD = self.npcMaxDist ? self.npcMaxDist(cand) : 3; } catch (e) {}
@@ -1136,8 +1273,7 @@
         tx = Math.max(0, Math.min(8, hx + d[0] * dist));
         ty = Math.max(0, Math.min(8, hy + d[1] * dist));
       }
-      var dur = 8 + Math.floor(Math.random() * 13);
-      var members = [cand, part, third];
+      if (dur == null) dur = 8 + Math.floor(Math.random() * 13);
       for (var m = 0; m < members.length; m++) {
         self.startExpedition(members[m], hx, hy, false,
           { tx: tx, ty: ty, duration: dur });
@@ -1170,6 +1306,19 @@
       bump(self, 'partyTrios');
       bump(self, 'vetaskLaunches');
       bump(self, 'vetaskTrios');
+      if (seekcontactOn()) {
+        if (seekAim) {
+          bump(self, 'seekDirectedLaunches');
+          try {
+            var ae = self.agencyState ? self.agencyState() : null;
+            for (var mi = 0; mi < members.length; mi++) {
+              var ex = ae && ae.exped && ae.exped[members[mi]];
+              if (ex) ex.seekSign = { mid: seekAim.mid, x: seekAim.x, y: seekAim.y, day: seekAim.day, source: seekAim.source, holder: cand };
+            }
+          } catch (e) {}
+          seekDirectedVoice(self, cand, seekAim, hx, hy);
+        } else bump(self, 'seekBlindLaunches');
+      }
       try {
         if (typeof self.winPlanDepartLaunchBeat === 'function')
           self.winPlanDepartLaunchBeat(cand, [part, third]);
@@ -2965,6 +3114,10 @@
         // sign (place/source/day) for deed hunts. Independent
         // of PLANRESEED; a no-op unless MEETSUPPLY+W5SEEK.
         try { meetSignNote(this, mid, vid, kind, allies); } catch (e) {}
+        // SEEKCONTACT: a perceived wave-4 contact also leaves
+        // sign for the dawn-ask trio hunt. No-op unless
+        // SEEKCONTACT+VETASK.
+        try { seekSignNote(this, mid, vid, kind, allies); } catch (e) {}
         if (!planreseedOn()) return null;
         if (!mid) return null;
         var day = 0;
@@ -3947,12 +4100,19 @@
         }
         var v = this.state && this.state.village;
         var plan = (v && v.winPlan) ? v.winPlan[vid] : null;
+        // SEEKCONTACT instrumentation (measurement under
+        // VETASK, both legs; no behavior change): every
+        // vetask-stamped wave-4 gate encounter, split below
+        // into seek / trick-hold / avoid / other.
+        var _vaW4 = !!(vetaskOn() && plan && plan.vetask && wave === 4);
+        if (_vaW4) bump(this, 'vetaskGateW4');
         var isVeteran = hasKillWaveAtLeast(this, vid, 4);
         // GUARD: a table-stage veteran does not risk the veterans bar on
         // a wave-3+ beast without a geared party beside them.
         if (plan && plan.stage === 'table' && isVeteran && wave >= 3 && (party.length < 2 || !allArmed)) {
           plan.stage = 'party'; plan.party = [];
           bump(this, 'avoidances');
+          if (_vaW4) bump(this, 'vetaskGateAvoid');
           return { avoid: true, reason: 'veteran-guard', party: party.slice() };
         }
         // W5SEEK deed-seek (sim-w5seek-a): a w5seek party meeting a
@@ -3978,6 +4138,7 @@
           if (plan) { plan.stage = (gearOf(this, vid).armed && gearOf(this, vid).armored) ? 'party' : 'gear'; plan.party = []; }
           else this.winPlanSeedFromFight(vid, mdef, 'avoided');
           bump(this, 'avoidances');
+          if (_vaW4) bump(this, 'vetaskGateAvoid');
           return { avoid: true, reason: 'outmatched', party: party.slice() };
         }
         // SEEK: the villager is on a hunt/standing plan, the beast is
@@ -4003,6 +4164,7 @@
           if (wave >= 4 && isTarget && partyOk &&
               !(this.villageKnowsTrick && this.villageKnowsTrick(mdef.id))) {
             bump(this, 'trickHolds');
+            if (_vaW4) bump(this, 'vetaskGateTrick');
             return null;
           }
           if (isTarget && partyOk) {
@@ -4014,6 +4176,7 @@
             return { seek: true, reason: 'seek', party: party.slice() };
           }
         }
+        if (_vaW4) bump(this, 'vetaskGateOther');
         return null;
       } catch (e) { return null; }
     },
@@ -4158,14 +4321,15 @@
         var pre = this.tbfight || null;
         var r = _ssStart.apply(this, arguments);
         try {
-          if (signscholarOn() && this.tbfight && this.tbfight !== pre && !this.tbfight.over) {
+          if ((signscholarOn() || seekcontactOn()) && this.tbfight && this.tbfight !== pre && !this.tbfight.over) {
             var fighters = this.tbfight.fighters || [], mid = null;
             for (var i = 0; i < fighters.length; i++) {
               if (fighters[i] && fighters[i].kind === 'monster' && fighters[i].monsterId) { mid = fighters[i].monsterId; break; }
             }
-            if (mid && monsterWaveOf(this, mid) === 5 && this.map && this.map.px != null && this.map.py != null) {
+            var _sw = mid ? monsterWaveOf(this, mid) : 0;
+            if (mid && ((_sw === 5 && signscholarOn()) || (_sw === 4 && seekcontactOn())) && this.map && this.map.px != null && this.map.py != null) {
               var v = this.state && this.state.village;
-              if (v) v._signScholarPending = { mid: mid, x: this.map.px, y: this.map.py, day: meetDay(this), scholarId: this.villagerId };
+              if (v) v._signScholarPending = { mid: mid, wave: _sw, x: this.map.px, y: this.map.py, day: meetDay(this), scholarId: this.villagerId };
             }
           }
         } catch (e) {}
@@ -4178,8 +4342,9 @@
         try {
           if (pend && v) {
             delete v._signScholarPending;
-            if (signscholarOn() && result !== 'lost' && this.villagerId === pend.scholarId && alive(this, pend.scholarId)) {
-              meetSignNote(this, pend.mid, pend.scholarId, 'met', [], pend);
+            if (result !== 'lost' && this.villagerId === pend.scholarId && alive(this, pend.scholarId)) {
+              if (pend.wave === 4) seekSignNote(this, pend.mid, pend.scholarId, 'met', [], pend);
+              else if (signscholarOn()) meetSignNote(this, pend.mid, pend.scholarId, 'met', [], pend);
             }
           }
         } catch (e) {}
