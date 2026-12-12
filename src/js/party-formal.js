@@ -757,8 +757,11 @@
         // kept rather than eating a protected choice (ask-others
         // precedent). Other items (name/opener) keep the old path.
         const roletrimOn = (() => {
-          try { return typeof process !== 'undefined' && process.env && process.env.ROLETRIM !== '0'; }
-          catch (e) { return false; }
+          // House default-ON pattern (sim-defaulteq-b browser audit
+          // 2026-12-12): the positive process.env form evaluated OFF
+          // in browser, so players never got the pooled-GO flip.
+          try { return !(typeof process !== 'undefined' && process.env && process.env.ROLETRIM === '0'); }
+          catch (e) { return true; }
         })();
         const isRolePickMenu = items.length === 5 &&
           items.every(it => it.id.indexOf('party_rolepick:') === 0);

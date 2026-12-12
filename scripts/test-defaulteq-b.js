@@ -127,22 +127,22 @@ function allUnset() { for (const g of GATES) delete process.env[g]; }
 
   // ---- ROLETRIM browser audit (pinned actual, prereg S2) ----
   const partySrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'party-formal.js'), 'utf8');
-  const shipped = "typeof process !== 'undefined' && process.env && process.env.ROLETRIM !== '0'";
+  const shipped = "!(typeof process !== 'undefined' && process.env && process.env.ROLETRIM === '0')";
   ok(partySrc.includes(shipped), 'shipped ROLETRIM gate expression present verbatim in party-formal.js');
   const indexHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   ok(!/window\.process|globalThis\.process/.test(indexHtml), 'index.html defines no process shim');
   ok(!/competent\.js/.test(indexHtml), 'competent.js (four policy gates) not shipped to browser');
   const evalGate = new Function('process', 'return (' + shipped + ');');
-  eq(evalGate(undefined), false,
-    'BROWSER AUDIT: ROLETRIM expression with process undefined evaluates FALSE (browser default OFF)');
+  eq(evalGate(undefined), true,
+    'BROWSER AUDIT (coordinator fix): ROLETRIM house-pattern expression with process undefined evaluates TRUE (browser default ON)');
   eq(evalGate({ env: {} }), true, 'node unset ROLETRIM evaluates ON');
   eq(evalGate({ env: { ROLETRIM: '1' } }), true, 'node =1 ROLETRIM ON');
   eq(evalGate({ env: { ROLETRIM: '0' } }), false, 'node =0 ROLETRIM OFF');
   const house = "!(typeof process !== 'undefined' && process.env && process.env.ROLETRIM === '0')";
   eq(new Function('process', 'return (' + house + ');')(undefined), true,
     'house default-ON pattern (RAISEVOICE/PRIZEORDER shape) evaluates ON in browser — contrast');
-  console.log('BROWSER AUDIT: shipped ROLETRIM browser-unset = OFF (node unset = ON). ' +
-    'Player-facing default does NOT equal judged =1 configuration.');
+  console.log('BROWSER AUDIT: shipped ROLETRIM browser-unset = ON (node unset = ON), ' +
+    'coordinator house-pattern fix; original positive form was browser OFF.');
 
   eq(draws, 0, 'unit picker/sittings/menu-expression sections draw no RNG');
   Math.random = realRandom;

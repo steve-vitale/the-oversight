@@ -242,3 +242,16 @@ Instruments `scripts/defaulteq-field-driver-b.js`,
 40/40. Zero `src/js`, zero policy change, `win-plan.js`
 untouched. No push/bump/live-verify/merge — coordinator
 lands and owns the guard fix.
+
+## Coordinator fix addendum (2026-12-12, same run)
+
+Guard changed to the house pattern in `src/js/party-formal.js`
+(`!(typeof process !== 'undefined' && process.env &&
+process.env.ROLETRIM === '0')`, catch returns true);
+`test-defaulteq-b.js` browser audit updated to pin the fixed
+expression (browser-unset ON, node unset/=1 ON, =0 OFF).
+Node semantics unchanged, so the 16/16 equivalence corpus
+stands without re-run. Findings line above becomes [fixed]
+on landing. Note: journey r350 concurrently used band
+210101-210108 in a different harness (disclosed, paired
+within-arm equivalence unaffected; do not reuse 210101-116).
