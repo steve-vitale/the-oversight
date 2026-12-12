@@ -1737,6 +1737,10 @@ function talkChoiceScore(id) {
   if (s === 'silence' || s.indexOf('nv:') === 0) return 4; // sit silent — last resort
   if (s === 'betrayal:accept' || s === 'dlg:commit' || s === 'secret:promise' ||
       s === 'trade_yes' || s === 'hawker_yes') return 34; // consequential accepts: deliberate, not fallthrough
+  // TRADEPRICE initiation (sim-tradeprice-b, prereg S2): deliberate
+  // 62 — above engage 60, below agency:ask 64 / ask 68 / teach 78.
+  // Gate off = unknown 50 exactly as before.
+  if ((s === 'trade' || s === 'hawker') && tradepriceOn()) return 62;
   if (s.indexOf('party_role') === 0 || s === 'party_name') return 30; // role talk is real, not every sitting
   if (s.indexOf('dlg:') === 0) return 52;
   return 50; // unknown substantive id — the engine offered it for a reason
@@ -1797,6 +1801,145 @@ function acceptfloorPromote(live, basePick, seen) {
   }
   return basePick;
 }
+// ---------- TRADEPRICE (sim-tradeprice-b 2026-12-12) ----------
+// OPT-IN (TRADEPRICE=1; unset/=0/other = exact old picker:
+// trade_yes/hawker_yes 34 vs trade_no/hawker_no unknown 50, so
+// the focused [yes, no, leave] menus always decline, and
+// initiation trade/hawker scores unknown 50). Prereg
+// evidence/2026-12-12/sim-tradeprice-b-prereg.md. ACCEPTFLOOR
+// excluded price-bearing accepts because the picker saw no
+// price/pantry/need; this gate stamps perceivable offer facts
+// (holdConversation refreshes seen.__tradePrice every turn, the
+// __pendingRaise pattern) and decides deliberately: a person
+// buys when they can afford it and need it, declines when
+// hungry/poor. Frozen rules (prereg S2): trust price accept if
+// plant level <3; food price (300 scholar kcal) accept iff
+// level <3, scholar kcal >=1100, gross pantryDays >=1.0;
+// knowledge price accept iff level <3 and teachable surplus
+// >=1; hawker accept iff not already carrying it, finished
+// pack food >= price, price <= 1/3 of finished pack food, and
+// need/value (food ware value >=1.15x price, or tool with
+// pantryDays >=0.75 and scholar kcal >=800). Initiation scores
+// 62 under the gate (talkChoiceScore). Knowledge-gating: the
+// stamp reads only what the scholar could perceive — quoted
+// price/ware, own pantry/body/pack/codex, own tradeSavvy —
+// and never the ware's hidden-truth fields; a steep price is
+// declined because it is steep for its perceivable value.
+// Absent/throwing reads fail open to exact old behavior. No
+// RNG draws. Inert without TURNPICK (acceptfloor precedent).
+function tradepriceOn() { return process.env.TRADEPRICE === '1'; }
+function tradepriceContext(Game, vid) {
+  try {
+    const c = Game.convoGet ? Game.convoGet(vid) : null;
+    if (!c) return null;
+    const st = Game.state || {};
+    const vil = st.village || {};
+    const sch = st.scholar || {};
+    const pantryKcal = pantryKcalTotal(Game);
+    let living = 0;
+    for (const id of (vil.roster || [])) {
+      try { const p = Game.getPerson ? Game.getPerson(id) : null;
+        if (!p || !p.dead) living++; } catch (e) { living++; }
+    }
+    if (!living) living = Math.max(1, (vil.roster || []).length);
+    let finishedKcal = 0;
+    for (const it of (sch.inventory || [])) {
+      try {
+        if (!it || (it.kcalEach || 0) <= 0 || (it.units || 0) <= 0) continue;
+        if (Game.isFinishedFood && !Game.isFinishedFood(it)) continue;
+        finishedKcal += (it.kcalEach || 0) * (it.units || 1);
+      } catch (e) {}
+    }
+    let cap = 0;
+    try { cap = Game.kcalCap ? Game.kcalCap() : 0; } catch (e) { cap = 0; }
+    const base = {
+      kind: null, priceKind: null, priceKcal: 0, pid: null,
+      plantLevel: 0, teachableSurplus: 0,
+      pantryKcal, pantryDays: pantryKcal / (2000 * living), living,
+      scholarKcal: sch.kcal || 0, scholarCap: cap || null,
+      finishedKcal, wareName: null, wareKind: null,
+      warePriceKcal: 0, wareValueKcal: 0, alreadyCarries: false,
+      savvy: 0,
+    };
+    try { base.savvy = Game.tradeSavvy ? Game.tradeSavvy() : 0; } catch (e) {}
+    if (c.pendingTrade) {
+      const pt = c.pendingTrade;
+      base.kind = 'trade';
+      base.pid = pt.pid || null;
+      base.priceKind = pt.price || null;
+      base.priceKcal = pt.price === 'food' ? 300 : 0;
+      const entry = ((st.codex || {}).plants || {})[pt.pid];
+      base.plantLevel = entry ? (entry.level || 0) : 0;
+      try {
+        const cxp = (st.codex || {}).plants || {};
+        const theyKnow = Game.plantsKnownBy ? Game.plantsKnownBy(vid) : [];
+        base.teachableSurplus = Object.keys(cxp).filter(k =>
+          k !== pt.pid && !(cxp[k] || {}).wrongAs &&
+          Game.plantKnown && Game.plantKnown(k) &&
+          theyKnow.indexOf(k) === -1).length;
+      } catch (e) { base.teachableSurplus = 0; }
+      return base;
+    }
+    if (c.pendingHawk) {
+      const ware = ((vil.hawkerStock || {})[vid]) || null;
+      if (!ware || ware.sold) return base;
+      base.kind = 'hawker';
+      base.wareName = ware.name || null;
+      base.wareKind = ware.kind || null;
+      let price = ware.price || 0;
+      try { if (Game.goodsTradePrice) price = Game.goodsTradePrice(ware.price); } catch (e) {}
+      base.warePriceKcal = price;
+      base.priceKcal = price;
+      base.wareValueKcal = ware.kind === 'food'
+        ? (ware.units || 1) * (ware.kcalEach || 0) : 0;
+      base.alreadyCarries = (sch.inventory || []).some(it =>
+        it && (it.itemId || it.id) === ware.itemId);
+      return base;
+    }
+    return base;
+  } catch (e) { return null; }
+}
+function tradepriceAccepts(tp) {
+  if (!tp || !tp.kind) return false;
+  if (tp.kind === 'trade') {
+    if (tp.plantLevel >= 3) return false;
+    if (tp.priceKind === 'trust') return true;
+    if (tp.priceKind === 'food')
+      return tp.scholarKcal >= 1100 && tp.pantryDays >= 1.0;
+    if (tp.priceKind === 'knowledge')
+      return tp.teachableSurplus >= 1;
+    return false;
+  }
+  if (tp.kind === 'hawker') {
+    if (tp.alreadyCarries) return false;
+    if (!(tp.warePriceKcal > 0)) return false;
+    if (tp.finishedKcal < tp.warePriceKcal) return false;
+    if (tp.warePriceKcal > tp.finishedKcal / 3) return false;
+    if (tp.wareKind === 'food')
+      return tp.wareValueKcal >= tp.warePriceKcal * 1.15;
+    return tp.pantryDays >= 0.75 && tp.scholarKcal >= 800;
+  }
+  return false;
+}
+function tradepricePick(live, seen) {
+  try {
+    const yes = live.find(c => c.id === 'trade_yes' || c.id === 'hawker_yes');
+    if (!yes) return null;
+    const noId = yes.id === 'trade_yes' ? 'trade_no' : 'hawker_no';
+    const no = live.find(c => c.id === noId);
+    if (!no) return null;
+    // A price/live request owns its menu, but never displace a
+    // raise answer, question answer, comfort, teach, ask, or
+    // agency ask if one is somehow live beside the pair.
+    for (const c of live) {
+      if (c !== yes && c !== no && talkChoiceScore(c.id) > 60) return null;
+    }
+    const tp = seen && seen.__tradePrice;
+    const wantKind = yes.id === 'trade_yes' ? 'trade' : 'hawker';
+    if (!tp || tp.kind !== wantKind) return null; // fail open: old picker
+    return tradepriceAccepts(tp) ? yes : no;
+  } catch (e) { return null; }
+}
 // ---------- ROLEPICK (sim-rolepick-b 2026-12-11) ----------
 // OPT-IN (ROLEPICK=1) at build; prereg evidence
 // sim-rolepick-b-prereg.md: pooled GO flips default-ON
@@ -1842,6 +1985,12 @@ function pickTalkChoiceBase(choices, seen) {
       const ask = live.find(c => String(c.id) === 'ask');
       if (ask) return ask;
       return live[0];
+    }
+    // TRADEPRICE: deliberate price-aware yes/no (see above).
+    // No stamp = exact old picker below.
+    if (tradepriceOn()) {
+      const tpPick = tradepricePick(live, seen);
+      if (tpPick) return tpPick;
     }
     let best = -1;
     for (const c of live) best = Math.max(best, talkChoiceScore(c.id));
@@ -2125,6 +2274,11 @@ function holdConversation(Game, ctx, vid) {
     // throwing pendingLinkRaise leaves it false — fail-open to exact
     // ACCEPTFLOOR promotion (prereg).
     if (acceptrationOn()) seen.__pendingRaise = false;
+    // TRADEPRICE offer stamp (sim-tradeprice-b): refreshed every
+    // turn below; only stamped when the gate is on. Absent/
+    // throwing reads leave it null — fail-open to exact old
+    // picker (prereg).
+    if (tradepriceOn()) seen.__tradePrice = null;
     try {
       for (let turn = 0; turn < 5; turn++) {
         let c = null;
@@ -2133,6 +2287,10 @@ function holdConversation(Game, ctx, vid) {
         if (acceptrationOn()) {
           try { seen.__pendingRaise = !!(Game.pendingLinkRaise && Game.pendingLinkRaise(vid)); }
           catch (e) { seen.__pendingRaise = false; }
+        }
+        if (tradepriceOn()) {
+          try { seen.__tradePrice = tradepriceContext(Game, vid); }
+          catch (e) { seen.__tradePrice = null; }
         }
         // TURNPICK paging shortcut: a person doesn't flip through the
         // whole menu when a strong choice is already in front of them.
@@ -5711,4 +5869,4 @@ const competent = {
   },
 };
 
-module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, acceptrationOn, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, rolefitOn, rolefitContext, rolefitScores, rolevacancyOn, rolefitMedical, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX };
+module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, acceptrationOn, tradepriceOn, tradepriceContext, tradepriceAccepts, tradepricePick, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, rolefitOn, rolefitContext, rolefitScores, rolevacancyOn, rolefitMedical, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX };
