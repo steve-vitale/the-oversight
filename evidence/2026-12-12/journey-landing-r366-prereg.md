@@ -140,7 +140,21 @@ Reachable / fun / winnable for landing, plain words. No
 convergence claim from this leg.
 
 ## Metric review (filled after the run)
-- (pending)
+- Full verdicts: evidence/2026-12-12/journey-landing-r366.md.
+- M-PR1 0, M-PR2 0 scoped (1 out-of-scope null).
+- Q1 NOT GO on scholar watch + Q5. Resolved scholar
+  deaths 3 > 2 FAIL (r361 passed at bar).
+- Q2 revised 10.0% (1/10) PASS. Split: 1 moot / 0 stated.
+  Proposal next band: exclude end=moot from revised
+  denom, bar unchanged; not adopted retroactively.
+- Q3 supply 1/129, menu/outcome bars PASS tested.
+- Q4 literal bars PASS 0/16; interpreter 3/8.
+- Q5 double-goodbye 4/15 + buried 9/15 FAIL, eighth
+  band; smiling-on-grief 0 clear.
+- Q6: silent departure 0; grief mourned 2/13; away
+  remedy 0/6; case picks 0/7; over-claim 48/129; R66
+  HUNGRY. Telemetry quiet, baseline not rolled. No src
+  change.
 
 ## Tooling
 Driver: scripts/journey-landing-r366-20261212.js (r361
