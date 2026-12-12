@@ -413,6 +413,7 @@
         // at home: consider departing. Only wanderers/explorers range;
         // foragers use the base forage loop, homebodies stay.
         var prof = this.npcRangeProfile(rid);
+        var _hbBypass = false;
         if (prof !== 'wanderer' && prof !== 'explorer') {
           // PROFILEGATE (sim-profilegate-a): a bid-and-selected
           // party_launch plan is a commitment the dawn scorer already
@@ -429,7 +430,32 @@
               _pgLaunch = !!(_pgc && _pgc.day === ((this.state.scholar || {}).day || 0) && _pgc.winPlanAction === 'party_launch');
             }
           } catch (e) {}
-          if (!_pgLaunch) continue;
+          // HOLDERBYPASS (sim-holderbypass-a): INITSTAMP stamps
+          // forager-profile w5seek holders (rangers are out/
+          // engaged at the stamp tick; ranking cannot fix it —
+          // sim-rangerstamp-a), and this profile skip then keeps
+          // winPlanHavenTick — and the FIRSTCONTACT dawn ask —
+          // from ever evaluating for them. A stamped holder
+          // knows their own errand, so their own w5seek plan
+          // (read only, no roster scan) bypasses ONLY this
+          // profile skip; every other gate stands (Haven node,
+          // night, indoor objective, danger trigger, and all
+          // firstContactDawnAsk terms). Opt-in HOLDERBYPASS=1
+          // under W5SEEK=1; unset/=0 exact old behavior.
+          if (!_pgLaunch) {
+            try {
+              if (typeof process !== 'undefined' && process.env &&
+                  process.env.W5SEEK === '1' && process.env.HOLDERBYPASS === '1') {
+                var _hbPlan = (v.winPlan || {})[rid];
+                if (_hbPlan && _hbPlan.w5seek && (_hbPlan.needWave | 0) === 5) {
+                  _hbBypass = true;
+                  var _hbStats = v.winPlanStats || (v.winPlanStats = {});
+                  _hbStats.holderBypassTicks = (_hbStats.holderBypassTicks || 0) + 1;
+                }
+              }
+            } catch (e) {}
+          }
+          if (!_pgLaunch && !_hbBypass) continue;
         }
         var node = null;
         try { node = this.npcNode(rid); } catch (e) { continue; }
@@ -465,6 +491,11 @@
         // but departure strategy no longer re-decides on this tick when the
         // villager brain owns dawn (VILLAGER-BRAIN phase 1). Chain-safe.
         try { if (this.winPlanHavenTick) this.winPlanHavenTick(rid, hx, hy); } catch (e) {}
+        // HOLDERBYPASS narrow fallthrough: a bypass-only holder
+        // came here so the dawn ask could evaluate — nothing
+        // more. No depart re-decide, no wanderer-chance lottery
+        // (a forager gains no solo ranging from the bypass).
+        if (_hbBypass) continue;
         if (typeof this.vbrainOwnsDawn === 'function' && this.vbrainOwnsDawn()) {
           // One brain: honor today's dawn commitment only. No chance roll,
           // no winPlanDepart re-decide — those feed the dawn pass instead.
