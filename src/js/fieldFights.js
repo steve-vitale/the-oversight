@@ -593,6 +593,12 @@
         fleeStay: { on: false, narrow: false, checks: 0, shapeChecks: 0,
           hopelessShapeChecks: 0, eligibleChecks: 0, narrowChecks: 0,
           fires: 0, eligibleRow: false, firstEligible: null },
+        // TRICKOPEN (sim-trickopen-a): trick-opening counters,
+        // record-only in BOTH env modes. eligibleRounds: lead
+        // performed a known trick at wave>=4 with a live ally.
+        // fires: rounds where an ally strike actually doubled.
+        // bonusDmg: extra damage the window added.
+        trickOpen: { on: false, eligibleRounds: 0, fires: 0, bonusDmg: 0 },
       };
       // LEARN-VS-FIGHT JUDGMENT (Steve 2026-10-13): default is learn-first.
       // It's much less risky to learn about a monster (observe, track,
@@ -765,6 +771,19 @@
         process.env.STAYREPEAT === '0'); } catch (e) { stayRepeatOn = false; }
       rec.fleeStay.on = !!fleeStayOn;
       rec.fleeStay.narrow = !!fleeStayNarrow;
+      // TRICKOPEN (sim-trickopen-a): a known trick performed by
+      // the lead OPENS the beast for the party — ally strikes
+      // that round deal x2. Vettrick measured the gap: the
+      // trick spends the lead's action (parity, unchanged)
+      // and the party got nothing for it, so trick-known
+      // geared parties fled/died at the old rate. Env-gated,
+      // OFF by default: browser process undefined = off;
+      // unset/=0 no multiplier, no log line, no RNG drawn
+      // (counters record-only both modes).
+      var trickOpenOn = false;
+      try { trickOpenOn = (typeof process !== 'undefined' && process.env &&
+        process.env.TRICKOPEN === '1'); } catch (e) { trickOpenOn = false; }
+      rec.trickOpen.on = !!trickOpenOn;
       try { bravery = (((this.agencyOf(vid) || {}).xp || {})[vid] || {}).bravery || 0; } catch (e) {}
       // CONTESTS (Steve 2026-10-08): the crowd's roar steadies the arm —
       // watcher's cheer arrives as real bravery, not win-odds.
@@ -2448,6 +2467,20 @@
             try {
               trickAct = this.villagerTrickAction(vid, mdef, { round: round, vHp: vHp, vHpMax: vHpMax, lead: lead, rec: rec, vp: vp, members: members });
             } catch (e) { trickAct = null; }
+            // TRICKOPEN: eligibility priced both modes; the
+            // window itself only when the flag is on. trickAct
+            // non-null already requires village trick/counter
+            // knowledge (perception-clean); a live ally must
+            // stand to use the opening. Dismissal tricks that
+            // break out of the round (offer_food/poison) never
+            // reach an ally strike, so they never fire.
+            var trickOpenRound = false;
+            try {
+              if (trickAct && ((mdef.wave | 0) >= 4) && anyAllyLive()) {
+                rec.trickOpen.eligibleRounds++;
+                trickOpenRound = !!trickOpenOn;
+              }
+            } catch (e) { trickOpenRound = false; }
             // GOD-PATH VERB (parity 2026-10-14): free verbs (Foresight, Coin
             // Guard, Stoke) ride along; a turn verb spends the action.
             var gpOut = null;
@@ -2952,6 +2985,17 @@
               }
               // DMGPIN (sim-dmgpin-b): the first ally's strike, same rule.
               if (dmgPinOn && ad > 0) { ad = Math.round(ad * 2); dmgPinTell(); }
+              // TRICKOPEN: the lead's trick opened it — this
+              // ally strike lands in the window (x2).
+              if (trickOpenRound && ad > 0) {
+                rec.trickOpen.bonusDmg += ad;
+                if (!rec.trickOpen._loggedRound || rec.trickOpen._loggedRound !== round) {
+                  rec.trickOpen._loggedRound = round;
+                  rec.trickOpen.fires++;
+                  rec.log.push('R' + round + ': the trick opens it — ' + vName + ' holds its attention and the party strikes through the gap. (trick opening x2)');
+                }
+                ad = Math.round(ad * 2);
+              }
               lead.hp -= ad; rec.mDealt += ad; rec.allyDealt += ad;
               if (lead.hp <= 0) lead.alive = false;
               rec.log.push('R' + round + ': ' + allyName + ' strikes for ' + ad + (allyStrikeMult !== 1 ? ' (x' + allyStrikeMult.toFixed(1) + ')' : '') + (tierStrikeOn && allyTierMult !== 1 ? ' (tier x' + allyTierMult.toFixed(1) + ')' : '') + (dmgPinOn ? ' (pinned x2)' : '') + ' (' + Math.max(0, lead.hp) + ' left)');
@@ -2997,6 +3041,17 @@
               }
               // DMGPIN (sim-dmgpin-b): the second ally's strike, same rule.
               if (dmgPinOn && ad2 > 0) { ad2 = Math.round(ad2 * 2); dmgPinTell(); }
+              // TRICKOPEN: the lead's trick opened it — this
+              // ally strike lands in the window (x2).
+              if (trickOpenRound && ad2 > 0) {
+                rec.trickOpen.bonusDmg += ad2;
+                if (!rec.trickOpen._loggedRound || rec.trickOpen._loggedRound !== round) {
+                  rec.trickOpen._loggedRound = round;
+                  rec.trickOpen.fires++;
+                  rec.log.push('R' + round + ': the trick opens it — ' + vName + ' holds its attention and the party strikes through the gap. (trick opening x2)');
+                }
+                ad2 = Math.round(ad2 * 2);
+              }
               lead.hp -= ad2; rec.mDealt += ad2; rec.allyDealt += ad2; rec.ally2Dealt += ad2;
               if (lead.hp <= 0) lead.alive = false;
               rec.log.push('R' + round + ': ' + ally2Name + ' strikes for ' + ad2 + (ally2StrikeMult !== 1 ? ' (x' + ally2StrikeMult.toFixed(1) + ')' : '') + (tierStrikeOn && ally2TierMult !== 1 ? ' (tier x' + ally2TierMult.toFixed(1) + ')' : '') + (dmgPinOn ? ' (pinned x2)' : '') + ' (' + Math.max(0, lead.hp) + ' left)');
@@ -3022,6 +3077,17 @@
               }
               // DMGPIN (sim-dmgpin-b): the third ally's strike, same rule.
               if (dmgPinOn && ad3 > 0) { ad3 = Math.round(ad3 * 2); dmgPinTell(); }
+              // TRICKOPEN: the lead's trick opened it — this
+              // ally strike lands in the window (x2).
+              if (trickOpenRound && ad3 > 0) {
+                rec.trickOpen.bonusDmg += ad3;
+                if (!rec.trickOpen._loggedRound || rec.trickOpen._loggedRound !== round) {
+                  rec.trickOpen._loggedRound = round;
+                  rec.trickOpen.fires++;
+                  rec.log.push('R' + round + ': the trick opens it — ' + vName + ' holds its attention and the party strikes through the gap. (trick opening x2)');
+                }
+                ad3 = Math.round(ad3 * 2);
+              }
               lead.hp -= ad3; rec.mDealt += ad3; rec.allyDealt += ad3; rec.ally3Dealt += ad3;
               if (lead.hp <= 0) lead.alive = false;
               rec.log.push('R' + round + ': ' + ally3Name + ' strikes for ' + ad3 + (ally3StrikeMult !== 1 ? ' (x' + ally3StrikeMult.toFixed(1) + ')' : '') + (tierStrikeOn && ally3TierMult !== 1 ? ' (tier x' + ally3TierMult.toFixed(1) + ')' : '') + (dmgPinOn ? ' (pinned x2)' : '') + ' (' + Math.max(0, lead.hp) + ' left)');
