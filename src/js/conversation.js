@@ -3826,6 +3826,32 @@
       return /^"(About |Never mind |You came through on |You said you'd help with |I asked )/.test(t);
     },
 
+    // STRANGER-LINE GATE (journey crisis r365 2026-12-12): r355 blank —
+    // Piper Wen, known for weeks, opened at d57 with "I don't know you.
+    // But you're here, so... we figure it out." characterGen
+    // talkTemplates carry first-days stranger lines; they were sampled
+    // into the small-talk opener pool (and stored as personal talk
+    // lines at generation) with no day / known-history gate, so a
+    // villager who has lived beside you for two months could greet
+    // you as a stranger. Stranger-class lines are true only on a
+    // first sitting in the first days; after that they are filtered
+    // at every serve site (opener pool, personal topic, personal
+    // thread beat). A late first sitting loses the line too — other
+    // lines serve, and "I don't know you" to a face seen daily at
+    // the fire is the worse lie.
+    convoStrangerLinesOk(vid) {
+      try {
+        const c = this.convoGet(vid);
+        const day = (this.state.scholar || {}).day || 0;
+        return day <= 14 && ((c && c.count) || 0) <= 1;
+      } catch (e) { return false; }
+    },
+    convoFilterStrangerLines(vid, lines) {
+      const arr = (lines || []).slice();
+      if (this.convoStrangerLinesOk(vid)) return arr;
+      return arr.filter(l => !/I don.t know you|twelve strangers|woke up in the same|don.t know where .here. is/i.test(String(l || '')));
+    },
+
     convoOpening(vid, want) {
       const cg = (this.data.characterGen || {}).convo || {};
       const v = this.state.village;
@@ -4328,7 +4354,7 @@
       try { push(((this.data.characterGen || {}).intelOpeners || {})[this.npcIntel(vid).primary], 2); } catch (e) {}
       // Talk templates: sample 8 fresh each time, not the same first 8 —
       // otherwise every villager's small talk converges on the same lines.
-      const allT = (this.data.characterGen.talkTemplates || []).slice();
+      const allT = this.convoFilterStrangerLines(vid, this.data.characterGen.talkTemplates || []);
       for (let i = allT.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         const t = allT[i]; allT[i] = allT[j]; allT[j] = t;
@@ -4565,7 +4591,7 @@
       else if (t === 'personal') {
         try {
           const vp2 = this.vpOf(vid) || {};
-          const talkLines = vp2.talk || [];
+          const talkLines = this.convoFilterStrangerLines(vid, vp2.talk || []);
           const pl = talkLines.length ? this.convoPick(vid, 'personal', this.voicePool(vid, talkLines)) : null;
           l = pl ? this.voiceLine(vid, pl) : null;
         } catch (e) { l = null; }
@@ -4813,7 +4839,7 @@
         // PERSONAL: the villager's own talk lines — generated from their
         // personality, occupation, backstory. These are the lines that make
         // them a person, not a template. (Steve 2026-10-05: wire up dead data)
-        const talkLines = vp.talk || [];
+        const talkLines = this.convoFilterStrangerLines(vid, vp.talk || []);
         if (talkLines.length) {
           const l = this.convoPick(vid, 'personal', this.voicePool(vid, talkLines));
           c.thread = 'personal'; c.depth = 1;
