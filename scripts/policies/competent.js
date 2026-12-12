@@ -1887,6 +1887,38 @@ function pickTalkChoiceBase(choices, seen) {
 // No __fit (outside held sitting) = base pick as-is. Unset/=0 =
 // exact current behavior (ROLEPICK rotation if =1, else scout).
 function rolefitOn() { return process.env.ROLEFIT === '1'; }
+// ---------- ROLEVACANCY (sim-rolevacancy-b 2026-12-12) ----------
+// OPT-IN (ROLEVACANCY=1) at build, layered on ROLEFIT; prereg
+// evidence sim-rolevacancy-b-prereg.md: pooled GO flips ROLEFIT +
+// ROLEVACANCY default-ON (!== '0'), NO-GO both stay opt-in;
+// ROLEPICK gate untouched. ROLEFIT pilot: varied/coherent (5
+// distinct, max 40.2%, coherence 73.6%, guardrails held) but
+// healer 2.9% vs 8% — medical persons 9.6% of rolepicks, only
+// 8/30 got healer; continuity +18 / handover -18 locks the first
+// assignment, healer rarely first, no vacancy term. So: when
+// healer is UNHELD (held map has no healer) and the person is
+// medical (occupation in the +30 healer list — the only channel
+// that sees pharmacist/dentist, tend 1.0 — OR tend competence
+// >= 1.3, catching practiced tenders / tend-1.4 first responders
+// while excluding the tend-1.2 teacher/social-worker tier) and
+// not hurt/sick (hp >= 50, not sick — the healer promise carries
+// the wounded; vacancy must not conscript someone who needs
+// care), healer gets +60, overriding the continuity lock.
+// Healer held by another: no override, no steal (-18 stands).
+// Held by self: continuity already, no double term. Healer-only
+// vacancy: the other four roles already staff (talker 40.2%,
+// scout 24.4%, point 19.0%, carrier 13.5% predecessor pilot).
+// Inert without ROLEFIT (fit branch + __fit stash require
+// rolefitOn). Unset/=0 = exact ROLEFIT scores. No RNG.
+function rolevacancyOn() { return process.env.ROLEVACANCY === '1'; }
+function rolefitMedical(fit) {
+  const occ = String((fit && fit.occ) || '');
+  const c = (fit && fit.comp) || {};
+  if ((c.tend || 1) >= 1.3) return true;
+  return ['nurse', 'medic', 'doctor', 'midwife', 'veterinarian',
+    'paramedic', 'pharmacist', 'dentist', 'physical therapy']
+    .some(w => occ.indexOf(w) !== -1);
+}
 function rolefitContext(Game, vid) {
   try {
     const vil = (Game.state || {}).village || {};
@@ -1952,6 +1984,10 @@ function rolefitScores(fit) {
     if (held[role] === String(fit && fit.vid)) sc[role] += 18;
     else if (held[role]) sc[role] -= 18;
   }
+  // ROLEVACANCY: unheld healer + medical person + not hurt/sick
+  // => +60 healer, overriding the continuity lock (see above).
+  if (rolevacancyOn() && !held.healer && hp >= 50 && !sick &&
+      rolefitMedical(fit)) sc.healer += 60;
   return sc;
 }
 function pickTalkChoice(choices, seen) {
@@ -5670,17 +5706,4 @@ const competent = {
   },
 };
 
-module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, acceptrationOn, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, rolefitOn, rolefitContext, rolefitScores, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX };
-
-
-// The public shared gearing routine, also used by prepared policy proofs.
-module.exports.gearUp = gearUp;
-
-module.exports.workGarden = workGarden;
-module.exports.staffDeadfallDuty = staffDeadfallDuty;
-module.exports.doorstepStep = doorstepStep;
-module.exports.DEADFALL_PILE_WANT = DEADFALL_PILE_WANT;
-module.exports.DEADFALL_WANT = DEADFALL_WANT;
-module.exports.DOORSTEP_HUNGER = DOORSTEP_HUNGER;
-module.exports.donateSurplus = donateSurplus;
-module.exports.assignAnother = assignAnother; // sim-fishfallback-b proof test
+module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, acceptrationOn, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, rolefitOn, rolefitContext, rolefitScores, rolevacancyOn, rolefitMedical, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX };
