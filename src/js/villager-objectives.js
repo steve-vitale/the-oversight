@@ -525,6 +525,39 @@
           waterDays = _wsup / _wdem;
         } catch (e) {}
       }
+      // FRAGILEFLOOR (sim-fragilefloor-b): fragile-village food-labor
+      // floor / collapse early-warning. Opt-in FRAGILEFLOOR=1 only;
+      // unset/0 = no computation beyond the gate read, no RNG, no
+      // state write, no voice (byte-identical behavior). Inputs are
+      // perception-only: believed pantry + believed headcount from
+      // objResourceBelief (saw the bins / last-seen; unknown fails
+      // closed — the live fallback above is NOT used here), plus
+      // own goal/temperament/profile/hunger already read by objPick.
+      // Thin <1500 kcal/capita believed, desperate <1000 (the
+      // collapsetail collapse marker), empty-ish <500. Standdown is
+      // automatic when believed stores recover to >=1500.
+      var ff = null;
+      try {
+        if (typeof process !== 'undefined' && process.env && process.env.FRAGILEFLOOR === '1' &&
+            resBelief && !resBelief.unknown &&
+            typeof resBelief.pantryKcal === 'number' && isFinite(resBelief.pantryKcal) &&
+            typeof resBelief.rosterN === 'number' && resBelief.rosterN >= 1) {
+          var ffPerCap = resBelief.pantryKcal / resBelief.rosterN;
+          if (ffPerCap < 1500) {
+            var ffW = ffPerCap < 500 ? 4.6 : ffPerCap < 1000 ? 3.8 : 2.8;
+            if (goal === 'feed') ffW += 0.8;
+            else if (goal === 'protect') ffW += 0.4;
+            else if (goal === 'survive') ffW += 0.3;
+            if (temp === 'bold' || temp === 'restless' || temp === 'intense') ffW += 0.3;
+            else if (temp === 'cautious' || temp === 'withdrawn') ffW -= 0.5;
+            else if (temp === 'gentle') ffW -= 0.2;
+            if (prof === 'homebody') ffW -= 0.7;
+            if ((n.hunger || 0) > 50) ffW += 0.5;
+            ff = { perCap: Math.round(ffPerCap), w: Math.max(1.2, Math.round(ffW * 1000) / 1000),
+                   desperate: ffPerCap < 1000 };
+          }
+        }
+      } catch (e) { ff = null; }
       var cands = [];
       // DORMANT MOTIVATIONS (rogue P1, audit Talk 2 P2-2): the 11 generated
       // goals with no objPick voice now bias the lottery as visible weights
@@ -566,11 +599,15 @@
       // 12x200d before: 'feed' foraged at the population rate (14.9% obj
       // share vs 35.7% for 'belong' — noise) — the goal was a label.
       var feedDrive = (goal === 'feed');
-      if (pantry < 4000 || (n.hunger || 0) > 50 || (feedDrive && pantry < 6000)) {
+      if (pantry < 4000 || (n.hunger || 0) > 50 || (feedDrive && pantry < 6000) || ff) {
         var w = pantry < 2000 ? 4 : pantry < 4000 ? 2.5 : 1.5;
         if (feedDrive) w += 1.5;
-        if (prof === 'homebody' && pantry >= 2000 && (n.hunger || 0) <= 60) w = 0;
-        if (w > 0) cands.push({ kind: 'FORAGE', w: w });
+        if (prof === 'homebody' && pantry >= 2000 && (n.hunger || 0) <= 60 && !ff) w = 0;
+        // FRAGILEFLOOR: floor merges as max(existing, floor) — never
+        // a duplicate candidate; a homebody who counted thin bins
+        // still considers going, at bent (lower) weight.
+        if (ff) w = Math.max(w, ff.w);
+        if (w > 0) cands.push({ kind: 'FORAGE', w: w, fragileFloor: ff ? ff.perCap : null });
       }
       // WATER — the cistern is the village's thirst, measured against what the
       // village actually drinks (2L/head/day, see villageDrinks in game.js).
@@ -589,7 +626,7 @@
       // PIT KNOWLEDGE (pitknowledge 2026-10-18): pit-knowing hands work the
       // line too — their return runs the pit (see objReturnEffect). With
       // PITKNOWLEDGE=0 knowsPit is never set, so this reads exactly as before.
-      if (vp.knowsSnare || vp.knowsPit) cands.push({ kind: 'TRAPS', w: 1.6 });
+      if (vp.knowsSnare || vp.knowsPit) cands.push({ kind: 'TRAPS', w: ff ? 2.4 : 1.6, fragileFloor: ff ? ff.perCap : null });
       // HAUL — map memory (villager-mapmem 2026-10-13): a remembered corpse
       // with meat. Offered through mapmemHaulCandidate (r12 2026-10-17):
       // the famine gate plus the knowledge channel (unrevealed monster
@@ -674,15 +711,51 @@
       // onto the objective so the departure line can say why (see below).
       // Set before the kind chain: every early return carries o forward.
       if (chosen.vgoal) { o.goal = chosen.vgoal; o.goalLine = chosen.vgoalLine || null; }
+      // FRAGILEFLOOR: a floor-carried food pick speaks its reason on
+      // the named departure line (deterministic vid+day variant, zero
+      // extra RNG) and counts itself. Only when the floor actually
+      // carried the chosen candidate — never on a non-fragile pick.
+      if (ff || o.fragileFloor != null) o.fragileFloor = null;
+      if (ff && chosen.fragileFloor != null && (chosen.kind === 'FORAGE' || chosen.kind === 'TRAPS')) {
+        o.fragileFloor = chosen.fragileFloor;
+        if (!o.goalLine) {
+          var ffLines = [
+            '"I counted the bins this morning. We need more coming in."',
+            '"Stores are thin. I\'m not waiting for them to empty."',
+            '"Thin stores and mouths to feed. Going while there\'s strength for it."',
+            '"Better to forage now than hungry later."',
+          ];
+          var ffDay = 0;
+          try { ffDay = (this.state.scholar || {}).day || 0; } catch (e) {}
+          var ffKey = String(vid) + ':' + ffDay, ffH = 0;
+          for (var ffI = 0; ffI < ffKey.length; ffI++) ffH = ((ffH << 5) - ffH + ffKey.charCodeAt(ffI)) | 0;
+          o.goalLine = ffLines[((ffH % ffLines.length) + ffLines.length) % ffLines.length];
+        }
+        try {
+          var ffStats = v.fragileFloorStats || (v.fragileFloorStats = { floorPicks: 0, foragePicks: 0, trapPicks: 0, desperatePicks: 0, pickDays: {} });
+          ffStats.floorPicks++;
+          if (chosen.kind === 'FORAGE') ffStats.foragePicks++; else ffStats.trapPicks++;
+          if (ff.desperate) ffStats.desperatePicks++;
+          var ffD2 = 0;
+          try { ffD2 = (this.state.scholar || {}).day || 0; } catch (e) {}
+          ffStats.pickDays[ffD2] = (ffStats.pickDays[ffD2] || 0) + 1;
+        } catch (e) {}
+      }
       o.companion = null; o.indoor = false; o.state = 'ready';
       // OVE-36: core materialization draws stay on `chosen`; then align the
       // live objective to the dawn commitment when an aimed override won.
       var finishLottery = function (obj) {
         try {
           if (typeof this.vbrainAlignObjective === 'function') {
-            return this.vbrainAlignObjective(vid, obj, hx, hy) || obj;
+            obj = this.vbrainAlignObjective(vid, obj, hx, hy) || obj;
           }
         } catch (e) {}
+        // FRAGILEFLOOR: if alignment replaced the food errand, the
+        // thin-stores reason must not ride a different objective.
+        if (obj && obj.fragileFloor != null && obj.kind !== 'FORAGE' && obj.kind !== 'TRAPS') {
+          obj.fragileFloor = null;
+          if (obj.goalLine && /bins|Stores are thin|Thin stores|forage now/.test(obj.goalLine)) obj.goalLine = null;
+        }
         return obj;
       }.bind(this);
       var dist = 1;
