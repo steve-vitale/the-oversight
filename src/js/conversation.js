@@ -5248,14 +5248,77 @@
       } else if (c.spokenBeat?.tag !== 'invitation') {
         choices = (choices || []).filter(ch => !/^betrayal:(accept|decline)$/.test(ch.id));
       }
+      // TRADESTAGE (sim-tradestage-b 2026-12-12, OPT-IN TRADESTAGE=1;
+      // unset/=0/other = exact old staging, browser default OFF):
+      // tradeprice-b proved the price-aware picker in isolation but
+      // its initiation verbs never reached a picker-seen menu
+      // (0 offered / 4,828 turns): the mention seed sets
+      // traderMentioned, then beat/want/resume menu ownership strips
+      // or crowds the verb, and rank-3 paging hides it behind the
+      // page-1 shortcut. Under the gate, an OWED verb — trade only
+      // under the existing knowledge gate (knowledge trader with
+      // tradeable plants, discovered or mentioned; never shown to
+      // undiscovered/non-trader villagers), hawker only when trade
+      // spirit is already established without an RNG draw
+      // (entrepreneurial / merchant-family occupation / previously
+      // rolled) or the verb is already in the menu — is exempt from
+      // the resume strip below, guaranteed present on non-owned
+      // menus, and ranked page 1. Owned menus (question / price /
+      // ask / want stage / closing) are untouched: a live request
+      // still owns its decision menu. No dialogue text changes, no
+      // RNG draws, spent verbs never re-injected this sitting.
+      let tradestageOn = false;
+      try { tradestageOn = (typeof process !== 'undefined' && process.env && process.env.TRADESTAGE === '1'); } catch (e) {}
+      let owedTrade = false, owedHawker = false;
+      if (tradestageOn) {
+        try {
+          owedTrade = !!(this.isKnowledgeTrader && this.isKnowledgeTrader(vid) &&
+            this.traderKnowledge && (this.traderKnowledge(vid) || []).length &&
+            ((this.hasDiscovered && this.hasDiscovered('trade')) || c.traderMentioned));
+        } catch (e) {}
+        try {
+          const vp = ((this.data && this.data.villagers) || []).find(x => x && x.id === vid) || {};
+          const occ = String(vp.formerOccupation || '').toLowerCase();
+          owedHawker = !!(vp.entrepreneurial || vp._tradeSpiritRolled === 1 ||
+            ['merchant', 'shopkeep', 'sales', 'peddler', 'trader', 'hawker'].some(w => occ.includes(w)));
+        } catch (e) {}
+        // A verb the builder already gated into this menu is owed too
+        // (covers a bold-rolled hawker the deterministic check above
+        // deliberately does not roll for).
+        for (const ch of (choices || [])) {
+          if (ch && ch.id === 'trade') owedTrade = true;
+          if (ch && ch.id === 'hawker') owedHawker = true;
+        }
+      }
       // RESUME OWNERSHIP (dialog audit #7 2026-11-08): strip Teach / skill
       // lesson / agency pivots while an unfinished resume/debt/confide owns
       // the sitting. Belt-and-suspenders over suppressPivot — beat-matrix and
       // agency injectors can prepend after buildMenu. Subject-change /
-      // leave / on-thread engage stay.
+      // leave / on-thread engage stay. TRADESTAGE: an owed trade/hawker
+      // verb is the unfinished business itself, not a pivot away from
+      // it — it survives the strip; every other pivot still waits.
       if (!owns && typeof this.convoResumeOwnsSitting === 'function' && this.convoResumeOwnsSitting(vid)) {
         const resumePivot = /^(teach|theorize|trade|hawker|compare_maps|observe|offer_help|invite_party|skill_learn:|skill_teach:|agency:)/;
-        choices = (choices || []).filter(ch => ch && !resumePivot.test(ch.id));
+        choices = (choices || []).filter(ch => ch && (!resumePivot.test(ch.id) ||
+          (tradestageOn && ((ch.id === 'trade' && owedTrade) || (ch.id === 'hawker' && owedHawker)))));
+      }
+      // TRADESTAGE mention->verb guarantee: on a non-owned menu the
+      // owed verb joins if beat-menu early returns / suppressPivot
+      // crowded it out, so the sitting after a trader's pitch can
+      // actually lay out terms. Grief/cheer/nonverbal/unanswered-
+      // secret and promised-favor menus keep their own shape.
+      if (tradestageOn && !owns && (owedTrade || owedHawker) &&
+          !['nonverbal', 'grief', 'cheer'].includes(c.thread) &&
+          !(c.thread === 'secret' && !c.secretAnswered) &&
+          !(c.want && c.want.favor && (c.want.favor.state === 'promised' ||
+            (c.want.favor.forageRun && !c.want.favor.forageRun.returned) ||
+            (c.want.favor.waterRun && !c.want.favor.waterRun.returned)))) {
+        const spent = c.spent || {};
+        choices = (choices || []).slice();
+        if (owedTrade && !spent.trade && !choices.some(ch => ch && ch.id === 'trade'))
+          choices.push({ id: 'trade', label: '"You know things. I know things. Shall we trade?"' });
+        if (owedHawker && !spent.hawker && !choices.some(ch => ch && ch.id === 'hawker'))
+          choices.push({ id: 'hawker', label: '"Got anything to trade?"' });
       }
       const full=(choices || []).filter(ch=>ch && ch.id && ch.id!=='menu:more' && !seen.has(ch.id) && seen.add(ch.id));
       // R286 BEARER-END ANY-WANT (journey-establishment r286 2026-11-27):
@@ -5340,6 +5403,10 @@
         /^(betrayal:|confront:|agency:|nv:accept|nv:decline)/.test(ch.id)?0:
         /^(alive:|dlg:commit|dlg:cant|dlg:help|dlg:heed|dlg:stay)/.test(ch.id)?1:
         /^(ask:goal$|offer_help$)/.test(ch.id)?2:
+        // TRADESTAGE paging exemption: an owed earned verb pages on
+        // page 1 (rank 1, was 3) so a page-1 shortcut pick cannot
+        // skip past it unseen. Betrayal/agency rank 0 still leads.
+        (tradestageOn && ((ch.id==='trade'&&owedTrade)||(ch.id==='hawker'&&owedHawker)))?1:
         // R54 OTHERS RANK (journey-social r53 funnel fix): 'ask:others'
         // was rank 4 (default, sorts last), so a fresh 'others' in a long
         // menu paged to page 2+ almost always (~32% of r53 menu-problem
