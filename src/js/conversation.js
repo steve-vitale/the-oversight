@@ -1594,6 +1594,51 @@
       } catch (e) {}
     },
 
+    // TRADECOOL (sim-tradecool-b 2026-12-12, OPT-IN TRADECOOL=1;
+    // unset/=0/other = exact TRADESTAGE behavior, browser default
+    // OFF): decline/terms memory layered on TRADESTAGE staging.
+    // TRADESTAGE staged the pool (terms 127, accepted 23 pilot)
+    // but the guarantee had no memory — trade taken 54x with 47
+    // terms never answered, hawker declined 32x on the same ware
+    // — and filler breached its bar. Under the gate, terms laid
+    // out to a person (or an empty pitch: nothing-known /
+    // sold-out) stamp c.tradeCool[verb] = day+3 on that person's
+    // convo record (village state, survives save/load with it);
+    // a decline re-stamps from the decline day; a SUCCESSFUL
+    // deal clears it; a failed yes keeps it. While day < until,
+    // the verb is not owed (no injection / resume exemption /
+    // page-1 rank) and is stripped from non-owned menus even
+    // when the builder included it naturally — except a
+    // choosing-subject menu, where initiating trade is the
+    // player's deliberate move. Silent suppression: the decline
+    // was already voiced ("Another time, then"); not re-pitching
+    // is the continuity, no action is narrated falsely.
+    // Per-person+verb, written only from witnessed sittings with
+    // that person — no roster magic. Gate off: no writes, no
+    // reads, stale records ignored. No RNG draws.
+    tradeCoolOn() {
+      try { return (typeof process !== 'undefined' && process.env && process.env.TRADECOOL === '1'); } catch (e) { return false; }
+    },
+    tradeCoolStamp(c, verb) {
+      if (!c || !this.tradeCoolOn()) return;
+      try {
+        const day = (this.state.scholar || {}).day || 1;
+        if (!c.tradeCool) c.tradeCool = {};
+        c.tradeCool[verb] = day + 3;
+      } catch (e) {}
+    },
+    tradeCoolClear(c, verb) {
+      if (!c || !this.tradeCoolOn()) return;
+      try { if (c.tradeCool) delete c.tradeCool[verb]; } catch (e) {}
+    },
+    tradeCoolActive(c, verb) {
+      if (!c || !c.tradeCool || !this.tradeCoolOn()) return false;
+      try {
+        const day = (this.state.scholar || {}).day || 1;
+        return typeof c.tradeCool[verb] === 'number' && day < c.tradeCool[verb];
+      } catch (e) { return false; }
+    },
+
     // ============ CONVERSATION DEPTH (Steve 2026-10-07) ============
     // Dialogue coherence is the highest-leverage open problem. Four
     // deepening systems for the BASE conversation layer (this file only):
@@ -5290,6 +5335,26 @@
           if (ch && ch.id === 'hawker') owedHawker = true;
         }
       }
+      // TRADECOOL restraint (see tradeCoolOn): a verb cooling down
+      // for THIS person is not owed — no guarantee injection, no
+      // resume exemption, no page-1 rank — and is stripped from a
+      // non-owned menu even when the builder included it naturally
+      // (rank-3 alone does not stop re-staging: a picker pages to
+      // it the same sitting after declining). A choosing-subject
+      // menu keeps it: deliberate player initiation is not the
+      // pushed verb. Owned menus (live terms/question/ask) are
+      // untouched; yes/no answers are never stripped.
+      if (!owns && this.tradeCoolOn()) {
+        const cooledTrade = this.tradeCoolActive(c, 'trade');
+        const cooledHawker = this.tradeCoolActive(c, 'hawker');
+        if (cooledTrade) owedTrade = false;
+        if (cooledHawker) owedHawker = false;
+        if ((cooledTrade || cooledHawker) && !c.choosingSubject) {
+          choices = (choices || []).filter(ch => ch &&
+            !(cooledTrade && ch.id === 'trade') &&
+            !(cooledHawker && ch.id === 'hawker'));
+        }
+      }
       // RESUME OWNERSHIP (dialog audit #7 2026-11-08): strip Teach / skill
       // lesson / agency pivots while an unfinished resume/debt/confide owns
       // the sitting. Belt-and-suspenders over suppressPivot — beat-matrix and
@@ -8161,6 +8226,7 @@
         // what they know and the price; you decide. No button was ever here.
         const tradeable = (this.traderKnowledge && this.traderKnowledge(vid)) || [];
         if (!tradeable.length) {
+          this.tradeCoolStamp(c, 'trade'); // TRADECOOL: empty pitch cools down
           done('"Nothing I know that you don\'t — right now. The green world keeps its secrets."', '"You know things. I know things. Shall we trade?"');
         } else {
           const pid = tradeable[0];
@@ -8175,6 +8241,7 @@
               : `"${pname}. Deep knowledge. ...What do YOU know that's worth it?"`;
           c.thread = 'trade'; c.depth = 1;
           c.pendingTrade = { pid, price };
+          this.tradeCoolStamp(c, 'trade'); // TRADECOOL: terms laid out; decline/abandon cools down, success clears
           done(`"Ah. A fellow collector." ${priceLine}`, '"You know things. I know things. Shall we trade?"');
         }
       } else if (choiceId === 'trade_yes') {
@@ -8189,6 +8256,10 @@
           // I don't know". Each refusal names its real reason.
           const res = this.tradeKnowledge(vid, pt.pid);
           const after = ((this.state.codex.plants || {})[pt.pid] || {}).level || 0;
+          // TRADECOOL: done deal clears the cooldown; a failed yes
+          // (known/nothing/contested/can't pay) is a decline in effect.
+          if (res === 'ok' || res === 'taught-wrong' || after > before) this.tradeCoolClear(c, 'trade');
+          else this.tradeCoolStamp(c, 'trade');
           if (res === 'ok' || res === 'taught-wrong' || after > before) {
             done('"Pleasure doing business."', '"Deal."');
           } else if (res === 'known') {
@@ -8204,7 +8275,9 @@
           done('"..."', '"Deal."');
         }
       } else if (choiceId === 'trade_no') {
-        c.pendingTrade = null; c.thread = null;        done('"Another time, then. Knowledge keeps."', '"Another time, maybe."');
+        c.pendingTrade = null; c.thread = null;
+        this.tradeCoolStamp(c, 'trade'); // TRADECOOL: window runs from the decline
+        done('"Another time, then. Knowledge keeps."', '"Another time, maybe."');
       } else if (choiceId === 'callout_quiet' || choiceId === 'callout_public') {
         // CALLOUT (Steve 2026-10-06): you know better — say so. Quiet or
         // public, the social consequences are real either way.
@@ -8222,9 +8295,11 @@
         // HAWKER (Steve 2026-10-06): villagers with the spirit sell goods.
         const ware = this.hawkerOffer(vid);
         if (!ware || ware.sold) {
+          this.tradeCoolStamp(c, 'hawker'); // TRADECOOL: empty stall cools down
           done('"Sold out, friend. The road provides — sometimes."', '"Got anything to trade?"');
         } else {
           c.pendingHawk = true;
+          this.tradeCoolStamp(c, 'hawker'); // TRADECOOL: terms laid out; decline/abandon cools down, success clears
           const scamHint = ware.scam && this.tradeSavvy() >= 4
             ? (ware.scam.kind === 'overprice' ? ' (steep, for what it is)' : ' (something about this feels off)')
             : '';
@@ -8234,9 +8309,12 @@
       } else if (choiceId === 'hawker_yes') {
         c.pendingHawk = null;
         const ok = this.hawkerBuy(vid);
+        // TRADECOOL: bought ware clears; couldn't-pay is a decline in effect.
+        if (ok) this.tradeCoolClear(c, 'hawker'); else this.tradeCoolStamp(c, 'hawker');
         done(ok ? '"Pleasure." (the deal is done)' : '"Another time." (you couldn\'t pay)', '"Deal."');
       } else if (choiceId === 'hawker_no') {
         c.pendingHawk = null;
+        this.tradeCoolStamp(c, 'hawker'); // TRADECOOL: window runs from the decline
         done('"No hurry. It\'ll keep."', '"Not today."');
       } else if (choiceId.indexOf('skill_learn:') === 0 || choiceId.indexOf('skill_teach:') === 0) {
         // SKILL LESSON (skill-teaching.js): one mechanic, either direction.
