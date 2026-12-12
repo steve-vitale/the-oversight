@@ -1,0 +1,500 @@
+{
+  "pooled": false,
+  "seeds": [
+    241101,
+    241102,
+    241103,
+    241104,
+    241105,
+    241106,
+    241107,
+    241108
+  ],
+  "verdict": "NO-GO",
+  "class": "NO-GO SUBSTRATE-INSUFFICIENT",
+  "bars": {
+    "substrate": false,
+    "primary": false,
+    "mechanism": false,
+    "guardrails": false,
+    "validity": true
+  },
+  "fragileSeeds": [],
+  "floorPicks": 132,
+  "fragile": {
+    "control": {
+      "lost": 0,
+      "people": 0,
+      "subsistence": 0,
+      "traj20_80": null
+    },
+    "treatment": {
+      "lost": 0,
+      "people": 0,
+      "subsistence": 0,
+      "traj20_80": null
+    }
+  },
+  "forageTrapDays": {
+    "control": 511,
+    "treatment": 457
+  },
+  "wall": {
+    "control": {
+      "seeds": 8,
+      "national": 8,
+      "tableOffered": 8,
+      "tableSat": 8,
+      "tableFull": 1,
+      "tableLesser": 7,
+      "wins": 8,
+      "wave4Unlock": 8,
+      "wave5Unlock": 4,
+      "wave5Faced": 3,
+      "medianSurvival": 90,
+      "lost": 0,
+      "maxStanding": 586,
+      "deaths": 704,
+      "playerDeaths": 17,
+      "peopleDeaths": 31,
+      "monsterDeaths": 673,
+      "composite": 20
+    },
+    "treatment": {
+      "seeds": 8,
+      "national": 6,
+      "tableOffered": 8,
+      "tableSat": 8,
+      "tableFull": 2,
+      "tableLesser": 6,
+      "wins": 8,
+      "wave4Unlock": 8,
+      "wave5Unlock": 5,
+      "wave5Faced": 4,
+      "medianSurvival": 92,
+      "lost": 0,
+      "maxStanding": 672,
+      "deaths": 697,
+      "playerDeaths": 17,
+      "peopleDeaths": 38,
+      "monsterDeaths": 659,
+      "composite": 20
+    }
+  },
+  "filler": {
+    "control": {
+      "total": 5092,
+      "filler": 649,
+      "share": 0.1274548311076198
+    },
+    "treatment": {
+      "total": 5055,
+      "filler": 645,
+      "share": 0.12759643916913946
+    }
+  },
+  "validityBad": [],
+  "perSeed": [
+    {
+      "seed": 241101,
+      "control": {
+        "seed": 241101,
+        "won": true,
+        "lost": false,
+        "days": 90,
+        "endReason": "over-other",
+        "scaleRank": "national",
+        "table": "sat-full",
+        "pantryCap20_50": 4884,
+        "pantryCap20_80": 3198,
+        "peopleDeaths": 12,
+        "subsistenceDeaths": 2,
+        "causes": {
+          "monster": 4,
+          "a stranger": 1,
+          "the wild": 4,
+          "the arena": 1,
+          "thirst": 1,
+          "starvation": 1
+        },
+        "forageTrapDays": 57,
+        "floorPicks": 0,
+        "floorForage": 0,
+        "floorTraps": 0,
+        "floorDesperate": 0,
+        "endPantryKcal": 512
+      },
+      "treatment": {
+        "seed": 241101,
+        "won": true,
+        "lost": false,
+        "days": 90,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "table": "sat-lesser",
+        "pantryCap20_50": 4884,
+        "pantryCap20_80": 2950,
+        "peopleDeaths": 11,
+        "subsistenceDeaths": 0,
+        "causes": {
+          "monster": 4,
+          "a stranger": 1,
+          "the wild": 5,
+          "contest": 1
+        },
+        "forageTrapDays": 92,
+        "floorPicks": 28,
+        "floorForage": 28,
+        "floorTraps": 0,
+        "floorDesperate": 16,
+        "endPantryKcal": 2712
+      }
+    },
+    {
+      "seed": 241102,
+      "control": {
+        "seed": 241102,
+        "won": true,
+        "lost": false,
+        "days": 89,
+        "endReason": "over-other",
+        "scaleRank": "national",
+        "table": "sat-lesser",
+        "pantryCap20_50": 5115,
+        "pantryCap20_80": 5942,
+        "peopleDeaths": 4,
+        "subsistenceDeaths": 0,
+        "causes": {
+          "monster": 1,
+          "the wild": 3
+        },
+        "forageTrapDays": 50,
+        "floorPicks": 0,
+        "floorForage": 0,
+        "floorTraps": 0,
+        "floorDesperate": 0,
+        "endPantryKcal": 16420
+      },
+      "treatment": {
+        "seed": 241102,
+        "won": true,
+        "lost": false,
+        "days": 89,
+        "endReason": "over-other",
+        "scaleRank": "national",
+        "table": "sat-lesser",
+        "pantryCap20_50": 2983,
+        "pantryCap20_80": 5094,
+        "peopleDeaths": 3,
+        "subsistenceDeaths": 0,
+        "causes": {
+          "monster": 2,
+          "contest": 1
+        },
+        "forageTrapDays": 47,
+        "floorPicks": 22,
+        "floorForage": 21,
+        "floorTraps": 1,
+        "floorDesperate": 3,
+        "endPantryKcal": 77126
+      }
+    },
+    {
+      "seed": 241103,
+      "control": {
+        "seed": 241103,
+        "won": true,
+        "lost": false,
+        "days": 90,
+        "endReason": "over-other",
+        "scaleRank": "national",
+        "table": "sat-lesser",
+        "pantryCap20_50": 10830,
+        "pantryCap20_80": 10841,
+        "peopleDeaths": 2,
+        "subsistenceDeaths": 0,
+        "causes": {
+          "contest": 1,
+          "The Focus Group": 1
+        },
+        "forageTrapDays": 62,
+        "floorPicks": 0,
+        "floorForage": 0,
+        "floorTraps": 0,
+        "floorDesperate": 0,
+        "endPantryKcal": 32549
+      },
+      "treatment": {
+        "seed": 241103,
+        "won": true,
+        "lost": false,
+        "days": 97,
+        "endReason": "over-other",
+        "scaleRank": "national",
+        "table": "sat-full",
+        "pantryCap20_50": 12156,
+        "pantryCap20_80": 10351,
+        "peopleDeaths": 14,
+        "subsistenceDeaths": 0,
+        "causes": {
+          "The Focus Group": 1,
+          "the wild": 2,
+          "combat": 1,
+          "a wound that wouldn't close": 1,
+          "monster": 9
+        },
+        "forageTrapDays": 13,
+        "floorPicks": 13,
+        "floorForage": 13,
+        "floorTraps": 0,
+        "floorDesperate": 1,
+        "endPantryKcal": 9780
+      }
+    },
+    {
+      "seed": 241104,
+      "control": {
+        "seed": 241104,
+        "won": true,
+        "lost": false,
+        "days": 98,
+        "endReason": "over-other",
+        "scaleRank": "national",
+        "table": "sat-lesser",
+        "pantryCap20_50": 6692,
+        "pantryCap20_80": 5118,
+        "peopleDeaths": 3,
+        "subsistenceDeaths": 0,
+        "causes": {
+          "monster": 1,
+          "sickness": 1,
+          "the wild": 1
+        },
+        "forageTrapDays": 138,
+        "floorPicks": 0,
+        "floorForage": 0,
+        "floorTraps": 0,
+        "floorDesperate": 0,
+        "endPantryKcal": 10995
+      },
+      "treatment": {
+        "seed": 241104,
+        "won": true,
+        "lost": false,
+        "days": 93,
+        "endReason": "over-other",
+        "scaleRank": "national",
+        "table": "sat-full",
+        "pantryCap20_50": 7033,
+        "pantryCap20_80": 6096,
+        "peopleDeaths": 4,
+        "subsistenceDeaths": 0,
+        "causes": {
+          "monster": 1,
+          "ambush": 1,
+          "a stranger": 2
+        },
+        "forageTrapDays": 95,
+        "floorPicks": 5,
+        "floorForage": 5,
+        "floorTraps": 0,
+        "floorDesperate": 0,
+        "endPantryKcal": 11930
+      }
+    },
+    {
+      "seed": 241105,
+      "control": {
+        "seed": 241105,
+        "won": true,
+        "lost": false,
+        "days": 89,
+        "endReason": "over-other",
+        "scaleRank": "national",
+        "table": "sat-lesser",
+        "pantryCap20_50": 2989,
+        "pantryCap20_80": 4299,
+        "peopleDeaths": 3,
+        "subsistenceDeaths": 0,
+        "causes": {
+          "contest": 1,
+          "monster": 1,
+          "the wild": 1
+        },
+        "forageTrapDays": 35,
+        "floorPicks": 0,
+        "floorForage": 0,
+        "floorTraps": 0,
+        "floorDesperate": 0,
+        "endPantryKcal": 29368
+      },
+      "treatment": {
+        "seed": 241105,
+        "won": true,
+        "lost": false,
+        "days": 89,
+        "endReason": "over-other",
+        "scaleRank": "national",
+        "table": "sat-lesser",
+        "pantryCap20_50": 3855,
+        "pantryCap20_80": 4506,
+        "peopleDeaths": 2,
+        "subsistenceDeaths": 0,
+        "causes": {
+          "lockjaw": 1,
+          "a stranger": 1
+        },
+        "forageTrapDays": 34,
+        "floorPicks": 12,
+        "floorForage": 12,
+        "floorTraps": 0,
+        "floorDesperate": 0,
+        "endPantryKcal": 66584
+      }
+    },
+    {
+      "seed": 241106,
+      "control": {
+        "seed": 241106,
+        "won": true,
+        "lost": false,
+        "days": 90,
+        "endReason": "over-other",
+        "scaleRank": "national",
+        "table": "sat-lesser",
+        "pantryCap20_50": 7251,
+        "pantryCap20_80": 5108,
+        "peopleDeaths": 3,
+        "subsistenceDeaths": 0,
+        "causes": {
+          "the wild": 2,
+          "The Spoiler": 1
+        },
+        "forageTrapDays": 106,
+        "floorPicks": 0,
+        "floorForage": 0,
+        "floorTraps": 0,
+        "floorDesperate": 0,
+        "endPantryKcal": 29817
+      },
+      "treatment": {
+        "seed": 241106,
+        "won": true,
+        "lost": false,
+        "days": 95,
+        "endReason": "over-other",
+        "scaleRank": "national",
+        "table": "sat-lesser",
+        "pantryCap20_50": 7251,
+        "pantryCap20_80": 5108,
+        "peopleDeaths": 2,
+        "subsistenceDeaths": 0,
+        "causes": {
+          "the wild": 2
+        },
+        "forageTrapDays": 109,
+        "floorPicks": 7,
+        "floorForage": 7,
+        "floorTraps": 0,
+        "floorDesperate": 0,
+        "endPantryKcal": 41870
+      }
+    },
+    {
+      "seed": 241107,
+      "control": {
+        "seed": 241107,
+        "won": true,
+        "lost": false,
+        "days": 95,
+        "endReason": "over-other",
+        "scaleRank": "national",
+        "table": "sat-lesser",
+        "pantryCap20_50": 7013,
+        "pantryCap20_80": 7583,
+        "peopleDeaths": 2,
+        "subsistenceDeaths": 0,
+        "causes": {
+          "monster": 1,
+          "the wild": 1
+        },
+        "forageTrapDays": 7,
+        "floorPicks": 0,
+        "floorForage": 0,
+        "floorTraps": 0,
+        "floorDesperate": 0,
+        "endPantryKcal": 27992
+      },
+      "treatment": {
+        "seed": 241107,
+        "won": true,
+        "lost": false,
+        "days": 91,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "table": "sat-lesser",
+        "pantryCap20_50": 5983,
+        "pantryCap20_80": 5291,
+        "peopleDeaths": 1,
+        "subsistenceDeaths": 0,
+        "causes": {
+          "contest": 1
+        },
+        "forageTrapDays": 12,
+        "floorPicks": 12,
+        "floorForage": 12,
+        "floorTraps": 0,
+        "floorDesperate": 0,
+        "endPantryKcal": 13131
+      }
+    },
+    {
+      "seed": 241108,
+      "control": {
+        "seed": 241108,
+        "won": true,
+        "lost": false,
+        "days": 90,
+        "endReason": "over-other",
+        "scaleRank": "national",
+        "table": "sat-lesser",
+        "pantryCap20_50": 7403,
+        "pantryCap20_80": 6560,
+        "peopleDeaths": 2,
+        "subsistenceDeaths": 0,
+        "causes": {
+          "Gavel": 1,
+          "a stranger": 1
+        },
+        "forageTrapDays": 56,
+        "floorPicks": 0,
+        "floorForage": 0,
+        "floorTraps": 0,
+        "floorDesperate": 0,
+        "endPantryKcal": 24264
+      },
+      "treatment": {
+        "seed": 241108,
+        "won": true,
+        "lost": false,
+        "days": 94,
+        "endReason": "over-other",
+        "scaleRank": "national",
+        "table": "sat-lesser",
+        "pantryCap20_50": 7403,
+        "pantryCap20_80": 6560,
+        "peopleDeaths": 1,
+        "subsistenceDeaths": 0,
+        "causes": {
+          "Gavel": 1
+        },
+        "forageTrapDays": 55,
+        "floorPicks": 33,
+        "floorForage": 32,
+        "floorTraps": 1,
+        "floorDesperate": 32,
+        "endPantryKcal": 5975
+      }
+    }
+  ]
+}
