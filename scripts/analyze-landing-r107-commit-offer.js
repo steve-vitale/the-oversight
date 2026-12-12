@@ -23,6 +23,18 @@ if (!dir) { console.error('usage: node analyze-landing-r107-commit-offer.js <pan
 const files = fs.readdirSync(dir)
   .filter(f => /^journey-landing-r62-transcript-\d+-day\d+\.txt$/.test(f)).sort();
 let sittings = 0, offered = 0, picked = 0, promised = 0, statedAfterPick = 0, neverOffered = 0, settled = 0;
+// R348 REVISED DENOMINATOR (journey-landing r348 prereg, adopting r344's
+// metric-review proposal): denominator = ask_favor sittings EXCLUDING
+// R53/R55 probe sittings (driver deliberately pages topics, never engages
+// the want) and settled-favor sittings read from favor STATE at sitting
+// start (r348 driver 'r348 favor-state:' line; settled states per
+// convo-dialogue.js dlg:help branch), falling back to the spoken settled
+// line when no state line exists (pre-r348 corpora). Old-denominator
+// headline above is unchanged for comparability. Established split:
+// resolution promised/stated = established (r344 definition).
+const SETTLED_STATES = ['moot', 'fulfilled', 'thanked', 'broken', 'acknowledged', 'declined'];
+let revDenom = 0, revNever = 0, probeExcluded = 0, settledStateExcluded = 0;
+let estDenom = 0, estNever = 0, unestDenom = 0, unestNever = 0;
 const rows = [];
 for (const f of files) {
   const lines = fs.readFileSync(path.join(dir, f), 'utf8').split('\n');
@@ -58,6 +70,19 @@ for (const f of files) {
       if (lines[i].startsWith('menu (')) break;
     }
   }
+  const probeSit = lines.some(l => l.startsWith('R53 TOPIC PROBE sitting') || l.startsWith('R55 WIND-DOWN PROBE sitting'));
+  const fsLine = lines.find(l => l.startsWith('r348 favor-state:'));
+  const fsM = fsLine && fsLine.match(/start=(\S+) end=(\S+) probe=(\S+)/);
+  const settledByState = fsM ? SETTLED_STATES.includes(fsM[1]) : settledFavor;
+  const established = (res === 'promised' || res === 'stated');
+  if (probeSit) probeExcluded++;
+  else if (settledByState) settledStateExcluded++;
+  else {
+    revDenom++;
+    if (!menuOffered) revNever++;
+    if (established) { estDenom++; if (!menuOffered) estNever++; }
+    else { unestDenom++; if (!menuOffered) unestNever++; }
+  }
   if (menuOffered) offered++;
   if (pickedCommit) picked++;
   if (res === 'promised') promised++;
@@ -65,11 +90,17 @@ for (const f of files) {
   if (settledFavor) settled++;
   if (!menuOffered && !settledFavor) neverOffered++;
   rows.push({ seed: seed[1], day: seed[2], offered: menuOffered, picked: pickedCommit,
-    resolution: res, refusal, settled: settledFavor });
+    resolution: res, refusal, settled: settledFavor, probe: probeSit,
+    favorStart: fsM ? fsM[1] : null, settledByState });
 }
 console.log(`R107 COMMIT-OFFER: sittings=${sittings} offered=${offered} picked=${picked} promised=${promised} statedAfterPick=${statedAfterPick} neverOffered=${neverOffered} settled=${settled}`);
+const pct = (a, b) => b ? (100 * a / b).toFixed(1) + '%' : 'n/a';
+console.log(`R348 REVISED COMMIT-OFFER: denom=${revDenom} neverOffered=${revNever} residual=${pct(revNever, revDenom)} probeExcluded=${probeExcluded} settledStateExcluded=${settledStateExcluded} established=${estNever}/${estDenom} (${pct(estNever, estDenom)}) unestablished=${unestNever}/${unestDenom} (${pct(unestNever, unestDenom)}) oldResidual=${pct(neverOffered, sittings)}`);
 for (const r of rows) {
   console.log(`  ${r.seed} d${r.day} offered=${r.offered} picked=${r.picked} resolution=${r.resolution}` +
     (r.settled ? ' settled=true' : '') +
+    (r.probe ? ' probe=true' : '') +
+    (r.favorStart ? ` favorStart=${r.favorStart}` : '') +
+    (r.settledByState ? ' settledByState=true' : '') +
     (r.refusal ? ` refusal="${r.refusal}"` : ''));
 }
