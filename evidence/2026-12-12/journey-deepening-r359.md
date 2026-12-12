@@ -105,7 +105,7 @@ day 90–97, pops 5–10, 61 people alive at horizon). Player deaths
   Specimens below.
 
 ## Fix landed
-`a527e22ff` [needs-eyes] — src/js/favor-water.js: bearer-end
+`17015ae6b (pre-rebase a527e22ff)` [needs-eyes] — src/js/favor-water.js: bearer-end
 branch moved before the partner check, mirroring favor-forage.js
 exactly, with the r359 order comment. Proof
 `scripts/test-journey-deepening-r359-holder-scholar-water-end.js`
