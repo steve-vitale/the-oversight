@@ -1,7 +1,8 @@
 // test-roletrim-b.js — proof for sim-roletrim-b
 // (prereg evidence/2026-12-12/sim-roletrim-b-prereg.md S2/S6).
-// Gate semantics (ROLETRIM opt-in in party-formal.js; unset/=0
-// exact old splice+trim incl. long-menu healer-eaten case),
+// Gate semantics (ROLETRIM default-ON after pooled GO in
+// party-formal.js; =0 exact old splice+trim incl. long-menu
+// healer-eaten case, unset = on),
 // gate-on five role picks survive as a block in PARTY_ROLES
 // order displacing only allowlisted small talk, consequential
 // choices (ans:*/teach/link:*/invite_party/leave/ask:others/
@@ -73,12 +74,14 @@ const LONG = ['goon', 'recap', 'dlg:subject', 'ask:goal', 'leave'];
     return choices;
   };
 
-  // ---- exact old at unset/=0/other: healer+point eaten ----
-  const oldExpected = idsOf(run(null, LONG));
+  // ---- exact old at =0; default ON at unset (pooled GO flip) ----
+  const oldExpected = idsOf(run('0', LONG));
   console.log('old long menu: ' + oldExpected);
-  for (const gate of [null, '0', 'yes']) {
-    eq(idsOf(run(gate, LONG)), oldExpected, 'gate ' + gate + ': exact old menu byte-for-byte');
-  }
+  eq(idsOf(run('0', LONG)), oldExpected, 'gate 0: exact old menu byte-for-byte');
+  eq(idsOf(run(null, LONG)), idsOf(run('1', LONG)),
+    'gate unset: default ON (pooled GO enablement flip)');
+  eq(idsOf(run('yes', LONG)), idsOf(run('1', LONG)),
+    'gate yes: on (only =0 opts out)');
   ok(!oldExpected.includes('party_rolepick:healer'),
     'old trim eats healer in long menu (predecessor mechanism reproduced)');
   ok(!oldExpected.includes('party_rolepick:point'),

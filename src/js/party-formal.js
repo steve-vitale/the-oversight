@@ -736,14 +736,18 @@
         } else {
           items = [{ id: 'party_role', label: '"Let\'s talk roles."' }];
         }
-        // ROLETRIM (sim-roletrim-b 2026-12-12): protect the five
+        // ROLETRIM (sim-roletrim-b 2026-12-12, pooled GO band
+        // 209101-209116: healer offered 544/544 menus vs 98/611
+        // control, healer share 14.2% vs 3.4%, guardrails hold):
+        // protect the five
         // role sub-menu picks from MAXC trim. The old loop splices
         // each pick at index 1 in point/healer/carrier/talker/scout
         // order, so surviving order is scout/talker/carrier/healer/
         // point and trim-from-the-end eats healer+point first in
         // long menus (rolevacancy diagnostic: healer offered 3/40
-        // rolepick menus, 0/27 medical-person menus). Gate opt-in
-        // (ROLETRIM=1; unset/=0 exact old path below). Gate on +
+        // rolepick menus, 0/27 medical-person menus). Default ON
+        // after pooled GO (ROLETRIM=0 exact old path below;
+        // browser unset = on). Gate on +
         // role sub-menu: insert the five as a block at index 1 in
         // PARTY_ROLES order, then trim displacing ONLY allowlisted
         // recoverable small talk — ans:*/teach/link:*/leave/
@@ -753,7 +757,7 @@
         // kept rather than eating a protected choice (ask-others
         // precedent). Other items (name/opener) keep the old path.
         const roletrimOn = (() => {
-          try { return typeof process !== 'undefined' && process.env && process.env.ROLETRIM === '1'; }
+          try { return typeof process !== 'undefined' && process.env && process.env.ROLETRIM !== '0'; }
           catch (e) { return false; }
         })();
         const isRolePickMenu = items.length === 5 &&
