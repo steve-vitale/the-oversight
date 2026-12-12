@@ -462,6 +462,27 @@
       try { return !(typeof process !== 'undefined' && process.env && process.env.CAPVOICE === '0'); }
       catch (e) { return true; }
     },
+    // _capVoiceTruthOn: CAPVOICETRUTH opt-in (sim-capvoice-a
+    // 2026-12-12 truth audit). Default OFF = exact shipped
+    // line + stamp key; =1 appends the other-full-seat-gate
+    // blocker clause and keys the stamp on the blocker set.
+    _capVoiceTruthOn() {
+      try { return typeof process !== 'undefined' && process.env && process.env.CAPVOICETRUTH === '1'; }
+      catch (e) { return false; }
+    },
+    // _capVoiceBlockers: full-seat gates still closed OTHER
+    // than the capstone itself, from fullSeatShortfall's own
+    // missing list (single source of truth, voicing only).
+    // null = unreadable (caller stays silent on blockers
+    // rather than guessing); [] = capstone is the last gate.
+    _capVoiceBlockers() {
+      try {
+        if (typeof this.fullSeatShortfall !== 'function') return null;
+        const fs = this.fullSeatShortfall();
+        if (!fs || !Array.isArray(fs.missing)) return null;
+        return fs.missing.filter(m => !/no capstone deed delivered/.test(String(m)));
+      } catch (e) { return null; }
+    },
     // _capVoiceState: the capstone deed as it stands, read-only.
     // Deliverable = a road ladderCapstoneReady calls ready AND
     // payable (tribute payable>=2; charter/feast ready is
@@ -548,8 +569,13 @@
         if (!pg || pg.tableDone) return null;
         const st = this._capVoiceState();
         if (!st) return null;
+        const truthOn = this._capVoiceTruthOn();
+        const blockers = truthOn ? this._capVoiceBlockers() : null;
+        const stampKey = truthOn
+          ? st.key + '|blk:' + (blockers ? blockers.join(';') : 'unreadable')
+          : st.key;
         const stamp = (pg.capVoiceStamp && typeof pg.capVoiceStamp === 'object') ? pg.capVoiceStamp : null;
-        if (stamp && stamp.key === st.key) return null;
+        if (stamp && stamp.key === stampKey) return null;
         if (stamp && (stamp.count | 0) >= 3) return null;
         const away = ((this.state && this.state.village) || {}).away || {};
         const pool = (this.data.villagers || []).filter(v =>
@@ -590,8 +616,19 @@
           ];
           body = FRAMES[hash(String(speaker.id) + '|' + st.key + '|' + day) % FRAMES.length];
         }
+        if (truthOn && blockers) {
+          if (blockers.length) {
+            body += st.kind === 'deliverable'
+              ? ` But delivering it would not by itself open the full seat — the ledger still wants: ${blockers.join('; ')}.`
+              : ` And even with the pair standing, the full seat would still want: ${blockers.join('; ')}.`;
+          } else {
+            body += st.kind === 'deliverable'
+              ? ' And that delivery is the last gate the ledger names.'
+              : ' Close that gap and no other gate the ledger names stands in the way.';
+          }
+        }
         const line = `◈ THE CAPSTONE DEED — ${speaker.name || 'someone'}: "${body}"`;
-        pg.capVoiceStamp = { key: st.key, count: ((stamp && stamp.count) | 0) + 1, day };
+        pg.capVoiceStamp = { key: stampKey, count: ((stamp && stamp.count) | 0) + 1, day };
         this.say(line);
         try { this.save(); } catch (e) {}
         return line;
