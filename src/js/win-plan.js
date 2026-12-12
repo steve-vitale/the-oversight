@@ -84,6 +84,14 @@
 //     true names/counts, trio launch + seek via the vetseek
 //     machinery. Env-gated VETPAIR (see vetpairOn).
 //     (sim-vetpair-a)
+//   - winplan_vetask: dawn-ask pair launch, vetpair's
+//     successor (code: winPlanHavenTick) — while veterans
+//     bind, a Haven-sensed candidate+partner pair (the
+//     living veteran when one exists; either may initiate
+//     the ask) is voiced once per pair and LAUNCHED as a
+//     trio from the Haven tick itself, or stands down
+//     voiced if the window closes unlaunched. Env-gated
+//     VETASK (see vetaskOn). (sim-dawnask-a)
 //   - winplan_deedparty: a w5seek holder who is armed may ask ANY
 //     Haven-sensed villager to walk (code: winPlanDepart) — profile
 //     gate waived, trust floor 10, up to 3 ranked candidates tried
@@ -912,6 +920,260 @@
       }
       bump(self, 'vetpairPlans');
       vetpairVoice(self, v, vid, pid, vets);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // VETASK (sim-dawnask-a): dawn-ask pair launch, vetpair's
+  // successor. Vetpair NO-GO killed-at-pilot: plans stamped
+  // only in zero-veteran windows, the one-veteran seed never
+  // stamped (candidate-holder + sensed-veteran co-presence
+  // under trust>=15 + ranger partner bars is rare), the
+  // stamp never caused a departure (brain owns dawn), and
+  // the voice repeated weekly (flip-flop re-keyed it). Here
+  // the ask itself launches the named pair as a trio from
+  // the Haven tick (deedparty/signlaunch seat), either
+  // member may initiate, the partner pool is the widened
+  // Haven-sensed deedparty pool (trust>=10, profile waived),
+  // voice is once per PAIR, and a window that closes
+  // unlaunched stands down voiced. Opt-in VETASK=1;
+  // =0/unset exact old. Browser-safe typeof guard.
+  function vetaskOn() {
+    try { return typeof process !== 'undefined' && process.env && process.env.VETASK === '1'; } catch (e) { return false; }
+  }
+  var VETASK_COOLDOWN_DAYS = 7;
+  function vetaskPairKey(a, b) {
+    return [String(a), String(b)].sort().join('|');
+  }
+  // Ask voice: once per unordered pair EVER (pair-keyed map
+  // on the village), naming candidate + partner + true
+  // count. Flip-flop (partner asks candidate next week)
+  // hits the same key and stays silent.
+  function vetaskVoice(self, v, cand, part, vets) {
+    try {
+      var seen = v.vetaskVoicePairs || {};
+      var key = vetaskPairKey(cand, part);
+      if (seen[key]) return false;
+      seen[key] = true; v.vetaskVoicePairs = seen;
+      if (typeof self.say !== 'function') return false;
+      var cn = beatName(self, cand), pn = beatName(self, part);
+      var h = 0, ks = key + ':' + vets;
+      for (var i = 0; i < ks.length; i++) h = ((h * 31) + ks.charCodeAt(i)) >>> 0;
+      var lines = vets === 1 ? [
+        cn + ' asks ' + pn + ' straight out at Haven: "You\'re the only one of us blooded on the fourth draft, and the fifth wants two alive at once. Walk with me — I\'m the second, or I don\'t come home trying." ' + pn + ' picks up their weapon. "Then we walk. Three strong."',
+        '"Here\'s the ask," ' + cn + ' says to ' + pn + '. "You have the fourth-draft kill; I don\'t. We hunt together, geared, three strong, until I do. One blooded fighter holds the fifth draft shut." ' + pn + ' nods. "Together, then."',
+      ] : [
+        cn + ' asks ' + pn + ' straight out at Haven: "Nobody living has blooded a fourth-draft beast, and the fifth wants two. Start it with me — geared, three strong, after a fourth-draft beast. Somebody has to be first." ' + pn + ' picks up their weapon. "Then we walk."',
+        '"We have the standing and none of the blood," ' + cn + ' says to ' + pn + '. "You\'re with me. We hunt in three until one of us comes home with a fourth-draft kill — then we do it again for the second." ' + pn + ' nods. "Together, then."',
+      ];
+      self.say(lines[h % lines.length]);
+      bump(self, 'vetaskVoices');
+      return true;
+    } catch (e) { return false; }
+  }
+  // Standdown voice: the window closed unlaunched. Speaker
+  // is the living candidate, else the living partner; both
+  // dead is counted silent by the caller.
+  function vetaskStanddownVoice(self, cand, part, reason) {
+    try {
+      var speaker = alive(self, cand) ? cand : (alive(self, part) ? part : null);
+      if (!speaker || typeof self.say !== 'function') return false;
+      var cn = beatName(self, cand), pn = beatName(self, part);
+      var sn = beatName(self, speaker);
+      var why = reason === 'blooded'
+        ? 'the second kill is banked — the fifth draft has its two'
+        : reason === 'dead'
+          ? 'one of us isn\'t coming back to walk it'
+          : 'the fifth draft no longer waits on our blood';
+      self.say(sn + ': "' + cn + ' and ' + pn + ' were going to hunt the fourth draft together. That ask stands down — ' + why + '."');
+      return true;
+    } catch (e) { return false; }
+  }
+  // Close the active pair if its window ended unlaunched:
+  // binding gone, candidate blooded by other means, or a
+  // member dead. Voiced once, then cleared so a new pair
+  // may form under a later window.
+  function vetaskCloseWindow(self, v, vets) {
+    try {
+      var pair = v.vetaskPair;
+      if (!pair || pair.launched) return false;
+      var reason = null;
+      if (vets == null || vets > 1) reason = 'window';
+      else if (hasKillWaveAtLeast(self, pair.cand, 4)) reason = 'blooded';
+      else if (!alive(self, pair.cand) || !alive(self, pair.part)) reason = 'dead';
+      if (!reason) return false;
+      vetaskStanddownVoice(self, pair.cand, pair.part, reason);
+      bump(self, 'vetaskStanddowns');
+      v.vetaskPair = null;
+      return true;
+    } catch (e) { return false; }
+  }
+  // Dawn ask + launch. Initiator vid is at Haven on the
+  // agency tick (upstream ranger/commit/Haven/night/danger
+  // gates reused, not bypassed). Candidate-initiated
+  // (stage gear/party, non-killer) or veteran-initiated
+  // (vets==1, the living veteran asks a sensed candidate).
+  // Partner/candidate from the widened Haven-sensed pool;
+  // an unsensed veteran is never named. Launch is a trio
+  // or nothing today (fight-gate SEEK needs three).
+  function vetaskDawnAsk(self, v, vid, hx, hy, plan) {
+    try {
+      if (!vetaskOn() || !plan || vid === self.villagerId) return false;
+      if (!alive(self, vid)) return false;
+      var vets = vetseekBinding(self);
+      vetaskCloseWindow(self, v, vets);
+      if (vets == null || vets > 1) return false;
+      if (plan.w5seek) return false;
+      var day = meetDay(self);
+      if (plan.vetaskTryDay === day) return false;
+      try {
+        if ((v.away || {})[vid]) return false;
+        if (self.isEngaged && self.isEngaged(vid)) return false;
+        var a0 = self.agencyState ? self.agencyState() : null;
+        if (a0 && a0.exped && a0.exped[vid]) return false;
+      } catch (e) {}
+      var vidKiller = hasKillWaveAtLeast(self, vid, 4);
+      var cand = null, part = null;
+      if (!vidKiller) {
+        if (plan.stage === 'table' || plan.stage === 'standing' ||
+            plan.stage === 'hunt') return false;
+        cand = vid;
+      } else if (vets === 1) {
+        part = vid; // veteran initiates; candidate picked below
+      } else return false;
+      // One active pair per village: a voiced unlaunched
+      // pair retries; no second pair voices over it. A
+      // launched pair may re-launch after cooldown.
+      var active = v.vetaskPair || null;
+      if (active && !active.launched &&
+          active.cand !== cand && active.part !== part &&
+          !(cand && active.cand === cand) &&
+          !(part && active.part === part)) {
+        // Another pair holds the ask; only its members retry.
+        if (vid !== active.cand && vid !== active.part) return false;
+      }
+      var picked = vetseekHeardTarget(self, cand || part);
+      if (!picked) return false;
+      plan.vetaskTryDay = day;
+      // Resolve the other member from the widened sensed pool.
+      var pool = deedpartyCandidates(self, vid, hx, hy);
+      var tries = 0;
+      for (var i = 0; i < pool.length && tries < 3; i++) {
+        var cid = pool[i].id;
+        if (cand) {
+          // Partner: the sensed living veteran, or (0 vets)
+          // any widened sensed partner.
+          if (vets === 1 && !hasKillWaveAtLeast(self, cid, 4)) continue;
+          if (active && !active.launched && active.cand === cand &&
+              active.part !== cid) continue;
+        } else {
+          // Candidate: non-killer, no w5seek/table plan.
+          if (hasKillWaveAtLeast(self, cid, 4)) continue;
+          var cp0 = (v.winPlan || {})[cid] || null;
+          if (cp0 && (cp0.w5seek || cp0.stage === 'table')) continue;
+          if (active && !active.launched && active.part === part &&
+              active.cand !== cid) continue;
+        }
+        tries++;
+        if (companionLaunchable(self, cid) && gearOf(self, cid).armed) {
+          if (cand) part = cid; else cand = cid;
+          break;
+        }
+      }
+      if (!cand || !part) { bump(self, 'vetaskBlocks'); return false; }
+      // Candidate must be armed + launchable (gear them as
+      // departure would); the veteran partner likewise when
+      // they initiated (pool path already judged them).
+      if (!companionLaunchable(self, cand) || !gearOf(self, cand).armed) {
+        bump(self, 'vetaskBlocks'); return false;
+      }
+      if (part === vid &&
+          (!companionLaunchable(self, part) || !gearOf(self, part).armed)) {
+        bump(self, 'vetaskBlocks'); return false;
+      }
+      // Form/refresh the active pair and voice once per pair.
+      if (!active || active.cand !== cand || active.part !== part) {
+        active = { cand: cand, part: part, day: day, launched: false };
+        v.vetaskPair = active;
+        bump(self, 'vetaskAsks');
+      }
+      vetaskVoice(self, v, cand, part, vets);
+      // Launch gates: cooldown + pantry. Blocked today =
+      // voiced pair stays active, retries silently.
+      if (v.vetaskLastLaunchDay != null &&
+          day - v.vetaskLastLaunchDay < VETASK_COOLDOWN_DAYS) {
+        bump(self, 'vetaskBlocks'); return false;
+      }
+      var pd = pantryDays(self);
+      if (pd != null && pd < 3) { bump(self, 'vetaskBlocks'); return false; }
+      // Stamp the candidate plan so the trio scan + fight
+      // gate read it; third from the Haven-sensed scan.
+      var cplan = null;
+      try { cplan = self.winPlanOf ? self.winPlanOf(cand) : null; } catch (e) {}
+      if (!cplan) { bump(self, 'vetaskBlocks'); return false; }
+      cplan.needWave = 4;
+      cplan.vetask = true;
+      cplan.vetaskPartner = part;
+      if (cplan.target !== picked.id) { cplan.target = picked.id; cplan.node = null; }
+      var third = null;
+      try {
+        third = self.winPlanSecondCompanion
+          ? self.winPlanSecondCompanion(cand, hx, hy, part) : null;
+      } catch (e) { third = null; }
+      if (!third || third === cand || third === part ||
+          !companionLaunchable(self, third) || !gearOf(self, third).armed) {
+        bump(self, 'vetaskBlocks'); return false;
+      }
+      // Shared ranging target, deedparty shape.
+      var tx = null, ty = null;
+      if (cplan.node) { tx = cplan.node.nx; ty = cplan.node.ny; }
+      else {
+        var maxD = 3;
+        try { maxD = self.npcMaxDist ? self.npcMaxDist(cand) : 3; } catch (e) {}
+        var dist = 1 + Math.floor(Math.random() * Math.max(1, maxD));
+        var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+        var d = dirs[Math.floor(Math.random() * dirs.length)];
+        tx = Math.max(0, Math.min(8, hx + d[0] * dist));
+        ty = Math.max(0, Math.min(8, hy + d[1] * dist));
+      }
+      var dur = 8 + Math.floor(Math.random() * 13);
+      var members = [cand, part, third];
+      for (var m = 0; m < members.length; m++) {
+        self.startExpedition(members[m], hx, hy, false,
+          { tx: tx, ty: ty, duration: dur });
+        var am = null;
+        try { am = self.agencyState ? self.agencyState() : null; } catch (e) {}
+        if (am && !(am.exped && am.exped[members[m]])) {
+          bump(self, 'vetaskBlocks'); return false;
+        }
+        if (m === 0) bump(self, 'partyInvites');
+      }
+      cplan.stage = 'hunt';
+      cplan.party = [part, third];
+      cplan.holdSinceDay = -1;
+      [part, third].forEach(function (mid) {
+        try {
+          var mp = self.winPlanOf ? self.winPlanOf(mid) : null;
+          if (mp && !mp.w5seek) {
+            mp.stage = 'hunt';
+            mp.party = members.filter(function (x) { return x !== mid; });
+            mp.target = cplan.target; mp.node = cplan.node;
+            mp.needWave = 4; mp.vetask = true;
+            if (mid === part) mp.vetaskPartner = cand;
+          }
+        } catch (e) {}
+      });
+      active.launched = true;
+      active.launchDay = day;
+      v.vetaskLastLaunchDay = day;
+      bump(self, 'partyDepartures');
+      bump(self, 'partyTrios');
+      bump(self, 'vetaskLaunches');
+      bump(self, 'vetaskTrios');
+      try {
+        if (typeof self.winPlanDepartLaunchBeat === 'function')
+          self.winPlanDepartLaunchBeat(cand, [part, third]);
+      } catch (e) {}
       return true;
     } catch (e) { return false; }
   }
@@ -3124,6 +3386,9 @@
             plan.stage = 'table'; bump(this, 'stageAdvances');
           }
         }
+        // VETASK dawn ask: candidate+veteran pair launch
+        // (see vetaskDawnAsk). No-op unless VETASK=1.
+        vetaskDawnAsk(this, v, vid, hx, hy, plan);
         // DEEDPARTY dawn ask: fill the companion supply gap
         // the old gates leave for a w5seek holder (see
         // deedpartyDawnAsk). No-op unless DEEDPARTY+W5SEEK.
@@ -3542,7 +3807,8 @@
           var _vsPlan = null;
           try { var _vsV = this.state && this.state.village; _vsPlan = (_vsV && _vsV.winPlan) ? _vsV.winPlan[vid] : null; } catch (e) {}
           if (!((vetseekOn() && _vsPlan && _vsPlan.vetseek) ||
-                (vetpairOn() && _vsPlan && _vsPlan.vetpair))) return null;
+                (vetpairOn() && _vsPlan && _vsPlan.vetpair) ||
+                (vetaskOn() && _vsPlan && _vsPlan.vetask))) return null;
         }
         return extraCompanionScan(this, vid, hx, hy, [firstCid]);
       } catch (e) { return null; }
@@ -3603,8 +3869,8 @@
         // or VETSEEK=1 for a vetseek-stamped plan (sim-vetseek-a:
         // the trio that set out together is the party judged).
         var _vsCo = vetreengageOn();
-        if (!_vsCo && (vetseekOn() || vetpairOn())) {
-          try { var _vsV2 = this.state && this.state.village; var _vsP2 = (_vsV2 && _vsV2.winPlan) ? _vsV2.winPlan[vid] : null; _vsCo = !!(_vsP2 && ((vetseekOn() && _vsP2.vetseek) || (vetpairOn() && _vsP2.vetpair))); } catch (e) {}
+        if (!_vsCo && (vetseekOn() || vetpairOn() || vetaskOn())) {
+          try { var _vsV2 = this.state && this.state.village; var _vsP2 = (_vsV2 && _vsV2.winPlan) ? _vsV2.winPlan[vid] : null; _vsCo = !!(_vsP2 && ((vetseekOn() && _vsP2.vetseek) || (vetpairOn() && _vsP2.vetpair) || (vetaskOn() && _vsP2.vetask))); } catch (e) {}
         }
         if (_vsCo) try {
           var v0 = this.state && this.state.village;
@@ -3744,6 +4010,7 @@
             else bump(this, 'seekContacts');
             if (vetseekOn() && plan.vetseek && wave === 4) bump(this, 'vetseekContacts');
             if (vetpairOn() && plan.vetpair && wave === 4) bump(this, 'vetpairContacts');
+            if (vetaskOn() && plan.vetask && wave === 4) bump(this, 'vetaskContacts');
             return { seek: true, reason: 'seek', party: party.slice() };
           }
         }
