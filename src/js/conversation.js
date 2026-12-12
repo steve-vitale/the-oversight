@@ -2016,6 +2016,16 @@
       // reject the settled shapes here so the plant walks back to
       // substance (or plants nothing) and pre-fix quotes drop at resume.
       if (/never mind .*we got it handled|taken care of, i swear|it'?s handled|already handled|came through on|finished\. thank you for checking/i.test(sn)) return false;
+      // WINDDOWN / FAREWELL LINE (journey-social r353): the sitting's
+      // closing beat is noted on the open thread, so resumes quoted the
+      // goodbye as the unfinished topic's memory — "never finished
+      // talking about that warning… 'Alright — I should get back to
+      // it.'" (34/181 resumes r353; 11/67 r345 confirm). A goodbye is
+      // how a sitting ended, never what it was about: reject winddown
+      // and finished-farewell shapes (anchored, so a real beat that
+      // merely mentions leaving mid-sentence still quotes).
+      if (/^(alright — |anyway — |right — |well — )?i should (go|get back)\b/i.test(t)) return false;
+      if (/^(and\.\.\. scene\.|this was good\b|good talking\b|take care\b|see you around\b|that'?s the whole goodbye\b)/i.test(t)) return false;
       return true;
     },
     // Mood / stage-direction narration is not a spoken beat worth quoting.
