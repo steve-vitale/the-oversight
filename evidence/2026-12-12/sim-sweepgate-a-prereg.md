@@ -153,3 +153,12 @@ Telemetry attempted vs scale-wall baseline, reported
 honestly (recorder-corpus refusal known). Sense-read:
 sample holder / no-holder days, sweep + stamp voices
 truthful (SENSE-TESTING LAW). Convergence state named.
+
+Addendum (pre-corpus, classifier operationalization):
+ticks stopping only on faced5>=2 (deed met mid-day) or
+uw<5 (unlock mid-day, window start) classify
+sweep-blocked other-named:deed-met-midday /
+other-named:pre-unlock. No-fit-holder days where the
+table-seat detail carries no w5 faced count (INITSTAMP
+precondition absent) classify no-fit-holder
+other-named:seat-detail-absent before candidate gates.
