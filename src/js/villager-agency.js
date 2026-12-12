@@ -764,6 +764,36 @@
           }
         }
       } catch (e) { m = null; }
+      // VETTRICK (sim-vettrick-a): a vetseek trio ranges where
+      // its trick-known target's sign is known — p=0.50 that
+      // species instead of the uniform pick (MEETSUPPLY idiom
+      // above; plan.target alone is a label, ranging is how a
+      // target preference expresses). Target came from heard
+      // channels only (vetseekHeardTarget); trick rechecked
+      // here. One extra draw only when eligible; env-off
+      // draws nothing, exact old.
+      if (!m) {
+        try {
+          var _vtOn = (typeof process !== 'undefined' && process.env && process.env.VETSEEK === '1' && process.env.VETTRICK === '1');
+          if (_vtOn) {
+            var _vtV = (this.state || {}).village || {};
+            var _vtPlan = (_vtV.winPlan || {})[vid] || null;
+            if (_vtPlan && _vtPlan.vetseek && _vtPlan.target &&
+                this.villageKnowsTrick && this.villageKnowsTrick(_vtPlan.target)) {
+              var _vtDef = null;
+              for (var _vti = 0; _vti < pool.length; _vti++)
+                if (pool[_vti] && pool[_vti].id === _vtPlan.target) { _vtDef = pool[_vti]; break; }
+              if (_vtDef && R() < 0.50) {
+                m = _vtDef;
+                try {
+                  _vtV.winPlanStats = _vtV.winPlanStats || {};
+                  _vtV.winPlanStats.vettrickPicks = (_vtV.winPlanStats.vettrickPicks || 0) + 1;
+                } catch (e) {}
+              }
+            }
+          }
+        } catch (e) { m = null; }
+      }
       if (!m) m = pick(pool);
       // MEETSUPPLY: a directed party that meets a Producer
       // anywhere on the trip does not claim an empty return.

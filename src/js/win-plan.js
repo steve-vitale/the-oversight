@@ -67,6 +67,14 @@
 //     wave 4 and launches as a geared trio (VETREENGAGE machinery,
 //     vetseek-stamped plans only) so the fight gate's SEEK branch is
 //     reachable. Env-gated VETSEEK (see vetseekOn). (sim-vetseek-a)
+//   - winplan_vettrick: vetseek target preference for a heard
+//     wave-4 species whose trick the village knows
+//     (villageKnowsTrick), falling back to the exact old
+//     first-heard pick when none is trick-known; the preference
+//     expresses in expedition ranging (villager-agency.js,
+//     MEETSUPPLY idiom) because plan.target alone is a label.
+//     Env-gated VETTRICK layered on VETSEEK (see vettrickOn).
+//     (sim-vettrick-a)
 //   - winplan_deedparty: a w5seek holder who is armed may ask ANY
 //     Haven-sensed villager to walk (code: winPlanDepart) — profile
 //     gate waived, trust floor 10, up to 3 ranked candidates tried
@@ -634,6 +642,15 @@
   function vetseekOn() {
     try { return typeof process !== 'undefined' && process.env && process.env.VETSEEK === '1'; } catch (e) { return false; }
   }
+  // VETTRICK (sim-vettrick-a): trick-aware vetseek target
+  // preference, layered on VETSEEK. Vetseek pooled NO-GO:
+  // trio launches worked but trickHolds 81 vs 28 — the trio
+  // met trick-unknown wave-4 species, seek withheld, evade/
+  // flee. Opt-in VETTRICK=1; =0/unset exact old. No
+  // trick-learning here (separate named blank).
+  function vettrickOn() {
+    try { return vetseekOn() && typeof process !== 'undefined' && process.env && process.env.VETTRICK === '1'; } catch (e) { return false; }
+  }
   // Heard wave-4 species, or null. Channels that exist:
   // holder's agency know.fought (personally fought),
   // villageSlain (fire knowledge), deed-ledger wavesFaced
@@ -656,13 +673,46 @@
       var lastSeen = (self.state || {}).villageLastSeenDay || {};
       Object.keys(lastSeen).sort(function (x, y) { return (lastSeen[y] || 0) - (lastSeen[x] || 0); })
         .forEach(function (id) { cands.push(id); });
+      var heard = [];
       for (var i = 0; i < cands.length; i++) {
         var id = cands[i];
         if (!id || id === 'suburb') continue;
-        if (monsterWaveOf(self, id) === 4) return id;
+        if (monsterWaveOf(self, id) === 4 && heard.indexOf(id) === -1) heard.push(id);
       }
+      if (!heard.length) return null;
+      // VETTRICK: first heard species whose trick the village
+      // knows wins; none trick-known = exact old first-heard.
+      if (vettrickOn() && self.villageKnowsTrick) {
+        for (var j = 0; j < heard.length; j++) {
+          var known = false;
+          try { known = !!self.villageKnowsTrick(heard[j]); } catch (e) {}
+          if (known) return { id: heard[j], pref: heard[j] !== heard[0] };
+        }
+      }
+      return { id: heard[0], pref: false };
     } catch (e) {}
     return null;
+  }
+  // VETTRICK voice: once per village per species, only when
+  // the preference actually overrode the first-heard pick.
+  // Truthful by construction (villageKnowsTrick checked in
+  // vetseekHeardTarget); beast named as village knows it.
+  function vettrickVoice(self, v, vid, target) {
+    try {
+      var stamp = v.vettrickVoice || {};
+      if (stamp[target]) return false;
+      stamp[target] = true; v.vettrickVoice = stamp;
+      if (typeof self.say !== 'function') return false;
+      var name = beatName(self, vid);
+      var noun = null;
+      try { noun = self.monsterNoun ? self.monsterNoun(target) : null; } catch (e) {}
+      if (!noun) noun = target;
+      var phrase = noun;
+      try { phrase = (typeof self.articlePhrase === 'function') ? self.articlePhrase(noun, false) : noun; } catch (e) {}
+      self.say(name + ': "We know the trick of ' + phrase + ' — that is the fourth-draft beast we hunt. Three strong, geared, and we open with what the fire taught us."');
+      bump(self, 'vettrickVoices');
+      return true;
+    } catch (e) { return false; }
   }
   // Binding read: capped standing clears t5 (deferral holds)
   // and veterans short. Returns living veterans or null.
@@ -715,12 +765,14 @@
       }
       if (plan.w5seek || plan.stage === 'table') return false;
       if (plan.stage === 'standing' && hasKillWaveAtLeast(self, vid, 4)) return false;
-      var target = vetseekHeardTarget(self, vid);
-      if (!target) return false;
+      var picked = vetseekHeardTarget(self, vid);
+      if (!picked) return false;
+      var target = picked.id;
       if (plan.vetseek && (plan.needWave | 0) === 4 && plan.target === target) {
         vetseekVoice(self, v, vid, vets);
         return false;
       }
+      if (picked.pref) { bump(self, 'vettrickPrefs'); vettrickVoice(self, v, vid, target); }
       plan.needWave = 4;
       plan.vetseek = true;
       if (plan.target !== target) { plan.target = target; plan.node = null; }
