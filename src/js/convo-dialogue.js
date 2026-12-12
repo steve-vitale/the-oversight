@@ -566,8 +566,12 @@
         // when the favor's why + all need phrasings are ledger-blocked —
         // fall back to the comfort pool so the turn still speaks instead
         // of voicing a null beat into silence.
-        const eb = (completing && typeof c.want.def?.engageBeat === 'function')
+        let eb = (completing && typeof c.want.def?.engageBeat === 'function')
           ? c.want.def.engageBeat.call(this, vid) : null;
+        // DRY-OTHER (journey-succession r356): a ledger-blocked
+        // engageBeat would dry at emission; the comfort pool is the
+        // honest alternate (same class as the r166 ALL-BLOCKED note).
+        if (eb && typeof this.convoWouldBlock === 'function' && this.convoWouldBlock(vid, eb)) eb = null;
         const raw = eb || this.convoPickCycle(vid, 'dlg:comfort:lines', [
           '"Thanks. ...Thanks for saying that."',
           '"I — yeah. It helps, hearing that."',
@@ -578,7 +582,14 @@
           'They shake their head, then nod — both true at once. "Talk to me a bit. That helps more than anything."',
         ]) || '"Thanks. ...Thanks for saying that."';
         const line = this.voiceLine ? this.voiceLine(vid, raw) : raw;
-        this.sayLine(vid, line, { tag: 'comfort' });
+        // DRY-OTHER (journey-succession r356): convoPickCycle now
+        // skips ledger-blocked pool lines; a still-blocked line
+        // means the whole comfort pool is in the run ledger. The
+        // comfort response is a pooled stock beat — emit it as
+        // structural grammar (per-villager cycle spaces repeats)
+        // rather than drying to train-of-thought at the exact
+        // moment the player comforted them (r349 Emma/Tariq).
+        this.sayLine(vid, line, { tag: 'comfort', structural: !!(line && typeof this.convoWouldBlock === 'function' && this.convoWouldBlock(vid, line)) });
         // GRIEF WINDDOWN (journey-landing r42 2026-10-23): the grief thread
         // is a two-beat exchange (opener + comfort) with no follow-up
         // machinery. Its only winddown was the dlg:more -> dry-admission
@@ -699,9 +710,17 @@
         // NO HOLLOW FALLBACK (dialog-ui-fix 2026-10-11, defect 6): the old
         // "I'll let you know what I need" promised a favor that never came.
         // Without a want def, the honest answer is that nothing is needed.
+        // NOWANT POOL (journey-succession r356): was 2 lines — both
+        // ledgered by other villagers inside the 48-entry window
+        // repeatedly (r349 5 hits, r356 4/5), drying the answer to
+        // "How can I help?" Five lines + convoPickCycle ledger-skip
+        // + structural-when-wholly-blocked below.
         if (!favorLine) favorLine = this.convoPickCycle(vid, 'dlg:help:nowant', [
           '"Honestly? I\'m alright right now. Just good to talk."',
           '"Nothing I can name. Company\'s enough."',
+          '"No need I can point at. Ask me tomorrow, maybe."',
+          '"I\'m carrying what I can carry. Sit a while, if you like."',
+          '"Nothing pressing. That\'s rarer than it sounds."',
         ]) || '"Honestly? I\'m alright right now."';
         // F4c GUARD (journey-succession r224): the want's line may already
         // have been spoken recently (run ledger) — e.g. the seek_taken
@@ -715,10 +734,20 @@
           const fallback = this.convoPickCycle(vid, 'dlg:help:nowant', [
             '"Honestly? I\'m alright right now. Just good to talk."',
             '"Nothing I can name. Company\'s enough."',
+            '"No need I can point at. Ask me tomorrow, maybe."',
+            '"I\'m carrying what I can carry. Sit a while, if you like."',
+            '"Nothing pressing. That\'s rarer than it sounds."',
           ]) || '"Honestly? I\'m alright right now."';
           composed = this.convoComposeDlg(vid, fallback, choiceId);
         }
-        const said = this.sayLine(vid, composed, { tag: (c.want && c.want.id === 'ask_favor') ? 'favor' : undefined });
+        // DRY-OTHER (journey-succession r356): if the composed line
+        // is still ledger-blocked here, the whole nowant pool is in
+        // the run ledger (convoPickCycle already skipped what it
+        // could). Emit the pooled stock answer as structural
+        // grammar instead of the dry line; a favor line reaching
+        // here blocked means the F4c fallback also blocked, same
+        // honest stock answer. Per-villager cycle spaces repeats.
+        const said = this.sayLine(vid, composed, { tag: (c.want && c.want.id === 'ask_favor') ? 'favor' : undefined, structural: !!(composed && typeof this.convoWouldBlock === 'function' && this.convoWouldBlock(vid, composed)) });
         // BLOCKED REPEAT (dialog-ui-fix 2026-10-11, defect 6; cycling
         // journey-social 2026-10-12): if sayLine's ledger blocked the line,
         // do NOT return it as if spoken -- that desyncs the UI into "options

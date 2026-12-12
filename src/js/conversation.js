@@ -3712,9 +3712,9 @@
     // everything") are allowed to cycle rather than collapse to one fixed
     // string — the order still varies, so it never feels like a loop.
     convoPickCycle(vid, key, pool) {
-      let l = this.convoPick(vid, key, pool);
-      if (l == null) {
-        const c = this.convoGet(vid);
+      const self = this;
+      const resetCycle = () => {
+        const c = self.convoGet(vid);
         // ANTI-REPEAT (journey-endgame r10 2026-10-14): the reset used to
         // clear the key's said-list outright, so the random re-pick drew
         // from the full pool — including the exact line just spoken
@@ -3784,7 +3784,31 @@
         for (const k of Object.keys(c.said || {})) {
           c.said[k] = (c.said[k] || []).filter(x => !poolNorm.has(norm(x)) || keepNorm.has(norm(x)));
         }
-        l = this.convoPick(vid, key, pool);
+      };
+      let l = this.convoPick(vid, key, pool);
+      if (l == null) { resetCycle(); l = this.convoPick(vid, key, pool); }
+      // LEDGER-SKIP (journey-succession r356): convoPick's run-ledger
+      // awareness is a preference — when every FRESH pool line is in
+      // the run ledger (another villager said it recently) it returns
+      // a blocked line, and sayLine dries it to "...Sorry, lost my
+      // train of thought." (r349/r356 DRY other-class: the dlg:help
+      // nowant answer and the dlg:comfort response). A pooled stock
+      // response must never dry while the pool holds an unblocked
+      // line — including one this villager said in an earlier
+      // sitting, which the cycle reset frees. Retry through the
+      // pool (each pick is recorded, so fresh shrinks; reset when
+      // fresh empties) until an unblocked line serves or the pool
+      // is exhausted; a still-blocked return means the WHOLE pool
+      // is ledgered and the caller decides the honest fallback.
+      let tries = 0;
+      while (l != null && tries < (pool || []).length
+          && typeof this.convoWouldBlock === 'function'
+          && this.convoWouldBlock(vid, l)) {
+        tries++;
+        let l2 = this.convoPick(vid, key, pool);
+        if (l2 == null) { resetCycle(); l2 = this.convoPick(vid, key, pool); }
+        if (l2 == null) break;
+        l = l2;
       }
       return l;
     },
