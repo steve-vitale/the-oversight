@@ -1745,7 +1745,32 @@ function talkHash(str) {
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
   return h >>> 0;
 }
-function pickTalkChoice(choices, seen) {
+// ---------- ROLEPICK (sim-rolepick-b 2026-12-11) ----------
+// OPT-IN (ROLEPICK=1) at build; prereg evidence
+// sim-rolepick-b-prereg.md: pooled GO flips default-ON
+// (!== '0'), NO-GO stays opt-in. Field corpora: party_rolepick is
+// 100% scout (endfiller 282/282 + 332/332, turnpick treatment 447)
+// — the default picker falls through to live[0], and the role
+// sub-menu splices scout first among rolepicks, so every person
+// the scholar staffs becomes the scout, hundreds of times. A
+// person staffing a party varies the promise. So: when the base
+// picker would take a party_rolepick:* choice anyway and >=2
+// rolepicks are live, rotate deterministically among the offered
+// roles (hash of who+day+sitting salt + rolepicks already taken
+// this sitting + offered ids; NO RNG draws). Pure rotation,
+// stated plainly: the picker gets only (choices, seen), no
+// Game/party context, so no person-fit rule is available here;
+// the one staffing rule that is available is inherent — seen
+// excludes roles already picked this sitting, so rotation never
+// duplicates a role within a sitting. Non-rolepick picks are
+// returned untouched (ans/teach/link:accept priorities never
+// displaced). Unset/=0 = exact old picker. party-formal.js menu
+// order untouched — policy monotony, not menu design.
+function rolepickOn() { return process.env.ROLEPICK === '1'; }
+function isRolepickChoice(id) {
+  return String(id || '').indexOf('party_rolepick:') === 0;
+}
+function pickTalkChoiceBase(choices, seen) {
   try {
     // NO REPEATS (blitz simpolicy 2026-10-13): teaching three plants in a
     // row reads as a lecture, not a conversation (pilot transcripts: the
@@ -1780,6 +1805,19 @@ function pickTalkChoice(choices, seen) {
     const salt = (seen && seen.__salt) || '';
     return band[talkHash(salt + '|' + band.map(c => c.id).join(',')) % band.length];
   } catch (e) { return null; }
+}
+function pickTalkChoice(choices, seen) {
+  const pick = pickTalkChoiceBase(choices, seen);
+  try {
+    if (!rolepickOn() || !pick || !isRolepickChoice(pick.id)) return pick;
+    const roles = (choices || []).filter(c =>
+      c && c.id && isRolepickChoice(c.id) && !(seen && seen[String(c.id)]));
+    if (roles.length < 2) return pick;
+    const taken = Object.keys(seen || {}).filter(k => isRolepickChoice(k)).length;
+    const salt = (seen && seen.__salt) || '';
+    return roles[talkHash(salt + '|rolepick#' + taken + '|' +
+      roles.map(c => c.id).join(',')) % roles.length];
+  } catch (e) { return pick; }
 }
 
 function talkScore(Game, ctx, vid) {
@@ -5454,7 +5492,7 @@ const competent = {
   },
 };
 
-module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX };
+module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX };
 
 
 // The public shared gearing routine, also used by prepared policy proofs.
