@@ -2004,6 +2004,18 @@
       // resume as the "memory" of a plant lesson (OVE-29 residual sampler
       // seed1 Eduardo: '...Fine. This had better be worth it.').
       if (/\bhad better be worth it\b|\bnot carrying your stuff\b|\bwatch your back\. Might as well\b/i.test(sn)) return false;
+      // SETTLED-FAVOR LINE (journey-social r345): a favor settles AT the
+      // sitting opener ("Never mind X — we got it handled") and that line
+      // is noted as a beat on the want thread; planted as the thread's
+      // snippet it resumed under the CURRENT favor's re-derived label —
+      // "never finished talking about that foraging help… 'Never mind
+      // the creek water run…'" (r337 nit; r345 pilot 3/69 resumes). The
+      // r262 quote-kind guard compares plant vs resume labels, never the
+      // snippet's own subject, so it cannot catch this. A settled favor
+      // is finished business, never an unfinished thread's memory:
+      // reject the settled shapes here so the plant walks back to
+      // substance (or plants nothing) and pre-fix quotes drop at resume.
+      if (/never mind .*we got it handled|taken care of, i swear|it'?s handled|already handled|came through on|finished\. thank you for checking/i.test(sn)) return false;
       return true;
     },
     // Mood / stage-direction narration is not a spoken beat worth quoting.
