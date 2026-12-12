@@ -1,7 +1,8 @@
 // test-sim-initstamp-a.js — proof for initial w5seek stamp
 // (arm sim-initstamp-a): stamp fires with no predecessor,
-// voiced naming the person + truthful count; INITSTAMP=0/
-// unset exact old; fit holder / deed met / wave-5 locked
+// voiced naming the person + truthful count; INITSTAMP=0
+// exact old, unset default ON (pooled GO flip); fit
+// holder / deed met / wave-5 locked
 // no stamp; unarmed/unfit not stamped; no double stamp;
 // unfit holder subsumed; analyzer verdict fixtures.
 // Usage: node scripts/test-sim-initstamp-a.js
@@ -101,16 +102,18 @@ function stamped(Game, s) {
     assert.ok(stamped(Game, s));
     assert.ok(/one Producer faced, one still to meet|one more Producer faced/.test(s.says[0]), s.says[0]);
   });
-  await aok('env-off identity: INITSTAMP=0 and unset, no stamp/voice', async () => {
-    for (const val of ['0', undefined]) {
-      setEnv(val);
-      const Game = await fresh(); const s = stage(Game, 0);
-      Game.winPlanBondsTick(s.hx, s.hy);
-      assert.ok(!stamped(Game, s), 'no stamp env=' + val);
-      assert.strictEqual(stats(Game).initStamps || 0, 0);
-      assert.strictEqual(s.says.length, 0);
-      assert.strictEqual(Object.keys(s.v.winPlan).length, 0, 'no plan created env=' + val);
-    }
+  await aok('env-off identity: INITSTAMP=0 exact old; unset default ON', async () => {
+    setEnv('0');
+    let Game = await fresh(); let s = stage(Game, 0);
+    Game.winPlanBondsTick(s.hx, s.hy);
+    assert.ok(!stamped(Game, s), 'no stamp INITSTAMP=0');
+    assert.strictEqual(stats(Game).initStamps || 0, 0);
+    assert.strictEqual(s.says.length, 0);
+    assert.strictEqual(Object.keys(s.v.winPlan).length, 0, 'no plan created INITSTAMP=0');
+    setEnv(undefined);
+    Game = await fresh(); s = stage(Game, 0);
+    Game.winPlanBondsTick(s.hx, s.hy);
+    assert.ok(stamped(Game, s), 'unset stamps (default ON after pooled GO)');
   });
   await aok('fit holder exists: no stamp', async () => {
     setEnv('1');

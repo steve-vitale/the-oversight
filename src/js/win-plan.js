@@ -893,10 +893,11 @@
   // no-fit runway days were pre-first-stamp lag (195112 never
   // stamped in 23d runway) — stamping is opportunistic per
   // plan-holder HavenTick and nobody owns "a fit holder exists".
-  // Opt-in INITSTAMP=1 under W5SEEK during measurement;
-  // =0/unset exact old (no stamp, no voice).
+  // Measured GO pooled 16 (sim-initstamp-a: no-fit runway
+  // 42 -> 3, stamps 12, guardrails equal): default ON under
+  // W5SEEK unless INITSTAMP=0 (exact old, no stamp/voice).
   function initstampOn() {
-    try { return w5seekOn() && typeof process !== 'undefined' && process.env && process.env.INITSTAMP === '1'; } catch (e) { return false; }
+    try { return w5seekOn() && !(typeof process !== 'undefined' && process.env && process.env.INITSTAMP === '0'); } catch (e) { return false; }
   }
   function initStampVoice(self, vid, faced) {
     try {
