@@ -111,7 +111,7 @@ Frozen scoring (points; competence terms use (comp−1)):
 - point: patrol×40 + hunt×15; occ infantry/soldier/police/
   firefighter/security guard/lifeguard +30, hunting guide +15,
   dockworker/rancher +10; temper bold +8, intense +5, cautious −5;
-  hp≥90 +5, hp<50 −25, hp≤20 −40 (replaces −25), sick −20.
+  hp≥90 +5, hp<50 −25, hp≤20 −60 (replaces −25; amended −40→−60 pre-corpus at proof stage — a critically hurt infantry soldier still tied for point at −40), sick −20.
 - carrier: wood×20 + stone×15; occ dockworker/truck driver/
   postal worker/farmer/rancher/mason/carpenter/roofer/bus driver/
   rail conductor +25, firefighter +10; temper steady/cautious +5;
@@ -124,8 +124,12 @@ Frozen scoring (points; competence terms use (comp−1)):
   lawyer/journalist/bartender/radio dj/musician/teacher/emergency
   dispatcher/barber/street artist +30, librarian/postal worker
   +10; temper warm +8, gentle +5, dry +3, prickly/withdrawn −8.
-- Promise terms (all roles): person already holds this role +12
-  (continuity — don't reshuffle a promise for a marginal gain);
+- Promise terms (all roles): person already holds this role +18
+  (continuity — don't reshuffle a promise for a marginal gain;
+  amended +12→+18 pre-corpus at proof stage: +12 left a flat
+  holder's promise inside the 6pt near-top band against carrier's
+  stacked steady/health bonuses, so continuity was not decisive
+  — proof `test-rolefit-b.js` caught it before any sim ran);
   another member holds it −18 (handover cost — stealing a promise
   needs clearly better fit). These directly target the rolepick
   cost surface (handover reshuffle).
@@ -208,7 +212,7 @@ the "fit" claim is not competence-grounded.
   occupations are ~8/78 of the occupation pool (ER nurse,
   paramedic, army medic, Midwife, Dentist, Pharmacist,
   Veterinarian, physical therapy aide) plus tend-competent
-  social worker/firefighter/teacher; continuity (+12) means a
+  social worker/firefighter/teacher; continuity (+18) means a
   healer-fit party member re-staffed across sittings keeps
   healer, so healer share ≥8% is demanding but inside the pool —
   it is the deliberate-staffing claim (roulette got 4.0%), kept

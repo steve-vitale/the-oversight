@@ -1849,9 +1849,116 @@ function pickTalkChoiceBase(choices, seen) {
     return basePick;
   } catch (e) { return null; }
 }
+// ---------- ROLEFIT (sim-rolefit-b 2026-12-12) ----------
+// OPT-IN (ROLEFIT=1) at build; prereg evidence
+// sim-rolefit-b-prereg.md: pooled GO flips default-ON (!== '0'),
+// NO-GO stays opt-in. Successor to ROLEPICK pure rotation (pilot
+// NO-GO: variety real but wins 6/8 vs 8/8, lost 2 vs 0, healer
+// 4% — roulette, not staffing judgement; picker had no person
+// context). ROLEFIT=1 SUPERSEDES ROLEPICK rotation when both set
+// (frozen). holdConversation stashes seen.__fit (rolefitContext:
+// occupationLabel — knowledge-gated, non-null here because party
+// unlock requires System arrival; villagerCompetence tasks — the
+// assignment-UI staffing signal; village health/sick — party
+// panel visible; npcTemper — observed; partyRoles held map —
+// printed on the role menu itself). When the base picker would
+// take a party_rolepick:* anyway and >=2 are live, score offered
+// roles by person-fit (competence + occupation + health + temper
+// + promise continuity/handover cost), near-top band 6pts broken
+// by per-person stable hash (vid|role — NOT day/sitting, so the
+// same person keeps their fitting role across days). No RNG.
+// No __fit (outside held sitting) = base pick as-is. Unset/=0 =
+// exact current behavior (ROLEPICK rotation if =1, else scout).
+function rolefitOn() { return process.env.ROLEFIT === '1'; }
+function rolefitContext(Game, vid) {
+  try {
+    const vil = (Game.state || {}).village || {};
+    const comp = {};
+    for (const t of ['tend', 'patrol', 'hunt', 'scout', 'forage', 'teach', 'wood', 'stone']) {
+      try { comp[t] = Game.villagerCompetence ? Game.villagerCompetence(vid, t) : 1; }
+      catch (e) { comp[t] = 1; }
+    }
+    let occ = '';
+    try { occ = String((Game.occupationLabel ? Game.occupationLabel(vid) : '') || '').toLowerCase(); } catch (e) {}
+    const held = {};
+    const roles = vil.partyRoles || {};
+    for (const id of Object.keys(roles)) if (roles[id]) held[roles[id]] = id;
+    const hpRaw = (vil.health || {})[vid];
+    return {
+      vid: String(vid), occ, comp,
+      hp: hpRaw == null ? 100 : hpRaw,
+      sick: !!((vil.sick || {})[vid]),
+      temper: (Game.npcTemper ? Game.npcTemper(vid) : 'steady') || 'steady',
+      held,
+    };
+  } catch (e) { return null; }
+}
+function rolefitScores(fit) {
+  const c = (fit && fit.comp) || {};
+  const occ = String((fit && fit.occ) || '');
+  const has = words => words.some(w => occ.indexOf(w) !== -1);
+  const hp = fit && fit.hp != null ? fit.hp : 100;
+  const sick = !!(fit && fit.sick);
+  const temper = (fit && fit.temper) || 'steady';
+  const sc = {
+    healer: ((c.tend || 1) - 1) * 40,
+    point: ((c.patrol || 1) - 1) * 40 + ((c.hunt || 1) - 1) * 15,
+    carrier: ((c.wood || 1) - 1) * 20 + ((c.stone || 1) - 1) * 15,
+    scout: ((c.scout || 1) - 1) * 40 + ((c.forage || 1) - 1) * 15,
+    talker: ((c.teach || 1) - 1) * 25,
+  };
+  if (has(['nurse', 'medic', 'doctor', 'midwife', 'veterinarian', 'paramedic', 'pharmacist', 'dentist', 'physical therapy'])) sc.healer += 30;
+  else if (has(['social worker', 'firefighter'])) sc.healer += 10;
+  if (has(['infantry', 'soldier', 'police', 'firefighter', 'security guard', 'lifeguard'])) sc.point += 30;
+  else if (has(['hunting guide'])) sc.point += 15;
+  else if (has(['dockworker', 'rancher'])) sc.point += 10;
+  if (has(['dockworker', 'truck driver', 'postal worker', 'farmer', 'rancher', 'mason', 'carpenter', 'roofer', 'bus driver', 'rail conductor'])) sc.carrier += 25;
+  else if (has(['firefighter'])) sc.carrier += 10;
+  if (has(['hunting guide', 'fishing guide', 'trail crew', 'bush pilot', 'zookeeper', 'arborist', 'wild food forager', 'fisherman', 'sailor'])) sc.scout += 30;
+  else if (has(['journalist'])) sc.scout += 15;
+  if (has(['interpreter', 'esl teacher', 'social worker', 'lawyer', 'journalist', 'bartender', 'radio dj', 'musician', 'teacher', 'emergency dispatcher', 'barber', 'street artist'])) sc.talker += 30;
+  else if (has(['librarian', 'postal worker'])) sc.talker += 10;
+  if (hp >= 90) { sc.point += 5; sc.carrier += 5; }
+  if (hp <= 20) { sc.point -= 60; sc.carrier -= 40; sc.scout -= 25; }
+  else if (hp < 50) { sc.point -= 25; sc.carrier -= 15; sc.scout -= 10; }
+  if (sick) { sc.point -= 20; sc.carrier -= 20; }
+  const temperAdj = {
+    bold: { point: 8, scout: 5 }, cautious: { healer: 5, carrier: 5, point: -5 },
+    warm: { talker: 8, healer: 5 }, gentle: { healer: 8, talker: 5 },
+    restless: { scout: 8 }, steady: { carrier: 5, healer: 3 },
+    prickly: { talker: -8 }, withdrawn: { talker: -8, scout: 5 },
+    intense: { point: 5 }, dry: { talker: 3 },
+  }[temper] || {};
+  for (const k of Object.keys(temperAdj)) sc[k] += temperAdj[k];
+  const held = (fit && fit.held) || {};
+  for (const role of Object.keys(sc)) {
+    if (held[role] === String(fit && fit.vid)) sc[role] += 18;
+    else if (held[role]) sc[role] -= 18;
+  }
+  return sc;
+}
 function pickTalkChoice(choices, seen) {
   const pick = pickTalkChoiceBase(choices, seen);
   try {
+    if (rolefitOn() && pick && isRolepickChoice(pick.id)) {
+      const fit = seen && seen.__fit;
+      if (!fit) return pick;
+      const roles = (choices || []).filter(c =>
+        c && c.id && isRolepickChoice(c.id) && !(seen && seen[String(c.id)]));
+      if (roles.length < 2) return pick;
+      const scores = rolefitScores(fit);
+      const roleOf = c => String(c.id).split(':')[1];
+      let top = -Infinity;
+      for (const c of roles) top = Math.max(top, scores[roleOf(c)] != null ? scores[roleOf(c)] : 0);
+      const band = roles.filter(c => (scores[roleOf(c)] != null ? scores[roleOf(c)] : 0) >= top - 6);
+      if (band.length <= 1) return band[0] || pick;
+      // avalanche finalizer: raw FNV suffix hashes correlate
+      // (flat-person proof: only point/carrier ever won the band)
+      const mix = h => { h ^= h >>> 16; h = Math.imul(h, 2246822507); h ^= h >>> 13; return h >>> 0; };
+      band.sort((a, b) => mix(talkHash(String(fit.vid) + '|rolefit|' + roleOf(a))) -
+        mix(talkHash(String(fit.vid) + '|rolefit|' + roleOf(b))));
+      return band[0];
+    }
     if (!rolepickOn() || !pick || !isRolepickChoice(pick.id)) return pick;
     const roles = (choices || []).filter(c =>
       c && c.id && isRolepickChoice(c.id) && !(seen && seen[String(c.id)]));
@@ -1953,6 +2060,9 @@ function holdConversation(Game, ctx, vid) {
       const day = ((Game.state || {}).scholar || {}).day || 0;
       seen.__salt = String(vid) + '@' + day + '#' + ctx.deepConvos;
     } catch (e) { seen.__salt = String(vid); }
+    // ROLEFIT person context (sim-rolefit-b): pure reads, only when
+    // the gate is on — exact old sitting otherwise.
+    if (rolefitOn()) { try { seen.__fit = rolefitContext(Game, vid); } catch (e) {} }
     try {
       for (let turn = 0; turn < 5; turn++) {
         let c = null;
@@ -5535,7 +5645,7 @@ const competent = {
   },
 };
 
-module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX };
+module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, rolefitOn, rolefitContext, rolefitScores, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX };
 
 
 // The public shared gearing routine, also used by prepared policy proofs.
