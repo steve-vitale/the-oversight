@@ -1,11 +1,11 @@
 // test-sim-seekflip-a.js — proof for capped-stack
-// flip re-price (arm sim-seekflip-a): driver flags
-// (control all absent, treatment all four =1, equiv
-// all =0), gate stamp + once-per-launch voice under
-// treatment, decayed leg/pick weight nothing,
-// absent/=0/layering/browser exact shipped defaults
-// (pre-flip code; updated in flip commit if GO),
-// analyzer bars incl. heavy-contact-lost verbatim.
+// flip (arm sim-seekflip-a, pooled GO, flipped
+// in-arm): driver flags (control all absent,
+// treatment all four =1, equiv all =0), gate stamp
+// + once-per-launch voice, decayed leg/pick weight
+// nothing, default-on (absent + browser) == flags-on
+// and all-=0 == old shipped defaults, analyzer bars
+// incl. heavy-contact-lost verbatim.
 // Fixtures: geared+armored trio on sign ground
 // (encounter gear/party a wave-4 trio carries).
 // Usage: node scripts/test-sim-seekdecay-a.js
@@ -151,7 +151,15 @@ ok('driver flags: control all absent, treatment all =1, equiv all =0', () => {
   DR.setFlags('control');
 });
 
-ok('gate: first SEEK contact stamps trio, voices once per launch', () => {
+ok('gate: first SEEK contact stamps trio, voices once per launch (flags-on == absent == browser)', () => {
+  for (const env of [{}, null]) {
+    const f = launched(env);
+    const seek = f.Game.winPlanFightGate('cand', { id: 'beast4', wave: 4 });
+    assert.ok(seek && seek.seek, JSON.stringify(env));
+    assert.strictEqual(stats(f.Game).seekDecayStamps, 1, JSON.stringify(env));
+    assert.strictEqual(stats(f.Game).seekDecayVoices, 1, JSON.stringify(env));
+    assert.ok(f.says.some(l => /court it again/.test(l)), JSON.stringify(env));
+  }
   const { Game, says } = launched(ON);
   const seek = Game.winPlanFightGate('cand', { id: 'beast4', wave: 4 });
   assert.ok(seek && seek.seek);
@@ -172,12 +180,12 @@ ok('gate: first SEEK contact stamps trio, voices once per launch', () => {
     Game.state.village.agency.exped.cand.seekSign.seekDecayContacts, 2);
 });
 
-ok('gate off/=0/layering/browser: exact old stack, no stamp/stat/voice', () => {
-  for (const env of [{}, { VETASK: '0', SEEKCONTACT: '0',
+ok('gate opt-out/layering: any =0 exact old stack, no stamp/stat/voice', () => {
+  for (const env of [{ VETASK: '0', SEEKCONTACT: '0',
         SIGNWEIGHT: '0', SEEKDECAY: '0' },
-      STACK, Object.assign({}, STACK, { SEEKDECAY: '0' }),
-      { VETASK: '1', SEEKCONTACT: '1', SEEKDECAY: '1' },
-      Object.assign({}, STACK, { SEEKDECAY: 'yes' }), null]) {
+      { SEEKDECAY: '0' }, { SIGNWEIGHT: '0' },
+      { SEEKCONTACT: '0' }, { VETASK: '0' },
+      Object.assign({}, STACK, { SEEKDECAY: '0' })]) {
     const f = gateFixture();
     loadWP(f.Game, env);
     // seed a directed expedition by hand where launch needs stack
@@ -236,15 +244,27 @@ ok('decayed leg: no boost (roll 0.50 = sign), counted; fresh leg boosts', () => 
   assert.strictEqual(stats(f.Game).signWeightLegBoosts, 1);
 });
 
-ok('agency off/=0/browser with decay stamp present: exact old weight', () => {
-  for (const env of [STACK, Object.assign({}, STACK, { SEEKDECAY: '0' }), null]) {
-    const f = runAgency({ decayed: true, queue: [0.1, 0.1] }, env);
+ok('agency flip: absent/browser decayed pick capped; =0 exact old weight', () => {
+  for (const env of [{}, null]) {
+    const f = runAgency({ decayed: true, queue: [0.1] }, env);
     f.Game.expeditionMonster('cand', 6, false);
-    if (env === null) assert.deepStrictEqual(f.gatePicks, ['w1a']);
-    else assert.deepStrictEqual(f.gatePicks, ['beast4b'],
-      JSON.stringify(env)); // cap off: weight still fires
-    assert.ok(!stats(f.Game).seekDecayPicksSkipped, JSON.stringify(env));
+    assert.deepStrictEqual(f.gatePicks, ['w1a'], JSON.stringify(env));
+    assert.strictEqual(stats(f.Game).seekDecayPicksSkipped, 1,
+      JSON.stringify(env));
   }
+  // SEEKDECAY=0: cap off, sign weight still fires (old stack)
+  const capOff = runAgency({ decayed: true, queue: [0.1, 0.1] },
+    { SEEKDECAY: '0' });
+  capOff.Game.expeditionMonster('cand', 6, false);
+  assert.deepStrictEqual(capOff.gatePicks, ['beast4b']);
+  assert.ok(!stats(capOff.Game).seekDecayPicksSkipped);
+  // all-=0: old shipped defaults, uniform pick, no stack stats
+  const off = runAgency({ decayed: true, queue: [0.1] },
+    { VETASK: '0', SEEKCONTACT: '0', SIGNWEIGHT: '0', SEEKDECAY: '0' });
+  off.Game.expeditionMonster('cand', 6, false);
+  assert.deepStrictEqual(off.gatePicks, ['w1a']);
+  assert.ok(!stats(off.Game).seekDecayPicksSkipped);
+  assert.ok(!stats(off.Game).signWeightPicks);
 });
 
 ok('analyzer bars bite: wall+people primary/mechanism/cost/pilot/gate', () => {

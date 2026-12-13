@@ -138,13 +138,10 @@ ok('no trick-known wave-4: sign species itself, honest voice', () => {
     /don't know its trick yet/.test(l)), f.says.join(' | '));
 });
 
-ok('off/=0/layering/browser: exact uniform, one draw, no stat/voice', () => {
-  const envs = [{},
-    { SIGNWEIGHT: '0', SEEKCONTACT: '0', VETASK: '0' },
-    { SEEKCONTACT: '1', VETASK: '1' },
-    { SIGNWEIGHT: '1', VETASK: '1' },
-    { SIGNWEIGHT: '1', SEEKCONTACT: '1' },
-    { SIGNWEIGHT: 'yes', SEEKCONTACT: '1', VETASK: '1' }, null];
+ok('opt-out/layering (sim-seekflip-a flip): any =0 exact uniform, one draw, no stat/voice', () => {
+  const envs = [{ SIGNWEIGHT: '0' }, { SEEKCONTACT: '0' },
+    { VETASK: '0' },
+    { SIGNWEIGHT: '0', SEEKCONTACT: '0', VETASK: '0' }];
   for (const env of envs) {
     const f = run({ queue: [0.1] }, env);
     f.Game.expeditionMonster('cand', 6, false);
@@ -171,7 +168,7 @@ ok('stale sign (>21d) and off-ground (>1 node) weight nothing', () => {
 
 ok('leg chance boost: roll 0.50 meets monster on sign ground only when ON', () => {
   for (const [env, want] of [[ON, 'monster'],
-      [{}, 'sign']]) {
+      [{ SIGNWEIGHT: '0' }, 'sign']]) {
     const f = run({ queue: [0.50] }, env);
     const seen = [];
     f.Game.expeditionMonster = () => seen.push('monster');

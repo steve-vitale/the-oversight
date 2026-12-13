@@ -170,10 +170,9 @@ ok('gate: first SEEK contact stamps trio, voices once per launch', () => {
     Game.state.village.agency.exped.cand.seekSign.seekDecayContacts, 2);
 });
 
-ok('gate off/=0/layering/browser: exact old stack, no stamp/stat/voice', () => {
-  for (const env of [STACK, Object.assign({}, STACK, { SEEKDECAY: '0' }),
-      { VETASK: '1', SEEKCONTACT: '1', SEEKDECAY: '1' },
-      Object.assign({}, STACK, { SEEKDECAY: 'yes' }), null]) {
+ok('gate opt-out/layering (sim-seekflip-a flip): =0 exact old stack, no stamp/stat/voice', () => {
+  for (const env of [{ SEEKDECAY: '0' }, { SIGNWEIGHT: '0' },
+      Object.assign({}, STACK, { SEEKDECAY: '0' })]) {
     const f = gateFixture();
     loadWP(f.Game, env);
     // seed a directed expedition by hand where launch needs stack
@@ -232,15 +231,16 @@ ok('decayed leg: no boost (roll 0.50 = sign), counted; fresh leg boosts', () => 
   assert.strictEqual(stats(f.Game).signWeightLegBoosts, 1);
 });
 
-ok('agency off/=0/browser with decay stamp present: exact old weight', () => {
-  for (const env of [STACK, Object.assign({}, STACK, { SEEKDECAY: '0' }), null]) {
-    const f = runAgency({ decayed: true, queue: [0.1, 0.1] }, env);
-    f.Game.expeditionMonster('cand', 6, false);
-    if (env === null) assert.deepStrictEqual(f.gatePicks, ['w1a']);
-    else assert.deepStrictEqual(f.gatePicks, ['beast4b'],
-      JSON.stringify(env)); // cap off: weight still fires
-    assert.ok(!stats(f.Game).seekDecayPicksSkipped, JSON.stringify(env));
-  }
+ok('agency flip: SEEKDECAY=0 exact old weight; browser capped', () => {
+  const off = runAgency({ decayed: true, queue: [0.1, 0.1] },
+    { SEEKDECAY: '0' });
+  off.Game.expeditionMonster('cand', 6, false);
+  assert.deepStrictEqual(off.gatePicks, ['beast4b']); // cap off: weight fires
+  assert.ok(!stats(off.Game).seekDecayPicksSkipped);
+  const br = runAgency({ decayed: true, queue: [0.1] }, null);
+  br.Game.expeditionMonster('cand', 6, false);
+  assert.deepStrictEqual(br.gatePicks, ['w1a']); // browser default ON
+  assert.strictEqual(stats(br.Game).seekDecayPicksSkipped, 1);
 });
 
 ok('analyzer bars bite: cap primary/mechanism/cost/pilot/gate', () => {

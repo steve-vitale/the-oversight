@@ -90,8 +90,9 @@
 //     living veteran when one exists; either may initiate
 //     the ask) is voiced once per pair and LAUNCHED as a
 //     trio from the Haven tick itself, or stands down
-//     voiced if the window closes unlaunched. Env-gated
-//     VETASK (see vetaskOn). (sim-dawnask-a)
+//     voiced if the window closes unlaunched. VETASK
+//     default ON, opt-out =0 (see vetaskOn;
+//     sim-dawnask-a, flipped sim-seekflip-a).
 //   - winplan_seekcontact: dawnask's successor — the
 //     launched trio actively seeks perceived wave-4 sign
 //     (village.seekSigns from live contacts a villager
@@ -99,17 +100,19 @@
 //     preferred), ranges to the sign node for a long trip,
 //     and launches only gate-ready (armed+armored trio).
 //     Never a worldMonsters/spawn scan; no fresh sign =
-//     dawnask blind ranging, counted. Env-gated
-//     SEEKCONTACT layered on VETASK (see seekcontactOn).
-//     (sim-seekcontact-a)
+//     dawnask blind ranging, counted. SEEKCONTACT
+//     default ON layered on VETASK, opt-out =0 (see
+//     seekcontactOn; sim-seekcontact-a, flipped
+//     sim-seekflip-a).
 //   - winplan_seekdecay: conversion-cost cap — after the
 //     first SEEK contact of a directed launch, the trio's
 //     expeditions are stamped and the sign weight decays
 //     to zero for that walk (villager-agency.js reads the
 //     stamp); one meeting per walk is the errand, voiced
-//     once per launch. Env-gated SEEKDECAY layered on
-//     SEEKCONTACT+VETASK+SIGNWEIGHT (see seekdecayOn).
-//     (sim-seekdecay-a)
+//     once per launch. SEEKDECAY default ON layered
+//     on SEEKCONTACT+VETASK+SIGNWEIGHT, opt-out =0
+//     (see seekdecayOn; sim-seekdecay-a, flipped
+//     sim-seekflip-a).
 //   - winplan_deedparty: a w5seek holder who is armed may ask ANY
 //     Haven-sensed villager to walk (code: winPlanDepart) — profile
 //     gate waived, trust floor 10, up to 3 ranked candidates tried
@@ -954,10 +957,11 @@
   // member may initiate, the partner pool is the widened
   // Haven-sensed deedparty pool (trust>=10, profile waived),
   // voice is once per PAIR, and a window that closes
-  // unlaunched stands down voiced. Opt-in VETASK=1;
-  // =0/unset exact old. Browser-safe typeof guard.
+  // unlaunched stands down voiced. Default ON
+  // (sim-seekflip-a flip, pooled GO vs shipped);
+  // opt-out VETASK=0 exact old. Browser = ON.
   function vetaskOn() {
-    try { return typeof process !== 'undefined' && process.env && process.env.VETASK === '1'; } catch (e) { return false; }
+    try { return !(typeof process !== 'undefined' && process.env && process.env.VETASK === '0'); } catch (e) { return true; }
   }
   var VETASK_COOLDOWN_DAYS = 7;
   // SEEKCONTACT (sim-seekcontact-a): dawnask's successor.
@@ -967,10 +971,11 @@
   // unknown / not all armored). Here the trio walks
   // perceived wave-4 sign (MEETSUPPLY idiom, wave 4),
   // preferring trick-known species, gate-ready or blocked.
-  // Opt-in SEEKCONTACT=1 layered on VETASK=1; otherwise
-  // exact dawnask. Browser-safe typeof guard.
+  // Default ON layered on VETASK (sim-seekflip-a
+  // flip); opt-out SEEKCONTACT=0 exact dawnask.
+  // Browser = ON.
   function seekcontactOn() {
-    try { return vetaskOn() && typeof process !== 'undefined' && process.env && process.env.SEEKCONTACT === '1'; } catch (e) { return false; }
+    try { return vetaskOn() && !(typeof process !== 'undefined' && process.env && process.env.SEEKCONTACT === '0'); } catch (e) { return true; }
   }
   // SEEKDECAY (sim-seekdecay-a): conversion-cost cap.
   // Signweight/signflip: directed trios convert, but
@@ -984,11 +989,12 @@
   // encounters proceed; the 7-day relaunch cooldown can
   // send another trio. Perception-clean: only the trio's
   // own perceived contact + their own stamps are read.
-  // Opt-in SEEKDECAY=1 layered on SEEKCONTACT+VETASK+
-  // SIGNWEIGHT; =0/unset/other or browser: exact old
-  // stack, no stamp/stat/voice. Browser-safe guard.
+  // Default ON layered on SEEKCONTACT+VETASK+
+  // SIGNWEIGHT (sim-seekflip-a flip); opt-out
+  // SEEKDECAY=0 (or SIGNWEIGHT=0): exact old stack,
+  // no stamp/stat/voice. Browser = ON.
   function seekdecayOn() {
-    try { return seekcontactOn() && typeof process !== 'undefined' && process.env && process.env.SIGNWEIGHT === '1' && process.env.SEEKDECAY === '1'; } catch (e) { return false; }
+    try { return seekcontactOn() && !(typeof process !== 'undefined' && process.env && (process.env.SIGNWEIGHT === '0' || process.env.SEEKDECAY === '0')); } catch (e) { return true; }
   }
   function seekDecayStamp(self, vid, plan) {
     try {
@@ -3600,7 +3606,7 @@
           }
         }
         // VETASK dawn ask: candidate+veteran pair launch
-        // (see vetaskDawnAsk). No-op unless VETASK=1.
+        // (see vetaskDawnAsk). Default ON; VETASK=0 no-op.
         vetaskDawnAsk(this, v, vid, hx, hy, plan);
         // DEEDPARTY dawn ask: fill the companion supply gap
         // the old gates leave for a w5seek holder (see

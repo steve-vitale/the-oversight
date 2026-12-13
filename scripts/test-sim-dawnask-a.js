@@ -92,7 +92,7 @@ ok('driver flags: stack unset, pins =0, VETASK sole delta, VETPAIR absent', () =
 });
 ok('one-veteran: sensed pair LAUNCHES trio, observable exped, truthful ask', () => {
   const { Game, says } = fixture();
-  load(Game, { VETASK: '1' });
+  load(Game, { VETASK: '1', SEEKCONTACT: '0' });
   Game.winPlanHavenTick('cand', 4, 4);
   assert.ok(exped(Game).cand && exped(Game).vet, 'pair departed');
   const third = exped(Game).third ? 'third' : 'fourth';
@@ -109,18 +109,16 @@ ok('one-veteran: sensed pair LAUNCHES trio, observable exped, truthful ask', () 
   assert.ok(/Mara/.test(says[0]) && /Easton/.test(says[0]), says[0]);
   assert.ok(/only one|One blooded|two alive/.test(says[0]), says[0]);
 });
-ok('VETASK unset identity: no launch, no voice, no stamps/stats', () => {
+ok('VETASK default ON (sim-seekflip-a flip): unset launches like =1', () => {
   const { Game, says } = fixture();
-  load(Game, {});
+  load(Game, { SEEKCONTACT: '0' });
   Game.winPlanHavenTick('cand', 4, 4);
-  assert.deepStrictEqual(Object.keys(exped(Game)), []);
-  assert.strictEqual(says.length, 0);
-  assert.ok(!Game.state.village.winPlan.cand.vetask);
-  assert.ok(!Game.state.village.vetaskPair);
-  assert.ok(!stats(Game).vetaskLaunches && !stats(Game).vetaskVoices);
+  assert.ok(exped(Game).cand && exped(Game).vet, 'pair departed');
+  assert.strictEqual(stats(Game).vetaskLaunches, 1);
+  assert.ok(says.length >= 1);
 });
-ok('VETASK=0 identity + browser-form (no process) OFF', () => {
-  for (const env of [{ VETASK: '0' }, null]) {
+ok('VETASK=0 identity; browser-form (no process) default ON', () => {
+  for (const env of [{ VETASK: '0' }]) {
     const { Game, says } = fixture();
     load(Game, env);
     Game.winPlanHavenTick('cand', 4, 4);
@@ -131,7 +129,7 @@ ok('VETASK=0 identity + browser-form (no process) OFF', () => {
 });
 ok('perception: unsensed veteran never named, no launch (roster-only)', () => {
   const { Game, says } = fixture({ vetAway: true });
-  load(Game, { VETASK: '1' });
+  load(Game, { VETASK: '1', SEEKCONTACT: '0' });
   Game.winPlanHavenTick('cand', 4, 4);
   assert.deepStrictEqual(Object.keys(exped(Game)), []);
   assert.strictEqual(says.length, 0);
@@ -139,7 +137,7 @@ ok('perception: unsensed veteran never named, no launch (roster-only)', () => {
 });
 ok('zero veterans: pair launches, count 0 truthful', () => {
   const { Game, says } = fixture({ noVet: true });
-  load(Game, { VETASK: '1' });
+  load(Game, { VETASK: '1', SEEKCONTACT: '0' });
   Game.winPlanHavenTick('cand', 4, 4);
   assert.ok(exped(Game).cand, 'candidate departed');
   assert.strictEqual(Object.keys(exped(Game)).length, 3);
@@ -150,7 +148,7 @@ ok('veteran-initiated: veteran holder asks sensed candidate, launches', () => {
   const { Game, says } = fixture();
   Game.state.village.winPlan = { vet: { stage: 'table', target: null,
     node: null, party: [], sinceDay: 0, holdSinceDay: -1 } };
-  load(Game, { VETASK: '1' });
+  load(Game, { VETASK: '1', SEEKCONTACT: '0' });
   Game.winPlanHavenTick('vet', 4, 4);
   assert.ok(exped(Game).vet && exped(Game).cand, 'pair departed');
   assert.strictEqual(stats(Game).vetaskLaunches, 1);
@@ -158,7 +156,7 @@ ok('veteran-initiated: veteran holder asks sensed candidate, launches', () => {
 });
 ok('pair-voice dedup: blocked ask voices once, flip-flop retry silent, then standdown voiced', () => {
   const { Game, says } = fixture({ noThird: true });
-  load(Game, { VETASK: '1' });
+  load(Game, { VETASK: '1', SEEKCONTACT: '0' });
   Game.winPlanHavenTick('cand', 4, 4); // ask voiced, no trio -> block
   assert.strictEqual(stats(Game).vetaskVoices, 1);
   assert.ok(!stats(Game).vetaskLaunches);
@@ -181,7 +179,7 @@ ok('pair-voice dedup: blocked ask voices once, flip-flop retry silent, then stan
 ok('gate: no deferral / veterans not short = no ask', () => {
   for (const over of [{ deferred: false }, { short: false }]) {
     const { Game, says } = fixture(over);
-    load(Game, { VETASK: '1' });
+    load(Game, { VETASK: '1', SEEKCONTACT: '0' });
     Game.winPlanHavenTick('cand', 4, 4);
     assert.deepStrictEqual(Object.keys(exped(Game)), []);
     assert.strictEqual(says.length, 0);

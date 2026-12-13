@@ -744,23 +744,23 @@
       // of the sign, sign age <=21d (fresh <=14 at launch +
       // the 20-part trip) — meets something likelier: they
       // are hunting where a beast was seen, not wandering.
-      // mChance +0.25 capped 0.55. Opt-in SIGNWEIGHT=1
-      // layered on SEEKCONTACT=1 + VETASK=1; =0/unset/other
-      // or browser: exact old chance, no stat. Perception-
-      // clean: only the walker's own stamp + the node they
-      // stand on (nx,ny above) are read.
+      // mChance +0.25 capped 0.55. Default ON layered
+      // on SEEKCONTACT + VETASK (sim-seekflip-a flip);
+      // any of the three =0: exact old chance, no stat.
+      // Browser = ON. Perception-clean: only the
+      // walker's own stamp + the node they stand on.
       try {
-        var _swLegOn = (typeof process !== 'undefined' && process.env &&
-          process.env.SIGNWEIGHT === '1' && process.env.SEEKCONTACT === '1' &&
-          process.env.VETASK === '1');
+        var _swLegOn = !(typeof process !== 'undefined' && process.env &&
+          (process.env.SIGNWEIGHT === '0' || process.env.SEEKCONTACT === '0' ||
+           process.env.VETASK === '0'));
         var _swEx = _swLegOn && ex && ex.seekSign;
         if (_swEx && Math.abs(nx - _swEx.x) <= 1 && Math.abs(ny - _swEx.y) <= 1 &&
             (((this.state || {}).scholar || {}).day || 0) - _swEx.day <= 21) {
           // SEEKDECAY (sim-seekdecay-a): after this launch's
           // first SEEK contact (stamp from win-plan gate),
           // the sign leg boost decays to zero for the walk.
-          var _sdLeg = (typeof process !== 'undefined' && process.env &&
-            process.env.SEEKDECAY === '1' && (_swEx.seekDecayContacts || 0) >= 1);
+          var _sdLeg = (!(typeof process !== 'undefined' && process.env &&
+            process.env.SEEKDECAY === '0') && (_swEx.seekDecayContacts || 0) >= 1);
           if (_sdLeg) {
             try {
               var _sdV = this.state.village || {};
@@ -848,23 +848,24 @@
       // likeliest; its kin hold the same ground). No
       // trick-known wave-4 in pool: the sign species itself
       // (gate trick-holds honestly, observation teaches).
-      // Opt-in SIGNWEIGHT=1 layered on SEEKCONTACT=1 +
-      // VETASK=1; =0/unset/other or browser draws nothing,
-      // exact old. MEETSUPPLY above keeps precedence (a
+      // Default ON layered on SEEKCONTACT + VETASK
+      // (sim-seekflip-a flip); any of the three =0
+      // draws nothing, exact old. Browser = ON.
+      // MEETSUPPLY above keeps precedence (a
       // Producer pick is never overwritten). Perception-
       // clean: stamp + standing node + village trick
       // knowledge only; never worldMonsters/spawn tables.
       if (!m) {
         try {
-          var _swOn = (typeof process !== 'undefined' && process.env &&
-            process.env.SIGNWEIGHT === '1' && process.env.SEEKCONTACT === '1' &&
-            process.env.VETASK === '1');
+          var _swOn = !(typeof process !== 'undefined' && process.env &&
+            (process.env.SIGNWEIGHT === '0' || process.env.SEEKCONTACT === '0' ||
+             process.env.VETASK === '0'));
           var _swEx2 = _swOn && st.exped && st.exped[vid] && st.exped[vid].seekSign;
           // SEEKDECAY (sim-seekdecay-a): after this launch's
           // first SEEK contact, the weighted pick decays to
           // zero for the walk — no draw, uniform pick below.
-          if (_swEx2 && typeof process !== 'undefined' && process.env &&
-              process.env.SEEKDECAY === '1' &&
+          if (_swEx2 && !(typeof process !== 'undefined' && process.env &&
+              process.env.SEEKDECAY === '0') &&
               (_swEx2.seekDecayContacts || 0) >= 1) {
             var _sdNode = this.npcNode ? this.npcNode(vid) : null;
             var _sdDay = ((this.state || {}).scholar || {}).day || 0;
