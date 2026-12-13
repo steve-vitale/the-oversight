@@ -506,6 +506,31 @@
           process.env.CAPSPEND === '1' && process.env.CAPRESERVE === '1';
       } catch (e) { return false; }
     },
+    // _capDampOn: CAPDAMP opt-in (sim-capdamp-a 2026-12-13),
+    // layered on CAPSPEND=1 + CAPRESERVE=1 (all three
+    // required). Material cap-exempt voices every state
+    // change, but undamped it narrates veteran-death
+    // flip-flop (capreserve pilot 252107: 8 voices d46-69,
+    // consecutive near-duplicates). All three =1: one
+    // ceiling of 6 utterances/village; voices other than
+    // deliverable+zero-blockers stop at count 5 (the 6th
+    // slot is reserved for the last-gate line, so churn
+    // cannot spend it); a voice while other full-seat
+    // blockers remain (or are unreadable) is deferred
+    // until >=4 days after the previous voice, stamp
+    // untouched — persists and it voices at gap expiry,
+    // reverts to the last-voiced signature and it never
+    // voices. Empty-blocker voices (last gate, short-
+    // empty) are gap-exempt: final-gate news is immediate.
+    // CAPDAMP unset/=0/other, or a lower gate not =1, =
+    // exact CAPRESERVE behavior; browser = current.
+    _capDampOn() {
+      try {
+        return typeof process !== 'undefined' && !!process.env &&
+          process.env.CAPSPEND === '1' && process.env.CAPRESERVE === '1' &&
+          process.env.CAPDAMP === '1';
+      } catch (e) { return false; }
+    },
     _capVoiceMaterialKey(st, blockers) {
       const cats = (blockers || []).map(m =>
         String(m).replace(/ — Ladder — [\s\S]*$/, '').replace(/\d+/g, '#'));
@@ -619,15 +644,25 @@
           : st.key;
         const stamp = (pg.capVoiceStamp && typeof pg.capVoiceStamp === 'object') ? pg.capVoiceStamp : null;
         if (stamp && stamp.key === stampKey) return null;
+        let day = 0;
+        try { day = ((this.state.scholar || {}).day | 0); } catch (e) {}
+        if (this._capDampOn()) {
+          // CAPDAMP (all three gates =1): ceiling 6, last
+          // slot reserved for deliverable+zero-blockers,
+          // 4-day min-gap while blockers remain/unreadable.
+          const count = (stamp && stamp.count) | 0;
+          const empty = !!(blockers && blockers.length === 0);
+          const lastGate = empty && st.kind === 'deliverable';
+          if (count >= (lastGate ? 6 : 5)) return null;
+          if (!empty && stamp && day > (stamp.day | 0) &&
+              day - (stamp.day | 0) < 4) return null;
+        } else if (stamp && (stamp.count | 0) >= (this._capReserveOn() ? 8 : 3)) return null;
         // CAPRESERVE (both gates =1): material changes exempt
         // from cap-3, spam ceiling 8. Off = cap 3 exact.
-        if (stamp && (stamp.count | 0) >= (this._capReserveOn() ? 8 : 3)) return null;
         const away = ((this.state && this.state.village) || {}).away || {};
         const pool = (this.data.villagers || []).filter(v =>
           v && v.id && v.id !== this.villagerId && !v.dead && !away[v.id]);
         if (!pool.length) return null;
-        let day = 0;
-        try { day = ((this.state.scholar || {}).day | 0); } catch (e) {}
         const hash = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h; };
         const speaker = pool[hash(st.key + '|' + day) % pool.length];
         const LABEL = { military_tribute: 'the military tribute', trade_charter: 'the trade charter', feast_embassy: 'the feast embassy' };
