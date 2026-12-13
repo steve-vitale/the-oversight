@@ -102,6 +102,14 @@
 //     dawnask blind ranging, counted. Env-gated
 //     SEEKCONTACT layered on VETASK (see seekcontactOn).
 //     (sim-seekcontact-a)
+//   - winplan_seekdecay: conversion-cost cap — after the
+//     first SEEK contact of a directed launch, the trio's
+//     expeditions are stamped and the sign weight decays
+//     to zero for that walk (villager-agency.js reads the
+//     stamp); one meeting per walk is the errand, voiced
+//     once per launch. Env-gated SEEKDECAY layered on
+//     SEEKCONTACT+VETASK+SIGNWEIGHT (see seekdecayOn).
+//     (sim-seekdecay-a)
 //   - winplan_deedparty: a w5seek holder who is armed may ask ANY
 //     Haven-sensed villager to walk (code: winPlanDepart) — profile
 //     gate waived, trust floor 10, up to 3 ranked candidates tried
@@ -963,6 +971,58 @@
   // exact dawnask. Browser-safe typeof guard.
   function seekcontactOn() {
     try { return vetaskOn() && typeof process !== 'undefined' && process.env && process.env.SEEKCONTACT === '1'; } catch (e) { return false; }
+  }
+  // SEEKDECAY (sim-seekdecay-a): conversion-cost cap.
+  // Signweight/signflip: directed trios convert, but
+  // repeat meetings on one walk priced a village-lost
+  // tail twice (248109 contacts 8, 251103 contacts 5).
+  // After the first vetask SEEK contact of a directed
+  // launch, stamp every trio member's expedition
+  // (seekSign.seekDecayContacts) and voice once per
+  // launch; villager-agency.js then applies no sign leg
+  // boost and no weighted pick for that walk. Ordinary
+  // encounters proceed; the 7-day relaunch cooldown can
+  // send another trio. Perception-clean: only the trio's
+  // own perceived contact + their own stamps are read.
+  // Opt-in SEEKDECAY=1 layered on SEEKCONTACT+VETASK+
+  // SIGNWEIGHT; =0/unset/other or browser: exact old
+  // stack, no stamp/stat/voice. Browser-safe guard.
+  function seekdecayOn() {
+    try { return seekcontactOn() && typeof process !== 'undefined' && process.env && process.env.SIGNWEIGHT === '1' && process.env.SEEKDECAY === '1'; } catch (e) { return false; }
+  }
+  function seekDecayStamp(self, vid, plan) {
+    try {
+      if (!seekdecayOn()) return false;
+      var members = [vid];
+      var party = (plan && plan.party) || [];
+      for (var i = 0; i < party.length; i++)
+        if (party[i] && members.indexOf(party[i]) < 0) members.push(party[i]);
+      var ae = null;
+      try { ae = self.agencyState ? self.agencyState() : null; } catch (e) {}
+      var stamped = 0, voicedAlready = false;
+      for (var m = 0; m < members.length; m++) {
+        var ex = ae && ae.exped && ae.exped[members[m]];
+        if (ex && ex.seekSign) {
+          if (ex.seekSign.seekDecayVoiced) voicedAlready = true;
+          ex.seekSign.seekDecayContacts =
+            (ex.seekSign.seekDecayContacts || 0) + 1;
+          stamped++;
+        }
+      }
+      if (!stamped) { bump(self, 'seekDecayUnstampedContacts'); return false; }
+      bump(self, 'seekDecayStamps');
+      if (!voicedAlready) {
+        for (var n = 0; n < members.length; n++) {
+          var ex2 = ae && ae.exped && ae.exped[members[n]];
+          if (ex2 && ex2.seekSign) ex2.seekSign.seekDecayVoiced = true;
+        }
+        var nm = 'Someone';
+        try { nm = self.displayName ? self.displayName(vid) : nm; } catch (e) {}
+        if (self.say) self.say('◈ ' + nm + ': "One meeting on this sign is the errand. Whatever happens here, we don\'t court it again this walk."');
+        bump(self, 'seekDecayVoices');
+      }
+      return true;
+    } catch (e) { return false; }
   }
   var SEEK_SIGN_MAX_AGE = 14;
   // Note one perceived wave-4 sign. Teller must be alive, or
@@ -4172,7 +4232,12 @@
             else bump(this, 'seekContacts');
             if (vetseekOn() && plan.vetseek && wave === 4) bump(this, 'vetseekContacts');
             if (vetpairOn() && plan.vetpair && wave === 4) bump(this, 'vetpairContacts');
-            if (vetaskOn() && plan.vetask && wave === 4) bump(this, 'vetaskContacts');
+            if (vetaskOn() && plan.vetask && wave === 4) {
+              bump(this, 'vetaskContacts');
+              // SEEKDECAY: first SEEK contact stamps the
+              // launch; sign weight decays for this walk.
+              seekDecayStamp(this, vid, plan);
+            }
             return { seek: true, reason: 'seek', party: party.slice() };
           }
         }

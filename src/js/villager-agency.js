@@ -756,12 +756,25 @@
         var _swEx = _swLegOn && ex && ex.seekSign;
         if (_swEx && Math.abs(nx - _swEx.x) <= 1 && Math.abs(ny - _swEx.y) <= 1 &&
             (((this.state || {}).scholar || {}).day || 0) - _swEx.day <= 21) {
-          mChance = Math.min(0.55, mChance + 0.25);
-          try {
-            var _swV = this.state.village || {};
-            _swV.winPlanStats = _swV.winPlanStats || {};
-            _swV.winPlanStats.signWeightLegBoosts = (_swV.winPlanStats.signWeightLegBoosts || 0) + 1;
-          } catch (e) {}
+          // SEEKDECAY (sim-seekdecay-a): after this launch's
+          // first SEEK contact (stamp from win-plan gate),
+          // the sign leg boost decays to zero for the walk.
+          var _sdLeg = (typeof process !== 'undefined' && process.env &&
+            process.env.SEEKDECAY === '1' && (_swEx.seekDecayContacts || 0) >= 1);
+          if (_sdLeg) {
+            try {
+              var _sdV = this.state.village || {};
+              _sdV.winPlanStats = _sdV.winPlanStats || {};
+              _sdV.winPlanStats.seekDecayLegsSkipped = (_sdV.winPlanStats.seekDecayLegsSkipped || 0) + 1;
+            } catch (e) {}
+          } else {
+            mChance = Math.min(0.55, mChance + 0.25);
+            try {
+              var _swV = this.state.village || {};
+              _swV.winPlanStats = _swV.winPlanStats || {};
+              _swV.winPlanStats.signWeightLegBoosts = (_swV.winPlanStats.signWeightLegBoosts || 0) + 1;
+            } catch (e) {}
+          }
         }
       } catch (e) {}
       if (roll < mChance) { this.expeditionMonster(vid, dist, playerAtHaven); return; }
@@ -847,6 +860,25 @@
             process.env.SIGNWEIGHT === '1' && process.env.SEEKCONTACT === '1' &&
             process.env.VETASK === '1');
           var _swEx2 = _swOn && st.exped && st.exped[vid] && st.exped[vid].seekSign;
+          // SEEKDECAY (sim-seekdecay-a): after this launch's
+          // first SEEK contact, the weighted pick decays to
+          // zero for the walk — no draw, uniform pick below.
+          if (_swEx2 && typeof process !== 'undefined' && process.env &&
+              process.env.SEEKDECAY === '1' &&
+              (_swEx2.seekDecayContacts || 0) >= 1) {
+            var _sdNode = this.npcNode ? this.npcNode(vid) : null;
+            var _sdDay = ((this.state || {}).scholar || {}).day || 0;
+            if (_sdNode && Math.abs(_sdNode.nx - _swEx2.x) <= 1 &&
+                Math.abs(_sdNode.ny - _swEx2.y) <= 1 &&
+                _sdDay - _swEx2.day <= 21) {
+              try {
+                var _sdV2 = this.state.village || {};
+                _sdV2.winPlanStats = _sdV2.winPlanStats || {};
+                _sdV2.winPlanStats.seekDecayPicksSkipped = (_sdV2.winPlanStats.seekDecayPicksSkipped || 0) + 1;
+              } catch (e) {}
+            }
+            _swEx2 = null;
+          }
           if (_swEx2) {
             var _swNode = this.npcNode ? this.npcNode(vid) : null;
             var _swDay = ((this.state || {}).scholar || {}).day || 0;
