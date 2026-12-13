@@ -1,0 +1,37 @@
+
+PRE-DEATH d42: bearer <redacted>, topTrust=[{"id":"Yenifer","t":95},{"id":"Asylbek","t":92},{"id":"Marta","t":90},{"id":"Monique","t":90}], roster=12
+INH readable=true scripted=true deadItems=7 distinct=7 transferred=2 vanished=0 keptPlants=21 inheritedPlants=1 keptSkills=11 inheritedSkills=15 succTrustPre=90 succTrustPost=62
+PARITY readable=true equal=true inherited=[] pre=["iron_stomach","dowsing","war_cry","echo_location","pyrokinesis"] post=["iron_stomach","dowsing","war_cry","echo_location","pyrokinesis"]
+DEATH d42 (the expedition, scripted): Valentina -> Marta | passed=true lin=true mo=true trust=62 vouchers=9
+  BURIAL d+3: corpse found=true respects=true bury=true
+  INH d+3: transferred=2 vanished=0 of 7 distinct dead-bearer items
+  CONVO d+3 with Ryan (refused=false)
+  CONVO d+3 with Asylbek (refused=false)
+  STRANGER-PROBE d+3: no unbonded living villager
+  BOND-CONVO d+3 with Monique (depth=2 v=56 refused=false)
+  CONVO d+7 with Ryan (refused=false)
+  CONVO d+7 with Asylbek (refused=false)
+  CONVO d+14 with Ryan (refused=false)
+  CONVO d+14 with Asylbek (refused=false)
+  BOND-CONVO d+14 with Monique (depth=2 v=56 refused=false)
+  CONVO d+30 with Ryan (refused=false)
+  CONVO d+30 with Asylbek (refused=false)
+  CONVO d+45 with Asylbek (refused=false)
+  CONVO d+45 with Olivia (refused=false)
+
+FUNERAL: deathBeat=7 recover=1 vouch=1 (eligible=9) echo=6 organicBurial={"respects":false,"bury":false} halfRation=5
+
+MEAL-GATE: audited=48 violations=0 noMealDays=0 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=48 signals={"levelUp":true,"systemVoice":61,"offerLines":24,"codexPlantsDelta":30,"codexSkillsDelta":6,"codexAbilitiesDelta":2,"xpDelta":-19,"any":true} pantry 26645->39910
+TRUST-DIALS: office 62->62 (+0, flat) | villageMean 85.3->83.9 (-1.4, flat) | ge60 9->8 | movers>=5: [{"id":"Sigrun","from":16,"to":25,"delta":9},{"id":"Benoit","from":100,"to":89,"delta":-11}]
+DEED-LEDGER: calls=0 summary={}
+
+IDENTITY TRIPS: raw=1 grief-excluded=0
+METRICS: m1=true m2a=true m2b=true m3=true(echoMentions=6 (convo=6, say=0)) m4=true m5=manual | endDay=90 alive=9 over=true
+anomalies: 0
+S-METRICS: s1=false s2=true s3=true s4=false s5=true dayAdv=48
+T-METRICS: t1=true(panels=d+0,d+7,d+14,d+30) t2=false(deedCalls=0) trustVerdict={"readable":true,"officeMantle":62,"officeLast":62,"officeDelta":0,"officeClass":"flat","villageMantle":85.3,"villageLast":83.9,"villageDelta":-1.4,"villageClass":"flat","villageGe60Mantle":9,"villageGe60Last":8,"movers":[{"id":"Sigrun","from":16,"to":25,"delta":9},{"id":"Benoit","from":100,"to":89,"delta":-11}]}
+E6/CALLCHECK: e6={"callMoves":2,"withCensus":2,"chainHandoffs":1,"trustMoves":1} callCheck={"dailyMoveDays":2,"callMoveDays":2,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=true(echoV2b=7 (v2=7, excludedLoot=0))
+E7/R47: e7={"trustMoves":1,"soloOffice":1,"soloOfficeDeltas":[1],"soloBearerDeltaExact":[1],"singleMoverBearer":0,"singleMoverOther":0,"eventClass":{"event-only":1,"deed-only":0,"both":0,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":6,"v2":7,"v2Say":1,"v2Delta":1,"arcExcluded":3,"teleWeek2":4,"collision":[]} e2={"chainN":1,"known":1,"unknown":0} e3={"dailyDays":49,"moves":2}

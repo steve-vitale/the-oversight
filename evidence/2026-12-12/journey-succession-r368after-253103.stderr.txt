@@ -1,0 +1,38 @@
+
+PRE-DEATH d41: bearer <redacted>, topTrust=[{"id":"Nancy","t":91},{"id":"Paisley","t":90},{"id":"Benjamin","t":90},{"id":"Elena","t":90}], roster=9
+INH readable=true scripted=true deadItems=25 distinct=23 transferred=1 vanished=3 keptPlants=31 inheritedPlants=0 keptSkills=4 inheritedSkills=9 succTrustPre=84 succTrustPost=54
+PARITY readable=true equal=true inherited=[] pre=["night_eyes","scream_cheese","lucky_rock","bloodhound","trophy_room"] post=["night_eyes","scream_cheese","lucky_rock","bloodhound","trophy_room"]
+DEATH d41 (the expedition, scripted): Austin -> Marelize | passed=true lin=true mo=true trust=54 vouchers=7
+  BURIAL d+3: corpse found=true respects=true bury=true
+  INH d+3: transferred=1 vanished=3 of 23 distinct dead-bearer items
+  CONVO d+3 with Nancy (refused=false)
+  CONVO d+3 with Elena (refused=false)
+  STRANGER-PROBE d+3: no unbonded living villager
+  BOND-CONVO d+3 with Paisley (depth=1 v=44 refused=false)
+  CONVO d+7 with Nancy (refused=false)
+  CONVO d+7 with Elena (refused=false)
+  CONVO d+14 with Nancy (refused=false)
+  CONVO d+14 with Tashi (refused=false)
+  BOND-CONVO d+14 with Paisley (depth=1 v=44 refused=false)
+  NEWCOMER-PROBE d+21 with Boris (arrived d+21, trust=40 refused=false)
+  CONVO d+30 with Pavel (refused=false)
+  CONVO d+30 with Elena (refused=false)
+  CONVO d+45 with Pavel (refused=false)
+  CONVO d+45 with Elena (refused=false)
+
+FUNERAL: deathBeat=6 recover=1 vouch=1 (eligible=7) echo=1 organicBurial={"respects":false,"bury":false} halfRation=10
+
+MEAL-GATE: audited=49 violations=0 noMealDays=4 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=49 signals={"levelUp":true,"systemVoice":61,"offerLines":37,"codexPlantsDelta":13,"codexSkillsDelta":14,"codexAbilitiesDelta":4,"xpDelta":106,"any":true} pantry 60034->14876
+TRUST-DIALS: office 54->90 (+36, climb) | villageMean 83.6->88 (+4.4, climb) | ge60 7->9 | movers>=5: [{"id":"Tashi","from":61,"to":92,"delta":31},{"id":"Pavel","from":79,"to":94,"delta":15},{"id":"Sofia","from":84,"to":90,"delta":6}]
+DEED-LEDGER: calls=53 summary={"giveFood":{"calls":16,"ok":16,"deltaSum":38,"deltaN":16,"positive":12,"meanDelta":2.38},"teachPlant":{"calls":17,"ok":17,"deltaSum":0,"deltaN":17,"positive":0,"meanDelta":0},"donateToPantry":{"calls":20,"ok":20,"deltaSum":0,"deltaN":0,"positive":0,"meanDelta":null}}
+
+IDENTITY TRIPS: raw=1 grief-excluded=1
+METRICS: m1=true m2a=true m2b=true m3=false(echoMentions=1 (convo=1, say=0)) m4=true m5=manual | endDay=90 alive=7 over=true
+anomalies: 0
+S-METRICS: s1=false s2=true s3=true s4=false s5=true dayAdv=49
+T-METRICS: t1=true(panels=d+0,d+7,d+15,d+30) t2=true(deedCalls=53) trustVerdict={"readable":true,"officeMantle":54,"officeLast":90,"officeDelta":36,"officeClass":"climb","villageMantle":83.6,"villageLast":88,"villageDelta":4.4,"villageClass":"climb","villageGe60Mantle":7,"villageGe60Last":9,"movers":[{"id":"Tashi","from":61,"to":92,"delta":31},{"id":"Pavel","from":79,"to":94,"delta":15},{"id":"Sofia","from":84,"to":90,"delta":6}]}
+E6/CALLCHECK: e6={"callMoves":14,"withCensus":14,"chainHandoffs":1,"trustMoves":13} callCheck={"dailyMoveDays":14,"callMoveDays":13,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=true(echoV2b=2 (v2=2, excludedLoot=0))
+E7/R47: e7={"trustMoves":13,"soloOffice":0,"soloOfficeDeltas":[],"soloBearerDeltaExact":[],"singleMoverBearer":6,"singleMoverOther":1,"eventClass":{"event-only":0,"deed-only":3,"both":10,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":1,"v2":2,"v2Say":1,"v2Delta":1,"arcExcluded":3,"teleWeek2":4,"collision":[]} e2={"chainN":1,"known":1,"unknown":0} e3={"dailyDays":50,"moves":14}

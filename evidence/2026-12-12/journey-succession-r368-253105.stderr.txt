@@ -1,0 +1,35 @@
+
+ORGANIC DEATH d38: Judith -> Aisha, topTrust=[{"id":"Brooklyn","t":100},{"id":"Henry","t":100},{"id":"Ethan","t":100},{"id":"Xavier","t":100}]
+INH readable=true scripted=false deadItems=0 distinct=0 transferred=0 vanished=0 keptPlants=28 inheritedPlants=0 keptSkills=6 inheritedSkills=0 succTrustPre=92 succTrustPost=61
+PARITY readable=true equal=true inherited=[] pre=["green_whisper","echo_location","rage","dowsing"] post=["green_whisper","echo_location","rage","dowsing"]
+DEATH d38 (organic (phase A)): Judith -> Aisha | passed=true lin=true mo=true trust=61 vouchers=9
+  BURIAL d+3: corpse found=true respects=true bury=true
+  CONVO d+3 with Hugo (refused=false)
+  CONVO d+3 with Henry (refused=false)
+  STRANGER-PROBE d+3: no unbonded living villager
+  CONVO d+7 with Naran (refused=false)
+  CONVO d+7 with Hugo (refused=false)
+  CONVO d+14 with Hugo (refused=false)
+  CONVO d+14 with Ella (refused=false)
+  CONVO d+30 with Ella (refused=false)
+  CONVO d+30 with James (refused=false)
+  NEWCOMER-PROBE d+36 with Tiziri (arrived d+36, trust=40 refused=false)
+  CONVO d+45 with Henry (refused=false)
+  CONVO d+45 with Hugo (refused=false)
+
+FUNERAL: deathBeat=9 recover=2 vouch=2 (eligible=9) echo=3 organicBurial={"respects":false,"bury":false} halfRation=11
+
+MEAL-GATE: audited=51 violations=0 noMealDays=19 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=52 signals={"levelUp":true,"systemVoice":64,"offerLines":51,"codexPlantsDelta":20,"codexSkillsDelta":17,"codexAbilitiesDelta":6,"xpDelta":29,"any":true} pantry 60549->12386
+TRUST-DIALS: office 61->82 (+21, climb) | villageMean 94.3->79.6 (-14.7, fall) | ge60 9->7 | movers>=5: [{"id":"Hugo","from":90,"to":77,"delta":-13},{"id":"Konstantin","from":90,"to":72,"delta":-18},{"id":"Henry","from":100,"to":79,"delta":-21},{"id":"Xavier","from":100,"to":75,"delta":-25},{"id":"Ethan","from":100,"to":73,"delta":-27}]
+DEED-LEDGER: calls=37 summary={"teachPlant":{"calls":10,"ok":10,"deltaSum":0,"deltaN":10,"positive":0,"meanDelta":0},"giveFood":{"calls":20,"ok":20,"deltaSum":43,"deltaN":20,"positive":19,"meanDelta":2.15},"donateToPantry":{"calls":7,"ok":7,"deltaSum":0,"deltaN":0,"positive":0,"meanDelta":null}}
+
+IDENTITY TRIPS: raw=0 grief-excluded=0
+METRICS: m1=true m2a=true m2b=true m3=true(echoMentions=3 (convo=3, say=0)) m4=true m5=manual | endDay=90 alive=10 over=true
+anomalies: 0
+S-METRICS: s1=false s2=true s3=true s4=false s5=true dayAdv=52
+T-METRICS: t1=true(panels=d+0,d+8,d+14,d+30) t2=true(deedCalls=37) trustVerdict={"readable":true,"officeMantle":61,"officeLast":82,"officeDelta":21,"officeClass":"climb","villageMantle":94.3,"villageLast":79.6,"villageDelta":-14.7,"villageClass":"fall","villageGe60Mantle":9,"villageGe60Last":7,"movers":[{"id":"Hugo","from":90,"to":77,"delta":-13},{"id":"Konstantin","from":90,"to":72,"delta":-18},{"id":"Henry","from":100,"to":79,"delta":-21},{"id":"Xavier","from":100,"to":75,"delta":-25},{"id":"Ethan","from":100,"to":73,"delta":-27}]}
+E6/CALLCHECK: e6={"callMoves":5,"withCensus":5,"chainHandoffs":2,"trustMoves":3} callCheck={"dailyMoveDays":5,"callMoveDays":5,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=true(echoV2b=5 (v2=5, excludedLoot=0))
+E7/R47: e7={"trustMoves":3,"soloOffice":0,"soloOfficeDeltas":[],"soloBearerDeltaExact":[],"singleMoverBearer":0,"singleMoverOther":1,"eventClass":{"event-only":0,"deed-only":1,"both":2,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":3,"v2":5,"v2Say":2,"v2Delta":2,"arcExcluded":3,"teleWeek2":5,"collision":[]} e2={"chainN":2,"known":2,"unknown":0} e3={"dailyDays":52,"moves":5}
