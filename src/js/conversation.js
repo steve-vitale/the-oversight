@@ -7245,12 +7245,30 @@
         const temp = this.npcTemper(vid);
         let wdPool = (cg.winddowns || {})[temp] || (cg.winddowns || {}).default
           || ['"Anyway — I should get back to it."'];
+        // NV WINDDOWN (journey-succession r368): a nonverbal sitting
+        // reached via verbal choices (speak_back/goon/silence) queued
+        // the English winddown pool here — "Alright. Catch you
+        // later." from someone you share no words with. Queue the
+        // same gesture pool the nv: path uses.
+        let nvWind = false;
+        try {
+          const _comm = this.commLevel ? this.commLevel(vid) : null;
+          nvWind = !!(c.thread === 'nonverbal' || c.wasNonverbal ||
+            (_comm && _comm.level === 'none' && !c.interpreter && this.translatorStage() < 2));
+        } catch (e) {}
+        if (nvWind) {
+          wdPool = [
+            'Their gestures slow \u2014 the conversation thinning like light at dusk.',
+            'They glance toward their own thoughts; the exchange is winding down.',
+            'A final shared look \u2014 you both feel the talk running its course.',
+          ];
+        }
         // RELATIONSHIP AGE (Steve 2026-10-06): old friends don't wind down
         // formally. Close tier gets a brief, warm "I should..." — the
         // conversation tapers like it does between people who'll talk
         // again tomorrow.
         try {
-          if (this.convoVoiceTier && this.convoVoiceTier(vid) === 'close' && Math.random() < 0.5) {
+          if (!nvWind && this.convoVoiceTier && this.convoVoiceTier(vid) === 'close' && Math.random() < 0.5) {
             wdPool = ['"Alright — I should get back to it."', '"I should go. You know where to find me."',
                       '"Okay. We\'ll pick this up later."'];
           }
@@ -9660,6 +9678,17 @@
       const band = (this.npcAgeBand ? this.npcAgeBand(vid) : 'adult') || 'adult';
       const fname = (this.firstRef ? this.firstRef(vid) : this.displayName(vid)) || 'them';
       const aid = this.translatorStage() === 1;
+      // NV SPEAKBACK (journey-succession r368): no shared language and
+      // no mediation (interpreter in the sitting / live translator)
+      // means the correction cannot arrive as quoted fluent English —
+      // canon: no shared language, the conversation is nonverbal.
+      // The correction lands in their tongue and gesture instead.
+      // Partial/full comm and mediated sittings keep the lines below.
+      let nvSpeak = false;
+      try {
+        const _comm = this.commLevel ? this.commLevel(vid) : null;
+        nvSpeak = !!(_comm && _comm.level === 'none' && !c.interpreter && this.translatorStage() < 2);
+      } catch (e) {}
       c.speakBackDone = true;
       if (!lang || lang === 'english' || exp < 3) {
         return { line: 'The moment passes — you don\u2019t have the words yet.', youSaid: '(the words won\u2019t come)' };
@@ -9685,7 +9714,10 @@
       if (exp >= 25) {
         // LEVEL: it works. Simple things land. Just two people talking.
         youSaid = `"${attemptShown}" It comes out right \u2014 a little stiff, a little proud.${aidLine}`;
-        const reacts = [
+        const reacts = nvSpeak ? [
+          `${fname} answers in ${def.name}, fast \u2014 then catches themselves, slows down, delighted. You catch most of it. For a minute it\u2019s just two people talking, and the System has nothing to do.`,
+          `${fname} grabs your sleeve, eyes wide, and says it back to you in ${def.name} \u2014 slower, grinning, waving you on for more. You do. Some of it even lands.`,
+        ] : [
           `${fname} answers in ${def.name}, fast \u2014 then catches themselves, slows down, delighted. You catch most of it. For a minute it\u2019s just two people talking, and the System has nothing to do.`,
           `"WAIT. Say that again!" ${fname} grabs your sleeve. "You SOUND like my grandmother. Say more!" You do. Some of it even lands.`,
         ];
@@ -9697,7 +9729,10 @@
       } else if (exp >= 10) {
         // MID: the shape is right, one word wrong — a funny misunderstanding.
         youSaid = `"${attemptShown}" The shape is right this time \u2014 but one word veers off somewhere.${aidLine}`;
-        const reacts = [
+        const reacts = nvSpeak ? [
+          `${fname} blinks. Then cracks up, shaking their head, and gives you the right word in ${def.name} \u2014 twice, still laughing, until your mouth finds it.`,
+          `${fname} holds up one finger \u2014 almost \u2014 and corrects the one word in ${def.name}, gently, like setting a bone. You say it right. They nod, satisfied with both of you.`,
+        ] : [
           `${fname} blinks. Then cracks up. "You said that BEAUTIFULLY. It means nothing like what you think it means." They teach you the right word, still laughing.`,
           `"Hm. Almost." ${fname} corrects the one word, gently, like setting a bone. "Again." You say it right. They nod, satisfied with both of you.`,
         ];
@@ -9710,7 +9745,19 @@
         // LOW: mostly wrong, charming failure. The correction teaches.
         youSaid = `You try it in ${def.name}: "${attemptShown}" The tones go sideways halfway through.${aidLine}`;
         let react;
-        if (band === 'young' || temp === 'eager') {
+        if (nvSpeak) {
+          // Correction by ear and hand: their tongue, your mouth,
+          // no English either of you could actually be speaking.
+          if (band === 'young' || temp === 'eager') {
+            react = `${fname} lights up, shaking their head \u2014 no, like this \u2014 and says it slowly, twice, watching your mouth shape it. "${attemptShown}" You try again. Closer. They grin like you just scored the winning point.`;
+          } else if (band === 'elder') {
+            react = `${fname} tilts their head, uncomprehending. You try again, slower, redder. A long beat. Then the smallest smile. "${attemptComma}" they say \u2014 perfectly, in ${def.name}. They knew all along; they just wanted to watch you work for it.`;
+          } else if (temp === 'prickly') {
+            react = `${fname} snorts and shakes their head, then says it properly in ${def.name}, pointed as a finger. They correct you anyway, because even they can\u2019t leave it standing that wrong.`;
+          } else {
+            react = `${fname} laughs \u2014 with you, mostly \u2014 and gives it back to you clean: "${attemptShown}" Again, slower, until it sits right in your mouth.`;
+          }
+        } else if (band === 'young' || temp === 'eager') {
           react = `${fname} lights up. "No, no \u2014 like this." They say it slowly, twice, watching your mouth shape it. "${attemptShown}" You try again. Closer. They grin like you just scored the winning point.`;
         } else if (band === 'elder') {
           react = `${fname} tilts their head. "...What?" You try again, slower, redder. A long beat. Then the smallest smile. "${attemptComma}" they say \u2014 perfectly. "You meant." They knew all along; they just wanted to watch you work for it.`;
