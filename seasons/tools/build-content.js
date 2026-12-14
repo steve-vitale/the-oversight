@@ -212,7 +212,8 @@ if (problems.length) { console.error('PROBLEMS (' + problems.length + '):\n  ' +
 
 if (process.argv.includes('--check')) {
   const cur = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
-  if (cur.replace(/\r\n/g, '\n') !== text.replace(/\r\n/g, '\n')) { // a Windows checkout may hold CRLF console.error('content.js is stale: run node seasons/tools/build-content.js'); process.exitCode = 1; }
+  // A Windows checkout may hold CRLF; compare content, not line endings.
+  if (cur.replace(/\r\n/g, '\n') !== text.replace(/\r\n/g, '\n')) { console.error('content.js is stale: run node seasons/tools/build-content.js'); process.exitCode = 1; }
 } else if (!problems.length || process.argv.includes('--force')) {
   fs.writeFileSync(OUT, text);
   console.log('wrote ' + path.relative(ROOT, OUT) + ' (' + text.length + ' bytes)');
