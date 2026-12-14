@@ -356,6 +356,10 @@ A way to play is a set of place types across the stages. So:
 - **Living villages on the expedition clock:** unchanged.
 
 ### A sketch of the dawn screen
+A clickable phone mock-up of one day (dawn, a forage route, a forced raid
+answered through your path, the night at the fire) is at
+https://claude.ai/artifact/YQs4rP6vHv66asSoiG6MQC (private to Steve).
+
 ```
  FOOD 3 days  WATER 2 days  HP 41/50     Day 23 · Fall
  ------------------------------------------------------
