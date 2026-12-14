@@ -7,6 +7,12 @@ delete the question here. The early-October list is archived in
 
 Format: question, the default in place now, and where the lever is.
 
+**S1 (2026-12-14, Seasons rebuild) — How long is a run?** Earlier canon talks about 80–120 day runs; you asked for quick Seasons you can hop into. Default: a Season is 20 days, about 30 minutes, and a Pilot is 5 days, about 5 minutes. The proposal is that the full show (Seasons 1–6, with Codex and unlocks carrying across) is the 80–120 day arc. Lever: `lastDay` in `seasons/engine/setup.js`; the band test re-measures it.
+
+**S2 (2026-12-14, Seasons rebuild) — Who owns luck?** STEVE-ANSWERS leaves luck open. "Trickster owns luck" was a lead's commit, not your ruling. Default: no path owns luck. Gamble effects (Squirrel Friend, Lucky Rock) belong to their own paths, and nothing in Seasons is labelled luck. Lever: `seasons/data/ability-effects.json`.
+
+**S3 (2026-12-14, Seasons rebuild) — Should a Pilot be the front door to a Season?** Default: the title offers Pilot, Season and Daily. A picked-up Pilot can be aired as a full Season with the same village. If yes, the title would lead with Pilot only, and a Season would always start as a Pilot. Lever: `seasons/ui/app.js` title().
+
 **Q2 (2026-11-07, sim-alienplayer-canon-b) — The word "stranger" is
 overloaded: road teacher vs alien killer. Intended?** Default: both
 systems keep the word — the road stranger teaches, the alien player

@@ -1,0 +1,77 @@
+{
+  "_doc": "The vocabulary ability effects are written in. seasons/tools/build-content.js refuses any effect outside it, and the engine (seasons/engine/abilities.js) implements exactly these ops. Write each ability's effect from ITS OWN description (src/data/abilities.json), never from its slot role. Numbers are balanced against 'par' below.",
+
+  "par": {
+    "_doc": "Reference numbers at Episode 1-2 for a level 3-5 contestant. Fights are meant to last 3-4 turns.",
+    "playerHp": 48,
+    "strikeDamage": 11,
+    "openingMultiplier": 2,
+    "fuelMaxStart": 3,
+    "commonHpByWave": [0, 30, 40, 52, 65, 80, 100],
+    "bigHitByWave": [0, 11, 14, 18, 23, 28, 34],
+    "jabByWave": [0, 5, 6, 8, 10, 12, 14],
+    "guideline": "1 Fuel ~ 12-16 damage or a 12 HP heal or a small utility; 2 Fuel ~ 20-26 damage or stun or Read; 3 Fuel ~ 32-40 damage or a fight-swinging effect. Field (passive) effects cost 0 and are always on while held."
+  },
+
+  "entry": {
+    "_doc": "effects[abilityId] = { text, fuel?, combat?, field?, bender?, deep? }",
+    "text": "Plain player-facing line for the draft card, under 90 characters, e.g. 'Stun: the shown attack never lands. 2 Fuel.' No jargon beyond Fuel, Opening, Strike, Dodge, Brace, Hold, Shout, tell.",
+    "fuel": "Integer 1-3 when the ability has a combat use; omit for field-only abilities.",
+    "combat": "One combat op object (below), used by tapping the ability in a fight.",
+    "field": "One field op object (below), passive while held.",
+    "bender": "Optional rule-bender id (below). Give one to each subclass payoff and to at most one other ability per path.",
+    "deep": "Optional {\"2\": {...}, \"3\": {...}}: fields that change at deepening levels 2 and 3, e.g. {\"2\": {\"combat\": {\"n\": 18}}}. Follow the ability's own deepening text where it has one."
+  },
+
+  "combatOps": {
+    "damage": { "params": ["n", "scale?"], "doc": "Deal n damage (+1 per point of scale stat: body|wits|nerve). Uses an Opening if one is up (x2)." },
+    "multi": { "params": ["n", "hits"], "doc": "Deal n damage `hits` times (each can be reduced by armor)." },
+    "drain": { "params": ["n"], "doc": "Deal n damage and heal half of what landed." },
+    "open": { "params": [], "doc": "Create an Opening without needing a perfect answer (your next Strike or damage ability x2)." },
+    "stun": { "params": [], "doc": "The shown attack never lands; the monster loses its turn. 'Control changes the board.'" },
+    "read": { "params": ["n"], "doc": "Reveal the answers to the shown tell and the next n-1 tells this fight." },
+    "armor": { "params": ["n"], "doc": "Every hit on you this fight is reduced by n." },
+    "heal": { "params": ["n"], "doc": "Heal yourself n HP." },
+    "heal_all": { "params": ["n"], "doc": "Heal you and every companion in the fight n HP." },
+    "shield": { "params": [], "doc": "Your companions take no damage from the next attack." },
+    "bleed": { "params": ["n", "turns"], "doc": "The monster takes n damage at the end of each of its next `turns` turns." },
+    "execute": { "params": ["pct"], "doc": "If the monster is at or below pct% HP, it dies. Otherwise deal 6." },
+    "weaken": { "params": ["pct"], "doc": "The monster's attacks deal pct% less for the rest of the fight." },
+    "rally": { "params": ["n"], "doc": "Each companion strikes now for n." },
+    "answer": { "params": ["as"], "doc": "Counts as the perfect answer of kind `as` (dodge|brace|hold|shout|strike) to the shown attack, whatever it is. For abilities that are a better version of a basic answer." },
+    "gamble": { "params": ["lo", "hi"], "doc": "Deal a random amount from lo to hi, odds shown on the button." }
+  },
+
+  "fieldOps": {
+    "forage": { "params": ["pct"], "doc": "Forage yield +pct% (your cards and the Forage post)." },
+    "hunt": { "params": ["pct"], "doc": "Stalk success odds +pct points and hunt yield +pct%." },
+    "guard": { "params": ["n"], "doc": "Guard line +n against raids." },
+    "mend": { "params": ["n"], "doc": "Each night n extra hurt people recover (or you heal n*5 HP if no one is hurt)." },
+    "recruit": { "params": ["pct"], "doc": "Strangers join more readily (+pct points)." },
+    "purify": { "params": ["n"], "doc": "+n meals every night: food others would throw out becomes safe. (Purify is an ability, not a skill: Steve.)" },
+    "scout": { "params": [], "doc": "One extra road day is revealed and headliner tells show one more line." },
+    "hp_max": { "params": ["n"], "doc": "Max HP +n." },
+    "fuel_max": { "params": ["n"], "doc": "Max Fuel +n." },
+    "strike": { "params": ["n"], "doc": "Strike deals +n." },
+    "favor": { "params": ["pct"], "doc": "Favor gains +pct%." },
+    "trust": { "params": [], "doc": "Hungry or grieving villagers hold on one night longer before leaving." },
+    "hunger_fuel": { "params": ["n"], "doc": "Each night you go without your own meal you gain n Fuel instead of growing Weak." },
+    "raid_warn": { "params": [], "doc": "Raid forecasts are exact instead of a range." },
+    "companion": { "params": ["n"], "doc": "Your companion strikes for +n each turn." }
+  },
+
+  "benders": {
+    "perfect_refund": "A perfect answer refunds 1 Fuel (at most once per turn).",
+    "chain_open": "Cashing an Opening with a perfect answer's follow-up keeps the Opening for one more turn.",
+    "bleed_is_wound": "Bleed damage you deal counts as wounds for Turn the Pain, and wounds you take make your next Strike +3.",
+    "companions_copy": "When you answer perfectly, your companion also hits for your Strike damage.",
+    "hunger_feeds": "Going hungry at night gives Fuel equal to your Fuel max instead of making you Weak.",
+    "no_predators": "Hunts never draw a predator, and stalks can't fail worse than 'it got away'.",
+    "overheal_armor": "Healing beyond max HP becomes armor for the rest of the fight.",
+    "stun_open": "Stunning a monster also creates an Opening.",
+    "read_free": "Read costs no Fuel once per fight.",
+    "execute_spread": "When an execute or killing blow lands, the next fight starts with an Opening.",
+    "guard_counter": "When a raid hits your guard line and loses, you gain XP and Favor as if you'd fought it.",
+    "sell_out": "Once per fight, spend 2 meals to make the shown attack miss (the market buys you a turn)."
+  }
+}

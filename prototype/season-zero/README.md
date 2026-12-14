@@ -1,3 +1,5 @@
+> **Superseded (2026-12-14):** the playable rebuild is in [`seasons/`](../../seasons/README.md). This v1 prototype had known bugs (time stalls after one-hit fights, a successor softlock, runaway food) and a 96% win rate; it is kept for reference only.
+
 # Season Zero prototype
 
 A throwaway-quality, playable test of the loop proposed in
