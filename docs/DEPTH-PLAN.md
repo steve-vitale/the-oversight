@@ -1,0 +1,342 @@
+# Draft 4: the whole game, playable
+
+*2026-12-14. Written after Steve's review of the Seasons prototype.*
+
+> "You butchered too much of the game we developed. Some people just want to
+> play the social game, or to lead the haven and connect with other havens,
+> or dominate etc. bring the depth we worked on back to the game. We had
+> conversations. Audio. So much."
+>
+> "Alien players can meddle and fight. You keep dropping essential concepts."
+>
+> (Steve, chat, 2026-12-14)
+
+## 0. What went wrong, and the rule that stops it
+
+The Seasons prototype (branch `seasons/season-one`, never merged) rebuilt the
+game as a small separate engine. To make it fast it dropped most of what
+makes The Oversight what it is:
+- the survival core (real plants, water, cooking, loot);
+- people who talk;
+- every way to play that isn't fighting;
+- Haven leadership and the climb from village to national;
+- nomads and the search for family;
+- played contests;
+- audio.
+
+It also restated canon from memory and got it wrong, most recently "alien
+players don't fight". The 2026-11-07 ruling only keeps them out of contests
+as opponents; in the wild they fight you (`docs/ALIEN-PLAYERS.md`).
+
+**Decision proposed:** shelve Seasons as a separate game. The full game on
+`integration/muse-claude-20261127` is the game. This plan makes that game
+playable; it does not replace it. A few ideas from the prototype are worth
+porting into it (§5).
+
+**The rule (binding on this plan and on every agent working from it):**
+1. §1 is the canon inventory. Every concept the game has is on it, with its
+   source.
+2. A design or change may simplify how a concept is presented. It may not
+   remove the concept.
+3. Removing or cutting anything on the inventory needs Steve's words,
+   recorded in `docs/godpath/STEVE-ANSWERS.md`.
+4. Before a design doc is written, it lists which inventory rows it touches.
+   Restating canon from memory is not allowed; quote the source.
+
+## 1. Canon inventory
+
+"State today" is what the evidence shows. Sources: `STATE-OF-UNION-2026-12-14.md`,
+a code survey done today, and the modules named. **audit** means no one has
+checked yet.
+
+### Survival (the thesis: "a gritty long haul of survival logistics", `VISION.md`)
+| Concept | Source | State today |
+|---|---|---|
+| Calories as the master clock; hunger meter is the largest UI element | VISION pillar 1, `engine/calories.js` | Built. The meter is not the largest element on the phone frame (audit) |
+| Water as its own axis: find, carry, purify | DESIGN, `favor-water.js`, recipes `water_filter` | Built |
+| Real plants (187) with edibility, lookalikes, ID difficulty, knowledge levels L1–4 | `plants.json`, `food.js`, `identifyPlant` | Built. The chain forage → carry → sort → prepare → cook → eat is long; `idDifficulty` is barely used |
+| Cautious tasting of unknown food, always available and honest | DIRECTIVES, `testCautiously` | Built |
+| Hunting, prey habitat and hunt methods | `docs/PREY-RUNTIME.md`, `animals.json` | Built. A chipmunk escaped with no follow button (state of the union) |
+| Snares and traps that catch specific animals | `recipes.json` (snare, deadfall, box_trap, fish_weir) | Built |
+| Cooking by food class; preservation (drying, smoking, pemmican) as the real tech tree | `cooking.json`, `cookFood`, `preserveFood`, `makePemmican` | Built |
+| Spoilage | `spoilageDays`, food state | Built |
+| Gardens and farming; rows grow with Haven size; strong only with garden abilities | STEVE-ANSWERS 2026-10-20, `GARDENS.md`, `gardenCultivation.js` | Built |
+| Season and place set the pressure (food and water abundance per region and season) | STEVE-ANSWERS 2026-11-15, `regions.json`, `biomes.json` | Built |
+| Landing variants (43 locations) shape the home map | `locations.json`, `landingPool` | Built. `hazard` text is never read |
+| Every action costs time, calories or both; the biome decides results | DIRECTIVES | Built. About 85–90% of taps are upkeep, not decisions (state of the union) |
+
+### Loot and items
+| Concept | Source | State today |
+|---|---|---|
+| The Five Items ("The sky is changing. You can carry five things.") | `ITEMS.md` | Built; the opening is strong |
+| 217 items: tools, clothing, sentimental, weapons; pack weight and carry capacity | `items.json`, `packWeight`, `carryCapacity` | Built |
+| Relic bonding: +1 per day of real use; 1-of-3 enhancements at 10/25/50; secret evolutions | `ITEMS.md`, `relicEnhancements.json`, `accrueRelicBond` | Built. `bondThresholds[].uses` is never read |
+| Keepsakes compete with gear for slots and grow into skill-like actions | STEVE-ANSWERS 2026-10-14, `keepsakes.js` | Built |
+| Gear grants actions more than it changes numbers | design-methodology 2026-10-14 | Partly. There is no general "item grants an action" table |
+| Loot kinds: bonded relics, System awards, fan packages (never dinner), scavenged | DESIGN | Built |
+| Scavenging, ruins, landmarks (lair, wreck, cache, spring, hermit, watchtower) | `landmarks.js`, `early-variety.json`, `searchRoom` | Built |
+| Combat must not be the only road to good gear | STEVE-ANSWERS 2026-10-15 | audit |
+
+### People and the social game
+| Concept | Source | State today |
+|---|---|---|
+| Generated people with real biographies; no children | `characterGen.json`, 100 background survivors, STEVE-ANSWERS 2026-11-20 | Built |
+| Real conversations: topics, moods, wants, favors, jokes, silences | `CONVERSATIONS.md`, `conversation.js`, `convoTopics.js`, `convo-wants.js` | Built and deep. Hard to find on the phone (audit) |
+| Favors with follow-through (share food, forage, heal, mend a snare, keep watch, haul water, stay close) | `convo-wants.js` `FAVOR_KINDS`, `favor-*.js` | Built |
+| Trust toward you; bonds between people; grievances; betrayal | `PARTY.md`, `betrayal.js`, `person-trust.js`, `memdepth.js` | Built |
+| Grief | `deathGriefBeat`, `griefLine`, `convoGriefLive` | Built |
+| The season becomes part of conversation as you talk to people | STEVE-ANSWERS 2026-10-14 | audit |
+| Party: you + 2; companions eat, opine, refuse, bond, die | DESIGN, `PARTY.md` | Built |
+| Standing ladder: stranger → guest → member → trusted → leader; lead beloved or feared | DESIGN | Built (audit: is it visible?) |
+| One villager brain; villagers and players are treated alike (XP, builds, gear) | STEVE-ANSWERS 2026-10-14, 2026-11-06 | Built |
+| Succession: you wake up in a villager's body; your death is "a sad slap on the wrist"; losing the village is the true loss | STEVE-ANSWERS 2026-11-15 | Built |
+| Villager roster after the System wakes, refreshed at Haven | STEVE-ANSWERS 2026-11-15 | audit |
+| People are finite: newcomers come from other villages, as nomads, or looking for family; merges when a village collapses | STEVE-ANSWERS 2026-11-17, 2026-11-18 | Built |
+| Wayfarers (hungry stranger, refugee pair, wounded hunter, pack trader, smooth talker, news runner) | `wayfarers.js`, `early-variety.json` | Built. The `evStranger` event is narration only, with no choice |
+| Moving between villages isn't cooperative: leavers, people taken by force, both directions | STEVE-ANSWERS 2026-11-17 | Built |
+| Internal threats: hoarder, demagogue, despair, exile; the village can close the gate | DESIGN | audit |
+
+### Haven and the climb
+| Concept | Source | State today |
+|---|---|---|
+| The village is a character, not a base | VISION pillar 6 | Built |
+| Haven tiers, the hall, a physical pantry | DIRECTIVES, `havenGrowth.js` | Built |
+| Departure and return rituals; a deputy; standing orders; news, not omniscience | DESIGN | audit |
+| Raids at home: lethal; an unprepared village can be wiped out; sheltering pays in food | STEVE-ANSWERS 2026-11-15, `havenRaidTick`, `answerLingerer` | Built |
+| Raids on people working away; upkeep that grows with size; a lean season | STEVE-ANSWERS 2026-11-15, `awayRaidTick` | Built |
+| Neighbouring villages with their own people and agendas; war is possible, not certain | STEVE-ANSWERS 2026-11-18, `villageAgency.js` | Built |
+| Armies supply themselves; it never turns into Risk | STEVE-ANSWERS 2026-11-20 | Built |
+| Scale: village → regional → national → global, each a felt moment | DESIGN, `SCALE.md`, `hierarchy.js` | Built. Steve: "completely unrelated" as felt (2026-11-19) |
+| Three roads up each rung: cooperation, domination, chaos | `SCALE.md`, `roads.js` | Built |
+| Haven communications: the relay switchboard, with probe, reroute, deepen and commune; nine communication abilities; System conversations | `relay-ext.js`, `relay-dialogue.js`, `table-relay.js` | Built |
+| Exile and founding a new Haven is a struggle, not a button | DIRECTIVES 2026-10-06 | Built |
+| Nomads: The Long Way Home, finding kin region by region; a bonus ending | STEVE-ANSWERS 2026-10-14, `nomad*.js`, `KIN.md` | Built |
+| The Taking: half of adults were taken at the Scattering; the family arc is late global content | `KIN.md` | Partly |
+
+### The show
+| Concept | Source | State today |
+|---|---|---|
+| The System: a cheerful game-show host delivering cosmic horror | VISION, `SYSTEM-VOICE.md` | Built. It is silent until day 7 (state of the union) |
+| Audience, Favor, viewership; fans and fan packages; sponsors | DESIGN, `FANS.md`, `broadcast.js` | Built |
+| 12 alien players with real personalities. In the wild they **fight you**; in contests they **meddle**; between fights they raid and scheme off-screen | STEVE-ANSWERS 2026-11-07, `ALIEN-PLAYERS.md` | Built |
+| Contests (44, 8 categories) and TV shows that interrupt your life, about 2 a week from day 14–21 | `CONTESTS.md`, `contests.json`, `contestEngine.js` | Built. Steve wants them truly playable; how much the player plays vs watches is an audit item |
+| System events (22), including played challenges with real choices | `events.json`, `evChallenge` | Built |
+| System aid quests for struggling villages (days 7–21) | `safetynets.js` | Built |
+
+### Progression
+| Concept | Source | State today |
+|---|---|---|
+| Job → playstyle → class → god → Table | `COHERENCE-SPINE.md` | Built. It reads as nonsense to a player (state of the union §4) |
+| 5 tracks (combat, field, social, craft, strange); about 8 natural level-ups; 6 slots | COHERENCE-SPINE, STEVE-ANSWERS 2026-10-14 | Built; hidden |
+| Abilities are magic; human competence is skills | STEVE-ANSWERS 2026-10-14 | Built |
+| 10 god paths, 2 subclasses each; ascension reads the build (path count plus synergy); a final game-breaking power on ascension; 2–3 gods in one village is fine | STEVE-ANSWERS 2026-11-16, 2026-11-17, `godpaths.json` | Partly. On integration 3 gods never ascend (Between, Market God, Undying Ward) |
+| Synergies and broken builds; "never the stomach" | DECISIONS, DIRECTIVES | Built |
+| Food powers abilities ("does this let you skip dinner?") | food-powered-abilities 2026-10-14 | Built |
+| The Codex (Journal first) persists across deaths; knowledge is the progression | VISION pillar 4, `KNOWLEDGE.md` | Built |
+| Luck reaches long-shot outcomes; which path owns luck | STEVE-ANSWERS 2026-11-19 | Open |
+
+### Combat
+| Concept | Source | State today |
+|---|---|---|
+| Turn-based, telegraphed, usually avoidable, high risk and high reward | DESIGN | Built. The best part of the live game |
+| 72 monsters with tells and counters; waves; titans | `monsters.json`, `MONSTER-WAVES.md`, `titans.json` | Built |
+| "It should be a fight. A hard one." Contests are played, not RNG | `fieldFights.js`, `contestEngine.js` | Built |
+| Disengaging; monsters and villagers that flee | `DISENGAGE`, `monsterMayFlee` | Built. There is no stealth or sneaking |
+| Worn damage avoidance (Phase Shawl) | AGENTS.md | Built |
+
+### The end
+| Concept | Source | State today |
+|---|---|---|
+| The Table prices the run and never gates on godhood; competent non-god play can reach it | `TABLE.md` | Built |
+| Paths to the seat: feared, indispensable, beloved, witness, assimilated, defiant, relay, storm; light and dark | `table-beats.json`, `table-*.js` | Built. `storm` is missing from `TABLE.md`; only beloved and defiant have bespoke finales |
+| Lowest win: survived, subjugated after a lesser seat. No cop-out ending. Sitting early is allowed but harder | STEVE-ANSWERS 2026-11-16 | Partly. The cash-out is gone on integration. The Table stays hidden until it is announced (the "no spoilers" rule in `overtime.js`) |
+| Diplomacy, conquest, titan kills, kind or cruel conversation and detective work all count toward the ending | STEVE-ANSWERS (Q on ending) | Built (ledger mapping) |
+| Bare-survival endings: "sad winners of a messed up game" | STEVE-ANSWERS 2026-11-15 | Built |
+| Run length: 80–120 days on average | STEVE-ANSWERS 2026-11-15 | Stands |
+
+### Presentation
+| Concept | Source | State today |
+|---|---|---|
+| One phone screen; core play never scrolls | DIRECTIVES, `PHONE-FRAME.md` | Built with proofs. Still cluttered (about 12 control rows) |
+| Terminal look with a System overlay that slides over, never replaces | DESIGN | Built |
+| Audio: creature voices, regional audio, combat sound synthesis, the Audio Lab | `AUDIO-LAB.md`, `audio-registry.js`, `regional-audio.js`, `feel-audio.js` | Built |
+| Sprites, tile scenes, movement animation | `sprites.js`, `tile-scenes.js`, `move-anim.js` | Built |
+| Every feature is accessible and taught in time to use it | STEVE-ANSWERS 2026-11-19 | Not met |
+
+## 2. The ways to play
+
+Steve's list: the social game, leading the Haven and connecting with other
+Havens, dominating, farming, foraging, hunting, looting, conquest, nomads,
+looking for family, national scale, Haven communications, routes to godhood,
+real playable contests.
+
+"Gods are rough representatives of what starts out as jobs and classes, or
+playstyles." So each way of playing needs a whole route:
+- a first-hour hook;
+- day-to-day decisions;
+- a god it grows toward;
+- a road up the rungs;
+- contests where it shines;
+- a seat at the Table.
+
+All built from systems that already exist.
+
+**The mapping below is my proposal for Steve to correct, not canon.**
+
+| Way to play | What your days are made of | Systems | God path(s) | Road up the rungs | Contests it shines in | Table path |
+|---|---|---|---|---|---|---|
+| **The social game** (the talker) | Conversations, favors kept, settling grievances, reading liars, comforting the grieving | conversations, wants and favors, trust and bonds, wayfarers | Socialite, Caregiver | Cooperation | moot, detective | beloved |
+| **Lead the Haven** (the leader) | Standing up to leader, posting people, departure rituals and deputies, the pantry, deciding who comes in | standing ladder, Haven tiers, membership, internal threats | Socialite, Shieldbearer | Cooperation: Regional Dawn, then First Court, Council, Charter | moot | indispensable |
+| **Haven communications** (the relay) | The switchboard: probe, reroute, deepen, commune with the System; carrying news between Havens | relay office, relay dialogue, news, not omniscience | Socialite (Voice of the Relay) | Cooperation or chaos | detective, weird | relay |
+| **Dominate / conquest** | Raids on neighbours, yokes, taking people, holding what you took | villageAgency raids, hierarchy, roads (domination) | Brawler, Hunter | Domination: yoke, then the Iron Court | blood | feared |
+| **Chaos** | Breaking neighbours without ruling them; the Storm Front, the Broken Crown | roads (chaos), alien schemes | Drifter, Brawler | Chaos | chance, weird | storm, defiant |
+| **The farmer** | Garden rows, choosing what to grow, preserving the surplus, feeding others | gardens, cooking, preservation, Haven tiers | Forager (Living Garden) | Cooperation (feeding a coalition) | endurance, forage | indispensable |
+| **The forager** | Trips out, identifying plants, testing, teaching, the Codex | plants, knowledge levels, sorting, teaching | Forager, Explorer | any | forage, puzzle | witness, indispensable |
+| **The hunter** | Tracking, snares, traps, monster meat, choosing the terms | prey runtime, recipes, cooking (monster class) | Hunter (Apex Predator) | any | blood, forage | feared, indispensable |
+| **The looter and trader** | Ruins and landmarks, the pack, trading with Havens and traders, prices | landmarks, scavenging, pack trader, items | Miser (Market God) | Cooperation or domination | chance, puzzle | assimilated |
+| **The nomad** | Leaving Haven, the road, finding or founding villages | nomad road, exile and founding, joining | Drifter (The Between) | its own road | weird | defiant |
+| **Looking for family** | The Long Way Home, region by region, kin found or lost | nomad road, `KIN.md` | Drifter, Explorer | global stage, late | — | bonus ending |
+| **The protector and healer** | Taking the wound, keeping people alive, the sick tent, grief | Shieldbearer and Caregiver kits, diseases, grief | Shieldbearer, Caregiver, Survivalist | Cooperation | endurance | beloved |
+| **The fighter with a party** | Choosing fights for the best loot, monster kills, titans, alien players in the wild | combat, party, waves, titans | Brawler, Hunter, Shieldbearer | Domination or cooperation | blood | feared |
+
+**What each way needs to be real, not just present:**
+1. **Reachable in the first hour.** Your job's lean, your first conversation
+   and your first opportunity point at it.
+2. **A seat that doesn't depend on fighting.** Today the lesser seat needs
+   distinct monster *species* faced per wave (4/4/3). That forces combat on the
+   farmer, the talker, the relay and the trader. Proposal: each Table path
+   prices the run by its own deeds, using the existing per-path `bar` and
+   `reads` in `table-beats.json`. Waves faced become one input for the paths
+   that fight.
+3. **A god that ascends.** Every path needs enough synergies to make
+   ascension reachable. Today the Between, the Market God and the Undying Ward
+   never ascend, and only 3 of 57 synergies involve Market God abilities.
+4. **Contests where it plays its own game** (§3.3).
+5. **Proof:** a bot that plays only that way reaches a seat inside the band,
+   and a human walkthrough per `PLAYER-EXPERIENCE.md` shows a person can
+   follow it.
+
+## 3. What has to change in the full game
+
+These are ordered. Each fixes a measured problem from the state of the union
+or today's prototype review. None removes an inventory row.
+
+### 3.1 Decisions, not chores (VISION pillar 3)
+The upkeep has to go, not the systems underneath it.
+- **Eat, drink, sort and carry happen in one confirmed step.** "Eat to full"
+  already exists in DESIGN; extend the same idea to sorting at camp and
+  hauling to the pantry.
+- **"Go to" travel on the map.** You still walk as a person; the map stays.
+  Tapping a known place walks you there and stops only for something that
+  needs a choice.
+- **The day asks a question at each day-part:** where are you going, and
+  what for? The four day-parts in DESIGN become the rhythm the player sees.
+- **Target:** most taps are decisions. Measure it the way the Seasons tests
+  did (taps per day, share of forced taps), against today's 150–250 taps a day
+  with 85–90% upkeep.
+
+### 3.2 People come to you
+The conversation system is the deepest thing in the game and the hardest to
+find.
+- **Every evening at the fire, one person comes to you.** They're picked by
+  `convoSelectWant`, with their want, fear, grief or grievance. A full
+  conversation, with replies that matter.
+- **Strangers arrive as conversations.** Wayfarers are judged by talking:
+  the smooth talker's tell, the news runner's news. Replace the
+  narration-only `evStranger`.
+- **Alien players speak** before, during and after they fight or meddle,
+  each in their own persona.
+- **The villager roster** (ruled 2026-11-15) is reachable from Haven.
+
+### 3.3 Contests you actually play
+All 44 stay. Each of the 8 categories gets a played format built from a
+system that already exists, so a contest exercises a way of playing:
+- **blood:** a real fight under show rules;
+- **forage:** plant ID against the clock, with lookalikes;
+- **endurance:** resource choices over days (`starve`);
+- **moot:** a conversation and argument in front of the crowd;
+- **detective:** questioning people and catching the liar;
+- **puzzle:** a deduction;
+- **chance:** luck, and the stat that may own it (open question);
+- **weird:** bespoke.
+
+Alien players meddle in contests (one interference each, per their persona)
+and never fight in them. In the wild they fight. TV shows stay as gossip that
+moves Favor and viewership.
+
+### 3.4 You can see where you're going
+- **The Table is shown from the start as a goal,** with each path's bar
+  visible as you earn it. Steve's rule that the Table stays relative until you
+  enter still holds; showing the bar doesn't lock it. This replaces the "no
+  spoilers" rule that hides the Table until it is announced. The cash-out
+  exit is already gone on integration.
+- **One number that goes up.** A character level from track XP, shown with
+  the 6 slots. "Class" and "god" appear as named milestones on your path, in
+  the System's voice.
+- **One word per concept.** Today "Standing" means four things and "deed"
+  five. A glossary of player-facing words, then one rename pass.
+- **The System speaks in the first minutes,** not on day 7. The fiction
+  allows it: the System is watching from the Scattering.
+
+### 3.5 One phone screen, uncluttered
+The full game keeps its phone frame and its proofs. These rules come from
+today's prototype review and apply to the full game's field screen:
+- **The top bar shows hunger and water first,** largest (VISION pillar 1),
+  then health. Everything else is one tap away.
+- **One current question on screen,** with 2–5 answers. Each answer says what
+  it costs and what it does, in words.
+- **A term is explained the first time it appears.** No unlabeled numbers.
+- **Management lists open on request.** They never sit on the play screen.
+- **Combat answers state their cost.** Show "Strike: you deal 12, you take
+  the hit." A known tell lights up its answer; nothing is labelled "Wrong".
+
+### 3.6 Sessions that fit a phone
+The run stays 80–120 days (ruled). It splits into the year's real seasons,
+which the game already tracks: each in-game season is a sitting.
+- **At each season's end:** a recap episode ("previously on…"), where every
+  way's Table bar stands, and a clean save.
+- **Starting a new run:** origin, character and the five items in about two
+  minutes (the opening is already good).
+
+This is how "quick to hop into" and the 80–120 day run fit together.
+
+### 3.7 Audio and presentation stay
+Creature voices, regional audio and combat sound stay. Check they play on the
+phone and are wired to the new evening, contest and alien moments.
+
+## 4. Proof
+- **One bot policy per way to play** (talker, leader, relay, farmer, forager,
+  hunter, trader, nomad, conqueror, fighter with a party), using the
+  existing harness and measurement plan. Each must reach a Table seat at the
+  rate the band calls for. Pacifist ways must win without choosing a fight.
+- **A human walkthrough per way** using `PLAYER-EXPERIENCE.md`, on a phone,
+  with screenshots, from the opening to a seat or a recorded failure.
+- **The inventory check.** Every change lists the inventory rows it touches.
+  A row that stops being reachable is a failing check, not a footnote.
+
+## 5. What to take from the Seasons prototype
+Steve's review: confusing, missing concepts, little social play, confusing
+combat. Only these ideas carry over, as ports into the full game:
+- Telling the player each combat answer's cost (§3.5).
+- Foresight: seeing what tomorrow and the next few days hold. Raid signs
+  and the season's weather already exist; show them.
+- Save-every-decision and cold-Continue discipline, which the full game
+  already has proofs for.
+- Bot policies that each play one way (§4).
+
+The prototype's own engine, content tables and screens are shelved on
+`seasons/season-one`. Nothing from it is merged into integration.
+
+## 6. Decisions for Steve
+1. **Shelve Seasons as a separate game** and put the work into the full
+   game, as above?
+2. **Price the Table by path.** Should the lesser seat stop requiring
+   monster species faced for the non-fighting ways, so each path earns its
+   seat by its own deeds?
+3. **Sessions by in-game season.** Is splitting the 80–120 day run at the
+   real season changes the right way to make it quick to pick up?
+4. **The table in §2:** what's wrong or missing in the ways to play and
+   their gods?
+5. **Order of work.** Proposed: 3.1 chores, then 3.2 people, then 3.4 the
+   Table and progression made visible, then 3.3 contests, then 3.5 the screen
+   and 3.6 sessions, with proofs per way throughout.
