@@ -1,5 +1,7 @@
 # The Oversight: state of the union, 14 December 2026
 
+> Later the same day: the Season Zero prototype described here was removed and replaced by [`seasons/`](../seasons/README.md). Its screenshots below are kept as the record.
+
 ## The short version
 
 1. **The game exists in three diverged versions, and the live one is missing a week of your rulings.** Main has had 781 commits since 28 November, built without your 14–20 November answers. Those answers are: no children, ascension reads the build, 80–120 day runs, village loss is true loss, people are finite, and no day-90 floor. They only exist on the unmerged integration branch.
