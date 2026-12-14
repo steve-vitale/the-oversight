@@ -231,6 +231,11 @@ it to be considered, not taken as law.
 drawn on the real world, not on an abstract map, so the world, the walking
 and the tile grid all stay.
 
+Steve sharpened this on 2026-12-14: the journey map is the existing world
+grid. Each tile is an area, there's fog until explored, the world is static,
+and repeat visits work. Only tile-by-tile walking goes. What that takes in
+the code is in `JOURNEYS-CHANGE.md`.
+
 ### Why it fits canon
 The coherence spine already defines the middle rung of the ladder this way:
 **"Playstyle: what you actually do."** There are 5 tracks (combat, field,
