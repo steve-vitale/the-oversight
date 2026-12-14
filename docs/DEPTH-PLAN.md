@@ -216,6 +216,168 @@ All built from systems that already exist.
    and a human walkthrough per `PLAYER-EXPERIENCE.md` shows a person can
    follow it.
 
+## 2.5 Journeys: the day as a route you choose (proposal, not law)
+
+Steve, 2026-12-14: "Do we need to switch to a type of pathing system like
+slay the spire? Influenced by playstyle etc? … they can choose a type of
+journey or part of days activity and those activities … contribute towards
+development along those paths … We can't lose the element of events being
+forced on you regardless of path based on time or other triggers. Raids on
+haven etc. diplomatic activities. But need to let people use the path they
+love to get to their seat at the table and a shot at godhood." He asked for
+it to be considered, not taken as law.
+
+**My recommendation: yes, with one change from Slay the Spire.** The route is
+drawn on the real world, not on an abstract map, so the world, the walking
+and the tile grid all stay.
+
+### Why it fits canon
+The coherence spine already defines the middle rung of the ladder this way:
+**"Playstyle: what you actually do."** There are 5 tracks (combat, field,
+social, craft, strange), deeds give track XP, and each track's level-ups lead
+toward god paths. Today that layer is invisible: you do a hundred small
+things and XP lands somewhere. Journeys make it a choice you can see. You
+pick the kind of day you want, and the day's deeds feed the track, god path
+and Table path that kind of day belongs to.
+
+### Three layers to a day
+1. **The journey you choose (dawn).** The kinds of journey:
+   - a forage run;
+   - a hunt;
+   - salvage;
+   - working the gardens;
+   - a day in Haven: leading, talking, settling things;
+   - a visit to a neighbour;
+   - a relay shift;
+   - the road (nomads, the family search);
+   - a patrol or a raid.
+
+   Each kind draws a short branching route of 2–4 places. The places lean
+   toward that kind of journey, but they're real places from the region,
+   season, landmarks, locations, neighbours and the people you know.
+   - A forage run might fork: the creek bottom (cattails, and something in
+     the reeds), the old orchard (known safe, picked over) or the ridge
+     (unknown).
+   - The places you pass can be anything: a forage run can meet a stranger,
+     a lair or an alien player.
+   - Each place is one scene with a real decision. It costs time and
+     calories by distance and work. There are no action points (DIRECTIVES).
+2. **What the world and the show force on you (any time, any path).** You
+   can't route around these, and they don't care which path you love:
+   - **Raids:** on Haven (`havenRaidTick`) and on people working away
+     (`awayRaidTick`).
+   - **Contests:** you're summoned, about 2 a week from day 14–21.
+   - **Diplomacy:** neighbours' envoys, demands, merges, join requests;
+     war when the neighbours are the kind who make it.
+   - **Alien players in the wild:** after the System and wave 2, when their
+     readiness passes, they can step onto any route and fight or meddle.
+   - **Waves, titans, the lean season, disease, System events** on their
+     schedules.
+   - **People:** grief, grievances, betrayal, someone leaving.
+
+   They appear on the route as places you can't skip, or interrupt a
+   journey mid-route.
+3. **The night.** The fire, supper and what's left in the stores, the person
+   who comes to you (§3.2), the night watch, Haven news.
+
+### Forced events, answered through your path
+This is what lets people "use the path they love" without losing forced
+events. **Everyone gets the event; each path gets its own answers.** A raid
+on Haven can be:
+- met with steel (fighter and party);
+- talked down or bought off (talker, leader, trader);
+- avoided by hiding the stores and sheltering (forager, farmer). That pays
+  in food the way `answerLingerer('endure')` already does;
+- seen coming and warned of (relay, scouts);
+- answered with traps set in advance (hunter).
+
+An answer only appears if the build, skills, gear or people to back it exist,
+so the event still bites a village that's unprepared. Your ruling stands: an
+unprepared village can be wiped out. Contests follow the same rule: you can
+be summoned into any category, and your path gives you better answers in
+some of them (§3.3).
+
+### Stages: the route gets bigger as you climb
+What can appear on a route depends on the stage, the way Slay the Spire acts
+change their encounters:
+
+| Stage | What journeys can reach |
+|---|---|
+| The Scattering (before the System) | Home ground: plants, prey, water, ruins, the first strangers |
+| Integration (System from day 7) | Contests, parties, aid quests, sponsors. Alien players once their readiness gate passes |
+| The neighbours (regional) | Other Havens, envoys, trade, the first raids and yokes, the Regional Dawn |
+| National | Courts, the Council, the Iron Court, armies that supply themselves, the Broken Crown |
+| Global | The family search, the Watchers, the Table |
+
+The steps up stay what canon says they are: moments earned, never on the
+calendar.
+
+### Development along paths
+- **XP:** each place's deeds give XP to its track. A forage place feeds
+  field; a hard conversation, social; a fight, combat; a build or a cook,
+  craft; the relay, strange.
+- **Abilities and gods:** a track's level-up offers 1 of 3 abilities from
+  that track's kit, which lean toward its god paths. Ascension still reads
+  the build (path count plus synergy).
+- **The Table:** the same deeds feed the Table path bars through the reads
+  already in `table-beats.json`.
+- **Nothing locks.** You can mix journeys; your path is whatever you keep
+  choosing, and the Table stays relative until you enter it.
+- **Villagers too:** they choose journeys with the same brain, and a leader
+  can send people on them (parity rules).
+
+### What it does for development focus
+**The place (node) becomes the unit of content and of work.** Each place
+type has one contract:
+- where and when it can appear (stage, region, season, triggers);
+- the scene and its choices;
+- what it pays in food, water, items, track XP, Table deeds and
+  relationships.
+
+A way to play is a set of place types across the stages. So:
+- **The backlog is per path.** "The talker has nothing at the national
+  stage" is a visible gap, not a feeling.
+- **Measurement is per place and per path.** A bot that only takes one
+  journey kind is a clean playstyle policy.
+- **New content is a new place type with data, not engine work** (data over
+  code).
+
+### How it keeps the rest of canon
+- **"I kinda hate changing views":** the route is drawn on the same play
+  screen, over the region map. It is not a separate map screen.
+- **"You always walk around as a person":** choosing a place walks you
+  there. Fights and searches still play on the tile grid. Free walking stays
+  for anyone who wants it.
+- **"Discovery, not given":** a place you know shows what's there. A place
+  you don't shows "?". Scouts, the relay, rumours and the Codex reveal more.
+  Knowledge is literally how you see your route.
+- **Hunger and water:** every place shows what it costs and what it might
+  yield. The night still settles the stores.
+- **Living villages on the expedition clock:** unchanged.
+
+### A sketch of the dawn screen
+```
+ FOOD 3 days  WATER 2 days  HP 41/50     Day 23 · Fall
+ ------------------------------------------------------
+  The System: "A NEW DAY! Ratings are flat. Do something."
+  [ region map with Haven, the creek, the orchard, Ashford's fire ]
+       Haven ──┬── Creek bottom (cattails; reeds moving)
+               ├── Old orchard (picked over, safe)
+               └── ? Ridge (unknown)
+  ⚠ Scouts: Ashford's riders were seen east. Raid sign: possible.
+ ------------------------------------------------------
+  Today's journey:
+  [ Forage run ]  [ Hunt ]  [ Visit Ashford ]  [ Stay in Haven ]
+```
+
+### Risks
+- **The route can turn the world into a menu.** Keep every place a real
+  location on the map, with its own look and sound.
+- **Too many journey kinds becomes clutter again.** Show 3–4 at dawn, picked
+  from what's possible today and what you lean toward.
+- **It changes how a day flows.** Build it at the village stage first with
+  a few journey kinds, play it on a phone, then extend.
+
 ## 3. What has to change in the full game
 
 These are ordered. Each fixes a measured problem from the state of the union
@@ -230,7 +392,7 @@ The upkeep has to go, not the systems underneath it.
   Tapping a known place walks you there and stops only for something that
   needs a choice.
 - **The day asks a question at each day-part:** where are you going, and
-  what for? The four day-parts in DESIGN become the rhythm the player sees.
+  what for? Journeys (§2.5) are the proposed way to ask it.
 - **Target:** most taps are decisions. Measure it the way the Seasons tests
   did (taps per day, share of forced taps), against today's 150–250 taps a day
   with 85–90% upkeep.
@@ -337,6 +499,11 @@ The prototype's own engine, content tables and screens are shelved on
    real season changes the right way to make it quick to pick up?
 4. **The table in §2:** what's wrong or missing in the ways to play and
    their gods?
-5. **Order of work.** Proposed: 3.1 chores, then 3.2 people, then 3.4 the
-   Table and progression made visible, then 3.3 contests, then 3.5 the screen
-   and 3.6 sessions, with proofs per way throughout.
+5. **Journeys (§2.5).** Adopt the route-on-the-real-map structure, with
+   forced events answered through each path? If yes, build it first at the
+   village stage with 3–4 journey kinds and play it on a phone before
+   extending it.
+6. **Order of work.** Proposed: 3.1 chores and journeys at the village stage,
+   then 3.2 people, then 3.4 the Table and progression made visible, then
+   3.3 contests, then 3.5 the screen and 3.6 sessions, with proofs per way
+   throughout.
