@@ -69,7 +69,7 @@
       const go = b.dataset.go;
       if (go === 'continue') {
         try { st = S.core.deserialize(localStorage.getItem(SAVE)); lastSeen = st.feedSeq || 0; happened = st.feed.slice(-4).filter(f => f.tone !== 'host'); tab = 'play'; render(); }
-        catch (err) { alert(err.message); store(SAVE, null); title(); }
+        catch (err) { console.warn('save could not load', err); store(SAVE, null); title(); }
       } else if (go === 'pilot') begin({ mode: 'pilot' });
       else if (go === 'season') begin({ mode: 'season' });
       else if (go === 'daily') begin({ mode: 'season', seed: 'daily-' + today });
@@ -114,7 +114,7 @@
     const o = e.target.closest('[data-opt]'); if (o && !o.disabled) { tap(o.dataset.opt); return; }
     const p = e.target.closest('[data-post]');
     if (p) { try { st = W.setPost(st, p.dataset.pid, p.dataset.post); saveRun(); } catch (err) { error = err.message; } render(); return; }
-    const q = e.target.closest('[data-quit]'); if (q) { if (confirm('Leave this Season? It stays saved; Continue picks it up.')) { st = null; title(); } }
+    const q = e.target.closest('[data-quit]'); if (q) { st = null; title(); } // the run is already saved; Continue picks it up
   }
 
   // ---------- play ----------
@@ -292,7 +292,7 @@
       <button class="big" data-go="title"><b>Title</b></button></div></div>`;
     $app.onclick = e => {
       const b = e.target.closest('[data-go]'); if (!b) return;
-      if (b.dataset.go === 'renew') { try { st = S.show.renew(st); happened = []; tab = 'play'; saveRun(); render(); } catch (err) { alert(err.message); } return; }
+      if (b.dataset.go === 'renew') { try { st = S.show.renew(st); happened = []; tab = 'play'; saveRun(); render(); } catch (err) { console.warn(err); } return; }
       if (b.dataset.go === 'again') begin({ mode: st.mode });
       else { st = null; title(); }
     };
