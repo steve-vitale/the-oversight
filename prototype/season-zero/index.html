@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Oversight: Season Zero</title>
+<meta name="claude:search" content="A playable prototype of a LitRPG survival roguelite set in a system apocalypse hosted like an alien game show. You lead a small village through twenty days in four episodes: pick one of three expeditions each shift, fight telegraphed monsters, split food between feeding people and fuelling powers, draft abilities toward a god path, court an alien sponsor and face the Table. Mobile-first, one screen, dark earthy board with a loud magenta-and-yellow System overlay.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#15120e;--bg2:#1f1a14;--line:#3a3127;--ink:#efe7d8;--dim:#a89a86;--food:#e8b04a;--hp:#e0574f;--fuel:#f08a3c;--sys:#2a0f3d;--sys2:#ff2e88;--gold:#ffd23f;--good:#7fd17a;--safe:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+#app{display:grid;grid-template-rows:auto auto 1fr auto;height:100dvh;max-width:560px;margin:0 auto;padding-top:env(safe-area-inset-top,0px)}
+#hud{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:8px 10px 6px;border-bottom:1px solid var(--line);background:var(--bg2)}
+.m{display:flex;flex-direction:column;align-items:center;font-size:13px;color:var(--dim)}
+.m b{font-size:19px;color:var(--ink);line-height:1.1}
+.m.food b{color:var(--food)}.m.hp b{color:var(--hp)}.m.fuel b{color:var(--fuel)}.m.fav b{color:var(--gold)}
+#host{margin:8px 10px 0;padding:10px 12px;background:var(--sys);border:2px solid var(--sys2);border-radius:12px;min-height:58px;position:relative}
+#host .who{font:13px Bungee,sans-serif;color:var(--gold);letter-spacing:.02em}
+#host .say{font-size:15px;color:#f6e9ff}
+#view{overflow-y:auto;padding:10px 10px 14px;-webkit-overflow-scrolling:touch}
+#nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg2);padding-bottom:var(--safe)}
+#nav button{background:none;border:0;padding:12px 4px;min-height:48px;font-size:14px;color:var(--dim)}
+#nav button.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--sys2)}
+#nav button .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gold);margin-left:4px;vertical-align:middle}
+h2{font:22px/1.1 Bungee,sans-serif;margin:4px 0 8px;color:var(--ink)}
+h3{margin:14px 0 6px;font-size:16px}
+.sub{color:var(--dim);font-size:14px;margin:0 0 8px}
+.card{display:block;width:100%;text-align:left;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 9px}
+button.card:hover,button.card:focus-visible{border-color:var(--sys2);outline:none}
+.card .t{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:17px}
+.card .d{color:var(--dim);font-size:14px;margin-top:3px}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.tag{font-size:13px;padding:2px 7px;border-radius:99px;background:#2c251d;color:var(--ink)}
+.tag.f{color:var(--food)}.tag.x{color:#9fd3ff}.tag.r{color:var(--hp)}.tag.g{color:var(--gold)}.tag.p{color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:#2a231b;font-weight:700}
+.btn.hot{background:var(--sys2);border-color:var(--sys2);color:#fff}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#1b1206}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bar{height:8px;background:#2c251d;border-radius:99px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--hp)}
+.foe{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px}
+.foe .e{font-size:48px;text-align:center;line-height:1}
+.intent{margin-top:8px;padding:9px 10px;border-radius:10px;background:#3a1414;border:1px solid #7a2a2a;font-size:14px}
+.intent b{color:#ffb4a8}
+.intent.soft{background:#2a2418;border-color:var(--line)}
+.hint{color:var(--good);font-size:13px;margin-top:4px}
+.log{font-size:14px;color:var(--dim);margin-top:8px;max-height:96px;overflow:auto}
+.log p{margin:2px 0}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.acts .btn{flex-direction:column;font-size:15px;line-height:1.15;padding:8px}
+.acts .btn small{font-weight:400;font-size:12px;color:var(--dim)}
+.acts .btn.hot small{color:#ffe0ef}
+.path{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:baseline}
+.stat{display:grid;grid-template-columns:3.2em 1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.ppl{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.ppl .n{font-weight:700}.ppl .j{color:var(--dim);font-size:13px}
+.dead{opacity:.45;text-decoration:line-through}
+.pill{min-width:92px}
+#modal{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;justify-content:center;z-index:9}
+#modal.on{display:flex}
+#sheet{width:100%;max-width:560px;max-height:88dvh;overflow:auto;background:var(--sys);border-top:3px solid var(--sys2);border-radius:16px 16px 0 0;padding:16px 14px calc(16px + var(--safe))}
+#sheet h2{color:var(--gold)}
+#sheet .card{background:#3a1a52;border-color:#6b3a8f}
+.big{font:30px/1.05 Bungee,sans-serif;color:var(--gold);margin:6px 0 10px}
+.spot{font-size:14px;color:#f3d9ff}
+@media (prefers-reduced-motion:no-preference){#host.pop{animation:pop .35s ease}@keyframes pop{0%{transform:scale(.97)}60%{transform:scale(1.02)}100%{transform:none}}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hud"></header>
+  <section id="host" aria-live="polite"><div class="who">THE SYSTEM</div><div class="say">Loading the broadcast…</div></section>
+  <main id="view"></main>
+  <nav id="nav">
+    <button data-tab="run" class="on">Run</button>
+    <button data-tab="status">Status</button>
+    <button data-tab="village">Village</button>
+    <button data-tab="codex">Codex</button>
+  </nav>
+</div>
+<div id="modal"><div id="sheet"></div></div>
+<script src="data.js"></script>
+<script>
+{
+/* ---------- data and helpers ---------- */
+const DATA = window.SZ_DATA;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let rnd = Math.random;
+const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+const pick = arr => arr[Math.floor(rnd() * arr.length)];
+const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const PATH_COLOR = {brawler:'#e0574f',shieldbearer:'#8aa6c9',hunter:'#9bcf6a',caregiver:'#f2a7c3',drifter:'#b48cff',explorer:'#5fd0d0',socialite:'#ffd23f',survivalist:'#f08a3c',miser:'#d4b26a',forager:'#7fd17a'};
+const PATH_PERK = {
+  forager:n => `+${n} meal from every forage`,
+  hunter:n => `+${n} meal from hunts; +${n*5}% strike accuracy`,
+  caregiver:n => `heal ${n} hurt villager${n>1?'s':''} each night`,
+  shieldbearer:n => `+${n*2} village defence at night`,
+  socialite:n => `+${n} Favor from every action`,
+  miser:n => `+${n} meal from scavenging; rerolls cost nothing at 2+`,
+  explorer:n => `see monster names and tells before you choose${n>=2?'; a fourth card each shift':''}`,
+  survivalist:n => `+${n} max Fuel`,
+  drifter:n => `flee always works; +${n} loot rolls`,
+  brawler:n => `+${n*2} strike damage`
+};
+const SLOT = {
+  nuke:{cost:2,label:'Burst'}, opener:{cost:1,label:'Mark'}, control:{cost:2,label:'Stun'},
+  sustain:{cost:1,label:'Mend'}, mobility:{cost:1,label:'Slip'}, wildcard:{cost:1,label:'Gamble'}
+};
+const ABIL = Object.fromEntries(DATA.abilities.map(a => [a.id, a]));
+const SYN = DATA.synergies.filter(s => s.req.length && s.req.every(r => ABIL[r]));
+const REGIONS = [
+  {id:'cascade', name:'Cascade foothills', mult:1.2, note:'Fir forest, cold creeks. Food is easy; winter is not.'},
+  {id:'sonoran', name:'Sonoran desert', mult:0.75, note:'Saguaro, dry washes. Every meal is earned.'},
+  {id:'bayou', name:'Gulf bayou', mult:1.0, note:'Black water and fever. Plenty to eat, plenty that eats you.'}
+];
+const ROLES = [
+  {id:'forage', name:'Forage', does:'+2 meals'}, {id:'hunt', name:'Hunt', does:'+3 meals, may get hurt'},
+  {id:'guard', name:'Guard', does:'+3 defence'}, {id:'mend', name:'Mend', does:'heals 1 hurt, +1 defence'}
+];
+const JOB_ROLE = j => /nurse|medic|doctor|midwife|paramedic|vet|pharmac|therap/i.test(j) ? 'mend'
+  : /hunt|butcher|fish|ranch|farm|chef|cook|baker|garden|forest|park/i.test(j) ? (/hunt|butcher|fish|ranch/i.test(j) ? 'hunt' : 'forage')
+  : /police|guard|soldier|marine|security|fire|bouncer|army|veteran/i.test(j) ? 'guard' : 'forage';
+const JOB_PATH = j => /nurse|medic|doctor|midwife|paramedic|therap|teacher|pastor|social/i.test(j) ? 'caregiver'
+  : /hunt|butcher|fish|ranch/i.test(j) ? 'hunter' : /chef|cook|baker|garden|farm|florist/i.test(j) ? 'forager'
+  : /police|guard|soldier|marine|security|fire|army/i.test(j) ? 'shieldbearer' : /sales|broker|bank|account|trader|merchant|realtor/i.test(j) ? 'miser'
+  : /actor|host|influenc|politic|lawyer|dj|singer|comed/i.test(j) ? 'socialite' : /pilot|driver|courier|surveyor|geolog|map|trucker/i.test(j) ? 'explorer'
+  : /boxer|bouncer|construct|wrestl|athlet|coach|mechanic|welder/i.test(j) ? 'brawler' : /thief|magician|artist|hacker|dancer/i.test(j) ? 'drifter' : 'survivalist';
+
+/* ---------- the System's voice (original lines) ---------- */
+const HOST = {
+  open:["GOOD MORNING, EARTH! You are now contestants. Your previous lives have been archived for quality purposes!","Welcome to SEASON ZERO! Ratings are up! Survival odds are… also a number!","Big news, contestants: food is not a reward. Food is the GAME. Our engineers still don't know why."],
+  dawn:["Rise and shine! Statistical extinction is down to a breezy {x}%!","Day {d}! The audience voted, and they want CONFLICT. Also brunch.","Another dawn! Sponsors are watching. Act interesting or act dead!","Day {d}. Reminder: hunger is not a bug. We checked. Twice."],
+  levelup:["LEVEL UP! Your cells are rearranging themselves. Try not to think about it!","Level {l}! The audience is legally obligated to applaud!","You leveled! Somewhere a sponsor just bought a bigger chair."],
+  kill:["CONFIRMED KILL! The {m} has been removed from the broadcast!","The {m} is down! Viewers are clipping it right now!","Down goes the {m}! Tasteful. Brutal. Very on-brand."],
+  hurt:["Ooh, that one's going in the highlight reel!","Medical tip from the System: blood goes INSIDE.","The audience flinched. That's engagement!"],
+  starve:["Someone went hungry tonight. The Board of Interest finds this dramatic!","Rations are thin! Nobody told us humans need to eat EVERY day."],
+  death:["{n} has left the show. Permanently. The ratings dipped, then spiked.","A moment of silence for {n}. That was the moment. Moving on!"],
+  boss:["HEADLINER NIGHT! Something big is walking toward your fire!","It's the episode finale! Please keep your limbs inside the village!"],
+  cls:["CLASS ASSESSMENT COMPLETE! You are now officially a {c}. Paperwork has been filed with the stars!"],
+  asc:["ASCENSION! You are no longer entirely a person! Legal is thrilled!"],
+  ach:["ACHIEVEMENT UNLOCKED: {a}"]
+};
+const fill = (s, o) => s.replace(/\{(\w)\}/g, (_, k) => o[k] ?? '');
+const ACH = {
+  first_blood:{n:'First Blood (Not Yours)', d:'Win your first fight.', r:'favor'},
+  feed_all:{n:'Nobody Went Hungry', d:'Feed the whole village three nights in a row.', r:'fuel'},
+  glutton:{n:'Fuel Injection', d:'Eat 3 extra meals in one night.', r:'xp'},
+  scout:{n:'Read The Room', d:'Win a fight after dodging a telegraphed attack.', r:'favor'},
+  hungry_hero:{n:'Skipped Dinner For Science', d:'Go to bed hungry so others could eat.', r:'favor'},
+  boss1:{n:'Headliner Down', d:'Survive a headliner night.', r:'box'},
+  synergy:{n:'Those Two TOGETHER?!', d:'Complete a synergy.', r:'xp'},
+  classed:{n:'Officially Categorised', d:'Be assigned a class.', r:'fuel'},
+  god:{n:'Mostly Divine', d:'Ascend a god path.', r:'favor'},
+  recruit:{n:'Plus One', d:'Recruit a stranger.', r:'xp'},
+  succession:{n:'New Body, Who Dis', d:'Wake up in a villager after you die.', r:'favor'}
+};
+
+/* ---------- meta (persists across runs) ---------- */
+const META_KEY = 'oversight-season-zero-meta-v1';
+let META = {runs:0, wins:0, best:'', codex:{}, ach:{}};
+try { const m = JSON.parse(localStorage.getItem(META_KEY) || 'null'); if (m) META = Object.assign(META, m); } catch (e) { console.warn('meta unavailable', e); }
+const saveMeta = () => { try { localStorage.setItem(META_KEY, JSON.stringify(META)); } catch (e) { console.warn('meta save failed', e); } };
+
+/* ---------- state ---------- */
+let S = null, tab = 'run', newTabs = {};
+const EP_DAYS = 5, LAST_DAY = 20;
+const episode = () => Math.min(4, Math.ceil(S.day / EP_DAYS));
+const SHIFT = ['Morning','Afternoon','Dusk'];
+const xpNeed = l => 12 + (l - 1) * 12 + (l - 1) * (l - 1) * 3;
+const pathCount = p => S.abilities.filter(a => ABIL[a.id].path === p).length;
+const pathCounts = () => { const c = {}; S.abilities.forEach(a => { const p = ABIL[a.id].path; c[p] = (c[p] || 0) + 1; }); return c; };
+const perk = p => pathCount(p);
+const activeSyn = () => SYN.filter(s => s.req.every(r => S.abilities.some(a => a.id === r)));
+const fuelMax = () => 3 + perk('survivalist') + (S.cls ? 1 : 0) + activeSyn().length;
+const hpMax = () => 40 + S.stats.end * 5 + S.lvl * 4;
+const alive = () => S.people.filter(p => !p.dead);
+const say = (who, line) => { S.host = {who, line}; renderHost(true); };
+const sys = (k, o = {}) => say('THE SYSTEM', fill(pick(HOST[k]), o));
+const log = t => { (S.fightLog || (S.fightLog = [])).unshift(t); S.fightLog.length = Math.min(S.fightLog.length, 8); };
+
+function makeCharacter(sv) {
+  const path = JOB_PATH(sv.job);
+  const st = {str:4, agi:4, end:4, per:4, pre:4};
+  const lean = {hunter:['per','agi'], brawler:['str','end'], shieldbearer:['end','str'], caregiver:['pre','end'], drifter:['agi','per'], explorer:['per','agi'], socialite:['pre','per'], survivalist:['end','per'], miser:['pre','per'], forager:['per','end']}[path];
+  st[lean[0]] += 2; st[lean[1]] += 1;
+  return {name:sv.name, age:sv.age, job:sv.job, line:sv.line, path, stats:st};
+}
+
+function newRun(ch) {
+  const seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0;
+  rnd = mulberry(seed);
+  const region = pick(REGIONS);
+  const others = shuffle(DATA.survivors.filter(s => s.name !== ch.name)).slice(0, 6);
+  S = {
+    seed, day:1, shift:0, region, me:{name:ch.name, job:ch.job, line:ch.line}, startPath:ch.path,
+    stats:Object.assign({}, ch.stats), lvl:1, xp:0, hp:0, fuel:2, stores:9, favor:0,
+    abilities:[], cls:null, ascended:null, sponsor:null, sponsorOffer:null, weapon:2,
+    people: others.map(o => ({name:o.name, job:o.job, age:o.age, line:o.line, role:JOB_ROLE(o.job), hurt:false, dead:false, cause:''})),
+    cards:[], fight:null, pending:[], fedStreak:0, hungry:0, bosses:0, kills:0, rerolls:2, deaths:[], over:null, host:null, bodies:[ch.name], nightNotes:[], ach:{}
+  };
+  S.hp = hpMax();
+  META.runs++; saveMeta();
+  sys('open');
+  queue({kind:'draft', reason:'The System has a gift for you. Pick one. Choose fast; the audience is bored.', first:true});
+  dealCards();
+  render();
+}
+
+/* ---------- cards (each shift: pick one of three) ---------- */
+function monsterFor(maxWave, minWave = 1) {
+  const pool = DATA.monsters.filter(m => m.wave <= maxWave && m.wave >= minWave);
+  return pick(pool.length ? pool : DATA.monsters);
+}
+function dealCards() {
+  const ep = episode();
+  const n = perk('explorer') >= 2 ? 4 : 3;
+  const kinds = shuffle(['forage','hunt','lair','scavenge','stranger','forage','lair','event','rest','hunt']);
+  const cards = [];
+  for (const k of kinds) { if (cards.length >= n) break; if (cards.some(c => c.kind === k) && k !== 'lair') continue; if (k === 'rest' && S.hp >= hpMax() * 0.8 && S.fuel >= fuelMax()) continue; cards.push(makeCard(k, ep)); }
+  S.cards = cards;
+}
+function makeCard(kind, ep) {
+  const m = S.region.mult;
+  if (kind === 'forage') return {kind, title:'Forage the '+pick(['creek bottom','burn scar','old orchard','ditch line','ridge']), food:[Math.round(2*m), Math.round(5*m)], xp:4, risk:1};
+  if (kind === 'hunt') { const mon = monsterFor(Math.max(1, ep - 1)); return {kind, title:'Hunt along the '+pick(['game trail','river bend','tree line']), mon, food:[3, 6], xp:8, risk:2}; }
+  if (kind === 'lair') { const mon = monsterFor(Math.min(6, ep + 1), Math.max(1, ep - 1)); return {kind, title:'Clear a lair', mon, xp:14 + mon.wave * 6, risk:2 + mon.wave, loot:true}; }
+  if (kind === 'scavenge') return {kind, title:'Scavenge the '+pick(['strip mall','overturned rig','flooded clinic','church basement']), food:[0, 3], xp:5, risk:2, loot:true};
+  if (kind === 'stranger') { const s = pick(DATA.survivors.filter(x => !S.people.some(p => p.name === x.name) && x.name !== S.me.name)); return {kind, title:'Smoke on the road: '+s.name, sv:s, xp:5, risk:1}; }
+  if (kind === 'event') return {kind, title:pick(['The System has a deal for you','A crate falls from the sky','Unknown berries, very purple']), ev:pick(['deal','crate','berries']), xp:4, risk:1};
+  return {kind:'rest', title:'Rest at the fire', xp:2, risk:0};
+}
+const WAVE_HP = [0, 46, 68, 96, 128, 165, 210], WAVE_DMG = [0, 16, 20, 25, 31, 37, 44];
+const MED = {};
+for (let w = 1; w <= 6; w++) { const m = DATA.monsters.filter(x => x.wave === w); const md = a => a.sort((x, y) => x - y)[a.length >> 1] || 1; MED[w] = {hp:md(m.map(x => x.hp)), dmg:md(m.map(x => x.atk.dmg[1]))}; }
+const monStats = m => { const w = clamp(m.wave, 1, 6); const hr = clamp(m.hp / MED[w].hp, 0.6, 1.5), dr = clamp(m.atk.dmg[1] / MED[w].dmg, 0.7, 1.35); const hi = Math.round(WAVE_DMG[w] * dr); return {hp:Math.round(WAVE_HP[w] * hr), dmg:[Math.round(hi * 0.7), hi]}; };
+const knows = mon => META.codex[mon.id] || perk('explorer') > 0;
+function cardHTML(c, i) {
+  const tags = [];
+  if (c.food && c.kind !== 'hunt') tags.push(`<span class="tag f">${c.food[0]}–${c.food[1] + (c.kind === 'forage' ? perk('forager') : c.kind === 'scavenge' ? perk('miser') : 0)} meals</span>`);
+  if (c.kind === 'hunt') tags.push(`<span class="tag f">${c.food[0] + perk('hunter')}–${c.food[1] + perk('hunter')} meals if you win</span>`);
+  tags.push(`<span class="tag x">+${c.xp} XP</span>`);
+  if (c.risk) tags.push(`<span class="tag r">${'☠'.repeat(Math.min(5, Math.ceil(c.risk / 1.5)))}</span>`);
+  if (c.loot) tags.push(`<span class="tag g">loot</span>`);
+  let d = '';
+  if (c.mon) d = knows(c.mon) ? `${esc(c.mon.emoji)} ${esc(c.mon.name)} · wave ${c.mon.wave}` : `Something wave-${c.mon.wave}. You don't know it yet.`;
+  if (c.kind === 'stranger') d = `${esc(c.sv.job)}, ${c.sv.age}. ${esc(c.sv.line)}`;
+  if (c.kind === 'rest') d = `Heal and stretch your Fuel. Nobody brings food home.`;
+  if (c.kind === 'event') d = `Something odd. The System is grinning.`;
+  if (c.kind === 'forage') d = S.region.note;
+  if (c.kind === 'scavenge') d = 'Gear, food, or something with teeth.';
+  return `<button class="card" data-card="${i}"><div class="t"><span>${esc(c.title)}</span></div><div class="d">${d}</div><div class="tags">${tags.join('')}</div></button>`;
+}
+
+function takeCard(i) {
+  const c = S.cards[i];
+  if (!c || S.fight || S.over) return;
+  gainFavor(perk('socialite'));
+  const done = () => { gainXP(c.xp); afterShift(); };
+  if (c.kind === 'forage') {
+    const got = ri(c.food[0], c.food[1]) + perk('forager') + Math.floor(S.stats.per / 6);
+    S.stores += got; say(S.me.name, `You come back with ${got} meals' worth. Your back hurts. Good.`);
+    likes('explore', 1); done();
+  } else if (c.kind === 'scavenge') {
+    const got = ri(c.food[0], c.food[1]) + perk('miser'); S.stores += got;
+    if (rnd() < 0.35) { startFight(monsterFor(episode()), {ctx:'ambush', onWin:() => { loot(); done(); }}); return; }
+    loot(); if (got) say(S.me.name, `Canned goods: ${got} meals. Somebody's labels, somebody's pantry.`); done();
+  } else if (c.kind === 'hunt') {
+    startFight(c.mon, {ctx:'hunt', onWin:() => { const g = ri(c.food[0], c.food[1]) + perk('hunter'); S.stores += g; say(S.me.name, `${g} meals of meat. You know exactly how to break it down.`); done(); }});
+  } else if (c.kind === 'lair') {
+    startFight(c.mon, {ctx:'lair', onWin:() => { loot(); likes('danger', 2); done(); }});
+  } else if (c.kind === 'stranger') {
+    openStranger(c, done);
+  } else if (c.kind === 'event') {
+    openEvent(c, done);
+  } else {
+    S.hp = Math.min(hpMax(), S.hp + 18 + S.stats.end * 2); S.fuel = Math.min(fuelMax(), S.fuel + 1);
+    say(S.me.name, 'You sleep in the sun like a cat. It helps.'); done();
+  }
+}
+function afterShift() {
+  if (S.over) return render();
+  S.shift++;
+  if (S.shift >= 3) { nightfall(); return; }
+  dealCards(); render();
+}
+
+/* ---------- XP, levels, drafts ---------- */
+function gainXP(n) {
+  if (!n || S.over) return;
+  S.xp += n;
+  alive().forEach(p => p.xp = (p.xp || 0) + Math.ceil(n / 2));
+  while (S.xp >= xpNeed(S.lvl)) {
+    S.xp -= xpNeed(S.lvl); S.lvl++;
+    const hpBefore = hpMax(); S.hp += 4;
+    queue({kind:'levelup'});
+    queue({kind:'draft', reason:`Level ${S.lvl}! Pick an ability or sharpen one you hold.`});
+    sys('levelup', {l:S.lvl});
+    if (S.lvl === 4 && !S.cls) queue({kind:'class'});
+    void hpBefore;
+  }
+  checkAscension();
+}
+function gainFavor(n) { if (n > 0) S.favor += n; }
+function likes(kind, n) {
+  if (!S.sponsor) return;
+  if (S.sponsor.likes.includes(kind)) { S.favor += n * 2; if (rnd() < 0.3) say(S.sponsor.name, S.sponsor.cheer); }
+}
+function draftOptions() {
+  const held = new Set(S.abilities.map(a => a.id));
+  const counts = pathCounts();
+  const pool = DATA.abilities.filter(a => !held.has(a.id));
+  const w = a => {
+    let x = 1;
+    if (counts[a.path]) x *= 2 + counts[a.path];
+    if (a.path === S.startPath) x *= 1.6;
+    if (SYN.some(s => s.req.includes(a.id) && s.req.every(r => r === a.id || held.has(r)))) x *= 4;
+    if (a.role === 'payoff' && (counts[a.path] || 0) < 2) x *= 0.4;
+    return x;
+  };
+  const out = [];
+  const bag = pool.slice();
+  if (!S.abilities.length) { const own = shuffle(bag.filter(a => a.path === S.startPath && a.role !== 'payoff'))[0]; if (own) { out.push(own); bag.splice(bag.indexOf(own), 1); } }
+  while (out.length < 3 && bag.length) {
+    const tot = bag.reduce((s, a) => s + w(a), 0); let r = rnd() * tot;
+    const i = bag.findIndex(a => (r -= w(a)) <= 0); out.push(bag.splice(i < 0 ? 0 : i, 1)[0]);
+  }
+  const up = S.abilities.filter(a => a.lvl < 3);
+  const opts = out.map(a => ({type:'new', a}));
+  if (up.length && S.abilities.length >= 2) opts.push({type:'up', a:ABIL[pick(up).id]});
+  return opts;
+}
+function effectText(a, lvl = 1) {
+  const s = SLOT[a.slot] || SLOT.wildcard, k = 1 + 0.4 * (lvl - 1);
+  const pay = a.role === 'payoff' ? ` +${5 * Math.max(0, pathCount(a.path) - 1)} per ${a.path} ability held` : '';
+  return {
+    nuke:`Deal ${Math.round(16 * k)} damage${pay}.`, opener:`Next strike does double, +${Math.round(4 * k)}.`, control:`Stun: the enemy loses its next action.`,
+    sustain:`Heal ${Math.round(14 * k)} HP and steady a hurt ally.`, mobility:`Slip the next attack and hit for ${Math.round(6 * k)}.`, wildcard:`Coin flip: ${Math.round(24 * k)} damage or ${Math.round(10 * k)} healing.`
+  }[a.slot] + ` Costs ${s.cost} Fuel.`;
+}
+function synergyBadge(a) {
+  const held = new Set(S.abilities.map(x => x.id));
+  const s = SYN.find(s => s.req.includes(a.id) && s.req.every(r => r === a.id || held.has(r)));
+  return s ? `<span class="tag g">completes ${esc(s.name)}</span>` : '';
+}
+function abilCard(a, i, extra = '') {
+  const c = pathCount(a.path);
+  return `<button class="card" data-pick="${i}"><div class="t"><span><i class="path" style="background:${PATH_COLOR[a.path]}"></i>${esc(a.name)}</span><span class="tag">${SLOT[a.slot]?.label || 'Gamble'}</span></div>
+  <div class="d">${esc(effectText(a))}</div><div class="d"><em>${esc(a.desc)}</em></div>
+  <div class="tags"><span class="tag p" style="color:${PATH_COLOR[a.path]}">${esc(DATA.paths[a.path].name)} ${c}→${c + 1}/4</span>${a.role === 'payoff' ? '<span class="tag g">payoff</span>' : ''}${synergyBadge(a)}${extra}</div></button>`;
+}
+function takeAbility(a) {
+  const before = activeSyn().map(s => s.id);
+  if (S.abilities.length >= 6) return false;
+  S.abilities.push({id:a.id, lvl:1, uses:0});
+  const now = activeSyn().filter(s => !before.includes(s.id));
+  now.forEach(s => { say('THE SYSTEM', s.say || ('SYNERGY: ' + s.name)); ach('synergy'); });
+  if (S.cls === null && S.lvl >= 4) queue({kind:'class'});
+  checkAscension();
+  return true;
+}
+
+/* ---------- class and ascension ---------- */
+function topPath() { const c = pathCounts(); return Object.keys(c).sort((a, b) => c[b] - c[a])[0]; }
+function assignClass() {
+  const p = topPath(); if (!p || pathCount(p) < 2) return null;
+  const subs = DATA.paths[p].subs; const held = new Set(S.abilities.map(a => a.id));
+  const sk = Object.keys(subs).find(k => held.has(subs[k].payoff)) || Object.keys(subs)[pathCount(p) % 2] || Object.keys(subs)[0];
+  return {path:p, sub:sk, name:subs[sk].name, fantasy:subs[sk].fantasy};
+}
+function checkAscension() {
+  if (S.ascended || S.ascReady) return;
+  const p = topPath();
+  if (p && pathCount(p) >= 4 && S.lvl >= 6) { S.ascReady = p; queue({kind:'ascend', path:p}); }
+}
+
+/* ---------- loot and sponsors ---------- */
+function loot() {
+  const rolls = 1 + perk('drifter');
+  for (let i = 0; i < rolls; i++) {
+    const r = rnd();
+    if (r < 0.3) { S.weapon += 2; say('THE SYSTEM', `LOOT! A better weapon. Strike damage +2. It's mostly rust and confidence.`); }
+    else if (r < 0.55) { const k = pick(['str','agi','end','per','pre']); S.stats[k]++; say('THE SYSTEM', `LOOT! A charm that hums. ${k.toUpperCase()} +1.`); }
+    else if (r < 0.8) { const g = ri(2, 4); S.stores += g; say('THE SYSTEM', `LOOT! ${g} meals in a crate marked DO NOT EAT. Eat it.`); }
+    else queue({kind:'draft', reason:'LOOT BOX! An ability, gift-wrapped.'});
+  }
+}
+const SPONSOR_LIKES = {sadistic:['danger','cruel'], neutral:['explore','danger'], benevolent:['care','feed'], meddling:['cruel','explore'], dutiful:['feed','danger'], raging:['danger','cruel'], spoiled:['feast','explore']};
+const LIKE_WORDS = {danger:'hard fights', cruel:'ruthless choices', explore:'new places and monsters', care:'keeping people alive', feed:'full bellies', feast:'eating big'};
+function offerSponsors() {
+  const three = shuffle(DATA.aliens).slice(0, 3).map(a => ({id:a.id, name:a.name, disp:a.disp, title:a.title, motive:a.motive, intro:a.intro, likes:SPONSOR_LIKES[a.disp] || ['danger'], cheer:a.win || a.intro, lose:a.lose}));
+  queue({kind:'sponsor', three});
+}
+function sponsorBox() {
+  if (!S.sponsor) return;
+  const fav = S.favor;
+  queue({kind:'box', tier: fav >= 110 ? 3 : fav >= 45 ? 2 : 1});
+}
+
+/* ---------- strangers and events ---------- */
+function openStranger(c, done) {
+  const cost = 3, pre = S.stats.pre;
+  S.pending.unshift({kind:'choice', title:c.title, body:`${esc(c.sv.job)}, ${c.sv.age}. ${esc(c.sv.line)}`, opts:[
+    {label:`Feed them and ask them in (${cost} meals)`, ok:S.stores >= cost, go:() => { S.stores -= cost; recruit(c.sv); likes('care', 1); done(); }},
+    {label:`Talk them in (PRE ${pre} vs ${6 + episode()})`, go:() => { if (pre + ri(0, 6) >= 6 + episode()) { recruit(c.sv); } else say(c.sv.name, `"No offence. You look like a mass grave with a fire pit."`); done(); }},
+    {label:'Rob them (+4 meals)', go:() => { S.stores += 4; likes('cruel', 2); S.people.forEach(p => { if (!p.dead && rnd() < 0.25) p.sour = true; }); say('THE SYSTEM', 'Bold! Two of your people saw that. They will remember.'); done(); }},
+    {label:'Wave and walk on', go:done}
+  ]});
+  render();
+}
+function recruit(sv) {
+  S.people.push({name:sv.name, job:sv.job, age:sv.age, line:sv.line, role:JOB_ROLE(sv.job), hurt:false, dead:false, xp:0});
+  say(sv.name, `"Okay. Okay. Where do I sleep?"`); ach('recruit');
+}
+function openEvent(c, done) {
+  if (c.ev === 'deal') S.pending.unshift({kind:'choice', title:'The System has a deal for you', body:'"Ten of your maximum health for one ability. You won\'t miss it. Probably!"', opts:[
+    {label:'Deal (−10 max HP forever)', go:() => { S.stats.end = Math.max(1, S.stats.end - 2); S.hp = Math.min(S.hp, hpMax()); queue({kind:'draft', reason:'A deal is a deal!'}); likes('cruel', 1); done(); }},
+    {label:'No deal', go:() => { say('THE SYSTEM', 'Boo. BOOOO. Fine.'); done(); }}]});
+  else if (c.ev === 'crate') S.pending.unshift({kind:'choice', title:'A crate falls from the sky', body:'It is stencilled with a sponsor logo you cannot read. It is ticking. Gently.', opts:[
+    {label:'Open it', go:() => { if (rnd() < 0.7) loot(); else { S.hp -= 14; sys('hurt'); } likes('explore', 1); done(); }},
+    {label:'Sell it to the neighbours (+5 meals)', go:() => { S.stores += 5; done(); }}]});
+  else S.pending.unshift({kind:'choice', title:'Unknown berries, very purple', body:'Your Codex has nothing on these. The birds avoid them. The birds might be idiots.', opts:[
+    {label:'Eat a handful (Fuel or poison)', go:() => { if (rnd() < 0.55) { S.fuel = Math.min(fuelMax(), S.fuel + 3); say(S.me.name, 'Your blood fizzes. +3 Fuel. Humans are WEIRD.'); } else { S.hp -= 16; say(S.me.name, 'You are sick behind a tree for an hour. −16 HP.'); } likes('explore', 1); done(); }},
+    {label:'Bring them home to test (+2 meals, risky)', go:() => { S.stores += 2; if (rnd() < 0.3) { const p = pick(alive()); if (p) { p.hurt = true; say(p.name, '"I tried one. I regret trying one."'); } } done(); }},
+    {label:'Leave them', go:done}]});
+  render();
+}
+
+/* ---------- combat (telegraphed intents) ---------- */
+function startFight(mon, opt) {
+  const ep = episode(), boss = opt.ctx === 'boss' || opt.ctx === 'finale';
+  const scale = (1 + 0.1 * (ep - 1)) * (opt.ctx === 'finale' ? 2.0 : boss ? 1.45 : 1);
+  const ms = monStats(mon);
+  const hp = Math.round(ms.hp * scale);
+  const allies = opt.ctx === 'boss' || opt.ctx === 'finale' ? alive().filter(p => !p.hurt && p.role === 'guard').slice(0, 3) : [];
+  const dscale = (1 + 0.08 * (ep - 1)) * (opt.ctx === 'finale' ? 1.25 : boss ? 1.12 : 1);
+  S.fight = {mon, ms, opt, hp, max:hp, dscale, turn:0, mark:0, stun:false, slip:0, guard:false, dodged:false, taken:0, allies, boss, scale, asc:false};
+  S.fightLog = [];
+  log(knows(mon) ? `${mon.emoji} ${mon.name}. ${mon.desig || ''}` : `Something you have never seen. It has too many ${pick(['elbows','teeth','opinions'])}.`);
+  nextIntent();
+  tab = 'run'; render();
+}
+function nextIntent() {
+  const F = S.fight, a = {name:F.mon.atk.name, tell:F.mon.atk.tell, dmg:F.ms.dmg}, k = F.dscale;
+  F.turn++;
+  const big = F.turn % 2 === 0 || (F.boss && F.turn % 3 === 0);
+  if (!big && rnd() < 0.2) F.intent = {type:'brace', text:'It circles, gathering itself.'};
+  else if (big) F.intent = {type:'big', dmg:[Math.round(a.dmg[0] * k), Math.round(a.dmg[1] * k)], name:a.name, text:a.tell};
+  else F.intent = {type:'jab', dmg:[Math.max(2, Math.round(a.dmg[0] * 0.35 * k)), Math.max(3, Math.round(a.dmg[1] * 0.4 * k))], name:'a quick hit', text:'Testing you.', ally: F.allies.some(p => !p.dead) && rnd() < 0.3};
+}
+function strikeDmg() { return Math.round(6 + S.stats.str * 1.3 + S.weapon + perk('brawler') * 2 + activeSyn().length * 2); }
+function act(kind, abilityId) {
+  const F = S.fight; if (!F || S.over) return;
+  F.guard = false;
+  if (kind === 'strike') {
+    const acc = 0.82 + perk('hunter') * 0.05 + S.stats.per * 0.01;
+    if (rnd() > acc) log('You miss. It noticed.');
+    else { let d = strikeDmg(); const crit = rnd() < S.stats.per * 0.02; if (crit) d = Math.round(d * 1.6); if (F.mark) { d = d * 2 + F.mark; F.mark = 0; } hit(d, crit ? 'CRIT! ' : ''); }
+  } else if (kind === 'guard') { F.guard = true; log('You set your feet and cover up.'); }
+  else if (kind === 'dodge') { F.dodging = true; log('You watch its weight. Ready to move.'); }
+  else if (kind === 'flee') {
+    if (F.boss) return;
+    if (perk('drifter') || rnd() < 0.45 + S.stats.agi * 0.04) { log('You run. It is not proud, but it is alive.'); S.fight = null; afterShift(); return; }
+    log('You try to run. It cuts you off.');
+  } else if (kind === 'ability') {
+    const h = S.abilities.find(x => x.id === abilityId), a = ABIL[abilityId], s = SLOT[a.slot] || SLOT.wildcard;
+    if (S.fuel < s.cost) return;
+    S.fuel -= s.cost; h.uses++; if (h.uses >= 5 && h.lvl < 3) { h.lvl++; h.uses = 0; log(`${a.name} deepens to level ${h.lvl}.`); }
+    const k = 1 + 0.4 * (h.lvl - 1);
+    if (a.slot === 'nuke') hit(Math.round(16 * k + (a.role === 'payoff' ? 5 * Math.max(0, pathCount(a.path) - 1) : 0)), a.name + ': ');
+    else if (a.slot === 'opener') { F.mark = Math.round(4 * k); log(`${a.name}: you find the seam.`); }
+    else if (a.slot === 'control') { F.stun = true; log(`${a.name}: it staggers.`); }
+    else if (a.slot === 'sustain') { const h2 = Math.round(14 * k); S.hp = Math.min(hpMax(), S.hp + h2); log(`${a.name}: +${h2} HP.`); }
+    else if (a.slot === 'mobility') { F.slip = 1; hit(Math.round(6 * k), a.name + ': '); }
+    else { if (rnd() < 0.5) hit(Math.round(24 * k), a.name + ' (lucky): '); else { S.hp = Math.min(hpMax(), S.hp + Math.round(10 * k)); log(`${a.name}: it fizzles into warmth. +${Math.round(10 * k)} HP.`); } }
+  } else if (kind === 'god') { godVerb(); }
+  if (!S.fight) return;
+  if (F.hp <= 0) return winFight();
+  F.allies.filter(p => !p.dead).forEach(p => { const d = 3 + Math.floor((p.xp || 0) / 30); F.hp -= d; log(`${p.name} hits for ${d}.`); });
+  if (F.hp <= 0) return winFight();
+  enemyTurn();
+}
+function hit(d, pre = '') { const F = S.fight; F.hp -= d; log(`${pre}${d} damage.`); }
+function enemyTurn() {
+  const F = S.fight, I = F.intent;
+  if (F.stun) { F.stun = false; log('It is stunned and does nothing.'); F.dodging = false; nextIntent(); return render(); }
+  if (I.type === 'brace') { log('It braces. Next one will hurt.'); }
+  else {
+    let d = ri(I.dmg[0], I.dmg[1]);
+    if (F.slip) { if (F.slip < 50) F.slip = 0; d = 0; log('It hits nothing.'); }
+    else if (F.dodging) {
+      const known = knows(F.mon) && I.type === 'big';
+      const ch = I.type === 'big' ? (known ? 0.9 : 0.5) + S.stats.agi * 0.03 : 0.35 + S.stats.agi * 0.03;
+      if (rnd() < ch) { d = 0; log(I.type === 'big' ? `You step off its line. ${I.name} hits dirt.` : 'You sway out of reach.'); if (I.type === 'big') F.dodged = true; }
+      else log('You move a beat too late.');
+    }
+    if (F.guard && d) d = Math.round(d * 0.4);
+    if (I.ally && d) {
+      const p = pick(F.allies.filter(x => !x.dead));
+      if (p) { if (p.hurt) { p.dead = true; p.cause = F.mon.name; S.deaths.push(p.name); log(`${p.name} goes down and does not get up.`); sys('death', {n:p.name}); } else { p.hurt = true; log(`It goes for ${p.name}. They're hurt.`); } d = 0; }
+    }
+    if (d) { S.hp -= d; F.taken += d; log(`${I.name === 'a quick hit' ? 'It hits you' : I.name} for ${d}.`); if (d >= 14) sys('hurt'); }
+  }
+  F.dodging = false;
+  if (S.hp <= 0 && S.phoenix) { S.phoenix = false; S.hp = hpMax(); log('You burn down to nothing and stand back up, whole.'); }
+  if (S.hp <= 0) return loseFight();
+  nextIntent(); render();
+}
+function winFight() {
+  const F = S.fight; const m = F.mon;
+  const first = !META.codex[m.id];
+  META.codex[m.id] = true; saveMeta();
+  S.kills++;
+  sys('kill', {m:m.name});
+  if (first) log(`Codex: ${m.name} learned. ${m.hint || ''}`);
+  ach('first_blood'); if (F.dodged) ach('scout');
+  gainFavor(2 + m.wave + perk('socialite')); likes('danger', F.boss ? 3 : 1);
+  const cb = F.opt.onWin; S.fight = null; S.phoenix = false;
+  if (F.opt.ctx === 'lair' || F.opt.ctx === 'ambush' || F.opt.ctx === 'hunt') gainXP(10 + m.wave * 5);
+  cb && cb();
+  render();
+}
+function loseFight() {
+  const F = S.fight; S.fight = null; S.phoenix = false;
+  if (F.opt.ctx === 'finale') { S.hp = 1; finale(false); return; }
+  if (F.opt.ctx === 'boss') { const lost = Math.ceil(S.stores / 2); S.stores -= lost; S.lastNight = (S.lastNight || []).concat([`The ${F.mon.name} tore through Haven and took ${lost} meals.`]); succession(F.mon.name, dawn); return; }
+  succession(F.mon.name, afterShift);
+}
+function succession(cause, resume) {
+  const cand = alive().filter(p => !p.hurt).concat(alive().filter(p => p.hurt));
+  if (!cand.length) { endRun('lost', `${S.me.name} died to ${cause}, and nobody was left to wake up.`); return; }
+  S.pending.unshift({kind:'choice', title:`${S.me.name} is dead`, body:`Killed by ${esc(cause)}. The System is not done with you. Choose whose eyes you open.<br><br>You keep the Codex and the village. You lose ${esc(S.me.name)}'s build: these people have their own.`, opts: cand.slice(0, 4).map(p => ({label:`${p.name} · ${p.job}`, go:() => becomeVillager(p, cause, resume)}))});
+  render();
+}
+function becomeVillager(p, cause, resume) {
+  S.deaths.push(S.me.name);
+  S.bodies.push(p.name);
+  p.dead = true; p.cause = 'became you';
+  const ch = makeCharacter({name:p.name, job:p.job, line:p.line, age:p.age});
+  const lvl = Math.max(1, 1 + Math.floor((p.xp || 0) / 25));
+  S.me = {name:p.name, job:p.job, line:p.line}; S.startPath = ch.path; S.stats = ch.stats; S.lvl = lvl; S.xp = 0;
+  S.abilities = []; S.cls = null; S.ascended = null; S.ascReady = null; S.weapon = 2; S.fuel = 1;
+  const kit = shuffle(DATA.abilities.filter(a => a.path === ch.path)).slice(0, Math.min(3, 1 + Math.floor(lvl / 3)));
+  kit.forEach(a => S.abilities.push({id:a.id, lvl:1, uses:0}));
+  S.hp = Math.round(hpMax() * 0.6);
+  say('THE SYSTEM', `Welcome back! You are now ${p.name}, ${p.job}. Same show, new face. ${cause} is still out there.`);
+  ach('succession');
+  (resume || afterShift)();
+}
+
+/* ---------- god verbs ---------- */
+function godVerb() {
+  const F = S.fight; if (!F || F.asc) return;
+  F.asc = true; const p = S.ascended; const g = DATA.paths[p].god;
+  const big = Math.round(strikeDmg() * 3);
+  const fx = {
+    brawler:() => hit(Math.max(big, F.taken), `${g.verb}: `),
+    shieldbearer:() => { F.slip = 99; S.hp = Math.min(hpMax(), S.hp + 20); log(`${g.verb}: nothing gets through this fight.`); },
+    hunter:() => { if (F.hp <= F.max * 0.6) hit(F.hp, `${g.verb}: `); else hit(big, `${g.verb}: `); },
+    caregiver:() => { S.hp = hpMax(); S.people.forEach(x => { x.hurt = false; }); log(`${g.verb}: everyone stands back up.`); },
+    drifter:() => { F.stun = true; F.slip = 1; hit(big, `${g.verb}: `); },
+    explorer:() => { F.mark = big; F.stun = true; log(`${g.verb}: you see the whole fight before it happens.`); },
+    socialite:() => { hit(Math.round(F.max * 0.4), `${g.verb}: the crowd turns on it. `); S.favor += 10; },
+    survivalist:() => { S.phoenix = true; S.hp = hpMax(); log(`${g.verb}: you will not stay dead this fight.`); },
+    miser:() => { const spend = Math.min(S.stores, 8); S.stores -= spend; hit(spend * 7, `${g.verb} (${spend} meals): `); },
+    forager:() => { S.stores += 6; S.hp = Math.min(hpMax(), S.hp + 30); hit(big, `${g.verb}: roots through its feet. `); }
+  };
+  (fx[p] || fx.brawler)();
+}
+
+/* ---------- night: eat, fuel, threats ---------- */
+function nightfall() {
+  const people = alive();
+  let made = 0, def = 0;
+  people.forEach(p => {
+    if (p.hurt) return;
+    if (p.role === 'forage') made += Math.max(1, Math.round(1.6 * S.region.mult * (1 - 0.1 * (episode() - 1))));
+    if (p.role === 'hunt') { made += 3; if (rnd() < 0.15) { p.hurt = true; S.nightNotes.push(`${p.name} came back from the hunt limping.`); } }
+    if (p.role === 'guard') def += 3;
+    if (p.role === 'mend') { def += 1; const h = people.find(x => x.hurt); if (h) { h.hurt = false; S.nightNotes.push(`${p.name} patched up ${h.name}.`); } }
+  });
+  for (let i = 0; i < perk('caregiver'); i++) { const h = people.find(x => x.hurt); if (h) h.hurt = false; }
+  S.stores += made; S.def = 3 + def + perk('shieldbearer') * 2 + Math.floor(S.lvl / 2);
+  S.pending.push({kind:'night', made});
+  render();
+}
+function resolveNight(extra, skipSelf) {
+  const people = alive();
+  const need = people.length + (skipSelf ? 0 : 1);
+  let notes = S.nightNotes.splice(0);
+  const fed = Math.min(S.stores, need);
+  S.stores -= fed;
+  const short = need - fed;
+  if (short > 0) {
+    S.hungryNights = (S.hungryNights || 0) + 1; S.fedStreak = 0;
+    notes.push(`${short} ${short > 1 ? 'people' : 'person'} went hungry.`); sys('starve');
+    if (!skipSelf && fed < need) { S.hp -= 10; S.fuel = 0; }
+    if (S.hungryNights >= 2) { const v = pick(alive()); if (v) { v.dead = true; v.cause = 'starved'; S.deaths.push(v.name); notes.push(`${v.name} did not wake up. Starved.`); } }
+  } else {
+    S.hungryNights = 0; S.fedStreak++; likes('feed', 1); gainXP(Math.ceil(alive().length / 3));
+    if (S.fedStreak >= 3) ach('feed_all');
+  }
+  if (skipSelf) { S.hp -= 8; ach('hungry_hero'); likes('care', 2); notes.push('You gave your share away. Your stomach files a complaint.'); }
+  const eat = Math.min(extra, S.stores, fuelMax() - S.fuel);
+  if (eat > 0) { S.stores -= eat; S.fuel += eat; notes.push(`You ate ${eat} extra meal${eat > 1 ? 's' : ''}. Fuel ${S.fuel}/${fuelMax()}.`); likes('feast', eat); if (eat >= 3) ach('glutton'); }
+  const bossNight = S.day % EP_DAYS === 0;
+  if (!bossNight) {
+    const threat = ri(0, 4) + (episode() - 1) * 4 + 1;
+    if (threat > S.def) {
+      const v = pick(alive());
+      const raid = Math.min(S.stores, ri(1, 3)); S.stores -= raid;
+      if (v) { if (v.hurt || rnd() < 0.25) { v.dead = true; v.cause = 'night raid'; S.deaths.push(v.name); notes.push(`Something came over the wall. ${v.name} is dead. ${raid} meals gone.`); sys('death', {n:v.name}); } else { v.hurt = true; notes.push(`Something came over the wall. ${v.name} is hurt. ${raid} meals gone.`); } }
+    } else notes.push(`Quiet night. Defence ${S.def} held against ${threat}.`);
+  }
+  S.hp = Math.min(hpMax(), S.hp + 6 + S.stats.end * 2);
+  S.lastNight = notes;
+  if (S.hp <= 0) { succession('hunger', bossNight ? headliner : dawn); return; }
+  if (bossNight) { headliner(); return; }
+  dawn();
+}
+function headliner() {
+  if (S.day >= LAST_DAY) { finale(null); return; }
+  sys('boss');
+  const mon = monsterFor(Math.min(6, episode() + 2), Math.min(5, episode() + 1));
+  S.pending.unshift({kind:'choice', title:`Headliner night: ${knows(mon) ? mon.name : 'something enormous'}`, body:`It is coming for the fire. Your guards will stand with you.${knows(mon) && mon.hint ? '<br><br><span class="hint">Codex: ' + esc(mon.hint) + '</span>' : ''}`, opts:[
+    {label:'Stand at the gate', go:() => startFight(mon, {ctx:'boss', onWin:() => { S.bosses++; ach('boss1'); gainXP(30 + episode() * 10); sponsorBox(); dawn(); }})},
+    {label:'Hide everyone and let it take the stores', go:() => { const lost = Math.ceil(S.stores / 2); S.stores -= lost; const v = pick(alive()); if (v) { v.dead = true; v.cause = mon.name; S.deaths.push(v.name); } say('THE SYSTEM', `Booo! ${lost} meals gone${v ? ' and ' + v.name + ' with them' : ''}. The audience wanted a FIGHT.`); S.favor = Math.max(0, S.favor - 10); dawn(); }}
+  ]});
+  render();
+}
+function dawn() {
+  if (S.over) return render();
+  if (!alive().length) { endRun('lost', `Everyone at Haven is dead. ${S.me.name} walks out alone, and the show cancels the village.`); return; }
+  S.day++; S.shift = 0;
+  if (S.day > LAST_DAY) { finale(null); return; }
+  if (S.day === 3 && !S.sponsor) offerSponsors();
+  if ((S.day - 1) % EP_DAYS === 0) say('THE SYSTEM', `EPISODE ${episode()}! New monsters have been released into your area. You're welcome!`);
+  else sys('dawn', {x:clamp(80 - S.day * 2 - S.lvl * 2 - alive().length, 3, 95), d:S.day});
+  dealCards(); render();
+}
+
+/* ---------- finale and endings ---------- */
+function finale(result) {
+  if (result === null) {
+    const mon = monsterFor(6, 5);
+    S.pending.unshift({kind:'choice', title:'THE TABLE', body:`Day ${LAST_DAY}. The hosts set a table in the sky and pull out one chair. Something sits across from it: the ${esc(mon.name)}. To earn the chair, you go through it.`, opts:[
+      {label:'Walk to the Table', go:() => startFight(mon, {ctx:'finale', onWin:() => finale(true)})}
+    ]});
+    render(); return;
+  }
+  const score = alive().length * 6 + Math.round(S.favor / 4) + S.lvl * 2 + (S.ascended ? 25 : 0) + S.bosses * 8;
+  let seat, text;
+  if (!result) { seat = 'Lesser seat'; text = 'You lost the last fight but the village lived. Humanity is seated, on a leash. Sad winners of a messed-up game.'; }
+  else if (score >= 110 && S.ascended) { seat = 'Full seat, divine'; text = `${DATA.paths[S.ascended].god.name} takes the chair. The hosts stop smiling for exactly one second.`; }
+  else if (score >= 92) { seat = 'Full seat'; text = 'The chair is yours. Earth is a member, not a specimen.'; }
+  else if (score >= 62) { seat = 'Seated'; text = 'You sit. They let you. Earth is observed, not owned.'; }
+  else { seat = 'Lesser seat'; text = 'You sit on the small chair. Earth survives, subjugated. Sad winners of a messed-up game.'; }
+  endRun('won', text, seat, score);
+}
+function endRun(kind, text, seat = '', score = 0) {
+  S.over = {kind, text, seat, score};
+  if (kind === 'won') { META.wins++; const rank = ['Lesser seat','Seated','Full seat','Full seat, divine']; if (rank.indexOf(seat) > rank.indexOf(META.best)) META.best = seat; }
+  saveMeta(); S.fight = null; S.pending = []; render();
+}
+
+/* ---------- achievements and the queue ---------- */
+function ach(k) {
+  if (!S || S.ach?.[k]) return;
+  S.ach = S.ach || {}; S.ach[k] = 1; const a = ACH[k];
+  const firstEver = !META.ach[k]; META.ach[k] = 1; saveMeta();
+  if (a.r === 'favor') S.favor += 5; if (a.r === 'fuel') S.fuel = Math.min(fuelMax(), S.fuel + 2); if (a.r === 'xp') S.xp += 6; if (a.r === 'box') queue({kind:'draft', reason:'Achievement box!'});
+  say('THE SYSTEM', `ACHIEVEMENT UNLOCKED: ${a.n}! ${a.d}${firstEver ? ' (First time ever!)' : ''}`);
+  newTabs.status = true;
+}
+function queue(x) { if ((x.kind === 'class' || x.kind === 'ascend') && S.pending.some(p => p.kind === x.kind)) return; S.pending.push(x); }
+
+/* ---------- rendering ---------- */
+function renderHUD() {
+  if (!S) { $('#hud').innerHTML = ''; return; }
+  $('#hud').innerHTML = [
+    ['Day', `${Math.min(S.day, LAST_DAY)}<small style="font-size:12px;color:var(--dim)">/${LAST_DAY}</small>`, ''],
+    ['Meals', S.stores, 'food'], ['HP', `${Math.max(0, S.hp)}`, 'hp'], ['Fuel', `${S.fuel}/${fuelMax()}`, 'fuel'], ['Favor', S.favor, 'fav']
+  ].map(([k, v, c]) => `<div class="m ${c}"><b>${v}</b>${k}</div>`).join('');
+}
+function renderHost(pop) {
+  const h = S?.host || {who:'THE SYSTEM', line:'Contestant intake is OPEN.'};
+  $('#host').innerHTML = `<div class="who">${esc(h.who)}</div><div class="say">${esc(h.line)}</div>`;
+  if (pop) { $('#host').classList.remove('pop'); void $('#host').offsetWidth; $('#host').classList.add('pop'); }
+}
+function render() {
+  renderHUD(); renderHost(false);
+  document.querySelectorAll('#nav button').forEach(b => { b.classList.toggle('on', b.dataset.tab === tab); b.innerHTML = b.dataset.tab[0].toUpperCase() + b.dataset.tab.slice(1) + (newTabs[b.dataset.tab] && tab !== b.dataset.tab ? '<span class="dot"></span>' : ''); });
+  const v = $('#view');
+  if (!S) { v.innerHTML = titleHTML(); renderSheet(); return; }
+  if (tab === 'status') { newTabs.status = false; v.innerHTML = statusHTML(); }
+  else if (tab === 'village') v.innerHTML = villageHTML();
+  else if (tab === 'codex') v.innerHTML = codexHTML();
+  else v.innerHTML = S.over ? endHTML() : S.fight ? fightHTML() : boardHTML();
+  renderSheet();
+}
+function titleHTML() {
+  const picks = shuffle(DATA.survivors).slice(0, 3).map(makeCharacter);
+  window.__picks = picks;
+  return `<h2>Season Zero</h2><p class="sub">Twenty days. Four episodes. One village. An alien audience that would like you to bleed in an interesting way.</p>
+  ${META.runs ? `<p class="sub">Runs ${META.runs} · Seats won ${META.wins}${META.best ? ' · Best: ' + esc(META.best) : ''} · Monsters in your Codex ${Object.keys(META.codex).length}</p>` : ''}
+  <h3>Who wakes up?</h3>
+  ${picks.map((c, i) => `<button class="card" data-start="${i}"><div class="t"><span>${esc(c.name)}</span><span class="tag p" style="color:${PATH_COLOR[c.path]}">leans ${esc(DATA.paths[c.path].name)}</span></div><div class="d">${esc(c.job)}, ${c.age}. ${esc(c.line)}</div><div class="tags">${Object.entries(c.stats).map(([k, x]) => `<span class="tag">${k.toUpperCase()} ${x}</span>`).join('')}</div></button>`).join('')}
+  <p class="sub">A prototype of a proposed direction for The Oversight. Content (paths, gods, abilities, monsters, alien hosts, survivors) comes from the live game's data.</p>`;
+}
+function boardHTML() {
+  const ep = episode();
+  return `<h2>Day ${S.day} · ${SHIFT[S.shift] || 'Night'}</h2>
+  <p class="sub">Episode ${ep} · ${esc(S.region.name)} · you are ${esc(S.me.name)}, ${esc(S.me.job)} · ${alive().length} villagers · night costs ${alive().length + 1} meals${S.day % EP_DAYS === 0 ? ' · <b style="color:var(--sys2)">HEADLINER TONIGHT</b>' : ''}</p>
+  ${S.cards.map(cardHTML).join('')}
+  ${S.lastNight && S.shift === 0 ? `<div class="card"><div class="t">Last night</div>${S.lastNight.map(n => `<div class="d">${esc(n)}</div>`).join('')}</div>` : ''}`;
+}
+function fightHTML() {
+  const F = S.fight, m = F.mon, I = F.intent, k = knows(m);
+  const pct = Math.max(0, F.hp / F.max * 100);
+  const intent = I.type === 'brace' ? `<div class="intent soft">Next: <b>nothing yet</b>. ${esc(I.text)}</div>`
+    : `<div class="intent">Next: <b>${esc(I.type === 'big' ? I.name : 'Quick hit')} ${I.dmg[0]}–${I.dmg[1]}</b>${I.ally ? ' at one of your people' : ''}. ${I.type === 'big' ? (k ? esc(I.text) : 'It is winding up for something.') : ''}${I.type === 'big' && k && m.hint ? `<div class="hint">Codex: ${esc(m.hint)}</div>` : ''}</div>`;
+  const abil = S.abilities.map(h => { const a = ABIL[h.id], c = (SLOT[a.slot] || SLOT.wildcard).cost; return `<button class="btn ${S.fuel >= c ? 'hot' : ''}" data-ab="${h.id}" ${S.fuel < c ? 'disabled' : ''}>${esc(a.name)}<small>${c} Fuel · ${(SLOT[a.slot] || SLOT.wildcard).label}${h.lvl > 1 ? ' · L' + h.lvl : ''}</small></button>`; }).join('');
+  const god = S.ascended && !F.asc ? `<button class="btn gold" data-act="god">${esc(DATA.paths[S.ascended].god.verb)}<small>once per fight</small></button>` : '';
+  return `<div class="foe"><div class="e">${k ? esc(m.emoji || '◉') : '?'}</div><div><b>${k ? esc(m.name) : 'Unknown, wave ' + m.wave}</b> <span class="sub">${F.boss ? 'HEADLINER' : ''}</span><div class="bar"><i style="width:${pct}%"></i></div><div class="sub">${Math.max(0, F.hp)}/${F.max} HP</div></div></div>
+  ${intent}
+  ${F.allies.length ? `<p class="sub">With you: ${F.allies.map(p => p.dead ? `<span class="dead">${esc(p.name)}</span>` : esc(p.name) + (p.hurt ? ' (hurt)' : '')).join(', ')}</p>` : ''}
+  <div class="acts">
+    <button class="btn" data-act="strike">Strike<small>${strikeDmg()} dmg</small></button>
+    <button class="btn" data-act="dodge">Dodge<small>${I.type === 'big' && k ? 'you know this one' : 'read it, step off'}</small></button>
+    <button class="btn" data-act="guard">Guard<small>take 40%</small></button>
+    ${F.boss ? '' : `<button class="btn" data-act="flee">Flee<small>${perk('drifter') ? 'always works' : 'maybe'}</small></button>`}
+    ${god}${abil}
+  </div>
+  <div class="log">${S.fightLog.map(t => `<p>${esc(t)}</p>`).join('')}</div>`;
+}
+function statusHTML() {
+  const need = xpNeed(S.lvl), c = pathCounts();
+  const paths = Object.keys(c).sort((a, b) => c[b] - c[a]);
+  return `<h2>${esc(S.me.name)}</h2>
+  <p class="sub">${esc(S.me.job)} · Level ${S.lvl} · ${S.cls ? 'Class: <b>' + esc(S.cls.name) + '</b> (' + esc(DATA.paths[S.cls.path].name) + ')' : 'Class assigned at level 4'}${S.ascended ? ' · <b style="color:var(--gold)">' + esc(DATA.paths[S.ascended].god.name) + '</b>' : ''}</p>
+  <div class="bar"><i style="width:${S.xp / need * 100}%;background:#9fd3ff"></i></div><p class="sub">${S.xp}/${need} XP to level ${S.lvl + 1}</p>
+  <h3>Stats</h3>
+  ${[['STR','str','strike damage'],['AGI','agi','dodge and flee'],['END','end','max HP'],['PER','per','crits, finds, accuracy'],['PRE','pre','recruiting, Favor']].map(([n, k, w]) => `<div class="stat"><b>${n}</b><span class="sub" style="margin:0">${w}</span><b>${S.stats[k]}</b></div>`).join('')}
+  <div class="stat"><b>HP</b><span class="sub" style="margin:0">health</span><b>${Math.max(0, S.hp)}/${hpMax()}</b></div>
+  <h3>Abilities ${S.abilities.length}/6</h3>
+  ${S.abilities.length ? S.abilities.map(h => { const a = ABIL[h.id]; return `<div class="card"><div class="t"><span><i class="path" style="background:${PATH_COLOR[a.path]}"></i>${esc(a.name)} <span class="sub">L${h.lvl}</span></span><span class="tag">${(SLOT[a.slot] || SLOT.wildcard).label}</span></div><div class="d">${esc(effectText(a, h.lvl))}</div></div>`; }).join('') : '<p class="sub">None yet.</p>'}
+  <h3>Paths</h3>
+  ${paths.length ? paths.map(p => `<div class="card"><div class="t"><span><i class="path" style="background:${PATH_COLOR[p]}"></i>${esc(DATA.paths[p].name)} ${c[p]}/4</span><span class="tag g">${c[p] >= 4 ? (S.lvl >= 7 ? 'ascension ready' : 'ascend at level 6') : (4 - c[p]) + ' to ascension'}</span></div><div class="d">Perk: ${esc(PATH_PERK[p](c[p]))}</div><div class="d">God: <b>${esc(DATA.paths[p].god.name)}</b>, ${esc(DATA.paths[p].god.verb)}. <em>${esc(DATA.paths[p].god.weakness)}</em></div></div>`).join('') : '<p class="sub">Pick abilities to start walking a path.</p>'}
+  <h3>Synergies</h3>
+  ${activeSyn().length ? activeSyn().map(s => `<div class="card"><div class="t">${esc(s.name)}</div><div class="d">${esc(s.flavor)} (+1 max Fuel, +2 strike)</div></div>`).join('') : '<p class="sub">None active. Draft cards tagged “completes …” to light one up.</p>'}
+  <h3>Sponsor</h3>
+  ${S.sponsor ? `<div class="card"><div class="t">${esc(S.sponsor.name)}</div><div class="d">Likes ${S.sponsor.likes.map(l => LIKE_WORDS[l]).join(' and ')}. Favor ${S.favor}. A box arrives after each headliner you beat.</div></div>` : '<p class="sub">Sponsors start bidding on day 3.</p>'}
+  <h3>Achievements this run</h3>
+  <p class="sub">${Object.keys(S.ach || {}).map(k => esc(ACH[k].n)).join(' · ') || 'None yet. The System is waiting.'}</p>`;
+}
+function villageHTML() {
+  return `<h2>Haven</h2><p class="sub">Tap a role to change it. Hurt people don't work. Two hurts and they die. People are finite.</p>
+  <p class="sub">Each night: everyone eats 1 meal. Defence last night: ${S.def ?? '–'}.</p>
+  ${S.people.map((p, i) => `<div class="ppl"><div><div class="n ${p.dead ? 'dead' : ''}">${esc(p.name)}${p.hurt && !p.dead ? ' · hurt' : ''}</div><div class="j">${esc(p.job)}, ${p.age}${p.dead ? ' · ' + esc(p.cause) : ''}</div></div>${p.dead ? '' : `<button class="btn pill" data-role="${i}">${esc(ROLES.find(r => r.id === p.role).name)}</button>`}</div>`).join('')}
+  <p class="sub" style="margin-top:10px">${ROLES.map(r => `<b>${r.name}</b>: ${r.does}`).join(' · ')}</p>`;
+}
+function codexHTML() {
+  const known = DATA.monsters.filter(m => META.codex[m.id]);
+  return `<h2>Codex</h2><p class="sub">Kept across every run. A monster you have beaten shows its name, its tells and how to beat it, forever.</p>
+  <p class="sub">${known.length}/${DATA.monsters.length} monsters known.</p>
+  ${known.map(m => `<div class="card"><div class="t"><span>${esc(m.emoji)} ${esc(m.name)}</span><span class="tag">wave ${m.wave}</span></div><div class="d">${esc(m.desig || m.vibe)}</div>${m.hint ? `<div class="hint">${esc(m.hint)}</div>` : ''}</div>`).join('') || '<p class="sub">Empty. Go and meet something.</p>'}`;
+}
+function endHTML() {
+  const o = S.over;
+  return `<h2>${o.kind === 'won' ? esc(o.seat) : 'The village is lost'}</h2><p>${esc(o.text)}</p>
+  <p class="sub">Day ${Math.min(S.day, LAST_DAY)} · level ${S.lvl} · ${alive().length} villagers alive · ${S.deaths.length} dead · ${S.kills} kills · ${S.bosses} headliners · Favor ${S.favor}${o.score ? ' · score ' + o.score : ''}</p>
+  <p class="sub">Bodies you wore: ${S.bodies.map(esc).join(' → ')}</p>
+  <button class="btn hot" data-new="1">Next season</button>`;
+}
+
+/* ---------- the sheet (one decision at a time) ---------- */
+let sheetOpts = [];
+function renderSheet() {
+  const m = $('#modal'), sh = $('#sheet');
+  const P = S && !S.fight && !S.over ? S.pending[0] : null;
+  if (!P) { m.classList.remove('on'); return; }
+  m.classList.add('on'); sheetOpts = [];
+  if (P.kind === 'draft') {
+    const opts = P.opts || (P.opts = draftOptions());
+    const full = S.abilities.length >= 6;
+    sh.innerHTML = `<h2>${P.first ? 'Your first ability' : 'Ability draft'}</h2><p class="spot">${esc(P.reason)}${full ? ' Slots full: you may only sharpen, or replace by tapping a held ability on the Status tab later.' : ''}</p>
+    ${opts.map((o, i) => o.type === 'up' ? `<button class="card" data-pick="${i}"><div class="t"><span><i class="path" style="background:${PATH_COLOR[o.a.path]}"></i>Sharpen ${esc(o.a.name)}</span><span class="tag">level up</span></div><div class="d">Raise it one level: ${esc(effectText(o.a, (S.abilities.find(h => h.id === o.a.id)?.lvl || 1) + 1))}</div></button>` : (full ? '' : abilCard(o.a, i))).join('')}
+    <div class="row"><button class="btn" data-reroll="1" ${S.rerolls < 1 && perk('miser') < 2 && S.stores < 1 ? 'disabled' : ''}>Reroll (${S.rerolls > 0 ? S.rerolls + ' free' : perk('miser') >= 2 ? 'free' : '1 meal'})</button><button class="btn" data-skip="1">Skip</button></div>`;
+  } else if (P.kind === 'levelup') {
+    sh.innerHTML = `<div class="big">LEVEL ${S.lvl}</div><p class="spot">+4 HP. Put one point where you live.</p>
+    <div class="grid2">${[['str','Strength'],['agi','Agility'],['end','Endurance'],['per','Perception'],['pre','Presence']].map(([k, n]) => `<button class="btn" data-stat="${k}">${n} ${S.stats[k]}→${S.stats[k] + 1}</button>`).join('')}</div>`;
+  } else if (P.kind === 'class') {
+    if (!P.c) { if (S.cls) { S.pending.shift(); return render(); } P.c = assignClass(); if (!P.c) { S.pending.shift(); return render(); } S.cls = P.c; ach('classed'); }
+    const c = P.c;
+    sh.innerHTML = `<p class="spot">${esc(fill(HOST.cls[0], {c:c.name}))}</p><div class="big">${esc(c.name)}</div><p class="spot">${esc(DATA.paths[c.path].name)} path. ${esc(c.fantasy)}</p><p class="spot">+1 max Fuel. Your god, if you get there: <b>${esc(DATA.paths[c.path].god.name)}</b>.</p><button class="btn gold" data-ok="1">Accept the paperwork</button>`;
+  } else if (P.kind === 'ascend') {
+    const g = DATA.paths[P.path].god;
+    sh.innerHTML = `<p class="spot">${esc(HOST.asc[0])}</p><div class="big">${esc(g.name)}</div><p class="spot">${esc(g.fantasy)}</p><div class="card"><div class="t">${esc(g.verb)}</div><div class="d">${esc(g.desc)}</div><div class="d"><em>Weakness: ${esc(g.weakness)}</em></div></div><button class="btn gold" data-asc="1">Ascend</button>`;
+  } else if (P.kind === 'sponsor') {
+    sh.innerHTML = `<h2>Sponsors are bidding</h2><p class="spot">Three viewers want to put their name on you. Pick one. They pay out in Favor for what they like, and send a box after every headliner you beat.</p>
+    ${P.three.map((s, i) => `<button class="card" data-sponsor="${i}"><div class="t"><span>${esc(s.name)}</span><span class="tag">${esc(s.disp)}</span></div><div class="d">“${esc(s.intro)}”</div><div class="d">Likes ${s.likes.map(l => LIKE_WORDS[l]).join(' and ')}.</div></button>`).join('')}`;
+  } else if (P.kind === 'box') {
+    const t = P.tier;
+    sh.innerHTML = `<h2>${esc(S.sponsor.name)} sent a box</h2><p class="spot">Tier ${t} (Favor ${S.favor}). “${esc(S.sponsor.cheer)}”</p>
+    <button class="card" data-box="meals"><div class="t">${4 * t} meals</div><div class="d">Real food. Smells like the audience.</div></button>
+    <button class="card" data-box="fuel"><div class="t">Full Fuel and +${t} max HP… per level</div><div class="d">Refills Fuel; END +${t}.</div></button>
+    <button class="card" data-box="draft"><div class="t">An ability draft</div><div class="d">Pick one of three.</div></button>`;
+  } else if (P.kind === 'night') {
+    const need = alive().length + 1, room = fuelMax() - S.fuel;
+    P.extra = P.extra ?? 0;
+    sh.innerHTML = `<h2>Night ${S.day}</h2><p class="spot">Your people brought in ${P.made} meals. Stores: <b>${S.stores}</b>. Everyone eating tonight costs <b>${need}</b>.</p>
+    <p class="spot">Food is power. Every extra meal you eat is 1 Fuel for abilities, and 1 meal your people don't have tomorrow.</p>
+    <div class="row" style="align-items:center"><button class="btn" data-extra="-1">−</button><b style="font-size:20px;min-width:3ch;text-align:center">${P.extra}</b><button class="btn" data-extra="1">+</button><span class="spot">extra meals for you (Fuel ${S.fuel}/${fuelMax()}, room ${room})</span></div>
+    <div class="row" style="margin-top:12px"><button class="btn hot" data-eat="1">Eat and sleep</button><button class="btn" data-eat="skip">Give away your share</button></div>
+    ${S.stores < need ? `<p class="spot" style="color:#ffb4a8">Not enough for everyone. Someone goes hungry. Two hungry nights in a row and someone dies.</p>` : ''}`;
+  } else if (P.kind === 'choice') {
+    sheetOpts = P.opts;
+    sh.innerHTML = `<h2>${esc(P.title)}</h2><p class="spot">${P.body}</p>${P.opts.map((o, i) => `<button class="card" data-opt="${i}" ${o.ok === false ? 'disabled' : ''}><div class="t">${esc(o.label)}</div></button>`).join('')}`;
+  }
+}
+
+/* ---------- input ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  const d = t.dataset;
+  if (d.tab) { tab = d.tab; return render(); }
+  if (d.start) { newRun(window.__picks[+d.start]); return; }
+  if (d.new) { S = null; tab = 'run'; return render(); }
+  if (d.card) return takeCard(+d.card);
+  if (d.act) return act(d.act);
+  if (d.ab) return act('ability', d.ab);
+  if (d.role) { const p = S.people[+d.role]; const i = ROLES.findIndex(r => r.id === p.role); p.role = ROLES[(i + 1) % ROLES.length].id; return render(); }
+  const P = S && S.pending[0];
+  if (!P) return;
+  if (d.pick != null && P.kind === 'draft') { const o = P.opts[+d.pick]; if (o.type === 'up') { const h = S.abilities.find(x => x.id === o.a.id); h.lvl = Math.min(3, h.lvl + 1); } else takeAbility(o.a); S.pending.shift(); return render(); }
+  if (d.reroll && P.kind === 'draft') { if (S.rerolls > 0) S.rerolls--; else if (perk('miser') < 2) S.stores--; P.opts = draftOptions(); return render(); }
+  if (d.skip) { S.pending.shift(); return render(); }
+  if (d.stat) { S.stats[d.stat]++; if (d.stat === 'end') S.hp += 5; S.pending.shift(); return render(); }
+  if (d.ok) { S.pending.shift(); return render(); }
+  if (d.asc) { S.ascended = P.path; S.ascReady = null; ach('god'); S.pending.shift(); say('THE SYSTEM', `${DATA.paths[P.path].god.name}! The audience is screaming. Some of it is joy.`); return render(); }
+  if (d.sponsor) { S.sponsor = P.three[+d.sponsor]; S.pending.shift(); say(S.sponsor.name, S.sponsor.intro); return render(); }
+  if (d.box) { const t2 = P.tier; if (d.box === 'meals') S.stores += 4 * t2; if (d.box === 'fuel') { S.stats.end += t2; S.fuel = fuelMax(); } S.pending.shift(); if (d.box === 'draft') queue({kind:'draft', reason:'Sponsor gift.'}); return render(); }
+  if (d.extra) { P.extra = clamp((P.extra || 0) + +d.extra, 0, Math.max(0, Math.min(S.stores, fuelMax() - S.fuel))); return render(); }
+  if (d.eat) { S.pending.shift(); resolveNight(P.extra || 0, d.eat === 'skip'); return render(); }
+  if (d.opt != null) { const o = sheetOpts[+d.opt]; if (!o || o.ok === false) return; S.pending.shift(); o.go(); return render(); }
+});
+
+render();
+window.SZ_TEST = {state:() => S, picks:() => window.__picks, intent:() => S && S.fight && S.fight.intent, knows, ABIL, SLOT, alive, fuelMax, hpMax, episode};
+}
+</script>
+</body>
+</html>
