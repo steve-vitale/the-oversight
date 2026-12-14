@@ -581,6 +581,9 @@
           // walk once the villager is well, and say so out loud: the
           // withdrawal names the reschedule.
           hist.owedWalk = { defId: inv.defId, day: this.state.scholar.day };
+          if (this.inviteNonverbal(vid)) {
+            return { outcome: 'sick', line: `${first} starts to stand, then sinks back down, palm pressed to their own forehead. A head-shake, then a gesture at tomorrow's sun \u2014 the walk is owed, not cancelled.` };
+          }
           return { outcome: 'sick', line: `"All right \u2014" ${first} starts to stand, then sinks back down. "Maybe not today. The fire's got me. Tomorrow, when it lets me go \u2014 same walk?"` };
         }
       } catch (e) {}
@@ -618,7 +621,22 @@
     // the canonical line when fresh, the first un-ledgered alternate when it
     // isn't. Same no-verbatim-parroting guarantee, kept in the fiction of
     // being declined.
+    // NV INVITE OUTCOMES (journey-scale r317): the invite outcome pools
+    // below never asked whether the sitting is nonverbal \u2014 Farid
+    // (106524, no shared words) closed an nv:accept with fluent quoted
+    // English, Vasyl (106527) likewise. Same rewards/trust; NV sittings
+    // get gesture narration, verbal sittings unchanged.
+    inviteNonverbal(vid) {
+      try {
+        const c = (typeof this.convoGet === 'function') ? this.convoGet(vid) : null;
+        return !!(c && c.active && (c.wasNonverbal || c.thread === 'nonverbal'));
+      } catch (e) { return false; }
+    },
     declineLine(vid) {
+      if (this.inviteNonverbal(vid)) {
+        const first = (typeof this.whoTag === 'function') ? this.whoTag(vid) : 'They';
+        return `${first} reads the head-shake, nods once \u2014 no hard feelings in it \u2014 and turns back to their work.`;
+      }
       const pool = [
         '"Another time, then." A small thing, pocketed.',
         '"Right — another time."',
@@ -671,7 +689,11 @@
         // line when all three were said. Reward/wild lines are
         // untouched — their lines carry granted rewards / trauma,
         // not pure flavor.
-        const smallPool = [
+        const smallPool = this.inviteNonverbal(vid) ? [
+          `You walk to ${def.spot} with ${first}. Nothing much there \u2014 but the silence is companionable, and you learn the shape of them a little better.`,
+          `It's quiet at ${def.spot}. ${first} doesn't gesture much. Sometimes that's the whole point.`,
+          `${first} shows you where they go to think, then presses a finger to their lips. Everyone needs one place.`,
+        ] : [
           `You walk to ${def.spot} with ${first}. Nothing much there — but they talk the whole way, and you learn the shape of them a little better.`,
           `It's quiet at ${def.spot}. ${first} doesn't say much. Sometimes that's the whole point.`,
           `${first} shows you where they go to think. "Don't tell the others. Everyone needs one place."`,
@@ -698,7 +720,10 @@
         // wild danger — teaches caution about the WILD
         outcome = 'wild';
         inviteTrust(4, 'invite:wild');
-        line = pick([
+        line = pick(this.inviteNonverbal(vid) ? [
+          `Halfway to ${def.spot}, ${first} freezes. Fresh tracks \u2014 big. A flat palm: stop. A thumb over the shoulder: back, now, quietly. You do. The wild, reminding you.`,
+          `At ${def.spot} the ground is torn up. Something was here, recently, and it wasn't careful. ${first}'s hand finds your sleeve. You leave together, faster than you came.`,
+        ] : [
           `Halfway to ${def.spot}, ${first} freezes. Fresh tracks — big. "We go back now. Quietly." You do. The wild, reminding you.`,
           `At ${def.spot} the ground is torn up. Something was here, recently, and it wasn't careful. ${first}'s hand finds your sleeve. You leave together, faster than you came.`,
         ]);
@@ -726,6 +751,7 @@
         // so the promised cache evaporated. Real food arrives as a real item.
         try { this.stockPantry(kcal, 'Buried cache'); } catch (e) {}
         const digVerb = you ? 'dig' : 'digs';
+        if (!you && this.inviteNonverbal(vid)) return { kind, line: `${first} kneels at a spot only they know and ${digVerb} up a wrapped bundle \u2014 food, still good, buried long before. A shrug: no point keeping it secret now. (+${kcal} kcal to the pantry.)` };
         return { kind, line: `"I buried this before the Scattering. Seemed stupid to keep it secret." ${first} ${digVerb} up a wrapped bundle — food, still good. (+${kcal} kcal to the pantry.)` };
       }
       if (kind === 'bundle') {
@@ -734,6 +760,7 @@
           if (st) { st.materials = st.materials || {}; st.materials.wood = (st.materials.wood || 0) + 4; st.materials.fiber = (st.materials.fiber || 0) + 4; }
         } catch (e) {}
         const haveVerb = you ? 'have' : 'has';
+        if (!you && this.inviteNonverbal(vid)) return { kind, line: `${first} ${haveVerb} been stockpiling where nobody looks. They split the pile with the edge of a hand \u2014 half for the village, and a nod at your arms: you've got the hands for it. (+4 wood, +4 fiber to the village stash.)` };
         return { kind, line: `${first} ${haveVerb} been stockpiling where nobody looks. "Take half. You've got the hands for it." (+4 wood, +4 fiber to the village stash.)` };
       }
       if (kind === 'knowledge') {
@@ -741,6 +768,7 @@
         return { kind, line: `On the way, ${first} stops and actually teaches you something — how they read a slope for water, how their grandmother did it. (Knowledge, freely given. The Codex notes it.)` };
       }
       if (you) return { kind, line: `"Here. I made an extra." You press something into their hand — a decent tool, oiled and kept. (Useful. Keep it.)` };
+      if (this.inviteNonverbal(vid)) return { kind, line: `${first} presses something into your hand \u2014 a decent tool, oiled and kept, an extra they made. A small bow of the head: it's yours. (Useful. Keep it.)` };
       return { kind, line: `"Here. I made an extra." ${first} presses something into your hand — a decent tool, oiled and kept. (Useful. Keep it.)` };
     },
 
@@ -1263,6 +1291,16 @@
       const pr = (this.state.village || {}).promises || {};
       if (pr[vid] && !pr[vid].kept) {
         pr[vid].kept = 'released';
+        // r328 (journey-social-life): the favor closes with the promise.
+        // Leaving it 'promised' made a zombie obligation — seed 45885,
+        // Thabo ambushed with a promised forage_help, the outing seek
+        // attempted the dead partner 46 dawns. Mantle handoff already
+        // reverts its favors (ledger.js); removal moots (the creditor
+        // is gone, nobody can re-ask).
+        try {
+          const fav = ((this.state.village || {}).favorLedger || {})[vid];
+          if (fav && fav.id === pr[vid].favorId && fav.state === 'promised') fav.state = 'moot';
+        } catch (e2) {}
         const nm = (() => { try { return this.displayName(vid); } catch (e) { return 'They'; } })();
         this.say(`The promise you made ${nm} isn't broken — it's just unkeepable now. You carry that differently.`);
       }
@@ -4552,7 +4590,14 @@
       (x.status === 'open' || x.status === 'dormant') && (x.knownToPlayer || x.playerRole !== 'bystander'));
     for (const cs of cases) {
       const tag = cs.id + ':';
-      if (cs.accused.includes(vid) && cs.status === 'open') {
+      // PRESS AFTER FLIP (journey-crisis r339 2026-12-11, seed 14642 d9):
+      // the weakest took leniency and talked — pressing them again served
+      // "their story holds" about a confession already given. Leniency and
+      // interrogation are exclusive stances toward the same person; once
+      // flipped, the press leaves their menu (the other accused keep it,
+      // and a refused approach leaves flipped null, so pressure after
+      // refused leniency stays legal).
+      if (cs.accused.includes(vid) && cs.status === 'open' && cs.flipped !== vid) {
         // PRESSED DRY (journey-succession r9 2026-10-12): a press with no
         // unfound inconsistencies stops being offered after two honest dry
         // presses — no infinite dead choice, no filler loop. Fresh
@@ -4624,7 +4669,13 @@
           out.push({ id: 'betrayal:moot:' + cs.id, label: `Call a moot — put the ${cs.charge} of ${tname} to the village` });
         }
       }
-      if (cs.status === 'open' && !cs.flipped && cs.playerRole !== 'accused') {
+      // LETLIE vs PENDING VOTE (journey-crisis r355 2026-12-12): while a
+      // trial vote pends, the vote IS the pending decision — offering
+      // letlie let one sitting park the case dormant and then vote guilty
+      // with no consequence between (r348 confirm2 14722 d10, S2). Suppress
+      // letlie until the vote resolves; it returns on the next sitting.
+      if (cs.status === 'open' && !cs.flipped && cs.playerRole !== 'accused' &&
+          !(cs.trial && cs.trial.awaitingPlayerVote)) {
         out.push({ id: 'betrayal:letlie:' + cs.id, label: 'Say nothing. Watch your back. (the game remembers)' });
       }
       // bribe offer from a case party to the player
@@ -4741,6 +4792,12 @@
     }
     if (act === 'decline') { const l = this.declineInvite(vid); return finish(l, '"Not this time."'); }
     if (act === 'press') {
+      // PRESS AFTER FLIP backstop (r339): menu hides it; a stale pick must
+      // not claim the confessed story holds.
+      const pcs = this.getCase(parts[2]);
+      if (pcs && pcs.flipped && pcs.flipped === parts[3]) {
+        return finish('They already talked — leniency bought the whole story. Pressing them now would only teach the village the offer was a lie.', '"Slowly."');
+      }
       const pres = this.pressAccomplice(parts[2], parts[3]);
       // PRESSED DRY (journey-succession r9 2026-10-12): the terminal press.
       // pressAccomplice already stayed silent on 'dry' — one clean line

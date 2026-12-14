@@ -1,0 +1,38 @@
+
+PRE-DEATH d41: bearer <redacted>, topTrust=[{"id":"Raj","t":100},{"id":"Victor","t":100},{"id":"Adaeze","t":92},{"id":"Pedro","t":90}], roster=10
+INH readable=true scripted=true deadItems=11 distinct=11 transferred=1 vanished=2 keptPlants=31 inheritedPlants=2 keptSkills=3 inheritedSkills=11 succTrustPre=90 succTrustPost=56
+PARITY readable=true equal=true inherited=[] pre=["iron_stomach","purify","echo_location","rage","scream_cheese"] post=["iron_stomach","purify","echo_location","rage","scream_cheese"]
+DEATH d41 (the expedition, scripted): Naomi -> Nessa | passed=true lin=true mo=true trust=56 vouchers=7
+  BURIAL d+3: corpse found=true respects=true bury=true
+  INH d+3: transferred=3 vanished=2 of 11 distinct dead-bearer items
+  CONVO d+3 with Oliver (refused=false)
+  CONVO d+3 with Victor (refused=false)
+  STRANGER-PROBE d+3 with Pedro (trust=93 refused=false)
+  BOND-CONVO d+3 with Raj (depth=0 v=20 refused=false)
+  CONVO d+7 with Victor (refused=false)
+  CONVO d+7 with Oliver (refused=false)
+  CONVO d+14 with Victor (refused=false)
+  CONVO d+14 with Oliver (refused=false)
+  BOND-CONVO d+14 with Raj (depth=0 v=20 refused=false)
+  CONVO d+30 with Victor (refused=false)
+  CONVO d+30 with Oliver (refused=false)
+  CONVO d+45 with Victor (refused=false)
+  CONVO d+45 with Adaeze (refused=false)
+  NEWCOMER-PROBE d+46 with James (arrived d+46, trust=40 refused=false)
+
+FUNERAL: deathBeat=6 recover=1 vouch=1 (eligible=7) echo=3 organicBurial={"respects":false,"bury":false} halfRation=2
+
+MEAL-GATE: audited=49 violations=0 noMealDays=6 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=49 signals={"levelUp":true,"systemVoice":61,"offerLines":56,"codexPlantsDelta":15,"codexSkillsDelta":24,"codexAbilitiesDelta":5,"xpDelta":91,"any":true} pantry 79568->9444
+TRUST-DIALS: office 56->73 (+17, climb) | villageMean 88.4->86.9 (-1.5, flat) | ge60 7->6 | movers>=5: [{"id":"Emma","from":40,"to":53,"delta":13},{"id":"Raj","from":100,"to":90,"delta":-10}]
+DEED-LEDGER: calls=34 summary={"teachPlant":{"calls":8,"ok":8,"deltaSum":0,"deltaN":8,"positive":0,"meanDelta":0},"giveFood":{"calls":18,"ok":18,"deltaSum":39,"deltaN":18,"positive":15,"meanDelta":2.17},"donateToPantry":{"calls":8,"ok":8,"deltaSum":0,"deltaN":0,"positive":0,"meanDelta":null}}
+
+IDENTITY TRIPS: raw=0 grief-excluded=0
+METRICS: m1=true m2a=true m2b=true m3=true(echoMentions=3 (convo=3, say=0)) m4=true m5=manual | endDay=90 alive=12 over=true
+anomalies: 0
+S-METRICS: s1=false s2=true s3=true s4=false s5=true dayAdv=49
+T-METRICS: t1=true(panels=d+0,d+7,d+14,d+30) t2=true(deedCalls=34) trustVerdict={"readable":true,"officeMantle":56,"officeLast":73,"officeDelta":17,"officeClass":"climb","villageMantle":88.4,"villageLast":86.9,"villageDelta":-1.5,"villageClass":"flat","villageGe60Mantle":7,"villageGe60Last":6,"movers":[{"id":"Emma","from":40,"to":53,"delta":13},{"id":"Raj","from":100,"to":90,"delta":-10}]}
+E6/CALLCHECK: e6={"callMoves":8,"withCensus":8,"chainHandoffs":2,"trustMoves":6} callCheck={"dailyMoveDays":8,"callMoveDays":8,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=true(echoV2b=4 (v2=4, excludedLoot=0))
+E7/R47: e7={"trustMoves":6,"soloOffice":1,"soloOfficeDeltas":[1],"soloBearerDeltaExact":[1],"singleMoverBearer":3,"singleMoverOther":0,"eventClass":{"event-only":0,"deed-only":2,"both":4,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":3,"v2":4,"v2Say":1,"v2Delta":1,"arcExcluded":3,"teleWeek2":4,"collision":[]} e2={"chainN":2,"known":2,"unknown":0} e3={"dailyDays":50,"moves":8}

@@ -1,0 +1,454 @@
+// w5seek-driver-20261206.js — wave-5 seek drive paired legs
+// (arm sim-w5seek-a, run fleshout-20261206T0515Z). Clone of
+// w5contact-driver, same door substrate
+// (DOORCHOICE=1 DOORPERSON=1, DOORVOICE/DOORREACT default
+// ON, WAITFULL/CAPFIRST OFF = sit-first). Adds daily w5
+// supply/known/seek census (raw-state reads only — never
+// agencyState()/winPlanOf()/worldMonsters(), which create
+// state) + record-only event wraps: spawn/remove world
+// monster, castMonster, startExpedition, recordDeedFight,
+// fieldFight, recordWaveKill. Refuses overwrite.
+// Usage: LEG=control|armed SEEDS=173101,... DAYS=120 node scripts/w5seek-driver-20261206.js
+'use strict';
+const path = require('path');
+const fs = require('fs');
+const { execSync } = require('child_process');
+const REPO = process.env.REPO || path.join(__dirname, '..');
+const { loadGame, setupGame, runDays, quietLog } = require(path.join(REPO, 'scripts', 'sim-harness'));
+const { competent, sitVerbOn, doorChoiceOn, doorTieOn, doorPersonOn } = require(path.join(REPO, 'scripts', 'policies', 'competent'));
+const TB = require(path.join(REPO, 'scripts', 'tributebar-driver-20261204'));
+
+let SEEDS = [], DAYS = 120, ANCHOR = 'unknown', outDir = null, LEG = 'control';
+function setFlags(leg) {
+  process.env.COMPETENT_TALK = '1';
+  process.env.PARTYSTART = '1';
+  process.env.TIERSTRIKE = '1';
+  process.env.COUNTER_ANSWER = '1';
+  delete process.env.RAISER_SEAT;
+  delete process.env.ANSWERMAIL_DRIVE;
+  process.env.COURT_ANSWER = '1';
+  process.env.COURT_SHAPE = 'host';
+  delete process.env.SITVERB; // default ON; asserted in oneRun
+  delete process.env.CORPSEGEAR;
+  delete process.env.GRANTVOICE;
+  delete process.env.BROADCASTGRANT;
+  delete process.env.PRIZEORDER;
+  delete process.env.TRUSTVOICE;
+  delete process.env.DOORVOICE; // default ON; asserted
+  delete process.env.DOORREACT; // default ON; asserted
+  delete process.env.WAITFULL;
+  delete process.env.CAPFIRST;
+  delete process.env.RETEND;
+  delete process.env.RETEND2;
+  delete process.env.FLEESTAY;
+  if (leg === 'armed') process.env.W5SEEK = '1'; else process.env.W5SEEK = '0';
+  process.env.DOORCHOICE = '1';
+  process.env.DOORPERSON = '1'; delete process.env.DOORTIE;
+  for (const k of ['SITVERB','CORPSEGEAR','GRANTVOICE','BROADCASTGRANT','PRIZEORDER','TRUSTVOICE','DOORVOICE','DOORREACT',
+    'WAITFULL','CAPFIRST','RETEND','RETEND2','FLEESTAY','RAISER_SEAT','ANSWERMAIL_DRIVE'])
+    if (process.env[k] !== undefined) throw new Error('substrate assert failed: ' + k + ' set');
+}
+if (require.main === module) {
+  LEG = process.env.LEG === 'armed' ? 'armed' : 'control';
+  SEEDS = (process.env.SEEDS ? process.env.SEEDS.split(',').map(s => parseInt(s.trim(), 10)) : []).filter(Number.isFinite);
+  DAYS = parseInt(process.env.DAYS || '120', 10) || 120;
+  if (!SEEDS.length) { console.error('W5SEEK STOP: SEEDS required.'); process.exit(2); }
+  setFlags(LEG);
+  try { ANCHOR = execSync('git rev-parse HEAD', { cwd: REPO }).toString().trim().slice(0, 12); } catch (e) {}
+  outDir = path.join(REPO, 'evidence', '2026-12-06', 'perseed-w5seek-a');
+  fs.mkdirSync(outDir, { recursive: true });
+  for (const seed of SEEDS) {
+    const f = path.join(outDir, 'w5seek-' + LEG + '-s' + seed + '.json');
+    if (fs.existsSync(f)) { console.error('W5SEEK STOP: refusing overwrite ' + f); process.exit(3); }
+  }
+}
+function gday(G) { try { return ((G.state || {}).scholar || {}).day || 0; } catch (e) { return 0; } }
+
+// nationalCounted: points counted toward the National rung
+// (40) under that rung's own per-track cap floor(0.6*40)=24,
+// + feast-bundle bonus. villageLadder().counted is capped
+// toward the NEXT rung, so recompute driver-side from tracks.
+function nationalCountedOf(L) {
+  if (!L || !L.tracks) return null;
+  let c = (L.detail && L.detail.bundleBonus) || 0;
+  for (const k of Object.keys(L.tracks)) c += Math.min(L.tracks[k] | 0, 24);
+  return c;
+}
+function ladderSnap(G) {
+  try {
+    const L = G.villageLadder ? G.villageLadder() : null;
+    if (!L) return null;
+    return { stage: L.stage, peakStage: L.peakStage, counted: L.counted,
+      nationalCounted: nationalCountedOf(L), total: L.total,
+      tracks: L.tracks, countedTracks: L.countedTracks, capped: L.capped,
+      bundleBonus: (L.detail && L.detail.bundleBonus) || 0,
+      shortfallNext: L.shortfall, nextThreshold: L.nextThreshold };
+  } catch (e) { return null; }
+}
+function capstoneSnap(G) {
+  const out = {};
+  for (const k of ['military_tribute', 'trade_charter', 'feast_embassy']) {
+    try {
+      const c = G.ladderCapstoneReady ? G.ladderCapstoneReady(k) : null;
+      out[k] = c ? { ready: !!c.ready, reason: c.reason || null,
+        veterans: c.veterans != null ? c.veterans : null,
+        payable: c.payable != null ? c.payable : null,
+        charteredLinks: c.charteredLinks != null ? c.charteredLinks : null,
+        bundle: c.bundle != null ? !!c.bundle : null,
+        stage: c.stage != null ? c.stage : null } : null;
+    } catch (e) { out[k] = null; }
+  }
+  return out;
+}
+// The full-seat price at one moment: three pillars + slots.
+function priceSnapshot(G) {
+  const snap = { day: gday(G) };
+  try { snap.rank = G.scaleRank(); } catch (e) { snap.rank = null; }
+  try {
+    const d = G.deedGateReady ? G.deedGateReady() : null;
+    snap.deed = d ? { ok: !!d.ok, waves: !!d.waves, contests: !!d.contests,
+      crises: !!d.crises, scale: !!d.scale, stageOk: !!d.stageOk,
+      foodDeeds: !!d.foodDeeds, w: [d.w1, d.w2, d.w3, d.w4, d.w5],
+      contestsN: d.contestsN, crisesN: d.crisesN, rank: d.rank, stage: d.stage } : null;
+  } catch (e) { snap.deed = null; }
+  snap.ladder = ladderSnap(G);
+  try { snap.capstoneDelivered = G.ladderCapstoneDelivered ? G.ladderCapstoneDelivered() : null; }
+  catch (e) { snap.capstoneDelivered = null; }
+  snap.capstone = capstoneSnap(G);
+  try {
+    const seat = G.tableSeat ? G.tableSeat() : null;
+    snap.seat = seat ? seat.seat : null;
+  } catch (e) { snap.seat = null; }
+  try {
+    const pv = G.tablePreview ? G.tablePreview() : null;
+    snap.preview = pv ? { seat: pv.seat, ready: !!pv.ready, why: pv.why || '',
+      fullReady: !!pv.fullReady, doors: pv.doors || [],
+      fullShortfall: pv.fullShortfall || '', overtime: pv.overtime || 0 } : null;
+  } catch (e) { snap.preview = null; }
+  try { snap.unlockedWave = G.unlockedWave ? G.unlockedWave() : null; } catch (e) { snap.unlockedWave = null; }
+  try {
+    const roster = (((G.state || {}).village || {}).roster || []);
+    snap.roster = roster.length;
+    snap.living = roster.filter(vid => { if (vid === G.villagerId) return true;
+      try { const p = G.getPerson(vid); return !!(p && !p.dead); } catch (e) { return false; } }).length;
+  } catch (e) { snap.roster = null; snap.living = null; }
+  return snap;
+}
+function census(G) {
+  const snap = TB.census(G);
+  const price = priceSnapshot(G);
+  snap.price = price;
+  snap.ladderFull = price.ladder;
+  snap.capstoneFull = price.capstone;
+  snap.capstoneDelivered = price.capstoneDelivered;
+  try { snap.exiled = !!((G.state || {}).scholar || {}).exiled; } catch (e) { snap.exiled = null; }
+  try {
+    const pg = G.progState ? G.progState() : {};
+    snap.pg = { arc: pg.arc || null, tableWaiting: !!pg.tableWaiting,
+      tableAnnounced: !!pg.tableAnnounced, tableDone: !!pg.tableDone,
+      sentimentTaught: !!pg.sentimentTaught, ladderCapstone: pg.ladderCapstone || null };
+  } catch (e) { snap.pg = null; }
+  try {
+    const seat = G.tableSeat ? G.tableSeat() : null;
+    snap.seat = seat ? { seat: seat.seat, detail: seat.detail || {} } : null;
+  } catch (e) { snap.seat = null; }
+  snap.preview = price.preview;
+  try { snap.w5 = w5Census(G); } catch (e) { snap.w5 = null; }
+  try { snap.integrationStage = G.integrationStage ? G.integrationStage() : null; } catch (e) { snap.integrationStage = null; }
+  return snap;
+}
+
+
+// ---- w5 supply/known/seek census (raw-state reads only) ----
+function waveOfId(G, id) {
+  try {
+    const m = ((G.data || {}).monsters || []).find(x => x && x.id === id);
+    return m ? (m.wave | 0) || 1 : null;
+  } catch (e) { return null; }
+}
+function havenTile(G) {
+  const v = (G.state || {}).village || {};
+  return { hx: v.px != null ? v.px : 4, hy: v.py != null ? v.py : 4 };
+}
+function aliveW5(G) {
+  const wm = ((G.state || {}).worldMonsters || []);
+  return wm.filter(m => m && ((m.wave | 0) === 5 || waveOfId(G, m.id) === 5));
+}
+function planOfRaw(G, vid) {
+  try {
+    const wp = (((G.state || {}).village || {}).winPlan) || {};
+    return wp[vid] || null;
+  } catch (e) { return null; }
+}
+function w5Census(G) {
+  const st = G.state || {}, v = st.village || {};
+  const { hx, hy } = havenTile(G);
+  const px = G.map ? G.map.px : null, py = G.map ? G.map.py : null;
+  const wm = st.worldMonsters || [];
+  const byWave = {};
+  for (const m of wm) { const w = (m.wave | 0) || waveOfId(G, m.id) || 1; byWave[w] = (byWave[w] || 0) + 1; }
+  const w5alive = aliveW5(G).map(m => ({ id: m.id, tx: m.tx, ty: m.ty,
+    hp: m.hp, maxHp: m.maxHp, veteran: !!m.veteran,
+    distHaven: Math.abs(m.tx - hx) + Math.abs(m.ty - hy),
+    distScholar: (px != null) ? Math.abs(m.tx - px) + Math.abs(m.ty - py) : null }));
+  let poolW5 = null, dataW5 = null;
+  try { poolW5 = (G.monsterWavePool ? G.monsterWavePool() : []).filter(m => (m.wave | 0) === 5).map(m => m.id); } catch (e) {}
+  try { dataW5 = ((G.data || {}).monsters || []).filter(m => (m.wave | 0) === 5).map(m => m.id); } catch (e) {}
+  let facedW5 = [], slainW5 = {}, lastSeenW5 = {};
+  try {
+    const faced = ((G.deedState ? G.deedState() : {}).wavesFaced) || {};
+    facedW5 = Object.keys(faced).filter(id => (faced[id] | 0) === 5);
+  } catch (e) {}
+  try { for (const id of Object.keys(st.villageSlain || {}))
+    if (waveOfId(G, id) === 5) slainW5[id] = st.villageSlain[id]; } catch (e) {}
+  try { for (const id of Object.keys(st.villageLastSeenDay || {}))
+    if (waveOfId(G, id) === 5) lastSeenW5[id] = st.villageLastSeenDay[id]; } catch (e) {}
+  const agency = v.agency || {};
+  const know = agency.know || {};
+  let knowW5Holders = 0; const knowW5Species = {};
+  for (const vid of Object.keys(know)) {
+    const fought = (know[vid] && know[vid].fought) || [];
+    let has = false;
+    for (const id of fought) if (waveOfId(G, id) === 5) { has = true; knowW5Species[id] = (knowW5Species[id] || 0) + 1; }
+    if (has) knowW5Holders++;
+  }
+  const wp = v.winPlan || {};
+  const plans = Object.keys(wp).map(vid => { const p = wp[vid] || {};
+    return { vid, stage: p.stage || null, target: p.target || null,
+      targetWave: p.target ? waveOfId(G, p.target) : null,
+      needWave: p.needWave != null ? p.needWave : null, w5seek: !!p.w5seek,
+      party: (p.party || []).length }; });
+  const exped = agency.exped || {};
+  const expeditions = Object.keys(exped).map(vid => { const e = exped[vid] || {};
+    const at = wm.find(m => m.tx === e.tx && m.ty === e.ty) || null;
+    return { vid, tx: e.tx, ty: e.ty, sinceDay: e.sinceDay != null ? e.sinceDay : null,
+      monsterAtTarget: at ? at.id : null,
+      monsterWaveAtTarget: at ? ((at.wave | 0) || waveOfId(G, at.id)) : null }; });
+  let standing = null;
+  try { standing = G.villageStandingTotal ? G.villageStandingTotal() : null; } catch (e) {}
+  let unlocked = null;
+  try { unlocked = G.unlockedWave ? G.unlockedWave() : null; } catch (e) {}
+  return { unlockedWave: unlocked,
+    standing, aliveTotal: wm.length, aliveByWave: byWave, w5alive,
+    poolW5, dataW5Count: dataW5 ? dataW5.length : null,
+    facedW5, slainW5, lastSeenW5, knowW5Holders, knowW5Species,
+    plans, planTargetW5: plans.filter(p => p.targetWave === 5 || (p.needWave | 0) >= 5).length,
+    expeditions };
+}
+
+async function oneRun(seed) {
+  if ((process.env.W5SEEK === '1') !== (LEG === 'armed')) throw new Error('W5SEEK leg assertion failed');
+  if (!sitVerbOn()) throw new Error('SITVERB default ON assertion failed');
+  if (!doorChoiceOn()) throw new Error('DOORCHOICE=1 assertion failed');
+  if (doorTieOn()) throw new Error('DOORTIE unset assertion failed');
+  if (!doorPersonOn()) throw new Error('DOORPERSON=1 assertion failed');
+  if (process.env.DOORVOICE !== undefined) throw new Error('DOORVOICE unset default ON assertion failed');
+  if (process.env.DOORREACT !== undefined) throw new Error('DOORREACT unset default ON assertion failed');
+  if (process.env.WAITFULL !== undefined || process.env.CAPFIRST !== undefined)
+    throw new Error('WAITFULL/CAPFIRST unset OFF assertion failed');
+  const { Game } = await loadGame({ seed, mode: 'competent-w5seek', fullTelemetry: false });
+  const says = [], errors = [], calls = {};
+  let sayCount = 0;
+  const origSay = Game.say;
+  Game.say = function () {
+    try {
+      const a = arguments[0];
+      if (typeof a === 'string') {
+        sayCount++;
+        if (/the table|table is|lesser seat|full seat|take your seat|deed|capstone|tribute|embassy|charter|ladder|standing|arc iv|the audit|seven doors|galactic seat|ledger still wants|national|first court|iron court|you win|humanity|the door|the feared|the beloved|the witness|the defiant|the assimilated|the relay|the indispensable|sit\. watch|everyone\. sit|overtime|rerun|waiting|the ring of pale light|two different producers|producer|wave 5|wave-5|fifth draft|hunt|seek|going after|went after|after the beast|the cancellation|the editor|the rerun|the spoiler|the timeslot|the nielsen|the finale|network note/i.test(a) && says.length < 800)
+          says.push({ day: gday(Game), line: a.slice(0, 600) });
+      }
+    } catch (e) { errors.push('say: ' + String(e.message).slice(0, 80)); }
+    return origSay.apply(this, arguments);
+  };
+  const WRAP = ['stageNationalBeat', 'answerNationalChoice', 'answerCounter', 'proposeLink', 'tendLink', 'answerAccord', 'answerGlobalChoice', 'ladderDeliverCapstone', 'tableScene', 'chooseTableOption'];
+  for (const name of WRAP) {
+    calls[name] = [];
+    const orig = Game[name];
+    if (typeof orig !== 'function') { errors.push(name + '-missing'); continue; }
+    Game[name] = function () {
+      let r, threw = null;
+      try { r = orig.apply(Game, arguments); } catch (e) { threw = e; }
+      try {
+        calls[name].push({ day: gday(Game), args: Array.prototype.slice.call(arguments).map(x => (x && typeof x === 'object') ? (x.shape || 'obj') : x),
+          ret: r && typeof r === 'object' ? { ok: !!r.ok, kind: r.kind || null, reason: r.reason || null } : r,
+          threw: threw ? String(threw.message).slice(0, 80) : null });
+      } catch (e) { errors.push(name + '-record'); }
+      if (threw) throw threw;
+      return r;
+    };
+  }
+  // Sit-dawn price snapshot around every tableTakeSeat call.
+  const sitAttempts = [];
+  {
+    const origSit = Game.tableTakeSeat;
+    if (typeof origSit !== 'function') errors.push('tableTakeSeat-missing');
+    else Game.tableTakeSeat = function () {
+      let before = null;
+      try { before = priceSnapshot(Game); } catch (e) { errors.push('sit-before: ' + String(e.message).slice(0, 80)); }
+      let r, threw = null;
+      try { r = origSit.apply(Game, arguments); } catch (e) { threw = e; }
+      try { sitAttempts.push({ day: gday(Game), before,
+        ret: r && typeof r === 'object' ? { ok: !!r.ok, reason: r.reason || null } : r,
+        threw: threw ? String(threw.message).slice(0, 80) : null }); }
+      catch (e) { errors.push('sit-record'); }
+      if (threw) throw threw;
+      return r;
+    };
+  }
+  // Sitter/door snapshot before each door walk (sense-reads).
+  const doorWalks = [];
+  {
+    const origStart = Game.tableStartPath;
+    if (typeof origStart !== 'function') errors.push('tableStartPath-missing');
+    else Game.tableStartPath = function (pathId) {
+      try {
+        const st = Game.tableSeatTaker ? Game.tableSeatTaker() : null;
+        doorWalks.push({ day: gday(Game), door: pathId,
+          sitterId: (st && st.id) || null, sitterName: (st && st.name) || null,
+          scholarId: Game.villagerId || null });
+      } catch (e) { errors.push('doorWalk-snapshot: ' + String(e.message).slice(0, 80)); }
+      return origStart.apply(Game, arguments);
+    };
+  }
+
+  // ---- w5 event wraps (record-only) ----
+  const spawns = [], removals = [], casts = [], expeditionsEv = [],
+    deedFights = [], fieldFightsEv = [], killsEv = [];
+  function wrapEv(name, fn) {
+    const orig = Game[name];
+    if (typeof orig !== 'function') { errors.push(name + '-missing'); return; }
+    Game[name] = function () {
+      const pre = fn.pre ? fn.pre.apply(null, [Game].concat(Array.prototype.slice.call(arguments))) : null;
+      let r, threw = null;
+      try { r = orig.apply(Game, arguments); } catch (e) { threw = e; }
+      try { fn.post(Game, pre, r, Array.prototype.slice.call(arguments), threw); }
+      catch (e) { errors.push(name + '-record: ' + String(e.message).slice(0, 80)); }
+      if (threw) throw threw;
+      return r;
+    };
+  }
+  wrapEv('spawnWorldMonster', { post(G, pre, r, args) {
+    const mon = (r && typeof r === 'object') ? r : null;
+    const argId = typeof args[0] === 'string' ? args[0] : ((args[0] || {}).id || null);
+    spawns.push({ day: gday(G), id: mon ? mon.id : argId,
+      wave: mon ? ((mon.wave | 0) || waveOfId(G, mon.id)) : waveOfId(G, argId),
+      tx: mon ? mon.tx : args[1], ty: mon ? mon.ty : args[2], veteran: mon ? !!mon.veteran : null });
+  } });
+  wrapEv('removeWorldMonster', { post(G, pre, r, args) {
+    const m = args[0] || {};
+    removals.push({ day: gday(G), id: m.id || null,
+      wave: (m.wave | 0) || waveOfId(G, m.id), tx: m.tx, ty: m.ty, hp: m.hp != null ? m.hp : null });
+  } });
+  wrapEv('castMonster', { post(G, pre, r) {
+    const id = (r && typeof r === 'object') ? r.id : r;
+    let uw = null; try { uw = G.unlockedWave(); } catch (e) {}
+    casts.push({ day: gday(G), id: id || null, wave: waveOfId(G, id),
+      veteran: (r && typeof r === 'object') ? !!r.veteran : null, unlockedWave: uw });
+  } });
+  wrapEv('startExpedition', {
+    pre(G, vid) {
+      const exped = ((((G.state || {}).village || {}).agency || {}).exped) || {};
+      return { had: !!exped[vid] };
+    },
+    post(G, pre, r, args) {
+      const vid = args[0], opts = args[4] || null;
+      const exped = ((((G.state || {}).village || {}).agency || {}).exped) || {};
+      const e = exped[vid] || null;
+      const launched = !!(e && !(pre && pre.had));
+      const plan = planOfRaw(G, vid);
+      const wm = (G.state || {}).worldMonsters || [];
+      const at = (launched && e) ? (wm.find(m => m.tx === e.tx && m.ty === e.ty) || null) : null;
+      let nearestW5 = null;
+      if (launched && e) for (const m of aliveW5(G)) {
+        const d = Math.abs(m.tx - e.tx) + Math.abs(m.ty - e.ty);
+        if (nearestW5 == null || d < nearestW5) nearestW5 = d;
+      }
+      expeditionsEv.push({ day: gday(G), vid, launched,
+        tx: launched && e ? e.tx : null, ty: launched && e ? e.ty : null,
+        directed: !!(opts && opts.tx != null && opts.ty != null),
+        planTarget: plan ? (plan.target || null) : null,
+        planTargetWave: plan && plan.target ? waveOfId(G, plan.target) : null,
+        planNeedWave: plan && plan.needWave != null ? plan.needWave : null,
+        planStage: plan ? (plan.stage || null) : null,
+        monsterAtTarget: at ? at.id : null,
+        monsterWaveAtTarget: at ? ((at.wave | 0) || waveOfId(G, at.id)) : null,
+        nearestW5Dist: nearestW5,
+        w5aliveAtLaunch: aliveW5(G).length });
+    } });
+  wrapEv('recordDeedFight', { post(G, pre, r, args) {
+    deedFights.push({ day: gday(G), id: args[0] || null, wave: waveOfId(G, args[0]) });
+  } });
+  wrapEv('fieldFight', { post(G, pre, r, args) {
+    const mdef = args[1] || {};
+    fieldFightsEv.push({ day: gday(G), vid: args[0] || null, id: mdef.id || null,
+      wave: (mdef.wave | 0) || waveOfId(G, mdef.id),
+      outcome: (r && r.outcome) || null });
+  } });
+  wrapEv('recordWaveKill', { post(G, pre, r, args) {
+    killsEv.push({ day: gday(G), id: args[0] || null, wave: waveOfId(G, args[0]),
+      killer: args[1] || null, via: args[2] || null });
+  } });
+  const gateEv = [];
+  {
+    const origGate = Game.winPlanFightGate;
+    if (typeof origGate !== 'function') errors.push('winPlanFightGate-missing');
+    else Game.winPlanFightGate = function (vid, mdef) {
+      const r = origGate.apply(Game, arguments);
+      try { if (mdef && (mdef.wave | 0) >= 4) gateEv.push({ day: gday(Game), vid,
+        id: mdef.id || null, wave: mdef.wave | 0,
+        ret: r ? (r.seek ? 'seek' : r.avoid ? 'avoid' : 'other') : null,
+        reason: (r && r.reason) || null, party: r && r.party ? r.party.length : null }); }
+      catch (e) { errors.push('gate-record'); }
+      return r;
+    };
+  }
+  await setupGame(Game);
+  const daily = [];
+  let lastDay = -1;
+  let ctxRef = null;
+  const wrapped = Object.assign({}, competent, {
+    daily: function (Gm, ctx) { ctxRef = ctx;
+      try { return competent.daily(Gm, ctx); } finally {
+        try { const d = gday(Game); if (d !== lastDay) { lastDay = d; daily.push(census(Game)); } }
+        catch (e) { errors.push('census: ' + String(e.message).slice(0, 80)); }
+      }
+    },
+  });
+  let result = null;
+  await quietLog(async () => { result = await runDays(Game, wrapped, { days: DAYS, manifest: undefined, sampleEvery: 30 }); });
+  try { daily.push(census(Game)); } catch (e) {}
+  const st = Game.state || {};
+  const deaths = (((result || {}).samples || {}).deaths || []).map(d => ({ day: d.day, kind: d.kind || null, who: d.who || null, cause: d.cause || null, player: !!d.player }));
+  return {
+    seed, arm: 'w5seek', leg: LEG, anchorCommit: ANCHOR,
+    flags: { w5seek: process.env.W5SEEK || null, talk: '1', partystart: '1', tierstrike: '1', counterAnswer: '1', raiserSeat: null, answermail: null, courtAnswer: '1', courtShape: 'host', sitverb: null, corpsegear: null, grantvoice: null, broadcastgrant: null, prizeorder: null, trustvoice: null, waitfull: null, capfirst: null, retend: null, retend2: null, fleestay: null, doorchoice: '1', doortie: null, doorperson: '1', doorvoice: null, doorreact: null },
+    ctx: ctxRef ? Object.fromEntries(Object.entries(ctxRef).filter(([, v]) =>
+      typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean')) : null,
+    days: result.days, gameDays: gday(Game), endReason: result.endReason,
+    won: !!Game.won, over: !!Game.over, villageLost: !!Game.villageLost,
+    maxWave: result.maxWaveUnlocked || 1,
+    tableWaiting: !!(((st.scholar || {}).prog || {}).tableWaiting),
+    tableDone: !!(((st.scholar || {}).prog || {}).tableDone),
+    daily, calls, says, sayCount, deaths, doorWalks, sitAttempts,
+    spawns, removals, casts, expeditionsEv, deedFights, fieldFightsEv, killsEv, gateEv,
+    instrumentErrors: errors,
+  };
+}
+if (require.main === module) {
+  (async () => {
+    for (const seed of SEEDS) {
+      const t0 = Date.now();
+      const out = await oneRun(seed);
+      const f = path.join(outDir, 'w5seek-' + LEG + '-s' + seed + '.json');
+      fs.writeFileSync(f, JSON.stringify(out, null, 2) + '\n');
+      const last = out.daily[out.daily.length - 1] || {};
+      console.log(JSON.stringify({ seed, leg: LEG, days: out.days, end: out.endReason, won: out.won, maxWave: out.maxWave,
+        rank: last.scaleRank, seat: last.seat ? last.seat.seat : null,
+        sitAttempts: out.sitAttempts.length,
+        sitOk: out.sitAttempts.filter(a => a.ret && a.ret.ok).length,
+        deaths: out.deaths.length, errors: out.instrumentErrors.length, ms: Date.now() - t0 }));
+    }
+  })().catch(e => { console.error(e.stack); process.exitCode = 1; });
+}
+module.exports = { census, priceSnapshot, nationalCountedOf, setFlags, oneRun, waveOfId, w5Census, aliveW5, planOfRaw };

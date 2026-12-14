@@ -1,0 +1,1268 @@
+{
+  "pilot": {
+    "controlSat": 8,
+    "armedSat": 8,
+    "sittings": 8,
+    "eligibleSittings": 8,
+    "present": 8,
+    "truthful": 8,
+    "fallback": 0,
+    "distinctShapes": 6,
+    "identityOk": 8,
+    "n": 8,
+    "controlWins": 8,
+    "armedWins": 8,
+    "errors": 0,
+    "controlReact": 0,
+    "extend": true
+  },
+  "verdict": {
+    "control": {
+      "n": 8,
+      "national": 6,
+      "nationalDays": 153,
+      "regional": 8,
+      "lesserEver": 8,
+      "fullEver": 2,
+      "sat": 8,
+      "satFull": 2,
+      "satLesser": 6,
+      "wins": 8,
+      "paths": {
+        "indispensable": 1,
+        "feared": 4,
+        "beloved": 3
+      },
+      "wave4": 8,
+      "wave5": 7,
+      "medianGameDays": 91,
+      "villageLost": 0,
+      "vpDeaths": 40,
+      "starv": 1,
+      "deaths": 747,
+      "reactLines": 0,
+      "voiceLines": 8,
+      "errors": 0
+    },
+    "armed": {
+      "n": 8,
+      "national": 6,
+      "nationalDays": 153,
+      "regional": 8,
+      "lesserEver": 8,
+      "fullEver": 2,
+      "sat": 8,
+      "satFull": 2,
+      "satLesser": 6,
+      "wins": 8,
+      "paths": {
+        "indispensable": 1,
+        "feared": 4,
+        "beloved": 3
+      },
+      "wave4": 8,
+      "wave5": 7,
+      "medianGameDays": 91,
+      "villageLost": 0,
+      "vpDeaths": 40,
+      "starv": 1,
+      "deaths": 747,
+      "reactLines": 8,
+      "voiceLines": 8,
+      "errors": 0
+    },
+    "gate": true,
+    "primary": {
+      "sittings": 8,
+      "eligibleSittings": 8,
+      "present": 8,
+      "silences": 0,
+      "honestSilences": 0,
+      "extraLines": 0,
+      "presencePass": true,
+      "controlReact": 0,
+      "controlReactPass": true,
+      "truthful": 8,
+      "totalLines": 8,
+      "fallback": 0,
+      "truthPass": true,
+      "downgradeLines": 0,
+      "downgradeTruthful": 0,
+      "distinctShapes": 6,
+      "shapes": [
+        "cautious+indispensable",
+        "dry+feared",
+        "gentle+feared",
+        "intense+beloved",
+        "intense+feared",
+        "warm+beloved"
+      ],
+      "distinctFullLines": 8,
+      "distinctPass": true,
+      "pass": true
+    },
+    "identity": {
+      "ok": 8,
+      "n": 8,
+      "rows": [
+        {
+          "seed": 163101,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 163102,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 163103,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 163104,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 163105,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 163106,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 163107,
+          "ok": true,
+          "diffs": []
+        },
+        {
+          "seed": 163108,
+          "ok": true,
+          "diffs": []
+        }
+      ],
+      "pass": true
+    },
+    "guardrails": {
+      "starvDelta": 0,
+      "vpDelta": 0,
+      "lostDelta": 0,
+      "pass": true
+    },
+    "react": {
+      "sittings": 8,
+      "eligibleSittings": 8,
+      "present": 8,
+      "truthful": 8,
+      "fallback": 0,
+      "silences": 0,
+      "honestSilences": 0,
+      "extraLines": 0,
+      "totalLines": 8,
+      "distinctShapes": 6,
+      "shapes": [
+        "cautious+indispensable",
+        "dry+feared",
+        "gentle+feared",
+        "intense+beloved",
+        "intense+feared",
+        "warm+beloved"
+      ],
+      "distinctFullLines": 8,
+      "downgradeLines": 0,
+      "downgradeTruthful": 0,
+      "details": [
+        {
+          "seed": 163101,
+          "walk": 0,
+          "day": 95,
+          "door": "indispensable",
+          "sitter": "Lena Ruiz",
+          "eligible": 5,
+          "line": "◈ AT THE DOOR — Henry Zhang: \"Cautious, me: I counted who was standing near — Lena walks the indispensable door, and I heard need turn into terms we can live with.\"",
+          "reactor": "Henry Zhang",
+          "reactorTemperament": "cautious",
+          "audit": "claimed"
+        },
+        {
+          "seed": 163102,
+          "walk": 0,
+          "day": 90,
+          "door": "feared",
+          "sitter": "Fiona White",
+          "eligible": 3,
+          "line": "◈ AT THE DOOR — Amara Sanders: \"Gentle as I am, I hope the ring is gentle back — Fiona walks the feared door, and I felt safer and ashamed of feeling safer.\"",
+          "reactor": "Amara Sanders",
+          "reactorTemperament": "gentle",
+          "audit": "claimed"
+        },
+        {
+          "seed": 163103,
+          "walk": 0,
+          "day": 91,
+          "door": "feared",
+          "sitter": "Sam Wilson",
+          "eligible": 3,
+          "line": "◈ AT THE DOOR — Ursula Weber: \"Gentle as I am, I hope the ring is gentle back — Sam walks the feared door, and I felt safer and ashamed of feeling safer.\"",
+          "reactor": "Ursula Weber",
+          "reactorTemperament": "gentle",
+          "audit": "claimed"
+        },
+        {
+          "seed": 163104,
+          "walk": 0,
+          "day": 90,
+          "door": "feared",
+          "sitter": "Barbara Fedorov",
+          "eligible": 4,
+          "line": "◈ AT THE DOOR — Honore Kazadi: \"Intense as I am, I felt it in my teeth — Barbara walks the feared door, and I felt safer and ashamed of feeling safer.\"",
+          "reactor": "Honore Kazadi",
+          "reactorTemperament": "intense",
+          "audit": "claimed"
+        },
+        {
+          "seed": 163105,
+          "walk": 0,
+          "day": 99,
+          "door": "beloved",
+          "sitter": "Ananya Guerrero",
+          "eligible": 1,
+          "line": "◈ AT THE DOOR — Mia Andersson: \"I'm warm; I wanted to reach out and didn't dare — Ananya walks the beloved door, and every face around me was suddenly evidence.\"",
+          "reactor": "Mia Andersson",
+          "reactorTemperament": "warm",
+          "audit": "claimed"
+        },
+        {
+          "seed": 163106,
+          "walk": 0,
+          "day": 90,
+          "door": "beloved",
+          "sitter": "Nicole Thomas",
+          "eligible": 4,
+          "line": "◈ AT THE DOOR — Ernesto Rice: \"Intense as I am, I felt it in my teeth — Nicole walks the beloved door, and every face around me was suddenly evidence.\"",
+          "reactor": "Ernesto Rice",
+          "reactorTemperament": "intense",
+          "audit": "claimed"
+        },
+        {
+          "seed": 163107,
+          "walk": 0,
+          "day": 92,
+          "door": "beloved",
+          "sitter": "Clarence Mendoza",
+          "eligible": 5,
+          "line": "◈ AT THE DOOR — Mia Andersson: \"I'm warm; I wanted to reach out and didn't dare — Clarence walks the beloved door, and every face around me was suddenly evidence.\"",
+          "reactor": "Mia Andersson",
+          "reactorTemperament": "warm",
+          "audit": "claimed"
+        },
+        {
+          "seed": 163108,
+          "walk": 0,
+          "day": 90,
+          "door": "feared",
+          "sitter": "Chloe Dubois",
+          "eligible": 3,
+          "line": "◈ AT THE DOOR — Thabo Maseko: \"I'm dry about most things; no joke came — Chloe walks the feared door, and I felt safer and ashamed of feeling safer.\"",
+          "reactor": "Thabo Maseko",
+          "reactorTemperament": "dry",
+          "audit": "claimed"
+        }
+      ]
+    },
+    "go": true
+  },
+  "controlRows": [
+    {
+      "seed": 163101,
+      "leg": "control",
+      "gameDays": 95,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 30,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": true,
+      "satEver": true,
+      "seatKind": "full",
+      "sitDay": 95,
+      "path": "indispensable",
+      "initialDoor": "indispensable",
+      "downgradeDoors": [],
+      "temperament": "steady",
+      "occupation": "ER nurse",
+      "personName": "Lena Ruiz",
+      "personRank": 0,
+      "reactLines": [],
+      "voiceLines": [
+        "◈ THE DOOR — Lena: \"I'm steady, not flashy, and I mean to stay that way — I walk the indispensable door because they need what we know, and need can be honest terms.\""
+      ],
+      "doorWalks": [
+        {
+          "day": 95,
+          "door": "indispensable",
+          "sitterId": "lena_ruiz",
+          "sitterName": "Lena Ruiz",
+          "scholarId": "lena_ruiz",
+          "eligible": [
+            {
+              "id": "gen_99vyj75",
+              "name": "Gunther McGrath",
+              "temperament": "prickly"
+            },
+            {
+              "id": "oliver_moore",
+              "name": "Oliver Moore",
+              "temperament": "dry"
+            },
+            {
+              "id": "nora_wilson",
+              "name": "Nora Wilson",
+              "temperament": "gentle"
+            },
+            {
+              "id": "dale_hoffman",
+              "name": "Dale Hoffman",
+              "temperament": "dry"
+            },
+            {
+              "id": "henry_zhang",
+              "name": "Henry Zhang",
+              "temperament": "cautious"
+            }
+          ]
+        }
+      ],
+      "deaths": 84,
+      "vpDeaths": 7,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 163102,
+      "leg": "control",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 15,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "feared",
+      "initialDoor": "feared",
+      "downgradeDoors": [],
+      "temperament": "bold",
+      "occupation": "Butcher",
+      "personName": "Fiona White",
+      "personRank": 0,
+      "reactLines": [],
+      "voiceLines": [
+        "◈ THE DOOR — Fiona: \"Call it bold if you like; I don't do halfway — I walk the feared door because a shield nobody believes in protects no one.\""
+      ],
+      "doorWalks": [
+        {
+          "day": 90,
+          "door": "feared",
+          "sitterId": "gen_lbo3bzy",
+          "sitterName": "Fiona White",
+          "scholarId": "gen_lbo3bzy",
+          "eligible": [
+            {
+              "id": "gen_0tchj6v",
+              "name": "Vera Scholz",
+              "temperament": "stoic"
+            },
+            {
+              "id": "gen_ob5noue",
+              "name": "Amara Sanders",
+              "temperament": "gentle"
+            },
+            {
+              "id": "raj_patel",
+              "name": "Raj Patel",
+              "temperament": "cautious"
+            }
+          ]
+        }
+      ],
+      "deaths": 110,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 163103,
+      "leg": "control",
+      "gameDays": 91,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 18,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 91,
+      "path": "feared",
+      "initialDoor": "feared",
+      "downgradeDoors": [],
+      "temperament": "restless",
+      "occupation": "bartender",
+      "personName": "Sam Wilson",
+      "personRank": 2,
+      "reactLines": [],
+      "voiceLines": [
+        "◈ THE DOOR — Sam: \"I'm restless; sitting still in this light was never going to hold me — I walk the feared door because a shield nobody believes in protects no one.\""
+      ],
+      "doorWalks": [
+        {
+          "day": 91,
+          "door": "feared",
+          "sitterId": "sam_wilson",
+          "sitterName": "Sam Wilson",
+          "scholarId": "sam_wilson",
+          "eligible": [
+            {
+              "id": "lena_ruiz",
+              "name": "Lena Ruiz",
+              "temperament": "steady"
+            },
+            {
+              "id": "ursula_weber",
+              "name": "Ursula Weber",
+              "temperament": "gentle"
+            },
+            {
+              "id": "dmitri_sokolov",
+              "name": "Dmitri Sokolov",
+              "temperament": "dry"
+            }
+          ]
+        }
+      ],
+      "deaths": 83,
+      "vpDeaths": 9,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 163104,
+      "leg": "control",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": false,
+      "nationalDays": 0,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "feared",
+      "initialDoor": "feared",
+      "downgradeDoors": [],
+      "temperament": "sardonic",
+      "occupation": "trail crew lead",
+      "personName": "Barbara Fedorov",
+      "personRank": 3,
+      "reactLines": [],
+      "voiceLines": [
+        "◈ THE DOOR — Barbara: \"I'm sardonic enough to say the quiet part out loud — I walk the feared door because a shield nobody believes in protects no one.\""
+      ],
+      "doorWalks": [
+        {
+          "day": 90,
+          "door": "feared",
+          "sitterId": "gen_ryix9uc",
+          "sitterName": "Barbara Fedorov",
+          "scholarId": "gen_ryix9uc",
+          "eligible": [
+            {
+              "id": "gen_4ioe88j",
+              "name": "Renee Michalski",
+              "temperament": "steady"
+            },
+            {
+              "id": "gen_wf42ego",
+              "name": "Honore Kazadi",
+              "temperament": "intense"
+            },
+            {
+              "id": "emma_larsen",
+              "name": "Emma Larsen",
+              "temperament": "warm"
+            },
+            {
+              "id": "catalina_reyes",
+              "name": "Catalina Reyes",
+              "temperament": "bold"
+            }
+          ]
+        }
+      ],
+      "deaths": 62,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 163105,
+      "leg": "control",
+      "gameDays": 99,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": false,
+      "nationalDays": 0,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 99,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "fidgety",
+      "occupation": "Fisherman",
+      "personName": "Ananya Guerrero",
+      "personRank": 2,
+      "reactLines": [],
+      "voiceLines": [
+        "◈ THE DOOR — Ananya: \"I'm fidgety — my hands want a job, not a pedestal — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "doorWalks": [
+        {
+          "day": 99,
+          "door": "beloved",
+          "sitterId": "gen_xc2rws4",
+          "sitterName": "Ananya Guerrero",
+          "scholarId": "gen_xc2rws4",
+          "eligible": [
+            {
+              "id": "mia_andersson",
+              "name": "Mia Andersson",
+              "temperament": "warm"
+            }
+          ]
+        }
+      ],
+      "deaths": 85,
+      "vpDeaths": 7,
+      "starv": 1,
+      "errors": 0
+    },
+    {
+      "seed": 163106,
+      "leg": "control",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 26,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "warm",
+      "occupation": "librarian",
+      "personName": "Nicole Thomas",
+      "personRank": 0,
+      "reactLines": [],
+      "voiceLines": [
+        "◈ THE DOOR — Nicole: \"I'm warm by nature; names and faces are how I keep count — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "doorWalks": [
+        {
+          "day": 90,
+          "door": "beloved",
+          "sitterId": "gen_ufzye3h",
+          "sitterName": "Nicole Thomas",
+          "scholarId": "gen_ufzye3h",
+          "eligible": [
+            {
+              "id": "gen_ir29ieo",
+              "name": "Ernesto Rice",
+              "temperament": "intense"
+            },
+            {
+              "id": "daniyar_askarov",
+              "name": "Daniyar Askarov",
+              "temperament": "gentle"
+            },
+            {
+              "id": "diana_osei",
+              "name": "Diana Osei",
+              "temperament": "bold"
+            },
+            {
+              "id": "pavel_dubinin",
+              "name": "Pavel Dubinin",
+              "temperament": "dry"
+            }
+          ]
+        }
+      ],
+      "deaths": 89,
+      "vpDeaths": 1,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 163107,
+      "leg": "control",
+      "gameDays": 92,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 35,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 92,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "warm",
+      "occupation": "carpenter",
+      "personName": "Clarence Mendoza",
+      "personRank": 0,
+      "reactLines": [],
+      "voiceLines": [
+        "◈ THE DOOR — Clarence: \"I'm warm by nature; names and faces are how I keep count — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "doorWalks": [
+        {
+          "day": 92,
+          "door": "beloved",
+          "sitterId": "gen_kl54rr8",
+          "sitterName": "Clarence Mendoza",
+          "scholarId": "gen_kl54rr8",
+          "eligible": [
+            {
+              "id": "gen_m8jxbrp",
+              "name": "Aliya Mukhametova",
+              "temperament": "warm"
+            },
+            {
+              "id": "gen_qamljb9",
+              "name": "Gerardo Bustamante",
+              "temperament": "anxious"
+            },
+            {
+              "id": "daniyar_askarov",
+              "name": "Daniyar Askarov",
+              "temperament": "gentle"
+            },
+            {
+              "id": "nikolai_volkov",
+              "name": "Nikolai Volkov",
+              "temperament": "prickly"
+            },
+            {
+              "id": "mia_andersson",
+              "name": "Mia Andersson",
+              "temperament": "warm"
+            }
+          ]
+        }
+      ],
+      "deaths": 136,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 163108,
+      "leg": "control",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 29,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": true,
+      "satEver": true,
+      "seatKind": "full",
+      "sitDay": 90,
+      "path": "feared",
+      "initialDoor": "feared",
+      "downgradeDoors": [],
+      "temperament": "dry",
+      "occupation": "interpreter",
+      "personName": "Chloe Dubois",
+      "personRank": 2,
+      "reactLines": [],
+      "voiceLines": [
+        "◈ THE DOOR — Chloe: \"I'm dry about most things; somebody should say the plain part aloud — I walk the feared door because a shield nobody believes in protects no one.\""
+      ],
+      "doorWalks": [
+        {
+          "day": 90,
+          "door": "feared",
+          "sitterId": "chloe_dubois",
+          "sitterName": "Chloe Dubois",
+          "scholarId": "chloe_dubois",
+          "eligible": [
+            {
+              "id": "gen_1lsttfk",
+              "name": "Carlos Tan",
+              "temperament": "withdrawn"
+            },
+            {
+              "id": "dmitri_sokolov",
+              "name": "Dmitri Sokolov",
+              "temperament": "dry"
+            },
+            {
+              "id": "thabo_maseko",
+              "name": "Thabo Maseko",
+              "temperament": "dry"
+            }
+          ]
+        }
+      ],
+      "deaths": 98,
+      "vpDeaths": 7,
+      "starv": 0,
+      "errors": 0
+    }
+  ],
+  "armedRows": [
+    {
+      "seed": 163101,
+      "leg": "armed",
+      "gameDays": 95,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 30,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": true,
+      "satEver": true,
+      "seatKind": "full",
+      "sitDay": 95,
+      "path": "indispensable",
+      "initialDoor": "indispensable",
+      "downgradeDoors": [],
+      "temperament": "steady",
+      "occupation": "ER nurse",
+      "personName": "Lena Ruiz",
+      "personRank": 0,
+      "reactLines": [
+        "◈ AT THE DOOR — Henry Zhang: \"Cautious, me: I counted who was standing near — Lena walks the indispensable door, and I heard need turn into terms we can live with.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Lena: \"I'm steady, not flashy, and I mean to stay that way — I walk the indispensable door because they need what we know, and need can be honest terms.\""
+      ],
+      "doorWalks": [
+        {
+          "day": 95,
+          "door": "indispensable",
+          "sitterId": "lena_ruiz",
+          "sitterName": "Lena Ruiz",
+          "scholarId": "lena_ruiz",
+          "eligible": [
+            {
+              "id": "gen_99vyj75",
+              "name": "Gunther McGrath",
+              "temperament": "prickly"
+            },
+            {
+              "id": "oliver_moore",
+              "name": "Oliver Moore",
+              "temperament": "dry"
+            },
+            {
+              "id": "nora_wilson",
+              "name": "Nora Wilson",
+              "temperament": "gentle"
+            },
+            {
+              "id": "dale_hoffman",
+              "name": "Dale Hoffman",
+              "temperament": "dry"
+            },
+            {
+              "id": "henry_zhang",
+              "name": "Henry Zhang",
+              "temperament": "cautious"
+            }
+          ]
+        }
+      ],
+      "deaths": 84,
+      "vpDeaths": 7,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 163102,
+      "leg": "armed",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 15,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "feared",
+      "initialDoor": "feared",
+      "downgradeDoors": [],
+      "temperament": "bold",
+      "occupation": "Butcher",
+      "personName": "Fiona White",
+      "personRank": 0,
+      "reactLines": [
+        "◈ AT THE DOOR — Amara Sanders: \"Gentle as I am, I hope the ring is gentle back — Fiona walks the feared door, and I felt safer and ashamed of feeling safer.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Fiona: \"Call it bold if you like; I don't do halfway — I walk the feared door because a shield nobody believes in protects no one.\""
+      ],
+      "doorWalks": [
+        {
+          "day": 90,
+          "door": "feared",
+          "sitterId": "gen_lbo3bzy",
+          "sitterName": "Fiona White",
+          "scholarId": "gen_lbo3bzy",
+          "eligible": [
+            {
+              "id": "gen_0tchj6v",
+              "name": "Vera Scholz",
+              "temperament": "stoic"
+            },
+            {
+              "id": "gen_ob5noue",
+              "name": "Amara Sanders",
+              "temperament": "gentle"
+            },
+            {
+              "id": "raj_patel",
+              "name": "Raj Patel",
+              "temperament": "cautious"
+            }
+          ]
+        }
+      ],
+      "deaths": 110,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 163103,
+      "leg": "armed",
+      "gameDays": 91,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 18,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 91,
+      "path": "feared",
+      "initialDoor": "feared",
+      "downgradeDoors": [],
+      "temperament": "restless",
+      "occupation": "bartender",
+      "personName": "Sam Wilson",
+      "personRank": 2,
+      "reactLines": [
+        "◈ AT THE DOOR — Ursula Weber: \"Gentle as I am, I hope the ring is gentle back — Sam walks the feared door, and I felt safer and ashamed of feeling safer.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Sam: \"I'm restless; sitting still in this light was never going to hold me — I walk the feared door because a shield nobody believes in protects no one.\""
+      ],
+      "doorWalks": [
+        {
+          "day": 91,
+          "door": "feared",
+          "sitterId": "sam_wilson",
+          "sitterName": "Sam Wilson",
+          "scholarId": "sam_wilson",
+          "eligible": [
+            {
+              "id": "lena_ruiz",
+              "name": "Lena Ruiz",
+              "temperament": "steady"
+            },
+            {
+              "id": "ursula_weber",
+              "name": "Ursula Weber",
+              "temperament": "gentle"
+            },
+            {
+              "id": "dmitri_sokolov",
+              "name": "Dmitri Sokolov",
+              "temperament": "dry"
+            }
+          ]
+        }
+      ],
+      "deaths": 83,
+      "vpDeaths": 9,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 163104,
+      "leg": "armed",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": false,
+      "nationalDays": 0,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "feared",
+      "initialDoor": "feared",
+      "downgradeDoors": [],
+      "temperament": "sardonic",
+      "occupation": "trail crew lead",
+      "personName": "Barbara Fedorov",
+      "personRank": 3,
+      "reactLines": [
+        "◈ AT THE DOOR — Honore Kazadi: \"Intense as I am, I felt it in my teeth — Barbara walks the feared door, and I felt safer and ashamed of feeling safer.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Barbara: \"I'm sardonic enough to say the quiet part out loud — I walk the feared door because a shield nobody believes in protects no one.\""
+      ],
+      "doorWalks": [
+        {
+          "day": 90,
+          "door": "feared",
+          "sitterId": "gen_ryix9uc",
+          "sitterName": "Barbara Fedorov",
+          "scholarId": "gen_ryix9uc",
+          "eligible": [
+            {
+              "id": "gen_4ioe88j",
+              "name": "Renee Michalski",
+              "temperament": "steady"
+            },
+            {
+              "id": "gen_wf42ego",
+              "name": "Honore Kazadi",
+              "temperament": "intense"
+            },
+            {
+              "id": "emma_larsen",
+              "name": "Emma Larsen",
+              "temperament": "warm"
+            },
+            {
+              "id": "catalina_reyes",
+              "name": "Catalina Reyes",
+              "temperament": "bold"
+            }
+          ]
+        }
+      ],
+      "deaths": 62,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 163105,
+      "leg": "armed",
+      "gameDays": 99,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": false,
+      "nationalDays": 0,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 99,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "fidgety",
+      "occupation": "Fisherman",
+      "personName": "Ananya Guerrero",
+      "personRank": 2,
+      "reactLines": [
+        "◈ AT THE DOOR — Mia Andersson: \"I'm warm; I wanted to reach out and didn't dare — Ananya walks the beloved door, and every face around me was suddenly evidence.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Ananya: \"I'm fidgety — my hands want a job, not a pedestal — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "doorWalks": [
+        {
+          "day": 99,
+          "door": "beloved",
+          "sitterId": "gen_xc2rws4",
+          "sitterName": "Ananya Guerrero",
+          "scholarId": "gen_xc2rws4",
+          "eligible": [
+            {
+              "id": "mia_andersson",
+              "name": "Mia Andersson",
+              "temperament": "warm"
+            }
+          ]
+        }
+      ],
+      "deaths": 85,
+      "vpDeaths": 7,
+      "starv": 1,
+      "errors": 0
+    },
+    {
+      "seed": 163106,
+      "leg": "armed",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 26,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "warm",
+      "occupation": "librarian",
+      "personName": "Nicole Thomas",
+      "personRank": 0,
+      "reactLines": [
+        "◈ AT THE DOOR — Ernesto Rice: \"Intense as I am, I felt it in my teeth — Nicole walks the beloved door, and every face around me was suddenly evidence.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Nicole: \"I'm warm by nature; names and faces are how I keep count — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "doorWalks": [
+        {
+          "day": 90,
+          "door": "beloved",
+          "sitterId": "gen_ufzye3h",
+          "sitterName": "Nicole Thomas",
+          "scholarId": "gen_ufzye3h",
+          "eligible": [
+            {
+              "id": "gen_ir29ieo",
+              "name": "Ernesto Rice",
+              "temperament": "intense"
+            },
+            {
+              "id": "daniyar_askarov",
+              "name": "Daniyar Askarov",
+              "temperament": "gentle"
+            },
+            {
+              "id": "diana_osei",
+              "name": "Diana Osei",
+              "temperament": "bold"
+            },
+            {
+              "id": "pavel_dubinin",
+              "name": "Pavel Dubinin",
+              "temperament": "dry"
+            }
+          ]
+        }
+      ],
+      "deaths": 89,
+      "vpDeaths": 1,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 163107,
+      "leg": "armed",
+      "gameDays": 92,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 35,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 92,
+      "path": "beloved",
+      "initialDoor": "beloved",
+      "downgradeDoors": [],
+      "temperament": "warm",
+      "occupation": "carpenter",
+      "personName": "Clarence Mendoza",
+      "personRank": 0,
+      "reactLines": [
+        "◈ AT THE DOOR — Mia Andersson: \"I'm warm; I wanted to reach out and didn't dare — Clarence walks the beloved door, and every face around me was suddenly evidence.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Clarence: \"I'm warm by nature; names and faces are how I keep count — I walk the beloved door because the village is the cast, and love earned in the open is hard to fake.\""
+      ],
+      "doorWalks": [
+        {
+          "day": 92,
+          "door": "beloved",
+          "sitterId": "gen_kl54rr8",
+          "sitterName": "Clarence Mendoza",
+          "scholarId": "gen_kl54rr8",
+          "eligible": [
+            {
+              "id": "gen_m8jxbrp",
+              "name": "Aliya Mukhametova",
+              "temperament": "warm"
+            },
+            {
+              "id": "gen_qamljb9",
+              "name": "Gerardo Bustamante",
+              "temperament": "anxious"
+            },
+            {
+              "id": "daniyar_askarov",
+              "name": "Daniyar Askarov",
+              "temperament": "gentle"
+            },
+            {
+              "id": "nikolai_volkov",
+              "name": "Nikolai Volkov",
+              "temperament": "prickly"
+            },
+            {
+              "id": "mia_andersson",
+              "name": "Mia Andersson",
+              "temperament": "warm"
+            }
+          ]
+        }
+      ],
+      "deaths": 136,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 163108,
+      "leg": "armed",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "nationalDays": 29,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": true,
+      "satEver": true,
+      "seatKind": "full",
+      "sitDay": 90,
+      "path": "feared",
+      "initialDoor": "feared",
+      "downgradeDoors": [],
+      "temperament": "dry",
+      "occupation": "interpreter",
+      "personName": "Chloe Dubois",
+      "personRank": 2,
+      "reactLines": [
+        "◈ AT THE DOOR — Thabo Maseko: \"I'm dry about most things; no joke came — Chloe walks the feared door, and I felt safer and ashamed of feeling safer.\""
+      ],
+      "voiceLines": [
+        "◈ THE DOOR — Chloe: \"I'm dry about most things; somebody should say the plain part aloud — I walk the feared door because a shield nobody believes in protects no one.\""
+      ],
+      "doorWalks": [
+        {
+          "day": 90,
+          "door": "feared",
+          "sitterId": "chloe_dubois",
+          "sitterName": "Chloe Dubois",
+          "scholarId": "chloe_dubois",
+          "eligible": [
+            {
+              "id": "gen_1lsttfk",
+              "name": "Carlos Tan",
+              "temperament": "withdrawn"
+            },
+            {
+              "id": "dmitri_sokolov",
+              "name": "Dmitri Sokolov",
+              "temperament": "dry"
+            },
+            {
+              "id": "thabo_maseko",
+              "name": "Thabo Maseko",
+              "temperament": "dry"
+            }
+          ]
+        }
+      ],
+      "deaths": 98,
+      "vpDeaths": 7,
+      "starv": 0,
+      "errors": 0
+    }
+  ]
+}

@@ -1,0 +1,320 @@
+{
+  "verdict": "INSUFFICIENT-DATA",
+  "PRIMARY": {
+    "rule": "winnableFixed after <= before-2 AND kills after >= before",
+    "before": 2,
+    "after": 0,
+    "killsBefore": 1,
+    "killsAfter": 1,
+    "pass": true
+  },
+  "INSUFFICIENT": {
+    "rule": "before winnableFixed < 5",
+    "before": 2,
+    "hit": true
+  },
+  "G_DEATHS": {
+    "rule": "villager+person pooled deaths/100d delta <= +2.0",
+    "before": 9.3,
+    "after": 12.51,
+    "delta": 3.21,
+    "pass": false
+  },
+  "G_LEAD": {
+    "rule": "lead deaths (vDie) after <= before+1",
+    "before": 3,
+    "after": 2,
+    "pass": true
+  },
+  "W0": {
+    "rule": "0 instrument errors; realArmor on/off rows match leg; tierstrike on all fought; 0 unclassified winnableFixed",
+    "pass": true,
+    "before": {
+      "instrumentErrors": 0,
+      "realArmorOnRows": 0,
+      "realArmorMissingRows": 0,
+      "tierstrikeOnRows": 17,
+      "fought": 17,
+      "unclassified": 0
+    },
+    "after": {
+      "instrumentErrors": 0,
+      "realArmorOffRows": 0,
+      "realArmorMissingRows": 0,
+      "tierstrikeOnRows": 12,
+      "fought": 12,
+      "unclassified": 0
+    }
+  },
+  "before": {
+    "fought": 17,
+    "pool": 59,
+    "evades": 42,
+    "kills": 1,
+    "vFlee": 13,
+    "leadDeaths": 3,
+    "mFlee": 0,
+    "winnableFixed": 2,
+    "winnableOld": 3,
+    "triggerCountsWinnableFixed": {
+      "T-HOPELESS-P4": 2
+    },
+    "triggerCountsAllFlees": {
+      "T-HOPELESS-P4": 12,
+      "T-TRICK": 1
+    },
+    "vpDeaths": 97,
+    "totalDays": 1043,
+    "vpDeathsPer100d": 9.3,
+    "allyFromStartRows": 17,
+    "instrumentErrors": 0,
+    "wall": {
+      "national": "0/8",
+      "table": null,
+      "wins": "0/8",
+      "wave4": "8/8",
+      "wave5": "4/8",
+      "medianSurvivalDays": 150
+    },
+    "perSeed": [
+      {
+        "seed": 112921,
+        "days": 79,
+        "endReason": "village-lost",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": false,
+        "pool": 4,
+        "fought": 1,
+        "evades": 3,
+        "vpDeaths": 6
+      },
+      {
+        "seed": 112922,
+        "days": 94,
+        "endReason": "village-lost",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": false,
+        "pool": 7,
+        "fought": 3,
+        "evades": 4,
+        "vpDeaths": 9
+      },
+      {
+        "seed": 112923,
+        "days": 150,
+        "endReason": "survived",
+        "scaleRank": "regional",
+        "standing": 555,
+        "maxWave": 5,
+        "won": false,
+        "pool": 6,
+        "fought": 2,
+        "evades": 4,
+        "vpDeaths": 11
+      },
+      {
+        "seed": 112924,
+        "days": 150,
+        "endReason": "survived",
+        "scaleRank": "regional",
+        "standing": 390,
+        "maxWave": 5,
+        "won": false,
+        "pool": 0,
+        "fought": 0,
+        "evades": 0,
+        "vpDeaths": 18
+      },
+      {
+        "seed": 112925,
+        "days": 120,
+        "endReason": "village-lost",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": false,
+        "pool": 2,
+        "fought": 2,
+        "evades": 0,
+        "vpDeaths": 18
+      },
+      {
+        "seed": 112926,
+        "days": 150,
+        "endReason": "survived",
+        "scaleRank": "regional",
+        "standing": 735,
+        "maxWave": 5,
+        "won": false,
+        "pool": 19,
+        "fought": 1,
+        "evades": 18,
+        "vpDeaths": 9
+      },
+      {
+        "seed": 112927,
+        "days": 150,
+        "endReason": "survived",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": false,
+        "pool": 3,
+        "fought": 0,
+        "evades": 3,
+        "vpDeaths": 4
+      },
+      {
+        "seed": 112928,
+        "days": 150,
+        "endReason": "survived",
+        "scaleRank": "regional",
+        "standing": 525,
+        "maxWave": 5,
+        "won": false,
+        "pool": 18,
+        "fought": 8,
+        "evades": 10,
+        "vpDeaths": 22
+      }
+    ]
+  },
+  "after": {
+    "fought": 12,
+    "pool": 33,
+    "evades": 21,
+    "kills": 1,
+    "vFlee": 6,
+    "leadDeaths": 2,
+    "mFlee": 3,
+    "winnableFixed": 0,
+    "winnableOld": 1,
+    "triggerCountsWinnableFixed": {},
+    "triggerCountsAllFlees": {
+      "T-HOPELESS-P4": 6
+    },
+    "vpDeaths": 127,
+    "totalDays": 1015,
+    "vpDeathsPer100d": 12.51,
+    "allyFromStartRows": 12,
+    "instrumentErrors": 0,
+    "wall": {
+      "national": "0/8",
+      "table": null,
+      "wins": "0/8",
+      "wave4": "8/8",
+      "wave5": "3/8",
+      "medianSurvivalDays": 132
+    },
+    "perSeed": [
+      {
+        "seed": 112921,
+        "days": 109,
+        "endReason": "village-lost",
+        "scaleRank": "regional",
+        "standing": 145,
+        "maxWave": 4,
+        "won": false,
+        "pool": 1,
+        "fought": 0,
+        "evades": 1,
+        "vpDeaths": 9
+      },
+      {
+        "seed": 112922,
+        "days": 132,
+        "endReason": "village-lost",
+        "scaleRank": "regional",
+        "standing": 550,
+        "maxWave": 5,
+        "won": false,
+        "pool": 9,
+        "fought": 5,
+        "evades": 4,
+        "vpDeaths": 20
+      },
+      {
+        "seed": 112923,
+        "days": 125,
+        "endReason": "village-lost",
+        "scaleRank": "regional",
+        "standing": 430,
+        "maxWave": 5,
+        "won": false,
+        "pool": 7,
+        "fought": 2,
+        "evades": 5,
+        "vpDeaths": 20
+      },
+      {
+        "seed": 112924,
+        "days": 140,
+        "endReason": "village-lost",
+        "scaleRank": "regional",
+        "standing": 490,
+        "maxWave": 5,
+        "won": false,
+        "pool": 4,
+        "fought": 1,
+        "evades": 3,
+        "vpDeaths": 17
+      },
+      {
+        "seed": 112925,
+        "days": 118,
+        "endReason": "village-lost",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": false,
+        "pool": 0,
+        "fought": 0,
+        "evades": 0,
+        "vpDeaths": 19
+      },
+      {
+        "seed": 112926,
+        "days": 132,
+        "endReason": "village-lost",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": false,
+        "pool": 10,
+        "fought": 3,
+        "evades": 7,
+        "vpDeaths": 15
+      },
+      {
+        "seed": 112927,
+        "days": 150,
+        "endReason": "survived",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": false,
+        "pool": 0,
+        "fought": 0,
+        "evades": 0,
+        "vpDeaths": 14
+      },
+      {
+        "seed": 112928,
+        "days": 109,
+        "endReason": "village-lost",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": false,
+        "pool": 2,
+        "fought": 1,
+        "evades": 1,
+        "vpDeaths": 13
+      }
+    ]
+  }
+}

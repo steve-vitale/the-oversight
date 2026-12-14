@@ -1,0 +1,19 @@
+PASS nv-no-party-menu: roster has NV + full villagers — nv=amina_diallo full=gen_u0e1rwe
+PASS nv-no-party-menu: NV sitting opened — thread=nonverbal
+PASS nv-no-party-menu: sitting is nonverbal — wasNonverbal=true thread=nonverbal
+PASS nv-no-party-menu: no party menu in NV sitting — partyIds=
+NV-NO-PARTY-MENU PASS (4/4)
+PASS nv-turn-guard: roster has NV + full villagers — nv=amina_diallo full=gen_u0e1rwe
+PASS nv-turn-guard: NV sitting opened — thread=nonverbal
+PASS nv-turn-guard: no English role beat in NV sitting — "They spread their hands, smiling — the words are missing, but the meaning lands anyway."
+PASS nv-turn-guard: no pending role menu planted — pendingPartyRole=false
+NV-TURN-GUARD PASS (4/4)
+PASS full-party-menu: roster has NV + full villagers — nv=amina_diallo full=gen_u0e1rwe
+PASS full-party-menu: full sitting opened — thread=want
+PASS full-party-menu: party_role offered to full-language member — partyIds=party_role
+FULL-PARTY-MENU PASS (3/3)
+PASS interpreter-menu: roster has NV + full villagers — nv=amina_diallo full=gen_u0e1rwe
+PASS interpreter-menu: NV sitting opened — thread=nonverbal
+PASS interpreter-menu: party_role offered with interpreter — partyIds=party_role
+INTERPRETER-MENU PASS (3/3)
+ALL PASS (4/4 cases)

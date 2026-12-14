@@ -1,0 +1,4057 @@
+{
+  "seeds": [
+    215101,
+    215102,
+    215103,
+    215104,
+    215105,
+    215106,
+    215107,
+    215108
+  ],
+  "controlRows": [
+    {
+      "seed": 215101,
+      "leg": "control",
+      "gameDays": 92,
+      "won": true,
+      "lost": false,
+      "national": true,
+      "fullEver": false,
+      "wave5": false,
+      "unlockDay": null,
+      "sitDay": 92,
+      "sat": true,
+      "endDay": 92,
+      "facedEver": 0,
+      "facedAtSit": 0,
+      "deedMetAtSit": false,
+      "deedMetDay": null,
+      "windowDays": 0,
+      "buckets": {
+        "deed-met": 0,
+        "sweep-fired": 0,
+        "no-fit-holder": 0,
+        "fresh-sign": 0,
+        "sweep-blocked": 0,
+        "gate-never-asked": 0,
+        "residual": 0
+      },
+      "subs": {},
+      "days": [],
+      "fitHolderDays": 0,
+      "zeroFitHolder": false,
+      "sweeps": 0,
+      "voices": 0,
+      "blocks": 0,
+      "noCompanion": 0,
+      "initStamps": 0,
+      "holderBypassTicks": 0,
+      "sweepLines": [],
+      "stampLines": [],
+      "starvation": 0,
+      "deaths": 54,
+      "villageDeaths": 54,
+      "personDeaths": 4,
+      "holderProfiles": {},
+      "errors": 0,
+      "errorList": []
+    },
+    {
+      "seed": 215102,
+      "leg": "control",
+      "gameDays": 91,
+      "won": true,
+      "lost": false,
+      "national": true,
+      "fullEver": false,
+      "wave5": true,
+      "unlockDay": 83,
+      "sitDay": 91,
+      "sat": true,
+      "endDay": 91,
+      "facedEver": 0,
+      "facedAtSit": 0,
+      "deedMetAtSit": false,
+      "deedMetDay": null,
+      "windowDays": 9,
+      "buckets": {
+        "deed-met": 0,
+        "sweep-fired": 0,
+        "no-fit-holder": 0,
+        "fresh-sign": 4,
+        "sweep-blocked": 1,
+        "gate-never-asked": 4,
+        "residual": 0
+      },
+      "subs": {
+        "gate-never-asked/profile": 2,
+        "gate-never-asked/away-absent": 1,
+        "sweep-blocked/companion": 1,
+        "gate-never-asked/on-expedition": 1
+      },
+      "days": [
+        {
+          "day": 83,
+          "bucket": "gate-never-asked",
+          "sub": "profile",
+          "tags": [],
+          "fitHolders": [
+            "gen_n4rgqtm"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 84,
+          "bucket": "gate-never-asked",
+          "sub": "away-absent",
+          "tags": [],
+          "fitHolders": [
+            "gen_n4rgqtm"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 85,
+          "bucket": "gate-never-asked",
+          "sub": "profile",
+          "tags": [],
+          "fitHolders": [
+            "gen_n4rgqtm"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 86,
+          "bucket": "sweep-blocked",
+          "sub": "companion",
+          "tags": [],
+          "fitHolders": [
+            "gen_n4rgqtm"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 1,
+          "ticks": 1,
+          "freshSign": false
+        },
+        {
+          "day": 87,
+          "bucket": "gate-never-asked",
+          "sub": "on-expedition",
+          "tags": [],
+          "fitHolders": [
+            "gen_n4rgqtm"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 88,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "no-tick"
+          ],
+          "fitHolders": [
+            "gen_n4rgqtm"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 89,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "tick-reached"
+          ],
+          "fitHolders": [
+            "gen_p7q64fs",
+            "gen_n4rgqtm"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 2,
+          "freshSign": true
+        },
+        {
+          "day": 90,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "no-tick"
+          ],
+          "fitHolders": [
+            "gen_p7q64fs",
+            "gen_n4rgqtm"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 91,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "tick-reached"
+          ],
+          "fitHolders": [
+            "gen_p7q64fs",
+            "gen_n4rgqtm"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": true
+        }
+      ],
+      "fitHolderDays": 9,
+      "zeroFitHolder": false,
+      "sweeps": 0,
+      "voices": 0,
+      "blocks": 1,
+      "noCompanion": 1,
+      "initStamps": 1,
+      "holderBypassTicks": 0,
+      "sweepLines": [],
+      "stampLines": [
+        {
+          "day": 82,
+          "line": "Ada: \"The ledger still wants two different Producers still to face, and nobody is carrying that errand. I'll take it up — meeting one counts, even if we run.\""
+        }
+      ],
+      "starvation": 0,
+      "deaths": 102,
+      "villageDeaths": 102,
+      "personDeaths": 1,
+      "holderProfiles": {
+        "gen_n4rgqtm": "forager",
+        "gen_p7q64fs": "wanderer"
+      },
+      "errors": 0,
+      "errorList": []
+    },
+    {
+      "seed": 215103,
+      "leg": "control",
+      "gameDays": 96,
+      "won": true,
+      "lost": false,
+      "national": true,
+      "fullEver": false,
+      "wave5": true,
+      "unlockDay": 84,
+      "sitDay": 96,
+      "sat": true,
+      "endDay": 96,
+      "facedEver": 1,
+      "facedAtSit": 1,
+      "deedMetAtSit": false,
+      "deedMetDay": null,
+      "windowDays": 13,
+      "buckets": {
+        "deed-met": 0,
+        "sweep-fired": 2,
+        "no-fit-holder": 0,
+        "fresh-sign": 1,
+        "sweep-blocked": 1,
+        "gate-never-asked": 9,
+        "residual": 0
+      },
+      "subs": {
+        "gate-never-asked/away-absent": 1,
+        "gate-never-asked/profile": 3,
+        "gate-never-asked/on-expedition": 5,
+        "sweep-blocked/stage": 1
+      },
+      "days": [
+        {
+          "day": 84,
+          "bucket": "gate-never-asked",
+          "sub": "away-absent",
+          "tags": [],
+          "fitHolders": [
+            "gen_o09j73s"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 85,
+          "bucket": "gate-never-asked",
+          "sub": "profile",
+          "tags": [],
+          "fitHolders": [
+            "gen_o09j73s"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 86,
+          "bucket": "gate-never-asked",
+          "sub": "profile",
+          "tags": [],
+          "fitHolders": [
+            "gen_o09j73s"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 87,
+          "bucket": "gate-never-asked",
+          "sub": "profile",
+          "tags": [],
+          "fitHolders": [
+            "gen_o09j73s"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 88,
+          "bucket": "sweep-fired",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "gen_ki7otnx",
+            "gen_o09j73s"
+          ],
+          "faced5": 0,
+          "sweeps": 1,
+          "blocks": 1,
+          "ticks": 2,
+          "freshSign": false
+        },
+        {
+          "day": 89,
+          "bucket": "gate-never-asked",
+          "sub": "on-expedition",
+          "tags": [],
+          "fitHolders": [
+            "gen_ki7otnx",
+            "gen_o09j73s"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 90,
+          "bucket": "gate-never-asked",
+          "sub": "on-expedition",
+          "tags": [],
+          "fitHolders": [
+            "gen_ki7otnx",
+            "gen_o09j73s"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 91,
+          "bucket": "gate-never-asked",
+          "sub": "on-expedition",
+          "tags": [],
+          "fitHolders": [
+            "gen_ki7otnx",
+            "gen_o09j73s"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 92,
+          "bucket": "sweep-blocked",
+          "sub": "stage",
+          "tags": [],
+          "fitHolders": [
+            "gen_ki7otnx",
+            "gen_o09j73s"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": false
+        },
+        {
+          "day": 93,
+          "bucket": "gate-never-asked",
+          "sub": "on-expedition",
+          "tags": [],
+          "fitHolders": [
+            "gen_ki7otnx",
+            "gen_o09j73s"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 94,
+          "bucket": "sweep-fired",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "marcus_webb",
+            "gen_ki7otnx",
+            "gen_o09j73s"
+          ],
+          "faced5": 0,
+          "sweeps": 1,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": false
+        },
+        {
+          "day": 95,
+          "bucket": "gate-never-asked",
+          "sub": "on-expedition",
+          "tags": [],
+          "fitHolders": [
+            "marcus_webb",
+            "gen_ki7otnx",
+            "gen_o09j73s"
+          ],
+          "faced5": 1,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 96,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "no-tick"
+          ],
+          "fitHolders": [
+            "gen_ki7otnx",
+            "marcus_webb"
+          ],
+          "faced5": 1,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        }
+      ],
+      "fitHolderDays": 13,
+      "zeroFitHolder": false,
+      "sweeps": 2,
+      "voices": 2,
+      "blocks": 1,
+      "noCompanion": 1,
+      "initStamps": 1,
+      "holderBypassTicks": 0,
+      "sweepLines": [
+        {
+          "day": 88,
+          "line": "\"No sign worth walking,\" Caitlin says to Marcus. \"So we range far east together — the ledger wants two different Producers faced and we have faced none of them yet.\""
+        },
+        {
+          "day": 94,
+          "line": "Marcus points north. \"Sam — blind sweep, far out. Nobody has brought word of a Producer, so we go and be seen by one.\""
+        }
+      ],
+      "stampLines": [
+        {
+          "day": 84,
+          "line": "\"Nobody has taken up the Producer errand,\" Jian says at the fire. \"The ledger wants two different Producers still to face. Somebody has to go and be seen by one. I'll go.\""
+        }
+      ],
+      "starvation": 0,
+      "deaths": 97,
+      "villageDeaths": 97,
+      "personDeaths": 3,
+      "holderProfiles": {
+        "gen_o09j73s": "forager",
+        "gen_ki7otnx": "wanderer",
+        "marcus_webb": "wanderer"
+      },
+      "errors": 0,
+      "errorList": []
+    },
+    {
+      "seed": 215104,
+      "leg": "control",
+      "gameDays": 90,
+      "won": true,
+      "lost": false,
+      "national": true,
+      "fullEver": true,
+      "wave5": true,
+      "unlockDay": 59,
+      "sitDay": 90,
+      "sat": true,
+      "endDay": 90,
+      "facedEver": 2,
+      "facedAtSit": 2,
+      "deedMetAtSit": true,
+      "deedMetDay": 65,
+      "windowDays": 32,
+      "buckets": {
+        "deed-met": 25,
+        "sweep-fired": 0,
+        "no-fit-holder": 1,
+        "fresh-sign": 5,
+        "sweep-blocked": 1,
+        "gate-never-asked": 0,
+        "residual": 0
+      },
+      "subs": {
+        "no-fit-holder/candidate-unfit-hp-sick": 1,
+        "sweep-blocked/other-named:stamped-mid-tick": 1
+      },
+      "days": [
+        {
+          "day": 59,
+          "bucket": "no-fit-holder",
+          "sub": "candidate-unfit-hp-sick",
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 60,
+          "bucket": "sweep-blocked",
+          "sub": "other-named:stamped-mid-tick",
+          "tags": [],
+          "fitHolders": [
+            "aroha_ngata",
+            "gen_0ibnn8w"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 1,
+          "ticks": 1,
+          "freshSign": false
+        },
+        {
+          "day": 61,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "tick-reached"
+          ],
+          "fitHolders": [
+            "gen_0ibnn8w",
+            "aroha_ngata"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": true
+        },
+        {
+          "day": 62,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "no-tick"
+          ],
+          "fitHolders": [
+            "gen_0ibnn8w",
+            "aroha_ngata"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 63,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "no-tick"
+          ],
+          "fitHolders": [
+            "gen_0ibnn8w",
+            "aroha_ngata"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 64,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "tick-reached"
+          ],
+          "fitHolders": [
+            "gen_0ibnn8w",
+            "owen_smith",
+            "aroha_ngata"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 2,
+          "freshSign": true
+        },
+        {
+          "day": 65,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "tick-reached"
+          ],
+          "fitHolders": [
+            "aroha_ngata",
+            "gen_0ibnn8w",
+            "owen_smith"
+          ],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": true
+        },
+        {
+          "day": 66,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "aroha_ngata"
+          ],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 67,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "aroha_ngata"
+          ],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 68,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "aroha_ngata"
+          ],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 69,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "aroha_ngata"
+          ],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": true
+        },
+        {
+          "day": 70,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 71,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 72,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 73,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 74,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "gen_0ibnn8w"
+          ],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 75,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "gen_0ibnn8w"
+          ],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 76,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "gen_0ibnn8w"
+          ],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 77,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "gen_0ibnn8w"
+          ],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 78,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "gen_0ibnn8w"
+          ],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": true
+        },
+        {
+          "day": 79,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 80,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 81,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 82,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 83,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 84,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 85,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 86,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 87,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 88,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 89,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 90,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        }
+      ],
+      "fitHolderDays": 15,
+      "zeroFitHolder": false,
+      "sweeps": 0,
+      "voices": 0,
+      "blocks": 1,
+      "noCompanion": 1,
+      "initStamps": 1,
+      "holderBypassTicks": 0,
+      "sweepLines": [],
+      "stampLines": [
+        {
+          "day": 60,
+          "line": "Aroha: \"The ledger still wants two different Producers still to face, and nobody is carrying that errand. I'll take it up — meeting one counts, even if we run.\""
+        }
+      ],
+      "starvation": 0,
+      "deaths": 81,
+      "villageDeaths": 81,
+      "personDeaths": 4,
+      "holderProfiles": {
+        "aroha_ngata": "forager",
+        "gen_0ibnn8w": "explorer",
+        "owen_smith": "wanderer"
+      },
+      "errors": 0,
+      "errorList": []
+    },
+    {
+      "seed": 215105,
+      "leg": "control",
+      "gameDays": 76,
+      "won": false,
+      "lost": true,
+      "national": true,
+      "fullEver": false,
+      "wave5": false,
+      "unlockDay": null,
+      "sitDay": null,
+      "sat": false,
+      "endDay": 76,
+      "facedEver": 0,
+      "facedAtSit": null,
+      "deedMetAtSit": false,
+      "deedMetDay": null,
+      "windowDays": 0,
+      "buckets": {
+        "deed-met": 0,
+        "sweep-fired": 0,
+        "no-fit-holder": 0,
+        "fresh-sign": 0,
+        "sweep-blocked": 0,
+        "gate-never-asked": 0,
+        "residual": 0
+      },
+      "subs": {},
+      "days": [],
+      "fitHolderDays": 0,
+      "zeroFitHolder": false,
+      "sweeps": 0,
+      "voices": 0,
+      "blocks": 0,
+      "noCompanion": 0,
+      "initStamps": 0,
+      "holderBypassTicks": 0,
+      "sweepLines": [],
+      "stampLines": [],
+      "starvation": 5,
+      "deaths": 51,
+      "villageDeaths": 51,
+      "personDeaths": 17,
+      "holderProfiles": {},
+      "errors": 0,
+      "errorList": []
+    },
+    {
+      "seed": 215106,
+      "leg": "control",
+      "gameDays": 98,
+      "won": true,
+      "lost": false,
+      "national": true,
+      "fullEver": false,
+      "wave5": true,
+      "unlockDay": 97,
+      "sitDay": 98,
+      "sat": true,
+      "endDay": 98,
+      "facedEver": 0,
+      "facedAtSit": 0,
+      "deedMetAtSit": false,
+      "deedMetDay": null,
+      "windowDays": 2,
+      "buckets": {
+        "deed-met": 0,
+        "sweep-fired": 0,
+        "no-fit-holder": 0,
+        "fresh-sign": 1,
+        "sweep-blocked": 1,
+        "gate-never-asked": 0,
+        "residual": 0
+      },
+      "subs": {
+        "sweep-blocked/other-named:stamped-mid-tick": 1
+      },
+      "days": [
+        {
+          "day": 97,
+          "bucket": "sweep-blocked",
+          "sub": "other-named:stamped-mid-tick",
+          "tags": [],
+          "fitHolders": [
+            "gen_3ogd0zx"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 1,
+          "ticks": 1,
+          "freshSign": false
+        },
+        {
+          "day": 98,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "no-tick"
+          ],
+          "fitHolders": [
+            "gen_3ogd0zx"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        }
+      ],
+      "fitHolderDays": 2,
+      "zeroFitHolder": false,
+      "sweeps": 0,
+      "voices": 0,
+      "blocks": 1,
+      "noCompanion": 1,
+      "initStamps": 0,
+      "holderBypassTicks": 0,
+      "sweepLines": [],
+      "stampLines": [],
+      "starvation": 0,
+      "deaths": 87,
+      "villageDeaths": 87,
+      "personDeaths": 2,
+      "holderProfiles": {
+        "gen_3ogd0zx": "wanderer"
+      },
+      "errors": 0,
+      "errorList": []
+    },
+    {
+      "seed": 215107,
+      "leg": "control",
+      "gameDays": 100,
+      "won": true,
+      "lost": false,
+      "national": true,
+      "fullEver": true,
+      "wave5": true,
+      "unlockDay": 68,
+      "sitDay": 100,
+      "sat": true,
+      "endDay": 100,
+      "facedEver": 3,
+      "facedAtSit": 3,
+      "deedMetAtSit": true,
+      "deedMetDay": 80,
+      "windowDays": 33,
+      "buckets": {
+        "deed-met": 20,
+        "sweep-fired": 1,
+        "no-fit-holder": 1,
+        "fresh-sign": 8,
+        "sweep-blocked": 0,
+        "gate-never-asked": 3,
+        "residual": 0
+      },
+      "subs": {
+        "gate-never-asked/away-absent": 2,
+        "gate-never-asked/profile": 1,
+        "no-fit-holder/candidate-absent-Haven": 1
+      },
+      "days": [
+        {
+          "day": 68,
+          "bucket": "gate-never-asked",
+          "sub": "away-absent",
+          "tags": [],
+          "fitHolders": [
+            "gen_f3sw1mx"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 69,
+          "bucket": "gate-never-asked",
+          "sub": "away-absent",
+          "tags": [],
+          "fitHolders": [
+            "gen_f3sw1mx"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 70,
+          "bucket": "gate-never-asked",
+          "sub": "profile",
+          "tags": [],
+          "fitHolders": [
+            "gen_f3sw1mx"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 71,
+          "bucket": "sweep-fired",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "gen_f3sw1mx"
+          ],
+          "faced5": 0,
+          "sweeps": 1,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": false
+        },
+        {
+          "day": 72,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "tick-reached"
+          ],
+          "fitHolders": [
+            "gen_f3sw1mx",
+            "gen_dxxnfhh"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": true
+        },
+        {
+          "day": 73,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "no-tick"
+          ],
+          "fitHolders": [
+            "gen_dxxnfhh",
+            "gen_f3sw1mx"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 74,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "no-tick"
+          ],
+          "fitHolders": [
+            "gen_dxxnfhh",
+            "gen_f3sw1mx"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 75,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "no-tick"
+          ],
+          "fitHolders": [
+            "gen_dxxnfhh",
+            "gen_f3sw1mx"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 76,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "tick-reached"
+          ],
+          "fitHolders": [
+            "gen_f3sw1mx",
+            "gen_dxxnfhh"
+          ],
+          "faced5": 1,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 2,
+          "freshSign": true
+        },
+        {
+          "day": 77,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "no-tick"
+          ],
+          "fitHolders": [
+            "nina_petrova",
+            "gen_f3sw1mx"
+          ],
+          "faced5": 1,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 78,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "no-tick"
+          ],
+          "fitHolders": [
+            "gen_f3sw1mx",
+            "nina_petrova"
+          ],
+          "faced5": 1,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 79,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "tick-reached"
+          ],
+          "fitHolders": [
+            "gen_f3sw1mx",
+            "nina_petrova"
+          ],
+          "faced5": 1,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": true
+        },
+        {
+          "day": 80,
+          "bucket": "no-fit-holder",
+          "sub": "candidate-absent-Haven",
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 81,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": true
+        },
+        {
+          "day": 82,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 83,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 84,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "gen_f3sw1mx"
+          ],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": true
+        },
+        {
+          "day": 85,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 86,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 87,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 88,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 89,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 90,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 91,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 92,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 93,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 94,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 95,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 96,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 97,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 98,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 99,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 100,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        }
+      ],
+      "fitHolderDays": 13,
+      "zeroFitHolder": false,
+      "sweeps": 1,
+      "voices": 1,
+      "blocks": 0,
+      "noCompanion": 0,
+      "initStamps": 2,
+      "holderBypassTicks": 0,
+      "sweepLines": [
+        {
+          "day": 71,
+          "line": "\"No sign worth walking,\" Dastan says to Jorge. \"So we range far northeast together — the ledger wants two different Producers faced and we have faced none of them yet.\""
+        }
+      ],
+      "stampLines": [
+        {
+          "day": 68,
+          "line": "\"Nobody has taken up the Producer errand,\" Dastan says at the fire. \"The ledger wants two different Producers still to face. Somebody has to go and be seen by one. I'll go.\""
+        },
+        {
+          "day": 77,
+          "line": "\"Nobody has taken up the Producer errand,\" Nina says at the fire. \"The ledger wants one Producer faced, one still to meet. Somebody has to go and be seen by one. I'll go.\""
+        }
+      ],
+      "starvation": 0,
+      "deaths": 83,
+      "villageDeaths": 83,
+      "personDeaths": 3,
+      "holderProfiles": {
+        "gen_f3sw1mx": "forager",
+        "gen_dxxnfhh": "explorer",
+        "nina_petrova": "forager"
+      },
+      "errors": 0,
+      "errorList": []
+    },
+    {
+      "seed": 215108,
+      "leg": "control",
+      "gameDays": 93,
+      "won": true,
+      "lost": false,
+      "national": true,
+      "fullEver": false,
+      "wave5": true,
+      "unlockDay": 76,
+      "sitDay": 93,
+      "sat": true,
+      "endDay": 93,
+      "facedEver": 4,
+      "facedAtSit": 4,
+      "deedMetAtSit": true,
+      "deedMetDay": 83,
+      "windowDays": 18,
+      "buckets": {
+        "deed-met": 10,
+        "sweep-fired": 1,
+        "no-fit-holder": 0,
+        "fresh-sign": 3,
+        "sweep-blocked": 1,
+        "gate-never-asked": 3,
+        "residual": 0
+      },
+      "subs": {
+        "sweep-blocked/other-named:stamped-mid-tick": 1,
+        "gate-never-asked/on-expedition": 2,
+        "gate-never-asked/profile": 1
+      },
+      "days": [
+        {
+          "day": 76,
+          "bucket": "sweep-blocked",
+          "sub": "other-named:stamped-mid-tick",
+          "tags": [],
+          "fitHolders": [
+            "quinn_murphy",
+            "gen_wba5jzz"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 1,
+          "ticks": 1,
+          "freshSign": false
+        },
+        {
+          "day": 77,
+          "bucket": "sweep-fired",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "quinn_murphy",
+            "gen_wba5jzz"
+          ],
+          "faced5": 0,
+          "sweeps": 1,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": false
+        },
+        {
+          "day": 78,
+          "bucket": "gate-never-asked",
+          "sub": "on-expedition",
+          "tags": [],
+          "fitHolders": [
+            "quinn_murphy",
+            "gen_wba5jzz"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 79,
+          "bucket": "gate-never-asked",
+          "sub": "on-expedition",
+          "tags": [],
+          "fitHolders": [
+            "quinn_murphy",
+            "gen_wba5jzz"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 80,
+          "bucket": "gate-never-asked",
+          "sub": "profile",
+          "tags": [],
+          "fitHolders": [
+            "quinn_murphy",
+            "gen_wba5jzz",
+            "gen_j92udpy"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 81,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "no-tick"
+          ],
+          "fitHolders": [
+            "gen_j92udpy"
+          ],
+          "faced5": 1,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 82,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "tick-reached"
+          ],
+          "fitHolders": [
+            "quinn_murphy",
+            "gen_wba5jzz",
+            "gen_j92udpy"
+          ],
+          "faced5": 1,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 2,
+          "freshSign": true
+        },
+        {
+          "day": 83,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "no-tick"
+          ],
+          "fitHolders": [
+            "quinn_murphy",
+            "gen_wba5jzz",
+            "gen_j92udpy"
+          ],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 84,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "gen_wba5jzz"
+          ],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 85,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "gen_wba5jzz"
+          ],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 86,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "gen_wba5jzz"
+          ],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 87,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "quinn_murphy",
+            "gen_wba5jzz"
+          ],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": true
+        },
+        {
+          "day": 88,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "quinn_murphy"
+          ],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 89,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "quinn_murphy"
+          ],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 90,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 91,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 4,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 92,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 4,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 93,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 4,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        }
+      ],
+      "fitHolderDays": 14,
+      "zeroFitHolder": false,
+      "sweeps": 1,
+      "voices": 1,
+      "blocks": 1,
+      "noCompanion": 1,
+      "initStamps": 2,
+      "holderBypassTicks": 0,
+      "sweepLines": [
+        {
+          "day": 77,
+          "line": "\"No sign worth walking,\" Asan says to Quinn. \"So we range far northwest together — the ledger wants two different Producers faced and we have faced none of them yet.\""
+        }
+      ],
+      "stampLines": [
+        {
+          "day": 76,
+          "line": "\"Nobody has taken up the Producer errand,\" Asan says at the fire. \"The ledger wants two different Producers still to face. Somebody has to go and be seen by one. I'll go.\""
+        },
+        {
+          "day": 80,
+          "line": "Isaac takes up the unclaimed errand. \"We still need one more Producer faced, and I'm fit to walk. I'm going out to meet one.\""
+        }
+      ],
+      "starvation": 0,
+      "deaths": 77,
+      "villageDeaths": 77,
+      "personDeaths": 6,
+      "holderProfiles": {
+        "gen_wba5jzz": "forager",
+        "quinn_murphy": "wanderer",
+        "gen_j92udpy": "forager"
+      },
+      "errors": 0,
+      "errorList": []
+    }
+  ],
+  "armedRows": [
+    {
+      "seed": 215101,
+      "leg": "armed",
+      "gameDays": 92,
+      "won": true,
+      "lost": false,
+      "national": true,
+      "fullEver": false,
+      "wave5": false,
+      "unlockDay": null,
+      "sitDay": 92,
+      "sat": true,
+      "endDay": 92,
+      "facedEver": 0,
+      "facedAtSit": 0,
+      "deedMetAtSit": false,
+      "deedMetDay": null,
+      "windowDays": 0,
+      "buckets": {
+        "deed-met": 0,
+        "sweep-fired": 0,
+        "no-fit-holder": 0,
+        "fresh-sign": 0,
+        "sweep-blocked": 0,
+        "gate-never-asked": 0,
+        "residual": 0
+      },
+      "subs": {},
+      "days": [],
+      "fitHolderDays": 0,
+      "zeroFitHolder": false,
+      "sweeps": 0,
+      "voices": 0,
+      "blocks": 0,
+      "noCompanion": 0,
+      "initStamps": 0,
+      "holderBypassTicks": 0,
+      "sweepLines": [],
+      "stampLines": [],
+      "starvation": 0,
+      "deaths": 54,
+      "villageDeaths": 54,
+      "personDeaths": 4,
+      "holderProfiles": {},
+      "errors": 0,
+      "errorList": []
+    },
+    {
+      "seed": 215102,
+      "leg": "armed",
+      "gameDays": 91,
+      "won": true,
+      "lost": false,
+      "national": true,
+      "fullEver": false,
+      "wave5": true,
+      "unlockDay": 83,
+      "sitDay": 91,
+      "sat": true,
+      "endDay": 91,
+      "facedEver": 0,
+      "facedAtSit": 0,
+      "deedMetAtSit": false,
+      "deedMetDay": null,
+      "windowDays": 9,
+      "buckets": {
+        "deed-met": 0,
+        "sweep-fired": 0,
+        "no-fit-holder": 0,
+        "fresh-sign": 4,
+        "sweep-blocked": 4,
+        "gate-never-asked": 1,
+        "residual": 0
+      },
+      "subs": {
+        "sweep-blocked/companion": 3,
+        "sweep-blocked/holder-busy": 1,
+        "gate-never-asked/on-expedition": 1
+      },
+      "days": [
+        {
+          "day": 83,
+          "bucket": "sweep-blocked",
+          "sub": "companion",
+          "tags": [],
+          "fitHolders": [
+            "gen_n4rgqtm"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 1,
+          "ticks": 1,
+          "freshSign": false
+        },
+        {
+          "day": 84,
+          "bucket": "sweep-blocked",
+          "sub": "holder-busy",
+          "tags": [],
+          "fitHolders": [
+            "gen_n4rgqtm"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": false
+        },
+        {
+          "day": 85,
+          "bucket": "sweep-blocked",
+          "sub": "companion",
+          "tags": [],
+          "fitHolders": [
+            "gen_n4rgqtm"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 1,
+          "ticks": 1,
+          "freshSign": false
+        },
+        {
+          "day": 86,
+          "bucket": "sweep-blocked",
+          "sub": "companion",
+          "tags": [],
+          "fitHolders": [
+            "gen_n4rgqtm"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 1,
+          "ticks": 1,
+          "freshSign": false
+        },
+        {
+          "day": 87,
+          "bucket": "gate-never-asked",
+          "sub": "on-expedition",
+          "tags": [],
+          "fitHolders": [
+            "gen_n4rgqtm"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 88,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "no-tick"
+          ],
+          "fitHolders": [
+            "gen_n4rgqtm"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 89,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "tick-reached"
+          ],
+          "fitHolders": [
+            "gen_p7q64fs",
+            "gen_n4rgqtm"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 2,
+          "freshSign": true
+        },
+        {
+          "day": 90,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "no-tick"
+          ],
+          "fitHolders": [
+            "gen_p7q64fs",
+            "gen_n4rgqtm"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 91,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "tick-reached"
+          ],
+          "fitHolders": [
+            "gen_p7q64fs",
+            "gen_n4rgqtm"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": true
+        }
+      ],
+      "fitHolderDays": 9,
+      "zeroFitHolder": false,
+      "sweeps": 0,
+      "voices": 0,
+      "blocks": 3,
+      "noCompanion": 3,
+      "initStamps": 1,
+      "holderBypassTicks": 14,
+      "sweepLines": [],
+      "stampLines": [
+        {
+          "day": 82,
+          "line": "Ada: \"The ledger still wants two different Producers still to face, and nobody is carrying that errand. I'll take it up — meeting one counts, even if we run.\""
+        }
+      ],
+      "starvation": 0,
+      "deaths": 102,
+      "villageDeaths": 102,
+      "personDeaths": 1,
+      "holderProfiles": {
+        "gen_n4rgqtm": "forager",
+        "gen_p7q64fs": "wanderer"
+      },
+      "errors": 0,
+      "errorList": []
+    },
+    {
+      "seed": 215103,
+      "leg": "armed",
+      "gameDays": 96,
+      "won": true,
+      "lost": false,
+      "national": true,
+      "fullEver": false,
+      "wave5": true,
+      "unlockDay": 84,
+      "sitDay": 96,
+      "sat": true,
+      "endDay": 96,
+      "facedEver": 1,
+      "facedAtSit": 1,
+      "deedMetAtSit": false,
+      "deedMetDay": null,
+      "windowDays": 13,
+      "buckets": {
+        "deed-met": 0,
+        "sweep-fired": 2,
+        "no-fit-holder": 0,
+        "fresh-sign": 1,
+        "sweep-blocked": 2,
+        "gate-never-asked": 8,
+        "residual": 0
+      },
+      "subs": {
+        "gate-never-asked/away-absent": 1,
+        "sweep-blocked/companion": 1,
+        "gate-never-asked/profile": 2,
+        "gate-never-asked/on-expedition": 5,
+        "sweep-blocked/stage": 1
+      },
+      "days": [
+        {
+          "day": 84,
+          "bucket": "gate-never-asked",
+          "sub": "away-absent",
+          "tags": [],
+          "fitHolders": [
+            "gen_o09j73s"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 85,
+          "bucket": "sweep-blocked",
+          "sub": "companion",
+          "tags": [],
+          "fitHolders": [
+            "gen_o09j73s"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 1,
+          "ticks": 1,
+          "freshSign": false
+        },
+        {
+          "day": 86,
+          "bucket": "gate-never-asked",
+          "sub": "profile",
+          "tags": [],
+          "fitHolders": [
+            "gen_o09j73s"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 87,
+          "bucket": "gate-never-asked",
+          "sub": "profile",
+          "tags": [],
+          "fitHolders": [
+            "gen_o09j73s"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 88,
+          "bucket": "sweep-fired",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "gen_ki7otnx",
+            "gen_o09j73s"
+          ],
+          "faced5": 0,
+          "sweeps": 1,
+          "blocks": 1,
+          "ticks": 2,
+          "freshSign": false
+        },
+        {
+          "day": 89,
+          "bucket": "gate-never-asked",
+          "sub": "on-expedition",
+          "tags": [],
+          "fitHolders": [
+            "gen_ki7otnx",
+            "gen_o09j73s"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 90,
+          "bucket": "gate-never-asked",
+          "sub": "on-expedition",
+          "tags": [],
+          "fitHolders": [
+            "gen_ki7otnx",
+            "gen_o09j73s"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 91,
+          "bucket": "gate-never-asked",
+          "sub": "on-expedition",
+          "tags": [],
+          "fitHolders": [
+            "gen_ki7otnx",
+            "gen_o09j73s"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 92,
+          "bucket": "sweep-blocked",
+          "sub": "stage",
+          "tags": [],
+          "fitHolders": [
+            "gen_ki7otnx",
+            "gen_o09j73s"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": false
+        },
+        {
+          "day": 93,
+          "bucket": "gate-never-asked",
+          "sub": "on-expedition",
+          "tags": [],
+          "fitHolders": [
+            "gen_ki7otnx",
+            "gen_o09j73s"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 94,
+          "bucket": "sweep-fired",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "marcus_webb",
+            "gen_ki7otnx",
+            "gen_o09j73s"
+          ],
+          "faced5": 0,
+          "sweeps": 1,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": false
+        },
+        {
+          "day": 95,
+          "bucket": "gate-never-asked",
+          "sub": "on-expedition",
+          "tags": [],
+          "fitHolders": [
+            "marcus_webb",
+            "gen_ki7otnx",
+            "gen_o09j73s"
+          ],
+          "faced5": 1,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 96,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "no-tick"
+          ],
+          "fitHolders": [
+            "gen_ki7otnx",
+            "marcus_webb"
+          ],
+          "faced5": 1,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": true
+        }
+      ],
+      "fitHolderDays": 13,
+      "zeroFitHolder": false,
+      "sweeps": 2,
+      "voices": 2,
+      "blocks": 2,
+      "noCompanion": 2,
+      "initStamps": 1,
+      "holderBypassTicks": 22,
+      "sweepLines": [
+        {
+          "day": 88,
+          "line": "\"No sign worth walking,\" Caitlin says to Marcus. \"So we range far east together — the ledger wants two different Producers faced and we have faced none of them yet.\""
+        },
+        {
+          "day": 94,
+          "line": "Marcus points north. \"Sam — blind sweep, far out. Nobody has brought word of a Producer, so we go and be seen by one.\""
+        }
+      ],
+      "stampLines": [
+        {
+          "day": 84,
+          "line": "\"Nobody has taken up the Producer errand,\" Jian says at the fire. \"The ledger wants two different Producers still to face. Somebody has to go and be seen by one. I'll go.\""
+        }
+      ],
+      "starvation": 0,
+      "deaths": 97,
+      "villageDeaths": 97,
+      "personDeaths": 3,
+      "holderProfiles": {
+        "gen_o09j73s": "forager",
+        "gen_ki7otnx": "wanderer",
+        "marcus_webb": "wanderer"
+      },
+      "errors": 0,
+      "errorList": []
+    },
+    {
+      "seed": 215104,
+      "leg": "armed",
+      "gameDays": 90,
+      "won": true,
+      "lost": false,
+      "national": true,
+      "fullEver": true,
+      "wave5": true,
+      "unlockDay": 59,
+      "sitDay": 90,
+      "sat": true,
+      "endDay": 90,
+      "facedEver": 2,
+      "facedAtSit": 2,
+      "deedMetAtSit": true,
+      "deedMetDay": 65,
+      "windowDays": 32,
+      "buckets": {
+        "deed-met": 25,
+        "sweep-fired": 0,
+        "no-fit-holder": 1,
+        "fresh-sign": 5,
+        "sweep-blocked": 1,
+        "gate-never-asked": 0,
+        "residual": 0
+      },
+      "subs": {
+        "no-fit-holder/candidate-unfit-hp-sick": 1,
+        "sweep-blocked/other-named:stamped-mid-tick": 1
+      },
+      "days": [
+        {
+          "day": 59,
+          "bucket": "no-fit-holder",
+          "sub": "candidate-unfit-hp-sick",
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 60,
+          "bucket": "sweep-blocked",
+          "sub": "other-named:stamped-mid-tick",
+          "tags": [],
+          "fitHolders": [
+            "aroha_ngata",
+            "gen_0ibnn8w"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 1,
+          "ticks": 1,
+          "freshSign": false
+        },
+        {
+          "day": 61,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "tick-reached"
+          ],
+          "fitHolders": [
+            "gen_0ibnn8w",
+            "aroha_ngata"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 2,
+          "freshSign": true
+        },
+        {
+          "day": 62,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "no-tick"
+          ],
+          "fitHolders": [
+            "gen_0ibnn8w",
+            "aroha_ngata"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 63,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "no-tick"
+          ],
+          "fitHolders": [
+            "gen_0ibnn8w",
+            "aroha_ngata"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 64,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "tick-reached"
+          ],
+          "fitHolders": [
+            "gen_0ibnn8w",
+            "owen_smith",
+            "aroha_ngata"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 2,
+          "freshSign": true
+        },
+        {
+          "day": 65,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "tick-reached"
+          ],
+          "fitHolders": [
+            "aroha_ngata",
+            "gen_0ibnn8w",
+            "owen_smith"
+          ],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": true
+        },
+        {
+          "day": 66,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "aroha_ngata"
+          ],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": true
+        },
+        {
+          "day": 67,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 68,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 69,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 70,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 71,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 72,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 73,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 74,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "gen_0ibnn8w"
+          ],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 75,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "gen_0ibnn8w"
+          ],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 76,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "gen_0ibnn8w"
+          ],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 77,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "gen_0ibnn8w"
+          ],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 78,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "gen_0ibnn8w"
+          ],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": true
+        },
+        {
+          "day": 79,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 80,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 81,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 82,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 83,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 84,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 85,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 86,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 87,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 88,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 89,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 90,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        }
+      ],
+      "fitHolderDays": 12,
+      "zeroFitHolder": false,
+      "sweeps": 0,
+      "voices": 0,
+      "blocks": 1,
+      "noCompanion": 1,
+      "initStamps": 1,
+      "holderBypassTicks": 15,
+      "sweepLines": [],
+      "stampLines": [
+        {
+          "day": 60,
+          "line": "Aroha: \"The ledger still wants two different Producers still to face, and nobody is carrying that errand. I'll take it up — meeting one counts, even if we run.\""
+        }
+      ],
+      "starvation": 0,
+      "deaths": 81,
+      "villageDeaths": 81,
+      "personDeaths": 4,
+      "holderProfiles": {
+        "aroha_ngata": "forager",
+        "gen_0ibnn8w": "explorer",
+        "owen_smith": "wanderer"
+      },
+      "errors": 0,
+      "errorList": []
+    },
+    {
+      "seed": 215105,
+      "leg": "armed",
+      "gameDays": 76,
+      "won": false,
+      "lost": true,
+      "national": true,
+      "fullEver": false,
+      "wave5": false,
+      "unlockDay": null,
+      "sitDay": null,
+      "sat": false,
+      "endDay": 76,
+      "facedEver": 0,
+      "facedAtSit": null,
+      "deedMetAtSit": false,
+      "deedMetDay": null,
+      "windowDays": 0,
+      "buckets": {
+        "deed-met": 0,
+        "sweep-fired": 0,
+        "no-fit-holder": 0,
+        "fresh-sign": 0,
+        "sweep-blocked": 0,
+        "gate-never-asked": 0,
+        "residual": 0
+      },
+      "subs": {},
+      "days": [],
+      "fitHolderDays": 0,
+      "zeroFitHolder": false,
+      "sweeps": 0,
+      "voices": 0,
+      "blocks": 0,
+      "noCompanion": 0,
+      "initStamps": 0,
+      "holderBypassTicks": 0,
+      "sweepLines": [],
+      "stampLines": [],
+      "starvation": 5,
+      "deaths": 51,
+      "villageDeaths": 51,
+      "personDeaths": 17,
+      "holderProfiles": {},
+      "errors": 0,
+      "errorList": []
+    },
+    {
+      "seed": 215106,
+      "leg": "armed",
+      "gameDays": 98,
+      "won": true,
+      "lost": false,
+      "national": true,
+      "fullEver": false,
+      "wave5": true,
+      "unlockDay": 97,
+      "sitDay": 98,
+      "sat": true,
+      "endDay": 98,
+      "facedEver": 0,
+      "facedAtSit": 0,
+      "deedMetAtSit": false,
+      "deedMetDay": null,
+      "windowDays": 2,
+      "buckets": {
+        "deed-met": 0,
+        "sweep-fired": 0,
+        "no-fit-holder": 0,
+        "fresh-sign": 1,
+        "sweep-blocked": 1,
+        "gate-never-asked": 0,
+        "residual": 0
+      },
+      "subs": {
+        "sweep-blocked/other-named:stamped-mid-tick": 1
+      },
+      "days": [
+        {
+          "day": 97,
+          "bucket": "sweep-blocked",
+          "sub": "other-named:stamped-mid-tick",
+          "tags": [],
+          "fitHolders": [
+            "gen_3ogd0zx"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 1,
+          "ticks": 1,
+          "freshSign": false
+        },
+        {
+          "day": 98,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "no-tick"
+          ],
+          "fitHolders": [
+            "gen_3ogd0zx"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        }
+      ],
+      "fitHolderDays": 2,
+      "zeroFitHolder": false,
+      "sweeps": 0,
+      "voices": 0,
+      "blocks": 1,
+      "noCompanion": 1,
+      "initStamps": 0,
+      "holderBypassTicks": 0,
+      "sweepLines": [],
+      "stampLines": [],
+      "starvation": 0,
+      "deaths": 87,
+      "villageDeaths": 87,
+      "personDeaths": 2,
+      "holderProfiles": {
+        "gen_3ogd0zx": "wanderer"
+      },
+      "errors": 0,
+      "errorList": []
+    },
+    {
+      "seed": 215107,
+      "leg": "armed",
+      "gameDays": 100,
+      "won": true,
+      "lost": false,
+      "national": true,
+      "fullEver": true,
+      "wave5": true,
+      "unlockDay": 68,
+      "sitDay": 100,
+      "sat": true,
+      "endDay": 100,
+      "facedEver": 3,
+      "facedAtSit": 3,
+      "deedMetAtSit": true,
+      "deedMetDay": 80,
+      "windowDays": 33,
+      "buckets": {
+        "deed-met": 20,
+        "sweep-fired": 1,
+        "no-fit-holder": 1,
+        "fresh-sign": 8,
+        "sweep-blocked": 1,
+        "gate-never-asked": 2,
+        "residual": 0
+      },
+      "subs": {
+        "gate-never-asked/away-absent": 1,
+        "sweep-blocked/holder-busy": 1,
+        "gate-never-asked/profile": 1,
+        "no-fit-holder/candidate-absent-Haven": 1
+      },
+      "days": [
+        {
+          "day": 68,
+          "bucket": "gate-never-asked",
+          "sub": "away-absent",
+          "tags": [],
+          "fitHolders": [
+            "gen_f3sw1mx"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 69,
+          "bucket": "sweep-blocked",
+          "sub": "holder-busy",
+          "tags": [],
+          "fitHolders": [
+            "gen_f3sw1mx"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 2,
+          "freshSign": false
+        },
+        {
+          "day": 70,
+          "bucket": "gate-never-asked",
+          "sub": "profile",
+          "tags": [],
+          "fitHolders": [
+            "gen_f3sw1mx"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 71,
+          "bucket": "sweep-fired",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "gen_f3sw1mx"
+          ],
+          "faced5": 0,
+          "sweeps": 1,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": false
+        },
+        {
+          "day": 72,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "tick-reached"
+          ],
+          "fitHolders": [
+            "gen_f3sw1mx",
+            "gen_dxxnfhh"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": true
+        },
+        {
+          "day": 73,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "no-tick"
+          ],
+          "fitHolders": [
+            "gen_dxxnfhh",
+            "gen_f3sw1mx"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 74,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "no-tick"
+          ],
+          "fitHolders": [
+            "gen_dxxnfhh",
+            "gen_f3sw1mx"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 75,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "no-tick"
+          ],
+          "fitHolders": [
+            "gen_dxxnfhh",
+            "gen_f3sw1mx"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 76,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "tick-reached"
+          ],
+          "fitHolders": [
+            "gen_f3sw1mx",
+            "gen_dxxnfhh"
+          ],
+          "faced5": 1,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 2,
+          "freshSign": true
+        },
+        {
+          "day": 77,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "tick-reached"
+          ],
+          "fitHolders": [
+            "nina_petrova",
+            "gen_f3sw1mx"
+          ],
+          "faced5": 1,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": true
+        },
+        {
+          "day": 78,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "no-tick"
+          ],
+          "fitHolders": [
+            "gen_f3sw1mx",
+            "nina_petrova"
+          ],
+          "faced5": 1,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 79,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "tick-reached"
+          ],
+          "fitHolders": [
+            "gen_f3sw1mx",
+            "nina_petrova"
+          ],
+          "faced5": 1,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": true
+        },
+        {
+          "day": 80,
+          "bucket": "no-fit-holder",
+          "sub": "candidate-absent-Haven",
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 81,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": true
+        },
+        {
+          "day": 82,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 83,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 84,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "gen_f3sw1mx"
+          ],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": true
+        },
+        {
+          "day": 85,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 86,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 87,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 88,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 89,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 90,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 91,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 92,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 93,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 94,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 95,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 96,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 97,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 98,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 99,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 100,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 3,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        }
+      ],
+      "fitHolderDays": 13,
+      "zeroFitHolder": false,
+      "sweeps": 1,
+      "voices": 1,
+      "blocks": 0,
+      "noCompanion": 0,
+      "initStamps": 2,
+      "holderBypassTicks": 28,
+      "sweepLines": [
+        {
+          "day": 71,
+          "line": "\"No sign worth walking,\" Dastan says to Jorge. \"So we range far northeast together — the ledger wants two different Producers faced and we have faced none of them yet.\""
+        }
+      ],
+      "stampLines": [
+        {
+          "day": 68,
+          "line": "\"Nobody has taken up the Producer errand,\" Dastan says at the fire. \"The ledger wants two different Producers still to face. Somebody has to go and be seen by one. I'll go.\""
+        },
+        {
+          "day": 77,
+          "line": "\"Nobody has taken up the Producer errand,\" Nina says at the fire. \"The ledger wants one Producer faced, one still to meet. Somebody has to go and be seen by one. I'll go.\""
+        }
+      ],
+      "starvation": 0,
+      "deaths": 83,
+      "villageDeaths": 83,
+      "personDeaths": 3,
+      "holderProfiles": {
+        "gen_f3sw1mx": "forager",
+        "gen_dxxnfhh": "explorer",
+        "nina_petrova": "forager"
+      },
+      "errors": 0,
+      "errorList": []
+    },
+    {
+      "seed": 215108,
+      "leg": "armed",
+      "gameDays": 90,
+      "won": true,
+      "lost": false,
+      "national": true,
+      "fullEver": true,
+      "wave5": true,
+      "unlockDay": 76,
+      "sitDay": 90,
+      "sat": true,
+      "endDay": 90,
+      "facedEver": 2,
+      "facedAtSit": 2,
+      "deedMetAtSit": true,
+      "deedMetDay": 84,
+      "windowDays": 15,
+      "buckets": {
+        "deed-met": 6,
+        "sweep-fired": 1,
+        "no-fit-holder": 0,
+        "fresh-sign": 6,
+        "sweep-blocked": 0,
+        "gate-never-asked": 2,
+        "residual": 0
+      },
+      "subs": {
+        "gate-never-asked/on-expedition": 2
+      },
+      "days": [
+        {
+          "day": 76,
+          "bucket": "sweep-fired",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "gen_wba5jzz"
+          ],
+          "faced5": 0,
+          "sweeps": 1,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": false
+        },
+        {
+          "day": 77,
+          "bucket": "gate-never-asked",
+          "sub": "on-expedition",
+          "tags": [],
+          "fitHolders": [
+            "gen_wba5jzz"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 78,
+          "bucket": "gate-never-asked",
+          "sub": "on-expedition",
+          "tags": [],
+          "fitHolders": [
+            "gen_wba5jzz"
+          ],
+          "faced5": 0,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": false
+        },
+        {
+          "day": 79,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "no-tick"
+          ],
+          "fitHolders": [
+            "meera_reddy"
+          ],
+          "faced5": 1,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 80,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "no-tick"
+          ],
+          "fitHolders": [
+            "meera_reddy"
+          ],
+          "faced5": 1,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 81,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "no-tick"
+          ],
+          "fitHolders": [
+            "meera_reddy"
+          ],
+          "faced5": 1,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 82,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "tick-reached"
+          ],
+          "fitHolders": [
+            "meera_reddy"
+          ],
+          "faced5": 1,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 3,
+          "freshSign": true
+        },
+        {
+          "day": 83,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "tick-reached"
+          ],
+          "fitHolders": [
+            "meera_reddy"
+          ],
+          "faced5": 1,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 3,
+          "freshSign": true
+        },
+        {
+          "day": 84,
+          "bucket": "fresh-sign",
+          "sub": null,
+          "tags": [
+            "no-tick"
+          ],
+          "fitHolders": [
+            "meera_reddy"
+          ],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 85,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "meera_reddy"
+          ],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 86,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [
+            "meera_reddy"
+          ],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 1,
+          "freshSign": true
+        },
+        {
+          "day": 87,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 88,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 89,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        },
+        {
+          "day": 90,
+          "bucket": "deed-met",
+          "sub": null,
+          "tags": [],
+          "fitHolders": [],
+          "faced5": 2,
+          "sweeps": 0,
+          "blocks": 0,
+          "ticks": 0,
+          "freshSign": true
+        }
+      ],
+      "fitHolderDays": 11,
+      "zeroFitHolder": false,
+      "sweeps": 1,
+      "voices": 1,
+      "blocks": 0,
+      "noCompanion": 0,
+      "initStamps": 2,
+      "holderBypassTicks": 26,
+      "sweepLines": [
+        {
+          "day": 76,
+          "line": "Asan: \"Quinn, with me. No fresh Producer sign to walk, and we have faced none of them yet — we sweep far west and listen. Meeting one counts, even if we run.\""
+        }
+      ],
+      "stampLines": [
+        {
+          "day": 76,
+          "line": "\"Nobody has taken up the Producer errand,\" Asan says at the fire. \"The ledger wants two different Producers still to face. Somebody has to go and be seen by one. I'll go.\""
+        },
+        {
+          "day": 79,
+          "line": "Meera: \"The ledger still wants one Producer faced, one still to meet, and nobody is carrying that errand. I'll take it up — meeting one counts, even if we run.\""
+        }
+      ],
+      "starvation": 0,
+      "deaths": 72,
+      "villageDeaths": 72,
+      "personDeaths": 5,
+      "holderProfiles": {
+        "gen_wba5jzz": "forager",
+        "meera_reddy": "forager"
+      },
+      "errors": 0,
+      "errorList": []
+    }
+  ],
+  "verdict": "NO-GO",
+  "gate": true,
+  "mechanism": true,
+  "insufficient": false,
+  "primary": false,
+  "guardrails": true,
+  "deaths": true,
+  "deathsVillage": true,
+  "deathsTotal": true,
+  "voice": true,
+  "pilotKill": true,
+  "control": {
+    "n": 8,
+    "classifiedDays": 107,
+    "buckets": {
+      "deed-met": 55,
+      "sweep-fired": 4,
+      "no-fit-holder": 2,
+      "fresh-sign": 22,
+      "sweep-blocked": 5,
+      "gate-never-asked": 19,
+      "residual": 0
+    },
+    "subs": {
+      "gate-never-asked/profile": 7,
+      "gate-never-asked/away-absent": 4,
+      "sweep-blocked/companion": 1,
+      "gate-never-asked/on-expedition": 8,
+      "sweep-blocked/stage": 1,
+      "no-fit-holder/candidate-unfit-hp-sick": 1,
+      "sweep-blocked/other-named:stamped-mid-tick": 3,
+      "no-fit-holder/candidate-absent-Haven": 1
+    },
+    "otherNamedDays": 3,
+    "residual": 0,
+    "verdict": "GO",
+    "errors": 0,
+    "national": 8,
+    "fullEver": 2,
+    "wins": 7,
+    "wave5": 6,
+    "facedPooled": 10,
+    "deedMetAtSit": 3,
+    "deedMetEver": 3,
+    "sat": 7,
+    "medianGameDays": 93,
+    "lost": 1,
+    "starvation": 5,
+    "deaths": 632,
+    "sweeps": 4,
+    "voices": 4,
+    "blocks": 5,
+    "noCompanion": 5,
+    "initStamps": 7,
+    "holderBypassTicks": 0,
+    "profileNeverAsked": 7,
+    "stampLines": 7,
+    "villageDeathsPerRun": 79,
+    "personDeaths": 40,
+    "neverAsked": 19,
+    "noFitDays": 2,
+    "preDeedDays": 52,
+    "holderProfileCounts": {
+      "forager": 7,
+      "wanderer": 6,
+      "explorer": 2
+    },
+    "rangerHolderShare": 0.533,
+    "zeroFitSeeds": [],
+    "neverUnlockSeeds": [
+      215101,
+      215105
+    ]
+  },
+  "armed": {
+    "n": 8,
+    "classifiedDays": 104,
+    "buckets": {
+      "deed-met": 51,
+      "sweep-fired": 4,
+      "no-fit-holder": 2,
+      "fresh-sign": 25,
+      "sweep-blocked": 9,
+      "gate-never-asked": 13,
+      "residual": 0
+    },
+    "subs": {
+      "sweep-blocked/companion": 4,
+      "sweep-blocked/holder-busy": 2,
+      "gate-never-asked/on-expedition": 8,
+      "gate-never-asked/away-absent": 2,
+      "gate-never-asked/profile": 3,
+      "sweep-blocked/stage": 1,
+      "no-fit-holder/candidate-unfit-hp-sick": 1,
+      "sweep-blocked/other-named:stamped-mid-tick": 2,
+      "no-fit-holder/candidate-absent-Haven": 1
+    },
+    "otherNamedDays": 2,
+    "residual": 0,
+    "verdict": "GO",
+    "errors": 0,
+    "national": 8,
+    "fullEver": 3,
+    "wins": 7,
+    "wave5": 6,
+    "facedPooled": 8,
+    "deedMetAtSit": 3,
+    "deedMetEver": 3,
+    "sat": 7,
+    "medianGameDays": 92,
+    "lost": 1,
+    "starvation": 5,
+    "deaths": 627,
+    "sweeps": 4,
+    "voices": 4,
+    "blocks": 7,
+    "noCompanion": 7,
+    "initStamps": 7,
+    "holderBypassTicks": 105,
+    "profileNeverAsked": 3,
+    "stampLines": 7,
+    "villageDeathsPerRun": 78.375,
+    "personDeaths": 39,
+    "neverAsked": 13,
+    "noFitDays": 2,
+    "preDeedDays": 53,
+    "holderProfileCounts": {
+      "forager": 7,
+      "wanderer": 5,
+      "explorer": 2
+    },
+    "rangerHolderShare": 0.5,
+    "zeroFitSeeds": [],
+    "neverUnlockSeeds": [
+      215101,
+      215105
+    ]
+  }
+}

@@ -1,0 +1,3577 @@
+{
+  "rows": [
+    {
+      "seed": 151101,
+      "leg": "census",
+      "days": 150,
+      "gameDays": 150,
+      "endReason": "survived",
+      "won": false,
+      "villageLost": false,
+      "maxWave": 5,
+      "stagedCalls": 1,
+      "answers": 1,
+      "nationalEver": true,
+      "nationalDays": 88,
+      "firstPolityDay": 54,
+      "firstStagedDay": null,
+      "stagedShape": null,
+      "networkLiveDay": 33,
+      "endRank": "national",
+      "standingEnd": 452,
+      "gateCounts": {
+        "no-network": 31,
+        "rung-season": 29,
+        "silent-stall-candidate": 1,
+        "staged-or-national": 88
+      },
+      "stallDays": [],
+      "closest": {
+        "day": 92,
+        "road": "lead",
+        "deficit": 0,
+        "shortfall": 0,
+        "gate": "staged-or-national",
+        "roads": {
+          "lead": {
+            "active": 4,
+            "seasoned": 4,
+            "deficit": 0,
+            "shortfall": 0,
+            "links": [
+              {
+                "other": "village_1",
+                "age": 80,
+                "trust": 73,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 12
+              },
+              {
+                "other": "village_0",
+                "age": 78,
+                "trust": 65,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 14
+              },
+              {
+                "other": "village_3",
+                "age": 68,
+                "trust": 54,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 24
+              },
+              {
+                "other": "village_2",
+                "age": 30,
+                "trust": 48,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 62
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "nearMissHorizon": {
+        "day": 150,
+        "gate": "staged-or-national",
+        "closest": {
+          "road": "lead",
+          "deficit": 0,
+          "shortfall": 58
+        },
+        "roads": {
+          "lead": {
+            "active": 6,
+            "seasoned": 3,
+            "deficit": 0,
+            "shortfall": 58,
+            "links": [
+              {
+                "other": "village_1",
+                "age": 138,
+                "trust": 83,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 12
+              },
+              {
+                "other": "village_0",
+                "age": 136,
+                "trust": 63,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 14
+              },
+              {
+                "other": "village_3",
+                "age": 126,
+                "trust": 47,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 24
+              },
+              {
+                "other": "village_2",
+                "age": 88,
+                "trust": 26,
+                "ageShort": 0,
+                "trustShort": 14,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 62
+              },
+              {
+                "other": "village_spl_29_84022",
+                "age": 38,
+                "trust": 39,
+                "ageShort": 0,
+                "trustShort": 1,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 112
+              },
+              {
+                "other": "village_spl_29_82632",
+                "age": 5,
+                "trust": 22,
+                "ageShort": 25,
+                "trustShort": 18,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 145
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "maxActiveSubs": 6,
+      "maxSeasonedSubs": 4,
+      "maxActiveAny": 6,
+      "maxSeasonedPeer": 0,
+      "cls": "staged",
+      "clsWhy": "stageNationalBeat x1",
+      "voiceBlank": false,
+      "voiceLineCount": 2,
+      "voiceLines": [
+        {
+          "day": 24,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        },
+        {
+          "day": 137,
+          "line": "⚠️ Thornfield's fire is drifting from ours — their speaker doesn't linger at the gate the way they used to, and nobody over there says why. Bonds don't mend themselves; a tended fire remembers who fed it."
+        }
+      ],
+      "waitingEver": true,
+      "announcedEver": true,
+      "satEver": false,
+      "seatEnd": "lesser",
+      "livingEnd": 7,
+      "pantryEnd": 23190,
+      "deaths": 83,
+      "starv": 0,
+      "errors": 0,
+      "sayCount": 14739,
+      "saysKept": 373
+    },
+    {
+      "seed": 151102,
+      "leg": "census",
+      "days": 121,
+      "gameDays": 121,
+      "endReason": "village-lost",
+      "won": false,
+      "villageLost": true,
+      "maxWave": 5,
+      "stagedCalls": 1,
+      "answers": 1,
+      "nationalEver": true,
+      "nationalDays": 63,
+      "firstPolityDay": 54,
+      "firstStagedDay": null,
+      "stagedShape": null,
+      "networkLiveDay": 28,
+      "endRank": "national",
+      "standingEnd": 715,
+      "gateCounts": {
+        "no-network": 25,
+        "rung-season": 29,
+        "silent-stall-candidate": 1,
+        "staged-or-national": 63
+      },
+      "stallDays": [],
+      "closest": {
+        "day": 58,
+        "road": "lead",
+        "deficit": 0,
+        "shortfall": 0,
+        "gate": "silent-stall-candidate",
+        "roads": {
+          "lead": {
+            "active": 3,
+            "seasoned": 3,
+            "deficit": 0,
+            "shortfall": 0,
+            "links": [
+              {
+                "other": "village_3",
+                "age": 51,
+                "trust": 62,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 7
+              },
+              {
+                "other": "village_1",
+                "age": 38,
+                "trust": 64,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 20
+              },
+              {
+                "other": "village_2",
+                "age": 34,
+                "trust": 59,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 24
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "nearMissHorizon": {
+        "day": 121,
+        "gate": "staged-or-national",
+        "closest": {
+          "road": "lead",
+          "deficit": 1,
+          "shortfall": 38
+        },
+        "roads": {
+          "lead": {
+            "active": 4,
+            "seasoned": 2,
+            "deficit": 1,
+            "shortfall": 38,
+            "links": [
+              {
+                "other": "village_3",
+                "age": 114,
+                "trust": 71,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 7
+              },
+              {
+                "other": "village_1",
+                "age": 101,
+                "trust": 79,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 20
+              },
+              {
+                "other": "village_2",
+                "age": 97,
+                "trust": 39,
+                "ageShort": 0,
+                "trustShort": 1,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 24
+              },
+              {
+                "other": "village_spl_32_23644",
+                "age": 31,
+                "trust": 3,
+                "ageShort": 0,
+                "trustShort": 37,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 90
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "maxActiveSubs": 4,
+      "maxSeasonedSubs": 3,
+      "maxActiveAny": 4,
+      "maxSeasonedPeer": 0,
+      "cls": "staged",
+      "clsWhy": "stageNationalBeat x1",
+      "voiceBlank": false,
+      "voiceLineCount": 1,
+      "voiceLines": [
+        {
+          "day": 24,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        }
+      ],
+      "waitingEver": true,
+      "announcedEver": true,
+      "satEver": false,
+      "seatEnd": "lesser",
+      "livingEnd": 0,
+      "pantryEnd": 0,
+      "deaths": 116,
+      "starv": 0,
+      "errors": 0,
+      "sayCount": 15814,
+      "saysKept": 526
+    },
+    {
+      "seed": 151103,
+      "leg": "census",
+      "days": 150,
+      "gameDays": 152,
+      "endReason": "survived",
+      "won": false,
+      "villageLost": false,
+      "maxWave": 5,
+      "stagedCalls": 1,
+      "answers": 1,
+      "nationalEver": true,
+      "nationalDays": 75,
+      "firstPolityDay": 61,
+      "firstStagedDay": null,
+      "stagedShape": null,
+      "networkLiveDay": 47,
+      "endRank": "national",
+      "standingEnd": 676,
+      "gateCounts": {
+        "no-network": 45,
+        "rung-season": 29,
+        "silent-stall-candidate": 1,
+        "staged-or-national": 75
+      },
+      "stallDays": [],
+      "closest": {
+        "day": 84,
+        "road": "lead",
+        "deficit": 0,
+        "shortfall": 1,
+        "gate": "staged-or-national",
+        "roads": {
+          "lead": {
+            "active": 4,
+            "seasoned": 3,
+            "deficit": 0,
+            "shortfall": 1,
+            "links": [
+              {
+                "other": "village_1",
+                "age": 58,
+                "trust": 70,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 26
+              },
+              {
+                "other": "village_0",
+                "age": 57,
+                "trust": 80,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 27
+              },
+              {
+                "other": "village_2",
+                "age": 53,
+                "trust": 67,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 31
+              },
+              {
+                "other": "village_spl_23_85963",
+                "age": 29,
+                "trust": 64,
+                "ageShort": 1,
+                "trustShort": 0,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 55
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "nearMissHorizon": {
+        "day": 152,
+        "gate": "staged-or-national",
+        "closest": {
+          "road": "lead",
+          "deficit": 0,
+          "shortfall": 21
+        },
+        "roads": {
+          "lead": {
+            "active": 5,
+            "seasoned": 4,
+            "deficit": 0,
+            "shortfall": 21,
+            "links": [
+              {
+                "other": "village_1",
+                "age": 126,
+                "trust": 59,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 26
+              },
+              {
+                "other": "village_0",
+                "age": 125,
+                "trust": 82,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 27
+              },
+              {
+                "other": "village_2",
+                "age": 121,
+                "trust": 61,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 31
+              },
+              {
+                "other": "village_spl_23_85963",
+                "age": 97,
+                "trust": 62,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 55
+              },
+              {
+                "other": "village_spl_32_56160",
+                "age": 67,
+                "trust": 19,
+                "ageShort": 0,
+                "trustShort": 21,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 85
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "maxActiveSubs": 5,
+      "maxSeasonedSubs": 4,
+      "maxActiveAny": 5,
+      "maxSeasonedPeer": 0,
+      "cls": "staged",
+      "clsWhy": "stageNationalBeat x1",
+      "voiceBlank": false,
+      "voiceLineCount": 2,
+      "voiceLines": [
+        {
+          "day": 31,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        },
+        {
+          "day": 55,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        }
+      ],
+      "waitingEver": true,
+      "announcedEver": true,
+      "satEver": false,
+      "seatEnd": "lesser",
+      "livingEnd": 7,
+      "pantryEnd": 2400,
+      "deaths": 118,
+      "starv": 0,
+      "errors": 0,
+      "sayCount": 18412,
+      "saysKept": 443
+    },
+    {
+      "seed": 151104,
+      "leg": "census",
+      "days": 150,
+      "gameDays": 152,
+      "endReason": "survived",
+      "won": false,
+      "villageLost": false,
+      "maxWave": 5,
+      "stagedCalls": 1,
+      "answers": 1,
+      "nationalEver": true,
+      "nationalDays": 24,
+      "firstPolityDay": 71,
+      "firstStagedDay": null,
+      "stagedShape": null,
+      "networkLiveDay": 35,
+      "endRank": "regional",
+      "standingEnd": 475,
+      "gateCounts": {
+        "no-network": 32,
+        "rung-season": 28,
+        "no-polity:lead": 61,
+        "silent-stall-candidate": 1,
+        "staged-or-national": 24
+      },
+      "stallDays": [],
+      "closest": {
+        "day": 71,
+        "road": "lead",
+        "deficit": 0,
+        "shortfall": 0,
+        "gate": "silent-stall-candidate",
+        "roads": {
+          "lead": {
+            "active": 3,
+            "seasoned": 3,
+            "deficit": 0,
+            "shortfall": 0,
+            "links": [
+              {
+                "other": "village_1",
+                "age": 57,
+                "trust": 60,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 14
+              },
+              {
+                "other": "village_0",
+                "age": 41,
+                "trust": 57,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 30
+              },
+              {
+                "other": "village_2",
+                "age": 30,
+                "trust": 56,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 41
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "nearMissHorizon": {
+        "day": 152,
+        "gate": "no-polity:lead",
+        "closest": {
+          "road": "lead",
+          "deficit": 2,
+          "shortfall": 43
+        },
+        "roads": {
+          "lead": {
+            "active": 3,
+            "seasoned": 1,
+            "deficit": 2,
+            "shortfall": 43,
+            "links": [
+              {
+                "other": "village_1",
+                "age": 138,
+                "trust": 84,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 14
+              },
+              {
+                "other": "village_0",
+                "age": 122,
+                "trust": 19,
+                "ageShort": 0,
+                "trustShort": 21,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 30
+              },
+              {
+                "other": "village_2",
+                "age": 111,
+                "trust": 18,
+                "ageShort": 0,
+                "trustShort": 22,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 41
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "maxActiveSubs": 3,
+      "maxSeasonedSubs": 3,
+      "maxActiveAny": 3,
+      "maxSeasonedPeer": 0,
+      "cls": "staged",
+      "clsWhy": "stageNationalBeat x1",
+      "voiceBlank": false,
+      "voiceLineCount": 3,
+      "voiceLines": [
+        {
+          "day": 41,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        },
+        {
+          "day": 95,
+          "line": "⚠️ Thornfield's fire is drifting from ours — their speaker doesn't linger at the gate the way they used to, and nobody over there says why. Bonds don't mend themselves; a tended fire remembers who fed it."
+        },
+        {
+          "day": 131,
+          "line": "⚠️ Emberhold's fire is drifting from ours — their speaker doesn't linger at the gate the way they used to, and nobody over there says why. Bonds don't mend themselves; a tended fire remembers who fed it."
+        }
+      ],
+      "waitingEver": true,
+      "announcedEver": true,
+      "satEver": false,
+      "seatEnd": "lesser",
+      "livingEnd": 3,
+      "pantryEnd": 2708,
+      "deaths": 85,
+      "starv": 1,
+      "errors": 0,
+      "sayCount": 17183,
+      "saysKept": 437
+    },
+    {
+      "seed": 151105,
+      "leg": "census",
+      "days": 150,
+      "gameDays": 150,
+      "endReason": "survived",
+      "won": false,
+      "villageLost": false,
+      "maxWave": 5,
+      "stagedCalls": 1,
+      "answers": 1,
+      "nationalEver": true,
+      "nationalDays": 65,
+      "firstPolityDay": 81,
+      "firstStagedDay": null,
+      "stagedShape": null,
+      "networkLiveDay": 56,
+      "endRank": "national",
+      "standingEnd": 411,
+      "gateCounts": {
+        "no-network": 54,
+        "rung-season": 29,
+        "silent-stall-candidate": 1,
+        "staged-or-national": 65
+      },
+      "stallDays": [],
+      "closest": {
+        "day": 99,
+        "road": "lead",
+        "deficit": 0,
+        "shortfall": 0,
+        "gate": "staged-or-national",
+        "roads": {
+          "lead": {
+            "active": 4,
+            "seasoned": 4,
+            "deficit": 0,
+            "shortfall": 0,
+            "links": [
+              {
+                "other": "village_1",
+                "age": 64,
+                "trust": 70,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 35
+              },
+              {
+                "other": "village_3",
+                "age": 62,
+                "trust": 64,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 37
+              },
+              {
+                "other": "village_0",
+                "age": 48,
+                "trust": 63,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 51
+              },
+              {
+                "other": "village_spl_28_79422",
+                "age": 30,
+                "trust": 73,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 69
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "nearMissHorizon": {
+        "day": 150,
+        "gate": "staged-or-national",
+        "closest": {
+          "road": "lead",
+          "deficit": 0,
+          "shortfall": 0
+        },
+        "roads": {
+          "lead": {
+            "active": 4,
+            "seasoned": 4,
+            "deficit": 0,
+            "shortfall": 0,
+            "links": [
+              {
+                "other": "village_1",
+                "age": 115,
+                "trust": 57,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 35
+              },
+              {
+                "other": "village_3",
+                "age": 113,
+                "trust": 61,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 37
+              },
+              {
+                "other": "village_0",
+                "age": 99,
+                "trust": 77,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 51
+              },
+              {
+                "other": "village_spl_28_79422",
+                "age": 81,
+                "trust": 66,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 69
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "maxActiveSubs": 4,
+      "maxSeasonedSubs": 4,
+      "maxActiveAny": 4,
+      "maxSeasonedPeer": 0,
+      "cls": "staged",
+      "clsWhy": "stageNationalBeat x1",
+      "voiceBlank": false,
+      "voiceLineCount": 2,
+      "voiceLines": [
+        {
+          "day": 51,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        },
+        {
+          "day": 69,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        }
+      ],
+      "waitingEver": true,
+      "announcedEver": true,
+      "satEver": false,
+      "seatEnd": "lesser",
+      "livingEnd": 8,
+      "pantryEnd": 0,
+      "deaths": 76,
+      "starv": 0,
+      "errors": 0,
+      "sayCount": 16128,
+      "saysKept": 338
+    },
+    {
+      "seed": 151106,
+      "leg": "census",
+      "days": 150,
+      "gameDays": 151,
+      "endReason": "survived",
+      "won": false,
+      "villageLost": false,
+      "maxWave": 5,
+      "stagedCalls": 1,
+      "answers": 1,
+      "nationalEver": true,
+      "nationalDays": 39,
+      "firstPolityDay": 112,
+      "firstStagedDay": null,
+      "stagedShape": null,
+      "networkLiveDay": 31,
+      "endRank": "national",
+      "standingEnd": 727,
+      "gateCounts": {
+        "no-network": 29,
+        "rung-season": 29,
+        "no-polity:lead": 51,
+        "silent-stall-candidate": 1,
+        "staged-or-national": 39
+      },
+      "stallDays": [],
+      "closest": {
+        "day": 112,
+        "road": "lead",
+        "deficit": 0,
+        "shortfall": 0,
+        "gate": "silent-stall-candidate",
+        "roads": {
+          "lead": {
+            "active": 3,
+            "seasoned": 3,
+            "deficit": 0,
+            "shortfall": 0,
+            "links": [
+              {
+                "other": "village_0",
+                "age": 102,
+                "trust": 52,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 10
+              },
+              {
+                "other": "village_2",
+                "age": 99,
+                "trust": 71,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 13
+              },
+              {
+                "other": "village_1",
+                "age": 47,
+                "trust": 45,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 65
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "nearMissHorizon": {
+        "day": 151,
+        "gate": "staged-or-national",
+        "closest": {
+          "road": "lead",
+          "deficit": 0,
+          "shortfall": 0
+        },
+        "roads": {
+          "lead": {
+            "active": 3,
+            "seasoned": 3,
+            "deficit": 0,
+            "shortfall": 0,
+            "links": [
+              {
+                "other": "village_0",
+                "age": 141,
+                "trust": 64,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 10
+              },
+              {
+                "other": "village_2",
+                "age": 138,
+                "trust": 85,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 13
+              },
+              {
+                "other": "village_1",
+                "age": 86,
+                "trust": 52,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 65
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "maxActiveSubs": 3,
+      "maxSeasonedSubs": 3,
+      "maxActiveAny": 3,
+      "maxSeasonedPeer": 0,
+      "cls": "staged",
+      "clsWhy": "stageNationalBeat x1",
+      "voiceBlank": false,
+      "voiceLineCount": 1,
+      "voiceLines": [
+        {
+          "day": 65,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        }
+      ],
+      "waitingEver": true,
+      "announcedEver": true,
+      "satEver": false,
+      "seatEnd": "lesser",
+      "livingEnd": 7,
+      "pantryEnd": 8112,
+      "deaths": 75,
+      "starv": 1,
+      "errors": 0,
+      "sayCount": 17397,
+      "saysKept": 368
+    },
+    {
+      "seed": 151107,
+      "leg": "census",
+      "days": 150,
+      "gameDays": 151,
+      "endReason": "survived",
+      "won": false,
+      "villageLost": false,
+      "maxWave": 5,
+      "stagedCalls": 1,
+      "answers": 1,
+      "nationalEver": true,
+      "nationalDays": 40,
+      "firstPolityDay": 103,
+      "firstStagedDay": null,
+      "stagedShape": null,
+      "networkLiveDay": 40,
+      "endRank": "regional",
+      "standingEnd": 395,
+      "gateCounts": {
+        "no-network": 38,
+        "rung-season": 28,
+        "no-polity:lead": 40,
+        "silent-stall-candidate": 1,
+        "staged-or-national": 40
+      },
+      "stallDays": [],
+      "closest": {
+        "day": 118,
+        "road": "lead",
+        "deficit": 0,
+        "shortfall": 0,
+        "gate": "staged-or-national",
+        "roads": {
+          "lead": {
+            "active": 5,
+            "seasoned": 5,
+            "deficit": 0,
+            "shortfall": 0,
+            "links": [
+              {
+                "other": "village_0",
+                "age": 99,
+                "trust": 64,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 19
+              },
+              {
+                "other": "village_spl_33_92858",
+                "age": 53,
+                "trust": 55,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 65
+              },
+              {
+                "other": "village_1",
+                "age": 45,
+                "trust": 48,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 73
+              },
+              {
+                "other": "village_2",
+                "age": 33,
+                "trust": 50,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 85
+              },
+              {
+                "other": "village_spl_30_97204",
+                "age": 30,
+                "trust": 45,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 88
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "nearMissHorizon": {
+        "day": 151,
+        "gate": "no-polity:lead",
+        "closest": {
+          "road": "lead",
+          "deficit": 1,
+          "shortfall": 15
+        },
+        "roads": {
+          "lead": {
+            "active": 5,
+            "seasoned": 2,
+            "deficit": 1,
+            "shortfall": 15,
+            "links": [
+              {
+                "other": "village_0",
+                "age": 132,
+                "trust": 82,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 19
+              },
+              {
+                "other": "village_spl_33_92858",
+                "age": 86,
+                "trust": 54,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 65
+              },
+              {
+                "other": "village_1",
+                "age": 78,
+                "trust": 37,
+                "ageShort": 0,
+                "trustShort": 3,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 73
+              },
+              {
+                "other": "village_2",
+                "age": 66,
+                "trust": 34,
+                "ageShort": 0,
+                "trustShort": 6,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 85
+              },
+              {
+                "other": "village_spl_30_97204",
+                "age": 63,
+                "trust": 34,
+                "ageShort": 0,
+                "trustShort": 6,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 88
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "maxActiveSubs": 5,
+      "maxSeasonedSubs": 5,
+      "maxActiveAny": 5,
+      "maxSeasonedPeer": 0,
+      "cls": "staged",
+      "clsWhy": "stageNationalBeat x1",
+      "voiceBlank": false,
+      "voiceLineCount": 6,
+      "voiceLines": [
+        {
+          "day": 73,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        },
+        {
+          "day": 85,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        },
+        {
+          "day": 88,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        },
+        {
+          "day": 133,
+          "line": "⚠️ The Hungry Road's fire is drifting from ours — their speaker doesn't linger at the gate the way they used to, and nobody over there says why. Bonds don't mend themselves; a tended fire remembers who fed it."
+        },
+        {
+          "day": 139,
+          "line": "⚠️ Stonebridge's fire is drifting from ours — their speaker doesn't linger at the gate the way they used to, and nobody over there says why. Bonds don't mend themselves; a tended fire remembers who fed it."
+        },
+        {
+          "day": 144,
+          "line": "⚠️ Thornfield's fire is drifting from ours — their speaker doesn't linger at the gate the way they used to, and nobody over there says why. Bonds don't mend themselves; a tended fire remembers who fed it."
+        }
+      ],
+      "waitingEver": true,
+      "announcedEver": true,
+      "satEver": false,
+      "seatEnd": "lesser",
+      "livingEnd": 1,
+      "pantryEnd": 0,
+      "deaths": 107,
+      "starv": 0,
+      "errors": 0,
+      "sayCount": 16927,
+      "saysKept": 458
+    },
+    {
+      "seed": 151108,
+      "leg": "census",
+      "days": 150,
+      "gameDays": 152,
+      "endReason": "survived",
+      "won": false,
+      "villageLost": false,
+      "maxWave": 5,
+      "stagedCalls": 1,
+      "answers": 1,
+      "nationalEver": true,
+      "nationalDays": 89,
+      "firstPolityDay": 56,
+      "firstStagedDay": null,
+      "stagedShape": null,
+      "networkLiveDay": 33,
+      "endRank": "national",
+      "standingEnd": 402,
+      "gateCounts": {
+        "no-network": 31,
+        "rung-season": 29,
+        "silent-stall-candidate": 1,
+        "staged-or-national": 89
+      },
+      "stallDays": [],
+      "closest": {
+        "day": 63,
+        "road": "lead",
+        "deficit": 0,
+        "shortfall": 0,
+        "gate": "silent-stall-candidate",
+        "roads": {
+          "lead": {
+            "active": 3,
+            "seasoned": 3,
+            "deficit": 0,
+            "shortfall": 0,
+            "links": [
+              {
+                "other": "village_2",
+                "age": 51,
+                "trust": 65,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 12
+              },
+              {
+                "other": "village_1",
+                "age": 47,
+                "trust": 68,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 16
+              },
+              {
+                "other": "village_0",
+                "age": 37,
+                "trust": 59,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 26
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "nearMissHorizon": {
+        "day": 152,
+        "gate": "staged-or-national",
+        "closest": {
+          "road": "lead",
+          "deficit": 0,
+          "shortfall": 6
+        },
+        "roads": {
+          "lead": {
+            "active": 4,
+            "seasoned": 3,
+            "deficit": 0,
+            "shortfall": 6,
+            "links": [
+              {
+                "other": "village_2",
+                "age": 140,
+                "trust": 61,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 12
+              },
+              {
+                "other": "village_1",
+                "age": 136,
+                "trust": 88,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 16
+              },
+              {
+                "other": "village_0",
+                "age": 126,
+                "trust": 55,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 26
+              },
+              {
+                "other": "village_spl_33_32948",
+                "age": 62,
+                "trust": 34,
+                "ageShort": 0,
+                "trustShort": 6,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 90
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "maxActiveSubs": 4,
+      "maxSeasonedSubs": 3,
+      "maxActiveAny": 4,
+      "maxSeasonedPeer": 0,
+      "cls": "staged",
+      "clsWhy": "stageNationalBeat x1",
+      "voiceBlank": false,
+      "voiceLineCount": 1,
+      "voiceLines": [
+        {
+          "day": 26,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        }
+      ],
+      "waitingEver": true,
+      "announcedEver": true,
+      "satEver": false,
+      "seatEnd": "lesser",
+      "livingEnd": 7,
+      "pantryEnd": 9646,
+      "deaths": 81,
+      "starv": 0,
+      "errors": 0,
+      "sayCount": 15482,
+      "saysKept": 387
+    },
+    {
+      "seed": 151109,
+      "leg": "census",
+      "days": 150,
+      "gameDays": 151,
+      "endReason": "survived",
+      "won": false,
+      "villageLost": false,
+      "maxWave": 5,
+      "stagedCalls": 0,
+      "answers": 0,
+      "nationalEver": false,
+      "nationalDays": 0,
+      "firstPolityDay": null,
+      "firstStagedDay": null,
+      "stagedShape": null,
+      "networkLiveDay": 37,
+      "endRank": "regional",
+      "standingEnd": 325,
+      "gateCounts": {
+        "no-network": 35,
+        "rung-season": 29,
+        "no-polity:lead": 85
+      },
+      "stallDays": [],
+      "closest": {
+        "day": 106,
+        "road": "lead",
+        "deficit": 1,
+        "shortfall": 44,
+        "gate": "no-polity:lead",
+        "roads": {
+          "lead": {
+            "active": 4,
+            "seasoned": 2,
+            "deficit": 1,
+            "shortfall": 44,
+            "links": [
+              {
+                "other": "village_0",
+                "age": 90,
+                "trust": 54,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 16
+              },
+              {
+                "other": "village_2",
+                "age": 76,
+                "trust": 28,
+                "ageShort": 0,
+                "trustShort": 12,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 30
+              },
+              {
+                "other": "village_1",
+                "age": 75,
+                "trust": 46,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 31
+              },
+              {
+                "other": "village_spl_31_8367",
+                "age": 41,
+                "trust": 8,
+                "ageShort": 0,
+                "trustShort": 32,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 65
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "nearMissHorizon": {
+        "day": 151,
+        "gate": "no-polity:lead",
+        "closest": {
+          "road": "lead",
+          "deficit": 1,
+          "shortfall": 53
+        },
+        "roads": {
+          "lead": {
+            "active": 4,
+            "seasoned": 2,
+            "deficit": 1,
+            "shortfall": 53,
+            "links": [
+              {
+                "other": "village_0",
+                "age": 135,
+                "trust": 67,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 16
+              },
+              {
+                "other": "village_2",
+                "age": 121,
+                "trust": 26,
+                "ageShort": 0,
+                "trustShort": 14,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 30
+              },
+              {
+                "other": "village_1",
+                "age": 120,
+                "trust": 49,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 31
+              },
+              {
+                "other": "village_spl_31_8367",
+                "age": 86,
+                "trust": 1,
+                "ageShort": 0,
+                "trustShort": 39,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 65
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "maxActiveSubs": 4,
+      "maxSeasonedSubs": 2,
+      "maxActiveAny": 4,
+      "maxSeasonedPeer": 0,
+      "cls": "b-throughput",
+      "clsWhy": "maxSeasonedSubs 2 maxActiveSubs 4 maxSeasonedPeer 0",
+      "voiceBlank": false,
+      "voiceLineCount": 3,
+      "voiceLines": [
+        {
+          "day": 31,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        },
+        {
+          "day": 65,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        },
+        {
+          "day": 65,
+          "line": "⚠️ Stonebridge's fire is drifting from ours — their speaker doesn't linger at the gate the way they used to, and nobody over there says why. Bonds don't mend themselves; a tended fire remembers who fed it."
+        }
+      ],
+      "waitingEver": true,
+      "announcedEver": true,
+      "satEver": false,
+      "seatEnd": "lesser",
+      "livingEnd": 3,
+      "pantryEnd": 400,
+      "deaths": 83,
+      "starv": 0,
+      "errors": 0,
+      "sayCount": 16880,
+      "saysKept": 416
+    },
+    {
+      "seed": 151110,
+      "leg": "census",
+      "days": 150,
+      "gameDays": 151,
+      "endReason": "survived",
+      "won": false,
+      "villageLost": false,
+      "maxWave": 5,
+      "stagedCalls": 1,
+      "answers": 1,
+      "nationalEver": true,
+      "nationalDays": 85,
+      "firstPolityDay": 65,
+      "firstStagedDay": null,
+      "stagedShape": null,
+      "networkLiveDay": 31,
+      "endRank": "national",
+      "standingEnd": 427,
+      "gateCounts": {
+        "no-network": 28,
+        "rung-season": 28,
+        "no-polity:lead": 4,
+        "silent-stall-candidate": 1,
+        "staged-or-national": 85
+      },
+      "stallDays": [],
+      "closest": {
+        "day": 84,
+        "road": "lead",
+        "deficit": 0,
+        "shortfall": 0,
+        "gate": "staged-or-national",
+        "roads": {
+          "lead": {
+            "active": 4,
+            "seasoned": 4,
+            "deficit": 0,
+            "shortfall": 0,
+            "links": [
+              {
+                "other": "village_1",
+                "age": 74,
+                "trust": 78,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 10
+              },
+              {
+                "other": "village_0",
+                "age": 71,
+                "trust": 70,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 13
+              },
+              {
+                "other": "village_spl_32_33597",
+                "age": 49,
+                "trust": 54,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 35
+              },
+              {
+                "other": "village_3",
+                "age": 30,
+                "trust": 49,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 54
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "nearMissHorizon": {
+        "day": 151,
+        "gate": "staged-or-national",
+        "closest": {
+          "road": "lead",
+          "deficit": 0,
+          "shortfall": 59
+        },
+        "roads": {
+          "lead": {
+            "active": 6,
+            "seasoned": 3,
+            "deficit": 0,
+            "shortfall": 59,
+            "links": [
+              {
+                "other": "village_1",
+                "age": 141,
+                "trust": 100,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 10
+              },
+              {
+                "other": "village_0",
+                "age": 138,
+                "trust": 68,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 13
+              },
+              {
+                "other": "village_spl_32_33597",
+                "age": 116,
+                "trust": 62,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 35
+              },
+              {
+                "other": "village_3",
+                "age": 97,
+                "trust": 32,
+                "ageShort": 0,
+                "trustShort": 8,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 54
+              },
+              {
+                "other": "village_spl_24_97429",
+                "age": 66,
+                "trust": 9,
+                "ageShort": 0,
+                "trustShort": 31,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 85
+              },
+              {
+                "other": "village_2",
+                "age": 27,
+                "trust": 23,
+                "ageShort": 3,
+                "trustShort": 17,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 124
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "maxActiveSubs": 6,
+      "maxSeasonedSubs": 4,
+      "maxActiveAny": 6,
+      "maxSeasonedPeer": 0,
+      "cls": "staged",
+      "clsWhy": "stageNationalBeat x1",
+      "voiceBlank": false,
+      "voiceLineCount": 3,
+      "voiceLines": [
+        {
+          "day": 35,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        },
+        {
+          "day": 54,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        },
+        {
+          "day": 131,
+          "line": "⚠️ Ashford's fire is drifting from ours — their speaker doesn't linger at the gate the way they used to, and nobody over there says why. Bonds don't mend themselves; a tended fire remembers who fed it."
+        }
+      ],
+      "waitingEver": true,
+      "announcedEver": true,
+      "satEver": false,
+      "seatEnd": "lesser",
+      "livingEnd": 3,
+      "pantryEnd": 2200,
+      "deaths": 99,
+      "starv": 1,
+      "errors": 0,
+      "sayCount": 15891,
+      "saysKept": 410
+    },
+    {
+      "seed": 151111,
+      "leg": "census",
+      "days": 150,
+      "gameDays": 151,
+      "endReason": "survived",
+      "won": false,
+      "villageLost": false,
+      "maxWave": 5,
+      "stagedCalls": 1,
+      "answers": 1,
+      "nationalEver": true,
+      "nationalDays": 84,
+      "firstPolityDay": 60,
+      "firstStagedDay": null,
+      "stagedShape": null,
+      "networkLiveDay": 37,
+      "endRank": "national",
+      "standingEnd": 461,
+      "gateCounts": {
+        "no-network": 35,
+        "rung-season": 29,
+        "silent-stall-candidate": 1,
+        "staged-or-national": 84
+      },
+      "stallDays": [],
+      "closest": {
+        "day": 123,
+        "road": "lead",
+        "deficit": 0,
+        "shortfall": 41,
+        "gate": "staged-or-national",
+        "roads": {
+          "lead": {
+            "active": 7,
+            "seasoned": 5,
+            "deficit": 0,
+            "shortfall": 41,
+            "links": [
+              {
+                "other": "village_0",
+                "age": 107,
+                "trust": 62,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 16
+              },
+              {
+                "other": "village_1",
+                "age": 99,
+                "trust": 92,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 24
+              },
+              {
+                "other": "village_2",
+                "age": 93,
+                "trust": 64,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 30
+              },
+              {
+                "other": "village_spl_24_158",
+                "age": 90,
+                "trust": 65,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 33
+              },
+              {
+                "other": "village_3",
+                "age": 61,
+                "trust": 40,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 62
+              },
+              {
+                "other": "village_spl_34_7243",
+                "age": 59,
+                "trust": 30,
+                "ageShort": 0,
+                "trustShort": 10,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 64
+              },
+              {
+                "other": "village_spl_47_67490",
+                "age": 50,
+                "trust": 9,
+                "ageShort": 0,
+                "trustShort": 31,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 73
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "nearMissHorizon": {
+        "day": 151,
+        "gate": "staged-or-national",
+        "closest": {
+          "road": "lead",
+          "deficit": 0,
+          "shortfall": 46
+        },
+        "roads": {
+          "lead": {
+            "active": 7,
+            "seasoned": 4,
+            "deficit": 0,
+            "shortfall": 46,
+            "links": [
+              {
+                "other": "village_0",
+                "age": 135,
+                "trust": 64,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 16
+              },
+              {
+                "other": "village_1",
+                "age": 127,
+                "trust": 100,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 24
+              },
+              {
+                "other": "village_2",
+                "age": 121,
+                "trust": 70,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 30
+              },
+              {
+                "other": "village_spl_24_158",
+                "age": 118,
+                "trust": 57,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 33
+              },
+              {
+                "other": "village_3",
+                "age": 89,
+                "trust": 36,
+                "ageShort": 0,
+                "trustShort": 4,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 62
+              },
+              {
+                "other": "village_spl_34_7243",
+                "age": 87,
+                "trust": 32,
+                "ageShort": 0,
+                "trustShort": 8,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 64
+              },
+              {
+                "other": "village_spl_47_67490",
+                "age": 78,
+                "trust": 6,
+                "ageShort": 0,
+                "trustShort": 34,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 73
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "maxActiveSubs": 7,
+      "maxSeasonedSubs": 5,
+      "maxActiveAny": 7,
+      "maxSeasonedPeer": 0,
+      "cls": "staged",
+      "clsWhy": "stageNationalBeat x1",
+      "voiceBlank": false,
+      "voiceLineCount": 3,
+      "voiceLines": [
+        {
+          "day": 30,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        },
+        {
+          "day": 33,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        },
+        {
+          "day": 126,
+          "line": "⚠️ Ashford's fire is drifting from ours — their speaker doesn't linger at the gate the way they used to, and nobody over there says why. Bonds don't mend themselves; a tended fire remembers who fed it."
+        }
+      ],
+      "waitingEver": true,
+      "announcedEver": true,
+      "satEver": false,
+      "seatEnd": "lesser",
+      "livingEnd": 3,
+      "pantryEnd": 0,
+      "deaths": 60,
+      "starv": 0,
+      "errors": 0,
+      "sayCount": 17748,
+      "saysKept": 521
+    },
+    {
+      "seed": 151112,
+      "leg": "census",
+      "days": 150,
+      "gameDays": 150,
+      "endReason": "survived",
+      "won": false,
+      "villageLost": false,
+      "maxWave": 5,
+      "stagedCalls": 1,
+      "answers": 1,
+      "nationalEver": true,
+      "nationalDays": 77,
+      "firstPolityDay": 67,
+      "firstStagedDay": null,
+      "stagedShape": null,
+      "networkLiveDay": 43,
+      "endRank": "national",
+      "standingEnd": 512,
+      "gateCounts": {
+        "no-network": 41,
+        "rung-season": 28,
+        "silent-stall-candidate": 1,
+        "staged-or-national": 77
+      },
+      "stallDays": [],
+      "closest": {
+        "day": 73,
+        "road": "lead",
+        "deficit": 0,
+        "shortfall": 0,
+        "gate": "silent-stall-candidate",
+        "roads": {
+          "lead": {
+            "active": 3,
+            "seasoned": 3,
+            "deficit": 0,
+            "shortfall": 0,
+            "links": [
+              {
+                "other": "village_1",
+                "age": 51,
+                "trust": 56,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 22
+              },
+              {
+                "other": "village_0",
+                "age": 49,
+                "trust": 68,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 24
+              },
+              {
+                "other": "village_2",
+                "age": 36,
+                "trust": 54,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 37
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "nearMissHorizon": {
+        "day": 150,
+        "gate": "staged-or-national",
+        "closest": {
+          "road": "lead",
+          "deficit": 0,
+          "shortfall": 0
+        },
+        "roads": {
+          "lead": {
+            "active": 3,
+            "seasoned": 3,
+            "deficit": 0,
+            "shortfall": 0,
+            "links": [
+              {
+                "other": "village_1",
+                "age": 128,
+                "trust": 70,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 22
+              },
+              {
+                "other": "village_0",
+                "age": 126,
+                "trust": 85,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 24
+              },
+              {
+                "other": "village_2",
+                "age": 113,
+                "trust": 68,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 37
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "maxActiveSubs": 3,
+      "maxSeasonedSubs": 3,
+      "maxActiveAny": 3,
+      "maxSeasonedPeer": 0,
+      "cls": "staged",
+      "clsWhy": "stageNationalBeat x1",
+      "voiceBlank": false,
+      "voiceLineCount": 1,
+      "voiceLines": [
+        {
+          "day": 37,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        }
+      ],
+      "waitingEver": true,
+      "announcedEver": true,
+      "satEver": false,
+      "seatEnd": "lesser",
+      "livingEnd": 8,
+      "pantryEnd": 54802,
+      "deaths": 113,
+      "starv": 0,
+      "errors": 0,
+      "sayCount": 17326,
+      "saysKept": 325
+    },
+    {
+      "seed": 151113,
+      "leg": "census",
+      "days": 150,
+      "gameDays": 150,
+      "endReason": "survived",
+      "won": false,
+      "villageLost": false,
+      "maxWave": 4,
+      "stagedCalls": 1,
+      "answers": 1,
+      "nationalEver": true,
+      "nationalDays": 32,
+      "firstPolityDay": 118,
+      "firstStagedDay": null,
+      "stagedShape": null,
+      "networkLiveDay": 58,
+      "endRank": "national",
+      "standingEnd": 199,
+      "gateCounts": {
+        "no-network": 56,
+        "rung-season": 29,
+        "no-polity:lead": 29,
+        "silent-stall-candidate": 1,
+        "staged-or-national": 32
+      },
+      "stallDays": [],
+      "closest": {
+        "day": 133,
+        "road": "lead",
+        "deficit": 0,
+        "shortfall": 0,
+        "gate": "staged-or-national",
+        "roads": {
+          "lead": {
+            "active": 6,
+            "seasoned": 6,
+            "deficit": 0,
+            "shortfall": 0,
+            "links": [
+              {
+                "other": "village_1",
+                "age": 96,
+                "trust": 78,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 37
+              },
+              {
+                "other": "village_0",
+                "age": 57,
+                "trust": 68,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 76
+              },
+              {
+                "other": "village_2",
+                "age": 45,
+                "trust": 69,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 88
+              },
+              {
+                "other": "village_spl_37_8191",
+                "age": 43,
+                "trust": 59,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 90
+              },
+              {
+                "other": "village_3",
+                "age": 41,
+                "trust": 60,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 92
+              },
+              {
+                "other": "village_spl_36_34372",
+                "age": 30,
+                "trust": 64,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 103
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "nearMissHorizon": {
+        "day": 150,
+        "gate": "staged-or-national",
+        "closest": {
+          "road": "lead",
+          "deficit": 0,
+          "shortfall": 0
+        },
+        "roads": {
+          "lead": {
+            "active": 6,
+            "seasoned": 6,
+            "deficit": 0,
+            "shortfall": 0,
+            "links": [
+              {
+                "other": "village_1",
+                "age": 113,
+                "trust": 88,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 37
+              },
+              {
+                "other": "village_0",
+                "age": 74,
+                "trust": 65,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 76
+              },
+              {
+                "other": "village_2",
+                "age": 62,
+                "trust": 75,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 88
+              },
+              {
+                "other": "village_spl_37_8191",
+                "age": 60,
+                "trust": 56,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 90
+              },
+              {
+                "other": "village_3",
+                "age": 58,
+                "trust": 62,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 92
+              },
+              {
+                "other": "village_spl_36_34372",
+                "age": 47,
+                "trust": 66,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 103
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "maxActiveSubs": 6,
+      "maxSeasonedSubs": 6,
+      "maxActiveAny": 6,
+      "maxSeasonedPeer": 0,
+      "cls": "staged",
+      "clsWhy": "stageNationalBeat x1",
+      "voiceBlank": false,
+      "voiceLineCount": 4,
+      "voiceLines": [
+        {
+          "day": 88,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        },
+        {
+          "day": 90,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        },
+        {
+          "day": 92,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        },
+        {
+          "day": 103,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        }
+      ],
+      "waitingEver": true,
+      "announcedEver": true,
+      "satEver": false,
+      "seatEnd": "lesser",
+      "livingEnd": 9,
+      "pantryEnd": 15165,
+      "deaths": 54,
+      "starv": 0,
+      "errors": 0,
+      "sayCount": 13818,
+      "saysKept": 326
+    },
+    {
+      "seed": 151114,
+      "leg": "census",
+      "days": 150,
+      "gameDays": 150,
+      "endReason": "survived",
+      "won": false,
+      "villageLost": false,
+      "maxWave": 5,
+      "stagedCalls": 0,
+      "answers": 0,
+      "nationalEver": false,
+      "nationalDays": 0,
+      "firstPolityDay": null,
+      "firstStagedDay": null,
+      "stagedShape": null,
+      "networkLiveDay": 47,
+      "endRank": "regional",
+      "standingEnd": 625,
+      "gateCounts": {
+        "no-network": 45,
+        "rung-season": 29,
+        "no-polity:lead": 74
+      },
+      "stallDays": [],
+      "closest": {
+        "day": 93,
+        "road": "lead",
+        "deficit": 2,
+        "shortfall": 53,
+        "gate": "no-polity:lead",
+        "roads": {
+          "lead": {
+            "active": 3,
+            "seasoned": 1,
+            "deficit": 2,
+            "shortfall": 53,
+            "links": [
+              {
+                "other": "village_0",
+                "age": 67,
+                "trust": 54,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 26
+              },
+              {
+                "other": "village_3",
+                "age": 66,
+                "trust": 27,
+                "ageShort": 0,
+                "trustShort": 13,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 27
+              },
+              {
+                "other": "village_spl_36_5320",
+                "age": 0,
+                "trust": 30,
+                "ageShort": 30,
+                "trustShort": 10,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 93
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "nearMissHorizon": {
+        "day": 150,
+        "gate": "no-polity:lead",
+        "closest": {
+          "road": "lead",
+          "deficit": 2,
+          "shortfall": 126
+        },
+        "roads": {
+          "lead": {
+            "active": 5,
+            "seasoned": 1,
+            "deficit": 2,
+            "shortfall": 126,
+            "links": [
+              {
+                "other": "village_0",
+                "age": 124,
+                "trust": 75,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 26
+              },
+              {
+                "other": "village_3",
+                "age": 123,
+                "trust": 19,
+                "ageShort": 0,
+                "trustShort": 21,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 27
+              },
+              {
+                "other": "village_spl_36_5320",
+                "age": 57,
+                "trust": 14,
+                "ageShort": 0,
+                "trustShort": 26,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 93
+              },
+              {
+                "other": "village_1",
+                "age": 56,
+                "trust": 3,
+                "ageShort": 0,
+                "trustShort": 37,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 94
+              },
+              {
+                "other": "village_spl_25_86738",
+                "age": 5,
+                "trust": 23,
+                "ageShort": 25,
+                "trustShort": 17,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 145
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "maxActiveSubs": 5,
+      "maxSeasonedSubs": 1,
+      "maxActiveAny": 5,
+      "maxSeasonedPeer": 0,
+      "cls": "b-throughput",
+      "clsWhy": "maxSeasonedSubs 1 maxActiveSubs 5 maxSeasonedPeer 0",
+      "voiceBlank": false,
+      "voiceLineCount": 3,
+      "voiceLines": [
+        {
+          "day": 93,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        },
+        {
+          "day": 94,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        },
+        {
+          "day": 145,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        }
+      ],
+      "waitingEver": true,
+      "announcedEver": true,
+      "satEver": false,
+      "seatEnd": "lesser",
+      "livingEnd": 3,
+      "pantryEnd": 5185,
+      "deaths": 90,
+      "starv": 1,
+      "errors": 0,
+      "sayCount": 17104,
+      "saysKept": 364
+    },
+    {
+      "seed": 151115,
+      "leg": "census",
+      "days": 150,
+      "gameDays": 152,
+      "endReason": "survived",
+      "won": false,
+      "villageLost": false,
+      "maxWave": 5,
+      "stagedCalls": 1,
+      "answers": 1,
+      "nationalEver": true,
+      "nationalDays": 24,
+      "firstPolityDay": 128,
+      "firstStagedDay": null,
+      "stagedShape": null,
+      "networkLiveDay": 32,
+      "endRank": "national",
+      "standingEnd": 852,
+      "gateCounts": {
+        "no-network": 30,
+        "rung-season": 29,
+        "no-polity:lead": 65,
+        "silent-stall-candidate": 1,
+        "staged-or-national": 24
+      },
+      "stallDays": [],
+      "closest": {
+        "day": 128,
+        "road": "lead",
+        "deficit": 0,
+        "shortfall": 0,
+        "gate": "silent-stall-candidate",
+        "roads": {
+          "lead": {
+            "active": 3,
+            "seasoned": 3,
+            "deficit": 0,
+            "shortfall": 0,
+            "links": [
+              {
+                "other": "village_3",
+                "age": 117,
+                "trust": 59,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 11
+              },
+              {
+                "other": "village_0",
+                "age": 108,
+                "trust": 57,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 20
+              },
+              {
+                "other": "village_2",
+                "age": 30,
+                "trust": 46,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 98
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "nearMissHorizon": {
+        "day": 152,
+        "gate": "staged-or-national",
+        "closest": {
+          "road": "lead",
+          "deficit": 0,
+          "shortfall": 0
+        },
+        "roads": {
+          "lead": {
+            "active": 3,
+            "seasoned": 3,
+            "deficit": 0,
+            "shortfall": 0,
+            "links": [
+              {
+                "other": "village_3",
+                "age": 141,
+                "trust": 67,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 11
+              },
+              {
+                "other": "village_0",
+                "age": 132,
+                "trust": 61,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 20
+              },
+              {
+                "other": "village_2",
+                "age": 54,
+                "trust": 45,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 98
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "maxActiveSubs": 3,
+      "maxSeasonedSubs": 3,
+      "maxActiveAny": 3,
+      "maxSeasonedPeer": 0,
+      "cls": "staged",
+      "clsWhy": "stageNationalBeat x1",
+      "voiceBlank": false,
+      "voiceLineCount": 1,
+      "voiceLines": [
+        {
+          "day": 98,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        }
+      ],
+      "waitingEver": true,
+      "announcedEver": true,
+      "satEver": false,
+      "seatEnd": "lesser",
+      "livingEnd": 8,
+      "pantryEnd": 12168,
+      "deaths": 112,
+      "starv": 0,
+      "errors": 0,
+      "sayCount": 17389,
+      "saysKept": 482
+    },
+    {
+      "seed": 151116,
+      "leg": "census",
+      "days": 150,
+      "gameDays": 151,
+      "endReason": "survived",
+      "won": false,
+      "villageLost": false,
+      "maxWave": 5,
+      "stagedCalls": 1,
+      "answers": 1,
+      "nationalEver": true,
+      "nationalDays": 67,
+      "firstPolityDay": 84,
+      "firstStagedDay": null,
+      "stagedShape": null,
+      "networkLiveDay": 27,
+      "endRank": "national",
+      "standingEnd": 660,
+      "gateCounts": {
+        "no-network": 25,
+        "rung-season": 29,
+        "no-polity:lead": 27,
+        "silent-stall-candidate": 1,
+        "staged-or-national": 67
+      },
+      "stallDays": [],
+      "closest": {
+        "day": 89,
+        "road": "lead",
+        "deficit": 0,
+        "shortfall": 20,
+        "gate": "staged-or-national",
+        "roads": {
+          "lead": {
+            "active": 5,
+            "seasoned": 3,
+            "deficit": 0,
+            "shortfall": 20,
+            "links": [
+              {
+                "other": "village_0",
+                "age": 83,
+                "trust": 66,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 6
+              },
+              {
+                "other": "village_1",
+                "age": 66,
+                "trust": 70,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 23
+              },
+              {
+                "other": "village_2",
+                "age": 35,
+                "trust": 56,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 54
+              },
+              {
+                "other": "village_spl_23_44408",
+                "age": 25,
+                "trust": 49,
+                "ageShort": 5,
+                "trustShort": 0,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 64
+              },
+              {
+                "other": "village_spl_26_40872",
+                "age": 15,
+                "trust": 40,
+                "ageShort": 15,
+                "trustShort": 0,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 74
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "nearMissHorizon": {
+        "day": 151,
+        "gate": "staged-or-national",
+        "closest": {
+          "road": "lead",
+          "deficit": 0,
+          "shortfall": 25
+        },
+        "roads": {
+          "lead": {
+            "active": 6,
+            "seasoned": 5,
+            "deficit": 0,
+            "shortfall": 25,
+            "links": [
+              {
+                "other": "village_0",
+                "age": 145,
+                "trust": 73,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 6
+              },
+              {
+                "other": "village_1",
+                "age": 128,
+                "trust": 88,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 23
+              },
+              {
+                "other": "village_2",
+                "age": 97,
+                "trust": 59,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 54
+              },
+              {
+                "other": "village_spl_23_44408",
+                "age": 87,
+                "trust": 61,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 64
+              },
+              {
+                "other": "village_spl_26_40872",
+                "age": 77,
+                "trust": 43,
+                "ageShort": 0,
+                "trustShort": 0,
+                "seasoned": true,
+                "conquered": false,
+                "formedDay": 74
+              },
+              {
+                "other": "village_3",
+                "age": 61,
+                "trust": 15,
+                "ageShort": 0,
+                "trustShort": 25,
+                "seasoned": false,
+                "conquered": false,
+                "formedDay": 90
+              }
+            ]
+          },
+          "covenant": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "trade": {
+            "active": 0,
+            "seasoned": 0,
+            "deficit": 3,
+            "shortfall": 210,
+            "links": []
+          },
+          "belong": {
+            "active": 0,
+            "deficit": null,
+            "shortfall": null,
+            "links": []
+          }
+        }
+      },
+      "maxActiveSubs": 6,
+      "maxSeasonedSubs": 5,
+      "maxActiveAny": 6,
+      "maxSeasonedPeer": 0,
+      "cls": "staged",
+      "clsWhy": "stageNationalBeat x1",
+      "voiceBlank": false,
+      "voiceLineCount": 3,
+      "voiceLines": [
+        {
+          "day": 54,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        },
+        {
+          "day": 64,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        },
+        {
+          "day": 74,
+          "line": "Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come."
+        }
+      ],
+      "waitingEver": true,
+      "announcedEver": true,
+      "satEver": false,
+      "seatEnd": "lesser",
+      "livingEnd": 7,
+      "pantryEnd": 12121,
+      "deaths": 130,
+      "starv": 0,
+      "errors": 0,
+      "sayCount": 15931,
+      "saysKept": 398
+    }
+  ],
+  "summary": {
+    "seeds": [
+      151101,
+      151102,
+      151103,
+      151104,
+      151105,
+      151106,
+      151107,
+      151108,
+      151109,
+      151110,
+      151111,
+      151112,
+      151113,
+      151114,
+      151115,
+      151116
+    ],
+    "staged": 14,
+    "answered": 14,
+    "national": 14,
+    "tableOffered": 16,
+    "sat": 0,
+    "wins": 0,
+    "wave4Unlocked": 16,
+    "wave5Unlocked": 15,
+    "medianGameDays": 151,
+    "medianGameDaysStagers": 151,
+    "medianGameDaysNonStagers": 151,
+    "villageLost": 1,
+    "deaths": 1482,
+    "starv": 4,
+    "classes": {
+      "staged": 14,
+      "b-throughput": 2
+    }
+  },
+  "verdict": {
+    "n": 16,
+    "staged": 14,
+    "nonStagers": [
+      151109,
+      151114
+    ],
+    "classified": 2,
+    "diagGo": true
+  }
+}

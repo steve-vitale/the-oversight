@@ -1,0 +1,146 @@
+{
+  "killLine": 111,
+  "before": {
+    "fought": 29,
+    "kills": 0,
+    "lineCrossings": 0,
+    "meanDpr": 33.13,
+    "medianDpr": 34.75,
+    "killsPerExposure": 0,
+    "deathsPerRun": 87.13,
+    "deathsPer100d": 63.5,
+    "seeds": 16,
+    "instrumentErrors": 0
+  },
+  "after": {
+    "fought": 20,
+    "kills": 1,
+    "lineCrossings": 3,
+    "meanDpr": 81.41,
+    "medianDpr": 76.66,
+    "killsPerExposure": 0.05,
+    "deathsPerRun": 94.88,
+    "deathsPer100d": 70.8,
+    "seeds": 16,
+    "instrumentErrors": 0
+  },
+  "pairedSeeds": [
+    {
+      "seed": 112704,
+      "before": 0,
+      "after": 45.5
+    },
+    {
+      "seed": 112706,
+      "before": 35.25,
+      "after": 113.18
+    },
+    {
+      "seed": 112707,
+      "before": 34.75,
+      "after": 67.27
+    },
+    {
+      "seed": 112710,
+      "before": 26.5,
+      "after": 42.5
+    },
+    {
+      "seed": 112711,
+      "before": 22.69,
+      "after": 71.11
+    },
+    {
+      "seed": 112712,
+      "before": 18.13,
+      "after": 70.13
+    },
+    {
+      "seed": 112713,
+      "before": 53.1,
+      "after": 95.69
+    }
+  ],
+  "unpairedSeeds": [
+    {
+      "seed": 112705,
+      "leg": "before-only"
+    },
+    {
+      "seed": 112709,
+      "leg": "before-only"
+    },
+    {
+      "seed": 112703,
+      "leg": "after-only"
+    },
+    {
+      "seed": 112714,
+      "leg": "after-only"
+    },
+    {
+      "seed": 112715,
+      "leg": "after-only"
+    },
+    {
+      "seed": 112716,
+      "leg": "after-only"
+    }
+  ],
+  "pairedMeanDpr": {
+    "before": 27.2,
+    "after": 72.2
+  },
+  "ratio": 2.654,
+  "medianDpr": {
+    "before": 34.75,
+    "after": 76.66
+  },
+  "medianRatio": 2.206,
+  "D1": {
+    "threshold": "median after >= median before x 1.15",
+    "pass": true,
+    "ratio": 2.206
+  },
+  "K1": {
+    "threshold": "after kills >= 1 AND kills/fought after > kills/fought before",
+    "pass": true,
+    "kills": 1,
+    "beforeRate": 0,
+    "afterRate": 0.05
+  },
+  "G1": {
+    "threshold": "deaths/run after <= before + 15 AND deaths/100d after <= before + 8",
+    "pass": true,
+    "deathsPerRun": {
+      "before": 87.13,
+      "after": 94.88,
+      "delta": 7.75,
+      "pass": true
+    },
+    "deathsPer100d": {
+      "before": 63.5,
+      "after": 70.8,
+      "delta": 7.3,
+      "pass": true
+    }
+  },
+  "D2": {
+    "threshold": "after line-crossings >= 2",
+    "pass": true,
+    "kills": 1,
+    "lineCrossings": 3
+  },
+  "W0": {
+    "afterRowsWithAllies": 20,
+    "afterNotEngaged": 0,
+    "beforeRowsEngaged": 0,
+    "pass": true
+  },
+  "W1": {
+    "beforeFought": 29,
+    "afterFought": 20,
+    "pass": true
+  },
+  "verdict": "ENABLE-GO"
+}

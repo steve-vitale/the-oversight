@@ -17,7 +17,10 @@
 // two originals stay first, in order), and selection is
 // no-repeat-until-exhausted within one outing via r.talkUsed (pool indices
 // spoken on THIS outing; first unused index each press; reset only when
-// the pool is exhausted). Deterministic, no RNG.
+// the pool is exhausted). Deterministic, no RNG. Widened 6 -> 8 in r297
+// (journey-social r297 2026-11-28) with the used-set also carried on the
+// favor (f.trailTalkUsed) so the pool walks continuously across outings
+// of the same favor instead of restarting at 0 per outing.
 //
 // PROOF SHAPE (godpath lib, real outing — test-joint-outing pattern):
 // stage a real forage_help favour through the public path (build, commit,
@@ -105,16 +108,16 @@ const K = require('./godpath/lib'), T = K.reporter('journey-social-r236-trailtk'
    T.ok('talk press ' + (i + 1) + ' speaks', !!(talk && talk.ok && talk.line), talk && talk.line);
    lines.push(talk.line);
  }
- const firstSix = lines.slice(0, 6);
- const distinctSix = new Set(firstSix).size;
- T.ok('DISCRIMINATOR 1: first 6 presses are all distinct lines', distinctSix === 6, 'distinct=' + distinctSix + ' lines=' + JSON.stringify(firstSix));
+ const firstEight = lines.slice(0, 8);
+ const distinctEight = new Set(firstEight).size;
+ T.ok('DISCRIMINATOR 1: first 8 presses are all distinct lines', distinctEight === 8, 'distinct=' + distinctEight + ' lines=' + JSON.stringify(firstEight));
  const counts = {};
  for (const l of lines) counts[l] = (counts[l] || 0) + 1;
  const maxRec = Math.max(...Object.values(counts));
  const distinctTwelve = Object.keys(counts).length;
- T.ok('DISCRIMINATOR 2: 12 presses use all 6 pool lines', distinctTwelve === 6, 'distinct=' + distinctTwelve);
+ T.ok('DISCRIMINATOR 2: 12 presses use all 8 pool lines', distinctTwelve === 8, 'distinct=' + distinctTwelve);
  T.ok('DISCRIMINATOR 2: no line recurs more than twice in 12 presses', maxRec <= 2, 'maxRecurrence=' + maxRec + ' counts=' + JSON.stringify(counts));
- T.ok('DISCRIMINATOR 3: press 7 repeats press 1 (pool exhausted, honest reset)', lines[6] === lines[0], 'press7=' + JSON.stringify(lines[6]) + ' press1=' + JSON.stringify(lines[0]));
+ T.ok('DISCRIMINATOR 3: press 9 repeats press 1 (pool exhausted, honest reset)', lines[8] === lines[0], 'press9=' + JSON.stringify(lines[8]) + ' press1=' + JSON.stringify(lines[0]));
  // ---- GUARDS (pass on base AND fix) ----
  const openers = ['Two pairs of eyes, twice the ground', 'grins. Good ground', 'This is the part I like', 'Slow. The patch gives more'];
  const seconds = ['Onward', 'Not bad for two pairs of hands', 'Tell me what you see', 'Keep together out here'];

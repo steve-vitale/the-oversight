@@ -1,0 +1,37 @@
+
+PRE-DEATH d41: bearer <redacted>, topTrust=[{"id":"Luna","t":90},{"id":"Greta","t":90},{"id":"Marcus","t":88},{"id":"Oliver","t":85}], roster=8
+INH readable=true scripted=true deadItems=17 distinct=16 transferred=3 vanished=3 keptPlants=14 inheritedPlants=4 keptSkills=5 inheritedSkills=9 succTrustPre=88 succTrustPost=59
+PARITY readable=true equal=true inherited=[] pre=["green_whisper","lucky_rock","rage","green_thumb"] post=["green_whisper","lucky_rock","rage","green_thumb"]
+DEATH d41 (the expedition, scripted): August -> Marcus | passed=true lin=true mo=true trust=59 vouchers=6
+  BURIAL d+3: corpse found=true respects=true bury=true
+  INH d+3: transferred=3 vanished=3 of 16 distinct dead-bearer items
+  CONVO d+3 with Luna (refused=false)
+  CONVO d+3 with Greta (refused=false)
+  NEWCOMER-PROBE d+3 with Zoe (arrived d+3, trust=30 refused=false)
+  STRANGER-PROBE d+3 with Oliver (trust=86 refused=false)
+  CONVO d+7 with Luna (refused=false)
+  CONVO d+7 with Oliver (refused=false)
+  CONVO d+14 with Luna (refused=false)
+  CONVO d+14 with Oliver (refused=false)
+  BOND-CONVO d+14 with Greta (depth=0 v=8 refused=false)
+  CONVO d+30 with Wagner (refused=false)
+  CONVO d+30 with Greta (refused=false)
+  CONVO d+45 with Sofia (refused=false)
+  CONVO d+45 with Farid (refused=false)
+
+FUNERAL: deathBeat=5 recover=1 vouch=1 (eligible=6) echo=10 organicBurial={"respects":false,"bury":false} halfRation=3
+
+MEAL-GATE: audited=49 violations=0 noMealDays=9 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=49 signals={"levelUp":true,"systemVoice":71,"offerLines":34,"codexPlantsDelta":29,"codexSkillsDelta":22,"codexAbilitiesDelta":12,"xpDelta":51,"any":true} pantry 69969->9169
+TRUST-DIALS: office 59->78 (+19, climb) | villageMean 81.5->66.4 (-15.1, fall) | ge60 6->4 | movers>=5: [{"id":"Wagner","from":68,"to":90,"delta":22},{"id":"Sofia","from":72,"to":88,"delta":16},{"id":"Farid","from":84,"to":89,"delta":5}]
+DEED-LEDGER: calls=28 summary={"teachPlant":{"calls":17,"ok":17,"deltaSum":0,"deltaN":17,"positive":0,"meanDelta":0},"giveFood":{"calls":6,"ok":6,"deltaSum":13,"deltaN":6,"positive":6,"meanDelta":2.17},"donateToPantry":{"calls":5,"ok":5,"deltaSum":0,"deltaN":0,"positive":0,"meanDelta":null}}
+
+IDENTITY TRIPS: raw=0 grief-excluded=0
+METRICS: m1=true m2a=true m2b=true m3=true(echoMentions=10 (convo=10, say=0)) m4=true m5=manual | endDay=90 alive=7 over=true
+anomalies: 0
+S-METRICS: s1=false s2=true s3=true s4=false s5=true dayAdv=49
+T-METRICS: t1=true(panels=d+0,d+7,d+15,d+31) t2=true(deedCalls=28) trustVerdict={"readable":true,"officeMantle":59,"officeLast":78,"officeDelta":19,"officeClass":"climb","villageMantle":81.5,"villageLast":66.4,"villageDelta":-15.1,"villageClass":"fall","villageGe60Mantle":6,"villageGe60Last":4,"movers":[{"id":"Wagner","from":68,"to":90,"delta":22},{"id":"Sofia","from":72,"to":88,"delta":16},{"id":"Farid","from":84,"to":89,"delta":5}]}
+E6/CALLCHECK: e6={"callMoves":13,"withCensus":13,"chainHandoffs":4,"trustMoves":9} callCheck={"dailyMoveDays":13,"callMoveDays":12,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=true(echoV2b=11 (v2=11, excludedLoot=0))
+E7/R47: e7={"trustMoves":9,"soloOffice":1,"soloOfficeDeltas":[1],"soloBearerDeltaExact":[1],"singleMoverBearer":1,"singleMoverOther":3,"eventClass":{"event-only":1,"deed-only":0,"both":8,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":10,"v2":11,"v2Say":1,"v2Delta":1,"arcExcluded":3,"teleWeek2":4,"collision":[]} e2={"chainN":4,"known":4,"unknown":0} e3={"dailyDays":50,"moves":13}

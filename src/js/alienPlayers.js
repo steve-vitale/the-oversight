@@ -1316,7 +1316,7 @@
     // usable: useItem reads item.name and decrements item.units, and a bare
     // {itemId,id} entry crashed the first and NaN'd the second (break-it
     // 2026-10-08 r4: the "beautiful alien medkit" was an unusable brick).
-    apGrantItem: function (itemId) {
+    apGrantItem: function (itemId, voiceSource, voiceSender) {
       var def = null;
       try {
         var items = this.data.items || [];
@@ -1342,6 +1342,9 @@
         s.inventory = s.inventory || [];
         s.inventory.push(entry);
       } catch (e2) {}
+      // GRANTVOICE (sim-grantvoice-b): true fan/show grants voice the
+      // scholar recipient; salvage strip passes no voiceSource.
+      if (voiceSource) { try { this._gearVoice('grant', { itemId: itemId, speakerId: this.villagerId, source: voiceSource, sender: voiceSender }); } catch (e3) {} }
       return entry;
     },
 
@@ -1428,7 +1431,7 @@
         // name and no units — useItem crashed on item.name.toLowerCase()
         // (TypeError) and item.units-- went NaN, so the "gift" was a brick.
         // apGrantItem builds a real, usable entry from the item def.
-        try { this.apGrantItem(gift.id); } catch (e) {}
+        try { this.apGrantItem(gift.id, 'fan'); } catch (e) {}
       } else {
         // Said out loud, never a silent pocket (no-silent-actions rule).
         this.say('The vault was feeling shy tonight — just the snacks. The thought is televised.');
@@ -1490,7 +1493,7 @@
           // WACKY, NEVER DINNER (canon; break-it fame-seeker 2026-10-10):
           // same BEANS hole as apCarePackage had — one helper, one rule.
           var wg = this.apWackyGift ? this.apWackyGift(1) : null;
-          if (wg) this.apGrantItem(wg.id);
+          if (wg) this.apGrantItem(wg.id, 'fan');
           else this.say('(The vault was shy — the thought counts. The thought is televised.)');
         } catch (e) {}
       }
@@ -1852,7 +1855,7 @@
         // HONEST (break-it 2026-10-08 r4): granted via apGrantItem — a bare
         // {itemId,id} entry crashed useItem (no name) and never consumed
         // (no units). The medkit must actually heal when used.
-        try { this.apGrantItem('medfoam_canister'); } catch (e) {}
+        try { this.apGrantItem('medfoam_canister', 'fan'); } catch (e) {}
         // KNOWLEDGE GATE (break-it 2026-10-10 r13): per.name pre-reveal.
         this.say('(' + (_pkgKnown ? 'It\'s a tracker. ' + per.name + ' now knows where you sleep.'
           : 'It\'s a tracker. Whoever sent this now knows where you sleep.') + ' The medkit is real, though — out here you don\'t throw those away.)');
@@ -1909,7 +1912,7 @@
         this.say('📦 A package arrives wrapped in gold ribbon, far too big for what\'s inside. The card reads: "A gift! From ME! Everyone look how generous I am! — B."');
         if (_wg) {
           this.say('Inside: ' + (_wg.name || _wg.id) + (_wg.desc ? ' — ' + _wg.desc : '') + '. Plus 400 kcal of snacks that cost more than your house.');
-          try { this.apGrantItem(_wg.id); } catch (e) {}
+          try { this.apGrantItem(_wg.id, 'fan'); } catch (e) {}
         } else {
           this.say('Inside: 400 kcal of snacks that cost more than your house. The vault was shy about the curio.');
         }

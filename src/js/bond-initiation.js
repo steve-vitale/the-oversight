@@ -77,6 +77,83 @@
   var LINK_TICK_P = 0.5;    // npcLinkRaiseTick: link-raise staging lottery
   var LINK_ACCEPT_ROTATION = {}; // journey-landing r148: last accept pool
   var LINK_RAISE_ROTATION = {}; // journey-scale r248: last raise-opener pool
+  var LINK_RAISE_LAST_LINE = null; // sim-raisevoice-b: last served raise
+  // line (exact text) — the consecutive-verbatim guard. Run-scoped.
+  var LINK_RAISE_LAST_BY_PAIR = {}; // sim-raisevoice-b pilot repair:
+  // last line served per raiser|village pair — a villager re-raising
+  // the same village never repeats their own last words verbatim,
+  // even when other raises intervened (pilot same-pair repeats 2).
+  // RAISEVOICE (sim-raisevoice-b): raise voice remembers prior
+  // unanswered raises for the same raiser/village pair (tier pools
+  // keyed on the real linkRaiseState record) and residual opener
+  // pools widen to 6 (variant 0 = old verbatim). Voice-only: the
+  // expiredCount counter is read only by linkRaiseLine.
+  // RAISEVOICE=0 = exact old pools, pick, and state shape.
+  function raiseVoiceOn() {
+    try { return !(typeof process !== 'undefined' && process.env && process.env.RAISEVOICE === '0'); } catch (e) { return true; }
+  }
+  // BONDVOICE2 (sim-bondvoice2-b): bond-proposal opener pool widens
+  // 3 -> 6 with a refused-memory pool keyed on the pair's real
+  // bondState record, and the link-decline reply widens 1 -> 6
+  // (variant 0 = old verbatim in each pool). Hash pick, no RNG
+  // draws; global + per-speaker/per-pair last-line guards (module
+  // vars, run-scoped, written only gate-on). No new persisted
+  // state. BONDVOICE2=0 = exact old pools, pick, and verbatim.
+  // PILOT NO-GO (sim-bondvoice2-b, identity 7/8: nameless bond
+  // lines repeat into the conversation run-ledger, so variety
+  // changes ledger-block frequency and diverges the sim) — was
+  // OPT-IN pending a re-prereg. RE-JUDGED GO (sim-bondflip-b,
+  // pooled 16 paired on talkflip base, outcome-equivalence bars:
+  // distinct 3->7, max share 36.7%->22.2%, consec-verbatim 9->0,
+  // truth 100%, national/second/wins/full/deaths inside frozen
+  // deltas) — flipped DEFAULT-ON per the frozen enablement rule:
+  // unset/=1 widened, BONDVOICE2=0 = exact old.
+  var BOND_LAST_LINE = null;
+  var BOND_LAST_BY_SPEAKER = {};
+  var DECLINE_LAST_LINE = null;
+  var DECLINE_LAST_BY_PAIR = {};
+  function bondVoice2On() {
+    try { return !(typeof process !== 'undefined' && process.env && process.env.BONDVOICE2 === '0'); } catch (e) { return true; }
+  }
+  // ACCEPTVOICE (sim-acceptvoice-b): the two accept replies widen
+  // to 6-line pools — acceptBondProposal (was 1 verbatim line) and
+  // linkAcceptLine (was 2 per lore `how`; both pre-existing lines
+  // keep their indices). First-unledgered pick with rotation: the
+  // search starts past the last served index, so widened lines
+  // actually serve instead of pool[0]/[1] alternating once the
+  // 48-entry run ledger ages out (r148 lesson). 0 RNG draws; lines
+  // claim no name/numeral/prior event they cannot prove (link lines
+  // claim only their lore `how`). RE-JUDGED GO (sim-acceptvoice-b,
+  // pooled 16 paired, outcome-equivalence bars: link distinct
+  // templates 2->6, max share 57.6%->24.2%, consec-verbatim 0,
+  // truth 100%, wall identical both legs, identity 16/16
+  // diagnostic; bond-accept staged-proof-only at 5 pooled) —
+  // flipped DEFAULT-ON per the frozen enablement rule:
+  // unset/=1 widened, ACCEPTVOICE=0 = exact old pools/pick/verbatim.
+  var ACCEPT_BOND_LAST_IDX = null;
+  var ACCEPT_BOND_LAST_BY_SPEAKER = {};
+  var LINK_ACCEPT_LAST_BY_SPEAKER = {};
+  function acceptVoiceOn() {
+    try { return !(typeof process !== 'undefined' && process.env && process.env.ACCEPTVOICE === '0'); } catch (e) { return true; }
+  }
+  function acceptVoicePick(pool, lastIdx, speakerLastLine) {
+    var start = (typeof lastIdx === 'number') ? (lastIdx + 1) % pool.length : 0;
+    var rl = [];
+    try { rl = (typeof G.convoRunLedger === 'function') ? G.convoRunLedger() : []; } catch (e) { rl = []; }
+    var key = function (t) {
+      var ch = (typeof G.convoSplitBeats === 'function') ? G.convoSplitBeats(t) : [t];
+      return String((ch && ch[0]) || t).trim();
+    };
+    for (var o = 0; o < pool.length; o++) {
+      var idx = (start + o) % pool.length;
+      if (pool.length > 1 && pool[idx] === speakerLastLine) continue;
+      if (rl.indexOf(key(pool[idx])) === -1) return idx;
+    }
+    // All ledgered (or speaker-skipped): rotation still moves on —
+    // a fresh index beats repeating the last served line verbatim.
+    if (pool.length > 1 && pool[start] === speakerLastLine) return (start + 1) % pool.length;
+    return start;
+  }
   // INDEX served per `how` (see linkRaiseLine). Same ledger-window problem
   // as the accept line: first-unledgered alone always returns pool[0]
   // once the ledger ages out, so rotation breaks ties among unledgered
@@ -171,6 +248,29 @@
       v.linkRaiseState = v.linkRaiseState || {};
       return v.linkRaiseState;
     } catch (e) { return {}; }
+  }
+  // sim-raisevoice-b: record a decided/expired link raise. With the
+  // gate on, the record also carries expiredCount — consecutive
+  // expiries since the pair's last accept/refuse (legacy records
+  // with outcome 'expired' and no count read as 1) — so the raise
+  // voice can remember being ignored, and how often. The counter
+  // is read ONLY by linkRaiseLine; cooldown reads day/outcome as
+  // before. Gate off: exact old record shape, no counter writes.
+  function recordLinkRaiseOutcome(vid, villageId, outcome) {
+    var lk = pairKey(vid, villageId);
+    var rec = { day: dayOf(), outcome: outcome };
+    if (raiseVoiceOn()) {
+      var prev = linkRaiseState()[lk] || null;
+      if (outcome === 'expired') {
+        var pc = (prev && prev.outcome === 'expired')
+          ? (typeof prev.expiredCount === 'number' ? prev.expiredCount : 1) : 0;
+        rec.expiredCount = pc + 1;
+      } else {
+        rec.expiredCount = 0;
+      }
+    }
+    linkRaiseState()[lk] = rec;
+    return rec;
   }
   function pairKey(a, b) {
     try { if (G.bondKey) return G.bondKey(a, b); } catch (e) {}
@@ -607,13 +707,53 @@
   }
 
   // ---------- NPC -> SCHOLAR PROPOSALS (pending beats) ----------
+  // sim-bondvoice2-b pick: bondHash on (surface|speaker|key|day),
+  // no RNG draws; advance one index if the pick would repeat the
+  // global last line or this speaker/pair's last line verbatim.
+  function bondVoice2Pick(pool, surface, vid, key, lastGlobal, lastByKey) {
+    var idx = Math.floor(bondRoll('bondvoice2', surface, vid, key, dayOf()) * pool.length);
+    if (idx < 0) idx = 0;
+    if (idx >= pool.length) idx = pool.length - 1;
+    var keyLast = lastByKey[key] || null;
+    var guard = 0;
+    while (pool.length > 1 && guard < pool.length
+        && (pool[idx] === lastGlobal || pool[idx] === keyLast)) {
+      idx = (idx + 1) % pool.length; guard++;
+    }
+    lastByKey[key] = pool[idx];
+    return pool[idx];
+  }
   function bondProposalLine(vid) {
-    var n = nameOf(vid);
-    return bondPick([
+    var fresh = [
       '"Can I ask you something? ... I want us to stick together. Properly. Watch each other\'s backs."',
       '"I\'ve been thinking. You and me — we should be bonded. Not just neighbors. Will you stick with me?"',
       '"Hey. I want to ask it plain: will you be my bonded friend? I\'ll watch your back if you watch mine."',
-    ], 'bondline:' + vid);
+      '"I keep thinking we look out for each other anyway. Make it real? Stick with me."',
+      '"No speeches. You\'re who I want at my back. Will you be bonded with me?"',
+      '"When it goes bad out there, I want us answering for each other. Bond with me?"'
+    ];
+    if (!bondVoice2On()) return bondPick(fresh.slice(0, 3), 'bondline:' + vid);
+    // Refused-memory: only when the pair's real record says the
+    // bearer <redacted> no before (staging enforces the 14d cooldown, so
+    // this is a weeks-old answer being revisited, truthfully).
+    var prior = null;
+    try { prior = bondState()[pairKey(vid, scholarId())] || null; } catch (e) { prior = null; }
+    if (prior && prior.outcome === 'refused') {
+      var mem = [
+        '"I asked once and you said no. I\'m asking again — stick with me?"',
+        '"You turned me down before. I still think we\'d watch each other\'s backs well."',
+        '"Last time was a no. Hear me out anyway: be bonded with me?"',
+        '"I haven\'t forgotten your answer. Things change. Will you stick with me now?"',
+        '"Maybe I asked too soon before. I\'m asking plain now: watch my back, I\'ll watch yours."',
+        '"You said not then. Is it still no? I want us bonded, properly."'
+      ];
+      var mline = bondVoice2Pick(mem, 'bondmem', vid, vid, BOND_LAST_LINE, BOND_LAST_BY_SPEAKER);
+      BOND_LAST_LINE = mline;
+      return mline;
+    }
+    var line = bondVoice2Pick(fresh, 'bondfresh', vid, vid, BOND_LAST_LINE, BOND_LAST_BY_SPEAKER);
+    BOND_LAST_LINE = line;
+    return line;
   }
   function stageBondProposal(vid) {
     var day = dayOf();
@@ -676,7 +816,21 @@
       if (bnd) { bnd.proposed = true; bnd.proposedDay = day; bnd.proposer = vid; }
     } catch (e) { bondWarn('accept:bondAdd', e); }
     tele({ initiator: vid, target: scholarId(), kind: 'person', outcome: 'accepted', chance: null });
-    return { ok: true, line: '"Stick together, then." They look steadier already.' };
+    if (!acceptVoiceOn()) {
+      return { ok: true, line: '"Stick together, then." They look steadier already.' };
+    }
+    var acceptPool = [
+      '"Stick together, then." They look steadier already.',
+      '"Then we watch each other\'s backs. Properly." Something in them settles.',
+      '"You mean it. Good — bonded, then." They say it like a promise kept.',
+      '"Good. I\'d rather face it with you beside me." A breath let out.',
+      '"Bonded, then. Whatever comes, we answer together." They nod, firm.',
+      '"Then it\'s settled. We look out for each other." Relief, plain and real.'
+    ];
+    var aIdx = acceptVoicePick(acceptPool, ACCEPT_BOND_LAST_IDX, ACCEPT_BOND_LAST_BY_SPEAKER[vid] || null);
+    ACCEPT_BOND_LAST_IDX = aIdx;
+    ACCEPT_BOND_LAST_BY_SPEAKER[vid] = acceptPool[aIdx];
+    return { ok: true, line: acceptPool[aIdx] };
   }
   function declineBondProposal(vid) {
     if (!pendingBondProposal(vid)) return { ok: false, reason: 'no-pending' };
@@ -783,6 +937,23 @@
   // (except the pre-existing default pool[0], which never matched it —
   // left verbatim, as today; the default branch never fires in the scale
   // leg, where lore `how` is always rumor/told).
+  // sim-raisevoice-b pick: bondHash on (vid|village|day|poolKey),
+  // no RNG draws; advance one index if the pick would repeat the
+  // immediately previous served raise line verbatim.
+  function raiseVoicePick(pool, vid, villageId, poolKey) {
+    var idx = Math.floor(bondRoll('raisevoice', vid, villageId, dayOf(), poolKey) * pool.length);
+    if (idx < 0) idx = 0;
+    if (idx >= pool.length) idx = pool.length - 1;
+    var pairLast = LINK_RAISE_LAST_BY_PAIR[vid + '|' + villageId] || null;
+    var guard = 0;
+    while (pool.length > 1 && guard < pool.length
+        && (pool[idx] === LINK_RAISE_LAST_LINE || pool[idx] === pairLast)) {
+      idx = (idx + 1) % pool.length; guard++;
+    }
+    LINK_RAISE_LAST_LINE = pool[idx];
+    LINK_RAISE_LAST_BY_PAIR[vid + '|' + villageId] = pool[idx];
+    return pool[idx];
+  }
   function linkRaiseLine(vid) {
     var pending = pendingLinkRaise(vid);
     var vname = 'them';
@@ -795,14 +966,72 @@
         how = ((lore[pending.villageId] || {}).how) || null;
       }
     } catch (e) {}
+    var tail = 'We should link with them — we\'d be stronger together."';
+    // sim-raisevoice-b memory pools: keyed on the pair's REAL prior
+    // record (read below) — tier1 = one prior expiry unanswered,
+    // tier2 = two or more consecutive expiries (N = the counter,
+    // exact), refused = the bearer said no last time. Wording is
+    // how-neutral: it claims only the prior ask and its fate, which
+    // the record proves. Every variant keeps the tail.
+    var prior = null;
+    try {
+      if (pending && pending.villageId) prior = linkRaiseState()[pairKey(vid, pending.villageId)] || null;
+    } catch (e) { prior = null; }
+    var priorCount = 0;
+    if (prior && prior.outcome === 'expired') {
+      priorCount = (typeof prior.expiredCount === 'number') ? prior.expiredCount : 1;
+    }
+    if (raiseVoiceOn() && prior && (prior.outcome === 'expired' || prior.outcome === 'refused')) {
+      var memKey, memPool;
+      if (prior.outcome === 'refused') {
+        memKey = 'refused';
+        memPool = [
+          '"You said no to ' + vname + ' last time. I\'m asking again. ' + tail,
+          '"I know you turned ' + vname + ' down before. Things change. ' + tail,
+          '"Last time, ' + vname + ' was a no. Hear me out this time. ' + tail,
+          '"You set ' + vname + ' aside once. Pick it back up. ' + tail,
+          '"I haven\'t forgotten you said no to ' + vname + '. I still think so. ' + tail,
+          '"Maybe ' + vname + ' sounds different now than when you refused. ' + tail
+        ];
+      } else if (priorCount >= 2) {
+        memKey = 'expired2';
+        memPool = [
+          '"I\'ve raised ' + vname + ' ' + priorCount + ' times now and heard nothing back. ' + tail,
+          '"I keep asking about ' + vname + ', and it keeps going quiet. ' + tail,
+          '"This isn\'t the first time I\'ve said ' + vname + '. Or the second. ' + tail,
+          '"' + priorCount + ' times I\'ve brought up ' + vname + '. ' + priorCount + ' times, silence. ' + tail,
+          '"I\'m not letting ' + vname + ' go just because nobody answered. ' + tail,
+          '"Ask me how many times I\'ve raised ' + vname + '. Go on. ' + tail
+        ];
+      } else {
+        memKey = 'expired1';
+        memPool = [
+          '"I raised ' + vname + ' a while back and never heard back. ' + tail,
+          '"I asked about ' + vname + ' before. It went quiet. I\'m asking again. ' + tail,
+          '"Weeks ago I said ' + vname + ', and nothing came of it. ' + tail,
+          '"You never answered me on ' + vname + '. I\'ll say it plain. ' + tail,
+          '"I brought up ' + vname + ' once already. The idea\'s still good. ' + tail,
+          '"Last time I mentioned ' + vname + ', the moment passed. ' + tail
+        ];
+      }
+      return raiseVoicePick(memPool, vid, pending.villageId, memKey);
+    }
     var pools = {
       'visit': [
-        '"I\'ve been to ' + vname + '. I know their fires. We should link with them — we\'d be stronger together."',
-        '"I\'ve sat by ' + vname + '\'s fires myself. We should link with them — we\'d be stronger together."'
+        '"I\'ve been to ' + vname + '. I know their fires. ' + tail,
+        '"I\'ve sat by ' + vname + '\'s fires myself. ' + tail,
+        '"I know the road to ' + vname + '. Their people fed me. ' + tail,
+        '"' + vname + ' took me in once. I haven\'t forgotten. ' + tail,
+        '"I\'ve eaten at ' + vname + '\'s fires. They\'re steady people. ' + tail,
+        '"Ask anyone who\'s walked to ' + vname + ' — they keep their word. ' + tail
       ],
       'seen-nearby': [
-        '"I\'ve seen ' + vname + '\'s fires from the road. We should link with them — we\'d be stronger together."',
-        '"I\'ve watched ' + vname + '\'s fires from the road — they\'re holding. We should link with them — we\'d be stronger together."'
+        '"I\'ve seen ' + vname + '\'s fires from the road. ' + tail,
+        '"I\'ve watched ' + vname + '\'s fires from the road — they\'re holding. ' + tail,
+        '"' + vname + '\'s smoke rises every morning, same as ours. ' + tail,
+        '"I\'ve counted ' + vname + '\'s fires from the ridge. They\'re still standing. ' + tail,
+        '"' + vname + ' is close enough to hear their dogs. ' + tail,
+        '"I pass ' + vname + '\'s markers on the road. They tend their borders. ' + tail
       ],
       // rumor/told share ONE pool and ONE rotation key: the opener text
       // cannot tell them apart (unlike linkAcceptLine, whose identical
@@ -810,16 +1039,29 @@
       // voice, so a 'told' staging and a 'rumor' staging alternate
       // instead of each repeating pool[0] in its own domain).
       'rumor': [
-        '"I\'ve heard good things about ' + vname + '. We should link with them — we\'d be stronger together."',
-        '"Word is ' + vname + ' holds together. We should link with them — we\'d be stronger together."',
-        '"They speak well of ' + vname + ' wherever I\'ve asked. We should link with them — we\'d be stronger together."'
+        '"I\'ve heard good things about ' + vname + '. ' + tail,
+        '"Word is ' + vname + ' holds together. ' + tail,
+        '"They speak well of ' + vname + ' wherever I\'ve asked. ' + tail,
+        '"People say ' + vname + ' shares when it can. ' + tail,
+        '"The word on ' + vname + ' is good, and it keeps being good. ' + tail,
+        '"I\'ve heard ' + vname + '\'s name spoken kindly more than once. ' + tail
       ]
     };
     var howKey = (how === 'rumor' || how === 'told') ? 'rumor' : how;
     var pool = pools[howKey] || [
       '"We should link with ' + vname + '. I know them. We\'d be stronger together."',
-      '"I know ' + vname + ' — good people. We should link with them — we\'d be stronger together."'
+      '"I know ' + vname + ' — good people. ' + tail,
+      '"' + vname + '. I keep coming back to them. ' + tail,
+      '"If we\'re choosing neighbors, choose ' + vname + '. ' + tail,
+      '"' + vname + ' would answer if we called, I think. ' + tail,
+      '"I\'ve thought about ' + vname + ' a while now. ' + tail
     ];
+    if (raiseVoiceOn()) {
+      return raiseVoicePick(pool, vid, pending ? pending.villageId : null, howKey || 'default');
+    }
+    // RAISEVOICE=0: exact old pool lengths (visit/seen/default 2,
+    // rumor 3) and the old first-unledgered + rotation pick below.
+    pool = pool.slice(0, howKey === 'rumor' ? 3 : 2);
     // First-unledgered pick + rotation (linkAcceptLine precedent): the
     // same villager does not repeat one opener across villages, and two
     // stagings for the same `how` before either is spoken still vary.
@@ -918,26 +1160,61 @@
     var pools = {
       'visit': [
         '"Good. Tell them I remember their fires — and that we\'re ready." You carry the proposal to {V}.',
-        '"Good — I\'ve sat by their fires. They\'ll listen." You carry the proposal to {V}.'
+        '"Good — I\'ve sat by their fires. They\'ll listen." You carry the proposal to {V}.',
+        '"Good. Their fires were kind to me — they\'ll hear us out." You carry the proposal to {V}.',
+        '"Then ask. I remember their welcome; I\'ll vouch for them." You carry the proposal to {V}.',
+        '"Good. I know their hearths. This link will hold." You carry the proposal to {V}.',
+        '"Ask them. I\'ve eaten with them — they keep faith." You carry the proposal to {V}.'
       ],
       'seen-nearby': [
         '"Good. I\'ve watched their fires from the road. They\'ll listen." You carry the proposal to {V}.',
-        '"Good. Their fires are close enough to trust — go and ask." You carry the proposal to {V}.'
+        '"Good. Their fires are close enough to trust — go and ask." You carry the proposal to {V}.',
+        '"Good. I\'ve seen their smoke every morning. They endure." You carry the proposal to {V}.',
+        '"Then go. Their fires are near, and steady." You carry the proposal to {V}.',
+        '"Good — close neighbors make strong ones. Ask." You carry the proposal to {V}.',
+        '"I\'ve watched their ridge fires. They\'re still standing. Ask." You carry the proposal to {V}.'
       ],
       'rumor': [
         '"Good. What I\'ve heard of them, I believe. Go and ask." You carry the proposal to {V}.',
-        '"Good — the word on them is kind. Go and ask." You carry the proposal to {V}.'
+        '"Good — the word on them is kind. Go and ask." You carry the proposal to {V}.',
+        '"Good. Every word I\'ve heard of them is decent. Ask." You carry the proposal to {V}.',
+        '"Then ask. Their name travels well." You carry the proposal to {V}.',
+        '"Good. People speak of them with respect. Go." You carry the proposal to {V}.',
+        '"Ask. What\'s said of them, I trust." You carry the proposal to {V}.'
       ],
       'told': [
         '"Good. What I\'ve heard of them, I believe. Go and ask." You carry the proposal to {V}.',
-        '"Good — the word on them is kind. Go and ask." You carry the proposal to {V}.'
+        '"Good — the word on them is kind. Go and ask." You carry the proposal to {V}.',
+        '"Good. Every word I\'ve heard of them is decent. Ask." You carry the proposal to {V}.',
+        '"Then ask. Their name travels well." You carry the proposal to {V}.',
+        '"Good. People speak of them with respect. Go." You carry the proposal to {V}.',
+        '"Ask. What\'s said of them, I trust." You carry the proposal to {V}.'
       ]
     };
     var raw = pools[how] || [
       '"Good. I know them — they\'ll listen." You carry the proposal to {V}.',
-      '"Good. Go and ask — I\'ll stand behind it." You carry the proposal to {V}.'
+      '"Good. Go and ask — I\'ll stand behind it." You carry the proposal to {V}.',
+      '"Good. I know them well enough. Ask." You carry the proposal to {V}.',
+      '"Then ask. I\'ll stand by the asking." You carry the proposal to {V}.',
+      '"Good. They\'re the right neighbors. Go and ask." You carry the proposal to {V}.',
+      '"Ask them. I trust my read on this." You carry the proposal to {V}.'
     ];
+    // ACCEPTVOICE off: exact old 2-line pools and the old
+    // first-unledgered + rotation pick below.
+    if (!acceptVoiceOn()) raw = raw.slice(0, 2);
     var pool = raw.map(function (s) { return s.replace('{V}', name); });
+    if (acceptVoiceOn()) {
+      var lastIdxOn = (typeof LINK_ACCEPT_ROTATION[how] === 'number') ? LINK_ACCEPT_ROTATION[how] : null;
+      // Speaker guard stores the TEMPLATE ({V} unfilled): the same
+      // villager accepting for another village must not repeat their
+      // own last wording just because the carry name differs.
+      var speakerLast = LINK_ACCEPT_LAST_BY_SPEAKER[vid]
+        ? LINK_ACCEPT_LAST_BY_SPEAKER[vid].replace('{V}', name) : null;
+      var pickedIdxOn = acceptVoicePick(pool, lastIdxOn, speakerLast);
+      LINK_ACCEPT_ROTATION[how] = pickedIdxOn;
+      LINK_ACCEPT_LAST_BY_SPEAKER[vid] = raw[pickedIdxOn];
+      return pool[pickedIdxOn];
+    }
     // First-unledgered pick (declineLine precedent): the same villager
     // does not repeat one accept line across villages.
     var picked = pool[0];
@@ -979,7 +1256,7 @@
     } catch (e) {}
     var line = linkAcceptLine(vid, pending.villageId, vname);
     consumeLinkRaise(vid);
-    linkRaiseState()[pairKey(vid, pending.villageId)] = { day: dayOf(), outcome: 'accepted' };
+    recordLinkRaiseOutcome(vid, pending.villageId, 'accepted');
     // The raiser tells the bearer what they know — the player cannot
     // propose to a village they never heard of, but their villager
     // just told them about it. Then the PLAYER proposes (existing
@@ -995,10 +1272,32 @@
   function declineLinkRaise(vid) {
     var pending = pendingLinkRaise(vid);
     if (!pending) return { ok: false, reason: 'no-pending' };
+    // sim-bondvoice2-b: the raiser answers the bearer's no in varied
+    // words (variant 0 = old verbatim); variants naming the village
+    // read its name from the pending record's village, as accept does.
+    var vname = 'them';
+    try {
+      var ovs = ((G.state || {}).otherVillages || []);
+      for (var i = 0; i < ovs.length; i++) if (ovs[i] && ovs[i].id === pending.villageId) { vname = ovs[i].name || ovs[i].id; break; }
+    } catch (e) {}
     consumeLinkRaise(vid);
-    linkRaiseState()[pairKey(vid, pending.villageId)] = { day: dayOf(), outcome: 'refused' };
+    recordLinkRaiseOutcome(vid, pending.villageId, 'refused');
     tele({ initiator: vid, target: pending.villageId, kind: 'link', outcome: 'refused', chance: null });
-    return { ok: true, line: '"Not them. Not now." The idea is set aside, not forgotten.' };
+    if (!bondVoice2On()) {
+      return { ok: true, line: '"Not them. Not now." The idea is set aside, not forgotten.' };
+    }
+    var pool = [
+      '"Not them. Not now." The idea is set aside, not forgotten.',
+      '"Not ' + vname + ', then. Not now." The idea is set aside, not forgotten.',
+      '"All right. ' + vname + ' can wait." They let it go for now.',
+      '"Your call. Not ' + vname + '." The idea is set aside, not forgotten.',
+      '"Not now, then." They nod and let it rest.',
+      '"Fine. We leave ' + vname + ' be — for now." The idea is set aside, not forgotten.'
+    ];
+    var line = bondVoice2Pick(pool, 'linkdecline', vid, vid + '|' + pending.villageId,
+      DECLINE_LAST_LINE, DECLINE_LAST_BY_PAIR);
+    DECLINE_LAST_LINE = line;
+    return { ok: true, line: line };
   }
   // Daily tick beside npcBondTick: at most one staging a day; stale
   // pendings (> 2 days) expire.
@@ -1010,7 +1309,7 @@
         if (raises[vid] && day - (raises[vid].day || 0) > 2) {
           var vId = raises[vid].villageId;
           consumeLinkRaise(vid);
-          linkRaiseState()[pairKey(vid, vId)] = { day: day, outcome: 'expired' };
+          recordLinkRaiseOutcome(vid, vId, 'expired');
           tele({ initiator: vid, target: vId, kind: 'link', outcome: 'expired', chance: null });
         }
       }

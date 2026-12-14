@@ -1,0 +1,37 @@
+
+PRE-DEATH d41: bearer <redacted>, topTrust=[{"id":"Austin","t":90},{"id":"Gabriel","t":90},{"id":"Mateo","t":90},{"id":"Hannah","t":90}], roster=9
+INH readable=true scripted=true deadItems=17 distinct=16 transferred=1 vanished=5 keptPlants=21 inheritedPlants=5 keptSkills=8 inheritedSkills=11 succTrustPre=90 succTrustPost=62
+PARITY readable=true equal=true inherited=[] pre=["beast_calm","lucky_rock","trophy_room","bloodhound"] post=["beast_calm","lucky_rock","trophy_room","bloodhound"]
+DEATH d41 (the expedition, scripted): Elijah -> Gabriel | passed=true lin=true mo=true trust=62 vouchers=6
+  BURIAL d+4: corpse found=true respects=true bury=true
+  INH d+4: transferred=1 vanished=5 of 16 distinct dead-bearer items
+  CONVO d+3 with Mateo (refused=false)
+  CONVO d+3 with Austin (refused=false)
+  STRANGER-PROBE d+3 with Elena (trust=9 refused=false)
+  CONVO d+7 with Mateo (refused=false)
+  CONVO d+7 with Austin (refused=false)
+  CONVO d+14 with Mateo (refused=false)
+  CONVO d+14 with Ella (refused=false)
+  BOND-CONVO d+14 with Austin (depth=0 v=12 refused=false)
+  NEWCOMER-PROBE d+17 with Catalina (arrived d+17, trust=30 refused=false)
+  CONVO d+30 with Austin (refused=false)
+  CONVO d+30 with Mateo (refused=false)
+  CONVO d+45 with Austin (refused=false)
+  CONVO d+45 with Ella (refused=false)
+
+FUNERAL: deathBeat=5 recover=1 vouch=1 (eligible=6) echo=2 organicBurial={"respects":false,"bury":false} halfRation=1
+
+MEAL-GATE: audited=48 violations=0 noMealDays=0 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=49 signals={"levelUp":true,"systemVoice":57,"offerLines":44,"codexPlantsDelta":29,"codexSkillsDelta":11,"codexAbilitiesDelta":5,"xpDelta":96,"any":true} pantry 6447->34250
+TRUST-DIALS: office 62->66 (+4, climb) | villageMean 76.4->75.8 (-0.6, flat) | ge60 6->7 | movers>=5: [{"id":"Henry","from":79,"to":90,"delta":11},{"id":"Ella","from":89,"to":95,"delta":6},{"id":"Austin","from":90,"to":95,"delta":5},{"id":"Sam","from":81,"to":86,"delta":5},{"id":"Mateo","from":100,"to":95,"delta":-5}]
+DEED-LEDGER: calls=56 summary={"teachPlant":{"calls":25,"ok":25,"deltaSum":0,"deltaN":25,"positive":0,"meanDelta":0},"giveFood":{"calls":28,"ok":28,"deltaSum":23,"deltaN":28,"positive":23,"meanDelta":0.82},"donateToPantry":{"calls":3,"ok":3,"deltaSum":0,"deltaN":0,"positive":0,"meanDelta":null}}
+
+IDENTITY TRIPS: raw=0 grief-excluded=0
+METRICS: m1=true m2a=true m2b=true m3=true(echoMentions=2 (convo=2, say=0)) m4=true m5=manual | endDay=90 alive=10 over=true
+anomalies: 0
+S-METRICS: s1=false s2=true s3=true s4=false s5=true dayAdv=49
+T-METRICS: t1=true(panels=d+0,d+7,d+15,d+30) t2=true(deedCalls=56) trustVerdict={"readable":true,"officeMantle":62,"officeLast":66,"officeDelta":4,"officeClass":"climb","villageMantle":76.4,"villageLast":75.8,"villageDelta":-0.6,"villageClass":"flat","villageGe60Mantle":6,"villageGe60Last":7,"movers":[{"id":"Henry","from":79,"to":90,"delta":11},{"id":"Ella","from":89,"to":95,"delta":6},{"id":"Austin","from":90,"to":95,"delta":5},{"id":"Sam","from":81,"to":86,"delta":5},{"id":"Mateo","from":100,"to":95,"delta":-5}]}
+E6/CALLCHECK: e6={"callMoves":3,"withCensus":3,"chainHandoffs":0,"trustMoves":3} callCheck={"dailyMoveDays":3,"callMoveDays":3,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=true(echoV2b=3 (v2=3, excludedLoot=0))
+E7/R47: e7={"trustMoves":3,"soloOffice":1,"soloOfficeDeltas":[1],"soloBearerDeltaExact":[1],"singleMoverBearer":0,"singleMoverOther":1,"eventClass":{"event-only":0,"deed-only":1,"both":2,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":2,"v2":3,"v2Say":1,"v2Delta":1,"arcExcluded":3,"teleWeek2":4,"collision":[]} e2={"chainN":0,"known":0,"unknown":0} e3={"dailyDays":49,"moves":3}

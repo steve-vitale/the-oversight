@@ -1,0 +1,27 @@
+PASS grief-warm: roster has >= 3 villagers — roster=11
+PASS grief-warm: speaker npcMood grieving — grieving
+PASS grief-warm: warm band held — warm
+FAIL grief-warm: no smiling closer in 4 draws — ["They're smiling as you go. \"Come back anytime.\"","\"This was good.\" They mean it.","They're smiling as you go. \"Come back anytime.\"","\"This was good.\" They mean it."]
+PASS grief-warm: quiet parting served (non-null) — ["They're smiling as you go. \"Come back anytime.\"","\"This was good.\" They mean it.","They're smiling as you go. \"Come back anytime.\"","\"This was good.\" They mean it."]
+GRIEF-WARM FAIL (4/5)
+PASS fresh-death-only: roster has >= 3 villagers — roster=11
+FAIL fresh-death-only: no smiling closer in 4 draws — ["\"This was good.\" They mean it.","They're smiling as you go. \"Come back anytime.\"","\"This was good.\" They mean it.","They're smiling as you go. \"Come back anytime.\""]
+PASS fresh-death-only: quiet parting served (non-null) — ["\"This was good.\" They mean it.","They're smiling as you go. \"Come back anytime.\"","\"This was good.\" They mean it.","They're smiling as you go. \"Come back anytime.\""]
+FRESH-DEATH-ONLY FAIL (2/3)
+PASS grief-plain: roster has >= 3 villagers — roster=11
+PASS grief-plain: friendly band held — friendly
+FAIL grief-plain: no plain-pool closer in 4 draws — ["\"Take care out there.\"","\"Same time tomorrow, maybe.\"","\"See you around.\"","\"Take care out there.\""]
+PASS grief-plain: no smiling closer in 4 draws — ["\"Take care out there.\"","\"Same time tomorrow, maybe.\"","\"See you around.\"","\"Take care out there.\""]
+PASS grief-plain: quiet parting served (non-null) — ["\"Take care out there.\"","\"Same time tomorrow, maybe.\"","\"See you around.\"","\"Take care out there.\""]
+GRIEF-PLAIN FAIL (4/5)
+PASS no-grief-warm: roster has >= 3 villagers — roster=11
+PASS no-grief-warm: smiling warm pool still served — ["\"This was good.\" They mean it.","They're smiling as you go. \"Come back anytime.\"","\"This was good.\" They mean it.","They're smiling as you go. \"Come back anytime.\""]
+NO-GRIEF-WARM PASS (2/2)
+PASS grief-cold: roster has >= 3 villagers — roster=11
+PASS grief-cold: tense band held — tense
+PASS grief-cold: cold parting unchanged, no smiling — ["\"Right. Well.\" That's the whole goodbye.","They nod, already turning away.","\"Right. Well.\" That's the whole goodbye.","They nod, already turning away."]
+GRIEF-COLD PASS (3/3)
+PASS grief-endconvo: roster has >= 3 villagers — roster=11
+FAIL grief-endconvo: endConvo transcript has no smiling closer — "I keep expecting to see them by the fire. Then I remember." | "I'll be okay. Don't worry about me. Worry about... actually, don't worry at all." | They're smiling as you go. "Come back anytime."
+GRIEF-ENDCONVO FAIL (1/2)
+ALL FAIL (2/6 cases)

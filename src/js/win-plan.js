@@ -54,6 +54,111 @@
 //     the System's broadcast hold beats (state._standingDeferBeat) as
 //     what the village was TOLD, and waveUnlockReady's short bars only
 //     behind an existing beat, to name which kill the village lacks.
+//   - winplan_w5seek: a lesser-offer holder whose village has heard (code: winPlanHavenTick)
+//     the fifth draft released and still lacks the wave-5 deed (2 distinct
+//     faced) retargets their plan at wave 5 — target species only from
+//     heard channels (know.fought / villageLastSeenDay / villageSlain),
+//     never a worldMonsters scan — and a w5seek party of 2+ armed walks
+//     in to MEET a Producer (facing counts on flee) instead of giving it
+//     room (code: winPlanFightGate). W5SEEK default ON, opt-out =0 (see w5seekOn).
+//   - winplan_vetseek: while veterans bind the fifth draft (code: winPlanHavenTick)
+//     (capped standing clears t5, readiness5 short veterans, living
+//     veterans < demand), a holder who has heard of a wave-4 species
+//     (know.fought / villageSlain / wavesFaced / villageLastSeenDay,
+//     never a worldMonsters scan, never the Suburb) retargets at
+//     wave 4 and launches as a geared trio (VETREENGAGE machinery,
+//     vetseek-stamped plans only) so the fight gate's SEEK branch is
+//     reachable. Env-gated VETSEEK (see vetseekOn). (sim-vetseek-a)
+//   - winplan_vettrick: vetseek target preference for a heard
+//     wave-4 species whose trick the village knows
+//     (villageKnowsTrick), falling back to the exact old
+//     first-heard pick when none is trick-known; the preference
+//     expresses in expedition ranging (villager-agency.js,
+//     MEETSUPPLY idiom) because plan.target alone is a label.
+//     Env-gated VETTRICK layered on VETSEEK (see vettrickOn).
+//     (sim-vettrick-a)
+//   - winplan_vetpair: while veterans bind the fifth draft
+//     (code: winPlanHavenTick) (deferral live, readiness5
+//     short veterans, living veterans <=1), a candidate who
+//     has NOT blooded a wave-4 beast holds the plan and the
+//     living veteran (Haven-sensed only; unsensed = no plan)
+//     is the named partner who walks with them, voiced with
+//     true names/counts, trio launch + seek via the vetseek
+//     machinery. Env-gated VETPAIR (see vetpairOn).
+//     (sim-vetpair-a)
+//   - winplan_vetask: dawn-ask pair launch, vetpair's
+//     successor (code: winPlanHavenTick) — while veterans
+//     bind, a Haven-sensed candidate+partner pair (the
+//     living veteran when one exists; either may initiate
+//     the ask) is voiced once per pair and LAUNCHED as a
+//     trio from the Haven tick itself, or stands down
+//     voiced if the window closes unlaunched. Env-gated
+//     VETASK (see vetaskOn). (sim-dawnask-a)
+//   - winplan_seekcontact: dawnask's successor — the
+//     launched trio actively seeks perceived wave-4 sign
+//     (village.seekSigns from live contacts a villager
+//     survived to tell, age <= 14d, trick-known species
+//     preferred), ranges to the sign node for a long trip,
+//     and launches only gate-ready (armed+armored trio).
+//     Never a worldMonsters/spawn scan; no fresh sign =
+//     dawnask blind ranging, counted. Env-gated
+//     SEEKCONTACT layered on VETASK (see seekcontactOn).
+//     (sim-seekcontact-a)
+//   - winplan_deedparty: a w5seek holder who is armed may ask ANY
+//     Haven-sensed villager to walk (code: winPlanDepart) — profile
+//     gate waived, trust floor 10, up to 3 ranked candidates tried
+//     through the same launchability bar, pick must be armed; the
+//     ask is voiced when the companion is widened-only or a fallback.
+//     DEEDPARTY default ON, opt-out =0, inert unless W5SEEK (see deedpartyOn).
+//   - winplan_meetsupply: a w5seek deed party ranges toward
+//     the freshest Producer sign a villager actually perceived
+//     and told the village (species/place/day/source/kind in
+//     village.meetSigns, age <= 14d), and sign ground is
+//     Producer country in the expedition encounter pick
+//     (code: winPlanMeetAim, winPlanNoteSighting,
+//     expeditionMonster). Never a worldMonsters/spawn scan;
+//     no usable sign = exactly the old blind ranging; stale
+//     sign is voiced as gone cold, empty return voiced empty.
+//     MEETSUPPLY default ON, opt-out =0, inert unless W5SEEK
+//     (see meetsupplyOn). (sim-meetsupply-a)
+//   - winplan_signscholar: the scholar's own perceived
+//     Producer contact also leaves sign — pending at
+//     startCombat (place = the scholar's map node), noted at
+//     tbEnd only if that same scholar survived to tell it;
+//     a dead scholar tells nobody. Directed/stale voice is
+//     first person when source == speaker, and Haven-tile
+//     signs (no direction in them) never voice as gone cold.
+//     SIGNSCHOLAR default ON, opt-out =0, layered on
+//     MEETSUPPLY+W5SEEK (see signscholarOn). (sim-signscholar-a)
+//   - winplan_signlaunch: a fresh usable Producer sign is
+//     itself a reason to launch — a w5seek holder at Haven,
+//     deed unmet, actively launches a directed deed party
+//     toward the sign (code: winPlanHavenTick) instead of
+//     waiting for a party to happen by. Existing gates stand
+//     (armed holder + companion through companionLaunchable,
+//     Haven-sensed companion at findCompanion's willingness
+//     bars, pantry-days>=3, 7-day directed cooldown); the
+//     launch reason is spoken naming source/species/
+//     direction/age. Env-gated SIGNLAUNCH, layered on
+//     MEETSUPPLY+W5SEEK (see signlaunchOn).
+//     (sim-signlaunch-a)
+//   - winplan_holdersucc: when the stamped w5seek holder dies or is
+//     unfit (health<70 launchability bar, or sick) and no living fit
+//     holder remains, a Haven-sensed armed villager who heard the deed
+//     shortfall takes the stamp, voiced naming predecessor + reason
+//     (code: holderSuccTick). Env-gated HOLDERSUCC under W5SEEK.
+//   - winplan_initstamp: wave 5 released, deed unmet, and no fit
+//     w5seek holder — a Haven-sensed armed villager takes the stamp
+//     with no predecessor required, voiced naming the person
+//     (code: initStampTick). Env-gated INITSTAMP under W5SEEK.
+//   - winplan_firstcontact: fit w5seek holder, deed unmet, no
+//     fresh usable Producer sign — blind far sweep with a
+//     Haven-sensed companion (direction chosen rotating by
+//     day, never sensed; edge target, 20-part duration,
+//     5-day cooldown) because expedition first contact is a
+//     ranging lottery and sign levers need a prior sign
+//     (code: firstContactDawnAsk). FIRSTCONTACT default ON,
+//     opt-out =0, under W5SEEK. (sim-firstcontact-a)
 //   - winplan_bonds: tending and muster stand-down follow Arm 4's (code: winPlanBondsTick, winPlanMusterTick)
 //     natwindow policy bars (tend weekly at trust<50 when
 //     pantry-days>=3; stand down a >=3-day-old hungry muster when the
@@ -133,10 +238,15 @@
       veteranGuardHolds: 0, partyFights: 0, planSeeds: 0, stageAdvances: 0,
       bondTends: 0, musterStanddowns: 0, trickHolds: 0,
       partyTrios: 0, partyQuads: 0, partyDissolved: 0, deathCleanups: 0, removalCleanups: 0,
-      planReseeds: 0, planExpiries: 0,
+      planReseeds: 0, planExpiries: 0, holderSuccStamps: 0, holderSuccVoices: 0,
+      initStamps: 0, initVoices: 0,
     };
     if (v.winPlanStats.planReseeds == null) v.winPlanStats.planReseeds = 0;
     if (v.winPlanStats.planExpiries == null) v.winPlanStats.planExpiries = 0;
+    if (v.winPlanStats.holderSuccStamps == null) v.winPlanStats.holderSuccStamps = 0;
+    if (v.winPlanStats.holderSuccVoices == null) v.winPlanStats.holderSuccVoices = 0;
+    if (v.winPlanStats.initStamps == null) v.winPlanStats.initStamps = 0;
+    if (v.winPlanStats.initVoices == null) v.winPlanStats.initVoices = 0;
     if (v.winPlanStats.trickHolds == null) v.winPlanStats.trickHolds = 0;
     if (v.winPlanStats.partyTrios == null) v.winPlanStats.partyTrios = 0;
     if (v.winPlanStats.partyQuads == null) v.winPlanStats.partyQuads = 0;
@@ -261,7 +371,8 @@
         try { if (self.isEngaged && self.isEngaged(cid)) continue; } catch (e) {}
         var prof = null;
         try { prof = self.npcRangeProfile ? self.npcRangeProfile(cid) : null; } catch (e) {}
-        if (!profilegate4OpenFor(self, vid) && prof !== 'wanderer' && prof !== 'explorer') continue;
+        if (!profilegate4OpenFor(self, vid) && prof !== 'wanderer' && prof !== 'explorer'
+            && !(holderlaunchOn() && holderlaunchWeaponOf(self, cid))) continue;
         try {
           var a = self.agencyState ? self.agencyState() : null;
           if (a && a.exped && a.exped[cid]) continue;
@@ -348,6 +459,91 @@
     } catch (e) { return false; }
   }
 
+  // HOLDERLAUNCH (sim-holderlaunch-b, gearaccess NO-GO follow-up):
+  // paired with the GEARACCESS deposit, launch-party selection
+  // prefers a villager visibly carrying an equipped tier>1 weapon
+  // (companionScore party bonus, companion-score.js). Here: (1)
+  // findCompanion's wanderer/explorer profile gate is waived for
+  // such a holder at haven — every other eligibility gate stands;
+  // (2) the launch beat voices the holder volunteering / being
+  // asked and counts the fire (winPlanDepartLaunchBeat). Env-gated
+  // OFF by default; off = no writes, no RNG, byte-identical.
+  function holderlaunchOn() {
+    try { return typeof process !== 'undefined' && process.env && process.env.HOLDERLAUNCH === '1'; } catch (e) { return false; }
+  }
+  // Equipped tier>1 weapon def for a villager, or null (melee or
+  // ranged slot; gearaccess tier-weapon definition). Pure read.
+  function holderlaunchWeaponOf(self, vid) {
+    try {
+      var p = personOf(self, vid);
+      if (!p || p.dead || !p.equipped) return null;
+      var items = (self.data && self.data.items) || [];
+      var slots = ['melee', 'ranged'];
+      for (var i = 0; i < slots.length; i++) {
+        var e = p.equipped[slots[i]];
+        var iid = e && (e.itemId || e.id);
+        if (!iid) continue;
+        for (var j = 0; j < items.length; j++) {
+          var d = items[j];
+          if (d && d.id === iid) {
+            if (d.weapon && ((d.tier || d.lootTier || 1) > 1)) return d;
+            break;
+          }
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  // LAUNCHREPEAT (sim-launchrepeat-b): holder-launch voice
+  // rotation + cross-plan same-day dedup. Built default-ON inside
+  // HOLDERLAUNCH and judged pooled NO-GO on the frozen
+  // same-speaker bar (40.6% vs <=35%; exact-line and same-day
+  // dedup bars passed) — per the prereg enablement rule the
+  // default does NOT stand: opt-in LAUNCHREPEAT=1 only, unset/=0
+  // is the exact holderlaunch
+  // beat (first holder in party order, day % 3 line, per-plan
+  // dedup, no memory read or written). The launchcapture corpus
+  // measured the old beat repeating robotically: same speaker on
+  // 161/306 consecutive pairs, exact line back-to-back 83/306, 37
+  // same-day exact duplicates across plans. Rotation mirrors the
+  // stayrepeat shape: village-level least-recently / least-used
+  // memory in v.holderBeatMemory (plain JSON on village state —
+  // absent or malformed = fresh, survives save/load shape-safely),
+  // deterministic tiebreaks, no RNG draw, voice-only. A
+  // speaker+weapon already voiced today (any plan) does not voice
+  // again that day; a deduped beat stamps the plan but does NOT
+  // increment holderLaunchFires, so captured lines == fires holds.
+  function launchrepeatOn() {
+    try { return holderlaunchOn() && typeof process !== 'undefined' && process.env &&
+      process.env.LAUNCHREPEAT === '1'; } catch (e) { return false; }
+  }
+  // Normalized holder-beat memory, or null if village state will
+  // not hold it. Every field is shape-checked; junk resets that
+  // field only, never throws.
+  function holderBeatMemoryOf(v) {
+    try {
+      var m = v.holderBeatMemory;
+      if (!m || typeof m !== 'object' || Array.isArray(m)) {
+        m = { seq: 0, lastSeq: {}, lineCounts: {}, lastLine: -1, voicedDay: null, voiced: {} };
+        v.holderBeatMemory = m;
+      }
+      if (!(typeof m.seq === 'number' && isFinite(m.seq) && m.seq >= 0)) m.seq = 0;
+      if (!m.lastSeq || typeof m.lastSeq !== 'object' || Array.isArray(m.lastSeq)) m.lastSeq = {};
+      if (!m.lineCounts || typeof m.lineCounts !== 'object' || Array.isArray(m.lineCounts)) m.lineCounts = {};
+      if (!(m.lastLine === 0 || m.lastLine === 1 || m.lastLine === 2)) m.lastLine = -1;
+      if (!m.voiced || typeof m.voiced !== 'object' || Array.isArray(m.voiced)) m.voiced = {};
+      return m;
+    } catch (e) { return null; }
+  }
+  // Deterministic string hash (stayrepeat salt shape), no RNG.
+  function holderBeatHash(s) {
+    var h = 2166136261;
+    s = String(s);
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    return h >>> 0;
+  }
+
   // PLANRESEED env gate (sim-reseed-b, finding #2626): the
   // commit-time dead-target re-seed / expiry is OFF unless the
   // process env carries PLANRESEED=1 (node sims only; in the browser
@@ -368,6 +564,1938 @@
   // control leg silences it. Fiction only — see departLaunchBeat.
   function departbeatOn() {
     try { return !(typeof process !== 'undefined' && process.env && process.env.DEPARTBEAT === '0'); } catch (e) { return true; }
+  }
+
+  // W5SEEK (sim-w5seek-a): wave-5 seek drive for lesser-offer
+  // holders in the floor-wait. Measured (sim-w5contact-a): nobody
+  // seeks wave-5 — 2 incidental seeks in 165 window launches,
+  // plan-target-w5 holder-days 0/16, deed voiced only at the sit
+  // audit; unlock d59-90 vs sit d90-108, supply honest once
+  // unlocked, facing counts on flee. Default ON
+  // (sim-stackflip-a, after stackenable GO pooled 16);
+  // opt-out W5SEEK=0 exact old. Browser-safe: no process
+  // at all reads ON. Historical drivers that delete this
+  // env var now run stack-ON unless they pin =0.
+  function w5seekOn() {
+    try { return !(typeof process !== 'undefined' && process.env && process.env.W5SEEK === '0'); } catch (e) { return true; }
+  }
+  // Heard wave-5 species not yet deed-faced, or null. Channels
+  // that actually exist: villageLastSeenDay (seen alive in a
+  // fight, deed talk tells everyone), villageSlain, holders'
+  // agency know.fought. No location channel exists (lastSeen
+  // carries no tile), so no node is ever set from this — the
+  // expedition ranges in the usual shape. Never scans
+  // worldMonsters (perception law). Deterministic, no RNG.
+  function w5seekHeardTarget(self, vid) {
+    try {
+      var faced = {};
+      try { faced = (((self.state.scholar || {}).prog || {}).deeds || {}).wavesFaced || {}; } catch (e) {}
+      var cands = [];
+      var lastSeen = (self.state || {}).villageLastSeenDay || {};
+      Object.keys(lastSeen).sort(function (x, y) { return (lastSeen[y] || 0) - (lastSeen[x] || 0); })
+        .forEach(function (id) { cands.push(id); });
+      Object.keys((self.state || {}).villageSlain || {}).forEach(function (id) { cands.push(id); });
+      try {
+        var know = (((self.state.village || {}).agency || {}).know || {})[vid] || {};
+        (know.fought || []).slice().reverse().forEach(function (id) { cands.push(id); });
+      } catch (e) {}
+      for (var i = 0; i < cands.length; i++) {
+        var id = cands[i];
+        if (!id || faced[id]) continue;
+        if (monsterWaveOf(self, id) === 5) return id;
+      }
+    } catch (e) {}
+    return null;
+  }
+  // Deed voice: the missing wave-5 deed spoken truthfully in the
+  // floor-wait, once per faced-count state (0, then 1) per
+  // village — not spam. Counts come from tableSeat detail.w5.
+  function w5seekVoice(self, v, vid, faced) {
+    try {
+      var stamp = v.w5seekVoice || {};
+      if (stamp.faced === faced) return false;
+      v.w5seekVoice = { faced: faced };
+      if (typeof self.say !== 'function') return false;
+      var name = beatName(self, vid);
+      var h = 0; var key = String(vid) + ':' + faced;
+      for (var i = 0; i < key.length; i++) h = ((h * 31) + key.charCodeAt(i)) >>> 0;
+      var lines = faced === 0 ? [
+        name + ': "The table\'s ledger wants two different Producers faced before it calls our seat the full one. We\'ve faced none. I\'m going out to meet one \u2014 meeting counts, even if we run."',
+        name + ' looks at the offer and shakes their head. "A lesser seat, unless we face two different Producers. None so far. Somebody has to go and be seen by one \u2014 might as well be us."',
+      ] : [
+        name + ': "One Producer faced, one to go \u2014 the ledger wants two different Producers for the full seat. I\'m going out after a second face. We don\'t have to kill it. We have to meet it."',
+        '"We\'ve faced one of the Producers," ' + name + ' says. "The full seat wants two different Producers. I\'m going out to find the other kind \u2014 and if it runs us off, that still counts as facing it."',
+      ];
+      self.say(lines[h % lines.length]);
+      bump(self, 'w5seekVoices');
+      return true;
+    } catch (e) { return false; }
+  }
+  // Retarget one holder's plan at wave 5 when the deed state
+  // calls for it; stand a w5seek plan down when the deed is met.
+  // Returns true when the plan was (re)targeted this tick.
+  function w5seekTick(self, v, vid, plan) {
+    try {
+      if (!w5seekOn() || !plan || vid === self.villagerId) return false;
+      var seat = null;
+      try { seat = self.tableSeat ? self.tableSeat() : null; } catch (e) {}
+      var faced = (seat && seat.detail && seat.detail.w5 != null) ? (seat.detail.w5 | 0) : null;
+      if (plan.w5seek && faced != null && faced >= 2) {
+        plan.w5seek = false;
+        if (plan.stage === 'hunt' || plan.stage === 'party') plan.stage = 'standing';
+        bump(self, 'w5seekStanddowns');
+        return false;
+      }
+      if (!seat || seat.seat !== 'lesser' || faced == null || faced >= 2) return false;
+      var uw = 0;
+      try { uw = self.unlockedWave ? self.unlockedWave() : 0; } catch (e) {}
+      if ((uw | 0) < 5) return false;
+      if (plan.stage === 'table') return false;
+      var target = w5seekHeardTarget(self, vid);
+      if (plan.w5seek && (plan.needWave | 0) === 5 && (plan.target || null) === target) {
+        w5seekVoice(self, v, vid, faced);
+        return false;
+      }
+      plan.needWave = 5;
+      plan.w5seek = true;
+      plan.target = target;
+      plan.node = null;
+      plan.party = [];
+      plan.holdSinceDay = -1;
+      var g = gearOf(self, vid);
+      plan.stage = (g.armed && g.armored) ? 'party' : 'gear';
+      bump(self, 'w5seekRetargets');
+      w5seekVoice(self, v, vid, faced);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // VETSEEK (sim-vetseek-a): wave-4 seek party when veterans
+  // are the binding term. Unlocksit census (pooled 16):
+  // never-unlock 7/11 deed-unmet, ALL readiness5 veterans
+  // (standing 220-365 vs bar 200, gated pinned 199, wave-4
+  // gate seek 0/16, gate party never 3 — the SEEK branch
+  // demands a geared trio and trio formation was gated
+  // behind VETREENGAGE, off-substrate). Opt-in VETSEEK=1
+  // during measurement; =0/unset exact old. Demand 2 is
+  // Steve's bar — read, never tuned here.
+  function vetseekOn() {
+    try { return typeof process !== 'undefined' && process.env && process.env.VETSEEK === '1'; } catch (e) { return false; }
+  }
+  // VETTRICK (sim-vettrick-a): trick-aware vetseek target
+  // preference, layered on VETSEEK. Vetseek pooled NO-GO:
+  // trio launches worked but trickHolds 81 vs 28 — the trio
+  // met trick-unknown wave-4 species, seek withheld, evade/
+  // flee. Opt-in VETTRICK=1; =0/unset exact old. No
+  // trick-learning here (separate named blank).
+  function vettrickOn() {
+    try { return vetseekOn() && typeof process !== 'undefined' && process.env && process.env.VETTRICK === '1'; } catch (e) { return false; }
+  }
+  // Heard wave-4 species, or null. Channels that exist:
+  // holder's agency know.fought (personally fought),
+  // villageSlain (fire knowledge), deed-ledger wavesFaced
+  // (faced types the village talks about), villageLastSeenDay
+  // (read if present; this lever never stamps it). Never a
+  // worldMonsters scan (perception law). The Suburb is never
+  // a target: leave-counter, unkillable by fighting.
+  function vetseekHeardTarget(self, vid) {
+    try {
+      var cands = [];
+      try {
+        var know = (((self.state.village || {}).agency || {}).know || {})[vid] || {};
+        (know.fought || []).slice().reverse().forEach(function (id) { cands.push(id); });
+      } catch (e) {}
+      Object.keys((self.state || {}).villageSlain || {}).forEach(function (id) { cands.push(id); });
+      try {
+        var faced = (((self.state.scholar || {}).prog || {}).deeds || {}).wavesFaced || {};
+        Object.keys(faced).forEach(function (id) { if ((faced[id] | 0) === 4) cands.push(id); });
+      } catch (e) {}
+      var lastSeen = (self.state || {}).villageLastSeenDay || {};
+      Object.keys(lastSeen).sort(function (x, y) { return (lastSeen[y] || 0) - (lastSeen[x] || 0); })
+        .forEach(function (id) { cands.push(id); });
+      var heard = [];
+      for (var i = 0; i < cands.length; i++) {
+        var id = cands[i];
+        if (!id || id === 'suburb') continue;
+        if (monsterWaveOf(self, id) === 4 && heard.indexOf(id) === -1) heard.push(id);
+      }
+      if (!heard.length) return null;
+      // VETTRICK: first heard species whose trick the village
+      // knows wins; none trick-known = exact old first-heard.
+      if (vettrickOn() && self.villageKnowsTrick) {
+        for (var j = 0; j < heard.length; j++) {
+          var known = false;
+          try { known = !!self.villageKnowsTrick(heard[j]); } catch (e) {}
+          if (known) return { id: heard[j], pref: heard[j] !== heard[0] };
+        }
+      }
+      return { id: heard[0], pref: false };
+    } catch (e) {}
+    return null;
+  }
+  // VETTRICK voice: once per village per species, only when
+  // the preference actually overrode the first-heard pick.
+  // Truthful by construction (villageKnowsTrick checked in
+  // vetseekHeardTarget); beast named as village knows it.
+  function vettrickVoice(self, v, vid, target) {
+    try {
+      var stamp = v.vettrickVoice || {};
+      if (stamp[target]) return false;
+      stamp[target] = true; v.vettrickVoice = stamp;
+      if (typeof self.say !== 'function') return false;
+      var name = beatName(self, vid);
+      var noun = null;
+      try { noun = self.monsterNoun ? self.monsterNoun(target) : null; } catch (e) {}
+      if (!noun) noun = target;
+      var phrase = noun;
+      try { phrase = (typeof self.articlePhrase === 'function') ? self.articlePhrase(noun, false) : noun; } catch (e) {}
+      self.say(name + ': "We know the trick of ' + phrase + ' — that is the fourth-draft beast we hunt. Three strong, geared, and we open with what the fire taught us."');
+      bump(self, 'vettrickVoices');
+      return true;
+    } catch (e) { return false; }
+  }
+  // Binding read: capped standing clears t5 (deferral holds)
+  // and veterans short. Returns living veterans or null.
+  function vetseekBinding(self) {
+    try {
+      if (!self.standingDeferral || !self.waveUnlockReady) return null;
+      var d = self.standingDeferral(5);
+      if (!d || !d.deferred) return null;
+      var r = self.waveUnlockReady(5);
+      if (!r || (r.short || []).indexOf('veterans') === -1) return null;
+      var vets = r.veterans | 0;
+      var demand = (r.demand && r.demand.veterans) || 2;
+      if (vets >= demand) return null;
+      return vets;
+    } catch (e) { return null; }
+  }
+  // Voice: once per veterans-count state per village,
+  // truthful counts — the shortfall is already voiced weekly
+  // by standing.js; this names the party intent, not spam.
+  function vetseekVoice(self, v, vid, vets) {
+    try {
+      var stamp = v.vetseekVoice || {};
+      if (stamp.vets === vets) return false;
+      v.vetseekVoice = { vets: vets };
+      if (typeof self.say !== 'function') return false;
+      var name = beatName(self, vid);
+      var h = 0; var key = String(vid) + ':' + vets;
+      for (var i = 0; i < key.length; i++) h = ((h * 31) + key.charCodeAt(i)) >>> 0;
+      var lines = vets === 0 ? [
+        name + ': "Standing isn\'t what holds the fifth draft — blood is. Nobody living has killed a fourth-draft beast. We go out three strong, geared, and we change that."',
+        '"We have the standing and none of the blood," ' + name + ' says. "The fifth draft wants two of us blooded on the fourth. A party of three, armed and armored — that\'s the hunt now."',
+      ] : [
+        name + ': "One of us is blooded on the fourth draft; the fifth wants two alive at once. We hunt in three until somebody else comes home with that kill."',
+        '"One blooded fighter isn\'t the price — two is," ' + name + ' says. "So we walk out geared, three together, after a fourth-draft beast. Somebody else has to live through killing one."',
+      ];
+      self.say(lines[h % lines.length]);
+      bump(self, 'vetseekVoices');
+      return true;
+    } catch (e) { return false; }
+  }
+  // Retarget one holder's plan at wave 4 while veterans bind;
+  // stand the stamp down when they no longer do.
+  function vetseekTick(self, v, vid, plan) {
+    try {
+      if (!vetseekOn() || !plan || vid === self.villagerId) return false;
+      var vets = vetseekBinding(self);
+      if (vets == null) {
+        if (plan.vetseek) { plan.vetseek = false; bump(self, 'vetseekStanddowns'); }
+        return false;
+      }
+      if (plan.w5seek || plan.stage === 'table') return false;
+      if (plan.stage === 'standing' && hasKillWaveAtLeast(self, vid, 4)) return false;
+      var picked = vetseekHeardTarget(self, vid);
+      if (!picked) return false;
+      var target = picked.id;
+      if (plan.vetseek && (plan.needWave | 0) === 4 && plan.target === target) {
+        vetseekVoice(self, v, vid, vets);
+        return false;
+      }
+      if (picked.pref) { bump(self, 'vettrickPrefs'); vettrickVoice(self, v, vid, target); }
+      plan.needWave = 4;
+      plan.vetseek = true;
+      if (plan.target !== target) { plan.target = target; plan.node = null; }
+      plan.holdSinceDay = -1;
+      if (plan.stage !== 'hunt') {
+        var g = gearOf(self, vid);
+        plan.stage = (g.armed && g.armored) ? 'party' : 'gear';
+      }
+      bump(self, 'vetseekRetargets');
+      vetseekVoice(self, v, vid, vets);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // VETPAIR (sim-vetpair-a): second-veteran pair-hunt drive.
+  // Wave5gate census: B1 readiness-held 4/16, living w4+
+  // killers 0-1, diagnosis voiced, nobody voices a PLAN to
+  // blood a second fighter. Vetseek (trio, any holder) and
+  // vettrick both NO-GO pooled. Here the CANDIDATE (not yet
+  // a wave-4 killer) holds the plan and the living veteran
+  // is the named partner. Opt-in VETPAIR=1; =0/unset exact
+  // old. Browser-safe typeof guard.
+  function vetpairOn() {
+    try { return typeof process !== 'undefined' && process.env && process.env.VETPAIR === '1'; } catch (e) { return false; }
+  }
+  // Haven-sensed partner: findCompanion's willingness bars
+  // (same node, trust>=15, alive, not away/engaged/exped,
+  // ranger profile). wantVeteran: only a living wave-4+
+  // killer the candidate can actually see at Haven — an
+  // unsensed veteran is never named (perception law).
+  function vetpairPartner(self, vid, hx, hy, wantVeteran) {
+    try {
+      var v = self.state && self.state.village;
+      if (!v) return null;
+      var roster = v.roster || [], trust = v.trust || {}, away = v.away || {};
+      var elig = [];
+      for (var i = 0; i < roster.length; i++) {
+        var cid = roster[i];
+        if (!cid || cid === vid || cid === self.villagerId) continue;
+        if (!alive(self, cid) || away[cid]) continue;
+        if (((trust[cid] === undefined) ? 10 : trust[cid]) < 15) continue;
+        if (!atHaven(self, cid, hx, hy)) continue;
+        try { if (self.isEngaged && self.isEngaged(cid)) continue; } catch (e) {}
+        var prof = null;
+        try { prof = self.npcRangeProfile ? self.npcRangeProfile(cid) : null; } catch (e) {}
+        if (prof !== 'wanderer' && prof !== 'explorer') continue;
+        try {
+          var a = self.agencyState ? self.agencyState() : null;
+          if (a && a.exped && a.exped[cid]) continue;
+        } catch (e) {}
+        if (wantVeteran && !hasKillWaveAtLeast(self, cid, 4)) continue;
+        elig.push(cid);
+      }
+      if (!elig.length) return null;
+      try {
+        if (self.companionRank) {
+          var ranked = self.companionRank(vid, elig, { context: 'party' });
+          return (ranked[0] && ranked[0].id) || null;
+        }
+      } catch (e) {}
+      return elig[0];
+    } catch (e) { return null; }
+  }
+  // Voice: once per village per (vets,partner) state, naming
+  // candidate + partner + true count. People planning, not
+  // a rota announcement.
+  function vetpairVoice(self, v, vid, pid, vets) {
+    try {
+      var stamp = v.vetpairVoice || {};
+      var key = vets + ':' + pid;
+      if (stamp.key === key) return false;
+      v.vetpairVoice = { key: key };
+      if (typeof self.say !== 'function') return false;
+      var cand = beatName(self, vid), part = beatName(self, pid);
+      var h = 0, ks = String(vid) + ':' + key;
+      for (var i = 0; i < ks.length; i++) h = ((h * 31) + ks.charCodeAt(i)) >>> 0;
+      var lines = vets === 1 ? [
+        cand + ': "' + part + ' is the only one of us blooded on the fourth draft, and the fifth wants two alive at once. So ' + part + ' walks with me — I\'m the second, or I don\'t come home trying."',
+        '"Here\'s the plan," ' + cand + ' says. "' + part + ' has the fourth-draft kill; I don\'t. We hunt together, geared, three strong, until I do. One blooded fighter holds the fifth draft shut."',
+      ] : [
+        cand + ': "Nobody living has blooded a fourth-draft beast, and the fifth wants two. ' + part + ' and I start it — geared, together, after a fourth-draft beast. Somebody has to be first."',
+        '"We have the standing and none of the blood," ' + cand + ' says. "' + part + ', you\'re with me. We hunt in three until one of us comes home with a fourth-draft kill — then we do it again for the second."',
+      ];
+      self.say(lines[h % lines.length]);
+      bump(self, 'vetpairVoices');
+      return true;
+    } catch (e) { return false; }
+  }
+  // Stamp/refresh the candidate's pair-hunt plan while
+  // veterans bind; stand down when they no longer do.
+  function vetpairTick(self, v, vid, hx, hy, plan) {
+    try {
+      if (!vetpairOn() || !plan || vid === self.villagerId) return false;
+      var vets = vetseekBinding(self);
+      if (vets == null || vets > 1) {
+        if (plan.vetpair) { plan.vetpair = false; plan.vetpairPartner = null; bump(self, 'vetpairStanddowns'); }
+        return false;
+      }
+      if (plan.w5seek || plan.stage === 'table') return false;
+      if (hasKillWaveAtLeast(self, vid, 4)) return false;
+      var picked = vetseekHeardTarget(self, vid);
+      if (!picked) return false;
+      var pid = vetpairPartner(self, vid, hx, hy, vets === 1);
+      if (!pid) return false;
+      if (plan.vetpair && (plan.needWave | 0) === 4 &&
+          plan.target === picked.id && plan.vetpairPartner === pid) {
+        vetpairVoice(self, v, vid, pid, vets);
+        return false;
+      }
+      plan.needWave = 4;
+      plan.vetpair = true;
+      plan.vetpairPartner = pid;
+      if (plan.target !== picked.id) { plan.target = picked.id; plan.node = null; }
+      plan.holdSinceDay = -1;
+      if (plan.stage !== 'hunt') {
+        var g = gearOf(self, vid);
+        plan.stage = (g.armed && g.armored) ? 'party' : 'gear';
+      }
+      bump(self, 'vetpairPlans');
+      vetpairVoice(self, v, vid, pid, vets);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // VETASK (sim-dawnask-a): dawn-ask pair launch, vetpair's
+  // successor. Vetpair NO-GO killed-at-pilot: plans stamped
+  // only in zero-veteran windows, the one-veteran seed never
+  // stamped (candidate-holder + sensed-veteran co-presence
+  // under trust>=15 + ranger partner bars is rare), the
+  // stamp never caused a departure (brain owns dawn), and
+  // the voice repeated weekly (flip-flop re-keyed it). Here
+  // the ask itself launches the named pair as a trio from
+  // the Haven tick (deedparty/signlaunch seat), either
+  // member may initiate, the partner pool is the widened
+  // Haven-sensed deedparty pool (trust>=10, profile waived),
+  // voice is once per PAIR, and a window that closes
+  // unlaunched stands down voiced. Opt-in VETASK=1;
+  // =0/unset exact old. Browser-safe typeof guard.
+  function vetaskOn() {
+    try { return typeof process !== 'undefined' && process.env && process.env.VETASK === '1'; } catch (e) { return false; }
+  }
+  var VETASK_COOLDOWN_DAYS = 7;
+  // SEEKCONTACT (sim-seekcontact-a): dawnask's successor.
+  // Dawnask pooled: launches 10, SEEK contacts 1, trickHolds
+  // +12 vs control — trios met wave-4 beasts ranging blind
+  // (random direction) and the gate withheld SEEK (trick
+  // unknown / not all armored). Here the trio walks
+  // perceived wave-4 sign (MEETSUPPLY idiom, wave 4),
+  // preferring trick-known species, gate-ready or blocked.
+  // Opt-in SEEKCONTACT=1 layered on VETASK=1; otherwise
+  // exact dawnask. Browser-safe typeof guard.
+  function seekcontactOn() {
+    try { return vetaskOn() && typeof process !== 'undefined' && process.env && process.env.SEEKCONTACT === '1'; } catch (e) { return false; }
+  }
+  var SEEK_SIGN_MAX_AGE = 14;
+  // Note one perceived wave-4 sign. Teller must be alive, or
+  // an ally who was there alive to tell it; solo death tells
+  // nobody. Place is where the teller perceived it.
+  function seekSignNote(self, mid, vid, kind, allies, place) {
+    try {
+      if (!seekcontactOn() || !mid || !vid || mid === 'suburb') return null;
+      if (monsterWaveOf(self, mid) !== 4) return null;
+      var isScholar = !!(self.villagerId && vid === self.villagerId);
+      var teller = null;
+      if (alive(self, vid)) teller = vid;
+      else if (!isScholar) {
+        var list = allies || [];
+        for (var i = 0; i < list.length; i++) if (list[i] && alive(self, list[i])) { teller = list[i]; break; }
+      }
+      if (!teller) return null;
+      var node = null;
+      if (place && place.x != null && place.y != null) node = { nx: place.x, ny: place.y };
+      else if (isScholar) {
+        try { if (self.map && self.map.px != null && self.map.py != null) node = { nx: self.map.px, ny: self.map.py }; } catch (e) {}
+      } else {
+        try { node = self.npcNode ? self.npcNode(vid) : null; } catch (e) {}
+        if (!node && teller !== vid) { try { node = self.npcNode ? self.npcNode(teller) : null; } catch (e) {} }
+      }
+      if (!node || node.nx == null || node.ny == null) return null;
+      var v = self.state && self.state.village;
+      if (!v) return null;
+      v.seekSigns = v.seekSigns || [];
+      var day = (place && place.day != null) ? place.day : meetDay(self);
+      for (var j = 0; j < v.seekSigns.length; j++) {
+        var e = v.seekSigns[j];
+        if (e && e.mid === mid && e.day === day && e.source === teller && e.x === node.nx && e.y === node.ny) return e;
+      }
+      var sign = { mid: mid, x: node.nx, y: node.ny, day: day, source: teller, kind: kind || 'met' };
+      v.seekSigns.push(sign);
+      while (v.seekSigns.length > 16) v.seekSigns.shift();
+      bump(self, 'seekSignsNoted');
+      return sign;
+    } catch (e) { return null; }
+  }
+  // Freshest usable wave-4 sign for ranging from Haven, or
+  // null. Preference: target+trick-known, trick-known,
+  // target, freshest — the gate's SEEK opens only on a
+  // trick the village knows, so sign of a known beast is
+  // worth more than fresher sign of an unknown one.
+  function seekAimSign(self, hx, hy, targetId) {
+    try {
+      var v = self.state && self.state.village;
+      var signs = (v && v.seekSigns) || [];
+      if (!signs.length) return null;
+      var day = meetDay(self);
+      var best = null, bestScore = -1;
+      for (var i = 0; i < signs.length; i++) {
+        var sg = signs[i];
+        if (!sg || sg.x == null || sg.y == null) continue;
+        if (sg.x === hx && sg.y === hy) continue;
+        if (day - sg.day > SEEK_SIGN_MAX_AGE) continue;
+        var trick = false;
+        try { trick = !!(self.villageKnowsTrick && self.villageKnowsTrick(sg.mid)); } catch (e) {}
+        var score = (trick ? 2 : 0) + (sg.mid === targetId ? 1 : 0);
+        if (score > bestScore || (score === bestScore && best && sg.day > best.day)) {
+          best = sg; bestScore = score;
+        }
+      }
+      return best;
+    } catch (e) { return null; }
+  }
+  // Directed-launch voice: source/species/direction/age all
+  // from the sign store, truthful by construction; trick
+  // claimed only when the village knows it.
+  function seekDirectedVoice(self, cand, sg, hx, hy) {
+    try {
+      if (typeof self.say !== 'function') return false;
+      var holder = beatName(self, cand);
+      var src = beatName(self, sg.source);
+      var sp = meetSpeciesPhrase(self, sg.mid);
+      var dir = meetDirection(hx, hy, sg.x, sg.y);
+      var age = meetAgePhrase(meetDay(self) - sg.day);
+      var saw = sg.kind === 'gave-room' ? 'saw' : sg.kind === 'evaded' ? 'slipped past' : 'met';
+      var who = sg.source === cand ? 'I ' + saw : src + ' ' + saw;
+      var trick = false;
+      try { trick = !!(self.villageKnowsTrick && self.villageKnowsTrick(sg.mid)); } catch (e) {}
+      var lines = trick ? [
+        holder + ': "' + who + ' ' + sp + ' ' + dir + ' of here ' + age + ', and we know its trick. We walk that sign, three strong and armored, until it shows."',
+        '"' + who + ' ' + sp + ' ' + dir + ' of Haven, ' + age + '," ' + holder + ' says. "That is fourth-draft country and the fire taught us its trick. We hunt the sign, not the whole wild."',
+      ] : [
+        holder + ': "' + who + ' ' + sp + ' ' + dir + ' of here ' + age + '. We do not know its trick yet — we walk that sign three strong and learn it or leave it."',
+        '"' + who + ' ' + sp + ' ' + dir + ' of Haven, ' + age + '," ' + holder + ' says. "No more ranging blind after a fourth-draft kill. We go where one was seen."',
+      ];
+      self.say(lines[meetHash(String(cand) + ':seek:' + meetDay(self)) % lines.length]);
+      bump(self, 'seekVoices');
+      return true;
+    } catch (e) { return false; }
+  }
+  function vetaskPairKey(a, b) {
+    return [String(a), String(b)].sort().join('|');
+  }
+  // Ask voice: once per unordered pair EVER (pair-keyed map
+  // on the village), naming candidate + partner + true
+  // count. Flip-flop (partner asks candidate next week)
+  // hits the same key and stays silent.
+  function vetaskVoice(self, v, cand, part, vets) {
+    try {
+      var seen = v.vetaskVoicePairs || {};
+      var key = vetaskPairKey(cand, part);
+      if (seen[key]) return false;
+      seen[key] = true; v.vetaskVoicePairs = seen;
+      if (typeof self.say !== 'function') return false;
+      var cn = beatName(self, cand), pn = beatName(self, part);
+      var h = 0, ks = key + ':' + vets;
+      for (var i = 0; i < ks.length; i++) h = ((h * 31) + ks.charCodeAt(i)) >>> 0;
+      var lines = vets === 1 ? [
+        cn + ' asks ' + pn + ' straight out at Haven: "You\'re the only one of us blooded on the fourth draft, and the fifth wants two alive at once. Walk with me — I\'m the second, or I don\'t come home trying." ' + pn + ' picks up their weapon. "Then we walk. Three strong."',
+        '"Here\'s the ask," ' + cn + ' says to ' + pn + '. "You have the fourth-draft kill; I don\'t. We hunt together, geared, three strong, until I do. One blooded fighter holds the fifth draft shut." ' + pn + ' nods. "Together, then."',
+      ] : [
+        cn + ' asks ' + pn + ' straight out at Haven: "Nobody living has blooded a fourth-draft beast, and the fifth wants two. Start it with me — geared, three strong, after a fourth-draft beast. Somebody has to be first." ' + pn + ' picks up their weapon. "Then we walk."',
+        '"We have the standing and none of the blood," ' + cn + ' says to ' + pn + '. "You\'re with me. We hunt in three until one of us comes home with a fourth-draft kill — then we do it again for the second." ' + pn + ' nods. "Together, then."',
+      ];
+      self.say(lines[h % lines.length]);
+      bump(self, 'vetaskVoices');
+      return true;
+    } catch (e) { return false; }
+  }
+  // Standdown voice: the window closed unlaunched. Speaker
+  // is the living candidate, else the living partner; both
+  // dead is counted silent by the caller.
+  function vetaskStanddownVoice(self, cand, part, reason) {
+    try {
+      var speaker = alive(self, cand) ? cand : (alive(self, part) ? part : null);
+      if (!speaker || typeof self.say !== 'function') return false;
+      var cn = beatName(self, cand), pn = beatName(self, part);
+      var sn = beatName(self, speaker);
+      var why = reason === 'blooded'
+        ? 'the second kill is banked — the fifth draft has its two'
+        : reason === 'dead'
+          ? 'one of us isn\'t coming back to walk it'
+          : 'the fifth draft no longer waits on our blood';
+      self.say(sn + ': "' + cn + ' and ' + pn + ' were going to hunt the fourth draft together. That ask stands down — ' + why + '."');
+      return true;
+    } catch (e) { return false; }
+  }
+  // Close the active pair if its window ended unlaunched:
+  // binding gone, candidate blooded by other means, or a
+  // member dead. Voiced once, then cleared so a new pair
+  // may form under a later window.
+  function vetaskCloseWindow(self, v, vets) {
+    try {
+      var pair = v.vetaskPair;
+      if (!pair || pair.launched) return false;
+      var reason = null;
+      if (vets == null || vets > 1) reason = 'window';
+      else if (hasKillWaveAtLeast(self, pair.cand, 4)) reason = 'blooded';
+      else if (!alive(self, pair.cand) || !alive(self, pair.part)) reason = 'dead';
+      if (!reason) return false;
+      vetaskStanddownVoice(self, pair.cand, pair.part, reason);
+      bump(self, 'vetaskStanddowns');
+      v.vetaskPair = null;
+      return true;
+    } catch (e) { return false; }
+  }
+  // Dawn ask + launch. Initiator vid is at Haven on the
+  // agency tick (upstream ranger/commit/Haven/night/danger
+  // gates reused, not bypassed). Candidate-initiated
+  // (stage gear/party, non-killer) or veteran-initiated
+  // (vets==1, the living veteran asks a sensed candidate).
+  // Partner/candidate from the widened Haven-sensed pool;
+  // an unsensed veteran is never named. Launch is a trio
+  // or nothing today (fight-gate SEEK needs three).
+  function vetaskDawnAsk(self, v, vid, hx, hy, plan) {
+    try {
+      if (!vetaskOn() || !plan || vid === self.villagerId) return false;
+      if (!alive(self, vid)) return false;
+      var vets = vetseekBinding(self);
+      vetaskCloseWindow(self, v, vets);
+      if (vets == null || vets > 1) return false;
+      if (plan.w5seek) return false;
+      var day = meetDay(self);
+      if (plan.vetaskTryDay === day) return false;
+      try {
+        if ((v.away || {})[vid]) return false;
+        if (self.isEngaged && self.isEngaged(vid)) return false;
+        var a0 = self.agencyState ? self.agencyState() : null;
+        if (a0 && a0.exped && a0.exped[vid]) return false;
+      } catch (e) {}
+      var vidKiller = hasKillWaveAtLeast(self, vid, 4);
+      var cand = null, part = null;
+      if (!vidKiller) {
+        if (plan.stage === 'table' || plan.stage === 'standing' ||
+            plan.stage === 'hunt') return false;
+        cand = vid;
+      } else if (vets === 1) {
+        part = vid; // veteran initiates; candidate picked below
+      } else return false;
+      // One active pair per village: a voiced unlaunched
+      // pair retries; no second pair voices over it. A
+      // launched pair may re-launch after cooldown.
+      var active = v.vetaskPair || null;
+      if (active && !active.launched &&
+          active.cand !== cand && active.part !== part &&
+          !(cand && active.cand === cand) &&
+          !(part && active.part === part)) {
+        // Another pair holds the ask; only its members retry.
+        if (vid !== active.cand && vid !== active.part) return false;
+      }
+      var picked = vetseekHeardTarget(self, cand || part);
+      if (!picked) return false;
+      plan.vetaskTryDay = day;
+      // Resolve the other member from the widened sensed pool.
+      var pool = deedpartyCandidates(self, vid, hx, hy);
+      var tries = 0;
+      for (var i = 0; i < pool.length && tries < 3; i++) {
+        var cid = pool[i].id;
+        if (cand) {
+          // Partner: the sensed living veteran, or (0 vets)
+          // any widened sensed partner.
+          if (vets === 1 && !hasKillWaveAtLeast(self, cid, 4)) continue;
+          if (active && !active.launched && active.cand === cand &&
+              active.part !== cid) continue;
+        } else {
+          // Candidate: non-killer, no w5seek/table plan.
+          if (hasKillWaveAtLeast(self, cid, 4)) continue;
+          var cp0 = (v.winPlan || {})[cid] || null;
+          if (cp0 && (cp0.w5seek || cp0.stage === 'table')) continue;
+          if (active && !active.launched && active.part === part &&
+              active.cand !== cid) continue;
+        }
+        tries++;
+        if (companionLaunchable(self, cid) && gearOf(self, cid).armed) {
+          if (cand) part = cid; else cand = cid;
+          break;
+        }
+      }
+      if (!cand || !part) { bump(self, 'vetaskBlocks'); return false; }
+      // Candidate must be armed + launchable (gear them as
+      // departure would); the veteran partner likewise when
+      // they initiated (pool path already judged them).
+      if (!companionLaunchable(self, cand) || !gearOf(self, cand).armed) {
+        bump(self, 'vetaskBlocks'); return false;
+      }
+      if (part === vid &&
+          (!companionLaunchable(self, part) || !gearOf(self, part).armed)) {
+        bump(self, 'vetaskBlocks'); return false;
+      }
+      // Form/refresh the active pair and voice once per pair.
+      if (!active || active.cand !== cand || active.part !== part) {
+        active = { cand: cand, part: part, day: day, launched: false };
+        v.vetaskPair = active;
+        bump(self, 'vetaskAsks');
+      }
+      vetaskVoice(self, v, cand, part, vets);
+      // Launch gates: cooldown + pantry. Blocked today =
+      // voiced pair stays active, retries silently.
+      if (v.vetaskLastLaunchDay != null &&
+          day - v.vetaskLastLaunchDay < VETASK_COOLDOWN_DAYS) {
+        bump(self, 'vetaskBlocks'); return false;
+      }
+      var pd = pantryDays(self);
+      if (pd != null && pd < 3) { bump(self, 'vetaskBlocks'); return false; }
+      // Stamp the candidate plan so the trio scan + fight
+      // gate read it; third from the Haven-sensed scan.
+      var cplan = null;
+      try { cplan = self.winPlanOf ? self.winPlanOf(cand) : null; } catch (e) {}
+      if (!cplan) { bump(self, 'vetaskBlocks'); return false; }
+      cplan.needWave = 4;
+      cplan.vetask = true;
+      cplan.vetaskPartner = part;
+      if (cplan.target !== picked.id) { cplan.target = picked.id; cplan.node = null; }
+      var third = null;
+      try {
+        third = self.winPlanSecondCompanion
+          ? self.winPlanSecondCompanion(cand, hx, hy, part) : null;
+      } catch (e) { third = null; }
+      if (!third || third === cand || third === part ||
+          !companionLaunchable(self, third) || !gearOf(self, third).armed) {
+        bump(self, 'vetaskBlocks'); return false;
+      }
+      var members = [cand, part, third];
+      // SEEKCONTACT gate-ready trio: the fight gate's SEEK
+      // needs three armed AND armored; sending less only
+      // earns an outmatched avoid. Block today, pair retries.
+      if (seekcontactOn()) {
+        for (var gi = 0; gi < members.length; gi++) {
+          var gg = gearOf(self, members[gi]);
+          if (!gg.armed || !gg.armored) {
+            bump(self, 'vetaskBlocks');
+            bump(self, 'seekArmorBlocks');
+            return false;
+          }
+        }
+      }
+      // Shared ranging target, deedparty shape. SEEKCONTACT:
+      // fresh perceived wave-4 sign aims the trio (long trip,
+      // work the sign ground); no fresh sign = blind dawnask
+      // ranging below, counted at launch.
+      var seekAim = seekcontactOn() ? seekAimSign(self, hx, hy, picked.id) : null;
+      var tx = null, ty = null, dur = null;
+      if (seekAim) {
+        tx = seekAim.x; ty = seekAim.y; dur = 20;
+        cplan.target = seekAim.mid; cplan.node = null;
+      } else if (cplan.node) { tx = cplan.node.nx; ty = cplan.node.ny; }
+      else {
+        var maxD = 3;
+        try { maxD = self.npcMaxDist ? self.npcMaxDist(cand) : 3; } catch (e) {}
+        var dist = 1 + Math.floor(Math.random() * Math.max(1, maxD));
+        var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+        var d = dirs[Math.floor(Math.random() * dirs.length)];
+        tx = Math.max(0, Math.min(8, hx + d[0] * dist));
+        ty = Math.max(0, Math.min(8, hy + d[1] * dist));
+      }
+      if (dur == null) dur = 8 + Math.floor(Math.random() * 13);
+      for (var m = 0; m < members.length; m++) {
+        self.startExpedition(members[m], hx, hy, false,
+          { tx: tx, ty: ty, duration: dur });
+        var am = null;
+        try { am = self.agencyState ? self.agencyState() : null; } catch (e) {}
+        if (am && !(am.exped && am.exped[members[m]])) {
+          bump(self, 'vetaskBlocks'); return false;
+        }
+        if (m === 0) bump(self, 'partyInvites');
+      }
+      cplan.stage = 'hunt';
+      cplan.party = [part, third];
+      cplan.holdSinceDay = -1;
+      [part, third].forEach(function (mid) {
+        try {
+          var mp = self.winPlanOf ? self.winPlanOf(mid) : null;
+          if (mp && !mp.w5seek) {
+            mp.stage = 'hunt';
+            mp.party = members.filter(function (x) { return x !== mid; });
+            mp.target = cplan.target; mp.node = cplan.node;
+            mp.needWave = 4; mp.vetask = true;
+            if (mid === part) mp.vetaskPartner = cand;
+          }
+        } catch (e) {}
+      });
+      active.launched = true;
+      active.launchDay = day;
+      v.vetaskLastLaunchDay = day;
+      bump(self, 'partyDepartures');
+      bump(self, 'partyTrios');
+      bump(self, 'vetaskLaunches');
+      bump(self, 'vetaskTrios');
+      if (seekcontactOn()) {
+        if (seekAim) {
+          bump(self, 'seekDirectedLaunches');
+          try {
+            var ae = self.agencyState ? self.agencyState() : null;
+            for (var mi = 0; mi < members.length; mi++) {
+              var ex = ae && ae.exped && ae.exped[members[mi]];
+              if (ex) ex.seekSign = { mid: seekAim.mid, x: seekAim.x, y: seekAim.y, day: seekAim.day, source: seekAim.source, holder: cand };
+            }
+          } catch (e) {}
+          seekDirectedVoice(self, cand, seekAim, hx, hy);
+        } else bump(self, 'seekBlindLaunches');
+      }
+      try {
+        if (typeof self.winPlanDepartLaunchBeat === 'function')
+          self.winPlanDepartLaunchBeat(cand, [part, third]);
+      } catch (e) {}
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // HOLDERSUCC (sim-holdersucc-a): holder succession. Measured
+  // (sim-unlocksit-a seed 191107): sole w5seek holder stamped at
+  // health 6 on unlock day, died next day, no successor ever
+  // stamped in 31d runway — stamping is opportunistic per-holder
+  // HavenTick, death deletes the plan, no memory survives.
+  // Opt-in HOLDERSUCC=1 under W5SEEK during measurement;
+  // =0/unset exact old (no stamp, no voice, no memory write).
+  function holdersuccOn() {
+    try { return w5seekOn() && typeof process !== 'undefined' && process.env && process.env.HOLDERSUCC === '1'; } catch (e) { return false; }
+  }
+  function healthOf(self, v, vid) {
+    try { var h = (v.health || {})[vid]; return h != null ? h : 100; } catch (e) { return 100; }
+  }
+  // Fit to carry the deed: alive, health at/above the 70
+  // launchability bar (companionLaunchable), not sick. Away /
+  // on-expedition fit holders count — they are doing the job.
+  function holderFit(self, v, vid) {
+    try {
+      if (!alive(self, vid)) return false;
+      if ((v.sick || {})[vid]) return false;
+      return healthOf(self, v, vid) >= 70;
+    } catch (e) { return false; }
+  }
+  function holderSuccVoice(self, succVid, predName, reason, faced) {
+    try {
+      if (typeof self.say !== 'function') return false;
+      var name = beatName(self, succVid);
+      var why = reason === 'died' ? predName + ' is dead'
+        : reason === 'sick' ? predName + ' is sick in bed'
+        : predName + ' is hurt too badly to walk out';
+      var deed = faced === 1 ? 'one Producer faced, one still to meet'
+        : 'two different Producers still to face';
+      var lines = [
+        name + ': "' + why + ', and the ledger still wants ' + deed + '. I\'ll carry that errand now — meeting one counts, even if we run."',
+        '"' + why + '," ' + name + ' says at the fire. "The full seat still wants ' + deed + '. Somebody has to go and be seen by one. I\'ll go."',
+        name + ' takes up the errand ' + predName + ' was carrying. "' + why + ' — but the deed doesn\'t die with that. We still need ' + deed + ', and I\'m fit to walk."',
+      ];
+      var h = 0; var key = String(succVid) + ':' + predName + ':' + reason;
+      for (var i = 0; i < key.length; i++) h = ((h * 31) + key.charCodeAt(i)) >>> 0;
+      self.say(lines[h % lines.length]);
+      bump(self, 'holderSuccVoices');
+      return true;
+    } catch (e) { return false; }
+  }
+  // Succession tick: piggybacks winPlanBondsTick head (agency
+  // calls it every tick; bonds' national early-return is after).
+  // Stamps a successor only when a predecessor holder existed
+  // and no living fit holder remains. Successor is Haven-sensed
+  // (atHaven filter, findCompanion precedent), armed, fit, can
+  // walk; ranking deterministic, no RNG. No eligible successor
+  // = no stamp, no voice (retried next tick).
+  function holderSuccTick(self, hx, hy) {
+    try {
+      if (!holdersuccOn()) return false;
+      var v = self.state && self.state.village;
+      if (!v || !v.winPlan) return false;
+      var seat = null;
+      try { seat = self.tableSeat ? self.tableSeat() : null; } catch (e) {}
+      var faced = (seat && seat.detail && seat.detail.w5 != null) ? (seat.detail.w5 | 0) : null;
+      if (!seat || seat.seat !== 'lesser' || faced == null || faced >= 2) return false;
+      var uw = 0;
+      try { uw = self.unlockedWave ? self.unlockedWave() : 0; } catch (e) {}
+      if ((uw | 0) < 5) return false;
+      var day = 0;
+      try { day = (self.state.scholar || {}).day || 0; } catch (e) {}
+      var holders = [];
+      for (var hid in v.winPlan) {
+        if (!Object.prototype.hasOwnProperty.call(v.winPlan, hid)) continue;
+        var hp = v.winPlan[hid];
+        if (hp && hp.w5seek && (hp.needWave | 0) === 5) holders.push(hid);
+      }
+      for (var i = 0; i < holders.length; i++) {
+        if (holderFit(self, v, holders[i])) {
+          v.holderSuccMemory = { vid: holders[i], name: beatName(self, holders[i]), day: day };
+          return false;
+        }
+      }
+      if (holders.length) {
+        // Remember the unfit holder too: if they die before the
+        // next tick their plan is deleted, and memory is the only
+        // record a deed holder ever existed (191107 shape).
+        v.holderSuccMemory = { vid: holders[0], name: beatName(self, holders[0]), day: day };
+      }
+      // No fit holder. Predecessor: a living unfit holder, else
+      // the remembered holder (dead/gone — plan was deleted).
+      var pred = null, reason = null;
+      for (var j = 0; j < holders.length; j++) {
+        if (alive(self, holders[j])) {
+          pred = { vid: holders[j], name: beatName(self, holders[j]) };
+          reason = (v.sick || {})[holders[j]] ? 'sick' : 'hurt';
+          break;
+        }
+      }
+      if (!pred) {
+        var mem = v.holderSuccMemory;
+        if (!mem || !mem.vid) return false; // no predecessor: initial stamping unchanged
+        pred = { vid: mem.vid, name: mem.name || beatName(self, mem.vid) };
+        reason = alive(self, mem.vid) ? ((v.sick || {})[mem.vid] ? 'sick' : 'hurt') : 'died';
+        if (alive(self, mem.vid) && holderFit(self, v, mem.vid)) return false;
+      }
+      // Haven-sensed successor candidates.
+      var roster = v.roster || [];
+      var cands = [];
+      for (var r = 0; r < roster.length; r++) {
+        var cid = roster[r];
+        if (!cid || cid === self.villagerId || cid === pred.vid) continue;
+        if (!holderFit(self, v, cid)) continue;
+        if ((v.away || {})[cid]) continue;
+        if (!atHaven(self, cid, hx, hy)) continue;
+        try { if (self.isEngaged && self.isEngaged(cid)) continue; } catch (e) {}
+        try {
+          var a = self.agencyState ? self.agencyState() : null;
+          if (a && a.exped && a.exped[cid]) continue;
+        } catch (e) {}
+        var maxD = -1;
+        try { maxD = self.npcMaxDist ? self.npcMaxDist(cid) : -1; } catch (e) {}
+        if (maxD < 1) continue;
+        var cg = gearOf(self, cid);
+        if (!cg.armed) continue;
+        var cplan = v.winPlan[cid];
+        if (cplan && cplan.stage === 'table') continue;
+        cands.push({ vid: cid, hasPlan: !!cplan, armored: !!cg.armored, health: healthOf(self, v, cid) });
+      }
+      if (!cands.length) return false;
+      cands.sort(function (x, y) {
+        if (x.hasPlan !== y.hasPlan) return x.hasPlan ? -1 : 1;
+        if (x.armored !== y.armored) return x.armored ? -1 : 1;
+        if (x.health !== y.health) return y.health - x.health;
+        return x.vid < y.vid ? -1 : (x.vid > y.vid ? 1 : 0);
+      });
+      var succ = cands[0].vid;
+      var plan = v.winPlan[succ];
+      if (!plan) {
+        plan = { stage: 'gear', target: null, node: null, party: [], sinceDay: day, holdSinceDay: -1 };
+        v.winPlan[succ] = plan;
+        bump(self, 'planSeeds');
+      }
+      plan.needWave = 5;
+      plan.w5seek = true;
+      plan.target = w5seekHeardTarget(self, succ);
+      plan.node = null;
+      plan.party = [];
+      plan.holdSinceDay = -1;
+      var g = gearOf(self, succ);
+      plan.stage = (g.armed && g.armored) ? 'party' : 'gear';
+      plan.holderSucc = { from: pred.vid, fromName: pred.name, day: day, reason: reason };
+      v.holderSuccMemory = { vid: succ, name: beatName(self, succ), day: day };
+      bump(self, 'holderSuccStamps');
+      holderSuccVoice(self, succ, pred.name, reason, faced);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // INITSTAMP (sim-initstamp-a): initial w5seek stamp. Measured
+  // (sim-holdersucc-a pooled 16): zero succession events; all 20
+  // no-fit runway days were pre-first-stamp lag (195112 never
+  // stamped in 23d runway) — stamping is opportunistic per
+  // plan-holder HavenTick and nobody owns "a fit holder exists".
+  // Measured GO pooled 16 (sim-initstamp-a: no-fit runway
+  // 42 -> 3, stamps 12, guardrails equal): default ON under
+  // W5SEEK unless INITSTAMP=0 (exact old, no stamp/voice).
+  function initstampOn() {
+    try { return w5seekOn() && !(typeof process !== 'undefined' && process.env && process.env.INITSTAMP === '0'); } catch (e) { return false; }
+  }
+  // RANGERSTAMP (sim-rangerstamp-a): opt-in ranking. Sweepgate
+  // census: INITSTAMP stamped forager holders agencyTick never
+  // HavenTicks (profile gate, villager-agency.js), so the dawn
+  // sweep ask was never evaluated (50 never-asked pre-deed
+  // days). Armed: wanderer/explorer candidates rank first in
+  // initStampTick; fallback to old ranking when none eligible.
+  // Unset/=0 exact old sort + voice. Profiles are cached and
+  // never switch, and initStampTick already computes them via
+  // npcMaxDist, so reading profile here freezes nothing new.
+  function rangerstampOn() {
+    try { return typeof process !== 'undefined' && process.env && process.env.RANGERSTAMP === '1'; } catch (e) { return false; }
+  }
+  function initStampVoice(self, vid, faced, ranger) {
+    try {
+      if (typeof self.say !== 'function') return false;
+      var name = beatName(self, vid);
+      var deed = faced === 1 ? 'one Producer faced, one still to meet'
+        : 'two different Producers still to face';
+      var need = faced === 1 ? 'one more Producer faced'
+        : 'two different Producers faced';
+      var lines = [
+        name + ': "The ledger still wants ' + deed + ', and nobody is carrying that errand. I\'ll take it up — meeting one counts, even if we run."',
+        '"Nobody has taken up the Producer errand," ' + name + ' says at the fire. "The ledger wants ' + deed + '. Somebody has to go and be seen by one. I\'ll go."',
+        name + ' takes up the unclaimed errand. "We still need ' + need + ', and I\'m fit to walk. I\'m going out to meet one."',
+      ];
+      // RANGERSTAMP fallback voice: a non-ranger holder does not
+      // range alone, so the line must not claim solo walking --
+      // carrying the errand and walking out with a party is the
+      // truthful shape (party_launch commit can still launch).
+      if (rangerstampOn() && ranger === false) {
+        lines = [
+          name + ': "The ledger still wants ' + deed + ', and nobody is carrying that errand. I\'ll carry it -- and walk out with a party when one forms."',
+          '"Nobody has taken up the Producer errand," ' + name + ' says at the fire. "The ledger wants ' + deed + '. I\'ll hold the errand until we can go out together."',
+          name + ' takes up the unclaimed errand. "We still need ' + need + '. I don\'t range far alone, but I\'ll carry this until a party walks."',
+        ];
+      }
+      var h = 0; var key = String(vid) + ':' + faced;
+      for (var i = 0; i < key.length; i++) h = ((h * 31) + key.charCodeAt(i)) >>> 0;
+      self.say(lines[h % lines.length]);
+      bump(self, 'initVoices');
+      return true;
+    } catch (e) { return false; }
+  }
+  // Initial-stamp tick: piggybacks winPlanBondsTick head after
+  // holderSuccTick. Stamps whenever wave 5 is released, the deed
+  // is unmet, and no living fit holder exists — no predecessor
+  // required (subsumes the succession shape). Candidate is
+  // Haven-sensed (atHaven filter, HOLDERSUCC precedent), armed,
+  // fit, can walk; ranking deterministic, no RNG. No eligible
+  // candidate = no stamp, no voice (retried next tick).
+  function initStampTick(self, hx, hy) {
+    try {
+      if (!initstampOn()) return false;
+      var v = self.state && self.state.village;
+      if (!v || !v.winPlan) return false;
+      var seat = null;
+      try { seat = self.tableSeat ? self.tableSeat() : null; } catch (e) {}
+      var faced = (seat && seat.detail && seat.detail.w5 != null) ? (seat.detail.w5 | 0) : null;
+      if (faced == null || faced >= 2) return false;
+      var uw = 0;
+      try { uw = self.unlockedWave ? self.unlockedWave() : 0; } catch (e) {}
+      if ((uw | 0) < 5) return false;
+      var day = 0;
+      try { day = (self.state.scholar || {}).day || 0; } catch (e) {}
+      for (var hid in v.winPlan) {
+        if (!Object.prototype.hasOwnProperty.call(v.winPlan, hid)) continue;
+        var hp = v.winPlan[hid];
+        if (hp && hp.w5seek && (hp.needWave | 0) === 5 && holderFit(self, v, hid)) return false;
+      }
+      var roster = v.roster || [];
+      var cands = [];
+      for (var r = 0; r < roster.length; r++) {
+        var cid = roster[r];
+        if (!cid || cid === self.villagerId) continue;
+        if (!holderFit(self, v, cid)) continue;
+        if ((v.away || {})[cid]) continue;
+        if (!atHaven(self, cid, hx, hy)) continue;
+        try { if (self.isEngaged && self.isEngaged(cid)) continue; } catch (e) {}
+        try {
+          var a = self.agencyState ? self.agencyState() : null;
+          if (a && a.exped && a.exped[cid]) continue;
+        } catch (e) {}
+        var maxD = -1;
+        try { maxD = self.npcMaxDist ? self.npcMaxDist(cid) : -1; } catch (e) {}
+        if (maxD < 1) continue;
+        var cg = gearOf(self, cid);
+        if (!cg.armed) continue;
+        var cplan = v.winPlan[cid];
+        if (cplan && cplan.stage === 'table') continue;
+        var ranger = false;
+        if (rangerstampOn()) {
+          try { var prof = self.npcRangeProfile ? self.npcRangeProfile(cid) : null;
+            ranger = (prof === 'wanderer' || prof === 'explorer'); } catch (e) {}
+        }
+        cands.push({ vid: cid, hasPlan: !!cplan, armored: !!cg.armored, health: healthOf(self, v, cid), ranger: ranger });
+      }
+      if (!cands.length) return false;
+      cands.sort(function (x, y) {
+        if (rangerstampOn() && x.ranger !== y.ranger) return x.ranger ? -1 : 1;
+        if (x.hasPlan !== y.hasPlan) return x.hasPlan ? -1 : 1;
+        if (x.armored !== y.armored) return x.armored ? -1 : 1;
+        if (x.health !== y.health) return y.health - x.health;
+        return x.vid < y.vid ? -1 : (x.vid > y.vid ? 1 : 0);
+      });
+      var succ = cands[0].vid;
+      var plan = v.winPlan[succ];
+      if (!plan) {
+        plan = { stage: 'gear', target: null, node: null, party: [], sinceDay: day, holdSinceDay: -1 };
+        v.winPlan[succ] = plan;
+        bump(self, 'planSeeds');
+      }
+      plan.needWave = 5;
+      plan.w5seek = true;
+      plan.target = w5seekHeardTarget(self, succ);
+      plan.node = null;
+      plan.party = [];
+      plan.holdSinceDay = -1;
+      var g = gearOf(self, succ);
+      plan.stage = (g.armed && g.armored) ? 'party' : 'gear';
+      plan.initStamp = { day: day, faced: faced };
+      bump(self, 'initStamps');
+      initStampVoice(self, succ, faced, cands[0].ranger);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // DEEDPARTY (sim-deedparty-a): companion supply for w5seek
+  // deed parties. w5seek measured holders waiting at party
+  // stage: findCompanion's wanderer/explorer profile gate +
+  // trust>=15 (default trust 10 excluded) + single-pick-no-
+  // fallback starve launchParty late game, while the trio
+  // scan (extraCompanionScan) has no profile gate at all.
+  // Default ON (sim-stackflip-a); opt-out DEEDPARTY=0 exact
+  // old; inert unless W5SEEK on and plan w5seek-stamped.
+  // Browser-safe: no process reads ON.
+  function deedpartyOn() {
+    try { return w5seekOn() && !(typeof process !== 'undefined' && process.env && process.env.DEEDPARTY === '0'); } catch (e) { return true; }
+  }
+  // Ranked Haven-sensed candidates for a w5seek holder: same
+  // sensed gates as findCompanion (alive, not scholar/away/
+  // engaged/on-expedition, at Haven) with profile gate
+  // waived and trust floor 10. Perception-only: nobody the
+  // holder has not sensed at Haven is ever listed. Each
+  // entry flags widened-only (non-ranger profile or
+  // trust <15 — ineligible under the old gates). Pure read.
+  function deedpartyCandidates(self, vid, hx, hy) {
+    try {
+      var v = self.state && self.state.village;
+      if (!v) return [];
+      var roster = v.roster || [];
+      var trust = v.trust || {};
+      var away = v.away || {};
+      var elig = [];
+      for (var i = 0; i < roster.length; i++) {
+        var cid = roster[i];
+        if (!cid || cid === vid || cid === self.villagerId) continue;
+        if (!alive(self, cid)) continue;
+        if (away[cid]) continue;
+        var tv = (trust[cid] === undefined) ? 10 : trust[cid];
+        if (tv < 10) continue;
+        if (!atHaven(self, cid, hx, hy)) continue;
+        try { if (self.isEngaged && self.isEngaged(cid)) continue; } catch (e) {}
+        try {
+          var a = self.agencyState ? self.agencyState() : null;
+          if (a && a.exped && a.exped[cid]) continue;
+        } catch (e) {}
+        var prof = null;
+        try { prof = self.npcRangeProfile ? self.npcRangeProfile(cid) : null; } catch (e) {}
+        elig.push({ id: cid, widened: !!(tv < 15 || (prof !== 'wanderer' && prof !== 'explorer')) });
+      }
+      if (!elig.length) return [];
+      try {
+        if (self.companionRank) {
+          var ranked = self.companionRank(vid, elig.map(function (e) { return e.id; }), { context: 'party' });
+          var byId = {};
+          elig.forEach(function (e) { byId[e.id] = e; });
+          var out = [];
+          (ranked || []).forEach(function (r) { if (r && byId[r.id]) { out.push(byId[r.id]); delete byId[r.id]; } });
+          elig.forEach(function (e) { if (byId[e.id]) out.push(e); });
+          return out;
+        }
+      } catch (e) {}
+      return elig;
+    } catch (e) {}
+    return [];
+  }
+  // ASKVOICE (sim-askvoice-a): faced-aware ask wording +
+  // voiced residual companion block. The old ask templates
+  // claim "a second Producer faced" even at faced 0, and a
+  // dawn ask that finds no companion is silent. Default ON
+  // (sim-stackflip-a, after askvoice GO identity exact);
+  // opt-out ASKVOICE=0 exact old lines, no block voice.
+  // Layered under deedpartyOn (W5SEEK); browser-safe.
+  function askvoiceOn() {
+    try { return deedpartyOn() && !(typeof process !== 'undefined' && process.env && process.env.ASKVOICE === '0'); } catch (e) { return true; }
+  }
+  // Ask voice: holder asks, companion agrees — one truthful
+  // line naming both, <=1/day village stamp. Only for
+  // widened-only or fallback picks; ordinary picks keep the
+  // depart beat alone. Deterministic template, no RNG.
+  // ASKVOICE: pool chosen by true deed-ledger faced count
+  // (deedFaced5) so the count word matches the ledger;
+  // faced >=2 never claims the ledger still wants the deed.
+  function deedpartyAskVoice(self, v, vid, cid, day) {
+    try {
+      if (v.deedpartyVoiceDay === day) return false;
+      v.deedpartyVoiceDay = day;
+      if (typeof self.say !== 'function') return false;
+      var hn = beatName(self, vid);
+      var cn = beatName(self, cid);
+      var h = 0; var key = String(vid) + ':' + String(cid) + ':' + day;
+      for (var i = 0; i < key.length; i++) h = ((h * 31) + key.charCodeAt(i)) >>> 0;
+      var lines;
+      if (askvoiceOn()) {
+        var faced = deedFaced5(self);
+        if (faced === 0) lines = [
+          hn + ' asks ' + cn + ' straight out: "The ledger wants two different Producers faced and we\'ve faced none yet. I won\'t meet the first one alone. Walk with me?" ' + cn + ' picks up their weapon. "Then we walk."',
+          '"I need somebody beside me when a Producer looks at us," ' + hn + ' says to ' + cn + '. "We\'ve faced none yet — meeting the first Producer counts, even if we run." ' + cn + ' nods. "I\'ll be beside you."',
+          hn + ' finds ' + cn + ' at Haven. "Not one Producer faced yet, and the full seat wants two different kinds. Come and be seen by the first one with me — we don\'t have to kill it." ' + cn + ' agrees: "Together, then."',
+        ];
+        else if (faced === 1) lines = [
+          hn + ' asks ' + cn + ' straight out: "One Producer faced, one to go — the ledger wants a second Producer faced, and I won\'t meet it alone. Walk with me?" ' + cn + ' picks up their weapon. "Then we walk."',
+          '"I need somebody beside me when a Producer looks at us," ' + hn + ' says to ' + cn + '. "We\'ve faced one kind so far; meeting a second Producer counts, even if we run." ' + cn + ' nods. "I\'ll be beside you."',
+          hn + ' finds ' + cn + ' at Haven. "The full seat wants two different Producers faced and we have one Producer faced. Come and be seen by a second one with me — we don\'t have to kill it." ' + cn + ' agrees: "Together, then."',
+        ];
+        else lines = [
+          hn + ' asks ' + cn + ' straight out: "The ledger already counts two Producers faced, so this walk isn\'t for the seat. I still won\'t meet one alone. Walk with me?" ' + cn + ' picks up their weapon. "Then we walk."',
+          '"The deed is met — two different Producers faced," ' + hn + ' says to ' + cn + '. "I\'m walking out anyway, and I\'d rather have somebody beside me when one looks at us." ' + cn + ' nods. "I\'ll be beside you."',
+          hn + ' finds ' + cn + ' at Haven. "Two Producers already faced; the ledger asks nothing more of us there. Come out with me anyway — we don\'t have to kill anything." ' + cn + ' agrees: "Together, then."',
+        ];
+      } else lines = [
+        hn + ' asks ' + cn + ' straight out: "The ledger wants a second Producer faced, and I won\'t meet one alone. Walk with me?" ' + cn + ' picks up their weapon. "Then we walk."',
+        '"I need somebody beside me when a Producer looks at us," ' + hn + ' says to ' + cn + '. "Meeting one counts, even if we run." ' + cn + ' nods. "I\'ll be beside you."',
+        hn + ' finds ' + cn + ' at Haven. "The full seat wants two Producers faced. Come and be seen by one with me — we don\'t have to kill it." ' + cn + ' agrees: "Together, then."',
+      ];
+      self.say(lines[h % lines.length]);
+      bump(self, 'deedpartyVoices');
+      return true;
+    } catch (e) { return false; }
+  }
+  // ASKVOICE residual companion block voice: the dawn ask
+  // reached the no-companion outcome (old gates cannot
+  // supply, widened top-3 none launchable/armed) — say so,
+  // naming the holder, <=1/day village-wide. Deterministic
+  // template, no RNG. Only called from that residual.
+  function deedpartyBlockVoice(self, v, vid, day) {
+    try {
+      if (!askvoiceOn()) return false;
+      if (v.deedpartyBlockVoiceDay === day) return false;
+      v.deedpartyBlockVoiceDay = day;
+      if (typeof self.say !== 'function') return false;
+      var hn = beatName(self, vid);
+      var h = 0; var key = String(vid) + ':block:' + day;
+      for (var i = 0; i < key.length; i++) h = ((h * 31) + key.charCodeAt(i)) >>> 0;
+      var lines = [
+        hn + ' asks around Haven: "Who walks out with me today?" Nobody asked can walk. "Then I wait," ' + hn + ' says. "I won\'t go alone."',
+        '"I need somebody beside me out there," ' + hn + ' says at Haven, asking around. No one asked can go today, so ' + hn + ' stays, weapon in hand, watching the edge of Haven.',
+        hn + ' asks at Haven for a companion for the walk out, and everybody asked has to stay today. "Tomorrow, then," ' + hn + ' says. "I\'ll ask again."',
+      ];
+      self.say(lines[h % lines.length]);
+      bump(self, 'deedpartyBlockVoices');
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // DEEDPARTY dawn ask (sim-deedparty-a): the brain owns dawn
+  // in live sims (vbrainOwnsDawn -> winPlanDepart never runs;
+  // pilot v1 dpLaunches 0 on identical legs proved it), and
+  // the brain's companion pick is its own findCompanion copy
+  // in villager-brain.js. The supply gap is therefore filled
+  // here, on the Haven tick the agency loop still runs: a
+  // w5seek holder at party/hunt stage, armed, whom the OLD
+  // gates cannot supply (findCompanion null — same gates as
+  // the brain copy) asks a widened-pool villager straight
+  // out, once per day, and the pair walks on one shared
+  // target. When old supply exists this never fires — the
+  // ordinary brain launch owns the day. Returns true when
+  // the pair departed.
+  function deedpartyDawnAsk(self, v, vid, hx, hy, plan) {
+    try {
+      if (!deedpartyOn() || !plan.w5seek || (plan.needWave | 0) !== 5) return false;
+      if (plan.stage !== 'party' && plan.stage !== 'hunt') return false;
+      var day = 0;
+      try { day = (self.state.scholar || {}).day || 0; } catch (e) {}
+      if (plan.deedpartyAskDay === day) return false;
+      if (!gearOf(self, vid).armed) return false;
+      try {
+        var a0 = self.agencyState ? self.agencyState() : null;
+        if (a0 && a0.exped && a0.exped[vid]) return false;
+      } catch (e) {}
+      if (findCompanion(self, vid, hx, hy)) return false;
+      plan.deedpartyAskDay = day;
+      var cands = deedpartyCandidates(self, vid, hx, hy);
+      var cid = null, pick = null;
+      for (var ci = 0; ci < Math.min(3, cands.length); ci++) {
+        if (companionLaunchable(self, cands[ci].id) && gearOf(self, cands[ci].id).armed) {
+          cid = cands[ci].id;
+          pick = { widened: cands[ci].widened, fallback: ci > 0 };
+          break;
+        }
+      }
+      if (!cid) {
+        // Residual companion block: old gates cannot supply
+        // and no widened candidate can walk. Counted under
+        // DEEDPARTY either ASKVOICE leg (stat only, auditable
+        // in control); voiced unless ASKVOICE=0 (sim-askvoice-a/flip).
+        bump(self, 'deedpartyResidualBlocks');
+        deedpartyBlockVoice(self, v, vid, day);
+        return false;
+      }
+      var tx = null, ty = null;
+      if (plan.node) { tx = plan.node.nx; ty = plan.node.ny; }
+      else {
+        var maxD = 3;
+        try { maxD = self.npcMaxDist ? self.npcMaxDist(vid) : 3; } catch (e) {}
+        var dist = 1 + Math.floor(Math.random() * Math.max(1, maxD));
+        var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+        var d = dirs[Math.floor(Math.random() * dirs.length)];
+        tx = Math.max(0, Math.min(8, hx + d[0] * dist));
+        ty = Math.max(0, Math.min(8, hy + d[1] * dist));
+      }
+      var dur = 8 + Math.floor(Math.random() * 13);
+      var meetAim = null;
+      try { meetAim = self.winPlanMeetAim ? self.winPlanMeetAim(vid, hx, hy, [vid, cid]) : null; } catch (e) {}
+      if (meetAim && meetAim.sign) { tx = meetAim.sign.x; ty = meetAim.sign.y; }
+      self.startExpedition(vid, hx, hy, false, { tx: tx, ty: ty, duration: dur });
+      try {
+        var a1 = self.agencyState ? self.agencyState() : null;
+        if (a1 && !a1.exped[vid]) return false;
+      } catch (e) {}
+      bump(self, 'partyInvites');
+      self.startExpedition(cid, hx, hy, false, { tx: tx, ty: ty, duration: dur });
+      try {
+        var a2 = self.agencyState ? self.agencyState() : null;
+        if (a2 && !a2.exped[cid]) return false;
+      } catch (e) {}
+      plan.stage = 'hunt';
+      plan.party = [cid];
+      try {
+        var cplan = self.winPlanOf ? self.winPlanOf(cid) : null;
+        if (cplan) {
+          cplan.stage = 'hunt';
+          cplan.party = [vid];
+          cplan.target = plan.target; cplan.node = plan.node;
+          if (plan.needWave != null) cplan.needWave = plan.needWave;
+        }
+      } catch (e) {}
+      bump(self, 'partyDepartures');
+      bump(self, 'deedpartyLaunches');
+      if (pick.widened) bump(self, 'deedpartyWidened');
+      if (pick.fallback) bump(self, 'deedpartyFallbacks');
+      deedpartyAskVoice(self, v, vid, cid, day);
+      try { if (self.winPlanMeetLaunched) self.winPlanMeetLaunched(vid, [vid, cid], meetAim, hx, hy); } catch (e) {}
+      try {
+        if (typeof self.winPlanDepartLaunchBeat === 'function') self.winPlanDepartLaunchBeat(vid, [cid]);
+      } catch (e) {}
+      return true;
+    } catch (e) { return false; }
+  }
+
+
+  // MEETSUPPLY (sim-meetsupply-a): meeting supply for deed
+  // hunts. Dec 6: w5seek retarget+voice works but faced flat;
+  // deedparty companion supply concept-dead — parties range
+  // to a random shared target, meetings don't follow
+  // launches. Audit: no location channel exists for heard
+  // Producers (villageLastSeenDay is day-only, know.fought
+  // place-less, plan.node cleared by w5seek retarget). This
+  // lever keeps WHERE a Producer was perceived and WHO told
+  // the village, ranges the deed party toward that sign,
+  // and weights the expedition encounter pick toward
+  // Producers on sign ground (the crew works that ground).
+  // Perception law: sign comes only from live contacts a
+  // villager perceived and survived to tell (or allies did);
+  // never worldMonsters, spawn tables, unperceived coords.
+  // Default ON (sim-stackflip-a); opt-out MEETSUPPLY=0
+  // exact old; inert unless W5SEEK on + w5seek-stamped.
+  var MEET_SIGN_MAX_AGE = 14;
+  function meetsupplyOn() {
+    try { return w5seekOn() && !(typeof process !== 'undefined' && process.env && process.env.MEETSUPPLY === '0'); } catch (e) { return true; }
+  }
+  // SIGNSCHOLAR (sim-signscholar-a): scholar-perceived sign
+  // + first-person voice, layered on MEETSUPPLY+W5SEEK.
+  // Default ON (sim-stackflip-a); opt-out =0 exact old
+  // meetsupply behavior. Browser-safe typeof guard (was
+  // bare process.env — dead gate in the browser).
+  function signscholarOn() {
+    try { return meetsupplyOn() && !(typeof process !== 'undefined' && process.env && process.env.SIGNSCHOLAR === '0'); } catch (e) { return true; }
+  }
+  // SIGNLAUNCH (sim-signlaunch-a): sign + launch together.
+  // Opt-in =1 only, layered on MEETSUPPLY+W5SEEK; unset/=0
+  // exact old (no launch, stamps, voice, RNG, or stats).
+  function signlaunchOn() {
+    try { return meetsupplyOn() && typeof process !== 'undefined' && process.env && process.env.SIGNLAUNCH === '1'; } catch (e) { return false; }
+  }
+  // COMPWIDE (sim-compwide-a): widened companion eligibility
+  // for the signlaunch directed launch ONLY. Opt-in =1 only,
+  // layered on SIGNLAUNCH; unset/=0 exact signlaunch behavior
+  // (no widened tries, stats, voice, or RNG). See the
+  // fallback pass in signlaunchDawnAsk.
+  function compwideOn() {
+    try { return signlaunchOn() && typeof process !== 'undefined' && process.env && process.env.COMPWIDE === '1'; } catch (e) { return false; }
+  }
+  function meetDay(self) {
+    try { return (self.state.scholar || {}).day || 0; } catch (e) { return 0; }
+  }
+  // Note one perceived Producer sign. kind: 'met' (fight),
+  // 'evaded', 'gave-room'. Teller must be alive, or an ally
+  // who was there alive to tell it; a solo death tells nobody.
+  function meetSignNote(self, mid, vid, kind, allies, place) {
+    try {
+      if (!meetsupplyOn() || !mid || !vid) return null;
+      if (monsterWaveOf(self, mid) !== 5) return null;
+      // Scholar contact: only under SIGNSCHOLAR, only the
+      // scholar themself tells it (no ally substitution —
+      // the pending tbEnd path already proved survival),
+      // and place is the scholar's map node, never
+      // npcNode(villagerId) (which defaults to Haven).
+      var isScholar = !!(self.villagerId && vid === self.villagerId);
+      if (isScholar && !signscholarOn()) return null;
+      var teller = null;
+      if (alive(self, vid)) teller = vid;
+      else if (!isScholar) {
+        var list = allies || [];
+        for (var i = 0; i < list.length; i++) if (list[i] && alive(self, list[i])) { teller = list[i]; break; }
+      }
+      if (!teller) return null;
+      var node = null;
+      if (place && place.x != null && place.y != null) node = { nx: place.x, ny: place.y };
+      else if (isScholar) {
+        try { if (self.map && self.map.px != null && self.map.py != null) node = { nx: self.map.px, ny: self.map.py }; } catch (e) {}
+      } else {
+        try { node = self.npcNode ? self.npcNode(vid) : null; } catch (e) {}
+        if (!node && teller !== vid) { try { node = self.npcNode ? self.npcNode(teller) : null; } catch (e) {} }
+      }
+      if (!node || node.nx == null || node.ny == null) return null;
+      var v = self.state && self.state.village;
+      if (!v) return null;
+      v.meetSigns = v.meetSigns || [];
+      var day = (place && place.day != null) ? place.day : meetDay(self);
+      for (var j = 0; j < v.meetSigns.length; j++) {
+        var e = v.meetSigns[j];
+        if (e && e.mid === mid && e.day === day && e.source === teller && e.x === node.nx && e.y === node.ny) return e;
+      }
+      var sign = { mid: mid, x: node.nx, y: node.ny, day: day, source: teller, kind: kind || 'met' };
+      if (isScholar) sign.scholar = true;
+      v.meetSigns.push(sign);
+      while (v.meetSigns.length > 16) v.meetSigns.shift();
+      bump(self, 'meetSignsNoted');
+      if (isScholar) {
+        bump(self, 'scholarSignsNoted');
+        var hx0 = v.px != null ? v.px : 4, hy0 = v.py != null ? v.py : 4;
+        if (node.nx === hx0 && node.ny === hy0) bump(self, 'scholarHavenSigns');
+      }
+      return sign;
+    } catch (e) { return null; }
+  }
+  // Freshest usable sign for ranging from Haven (hx,hy), or
+  // {stale} when signs exist but every one is too old / at
+  // Haven. Pure read, deterministic, no RNG.
+  function meetAimSign(self, hx, hy) {
+    try {
+      var v = self.state && self.state.village;
+      var signs = (v && v.meetSigns) || [];
+      if (!signs.length) return null;
+      var day = meetDay(self);
+      var sorted = signs.slice().sort(function (a, b) {
+        return (b.day - a.day) || String(a.mid).localeCompare(String(b.mid)) || String(a.source).localeCompare(String(b.source));
+      });
+      for (var i = 0; i < sorted.length; i++) {
+        var sg = sorted[i];
+        if (!sg || sg.x == null || sg.y == null) continue;
+        if (sg.x === hx && sg.y === hy) continue;
+        if (day - sg.day <= MEET_SIGN_MAX_AGE) return { sign: sg };
+      }
+      if (signscholarOn()) {
+        // A Haven-tile sign has no direction in it; it is
+        // not cold sign and must not voice as gone cold.
+        for (var k = 0; k < sorted.length; k++) {
+          var s2 = sorted[k];
+          if (s2 && !(s2.x === hx && s2.y === hy)) return { stale: s2 };
+        }
+        return null;
+      }
+      return { stale: sorted[0] };
+    } catch (e) { return null; }
+  }
+  function meetDirection(hx, hy, x, y) {
+    var dx = x - hx, dy = y - hy;
+    var ns = dy < 0 ? 'north' : dy > 0 ? 'south' : '';
+    var ew = dx > 0 ? 'east' : dx < 0 ? 'west' : '';
+    if (ns && ew) return ns + ew;
+    return ns || ew || 'out';
+  }
+  function meetAgePhrase(age) {
+    if (age <= 0) return 'today';
+    if (age === 1) return 'yesterday';
+    return age + ' days ago';
+  }
+  function meetSpeciesPhrase(self, mid) {
+    var nname = null;
+    try { nname = self.monsterNoun ? self.monsterNoun(mid) : null; } catch (e) {}
+    if (!nname) nname = mid;
+    try { return (typeof self.articlePhrase === 'function') ? self.articlePhrase(nname, false) : nname; } catch (e) { return nname; }
+  }
+  function meetHash(key) {
+    var h = 0;
+    for (var i = 0; i < key.length; i++) h = ((h * 31) + key.charCodeAt(i)) >>> 0;
+    return h;
+  }
+  // Voice + stamp + count, only once the party is actually
+  // out. Directed: name holder, source, species, direction,
+  // age — all from the sign store, truthful by construction.
+  // Stale: say the sign has gone cold; ranging was old.
+  function meetLaunched(self, vid, members, aim, hx, hy) {
+    try {
+      if (!meetsupplyOn() || !aim) return false;
+      var v = self.state && self.state.village;
+      if (!v) return false;
+      var day = meetDay(self);
+      var holder = beatName(self, vid);
+      if (aim.sign) {
+        var sg = aim.sign;
+        try {
+          var a = self.agencyState ? self.agencyState() : null;
+          var list = members || [vid];
+          for (var i = 0; i < list.length; i++) {
+            var ex = a && a.exped && a.exped[list[i]];
+            if (ex) ex.meetSign = { mid: sg.mid, x: sg.x, y: sg.y, day: sg.day, source: sg.source, holder: vid, metW5: false };
+          }
+        } catch (e) {}
+        bump(self, 'meetDirectedLaunches');
+        // SIGNLAUNCH cooldown stamp: any directed launch (any
+        // path) starts the 7-day clock. Armed only, so the
+        // control leg writes nothing new.
+        if (signlaunchOn()) v.meetDirectedLastDay = day;
+        if (signscholarOn()) {
+          if (sg.scholar) bump(self, 'meetDirectedScholarSign');
+          try {
+            var faced = (((self.state.scholar || {}).prog || {}).deeds || {}).wavesFaced || {};
+            var faced5 = 0;
+            for (var fk in faced) if ((faced[fk] | 0) === 5) faced5++;
+            if (faced5 < 2) bump(self, 'meetDirectedDeedUnmet');
+          } catch (e) {}
+        }
+        if (v.meetVoiceDay !== day && typeof self.say === 'function') {
+          v.meetVoiceDay = day;
+          var src = beatName(self, sg.source);
+          var sp = meetSpeciesPhrase(self, sg.mid);
+          var dir = meetDirection(hx, hy, sg.x, sg.y);
+          var age = meetAgePhrase(day - sg.day);
+          var saw = sg.kind === 'gave-room' ? 'saw' : sg.kind === 'evaded' ? 'slipped past' : 'met';
+          var lines = [
+            holder + ': "' + src + ' ' + saw + ' ' + sp + ' ' + dir + ' of here ' + age + '. Producer country — we range that way and meet one of them."',
+            '"' + src + ' brought word of ' + sp + ' ' + dir + ' of Haven, ' + age + '," ' + holder + ' says. "That\'s where the Producers are working. We walk the sign."',
+            holder + ' points ' + dir + '. "' + src + ' ' + saw + ' ' + sp + ' out that way ' + age + '. No more ranging blind — we go where one was seen."',
+          ];
+          if (signscholarOn() && sg.source === vid) {
+            // First person: the speaker is the source.
+            lines = [
+              holder + ': "I ' + saw + ' ' + sp + ' ' + dir + ' of here ' + age + '. Producer country — we range that way and meet one of them."',
+              '"I brought word of ' + sp + ' ' + dir + ' of Haven, ' + age + '," ' + holder + ' says. "That\'s where the Producers are working. We walk the sign."',
+              holder + ' points ' + dir + '. "I ' + saw + ' ' + sp + ' out that way ' + age + '. No more ranging blind — we go where one was seen."',
+            ];
+            bump(self, 'meetFirstPersonVoices');
+          }
+          self.say(lines[meetHash(String(vid) + ':' + day) % lines.length]);
+          bump(self, 'meetVoices');
+        }
+        return true;
+      }
+      if (aim.stale) {
+        if (v.meetVoiceDay !== day && typeof self.say === 'function') {
+          v.meetVoiceDay = day;
+          var st = aim.stale;
+          var ssrc = beatName(self, st.source);
+          var ssp = meetSpeciesPhrase(self, st.mid);
+          var sage = meetAgePhrase(day - st.day);
+          var slines = [
+            holder + ' shakes their head. "' + ssrc + '\'s sign of ' + ssp + ' is from ' + sage + ' — gone cold. We range blind and hope."',
+            '"The last Producer sign we have is ' + ssrc + '\'s, ' + sage + '," ' + holder + ' says. "Too old to walk. We go out and listen."',
+          ];
+          if (signscholarOn() && st.source === vid) {
+            slines = [
+              holder + ' shakes their head. "My sign of ' + ssp + ' is from ' + sage + ' — gone cold. We range blind and hope."',
+              '"The last Producer sign we have is mine, ' + sage + '," ' + holder + ' says. "Too old to walk. We go out and listen."',
+            ];
+            bump(self, 'meetFirstPersonVoices');
+          }
+          self.say(slines[meetHash(String(vid) + ':stale:' + day) % slines.length]);
+          bump(self, 'meetStaleVoices');
+        }
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  // Distinct wave-5 species faced, from the deed ledger —
+  // the same read meetDirectedDeedUnmet uses. Pure read.
+  function deedFaced5(self) {
+    try {
+      var faced = (((self.state.scholar || {}).prog || {}).deeds || {}).wavesFaced || {};
+      var n = 0;
+      for (var k in faced) if ((faced[k] | 0) === 5) n++;
+      return n;
+    } catch (e) { return 0; }
+  }
+  // SIGNLAUNCH launch-reason voice: spoken on every
+  // signlaunch launch, naming companion, sign source
+  // (first person when source == speaker, second person
+  // when source == companion), species, direction, age,
+  // and the faced count that makes the deed unmet — all
+  // from the sign store / deed ledger, truthful by
+  // construction. Replaces the meet directed line that
+  // day (caller pre-stamps meetVoiceDay), never doubles it.
+  function signlaunchVoice(self, v, vid, cid, sg, hx, hy, day, faced5) {
+    try {
+      if (typeof self.say !== 'function') return false;
+      var holder = beatName(self, vid);
+      var comp = beatName(self, cid);
+      var src = beatName(self, sg.source);
+      var sp = meetSpeciesPhrase(self, sg.mid);
+      var dir = meetDirection(hx, hy, sg.x, sg.y);
+      var age = meetAgePhrase(day - sg.day);
+      var saw = sg.kind === 'gave-room' ? 'saw' : sg.kind === 'evaded' ? 'slipped past' : 'met';
+      var who = sg.source === vid ? 'I ' + saw
+        : sg.source === cid ? 'You ' + saw
+        : src + ' ' + saw;
+      var facedPhrase = faced5 === 0 ? 'we have faced none of them yet'
+        : 'we have faced only one kind so far';
+      var lines = [
+        holder + ': "' + comp + ', with me. ' + who + ' ' + sp + ' ' + dir + ' of here ' + age + '. The ledger wants two different Producers faced and ' + facedPhrase + ' — we walk that sign now, while it is fresh."',
+        '"' + who + ' ' + sp + ' ' + dir + ' of Haven, ' + age + '," ' + holder + ' says to ' + comp + '. "That is Producer country and the deed is still short — ' + facedPhrase + '. We go and meet one."',
+        holder + ' points ' + dir + '. "' + comp + ' — ' + who + ' ' + sp + ' out that way ' + age + '. No waiting for a party to happen by: the sign is fresh, so we are the party."',
+      ];
+      self.say(lines[meetHash(String(vid) + ':signlaunch:' + day) % lines.length]);
+      bump(self, 'signLaunchVoices');
+      bump(self, 'meetVoices');
+      return true;
+    } catch (e) { return false; }
+  }
+  // COMPWIDE ask voice: the holder asks a present neighbour
+  // straight out and they agree — one truthful line naming
+  // both, no claim about why they were outside the usual
+  // pool (trust or profile), so it holds for either reason.
+  // Deterministic template, no RNG.
+  function compwideAskVoice(self, vid, cid, day) {
+    try {
+      if (typeof self.say !== 'function') return false;
+      var hn = beatName(self, vid);
+      var cn = beatName(self, cid);
+      var lines = [
+        hn + ' asks ' + cn + ' straight out: "The sign is fresh and I will not walk it alone. Walk it with me?" ' + cn + ' picks up their weapon. "I will walk it with you."',
+        '"I need somebody beside me on this sign, and you are here," ' + hn + ' says to ' + cn + '. "Walk it with me?" ' + cn + ' nods. "I will walk."',
+        hn + ' finds ' + cn + ' at Haven. "Fresh Producer sign, deed still short. Walk it with me — we meet one together, or we come home and say so." ' + cn + ' agrees: "Together, then."',
+      ];
+      self.say(lines[meetHash(String(vid) + ':compwide:' + String(cid) + ':' + day) % lines.length]);
+      bump(self, 'compWideVoices');
+      return true;
+    } catch (e) { return false; }
+  }
+  // SIGNLAUNCH dawn ask (sim-signlaunch-a): the sign is the
+  // reason. A w5seek holder at Haven (party/hunt stage),
+  // deed unmet (distinct wave-5 faced < 2), with a fresh
+  // usable Producer sign in the village store, actively
+  // launches a directed deed party toward the sign on the
+  // Haven tick the agency loop already runs — the same
+  // seat as deedpartyDawnAsk, upstream agency gates
+  // (ranger/commit, Haven, night, indoor objective,
+  // village danger) reused, not bypassed. Gates, all
+  // documented in the prereg: 7-day directed cooldown
+  // (meetDirectedLastDay, any path), one try per holder
+  // per day, pantry-days >= 3 when measurable (the bonds/
+  // muster hungry threshold), holder + companion through
+  // companionLaunchable and armed (the w5seek seek gate is
+  // party>=2 all-armed), companion Haven-sensed at
+  // findCompanion's willingness bars (trust>=15, ranger
+  // profile — deedpartyCandidates non-widened only, up to
+  // 3 ranked tries; no roster recall). COMPWIDE=1 adds a
+  // fallback pass over the widened pool (trust>=10, profile
+  // waived, still Haven-sensed) only when the usual pool
+  // supplied nobody.
+  // Perception law: sign only from the perceived +
+  // survived-to-tell store; people only Haven-sensed.
+  // Returns true when the pair departed.
+  var SIGNLAUNCH_COOLDOWN_DAYS = 7;
+  function signlaunchDawnAsk(self, v, vid, hx, hy, plan) {
+    try {
+      if (!signlaunchOn() || !plan || !plan.w5seek || (plan.needWave | 0) !== 5) return false;
+      if (plan.stage !== 'party' && plan.stage !== 'hunt') return false;
+      if (vid === self.villagerId || !alive(self, vid)) return false;
+      var day = meetDay(self);
+      if (plan.signLaunchTryDay === day) return false;
+      var faced5 = deedFaced5(self);
+      if (faced5 >= 2) return false;
+      var uw = 0;
+      try { uw = self.unlockedWave ? self.unlockedWave() : 0; } catch (e) {}
+      if ((uw | 0) < 5) return false;
+      if (v.meetDirectedLastDay != null && day - v.meetDirectedLastDay < SIGNLAUNCH_COOLDOWN_DAYS) return false;
+      var aim0 = meetAimSign(self, hx, hy);
+      if (!aim0 || !aim0.sign) return false;
+      try {
+        if ((v.away || {})[vid]) return false;
+        if (self.isEngaged && self.isEngaged(vid)) return false;
+        var a0 = self.agencyState ? self.agencyState() : null;
+        if (a0 && a0.exped && a0.exped[vid]) return false;
+      } catch (e) {}
+      // A real try: stamp it so a blocked holder does not
+      // re-gear/re-ask every tick today. Armed only.
+      plan.signLaunchTryDay = day;
+      var pd = pantryDays(self);
+      if (pd != null && pd < 3) { bump(self, 'signLaunchBlocks'); return false; }
+      if (!companionLaunchable(self, vid) || !gearOf(self, vid).armed) {
+        bump(self, 'signLaunchBlocks'); return false;
+      }
+      var allCands = deedpartyCandidates(self, vid, hx, hy);
+      var cands = allCands.filter(function (e) { return e && !e.widened; });
+      var cid = null, widenedPick = false;
+      for (var ci = 0; ci < Math.min(3, cands.length); ci++) {
+        if (companionLaunchable(self, cands[ci].id) && gearOf(self, cands[ci].id).armed) {
+          cid = cands[ci].id;
+          break;
+        }
+      }
+      // COMPWIDE fallback: only when the usual pool supplied
+      // nobody, ask a widened-pool neighbour who is present
+      // at Haven (trust>=10, profile waived — the
+      // deedpartyCandidates widened flag) through the same
+      // launchable + armed gates, up to 3 ranked tries.
+      if (!cid && compwideOn()) {
+        var wide = allCands.filter(function (e) { return e && e.widened; });
+        for (var wi = 0; wi < Math.min(3, wide.length); wi++) {
+          if (companionLaunchable(self, wide[wi].id) && gearOf(self, wide[wi].id).armed) {
+            cid = wide[wi].id;
+            widenedPick = true;
+            break;
+          }
+        }
+      }
+      if (!cid) {
+        bump(self, 'signLaunchBlocks');
+        bump(self, 'signLaunchNoCompanion');
+        return false;
+      }
+      // Aim reads any member's w5seek stamp (holder carries
+      // it here; the call shape is the shared one).
+      var meetAim = null;
+      try { meetAim = self.winPlanMeetAim ? self.winPlanMeetAim(vid, hx, hy, [vid, cid]) : null; } catch (e) {}
+      if (!meetAim || !meetAim.sign) { bump(self, 'signLaunchBlocks'); return false; }
+      var sg = meetAim.sign;
+      var dur = 8 + Math.floor(Math.random() * 13);
+      self.startExpedition(vid, hx, hy, false, { tx: sg.x, ty: sg.y, duration: dur });
+      try {
+        var a1 = self.agencyState ? self.agencyState() : null;
+        if (a1 && !a1.exped[vid]) { bump(self, 'signLaunchBlocks'); return false; }
+      } catch (e) {}
+      bump(self, 'partyInvites');
+      self.startExpedition(cid, hx, hy, false, { tx: sg.x, ty: sg.y, duration: dur });
+      try {
+        var a2 = self.agencyState ? self.agencyState() : null;
+        if (a2 && !a2.exped[cid]) { bump(self, 'signLaunchBlocks'); return false; }
+      } catch (e) {}
+      plan.stage = 'hunt';
+      plan.party = [cid];
+      try {
+        var cplan = self.winPlanOf ? self.winPlanOf(cid) : null;
+        if (cplan) {
+          cplan.stage = 'hunt';
+          cplan.party = [vid];
+          cplan.target = plan.target; cplan.node = plan.node;
+          if (plan.needWave != null) cplan.needWave = plan.needWave;
+        }
+      } catch (e) {}
+      bump(self, 'partyDepartures');
+      bump(self, 'signLaunchLaunches');
+      if (widenedPick) {
+        bump(self, 'compWideLaunches');
+        compwideAskVoice(self, vid, cid, day);
+      }
+      // The launch-reason line replaces the meet directed
+      // line today: pre-stamp its <=1/day stamp, then speak
+      // ours (source/species/direction/age + deed state).
+      v.meetVoiceDay = day;
+      try { if (self.winPlanMeetLaunched) self.winPlanMeetLaunched(vid, [vid, cid], meetAim, hx, hy); } catch (e) {}
+      signlaunchVoice(self, v, vid, cid, sg, hx, hy, day, faced5);
+      try {
+        if (typeof self.winPlanDepartLaunchBeat === 'function') self.winPlanDepartLaunchBeat(vid, [cid]);
+      } catch (e) {}
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // FIRSTCONTACT (sim-firstcontact-a): blind far sweep for
+  // first Producer contact given a fit holder. Expedition
+  // contact draws uniformly from monsterWavePool (10/69
+  // wave-5 at uw5) per leg, encounter chance rising with
+  // distance from Haven; MEETSUPPLY/SIGNLAUNCH both need a
+  // prior perceived sign, so faced-0/no-sign contact is a
+  // ranging lottery. A fit w5seek holder at Haven, deed
+  // unmet, NO fresh usable sign, sweeps far (edge target,
+  // direction rotating by day — chosen, never sensed) and
+  // long (20 parts, top of ordinary range) with a
+  // Haven-sensed non-widened companion, 5-day cooldown.
+  // Default ON (sim-stackflip-a) under W5SEEK; opt-out
+  // FIRSTCONTACT=0 exact old. Browser-safe: no process ON.
+  function firstcontactOn() {
+    try { return w5seekOn() && !(typeof process !== 'undefined' && process.env && process.env.FIRSTCONTACT === '0'); } catch (e) { return true; }
+  }
+  // FRAGILESWEEP (sim-fragilesweep-a): fragility-priced
+  // restraint on the blind sweep. firstflip NO-GO: sweep
+  // bought contact at village deaths +2.625/run; 206104
+  // starvation cluster followed a sweep the pantry>=3
+  // gate allowed — 3 days is shorter than the 20-part
+  // (~5-day) trip itself. Fragile = pantryDaysEstimate()
+  // < 7 (trip + 2-day buffer), village-local state the
+  // holder can see. Withhold today only; daily ask
+  // delays, never denies. Opt-in FRAGILESWEEP=1 layered
+  // on FIRSTCONTACT; unset/=0 exact old behavior.
+  function fragilesweepOn() {
+    try { return firstcontactOn() && typeof process !== 'undefined' && process.env && process.env.FRAGILESWEEP === '1'; } catch (e) { return false; }
+  }
+  var FRAGILESWEEP_PANTRY_DAYS = 7;
+  function fragileSweepVoice(self, vid, pantryDays, day, faced5) {
+    try {
+      if (typeof self.say !== 'function') return false;
+      var holder = beatName(self, vid);
+      var facedPhrase = faced5 === 0 ? 'we have faced none of them yet'
+        : 'we have faced only one kind so far';
+      var lines = [
+        holder + ': "No blind sweep today. The pantry holds about ' + pantryDays + ' days, and two of us gone ranging would eat into that — ' + facedPhrase + ', but we range when the stores can spare us."',
+        '"Hold the sweep," ' + holder + ' says. "About ' + pantryDays + ' days of food in the pantry is too thin to send two people far out. We wait until the stores can spare us."',
+      ];
+      self.say(lines[meetHash(String(vid) + ':fragilesweep:' + day) % lines.length]);
+      bump(self, 'fragileSweepVoices');
+      return true;
+    } catch (e) { return false; }
+  }
+  // WINDOWRESTRAINT (sim-windowrestraint-a): window-aware
+  // restraint. sweepcombo 216107: FRAGILESWEEP withheld
+  // 10 thin-pantry days through the contact window; late
+  // sweeps faced none, deed+full lost vs control ranging
+  // unaided. Restraint priced pantry, not calendar. The
+  // window term is the holder's own prior withheld asks
+  // in this deed-unmet window (plan.windowHeldDays,
+  // written only when armed; reset on pantry recovery
+  // or sweep launch): after 2 held days, a third fragile
+  // ask (3 <= pantry < 7 — never bypassing the pd<3
+  // hard floor) overrides withholding and sweeps,
+  // voiced truthfully. Opt-in WINDOWRESTRAINT=1 layered
+  // on FRAGILESWEEP=1; unset/=0 exact old behavior.
+  function windowrestraintOn() {
+    try { return fragilesweepOn() && typeof process !== 'undefined' && process.env && process.env.WINDOWRESTRAINT === '1'; } catch (e) { return false; }
+  }
+  var WINDOWRESTRAINT_HELD_DAYS = 2;
+  function windowOverrideVoice(self, vid, cid, dirName, day, faced5, heldDays, pantryDaysN) {
+    try {
+      if (typeof self.say !== 'function') return false;
+      var holder = beatName(self, vid);
+      var comp = beatName(self, cid);
+      var facedPhrase = faced5 === 0 ? 'we have faced none of them yet'
+        : 'we have faced only one kind so far';
+      var lines = [
+        holder + ': "' + comp + ', with me. I held this sweep ' + heldDays + ' days for a pantry of about ' + pantryDaysN + ' days, and ' + facedPhrase + ' — the window is closing, so we sweep far ' + dirName + ' now. No fresh Producer sign to walk; meeting one counts, even if we run."',
+        '"The stores are still thin — about ' + pantryDaysN + ' days," ' + holder + ' says to ' + comp + '. "But I have held this sweep ' + heldDays + ' days already and ' + facedPhrase + '. The window is closing. We range far ' + dirName + ' together."',
+      ];
+      self.say(lines[meetHash(String(vid) + ':windowrestraint:' + day) % lines.length]);
+      bump(self, 'windowOverrideVoices');
+      return true;
+    } catch (e) { return false; }
+  }
+  var FIRSTCONTACT_COOLDOWN_DAYS = 5;
+  function firstContactVoice(self, vid, cid, dirName, day, faced5) {
+    try {
+      if (typeof self.say !== 'function') return false;
+      var holder = beatName(self, vid);
+      var comp = beatName(self, cid);
+      var facedPhrase = faced5 === 0 ? 'we have faced none of them yet'
+        : 'we have faced only one kind so far';
+      var lines = [
+        holder + ': "' + comp + ', with me. No fresh Producer sign to walk, and ' + facedPhrase + ' — we sweep far ' + dirName + ' and listen. Meeting one counts, even if we run."',
+        '"No sign worth walking," ' + holder + ' says to ' + comp + '. "So we range far ' + dirName + ' together — the ledger wants two different Producers faced and ' + facedPhrase + '."',
+        holder + ' points ' + dirName + '. "' + comp + ' — blind sweep, far out. Nobody has brought word of a Producer, so we go and be seen by one."',
+      ];
+      self.say(lines[meetHash(String(vid) + ':firstcontact:' + day) % lines.length]);
+      bump(self, 'firstContactVoices');
+      return true;
+    } catch (e) { return false; }
+  }
+  function firstContactDawnAsk(self, v, vid, hx, hy, plan) {
+    try {
+      if (!firstcontactOn() || !plan || !plan.w5seek || (plan.needWave | 0) !== 5) return false;
+      if (plan.stage !== 'party' && plan.stage !== 'hunt') return false;
+      if (vid === self.villagerId || !alive(self, vid)) return false;
+      var day = meetDay(self);
+      if (plan.firstContactTryDay === day) return false;
+      var faced5 = deedFaced5(self);
+      if (faced5 >= 2) return false;
+      var uw = 0;
+      try { uw = self.unlockedWave ? self.unlockedWave() : 0; } catch (e) {}
+      if ((uw | 0) < 5) return false;
+      if (v.firstContactLastDay != null && day - v.firstContactLastDay < FIRSTCONTACT_COOLDOWN_DAYS) return false;
+      // Blind case only: a fresh usable sign is meetsupply/
+      // signlaunch territory, never swept over.
+      var aim0 = meetAimSign(self, hx, hy);
+      if (aim0 && aim0.sign) return false;
+      try {
+        if ((v.away || {})[vid]) return false;
+        if (self.isEngaged && self.isEngaged(vid)) return false;
+        var a0 = self.agencyState ? self.agencyState() : null;
+        if (a0 && a0.exped && a0.exped[vid]) return false;
+      } catch (e) {}
+      plan.firstContactTryDay = day;
+      var pd = pantryDays(self);
+      var windowOverride = false;
+      if (fragilesweepOn() && pd != null && pd < FRAGILESWEEP_PANTRY_DAYS) {
+        if (windowrestraintOn() && pd >= 3
+            && (plan.windowHeldDays | 0) >= WINDOWRESTRAINT_HELD_DAYS) {
+          // Window closing: restraint already held its
+          // days; sweep proceeds through unchanged gates.
+          windowOverride = true;
+        } else {
+          bump(self, 'fragileSweepWithheld');
+          if (windowrestraintOn()) plan.windowHeldDays = (plan.windowHeldDays | 0) + 1;
+          if (plan.fragileVoiceDay == null || day - plan.fragileVoiceDay >= FIRSTCONTACT_COOLDOWN_DAYS) {
+            plan.fragileVoiceDay = day;
+            fragileSweepVoice(self, vid, pd, day, faced5);
+          }
+          return false;
+        }
+      } else if (windowrestraintOn() && pd != null && pd >= FRAGILESWEEP_PANTRY_DAYS) {
+        plan.windowHeldDays = 0;
+      }
+      if (pd != null && pd < 3) { bump(self, 'firstContactBlocks'); return false; }
+      if (!companionLaunchable(self, vid) || !gearOf(self, vid).armed) {
+        bump(self, 'firstContactBlocks'); return false;
+      }
+      var cands = deedpartyCandidates(self, vid, hx, hy).filter(function (e) { return e && !e.widened; });
+      var cid = null;
+      for (var ci = 0; ci < Math.min(3, cands.length); ci++) {
+        if (companionLaunchable(self, cands[ci].id) && gearOf(self, cands[ci].id).armed) {
+          cid = cands[ci].id;
+          break;
+        }
+      }
+      if (!cid) {
+        bump(self, 'firstContactBlocks');
+        bump(self, 'firstContactNoCompanion');
+        return false;
+      }
+      // Far sweep target: direction rotates by day (chosen,
+      // not sensed); reach is the holder's own maxDist,
+      // target clamped to the 9x9 board edge.
+      var dirs = [[1, 0, 'east'], [1, 1, 'southeast'], [0, 1, 'south'], [-1, 1, 'southwest'],
+        [-1, 0, 'west'], [-1, -1, 'northwest'], [0, -1, 'north'], [1, -1, 'northeast']];
+      var maxD = 3;
+      try { maxD = self.npcMaxDist ? self.npcMaxDist(vid) : 3; } catch (e) {}
+      if (maxD < 1) { bump(self, 'firstContactBlocks'); return false; }
+      var reach = Math.max(3, maxD);
+      var d = dirs[((day % 8) + 8) % 8];
+      var tx = Math.max(0, Math.min(8, hx + d[0] * reach));
+      var ty = Math.max(0, Math.min(8, hy + d[1] * reach));
+      if (tx === hx && ty === hy) { bump(self, 'firstContactBlocks'); return false; }
+      var dur = 20;
+      self.startExpedition(vid, hx, hy, false, { tx: tx, ty: ty, duration: dur });
+      try {
+        var a1 = self.agencyState ? self.agencyState() : null;
+        if (a1 && !a1.exped[vid]) { bump(self, 'firstContactBlocks'); return false; }
+      } catch (e) {}
+      bump(self, 'partyInvites');
+      self.startExpedition(cid, hx, hy, false, { tx: tx, ty: ty, duration: dur });
+      try {
+        var a2 = self.agencyState ? self.agencyState() : null;
+        if (a2 && !a2.exped[cid]) { bump(self, 'firstContactBlocks'); return false; }
+      } catch (e) {}
+      plan.stage = 'hunt';
+      plan.party = [cid];
+      try {
+        var cplan = self.winPlanOf ? self.winPlanOf(cid) : null;
+        if (cplan) {
+          cplan.stage = 'hunt';
+          cplan.party = [vid];
+          cplan.target = plan.target; cplan.node = plan.node;
+          if (plan.needWave != null) cplan.needWave = plan.needWave;
+        }
+      } catch (e) {}
+      v.firstContactLastDay = day;
+      bump(self, 'partyDepartures');
+      bump(self, 'firstContactSweeps');
+      if (windowOverride) {
+        bump(self, 'windowOverrideSweeps');
+        windowOverrideVoice(self, vid, cid, d[2], day, faced5, plan.windowHeldDays | 0, pd);
+        plan.windowHeldDays = 0;
+      } else {
+        if (windowrestraintOn()) plan.windowHeldDays = 0;
+        firstContactVoice(self, vid, cid, d[2], day, faced5);
+      }
+      try {
+        if (typeof self.winPlanDepartLaunchBeat === 'function') self.winPlanDepartLaunchBeat(vid, [cid]);
+      } catch (e) {}
+      return true;
+    } catch (e) { return false; }
   }
 
   // lastKillDayOf(self, type): the day of the village's most recent
@@ -1003,8 +3131,16 @@
     // unset this is a no-op, so the whole arm is inert when the lever
     // is off. Total by construction (the catch returns null), so call
     // sites need no try/catch — only a typeof guard.
-    winPlanNoteSighting(mid) {
+    winPlanNoteSighting(mid, vid, kind, allies) {
       try {
+        // MEETSUPPLY: a perceived Producer contact also leaves
+        // sign (place/source/day) for deed hunts. Independent
+        // of PLANRESEED; a no-op unless MEETSUPPLY+W5SEEK.
+        try { meetSignNote(this, mid, vid, kind, allies); } catch (e) {}
+        // SEEKCONTACT: a perceived wave-4 contact also leaves
+        // sign for the dawn-ask trio hunt. No-op unless
+        // SEEKCONTACT+VETASK.
+        try { seekSignNote(this, mid, vid, kind, allies); } catch (e) {}
         if (!planreseedOn()) return null;
         if (!mid) return null;
         var day = 0;
@@ -1014,6 +3150,56 @@
         this.state.villageLastSeenDay[mid] = day;
         return day;
       } catch (e) { return null; }
+    },
+    // MEETSUPPLY aim for a deed-party launch: {sign} to range
+    // on, {stale} when only cold sign exists, null for exact
+    // old ranging. W5seek-stamped plans only. Pure read.
+    winPlanMeetAim(vid, hx, hy, members) {
+      try {
+        if (!meetsupplyOn()) return null;
+        var v = this.state && this.state.village;
+        if (!v || !v.winPlan) return null;
+        // The deed party is the unit: the launcher is often a
+        // table/veteran holder while the w5seek stamp rides on
+        // the companion (pilot v1 inert: signs noted, directed
+        // 0, launcher plan w5seek=false on every post-sign
+        // launch). Any party member's w5seek plan aims the party.
+        var list = (members && members.length) ? members : [vid];
+        var deedParty = false;
+        for (var i = 0; i < list.length; i++) {
+          var plan = v.winPlan[list[i]];
+          if (plan && plan.w5seek && (plan.needWave | 0) === 5) { deedParty = true; break; }
+        }
+        if (!deedParty) return null;
+        return meetAimSign(this, hx, hy);
+      } catch (e) { return null; }
+    },
+    winPlanMeetLaunched(vid, members, aim, hx, hy) {
+      return meetLaunched(this, vid, members, aim, hx, hy);
+    },
+    // MEETSUPPLY empty return: a directed holder who met no
+    // Producer says so once, on coming home. A party that met
+    // one never claims empty (metW5 stamped at the meeting).
+    winPlanMeetReturn(vid, ex) {
+      try {
+        if (!meetsupplyOn() || !ex || !ex.meetSign) return false;
+        if (ex.meetSign.holder !== vid || ex.meetSign.metW5) return false;
+        if (typeof this.say !== 'function') return false;
+        // Shared <=1/day voice stamp with directed/stale lines
+        // (pilot v2: empty return + directed launch spoke the
+        // same day, breaking the frozen voice construction).
+        var v = this.state && this.state.village;
+        if (v && v.meetVoiceDay === meetDay(this)) return false;
+        if (v) v.meetVoiceDay = meetDay(this);
+        var holder = beatName(this, vid);
+        var lines = [
+          holder + ' comes home empty-handed from the sign ground. "No Producer showed. The sign lied, or it moved on."',
+          '"We walked the sign and found nothing with a face," ' + holder + ' says. "Producer country, and no Producer."',
+        ];
+        this.say(lines[meetHash(String(vid) + ':empty:' + meetDay(this)) % lines.length]);
+        bump(this, 'meetEmptyReturns');
+        return true;
+      } catch (e) { return false; }
     },
     // COMMIT-TIME DEAD-TARGET CHECK (sim-reseed-b, finding #2626):
     // the re-seed / expiry decision, run at the commit point on both
@@ -1153,6 +3339,100 @@
         var day = 0;
         try { day = (this.state.scholar || {}).day || 0; } catch (e) {}
         var target = plan.target || null;
+        // HOLDERLAUNCH voice + fire counter (sim-holderlaunch-b):
+        // when the launched party (leader + launched companions)
+        // includes an equipped tier>1 holder, the holder is heard
+        // volunteering / being asked by name, weapon named — not a
+        // silent sort. Dedup per plan per day, stamped BEFORE
+        // speaking; deterministic line rotation, no RNG draw.
+        // Independent of DEPARTBEAT (its own beat). Off = nothing.
+        try {
+          if (holderlaunchOn() && plan.holderBeatDay !== day) {
+            var _hlParty = [vid].concat(launched || []);
+            // Eligible equipped tier>1 holders, party order (the
+            // old pick was simply the first of these).
+            var _hlEligible = [];
+            for (var _hli = 0; _hli < _hlParty.length; _hli++) {
+              var _hlVid0 = _hlParty[_hli];
+              if (!_hlVid0 || _hlVid0 === this.villagerId) continue;
+              var _hlDef0 = holderlaunchWeaponOf(this, _hlVid0);
+              if (!_hlDef0) continue;
+              _hlEligible.push({ vid: _hlVid0, def: _hlDef0 });
+            }
+            if (_hlEligible.length) {
+              var _hlPick = _hlEligible[0];
+              var _hlLineIdx = Math.abs(day) % 3;
+              var _hlMem = launchrepeatOn() ? holderBeatMemoryOf(v) : null;
+              if (_hlMem) {
+                // LAUNCHREPEAT: cross-plan same-day dedup first —
+                // a speaker+weapon already voiced today (any plan)
+                // is out of the pool; another holder may speak
+                // instead. Nobody left = deduped beat: stamp the
+                // plan (no retry today), do NOT count a fire.
+                if (_hlMem.voicedDay !== day) { _hlMem.voicedDay = day; _hlMem.voiced = {}; }
+                var _hlPool = _hlEligible.filter(function (c) {
+                  return !_hlMem.voiced[c.vid + '|' + (c.def.id || c.def.name)];
+                });
+                if (!_hlPool.length) {
+                  plan.holderBeatDay = day;
+                  _hlPick = null;
+                } else {
+                  // Holder rotation: least-recently-spoken wins;
+                  // never-spoken is least recent; ties keep party
+                  // order (strict <), so fresh memory picks the
+                  // old first holder.
+                  _hlPick = _hlPool[0];
+                  var _hlBestSeq = (typeof _hlMem.lastSeq[_hlPick.vid] === 'number')
+                    ? _hlMem.lastSeq[_hlPick.vid] : 0;
+                  for (var _hlj = 1; _hlj < _hlPool.length; _hlj++) {
+                    var _hlSeq = (typeof _hlMem.lastSeq[_hlPool[_hlj].vid] === 'number')
+                      ? _hlMem.lastSeq[_hlPool[_hlj].vid] : 0;
+                    if (_hlSeq < _hlBestSeq) { _hlBestSeq = _hlSeq; _hlPick = _hlPool[_hlj]; }
+                  }
+                  // Line rotation: least-used for this speaker,
+                  // village's last-spoken index excluded when an
+                  // alternative exists, hash tiebreak within the
+                  // candidate set (stayrepeat shape, no RNG).
+                  var _hlCounts = _hlMem.lineCounts[_hlPick.vid];
+                  if (!Array.isArray(_hlCounts) || _hlCounts.length !== 3 ||
+                      _hlCounts.some(function (c) { return !(typeof c === 'number' && isFinite(c) && c >= 0); })) {
+                    _hlCounts = [0, 0, 0];
+                    _hlMem.lineCounts[_hlPick.vid] = _hlCounts;
+                  }
+                  var _hlMin = Math.min(_hlCounts[0], _hlCounts[1], _hlCounts[2]);
+                  var _hlCand = [0, 1, 2].filter(function (i) { return _hlCounts[i] === _hlMin; });
+                  if (_hlCand.length > 1 && _hlMem.lastLine >= 0) {
+                    var _hlF = _hlCand.filter(function (i) { return i !== _hlMem.lastLine; });
+                    if (_hlF.length) _hlCand = _hlF;
+                  }
+                  _hlLineIdx = _hlCand[holderBeatHash(_hlPick.vid + '|' + day) % _hlCand.length];
+                }
+              }
+              if (_hlPick) {
+                plan.holderBeatDay = day;
+                v.holderLaunchFires = (v.holderLaunchFires || 0) + 1;
+                var _hlVid = _hlPick.vid;
+                var _hlDef = _hlPick.def;
+                if (_hlMem) {
+                  _hlMem.seq += 1;
+                  _hlMem.lastSeq[_hlVid] = _hlMem.seq;
+                  _hlMem.lineCounts[_hlVid][_hlLineIdx] += 1;
+                  _hlMem.lastLine = _hlLineIdx;
+                  _hlMem.voiced[_hlVid + '|' + (_hlDef.id || _hlDef.name)] = 1;
+                }
+                var _hlNm = 'Someone';
+                try { _hlNm = beatName(this, _hlVid).split(' ')[0]; } catch (e2) {}
+                var _hlWpn = _hlDef.name || _hlDef.id;
+                var _hlLines = [
+                  _hlNm + ' hefts the ' + _hlWpn + '. "This thing didn\'t come to me to hang on a wall. I\'m walking with you."',
+                  '"Ask ' + _hlNm + '," someone says at the fire. "That ' + _hlWpn + ' of theirs is the best argument we\'ve got." ' + _hlNm + ' is already shouldering a pack.',
+                  _hlNm + ' checks the ' + _hlWpn + ' one last time. "If I\'m carrying this, I\'m carrying it out there. Lead on."',
+                ];
+                try { if (this.say) this.say(_hlLines[_hlLineIdx]); } catch (e2) {}
+              }
+            }
+          }
+        } catch (e) {}
         var reseedSpoke = false;
         try { if (typeof this.winPlanReseedLaunchBeat === 'function') reseedSpoke = !!this.winPlanReseedLaunchBeat(vid); } catch (e) {}
         if (reseedSpoke) {
@@ -1235,6 +3515,15 @@
             return null;
           }
         } catch (e) {}
+        // W5SEEK (sim-w5seek-a): lesser-offer holder + wave 5
+        // released + deed unmet -> plan retargets at wave 5.
+        w5seekTick(this, v, vid, plan);
+        // VETSEEK (sim-vetseek-a): veterans bind the fifth
+        // draft -> plan retargets at a heard wave-4 species.
+        vetseekTick(this, v, vid, plan);
+        // VETPAIR (sim-vetpair-a): candidate + named veteran
+        // pair-hunt while veterans bind. No-op unless VETPAIR=1.
+        vetpairTick(this, v, vid, hx, hy, plan);
         // VETREENGAGE (sim-vetreengage-a): the party persists until the type
         // is killed or a member dies. A dead recorded party member
         // dissolves the hunting party back to re-formation (stage
@@ -1267,12 +3556,28 @@
         }
         // Seed table stage from the fifth-draft beat for a living veteran
         // standing at Haven: they heard the village needs them alive.
-        if (plan.stage === 'standing' || plan.stage === 'hunt') {
+        if ((plan.stage === 'standing' || plan.stage === 'hunt') && !plan.w5seek) {
           var beat2 = deferBeat(this);
           if (beat2[5] != null && hasKillWaveAtLeast(this, vid, 4)) {
             plan.stage = 'table'; bump(this, 'stageAdvances');
           }
         }
+        // VETASK dawn ask: candidate+veteran pair launch
+        // (see vetaskDawnAsk). No-op unless VETASK=1.
+        vetaskDawnAsk(this, v, vid, hx, hy, plan);
+        // DEEDPARTY dawn ask: fill the companion supply gap
+        // the old gates leave for a w5seek holder (see
+        // deedpartyDawnAsk). No-op unless DEEDPARTY+W5SEEK.
+        deedpartyDawnAsk(this, v, vid, hx, hy, plan);
+        // SIGNLAUNCH dawn ask: a fresh usable Producer sign
+        // launches the directed deed party itself (see
+        // signlaunchDawnAsk). No-op unless SIGNLAUNCH +
+        // MEETSUPPLY + W5SEEK.
+        signlaunchDawnAsk(this, v, vid, hx, hy, plan);
+        // FIRSTCONTACT dawn ask: no fresh sign + fit holder ->
+        // blind far sweep (see firstContactDawnAsk). No-op
+        // unless FIRSTCONTACT + W5SEEK.
+        firstContactDawnAsk(this, v, vid, hx, hy, plan);
         return plan;
       } catch (e) { return null; }
     },
@@ -1357,7 +3662,7 @@
         // same pick the holder's launch would have made.
         if (fill) {
           try {
-            if (vetreengageOn() && typeof self.winPlanSecondCompanion === 'function') {
+            if ((vetreengageOn() || vetseekOn() || vetpairOn()) && typeof self.winPlanSecondCompanion === 'function') {
               var c2 = self.winPlanSecondCompanion(leader, hx, hy, null);
               if (c2 && others.indexOf(c2) === -1) others.push(c2);
             }
@@ -1381,7 +3686,7 @@
               cp.stage = 'hunt';
               cp.party = [leader].concat(launched.filter(function (x) { return x !== selfId; }));
               cp.target = plan.target; cp.node = plan.node;
-              if (plan.needWave != null) cp.needWave = plan.needWave;
+              if (plan.needWave != null) cp.needWave = plan.needWave; if (plan.vetseek) cp.vetseek = true; if (plan.vetpair) cp.vetpair = true;
             }
           }
         } catch (e2) {}
@@ -1412,12 +3717,47 @@
       var v = this.state && this.state.village;
       var plan = (v && v.winPlan) ? v.winPlan[vid] : null;
       if (!plan) return false;
+      var day = 0;
+      try { day = (this.state.scholar || {}).day || 0; } catch (e) { warnWP('launch day', e); }
       try {
-        var cid = findCompanion(self, vid, hx, hy, cidHint);
-        if (!cid) return false;
-        if (!companionLaunchable(self, cid)) return false;
+        // DEEDPARTY (sim-deedparty-a, main): a w5seek holder who is
+        // armed asks from the widened Haven-sensed pool, up to 3 ranked
+        // candidates through the launchability bar, pick must be armed
+        // (party of 2+ armed, never a solo deed hunt). VETPAIR: the
+        // named partner walks first if still Haven-sensed at launch;
+        // else honest fallback. Both live on the legacy agency gate
+        // (no dawn commitment), as on main; a dawn commitment keeps the
+        // companion the brain named (main's deed party asks at dawn via
+        // deedpartyDawnAsk). Everyone else: cidHint or the usual pick.
+        var deedpartyPick = null;
+        var vetpairPick = false;
+        var cid = null;
+        if (!commitment && deedpartyOn() && plan.w5seek && (plan.needWave | 0) === 5 && gearOf(self, vid).armed) {
+          var cands = deedpartyCandidates(self, vid, hx, hy);
+          for (var dci = 0; dci < Math.min(3, cands.length); dci++) {
+            if (companionLaunchable(self, cands[dci].id) && gearOf(self, cands[dci].id).armed) {
+              cid = cands[dci].id;
+              deedpartyPick = { widened: cands[dci].widened, fallback: dci > 0 };
+              break;
+            }
+          }
+          if (!cid) return false;
+        } else if (!commitment && vetpairOn() && plan.vetpair && plan.vetpairPartner) {
+          var _vp = plan.vetpairPartner;
+          if (_vp !== vid && alive(self, _vp) && atHaven(self, _vp, hx, hy) &&
+              companionLaunchable(self, _vp)) { cid = _vp; vetpairPick = true; }
+          else { cid = findCompanion(self, vid, hx, hy, cidHint); if (cid) bump(self, 'vetpairFallbacks'); }
+          if (!cid) return false;
+        } else {
+          cid = findCompanion(self, vid, hx, hy, cidHint);
+          if (!cid) return false;
+        }
+        if (!deedpartyPick && !vetpairPick && !companionLaunchable(self, cid)) return false;
         var c2 = null, c3 = null;
-        if (vetreengageOn()) {
+        // VETSEEK / VETPAIR (main): a wave-4+ vetseek or vetpair plan
+        // goes out as a trio like VETREENGAGE does.
+        var vetTrio = ((vetseekOn() && plan.vetseek) || (vetpairOn() && plan.vetpair)) && (plan.needWave | 0) >= 4;
+        if (vetreengageOn() || vetTrio) {
           c2 = commitment ? commitment.companion2 : self.winPlanSecondCompanion(vid, hx, hy, cid);
         }
         if (partysize4On() && c2) {
@@ -1445,6 +3785,11 @@
           }
         }
         dur = 8 + Math.floor(planRoll(self, vid, 'dur') * 13);
+        // MEETAIM (main): a perceived sign the party walks to find
+        // overrides the ranging target.
+        var meetAim = null;
+        try { meetAim = self.winPlanMeetAim ? self.winPlanMeetAim(vid, hx, hy, [vid, cid, c2, c3].filter(Boolean)) : null; } catch (e) { warnWP('meet aim', e); }
+        if (meetAim && meetAim.sign) { tx = meetAim.sign.x; ty = meetAim.sign.y; }
         var opts = { tx: tx, ty: ty, duration: dur };
         self.startExpedition(vid, hx, hy, playerAtHaven, opts);
         var agency = self.agencyState ? self.agencyState() : null;
@@ -1473,14 +3818,30 @@
             cp.party = [vid].concat(launched.filter(function(x) { return x !== launched[li]; }));
             cp.target = plan.target; cp.node = plan.node;
             if (plan.needWave != null) cp.needWave = plan.needWave;
+            // VETSEEK / VETPAIR flags ride with the first two companions (main).
+            if (li < 2) { if (plan.vetseek) cp.vetseek = true; if (plan.vetpair) cp.vetpair = true; }
           }
         }
+        if (vetpairOn() && plan.vetpair && plan.vetpairPartner &&
+            launched.indexOf(plan.vetpairPartner) !== -1) bump(self, 'vetpairLaunches');
         if (launched.length > 1) bump(self, 'partyTrios');
         if (launched.length > 2) {
           bump(self, 'partyQuads');
           if (self.pinQuadParty) self.pinQuadParty(vid, launched.slice());
         }
         bump(self, 'partyDepartures');
+        // DEEDPARTY (main): count the widened-path launch only once the
+        // party is actually out; voice the ask when the companion was
+        // widened-only or a fallback pick.
+        if (deedpartyPick) {
+          bump(self, 'deedpartyLaunches');
+          if (deedpartyPick.widened) bump(self, 'deedpartyWidened');
+          if (deedpartyPick.fallback) bump(self, 'deedpartyFallbacks');
+          if (deedpartyPick.widened || deedpartyPick.fallback) {
+            try { deedpartyAskVoice(self, v, vid, cid, day); } catch (e) { warnWP('deedparty voice', e); }
+          }
+        }
+        try { if (self.winPlanMeetLaunched) self.winPlanMeetLaunched(vid, [vid].concat(launched), meetAim, hx, hy); } catch (e) { warnWP('meet launched', e); }
         if (self.winPlanDepartLaunchBeat) self.winPlanDepartLaunchBeat(vid, launched);
         else if (self.winPlanReseedLaunchBeat) self.winPlanReseedLaunchBeat(vid);
         return true;
@@ -1567,8 +3928,15 @@
     // this wrapper only forwards the first companion as the exclusion.
     winPlanSecondCompanion(vid, hx, hy, firstCid) {
       try {
-        // Env-gated: no second companion unless VETREENGAGE=1.
-        if (!vetreengageOn()) return null;
+        // Env-gated: no second companion unless VETREENGAGE=1,
+        // or VETSEEK=1 for a vetseek-stamped plan (sim-vetseek-a).
+        if (!vetreengageOn()) {
+          var _vsPlan = null;
+          try { var _vsV = this.state && this.state.village; _vsPlan = (_vsV && _vsV.winPlan) ? _vsV.winPlan[vid] : null; } catch (e) {}
+          if (!((vetseekOn() && _vsPlan && _vsPlan.vetseek) ||
+                (vetpairOn() && _vsPlan && _vsPlan.vetpair) ||
+                (vetaskOn() && _vsPlan && _vsPlan.vetask))) return null;
+        }
         return extraCompanionScan(this, vid, hx, hy, [firstCid]);
       } catch (e) { return null; }
     },
@@ -1874,7 +4242,11 @@
           if (companion) {
             // Going out for a bar the village lacks is worth the risk;
             // ranging in company for its own sake is worth much less.
-            var secondCompanion = vetreengageOn() ? this.winPlanSecondCompanion(vid, hx, hy, companion) : null;
+            // VETSEEK (sim-vetseek-a, main): a vetseek-stamped wave-4
+            // plan also picks a second companion — the trio is the party
+            // the fight gate demands. Stamped plans only.
+            var vetseekTrio = vetseekOn() && plan.vetseek && (plan.needWave | 0) >= 4;
+            var secondCompanion = (vetreengageOn() || vetseekTrio) ? this.winPlanSecondCompanion(vid, hx, hy, companion) : null;
             var thirdCompanion = (partysize4On() && secondCompanion) ? this.winPlanThirdCompanion(vid, hx, hy, companion, secondCompanion) : null;
             var pw = winNeed === 'veterans' ? 6.0 : (winNeed ? 5.0 : 2.5);
             var readyRaw = (g.armed ? 0.5 : 0) + (g.armored ? 0.5 : 0);
@@ -2002,8 +4374,14 @@
         // the SAME target as the fighter count. The fight itself still
         // starts with the sensed allies only — counted members are
         // never injected into fieldFight.
-        // Env-gated: no co-tasked counting unless VETREENGAGE=1.
-        if (vetreengageOn()) try {
+        // Env-gated: no co-tasked counting unless VETREENGAGE=1,
+        // or VETSEEK=1 for a vetseek-stamped plan (sim-vetseek-a:
+        // the trio that set out together is the party judged).
+        var _vsCo = vetreengageOn();
+        if (!_vsCo && (vetseekOn() || vetpairOn() || vetaskOn())) {
+          try { var _vsV2 = this.state && this.state.village; var _vsP2 = (_vsV2 && _vsV2.winPlan) ? _vsV2.winPlan[vid] : null; _vsCo = !!(_vsP2 && ((vetseekOn() && _vsP2.vetseek) || (vetpairOn() && _vsP2.vetpair) || (vetaskOn() && _vsP2.vetask))); } catch (e) {}
+        }
+        if (_vsCo) try {
           var v0 = this.state && this.state.village;
           var plan0 = (v0 && v0.winPlan) ? v0.winPlan[vid] : null;
           if (plan0 && plan0.party && plan0.party.length) {
@@ -2078,13 +4456,33 @@
         }
         var v = this.state && this.state.village;
         var plan = (v && v.winPlan) ? v.winPlan[vid] : null;
+        // SEEKCONTACT instrumentation (measurement under
+        // VETASK, both legs; no behavior change): every
+        // vetask-stamped wave-4 gate encounter, split below
+        // into seek / trick-hold / avoid / other.
+        var _vaW4 = !!(vetaskOn() && plan && plan.vetask && wave === 4);
+        if (_vaW4) bump(this, 'vetaskGateW4');
         var isVeteran = hasKillWaveAtLeast(this, vid, 4);
         // GUARD: a table-stage veteran does not risk the veterans bar on
         // a wave-3+ beast without a geared party beside them.
         if (plan && plan.stage === 'table' && isVeteran && wave >= 3 && (party.length < 2 || !allArmed)) {
           plan.stage = 'party'; plan.party = [];
           bump(this, 'avoidances');
+          if (_vaW4) bump(this, 'vetaskGateAvoid');
           return { avoid: true, reason: 'veteran-guard', party: party.slice() };
+        }
+        // W5SEEK deed-seek (sim-w5seek-a): a w5seek party meeting a
+        // Producer walks in to FACE it — the deed wants meetings,
+        // not kills, and facing counts on flee. Exempt from the
+        // outmatched avoid + trick-withhold below, which otherwise
+        // make every pair give a Producer room and never face it.
+        // Solo or unarmed still falls through to the old avoid.
+        if (w5seekOn() && plan && plan.w5seek && wave === 5 &&
+            (plan.stage === 'hunt' || plan.stage === 'standing') &&
+            party.length >= 2 && allArmed) {
+          bump(this, 'seekContacts');
+          bump(this, 'w5seekContacts');
+          return { seek: true, reason: 'w5seek', party: party.slice() };
         }
         // OUTMATCHED: the rule lives in winPlanOutmatched (the wild
         // routers consult the same rule); the gate keeps its side
@@ -2096,6 +4494,7 @@
           if (plan) { plan.stage = (gearOf(this, vid).armed && gearOf(this, vid).armored) ? 'party' : 'gear'; plan.party = []; }
           else this.winPlanSeedFromFight(vid, mdef, 'avoided');
           bump(this, 'avoidances');
+          if (_vaW4) bump(this, 'vetaskGateAvoid');
           return { avoid: true, reason: 'outmatched', party: party.slice() };
         }
         // SEEK: the villager is on a hunt/standing plan, the beast is
@@ -2121,18 +4520,25 @@
           if (wave >= 4 && isTarget && partyOk &&
               !(this.villageKnowsTrick && this.villageKnowsTrick(mdef.id))) {
             bump(this, 'trickHolds');
+            if (_vaW4) bump(this, 'vetaskGateTrick');
             return null;
           }
           if (isTarget && partyOk) {
             if (plan.stage === 'standing') bump(this, 'standingContacts');
             else bump(this, 'seekContacts');
+            if (vetseekOn() && plan.vetseek && wave === 4) bump(this, 'vetseekContacts');
+            if (vetpairOn() && plan.vetpair && wave === 4) bump(this, 'vetpairContacts');
+            if (vetaskOn() && plan.vetask && wave === 4) bump(this, 'vetaskContacts');
             return { seek: true, reason: 'seek', party: party.slice() };
           }
         }
+        if (_vaW4) bump(this, 'vetaskGateOther');
         return null;
       } catch (e) { return null; }
     },
     winPlanBondsTick(hx, hy) {
+    try { holderSuccTick(this, hx, hy); } catch (e) {}
+    try { initStampTick(this, hx, hy); } catch (e) {}
     try {
       var st = this.state || {};
       if (st.nationalLive || st.pendingNational) return null;
@@ -2257,4 +4663,49 @@
   }
 
   Object.assign(Game, methods);
+
+  // SIGNSCHOLAR pending scholar contact: stash at
+  // startCombat (armed only; place = scholar's map node at
+  // perception), note at tbEnd only if that same scholar
+  // survived to tell it. Pass-through otherwise: no writes,
+  // no RNG, exact old when SIGNSCHOLAR=0 or layers missing.
+  try {
+    var _ssStart = Game.startCombat, _ssEnd = Game.tbEnd;
+    if (typeof _ssStart === 'function' && typeof _ssEnd === 'function' && !Game._signScholarWrapped) {
+      Game._signScholarWrapped = true;
+      Game.startCombat = function () {
+        var pre = this.tbfight || null;
+        var r = _ssStart.apply(this, arguments);
+        try {
+          if ((signscholarOn() || seekcontactOn()) && this.tbfight && this.tbfight !== pre && !this.tbfight.over) {
+            var fighters = this.tbfight.fighters || [], mid = null;
+            for (var i = 0; i < fighters.length; i++) {
+              if (fighters[i] && fighters[i].kind === 'monster' && fighters[i].monsterId) { mid = fighters[i].monsterId; break; }
+            }
+            var _sw = mid ? monsterWaveOf(this, mid) : 0;
+            if (mid && ((_sw === 5 && signscholarOn()) || (_sw === 4 && seekcontactOn())) && this.map && this.map.px != null && this.map.py != null) {
+              var v = this.state && this.state.village;
+              if (v) v._signScholarPending = { mid: mid, wave: _sw, x: this.map.px, y: this.map.py, day: meetDay(this), scholarId: this.villagerId };
+            }
+          }
+        } catch (e) {}
+        return r;
+      };
+      Game.tbEnd = function (result) {
+        var v = this.state && this.state.village;
+        var pend = v && v._signScholarPending;
+        var r = _ssEnd.apply(this, arguments);
+        try {
+          if (pend && v) {
+            delete v._signScholarPending;
+            if (result !== 'lost' && this.villagerId === pend.scholarId && alive(this, pend.scholarId)) {
+              if (pend.wave === 4) seekSignNote(this, pend.mid, pend.scholarId, 'met', [], pend);
+              else if (signscholarOn()) meetSignNote(this, pend.mid, pend.scholarId, 'met', [], pend);
+            }
+          }
+        } catch (e) {}
+        return r;
+      };
+    }
+  } catch (e) {}
 })();

@@ -1,0 +1,2988 @@
+{
+  "verdict": {
+    "summary": {
+      "n": 16,
+      "national": 11,
+      "regional": 16,
+      "lesserEver": 16,
+      "fullEver": 1,
+      "sat": 16,
+      "satFull": 1,
+      "satLesser": 15,
+      "wins": 16,
+      "paths": {
+        "witness": 1,
+        "beloved": 7,
+        "feared": 8
+      },
+      "wave4": 16,
+      "wave5": 12,
+      "medianGameDays": 93,
+      "medianWindowDays": 54,
+      "villageLost": 0,
+      "vpDeaths": 65,
+      "starv": 1,
+      "deaths": 1277,
+      "errors": 0,
+      "classCounts": {
+        "ready-but-undelivered": 7,
+        "payable-short": 5,
+        "never-ready": 3
+      },
+      "subflagCounts": {
+        "deed-never-ok-in-window": 7,
+        "deliverable-window-closed-before-sit": 1,
+        "deliverable-at-sit": 6,
+        "max-payable-1": 5,
+        "shortfall-1": 5,
+        "tribute-max-veterans-1": 3,
+        "charter-max-chartered-0": 3,
+        "charter-max-trade-active-0": 3,
+        "national-ever": 1,
+        "feast-bundle-never": 3,
+        "stage3-days-69": 1,
+        "national-never": 2,
+        "stage3-days-60": 1,
+        "stage3-days-70": 1
+      },
+      "roadTotals": {
+        "military_tribute": {
+          "readyDaysWin": 192,
+          "deliverableDaysWin": 112,
+          "readyDaysPre": 3,
+          "seedsReadyWin": 12,
+          "seedsDeliverableWin": 7
+        },
+        "trade_charter": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "seedsReadyWin": 0,
+          "seedsDeliverableWin": 0
+        },
+        "feast_embassy": {
+          "readyDaysWin": 24,
+          "deliverableDaysWin": 24,
+          "readyDaysPre": 0,
+          "seedsReadyWin": 1,
+          "seedsDeliverableWin": 1
+        }
+      },
+      "deliverAttempts": 1,
+      "deliverOk": 1,
+      "buyoutCalls": 0,
+      "voicePreSit": 791,
+      "voiceSitDay": 27
+    },
+    "gate": true,
+    "lesser": 15,
+    "classified": 15,
+    "residual": 0,
+    "completeness": 1,
+    "snapshotOk": true,
+    "primaryPass": true,
+    "go": true
+  },
+  "rows": [
+    {
+      "seed": 174101,
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": true,
+      "seatDays": {
+        "none": 32,
+        "lesser": 54,
+        "full": 2
+      },
+      "satEver": true,
+      "seatKind": "full",
+      "sitDay": 90,
+      "offerDay": 36,
+      "windowDays": 54,
+      "path": "witness",
+      "sitter": "Gilberto Mazur",
+      "primary": "full",
+      "subflags": [],
+      "roads": {
+        "military_tribute": {
+          "readyDaysWin": 27,
+          "deliverableDaysWin": 5,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": 49,
+          "firstDeliverableDay": 85,
+          "lastDeliverableDayWin": 89,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "delivered"
+        },
+        "trade_charter": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "delivered"
+        },
+        "feast_embassy": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "delivered"
+        }
+      },
+      "delivered": true,
+      "deliveredKind": "military_tribute",
+      "maxVeteransWin": 3,
+      "maxPayableWin": 2,
+      "maxVeteransAll": 3,
+      "maxPayableAll": 2,
+      "veteransAtSit": null,
+      "payableAtSit": null,
+      "payableShortDaysWin": 22,
+      "deedOkDaysWin": 20,
+      "overlapDays": 5,
+      "deliverableDaysWin": 5,
+      "deliverCalls": [
+        {
+          "day": 90,
+          "kind": "military_tribute",
+          "ok": true,
+          "reason": null
+        }
+      ],
+      "buyoutCalls": 0,
+      "nearest": {
+        "maxVeterans": 3,
+        "maxPayable": 2,
+        "maxChartered": 0,
+        "maxTradeActive": 0,
+        "maxTradeActiveWin": 0,
+        "nationalEver": true,
+        "bundleEver": false,
+        "stage3Days": 72,
+        "stage3DaysWin": 56,
+        "maxPantryWin": 106181,
+        "nationalShape": "lead"
+      },
+      "distSit": 0,
+      "distPartsSit": {
+        "waves": 0,
+        "contests": 0,
+        "crises": 0,
+        "scale": 0,
+        "stage": 0,
+        "food": 0,
+        "ladder": 0,
+        "capstone": 0,
+        "total": 0
+      },
+      "deedWAtSit": [
+        23,
+        12,
+        5,
+        3,
+        2
+      ],
+      "rankAtSit": "national",
+      "voiceWinCount": 50,
+      "voicePreSitCount": 48,
+      "voiceSitDayCount": 2,
+      "voicePreSit": [
+        {
+          "day": 37,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 39,
+          "line": "\"I buried this before the Scattering. Seemed stupid to keep it secret.\" Mikołaj digs up a wrapped bundle — food, still good. (+1586 kcal to the pantry.)"
+        },
+        {
+          "day": 41,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from Stonebridge turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from Emberhold turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from Thornfield turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 42,
+          "line": "🧳 The trader lowers their voice. \"And further still — FOUR fires under one head. They call it a REALM. Tribute flows uphill like a river; I saw the grain carts with my own eyes.\" They won't say more. Or can't."
+        },
+        {
+          "day": 46,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 49,
+          "line": "🌾 Tribute wagons from Stonebridge turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 49,
+          "line": "🌾 Tribute wagons from Emberhold turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 49,
+          "line": "🌾 Tribute wagons from Thornfield turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 51,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        }
+      ],
+      "voiceSitDay": [
+        {
+          "day": 90,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 90,
+          "line": "◈ THE TRIBUTE — Dale and Angela walk out of Haven in the table's service, two fighters the galaxy asked for by name. The village is smaller tonight. The seat is open."
+        }
+      ],
+      "deaths": 93,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 174102,
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 41,
+        "lesser": 47,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "offerDay": 45,
+      "windowDays": 45,
+      "path": "beloved",
+      "sitter": "Valeria Quispe",
+      "primary": "ready-but-undelivered",
+      "subflags": [
+        "deed-never-ok-in-window",
+        "deliverable-window-closed-before-sit"
+      ],
+      "roads": {
+        "military_tribute": {
+          "readyDaysWin": 17,
+          "deliverableDaysWin": 4,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": 54,
+          "firstDeliverableDay": 76,
+          "lastDeliverableDayWin": 85,
+          "readyAtSit": true,
+          "deliverableAtSit": false,
+          "reasonAtSit": "ready"
+        },
+        "trade_charter": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-sealed-charter"
+        },
+        "feast_embassy": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-bundle-feast"
+        }
+      },
+      "delivered": false,
+      "deliveredKind": null,
+      "maxVeteransWin": 3,
+      "maxPayableWin": 2,
+      "maxVeteransAll": 3,
+      "maxPayableAll": 2,
+      "veteransAtSit": 2,
+      "payableAtSit": 1,
+      "payableShortDaysWin": 13,
+      "deedOkDaysWin": 0,
+      "overlapDays": 0,
+      "deliverableDaysWin": 4,
+      "deliverCalls": [],
+      "buyoutCalls": 0,
+      "nearest": {
+        "maxVeterans": 3,
+        "maxPayable": 2,
+        "maxChartered": 0,
+        "maxTradeActive": 0,
+        "maxTradeActiveWin": 0,
+        "nationalEver": true,
+        "bundleEver": false,
+        "stage3Days": 53,
+        "stage3DaysWin": 47,
+        "maxPantryWin": 43461,
+        "nationalShape": "lead"
+      },
+      "distSit": 3,
+      "distPartsSit": {
+        "waves": 2,
+        "contests": 0,
+        "crises": 0,
+        "scale": 0,
+        "stage": 0,
+        "food": 0,
+        "ladder": 0,
+        "capstone": 1,
+        "total": 3
+      },
+      "deedWAtSit": [
+        14,
+        5,
+        4,
+        4,
+        0
+      ],
+      "rankAtSit": "national",
+      "voiceWinCount": 56,
+      "voicePreSitCount": 55,
+      "voiceSitDayCount": 1,
+      "voicePreSit": [
+        {
+          "day": 47,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 49,
+          "line": "🌾 Haven sends 1,500 kcal of grain to The Red Table's fire — not tribute, the other way around. Someone's grandmother over there will remember who fed her. (Trust +8.)"
+        },
+        {
+          "day": 49,
+          "line": "🌾 Tribute wagons from Emberhold turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 49,
+          "line": "🌾 Tribute wagons from Thornfield turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 49,
+          "line": "🌾 Tribute wagons from Stonebridge turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 49,
+          "line": "🌾 Tribute wagons from The Red Table turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 50,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 54,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 54,
+          "line": "🏃 Ibrahim of Thornfield walks into Haven unannounced, pack-mules behind. \"Heard your bins are echoing. Thornfield has grain to spare — 1,889 kcal, no tribute, no ceremony. Say the word.\""
+        },
+        {
+          "day": 54,
+          "line": "Emberhold watches to see if Haven holds without its dead — and presses the tribute down to 3,000 kcal/week while the chair is empty. They'll test the link. Count on it. (Trust -8.)"
+        },
+        {
+          "day": 54,
+          "line": "Thornfield watches to see if Haven holds without its dead — and presses the tribute down to 3,000 kcal/week while the chair is empty. They'll test the link. Count on it. (Trust -8.)"
+        },
+        {
+          "day": 54,
+          "line": "Stonebridge watches to see if Haven holds without its dead — and presses the tribute down to 3,000 kcal/week while the chair is empty. They'll test the link. Count on it. (Trust -8.)"
+        }
+      ],
+      "voiceSitDay": [
+        {
+          "day": 90,
+          "line": "◈ For a full seat, the ledger still wants: only 0 of 2 different wave-5 monsters faced; no capstone deed delivered (military tribute, trade charter, or feast embassy)."
+        }
+      ],
+      "deaths": 50,
+      "vpDeaths": 4,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 174103,
+      "gameDays": 92,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 33,
+        "lesser": 58,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 92,
+      "offerDay": 36,
+      "windowDays": 56,
+      "path": "feared",
+      "sitter": "Zarina Shakenova",
+      "primary": "ready-but-undelivered",
+      "subflags": [
+        "deed-never-ok-in-window",
+        "deliverable-at-sit"
+      ],
+      "roads": {
+        "military_tribute": {
+          "readyDaysWin": 14,
+          "deliverableDaysWin": 13,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": 69,
+          "firstDeliverableDay": 81,
+          "lastDeliverableDayWin": 92,
+          "readyAtSit": true,
+          "deliverableAtSit": true,
+          "reasonAtSit": "ready"
+        },
+        "trade_charter": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-sealed-charter"
+        },
+        "feast_embassy": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-bundle-feast"
+        }
+      },
+      "delivered": false,
+      "deliveredKind": null,
+      "maxVeteransWin": 2,
+      "maxPayableWin": 2,
+      "maxVeteransAll": 2,
+      "maxPayableAll": 2,
+      "veteransAtSit": 2,
+      "payableAtSit": 2,
+      "payableShortDaysWin": 1,
+      "deedOkDaysWin": 0,
+      "overlapDays": 0,
+      "deliverableDaysWin": 13,
+      "deliverCalls": [],
+      "buyoutCalls": 0,
+      "nearest": {
+        "maxVeterans": 2,
+        "maxPayable": 2,
+        "maxChartered": 0,
+        "maxTradeActive": 0,
+        "maxTradeActiveWin": 0,
+        "nationalEver": true,
+        "bundleEver": false,
+        "stage3Days": 75,
+        "stage3DaysWin": 58,
+        "maxPantryWin": 68255,
+        "nationalShape": "lead"
+      },
+      "distSit": 2,
+      "distPartsSit": {
+        "waves": 2,
+        "contests": 0,
+        "crises": 0,
+        "scale": 0,
+        "stage": 0,
+        "food": 0,
+        "ladder": 0,
+        "capstone": 0,
+        "total": 2
+      },
+      "deedWAtSit": [
+        21,
+        15,
+        5,
+        5,
+        0
+      ],
+      "rankAtSit": "national",
+      "voiceWinCount": 50,
+      "voicePreSitCount": 48,
+      "voiceSitDayCount": 2,
+      "voicePreSit": [
+        {
+          "day": 41,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from Emberhold turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from Stonebridge turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 44,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 47,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 48,
+          "line": "⛓️ Michael brings it home: Thornfield bows to Haven — one organization, us primary. Tribute: 4,000 kcal/week. The relationship starts at trust 30. Everything from here is earned."
+        },
+        {
+          "day": 49,
+          "line": "🌾 Haven sends 1,500 kcal of grain to Thornfield's fire — not tribute, the other way around. Someone's grandmother over there will remember who fed her. (Trust +8.)"
+        },
+        {
+          "day": 49,
+          "line": "🌾 Tribute wagons from Emberhold turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 49,
+          "line": "🌾 Tribute wagons from Stonebridge turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 49,
+          "line": "🌾 Tribute wagons from Thornfield turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 51,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 54,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        }
+      ],
+      "voiceSitDay": [
+        {
+          "day": 92,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 92,
+          "line": "◈ For a full seat, the ledger still wants: only 0 of 2 different wave-5 monsters faced; no capstone deed delivered (military tribute, trade charter, or feast embassy)."
+        }
+      ],
+      "deaths": 89,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 174104,
+      "gameDays": 96,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 32,
+        "lesser": 63,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 96,
+      "offerDay": 35,
+      "windowDays": 61,
+      "path": "feared",
+      "sitter": "Gabriela Ma",
+      "primary": "payable-short",
+      "subflags": [
+        "max-payable-1",
+        "shortfall-1"
+      ],
+      "roads": {
+        "military_tribute": {
+          "readyDaysWin": 2,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": 96,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": true,
+          "deliverableAtSit": false,
+          "reasonAtSit": "ready"
+        },
+        "trade_charter": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-sealed-charter"
+        },
+        "feast_embassy": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-bundle-feast"
+        }
+      },
+      "delivered": false,
+      "deliveredKind": null,
+      "maxVeteransWin": 2,
+      "maxPayableWin": 1,
+      "maxVeteransAll": 2,
+      "maxPayableAll": 1,
+      "veteransAtSit": 2,
+      "payableAtSit": 1,
+      "payableShortDaysWin": 2,
+      "deedOkDaysWin": 0,
+      "overlapDays": 0,
+      "deliverableDaysWin": 0,
+      "deliverCalls": [],
+      "buyoutCalls": 0,
+      "nearest": {
+        "maxVeterans": 2,
+        "maxPayable": 1,
+        "maxChartered": 0,
+        "maxTradeActive": 0,
+        "maxTradeActiveWin": 0,
+        "nationalEver": true,
+        "bundleEver": false,
+        "stage3Days": 68,
+        "stage3DaysWin": 63,
+        "maxPantryWin": 49188,
+        "nationalShape": "lead"
+      },
+      "distSit": 4,
+      "distPartsSit": {
+        "waves": 3,
+        "contests": 0,
+        "crises": 0,
+        "scale": 0,
+        "stage": 0,
+        "food": 0,
+        "ladder": 0,
+        "capstone": 1,
+        "total": 4
+      },
+      "deedWAtSit": [
+        16,
+        13,
+        5,
+        2,
+        0
+      ],
+      "rankAtSit": "national",
+      "voiceWinCount": 54,
+      "voicePreSitCount": 53,
+      "voiceSitDayCount": 1,
+      "voicePreSit": [
+        {
+          "day": 35,
+          "line": "Emberhold watches to see if Haven holds without its dead — and presses the tribute down to 3,000 kcal/week while the chair is empty. They'll test the link. Count on it. (Trust -8.)"
+        },
+        {
+          "day": 35,
+          "line": "🌾 Haven sends 1,500 kcal of grain to Stonebridge's fire — not tribute, the other way around. Someone's grandmother over there will remember who fed her. (Trust +8.)"
+        },
+        {
+          "day": 35,
+          "line": "🌾 Haven sends 1,500 kcal of grain to Thornfield's fire — not tribute, the other way around. Someone's grandmother over there will remember who fed her. (Trust +8.)"
+        },
+        {
+          "day": 35,
+          "line": "🌾 Tribute wagons from Emberhold turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 35,
+          "line": "🌾 Tribute wagons from Stonebridge turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 35,
+          "line": "🌾 Tribute wagons from Thornfield turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 36,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 37,
+          "line": "🏃 Wren of Stonebridge walks into Haven unannounced, pack-mules behind. \"Heard your bins are echoing. Stonebridge has grain to spare — 2,941 kcal, no tribute, no ceremony. Say the word.\""
+        },
+        {
+          "day": 40,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from Thornfield turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 43,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 48,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        }
+      ],
+      "voiceSitDay": [
+        {
+          "day": 96,
+          "line": "◈ For a full seat, the ledger still wants: only 2 of 3 different wave-4 monsters faced; only 0 of 2 different wave-5 monsters faced; no capstone deed delivered (military tribute, trade charter, or feast embassy)."
+        }
+      ],
+      "deaths": 80,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 174105,
+      "gameDays": 92,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 33,
+        "lesser": 58,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 92,
+      "offerDay": 36,
+      "windowDays": 56,
+      "path": "beloved",
+      "sitter": "Jasper Qiu",
+      "primary": "ready-but-undelivered",
+      "subflags": [
+        "deed-never-ok-in-window",
+        "deliverable-at-sit"
+      ],
+      "roads": {
+        "military_tribute": {
+          "readyDaysWin": 18,
+          "deliverableDaysWin": 18,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": 76,
+          "firstDeliverableDay": 76,
+          "lastDeliverableDayWin": 92,
+          "readyAtSit": true,
+          "deliverableAtSit": true,
+          "reasonAtSit": "ready"
+        },
+        "trade_charter": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-sealed-charter"
+        },
+        "feast_embassy": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-bundle-feast"
+        }
+      },
+      "delivered": false,
+      "deliveredKind": null,
+      "maxVeteransWin": 3,
+      "maxPayableWin": 3,
+      "maxVeteransAll": 3,
+      "maxPayableAll": 3,
+      "veteransAtSit": 3,
+      "payableAtSit": 3,
+      "payableShortDaysWin": 0,
+      "deedOkDaysWin": 0,
+      "overlapDays": 0,
+      "deliverableDaysWin": 18,
+      "deliverCalls": [],
+      "buyoutCalls": 0,
+      "nearest": {
+        "maxVeterans": 3,
+        "maxPayable": 3,
+        "maxChartered": 0,
+        "maxTradeActive": 0,
+        "maxTradeActiveWin": 0,
+        "nationalEver": true,
+        "bundleEver": false,
+        "stage3Days": 69,
+        "stage3DaysWin": 58,
+        "maxPantryWin": 80785,
+        "nationalShape": "lead"
+      },
+      "distSit": 2,
+      "distPartsSit": {
+        "waves": 2,
+        "contests": 0,
+        "crises": 0,
+        "scale": 0,
+        "stage": 0,
+        "food": 0,
+        "ladder": 0,
+        "capstone": 0,
+        "total": 2
+      },
+      "deedWAtSit": [
+        20,
+        11,
+        7,
+        5,
+        0
+      ],
+      "rankAtSit": "national",
+      "voiceWinCount": 69,
+      "voicePreSitCount": 67,
+      "voiceSitDayCount": 2,
+      "voicePreSit": [
+        {
+          "day": 37,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 40,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 41,
+          "line": "⛓️ Kenneth brings it home: The Bloodied bows to Haven — one organization, us primary. Tribute: 4,000 kcal/week. The relationship starts at trust 30. Everything from here is earned."
+        },
+        {
+          "day": 41,
+          "line": "🧳 The trader lowers their voice. \"And further still — FOUR fires under one head. They call it a REALM. Tribute flows uphill like a river; I saw the grain carts with my own eyes.\" They won't say more. Or can't."
+        },
+        {
+          "day": 42,
+          "line": "🌾 Haven sends 1,500 kcal of grain to The Bloodied's fire — not tribute, the other way around. Someone's grandmother over there will remember who fed her. (Trust +8.)"
+        },
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from Thornfield turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from Emberhold turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from The Bloodied turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 43,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 48,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 48,
+          "line": "⛓️ Kenneth brings it home: The Red Table bows to Haven — one organization, us primary. Tribute: 4,000 kcal/week. The relationship starts at trust 30. Everything from here is earned."
+        },
+        {
+          "day": 49,
+          "line": "🌾 Haven sends 1,500 kcal of grain to The Bloodied's fire — not tribute, the other way around. Someone's grandmother over there will remember who fed her. (Trust +8.)"
+        }
+      ],
+      "voiceSitDay": [
+        {
+          "day": 92,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 92,
+          "line": "◈ For a full seat, the ledger still wants: only 0 of 2 different wave-5 monsters faced; no capstone deed delivered (military tribute, trade charter, or feast embassy)."
+        }
+      ],
+      "deaths": 83,
+      "vpDeaths": 2,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 174106,
+      "gameDays": 93,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 36,
+        "lesser": 56,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 93,
+      "offerDay": 39,
+      "windowDays": 54,
+      "path": "beloved",
+      "sitter": "Abdulelah Al-Rasheed",
+      "primary": "payable-short",
+      "subflags": [
+        "max-payable-1",
+        "shortfall-1"
+      ],
+      "roads": {
+        "military_tribute": {
+          "readyDaysWin": 8,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": 85,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "veterans-short"
+        },
+        "trade_charter": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-sealed-charter"
+        },
+        "feast_embassy": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-bundle-feast"
+        }
+      },
+      "delivered": false,
+      "deliveredKind": null,
+      "maxVeteransWin": 2,
+      "maxPayableWin": 1,
+      "maxVeteransAll": 2,
+      "maxPayableAll": 1,
+      "veteransAtSit": 1,
+      "payableAtSit": 1,
+      "payableShortDaysWin": 8,
+      "deedOkDaysWin": 0,
+      "overlapDays": 0,
+      "deliverableDaysWin": 0,
+      "deliverCalls": [],
+      "buyoutCalls": 0,
+      "nearest": {
+        "maxVeterans": 2,
+        "maxPayable": 1,
+        "maxChartered": 0,
+        "maxTradeActive": 0,
+        "maxTradeActiveWin": 0,
+        "nationalEver": true,
+        "bundleEver": false,
+        "stage3Days": 61,
+        "stage3DaysWin": 56,
+        "maxPantryWin": 46200,
+        "nationalShape": "lead"
+      },
+      "distSit": 3,
+      "distPartsSit": {
+        "waves": 2,
+        "contests": 0,
+        "crises": 0,
+        "scale": 0,
+        "stage": 0,
+        "food": 0,
+        "ladder": 0,
+        "capstone": 1,
+        "total": 3
+      },
+      "deedWAtSit": [
+        16,
+        10,
+        5,
+        4,
+        0
+      ],
+      "rankAtSit": "national",
+      "voiceWinCount": 72,
+      "voicePreSitCount": 66,
+      "voiceSitDayCount": 6,
+      "voicePreSit": [
+        {
+          "day": 42,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 42,
+          "line": "🌾 Haven sends 1,500 kcal of grain to Ashford's fire — not tribute, the other way around. Someone's grandmother over there will remember who fed her. (Trust +8.)"
+        },
+        {
+          "day": 42,
+          "line": "🌾 Haven sends 1,500 kcal of grain to Emberhold's fire — not tribute, the other way around. Someone's grandmother over there will remember who fed her. (Trust +8.)"
+        },
+        {
+          "day": 42,
+          "line": "🌾 Haven sends 1,500 kcal of grain to The Hungry Road's fire — not tribute, the other way around. Someone's grandmother over there will remember who fed her. (Trust +8.)"
+        },
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from Ashford turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from Emberhold turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from The Hungry Road turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 45,
+          "line": "Ashford watches to see if Haven holds without its dead — and presses the tribute down to 3,000 kcal/week while the chair is empty. They'll test the link. Count on it. (Trust -8.)"
+        },
+        {
+          "day": 45,
+          "line": "Emberhold watches to see if Haven holds without its dead — and presses the tribute down to 3,000 kcal/week while the chair is empty. They'll test the link. Count on it. (Trust -8.)"
+        },
+        {
+          "day": 45,
+          "line": "🧳 The trader lowers their voice. \"And further still — FOUR fires under one head. They call it a REALM. Tribute flows uphill like a river; I saw the grain carts with my own eyes.\" They won't say more. Or can't."
+        },
+        {
+          "day": 46,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 46,
+          "line": "🏃 Amara of Ashford walks into Haven unannounced, pack-mules behind. \"Heard your bins are echoing. Ashford has grain to spare — 2,225 kcal, no tribute, no ceremony. Say the word.\""
+        }
+      ],
+      "voiceSitDay": [
+        {
+          "day": 93,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 93,
+          "line": "Ashford watches to see if Haven holds without its dead — and presses the tribute down to 1,266 kcal/week while the chair is empty. They'll test the link. Count on it. (Trust -8.)"
+        },
+        {
+          "day": 93,
+          "line": "Emberhold watches to see if Haven holds without its dead — and presses the tribute down to 1,266 kcal/week while the chair is empty. They'll test the link. Count on it. (Trust -8.)"
+        },
+        {
+          "day": 93,
+          "line": "The Hungry Road watches to see if Haven holds without its dead — and presses the tribute down to 1,688 kcal/week while the chair is empty. They'll test the link. Count on it. (Trust -8.)"
+        },
+        {
+          "day": 93,
+          "line": "The Red Table watches to see if Haven holds without its dead — and presses the tribute down to 3,000 kcal/week while the chair is empty. They'll test the link. Count on it. (Trust -8.)"
+        },
+        {
+          "day": 93,
+          "line": "◈ For a full seat, the ledger still wants: only 0 of 2 different wave-5 monsters faced; no capstone deed delivered (military tribute, trade charter, or feast embassy)."
+        }
+      ],
+      "deaths": 60,
+      "vpDeaths": 10,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 174107,
+      "gameDays": 119,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 43,
+        "lesser": 73,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 119,
+      "offerDay": 46,
+      "windowDays": 73,
+      "path": "feared",
+      "sitter": "Francisco Banks",
+      "primary": "ready-but-undelivered",
+      "subflags": [
+        "deed-never-ok-in-window",
+        "deliverable-at-sit"
+      ],
+      "roads": {
+        "military_tribute": {
+          "readyDaysWin": 41,
+          "deliverableDaysWin": 41,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": 78,
+          "firstDeliverableDay": 78,
+          "lastDeliverableDayWin": 119,
+          "readyAtSit": true,
+          "deliverableAtSit": true,
+          "reasonAtSit": "ready"
+        },
+        "trade_charter": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-sealed-charter"
+        },
+        "feast_embassy": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-bundle-feast"
+        }
+      },
+      "delivered": false,
+      "deliveredKind": null,
+      "maxVeteransWin": 4,
+      "maxPayableWin": 3,
+      "maxVeteransAll": 4,
+      "maxPayableAll": 3,
+      "veteransAtSit": 4,
+      "payableAtSit": 3,
+      "payableShortDaysWin": 0,
+      "deedOkDaysWin": 0,
+      "overlapDays": 0,
+      "deliverableDaysWin": 41,
+      "deliverCalls": [],
+      "buyoutCalls": 0,
+      "nearest": {
+        "maxVeterans": 4,
+        "maxPayable": 3,
+        "maxChartered": 0,
+        "maxTradeActive": 0,
+        "maxTradeActiveWin": 0,
+        "nationalEver": true,
+        "bundleEver": false,
+        "stage3Days": 95,
+        "stage3DaysWin": 73,
+        "maxPantryWin": 78955,
+        "nationalShape": "lead"
+      },
+      "distSit": 1,
+      "distPartsSit": {
+        "waves": 1,
+        "contests": 0,
+        "crises": 0,
+        "scale": 0,
+        "stage": 0,
+        "food": 0,
+        "ladder": 0,
+        "capstone": 0,
+        "total": 1
+      },
+      "deedWAtSit": [
+        26,
+        15,
+        8,
+        5,
+        1
+      ],
+      "rankAtSit": "national",
+      "voiceWinCount": 94,
+      "voicePreSitCount": 93,
+      "voiceSitDayCount": 1,
+      "voicePreSit": [
+        {
+          "day": 48,
+          "line": "⛓️ Hannah brings it home: Ashford bows to Haven — one organization, us primary. Tribute: 4,000 kcal/week. The relationship starts at trust 30. Everything from here is earned."
+        },
+        {
+          "day": 48,
+          "line": "🌾 Haven sends 1,500 kcal of grain to Ashford's fire — not tribute, the other way around. Someone's grandmother over there will remember who fed her. (Trust +8.)"
+        },
+        {
+          "day": 49,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 49,
+          "line": "🌾 Haven sends 1,500 kcal of grain to The Red Table's fire — not tribute, the other way around. Someone's grandmother over there will remember who fed her. (Trust +8.)"
+        },
+        {
+          "day": 49,
+          "line": "🌾 Haven sends 1,500 kcal of grain to Stonebridge's fire — not tribute, the other way around. Someone's grandmother over there will remember who fed her. (Trust +8.)"
+        },
+        {
+          "day": 49,
+          "line": "🌾 Haven sends 1,500 kcal of grain to Ashford's fire — not tribute, the other way around. Someone's grandmother over there will remember who fed her. (Trust +8.)"
+        },
+        {
+          "day": 49,
+          "line": "🌾 Tribute wagons from Emberhold turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 49,
+          "line": "🌾 Tribute wagons from Thornfield turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 49,
+          "line": "🌾 Tribute wagons from The Red Table turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 49,
+          "line": "🌾 Tribute wagons from Stonebridge turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 49,
+          "line": "🌾 Tribute wagons from Ashford turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 52,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        }
+      ],
+      "voiceSitDay": [
+        {
+          "day": 119,
+          "line": "◈ For a full seat, the ledger still wants: only 1 of 2 different wave-5 monsters faced; no capstone deed delivered (military tribute, trade charter, or feast embassy)."
+        }
+      ],
+      "deaths": 159,
+      "vpDeaths": 2,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 174108,
+      "gameDays": 95,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 38,
+        "lesser": 55,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 95,
+      "offerDay": 42,
+      "windowDays": 53,
+      "path": "feared",
+      "sitter": "Dmitri Sokolov",
+      "primary": "never-ready",
+      "subflags": [
+        "tribute-max-veterans-1",
+        "charter-max-chartered-0",
+        "charter-max-trade-active-0",
+        "national-ever",
+        "feast-bundle-never",
+        "stage3-days-69"
+      ],
+      "roads": {
+        "military_tribute": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "veterans-short"
+        },
+        "trade_charter": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-sealed-charter"
+        },
+        "feast_embassy": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-bundle-feast"
+        }
+      },
+      "delivered": false,
+      "deliveredKind": null,
+      "maxVeteransWin": 1,
+      "maxPayableWin": 0,
+      "maxVeteransAll": 1,
+      "maxPayableAll": 0,
+      "veteransAtSit": 0,
+      "payableAtSit": 0,
+      "payableShortDaysWin": 0,
+      "deedOkDaysWin": 0,
+      "overlapDays": 0,
+      "deliverableDaysWin": 0,
+      "deliverCalls": [],
+      "buyoutCalls": 0,
+      "nearest": {
+        "maxVeterans": 1,
+        "maxPayable": 0,
+        "maxChartered": 0,
+        "maxTradeActive": 0,
+        "maxTradeActiveWin": 0,
+        "nationalEver": true,
+        "bundleEver": false,
+        "stage3Days": 69,
+        "stage3DaysWin": 55,
+        "maxPantryWin": 58094,
+        "nationalShape": "lead"
+      },
+      "distSit": 3,
+      "distPartsSit": {
+        "waves": 2,
+        "contests": 0,
+        "crises": 0,
+        "scale": 0,
+        "stage": 0,
+        "food": 0,
+        "ladder": 0,
+        "capstone": 1,
+        "total": 3
+      },
+      "deedWAtSit": [
+        18,
+        11,
+        6,
+        6,
+        0
+      ],
+      "rankAtSit": "national",
+      "voiceWinCount": 66,
+      "voicePreSitCount": 64,
+      "voiceSitDayCount": 2,
+      "voicePreSit": [
+        {
+          "day": 42,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from Emberhold turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from Stonebridge turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from Ashford turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from Thornfield turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 44,
+          "line": "🏃 Talia of Emberhold walks into Haven unannounced, pack-mules behind. \"Heard your bins are echoing. Emberhold has grain to spare — 1,616 kcal, no tribute, no ceremony. Say the word.\""
+        },
+        {
+          "day": 44,
+          "line": "Took Tribute grain from Emberhold (dried)."
+        },
+        {
+          "day": 44,
+          "line": "You eat Tribute grain from Emberhold (dried) (485 kcal)."
+        },
+        {
+          "day": 44,
+          "line": "Took Tribute grain from Emberhold (dried)."
+        },
+        {
+          "day": 44,
+          "line": "You eat Tribute grain from Emberhold (dried) (485 kcal)."
+        },
+        {
+          "day": 45,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 45,
+          "line": "Took Tribute grain from Emberhold (dried)."
+        }
+      ],
+      "voiceSitDay": [
+        {
+          "day": 95,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 95,
+          "line": "◈ For a full seat, the ledger still wants: only 0 of 2 different wave-5 monsters faced; no capstone deed delivered (military tribute, trade charter, or feast embassy)."
+        }
+      ],
+      "deaths": 69,
+      "vpDeaths": 4,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 174109,
+      "gameDays": 102,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 32,
+        "lesser": 68,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 102,
+      "offerDay": 36,
+      "windowDays": 66,
+      "path": "beloved",
+      "sitter": "Enrique Dominguez",
+      "primary": "payable-short",
+      "subflags": [
+        "max-payable-1",
+        "shortfall-1"
+      ],
+      "roads": {
+        "military_tribute": {
+          "readyDaysWin": 27,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": 77,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": true,
+          "deliverableAtSit": false,
+          "reasonAtSit": "ready"
+        },
+        "trade_charter": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-sealed-charter"
+        },
+        "feast_embassy": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-bundle-feast"
+        }
+      },
+      "delivered": false,
+      "deliveredKind": null,
+      "maxVeteransWin": 2,
+      "maxPayableWin": 1,
+      "maxVeteransAll": 2,
+      "maxPayableAll": 1,
+      "veteransAtSit": 2,
+      "payableAtSit": 1,
+      "payableShortDaysWin": 27,
+      "deedOkDaysWin": 0,
+      "overlapDays": 0,
+      "deliverableDaysWin": 0,
+      "deliverCalls": [],
+      "buyoutCalls": 0,
+      "nearest": {
+        "maxVeterans": 2,
+        "maxPayable": 1,
+        "maxChartered": 0,
+        "maxTradeActive": 0,
+        "maxTradeActiveWin": 0,
+        "nationalEver": true,
+        "bundleEver": false,
+        "stage3Days": 75,
+        "stage3DaysWin": 68,
+        "maxPantryWin": 33770,
+        "nationalShape": "lead"
+      },
+      "distSit": 2,
+      "distPartsSit": {
+        "waves": 1,
+        "contests": 0,
+        "crises": 0,
+        "scale": 0,
+        "stage": 0,
+        "food": 0,
+        "ladder": 0,
+        "capstone": 1,
+        "total": 2
+      },
+      "deedWAtSit": [
+        12,
+        6,
+        5,
+        4,
+        1
+      ],
+      "rankAtSit": "national",
+      "voiceWinCount": 70,
+      "voicePreSitCount": 69,
+      "voiceSitDayCount": 1,
+      "voicePreSit": [
+        {
+          "day": 38,
+          "line": "📖 Zoryana has their finds spread out on a cloth, re-tying the bundle tighter. They've been meaning to check on their people."
+        },
+        {
+          "day": 39,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 42,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 42,
+          "line": "🌾 Haven sends 1,500 kcal of grain to Ashford's fire — not tribute, the other way around. Someone's grandmother over there will remember who fed her. (Trust +8.)"
+        },
+        {
+          "day": 42,
+          "line": "📖 Zoryana is re-packing the bundle, checking each thing twice before it goes back in. They've been meaning to check on their people."
+        },
+        {
+          "day": 42,
+          "line": "📖 Zoryana is re-packing the bundle, checking each thing twice before it goes back in. They've been meaning to check on their people."
+        },
+        {
+          "day": 42,
+          "line": "📖 Zoryana is re-packing the bundle, checking each thing twice before it goes back in. They've been meaning to check on their people."
+        },
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from Emberhold turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from Ashford turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from Stonebridge turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 47,
+          "line": "📖 Farid is sorting their finds, setting each one in its place before the bundle gets tied. Better close to the fire today."
+        },
+        {
+          "day": 48,
+          "line": "📖 Zoryana is sorting their finds, setting each one in its place before the bundle gets tied. They've been meaning to check on their people."
+        }
+      ],
+      "voiceSitDay": [
+        {
+          "day": 102,
+          "line": "◈ For a full seat, the ledger still wants: only 1 of 2 different wave-5 monsters faced; no capstone deed delivered (military tribute, trade charter, or feast embassy)."
+        }
+      ],
+      "deaths": 48,
+      "vpDeaths": 4,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 174110,
+      "gameDays": 91,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": false,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 47,
+        "lesser": 43,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 91,
+      "offerDay": 50,
+      "windowDays": 41,
+      "path": "feared",
+      "sitter": "Elif Demir",
+      "primary": "ready-but-undelivered",
+      "subflags": [
+        "deed-never-ok-in-window",
+        "deliverable-at-sit"
+      ],
+      "roads": {
+        "military_tribute": {
+          "readyDaysWin": 26,
+          "deliverableDaysWin": 25,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": 67,
+          "firstDeliverableDay": 68,
+          "lastDeliverableDayWin": 91,
+          "readyAtSit": true,
+          "deliverableAtSit": true,
+          "reasonAtSit": "ready"
+        },
+        "trade_charter": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-sealed-charter"
+        },
+        "feast_embassy": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-bundle-feast"
+        }
+      },
+      "delivered": false,
+      "deliveredKind": null,
+      "maxVeteransWin": 4,
+      "maxPayableWin": 4,
+      "maxVeteransAll": 4,
+      "maxPayableAll": 4,
+      "veteransAtSit": 4,
+      "payableAtSit": 4,
+      "payableShortDaysWin": 1,
+      "deedOkDaysWin": 0,
+      "overlapDays": 0,
+      "deliverableDaysWin": 25,
+      "deliverCalls": [],
+      "buyoutCalls": 0,
+      "nearest": {
+        "maxVeterans": 4,
+        "maxPayable": 4,
+        "maxChartered": 0,
+        "maxTradeActive": 0,
+        "maxTradeActiveWin": 0,
+        "nationalEver": false,
+        "bundleEver": false,
+        "stage3Days": 64,
+        "stage3DaysWin": 43,
+        "maxPantryWin": 52565,
+        "nationalShape": null
+      },
+      "distSit": 1,
+      "distPartsSit": {
+        "waves": 0,
+        "contests": 0,
+        "crises": 0,
+        "scale": 1,
+        "stage": 0,
+        "food": 0,
+        "ladder": 0,
+        "capstone": 0,
+        "total": 1
+      },
+      "deedWAtSit": [
+        16,
+        10,
+        4,
+        5,
+        3
+      ],
+      "rankAtSit": "regional",
+      "voiceWinCount": 42,
+      "voicePreSitCount": 41,
+      "voiceSitDayCount": 1,
+      "voicePreSit": [
+        {
+          "day": 53,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 56,
+          "line": "🌾 Tribute wagons from Thornfield turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 56,
+          "line": "🌾 Tribute wagons from Stonebridge turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 56,
+          "line": "🌾 Tribute wagons from Emberhold turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 56,
+          "line": "🌾 Tribute wagons from The Red Table turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 60,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 62,
+          "line": "⛓️ Alfredo brings it home: Ashford bows to Haven — one organization, us primary. Tribute: 4,000 kcal/week. The relationship starts at trust 30. Everything from here is earned."
+        },
+        {
+          "day": 63,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 63,
+          "line": "🌾 Tribute wagons from Thornfield turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 63,
+          "line": "🌾 Tribute wagons from Stonebridge turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 63,
+          "line": "🌾 Tribute wagons from Emberhold turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 63,
+          "line": "🌾 Tribute wagons from The Red Table turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        }
+      ],
+      "voiceSitDay": [
+        {
+          "day": 91,
+          "line": "◈ For a full seat, the ledger still wants: standing is regional — the full seat asks for national standing or higher; no capstone deed delivered (military tribute, trade charter, or feast embassy)."
+        }
+      ],
+      "deaths": 65,
+      "vpDeaths": 6,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 174111,
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": false,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 51,
+        "lesser": 38,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "offerDay": 54,
+      "windowDays": 36,
+      "path": "beloved",
+      "sitter": "Mia Andersson",
+      "primary": "ready-but-undelivered",
+      "subflags": [
+        "deed-never-ok-in-window",
+        "deliverable-at-sit"
+      ],
+      "roads": {
+        "military_tribute": {
+          "readyDaysWin": 6,
+          "deliverableDaysWin": 6,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": 86,
+          "firstDeliverableDay": 86,
+          "lastDeliverableDayWin": 90,
+          "readyAtSit": true,
+          "deliverableAtSit": true,
+          "reasonAtSit": "ready"
+        },
+        "trade_charter": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-sealed-charter"
+        },
+        "feast_embassy": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-bundle-feast"
+        }
+      },
+      "delivered": false,
+      "deliveredKind": null,
+      "maxVeteransWin": 2,
+      "maxPayableWin": 2,
+      "maxVeteransAll": 2,
+      "maxPayableAll": 2,
+      "veteransAtSit": 2,
+      "payableAtSit": 2,
+      "payableShortDaysWin": 0,
+      "deedOkDaysWin": 0,
+      "overlapDays": 0,
+      "deliverableDaysWin": 6,
+      "deliverCalls": [],
+      "buyoutCalls": 0,
+      "nearest": {
+        "maxVeterans": 2,
+        "maxPayable": 2,
+        "maxChartered": 0,
+        "maxTradeActive": 0,
+        "maxTradeActiveWin": 0,
+        "nationalEver": false,
+        "bundleEver": false,
+        "stage3Days": 70,
+        "stage3DaysWin": 38,
+        "maxPantryWin": 74748,
+        "nationalShape": null
+      },
+      "distSit": 3,
+      "distPartsSit": {
+        "waves": 2,
+        "contests": 0,
+        "crises": 0,
+        "scale": 1,
+        "stage": 0,
+        "food": 0,
+        "ladder": 0,
+        "capstone": 0,
+        "total": 3
+      },
+      "deedWAtSit": [
+        22,
+        9,
+        6,
+        3,
+        0
+      ],
+      "rankAtSit": "regional",
+      "voiceWinCount": 22,
+      "voicePreSitCount": 21,
+      "voiceSitDayCount": 1,
+      "voicePreSit": [
+        {
+          "day": 54,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 56,
+          "line": "🌾 Tribute wagons from Emberhold turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 56,
+          "line": "🌾 Tribute wagons from Thornfield turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 58,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 63,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 63,
+          "line": "🌾 Tribute wagons from Emberhold turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 63,
+          "line": "🌾 Tribute wagons from Thornfield turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 67,
+          "line": "\"I buried this before the Scattering. Seemed stupid to keep it secret.\" Jesse digs up a wrapped bundle — food, still good. (+1782 kcal to the pantry.)"
+        },
+        {
+          "day": 69,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 70,
+          "line": "🌾 Tribute wagons from Emberhold turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 70,
+          "line": "🌾 Tribute wagons from Thornfield turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 73,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        }
+      ],
+      "voiceSitDay": [
+        {
+          "day": 90,
+          "line": "◈ For a full seat, the ledger still wants: only 0 of 2 different wave-5 monsters faced; standing is regional — the full seat asks for national standing or higher; no capstone deed delivered (military tribute, trade charter, or feast embassy)."
+        }
+      ],
+      "deaths": 65,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 174112,
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": false,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 51,
+        "lesser": 37,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "offerDay": 55,
+      "windowDays": 35,
+      "path": "beloved",
+      "sitter": "Olivia Bennett",
+      "primary": "never-ready",
+      "subflags": [
+        "tribute-max-veterans-1",
+        "charter-max-chartered-0",
+        "charter-max-trade-active-0",
+        "national-never",
+        "feast-bundle-never",
+        "stage3-days-60"
+      ],
+      "roads": {
+        "military_tribute": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "veterans-short"
+        },
+        "trade_charter": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-sealed-charter"
+        },
+        "feast_embassy": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-bundle-feast"
+        }
+      },
+      "delivered": false,
+      "deliveredKind": null,
+      "maxVeteransWin": 1,
+      "maxPayableWin": 0,
+      "maxVeteransAll": 1,
+      "maxPayableAll": 0,
+      "veteransAtSit": 0,
+      "payableAtSit": 0,
+      "payableShortDaysWin": 0,
+      "deedOkDaysWin": 0,
+      "overlapDays": 0,
+      "deliverableDaysWin": 0,
+      "deliverCalls": [],
+      "buyoutCalls": 0,
+      "nearest": {
+        "maxVeterans": 1,
+        "maxPayable": 0,
+        "maxChartered": 0,
+        "maxTradeActive": 0,
+        "maxTradeActiveWin": 0,
+        "nationalEver": false,
+        "bundleEver": false,
+        "stage3Days": 60,
+        "stage3DaysWin": 37,
+        "maxPantryWin": 14673,
+        "nationalShape": null
+      },
+      "distSit": 4,
+      "distPartsSit": {
+        "waves": 2,
+        "contests": 0,
+        "crises": 0,
+        "scale": 1,
+        "stage": 0,
+        "food": 0,
+        "ladder": 0,
+        "capstone": 1,
+        "total": 4
+      },
+      "deedWAtSit": [
+        16,
+        13,
+        6,
+        3,
+        0
+      ],
+      "rankAtSit": "regional",
+      "voiceWinCount": 38,
+      "voicePreSitCount": 37,
+      "voiceSitDayCount": 1,
+      "voicePreSit": [
+        {
+          "day": 56,
+          "line": "🌾 Tribute wagons from Emberhold turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 60,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 63,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 63,
+          "line": "🌾 Tribute wagons from Emberhold turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 66,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 68,
+          "line": "Emberhold watches to see if Haven holds without its dead — and presses the tribute down to 3,000 kcal/week while the chair is empty. They'll test the link. Count on it. (Trust -8.)"
+        },
+        {
+          "day": 69,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 73,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 73,
+          "line": "⛓️ Nina brings it home: The Hungry Road bows to Haven — one organization, us primary. Tribute: 4,000 kcal/week. The relationship starts at trust 30. Everything from here is earned."
+        },
+        {
+          "day": 74,
+          "line": "🌾 Haven sends 1,500 kcal of grain to The Hungry Road's fire — not tribute, the other way around. Someone's grandmother over there will remember who fed her. (Trust +8.)"
+        },
+        {
+          "day": 75,
+          "line": "🌾 Haven sends 1,500 kcal of grain to Emberhold's fire — not tribute, the other way around. Someone's grandmother over there will remember who fed her. (Trust +8.)"
+        },
+        {
+          "day": 77,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        }
+      ],
+      "voiceSitDay": [
+        {
+          "day": 90,
+          "line": "◈ For a full seat, the ledger still wants: only 0 of 2 different wave-5 monsters faced; standing is regional — the full seat asks for national standing or higher; no capstone deed delivered (military tribute, trade charter, or feast embassy)."
+        }
+      ],
+      "deaths": 69,
+      "vpDeaths": 8,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 174113,
+      "gameDays": 94,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": false,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 53,
+        "lesser": 38,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 94,
+      "offerDay": 58,
+      "windowDays": 36,
+      "path": "beloved",
+      "sitter": "Milagros Guardia",
+      "primary": "payable-short",
+      "subflags": [
+        "max-payable-1",
+        "shortfall-1"
+      ],
+      "roads": {
+        "military_tribute": {
+          "readyDaysWin": 3,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 3,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": 49,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": true,
+          "deliverableAtSit": false,
+          "reasonAtSit": "ready"
+        },
+        "trade_charter": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-sealed-charter"
+        },
+        "feast_embassy": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-bundle-feast"
+        }
+      },
+      "delivered": false,
+      "deliveredKind": null,
+      "maxVeteransWin": 2,
+      "maxPayableWin": 1,
+      "maxVeteransAll": 2,
+      "maxPayableAll": 1,
+      "veteransAtSit": 2,
+      "payableAtSit": 1,
+      "payableShortDaysWin": 3,
+      "deedOkDaysWin": 0,
+      "overlapDays": 0,
+      "deliverableDaysWin": 0,
+      "deliverCalls": [],
+      "buyoutCalls": 0,
+      "nearest": {
+        "maxVeterans": 2,
+        "maxPayable": 1,
+        "maxChartered": 0,
+        "maxTradeActive": 0,
+        "maxTradeActiveWin": 0,
+        "nationalEver": false,
+        "bundleEver": false,
+        "stage3Days": 61,
+        "stage3DaysWin": 38,
+        "maxPantryWin": 26017,
+        "nationalShape": null
+      },
+      "distSit": 2,
+      "distPartsSit": {
+        "waves": 0,
+        "contests": 0,
+        "crises": 0,
+        "scale": 1,
+        "stage": 0,
+        "food": 0,
+        "ladder": 0,
+        "capstone": 1,
+        "total": 2
+      },
+      "deedWAtSit": [
+        16,
+        11,
+        4,
+        5,
+        4
+      ],
+      "rankAtSit": "regional",
+      "voiceWinCount": 14,
+      "voicePreSitCount": 13,
+      "voiceSitDayCount": 1,
+      "voicePreSit": [
+        {
+          "day": 60,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 64,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 67,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 70,
+          "line": "🏃 Omar of Emberhold walks into Haven unannounced, pack-mules behind. \"Heard your bins are echoing. Emberhold has grain to spare — 2,997 kcal, no tribute, no ceremony. Say the word.\""
+        },
+        {
+          "day": 72,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 76,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 76,
+          "line": "Emberhold watches to see if Haven holds without its dead — and presses the tribute down to 3,000 kcal/week while the chair is empty. They'll test the link. Count on it. (Trust -8.)"
+        },
+        {
+          "day": 77,
+          "line": "🏃 Omar of Emberhold walks into Haven unannounced, pack-mules behind. \"Heard your bins are echoing. Emberhold has grain to spare — 2,677 kcal, no tribute, no ceremony. Say the word.\""
+        },
+        {
+          "day": 79,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 84,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 86,
+          "line": "🏃 Omar of Emberhold walks into Haven unannounced, pack-mules behind. \"Heard your bins are echoing. Emberhold has grain to spare — 2,188 kcal, no tribute, no ceremony. Say the word.\""
+        },
+        {
+          "day": 87,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        }
+      ],
+      "voiceSitDay": [
+        {
+          "day": 94,
+          "line": "◈ For a full seat, the ledger still wants: standing is regional — the full seat asks for national standing or higher; no capstone deed delivered (military tribute, trade charter, or feast embassy)."
+        }
+      ],
+      "deaths": 75,
+      "vpDeaths": 6,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 174114,
+      "gameDays": 91,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": false,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 36,
+        "lesser": 54,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 91,
+      "offerDay": 39,
+      "windowDays": 52,
+      "path": "feared",
+      "sitter": "Ray Rosales",
+      "primary": "never-ready",
+      "subflags": [
+        "tribute-max-veterans-1",
+        "charter-max-chartered-0",
+        "charter-max-trade-active-0",
+        "national-never",
+        "feast-bundle-never",
+        "stage3-days-70"
+      ],
+      "roads": {
+        "military_tribute": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "veterans-short"
+        },
+        "trade_charter": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-sealed-charter"
+        },
+        "feast_embassy": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-bundle-feast"
+        }
+      },
+      "delivered": false,
+      "deliveredKind": null,
+      "maxVeteransWin": 1,
+      "maxPayableWin": 1,
+      "maxVeteransAll": 1,
+      "maxPayableAll": 1,
+      "veteransAtSit": 1,
+      "payableAtSit": 1,
+      "payableShortDaysWin": 0,
+      "deedOkDaysWin": 0,
+      "overlapDays": 0,
+      "deliverableDaysWin": 0,
+      "deliverCalls": [],
+      "buyoutCalls": 0,
+      "nearest": {
+        "maxVeterans": 1,
+        "maxPayable": 1,
+        "maxChartered": 0,
+        "maxTradeActive": 0,
+        "maxTradeActiveWin": 0,
+        "nationalEver": false,
+        "bundleEver": false,
+        "stage3Days": 70,
+        "stage3DaysWin": 54,
+        "maxPantryWin": 52482,
+        "nationalShape": null
+      },
+      "distSit": 4,
+      "distPartsSit": {
+        "waves": 2,
+        "contests": 0,
+        "crises": 0,
+        "scale": 1,
+        "stage": 0,
+        "food": 0,
+        "ladder": 0,
+        "capstone": 1,
+        "total": 4
+      },
+      "deedWAtSit": [
+        23,
+        11,
+        8,
+        7,
+        0
+      ],
+      "rankAtSit": "regional",
+      "voiceWinCount": 49,
+      "voicePreSitCount": 45,
+      "voiceSitDayCount": 4,
+      "voicePreSit": [
+        {
+          "day": 39,
+          "line": "📖 Raj has their finds spread out on a cloth, re-tying the bundle tighter. They've been meaning to check on their people."
+        },
+        {
+          "day": 40,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from Thornfield turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from Stonebridge turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 43,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 43,
+          "line": "🧳 The trader lowers their voice. \"And further still — FOUR fires under one head. They call it a REALM. Tribute flows uphill like a river; I saw the grain carts with my own eyes.\" They won't say more. Or can't."
+        },
+        {
+          "day": 46,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 49,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 49,
+          "line": "🌾 Tribute wagons from Thornfield turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 49,
+          "line": "🌾 Tribute wagons from Stonebridge turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 54,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 56,
+          "line": "🌾 Tribute wagons from Thornfield turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        }
+      ],
+      "voiceSitDay": [
+        {
+          "day": 91,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 91,
+          "line": "🌾 Haven sends 1,500 kcal of grain to Emberhold's fire — not tribute, the other way around. Someone's grandmother over there will remember who fed her. (Trust +8.)"
+        },
+        {
+          "day": 91,
+          "line": "🌾 Haven sends 1,500 kcal of grain to The Hungry Road's fire — not tribute, the other way around. Someone's grandmother over there will remember who fed her. (Trust +8.)"
+        },
+        {
+          "day": 91,
+          "line": "◈ For a full seat, the ledger still wants: only 0 of 2 different wave-5 monsters faced; standing is regional — the full seat asks for national standing or higher; no capstone deed delivered (military tribute, trade charter, or feast embassy)."
+        }
+      ],
+      "deaths": 128,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 174115,
+      "gameDays": 94,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 27,
+        "lesser": 65,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 94,
+      "offerDay": 31,
+      "windowDays": 63,
+      "path": "feared",
+      "sitter": "Dieter Jain",
+      "primary": "ready-but-undelivered",
+      "subflags": [
+        "deed-never-ok-in-window",
+        "deliverable-at-sit"
+      ],
+      "roads": {
+        "military_tribute": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "veterans-short"
+        },
+        "trade_charter": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-sealed-charter"
+        },
+        "feast_embassy": {
+          "readyDaysWin": 24,
+          "deliverableDaysWin": 24,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": 72,
+          "firstDeliverableDay": 72,
+          "lastDeliverableDayWin": 94,
+          "readyAtSit": true,
+          "deliverableAtSit": true,
+          "reasonAtSit": "ready"
+        }
+      },
+      "delivered": false,
+      "deliveredKind": null,
+      "maxVeteransWin": 1,
+      "maxPayableWin": 1,
+      "maxVeteransAll": 1,
+      "maxPayableAll": 1,
+      "veteransAtSit": 1,
+      "payableAtSit": 1,
+      "payableShortDaysWin": 0,
+      "deedOkDaysWin": 0,
+      "overlapDays": 0,
+      "deliverableDaysWin": 24,
+      "deliverCalls": [],
+      "buyoutCalls": 0,
+      "nearest": {
+        "maxVeterans": 1,
+        "maxPayable": 1,
+        "maxChartered": 0,
+        "maxTradeActive": 0,
+        "maxTradeActiveWin": 0,
+        "nationalEver": true,
+        "bundleEver": true,
+        "stage3Days": 74,
+        "stage3DaysWin": 65,
+        "maxPantryWin": 105595,
+        "nationalShape": "lead"
+      },
+      "distSit": 2,
+      "distPartsSit": {
+        "waves": 2,
+        "contests": 0,
+        "crises": 0,
+        "scale": 0,
+        "stage": 0,
+        "food": 0,
+        "ladder": 0,
+        "capstone": 0,
+        "total": 2
+      },
+      "deedWAtSit": [
+        21,
+        7,
+        6,
+        4,
+        0
+      ],
+      "rankAtSit": "national",
+      "voiceWinCount": 58,
+      "voicePreSitCount": 56,
+      "voiceSitDayCount": 2,
+      "voicePreSit": [
+        {
+          "day": 35,
+          "line": "🌾 Haven sends 1,500 kcal of grain to Ashford's fire — not tribute, the other way around. Someone's grandmother over there will remember who fed her. (Trust +8.)"
+        },
+        {
+          "day": 35,
+          "line": "🌾 Tribute wagons from Stonebridge turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 35,
+          "line": "🌾 Tribute wagons from Thornfield turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 35,
+          "line": "🌾 Tribute wagons from Emberhold turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 35,
+          "line": "🌾 Tribute wagons from Ashford turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 38,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 41,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from Stonebridge turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from Thornfield turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from Emberhold turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from Ashford turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 44,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        }
+      ],
+      "voiceSitDay": [
+        {
+          "day": 94,
+          "line": "◈ THE AUDIT — the System reads your run back to you, and the galaxy listens. A lesser seat — national standing, waves 1–3 faced (21/7/6), with 4 wave-4 fought, 11 contests survived, 3 crises weathered. The table does not rise. It prices. Ladder — National Standing reached (Fight 5 · Forage 36 → 24 · capped · Craft 10 · Talk 19 · Explore 30 → 24 · capped) (+4 feast-bundle bonus)"
+        },
+        {
+          "day": 94,
+          "line": "◈ For a full seat, the ledger still wants: only 0 of 2 different wave-5 monsters faced; no capstone deed delivered (military tribute, trade charter, or feast embassy)."
+        }
+      ],
+      "deaths": 58,
+      "vpDeaths": 1,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 174116,
+      "gameDays": 94,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 37,
+        "lesser": 56,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 94,
+      "offerDay": 40,
+      "windowDays": 54,
+      "path": "feared",
+      "sitter": "Marcus Webb",
+      "primary": "payable-short",
+      "subflags": [
+        "max-payable-1",
+        "shortfall-1"
+      ],
+      "roads": {
+        "military_tribute": {
+          "readyDaysWin": 3,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": 93,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": true,
+          "deliverableAtSit": false,
+          "reasonAtSit": "ready"
+        },
+        "trade_charter": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-sealed-charter"
+        },
+        "feast_embassy": {
+          "readyDaysWin": 0,
+          "deliverableDaysWin": 0,
+          "readyDaysPre": 0,
+          "deliverableDaysPre": 0,
+          "firstReadyDay": null,
+          "firstDeliverableDay": null,
+          "lastDeliverableDayWin": null,
+          "readyAtSit": false,
+          "deliverableAtSit": false,
+          "reasonAtSit": "no-bundle-feast"
+        }
+      },
+      "delivered": false,
+      "deliveredKind": null,
+      "maxVeteransWin": 2,
+      "maxPayableWin": 1,
+      "maxVeteransAll": 2,
+      "maxPayableAll": 1,
+      "veteransAtSit": 2,
+      "payableAtSit": 1,
+      "payableShortDaysWin": 3,
+      "deedOkDaysWin": 0,
+      "overlapDays": 0,
+      "deliverableDaysWin": 0,
+      "deliverCalls": [],
+      "buyoutCalls": 0,
+      "nearest": {
+        "maxVeterans": 2,
+        "maxPayable": 1,
+        "maxChartered": 0,
+        "maxTradeActive": 0,
+        "maxTradeActiveWin": 0,
+        "nationalEver": true,
+        "bundleEver": false,
+        "stage3Days": 70,
+        "stage3DaysWin": 56,
+        "maxPantryWin": 25101,
+        "nationalShape": "lead"
+      },
+      "distSit": 4,
+      "distPartsSit": {
+        "waves": 3,
+        "contests": 0,
+        "crises": 0,
+        "scale": 0,
+        "stage": 0,
+        "food": 0,
+        "ladder": 0,
+        "capstone": 1,
+        "total": 4
+      },
+      "deedWAtSit": [
+        19,
+        12,
+        5,
+        2,
+        0
+      ],
+      "rankAtSit": "national",
+      "voiceWinCount": 64,
+      "voicePreSitCount": 63,
+      "voiceSitDayCount": 1,
+      "voicePreSit": [
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from Ashford turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from Emberhold turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 42,
+          "line": "🌾 Tribute wagons from The Red Table turn at the gate — our shelves are full past tomorrow. \"Eat well,\" we send back. \"That IS your tribute this week.\" (Trust +1.)"
+        },
+        {
+          "day": 43,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        },
+        {
+          "day": 43,
+          "line": "Took Tribute grain from Stonebridge."
+        },
+        {
+          "day": 43,
+          "line": "You eat Tribute grain from Stonebridge (500 kcal)."
+        },
+        {
+          "day": 43,
+          "line": "Took Tribute grain from Stonebridge."
+        },
+        {
+          "day": 43,
+          "line": "You eat Tribute grain from Stonebridge (500 kcal)."
+        },
+        {
+          "day": 43,
+          "line": "🌾 Haven sends 1,500 kcal of grain to Emberhold's fire — not tribute, the other way around. Someone's grandmother over there will remember who fed her. (Trust +8.)"
+        },
+        {
+          "day": 43,
+          "line": "🌾 Haven sends 1,500 kcal of grain to The Red Table's fire — not tribute, the other way around. Someone's grandmother over there will remember who fed her. (Trust +8.)"
+        },
+        {
+          "day": 44,
+          "line": "🏃 Zoe of Emberhold walks into Haven unannounced, pack-mules behind. \"Heard your bins are echoing. Emberhold has grain to spare — 2,446 kcal, no tribute, no ceremony. Say the word.\""
+        },
+        {
+          "day": 48,
+          "line": "🎁 You find a small bundle tucked where you'll find it. No one saw it left there."
+        }
+      ],
+      "voiceSitDay": [
+        {
+          "day": 94,
+          "line": "◈ For a full seat, the ledger still wants: only 2 of 3 different wave-4 monsters faced; only 0 of 2 different wave-5 monsters faced; no capstone deed delivered (military tribute, trade charter, or feast embassy)."
+        }
+      ],
+      "deaths": 86,
+      "vpDeaths": 3,
+      "starv": 1,
+      "errors": 0
+    }
+  ]
+}

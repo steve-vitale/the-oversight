@@ -1,0 +1,2264 @@
+{
+ "stage": "pilot",
+ "verdict": "PILOT-GO",
+ "seeds": [
+  124801,
+  124802,
+  124803,
+  124804,
+  124805,
+  124806,
+  124807,
+  124808
+ ],
+ "validityErrors": [],
+ "insufficient": {
+  "sevVoicedAfter": 12,
+  "woundOpportunities": 13,
+  "hit": false
+ },
+ "bars": {
+  "REPEAT": {
+   "rule": "after corpus consecutive same-clause (speaker+named) repeats = 0 and same-tail repeats = 0 within each seed sequence; max share reported beside (probe share leg judged in proof)",
+   "before": {
+    "sevVoiced": 12,
+    "distinctLines": 12,
+    "slots": {
+     "speakerClause": {
+      "n": 12,
+      "counts": {
+       "hurt:2": 2,
+       "hurt:1": 4,
+       "hurt:0": 1,
+       "heavy:0": 1,
+       "light:1": 1,
+       "hurt:3": 2,
+       "heavy:2": 1
+      },
+      "consecutiveRepeats": 1,
+      "pairs": 7,
+      "maxKey": "hurt:1",
+      "maxCount": 4,
+      "maxShare": 0.3333,
+      "distinct": 7
+     },
+     "namedClause": {
+      "n": 12,
+      "counts": {
+       "heavy:1": 3,
+       "heavy:3": 1,
+       "light:1": 1,
+       "hurt:3": 3,
+       "heavy:2": 2,
+       "hurt:2": 2
+      },
+      "consecutiveRepeats": 1,
+      "pairs": 7,
+      "maxKey": "heavy:1",
+      "maxCount": 3,
+      "maxShare": 0.25,
+      "distinct": 6
+     },
+     "tail": {
+      "n": 12,
+      "counts": {
+       "tail:1": 2,
+       "tail:0": 4,
+       "tail:5": 4,
+       "tail:2": 1,
+       "tail:4": 1
+      },
+      "consecutiveRepeats": 2,
+      "pairs": 7,
+      "maxKey": "tail:0",
+      "maxCount": 4,
+      "maxShare": 0.3333,
+      "distinct": 5
+     }
+    }
+   },
+   "after": {
+    "sevVoiced": 12,
+    "distinctLines": 12,
+    "slots": {
+     "speakerClause": {
+      "n": 12,
+      "counts": {
+       "hurt:2": 3,
+       "hurt:1": 2,
+       "hurt:3": 3,
+       "hurt:0": 1,
+       "heavy:0": 1,
+       "light:1": 1,
+       "heavy:2": 1
+      },
+      "consecutiveRepeats": 0,
+      "pairs": 7,
+      "maxKey": "hurt:2",
+      "maxCount": 3,
+      "maxShare": 0.25,
+      "distinct": 7
+     },
+     "namedClause": {
+      "n": 12,
+      "counts": {
+       "heavy:1": 2,
+       "heavy:0": 1,
+       "light:1": 1,
+       "hurt:3": 2,
+       "heavy:2": 3,
+       "hurt:2": 1,
+       "hurt:1": 2
+      },
+      "consecutiveRepeats": 0,
+      "pairs": 7,
+      "maxKey": "heavy:2",
+      "maxCount": 3,
+      "maxShare": 0.25,
+      "distinct": 7
+     },
+     "tail": {
+      "n": 12,
+      "counts": {
+       "tail:1": 2,
+       "tail:2": 2,
+       "tail:4": 2,
+       "tail:5": 3,
+       "tail:3": 1,
+       "tail:0": 2
+      },
+      "consecutiveRepeats": 0,
+      "pairs": 7,
+      "maxKey": "tail:5",
+      "maxCount": 3,
+      "maxShare": 0.25,
+      "distinct": 6
+     }
+    }
+   },
+   "pass": true
+  },
+  "SEVERITY": {
+   "rule": "every after wound-stay severity-appropriate; 0 overclaims; 0 false; 0 clean-winning; before exact stayseverity shapes; repeat record matches line parse both legs",
+   "voicedAfter": 13,
+   "woundOpportunities": 13,
+   "severityAppropriate": 13,
+   "overclaimLines": 0,
+   "overclaimDetails": [],
+   "falseWoundClaims": 0,
+   "cleanWinningOnWound": 0,
+   "missedWound": 0,
+   "kindMismatch": 0,
+   "missingVoiceRecord": 0,
+   "severityRecordMismatch": 0,
+   "repeatRecordMismatch": 0,
+   "repeatOnMismatch": 0,
+   "beforeSeverityShapes": 12,
+   "beforeSevVoiced": 12,
+   "lightDescribedLines": 2,
+   "heavyDescribedLines": 7,
+   "tierMix": {
+    "both:hurt+heavy": 5,
+    "both:hurt+light": 1,
+    "both:hurt+hurt": 3,
+    "both:heavy+heavy": 1,
+    "both:light+hurt": 1,
+    "down:down": 1,
+    "both:heavy+hurt": 1
+   },
+   "pass": true
+  },
+  "IDENTITY": {
+   "rule": "legs byte-identical except stay voice; sayDiff <= after both/companion/speaker voiced (down/clean unchanged; already-least-used picks legitimately unchanged)",
+   "seedsCompared": 8,
+   "identicalSeeds": 8,
+   "diffSeeds": [],
+   "sayDiff": 7,
+   "stayLinesBefore": 13,
+   "stayLinesAfter": 13,
+   "firstDiffPaths": [],
+   "maxSayDiff": 12,
+   "pass": true
+  },
+  "GATE": {
+   "rule": "out-of-scope fires 0 both legs; narrowChecks >= fires <= eligibleChecks both legs",
+   "beforeScopes": {
+    "all": {
+     "rows": 1540,
+     "checks": 86,
+     "shapeChecks": 86,
+     "hopelessShapeChecks": 74,
+     "eligibleChecks": 47,
+     "narrowChecks": 43,
+     "eligibleRows": 14,
+     "fires": 43,
+     "fireRows": 13,
+     "voiced": 13
+    },
+    "expW4": {
+     "rows": 71,
+     "checks": 86,
+     "shapeChecks": 86,
+     "hopelessShapeChecks": 74,
+     "eligibleChecks": 47,
+     "narrowChecks": 43,
+     "eligibleRows": 14,
+     "fires": 43,
+     "fireRows": 13,
+     "voiced": 13
+    },
+    "waveLt4": {
+     "rows": 1428,
+     "checks": 0,
+     "shapeChecks": 0,
+     "hopelessShapeChecks": 0,
+     "eligibleChecks": 0,
+     "narrowChecks": 0,
+     "eligibleRows": 0,
+     "fires": 0,
+     "fireRows": 0,
+     "voiced": 0
+    },
+    "nonExpW4": {
+     "rows": 41,
+     "checks": 0,
+     "shapeChecks": 0,
+     "hopelessShapeChecks": 0,
+     "eligibleChecks": 0,
+     "narrowChecks": 0,
+     "eligibleRows": 0,
+     "fires": 0,
+     "fireRows": 0,
+     "voiced": 0
+    }
+   },
+   "afterScopes": {
+    "all": {
+     "rows": 1540,
+     "checks": 86,
+     "shapeChecks": 86,
+     "hopelessShapeChecks": 74,
+     "eligibleChecks": 47,
+     "narrowChecks": 43,
+     "eligibleRows": 14,
+     "fires": 43,
+     "fireRows": 13,
+     "voiced": 13
+    },
+    "expW4": {
+     "rows": 71,
+     "checks": 86,
+     "shapeChecks": 86,
+     "hopelessShapeChecks": 74,
+     "eligibleChecks": 47,
+     "narrowChecks": 43,
+     "eligibleRows": 14,
+     "fires": 43,
+     "fireRows": 13,
+     "voiced": 13
+    },
+    "waveLt4": {
+     "rows": 1428,
+     "checks": 0,
+     "shapeChecks": 0,
+     "hopelessShapeChecks": 0,
+     "eligibleChecks": 0,
+     "narrowChecks": 0,
+     "eligibleRows": 0,
+     "fires": 0,
+     "fireRows": 0,
+     "voiced": 0
+    },
+    "nonExpW4": {
+     "rows": 41,
+     "checks": 0,
+     "shapeChecks": 0,
+     "hopelessShapeChecks": 0,
+     "eligibleChecks": 0,
+     "narrowChecks": 0,
+     "eligibleRows": 0,
+     "fires": 0,
+     "fireRows": 0,
+     "voiced": 0
+    }
+   },
+   "pass": true
+  }
+ },
+ "wallBefore": {
+  "national": 0,
+  "table": null,
+  "wins": 8,
+  "n": 8,
+  "wave4": 8,
+  "wave5": 6,
+  "medianSurvivalDays": 90,
+  "villagesLost": 0,
+  "maxStanding": 755,
+  "kills": 14,
+  "leadDeaths": 2,
+  "vpDeathsPer100d": 8.59,
+  "allyDowns": 3,
+  "conversion": {
+   "eligibleRows": 14,
+   "vKill": 12,
+   "vFlee": 2,
+   "vDie": 0,
+   "other": 0,
+   "killSeeds": [
+    124801,
+    124802,
+    124805,
+    124806,
+    124808
+   ],
+   "share": 0.8571
+  }
+ },
+ "wallAfter": {
+  "national": 0,
+  "table": null,
+  "wins": 8,
+  "n": 8,
+  "wave4": 8,
+  "wave5": 6,
+  "medianSurvivalDays": 90,
+  "villagesLost": 0,
+  "maxStanding": 755,
+  "kills": 14,
+  "leadDeaths": 2,
+  "vpDeathsPer100d": 8.59,
+  "allyDowns": 3,
+  "conversion": {
+   "eligibleRows": 14,
+   "vKill": 12,
+   "vFlee": 2,
+   "vDie": 0,
+   "other": 0,
+   "killSeeds": [
+    124801,
+    124802,
+    124805,
+    124806,
+    124808
+   ],
+   "share": 0.8571
+  }
+ },
+ "voiceBefore": {
+  "voiced": 13,
+  "fires": 43,
+  "woundOpportunities": 13,
+  "falseWoundClaims": 0,
+  "cleanWinningOnWound": 0,
+  "missedWound": 0,
+  "kindMismatch": 0,
+  "namedUnwounded": 0,
+  "missingVoiceRecord": 0,
+  "severityAppropriate": 13,
+  "overclaimLines": 0,
+  "overclaimDetails": [],
+  "lightDescribedLines": 2,
+  "heavyDescribedLines": 7,
+  "tierMix": {
+   "both:hurt+heavy": 5,
+   "both:hurt+light": 1,
+   "both:hurt+hurt": 3,
+   "both:heavy+heavy": 1,
+   "both:light+hurt": 1,
+   "down:down": 1,
+   "both:heavy+hurt": 1
+  },
+  "bothCompSpeakerVoiced": 12,
+  "beforeSeverityShapes": 12,
+  "severityRecordMismatch": 0,
+  "repeatRecordMismatch": 0,
+  "repeatOnMismatch": 0,
+  "lines": [
+   {
+    "seed": 124801,
+    "day": 47,
+    "mid": "influencer",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Elena",
+    "named": "Somchai",
+    "speakerTier": "hurt",
+    "namedTier": "heavy",
+    "repeat": {
+     "on": false,
+     "speakerClause": 2,
+     "namedClause": 1,
+     "tail": 1,
+     "shape": 3
+    },
+    "members": [
+     {
+      "name": "Elena",
+      "role": "speaker",
+      "hp": 74,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Katarina",
+      "role": "companion",
+      "hp": 69,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Somchai",
+      "role": "companion",
+      "hp": 22,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Elena looks at The Influencer, then at Somchai, and shakes their head. \"It got me good, and Somchai is bleeding hard. Hold on — we stay and finish this.\" (Stay decision)"
+   },
+   {
+    "seed": 124801,
+    "day": 82,
+    "mid": "suburb",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Oliver",
+    "named": "Thao",
+    "speakerTier": "hurt",
+    "namedTier": "heavy",
+    "repeat": {
+     "on": false,
+     "speakerClause": 1,
+     "namedClause": 3,
+     "tail": 0,
+     "shape": 1
+    },
+    "members": [
+     {
+      "name": "Oliver",
+      "role": "speaker",
+      "hp": 63,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Katarina",
+      "role": "companion",
+      "hp": 22,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Thao",
+      "role": "companion",
+      "hp": 15,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Oliver looks at Big-Eyes, then at Thao, and shakes their head. \"I am bleeding. Thao is hurt bad. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124801,
+    "day": 86,
+    "mid": "timeslot",
+    "wave": 5,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Somchai",
+    "named": "Katarina",
+    "speakerTier": "hurt",
+    "namedTier": "light",
+    "repeat": {
+     "on": false,
+     "speakerClause": 1,
+     "namedClause": 1,
+     "tail": 0,
+     "shape": 3
+    },
+    "members": [
+     {
+      "name": "Somchai",
+      "role": "speaker",
+      "hp": 40,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Oliver",
+      "role": "companion",
+      "hp": 89,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Katarina",
+      "role": "companion",
+      "hp": 81,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Somchai looks at Big Ugly, then at Katarina, and shakes their head. \"I am bleeding, and Katarina took a knock. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124802,
+    "day": 72,
+    "mid": "strike",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Marco",
+    "named": "Sari",
+    "speakerTier": "hurt",
+    "namedTier": "hurt",
+    "repeat": {
+     "on": false,
+     "speakerClause": 2,
+     "namedClause": 3,
+     "tail": 5,
+     "shape": 3
+    },
+    "members": [
+     {
+      "name": "Marco",
+      "role": "speaker",
+      "hp": 71,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Wanjiru",
+      "role": "companion",
+      "hp": 67,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Sari",
+      "role": "companion",
+      "hp": 47,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Marco looks at The Strike, then at Sari, and shakes their head. \"It got me good, and Sari is bleeding but standing. Not on the road home. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124802,
+    "day": 82,
+    "mid": "congregation",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Daniyar",
+    "named": "Rafael",
+    "speakerTier": "hurt",
+    "namedTier": "heavy",
+    "repeat": {
+     "on": false,
+     "speakerClause": 1,
+     "namedClause": 2,
+     "tail": 2,
+     "shape": 0
+    },
+    "members": [
+     {
+      "name": "Daniyar",
+      "role": "speaker",
+      "hp": 78,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Rafael",
+      "role": "companion",
+      "hp": 11,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Zara",
+      "role": "companion",
+      "hp": 59,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Daniyar looks at The Congregation, then at Rafael, and shakes their head. \"Rafael is barely standing. I am bleeding. Running now is how it picks us off. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124805,
+    "day": 68,
+    "mid": "congregation",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Mara",
+    "named": "Hassan",
+    "speakerTier": "hurt",
+    "namedTier": "hurt",
+    "repeat": {
+     "on": false,
+     "speakerClause": 0,
+     "namedClause": 2,
+     "tail": 0,
+     "shape": 2
+    },
+    "members": [
+     {
+      "name": "Mara",
+      "role": "speaker",
+      "hp": 54,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Hassan",
+      "role": "companion",
+      "hp": 79,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Nino",
+      "role": "companion",
+      "hp": 90,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Mara looks at The Congregation, then at Hassan, and shakes their head. \"Hassan is hurt but standing, and I am hurt. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124805,
+    "day": 72,
+    "mid": "reunion",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Hassan",
+    "named": "Mara",
+    "speakerTier": "heavy",
+    "namedTier": "heavy",
+    "repeat": {
+     "on": false,
+     "speakerClause": 0,
+     "namedClause": 2,
+     "tail": 1,
+     "shape": 3
+    },
+    "members": [
+     {
+      "name": "Hassan",
+      "role": "speaker",
+      "hp": 31,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Mara",
+      "role": "companion",
+      "hp": 16,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Nino",
+      "role": "companion",
+      "hp": 93,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Hassan looks at The Reunion, then at Mara, and shakes their head. \"I am badly hurt, and Mara is barely standing. Hold on — we stay and finish this.\" (Stay decision)"
+   },
+   {
+    "seed": 124805,
+    "day": 79,
+    "mid": "strike",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Natalie",
+    "named": "Divya",
+    "speakerTier": "light",
+    "namedTier": "hurt",
+    "repeat": {
+     "on": false,
+     "speakerClause": 1,
+     "namedClause": 3,
+     "tail": 4,
+     "shape": 1
+    },
+    "members": [
+     {
+      "name": "Natalie",
+      "role": "speaker",
+      "hp": 83,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Divya",
+      "role": "companion",
+      "hp": 42,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Nino",
+      "role": "companion",
+      "hp": 60,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Natalie looks at Big Big, then at Divya, and shakes their head. \"It only marked me. Divya is bleeding but standing. We finish this here. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124806,
+    "day": 41,
+    "mid": "eulogy",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Nikolai",
+    "named": "Valentina",
+    "speakerTier": "hurt",
+    "namedTier": "heavy",
+    "repeat": {
+     "on": false,
+     "speakerClause": 1,
+     "namedClause": 1,
+     "tail": 5,
+     "shape": 0
+    },
+    "members": [
+     {
+      "name": "Nikolai",
+      "role": "speaker",
+      "hp": 71,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Eli",
+      "role": "companion",
+      "hp": 75,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Valentina",
+      "role": "companion",
+      "hp": 26,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Nikolai looks at The Eulogy, then at Valentina, and shakes their head. \"Valentina is bleeding hard. I am bleeding. Not on the road home. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124806,
+    "day": 42,
+    "mid": "algorithm",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vFlee",
+    "kind": "down",
+    "woundKind": "down",
+    "speaker": "Nikolai",
+    "named": "Eli",
+    "speakerTier": "hurt",
+    "namedTier": "down",
+    "repeat": {
+     "on": false,
+     "speakerClause": null,
+     "namedClause": null,
+     "tail": null,
+     "shape": null
+    },
+    "members": [
+     {
+      "name": "Nikolai",
+      "role": "speaker",
+      "hp": 63,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Eli",
+      "role": "companion",
+      "hp": -15,
+      "max": 100,
+      "wounded": true,
+      "down": true
+     },
+     {
+      "name": "Diego",
+      "role": "companion",
+      "hp": 56,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Nikolai looks at The Algorithm, then at Eli, and shakes their head. \"No. Not with Eli on the ground. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124806,
+    "day": 85,
+    "mid": "reunion",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Nadia",
+    "named": "Eli",
+    "speakerTier": "hurt",
+    "namedTier": "heavy",
+    "repeat": {
+     "on": false,
+     "speakerClause": 3,
+     "namedClause": 1,
+     "tail": 0,
+     "shape": 1
+    },
+    "members": [
+     {
+      "name": "Nadia",
+      "role": "speaker",
+      "hp": 69,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Nikolai",
+      "role": "companion",
+      "hp": 76,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Eli",
+      "role": "companion",
+      "hp": 22,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Nadia looks at The Reunion, then at Eli, and shakes their head. \"I am hurt but standing. Eli is bleeding hard. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124808,
+    "day": 54,
+    "mid": "eater",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Rafael",
+    "named": "Brian",
+    "speakerTier": "hurt",
+    "namedTier": "hurt",
+    "repeat": {
+     "on": false,
+     "speakerClause": 3,
+     "namedClause": 3,
+     "tail": 5,
+     "shape": 1
+    },
+    "members": [
+     {
+      "name": "Rafael",
+      "role": "speaker",
+      "hp": 67,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Naina",
+      "role": "companion",
+      "hp": 89,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Brian",
+      "role": "companion",
+      "hp": 78,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Rafael looks at The Eater, then at Brian, and shakes their head. \"I am hurt but standing. Brian is bleeding but standing. Not on the road home. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124808,
+    "day": 60,
+    "mid": "audit",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Brian",
+    "named": "Keisha",
+    "speakerTier": "heavy",
+    "namedTier": "hurt",
+    "repeat": {
+     "on": false,
+     "speakerClause": 2,
+     "namedClause": 2,
+     "tail": 5,
+     "shape": 2
+    },
+    "members": [
+     {
+      "name": "Brian",
+      "role": "speaker",
+      "hp": 30,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Naina",
+      "role": "companion",
+      "hp": 87,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Keisha",
+      "role": "companion",
+      "hp": 74,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Brian looks at The Audit, then at Keisha, and shakes their head. \"Keisha is hurt but standing, and I am barely standing. Not on the road home. We stay.\" (Stay decision)"
+   }
+  ],
+  "perSeed": {
+   "124801": {
+    "voiced": 3,
+    "woundOpportunities": 3
+   },
+   "124802": {
+    "voiced": 2,
+    "woundOpportunities": 2
+   },
+   "124803": {
+    "voiced": 0,
+    "woundOpportunities": 0
+   },
+   "124804": {
+    "voiced": 0,
+    "woundOpportunities": 0
+   },
+   "124805": {
+    "voiced": 3,
+    "woundOpportunities": 3
+   },
+   "124806": {
+    "voiced": 3,
+    "woundOpportunities": 3
+   },
+   "124807": {
+    "voiced": 0,
+    "woundOpportunities": 0
+   },
+   "124808": {
+    "voiced": 2,
+    "woundOpportunities": 2
+   }
+  },
+  "repetition": {
+   "sevVoiced": 12,
+   "distinctLines": 12,
+   "slots": {
+    "speakerClause": {
+     "n": 12,
+     "counts": {
+      "hurt:2": 2,
+      "hurt:1": 4,
+      "hurt:0": 1,
+      "heavy:0": 1,
+      "light:1": 1,
+      "hurt:3": 2,
+      "heavy:2": 1
+     },
+     "consecutiveRepeats": 1,
+     "pairs": 7,
+     "maxKey": "hurt:1",
+     "maxCount": 4,
+     "maxShare": 0.3333,
+     "distinct": 7
+    },
+    "namedClause": {
+     "n": 12,
+     "counts": {
+      "heavy:1": 3,
+      "heavy:3": 1,
+      "light:1": 1,
+      "hurt:3": 3,
+      "heavy:2": 2,
+      "hurt:2": 2
+     },
+     "consecutiveRepeats": 1,
+     "pairs": 7,
+     "maxKey": "heavy:1",
+     "maxCount": 3,
+     "maxShare": 0.25,
+     "distinct": 6
+    },
+    "tail": {
+     "n": 12,
+     "counts": {
+      "tail:1": 2,
+      "tail:0": 4,
+      "tail:5": 4,
+      "tail:2": 1,
+      "tail:4": 1
+     },
+     "consecutiveRepeats": 2,
+     "pairs": 7,
+     "maxKey": "tail:0",
+     "maxCount": 4,
+     "maxShare": 0.3333,
+     "distinct": 5
+    }
+   }
+  }
+ },
+ "voiceAfter": {
+  "voiced": 13,
+  "fires": 43,
+  "woundOpportunities": 13,
+  "falseWoundClaims": 0,
+  "cleanWinningOnWound": 0,
+  "missedWound": 0,
+  "kindMismatch": 0,
+  "namedUnwounded": 0,
+  "missingVoiceRecord": 0,
+  "severityAppropriate": 13,
+  "overclaimLines": 0,
+  "overclaimDetails": [],
+  "lightDescribedLines": 2,
+  "heavyDescribedLines": 7,
+  "tierMix": {
+   "both:hurt+heavy": 5,
+   "both:hurt+light": 1,
+   "both:hurt+hurt": 3,
+   "both:heavy+heavy": 1,
+   "both:light+hurt": 1,
+   "down:down": 1,
+   "both:heavy+hurt": 1
+  },
+  "bothCompSpeakerVoiced": 12,
+  "beforeSeverityShapes": 0,
+  "severityRecordMismatch": 0,
+  "repeatRecordMismatch": 0,
+  "repeatOnMismatch": 0,
+  "lines": [
+   {
+    "seed": 124801,
+    "day": 47,
+    "mid": "influencer",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Elena",
+    "named": "Somchai",
+    "speakerTier": "hurt",
+    "namedTier": "heavy",
+    "repeat": {
+     "on": true,
+     "speakerClause": 2,
+     "namedClause": 1,
+     "tail": 1,
+     "shape": 3
+    },
+    "members": [
+     {
+      "name": "Elena",
+      "role": "speaker",
+      "hp": 74,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Katarina",
+      "role": "companion",
+      "hp": 69,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Somchai",
+      "role": "companion",
+      "hp": 22,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Elena looks at The Influencer, then at Somchai, and shakes their head. \"It got me good, and Somchai is bleeding hard. Hold on — we stay and finish this.\" (Stay decision)"
+   },
+   {
+    "seed": 124801,
+    "day": 82,
+    "mid": "suburb",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Oliver",
+    "named": "Thao",
+    "speakerTier": "hurt",
+    "namedTier": "heavy",
+    "repeat": {
+     "on": true,
+     "speakerClause": 1,
+     "namedClause": 0,
+     "tail": 2,
+     "shape": 0
+    },
+    "members": [
+     {
+      "name": "Oliver",
+      "role": "speaker",
+      "hp": 63,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Katarina",
+      "role": "companion",
+      "hp": 22,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Thao",
+      "role": "companion",
+      "hp": 15,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Oliver looks at Big-Eyes, then at Thao, and shakes their head. \"Thao is badly hurt. I am bleeding. Running now is how it picks us off. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124801,
+    "day": 86,
+    "mid": "timeslot",
+    "wave": 5,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Somchai",
+    "named": "Katarina",
+    "speakerTier": "hurt",
+    "namedTier": "light",
+    "repeat": {
+     "on": true,
+     "speakerClause": 3,
+     "namedClause": 1,
+     "tail": 4,
+     "shape": 2
+    },
+    "members": [
+     {
+      "name": "Somchai",
+      "role": "speaker",
+      "hp": 40,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Oliver",
+      "role": "companion",
+      "hp": 89,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Katarina",
+      "role": "companion",
+      "hp": 81,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Somchai looks at Big Ugly, then at Katarina, and shakes their head. \"Katarina took a knock, and I am hurt but standing. We finish this here. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124802,
+    "day": 72,
+    "mid": "strike",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Marco",
+    "named": "Sari",
+    "speakerTier": "hurt",
+    "namedTier": "hurt",
+    "repeat": {
+     "on": true,
+     "speakerClause": 2,
+     "namedClause": 3,
+     "tail": 5,
+     "shape": 3
+    },
+    "members": [
+     {
+      "name": "Marco",
+      "role": "speaker",
+      "hp": 71,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Wanjiru",
+      "role": "companion",
+      "hp": 67,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Sari",
+      "role": "companion",
+      "hp": 47,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Marco looks at The Strike, then at Sari, and shakes their head. \"It got me good, and Sari is bleeding but standing. Not on the road home. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124802,
+    "day": 82,
+    "mid": "congregation",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Daniyar",
+    "named": "Rafael",
+    "speakerTier": "hurt",
+    "namedTier": "heavy",
+    "repeat": {
+     "on": true,
+     "speakerClause": 3,
+     "namedClause": 2,
+     "tail": 3,
+     "shape": 2
+    },
+    "members": [
+     {
+      "name": "Daniyar",
+      "role": "speaker",
+      "hp": 78,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Rafael",
+      "role": "companion",
+      "hp": 11,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Zara",
+      "role": "companion",
+      "hp": 59,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Daniyar looks at The Congregation, then at Rafael, and shakes their head. \"Rafael is barely standing, and I am hurt but standing. No. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124805,
+    "day": 68,
+    "mid": "congregation",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Mara",
+    "named": "Hassan",
+    "speakerTier": "hurt",
+    "namedTier": "hurt",
+    "repeat": {
+     "on": true,
+     "speakerClause": 0,
+     "namedClause": 2,
+     "tail": 0,
+     "shape": 2
+    },
+    "members": [
+     {
+      "name": "Mara",
+      "role": "speaker",
+      "hp": 54,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Hassan",
+      "role": "companion",
+      "hp": 79,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Nino",
+      "role": "companion",
+      "hp": 90,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Mara looks at The Congregation, then at Hassan, and shakes their head. \"Hassan is hurt but standing, and I am hurt. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124805,
+    "day": 72,
+    "mid": "reunion",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Hassan",
+    "named": "Mara",
+    "speakerTier": "heavy",
+    "namedTier": "heavy",
+    "repeat": {
+     "on": true,
+     "speakerClause": 0,
+     "namedClause": 2,
+     "tail": 2,
+     "shape": 0
+    },
+    "members": [
+     {
+      "name": "Hassan",
+      "role": "speaker",
+      "hp": 31,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Mara",
+      "role": "companion",
+      "hp": 16,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Nino",
+      "role": "companion",
+      "hp": 93,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Hassan looks at The Reunion, then at Mara, and shakes their head. \"Mara is barely standing. I am badly hurt. Running now is how it picks us off. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124805,
+    "day": 79,
+    "mid": "strike",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Natalie",
+    "named": "Divya",
+    "speakerTier": "light",
+    "namedTier": "hurt",
+    "repeat": {
+     "on": true,
+     "speakerClause": 1,
+     "namedClause": 1,
+     "tail": 4,
+     "shape": 3
+    },
+    "members": [
+     {
+      "name": "Natalie",
+      "role": "speaker",
+      "hp": 83,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Divya",
+      "role": "companion",
+      "hp": 42,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Nino",
+      "role": "companion",
+      "hp": 60,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Natalie looks at Big Big, then at Divya, and shakes their head. \"It only marked me, and Divya is bleeding. We finish this here. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124806,
+    "day": 41,
+    "mid": "eulogy",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Nikolai",
+    "named": "Valentina",
+    "speakerTier": "hurt",
+    "namedTier": "heavy",
+    "repeat": {
+     "on": true,
+     "speakerClause": 1,
+     "namedClause": 1,
+     "tail": 5,
+     "shape": 0
+    },
+    "members": [
+     {
+      "name": "Nikolai",
+      "role": "speaker",
+      "hp": 71,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Eli",
+      "role": "companion",
+      "hp": 75,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Valentina",
+      "role": "companion",
+      "hp": 26,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Nikolai looks at The Eulogy, then at Valentina, and shakes their head. \"Valentina is bleeding hard. I am bleeding. Not on the road home. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124806,
+    "day": 42,
+    "mid": "algorithm",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vFlee",
+    "kind": "down",
+    "woundKind": "down",
+    "speaker": "Nikolai",
+    "named": "Eli",
+    "speakerTier": "hurt",
+    "namedTier": "down",
+    "repeat": {
+     "on": false,
+     "speakerClause": null,
+     "namedClause": null,
+     "tail": null,
+     "shape": null
+    },
+    "members": [
+     {
+      "name": "Nikolai",
+      "role": "speaker",
+      "hp": 63,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Eli",
+      "role": "companion",
+      "hp": -15,
+      "max": 100,
+      "wounded": true,
+      "down": true
+     },
+     {
+      "name": "Diego",
+      "role": "companion",
+      "hp": 56,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Nikolai looks at The Algorithm, then at Eli, and shakes their head. \"No. Not with Eli on the ground. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124806,
+    "day": 85,
+    "mid": "reunion",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Nadia",
+    "named": "Eli",
+    "speakerTier": "hurt",
+    "namedTier": "heavy",
+    "repeat": {
+     "on": true,
+     "speakerClause": 2,
+     "namedClause": 2,
+     "tail": 0,
+     "shape": 2
+    },
+    "members": [
+     {
+      "name": "Nadia",
+      "role": "speaker",
+      "hp": 69,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Nikolai",
+      "role": "companion",
+      "hp": 76,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Eli",
+      "role": "companion",
+      "hp": 22,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Nadia looks at The Reunion, then at Eli, and shakes their head. \"Eli is barely standing, and it got me good. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124808,
+    "day": 54,
+    "mid": "eater",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Rafael",
+    "named": "Brian",
+    "speakerTier": "hurt",
+    "namedTier": "hurt",
+    "repeat": {
+     "on": true,
+     "speakerClause": 3,
+     "namedClause": 3,
+     "tail": 5,
+     "shape": 1
+    },
+    "members": [
+     {
+      "name": "Rafael",
+      "role": "speaker",
+      "hp": 67,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Naina",
+      "role": "companion",
+      "hp": 89,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Brian",
+      "role": "companion",
+      "hp": 78,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Rafael looks at The Eater, then at Brian, and shakes their head. \"I am hurt but standing. Brian is bleeding but standing. Not on the road home. We stay.\" (Stay decision)"
+   },
+   {
+    "seed": 124808,
+    "day": 60,
+    "mid": "audit",
+    "wave": 4,
+    "origin": "expedition",
+    "outcome": "vKill",
+    "kind": "both",
+    "woundKind": "both",
+    "speaker": "Brian",
+    "named": "Keisha",
+    "speakerTier": "heavy",
+    "namedTier": "hurt",
+    "repeat": {
+     "on": true,
+     "speakerClause": 2,
+     "namedClause": 1,
+     "tail": 1,
+     "shape": 0
+    },
+    "members": [
+     {
+      "name": "Brian",
+      "role": "speaker",
+      "hp": 30,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Naina",
+      "role": "companion",
+      "hp": 87,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     },
+     {
+      "name": "Keisha",
+      "role": "companion",
+      "hp": 74,
+      "max": 100,
+      "wounded": true,
+      "down": false
+     }
+    ],
+    "line": "Brian looks at The Audit, then at Keisha, and shakes their head. \"Keisha is bleeding. I am barely standing. Hold on — we stay and finish this.\" (Stay decision)"
+   }
+  ],
+  "perSeed": {
+   "124801": {
+    "voiced": 3,
+    "woundOpportunities": 3
+   },
+   "124802": {
+    "voiced": 2,
+    "woundOpportunities": 2
+   },
+   "124803": {
+    "voiced": 0,
+    "woundOpportunities": 0
+   },
+   "124804": {
+    "voiced": 0,
+    "woundOpportunities": 0
+   },
+   "124805": {
+    "voiced": 3,
+    "woundOpportunities": 3
+   },
+   "124806": {
+    "voiced": 3,
+    "woundOpportunities": 3
+   },
+   "124807": {
+    "voiced": 0,
+    "woundOpportunities": 0
+   },
+   "124808": {
+    "voiced": 2,
+    "woundOpportunities": 2
+   }
+  },
+  "repetition": {
+   "sevVoiced": 12,
+   "distinctLines": 12,
+   "slots": {
+    "speakerClause": {
+     "n": 12,
+     "counts": {
+      "hurt:2": 3,
+      "hurt:1": 2,
+      "hurt:3": 3,
+      "hurt:0": 1,
+      "heavy:0": 1,
+      "light:1": 1,
+      "heavy:2": 1
+     },
+     "consecutiveRepeats": 0,
+     "pairs": 7,
+     "maxKey": "hurt:2",
+     "maxCount": 3,
+     "maxShare": 0.25,
+     "distinct": 7
+    },
+    "namedClause": {
+     "n": 12,
+     "counts": {
+      "heavy:1": 2,
+      "heavy:0": 1,
+      "light:1": 1,
+      "hurt:3": 2,
+      "heavy:2": 3,
+      "hurt:2": 1,
+      "hurt:1": 2
+     },
+     "consecutiveRepeats": 0,
+     "pairs": 7,
+     "maxKey": "heavy:2",
+     "maxCount": 3,
+     "maxShare": 0.25,
+     "distinct": 7
+    },
+    "tail": {
+     "n": 12,
+     "counts": {
+      "tail:1": 2,
+      "tail:2": 2,
+      "tail:4": 2,
+      "tail:5": 3,
+      "tail:3": 1,
+      "tail:0": 2
+     },
+     "consecutiveRepeats": 0,
+     "pairs": 7,
+     "maxKey": "tail:5",
+     "maxCount": 3,
+     "maxShare": 0.25,
+     "distinct": 6
+    }
+   }
+  }
+ },
+ "perSeedBefore": [
+  {
+   "seed": 124801,
+   "days": 106,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 615,
+   "maxWave": 5,
+   "won": true,
+   "villageLost": false,
+   "fought": 3,
+   "kills": 3,
+   "leadDeaths": 0,
+   "anyTierRows": 3,
+   "vpDeaths": 7,
+   "stayFiresExpW4": 10,
+   "eligibleRowsExpW4": 3,
+   "winnableFixed": 0,
+   "conversion": {
+    "eligibleRows": 3,
+    "vKill": 3,
+    "vFlee": 0,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 0
+  },
+  {
+   "seed": 124802,
+   "days": 90,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 505,
+   "maxWave": 5,
+   "won": true,
+   "villageLost": false,
+   "fought": 6,
+   "kills": 2,
+   "leadDeaths": 2,
+   "anyTierRows": 6,
+   "vpDeaths": 11,
+   "stayFiresExpW4": 11,
+   "eligibleRowsExpW4": 2,
+   "winnableFixed": 0,
+   "conversion": {
+    "eligibleRows": 2,
+    "vKill": 2,
+    "vFlee": 0,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 1
+  },
+  {
+   "seed": 124803,
+   "days": 95,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 199,
+   "maxWave": 4,
+   "won": true,
+   "villageLost": false,
+   "fought": 0,
+   "kills": 0,
+   "leadDeaths": 0,
+   "anyTierRows": 0,
+   "vpDeaths": 4,
+   "stayFiresExpW4": 0,
+   "eligibleRowsExpW4": 0,
+   "winnableFixed": 0,
+   "conversion": {
+    "eligibleRows": 0,
+    "vKill": 0,
+    "vFlee": 0,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 0
+  },
+  {
+   "seed": 124804,
+   "days": 90,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 199,
+   "maxWave": 4,
+   "won": true,
+   "villageLost": false,
+   "fought": 0,
+   "kills": 0,
+   "leadDeaths": 0,
+   "anyTierRows": 0,
+   "vpDeaths": 12,
+   "stayFiresExpW4": 0,
+   "eligibleRowsExpW4": 0,
+   "winnableFixed": 0,
+   "conversion": {
+    "eligibleRows": 0,
+    "vKill": 0,
+    "vFlee": 0,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 0
+  },
+  {
+   "seed": 124805,
+   "days": 94,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 755,
+   "maxWave": 5,
+   "won": true,
+   "villageLost": false,
+   "fought": 10,
+   "kills": 5,
+   "leadDeaths": 0,
+   "anyTierRows": 10,
+   "vpDeaths": 3,
+   "stayFiresExpW4": 6,
+   "eligibleRowsExpW4": 4,
+   "winnableFixed": 1,
+   "conversion": {
+    "eligibleRows": 4,
+    "vKill": 3,
+    "vFlee": 1,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 1
+  },
+  {
+   "seed": 124806,
+   "days": 90,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 745,
+   "maxWave": 5,
+   "won": true,
+   "villageLost": false,
+   "fought": 3,
+   "kills": 2,
+   "leadDeaths": 0,
+   "anyTierRows": 3,
+   "vpDeaths": 11,
+   "stayFiresExpW4": 11,
+   "eligibleRowsExpW4": 3,
+   "winnableFixed": 1,
+   "conversion": {
+    "eligibleRows": 3,
+    "vKill": 2,
+    "vFlee": 1,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 1
+  },
+  {
+   "seed": 124807,
+   "days": 90,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 250,
+   "maxWave": 5,
+   "won": true,
+   "villageLost": false,
+   "fought": 0,
+   "kills": 0,
+   "leadDeaths": 0,
+   "anyTierRows": 0,
+   "vpDeaths": 7,
+   "stayFiresExpW4": 0,
+   "eligibleRowsExpW4": 0,
+   "winnableFixed": 0,
+   "conversion": {
+    "eligibleRows": 0,
+    "vKill": 0,
+    "vFlee": 0,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 0
+  },
+  {
+   "seed": 124808,
+   "days": 90,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 400,
+   "maxWave": 5,
+   "won": true,
+   "villageLost": false,
+   "fought": 2,
+   "kills": 2,
+   "leadDeaths": 0,
+   "anyTierRows": 2,
+   "vpDeaths": 9,
+   "stayFiresExpW4": 5,
+   "eligibleRowsExpW4": 2,
+   "winnableFixed": 0,
+   "conversion": {
+    "eligibleRows": 2,
+    "vKill": 2,
+    "vFlee": 0,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 0
+  }
+ ],
+ "perSeedAfter": [
+  {
+   "seed": 124801,
+   "days": 106,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 615,
+   "maxWave": 5,
+   "won": true,
+   "villageLost": false,
+   "fought": 3,
+   "kills": 3,
+   "leadDeaths": 0,
+   "anyTierRows": 3,
+   "vpDeaths": 7,
+   "stayFiresExpW4": 10,
+   "eligibleRowsExpW4": 3,
+   "winnableFixed": 0,
+   "conversion": {
+    "eligibleRows": 3,
+    "vKill": 3,
+    "vFlee": 0,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 0
+  },
+  {
+   "seed": 124802,
+   "days": 90,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 505,
+   "maxWave": 5,
+   "won": true,
+   "villageLost": false,
+   "fought": 6,
+   "kills": 2,
+   "leadDeaths": 2,
+   "anyTierRows": 6,
+   "vpDeaths": 11,
+   "stayFiresExpW4": 11,
+   "eligibleRowsExpW4": 2,
+   "winnableFixed": 0,
+   "conversion": {
+    "eligibleRows": 2,
+    "vKill": 2,
+    "vFlee": 0,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 1
+  },
+  {
+   "seed": 124803,
+   "days": 95,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 199,
+   "maxWave": 4,
+   "won": true,
+   "villageLost": false,
+   "fought": 0,
+   "kills": 0,
+   "leadDeaths": 0,
+   "anyTierRows": 0,
+   "vpDeaths": 4,
+   "stayFiresExpW4": 0,
+   "eligibleRowsExpW4": 0,
+   "winnableFixed": 0,
+   "conversion": {
+    "eligibleRows": 0,
+    "vKill": 0,
+    "vFlee": 0,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 0
+  },
+  {
+   "seed": 124804,
+   "days": 90,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 199,
+   "maxWave": 4,
+   "won": true,
+   "villageLost": false,
+   "fought": 0,
+   "kills": 0,
+   "leadDeaths": 0,
+   "anyTierRows": 0,
+   "vpDeaths": 12,
+   "stayFiresExpW4": 0,
+   "eligibleRowsExpW4": 0,
+   "winnableFixed": 0,
+   "conversion": {
+    "eligibleRows": 0,
+    "vKill": 0,
+    "vFlee": 0,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 0
+  },
+  {
+   "seed": 124805,
+   "days": 94,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 755,
+   "maxWave": 5,
+   "won": true,
+   "villageLost": false,
+   "fought": 10,
+   "kills": 5,
+   "leadDeaths": 0,
+   "anyTierRows": 10,
+   "vpDeaths": 3,
+   "stayFiresExpW4": 6,
+   "eligibleRowsExpW4": 4,
+   "winnableFixed": 1,
+   "conversion": {
+    "eligibleRows": 4,
+    "vKill": 3,
+    "vFlee": 1,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 1
+  },
+  {
+   "seed": 124806,
+   "days": 90,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 745,
+   "maxWave": 5,
+   "won": true,
+   "villageLost": false,
+   "fought": 3,
+   "kills": 2,
+   "leadDeaths": 0,
+   "anyTierRows": 3,
+   "vpDeaths": 11,
+   "stayFiresExpW4": 11,
+   "eligibleRowsExpW4": 3,
+   "winnableFixed": 1,
+   "conversion": {
+    "eligibleRows": 3,
+    "vKill": 2,
+    "vFlee": 1,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 1
+  },
+  {
+   "seed": 124807,
+   "days": 90,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 250,
+   "maxWave": 5,
+   "won": true,
+   "villageLost": false,
+   "fought": 0,
+   "kills": 0,
+   "leadDeaths": 0,
+   "anyTierRows": 0,
+   "vpDeaths": 7,
+   "stayFiresExpW4": 0,
+   "eligibleRowsExpW4": 0,
+   "winnableFixed": 0,
+   "conversion": {
+    "eligibleRows": 0,
+    "vKill": 0,
+    "vFlee": 0,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 0
+  },
+  {
+   "seed": 124808,
+   "days": 90,
+   "endReason": "over-other",
+   "scaleRank": "regional",
+   "standing": 400,
+   "maxWave": 5,
+   "won": true,
+   "villageLost": false,
+   "fought": 2,
+   "kills": 2,
+   "leadDeaths": 0,
+   "anyTierRows": 2,
+   "vpDeaths": 9,
+   "stayFiresExpW4": 5,
+   "eligibleRowsExpW4": 2,
+   "winnableFixed": 0,
+   "conversion": {
+    "eligibleRows": 2,
+    "vKill": 2,
+    "vFlee": 0,
+    "vDie": 0,
+    "other": 0
+   },
+   "allyDowns": 0
+  }
+ ]
+}

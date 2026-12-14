@@ -1,0 +1,38 @@
+  WIT-SIT [pre] d10: Javier sits for witnessed Fumio (sitSeq=1, freshPersonN=1, latelyDead=Fumio, latelyKind=mourning, witnessed=true, witnessServed=none) refused=false
+
+PRE-DEATH d41: bearer <redacted>, topTrust=[{"id":"Ursula","t":92},{"id":"Javier","t":90},{"id":"Logan","t":90},{"id":"Frank","t":90}], roster=11
+INH readable=true scripted=true deadItems=17 distinct=16 transferred=1 vanished=3 keptPlants=20 inheritedPlants=0 keptSkills=7 inheritedSkills=10 succTrustPre=90 succTrustPost=68
+PARITY readable=true equal=true inherited=[] pre=["beast_calm","scream_cheese"] post=["beast_calm","scream_cheese"]
+DEATH d41 (the expedition, scripted): Minh -> Javier | passed=true lin=true mo=true trust=68 vouchers=9
+  BURIAL d+3: corpse found=true respects=true bury=true
+  INH d+3: transferred=12 vanished=3 of 16 distinct dead-bearer items
+  CONVO d+3 with Logan (refused=false)
+  CONVO d+3 with Iman (refused=false)
+  STRANGER-PROBE d+3: no unbonded living villager
+  BOND-CONVO d+3 with Oliver (depth=3 v=83 refused=false)
+  CONVO d+7 with Logan (refused=false)
+  CONVO d+7 with Iman (refused=false)
+  CONVO d+14 with Logan (refused=false)
+  CONVO d+14 with Iman (refused=false)
+  BOND-CONVO d+14 with Oliver (depth=3 v=83 refused=false)
+  CONVO d+30 with Ruby (refused=false)
+  CONVO d+30 with Ruth (refused=false)
+  CONVO d+45 with Ruth (refused=false)
+  CONVO d+45 with Ruby (refused=false)
+
+FUNERAL: deathBeat=5 recover=1 vouch=1 (eligible=9) echo=7 organicBurial={"respects":false,"bury":false} halfRation=2
+
+MEAL-GATE: audited=49 violations=0 noMealDays=5 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=49 signals={"levelUp":true,"systemVoice":62,"offerLines":30,"codexPlantsDelta":18,"codexSkillsDelta":9,"codexAbilitiesDelta":5,"xpDelta":143,"any":true} pantry 14786->12520
+TRUST-DIALS: office 68->88 (+20, climb) | villageMean 89.9->93.1 (+3.2, climb) | ge60 9->8 | movers>=5: [{"id":"Oliver","from":81,"to":93,"delta":12},{"id":"Quinn","from":81,"to":90,"delta":9},{"id":"Raj","from":84,"to":91,"delta":7},{"id":"Ruth","from":91,"to":96,"delta":5}]
+DEED-LEDGER: calls=13 summary={"giveFood":{"calls":13,"ok":13,"deltaSum":27,"deltaN":13,"positive":9,"meanDelta":2.08}}
+
+IDENTITY TRIPS: raw=3 grief-excluded=1
+METRICS: m1=true m2a=true m2b=true m3=true(echoMentions=7 (convo=7, say=0)) m4=true m5=manual | endDay=90 alive=9 over=true
+anomalies: 0
+S-METRICS: s1=false s2=true s3=true s4=false s5=true dayAdv=49
+T-METRICS: t1=true(panels=d+0,d+7,d+14,d+31) t2=true(deedCalls=13) trustVerdict={"readable":true,"officeMantle":68,"officeLast":88,"officeDelta":20,"officeClass":"climb","villageMantle":89.9,"villageLast":93.1,"villageDelta":3.2,"villageClass":"climb","villageGe60Mantle":9,"villageGe60Last":8,"movers":[{"id":"Oliver","from":81,"to":93,"delta":12},{"id":"Quinn","from":81,"to":90,"delta":9},{"id":"Raj","from":84,"to":91,"delta":7},{"id":"Ruth","from":91,"to":96,"delta":5}]}
+E6/CALLCHECK: e6={"callMoves":3,"withCensus":3,"chainHandoffs":1,"trustMoves":2} callCheck={"dailyMoveDays":3,"callMoveDays":3,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=true(echoV2b=8 (v2=8, excludedLoot=0))
+E7/R47: e7={"trustMoves":2,"soloOffice":0,"soloOfficeDeltas":[],"soloBearerDeltaExact":[],"singleMoverBearer":0,"singleMoverOther":0,"eventClass":{"event-only":1,"deed-only":0,"both":1,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":7,"v2":8,"v2Say":1,"v2Delta":1,"arcExcluded":3,"teleWeek2":4,"collision":[]} e2={"chainN":1,"known":1,"unknown":0} e3={"dailyDays":50,"moves":3}

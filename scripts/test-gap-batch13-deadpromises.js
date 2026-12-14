@@ -78,7 +78,10 @@ function ok(cond, label, extra) {
   ok(Game.migrateDeadPromises() === 1, 'A: deathSeen case releases exactly 1');
   ok(v.promises[X].kept === 'released', 'A: promise kept=released', 'got: ' + v.promises[X].kept);
   ok(journalStatus() === 'released', 'E: journal row reads released after migration', 'got: ' + journalStatus());
-  ok(v.favorLedger[X].state === 'promised', 'F: favorLedger untouched (still promised)');
+  // r328 SUPERSEDES the untouched-ledger pin: a 'promised' favor behind a
+  // released promise is a zombie obligation (seed 45885 outing seek
+  // attempted a dead partner 46 dawns); migration moots it like removal.
+  ok(v.favorLedger[X].state === 'moot', 'F: favor mooted with the release (r328)');
   ok(Game.migrateDeadPromises() === 0, 'G: second migration releases 0 (idempotent)');
   clearCase();
 

@@ -18,11 +18,18 @@
 //     sitting and the state flipped to 'thanked' -> no 'unpaid' text.
 // (3) control 'promised': open favor + open obligation -> dlg:cant still
 //     serves the unpaid pool.
-// (4) 'broken': full path -> settled pool (the broken opener frames it as
-//     done: "It's done now. Forget it.").
-// RED/FAILURE MODE: on the unfixed code (1)/(2)/(4) serve an 'unpaid'
+// (4) 'broken': full path -> UNPAID pool (r298 supersedes the r176
+// reading). The r176 comment claimed "the broken opener frames it as
+// done: 'It's done now. Forget it.'" — but the r287 Alba transcripts
+// (seed 14600 d32/d33) show the settled pool contradicting the recap
+// ("Still on that debt") in the same sitting: the NEED was handled
+// without the player, the DEBT was not settled. A broken favor's debt
+// is unpaid, so dlg:cant serves the unpaid pool. 'Acknowledged' (the
+// state a surfaced broken favor reads after favorSettleOnSurfaced)
+// is the same debt and serves the same pool.
+// RED/FAILURE MODE: on the unfixed code (1)/(2) serve an 'unpaid'
 // line; (3) serves a settled line (impossible — the pool has no settled
-// line) or no 'unpaid' line.
+// line) or no 'unpaid' line; (4) serves a settled line.
 const K = require('./godpath/lib');
 const T = K.reporter('R176 repay deflect settled-state branch (engine)');
 
@@ -117,7 +124,7 @@ const UNPAID_POOL = [
   T.ok('(3) promised favor deflect still serves the unpaid pool', !!c3.line && UNPAID_POOL.some(p => c3.line.includes(p)), 'line=' + JSON.stringify(c3.line));
   try { G.endConvo(vid3, 'left'); } catch (e) {}
 
-  // (4) 'broken': full path -> settled pool.
+  // (4) 'broken': full path -> unpaid pool (r298: a broken debt is unpaid).
   setup();
   const vid4 = freshVillager();
   plantFavor(vid4, 'broken');
@@ -126,8 +133,8 @@ const UNPAID_POOL = [
   T.ok('setup (4): want is repay', G.convoGet(vid4).want && G.convoGet(vid4).want.id === 'repay', 'want=' + JSON.stringify(G.convoGet(vid4).want && G.convoGet(vid4).want.id));
   const c4 = cantLine(vid4);
   T.ok('(4) dlg:cant offered', c4.offered, 'dlg:cant not in choices');
-  T.ok('(4) broken favor deflects without unpaid text', !!c4.line && !UNPAID.test(c4.line), 'line=' + JSON.stringify(c4.line));
-  T.ok('(4) broken favor deflect serves the settled pool', !!c4.line && SETTLED_POOL.some(p => c4.line.includes(p)), 'line=' + JSON.stringify(c4.line));
+  T.ok('(4) broken favor deflect serves the unpaid pool', !!c4.line && UNPAID_POOL.some(p => c4.line.includes(p)), 'line=' + JSON.stringify(c4.line));
+  T.ok('(4) broken favor deflect claims nothing settled', !!c4.line && !SETTLED_POOL.some(p => c4.line.includes(p)), 'line=' + JSON.stringify(c4.line));
   try { G.endConvo(vid4, 'left'); } catch (e) {}
 
   T.done();

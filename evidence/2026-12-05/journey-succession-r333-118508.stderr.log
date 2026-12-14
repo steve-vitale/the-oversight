@@ -1,0 +1,38 @@
+
+PRE-DEATH d41: bearer <redacted>, topTrust=[{"id":"Katarina","t":90},{"id":"Meera","t":90},{"id":"Catalina","t":90},{"id":"Mara","t":84}], roster=10
+INH readable=true scripted=true deadItems=15 distinct=14 transferred=0 vanished=0 keptPlants=24 inheritedPlants=4 keptSkills=6 inheritedSkills=8 succTrustPre=90 succTrustPost=56
+PARITY readable=true equal=true inherited=[] pre=["beast_calm","bird_whisperer","green_whisper","lucky_rock","pack_hunt"] post=["beast_calm","bird_whisperer","green_whisper","lucky_rock","pack_hunt"]
+DEATH d41 (the expedition, scripted): Arjun -> Katarina | passed=true lin=true mo=true trust=56 vouchers=6
+  BURIAL d+3: corpse found=true respects=true bury=true
+  INH d+3: transferred=9 vanished=0 of 14 distinct dead-bearer items
+  CONVO d+3 with Catalina (refused=false)
+  CONVO d+3 with George (refused=false)
+  STRANGER-PROBE d+3 with Desmond (trust=22 refused=false)
+  BOND-CONVO d+3 with Mara (depth=0 v=12 refused=false)
+  CONVO d+7 with Catalina (refused=false)
+  CONVO d+7 with Avery (refused=false)
+  CONVO d+14 with Catalina (refused=false)
+  CONVO d+14 with Avery (refused=false)
+  BOND-CONVO d+14 with Bianca (depth=0 v=12 refused=false)
+  CONVO d+30 with Avery (refused=false)
+  CONVO d+30 with Meera (refused=false)
+  NEWCOMER-PROBE d+41 with Stanislav (arrived d+41, trust=33 refused=false)
+  CONVO d+45 with Bianca (refused=false)
+  CONVO d+45 with Avery (refused=false)
+
+FUNERAL: deathBeat=5 recover=1 vouch=1 (eligible=6) echo=2 organicBurial={"respects":false,"bury":false} halfRation=4
+
+MEAL-GATE: audited=49 violations=0 noMealDays=5 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=49 signals={"levelUp":true,"systemVoice":51,"offerLines":20,"codexPlantsDelta":34,"codexSkillsDelta":15,"codexAbilitiesDelta":7,"xpDelta":46,"any":true} pantry 35301->245
+TRUST-DIALS: office 56->88 (+32, climb) | villageMean 71.1->81.5 (+10.4, climb) | ge60 6->5 | movers>=5: [{"id":"Bianca","from":52,"to":90,"delta":38},{"id":"Chloe","from":61,"to":91,"delta":30},{"id":"Desmond","from":12,"to":31,"delta":19},{"id":"Avery","from":81,"to":95,"delta":14},{"id":"Mara","from":84,"to":90,"delta":6}]
+DEED-LEDGER: calls=17 summary={"teachPlant":{"calls":2,"ok":2,"deltaSum":0,"deltaN":2,"positive":0,"meanDelta":0},"donateToPantry":{"calls":2,"ok":2,"deltaSum":0,"deltaN":0,"positive":0,"meanDelta":null},"giveFood":{"calls":13,"ok":13,"deltaSum":21,"deltaN":13,"positive":12,"meanDelta":1.62}}
+
+IDENTITY TRIPS: raw=0 grief-excluded=0
+METRICS: m1=true m2a=true m2b=true m3=true(echoMentions=2 (convo=2, say=0)) m4=true m5=manual | endDay=90 alive=7 over=true
+anomalies: 0
+S-METRICS: s1=false s2=true s3=true s4=false s5=true dayAdv=49
+T-METRICS: t1=true(panels=d+0,d+7,d+15,d+30) t2=true(deedCalls=17) trustVerdict={"readable":true,"officeMantle":56,"officeLast":88,"officeDelta":32,"officeClass":"climb","villageMantle":71.1,"villageLast":81.5,"villageDelta":10.4,"villageClass":"climb","villageGe60Mantle":6,"villageGe60Last":5,"movers":[{"id":"Bianca","from":52,"to":90,"delta":38},{"id":"Chloe","from":61,"to":91,"delta":30},{"id":"Desmond","from":12,"to":31,"delta":19},{"id":"Avery","from":81,"to":95,"delta":14},{"id":"Mara","from":84,"to":90,"delta":6}]}
+E6/CALLCHECK: e6={"callMoves":5,"withCensus":5,"chainHandoffs":2,"trustMoves":3} callCheck={"dailyMoveDays":5,"callMoveDays":4,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=true(echoV2b=3 (v2=4, excludedLoot=1))
+E7/R47: e7={"trustMoves":3,"soloOffice":0,"soloOfficeDeltas":[],"soloBearerDeltaExact":[],"singleMoverBearer":1,"singleMoverOther":0,"eventClass":{"event-only":0,"deed-only":0,"both":3,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":2,"v2":4,"v2Say":2,"v2Delta":2,"arcExcluded":3,"teleWeek2":5,"collision":[]} e2={"chainN":2,"known":2,"unknown":0} e3={"dailyDays":50,"moves":5}

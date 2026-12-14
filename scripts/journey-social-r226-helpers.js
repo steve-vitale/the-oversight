@@ -334,7 +334,7 @@ function pickConversationChoice(choices, opts) {
   return pick || null;
 }
 
-module.exports = { aggregateNightlyNews, summarizeBondProposed, tallyOffered, summarizeCounters, tallyRecap, mapTranscriptEntry, tallyReoffers, tallyDroppedThreads, tallyNarrDup, tallyConfessions, tallyVendetta, tallyRecapEmpty, tallyDoorReq, maxDoorServes, tallyThreeTimes, proposalsPerVillageDay, classifyM4Flag, splitM4Flags, stripM4RepeatPrefix, stripM4DiscourseOpener, pickConversationChoice };
+module.exports = { aggregateNightlyNews, summarizeBondProposed, tallyOffered, summarizeCounters, tallyRecap, mapTranscriptEntry, tallyReoffers, tallyDroppedThreads, tallyNarrDup, tallyConfessions, tallyVendetta, tallyRecapEmpty, tallyDoorReq, maxDoorServes, tallyThreeTimes, tallyThreeTimesSplit, proposalsPerVillageDay, classifyM4Flag, splitM4Flags, stripM4RepeatPrefix, stripM4DiscourseOpener, pickConversationChoice, tallyRecapTautology };
 
 // r195 (M11) RECAP-EMPTY TALLY: count M4 near-dup flags carrying the
 // empty-thread recap core "We were just talking. Nothing important."
@@ -354,6 +354,25 @@ function tallyRecapEmpty(flags) {
     if (f && (isRecapEmpty(f.a) || isRecapEmpty(f.b))) count++;
   }
   return count;
+}
+
+// r328 RECAP-TAUTOLOGY TALLY: count NPC lines of the shape
+// "We started on <label>, then got onto <same label>." — different
+// thread keys carrying the same label (r314 people check: 15 in the
+// pilot corpus; label-comparison fix in convoRecapLine landed after
+// that panel, wild re-check owed). Different-label recaps are real
+// thread movement and do not count.
+function tallyRecapTautology(texts) {
+  let count = 0;
+  const examples = [];
+  for (const t of (texts || [])) {
+    const m = String(t || '').match(/We started on (.+?), then got onto (.+?)\./);
+    if (m && m[1].trim().toLowerCase() === m[2].trim().toLowerCase()) {
+      count++;
+      if (examples.length < 5) examples.push(String(t));
+    }
+  }
+  return { count, examples };
 }
 
 // r195 (M12) DOOR-REQUIREMENT TALLY: count M4 near-dup flags carrying a
@@ -426,6 +445,37 @@ function tallyThreeTimes(transcripts) {
     if (n3 >= 2) sittings2plus++;
   }
   return { total, max, sittings2plus, exits, worstTag: worst ? worst.tag : null, worstVid: worst ? worst.vid : null, worstTurns: worst ? worst.turns : null };
+}
+
+// r297 (M12-SPLIT): for each sitting with >= 1 "three times now" line,
+// list the DISTINCT normalized lines (prefix-stripped) with counts, so a
+// residual n3 >= 2 is classifiable: same line twice = a villager loop
+// (game); two distinct lines = a cross-path recount (two escalators
+// each serving their "three times now" once — the r283 shape: a
+// favor-requirements escalation plus a forage-action escalation in one
+// sitting). Returns { sittings: [{ tag, vid, turns, n3, lines:
+// [{ text, n }] }] } — one entry per sitting with n3 >= 1.
+function tallyThreeTimesSplit(transcripts) {
+  const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const sittings = [];
+  for (const t of (transcripts || [])) {
+    const byLine = {};
+    for (const e of (t.transcript || [])) {
+      if (!e || e.who !== 'NPC') continue;
+      const n = norm(e.text);
+      if (n.indexOf('three times now') === -1) continue;
+      const key = String(e.text || '').slice(0, 140);
+      byLine[key] = (byLine[key] || 0) + 1;
+    }
+    const keys = Object.keys(byLine);
+    if (!keys.length) continue;
+    sittings.push({
+      tag: t.tag || null, vid: t.vid || null, turns: t.turns || null,
+      n3: keys.reduce((a, k) => a + byLine[k], 0),
+      lines: keys.map(k => ({ text: k, n: byLine[k] })),
+    });
+  }
+  return { sittings };
 }
 
 // r220 (M2 RATE WATCH, r200 metric review): bond proposals per village-day
@@ -563,6 +613,12 @@ const M4_INSTR_PATTERNS = [
   /finish the fight/i, // r260: fight-order instruction, surfaced by the circles-strip ("Finish the fight before helping." + recap-suffixed twin); instructional, not prose
   /wound/i, /still need (help|a hand)/i, /isn'?t going away/i,
   /that'?s still where we are/i, /we hadn'?t finished/i, /never did get back to that/i,
+  // r328 (r314 metric review, decided pre-panel): settled-recap and
+  // press-result lines are interface grammar like /that's still where
+  // we are/ — the UI telling the player a thread closed or a press
+  // came to nothing, not NPC prose repeating itself. r314: 15/18
+  // conversational flags were the settled-recap shape.
+  /we were talking about .*that'?s settled/i, /nothing came of that press/i,
 ];
 // r260 (M4 metric review, Arm A) — the analyzer's M4 scan strips
 // repeat prefixes before comparing openings (see the analyzer). The

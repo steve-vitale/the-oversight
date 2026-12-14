@@ -1,0 +1,1099 @@
+{
+  "mode": "pilot",
+  "verdict": "PILOT-GO-pending-sense",
+  "bars": {
+    "C_MECH": {
+      "rule": "C-MECH default-leg corpse takes >0 (target >=8 reported), lines=takes, control 0, <=1/seed-day, truthful lines; stay fires 0 both legs (FLEESTAY unset default OFF / control =0)",
+      "takesBefore": 0,
+      "takesAfter": 27,
+      "takeLinesAfter": 27,
+      "seedsWithTakes": 7,
+      "cadenceOk": true,
+      "truthOk": true,
+      "holderDaysBefore": 679,
+      "holderDaysAfter": 885,
+      "holderDaysDelta": 206,
+      "corpseDaysBefore": 459,
+      "corpseDaysAfter": 32,
+      "corpseDaysDelta": -427,
+      "stayFiresBefore": 0,
+      "stayFiresAfter": 0,
+      "pass": true,
+      "targetTakes8": true
+    },
+    "C_WALL": {
+      "rule": "descriptive only: national/table/wins/wave5/median/lost/maxStanding both legs",
+      "nationalBefore": 0,
+      "nationalAfter": 0,
+      "table": null,
+      "winsBefore": 6,
+      "winsAfter": 6,
+      "wave4Before": 8,
+      "wave4After": 8,
+      "wave5Before": 1,
+      "wave5After": 2,
+      "medianBefore": 94,
+      "medianAfter": 92,
+      "lostBefore": 1,
+      "lostAfter": 2,
+      "maxStandingBefore": 360,
+      "maxStandingAfter": 425,
+      "expKillsBefore": 0,
+      "expKillsAfter": 2,
+      "leadBefore": 25,
+      "leadAfter": 32,
+      "vpBefore": 6.68,
+      "vpAfter": 8.22,
+      "pass": true
+    }
+  },
+  "insufficient": null,
+  "validity": [],
+  "before": {
+    "n": 8,
+    "seeds": [
+      125401,
+      125402,
+      125403,
+      125404,
+      125405,
+      125406,
+      125407,
+      125408
+    ],
+    "anyTierSeedCount": 3,
+    "kills": 0,
+    "killSeedCount": 0,
+    "villagesLost": 1,
+    "vpDeaths": 50,
+    "totalDays": 748,
+    "vpDeathsPer100d": 6.68,
+    "leadDeaths": 0,
+    "fought": 8,
+    "pool": 28,
+    "idleStranded": 0,
+    "holderLaunchFires": 96,
+    "gearaccessFires": 7,
+    "instrumentErrors": 0,
+    "scopes": {
+      "all": {
+        "rows": 1018,
+        "checks": 21,
+        "shapeChecks": 17,
+        "hopelessShapeChecks": 15,
+        "eligibleChecks": 2,
+        "narrowChecks": 1,
+        "eligibleRows": 1,
+        "fires": 0,
+        "fireRows": 0,
+        "voiced": 0
+      },
+      "expW4": {
+        "rows": 28,
+        "checks": 21,
+        "shapeChecks": 17,
+        "hopelessShapeChecks": 15,
+        "eligibleChecks": 2,
+        "narrowChecks": 1,
+        "eligibleRows": 1,
+        "fires": 0,
+        "fireRows": 0,
+        "voiced": 0
+      },
+      "waveLt4": {
+        "rows": 977,
+        "checks": 0,
+        "shapeChecks": 0,
+        "hopelessShapeChecks": 0,
+        "eligibleChecks": 0,
+        "narrowChecks": 0,
+        "eligibleRows": 0,
+        "fires": 0,
+        "fireRows": 0,
+        "voiced": 0
+      },
+      "nonExpW4": {
+        "rows": 13,
+        "checks": 0,
+        "shapeChecks": 0,
+        "hopelessShapeChecks": 0,
+        "eligibleChecks": 0,
+        "narrowChecks": 0,
+        "eligibleRows": 0,
+        "fires": 0,
+        "fireRows": 0,
+        "voiced": 0
+      }
+    },
+    "allyDowns": 0,
+    "w4Fires": 0,
+    "fireSeeds": [],
+    "conversion": {
+      "eligibleRows": 1,
+      "vKill": 0,
+      "vFlee": 1,
+      "vDie": 0,
+      "other": 0,
+      "killSeeds": [],
+      "share": 0
+    },
+    "eligibleRowList": [
+      {
+        "seed": 125403,
+        "day": 66,
+        "vid": "ella_johnson",
+        "mid": "algorithm",
+        "wave": 4,
+        "outcome": "vFlee",
+        "rounds": 7,
+        "fires": 0,
+        "stayLines": []
+      }
+    ],
+    "stayFires": 0,
+    "stayFiresAll": 0,
+    "winnableFixed": 1,
+    "winnableOld": 1,
+    "winnableRows": [
+      {
+        "seed": 125403,
+        "day": 66,
+        "mid": "algorithm",
+        "rounds": 7,
+        "mHpLeft": 232,
+        "vHpLeft": 32,
+        "trigger": "T-HOPELESS-P4"
+      }
+    ],
+    "national": 0,
+    "wins": 6,
+    "table": null,
+    "wave4": 8,
+    "wave5": 1,
+    "medianSurvivalDays": 94,
+    "maxStanding": 360,
+    "perSeed": [
+      {
+        "seed": 125401,
+        "days": 90,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 3,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 3,
+        "vpDeaths": 6,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 125402,
+        "days": 92,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 0,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 0,
+        "vpDeaths": 8,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 125403,
+        "days": 105,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 3,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 3,
+        "vpDeaths": 2,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 1,
+        "winnableFixed": 1,
+        "conversion": {
+          "eligibleRows": 1,
+          "vKill": 0,
+          "vFlee": 1,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 125404,
+        "days": 120,
+        "endReason": "survived",
+        "scaleRank": "village",
+        "standing": 199,
+        "maxWave": 4,
+        "won": false,
+        "villageLost": false,
+        "fought": 0,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 0,
+        "vpDeaths": 15,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 125405,
+        "days": 94,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 125,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 0,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 0,
+        "vpDeaths": 4,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 125406,
+        "days": 60,
+        "endReason": "village-lost",
+        "scaleRank": "regional",
+        "standing": 170,
+        "maxWave": 4,
+        "won": false,
+        "villageLost": true,
+        "fought": 0,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 0,
+        "vpDeaths": 9,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 125407,
+        "days": 97,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 360,
+        "maxWave": 5,
+        "won": true,
+        "villageLost": false,
+        "fought": 0,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 0,
+        "vpDeaths": 3,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 125408,
+        "days": 90,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 2,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 1,
+        "vpDeaths": 3,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      }
+    ],
+    "corpse": {
+      "takes": 0,
+      "takeLines": 0,
+      "gearLines": 58,
+      "seedsWithTakes": 0,
+      "holderDays": 679,
+      "corpseDays": 459,
+      "maxCorpseTier": 4,
+      "poolSeeds": 7,
+      "w4kills": 8,
+      "leadPlayer": 25,
+      "cadenceOk": true,
+      "truthOk": true,
+      "takeSamples": [],
+      "perSeed": {
+        "125401": {
+          "takes": 0,
+          "takeLines": 0,
+          "holderDays": 149,
+          "corpseDays": 45,
+          "maxCorpseTier": 2,
+          "w4kills": 3,
+          "leadPlayer": 3
+        },
+        "125402": {
+          "takes": 0,
+          "takeLines": 0,
+          "holderDays": 3,
+          "corpseDays": 25,
+          "maxCorpseTier": 1,
+          "w4kills": 1,
+          "leadPlayer": 3
+        },
+        "125403": {
+          "takes": 0,
+          "takeLines": 0,
+          "holderDays": 215,
+          "corpseDays": 24,
+          "maxCorpseTier": 1,
+          "w4kills": 1,
+          "leadPlayer": 2
+        },
+        "125404": {
+          "takes": 0,
+          "takeLines": 0,
+          "holderDays": 11,
+          "corpseDays": 255,
+          "maxCorpseTier": 4,
+          "w4kills": 0,
+          "leadPlayer": 10
+        },
+        "125405": {
+          "takes": 0,
+          "takeLines": 0,
+          "holderDays": 24,
+          "corpseDays": 30,
+          "maxCorpseTier": 3,
+          "w4kills": 0,
+          "leadPlayer": 1
+        },
+        "125406": {
+          "takes": 0,
+          "takeLines": 0,
+          "holderDays": 63,
+          "corpseDays": 23,
+          "maxCorpseTier": 3,
+          "w4kills": 0,
+          "leadPlayer": 1
+        },
+        "125407": {
+          "takes": 0,
+          "takeLines": 0,
+          "holderDays": 182,
+          "corpseDays": 0,
+          "maxCorpseTier": 0,
+          "w4kills": 3,
+          "leadPlayer": 3
+        },
+        "125408": {
+          "takes": 0,
+          "takeLines": 0,
+          "holderDays": 32,
+          "corpseDays": 57,
+          "maxCorpseTier": 3,
+          "w4kills": 0,
+          "leadPlayer": 2
+        }
+      }
+    }
+  },
+  "after": {
+    "n": 8,
+    "seeds": [
+      125401,
+      125402,
+      125403,
+      125404,
+      125405,
+      125406,
+      125407,
+      125408
+    ],
+    "anyTierSeedCount": 3,
+    "kills": 2,
+    "killSeedCount": 1,
+    "villagesLost": 2,
+    "vpDeaths": 58,
+    "totalDays": 706,
+    "vpDeathsPer100d": 8.22,
+    "leadDeaths": 0,
+    "fought": 12,
+    "pool": 46,
+    "idleStranded": 1,
+    "holderLaunchFires": 115,
+    "gearaccessFires": 5,
+    "instrumentErrors": 0,
+    "scopes": {
+      "all": {
+        "rows": 1055,
+        "checks": 39,
+        "shapeChecks": 39,
+        "hopelessShapeChecks": 36,
+        "eligibleChecks": 19,
+        "narrowChecks": 17,
+        "eligibleRows": 5,
+        "fires": 0,
+        "fireRows": 0,
+        "voiced": 0
+      },
+      "expW4": {
+        "rows": 46,
+        "checks": 39,
+        "shapeChecks": 39,
+        "hopelessShapeChecks": 36,
+        "eligibleChecks": 19,
+        "narrowChecks": 17,
+        "eligibleRows": 5,
+        "fires": 0,
+        "fireRows": 0,
+        "voiced": 0
+      },
+      "waveLt4": {
+        "rows": 983,
+        "checks": 0,
+        "shapeChecks": 0,
+        "hopelessShapeChecks": 0,
+        "eligibleChecks": 0,
+        "narrowChecks": 0,
+        "eligibleRows": 0,
+        "fires": 0,
+        "fireRows": 0,
+        "voiced": 0
+      },
+      "nonExpW4": {
+        "rows": 26,
+        "checks": 0,
+        "shapeChecks": 0,
+        "hopelessShapeChecks": 0,
+        "eligibleChecks": 0,
+        "narrowChecks": 0,
+        "eligibleRows": 0,
+        "fires": 0,
+        "fireRows": 0,
+        "voiced": 0
+      }
+    },
+    "allyDowns": 1,
+    "w4Fires": 0,
+    "fireSeeds": [],
+    "conversion": {
+      "eligibleRows": 5,
+      "vKill": 2,
+      "vFlee": 3,
+      "vDie": 0,
+      "other": 0,
+      "killSeeds": [
+        125401
+      ],
+      "share": 0.4
+    },
+    "eligibleRowList": [
+      {
+        "seed": 125401,
+        "day": 56,
+        "vid": "gen_2np6tau",
+        "mid": "influencer",
+        "wave": 4,
+        "outcome": "vFlee",
+        "rounds": 8,
+        "fires": 0,
+        "stayLines": []
+      },
+      {
+        "seed": 125401,
+        "day": 74,
+        "vid": "naran_tumen",
+        "mid": "algorithm",
+        "wave": 4,
+        "outcome": "vFlee",
+        "rounds": 4,
+        "fires": 0,
+        "stayLines": []
+      },
+      {
+        "seed": 125401,
+        "day": 74,
+        "vid": "mara_vasquez",
+        "mid": "eater",
+        "wave": 4,
+        "outcome": "vKill",
+        "rounds": 4,
+        "fires": 0,
+        "stayLines": []
+      },
+      {
+        "seed": 125401,
+        "day": 82,
+        "vid": "thabo_maseko",
+        "mid": "strike",
+        "wave": 4,
+        "outcome": "vKill",
+        "rounds": 9,
+        "fires": 0,
+        "stayLines": []
+      },
+      {
+        "seed": 125403,
+        "day": 66,
+        "vid": "ella_johnson",
+        "mid": "algorithm",
+        "wave": 4,
+        "outcome": "vFlee",
+        "rounds": 7,
+        "fires": 0,
+        "stayLines": []
+      }
+    ],
+    "stayFires": 0,
+    "stayFiresAll": 0,
+    "winnableFixed": 3,
+    "winnableOld": 3,
+    "winnableRows": [
+      {
+        "seed": 125401,
+        "day": 56,
+        "mid": "influencer",
+        "rounds": 8,
+        "mHpLeft": 4,
+        "vHpLeft": 40,
+        "trigger": "T-HOPELESS-P4"
+      },
+      {
+        "seed": 125401,
+        "day": 74,
+        "mid": "algorithm",
+        "rounds": 4,
+        "mHpLeft": 85,
+        "vHpLeft": 42,
+        "trigger": "T-HOPELESS-P4"
+      },
+      {
+        "seed": 125403,
+        "day": 66,
+        "mid": "algorithm",
+        "rounds": 7,
+        "mHpLeft": 232,
+        "vHpLeft": 32,
+        "trigger": "T-HOPELESS-P4"
+      }
+    ],
+    "national": 0,
+    "wins": 6,
+    "table": null,
+    "wave4": 8,
+    "wave5": 2,
+    "medianSurvivalDays": 92,
+    "maxStanding": 425,
+    "perSeed": [
+      {
+        "seed": 125401,
+        "days": 92,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 425,
+        "maxWave": 5,
+        "won": true,
+        "villageLost": false,
+        "fought": 8,
+        "kills": 2,
+        "leadDeaths": 0,
+        "anyTierRows": 8,
+        "vpDeaths": 12,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 4,
+        "winnableFixed": 2,
+        "conversion": {
+          "eligibleRows": 4,
+          "vKill": 2,
+          "vFlee": 2,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 1
+      },
+      {
+        "seed": 125402,
+        "days": 92,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 0,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 0,
+        "vpDeaths": 9,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 125403,
+        "days": 94,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 3,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 3,
+        "vpDeaths": 3,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 1,
+        "winnableFixed": 1,
+        "conversion": {
+          "eligibleRows": 1,
+          "vKill": 0,
+          "vFlee": 1,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 125404,
+        "days": 88,
+        "endReason": "village-lost",
+        "scaleRank": "village",
+        "standing": 199,
+        "maxWave": 4,
+        "won": false,
+        "villageLost": true,
+        "fought": 0,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 0,
+        "vpDeaths": 15,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 125405,
+        "days": 93,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 150,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 0,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 0,
+        "vpDeaths": 4,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 125406,
+        "days": 60,
+        "endReason": "village-lost",
+        "scaleRank": "regional",
+        "standing": 195,
+        "maxWave": 4,
+        "won": false,
+        "villageLost": true,
+        "fought": 0,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 0,
+        "vpDeaths": 10,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 125407,
+        "days": 97,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 360,
+        "maxWave": 5,
+        "won": true,
+        "villageLost": false,
+        "fought": 0,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 0,
+        "vpDeaths": 3,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      },
+      {
+        "seed": 125408,
+        "days": 90,
+        "endReason": "over-other",
+        "scaleRank": "regional",
+        "standing": 199,
+        "maxWave": 4,
+        "won": true,
+        "villageLost": false,
+        "fought": 1,
+        "kills": 0,
+        "leadDeaths": 0,
+        "anyTierRows": 1,
+        "vpDeaths": 2,
+        "stayFiresExpW4": 0,
+        "eligibleRowsExpW4": 0,
+        "winnableFixed": 0,
+        "conversion": {
+          "eligibleRows": 0,
+          "vKill": 0,
+          "vFlee": 0,
+          "vDie": 0,
+          "other": 0
+        },
+        "allyDowns": 0
+      }
+    ],
+    "corpse": {
+      "takes": 27,
+      "takeLines": 27,
+      "gearLines": 58,
+      "seedsWithTakes": 7,
+      "holderDays": 885,
+      "corpseDays": 32,
+      "maxCorpseTier": 3,
+      "poolSeeds": 7,
+      "w4kills": 15,
+      "leadPlayer": 32,
+      "cadenceOk": true,
+      "truthOk": true,
+      "takeSamples": [
+        {
+          "seed": 125401,
+          "day": 55,
+          "line": "Maeve: \"Off Raj's hands, the Hardlight knife. I hate that I'm the one holding it. I won't waste what it cost.\""
+        },
+        {
+          "seed": 125401,
+          "day": 60,
+          "line": "Thabo: \"Off Maureen's hands, the Harvest Scythe. I hate that I'm the one holding it. I won't waste what it cost.\""
+        },
+        {
+          "seed": 125401,
+          "day": 65,
+          "line": "Nikolai: \"I lifted the Godslayer Spear from beside Kalina. My hands shook doing it. They still do, holding it.\""
+        },
+        {
+          "seed": 125401,
+          "day": 75,
+          "line": "Mara: \"Off Maeve's hands, the Hardlight knife. I hate that I'm the one holding it. I won't waste what it cost.\""
+        },
+        {
+          "seed": 125401,
+          "day": 85,
+          "line": "Vasyl: \"Ingrid's Hardlight knife is in my hands now. It should have stayed with them. It can't help them there. It can help us.\""
+        },
+        {
+          "seed": 125401,
+          "day": 87,
+          "line": "Myra: \"I lifted the Hardlight knife from beside Mara. My hands shook doing it. They still do, holding it.\""
+        },
+        {
+          "seed": 125401,
+          "day": 88,
+          "line": "Omar: \"Off Thabo's hands, the Harvest Scythe. I hate that I'm the one holding it. I won't waste what it cost.\""
+        },
+        {
+          "seed": 125402,
+          "day": 68,
+          "line": "Nikolai: \"Giulia's Phase blade is in my hands now, and I keep listening for them to ask for it back.\""
+        },
+        {
+          "seed": 125402,
+          "day": 91,
+          "line": "Gugu: \"I took the Starfall bow from beside Hassan. Forgive me. I'll carry it the way you did — out front.\""
+        },
+        {
+          "seed": 125403,
+          "day": 82,
+          "line": "Giulia: \"Ruby's Hardlight knife is in my hands now, and I keep listening for them to ask for it back.\""
+        },
+        {
+          "seed": 125404,
+          "day": 55,
+          "line": "Grace: \"Peyton's Starfall bow is in my hands now, and I keep listening for them to ask for it back.\""
+        },
+        {
+          "seed": 125404,
+          "day": 56,
+          "line": "Grace: \"I took the Hardlight knife from beside Peyton. Forgive me. I'll carry it the way you did — out front.\""
+        },
+        {
+          "seed": 125404,
+          "day": 57,
+          "line": "Raj: \"I took the Hardlight knife from beside Emma. Forgive me. I'll carry it the way you did — out front.\""
+        },
+        {
+          "seed": 125404,
+          "day": 71,
+          "line": "Onni: \"Off Grace's hands, the Starfall bow. I hate that I'm the one holding it. I won't waste what it cost.\""
+        },
+        {
+          "seed": 125404,
+          "day": 72,
+          "line": "Sigrun: \"Off Grace's hands, the Hardlight knife — taken, not inherited. There's a difference, and I feel every bit of it.\""
+        },
+        {
+          "seed": 125405,
+          "day": 84,
+          "line": "Ursula: \"Hazel's Phase blade is in my hands now, and I keep listening for them to ask for it back.\""
+        },
+        {
+          "seed": 125405,
+          "day": 85,
+          "line": "Ava: \"I lifted the Starfall bow from beside Hazel. My hands shook doing it. They still do, holding it.\""
+        },
+        {
+          "seed": 125405,
+          "day": 86,
+          "line": "Ella: \"I lifted the Starfall bow from beside Hazel. My hands shook doing it. They still do, holding it.\""
+        },
+        {
+          "seed": 125406,
+          "day": 51,
+          "line": "Brunhilde: \"I lifted the Starfall bow from beside Mateo. My hands shook doing it. They still do, holding it.\""
+        },
+        {
+          "seed": 125406,
+          "day": 52,
+          "line": "Nathan: \"I lifted the Harvest Scythe from beside Tomas. My hands shook doing it. They still do, holding it.\""
+        },
+        {
+          "seed": 125406,
+          "day": 55,
+          "line": "Nathan: \"I took the Starfall bow from beside Brunhilde. Forgive me. I'll carry it the way you did — out front.\""
+        },
+        {
+          "seed": 125406,
+          "day": 56,
+          "line": "Adaeze: \"Off Mason's hands, the Hardlight knife — taken, not inherited. There's a difference, and I feel every bit of it.\""
+        },
+        {
+          "seed": 125406,
+          "day": 57,
+          "line": "Latifa: \"I lifted the Phase sling from beside Marvin. My hands shook doing it. They still do, holding it.\""
+        },
+        {
+          "seed": 125406,
+          "day": 58,
+          "line": "Latifa: \"Off Nathan's hands, the Harvest Scythe — taken, not inherited. There's a difference, and I feel every bit of it.\""
+        },
+        {
+          "seed": 125406,
+          "day": 59,
+          "line": "Latifa: \"I took the Starfall bow from beside Nathan. Forgive me. I'll carry it the way you did — out front.\""
+        },
+        {
+          "seed": 125408,
+          "day": 67,
+          "line": "Inderjit: \"Off Dominic's hands, the Harvest Scythe. I hate that I'm the one holding it. I won't waste what it cost.\""
+        },
+        {
+          "seed": 125408,
+          "day": 68,
+          "line": "Gerald: \"Dominic's Phase sling is in my hands now, and I keep listening for them to ask for it back.\""
+        }
+      ],
+      "perSeed": {
+        "125401": {
+          "takes": 7,
+          "takeLines": 7,
+          "holderDays": 196,
+          "corpseDays": 11,
+          "maxCorpseTier": 2,
+          "w4kills": 7,
+          "leadPlayer": 9
+        },
+        "125402": {
+          "takes": 2,
+          "takeLines": 2,
+          "holderDays": 25,
+          "corpseDays": 2,
+          "maxCorpseTier": 1,
+          "w4kills": 1,
+          "leadPlayer": 4
+        },
+        "125403": {
+          "takes": 1,
+          "takeLines": 1,
+          "holderDays": 198,
+          "corpseDays": 1,
+          "maxCorpseTier": 1,
+          "w4kills": 0,
+          "leadPlayer": 3
+        },
+        "125404": {
+          "takes": 5,
+          "takeLines": 5,
+          "holderDays": 67,
+          "corpseDays": 7,
+          "maxCorpseTier": 3,
+          "w4kills": 2,
+          "leadPlayer": 8
+        },
+        "125405": {
+          "takes": 3,
+          "takeLines": 3,
+          "holderDays": 47,
+          "corpseDays": 3,
+          "maxCorpseTier": 2,
+          "w4kills": 0,
+          "leadPlayer": 1
+        },
+        "125406": {
+          "takes": 7,
+          "takeLines": 7,
+          "holderDays": 74,
+          "corpseDays": 5,
+          "maxCorpseTier": 1,
+          "w4kills": 1,
+          "leadPlayer": 3
+        },
+        "125407": {
+          "takes": 0,
+          "takeLines": 0,
+          "holderDays": 182,
+          "corpseDays": 0,
+          "maxCorpseTier": 0,
+          "w4kills": 3,
+          "leadPlayer": 3
+        },
+        "125408": {
+          "takes": 2,
+          "takeLines": 2,
+          "holderDays": 96,
+          "corpseDays": 3,
+          "maxCorpseTier": 2,
+          "w4kills": 1,
+          "leadPlayer": 1
+        }
+      }
+    }
+  },
+  "confirmOnly": null
+}

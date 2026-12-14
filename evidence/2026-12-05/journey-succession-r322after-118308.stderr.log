@@ -1,0 +1,36 @@
+
+ORGANIC DEATH d38: Jada -> Naomi, topTrust=[{"id":"Somchai","t":100},{"id":"Pavel","t":90},{"id":"Stan","t":90},{"id":"Naran","t":90}]
+INH readable=true scripted=false deadItems=0 distinct=0 transferred=0 vanished=0 keptPlants=20 inheritedPlants=0 keptSkills=6 inheritedSkills=0 succTrustPre=90 succTrustPost=56
+PARITY readable=true equal=true inherited=[] pre=["bloodhound","lucky_rock","beast_calm","trophy_room"] post=["bloodhound","lucky_rock","beast_calm","trophy_room"]
+DEATH d38 (organic (phase A)): Jada -> Naomi | passed=true lin=true mo=true trust=56 vouchers=8
+  BURIAL d+3: corpse found=true respects=true bury=true
+  CONVO d+3 with Somchai (refused=false)
+  CONVO d+3 with Pavel (refused=false)
+  STRANGER-PROBE d+3 with Petra (trust=27 refused=false)
+  BOND-CONVO d+3 with Rachel (depth=2 v=70 refused=false)
+  CONVO d+7 with Somchai (refused=false)
+  CONVO d+7 with Pavel (refused=false)
+  CONVO d+14 with Somchai (refused=false)
+  CONVO d+14 with Pavel (refused=false)
+  BOND-CONVO d+14 with Rachel (depth=2 v=70 refused=false)
+  CONVO d+30 with Antônio (refused=false)
+  CONVO d+30 with Somchai (refused=false)
+  CONVO d+45 with Antônio (refused=false)
+  CONVO d+45 with Nilson (refused=false)
+
+FUNERAL: deathBeat=5 recover=1 vouch=1 (eligible=8) echo=8 organicBurial={"respects":false,"bury":false} halfRation=2
+
+MEAL-GATE: audited=51 violations=0 noMealDays=3 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=52 signals={"levelUp":true,"systemVoice":59,"offerLines":31,"codexPlantsDelta":14,"codexSkillsDelta":10,"codexAbilitiesDelta":4,"xpDelta":53,"any":true} pantry 74228->11060
+TRUST-DIALS: office 56->78 (+22, climb) | villageMean 71.5->82.2 (+10.7, climb) | ge60 8->8 | movers>=5: [{"id":"Oliver","from":61,"to":90,"delta":29},{"id":"Nilson","from":64,"to":90,"delta":26},{"id":"Antônio","from":81,"to":100,"delta":19},{"id":"Petra","from":15,"to":27,"delta":12},{"id":"Viola","from":50,"to":60,"delta":10}]
+DEED-LEDGER: calls=17 summary={"teachPlant":{"calls":6,"ok":6,"deltaSum":0,"deltaN":6,"positive":0,"meanDelta":0},"giveFood":{"calls":8,"ok":8,"deltaSum":5,"deltaN":8,"positive":5,"meanDelta":0.63},"donateToPantry":{"calls":3,"ok":3,"deltaSum":0,"deltaN":0,"positive":0,"meanDelta":null}}
+
+IDENTITY TRIPS: raw=1 grief-excluded=0
+METRICS: m1=true m2a=true m2b=true m3=true(echoMentions=8 (convo=8, say=0)) m4=true m5=manual | endDay=90 alive=9 over=true
+anomalies: 0
+S-METRICS: s1=false s2=true s3=true s4=false s5=true dayAdv=52
+T-METRICS: t1=true(panels=d+0,d+7,d+14,d+30) t2=true(deedCalls=17) trustVerdict={"readable":true,"officeMantle":56,"officeLast":78,"officeDelta":22,"officeClass":"climb","villageMantle":71.5,"villageLast":82.2,"villageDelta":10.7,"villageClass":"climb","villageGe60Mantle":8,"villageGe60Last":8,"movers":[{"id":"Oliver","from":61,"to":90,"delta":29},{"id":"Nilson","from":64,"to":90,"delta":26},{"id":"Antônio","from":81,"to":100,"delta":19},{"id":"Petra","from":15,"to":27,"delta":12},{"id":"Viola","from":50,"to":60,"delta":10}]}
+E6/CALLCHECK: e6={"callMoves":6,"withCensus":6,"chainHandoffs":1,"trustMoves":5} callCheck={"dailyMoveDays":6,"callMoveDays":5,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=true(echoV2b=10 (v2=10, excludedLoot=0))
+E7/R47: e7={"trustMoves":5,"soloOffice":1,"soloOfficeDeltas":[1],"soloBearerDeltaExact":[1],"singleMoverBearer":2,"singleMoverOther":1,"eventClass":{"event-only":0,"deed-only":1,"both":4,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":8,"v2":10,"v2Say":2,"v2Delta":2,"arcExcluded":3,"teleWeek2":5,"collision":[]} e2={"chainN":1,"known":1,"unknown":0} e3={"dailyDays":52,"moves":6}

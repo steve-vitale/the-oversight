@@ -230,16 +230,39 @@
         // verbatim requirements line (Angelo seed 61 / Ruth seed 82 / Erin
         // seed 103 — the position-blocked line x6-7, transcript-verified).
         // The recap handler already solved this class (convoRecapLine's
-        // count-aware reframe); same treatment here, keyed on the raw line
-        // so a state change (they move next to you -> ready) naturally
-        // resets the counter. Deterministic rotation (not convoPickCycle):
+        // count-aware reframe); same treatment here, keyed on the block
+        // reason (r314; raw line when no reasonKey) so a state change
+        // (they move next to you -> ready) naturally re-arms. Deterministic
+        // rotation (not convoPickCycle):
         // interface info wants predictability, not flavor variety. Blocked
         // lines only — a successful favor_action performance is untouched.
         if (!result.ok && line) {
           c._favorReqSaid = c._favorReqSaid || {};
           const rawReq = String(line);
           if (c._favorReqSaid[rawReq]) {
-            c._favorReqReframes = (c._favorReqReframes || 0) + 1;
+            // PER-REASON REFRAME COUNT (journey-social r314 2026-12-05,
+            // replacing r297's per-raw-line count): the rung counts
+            // repeats of THIS REQUIREMENT in this sitting. r297 keyed
+            // on the raw line so a second line could not inherit the
+            // first's rung and say "I've told you three times now"
+            // about something heard once (r283: a forage press
+            // inheriting the requirements count, n3=2) — but the
+            // Haven-door block rotates 4 variant phrasings per pool
+            // (favorblock / favorpartner), so the raw-line key
+            // fragmented the rung across wordings: "As I said —" x4
+            // (once per variant), never past "Like I said" in a
+            // sitting (r297 corpus: 9 dilution sittings; it also
+            // broke the r195 proof, RED unnoticed). The reasonKey is
+            // the requirement's identity: variants of one pool climb
+            // ONE ladder, while lines with no reasonKey (food, wound
+            // care, a forage-press result) keep the raw-line key, so
+            // a different requirement still starts at rung 1.
+            // _favorReqSaid stays per raw line — the 4 variants still
+            // serve raw first (r130 variety) and persists across
+            // sittings (they told you before).
+            const reframeKey = status.reasonKey || rawReq;
+            c._favorReqReframesByKey = c._favorReqReframesByKey || {};
+            const reframesN = (c._favorReqReframesByKey[reframeKey] = (c._favorReqReframesByKey[reframeKey] || 0) + 1);
             // FAVOR-REQUIREMENTS SPEND-OUT (journey-social r35 2026-10-20):
             // the r21 reframe pool has no cap — past the escalation the NPC
             // parrots "I've told you three times now — ..." verbatim
@@ -264,7 +287,7 @@
             // stops answering, they don't find a fourth synonym — the
             // re-serve press voices the honest exit instead of the repeat.
             let favorReqSpentOut = false;
-            if (c._favorReqReframes > 3) {
+            if (reframesN > 3) {
               const escKey = status.reasonKey || rawReq;
               // M12-CAP (journey-succession r262 2026-11-21): once the
               // circles exit has fired for this block reason in this
@@ -302,8 +325,8 @@
                 `Like I said — ${rawReq}`,
                 `Still the same thing — ${rawReq}`,
               ];
-              line = c._favorReqReframes <= 3
-                ? reframes[(c._favorReqReframes - 1) % reframes.length]
+              line = reframesN <= 3
+                ? reframes[(reframesN - 1) % reframes.length]
                 : `I've told you three times now — ${rawReq}`;
             }
           }
@@ -543,8 +566,12 @@
         // when the favor's why + all need phrasings are ledger-blocked —
         // fall back to the comfort pool so the turn still speaks instead
         // of voicing a null beat into silence.
-        const eb = (completing && typeof c.want.def?.engageBeat === 'function')
+        let eb = (completing && typeof c.want.def?.engageBeat === 'function')
           ? c.want.def.engageBeat.call(this, vid) : null;
+        // DRY-OTHER (journey-succession r356): a ledger-blocked
+        // engageBeat would dry at emission; the comfort pool is the
+        // honest alternate (same class as the r166 ALL-BLOCKED note).
+        if (eb && typeof this.convoWouldBlock === 'function' && this.convoWouldBlock(vid, eb)) eb = null;
         const raw = eb || this.convoPickCycle(vid, 'dlg:comfort:lines', [
           '"Thanks. ...Thanks for saying that."',
           '"I — yeah. It helps, hearing that."',
@@ -555,7 +582,14 @@
           'They shake their head, then nod — both true at once. "Talk to me a bit. That helps more than anything."',
         ]) || '"Thanks. ...Thanks for saying that."';
         const line = this.voiceLine ? this.voiceLine(vid, raw) : raw;
-        this.sayLine(vid, line, { tag: 'comfort' });
+        // DRY-OTHER (journey-succession r356): convoPickCycle now
+        // skips ledger-blocked pool lines; a still-blocked line
+        // means the whole comfort pool is in the run ledger. The
+        // comfort response is a pooled stock beat — emit it as
+        // structural grammar (per-villager cycle spaces repeats)
+        // rather than drying to train-of-thought at the exact
+        // moment the player comforted them (r349 Emma/Tariq).
+        this.sayLine(vid, line, { tag: 'comfort', structural: !!(line && typeof this.convoWouldBlock === 'function' && this.convoWouldBlock(vid, line)) });
         // GRIEF WINDDOWN (journey-landing r42 2026-10-23): the grief thread
         // is a two-beat exchange (opener + comfort) with no follow-up
         // machinery. Its only winddown was the dlg:more -> dry-admission
@@ -676,9 +710,17 @@
         // NO HOLLOW FALLBACK (dialog-ui-fix 2026-10-11, defect 6): the old
         // "I'll let you know what I need" promised a favor that never came.
         // Without a want def, the honest answer is that nothing is needed.
+        // NOWANT POOL (journey-succession r356): was 2 lines — both
+        // ledgered by other villagers inside the 48-entry window
+        // repeatedly (r349 5 hits, r356 4/5), drying the answer to
+        // "How can I help?" Five lines + convoPickCycle ledger-skip
+        // + structural-when-wholly-blocked below.
         if (!favorLine) favorLine = this.convoPickCycle(vid, 'dlg:help:nowant', [
           '"Honestly? I\'m alright right now. Just good to talk."',
           '"Nothing I can name. Company\'s enough."',
+          '"No need I can point at. Ask me tomorrow, maybe."',
+          '"I\'m carrying what I can carry. Sit a while, if you like."',
+          '"Nothing pressing. That\'s rarer than it sounds."',
         ]) || '"Honestly? I\'m alright right now."';
         // F4c GUARD (journey-succession r224): the want's line may already
         // have been spoken recently (run ledger) — e.g. the seek_taken
@@ -692,10 +734,20 @@
           const fallback = this.convoPickCycle(vid, 'dlg:help:nowant', [
             '"Honestly? I\'m alright right now. Just good to talk."',
             '"Nothing I can name. Company\'s enough."',
+            '"No need I can point at. Ask me tomorrow, maybe."',
+            '"I\'m carrying what I can carry. Sit a while, if you like."',
+            '"Nothing pressing. That\'s rarer than it sounds."',
           ]) || '"Honestly? I\'m alright right now."';
           composed = this.convoComposeDlg(vid, fallback, choiceId);
         }
-        const said = this.sayLine(vid, composed, { tag: (c.want && c.want.id === 'ask_favor') ? 'favor' : undefined });
+        // DRY-OTHER (journey-succession r356): if the composed line
+        // is still ledger-blocked here, the whole nowant pool is in
+        // the run ledger (convoPickCycle already skipped what it
+        // could). Emit the pooled stock answer as structural
+        // grammar instead of the dry line; a favor line reaching
+        // here blocked means the F4c fallback also blocked, same
+        // honest stock answer. Per-villager cycle spaces repeats.
+        const said = this.sayLine(vid, composed, { tag: (c.want && c.want.id === 'ask_favor') ? 'favor' : undefined, structural: !!(composed && typeof this.convoWouldBlock === 'function' && this.convoWouldBlock(vid, composed)) });
         // BLOCKED REPEAT (dialog-ui-fix 2026-10-11, defect 6; cycling
         // journey-social 2026-10-12): if sayLine's ledger blocked the line,
         // do NOT return it as if spoken -- that desyncs the UI into "options
@@ -870,14 +922,34 @@
           // deepens — the fear gets said out loud — and the want resolves
           // as 'heeded' instead of looping. Same shape as the dlg:stay
           // deepen.
-          const raw = this.convoPickCycle(vid, 'dlg:heed:deepen', [
+          // HEED-DEEPEN PRE-CHECK (journey-social r297, Arm C): the
+          // r283 generic-branch fix never reached this branch —
+          // convoPickCycle never asks convoWouldBlock, and sayLine
+          // dry-replaces RUN-blocked lines even when a fallback is
+          // supplied (the fallback only covers same-sitting
+          // self-repeats). Same treatment as the generic branch: serve
+          // the first unblocked deepen line; if all are blocked, fall
+          // back to a fresh warning variant; last resort pool[0].
+          const deepenPool = [
             '"I mean it. I\'ve watched people walk out sure and not walk back. Don\'t be the next one I have to stop waiting for."',
             '"...I keep seeing it. Whatever it was, out past the treeline. I don\'t want to be the one telling the fire you didn\'t come back."',
             '"You hear me, right? Not the words — the part underneath. I\'m scared, and I\'m asking you not to make me watch it happen."',
             '"Last night I laid awake listening. Every sound was you not coming back. Please. Just — come back."',
             '"I\'m not trying to fence you in. I\'m trying to still have you here tomorrow. That\'s the whole of it."',
-          ]) || '"I mean it. I\'ve watched people walk out sure and not walk back."';
-          line = raw;
+          ];
+          line = null;
+          for (let di = 0; di < deepenPool.length; di++) {
+            let cand = null;
+            try { cand = this.convoPickCycle(vid, 'dlg:heed:deepen', deepenPool); } catch (e) { cand = null; }
+            if (!cand) break;
+            try { if (typeof this.convoWouldBlock === 'function' && this.convoWouldBlock(vid, cand)) continue; } catch (e) {}
+            line = cand;
+            break;
+          }
+          if (!line) {
+            try { if (typeof this.convoWantWarning === 'function') line = this.convoWantWarning(vid); } catch (e) { line = null; }
+          }
+          if (!line) line = deepenPool[0];
           this.sayLine(vid, line, { tag: 'warning', fallback: () => this.convoSelfRepeatLine(vid) });
           // warn_you resolves as 'heeded' — the want's own closeLine
           // ("Good. Just — be careful. I mean it.") carries the goodbye.
@@ -955,39 +1027,63 @@
         c.transcript.push({ who: 'you', text: '"I\'ll stay a while."' });
         try { this.resolveConsequence(vid, { trust: 1, mood: 1, temper: 'kind', name: 'dlg:stay' }); } catch (e) {}
         const stays = (c._stayCount = (c._stayCount || 0) + 1);
+        // COMFORT POOLS (journey scale r4 2026-10-14): deepen was 2
+        // lines (identical grief scripts), generic was 3 (Ruby d85 /
+        // Wolfgang d105 / Kai d105 recited the identical sequence).
+        // Five deepen + seven generic variants now, originals first.
+        const stayDeepenPool = [
+          '"...I keep thinking about them. About — everyone. Sorry. It just comes out, sitting here."',
+          '"You know what\'s worst? The quiet parts. When the fire\'s the only one talking."',
+          '"I keep count of who\'s at the fire. I don\'t mean to — I just notice the gaps."',
+          '"Some nights I\'m fine. Tonight I\'m not. That\'s the whole story."',
+          '"Don\'t tell the others —" a glance sideways. "I don\'t know if I\'m doing any of this right."',
+        ];
+        const stayGenericPool = [
+          '"Nice. Sit. The fire\'s warm."',
+          '"Good. Company\'s company."',
+          'They shift over, making room. "Stay as long as you like."',
+          'They lean back on their hands. "Wind\'s up tonight. Good night to not be walking."',
+          'They pat the ground beside them. "Here. It\'s dry."',
+          '"Careful — that log\'s hotter than it looks." They shift it with a boot, making space.',
+          '"Mm." They don\'t look up from the fire, but they nod you down. "Sit."',
+        ];
+        // STAY-DRY PRE-CHECK (journey-social r314 Arm B): both stay
+        // branches picked via convoPickCycle with no convoWouldBlock
+        // pre-check and no sayLine fallback — a stay line another
+        // villager said recently is run-ledger-blocked and sayLine
+        // dry-replaced it ("...Sorry, lost my train of thought."
+        // answering "I'll stay a while.", Rosa 45879 r314 pilot; the
+        // suspect r297's metric review named). Mirror heed (r283
+        // generic / r297 deepen): serve the first unblocked candidate;
+        // if the whole pool is blocked, fall back to the other stay
+        // pool (company lines either way); last resort pool[0] with
+        // the self-repeat fallback.
+        const pickStay = (key, pool, fbKey, fbPool) => {
+          for (const [k, pl] of [[key, pool], [fbKey, fbPool]]) {
+            for (let i = 0; i < pl.length; i++) {
+              let cand = null;
+              try { cand = this.convoPickCycle(vid, k, pl); } catch (e) { cand = null; }
+              if (!cand) break;
+              try { if (typeof this.convoWouldBlock === 'function' && this.convoWouldBlock(vid, cand)) continue; } catch (e) {}
+              return cand;
+            }
+          }
+          // Both pools run-blocked: the self-repeat deflection pool is
+          // never ledgered, so it cannot dry — serve it directly
+          // (sayLine's fallback only covers same-sitting repeats;
+          // run-blocks dry-replace despite a fallback, r297).
+          try { return this.convoSelfRepeatLine(vid) || pool[0]; } catch (e) { return pool[0]; }
+        };
         let line;
         if (stays >= 4) {
-          // COMFORT POOLS (journey scale r4 2026-10-14): was 2 lines —
-          // the fourth stay deepened into one of two identical grief
-          // scripts. Five variants now, each naming the weight out loud
-          // without fabricating shared history.
-          const raw = this.convoPickCycle(vid, 'dlg:stay:deepen', [
-            '"...I keep thinking about them. About — everyone. Sorry. It just comes out, sitting here."',
-            '"You know what\'s worst? The quiet parts. When the fire\'s the only one talking."',
-            '"I keep count of who\'s at the fire. I don\'t mean to — I just notice the gaps."',
-            '"Some nights I\'m fine. Tonight I\'m not. That\'s the whole story."',
-            '"Don\'t tell the others —" a glance sideways. "I don\'t know if I\'m doing any of this right."',
-          ]) || '"...I keep thinking about them. About — everyone."';
-          line = raw;
-          this.sayLine(vid, line, { tag: 'comfort' });
+          line = pickStay('dlg:stay:deepen', stayDeepenPool, 'dlg:stay:lines', stayGenericPool);
+          this.sayLine(vid, line, { tag: 'comfort', fallback: () => this.convoSelfRepeatLine(vid) });
           // seek_comfort resolves as 'comforted' — the want's own closeLine
           // ("Thanks for... you know. Just listening.") carries the goodbye.
           this.convoWantEngage(vid, 'commit');
         } else {
-          // COMFORT POOLS (journey scale r4 2026-10-14): was 3 lines —
-          // Ruby d85 ≡ Wolfgang d105 ≡ Kai d105 recited the identical
-          // stay sequence verbatim. Seven variants now, gritty-warm,
-          // no filler. Originals stay first (tone kept).
-          line = this.convoPickCycle(vid, 'dlg:stay:lines', [
-            '"Nice. Sit. The fire\'s warm."',
-            '"Good. Company\'s company."',
-            'They shift over, making room. "Stay as long as you like."',
-            'They lean back on their hands. "Wind\'s up tonight. Good night to not be walking."',
-            'They pat the ground beside them. "Here. It\'s dry."',
-            '"Careful — that log\'s hotter than it looks." They shift it with a boot, making space.',
-            '"Mm." They don\'t look up from the fire, but they nod you down. "Sit."',
-          ]) || '"Nice. Sit. The fire\'s warm."';
-          this.sayLine(vid, line, { tag: 'small' });
+          line = pickStay('dlg:stay:lines', stayGenericPool, 'dlg:stay:deepen', stayDeepenPool);
+          this.sayLine(vid, line, { tag: 'small', fallback: () => this.convoSelfRepeatLine(vid) });
           this.convoWantEngage(vid, 'engage');
         }
         return { line, choices: this.convoChoices(vid), ended: false, transcript: c.transcript.slice() };

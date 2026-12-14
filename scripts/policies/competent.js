@@ -782,7 +782,11 @@ function talkRound(Game, ctx) {
 }
 
 // ---------- HELD CONVERSATIONS (blitz simpolicy 2026-10-13) ----------
-// Env gate COMPETENT_TALK=1 enables; default OFF — baseline byte-identical.
+// Default ON since sim-talkflip-b (2026-12-11): linktalk-b proved
+// held conversations + raiser seating convert raises (second link
+// 16/16, national 15/16 vs flags-off 0/16, 0/16), so the competent
+// scholar sits down by default. COMPETENT_TALK=0 is the explicit
+// opt-out (exact old behavior); =1 also on. Mirror counterAnswerOn.
 //
 // talkRound opens a conversation and walks straight out (endConvo 'left',
 // zero exchanges): the trust stipend without the talk. The driverless
@@ -808,10 +812,43 @@ function talkRound(Game, ctx) {
 // journey-endgame r8 convo-in-daily wedge used a different driver shape
 // (a separate probe driver, endConvo 'done'); the pilot watches run timing
 // for any recurrence.
-function talkOn() { return process.env.COMPETENT_TALK === '1'; }
+function talkOn() { return process.env.COMPETENT_TALK !== '0'; }
+
+// ---------- RAISER SEAT (sim-raiserseat-a 2026-11-10, re-applied 2026-11-28) ----------
+// Default ON since sim-talkflip-b (2026-12-11, with talkOn above;
+// linktalk-b evidence). RAISER_SEAT=0 is the explicit opt-out
+// (exact old behavior); =1 also on. A villager with a pending link raise is
+// carrying an undelivered ask the village knows about (it appears in the
+// talk menu when the scholar sits with them) with a 3-day life; on seed
+// 150206 twenty-eight such asks expired unanswered while the scholar
+// held 1,251 conversation turns, because talkScore's stranger and
+// least-talked-to rewards rank the most trusted, most-talked-to villager
+// out of the two daily seats. The signal only prioritizes TALKING to the
+// raiser; it never decides the link (the accept/decline picker is
+// untouched). +35: above the whole stranger/count spread (max 30), so a
+// raiser outranks any stranger even from a zero base; below grief (+50)
+// and an unresolved want (+100), so comfort and direct wants keep their
+// priority. Sized from a scratch probe of the failing seed 150206: the
+// best raiser needed at most +21 to make the top-2 on any pending-raise
+// day (median +6); +35 covers the whole field with margin. Gated on
+// answerability: with no shared language (commLevel 'none') the ask
+// never appears in the menu, so no seat is spent on it (fail-open if
+// commLevel is missing, matching bondChoices).
+// Round-2 note (2026-11-28): this signal was built + NO-GO'd 2026-11-10
+// (second links 6/8 vs 7/8 — the counter wall, not the seating, blocked
+// it) and reverted; it is re-applied here for a re-test on current master
+// (comparison R) and with COUNTER_ANSWER on both legs (comparison S),
+// now that counterconfirm-a GO'd. See evidence/2026-11-28/sim-raiserseat-a-prereg.md.
+function raiserSeatOn() { return process.env.RAISER_SEAT !== '0'; }
+const RAISER_SEAT_BONUS = 35;
 
 // ---------- COUNTER ANSWER (sim-counterclose-a 2026-11-10) ----------
-// Env gate COUNTER_ANSWER=1 enables; default OFF. A staged counter is
+// Default ON since sim-counterflip-a (2026-12-04 enriched flip
+// re-judge FLIP-GO: gate 5 counters incl 3/3 known-stall, pending
+// days 715->6, second links 12->16/16, starvation rate flat,
+// deaths/100d down, panel community loss unchanged; evidence
+// evidence/2026-12-04/sim-counterflip-a.md). COUNTER_ANSWER=0 is
+// the explicit opt-out; =1 also on. A staged counter is
 // the table waiting for an answer: pendingCounter never expires and
 // proposeLink refuses every new propose while one sits, so one early
 // counter (raiserseat-a: day 6 / day 10, the seed's first propose)
@@ -826,7 +863,7 @@ function talkOn() { return process.env.COMPETENT_TALK === '1'; }
 // does not bow for the asking). Called once daily at the top of
 // daily(), before any conversation can re-knock: a counter staged
 // during day N's talks is answered at the start of day N+1.
-function counterAnswerOn() { return process.env.COUNTER_ANSWER === '1'; }
+function counterAnswerOn() { return process.env.COUNTER_ANSWER !== '0'; }
 const COUNTER_SWEETEN_PANTRY_MIN = 12000; // same bar as courting a subordinate link
 const COUNTER_SWEETEN_KCAL = 1500; // the engine's sweetener price (hierarchy.js answerCounter)
 
@@ -855,11 +892,1235 @@ function answerPendingCounter(Game, ctx) {
   } catch (e) { ctx.counterAnswerErr = String(e && e.message).slice(0, 80); }
 }
 
+// ---------- COURT ANSWER (sim-courtmail-a 2026-12-05) ----------
+// Default ON (COURT_ANSWER=0 opts out — flip note below). A staged
+// national beat (pendingNational) never expires
+// while its polity holds and has no reminder: tributebar census staged
+// the First Court on 5/8 seeds, pending 73-88d, answers 0, because the
+// only answer UI is DOM buttons (app.js data-national) this policy never
+// touches and _answermailDriveDaily explicitly never answers national
+// beats. A competent player answers the court: shape-mapped generous
+// answer (Nov 14 answercourt map), never refuse/walk, unknown shape not
+// answered. Called once daily at the top of daily(), right after the
+// counter answer: a beat staged at day N's boundary is answered at the
+// start of day N+1's policy daily. DEFAULT ON since sim-courtshape-a
+// (2026-12-05, frozen flip rule fired at 16 seeds: gate 14/16 staged,
+// shaped answered 14/14, national census/feast/shaped 0/14/14, deaths
+// shaped-vs-census -2.67/100d, starvation -0.042/100d, panel community
+// loss no regression). COURT_ANSWER=0 is the opt-out (mirror
+// counterAnswerOn); census legs must pin =0 explicitly.
+function courtAnswerOn() { return process.env.COURT_ANSWER !== '0'; }
+const COURT_ANSWERS = { lead: 'feast', conquest: 'mercy', belong: 'swear', covenant: 'pact', trade: 'sign' };
+// Shaped First Court answer (sim-courtshape-a): HOST is the default lead
+// answer — speaker loaned 7d, trust +6, no kcal — instead of feast
+// (-5,000 kcal, trust +10). Courtconfirm feast breached the deaths
+// guardrail (+3.11/100d vs +2.0 bar); courtshape host passed every
+// frozen bar on a fresh band (feast also passed there at -2.12/100d —
+// see evidence; the flip follows the pre-registered rule, not a claim
+// host is proven cheaper than feast). COURT_SHAPE=feast restores the
+// feast lead; any other/unset value = host. Only the lead shape moves.
+function courtShape() { return process.env.COURT_SHAPE === 'feast' ? 'feast' : 'host'; }
+
+function answerPendingCourt(Game, ctx) {
+  if (!courtAnswerOn()) return null;
+  ctx = ctx || {};
+  try {
+    const pn = (Game.state || {}).pendingNational;
+    if (!pn || !Game.answerNationalChoice) return null;
+    const how = (pn.shape === 'lead' && courtShape() === 'host') ? 'host' : COURT_ANSWERS[pn.shape];
+    if (!how) { ctx.courtUnknownShape = (ctx.courtUnknownShape || 0) + 1; return 'unknown-shape'; }
+    const r = Game.answerNationalChoice(how);
+    ctx.courtAnswered = (ctx.courtAnswered || 0) + 1;
+    ctx.courtAnswerShape = pn.shape;
+    ctx.courtAnswerHow = how;
+    return how;
+  } catch (e) { ctx.courtAnswerErr = String(e && e.message).slice(0, 80); return null; }
+}
+
+// ---------- RE-TEND (sim-retend-a 2026-12-05) ----------
+// RETEND=1 armed, default OFF (off = zero reads, no ctx writes).
+// Seasoning census (sim-seasoning-a DIAG-GO): both non-stagers
+// were trust-window misses — subordinate trust peaked >=40
+// while young, decayed below 40 before age-30 seasoning
+// completed, and nobody ever re-tended (villager
+// winPlanBondsTick stops when plan-holders/pantryDays gates
+// fail; competent had no link-tending verb). A competent
+// player clicks the links panel's Send grain button
+// (app.js data-link-tend -> Game.tendLink, 1,500 kcal ->
+// +8 trust, once/week/link) on bonds going cold: trust<40,
+// age>=21 (early villager tending has had its chance; catch
+// the crossing before/at age 30), not conquered/mourning/
+// already-tended-this-week. Priority age>=30, then trust
+// descending (closest to seasoning first). Cap 2/dawn.
+// Floors re-read per tend: pantry>=4,500 (never take it below
+// 3,000), living>=3 (never send grain from a dying fire).
+// Reads are the player's own link rows (trust/formed day as
+// the panel shows them). Prereg:
+// evidence/2026-12-05/sim-retend-a-prereg.md.
+function retendOn() { return process.env.RETEND === '1'; }
+const RETEND_TRUST_BAR = 40;
+const RETEND_MIN_AGE = 21;
+const RETEND_MAX_PER_DAWN = 2;
+const RETEND_PANTRY_MIN = 4500;
+const RETEND_LIVING_MIN = 3;
+
+// RETEND2 (sim-retend2-a 2026-12-05): same candidates /
+// priority / cap / verb as RETEND, ONE variable changed —
+// the pantry floor. RETEND's flat 4,500 starved seed 154103
+// (6 tends, 9,000 kcal from a thinning pantry; ~0.3 gross
+// days for a mid roster). RETEND2 sends grain only from
+// genuine surplus: pantry >= 1,500 + 2,000 x living, i.e.
+// after paying the tend price one full gross adult-day
+// (2,000 kcal/person/day: BALANCING villager need, code
+// kcalPerDay default, pantryDaysEstimate roster fallback)
+// remains for every living mouth, zero inflow assumed.
+// Gross roster-days, deliberately NOT pantryDaysEstimate
+// (net burn reads thin pantries as many days while inflow
+// lasts — the 154103 shape). Default OFF; both envs off =
+// zero reads / zero ctx writes. RETEND=1 alone unchanged.
+// Both set (never in judged legs): RETEND2 floor wins.
+// Flip priced sim-retendflip-a (2026-12-05): pilot NO-GO
+// killed-at-pilot on current substrate (trust-short pool
+// 6/8 seeds win-truncated, fired 2, starvation +2) —
+// default-ON reverted, opt-in RETEND2=1 settled. See
+// evidence/2026-12-05/sim-retendflip-a.md.
+// Prereg: evidence/2026-12-05/sim-retend2-a-prereg.md.
+function retend2On() { return process.env.RETEND2 === '1'; }
+const RETEND2_TEND_KCAL = 1500;
+const RETEND2_KCAL_PER_MOUTH = 2000;
+function retend2PantryMin(living) {
+  return RETEND2_TEND_KCAL + RETEND2_KCAL_PER_MOUTH * living;
+}
+
+function retendLinks(Game, ctx) {
+  if (!retendOn() && !retend2On()) return null; // zero reads when off
+  ctx = ctx || {};
+  try {
+    ctx.retendChecks = (ctx.retendChecks || 0) + 1;
+    if (!Game.tendLink || !Game.hierarchyState) return null;
+    const day = ((Game.state || {}).scholar || {}).day | 0;
+    const week = Game._week ? Game._week() : Math.floor(day / 7);
+    const links = Game.hierarchyState() || [];
+    const cands = [];
+    for (const l of links) {
+      if (!l || l.status !== 'active' || l.primary !== 'haven') continue;
+      const age = day - (l.day || 0);
+      if ((l.trust || 0) >= RETEND_TRUST_BAR || age < RETEND_MIN_AGE) continue;
+      if (l.conquered) { ctx.retendSkippedConquered = (ctx.retendSkippedConquered || 0) + 1; continue; }
+      if (l.mourningUntil && day < l.mourningUntil) { ctx.retendSkippedMourning = (ctx.retendSkippedMourning || 0) + 1; continue; }
+      if (l.tendedWeek === week) { ctx.retendSkippedWeek = (ctx.retendSkippedWeek || 0) + 1; continue; }
+      cands.push({ l, age });
+    }
+    ctx.retendCandidates = (ctx.retendCandidates || 0) + cands.length;
+    if (!cands.length) return 0;
+    cands.sort((x, y) =>
+      ((y.age >= 30) - (x.age >= 30)) ||
+      ((y.l.trust || 0) - (x.l.trust || 0)) ||
+      (y.age - x.age));
+    let fired = 0;
+    for (const c of cands) {
+      if (fired >= RETEND_MAX_PER_DAWN) { ctx.retendSkippedCap = (ctx.retendSkippedCap || 0) + 1; continue; }
+      const living = waitFullLiving(Game);
+      if (living != null && living < RETEND_LIVING_MIN) { ctx.retendSkippedLiving = (ctx.retendSkippedLiving || 0) + 1; break; }
+      const pantryBefore = pantryKcalTotal(Game);
+      let floorMin = RETEND_PANTRY_MIN;
+      if (retend2On()) {
+        // Roster floor needs the roster: unreadable living
+        // refuses rather than falling back to the flat floor.
+        if (living == null) { ctx.retendSkippedLiving = (ctx.retendSkippedLiving || 0) + 1; break; }
+        floorMin = retend2PantryMin(living);
+      }
+      if (pantryBefore < floorMin) { ctx.retendSkippedPantry = (ctx.retendSkippedPantry || 0) + 1; break; }
+      const trustBefore = c.l.trust || 0;
+      const paid = Game.tendLink(c.l.id) || 0;
+      const trustAfter = c.l.trust || 0;
+      if (paid > 0) {
+        fired++;
+        ctx.retendFired = (ctx.retendFired || 0) + 1;
+        ctx.retendPaidKcal = (ctx.retendPaidKcal || 0) + paid;
+        ctx.retendTrustGain = (ctx.retendTrustGain || 0) + (trustAfter - trustBefore);
+        const entry = {
+          day, linkId: c.l.id, other: c.l.subordinate || null,
+          age: c.age, trustBefore, trustAfter, paid,
+        };
+        if (retend2On()) { entry.pantryBefore = pantryBefore; entry.living = living; entry.floorMin = floorMin; }
+        (ctx.retendLog = ctx.retendLog || []).push(entry);
+      } else {
+        ctx.retendRefused = (ctx.retendRefused || 0) + 1;
+      }
+    }
+    return fired;
+  } catch (e) { ctx.retendErr = String(e && e.message).slice(0, 80); return null; }
+}
+
+
+// ---------- TRADE PEER (journey-scale r337 2026-12-06) ----------
+// TRADEPEER=1 armed, default OFF (off = zero reads, no ctx
+// writes, exact old). Capstone census: charter road dead in
+// ordinary play (0 trade links 16/16) because proposeTrade is
+// a player button this policy never pressed. A competent
+// player who can see a known village thinks well of Haven
+// (opinion shown; 10+ is the game's own courtship
+// prerequisite) proposes the charter: pooled routes, tariff
+// 1,000 kcal/week, no mutual defense. The policy never reads
+// the hidden judge score — opinion>=10 is the visible,
+// designed ask point; a counter is the played negotiation and
+// the existing COUNTER_ANSWER verb answers it (sweeten to
+// 1,000 terms when pantry carries it, walk when it cannot).
+// Gates mirror the CHARTERVOICE eligibility: regional+,
+// <3 trade bonds, capstone undelivered, not over/exiled/
+// joined, no pendingCounter, known peer (knowsVillage),
+// opinion>=10, no active link of any kind. Throttle >=7d
+// between proposals; a declined or walked-counter peer is
+// not re-asked for 28 days (cold-ask -5 honesty; ctx memory
+// plus the engine courtshipDeclined stamp). Best peer =
+// highest opinion, tie by id. Prereg:
+// evidence/2026-12-06/journey-scale-r337-prereg.md.
+function tradePeerOn() { return process.env.TRADEPEER === '1'; }
+// CHARTERCOURT=1 (sim-chartercourt-b 2026-12-12, opt-in,
+// default OFF): early third-fire courtship. TRADEPEER's
+// regional+ gate opens d29-35, after the lead road has
+// linked every warm peer as a subordinate (d7-13;
+// sim-tradepeer-b: 0 proposals, 0 eligible days 8/8).
+// proposeTrade itself has no regional gate. With
+// CHARTERCOURT=1 (and TRADEPEER=1) eligibility may open
+// below regional once >=2 Haven-primary links are secured
+// — the lead road's first two links are never cannibalized,
+// the charter courts the next fire before absorption.
+// Unset/!=1: zero extra reads, exact old behavior.
+// Prereg: evidence/2026-12-12/sim-chartercourt-b-prereg.md.
+function charterCourtOn() { return process.env.CHARTERCOURT === '1'; }
+const CHARTERCOURT_LEAD_LINKS_MIN = 2;
+function charterCourtLeadLinks(Game) {
+  try {
+    const links = Game.hierarchyState ? Game.hierarchyState() : [];
+    return links.filter(l => l && l.status === 'active' &&
+      l.primary === 'haven').length;
+  } catch (e) { return 0; }
+}
+const TRADEPEER_OPINION_MIN = 10;
+const TRADEPEER_THROTTLE_DAYS = 7;
+const TRADEPEER_DECLINE_COOLDOWN = 28;
+const TRADEPEER_BONDS_MAX = 3;
+
+function tradePeerEligible(Game, ctx) {
+  // Returns {bonds, peers:[{id,name,opinion}]} or null when a
+  // village-level gate closes the road. Reads only what the
+  // player can see: rank, own links, known villages, opinion.
+  const st = Game.state || {};
+  if (Game.over || Game.won || Game.villageLost) return null;
+  const scholar = st.scholar || {};
+  if (scholar.exiled || scholar.joinedVillage) return null;
+  if (st.pendingCounter) return null;
+  let rank = null;
+  try { rank = Game.scaleRank(); } catch (e) { rank = null; }
+  const regionalPlus = rank === 'regional' || rank === 'national' || rank === 'global';
+  let leadLinks = null, early = false;
+  if (!regionalPlus) {
+    if (!charterCourtOn()) return null; // exact old gate
+    leadLinks = charterCourtLeadLinks(Game);
+    if (leadLinks < CHARTERCOURT_LEAD_LINKS_MIN) return null;
+    early = true;
+  }
+  let bonds = 0;
+  try { bonds = Game._peerLinks ? Game._peerLinks('trade').length : 0; } catch (e) { return null; }
+  if (bonds >= TRADEPEER_BONDS_MAX) return null;
+  let delivered = null;
+  try { delivered = Game.ladderCapstoneDelivered ? Game.ladderCapstoneDelivered() : null; } catch (e) {}
+  if (delivered) return null;
+  const day = scholar.day | 0;
+  const declined = (ctx && ctx.tradePeerDeclined) || {};
+  const peers = [];
+  for (const ov of (st.otherVillages || [])) {
+    if (!ov || ov.id === 'haven') continue;
+    if ((ov.opinion || 0) < TRADEPEER_OPINION_MIN) continue;
+    let known = false;
+    try { known = !!Game.knowsVillage(ov, Game.playerKnowerId()); } catch (e) { known = false; }
+    if (!known) continue;
+    let linked = false;
+    try { linked = !!(Game.linkWith && Game.linkWith(ov.id)); } catch (e) { linked = true; }
+    if (linked) continue;
+    if (declined[ov.id] != null && day - declined[ov.id] < TRADEPEER_DECLINE_COOLDOWN) continue;
+    if (ov.courtshipDeclined != null && day - ov.courtshipDeclined < TRADEPEER_DECLINE_COOLDOWN) continue;
+    peers.push({ id: ov.id, name: ov.name || ov.id, opinion: ov.opinion || 0 });
+  }
+  peers.sort((a, b) => (b.opinion - a.opinion) || (a.id < b.id ? -1 : 1));
+  return { bonds, peers, rank, leadLinks, early };
+}
+
+function tradePeerVerb(Game, ctx) {
+  if (!tradePeerOn()) return null; // zero reads when off
+  ctx = ctx || {};
+  try {
+    ctx.tradePeerChecks = (ctx.tradePeerChecks || 0) + 1;
+    if (!Game.proposeTrade) return null;
+    const day = ((Game.state || {}).scholar || {}).day | 0;
+    // A counter staged by our last proposal and then walked by
+    // COUNTER_ANSWER (pantry thin) counts as a decline: the
+    // peer named terms and Haven left the table.
+    if (ctx.tradePeerPendingCounter) {
+      const pc = ctx.tradePeerPendingCounter;
+      const still = (Game.state || {}).pendingCounter;
+      if (!still || still.targetId !== pc.id) {
+        const linked = Game.linkWith ? Game.linkWith(pc.id) : null;
+        if (!(linked && linked.kind === 'trade')) {
+          ctx.tradePeerDeclined = ctx.tradePeerDeclined || {};
+          if (ctx.tradePeerDeclined[pc.id] == null) {
+            ctx.tradePeerDeclined[pc.id] = day;
+            ctx.tradePeerWalked = (ctx.tradePeerWalked || 0) + 1;
+          }
+        }
+        ctx.tradePeerPendingCounter = null;
+      }
+    }
+    if (ctx.tradePeerLastDay != null &&
+        day - ctx.tradePeerLastDay < TRADEPEER_THROTTLE_DAYS) {
+      ctx.tradePeerThrottled = (ctx.tradePeerThrottled || 0) + 1;
+      return 0;
+    }
+    const elig = tradePeerEligible(Game, ctx);
+    if (!elig || !elig.peers.length) return 0;
+    const peer = elig.peers[0];
+    ctx.tradePeerLastDay = day;
+    ctx.tradePeerProposals = (ctx.tradePeerProposals || 0) + 1;
+    const r = Game.proposeTrade(peer.id);
+    const outcome = (r && typeof r === 'object') ? 'link'
+      : (r === 'counter' ? 'counter' : 'declined');
+    (ctx.tradePeerLog = ctx.tradePeerLog || []).push(
+      { day, id: peer.id, name: peer.name, opinion: peer.opinion,
+        bonds: elig.bonds, outcome, rank: elig.rank || null,
+        leadLinks: elig.leadLinks != null ? elig.leadLinks : null,
+        early: !!elig.early });
+    if (outcome === 'link') ctx.tradePeerFormed = (ctx.tradePeerFormed || 0) + 1;
+    else if (outcome === 'counter') {
+      ctx.tradePeerCountered = (ctx.tradePeerCountered || 0) + 1;
+      ctx.tradePeerPendingCounter = { id: peer.id, day };
+    } else {
+      ctx.tradePeerDeclinedCount = (ctx.tradePeerDeclinedCount || 0) + 1;
+      ctx.tradePeerDeclined = ctx.tradePeerDeclined || {};
+      ctx.tradePeerDeclined[peer.id] = day;
+    }
+    return outcome;
+  } catch (e) { ctx.tradePeerErr = String(e && e.message).slice(0, 80); return null; }
+}
+
+// ---------- TAKE-SEAT VERB (sim-sitverb-a 2026-12-05) ----------
+// Default ON since sim-sitflip-a (2026-12-05, coordinator executive
+// flip — see evidence/2026-12-05/sim-sitflip-a.md; the sitverb arm
+// verdict stands NO-GO metric-broken, this flip is not a re-score).
+// SITVERB=0 opts out (mirror counterAnswerOn/courtAnswerOn);
+// census legs that must not sit pin =0 explicitly. Deedgate
+// diagnosis: national
+// 14/16, lesser seat 16/16, offer announced 16/16, preview-ready
+// 408 national-seed-days, tableTakeSeat calls 0, sat/wins 0/16 —
+// competent had no take-seat / capstone-deliver / door verb, so
+// wins were unmeasurable on this policy. Armed, once per dawn
+// after the counter/court answers: drain any pending table modal,
+// then on the first preview-ready dawn deliver a payable capstone
+// first when the deed gate is already ok (full seat = deed ok +
+// ladder peak>=3 + delivered capstone; 9/14 deedgate nationals
+// were blocked only by the missing delivery), re-read the
+// preview, sit via the real tableTakeSeat(), and play the doors.
+// Door rule frozen in the prereg: first presented option, except
+// conscript:* never accepted, beat:trial never taken, seat:*
+// picks the player character. Never waits for a better seat.
+// SITVERB=0 returns before any Game read — exact pre-flip off
+// behavior (zero reads, no ctx writes; proof test-sim-sitflip-a).
+function sitVerbOn() { return process.env.SITVERB !== '0'; }
+const SITVERB_CAPSTONES = ['military_tribute', 'trade_charter', 'feast_embassy'];
+
+// ---------- DOOR CHOICE (sim-doorchoice-a 2026-12-05) ----------
+// DOORCHOICE=1 armed, default OFF (off = tc.prompt never read,
+// no doorchoice* ctx, byte-identical first-option drain).
+// First-option always walks Feared (registers first) though
+// 5-6 earned doors are offered, so playstyle balance (§13)
+// is unmeasurable. Armed, at a path:*/downgrade:* offer the
+// pick is the offered door with the highest standing PRINTED
+// in tc.prompt — the exact modal text the player sees
+// (tableOfferPaths: "◈ the Feared — <why> (standing: N)";
+// downgrade: "weakened terms (standing N)"). No ledger raw
+// numbers, no endingFrame internals, no hidden state. Ties
+// break by presented order (stated: a cap tie still favors
+// Feared — no variety forced against the earned frame).
+// Parse failure falls back to first-option, counted.
+// Conscript/seat/trial carve-outs unchanged, precedence
+// unchanged. Prereg: evidence/2026-12-05/
+// sim-doorchoice-a-prereg.md.
+function doorChoiceOn() { return process.env.DOORCHOICE === '1'; }
+const DOORCHOICE_NAMES = { 'the feared': 'feared', 'the indispensable': 'indispensable',
+  'the beloved': 'beloved', 'the witness': 'witness', 'the assimilated': 'assimilated',
+  'the defiant': 'defiant', 'the relay': 'relay' };
+// Parse printed standings from the paths/downgrade prompt.
+// Returns { id: standing } for earned lines only (◇ unearned
+// lines carry no standing in the paths prompt; downgrade
+// lines are ◇ with weakened standing — both parsed, the
+// caller intersects with offered option ids).
+function doorChoiceStandings(prompt) {
+  const out = {};
+  if (typeof prompt !== 'string' || !prompt) return out;
+  for (const chunk of prompt.split('<p>')) {
+    const m = chunk.match(/<b>[◈◇]\s*(the [^<]+)<\/b>/i);
+    if (!m) continue;
+    const id = DOORCHOICE_NAMES[m[1].trim().toLowerCase()];
+    if (!id) continue;
+    const s = chunk.match(/\(standing:?\s*(\d+)\)/i);
+    if (s) out[id] = parseInt(s[1], 10);
+  }
+  return out;
+}
+// ---------- DOOR TIE-BREAK (sim-doortie-a 2026-12-05) ----------
+// DOORTIE=1 armed, default OFF, effective only inside
+// DOORCHOICE=1 (off = byte-identical doorchoice behavior,
+// no doortie* ctx). Printed standing saturates at cap
+// (feared=beloved tied-max 8/8, sim-doorchoice-a), so
+// presentation order decided every door. Armed, among
+// tied-max printed-standing doors ONLY (never overrides a
+// strictly-highest door), the pick is the door whose
+// why-line in tc.prompt cites the largest sum of printed
+// counts (feared distinct monsters, beloved viewership +
+// fan favor, witness exposures, indispensable food-truth
+// shares, defiant defiance, relay stage + sysbond,
+// assimilated none = 0), standing parenthetical excluded.
+// Player-visible prompt text only; no weights, no door
+// preference list, no reverse order. Signal ties and
+// downgrade offers (no why count printed) break by
+// presented order. Prereg: evidence/2026-12-05/
+// sim-doortie-a-prereg.md.
+function doorTieOn() { return process.env.DOORTIE === '1'; }
+// Parse why-line count sums per door from the paths prompt.
+// Returns { id: signal } for every named door line; the
+// caller intersects with the tied-max offered pool.
+function doorTieSignals(prompt) {
+  const out = {};
+  if (typeof prompt !== 'string' || !prompt) return out;
+  for (const chunk of prompt.split('<p>')) {
+    const m = chunk.match(/<b>[◈◇]\s*(the [^<]+)<\/b>/i);
+    if (!m) continue;
+    const id = DOORCHOICE_NAMES[m[1].trim().toLowerCase()];
+    if (!id) continue;
+    const why = chunk.replace(/\(standing:?\s*\d+\)/i, '');
+    let sum = 0;
+    const nums = why.match(/\d+/g) || [];
+    for (const n of nums) sum += parseInt(n, 10);
+    out[id] = sum;
+  }
+  return out;
+}
+// ---------- DOOR BY PERSON (sim-doorperson-a 2026-12-05) ----------
+// DOORPERSON=1 armed, default OFF, effective only inside
+// DOORCHOICE=1 (off/=0 = byte-identical prior behavior incl.
+// doortie, no doorperson* ctx, scholar identity never read).
+// Printed standing saturates and every deterministic GLOBAL
+// ranking crowns its own door (presentation order -> Feared
+// 16/16, why-count -> Beloved 15/16). Armed, among tied-max
+// printed-standing doors ONLY (never overrides a strictly-
+// highest door), the sitting scholar's temperament decides:
+// doors equally earned, the person chooses. Temperament read
+// via Game.getPerson(Game.villagerId).personality (the seat-
+// taker is the player character); missing/unknown temperament
+// falls back to presented order inside the tied pool, counted.
+// Affinity = full 7-door ranking per temperament, grounded in
+// docs/TABLE.md path characters + the game's temperament
+// assessment lines. No seed/name hash. Takes precedence over
+// DOORTIE if both =1. Prereg: evidence/2026-12-05/
+// sim-doorperson-a-prereg.md.
+function doorPersonOn() { return process.env.DOORPERSON === '1'; }
+const DOORPERSON_RANK = {
+  steady: ['indispensable', 'beloved', 'witness', 'feared', 'assimilated', 'relay', 'defiant'],
+  bold: ['feared', 'defiant', 'beloved', 'witness', 'indispensable', 'relay', 'assimilated'],
+  cautious: ['witness', 'assimilated', 'indispensable', 'beloved', 'relay', 'feared', 'defiant'],
+  warm: ['beloved', 'indispensable', 'witness', 'assimilated', 'relay', 'feared', 'defiant'],
+  prickly: ['defiant', 'feared', 'witness', 'relay', 'indispensable', 'assimilated', 'beloved'],
+  restless: ['defiant', 'relay', 'feared', 'beloved', 'witness', 'indispensable', 'assimilated'],
+  dry: ['witness', 'defiant', 'feared', 'relay', 'indispensable', 'beloved', 'assimilated'],
+  gentle: ['beloved', 'indispensable', 'assimilated', 'witness', 'relay', 'defiant', 'feared'],
+  intense: ['feared', 'relay', 'witness', 'defiant', 'beloved', 'indispensable', 'assimilated'],
+  withdrawn: ['relay', 'witness', 'assimilated', 'indispensable', 'defiant', 'feared', 'beloved'],
+  anxious: ['assimilated', 'witness', 'indispensable', 'beloved', 'feared', 'relay', 'defiant'],
+  sardonic: ['witness', 'defiant', 'beloved', 'feared', 'relay', 'indispensable', 'assimilated'],
+  earnest: ['beloved', 'witness', 'indispensable', 'defiant', 'feared', 'assimilated', 'relay'],
+  fidgety: ['indispensable', 'relay', 'beloved', 'defiant', 'feared', 'witness', 'assimilated'],
+  stoic: ['feared', 'indispensable', 'defiant', 'witness', 'assimilated', 'relay', 'beloved'],
+  mischievous: ['beloved', 'defiant', 'relay', 'feared', 'witness', 'indispensable', 'assimilated'],
+};
+function doorPersonIdentity(Game) {
+  // Returns {temperament, sharing, curiosity, occupation, name}
+  // with temperament null when unreadable/unknown. Only called
+  // when DOORPERSON=1.
+  const out = { temperament: null, sharing: null, curiosity: null, occupation: null, name: null };
+  try {
+    const p = (Game && typeof Game.getPerson === 'function' && Game.villagerId)
+      ? Game.getPerson(Game.villagerId) : null;
+    if (!p) return out;
+    const pers = p.personality || {};
+    const t = typeof pers.temperament === 'string' ? pers.temperament.toLowerCase() : null;
+    out.temperament = (t && DOORPERSON_RANK[t]) ? t : null;
+    out.rawTemperament = t;
+    out.sharing = pers.sharing || null;
+    out.curiosity = pers.curiosity || null;
+    out.occupation = p.formerOccupation || null;
+    out.name = p.name || null;
+  } catch (e) { /* unreadable identity = honest fallback */ }
+  return out;
+}
+function doorChoicePick(tc, opts, ctx, Game) {
+  // opts: offered path:*/downgrade:* options in presented order.
+  const kind = String(opts[0].id).indexOf('downgrade:') === 0 ? 'downgrade' : 'path';
+  const ids = opts.map(o => String(o.id).slice(kind.length + 1));
+  if (ctx) {
+    if (kind === 'path') {
+      ctx.doorchoiceOffers = (ctx.doorchoiceOffers || 0) + 1;
+      ctx.doorchoiceOffered = ids.join(',');
+    } else ctx.doorchoiceDowngradeOffers = (ctx.doorchoiceDowngradeOffers || 0) + 1;
+  }
+  const prompt = tc && tc.prompt;
+  const standings = doorChoiceStandings(prompt);
+  const parsed = {};
+  let best = null, bestStanding = -1, allParsed = true;
+  for (let i = 0; i < opts.length; i++) {
+    const st = standings[ids[i]];
+    if (st == null) { allParsed = false; continue; }
+    parsed[ids[i]] = st;
+    if (st > bestStanding) { bestStanding = st; best = opts[i]; }
+  }
+  if (ctx && kind === 'path') {
+    ctx.doorchoiceStandings = JSON.stringify(parsed);
+    if (allParsed) ctx.doorchoiceParsedAll = (ctx.doorchoiceParsedAll || 0) + 1;
+  }
+  if (!best) {
+    if (ctx) ctx.doorchoiceParseFail = (ctx.doorchoiceParseFail || 0) + 1;
+    return null; // caller falls back to first-option rule
+  }
+  if (doorPersonOn()) {
+    // Tied-max pool in presented order; best is its first member.
+    // The scholar's temperament ranking picks inside the pool only.
+    const tiedIdx = [];
+    for (let i = 0; i < opts.length; i++) {
+      if (parsed[ids[i]] === bestStanding) tiedIdx.push(i);
+    }
+    const ident = doorPersonIdentity(Game);
+    const rank = ident.temperament ? DOORPERSON_RANK[ident.temperament] : null;
+    let pickIdx = tiedIdx[0], pickRank = null;
+    if (rank) {
+      for (const i of tiedIdx) {
+        const r = rank.indexOf(ids[i]);
+        if (r >= 0 && (pickRank == null || r < pickRank)) { pickRank = r; pickIdx = i; }
+      }
+    }
+    if (ctx) {
+      if (kind === 'path') {
+        ctx.doorpersonEvaluated = (ctx.doorpersonEvaluated || 0) + 1;
+        ctx.doorpersonTiedPool = tiedIdx.length;
+        ctx.doorpersonTiedSet = tiedIdx.map(i => ids[i]).join(',');
+        ctx.doorpersonTemperament = ident.temperament || ident.rawTemperament || 'missing';
+        ctx.doorpersonSharing = ident.sharing || 'missing';
+        ctx.doorpersonCuriosity = ident.curiosity || 'missing';
+        ctx.doorpersonOccupation = ident.occupation || 'missing';
+        ctx.doorpersonName = ident.name || 'missing';
+        ctx.doorpersonChosen = ids[pickIdx];
+        ctx.doorpersonRank = pickRank == null ? -1 : pickRank;
+        ctx.doorpersonChanged = pickIdx !== tiedIdx[0] ? 1 : 0;
+        if (!rank) ctx.doorpersonFallback = (ctx.doorpersonFallback || 0) + 1;
+      } else {
+        ctx.doorpersonDowngradeEvaluated = (ctx.doorpersonDowngradeEvaluated || 0) + 1;
+        ctx.doorpersonDowngradeTiedPool = tiedIdx.length;
+        ctx.doorpersonDowngradeChosen = ids[pickIdx];
+        ctx.doorpersonDowngradeTemperament = ident.temperament || ident.rawTemperament || 'missing';
+        if (!rank) ctx.doorpersonFallback = (ctx.doorpersonFallback || 0) + 1;
+      }
+    }
+    best = opts[pickIdx];
+  } else if (doorTieOn()) {
+    // Tied-max pool in presented order; best is its first member.
+    const tiedIdx = [];
+    for (let i = 0; i < opts.length; i++) {
+      if (parsed[ids[i]] === bestStanding) tiedIdx.push(i);
+    }
+    const signals = doorTieSignals(prompt);
+    const tiedSignals = {};
+    let pickIdx = tiedIdx[0], pickSignal = -1;
+    for (const i of tiedIdx) {
+      const sig = signals[ids[i]] != null ? signals[ids[i]] : 0;
+      tiedSignals[ids[i]] = sig;
+      if (sig > pickSignal) { pickSignal = sig; pickIdx = i; }
+    }
+    if (ctx) {
+      if (kind === 'path') {
+        ctx.doortieEvaluated = (ctx.doortieEvaluated || 0) + 1;
+        ctx.doortieTiedPool = tiedIdx.length;
+        ctx.doortieTiedSet = tiedIdx.map(i => ids[i]).join(',');
+        ctx.doortieSignals = JSON.stringify(tiedSignals);
+        ctx.doortieChosen = ids[pickIdx];
+        ctx.doortieSignal = pickSignal;
+        ctx.doortieChanged = pickIdx !== tiedIdx[0] ? 1 : 0;
+      } else {
+        ctx.doortieDowngradeEvaluated = (ctx.doortieDowngradeEvaluated || 0) + 1;
+        ctx.doortieDowngradeTiedPool = tiedIdx.length;
+        ctx.doortieDowngradeChosen = ids[pickIdx];
+      }
+    }
+    best = opts[pickIdx];
+  }
+  if (ctx) {
+    if (kind === 'path') {
+      ctx.doorchoicePicks = (ctx.doorchoicePicks || 0) + 1;
+      ctx.doorchoicePath = String(best.id).slice(5);
+      ctx.doorchoiceStanding = bestStanding;
+    } else {
+      ctx.doorchoiceDowngradePicks = (ctx.doorchoiceDowngradePicks || 0) + 1;
+      ctx.doorchoiceDowngradePath = String(best.id).slice(10);
+      ctx.doorchoiceDowngradeStanding = bestStanding;
+    }
+  }
+  return best;
+}
+
+function sitVerbPickOption(tc, Game, ctx) {
+  try {
+    const opts = (tc && Array.isArray(tc.options)) ? tc.options : [];
+    if (!opts.length) return null;
+    if (opts.some(o => o && typeof o.id === 'string' && o.id.indexOf('conscript:') === 0)) {
+      return opts.find(o => o && o.id === 'conscript:no') || null;
+    }
+    const seatOpts = opts.filter(o => o && typeof o.id === 'string' && o.id.indexOf('seat:') === 0);
+    if (seatOpts.length) return seatOpts.find(o => o.id === 'seat:' + Game.villagerId) || seatOpts[0];
+    if (doorChoiceOn()) {
+      const doorOpts = opts.filter(o => o && typeof o.id === 'string' &&
+        (o.id.indexOf('path:') === 0 || o.id.indexOf('downgrade:') === 0));
+      if (doorOpts.length) {
+        const pick = doorChoicePick(tc, doorOpts, ctx || null, Game);
+        if (pick) return pick;
+      }
+    }
+    const nonTrial = opts.filter(o => !(o && o.id === 'beat:trial'));
+    if (nonTrial.length < opts.length) return nonTrial[0] || null;
+    return opts[0];
+  } catch (e) { return null; }
+}
+
+function sitVerbDrain(Game, ctx) {
+  let n = 0, lastSig = null, stall = 0;
+  for (;;) {
+    if (Game.over || n >= 30) break;
+    if (Game.tbfight && !Game.tbfight.over) break;
+    const tc = ((Game.state || {}).scholar || {}).tableChoices;
+    if (!tc || !tc.options || !tc.options.length || !Game.chooseTableOption) break;
+    const sig = tc.frame + '|' + tc.options.map(o => o.id).join(',');
+    if (sig === lastSig && ++stall >= 2) break;
+    lastSig = sig;
+    const opt = sitVerbPickOption(tc, Game, ctx);
+    if (!opt) { ctx.sitverbDrainBlocked = (ctx.sitverbDrainBlocked || 0) + 1; break; }
+    Game.chooseTableOption(opt.id);
+    n++;
+    ctx.sitverbAnswers = (ctx.sitverbAnswers || 0) + 1;
+    if (String(opt.id).indexOf('path:') === 0) ctx.sitverbPath = opt.id.slice(5);
+  }
+  return n;
+}
+
+function sitVerbDeliverFirst(Game, ctx) {
+  // Only when the deed gate is already ok: delivery then prices
+  // the full seat this same dawn. Deliverable = ready AND, for
+  // the tribute, payable >= 2 (readiness counts the scholar,
+  // delivery pays 2 non-scholar veterans — scholarcount split).
+  try {
+    if (typeof Game.deedGateReady !== 'function' || typeof Game.ladderDeliverCapstone !== 'function') return null;
+    const g = Game.deedGateReady();
+    if (!g || !g.ok) return null;
+    if (typeof Game.ladderCapstoneDelivered === 'function' && Game.ladderCapstoneDelivered()) return null;
+    for (const kind of SITVERB_CAPSTONES) {
+      let read = null;
+      try { read = Game.ladderCapstoneReady ? Game.ladderCapstoneReady(kind) : null; } catch (e) { read = null; }
+      if (!read || !read.ready) continue;
+      if (kind === 'military_tribute' && (read.payable | 0) < 2) continue;
+      const r = Game.ladderDeliverCapstone(kind);
+      ctx.sitverbDeliverAttempts = (ctx.sitverbDeliverAttempts || 0) + 1;
+      if (r && r.ok) { ctx.sitverbDelivered = kind; return kind; }
+      ctx.sitverbDeliverFailed = (ctx.sitverbDeliverFailed || 0) + 1;
+      return null; // one attempt per dawn, honest refusal stands
+    }
+  } catch (e) { ctx.sitverbErr = String(e && e.message).slice(0, 80); }
+  return null;
+}
+
+// ---------- WAIT-FOR-FULL (sim-waitfull-a 2026-12-05) ----------
+// WAITFULL=1 armed, default OFF (off = zero extra reads, exact
+// sit-first behavior). Sit-first forecloses the deed gate
+// (sitverb: 14/15 lesser, deedOkDays 0 on 14 seeds). Armed, a
+// lesser-ready dawn waits while the full seat is plausibly
+// closable: distance D <= 3 over player-visible reads
+// (deedGateReady breakdown, preview ladder, capstone ready
+// reads; roster/pantry/scholar hp = own village). Bound 42
+// waited dawns (overtime cap tier 6), hard stop day 140,
+// deterioration guard sits lesser at once. Deliver-first
+// above still runs first every dawn, so a closed deed gate
+// delivers + sits full the dawn it closes. Waiting is
+// canon-priced (overtime tiers, docs/TABLE.md). No other
+// competent behavior changes. Prereg:
+// evidence/2026-12-05/sim-waitfull-a-prereg.md.
+function waitFullOn() { return process.env.WAITFULL === '1'; }
+const WAITFULL_MAX_DAWNS = 42;
+const WAITFULL_HARD_STOP_DAY = 140;
+const WAITFULL_MAX_DISTANCE = 3;
+
+function waitFullDistance(Game, pv) {
+  // null when the deed breakdown cannot be read (sit, honest).
+  try {
+    if (typeof Game.deedGateReady !== 'function') return null;
+    const g = Game.deedGateReady();
+    if (!g) return null;
+    const bars = [5, 5, 4, 3, 2];
+    let d = 0;
+    for (let w = 1; w <= 5; w++) d += Math.max(0, bars[w - 1] - (g['w' + w] | 0));
+    d += Math.max(0, 3 - (g.contestsN | 0));
+    d += Math.max(0, 3 - (g.crisesN | 0));
+    if (!g.scale) d += 1;
+    if (!g.stageOk) d += 1;
+    if (!g.foodDeeds) d += 1;
+    const lad = (pv && pv.ladder) || null;
+    if (lad && (lad.peakStage | 0) < 3) d += (lad.counted | 0) >= 32 ? 1 : 2;
+    let cap = 1;
+    try {
+      if (typeof Game.ladderCapstoneDelivered === 'function' && Game.ladderCapstoneDelivered()) cap = 0;
+      else if (lad && lad.capstone) cap = 0;
+      else {
+        for (const kind of SITVERB_CAPSTONES) {
+          let read = null;
+          try { read = Game.ladderCapstoneReady ? Game.ladderCapstoneReady(kind) : null; } catch (e) { read = null; }
+          if (read && read.ready && !(kind === 'military_tribute' && (read.payable | 0) < 2)) { cap = 0; break; }
+        }
+      }
+    } catch (e) { cap = 1; }
+    return d + cap;
+  } catch (e) { return null; }
+}
+
+function waitFullLiving(Game) {
+  try {
+    const roster = ((Game.state || {}).village || {}).roster || [];
+    let n = 0;
+    for (const id of roster) {
+      if (id === Game.villagerId) { n++; continue; }
+      try { const p = Game.getPerson ? Game.getPerson(id) : null; if (p && !p.dead) n++; }
+      catch (e) { n++; }
+    }
+    return n;
+  } catch (e) { return null; }
+}
+
+// Returns 'waiting' to defer sitting this dawn, or null to sit
+// (recording why the wait ended). Caller: lesser-ready, no
+// capstone just delivered.
+function waitFullDecision(Game, ctx, pv) {
+  if (!waitFullOn()) return null; // zero reads when off
+  try {
+    const day = ((Game.state || {}).scholar || {}).day | 0;
+    if (ctx.waitfullStartDay == null) {
+      ctx.waitfullStartDay = day;
+      const liv0 = waitFullLiving(Game);
+      if (liv0 != null) ctx.waitfullStartLiving = liv0;
+    }
+    const dist = waitFullDistance(Game, pv);
+    if (dist != null) {
+      ctx.waitfullLastDistance = dist;
+      if (ctx.waitfullStartDistance == null) ctx.waitfullStartDistance = dist;
+    }
+    const end = why => { if (!ctx.waitfullEndReason) ctx.waitfullEndReason = why; return null; };
+    if (day >= WAITFULL_HARD_STOP_DAY) return end('hard-stop');
+    if ((ctx.waitfullWaitDawns | 0) >= WAITFULL_MAX_DAWNS) return end('bound');
+    if (dist == null || dist > WAITFULL_MAX_DISTANCE) return end('hopeless');
+    const living = waitFullLiving(Game);
+    if (living != null && living <= 4) return end('deterioration-living-floor');
+    if (living != null && ctx.waitfullStartLiving != null &&
+        living <= ctx.waitfullStartLiving - 3) return end('deterioration-living-drop');
+    if (pantryKcalTotal(Game) <= 0) return end('deterioration-pantry');
+    const sch = (Game.state || {}).scholar || {};
+    if (sch.hp != null && sch.maxHp && sch.hp <= sch.maxHp * 0.25)
+      return end('deterioration-scholar-hp');
+    ctx.waitfullWaitDawns = (ctx.waitfullWaitDawns | 0) + 1;
+    return 'waiting';
+  } catch (e) { ctx.waitfullErr = String(e && e.message).slice(0, 80); return null; }
+}
+
+// ---------- CAPSTONE-FIRST (sim-capfirst-a 2026-12-05) ----------
+// CAPFIRST=1 armed, default OFF (off = zero extra Game reads,
+// zero ctx writes, byte-identical WAITFULL behavior). Passive
+// waiting (WAITFULL) banks wave deeds while bleeding the
+// veteran roster the tribute needs: deed closed yet tribute
+// payable 0/1 (scholar-count split). The payable window opens
+// DURING the wait and closes again unused, because
+// sitVerbDeliverFirst only delivers once the deed gate is ok.
+// ladderDeliverCapstone does not require deed-ok: delivery
+// records permanently and opens the mercy window
+// (tableActive from delivery — ambient villager pressure
+// suspended) while scholar tile travel still rolls encounters,
+// so distinct wave-5 contact stays reachable. Armed, on a
+// dawn waitFullDecision returns 'waiting' (closable, bound and
+// deterioration guards passed — never deliver on a dawn about
+// to sit lesser), deliver the first payable capstone
+// (tribute payable>=2; charter/embassy ready) and keep
+// waiting. The deterioration living-drop baseline is
+// decremented by the price paid so the guard measures deaths,
+// not the payment. Prereg:
+// evidence/2026-12-05/sim-capfirst-a-prereg.md.
+function capFirstOn() { return process.env.CAPFIRST === '1'; }
+const CAPFIRST_PRICE = { military_tribute: 2, trade_charter: 0, feast_embassy: 0 };
+
+function capFirstDeliver(Game, ctx) {
+  // Caller: lesser-ready, deliver-first delivered nothing,
+  // waitFullDecision said 'waiting' this dawn.
+  try {
+    if (typeof Game.ladderDeliverCapstone !== 'function') return null;
+    if (typeof Game.ladderCapstoneDelivered === 'function' && Game.ladderCapstoneDelivered()) return null;
+    for (const kind of SITVERB_CAPSTONES) {
+      let read = null;
+      try { read = Game.ladderCapstoneReady ? Game.ladderCapstoneReady(kind) : null; } catch (e) { read = null; }
+      if (!read || !read.ready) continue;
+      if (kind === 'military_tribute' && (read.payable | 0) < 2) continue;
+      const r = Game.ladderDeliverCapstone(kind);
+      ctx.capfirstAttempts = (ctx.capfirstAttempts || 0) + 1;
+      if (r && r.ok) {
+        ctx.capfirstDelivered = kind;
+        try { ctx.capfirstDay = ((Game.state || {}).scholar || {}).day || null; } catch (e) {}
+        const price = CAPFIRST_PRICE[kind] | 0;
+        if (price && ctx.waitfullStartLiving != null)
+          ctx.waitfullStartLiving -= price;
+        return kind;
+      }
+      ctx.capfirstFailed = (ctx.capfirstFailed || 0) + 1;
+      return null; // one attempt per dawn, honest refusal stands
+    }
+  } catch (e) { ctx.capfirstErr = String(e && e.message).slice(0, 80); }
+  return null;
+}
+
+// ---------- CAPSTONE DELIVERY ACTOR (sim-capdeliver-a 2026-12-11) ----------
+// CAPDELIVER=1 armed, default OFF (off = env check only, zero Game
+// reads, zero ctx writes, exact old sit-first behavior). Census
+// (sim-capstone-a): 7/15 lesser sitters held a deliverable capstone
+// 4-41 days in the offer->sit window with zero delivery attempts,
+// because sitVerbDeliverFirst delivers only on a deed-ok dawn and
+// deed-ok never occurred in a lesser window; CAPVOICE voices the
+// deed in-world but delivery stayed human-button-only. Armed, on
+// any dawn of the lesser-offer floor-wait (tableSeat lesser, the
+// CAPVOICE window) holding a deliverable capstone, deliver it then
+// — not gated on deed-ok. ladderDeliverCapstone voices truthfully
+// itself (who leaves / what road / honest seat clause + mercy
+// line), records permanently, opens the mercy window. The open
+// question is the drain: tribute pays 2 living wave-4 veterans
+// away early. Price/who-pays untouched (scholar-split steve-call).
+// Prereg: evidence/2026-12-11/sim-capdeliver-a-prereg.md.
+function capDeliverOn() { return process.env.CAPDELIVER === '1'; }
+
+function capDeliverVerb(Game, ctx) {
+  if (!capDeliverOn()) return null; // zero reads when off
+  ctx = ctx || {};
+  try {
+    if (Game.over) return null;
+    if (typeof Game.tableSeat !== 'function' || typeof Game.ladderDeliverCapstone !== 'function') return null;
+    const pg = Game.progState ? Game.progState() : null;
+    if (pg && pg.tableDone) return null;
+    const seat = Game.tableSeat();
+    if (!seat || seat.seat !== 'lesser') return null;
+    if (typeof Game.ladderCapstoneDelivered === 'function' && Game.ladderCapstoneDelivered()) return null;
+    for (const kind of SITVERB_CAPSTONES) {
+      let read = null;
+      try { read = Game.ladderCapstoneReady ? Game.ladderCapstoneReady(kind) : null; } catch (e) { read = null; }
+      if (!read || !read.ready) continue;
+      if (kind === 'military_tribute' && (read.payable | 0) < 2) continue;
+      const r = Game.ladderDeliverCapstone(kind);
+      ctx.capdeliverAttempts = (ctx.capdeliverAttempts || 0) + 1;
+      if (r && r.ok) {
+        ctx.capdeliverDelivered = kind;
+        try { ctx.capdeliverDay = ((Game.state || {}).scholar || {}).day || null; } catch (e) {}
+        return kind;
+      }
+      ctx.capdeliverFailed = (ctx.capdeliverFailed || 0) + 1;
+      return null; // one attempt per dawn, honest refusal stands
+    }
+  } catch (e) { ctx.capdeliverErr = String(e && e.message).slice(0, 80); }
+  return null;
+}
+
+// ---------- SOLE-SHORTFALL DELIVERY (sim-soleshort-a 2026-12-11) ----------
+// SOLESHORT=1 armed, default OFF (off = env check only, zero Game
+// reads, zero ctx writes, exact old behavior). CAPDELIVER
+// (deliver-as-soon-as-deliverable in floor-wait) was NO-GO
+// killed-at-pilot: full 0 vs 2, wave-5 faced 2 vs 8 — mercy window
+// + veteran drain starved unbanked wave deeds. This actor delivers
+// only when the capstone is the sole remaining shortfall, or sole
+// plus scale: seat lesser, preview not ready (floor-wait, in
+// practice day < 90 — control never delivers there; a preview-ready
+// lesser dawn sits lesser same dawn, so delivering then is waste),
+// ladder peak >= 3, and deed terms waves/contests/crises/stageOk/
+// foodDeeds all met (scale free, recorded). Wave deed incl. w5>=2
+// is banked before delivery, so the costs cannot un-bank it; mercy
+// then guards roster/scale to the floor and paperwork is done at
+// the sit dawn. Price/who-pays untouched (scholar-split steve-call).
+// Prereg: evidence/2026-12-11/sim-soleshort-a-prereg.md.
+function soleShortOn() { return process.env.SOLESHORT === '1'; }
+
+// Window read: null outside the sole-shortfall window, else
+// { scale: bool } (scale true = strict sole, false = capstone+scale).
+function soleShortWindow(Game) {
+  try {
+    if (Game.over) return null;
+    if (typeof Game.tableSeat !== 'function' ||
+        typeof Game.deedGateReady !== 'function') return null;
+    const pg = Game.progState ? Game.progState() : null;
+    if (pg && pg.tableDone) return null;
+    const seat = Game.tableSeat();
+    if (!seat || seat.seat !== 'lesser') return null;
+    const peak = seat.detail ? (seat.detail.ladderPeakStage | 0) : 0;
+    if (peak < 3) return null;
+    let pv = null;
+    try { pv = Game.tablePreview ? Game.tablePreview() : null; } catch (e) { pv = null; }
+    if (pv && pv.ready) return null; // sit dawn: control's territory
+    const g = Game.deedGateReady();
+    if (!g || !g.waves || !g.contests || !g.crises || !g.stageOk || !g.foodDeeds)
+      return null;
+    if (typeof Game.ladderCapstoneDelivered === 'function' &&
+        Game.ladderCapstoneDelivered()) return null;
+    return { scale: !!g.scale, peak };
+  } catch (e) { return null; }
+}
+
+function soleShortVerb(Game, ctx) {
+  if (!soleShortOn()) return null; // zero reads when off
+  ctx = ctx || {};
+  try {
+    if (typeof Game.ladderDeliverCapstone !== 'function') return null;
+    const win = soleShortWindow(Game);
+    if (!win) return null;
+    for (const kind of SITVERB_CAPSTONES) {
+      let read = null;
+      try { read = Game.ladderCapstoneReady ? Game.ladderCapstoneReady(kind) : null; } catch (e) { read = null; }
+      if (!read || !read.ready) continue;
+      if (kind === 'military_tribute' && (read.payable | 0) < 2) continue;
+      const r = Game.ladderDeliverCapstone(kind);
+      ctx.soleshortAttempts = (ctx.soleshortAttempts || 0) + 1;
+      if (r && r.ok) {
+        ctx.soleshortDelivered = kind;
+        ctx.soleshortScaleAtDelivery = win.scale ? 1 : 0;
+        try { ctx.soleshortDay = ((Game.state || {}).scholar || {}).day || null; } catch (e) {}
+        return kind;
+      }
+      ctx.soleshortFailed = (ctx.soleshortFailed || 0) + 1;
+      return null; // one attempt per dawn, honest refusal stands
+    }
+  } catch (e) { ctx.soleshortErr = String(e && e.message).slice(0, 80); }
+  return null;
+}
+
+function takeSeatVerb(Game, ctx) {
+  if (!sitVerbOn()) return null;
+  ctx = ctx || {};
+  try {
+    sitVerbDrain(Game, ctx); // a modal left from a prior dawn first
+    if (Game.over) return null;
+    const pg = Game.progState ? Game.progState() : {};
+    if (pg.tableDone) return null;
+    if (typeof Game.tablePreview !== 'function' || typeof Game.tableTakeSeat !== 'function') return null;
+    let pv = Game.tablePreview();
+    if (!pv || !pv.ready) return null;
+    if (pv.seat === 'lesser') {
+      const delivered = sitVerbDeliverFirst(Game, ctx);
+      if (delivered) { pv = Game.tablePreview() || pv; if (!pv.ready) return null; }
+      else if (waitFullDecision(Game, ctx, pv) === 'waiting') {
+        if (capFirstOn()) capFirstDeliver(Game, ctx);
+        return 'waiting';
+      }
+    }
+    // TABLE JUDGMENT (integration 2026-11-16, canonical): the bot sits on
+    // a strong price, like a player reading the door
+    // (table-judgment.js) — the same gate sitAtTable and capable's
+    // tableRoad apply. A capstone delivered above still counts.
+    if (!tablePriceReady(Game)) {
+      ctx.sitverbPriceWaits = (ctx.sitverbPriceWaits || 0) + 1;
+      return 'waiting';
+    }
+    if ((ctx.waitfullWaitDawns | 0) > 0 && !ctx.waitfullEndReason)
+      ctx.waitfullEndReason = pv.seat === 'full' ? 'converted-full' : 'sat-after-wait';
+    const r = Game.tableTakeSeat();
+    ctx.sitverbSeatAttempts = (ctx.sitverbSeatAttempts || 0) + 1;
+    if (r && r.ok) {
+      ctx.sitverbSat = (ctx.sitverbSat || 0) + 1;
+      ctx.sitverbSeatKind = pv.seat || null;
+      try { ctx.sitverbSeatDay = ((Game.state || {}).scholar || {}).day || null; } catch (e) {}
+      sitVerbDrain(Game, ctx);
+      return pv.seat || 'sat';
+    }
+    ctx.sitverbSeatFailed = (ctx.sitverbSeatFailed || 0) + 1;
+    return null;
+  } catch (e) { ctx.sitverbErr = String(e && e.message).slice(0, 80); return null; }
+}
+
 // Structural menu ids: never picked mid-conversation. 'goon' ("go on") is
 // structural here too — the 5-turn cap owns continuation, not the menu.
 const TALK_STRUCTURAL = { leave: 1, goon: 1, subject: 1, 'dlg:subject': 1, 'menu:more':1, deflect_q: 1, honest_pass: 1 };
 
-function pickTalkChoice(choices, seen) {
+// ---------- TURNPICK (sim-turnpick-b 2026-12-11) ----------
+// DEFAULT-ON (TURNPICK!=='0', flipped sim-acceptration-b pooled GO
+// 2026-12-12; =0 exact old): pilot NO-GO killed-at-pilot — filler share
+// 35.3% vs 39.9% control, extension bar (<=30% and -8pp) missed;
+// recap/silence are mostly the only unseen choices left late in a
+// 5-turn sitting, so ranking alone can't fix share (evidence
+// sim-turnpick-b.md). Default = exact old picker + exact old paging.
+// talkflip-b residual: recap+silence+menu:more = 41.1% of convoTurns —
+// the old picker fell through to live[0] (whatever the menu listed
+// first) and conversation-pages paged every menu before choosing. A
+// person answers the question in front of them, engages the thread,
+// and only recaps or sits silent when nothing substantive is offered.
+// Ranking below; deterministic hash rotation among near-top substantive
+// candidates (salt in seen.__salt) so the same menu on different days
+// doesn't produce the same scholar. NO RNG draws. link:accept and
+// ans:* are never rotated away — raise answering is the conversion
+// channel talkflip proved, variety must not starve it.
+function turnpickOn() { return process.env.TURNPICK !== '0'; }
+function talkChoiceScore(id) {
+  const s = String(id || '');
+  if (s === 'link:accept') return 100; // answer the raise — conversion
+  if (s.indexOf('ans:') === 0) return 90; // answer their question
+  if (s === 'dlg:comfort' || s === 'dlg:help' || s === 'dlg:heed' || s === 'dlg:stay') return 82;
+  if (s === 'teach') return 78; // knowledge is the food economy
+  if (s.indexOf('gq') === 0) return 72; // the canon questions
+  if (s === 'ask' || s.indexOf('ask:') === 0) return 68;
+  if (s.indexOf('agency:ask') === 0) return 64;
+  if (s === 'dlg:more' || s === 'dlg:react' || s === 'dlg:theorize' ||
+      s === 'dlg:doubt' || s === 'dlg:invite') return 60; // engage the thread
+  if (s === 'recap') return 6; // "what were we talking about?" — last resort
+  if (s === 'silence' || s.indexOf('nv:') === 0) return 4; // sit silent — last resort
+  if (s === 'betrayal:accept' || s === 'dlg:commit' || s === 'secret:promise' ||
+      s === 'trade_yes' || s === 'hawker_yes') return 34; // consequential accepts: deliberate, not fallthrough
+  // TRADEPRICE initiation (sim-tradeprice-b, prereg S2): deliberate
+  // 62 — above engage 60, below agency:ask 64 / ask 68 / teach 78.
+  // Gate off = unknown 50 exactly as before.
+  if ((s === 'trade' || s === 'hawker') && tradepriceOn()) return 62;
+  if (s.indexOf('party_role') === 0 || s === 'party_name') return 30; // role talk is real, not every sitting
+  if (s.indexOf('dlg:') === 0) return 52;
+  return 50; // unknown substantive id — the engine offered it for a reason
+}
+function talkHash(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+// ---------- ACCEPTFLOOR (sim-acceptfloor-b 2026-12-12) ----------
+// DEFAULT-ON (ACCEPTFLOOR!=='0', flipped sim-acceptration-b pooled
+// GO 2026-12-12; =0 exact combo picker).
+// combofill-b pooled: filler 9.9% vs 42.3%, entropy +0.388, but
+// consequential accepts dlg:commit/betrayal:accept/secret:promise
+// 574 -> 0 while betrayal:decline 0 -> 199 — ranking scores
+// accepts 34, decline/deflect ~50-52, rotation floor 40 excludes
+// accepts, sitting ends before reaching them. A person sometimes
+// commits/promises/goes along, sometimes declines — never always,
+// never never. So: when the TURNPICK base pick scores <=60
+// (decline/deflect/engage tier; never displaces link:accept 100,
+// ans:* 90, comfort/help 82, teach 78, ask 68) and an eligible
+// accept is live on the same menu, a deterministic per-sitting
+// hash (salt who@day#sitting + accept id, NO RNG) promotes it:
+// commit/promise 1/3 of sittings, betrayal:accept 1/4 (plot
+// invitation, ambush-adjacent — the dangerous accept, braver
+// fraction refused). trade_yes/hawker_yes excluded: price-bearing
+// economic accepts, picker sees no price/pantry/need — blind
+// sometimes-buy is not deliberate. =0 = exact combo picker.
+function acceptfloorOn() { return process.env.ACCEPTFLOOR !== '0'; }
+function isConsequentialAccept(id) {
+  const s = String(id || '');
+  return s === 'dlg:commit' || s === 'betrayal:accept' || s === 'secret:promise';
+}
+// ---------- ACCEPTRATION (sim-acceptration-b 2026-12-12) ----------
+// DEFAULT-ON (ACCEPTRATION!=='0', flipped on pooled GO 2026-12-12,
+// evidence sim-acceptration-b.md; =0 exact ACCEPTFLOOR). acceptfloor pilot: accepts 118 restored but raise
+// accepted 21 vs 27 (-6, bar >=-3) killed it — commits mint
+// obligations, betrayal invitations eat raiser sittings/calendar.
+// Ration, both halves frozen: (a) no accept promotion in a sitting
+// where a link raise is pending for that villager
+// (holdConversation stamps seen.__pendingRaise each turn from
+// Game.pendingLinkRaise; absent/throwing = flag false = promotion
+// proceeds, fail-open to exact ACCEPTFLOOR); (b) commit fraction
+// 1/3 -> 1/6 (obligation-minting kind, 72 of 118 accepts; hash%6
+// subset of hash%3), betrayal 1/4 and promise 1/3 unchanged.
+// =0 = exact ACCEPTFLOOR behavior. No RNG.
+function acceptrationOn() { return process.env.ACCEPTRATION !== '0'; }
+function acceptfloorPromote(live, basePick, seen) {
+  if (!basePick || talkChoiceScore(basePick.id) > 60) return basePick;
+  const ration = acceptrationOn();
+  if (ration && seen && seen.__pendingRaise) return basePick;
+  const salt = (seen && seen.__salt) || '';
+  for (const c of live) {
+    if (!isConsequentialAccept(c.id)) continue;
+    let mod = String(c.id) === 'betrayal:accept' ? 4 : 3;
+    if (ration && String(c.id) === 'dlg:commit') mod = 6;
+    if (talkHash(salt + '|' + c.id) % mod === 0) return c;
+  }
+  return basePick;
+}
+// ---------- TRADEPRICE (sim-tradeprice-b 2026-12-12) ----------
+// OPT-IN (TRADEPRICE=1; unset/=0/other = exact old picker:
+// trade_yes/hawker_yes 34 vs trade_no/hawker_no unknown 50, so
+// the focused [yes, no, leave] menus always decline, and
+// initiation trade/hawker scores unknown 50). Prereg
+// evidence/2026-12-12/sim-tradeprice-b-prereg.md. ACCEPTFLOOR
+// excluded price-bearing accepts because the picker saw no
+// price/pantry/need; this gate stamps perceivable offer facts
+// (holdConversation refreshes seen.__tradePrice every turn, the
+// __pendingRaise pattern) and decides deliberately: a person
+// buys when they can afford it and need it, declines when
+// hungry/poor. Frozen rules (prereg S2): trust price accept if
+// plant level <3; food price (300 scholar kcal) accept iff
+// level <3, scholar kcal >=1100, gross pantryDays >=1.0;
+// knowledge price accept iff level <3 and teachable surplus
+// >=1; hawker accept iff not already carrying it, finished
+// pack food >= price, price <= 1/3 of finished pack food, and
+// need/value (food ware value >=1.15x price, or tool with
+// pantryDays >=0.75 and scholar kcal >=800). Initiation scores
+// 62 under the gate (talkChoiceScore). Knowledge-gating: the
+// stamp reads only what the scholar could perceive — quoted
+// price/ware, own pantry/body/pack/codex, own tradeSavvy —
+// and never the ware's hidden-truth fields; a steep price is
+// declined because it is steep for its perceivable value.
+// Absent/throwing reads fail open to exact old behavior. No
+// RNG draws. Inert without TURNPICK (acceptfloor precedent).
+function tradepriceOn() { return process.env.TRADEPRICE === '1'; }
+function tradepriceContext(Game, vid) {
+  try {
+    const c = Game.convoGet ? Game.convoGet(vid) : null;
+    if (!c) return null;
+    const st = Game.state || {};
+    const vil = st.village || {};
+    const sch = st.scholar || {};
+    const pantryKcal = pantryKcalTotal(Game);
+    let living = 0;
+    for (const id of (vil.roster || [])) {
+      try { const p = Game.getPerson ? Game.getPerson(id) : null;
+        if (!p || !p.dead) living++; } catch (e) { living++; }
+    }
+    if (!living) living = Math.max(1, (vil.roster || []).length);
+    let finishedKcal = 0;
+    for (const it of (sch.inventory || [])) {
+      try {
+        if (!it || (it.kcalEach || 0) <= 0 || (it.units || 0) <= 0) continue;
+        if (Game.isFinishedFood && !Game.isFinishedFood(it)) continue;
+        finishedKcal += (it.kcalEach || 0) * (it.units || 1);
+      } catch (e) {}
+    }
+    let cap = 0;
+    try { cap = Game.kcalCap ? Game.kcalCap() : 0; } catch (e) { cap = 0; }
+    const base = {
+      kind: null, priceKind: null, priceKcal: 0, pid: null,
+      plantLevel: 0, teachableSurplus: 0,
+      pantryKcal, pantryDays: pantryKcal / (2000 * living), living,
+      scholarKcal: sch.kcal || 0, scholarCap: cap || null,
+      finishedKcal, wareName: null, wareKind: null,
+      warePriceKcal: 0, wareValueKcal: 0, alreadyCarries: false,
+      savvy: 0,
+    };
+    try { base.savvy = Game.tradeSavvy ? Game.tradeSavvy() : 0; } catch (e) {}
+    if (c.pendingTrade) {
+      const pt = c.pendingTrade;
+      base.kind = 'trade';
+      base.pid = pt.pid || null;
+      base.priceKind = pt.price || null;
+      base.priceKcal = pt.price === 'food' ? 300 : 0;
+      const entry = ((st.codex || {}).plants || {})[pt.pid];
+      base.plantLevel = entry ? (entry.level || 0) : 0;
+      try {
+        const cxp = (st.codex || {}).plants || {};
+        const theyKnow = Game.plantsKnownBy ? Game.plantsKnownBy(vid) : [];
+        base.teachableSurplus = Object.keys(cxp).filter(k =>
+          k !== pt.pid && !(cxp[k] || {}).wrongAs &&
+          Game.plantKnown && Game.plantKnown(k) &&
+          theyKnow.indexOf(k) === -1).length;
+      } catch (e) { base.teachableSurplus = 0; }
+      return base;
+    }
+    if (c.pendingHawk) {
+      const ware = ((vil.hawkerStock || {})[vid]) || null;
+      if (!ware || ware.sold) return base;
+      base.kind = 'hawker';
+      base.wareName = ware.name || null;
+      base.wareKind = ware.kind || null;
+      let price = ware.price || 0;
+      try { if (Game.goodsTradePrice) price = Game.goodsTradePrice(ware.price); } catch (e) {}
+      base.warePriceKcal = price;
+      base.priceKcal = price;
+      base.wareValueKcal = ware.kind === 'food'
+        ? (ware.units || 1) * (ware.kcalEach || 0) : 0;
+      base.alreadyCarries = (sch.inventory || []).some(it =>
+        it && (it.itemId || it.id) === ware.itemId);
+      return base;
+    }
+    return base;
+  } catch (e) { return null; }
+}
+function tradepriceAccepts(tp) {
+  if (!tp || !tp.kind) return false;
+  if (tp.kind === 'trade') {
+    if (tp.plantLevel >= 3) return false;
+    if (tp.priceKind === 'trust') return true;
+    if (tp.priceKind === 'food')
+      return tp.scholarKcal >= 1100 && tp.pantryDays >= 1.0;
+    if (tp.priceKind === 'knowledge')
+      return tp.teachableSurplus >= 1;
+    return false;
+  }
+  if (tp.kind === 'hawker') {
+    if (tp.alreadyCarries) return false;
+    if (!(tp.warePriceKcal > 0)) return false;
+    if (tp.finishedKcal < tp.warePriceKcal) return false;
+    if (tp.warePriceKcal > tp.finishedKcal / 3) return false;
+    if (tp.wareKind === 'food')
+      return tp.wareValueKcal >= tp.warePriceKcal * 1.15;
+    return tp.pantryDays >= 0.75 && tp.scholarKcal >= 800;
+  }
+  return false;
+}
+function tradepricePick(live, seen) {
+  try {
+    const yes = live.find(c => c.id === 'trade_yes' || c.id === 'hawker_yes');
+    if (!yes) return null;
+    const noId = yes.id === 'trade_yes' ? 'trade_no' : 'hawker_no';
+    const no = live.find(c => c.id === noId);
+    if (!no) return null;
+    // A price/live request owns its menu, but never displace a
+    // raise answer, question answer, comfort, teach, ask, or
+    // agency ask if one is somehow live beside the pair.
+    for (const c of live) {
+      if (c !== yes && c !== no && talkChoiceScore(c.id) > 60) return null;
+    }
+    const tp = seen && seen.__tradePrice;
+    const wantKind = yes.id === 'trade_yes' ? 'trade' : 'hawker';
+    if (!tp || tp.kind !== wantKind) return null; // fail open: old picker
+    return tradepriceAccepts(tp) ? yes : no;
+  } catch (e) { return null; }
+}
+// ---------- ROLEPICK (sim-rolepick-b 2026-12-11) ----------
+// OPT-IN (ROLEPICK=1) at build; prereg evidence
+// sim-rolepick-b-prereg.md: pooled GO flips default-ON
+// (!== '0'), NO-GO stays opt-in. Field corpora: party_rolepick is
+// 100% scout (endfiller 282/282 + 332/332, turnpick treatment 447)
+// — the default picker falls through to live[0], and the role
+// sub-menu splices scout first among rolepicks, so every person
+// the scholar staffs becomes the scout, hundreds of times. A
+// person staffing a party varies the promise. So: when the base
+// picker would take a party_rolepick:* choice anyway and >=2
+// rolepicks are live, rotate deterministically among the offered
+// roles (hash of who+day+sitting salt + rolepicks already taken
+// this sitting + offered ids; NO RNG draws). Pure rotation,
+// stated plainly: the picker gets only (choices, seen), no
+// Game/party context, so no person-fit rule is available here;
+// the one staffing rule that is available is inherent — seen
+// excludes roles already picked this sitting, so rotation never
+// duplicates a role within a sitting. Non-rolepick picks are
+// returned untouched (ans/teach/link:accept priorities never
+// displaced). Unset/=0 = exact old picker. party-formal.js menu
+// order untouched — policy monotony, not menu design.
+function rolepickOn() { return process.env.ROLEPICK === '1'; }
+function isRolepickChoice(id) {
+  return String(id || '').indexOf('party_rolepick:') === 0;
+}
+function pickTalkChoiceBase(choices, seen) {
   try {
     // NO REPEATS (blitz simpolicy 2026-10-13): teaching three plants in a
     // row reads as a lecture, not a conversation (pilot transcripts: the
@@ -868,16 +2129,207 @@ function pickTalkChoice(choices, seen) {
     const live = (choices || []).filter(c =>
       c && c.id && !TALK_STRUCTURAL[String(c.id)] && !(seen && seen[String(c.id)]));
     if (!live.length) return null;
-    const ans = live.find(c => String(c.id).indexOf('ans:') === 0);
-    if (ans) return ans; // answer their question first — it's rude to ignore it
-    const teach = live.find(c => String(c.id) === 'teach');
-    if (teach) return teach; // knowledge is the food economy
-    const gq = live.find(c => String(c.id).indexOf('gq') === 0);
-    if (gq) return gq; // the canon questions
-    const ask = live.find(c => String(c.id) === 'ask');
-    if (ask) return ask;
-    return live[0];
+    if (!turnpickOn()) {
+      // TURNPICK=0: exact old picker.
+      const ans = live.find(c => String(c.id).indexOf('ans:') === 0);
+      if (ans) return ans;
+      const teach = live.find(c => String(c.id) === 'teach');
+      if (teach) return teach;
+      const gq = live.find(c => String(c.id).indexOf('gq') === 0);
+      if (gq) return gq;
+      const ask = live.find(c => String(c.id) === 'ask');
+      if (ask) return ask;
+      return live[0];
+    }
+    // TRADEPRICE: deliberate price-aware yes/no (see above).
+    // No stamp = exact old picker below.
+    if (tradepriceOn()) {
+      const tpPick = tradepricePick(live, seen);
+      if (tpPick) return tpPick;
+    }
+    let best = -1;
+    for (const c of live) best = Math.max(best, talkChoiceScore(c.id));
+    let basePick;
+    // Never rotate away a raise answer or a question answer.
+    if (best >= 90) basePick = live.find(c => talkChoiceScore(c.id) === best);
+    else {
+      // Rotate among near-top substantive candidates (within 12 of best,
+      // floor 40 so filler/consequential never rotates in over substance).
+      const band = live.filter(c => {
+        const sc = talkChoiceScore(c.id);
+        return sc >= best - 12 && sc >= 40;
+      });
+      if (band.length <= 1) basePick = live.find(c => talkChoiceScore(c.id) === best);
+      else {
+        const salt = (seen && seen.__salt) || '';
+        basePick = band[talkHash(salt + '|' + band.map(c => c.id).join(',')) % band.length];
+      }
+    }
+    // ACCEPTFLOOR: deliberate sometimes-accept (see above).
+    if (acceptfloorOn()) return acceptfloorPromote(live, basePick, seen);
+    return basePick;
   } catch (e) { return null; }
+}
+// ---------- ROLEFIT (sim-rolefit-b 2026-12-12) ----------
+// DEFAULT-ON (ROLEFIT!=='0', flipped sim-stackflip-b pooled
+// GO 2026-12-12, band 213101-213116 on the ROLETRIM-default
+// substrate, evidence sim-stackflip-b.md; =0 exact old).
+// Built OPT-IN (ROLEFIT=1); sim-roletrim-b pooled GO deferred
+// the stack, sim-stackflip-b judged it as shipped by default:
+// healer 17.7%, medical conversion 115/115, coherence 91.4%,
+// deaths 1341=1341 vs point-monoculture control. Successor to ROLEPICK pure rotation (pilot
+// NO-GO: variety real but wins 6/8 vs 8/8, lost 2 vs 0, healer
+// 4% — roulette, not staffing judgement; picker had no person
+// context). ROLEFIT=1 SUPERSEDES ROLEPICK rotation when both set
+// (frozen). holdConversation stashes seen.__fit (rolefitContext:
+// occupationLabel — knowledge-gated, non-null here because party
+// unlock requires System arrival; villagerCompetence tasks — the
+// assignment-UI staffing signal; village health/sick — party
+// panel visible; npcTemper — observed; partyRoles held map —
+// printed on the role menu itself). When the base picker would
+// take a party_rolepick:* anyway and >=2 are live, score offered
+// roles by person-fit (competence + occupation + health + temper
+// + promise continuity/handover cost), near-top band 6pts broken
+// by per-person stable hash (vid|role — NOT day/sitting, so the
+// same person keeps their fitting role across days). No RNG.
+// No __fit (outside held sitting) = base pick as-is. =0 =
+// exact old behavior (ROLEPICK rotation if =1, else base pick).
+function rolefitOn() { return process.env.ROLEFIT !== '0'; }
+// ---------- ROLEVACANCY (sim-rolevacancy-b 2026-12-12) ----------
+// DEFAULT-ON (ROLEVACANCY!=='0', flipped with ROLEFIT on
+// sim-stackflip-b pooled GO 2026-12-12, evidence
+// sim-stackflip-b.md; =0 exact ROLEFIT scores). Built OPT-IN
+// layered on ROLEFIT; ROLEPICK gate untouched. ROLEFIT pilot: varied/coherent (5
+// distinct, max 40.2%, coherence 73.6%, guardrails held) but
+// healer 2.9% vs 8% — medical persons 9.6% of rolepicks, only
+// 8/30 got healer; continuity +18 / handover -18 locks the first
+// assignment, healer rarely first, no vacancy term. So: when
+// healer is UNHELD (held map has no healer) and the person is
+// medical (occupation in the +30 healer list — the only channel
+// that sees pharmacist/dentist, tend 1.0 — OR tend competence
+// >= 1.3, catching practiced tenders / tend-1.4 first responders
+// while excluding the tend-1.2 teacher/social-worker tier) and
+// not hurt/sick (hp >= 50, not sick — the healer promise carries
+// the wounded; vacancy must not conscript someone who needs
+// care), healer gets +60, overriding the continuity lock.
+// Healer held by another: no override, no steal (-18 stands).
+// Held by self: continuity already, no double term. Healer-only
+// vacancy: the other four roles already staff (talker 40.2%,
+// scout 24.4%, point 19.0%, carrier 13.5% predecessor pilot).
+// Inert without ROLEFIT (fit branch + __fit stash require
+// rolefitOn; ROLEFIT=0 spelling). =0 = exact ROLEFIT scores.
+// No RNG.
+function rolevacancyOn() { return process.env.ROLEVACANCY !== '0'; }
+function rolefitMedical(fit) {
+  const occ = String((fit && fit.occ) || '');
+  const c = (fit && fit.comp) || {};
+  if ((c.tend || 1) >= 1.3) return true;
+  return ['nurse', 'medic', 'doctor', 'midwife', 'veterinarian',
+    'paramedic', 'pharmacist', 'dentist', 'physical therapy']
+    .some(w => occ.indexOf(w) !== -1);
+}
+function rolefitContext(Game, vid) {
+  try {
+    const vil = (Game.state || {}).village || {};
+    const comp = {};
+    for (const t of ['tend', 'patrol', 'hunt', 'scout', 'forage', 'teach', 'wood', 'stone']) {
+      try { comp[t] = Game.villagerCompetence ? Game.villagerCompetence(vid, t) : 1; }
+      catch (e) { comp[t] = 1; }
+    }
+    let occ = '';
+    try { occ = String((Game.occupationLabel ? Game.occupationLabel(vid) : '') || '').toLowerCase(); } catch (e) {}
+    const held = {};
+    const roles = vil.partyRoles || {};
+    for (const id of Object.keys(roles)) if (roles[id]) held[roles[id]] = id;
+    const hpRaw = (vil.health || {})[vid];
+    return {
+      vid: String(vid), occ, comp,
+      hp: hpRaw == null ? 100 : hpRaw,
+      sick: !!((vil.sick || {})[vid]),
+      temper: (Game.npcTemper ? Game.npcTemper(vid) : 'steady') || 'steady',
+      held,
+    };
+  } catch (e) { return null; }
+}
+function rolefitScores(fit) {
+  const c = (fit && fit.comp) || {};
+  const occ = String((fit && fit.occ) || '');
+  const has = words => words.some(w => occ.indexOf(w) !== -1);
+  const hp = fit && fit.hp != null ? fit.hp : 100;
+  const sick = !!(fit && fit.sick);
+  const temper = (fit && fit.temper) || 'steady';
+  const sc = {
+    healer: ((c.tend || 1) - 1) * 40,
+    point: ((c.patrol || 1) - 1) * 40 + ((c.hunt || 1) - 1) * 15,
+    carrier: ((c.wood || 1) - 1) * 20 + ((c.stone || 1) - 1) * 15,
+    scout: ((c.scout || 1) - 1) * 40 + ((c.forage || 1) - 1) * 15,
+    talker: ((c.teach || 1) - 1) * 25,
+  };
+  if (has(['nurse', 'medic', 'doctor', 'midwife', 'veterinarian', 'paramedic', 'pharmacist', 'dentist', 'physical therapy'])) sc.healer += 30;
+  else if (has(['social worker', 'firefighter'])) sc.healer += 10;
+  if (has(['infantry', 'soldier', 'police', 'firefighter', 'security guard', 'lifeguard'])) sc.point += 30;
+  else if (has(['hunting guide'])) sc.point += 15;
+  else if (has(['dockworker', 'rancher'])) sc.point += 10;
+  if (has(['dockworker', 'truck driver', 'postal worker', 'farmer', 'rancher', 'mason', 'carpenter', 'roofer', 'bus driver', 'rail conductor'])) sc.carrier += 25;
+  else if (has(['firefighter'])) sc.carrier += 10;
+  if (has(['hunting guide', 'fishing guide', 'trail crew', 'bush pilot', 'zookeeper', 'arborist', 'wild food forager', 'fisherman', 'sailor'])) sc.scout += 30;
+  else if (has(['journalist'])) sc.scout += 15;
+  if (has(['interpreter', 'esl teacher', 'social worker', 'lawyer', 'journalist', 'bartender', 'radio dj', 'musician', 'teacher', 'emergency dispatcher', 'barber', 'street artist'])) sc.talker += 30;
+  else if (has(['librarian', 'postal worker'])) sc.talker += 10;
+  if (hp >= 90) { sc.point += 5; sc.carrier += 5; }
+  if (hp <= 20) { sc.point -= 60; sc.carrier -= 40; sc.scout -= 25; }
+  else if (hp < 50) { sc.point -= 25; sc.carrier -= 15; sc.scout -= 10; }
+  if (sick) { sc.point -= 20; sc.carrier -= 20; }
+  const temperAdj = {
+    bold: { point: 8, scout: 5 }, cautious: { healer: 5, carrier: 5, point: -5 },
+    warm: { talker: 8, healer: 5 }, gentle: { healer: 8, talker: 5 },
+    restless: { scout: 8 }, steady: { carrier: 5, healer: 3 },
+    prickly: { talker: -8 }, withdrawn: { talker: -8, scout: 5 },
+    intense: { point: 5 }, dry: { talker: 3 },
+  }[temper] || {};
+  for (const k of Object.keys(temperAdj)) sc[k] += temperAdj[k];
+  const held = (fit && fit.held) || {};
+  for (const role of Object.keys(sc)) {
+    if (held[role] === String(fit && fit.vid)) sc[role] += 18;
+    else if (held[role]) sc[role] -= 18;
+  }
+  // ROLEVACANCY: unheld healer + medical person + not hurt/sick
+  // => +60 healer, overriding the continuity lock (see above).
+  if (rolevacancyOn() && !held.healer && hp >= 50 && !sick &&
+      rolefitMedical(fit)) sc.healer += 60;
+  return sc;
+}
+function pickTalkChoice(choices, seen) {
+  const pick = pickTalkChoiceBase(choices, seen);
+  try {
+    if (rolefitOn() && pick && isRolepickChoice(pick.id)) {
+      const fit = seen && seen.__fit;
+      if (!fit) return pick;
+      const roles = (choices || []).filter(c =>
+        c && c.id && isRolepickChoice(c.id) && !(seen && seen[String(c.id)]));
+      if (roles.length < 2) return pick;
+      const scores = rolefitScores(fit);
+      const roleOf = c => String(c.id).split(':')[1];
+      let top = -Infinity;
+      for (const c of roles) top = Math.max(top, scores[roleOf(c)] != null ? scores[roleOf(c)] : 0);
+      const band = roles.filter(c => (scores[roleOf(c)] != null ? scores[roleOf(c)] : 0) >= top - 6);
+      if (band.length <= 1) return band[0] || pick;
+      // avalanche finalizer: raw FNV suffix hashes correlate
+      // (flat-person proof: only point/carrier ever won the band)
+      const mix = h => { h ^= h >>> 16; h = Math.imul(h, 2246822507); h ^= h >>> 13; return h >>> 0; };
+      band.sort((a, b) => mix(talkHash(String(fit.vid) + '|rolefit|' + roleOf(a))) -
+        mix(talkHash(String(fit.vid) + '|rolefit|' + roleOf(b))));
+      return band[0];
+    }
+    if (!rolepickOn() || !pick || !isRolepickChoice(pick.id)) return pick;
+    const roles = (choices || []).filter(c =>
+      c && c.id && isRolepickChoice(c.id) && !(seen && seen[String(c.id)]));
+    if (roles.length < 2) return pick;
+    const taken = Object.keys(seen || {}).filter(k => isRolepickChoice(k)).length;
+    const salt = (seen && seen.__salt) || '';
+    return roles[talkHash(salt + '|rolepick#' + taken + '|' +
+      roles.map(c => c.id).join(',')) % roles.length];
+  } catch (e) { return pick; }
 }
 
 function talkScore(Game, ctx, vid) {
@@ -904,6 +2356,22 @@ function talkScore(Game, ctx, vid) {
       score += Math.max(0, Math.min(30, 20 - v)); // the stranger first
     }
   } catch (e) {}
+  try {
+    // Pending-raise signal (sim-raiserseat-a): a raiser with an
+    // undelivered, answerable link ask outranks a stranger. Gate is
+    // default ON (RAISER_SEAT=0 opts out); see raiserSeatOn above.
+    if (raiserSeatOn() && Game.pendingLinkRaise) {
+      const pending = Game.pendingLinkRaise(vid);
+      if (pending) {
+        let answerable = true;
+        try {
+          const comm = Game.commLevel ? Game.commLevel(vid) : null;
+          if (comm && comm.level === 'none') answerable = false;
+        } catch (e) { answerable = true; }
+        if (answerable) score += RAISER_SEAT_BONUS;
+      }
+    }
+  } catch (e) {}
   return score;
 }
 
@@ -911,6 +2379,31 @@ function pickTalkTargets(Game, ctx, alive) {
   try {
     return alive.slice().sort((a, b) => talkScore(Game, ctx, b) - talkScore(Game, ctx, a));
   } catch (e) { return alive.slice(); }
+}
+
+// ---------- ENDFILLER (sim-endfiller-b 2026-12-11) ----------
+// DEFAULT-ON (ENDFILLER!=='0', flipped sim-acceptration-b pooled GO
+// 2026-12-12; =0 exact old sitting). turnpick-b proved recap/silence are menu exhaustion in a
+// fixed 5-turn sitting, not pick order (share 35.3% vs 39.9% control,
+// killed-at-pilot). Canon (CONVERSATIONS.md): an exhausted topic
+// offers a pivot or exit rather than filler; silence and leaving are
+// options; short real beats long loop. So: when the full unseen menu
+// (all pages — paging itself unchanged, hidden substantive choices
+// are seen before deciding) offers only recap/silence, leave instead
+// of taking the filler turn. NEVER end while a link raise is pending
+// for this villager (conversion must not starve; any doubt/error
+// fails open to the old sitting). Nonverbal nv:* gestures are the
+// conversation where no language is shared — never filler here.
+// No RNG draws. Unset/=0 = exact old sitting.
+function endfillerOn() { return process.env.ENDFILLER !== '0'; }
+function isFillerTalkChoice(id) {
+  const s = String(id || '');
+  return s === 'recap' || s === 'silence';
+}
+function fillerOnlyMenu(choices, seen) {
+  const live = (choices || []).filter(c =>
+    c && c.id && !TALK_STRUCTURAL[String(c.id)] && !(seen && seen[String(c.id)]));
+  return live.length > 0 && live.every(c => isFillerTalkChoice(c.id));
 }
 
 // One held sitting: open, take up to 5 real turns, close honestly. The
@@ -922,13 +2415,75 @@ function holdConversation(Game, ctx, vid) {
     Game.talkTo(vid);
     ctx.deepConvos = (ctx.deepConvos || 0) + 1;
     const seen = {}; // choice ids already taken this sitting — no repeats
+    // TURNPICK rotation salt: who + which day + which sitting. Pure
+    // reads, no RNG; TURNPICK=0 ignores it (exact old picker).
+    try {
+      const day = ((Game.state || {}).scholar || {}).day || 0;
+      seen.__salt = String(vid) + '@' + day + '#' + ctx.deepConvos;
+    } catch (e) { seen.__salt = String(vid); }
+    // ROLEFIT person context (sim-rolefit-b): pure reads, only when
+    // the gate is on — exact old sitting otherwise.
+    if (rolefitOn()) { try { seen.__fit = rolefitContext(Game, vid); } catch (e) {} }
+    // ACCEPTRATION pending-raise flag (sim-acceptration-b): refreshed
+    // every turn below; only stamped when the gate is on. Absent/
+    // throwing pendingLinkRaise leaves it false — fail-open to exact
+    // ACCEPTFLOOR promotion (prereg).
+    if (acceptrationOn()) seen.__pendingRaise = false;
+    // TRADEPRICE offer stamp (sim-tradeprice-b): refreshed every
+    // turn below; only stamped when the gate is on. Absent/
+    // throwing reads leave it null — fail-open to exact old
+    // picker (prereg).
+    if (tradepriceOn()) seen.__tradePrice = null;
     try {
       for (let turn = 0; turn < 5; turn++) {
         let c = null;
         try { c = Game.convoGet ? Game.convoGet(vid) : null; } catch (e) {}
         if (!c || !c.active) break;
-        const pick = chooseConversationChoice(Game,vid,choices=>pickTalkChoice(choices,seen),ctx);
+        if (acceptrationOn()) {
+          try { seen.__pendingRaise = !!(Game.pendingLinkRaise && Game.pendingLinkRaise(vid)); }
+          catch (e) { seen.__pendingRaise = false; }
+        }
+        if (tradepriceOn()) {
+          try { seen.__tradePrice = tradepriceContext(Game, vid); }
+          catch (e) { seen.__tradePrice = null; }
+        }
+        // TURNPICK paging shortcut: a person doesn't flip through the
+        // whole menu when a strong choice is already in front of them.
+        // Page one strong pick (score >= ask tier) is taken directly —
+        // UNLESS a link raise is pending for this villager, when the
+        // exact old full paging runs so link:accept is never hidden
+        // behind a page. Any doubt/error fails open to full paging.
+        let pick = null;
+        if (turnpickOn()) {
+          try {
+            const pending = Game.pendingLinkRaise ? Game.pendingLinkRaise(vid) : null;
+            if (!pending && Game.convoChoices) {
+              const page1 = Game.convoChoices(vid) || [];
+              const p1 = pickTalkChoice(page1, seen);
+              if (p1 && talkChoiceScore(p1.id) >= 68) {
+                pick = p1;
+                ctx.turnpickShortcut = (ctx.turnpickShortcut || 0) + 1;
+              }
+            }
+          } catch (e) { pick = null; }
+        }
+        let capturedMenu = null;
+        if (!pick) pick = chooseConversationChoice(Game,vid,choices=>{ capturedMenu = choices; return pickTalkChoice(choices,seen); },ctx);
         if (!pick) break;
+        // ENDFILLER: only filler remains on the full unseen menu —
+        // leave instead of recapping / sitting silent. Pending-raise
+        // guard: never end while a raise is pending/acceptable for
+        // this villager; error/doubt fails open to the old sitting.
+        if (endfillerOn() && capturedMenu && fillerOnlyMenu(capturedMenu, seen)) {
+          let pending = null, pendingKnown = true;
+          try { pending = Game.pendingLinkRaise ? Game.pendingLinkRaise(vid) : null; }
+          catch (e) { pendingKnown = false; }
+          if (pendingKnown && !pending) {
+            ctx.endfillerEnds = (ctx.endfillerEnds || 0) + 1;
+            break;
+          }
+          if (pending) ctx.endfillerGuarded = (ctx.endfillerGuarded || 0) + 1;
+        }
         seen[String(pick.id)] = 1;
         let result;
         try { result=Game.convoTurn(vid, pick.id); } catch (e) { console.warn('[policy/conversation]',e.message); break; }
@@ -3735,6 +5290,14 @@ const competent = {
     // counter blocks every new propose until answered — first, before
     // keepPromises' sittings or deepTalk can re-knock on it.
     answerPendingCounter(Game, ctx);
+    answerPendingCourt(Game, ctx); // COURT_ANSWER=1 only (sim-courtmail-a)
+    retendLinks(Game, ctx); // RETEND/RETEND2=1 only (sim-retend-a/-retend2-a; flip NO-GO sim-retendflip-a); off = zero reads
+    tradePeerVerb(Game, ctx); // TRADEPEER=1 only (journey-scale r337); off = zero reads
+    capDeliverVerb(Game, ctx); // CAPDELIVER=1 only (sim-capdeliver-a); off = zero reads
+    soleShortVerb(Game, ctx); // SOLESHORT=1 only (sim-soleshort-a); off = zero reads
+    // A policy that plays the Table itself (capable sets ctx.tableOwner) keeps
+    // sole ownership of the seat (integration); the verb runs for the rest.
+    if (!ctx.tableOwner) takeSeatVerb(Game, ctx); // default ON (sim-sitflip-a); SITVERB=0 = no reads
     // steady yourself at dawn: channel a keepsake when the trauma is up
     // (longsim combat r7 2026-10-12)
     sootheTrauma(Game, ctx);
@@ -3824,7 +5387,7 @@ const competent = {
       if (known < 5) { talkRound(Game, ctx); talkRound(Game, ctx); }
     } catch (e) {}
     talkRound(Game, ctx);
-    deepTalk(Game, ctx); // hold real conversations (blitz simpolicy 2026-10-13, COMPETENT_TALK=1)
+    deepTalk(Game, ctx); // hold real conversations (default ON, COMPETENT_TALK=0 opts out)
     lootCorpses(Game, ctx); // strip the dead after fights
     // the fire network: accept offers, answer begs. COMPETENT_WARM=0: the
     // cold player walks past the fire network — no answering begs.
@@ -4541,7 +6104,7 @@ const competent = {
   },
 };
 
-module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, counterAnswerOn, answerPendingCounter, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine };
+module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, acceptrationOn, tradepriceOn, tradepriceContext, tradepriceAccepts, tradepricePick, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, rolefitOn, rolefitContext, rolefitScores, rolevacancyOn, rolefitMedical, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX, charterCourtOn, charterCourtLeadLinks, CHARTERCOURT_LEAD_LINKS_MIN };
 
 
 // The public shared gearing routine, also used by prepared policy proofs.

@@ -1,0 +1,1523 @@
+{
+  "verdict": {
+    "summary": {
+      "n": 16,
+      "national": 11,
+      "regional": 16,
+      "lesserEver": 16,
+      "fullEver": 1,
+      "sat": 16,
+      "satFull": 1,
+      "satLesser": 15,
+      "wins": 16,
+      "paths": {
+        "feared": 9,
+        "beloved": 6,
+        "witness": 1
+      },
+      "wave4": 16,
+      "wave5": 12,
+      "medianGameDays": 90,
+      "medianWindowDays": 45,
+      "villageLost": 0,
+      "vpDeaths": 87,
+      "starv": 4,
+      "deaths": 1266,
+      "errors": 0,
+      "classCounts": {
+        "contact-insufficient": 5,
+        "supply-no-seek": 2,
+        "no-supply": 5,
+        "other-named:w5-deed-met": 3
+      },
+      "subflagCounts": {
+        "no-seek-in-window": 5,
+        "never-unlocked-in-window": 4,
+        "unlocked-no-spawn-or-cast": 1
+      }
+    },
+    "gate": true,
+    "lesser": 15,
+    "classified": 15,
+    "residual": 0,
+    "completeness": 1,
+    "snapshotOk": true,
+    "primaryPass": true,
+    "go": true
+  },
+  "rows": [
+    {
+      "seed": 169101,
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 28,
+        "lesser": 60,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "offerDay": 32,
+      "windowDays": 58,
+      "path": "feared",
+      "sitter": "Luna Mazur",
+      "primary": "contact-insufficient",
+      "subflags": [
+        "no-seek-in-window"
+      ],
+      "facedAtOffer": 0,
+      "facedAtSit": 1,
+      "unlockDay": 75,
+      "unlockedInWindow": true,
+      "supplyAvailable": true,
+      "supplyCensusDays": 8,
+      "spawnsW5Win": 1,
+      "castsW5Win": 3,
+      "spawnsW5All": 1,
+      "castsW5All": 3,
+      "castsAll": 19,
+      "aliveW5MaxWin": 1,
+      "poolW5AtSit": [
+        "cancellation",
+        "editor",
+        "rerun",
+        "spoiler",
+        "timeslot",
+        "network_note"
+      ],
+      "knownAtOffer": {
+        "faced": [],
+        "slain": {},
+        "lastSeen": {},
+        "knowHolders": 0,
+        "planTargetW5": 0
+      },
+      "planTargetW5DaysWin": 0,
+      "planStagesWin": {
+        "hunt": 1,
+        "standing": 18,
+        "table": 42
+      },
+      "attemptsWin": 0,
+      "launchesWin": 0,
+      "genericLaunchesWin": 0,
+      "seeksWin": 0,
+      "seekDetail": [],
+      "deedW5Win": [
+        {
+          "day": 82,
+          "id": "rerun"
+        },
+        {
+          "day": 82,
+          "id": "rerun"
+        }
+      ],
+      "fieldW5Win": [],
+      "evadesW5Win": 0,
+      "killsW5Win": [
+        {
+          "day": 82,
+          "id": "rerun",
+          "via": "player"
+        }
+      ],
+      "distOffer": 9,
+      "distSit": 2,
+      "distMinWin": 2,
+      "deaths": 68,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 169102,
+      "gameDays": 93,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": false,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 35,
+        "lesser": 56,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 93,
+      "offerDay": 39,
+      "windowDays": 54,
+      "path": "beloved",
+      "sitter": "Jose Bose",
+      "primary": "contact-insufficient",
+      "subflags": [
+        "no-seek-in-window"
+      ],
+      "facedAtOffer": 0,
+      "facedAtSit": 1,
+      "unlockDay": 76,
+      "unlockedInWindow": true,
+      "supplyAvailable": true,
+      "supplyCensusDays": 5,
+      "spawnsW5Win": 1,
+      "castsW5Win": 2,
+      "spawnsW5All": 1,
+      "castsW5All": 2,
+      "castsAll": 13,
+      "aliveW5MaxWin": 1,
+      "poolW5AtSit": [
+        "cancellation",
+        "editor",
+        "rerun",
+        "spoiler",
+        "timeslot",
+        "network_note"
+      ],
+      "knownAtOffer": {
+        "faced": [],
+        "slain": {},
+        "lastSeen": {},
+        "knowHolders": 0,
+        "planTargetW5": 0
+      },
+      "planTargetW5DaysWin": 0,
+      "planStagesWin": {
+        "hunt": 178,
+        "party": 28,
+        "standing": 12,
+        "table": 6
+      },
+      "attemptsWin": 50,
+      "launchesWin": 45,
+      "genericLaunchesWin": 45,
+      "seeksWin": 0,
+      "seekDetail": [],
+      "deedW5Win": [
+        {
+          "day": 81,
+          "id": "timeslot"
+        }
+      ],
+      "fieldW5Win": [
+        {
+          "day": 81,
+          "vid": "gen_bbr3ayf",
+          "id": "timeslot",
+          "outcome": "vFlee"
+        }
+      ],
+      "evadesW5Win": 0,
+      "killsW5Win": [],
+      "distOffer": 7,
+      "distSit": 2,
+      "distMinWin": 2,
+      "deaths": 116,
+      "vpDeaths": 2,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 169103,
+      "gameDays": 93,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 43,
+        "lesser": 49,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 93,
+      "offerDay": 46,
+      "windowDays": 47,
+      "path": "feared",
+      "sitter": "Mara Vasquez",
+      "primary": "contact-insufficient",
+      "subflags": [
+        "no-seek-in-window"
+      ],
+      "facedAtOffer": 0,
+      "facedAtSit": 1,
+      "unlockDay": 79,
+      "unlockedInWindow": true,
+      "supplyAvailable": true,
+      "supplyCensusDays": 5,
+      "spawnsW5Win": 2,
+      "castsW5Win": 0,
+      "spawnsW5All": 2,
+      "castsW5All": 0,
+      "castsAll": 13,
+      "aliveW5MaxWin": 1,
+      "poolW5AtSit": [
+        "cancellation",
+        "editor",
+        "rerun",
+        "spoiler",
+        "timeslot",
+        "network_note"
+      ],
+      "knownAtOffer": {
+        "faced": [],
+        "slain": {},
+        "lastSeen": {},
+        "knowHolders": 0,
+        "planTargetW5": 0
+      },
+      "planTargetW5DaysWin": 0,
+      "planStagesWin": {
+        "hunt": 26,
+        "party": 20
+      },
+      "attemptsWin": 0,
+      "launchesWin": 0,
+      "genericLaunchesWin": 0,
+      "seeksWin": 0,
+      "seekDetail": [],
+      "deedW5Win": [
+        {
+          "day": 84,
+          "id": "cancellation"
+        }
+      ],
+      "fieldW5Win": [],
+      "evadesW5Win": 0,
+      "killsW5Win": [],
+      "distOffer": 7,
+      "distSit": 3,
+      "distMinWin": 3,
+      "deaths": 75,
+      "vpDeaths": 4,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 169104,
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 42,
+        "lesser": 47,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "offerDay": 45,
+      "windowDays": 45,
+      "path": "beloved",
+      "sitter": "Vedant Periasamy",
+      "primary": "supply-no-seek",
+      "subflags": [],
+      "facedAtOffer": 0,
+      "facedAtSit": 0,
+      "unlockDay": 77,
+      "unlockedInWindow": true,
+      "supplyAvailable": true,
+      "supplyCensusDays": 4,
+      "spawnsW5Win": 1,
+      "castsW5Win": 1,
+      "spawnsW5All": 1,
+      "castsW5All": 1,
+      "castsAll": 13,
+      "aliveW5MaxWin": 1,
+      "poolW5AtSit": [
+        "cancellation",
+        "editor",
+        "rerun",
+        "spoiler",
+        "timeslot",
+        "network_note"
+      ],
+      "knownAtOffer": {
+        "faced": [],
+        "slain": {},
+        "lastSeen": {},
+        "knowHolders": 0,
+        "planTargetW5": 0
+      },
+      "planTargetW5DaysWin": 0,
+      "planStagesWin": {
+        "hunt": 36,
+        "party": 35
+      },
+      "attemptsWin": 2,
+      "launchesWin": 2,
+      "genericLaunchesWin": 2,
+      "seeksWin": 0,
+      "seekDetail": [],
+      "deedW5Win": [],
+      "fieldW5Win": [],
+      "evadesW5Win": 0,
+      "killsW5Win": [],
+      "distOffer": 5,
+      "distSit": 2,
+      "distMinWin": 2,
+      "deaths": 101,
+      "vpDeaths": 8,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 169105,
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": true,
+      "seatDays": {
+        "none": 32,
+        "lesser": 55,
+        "full": 2
+      },
+      "satEver": true,
+      "seatKind": "full",
+      "sitDay": 90,
+      "offerDay": 35,
+      "windowDays": 55,
+      "path": "feared",
+      "sitter": "Jovan Milic",
+      "primary": "full",
+      "subflags": [],
+      "facedAtOffer": 0,
+      "facedAtSit": 2,
+      "unlockDay": 65,
+      "unlockedInWindow": true,
+      "supplyAvailable": true,
+      "supplyCensusDays": 25,
+      "spawnsW5Win": 7,
+      "castsW5Win": 0,
+      "spawnsW5All": 7,
+      "castsW5All": 0,
+      "castsAll": 13,
+      "aliveW5MaxWin": 4,
+      "poolW5AtSit": [
+        "cancellation",
+        "editor",
+        "rerun",
+        "spoiler",
+        "timeslot",
+        "network_note"
+      ],
+      "knownAtOffer": {
+        "faced": [],
+        "slain": {},
+        "lastSeen": {},
+        "knowHolders": 0,
+        "planTargetW5": 0
+      },
+      "planTargetW5DaysWin": 0,
+      "planStagesWin": {
+        "hunt": 76,
+        "party": 23
+      },
+      "attemptsWin": 4,
+      "launchesWin": 4,
+      "genericLaunchesWin": 4,
+      "seeksWin": 0,
+      "seekDetail": [],
+      "deedW5Win": [
+        {
+          "day": 71,
+          "id": "editor"
+        },
+        {
+          "day": 71,
+          "id": "editor"
+        },
+        {
+          "day": 75,
+          "id": "editor"
+        },
+        {
+          "day": 75,
+          "id": "editor"
+        },
+        {
+          "day": 78,
+          "id": "editor"
+        },
+        {
+          "day": 78,
+          "id": "editor"
+        },
+        {
+          "day": 86,
+          "id": "rerun"
+        },
+        {
+          "day": 88,
+          "id": "rerun"
+        },
+        {
+          "day": 88,
+          "id": "rerun"
+        }
+      ],
+      "fieldW5Win": [
+        {
+          "day": 86,
+          "vid": "meera_reddy",
+          "id": "rerun",
+          "outcome": "vFlee"
+        },
+        {
+          "day": 88,
+          "vid": "app_mgpsphvy22",
+          "id": "rerun",
+          "outcome": "vKill"
+        }
+      ],
+      "evadesW5Win": 0,
+      "killsW5Win": [
+        {
+          "day": 71,
+          "id": "editor",
+          "via": "player"
+        },
+        {
+          "day": 75,
+          "id": "editor",
+          "via": "companion"
+        },
+        {
+          "day": 78,
+          "id": "editor",
+          "via": "player"
+        },
+        {
+          "day": 88,
+          "id": "rerun",
+          "via": "aid-crisis"
+        }
+      ],
+      "distOffer": 9,
+      "distSit": 0,
+      "distMinWin": 0,
+      "deaths": 63,
+      "vpDeaths": 5,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 169106,
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 46,
+        "lesser": 43,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "offerDay": 49,
+      "windowDays": 41,
+      "path": "witness",
+      "sitter": "Tom Baker",
+      "primary": "no-supply",
+      "subflags": [
+        "never-unlocked-in-window"
+      ],
+      "facedAtOffer": 0,
+      "facedAtSit": 0,
+      "unlockDay": null,
+      "unlockedInWindow": false,
+      "supplyAvailable": false,
+      "supplyCensusDays": 0,
+      "spawnsW5Win": 0,
+      "castsW5Win": 0,
+      "spawnsW5All": 0,
+      "castsW5All": 0,
+      "castsAll": 14,
+      "aliveW5MaxWin": 0,
+      "poolW5AtSit": [],
+      "knownAtOffer": {
+        "faced": [],
+        "slain": {},
+        "lastSeen": {},
+        "knowHolders": 0,
+        "planTargetW5": 0
+      },
+      "planTargetW5DaysWin": 0,
+      "planStagesWin": {
+        "party": 50
+      },
+      "attemptsWin": 0,
+      "launchesWin": 0,
+      "genericLaunchesWin": 0,
+      "seeksWin": 0,
+      "seekDetail": [],
+      "deedW5Win": [],
+      "fieldW5Win": [],
+      "evadesW5Win": 0,
+      "killsW5Win": [],
+      "distOffer": 9,
+      "distSit": 3,
+      "distMinWin": 3,
+      "deaths": 45,
+      "vpDeaths": 9,
+      "starv": 4,
+      "errors": 0
+    },
+    {
+      "seed": 169107,
+      "gameDays": 101,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": false,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 82,
+        "lesser": 17,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 101,
+      "offerDay": 86,
+      "windowDays": 15,
+      "path": "feared",
+      "sitter": "Dale Hoffman",
+      "primary": "contact-insufficient",
+      "subflags": [
+        "no-seek-in-window"
+      ],
+      "facedAtOffer": 1,
+      "facedAtSit": 1,
+      "unlockDay": 84,
+      "unlockedInWindow": true,
+      "supplyAvailable": true,
+      "supplyCensusDays": 6,
+      "spawnsW5Win": 1,
+      "castsW5Win": 0,
+      "spawnsW5All": 2,
+      "castsW5All": 0,
+      "castsAll": 17,
+      "aliveW5MaxWin": 1,
+      "poolW5AtSit": [
+        "cancellation",
+        "editor",
+        "rerun",
+        "spoiler",
+        "timeslot",
+        "network_note"
+      ],
+      "knownAtOffer": {
+        "faced": [
+          "rerun"
+        ],
+        "slain": {},
+        "lastSeen": {},
+        "knowHolders": 0,
+        "planTargetW5": 0
+      },
+      "planTargetW5DaysWin": 0,
+      "planStagesWin": {
+        "party": 17
+      },
+      "attemptsWin": 0,
+      "launchesWin": 0,
+      "genericLaunchesWin": 0,
+      "seeksWin": 0,
+      "seekDetail": [],
+      "deedW5Win": [
+        {
+          "day": 86,
+          "id": "rerun"
+        }
+      ],
+      "fieldW5Win": [],
+      "evadesW5Win": 0,
+      "killsW5Win": [],
+      "distOffer": 5,
+      "distSit": 5,
+      "distMinWin": 5,
+      "deaths": 37,
+      "vpDeaths": 2,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 169108,
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 45,
+        "lesser": 44,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "offerDay": 48,
+      "windowDays": 42,
+      "path": "beloved",
+      "sitter": "Michael Zaitsev",
+      "primary": "no-supply",
+      "subflags": [
+        "never-unlocked-in-window"
+      ],
+      "facedAtOffer": 0,
+      "facedAtSit": 0,
+      "unlockDay": null,
+      "unlockedInWindow": false,
+      "supplyAvailable": false,
+      "supplyCensusDays": 0,
+      "spawnsW5Win": 0,
+      "castsW5Win": 0,
+      "spawnsW5All": 0,
+      "castsW5All": 0,
+      "castsAll": 13,
+      "aliveW5MaxWin": 0,
+      "poolW5AtSit": [],
+      "knownAtOffer": {
+        "faced": [],
+        "slain": {},
+        "lastSeen": {},
+        "knowHolders": 0,
+        "planTargetW5": 0
+      },
+      "planTargetW5DaysWin": 0,
+      "planStagesWin": {
+        "hunt": 78,
+        "party": 7,
+        "standing": 3
+      },
+      "attemptsWin": 16,
+      "launchesWin": 16,
+      "genericLaunchesWin": 16,
+      "seeksWin": 0,
+      "seekDetail": [],
+      "deedW5Win": [],
+      "fieldW5Win": [],
+      "evadesW5Win": 0,
+      "killsW5Win": [],
+      "distOffer": 6,
+      "distSit": 4,
+      "distMinWin": 4,
+      "deaths": 65,
+      "vpDeaths": 2,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 169109,
+      "gameDays": 91,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 36,
+        "lesser": 54,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 91,
+      "offerDay": 39,
+      "windowDays": 52,
+      "path": "feared",
+      "sitter": "Leo Ortega",
+      "primary": "other-named:w5-deed-met",
+      "subflags": [],
+      "facedAtOffer": 0,
+      "facedAtSit": 3,
+      "unlockDay": 59,
+      "unlockedInWindow": true,
+      "supplyAvailable": true,
+      "supplyCensusDays": 34,
+      "spawnsW5Win": 7,
+      "castsW5Win": 2,
+      "spawnsW5All": 7,
+      "castsW5All": 2,
+      "castsAll": 14,
+      "aliveW5MaxWin": 5,
+      "poolW5AtSit": [
+        "cancellation",
+        "editor",
+        "rerun",
+        "spoiler",
+        "timeslot",
+        "network_note"
+      ],
+      "knownAtOffer": {
+        "faced": [],
+        "slain": {},
+        "lastSeen": {},
+        "knowHolders": 0,
+        "planTargetW5": 0
+      },
+      "planTargetW5DaysWin": 0,
+      "planStagesWin": {
+        "hunt": 45,
+        "party": 17
+      },
+      "attemptsWin": 8,
+      "launchesWin": 6,
+      "genericLaunchesWin": 4,
+      "seeksWin": 2,
+      "seekDetail": [
+        {
+          "day": 64,
+          "vid": "app_mgpspjlw953",
+          "tx": 5,
+          "ty": 4,
+          "planTarget": null,
+          "planNeedWave": null,
+          "monsterAtTarget": "editor",
+          "nearestW5Dist": 0
+        },
+        {
+          "day": 64,
+          "vid": "diana_osei",
+          "tx": 5,
+          "ty": 4,
+          "planTarget": null,
+          "planNeedWave": null,
+          "monsterAtTarget": "editor",
+          "nearestW5Dist": 0
+        }
+      ],
+      "deedW5Win": [
+        {
+          "day": 68,
+          "id": "editor"
+        },
+        {
+          "day": 68,
+          "id": "editor"
+        },
+        {
+          "day": 68,
+          "id": "editor"
+        },
+        {
+          "day": 76,
+          "id": "spoiler"
+        },
+        {
+          "day": 76,
+          "id": "spoiler"
+        },
+        {
+          "day": 82,
+          "id": "rerun"
+        },
+        {
+          "day": 82,
+          "id": "rerun"
+        },
+        {
+          "day": 84,
+          "id": "editor"
+        },
+        {
+          "day": 87,
+          "id": "editor"
+        }
+      ],
+      "fieldW5Win": [
+        {
+          "day": 68,
+          "vid": "app_mgpspjlw953",
+          "id": "editor",
+          "outcome": "vFlee"
+        },
+        {
+          "day": 84,
+          "vid": "diana_osei",
+          "id": "editor",
+          "outcome": "vFlee"
+        },
+        {
+          "day": 87,
+          "vid": "diana_osei",
+          "id": "editor",
+          "outcome": "vFlee"
+        },
+        {
+          "day": 87,
+          "vid": "diana_osei",
+          "id": "editor",
+          "outcome": "vDie"
+        }
+      ],
+      "evadesW5Win": 0,
+      "killsW5Win": [
+        {
+          "day": 68,
+          "id": "editor",
+          "via": "player"
+        },
+        {
+          "day": 76,
+          "id": "spoiler",
+          "via": "player"
+        },
+        {
+          "day": 82,
+          "id": "rerun",
+          "via": "player"
+        }
+      ],
+      "distOffer": 8,
+      "distSit": 1,
+      "distMinWin": 0,
+      "deaths": 96,
+      "vpDeaths": 9,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 169110,
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": false,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 63,
+        "lesser": 25,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "offerDay": 67,
+      "windowDays": 23,
+      "path": "feared",
+      "sitter": "Xiaoyan Rong",
+      "primary": "no-supply",
+      "subflags": [
+        "never-unlocked-in-window"
+      ],
+      "facedAtOffer": 0,
+      "facedAtSit": 0,
+      "unlockDay": null,
+      "unlockedInWindow": false,
+      "supplyAvailable": false,
+      "supplyCensusDays": 0,
+      "spawnsW5Win": 0,
+      "castsW5Win": 0,
+      "spawnsW5All": 0,
+      "castsW5All": 0,
+      "castsAll": 14,
+      "aliveW5MaxWin": 0,
+      "poolW5AtSit": [],
+      "knownAtOffer": {
+        "faced": [],
+        "slain": {},
+        "lastSeen": {},
+        "knowHolders": 0,
+        "planTargetW5": 0
+      },
+      "planTargetW5DaysWin": 0,
+      "planStagesWin": {
+        "hunt": 25,
+        "party": 25
+      },
+      "attemptsWin": 4,
+      "launchesWin": 4,
+      "genericLaunchesWin": 4,
+      "seeksWin": 0,
+      "seekDetail": [],
+      "deedW5Win": [],
+      "fieldW5Win": [],
+      "evadesW5Win": 0,
+      "killsW5Win": [],
+      "distOffer": 7,
+      "distSit": 5,
+      "distMinWin": 5,
+      "deaths": 98,
+      "vpDeaths": 9,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 169111,
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 30,
+        "lesser": 59,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "offerDay": 33,
+      "windowDays": 57,
+      "path": "feared",
+      "sitter": "Victor Fisher",
+      "primary": "no-supply",
+      "subflags": [
+        "unlocked-no-spawn-or-cast"
+      ],
+      "facedAtOffer": 0,
+      "facedAtSit": 0,
+      "unlockDay": 90,
+      "unlockedInWindow": true,
+      "supplyAvailable": false,
+      "supplyCensusDays": 0,
+      "spawnsW5Win": 0,
+      "castsW5Win": 0,
+      "spawnsW5All": 0,
+      "castsW5All": 0,
+      "castsAll": 13,
+      "aliveW5MaxWin": 0,
+      "poolW5AtSit": [
+        "cancellation",
+        "editor",
+        "rerun",
+        "spoiler",
+        "timeslot",
+        "network_note"
+      ],
+      "knownAtOffer": {
+        "faced": [],
+        "slain": {},
+        "lastSeen": {},
+        "knowHolders": 0,
+        "planTargetW5": 0
+      },
+      "planTargetW5DaysWin": 0,
+      "planStagesWin": {
+        "hunt": 107,
+        "party": 25
+      },
+      "attemptsWin": 25,
+      "launchesWin": 20,
+      "genericLaunchesWin": 20,
+      "seeksWin": 0,
+      "seekDetail": [],
+      "deedW5Win": [],
+      "fieldW5Win": [],
+      "evadesW5Win": 0,
+      "killsW5Win": [],
+      "distOffer": 9,
+      "distSit": 2,
+      "distMinWin": 2,
+      "deaths": 76,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 169112,
+      "gameDays": 106,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 27,
+        "lesser": 75,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 106,
+      "offerDay": 33,
+      "windowDays": 73,
+      "path": "beloved",
+      "sitter": "Gladys Boateng",
+      "primary": "other-named:w5-deed-met",
+      "subflags": [],
+      "facedAtOffer": 0,
+      "facedAtSit": 4,
+      "unlockDay": 65,
+      "unlockedInWindow": true,
+      "supplyAvailable": true,
+      "supplyCensusDays": 20,
+      "spawnsW5Win": 2,
+      "castsW5Win": 7,
+      "spawnsW5All": 2,
+      "castsW5All": 7,
+      "castsAll": 26,
+      "aliveW5MaxWin": 2,
+      "poolW5AtSit": [
+        "cancellation",
+        "editor",
+        "rerun",
+        "spoiler",
+        "timeslot",
+        "network_note"
+      ],
+      "knownAtOffer": {
+        "faced": [],
+        "slain": {},
+        "lastSeen": {},
+        "knowHolders": 0,
+        "planTargetW5": 0
+      },
+      "planTargetW5DaysWin": 0,
+      "planStagesWin": {
+        "party": 69,
+        "hunt": 6,
+        "standing": 6
+      },
+      "attemptsWin": 4,
+      "launchesWin": 4,
+      "genericLaunchesWin": 4,
+      "seeksWin": 0,
+      "seekDetail": [],
+      "deedW5Win": [
+        {
+          "day": 80,
+          "id": "editor"
+        },
+        {
+          "day": 80,
+          "id": "editor"
+        },
+        {
+          "day": 88,
+          "id": "network_note"
+        },
+        {
+          "day": 88,
+          "id": "network_note"
+        },
+        {
+          "day": 94,
+          "id": "timeslot"
+        },
+        {
+          "day": 102,
+          "id": "spoiler"
+        }
+      ],
+      "fieldW5Win": [
+        {
+          "day": 94,
+          "vid": "wanjiru_kamau",
+          "id": "timeslot",
+          "outcome": "vFlee"
+        },
+        {
+          "day": 102,
+          "vid": "gen_5weh1w6",
+          "id": "spoiler",
+          "outcome": "vFlee"
+        }
+      ],
+      "evadesW5Win": 0,
+      "killsW5Win": [
+        {
+          "day": 80,
+          "id": "editor",
+          "via": "companion"
+        },
+        {
+          "day": 88,
+          "id": "network_note",
+          "via": "companion"
+        }
+      ],
+      "distOffer": 9,
+      "distSit": 1,
+      "distMinWin": 1,
+      "deaths": 67,
+      "vpDeaths": 4,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 169113,
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": false,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 47,
+        "lesser": 42,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "offerDay": 50,
+      "windowDays": 40,
+      "path": "beloved",
+      "sitter": "Gavriil Karpov",
+      "primary": "contact-insufficient",
+      "subflags": [
+        "no-seek-in-window"
+      ],
+      "facedAtOffer": 0,
+      "facedAtSit": 1,
+      "unlockDay": 76,
+      "unlockedInWindow": true,
+      "supplyAvailable": true,
+      "supplyCensusDays": 4,
+      "spawnsW5Win": 1,
+      "castsW5Win": 2,
+      "spawnsW5All": 1,
+      "castsW5All": 2,
+      "castsAll": 12,
+      "aliveW5MaxWin": 1,
+      "poolW5AtSit": [
+        "cancellation",
+        "editor",
+        "rerun",
+        "spoiler",
+        "timeslot",
+        "network_note"
+      ],
+      "knownAtOffer": {
+        "faced": [],
+        "slain": {},
+        "lastSeen": {},
+        "knowHolders": 0,
+        "planTargetW5": 0
+      },
+      "planTargetW5DaysWin": 0,
+      "planStagesWin": {
+        "hunt": 94,
+        "party": 38,
+        "standing": 1,
+        "table": 5
+      },
+      "attemptsWin": 22,
+      "launchesWin": 22,
+      "genericLaunchesWin": 22,
+      "seeksWin": 0,
+      "seekDetail": [],
+      "deedW5Win": [
+        {
+          "day": 86,
+          "id": "editor"
+        },
+        {
+          "day": 86,
+          "id": "editor"
+        }
+      ],
+      "fieldW5Win": [],
+      "evadesW5Win": 0,
+      "killsW5Win": [
+        {
+          "day": 86,
+          "id": "editor",
+          "via": "player"
+        }
+      ],
+      "distOffer": 7,
+      "distSit": 3,
+      "distMinWin": 3,
+      "deaths": 109,
+      "vpDeaths": 10,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 169114,
+      "gameDays": 100,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 89,
+        "lesser": 10,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 100,
+      "offerDay": 92,
+      "windowDays": 8,
+      "path": "beloved",
+      "sitter": "Autumn Dong",
+      "primary": "other-named:w5-deed-met",
+      "subflags": [],
+      "facedAtOffer": 1,
+      "facedAtSit": 2,
+      "unlockDay": 73,
+      "unlockedInWindow": true,
+      "supplyAvailable": true,
+      "supplyCensusDays": 10,
+      "spawnsW5Win": 0,
+      "castsW5Win": 1,
+      "spawnsW5All": 4,
+      "castsW5All": 3,
+      "castsAll": 19,
+      "aliveW5MaxWin": 3,
+      "poolW5AtSit": [
+        "cancellation",
+        "editor",
+        "rerun",
+        "spoiler",
+        "timeslot",
+        "network_note"
+      ],
+      "knownAtOffer": {
+        "faced": [
+          "rerun"
+        ],
+        "slain": {
+          "rerun": 1
+        },
+        "lastSeen": {},
+        "knowHolders": 0,
+        "planTargetW5": 0
+      },
+      "planTargetW5DaysWin": 0,
+      "planStagesWin": {
+        "party": 10
+      },
+      "attemptsWin": 0,
+      "launchesWin": 0,
+      "genericLaunchesWin": 0,
+      "seeksWin": 0,
+      "seekDetail": [],
+      "deedW5Win": [
+        {
+          "day": 99,
+          "id": "timeslot"
+        },
+        {
+          "day": 100,
+          "id": "timeslot"
+        }
+      ],
+      "fieldW5Win": [],
+      "evadesW5Win": 0,
+      "killsW5Win": [
+        {
+          "day": 100,
+          "id": "timeslot",
+          "via": "player"
+        }
+      ],
+      "distOffer": 3,
+      "distSit": 1,
+      "distMinWin": 1,
+      "deaths": 96,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 169115,
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": false,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 41,
+        "lesser": 47,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "offerDay": 45,
+      "windowDays": 45,
+      "path": "feared",
+      "sitter": "Eliane Zanatta",
+      "primary": "no-supply",
+      "subflags": [
+        "never-unlocked-in-window"
+      ],
+      "facedAtOffer": 0,
+      "facedAtSit": 0,
+      "unlockDay": null,
+      "unlockedInWindow": false,
+      "supplyAvailable": false,
+      "supplyCensusDays": 0,
+      "spawnsW5Win": 0,
+      "castsW5Win": 0,
+      "spawnsW5All": 0,
+      "castsW5All": 0,
+      "castsAll": 17,
+      "aliveW5MaxWin": 0,
+      "poolW5AtSit": [],
+      "knownAtOffer": {
+        "faced": [],
+        "slain": {},
+        "lastSeen": {},
+        "knowHolders": 0,
+        "planTargetW5": 0
+      },
+      "planTargetW5DaysWin": 0,
+      "planStagesWin": {
+        "party": 47
+      },
+      "attemptsWin": 0,
+      "launchesWin": 0,
+      "genericLaunchesWin": 0,
+      "seeksWin": 0,
+      "seekDetail": [],
+      "deedW5Win": [],
+      "fieldW5Win": [],
+      "evadesW5Win": 0,
+      "killsW5Win": [],
+      "distOffer": 10,
+      "distSit": 4,
+      "distMinWin": 4,
+      "deaths": 45,
+      "vpDeaths": 10,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 169116,
+      "gameDays": 108,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "seatDays": {
+        "none": 34,
+        "lesser": 73,
+        "full": 0
+      },
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 108,
+      "offerDay": 37,
+      "windowDays": 71,
+      "path": "feared",
+      "sitter": "Amaru Chavez",
+      "primary": "supply-no-seek",
+      "subflags": [],
+      "facedAtOffer": 0,
+      "facedAtSit": 0,
+      "unlockDay": 83,
+      "unlockedInWindow": true,
+      "supplyAvailable": true,
+      "supplyCensusDays": 8,
+      "spawnsW5Win": 1,
+      "castsW5Win": 2,
+      "spawnsW5All": 1,
+      "castsW5All": 2,
+      "castsAll": 20,
+      "aliveW5MaxWin": 1,
+      "poolW5AtSit": [
+        "cancellation",
+        "editor",
+        "rerun",
+        "spoiler",
+        "timeslot",
+        "network_note"
+      ],
+      "knownAtOffer": {
+        "faced": [],
+        "slain": {},
+        "lastSeen": {},
+        "knowHolders": 0,
+        "planTargetW5": 0
+      },
+      "planTargetW5DaysWin": 0,
+      "planStagesWin": {
+        "hunt": 279,
+        "party": 45,
+        "standing": 13,
+        "table": 3
+      },
+      "attemptsWin": 124,
+      "launchesWin": 42,
+      "genericLaunchesWin": 42,
+      "seeksWin": 0,
+      "seekDetail": [],
+      "deedW5Win": [],
+      "fieldW5Win": [],
+      "evadesW5Win": 0,
+      "killsW5Win": [],
+      "distOffer": 9,
+      "distSit": 2,
+      "distMinWin": 2,
+      "deaths": 109,
+      "vpDeaths": 4,
+      "starv": 0,
+      "errors": 0
+    }
+  ]
+}

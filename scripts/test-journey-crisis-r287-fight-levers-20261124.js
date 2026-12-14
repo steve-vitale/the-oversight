@@ -171,7 +171,11 @@ async function main() {
     check('d43: the edge wait fires (moveLeft 0, push blocked)',
       (ctx.waited_edge || 0) >= 1, 'waited_edge=' + ctx.waited_edge);
     check('d43: the close wait fires once the flee has failed at this geometry',
-      (ctx.waited_close || 0) >= 1, 'waited_close=' + ctx.waited_close);
+      (ctx.waited_close || 0) + (ctx.waited_close_L3 || 0) >= 1,
+      'waited_close=' + ctx.waited_close + ' waited_close_L3=' + ctx.waited_close_L3);
+    // (r298 note: the flee failed at fight start, so from stuck>=3 the
+    // L3 gate fires instead of the L2 geometry wait — the wait is
+    // recorded as waited_close_L3. Same quiet day, same 4 probes.)
     check('d43: a wait is never counted as a flee',
       !ctx.fled_unreachable && !ctx.fled,
       'fled=' + ctx.fled + ' fled_unreachable=' + ctx.fled_unreachable);

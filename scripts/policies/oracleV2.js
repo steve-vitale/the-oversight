@@ -511,8 +511,45 @@ function v2Fight(Game, ctx) {
         return stepAlong(bestPath);
       } catch (e) { return null; }
     };
+    // FLEE-FAILED MARK (journey-crisis r298, L3 / mechanism C): the flee
+    // was attempted and the fight is still live — the exit was refused
+    // (barrier / world edge / far-side blockage), not taken. Records the
+    // fight-day key so the close path can tell a first probe from a
+    // repeat: a repeat flee against the same refused exit, after the
+    // monster has repositioned and L2's geometry gate re-armed, burns
+    // another failed call for nothing. Counted (fledFailed) for the panel.
+    // CROSSING IS NOT REFUSAL (adoption closeout 2026-12-04, mechanism D):
+    // a barrier crossing can SUCCEED while the fight stays live — the
+    // chase continues on the new node (tbBarrierExit: pursuit stamina
+    // decrements per crossing, default 2, "flagging" at 1). The Nov 28
+    // mark treated that as a refused exit, so L3 forbade re-fleeing for
+    // the rest of the fight-day and trapped the policy in a 200-turn
+    // mutual stall (pilot seed 14600 d27: one crossing, monster flagging,
+    // then 41 failed close probes + 117 L3 waits; one more crossing ends
+    // the chase). The map position is the ground truth: if it changed,
+    // the exit WORKS — clear the failed mark and the stuck counter (new
+    // grid, new geometry) and let the close path flee again. Only an
+    // unchanged map position is a refusal. Counted (fledCrossed).
+    const mapPos = () => {
+      try { return Game.map ? Game.map.px + ',' + Game.map.py : null; } catch (e) { return null; }
+    };
+    const markFleeFailed = (mapBefore) => {
+      try {
+        if (mapBefore != null && mapPos() !== mapBefore) {
+          ctx._fleeFailedKey = null;
+          ctx._L3Hold = 0;
+          ctx._L3Cycles = 0;
+          ctx._closeStuck = 0;
+          ctx.fledCrossed = (ctx.fledCrossed || 0) + 1;
+          return;
+        }
+        ctx._fleeFailedKey = ctx._closeStuckKey;
+        ctx.fledFailed = (ctx.fledFailed || 0) + 1;
+      } catch (e) {}
+    };
     const flee = (why) => {
       try {
+        const mapBefore = mapPos();
         const gmax = (typeof Game.tbGridMax === 'function') ? Game.tbGridMax() : 8;
         const q0 = Game.tbFighter('p');
         const px = q0 ? (q0.mx != null ? q0.mx : 4) : 4, py = q0 ? (q0.my != null ? q0.my : 4) : 4;
@@ -534,15 +571,25 @@ function v2Fight(Game, ctx) {
             endTurn();
             return true;
           }
+          // CROSSING SUCCEEDED, chase continues (mechanism D): the turn
+          // is spent on the new node — do not search for another edge
+          // with movement the crossing already consumed.
+          if (mapBefore != null && mapPos() !== mapBefore) {
+            markFleeFailed(mapBefore);
+            ctx.fled = (ctx.fled || 0) + 1;
+            ctx['fled_' + why] = (ctx['fled_' + why] || 0) + 1;
+            endTurn();
+            return true;
+          }
           const failedDirs = [];
           if (px === 0) failedDirs.push('w');
           if (px === gmax) failedDirs.push('e');
           if (py === 0) failedDirs.push('n');
           if (py === gmax) failedDirs.push('s');
           const mv = q0 ? (q0.moveLeft || 0) : 0;
-          if (mv <= 0) return waitTurn('edge');
+          if (mv <= 0) { markFleeFailed(mapBefore); return waitTurn('edge'); }
           const stepped = stepToOtherEdge(failedDirs);
-          if (!stepped) return waitTurn('edge');
+          if (!stepped) { markFleeFailed(mapBefore); return waitTurn('edge'); }
           pushThrough();
           if (!Game.tbfight || Game.tbfight.over) {
             ctx.fled = (ctx.fled || 0) + 1;
@@ -554,6 +601,7 @@ function v2Fight(Game, ctx) {
           // movement is spent on a real search, not a failed own-tile
           // move. Fall through to the fled count below (a flee was
           // attempted, honestly) — no further move this turn.
+          markFleeFailed(mapBefore);
           ctx.fled = (ctx.fled || 0) + 1;
           ctx['fled_' + why] = (ctx['fled_' + why] || 0) + 1;
           endTurn();
@@ -580,6 +628,7 @@ function v2Fight(Game, ctx) {
           }
           else { return waitTurn('edge'); }
           pushThrough();
+          if (Game.tbfight && !Game.tbfight.over) markFleeFailed(mapBefore);
         }
         ctx.fled = (ctx.fled || 0) + 1;
         ctx['fled_' + why] = (ctx['fled_' + why] || 0) + 1;
@@ -596,7 +645,7 @@ function v2Fight(Game, ctx) {
       // the same monster on the same day keeps the count (spool-replay /
       // influencer churn, r262). A new monster set or a new day restarts it.
       const _sk = stuckKey(Game, f);
-      if (ctx._closeStuckKey !== _sk) { ctx._closeStuck = 0; ctx._fleeFailedGeo = null; ctx._closeStuckKey = _sk; }
+      if (ctx._closeStuckKey !== _sk) { ctx._closeStuck = 0; ctx._fleeFailedGeo = null; ctx._closeStuckKey = _sk; ctx._L3Hold = 0; ctx._L3Cycles = 0; ctx._fleeFailedKey = null; }
       // STUCK-TRACE (journey-crisis r264, record-only): log the fight-start
       // key + counter so the panel can see whether the key churns inside a
       // stall day or holds while the counter resets elsewhere.
@@ -688,6 +737,23 @@ function v2Fight(Game, ctx) {
             return waitTurn('close');
           }
         } catch (e) {}
+        // L3 HOLD (journey-crisis r298, MECHANISM C): a flee already failed
+        // for this fight-day key and the stuck counter is high — the exit is
+        // refused, and the monster's repositioning re-arms the probe every
+        // turn. Spend two turns waiting (the monster acts; a close-in
+        // monster is struck, not waited on — the range check runs first)
+        // before probing again, so a long refused fight burns ~1 failed
+        // call per 3 turns instead of 1 per turn. The hold clears on a
+        // new fight-day key; a successful move/strike resets the stuck
+        // counter, which gates the hold.
+        try {
+          if ((ctx._closeStuck || 0) >= 3 && (ctx._L3Hold || 0) > 0 &&
+              ctx._fleeFailedKey && ctx._fleeFailedKey === ctx._closeStuckKey) {
+            ctx._L3Hold = (ctx._L3Hold || 0) - 1;
+            ctx._turnN = (ctx._turnN || 0) + 1;
+            return waitTurn('close_L3');
+          }
+        } catch (e) {}
         // UNREACHABLE-FLEE (journey-crisis r262): the radio-mimic stall
         // (r261 panel seed 14584 d27) — the target sits across unpathable
         // ground, findPath fails every turn, and the policy retried the
@@ -711,6 +777,34 @@ function v2Fight(Game, ctx) {
           traceStuck(Game, ctx, 'inc', ctx._closeStuckKey);
           if (ctx._closeStuck >= 3) {
             traceStuck(Game, ctx, 'flee', ctx._closeStuckKey);
+            // L3 (journey-crisis r298, MECHANISM C): a flee already failed
+            // for this fight-day key — the monster repositioned since
+            // (buffering rewind, r287 d83), so L2's no-repeat-geometry
+            // gate re-armed and the close probe failed again against
+            // unchanged refusal. Re-fleeing burns another failed call
+            // against the same refused exit. Wait instead, regardless of
+            // geometry change, and hold the probe for two turns (the L3
+            // HOLD above): the monster acts, and if it closes in the
+            // strike path runs first next turn; if the ground opens up
+            // the close path re-probes after the hold. Recorded as
+            // waited_close_L3 so the panel can tell L3 waits from L2
+            // waits. The first flee at a key is never gated — only
+            // repeats after a failed one.
+            if (ctx._fleeFailedKey && ctx._fleeFailedKey === ctx._closeStuckKey) {
+              // ESCALATING HOLD (adoption closeout 2026-12-04, mechanism E):
+              // a fixed 2-turn hold burns 1 failed probe per 3 turns
+              // forever — pilot2 seed 14601 d149, a flagging mosquito that
+              // never closes and cannot be closed on, burned 42 failed
+              // calls over 199 turns (bar >=10/day). Each repeat cycle
+              // doubles the hold (2,4,8,16,32,64 cap): a fight that will
+              // not resolve waits it out (the monster acts every turn; a
+              // close-in is still struck first), and total failed probes
+              // stay in single digits however long the stall lasts.
+              ctx._L3Cycles = (ctx._L3Cycles || 0) + 1;
+              ctx._L3Hold = Math.min(2 * Math.pow(2, ctx._L3Cycles - 1), 64);
+              ctx._turnN = (ctx._turnN || 0) + 1;
+              return waitTurn('close_L3');
+            }
             if (!fleeBlocked('unreachable')) {
               // L2: a flee at this geometry already failed once (the stuck
               // counter survived the last flee — it resets only on a move,

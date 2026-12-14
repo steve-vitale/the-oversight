@@ -1,0 +1,936 @@
+{
+  "verdict": {
+    "control": {
+      "n": 8,
+      "national": 4,
+      "regional": 8,
+      "lesserEver": 8,
+      "fullEver": 1,
+      "sat": 7,
+      "satLesser": 6,
+      "satFull": 1,
+      "wins": 7,
+      "wave4": 8,
+      "wave5": 6,
+      "medianGameDays": 90,
+      "villageLost": 1,
+      "vpDeaths": 35,
+      "starv": 2,
+      "deaths": 585,
+      "errors": 0,
+      "eligible": 6,
+      "strictPreSit": 5,
+      "fires": 0
+    },
+    "armed": {
+      "n": 8,
+      "national": 4,
+      "regional": 8,
+      "lesserEver": 8,
+      "fullEver": 1,
+      "sat": 7,
+      "satLesser": 6,
+      "satFull": 1,
+      "wins": 7,
+      "wave4": 8,
+      "wave5": 6,
+      "medianGameDays": 90,
+      "villageLost": 1,
+      "vpDeaths": 35,
+      "starv": 2,
+      "deaths": 585,
+      "errors": 0,
+      "eligible": 6,
+      "strictPreSit": 14,
+      "fires": 9
+    },
+    "gate": true,
+    "insufficient": false,
+    "primary": {
+      "presence": {
+        "voiced": 6,
+        "eligible": 6,
+        "share": 1,
+        "pass": true
+      },
+      "controlStrict": 5,
+      "truth": {
+        "ok": 8,
+        "total": 9,
+        "pass": false
+      },
+      "capOk": true,
+      "distinctShapes": 7,
+      "shapesPass": true,
+      "pass": false
+    },
+    "identity": {
+      "ok": 7,
+      "n": 8,
+      "pass": false,
+      "rows": [
+        {
+          "seed": 179101,
+          "ok": true,
+          "bad": []
+        },
+        {
+          "seed": 179102,
+          "ok": true,
+          "bad": []
+        },
+        {
+          "seed": 179103,
+          "ok": true,
+          "bad": []
+        },
+        {
+          "seed": 179104,
+          "ok": false,
+          "bad": [
+            "says-stripped"
+          ]
+        },
+        {
+          "seed": 179105,
+          "ok": true,
+          "bad": []
+        },
+        {
+          "seed": 179106,
+          "ok": true,
+          "bad": []
+        },
+        {
+          "seed": 179107,
+          "ok": true,
+          "bad": []
+        },
+        {
+          "seed": 179108,
+          "ok": true,
+          "bad": []
+        }
+      ]
+    },
+    "guardrails": {
+      "satDelta": 0,
+      "winsDelta": 0,
+      "lostDelta": 0,
+      "starvDelta": 0,
+      "vpDelta": 0,
+      "pass": true
+    },
+    "extend": false,
+    "go": false
+  },
+  "control": [
+    {
+      "seed": 179101,
+      "leg": "control",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "offerDay": 42,
+      "windowDays": 48,
+      "path": "beloved",
+      "sitter": "Giancarlo Delgado",
+      "primary": "never-ready",
+      "subflags": [
+        "tribute-max-veterans-1",
+        "charter-max-chartered-0",
+        "charter-max-trade-active-0",
+        "national-ever",
+        "feast-bundle-never",
+        "stage3-days-61"
+      ],
+      "eligible": false,
+      "eligibleDays": 0,
+      "eligibleKinds": [],
+      "strictPreSit": 1,
+      "strictLines": [
+        {
+          "seq": 424,
+          "day": 90,
+          "line": "◈ For a full seat, the ledger still wants: only 2 of 3 different wave-4 monsters faced; only 0 of 2 different wave-5 monsters faced; no capstone deed delivered (military tribute, trade charter, or feast embassy)."
+        }
+      ],
+      "fires": [],
+      "fireCount": 0,
+      "deaths": 67,
+      "vpDeaths": 2,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 179102,
+      "leg": "control",
+      "gameDays": 61,
+      "endReason": "village-lost",
+      "won": false,
+      "villageLost": true,
+      "maxWave": 4,
+      "nationalEver": false,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": false,
+      "seatKind": null,
+      "sitDay": null,
+      "offerDay": 47,
+      "windowDays": null,
+      "path": null,
+      "sitter": null,
+      "primary": "none",
+      "subflags": [],
+      "eligible": false,
+      "eligibleDays": 0,
+      "eligibleKinds": [],
+      "strictPreSit": 0,
+      "strictLines": [],
+      "fires": [],
+      "fireCount": 0,
+      "deaths": 56,
+      "vpDeaths": 10,
+      "starv": 2,
+      "errors": 0
+    },
+    {
+      "seed": 179103,
+      "leg": "control",
+      "gameDays": 94,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": false,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 94,
+      "offerDay": 70,
+      "windowDays": 24,
+      "path": "feared",
+      "sitter": "Jhon Alzate",
+      "primary": "ready-but-undelivered",
+      "subflags": [
+        "deed-never-ok-in-window",
+        "deliverable-window-closed-before-sit"
+      ],
+      "eligible": true,
+      "eligibleDays": 23,
+      "eligibleKinds": [
+        "deliverable",
+        "short"
+      ],
+      "strictPreSit": 1,
+      "strictLines": [
+        {
+          "seq": 571,
+          "day": 94,
+          "line": "◈ For a full seat, the ledger still wants: standing is regional — the full seat asks for national standing or higher; no capstone deed delivered (military tribute, trade charter, or feast embassy)."
+        }
+      ],
+      "fires": [],
+      "fireCount": 0,
+      "deaths": 54,
+      "vpDeaths": 10,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 179104,
+      "leg": "control",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": false,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "offerDay": 34,
+      "windowDays": 56,
+      "path": "feared",
+      "sitter": "Ming Bah",
+      "primary": "payable-short",
+      "subflags": [
+        "max-payable-1",
+        "shortfall-1"
+      ],
+      "eligible": true,
+      "eligibleDays": 4,
+      "eligibleKinds": [
+        "short"
+      ],
+      "strictPreSit": 0,
+      "strictLines": [],
+      "fires": [],
+      "fireCount": 0,
+      "deaths": 86,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 179105,
+      "leg": "control",
+      "gameDays": 91,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 91,
+      "offerDay": 38,
+      "windowDays": 53,
+      "path": "beloved",
+      "sitter": "Wei Chen",
+      "primary": "payable-short",
+      "subflags": [
+        "max-payable-1",
+        "shortfall-1"
+      ],
+      "eligible": true,
+      "eligibleDays": 17,
+      "eligibleKinds": [
+        "short"
+      ],
+      "strictPreSit": 1,
+      "strictLines": [
+        {
+          "seq": 531,
+          "day": 91,
+          "line": "◈ For a full seat, the ledger still wants: only 0 of 2 different wave-5 monsters faced; no capstone deed delivered (military tribute, trade charter, or feast embassy)."
+        }
+      ],
+      "fires": [],
+      "fireCount": 0,
+      "deaths": 55,
+      "vpDeaths": 2,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 179106,
+      "leg": "control",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": false,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "offerDay": 44,
+      "windowDays": 46,
+      "path": "beloved",
+      "sitter": "Patricia Weiss",
+      "primary": "ready-but-undelivered",
+      "subflags": [
+        "deed-never-ok-in-window",
+        "deliverable-at-sit"
+      ],
+      "eligible": true,
+      "eligibleDays": 11,
+      "eligibleKinds": [
+        "short",
+        "deliverable"
+      ],
+      "strictPreSit": 1,
+      "strictLines": [
+        {
+          "seq": 374,
+          "day": 90,
+          "line": "◈ For a full seat, the ledger still wants: only 0 of 2 different wave-5 monsters faced; only 2 of 3 crises weathered; standing is regional — the full seat asks for national standing or higher; no capstone deed delivered (military tribute, trade charter, or feast embassy)."
+        }
+      ],
+      "fires": [],
+      "fireCount": 0,
+      "deaths": 101,
+      "vpDeaths": 1,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 179107,
+      "leg": "control",
+      "gameDays": 95,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 95,
+      "offerDay": 46,
+      "windowDays": 49,
+      "path": "beloved",
+      "sitter": "Lucia Bianchi",
+      "primary": "payable-short",
+      "subflags": [
+        "max-payable-1",
+        "shortfall-1"
+      ],
+      "eligible": true,
+      "eligibleDays": 27,
+      "eligibleKinds": [
+        "short"
+      ],
+      "strictPreSit": 1,
+      "strictLines": [
+        {
+          "seq": 423,
+          "day": 95,
+          "line": "◈ For a full seat, the ledger still wants: only 1 of 2 different wave-5 monsters faced; only 2 of 3 crises weathered; no capstone deed delivered (military tribute, trade charter, or feast embassy)."
+        }
+      ],
+      "fires": [],
+      "fireCount": 0,
+      "deaths": 78,
+      "vpDeaths": 1,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 179108,
+      "leg": "control",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": true,
+      "satEver": true,
+      "seatKind": "full",
+      "sitDay": 90,
+      "offerDay": 46,
+      "windowDays": 44,
+      "path": "indispensable",
+      "sitter": "Siobhan Sullivan",
+      "primary": "full",
+      "subflags": [],
+      "eligible": true,
+      "eligibleDays": 11,
+      "eligibleKinds": [
+        "short",
+        "deliverable"
+      ],
+      "strictPreSit": 0,
+      "strictLines": [],
+      "fires": [],
+      "fireCount": 0,
+      "deaths": 88,
+      "vpDeaths": 6,
+      "starv": 0,
+      "errors": 0
+    }
+  ],
+  "armed": [
+    {
+      "seed": 179101,
+      "leg": "armed",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 4,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "offerDay": 42,
+      "windowDays": 48,
+      "path": "beloved",
+      "sitter": "Giancarlo Delgado",
+      "primary": "never-ready",
+      "subflags": [
+        "tribute-max-veterans-1",
+        "charter-max-chartered-0",
+        "charter-max-trade-active-0",
+        "national-ever",
+        "feast-bundle-never",
+        "stage3-days-61"
+      ],
+      "eligible": false,
+      "eligibleDays": 0,
+      "eligibleKinds": [],
+      "strictPreSit": 1,
+      "strictLines": [
+        {
+          "seq": 424,
+          "day": 90,
+          "line": "◈ For a full seat, the ledger still wants: only 2 of 3 different wave-4 monsters faced; only 0 of 2 different wave-5 monsters faced; no capstone deed delivered (military tribute, trade charter, or feast embassy)."
+        }
+      ],
+      "fires": [],
+      "fireCount": 0,
+      "deaths": 67,
+      "vpDeaths": 2,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 179102,
+      "leg": "armed",
+      "gameDays": 61,
+      "endReason": "village-lost",
+      "won": false,
+      "villageLost": true,
+      "maxWave": 4,
+      "nationalEver": false,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": false,
+      "seatKind": null,
+      "sitDay": null,
+      "offerDay": 47,
+      "windowDays": null,
+      "path": null,
+      "sitter": null,
+      "primary": "none",
+      "subflags": [],
+      "eligible": false,
+      "eligibleDays": 0,
+      "eligibleKinds": [],
+      "strictPreSit": 0,
+      "strictLines": [],
+      "fires": [],
+      "fireCount": 0,
+      "deaths": 56,
+      "vpDeaths": 10,
+      "starv": 2,
+      "errors": 0
+    },
+    {
+      "seed": 179103,
+      "leg": "armed",
+      "gameDays": 94,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": false,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 94,
+      "offerDay": 70,
+      "windowDays": 24,
+      "path": "feared",
+      "sitter": "Jhon Alzate",
+      "primary": "ready-but-undelivered",
+      "subflags": [
+        "deed-never-ok-in-window",
+        "deliverable-window-closed-before-sit"
+      ],
+      "eligible": true,
+      "eligibleDays": 23,
+      "eligibleKinds": [
+        "deliverable",
+        "short"
+      ],
+      "strictPreSit": 3,
+      "strictLines": [
+        {
+          "seq": 381,
+          "day": 70,
+          "line": "◈ THE CAPSTONE DEED — Luis Fernandez: \"Nobody has said it aloud, so I will: the capstone deed, the military tribute, is ready to deliver from Haven today. Thabo Maseko and Jhon Alzate would be the two who leave — 2 payable veterans stand ready and the price is 2.\""
+        },
+        {
+          "seq": 478,
+          "day": 81,
+          "line": "◈ THE CAPSTONE DEED — Mahmudul Pramanik: \"Paperwork again: the military tribute, ready on paper, 1 of 2 payable veterans in hand, short by 1. The capstone deed cannot be delivered until that gap closes. The count that calls it ready includes you, and you cannot be the one who leaves.\""
+        },
+        {
+          "seq": 575,
+          "day": 94,
+          "line": "◈ For a full seat, the ledger still wants: standing is regional — the full seat asks for national standing or higher; no capstone deed delivered (military tribute, trade charter, or feast embassy)."
+        }
+      ],
+      "fires": [
+        {
+          "seq": 382,
+          "day": 70,
+          "line": "◈ THE CAPSTONE DEED — Luis Fernandez: \"Nobody has said it aloud, so I will: the capstone deed, the military tribute, is ready to deliver from Haven today. Thabo Maseko and Jhon Alzate would be the two who leave — 2 payable veterans stand ready and the price is 2.\"",
+          "preSit": true,
+          "auditOk": true,
+          "auditWhy": null,
+          "shape": "◈ THE CAPSTONE DEED — <speaker>: \"Nobody has said it aloud, so I will: the capstone deed, the military tribute, is ready to deliver from Haven today. <name> and <name> would be the two who leave — <n> payable veterans stand ready and the price is <n>.\"",
+          "kind": "deliverable"
+        },
+        {
+          "seq": 479,
+          "day": 81,
+          "line": "◈ THE CAPSTONE DEED — Mahmudul Pramanik: \"Paperwork again: the military tribute, ready on paper, 1 of 2 payable veterans in hand, short by 1. The capstone deed cannot be delivered until that gap closes. The count that calls it ready includes you, and you cannot be the one who leaves.\"",
+          "preSit": true,
+          "auditOk": true,
+          "auditWhy": null,
+          "shape": "◈ THE CAPSTONE DEED — <speaker>: \"Paperwork again: the military tribute, ready on paper, <n> of <n> payable veterans in hand, short by <n>. The capstone deed cannot be delivered until that gap closes. The count that calls it ready includes you, and you cannot be the one who leaves.\"",
+          "kind": "short"
+        }
+      ],
+      "fireCount": 2,
+      "deaths": 54,
+      "vpDeaths": 10,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 179104,
+      "leg": "armed",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": false,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "offerDay": 34,
+      "windowDays": 56,
+      "path": "feared",
+      "sitter": "Ming Bah",
+      "primary": "payable-short",
+      "subflags": [
+        "max-payable-1",
+        "shortfall-1"
+      ],
+      "eligible": true,
+      "eligibleDays": 4,
+      "eligibleKinds": [
+        "short"
+      ],
+      "strictPreSit": 1,
+      "strictLines": [
+        {
+          "seq": 302,
+          "day": 59,
+          "line": "◈ THE CAPSTONE DEED — Linda Davis: \"The military tribute is the capstone deed we almost hold: 1 of 2 payable, short by 1. Almost is not delivered. The count that calls it ready includes you, and you cannot be the one who leaves.\""
+        }
+      ],
+      "fires": [
+        {
+          "seq": 303,
+          "day": 59,
+          "line": "◈ THE CAPSTONE DEED — Linda Davis: \"The military tribute is the capstone deed we almost hold: 1 of 2 payable, short by 1. Almost is not delivered. The count that calls it ready includes you, and you cannot be the one who leaves.\"",
+          "preSit": true,
+          "auditOk": true,
+          "auditWhy": null,
+          "shape": "◈ THE CAPSTONE DEED — <speaker>: \"The military tribute is the capstone deed we almost hold: <n> of <n> payable, short by <n>. Almost is not delivered. The count that calls it ready includes you, and you cannot be the one who leaves.\"",
+          "kind": "short"
+        }
+      ],
+      "fireCount": 1,
+      "deaths": 86,
+      "vpDeaths": 3,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 179105,
+      "leg": "armed",
+      "gameDays": 91,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 91,
+      "offerDay": 38,
+      "windowDays": 53,
+      "path": "beloved",
+      "sitter": "Wei Chen",
+      "primary": "payable-short",
+      "subflags": [
+        "max-payable-1",
+        "shortfall-1"
+      ],
+      "eligible": true,
+      "eligibleDays": 17,
+      "eligibleKinds": [
+        "short"
+      ],
+      "strictPreSit": 2,
+      "strictLines": [
+        {
+          "seq": 403,
+          "day": 77,
+          "line": "◈ THE CAPSTONE DEED — Linda Hussain: \"I counted the tribute twice. 1 of the 2 who would leave are standing here; short by 1, so the capstone deed cannot be delivered yet. The count that calls it ready includes you, and you cannot be the one who leaves.\""
+        },
+        {
+          "seq": 533,
+          "day": 91,
+          "line": "◈ For a full seat, the ledger still wants: only 0 of 2 different wave-5 monsters faced; no capstone deed delivered (military tribute, trade charter, or feast embassy)."
+        }
+      ],
+      "fires": [
+        {
+          "seq": 404,
+          "day": 77,
+          "line": "◈ THE CAPSTONE DEED — Linda Hussain: \"I counted the tribute twice. 1 of the 2 who would leave are standing here; short by 1, so the capstone deed cannot be delivered yet. The count that calls it ready includes you, and you cannot be the one who leaves.\"",
+          "preSit": true,
+          "auditOk": false,
+          "auditWhy": "road-missing:military_tribute",
+          "shape": "◈ THE CAPSTONE DEED — <speaker>: \"I counted the tribute twice. <n> of the <n> who would leave are standing here; short by <n>, so the capstone deed cannot be delivered yet. The count that calls it ready includes you, and you cannot be the one who leaves.\"",
+          "kind": null
+        }
+      ],
+      "fireCount": 1,
+      "deaths": 55,
+      "vpDeaths": 2,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 179106,
+      "leg": "armed",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": false,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 90,
+      "offerDay": 44,
+      "windowDays": 46,
+      "path": "beloved",
+      "sitter": "Patricia Weiss",
+      "primary": "ready-but-undelivered",
+      "subflags": [
+        "deed-never-ok-in-window",
+        "deliverable-at-sit"
+      ],
+      "eligible": true,
+      "eligibleDays": 11,
+      "eligibleKinds": [
+        "short",
+        "deliverable"
+      ],
+      "strictPreSit": 3,
+      "strictLines": [
+        {
+          "seq": 342,
+          "day": 81,
+          "line": "◈ THE CAPSTONE DEED — Aroha Ngata: \"The capstone deed is close and not payable: the military tribute reads ready, but only 1 of the 2 who can leave stand ready — short by 1. The count that calls it ready includes you, and you cannot be the one who leaves.\""
+        },
+        {
+          "seq": 360,
+          "day": 85,
+          "line": "◈ THE CAPSTONE DEED — Omar Farouk: \"I keep coming back to the capstone deed. the military tribute can be delivered now; we are holding a finished thing. Semyon Frolov and Ricardo Winter would be the two who leave — 2 payable veterans stand ready and the price is 2.\""
+        },
+        {
+          "seq": 378,
+          "day": 90,
+          "line": "◈ For a full seat, the ledger still wants: only 0 of 2 different wave-5 monsters faced; only 2 of 3 crises weathered; standing is regional — the full seat asks for national standing or higher; no capstone deed delivered (military tribute, trade charter, or feast embassy)."
+        }
+      ],
+      "fires": [
+        {
+          "seq": 343,
+          "day": 81,
+          "line": "◈ THE CAPSTONE DEED — Aroha Ngata: \"The capstone deed is close and not payable: the military tribute reads ready, but only 1 of the 2 who can leave stand ready — short by 1. The count that calls it ready includes you, and you cannot be the one who leaves.\"",
+          "preSit": true,
+          "auditOk": true,
+          "auditWhy": null,
+          "shape": "◈ THE CAPSTONE DEED — <speaker>: \"The capstone deed is close and not payable: the military tribute reads ready, but only <n> of the <n> who can leave stand ready — short by <n>. The count that calls it ready includes you, and you cannot be the one who leaves.\"",
+          "kind": "short"
+        },
+        {
+          "seq": 361,
+          "day": 85,
+          "line": "◈ THE CAPSTONE DEED — Omar Farouk: \"I keep coming back to the capstone deed. the military tribute can be delivered now; we are holding a finished thing. Semyon Frolov and Ricardo Winter would be the two who leave — 2 payable veterans stand ready and the price is 2.\"",
+          "preSit": true,
+          "auditOk": true,
+          "auditWhy": null,
+          "shape": "◈ THE CAPSTONE DEED — <speaker>: \"I keep coming back to the capstone deed. the military tribute can be delivered now; we are holding a finished thing. <name> and <name> would be the two who leave — <n> payable veterans stand ready and the price is <n>.\"",
+          "kind": "deliverable"
+        }
+      ],
+      "fireCount": 2,
+      "deaths": 101,
+      "vpDeaths": 1,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 179107,
+      "leg": "armed",
+      "gameDays": 95,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": false,
+      "satEver": true,
+      "seatKind": "lesser",
+      "sitDay": 95,
+      "offerDay": 46,
+      "windowDays": 49,
+      "path": "beloved",
+      "sitter": "Lucia Bianchi",
+      "primary": "payable-short",
+      "subflags": [
+        "max-payable-1",
+        "shortfall-1"
+      ],
+      "eligible": true,
+      "eligibleDays": 27,
+      "eligibleKinds": [
+        "short"
+      ],
+      "strictPreSit": 2,
+      "strictLines": [
+        {
+          "seq": 331,
+          "day": 71,
+          "line": "◈ THE CAPSTONE DEED — Thabo Maseko: \"Paperwork again: the military tribute, ready on paper, 1 of 2 payable veterans in hand, short by 1. The capstone deed cannot be delivered until that gap closes. The count that calls it ready includes you, and you cannot be the one who leaves.\""
+        },
+        {
+          "seq": 425,
+          "day": 95,
+          "line": "◈ For a full seat, the ledger still wants: only 1 of 2 different wave-5 monsters faced; only 2 of 3 crises weathered; no capstone deed delivered (military tribute, trade charter, or feast embassy)."
+        }
+      ],
+      "fires": [
+        {
+          "seq": 332,
+          "day": 71,
+          "line": "◈ THE CAPSTONE DEED — Thabo Maseko: \"Paperwork again: the military tribute, ready on paper, 1 of 2 payable veterans in hand, short by 1. The capstone deed cannot be delivered until that gap closes. The count that calls it ready includes you, and you cannot be the one who leaves.\"",
+          "preSit": true,
+          "auditOk": true,
+          "auditWhy": null,
+          "shape": "◈ THE CAPSTONE DEED — <speaker>: \"Paperwork again: the military tribute, ready on paper, <n> of <n> payable veterans in hand, short by <n>. The capstone deed cannot be delivered until that gap closes. The count that calls it ready includes you, and you cannot be the one who leaves.\"",
+          "kind": "short"
+        }
+      ],
+      "fireCount": 1,
+      "deaths": 78,
+      "vpDeaths": 1,
+      "starv": 0,
+      "errors": 0
+    },
+    {
+      "seed": 179108,
+      "leg": "armed",
+      "gameDays": 90,
+      "endReason": "over-other",
+      "won": true,
+      "villageLost": false,
+      "maxWave": 5,
+      "nationalEver": true,
+      "regionalEver": true,
+      "lesserEver": true,
+      "fullEver": true,
+      "satEver": true,
+      "seatKind": "full",
+      "sitDay": 90,
+      "offerDay": 46,
+      "windowDays": 44,
+      "path": "indispensable",
+      "sitter": "Siobhan Sullivan",
+      "primary": "full",
+      "subflags": [],
+      "eligible": true,
+      "eligibleDays": 11,
+      "eligibleKinds": [
+        "short",
+        "deliverable"
+      ],
+      "strictPreSit": 2,
+      "strictLines": [
+        {
+          "seq": 483,
+          "day": 78,
+          "line": "◈ THE CAPSTONE DEED — Sanne Bakker: \"Paperwork again: the military tribute, ready on paper, 1 of 2 payable veterans in hand, short by 1. The capstone deed cannot be delivered until that gap closes. The count that calls it ready includes you, and you cannot be the one who leaves.\""
+        },
+        {
+          "seq": 553,
+          "day": 88,
+          "line": "◈ THE CAPSTONE DEED — Esmeralda Braun: \"If we mean to deliver the capstone deed, the road is the military tribute and it can be delivered now from Haven. Sanne Bakker and Oliver Moore would be the two who leave — 2 payable veterans stand ready and the price is 2.\""
+        }
+      ],
+      "fires": [
+        {
+          "seq": 484,
+          "day": 78,
+          "line": "◈ THE CAPSTONE DEED — Sanne Bakker: \"Paperwork again: the military tribute, ready on paper, 1 of 2 payable veterans in hand, short by 1. The capstone deed cannot be delivered until that gap closes. The count that calls it ready includes you, and you cannot be the one who leaves.\"",
+          "preSit": true,
+          "auditOk": true,
+          "auditWhy": null,
+          "shape": "◈ THE CAPSTONE DEED — <speaker>: \"Paperwork again: the military tribute, ready on paper, <n> of <n> payable veterans in hand, short by <n>. The capstone deed cannot be delivered until that gap closes. The count that calls it ready includes you, and you cannot be the one who leaves.\"",
+          "kind": "short"
+        },
+        {
+          "seq": 554,
+          "day": 88,
+          "line": "◈ THE CAPSTONE DEED — Esmeralda Braun: \"If we mean to deliver the capstone deed, the road is the military tribute and it can be delivered now from Haven. Sanne Bakker and Oliver Moore would be the two who leave — 2 payable veterans stand ready and the price is 2.\"",
+          "preSit": true,
+          "auditOk": true,
+          "auditWhy": null,
+          "shape": "◈ THE CAPSTONE DEED — <speaker>: \"If we mean to deliver the capstone deed, the road is the military tribute and it can be delivered now from Haven. <name> and <name> would be the two who leave — <n> payable veterans stand ready and the price is <n>.\"",
+          "kind": "deliverable"
+        }
+      ],
+      "fireCount": 2,
+      "deaths": 88,
+      "vpDeaths": 6,
+      "starv": 0,
+      "errors": 0
+    }
+  ]
+}

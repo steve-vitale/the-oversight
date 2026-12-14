@@ -1594,6 +1594,129 @@
       } catch (e) {}
     },
 
+    // TRADECOOL (sim-tradecool-b 2026-12-12, OPT-IN TRADECOOL=1;
+    // sim-tradecool2-b adds TRADECOOL=2, a 2-day window — =1
+    // stays exactly the 3-day window below, unset/=0/other =
+    // exact TRADESTAGE behavior, browser default OFF):
+    // decline/terms memory layered on TRADESTAGE staging.
+    // TRADESTAGE staged the pool (terms 127, accepted 23 pilot)
+    // but the guarantee had no memory — trade taken 54x with 47
+    // terms never answered, hawker declined 32x on the same ware
+    // — and filler breached its bar. Under the gate, terms laid
+    // out to a person (or an empty pitch: nothing-known /
+    // sold-out) stamp c.tradeCool[verb] = day+window on that person's
+    // (window 3 under =1, 2 under =2: suppressed rest of D and
+    // D+1, re-staged from D+2)
+    // convo record (village state, survives save/load with it);
+    // a decline re-stamps from the decline day; a SUCCESSFUL
+    // deal clears it; a failed yes keeps it. While day < until,
+    // the verb is not owed (no injection / resume exemption /
+    // page-1 rank) and is stripped from non-owned menus even
+    // when the builder included it naturally — except a
+    // choosing-subject menu, where initiating trade is the
+    // player's deliberate move. Silent suppression: the decline
+    // was already voiced ("Another time, then"); not re-pitching
+    // is the continuity, no action is narrated falsely.
+    // Per-person+verb, written only from witnessed sittings with
+    // that person — no roster magic. Gate off: no writes, no
+    // reads, stale records ignored. No RNG draws.
+    tradeCoolOn() {
+      try { return (typeof process !== 'undefined' && process.env && process.env.TRADECOOL === '1') || (typeof process !== 'undefined' && process.env && process.env.TRADECOOL === '2'); } catch (e) { return false; }
+    },
+    // Window length from the same guarded spelling: '2' -> 2
+    // days (sim-tradecool2-b), '1' -> 3 days (predecessor,
+    // unchanged). 0 when the gate is off.
+    tradeCoolWindow() {
+      try {
+        if (typeof process !== 'undefined' && process.env && process.env.TRADECOOL === '2') return 2;
+        if (typeof process !== 'undefined' && process.env && process.env.TRADECOOL === '1') return 3;
+        return 0;
+      } catch (e) { return 0; }
+    },
+    tradeCoolStamp(c, verb) {
+      if (!c || !this.tradeCoolOn()) return;
+      try {
+        const day = (this.state.scholar || {}).day || 1;
+        if (!c.tradeCool) c.tradeCool = {};
+        c.tradeCool[verb] = day + this.tradeCoolWindow();
+      } catch (e) {}
+    },
+    tradeCoolClear(c, verb) {
+      if (!c || !this.tradeCoolOn()) return;
+      try { if (c.tradeCool) delete c.tradeCool[verb]; } catch (e) {}
+    },
+    tradeCoolActive(c, verb) {
+      if (!c || !c.tradeCool || !this.tradeCoolOn()) return false;
+      try {
+        const day = (this.state.scholar || {}).day || 1;
+        return typeof c.tradeCool[verb] === 'number' && day < c.tradeCool[verb];
+      } catch (e) { return false; }
+    },
+
+    // TRADEGIVEUP (sim-tradegiveup-b 2026-12-12, OPT-IN
+    // TRADEGIVEUP=1; unset/=0/other = exact current behavior,
+    // browser default OFF): give-up escalation layered on
+    // TRADECOOL spacing. traderetain-b proved spacing alone
+    // sets a metronome — one hawker declined 22x in 60 days,
+    // same ware, seller never gave up. Under the gate, counted
+    // declines per person+verb (explicit no, or failed yes —
+    // a decline in effect; NOT terms left unanswered, which
+    // is not a no, and not an empty pitch) accumulate on
+    // c.tradeGiveUp[verb] = {n, until} on that person's convo
+    // record (village state, survives save/load; written only
+    // from witnessed sittings — no roster magic). At 3
+    // consecutive counted declines the seller gives up: the
+    // verb rests until decline day + 30 (not owed, stripped
+    // from non-owned menus — same surface as TRADECOOL, a
+    // choosing-subject deliberate ask still kept: the seller
+    // stops pushing, the player may still ask) and the
+    // triggering decline is voiced as giving up. A successful
+    // deal clears count + rest; rest expiry resets the count
+    // (a fresh try after a month is a person, not the
+    // metronome). Gate off: no writes, no reads, stale
+    // records ignored. No RNG draws.
+    tradeGiveUpOn() {
+      try { return (typeof process !== 'undefined' && process.env && process.env.TRADEGIVEUP === '1'); } catch (e) { return false; }
+    },
+    // Count one decline; returns true when this decline
+    // triggers (or re-triggers) the give-up rest.
+    tradeGiveUpDecline(c, verb) {
+      if (!c || !this.tradeGiveUpOn()) return false;
+      try {
+        const day = (this.state.scholar || {}).day || 1;
+        if (!c.tradeGiveUp) c.tradeGiveUp = {};
+        let rec = c.tradeGiveUp[verb];
+        if (rec && typeof rec.until === 'number' && day >= rec.until) {
+          delete c.tradeGiveUp[verb]; // rest served: fresh count
+          rec = null;
+        }
+        const n = ((rec && rec.n) || 0) + 1;
+        if (n >= 3) {
+          c.tradeGiveUp[verb] = { n, until: day + 30 };
+          return true;
+        }
+        c.tradeGiveUp[verb] = { n };
+        return false;
+      } catch (e) { return false; }
+    },
+    tradeGiveUpClear(c, verb) {
+      if (!c || !this.tradeGiveUpOn()) return;
+      try { if (c.tradeGiveUp) delete c.tradeGiveUp[verb]; } catch (e) {}
+    },
+    tradeGiveUpActive(c, verb) {
+      if (!c || !c.tradeGiveUp || !this.tradeGiveUpOn()) return false;
+      try {
+        const rec = c.tradeGiveUp[verb];
+        if (!rec || typeof rec.until !== 'number') return false;
+        const day = (this.state.scholar || {}).day || 1;
+        if (day >= rec.until) {
+          delete c.tradeGiveUp[verb]; // rest served: fresh count
+          return false;
+        }
+        return true;
+      } catch (e) { return false; }
+    },
+
     // ============ CONVERSATION DEPTH (Steve 2026-10-07) ============
     // Dialogue coherence is the highest-leverage open problem. Four
     // deepening systems for the BASE conversation layer (this file only):
@@ -1790,6 +1913,12 @@
         // thread id must never leak raw into resume/recap lines
         // ("talking about table") — the honest label is the table.
         table: 'the table',
+        // CRISIS THREAD (journey-crisis r355 2026-12-12): the r348 crisis
+        // opener's thread id had no label, so resume/recap/close frames
+        // spoke the raw id as a topic noun ("Still on crisis", "Good —
+        // crisis, settled" — pilot 228101-104, 10 leak lines). The honest
+        // label names what they lived: that raid.
+        crisis: 'that raid',
       };
       if (base[tid]) return base[tid];
       // T2 SPEECH LABELS (journey-social r13 2026-10-14): t2 ask-labels are
@@ -2004,6 +2133,28 @@
       // resume as the "memory" of a plant lesson (OVE-29 residual sampler
       // seed1 Eduardo: '...Fine. This had better be worth it.').
       if (/\bhad better be worth it\b|\bnot carrying your stuff\b|\bwatch your back\. Might as well\b/i.test(sn)) return false;
+      // SETTLED-FAVOR LINE (journey-social r345): a favor settles AT the
+      // sitting opener ("Never mind X — we got it handled") and that line
+      // is noted as a beat on the want thread; planted as the thread's
+      // snippet it resumed under the CURRENT favor's re-derived label —
+      // "never finished talking about that foraging help… 'Never mind
+      // the creek water run…'" (r337 nit; r345 pilot 3/69 resumes). The
+      // r262 quote-kind guard compares plant vs resume labels, never the
+      // snippet's own subject, so it cannot catch this. A settled favor
+      // is finished business, never an unfinished thread's memory:
+      // reject the settled shapes here so the plant walks back to
+      // substance (or plants nothing) and pre-fix quotes drop at resume.
+      if (/never mind .*we got it handled|taken care of, i swear|it'?s handled|already handled|came through on|finished\. thank you for checking/i.test(sn)) return false;
+      // WINDDOWN / FAREWELL LINE (journey-social r353): the sitting's
+      // closing beat is noted on the open thread, so resumes quoted the
+      // goodbye as the unfinished topic's memory — "never finished
+      // talking about that warning… 'Alright — I should get back to
+      // it.'" (34/181 resumes r353; 11/67 r345 confirm). A goodbye is
+      // how a sitting ended, never what it was about: reject winddown
+      // and finished-farewell shapes (anchored, so a real beat that
+      // merely mentions leaving mid-sentence still quotes).
+      if (/^(alright — |anyway — |right — |well — )?i should (go|get back)\b/i.test(t)) return false;
+      if (/^(and\.\.\. scene\.|this was good\b|good talking\b|take care\b|see you around\b|that'?s the whole goodbye\b)/i.test(t)) return false;
       return true;
     },
     // Mood / stage-direction narration is not a spoken beat worth quoting.
@@ -2530,9 +2681,32 @@
         }
       } else {
         const last = log[log.length - 1];
-        if (log.length >= 2) {
+        // FAVOR-STATE RECAP (journey-crisis r298): when the last thread is
+        // the sitting's favor want, the recap reads the FAVOR STATE, not
+        // just the thread label — "Still on that debt" is a lie after a
+        // real settlement and a truth while the favor is broken/open
+        // (transcript-caught: crisis r287 seed 14600 d32/d33 Alba — the
+        // label happened to be right; a fulfilled favor would have
+        // recapped the same way). Settled favors recap as settled; every
+        // other state keeps the label line below, unchanged.
+        let favorLine = null;
+        try {
+          const fav = (c.want && c.want.favor) || null;
+          if (fav && last.thread === 'want' &&
+              (fav.state === 'fulfilled' || fav.state === 'thanked')) {
+            favorLine = `"We were talking about ${labelOf(last.thread)} — that's settled now."`;
+          }
+        } catch (e) {}
+        if (favorLine) line = favorLine;
+        else if (log.length >= 2) {
           const prev = log[log.length - 2];
-          line = prev.thread === last.thread
+          // TAUTOLOGY (journey-social r314 people check): different
+          // thread keys can carry the SAME label ('want' and 'request'
+          // both "that foraging help") — comparing keys alone served
+          // "We started on that foraging help, then got onto that
+          // foraging help." 15x on the r314 pilot (r297: 4). Compare
+          // labels: same words, same topic, honest "Still on".
+          line = (prev.thread === last.thread || labelOf(prev.thread) === labelOf(last.thread))
             ? `"Still on ${labelOf(last.thread)}."`
             : `"We started on ${labelOf(prev.thread)}, then got onto ${labelOf(last.thread)}."`;
         } else {
@@ -2718,6 +2892,10 @@
       try {
         const l = label || this.convoTopicLabel(vid, tid);
         if (l === 'themselves') return 'your story';
+        // STORED CRISIS LABEL (r355): ledgers/saves planted before the
+        // label existed carry label 'crisis' verbatim — remap on render
+        // so old threads also speak honestly, never the raw id.
+        if (tid === 'crisis' || l === 'crisis') return 'that raid';
         if (typeof l === 'string' && l.trim().endsWith('?')) return 'that question';
         return l;
       } catch (e) { return label || tid || 'that'; }
@@ -2828,6 +3006,23 @@
         // favor thread only when its label IS that favor's label (same
         // kind->label map as convoTopicLabel's ask_favor branch), so a
         // pending favor never blocks an unrelated want thread.
+        // SITTING-FAVOR ANCHOR (journey-crisis r298): when the sitting's
+        // want carries a favor that is not fulfilled/thanked, no "settled"
+        // closer is spoken in this sitting, whatever the closed thread's
+        // tid — the sitting IS about that favor (transcript-caught: crisis
+        // r287 seed 14600 d33 Alba — closed thread `lately`, label "what's
+        // been happening", sitting's want the repay want on a broken
+        // forage_help; the closer declared settled while the recap said
+        // "still on that debt" twice). Keys on the SITTING's want favor
+        // (c.want.favor), never on a pending ledger favor, so the r201
+        // anchor stands: a sitting whose want is a link proposal while a
+        // favor pends still closes its own thread.
+        try {
+          const sitFav0 = (c.want && c.want.favor) || null;
+          if (sitFav0 && !(sitFav0.state === 'fulfilled' || sitFav0.state === 'thanked')) {
+            L.lastClosed = null; return null;
+          }
+        } catch (e) {}
         if (lc.tid === 'want') {
           try {
             // SITTING-FAVOR ANCHOR (journey-crisis r263): the r201 gate
@@ -3517,9 +3712,9 @@
     // everything") are allowed to cycle rather than collapse to one fixed
     // string — the order still varies, so it never feels like a loop.
     convoPickCycle(vid, key, pool) {
-      let l = this.convoPick(vid, key, pool);
-      if (l == null) {
-        const c = this.convoGet(vid);
+      const self = this;
+      const resetCycle = () => {
+        const c = self.convoGet(vid);
         // ANTI-REPEAT (journey-endgame r10 2026-10-14): the reset used to
         // clear the key's said-list outright, so the random re-pick drew
         // from the full pool — including the exact line just spoken
@@ -3589,7 +3784,31 @@
         for (const k of Object.keys(c.said || {})) {
           c.said[k] = (c.said[k] || []).filter(x => !poolNorm.has(norm(x)) || keepNorm.has(norm(x)));
         }
-        l = this.convoPick(vid, key, pool);
+      };
+      let l = this.convoPick(vid, key, pool);
+      if (l == null) { resetCycle(); l = this.convoPick(vid, key, pool); }
+      // LEDGER-SKIP (journey-succession r356): convoPick's run-ledger
+      // awareness is a preference — when every FRESH pool line is in
+      // the run ledger (another villager said it recently) it returns
+      // a blocked line, and sayLine dries it to "...Sorry, lost my
+      // train of thought." (r349/r356 DRY other-class: the dlg:help
+      // nowant answer and the dlg:comfort response). A pooled stock
+      // response must never dry while the pool holds an unblocked
+      // line — including one this villager said in an earlier
+      // sitting, which the cycle reset frees. Retry through the
+      // pool (each pick is recorded, so fresh shrinks; reset when
+      // fresh empties) until an unblocked line serves or the pool
+      // is exhausted; a still-blocked return means the WHOLE pool
+      // is ledgered and the caller decides the honest fallback.
+      let tries = 0;
+      while (l != null && tries < (pool || []).length
+          && typeof this.convoWouldBlock === 'function'
+          && this.convoWouldBlock(vid, l)) {
+        tries++;
+        let l2 = this.convoPick(vid, key, pool);
+        if (l2 == null) { resetCycle(); l2 = this.convoPick(vid, key, pool); }
+        if (l2 == null) break;
+        l = l2;
       }
       return l;
     },
@@ -3605,6 +3824,32 @@
     convoFavorHead(line) {
       const t = String(line == null ? '' : line);
       return /^"(About |Never mind |You came through on |You said you'd help with |I asked )/.test(t);
+    },
+
+    // STRANGER-LINE GATE (journey crisis r365 2026-12-12): r355 blank —
+    // Piper Wen, known for weeks, opened at d57 with "I don't know you.
+    // But you're here, so... we figure it out." characterGen
+    // talkTemplates carry first-days stranger lines; they were sampled
+    // into the small-talk opener pool (and stored as personal talk
+    // lines at generation) with no day / known-history gate, so a
+    // villager who has lived beside you for two months could greet
+    // you as a stranger. Stranger-class lines are true only on a
+    // first sitting in the first days; after that they are filtered
+    // at every serve site (opener pool, personal topic, personal
+    // thread beat). A late first sitting loses the line too — other
+    // lines serve, and "I don't know you" to a face seen daily at
+    // the fire is the worse lie.
+    convoStrangerLinesOk(vid) {
+      try {
+        const c = this.convoGet(vid);
+        const day = (this.state.scholar || {}).day || 0;
+        return day <= 14 && ((c && c.count) || 0) <= 1;
+      } catch (e) { return false; }
+    },
+    convoFilterStrangerLines(vid, lines) {
+      const arr = (lines || []).slice();
+      if (this.convoStrangerLinesOk(vid)) return arr;
+      return arr.filter(l => !/I don.t know you|twelve strangers|woke up in the same|don.t know where .here. is/i.test(String(l || '')));
     },
 
     convoOpening(vid, want) {
@@ -3657,6 +3902,80 @@
           }
         }
       } catch (e) {}
+
+      // CRISIS VOICE (journey crisis r348 2026-12-11): r339 measured 0/29
+      // defender+sheltered transcripts naming the crisis — people who
+      // bled at the door opened with small talk. A villager who LIVED a
+      // crisis in the last few days leads with it, from their OWN stamped
+      // memory only: 'defended' (fought at the door), 'mustered'
+      // (sheltered behind the barred door), 'raid_heard' (present at
+      // Haven when the raid hit — havenGrowth.stampRaidHeard). No stamp,
+      // no crisis line: never roster knowledge, never fabricated. Below
+      // talk request/table/seed/acute grief (commitments and the dead
+      // first) and acute bodily need; above secret/taught/want default.
+      // Once per episode per villager: firing marks every live crisis
+      // stamp voiced, so the next conversation moves on; a NEW raid
+      // stamps fresh and speaks again. Window 4 days — acute, then the
+      // lately topic carries it (defense/muster kinds, 7d).
+      {
+        let acuteNeed = false;
+        try {
+          if (want && want.id === 'ask_favor' && typeof this.convoFindFavorNeed === 'function') {
+            const wneed = this.convoFindFavorNeed(vid);
+            acuteNeed = !!(wneed && (wneed.urgency || 0) >= 4);
+          }
+        } catch (e) {}
+        if (!acuteNeed) {
+          try {
+            const day = (this.state.scholar || {}).day || 0;
+            const mem = ((v.memory || {})[vid]) || [];
+            const live = mem.filter(m => m && !m.crisisVoiced &&
+              (m.t === 'defended' || m.t === 'mustered' || m.t === 'raid_heard') &&
+              (day - (m.day || 0)) >= 0 && (day - (m.day || 0)) <= 4);
+            // Their own fight outranks sheltering, which outranks hearing.
+            const rank = { defended: 0, mustered: 1, raid_heard: 2 };
+            live.sort((a, b) => (rank[a.t] - rank[b.t]) || ((b.day || 0) - (a.day || 0)));
+            const cm = live[0];
+            if (cm) {
+              const age = day - (cm.day || 0);
+              const when = age <= 1 ? 'last night' : age === 2 ? 'the other night' : 'days back';
+              const note = String(cm.note || '');
+              let pool;
+              if (cm.t === 'defended') {
+                pool = [
+                  `"That raid ${when} — ${note}. I keep hearing it when I try to sleep."`,
+                  `"You want to know how I am? The raid. ${note}. Don't call it brave. Call it awake."`,
+                  `"Still thinking about the raid. ${note}. My hands remember before I do."`,
+                ];
+              } else if (cm.t === 'mustered') {
+                const threat = cm.threat || 'whatever was hunting us';
+                pool = [
+                  `"That siege ${when} — barred inside while ${threat} hunted the treeline. I counted every sound through that door."`,
+                  `"I was inside for the muster, ${when}. ${threat} out there, us behind the door. Safe isn't the same as calm."`,
+                  `"The raid never reached us — we were barred in. Doesn't mean I slept. ${threat.charAt(0).toUpperCase() + threat.slice(1)} was right there."`,
+                ];
+              } else {
+                const heard = note.replace(/^heard the raid hit Haven — /, '');
+                pool = [
+                  `"That raid ${when}. I heard it hit Haven — ${heard}. Nobody slept right after."`,
+                  `"Still jumpy from the raid. ${heard.charAt(0).toUpperCase() + heard.slice(1)} — that's the sound I keep listening for."`,
+                  `"You heard the raid too, ${when}? ${heard}. I keep checking the stores like that helps."`,
+                ];
+              }
+              const l = this.convoPick(vid, 'crisis', pool, true);
+              if (l) {
+                const vline = this.voiceLine(vid, l);
+                if (!this.convoWouldBlock(vid, vline)) {
+                  for (const m of live) m.crisisVoiced = true;
+                  return { line: vline, thread: 'crisis' };
+                }
+                // Blocked: stamps stay unvoiced, crisis fires next time.
+              }
+            }
+          } catch (e) { console.warn('[convo] crisis voice', e); }
+        }
+      }
+
 
       // 3. UNFINISHED BUSINESS — a seed from last time opens the conversation.
       // The want was established before; now it resurfaces, named. The seed
@@ -4035,7 +4354,7 @@
       try { push(((this.data.characterGen || {}).intelOpeners || {})[this.npcIntel(vid).primary], 2); } catch (e) {}
       // Talk templates: sample 8 fresh each time, not the same first 8 —
       // otherwise every villager's small talk converges on the same lines.
-      const allT = (this.data.characterGen.talkTemplates || []).slice();
+      const allT = this.convoFilterStrangerLines(vid, this.data.characterGen.talkTemplates || []);
       for (let i = allT.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         const t = allT[i]; allT[i] = allT[j]; allT[j] = t;
@@ -4272,7 +4591,7 @@
       else if (t === 'personal') {
         try {
           const vp2 = this.vpOf(vid) || {};
-          const talkLines = vp2.talk || [];
+          const talkLines = this.convoFilterStrangerLines(vid, vp2.talk || []);
           const pl = talkLines.length ? this.convoPick(vid, 'personal', this.voicePool(vid, talkLines)) : null;
           l = pl ? this.voiceLine(vid, pl) : null;
         } catch (e) { l = null; }
@@ -4520,7 +4839,7 @@
         // PERSONAL: the villager's own talk lines — generated from their
         // personality, occupation, backstory. These are the lines that make
         // them a person, not a template. (Steve 2026-10-05: wire up dead data)
-        const talkLines = vp.talk || [];
+        const talkLines = this.convoFilterStrangerLines(vid, vp.talk || []);
         if (talkLines.length) {
           const l = this.convoPick(vid, 'personal', this.voicePool(vid, talkLines));
           c.thread = 'personal'; c.depth = 1;
@@ -5112,14 +5431,101 @@
       } else if (c.spokenBeat?.tag !== 'invitation') {
         choices = (choices || []).filter(ch => !/^betrayal:(accept|decline)$/.test(ch.id));
       }
+      // TRADESTAGE (sim-tradestage-b 2026-12-12, OPT-IN TRADESTAGE=1;
+      // unset/=0/other = exact old staging, browser default OFF):
+      // tradeprice-b proved the price-aware picker in isolation but
+      // its initiation verbs never reached a picker-seen menu
+      // (0 offered / 4,828 turns): the mention seed sets
+      // traderMentioned, then beat/want/resume menu ownership strips
+      // or crowds the verb, and rank-3 paging hides it behind the
+      // page-1 shortcut. Under the gate, an OWED verb — trade only
+      // under the existing knowledge gate (knowledge trader with
+      // tradeable plants, discovered or mentioned; never shown to
+      // undiscovered/non-trader villagers), hawker only when trade
+      // spirit is already established without an RNG draw
+      // (entrepreneurial / merchant-family occupation / previously
+      // rolled) or the verb is already in the menu — is exempt from
+      // the resume strip below, guaranteed present on non-owned
+      // menus, and ranked page 1. Owned menus (question / price /
+      // ask / want stage / closing) are untouched: a live request
+      // still owns its decision menu. No dialogue text changes, no
+      // RNG draws, spent verbs never re-injected this sitting.
+      let tradestageOn = false;
+      try { tradestageOn = (typeof process !== 'undefined' && process.env && process.env.TRADESTAGE === '1'); } catch (e) {}
+      let owedTrade = false, owedHawker = false;
+      if (tradestageOn) {
+        try {
+          owedTrade = !!(this.isKnowledgeTrader && this.isKnowledgeTrader(vid) &&
+            this.traderKnowledge && (this.traderKnowledge(vid) || []).length &&
+            ((this.hasDiscovered && this.hasDiscovered('trade')) || c.traderMentioned));
+        } catch (e) {}
+        try {
+          const vp = ((this.data && this.data.villagers) || []).find(x => x && x.id === vid) || {};
+          const occ = String(vp.formerOccupation || '').toLowerCase();
+          owedHawker = !!(vp.entrepreneurial || vp._tradeSpiritRolled === 1 ||
+            ['merchant', 'shopkeep', 'sales', 'peddler', 'trader', 'hawker'].some(w => occ.includes(w)));
+        } catch (e) {}
+        // A verb the builder already gated into this menu is owed too
+        // (covers a bold-rolled hawker the deterministic check above
+        // deliberately does not roll for).
+        for (const ch of (choices || [])) {
+          if (ch && ch.id === 'trade') owedTrade = true;
+          if (ch && ch.id === 'hawker') owedHawker = true;
+        }
+      }
+      // TRADECOOL restraint (see tradeCoolOn): a verb cooling down
+      // for THIS person is not owed — no guarantee injection, no
+      // resume exemption, no page-1 rank — and is stripped from a
+      // non-owned menu even when the builder included it naturally
+      // (rank-3 alone does not stop re-staging: a picker pages to
+      // it the same sitting after declining). A choosing-subject
+      // menu keeps it: deliberate player initiation is not the
+      // pushed verb. Owned menus (live terms/question/ask) are
+      // untouched; yes/no answers are never stripped.
+      if (!owns && (this.tradeCoolOn() || this.tradeGiveUpOn())) {
+        // TRADEGIVEUP rest suppresses on the same surface,
+        // independent of TRADECOOL (see tradeGiveUpOn).
+        const cooledTrade = this.tradeCoolActive(c, 'trade') ||
+          this.tradeGiveUpActive(c, 'trade');
+        const cooledHawker = this.tradeCoolActive(c, 'hawker') ||
+          this.tradeGiveUpActive(c, 'hawker');
+        if (cooledTrade) owedTrade = false;
+        if (cooledHawker) owedHawker = false;
+        if ((cooledTrade || cooledHawker) && !c.choosingSubject) {
+          choices = (choices || []).filter(ch => ch &&
+            !(cooledTrade && ch.id === 'trade') &&
+            !(cooledHawker && ch.id === 'hawker'));
+        }
+      }
       // RESUME OWNERSHIP (dialog audit #7 2026-11-08): strip Teach / skill
       // lesson / agency pivots while an unfinished resume/debt/confide owns
       // the sitting. Belt-and-suspenders over suppressPivot — beat-matrix and
       // agency injectors can prepend after buildMenu. Subject-change /
-      // leave / on-thread engage stay.
+      // leave / on-thread engage stay. TRADESTAGE: an owed trade/hawker
+      // verb is the unfinished business itself, not a pivot away from
+      // it — it survives the strip; every other pivot still waits.
       if (!owns && typeof this.convoResumeOwnsSitting === 'function' && this.convoResumeOwnsSitting(vid)) {
         const resumePivot = /^(teach|theorize|trade|hawker|compare_maps|observe|offer_help|invite_party|skill_learn:|skill_teach:|build:|agency:)/;
-        choices = (choices || []).filter(ch => ch && !resumePivot.test(ch.id));
+        choices = (choices || []).filter(ch => ch && (!resumePivot.test(ch.id) ||
+          (tradestageOn && ((ch.id === 'trade' && owedTrade) || (ch.id === 'hawker' && owedHawker)))));
+      }
+      // TRADESTAGE mention->verb guarantee: on a non-owned menu the
+      // owed verb joins if beat-menu early returns / suppressPivot
+      // crowded it out, so the sitting after a trader's pitch can
+      // actually lay out terms. Grief/cheer/nonverbal/unanswered-
+      // secret and promised-favor menus keep their own shape.
+      if (tradestageOn && !owns && (owedTrade || owedHawker) &&
+          !['nonverbal', 'grief', 'cheer'].includes(c.thread) &&
+          !(c.thread === 'secret' && !c.secretAnswered) &&
+          !(c.want && c.want.favor && (c.want.favor.state === 'promised' ||
+            (c.want.favor.forageRun && !c.want.favor.forageRun.returned) ||
+            (c.want.favor.waterRun && !c.want.favor.waterRun.returned)))) {
+        const spent = c.spent || {};
+        choices = (choices || []).slice();
+        if (owedTrade && !spent.trade && !choices.some(ch => ch && ch.id === 'trade'))
+          choices.push({ id: 'trade', label: '"You know things. I know things. Shall we trade?"' });
+        if (owedHawker && !spent.hawker && !choices.some(ch => ch && ch.id === 'hawker'))
+          choices.push({ id: 'hawker', label: '"Got anything to trade?"' });
       }
       const full=(choices || []).filter(ch=>ch && ch.id && ch.id!=='menu:more' && !seen.has(ch.id) && seen.add(ch.id));
       // R286 BEARER-END ANY-WANT (journey-establishment r286 2026-11-27):
@@ -5175,10 +5581,39 @@
       // choices on one page, and the injected cancel would otherwise
       // land last, after silence).
       const favorEndUrgent = (() => { try { return typeof this.convoFavorEndUrgent === 'function' && this.convoFavorEndUrgent(vid); } catch (e) { return false; } })();
+      // R309 STAGE-0 WANT MENU (journey-landing r309 2026-12-04): a
+      // stage-0 seek_comfort/ask_favor/repay want owns nothing above
+      // (want-owns requires stage > 0), so betrayal-case actions at
+      // rank 0 flooded page 1 and the want never surfaced — grief got
+      // interrogation options (r305 1446), favors went unestablished
+      // (r309 1454 d15, 1460 d8). While such a want is the thread,
+      // case actions page AFTER the want's replies (rank 6); nothing
+      // is stripped. Curious/share_news and stage>0 menus unchanged.
+      // NB thread is still 'small' at stage 0 (it flips to 'want' on
+      // establishment) — key on the sitting's selected want itself.
+      const stage0Want = c.thread !== 'ambush' && c.thread !== 'nonverbal' &&
+        !c.windingDown && !c.choosingSubject && (c.want?.stage || 0) === 0 &&
+        ['seek_comfort', 'ask_favor', 'repay'].includes(c.want?.id);
+      // R319 SECRET MENU (journey-landing r319 2026-12-05): a confession
+      // rides thread='secret' under any want (Lena 1472 d15, curious
+      // stage 0), so the r309 stage-0 rank fix never fired and case
+      // actions flooded page 1 over the secret: replies (default rank
+      // 4) — she confessed theft and got interrogation options. While
+      // the confession is unanswered, secret replies rank 1 and case
+      // actions page after them (rank 6); nothing stripped.
+      const secretThread = c.thread === 'secret' && !c.secretAnswered &&
+        !c.windingDown && !c.choosingSubject;
       const rank=ch=>(ch.id==='dlg:favor_cancel'&&favorEndUrgent)?-1:
+        ((stage0Want || secretThread) && /^(betrayal:|confront:)/.test(ch.id))?6:
+        (stage0Want && ch.id.startsWith('dlg:'))?1:
+        (secretThread && ch.id.startsWith('secret:'))?1:
         /^(betrayal:|confront:|agency:|nv:accept|nv:decline)/.test(ch.id)?0:
         /^(alive:|dlg:commit|dlg:cant|dlg:help|dlg:heed|dlg:stay)/.test(ch.id)?1:
         /^(ask:goal$|offer_help$)/.test(ch.id)?2:
+        // TRADESTAGE paging exemption: an owed earned verb pages on
+        // page 1 (rank 1, was 3) so a page-1 shortcut pick cannot
+        // skip past it unseen. Betrayal/agency rank 0 still leads.
+        (tradestageOn && ((ch.id==='trade'&&owedTrade)||(ch.id==='hawker'&&owedHawker)))?1:
         // R54 OTHERS RANK (journey-social r53 funnel fix): 'ask:others'
         // was rank 4 (default, sorts last), so a fresh 'others' in a long
         // menu paged to page 2+ almost always (~32% of r53 menu-problem
@@ -6203,7 +6638,7 @@
       // M12-CAP (journey-succession r262 2026-11-21): the circles latch
       // resets with the counters — a new sitting, fresh patience; the cap
       // is per-sitting, not per-acquaintance.
-      c._favorReqReframes = 0; c._favorReqEscalations = 0; c._favorReqLastEscKey = null; c._favorReqCirclesServed = {};
+      c._favorReqReframes = 0; c._favorReqReframesByKey = {}; c._favorReqEscalations = 0; c._favorReqLastEscKey = null; c._favorReqCirclesServed = {};
       // SILENCE-EXHAUSTION (journey-social r31 2026-10-20): per-sitting,
       // per-band silence count — a new sitting, fresh quiet.
       c._msil = {};
@@ -6473,7 +6908,24 @@
       // when another villager used the same lure recently (or this one did
       // in an earlier sitting). The menu quotes the label verbatim, so the
       // spoken beat and the menu can never disagree.
-      const openerOwnsReply = c.pendingQ || c.reactiveQ || c.genericQ || (c.thread === 'want' && c.want && (c.want.stage || 0) < 3);
+      // GRIEF OWNS THE REPLY (journey-scale r300 2026-12-04): an acute-
+      // grief opener ("We gave them a good burial. Doesn't feel like
+      // enough, does it?") mostly doesn't parse as a generic question,
+      // so a pending invite/bond/link beat spoke over it as a second
+      // opener and turn-0 choices were betrayal-only — the mourning was
+      // never answered (wild: seeds 106360 d120, 106361 d90, identical
+      // shape). Grief holds the staged beats for the continuer, same as
+      // a surfacing want; nothing is lost, it surfaces after.
+      // SECRET OWNS THE REPLY (journey-scale r304 2026-12-04): same shape
+      // as grief above — a confession opener ("Can I tell you something?
+      // ...I'm terrified someone will find out.", 106374 d12 Aki) had the
+      // pending link raise speak over it and turn-0 choices were
+      // link-only; with a pending invite instead (106377 d90 Scott) the
+      // invite spoke and choices were betrayal-only. Either way the
+      // secret:promise/comfort answers were stripped and the confession
+      // was never answered. Secret holds the staged beats for the
+      // continuer, nothing lost.
+      const openerOwnsReply = c.pendingQ || c.reactiveQ || c.genericQ || opThread === 'grief' || opThread === 'secret' || (c.thread === 'want' && c.want && (c.want.stage || 0) < 3);
       if (inviteBeat) {
         if (openerOwnsReply) c.invitePending = inviteBeat;
         else this.sayLine(vid, inviteBeat, { inviteBeat: true, tag: 'invitation' });
@@ -6823,6 +7275,44 @@
       // the continuer. One is grace; two is stonewalling.
       c.winddownSpurns = (c.winddownSpurns || 0) + 1;
       if (c.winddownSpurns >= 2) {
+        // STATED-FAVOR GUARD (journey-landing r301): the unilateral
+        // goodbye replaces the whole turn result — when that turn is the
+        // one that states the favor, the goodbye chops the ask before
+        // the player can answer it (wild: seed 1435 d10 Yeliz, favor
+        // surfaced on [dlg:help], returned line was the goodbye, menu
+        // [leave]/[joke], commit never offered, resolution 'stated').
+        // A queued question already gates the winddown (heldAsk above);
+        // a stated favor is the same shape — asked, awaiting its answer.
+        // Hold the unilateral fire (goodbye stays queued; the player may
+        // still take it via the continuer or leave) until the favor is
+        // answered or settles, then enforcement resumes unchanged.
+        const _w = c.want;
+        if (_w && _w.id === 'ask_favor' && (_w.stage || 0) >= 2 && _w.favor &&
+            !_w.resolution &&
+            !['moot', 'fulfilled', 'thanked', 'broken', 'acknowledged', 'declined'].includes(_w.favor.state)) {
+          c.winddownSpurns = 0;
+          return null;
+        }
+        // ANSWERED-FAVOR GUARD (journey-landing r305): the same chop one
+        // turn later. The commit handler resolves the want ('promised',
+        // or 'stated' on the away refusal) BEFORE this tail runs, so
+        // the guard above no longer applies on the answering turn and
+        // the goodbye replaces the commit answer — wild seed 1449 d6
+        // Necati: player committed, away refusal + remedy spoken only
+        // in transcript-diff, returned line was the goodbye. An
+        // answered favor gets one held beat so its answer is heard;
+        // the marker makes it once-only per want+resolution, then
+        // enforcement resumes unchanged.
+        if (_w && _w.id === 'ask_favor' && (_w.stage || 0) >= 2 && _w.favor &&
+            ['promised', 'stated'].includes(_w.resolution) &&
+            !['moot', 'fulfilled', 'thanked', 'broken', 'acknowledged', 'declined'].includes(_w.favor.state)) {
+          const _key = String(_w.favor.id || vid) + ':' + _w.resolution;
+          if (c._wdFavorAnswerHeld !== _key) {
+            c._wdFavorAnswerHeld = _key;
+            c.winddownSpurns = 0;
+            return null;
+          }
+        }
         const bi = (c.heldBeats || []).findIndex(h => h && h.winddown);
         const hb = bi >= 0 ? c.heldBeats.splice(bi, 1)[0] : null;
         c.windingDown = true;
@@ -7134,7 +7624,23 @@
         // thread continues on the continuer instead of going dry after one
         // react. When deeper exists it replaces the follow roll on this path.
         if (qd && qd.deeper) {
-          extraLine = this.voiceLine(vid, this.fillTalkLine(this.convoDeeperPick(vid, qd), this.vpOf(vid)));
+          let deeperTpl = this.convoDeeperPick(vid, qd);
+          // SAME-TOWN ACKNOWLEDGMENT (journey-scale r322 2026-12-05): a
+          // villager who shares the scholar's home town said "Me?
+          // Columbus, Ohio." right after the scholar named Columbus —
+          // true (roster villagers can share the origin) but unremarked,
+          // so it reads as parroted/fabricated history. When the place
+          // just named in a_tell IS their homeRegion, acknowledge the
+          // match: "Me too — {origin}." Template-level, before fill, so
+          // voiceLine/truth scrub see the same shape as before; every
+          // other origin keeps the original line byte-identical.
+          if (qd.id === 'q_origin' && aid === 'a_tell') {
+            const vpHome = String((this.vpOf(vid) || {}).homeRegion || '').trim().toLowerCase();
+            if (vpHome && vpHome === String(regionNow || '').trim().toLowerCase()) {
+              deeperTpl = String(deeperTpl).replace('"Me? {origin}.', '"Me too — {origin}.');
+            }
+          }
+          extraLine = this.voiceLine(vid, this.fillTalkLine(deeperTpl, this.vpOf(vid)));
         } else if (qd && qd.follow && Math.random() < 0.5) {
           extraLine = this.voiceLine(vid, this.fillTalkLine(qd.follow, this.vpOf(vid)));
         }
@@ -7873,6 +8379,7 @@
         // what they know and the price; you decide. No button was ever here.
         const tradeable = (this.traderKnowledge && this.traderKnowledge(vid)) || [];
         if (!tradeable.length) {
+          this.tradeCoolStamp(c, 'trade'); // TRADECOOL: empty pitch cools down
           done('"Nothing I know that you don\'t — right now. The green world keeps its secrets."', '"You know things. I know things. Shall we trade?"');
         } else {
           const pid = tradeable[0];
@@ -7887,6 +8394,7 @@
               : `"${pname}. Deep knowledge. ...What do YOU know that's worth it?"`;
           c.thread = 'trade'; c.depth = 1;
           c.pendingTrade = { pid, price };
+          this.tradeCoolStamp(c, 'trade'); // TRADECOOL: terms laid out; decline/abandon cools down, success clears
           done(`"Ah. A fellow collector." ${priceLine}`, '"You know things. I know things. Shall we trade?"');
         }
       } else if (choiceId === 'trade_yes') {
@@ -7901,6 +8409,15 @@
           // I don't know". Each refusal names its real reason.
           const res = this.tradeKnowledge(vid, pt.pid);
           const after = ((this.state.codex.plants || {})[pt.pid] || {}).level || 0;
+          // TRADECOOL: done deal clears the cooldown; a failed yes
+          // (known/nothing/contested/can't pay) is a decline in effect.
+          if (res === 'ok' || res === 'taught-wrong' || after > before) {
+            this.tradeCoolClear(c, 'trade');
+            this.tradeGiveUpClear(c, 'trade'); // TRADEGIVEUP: done deal clears count + rest
+          } else {
+            this.tradeCoolStamp(c, 'trade');
+            this.tradeGiveUpDecline(c, 'trade'); // TRADEGIVEUP: failed yes counts
+          }
           if (res === 'ok' || res === 'taught-wrong' || after > before) {
             done('"Pleasure doing business."', '"Deal."');
           } else if (res === 'known') {
@@ -7916,7 +8433,14 @@
           done('"..."', '"Deal."');
         }
       } else if (choiceId === 'trade_no') {
-        c.pendingTrade = null; c.thread = null;        done('"Another time, then. Knowledge keeps."', '"Another time, maybe."');
+        c.pendingTrade = null; c.thread = null;
+        this.tradeCoolStamp(c, 'trade'); // TRADECOOL: window runs from the decline
+        // TRADEGIVEUP: third consecutive decline is voiced as
+        // giving up; the verb then rests 30 days.
+        const gaveUpTrade = this.tradeGiveUpDecline(c, 'trade');
+        done(gaveUpTrade
+          ? '"Another time, then. I won\'t keep asking."'
+          : '"Another time, then. Knowledge keeps."', '"Another time, maybe."');
       } else if (choiceId === 'callout_quiet' || choiceId === 'callout_public') {
         // CALLOUT (Steve 2026-10-06): you know better — say so. Quiet or
         // public, the social consequences are real either way.
@@ -7934,9 +8458,11 @@
         // HAWKER (Steve 2026-10-06): villagers with the spirit sell goods.
         const ware = this.hawkerOffer(vid);
         if (!ware || ware.sold) {
+          this.tradeCoolStamp(c, 'hawker'); // TRADECOOL: empty stall cools down
           done('"Sold out, friend. The road provides — sometimes."', '"Got anything to trade?"');
         } else {
           c.pendingHawk = true;
+          this.tradeCoolStamp(c, 'hawker'); // TRADECOOL: terms laid out; decline/abandon cools down, success clears
           const scamHint = ware.scam && this.tradeSavvy() >= 4
             ? (ware.scam.kind === 'overprice' ? ' (steep, for what it is)' : ' (something about this feels off)')
             : '';
@@ -7946,10 +8472,24 @@
       } else if (choiceId === 'hawker_yes') {
         c.pendingHawk = null;
         const ok = this.hawkerBuy(vid);
+        // TRADECOOL: bought ware clears; couldn't-pay is a decline in effect.
+        if (ok) {
+          this.tradeCoolClear(c, 'hawker');
+          this.tradeGiveUpClear(c, 'hawker'); // TRADEGIVEUP: done deal clears count + rest
+        } else {
+          this.tradeCoolStamp(c, 'hawker');
+          this.tradeGiveUpDecline(c, 'hawker'); // TRADEGIVEUP: failed yes counts
+        }
         done(ok ? '"Pleasure." (the deal is done)' : '"Another time." (you couldn\'t pay)', '"Deal."');
       } else if (choiceId === 'hawker_no') {
         c.pendingHawk = null;
-        done('"No hurry. It\'ll keep."', '"Not today."');
+        this.tradeCoolStamp(c, 'hawker'); // TRADECOOL: window runs from the decline
+        // TRADEGIVEUP: third consecutive decline is voiced as
+        // giving up; the verb then rests 30 days.
+        const gaveUpHawker = this.tradeGiveUpDecline(c, 'hawker');
+        done(gaveUpHawker
+          ? '"Fair enough. I\'ll stop bringing it up for a while."'
+          : '"No hurry. It\'ll keep."', '"Not today."');
       } else if (choiceId.indexOf('build:') === 0 && this.convoBuildTurn) {
         // BUILD-READ REPLY (challengeOptions.js): consequences land inside.
         const r = this.convoBuildTurn(vid, choiceId);
@@ -8660,6 +9200,18 @@
       // shape ("should get back to it" + "Right. Go on, then." + dry-line
       // trail-offs). A person says goodbye once.
       const goodbyeSaid = !!c.windingDown;
+      // CLOSER ARBITRATION (journey-scale r313): capture the sitting's
+      // language and outcome BEFORE the reset below nulls c.thread.
+      // wasNV: the NV wrapper at the foot of this file swaps only the
+      // RETURNED transcript copy's last entry for a gesture — the
+      // engine transcript (the dialogue record convoUI renders) kept
+      // the fluent English leftexit (5/5 NV raise talks, r313 panel).
+      // acceptedHere: a proposal was accepted and carried this sitting;
+      // the deferral leftexit pool ("Later, then.") after a yes reads
+      // as contradiction (6/13 accepted raise talks, r313 panel).
+      const wasNV = !!(c.wasNonverbal || c.thread === 'nonverbal');
+      const acceptedHere = (c.transcript || []).slice(-12).some(e =>
+        e && e.who === 'them' && String(e.text || '').includes('You carry the proposal to'));
       // TRADE INTRO ACROSS CONTINUE: an unspoken trader introduction that
       // survived this sitting stays deferred. The next open may pick a new
       // want (dawn priorities); queueTraderIntro must still surface the
@@ -8702,10 +9254,22 @@
       // needs-driven life (fleeing, foraging, seeking people).
       try { if (this.state.village.engaged) delete this.state.village.engaged[vid]; } catch (e) {}
       let line;
-      if (goodbyeSaid) {
+      if (wasNV) {
+        // The gesture IS the goodbye, in the engine transcript itself —
+        // no fluent English from someone you share no words with.
+        line = (typeof this.nvEndLine === 'function') ? this.nvEndLine(vid) : null;
+      } else if (goodbyeSaid) {
         // the winddown beat WAS the goodbye — close quietly. The want's
         // closing beat (below) still lands; bookkeeping is untouched.
         line = null;
+      } else if (how === 'left' && acceptedHere) {
+        // They said yes and you carry it — the closer acknowledges the
+        // errand, never defers it.
+        line = this.convoPickCycle(vid, 'leftexit:accepted', [
+          '"Good. Go — I\'ll be here when word comes back."',
+          '"Then it\'s settled. Tell me how they answer."',
+          '"Right. We\'ll know soon enough."',
+        ]);
       } else if (how === 'left') {
         line = this.convoPickCycle(vid, 'leftexit', [
           '"Oh — okay. Later, then."',
@@ -8743,6 +9307,15 @@
         } catch (e) {}
         line = this.convoPickCycle(vid, 'exit', pool);
       }
+      // ONE GOODBYE (journey-scale r308): the want's closing beat names
+      // the resolution — it IS the goodbye. A generic exit line spoken
+      // alongside it stacks farewells (12/12 raise talks double, 3
+      // triple; "Oh — okay. Later, then." after an accepted proposal
+      // reads as contradiction). Suppress the generic exit when the
+      // want-close will speak; coherence beats below are content and
+      // still land.
+      if (wasNV) wantClose = null; // English want-close would leak past the gesture
+      else if (wantClose) line = null;
       try { line = this.convoFillPeople(line); } catch (e) {}
       // GOODBYES ARE GRAMMAR (journey-social r25 2026-10-18): the exit pools
       // (leftexit 3 lines, temperament exits, close-tier shorthand) are
@@ -8821,8 +9394,17 @@
       // that was hanging and got discussed this conversation earns its
       // closing beat at goodbye; a lapsed thread circled back to gets the
       // honest nod, never a fresh-start lie. Close beats take precedence.
+      // SAME-WANT ARBITRATION (journey-deepening r316): when the closed
+      // thread IS the want thread and the want-close above already named
+      // that resolution ("Good. Just — be careful. I mean it."), the
+      // coherence beat ("Good — that warning, settled…") is a second
+      // goodbye for the same settlement — consume it silently. A beat
+      // for a different thread is distinct content and still lands.
       try {
-        const closeBeat = (typeof this.convoCloseLine === 'function') ? this.convoCloseLine(vid) : null;
+        const lcBefore = (typeof this.convoTopicLedger === 'function')
+          ? (this.convoTopicLedger(vid) || {}).lastClosed : null;
+        let closeBeat = (!wasNV && typeof this.convoCloseLine === 'function') ? this.convoCloseLine(vid) : null;
+        if (closeBeat && wantClose && lcBefore && lcBefore.tid === 'want') closeBeat = null;
         const lapseBeat = closeBeat ? null : ((typeof this.convoLapseLine === 'function') ? this.convoLapseLine(vid) : null);
         const cbeat = closeBeat || lapseBeat;
         if (cbeat) {
@@ -8831,9 +9413,16 @@
       } catch (e) {}
       // (exit line already emitted via sayLine above — single emission point,
       // no second feed write.)
-      // MOOD GOODBYE: the parting beat carries the temperature out the door.
+      // MOOD GOODBYE: the parting beat carries the temperature out the
+      // door — but only when no farewell has spoken yet (r308 one-
+      // goodbye arbitration). The r214 plain parting assumed the exit
+      // line is null after a winddown goodbye; the 'left' path always
+      // speaks a leftexit line, so the mood parting stacked a second
+      // farewell on every walked-away ending (and, for nonverbal
+      // sittings, displaced the gesture exit's transcript swap, leaving
+      // a fluent English leftexit from someone you share no words with).
       try {
-        const mgb = this.convoMoodGoodbye(vid);
+        const mgb = (!line && !wantClose) ? this.convoMoodGoodbye(vid) : null;
         if (mgb) {
           this.sayLine(vid, mgb, { structural: true });
         }
@@ -9609,7 +10198,14 @@
     const wasNV = c.wasNonverbal || c.thread === 'nonverbal';
     const r = _endConvo.call(this, vid, how);
     if (wasNV && r) {
-      const line = this.nvEndLine(vid);
+      // ONE GESTURE (journey-deepening r321): the base endConvo wasNV
+      // branch already spoke nvEndLine pick A into the engine
+      // transcript. Re-picking here advanced the cycle to a DIFFERENT
+      // gesture B for the returned line — two farewells at every NV
+      // ending (6/6 NV sittings, r321 panel). Reuse the spoken line;
+      // pick fresh only when the base returned none (redundant
+      // endConvo on an already-over NV chat).
+      const line = r.line || this.nvEndLine(vid);
       const tr = (r.transcript || []).slice();
       if (tr.length) tr[tr.length - 1] = { who: 'them', text: line, foreign: c.nativeLang || undefined };
       // LEDGER SYNC (convo rebuild 2026-10-11): the transcript's last entry

@@ -1024,6 +1024,14 @@
       // obligation was created.
       defaultResolution(vid, want, how) {
         if ((want.stage || 0) >= 2) return 'stated';
+        // WITHDRAWN FAVOR (journey-landing r297): the follow-up opener
+        // settled the favor ("Never mind the food I needed — we got it
+        // handled") before the want ever engaged — the need is closed,
+        // not unresolved. 'handled' names it; resolve() already plants
+        // nothing for settled favors, so no dead ask is replanted.
+        const favor = want.favor;
+        if (favor && (favor.state === 'moot' || favor.state === 'thanked' ||
+                      favor.state === 'acknowledged' || favor.state === 'fulfilled')) return 'handled';
         return null;
       },
       // SETTLE-ON-SPEAK (journey-succession r28 2026-10-19): the follow-up's
@@ -1269,9 +1277,18 @@
           }
           return picked;
         }
-        if (favor && favor.state === 'broken') {
-          // False-settlement guard (r240): both pool lines claim the
-          // matter is done. When the need is still live, say that instead.
+        if (favor && (favor.state === 'broken' || favor.state === 'acknowledged')) {
+          // False-settlement guard (r240; acknowledged joined r318):
+          // 'acknowledged' is the surfaced broken debt — the engine flips
+          // broken->acknowledged when the repay opener speaks
+          // (favorSettleOnSurfaced), so by engage time a broken favor
+          // READS 'acknowledged' while the debt stands. r298 taught
+          // deflectBeat this; engageBeat only guarded
+          // acknowledged+need-live, so acknowledged+handled-without-you
+          // fell through to "we're square" (transcript-caught: crisis
+          // r318 seed 14624 d32 — "Good. Then we're square." contradicted
+          // three lines later by "Debts unpaid just sit there.").
+          // Handled-without-you is not settled-between-us.
           if (this.convoFavorNeedLive(favor)) {
             return this.convoPickCycle(vid, 'repay:help:broken:live:' + (favor.kind || 'favor'), [
               `"You said you'd help with ${favor.short}. It's still open — but that promise is dead."`,
@@ -1285,15 +1302,6 @@
             `"About ${favor.short} — ${_res} I'm not asking again."`,
           ]) || `"You said you'd help with ${favor.short}. ...${_res} Forget it."`;
         }
-        // False-settlement guard (r240): an acknowledged favor whose need
-        // has returned (re-wounded after a legitimate settle) is not
-        // square either — the need is live again.
-        if (favor && favor.state === 'acknowledged' && this.convoFavorNeedLive(favor)) {
-          return this.convoPickCycle(vid, 'repay:help:acknowledged:live:' + (favor.kind || 'favor'), [
-            `"You said you'd help with ${favor.short}. It's still open — but that promise is dead."`,
-            `"About ${favor.short} — still open. The promise died, not the need."`,
-          ]) || `"You said you'd help with ${favor.short}. It's still open — but that promise is dead."`;
-        }
         return '"Good. Then we\'re square." They look lighter for it.';
       },
       deflectBeat(vid) {
@@ -1306,29 +1314,40 @@
         // "You came through on the sickness I'm fighting" and the closer
         // "that sickness help, settled", yet dlg:cant served "Debts unpaid
         // just sit there." A settled debt is not unpaid. When the favor's
-        // state is settled, serve the settled pool instead. Same state
-        // list the opener/staleOpener branch on (fulfilled/thanked kept,
-        // acknowledged/moot done-and-gone); the lines say "settled/done"
-        // without claiming gratitude, so they fit either shape.
+        // state is settled, serve the settled pool instead. SETTLED here
+        // means fulfilled/thanked/moot only (r298): 'acknowledged' is a
+        // surfaced BROKEN debt, not done-and-gone — the engine flips
+        // broken->acknowledged when the repay opener speaks, so by
+        // dlg:cant time a broken favor reads 'acknowledged' while the
+        // debt still stands. The lines say "settled/done" without
+        // claiming gratitude, so they fit either settled shape.
         try {
           const c = this.convoGet(vid);
           const favor = (c && c.want && c.want.favor) || (typeof this.convoGetFavor === 'function' && this.convoGetFavor(vid)) || null;
-          if (favor && ['fulfilled', 'thanked', 'acknowledged', 'moot', 'broken'].includes(favor.state)) {
-            // False-settlement guard (r240): a broken/acknowledged favor
-            // whose need is still live is not settled — fall through to
-            // the unpaid pool, which is honest about it. Fulfilled /
-            // thanked / moot mean the need really is gone, so they keep
-            // the settled pool.
-            let liveNeed = false;
-            try { liveNeed = (favor.state === 'broken' || favor.state === 'acknowledged') && !!this.convoFavorNeedLive(favor); } catch (e) { liveNeed = false; }
-            if (!liveNeed) {
-              return this.convoPickCycle(vid, 'deflect:repay:settled', [
-                '"Right. Forget it." A pause. "No — that one\'s settled. I just like saying it out loud."',
-                '"...Fine." They shake their head. "It\'s done now. I keep turning it over anyway."',
-                '"Okay. Your call." They file it away — settled, and counted.',
-              ]) || '"Right. Forget it." A pause. "No — that one\'s settled. I just like saying it out loud."';
-            }
+          if (favor && ['fulfilled', 'thanked', 'moot'].includes(favor.state)) {
+            // Settled pool: fulfilled / thanked / moot mean the need really
+            // is gone AND the promise resolved, so "settled/done" is honest.
+            return this.convoPickCycle(vid, 'deflect:repay:settled', [
+              '"Right. Forget it." A pause. "No — that one\'s settled. I just like saying it out loud."',
+              '"...Fine." They shake their head. "It\'s done now. I keep turning it over anyway."',
+              '"Okay. Your call." They file it away — settled, and counted.',
+            ]) || '"Right. Forget it." A pause. "No — that one\'s settled. I just like saying it out loud."';
           }
+          // BROKEN / ACKNOWLEDGED (journey-crisis r298, supersedes the
+          // r240 live-need branch): a broken favor NEVER serves the settled
+          // pool — the promise died unfulfilled, so "that one's settled" /
+          // "settled, and counted" is a false settlement even when the need
+          // was resolved without the player (transcript-caught: crisis r287
+          // seed 14600 d32/d33 Alba — forage_help broken, "It's handled now,
+          // not by you", yet dlg:cant claimed settled while the recap said
+          // "Still on that debt"). Handled-without-you is not
+          // settled-between-us. 'Acknowledged' is the same debt: the
+          // engine flips broken->acknowledged when the repay opener speaks
+          // (favorSettleOnSurfaced), so by the time dlg:cant is picked a
+          // surfaced broken favor READS 'acknowledged' — the debt stands,
+          // merely named aloud. Both states fall through to the unpaid
+          // pool below, whether or not the need is still live (the r240
+          // live-need case lands in the same pool).
         } catch (e) { /* fall through to the unpaid pool */ }
         return this.convoPickCycle(vid, 'deflect:repay', [
           '"Right. Forget it." They won\'t forget. Debts unpaid just sit there.',
@@ -1632,8 +1651,20 @@
         try { return !!this.convoPickUnaskedQuestion(vid); } catch (e) { return true; }
       },
       closeLine(vid, resolution) {
-        if (resolution === 'engaged') return '"Good talk. I feel like I know you a little better now."';
-        return null;
+        if (resolution !== 'engaged') return null;
+        // NO WARM WANT-CLOSE WHILE GRIEF IS LIVE (journey-succession
+        // r322 2026-12-05): this line served in 24 of 49 grief-live
+        // sittings on the r322 panel — "Good talk. I feel like I know
+        // you a little better now" minutes after mourning lines named
+        // the dead. r306 gated the mood goodbye on the same read; the
+        // want-close is one beat earlier and never learned. Quiet
+        // parting instead (convo-mood.js convoGriefLive/Parting).
+        try {
+          if (typeof this.convoGriefLive === 'function' && this.convoGriefLive(vid)) {
+            return this.convoGriefParting(vid, 'wantclose:grief');
+          }
+        } catch (e) {}
+        return '"Good talk. I feel like I know you a little better now."';
       },
       // A walked-away-from question hangs: the curiosity plants a seed so
       // the next conversation resumes it instead of evaporating. A natural
@@ -2272,10 +2303,28 @@
     // conv ledger, and the journal path calls the action function
     // outside any sitting.
     convoFavorBlockLineCycle(vid) {
-      return this.convoPickCycle(vid, 'favor:block', this.convoFavorBlockPool());
+      return this.convoPickCycle(vid, 'favor:block', this.convoFavorBlockMePool());
+    },
+    // FIRST-PERSON DISPLAY POOL (journey-crisis r330): the cycle helpers
+    // run only inside a live sitting, face to face with the favor's
+    // recipient — who IS the speaker (the delegated partner is the same
+    // vid). The third-person pools above are the journal/menuKey wording
+    // and stay byte-identical there; spoken in the sitting they read as
+    // system gating in the NPC's voice ("You need to be right next to
+    // them…" said by the person standing in front of you, r330 pilot
+    // seeds 14631 d59 / 14632 d28 / 14633 d53). Same truth, same four
+    // shapes, first person. Both cycle helpers draw this one pool: in a
+    // sitting, block and partner-block name the same person — me.
+    convoFavorBlockMePool() {
+      return [
+        'Move next to me, on the same side of the Haven door, to help.',
+        'Stand beside me first — same side of the Haven door — then help.',
+        'You need to be right next to me, same side of the Haven door, to help.',
+        'Get to my side of the Haven door and stand next to me — then you can help.',
+      ];
     },
     convoFavorPartnerBlockLineCycle(vid) {
-      return this.convoPickCycle(vid, 'favor:partnerblock', this.convoFavorPartnerBlockPool());
+      return this.convoPickCycle(vid, 'favor:partnerblock', this.convoFavorBlockMePool());
     },
     convoFavorAwayLineCycle(vid) {
       return this.convoPickCycle(vid, 'favor:away', this.convoFavorAwayPool());
@@ -2416,6 +2465,40 @@
         }
         return false;
       } catch (e) { console.warn('moot-close', e); return false; }
+    },
+
+    // convoCloseDeadHolderRuns: HOLDER-DEATH MOOT-CLOSE (journey-
+    // deepening r299 — r293 NEW finding): the cancel path assumes a
+    // living holder. When a favor's holder dies (or leaves the roster)
+    // while a joint forage/water run is live-unreturned, no sitting can
+    // ever offer the cancel — the dead hold no sittings — and the run
+    // strands forever (r287 seed 109603: bearer died d71, holder died
+    // d75, stranded d72–100). Close its books at dawn through the r269
+    // moot-close (returned, 0 delivered, mooted:true, favor state
+    // 'moot'), same honesty rule (the player keeps what they carry;
+    // the pantry/cistern receives 0; nothing is conjured). Deliberately
+    // NOT the bearer-dead / holder-alive shape — that stays the sitting
+    // cancel's job (Q1). Called once per dawn from endDay(). Returns
+    // the count closed.
+    convoCloseDeadHolderRuns() {
+      try {
+        const v = this.state.village || {};
+        const ledger = v.favorLedger || {};
+        const roster = v.roster || [];
+        let closed = 0;
+        for (const vid of Object.keys(ledger)) {
+          const favor = ledger[vid];
+          if (!favor) continue;
+          const run = (favor.kind === 'forage_help' && favor.forageRun) || (favor.kind === 'water_haul' && favor.waterRun) || null;
+          if (!run || run.returned) continue;
+          let holder = null;
+          try { holder = this.getPerson(vid); } catch (e) { holder = null; }
+          const gone = !holder || !!holder.dead || roster.indexOf(vid) < 0;
+          if (!gone) continue;
+          try { if (this.convoCloseMootedRun(favor)) closed++; } catch (e) { console.warn('holder-death moot-close', e); }
+        }
+        return closed;
+      } catch (e) { console.warn('holder-death moot-close', e); return 0; }
     },
 
     // convoRunGoneBearerName: the r265 BEARER-END mirror for dialogue.
@@ -3215,6 +3298,17 @@
           try { res = w.def.defaultResolution.call(this, vid, w, 'closed'); } catch (e) {}
         }
         const l = w.def.closeLine.call(this, vid, res || (w.stage >= 2 ? 'engaged' : 'unresolved'));
+        // PURE-FAREWELL CLOSE AFTER WINDDOWN (journey-establishment
+        // r324): the winddown beat already said goodbye; a close line
+        // that is itself only a farewell stacks a second one (Henry
+        // 110558: "We'll pick this up later." then "Good talk. I feel
+        // like I know you a little better now."). Content closes that
+        // name the resolution (warn_you heeded, seek_comfort thanks)
+        // still land — only the pure farewells suppress.
+        if (l && c.windingDown && [
+          '"Good talk. I feel like I know you a little better now."',
+          '"Thanks for the company. Really."',
+        ].includes(l)) return null;
         return l || null;
       } catch (e) { return null; }
     },

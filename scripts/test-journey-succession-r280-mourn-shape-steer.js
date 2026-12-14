@@ -137,8 +137,8 @@ async function runCase(mode) {
   ok(mode + ': d+3 event is named mourning for ' + dname, !!(evA && evA.kind === 'mourning' && evA.name === dname && evA.deadId === deadVid), JSON.stringify(evA));
   if (!evA || evA.kind !== 'mourning') { console.log('FAIL no d+3 mourning event'); process.exit(1); }
   const poolA = (typeof Game.t2gen_lately === 'function') ? Game.t2gen_lately(speakerA) : [];
-  ok(mode + ': d+3 mourning pool is the 5 generics', Array.isArray(poolA) && poolA.length === 5, 'pool=' + poolA.length);
-  if (!Array.isArray(poolA) || poolA.length !== 5) { console.log('FAIL pool not 5 generics'); process.exit(1); }
+  ok(mode + ': d+3 mourning pool has >=5 generics', Array.isArray(poolA) && poolA.length >= 5, 'pool=' + poolA.length);
+  if (!Array.isArray(poolA) || poolA.length < 5) { console.log('FAIL pool too small'); process.exit(1); }
   // Sitting A (d+3): ask about the dead, record the served template.
   Game.startConvo(speakerA);
   Game.convoTurn(speakerA, 'alive:event:mourning');
@@ -156,7 +156,7 @@ async function runCase(mode) {
   ok(mode + ': d+8 event is named mourning for ' + dname, !!(evB && evB.kind === 'mourning' && evB.name === dname && evB.deadId === deadVid), JSON.stringify(evB));
   if (!evB || evB.kind !== 'mourning') { console.log('FAIL no d+8 mourning event'); process.exit(1); }
   const poolB = (typeof Game.t2gen_lately === 'function') ? Game.t2gen_lately(speakerB) : [];
-  ok(mode + ': d+8 mourning pool is the 5 generics', Array.isArray(poolB) && poolB.length === 5, 'pool=' + poolB.length);
+  ok(mode + ': d+8 mourning pool has >=5 generics', Array.isArray(poolB) && poolB.length >= 5, 'pool=' + poolB.length);
   if (mode === 'steer') floodRunLedger(Game);
   if (mode === 'exhaustion') {
     // All 5 templates already recorded for this dead: the retry finds

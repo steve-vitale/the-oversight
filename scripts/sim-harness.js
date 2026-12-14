@@ -801,6 +801,86 @@ function driveFightsImpl(Game, policy, ctx) {
 
 // Default contest driver: pick choice 0 until the contest clears.
 // Policies override via policy.contest(Game, ctx) returning true when handled.
+//
+// BLOCKED-CHOICE FALLTHROUGH (sim-harnessfall-b, shark r6 /
+// sim-retryspam-b shape): contestChoose can refuse a choice out loud
+// without advancing the phase ({blocked:true} — the ratings stunt's
+// reqKcal gate on an empty tank, contests.js). The old fallback
+// ignored that return and re-tried choice 0 until the 400-guard
+// burned out, re-voicing the identical refusal every retry
+// (sightings under handler-less competent: 400x and 3,600x in one
+// day; the same pad catches any policy returning false on
+// all-block). So: try choices in preference order — old pick 0
+// first, the rest in index order, REFUSE last (it has no cost gate
+// and always advances) — skip blocked ones, and if every choice
+// blocks, terminate this drive call instead of spinning. The
+// refusal is voiced once by the engine, then the next choice is
+// taken, like a person. Default ON;
+// HARNESS_BLOCKED_FALLTHROUGH=0 restores the exact old behavior
+// (single contestChoose(0), return ignored) for paired measurement.
+//
+// ARENA/NULL NO-ADVANCE GUARD (sim-arenafall-b): contestChoose also
+// returns null (no contest / phase done / no phase / bad idx) and
+// {arena:true} with no log (arenaSuspended re-entry guard — choice
+// input dead while the real arena fight runs; resume is tbEnd ->
+// _contestArenaAfter, never a choice). Treating those as 'advanced'
+// spins the drive loop to its 400-guard silently. They are
+// state-level (every choice returns the same), unlike {blocked:true}
+// which is choice-level (try the next). A real arena START returns
+// {arena:true, log:[...]} and real advances return {done}/{phase} —
+// those keep exact old handling. Default ON;
+// CONTEST_NOADVANCE_GUARD=0 restores exact old behavior on every
+// surface (harness + capable/risk/shark) for paired measurement.
+function contestNoAdvanceGuardOn() {
+  return process.env.CONTEST_NOADVANCE_GUARD !== '0';
+}
+function contestIsNoAdvance(r) {
+  return r == null || !!(r.arena && !r.log);
+}
+function harnessFallbackChoose(Game, ctx) {
+  // Returns 'advanced' | 'all-blocked' | 'no-advance' | 'threw'.
+  const ac = Game.state.activeContest;
+  const phase = ac && (ac.phases || [])[ac.phaseIdx || 0];
+  const choices = phase && phase.choices;
+  if (!choices || !choices.length) {
+    let r0 = null;
+    try { r0 = Game.contestChoose(0); } catch (e) { return 'threw'; }
+    if (contestNoAdvanceGuardOn() && contestIsNoAdvance(r0)) {
+      if (ctx) ctx.harnessContestNoAdvance = (ctx.harnessContestNoAdvance || 0) + 1;
+      return 'no-advance'; // dead modal — do not spin the guard
+    }
+    if (contestNoAdvanceGuardOn() && r0 && r0.blocked) {
+      if (ctx) ctx.harnessContestAllBlocked = (ctx.harnessContestAllBlocked || 0) + 1;
+      return 'all-blocked';
+    }
+    return 'advanced';
+  }
+  const refuseIdx = choices.findIndex(ch => ch && ch.next === 'REFUSE');
+  const order = [0].concat(choices.map((c, i) => i)
+    .filter(i => i !== 0 && i !== refuseIdx));
+  if (refuseIdx > 0) order.push(refuseIdx);
+  let skips = 0;
+  for (const i of order) {
+    let r = null;
+    try { r = Game.contestChoose(i); } catch (e) { return 'threw'; }
+    if (r && r.blocked) {
+      skips++;
+      if (ctx) ctx.harnessContestBlockedSkips = (ctx.harnessContestBlockedSkips || 0) + 1;
+      continue; // cost gate unmet — try the next choice
+    }
+    if (contestNoAdvanceGuardOn() && contestIsNoAdvance(r)) {
+      if (ctx) ctx.harnessContestNoAdvance = (ctx.harnessContestNoAdvance || 0) + 1;
+      return 'no-advance'; // state-level: further choices return the same
+    }
+    if (skips > 0 && ctx) {
+      ctx.harnessContestFallthroughs = (ctx.harnessContestFallthroughs || 0) + 1;
+      if (i === refuseIdx) ctx.harnessContestFallthroughRefusals = (ctx.harnessContestFallthroughRefusals || 0) + 1;
+    }
+    return 'advanced';
+  }
+  if (ctx) ctx.harnessContestAllBlocked = (ctx.harnessContestAllBlocked || 0) + 1;
+  return 'all-blocked'; // nothing advanced — do not spin the guard
+}
 function driveContests(Game, policy, ctx) {
   const run = () => driveContestsImpl(Game, policy, ctx);
   return (ctx && ctx._withOrigin) ? ctx._withOrigin('driver', run) : run();
@@ -815,11 +895,32 @@ function driveContestsImpl(Game, policy, ctx) {
       try { handled = (ctx && ctx._withOrigin) ? ctx._withOrigin('policy', () => { ctx._pacingBump('policyCalls'); return policy.contest(Game, ctx); }) : policy.contest(Game, ctx); } catch (e) {}
       if (handled) continue;
     }
-    try {
-      if (Game.state.activeContest && !(Game.tbfight && !Game.tbfight.over)) {
-        Game.contestChoose(0);
+    // ARENA/NULL GUARD (sim-arenafall-b): contest suspended for a
+    // live arena fight — choice input is dead, the fallback is
+    // skipped while tbfight is live, and looping only burns the
+    // 400-guard re-running driveFights. Terminate this drive call;
+    // the bounded pad/day advance and the next drive call own
+    // resume (_contestArenaAfter via tbEnd is untouched, no choice
+    // issued, no double-grant). Narrow to arenaSuspended: a live
+    // wild fight with a non-suspended contest keeps old looping.
+    if (contestNoAdvanceGuardOn() && Game.state.activeContest &&
+        Game.state.activeContest.arenaSuspended &&
+        Game.tbfight && !Game.tbfight.over) {
+      if (ctx) ctx.harnessContestArenaBreaks = (ctx.harnessContestArenaBreaks || 0) + 1;
+      break;
+    }
+    if (Game.state.activeContest && !(Game.tbfight && !Game.tbfight.over)) {
+      if (process.env.HARNESS_BLOCKED_FALLTHROUGH === '0') {
+        let rOld = null;
+        try { rOld = Game.contestChoose(0); } catch (e) { break; }
+        if (contestNoAdvanceGuardOn() && contestIsNoAdvance(rOld)) {
+          if (ctx) ctx.harnessContestNoAdvance = (ctx.harnessContestNoAdvance || 0) + 1;
+          break; // dead modal — do not spin the guard
+        }
+      } else if (harnessFallbackChoose(Game, ctx) !== 'advanced') {
+        break; // all-blocked / no-advance / threw: terminate, never spin
       }
-    } catch (e) { break; }
+    }
     if (Game.over) break;
   }
   driveFights(Game, policy, ctx);

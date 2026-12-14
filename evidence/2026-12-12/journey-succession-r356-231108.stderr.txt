@@ -1,0 +1,40 @@
+
+PRE-DEATH d41: bearer <redacted>, topTrust=[{"id":"Tomiris","t":92},{"id":"Fiona","t":91},{"id":"Jonathan","t":89},{"id":"Theo","t":89}], roster=10
+INH readable=true scripted=true deadItems=20 distinct=19 transferred=2 vanished=2 keptPlants=30 inheritedPlants=11 keptSkills=8 inheritedSkills=8 succTrustPre=91 succTrustPost=62
+PARITY readable=true equal=true inherited=[] pre=["green_whisper","green_thumb","rage","beard_moss","cornucopia"] post=["green_whisper","green_thumb","rage","beard_moss","cornucopia"]
+DEATH d41 (the expedition, scripted): Werner -> Fiona | passed=true lin=true mo=true trust=62 vouchers=8
+  BURIAL d+3: corpse found=true respects=true bury=true
+  INH d+3: transferred=14 vanished=2 of 19 distinct dead-bearer items
+  CONVO d+3 with Theo (refused=false)
+  CONVO d+3 with Tomiris (refused=false)
+  STRANGER-PROBE d+3: no unbonded living villager
+  BOND-CONVO d+3 with Kathleen (depth=0 v=20 refused=false)
+  CONVO d+7 with Theo (refused=false)
+  CONVO d+7 with Tomiris (refused=false)
+  CONVO d+14 with Theo (refused=false)
+  CONVO d+14 with Tomiris (refused=false)
+  BOND-CONVO d+14 with Kathleen (depth=0 v=20 refused=false)
+  CONVO d+30 with Theo (refused=false)
+  CONVO d+30 with Nora (refused=false)
+  WIT-SIT [post] d+42: Tariq sits for witnessed Thabo (sitSeq=1, freshPersonN=3, latelyDead=Theo, latelyKind=mourning, witnessed=false, witnessServed=none) refused=false
+  WIT-SIT [post] d+42: Fatima sits for witnessed Thabo (sitSeq=2, freshPersonN=3, latelyDead=Theo, latelyKind=mourning, witnessed=false, witnessServed=none) refused=false
+  NEWCOMER-PROBE d+42 with Ella (arrived d+42, trust=30 refused=false)
+  CONVO d+45 with Tomiris (refused=false)
+  CONVO d+45 with Tariq (refused=false)
+
+FUNERAL: deathBeat=5 recover=1 vouch=1 (eligible=8) echo=4 organicBurial={"respects":false,"bury":false} halfRation=3
+
+MEAL-GATE: audited=49 violations=0 noMealDays=0 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=49 signals={"levelUp":true,"systemVoice":58,"offerLines":19,"codexPlantsDelta":14,"codexSkillsDelta":18,"codexAbilitiesDelta":7,"xpDelta":-43,"any":true} pantry 68760->2587
+TRUST-DIALS: office 62->91 (+29, climb) | villageMean 88.8->94.3 (+5.5, climb) | ge60 8->7 | movers>=5: [{"id":"Fatima","from":77,"to":92,"delta":15},{"id":"Thabo","from":82,"to":93,"delta":11},{"id":"Tariq","from":83,"to":93,"delta":10},{"id":"Nora","from":89,"to":97,"delta":8}]
+DEED-LEDGER: calls=52 summary={"donateToPantry":{"calls":29,"ok":29,"deltaSum":0,"deltaN":0,"positive":0,"meanDelta":null},"giveFood":{"calls":23,"ok":23,"deltaSum":23,"deltaN":23,"positive":22,"meanDelta":1}}
+
+IDENTITY TRIPS: raw=2 grief-excluded=0
+METRICS: m1=true m2a=true m2b=true m3=true(echoMentions=4 (convo=4, say=0)) m4=true m5=manual | endDay=90 alive=11 over=true
+anomalies: 0
+S-METRICS: s1=false s2=true s3=true s4=false s5=true dayAdv=49
+T-METRICS: t1=true(panels=d+0,d+7,d+15,d+30) t2=true(deedCalls=52) trustVerdict={"readable":true,"officeMantle":62,"officeLast":91,"officeDelta":29,"officeClass":"climb","villageMantle":88.8,"villageLast":94.3,"villageDelta":5.5,"villageClass":"climb","villageGe60Mantle":8,"villageGe60Last":7,"movers":[{"id":"Fatima","from":77,"to":92,"delta":15},{"id":"Thabo","from":82,"to":93,"delta":11},{"id":"Tariq","from":83,"to":93,"delta":10},{"id":"Nora","from":89,"to":97,"delta":8}]}
+E6/CALLCHECK: e6={"callMoves":18,"withCensus":18,"chainHandoffs":3,"trustMoves":15} callCheck={"dailyMoveDays":18,"callMoveDays":17,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=true(echoV2b=7 (v2=7, excludedLoot=0))
+E7/R47: e7={"trustMoves":15,"soloOffice":9,"soloOfficeDeltas":[1,2,1,2,1,2,1,2,1],"soloBearerDeltaExact":[1,2,1,2,1,2,1,2,1],"singleMoverBearer":1,"singleMoverOther":0,"eventClass":{"event-only":0,"deed-only":3,"both":12,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":4,"v2":7,"v2Say":3,"v2Delta":3,"arcExcluded":3,"teleWeek2":6,"collision":[]} e2={"chainN":3,"known":3,"unknown":0} e3={"dailyDays":50,"moves":18}

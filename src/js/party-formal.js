@@ -708,6 +708,14 @@
         if (!Array.isArray(choices)) return;
         const v = this.partyFormalState();
         const c = this.convoGet ? this.convoGet(vid) : null;
+        // NO ENGLISH PARTY MENU WITHOUT SHARED WORDS (journey-succession
+        // r333 2026-12-05): naming/roles are talk — "Let's talk roles."
+        // and the five-role list served in fluent English to Diana
+        // (118505, Twi-only) in two nonverbal sittings, because this
+        // appender never asked whether the sitting is nonverbal. Every
+        // other verbal topic is gated out of NV sittings. An
+        // interpreter makes words possible again, so the menu returns.
+        if (c && (c.wasNonverbal || c.thread === 'nonverbal') && !c.interpreter) return;
         // JOURNEY SOCIAL r67 (2026-10-29): the name/role sub-menus must
         // be offered by the menu itself, not only in one convoTurn
         // return value. Before this fix the wrapper returned
@@ -727,6 +735,58 @@
           items = Object.keys(PARTY_ROLES).map(k => ({ id: 'party_rolepick:' + k, label: `${PARTY_ROLES[k].icon} ${PARTY_ROLES[k].name}` }));
         } else {
           items = [{ id: 'party_role', label: '"Let\'s talk roles."' }];
+        }
+        // ROLETRIM (sim-roletrim-b 2026-12-12, pooled GO band
+        // 209101-209116: healer offered 544/544 menus vs 98/611
+        // control, healer share 14.2% vs 3.4%, guardrails hold):
+        // protect the five
+        // role sub-menu picks from MAXC trim. The old loop splices
+        // each pick at index 1 in point/healer/carrier/talker/scout
+        // order, so surviving order is scout/talker/carrier/healer/
+        // point and trim-from-the-end eats healer+point first in
+        // long menus (rolevacancy diagnostic: healer offered 3/40
+        // rolepick menus, 0/27 medical-person menus). Default ON
+        // after pooled GO (ROLETRIM=0 exact old path below;
+        // browser unset = on). Gate on +
+        // role sub-menu: insert the five as a block at index 1 in
+        // PARTY_ROLES order, then trim displacing ONLY allowlisted
+        // recoverable small talk — ans:*/teach/link:*/leave/
+        // ask:others and every other consequential or earned verb
+        // is protected by construction (not on the allowlist). If
+        // no allowlisted victim remains, extra rows past MAXC are
+        // kept rather than eating a protected choice (ask-others
+        // precedent). Other items (name/opener) keep the old path.
+        const roletrimOn = (() => {
+          // House default-ON pattern (sim-defaulteq-b browser audit
+          // 2026-12-12): the positive process.env form evaluated OFF
+          // in browser, so players never got the pooled-GO flip.
+          try { return !(typeof process !== 'undefined' && process.env && process.env.ROLETRIM === '0'); }
+          catch (e) { return true; }
+        })();
+        const isRolePickMenu = items.length === 5 &&
+          items.every(it => it.id.indexOf('party_rolepick:') === 0);
+        if (roletrimOn && isRolePickMenu) {
+          const fresh = items.filter(it => !choices.some(ch => ch.id === it.id));
+          choices.splice(1, 0, ...fresh);
+          const displaceable = id => {
+            const s = String(id || '');
+            if (s === 'ask:others') return false;
+            if (s.indexOf('ask:') === 0) return true;
+            return s === 'recap' || s === 'silence' || s === 'agree' ||
+              s === 'joke' || s === 'goon' || s === 'subject' ||
+              s === 'dlg:more' || s === 'dlg:subject' ||
+              s === 'theorize' || s === 'dlg:theorize' ||
+              s === 'observe' || s === 'compare_maps';
+          };
+          while (choices.length > MAXC) {
+            let rm = -1;
+            for (let i = choices.length - 1; i > 1; i--) {
+              if (displaceable(choices[i].id)) { rm = i; break; }
+            }
+            if (rm === -1) break;
+            choices.splice(rm, 1);
+          }
+          return;
         }
         for (const item of items) {
           if (choices.some(ch => ch.id === item.id)) continue;
@@ -1123,6 +1183,16 @@
         choiceId === 'party_role' || choiceId.indexOf('party_rolepick:') === 0) {
       const c = this.convoGet(vid);
       if (!c || !c.active) return null;
+      // NV TURN GUARD (journey-succession r333): the menu no longer
+      // offers party ids in a nonverbal sitting, but a stale menu must
+      // not serve the English naming/role beat either — gesture
+      // fallback instead, no pending sub-menu planted.
+      if ((c.wasNonverbal || c.thread === 'nonverbal') && !c.interpreter) {
+        const line = (typeof this.convoNonverbalFallbackLine === 'function')
+          ? this.convoNonverbalFallbackLine(vid) : null;
+        if (line) c.transcript.push({ who: 'them', text: line });
+        return { line, choices: this.convoChoices(vid), ended: false, transcript: c.transcript.slice() };
+      }
       // SUBSTANCE (socialite r8 2026-10-09): this early return never
       // reaches convo-dialogue.js's choke-point wrapper. Naming the party
       // and assigning roles is real engagement — mark it here.

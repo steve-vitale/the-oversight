@@ -85,13 +85,19 @@
    if(this.over||s.dead)return block('This life has ended.');
    if(this.inCombat())return block('Finish the fight before hauling water.');
    if(this.state.activeContest||this.tableActive?.())return block('Finish the current event before hauling water.');
-   if(!(v.roster||[]).includes(vid)||vid===this.villagerId||!this.getPerson(vid)||this.getPerson(vid).dead)return block('Your partner is no longer available for this trip.');
    // BEARER-END (journey-establishment r265: the forage mirror —
    // a dead or roster-gone bearer can never come back to close
    // their creek trip, so the successor may end it at Haven. The
    // successor unloads only what they carry; the partner's virtual
    // water stays with the partner — see the unload below. A LIVING
    // previous bearer still owns their trip.)
+   // ORDER (journey-deepening r359, seed 238103): this branch must
+   // precede the partner check below, exactly as in favor-forage.js.
+   // When the holder inherits the scholar seat (vid === villagerId)
+   // or the partner is roster-gone/dead, the partner check otherwise
+   // blocks the only honest end forever — Henry died d96, holder
+   // Seamus inherited, and the run stranded with "Your partner is
+   // no longer available" in a conversation with himself.
    if(ending&&r&&r.bearer!==this.villagerId){
     const bp=(()=>{try{return this.getPerson(r.bearer);}catch(e){return null;}})();
     const bearerGone=!bp||!!bp.dead||!(v.roster||[]).includes(r.bearer);
@@ -102,6 +108,7 @@
      return{ready:true,action:'water_end',reason:'This creek trip belonged to '+bFirst+', who is gone. Their water is lost with them. Unload what you carry and close the books.'};
     }
    }
+   if(!(v.roster||[]).includes(vid)||vid===this.villagerId||!this.getPerson(vid)||this.getPerson(vid).dead)return block('Your partner is no longer available for this trip.');
    if(r&&r.bearer!==this.villagerId)return block('That creek trip belonged to the previous bearer. It is not your promise.');
    const origin=homePoint(this),node=v.nodePos?.[vid]||{nx:origin.x,ny:origin.y},pos=v.positions?.[vid];
    const home=this.map.px===origin.x&&this.map.py===origin.y;

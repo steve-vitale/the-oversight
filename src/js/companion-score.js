@@ -31,14 +31,58 @@
   var G = (_g.Scattering && _g.Scattering.Game) ? _g.Scattering.Game : null;
   if (!G) return;
 
+  // HOLDERLAUNCH (sim-holderlaunch-b, gearaccess NO-GO follow-up):
+  // deposit-alone put tier>1 weapons on villagers who never launch
+  // (B-HOLDER-IDLE grew 10 -> 13 stranded). Paired with the deposit,
+  // the launch-party pick prefers a villager visibly carrying an
+  // equipped tier>1 weapon: in 'party' context only, +12 (dominates
+  // the base formula max +8, so a present holder is asked first).
+  // Door/company contexts are untouched — who you sit with is not
+  // who you hunt with. Candidates are already at the haven node,
+  // seen by the asker; equipped gear is worn openly in camp, so
+  // this reads no new perception surface. Env-gated OFF by default
+  // (browser has no process.env); off = pure old formula, no
+  // writes, no RNG, byte-identical. Pure read either way.
+  function holderlaunchOn() {
+    try { return typeof process !== 'undefined' && process.env && process.env.HOLDERLAUNCH === '1'; } catch (e) { return false; }
+  }
+  // Equipped tier>1 weapon def for a villager, or null. Melee or
+  // ranged slot; def.weapon && (tier || lootTier || 1) > 1 (the
+  // gearaccess tier-weapon definition).
+  function equippedTierWeapon(self, vid) {
+    try {
+      var p = null;
+      try { p = self.getPerson ? self.getPerson(vid) : null; } catch (e) {}
+      if (!p) { try { p = self.vpOf ? self.vpOf(vid) : null; } catch (e) {} }
+      if (!p || p.dead || !p.equipped) return null;
+      var items = (self.data && self.data.items) || [];
+      var slots = ['melee', 'ranged'];
+      for (var i = 0; i < slots.length; i++) {
+        var e = p.equipped[slots[i]];
+        var iid = e && (e.itemId || e.id);
+        if (!iid) continue;
+        for (var j = 0; j < items.length; j++) {
+          var d = items[j];
+          if (d && d.id === iid) {
+            if (d.weapon && ((d.tier || d.lootTier || 1) > 1)) return d;
+            break;
+          }
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
   // companionScore(asker, candidate, opts) -> number >= 0
-  // opts.context: 'door' | 'party' | 'company' (informational; same arithmetic)
+  // opts.context: 'door' | 'party' | 'company' (same base arithmetic;
+  // HOLDERLAUNCH adds its party-only holder preference above)
   // The door formula is the shared base (errand / temper / relationship /
-  // social). Callers may pass opts without changing the number.
+  // social).
   function companionScore(askerVid, candidateVid, opts) {
     opts = opts || {};
     if (!askerVid || !candidateVid || askerVid === candidateVid) return 0;
     var s = 0;
+    if (opts.context === 'party' && holderlaunchOn() && equippedTierWeapon(this, candidateVid)) s += 12;
     // Their own outdoor errand — natural pair (door's +4).
     try {
       var co = this.objOf ? this.objOf(candidateVid) : null;

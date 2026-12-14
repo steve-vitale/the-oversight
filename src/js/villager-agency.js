@@ -370,7 +370,41 @@
     },
     npcMaxDist(vid) {
       var p = this.npcRangeProfile(vid);
-      return p === 'explorer' ? 6 : p === 'wanderer' ? 3 : p === 'forager' ? 1 : 0;
+      var d = p === 'explorer' ? 6 : p === 'wanderer' ? 3 : p === 'forager' ? 1 : 0;
+      // HOLDERLAUNCH (sim-holderlaunch-b): a homebody (range 0)
+      // carrying an equipped tier>1 weapon can walk WITH a party —
+      // range floor 1, party travel only in effect (the shared
+      // target comes from the leader; solo ranging still needs the
+      // profile gates elsewhere). Without this the profile-gate
+      // waiver in findCompanion is dead: companionLaunchable and
+      // startExpedition both refuse maxD < 1. Env-gated OFF;
+      // off = profile range exactly, byte-identical.
+      if (d < 1) {
+        try {
+          if (typeof process !== 'undefined' && process.env && process.env.HOLDERLAUNCH === '1') {
+            var person = null;
+            try { person = this.getPerson ? this.getPerson(vid) : null; } catch (e) {}
+            if (!person) { try { person = this.vpOf ? this.vpOf(vid) : null; } catch (e) {} }
+            if (person && !person.dead && person.equipped) {
+              var items = (this.data && this.data.items) || [];
+              var slots = ['melee', 'ranged'];
+              for (var i = 0; i < slots.length && d < 1; i++) {
+                var e = person.equipped[slots[i]];
+                var iid = e && (e.itemId || e.id);
+                if (!iid) continue;
+                for (var j = 0; j < items.length; j++) {
+                  var def = items[j];
+                  if (def && def.id === iid) {
+                    if (def.weapon && ((def.tier || def.lootTier || 1) > 1)) d = 1;
+                    break;
+                  }
+                }
+              }
+            }
+          }
+        } catch (e) {}
+      }
+      return d;
     },
 
     // ---------- 2. EXPEDITIONS ----------
@@ -401,6 +435,7 @@
         // at home: consider departing. Only wanderers/explorers range;
         // foragers use the base forage loop, homebodies stay.
         var prof = this.npcRangeProfile(rid);
+        var _hbBypass = false;
         if (prof !== 'wanderer' && prof !== 'explorer') {
           // PROFILEGATE (sim-profilegate-a): a bid-and-selected
           // party_launch plan is a commitment the dawn scorer already
@@ -417,7 +452,34 @@
               _pgLaunch = !!(_pgc && _pgc.day === ((this.state.scholar || {}).day || 0) && _pgc.winPlanAction === 'party_launch');
             }
           } catch (e) {}
-          if (!_pgLaunch) continue;
+          // HOLDERBYPASS (sim-holderbypass-a): INITSTAMP stamps
+          // forager-profile w5seek holders (rangers are out/
+          // engaged at the stamp tick; ranking cannot fix it —
+          // sim-rangerstamp-a), and this profile skip then keeps
+          // winPlanHavenTick — and the FIRSTCONTACT dawn ask —
+          // from ever evaluating for them. A stamped holder
+          // knows their own errand, so their own w5seek plan
+          // (read only, no roster scan) bypasses ONLY this
+          // profile skip; every other gate stands (Haven node,
+          // night, indoor objective, danger trigger, and all
+          // firstContactDawnAsk terms). Default ON
+          // (sim-stackflip-a) under W5SEEK; opt-out
+          // HOLDERBYPASS=0 (or W5SEEK=0) exact old behavior.
+          // Browser-safe: no process at all reads ON.
+          if (!_pgLaunch) {
+            try {
+              if (!(typeof process !== 'undefined' && process.env &&
+                  (process.env.W5SEEK === '0' || process.env.HOLDERBYPASS === '0'))) {
+                var _hbPlan = (v.winPlan || {})[rid];
+                if (_hbPlan && _hbPlan.w5seek && (_hbPlan.needWave | 0) === 5) {
+                  _hbBypass = true;
+                  var _hbStats = v.winPlanStats || (v.winPlanStats = {});
+                  _hbStats.holderBypassTicks = (_hbStats.holderBypassTicks || 0) + 1;
+                }
+              }
+            } catch (e) {}
+          }
+          if (!_pgLaunch && !_hbBypass) continue;
         }
         var node = null;
         try { node = this.npcNode(rid); } catch (e) { continue; }
@@ -453,6 +515,11 @@
         // but departure strategy no longer re-decides on this tick when the
         // villager brain owns dawn (VILLAGER-BRAIN phase 1). Chain-safe.
         try { if (this.winPlanHavenTick) this.winPlanHavenTick(rid, hx, hy); } catch (e) {}
+        // HOLDERBYPASS narrow fallthrough: a bypass-only holder
+        // came here so the dawn ask could evaluate — nothing
+        // more. No depart re-decide, no wanderer-chance lottery
+        // (a forager gains no solo ranging from the bypass).
+        if (_hbBypass) continue;
         if (typeof this.vbrainOwnsDawn === 'function' && this.vbrainOwnsDawn()) {
           // One brain: honor today's dawn commitment only. No chance roll,
           // no winPlanDepart re-decide — those feed the dawn pass instead.
@@ -707,6 +774,32 @@
       // one encounter roll per leg, weighted by distance
       var roll = R();
       var mChance = 0.10 + dist * 0.035;
+      // SIGNWEIGHT (sim-signweight-a): a directed wave-4 trio
+      // (expedition stamped seekSign from a perceived sign,
+      // SEEKCONTACT) working the sign ground — within 1 node
+      // of the sign, sign age <=21d (fresh <=14 at launch +
+      // the 20-part trip) — meets something likelier: they
+      // are hunting where a beast was seen, not wandering.
+      // mChance +0.25 capped 0.55. Opt-in SIGNWEIGHT=1
+      // layered on SEEKCONTACT=1 + VETASK=1; =0/unset/other
+      // or browser: exact old chance, no stat. Perception-
+      // clean: only the walker's own stamp + the node they
+      // stand on (nx,ny above) are read.
+      try {
+        var _swLegOn = (typeof process !== 'undefined' && process.env &&
+          process.env.SIGNWEIGHT === '1' && process.env.SEEKCONTACT === '1' &&
+          process.env.VETASK === '1');
+        var _swEx = _swLegOn && ex && ex.seekSign;
+        if (_swEx && Math.abs(nx - _swEx.x) <= 1 && Math.abs(ny - _swEx.y) <= 1 &&
+            (((this.state || {}).scholar || {}).day || 0) - _swEx.day <= 21) {
+          mChance = Math.min(0.55, mChance + 0.25);
+          try {
+            var _swV = this.state.village || {};
+            _swV.winPlanStats = _swV.winPlanStats || {};
+            _swV.winPlanStats.signWeightLegBoosts = (_swV.winPlanStats.signWeightLegBoosts || 0) + 1;
+          } catch (e) {}
+        }
+      } catch (e) {}
       if (roll < mChance) { this.expeditionMonster(vid, dist, playerAtHaven); return; }
       if (roll < mChance + 0.14) { this.expeditionCache(vid, dist); return; }
       if (roll < mChance + 0.14 + 0.22) { this.expeditionSign(vid, dist); return; }
@@ -737,14 +830,171 @@
       try { pool = this.monsterWavePool ? this.monsterWavePool() : (this.data.monsters || []); }
       catch (e) { pool = this.data.monsters || []; }
       if (!pool.length) return;
-      // What they meet follows what they can track (villager-brain): one
-      // draw from this module's stream, weighted by the ranger's own
-      // tracking skill, fight memory and the kill the village lacks.
-      var _qRoll = R();
+      // MEETSUPPLY (sim-meetsupply-a): sign ground is Producer
+      // country. A directed deed party (expedition stamped
+      // meetSign from a perceived sign) standing within 1 of
+      // the sign node, sign still fresh (<=14d), meets a
+      // Producer with probability 0.50 (uniform among wave-5
+      // in the pool — any Producer, never ledger-targeted),
+      // else the old uniform pick. One extra draw only here.
       var m = null;
-      try { m = (typeof this.vbrainExpeditionQuarry === 'function') ? this.vbrainExpeditionQuarry(vid, pool, _qRoll) : null; }
-      catch (e) { console.warn('[agency] expedition quarry', e); m = null; }
-      if (!m) m = pool[Math.min(pool.length - 1, Math.floor(_qRoll * pool.length))];
+      try {
+        var _msOn = !(typeof process !== 'undefined' && process.env && (process.env.MEETSUPPLY === '0' || process.env.W5SEEK === '0')); // default ON (sim-stackflip-a), browser-safe
+        var _ex0 = st.exped && st.exped[vid];
+        var _ms = _msOn && _ex0 && _ex0.meetSign;
+        if (_ms) {
+          var _node = this.npcNode ? this.npcNode(vid) : null;
+          var _day = ((this.state || {}).scholar || {}).day || 0;
+          if (_node && Math.abs(_node.nx - _ms.x) <= 1 && Math.abs(_node.ny - _ms.y) <= 1 && _day - _ms.day <= 14) {
+            var _w5 = pool.filter(function (x) { return x && (x.wave | 0) === 5; });
+            if (_w5.length && R() < 0.50) {
+              m = pick(_w5);
+              try {
+                var _vv = this.state.village || {};
+                _vv.winPlanStats = _vv.winPlanStats || {};
+                _vv.winPlanStats.meetSignGroundPicks = (_vv.winPlanStats.meetSignGroundPicks || 0) + 1;
+                _vv.winPlanStats.meetSignGroundW5 = (_vv.winPlanStats.meetSignGroundW5 || 0) + 1;
+              } catch (e) {}
+            }
+          }
+        }
+      } catch (e) { m = null; }
+      // SIGNWEIGHT (sim-signweight-a): sign ground is wave-4
+      // country. Seekcontact pooled: directed trio walked
+      // fresh sign 17/17, gateW4 70, contacts 1 — the uniform
+      // pool pick drowned the sign, and the gate's SEEK opens
+      // only on a trick the village knows. A directed trio
+      // (seekSign stamp from perceived sign) within 1 node
+      // of the sign, age <=21d, meets with p=0.60 a wave-4
+      // species whose trick the village knows (sign species
+      // weighted 3x — the beast they walked to find is
+      // likeliest; its kin hold the same ground). No
+      // trick-known wave-4 in pool: the sign species itself
+      // (gate trick-holds honestly, observation teaches).
+      // Opt-in SIGNWEIGHT=1 layered on SEEKCONTACT=1 +
+      // VETASK=1; =0/unset/other or browser draws nothing,
+      // exact old. MEETSUPPLY above keeps precedence (a
+      // Producer pick is never overwritten). Perception-
+      // clean: stamp + standing node + village trick
+      // knowledge only; never worldMonsters/spawn tables.
+      if (!m) {
+        try {
+          var _swOn = (typeof process !== 'undefined' && process.env &&
+            process.env.SIGNWEIGHT === '1' && process.env.SEEKCONTACT === '1' &&
+            process.env.VETASK === '1');
+          var _swEx2 = _swOn && st.exped && st.exped[vid] && st.exped[vid].seekSign;
+          if (_swEx2) {
+            var _swNode = this.npcNode ? this.npcNode(vid) : null;
+            var _swDay = ((this.state || {}).scholar || {}).day || 0;
+            if (_swNode && Math.abs(_swNode.nx - _swEx2.x) <= 1 &&
+                Math.abs(_swNode.ny - _swEx2.y) <= 1 && _swDay - _swEx2.day <= 21 &&
+                R() < 0.60) {
+              var _swSelf = this;
+              var _swKnown = pool.filter(function (x) {
+                return x && (x.wave | 0) === 4 && _swSelf.villageKnowsTrick &&
+                  _swSelf.villageKnowsTrick(x.id);
+              });
+              var _swSignDef = null;
+              for (var _swi = 0; _swi < pool.length; _swi++)
+                if (pool[_swi] && pool[_swi].id === _swEx2.mid) { _swSignDef = pool[_swi]; break; }
+              if (_swKnown.length) {
+                m = pickW(_swKnown, function (x) { return x.id === _swEx2.mid ? 3 : 1; });
+              } else if (_swSignDef) {
+                m = _swSignDef;
+              }
+              if (m) {
+                var _swTrick = !!(this.villageKnowsTrick && this.villageKnowsTrick(m.id));
+                try {
+                  var _swV2 = this.state.village || {};
+                  _swV2.winPlanStats = _swV2.winPlanStats || {};
+                  var _swSt = _swV2.winPlanStats;
+                  _swSt.signWeightPicks = (_swSt.signWeightPicks || 0) + 1;
+                  if (m.id === _swEx2.mid) _swSt.signWeightSignSpecies = (_swSt.signWeightSignSpecies || 0) + 1;
+                  if (_swTrick) _swSt.signWeightTrickKnown = (_swSt.signWeightTrickKnown || 0) + 1;
+                } catch (e) {}
+                // Voice once per member expedition, truthful:
+                // sign beast vs kin, trick claimed only if known.
+                try {
+                  var _swExp = st.exped[vid];
+                  if (_swExp && !_swExp.signWeightVoiced && this.say) {
+                    _swExp.signWeightVoiced = true;
+                    var _swNm = 'Someone';
+                    try { _swNm = this.displayName(vid); } catch (e) {}
+                    var _swSrc = '';
+                    try { _swSrc = _swEx2.source ? this.displayName(_swEx2.source) : ''; } catch (e) {}
+                    var _swWhere = _swSrc ? ' where ' + _swSrc + ' said it would be' : ' right on the sign';
+                    var _swLine = (m.id === _swEx2.mid)
+                      ? '◈ ' + _swNm + ': "Fresh sign — and the beast itself,' + _swWhere + '.' +
+                        (_swTrick ? ' We know its trick. Three strong, on purpose."' :
+                          ' We don\'t know its trick yet. Eyes open."')
+                      : '◈ ' + _swNm + ': "Fresh sign, and kin of it on the same ground' +
+                        (_swSrc ? ' ' + _swSrc + ' marked' : '') + '.' +
+                        (_swTrick ? ' This one\'s trick we know. On purpose, three strong."' :
+                          ' Eyes open."');
+                    this.say(_swLine);
+                    try {
+                      var _swV3 = this.state.village || {};
+                      _swV3.winPlanStats = _swV3.winPlanStats || {};
+                      _swV3.winPlanStats.signWeightVoices = (_swV3.winPlanStats.signWeightVoices || 0) + 1;
+                    } catch (e) {}
+                  }
+                } catch (e) {}
+              }
+            }
+          }
+        } catch (e) { m = null; }
+      }
+      // VETTRICK (sim-vettrick-a): a vetseek trio ranges where
+      // its trick-known target's sign is known — p=0.50 that
+      // species instead of the uniform pick (MEETSUPPLY idiom
+      // above; plan.target alone is a label, ranging is how a
+      // target preference expresses). Target came from heard
+      // channels only (vetseekHeardTarget); trick rechecked
+      // here. One extra draw only when eligible; env-off
+      // draws nothing, exact old.
+      if (!m) {
+        try {
+          var _vtOn = (typeof process !== 'undefined' && process.env && process.env.VETSEEK === '1' && process.env.VETTRICK === '1');
+          if (_vtOn) {
+            var _vtV = (this.state || {}).village || {};
+            var _vtPlan = (_vtV.winPlan || {})[vid] || null;
+            if (_vtPlan && _vtPlan.vetseek && _vtPlan.target &&
+                this.villageKnowsTrick && this.villageKnowsTrick(_vtPlan.target)) {
+              var _vtDef = null;
+              for (var _vti = 0; _vti < pool.length; _vti++)
+                if (pool[_vti] && pool[_vti].id === _vtPlan.target) { _vtDef = pool[_vti]; break; }
+              if (_vtDef && R() < 0.50) {
+                m = _vtDef;
+                try {
+                  _vtV.winPlanStats = _vtV.winPlanStats || {};
+                  _vtV.winPlanStats.vettrickPicks = (_vtV.winPlanStats.vettrickPicks || 0) + 1;
+                } catch (e) {}
+              }
+            }
+          }
+        } catch (e) { m = null; }
+      }
+      // Default (no directed pick above): what they meet follows what
+      // they can track (villager-brain, integration) — one draw from this
+      // module's stream, weighted by the ranger's own tracking skill,
+      // fight memory and the kill the village lacks.
+      if (!m) {
+        var _qRoll = R();
+        try { m = (typeof this.vbrainExpeditionQuarry === 'function') ? this.vbrainExpeditionQuarry(vid, pool, _qRoll) : null; }
+        catch (e) { console.warn('[agency] expedition quarry', e); m = null; }
+        if (!m) m = pool[Math.min(pool.length - 1, Math.floor(_qRoll * pool.length))];
+      }
+      // MEETSUPPLY: a directed party that meets a Producer
+      // anywhere on the trip does not claim an empty return.
+      try {
+        if ((m.wave | 0) === 5 && st.exped) {
+          var _holder = st.exped[vid] && st.exped[vid].meetSign && st.exped[vid].meetSign.holder;
+          if (_holder) for (var _k in st.exped) {
+            var _e2 = st.exped[_k];
+            if (_e2 && _e2.meetSign && _e2.meetSign.holder === _holder) _e2.meetSign.metW5 = true;
+          }
+        }
+      } catch (e) {}
       var mName = 'something';
       try { mName = this.encDescribeMonster ? this.encDescribeMonster(m) : (m.unknown || 'something'); } catch (e) {}
       var nm = '';
@@ -760,6 +1010,9 @@
       try { _wpg = this.winPlanFightGate ? this.winPlanFightGate(vid, m) : null; } catch (e) { _wpg = null; }
       if (_wpg && _wpg.avoid) {
         try { if (st.exped[vid]) st.exped[vid].encounters.push('gave ' + (m.id || 'it') + ' room — not ready alone, going back for help'); } catch (e) {}
+        // MEETSUPPLY: saw it, gave it room, lived to tell —
+        // that is Producer sign with a place and a source.
+        try { if (this.winPlanNoteSighting) this.winPlanNoteSighting(m.id, vid, 'gave-room', []); } catch (e) {}
         return;
       }
       var _wpSeek = !!(_wpg && _wpg.seek);
@@ -782,6 +1035,25 @@
           _pinDoor = _pinned.length === 3 && allyVids[0] === _pinned[0] && allyVids[1] === _pinned[1] && allyVids[2] === _pinned[2];
         }
       } catch (e) { _pinDoor = false; }
+      // PARTYSTART (sim-damage-b, lever A DAMAGE; ENABLED BY DEFAULT
+      // sim-partystart-enable-b, 2026-11-28 — the 1345Z confirm passed
+      // ENABLE-GO on a fresh 16-seed band: median party dpr 34.75 ->
+      // 76.66, first wave-4 kill, deaths guardrail held): the
+      // expedition party launched together to hunt this monster —
+      // the launch companions fight from round 1 (allyFromStart)
+      // instead of standing by until the lead's morale read turns
+      // hopeless on round 2+ and shouts them in one per round. The
+      // winflee band measured allies answering on rounds 3-4 while
+      // the party dealt 20-90 damage/round against a ~111 kill line;
+      // the committed-corpus counterfactual puts allies-from-round-1
+      // at +20% mean party dpr. PARTYSTART=0 turns it off (future
+      // before/after work needs it). Off-mode (PARTYSTART=0) is
+      // byte-identical to the old default-off behavior: _pinDoor ||
+      // false === _pinDoor, no new RNG, no state writes. The flag
+      // only opens the door at this expedition call site — the TB
+      // engine and the aid/wild routers never see it.
+      var _partyStart = true;
+      try { if (typeof process !== 'undefined' && process.env && process.env.PARTYSTART === '0') _partyStart = false; } catch (e) { _partyStart = true; }
       // POST-FLEE REST: entry HP, so a vFlee below 25% of max can be
       // recognized after the fight's wounds land (max = max(100, entry)).
       var _pfEntryHp = 100;
@@ -956,7 +1228,88 @@
         } catch (e) {}
         return;
       }
-      var rec = this.fieldFight(vid, m, null, { awareness: !_wpSeek, allies: allyVids.length, allyVids: allyVids, allyFromStart: _pinDoor });
+      // CHAMPRESTRAINT (sim-champrestraint-b, tracker blank #1):
+      // lead protection for champion parties. The standing199
+      // corpus: 5 wave-4 lead deaths after HOLDERLAUNCH+GEARACCESS,
+      // 4 in round 1 taking 14-37 damage — leads wounded
+      // mid-expedition (launch already blocks health <70; fight
+      // entry HP is village health verbatim) meeting another
+      // wave-4 beast while the tier-weapon ally keeps the party
+      // strong enough to stay out. When a party carrying an
+      // equipped tier>1 weapon meets a wave-4+ monster and the
+      // leader is below 40 health (one round of wave-4 damage,
+      // 35-95), the champion calls it: give it room, walk home,
+      // voiced by name — no fight, no flee, no death, no RNG.
+      // Ordinary parties (no tier holder) keep today's behavior;
+      // attribution stays on the holderlaunch pair. Env-gated
+      // OFF by default; off = no writes, no counter key,
+      // byte-identical.
+      var _crGate = null;
+      try {
+        if (typeof process !== 'undefined' && process.env && process.env.CHAMPRESTRAINT === '1' &&
+            m && ((m.wave | 0) >= 4)) {
+          var _crHealth = (this.state.village || {}).health || {};
+          var _crHp = (_crHealth[vid] !== undefined) ? _crHealth[vid] : 100;
+          if (_crHp < 40) {
+            var _crParty = [vid].concat(allyVids || []);
+            var _crHolder = null;
+            for (var _cri = 0; _cri < _crParty.length && !_crHolder; _cri++) {
+              var _crP = null;
+              try { _crP = this.getPerson ? this.getPerson(_crParty[_cri]) : null; } catch (e2) {}
+              if (!_crP) { try { _crP = this.vpOf ? this.vpOf(_crParty[_cri]) : null; } catch (e2) {} }
+              if (!_crP || _crP.dead || !_crP.equipped) continue;
+              var _crItems = (this.data && this.data.items) || [];
+              var _crSlots = ['melee', 'ranged'];
+              for (var _crs = 0; _crs < _crSlots.length && !_crHolder; _crs++) {
+                var _crE = _crP.equipped[_crSlots[_crs]];
+                var _crIid = _crE && (_crE.itemId || _crE.id);
+                if (!_crIid) continue;
+                for (var _crj = 0; _crj < _crItems.length; _crj++) {
+                  var _crD = _crItems[_crj];
+                  if (_crD && _crD.id === _crIid) {
+                    if (_crD.weapon && ((_crD.tier || _crD.lootTier || 1) > 1)) _crHolder = _crParty[_cri];
+                    break;
+                  }
+                }
+              }
+            }
+            if (_crHolder) _crGate = { holder: _crHolder, hp: _crHp };
+          }
+        }
+      } catch (e) { _crGate = null; }
+      if (_crGate) {
+        try { st.champRestraintFires = (st.champRestraintFires | 0) + 1; } catch (e) {}
+        var _crLeadNm = 'Someone', _crHolderNm = 'Someone';
+        try { _crLeadNm = this.displayName(vid).split(' ')[0]; } catch (e) {}
+        try { _crHolderNm = this.displayName(_crGate.holder).split(' ')[0]; } catch (e) {}
+        var _crNote = 'gave ' + (m.id || 'it') + ' room — ' + _crLeadNm +
+          ' is too hurt to lead this fight (' + _crGate.hp + ' HP); ' +
+          _crHolderNm + ' called the walk home';
+        try {
+          if (st.exped[vid]) {
+            st.exped[vid].encounters.push(_crNote);
+            // cut the expedition short — the body insists (expedHurt shape)
+            st.exped[vid].duration = Math.min(st.exped[vid].duration, st.exped[vid].legs + 1);
+          }
+        } catch (e) {}
+        try {
+          var _crDay = (this.state.scholar && this.state.scholar.day) || 0;
+          var _crLog = st.gateAvoids || (st.gateAvoids = []);
+          _crLog.push({ day: _crDay, vid: vid, mid: m.id || null, kind: 'restraint',
+            name: _crLeadNm, hp: _crGate.hp, projHp2: null, note: _crNote });
+        } catch (e) {}
+        try {
+          if (this.say) this.say(_crGate.holder === vid
+            ? _crLeadNm + ' looks down at their own wounds and shakes their head. "Not like this. We walk home while we can still walk."'
+            : _crHolderNm + ' looks at ' + _crLeadNm +
+              '\'s wounds and shakes their head. "Not like this. We walk home while we can still walk."');
+        } catch (e) {}
+        return;
+      }
+      // FLEESTAY (sim-fleestay-b): expedition origin tag — the only
+      // caller that passes it; the stay decision is scoped to
+      // expedition fights and every other origin stays inert.
+      var rec = this.fieldFight(vid, m, null, { awareness: !_wpSeek, allies: allyVids.length, allyVids: allyVids, allyFromStart: (_pinDoor || _partyStart), expedition: true });
       try { if (this.winPlanNoteFight) this.winPlanNoteFight(vid, allyVids); } catch (e) {}
       // The village hears about a rescue — gossip fodder, honestly sourced.
       // "Mara ran into the treeline when she heard James scream."
@@ -1183,6 +1536,9 @@
       var ex = st.exped[vid];
       delete st.exped[vid];
       if (!ex) return;
+      // MEETSUPPLY: a directed holder who met no Producer
+      // says so on coming home (no-op otherwise).
+      try { if (this.winPlanMeetReturn) this.winPlanMeetReturn(vid, ex); } catch (e) {}
       var nm = '';
       try { nm = this.displayName(vid); } catch (e) { nm = 'Someone'; }
       // bring home the food

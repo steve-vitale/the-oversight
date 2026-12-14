@@ -1004,6 +1004,272 @@
       } catch (e) { warn('vesselArmorFetch', e); return null; }
     },
 
+
+    // _gearVoice(kind, ctx): GEARVOICE (sim-gearvoice-b, 2026-12-05,
+    // tracker blank #3). Gear had no social life (gearaccess census:
+    // 123 tier>1 grants, nobody wants/asks/boasts; equip automatic
+    // and silent; deposit scholar-voiced only; corpse tier>1 never
+    // taken, never noticed). This is villagers acting like people
+    // about the best gear in the village, voice-only: take (armory
+    // receiver speaks), gift (spare receiver, giver named), deposit
+    // (present villager reacts to scholar deposit), spare (tier>1
+    // still on the armory pile, noticed), corpse (tier>1 lying with
+    // an unburied person corpse at the haven node, noticed, dead
+    // named). Perception/knowledge gate: speakers are the gear
+    // pass's people (living, non-scholar, at home) or the
+    // receiver/giver; the weapon is named only from its def (in
+    // hand / communal pile / corpse at haven — seen); unknown def
+    // or tier-1 = no line; no tier numbers, no stats. Cadence:
+    // take/gift/deposit <=2/day; spare/corpse <=1/day and <=1/7d
+    // per kind total (per-item keys alone cycle the corpse pool
+    // into near-daily notices — first-corpus cadence defect). Speaker rotation
+    // for deposit/spare/corpse via own memory (defervoice shape,
+    // separate store). Dedicated mulberry32 stream — never main
+    // Math.random — so trajectories are identical voice on or off.
+    // Default ON; GEARVOICE=0 opts out. Returns true when fired;
+    // never throws — fiction never breaks the gear pass.
+    // GRANTVOICE (sim-grantvoice-b, 2026-12-05): kind 'grant' — the
+    // recipient (villager or scholar) speaks at the moment alien gear
+    // is granted (contest prize / broadcast gift / fan package /
+    // villager kill loot), item named, source opener truthful,
+    // wonder/fear/gratitude tail by temperament; name only, never
+    // tier/stats/effect (effect hidden until first use). Own cadence
+    // counter <=2/day, NOT the shared event cap (a grant line must
+    // not suppress an armory line). Default ON; GRANTVOICE=0 opts
+    // out before any state write (GEARVOICE=0 also silences it).
+    // Corpse-take shapes widened 3 -> 6 with per-taker last-shape
+    // rotation memory (identical-shape consecutive-day takes read
+    // robotic — corpsegear/flipconfirm weakness).
+    // BROADCASTGRANT (sim-broadcastgrant-b, 2026-12-05): broadcast
+    // gifts stage in honest play (~1.25/seed) but the pool is
+    // curios by canon (wacky, never dinner) and arena grantWeapon
+    // choices are tier-1 mundane by design — so the tier>1-weapon
+    // gate silenced every broadcast/arena recipient (grantvoice
+    // corpus: 10 broadcast grants, 0 voiced; arena opener could
+    // never fire). Grant eligibility for broadcast/arena sources
+    // widens to any known def; contest/fan/kill keep the tier>1
+    // weapon gate. Arena tails are grounded (a mundane spear does
+    // not hum). Default ON; BROADCASTGRANT=0 restores the exact
+    // old gate before any state write.
+    _gearVoice(kind, ctx) {
+      try {
+        if (typeof process !== 'undefined' && process.env && process.env.GEARVOICE === '0') return false;
+        if (kind === 'grant' && typeof process !== 'undefined' && process.env && process.env.GRANTVOICE === '0') return false;
+        ctx = ctx || {};
+        const defs = this.data.items || [];
+        const def = defs.find(d => d.id === ctx.itemId) || null;
+        const widened = kind === 'grant'
+          && (ctx.source === 'broadcast' || ctx.source === 'arena')
+          && !(typeof process !== 'undefined' && process.env && process.env.BROADCASTGRANT === '0');
+        if (!def) return false;
+        if (!widened && !def.weapon) return false;
+        if (!widened && ((def.tier || def.lootTier || 1)) <= 1) return false;
+        const wname = def.name || def.id;
+        const st = this.state || {};
+        const day = ((st.scholar || {}).day || 0);
+        st._gearVoice = st._gearVoice || { day: -1, events: 0, notices: 0, seen: {} };
+        const gv = st._gearVoice;
+        if (gv.day !== day) { gv.day = day; gv.events = 0; gv.notices = 0; gv.grants = 0; }
+        const notice = (kind === 'spare' || kind === 'corpse');
+        if (notice) {
+          if (gv.notices >= 1) return false;
+          // Cadence is per KIND, not only per item/corpse: the
+          // haven corpse pool holds many tier>1 weapons on many
+          // bodies, so per-corpse keys cycle into a near-daily
+          // notice (first corpus: 275 corpse lines / 8 seeds).
+          // One spare notice and one corpse notice per 7 days,
+          // total — the village remarks on it weekly, not daily.
+          const kindKey = kind + '|*';
+          if (gv.seen[kindKey] != null && day - gv.seen[kindKey] < 7) return false;
+          const key = kind + '|' + (ctx.corpseId || '') + '|' + ctx.itemId;
+          if (gv.seen[key] != null && day - gv.seen[key] < 7) return false;
+          gv._pendingKey = key;
+          gv._pendingKindKey = kindKey;
+        // corpse-take (sim-corpsegear-b): exempt from the event cap —
+        // its own cadence is the 1/day take cap, and a take must
+        // never be silent because two armory lines fired first. It
+        // still increments events below.
+        } else if (kind === 'grant') {
+          if ((gv.grants | 0) >= 2) return false;
+        } else if (kind !== 'corpse-take' && gv.events >= 2) return false;
+        const nameOf = (vid) => {
+          try { return (typeof this.firstRef === 'function' ? this.firstRef(vid) : null) || null; } catch (e) { return null; }
+        };
+        let TR = null;
+        try { TR = this.mulberry32(this._hashStr('gearvoice|' + day + '|' + kind + '|' + ctx.itemId + '|' + (ctx.speakerId || '') + (ctx.source ? '|' + ctx.source : ''))); } catch (e) { TR = null; }
+        const pick = (arr) => TR ? arr[Math.floor(TR() * arr.length)] : arr[0];
+        // Speaker: receiver for take/gift; rotation pick from the
+        // present people for deposit/spare/corpse.
+        let speakerId = ctx.speakerId || null;
+        if (!speakerId) {
+          const pool = (ctx.peopleIds || []).filter(id => id && id !== this.villagerId && nameOf(id));
+          if (!pool.length) return false;
+          st._gearVoiceSpeakers = st._gearVoiceSpeakers || { last: null, counts: {} };
+          const mem = st._gearVoiceSpeakers;
+          mem.counts = mem.counts || {};
+          let cand = pool.slice();
+          if (cand.length >= 2 && mem.last) {
+            const f = cand.filter(id => id !== mem.last);
+            if (f.length) cand = f;
+          }
+          let min = Infinity;
+          for (const id of cand) min = Math.min(min, mem.counts[id] | 0);
+          cand = cand.filter(id => (mem.counts[id] | 0) === min);
+          speakerId = pick(cand);
+          mem.last = speakerId;
+          mem.counts[speakerId] = (mem.counts[speakerId] | 0) + 1;
+        }
+        const sname = nameOf(speakerId);
+        if (!sname) return false;
+        const giver = ctx.giverId ? nameOf(ctx.giverId) : null;
+        const dead = ctx.deadName || null;
+        let shapes = null;
+        if (kind === 'take') {
+          shapes = ctx.equipped ? [
+            `The ${wname}, off the armory pile and into my hands. Let the next beast come and see it.`,
+            `I took the ${wname} off the armory pile. I've wanted a weapon like this since the first draft.`,
+            `Off the armory pile, the ${wname} — and I'll carry it like it matters, because it does.`,
+          ] : [
+            `The ${wname} is mine now, off the armory pile. I'll learn its weight before I need it.`,
+            `I took the ${wname} off the armory pile. Not carrying it yet — but it's spoken for.`,
+            `Off the armory pile and into my keeping: the ${wname}. Nobody leaves that sitting.`,
+          ];
+        } else if (kind === 'gift') {
+          if (!giver) return false;
+          shapes = [
+            `${giver} handed me the ${wname} — their spare, they said. Spare. I'll put it to work.`,
+            `You handed me the ${wname}, ${giver}. I won't forget whose hands it came from.`,
+            `${giver} handed me the ${wname} like it was nothing. It isn't nothing. Watch me carry it.`,
+          ];
+        } else if (kind === 'deposit') {
+          shapes = [
+            `The ${wname} goes into the armory, then. Whoever walks out next — that's the one you want in your hands.`,
+            `Into the armory with the ${wname}. Good. It was wasted sitting in a pack.`,
+            `That's the ${wname} into the armory. Somebody here is about to get a lot harder to kill.`,
+          ];
+        } else if (kind === 'spare') {
+          shapes = [
+            `The ${wname} is still sitting in the armory. A weapon like that, waiting — somebody should be carrying it.`,
+            `Still sitting in the armory: the ${wname}. We bleed out there with lesser steel while that waits.`,
+            `I keep seeing the ${wname} still sitting in the armory. If nobody else wants it, I do.`,
+          ];
+        } else if (kind === 'corpse') {
+          if (!dead) return false;
+          shapes = [
+            `The ${wname} is still lying with ${dead}. I know why nobody's taken it. I also know what it could do out there.`,
+            `Still lying with ${dead}: the ${wname}. It feels wrong to touch it. It feels worse to leave it.`,
+            `${dead}'s ${wname} is still lying with them. When we're ready to say it out loud, somebody should carry it again.`,
+          ];
+        } else if (kind === 'corpse-take') {
+          // CORPSEGEAR (sim-corpsegear-b): the taker speaks, dead
+          // and weapon named, grief/respect register. GRANTVOICE arm
+          // widened 3 -> 6 shapes; marker phrases retained so the
+          // inherited capture regexes still see every shape.
+          if (!dead) return false;
+          shapes = [
+            `I took the ${wname} from beside ${dead}. Forgive me. I'll carry it the way you did — out front.`,
+            `${dead}'s ${wname} is in my hands now. It should have stayed with them. It can't help them there. It can help us.`,
+            `Off ${dead}'s hands, the ${wname}. I hate that I'm the one holding it. I won't waste what it cost.`,
+            `I lifted the ${wname} from beside ${dead}. My hands shook doing it. They still do, holding it.`,
+            `${dead}'s ${wname} is in my hands now, and I keep listening for them to ask for it back.`,
+            `Off ${dead}'s hands, the ${wname} — taken, not inherited. There's a difference, and I feel every bit of it.`,
+          ];
+        } else if (kind === 'grant') {
+          // GRANTVOICE: recipient speaks, item named, source opener
+          // truthful, register tail by temperament. No effect claim:
+          // what it does is learned by using it, not by receiving it.
+          if (!ctx.speakerId) return false;
+          // PRIZEORDER (sim-prizeorder-b, 2026-12-05): broadcast
+          // opener names the sender the announcement named —
+          // scholar announcement is the System pressing it into
+          // your hands, villager announcement is a viewer sending
+          // a gift; "They sent me" matched neither. Sender rides
+          // ctx.sender ('system'|'viewer', default system).
+          // PRIZEORDER=0 restores the exact old opener.
+          const _poOff = (typeof process !== 'undefined' && process.env && process.env.PRIZEORDER === '0');
+          const openers = {
+            contest: `I won the ${wname}.`,
+            broadcast: _poOff ? `They sent me the ${wname}.`
+              : ctx.sender === 'viewer' ? `A viewer sent me the ${wname}.`
+              : `The System sent me the ${wname}.`,
+            kill: `I took the ${wname} off the body.`,
+            fan: `The package held the ${wname}.`,
+            arena: `They handed me the ${wname}.`,
+          };
+          const opener = openers[ctx.source] || null;
+          if (!opener) return false;
+          let temper = null;
+          try { const p = this.getPerson ? this.getPerson(speakerId) : null;
+            temper = p && p.personality && p.personality.temperament; } catch (e) {}
+          // BROADCASTGRANT: arena weapons are mundane (spear/knife,
+          // yours to keep) — grounded tails, no alien properties.
+          const tails = ctx.source === 'arena' ? {
+            wonder: [
+              `Honest weight. Honest edge. Whatever's coming, it meets this first.`,
+              `It feels like it was made for a hand. Mine, apparently.`,
+              `No tricks in it. I like that. I can work with honest.`,
+            ],
+            fear: [
+              `My hands won't steady. It isn't the weapon. It's what it's for.`,
+              `They don't hand you this for nothing. Something's coming.`,
+              `It scares me a little, how ready this feels. I'll carry it anyway.`,
+            ],
+            gratitude: [
+              `Mine to keep, they said. I'll earn having it.`,
+              `Thank you. Whoever's listening — thank you. I won't waste it.`,
+              `I didn't expect this. Nobody expects this. I'll make it count for all of us.`,
+            ],
+          } : {
+            wonder: [
+              `Look at it. Whatever it does, it hums like it already knows.`,
+              `I've never held anything like this. I don't want to put it down.`,
+              `Feel that? It's warm. Nothing we make is warm like that.`,
+            ],
+            fear: [
+              `I don't know what it wants from me yet. Things like this always want something.`,
+              `My hands won't steady. What if I'm the wrong person to be holding this?`,
+              `It scares me a little. I'll carry it anyway — but it scares me.`,
+            ],
+            gratitude: [
+              `Me. They picked me. I'll earn having it.`,
+              `Thank you. Whoever's listening — thank you. I won't waste it.`,
+              `I didn't expect this. Nobody expects this. I'll make it count for all of us.`,
+            ],
+          };
+          let register = null;
+          if (['cautious', 'anxious', 'withdrawn', 'prickly'].includes(temper)) register = 'fear';
+          else if (['warm', 'gentle', 'earnest'].includes(temper)) register = 'gratitude';
+          else if (['bold', 'intense', 'restless', 'mischievous'].includes(temper)) register = 'wonder';
+          else register = pick(['wonder', 'fear', 'gratitude']);
+          shapes = tails[register].map(t => opener + ' ' + t);
+          gv._pendingShapeKey = register;
+        }
+        if (!shapes) return false;
+        // Shape rotation (grant + corpse-take): never re-pick the
+        // speaker's last shape for that kind. Other kinds keep the
+        // plain hash pick.
+        let line = null;
+        if (kind === 'corpse-take' || kind === 'grant') {
+          st._gearVoiceShapes = st._gearVoiceShapes || {};
+          const store = st._gearVoiceShapes[kind] = st._gearVoiceShapes[kind] || {};
+          const last = store[speakerId];
+          const candIdx = shapes.map((s, i) => i)
+            .filter(i => (kind === 'grant' ? gv._pendingShapeKey + ':' + i : i) !== last);
+          const idx = pick(candIdx.length ? candIdx : shapes.map((s, i) => i));
+          store[speakerId] = kind === 'grant' ? gv._pendingShapeKey + ':' + idx : idx;
+          gv._pendingShapeKey = null;
+          line = shapes[idx];
+        } else line = pick(shapes);
+        this.say(`${sname}: "${line}"`);
+        if (notice) { gv.notices++;
+          if (gv._pendingKey) { gv.seen[gv._pendingKey] = day; gv._pendingKey = null; }
+          if (gv._pendingKindKey) { gv.seen[gv._pendingKindKey] = day; gv._pendingKindKey = null; } }
+        else if (kind === 'grant') gv.grants = (gv.grants | 0) + 1;
+        else gv.events++;
+        return true;
+      } catch (e) { return false; }
+    },
+
     // villagerGearDay(): daily, cheap, greedy. Every villager at home:
     //  1. wears the best of their own things (autoEquip) and fetches upgrades
     //     from their own stash;
@@ -1032,6 +1298,67 @@
           people.push({ vid: rid, p });
         }
         const slotVal = (p, slot) => { const e = (p.equipped || {})[slot]; return e ? this._gearValue(defOf(e.itemId)) : 0; };
+        // GEARACCESS (sim-gearaccess-b, census 2026-12-04): the scholar
+        // is excluded from this daily gear pass, so tier>1 weapons that
+        // land with the scholar (contest/broadcast/trade prizes, corpse
+        // takes) pile up spare in the scholar pack — census: 69 of 123
+        // tier>1 weapon grants went to the scholar, B-SCHOLAR-SPARE met
+        // on 10/16 seeds, armory empty on every seed — while expedition
+        // parties (villagers, never the scholar) fight tier-1. With
+        // GEARACCESS=1 the scholar, at haven, deposits SPARE tier>1
+        // weapons to the communal armory (deposit is consent, Steve
+        // 2026-10-09; same entry/ledger shape as donateWeapon without
+        // its tick cost, inside the daily pass), and step 3 below
+        // distributes them biggest-gain first the same day. The
+        // scholar keeps their equipped weapons plus the best pack
+        // upgrade per weapon slot; bonded/keepsake pieces never move.
+        // Env-gated OFF by default (browser has no process.env); off =
+        // no writes, no RNG, byte-identical old behavior.
+        try {
+          let _gaOn = false;
+          try { _gaOn = (typeof process !== 'undefined' && process.env && process.env.GEARACCESS === '1'); } catch (e2) {}
+          if (_gaOn && (!this.playerAtHaven || this.playerAtHaven())) {
+            const sch = this.state.scholar || {};
+            const inv = sch.inventory || [];
+            const tierOf = (d) => (d && (d.tier || d.lootTier || 1)) || 1;
+            const isTierWeapon = (d) => !!(d && d.weapon && tierOf(d) > 1);
+            // Keep the scholar's own best pack upgrade per slot.
+            const keep = new Set();
+            for (const wslot of ['melee', 'ranged']) {
+              const worn = (sch.equipped || {})[wslot];
+              const wornVal = worn ? this._gearValue(defOf(worn.itemId)) : 0;
+              let bestIdx = -1, bestVal = wornVal;
+              inv.forEach((it, idx) => {
+                const d = defOf(idOf(it));
+                if (!isTierWeapon(d) || eq.slotForItem(d) !== wslot) return;
+                const val = this._gearValue(d);
+                if (val > bestVal) { bestVal = val; bestIdx = idx; }
+              });
+              if (bestIdx >= 0) keep.add(bestIdx);
+            }
+            let pile = null;
+            try { const st = this.stashState ? this.stashState() : null; pile = st && st.weapons; } catch (e2) {}
+            if (pile) {
+              for (let idx = inv.length - 1; idx >= 0; idx--) {
+                if (keep.has(idx)) continue;
+                const it = inv[idx];
+                const d = defOf(idOf(it));
+                if (!isTierWeapon(d)) continue;
+                if (it && typeof it === 'object' && it.bonded) continue;
+                if (this.isKeepsake && it && typeof it === 'object' && this.isKeepsake(it)) continue;
+                inv.splice(idx, 1);
+                pile.push({ itemId: d.id, name: (it && it.name) || d.name || d.id,
+                  kg: (it && it.kg != null) ? it.kg : (d.kg || 0.3), units: (it && it.units) || 1 });
+                try { if (this.stashLog) this.stashLog('give', d.name || d.id, 1); } catch (e2) {}
+                v.gearAccessFires = (v.gearAccessFires || 0) + 1;
+                moved++;
+                try { this.say('You leave the ' + (d.name || d.id) + ' in the armory. It was gathering dust in your pack; someone who walks into the wild can use it.'); } catch (e2) {}
+                try { this._gearVoice('deposit', { itemId: d.id, peopleIds: people.map(x => x.vid) }); } catch (e2) {}
+                try { if (this.tele) this.tele('villager_gear', { item: d.id, via: 'scholar_spare' }); } catch (e2) {}
+              }
+            }
+          }
+        } catch (e) { warn('gearaccess scholar spare', e); }
         // 1. own things
         for (const { p } of people) {
           try {
@@ -1081,6 +1408,7 @@
           best.p.items.push(sp.id);
           eq.autoEquip(best.p, defs);
           moved++;
+          try { this._gearVoice('gift', { itemId: sp.id, speakerId: best.vid, giverId: sp.from }); } catch (e) {}
           try { this.tele('villager_gear', { vid: best.vid, item: sp.id, from: sp.from, via: 'gift' }); } catch (e) { warn('tele', e); }
         }
         // 3. the armory: biggest gains first, one per villager per day
@@ -1124,6 +1452,8 @@
             eq.autoEquip(w.p, defs);
             served.add(w.vid);
             moved++;
+            try { this._gearVoice('take', { itemId: w.id, speakerId: w.vid,
+              equipped: !!((w.p.equipped || {})[w.slot] && (w.p.equipped || {})[w.slot].itemId === w.id) }); } catch (e) {}
             try { this.tele('villager_gear', { vid: w.vid, item: w.id, via: 'armory' }); } catch (e) { warn('tele', e); }
           }
         }
@@ -1181,6 +1511,143 @@
               }
             }
         } catch (e) { warn('gear armor pile', e); }
+        // 3c. CORPSEGEAR (sim-corpsegear-b, 2026-12-05): corpse
+        // tier>1 weapons were noticed weekly (gearvoice, 89 lines /
+        // 8 seeds) but never taken — holders peak 1-3 vs corpse
+        // pool 2-8. A person who sees a better weapon lying with a
+        // dead comrade, and knows what it is, takes it, with
+        // feeling. Perception/knowledge gate exactly as the corpse
+        // notice below: takers are this pass's people (living,
+        // non-scholar, at home, not away); corpses are unburied
+        // person corpses AT the haven node only (wild corpses are
+        // not perceivable from home, never scanned); weapon known
+        // only from its def; unknown def / tier<=1 / sentimental /
+        // bonded-or-keepsake corpse item never taken (the dead's
+        // personal piece stays). Eligible: equipped weapon in that
+        // slot strictly worse in tier (empty = 0) AND gear-value
+        // gain > 0 (autoEquip then actually equips — no spoken
+        // carry that didn't happen). Biggest gain x fit wins; at
+        // most ONE take per day village-wide (somebody finally
+        // does it while the village watches; pool drains over
+        // days, not one silent sweep). Replaced weapon goes to
+        // the armory pile (step-3 pattern — lesser steel stays
+        // communal; swapping steel onto a body is ghoulish
+        // bookkeeping), unless bonded/keepsake, then it stays in
+        // the taker's items. Voiced via _gearVoice('corpse-take')
+        // (grief register, dead named; GEARVOICE=0 silences the
+        // line, take still happens). Default ON since
+        // sim-corpseflip-b (single-lever flip pricing; combined
+        // flip refused twice: sim-flipconfirm-b metric-broken
+        // primary, sim-fliprejudge-b absolute guardrails lead +5):
+        // on unless CORPSEGEAR=0 (unset/1/browser = on); =0
+        // opt-out returns on the env read alone — zero state
+        // reads/writes, zero RNG, byte-identical pre-flip off.
+        try {
+          let _cgOn = true;
+          try { _cgOn = !(typeof process !== 'undefined' && process.env && process.env.CORPSEGEAR === '0'); } catch (e2) { _cgOn = true; }
+          if (_cgOn && people.length) {
+            const tierOf2 = (d) => (d && (d.tier || d.lootTier || 1)) || 1;
+            const vh = this.state.village || {};
+            const hx2 = (vh.px != null ? vh.px : 4), hy2 = (vh.py != null ? vh.py : 4);
+            let bestCg = null;
+            for (const c of ((typeof this.corpses === 'function' ? this.corpses() : []) || [])) {
+              if (!c || c.buried || !c.node || c.node.x !== hx2 || c.node.y !== hy2) continue;
+              if (typeof this.corpseIsPerson === 'function' && !this.corpseIsPerson(c)) continue;
+              const cItems = c.items || [];
+              for (let ci = 0; ci < cItems.length; ci++) {
+                const it = cItems[ci];
+                const cid = idOf(it);
+                const d = defOf(cid);
+                if (!d || !d.weapon || tierOf2(d) <= 1 || d.class === 'sentimental') continue;
+                if (it && typeof it === 'object' && it.bonded) continue;
+                if (this.isKeepsake && it && typeof it === 'object' && this.isKeepsake(it)) continue;
+                const slot = eq.slotForItem(d);
+                if (!slot) continue;
+                for (const { vid, p } of people) {
+                  const worn = (p.equipped || {})[slot];
+                  const wornTier = worn ? tierOf2(defOf(worn.itemId)) : 0;
+                  if (wornTier >= tierOf2(d)) continue;
+                  const gain = (this._gearValue(d) - slotVal(p, slot)) * this.villagerGearFit(vid, cid);
+                  if (gain > 0 && (!bestCg || gain > bestCg.gain))
+                    bestCg = { vid, p, c, ci, id: cid, d, slot, gain };
+                }
+              }
+            }
+            if (bestCg) {
+              const cItems = bestCg.c.items || [];
+              // Re-verify the exact entry (nothing mutated since scan).
+              if (idOf(cItems[bestCg.ci]) === bestCg.id) {
+                const ent2 = cItems[bestCg.ci];
+                if (ent2 && typeof ent2 === 'object' && (ent2.units || 1) > 1) ent2.units -= 1;
+                else cItems.splice(bestCg.ci, 1);
+                const old = (bestCg.p.equipped || {})[bestCg.slot];
+                bestCg.p.items = bestCg.p.items || [];
+                bestCg.p.items.push(bestCg.id);
+                eq.autoEquip(bestCg.p, defs);
+                if (old && old.itemId && old.itemId !== bestCg.id) {
+                  const oldEnt = bestCg.p.items.find(x => idOf(x) === old.itemId);
+                  const oldBonded = !!(oldEnt && typeof oldEnt === 'object' && oldEnt.bonded);
+                  const oldKeep = !!(this.isKeepsake && oldEnt && typeof oldEnt === 'object' && this.isKeepsake(oldEnt));
+                  if (!oldBonded && !oldKeep) {
+                    const oi = bestCg.p.items.findIndex(x => idOf(x) === old.itemId);
+                    if (oi >= 0) {
+                      bestCg.p.items.splice(oi, 1);
+                      let pile3 = null;
+                      try { const st4 = this.stashState ? this.stashState() : null; pile3 = st4 && st4.weapons; } catch (e2) {}
+                      if (pile3) {
+                        const back = pile3.find(e => idOf(e) === old.itemId);
+                        if (back) back.units = (back.units || 1) + 1;
+                        else pile3.push({ itemId: old.itemId, units: 1 });
+                        try { if (this.stashLog) this.stashLog('deposit', old.itemId, 1, bestCg.vid); } catch (e2) {}
+                      } else bestCg.p.items.push(old.itemId);
+                    }
+                  }
+                }
+                moved++;
+                let deadName2 = null;
+                try { deadName2 = (bestCg.c.villagerId && typeof this.firstRef === 'function' ? this.firstRef(bestCg.c.villagerId) : null) || bestCg.c.name || null; } catch (e2) { deadName2 = bestCg.c.name || null; }
+                try { this._gearVoice('corpse-take', { itemId: bestCg.id, speakerId: bestCg.vid, deadName: deadName2 }); } catch (e2) {}
+                try { if (this.tele) this.tele('villager_gear', { vid: bestCg.vid, item: bestCg.id, via: 'corpse' }); } catch (e2) {}
+              }
+            }
+          }
+        } catch (e) { warn('corpsegear take', e); }
+        // 4. GEARVOICE notices (sim-gearvoice-b): a tier>1 weapon
+        // still on the armory pile after the pass, or lying with an
+        // unburied person corpse at the haven node, gets noticed by
+        // someone present (people list = at home, perceiving).
+        // Corpse first (the sharper blank); the voice's own cadence
+        // caps notices at 1/day. Wild corpses never scanned.
+        try {
+          const peopleIds = people.map(x => x.vid);
+          let noticed = false;
+          const v2 = this.state.village || {};
+          const hx = (v2.px != null ? v2.px : 4), hy = (v2.py != null ? v2.py : 4);
+          for (const c of ((typeof this.corpses === 'function' ? this.corpses() : []) || [])) {
+            if (noticed) break;
+            if (!c || c.buried || !c.node || c.node.x !== hx || c.node.y !== hy) continue;
+            if (typeof this.corpseIsPerson === 'function' && !this.corpseIsPerson(c)) continue;
+            for (const it of (c.items || [])) {
+              const cid2 = idOf(it);
+              const d2 = defOf(cid2);
+              if (!d2 || !d2.weapon || ((d2.tier || d2.lootTier || 1)) <= 1) continue;
+              let deadName = null;
+              try { deadName = (c.villagerId && typeof this.firstRef === 'function' ? this.firstRef(c.villagerId) : null) || c.name || null; } catch (e2) { deadName = c.name || null; }
+              if (this._gearVoice('corpse', { itemId: cid2, corpseId: c.id, deadName: deadName, peopleIds: peopleIds })) { noticed = true; break; }
+            }
+          }
+          if (!noticed) {
+            let pile2 = [];
+            try { const st3 = this.stashState ? this.stashState() : null; pile2 = (st3 && st3.weapons) || []; } catch (e2) {}
+            for (const ent of pile2) {
+              const pid2 = idOf(ent);
+              const d3 = defOf(pid2);
+              if (!d3 || !d3.weapon || ((d3.tier || d3.lootTier || 1)) <= 1) continue;
+              if ((ent.units || 1) <= 0) continue;
+              if (this._gearVoice('spare', { itemId: pid2, peopleIds: peopleIds })) break;
+            }
+          }
+        } catch (e) { warn('gearvoice notices', e); }
       } catch (e) { warn('villagerGearDay', e); }
       return moved;
     },

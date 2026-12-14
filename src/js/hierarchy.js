@@ -59,6 +59,10 @@
 //   - _foreignEyes(contestName, outcome)
 //   - _checkNational()
 //   - stageNationalBeat(polity)
+//   - _courtWaitingVoice()
+//   - _charterRoadVoice()
+//   - _charterVoiceLine(speaker, peerName, bonds, day, peerId)
+//   - _trustRemindWatch()
 //   - answerNationalChoice(how)
 //   - _repName(rep)
 //   - _checkGlobal()
@@ -117,7 +121,12 @@
 //   - grief_beats_feed_the_choke: the young-link renegotiation answers route trust through _trustGain — the mourning choke stays single and every fed gesture stamps lastKeptDay. (code: hierarchy.js)
 //   - the_table_is_weekly: renegotiateLink/bidForPrimacy are one hard conversation per week (lastTableWeek) — the climb is paced in weeks, not ground out in an afternoon. (code: hierarchy.js)
 //   - diplomacy_is_knowledge_gated: proposeLink/proposeAlliance AND peer proposals (proposeCovenant/proposeTrade) refuse villages the player never heard of or visited (knower-traced knowsVillage, 2026-10-29). (code: hierarchy.js)
+//   - court_answers_are_whitelisted: answerNationalChoice accepts only the staged shape's own verbs (lead feast/host/cold, conquest yoke/mercy/release, belong swear/serve/walk, covenant pact/pool/walk, trade sign/bargain/walk, refuse on every beat — docs/SCALE.md). A wrong verb is a voiced refusal/no-op returning 'invalid', never silently reinterpreted as the shape's third answer (the else-fallback trap sim-courtbuttons-a mapped: conquest+feast released the realm). Shape-less legacy beats normalize led->lead / non-led->belong, as the card renders them; unknown shapes take refuse only. (code: hierarchy.js, sim-courtvoice-a 2026-12-05)
+//   - waiting_courts_are_voiced: a national court pending 7+ days is named by a living villager every 7 days — court, waiting fires, days waited, priced answers, cost of silence — speaker rotation least-spoken/never-previous, dedicated RNG stream, voice-only, COURTVOICE=0 opts out. Staging day and answered courts stay silent; the village, not a banner, notices the waiting. (code: hierarchy.js, sim-courtvoice-a 2026-12-05)
 //   - trust_drift_is_voiced: when a seasoned-age (30+ days) Haven link's trust crosses BELOW the trust-40 bar trending down, the village says the bond is cooling — once per crossing, re-arming only above the bar; no numbers, only what the village can know; conquered links skip it; the policy-side tend-skip is engine-invisible by design. (code: hierarchy.js)
+//   - trust_window_voice_is_truthful (TRUSTVOICE default ON, =0 exact old, sim-trustvoice-a 2026-12-05): the third-fire formation line names the binding term from actual link ages/trusts — old trust-short fires are named as old and cold (tending, not waiting), youth is claimed only when no old-cold bond binds, seasoned realms hear the court is a matter of season. The drift watch also covers young links that once rose to the trust-40 bar and cross below it before age 30 (the window-miss pattern), once per crossing, init-silent for links that never rose; formed-at-30 decay stays silent. Voice-only: no bar, price, or mechanics change. (code: hierarchy.js)
+//   - old_cold_bonds_are_reminded (TRUSTREMIND=1 opt-in, default OFF after pilot NO-GO, sim-trustremind-a 2026-12-06): a Haven lead/peer link past its season (age 30+) still trust-short (<40) is named aloud at the daily tick at most once per season per link and at most one reminder a day village-wide — tending, not waiting, is the verb; no meter numbers. Young links stay the drift watch's window (no double voice), conquered and mercy-held links skip it, and a same-day drift crossing defers the reminder a season. Voice-only: no bar, price, or mechanics change. (code: hierarchy.js)
+//   - charter_road_is_named (CHARTERVOICE default ON, =0 exact old, journey-scale r337 2026-12-06): when Haven is regional+, holds <3 trade bonds, no capstone delivered, and a KNOWN peer village thinks well enough of Haven (opinion 10+, the courtship prerequisite) with no active link, a living in-village speaker names the charter road at the daily tick — peer, bond count of three, three seasoned routes seal a charter, tariff 1,000 kcal/week, no mutual defense in plain words. Throttle 14d/peer + 7d village-wide, hash-picked variants, no RNG, voice-only (throttle marks only). The road was player-button-only and unvoiced: 0 trade links on 16/16 capstone-census seeds. (code: hierarchy.js)
 // consumes:
 //   - state.otherVillages
 /* INTER-VILLAGE HIERARCHY — src/js/hierarchy.js
@@ -259,6 +268,14 @@
       } catch (e) { return false; }
     },
 
+    // _trustVoiceOn: TRUSTVOICE default ON, =0 exact old voice
+    // (sim-trustvoice-a 2026-12-05; PRIZEORDER pattern). Read at call
+    // time; browser (no process) = ON.
+    _trustVoiceOn() {
+      try { return !(typeof process !== 'undefined' && process.env && process.env.TRUSTVOICE === '0'); }
+      catch (e) { return true; }
+    },
+
     // _trustDriftWatch: the trust-erosion warning leg (sim-trustdrift-voice
     // 2026-10-21; backlogs #751, #753). A link's trust can erode for weeks
     // with nothing said, then the realm dissolves at the trust-40 seasoned
@@ -274,9 +291,16 @@
     // fixed copy — paired same-seed runs differ only by these lines. Runs
     // inside hierarchyDaily, right before _checkNational, so the warning
     // lands the same day the link un-seasons — ahead of the realm's verdict.
+    // TRUSTVOICE (sim-trustvoice-a): young links that once rose to the bar
+    // are watched too — crossing below 40 before age 30 is the window-miss
+    // pattern (trust decays before the season completes) and was exactly
+    // the silence the seasoning census found. Init-silent first observation
+    // is preserved, so links formed at trust 30 that only decay never fire.
+    // TRUSTVOICE=0 restores the exact old age gate and lines.
     _trustDriftWatch() {
       try {
         var day = (this.state.scholar || {}).day || 0;
+        var tvOn = this._trustVoiceOn();
         var links = this.hierarchyState();
         for (var i = 0; i < links.length; i++) {
           var link = links[i];
@@ -288,13 +312,16 @@
           var peer = !lead && (link.a === HOME || link.b === HOME);
           if (!lead && !peer) continue;
           if (link.conquered) continue;
-          if ((day - (link.day || 0)) < 30) continue;
+          var young = (day - (link.day || 0)) < 30;
+          if (young && !tvOn) continue;
           var above = (link.trust || 0) >= 40;
           if (link._trustDriftAbove === undefined) { link._trustDriftAbove = above; continue; }
           if (link._trustDriftAbove && !above) {
             link._trustDriftAbove = false;
             var onm = this._ovName(this._linkOther(link, HOME));
-            if (lead) this.say(`⚠️ ${onm}'s fire is drifting from ours — their speaker doesn't linger at the gate the way they used to, and nobody over there says why. Bonds don't mend themselves; a tended fire remembers who fed it.`);
+            if (young && lead) this.say(`⚠️ ${onm}'s fire is drifting from ours before the bond has even seasoned — their speaker doesn't linger at the gate the way they used to. A young bond gone cold now may never season; tend it while there's warmth to save.`);
+            else if (young) this.say(`⚠️ The bond with ${onm}'s fire is cooling before it has even seasoned — their manner at the council has gone careful, all courtesy and no warmth. Leagues are kept warm or they go cold young.`);
+            else if (lead) this.say(`⚠️ ${onm}'s fire is drifting from ours — their speaker doesn't linger at the gate the way they used to, and nobody over there says why. Bonds don't mend themselves; a tended fire remembers who fed it.`);
             else this.say(`⚠️ The bond with ${onm}'s fire is cooling — their manner at the council has gone careful, all courtesy and no warmth. Leagues are kept warm or they go cold.`);
             this._linkNote(link, 'drift', 'Trust crossed below the seasoned bar; the village noticed the cooling.');
             try { if (this.ledgerAdd) this.ledgerAdd('hierarchy', 'drift-warn:' + this._linkOther(link, HOME)); } catch (e2) {}
@@ -303,6 +330,96 @@
           }
         }
       } catch (e) { try { console.warn('trustDriftWatch: ' + (e && e.message || e)); } catch (e2) {} }
+    },
+
+    // _trustRemindOn: TRUSTREMIND=1 opt-in (sim-trustremind-a
+    // 2026-12-06). Pilot NO-GO on frozen anti-spam/coverage bars
+    // (evidence sim-trustremind-a.md), so default OFF per prereg;
+    // unset/=0 is the exact old transcript. Read at call time;
+    // browser (no process) = OFF.
+    _trustRemindOn() {
+      try { return typeof process !== 'undefined' && process.env && process.env.TRUSTREMIND === '1'; }
+      catch (e) { return false; }
+    },
+
+    // _trustRemindWatch: the periodic trust-shortfall reminder
+    // (sim-trustremind-a 2026-12-06, trustvoice residual). A cold
+    // bond named once at formation could sit silent 100+ days if
+    // it never crossed the trust-40 bar from above — links formed
+    // at trust 30 that only decay never trip the drift watch, by
+    // design while young. Past the season that silence stops
+    // being patience: the bond is old enough to have seasoned and
+    // hasn't, and waiting is no longer the verb. This names the
+    // fire at the daily tick, at most once per season (30 days)
+    // per link and at most one reminder a day village-wide
+    // (longest-due first; the rest stay due tomorrow), so it
+    // cannot spam. Young links (<30) are the drift watch's
+    // window — never double-voiced. Conquered links skip it
+    // (their bar is the season, not the trust); mercy-held links
+    // skip it (grace holds their place; trust is not the binding
+    // term today); subordinate-Haven links answer to BELONG's
+    // bar, a different fiction (drift precedent). A same-day
+    // drift crossing already voiced the cooling, so the reminder
+    // defers a season instead of echoing it. Copy names the fire,
+    // carries no meter numbers, and rotates by per-link ordinal
+    // (a day-parity pick would repeat verbatim every 30 days).
+    // Deterministic: no RNG. Runs inside hierarchyDaily right
+    // after _trustDriftWatch, before _checkNational, so the
+    // reminder lands ahead of the realm's verdict that day.
+    // Default OFF (pilot NO-GO) is the exact old transcript: no line,
+    // no stamp, no note, no ledger entry.
+    _trustRemindWatch() {
+      try {
+        if (!this._trustRemindOn()) return;
+        var day = (this.state.scholar || {}).day || 0;
+        var links = this.hierarchyState();
+        var due = [];
+        for (var i = 0; i < links.length; i++) {
+          var link = links[i];
+          if (!link || link.status !== 'active') continue;
+          var lead = link.primary === HOME;
+          var peer = !lead && (link.a === HOME || link.b === HOME);
+          if (!lead && !peer) continue;
+          if (link.conquered) continue;
+          if ((day - (link.day || 0)) < 30) continue;
+          if ((link.trust || 0) >= 40) continue;
+          if (link.mercyUntil && day < link.mercyUntil) continue;
+          // Same-day drift deferral: the crossing was just voiced.
+          var hist = link.history || [];
+          var driftToday = false;
+          for (var h = hist.length - 1; h >= 0; h--) {
+            if (hist[h].day === day && hist[h].kind === 'drift') { driftToday = true; break; }
+            if (hist[h].day < day) break;
+          }
+          if (driftToday) { link._trustRemindDay = day; continue; }
+          if (link._trustRemindDay != null && (day - link._trustRemindDay) < 30) continue;
+          due.push({ link: link, lead: lead,
+            last: (link._trustRemindDay == null ? -Infinity : link._trustRemindDay),
+            formed: link.day || 0,
+            other: this._linkOther(link, HOME) || '' });
+        }
+        if (!due.length) return;
+        due.sort(function (x, y) {
+          if (x.last !== y.last) return x.last - y.last;
+          if (x.formed !== y.formed) return x.formed - y.formed;
+          return x.other < y.other ? -1 : (x.other > y.other ? 1 : 0);
+        });
+        var pickDue = due[0];
+        var l2 = pickDue.link;
+        var onm = this._ovName(pickDue.other);
+        var ord = (l2._trustRemindCount || 0) % 2;
+        if (pickDue.lead) {
+          if (ord) this.say(`⚠️ ${onm}'s bond with Haven is past its season and still cold — age isn't what's missing; it's the trust that's short. A tended fire remembers who fed it; go tend it.`);
+          else this.say(`⚠️ ${onm} has bowed past a season and still keeps its distance — the bond is old enough; it's the trust that's short. Tend that fire: grain, a visit, a kept promise. Waiting won't warm it.`);
+        } else {
+          if (ord) this.say(`⚠️ ${onm} still holds back at council though the bond is past its season — age isn't what's missing; it's the trust that's short. Tend the league while there's warmth to save.`);
+          else this.say(`⚠️ The bond with ${onm} is past its season and still careful — the league is old enough; it's the trust that's short. Leagues are kept warm by tending, not by waiting.`);
+        }
+        l2._trustRemindDay = day;
+        l2._trustRemindCount = (l2._trustRemindCount || 0) + 1;
+        this._linkNote(l2, 'remind', 'Old bond still trust-short past its season; the village named it aloud.');
+        try { if (this.ledgerAdd) this.ledgerAdd('hierarchy', 'trust-remind:' + pickDue.other); } catch (e2) {}
+      } catch (e) { try { console.warn('trustRemindWatch: ' + (e && e.message || e)); } catch (e2) {} }
     },
 
     // _succPolityGate: the succession-persistence lever (sim-succpolity,
@@ -709,6 +826,14 @@
     // link on their terms; 'sweeten' spends real food for a re-judgment at
     // your terms (the gift is kept either way — that's what sweeteners
     // risk); 'walk' leaves the table, and opinion remembers.
+    // THE ANSWER SPEAKS (sim-sweetenvoice-a 2026-12-04): every path
+    // narrates the answer itself — village, gift, whose terms — before
+    // the formation line, which only narrates the link. Accept was
+    // silent except formation (and peer formation never states the
+    // 2,500 pool / 1,200 tariff being accepted); sweeten-success never
+    // confirmed the 1,500 kcal left the pantry. Pantry-short removed
+    // the partial food silently while saying the offer stands — the
+    // pre-check keeps Haven's food until the full gift can go.
     answerCounter(how) {
       var c = this.state.pendingCounter;
       if (!c) return null;
@@ -717,30 +842,45 @@
       if (how === 'accept') {
         this.state.pendingCounter = null;
         if (c.kind === 'covenant' || c.kind === 'trade') {
+          this.say(c.kind === 'covenant'
+            ? `You take ${nm}'s terms — the covenant stands, and every fire pours 2,500 kcal a week into the shared pool. Their price, paid weekly, in the open.`
+            : `You take ${nm}'s terms — the charter stands, tariff 1,200 kcal a week. Their price, paid weekly, in the open.`);
           return this._formPeerLink(c.targetId, {
             kind: c.kind,
             poolKcalPerWeek: c.kind === 'covenant' ? 2500 : undefined,
             tariffRate: c.kind === 'trade' ? 1200 : undefined,
           });
         }
+        // Formation states the bow + tribute; the answer line states
+        // whose price it is (peer formation states neither pool nor
+        // tariff, so peer accept lines above carry their numbers).
+        this.say(`You take ${nm}'s terms — no gift, no haggling left. The price they named is the price Haven pays.`);
         return this._formLink(c.targetId, { asSubordinate: c.asSubordinate, tributeKcalPerWeek: c.tributeKcalPerWeek }, null);
       }
       if (how === 'sweeten') {
-        var paid = this._removePantryKcal(1500);
-        if (paid < 1500) {
-          this.say(`The pantry can't cover the sweetener — only ${paid.toLocaleString()} kcal to hand. They watch you count. The offer stands; the table waits.`);
+        var have = ((this.state.village || {}).pantry || []).reduce(function (t, it) {
+          return t + (it.kcalEach || 0) * (it.units || 0);
+        }, 0);
+        if (have < 1500) {
+          this.say(`The pantry can't cover the sweetener for ${nm} — only ${Math.round(have).toLocaleString()} kcal to hand, and Haven keeps every kcal of it until the full 1,500 can go. They watch you count. The offer stands; the table waits.`);
           return 'counter';
         }
+        this._removePantryKcal(1500);
         var j2 = (c.kind === 'covenant' || c.kind === 'trade') ? this._judgePeer(c.targetId, c.opts) : this.judgeLink(c.targetId, c.opts);
         if (j2.score + 12 >= 45) {
           this.state.pendingCounter = null;
-          this.say(`The gift talks. ${nm} reconsiders — at YOUR terms.`);
+          var yourTerms = c.kind === 'covenant'
+            ? ': every fire pours 2,000 kcal a week into the pool, not 2,500'
+            : c.kind === 'trade'
+              ? ': tariff 1,000 kcal a week, not 1,200'
+              : ((c.opts || {}).asSubordinate ? ', Haven subordinate as you offered' : ', Haven primary as you asked');
+          this.say(`You send ${nm} 1,500 kcal of Haven's food — no strings, just weight behind your words. The gift talks. ${nm} reconsiders — at YOUR terms${yourTerms}.`);
           if (c.kind === 'covenant' || c.kind === 'trade') return this._formPeerLink(c.targetId, { kind: c.kind });
           return this._formLink(c.targetId, c.opts, j2);
         }
         this._nudgeOpinion(c.targetId, -5, 'counter-refused');
         this.state.pendingCounter = null;
-        this.say(`They take the food — all 1,500 kcal of it — and turn you away anyway. "${j2.reasons.join(' ')}" The gift is gone. That's what sweeteners risk.`);
+        this.say(`${nm} takes the food — all 1,500 kcal of it — and turns you away anyway. "${j2.reasons.join(' ')}" The gift is gone. That's what sweeteners risk.`);
         return null;
       }
       // walk away
@@ -820,6 +960,15 @@
       // SEASONS NOT DAYS (scale-pacing 2026-10-11): three subordinates with
       // no season behind them is leverage, not a realm. Said once, at the
       // third — never ticked daily.
+      // TRUSTVOICE (sim-trustvoice-a 2026-12-05): the line names the
+      // binding term from the actual bonds. The old copy claimed youth
+      // even when the binding fires were old and trust-short (seasoning
+      // census: age 118/trust 19 heard "these bonds are young") — false
+      // comfort that sends the player to wait when tending is the verb.
+      // Old-cold fires are named; youth is claimed only when no old-cold
+      // bond binds; a seasoned realm hears the court is a matter of
+      // season. Deterministic rotation by day, no RNG, no new state.
+      // TRUSTVOICE=0 restores the exact old line.
       try {
         if (!opts.asSubordinate && !this.polityOf(HOME) && !link._seasonSaid) {
           var _subs = 0;
@@ -829,7 +978,40 @@
           }
           if (_subs >= 3) {
             link._seasonSaid = true;
-            this.say(`Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come.`);
+            if (!this._trustVoiceOn()) {
+              this.say(`Three fires bow to Haven. But a realm isn't leverage — it's seasons. These bonds are young; tend them, keep the trust, and the court will come.`);
+            } else {
+              var _day = (this.state.scholar || {}).day || 0;
+              var _oldCold = [], _seasoned = 0;
+              for (var _ci = 0; _ci < _ls.length; _ci++) {
+                var _cl = _ls[_ci];
+                if (_cl.status !== 'active' || _cl.primary !== HOME) continue;
+                if (this._linkSeasoned(_cl, !!_cl.conquered, true)) _seasoned++;
+                else if (!_cl.conquered && (_day - (_cl.day || 0)) >= 30 && (_cl.trust || 0) < 40) _oldCold.push(_cl);
+              }
+              var _pre = `Three fires bow to Haven. But a realm isn't leverage — it's seasons.`;
+              var _rot = _day % 2;
+              if (_seasoned >= 3) {
+                this.say(_rot
+                  ? `${_pre} Three fires stand seasoned already — these bonds have done their part. The court comes in the realm's own season now.`
+                  : `${_pre} The bonds have seasoned; what waits now is the realm's own season, and then the court.`);
+              } else if (_oldCold.length >= 2) {
+                var _n1 = this._ovName(_oldCold[0].subordinate);
+                var _n2 = this._ovName(_oldCold[1].subordinate);
+                this.say(_rot
+                  ? `${_pre} ${_n1} and ${_n2} have bowed for seasons already and gone cold — it isn't youth holding the court back, it's trust. Tend those fires; waiting won't warm them.`
+                  : `${_pre} The newest bond is young, true enough — but ${_n1} and ${_n2} are old bonds gone cold. Young bonds need time; those two need tending, and then the court will come.`);
+              } else if (_oldCold.length === 1) {
+                var _n = this._ovName(_oldCold[0].subordinate);
+                this.say(_rot
+                  ? `${_pre} The newest bond is young, true enough — but ${_n}'s fire has bowed for seasons already and gone cold. It isn't youth holding the court back; it's trust. Tend that fire — waiting won't warm it.`
+                  : `${_pre} ${_n} has stood with us past a season and still doesn't trust us enough to season. Young bonds need time; that one needs tending. Keep its trust warm and the court will come.`);
+              } else {
+                this.say(_rot
+                  ? `${_pre} These bonds are young yet; tend them, keep the trust warm through their season, and the court will come.`
+                  : `${_pre} These bonds are young — a season apiece, trust kept warm, and the court will come.`);
+              }
+            }
           }
         }
       } catch (e) {}
@@ -2712,6 +2894,190 @@
       return true;
     },
 
+    // _courtWaitingVoice(): COURTVOICE (sim-courtvoice-a, 2026-12-05,
+    // blank #4). A staged court spoke 3 lines, then nothing across
+    // 50-92 pending days (courtmail/confirm/shape census legs) —
+    // speakers waiting a season, village silent. Now a living
+    // villager names the waiting at the daily tick: which court, who
+    // is waiting, how long, the priced answers in plain words, what
+    // silence costs. Cadence: first at 7 days waited (staging day
+    // already spoke), then at most every 7 days. Speaker: living
+    // non-scholar roster member — the speakers rode in publicly, the
+    // village knows (perception-grounded, vetvoice pattern);
+    // rotation memory state._courtVoice.speakers {last, counts}
+    // least-spoken, never the previous speaker when the pool has
+    // anyone else (own store, so vet/defer speakers are untouched).
+    // Dedicated mulberry32 stream — never main Math.random, so
+    // trajectories are identical voice on or off (paired corpus
+    // proves it). Voice-only: no trust/price/gate change. Default
+    // ON; COURTVOICE=0 opts out. Returns true when fired; never
+    // throws — fiction never breaks the daily tick.
+    _courtWaitingVoice() {
+      try {
+        if (typeof process !== 'undefined' && process.env && process.env.COURTVOICE === '0') return false;
+        var st = this.state || {};
+        var pn = st.pendingNational;
+        if (!pn) return false;
+        if ((st.scholar || {}).exiled) return false;
+        var shape = pn.shape || (pn.led ? 'lead' : 'belong');
+        var court = { lead: 'The First Court', conquest: 'The Iron Court', belong: 'The Binding', covenant: 'The Founding Council', trade: 'The Charter' }[shape];
+        if (!court) return false;
+        var day = (st.scholar || {}).day || 0;
+        var wait = day - (pn.day || 0);
+        if (wait < 7) return false;
+        st._courtVoice = st._courtVoice || {};
+        var last = st._courtVoice.lastDay;
+        if (last != null && day - last < 7) return false;
+        var me = this.villagerId;
+        var ids = [];
+        try {
+          ids = (((st.village || {}).roster) || []).filter(function (id) {
+            if (!id || id === me) return false;
+            var p = null;
+            try { p = this.getPerson(id); } catch (e) { return false; }
+            return !!(p && !p.dead && p.name);
+          }.bind(this));
+        } catch (e) { ids = []; }
+        if (!ids.length) return false;
+        var TR = null;
+        try { TR = this.mulberry32(this._hashStr('courtvoice|' + day + '|' + shape)); } catch (e) { TR = null; }
+        var pick = function (arr) { return TR ? arr[Math.floor(TR() * arr.length)] : arr[0]; };
+        var mem = st._courtVoice.speakers = st._courtVoice.speakers || { last: null, counts: {} };
+        mem.counts = mem.counts || {};
+        var cand = ids.slice();
+        if (cand.length >= 2 && mem.last) {
+          var f = cand.filter(function (id) { return id !== mem.last; });
+          if (f.length) cand = f;
+        }
+        var min = Infinity;
+        for (var ci = 0; ci < cand.length; ci++) min = Math.min(min, mem.counts[cand[ci]] | 0);
+        cand = cand.filter(function (id) { return (mem.counts[id] | 0) === min; });
+        var speaker = pick(cand);
+        mem.last = speaker;
+        mem.counts[speaker] = (mem.counts[speaker] | 0) + 1;
+        var sname = (typeof this.firstRef === 'function' ? this.firstRef(speaker) : null) || 'Someone';
+        var names = [];
+        if (shape === 'belong') {
+          if (pn.primary) names.push(this._ovName(pn.primary));
+        } else {
+          for (var vi = 0; vi < (pn.villages || []).length; vi++) {
+            if (pn.villages[vi] !== 'haven') names.push(this._ovName(pn.villages[vi]));
+          }
+        }
+        if (!names.length) names.push('the other fires');
+        var who = names.join(', ');
+        var answers = {
+          lead: 'feast them, host them, or write the law cold',
+          conquest: 'hold the yoke, show mercy, or let them go',
+          belong: 'swear the oath, serve at their court, or walk away for good',
+          covenant: 'swear the war-pact, found the shared pool, or walk for now',
+          trade: 'sign the charter, bargain for more, or walk for now',
+        }[shape];
+        var stake = {
+          lead: 'Until we answer we\'re a realm on paper, not in fact.',
+          conquest: 'Every week under an unanswered yoke teaches them to hate the waiting as much as the taking.',
+          belong: 'Their court won\'t hold our place forever.',
+          covenant: 'A league that can\'t found itself is just neighbors with good intentions.',
+          trade: 'Routes don\'t run on an unsigned charter.',
+        }[shape];
+        var shapes = [
+          court + ' is still waiting — ' + who + ' ' + (names.length > 1 ? 'have' : 'has') + ' been waiting ' + wait + ' days for Haven to ' + answers + '. ' + stake,
+          'It\'s been ' + wait + ' days and ' + court + ' is still waiting. ' + who + ' came for an answer — ' + answers + ' — and all they\'ve had from us is silence. ' + stake,
+          'Day ' + wait + ' of ' + court + ' still waiting: ' + who + ' need Haven to ' + answers + '. Silence is an answer too, and they\'re hearing it. ' + stake,
+        ];
+        this.say(sname + ': "' + pick(shapes) + '"');
+        st._courtVoice.lastDay = day;
+        return true;
+      } catch (e) { return false; }
+    },
+
+
+    // _charterVoiceLine: pure line builder (CHARTERVOICE,
+    // journey-scale r337). Truthful anchors only: speaker, peer
+    // name, current bond count of three, three seasoned routes
+    // seal a charter, tariff 1,000 kcal/week, no mutual
+    // defense. Every variant carries the "charter road" marker.
+    // Hash-picked (peer|day|bonds) — no RNG draws, so voice
+    // on/off trajectories are identical but for the line and
+    // its throttle marks.
+    _charterVoiceLine(speaker, peerName, bonds, day, peerId) {
+      var count = ['none', 'one', 'two'][bonds] || String(bonds);
+      var variants = [
+        speaker + ': "The charter road is sitting there unbuilt. ' + peerName + ' knows our name and thinks well enough of Haven to hear an offer — we hold ' + count + ' of three trade bonds, and three seasoned routes are what seal a charter. Tariff 1,000 kcal a week per route, and the clause in plain ink: no mutual defense. Nobody owes anybody swords; the roads just pay."',
+        speaker + ': "We keep saying the table wants a deed. The charter road is a deed: ' + count + ' of three trade bonds held, and ' + peerName + ' is known to us and warm enough to ask. Three routes kept a season and kept warm seal the charter — tariff 1,000 kcal a week, no mutual defense promised to anyone."',
+        speaker + ': "' + peerName + ' would hear a trade offer from us — they know Haven and their opinion of us is earned, not cold. That is the charter road: ' + count + ' of three bonds so far, three seasoned routes to seal it, 1,000 kcal a week in tariff, and no mutual defense written into it. Trade, not an alliance. We should ask before someone else does."',
+        speaker + ': "Count our roads: ' + count + ' of three trade bonds. The charter road needs three seasoned routes, and ' + peerName + ' is a known fire that thinks well of Haven with no bond between us yet. The terms are honest ones — tariff 1,000 kcal a week, pooled routes, no mutual defense. It is sitting there waiting for someone to propose it."',
+        speaker + ': "If we want the charter road, ' + peerName + ' is where it starts — known to us, warm toward Haven, no link yet. We hold ' + count + ' of three trade bonds; three routes seasoned a full season seal the charter. Tariff 1,000 kcal a week comes in, and no mutual defense goes out. That is the whole bargain, said plainly."',
+      ];
+      var h = 0, key = String(peerId || peerName) + '|' + (day | 0) + '|' + (bonds | 0);
+      for (var i = 0; i < key.length; i++) h = ((h * 31) + key.charCodeAt(i)) >>> 0;
+      return variants[h % variants.length];
+    },
+
+    // _charterRoadVoice(): CHARTERVOICE (journey-scale r337).
+    // The charter road was decoration in ordinary play:
+    // proposeTrade is a player button, no villager ever named
+    // the road, capstone census saw 0 trade links on 16/16
+    // seeds. Now a living in-village speaker names it when it
+    // is honestly askable: regional+, <3 trade bonds, capstone
+    // undelivered, a known peer (player-knower lore) at
+    // opinion 10+ with no active link of any kind. Perception-
+    // gated: unknown villages are never named. Throttle 14d
+    // per peer, 7d village-wide; state marks only, no
+    // opinion/trust writes, no RNG. Default ON;
+    // CHARTERVOICE=0 exact old. Returns true when fired; never
+    // throws — fiction never breaks the daily tick.
+    _charterRoadVoice() {
+      try {
+        if (typeof process !== 'undefined' && process.env && process.env.CHARTERVOICE === '0') return false;
+        var st = this.state || {};
+        if (this.over || this.won || this.villageLost) return false;
+        var scholar = st.scholar || {};
+        if (scholar.exiled || scholar.joinedVillage) return false;
+        if (st.pendingCounter) return false; // the table is occupied
+        var rank = null;
+        try { rank = this.scaleRank(); } catch (e) { rank = null; }
+        if (rank !== 'regional' && rank !== 'national' && rank !== 'global') return false;
+        var bonds = this._peerLinks('trade').length;
+        if (bonds >= 3) return false;
+        var delivered = null;
+        try { delivered = this.ladderCapstoneDelivered ? this.ladderCapstoneDelivered() : null; } catch (e) {}
+        if (delivered) return false;
+        var day = scholar.day || 0;
+        var mem = st._charterVoice = st._charterVoice || { lastDay: null, peers: {}, count: 0 };
+        mem.peers = mem.peers || {};
+        if (mem.lastDay != null && day - mem.lastDay < 7) return false;
+        var ovs = st.otherVillages || [];
+        var best = null;
+        for (var i = 0; i < ovs.length; i++) {
+          var ov = ovs[i];
+          if (!ov || ov.id === 'haven') continue;
+          if ((ov.opinion || 0) < 10) continue;
+          if (!this.knowsVillage(ov, this.playerKnowerId())) continue;
+          if (this.linkWith(ov.id)) continue;
+          var lastPeer = mem.peers[ov.id];
+          if (lastPeer != null && day - lastPeer < 14) continue;
+          if (!best || (ov.opinion || 0) > (best.opinion || 0) ||
+              ((ov.opinion || 0) === (best.opinion || 0) && ov.id < best.id)) best = ov;
+        }
+        if (!best) return false;
+        var rep = null;
+        try { rep = this._availableRepresentative(); } catch (e) {}
+        if (!rep) { try { rep = this.representative(); } catch (e) {} }
+        if (!rep || rep.id === this.villagerId) return false;
+        var person = null;
+        try { person = this.getPerson(rep.id); } catch (e) {}
+        if (!person || person.dead) return false;
+        var speaker = this._repName(rep);
+        if (!speaker || speaker === 'Someone') return false;
+        this.say(this._charterVoiceLine(speaker, best.name || this._ovName(best.id), bonds, day, best.id));
+        mem.lastDay = day;
+        mem.peers[best.id] = day;
+        mem.count = (mem.count || 0) + 1;
+        return true;
+      } catch (e) { return false; }
+    },
+
     // answerNationalChoice: the court's answer. Every option has a real
     // cost — food, time, or love. 'walk' (belong case) refuses the scale:
     // the realm continues without Haven and national stays unachieved.
@@ -2720,6 +3086,37 @@
       if (!pn) return null;
       // THE BROKEN CROWN (roads.js): the chaos road's national beat.
       if (pn.shape === 'chaos' && this.answerChaosCrown) return this.answerChaosCrown(how);
+      // VERB WHITELIST (sim-courtvoice-a, 2026-12-05, blank #5): the
+      // branches below else-fallback (lead else=cold, conquest
+      // else=release, belong else=serve, covenant else=pool, trade
+      // else=bargain), so a wrong verb used to be silently
+      // reinterpreted as the shape's third answer — conquest+feast
+      // released the realm (sim-courtbuttons-a defect map). Only the
+      // staged shape's own verbs (docs/SCALE.md) plus refuse reach
+      // the branches; anything else is a voiced refusal/no-op.
+      // Shape-less legacy beats normalize as the card renders them
+      // (led->lead, non-led->belong); unknown shapes take refuse
+      // only. Valid verbs fall through byte-identically.
+      if (!pn.shape) pn.shape = pn.led ? 'lead' : 'belong';
+      var _validVerbs = {
+        lead: ['feast', 'host', 'cold', 'refuse'],
+        conquest: ['yoke', 'mercy', 'release', 'refuse'],
+        belong: ['swear', 'serve', 'walk', 'refuse'],
+        covenant: ['pact', 'pool', 'walk', 'refuse'],
+        trade: ['sign', 'bargain', 'walk', 'refuse'],
+      }[pn.shape] || ['refuse'];
+      if (_validVerbs.indexOf(how) < 0) {
+        var _court = { lead: 'The First Court', conquest: 'The Iron Court', belong: 'The Binding', covenant: 'The Founding Council', trade: 'The Charter' }[pn.shape] || 'This court';
+        var _plain = {
+          lead: 'feast, host, write it cold, or refuse the scale',
+          conquest: 'hold the yoke, show mercy, release them, or refuse the scale',
+          belong: 'swear, serve, walk away, or refuse the scale',
+          covenant: 'swear the pact, found the pool, walk for now, or refuse the scale',
+          trade: 'sign, bargain, walk for now, or refuse the scale',
+        }[pn.shape] || 'refuse the scale, and nothing else — this summons does not parse';
+        this.say('📯 That isn\'t an answer ' + _court + ' takes. Haven can ' + _plain + ' — nothing has been decided, and nobody has been answered by accident.');
+        return 'invalid';
+      }
       var links = this.hierarchyState();
       var day = (this.state.scholar || {}).day || 0;
       var rep = null, rnm = 'Someone';
@@ -4081,7 +4478,19 @@
       try { this._checkRegional(); } catch (e) {}
       try { if (this.roadsDaily) this.roadsDaily(); } catch (e) { console.warn('[hierarchy] roads', e && e.message); }
       try { this._trustDriftWatch(); } catch (e) {}
+      // TRUSTREMIND (sim-trustremind-a): old trust-short bonds are
+      // named once a season — after the drift watch so a same-day
+      // crossing defers it, before _checkNational so it lands
+      // ahead of the realm's verdict.
+      try { this._trustRemindWatch(); } catch (e) {}
       try { this._checkNational(); } catch (e) {}
+      // COURTVOICE (sim-courtvoice-a): a court pending 7+ days gets
+      // a villager voice weekly — after _checkNational so an
+      // exile-killed or freshly staged court never voices.
+      try { this._courtWaitingVoice(); } catch (e) {}
+      // CHARTERVOICE (journey-scale r337): name the charter
+      // road when a known warm peer makes it askable.
+      try { this._charterRoadVoice(); } catch (e) {}
       try { this._checkGlobal(); } catch (e) {}
       try { this.deliverVillageRumors(); } catch (e) {}
       try { this.polityNews(); } catch (e) {}

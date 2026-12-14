@@ -1,0 +1,179 @@
+{
+  "killLine": 111,
+  "before": {
+    "fought": 22,
+    "kills": 1,
+    "lineCrossings": 0,
+    "meanDpr": 58.24,
+    "medianDpr": 60.19,
+    "anyTierRows": 7,
+    "anyTierMedianDpr": 77.25,
+    "killsPerExposure": 0.045,
+    "deathsPerRun": 103.25,
+    "deathsPer100d": 76.2,
+    "deathsPer100dPerSeedMean": 75.66,
+    "villagerDeathsPerRun": 12.75,
+    "villagerDeathsPer100d": 9.41,
+    "seeds": 16,
+    "instrumentErrors": 0
+  },
+  "after": {
+    "fought": 22,
+    "kills": 7,
+    "lineCrossings": 12,
+    "meanDpr": 199.04,
+    "medianDpr": 134.41,
+    "anyTierRows": 17,
+    "anyTierMedianDpr": 241.75,
+    "killsPerExposure": 0.318,
+    "deathsPerRun": 100.25,
+    "deathsPer100d": 75,
+    "deathsPer100dPerSeedMean": 76.04,
+    "villagerDeathsPerRun": 11.25,
+    "villagerDeathsPer100d": 8.41,
+    "seeds": 16,
+    "instrumentErrors": 0
+  },
+  "pairedSeeds": [
+    {
+      "seed": 112903,
+      "before": 76.83,
+      "after": 74.38
+    },
+    {
+      "seed": 112909,
+      "before": 43.97,
+      "after": 45.53
+    },
+    {
+      "seed": 112912,
+      "before": 37.02,
+      "after": 104.25
+    },
+    {
+      "seed": 112915,
+      "before": 91,
+      "after": 276.52
+    },
+    {
+      "seed": 112916,
+      "before": 74,
+      "after": 74
+    }
+  ],
+  "unpairedSeeds": [
+    {
+      "seed": 112901,
+      "leg": "before-only"
+    },
+    {
+      "seed": 112902,
+      "leg": "before-only"
+    },
+    {
+      "seed": 112905,
+      "leg": "before-only"
+    },
+    {
+      "seed": 112906,
+      "leg": "after-only"
+    },
+    {
+      "seed": 112908,
+      "leg": "after-only"
+    },
+    {
+      "seed": 112914,
+      "leg": "after-only"
+    }
+  ],
+  "pairedMeanDpr": {
+    "before": 64.56,
+    "after": 114.94
+  },
+  "ratio": 1.78,
+  "medianDpr": {
+    "before": 60.19,
+    "after": 134.41
+  },
+  "medianRatio": 2.233,
+  "D1pooledDiagnostic": {
+    "threshold": "DIAGNOSTIC ONLY (confirm bar, not judged): pooled median after >= before x 1.15",
+    "pass": true,
+    "ratio": 2.233
+  },
+  "D1prime": {
+    "threshold": "median dpr over any-tier>1 fought rows after >= before x 1.15, >= 5 such rows each leg",
+    "pass": true,
+    "insufficientData": false,
+    "beforeRows": 7,
+    "afterRows": 17,
+    "beforeMedian": 77.25,
+    "afterMedian": 241.75,
+    "ratio": 3.129
+  },
+  "K1": {
+    "threshold": "after kills >= 3 AND kills/fought after > before AND after rate >= 0.10",
+    "pass": true,
+    "kills": 7,
+    "beforeKills": 1,
+    "beforeRate": 0.045,
+    "afterRate": 0.318
+  },
+  "G1": {
+    "threshold": "deaths/run +15 AND pooled deaths/100d +8 AND per-seed-mean deaths/100d +8 AND villager+person pooled /100d +2.0 AND villager+person per-run +3",
+    "pass": true,
+    "deathsPerRun": {
+      "before": 103.25,
+      "after": 100.25,
+      "delta": -3,
+      "pass": true
+    },
+    "deathsPer100d": {
+      "before": 76.2,
+      "after": 75,
+      "delta": -1.2,
+      "pass": true
+    },
+    "deathsPer100dPerSeedMean": {
+      "before": 75.66,
+      "after": 76.04,
+      "delta": 0.38,
+      "pass": true
+    },
+    "villagerDeathsPer100d": {
+      "before": 9.41,
+      "after": 8.41,
+      "delta": -1,
+      "pass": true
+    },
+    "villagerDeathsPerRun": {
+      "before": 12.75,
+      "after": 11.25,
+      "delta": -1.5,
+      "pass": true
+    }
+  },
+  "D2": {
+    "threshold": "after line-crossings >= 2",
+    "pass": true,
+    "kills": 7,
+    "lineCrossings": 12
+  },
+  "W0": {
+    "afterFought": 22,
+    "afterGearOff": 0,
+    "beforeGearOn": 0,
+    "afterAlliedNotStarted": 0,
+    "beforeAlliedNotStarted": 0,
+    "beforeInstrumentErrors": 0,
+    "afterInstrumentErrors": 0,
+    "pass": true
+  },
+  "W1": {
+    "beforeFought": 22,
+    "afterFought": 22,
+    "pass": true
+  },
+  "verdict": "ENABLE-GO"
+}

@@ -1,0 +1,37 @@
+
+PRE-DEATH d42: bearer <redacted>, topTrust=[{"id":"Atlas","t":92},{"id":"Hugo","t":92},{"id":"Brayden","t":90},{"id":"Zohra","t":90}], roster=12
+INH readable=true scripted=true deadItems=9 distinct=9 transferred=3 vanished=1 keptPlants=27 inheritedPlants=0 keptSkills=17 inheritedSkills=15 succTrustPre=89 succTrustPost=57
+PARITY readable=true equal=true inherited=[] pre=["green_whisper","echo_location","turncoat","rage","dowsing"] post=["green_whisper","echo_location","turncoat","rage","dowsing"]
+DEATH d42 (the expedition, scripted): Maureen -> Otto | passed=true lin=true mo=true trust=57 vouchers=9
+  BURIAL d+3: corpse found=true respects=true bury=true
+  INH d+3: transferred=5 vanished=1 of 9 distinct dead-bearer items
+  CONVO d+3 with Vasyl (refused=false)
+  CONVO d+3 with Maya (refused=false)
+  STRANGER-PROBE d+3 with Xavier (trust=43 refused=false)
+  BOND-CONVO d+3 with Atlas (depth=0 v=20 refused=false)
+  CONVO d+7 with Atlas (refused=false)
+  CONVO d+7 with Sam (refused=false)
+  CONVO d+14 with Zohra (refused=false)
+  CONVO d+14 with Sam (refused=false)
+  BOND-CONVO d+14 with Atlas (depth=0 v=20 refused=false)
+  CONVO d+30 with Zohra (refused=false)
+  CONVO d+30 with Hugo (refused=false)
+  CONVO d+45 with Hugo (refused=false)
+  CONVO d+45 with Zohra (refused=false)
+
+FUNERAL: deathBeat=6 recover=1 vouch=1 (eligible=9) echo=8 organicBurial={"respects":false,"bury":false} halfRation=0
+
+MEAL-GATE: audited=48 violations=0 noMealDays=10 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=48 signals={"levelUp":true,"systemVoice":66,"offerLines":39,"codexPlantsDelta":15,"codexSkillsDelta":6,"codexAbilitiesDelta":2,"xpDelta":170,"any":true} pantry 23277->17100
+TRUST-DIALS: office 57->58 (+1, flat) | villageMean 84.2->89.3 (+5.1, climb) | ge60 9->10 | movers>=5: [{"id":"Xavier","from":33,"to":69,"delta":36},{"id":"Giulia","from":78,"to":90,"delta":12},{"id":"Adaeze","from":86,"to":91,"delta":5},{"id":"Sam","from":100,"to":92,"delta":-8}]
+DEED-LEDGER: calls=41 summary={"giveFood":{"calls":28,"ok":28,"deltaSum":50,"deltaN":28,"positive":27,"meanDelta":1.79},"donateToPantry":{"calls":13,"ok":13,"deltaSum":0,"deltaN":0,"positive":0,"meanDelta":null}}
+
+IDENTITY TRIPS: raw=2 grief-excluded=1
+METRICS: m1=true m2a=true m2b=true m3=true(echoMentions=8 (convo=8, say=0)) m4=true m5=manual | endDay=90 alive=11 over=true
+anomalies: 0
+S-METRICS: s1=false s2=true s3=true s4=false s5=true dayAdv=48
+T-METRICS: t1=true(panels=d+0,d+7,d+14,d+30) t2=true(deedCalls=41) trustVerdict={"readable":true,"officeMantle":57,"officeLast":58,"officeDelta":1,"officeClass":"flat","villageMantle":84.2,"villageLast":89.3,"villageDelta":5.1,"villageClass":"climb","villageGe60Mantle":9,"villageGe60Last":10,"movers":[{"id":"Xavier","from":33,"to":69,"delta":36},{"id":"Giulia","from":78,"to":90,"delta":12},{"id":"Adaeze","from":86,"to":91,"delta":5},{"id":"Sam","from":100,"to":92,"delta":-8}]}
+E6/CALLCHECK: e6={"callMoves":14,"withCensus":14,"chainHandoffs":0,"trustMoves":14} callCheck={"dailyMoveDays":14,"callMoveDays":13,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=true(echoV2b=9 (v2=10, excludedLoot=1))
+E7/R47: e7={"trustMoves":14,"soloOffice":5,"soloOfficeDeltas":[1,2,2,2,1],"soloBearerDeltaExact":[1,2,2,2,1],"singleMoverBearer":6,"singleMoverOther":1,"eventClass":{"event-only":0,"deed-only":3,"both":11,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":8,"v2":10,"v2Say":2,"v2Delta":2,"arcExcluded":3,"teleWeek2":5,"collision":[]} e2={"chainN":0,"known":0,"unknown":0} e3={"dailyDays":49,"moves":14}

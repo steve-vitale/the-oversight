@@ -501,6 +501,11 @@
         // its accumulators. vHpHypoLeft/allyHpHypoLeft are set at the
         // close (record-only).
         vTakenP4: 0, allyTakenP4: 0, ally2TakenP4: 0, ally3TakenP4: 0, vHpHypoLeft: null, allyHpHypoLeft: null, ally2HpHypoLeft: null, ally3HpHypoLeft: null,
+        // REALARMOR (sim-realarmor-b): parallel incoming totals mitigated
+        // with each target's ACTUAL armor protection (same pre-armor
+        // total and exclusions as the P4 totals above). Recorded always;
+        // read by the morale race only when REALARMOR=1 (see below).
+        vTakenReal: 0, allyTakenReal: 0, ally2TakenReal: 0, ally3TakenReal: 0, realArmor: null,
         // TWOBLOW (sim-twoblow-a, 2026-10-31): the committed-finish
         // window's audit fields. committedFinish/ committedRounds are
         // set at the in-round break check; twoblowLastTwo/twoblowSum
@@ -559,6 +564,41 @@
         foodgateTierBlocked: null, foodgateTierBlockedRound: null, foodgateTierBlockedCount: 0,
         foodgatePayBlocked: 0, foodgatePayBlockedRage: false, foodgatePayBlockedFirst: null,
         rageFired: false, carrierRageHeld: false, carrierRageFired: false,
+        // LEADSHIELD2 (sim-leadshield2-b): all-fight conjunction
+        // counters, record-only in BOTH env modes (the before leg
+        // prices the conjunction with the shield off). No engine
+        // code reads them back; no RNG is drawn. shapeWounded: lead
+        // alive <=40 HP beside a live ally of strictly higher tier
+        // multiplier at any check point (door entry / blow
+        // resolution / morale entry). leadAimedWoundedBlows: blows
+        // reaching target resolution aimed at a <=40 HP lead.
+        // eligibleBlows: subset with an eligible ally (tier higher
+        // AND HP greater) — would fire at LEADSHIELD=1, wave>=4.
+        // fleeBeforeBlow / fleeBeforeEligibleBlow are closed at the
+        // fight's end from outcome + counters.
+        leadShieldFires: 0,
+        leadShield: { fires: 0, shapeWounded: false,
+          leadAimedWoundedBlows: 0, eligibleBlows: 0,
+          fleeBeforeBlow: false, fleeBeforeEligibleBlow: false },
+        // FLEESTAY (sim-fleestay-b): stay-decision counters,
+        // record-only in BOTH env modes (before leg prices the
+        // eligible pool with the lever off). No engine code reads
+        // them back; no RNG. checks: morale checks round>=2 at
+        // wave>=4 expedition scope. shapeChecks: party>=2 live with
+        // a tier>1 weapon among them. hopelessShapeChecks: shape +
+        // P4 race hopeless. eligibleChecks: hopeless shape passing
+        // the clearly-winnable real-numbers margin (would fire at
+        // FLEESTAY=1). fires: hopeless suppressed. firstEligible:
+        // race inputs at the first eligible check.
+        fleeStay: { on: false, narrow: false, checks: 0, shapeChecks: 0,
+          hopelessShapeChecks: 0, eligibleChecks: 0, narrowChecks: 0,
+          fires: 0, eligibleRow: false, firstEligible: null },
+        // TRICKOPEN (sim-trickopen-a): trick-opening counters,
+        // record-only in BOTH env modes. eligibleRounds: lead
+        // performed a known trick at wave>=4 with a live ally.
+        // fires: rounds where an ally strike actually doubled.
+        // bonusDmg: extra damage the window added.
+        trickOpen: { on: false, eligibleRounds: 0, fires: 0, bonusDmg: 0 },
       };
       // LEARN-VS-FIGHT JUDGMENT (Steve 2026-10-13): default is learn-first.
       // It's much less risky to learn about a monster (observe, track,
@@ -621,6 +661,129 @@
       var vSpeed = 3;
       try { if (this.villagerSpeed) vSpeed = this.villagerSpeed(vid) || 3; } catch (e) {}
       var bravery = 0, temper = 'steady', potential = false, wb = 0, varmor = 0;
+      // TIERSTRIKE (sim-gearup-b2; ENABLED BY DEFAULT
+      // sim-tierrejudge-b, 2026-12-04 — the fresh-band re-judge under
+      // the tierconfirm-b §7 revised bar passed ENABLE-GO on seeds
+      // 112901-112916: wave-4 kills 1 -> 7 (rate 0.045 -> 0.318),
+      // any-tier median party dpr 77.25 -> 241.75, deaths guardrail
+      // held under all five definitions incl. villager+person-only):
+      // gear tier scales strike damage. Flag read once, here; the
+      // multiplier is computed with the gear below. TIERSTRIKE=0
+      // turns it off (future before/after work needs it). Off-mode
+      // (TIERSTRIKE=0) the multiplier stays exactly 1 and no strike
+      // line below fires — byte-identical to the old default-off
+      // behavior by construction.
+      var tierStrikeOn = true, gearTier = 1, gearTierMult = 1;
+      try { if (typeof process !== 'undefined' && process.env && process.env.TIERSTRIKE === '0') tierStrikeOn = false; } catch (e) { tierStrikeOn = true; }
+      // REALARMOR (sim-realarmor-b): the hopeless/winning morale race
+      // judges incoming damage as if armor were protection 4 (the P4
+      // parallel totals). With REALARMOR=1 the race instead reads the
+      // parallel totals mitigated with each fighter's ACTUAL armor
+      // protection — a party in hide armor stops deciding to run as
+      // if it wore a flannel shirt. Env-gated, OFF by default: in the
+      // browser `process` is undefined, so the flag is never on there;
+      // with it unset the race reads the P4 totals exactly as before
+      // and no new RNG is drawn (off-mode byte-identical decisions).
+      var realArmorOn = false;
+      try { realArmorOn = (typeof process !== 'undefined' && process.env && process.env.REALARMOR === '1'); } catch (e) { realArmorOn = false; }
+      // LEADSHIELD (sim-leadshield-b; wave-gated sim-leadshield2-b):
+      // the armed ally interposes for a badly wounded lead whose
+      // weapon tier is below the ally's — the pairpool death shape
+      // (tier-1 lead, armed ally, lead takes the 60% share and dies
+      // beside a healthy damage-dealer; the only interposition in
+      // this engine was the lead bodyguarding the ally). Env-gated,
+      // OFF by default: in the browser `process` is undefined, so
+      // the flag is never on there; with it unset the interpose
+      // branch below is unreachable and no RNG is drawn (off-mode
+      // outcome/log byte-identical to pair-only). WAVE-GATE
+      // (leadshield2): interpose only at monster wave>=4 — the
+      // priced shape; the ungated lever fired in wave-1-3 /
+      // non-expedition fights the instrument never counted and
+      // churned trajectories (pilot villages 4/8 -> 6/8 with zero
+      // counted wave-4 fires). Counters below run at every wave in
+      // both modes so contact is priced, not guessed.
+      var leadShieldOn = false;
+      try { leadShieldOn = (typeof process !== 'undefined' && process.env && process.env.LEADSHIELD === '1'); } catch (e) { leadShieldOn = false; }
+      // FLEESTAY (sim-fleestay-b): geared-party stay decision. The
+      // P4 hopeless race makes parties visibly winning on real
+      // numbers run (tierrejudge winnable flees 4/15); REALARMOR's
+      // every-party race fix paid in lead deaths/villages
+      // (realarmor2 NO-GO). FLEESTAY suppresses hopeless ONLY at
+      // expedition wave>=4, party>=2 live, a tier>1 weapon in the
+      // party, and a clearly-winnable real-numbers margin (see the
+      // morale block). Env-gated, OFF by default: browser process
+      // undefined = off; unset/=0 outcome+log+RNG byte-identical
+      // (counters record-only both modes). Default-narrow flip
+      // measured three times and reverted every time per frozen
+      // enablement: sim-flipconfirm-b pilot NO-GO (metric-broken
+      // w4+ kills -3), sim-fliprejudge-b pilot NO-GO on absolute
+      // guardrails (lead +5, vp/100d +1.03) despite expedition
+      // vKill +2, and sim-narrowflip-b pooled NO-GO pricing
+      // narrow singly as default on the CORPSEGEAR-default-ON
+      // substrate (band 124301-124316: fires 28 scope-clean,
+      // guardrails all flat/negative, but primary expedition
+      // vKill delta +1 vs frozen bar +2). Narrow remains opt-in
+      // FLEESTAY=narrow, broad FLEESTAY=1 refused.
+      var fleeStayOn = false, fleeStayNarrow = false;
+      try { fleeStayOn = (typeof process !== 'undefined' && process.env &&
+        (process.env.FLEESTAY === '1' || process.env.FLEESTAY === 'narrow'));
+        fleeStayNarrow = (typeof process !== 'undefined' && process.env &&
+        process.env.FLEESTAY === 'narrow'); } catch (e) { fleeStayOn = false; fleeStayNarrow = false; }
+      // STAYVOICE (sim-stayvoice-b): wound-aware narrow-stay voice.
+      // Default ON inside FLEESTAY=narrow only; STAYVOICE=0 restores
+      // the exact single clean-winning line. Broad FLEESTAY=1 keeps
+      // the old line (refused scope, not polished here); FLEESTAY
+      // unset never fires, so the default game is byte-identical.
+      // Voice-only: the pick is a deterministic hash of speaker/day/
+      // monster/kind/temperament — no RNG drawn, no state written
+      // beyond the log line + record-only fleeStay.voice below.
+      var stayVoiceOn = false;
+      try { stayVoiceOn = fleeStayNarrow && !(typeof process !== 'undefined' && process.env &&
+        process.env.STAYVOICE === '0'); } catch (e) { stayVoiceOn = false; }
+      // STAYSEVERITY (sim-stayseverity-b): severity-calibrated
+      // narrow-stay voice. Default ON inside FLEESTAY=narrow +
+      // STAYVOICE-on only; STAYSEVERITY=0 restores the exact
+      // stayvoice lines (same pools, same hash pick). A scratch
+      // (hp/max >= 0.80) is spoken as a scratch, never bleeding;
+      // a heavy wound (< 0.40) keeps strong wording. Voice-only:
+      // deterministic hash, no RNG, no state beyond the log line
+      // + record-only fleeStay.voice.severity below.
+      var staySeverityOn = false;
+      try { staySeverityOn = stayVoiceOn && !(typeof process !== 'undefined' && process.env &&
+        process.env.STAYSEVERITY === '0'); } catch (e) { staySeverityOn = false; }
+      // STAYREPEAT (sim-stayrepeat-b): clause/tail rotation inside
+      // the severity narrow-stay voice. Default ON inside
+      // FLEESTAY=narrow + STAYVOICE-on + STAYSEVERITY-on only;
+      // STAYREPEAT=0 restores the exact stayseverity lines (same
+      // pools, same hash picks, no memory read or written). The
+      // stateless hash repeated clauses robotically ("It got me
+      // good" 4/9 corpus lines, tails x2 — stayseverity sense
+      // read); rotation is per-village least-used counts in
+      // state._stayRepeatVoice (corpse-take/grant shape-rotation
+      // precedent, defervoice least-spoken shape), hash tiebreak
+      // on the same offsets, so a slot's first pick is byte-
+      // identical to the hash pick and only would-be repeats
+      // deflect. Voice-only: no RNG drawn, pools/tier thresholds
+      // frozen, rotation chooses only within the described
+      // person's own tier pool.
+      var stayRepeatOn = false;
+      try { stayRepeatOn = staySeverityOn && !(typeof process !== 'undefined' && process.env &&
+        process.env.STAYREPEAT === '0'); } catch (e) { stayRepeatOn = false; }
+      rec.fleeStay.on = !!fleeStayOn;
+      rec.fleeStay.narrow = !!fleeStayNarrow;
+      // TRICKOPEN (sim-trickopen-a): a known trick performed by
+      // the lead OPENS the beast for the party — ally strikes
+      // that round deal x2. Vettrick measured the gap: the
+      // trick spends the lead's action (parity, unchanged)
+      // and the party got nothing for it, so trick-known
+      // geared parties fled/died at the old rate. Env-gated,
+      // OFF by default: browser process undefined = off;
+      // unset/=0 no multiplier, no log line, no RNG drawn
+      // (counters record-only both modes).
+      var trickOpenOn = false;
+      try { trickOpenOn = (typeof process !== 'undefined' && process.env &&
+        process.env.TRICKOPEN === '1'); } catch (e) { trickOpenOn = false; }
+      rec.trickOpen.on = !!trickOpenOn;
       try { bravery = (((this.agencyOf(vid) || {}).xp || {})[vid] || {}).bravery || 0; } catch (e) {}
       // CONTESTS (Steve 2026-10-08): the crowd's roar steadies the arm —
       // watcher's cheer arrives as real bravery, not win-odds.
@@ -642,6 +805,23 @@
         if (S.equipment && S.equipment.weaponBonusOf)
           wb = Math.round(((S.equipment.weaponBonusOf(vp, this.data.items, 'melee') || 0) +
                            (S.equipment.weaponBonusOf(vp, this.data.items, 'ranged') || 0)) / 2);
+        // TIERSTRIKE (sim-gearup-b2): the fighter's tier is the best
+        // tier among their equipped weapons — a weapon def's tier is
+        // def.tier || def.lootTier || 1 (only the 7 alien weapons carry
+        // either field; ordinary weapons are tier 1). Multiplier
+        // 1 + 0.5*(tier-1): T1 x1.0, T2 x1.5, T3 x2.0, T4 x2.5.
+        // The fold-in above is untouched (un-halving stays a later
+        // option); this scales the rolled strike, same idiom as the
+        // ability strikeMult / Blooded / DMGPIN multipliers.
+        try {
+          var _tsDefs = this.data.items || [];
+          var _tsDefOf = function (id) { for (var _di = 0; _di < _tsDefs.length; _di++) if (_tsDefs[_di].id === id) return _tsDefs[_di]; return null; };
+          var _tsTierOf = function (ent) { if (!ent) return 1; var _d = _tsDefOf(ent.itemId || ent.id); if (!_d) return 1; return (_d.tier || _d.lootTier || 1); };
+          var _tsEq = vp.equipped || {};
+          gearTier = Math.max(_tsTierOf(_tsEq.melee || _tsEq.weapon), _tsTierOf(_tsEq.ranged));
+          gearTierMult = 1 + 0.5 * (gearTier - 1);
+          rec.gearTier = { on: !!tierStrikeOn, leadTier: gearTier, leadMult: gearTierMult, allyMult: 1, ally2Mult: 1, ally3Mult: 1 };
+        } catch (e) {}
         // ARMOR (Steve 2026-10-09): equipped armor absorbs, mirroring the
         // tactical engine's diminishing-returns curve (r = P/(P+20)).
         // Villagers wear armor now — the fight must respect it.
@@ -669,6 +849,7 @@
       var GPf = (_g.Scattering || {}).Godpath || null, gpF = null;
       try { if (GPf && GPf.fieldBegin) gpF = GPf.fieldBegin(this, vid, vAbs); } catch (e) { console.warn('[godpath] fieldBegin', e); }
       if (gpF && gpF.armorAdd) varmor += gpF.armorAdd; // chitin_skin's armor.flat, held
+      rec.realArmor = { on: !!realArmorOn, leadArmor: varmor }; // REALARMOR audit (sim-realarmor-b)
       var gpC = function (extra) {
         var c = { round: rec.rounds, vHp: vHp, vHpMax: vHpMax, allyIn: allyIn, allyHp: allyHp, allyMax: allyMax, RR: RR, lroll: lroll, vName: vName, mName: mName, log: rec.log, members: members };
         for (var k in (extra || {})) c[k] = extra[k];
@@ -692,7 +873,8 @@
       var abAim = false, abAimed = false, abWarCried = false, abScreamed = false,
           abBraced = false, abDebtSettled = false, abStun = 0, abRoundTaken = 0,
           abLastRoundTaken = 0, abHaymakerRound = false, abMedicated = false,
-          abDrewFire = false, abBodyguarded = false, abRallied = false;
+          abDrewFire = false, abBodyguarded = false, abRallied = false,
+          leadShieldTold = false;
       // ABILITY TRANSLATION, WAVE 2 (lootabilities Arm 4, 2026-10-31): the
       // combat cards the field engine never read — freeze_tag, tripwire,
       // shoulder_check, hogtie, come_get_some, leech, brawler_instinct,
@@ -936,7 +1118,7 @@
           // sighting — the type was seen alive today. The stamp is
           // the re-seed's liveness half; the method itself is
           // flag-gated (a no-op with PLANRESEED unset).
-          try { if (this.winPlanNoteSighting) this.winPlanNoteSighting(mdef && mdef.id); } catch (e) {}
+          try { if (this.winPlanNoteSighting) this.winPlanNoteSighting(mdef && mdef.id, vid, 'evaded', []); } catch (e) {}
           return rec;
         }
         rec.log.push(vName + ' walks straight into ' + mPhrase + '. No avoiding it.');
@@ -946,6 +1128,8 @@
         if (vHasAb('ambush')) {
           ffFired('ambush');
           var _od = lroll([4 + wb, 8 + wb]);
+          // TIERSTRIKE (sim-gearup-b2): the ambush is the lead's own strike.
+          if (tierStrikeOn && gearTierMult !== 1) _od = Math.round(_od * gearTierMult);
           members[0].hp -= _od; rec.mDealt += _od;
           if (members[0].hp <= 0) members[0].alive = false;
           rec.log.push(vName + ' was already waiting — ambush! Opening strike for ' + _od + '.');
@@ -1106,6 +1290,9 @@
               _ammoN--;
               if (RR() < _hitP) {
                 var _vd = lroll([4 + _wbR, 8 + _wbR]);
+                // TIERSTRIKE (sim-gearup-b2): the volley shot scales with
+                // the ranged weapon's own tier, not the lead's best tier.
+                if (tierStrikeOn && _rdef) { var _tsT = (_rdef.tier || _rdef.lootTier || 1); if (_tsT > 1) _vd = Math.round(_vd * (1 + 0.5 * (_tsT - 1))); }
                 members[0].hp -= _vd; rec.mDealt += _vd; _vh++; _vdmg += _vd;
                 if (members[0].hp <= 0) members[0].alive = false;
                 if (_isGun) {
@@ -1251,6 +1438,9 @@
           if (_cfW) _cfW = _cfW.charAt(0).toLowerCase() + _cfW.slice(1);
           if (wave >= 3 && _cf && rec.mDealt === 0 && !opts.noFlee && members[0].hp > 0) {
             var _cfVd = lroll([4 + wb, 8 + wb]);
+            // TIERSTRIKE (sim-gearup-b2): the finish strike is the lead's
+            // own weapon strike — same tier scaling as the round strikes.
+            if (tierStrikeOn && gearTierMult !== 1) _cfVd = Math.round(_cfVd * gearTierMult);
             rec.contactFinishAttempted = true;
             rec.contactFinishWeapon = _cf.def.name || null;
             rec.contactFinishInstrument = _cf.kind;
@@ -1397,7 +1587,7 @@
       var ally2On = false;
       try { ally2On = (typeof process !== 'undefined' && process.env && process.env.FIGHTALLY2 === '1'); } catch (e) { ally2On = false; }
       var ally2In = false, ally2Hp = 0, ally2Max = 70, ally2Vid = null, ally2Name = 'Someone';
-      var ally2EntryHp = 0, ally2Wb = null, ally2Armor = 0, ally2StrikeMult = 1, ally2Called = false;
+      var ally2EntryHp = 0, ally2Wb = null, ally2Armor = 0, ally2StrikeMult = 1, ally2TierMult = 1, ally2Called = false;
       // ALLYSLOT3 (sim-allyslot3-b, finding #2515): the third ally slot.
       // Same shape as the second slot (own body, gear, wound settlement),
       // gated on ALLYSLOT3=1. The slot only ever fills from a launched
@@ -1408,7 +1598,7 @@
       var ally3On = false;
       try { ally3On = (typeof process !== 'undefined' && process.env && process.env.ALLYSLOT3 === '1'); } catch (e) { ally3On = false; }
       var ally3In = false, ally3Hp = 0, ally3Max = 70, ally3Vid = null, ally3Name = 'Someone';
-      var ally3EntryHp = 0, ally3Wb = null, ally3Armor = 0, ally3StrikeMult = 1, ally3Called = false;
+      var ally3EntryHp = 0, ally3Wb = null, ally3Armor = 0, ally3StrikeMult = 1, ally3TierMult = 1, ally3Called = false;
       var helpCalled = false, allyIn = false, allyHp = 0;
       // JOINENDLINES (sim-joinendlines-a, 2026-10-29): true only when the
       // hopeless-shout branch below fired this fight — NOT for
@@ -1443,7 +1633,7 @@
       // Read from the ally's own fieldBegin state — numbers only, no
       // counter consumption (no harry/birds side effects borrowed
       // from the leader's state).
-      var allyWb = null, allyArmor = 0, allyStrikeMult = 1;
+      var allyWb = null, allyArmor = 0, allyStrikeMult = 1, allyTierMult = 1;
       // FIGHTALLY2: allyGear used to write the single ally's gear into
       // shared closure vars — a second call would have overwritten the
       // first ally's numbers. It now RETURNS the gear read ({wb, armor,
@@ -1457,11 +1647,21 @@
           var ap = ((_G.data.villagers || []).find(function (x) { return x.id === id; }) ||
                     (_G.data.background_survivors || []).find(function (x) { return x.id === id; })) || null;
           if (!ap) return null;
-          var _wb = 0, _armor = 0, _mult = 1;
+          var _wb = 0, _armor = 0, _mult = 1, _tier = 1, _tierMult = 1;
           if (S.equipment && S.equipment.weaponBonusOf)
             _wb = Math.round(((S.equipment.weaponBonusOf(ap, _G.data.items, 'melee') || 0) +
                                  (S.equipment.weaponBonusOf(ap, _G.data.items, 'ranged') || 0)) / 2);
           else _wb = 0;
+          // TIERSTRIKE (sim-gearup-b2): the ally's own best-weapon tier,
+          // same rule as the lead (def.tier || def.lootTier || 1).
+          try {
+            var _tDefs = _G.data.items || [];
+            var _tDefOf = function (id) { for (var _tdi = 0; _tdi < _tDefs.length; _tdi++) if (_tDefs[_tdi].id === id) return _tDefs[_tdi]; return null; };
+            var _tTierOf = function (ent) { if (!ent) return 1; var _td = _tDefOf(ent.itemId || ent.id); if (!_td) return 1; return (_td.tier || _td.lootTier || 1); };
+            var _tEq = ap.equipped || {};
+            _tier = Math.max(_tTierOf(_tEq.melee || _tEq.weapon), _tTierOf(_tEq.ranged));
+            _tierMult = 1 + 0.5 * (_tier - 1);
+          } catch (e) {}
           if (S.equipment && S.equipment.armorOf) _armor = S.equipment.armorOf(ap, _G.data.items) || 0;
           try {
             var _aAbs = [];
@@ -1473,7 +1673,7 @@
               if (_aGp) _mult = ((_aGp.strikeMult || 1) * (_aGp.power || 1));
             }
           } catch (e) {}
-          return { wb: _wb, armor: _armor, strikeMult: _mult };
+          return { wb: _wb, armor: _armor, strikeMult: _mult, tierMult: _tierMult, tier: _tier };
         } catch (e) { return null; }
       };
       // anyAllyLive(): FIGHTALLY2 — "someone stands beside them" reads
@@ -1489,6 +1689,22 @@
         if (ally2On && ally2In && ally2Hp > 0) return ally2Name;
         if (ally3On && ally3In && ally3Hp > 0) return ally3Name;
         return allyName;
+      };
+      // LEADSHIELD2 shape check (record-only): lead alive <=40 HP
+      // beside a live in-fight ally of strictly higher tier
+      // multiplier. Ally HP superiority is eligibility, not shape.
+      // Called at door-join entry, monster-phase blow resolution,
+      // morale entry (catches wounded-by-the-blow then flee before
+      // the next monster phase), and fight close.
+      var _lsNoteShape = function () {
+        try {
+          if (rec.leadShield.shapeWounded) return;
+          if (!(vHp > 0 && vHp <= 40)) return;
+          if ((allyIn && allyHp > 0 && allyTierMult > gearTierMult) ||
+              (ally2On && ally2In && ally2Hp > 0 && ally2TierMult > gearTierMult) ||
+              (ally3On && ally3In && ally3Hp > 0 && ally3TierMult > gearTierMult))
+            rec.leadShield.shapeWounded = true;
+        } catch (e) {}
       };
       var allyBody = function (id) {
         try {
@@ -1507,9 +1723,9 @@
         helpCalled = true; allyIn = true;
         allyVid = allyVids.shift(); allies--;
         var _ab0 = allyBody(allyVid); allyHp = _ab0.entry; allyMax = _ab0.max; allyEntryHp = _ab0.entry;
-        rec.allyTakenP4 = 0; // FIGHTBLEND-B: a new ally starts a new P4 total.
+        rec.allyTakenP4 = 0; rec.allyTakenReal = 0; // FIGHTBLEND-B/REALARMOR: a new ally starts new parallel totals.
         var _g0 = allyGear(allyVid);
-        if (_g0) { allyWb = _g0.wb; allyArmor = _g0.armor; allyStrikeMult = _g0.strikeMult; }
+        if (_g0) { allyWb = _g0.wb; allyArmor = _g0.armor; allyStrikeMult = _g0.strikeMult; allyTierMult = _g0.tierMult || 1; }
         // FIGHTALLY2: with the second slot on, the second ally at the
         // door charges in too — same body/gear read, same trust bump,
         // same "already at the door" line. Off-mode this block never
@@ -1518,9 +1734,9 @@
           ally2Called = true; ally2In = true;
           ally2Vid = allyVids.shift(); allies--;
           var _ab0b = allyBody(ally2Vid); ally2Hp = _ab0b.entry; ally2Max = _ab0b.max; ally2EntryHp = _ab0b.entry;
-          rec.ally2TakenP4 = 0;
+          rec.ally2TakenP4 = 0; rec.ally2TakenReal = 0;
           var _g0b = allyGear(ally2Vid);
-          if (_g0b) { ally2Wb = _g0b.wb; ally2Armor = _g0b.armor; ally2StrikeMult = _g0b.strikeMult; }
+          if (_g0b) { ally2Wb = _g0b.wb; ally2Armor = _g0b.armor; ally2StrikeMult = _g0b.strikeMult; ally2TierMult = _g0b.tierMult || 1; }
           try {
             var _fa0b = (opts.foreignAllies || {})[ally2Vid];
             ally2Name = (_fa0b && _fa0b.name) || opts.allyName || refName(ally2Vid);
@@ -1537,9 +1753,9 @@
           ally3Called = true; ally3In = true;
           ally3Vid = allyVids.shift(); allies--;
           var _ab0c = allyBody(ally3Vid); ally3Hp = _ab0c.entry; ally3Max = _ab0c.max; ally3EntryHp = _ab0c.entry;
-          rec.ally3TakenP4 = 0;
+          rec.ally3TakenP4 = 0; rec.ally3TakenReal = 0;
           var _g0c = allyGear(ally3Vid);
-          if (_g0c) { ally3Wb = _g0c.wb; ally3Armor = _g0c.armor; ally3StrikeMult = _g0c.strikeMult; }
+          if (_g0c) { ally3Wb = _g0c.wb; ally3Armor = _g0c.armor; ally3StrikeMult = _g0c.strikeMult; ally3TierMult = _g0c.tierMult || 1; }
           try {
             var _fa0c = (opts.foreignAllies || {})[ally3Vid];
             ally3Name = (_fa0c && _fa0c.name) || opts.allyName || refName(ally3Vid);
@@ -1558,6 +1774,7 @@
         rec.log.push(allyName + ' is already at the door — charges in with ' + vName + '!');
         try { if (this.bumpTrust) this.bumpTrust(allyVid, 1); } catch (e) {}
       }
+      _lsNoteShape(); // LEADSHIELD2: entry shape (door party, wounded lead)
       // DMGPIN (sim-dmgpin-b, finding #2605/#2619): a pinned quad
       // strikes as one unit. The gate is computed ONCE, here, after
       // the door block and before the round loop — so only a FULL
@@ -1995,6 +2212,55 @@
                 _wardAllyVid = _hVid;
                 rec.log.push(vName + ' steps into the blow meant for ' + _hName + '. Not them.');
               }
+              // LEADSHIELD (sim-leadshield-b; wave-gated +
+              // all-fight counting sim-leadshield2-b): the reverse
+              // interposition, for the pairpool death shape only. A
+              // blow aimed at a badly wounded lead (HP <= 40 — every
+              // pooled lead death was at <=38 HP at the killing blow)
+              // is taken instead by a live ally carrying a strictly
+              // higher weapon tier than the lead and standing
+              // healthier than the lead: the armed companion steps
+              // between their leader and the beast. The blow then
+              // runs the ally's own armor/worn-damage path below —
+              // damage is moved, never deleted. Runs after bodyguard,
+              // so a wounded lead who just stepped in for the armed
+              // ally gets pulled back behind them. Voiced once per
+              // fight; repeats counted on rec.leadShieldFires.
+              // WAVE-GATE: fires only at monster wave>=4 (the priced
+              // pool); wave-1-3 blows are counted, never interposed.
+              // Counters run in both env modes, every wave: aimed
+              // wounded blows and eligible blows price the
+              // conjunction whether or not the shield may act.
+              // No RNG draw; off-mode outcome/log unchanged.
+              _lsNoteShape();
+              if (!hittingAlly && total > 0 && vHp > 0 && vHp <= 40) {
+                rec.leadShield.leadAimedWoundedBlows++;
+                var _lsBest = null;
+                for (var _lsi = 0; _lsi < _liveAllies.length; _lsi++) {
+                  var _lsIdx = _liveAllies[_lsi];
+                  var _lsTier = _lsIdx === 3 ? ally3TierMult : (_lsIdx === 2 ? ally2TierMult : allyTierMult);
+                  var _lsHp = _lsIdx === 3 ? ally3Hp : (_lsIdx === 2 ? ally2Hp : allyHp);
+                  if (!(_lsTier > gearTierMult) || !(_lsHp > vHp)) continue;
+                  if (!_lsBest || _lsTier > _lsBest.tier || (_lsTier === _lsBest.tier && _lsHp > _lsBest.hp))
+                    _lsBest = { idx: _lsIdx, tier: _lsTier, hp: _lsHp };
+                }
+                if (_lsBest) rec.leadShield.eligibleBlows++;
+                if (leadShieldOn && wave >= 4 && _lsBest) {
+                  hittingAlly = true;
+                  _hitAllyIdx = _lsBest.idx;
+                  _hIdx = _lsBest.idx;
+                  _hVid = _hIdx === 3 ? ally3Vid : (_hIdx === 2 ? ally2Vid : allyVid);
+                  _hName = _hIdx === 3 ? ally3Name : (_hIdx === 2 ? ally2Name : allyName);
+                  _hArmor = _hIdx === 3 ? ally3Armor : (_hIdx === 2 ? ally2Armor : allyArmor);
+                  _hHp = _lsBest.hp;
+                  rec.leadShieldFires = (rec.leadShieldFires | 0) + 1;
+                  rec.leadShield.fires = rec.leadShieldFires;
+                  if (!leadShieldTold) {
+                    leadShieldTold = true;
+                    rec.log.push(_hName + ' steps between ' + vName + ' and ' + mPhrase + '. "Behind me. You\'ve taken enough."');
+                  }
+                }
+              }
               if (!hittingAlly && gpF && total > 0) {
                 var beamDamage = beamShare > 0 ? Math.min(d, total) : 0;
                 var _gpLogN1 = rec.log.length;
@@ -2015,6 +2281,20 @@
                 try { _p4Pierce = (mdef && mdef.pierce) || 0; } catch (e) {}
                 var _p4r = this.armorReduction(4, _p4Pierce);
                 _p4Total = total - Math.min(total - 1, Math.round(total * _p4r));
+              }
+              // REALARMOR (sim-realarmor-b): the same parallel total
+              // mitigated with the TARGET's actual armor protection
+              // (lead varmor / ally _hArmor — the values the live
+              // absorption below uses), same pierce hook and same
+              // exclusions as the P4 total. No RNG draw. Accumulated
+              // beside the P4 totals; the morale race reads it only
+              // when REALARMOR=1.
+              var _realTotal = 0;
+              if (total > 0) {
+                var _realPierce = 0;
+                try { _realPierce = (mdef && mdef.pierce) || 0; } catch (e) {}
+                var _realR = this.armorReduction(hittingAlly ? _hArmor : varmor, _realPierce);
+                _realTotal = total - Math.min(total - 1, Math.round(total * _realR));
               }
               if (!hittingAlly && varmor > 0 && total > 0) {
                 // ARMOR (Steve 2026-10-09; retuned sim-survivaltime-b
@@ -2099,6 +2379,12 @@
                 if (_hIdx === 3) rec.ally3TakenP4 += (_p4Total - _p4Leech);
                 else if (_hIdx === 2) rec.ally2TakenP4 += (_p4Total - _p4Leech);
                 else rec.allyTakenP4 += (_p4Total - _p4Leech);
+                // REALARMOR: same split at the real-armor rate.
+                var _realLeech = (vHasAb('leech') && total > 0) ? Math.floor(_realTotal / 2) : 0;
+                rec.vTakenReal += _realLeech;
+                if (_hIdx === 3) rec.ally3TakenReal += (_realTotal - _realLeech);
+                else if (_hIdx === 2) rec.ally2TakenReal += (_realTotal - _realLeech);
+                else rec.allyTakenReal += (_realTotal - _realLeech);
                 // GOD-PATH HOLD (fieldAllyDown) is singular by design —
                 // it only ever knew the one ally. The second slot
                 // bypasses it (documented in the prereg).
@@ -2151,6 +2437,7 @@
                 vHp -= total; rec.vTaken += total; abRoundTaken += total;
                 // FIGHTBLEND-B: the P4 parallel total lands on the leader.
                 rec.vTakenP4 += _p4Total;
+                rec.vTakenReal += _realTotal; // REALARMOR parallel total
                 vBeamTaken += Math.max(0, Math.min(total, Math.round(total * beamShare)));
                 if (_wardVia && _wardAllyVid && total > 0 && mdef.id && !wardCarries.some(x => x.ally === _wardAllyVid))
                   wardCarries.push({ ally: _wardAllyVid, via: _wardVia, wound: total, day: day });
@@ -2183,6 +2470,20 @@
             try {
               trickAct = this.villagerTrickAction(vid, mdef, { round: round, vHp: vHp, vHpMax: vHpMax, lead: lead, rec: rec, vp: vp, members: members });
             } catch (e) { trickAct = null; }
+            // TRICKOPEN: eligibility priced both modes; the
+            // window itself only when the flag is on. trickAct
+            // non-null already requires village trick/counter
+            // knowledge (perception-clean); a live ally must
+            // stand to use the opening. Dismissal tricks that
+            // break out of the round (offer_food/poison) never
+            // reach an ally strike, so they never fire.
+            var trickOpenRound = false;
+            try {
+              if (trickAct && ((mdef.wave | 0) >= 4) && anyAllyLive()) {
+                rec.trickOpen.eligibleRounds++;
+                trickOpenRound = !!trickOpenOn;
+              }
+            } catch (e) { trickOpenRound = false; }
             // GOD-PATH VERB (parity 2026-10-14): free verbs (Foresight, Coin
             // Guard, Stoke) ride along; a turn verb spends the action.
             var gpOut = null;
@@ -2557,6 +2858,8 @@
             } else {
               var vd = lroll([4 + wb, 8 + wb]); // tactical formula, verbatim
               var abNote = '';
+              // TIERSTRIKE (sim-gearup-b2): gear tier scales the strike.
+              if (tierStrikeOn && gearTierMult !== 1) { vd = Math.round(vd * gearTierMult); abNote += ' (tier x' + gearTierMult.toFixed(1) + ')'; }
               // SIG W3C (2026-10-10): buffering mirage — the strike lands on
               // the brightest frame (where it was), not the faintest (where it is).
               if (sigFx.vMiss && RR() < 0.5) { vd = 0; abNote += ' (bright frame — mirage miss)'; }
@@ -2666,6 +2969,8 @@
             if (allyIn && allyHp > 0 && lead.hp > 0) {
               var ad = (allyWb != null) ? lroll([4 + allyWb, 8 + allyWb]) : lroll([3, 6]);
               if (allyWb != null && allyStrikeMult !== 1) ad = Math.round(ad * allyStrikeMult);
+              // TIERSTRIKE (sim-gearup-b2): the ally's own gear tier.
+              if (allyWb != null && tierStrikeOn && allyTierMult !== 1) ad = Math.round(ad * allyTierMult);
               // BLOODED (sim-wave5kill-a): the ally's strike, same rule.
               // Village allies only — a foreign ally was never taught by
               // the village's veterans (opts.foreignAllies marks them).
@@ -2683,9 +2988,20 @@
               }
               // DMGPIN (sim-dmgpin-b): the first ally's strike, same rule.
               if (dmgPinOn && ad > 0) { ad = Math.round(ad * 2); dmgPinTell(); }
+              // TRICKOPEN: the lead's trick opened it — this
+              // ally strike lands in the window (x2).
+              if (trickOpenRound && ad > 0) {
+                rec.trickOpen.bonusDmg += ad;
+                if (!rec.trickOpen._loggedRound || rec.trickOpen._loggedRound !== round) {
+                  rec.trickOpen._loggedRound = round;
+                  rec.trickOpen.fires++;
+                  rec.log.push('R' + round + ': the trick opens it — ' + vName + ' holds its attention and the party strikes through the gap. (trick opening x2)');
+                }
+                ad = Math.round(ad * 2);
+              }
               lead.hp -= ad; rec.mDealt += ad; rec.allyDealt += ad;
               if (lead.hp <= 0) lead.alive = false;
-              rec.log.push('R' + round + ': ' + allyName + ' strikes for ' + ad + (allyStrikeMult !== 1 ? ' (x' + allyStrikeMult.toFixed(1) + ')' : '') + (dmgPinOn ? ' (pinned x2)' : '') + ' (' + Math.max(0, lead.hp) + ' left)');
+              rec.log.push('R' + round + ': ' + allyName + ' strikes for ' + ad + (allyStrikeMult !== 1 ? ' (x' + allyStrikeMult.toFixed(1) + ')' : '') + (tierStrikeOn && allyTierMult !== 1 ? ' (tier x' + allyTierMult.toFixed(1) + ')' : '') + (dmgPinOn ? ' (pinned x2)' : '') + ' (' + Math.max(0, lead.hp) + ' left)');
               // GEARTIER-A (abilities pass): Live Broadcast — the ally
               // fights louder for two rounds. The counter is set by
               // fieldAct on the call round and consumed here, one
@@ -2695,6 +3011,9 @@
                 gpF.broadcastN--;
                 var _bd = (allyWb != null) ? lroll([4 + allyWb, 8 + allyWb]) : lroll([3, 6]);
                 if (allyWb != null && allyStrikeMult !== 1) _bd = Math.round(_bd * allyStrikeMult);
+                // TIERSTRIKE (sim-gearup-b2): the broadcast echo is the
+                // same ally's extra strike — it scales with their tier.
+                if (allyWb != null && tierStrikeOn && allyTierMult !== 1) _bd = Math.round(_bd * allyTierMult);
                 // DMGPIN (sim-dmgpin-b): the broadcast echo is the same
                 // ally's extra strike — it doubles with the rest.
                 if (dmgPinOn && _bd > 0) { _bd = Math.round(_bd * 2); dmgPinTell(); }
@@ -2711,6 +3030,8 @@
             if (ally2On && ally2In && ally2Hp > 0 && lead.hp > 0) {
               var ad2 = (ally2Wb != null) ? lroll([4 + ally2Wb, 8 + ally2Wb]) : lroll([3, 6]);
               if (ally2Wb != null && ally2StrikeMult !== 1) ad2 = Math.round(ad2 * ally2StrikeMult);
+              // TIERSTRIKE (sim-gearup-b2): the second ally's own gear tier.
+              if (ally2Wb != null && tierStrikeOn && ally2TierMult !== 1) ad2 = Math.round(ad2 * ally2TierMult);
               if ((mdef && (mdef.wave | 0)) === 5 && ad2 > 0 && ally2Wb != null && !(opts.foreignAllies || {})[ally2Vid] && this.villageBlooded && this.villageBlooded()) {
                 try {
                   var _bdm2b = (typeof this.bloodedCfg === 'function' ? this.bloodedCfg().dmgMult : 1.5) || 1.5;
@@ -2723,9 +3044,20 @@
               }
               // DMGPIN (sim-dmgpin-b): the second ally's strike, same rule.
               if (dmgPinOn && ad2 > 0) { ad2 = Math.round(ad2 * 2); dmgPinTell(); }
+              // TRICKOPEN: the lead's trick opened it — this
+              // ally strike lands in the window (x2).
+              if (trickOpenRound && ad2 > 0) {
+                rec.trickOpen.bonusDmg += ad2;
+                if (!rec.trickOpen._loggedRound || rec.trickOpen._loggedRound !== round) {
+                  rec.trickOpen._loggedRound = round;
+                  rec.trickOpen.fires++;
+                  rec.log.push('R' + round + ': the trick opens it — ' + vName + ' holds its attention and the party strikes through the gap. (trick opening x2)');
+                }
+                ad2 = Math.round(ad2 * 2);
+              }
               lead.hp -= ad2; rec.mDealt += ad2; rec.allyDealt += ad2; rec.ally2Dealt += ad2;
               if (lead.hp <= 0) lead.alive = false;
-              rec.log.push('R' + round + ': ' + ally2Name + ' strikes for ' + ad2 + (ally2StrikeMult !== 1 ? ' (x' + ally2StrikeMult.toFixed(1) + ')' : '') + (dmgPinOn ? ' (pinned x2)' : '') + ' (' + Math.max(0, lead.hp) + ' left)');
+              rec.log.push('R' + round + ': ' + ally2Name + ' strikes for ' + ad2 + (ally2StrikeMult !== 1 ? ' (x' + ally2StrikeMult.toFixed(1) + ')' : '') + (tierStrikeOn && ally2TierMult !== 1 ? ' (tier x' + ally2TierMult.toFixed(1) + ')' : '') + (dmgPinOn ? ' (pinned x2)' : '') + ' (' + Math.max(0, lead.hp) + ' left)');
             }
             // ALLYSLOT3: the third ally fights too — same tactical
             // formula on their OWN weapon, same blooded rule, their own
@@ -2734,6 +3066,8 @@
             if (ally3On && ally3In && ally3Hp > 0 && lead.hp > 0) {
               var ad3 = (ally3Wb != null) ? lroll([4 + ally3Wb, 8 + ally3Wb]) : lroll([3, 6]);
               if (ally3Wb != null && ally3StrikeMult !== 1) ad3 = Math.round(ad3 * ally3StrikeMult);
+              // TIERSTRIKE (sim-gearup-b2): the third ally's own gear tier.
+              if (ally3Wb != null && tierStrikeOn && ally3TierMult !== 1) ad3 = Math.round(ad3 * ally3TierMult);
               if ((mdef && (mdef.wave | 0)) === 5 && ad3 > 0 && ally3Wb != null && !(opts.foreignAllies || {})[ally3Vid] && this.villageBlooded && this.villageBlooded()) {
                 try {
                   var _bdm3b = (typeof this.bloodedCfg === 'function' ? this.bloodedCfg().dmgMult : 1.5) || 1.5;
@@ -2746,9 +3080,20 @@
               }
               // DMGPIN (sim-dmgpin-b): the third ally's strike, same rule.
               if (dmgPinOn && ad3 > 0) { ad3 = Math.round(ad3 * 2); dmgPinTell(); }
+              // TRICKOPEN: the lead's trick opened it — this
+              // ally strike lands in the window (x2).
+              if (trickOpenRound && ad3 > 0) {
+                rec.trickOpen.bonusDmg += ad3;
+                if (!rec.trickOpen._loggedRound || rec.trickOpen._loggedRound !== round) {
+                  rec.trickOpen._loggedRound = round;
+                  rec.trickOpen.fires++;
+                  rec.log.push('R' + round + ': the trick opens it — ' + vName + ' holds its attention and the party strikes through the gap. (trick opening x2)');
+                }
+                ad3 = Math.round(ad3 * 2);
+              }
               lead.hp -= ad3; rec.mDealt += ad3; rec.allyDealt += ad3; rec.ally3Dealt += ad3;
               if (lead.hp <= 0) lead.alive = false;
-              rec.log.push('R' + round + ': ' + ally3Name + ' strikes for ' + ad3 + (ally3StrikeMult !== 1 ? ' (x' + ally3StrikeMult.toFixed(1) + ')' : '') + (dmgPinOn ? ' (pinned x2)' : '') + ' (' + Math.max(0, lead.hp) + ' left)');
+              rec.log.push('R' + round + ': ' + ally3Name + ' strikes for ' + ad3 + (ally3StrikeMult !== 1 ? ' (x' + ally3StrikeMult.toFixed(1) + ')' : '') + (tierStrikeOn && ally3TierMult !== 1 ? ' (tier x' + ally3TierMult.toFixed(1) + ')' : '') + (dmgPinOn ? ' (pinned x2)' : '') + ' (' + Math.max(0, lead.hp) + ' left)');
             }
           }
         }
@@ -2768,13 +3113,14 @@
             var _gpHp = GPf.fieldCheatDeath(gpF, gpC({ round: round }));
             if (_gpHp) {
               vHp = _gpHp; vAlive = true;
-              if (gpF.shedGear) { wb = 0; varmor = gpF.armorAdd || 0; gpF.shedGear = false; }
+              if (gpF.shedGear) { wb = 0; varmor = gpF.armorAdd || 0; gearTier = 1; gearTierMult = 1; gpF.shedGear = false; }
             }
           } catch (e) { console.warn('[godpath] cheat death', e); }
           gpTag(_gpLogN5);
         }
         if (vHp <= 0) { vAlive = false; rec.outcome = 'vDie'; break; }
         if (vHp / vHpMax < rec.minHpFrac) rec.minHpFrac = vHp / vHpMax;
+        _lsNoteShape(); // LEADSHIELD2: wounded-by-the-blow shape, before any flee below
         // TWOBLOW COMPANION (sim-twoblow-a, 2026-10-31; retained from
         // fieldfinish2): a committed fighter holds to 40%, not to
         // the 5% winning floor. Additional, never a replacement for
@@ -2818,7 +3164,15 @@
           var mlead = null;
           for (var lj = 0; lj < members.length; lj++) { if (members[lj].hp > 0) { mlead = members[lj]; break; } }
           if (mlead) {
-            var vDpr = rec.mDealt / round, mDpr = rec.vTakenP4 / round;
+            // REALARMOR (sim-realarmor-b): with the lever on, the race
+            // reads the real-armor parallel totals; off, the P4 totals
+            // exactly as before. Everything below (hypo HP, party pool,
+            // 0.85 hopeless / 1.1 winning margins) is unchanged.
+            var _raceV = realArmorOn ? rec.vTakenReal : rec.vTakenP4;
+            var _raceA1 = realArmorOn ? rec.allyTakenReal : rec.allyTakenP4;
+            var _raceA2 = realArmorOn ? rec.ally2TakenReal : rec.ally2TakenP4;
+            var _raceA3 = realArmorOn ? rec.ally3TakenReal : rec.ally3TakenP4;
+            var vDpr = rec.mDealt / round, mDpr = _raceV / round;
             var rtk = mlead.hp / Math.max(1, vDpr);  // rounds to drop the lead
             // FIGHTBLEND-B (sim-fightblend-b, 2026-11-08): the morale read
             // runs on the HYPOTHETICAL trajectory — the HP the fighter
@@ -2827,7 +3181,7 @@
             // The live HP still carries the worn protection; only the
             // judgment imagines protection 4. The party variant uses the
             // hypothetical ally HP the same way.
-            var vHpHypo = vHpStart - rec.vTakenP4;
+            var vHpHypo = vHpStart - _raceV;
             // HYPOFLOOR (sim-hypofloor-b): a fighter cannot be "more
             // than dead" in the imagined fight — floor each
             // hypothetical HP at 0 so one deeply-negative term stops
@@ -2845,20 +3199,20 @@
             // live ally's hypothetical HP, against the party's total
             // incoming rate. With only the first ally live this is
             // algebraically the old formula.
-            var _partyHpHypo = vHpHypo, _partyTakenP4 = rec.vTakenP4;
+            var _partyHpHypo = vHpHypo, _partyTakenP4 = _raceV;
             if (allyIn && allyHp > 0 && allyEntryHp > 0) {
-              _partyHpHypo += hypoFloorQuad ? Math.max(0, allyEntryHp - rec.allyTakenP4) : (allyEntryHp - rec.allyTakenP4);
-              _partyTakenP4 += rec.allyTakenP4;
+              _partyHpHypo += hypoFloorQuad ? Math.max(0, allyEntryHp - _raceA1) : (allyEntryHp - _raceA1);
+              _partyTakenP4 += _raceA1;
             }
             if (ally2On && ally2In && ally2Hp > 0 && ally2EntryHp > 0) {
-              _partyHpHypo += hypoFloorQuad ? Math.max(0, ally2EntryHp - rec.ally2TakenP4) : (ally2EntryHp - rec.ally2TakenP4);
-              _partyTakenP4 += rec.ally2TakenP4;
+              _partyHpHypo += hypoFloorQuad ? Math.max(0, ally2EntryHp - _raceA2) : (ally2EntryHp - _raceA2);
+              _partyTakenP4 += _raceA2;
             }
             if (ally3On && ally3In && ally3Hp > 0 && ally3EntryHp > 0) {
-              _partyHpHypo += hypoFloorQuad ? Math.max(0, ally3EntryHp - rec.ally3TakenP4) : (ally3EntryHp - rec.ally3TakenP4);
-              _partyTakenP4 += rec.ally3TakenP4;
+              _partyHpHypo += hypoFloorQuad ? Math.max(0, ally3EntryHp - _raceA3) : (ally3EntryHp - _raceA3);
+              _partyTakenP4 += _raceA3;
             }
-            if (_partyTakenP4 !== rec.vTakenP4) {
+            if (_partyTakenP4 !== _raceV) {
               rtd = _partyHpHypo / Math.max(1, _partyTakenP4 / round);
             }
             hopeless = rtd < rtk * 0.85;              // losing before the lead falls — slow bleeds count (loosened 2026-10-13, was 0.6)
@@ -3006,6 +3360,331 @@
             }
           }
         }
+        // FLEESTAY (sim-fleestay-b): geared-party stay decision +
+        // denominator counters (record-only both env modes). Scope:
+        // expedition origin only (opts.expedition, passed solely by
+        // expeditionMonster — the leadshield2 scope-leak lesson),
+        // wave>=4, round>=2 morale check. Shape: party>=2 live and
+        // a tier>1 weapon multiplier among the live party. Eligible:
+        // shape + P4 hopeless + clearly winnable on REAL numbers —
+        // rtkReal (monster lead HP / party dpr, tier multipliers
+        // already in rec.mDealt) <= 6, party survival margin
+        // rtkReal*1.5 <= rtdRealParty (live party HP / actual taken
+        // rate through real armor), leader survival margin
+        // vHp > leaderRealRate * rtkReal * 1.25 (realarmor2: pooled
+        // race can read winning while the front person dies). Fire
+        // (FLEESTAY=1, or FLEESTAY=narrow with leader margin
+        // >=2.0 — sim-narrowstay-b: fleestay2 fatal tail sat at
+        // margin 1.51/1.79, kills median 4.68; narrow keeps the
+        // broad eligible denominator, narrowChecks counts the
+        // margin>=2.0 subset): hopeless suppressed, fleeAt 0.05,
+        // voiced once per fight by the lead. No RNG drawn; a later
+        // round failing the test flees exactly as today. Ordinary
+        // (un-geared / solo / non-expedition / wave<4) parties never
+        // reach the fire branch.
+        if (!opts.noFlee && opts.expedition === true && wave >= 4 && round >= 2 && members[0].hp > 0 && vHp > 0) {
+          rec.fleeStay.checks++;
+          var _fstLive = 1, _fstMaxMult = gearTierMult || 1;
+          var _fstLiveHp = Math.max(0, vHp), _fstEntryHp = vHpStart;
+          if (allyIn && allyHp > 0) { _fstLive++; _fstLiveHp += allyHp; _fstEntryHp += Math.max(0, allyEntryHp); if ((allyTierMult || 1) > _fstMaxMult) _fstMaxMult = allyTierMult; }
+          if (ally2In && ally2Hp > 0) { _fstLive++; _fstLiveHp += ally2Hp; _fstEntryHp += Math.max(0, ally2EntryHp); if ((ally2TierMult || 1) > _fstMaxMult) _fstMaxMult = ally2TierMult; }
+          if (ally3In && ally3Hp > 0) { _fstLive++; _fstLiveHp += ally3Hp; _fstEntryHp += Math.max(0, ally3EntryHp); if ((ally3TierMult || 1) > _fstMaxMult) _fstMaxMult = ally3TierMult; }
+          if (_fstLive >= 2 && _fstMaxMult > 1) {
+            rec.fleeStay.shapeChecks++;
+            if (hopeless && rec.intent !== 'learn') {
+              rec.fleeStay.hopelessShapeChecks++;
+              var _fstDpr = rec.mDealt / round;
+              var _fstRtk = _fstDpr > 0 ? members[0].hp / _fstDpr : Infinity;
+              var _fstTakenRate = Math.max(0, _fstEntryHp - _fstLiveHp) / round;
+              var _fstRtd = _fstTakenRate > 0 ? _fstLiveHp / _fstTakenRate : Infinity;
+              var _fstLeaderRate = Math.max(0, vHpStart - vHp) / round;
+              var _fstLeaderMargin = (_fstLeaderRate * _fstRtk) > 0 ? vHp / (_fstLeaderRate * _fstRtk) : Infinity;
+              if (_fstRtk <= 6 && _fstRtk * 1.5 <= _fstRtd && vHp > _fstLeaderRate * _fstRtk * 1.25) {
+                rec.fleeStay.eligibleChecks++;
+                if (_fstLeaderMargin >= 2.0) rec.fleeStay.narrowChecks++;
+                rec.fleeStay.eligibleRow = true;
+                if (!rec.fleeStay.firstEligible) {
+                  rec.fleeStay.firstEligible = { round: round,
+                    rtkReal: +_fstRtk.toFixed(2),
+                    rtdRealParty: isFinite(_fstRtd) ? +_fstRtd.toFixed(2) : 'Inf',
+                    leaderMargin: isFinite(_fstLeaderMargin) ? +_fstLeaderMargin.toFixed(2) : 'Inf',
+                    partyLive: _fstLive, maxTierMult: _fstMaxMult,
+                    monsterHp: members[0].hp, partyDpr: +_fstDpr.toFixed(2),
+                    leadHp: vHp };
+                }
+                if (fleeStayOn && (!fleeStayNarrow || _fstLeaderMargin >= 2.0)) {
+                  rec.fleeStay.fires++;
+                  if (!rec.fleeStayTold) {
+                    rec.fleeStayTold = true;
+                    // STAYVOICE (sim-stayvoice-b): read the party's
+                    // real wound state at the fire moment — lead +
+                    // every joined ally slot (a down ally keeps its
+                    // vid/name with hp<=0 after allyIn clears).
+                    // Wounded = joined and hp < max; down = hp<=0.
+                    // Recorded in BOTH voice modes (record-only) so
+                    // the analyzer can join fire -> line and prove
+                    // the named person was actually hurt.
+                    var _svMembers = [{ id: vid, name: vName, role: 'speaker',
+                      hp: vHp, max: vHpMax, entry: vHpStart,
+                      wounded: vHp < vHpMax, down: vHp <= 0 }];
+                    if (allyVid) _svMembers.push({ id: allyVid, name: allyName, role: 'companion',
+                      hp: allyHp, max: allyMax, entry: allyEntryHp,
+                      wounded: allyHp < allyMax, down: allyHp <= 0 });
+                    if (ally2Vid) _svMembers.push({ id: ally2Vid, name: ally2Name, role: 'companion',
+                      hp: ally2Hp, max: ally2Max, entry: ally2EntryHp,
+                      wounded: ally2Hp < ally2Max, down: ally2Hp <= 0 });
+                    if (ally3Vid) _svMembers.push({ id: ally3Vid, name: ally3Name, role: 'companion',
+                      hp: ally3Hp, max: ally3Max, entry: ally3EntryHp,
+                      wounded: ally3Hp < ally3Max, down: ally3Hp <= 0 });
+                    var _svSpeakerW = _svMembers[0].wounded;
+                    var _svDown = null, _svCompW = null;
+                    for (var _svi = 1; _svi < _svMembers.length; _svi++) {
+                      var _svm = _svMembers[_svi];
+                      if (_svm.down && !_svDown) _svDown = _svm;
+                      if (_svm.wounded && !_svm.down &&
+                          (!_svCompW || (_svm.hp / Math.max(1, _svm.max)) < (_svCompW.hp / Math.max(1, _svCompW.max))))
+                        _svCompW = _svm;
+                    }
+                    var _svKind = _svDown ? 'down'
+                      : (_svSpeakerW && _svCompW) ? 'both'
+                      : _svCompW ? 'companion'
+                      : _svSpeakerW ? 'speaker' : 'clean';
+                    var _svNamed = _svDown || _svCompW || null;
+                    // STAYSEVERITY tiers (frozen prereg §2): light
+                    // hp/max >= 0.80 (scratch words only), hurt
+                    // 0.40-0.80 (hurt/bleeding), heavy < 0.40
+                    // (strong wording required), down hp<=0.
+                    // Recorded in BOTH severity modes (record-only).
+                    var _svTier = function (m) {
+                      if (!m || !m.wounded) return null;
+                      if (m.down) return 'down';
+                      var r = m.hp / Math.max(1, m.max);
+                      return r >= 0.80 ? 'light' : r >= 0.40 ? 'hurt' : 'heavy';
+                    };
+                    var _svSpeakerTier = _svTier(_svMembers[0]);
+                    var _svNamedTier = _svTier(_svNamed);
+                    var _svLine = vName + ' looks at ' + mPhrase +
+                      ', at the gear in their hands, and shakes their head. "No. We are winning this. We stay." (Stay decision)';
+                    var _svShape = -1;
+                    // STAYREPEAT record (both legs, record-only):
+                    // pool indices actually spoken in the severity
+                    // composition; nulls outside it / when a slot
+                    // is not spoken. Before leg records its hash
+                    // indices with on:false.
+                    var _svRepeat = { on: false, speakerClause: null,
+                      namedClause: null, tail: null, shape: null };
+                    if (stayVoiceOn) {
+                      var _svName = _svNamed ? _svNamed.name : '';
+                      var _svPools = {
+                        down: [
+                          '"' + _svName + ' is down. We are not leaving them. We stay."',
+                          '"No. Not with ' + _svName + ' on the ground. We stay."',
+                          '"' + _svName + ' went down beside us. We finish this beside them. We stay."',
+                        ],
+                        both: [
+                          '"' + _svName + ' is hurt. So am I. We are still standing — we stay."',
+                          '"I know, ' + _svName + '. I am hurt too. Hold on — we stay and finish this."',
+                          '"' + _svName + ' is bleeding, I am bleeding, and we are still here. We stay."',
+                          '"We are both hurt, ' + _svName + '. Running hurt is how it picks us off. We stay."',
+                        ],
+                        companion: [
+                          '"' + _svName + ' is hurt. Running with ' + _svName + ' bleeding is how we lose them. We stay."',
+                          '"I see it, ' + _svName + '. Hold on. We stay — this ends here, not on the road home."',
+                          '"' + _svName + ' is bleeding and we are still standing. No. We stay."',
+                          '"Not while ' + _svName + ' is hurt and that thing can follow. We stay."',
+                        ],
+                        speaker: [
+                          '"I am hurt. I am still standing. We stay."',
+                          '"It got me. It does not get the rest of us. We stay."',
+                          '"I am bleeding, not beaten. We finish this. We stay."',
+                          '"Do not count me out yet. We stay."',
+                        ],
+                        clean: [
+                          '"No. We are winning this. We stay."',
+                          '"No. Look at it — we are winning. We stay."',
+                          '"We are not running from a fight we are winning. We stay."',
+                          '"No. This one is ours. We stay."',
+                        ],
+                      };
+                      var _svPool = _svPools[_svKind];
+                      // Deterministic rotation: hash of stable
+                      // speaker/day/monster/kind/temperament. No RNG.
+                      var _svKey = String(vid) + '|' + day + '|' + String(mdef.id || '') +
+                        '|' + _svKind + '|' + String(temper || '');
+                      var _svHash = 0;
+                      for (var _svk = 0; _svk < _svKey.length; _svk++)
+                        _svHash = ((_svHash * 31) + _svKey.charCodeAt(_svk)) >>> 0;
+                      _svShape = _svHash % _svPool.length;
+                      var _svPrefix = (_svKind === 'clean')
+                        ? vName + ' looks at ' + mPhrase + ', at the gear in their hands, and shakes their head. '
+                        : (_svNamed
+                          ? vName + ' looks at ' + mPhrase + ', then at ' + _svNamed.name + ', and shakes their head. '
+                          : vName + ' looks at ' + mPhrase + ', at the gear in their hands, and shakes their head. ');
+                      var _svSpoken = _svPool[_svShape];
+                      if (staySeverityOn && (_svKind === 'both' ||
+                          _svKind === 'companion' || _svKind === 'speaker')) {
+                        // STAYSEVERITY composition: per-person
+                        // clauses calibrated to each described
+                        // person's own tier; hash-rotated templates
+                        // + resolve tails. Down/clean pools above
+                        // are unchanged (already severity-true).
+                        var _svSpeakerClauses = {
+                          light: ['It scratched me', 'It only marked me',
+                            'I took a knock', 'It grazed me'],
+                          hurt: ['I am hurt', 'I am bleeding',
+                            'It got me good', 'I am hurt but standing'],
+                          heavy: ['I am badly hurt', 'I am bleeding hard',
+                            'I am barely standing', 'It hurt me bad'],
+                        };
+                        var _svNamedClauses = {
+                          light: [_svName + ' is scratched',
+                            _svName + ' took a knock',
+                            _svName + ' is only marked',
+                            _svName + ' is grazed'],
+                          hurt: [_svName + ' is hurt',
+                            _svName + ' is bleeding',
+                            _svName + ' is hurt but standing',
+                            _svName + ' is bleeding but standing'],
+                          heavy: [_svName + ' is badly hurt',
+                            _svName + ' is bleeding hard',
+                            _svName + ' is barely standing',
+                            _svName + ' is hurt bad'],
+                        };
+                        var _svTails = ['We stay.',
+                          'Hold on — we stay and finish this.',
+                          'Running now is how it picks us off. We stay.',
+                          'No. We stay.',
+                          'We finish this here. We stay.',
+                          'Not on the road home. We stay.'];
+                        // STAYREPEAT picks: least-used index per
+                        // slot (speaker clause by tier, named
+                        // clause by tier, tail, shape by kind),
+                        // hash-offset tiebreak identical to the
+                        // old pick when counts are fresh, last
+                        // pick excluded from the candidate set
+                        // (at a cycle boundary counts equalize
+                        // and least-used alone could re-pick the
+                        // clause just spoken). Counts within a
+                        // slot differ by at most 1, consecutive
+                        // picks in a slot never repeat, and max
+                        // share is ceil(N/pool)/N. With
+                        // STAYREPEAT=0 (or no state) every pick is
+                        // exactly the old hash pick.
+                        _svRepeat.on = !!stayRepeatOn;
+                        var _svMem = null;
+                        if (stayRepeatOn) {
+                          try {
+                            var _svSt = this.state || (this.state = {});
+                            _svMem = _svSt._stayRepeatVoice ||
+                              (_svSt._stayRepeatVoice = { counts: {}, last: {} });
+                            if (!_svMem.counts) _svMem.counts = {};
+                            if (!_svMem.last) _svMem.last = {};
+                          } catch (e) { _svMem = null; }
+                        }
+                        var _svPick = function (key, len, salt) {
+                          if (!_svMem) return salt % len;
+                          var counts = _svMem.counts[key];
+                          if (!Array.isArray(counts) || counts.length !== len) {
+                            counts = [];
+                            for (var _svi2 = 0; _svi2 < len; _svi2++) counts.push(0);
+                            _svMem.counts[key] = counts;
+                          }
+                          var min = Infinity, cand = [];
+                          for (var _svi3 = 0; _svi3 < len; _svi3++)
+                            if (counts[_svi3] < min) min = counts[_svi3];
+                          for (var _svi4 = 0; _svi4 < len; _svi4++)
+                            if (counts[_svi4] === min) cand.push(_svi4);
+                          if (cand.length > 1 && _svMem.last[key] != null) {
+                            var _svF = cand.filter(function (i) {
+                              return i !== _svMem.last[key]; });
+                            if (_svF.length) cand = _svF;
+                          }
+                          var idx = cand[salt % cand.length];
+                          counts[idx]++;
+                          _svMem.last[key] = idx;
+                          return idx;
+                        };
+                        _svShape = _svPick('shape:' + _svKind, 4, _svHash);
+                        _svRepeat.shape = _svShape;
+                        var _svSpeakerPool = _svSpeakerClauses[_svSpeakerTier] ||
+                          _svSpeakerClauses.heavy;
+                        var _svS = '';
+                        if (_svSpeakerTier) {
+                          _svRepeat.speakerClause = _svPick(
+                            'speaker:' + _svSpeakerTier,
+                            _svSpeakerPool.length, _svHash >>> 3);
+                          _svS = _svSpeakerPool[_svRepeat.speakerClause];
+                        }
+                        var _svC = '';
+                        if (_svNamedTier && _svNamedClauses[_svNamedTier]) {
+                          _svRepeat.namedClause = _svPick(
+                            'named:' + _svNamedTier,
+                            _svNamedClauses[_svNamedTier].length, _svHash >>> 5);
+                          _svC = _svNamedClauses[_svNamedTier][_svRepeat.namedClause];
+                        }
+                        // Tail counts only when actually spoken:
+                        // both always, companion shapes 0-1,
+                        // speaker shape 0 (other shapes carry
+                        // fixed endings).
+                        var _svTailSpoken = _svKind === 'both' ||
+                          (_svKind === 'companion' && _svShape <= 1) ||
+                          (_svKind === 'speaker' && _svShape === 0);
+                        var _svTail;
+                        if (_svTailSpoken) {
+                          _svRepeat.tail = _svPick('tail', _svTails.length,
+                            _svHash >>> 7);
+                          _svTail = _svTails[_svRepeat.tail];
+                        } else {
+                          _svTail = _svTails[(_svHash >>> 7) % _svTails.length];
+                        }
+                        var _svLower = function (s) {
+                          return s.replace(/^(It|I took)/, function (w) {
+                            return w.toLowerCase(); });
+                        };
+                        if (_svKind === 'both') {
+                          _svSpoken = '"' + [
+                            _svC + '. ' + _svS + '. ' + _svTail,
+                            _svS + '. ' + _svC + '. ' + _svTail,
+                            _svC + ', and ' + _svLower(_svS) + '. ' + _svTail,
+                            _svS + ', and ' + _svC + '. ' + _svTail,
+                          ][_svShape] + '"';
+                        } else if (_svKind === 'companion') {
+                          _svSpoken = '"' + [
+                            _svC + '. ' + _svTail,
+                            'I see it, ' + _svName + '. ' + _svC + '. ' + _svTail,
+                            _svC + ' — running now is how we lose them. We stay.',
+                            _svC + '. Not while that thing can follow. We stay.',
+                          ][_svShape] + '"';
+                        } else {
+                          _svSpoken = '"' + [
+                            _svS + '. ' + _svTail,
+                            _svS + '. It does not get the rest of us. We stay.',
+                            _svS + ' — not beaten. We stay.',
+                            _svS + '. Do not count me out yet. We stay.',
+                          ][_svShape] + '"';
+                        }
+                      }
+                      _svLine = _svPrefix + _svSpoken + ' (Stay decision)';
+                    }
+                    rec.fleeStay.voice = { speakerId: vid, speakerName: vName,
+                      day: day, round: round, kind: stayVoiceOn ? _svKind : 'old',
+                      woundKind: _svKind, shape: _svShape,
+                      namedId: _svNamed ? _svNamed.id : null,
+                      namedName: _svNamed ? _svNamed.name : null,
+                      severity: { speaker: _svSpeakerTier, named: _svNamedTier },
+                      repeat: _svRepeat,
+                      members: _svMembers, line: _svLine };
+                    rec.log.push(_svLine);
+                  }
+                  hopeless = false;
+                  winning = true;
+                  rec.everWinning = true;
+                  fleeAt = 0.05;
+                }
+              }
+            }
+          }
+        }
         // LEARN-VS-FIGHT (Steve 2026-10-13): the situational override. A
         // learning villager reads the first exchange — good odds → commit
         // to the kill. Not winning after the opening → withdraw with the
@@ -3026,9 +3705,9 @@
           helpCalled = true; allyIn = true;
           allyVid = allyVids.shift(); allies--;
           var _ab1 = allyBody(allyVid); allyHp = _ab1.entry; allyMax = _ab1.max; allyEntryHp = _ab1.entry;
-          rec.allyTakenP4 = 0; // FIGHTBLEND-B: a new ally starts a new P4 total.
+          rec.allyTakenP4 = 0; rec.allyTakenReal = 0; // FIGHTBLEND-B/REALARMOR: a new ally starts new parallel totals.
           var _g1 = allyGear(allyVid);
-          if (_g1) { allyWb = _g1.wb; allyArmor = _g1.armor; allyStrikeMult = _g1.strikeMult; }
+          if (_g1) { allyWb = _g1.wb; allyArmor = _g1.armor; allyStrikeMult = _g1.strikeMult; allyTierMult = _g1.tierMult || 1; }
           // AID (comms 2026-10-10): foreign allies carry their own names.
           try {
             var _fa2 = (opts.foreignAllies || {})[allyVid];
@@ -3069,9 +3748,9 @@
           ally2Called = true; ally2In = true;
           ally2Vid = allyVids.shift(); allies--;
           var _ab2 = allyBody(ally2Vid); ally2Hp = _ab2.entry; ally2Max = _ab2.max; ally2EntryHp = _ab2.entry;
-          rec.ally2TakenP4 = 0; // FIGHTBLEND-B: a new ally starts a new P4 total.
+          rec.ally2TakenP4 = 0; rec.ally2TakenReal = 0;
           var _g2 = allyGear(ally2Vid);
-          if (_g2) { ally2Wb = _g2.wb; ally2Armor = _g2.armor; ally2StrikeMult = _g2.strikeMult; }
+          if (_g2) { ally2Wb = _g2.wb; ally2Armor = _g2.armor; ally2StrikeMult = _g2.strikeMult; ally2TierMult = _g2.tierMult || 1; }
           try {
             var _fa2b = (opts.foreignAllies || {})[ally2Vid];
             ally2Name = (_fa2b && _fa2b.name) || opts.allyName || refName(ally2Vid);
@@ -3092,9 +3771,9 @@
           ally3Called = true; ally3In = true;
           ally3Vid = allyVids.shift(); allies--;
           var _ab3 = allyBody(ally3Vid); ally3Hp = _ab3.entry; ally3Max = _ab3.max; ally3EntryHp = _ab3.entry;
-          rec.ally3TakenP4 = 0; // FIGHTBLEND-B: a new ally starts a new P4 total.
+          rec.ally3TakenP4 = 0; rec.ally3TakenReal = 0;
           var _g3 = allyGear(ally3Vid);
-          if (_g3) { ally3Wb = _g3.wb; ally3Armor = _g3.armor; ally3StrikeMult = _g3.strikeMult; }
+          if (_g3) { ally3Wb = _g3.wb; ally3Armor = _g3.armor; ally3StrikeMult = _g3.strikeMult; ally3TierMult = _g3.tierMult || 1; }
           try {
             var _fa3b = (opts.foreignAllies || {})[ally3Vid];
             ally3Name = (_fa3b && _fa3b.name) || opts.allyName || refName(ally3Vid);
@@ -3541,9 +4220,22 @@
           }
         }
       } catch (e) { console.warn('[rearGuard]', e); }
+      // LEADSHIELD2 close (record-only): final shape read, then
+      // flee-before-blow from outcome + counters. A shape row that
+      // fled with zero wounded lead-aimed blows never gave the
+      // shield a blow to take; eligible variant likewise.
+      _lsNoteShape();
+      rec.leadShield.fleeBeforeBlow = !!(rec.leadShield.shapeWounded &&
+        rec.outcome === 'vFlee' && rec.leadShield.leadAimedWoundedBlows === 0);
+      rec.leadShield.fleeBeforeEligibleBlow = !!(rec.leadShield.shapeWounded &&
+        rec.outcome === 'vFlee' && rec.leadShield.eligibleBlows === 0);
       // FINISHLOG (2026-11-05): emit the fight_finish record for wave-4+
       // fights (finishLogField filters by wave). Record-only; the returned
       // record is unchanged.
+      // TIERSTRIKE (sim-gearup-b2): refresh the record with the final
+      // ally multipliers (they are assigned at the join sites, after
+      // the early rec.gearTier write at the lead gear read).
+      try { if (rec.gearTier) { rec.gearTier.allyMult = allyTierMult; rec.gearTier.ally2Mult = ally2TierMult; rec.gearTier.ally3Mult = ally3TierMult; } } catch (e) {}
       try { if (_flOn && this.finishLogField) this.finishLogField(rec, { vid: vid, mdef: mdef, wave: wave, vHpStart: vHpStart, vHpMax: vHpMax, wb: wb, varmor: varmor, vAbs: vAbs }); } catch (e) { console.warn('[finishLog] field', e); }
       var _deedHeal = rec.deedHeal || 0;
       var _sealEntries = [[vid, rec.vTaken,
@@ -3567,7 +4259,7 @@
       // above never reaches here). The stamp is the re-seed's
       // liveness half; the method itself is flag-gated (a no-op with
       // PLANRESEED unset).
-      try { if (this.winPlanNoteSighting) this.winPlanNoteSighting(mdef && mdef.id); } catch (e) {}
+      try { if (this.winPlanNoteSighting) this.winPlanNoteSighting(mdef && mdef.id, vid, 'met', [allyVid, ally2Vid, ally3Vid]); } catch (e) {}
       return _sealed;
     },
 

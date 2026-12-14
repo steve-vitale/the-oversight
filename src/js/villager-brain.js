@@ -204,6 +204,9 @@
     return n;
   }
   // (companion finding and veteran reads live in win-plan.js, with the plan.)
+  // That includes main's companion-pool levers: PROFILEGATE4 and HOLDERLAUNCH
+  // (sim-holderlaunch-b) gate win-plan.js findCompanion, and VETSEEK's trio
+  // pick rides winPlanFeedCands.
 
   // Deterministic [0,1) roll from villager+day — no shared Math.random, so
   // the core objective lottery's RNG stream stays byte-identical.
@@ -2198,6 +2201,9 @@
         if (c.companion) _dfMembers.push(c.companion);
         var _dfVre = false, _dfPs4 = false;
         try { _dfVre = (typeof process !== 'undefined' && process.env && process.env.VETREENGAGE === '1'); } catch (e2) {}
+        // VETSEEK (sim-vetseek-a): companion2 only exists on a
+        // vetseek-stamped candidate; fitness judges the trio.
+        try { if (!_dfVre && typeof process !== 'undefined' && process.env && process.env.VETSEEK === '1') _dfVre = true; } catch (e2) {}
         try { _dfPs4 = (typeof process !== 'undefined' && process.env && process.env.PARTYSIZE4 === '1'); } catch (e2) {}
         if (_dfVre && c.companion2) _dfMembers.push(c.companion2);
         if (_dfPs4 && c.companion3) _dfMembers.push(c.companion3);

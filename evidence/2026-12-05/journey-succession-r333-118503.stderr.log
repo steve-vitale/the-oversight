@@ -1,0 +1,36 @@
+
+PRE-DEATH d41: bearer <redacted>, topTrust=[{"id":"Ella","t":92},{"id":"Miles","t":90},{"id":"Lorenzo","t":90},{"id":"Nora","t":68}], roster=8
+INH readable=true scripted=true deadItems=36 distinct=29 transferred=6 vanished=3 keptPlants=20 inheritedPlants=4 keptSkills=4 inheritedSkills=9 succTrustPre=90 succTrustPost=62
+PARITY readable=true equal=true inherited=[] pre=["beast_calm","echo_location","dowsing","green_whisper"] post=["beast_calm","echo_location","dowsing","green_whisper"]
+DEATH d41 (the expedition, scripted): Rebecca -> Lorenzo | passed=true lin=true mo=true trust=62 vouchers=5
+  BURIAL d+3: corpse found=true respects=true bury=true
+  INH d+3: transferred=23 vanished=3 of 29 distinct dead-bearer items
+  CONVO d+3 with Miles (refused=false)
+  CONVO d+3 with Ella (refused=false)
+  STRANGER-PROBE d+3: no unbonded living villager
+  NEWCOMER-PROBE d+4 with Seamus (arrived d+4, trust=34 refused=false)
+  CONVO d+7 with Miles (refused=false)
+  CONVO d+7 with Ella (refused=false)
+  CONVO d+14 with Miles (refused=false)
+  CONVO d+14 with Ella (refused=false)
+  CONVO d+30 with Ella (refused=false)
+  CONVO d+30 with Miles (refused=false)
+  CONVO d+45 with Ella (refused=false)
+  CONVO d+45 with Miles (refused=false)
+
+FUNERAL: deathBeat=4 recover=1 vouch=1 (eligible=5) echo=5 organicBurial={"respects":false,"bury":false} halfRation=7
+
+MEAL-GATE: audited=52 violations=0 noMealDays=0 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=52 signals={"levelUp":true,"systemVoice":58,"offerLines":33,"codexPlantsDelta":14,"codexSkillsDelta":8,"codexAbilitiesDelta":4,"xpDelta":101,"any":true} pantry 8816->54795
+TRUST-DIALS: office 62->86 (+24, climb) | villageMean 68->84.3 (+16.3, climb) | ge60 5->7 | movers>=5: [{"id":"Nikos","from":65,"to":90,"delta":25},{"id":"Boris","from":66,"to":90,"delta":24},{"id":"Nora","from":68,"to":91,"delta":23},{"id":"Sigrun","from":27,"to":47,"delta":20},{"id":"Miles","from":90,"to":98,"delta":8},{"id":"Ella","from":92,"to":99,"delta":7}]
+DEED-LEDGER: calls=65 summary={"giveFood":{"calls":29,"ok":29,"deltaSum":53,"deltaN":29,"positive":27,"meanDelta":1.83},"donateToPantry":{"calls":36,"ok":36,"deltaSum":0,"deltaN":0,"positive":0,"meanDelta":null}}
+
+IDENTITY TRIPS: raw=1 grief-excluded=0
+METRICS: m1=true m2a=true m2b=true m3=true(echoMentions=5 (convo=5, say=0)) m4=true m5=manual | endDay=93 alive=9 over=true
+anomalies: 0
+S-METRICS: s1=false s2=true s3=true s4=false s5=true dayAdv=52
+T-METRICS: t1=true(panels=d+0,d+8,d+14,d+30) t2=true(deedCalls=65) trustVerdict={"readable":true,"officeMantle":62,"officeLast":86,"officeDelta":24,"officeClass":"climb","villageMantle":68,"villageLast":84.3,"villageDelta":16.3,"villageClass":"climb","villageGe60Mantle":5,"villageGe60Last":7,"movers":[{"id":"Nikos","from":65,"to":90,"delta":25},{"id":"Boris","from":66,"to":90,"delta":24},{"id":"Nora","from":68,"to":91,"delta":23},{"id":"Sigrun","from":27,"to":47,"delta":20},{"id":"Miles","from":90,"to":98,"delta":8},{"id":"Ella","from":92,"to":99,"delta":7}]}
+E6/CALLCHECK: e6={"callMoves":16,"withCensus":16,"chainHandoffs":0,"trustMoves":16} callCheck={"dailyMoveDays":16,"callMoveDays":12,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=true(echoV2b=6 (v2=7, excludedLoot=1))
+E7/R47: e7={"trustMoves":16,"soloOffice":7,"soloOfficeDeltas":[1,1,1,1,2,2,1],"soloBearerDeltaExact":[1,1,1,1,2,2,1],"singleMoverBearer":1,"singleMoverOther":6,"eventClass":{"event-only":0,"deed-only":4,"both":12,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":5,"v2":7,"v2Say":2,"v2Delta":2,"arcExcluded":3,"teleWeek2":5,"collision":[]} e2={"chainN":0,"known":0,"unknown":0} e3={"dailyDays":53,"moves":16}

@@ -1,0 +1,248 @@
+// analyze-tradepeer-b.js — TRADEPEER verdict (arm
+// sim-tradepeer-b). Bars frozen in
+// evidence/2026-12-12/sim-tradepeer-b-prereg.md.
+// Usage: node scripts/analyze-tradepeer-b.js [seedsCsv]
+//   [outJson]   |   --selftest
+'use strict';
+const path = require('path');
+const fs = require('fs');
+const W = require(path.join(__dirname, 'wave5gate-analyze-20261212'));
+
+function classify(j) {
+  const r = W.classifySeed(j);
+  const rows = (j.daily || []).slice().sort((a, b) => a.day - b.day)
+    .filter(d => d.day <= r.endDay);
+  const tradeRows = rows.filter(d => d.trade);
+  const bondKeys = new Set();
+  let maxBonds = 0, maxSeasoned = 0, seasonedDays = 0,
+    charterReadyDays = 0, eligibleDays = 0, charteredDays = 0;
+  for (const d of tradeRows) {
+    const t = d.trade;
+    maxBonds = Math.max(maxBonds, t.bonds || 0);
+    maxSeasoned = Math.max(maxSeasoned, t.seasoned || 0);
+    seasonedDays += t.seasoned || 0; // seasoned bond-days
+    if (t.charterReady) charterReadyDays++;
+    if (t.chartered > 0) charteredDays++;
+    if (t.eligible && t.eligible.length) eligibleDays++;
+    for (const b of (t.bondList || []))
+      bondKeys.add(b.other + '@' + b.day);
+  }
+  const ctx = j.ctx || {};
+  const log = ctx.tradePeerLog || [];
+  // Sense audits on the proposal log.
+  let senseBad = 0; const senseNotes = [];
+  const declinedAt = {};
+  let lastDay = null;
+  for (const p of log) {
+    if ((p.opinion || 0) < 10) { senseBad++; senseNotes.push('opinion<10 ' + p.id + ' d' + p.day); }
+    if (lastDay != null && p.day - lastDay < 7) { senseBad++; senseNotes.push('throttle ' + p.id + ' d' + p.day); }
+    lastDay = p.day;
+    if (declinedAt[p.id] != null && p.day - declinedAt[p.id] < 28) {
+      senseBad++; senseNotes.push('cooldown re-ask ' + p.id + ' d' + p.day);
+    }
+    if (p.outcome === 'declined') declinedAt[p.id] = p.day;
+  }
+  // Charter-voice truth: strict lines carry tariff + clause.
+  const voice = (j.says || []).filter(s => /charter road/i.test(s.line));
+  const voiceBad = voice.filter(s =>
+    !/1,000/.test(s.line) || !/no mutual defense/i.test(s.line));
+  r.leg = j.leg;
+  r.trade = {
+    bondsFormed: bondKeys.size, bondKeys: [...bondKeys],
+    maxBonds, maxSeasoned, seasonedDays, charterReadyDays,
+    charteredDays, eligibleDays, tradeCensusDays: tradeRows.length,
+    proposals: log.length,
+    formedCtx: ctx.tradePeerFormed || 0,
+    countered: ctx.tradePeerCountered || 0,
+    declined: ctx.tradePeerDeclinedCount || 0,
+    walked: ctx.tradePeerWalked || 0,
+    checks: ctx.tradePeerChecks || 0,
+    proposeCalls: ((j.calls || {}).proposeTrade || []).length,
+    log, senseBad, senseNotes,
+    voiceLines: voice.length, voiceBad: voiceBad.length,
+    voiceSample: voice.slice(0, 3),
+  };
+  return r;
+}
+function flagsExact(rows, leg) {
+  return rows.every(r => {
+    const f = r.flags; if (!f) return false;
+    return f.tradepeer === (leg === 'treatment' ? '1' : null) &&
+      f.vetask == null && f.vetpair == null && f.soleshort === '0' &&
+      ['w5seek','deedparty','meetsupply','signscholar','firstcontact',
+       'holderbypass','askvoice','initstamp'].every(k => f[k] == null) &&
+      ['signlaunch','compwide','holdersucc','rangerstamp','fragilesweep',
+       'windowrestraint','vetseek','vettrick','vetreengage']
+        .every(k => f[k] === '0');
+  });
+}
+function pooled(rows, leg) {
+  const p = W.pooled(rows);
+  delete p.stackSilent; delete p.flagsOk;
+  p.flagsOk = flagsExact(rows, leg);
+  const t = {};
+  for (const k of ['bondsFormed','seasonedDays','charterReadyDays',
+    'charteredDays','eligibleDays','proposals','formedCtx','countered',
+    'declined','walked','checks','proposeCalls','senseBad',
+    'voiceLines','voiceBad'])
+    t[k] = rows.reduce((s, r) => s + (r.trade[k] || 0), 0);
+  t.seedsBond1 = rows.filter(r => r.trade.maxBonds >= 1).length;
+  t.seedsBond3 = rows.filter(r => r.trade.maxBonds >= 3).length;
+  t.seedsSeasoned1 = rows.filter(r => r.trade.maxSeasoned >= 1).length;
+  t.maxBondsList = rows.map(r => r.trade.maxBonds);
+  p.trade = t;
+  p.peoplePerRun = rows.length ? +(p.personDeaths / rows.length).toFixed(3) : null;
+  return p;
+}
+function guardrails(c, t) {
+  return t.national >= c.national - 1 && t.wins >= c.wins - 1 &&
+    t.sat >= c.sat - 1 && t.fullEver >= c.fullEver - 1 &&
+    t.wave5 >= c.wave5 - 1 && t.lost <= c.lost + 1 &&
+    t.medianGameDays >= c.medianGameDays - 5 &&
+    t.personDeaths <= Math.max(Math.ceil(c.personDeaths * 1.10),
+      c.personDeaths + 5);
+}
+function judge(control, treatment, judgedN) {
+  const c = pooled(control, 'control'), t = pooled(treatment, 'treatment');
+  const gate = c.errors === 0 && t.errors === 0 && c.flagsOk && t.flagsOk &&
+    c.residual === 0 && t.residual === 0 && c.n === judgedN &&
+    t.n === judgedN &&
+    control.every(r => r.trade.proposals === 0 && r.trade.checks === 0);
+  const sense = t.trade.senseBad === 0 && t.trade.voiceBad === 0 &&
+    c.trade.voiceBad === 0;
+  const guard = guardrails(c, t);
+  // Pilot extension (judged at n=8).
+  const pilotExtend = gate && sense && guard &&
+    t.trade.bondsFormed >= 4 &&
+    t.trade.bondsFormed >= c.trade.bondsFormed + 3 &&
+    t.trade.seedsBond1 >= c.trade.seedsBond1 + 2;
+  // Pooled GO (judged at n=16).
+  const primary = t.trade.bondsFormed >= 8 &&
+    t.trade.bondsFormed >= c.trade.bondsFormed + 6 &&
+    t.trade.seedsBond1 >= 6 &&
+    t.trade.seedsBond1 >= c.trade.seedsBond1 + 4 &&
+    (t.trade.seasonedDays >= c.trade.seasonedDays + 10 ||
+     t.trade.charterReadyDays > c.trade.charterReadyDays);
+  return { verdict: (gate && sense && guard && primary) ? 'GO' : 'NO-GO',
+    gate, sense, guardrails: guard, primary, pilotExtend,
+    control: c, treatment: t };
+}
+function selftest() {
+  const assert = require('assert');
+  let n = 0; const ok = (name, f) => { f(); n++; console.log('ok ' + n + ' - ' + name); };
+  const flags = leg => ({ tradepeer: leg === 'treatment' ? '1' : null,
+    vetask: null, vetpair: null, soleshort: '0',
+    w5seek: null, deedparty: null, meetsupply: null, signscholar: null,
+    firstcontact: null, holderbypass: null, askvoice: null, initstamp: null,
+    signlaunch: '0', compwide: '0', holdersucc: '0', rangerstamp: '0',
+    fragilesweep: '0', windowrestraint: '0', vetseek: '0',
+    vettrick: '0', vetreengage: '0' });
+  const rec = (leg, bonds, over) => Object.assign({
+    seed: 1, leg, gameDays: 100, endReason: 'won', won: true,
+    villageLost: false, flags: flags(leg), stats: {},
+    sitAttempts: [{ day: 95, ret: { ok: true } }],
+    daily: [{ day: 90, nationalLive: true,
+      gate: { day: 90, standing: { total: 250 }, unlockedWave: 5,
+        capped: 250, gated: 250, t5: 200, engaged: { 4: 1 },
+        ledgerPts: { 2: 9 }, bar2: 5, dayFloor: 25 },
+      seat: { seat: 'full' }, w5: { facedW5: [] },
+      trade: { bonds, seasoned: bonds ? 1 : 0, chartered: 0,
+        charterReady: false, eligible: [],
+        bondList: bonds ? [{ other: 'alpha', day: 60 }] : [] } }],
+    ctx: leg === 'treatment'
+      ? { tradePeerChecks: 90, tradePeerLog: bonds
+          ? [{ day: 60, id: 'alpha', opinion: 20, outcome: 'link' }] : [] }
+      : {},
+    calls: { proposeTrade: [] }, says: [], deaths: [],
+    instrumentErrors: [], unlockBeats: [{ wave: 5, day: 80 }],
+  }, over || {});
+  ok('classify bonds/seasoned', () => {
+    const r = classify(rec('treatment', 1));
+    assert.strictEqual(r.trade.bondsFormed, 1);
+    assert.strictEqual(r.trade.maxBonds, 1);
+    assert.strictEqual(r.trade.seasonedDays, 1);
+    assert.strictEqual(r.trade.senseBad, 0);
+  });
+  ok('sense: opinion<10 + throttle + cooldown caught', () => {
+    const j = rec('treatment', 0);
+    j.ctx.tradePeerLog = [
+      { day: 60, id: 'a', opinion: 5, outcome: 'declined' },
+      { day: 63, id: 'a', opinion: 20, outcome: 'declined' }];
+    const r = classify(j);
+    assert.ok(r.trade.senseBad >= 3, JSON.stringify(r.trade.senseNotes));
+  });
+  ok('voice untruthful caught', () => {
+    const j = rec('control', 0);
+    j.says = [{ day: 70, line: 'The charter road is great.' }];
+    assert.strictEqual(classify(j).trade.voiceBad, 1);
+  });
+  ok('judge GO shape / off-vs-off NO-GO', () => {
+    const c = Array.from({ length: 16 }, () => classify(rec('control', 0)));
+    const t = Array.from({ length: 16 }, (_, i) =>
+      classify(rec('treatment', i < 8 ? 1 : 0)));
+    // seasonedDays: 8 treatment vs 0 control (< +10) -> primary
+    // must fail on seasoned clause alone (broken control).
+    assert.strictEqual(judge(c, t, 16).primary, false);
+    const t2 = Array.from({ length: 16 }, (_, i) => {
+      const j = rec('treatment', i < 8 ? 1 : 0);
+      if (i < 8) j.daily[0].trade.seasoned = 2;
+      return classify(j);
+    });
+    const v = judge(c, t2, 16);
+    assert.strictEqual(v.verdict, 'GO', JSON.stringify(
+      { gate: v.gate, sense: v.sense, guard: v.guardrails, primary: v.primary }));
+    assert.strictEqual(judge(c, c.map(r => Object.assign({}, r, { leg: 'treatment' })), 16).verdict, 'NO-GO');
+  });
+  ok('pilot extension bars', () => {
+    const c = Array.from({ length: 8 }, () => classify(rec('control', 0)));
+    const t = Array.from({ length: 8 }, (_, i) =>
+      classify(rec('treatment', i < 4 ? 1 : 0)));
+    assert.strictEqual(judge(c, t, 8).pilotExtend, true);
+    const t3 = Array.from({ length: 8 }, (_, i) =>
+      classify(rec('treatment', i < 3 ? 1 : 0)));
+    assert.strictEqual(judge(c, t3, 8).pilotExtend, false);
+  });
+  ok('guardrail breach binds', () => {
+    const c = Array.from({ length: 8 }, () => classify(rec('control', 0)));
+    const t = Array.from({ length: 8 }, (_, i) => {
+      const j = rec('treatment', i < 4 ? 1 : 0);
+      j.won = false; j.sitAttempts = [];
+      j.daily[0].nationalLive = false;
+      return classify(j);
+    });
+    const v = judge(c, t, 8);
+    assert.strictEqual(v.guardrails, false);
+    assert.strictEqual(v.pilotExtend, false);
+  });
+  console.log('SELFTEST PASS ' + n + '/' + n);
+}
+if (require.main === module) {
+  if (process.argv[2] === '--selftest') { selftest(); process.exit(0); }
+  const seeds = (process.argv[2] || '').split(',').map(Number).filter(Boolean);
+  const dir = path.join(__dirname, '..', 'evidence', '2026-12-12',
+    'perseed-tradepeer-b');
+  const load = leg => seeds.map(seed => classify(JSON.parse(
+    fs.readFileSync(path.join(dir, 'tradepeer-b-' + leg + '-s' + seed + '.json'), 'utf8'))));
+  const control = load('control'), treatment = load('treatment');
+  const out = { seeds, control, treatment,
+    ...judge(control, treatment, seeds.length) };
+  if (process.argv[3]) fs.writeFileSync(process.argv[3],
+    JSON.stringify(out, null, 2) + '\n');
+  for (const r of [...control, ...treatment])
+    console.log(JSON.stringify({ seed: r.seed, leg: r.leg, cls: r.gate.cls,
+      sitDay: r.sitDay, won: r.won, national: r.national, full: r.fullEver,
+      wave5: r.wave5, trade: { bondsFormed: r.trade.bondsFormed,
+        maxBonds: r.trade.maxBonds, maxSeasoned: r.trade.maxSeasoned,
+        seasonedDays: r.trade.seasonedDays,
+        charterReadyDays: r.trade.charterReadyDays,
+        eligibleDays: r.trade.eligibleDays,
+        proposals: r.trade.proposals, countered: r.trade.countered,
+        declined: r.trade.declined, walked: r.trade.walked,
+        senseBad: r.trade.senseBad, voice: r.trade.voiceLines },
+      personDeaths: r.personDeaths, errors: r.errors }));
+  console.log(JSON.stringify({ verdict: out.verdict, gate: out.gate,
+    sense: out.sense, guardrails: out.guardrails, primary: out.primary,
+    pilotExtend: out.pilotExtend, control: out.control,
+    treatment: out.treatment }, null, 2));
+}
+module.exports = { classify, pooled, judge, flagsExact, guardrails };

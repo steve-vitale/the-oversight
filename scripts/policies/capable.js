@@ -786,6 +786,35 @@ function contestReward(ch) {
   return r;
 }
 const contestPlay = require('./contest-play');
+// BLOCKED-CHOICE FALLTHROUGH (sim-retryspam-b, shark r6 shape):
+// contestChoose can refuse a choice out loud without advancing the
+// phase ({blocked:true} — the ratings stunt's reqKcal gate on an
+// empty tank, contests.js). Ignoring the return and returning true
+// spins the driver to its 400-guard, re-voicing the identical
+// refusal every retry (sightings: 400x and 3,600x in one day).
+// So: try choices in preference order — old pick first, REFUSE
+// last — skip blocked ones, and never return true on a
+// no-advance. The refusal is voiced once by the engine, then the
+// next choice is taken, like a person. Default ON;
+// CAPABLE_BLOCKED_FALLTHROUGH=0 restores the exact old behavior
+// (single pick, return true regardless) for paired measurement.
+//
+// ARENA/NULL NO-ADVANCE GUARD (sim-arenafall-b): contestChoose also
+// returns null (done/no phase/bad idx) and {arena:true} with no log
+// (arenaSuspended re-entry guard — input dead, resume via tbEnd).
+// Claiming those as handled (return true) spins the drive guard
+// silently; they are state-level, so further choices return the
+// same. A real arena start returns {arena:true, log} — exact old
+// handling. Thrown was caught to null and claimed as advance; with
+// the guard ON it returns false (engine state unknown mid-choice,
+// trying another choice risks double-grant). Default ON;
+// CONTEST_NOADVANCE_GUARD=0 restores exact old on every surface.
+function contestNoAdvanceGuardOn() {
+  return process.env.CONTEST_NOADVANCE_GUARD !== '0';
+}
+function contestIsNoAdvance(r) {
+  return r == null || !!(r.arena && !r.log);
+}
 function capableContest(Game, ctx) {
   try {
     const ac = Game.state && Game.state.activeContest;
@@ -799,6 +828,7 @@ function capableContest(Game, ctx) {
     try { wave = Game.unlockedWave ? Game.unlockedWave() : 1; } catch (e) { wave = 1; }
     const refuseIdx = choices.findIndex(ch => ch && ch.next === 'REFUSE');
     let pick = 0;
+    let order = null;
     // READ THE STAKES (plan Phase 4, 2026-11-14): contests are judged on
     // meters; scoring one phase at a time takes the cheap option of every
     // phase and loses the judgment. Inside a contest or a choice beat the
@@ -809,31 +839,66 @@ function capableContest(Game, ctx) {
     if (process.env.CAPABLE_CONTEST_PLAN !== '0' && !(refuseIdx >= 0 && (!ac.participant || ac.participant === 'player'))) {
       const plan = contestPlay.planContest(Game, ac);
       pick = (plan && choices[plan.idx] && !choices[plan.idx].locked) ? plan.idx : Math.max(0, choices.findIndex(ch => ch && !ch.locked));
-      bump(ctx, 'capContestChoices');
-      if (pick !== 0) bump(ctx, 'capContestNotFirst');
       if (plan && plan.win) bump(ctx, 'capContestPlansWinning');
       if (choices[pick] && choices[pick].gated) bump(ctx, 'capContestGated');
-      Game.contestChoose(pick);
-      return true;
-    }
-    if (refuseIdx >= 0 && (!ac.participant || ac.participant === 'player')) {
+      // BLOCKED-CHOICE FALLTHROUGH (main, sim-retryspam-b) applies to the
+      // planned pick too: the plan's choice first, then the other unlocked
+      // choices in index order, REFUSE last; the shared loop below never
+      // claims a blocked or no-advance choice as handled.
+      order = [pick].concat(choices.map((c, i) => i)
+        .filter(i => i !== pick && i !== refuseIdx && choices[i] && !choices[i].locked));
+      if (refuseIdx >= 0 && pick !== refuseIdx) order.push(refuseIdx);
+    } else if (refuseIdx >= 0 && (!ac.participant || ac.participant === 'player')) {
       let risk = 'medium';
       try { const c = (Game.contestPool ? Game.contestPool() : []).find(x => x && x.id === ac.contestId); risk = (c && c.risk) || 'medium'; } catch (e) { risk = 'medium'; }
       const refuse = (risk === 'extreme' && hp < 0.8) || (risk === 'high' && hp < 0.6) || hp < 0.4;
       pick = refuse ? refuseIdx : (refuseIdx === 0 ? 1 : 0);
       if (refuse) bump(ctx, 'capContestRefusals');
+      // Preference: old pick, then the rest in index order, REFUSE
+      // last (it has no cost gate and always advances).
+      order = [pick].concat(choices.map((c, i) => i)
+        .filter(i => i !== pick && i !== refuseIdx));
+      if (pick !== refuseIdx) order.push(refuseIdx);
     } else {
       const w = 1 + Math.max(0, 1 - hp) * 3 + (wave >= 3 ? 0.5 : 0);
       let best = -Infinity;
+      const scores = [];
       for (let i = 0; i < choices.length; i++) {
         const sc = contestReward(choices[i]) - harmScore(choices[i]) * w + rnd() * 2;
+        scores.push(sc);
         if (sc > best) { best = sc; pick = i; }
       }
+      // Stable descending sort: order[0] is exactly the old argmax
+      // pick, rnd() consumption identical to the old code.
+      order = choices.map((c, i) => i)
+        .sort((a, b) => (scores[b] - scores[a]) || (a - b));
     }
     bump(ctx, 'capContestChoices');
     if (pick !== 0) bump(ctx, 'capContestNotFirst');
-    Game.contestChoose(pick);
-    return true;
+    if (process.env.CAPABLE_BLOCKED_FALLTHROUGH === '0') {
+      const rOld = Game.contestChoose(pick); // throw -> outer catch -> false (old)
+      if (contestNoAdvanceGuardOn() && contestIsNoAdvance(rOld)) {
+        bump(ctx, 'capContestNoAdvance');
+        return false; // dead modal — never claim a no-advance
+      }
+      return true;
+    }
+    let skips = 0;
+    for (const i of order) {
+      let r = null, threw = false;
+      try { r = Game.contestChoose(i); } catch (e) { r = null; threw = true; }
+      if (r && r.blocked) { skips++; bump(ctx, 'capContestBlockedSkips'); continue; }
+      if (contestNoAdvanceGuardOn() && (threw || contestIsNoAdvance(r))) {
+        bump(ctx, threw ? 'capContestThrew' : 'capContestNoAdvance');
+        return false; // state-level / unknown: do not try further choices
+      }
+      if (skips > 0) {
+        bump(ctx, 'capContestFallthroughs');
+        if (i === refuseIdx) bump(ctx, 'capContestFallthroughRefusals');
+      }
+      return true;
+    }
+    return false; // nothing advanced — do not spin
   } catch (e) { note(ctx, 'capableContest: ' + e.message); return false; }
 }
 
@@ -1333,7 +1398,7 @@ const capable = Object.assign({}, BASE, {
 function capableSummary(ctx) {
   const k = ['capFights', 'capFleeDecisions', 'capFleeSteps', 'capFleePushes', 'capFleeExits', 'capFleeNodeExits', 'capFleeChased', 'capFleeHeld',
     'capAbilityUses', 'capAbilityRefused', 'capAbilityHungerSkips', 'capSigUses', 'capOffersChosen', 'capOffersNotFirst', 'capRelicChosen',
-    'capContestChoices', 'capContestNotFirst', 'capContestRefusals', 'capTableAnswers', 'capTableNotFirst', 'capSeatTaken', 'capGreedyWaits', 'capGreedyMaxTier',
+    'capContestChoices', 'capContestNotFirst', 'capContestRefusals', 'capContestBlockedSkips', 'capContestFallthroughs', 'capContestFallthroughRefusals', 'capTableAnswers', 'capTableNotFirst', 'capSeatTaken', 'capGreedyWaits', 'capGreedyMaxTier',
     'capConvos', 'capConvosHeld', 'deepTurns', 'capHuntSorties', 'capHuntFeastFights', 'capHuntWaveFights', 'capHuntNoTarget', 'capHuntUnreached', 'capHuntGone', 'capRelayClaimed', 'capRelayAppointed', 'capRelayAnswers', 'capRelayCommunes', 'capKeepsakesWorn'];
   const out = {};
   for (const x of k) out[x] = (ctx && ctx[x]) || 0;

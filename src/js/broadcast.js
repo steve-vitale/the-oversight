@@ -39,6 +39,8 @@
       [COLOR, "Why this one? The metrics say 'watchability.' I asked what that means. They told me to stop asking."],
       [PBP, '{name} is going on television! The village will talk about this for DAYS.'],
       [COLOR, 'Popular is not good, little ones. Popular is just what we like to see. Remember that.'],
+      [PBP, 'Chosen by metrics, delivered by cameras. The village pretends not to watch. The village watches.'],
+      [COLOR, 'It has a face for television. I do not know what that means. The metrics insist.'],
     ],
     tension: [
       [PBP, 'The tension is — wait, is that fear? The little ones are leaking fear from their faces again.'],
@@ -53,28 +55,40 @@
       [COLOR, 'It did the thing! Should we be proud? I feel something. Is this pride? Log it.'],
       [PBP, 'The numbers are SPIKING. Somewhere a producer is crying nutrient paste.'],
       [COLOR, 'We helped, obviously. Our benevolence is the real story here.'],
+      [PBP, 'THEY DID IT. On camera. On purpose. Clip everything, somebody clip everything!'],
+      [COLOR, 'I am applauding with appendages I do not fully control. Log that too.'],
     ],
     embarrassment: [
       [PBP, 'Oh no. Oh no no no. The clip of this will outlive the star it is orbiting.'],
       [COLOR, 'It is experiencing... what is the word... "shame." Delicious. The audience LOVES shame.'],
       [COLOR, 'We should help it. ...No wait, the manual says the shame IS the content.'],
       [PBP, 'The village will quote this back at them forever. We made sure of it. You are welcome.'],
+      [COLOR, 'The shame is... visible from orbit. I checked. Twice. For science.'],
+      [PBP, 'Somewhere, a highlight reel just got its thumbnail. We are so sorry. We are not sorry.'],
     ],
     deathreel: [
       [PBP, '📼 And now — the Death Reel. Let us watch them almost die. Again. In slow motion.'],
       [COLOR, 'This is the one where it ran from the small furry thing. Play it twice.'],
       [PBP, 'Every frame is a reminder: we keep them alive for moments like this. Benevolence!'],
       [COLOR, 'Freeze it there. Look at its face. That is the face of "content."'],
+      [PBP, 'Slow motion makes everything braver. Even the running away. Especially the running away.'],
+      [COLOR, 'It survived that. The file says survived. The face says otherwise. Roll it again.'],
     ],
     summons: [
       [PBP, 'BREAKING: the numbers are soft and the System is NERVOUS. Someone will provide a moment.'],
       [COLOR, 'We need a STUNT. Something with fire. They like fire. Everything likes fire.'],
       [PBP, 'Refuse on camera, and the refusal IS the show. There is no outside the show.'],
+      [COLOR, 'The numbers are soft, so we summon the human. This is sound economics. Probably.'],
+      [PBP, 'Sixty seconds to save the ratings. No pressure. Enormous pressure.'],
+      [COLOR, 'Why does the System sound nervous? The System is never nervous. ...The System is nervous.'],
     ],
     together: [
       [COLOR, 'The whole group, together. Like a... what do they call it... "family." Aww. Disgusting. Keep watching.'],
       [PBP, 'A watch party! The snacks are real. The stakes are not. This is the good part of being watched.'],
       [COLOR, 'They share food VOLUNTARILY. No cameras forced this. ...The cameras are here, but still.'],
+      [PBP, 'The whole group in one frame — the chat cannot pick a favorite, so it picked everyone.'],
+      [COLOR, 'Together they are louder, warmer, and harder to categorize. Our analysts have given up. Again.'],
+      [PBP, 'The whole village in frame. This is either a family or a very committed audience.'],
     ],
     // FEAST (feast-surge flesh-out 2026-10-10): the comedy engine is aliens
     // profoundly misunderstanding food-as-joy. Beat names: feast_declare,
@@ -100,13 +114,49 @@
       [COLOR, 'The refusal IS the content. We have filed their defiance under: interesting. We will watch them harder now.'],
       [PBP, 'The System does not punish refusals. The System REMEMBERS refusals. Different thing. Probably.'],
       [COLOR, 'It looked straight into the lens and said no. I felt something. Disdain? No — ...interest. Log it.'],
+      [PBP, 'A refusal, live! The producer-drone just sat down. Producer-drones do not sit.'],
+      [COLOR, 'Defiance tests well. Nobody tell them defiance tests well.'],
     ],
     generic: [
       [PBP, 'The galaxy watches. The galaxy judges. The galaxy snacks.'],
       [COLOR, 'Note: they wave at the cameras now. They have learned. I am so proud. So, so proud.'],
       [PBP, 'Stay tuned. There is no other channel. There has never been another channel.'],
+      [COLOR, 'They know we watch. They continue anyway. I think about this at night.'],
+      [PBP, 'Seventeen systems, one village, zero commercial breaks. You are welcome.'],
+      [COLOR, 'The little ones carry on. It is either courage or scheduling. We watch either way.'],
     ],
   };
+
+  // SHOWENDVOICE (sim-showendvoice-b): pools held 3-8 lines but
+  // broadcastStart reset lineIdx to 0, so every broadcast opened
+  // commentary on the same pool[0] line. Short pools padded to 6;
+  // a hash-picked starting offset (villagerId|day|kind|showId|
+  // total completed airings, read-only) varies first lines across
+  // broadcasts. No RNG draws; the only write is lineIdx's initial
+  // value, which broadcastStart already wrote. SHOWENDVOICE=0 =
+  // exact old: offset 0 and pools truncated to old lengths.
+  const SHOWEND_OLD_LEN = { declare: 6, pull: 4, tension: 6, triumph: 4,
+    embarrassment: 4, deathreel: 4, summons: 3, together: 3, feast: 8,
+    refused: 4, generic: 3 };
+  function _showEndVoiceOn() {
+    try { return !(typeof process !== 'undefined' && process.env && process.env.SHOWENDVOICE === '0'); }
+    catch (e) { return true; }
+  }
+  function _showEndOffset(G, kind, meta) {
+    if (!_showEndVoiceOn()) return 0;
+    let h = 0x811c9dc5;
+    try {
+      const st = (G && G.state) || {};
+      const day = ((st.scholar || {}).day | 0);
+      const stale = ((st.cxAdapt || {}).showStale || {});
+      let total = 0;
+      for (const k in stale) total += (stale[k] | 0);
+      const key = String((G && G.villagerId) || '') + '|' + day + '|' +
+        String(kind || '') + '|' + String((meta && meta.showId) || '') + '|' + total;
+      for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    } catch (e) { return 0; }
+    return h % 6;
+  }
 
   // beat name -> commentary type. Tied to the ACTUAL beat being presented,
   // never a random generic line.
@@ -159,7 +209,7 @@
       showName: meta.showName || 'the show',
       participant: meta.participant || 'together',
       ticker: [],
-      lineIdx: 0,
+      lineIdx: _showEndOffset(this, kind, meta),
     };
     this.state = st;
     // The frame: grid becomes a TV screen (CSS reads body.broadcasting).
@@ -194,7 +244,9 @@
     let type = classifyBeat(beatName);
     // '__pull' is the synthetic pull beat — always the pull pool.
     if (beatName === '__pull') type = 'pull';
-    const pool = (this.BROADCAST_LINES && this.BROADCAST_LINES[type]) || this.BROADCAST_LINES.generic;
+    const fullPool = (this.BROADCAST_LINES && this.BROADCAST_LINES[type]) || this.BROADCAST_LINES.generic;
+    const pool = _showEndVoiceOn() ? fullPool
+      : fullPool.slice(0, SHOWEND_OLD_LEN[type] || fullPool.length);
     const raw = pool[bc.lineIdx % pool.length];
     bc.lineIdx++;
     const line = [raw[0], fill(raw[1], {

@@ -1,0 +1,800 @@
+SEEDS: 219105 d97, 219106 d82, 219107 d90, 219108 d92
+
+seed 219105: days=97 endReason=over-other fullConvs=113 naturalEnds=96 feasts=13 moots=1
+  scattering: {"scattered":false,"hungryDays":0,"aliveEnd":3,"endReason":"over-other"}
+  decisions: {"lure:decline":35,"lure:accept":68,"party:decline":10,"party:accept":7,"bond:decline":3,"bond:accept":1}
+  BOND lure-by-inviter (scholar=Nino initialBearer=Fernando): {"NPC:lure:decline":35,"NPC:lure:accept":68,"player:party:decline":10,"player:party:accept":7,"NPC:bond:decline":3,"NPC:bond:accept":1}
+  BOND successions: [{"day":50,"from":"Fernando","to":"Katarina"},{"day":51,"from":"Katarina","to":"Leo"},{"day":64,"from":"Leo","to":"Hermann"},{"day":72,"from":"Hermann","to":"Palazhka"},{"day":95,"from":"Palazhka","to":"Dmitri"},{"day":96,"from":"Dmitri","to":"Nino"}]
+  BOND proposeWrapped={"proposeLink":true,"proposeCovenant":true,"proposeTrade":true} proposeCalls=4 {"proposeLink:engine":4}
+  COUNTER proposeLink=4 counter=1 fresh=4 freshCounter=1 blocked=0 blockedCounter=0 unknownPending=0 answerWrapped=true
+  COUNTER settles=1 linkFormed=1 failed=0 unknown=0 answers=1 byHow={"accept":1} answersLinkFormed=1 minPantryAtSettle=27087 tributes=[5000] pendingCounterEnd=null
+    SETTLE d6 target=village_0 tribute=5000 pantry=27087 linkFormed=true result={"id":"link_mgpspi31533","primary":"village_0","subordinate":"haven","trust":30,"tributeKcalPerWeek":5000,"tributePaidWe
+    PROPOSE d6 proposeLink targetId=village_0 pendingBefore=false result="counter"
+    PROPOSE d10 proposeLink targetId=village_1 pendingBefore=false result={"id":"link_mgpspiy8233","primary":"haven","subordinate":"village_1","trust":30,"tributeKcalPerWeek":4000,"tributePaidWeek":-1,"arrears":0,"obligations":["tribute","aid"],"history":[{"day":10,"kind":"
+    PROPOSE d12 proposeLink targetId=village_2 pendingBefore=false result={"id":"link_mgpspj99654","primary":"haven","subordinate":"village_2","trust":30,"tributeKcalPerWeek":4000,"tributePaidWeek":-1,"arrears":0,"obligations":["tribute","aid"],"history":[{"day":12,"kind":"
+    PROPOSE d34 proposeLink targetId=village_spl_32_51113 pendingBefore=false result={"id":"link_mgpspn6g315","primary":"haven","subordinate":"village_spl_32_51113","trust":30,"tributeKcalPerWeek":4000,"tributePaidWeek":-1,"arrears":0,"obligations":["tribute","aid"],"history":[{"day":
+  CONFESS confrontWrapped={"confrontDoubt":true,"confrontTheft":true} total=2 confessed=1 byOutcome={"already-confessed":1,"confessed":1} sittingsWithConfession=1 singleSittings=0 doubleSittings=0 outsideSittingConfessed=1
+  RECAP maxPresses=3 totalPresses=136 offeredAfterCap=0 capFailures=0
+  BOND proposed=22 byInitiatorKind={"villager":22} byKind={"link":8,"person":14} byOutcome={"staged":9,"accepted":8,"refused":3,"expired":2} villagerPerson=14 villagerPersonAccepted=4 linkRaises=8 linkAccepted=4 maxPerInitiator=8
+    PROPOSED d5 Katarina(villager)->village_0 kind=link outcome=staged chance=null
+    PROPOSED d6 Katarina(villager)->village_0 kind=link outcome=accepted chance=null
+    PROPOSED d9 Katarina(villager)->village_1 kind=link outcome=staged chance=null
+    PROPOSED d10 Katarina(villager)->village_1 kind=link outcome=accepted chance=null
+    PROPOSED d11 Katarina(villager)->village_2 kind=link outcome=staged chance=null
+    PROPOSED d12 Katarina(villager)->village_2 kind=link outcome=accepted chance=null
+    PROPOSED d16 Hermann(villager)->Fernando kind=person outcome=staged chance=null
+    PROPOSED d18 Hermann(villager)->Fernando kind=person outcome=accepted chance=null
+    PROPOSED d19 Hermann(villager)->Dmitri kind=person outcome=refused chance=57
+    PROPOSED d24 Palazhka(villager)->Elijah kind=person outcome=refused chance=0
+    PROPOSED d26 Katarina(villager)->Fernando kind=person outcome=staged chance=null
+    PROPOSED d27 Katarina(villager)->Fernando kind=person outcome=accepted chance=null
+    PROPOSED d33 Dmitri(villager)->Fernando kind=person outcome=staged chance=null
+    PROPOSED d33 Quinn(villager)->village_spl_32_51113 kind=link outcome=staged chance=null
+    PROPOSED d34 Quinn(villager)->village_spl_32_51113 kind=link outcome=accepted chance=null
+    PROPOSED d36 Dmitri(villager)->Fernando kind=person outcome=expired chance=null
+    PROPOSED d43 Enrique(villager)->Fernando kind=person outcome=staged chance=null
+    PROPOSED d45 Enrique(villager)->Fernando kind=person outcome=accepted chance=null
+    PROPOSED d45 Quinn(villager)->Elijah kind=person outcome=refused chance=38
+    PROPOSED d51 Palazhka(villager)->Leo kind=person outcome=staged chance=null
+    PROPOSED d54 Palazhka(villager)->Leo kind=person outcome=expired chance=null
+    PROPOSED d86 Quinn(villager)->Lena kind=person outcome=accepted chance=47
+  BOND end bonds=80 sample={"key":"gen_l86fusu|gen_twp46t6","val":"{\"v\":100,\"depth\":3,\"day\":71,\"dayGain\":2,\"combat\":0}"}
+  armWrapped=true springWrapped=true
+  expireWrapped=true expiredEvents=0
+  village fallen: 16 by cause: {"The Suburb":1,"a stranger":2,"the wild":4,"monster":6,"combat":1,"a wound that wouldn't close":1,"the arena":1}
+  death clusters (>=3/day): none
+  ambush-caused fallen: []
+  (samples.deaths, all recorded incl. outsiders: 90 — NOT village deaths)
+  census: seed 219105, day 97, alive 3 | - Elijah (beekeeper, ?) trust=76 mood=neutral npcAbilities=4
+  M6 nightlyNews: strandedDays=9 burst=80 settle=41 witness=14 tale=27 | emitted-AWAY(strict on-tile) burst=14 settle=5 witness=0 tale=0 | emitted-AWAY-GATE(radius-1) burst=0 settle=0 witness=0 tale=0 debatesKicked=42 settled=41 queuedAtEnd=0
+  M4 SPLIT instructional=30 conversational=2 (binding bar: conversational <= 12 panel-wide)
+  M4 SPLIT CONV same-opening [C-friendship gen_l86fusu] :: Something eases in their shoulders. They're really talking to you now. || Something eases in their shoulders. "Good. We're better with you here. I mean that.
+  M4 SPLIT CONV same-opening [C-friendship quinn_murphy] :: I just want a place where people notice when I'm gone. Is that too much? || I just want someone to need me here. That's it. That's the whole thing.
+  M4 transcripts=103 naturalEnds=96 nearDupFlags=32 discourseStrippedCores=34
+  M4 FLAG jaccard>=0.5 [D-talk-request katarina_novak] :: Stand beside me first — same side of the Haven door — then help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [D-talk-request katarina_novak] :: You need to be right next to me, same side of the Haven door, to help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [D-talk-request katarina_novak] :: You need to be right next to me, same side of the Haven door, to help. || Get to my side of the Haven door and stand next to me — then you can help.
+  M4 FLAG same-opening [D-talk-request dmitri_sokolov] :: We were talking about that debt — that's settled now. || We were talking about that debt — that's settled now. That's still where we are.
+  M4 FLAG jaccard>=0.5 [C-friendship gen_l86fusu] :: What do you make of all this? Really. || we're still on what you make of all this.
+  M4 FLAG same-opening [D-talk-request hassan_ali] :: You show them Pearl Millet — where it grows, how to tell it apart. A short laugh. "And I've been walking past it for weeks. || You show them Aconite (Monkshood) — where it grows, how to tell it apart. Their eyes widen. "I never knew that.
+  M4 FLAG jaccard>=0.5 [D-talk-request gen_cw4fi73] :: You need to be right next to me, same side of the Haven door, to help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [D-talk-request gen_cw4fi73] :: Move next to me, on the same side of the Haven door, to help. || Stand beside me first — same side of the Haven door — then help.
+  M4 FLAG same-opening [D-talk-request gen_twp46t6] :: Finish the fight before hauling water. || Finish the fight before hauling water. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [D-talk-request gen_twp46t6] :: Stand beside me first — same side of the Haven door — then help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [D-talk-request gen_twp46t6] :: You need to be right next to me, same side of the Haven door, to help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [D-talk-request gen_twp46t6] :: You need to be right next to me, same side of the Haven door, to help. || Get to my side of the Haven door and stand next to me — then you can help.
+  M4 FLAG jaccard>=0.5 [D-talk-request leo_martin] :: Move next to me, on the same side of the Haven door, to help. || You need to be right next to me, same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [D-talk-request leo_martin] :: Move next to me, on the same side of the Haven door, to help. || Stand beside me first — same side of the Haven door — then help.
+  M4 FLAG same-opening [C-friendship gen_l86fusu] :: Something eases in their shoulders. They're really talking to you now. || Something eases in their shoulders. "Good. We're better with you here. I mean that.
+  M4 FLAG jaccard>=0.5 [D-talk-request nino_kapanadze] :: You need to be right next to me, same side of the Haven door, to help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [D-talk-request nino_kapanadze] :: Stand beside me first — same side of the Haven door — then help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG same-opening [D-talk-request gen_twp46t6] :: About the creek water run — still open. That promise is dead, but the need isn't. || About the creek water run — still open. The promise died, not the need.
+  M4 FLAG same-opening [C-friendship quinn_murphy] :: I just want a place where people notice when I'm gone. Is that too much? || I just want someone to need me here. That's it. That's the whole thing.
+  M4 FLAG same-opening [D-talk-request gen_cw4fi73] :: We were talking about that debt — that's settled now. || We were talking about that debt — that's settled now. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [D-talk-request nino_kapanadze] :: Get to my side of the Haven door and stand next to me — then you can help. || You need to be right next to me, same side of the Haven door, to help.
+  M4 FLAG same-opening [C-friendship quinn_murphy] :: We were talking about that water haul — that's settled now. || We were talking about that water haul — that's settled now. That's still where we are.
+  M4 FLAG same-opening [C-friendship quinn_murphy] :: We were talking about that water haul — that's settled now. || We were talking about that water haul — that's settled now. Ask me something else if you want.
+  M4 FLAG same-opening [C-friendship quinn_murphy] :: We were talking about that water haul — that's settled now. That's still where we are. || We were talking about that water haul — that's settled now. Ask me something else if you want.
+  M4 FLAG same-opening [D-talk-request quinn_murphy] :: We were talking about that water haul — that's settled now. || We were talking about that water haul — that's settled now. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [D-talk-request lena_ruiz] :: Stand beside me first — same side of the Haven door — then help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [D-talk-request lena_ruiz] :: Get to my side of the Haven door and stand next to me — then you can help. || You need to be right next to me, same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [D-talk-request lena_ruiz] :: You need to be right next to me, same side of the Haven door, to help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [C-friendship quinn_murphy] :: Move next to me, on the same side of the Haven door, to help. || You need to be right next to me, same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [C-friendship quinn_murphy] :: Move next to me, on the same side of the Haven door, to help. || Stand beside me first — same side of the Haven door — then help.
+  M4 FLAG jaccard>=0.5 [C-friendship quinn_murphy] :: You need to be right next to me, same side of the Haven door, to help. || Get to my side of the Haven door and stand next to me — then you can help.
+  M4 FLAG same-opening [C-friendship quinn_murphy] :: Get to my side of the Haven door and stand next to me — then you can help. || Get to my side of the Haven door and stand next to me — then you can help. Ask me something else if you want.
+  RECAP-TAUT count=0 (binding bar: 0 panel-wide)
+  M11 recap-empty flags=0 of 32 (bar: >=10 panel-wide lands the job-B1 pool fix)
+  M12 door-req flags=20 of 32 (r189 anchor 86/143) maxDoorServesInSitting=7 [D-talk-request katarina_novak turns=9] totalDoorServes=46
+  M12-native threeTimes total=3 maxPerSitting=1 sittings2plus=0 exits=36 [worst D-talk-request dmitri_sokolov turns=9]
+  M12-SPLIT [D-talk-request dmitri_sokolov turns=9 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Your partner is inside the Haven hall. Go through the door to meet them.
+  M12-SPLIT [D-talk-request gen_twp46t6 turns=8 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Finish the fight before hauling water.
+  M12-SPLIT [C-friendship quinn_murphy turns=10 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — You need to be right next to me, same side of the Haven door, to help.
+  B5 funeral: lines=5 stats={"funerals":4,"linksMended":9,"kcalSpent":11893}
+    FUNERAL d50 [narration] 🕯️ Fernando's funeral feast: 1,500 kcal from the pantry feeds Emberhold — the village mourns together, and those links hold because the dead are honored. (Trust mended — the -8 bought back with grain.)
+    FUNERAL d51 [narration] The wrongness is the telegraph. (The Callback wears the dead. Speak the funeral — or name it as NOT them.)
+    FUNERAL d63 [narration] 🕯️ Leo's funeral feast: 2,393 kcal from the pantry feeds Emberhold, Stonebridge — the village mourns together, and those links hold because the dead are honored. (Trust +13 — the feast could not buy back the full -8.)
+    FUNERAL d71 [narration] 🕯️ Hermann's funeral feast: 2,000 kcal from the pantry feeds Emberhold, Stonebridge — the village mourns together, and those links hold because the dead are honored. (Trust +11 — the feast could not buy back the full -8
+    FUNERAL d95 [narration] 🕯️ Palazhka's funeral feast: 6,000 kcal from the pantry, and every shaken fire is fed — Emberhold, Stonebridge, Thornfield, The Hungry Road. The village mourns together, and the links hold because the dead are honored, 
+  B5 per-funeral: funerals=4 full=1 partial=3 none=0 mendWrapped=true
+    MEND d50 Fernando shaken=3 mended=1 shorted=2 spent=1500 full=false
+    MEND d63 Leo shaken=4 mended=2 shorted=2 spent=2393 full=false
+    MEND d71 Hermann shaken=4 mended=2 shorted=2 spent=2000 full=false
+    MEND d95 Palazhka shaken=4 mended=4 shorted=0 spent=6000 full=true
+  B6 want-resolutions: total=279 engageWrapped=true deflectedFromStage0=0 byKind={"curious:engage:s1->s2":52,"curious:engage:s2->s2":19,"ask_favor:engage:s0->s2":34,"ask_favor:engage:s2->s2":33,"ask_favor:stated:s2->s3":8,"ask_favor:commit:s2->s3":11,"repay:engage:s1->s2":1,"repay:deflect:s2->s3":4,"ask_favor:engage:s1->s2":7,"ask_favor:deflect:s2->s3":31,"seek_taken:engage:s0->s2":2,"seek_taken:commit:s2->s3":4,"just_company:engage:s1->s2":4,"curious:engage:s0->s2":7,"seek_taken:engage:s1->s2":5,"share_news:engage:s0->s2":6,"repay:engage:s0->s2":3,"repay:deflect:s1->s3":9,"ask_favor:stated:s1->s3":2,"just_company:engage:s0->s2":1,"share_news:engage:s1->s2":7,"ask_favor:deflect:s1->s3":5,"warn_you:engage:s1->s2":1,"warn_you:engage:s2->s2":3,"warn_you:commit:s2->s3":1,"seek_taken:deflect:s2->s3":3,"seek_taken:deflect:s1->s3":1,"pocketed:deflect:s1->s3":3,"seek_comfort:engage:s0->s2":4,"seek_comfort:engage:s1->s2":2,"seek_comfort:engage:s2->s2":3,"seek_comfort:commit:s2->s3":2,"seek_taken:commit:s1->s3":1}
+  F5 settled-favor: V1=0 V2=0 V3=0 total=0 dryLines=0
+  F5W settled-favor (widened, both pools): V1=0 V2=0 V3=0 total=0
+  TRAIL presses=9 distinct=9 maxRecurrence=1 (bars: distinct >= 6 panel-wide, max recurrence <= 4 per seed)
+    TRAIL LINE x1 :: "Katarina grins. Good ground — keep your eyes up, the good stuff hides."
+    TRAIL LINE x1 :: "We are carrying 195 kcal between us already. Not bad for two pairs of hands."
+    TRAIL LINE x1 :: "Another patch, another haul. That is how a pantry gets full."
+    TRAIL LINE x1 :: "Slow. The patch gives more when you do not rush it."
+    TRAIL LINE x1 :: "Keep together out here. The green is generous; the rest of the wild is not."
+    TRAIL LINE x1 :: "Check behind you as you pick. Something that follows is quieter than we are."
+    TRAIL LINE x1 :: "Two pairs of eyes, twice the ground. That was the deal, and it is working."
+    TRAIL LINE x1 :: "Between us we are carrying 180 kcal. Onward — there is more green ahead."
+    TRAIL LINE x1 :: "The pantry is counting on us. Eyes on the ground, ears open."
+  OUTING attempts=7 kept=3 deliveredKcal=1365 errors=0 (conversion watch: kept/attempts >= 25%)
+  OUTING OUTCOMES {"blocked-forage":2,"delivered-promise-kept":3,"blocked-depart":2}
+  PANTRY-DAWN dawns=297 pantryPer min=0 max=5700 liveForageDawns=297 liveWaterDawns=207 ledgerMax={"forage_help":{"asked":4,"promised":1,"fulfilled":1,"thanked":2,"declined":2,"broken":1},"water_haul":{"declined":2,"asked":1,"promised":1,"broken":1}} errors=0 (forage_help want gate: pantryPer < 4000)
+  M4 CANDIDATE [D-talk-request gen_twp46t6 turns=11 naturalEnd=true]:
+    NPC: "We never finished talking about that plant lesson — we wandered off it, 3 days back. 'Any regrets? The real kind, not the small stuff.'"
+    YOU: "How can I help?"
+    NPC: "The pantry's nearly bare. Forage with me tomorrow? I know the creek bend, past the treeline."
+    YOU: "Tell me why you need this."
+    NPC: "Another day like today and we're choosing who eats. Nobody's worked the creek bend, past the treeline in days. We'll fill packs before dark."
+    YOU: "I’ll come back to help."
+    NPC: "Out on the road, away from Haven. A dawn meet's not something I can promise while I'm out — when I'm back, find me, and we'll set it then."
+    YOU: "Wait — what were we talking about?"
+    NPC: "We started on that plant lesson, then got onto that foraging help."
+    YOU: "Take your time. I've got nowhere to be."
+    NPC: A warmth settles over the conversation — they lean in a little.
+    YOU: "Wait — what were we talking about?"
+    NPC: "Still on that foraging help."
+    YOU: "Take your time. I've got nowhere to be."
+    NPC: "Has this changed you? Like, fundamentally?"
+    YOU: "I don't recognize the person in my head anymore. I think that's good? I don't know."
+    NPC: "The old you got you here. The new you keeps you here. Both count."
+    YOU: "Take your time. I've got nowhere to be."
+    NPC: "I used to be a postal worker who worried about being on time. Now I worry about being alive. Same worry, bigger font. So yes — and also no."
+    YOU: "Take your time. I've got nowhere to be."
+    NPC: "Alright — carefully, now. Both of us."
+    YOU: "..."
+    NPC: A comfortable quiet settles. They smile a little, and let it be.
+    NPC: "...Think about it? I'll be around."
+
+seed 219106: days=82 endReason=village-lost fullConvs=91 naturalEnds=59 feasts=12 moots=0
+  scattering: {"scattered":true,"hungryDays":3,"aliveEnd":1,"endReason":"village-lost"}
+  decisions: {"lure:accept":15,"party:accept":6,"party:decline":8,"lure:decline":24,"bond:accept":1}
+  BOND lure-by-inviter (scholar=Chantal initialBearer=Rosa): {"NPC:lure:accept":15,"player:party:accept":6,"player:party:decline":8,"NPC:lure:decline":24,"NPC:bond:accept":1}
+  BOND successions: [{"day":41,"from":"Rosa","to":"Kayden"},{"day":51,"from":"Kayden","to":"Caroline"},{"day":58,"from":"Caroline","to":"Odhiambo"},{"day":60,"from":"Odhiambo","to":"Aki"},{"day":73,"from":"Aki","to":"Jesse"},{"day":79,"from":"Jesse","to":"Chantal"}]
+  BOND proposeWrapped={"proposeLink":true,"proposeCovenant":true,"proposeTrade":true} proposeCalls=4 {"proposeLink:engine":4}
+  COUNTER proposeLink=4 counter=0 fresh=4 freshCounter=0 blocked=0 blockedCounter=0 unknownPending=0 answerWrapped=true
+  COUNTER settles=0 linkFormed=0 failed=0 unknown=0 answers=0 byHow={} answersLinkFormed=0 minPantryAtSettle=null tributes=[] pendingCounterEnd=null
+    PROPOSE d12 proposeLink targetId=village_3 pendingBefore=false result={"id":"link_mgpspj22324","primary":"haven","subordinate":"village_3","trust":30,"tributeKcalPerWeek":4000,"tributePaidWeek":-1,"arrears":0,"obligations":["tribute","aid"],"history":[{"day":12,"kind":"
+    PROPOSE d14 proposeLink targetId=village_2 pendingBefore=false result={"id":"link_mgpspjfj342","primary":"haven","subordinate":"village_2","trust":30,"tributeKcalPerWeek":4000,"tributePaidWeek":-1,"arrears":0,"obligations":["tribute","aid"],"history":[{"day":14,"kind":"
+    PROPOSE d16 proposeLink targetId=village_0 pendingBefore=false result={"id":"link_mgpspjpy152","primary":"haven","subordinate":"village_0","trust":30,"tributeKcalPerWeek":4000,"tributePaidWeek":-1,"arrears":0,"obligations":["tribute","aid"],"history":[{"day":16,"kind":"
+    PROPOSE d39 proposeLink targetId=village_1 pendingBefore=false result={"id":"link_mgpspo6m798","primary":"haven","subordinate":"village_1","trust":30,"tributeKcalPerWeek":4000,"tributePaidWeek":-1,"arrears":0,"obligations":["tribute","aid"],"history":[{"day":39,"kind":"
+  CONFESS confrontWrapped={"confrontDoubt":true,"confrontTheft":true} total=4 confessed=1 byOutcome={"deflected":1,"confessed":1,"cleared":2} sittingsWithConfession=1 singleSittings=0 doubleSittings=0 outsideSittingConfessed=1
+  RECAP maxPresses=3 totalPresses=69 offeredAfterCap=0 capFailures=0
+  BOND proposed=13 byInitiatorKind={"villager":13} byKind={"link":10,"person":3} byOutcome={"staged":6,"expired":1,"accepted":6} villagerPerson=3 villagerPersonAccepted=2 linkRaises=10 linkAccepted=4 maxPerInitiator=8
+    PROPOSED d5 Alma(villager)->village_2 kind=link outcome=staged chance=null
+    PROPOSED d8 Caroline(villager)->Rosa kind=person outcome=staged chance=null
+    PROPOSED d8 Alma(villager)->village_2 kind=link outcome=expired chance=null
+    PROPOSED d9 Caroline(villager)->Rosa kind=person outcome=accepted chance=null
+    PROPOSED d11 Caroline(villager)->village_3 kind=link outcome=staged chance=null
+    PROPOSED d12 Caroline(villager)->village_3 kind=link outcome=accepted chance=null
+    PROPOSED d13 Caroline(villager)->village_2 kind=link outcome=staged chance=null
+    PROPOSED d14 Caroline(villager)->village_2 kind=link outcome=accepted chance=null
+    PROPOSED d15 Caroline(villager)->village_0 kind=link outcome=staged chance=null
+    PROPOSED d16 Caroline(villager)->village_0 kind=link outcome=accepted chance=null
+    PROPOSED d38 Alma(villager)->village_1 kind=link outcome=staged chance=null
+    PROPOSED d39 Alma(villager)->village_1 kind=link outcome=accepted chance=null
+    PROPOSED d45 Alma(villager)->Aki kind=person outcome=accepted chance=57
+  BOND end bonds=46 sample={"key":"gen_26fjvh8|gen_urcvyd8","val":"{\"v\":37,\"depth\":1,\"day\":51,\"dayGain\":2,\"combat\":8}"}
+  plot plot_1 d8 leader=Olivia inviter=Alma target=Emma sprung=true gT->L=100 gT->I=0 gA->Tmax=0 gI->T=0
+  plot plot_3 d10 leader=Emma inviter=Meera target=Olivia sprung=true gT->L=60 gT->I=0 gA->Tmax=0 gI->T=0
+  plot plot_5 d11 leader=Olivia inviter=Alma target=Emma sprung=true gT->L=100 gT->I=0 gA->Tmax=0 gI->T=0
+  plot plot_7 d16 leader=Olivia inviter=Alma target=Emma sprung=true gT->L=100 gT->I=0 gA->Tmax=0 gI->T=0
+  plot plot_9 d20 leader=Olivia inviter=Alma target=Rosa sprung=false gT->L=0 gT->I=0 gA->Tmax=66 gI->T=66
+  plot plot_10 d26 leader=Olivia inviter=Alma target=Rosa sprung=true gT->L=0 gT->I=0 gA->Tmax=66 gI->T=66
+  plot plot_11 d38 leader=Olivia inviter=Alma target=Rosa sprung=true gT->L=60 gT->I=0 gA->Tmax=66 gI->T=66
+  armWrapped=true springWrapped=true
+  ARM d8 plot_1 Olivia->Emma inviter=Alma motive={"score":40.96000000000001,"reasons":["grievance"]} gT->L=51.2 gL->T=51.2 accMotives=[{"who":"Hassan","score":0,"reasons":[],"grievance":0},{"who":"Alma","score":0,"reasons":[],"grievance":0}] trust={"leader":15,"Hassan":17,"Alma":27} goal=escape
+  ARM d10 plot_3 Emma->Olivia inviter=Meera motive={"score":80,"reasons":["grievance"]} gT->L=49.6 gL->T=100 accMotives=[{"who":"Meera","score":0,"reasons":[],"grievance":0},{"who":"Aki","score":0,"reasons":[],"grievance":0}] trust={"leader":35,"Meera":45,"Aki":48} goal=joy
+  ARM d11 plot_5 Olivia->Emma inviter=Alma motive={"score":80,"reasons":["grievance"]} gT->L=100 gL->T=100 accMotives=[{"who":"Hassan","score":0,"reasons":[],"grievance":0},{"who":"Alma","score":0,"reasons":[],"grievance":0}] trust={"leader":16,"Hassan":17,"Alma":36} goal=escape
+  ARM d16 plot_7 Olivia->Emma inviter=Alma motive={"score":80,"reasons":["grievance"]} gT->L=100 gL->T=100 accMotives=[{"who":"Hassan","score":0,"reasons":[],"grievance":0},{"who":"Alma","score":0,"reasons":[],"grievance":0}] trust={"leader":0,"Hassan":2,"Alma":12} goal=escape
+  ARM d20 plot_9 Olivia->Rosa inviter=Alma motive={"score":65.60000000000001,"reasons":["grievance"]} gT->L=0 gL->T=82 accMotives=[{"who":"Hassan","score":52.800000000000004,"reasons":["grievance"],"grievance":66},{"who":"Alma","score":52.800000000000004,"reasons":["grievance"],"grievance":66}] trust={"leader":3,"Hassan":6,"Alma":22} goal=escape
+  ARM d26 plot_10 Olivia->Rosa inviter=Alma motive={"score":65.60000000000001,"reasons":["grievance"]} gT->L=0 gL->T=82 accMotives=[{"who":"Hassan","score":52.800000000000004,"reasons":["grievance"],"grievance":66},{"who":"Alma","score":52.800000000000004,"reasons":["grievance"],"grievance":66}] trust={"leader":6,"Hassan":31,"Alma":58} goal=escape
+  ARM d38 plot_11 Olivia->Rosa inviter=Alma motive={"score":65.60000000000001,"reasons":["grievance"]} gT->L=0 gL->T=82 accMotives=[{"who":"Hassan","score":52.800000000000004,"reasons":["grievance"],"grievance":66},{"who":"Alma","score":52.800000000000004,"reasons":["grievance"],"grievance":66}] trust={"leader":11,"Hassan":50,"Alma":90} goal=escape
+  SPRING d8 plot_1 Olivia->Emma outcome=hurt case=case_2 endCase=case_2 charge=ambush status=resolved heardDay=10 heardPassed=true surfaced=true surfacedSnapDay=30 ambushLinesNaming=5
+  SPRING d10 plot_3 Emma->Olivia outcome=hurt case=case_4 endCase=case_4 charge=ambush status=acquitted heardDay=11 heardPassed=true surfaced=true surfacedSnapDay=30 ambushLinesNaming=5
+  SPRING d13 plot_5 Olivia->Emma outcome=hurt case=case_6 endCase=case_6 charge=ambush status=acquitted heardDay=15 heardPassed=true surfaced=true surfacedSnapDay=30 ambushLinesNaming=5
+  SPRING d16 plot_7 Olivia->Emma outcome=killed case=case_8 endCase=case_8 charge=murder status=resolved heardDay=17 heardPassed=true surfaced=true surfacedSnapDay=30 ambushLinesNaming=5
+  SPRING d41 plot_11 Olivia->Rosa outcome=hurt case=case_12 endCase=case_12 charge=ambush status=resolved heardDay=43 heardPassed=true surfaced=true surfacedSnapDay=60 ambushLinesNaming=5
+  expireWrapped=true expiredEvents=1
+  EXPIRED d25 plot_9 Olivia->Rosa armedD20 linesNamingPairAfterExpiry=1
+  village fallen: 14 by cause: {"ambush":1,"the wild":5,"thirst":3,"a stranger":1,"starvation":1,"monster":2,"betrayal":1}
+  death clusters (>=3/day): none
+  ambush-caused fallen: [{"who":"Emma","day":16,"cause":"ambush"}]
+  (samples.deaths, all recorded incl. outsiders: 85 — NOT village deaths)
+  census: seed 219106, day 82, alive 1 | - Chantal (pharmacist, ?) trust=59 mood=warm npcAbilities=0
+  M6 nightlyNews: strandedDays=13 burst=62 settle=36 witness=8 tale=29 | emitted-AWAY(strict on-tile) burst=14 settle=4 witness=0 tale=0 | emitted-AWAY-GATE(radius-1) burst=0 settle=0 witness=0 tale=0 debatesKicked=38 settled=38 queuedAtEnd=0
+  M4 SPLIT instructional=21 conversational=1 (binding bar: conversational <= 12 panel-wide)
+  M4 SPLIT CONV same-opening [D-talk-request chantal_mukendi] :: Huh. Let me think about that." You look like someone who survives. Stick with me and we both keep surviving. || Huh. Let me think about that." "I could keep talking, but I'd just be repeating myself with more hand gestures.
+  M4 transcripts=86 naturalEnds=59 nearDupFlags=22 discourseStrippedCores=52
+  M4 FLAG jaccard>=0.5 [D-talk-request gen_urcvyd8] :: Get to my side of the Haven door and stand next to me — then you can help. || You need to be right next to me, same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [D-talk-request gen_urcvyd8] :: Stand beside me first — same side of the Haven door — then help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [D-talk-request gen_urcvyd8] :: You need to be right next to me, same side of the Haven door, to help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [D-talk-request gen_urcvyd8] :: Stand beside me first — same side of the Haven door — then help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG same-opening [D-talk-request gen_urcvyd8] :: Stand beside me first — same side of the Haven door — then help. || Stand beside me first — same side of the Haven door — then help. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [D-talk-request gen_urcvyd8] :: You need to be right next to me, same side of the Haven door, to help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [D-talk-request gen_urcvyd8] :: You need to be right next to me, same side of the Haven door, to help. || Get to my side of the Haven door and stand next to me — then you can help.
+  M4 FLAG jaccard>=0.5 [D-talk-request gen_urcvyd8] :: You need to be right next to me, same side of the Haven door, to help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [D-talk-request gen_urcvyd8] :: You need to be right next to me, same side of the Haven door, to help. || Get to my side of the Haven door and stand next to me — then you can help.
+  M4 FLAG same-opening [D-talk-request gen_urcvyd8] :: You need to be right next to me, same side of the Haven door, to help. || You need to be right next to me, same side of the Haven door, to help. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [D-talk-request gen_urcvyd8] :: Move next to me, on the same side of the Haven door, to help. || Stand beside me first — same side of the Haven door — then help.
+  M4 FLAG jaccard>=0.5 [D-talk-request gen_6bqyh4z] :: Stand beside me first — same side of the Haven door — then help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [D-talk-request gen_6bqyh4z] :: You need to be right next to me, same side of the Haven door, to help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [D-talk-request gen_6bqyh4z] :: You need to be right next to me, same side of the Haven door, to help. || Get to my side of the Haven door and stand next to me — then you can help.
+  M4 FLAG jaccard>=0.5 [D-talk-request gen_6bqyh4z] :: Stand beside me first — same side of the Haven door — then help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [D-talk-request gen_6bqyh4z] :: You need to be right next to me, same side of the Haven door, to help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [D-talk-request gen_6bqyh4z] :: You need to be right next to me, same side of the Haven door, to help. || Get to my side of the Haven door and stand next to me — then you can help.
+  M4 FLAG same-opening [D-talk-request chantal_mukendi] :: You carry 0 kcal; your partner carries 0 kcal. Nothing left to take here today — walk to another green patch. || You carry 0 kcal; your partner carries 0 kcal. Nothing left to take here today — walk to another green patch. Ask me something else if you want.
+  M4 FLAG same-opening [D-talk-request chantal_mukendi] :: Nothing came of that press. This patch has nothing left to give right now — walk to another green patch. || Nothing came of that press. This patch has nothing left to give right now — walk to another green patch. Ask me something else if you want.
+  M4 FLAG same-opening [D-talk-request chantal_mukendi] :: Finish the fight before foraging together. || Finish the fight before foraging together. Ask me something else if you want.
+  M4 FLAG same-opening [D-talk-request chantal_mukendi] :: You show them Bacaba — where it grows, how to tell it apart. "Huh." They turn it over in their mind. "I'll remember that one. || You show them Amla — where it grows, how to tell it apart. Their eyes widen. "I never knew that.
+  M4 FLAG same-opening [D-talk-request chantal_mukendi] :: Huh. Let me think about that." You look like someone who survives. Stick with me and we both keep surviving. || Huh. Let me think about that." "I could keep talking, but I'd just be repeating myself with more hand gestures.
+  RECAP-TAUT count=0 (binding bar: 0 panel-wide)
+  M11 recap-empty flags=0 of 22 (bar: >=10 panel-wide lands the job-B1 pool fix)
+  M12 door-req flags=17 of 22 (r189 anchor 86/143) maxDoorServesInSitting=5 [D-talk-request gen_urcvyd8 turns=8] totalDoorServes=30
+  M12-native threeTimes total=6 maxPerSitting=1 sittings2plus=0 exits=22 [worst D-talk-request gen_urcvyd8 turns=11]
+  M12-SPLIT [D-talk-request gen_urcvyd8 turns=11 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Get to my side of the Haven door and stand next to me — then you can help.
+  M12-SPLIT [D-talk-request gen_urcvyd8 turns=10 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Stand beside me first — same side of the Haven door — then help.
+  M12-SPLIT [D-talk-request gen_6bqyh4z turns=7 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Get to my side of the Haven door and stand next to me — then you can help.
+  M12-SPLIT [D-talk-request chantal_mukendi turns=9 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — You carry 0 kcal; your partner carries 0 kcal. Nothing left to take here today — walk to another green patch
+  M12-SPLIT [D-talk-request chantal_mukendi turns=9 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Nothing came of that press. This patch has nothing left to give right now — walk to another green patch.
+  M12-SPLIT [D-talk-request chantal_mukendi turns=11 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Finish the fight before foraging together.
+  B5 funeral: lines=3 stats={"funerals":3,"linksMended":7,"kcalSpent":9564}
+    FUNERAL d41 [narration] 🕯️ Rosa's funeral feast: 1,400 kcal from the pantry feeds Ashford — the village mourns together, and those links hold because the dead are honored. (Trust +7 — the feast could not buy back the full -8.)
+    FUNERAL d51 [narration] 🕯️ Kayden's funeral feast: 2,400 kcal from the pantry feeds Ashford, Thornfield — the village mourns together, and those links hold because the dead are honored. (Trust +13 — the feast could not buy back the full -8.)
+    FUNERAL d72 [narration] 🕯️ Aki's funeral feast: 5,764 kcal from the pantry, and every shaken fire is fed — Ashford, Thornfield, Emberhold, Stonebridge. The village mourns together, and the links hold because the dead are honored, not because t
+  B5 per-funeral: funerals=3 full=0 partial=3 none=0 mendWrapped=true
+    MEND d41 Rosa shaken=3 mended=1 shorted=2 spent=1400 full=false
+    MEND d51 Kayden shaken=3 mended=2 shorted=1 spent=2400 full=false
+    MEND d72 Aki shaken=4 mended=4 shorted=0 spent=5764 full=false
+  B6 want-resolutions: total=193 engageWrapped=true deflectedFromStage0=0 byKind={"curious:engage:s1->s2":28,"ask_favor:deflect:s1->s3":5,"curious:engage:s2->s2":5,"ask_favor:engage:s1->s2":11,"ask_favor:deflect:s2->s3":27,"share_news:engage:s0->s2":2,"ask_favor:engage:s0->s2":15,"ask_favor:engage:s2->s2":18,"ask_favor:commit:s2->s3":4,"curious:engage:s0->s2":3,"repay:engage:s1->s2":6,"seek_taken:engage:s1->s2":5,"seek_taken:deflect:s2->s3":4,"seek_taken:deflect:s1->s3":4,"share_news:engage:s1->s2":9,"repay:deflect:s1->s3":7,"ask_favor:commit:s1->s3":2,"seek_comfort:engage:s0->s2":5,"warn_you:engage:s1->s2":6,"ask_favor:stated:s1->s3":1,"warn_you:engage:s0->s2":2,"warn_you:engage:s2->s2":1,"repay:deflect:s2->s3":6,"ask_favor:stated:s2->s3":3,"warn_you:commit:s2->s3":1,"repay:engage:s0->s2":1,"seek_taken:commit:s2->s3":3,"pocketed:deflect:s1->s3":1,"seek_comfort:engage:s2->s2":2,"seek_comfort:commit:s2->s3":1,"seek_taken:engage:s0->s2":2,"seek_taken:commit:s1->s3":1,"just_company:engage:s1->s2":1,"seek_comfort:engage:s1->s2":1}
+  F5 settled-favor: V1=0 V2=0 V3=0 total=0 dryLines=0
+  F5W settled-favor (widened, both pools): V1=0 V2=1 V3=0 total=1
+    F5W SERVE [C-friendship gen_6bqyh4z V2] "This wound — it's taken care of, I swear. You don't need to worry about it anymore."
+  TRAIL presses=3 distinct=3 maxRecurrence=1 (bars: distinct >= 6 panel-wide, max recurrence <= 4 per seed)
+    TRAIL LINE x1 :: "Between us we are carrying 90 kcal. Onward — there is more green ahead."
+    TRAIL LINE x1 :: "The pantry is counting on us. Eyes on the ground, ears open."
+    TRAIL LINE x1 :: "You walk well together. Chantal keeps pace without a word wasted."
+  OUTING attempts=13 kept=0 deliveredKcal=90 errors=0 (conversion watch: kept/attempts >= 25%)
+  OUTING OUTCOMES {"blocked-positioning":2,"blocked-forage":8,"unexpected-action:?":2,"delivered-promise-NOT-kept":1}
+  PANTRY-DAWN dawns=249 pantryPer min=0 max=8100 liveForageDawns=234 liveWaterDawns=135 ledgerMax={"forage_help":{"asked":3,"declined":4,"promised":1,"broken":2},"water_haul":{"declined":3,"asked":2}} errors=0 (forage_help want gate: pantryPer < 4000)
+  M4 CANDIDATE [D-talk-request gen_urcvyd8 turns=11 naturalEnd=true]:
+    NPC: "We never finished talking about that personal stuff — we wandered off it, 7 days back. 'Honestly? I'm alright right now. Just good to talk.' We still owe what's been happening a proper ending, too."
+    NPC: "There's still the matter of the ambush of Emma. Nobody's settled it."
+    YOU: (listen)
+    NPC: "So." They look at the fire for a moment.
+    YOU: (listen)
+    NPC: "Anyway." A small smile.
+    YOU: "Wait — what were we talking about?"
+    NPC: "Still on that personal stuff."
+    YOU: "Yeah?"
+    NPC: They let the words sit there, unanswered.
+    YOU: "Wait — what were we talking about?"
+    NPC: "As I said — we're still on that personal stuff."
+    YOU: "Yeah?"
+    NPC: They glance away, then back. Different subject, same worry:
+    YOU: "Yeah?"
+    NPC: "What got you through the first week? The very first days."
+    YOU: "Honestly? Shock. Just kept moving."
+    NPC: "Shock's underrated. It's the body's way of buying you time."
+    YOU: "Yeah?"
+    NPC: "Work. I just worked — fixed things, carried things, dug. If my hands were busy my head couldn't do the math on what we'd lost."
+    YOU: "Yeah?"
+    NPC: "Go on, then. I'll be thinking good thoughts at you."
+    YOU: "..."
+    NPC: You say nothing. Neither do they, for a while — and it's fine.
+    NPC: "Good — that personal stuff, settled. Feels better said out loud."
+    NPC: They're smiling as you go. "Come back anytime."
+
+seed 219107: days=90 endReason=over-other fullConvs=93 naturalEnds=68 feasts=12 moots=0
+  scattering: {"scattered":false,"hungryDays":0,"aliveEnd":5,"endReason":"over-other"}
+  decisions: {"lure:accept":31,"party:decline":5,"party:accept":9,"lure:decline":27,"bond:accept":2,"bond:decline":1}
+  BOND lure-by-inviter (scholar=Quinn initialBearer=Carl): {"NPC:lure:accept":31,"player:party:decline":5,"player:party:accept":9,"NPC:lure:decline":27,"NPC:bond:accept":2,"NPC:bond:decline":1}
+  BOND successions: [{"day":32,"from":"Carl","to":"Lauren"},{"day":43,"from":"Lauren","to":"Jasper"},{"day":59,"from":"Jasper","to":"Brandon"},{"day":68,"from":"Brandon","to":"Quinn"}]
+  BOND proposeWrapped={"proposeLink":true,"proposeCovenant":true,"proposeTrade":true} proposeCalls=4 {"proposeLink:engine":4}
+  COUNTER proposeLink=4 counter=0 fresh=4 freshCounter=0 blocked=0 blockedCounter=0 unknownPending=0 answerWrapped=true
+  COUNTER settles=0 linkFormed=0 failed=0 unknown=0 answers=0 byHow={} answersLinkFormed=0 minPantryAtSettle=null tributes=[] pendingCounterEnd=null
+    PROPOSE d10 proposeLink targetId=village_0 pendingBefore=false result={"id":"link_mgpspisf45","primary":"haven","subordinate":"village_0","trust":30,"tributeKcalPerWeek":4000,"tributePaidWeek":-1,"arrears":0,"obligations":["tribute","aid"],"history":[{"day":10,"kind":"f
+    PROPOSE d12 proposeLink targetId=village_3 pendingBefore=false result={"id":"link_mgpspj49228","primary":"haven","subordinate":"village_3","trust":30,"tributeKcalPerWeek":4000,"tributePaidWeek":-1,"arrears":0,"obligations":["tribute","aid"],"history":[{"day":12,"kind":"
+    PROPOSE d13 proposeLink targetId=village_2 pendingBefore=false result={"id":"link_mgpspja4925","primary":"haven","subordinate":"village_2","trust":30,"tributeKcalPerWeek":4000,"tributePaidWeek":-1,"arrears":0,"obligations":["tribute","aid"],"history":[{"day":13,"kind":"
+    PROPOSE d28 proposeLink targetId=village_1 pendingBefore=false result=null
+  CONFESS confrontWrapped={"confrontDoubt":true,"confrontTheft":true} total=5 confessed=3 byOutcome={"confessed":3,"already-confessed":2} sittingsWithConfession=2 singleSittings=1 doubleSittings=0 outsideSittingConfessed=2
+  RECAP maxPresses=3 totalPresses=161 offeredAfterCap=0 capFailures=0
+  BOND proposed=21 byInitiatorKind={"villager":21} byKind={"link":8,"person":13} byOutcome={"staged":9,"accepted":8,"expired":2,"refused":2} villagerPerson=13 villagerPersonAccepted=4 linkRaises=8 linkAccepted=4 maxPerInitiator=6
+    PROPOSED d9 Warren(villager)->village_0 kind=link outcome=staged chance=null
+    PROPOSED d10 Warren(villager)->village_0 kind=link outcome=accepted chance=null
+    PROPOSED d11 Warren(villager)->village_3 kind=link outcome=staged chance=null
+    PROPOSED d12 Warren(villager)->village_3 kind=link outcome=accepted chance=null
+    PROPOSED d12 Brandon(villager)->village_2 kind=link outcome=staged chance=null
+    PROPOSED d13 Brandon(villager)->village_2 kind=link outcome=accepted chance=null
+    PROPOSED d19 Jasper(villager)->Rafael kind=person outcome=accepted chance=58
+    PROPOSED d26 Lauren(villager)->Carl kind=person outcome=staged chance=null
+    PROPOSED d27 Warren(villager)->village_1 kind=link outcome=staged chance=null
+    PROPOSED d28 Warren(villager)->village_1 kind=link outcome=accepted chance=null
+    PROPOSED d29 Lauren(villager)->Carl kind=person outcome=expired chance=null
+    PROPOSED d33 Jasper(villager)->Lauren kind=person outcome=staged chance=null
+    PROPOSED d35 Jasper(villager)->Lauren kind=person outcome=accepted chance=null
+    PROPOSED d43 Emma(villager)->Jasper kind=person outcome=staged chance=null
+    PROPOSED d45 Emma(villager)->Jasper kind=person outcome=accepted chance=null
+    PROPOSED d45 Quinn(villager)->Brandon kind=person outcome=refused chance=38
+    PROPOSED d51 Brandon(villager)->Jasper kind=person outcome=staged chance=null
+    PROPOSED d52 Brandon(villager)->Jasper kind=person outcome=refused chance=null
+    PROPOSED d74 Rafael(villager)->Quinn kind=person outcome=staged chance=null
+    PROPOSED d77 Rafael(villager)->Quinn kind=person outcome=expired chance=null
+    PROPOSED d86 Emma(villager)->Rafael kind=person outcome=accepted chance=48
+  BOND end bonds=85 sample={"key":"gen_6ovicoq|gen_m76wfu2","val":"{\"v\":28,\"depth\":1,\"day\":7,\"dayGain\":4,\"combat\":0}"}
+  armWrapped=true springWrapped=true
+  expireWrapped=true expiredEvents=0
+  village fallen: 13 by cause: {"monster":8,"a stranger":1,"contest":2,"the wild":2}
+  death clusters (>=3/day): none
+  ambush-caused fallen: []
+  (samples.deaths, all recorded incl. outsiders: 83 — NOT village deaths)
+  census: seed 219107, day 90, alive 5 | - Warren (radio_dj, ?) trust=94 mood=warm npcAbilities=5
+  M6 nightlyNews: strandedDays=3 burst=82 settle=40 witness=10 tale=30 | emitted-AWAY(strict on-tile) burst=10 settle=1 witness=0 tale=0 | emitted-AWAY-GATE(radius-1) burst=0 settle=0 witness=0 tale=0 debatesKicked=41 settled=41 queuedAtEnd=0
+  M4 SPLIT instructional=51 conversational=3 (binding bar: conversational <= 12 panel-wide)
+  M4 SPLIT CONV same-opening [D-talk-request quinn_murphy] :: I sit apart to eat the way Carl used to, when they were the one keeping me steady. It doesn't work the same. I do it anyway. || I sit apart to eat for Carl, now. Feels right. Feels like the least I can do.
+  M4 SPLIT CONV same-opening [C-friendship ingrid_vik] :: I write everything down. It doesn't bring anyone back. It just keeps my hands from shaking. || I write everything down for Nina, now. Feels right. Feels like the least I can do.
+  M4 SPLIT CONV same-opening [D-talk-request emma_larsen] :: I just want someone to need me here. That's it. That's the whole thing. || I just want a place where people notice when I'm gone. Is that too much?
+  M4 transcripts=87 naturalEnds=68 nearDupFlags=54 discourseStrippedCores=39
+  M4 FLAG jaccard>=0.5 [A-day1-nudge gen_opxj0fp] :: Get to my side of the Haven door and stand next to me — then you can help. || You need to be right next to me, same side of the Haven door, to help.
+  M4 FLAG same-opening [A-day1-nudge gen_opxj0fp] :: Get to my side of the Haven door and stand next to me — then you can help. || Get to my side of the Haven door and stand next to me — then you can help. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [A-day1-nudge gen_opxj0fp] :: Move next to me, on the same side of the Haven door, to help. || Stand beside me first — same side of the Haven door — then help.
+  M4 FLAG jaccard>=0.5 [A-day1-nudge gen_opxj0fp] :: Move next to me, on the same side of the Haven door, to help. || You need to be right next to me, same side of the Haven door, to help.
+  M4 FLAG same-opening [D-talk-request gen_opxj0fp] :: Your partner is inside the Haven hall. Go through the door to meet them. || Your partner is inside the Haven hall. Go through the door to meet them. Ask me something else if you want.
+  M4 FLAG same-opening [D-talk-request gen_opxj0fp] :: We were talking about that debt — that's settled now. || We were talking about that debt — that's settled now. Ask me something else if you want.
+  M4 FLAG same-opening [D-talk-request meera_reddy] :: Your partner is inside the Haven hall. Go through the door to meet them. || Your partner is inside the Haven hall. Go through the door to meet them. Ask me something else if you want.
+  M4 FLAG same-opening [D-talk-request rafael_torres] :: We were talking about that debt — that's settled now. || We were talking about that debt — that's settled now. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [C-friendship ingrid_vik] :: Get to my side of the Haven door and stand next to me — then you can help. || You need to be right next to me, same side of the Haven door, to help.
+  M4 FLAG same-opening [C-friendship ingrid_vik] :: Get to my side of the Haven door and stand next to me — then you can help. || Get to my side of the Haven door and stand next to me — then you can help. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [C-friendship ingrid_vik] :: Move next to me, on the same side of the Haven door, to help. || You need to be right next to me, same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [C-friendship ingrid_vik] :: Move next to me, on the same side of the Haven door, to help. || Stand beside me first — same side of the Haven door — then help.
+  M4 FLAG jaccard>=0.5 [D-talk-request nina_petrova] :: You need to be right next to me, same side of the Haven door, to help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [D-talk-request nina_petrova] :: You need to be right next to me, same side of the Haven door, to help. || Get to my side of the Haven door and stand next to me — then you can help.
+  M4 FLAG same-opening [D-talk-request nina_petrova] :: You need to be right next to me, same side of the Haven door, to help. || You need to be right next to me, same side of the Haven door, to help. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [D-talk-request nina_petrova] :: Move next to me, on the same side of the Haven door, to help. || Stand beside me first — same side of the Haven door — then help.
+  M4 FLAG same-opening [D-talk-request quinn_murphy] :: I sit apart to eat the way Carl used to, when they were the one keeping me steady. It doesn't work the same. I do it anyway. || I sit apart to eat for Carl, now. Feels right. Feels like the least I can do.
+  M4 FLAG same-opening [C-friendship emma_larsen] :: You show them Wild Onion — where it grows, how to tell it apart. "Huh." They turn it over in their mind. "I'll remember that one. || You show them Wild Ramps — where it grows, how to tell it apart. Their eyes widen. "I never knew that.
+  M4 FLAG same-opening [C-friendship emma_larsen] :: You show them Wild Onion — where it grows, how to tell it apart. "Huh." They turn it over in their mind. "I'll remember that one. || You show them Wild Strawberry — where it grows, how to tell it apart. They nod slowly, committing it to memory. "Good to know. Really good to know.
+  M4 FLAG same-opening [C-friendship emma_larsen] :: You show them Wild Onion — where it grows, how to tell it apart. "Huh." They turn it over in their mind. "I'll remember that one. || You show them Dandelion — where it grows, how to tell it apart. A short laugh. "And I've been walking past it for weeks.
+  M4 FLAG same-opening [C-friendship emma_larsen] :: You show them Wild Ramps — where it grows, how to tell it apart. Their eyes widen. "I never knew that. || You show them Wild Strawberry — where it grows, how to tell it apart. They nod slowly, committing it to memory. "Good to know. Really good to know.
+  M4 FLAG same-opening [C-friendship emma_larsen] :: You show them Wild Ramps — where it grows, how to tell it apart. Their eyes widen. "I never knew that. || You show them Dandelion — where it grows, how to tell it apart. A short laugh. "And I've been walking past it for weeks.
+  M4 FLAG same-opening [C-friendship emma_larsen] :: You show them Wild Strawberry — where it grows, how to tell it apart. They nod slowly, committing it to memory. "Good to know. Really good to know. || You show them Dandelion — where it grows, how to tell it apart. A short laugh. "And I've been walking past it for weeks.
+  M4 FLAG same-opening [C-friendship ingrid_vik] :: I write everything down. It doesn't bring anyone back. It just keeps my hands from shaking. || I write everything down for Nina, now. Feels right. Feels like the least I can do.
+  M4 FLAG same-opening [D-talk-request ingrid_vik] :: We were talking about that debt — that's settled now. || We were talking about that debt — that's settled now. Ask me something else if you want.
+  M4 FLAG same-opening [C-friendship meera_reddy] :: Meet at Haven at dawn on day 46. Each of you will carry two liters back. || Meet at Haven at dawn on day 46. Each of you will carry two liters back. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [D-talk-request quinn_murphy] :: Move next to me, on the same side of the Haven door, to help. || You need to be right next to me, same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [D-talk-request quinn_murphy] :: Move next to me, on the same side of the Haven door, to help. || Stand beside me first — same side of the Haven door — then help.
+  M4 FLAG same-opening [D-talk-request quinn_murphy] :: Move next to me, on the same side of the Haven door, to help. || Move next to me, on the same side of the Haven door, to help. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [D-talk-request quinn_murphy] :: You need to be right next to me, same side of the Haven door, to help. || Get to my side of the Haven door and stand next to me — then you can help.
+  M4 FLAG jaccard>=0.5 [D-talk-request quinn_murphy] :: You need to be right next to me, same side of the Haven door, to help. || Move next to me, on the same side of the Haven door, to help. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [C-friendship ingrid_vik] :: Stand beside me first — same side of the Haven door — then help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG same-opening [C-friendship ingrid_vik] :: Stand beside me first — same side of the Haven door — then help. || Stand beside me first — same side of the Haven door — then help. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [C-friendship ingrid_vik] :: Get to my side of the Haven door and stand next to me — then you can help. || You need to be right next to me, same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [C-friendship ingrid_vik] :: Move next to me, on the same side of the Haven door, to help. || You need to be right next to me, same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [C-friendship quinn_murphy] :: You need to be right next to me, same side of the Haven door, to help. || Get to my side of the Haven door and stand next to me — then you can help.
+  M4 FLAG jaccard>=0.5 [C-friendship quinn_murphy] :: You need to be right next to me, same side of the Haven door, to help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG same-opening [C-friendship quinn_murphy] :: You need to be right next to me, same side of the Haven door, to help. || You need to be right next to me, same side of the Haven door, to help. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [C-friendship quinn_murphy] :: Stand beside me first — same side of the Haven door — then help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG same-opening [D-talk-request meera_reddy] :: You show them Common Plantain — where it grows, how to tell it apart. They nod slowly, committing it to memory. "Good to know. Really good to know. || You show them Greenbrier Shoots — where it grows, how to tell it apart. "Huh." They turn it over in their mind. "I'll remember that one.
+  M4 FLAG jaccard>=0.5 [C-friendship rafael_torres] :: Stand beside me first — same side of the Haven door — then help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [C-friendship rafael_torres] :: Get to my side of the Haven door and stand next to me — then you can help. || You need to be right next to me, same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [C-friendship rafael_torres] :: You need to be right next to me, same side of the Haven door, to help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG same-opening [D-talk-request gen_0x7xogp] :: Meet at Haven at dawn on day 65. Each of you will carry two liters back. || Meet at Haven at dawn on day 65. Each of you will carry two liters back. Ask me something else if you want.
+  M4 FLAG same-opening [D-talk-request gen_0x7xogp] :: Set out at dawn. Return at the next dawn before the deadline. || Set out at dawn. Return at the next dawn before the deadline. Ask me something else if you want.
+  M4 FLAG same-opening [D-talk-request emma_larsen] :: I just want someone to need me here. That's it. That's the whole thing. || I just want a place where people notice when I'm gone. Is that too much?
+  M4 FLAG same-opening [C-friendship app_mgpspits970] :: You show them Wild Strawberry — where it grows, how to tell it apart. They nod slowly, committing it to memory. "Good to know. Really good to know. || You show them Mayapple — where it grows, how to tell it apart. A short laugh. "And I've been walking past it for weeks.
+  M4 FLAG same-opening [C-friendship meera_reddy] :: Meet at Haven at dawn on day 76. Two pairs of eyes, twice the ground. || Meet at Haven at dawn on day 76. Two pairs of eyes, twice the ground. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [D-talk-request meera_reddy] :: Stand beside me first — same side of the Haven door — then help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG same-opening [D-talk-request meera_reddy] :: Stand beside me first — same side of the Haven door — then help. || Stand beside me first — same side of the Haven door — then help. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [D-talk-request meera_reddy] :: Move next to me, on the same side of the Haven door, to help. || You need to be right next to me, same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [D-talk-request meera_reddy] :: Get to my side of the Haven door and stand next to me — then you can help. || You need to be right next to me, same side of the Haven door, to help.
+  M4 FLAG same-opening [D-talk-request gen_0x7xogp] :: You show them Asian Persimmon — where it grows, how to tell it apart. A short laugh. "And I've been walking past it for weeks. || You show them Bilberry — where it grows, how to tell it apart. They nod slowly, committing it to memory. "Good to know. Really good to know.
+  M4 FLAG same-opening [C-friendship emma_larsen] :: What got you through the first week? The very first days. || what got you through the first week — that's still where we are.
+  RECAP-TAUT count=0 (binding bar: 0 panel-wide)
+  M11 recap-empty flags=0 of 54 (bar: >=10 panel-wide lands the job-B1 pool fix)
+  M12 door-req flags=34 of 54 (r189 anchor 86/143) maxDoorServesInSitting=9 [A-day1-nudge gen_opxj0fp turns=12] totalDoorServes=83
+  M12-native threeTimes total=15 maxPerSitting=1 sittings2plus=0 exits=63 [worst A-day1-nudge gen_opxj0fp turns=12]
+  M12-SPLIT [A-day1-nudge gen_opxj0fp turns=12 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — You need to be right next to me, same side of the Haven door, to help.
+  M12-SPLIT [D-talk-request gen_opxj0fp turns=10 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Your partner is inside the Haven hall. Go through the door to meet them.
+  M12-SPLIT [D-talk-request meera_reddy turns=9 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Your partner is inside the Haven hall. Go through the door to meet them.
+  M12-SPLIT [D-talk-request meera_reddy turns=7 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Your partner is inside the Haven hall. Go through the door to meet them.
+  M12-SPLIT [D-talk-request rafael_torres turns=9 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Your partner is inside the Haven hall. Go through the door to meet them.
+  M12-SPLIT [C-friendship ingrid_vik turns=12 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Stand beside me first — same side of the Haven door — then help.
+  M12-SPLIT [D-talk-request nina_petrova turns=12 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Get to my side of the Haven door and stand next to me — then you can help.
+  M12-SPLIT [C-friendship meera_reddy turns=10 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Meet at Haven at dawn on day 46. Each of you will carry two liters back.
+  M12-SPLIT [D-talk-request quinn_murphy turns=12 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Stand beside me first — same side of the Haven door — then help.
+  M12-SPLIT [C-friendship ingrid_vik turns=11 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — You need to be right next to me, same side of the Haven door, to help.
+  M12-SPLIT [C-friendship quinn_murphy turns=11 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Move next to me, on the same side of the Haven door, to help.
+  M12-SPLIT [D-talk-request gen_0x7xogp turns=12 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Meet at Haven at dawn on day 65. Each of you will carry two liters back.
+  M12-SPLIT [D-talk-request gen_0x7xogp turns=11 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Set out at dawn. Return at the next dawn before the deadline.
+  M12-SPLIT [C-friendship meera_reddy turns=10 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Meet at Haven at dawn on day 76. Two pairs of eyes, twice the ground.
+  M12-SPLIT [D-talk-request meera_reddy turns=12 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — You need to be right next to me, same side of the Haven door, to help.
+  B5 funeral: lines=7 stats={"funerals":4,"linksMended":9,"kcalSpent":13104}
+    FUNERAL d31 [narration] 🕯️ Carl's funeral feast: 1,500 kcal from the pantry, and every shaken fire is fed — Emberhold. The village mourns together, and the links hold because the dead are honored, not because the grief was forgotten. (Trust me
+    FUNERAL d43 [narration] 🕯️ Lauren's funeral feast: 4,500 kcal from the pantry, and every shaken fire is fed — Emberhold, Ashford, Thornfield. The village mourns together, and the links hold because the dead are honored, not because the grief w
+    FUNERAL d49 [narration] The wrongness is the telegraph. (The Callback wears the dead. Speak the funeral — or name it as NOT them.)
+    FUNERAL d59 [narration] 🕯️ Jasper's funeral feast: 6,000 kcal from the pantry, and every shaken fire is fed — Emberhold, Ashford, Thornfield, Stonebridge. The village mourns together, and the links hold because the dead are honored, not becaus
+    FUNERAL d68 [narration] 🕯️ Brandon's funeral feast: 1,104 kcal from the pantry feeds Emberhold — the village mourns together, and those links hold because the dead are honored. (Trust +6 — the feast could not buy back the full -8.)
+    FUNERAL d77 [narration] The wrongness is the telegraph. (The Callback wears the dead. Speak the funeral — or name it as NOT them.)
+    FUNERAL d85 [narration] The wrongness is the telegraph. (The Callback wears the dead. Speak the funeral — or name it as NOT them.)
+  B5 per-funeral: funerals=4 full=3 partial=1 none=0 mendWrapped=true
+    MEND d31 Carl shaken=1 mended=1 shorted=0 spent=1500 full=true
+    MEND d43 Lauren shaken=3 mended=3 shorted=0 spent=4500 full=true
+    MEND d59 Jasper shaken=4 mended=4 shorted=0 spent=6000 full=true
+    MEND d68 Brandon shaken=4 mended=1 shorted=3 spent=1104 full=false
+  B6 want-resolutions: total=277 engageWrapped=true deflectedFromStage0=0 byKind={"curious:engage:s1->s2":46,"curious:engage:s2->s2":10,"curious:deflect:s1->s3":9,"ask_favor:engage:s0->s2":27,"ask_favor:engage:s2->s2":24,"ask_favor:deflect:s2->s3":29,"share_news:engage:s1->s2":6,"share_news:engage:s2->s2":9,"ask_favor:commit:s2->s3":9,"repay:deflect:s1->s3":6,"seek_comfort:deflect:s1->s3":6,"ask_favor:stated:s2->s3":1,"seek_taken:engage:s0->s2":2,"seek_taken:deflect:s2->s3":9,"seek_comfort:engage:s1->s2":4,"seek_comfort:engage:s2->s2":10,"seek_comfort:commit:s2->s3":7,"seek_taken:commit:s1->s3":1,"curious:engage:s0->s2":6,"pocketed:deflect:s1->s3":3,"seek_taken:engage:s1->s2":7,"ask_favor:deflect:s1->s3":4,"seek_taken:deflect:s1->s3":7,"just_company:engage:s1->s2":2,"curious:deflect:s2->s3":2,"share_news:engage:s0->s2":4,"seek_comfort:engage:s0->s2":6,"warn_you:engage:s0->s2":1,"warn_you:engage:s2->s2":2,"ask_favor:engage:s1->s2":6,"warn_you:engage:s1->s2":2,"warn_you:commit:s2->s3":1,"warn_you:commit:s1->s3":2,"ask_favor:commit:s1->s3":2,"repay:engage:s1->s2":1,"repay:deflect:s2->s3":1,"pocketed:engage:s1->s2":1,"pocketed:deflect:s2->s3":1,"just_company:engage:s0->s2":1}
+  F5 settled-favor: V1=0 V2=0 V3=0 total=0 dryLines=0
+  F5W settled-favor (widened, both pools): V1=0 V2=0 V3=0 total=0
+  TRAIL presses=9 distinct=8 maxRecurrence=2 (bars: distinct >= 6 panel-wide, max recurrence <= 4 per seed)
+    TRAIL LINE x2 :: "Two pairs of eyes, twice the ground. That was the deal, and it is working."
+    TRAIL LINE x1 :: "Between us we are carrying 350 kcal. Onward — there is more green ahead."
+    TRAIL LINE x1 :: "The pantry is counting on us. Eyes on the ground, ears open."
+    TRAIL LINE x1 :: "You walk well together. Rafael keeps pace without a word wasted."
+    TRAIL LINE x1 :: "Good weight in the packs — 1230 kcal between us. Another patch like this and the pantry eats well tonight."
+    TRAIL LINE x1 :: "If the green runs out here, we try the next patch. That is the whole plan, and it works."
+    TRAIL LINE x1 :: "The trail bends here. Stay on it — the green is thickest where the path runs."
+    TRAIL LINE x1 :: "Meera wipes their hands on their coat. 'Good ground. We are making a day of it.'"
+  OUTING attempts=6 kept=3 deliveredKcal=2210 errors=0 (conversion watch: kept/attempts >= 25%)
+  OUTING OUTCOMES {"delivered-promise-kept":3,"blocked-depart":3}
+  PANTRY-DAWN dawns=267 pantryPer min=0 max=8498 liveForageDawns=267 liveWaterDawns=116 ledgerMax={"forage_help":{"asked":3,"promised":1,"declined":4,"fulfilled":1,"thanked":2,"broken":1,"acknowledged":1},"water_haul":{"asked":1,"moot":1,"declined":2,"promised":2,"broken":3,"acknowledged":2}} errors=0 (forage_help want gate: pantryPer < 4000)
+  M4 CANDIDATE [D-talk-request emma_larsen turns=11 naturalEnd=true]:
+    NPC: Emma: "I've been thinking. You and me — we should be bonded. Not just neighbors. Will you stick with me?"
+    YOU: "Yes. Stick together."
+    NPC: "Then we watch each other's backs. Properly." Something in them settles.
+    YOU: "What did you see out there?"
+    NPC: "Saw things with too many joints. Give them room. That's the whole lesson."
+    YOU: "I’m listening."
+    NPC: "...Hi. Sorry. I'm not good at the talking-to-strangers part. You doing okay?"
+    YOU: "Neither am I, honestly."
+    NPC: Something eases in their shoulders. "Oh. Okay. That's... that's fine, then."
+    YOU: "Wait — what were we talking about?"
+    NPC: "Still on the talking-to-strangers part. I don't know, though."
+    YOU: "What do you think it means?"
+    YOU: "What do you think is actually going on here?"
+    NPC: "It blinks. The overlay, I mean. Every few hours, a flicker — like it's refreshing. Whatever it is, it's not seamless."
+    YOU: (listen)
+    NPC: "Anyway." A small smile.
+    YOU: (listen)
+    NPC: "So." They look at the fire for a moment.
+    YOU: "Wait — what were we talking about?"
+    NPC: "Still on the big questions."
+    YOU: "Wait — what were we talking about?"
+    NPC: "the big questions — that's still where we are."
+    NPC: "Alright, love. Go do what you need to do."
+    YOU: "..."
+    NPC: You say nothing. Neither do they, for a while — and it's fine.
+    NPC: "Take care." It comes out soft.
+
+seed 219108: days=92 endReason=over-other fullConvs=90 naturalEnds=73 feasts=13 moots=2
+  scattering: {"scattered":false,"hungryDays":0,"aliveEnd":7,"endReason":"over-other"}
+  decisions: {"lure:accept":76,"party:accept":5,"lure:decline":63,"party:decline":5,"bond:decline":1}
+  BOND lure-by-inviter (scholar=Catalina initialBearer=Pearl): {"NPC:lure:accept":76,"player:party:accept":5,"NPC:lure:decline":63,"player:party:decline":5,"NPC:bond:decline":1}
+  BOND successions: [{"day":46,"from":"Pearl","to":"Austin"},{"day":88,"from":"Austin","to":"Catalina"}]
+  BOND proposeWrapped={"proposeLink":true,"proposeCovenant":true,"proposeTrade":true} proposeCalls=6 {"proposeLink:engine":6}
+  COUNTER proposeLink=6 counter=0 fresh=6 freshCounter=0 blocked=0 blockedCounter=0 unknownPending=0 answerWrapped=true
+  COUNTER settles=0 linkFormed=0 failed=0 unknown=0 answers=0 byHow={} answersLinkFormed=0 minPantryAtSettle=null tributes=[] pendingCounterEnd=null
+    PROPOSE d6 proposeLink targetId=village_2 pendingBefore=false result={"id":"link_mgpspi3k604","primary":"haven","subordinate":"village_2","trust":30,"tributeKcalPerWeek":4000,"tributePaidWeek":-1,"arrears":0,"obligations":["tribute","aid"],"history":[{"day":6,"kind":"f
+    PROPOSE d10 proposeLink targetId=village_1 pendingBefore=false result={"id":"link_mgpspix1887","primary":"haven","subordinate":"village_1","trust":30,"tributeKcalPerWeek":4000,"tributePaidWeek":-1,"arrears":0,"obligations":["tribute","aid"],"history":[{"day":10,"kind":"
+    PROPOSE d62 proposeLink targetId=village_3 pendingBefore=false result={"id":"link_mgpspr53544","primary":"haven","subordinate":"village_3","trust":30,"tributeKcalPerWeek":4000,"tributePaidWeek":-1,"arrears":0,"obligations":["tribute","aid"],"history":[{"day":62,"kind":"
+    PROPOSE d68 proposeLink targetId=village_spl_38_29170 pendingBefore=false result={"id":"link_mgpspsee635","primary":"haven","subordinate":"village_spl_38_29170","trust":30,"tributeKcalPerWeek":4000,"tributePaidWeek":-1,"arrears":0,"obligations":["tribute","aid"],"history":[{"day":
+    PROPOSE d71 proposeLink targetId=village_spl_31_23965 pendingBefore=false result={"id":"link_mgpspswu217","primary":"haven","subordinate":"village_spl_31_23965","trust":30,"tributeKcalPerWeek":4000,"tributePaidWeek":-1,"arrears":0,"obligations":["tribute","aid"],"history":[{"day":
+    PROPOSE d72 proposeLink targetId=village_0 pendingBefore=false result={"id":"link_mgpspt58795","primary":"haven","subordinate":"village_0","trust":30,"tributeKcalPerWeek":4000,"tributePaidWeek":-1,"arrears":0,"obligations":["tribute","aid"],"history":[{"day":72,"kind":"
+  CONFESS confrontWrapped={"confrontDoubt":true,"confrontTheft":true} total=8 confessed=3 byOutcome={"attacked":2,"confessed":3,"deflected":1,"already-confessed":1,"cleared":1} sittingsWithConfession=2 singleSittings=1 doubleSittings=0 outsideSittingConfessed=2
+  RECAP maxPresses=3 totalPresses=98 offeredAfterCap=0 capFailures=0
+  BOND proposed=17 byInitiatorKind={"villager":17} byKind={"link":12,"person":5} byOutcome={"staged":8,"accepted":8,"refused":1} villagerPerson=5 villagerPersonAccepted=2 linkRaises=12 linkAccepted=6 maxPerInitiator=7
+    PROPOSED d5 Leo(villager)->village_2 kind=link outcome=staged chance=null
+    PROPOSED d6 Leo(villager)->village_2 kind=link outcome=accepted chance=null
+    PROPOSED d9 Grace(villager)->village_1 kind=link outcome=staged chance=null
+    PROPOSED d10 Grace(villager)->village_1 kind=link outcome=accepted chance=null
+    PROPOSED d15 Catalina(villager)->Pearl kind=person outcome=staged chance=null
+    PROPOSED d16 Catalina(villager)->Pearl kind=person outcome=accepted chance=null
+    PROPOSED d33 Grace(villager)->Pearl kind=person outcome=staged chance=null
+    PROPOSED d35 Grace(villager)->Pearl kind=person outcome=accepted chance=null
+    PROPOSED d45 Catalina(villager)->Austin kind=person outcome=refused chance=0
+    PROPOSED d61 Grace(villager)->village_3 kind=link outcome=staged chance=null
+    PROPOSED d62 Grace(villager)->village_3 kind=link outcome=accepted chance=null
+    PROPOSED d66 Catalina(villager)->village_spl_38_29170 kind=link outcome=staged chance=null
+    PROPOSED d68 Catalina(villager)->village_spl_38_29170 kind=link outcome=accepted chance=null
+    PROPOSED d70 Catalina(villager)->village_spl_31_23965 kind=link outcome=staged chance=null
+    PROPOSED d71 Catalina(villager)->village_spl_31_23965 kind=link outcome=accepted chance=null
+    PROPOSED d71 Yolanda(villager)->village_0 kind=link outcome=staged chance=null
+    PROPOSED d72 Yolanda(villager)->village_0 kind=link outcome=accepted chance=null
+  BOND end bonds=58 sample={"key":"gen_f5po3oh|gen_qcaye3u","val":"{\"v\":16,\"depth\":0,\"day\":19,\"dayGain\":2,\"combat\":0}"}
+  plot plot_1 d7 leader=Zakhar inviter=Sari target=Nora sprung=true gT->L=38.400000000000006 gT->I=0 gA->Tmax=0 gI->T=0
+  plot plot_3 d9 leader=Zakhar inviter=Sari target=Nora sprung=true gT->L=38.400000000000006 gT->I=0 gA->Tmax=0 gI->T=0
+  plot plot_5 d11 leader=Zakhar inviter=Sari target=Nora sprung=false gT->L=38.400000000000006 gT->I=0 gA->Tmax=0 gI->T=0
+  plot plot_6 d17 leader=Zakhar inviter=Sari target=Nora sprung=false gT->L=38.400000000000006 gT->I=0 gA->Tmax=0 gI->T=0
+  armWrapped=true springWrapped=true
+  ARM d7 plot_1 Zakhar->Nora inviter=Sari motive={"score":42.88,"reasons":["grievance"]} gT->L=53.6 gL->T=53.6 accMotives=[{"who":"Sari","score":0,"reasons":[],"grievance":0},{"who":"Yolanda","score":0,"reasons":[],"grievance":0}] trust={"leader":11,"Sari":34,"Yolanda":44} goal=escape
+  ARM d9 plot_3 Zakhar->Nora inviter=Sari motive={"score":41.6,"reasons":["grievance"]} gT->L=52 gL->T=52 accMotives=[{"who":"Sari","score":0,"reasons":[],"grievance":0},{"who":"Yolanda","score":0,"reasons":[],"grievance":0}] trust={"leader":12,"Sari":37,"Yolanda":51} goal=escape
+  ARM d11 plot_5 Zakhar->Nora inviter=Sari motive={"score":40.32000000000001,"reasons":["grievance"]} gT->L=50.400000000000006 gL->T=50.400000000000006 accMotives=[{"who":"Sari","score":0,"reasons":[],"grievance":0},{"who":"Yolanda","score":0,"reasons":[],"grievance":0}] trust={"leader":12,"Sari":41,"Yolanda":56} goal=escape
+  ARM d17 plot_6 Zakhar->Nora inviter=Sari motive={"score":36.480000000000004,"reasons":["grievance"]} gT->L=45.6 gL->T=45.6 accMotives=[{"who":"Sari","score":0,"reasons":[],"grievance":0},{"who":"Yolanda","score":0,"reasons":[],"grievance":0}] trust={"leader":11,"Sari":12,"Yolanda":27} goal=escape
+  SPRING d7 plot_1 Zakhar->Nora outcome=escaped case=case_2 endCase=case_2 charge=ambush status=resolved heardDay=9 heardPassed=true surfaced=true surfacedSnapDay=30 ambushLinesNaming=3
+  SPRING d9 plot_3 Zakhar->Nora outcome=escaped case=case_4 endCase=case_4 charge=ambush status=resolved heardDay=10 heardPassed=true surfaced=true surfacedSnapDay=30 ambushLinesNaming=3
+  expireWrapped=true expiredEvents=2
+  EXPIRED d16 plot_5 Zakhar->Nora armedD11 linesNamingPairAfterExpiry=1
+  EXPIRED d22 plot_6 Zakhar->Nora armedD17 linesNamingPairAfterExpiry=1
+  village fallen: 7 by cause: {"monster":1,"a wound that wouldn't close":2,"contest":1,"sickness":1,"a stranger":1,"dehydration":1}
+  death clusters (>=3/day): none
+  ambush-caused fallen: []
+  (samples.deaths, all recorded incl. outsiders: 109 — NOT village deaths)
+  census: seed 219108, day 92, alive 7 | - Zakhar (trail_crew, ?) trust=76 mood=warm npcAbilities=5
+  M6 nightlyNews: strandedDays=26 burst=82 settle=43 witness=8 tale=34 | emitted-AWAY(strict on-tile) burst=28 settle=7 witness=0 tale=0 | emitted-AWAY-GATE(radius-1) burst=0 settle=0 witness=0 tale=0 debatesKicked=43 settled=43 queuedAtEnd=0
+  M4 SPLIT instructional=49 conversational=3 (binding bar: conversational <= 12 panel-wide)
+  M4 SPLIT CONV same-opening [C-friendship gen_qcaye3u] :: Solitude isn't loneliness. Loneliness is being surrounded and still alone. || Solitude isn't loneliness. I keep telling people that. They don't believe me.
+  M4 SPLIT CONV same-opening [D-talk-request catalina_reyes] :: Give up to three edible portions from your pack. The handoff takes a short action; they may still be hungry afterward. || Give up to three edible portions from your pack. The handoff takes a short action; they may still be hungry afterward. Ask me something else if you want.
+  M4 SPLIT CONV same-opening [D-talk-request grace_obi] :: This life has ended. || This life has ended. Ask me something else if you want.
+  M4 transcripts=80 naturalEnds=73 nearDupFlags=52 discourseStrippedCores=41
+  M4 FLAG jaccard>=0.5 [A-day1-nudge catalina_reyes] :: You need to be right next to me, same side of the Haven door, to help. || Get to my side of the Haven door and stand next to me — then you can help.
+  M4 FLAG jaccard>=0.5 [A-day1-nudge catalina_reyes] :: You need to be right next to me, same side of the Haven door, to help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [A-day1-nudge catalina_reyes] :: Move next to me, on the same side of the Haven door, to help. || Stand beside me first — same side of the Haven door — then help.
+  M4 FLAG same-opening [D-talk-request catalina_reyes] :: We were talking about that debt — that's settled now. || We were talking about that debt — that's settled now. Ask me something else if you want.
+  M4 FLAG same-opening [C-friendship catalina_reyes] :: You show them Jewelweed — where it grows, how to tell it apart. "Huh." They turn it over in their mind. "I'll remember that one. || You show them Yarrow — where it grows, how to tell it apart. They nod slowly, committing it to memory. "Good to know. Really good to know.
+  M4 FLAG jaccard>=0.5 [C-friendship gen_j79l0ui] :: Get to my side of the Haven door and stand next to me — then you can help. || You need to be right next to me, same side of the Haven door, to help.
+  M4 FLAG same-opening [C-friendship gen_j79l0ui] :: Get to my side of the Haven door and stand next to me — then you can help. || Get to my side of the Haven door and stand next to me — then you can help. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [C-friendship gen_j79l0ui] :: Move next to me, on the same side of the Haven door, to help. || You need to be right next to me, same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [C-friendship gen_j79l0ui] :: Move next to me, on the same side of the Haven door, to help. || Stand beside me first — same side of the Haven door — then help.
+  M4 FLAG jaccard>=0.5 [C-friendship gen_j79l0ui] :: Move next to me, on the same side of the Haven door, to help. || You need to be right next to me, same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [C-friendship gen_j79l0ui] :: Move next to me, on the same side of the Haven door, to help. || Stand beside me first — same side of the Haven door — then help.
+  M4 FLAG same-opening [C-friendship gen_j79l0ui] :: Move next to me, on the same side of the Haven door, to help. || Move next to me, on the same side of the Haven door, to help. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [C-friendship gen_j79l0ui] :: You need to be right next to me, same side of the Haven door, to help. || Get to my side of the Haven door and stand next to me — then you can help.
+  M4 FLAG jaccard>=0.5 [C-friendship gen_j79l0ui] :: You need to be right next to me, same side of the Haven door, to help. || Move next to me, on the same side of the Haven door, to help. Ask me something else if you want.
+  M4 FLAG same-opening [D-talk-request gen_t3wbqc6] :: Spend about half an hour providing basic care. No magic or medical ability is required; this is not an instant cure. || Spend about half an hour providing basic care. No magic or medical ability is required; this is not an instant cure. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [C-friendship gen_j79l0ui] :: You need to be right next to me, same side of the Haven door, to help. || Get to my side of the Haven door and stand next to me — then you can help.
+  M4 FLAG jaccard>=0.5 [C-friendship gen_j79l0ui] :: You need to be right next to me, same side of the Haven door, to help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG same-opening [C-friendship gen_j79l0ui] :: You need to be right next to me, same side of the Haven door, to help. || You need to be right next to me, same side of the Haven door, to help. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [C-friendship gen_j79l0ui] :: Stand beside me first — same side of the Haven door — then help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG same-opening [D-talk-request gen_t3wbqc6] :: You need edible, unspoiled food in your pack. Food in the pantry must be collected first. || You need edible, unspoiled food in your pack. Food in the pantry must be collected first. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [C-friendship gen_qcaye3u] :: Get to my side of the Haven door and stand next to me — then you can help. || You need to be right next to me, same side of the Haven door, to help.
+  M4 FLAG same-opening [C-friendship gen_qcaye3u] :: Get to my side of the Haven door and stand next to me — then you can help. || Get to my side of the Haven door and stand next to me — then you can help. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [C-friendship gen_qcaye3u] :: You need to be right next to me, same side of the Haven door, to help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [C-friendship gen_qcaye3u] :: Stand beside me first — same side of the Haven door — then help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG same-opening [C-friendship gen_qcaye3u] :: Solitude isn't loneliness. Loneliness is being surrounded and still alone. || Solitude isn't loneliness. I keep telling people that. They don't believe me.
+  M4 FLAG jaccard>=0.5 [D-talk-request catalina_reyes] :: Move next to me, on the same side of the Haven door, to help. || Stand beside me first — same side of the Haven door — then help.
+  M4 FLAG jaccard>=0.5 [D-talk-request catalina_reyes] :: Move next to me, on the same side of the Haven door, to help. || You need to be right next to me, same side of the Haven door, to help.
+  M4 FLAG same-opening [D-talk-request catalina_reyes] :: Move next to me, on the same side of the Haven door, to help. || Move next to me, on the same side of the Haven door, to help. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [D-talk-request catalina_reyes] :: You need to be right next to me, same side of the Haven door, to help. || Get to my side of the Haven door and stand next to me — then you can help.
+  M4 FLAG jaccard>=0.5 [D-talk-request catalina_reyes] :: You need to be right next to me, same side of the Haven door, to help. || Move next to me, on the same side of the Haven door, to help. Ask me something else if you want.
+  M4 FLAG same-opening [C-friendship gen_t3wbqc6] :: Your partner is inside the Haven hall. Go through the door to meet them. || Your partner is inside the Haven hall. Go through the door to meet them. Ask me something else if you want.
+  M4 FLAG same-opening [D-talk-request catalina_reyes] :: Spend about half an hour providing basic care. No magic or medical ability is required; this is not an instant cure. || Spend about half an hour providing basic care. No magic or medical ability is required; this is not an instant cure. Ask me something else if you want.
+  M4 FLAG same-opening [D-talk-request catalina_reyes] :: Give up to three edible portions from your pack. The handoff takes a short action; they may still be hungry afterward. || Give up to three edible portions from your pack. The handoff takes a short action; they may still be hungry afterward. Ask me something else if you want.
+  M4 FLAG same-opening [C-friendship gen_t3wbqc6] :: Meet at Haven at dawn on day 52. Each of you will carry two liters back. || Meet at Haven at dawn on day 52. Each of you will carry two liters back. Ask me something else if you want.
+  M4 FLAG same-opening [D-talk-request catalina_reyes] :: Spend about half an hour providing basic care. No magic or medical ability is required; this is not an instant cure. || Spend about half an hour providing basic care. No magic or medical ability is required; this is not an instant cure. Ask me something else if you want.
+  M4 FLAG same-opening [C-friendship catalina_reyes] :: Spend about half an hour providing basic care. No magic or medical ability is required; this is not an instant cure. || Spend about half an hour providing basic care. No magic or medical ability is required; this is not an instant cure. Ask me something else if you want.
+  M4 FLAG same-opening [C-friendship catalina_reyes] :: Spend about half an hour providing basic care. No magic or medical ability is required; this is not an instant cure. || Spend about half an hour providing basic care. No magic or medical ability is required; this is not an instant cure. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [D-talk-request grace_obi] :: Get to my side of the Haven door and stand next to me — then you can help. || You need to be right next to me, same side of the Haven door, to help.
+  M4 FLAG same-opening [D-talk-request grace_obi] :: Get to my side of the Haven door and stand next to me — then you can help. || Get to my side of the Haven door and stand next to me — then you can help. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [D-talk-request grace_obi] :: Move next to me, on the same side of the Haven door, to help. || You need to be right next to me, same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [D-talk-request grace_obi] :: Move next to me, on the same side of the Haven door, to help. || Stand beside me first — same side of the Haven door — then help.
+  M4 FLAG jaccard>=0.5 [C-friendship grace_obi] :: Move next to me, on the same side of the Haven door, to help. || You need to be right next to me, same side of the Haven door, to help.
+  M4 FLAG jaccard>=0.5 [C-friendship grace_obi] :: Move next to me, on the same side of the Haven door, to help. || Stand beside me first — same side of the Haven door — then help.
+  M4 FLAG same-opening [C-friendship grace_obi] :: Move next to me, on the same side of the Haven door, to help. || Move next to me, on the same side of the Haven door, to help. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [C-friendship grace_obi] :: You need to be right next to me, same side of the Haven door, to help. || Get to my side of the Haven door and stand next to me — then you can help.
+  M4 FLAG jaccard>=0.5 [C-friendship grace_obi] :: You need to be right next to me, same side of the Haven door, to help. || Move next to me, on the same side of the Haven door, to help. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [C-friendship catalina_reyes] :: You need to be right next to me, same side of the Haven door, to help. || Get to my side of the Haven door and stand next to me — then you can help.
+  M4 FLAG jaccard>=0.5 [C-friendship catalina_reyes] :: You need to be right next to me, same side of the Haven door, to help. || Move next to me, on the same side of the Haven door, to help.
+  M4 FLAG same-opening [C-friendship catalina_reyes] :: You need to be right next to me, same side of the Haven door, to help. || You need to be right next to me, same side of the Haven door, to help. Ask me something else if you want.
+  M4 FLAG jaccard>=0.5 [C-friendship catalina_reyes] :: Move next to me, on the same side of the Haven door, to help. || Stand beside me first — same side of the Haven door — then help.
+  M4 FLAG same-opening [D-talk-request grace_obi] :: Wound care requires an untreated wound below 70 health and no current illness. || Wound care requires an untreated wound below 70 health and no current illness. Ask me something else if you want.
+  M4 FLAG same-opening [D-talk-request grace_obi] :: This life has ended. || This life has ended. Ask me something else if you want.
+  RECAP-TAUT count=0 (binding bar: 0 panel-wide)
+  M11 recap-empty flags=0 of 52 (bar: >=10 panel-wide lands the job-B1 pool fix)
+  M12 door-req flags=39 of 52 (r189 anchor 86/143) maxDoorServesInSitting=9 [C-friendship gen_j79l0ui turns=12] totalDoorServes=64
+  M12-native threeTimes total=19 maxPerSitting=1 sittings2plus=0 exits=50 [worst C-friendship gen_j79l0ui turns=12]
+  M12-SPLIT [C-friendship gen_j79l0ui turns=12 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Stand beside me first — same side of the Haven door — then help.
+  M12-SPLIT [C-friendship gen_j79l0ui turns=10 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Get to my side of the Haven door and stand next to me — then you can help.
+  M12-SPLIT [D-talk-request gen_t3wbqc6 turns=11 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Spend about half an hour providing basic care. No magic or medical ability is required; this is not an insta
+  M12-SPLIT [C-friendship gen_j79l0ui turns=9 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Move next to me, on the same side of the Haven door, to help.
+  M12-SPLIT [D-talk-request gen_t3wbqc6 turns=10 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — You need edible, unspoiled food in your pack. Food in the pantry must be collected first.
+  M12-SPLIT [C-friendship gen_qcaye3u turns=12 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Move next to me, on the same side of the Haven door, to help.
+  M12-SPLIT [D-talk-request catalina_reyes turns=12 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Get to my side of the Haven door and stand next to me — then you can help.
+  M12-SPLIT [C-friendship gen_t3wbqc6 turns=11 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Your partner is inside the Haven hall. Go through the door to meet them.
+  M12-SPLIT [D-talk-request catalina_reyes turns=11 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Spend about half an hour providing basic care. No magic or medical ability is required; this is not an insta
+  M12-SPLIT [D-talk-request catalina_reyes turns=11 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Give up to three edible portions from your pack. The handoff takes a short action; they may still be hungry 
+  M12-SPLIT [C-friendship gen_t3wbqc6 turns=11 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Meet at Haven at dawn on day 52. Each of you will carry two liters back.
+  M12-SPLIT [D-talk-request catalina_reyes turns=10 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Spend about half an hour providing basic care. No magic or medical ability is required; this is not an insta
+  M12-SPLIT [C-friendship catalina_reyes turns=9 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Spend about half an hour providing basic care. No magic or medical ability is required; this is not an insta
+  M12-SPLIT [C-friendship catalina_reyes turns=10 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Spend about half an hour providing basic care. No magic or medical ability is required; this is not an insta
+  M12-SPLIT [D-talk-request grace_obi turns=12 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Stand beside me first — same side of the Haven door — then help.
+  M12-SPLIT [C-friendship grace_obi turns=12 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Get to my side of the Haven door and stand next to me — then you can help.
+  M12-SPLIT [C-friendship catalina_reyes turns=9 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Stand beside me first — same side of the Haven door — then help.
+  M12-SPLIT [D-talk-request grace_obi turns=12 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — Wound care requires an untreated wound below 70 health and no current illness.
+  M12-SPLIT [D-talk-request grace_obi turns=12 n3=1] distinctLines=1
+    M12-SPLIT LINE x1 :: I've told you three times now — This life has ended.
+  B5 funeral: lines=4 stats={"funerals":2,"linksMended":5,"kcalSpent":7500}
+    FUNERAL d35 [narration] The wrongness is the telegraph. (The Callback wears the dead. Speak the funeral — or name it as NOT them.)
+    FUNERAL d42 [narration] The wrongness is the telegraph. (The Callback wears the dead. Speak the funeral — or name it as NOT them.)
+    FUNERAL d46 [narration] 🕯️ Pearl's funeral feast: 3,000 kcal from the pantry, and every shaken fire is fed — Thornfield, Stonebridge. The village mourns together, and the links hold because the dead are honored, not because the grief was forgo
+    FUNERAL d87 [narration] 🕯️ Austin's funeral feast: 4,500 kcal from the pantry, and every shaken fire is fed — Thornfield, Stonebridge, Ashford. The village mourns together, and the links hold because the dead are honored, not because the grief
+  B5 per-funeral: funerals=2 full=2 partial=0 none=0 mendWrapped=true
+    MEND d46 Pearl shaken=2 mended=2 shorted=0 spent=3000 full=true
+    MEND d87 Austin shaken=3 mended=3 shorted=0 spent=4500 full=true
+  B6 want-resolutions: total=260 engageWrapped=true deflectedFromStage0=0 byKind={"curious:engage:s1->s2":34,"curious:deflect:s2->s3":3,"ask_favor:stated:s1->s3":2,"ask_favor:engage:s0->s2":25,"ask_favor:engage:s2->s2":25,"ask_favor:commit:s2->s3":4,"ask_favor:deflect:s2->s3":40,"repay:deflect:s1->s3":10,"ask_favor:stated:s2->s3":4,"share_news:engage:s1->s2":17,"curious:engage:s2->s2":2,"pocketed:deflect:s1->s3":3,"ask_favor:engage:s1->s2":10,"warn_you:engage:s1->s2":5,"seek_taken:engage:s1->s2":1,"seek_taken:deflect:s2->s3":1,"seek_taken:deflect:s1->s3":3,"share_news:engage:s2->s2":8,"seek_comfort:engage:s0->s2":9,"pocketed:engage:s1->s2":1,"pocketed:deflect:s2->s3":1,"just_company:engage:s1->s2":2,"warn_you:commit:s1->s3":7,"ask_favor:deflect:s1->s3":4,"curious:deflect:s1->s3":4,"curious:engage:s0->s2":2,"seek_comfort:engage:s2->s2":8,"seek_comfort:commit:s2->s3":7,"seek_comfort:engage:s1->s2":4,"just_company:engage:s0->s2":1,"share_news:engage:s0->s2":1,"warn_you:engage:s0->s2":3,"warn_you:commit:s2->s3":3,"repay:engage:s1->s2":1,"repay:deflect:s2->s3":2,"seek_comfort:deflect:s1->s3":2,"repay:engage:s0->s2":1}
+  F5 settled-favor: V1=0 V2=0 V3=0 total=0 dryLines=0
+  F5W settled-favor (widened, both pools): V1=0 V2=0 V3=0 total=0
+  TRAIL presses=3 distinct=3 maxRecurrence=1 (bars: distinct >= 6 panel-wide, max recurrence <= 4 per seed)
+    TRAIL LINE x1 :: "Catalina grins. Good ground — keep your eyes up, the good stuff hides."
+    TRAIL LINE x1 :: "We are carrying 180 kcal between us already. Not bad for two pairs of hands."
+    TRAIL LINE x1 :: "Another patch, another haul. That is how a pantry gets full."
+  OUTING attempts=1 kept=1 deliveredKcal=180 errors=0 (conversion watch: kept/attempts >= 25%)
+  OUTING OUTCOMES {"delivered-promise-kept":1}
+  PANTRY-DAWN dawns=273 pantryPer min=2188 max=13039 liveForageDawns=273 liveWaterDawns=157 ledgerMax={"forage_help":{"asked":4,"promised":1,"fulfilled":1,"declined":2,"thanked":1,"moot":2},"water_haul":{"declined":1,"asked":3,"promised":1,"moot":1,"broken":1}} errors=0 (forage_help want gate: pantryPer < 4000)
+  M4 CANDIDATE [D-talk-request catalina_reyes turns=11 naturalEnd=true]:
+    NPC: "You asked if I was going to sing. I won't. But if the creek ever tempts you, I'd listen."
+    YOU: "Can I ask you something else?"
+    NPC: "Okay, I'm all ears."
+    YOU: "How are you holding up — really?"
+    NPC: "You asked me that before. It's a different question now." "The whole fire was arguing about Glasswing Darter last night — what to even CALL it. 'Ugly-Bane' got shouted down. What's your vote?"
+    YOU: "I need a moment to think about that."
+    NPC: "Take your time."
+    YOU: "Go on."
+    NPC: "I wish there was more to tell. That's it."
+    YOU: "Can I ask you something else?"
+    NPC: "Sure — what's on your mind?"
+    YOU: "How am I doing, by your lights?"
+    NPC: "Huh. Let me think about that." "I'd follow you out past the treeline. Don't tell the others — they'd want to come too."
+    YOU: "Tell me more."
+    NPC: "About unasked-for food (meal) — here's what you didn't see. I name every tool, that's just what I do when things matter."
+    YOU: "I’m listening."
+    NPC: "A month ago I wouldn't have said any of this to you. That's not nothing."
+    YOU: "Tell me more."
+    NPC: "What do I want from you? Nothing fancy. Just — be the person you are when nobody's watching. Here."
+    YOU: "I’m listening."
+    NPC: "That's the whole of it. Sorry."
+    NPC: "Right. Action time. You know where to find me."
+    YOU: "..."
+    NPC: You say nothing. Neither do they, for a while — and it's fine.
+    NPC: "It's been a while. Glad we circled back to what's been happening."
+    NPC: They're smiling as you go. "Come back anytime."
+
+PANEL lure/party decisions: {"lure:decline":149,"lure:accept":190,"party:decline":28,"party:accept":27,"bond:decline":5,"bond:accept":4}
+PANEL lure-by-inviter: {"NPC:lure:decline":149,"NPC:lure:accept":190,"player:party:decline":28,"player:party:accept":27,"NPC:bond:decline":5,"NPC:bond:accept":4}
+PANEL successions: [{"day":50,"from":"Fernando","to":"Katarina","seed":219105},{"day":51,"from":"Katarina","to":"Leo","seed":219105},{"day":64,"from":"Leo","to":"Hermann","seed":219105},{"day":72,"from":"Hermann","to":"Palazhka","seed":219105},{"day":95,"from":"Palazhka","to":"Dmitri","seed":219105},{"day":96,"from":"Dmitri","to":"Nino","seed":219105},{"day":41,"from":"Rosa","to":"Kayden","seed":219106},{"day":51,"from":"Kayden","to":"Caroline","seed":219106},{"day":58,"from":"Caroline","to":"Odhiambo","seed":219106},{"day":60,"from":"Odhiambo","to":"Aki","seed":219106},{"day":73,"from":"Aki","to":"Jesse","seed":219106},{"day":79,"from":"Jesse","to":"Chantal","seed":219106},{"day":32,"from":"Carl","to":"Lauren","seed":219107},{"day":43,"from":"Lauren","to":"Jasper","seed":219107},{"day":59,"from":"Jasper","to":"Brandon","seed":219107},{"day":68,"from":"Brandon","to":"Quinn","seed":219107},{"day":46,"from":"Pearl","to":"Austin","seed":219108},{"day":88,"from":"Austin","to":"Catalina","seed":219108}]
+PANEL propose* calls: 18 {"proposeLink:engine":18}
+PANEL bond_proposed: total=73 byInitiatorKind={"villager":73} byKind={"link":38,"person":35} byOutcome={"staged":32,"accepted":30,"refused":6,"expired":5} byKindOutcome={"link:staged":19,"link:accepted":18,"person:staged":13,"person:accepted":12,"person:refused":6,"person:expired":4,"link:expired":1}
+PANEL bond_proposed: villagerPerson=35 villagerPersonAccepted=12 scholarPerson=0 linkRaises=38 linkAccepted=18 maxPerInitiator=8 maxPerInitiatorPerson=3 personPerInitiator={"villager:Hermann":3,"villager:Palazhka":3,"villager:Katarina":2,"villager:Dmitri":2,"villager:Enrique":2,"villager:Quinn":3,"villager:Caroline":2,"villager:Alma":1,"villager:Jasper":3,"villager:Lauren":2,"villager:Emma":3,"villager:Brandon":2,"villager:Rafael":2,"villager:Catalina":3,"villager:Grace":2} perInitiator={"villager:Katarina":8,"villager:Hermann":3,"villager:Palazhka":3,"villager:Dmitri":2,"villager:Quinn":5,"villager:Enrique":2,"villager:Alma":5,"villager:Caroline":8,"villager:Warren":6,"villager:Brandon":4,"villager:Jasper":3,"villager:Lauren":2,"villager:Emma":3,"villager:Rafael":2,"villager:Leo":2,"villager:Grace":6,"villager:Catalina":7,"villager:Yolanda":2}
+PANEL bond_proposed verdict: ANSWERED — ≥1 villager-initiated bond proposal in the wild
+PANEL end bonds per seed: [80,46,85,58]
+PANEL bond initiator recorded by engine: NO — bond records carry no initiator field; NPC-initiated formation cannot be inferred from end bonds
+PANEL M2 rate watch: proposals=73 livedDays=361 perVillageDay=0.202 (r195 0.328, r200 0.177; watch only, no bar)
+PANEL plots: 11 (late d30+: 1)
+PANEL plots with grievanceTargetToLeader > 0: 9 | either-direction grievance-linked: 11 of 11
+PANEL grievance-holder -> later leader cases: 7
+  {"seed":219106,"plot":"plot_3","leader":"Emma","plotDay":10,"grievances":["ambushed->Olivia d8 sev60"]}
+  {"seed":219106,"plot":"plot_5","leader":"Olivia","plotDay":11,"grievances":["ambushed->Emma d10 sev60"]}
+  {"seed":219106,"plot":"plot_7","leader":"Olivia","plotDay":16,"grievances":["ambushed->Emma d10 sev60","voted_guilty->Rosa d12 sev22","voted_acquit->Rosa d12 sev16"]}
+  {"seed":219106,"plot":"plot_9","leader":"Olivia","plotDay":20,"grievances":["ambushed->Emma d10 sev60","voted_guilty->Rosa d12 sev22","voted_acquit->Rosa d12 sev16","voted_guilty->Rosa d16 sev22","voted_guilty->Rosa d18 sev22"]}
+  {"seed":219106,"plot":"plot_10","leader":"Olivia","plotDay":26,"grievances":["ambushed->Emma d10 sev60","voted_guilty->Rosa d12 sev22","voted_acquit->Rosa d12 sev16","voted_guilty->Rosa d16 sev22","voted_guilty->Rosa d18 sev22"]}
+  {"seed":219106,"plot":"plot_11","leader":"Olivia","plotDay":38,"grievances":["ambushed->Emma d10 sev60","voted_guilty->Rosa d12 sev22","voted_acquit->Rosa d12 sev16","voted_guilty->Rosa d16 sev22","voted_guilty->Rosa d18 sev22"]}
+  {"seed":219108,"plot":"plot_6","leader":"Zakhar","plotDay":17,"grievances":["voted_guilty->Pearl d12 sev22","voted_guilty->Pearl d13 sev22"]}
+PANEL arms: 11 (late d30+: 1) grievanceTargetToLeader>0: 8 grievance-linked at arming: 11 reasons grievance-linked: 11/11 (reasons bar is the binding judge)
+PANEL vendetta: maxUnordered=4 maxDirected=4 topUnordered=[{"pair":"Emma<->Olivia","n":4},{"pair":"Nora<->Zakhar","n":4},{"pair":"Olivia<->Rosa","n":3}] topDirected=[{"pair":"Zakhar->Nora","n":4},{"pair":"Olivia->Emma","n":3},{"pair":"Olivia->Rosa","n":3},{"pair":"Emma->Olivia","n":1}]
+  VENDETTA pair=Emma<->Olivia arms=4 d8-d16 span=8d
+  VENDETTA pair=Nora<->Zakhar arms=4 d7-d17 span=10d
+PANEL springs: 7 outcomes: {"hurt":4,"killed":1,"escaped":2}
+PANEL escaped springs: 2
+PANEL expired plots: 3
+PANEL villages past d100: 0/4
+PANEL M6 haven-news: strandedDays=51 deliveredAtHaven burst=306 settle=160 witness=40 tale=120 | emittedAway(strict on-tile) burst=66 settle=17 witness=0 tale=0 | emittedAwayGate(radius-1) burst=0 settle=0 witness=0 tale=0 debatesKicked=164 namesSettled=163
+PANEL M6 verdict (RE-ALIGNED, gate definition): GO — no naming-beat line was emitted beyond radius-1 of Haven, debates alive
+PANEL M6 strict-definition note: strict on-tile away total=83 — reported as the known metric/gate definition discrepancy, does NOT fail M6 this run (prereg).
+PANEL M4: transcripts=356 nearDupFlags=160 candidatesPrinted=4/4 — verdict in run note from the printed candidates above
+PANEL RECAP-TAUT: count=0 (binding bar: 0) verdict: GO
+PANEL M4-SPLIT: instructional=151 conversational=9 (binding bar: conversational <= 12) verdict: GO
+PANEL TRAIL: presses=24 distinct=19 maxRecurrencePerSeed=2 (bars: distinct >= 6, max recurrence <= 4) verdict: GO
+PANEL OUTING: attempts=27 kept=7 deliveredKcal=3845 conversion=25.9% (watch >= 25%)
+PANEL OUTING OUTCOMES: {"blocked-forage":10,"delivered-promise-kept":7,"blocked-depart":5,"blocked-positioning":2,"unexpected-action:?":2,"delivered-promise-NOT-kept":1}
+PANEL BLOCKED-FORAGE: total=10 bySub={"forage-together-no-haul":2,"nothing-came-of-press":6,"readiness:You carry 0 kcal; your partner carries 0 kcal. Nothing left to take here today — walk to another green patch.":1,"combat-on-travel-out":1} (binding bar: other=0) verdict: GO — every blocked-forage attributed
+  BLOCKED-FORAGE [219105 d5 katarina_novak] forage-together-no-haul
+  BLOCKED-FORAGE [219105 d5 katarina_novak] nothing-came-of-press
+  BLOCKED-FORAGE [219106 d17 chantal_mukendi] nothing-came-of-press
+  BLOCKED-FORAGE [219106 d17 chantal_mukendi] nothing-came-of-press
+  BLOCKED-FORAGE [219106 d17 chantal_mukendi] readiness:You carry 0 kcal; your partner carries 0 kcal. Nothing left to take here today — walk to another green patch.
+  BLOCKED-FORAGE [219106 d18 chantal_mukendi] nothing-came-of-press
+  BLOCKED-FORAGE [219106 d18 chantal_mukendi] combat-on-travel-out
+  BLOCKED-FORAGE [219106 d19 chantal_mukendi] nothing-came-of-press
+  BLOCKED-FORAGE [219106 d19 chantal_mukendi] forage-together-no-haul
+  BLOCKED-FORAGE [219106 d19 chantal_mukendi] nothing-came-of-press
+PANEL RESUME-INVITE (watch): resumeStubs=96 inviteLines=10
+  RESUME [219105 C-friendship] "We never finished talking about that personal stuff — we wandered off it, 4 days back. 'The pantry's nearly bare. Forage with me tomorrow? I know the ridge abo
+  RESUME [219105 D-talk-request] "We never finished talking about that favor — we got cut off. 'I haven't eaten right in days. I'm slowing down — stupid, clumsy. Help me get back on my feet.'"
+  RESUME [219105 D-talk-request] "We never finished talking about that plant lesson — we wandered off it, 3 days back. 'Any regrets? The real kind, not the small stuff.'"
+  RESUME [219105 D-talk-request] "We never did finish talking about that foraging help — that was 8 days back. Still on your mind? 'I've got things to see to. Don't be a stranger.'"
+  RESUME [219105 D-talk-request] "We never finished talking about that plant lesson — we wandered off it, 7 days back. 'The pantry's nearly bare. Forage with me tomorrow? I know the creek bend,
+  RESUME [219105 D-talk-request] "We never finished talking about that personal stuff — we got cut off, 6 days back. 'Alright, duty calls. This was a good pause.'"
+  INVITE [219105 A-day1-nudge] "Another day like today and we're choosing who eats. I know the ridge above the creek — come with me and we'll fill packs before dark."
+  INVITE [219105 D-talk-request] "Another day like today and we're choosing who eats. I know the loquat patch past the treeline — come with me and we'll fill packs before dark."
+  INVITE [219105 C-friendship] "Another day like today and we're choosing who eats. I know where the cashew grows thick — come with me and we'll fill packs before dark."
+  INVITE [219105 C-friendship] "Another day like today and we're choosing who eats. I know where the cashew grows thick — come with me and we'll fill packs before dark."
+  INVITE [219105 D-talk-request] "Another day like today and we're choosing who eats. I know the old burn east of camp — come with me and we'll fill packs before dark."
+  INVITE [219106 D-talk-request] "I did the count twice. The count doesn't change. I know where the elderberry grows thick — come with me and we'll fill packs before dark."
+PANEL F5-ALL settled servings (watch): {"neverMind":3,"cameThrough":7,"handledReally":0,"alreadyHandled":2} settledReaskProbes=1
+PANEL F5-SEED-LIFETIME: funnelEntries=0 withAge=0 maxAge=no-data meanMaxAge=no-data settledWhileAlive=0 statesSeen={}
+PANEL PANTRY-DAWN: dawns=1086 pantryPer min=0 max=13039 liveForageDawns=1071 liveWaterDawns=615 ledgerMax={"forage_help":{"asked":4,"promised":1,"fulfilled":1,"thanked":2,"declined":4,"broken":2,"acknowledged":1,"moot":2},"water_haul":{"declined":3,"asked":3,"promised":2,"broken":3,"moot":1,"acknowledged":2}} (want gate: pantryPer < 4000)
+PANEL M11: recap-empty flags=0 of 160 near-dup flags (0.00% of 356 conversations) (r181 anchor 19; bar >= 10 lands the job-B1 pool fix)
+PANEL M12: door-req flags=110 of 160 near-dup flags (30.90% of 356 conversations) (r189 anchor 86/143) worstSitting={"max":9,"tag":"A-day1-nudge","vid":"gen_opxj0fp","turns":12,"total":83,"seed":219107}
+PANEL M12-native: threeTimes total=43 maxPerSitting=1 sittings2plus=0 exits=171 (12.08% of 356 conversations) (revised bar: max<=1, 0 sittings 2+, exits>=1)
+PANEL B5 funeral: lines=19 perSeed=[{"seed":219105,"lines":5,"stats":{"funerals":4,"linksMended":9,"kcalSpent":11893}},{"seed":219106,"lines":3,"stats":{"funerals":3,"linksMended":7,"kcalSpent":9564}},{"seed":219107,"lines":7,"stats":{"funerals":4,"linksMended":9,"kcalSpent":13104}},{"seed":219108,"lines":4,"stats":{"funerals":2,"linksMended":5,"kcalSpent":7500}}]
+PANEL B5 per-funeral: funerals=13 full=6 partial=7 none=0
+PANEL B6 want-resolutions: total=1009 deflectedFromStage0=0 (bar: 0 — stage 0 is not live) byKind={"curious:engage":214,"ask_favor:engage":235,"ask_favor:stated":21,"ask_favor:commit":32,"repay:engage":14,"repay:deflect":45,"ask_favor:deflect":145,"seek_taken:engage":24,"seek_taken:commit":10,"just_company:engage":12,"share_news:engage":69,"warn_you:engage":26,"warn_you:commit":15,"seek_taken:deflect":32,"pocketed:deflect":12,"seek_comfort:engage":58,"seek_comfort:commit":17,"curious:deflect":18,"seek_comfort:deflect":8,"pocketed:engage":2}
+PANEL B6 verdict: GO — no stage-3 deflected close from a stage-0 want
+PANEL F5 settled-favor: V1=0 V2=0 V3=0 total=0 perSeed=[{"seed":219105,"v1":0,"v2":0,"v3":0},{"seed":219106,"v1":0,"v2":0,"v3":0},{"seed":219107,"v1":0,"v2":0,"v3":0},{"seed":219108,"v1":0,"v2":0,"v3":0}]
+PANEL F5W settled-favor (widened, both pools): V1=0 V2=1 V3=0 total=1 perSeed=[{"seed":219105,"v1":0,"v2":0,"v3":0},{"seed":219106,"v1":0,"v2":1,"v3":0},{"seed":219107,"v1":0,"v2":0,"v3":0},{"seed":219108,"v1":0,"v2":0,"v3":0}] (binding bar: total >= 1) verdict: GO — settled favors serve in the wild
+PANEL F6 dry-line: dryLines=0 (bar: 0 panel-wide) verdict: GO — no dry servings
+PANEL F5-REASK funnel: scanned=0 askFavorSeeds=0 (distinct 0, settled-at-last-sight 0, attempted 0) seedsOnSettled=0 sittings=0 wantWasAskFavor=0 wantChoiceOffered=0 reasks=0 variants V1=0 V2=0 V3=0 other=0 dry=0
+PANEL goal-thread offers: moreOffered=0 reactOffered=2619 (agree=0 joke=0 silence=2619) followGoalOffered=0 longestContinuerRun=4
+PANEL COUNTER: proposeLink=18 counter=1 fresh=18 freshCounter=1 blocked=0 blockedCounter=0 settles=1 linkFormed=1 failed=0 pendingCounterEnd=[null,null,null,null]
+PANEL COUNTER re-raises after a link-forming settle (BLOCKED): 0 []
+PANEL COUNTER fresh re-links after a link-forming settle: 0 []
+PANEL M8 verdict: SETTLED — ≥1 link formed via a driver settle, no BLOCKED re-raise after it
+PANEL CONFESS: total=19 confessed=8 byOutcome={"already-confessed":4,"confessed":8,"deflected":2,"cleared":3,"attacked":2} sittingsWithConfession=3 singleSittings=2 doubleSittings=0 outsideSittingConfessed=6
+PANEL RE-OFFER: conversations=387 withReoffer=352 panelMax=12 panelMaxFurnitureFree=12
+  RE-OFFER [A-day1-nudge katarina_novak] max=10 id=leave maxFF=7 idFF=dlg:subject perId={"ans:q_origin:a_tell":1,"ans:q_origin:a_vague":1,"ans:q_origin:a_deflect":1,"deflect_q":2,"leave":10,"silence":10,"goon":4,"recap":4,"dlg:subject":7,"ans:q_fun:a_people":1,"ans:q_fun:a_hobby":1,"ans:q_fun:a_deflect":1,"ans:q_fun:honest_pass":1}
+  RE-OFFER [A-day1-nudge katarina_novak] max=6 id=silence maxFF=4 idFF=dlg:subject perId={"gq:yn:yes":1,"gq:yn:no":1,"gq:yn:unsure":1,"gq:yn:honest_pass":1,"silence":6,"leave":6,"goon":2,"dlg:help":1,"dlg:react":1,"recap":2,"teach":2,"dlg:subject":4,"dlg:favor_requirements":2,"dlg:commit":2,"dlg:details":1,"dlg:cant":2,"ask:goal":1,"ask:others":1,"ask:gossip":1,"ask:spread_rumor":1,"menu:more":1}
+  RE-OFFER [D-talk-request katarina_novak] max=8 id=leave maxFF=7 idFF=dlg:favor_requirements perId={"dlg:favor_requirements":7,"dlg:commit":2,"dlg:details":1,"dlg:cant":2,"dlg:subject":7,"leave":8,"silence":8,"goon":1}
+  RE-OFFER [D-talk-request katarina_novak] max=9 id=leave maxFF=8 idFF=dlg:favor_requirements perId={"dlg:favor_requirements":8,"dlg:subject":8,"leave":9,"silence":9,"goon":1}
+  RE-OFFER [D-talk-request hassan_ali] max=6 id=leave maxFF=5 idFF=dlg:favor_requirements perId={"dlg:favor_requirements":5,"dlg:commit":2,"dlg:details":1,"dlg:cant":2,"dlg:subject":5,"leave":6,"silence":6,"goon":1}
+  RE-OFFER [D-talk-request gen_twp46t6] max=8 id=leave maxFF=6 idFF=dlg:subject perId={"dlg:help":1,"dlg:cant":2,"dlg:subject":6,"leave":8,"silence":8,"dlg:commit":1,"goon":3,"recap":4,"betrayal:accept":1,"betrayal:decline":1}
+  RE-OFFER [D-talk-request gen_twp46t6] max=10 id=leave maxFF=8 idFF=dlg:invite perId={"dlg:react":2,"dlg:invite":8,"teach":6,"dlg:subject":8,"leave":10,"silence":10,"recap":7,"goon":4,"ans:q_regret:a_tell":1,"ans:q_regret:a_vague":1,"deflect_q":1}
+  RE-OFFER [D-talk-request gen_twp46t6] max=6 id=leave maxFF=5 idFF=dlg:invite perId={"dlg:invite":5,"teach":5,"dlg:subject":5,"leave":6,"silence":6,"recap":3,"goon":1}
+  RE-OFFER [C-friendship gen_s6wcggf] max=9 id=silence maxFF=6 idFF=dlg:subject perId={"gq:yn:yes":1,"gq:yn:no":1,"gq:yn:unsure":1,"gq:yn:honest_pass":1,"silence":9,"leave":9,"goon":3,"dlg:more":2,"dlg:commit":3,"dlg:cant":3,"dlg:subject":6,"recap":3,"betrayal:accept":1,"betrayal:decline":1}
+  RE-OFFER [D-talk-request gen_twp46t6] max=7 id=leave maxFF=6 idFF=teach perId={"recap":2,"dlg:invite":3,"teach":6,"dlg:subject":6,"leave":7,"silence":7,"party_name":3,"goon":2}
+  RE-OFFER [D-talk-request gen_twp46t6] max=11 id=leave maxFF=8 idFF=dlg:subject perId={"dlg:help":1,"dlg:subject":8,"leave":11,"silence":9,"party_name":7,"dlg:favor_requirements":2,"dlg:commit":2,"dlg:details":1,"dlg:cant":2,"recap":6,"goon":4,"ans:q_change:a_tell":1,"ans:q_change:a_vague":1,"ans:q_change:honest_pass":1,"deflect_q":1}
+  RE-OFFER [D-talk-request gen_7k3yn7l] max=10 id=leave maxFF=7 idFF=dlg:subject perId={"ans:q_guilty:a_tell":1,"ans:q_guilty:a_vague":1,"deflect_q":2,"leave":10,"silence":10,"goon":4,"recap":4,"dlg:subject":7,"ans:q_stay:a_tell":1,"ans:q_stay:a_vague":1}
+PANEL DROPPED-THREAD: conversations=387 drops=0
+PANEL RECAP: maxPresses=3 totalPresses=464 offeredAfterCap=0 capFailures=0
+PANEL M9 verdict: HOLDS — recap cap fires in the wild
+PANEL NARR-DUP: conversations=387 verbatimRepeats=0 coachVerbatim=0 faceVerbatim=0 panelMaxSameNarr=1 nearDupFlags=0
+PANEL M10 verdict: HOLDS — no NARR coach line repeats verbatim inside one sitting
+PANEL FACE verdict: HOLDS — no accuseFace line repeats verbatim inside one sitting (r179 face guard holds)
+PANEL SCATTERING: villages ended scattered=1/4 [{"seed":219106,"day":82,"hungryDays":3,"aliveEnd":1,"endReason":"village-lost"}]
+PANEL DOOR-DILUTION: dilutionSittings=0 doorReframeServes=85 (bar: 0 dilution sittings)
+PANEL RESUME-MISMATCH: resume=96 quoted=95 settledQuotes=0 mismatch=0 sameKindSettled=0 unknownKind=0 rate=0.0% (binding bar: confirm mismatch=0) verdict: GO
+PANEL CONVERGENCE-CONTEXT (ordinary): [{"seed":219105,"nationalLive":true,"nationalDay":71,"globalLive":false,"tableDone":true,"aliveEnd":3,"endDay":97,"endReason":"over-other"},{"seed":219106,"nationalLive":true,"nationalDay":71,"globalLive":false,"tableDone":false,"aliveEnd":1,"endDay":82,"endReason":"village-lost"},{"seed":219107,"nationalLive":true,"nationalDay":62,"globalLive":false,"tableDone":true,"aliveEnd":5,"endDay":90,"endReason":"over-other"},{"seed":219108,"nationalLive":false,"nationalDay":null,"globalLive":false,"tableDone":true,"aliveEnd":7,"endDay":92,"endReason":"over-other"}]
+PANEL CONVERGENCE: nationalEver=3/4 tableDone=3/4 (context only, social driver policy)
+PANEL INVITE-TEMPLATE (watch): npcInviteLines=10 distinctTexts=3 verbatimAcrossVillagers groups=3 villagerServesInRepeatedGroups=8
+  INVITE-REPEAT x4 219105:katarina_novak,219105:hassan_ali,219105:dmitri_sokolov,219107:gen_opxj0fp :: "Another day like today and we're choosing who eats. I know <place> — come with me and we'll fill packs before dark."
+  INVITE-REPEAT x2 219106:gen_urcvyd8,219108:catalina_reyes :: "I did the count twice. The count doesn't change. I know <place> — come with me and we'll fill packs before dark."
+  INVITE-REPEAT x2 219107:rafael_torres,219108:catalina_reyes :: "The stores won't stretch past tomorrow, and I'm not choosing who eats. I know <place> — come with me and we'll fill packs before dark."
+PANEL DOUBLE-GOODBYE (watch, Steve-call): finishedFarewellSittings=69 doubleGoodbye=1
+  DOUBLE-GOODBYE {"seed":219107,"tag":"D-talk-request","vid":"gen_opxj0fp","first":"\"And... scene. Good talk.\"","second":"\"Right. Well.\" That's the whole goodbye."}
+PANEL CONFESSION-SERVES (watch): confrontConfessed=8 identityConfessionLines=1 (supply context; priority/rate is Steve-call, not fixed here)
+  IDENTITY-CONFESSION [219107 B-first-meeting emma_larsen] "Okay." Emma looks down. "Okay, you got me. I'm not from Denver. I'm from Oslo, Norway. Someone I love needed the lie more than I needed the truth." Their voice

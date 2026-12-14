@@ -1,0 +1,5470 @@
+{
+  "band": {
+    "run": "secondlink-diag-a",
+    "seeds": [
+      113701,
+      113702,
+      113703,
+      113704,
+      113705,
+      113706,
+      113707,
+      113708
+    ],
+    "linksFormed": 8,
+    "villagesClassified": {
+      "staged-and-lost": 34,
+      "never-staged": 10
+    },
+    "stagingsTotal": 179,
+    "secondStagingsTotal": 169,
+    "fateCounts": {
+      "expired": 173,
+      "pending-at-end": 6
+    },
+    "secondFateCounts": {
+      "expired": 163,
+      "pending-at-end": 6
+    },
+    "reconcileOk": 179,
+    "reconcileBad": [],
+    "instrumentErrors": 0,
+    "wall": {
+      "wins": 0,
+      "national": 0,
+      "table": 0,
+      "wave4unlocks": 8,
+      "wave5unlocks": 5,
+      "medianSurvival": 150,
+      "survivors": 0,
+      "seasonedLinksMax": 1,
+      "polityEver": 0,
+      "regional": 8
+    },
+    "neutrality": {
+      "onVsOffDaysExact": 8,
+      "onVsOffStandingExact": 8,
+      "offDays": {
+        "113701": 150,
+        "113702": 149,
+        "113703": 150,
+        "113704": 150,
+        "113705": 150,
+        "113706": 85,
+        "113707": 148,
+        "113708": 150
+      },
+      "offStanding": {
+        "113701": 735,
+        "113702": 355,
+        "113703": 370,
+        "113704": 325,
+        "113705": 199,
+        "113706": 199,
+        "113707": 199,
+        "113708": 405
+      },
+      "offWins": 0,
+      "offNational": 0
+    },
+    "provenanceCounts": {
+      "ladder": 8
+    },
+    "talk": {
+      "talks": 1129,
+      "turns": 0,
+      "pendingRaiseDays": 444,
+      "talksWhilePending": 440,
+      "turnsWhilePending": 0
+    },
+    "stagingSplit": {
+      "beforeFirstLink": 32,
+      "afterFirstLink": 147
+    },
+    "eligibleSplit": {
+      "beforeFirstLink": 65,
+      "afterFirstLink": 422
+    }
+  },
+  "perSeed": [
+    {
+      "seed": 113701,
+      "days": 150,
+      "gameDays": 151,
+      "endReason": "survived",
+      "won": false,
+      "scaleRank": "regional",
+      "maxWave": 5,
+      "standing": 735,
+      "instrumentErrors": 0,
+      "firstLink": {
+        "day": 20,
+        "other": "village_0",
+        "kind": null,
+        "primary": "haven",
+        "subordinate": "village_0"
+      },
+      "linkEvents": 59,
+      "stageCalls": 0,
+      "stageCallsStaged": 0,
+      "stagedTele": 30,
+      "acceptedTele": 0,
+      "refusedTele": 0,
+      "expiredTele": 29,
+      "linkTickCalls": 150,
+      "villages": {
+        "village_0": {
+          "id": "village_0",
+          "name": "Emberhold",
+          "firstKnownDay": 4,
+          "class": "staged-and-lost",
+          "stagings": 1,
+          "fates": [
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": true,
+          "formedViaRaise": false
+        },
+        "village_2": {
+          "id": "village_2",
+          "name": "Thornfield",
+          "firstKnownDay": 7,
+          "class": "staged-and-lost",
+          "stagings": 15,
+          "fates": [
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_spl_27_20139": {
+          "id": "village_spl_27_20139",
+          "name": "The Red Table",
+          "firstKnownDay": 28,
+          "class": "staged-and-lost",
+          "stagings": 6,
+          "fates": [
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "pending-at-end"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_spl_37_56990": {
+          "id": "village_spl_37_56990",
+          "name": "The Hungry Road",
+          "firstKnownDay": 41,
+          "class": "staged-and-lost",
+          "stagings": 3,
+          "fates": [
+            "expired",
+            "expired",
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_1": {
+          "id": "village_1",
+          "name": "Stonebridge",
+          "firstKnownDay": 65,
+          "class": "staged-and-lost",
+          "stagings": 5,
+          "fates": [
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": false,
+          "formedViaRaise": false
+        }
+      },
+      "stagings": [
+        {
+          "vid": "diana_osei",
+          "villageId": "village_0",
+          "day": 5,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": true,
+          "decisionDay": 8,
+          "isSecond": false
+        },
+        {
+          "vid": "ingrid_vik",
+          "villageId": "village_2",
+          "day": 9,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 12,
+          "isSecond": true
+        },
+        {
+          "vid": "ingrid_vik",
+          "villageId": "village_2",
+          "day": 26,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 29,
+          "isSecond": true
+        },
+        {
+          "vid": "ingrid_vik",
+          "villageId": "village_2",
+          "day": 43,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 46,
+          "isSecond": true
+        },
+        {
+          "vid": "ingrid_vik",
+          "villageId": "village_2",
+          "day": 61,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 64,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_4pab567",
+          "villageId": "village_2",
+          "day": 70,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 73,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_9hscfdp",
+          "villageId": "village_1",
+          "day": 72,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 75,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_9hscfdp",
+          "villageId": "village_spl_27_20139",
+          "day": 75,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 78,
+          "isSecond": true
+        },
+        {
+          "vid": "amina_diallo",
+          "villageId": "village_2",
+          "day": 83,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 86,
+          "isSecond": true
+        },
+        {
+          "vid": "ingrid_vik",
+          "villageId": "village_2",
+          "day": 84,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 87,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_4pab567",
+          "villageId": "village_2",
+          "day": 87,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 90,
+          "isSecond": true
+        },
+        {
+          "vid": "diana_osei",
+          "villageId": "village_2",
+          "day": 89,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 92,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_9hscfdp",
+          "villageId": "village_1",
+          "day": 91,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 94,
+          "isSecond": true
+        },
+        {
+          "vid": "amina_diallo",
+          "villageId": "village_spl_37_56990",
+          "day": 93,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 96,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_4pab567",
+          "villageId": "village_1",
+          "day": 96,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 99,
+          "isSecond": true
+        },
+        {
+          "vid": "diana_osei",
+          "villageId": "village_spl_27_20139",
+          "day": 97,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 100,
+          "isSecond": true
+        },
+        {
+          "vid": "ingrid_vik",
+          "villageId": "village_2",
+          "day": 101,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 104,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_9hscfdp",
+          "villageId": "village_1",
+          "day": 110,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 113,
+          "isSecond": true
+        },
+        {
+          "vid": "diana_osei",
+          "villageId": "village_2",
+          "day": 111,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 114,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_9hscfdp",
+          "villageId": "village_spl_27_20139",
+          "day": 117,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 120,
+          "isSecond": true
+        },
+        {
+          "vid": "ingrid_vik",
+          "villageId": "village_2",
+          "day": 123,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 126,
+          "isSecond": true
+        },
+        {
+          "vid": "amina_diallo",
+          "villageId": "village_spl_27_20139",
+          "day": 124,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 127,
+          "isSecond": true
+        },
+        {
+          "vid": "amina_diallo",
+          "villageId": "village_2",
+          "day": 127,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 130,
+          "isSecond": true
+        },
+        {
+          "vid": "amina_diallo",
+          "villageId": "village_spl_37_56990",
+          "day": 133,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 136,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_9hscfdp",
+          "villageId": "village_1",
+          "day": 137,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 140,
+          "isSecond": true
+        },
+        {
+          "vid": "ingrid_vik",
+          "villageId": "village_2",
+          "day": 141,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 144,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_9hscfdp",
+          "villageId": "village_spl_27_20139",
+          "day": 144,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 147,
+          "isSecond": true
+        },
+        {
+          "vid": "amina_diallo",
+          "villageId": "village_2",
+          "day": 145,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 148,
+          "isSecond": true
+        },
+        {
+          "vid": "ingrid_vik",
+          "villageId": "village_spl_37_56990",
+          "day": 146,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 149,
+          "isSecond": true
+        },
+        {
+          "vid": "amina_diallo",
+          "villageId": "village_spl_27_20139",
+          "day": 148,
+          "fate": "pending-at-end",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "isSecond": true
+        }
+      ],
+      "reconcile": {
+        "ok": 30,
+        "bad": []
+      },
+      "census": {
+        "snapDays": 149,
+        "eligibleRaiserDays": 73,
+        "gateDays": {
+          "trust<20": 32,
+          "no-build-standing": 1042,
+          "no-lore": 321,
+          "talk-blocked": 146,
+          "has-pending": 90,
+          "all-open-cooldown": 163,
+          "all-known-linked": 118
+        },
+        "lotteryPassEligible": 29,
+        "lotteryFailEligible": 44,
+        "eligibleRaiserDayList": [
+          4,
+          5,
+          9,
+          26,
+          43,
+          60,
+          61,
+          67,
+          68,
+          69,
+          70,
+          72,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          93,
+          95,
+          96,
+          97,
+          98,
+          100,
+          101,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110,
+          111,
+          112,
+          113,
+          114,
+          115,
+          116,
+          117,
+          118,
+          119,
+          120,
+          121,
+          122,
+          123,
+          124,
+          125,
+          127,
+          128,
+          129,
+          130,
+          131,
+          132,
+          133,
+          134,
+          135,
+          136,
+          137,
+          140,
+          141,
+          142,
+          143,
+          144,
+          145,
+          146
+        ]
+      },
+      "formLinkCalls": 1,
+      "firstLinkProvenance": "ladder",
+      "firstLinkCall": {
+        "day": 20,
+        "targetId": "village_0",
+        "linkId": "link_mgpspiaf514"
+      },
+      "allLinkProvenance": {
+        "ladder": 1
+      },
+      "talk": {
+        "talks": 150,
+        "turns": 0,
+        "pendingRaiseDays": 73,
+        "talksWhilePending": 72,
+        "turnsWhilePending": 0
+      },
+      "secondStagings": [
+        {
+          "vid": "ingrid_vik",
+          "villageId": "village_2",
+          "day": 9,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 12,
+          "isSecond": true
+        },
+        {
+          "vid": "ingrid_vik",
+          "villageId": "village_2",
+          "day": 26,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 29,
+          "isSecond": true
+        },
+        {
+          "vid": "ingrid_vik",
+          "villageId": "village_2",
+          "day": 43,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 46,
+          "isSecond": true
+        },
+        {
+          "vid": "ingrid_vik",
+          "villageId": "village_2",
+          "day": 61,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 64,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_4pab567",
+          "villageId": "village_2",
+          "day": 70,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 73,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_9hscfdp",
+          "villageId": "village_1",
+          "day": 72,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 75,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_9hscfdp",
+          "villageId": "village_spl_27_20139",
+          "day": 75,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 78,
+          "isSecond": true
+        },
+        {
+          "vid": "amina_diallo",
+          "villageId": "village_2",
+          "day": 83,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 86,
+          "isSecond": true
+        },
+        {
+          "vid": "ingrid_vik",
+          "villageId": "village_2",
+          "day": 84,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 87,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_4pab567",
+          "villageId": "village_2",
+          "day": 87,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 90,
+          "isSecond": true
+        },
+        {
+          "vid": "diana_osei",
+          "villageId": "village_2",
+          "day": 89,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 92,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_9hscfdp",
+          "villageId": "village_1",
+          "day": 91,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 94,
+          "isSecond": true
+        },
+        {
+          "vid": "amina_diallo",
+          "villageId": "village_spl_37_56990",
+          "day": 93,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 96,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_4pab567",
+          "villageId": "village_1",
+          "day": 96,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 99,
+          "isSecond": true
+        },
+        {
+          "vid": "diana_osei",
+          "villageId": "village_spl_27_20139",
+          "day": 97,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 100,
+          "isSecond": true
+        },
+        {
+          "vid": "ingrid_vik",
+          "villageId": "village_2",
+          "day": 101,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 104,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_9hscfdp",
+          "villageId": "village_1",
+          "day": 110,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 113,
+          "isSecond": true
+        },
+        {
+          "vid": "diana_osei",
+          "villageId": "village_2",
+          "day": 111,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 114,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_9hscfdp",
+          "villageId": "village_spl_27_20139",
+          "day": 117,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 120,
+          "isSecond": true
+        },
+        {
+          "vid": "ingrid_vik",
+          "villageId": "village_2",
+          "day": 123,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 126,
+          "isSecond": true
+        },
+        {
+          "vid": "amina_diallo",
+          "villageId": "village_spl_27_20139",
+          "day": 124,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 127,
+          "isSecond": true
+        },
+        {
+          "vid": "amina_diallo",
+          "villageId": "village_2",
+          "day": 127,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 130,
+          "isSecond": true
+        },
+        {
+          "vid": "amina_diallo",
+          "villageId": "village_spl_37_56990",
+          "day": 133,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 136,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_9hscfdp",
+          "villageId": "village_1",
+          "day": 137,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 140,
+          "isSecond": true
+        },
+        {
+          "vid": "ingrid_vik",
+          "villageId": "village_2",
+          "day": 141,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 144,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_9hscfdp",
+          "villageId": "village_spl_27_20139",
+          "day": 144,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 147,
+          "isSecond": true
+        },
+        {
+          "vid": "amina_diallo",
+          "villageId": "village_2",
+          "day": 145,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 148,
+          "isSecond": true
+        },
+        {
+          "vid": "ingrid_vik",
+          "villageId": "village_spl_37_56990",
+          "day": 146,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 149,
+          "isSecond": true
+        },
+        {
+          "vid": "amina_diallo",
+          "villageId": "village_spl_27_20139",
+          "day": 148,
+          "fate": "pending-at-end",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "isSecond": true
+        }
+      ],
+      "stagingSplit": {
+        "beforeFirstLink": 2,
+        "afterFirstLink": 28
+      },
+      "eligibleSplit": {
+        "beforeFirstLink": 3,
+        "afterFirstLink": 70
+      },
+      "seasonedLinks": 0,
+      "polityEver": false
+    },
+    {
+      "seed": 113702,
+      "days": 149,
+      "gameDays": 149,
+      "endReason": "village-lost",
+      "won": false,
+      "scaleRank": "regional",
+      "maxWave": 5,
+      "standing": 355,
+      "instrumentErrors": 0,
+      "firstLink": {
+        "day": 35,
+        "other": "village_2",
+        "kind": null,
+        "primary": "haven",
+        "subordinate": "village_2"
+      },
+      "linkEvents": 56,
+      "stageCalls": 0,
+      "stageCallsStaged": 0,
+      "stagedTele": 28,
+      "acceptedTele": 0,
+      "refusedTele": 0,
+      "expiredTele": 28,
+      "linkTickCalls": 149,
+      "villages": {
+        "village_0": {
+          "id": "village_0",
+          "name": "Emberhold",
+          "firstKnownDay": 4,
+          "class": "staged-and-lost",
+          "stagings": 12,
+          "fates": [
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_3": {
+          "id": "village_3",
+          "name": "Ashford",
+          "firstKnownDay": 5,
+          "class": "staged-and-lost",
+          "stagings": 9,
+          "fates": [
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_2": {
+          "id": "village_2",
+          "name": "Thornfield",
+          "firstKnownDay": 34,
+          "class": "staged-and-lost",
+          "stagings": 1,
+          "fates": [
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": true,
+          "formedViaRaise": false
+        },
+        "village_spl_37_18037": {
+          "id": "village_spl_37_18037",
+          "name": "The Red Table II",
+          "firstKnownDay": 39,
+          "class": "staged-and-lost",
+          "stagings": 4,
+          "fates": [
+            "expired",
+            "expired",
+            "expired",
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_1": {
+          "id": "village_1",
+          "name": "Stonebridge",
+          "firstKnownDay": 98,
+          "class": "staged-and-lost",
+          "stagings": 1,
+          "fates": [
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_spl_24_40782": {
+          "id": "village_spl_24_40782",
+          "name": "The Red Table",
+          "firstKnownDay": 105,
+          "class": "staged-and-lost",
+          "stagings": 1,
+          "fates": [
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": false,
+          "formedViaRaise": false
+        }
+      },
+      "stagings": [
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_0",
+          "day": 9,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 12,
+          "isSecond": true
+        },
+        {
+          "vid": "wanjiru_kamau",
+          "villageId": "village_0",
+          "day": 12,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 15,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_0",
+          "day": 26,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 29,
+          "isSecond": true
+        },
+        {
+          "vid": "devon_okafor",
+          "villageId": "village_3",
+          "day": 27,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 30,
+          "isSecond": true
+        },
+        {
+          "vid": "wanjiru_kamau",
+          "villageId": "village_0",
+          "day": 29,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 32,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_t8yol2x",
+          "villageId": "village_2",
+          "day": 34,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": true,
+          "decisionDay": 37,
+          "isSecond": false
+        },
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_3",
+          "day": 40,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 43,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_0",
+          "day": 43,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 46,
+          "isSecond": true
+        },
+        {
+          "vid": "devon_okafor",
+          "villageId": "village_3",
+          "day": 47,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 50,
+          "isSecond": true
+        },
+        {
+          "vid": "wanjiru_kamau",
+          "villageId": "village_0",
+          "day": 53,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 56,
+          "isSecond": true
+        },
+        {
+          "vid": "devon_okafor",
+          "villageId": "village_0",
+          "day": 61,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 64,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_0",
+          "day": 63,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 66,
+          "isSecond": true
+        },
+        {
+          "vid": "devon_okafor",
+          "villageId": "village_3",
+          "day": 64,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 67,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_3",
+          "day": 66,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 69,
+          "isSecond": true
+        },
+        {
+          "vid": "devon_okafor",
+          "villageId": "village_spl_37_18037",
+          "day": 70,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 73,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_spl_37_18037",
+          "day": 71,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 74,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_0",
+          "day": 83,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 86,
+          "isSecond": true
+        },
+        {
+          "vid": "devon_okafor",
+          "villageId": "village_3",
+          "day": 84,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 87,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_3",
+          "day": 87,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 90,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_t8yol2x",
+          "villageId": "village_0",
+          "day": 89,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 92,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_spl_37_18037",
+          "day": 91,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 94,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_0",
+          "day": 101,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 104,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_spl_24_40782",
+          "day": 110,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 113,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_t8yol2x",
+          "villageId": "village_0",
+          "day": 111,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 114,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_3",
+          "day": 117,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 120,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_spl_37_18037",
+          "day": 123,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 126,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_t8yol2x",
+          "villageId": "village_1",
+          "day": 126,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 129,
+          "isSecond": true
+        },
+        {
+          "vid": "omar_farouk",
+          "villageId": "village_3",
+          "day": 133,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 136,
+          "isSecond": true
+        }
+      ],
+      "reconcile": {
+        "ok": 28,
+        "bad": []
+      },
+      "census": {
+        "snapDays": 148,
+        "eligibleRaiserDays": 71,
+        "gateDays": {
+          "trust<20": 154,
+          "no-build-standing": 854,
+          "no-lore": 299,
+          "talk-blocked": 132,
+          "has-pending": 83,
+          "all-open-cooldown": 105,
+          "all-known-linked": 63
+        },
+        "lotteryPassEligible": 30,
+        "lotteryFailEligible": 41,
+        "eligibleRaiserDayList": [
+          7,
+          8,
+          9,
+          12,
+          26,
+          27,
+          29,
+          34,
+          40,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          68,
+          69,
+          70,
+          71,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          91,
+          100,
+          101,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110,
+          111,
+          114,
+          115,
+          116,
+          117,
+          121,
+          122,
+          123,
+          124,
+          125,
+          126,
+          130,
+          131,
+          132,
+          133,
+          134
+        ]
+      },
+      "formLinkCalls": 1,
+      "firstLinkProvenance": "ladder",
+      "firstLinkCall": {
+        "day": 35,
+        "targetId": "village_2",
+        "linkId": "link_mgpspiqj235"
+      },
+      "allLinkProvenance": {
+        "ladder": 1
+      },
+      "talk": {
+        "talks": 145,
+        "turns": 0,
+        "pendingRaiseDays": 69,
+        "talksWhilePending": 69,
+        "turnsWhilePending": 0
+      },
+      "secondStagings": [
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_0",
+          "day": 9,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 12,
+          "isSecond": true
+        },
+        {
+          "vid": "wanjiru_kamau",
+          "villageId": "village_0",
+          "day": 12,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 15,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_0",
+          "day": 26,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 29,
+          "isSecond": true
+        },
+        {
+          "vid": "devon_okafor",
+          "villageId": "village_3",
+          "day": 27,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 30,
+          "isSecond": true
+        },
+        {
+          "vid": "wanjiru_kamau",
+          "villageId": "village_0",
+          "day": 29,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 32,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_3",
+          "day": 40,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 43,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_0",
+          "day": 43,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 46,
+          "isSecond": true
+        },
+        {
+          "vid": "devon_okafor",
+          "villageId": "village_3",
+          "day": 47,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 50,
+          "isSecond": true
+        },
+        {
+          "vid": "wanjiru_kamau",
+          "villageId": "village_0",
+          "day": 53,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 56,
+          "isSecond": true
+        },
+        {
+          "vid": "devon_okafor",
+          "villageId": "village_0",
+          "day": 61,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 64,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_0",
+          "day": 63,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 66,
+          "isSecond": true
+        },
+        {
+          "vid": "devon_okafor",
+          "villageId": "village_3",
+          "day": 64,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 67,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_3",
+          "day": 66,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 69,
+          "isSecond": true
+        },
+        {
+          "vid": "devon_okafor",
+          "villageId": "village_spl_37_18037",
+          "day": 70,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 73,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_spl_37_18037",
+          "day": 71,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 74,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_0",
+          "day": 83,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 86,
+          "isSecond": true
+        },
+        {
+          "vid": "devon_okafor",
+          "villageId": "village_3",
+          "day": 84,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 87,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_3",
+          "day": 87,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 90,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_t8yol2x",
+          "villageId": "village_0",
+          "day": 89,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 92,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_spl_37_18037",
+          "day": 91,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 94,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_0",
+          "day": 101,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 104,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_spl_24_40782",
+          "day": 110,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 113,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_t8yol2x",
+          "villageId": "village_0",
+          "day": 111,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 114,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_3",
+          "day": 117,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 120,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_0o0bs6u",
+          "villageId": "village_spl_37_18037",
+          "day": 123,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 126,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_t8yol2x",
+          "villageId": "village_1",
+          "day": 126,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 129,
+          "isSecond": true
+        },
+        {
+          "vid": "omar_farouk",
+          "villageId": "village_3",
+          "day": 133,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 136,
+          "isSecond": true
+        }
+      ],
+      "stagingSplit": {
+        "beforeFirstLink": 6,
+        "afterFirstLink": 22
+      },
+      "eligibleSplit": {
+        "beforeFirstLink": 8,
+        "afterFirstLink": 63
+      },
+      "seasonedLinks": 1,
+      "polityEver": false
+    },
+    {
+      "seed": 113703,
+      "days": 150,
+      "gameDays": 151,
+      "endReason": "survived",
+      "won": false,
+      "scaleRank": "regional",
+      "maxWave": 5,
+      "standing": 370,
+      "instrumentErrors": 0,
+      "firstLink": {
+        "day": 25,
+        "other": "village_0",
+        "kind": null,
+        "primary": "haven",
+        "subordinate": "village_0"
+      },
+      "linkEvents": 16,
+      "stageCalls": 0,
+      "stageCallsStaged": 0,
+      "stagedTele": 8,
+      "acceptedTele": 0,
+      "refusedTele": 0,
+      "expiredTele": 8,
+      "linkTickCalls": 150,
+      "villages": {
+        "village_0": {
+          "id": "village_0",
+          "name": "Emberhold",
+          "firstKnownDay": 4,
+          "class": "staged-and-lost",
+          "stagings": 1,
+          "fates": [
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": true,
+          "formedViaRaise": false
+        },
+        "village_2": {
+          "id": "village_2",
+          "name": "Thornfield",
+          "firstKnownDay": 6,
+          "class": "staged-and-lost",
+          "stagings": 4,
+          "fates": [
+            "expired",
+            "expired",
+            "expired",
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_1": {
+          "id": "village_1",
+          "name": "Stonebridge",
+          "firstKnownDay": 22,
+          "class": "never-staged",
+          "stagings": 0,
+          "fates": [],
+          "dominantGate": "no-build-standing",
+          "gateCounts": {
+            "no-build-standing": 264,
+            "talk-blocked": 23
+          },
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_spl_23_48305": {
+          "id": "village_spl_23_48305",
+          "name": "The Red Table",
+          "firstKnownDay": 24,
+          "class": "staged-and-lost",
+          "stagings": 3,
+          "fates": [
+            "expired",
+            "expired",
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_spl_27_73011": {
+          "id": "village_spl_27_73011",
+          "name": "The Red Table II",
+          "firstKnownDay": 36,
+          "class": "never-staged",
+          "stagings": 0,
+          "fates": [],
+          "dominantGate": "no-build-standing",
+          "gateCounts": {
+            "no-build-standing": 144,
+            "no-lore": 57,
+            "has-pending": 5,
+            "talk-blocked": 3,
+            "trust<20": 4,
+            "all-known-linked": 25,
+            "all-open-cooldown": 6
+          },
+          "linkFormed": false,
+          "formedViaRaise": false
+        }
+      },
+      "stagings": [
+        {
+          "vid": "somchai_prasert",
+          "villageId": "village_0",
+          "day": 18,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": true,
+          "decisionDay": 21,
+          "isSecond": false
+        },
+        {
+          "vid": "gen_b429ft1",
+          "villageId": "village_2",
+          "day": 23,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 26,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_b429ft1",
+          "villageId": "village_spl_23_48305",
+          "day": 34,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 37,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_b429ft1",
+          "villageId": "village_2",
+          "day": 43,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 46,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_b429ft1",
+          "villageId": "village_spl_23_48305",
+          "day": 53,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 56,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_b429ft1",
+          "villageId": "village_2",
+          "day": 61,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 64,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_b429ft1",
+          "villageId": "village_spl_23_48305",
+          "day": 70,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 73,
+          "isSecond": true
+        },
+        {
+          "vid": "somchai_prasert",
+          "villageId": "village_2",
+          "day": 72,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 75,
+          "isSecond": true
+        }
+      ],
+      "reconcile": {
+        "ok": 8,
+        "bad": []
+      },
+      "census": {
+        "snapDays": 149,
+        "eligibleRaiserDays": 24,
+        "gateDays": {
+          "trust<20": 90,
+          "no-build-standing": 934,
+          "no-lore": 400,
+          "talk-blocked": 71,
+          "has-pending": 24,
+          "all-open-cooldown": 27,
+          "all-known-linked": 71
+        },
+        "lotteryPassEligible": 10,
+        "lotteryFailEligible": 14,
+        "eligibleRaiserDayList": [
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          33,
+          34,
+          40,
+          41,
+          42,
+          43,
+          51,
+          52,
+          53,
+          60,
+          61,
+          70,
+          72,
+          76,
+          77,
+          80,
+          81
+        ]
+      },
+      "formLinkCalls": 1,
+      "firstLinkProvenance": "ladder",
+      "firstLinkCall": {
+        "day": 25,
+        "targetId": "village_0",
+        "linkId": "link_mgpspics895"
+      },
+      "allLinkProvenance": {
+        "ladder": 1
+      },
+      "talk": {
+        "talks": 150,
+        "turns": 0,
+        "pendingRaiseDays": 23,
+        "talksWhilePending": 23,
+        "turnsWhilePending": 0
+      },
+      "secondStagings": [
+        {
+          "vid": "gen_b429ft1",
+          "villageId": "village_2",
+          "day": 23,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 26,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_b429ft1",
+          "villageId": "village_spl_23_48305",
+          "day": 34,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 37,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_b429ft1",
+          "villageId": "village_2",
+          "day": 43,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 46,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_b429ft1",
+          "villageId": "village_spl_23_48305",
+          "day": 53,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 56,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_b429ft1",
+          "villageId": "village_2",
+          "day": 61,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 64,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_b429ft1",
+          "villageId": "village_spl_23_48305",
+          "day": 70,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 73,
+          "isSecond": true
+        },
+        {
+          "vid": "somchai_prasert",
+          "villageId": "village_2",
+          "day": 72,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 75,
+          "isSecond": true
+        }
+      ],
+      "stagingSplit": {
+        "beforeFirstLink": 2,
+        "afterFirstLink": 6
+      },
+      "eligibleSplit": {
+        "beforeFirstLink": 7,
+        "afterFirstLink": 17
+      },
+      "seasonedLinks": 1,
+      "polityEver": false
+    },
+    {
+      "seed": 113704,
+      "days": 150,
+      "gameDays": 151,
+      "endReason": "survived",
+      "won": false,
+      "scaleRank": "regional",
+      "maxWave": 5,
+      "standing": 325,
+      "instrumentErrors": 0,
+      "firstLink": {
+        "day": 40,
+        "other": "village_1",
+        "kind": null,
+        "primary": "haven",
+        "subordinate": "village_1"
+      },
+      "linkEvents": 41,
+      "stageCalls": 0,
+      "stageCallsStaged": 0,
+      "stagedTele": 21,
+      "acceptedTele": 0,
+      "refusedTele": 0,
+      "expiredTele": 20,
+      "linkTickCalls": 150,
+      "villages": {
+        "village_2": {
+          "id": "village_2",
+          "name": "Thornfield",
+          "firstKnownDay": 4,
+          "class": "staged-and-lost",
+          "stagings": 10,
+          "fates": [
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "pending-at-end"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_0": {
+          "id": "village_0",
+          "name": "Emberhold",
+          "firstKnownDay": 4,
+          "class": "staged-and-lost",
+          "stagings": 4,
+          "fates": [
+            "expired",
+            "expired",
+            "expired",
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_3": {
+          "id": "village_3",
+          "name": "Ashford",
+          "firstKnownDay": 4,
+          "class": "staged-and-lost",
+          "stagings": 2,
+          "fates": [
+            "expired",
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_1": {
+          "id": "village_1",
+          "name": "Stonebridge",
+          "firstKnownDay": 6,
+          "class": "staged-and-lost",
+          "stagings": 1,
+          "fates": [
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": true,
+          "formedViaRaise": false
+        },
+        "village_spl_26_87032": {
+          "id": "village_spl_26_87032",
+          "name": "The Red Table",
+          "firstKnownDay": 27,
+          "class": "staged-and-lost",
+          "stagings": 4,
+          "fates": [
+            "expired",
+            "expired",
+            "expired",
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_spl_86_77059": {
+          "id": "village_spl_86_77059",
+          "name": "The Red Table II",
+          "firstKnownDay": 127,
+          "class": "never-staged",
+          "stagings": 0,
+          "fates": [],
+          "dominantGate": "no-build-standing",
+          "gateCounts": {
+            "all-open-cooldown": 3,
+            "no-build-standing": 36,
+            "no-lore": 12,
+            "has-pending": 3,
+            "talk-blocked": 2
+          },
+          "linkFormed": false,
+          "formedViaRaise": false
+        }
+      },
+      "stagings": [
+        {
+          "vid": "gen_ckzi7g7",
+          "villageId": "village_0",
+          "day": 9,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 12,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_ckzi7g7",
+          "villageId": "village_2",
+          "day": 16,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 19,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_ckzi7g7",
+          "villageId": "village_1",
+          "day": 23,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": true,
+          "decisionDay": 26,
+          "isSecond": false
+        },
+        {
+          "vid": "gen_ckzi7g7",
+          "villageId": "village_0",
+          "day": 26,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 29,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_ckzi7g7",
+          "villageId": "village_2",
+          "day": 33,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 36,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_ckzi7g7",
+          "villageId": "village_spl_26_87032",
+          "day": 38,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 41,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_ckzi7g7",
+          "villageId": "village_3",
+          "day": 43,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 46,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_rvw8v2l",
+          "villageId": "village_2",
+          "day": 61,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 64,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_rvw8v2l",
+          "villageId": "village_2",
+          "day": 84,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 87,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_rvw8v2l",
+          "villageId": "village_0",
+          "day": 96,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 99,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_rvw8v2l",
+          "villageId": "village_2",
+          "day": 101,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 104,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_rvw8v2l",
+          "villageId": "village_spl_26_87032",
+          "day": 110,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 113,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_c8gosvm",
+          "villageId": "village_2",
+          "day": 111,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 114,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_rvw8v2l",
+          "villageId": "village_0",
+          "day": 117,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 120,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_rvw8v2l",
+          "villageId": "village_2",
+          "day": 123,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 126,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_rvw8v2l",
+          "villageId": "village_spl_26_87032",
+          "day": 127,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 130,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_c8gosvm",
+          "villageId": "village_2",
+          "day": 133,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 136,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_rvw8v2l",
+          "villageId": "village_3",
+          "day": 137,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 140,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_rvw8v2l",
+          "villageId": "village_2",
+          "day": 144,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 147,
+          "isSecond": true
+        },
+        {
+          "vid": "yara_haddad",
+          "villageId": "village_spl_26_87032",
+          "day": 145,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 148,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_c8gosvm",
+          "villageId": "village_2",
+          "day": 150,
+          "fate": "pending-at-end",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "isSecond": true
+        }
+      ],
+      "reconcile": {
+        "ok": 21,
+        "bad": []
+      },
+      "census": {
+        "snapDays": 148,
+        "eligibleRaiserDays": 65,
+        "gateDays": {
+          "trust<20": 48,
+          "no-build-standing": 969,
+          "no-lore": 547,
+          "talk-blocked": 99,
+          "has-pending": 60,
+          "all-open-cooldown": 55,
+          "all-known-linked": 1
+        },
+        "lotteryPassEligible": 25,
+        "lotteryFailEligible": 40,
+        "eligibleRaiserDayList": [
+          6,
+          7,
+          8,
+          9,
+          14,
+          15,
+          16,
+          23,
+          33,
+          37,
+          38,
+          43,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          91,
+          92,
+          96,
+          101,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110,
+          111,
+          114,
+          115,
+          116,
+          117,
+          121,
+          122,
+          123,
+          127,
+          128,
+          129,
+          130,
+          131,
+          132,
+          133,
+          134,
+          135,
+          136,
+          137,
+          138,
+          139,
+          140,
+          141,
+          142,
+          143,
+          144,
+          145,
+          150
+        ]
+      },
+      "formLinkCalls": 1,
+      "firstLinkProvenance": "ladder",
+      "firstLinkCall": {
+        "day": 40,
+        "targetId": "village_1",
+        "linkId": "link_mgpspj20849"
+      },
+      "allLinkProvenance": {
+        "ladder": 1
+      },
+      "talk": {
+        "talks": 149,
+        "turns": 0,
+        "pendingRaiseDays": 57,
+        "talksWhilePending": 56,
+        "turnsWhilePending": 0
+      },
+      "secondStagings": [
+        {
+          "vid": "gen_ckzi7g7",
+          "villageId": "village_0",
+          "day": 9,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 12,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_ckzi7g7",
+          "villageId": "village_2",
+          "day": 16,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 19,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_ckzi7g7",
+          "villageId": "village_0",
+          "day": 26,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 29,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_ckzi7g7",
+          "villageId": "village_2",
+          "day": 33,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 36,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_ckzi7g7",
+          "villageId": "village_spl_26_87032",
+          "day": 38,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 41,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_ckzi7g7",
+          "villageId": "village_3",
+          "day": 43,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 46,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_rvw8v2l",
+          "villageId": "village_2",
+          "day": 61,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 64,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_rvw8v2l",
+          "villageId": "village_2",
+          "day": 84,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 87,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_rvw8v2l",
+          "villageId": "village_0",
+          "day": 96,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 99,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_rvw8v2l",
+          "villageId": "village_2",
+          "day": 101,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 104,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_rvw8v2l",
+          "villageId": "village_spl_26_87032",
+          "day": 110,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 113,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_c8gosvm",
+          "villageId": "village_2",
+          "day": 111,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 114,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_rvw8v2l",
+          "villageId": "village_0",
+          "day": 117,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 120,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_rvw8v2l",
+          "villageId": "village_2",
+          "day": 123,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 126,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_rvw8v2l",
+          "villageId": "village_spl_26_87032",
+          "day": 127,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 130,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_c8gosvm",
+          "villageId": "village_2",
+          "day": 133,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 136,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_rvw8v2l",
+          "villageId": "village_3",
+          "day": 137,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 140,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_rvw8v2l",
+          "villageId": "village_2",
+          "day": 144,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 147,
+          "isSecond": true
+        },
+        {
+          "vid": "yara_haddad",
+          "villageId": "village_spl_26_87032",
+          "day": 145,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 148,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_c8gosvm",
+          "villageId": "village_2",
+          "day": 150,
+          "fate": "pending-at-end",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "isSecond": true
+        }
+      ],
+      "stagingSplit": {
+        "beforeFirstLink": 6,
+        "afterFirstLink": 15
+      },
+      "eligibleSplit": {
+        "beforeFirstLink": 11,
+        "afterFirstLink": 54
+      },
+      "seasonedLinks": 1,
+      "polityEver": false
+    },
+    {
+      "seed": 113705,
+      "days": 150,
+      "gameDays": 151,
+      "endReason": "survived",
+      "won": false,
+      "scaleRank": "regional",
+      "maxWave": 4,
+      "standing": 199,
+      "instrumentErrors": 0,
+      "firstLink": {
+        "day": 33,
+        "other": "village_0",
+        "kind": null,
+        "primary": "haven",
+        "subordinate": "village_0"
+      },
+      "linkEvents": 70,
+      "stageCalls": 0,
+      "stageCallsStaged": 0,
+      "stagedTele": 36,
+      "acceptedTele": 0,
+      "refusedTele": 0,
+      "expiredTele": 34,
+      "linkTickCalls": 150,
+      "villages": {
+        "village_1": {
+          "id": "village_1",
+          "name": "Stonebridge",
+          "firstKnownDay": 4,
+          "class": "staged-and-lost",
+          "stagings": 21,
+          "fates": [
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "pending-at-end"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_0": {
+          "id": "village_0",
+          "name": "Emberhold",
+          "firstKnownDay": 10,
+          "class": "staged-and-lost",
+          "stagings": 1,
+          "fates": [
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": true,
+          "formedViaRaise": false
+        },
+        "village_spl_32_13529": {
+          "id": "village_spl_32_13529",
+          "name": "The Red Table",
+          "firstKnownDay": 41,
+          "class": "staged-and-lost",
+          "stagings": 14,
+          "fates": [
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "pending-at-end"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": false,
+          "formedViaRaise": false
+        }
+      },
+      "stagings": [
+        {
+          "vid": "omar_farouk",
+          "villageId": "village_1",
+          "day": 11,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 14,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_14oyzop",
+          "villageId": "village_0",
+          "day": 16,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": true,
+          "decisionDay": 19,
+          "isSecond": false
+        },
+        {
+          "vid": "gen_14oyzop",
+          "villageId": "village_1",
+          "day": 23,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 26,
+          "isSecond": true
+        },
+        {
+          "vid": "nathan_lee",
+          "villageId": "village_1",
+          "day": 27,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 30,
+          "isSecond": true
+        },
+        {
+          "vid": "omar_farouk",
+          "villageId": "village_1",
+          "day": 28,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 31,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_14oyzop",
+          "villageId": "village_1",
+          "day": 40,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 43,
+          "isSecond": true
+        },
+        {
+          "vid": "nathan_lee",
+          "villageId": "village_1",
+          "day": 47,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 50,
+          "isSecond": true
+        },
+        {
+          "vid": "nathan_lee",
+          "villageId": "village_spl_32_13529",
+          "day": 53,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 56,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_hbhxr61",
+          "villageId": "village_spl_32_13529",
+          "day": 61,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 64,
+          "isSecond": true
+        },
+        {
+          "vid": "caleb_jones",
+          "villageId": "village_spl_32_13529",
+          "day": 63,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 66,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_14oyzop",
+          "villageId": "village_1",
+          "day": 64,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 67,
+          "isSecond": true
+        },
+        {
+          "vid": "nathan_lee",
+          "villageId": "village_1",
+          "day": 66,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 69,
+          "isSecond": true
+        },
+        {
+          "vid": "omar_farouk",
+          "villageId": "village_1",
+          "day": 68,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 71,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_hbhxr61",
+          "villageId": "village_1",
+          "day": 70,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 73,
+          "isSecond": true
+        },
+        {
+          "vid": "nathan_lee",
+          "villageId": "village_spl_32_13529",
+          "day": 71,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 74,
+          "isSecond": true
+        },
+        {
+          "vid": "caleb_jones",
+          "villageId": "village_spl_32_13529",
+          "day": 83,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 86,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_hbhxr61",
+          "villageId": "village_spl_32_13529",
+          "day": 84,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 87,
+          "isSecond": true
+        },
+        {
+          "vid": "omar_farouk",
+          "villageId": "village_1",
+          "day": 85,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 88,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_14oyzop",
+          "villageId": "village_1",
+          "day": 87,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 90,
+          "isSecond": true
+        },
+        {
+          "vid": "nathan_lee",
+          "villageId": "village_spl_32_13529",
+          "day": 89,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 92,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_hbhxr61",
+          "villageId": "village_1",
+          "day": 91,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 94,
+          "isSecond": true
+        },
+        {
+          "vid": "caleb_jones",
+          "villageId": "village_1",
+          "day": 92,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 95,
+          "isSecond": true
+        },
+        {
+          "vid": "nathan_lee",
+          "villageId": "village_1",
+          "day": 93,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 96,
+          "isSecond": true
+        },
+        {
+          "vid": "omar_farouk",
+          "villageId": "village_spl_32_13529",
+          "day": 101,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 104,
+          "isSecond": true
+        },
+        {
+          "vid": "nathan_lee",
+          "villageId": "village_1",
+          "day": 110,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 113,
+          "isSecond": true
+        },
+        {
+          "vid": "caleb_jones",
+          "villageId": "village_spl_32_13529",
+          "day": 111,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 114,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_hbhxr61",
+          "villageId": "village_spl_32_13529",
+          "day": 117,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 120,
+          "isSecond": true
+        },
+        {
+          "vid": "caleb_jones",
+          "villageId": "village_1",
+          "day": 123,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 126,
+          "isSecond": true
+        },
+        {
+          "vid": "nathan_lee",
+          "villageId": "village_spl_32_13529",
+          "day": 124,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 127,
+          "isSecond": true
+        },
+        {
+          "vid": "omar_farouk",
+          "villageId": "village_spl_32_13529",
+          "day": 126,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 129,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_14oyzop",
+          "villageId": "village_1",
+          "day": 127,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 130,
+          "isSecond": true
+        },
+        {
+          "vid": "nathan_lee",
+          "villageId": "village_1",
+          "day": 133,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 136,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_14oyzop",
+          "villageId": "village_spl_32_13529",
+          "day": 137,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 140,
+          "isSecond": true
+        },
+        {
+          "vid": "omar_farouk",
+          "villageId": "village_1",
+          "day": 141,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 144,
+          "isSecond": true
+        },
+        {
+          "vid": "omar_farouk",
+          "villageId": "village_spl_32_13529",
+          "day": 148,
+          "fate": "pending-at-end",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "isSecond": true
+        },
+        {
+          "vid": "caleb_jones",
+          "villageId": "village_1",
+          "day": 150,
+          "fate": "pending-at-end",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "isSecond": true
+        }
+      ],
+      "reconcile": {
+        "ok": 36,
+        "bad": []
+      },
+      "census": {
+        "snapDays": 149,
+        "eligibleRaiserDays": 112,
+        "gateDays": {
+          "trust<20": 129,
+          "no-build-standing": 742,
+          "no-lore": 253,
+          "talk-blocked": 129,
+          "has-pending": 106,
+          "all-open-cooldown": 178,
+          "all-known-linked": 5
+        },
+        "lotteryPassEligible": 42,
+        "lotteryFailEligible": 70,
+        "eligibleRaiserDayList": [
+          7,
+          11,
+          14,
+          15,
+          16,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          40,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          100,
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110,
+          111,
+          112,
+          113,
+          114,
+          115,
+          116,
+          117,
+          118,
+          119,
+          120,
+          121,
+          122,
+          123,
+          124,
+          125,
+          126,
+          127,
+          128,
+          129,
+          130,
+          131,
+          132,
+          133,
+          134,
+          135,
+          136,
+          137,
+          138,
+          139,
+          140,
+          141,
+          142,
+          143,
+          144,
+          145,
+          146,
+          147,
+          148,
+          149,
+          150,
+          151
+        ]
+      },
+      "formLinkCalls": 1,
+      "firstLinkProvenance": "ladder",
+      "firstLinkCall": {
+        "day": 33,
+        "targetId": "village_0",
+        "linkId": "link_mgpspitz614"
+      },
+      "allLinkProvenance": {
+        "ladder": 1
+      },
+      "talk": {
+        "talks": 154,
+        "turns": 0,
+        "pendingRaiseDays": 77,
+        "talksWhilePending": 76,
+        "turnsWhilePending": 0
+      },
+      "secondStagings": [
+        {
+          "vid": "omar_farouk",
+          "villageId": "village_1",
+          "day": 11,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 14,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_14oyzop",
+          "villageId": "village_1",
+          "day": 23,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 26,
+          "isSecond": true
+        },
+        {
+          "vid": "nathan_lee",
+          "villageId": "village_1",
+          "day": 27,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 30,
+          "isSecond": true
+        },
+        {
+          "vid": "omar_farouk",
+          "villageId": "village_1",
+          "day": 28,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 31,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_14oyzop",
+          "villageId": "village_1",
+          "day": 40,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 43,
+          "isSecond": true
+        },
+        {
+          "vid": "nathan_lee",
+          "villageId": "village_1",
+          "day": 47,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 50,
+          "isSecond": true
+        },
+        {
+          "vid": "nathan_lee",
+          "villageId": "village_spl_32_13529",
+          "day": 53,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 56,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_hbhxr61",
+          "villageId": "village_spl_32_13529",
+          "day": 61,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 64,
+          "isSecond": true
+        },
+        {
+          "vid": "caleb_jones",
+          "villageId": "village_spl_32_13529",
+          "day": 63,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 66,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_14oyzop",
+          "villageId": "village_1",
+          "day": 64,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 67,
+          "isSecond": true
+        },
+        {
+          "vid": "nathan_lee",
+          "villageId": "village_1",
+          "day": 66,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 69,
+          "isSecond": true
+        },
+        {
+          "vid": "omar_farouk",
+          "villageId": "village_1",
+          "day": 68,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 71,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_hbhxr61",
+          "villageId": "village_1",
+          "day": 70,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 73,
+          "isSecond": true
+        },
+        {
+          "vid": "nathan_lee",
+          "villageId": "village_spl_32_13529",
+          "day": 71,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 74,
+          "isSecond": true
+        },
+        {
+          "vid": "caleb_jones",
+          "villageId": "village_spl_32_13529",
+          "day": 83,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 86,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_hbhxr61",
+          "villageId": "village_spl_32_13529",
+          "day": 84,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 87,
+          "isSecond": true
+        },
+        {
+          "vid": "omar_farouk",
+          "villageId": "village_1",
+          "day": 85,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 88,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_14oyzop",
+          "villageId": "village_1",
+          "day": 87,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 90,
+          "isSecond": true
+        },
+        {
+          "vid": "nathan_lee",
+          "villageId": "village_spl_32_13529",
+          "day": 89,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 92,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_hbhxr61",
+          "villageId": "village_1",
+          "day": 91,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 94,
+          "isSecond": true
+        },
+        {
+          "vid": "caleb_jones",
+          "villageId": "village_1",
+          "day": 92,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 95,
+          "isSecond": true
+        },
+        {
+          "vid": "nathan_lee",
+          "villageId": "village_1",
+          "day": 93,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 96,
+          "isSecond": true
+        },
+        {
+          "vid": "omar_farouk",
+          "villageId": "village_spl_32_13529",
+          "day": 101,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 104,
+          "isSecond": true
+        },
+        {
+          "vid": "nathan_lee",
+          "villageId": "village_1",
+          "day": 110,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 113,
+          "isSecond": true
+        },
+        {
+          "vid": "caleb_jones",
+          "villageId": "village_spl_32_13529",
+          "day": 111,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 114,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_hbhxr61",
+          "villageId": "village_spl_32_13529",
+          "day": 117,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 120,
+          "isSecond": true
+        },
+        {
+          "vid": "caleb_jones",
+          "villageId": "village_1",
+          "day": 123,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 126,
+          "isSecond": true
+        },
+        {
+          "vid": "nathan_lee",
+          "villageId": "village_spl_32_13529",
+          "day": 124,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 127,
+          "isSecond": true
+        },
+        {
+          "vid": "omar_farouk",
+          "villageId": "village_spl_32_13529",
+          "day": 126,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 129,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_14oyzop",
+          "villageId": "village_1",
+          "day": 127,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 130,
+          "isSecond": true
+        },
+        {
+          "vid": "nathan_lee",
+          "villageId": "village_1",
+          "day": 133,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 136,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_14oyzop",
+          "villageId": "village_spl_32_13529",
+          "day": 137,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 140,
+          "isSecond": true
+        },
+        {
+          "vid": "omar_farouk",
+          "villageId": "village_1",
+          "day": 141,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 144,
+          "isSecond": true
+        },
+        {
+          "vid": "omar_farouk",
+          "villageId": "village_spl_32_13529",
+          "day": 148,
+          "fate": "pending-at-end",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "isSecond": true
+        },
+        {
+          "vid": "caleb_jones",
+          "villageId": "village_1",
+          "day": 150,
+          "fate": "pending-at-end",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "isSecond": true
+        }
+      ],
+      "stagingSplit": {
+        "beforeFirstLink": 5,
+        "afterFirstLink": 31
+      },
+      "eligibleSplit": {
+        "beforeFirstLink": 15,
+        "afterFirstLink": 97
+      },
+      "seasonedLinks": 0,
+      "polityEver": false
+    },
+    {
+      "seed": 113706,
+      "days": 85,
+      "gameDays": 83,
+      "endReason": "village-lost",
+      "won": false,
+      "scaleRank": "regional",
+      "maxWave": 4,
+      "standing": 199,
+      "instrumentErrors": 0,
+      "firstLink": {
+        "day": 36,
+        "other": "village_1",
+        "kind": null,
+        "primary": "haven",
+        "subordinate": "village_1"
+      },
+      "linkEvents": 23,
+      "stageCalls": 0,
+      "stageCallsStaged": 0,
+      "stagedTele": 12,
+      "acceptedTele": 0,
+      "refusedTele": 0,
+      "expiredTele": 11,
+      "linkTickCalls": 83,
+      "villages": {
+        "village_1": {
+          "id": "village_1",
+          "name": "Stonebridge",
+          "firstKnownDay": 5,
+          "class": "staged-and-lost",
+          "stagings": 2,
+          "fates": [
+            "expired",
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": true,
+          "formedViaRaise": false
+        },
+        "village_3": {
+          "id": "village_3",
+          "name": "Ashford",
+          "firstKnownDay": 12,
+          "class": "staged-and-lost",
+          "stagings": 6,
+          "fates": [
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "pending-at-end"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_0": {
+          "id": "village_0",
+          "name": "Emberhold",
+          "firstKnownDay": 18,
+          "class": "staged-and-lost",
+          "stagings": 2,
+          "fates": [
+            "expired",
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_2": {
+          "id": "village_2",
+          "name": "Thornfield",
+          "firstKnownDay": 27,
+          "class": "staged-and-lost",
+          "stagings": 2,
+          "fates": [
+            "expired",
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_spl_36_27517": {
+          "id": "village_spl_36_27517",
+          "name": "The Hungry Road II",
+          "firstKnownDay": 44,
+          "class": "never-staged",
+          "stagings": 0,
+          "fates": [],
+          "dominantGate": "no-build-standing",
+          "gateCounts": {
+            "no-build-standing": 43,
+            "talk-blocked": 2
+          },
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_spl_29_68094": {
+          "id": "village_spl_29_68094",
+          "name": "The Hungry Road",
+          "firstKnownDay": 49,
+          "class": "never-staged",
+          "stagings": 0,
+          "fates": [],
+          "dominantGate": "no-build-standing",
+          "gateCounts": {
+            "no-build-standing": 29
+          },
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_spl_34_9760": {
+          "id": "village_spl_34_9760",
+          "name": "The Bloodied",
+          "firstKnownDay": 55,
+          "class": "never-staged",
+          "stagings": 0,
+          "fates": [],
+          "dominantGate": "no-build-standing",
+          "gateCounts": {
+            "no-build-standing": 20,
+            "talk-blocked": 2
+          },
+          "linkFormed": false,
+          "formedViaRaise": false
+        }
+      },
+      "stagings": [
+        {
+          "vid": "benoit_lambert",
+          "villageId": "village_1",
+          "day": 11,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": true,
+          "decisionDay": 14,
+          "isSecond": false
+        },
+        {
+          "vid": "gen_8ye5too",
+          "villageId": "village_3",
+          "day": 23,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 26,
+          "isSecond": true
+        },
+        {
+          "vid": "benoit_lambert",
+          "villageId": "village_3",
+          "day": 26,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 29,
+          "isSecond": true
+        },
+        {
+          "vid": "benoit_lambert",
+          "villageId": "village_1",
+          "day": 30,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": true,
+          "decisionDay": 33,
+          "isSecond": false
+        },
+        {
+          "vid": "benoit_lambert",
+          "villageId": "village_0",
+          "day": 33,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 36,
+          "isSecond": true
+        },
+        {
+          "vid": "benoit_lambert",
+          "villageId": "village_2",
+          "day": 36,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 39,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_8ye5too",
+          "villageId": "village_3",
+          "day": 40,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 43,
+          "isSecond": true
+        },
+        {
+          "vid": "benoit_lambert",
+          "villageId": "village_3",
+          "day": 43,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 46,
+          "isSecond": true
+        },
+        {
+          "vid": "benoit_lambert",
+          "villageId": "village_0",
+          "day": 53,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 56,
+          "isSecond": true
+        },
+        {
+          "vid": "benoit_lambert",
+          "villageId": "village_2",
+          "day": 61,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 64,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_8ye5too",
+          "villageId": "village_3",
+          "day": 63,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 66,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_8ye5too",
+          "villageId": "village_3",
+          "day": 83,
+          "fate": "pending-at-end",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "isSecond": true
+        }
+      ],
+      "reconcile": {
+        "ok": 12,
+        "bad": []
+      },
+      "census": {
+        "snapDays": 82,
+        "eligibleRaiserDays": 30,
+        "gateDays": {
+          "trust<20": 37,
+          "no-build-standing": 583,
+          "no-lore": 364,
+          "talk-blocked": 58,
+          "has-pending": 34,
+          "all-open-cooldown": 56
+        },
+        "lotteryPassEligible": 12,
+        "lotteryFailEligible": 18,
+        "eligibleRaiserDayList": [
+          7,
+          8,
+          9,
+          10,
+          11,
+          22,
+          23,
+          26,
+          30,
+          40,
+          43,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          65,
+          66,
+          80,
+          81,
+          82,
+          83
+        ]
+      },
+      "formLinkCalls": 1,
+      "firstLinkProvenance": "ladder",
+      "firstLinkCall": {
+        "day": 36,
+        "targetId": "village_1",
+        "linkId": "link_mgpspj2i41"
+      },
+      "allLinkProvenance": {
+        "ladder": 1
+      },
+      "talk": {
+        "talks": 86,
+        "turns": 0,
+        "pendingRaiseDays": 33,
+        "talksWhilePending": 33,
+        "turnsWhilePending": 0
+      },
+      "secondStagings": [
+        {
+          "vid": "gen_8ye5too",
+          "villageId": "village_3",
+          "day": 23,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 26,
+          "isSecond": true
+        },
+        {
+          "vid": "benoit_lambert",
+          "villageId": "village_3",
+          "day": 26,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 29,
+          "isSecond": true
+        },
+        {
+          "vid": "benoit_lambert",
+          "villageId": "village_0",
+          "day": 33,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 36,
+          "isSecond": true
+        },
+        {
+          "vid": "benoit_lambert",
+          "villageId": "village_2",
+          "day": 36,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 39,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_8ye5too",
+          "villageId": "village_3",
+          "day": 40,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 43,
+          "isSecond": true
+        },
+        {
+          "vid": "benoit_lambert",
+          "villageId": "village_3",
+          "day": 43,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 46,
+          "isSecond": true
+        },
+        {
+          "vid": "benoit_lambert",
+          "villageId": "village_0",
+          "day": 53,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 56,
+          "isSecond": true
+        },
+        {
+          "vid": "benoit_lambert",
+          "villageId": "village_2",
+          "day": 61,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 64,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_8ye5too",
+          "villageId": "village_3",
+          "day": 63,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 66,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_8ye5too",
+          "villageId": "village_3",
+          "day": 83,
+          "fate": "pending-at-end",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "isSecond": true
+        }
+      ],
+      "stagingSplit": {
+        "beforeFirstLink": 6,
+        "afterFirstLink": 6
+      },
+      "eligibleSplit": {
+        "beforeFirstLink": 9,
+        "afterFirstLink": 21
+      },
+      "seasonedLinks": 1,
+      "polityEver": false
+    },
+    {
+      "seed": 113707,
+      "days": 148,
+      "gameDays": 148,
+      "endReason": "village-lost",
+      "won": false,
+      "scaleRank": "regional",
+      "maxWave": 4,
+      "standing": 199,
+      "instrumentErrors": 0,
+      "firstLink": {
+        "day": 44,
+        "other": "village_1",
+        "kind": null,
+        "primary": "haven",
+        "subordinate": "village_1"
+      },
+      "linkEvents": 28,
+      "stageCalls": 0,
+      "stageCallsStaged": 0,
+      "stagedTele": 14,
+      "acceptedTele": 0,
+      "refusedTele": 0,
+      "expiredTele": 14,
+      "linkTickCalls": 147,
+      "villages": {
+        "village_2": {
+          "id": "village_2",
+          "name": "Thornfield",
+          "firstKnownDay": 4,
+          "class": "staged-and-lost",
+          "stagings": 6,
+          "fates": [
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_1": {
+          "id": "village_1",
+          "name": "Stonebridge",
+          "firstKnownDay": 6,
+          "class": "never-staged",
+          "stagings": 0,
+          "fates": [],
+          "dominantGate": "no-build-standing",
+          "gateCounts": {
+            "no-build-standing": 216,
+            "no-lore": 170,
+            "talk-blocked": 33,
+            "trust<20": 36,
+            "has-pending": 3,
+            "all-open-cooldown": 4
+          },
+          "linkFormed": true,
+          "formedViaRaise": false
+        },
+        "village_0": {
+          "id": "village_0",
+          "name": "Emberhold",
+          "firstKnownDay": 9,
+          "class": "never-staged",
+          "stagings": 0,
+          "fates": [],
+          "dominantGate": "no-build-standing",
+          "gateCounts": {
+            "no-build-standing": 140,
+            "talk-blocked": 10
+          },
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_spl_26_99348": {
+          "id": "village_spl_26_99348",
+          "name": "The Red Table II",
+          "firstKnownDay": 27,
+          "class": "staged-and-lost",
+          "stagings": 7,
+          "fates": [
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_spl_23_28714": {
+          "id": "village_spl_23_28714",
+          "name": "The Red Table",
+          "firstKnownDay": 36,
+          "class": "staged-and-lost",
+          "stagings": 1,
+          "fates": [
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": false,
+          "formedViaRaise": false
+        }
+      },
+      "stagings": [
+        {
+          "vid": "gen_kwvq0ns",
+          "villageId": "village_2",
+          "day": 23,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 26,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_kwvq0ns",
+          "villageId": "village_2",
+          "day": 40,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 43,
+          "isSecond": true
+        },
+        {
+          "vid": "nikos_papadopoulos",
+          "villageId": "village_spl_26_99348",
+          "day": 61,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 64,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_kwvq0ns",
+          "villageId": "village_2",
+          "day": 63,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 66,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_kwvq0ns",
+          "villageId": "village_spl_26_99348",
+          "day": 66,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 69,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_kwvq0ns",
+          "villageId": "village_2",
+          "day": 83,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 86,
+          "isSecond": true
+        },
+        {
+          "vid": "nikos_papadopoulos",
+          "villageId": "village_spl_26_99348",
+          "day": 84,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 87,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_kwvq0ns",
+          "villageId": "village_spl_26_99348",
+          "day": 87,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 90,
+          "isSecond": true
+        },
+        {
+          "vid": "nikos_papadopoulos",
+          "villageId": "village_2",
+          "day": 89,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 92,
+          "isSecond": true
+        },
+        {
+          "vid": "nikos_papadopoulos",
+          "villageId": "village_spl_23_28714",
+          "day": 93,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 96,
+          "isSecond": true
+        },
+        {
+          "vid": "nikos_papadopoulos",
+          "villageId": "village_spl_26_99348",
+          "day": 101,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 104,
+          "isSecond": true
+        },
+        {
+          "vid": "nikos_papadopoulos",
+          "villageId": "village_2",
+          "day": 117,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 120,
+          "isSecond": true
+        },
+        {
+          "vid": "nikos_papadopoulos",
+          "villageId": "village_spl_26_99348",
+          "day": 123,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 126,
+          "isSecond": true
+        },
+        {
+          "vid": "visjoin_126",
+          "villageId": "village_spl_26_99348",
+          "day": 137,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 140,
+          "isSecond": true
+        }
+      ],
+      "reconcile": {
+        "ok": 14,
+        "bad": []
+      },
+      "census": {
+        "snapDays": 145,
+        "eligibleRaiserDays": 39,
+        "gateDays": {
+          "no-build-standing": 733,
+          "no-lore": 422,
+          "trust<20": 76,
+          "talk-blocked": 96,
+          "has-pending": 40,
+          "all-open-cooldown": 52
+        },
+        "lotteryPassEligible": 15,
+        "lotteryFailEligible": 24,
+        "eligibleRaiserDayList": [
+          20,
+          21,
+          22,
+          23,
+          40,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          87,
+          88,
+          89,
+          93,
+          101,
+          106,
+          107,
+          110,
+          111,
+          114,
+          115,
+          116,
+          117,
+          121,
+          122,
+          123,
+          137
+        ]
+      },
+      "formLinkCalls": 1,
+      "firstLinkProvenance": "ladder",
+      "firstLinkCall": {
+        "day": 44,
+        "targetId": "village_1",
+        "linkId": "link_mgpspiwa361"
+      },
+      "allLinkProvenance": {
+        "ladder": 1
+      },
+      "talk": {
+        "talks": 145,
+        "turns": 0,
+        "pendingRaiseDays": 38,
+        "talksWhilePending": 38,
+        "turnsWhilePending": 0
+      },
+      "secondStagings": [
+        {
+          "vid": "gen_kwvq0ns",
+          "villageId": "village_2",
+          "day": 23,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 26,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_kwvq0ns",
+          "villageId": "village_2",
+          "day": 40,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 43,
+          "isSecond": true
+        },
+        {
+          "vid": "nikos_papadopoulos",
+          "villageId": "village_spl_26_99348",
+          "day": 61,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 64,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_kwvq0ns",
+          "villageId": "village_2",
+          "day": 63,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 66,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_kwvq0ns",
+          "villageId": "village_spl_26_99348",
+          "day": 66,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 69,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_kwvq0ns",
+          "villageId": "village_2",
+          "day": 83,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 86,
+          "isSecond": true
+        },
+        {
+          "vid": "nikos_papadopoulos",
+          "villageId": "village_spl_26_99348",
+          "day": 84,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 87,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_kwvq0ns",
+          "villageId": "village_spl_26_99348",
+          "day": 87,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 90,
+          "isSecond": true
+        },
+        {
+          "vid": "nikos_papadopoulos",
+          "villageId": "village_2",
+          "day": 89,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 92,
+          "isSecond": true
+        },
+        {
+          "vid": "nikos_papadopoulos",
+          "villageId": "village_spl_23_28714",
+          "day": 93,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 96,
+          "isSecond": true
+        },
+        {
+          "vid": "nikos_papadopoulos",
+          "villageId": "village_spl_26_99348",
+          "day": 101,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 104,
+          "isSecond": true
+        },
+        {
+          "vid": "nikos_papadopoulos",
+          "villageId": "village_2",
+          "day": 117,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 120,
+          "isSecond": true
+        },
+        {
+          "vid": "nikos_papadopoulos",
+          "villageId": "village_spl_26_99348",
+          "day": 123,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 126,
+          "isSecond": true
+        },
+        {
+          "vid": "visjoin_126",
+          "villageId": "village_spl_26_99348",
+          "day": 137,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 140,
+          "isSecond": true
+        }
+      ],
+      "stagingSplit": {
+        "beforeFirstLink": 2,
+        "afterFirstLink": 12
+      },
+      "eligibleSplit": {
+        "beforeFirstLink": 5,
+        "afterFirstLink": 34
+      },
+      "seasonedLinks": 0,
+      "polityEver": false
+    },
+    {
+      "seed": 113708,
+      "days": 150,
+      "gameDays": 151,
+      "endReason": "survived",
+      "won": false,
+      "scaleRank": "regional",
+      "maxWave": 5,
+      "standing": 405,
+      "instrumentErrors": 0,
+      "firstLink": {
+        "day": 20,
+        "other": "village_3",
+        "kind": null,
+        "primary": "haven",
+        "subordinate": "village_3"
+      },
+      "linkEvents": 59,
+      "stageCalls": 0,
+      "stageCallsStaged": 0,
+      "stagedTele": 30,
+      "acceptedTele": 0,
+      "refusedTele": 0,
+      "expiredTele": 29,
+      "linkTickCalls": 150,
+      "villages": {
+        "village_3": {
+          "id": "village_3",
+          "name": "Ashford",
+          "firstKnownDay": 4,
+          "class": "staged-and-lost",
+          "stagings": 3,
+          "fates": [
+            "expired",
+            "expired",
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": true,
+          "formedViaRaise": false
+        },
+        "village_0": {
+          "id": "village_0",
+          "name": "Emberhold",
+          "firstKnownDay": 27,
+          "class": "staged-and-lost",
+          "stagings": 10,
+          "fates": [
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "pending-at-end"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_spl_24_12996": {
+          "id": "village_spl_24_12996",
+          "name": "The Red Table",
+          "firstKnownDay": 30,
+          "class": "staged-and-lost",
+          "stagings": 5,
+          "fates": [
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_spl_22_23547": {
+          "id": "village_spl_22_23547",
+          "name": "The Bloodied II",
+          "firstKnownDay": 31,
+          "class": "staged-and-lost",
+          "stagings": 8,
+          "fates": [
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired",
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_spl_21_23110": {
+          "id": "village_spl_21_23110",
+          "name": "The Bloodied",
+          "firstKnownDay": 53,
+          "class": "staged-and-lost",
+          "stagings": 4,
+          "fates": [
+            "expired",
+            "expired",
+            "expired",
+            "expired"
+          ],
+          "dominantGate": null,
+          "gateCounts": {},
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_2": {
+          "id": "village_2",
+          "name": "Thornfield",
+          "firstKnownDay": 56,
+          "class": "never-staged",
+          "stagings": 0,
+          "fates": [],
+          "dominantGate": "no-build-standing",
+          "gateCounts": {
+            "no-build-standing": 36,
+            "no-lore": 6,
+            "all-known-linked": 8,
+            "has-pending": 1,
+            "all-open-cooldown": 5
+          },
+          "linkFormed": false,
+          "formedViaRaise": false
+        },
+        "village_1": {
+          "id": "village_1",
+          "name": "Stonebridge",
+          "firstKnownDay": 108,
+          "class": "never-staged",
+          "stagings": 0,
+          "fates": [],
+          "dominantGate": "no-build-standing",
+          "gateCounts": {
+            "no-build-standing": 42,
+            "has-pending": 21,
+            "talk-blocked": 11
+          },
+          "linkFormed": false,
+          "formedViaRaise": false
+        }
+      },
+      "stagings": [
+        {
+          "vid": "gen_5onl3t1",
+          "villageId": "village_3",
+          "day": 9,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": true,
+          "decisionDay": 12,
+          "isSecond": false
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_3",
+          "day": 16,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": true,
+          "decisionDay": 19,
+          "isSecond": false
+        },
+        {
+          "vid": "nadia_khoury",
+          "villageId": "village_3",
+          "day": 18,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": true,
+          "decisionDay": 21,
+          "isSecond": false
+        },
+        {
+          "vid": "gen_5onl3t1",
+          "villageId": "village_spl_24_12996",
+          "day": 32,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 35,
+          "isSecond": true
+        },
+        {
+          "vid": "ethan_hunt",
+          "villageId": "village_spl_22_23547",
+          "day": 35,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 38,
+          "isSecond": true
+        },
+        {
+          "vid": "diana_osei",
+          "villageId": "village_0",
+          "day": 39,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 42,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_0",
+          "day": 40,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 43,
+          "isSecond": true
+        },
+        {
+          "vid": "ethan_hunt",
+          "villageId": "village_spl_22_23547",
+          "day": 53,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 56,
+          "isSecond": true
+        },
+        {
+          "vid": "diana_osei",
+          "villageId": "village_0",
+          "day": 61,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 64,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_spl_21_23110",
+          "day": 63,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 66,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_0",
+          "day": 68,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 71,
+          "isSecond": true
+        },
+        {
+          "vid": "ethan_hunt",
+          "villageId": "village_spl_22_23547",
+          "day": 70,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 73,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_spl_22_23547",
+          "day": 71,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 74,
+          "isSecond": true
+        },
+        {
+          "vid": "nadia_khoury",
+          "villageId": "village_spl_22_23547",
+          "day": 72,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 75,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_spl_24_12996",
+          "day": 75,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 78,
+          "isSecond": true
+        },
+        {
+          "vid": "diana_osei",
+          "villageId": "village_0",
+          "day": 83,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 86,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_spl_21_23110",
+          "day": 84,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 87,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_spl_22_23547",
+          "day": 89,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 92,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_0",
+          "day": 92,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 95,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_spl_21_23110",
+          "day": 110,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 113,
+          "isSecond": true
+        },
+        {
+          "vid": "diana_osei",
+          "villageId": "village_0",
+          "day": 111,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 114,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_spl_22_23547",
+          "day": 117,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 120,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_0",
+          "day": 123,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 126,
+          "isSecond": true
+        },
+        {
+          "vid": "app_mgpspkn1318",
+          "villageId": "village_spl_24_12996",
+          "day": 124,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 127,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_spl_24_12996",
+          "day": 126,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 129,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_spl_21_23110",
+          "day": 133,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 136,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_spl_22_23547",
+          "day": 137,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 140,
+          "isSecond": true
+        },
+        {
+          "vid": "app_mgpspkn1318",
+          "villageId": "village_spl_24_12996",
+          "day": 141,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 144,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_0",
+          "day": 144,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 147,
+          "isSecond": true
+        },
+        {
+          "vid": "app_mgpspkn1318",
+          "villageId": "village_0",
+          "day": 148,
+          "fate": "pending-at-end",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "isSecond": true
+        }
+      ],
+      "reconcile": {
+        "ok": 30,
+        "bad": []
+      },
+      "census": {
+        "snapDays": 149,
+        "eligibleRaiserDays": 73,
+        "gateDays": {
+          "trust<20": 23,
+          "no-build-standing": 947,
+          "no-lore": 342,
+          "talk-blocked": 121,
+          "has-pending": 87,
+          "all-open-cooldown": 120,
+          "all-known-linked": 155
+        },
+        "lotteryPassEligible": 33,
+        "lotteryFailEligible": 40,
+        "eligibleRaiserDayList": [
+          8,
+          9,
+          14,
+          15,
+          16,
+          17,
+          18,
+          32,
+          35,
+          38,
+          39,
+          40,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          68,
+          70,
+          71,
+          72,
+          75,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          88,
+          89,
+          97,
+          98,
+          99,
+          100,
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110,
+          111,
+          114,
+          115,
+          116,
+          117,
+          121,
+          122,
+          123,
+          124,
+          130,
+          131,
+          132,
+          133,
+          137,
+          141,
+          142,
+          143,
+          144,
+          146,
+          147,
+          148
+        ]
+      },
+      "formLinkCalls": 1,
+      "firstLinkProvenance": "ladder",
+      "firstLinkCall": {
+        "day": 20,
+        "targetId": "village_3",
+        "linkId": "link_mgpspigt802"
+      },
+      "allLinkProvenance": {
+        "ladder": 1
+      },
+      "talk": {
+        "talks": 150,
+        "turns": 0,
+        "pendingRaiseDays": 74,
+        "talksWhilePending": 73,
+        "turnsWhilePending": 0
+      },
+      "secondStagings": [
+        {
+          "vid": "gen_5onl3t1",
+          "villageId": "village_spl_24_12996",
+          "day": 32,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 35,
+          "isSecond": true
+        },
+        {
+          "vid": "ethan_hunt",
+          "villageId": "village_spl_22_23547",
+          "day": 35,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 38,
+          "isSecond": true
+        },
+        {
+          "vid": "diana_osei",
+          "villageId": "village_0",
+          "day": 39,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 42,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_0",
+          "day": 40,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 43,
+          "isSecond": true
+        },
+        {
+          "vid": "ethan_hunt",
+          "villageId": "village_spl_22_23547",
+          "day": 53,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 56,
+          "isSecond": true
+        },
+        {
+          "vid": "diana_osei",
+          "villageId": "village_0",
+          "day": 61,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 64,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_spl_21_23110",
+          "day": 63,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 66,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_0",
+          "day": 68,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 71,
+          "isSecond": true
+        },
+        {
+          "vid": "ethan_hunt",
+          "villageId": "village_spl_22_23547",
+          "day": 70,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 73,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_spl_22_23547",
+          "day": 71,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 74,
+          "isSecond": true
+        },
+        {
+          "vid": "nadia_khoury",
+          "villageId": "village_spl_22_23547",
+          "day": 72,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 75,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_spl_24_12996",
+          "day": 75,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 78,
+          "isSecond": true
+        },
+        {
+          "vid": "diana_osei",
+          "villageId": "village_0",
+          "day": 83,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 86,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_spl_21_23110",
+          "day": 84,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 87,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_spl_22_23547",
+          "day": 89,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 92,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_0",
+          "day": 92,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 95,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_spl_21_23110",
+          "day": 110,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 113,
+          "isSecond": true
+        },
+        {
+          "vid": "diana_osei",
+          "villageId": "village_0",
+          "day": 111,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 114,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_spl_22_23547",
+          "day": 117,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 120,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_0",
+          "day": 123,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 126,
+          "isSecond": true
+        },
+        {
+          "vid": "app_mgpspkn1318",
+          "villageId": "village_spl_24_12996",
+          "day": 124,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 127,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_spl_24_12996",
+          "day": 126,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 129,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_spl_21_23110",
+          "day": 133,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 136,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_spl_22_23547",
+          "day": 137,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 140,
+          "isSecond": true
+        },
+        {
+          "vid": "app_mgpspkn1318",
+          "villageId": "village_spl_24_12996",
+          "day": 141,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 144,
+          "isSecond": true
+        },
+        {
+          "vid": "gen_d9bbtyz",
+          "villageId": "village_0",
+          "day": 144,
+          "fate": "expired",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "decisionDay": 147,
+          "isSecond": true
+        },
+        {
+          "vid": "app_mgpspkn1318",
+          "villageId": "village_0",
+          "day": 148,
+          "fate": "pending-at-end",
+          "proposeOutcome": null,
+          "linkFormedAfter": false,
+          "isSecond": true
+        }
+      ],
+      "stagingSplit": {
+        "beforeFirstLink": 3,
+        "afterFirstLink": 27
+      },
+      "eligibleSplit": {
+        "beforeFirstLink": 7,
+        "afterFirstLink": 66
+      },
+      "seasonedLinks": 1,
+      "polityEver": false
+    }
+  ]
+}

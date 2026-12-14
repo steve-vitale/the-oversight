@@ -58,6 +58,14 @@ const PARTNER_POOL = [
   'You need to be right next to your partner, same side of the Haven door, to help.',
   "Get to your partner's side of the Haven door and stand next to them — then you can help.",
 ];
+// r330: display-cycle helpers serve first-person variants in a sitting;
+// BLOCK_POOL/PARTNER_POOL remain the journal (hash) contract for (4a/4b).
+const BLOCK_ME_POOL = [
+  'Move next to me, on the same side of the Haven door, to help.',
+  'Stand beside me first — same side of the Haven door — then help.',
+  'You need to be right next to me, same side of the Haven door, to help.',
+  'Get to my side of the Haven door and stand next to me — then you can help.',
+];
 const AWAY_POOL = [
   `"Wait — I'm away from Haven, out on the road. I can't promise a dawn meet while I'm out — find me when I'm back, and we'll set it then."`,
   `"I'm out on the road, away from Haven — no dawn meet while I'm out, I'm afraid. Catch me when I'm back and we'll set it then."`,
@@ -82,7 +90,7 @@ const AWAY_POOL = [
   const p0 = G.convoFavorPartnerBlockLineCycle(roster[0]);
   const a0 = G.convoFavorAwayLineCycle(roster[0]);
   T.ok('Q1 engine (1) cycle helpers return pool members',
-    BLOCK_POOL.indexOf(b0) >= 0 && PARTNER_POOL.indexOf(p0) >= 0 && AWAY_POOL.indexOf(a0) >= 0,
+    BLOCK_ME_POOL.indexOf(b0) >= 0 && BLOCK_ME_POOL.indexOf(p0) >= 0 && AWAY_POOL.indexOf(a0) >= 0,
     'block=' + JSON.stringify(b0) + ' partner=' + JSON.stringify(p0) + ' away=' + JSON.stringify(a0));
 
   // (2) rotation guarantee: 4 consecutive cycle calls, one sitting, 4 distinct.
@@ -185,7 +193,7 @@ const AWAY_POOL = [
     } catch (e) { turnErr = e; break; }
   }
   T.ok('Q1 engine (7a) four requirements asks speak four distinct block variants',
-    !turnErr && spoken.length === 5 && new Set(spoken.slice(0, 4)).size === 4 && spoken.slice(0, 4).every(l => BLOCK_POOL.indexOf(l) >= 0),
+    !turnErr && spoken.length === 5 && new Set(spoken.slice(0, 4)).size === 4 && spoken.slice(0, 4).every(l => BLOCK_ME_POOL.indexOf(l) >= 0),
     'err=' + (turnErr && turnErr.message) + ' spoken=' + JSON.stringify(spoken));
   T.ok('Q1 engine (7b) fifth requirements ask reframes instead of repeating',
     !turnErr && spoken.length === 5 && typeof spoken[4] === 'string' && spoken[4].indexOf('As I said — ') === 0,

@@ -1,0 +1,19 @@
+PASS nv-no-party-menu: roster has NV + full villagers — nv=amina_diallo full=gen_u0e1rwe
+PASS nv-no-party-menu: NV sitting opened — thread=nonverbal
+PASS nv-no-party-menu: sitting is nonverbal — wasNonverbal=true thread=nonverbal
+FAIL nv-no-party-menu: no party menu in NV sitting — partyIds=party_role
+NV-NO-PARTY-MENU FAIL (3/4)
+PASS nv-turn-guard: roster has NV + full villagers — nv=amina_diallo full=gen_u0e1rwe
+PASS nv-turn-guard: NV sitting opened — thread=nonverbal
+FAIL nv-turn-guard: no English role beat in NV sitting — "\"Roles. Not ranks — promises.\"\n🗡️ point — First in. Hits harder (+3 strike), draws the eye.\n🩹 healer — Carries the wou"
+FAIL nv-turn-guard: no pending role menu planted — pendingPartyRole=true
+NV-TURN-GUARD FAIL (2/4)
+PASS full-party-menu: roster has NV + full villagers — nv=amina_diallo full=gen_u0e1rwe
+PASS full-party-menu: full sitting opened — thread=want
+PASS full-party-menu: party_role offered to full-language member — partyIds=party_role
+FULL-PARTY-MENU PASS (3/3)
+PASS interpreter-menu: roster has NV + full villagers — nv=amina_diallo full=gen_u0e1rwe
+PASS interpreter-menu: NV sitting opened — thread=nonverbal
+PASS interpreter-menu: party_role offered with interpreter — partyIds=party_role
+INTERPRETER-MENU PASS (3/3)
+ALL FAIL (2/4 cases)

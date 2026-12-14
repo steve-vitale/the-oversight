@@ -4695,6 +4695,21 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const known = this.state.systemArrived || this.nameKnown(vid);
       const goal = this.npcGoal(vid);
       const want = this.goalWant(vid);
+      // NV BEAST TOPICS (journey-landing r323 2026-12-05): askAbout had
+      // no commLevel gate, so tellbeast/namebeast put fluent quoted
+      // English in a no-shared-words villager's mouth after a
+      // gesture-only sitting (seed 1487 d3 Sergio; r319 counted x4).
+      // When comm is 'none' and the translator is not mediating, those
+      // two topics gesture-narrate instead. Mechanics (knower, news,
+      // naming kick, vote payload) unchanged; partial/full comm and
+      // translator-mediated paths byte-unchanged.
+      const nvNoWords = (() => {
+        try {
+          if (this.mediatedBySystem && this.mediatedBySystem(vid)) return false;
+          const cl = this.commLevel ? this.commLevel(vid) : null;
+          return !!cl && cl.level === 'none';
+        } catch (e) { return false; }
+      })();
       // HONESTY (socialite r11 2026-10-10): the conversation already charged
       // 10 kcal on open (named on the Talk button). The old unconditional
       // charge here double-billed every in-conversation gossip ask — a silent
@@ -5078,7 +5093,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const cands = Object.entries(this.state.codex.monsters || {})
           .filter(([id, e]) => e.reported && !e.namingKicked);
         if (!cands.length) {
-          this.say(`${first} shrugs. "Seen what? It's been quiet out there."`);
+          this.say(nvNoWords
+            ? `${first} shrugs, palms up — nothing to tell, or nothing they can say.`
+            : `${first} shrugs. "Seen what? It's been quiet out there."`);
           return { ok: true };
         }
         const [mid, e] = cands[0];
@@ -5091,7 +5108,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // branch used to render the raw lowercase opener mid-quote.
         const tUnk = mdef.unknown || 'That thing';
         const tUnkC = tUnk.charAt(0).toUpperCase() + tUnk.slice(1);
-        this.say(`${first} goes still. "${tUnkC}. You're sure." They'll tell the others — word travels fast around a fire.`);
+        this.say(nvNoWords
+          ? `You mime it as best you can — size, shape, the way it moved. ${first} goes still, then nods once, hard. They understood. They'll tell the others — word travels fast around a fire, in whatever language it needs.`
+          : `${first} goes still. "${tUnkC}. You're sure." They'll tell the others — word travels fast around a fire.`);
         this.socialTick(vid);
         this.monsterNewsCheck(mid);
         // NAMING RECENCY (journey-landing r152 2026-11-21): remember the
@@ -5160,7 +5179,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (_ix > 0) { const _row = cands.splice(_ix, 1)[0]; cands.unshift(_row); }
         }
         if (!cands.length) {
-          this.say(`${first} shrugs. "Name what? We haven't seen anything worth naming lately."`);
+          this.say(nvNoWords
+            ? `${first} shrugs, palms up — no beast, no name, or no words for either.`
+            : `${first} shrugs. "Name what? We haven't seen anything worth naming lately."`);
           return { ok: true };
         }
         const [mid, e] = cands[0];
@@ -5177,7 +5198,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // the template adds its own — "behavior..". Strip the
         // descriptor's trailing periods; the template supplies the stop.
         const unkDesc = String(mdef.unknown || 'you know the one').replace(/\.+$/, '');
-        this.say(`${first} leans in. "That thing — ${unkDesc}. We're naming it. So far: ${opts.map(o => `"${o.name}" (${o.backers.join(', ')})`).join('; ')}. What's your vote?"`);
+        this.say(nvNoWords
+          ? `${first} points out past the fire, then taps their chest and spreads their hands — the naming argument, in gesture. The village is fighting over what to call it: ${opts.map(o => `"${o.name}" (${o.backers.join(', ')})`).join('; ')}. They look at you, eyebrows up. Your vote counts too.`
+          : `${first} leans in. "That thing — ${unkDesc}. We're naming it. So far: ${opts.map(o => `"${o.name}" (${o.backers.join(', ')})`).join('; ')}. What's your vote?"`);
         this.socialTick(vid);
         return { ok: true, naming: { mid, descriptor: mdef.unknown || 'the beast', options: opts.map(o => o.name) } };
       }
@@ -8290,6 +8313,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           } catch (e2) {}
         }
       } catch (e) {}
+      // GRANTVOICE (sim-grantvoice-b): the killer speaks at the
+      // grant moment (only if the item actually landed in their pack).
+      try { const _kp = this.getPerson ? this.getPerson(vid) : null;
+        if (_kp) this._gearVoice('grant', { itemId: dropId, speakerId: vid, source: 'kill' }); } catch (e2) {}
       // GODHOOD REWORK (Steve 2026-10-13): a tier-4 drop can complete a build.
       try { this.checkVillagerGodhoodAscension(vid); } catch (e2) {}
       return dropId;
@@ -9109,6 +9136,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // armed shortfall, in a living villager's voice. Guarded: fiction
       // never breaks the briefing.
       try { this._standingShortfallVoice(); } catch (e) {}
+      // DEFERVOICE (sim-defervoice-b, 2026-12-05): the defer4
+      // veterans bind (held at 99, demand 1 living wave-3 veteran)
+      // gets a villager voice too. Defer4 is the binding hold, so
+      // it speaks first; if it fires, the defer5 veteran voice
+      // does not speak the same briefing (no double-speak) and
+      // its cadence is not consumed.
+      let deferSpoke = false;
+      try { deferSpoke = !!this._standingDeferVoice(); } catch (e) {}
+      // VETVOICE (sim-vetvoice-b, 2026-12-05): the other half of the
+      // briefing's honesty — when fewer than two living wave-4
+      // veterans hold the fifth draft shut (the dominant 199 pin),
+      // a villager names that bind too. Mutually exclusive with the
+      // armed-shortfall voice above by construction.
+      if (!deferSpoke) { try { this._standingVeteranVoice(); } catch (e) {} }
       const asg = this.state.village.assignments || {};
       const ids = Object.keys(asg);
       if (ids.length && !this.state.village.briefingNoticed) {
@@ -9924,6 +9965,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (!dead) continue;
           p.kept = 'released';
           released++;
+          // r328: close the favor too — a 'promised' favor behind a
+          // released promise is a zombie obligation (see betrayal.js
+          // removeVillager). Supersedes the favorLedger-untouched note
+          // above: the call-time backstop can never speak for the dead.
+          try {
+            const fav = (v.favorLedger || {})[vid];
+            if (fav && fav.id === p.favorId && fav.state === 'promised') fav.state = 'moot';
+          } catch (e) { console.warn('[promises] migrateDeadPromises favor', e); }
           try { if (this.journalFavorPromise) this.journalFavorPromise(vid, p); } catch (e) { console.warn('[promises] migrateDeadPromises journal', e); }
         }
       } catch (e) { console.warn('[promises] migrateDeadPromises', e); }
@@ -19124,24 +19173,65 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // firing and the player answering it, so the name renders at delivery.
     talkReason(rid) {
       const v = this.state.village;
+      // VARIETY POOLS (journey-endgame r311, r296 F3): one fixed line per
+      // reason re-fired verbatim every time an unanswered request expired
+      // (~3 days) — a static menu, not a person. Pools rotate via rotLine
+      // (zero Math.random draws, so trajectories are stream-neutral);
+      // the original line is first in each pool, so first asks are
+      // unchanged and only repeats find new words.
       for (const g of (v.gossip || [])) {
         if (!g.heard.includes(rid)) continue;
         const neg = Object.entries(g.dims).some(([k, val]) => val < -3);
         if (neg && Math.random() < 0.6) {
-          return { line: `"Can we talk?" __NAME__ glances around first. "People are saying things. About you. Is any of it true?"` };
+          return { line: this.rotLine('talkReason:gossip', [
+            `"Can we talk?" __NAME__ glances around first. "People are saying things. About you. Is any of it true?"`,
+            `"Can we talk?" __NAME__ waits until nobody is close. "There's a story going round. About you. I want to hear it from you."`,
+            `__NAME__ falls in beside you. "Can we talk? People are talking. I'd rather ask than listen."`,
+            `"Can we talk?" __NAME__ keeps their voice down. "What they're saying — tell me which part is true."`,
+          ]) };
         }
       }
       const goal = this.npcGoal(rid);
       const pantryLow = this.pantryKcalLive(v) < 4000;
       const roll = Math.random();
-      if (goal === 'prove' && roll < 0.5) return { line: `"Can we talk?" __NAME__ shifts their weight. "I need something to do. Anything. Please."` };
-      if (goal === 'alone' && roll < 0.4) return { line: `"Can we talk?" __NAME__ sighs. "I need some space. A corner nobody needs me in. Is that okay?"` };
-      if (goal === 'family' && roll < 0.4) return { line: `"Can we talk? Have you seen anyone on the roads? Anyone at all? I'm asking everyone."` };
-      if (goal === 'lead' && (v.heat || {})[rid] > 0 && roll < 0.5) return { line: `"Can we talk?" __NAME__ doesn't wait for an answer. "We need to discuss how things are run here."` };
-      if (pantryLow && roll < 0.35) return { line: `"Can we talk?" __NAME__ keeps their voice low. "The stores. Have you looked at the stores? We're running thin."` };
+      if (goal === 'prove' && roll < 0.5) return { line: this.rotLine('talkReason:prove', [
+        `"Can we talk?" __NAME__ shifts their weight. "I need something to do. Anything. Please."`,
+        `__NAME__ hovers at the edge of the work. "Can we talk? Give me a job. A real one."`,
+        `"Can we talk?" __NAME__ looks at their empty hands. "I'm tired of being the one who watches."`,
+        `__NAME__ catches your eye. "Can we talk? I can carry, dig, run — just point me at something that matters."`,
+      ]) };
+      if (goal === 'alone' && roll < 0.4) return { line: this.rotLine('talkReason:alone', [
+        `"Can we talk?" __NAME__ sighs. "I need some space. A corner nobody needs me in. Is that okay?"`,
+        `__NAME__ speaks quietly. "Can we talk? Not about anything. I just need a while where nobody needs me."`,
+        `"Can we talk?" __NAME__ rubs their face. "It's too many people, all day. Help me find somewhere quiet."`,
+        `__NAME__ lingers after the others move off. "Can we talk? I want one hour that's mine. That's all."`,
+      ]) };
+      if (goal === 'family' && roll < 0.4) return { line: this.rotLine('talkReason:family', [
+        `"Can we talk? Have you seen anyone on the roads? Anyone at all? I'm asking everyone."`,
+        `__NAME__ scans the treeline before speaking. "Can we talk? If anyone comes down that road, I need to know first."`,
+        `"Can we talk?" __NAME__ twists a cord between their fingers. "I keep listening for voices that aren't ours."`,
+        `__NAME__ asks it like they've asked it all day. "Can we talk? No word from the roads? None?"`,
+      ]) };
+      if (goal === 'lead' && (v.heat || {})[rid] > 0 && roll < 0.5) return { line: this.rotLine('talkReason:lead', [
+        `"Can we talk?" __NAME__ doesn't wait for an answer. "We need to discuss how things are run here."`,
+        `__NAME__ plants themselves in front of you. "Can we talk? About who decides things. Because it isn't working."`,
+        `"Can we talk?" __NAME__ folds their arms. "People are asking me questions I can't answer. That stops today."`,
+        `__NAME__ keeps it short. "Can we talk? The way this place is run — I have thoughts, and you'll hear them."`,
+      ]) };
+      if (pantryLow && roll < 0.35) return { line: this.rotLine('talkReason:pantry', [
+        `"Can we talk?" __NAME__ keeps their voice low. "The stores. Have you looked at the stores? We're running thin."`,
+        `__NAME__ glances toward the pantry. "Can we talk? I counted what's left. We need a plan before it's gone."`,
+        `"Can we talk?" __NAME__ doesn't look at the cooking fire. "How many days do the stores actually cover?"`,
+        `__NAME__ waits until the meal is done. "Can we talk? Thin shelves make thin tempers. What's coming in?"`,
+      ]) };
       // JUST TALK (Steve 2026-10-05): people should come talk to you more.
       // Was 0.25 — approaches were so rare players never noticed the mechanic.
-      if (roll < 0.5) return { line: `"Can we talk?" __NAME__ sits down near you. "Just... talk. Like people used to."` };
+      if (roll < 0.5) return { line: this.rotLine('talkReason:justtalk', [
+        `"Can we talk?" __NAME__ sits down near you. "Just... talk. Like people used to."`,
+        `__NAME__ settles in like the day can wait. "Can we talk? Nothing's wrong. That's why I want to."`,
+        `"Can we talk?" __NAME__ smiles a little. "Tell me something that isn't about food or monsters."`,
+        `__NAME__ kicks a stone along the path beside you. "Can we talk? I miss ordinary conversation."`,
+      ]) };
       return null;
     },
     // renderTalkLine: a stored talk-request line is a template; the name is
@@ -35129,6 +35219,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // 2026-10-12): overnight recovery of the dead bearer's body — grave
       // dug by the fire, burial left to the successor. See recoverBearer.
       try { this.recoverBearer && this.recoverBearer(); } catch (e) {}
+      // HOLDER-DEATH MOOT-CLOSE (journey-deepening r299): a joint run
+      // whose holder died strands forever — the cancel is only offered
+      // in a sitting with the holder, and the dead hold no sittings.
+      // Close its books at dawn through the r269 moot-close (0
+      // delivered, nothing conjured).
+      try { this.convoCloseDeadHolderRuns && this.convoCloseDeadHolderRuns(); } catch (e) {}
       // REARM (sim-rearm-b, finding #2717): villagers at Haven take
       // fusion cells (and the gun) from a dead holder's corpse at the
       // fire — the same-tile channel, env-gated inside the sweep.
@@ -48650,7 +48746,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // baseEffect stays hidden until first use (alienEffectHidden). The flag is
     // a plain JSON field on the inventory entry, so it survives save/load like
     // every other inventory field. Callers: tbEnd loot drop, _contestEnd prize.
-    alienLootGrant(itemId, toCorpse) {
+    alienLootGrant(itemId, toCorpse, opts) {
       const def = (this.data.items || []).find(i => i.id === itemId);
       if (!def) return null;
       const entry = { itemId: def.id, name: def.name, units: 1,
@@ -48659,7 +48755,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { this.tele('loot_dropped', { id: def.id, tier: def.lootTier || '?', to: (toCorpse && toCorpse.items) ? 'corpse' : 'player' }); } catch (e) {}
       // LOOT-AS-ACTION (Steve 2026-10-06): monster-kill loot goes on the
       // corpse, not the pack. Contest prizes still go direct (no corpse).
-      if (toCorpse && toCorpse.items) { toCorpse.items.push(entry); return { def, entry }; }
+      if (toCorpse && toCorpse.items) { toCorpse.items.push(entry);
+        // GRANTVOICE (sim-grantvoice-b): only call sites that pass
+        // opts.voice are true person grants (contest/broadcast);
+        // monster-corpse loot passes none (not yet taken, already
+        // narrated) and trader purchases pass none (bought).
+        if (opts && opts.voice) { try { this._gearVoice('grant', { itemId: def.id, speakerId: opts.voice.speakerId, source: opts.voice.source, sender: opts.voice.sender }); } catch (e) {} }
+        return { def, entry }; }
       const s = this.state.scholar || {};
       s.inventory = s.inventory || [];
       s.inventory.push(entry);
@@ -48678,6 +48780,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           } else if (this.maybeOfferFusionReactor) this.maybeOfferFusionReactor();
         }
       } catch (e) {}
+      if (opts && opts.voice) { try { this._gearVoice('grant', { itemId: def.id, speakerId: opts.voice.speakerId, source: opts.voice.source, sender: opts.voice.sender }); } catch (e) {} }
       return { def, entry };
     },
     // ALIEN LOOT REVEAL (Steve 2026-10-06): first use = the learning moment.

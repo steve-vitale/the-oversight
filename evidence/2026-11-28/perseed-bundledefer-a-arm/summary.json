@@ -1,0 +1,873 @@
+{
+ "generated": "2026-11-28T12:00:52.588Z",
+ "seeds": [
+  113601,
+  113602,
+  113603,
+  113604,
+  113605,
+  113606,
+  113607,
+  113608
+ ],
+ "days": 150,
+ "band": {
+  "seeds": 8,
+  "wins": 8,
+  "table": 8,
+  "entered": 8,
+  "nationalEver": 0,
+  "regionalEver": 8,
+  "seated": [
+   113601,
+   113602,
+   113603,
+   113604,
+   113605,
+   113606,
+   113607,
+   113608
+  ],
+  "finalSeats": [
+   "lesser",
+   "lesser",
+   "lesser",
+   "lesser",
+   "lesser",
+   "lesser",
+   "lesser",
+   "lesser"
+  ],
+  "medianDays": 90,
+  "maxDays": 97,
+  "totalFireside": 68,
+  "totalTableLines": 375,
+  "waitingSeeds": [
+   113601,
+   113602,
+   113603,
+   113604,
+   113605,
+   113606,
+   113607,
+   113608
+  ],
+  "gateErrors": 0,
+  "readinessErrors": 0,
+  "anyReady": [],
+  "anyDeliverable": [],
+  "deliveredAny": [],
+  "deliveryAttempts": 0,
+  "deliveryOk": [],
+  "deliveryDays": [],
+  "paymentVerifiedAll": true,
+  "seatDays": [
+   {
+    "seed": 113601,
+    "day": 90,
+    "kind": "lesser",
+    "path": "feared"
+   },
+   {
+    "seed": 113602,
+    "day": 90,
+    "kind": "lesser",
+    "path": "feared"
+   },
+   {
+    "seed": 113603,
+    "day": 90,
+    "kind": "lesser",
+    "path": "feared"
+   },
+   {
+    "seed": 113604,
+    "day": 90,
+    "kind": "lesser",
+    "path": "feared"
+   },
+   {
+    "seed": 113605,
+    "day": 96,
+    "kind": "lesser",
+    "path": "feared"
+   },
+   {
+    "seed": 113606,
+    "day": 90,
+    "kind": "lesser",
+    "path": "feared"
+   },
+   {
+    "seed": 113607,
+    "day": 90,
+    "kind": "lesser",
+    "path": "feared"
+   },
+   {
+    "seed": 113608,
+    "day": 97,
+    "kind": "lesser",
+    "path": "feared"
+   }
+  ],
+  "pathsWalked": [
+   {
+    "seed": 113601,
+    "path": "feared"
+   },
+   {
+    "seed": 113602,
+    "path": "feared"
+   },
+   {
+    "seed": 113603,
+    "path": "feared"
+   },
+   {
+    "seed": 113604,
+    "path": "feared"
+   },
+   {
+    "seed": 113605,
+    "path": "feared"
+   },
+   {
+    "seed": 113606,
+    "path": "feared"
+   },
+   {
+    "seed": 113607,
+    "path": "feared"
+   },
+   {
+    "seed": 113608,
+    "path": "feared"
+   }
+  ],
+  "bundleOk": [],
+  "courtAnswers": 0,
+  "courtUnknown": 0,
+  "deathsTotal": 48,
+  "deathErrors": 0
+ },
+ "rows": [
+  {
+   "seed": 113601,
+   "days": 90,
+   "endReason": "over-other",
+   "won": true,
+   "maxRank": "regional",
+   "finalRank": "regional",
+   "table": true,
+   "entered": true,
+   "arcMax": 4,
+   "firstWaitingDay": 50,
+   "waitingDays": 41,
+   "finalSeat": "lesser",
+   "finalGateOk": false,
+   "gateErrors": 0,
+   "readinessErrors": 0,
+   "readyDays": {
+    "military_tribute": 0,
+    "trade_charter": 0,
+    "feast_embassy": 0
+   },
+   "deliverableDays": {
+    "military_tribute": 0,
+    "trade_charter": 0,
+    "feast_embassy": 0
+   },
+   "firstReadyDay": {
+    "military_tribute": null,
+    "trade_charter": null,
+    "feast_embassy": null
+   },
+   "firstDeliverableDay": {
+    "military_tribute": null,
+    "trade_charter": null,
+    "feast_embassy": null
+   },
+   "delivered": null,
+   "deliveryAttempts": [],
+   "paymentVerified": null,
+   "seated": true,
+   "seatDay": 90,
+   "seatKind": "lesser",
+   "pathWalked": "feared",
+   "bundleAttempts": [],
+   "courtAnswers": [],
+   "courtUnknown": 0,
+   "sitOkCount": 1,
+   "drainAnswers": 5,
+   "deaths": {
+    "deaths": 10,
+    "byCause": {
+     "monster": 6,
+     "Gavel": 1,
+     "the wild": 3
+    },
+    "multiDeathDays": [],
+    "fallenDeaths": 10,
+    "teleDeaths": 0,
+    "telePerson": 0,
+    "telePersonHaven": 0,
+    "teleMonster": 0,
+    "teleOnly": 0,
+    "fallenOnly": 10,
+    "teleOutOfScope": 0,
+    "rosteredDeaths": 10,
+    "guestDeaths": 0,
+    "joins": 3,
+    "leavers": 0,
+    "deathDepartures": 10,
+    "initialRosterLen": 12,
+    "finalRosterLen": 5,
+    "booksClose": true,
+    "unattributed": 0
+   },
+   "firesideCount": 9,
+   "tableLinesCount": 55,
+   "markers": {
+    "announceDay": 90,
+    "pelletDay": 61,
+    "nationProdDay": 55,
+    "arcIVDay": 49,
+    "firstRegionalDay": 50,
+    "firstNationalDay": null,
+    "firstLesserDay": 50,
+    "firstFullDay": null,
+    "firstSitDay": 90,
+    "firstOvertimeDay": null
+   }
+  },
+  {
+   "seed": 113602,
+   "days": 89,
+   "endReason": "over-other",
+   "won": true,
+   "maxRank": "regional",
+   "finalRank": "regional",
+   "table": true,
+   "entered": true,
+   "arcMax": 4,
+   "firstWaitingDay": 53,
+   "waitingDays": 38,
+   "finalSeat": "lesser",
+   "finalGateOk": false,
+   "gateErrors": 0,
+   "readinessErrors": 0,
+   "readyDays": {
+    "military_tribute": 0,
+    "trade_charter": 0,
+    "feast_embassy": 0
+   },
+   "deliverableDays": {
+    "military_tribute": 0,
+    "trade_charter": 0,
+    "feast_embassy": 0
+   },
+   "firstReadyDay": {
+    "military_tribute": null,
+    "trade_charter": null,
+    "feast_embassy": null
+   },
+   "firstDeliverableDay": {
+    "military_tribute": null,
+    "trade_charter": null,
+    "feast_embassy": null
+   },
+   "delivered": null,
+   "deliveryAttempts": [],
+   "paymentVerified": null,
+   "seated": true,
+   "seatDay": 90,
+   "seatKind": "lesser",
+   "pathWalked": "feared",
+   "bundleAttempts": [],
+   "courtAnswers": [],
+   "courtUnknown": 0,
+   "sitOkCount": 1,
+   "drainAnswers": 5,
+   "deaths": {
+    "deaths": 2,
+    "byCause": {
+     "the wild": 2
+    },
+    "multiDeathDays": [],
+    "fallenDeaths": 2,
+    "teleDeaths": 0,
+    "telePerson": 0,
+    "telePersonHaven": 0,
+    "teleMonster": 0,
+    "teleOnly": 0,
+    "fallenOnly": 2,
+    "teleOutOfScope": 0,
+    "rosteredDeaths": 2,
+    "guestDeaths": 0,
+    "joins": 0,
+    "leavers": 0,
+    "deathDepartures": 2,
+    "initialRosterLen": 12,
+    "finalRosterLen": 10,
+    "booksClose": true,
+    "unattributed": 0
+   },
+   "firesideCount": 9,
+   "tableLinesCount": 30,
+   "markers": {
+    "announceDay": 90,
+    "pelletDay": 75,
+    "nationProdDay": 55,
+    "arcIVDay": 52,
+    "firstRegionalDay": 53,
+    "firstNationalDay": null,
+    "firstLesserDay": 53,
+    "firstFullDay": null,
+    "firstSitDay": 90,
+    "firstOvertimeDay": null
+   }
+  },
+  {
+   "seed": 113603,
+   "days": 90,
+   "endReason": "over-other",
+   "won": true,
+   "maxRank": "regional",
+   "finalRank": "regional",
+   "table": true,
+   "entered": true,
+   "arcMax": 4,
+   "firstWaitingDay": 54,
+   "waitingDays": 37,
+   "finalSeat": "lesser",
+   "finalGateOk": false,
+   "gateErrors": 0,
+   "readinessErrors": 0,
+   "readyDays": {
+    "military_tribute": 0,
+    "trade_charter": 0,
+    "feast_embassy": 0
+   },
+   "deliverableDays": {
+    "military_tribute": 0,
+    "trade_charter": 0,
+    "feast_embassy": 0
+   },
+   "firstReadyDay": {
+    "military_tribute": null,
+    "trade_charter": null,
+    "feast_embassy": null
+   },
+   "firstDeliverableDay": {
+    "military_tribute": null,
+    "trade_charter": null,
+    "feast_embassy": null
+   },
+   "delivered": null,
+   "deliveryAttempts": [],
+   "paymentVerified": null,
+   "seated": true,
+   "seatDay": 90,
+   "seatKind": "lesser",
+   "pathWalked": "feared",
+   "bundleAttempts": [],
+   "courtAnswers": [],
+   "courtUnknown": 0,
+   "sitOkCount": 1,
+   "drainAnswers": 5,
+   "deaths": {
+    "deaths": 5,
+    "byCause": {
+     "monster": 1,
+     "the wild": 3,
+     "the arena": 1
+    },
+    "multiDeathDays": [],
+    "fallenDeaths": 5,
+    "teleDeaths": 0,
+    "telePerson": 0,
+    "telePersonHaven": 0,
+    "teleMonster": 0,
+    "teleOnly": 0,
+    "fallenOnly": 5,
+    "teleOutOfScope": 0,
+    "rosteredDeaths": 5,
+    "guestDeaths": 0,
+    "joins": 2,
+    "leavers": 0,
+    "deathDepartures": 5,
+    "initialRosterLen": 12,
+    "finalRosterLen": 9,
+    "booksClose": true,
+    "unattributed": 0
+   },
+   "firesideCount": 9,
+   "tableLinesCount": 69,
+   "markers": {
+    "announceDay": 90,
+    "pelletDay": 56,
+    "nationProdDay": 55,
+    "arcIVDay": 53,
+    "firstRegionalDay": 54,
+    "firstNationalDay": null,
+    "firstLesserDay": 54,
+    "firstFullDay": null,
+    "firstSitDay": 90,
+    "firstOvertimeDay": null
+   }
+  },
+  {
+   "seed": 113604,
+   "days": 90,
+   "endReason": "over-other",
+   "won": true,
+   "maxRank": "regional",
+   "finalRank": "regional",
+   "table": true,
+   "entered": true,
+   "arcMax": 4,
+   "firstWaitingDay": 50,
+   "waitingDays": 41,
+   "finalSeat": "lesser",
+   "finalGateOk": false,
+   "gateErrors": 0,
+   "readinessErrors": 0,
+   "readyDays": {
+    "military_tribute": 0,
+    "trade_charter": 0,
+    "feast_embassy": 0
+   },
+   "deliverableDays": {
+    "military_tribute": 0,
+    "trade_charter": 0,
+    "feast_embassy": 0
+   },
+   "firstReadyDay": {
+    "military_tribute": null,
+    "trade_charter": null,
+    "feast_embassy": null
+   },
+   "firstDeliverableDay": {
+    "military_tribute": null,
+    "trade_charter": null,
+    "feast_embassy": null
+   },
+   "delivered": null,
+   "deliveryAttempts": [],
+   "paymentVerified": null,
+   "seated": true,
+   "seatDay": 90,
+   "seatKind": "lesser",
+   "pathWalked": "feared",
+   "bundleAttempts": [],
+   "courtAnswers": [],
+   "courtUnknown": 0,
+   "sitOkCount": 1,
+   "drainAnswers": 5,
+   "deaths": {
+    "deaths": 2,
+    "byCause": {
+     "monster": 2
+    },
+    "multiDeathDays": [],
+    "fallenDeaths": 2,
+    "teleDeaths": 0,
+    "telePerson": 0,
+    "telePersonHaven": 0,
+    "teleMonster": 0,
+    "teleOnly": 0,
+    "fallenOnly": 2,
+    "teleOutOfScope": 0,
+    "rosteredDeaths": 2,
+    "guestDeaths": 0,
+    "joins": 0,
+    "leavers": 0,
+    "deathDepartures": 2,
+    "initialRosterLen": 12,
+    "finalRosterLen": 10,
+    "booksClose": true,
+    "unattributed": 0
+   },
+   "firesideCount": 8,
+   "tableLinesCount": 38,
+   "markers": {
+    "announceDay": 90,
+    "pelletDay": 50,
+    "nationProdDay": 62,
+    "arcIVDay": 49,
+    "firstRegionalDay": 50,
+    "firstNationalDay": null,
+    "firstLesserDay": 50,
+    "firstFullDay": null,
+    "firstSitDay": 90,
+    "firstOvertimeDay": null
+   }
+  },
+  {
+   "seed": 113605,
+   "days": 96,
+   "endReason": "over-other",
+   "won": true,
+   "maxRank": "regional",
+   "finalRank": "regional",
+   "table": true,
+   "entered": true,
+   "arcMax": 4,
+   "firstWaitingDay": 46,
+   "waitingDays": 51,
+   "finalSeat": "lesser",
+   "finalGateOk": false,
+   "gateErrors": 0,
+   "readinessErrors": 0,
+   "readyDays": {
+    "military_tribute": 0,
+    "trade_charter": 0,
+    "feast_embassy": 0
+   },
+   "deliverableDays": {
+    "military_tribute": 0,
+    "trade_charter": 0,
+    "feast_embassy": 0
+   },
+   "firstReadyDay": {
+    "military_tribute": null,
+    "trade_charter": null,
+    "feast_embassy": null
+   },
+   "firstDeliverableDay": {
+    "military_tribute": null,
+    "trade_charter": null,
+    "feast_embassy": null
+   },
+   "delivered": null,
+   "deliveryAttempts": [],
+   "paymentVerified": null,
+   "seated": true,
+   "seatDay": 96,
+   "seatKind": "lesser",
+   "pathWalked": "feared",
+   "bundleAttempts": [],
+   "courtAnswers": [],
+   "courtUnknown": 0,
+   "sitOkCount": 1,
+   "drainAnswers": 5,
+   "deaths": {
+    "deaths": 10,
+    "byCause": {
+     "monster": 4,
+     "ambush": 1,
+     "Big Ugly": 1,
+     "the night": 1,
+     "a wound that wouldn't close": 1,
+     "the wild": 1,
+     "starvation": 1
+    },
+    "multiDeathDays": [],
+    "fallenDeaths": 10,
+    "teleDeaths": 6,
+    "telePerson": 1,
+    "telePersonHaven": 1,
+    "teleMonster": 5,
+    "teleOnly": 0,
+    "fallenOnly": 9,
+    "teleOutOfScope": 0,
+    "rosteredDeaths": 10,
+    "guestDeaths": 0,
+    "joins": 4,
+    "leavers": 0,
+    "deathDepartures": 10,
+    "initialRosterLen": 12,
+    "finalRosterLen": 6,
+    "booksClose": true,
+    "unattributed": 0
+   },
+   "firesideCount": 8,
+   "tableLinesCount": 32,
+   "markers": {
+    "announceDay": 90,
+    "pelletDay": 68,
+    "nationProdDay": 55,
+    "arcIVDay": 45,
+    "firstRegionalDay": 46,
+    "firstNationalDay": null,
+    "firstLesserDay": 46,
+    "firstFullDay": null,
+    "firstSitDay": 96,
+    "firstOvertimeDay": null
+   }
+  },
+  {
+   "seed": 113606,
+   "days": 90,
+   "endReason": "over-other",
+   "won": true,
+   "maxRank": "regional",
+   "finalRank": "regional",
+   "table": true,
+   "entered": true,
+   "arcMax": 4,
+   "firstWaitingDay": 39,
+   "waitingDays": 52,
+   "finalSeat": "lesser",
+   "finalGateOk": false,
+   "gateErrors": 0,
+   "readinessErrors": 0,
+   "readyDays": {
+    "military_tribute": 0,
+    "trade_charter": 0,
+    "feast_embassy": 0
+   },
+   "deliverableDays": {
+    "military_tribute": 0,
+    "trade_charter": 0,
+    "feast_embassy": 0
+   },
+   "firstReadyDay": {
+    "military_tribute": null,
+    "trade_charter": null,
+    "feast_embassy": null
+   },
+   "firstDeliverableDay": {
+    "military_tribute": null,
+    "trade_charter": null,
+    "feast_embassy": null
+   },
+   "delivered": null,
+   "deliveryAttempts": [],
+   "paymentVerified": null,
+   "seated": true,
+   "seatDay": 90,
+   "seatKind": "lesser",
+   "pathWalked": "feared",
+   "bundleAttempts": [],
+   "courtAnswers": [],
+   "courtUnknown": 0,
+   "sitOkCount": 1,
+   "drainAnswers": 5,
+   "deaths": {
+    "deaths": 11,
+    "byCause": {
+     "Hushpuppy": 1,
+     "Gavel": 1,
+     "monster": 3,
+     "the wild": 4,
+     "thirst": 1,
+     "a wound that wouldn't close": 1
+    },
+    "multiDeathDays": [],
+    "fallenDeaths": 11,
+    "teleDeaths": 2,
+    "telePerson": 0,
+    "telePersonHaven": 0,
+    "teleMonster": 2,
+    "teleOnly": 0,
+    "fallenOnly": 11,
+    "teleOutOfScope": 0,
+    "rosteredDeaths": 11,
+    "guestDeaths": 0,
+    "joins": 3,
+    "leavers": 0,
+    "deathDepartures": 11,
+    "initialRosterLen": 12,
+    "finalRosterLen": 4,
+    "booksClose": true,
+    "unattributed": 0
+   },
+   "firesideCount": 10,
+   "tableLinesCount": 47,
+   "markers": {
+    "announceDay": 90,
+    "pelletDay": 47,
+    "nationProdDay": 55,
+    "arcIVDay": 38,
+    "firstRegionalDay": 39,
+    "firstNationalDay": null,
+    "firstLesserDay": 39,
+    "firstFullDay": null,
+    "firstSitDay": 90,
+    "firstOvertimeDay": null
+   }
+  },
+  {
+   "seed": 113607,
+   "days": 90,
+   "endReason": "over-other",
+   "won": true,
+   "maxRank": "regional",
+   "finalRank": "regional",
+   "table": true,
+   "entered": true,
+   "arcMax": 4,
+   "firstWaitingDay": 63,
+   "waitingDays": 28,
+   "finalSeat": "lesser",
+   "finalGateOk": false,
+   "gateErrors": 0,
+   "readinessErrors": 0,
+   "readyDays": {
+    "military_tribute": 0,
+    "trade_charter": 0,
+    "feast_embassy": 0
+   },
+   "deliverableDays": {
+    "military_tribute": 0,
+    "trade_charter": 0,
+    "feast_embassy": 0
+   },
+   "firstReadyDay": {
+    "military_tribute": null,
+    "trade_charter": null,
+    "feast_embassy": null
+   },
+   "firstDeliverableDay": {
+    "military_tribute": null,
+    "trade_charter": null,
+    "feast_embassy": null
+   },
+   "delivered": null,
+   "deliveryAttempts": [],
+   "paymentVerified": null,
+   "seated": true,
+   "seatDay": 90,
+   "seatKind": "lesser",
+   "pathWalked": "feared",
+   "bundleAttempts": [],
+   "courtAnswers": [],
+   "courtUnknown": 0,
+   "sitOkCount": 1,
+   "drainAnswers": 5,
+   "deaths": {
+    "deaths": 5,
+    "byCause": {
+     "monster": 1,
+     "the night": 1,
+     "lockjaw": 1,
+     "contest": 1,
+     "a stranger": 1
+    },
+    "multiDeathDays": [],
+    "fallenDeaths": 5,
+    "teleDeaths": 0,
+    "telePerson": 0,
+    "telePersonHaven": 0,
+    "teleMonster": 0,
+    "teleOnly": 0,
+    "fallenOnly": 5,
+    "teleOutOfScope": 0,
+    "rosteredDeaths": 5,
+    "guestDeaths": 0,
+    "joins": 3,
+    "leavers": 0,
+    "deathDepartures": 5,
+    "initialRosterLen": 12,
+    "finalRosterLen": 10,
+    "booksClose": true,
+    "unattributed": 0
+   },
+   "firesideCount": 8,
+   "tableLinesCount": 58,
+   "markers": {
+    "announceDay": 90,
+    "pelletDay": null,
+    "nationProdDay": 62,
+    "arcIVDay": 62,
+    "firstRegionalDay": 63,
+    "firstNationalDay": null,
+    "firstLesserDay": 63,
+    "firstFullDay": null,
+    "firstSitDay": 90,
+    "firstOvertimeDay": null
+   }
+  },
+  {
+   "seed": 113608,
+   "days": 97,
+   "endReason": "over-other",
+   "won": true,
+   "maxRank": "regional",
+   "finalRank": "regional",
+   "table": true,
+   "entered": true,
+   "arcMax": 4,
+   "firstWaitingDay": 51,
+   "waitingDays": 47,
+   "finalSeat": "lesser",
+   "finalGateOk": false,
+   "gateErrors": 0,
+   "readinessErrors": 0,
+   "readyDays": {
+    "military_tribute": 0,
+    "trade_charter": 0,
+    "feast_embassy": 0
+   },
+   "deliverableDays": {
+    "military_tribute": 0,
+    "trade_charter": 0,
+    "feast_embassy": 0
+   },
+   "firstReadyDay": {
+    "military_tribute": null,
+    "trade_charter": null,
+    "feast_embassy": null
+   },
+   "firstDeliverableDay": {
+    "military_tribute": null,
+    "trade_charter": null,
+    "feast_embassy": null
+   },
+   "delivered": null,
+   "deliveryAttempts": [],
+   "paymentVerified": null,
+   "seated": true,
+   "seatDay": 97,
+   "seatKind": "lesser",
+   "pathWalked": "feared",
+   "bundleAttempts": [],
+   "courtAnswers": [],
+   "courtUnknown": 0,
+   "sitOkCount": 1,
+   "drainAnswers": 5,
+   "deaths": {
+    "deaths": 3,
+    "byCause": {
+     "contest": 1,
+     "monster": 1,
+     "dehydration": 1
+    },
+    "multiDeathDays": [],
+    "fallenDeaths": 3,
+    "teleDeaths": 1,
+    "telePerson": 0,
+    "telePersonHaven": 0,
+    "teleMonster": 1,
+    "teleOnly": 0,
+    "fallenOnly": 3,
+    "teleOutOfScope": 0,
+    "rosteredDeaths": 3,
+    "guestDeaths": 0,
+    "joins": 0,
+    "leavers": 0,
+    "deathDepartures": 3,
+    "initialRosterLen": 12,
+    "finalRosterLen": 9,
+    "booksClose": true,
+    "unattributed": 0
+   },
+   "firesideCount": 7,
+   "tableLinesCount": 46,
+   "markers": {
+    "announceDay": 90,
+    "pelletDay": null,
+    "nationProdDay": 55,
+    "arcIVDay": 50,
+    "firstRegionalDay": 51,
+    "firstNationalDay": null,
+    "firstLesserDay": 51,
+    "firstFullDay": null,
+    "firstSitDay": 97,
+    "firstOvertimeDay": null
+   }
+  }
+ ]
+}
