@@ -18,6 +18,7 @@
 //   - cryptic: no line names a track, path, class, god, number or threshold (data review + test-intuitions.js)
 //   - real_signals: every line answers a measured change between today's dawn snapshot and now (code: intuitionSignals)
 //   - varied: the last `memory` lines used are skipped, so nights do not repeat (code: pick)
+//   - one_bearer: a mantle pass retakes the snapshot for the successor (code: playerDeath wrap)
 //   - stable: tonight's lines are saved with the signals they answer; a reload or rerender shows the same lines, and only a new change tonight chooses again (code: nightIntuitions)
 //   - knowledge_only: god closeness uses godhoodCloseness().close, which is itself knowledge-gated (class named, build most of the way)
 // consumes:
@@ -178,6 +179,23 @@
     Game.endDay = function () {
       const r = _ed.apply(this, arguments);
       try { this.intuitionDayStart(); } catch (e) { warn('dawn snapshot', e); }
+      return r;
+    };
+  }
+
+  // A new bearer has a new day: what Kazimierz feels tonight is measured
+  // from the moment they stepped up, never from the dead bearer's dawn.
+  const _pd = Game.playerDeath;
+  if (typeof _pd === 'function') {
+    Game.playerDeath = function () {
+      const before = this.lineage ? this.lineage().length : 0;
+      const r = _pd.apply(this, arguments);
+      try {
+        if (this.lineage && this.lineage().length > before && this.state) {
+          this.state.dayStart = this.intuitionSnapshot();
+          this.state.nightLines = null;
+        }
+      } catch (e) { warn('new bearer snapshot', e); }
       return r;
     };
   }

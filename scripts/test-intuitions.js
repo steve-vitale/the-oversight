@@ -109,6 +109,18 @@ function ok(name, cond, extra) {
   }
   ok('five quiet nights in a row never repeat a line', new Set(texts).size === texts.length, texts.join(' | '));
 
+  // ---- a new bearer is measured from when they stepped up ----
+  {
+    Game.nightIntuitions();
+    const lin0 = Game.lineage().length;
+    await quietLog(() => Game.playerDeath('a test'));
+    if (Game.lineage().length > lin0 && !Game.over) {
+      const now = Game.intuitionSnapshot();
+      ok('a mantle pass retakes the dawn snapshot for the successor', JSON.stringify(Game.state.dayStart.tracks) === JSON.stringify(now.tracks) && JSON.stringify(Game.state.dayStart.abilities) === JSON.stringify(now.abilities));
+      ok('a mantle pass clears the dead bearer\'s night lines', Game.state.nightLines == null);
+    } else ok('death passed the mantle (needs a successor)', false);
+  }
+
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

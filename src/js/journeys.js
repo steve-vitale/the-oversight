@@ -19,6 +19,7 @@
 //   - placeRisk(x,y) -> {level:'low'|'some'|'high', why}: an estimate from the real encounter odds and what you've met there
 //   - areaActions() -> [{label, cx, cy, kind}]: everything this area offers, one spot per action, from cellActions
 //   - areaPrepare(cx, cy) -> bool: put the bearer within reach of (cx,cy) before the real action runs
+//   - playerDeath wrap: a bearer's death clears state.journey and records state.lastFall {day,x,y,n}
 // rules:
 //   - leg_costs_walking: a leg is LEG_STEPS cell steps: tickAction(LEG_STEPS, moving) + LEG_STEPS x walkStepKcal() (JOURNEYS-CHANGE §2.1: the walking cost moves onto the leg, not a new tax)
 //   - one_leg_at_a_time: each leg settles before the next; a fight or a block stops the journey honestly (code: journeyLeg)
@@ -159,6 +160,16 @@
     return -1;
   }
 
+  // Two routes that read the same (same places in the same order) are one
+  // choice to the player: keep the first, so "Another way" is always another.
+  function dedupe(plans) {
+    const keys = new Set();
+    for (let i = 0; i < plans.length; i++) {
+      const key = (plans[i].names || []).join('>');
+      if (keys.has(key)) { plans.splice(i, 1); i--; } else keys.add(key);
+    }
+  }
+
   Object.assign(G, {
     JOURNEY_LEG_STEPS: LEG_STEPS,
 
@@ -210,8 +221,10 @@
             if (plans.length >= 3) break;
             const p = (c.x === from.x && c.y === from.y) ? [] : route(from, c, !!c.fog);
             if (p) plans.push(plan(k.id, { x: c.x, y: c.y }, p));
+            dedupe(plans);
           }
         }
+        dedupe(plans);
         return { id: k.id, label: k.label, tracks: k.tracks.slice(), plans: plans.slice(0, 3) };
       });
     },
@@ -260,12 +273,14 @@
       G.tickAction(LEG_STEPS, { moving: true });
       if (G.over) return { ok: false, interrupted: 'over' };
       if (G.inCombat && G.inCombat()) return { ok: false, interrupted: 'combat', at: next };
+      // Open the record before travelTo marks the tile walked, or the
+      // old-save rule (walked tile = one visit) counts this arrival twice.
+      const r = rec(next.x, next.y);
       const res = G.travelTo(next.x, next.y);
       if (G.map.px !== next.x || G.map.py !== next.y) {
         return { ok: false, blocked: (res && res.blockType) ? res : null, interrupted: (res && res.blockType) ? null : 'refused', at: next };
       }
       j.at++;
-      const r = rec(next.x, next.y);
       r.visits++;
       if (r.firstDay == null) r.firstDay = s.day;
       r.lastDay = s.day;
@@ -364,4 +379,24 @@
       return true;
     },
   });
+
+  // A bearer's death ends their journey: the successor wakes at Haven with
+  // no route of their own. state.lastFall keeps where it happened for the
+  // play loop's "who fell" card (lastFall.n = the lineage length after it).
+  const _pd = G.playerDeath;
+  if (typeof _pd === 'function') {
+    G.playerDeath = function () {
+      const where = { x: G.map.px, y: G.map.py };
+      const before = G.lineage ? G.lineage().length : 0;
+      const r = _pd.apply(this, arguments);
+      try {
+        const lin = G.lineage ? G.lineage() : [];
+        if (lin.length > before) {
+          G.state.journey = null;
+          G.state.lastFall = { day: G.state.scholar.day, x: where.x, y: where.y, n: lin.length };
+        }
+      } catch (e) { console.warn('[journeys] fall', e); }
+      return r;
+    };
+  }
 })();

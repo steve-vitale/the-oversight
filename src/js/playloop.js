@@ -38,6 +38,7 @@
     snap: null,              // {day, tracks} at the start of the day
     block: null,             // the block that stopped a leg
     msg: null,               // a line this screen wants to show
+    mark: null,              // the log entry before the last action (lastLine reads after it)
   };
 
   const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -73,19 +74,34 @@
     try { if (g.intuitionDayStart) g.intuitionDayStart(); } catch (e) { console.warn('[playloop] dawn snapshot', e); }
   }
 
-  function lastLine() {
+  // What the last action said. Bookkeeping lines (experience, the System's
+  // notes, journal resonance, "(Studying this teaches you. X: 2/4)") stay in
+  // the classic log: growth is felt at night, never counted here.
+  // Also the classic clock banner ("— MIDDAY — Honest work hours.") and the
+  // grid's "Travel 1 tile to …": the screen already shows the time and place.
+  const META = [/^\(.*\)\.?$/, /\bXP\b/, /^The System notes/i, /^\u{1F4D3}/u, /\b\d+\s*\/\s*\d+\)?\.?$/, /^— [A-Z][A-Z ]+ —/, /^Travel \d+ tiles? to [^.]*\.?$/];
+  function entryLine(e) {
+    const surf = (e && typeof e === 'object') ? (e.surface || 'narration') : 'narration';
+    if (surf !== 'narration' && surf !== 'feedback') return '';
+    const t = (e && typeof e === 'object') ? (e.text || String(e)) : String(e);
+    const clean = String(t).replace(/<\/p>/gi, ' ').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').replace(/\s*\(\d+ ticks?\)\.?$/, '').trim();
+    return META.some(re => re.test(clean)) ? '' : clean;
+  }
+  function markLog() { const log = G().log || []; ui.mark = { at: log.length ? log[log.length - 1] : null }; }
+  // The lines since the last action, or the latest line when nothing marks one.
+  function recentLines() {
     const g = G();
     const log = g.log || [];
-    for (let i = log.length - 1; i >= 0; i--) {
-      const e = log[i];
-      const surf = (e && typeof e === 'object') ? (e.surface || 'narration') : 'narration';
-      if (surf !== 'narration' && surf !== 'feedback') continue;
-      const t = (e && typeof e === 'object') ? (e.text || '') : String(e);
-      const clean = String(t).replace(/<\/p>/gi, ' ').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
-      if (clean) return clean;
+    if (ui.mark) {
+      const i = ui.mark.at ? log.lastIndexOf(ui.mark.at) : -1;
+      const lines = [];
+      for (let k = Math.max(0, i + 1); k < log.length; k++) { const l = entryLine(log[k]); if (l) lines.push(l); }
+      if (lines.length || ui.mark.quiet) return lines;
     }
-    return '';
+    for (let i = log.length - 1; i >= 0; i--) { const l = entryLine(log[i]); if (l) return [l]; }
+    return [];
   }
+  function lastLine() { return recentLines().slice(-3).join(' '); }
 
   // ---------- art ----------
   const SKY = {
@@ -305,7 +321,8 @@
     explore: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
     visit: '<circle cx="9" cy="8" r="3"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5"/><path d="M16 5a3 3 0 010 6M21 19c0-2-1-4-4-5"/>',
   };
-  const KIND_SUB = { forage: 'Field', hunt: 'Combat · Field', explore: 'Field', visit: 'Social' };
+  // What the day is for, never which track it feeds (growth is felt, not named).
+  const KIND_SUB = { forage: 'What grows', hunt: 'What runs', explore: 'What lies past', visit: 'Social' };
   function dawnScreen(st) {
     const g = G();
     const kinds = g.journeyKinds();
@@ -328,11 +345,22 @@
     } catch (e) { console.warn('[playloop] season', e); }
     const head = `${season ? esc(season) + ' · ' : ''}${esc(partLabel(g, st))}`;
     const routeTxt = plan ? plan.names.map(esc).join(' → ') : 'Nothing known that way yet.';
-    const meta = plan ? `${plan.legs ? `${plan.legs} ${plan.legs === 1 ? 'leg' : 'legs'} · ` : ''}back ${esc(plan.backBy)}` : '';
+    // The worst risk you know of on the way (placeRisk reads only what you
+    // have seen and met there). A known killer on the route is shown.
+    let worst = '';
+    try {
+      for (const p of (plan ? plan.path : [])) {
+        const r = g.placeRisk(p.x, p.y);
+        if (r.level === 'high') { worst = 'high'; break; }
+        if (r.level === 'some') worst = 'some';
+      }
+    } catch (e) { console.warn('[playloop] route risk', e); }
+    const riskTxt = worst === 'high' ? ' · <em class="danger">Risk high</em>' : worst === 'some' ? ' · Risk some' : '';
+    const meta = plan ? `${plan.legs ? `${plan.legs} ${plan.legs === 1 ? 'leg' : 'legs'} · ` : ''}back ${esc(plan.backBy)}${riskTxt}` : '';
     const btns = shown.map(id => {
       const k = kinds.find(kk => kk.id === id);
       const on = id === ui.pick;
-      const sub = id === 'visit' && k && k.plans[0] ? `${esc(k.plans[0].target.name || 'A village')} · Social` : (k && k.plans.length ? KIND_SUB[id] : 'Nothing known');
+      const sub = id === 'visit' && k && k.plans[0] ? `${esc(k.plans[0].target.name || 'A village')}` : (k && k.plans.length ? KIND_SUB[id] : 'Nothing known');
       return `<button type="button" class="pl-kind${on ? ' on' : ''}" data-pl-kind="${id}" ${k && k.plans.length ? '' : 'disabled'} aria-pressed="${on}">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${KIND_ICON[id]}</svg>
         <span><b>${esc(k ? k.label : id)}</b><small>${sub}</small></span></button>`;
@@ -394,7 +422,6 @@
     const salvage = /^(ruin|building|cache|street|plaza)$/.test(t.type);
     const rank = (a) => (salvage && a.label === 'Search') ? -1 : (ACTION_ORDER.indexOf(a.label) + 1 || 99);
     acts.sort((a, b) => rank(a) - rank(b));
-    const main = acts.slice(0, 3), rest = acts.slice(3);
     // The animal here, named only as well as the codex knows it.
     let animalDesc = '';
     try {
@@ -407,7 +434,14 @@
     const blockCard = ui.block ? `<div class="pl-card pl-trouble"><div class="pl-eyebrow">The way is blocked</div><p>${esc(blockText(ui.block))}</p><div class="pl-choices">${['fallen_tree', 'rubble', 'washed_out'].includes(ui.block.blockType) || (ui.block.blockType === 'creek' && g.woodCount && g.woodCount() >= 4) ? `<button type="button" class="pl-choice" data-pl="clear"><span>${ui.block.blockType === 'creek' ? 'Bridge it' : ui.block.blockType === 'washed_out' ? 'Scramble across' : 'Clear it'}</span><small>Takes effort</small></button>` : ''}<button type="button" class="pl-choice" data-pl="home"><span>Turn for home</span></button></div></div>` : '';
     const pending = decisionCard() || troubleCard() || blockCard;
     const threat = pending ? '' : threatCard();
-    let line = (ui.msg || lastLine() || (info.text || '')).replace(/^Travel \d+ tiles? to [^.]*\.\s*(—\s*)?/, '');
+    // Another village sighted is news, not a clause in the arrival text.
+    const recent = ui.msg ? [] : recentLines();
+    const sight = recent.find(l => /^You see smoke on the horizon\./.test(l));
+    const news = sight ? `<div class="pl-card pl-news"><div class="pl-eyebrow">Smoke on the horizon</div><p>${esc(sight.replace(/^You see smoke on the horizon\.\s*/, ''))}</p></div>` : '';
+    // A threat or news card takes a row: two choices under it keep one phone screen.
+    const nMain = (threat || news) ? 2 : 3;
+    const main = acts.slice(0, nMain), rest = acts.slice(nMain);
+    let line = (ui.msg || recent.filter(l => l !== sight).slice(-3).join(' ') || (info.text || '')).replace(/^Travel \d+ tiles? to [^.]*\.\s*(—\s*)?/, '');
     if (threat && /^Something moves out there/.test(line)) line = '';
     return `<div class="pl pl-place">
       <div class="pl-art">${sceneSVG(kindArt, g.dayPart || 0, x, y, { label: name })}
@@ -416,7 +450,8 @@
       <div class="pl-pad">
         ${stops.length ? `<div class="pl-stops" style="grid-template-columns:repeat(${Math.min(5, stops.length)},minmax(0,1fr))" role="list" aria-label="Today's route">${bar}</div>` : ''}
         <div class="pl-title"><h1>${esc(name)}</h1><span>${visits} · ${riskTxt}</span></div>
-        ${line ? `<p class="pl-line">${esc(line)}</p>` : ''}
+        ${line ? `<p class="pl-line" data-pl="line">${esc(line)}</p>` : ''}
+        ${news}
         ${threat}
         ${pending || `<div class="pl-choices${ui.more ? ' scroll' : ''}">${(ui.more ? acts : main).map(actBtn).join('')}
           ${next ? `<button type="button" class="pl-go" data-pl="next"><span>Go on to ${esc(nextName.toLowerCase())}</span>${chevron()}</button>` : ''}</div>`}
@@ -429,6 +464,77 @@
       : b.blockType === 'fallen_tree' ? 'A fallen tree blocks the path.'
       : b.blockType === 'rubble' ? 'Rubble chokes the path.'
       : b.blockType === 'washed_out' ? 'The path is washed out.' : 'Something blocks the path.';
+  }
+
+  // ---------- who fell ----------
+  // The bearer's death is the biggest moment in a run; it gets its own card
+  // until the player carries on, in the engine's own words.
+  function fallenCard() {
+    const g = G();
+    try {
+      const lf = g.state.lastFall;
+      const lin = g.lineage ? g.lineage() : [];
+      if (!lf || lf.n !== lin.length || g.state.fallenSeen === lf.n) return '';
+      const who = lin[lin.length - 1] || {};
+      const place = g.journeyPlaceName(lf.x, lf.y);
+      const log = (g.log || []).map(e => String((e && e.text) || e));
+      const find = (re) => { for (let i = log.length - 1; i >= 0; i--) if (re.test(log[i])) return log[i]; return ''; };
+      const dead = find(/is dead —/).replace(/^\S*\s*/, '').replace(/^.*?is dead — [^.]*\.\s*/, '');
+      const pick = find(/picks up the journal/);
+      const wake = find(/^\S*\s*You wake up somebody else/).replace(/^\S*\s*/, '').replace(/\s*Their hands know.*$/, '');
+      return `<div class="pl-card pl-fallen"><div class="pl-eyebrow">${esc(place)} · Day ${esc(lf.day)}</div>
+        <h2>${esc(who.name || 'Your bearer')} is dead</h2>
+        <div class="pl-body">${[dead, pick, wake].filter(Boolean).map(t => `<p>${esc(t)}</p>`).join('')}</div>
+        <div class="pl-choices"><button type="button" class="pl-choice" data-pl="fallen"><span>Carry on</span></button></div></div>`;
+    } catch (e) { console.warn('[playloop] fallen', e); return ''; }
+  }
+
+  // ---------- the counter ----------
+  // Raw hauls become food at the counter (the classic prep stash). The most
+  // urgent one shows with its real choices; the rest wait under "Everyone at
+  // Haven". Same engine calls as the classic panel, same honesty.
+  function counterCard() {
+    const g = G();
+    try {
+      if (!g.prepStash || !g.atCamp || !g.atCamp()) return '';
+      const order = (g.stashUrgency ? g.stashUrgency() : g.prepStash().map((it, idx) => ({ it, idx })))
+        .filter(o => o.it && !(g.isSpoiled && g.isSpoiled(o.it)) && !(g.isPrepMaterial && g.isPrepMaterial(o.it)) && !(g.isFinishedFood && g.isFinishedFood(o.it)));
+      const ready = g.prepStash().filter(it => it && g.isFinishedFood && g.isFinishedFood(it) && !(g.isSpoiled && g.isSpoiled(it)) && !it.bonded && (it.units ?? 1) > 0);
+      const putAway = ready.length ? `<button type="button" class="pl-choice" data-pl-stash="putaway" data-i="-1"><span>Into the pantry</span><small>${esc(ready.length === 1 ? (g.itemDisplayName ? g.itemDisplayName(ready[0]) : 'Food') : ready.length + ' finished')}</small></button>` : '';
+      if (!order.length) {
+        return putAway ? `<div class="pl-card pl-decision pl-counter"><div class="pl-eyebrow">On the counter</div><div class="pl-body"><p>Food, ready to eat.</p></div><div class="pl-choices">${putAway}</div></div>` : '';
+      }
+      const { it, idx } = order[0];
+      const ch = [];
+      const btn = (verb, label, small, extra) => `<button type="button" class="pl-choice" data-pl-stash="${verb}" data-i="${idx}"${extra || ''}><span>${esc(label)}</span>${small ? `<small>${esc(small)}</small>` : ''}</button>`;
+      if (it.lump) {
+        // Sorting alone names only what you know; offer it when that's something.
+        const canName = Object.keys(it.lump || {}).some(pid => (g.plantKnown && g.plantKnown(pid)) || (g.plantFieldClick && g.plantFieldClick(pid)));
+        if (canName) ch.push(btn('sort', 'Sort the bag', 'Name what you know'));
+        const kn = (g.whoKnowsLump && g.whoKnowsLump(it)) || [];
+        if (kn.length) ch.push(btn('sortask', `Ask ${kn[0].name}`, 'They know some of it', ` data-vid="${esc(kn[0].id)}"`));
+        ch.push(btn('test', 'Test cautiously', 'Small taste, then wait'));
+      } else if (it.foodState === 'carcass') {
+        for (const o of ((g.whoOptions && g.whoOptions(it, 'butcher')) || [])) {
+          if (o.id === 'you' && !o.blocked) ch.push(btn('clean', o.label, o.detail));
+          else if (o.id && o.id.indexOf('spec:') === 0) ch.push(btn('askclean', o.label, o.detail, ` data-vid="${esc(o.id.slice(5))}"`));
+        }
+      } else if (it.foodState === 'in_shell') {
+        ch.push(btn('shell', 'Shell them', 'Slow work'));
+      } else if ((it.foodKind === 'meat' && it.foodState === 'cleaned') || it.needsCooking) {
+        for (const o of ((g.howFarOptions && g.howFarOptions(it)) || [])) {
+          if (o.id === 'cook' && !o.blocked) ch.push(btn('cook', 'Cook it', o.detail));
+          else if (o.id === 'raw') ch.push(btn('raw', o.label, o.detail));
+        }
+      }
+      if (putAway) ch.push(putAway);
+      if (!ch.length) return '';
+      const more = order.length - 1;
+      const clock = g.stashClock ? g.stashClock(it) : '';
+      return `<div class="pl-card pl-decision pl-counter"><div class="pl-eyebrow">On the counter${more > 0 ? ` · ${more} more` : ''}</div>
+        <div class="pl-body"><p><b>${esc(g.itemDisplayName ? g.itemDisplayName(it) : (it.name || 'A haul'))}</b>${clock ? ` · ${esc(clock)}` : ''}</p></div>
+        <div class="pl-choices">${ch.slice(0, 3).join('')}</div></div>`;
+    } catch (e) { console.warn('[playloop] counter', e); return ''; }
   }
 
   // ---------- evening at Haven ----------
@@ -451,25 +557,28 @@
     const people = st.rosterCount || ((g.state.village || {}).roster || []).length;
     const pantry = st.pantryDays != null ? `Pantry ${Math.max(0, Math.round(st.pantryDays))} ${Math.round(st.pantryDays) === 1 ? 'day' : 'days'}` : '';
     const meta = [people ? `${people} people` : '', pantry].filter(Boolean).join(' · ');
-    const pending = decisionCard() || troubleCard() || traderCard(st);
+    const fallen = fallenCard();
+    const pending = fallen || decisionCard() || troubleCard() || traderCard(st);
     let acts = [];
     try { acts = g.areaActions().filter(a => !/^(Examine|Fight|Hunt|Stalk)$/.test(a.label)); } catch (e) { console.warn('[playloop] haven actions', e); }
     acts.sort((a, b) => (ACTION_ORDER.indexOf(a.label) + 1 || 99) - (ACTION_ORDER.indexOf(b.label) + 1 || 99));
-    const line = ui.msg || lastLine();
+    const line = fallen ? '' : (ui.msg || lastLine());
     const light = part < 2;
+    const counter = pending ? '' : counterCard();
     return `<div class="pl pl-evening">
       <div class="pl-art">${sceneSVG('haven', part, 4, 4, { label: 'Haven' })}<div class="pl-art-menu">${menuBtn()}</div></div>
       <div class="pl-pad">
         <div class="pl-title"><h1>Haven</h1><span>${esc(meta)}</span></div>
         ${line ? `<p class="pl-line">${esc(line)}</p>` : ''}
-        ${pending || `<div class="pl-choices">
-          ${acts.slice(0, 3).map(a => `<button type="button" class="pl-choice" data-pl-act="${esc(a.raw)}" data-cx="${a.cx}" data-cy="${a.cy}"><span>${esc(actionLabel(a))}</span><small>${esc(ACTION_META[a.label] || '')}</small></button>`).join('')}
+        ${pending || counter}
+        ${pending ? '' : `<div class="pl-choices">
+          ${acts.slice(0, counter ? 0 : 3).map(a => `<button type="button" class="pl-choice" data-pl-act="${esc(a.raw)}" data-cx="${a.cx}" data-cy="${a.cy}"><span>${esc(actionLabel(a))}</span><small>${esc(ACTION_META[a.label] || '')}</small></button>`).join('')}
           <button type="button" class="pl-choice" data-pl="classic"><span>Everyone at Haven</span><small>People, stores, plans</small></button>
         </div>`}
         ${selfBar(st)}
-        <div class="pl-foot">
+        ${fallen ? '' : `<div class="pl-foot">
           ${light ? `<button type="button" class="pl-secondary" data-pl="again">Set out again</button>` : ''}
-          <button type="button" class="pl-primary${pending ? ' dim' : ''}" data-pl="fire">Go to the fire</button></div>
+          <button type="button" class="pl-primary${pending ? ' dim' : ''}" data-pl="fire">Go to the fire</button></div>`}
       </div>${menuSheet()}</div>`;
   }
 
@@ -501,7 +610,7 @@
       <div class="pl-pad">
         <div class="pl-title"><span class="pl-sub">The day is done</span><h1>Night ${esc(st.day)}</h1></div>
         ${felt.length ? `<div class="pl-felt">${felt.map(f => `<p class="pl-feel${f.kind === 'quiet' ? ' quiet' : ''}">${esc(f.text)}</p>`).join('')}</div>` : ''}
-        ${learned.length ? `<div class="pl-sec"><div class="pl-eyebrow">The map learned</div>${learned.slice(0, 3).map(l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}${l.danger ? `${l.text ? ' · ' : ''}<em class="danger">${esc(l.danger)}</em>` : ''}</span></div>`).join('')}</div>` : ''}
+        ${learned.length ? `<div class="pl-sec"><div class="pl-eyebrow">The map learned</div>${learned.sort((a, b) => (b.danger ? 1 : 0) - (a.danger ? 1 : 0)).slice(0, felt.length >= 3 ? 2 : 3).map(l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}${l.danger ? `${l.text ? ' · ' : ''}<em class="danger">${esc(l.danger)}</em>` : ''}</span></div>`).join('')}</div>` : ''}
         ${ui.msg ? `<p class="pl-line">${esc(ui.msg)}</p>` : ''}
         <div class="pl-foot"><button type="button" class="pl-primary" data-pl="sleep">Sleep</button><button type="button" class="pl-text" data-pl="night-x">Not yet</button></div>
       </div></div>`;
@@ -510,14 +619,14 @@
   // ---------- wiring ----------
   function rerender() { const r = UI().rerender; if (r) r(); }
   function act(fn) {
-    ui.msg = null;
+    ui.msg = null; markLog();
     const run = UI().runCellAction;
     try { if (run) run(fn); else { fn(); rerender(); } }
     catch (e) { console.warn('[playloop] action', e); rerender(); }
   }
   function walkOn(home) {
     const g = G();
-    ui.block = null; ui.more = false; ui.msg = null;
+    ui.block = null; ui.more = false; ui.msg = null; markLog();
     if (home && (!g.state.journey || g.state.journey.kind !== 'home')) g.journeyHeadHome();
     // One leg at a time. Heading home keeps walking until home or trouble.
     let guard = 0;
@@ -551,10 +660,29 @@
     on('[data-pl="next"]', () => walkOn(false));
     on('[data-pl="home"]', () => walkOn(true));
     on('[data-pl="more"]', () => { ui.more = !ui.more; rerender(); });
+    on('[data-pl="line"]', el => el.classList.toggle('open'));
+    on('[data-pl="fallen"]', () => { const lf = g.state.lastFall; g.state.fallenSeen = lf ? lf.n : null; ui.msg = null; markLog(); ui.mark.quiet = true; rerender(); });
     on('[data-pl="clear"]', () => { const b = ui.block; ui.block = null; act(() => g.clearBlockage(b.x ?? b.tx, b.y ?? b.ty)); });
     on('[data-pl="face"]', () => { ui.msg = null; try { g.startCombat(); } catch (e) { console.warn('[playloop] face', e); } rerender(); });
     on('[data-pl="fight"]', el => { ui.msg = null; try { g.startCombat(el.dataset.mid); } catch (e) { console.warn('[playloop] fight', e); } rerender(); });
     on('[data-pl-contest]', el => act(() => g.contestChoose(+el.dataset.plContest)));
+    on('[data-pl-stash]', el => act(() => {
+      const i = +el.dataset.i, vid = el.dataset.vid, st = g.prepStash();
+      switch (el.dataset.plStash) {
+        case 'sort': return g.sortBag(null, i, st);
+        case 'sortask': return g.sortBag(vid, i, st);
+        case 'test': return g.testCautiously(i, {}, st);
+        case 'clean': return g.cleanCarcass(i, st);
+        case 'askclean': return g.askSpecialist(vid, i, st);
+        case 'shell': return g.shellNuts(i, st);
+        case 'cook': return g.cookFood(i, st);
+        case 'raw': return g.eatStashOne(i);
+        case 'putaway':
+          // The pantry is in the hall: walk in through the real door first.
+          if (g.havenStoresAccess && g.havenStoresAccess() === 'none' && !g.state.scholar.insideHaven && g.enterBuilding) g.enterBuilding();
+          return g.putAwayFinished();
+      }
+    }));
     on('[data-pl-trader]', el => act(() => {
       const k = el.dataset.plTrader;
       if (k === 'feed') g.feedRiverTrader(); else if (k === 'snub') g.snubRiverTrader(); else g.tradeRiverTrader();

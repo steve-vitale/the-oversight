@@ -33,6 +33,8 @@ function ok(name, cond, extra) {
   ok('every route runs over known ground (only its end may be fog)', allKnown);
   const visitTend = kinds.filter(k => k.id === 'visit' || k.id === 'tend').every(k => k.plans.every(p => p.path.every(st => known(st.x, st.y))));
   ok('visit and tend never end in fog', visitTend);
+  const sameRead = kinds.filter(k => new Set(k.plans.map(p => p.names.join('>'))).size !== k.plans.length).map(k => k.id);
+  ok('no kind offers two routes that read the same', !sameRead.length, sameRead.join(','));
   const explore = kinds.find(k => k.id === 'explore');
   if (explore.plans.length) {
     const p = explore.plans[0];
@@ -46,6 +48,8 @@ function ok(name, cond, extra) {
     Game.journeyStart(plan);
     const k0 = s.kcal, t0 = s.dayTicks || 0, step = Game.walkStepKcal();
     const first = plan.path[0];
+    const wasWalked = !!Game.tileAt(first.x, first.y).visited;
+    const hadRecord = !!(Game.state.places && Game.state.places[first.x + ',' + first.y]);
     const r = await quietLog(() => Game.journeyLeg());
     if (r.ok) {
       ok('leg arrives on the next tile', Game.map.px === first.x && Game.map.py === first.y);
@@ -54,6 +58,9 @@ function ok(name, cond, extra) {
       ok('leg charges the walking kcal', k0 - s.kcal >= Game.JOURNEY_LEG_STEPS * step, 'kcal ' + (k0 - s.kcal));
       ok('the tile is visited and seen', Game.tileAt(first.x, first.y).visited && Game.mapSeen(first.x, first.y) === 'visited');
       ok('the place record counts the visit', Game.placeRecord(first.x, first.y).visits >= 1);
+      // The record opens before travelTo marks the tile walked: a first
+      // arrival is one visit, not two (2026-12-14 playthrough bug).
+      if (!wasWalked && !hadRecord) ok('a first arrival counts one visit', Game.placeRecord(first.x, first.y).visits === 1, 'visits ' + Game.placeRecord(first.x, first.y).visits);
       const risk = Game.placeRisk(first.x, first.y);
       ok('risk is an estimate with a reason', ['low', 'some', 'high'].includes(risk.level) && !!risk.why);
 
@@ -104,6 +111,26 @@ function ok(name, cond, extra) {
     ok('a blocked leg charges nothing', s.kcal === k0 && (s.dayTicks || 0) === t0);
     ok('a blocked leg leaves you where you were', Game.map.px === from.x && Game.map.py === from.y);
     Game.journeyEnd();
+  }
+
+  // The bearer dies out on a journey: the route dies with them. The
+  // successor wakes at Haven with no journey, and the fall is recorded.
+  {
+    const plan2 = Game.journeyKinds().find(k => k.id === 'forage').plans.find(p => p.legs >= 1);
+    if (plan2) {
+      Game.journeyStart(plan2);
+      await quietLog(() => Game.journeyLeg());
+      const where = { x: Game.map.px, y: Game.map.py };
+      const lin0 = Game.lineage().length;
+      await quietLog(() => Game.playerDeath('a test'));
+      const lin1 = Game.lineage().length;
+      if (lin1 > lin0 && !Game.over) {
+        ok('a death ends the journey', Game.state.journey == null);
+        const lf = Game.state.lastFall || {};
+        ok('the fall is recorded where it happened', lf.x === where.x && lf.y === where.y && lf.n === lin1 && lf.day === s.day, JSON.stringify(lf));
+        ok('the successor wakes at Haven', Game.journeyAtHome());
+      } else ok('death passed the mantle (needs a successor)', false, 'lineage ' + lin0 + '->' + lin1 + ' over=' + Game.over);
+    }
   }
 
   console.log(`\n${pass} passed, ${fail} failed`);
