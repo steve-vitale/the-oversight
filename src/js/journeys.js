@@ -27,11 +27,11 @@
 //   - one_leg_at_a_time: each leg settles before the next; a fight or a block stops the journey honestly (code: journeyLeg)
 //   - leaving_a_monster: a leg from a place with a monster on it first asks standoffTryLeave (no roll: where you stand and what it sees); blocked = nothing walked, caught = the fight starts, nothing is walked or charged
 //   - same_arrival_pipeline: every leg is an adjacent travelTo, so blockages, arrival text, reveal, landmarks and checkEncounter run unchanged
-//   - knowledge_only: route ranking and risk read only what the player could know (revealed/seen tiles, visits, what they met); "If you don't know, it doesn't show."
+//   - knowledge_only: route ranking and risk read only what the player could know (revealed/seen tiles, visits, what they met, placeYield's hauls and empty hands); never bountyFor or the live stock (a leak fixed 2026-12-15). "If you don't know, it doesn't show."
 //   - risk_is_learned: Steve 2026-12-15, "Risk is learned, not given. It's a historical calc based only on survivor accounts." placeRisk reads only state.placeAccounts, added after the fact: a fight the bearer lived through there (tbEnd not lost), a monster seen there and walked away from (journeyLeg), an animal that hurt the bearer there and the bearer lived (animalTurn/huntAnimal), a person's body found there or a fallen bearer brought home from there (journeyLeg arrival, recoverBearer). A death nobody survived adds nothing until the body is found. Accounts fade with age; a place where monsters keep turning up counts more. No terrain odds.
 //   - grid_kept: areaPrepare moves the bearer's cell within the tile; it never crosses tiles and never charges (the leg already paid the walking), except with a monster here: then the steps are real microMove steps it answers, and a fight stops the action
 // consumes:
-//   - Game.travelTo, travelBlockage, findPath, microMove, standoffRead, tileAt, mapSeen, nodeEpithet, bountyFor, depletionLevel, cellActions, cellProps, genDetail, walkStepKcal, tickAction, inCombat, isSafeTile, monsterAt, isNight
+//   - Game.travelTo, travelBlockage, findPath, microMove, standoffRead, tileAt, mapSeen, nodeEpithet, placeYield (placeLore.js), cellActions, cellProps, genDetail, walkStepKcal, tickAction, inCombat, isSafeTile, monsterAt, isNight
 (function () {
   'use strict';
   const S = globalThis.Scattering;
@@ -138,18 +138,26 @@
     return st.places[k];
   }
 
+  // What a day out there is worth, from what is known of the place only
+  // (placeLore: hauls, catches and empty hands, yours or told at the fire).
+  // Ground you can see the kind of but have never worked is a fair guess.
+  // Never the true stock, richness or wildlife ("If you don't know, it
+  // doesn't show").
   function scoreTarget(kind, x, y, d) {
     const t = G.tileAt(x, y);
     const r = G.state.places && G.state.places[x + ',' + y];
+    const y0 = G.placeYield ? G.placeYield(x, y) : null;
+    const today = G.state.scholar.day || 0;
     if (kind === 'forage') {
       if (!PLANT_TYPES[t.type]) return -1;
-      const b = G.bountyFor ? G.bountyFor(x, y) : null;
-      let s = b ? b.richness : 1;
-      // Ground you've worked tells you how picked-over it is; unworked
-      // ground is a fair guess. (depletionLevel is observed knowledge.)
-      if (t.visited && G.depletionLevel) {
-        const lvl = String(G.depletionLevel(t) || '');
-        if (/barren/.test(lvl)) s *= 0.1; else if (/picked/.test(lvl)) s *= 0.4; else if (/thin/.test(lvl)) s *= 0.75;
+      const a = y0 && y0.acts.forage;
+      let s = a ? 0.2 + 0.45 * a.level : 0.8;
+      // Ground you saw picked over comes back a cell at a time (3 days).
+      if (y0 && y0.ground && y0.groundDay != null) {
+        const since = today - y0.groundDay;
+        const back = Math.min(1, since / 3);
+        const hit = y0.ground === 'barren' ? 0.1 : y0.ground === 'picked' ? 0.4 : y0.ground === 'thinning' ? 0.75 : 1;
+        s *= hit + (1 - hit) * back;
       }
       return s - 0.25 * d;
     }
@@ -157,6 +165,8 @@
       if (!GAME_TYPES[t.type]) return -1;
       let s = GAME_TYPES[t.type];
       if (r && r.met && r.met.some(m => m.kind === 'animal')) s += 0.6;
+      const a = y0 && y0.acts.hunt;
+      if (a) s += 0.4 * (a.level - 2);
       return s - 0.2 * d;
     }
     return -1;
@@ -192,6 +202,22 @@
           }
         } else if (k.id === 'explore') {
           const seen = new Set();
+          // A special spot you have found and not yet worked (a cache, a
+          // wreck, a tower, a den) is somewhere worth going: offered first.
+          // Only what you know: an unfound spot is never hinted at.
+          const spots = [];
+          try {
+            for (const lm of (G.ensureLandmarks ? G.ensureLandmarks() : [])) {
+              if (!lm.known || lm.done || (lm.x === from.x && lm.y === from.y)) continue;
+              // Heard of (a rumour, the fire tower) is not seen: the way
+              // there may cross ground you don't know yet.
+              const p = route(from, { x: lm.x, y: lm.y }, false) || route(from, { x: lm.x, y: lm.y }, true);
+              const kd = G._lmKind ? G._lmKind(lm.kind) : null;
+              if (p && p.length && p.length <= MAX_REACH) spots.push(plan('explore', { x: lm.x, y: lm.y, landmark: lm.kind, spot: (kd && kd.name) || 'something you found', spotHeard: !lm.discoveredDay }, p));
+            }
+          } catch (e) { console.warn('[journeys] spots', e); }
+          spots.sort((a, b) => a.legs - b.legs);
+          for (const sp of spots) { plans.push(sp); seen.add(sp.target.x + ',' + sp.target.y); }
           for (let y = 0; y < G.map.tiles.length; y++) for (let x = 0; x < G.map.tiles[y].length; x++) {
             if (known(x, y)) continue;
             const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => known(x + dx, y + dy));
@@ -200,7 +226,7 @@
             const p = route(from, { x, y }, true);
             if (p && p.length <= MAX_REACH) plans.push(plan('explore', { x, y }, p));
           }
-          plans.sort((a, b) => a.legs - b.legs);
+          plans.sort((a, b) => (b.target.landmark ? 1 : 0) - (a.target.landmark ? 1 : 0) || a.legs - b.legs);
         } else {
           const scored = [];
           for (let y = 0; y < G.map.tiles.length; y++) for (let x = 0; x < G.map.tiles[y].length; x++) {

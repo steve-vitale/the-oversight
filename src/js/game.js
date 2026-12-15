@@ -18036,6 +18036,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               const _fBase = (typeof this.vbrainForageYield === 'function')
                 ? this.vbrainForageYield(rid, away, _fRoll) : (200 + Math.floor(_fRoll * 400));
               const kcal = Math.round(_fBase * cornucopia);
+              // PLACE LORE (placeLore.js): a forager who came home tells what
+              // the ground gave; heard at the fire.
+              try { if (this.placeLoreVillagerHaul) this.placeLoreVillagerHaul(rid, away, kcal); } catch (eL) { console.warn('[placeLore] haul', eL); }
               // DEPOSITGATE (2026-10-22, axis food-economy): the away-return
               // decision eases when the pantry reads plentiful — half the
               // haul still goes to the pantry, the other half is eaten at the

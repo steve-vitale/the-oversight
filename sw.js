@@ -156,6 +156,7 @@ const ASSETS = [
   "./src/js/whereAreWe.js?v=5d2540e12-20261212-235057",
   "./src/js/journeys.js?v=5d2540e12-20261212-235057",
   "./src/js/standoff.js?v=5d2540e12-20261212-235057",
+  "./src/js/placeLore.js?v=5d2540e12-20261212-235057",
   "./src/js/intuitions.js?v=5d2540e12-20261212-235057",
   "./src/js/drama.js?v=5d2540e12-20261212-235057",
   "./src/js/move-anim.js?v=5d2540e12-20261212-235057",

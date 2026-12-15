@@ -1591,6 +1591,16 @@ Per-villager trust map writers — each person holds a map of who THEY trust, wr
 
 **Consumes:** Game.getPerson, Game.bondAdd, Game.resolveConsequence, Game.teachSkill, Game.noteSharedFight, Game.villagerId, Game.tele
 
+### place-lore (`placeLore.js`)
+What a place has given, learned only from what people brought
+
+**Provides:** —
+
+**Rules:**
+—
+
+**Consumes:** —
+
 ### playloop (`playloop.js`)
 The play loop screen (Steve approved 2026-12-14: "Yes go with
 

@@ -403,7 +403,18 @@
       }
     } catch (e) { console.warn('[playloop] route risk', e); }
     const riskTxt = worst === 'high' ? ' · <em class="danger">Risk high</em>' : worst === 'some' ? ' · Risk some' : '';
-    const meta = plan ? `${plan.legs ? `${plan.legs} ${plan.legs === 1 ? 'leg' : 'legs'} · ` : ''}back ${esc(plan.backBy)}${riskTxt}` : '';
+    // What the far end is known to give (placeLore), for a day of getting.
+    let gives = '';
+    try {
+      const want = { forage: 'forage', hunt: 'hunt' }[kind && kind.id];
+      const ly = want && plan && g.placeYield ? g.placeYield(plan.target.x, plan.target.y) : null;
+      const a = ly && ly.acts[want];
+      if (a) gives = ` · ${cap(a.word)} ${LORE_ACT[want]}${ly.knownWord ? ', ' + ly.knownWord.toLowerCase() : ''}`;
+      else if (ly && ly.knownWord) gives = ` · ${ly.knownWord}`;
+      // A spot you found and haven't worked yet (journeys offers it first).
+      if (plan && plan.target && plan.target.spot) gives = ` · ${cap(plan.target.spot)}, ${plan.target.spotHeard ? 'heard of' : 'not yet worked'}`;
+    } catch (e) { console.warn('[playloop] route lore', e); }
+    const meta = plan ? `${plan.legs ? `${plan.legs} ${plan.legs === 1 ? 'leg' : 'legs'} · ` : ''}back ${esc(plan.backBy)}${esc(gives)}${riskTxt}` : '';
     const btns = shown.map(id => {
       const k = kinds.find(kk => kk.id === id);
       const on = id === ui.pick;
@@ -432,6 +443,7 @@
     Search: 'Go through it', Examine: 'Look closely', Use: '', Hunt: 'Go after it', Stalk: 'Quietly', 'Rest (a while)': 'A while', Rest: 'A while',
     'Start a fire (big job)': 'Big job', 'Pitch tent': 'Shelter', 'Set up camp': 'A camp out here', 'Cut down (big job)': 'Big job', 'Prune branches': 'Wood', 'Clear brush (a while)': 'A while',
   };
+  const LORE_ACT = { forage: 'forage', hunt: 'hunting', fish: 'fishing', salvage: 'salvage' };
   function actionLabel(a) {
     if (a.label === 'Forage') {
       try {
@@ -453,6 +465,12 @@
     const risk = g.placeRisk(x, y);
     const info = g.tileInfo ? g.tileInfo(x, y) : { text: '' };
     const visits = rec.visits <= 1 ? 'First visit' : rec.visits === 2 ? 'Second visit' : `${rec.visits} visits`;
+    // What the place has given, as far as anyone who came back knows
+    // (placeLore): how well known it is, and the best of what it gives.
+    let lore = null;
+    try { lore = g.placeYield ? g.placeYield(x, y) : null; } catch (e) { console.warn('[playloop] lore', e); }
+    const gives = lore && lore.best && lore.best.level > 0 ? `${cap(lore.best.word)} ${LORE_ACT[lore.best.act] || lore.best.act}` : '';
+    const known = (lore && lore.knownWord) || visits;
     // Risk is what survivors know of this place (placeRisk); never visited
     // and never told of, it shows nothing.
     const riskTxt = risk.level === 'high' ? '<em class="danger">Risk high</em>' : risk.level === 'some' ? 'Risk some' : risk.level === 'low' ? 'Risk low' : '';
@@ -487,7 +505,9 @@
     const enc = sd && sd.shown ? sd : null;
     const unseen = !!enc && (enc.aware === 'unaware' || enc.aware === 'lost');
     const watched = !!enc && !unseen && enc.aware !== 'fearful';
-    const metaFor = (a) => watched ? 'It sees you do it' : (((a.label === 'Hunt' || a.label === 'Stalk') && animalDesc) ? animalDesc : (ACTION_META[a.label] || ''));
+    const LORE_FOR = { Forage: 'forage', Search: 'salvage', Fish: 'fish', Hunt: 'hunt', 'Fill water (1L)': 'water' };
+    const lastFor = (a) => { const k = LORE_FOR[a.label]; const r = k && lore && lore.acts[k]; return r ? r.short : ''; };
+    const metaFor = (a) => watched ? 'It sees you do it' : (((a.label === 'Hunt' || a.label === 'Stalk') && animalDesc) ? animalDesc : (lastFor(a) || ACTION_META[a.label] || ''));
     const actBtn = (a) => `<button type="button" class="pl-choice" data-pl-act="${esc(a.raw)}" data-cx="${a.cx}" data-cy="${a.cy}"><span>${esc(actionLabel(a))}</span><small>${esc(metaFor(a))}</small></button>`;
     const blockCard = ui.block ? `<div class="pl-card pl-trouble"><div class="pl-eyebrow">The way is blocked</div><p>${esc(blockText(ui.block))}</p><div class="pl-choices">${['fallen_tree', 'rubble', 'washed_out'].includes(ui.block.blockType) || (ui.block.blockType === 'creek' && g.woodCount && g.woodCount() >= 4) ? `<button type="button" class="pl-choice" data-pl="clear"><span>${ui.block.blockType === 'creek' ? 'Bridge it' : ui.block.blockType === 'washed_out' ? 'Scramble across' : 'Clear it'}</span><small>Takes effort</small></button>` : ''}<button type="button" class="pl-choice" data-pl="home"><span>Turn for home</span></button></div></div>` : '';
     const pending = decisionCard() || troubleCard() || blockCard;
@@ -511,7 +531,15 @@
     const news = sight ? `<div class="pl-card pl-news"><div class="pl-eyebrow">Smoke on the horizon</div><p>${esc(sight.replace(/^You see smoke on the horizon\.\s*/, ''))}</p></div>` : '';
     // A news card takes a row: two choices under it keep one phone screen.
     const nMain = news ? 2 : 3;
-    const rows = enc ? encRows.concat(acts.map(actBtn)) : acts.map(actBtn);
+    let lmRows = [];
+    try {
+      lmRows = (g.landmarkHereActions ? g.landmarkHereActions() : []).map(a => {
+        const label = String(a.label || '').replace(/^[^A-Za-z]+/, '');
+        const [head, cost] = label.split(/\s*\((.*)\)\s*$/);
+        return `<button type="button" class="pl-choice${a.ok === false ? ' dim' : ''}" data-pl-lm="${esc(a.poi)}" data-lm="${esc(a.id)}"${a.ok === false ? ' disabled' : ''}><span>${esc(head)}</span><small>${esc(a.ok === false ? (a.why || '') : (cost || ''))}</small></button>`;
+      });
+    } catch (e) { console.warn('[playloop] landmark', e); }
+    const rows = (enc ? encRows : []).concat(lmRows, acts.map(actBtn));
     const main = rows.slice(0, nMain), rest = rows.slice(nMain);
     // Leaving: under its eye you walk to the edge first (standoffGoPlan).
     const go = enc ? enc.go : null;
@@ -526,7 +554,7 @@
         <div class="pl-art-menu">${menuBtn()}</div></div>
       <div class="pl-pad">
         ${stops.length ? `<div class="pl-stops" style="grid-template-columns:repeat(${Math.min(5, stops.length)},minmax(0,1fr))" role="list" aria-label="Today's route">${bar}</div>` : ''}
-        <div class="pl-title"><h1>${esc(name)}</h1><span>${visits}${riskTxt ? ' · ' + riskTxt : ''}</span></div>
+        <div class="pl-title"><h1>${esc(name)}</h1><span>${esc(known)}${gives ? ' · ' + esc(gives) : ''}${riskTxt ? ' · ' + riskTxt : ''}</span></div>
         ${line ? `<p class="pl-line" data-pl="line">${esc(line)}</p>` : ''}
         ${news}
         ${pending || `<div class="pl-choices${ui.more ? ' scroll' : ''}">${(ui.more ? rows : main).join('')}
@@ -676,17 +704,35 @@
         const t = g.tileAt(x, y);
         const bits = [];
         if (t && t.knownPlant && g.plantKnown && g.plantKnown(t.knownPlant)) bits.push(g.plantCalledName(t.knownPlant));
+        try {
+          const lore = g.placeYield ? g.placeYield(x, y) : null;
+          for (const k of ['forage', 'hunt', 'fish', 'salvage']) {
+            const a = lore && lore.acts[k];
+            if (a && a.day === st.day && a.who === 'you') bits.push(a.short.replace(/, today$/, ''));
+          }
+        } catch (e) { console.warn('[playloop] night lore', e); }
         const monsters = r.met.filter(m => m.kind === 'monster' && m.day === st.day);
         const danger = monsters.length ? cap(String((g.monsterDisplayName && g.monsterDisplayName(monsters[monsters.length - 1].id)) || 'something').split(/[.,;:]/)[0].trim() || 'Something') + ' hunts here' : '';
         if (!bits.length && !danger) bits.push(r.visits <= 1 ? 'Walked for the first time' : 'Walked again');
         learned.push({ name: g.journeyPlaceName(x, y), text: bits.join(' · '), danger });
       }
     } catch (e) { console.warn('[playloop] learned', e); }
+    // Told at the fire: who came home, and what the ground gave them.
+    const told = [];
+    try {
+      for (const h of (g.placeLoreHeardTonight ? g.placeLoreHeardTonight() : [])) {
+        if (h.who === 'you') continue;
+        const who = g.placeLoreWho ? g.placeLoreWho(h.who) : 'Someone';
+        const what = h.empty ? 'came back with nothing' : h.kcal > 0 ? `brought back about ${Math.round(h.kcal / 10) * 10} kcal` : 'brought back something';
+        told.push({ name: g.journeyPlaceName(h.x, h.y), text: `${who} ${what}` });
+      }
+    } catch (e) { console.warn('[playloop] fire talk', e); }
     return `<div class="pl pl-night">
       <div class="pl-art short">${sceneSVG('meadow', 3, st.day, 7, { label: 'Night over Haven', h: 220, fire: 200 })}</div>
       <div class="pl-pad">
         <div class="pl-title"><span class="pl-sub">The day is done</span><h1>Night ${esc(st.day)}</h1></div>
         ${felt.length ? `<div class="pl-felt">${felt.map(f => `<p class="pl-feel${f.kind === 'quiet' ? ' quiet' : ''}">${esc(f.text)}</p>`).join('')}</div>` : ''}
+        ${told.length ? `<div class="pl-sec"><div class="pl-eyebrow">Told at the fire</div>${told.slice(0, 2).map(l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}</span></div>`).join('')}</div>` : ''}
         ${learned.length ? `<div class="pl-sec"><div class="pl-eyebrow">The map learned</div>${learned.sort((a, b) => (b.danger ? 1 : 0) - (a.danger ? 1 : 0)).slice(0, felt.length >= 3 ? 2 : 3).map(l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}${l.danger ? `${l.text ? ' · ' : ''}<em class="danger">${esc(l.danger)}</em>` : ''}</span></div>`).join('')}</div>` : ''}
         ${ui.msg ? `<p class="pl-line">${esc(ui.msg)}</p>` : ''}
         <div class="pl-foot"><button type="button" class="pl-primary" data-pl="sleep">Sleep</button><button type="button" class="pl-text" data-pl="night-x">Not yet</button></div>
@@ -785,11 +831,25 @@
       if (k === 'feed') g.feedRiverTrader(); else if (k === 'snub') g.snubRiverTrader(); else g.tradeRiverTrader();
     }));
     try { if (UI().wireSelfBar) UI().wireSelfBar(); } catch (e) { console.warn('[playloop] wire self bar', e); }
+    on('[data-pl-lm]', el => act(() => g.landmarkAct(el.dataset.plLm, el.dataset.lm)));
     on('[data-pl-act]', el => {
       const cx = +el.dataset.cx, cy = +el.dataset.cy, label = el.dataset.plAct;
       act(() => { if (g.areaPrepare(cx, cy)) UI().doContextAction(cx, cy, label); });
     });
-    on('[data-pl="fire"]', () => { ensureSnap(g.status()); ui.night = true; ui.msg = null; rerender(); });
+    on('[data-pl="fire"]', () => {
+      ensureSnap(g.status());
+      // Staying in (or coming home early) still spends the day at Haven: the
+      // clock runs to dusk on the game's own day-parts, so the people out
+      // working come home before the fire and Sleep is not refused as
+      // "barely dawn" (browser check 2026-12-15 stalled here).
+      try {
+        const day0 = g.state.scholar.day;
+        for (let i = 0; i < 4 && (g.dayPart || 0) < 2 && !g.over && g.state.scholar.day === day0; i++) g.endDayPart();
+      } catch (e) { console.warn('[playloop] day at Haven', e); }
+      // At the fire, those who came home tell what the ground gave (placeLore).
+      try { if (g.placeLoreHearFire) g.placeLoreHearFire(); } catch (e) { console.warn('[playloop] fire talk', e); }
+      ui.night = true; ui.msg = null; rerender();
+    });
     on('[data-pl="night-x"]', () => { ui.night = false; rerender(); });
     on('[data-pl="sleep"]', () => {
       const day = g.state.scholar.day;

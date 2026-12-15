@@ -842,3 +842,25 @@ grid before any fight), Steve, verbatim (chat, 2026-12-15):
   old grid. Steve, the same day: "did you ever answer how we aren't just
   gluing two types of games together ... I need some actual gameplay." The
   answer is open: `docs/ONE-GAME.md`.)
+
+## What a place gives is learned, like risk (2026-12-15)
+
+Steve, verbatim (chat, 2026-12-15):
+
+> "Just like risk, we should also gradually record rewards from foraging or
+> special looting locations etc. also a reflection of how well known that
+> spot is. Do different spots actually have different spawn or loot rates?
+> Flesh the game out, I give a few examples and you take that like
+> exhaustive spec, leaving out other obvious mechanics that exist already or
+> should otherwise be added."
+
+### What follows directly
+
+- What a place gives is recorded gradually, from what was actually got
+  there (foraging, special looting spots and the like), the same way risk
+  is.
+- How well known a spot is shows in that record.
+- His examples are examples: the other obvious ways of getting things from
+  a place belong in the same record.
+
+Built from it, and my choices (not his words): `evidence/2026-12-15/place-lore/NOTE.md`.
