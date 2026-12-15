@@ -113,6 +113,115 @@ unchanged. Only the presentation changes, so balance does not move.
    choice and one action per turn), or make each choice a whole turn?
 4. Order: fights first, or the village first?
 
+## What a fight is for (added 2026-12-15, after Steve's questions)
+
+Steve asked: "Is the point between fighting and not fighting clear? How
+does escaping work? Is combat high risk high reward at each level/phase of
+gameplay? Do we have a full game or just a bit of a prototype?"
+
+### What the game does today
+
+Checked in the code. [M] marks a number measured in scripted runs.
+
+**The decision to fight is made blind.**
+- What you see: the monster's awareness, its distance, and what survivors
+  know of the place's risk.
+- What you never see: its strength, what killing it would give, or what
+  going around it costs.
+- Some fights are forced: a wanderer walking into you, a tent breach,
+  ambushers, a territorial monster's second warning. In the play loop a
+  forced fight offers only "Face it". The classic view's "Let the watch
+  drive it off" is not carried over.
+- Hunting an animal is a dice roll (`huntAnimal`), not played.
+- A bite while hunting says "12 damage" but deals none: it writes `s.hp`,
+  which is not the player's health.
+
+**Not fighting costs almost nothing.**
+- Leaving before a fight is fixed and labelled: you are caught only if it
+  is within reach, so you can always tell beforehand.
+- Inside a fight, standing on an edge lets you run. There is no roll and
+  no parting hit. Most chasers give up after 2 tiles, and Haven always
+  ends a chase.
+- Scripted runs, 8 seeds × 10 days with no fighting [M]: 13 meetings,
+  10 clean exits, 1 caught (it escaped by the edge), 0 deaths.
+
+**Fights pay off early and almost never after.**
+
+| Wave | Average food from a kill (`monsters.json`) | Average HP |
+|---|---|---|
+| 1 | 3,098 kcal (24 of 25 edible) | 63 |
+| 2 | 187 kcal (1 of 15 edible) | 91 |
+| 3 | 0 | 318 |
+| 4 | 450 (1 of 10 edible) | 1,090 |
+| 5 | 0 | 1,405 |
+| 6 | 0 | 4,100 |
+
+- Loot is a 10–15% roll.
+- Every monster lists parts (hide, quills, tusks, …). No code reads them.
+- A kill raises the wave ledger, which makes the world harder.
+- The Table deeds count any fight that starts, even one you run from on
+  turn one (`progression.js`, the startCombat wrap). Villagers' fights
+  count too.
+
+**The play loop is a front end over the classic game.** These are all
+still classic screens:
+- the fight;
+- Haven management and talk;
+- the godpath and titans;
+- the Table seat.
+
+The game underneath (waves, contests, the Table, godhood) is large and
+reachable, but through the old screens.
+
+### Proposal: every fight is a trade you can see, priced in the game's own terms
+
+1. **The best places are held.**
+   - Monsters keep home ranges on the richest ground: the grove that gives
+     rich forage, the deep pool, the ruin with the cache.
+   - Fighting buys the place. Not fighting means the poorer ground.
+   - That gives each spot a real difference (the place-lore question), and
+     makes risk and reward geography you learn.
+2. **What a kill gives is learned and shown like risk.**
+   - Once you or someone who came home has butchered one, the meeting says
+     what it carries: "meat for 4 days", "its hide", "its eyes".
+   - "If you don't know, it doesn't show."
+3. **Every monster pays something worth its danger.**
+   - Its parts become items that grant an action somewhere, per Steve's
+     gear rule ("grant another type of action in certain scenarios").
+   - Some parts feed abilities ("powered by food").
+   - Later waves pay in parts and places, not meat.
+4. **Running is played and has a price, and the price is what you carry.**
+   - Run with the haul: slower, so it may catch you.
+   - Drop the pack: get clear, but lose the day's take.
+   - Turning your back within reach gives it a free blow.
+   - Cover breaks off a monster that hunts by sight. Water or scent breaks
+     off others, each by its own nature.
+5. **A forced fight still has a way out, with a cost.** For example: the
+   watch drives it off and someone gets hurt, or you give it the stores.
+6. **Escalation is felt in what the world offers, not only in harder
+   monsters.** A wave that arrives brings new held places and new parts
+   with it.
+
+The deer prototype shows the fight itself. Its beam was reworked the same
+day:
+- a two-beat charge: the eyes swell, light is pulled in, the world dims,
+  and a thread of light finds you;
+- a layered beam that blinds the screen when it is on you;
+- scorch where it swept, and bark burning where a tree stops it;
+- a white-out and shake on a hit;
+- a rising whine, a hum while it burns, and a crack when it lands.
+
+### Steve's calls (fights)
+
+5. Should the best places be held by monsters, so that fighting is how you
+   get the rich ground?
+6. Should escape be priced by what you carry ("drop the pack or risk being
+   caught")?
+7. What should later monsters pay: parts that grant actions, parts that
+   power abilities, places, the audience, or a mix?
+8. Does a fight you ran from count as "faced" for the Table?
+9. Should a forced fight always offer a costly way out?
+
 ## Prototype limits
 
 The prototype (`evidence/2026-12-15/one-game/index.html`) is not the game.

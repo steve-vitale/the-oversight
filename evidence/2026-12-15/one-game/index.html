@@ -69,7 +69,16 @@ td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
 .flash{position:absolute;inset:0;background:var(--coral);opacity:0;pointer-events:none}
 .flash.on{animation:fl .6s ease-out}
 @keyframes fl{0%{opacity:.55}100%{opacity:0}}
-@media(prefers-reduced-motion:reduce){.flash.on{animation:none}}
+.flash.white{background:#fff8dc}
+.flash.white.on{animation:fw .9s ease-out}
+@keyframes fw{0%{opacity:.95}25%{opacity:.7}100%{opacity:0}}
+.scene.shake{animation:sh .5s}
+@keyframes sh{0%,100%{transform:none}15%{transform:translate(-7px,4px)}35%{transform:translate(6px,-5px)}55%{transform:translate(-4px,3px)}75%{transform:translate(3px,-1px)}}
+.flick{animation:fk .11s steps(2) infinite}
+@keyframes fk{50%{opacity:.78}}
+.pulse{animation:pu .5s ease-in-out infinite alternate}
+@keyframes pu{to{opacity:.45}}
+@media(prefers-reduced-motion:reduce){.flash.on,.flash.white.on,.scene.shake,.flick,.pulse{animation:none}}
 .legs{display:flex;gap:6px;padding:10px 18px 0}
 .legs div{flex:1;font-size:11px;color:var(--dim)}
 .legs div::before{content:"";display:block;height:3px;border-radius:2px;background:var(--line);margin-bottom:5px}
@@ -243,8 +252,8 @@ const W=390,H=300,N=9;
 const TREES=new Set(['1,1','7,1','2,3','6,3','3,5','0,6','7,6','6,7']);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const key=(x,y)=>x+','+y;
-let S,known=false,sound=true,ac=null,showSq=false;
-function fresh(){S={mode:'place',px:4,py:7,dx:4,dy:1,hp:100,dhp:rnd(150,170),dmax:0,phase:'graze',windup:0,fireLeft:0,ignition:false,angle:0,cool:0,antler:false,moves:3,acted:false,held:'spear',arrows:3,log:['Something moves between the trees: a deer, standing too still.'],busy:false,flash:false,accounts:[],food:59,over:null};S.dmax=S.dhp}
+let S,known=false,sound=true,ac=null,showSq=false;const RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+function fresh(){S={mode:'place',px:4,py:7,dx:4,dy:1,hp:100,dhp:rnd(150,170),dmax:0,phase:'graze',windup:0,fireLeft:0,ignition:false,angle:0,cool:0,antler:false,moves:3,acted:false,held:'spear',arrows:3,log:['Something moves between the trees: a deer, standing too still.'],busy:false,flash:false,accounts:[],food:59,over:null,scorch:[],hit:0};S.dmax=S.dhp;hum(false)}
 const inb=(x,y)=>x>=0&&y>=0&&x<N&&y<N;
 const tree=(x,y)=>TREES.has(key(x,y));
 const cheb=(ax,ay,bx,by)=>Math.max(Math.abs(ax-bx),Math.abs(ay-by));
@@ -262,6 +271,14 @@ const say=t=>{S.log.push(t);if(S.log.length>3)S.log.shift()};
 
 /* sound: a hum that climbs through the freeze, a burn while it fires */
 function tone(f,d,type,v){if(!sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.value=v||.06;g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){sound=false}}
+/* the beam's sound: a whine that climbs through the charge, a hum while it burns, a crack when it lands */
+function actx(){if(!sound)return null;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();return ac}catch(e){sound=false;return null}}
+function whine(beat){const c=actx();if(!c)return;const o=c.createOscillator(),t=c.createOscillator(),tg=c.createGain(),g=c.createGain(),n=c.currentTime,f0=300+beat*260;o.type='sine';o.frequency.setValueAtTime(f0,n);o.frequency.exponentialRampToValueAtTime(f0*1.9,n+.6);t.frequency.value=9+beat*6;tg.gain.value=.03;t.connect(tg).connect(g.gain);g.gain.setValueAtTime(.05,n);g.gain.exponentialRampToValueAtTime(.0001,n+.75);o.connect(g).connect(c.destination);o.start();t.start();o.stop(n+.8);t.stop(n+.8)}
+function hum(on,hot){const c=on?actx():ac;if(!c)return;try{
+  if(on&&!hum.n){const a=c.createOscillator(),b=c.createOscillator(),l=c.createOscillator(),lg=c.createGain(),f=c.createBiquadFilter(),g=c.createGain();a.type='sawtooth';a.frequency.value=82;b.type='square';b.frequency.value=165.5;l.frequency.value=14;lg.gain.value=.025;l.connect(lg).connect(g.gain);f.type='lowpass';f.frequency.value=900;f.Q.value=6;g.gain.value=0;g.gain.setTargetAtTime(.075,c.currentTime,.05);a.connect(f);b.connect(f);f.connect(g).connect(c.destination);[a,b,l].forEach(o=>o.start());hum.n={a,b,l,f,g}}
+  if(hum.n&&on)hum.n.f.frequency.setTargetAtTime(hot?3200:900,c.currentTime,.08);
+  if(!on&&hum.n){const n=hum.n;hum.n=null;n.g.gain.setTargetAtTime(0,c.currentTime,.12);n.a.frequency.setTargetAtTime(40,c.currentTime,.2);[n.a,n.b,n.l].forEach(o=>o.stop(c.currentTime+.7))}}catch(e){hum.n=null}}
+function crack(big){const c=actx();if(!c)return;const len=c.sampleRate*(big?.7:.35),buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.2);const src=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();src.buffer=buf;f.type='bandpass';f.frequency.value=big?1400:2400;f.Q.value=.7;g.gain.value=big?.5:.28;src.connect(f).connect(g).connect(c.destination);src.start();tone(big?55:80,big?.6:.3,'sine',big?.35:.18);try{navigator.vibrate&&navigator.vibrate(big?[60,40,120]:40)}catch(e){}}
 
 function choices(){
   const out=[];const d=cheb(S.px,S.py,S.dx,S.dy);
@@ -310,42 +327,45 @@ function choices(){
 
 function stepTo(x,y){const c=reach(S.moves).find(c=>c.x===x&&c.y===y);if(!c)return;for(const [sx,sy] of c.path){S.px=sx;S.py=sy;S.moves--;if(S.mode==='place'&&seen(S.px,S.py)&&cheb(S.px,S.py,S.dx,S.dy)<=5){notice();return}}}
 function notice(){S.mode='fight';S.phase='stalk';S.moves=0;say('Its head comes up. It has seen you.');tone(180,.35,'triangle',.05)}
-function strike(){const d=cheb(S.px,S.py,S.dx,S.dy);if(d>1)return;let dmg=S.held==='spear'?rnd(10,16):rnd(3,6);if(S.mode==='place'){dmg*=2;S.mode='fight';S.phase='stalk';say(`You come out of the trees and the spear goes in deep. ${dmg}. It screams.`)}else if(S.phase==='fire'){S.phase='stalk';S.cool=2;S.fireLeft=0;say(`You take it across the eyes. ${dmg}. The beam breaks off and it reels.`);tone(140,.3,'square',.05)}else say(S.held==='spear'?`The spear finds its flank. ${dmg}.`:`You hit it with your fists. ${dmg}. It barely notices.`);S.dhp-=dmg;S.acted=true;tone(120,.12,'square',.05);if(S.dhp<=0)win()}
+function strike(){const d=cheb(S.px,S.py,S.dx,S.dy);if(d>1)return;if(S.phase==='fire')hum(false);let dmg=S.held==='spear'?rnd(10,16):rnd(3,6);if(S.mode==='place'){dmg*=2;S.mode='fight';S.phase='stalk';say(`You come out of the trees and the spear goes in deep. ${dmg}. It screams.`)}else if(S.phase==='fire'){S.phase='stalk';S.cool=2;S.fireLeft=0;say(`You take it across the eyes. ${dmg}. The beam breaks off and it reels.`);tone(140,.3,'square',.05)}else say(S.held==='spear'?`The spear finds its flank. ${dmg}.`:`You hit it with your fists. ${dmg}. It barely notices.`);S.dhp-=dmg;S.acted=true;tone(120,.12,'square',.05);if(S.dhp<=0)win()}
 function shoot(){S.arrows--;S.acted=true;const dmg=rnd(10,16);S.dhp-=dmg;say(`The arrow takes it in the shoulder. ${dmg}.`);tone(600,.08,'triangle',.04);if(S.dhp<=0)win()}
-function win(){S.mode='after';S.over='won';S.phase='down';say('It goes down. The light behind its eyes goes out slowly.');S.accounts.push('fought');known=true;syncKnow()}
+function win(){hum(false);S.mode='after';S.over='won';S.phase='down';say('It goes down. The light behind its eyes goes out slowly.');S.accounts.push('fought');known=true;syncKnow()}
 function deerTurn(){
   const d=cheb(S.px,S.py,S.dx,S.dy);
   if(S.phase==='fire'){
     const t=turnToward(S.angle,S.px,S.py);S.angle=t.ang;const dwell=1-Math.abs(t.used)/.18;
-    if(S.ignition){S.ignition=false;say('The light touches the ground where you were standing. It hasn\'t found you yet.')}
+    if(S.ignition){S.ignition=false;hum(true);say('The light touches the ground where you were standing. It hasn\'t found you yet.')}
     else{const h=beamHits(S.angle,S.px,S.py);
-      if(h===2){const dmg=Math.round(rnd(20,30)*(2.5+dwell));S.hp-=dmg;S.flash=true;say(dwell>.6?`The beam doesn't need to swing. It sits on you. ${dmg}.`:`The beam catches you. ${dmg}.`);tone(90,.5,'sawtooth',.07)}
-      else if(h===1){const dmg=rnd(20,30);S.hp-=dmg;S.flash=true;say(`The edge of the light burns past you. ${dmg}.`);tone(110,.3,'sawtooth',.05)}
+      if(h===2){const dmg=Math.round(rnd(20,30)*(2.5+dwell));S.hp-=dmg;S.flash=true;S.hit=2;say(dwell>.6?`The beam doesn't need to swing. It sits on you. ${dmg}.`:`The beam catches you full. ${dmg}.`);crack(true)}
+      else if(h===1){const dmg=rnd(20,30);S.hp-=dmg;S.flash=true;S.hit=1;say(`The edge of the light burns past you. ${dmg}.`);crack(false)}
       else say(seen(S.px,S.py)?'The beam carves an arc across the ground, swinging after you. It can\'t turn that fast.':'The light breaks on the trunk in front of you. Bark smokes.');
-      tone(420,.35,'sawtooth',.025)}
-    S.fireLeft--;if(S.fireLeft<=0&&S.phase==='fire'){S.phase='stalk';S.cool=2;say('The beam gutters out. It sags, the light down to embers. It needs a moment.');tone(160,.25,'triangle',.05)}
+      hum(true,h>0)}
+    /* where it burned stays burned for a few turns */
+    for(const m of S.scorch)m.age++;S.scorch=S.scorch.filter(m=>m.age<5);
+    for(let x=0;x<N;x++)for(let y=0;y<N;y++)if(beamHits(S.angle,x,y)===2&&!tree(x,y)&&!(x===S.dx&&y===S.dy))S.scorch.push({x,y,age:0});
+    S.fireLeft--;if(S.fireLeft<=0&&S.phase==='fire'){S.phase='stalk';S.cool=2;hum(false);say('The beam gutters out. It sags, the light down to embers. It needs a moment.');tone(160,.25,'triangle',.05)}
   } else if(d<=1){
     if(S.phase==='aim'){S.phase='stalk';S.windup=0}
     if(S.antler){const dmg=rnd(6,10);S.hp-=dmg;S.flash=true;say(`The antlers come around. ${dmg}.`);tone(80,.25,'square',.06)}
     else{S.antler=true;say('It drops its head. The antlers start to come around.');tone(200,.2,'triangle',.04)}
   } else if(S.phase==='aim'){
     S.windup--;
-    if(S.windup<=0){S.phase='fire';S.fireLeft=6;S.ignition=true;S.angle=Math.atan2(S.py-S.dy,S.px-S.dx);say('The light comes out of it in a white line, straight at where you stand.');tone(520,.6,'sawtooth',.05)}
-    else{say(known?'Its light swells. One beat. Move.':'The light behind its eyes gets brighter. It still hasn\'t moved.');tone(390,.5,'sine',.07)}
+    if(S.windup<=0){S.phase='fire';S.fireLeft=6;S.ignition=true;S.angle=Math.atan2(S.py-S.dy,S.px-S.dx);S.scorch.push({x:S.px,y:S.py,age:0});say('The light comes out of it in a white line, straight at where you stand.');crack(false)}
+    else{say(known?'Its light swells. One beat. Move.':'The light behind its eyes gets brighter. It still hasn\'t moved.');whine(2)}
   } else {
     S.antler=false;
     if(S.cool>0){S.cool--;say('It shakes its head, breathing hard.')}
-    else if(seen(S.px,S.py)){S.phase='aim';S.windup=2;say(known?'It freezes. It\'s aiming. Two beats. Move.':'Its legs lock. White light wells behind its eyes.');tone(260,.5,'sine',.06)}
+    else if(seen(S.px,S.py)){S.phase='aim';S.windup=2;say(known?'It freezes. It\'s aiming. Two beats. Move.':'Its legs lock. White light wells behind its eyes.');whine(1)}
     else{const opts=[];for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){const nx=S.dx+ox,ny=S.dy+oy;if((ox||oy)&&inb(nx,ny)&&!tree(nx,ny)&&!(nx===S.px&&ny===S.py))opts.push([nx,ny])}opts.sort((a,b)=>(los(b[0],b[1],S.px,S.py)-los(a[0],a[1],S.px,S.py))||(cheb(a[0],a[1],S.px,S.py)-cheb(b[0],b[1],S.px,S.py)));if(opts[0]){S.dx=opts[0][0];S.dy=opts[0][1]}say('It steps around the trees, looking for you.')}
   }
-  if(S.hp<=0){S.hp=0;S.mode='after';S.over='dead';say('You fall in the light. Nobody saw. Until someone finds you, the grove still reads quiet.')}
+  if(S.hp<=0){S.hp=0;hum(false);S.mode='after';S.over='dead';say('You fall in the light. Nobody saw. Until someone finds you, the grove still reads quiet.')}
   S.moves=3;S.acted=false}
 function act(id){
   if(S.busy)return;
   if(id==='again'){fresh();render();return}
   if(id==='butcher'){S.food=Math.min(100,S.food+30);say('You thank it, the way the village does. Venison, antler, hide. The pack is heavy.');S.over='butchered';render();return}
   if(id==='go'){say(S.over==='left'?'You keep the trees between you until the grove is behind you.':'You walk on toward Home with the light going.');S.mode='after';S.over='home';render();return}
-  if(id==='leave'){if(S.mode==='place'){S.mode='after';S.over='left';say('You leave it to its grazing.');render();return}S.mode='after';S.over='left';S.accounts.push('met');say('Out of its ground. It doesn\'t follow. Its kind never does.');render();return}
+  if(id==='leave'){hum(false);if(S.mode==='place'){S.mode='after';S.over='left';say('You leave it to its grazing.');render();return}S.mode='after';S.over='left';S.accounts.push('met');say('Out of its ground. It doesn\'t follow. Its kind never does.');render();return}
   if(id==='forage'){if(seen(S.px,S.py)&&cheb(S.px,S.py,S.dx,S.dy)<=6){say('You kneel at the bank. When you look up, it is looking at you.');notice()}else say('Watercress and a few hazelnuts, out of its sight.');S.food=Math.min(100,S.food+6);render();return}
   if(id.startsWith('go:')){const [x,y]=id.slice(3).split(',').map(Number);const wasPlace=S.mode==='place';stepTo(x,y);if(wasPlace&&S.mode==='place'){S.moves=3;say(seen(S.px,S.py)?'You move closer. It keeps grazing.':'You keep low behind the trunks. It hasn\'t seen you.')}else if(!wasPlace)say(seen(S.px,S.py)?`You move. ${paces(cheb(S.px,S.py,S.dx,S.dy))} between you.`:'You get behind the trees. It can\'t see you.');render();if(!wasPlace)maybeEnd();return}
   if(id==='strike')strike();
@@ -365,8 +385,18 @@ function scene(){
   const k=sz/32,ox=cx-sz/2,oy=foot-sz+4;
   const spr=(S.phase==='graze'?DEER_CALM:DEER_AGGRO).replace(/id="([^"]+)"/g,'id="d_$1"').replace(/url\(#([^)]+)\)/g,'url(#d_$1)');
   const eyeX=ox+13.5*k,eyeY=oy+7.6*k;
-  let glow='';
-  if(S.phase==='aim'){const r=(3-S.windup)*7*k/3;glow=`<circle cx="${eyeX}" cy="${eyeY}" r="${r+5}" fill="#fff6d0" opacity=".6"/><circle cx="${eyeX}" cy="${eyeY}" r="${r+14}" fill="#fff6d0" opacity=".2"/>`}
+  let glow='';const objs0=[];
+  let under='',over='';
+  if(S.phase==='aim'){
+    /* the charge: two beats. The eyes swell, light is pulled in, the world dims, and a thread of light finds you */
+    const b=3-S.windup,r=Math.max(3,(3+b*4)*k/1.6),dur=(1-b*.25).toFixed(2);
+    glow=`<circle class="pulse" cx="${eyeX}" cy="${eyeY}" r="${r*4.5}" fill="url(#halo)"/><circle cx="${eyeX}" cy="${eyeY}" r="${r}" fill="#fffef6"/><g stroke="#fff6d0" stroke-linecap="round" opacity="${.45+b*.25}"><line x1="${eyeX-r*6}" y1="${eyeY}" x2="${eyeX+r*6}" y2="${eyeY}" stroke-width="${.8+b}"/><line x1="${eyeX}" y1="${eyeY-r*4}" x2="${eyeX}" y2="${eyeY+r*4}" stroke-width="${.5+b*.5}"/></g>`;
+    if(!RM)for(let i=0;i<10;i++){const a=i/10*6.283+b,R=r*10,bg=(i*.09).toFixed(2);glow+=`<circle r="${1+b*.5}" fill="#ffe98a" opacity="0"><animate attributeName="cx" values="${(eyeX+Math.cos(a)*R).toFixed(1)};${eyeX.toFixed(1)}" dur="${dur}s" begin="${bg}s" repeatCount="indefinite"/><animate attributeName="cy" values="${(eyeY+Math.sin(a)*R).toFixed(1)};${eyeY.toFixed(1)}" dur="${dur}s" begin="${bg}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" dur="${dur}s" begin="${bg}s" repeatCount="indefinite"/></circle>`}
+    if(vis)glow+=`<line x1="${eyeX}" y1="${eyeY}" x2="195" y2="${H}" stroke="#ffe98a" stroke-width="${b}" stroke-dasharray="${b>1?'none':'3 6'}" opacity="${.18+b*.17}"/>`;
+    over=`<rect width="${W}" height="${H}" fill="url(#vig)" opacity="${.35+b*.25}"/>`}
+  /* ground it has burned: dark, still glowing for a turn or two */
+  for(const m of (S.scorch||[])){const q=proj(m.x,m.y);if(q.dep<.6||q.x<-60||q.x>450)continue;const f=1-m.age/5;
+    objs0.push({d:q.dep+.05,h:`<ellipse cx="${q.x}" cy="${q.foot}" rx="${30*q.s}" ry="${7*q.s}" fill="#140c05" opacity="${(.75*f).toFixed(2)}"/>${m.age<2?`<ellipse cx="${q.x}" cy="${q.foot}" rx="${16*q.s}" ry="${3.5*q.s}" fill="#ff7a1a" opacity="${(.8*f).toFixed(2)}"/>`:''}`})}
   const bk=blocker(S.dx,S.dy,S.px,S.py);const bq=bk?proj(bk[0],bk[1]):null;
   let beam='';
   if(S.phase==='fire'){
@@ -375,16 +405,24 @@ function scene(){
     let bx=195,by=H;
     if(uf<-.05){const t=(1-dq.dep)/uf;const q=proj(S.dx+ux*t,S.dy+uy*t);bx=Math.max(-200,Math.min(590,q.x))}else bx=(ux*-fy+uy*fx)>0?590:-200;
     if(!vis&&bq){bx=bq.x;by=bq.foot-bq.s*60}
-    const w=S.ignition?8:30;beam=`<polygon points="${eyeX-2},${eyeY} ${eyeX+2},${eyeY} ${bx+w},${by} ${bx-w},${by}" fill="url(#bm)" opacity="${S.ignition?.45:.85}"/>`;
-    if(beamHits(S.angle,S.px,S.py)===2&&!S.ignition)beam+=`<rect width="${W}" height="${H}" fill="#fff6d0" opacity=".22"/>`}
-  const objs=[];
+    const w=40,hot=beamHits(S.angle,S.px,S.py),poly=(ww,e)=>`${eyeX-e},${eyeY} ${eyeX+e},${eyeY} ${bx+ww},${by} ${bx-ww},${by}`;
+    const flare=(r,o)=>`<circle cx="${eyeX}" cy="${eyeY}" r="${r}" fill="url(#halo)" opacity="${o}"/><g stroke="#fffef6" stroke-linecap="round" opacity="${o}"><line x1="${eyeX-r*2.2}" y1="${eyeY}" x2="${eyeX+r*2.2}" y2="${eyeY}" stroke-width="3"/><line x1="${eyeX}" y1="${eyeY-r*1.4}" x2="${eyeX}" y2="${eyeY+r*1.4}" stroke-width="2"/></g>`;
+    const land=!vis&&bq?`<circle cx="${bx}" cy="${by}" r="34" fill="url(#halo)"/><circle cx="${bx}" cy="${by}" r="9" fill="#fffef6"/>${RM?'':[0,1,2,3,4].map(i=>`<circle r="1.8" fill="#ffb347"><animate attributeName="cx" values="${bx};${bx+(i-2)*14}" dur=".5s" begin="${i*.1}s" repeatCount="indefinite"/><animate attributeName="cy" values="${by};${by+18+i*4}" dur=".5s" begin="${i*.1}s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur=".5s" begin="${i*.1}s" repeatCount="indefinite"/></circle>`).join('')}`:'';
+    if(S.ignition)beam=`<polygon points="${poly(14,1.5)}" fill="#ffd94a" opacity=".35" filter="url(#blur)"/><line x1="${eyeX}" y1="${eyeY}" x2="${bx}" y2="${by}" stroke="#fffef6" stroke-width="2.5"/>${flare(18*k/2,.8)}${land}`;
+    else beam=`<g class="flick"><polygon points="${poly(w*2.8,7)}" fill="#ffc23a" opacity=".3" filter="url(#blur)"/><polygon points="${poly(w*1.4,4)}" fill="#ff9a2e" opacity=".55"/><polygon points="${poly(w*.8,2.4)}" fill="url(#bm)"/><polygon points="${poly(w*.3,1)}" fill="#ffffff"/></g>${land}`;
+    /* the glare, then the eyes burning through it */
+    if(!S.ignition)over=`<rect width="${W}" height="${H}" fill="#fff8dc" opacity="${hot===2?.55:hot===1?.3:.1}"/>${flare(30*k/2,1)}`}
+  const objs=objs0;
   for(const t of TREES){const [tx,ty]=t.split(',').map(Number);const q=proj(tx,ty);if(q.dep<.8||q.x<-80||q.x>470)continue;const r=Math.round(26*q.s),tr=Math.max(4,Math.round(7*q.s)),sh=q.dep>=5?'#34432c':q.dep<=2?'#1c2819':'#283622';
     objs.push({d:q.dep,h:`<rect x="${q.x-tr/2}" y="${q.foot-r*2.8}" width="${tr}" height="${r*2.8}" fill="${q.dep<=2?'#1a1712':'#2a261c'}"/><circle cx="${q.x}" cy="${q.foot-r*2.8}" r="${r*1.2}" fill="${sh}"/><circle cx="${q.x-r*.6}" cy="${q.foot-r*2.4}" r="${r*.8}" fill="${sh}"/>`})}
   objs.push({d:dq.dep,h:`<ellipse cx="${cx}" cy="${foot}" rx="${sz*.36}" ry="${d>=5?3:6}" fill="#000" opacity=".3"/><g transform="translate(${ox} ${down?oy+sz*.4:oy}) scale(${k.toFixed(3)} ${(down?k*.6:k).toFixed(3)})" opacity="${vis?1:.5}">${spr}</g>${vis?glow:''}`});
   objs.sort((a,b)=>b.d-a.d);
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${vis?'The deer in plain view':'Trees between you and the deer'}, ${d} paces">
   <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2a44"/><stop offset="1" stop-color="#c9825a"/></linearGradient>
-  <linearGradient id="bm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe8"/><stop offset="1" stop-color="#ffd94a" stop-opacity=".35"/></linearGradient></defs>
+  <linearGradient id="bm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffef6"/><stop offset="1" stop-color="#ffe98a" stop-opacity=".9"/></linearGradient>
+  <radialGradient id="halo"><stop offset="0" stop-color="#fffef6"/><stop offset=".35" stop-color="#ffe98a" stop-opacity=".7"/><stop offset="1" stop-color="#ff9a2e" stop-opacity="0"/></radialGradient>
+  <radialGradient id="vig" cx=".5" cy=".45" r=".75"><stop offset=".35" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".95"/></radialGradient>
+  <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter></defs>
   <rect width="${W}" height="${H}" fill="url(#sky)"/>
   <path d="M0 ${H*.55} C80 ${H*.46} 160 ${H*.5} 230 ${H*.47} S360 ${H*.5} ${W} ${H*.48} V${H} H0Z" fill="#4a4a3a"/>
   <path d="M0 ${H*.6} C120 ${H*.56} 260 ${H*.58} ${W} ${H*.55} V${H} H0Z" fill="#3e4b2e"/>
@@ -392,6 +430,7 @@ function scene(){
   <path d="M-10 ${H} C80 ${H*.86} 120 ${H*.9} 160 ${H}" fill="none" stroke="#5f7b8a" stroke-width="10" opacity=".5"/>
   ${objs.map(o=>o.h).join('')}
   ${beam}
+  ${over}
   </svg>`}
 function stateWord(){const d=cheb(S.px,S.py,S.dx,S.dy);
   if(S.phase==='down')return'Down';
@@ -406,7 +445,7 @@ function render(){
   const ch=choices();
   const sc=document.getElementById('scene');
   sc.innerHTML=scene()+`<div class="pill${S.mode!=='place'&&S.phase!=='down'?' hot':''}"><b>${deerName()}</b><span>${stateWord()}</span></div><div class="flash" id="flash"></div>`;
-  if(S.flash){S.flash=false;requestAnimationFrame(()=>document.getElementById('flash').classList.add('on'))}
+  if(S.flash){S.flash=false;const big=S.hit;S.hit=0;requestAnimationFrame(()=>{const f=document.getElementById('flash');if(big)f.classList.add('white');f.classList.add('on');if(big){sc.classList.remove('shake');void sc.offsetWidth;sc.classList.add('shake')}})}
   const m=(l,v)=>`<div class="meter${v<35?' low':''}"><span>${l}</span><i><b style="width:${Math.max(0,v)}%"></b></i></div>`;
   document.getElementById('meters').innerHTML=m('Health',S.hp)+m('Food',S.food);
   const acc=S.accounts.length?`Risk ${S.accounts.includes('fought')?'high':'some'}`:'4 visits · Risk low';
@@ -427,10 +466,11 @@ function syncKnow(){const b=document.getElementById('know');b.setAttribute('aria
 document.getElementById('choices').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)act(b.dataset.c)});
 document.getElementById('chips').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;S.held=b.dataset.w;say(S.held==='bow'?'You unsling the bow. It costs you nothing.':S.held==='spear'?'You take up the spear.':'Fists up.');render()});
 document.getElementById('restart').addEventListener('click',()=>{fresh();render()});
-document.getElementById('sound').addEventListener('click',e=>{sound=!sound;e.currentTarget.textContent=sound?'Sound on':'Sound off';e.currentTarget.setAttribute('aria-pressed',sound)});
+document.getElementById('sound').addEventListener('click',e=>{sound=!sound;if(!sound)hum(false);e.currentTarget.textContent=sound?'Sound on':'Sound off';e.currentTarget.setAttribute('aria-pressed',sound)});
 document.getElementById('know').addEventListener('click',()=>{known=!known;syncKnow();render()});
 document.getElementById('showsq').addEventListener('click',e=>{showSq=!showSq;e.currentTarget.setAttribute('aria-pressed',showSq);document.getElementById('squares').classList.toggle('on',showSq);render()});
 fresh();render();
+window.__proto={get S(){return S}}; /* for test bots */
 }
 </script>
 </body>
