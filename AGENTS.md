@@ -28,6 +28,8 @@ dated `evidence/` notes.
 
 ## Current project
 
+**The play-loop conversion (Steve 2026-12-15: "We are converting the game, it's not from scratch"):** read `docs/CONVERSION.md`, then take work from the queue in `docs/conversion/ledger.json`. Port existing systems and content; set numbers by simulation; keep the ledger true (`scripts/test-conversion-ledger.js` runs in quick).
+
 **What to build next:** `docs/ROADMAP.md` (what's built, Muse's ordered backlog with specs and done-when, known issues).
 Start every session by reading `docs/godpath/STEVE-ANSWERS.md` (outranks everything; never re-ask what it answers), then `docs/COHERENCE-SPINE.md` (how every progression feature fits), then `docs/ROADMAP.md`. Questions for Steve go in `docs/OPEN-QUESTIONS.md`.
 

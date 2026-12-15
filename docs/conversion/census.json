@@ -1,0 +1,1243 @@
+{
+ "playLoopFiles": [
+  "playloop.js",
+  "journeys.js",
+  "standoff.js",
+  "placeLore.js",
+  "intuitions.js"
+ ],
+ "systems": [
+  {
+   "system": "abilityActions",
+   "file": "abilityActions.js",
+   "reach": "classic",
+   "functions": 5,
+   "playLoop": 0,
+   "classicOnly": 2
+  },
+  {
+   "system": "alienPlayers",
+   "file": "alienPlayers.js",
+   "reach": "engine",
+   "functions": 78,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "audio-registry",
+   "file": "audio-registry.js",
+   "reach": "classic",
+   "functions": 6,
+   "playLoop": 0,
+   "classicOnly": 1
+  },
+  {
+   "system": "betrayal",
+   "file": "betrayal.js",
+   "reach": "classic",
+   "functions": 42,
+   "playLoop": 0,
+   "classicOnly": 4
+  },
+  {
+   "system": "bond-initiation",
+   "file": "bond-initiation.js",
+   "reach": "engine",
+   "functions": 23,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "broadcast",
+   "file": "broadcast.js",
+   "reach": "classic",
+   "functions": 9,
+   "playLoop": 0,
+   "classicOnly": 2
+  },
+  {
+   "system": "build-version",
+   "file": "build.js",
+   "reach": "engine",
+   "functions": 1,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "buildarounds",
+   "file": "buildarounds.js",
+   "reach": "engine",
+   "functions": 15,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "calorie-engine",
+   "file": "engine/calories.js",
+   "reach": "engine",
+   "functions": 5,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "care-explore",
+   "file": "carexplore.js",
+   "reach": "classic",
+   "functions": 6,
+   "playLoop": 0,
+   "classicOnly": 5
+  },
+  {
+   "system": "challenge",
+   "file": "challengeOptions.js",
+   "reach": "classic",
+   "functions": 17,
+   "playLoop": 0,
+   "classicOnly": 1
+  },
+  {
+   "system": "codex-people",
+   "file": "codex-people.js",
+   "reach": "classic",
+   "functions": 12,
+   "playLoop": 0,
+   "classicOnly": 1
+  },
+  {
+   "system": "combat-engine",
+   "file": "engine/combat.js",
+   "reach": "play-loop",
+   "functions": 11,
+   "playLoop": 1,
+   "classicOnly": 0
+  },
+  {
+   "system": "comms",
+   "file": "comms.js",
+   "reach": "classic",
+   "functions": 33,
+   "playLoop": 0,
+   "classicOnly": 9
+  },
+  {
+   "system": "companion-score",
+   "file": "companion-score.js",
+   "reach": "engine",
+   "functions": 2,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "contest-engine",
+   "file": "contestEngine.js",
+   "reach": "engine",
+   "functions": 4,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "contests",
+   "file": "contests.js",
+   "reach": "classic",
+   "functions": 65,
+   "playLoop": 0,
+   "classicOnly": 2
+  },
+  {
+   "system": "conversation",
+   "file": "conversation.js",
+   "reach": "classic",
+   "functions": 38,
+   "playLoop": 0,
+   "classicOnly": 2
+  },
+  {
+   "system": "conversation-topics",
+   "file": "convoTopics.js",
+   "reach": "engine",
+   "functions": 10,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "convo-beats",
+   "file": "convo-beats.js",
+   "reach": "engine",
+   "functions": 5,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "convo-dialogue",
+   "file": "convo-dialogue.js",
+   "reach": "classic",
+   "functions": 3,
+   "playLoop": 0,
+   "classicOnly": 1
+  },
+  {
+   "system": "convo-mood",
+   "file": "convo-mood.js",
+   "reach": "engine",
+   "functions": 12,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "convo-scene",
+   "file": "convo-scene.js",
+   "reach": "engine",
+   "functions": 4,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "convo-wants",
+   "file": "convo-wants.js",
+   "reach": "engine",
+   "functions": 26,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "corpses",
+   "file": "corpses.js",
+   "reach": "play-loop",
+   "functions": 17,
+   "playLoop": 1,
+   "classicOnly": 10
+  },
+  {
+   "system": "corruption",
+   "file": "corruption.js",
+   "reach": "classic",
+   "functions": 7,
+   "playLoop": 0,
+   "classicOnly": 1
+  },
+  {
+   "system": "day-engine",
+   "file": "engine/day.js",
+   "reach": "engine",
+   "functions": 2,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "debug",
+   "file": "debug-scenarios.js",
+   "reach": "classic",
+   "functions": 2,
+   "playLoop": 0,
+   "classicOnly": 1
+  },
+  {
+   "system": "difficultyCurve",
+   "file": "difficultyCurve.js",
+   "reach": "engine",
+   "functions": 3,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "drama",
+   "file": "drama.js",
+   "reach": "classic",
+   "functions": 59,
+   "playLoop": 0,
+   "classicOnly": 2
+  },
+  {
+   "system": "encounters",
+   "file": "encounters.js",
+   "reach": "play-loop",
+   "functions": 19,
+   "playLoop": 2,
+   "classicOnly": 2
+  },
+  {
+   "system": "ending-key",
+   "file": "endingKey.js",
+   "reach": "engine",
+   "functions": 9,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "equipment",
+   "file": "equipment.js",
+   "reach": "classic",
+   "functions": 23,
+   "playLoop": 0,
+   "classicOnly": 3
+  },
+  {
+   "system": "examine-recognition",
+   "file": "examine.js",
+   "reach": "classic",
+   "functions": 8,
+   "playLoop": 0,
+   "classicOnly": 2
+  },
+  {
+   "system": "exposure",
+   "file": "exposure.js",
+   "reach": "unwired",
+   "functions": 0,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "fallen-memorial",
+   "file": "fallen-memorial.js",
+   "reach": "classic",
+   "functions": 4,
+   "playLoop": 0,
+   "classicOnly": 1
+  },
+  {
+   "system": "favor-company",
+   "file": "favor-company.js",
+   "reach": "engine",
+   "functions": 11,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "favor-forage",
+   "file": "favor-forage.js",
+   "reach": "engine",
+   "functions": 8,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "favor-outing",
+   "file": "favor-outing.js",
+   "reach": "engine",
+   "functions": 2,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "favor-water",
+   "file": "favor-water.js",
+   "reach": "engine",
+   "functions": 6,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "feastSurge",
+   "file": "feastBuff.js",
+   "reach": "classic",
+   "functions": 15,
+   "playLoop": 0,
+   "classicOnly": 5
+  },
+  {
+   "system": "feel",
+   "file": "feel.js",
+   "reach": "classic",
+   "functions": 12,
+   "playLoop": 0,
+   "classicOnly": 6
+  },
+  {
+   "system": "feel-audio",
+   "file": "feel-audio.js",
+   "reach": "classic",
+   "functions": 26,
+   "playLoop": 0,
+   "classicOnly": 5
+  },
+  {
+   "system": "field-fights",
+   "file": "fieldFights.js",
+   "reach": "engine",
+   "functions": 1,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "finale-campaign",
+   "file": "finale-campaign.js",
+   "reach": "engine",
+   "functions": 10,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "finishLog",
+   "file": "finishLog.js",
+   "reach": "engine",
+   "functions": 4,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "food",
+   "file": "food.js",
+   "reach": "play-loop",
+   "functions": 25,
+   "playLoop": 4,
+   "classicOnly": 7
+  },
+  {
+   "system": "foodPower",
+   "file": "foodPower.js",
+   "reach": "engine",
+   "functions": 9,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "forage-engine",
+   "file": "engine/forage.js",
+   "reach": "play-loop",
+   "functions": 3,
+   "playLoop": 1,
+   "classicOnly": 0
+  },
+  {
+   "system": "galactic-cast",
+   "file": "galactic-cast.js",
+   "reach": "engine",
+   "functions": 9,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "game-core",
+   "file": "game.js",
+   "reach": "play-loop",
+   "functions": 82,
+   "playLoop": 8,
+   "classicOnly": 21
+  },
+  {
+   "system": "game-state",
+   "file": "engine/state.js",
+   "reach": "play-loop",
+   "functions": 18,
+   "playLoop": 1,
+   "classicOnly": 5
+  },
+  {
+   "system": "gardenCultivation",
+   "file": "gardenCultivation.js",
+   "reach": "classic",
+   "functions": 20,
+   "playLoop": 0,
+   "classicOnly": 3
+  },
+  {
+   "system": "godhood",
+   "file": "godhood.js",
+   "reach": "play-loop",
+   "functions": 14,
+   "playLoop": 2,
+   "classicOnly": 3
+  },
+  {
+   "system": "godpath",
+   "file": "godpath.js",
+   "reach": "play-loop",
+   "functions": 29,
+   "playLoop": 2,
+   "classicOnly": 3
+  },
+  {
+   "system": "godverbs",
+   "file": "godverbs.js",
+   "reach": "engine",
+   "functions": 22,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "graves",
+   "file": "graves.js",
+   "reach": "classic",
+   "functions": 9,
+   "playLoop": 0,
+   "classicOnly": 4
+  },
+  {
+   "system": "havenGrowth",
+   "file": "havenGrowth.js",
+   "reach": "classic",
+   "functions": 18,
+   "playLoop": 0,
+   "classicOnly": 3
+  },
+  {
+   "system": "hierarchy",
+   "file": "hierarchy.js",
+   "reach": "classic",
+   "functions": 69,
+   "playLoop": 0,
+   "classicOnly": 32
+  },
+  {
+   "system": "intuitions",
+   "file": "intuitions.js",
+   "reach": "play-loop",
+   "functions": 4,
+   "playLoop": 2,
+   "classicOnly": 0
+  },
+  {
+   "system": "journal",
+   "file": "journal.js",
+   "reach": "classic",
+   "functions": 37,
+   "playLoop": 0,
+   "classicOnly": 4
+  },
+  {
+   "system": "journeys",
+   "file": "journeys.js",
+   "reach": "play-loop",
+   "functions": 14,
+   "playLoop": 9,
+   "classicOnly": 0
+  },
+  {
+   "system": "justice",
+   "file": "justice.js",
+   "reach": "engine",
+   "functions": 8,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "keepsakes",
+   "file": "keepsakes.js",
+   "reach": "play-loop",
+   "functions": 26,
+   "playLoop": 2,
+   "classicOnly": 3
+  },
+  {
+   "system": "ladder",
+   "file": "ladder.js",
+   "reach": "classic",
+   "functions": 14,
+   "playLoop": 0,
+   "classicOnly": 4
+  },
+  {
+   "system": "landmarks",
+   "file": "landmarks.js",
+   "reach": "play-loop",
+   "functions": 9,
+   "playLoop": 3,
+   "classicOnly": 2
+  },
+  {
+   "system": "leadership",
+   "file": "ledger.js",
+   "reach": "classic",
+   "functions": 19,
+   "playLoop": 0,
+   "classicOnly": 1
+  },
+  {
+   "system": "lifeseed",
+   "file": "lifeseed.js",
+   "reach": "engine",
+   "functions": 7,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "membership",
+   "file": "membership.js",
+   "reach": "classic",
+   "functions": 28,
+   "playLoop": 0,
+   "classicOnly": 11
+  },
+  {
+   "system": "memdepth",
+   "file": "memdepth.js",
+   "reach": "engine",
+   "functions": 9,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "metaProgression",
+   "file": "metaProgression.js",
+   "reach": "classic",
+   "functions": 32,
+   "playLoop": 0,
+   "classicOnly": 2
+  },
+  {
+   "system": "minds",
+   "file": "minds.js",
+   "reach": "engine",
+   "functions": 18,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "modifier-pipeline",
+   "file": "engine/modifiers.js",
+   "reach": "play-loop",
+   "functions": 11,
+   "playLoop": 1,
+   "classicOnly": 3
+  },
+  {
+   "system": "monsterBehaviors",
+   "file": "monsterBehaviors.js",
+   "reach": "engine",
+   "functions": 2,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "move-anim",
+   "file": "move-anim.js",
+   "reach": "classic",
+   "functions": 10,
+   "playLoop": 0,
+   "classicOnly": 9
+  },
+  {
+   "system": "naming-rite",
+   "file": "naming-rite.js",
+   "reach": "classic",
+   "functions": 5,
+   "playLoop": 0,
+   "classicOnly": 2
+  },
+  {
+   "system": "network-campaign",
+   "file": "network-campaign.js",
+   "reach": "classic",
+   "functions": 8,
+   "playLoop": 0,
+   "classicOnly": 1
+  },
+  {
+   "system": "nomad",
+   "file": "nomad.js",
+   "reach": "classic",
+   "functions": 7,
+   "playLoop": 0,
+   "classicOnly": 1
+  },
+  {
+   "system": "nomad-drive",
+   "file": "nomad-drive.js",
+   "reach": "classic",
+   "functions": 24,
+   "playLoop": 0,
+   "classicOnly": 7
+  },
+  {
+   "system": "nomad-scenes",
+   "file": "nomad-scenes.js",
+   "reach": "engine",
+   "functions": 6,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "nomad-wild",
+   "file": "nomad-wild.js",
+   "reach": "unwired",
+   "functions": 1,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "npc-triggers",
+   "file": "npc-triggers.js",
+   "reach": "engine",
+   "functions": 1,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "overtime",
+   "file": "overtime.js",
+   "reach": "engine",
+   "functions": 9,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "pantheon",
+   "file": "pantheon.js",
+   "reach": "engine",
+   "functions": 11,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "party",
+   "file": "party.js",
+   "reach": "classic",
+   "functions": 16,
+   "playLoop": 0,
+   "classicOnly": 4
+  },
+  {
+   "system": "party-bond",
+   "file": "party-bond.js",
+   "reach": "engine",
+   "functions": 15,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "party-formal",
+   "file": "party-formal.js",
+   "reach": "unwired",
+   "functions": 0,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "party-tactics",
+   "file": "partyTactics.js",
+   "reach": "engine",
+   "functions": 16,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "party-wiring",
+   "file": "party-wiring.js",
+   "reach": "engine",
+   "functions": 1,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "perceive",
+   "file": "perceive.js",
+   "reach": "classic",
+   "functions": 1,
+   "playLoop": 0,
+   "classicOnly": 1
+  },
+  {
+   "system": "person-trust",
+   "file": "person-trust.js",
+   "reach": "engine",
+   "functions": 3,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "place-lore",
+   "file": "placeLore.js",
+   "reach": "play-loop",
+   "functions": 7,
+   "playLoop": 4,
+   "classicOnly": 0
+  },
+  {
+   "system": "playloop",
+   "file": "playloop.js",
+   "reach": "play-loop",
+   "functions": 1,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "pods",
+   "file": "pods.js",
+   "reach": "classic",
+   "functions": 26,
+   "playLoop": 0,
+   "classicOnly": 5
+  },
+  {
+   "system": "practice-deeds",
+   "file": "practice-deeds.js",
+   "reach": "engine",
+   "functions": 5,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "presentation",
+   "file": "presentation.js",
+   "reach": "classic",
+   "functions": 5,
+   "playLoop": 0,
+   "classicOnly": 3
+  },
+  {
+   "system": "progression",
+   "file": "progression.js",
+   "reach": "classic",
+   "functions": 16,
+   "playLoop": 0,
+   "classicOnly": 3
+  },
+  {
+   "system": "regional-audio",
+   "file": "regional-audio.js",
+   "reach": "classic",
+   "functions": 2,
+   "playLoop": 0,
+   "classicOnly": 2
+  },
+  {
+   "system": "relay",
+   "file": "relay-ext.js",
+   "reach": "classic",
+   "functions": 18,
+   "playLoop": 0,
+   "classicOnly": 13
+  },
+  {
+   "system": "relay-dialogue",
+   "file": "relay-dialogue.js",
+   "reach": "classic",
+   "functions": 11,
+   "playLoop": 0,
+   "classicOnly": 4
+  },
+  {
+   "system": "roads",
+   "file": "roads.js",
+   "reach": "classic",
+   "functions": 13,
+   "playLoop": 0,
+   "classicOnly": 1
+  },
+  {
+   "system": "runRecords",
+   "file": "records.js",
+   "reach": "engine",
+   "functions": 7,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "safety-nets",
+   "file": "safetynets.js",
+   "reach": "classic",
+   "functions": 21,
+   "playLoop": 0,
+   "classicOnly": 8
+  },
+  {
+   "system": "scaleDiscovery",
+   "file": "scaleDiscovery.js",
+   "reach": "engine",
+   "functions": 2,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "shelter",
+   "file": "shelter.js",
+   "reach": "classic",
+   "functions": 10,
+   "playLoop": 0,
+   "classicOnly": 4
+  },
+  {
+   "system": "sig-w3b",
+   "file": "sigW3b.js",
+   "reach": "classic",
+   "functions": 12,
+   "playLoop": 0,
+   "classicOnly": 2
+  },
+  {
+   "system": "sig-w3c",
+   "file": "sigW3c.js",
+   "reach": "classic",
+   "functions": 12,
+   "playLoop": 0,
+   "classicOnly": 2
+  },
+  {
+   "system": "sig-w4",
+   "file": "sigW4.js",
+   "reach": "classic",
+   "functions": 26,
+   "playLoop": 0,
+   "classicOnly": 2
+  },
+  {
+   "system": "sig-w5",
+   "file": "sigW5.js",
+   "reach": "classic",
+   "functions": 24,
+   "playLoop": 0,
+   "classicOnly": 7
+  },
+  {
+   "system": "signature-wave3a",
+   "file": "sigW3a.js",
+   "reach": "classic",
+   "functions": 11,
+   "playLoop": 0,
+   "classicOnly": 2
+  },
+  {
+   "system": "skill-teaching",
+   "file": "skill-teaching.js",
+   "reach": "engine",
+   "functions": 14,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "spawn-knack",
+   "file": "spawn-knack.js",
+   "reach": "classic",
+   "functions": 7,
+   "playLoop": 0,
+   "classicOnly": 2
+  },
+  {
+   "system": "sprites",
+   "file": "sprites.js",
+   "reach": "unwired",
+   "functions": 1,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "stageBeats",
+   "file": "stageBeats.js",
+   "reach": "classic",
+   "functions": 10,
+   "playLoop": 0,
+   "classicOnly": 3
+  },
+  {
+   "system": "standing",
+   "file": "standing.js",
+   "reach": "engine",
+   "functions": 17,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "standoff",
+   "file": "standoff.js",
+   "reach": "play-loop",
+   "functions": 9,
+   "playLoop": 6,
+   "classicOnly": 0
+  },
+  {
+   "system": "statusEffects",
+   "file": "statusEffects.js",
+   "reach": "classic",
+   "functions": 24,
+   "playLoop": 0,
+   "classicOnly": 4
+  },
+  {
+   "system": "table",
+   "file": "table.js",
+   "reach": "classic",
+   "functions": 49,
+   "playLoop": 0,
+   "classicOnly": 4
+  },
+  {
+   "system": "table-assimilated",
+   "file": "table-assimilated.js",
+   "reach": "unwired",
+   "functions": 0,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "table-beloved",
+   "file": "table-beloved.js",
+   "reach": "unwired",
+   "functions": 0,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "table-defiant",
+   "file": "table-defiant.js",
+   "reach": "unwired",
+   "functions": 0,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "table-feared",
+   "file": "table-feared.js",
+   "reach": "engine",
+   "functions": 3,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "table-indispensable",
+   "file": "table-indispensable.js",
+   "reach": "unwired",
+   "functions": 0,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "table-relay",
+   "file": "table-relay.js",
+   "reach": "unwired",
+   "functions": 0,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "table-storm",
+   "file": "table-storm.js",
+   "reach": "unwired",
+   "functions": 0,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "table-witness",
+   "file": "table-witness.js",
+   "reach": "unwired",
+   "functions": 0,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "telemetry-hooks",
+   "file": "telemetry-hooks.js",
+   "reach": "unwired",
+   "functions": 1,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "temperature",
+   "file": "temperature.js",
+   "reach": "engine",
+   "functions": 8,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "text",
+   "file": "text.js",
+   "reach": "unwired",
+   "functions": 1,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "tile-scenes",
+   "file": "tile-scenes.js",
+   "reach": "classic",
+   "functions": 5,
+   "playLoop": 0,
+   "classicOnly": 3
+  },
+  {
+   "system": "timeSettlement",
+   "file": "timeSettlement.js",
+   "reach": "classic",
+   "functions": 3,
+   "playLoop": 0,
+   "classicOnly": 1
+  },
+  {
+   "system": "titans",
+   "file": "titans.js",
+   "reach": "play-loop",
+   "functions": 20,
+   "playLoop": 1,
+   "classicOnly": 1
+  },
+  {
+   "system": "tools-stashes",
+   "file": "storage.js",
+   "reach": "play-loop",
+   "functions": 38,
+   "playLoop": 2,
+   "classicOnly": 14
+  },
+  {
+   "system": "tracks",
+   "file": "tracks.js",
+   "reach": "play-loop",
+   "functions": 26,
+   "playLoop": 3,
+   "classicOnly": 6
+  },
+  {
+   "system": "trial-deeds",
+   "file": "trial-deeds.js",
+   "reach": "engine",
+   "functions": 4,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "triggers",
+   "file": "engine/triggers.js",
+   "reach": "play-loop",
+   "functions": 6,
+   "playLoop": 1,
+   "classicOnly": 1
+  },
+  {
+   "system": "truth",
+   "file": "truth.js",
+   "reach": "engine",
+   "functions": 13,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "ui",
+   "file": "app.js",
+   "reach": "classic",
+   "functions": 7,
+   "playLoop": 1,
+   "classicOnly": 0
+  },
+  {
+   "system": "villageAgency",
+   "file": "villageAgency.js",
+   "reach": "classic",
+   "functions": 34,
+   "playLoop": 0,
+   "classicOnly": 7
+  },
+  {
+   "system": "villagePressure",
+   "file": "villagePressure.js",
+   "reach": "engine",
+   "functions": 7,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "villager-agency",
+   "file": "villager-agency.js",
+   "reach": "engine",
+   "functions": 10,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "villager-brain",
+   "file": "villager-brain.js",
+   "reach": "engine",
+   "functions": 20,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "villager-build",
+   "file": "villager-build.js",
+   "reach": "engine",
+   "functions": 24,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "villager-goals",
+   "file": "villager-goals.js",
+   "reach": "engine",
+   "functions": 5,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "villager-mapmem",
+   "file": "villager-mapmem.js",
+   "reach": "engine",
+   "functions": 10,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "villager-objectives",
+   "file": "villager-objectives.js",
+   "reach": "engine",
+   "functions": 20,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "villager-roster",
+   "file": "villager-roster.js",
+   "reach": "classic",
+   "functions": 9,
+   "playLoop": 0,
+   "classicOnly": 4
+  },
+  {
+   "system": "voice-piper",
+   "file": "voice-piper.js",
+   "reach": "classic",
+   "functions": 12,
+   "playLoop": 0,
+   "classicOnly": 5
+  },
+  {
+   "system": "voice-system",
+   "file": "voice-system.js",
+   "reach": "classic",
+   "functions": 4,
+   "playLoop": 0,
+   "classicOnly": 1
+  },
+  {
+   "system": "waves",
+   "file": "waveLedger.js",
+   "reach": "classic",
+   "functions": 6,
+   "playLoop": 0,
+   "classicOnly": 2
+  },
+  {
+   "system": "wayfarers",
+   "file": "wayfarers.js",
+   "reach": "classic",
+   "functions": 10,
+   "playLoop": 0,
+   "classicOnly": 2
+  },
+  {
+   "system": "where-are-we",
+   "file": "whereAreWe.js",
+   "reach": "play-loop",
+   "functions": 4,
+   "playLoop": 1,
+   "classicOnly": 1
+  },
+  {
+   "system": "win-plan",
+   "file": "win-plan.js",
+   "reach": "engine",
+   "functions": 19,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "world",
+   "file": "world.js",
+   "reach": "engine",
+   "functions": 12,
+   "playLoop": 0,
+   "classicOnly": 0
+  }
+ ]
+}

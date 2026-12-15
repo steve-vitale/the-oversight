@@ -864,3 +864,98 @@ Steve, verbatim (chat, 2026-12-15):
   a place belong in the same record.
 
 Built from it, and my choices (not his words): `evidence/2026-12-15/place-lore/NOTE.md`.
+
+## Converting the game, not starting over (2026-12-15)
+
+Steve, verbatim (chat, 2026-12-15), after the place-lore build and the fight audit:
+
+> "Thresholds need to be determined by good simulation. Have you ported over
+> all our simulation work? Don't let that go to waste. We are converting the
+> game, it's not from scratch. Yes places need variety but again, look to
+> what exists in the world and build off of that to deliver unique
+> experiences. Yes some loot items should refill, others are first come
+> first serve is my instinct but might need to be simulated. A place should
+> teach other stuff, again see the original built game. Time of day
+> definitely matters, for animals and monsters. Yes villagers should be
+> constant info source and vice versa. We can't get away from the fact that
+> we are supposed to have the other villagers working in their own paths to
+> success in the game. And other havens are cooperative or competitive. Idk
+> about snare setting. Seems like snares should be wilderness only and they
+> should be marked in the map. Anyone's snares, including other havens.
+> Stealing is an event that can occur. Stashes should still exist, again.
+> There is a ton in the original game that should be ported to this. So many
+> social mechanics. Where are you at on the system/contests? We had so many
+> good system lines that were very funny. Lots of contest work. There's
+> basically nothing in the game that can't get ported in terms of gameplay
+> and content designed. Pay special attention to creating a maintainable
+> game that's guiding system survives between sessions."
+
+### What follows directly
+
+- Balance thresholds (for example, what counts as a "good" forage) are set
+  by simulation, not by hand.
+- The existing simulation work is carried into the new game, not dropped.
+- The play loop is a conversion of the existing game. Everything built
+  (gameplay and content) is ported, not redesigned from nothing.
+- Place variety comes from what already exists in the world.
+- Some loot refills and some is first come, first served (his instinct;
+  simulate it).
+- A place teaches more than risk and reward, as the original game does.
+- Time of day matters for animals and monsters.
+- Villagers are a constant source of information, and the player is one
+  for them.
+- Villagers keep working their own paths to success. Other havens are
+  cooperative or competitive.
+- Snares (if kept as he leans): set in the wilderness only, marked on the
+  map, anyone's, other havens' included. Stealing can happen as an event.
+- Stashes stay.
+- The social mechanics, the System's lines and the contests are ported.
+- The work is guided by a maintainable system that survives between
+  sessions.
+
+He is unsure about snare setting itself ("Idk about snare setting").
+
+## Every fight's intention (2026-12-15)
+
+Steve, verbatim (chat, 2026-12-15), after the deer prototype:
+
+> "The beam looks too weak and underwhelming. I think we can aim for a
+> better user experience. Don't just look at this deer fight, but the
+> intention for every fight. Is the point between fighting and not fighting
+> clear? How does escaping work? Is combat high risk high reward at each
+> level/phase of gameplay? Do we have a full game or just a bit of a
+> prototype? Send me a link where it's hosted for me to play latest."
+
+### What follows directly
+
+- The highbeam deer's beam must look and feel stronger.
+- Every fight is judged by what it is for: whether fighting or not is a
+  clear choice, how escape works, and whether the risk and reward hold at
+  each phase of the game.
+
+The audit and proposal are in `docs/ONE-GAME.md` ("What a fight is for").
+
+## Food is the limiter; everyone pursues power (2026-12-15)
+
+Steve, verbatim (chat, 2026-12-15):
+
+> "We can't get away from having actual items that add weight and go in an
+> inventory, to be processed back at home. Food should be one of the biggest
+> limiters to success and survival of a haven. Everyone has to eat. Places
+> that find a great food solution gain quite a bit of power whether they are
+> physical or magic build. Each villager needs to pursue their own path to
+> success and power. To varying degree of selfishness depending on
+> personality. Again, copy from game where possible. So much of this exists
+> at least in scaffold."
+
+### What follows directly
+
+- What you get is real items: they have weight, go in an inventory, and
+  are processed back at home.
+- Food is one of the biggest limits on a haven's success and survival.
+- A haven that solves food gains real power, whether its build is physical
+  or magic.
+- Each villager pursues their own path to success and power, more or less
+  selfishly according to their personality.
+- Copy from the existing game where possible; much of it exists, at least
+  as scaffolding.

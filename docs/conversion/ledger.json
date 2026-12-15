@@ -1,0 +1,814 @@
+{
+ "_about": "The conversion's guiding ledger (docs/CONVERSION.md says how to use it). Every system in the census has an entry; every entry's status must agree with the census (scripts/test-conversion-ledger.js). Work items are the ordered queue: pick the first open one you can do, keep its fields true.",
+ "statuses": {
+  "native": "Built for the play loop.",
+  "partial": "The play loop reaches some of it; the rest is classic or engine-only.",
+  "classic-only": "Only the classic screens surface it. Port it.",
+  "engine": "Runs in the engine whatever the screen; the player meets it only through message lines. Decide where it surfaces.",
+  "engine-core": "The shared engine itself.",
+  "infrastructure": "Art, audio, text, tooling: not a mechanic to port.",
+  "unwired": "No caller found by the census. Investigate (keep the whole game: never delete because unwired)."
+ },
+ "workStatuses": [
+  "todo",
+  "in-progress",
+  "blocked-on-steve",
+  "done"
+ ],
+ "work": [
+  {
+   "id": "C1",
+   "title": "The sims play the converted game",
+   "status": "in-progress",
+   "steve": "Thresholds need to be determined by good simulation. Have you ported over all our simulation work? Don't let that go to waste.",
+   "today": "The ~370 policies and the balance panel drive the engine directly (sweep-compare.js, capable, reference). The engine is the same game, so they still measure it, and placeLore's wrappers file accounts during their runs. No policy plays through the play loop's own choices (journey plans, place actions, standoff moves).",
+   "done": [
+    "placeLore thresholds come from scripts/place-lore-calibrate.js over the standard sweep (8 seeds x capable,reference x 150 days: 206 forage, 90 handful, 36 carcass and 980 villager-trip accounts) into src/data/place-lore.json; raw sample in evidence/2026-12-15/place-lore-calibration/raw-150d.json; scripts/test-place-lore.js proves the data is read (failing control: ignoring it fails)"
+   ],
+   "doneWhen": [
+    "A play-loop policy chooses only what the play loop offers (journeyKinds plans, place actions, standoff moves, fire, sleep) and runs in sweep-compare beside capable",
+    "Every threshold the conversion adds has a calibrate script and a data file, never a hand-set number",
+    "The balance panel's metrics are reported for the play-loop policy"
+   ],
+   "sim": "This item is the simulation port itself."
+  },
+  {
+   "id": "C14",
+   "title": "Food is the limiter: real items carried home and processed there",
+   "status": "todo",
+   "steve": "We can't get away from having actual items that add weight and go in an inventory, to be processed back at home. Food should be one of the biggest limiters to success and survival of a haven. Everyone has to eat. Places that find a great food solution gain quite a bit of power whether they are physical or magic build.",
+   "today": "The engine already has it: items with weight in the pack, carcasses whose kcal stay hidden until cleaned at home (foodCarcass), unknown food to test, spoilage, cooking and preserving (cooking.json, recipes.json), the pantry, gardens, feasts, and food-powered abilities (foodPower.js). The play loop shows the pack as Food %, carries hauls home, and reaches processing only through the classic Haven screens. placeLore now measures what came into the pack, a carcass by its weight.",
+   "doneWhen": [
+    "Coming home, the play loop shows what you carry and lets you process it (clean, test, cook, preserve, store) with the existing verbs",
+    "A haven's food solution (gardens, preserving, hunting grounds, magic) visibly turns into power for physical and magic builds",
+    "Food pressure is measured per policy in the panel and stays one of the biggest limits"
+   ],
+   "sim": "Pantry days, hungry days, food-powered ability use and spoilage per policy (existing panel metrics plus intake telemetry).",
+   "sources": [
+    "docs/SURVIVAL-LEVERS.md",
+    "docs/INTAKE-TELEMETRY.md",
+    "docs/GARDENS.md"
+   ]
+  },
+  {
+   "id": "C2",
+   "title": "The System's voice and the contests, in the play loop",
+   "status": "todo",
+   "steve": "Where are you at on the system/contests? We had so many good system lines that were very funny. Lots of contest work.",
+   "today": "The System still talks (seed 7, capable, 40 days: 272 System lines, 256 pass the play loop's message filter), but the place screen shows at most the last 3 lines of an action; lines during a journey leg, the evening and the night mostly go to the classic Messages log. Contest decisions are a card; the show, the arena and the commentary are classic screens. 'The System notes' lines are filtered as bookkeeping on purpose (growth is felt, not named).",
+   "doneWhen": [
+    "Every System line the engine produces reaches a play-loop surface or is filtered for a recorded reason",
+    "Contests are played in the place-screen form, with their authored phases and commentary",
+    "A sim count of System lines produced vs shown is a test, not a one-off"
+   ],
+   "sim": "Count lines produced vs shown per policy-day; contests entered/finished per run.",
+   "sources": [
+    "docs/SYSTEM-VOICE.md",
+    "docs/CONTESTS.md",
+    "docs/ALIEN-PLAYERS.md",
+    "docs/FANS.md"
+   ]
+  },
+  {
+   "id": "C3",
+   "title": "A place teaches what the original game teaches",
+   "status": "todo",
+   "steve": "A place should teach other stuff, again see the original built game.",
+   "today": "placeLore teaches what a place gave and placeRisk what went wrong. The original game also teaches plants (food knowledge, testing, plantKnowledge), animals (tells, knowledgeLevels, butchering), monsters (codexStages, cues), water (flow, clarity, safety; drankDirty), ruins and landmarks, and people's traces. Most of it shows only in classic screens (examine, journal, perceive).",
+   "doneWhen": [
+    "The place screen and the night show what was learned at a place from the existing knowledge systems, never a new parallel one",
+    "If you don't know, it doesn't show"
+   ],
+   "sim": "Knowledge gained per policy-day from place visits, before and after.",
+   "sources": [
+    "docs/KNOWLEDGE.md",
+    "docs/PERCEPTION.md",
+    "docs/PEOPLE-JOURNAL.md"
+   ]
+  },
+  {
+   "id": "C4",
+   "title": "Time of day matters for animals and monsters",
+   "status": "todo",
+   "steve": "Time of day definitely matters, for animals and monsters.",
+   "today": "Monsters: creatureWeight already weights spawns by activity (diurnal 16, nocturnal 24, crepuscular 9, both 23) and day part. Animals carry activity in animals.json (crepuscular 15, diurnal 38, both 25, nocturnal 30) but it is not read for presence or hunting. The play loop's journeys leave at first light and are back by about midday, so dusk and night are rarely lived away from Haven. placeLore keeps the day part of an account; placeRisk does not.",
+   "doneWhen": [
+    "Animal presence and hunt odds follow their activity by day part",
+    "A journey can be planned for dusk or night, with its own risk",
+    "What a place gives and its risk are learned per time of day"
+   ],
+   "sim": "Meetings by day part and kind, per policy; hunt yield by day part."
+  },
+  {
+   "id": "C5",
+   "title": "Villagers and the player tell each other what they know",
+   "status": "todo",
+   "steve": "Yes villagers should be constant info source and vice versa.",
+   "today": "Villagers already keep place memory and trade it (villager-brain notePlace/vbrainTellPlace, mapmem, monsterSightings, gossip). The player hears only villagers' forage returns at the fire (placeLore). The player cannot tell villagers what they found.",
+   "doneWhen": [
+    "Villagers' own place knowledge reaches the player through the same accounts (told, weighted as told)",
+    "What the player learned reaches villagers' brains and changes where they go",
+    "Conversation topics carry place news both ways"
+   ],
+   "sim": "Places known per villager and per player over a run; told-account accuracy vs truth."
+  },
+  {
+   "id": "C6",
+   "title": "Villagers pursue their own paths to success and power, as selfish as their personality",
+   "status": "todo",
+   "steve": "Each villager needs to pursue their own path to success and power. To varying degree of selfishness depending on personality.",
+   "today": "The engine runs villager goals, objectives, win plans, agency, builds and NPC godhood every day; the play loop shows almost none of it. Temperaments and personalities exist (villager-brain, minds, characterGen); how selfishly a villager pursues their path is not yet tied to them.",
+   "doneWhen": [
+    "The evening and the fire show villagers' progress on their own paths in their words",
+    "Their paths compete and cooperate with the player's in visible ways",
+    "How selfishly each villager pursues power follows their personality, from existing temperament data"
+   ],
+   "sim": "NPC progression per run (existing npcExposure metrics) unchanged or explained."
+  },
+  {
+   "id": "C7",
+   "title": "Other havens: cooperative or competitive",
+   "status": "todo",
+   "steve": "And other havens are cooperative or competitive.",
+   "today": "Other villages, roads, relays, pods, membership and comms exist (classic screens). The play loop's Visit kind walks to a known village only.",
+   "doneWhen": [
+    "Other havens act on the same places (forage, loot, snares) and that is learned",
+    "Cooperation and competition between havens are played from the play loop"
+   ],
+   "sim": "Inter-haven contact, trade and theft per run."
+  },
+  {
+   "id": "C8",
+   "title": "Snares, stashes and theft",
+   "status": "todo",
+   "steve": "Idk about snare setting. Seems like snares should be wilderness only and they should be marked in the map. Anyone's snares, including other havens. Stealing is an event that can occur. Stashes should still exist, again.",
+   "today": "Snares exist in the engine (40%/day with trap shyness) and are set from the classic screen. Stashes exist (storage.js tools-stashes). Theft exists (betrayal, larceny).",
+   "doneWhen": [
+    "Snares: wilderness only, every haven's snares marked on the map, theft of a catch is an event",
+    "Stashes are made and found from the play loop"
+   ],
+   "calls": [
+    "Snare setting itself: Steve is unsure ('Idk about snare setting')"
+   ],
+   "sim": "Snare catches and thefts per run by owner."
+  },
+  {
+   "id": "C9",
+   "title": "Loot: some refills, some is first come, first served",
+   "status": "todo",
+   "steve": "Yes some loot items should refill, others are first come first serve is my instinct but might need to be simulated.",
+   "today": "Loot never refills: the ruin, the landmarks, buildings beyond the board (unreachable by journeys). Rubble cell loot is never read.",
+   "doneWhen": [
+    "Which loot refills and which is first come, first served is decided by a sim comparison (both ways, the panel)",
+    "Other havens and villagers can take first-come loot before you"
+   ],
+   "sim": "Panel: refill vs not, survival/resources/progression per policy."
+  },
+  {
+   "id": "C10",
+   "title": "Places differ, built from what the world already has",
+   "status": "todo",
+   "steve": "Yes places need variety but again, look to what exists in the world and build off of that to deliver unique experiences.",
+   "today": "Encounters differ by tile type only; regions differ in species pools and forage tables; landmarks are seeded; the monsters' biomes field picks den guardians only.",
+   "doneWhen": [
+    "Each kind of place has its own experience from existing world data (regions, biomes, landmarks, early-variety, roads, buildings)",
+    "Monster home ranges, if Steve agrees (ONE-GAME call 5)"
+   ],
+   "calls": [
+    "ONE-GAME call 5: monsters hold the best places?"
+   ],
+   "sim": "Per-place yield and risk spread across the map, per region."
+  },
+  {
+   "id": "C11",
+   "title": "Fights in the place screen",
+   "status": "blocked-on-steve",
+   "steve": "Don't just look at this deer fight, but the intention for every fight.",
+   "today": "Fights still open the classic grid. The deer prototype shows the form. Audit and proposal in docs/ONE-GAME.md.",
+   "doneWhen": [
+    "Every monster's bespoke mechanics are played in the place screen (ONE-GAME.md order)"
+   ],
+   "calls": [
+    "ONE-GAME calls 1-9"
+   ],
+   "sim": "Existing combat panels with the play-loop policy."
+  },
+  {
+   "id": "C12",
+   "title": "Haven and its social life",
+   "status": "todo",
+   "steve": "So many social mechanics.",
+   "today": "Conversations, hierarchy, leadership, justice, graves, naming, bonds, favors, gardens, feasts and shelter are classic screens reached from 'Everyone at Haven'.",
+   "doneWhen": [
+    "Each is played in the play loop's form, with its authored content"
+   ],
+   "sim": "Existing social metrics per policy."
+  },
+  {
+   "id": "C13",
+   "title": "The long game: growth, gods, titans and the Table",
+   "status": "todo",
+   "steve": "There's basically nothing in the game that can't get ported in terms of gameplay and content designed.",
+   "today": "Progression and godpath run in the engine and are felt at night (intuitions); titans, the godpath choices and the Table seat are classic screens.",
+   "doneWhen": [
+    "A run can be won at the Table without leaving the play loop"
+   ],
+   "sim": "Table wins per policy with the play-loop policy."
+  }
+ ],
+ "systems": {
+  "abilityActions": {
+   "status": "classic-only",
+   "work": "C11"
+  },
+  "alienPlayers": {
+   "status": "engine",
+   "work": "C2"
+  },
+  "audio-registry": {
+   "status": "infrastructure"
+  },
+  "betrayal": {
+   "status": "classic-only",
+   "work": "C8"
+  },
+  "bond-initiation": {
+   "status": "engine",
+   "work": "C12"
+  },
+  "broadcast": {
+   "status": "classic-only",
+   "work": "C2"
+  },
+  "build-version": {
+   "status": "infrastructure"
+  },
+  "buildarounds": {
+   "status": "engine",
+   "work": "C11"
+  },
+  "calorie-engine": {
+   "status": "engine-core"
+  },
+  "care-explore": {
+   "status": "classic-only",
+   "work": "C9"
+  },
+  "challenge": {
+   "status": "classic-only",
+   "work": "C2"
+  },
+  "codex-people": {
+   "status": "classic-only",
+   "work": "C3"
+  },
+  "combat-engine": {
+   "status": "partial",
+   "work": "C11"
+  },
+  "comms": {
+   "status": "classic-only",
+   "work": "C7"
+  },
+  "companion-score": {
+   "status": "engine",
+   "work": "C12"
+  },
+  "contest-engine": {
+   "status": "engine",
+   "work": "C2"
+  },
+  "contests": {
+   "status": "classic-only",
+   "work": "C2"
+  },
+  "conversation": {
+   "status": "classic-only",
+   "work": "C12"
+  },
+  "conversation-topics": {
+   "status": "engine",
+   "work": "C5"
+  },
+  "convo-beats": {
+   "status": "engine",
+   "work": "C12"
+  },
+  "convo-dialogue": {
+   "status": "classic-only",
+   "work": "C12"
+  },
+  "convo-mood": {
+   "status": "engine",
+   "work": "C12"
+  },
+  "convo-scene": {
+   "status": "engine",
+   "work": "C12"
+  },
+  "convo-wants": {
+   "status": "engine",
+   "work": "C12"
+  },
+  "corpses": {
+   "status": "partial",
+   "work": "C14"
+  },
+  "corruption": {
+   "status": "classic-only",
+   "work": "C8"
+  },
+  "day-engine": {
+   "status": "engine-core"
+  },
+  "debug": {
+   "status": "infrastructure"
+  },
+  "difficultyCurve": {
+   "status": "engine",
+   "work": "C10"
+  },
+  "drama": {
+   "status": "infrastructure"
+  },
+  "encounters": {
+   "status": "partial",
+   "work": "C4"
+  },
+  "ending-key": {
+   "status": "engine",
+   "work": "C13"
+  },
+  "equipment": {
+   "status": "classic-only",
+   "work": "C11"
+  },
+  "examine-recognition": {
+   "status": "classic-only",
+   "work": "C3"
+  },
+  "exposure": {
+   "status": "unwired",
+   "work": "C11"
+  },
+  "fallen-memorial": {
+   "status": "classic-only",
+   "work": "C12"
+  },
+  "favor-company": {
+   "status": "engine",
+   "work": "C12"
+  },
+  "favor-forage": {
+   "status": "engine",
+   "work": "C12"
+  },
+  "favor-outing": {
+   "status": "engine",
+   "work": "C12"
+  },
+  "favor-water": {
+   "status": "engine",
+   "work": "C12"
+  },
+  "feastSurge": {
+   "status": "classic-only",
+   "work": "C14"
+  },
+  "feel": {
+   "status": "infrastructure"
+  },
+  "feel-audio": {
+   "status": "infrastructure"
+  },
+  "field-fights": {
+   "status": "engine",
+   "work": "C11"
+  },
+  "finale-campaign": {
+   "status": "engine",
+   "work": "C13"
+  },
+  "finishLog": {
+   "status": "infrastructure"
+  },
+  "food": {
+   "status": "partial",
+   "work": "C14"
+  },
+  "foodPower": {
+   "status": "engine",
+   "work": "C14"
+  },
+  "forage-engine": {
+   "status": "engine-core"
+  },
+  "galactic-cast": {
+   "status": "engine",
+   "work": "C2"
+  },
+  "game-core": {
+   "status": "engine-core"
+  },
+  "game-state": {
+   "status": "engine-core"
+  },
+  "gardenCultivation": {
+   "status": "classic-only",
+   "work": "C14"
+  },
+  "godhood": {
+   "status": "partial",
+   "work": "C13"
+  },
+  "godpath": {
+   "status": "partial",
+   "work": "C13"
+  },
+  "godverbs": {
+   "status": "engine",
+   "work": "C6"
+  },
+  "graves": {
+   "status": "classic-only",
+   "work": "C12"
+  },
+  "havenGrowth": {
+   "status": "classic-only",
+   "work": "C12"
+  },
+  "hierarchy": {
+   "status": "classic-only",
+   "work": "C12"
+  },
+  "intuitions": {
+   "status": "native",
+   "work": "C3"
+  },
+  "journal": {
+   "status": "classic-only",
+   "work": "C3"
+  },
+  "journeys": {
+   "status": "native",
+   "work": "C1"
+  },
+  "justice": {
+   "status": "engine",
+   "work": "C7"
+  },
+  "keepsakes": {
+   "status": "partial",
+   "work": "C3"
+  },
+  "ladder": {
+   "status": "classic-only",
+   "work": "C6"
+  },
+  "landmarks": {
+   "status": "partial",
+   "work": "C9"
+  },
+  "leadership": {
+   "status": "classic-only",
+   "work": "C12"
+  },
+  "lifeseed": {
+   "status": "engine",
+   "work": "C13"
+  },
+  "membership": {
+   "status": "classic-only",
+   "work": "C7"
+  },
+  "memdepth": {
+   "status": "engine",
+   "work": "C5"
+  },
+  "metaProgression": {
+   "status": "classic-only",
+   "work": "C13"
+  },
+  "minds": {
+   "status": "engine",
+   "work": "C5"
+  },
+  "modifier-pipeline": {
+   "status": "engine-core"
+  },
+  "monsterBehaviors": {
+   "status": "engine",
+   "work": "C4"
+  },
+  "move-anim": {
+   "status": "infrastructure"
+  },
+  "naming-rite": {
+   "status": "classic-only",
+   "work": "C12"
+  },
+  "network-campaign": {
+   "status": "classic-only",
+   "work": "C7"
+  },
+  "nomad": {
+   "status": "classic-only",
+   "work": "C7"
+  },
+  "nomad-drive": {
+   "status": "classic-only",
+   "work": "C7"
+  },
+  "nomad-scenes": {
+   "status": "engine",
+   "work": "C7"
+  },
+  "nomad-wild": {
+   "status": "unwired",
+   "work": "C7"
+  },
+  "npc-triggers": {
+   "status": "engine",
+   "work": "C6"
+  },
+  "overtime": {
+   "status": "engine",
+   "work": "C2"
+  },
+  "pantheon": {
+   "status": "engine",
+   "work": "C13"
+  },
+  "party": {
+   "status": "classic-only",
+   "work": "C11"
+  },
+  "party-bond": {
+   "status": "engine",
+   "work": "C12"
+  },
+  "party-formal": {
+   "status": "unwired",
+   "work": "C11"
+  },
+  "party-tactics": {
+   "status": "engine",
+   "work": "C11"
+  },
+  "party-wiring": {
+   "status": "engine",
+   "work": "C11"
+  },
+  "perceive": {
+   "status": "classic-only",
+   "work": "C3"
+  },
+  "person-trust": {
+   "status": "engine",
+   "work": "C12"
+  },
+  "place-lore": {
+   "status": "native",
+   "work": "C1"
+  },
+  "playloop": {
+   "status": "native",
+   "work": "C1"
+  },
+  "pods": {
+   "status": "classic-only",
+   "work": "C7"
+  },
+  "practice-deeds": {
+   "status": "engine",
+   "work": "C6"
+  },
+  "presentation": {
+   "status": "classic-only",
+   "work": "C2"
+  },
+  "progression": {
+   "status": "classic-only",
+   "work": "C13"
+  },
+  "regional-audio": {
+   "status": "infrastructure"
+  },
+  "relay": {
+   "status": "classic-only",
+   "work": "C7"
+  },
+  "relay-dialogue": {
+   "status": "classic-only",
+   "work": "C7"
+  },
+  "roads": {
+   "status": "classic-only",
+   "work": "C7"
+  },
+  "runRecords": {
+   "status": "engine",
+   "work": "C13"
+  },
+  "safety-nets": {
+   "status": "classic-only",
+   "work": "C11"
+  },
+  "scaleDiscovery": {
+   "status": "engine",
+   "work": "C10"
+  },
+  "shelter": {
+   "status": "classic-only",
+   "work": "C12"
+  },
+  "sig-w3b": {
+   "status": "classic-only",
+   "work": "C11"
+  },
+  "sig-w3c": {
+   "status": "classic-only",
+   "work": "C11"
+  },
+  "sig-w4": {
+   "status": "classic-only",
+   "work": "C11"
+  },
+  "sig-w5": {
+   "status": "classic-only",
+   "work": "C11"
+  },
+  "signature-wave3a": {
+   "status": "classic-only",
+   "work": "C11"
+  },
+  "skill-teaching": {
+   "status": "engine",
+   "work": "C5"
+  },
+  "spawn-knack": {
+   "status": "classic-only",
+   "work": "C2"
+  },
+  "sprites": {
+   "status": "infrastructure"
+  },
+  "stageBeats": {
+   "status": "classic-only",
+   "work": "C2"
+  },
+  "standing": {
+   "status": "engine",
+   "work": "C6"
+  },
+  "standoff": {
+   "status": "native",
+   "work": "C1"
+  },
+  "statusEffects": {
+   "status": "classic-only",
+   "work": "C11"
+  },
+  "table": {
+   "status": "classic-only",
+   "work": "C13"
+  },
+  "table-assimilated": {
+   "status": "unwired",
+   "work": "C13"
+  },
+  "table-beloved": {
+   "status": "unwired",
+   "work": "C13"
+  },
+  "table-defiant": {
+   "status": "unwired",
+   "work": "C13"
+  },
+  "table-feared": {
+   "status": "engine",
+   "work": "C13"
+  },
+  "table-indispensable": {
+   "status": "unwired",
+   "work": "C13"
+  },
+  "table-relay": {
+   "status": "unwired",
+   "work": "C13"
+  },
+  "table-storm": {
+   "status": "unwired",
+   "work": "C13"
+  },
+  "table-witness": {
+   "status": "unwired",
+   "work": "C13"
+  },
+  "telemetry-hooks": {
+   "status": "infrastructure"
+  },
+  "temperature": {
+   "status": "engine",
+   "work": "C4"
+  },
+  "text": {
+   "status": "infrastructure"
+  },
+  "tile-scenes": {
+   "status": "infrastructure"
+  },
+  "timeSettlement": {
+   "status": "classic-only",
+   "work": "C12"
+  },
+  "titans": {
+   "status": "partial",
+   "work": "C13"
+  },
+  "tools-stashes": {
+   "status": "partial",
+   "work": "C8"
+  },
+  "tracks": {
+   "status": "partial",
+   "work": "C13"
+  },
+  "trial-deeds": {
+   "status": "engine",
+   "work": "C6"
+  },
+  "triggers": {
+   "status": "engine-core"
+  },
+  "truth": {
+   "status": "engine",
+   "work": "C5"
+  },
+  "ui": {
+   "status": "infrastructure"
+  },
+  "villageAgency": {
+   "status": "classic-only",
+   "work": "C6"
+  },
+  "villagePressure": {
+   "status": "engine",
+   "work": "C10"
+  },
+  "villager-agency": {
+   "status": "engine",
+   "work": "C6"
+  },
+  "villager-brain": {
+   "status": "engine",
+   "work": "C5"
+  },
+  "villager-build": {
+   "status": "engine",
+   "work": "C6"
+  },
+  "villager-goals": {
+   "status": "engine",
+   "work": "C6"
+  },
+  "villager-mapmem": {
+   "status": "engine",
+   "work": "C5"
+  },
+  "villager-objectives": {
+   "status": "engine",
+   "work": "C6"
+  },
+  "villager-roster": {
+   "status": "classic-only",
+   "work": "C12"
+  },
+  "voice-piper": {
+   "status": "infrastructure"
+  },
+  "voice-system": {
+   "status": "infrastructure"
+  },
+  "waves": {
+   "status": "classic-only",
+   "work": "C2"
+  },
+  "wayfarers": {
+   "status": "classic-only",
+   "work": "C7"
+  },
+  "where-are-we": {
+   "status": "native",
+   "work": "C3"
+  },
+  "win-plan": {
+   "status": "engine",
+   "work": "C6"
+  },
+  "world": {
+   "status": "engine",
+   "work": "C10"
+  }
+ }
+}
