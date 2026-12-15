@@ -732,5 +732,29 @@ Steve, verbatim (chat, 2026-11-18), on the grudge raids and the rout:
   calories, the screen never jumps across a grid, and the world is static.
 - The detail grid stays as data and as the fight board.
 - The approved recommendations: fights move by tapping a square (no d-pad);
-  the night screen shows which god path your road leans toward.
+  the night screen shows which god path your road leans toward (that second
+  one is replaced the same day: see "growth is felt, not named" below).
 - The plan and its order of work: `docs/JOURNEYS-CHANGE.md`.
+
+## 2026-12-14 — growth is felt, not named
+
+After seeing the night screen (track bars with +XP and a card naming the god
+path your road leans toward), Steve, verbatim (chat, 2026-12-14):
+
+> "We shouldn't be telling people the exact path available. Make it more
+> cryptic. Vary the lines and make it more cryptic. Feelings and intuition at
+> key upgrade times. Right now we're showing a drastically oversimplified
+> progression system that seems to mask a lot of the content we have built."
+
+### What follows directly
+
+- Do not name the path, class or god a player is heading toward, and do not
+  show the numbers behind it. Growth is told as feelings and intuition.
+- The feelings come at key upgrade moments, drawn from the whole ladder
+  (tracks, abilities, synergies, the path lean, the class, the god drawing
+  close, keepsakes, skills), not from one or two bars.
+- The lines vary; the same night should not read the same twice.
+- Built as `src/js/intuitions.js` with lines in `src/data/intuitions.json`.
+- Open: the classic You sheet still shows exact track numbers, the class line
+  and "Toward X: find N more synergies". Whether those go the same way is not
+  yet asked.

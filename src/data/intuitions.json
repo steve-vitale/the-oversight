@@ -1,0 +1,138 @@
+{
+  "_doc": "Night intuitions (Steve 2026-12-14: \"We shouldn't be telling people the exact path available. Make it more cryptic. Vary the lines and make it more cryptic. Feelings and intuition at key upgrade times.\"). Read by src/js/intuitions.js. Each pool fires only when its real progression signal happened today; lines never name a track, a god path, a class, a god, a number or a threshold. {item} is the wearer's own keepsake (theirs, so known). Lines rotate per run: the last `memory` used are skipped.",
+  "max": 3,
+  "memory": 24,
+  "nearShare": 0.2,
+  "keepsakeNear": 3,
+  "order": ["god_close", "class_formed", "lean_new", "synergy", "ability", "track_up", "keepsake_up", "lean_deeper", "track_near", "keepsake_near", "skill"],
+  "pools": {
+    "god_close": {
+      "_any": [
+        "You wake once in the night and the dark is listening to you.",
+        "Something very large has turned to look your way. It isn't unkind. It's waiting.",
+        "You can feel the edge of yourself tonight, and it's further out than it was."
+      ],
+      "brawler": ["Your fists ache like they've already done the thing you haven't done yet."],
+      "shieldbearer": ["You dream every blow in the world is walking toward you, and you're glad."],
+      "hunter": ["Even asleep, you know where everything alive within a mile is lying down."],
+      "caregiver": ["The dead come and sit by your fire. None of them are afraid."],
+      "drifter": ["Your body is only partly in the bed. The rest is somewhere you can't point to."],
+      "explorer": ["You close your eyes and the land keeps unrolling, further than you've ever walked."],
+      "socialite": ["You can hear the whole valley breathing, and it breathes when you do."],
+      "survivalist": ["Your heart slows to almost nothing, and you know it would start again."],
+      "miser": ["You count in your sleep, and everything you count is yours."],
+      "forager": ["The ground under your bed is pushing up, gently, like it wants to feed you."]
+    },
+    "class_formed": [
+      "Something has a name for you now. You haven't heard it yet.",
+      "The pieces of you stopped arguing today. They've agreed on something.",
+      "You feel less like someone things happen to."
+    ],
+    "lean_new": {
+      "brawler": [
+        "You dream of a door that breaks before your shoulder touches it.",
+        "There's a heat in your chest that didn't go out with the fire.",
+        "You dream of running downhill with no way to stop, and not wanting one."
+      ],
+      "shieldbearer": [
+        "You dream someone you love is falling, and you're already underneath them.",
+        "Your back aches in the place where a wall would stand.",
+        "In the dream you take the hit meant for someone else. It doesn't hurt the way it should."
+      ],
+      "hunter": [
+        "You dream from very high up, looking down at something that doesn't know it's being watched.",
+        "Your eyes keep finding the one thing that moved.",
+        "You dream of a long quiet, and the single moment at the end of it."
+      ],
+      "caregiver": [
+        "In your dream every hand you hold is warm.",
+        "You keep counting the people by the fire, and the count comes out right.",
+        "Your hands remember every wound you touched today."
+      ],
+      "drifter": [
+        "You dream of a blade passing through the place you just were.",
+        "Everything today moved a little too slowly, and you were already gone.",
+        "You dream of a room with two doors, and you're behind both."
+      ],
+      "explorer": [
+        "You dream of a map with your footprints on it, and some you haven't made yet.",
+        "You know what's over the next ridge. You don't know how you know.",
+        "In the dream the blow lands where you were going to be, and you aren't."
+      ],
+      "socialite": [
+        "You dream of a crowd that goes quiet when you open your mouth.",
+        "Today, people turned their heads before you spoke.",
+        "Every voice in the dream is saying your name, and you can't tell if they're asking or answering."
+      ],
+      "survivalist": [
+        "Your stomach is a fire tonight, and the fire is a kind of strength.",
+        "You dream of dying, and getting up annoyed.",
+        "You dream of a long winter, and you're the last one walking in it, and it's fine."
+      ],
+      "miser": [
+        "You dream of a room full of things, and you know where each one is.",
+        "Everything you looked at today had a price written under it.",
+        "In the dream you trade a handful of nothing for a handful of more."
+      ],
+      "forager": [
+        "You dream of roots, and the roots dream of you.",
+        "The land felt generous today, in a way you don't trust and can't stop wanting.",
+        "You dream of a long table, and everything on it grew where you walked."
+      ]
+    },
+    "lean_deeper": {
+      "_any": [
+        "The same dream again. Closer this time.",
+        "The dream you keep having had a new room in it.",
+        "Whatever you're becoming took another step tonight."
+      ]
+    },
+    "synergy": [
+      "Two things you can do have started talking to each other.",
+      "Something clicked into place today. You felt it in your teeth.",
+      "You used one gift and another answered it. That's new."
+    ],
+    "ability": [
+      "Something new sits in you, still finding where it fits.",
+      "There's more of you than there was this morning.",
+      "Your body is learning a word it didn't know."
+    ],
+    "track_up": {
+      "combat": ["Your hands don't shake anymore. You don't know when that stopped.", "You took a hit today and something in you took notes."],
+      "field": ["The land read a little easier today, like a page held closer.", "Your feet found the ground before your eyes did."],
+      "social": ["People told you things today they didn't mean to.", "You could hear what they weren't saying."],
+      "craft": ["Your hands knew the next step before you did.", "Things you made today hold together better than they should."],
+      "strange": ["The world tilted a little today and you didn't fall.", "Something that isn't from here recognised you."]
+    },
+    "track_near": {
+      "combat": ["Your hands won't stay still. Something in them wants out.", "You lie awake replaying a fight, and in the replay you're faster.", "The ache in your arms feels like a door about to open."],
+      "field": ["You keep seeing tracks with your eyes closed.", "The smell of the woods is still in your head, sharper than it should be.", "You can almost hear what the ground is telling you."],
+      "social": ["Faces from today keep talking after you stop listening.", "You're close to understanding someone, and you can't tell who.", "A name is on the tip of your tongue. It might be yours."],
+      "craft": ["Your fingers work at nothing in the dark.", "You can see the shape of a thing you haven't made yet.", "Something about how you held the tool today is still bothering you, in a good way."],
+      "strange": ["The air hums at a pitch only you hear.", "You blink and the stars are in a slightly wrong place.", "Something on the other side of the sky is nearly in tune with you."]
+    },
+    "keepsake_up": [
+      "{item} is warm tonight. It wasn't warm this morning.",
+      "You turn {item} over in the dark and it feels heavier, like it's holding something now.",
+      "{item} hums against your skin. Whatever it was waiting for, it's started."
+    ],
+    "keepsake_near": [
+      "You keep reaching for {item} without meaning to.",
+      "{item} feels like it's about to say something.",
+      "You fall asleep with {item} in your hand."
+    ],
+    "skill": [
+      "Your hands remember today better than your head does.",
+      "Something you did clumsily this morning, you did well by dusk.",
+      "You learned something today the slow way. It'll stay."
+    ],
+    "quiet": [
+      "You sleep like a stone.",
+      "Nothing follows you into sleep tonight.",
+      "The fire talks to itself and you let it.",
+      "A quiet night. You're still the person you were this morning.",
+      "You listen to the dark for a while. It has nothing to say.",
+      "Sleep comes slowly, then all at once."
+    ]
+  }
+}

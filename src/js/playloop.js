@@ -14,7 +14,7 @@
 // rules:
 //   - one_screen: board, current message and the actions stay on one phone screen; only opened lists scroll (DIRECTIVES, PHONE-FRAME)
 //   - real_engine: every action runs the game's own function (journeyLeg, the area's cellActions through app.js doContextAction, contestChoose, startCombat, sleep)
-//   - doesnt_show: risk, plants and the road you lean toward show only what the player could know
+//   - doesnt_show: risk and plants show only what the player could know; growth is felt at night (intuitions.js), never named or counted (Steve 2026-12-14)
 //   - classic_reachable: everything the play loop does not draw yet (fights, conversations, Haven's full panel) opens in the classic view; nothing is dropped
 // consumes:
 //   - Game.journeyKinds/journeyStart/journeyLeg/journeyHeadHome/journeyEnd/journeyAtHome/journeyPlaceName/placeRecord/placeRisk/areaActions/areaPrepare (journeys.js)
@@ -66,22 +66,11 @@
     return ['First light', 'Midday', 'Dusk', 'Night'][p] || st.dayPart || '';
   }
 
-  function snapTracks() {
-    const g = G();
-    const out = {};
-    try {
-      const t = (g.playerTracks && g.playerTracks()) || (g.state.scholar.tracks || {});
-      for (const k of Object.keys(t)) out[k] = (t[k] && t[k].xp) || 0;
-    } catch (e) { console.warn('[playloop] tracks', e); }
-    return out;
-  }
-  // The start-of-day track totals live in the save, so the night screen's
-  // "what today made of you" survives a reload.
+  // The dawn snapshot lives in the save (intuitions.js), so the night
+  // compares the whole day even across a reload.
   function ensureSnap(st) {
     const g = G();
-    const cur = g.state.dayStartTracks;
-    if (!cur || cur.day !== st.day) g.state.dayStartTracks = { day: st.day, tracks: snapTracks() };
-    ui.snap = g.state.dayStartTracks;
+    try { if (g.intuitionDayStart) g.intuitionDayStart(); } catch (e) { console.warn('[playloop] dawn snapshot', e); }
   }
 
   function lastLine() {
@@ -487,24 +476,9 @@
   // ---------- night ----------
   function nightScreen(st) {
     const g = G();
-    const now = snapTracks();
-    const before = (ui.snap && ui.snap.tracks) || {};
-    const rows = Object.keys(now).map(k => ({ k, gain: (now[k] || 0) - (before[k] || 0), xp: now[k] || 0 }))
-      .filter(r => r.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, 3);
-    const max = Math.max(10, ...rows.map(r => r.xp));
-    const bars = rows.length ? rows.map(r => `<div class="pl-track"><span>${esc(cap(r.k))}</span><i><b style="width:${pct(r.xp - r.gain, max)}%"></b><b class="gain" style="width:${pct(r.gain, max)}%"></b></i><em>+${r.gain}</em></div>`).join('')
-      : '<p class="pl-dim">A quiet day. Nothing new in you yet.</p>';
-    let lean = null;
-    try {
-      const l = g.godpathLean && g.godpathLean('player');
-      if (l) {
-        const d = (g.godpathData && g.godpathData()) || {};
-        const p = ((d.paths || {})[l.path]) || {};
-        const sub = l.subclass && p.subclasses && p.subclasses[l.subclass];
-        lean = { name: sub ? sub.name : p.name || cap(l.path), path: p.name || cap(l.path), formed: l.formed };
-      }
-    } catch (e) { console.warn('[playloop] lean', e); }
-    if (!lean && rows.length) lean = { name: cap(rows[0].k) + ' work', path: 'No god path yet', formed: false, soft: true };
+    // Felt, never named (Steve 2026-12-14): no tracks, numbers or paths.
+    let felt = [];
+    try { felt = (g.nightIntuitions && g.nightIntuitions()) || []; } catch (e) { console.warn('[playloop] intuitions', e); }
     const learned = [];
     try {
       const places = g.state.places || {};
@@ -517,7 +491,7 @@
         const bits = [];
         if (t && t.knownPlant && g.plantKnown && g.plantKnown(t.knownPlant)) bits.push(g.plantCalledName(t.knownPlant));
         const monsters = r.met.filter(m => m.kind === 'monster' && m.day === st.day);
-        const danger = monsters.length ? cap((g.monsterDisplayName && g.monsterDisplayName(monsters[monsters.length - 1].id)) || 'something') + ' hunts here' : '';
+        const danger = monsters.length ? cap(String((g.monsterDisplayName && g.monsterDisplayName(monsters[monsters.length - 1].id)) || 'something').split(/[.,;:]/)[0].trim() || 'Something') + ' hunts here' : '';
         if (!bits.length && !danger) bits.push(r.visits <= 1 ? 'Walked for the first time' : 'Walked again');
         learned.push({ name: g.journeyPlaceName(x, y), text: bits.join(' · '), danger });
       }
@@ -526,8 +500,7 @@
       <div class="pl-art short">${sceneSVG('meadow', 3, st.day, 7, { label: 'Night over Haven', h: 220, fire: 200 })}</div>
       <div class="pl-pad">
         <div class="pl-title"><span class="pl-sub">The day is done</span><h1>Night ${esc(st.day)}</h1></div>
-        <div class="pl-sec"><div class="pl-eyebrow">What today made of you</div>${bars}</div>
-        ${lean ? `<div class="pl-card pl-lean"><div><small>${lean.soft ? 'Your days lean toward' : 'Your road leans toward'}</small><b>${esc(lean.name)}</b></div><span>${esc(lean.soft ? lean.path : lean.path + ' god path')}</span></div>` : ''}
+        ${felt.length ? `<div class="pl-felt">${felt.map(f => `<p class="pl-feel${f.kind === 'quiet' ? ' quiet' : ''}">${esc(f.text)}</p>`).join('')}</div>` : ''}
         ${learned.length ? `<div class="pl-sec"><div class="pl-eyebrow">The map learned</div>${learned.slice(0, 3).map(l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}${l.danger ? `${l.text ? ' · ' : ''}<em class="danger">${esc(l.danger)}</em>` : ''}</span></div>`).join('')}</div>` : ''}
         ${ui.msg ? `<p class="pl-line">${esc(ui.msg)}</p>` : ''}
         <div class="pl-foot"><button type="button" class="pl-primary" data-pl="sleep">Sleep</button><button type="button" class="pl-text" data-pl="night-x">Not yet</button></div>

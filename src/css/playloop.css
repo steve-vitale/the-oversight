@@ -180,3 +180,17 @@ body.pl-fight .field-workspace { background: var(--pl-s1); border-radius: 20px; 
 body.pl-fight #screen::after { animation: none; opacity: 0.45; background: radial-gradient(ellipse at center, transparent 62%, rgba(255, 138, 117, 0.28) 100%); }
 body.pl-fight .ord-gridwrap { display: flex; flex-direction: column; justify-content: center; }
 body.pl-fight .detail .cell.pl-reach::after { z-index: 6; }
+
+/* Night: what changed in you is felt, not counted (Steve 2026-12-14). */
+.pl-felt { display: flex; flex-direction: column; gap: 14px; padding: 4px 0 6px; }
+.pl-feel { font-size: 18px; line-height: 26px; color: var(--pl-text); font-weight: 500; letter-spacing: -0.1px; }
+.pl-feel + .pl-feel { padding-top: 14px; border-top: 1px solid var(--pl-line); }
+.pl-feel.quiet { color: var(--pl-dim); font-size: 16px; }
+@media (max-height: 760px) {
+  .pl-night .pl-art.short { height: 128px; }
+  .pl-felt { gap: 10px; }
+  .pl-feel { font-size: 16px; line-height: 22px; }
+  .pl-feel + .pl-feel { padding-top: 10px; }
+  .pl-night .pl-pad { gap: 10px; }
+  .pl-night .pl-title h1 { font-size: 26px; line-height: 30px; }
+}

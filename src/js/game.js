@@ -307,6 +307,8 @@
       // glitch rate (presentation.js). Own load: a missing file keeps the
       // module's built-in ladder.
       try { this.data.presentation = await get('presentation.json'); } catch (e) { console.warn('[presentation] presentation.json: ' + (e && e.message)); this.data.presentation = null; }
+      // NIGHT INTUITIONS (intuitions.js, Steve 2026-12-14): felt, cryptic lines at real upgrade moments.
+      try { this.data.intuitions = await get('intuitions.json'); } catch (e) { console.warn('[intuitions] intuitions.json: ' + (e && e.message)); this.data.intuitions = null; }
       try { this.data.climates = await get('climates.json'); } catch (e) { console.warn('[regions] climates.json: ' + (e && e.message)); this.data.climates = null; }
       // ENDINGS BY BUILD (2026-10-14): the Table's build-aware beats and the
       // ending texts by key (endingKey.js). Loaded on their own so a missing

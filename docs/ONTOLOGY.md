@@ -1171,6 +1171,16 @@ Inter-village hierarchy. Villages have relationships, rivalries, trade.
 
 **Consumes:** state.otherVillages
 
+### intuitions (`intuitions.js`)
+Night intuitions (Steve 2026-12-14: "We shouldn't be telling
+
+**Provides:** —
+
+**Rules:**
+—
+
+**Consumes:** —
+
 ### journal (`journal.js`)
 People journal. Facts fill in as you learn them. Pre-System manual, post-System automatic.
 
