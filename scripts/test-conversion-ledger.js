@@ -11,13 +11,16 @@
 //   - an open system has no work item, or names one that doesn't exist
 //   - a work item lacks its fields, or claims done without proof files
 //   - a work item quotes Steve with words not in STEVE-ANSWERS.md
+//   - anything in the game (system, game.js area, data file, classic screen)
+//     is not mapped as keep, convert or retire, or a retire does not say what
+//     replaced it, where its content lives and what must be done first
 //   - AGENTS.md stops sending sessions to docs/CONVERSION.md
 // Read-only: writes nothing.
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
-const { census } = require('./conversion-census');
+const { census, areas, content } = require('./conversion-census');
 
 let pass = 0, fail = 0;
 function ok(name, cond, extra) {
@@ -28,7 +31,8 @@ const read = p => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '
 
 const live = census();
 const saved = JSON.parse(read('docs/conversion/census.json'));
-ok('the census is fresh (run node scripts/conversion-census.js)', JSON.stringify(saved.systems) === JSON.stringify(live));
+const liveAreas = areas(), liveContent = content();
+ok('the census is fresh (run node scripts/conversion-census.js)', JSON.stringify(saved.systems) === JSON.stringify(live) && JSON.stringify(saved.areas) === JSON.stringify(liveAreas) && JSON.stringify(saved.content) === JSON.stringify(liveContent));
 
 const ledger = JSON.parse(read('docs/conversion/ledger.json'));
 const reach = Object.fromEntries(live.map(s => [s.system, s.reach]));
@@ -55,6 +59,34 @@ for (const [n, e] of Object.entries(ledger.systems)) {
 ok('every status agrees with what the code does (update the ledger when a port lands)', !bad.length, bad.join('; '));
 ok('every open system belongs to a work item', !noWork.length, noWork.join(', '));
 ok('every work item a system names exists', !badWork.length, badWork.join(', '));
+
+// Keep, convert or retire: everything is mapped (Steve 2026-12-15: "Get
+// everything mapped as keep, convert, or retire").
+const DISP = Object.keys(ledger.dispositions || {});
+const mapProbs = [];
+const app = read('src/js/app.js');
+function mapped(kind, names, table) {
+  table = table || {};
+  for (const n of names) if (!table[n]) mapProbs.push(`${kind} ${n}: not mapped`);
+  for (const n of Object.keys(table)) if (!names.includes(n)) mapProbs.push(`${kind} ${n}: no longer exists`);
+  for (const [n, e] of Object.entries(table)) {
+    if (!DISP.includes(e.disposition)) mapProbs.push(`${kind} ${n}: disposition ${e.disposition}`);
+    if (!e.why) mapProbs.push(`${kind} ${n}: no why`);
+    if (e.work && !workIds.has(e.work)) mapProbs.push(`${kind} ${n}: work ${e.work} does not exist`);
+    if (e.disposition === 'convert' && !e.work) mapProbs.push(`${kind} ${n}: convert without a work item`);
+    if (e.disposition === 'retire') {
+      if (!e.replacedBy || !e.contentKept) mapProbs.push(`${kind} ${n}: retire must say what replaced it and where its content lives`);
+      if (!Array.isArray(e.retireWhen) || !e.retireWhen.length || e.retireWhen.some(id => !workIds.has(id))) mapProbs.push(`${kind} ${n}: retire needs retireWhen work items that exist`);
+    }
+  }
+}
+ok('the ledger defines keep, convert and retire', ['keep', 'convert', 'retire'].every(d => DISP.includes(d)));
+mapped('system', names, ledger.systems);
+mapped('area', liveAreas.map(a => a.area), ledger.areas);
+mapped('data', liveContent.map(c => c.file), ledger.content);
+for (const [n, e] of Object.entries(ledger.screens || {})) if (!e.marker || !app.includes(e.marker)) mapProbs.push(`screen ${n}: marker "${e.marker}" not in app.js`);
+mapped('screen', Object.keys(ledger.screens || {}), ledger.screens);
+ok('every system, game.js area, data file and classic screen is mapped keep, convert or retire', !mapProbs.length, mapProbs.slice(0, 12).join('; '));
 
 // Quotes are wrapped as blockquote lines ("> ..."): read through the markers.
 const answers = read('docs/godpath/STEVE-ANSWERS.md').replace(/\n>[ \t]?/g, '\n').replace(/\s+/g, ' ');

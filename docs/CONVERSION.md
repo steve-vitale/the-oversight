@@ -19,7 +19,7 @@ Three files, kept true by a check that runs on every change:
 | File | What it holds | Who writes it |
 |---|---|---|
 | `docs/conversion/census.md` / `.json` | For every system in `src/js`: whether the play loop reaches it, only the classic screens, only the engine, or nothing | Generated: `node scripts/conversion-census.js` |
-| `docs/conversion/ledger.json` | Each system's port status and work item, and the ordered work queue: Steve's words, what exists today, done-when, what simulation proves it, his open calls | By hand, each session |
+| `docs/conversion/ledger.json` | Keep, convert or retire for every system, game.js area, data file and classic screen; each system's port status and work item; and the ordered work queue: Steve's words, what exists today, done-when, what simulation proves it, his open calls | By hand, each session |
 | `docs/godpath/STEVE-ANSWERS.md` | Steve's words, verbatim | First thing, whenever he says something new |
 
 `scripts/test-conversion-ledger.js` (quick check) fails when:
@@ -68,6 +68,17 @@ Three files, kept true by a check that runs on every change:
    (see AGENTS.md).
 
 ## Where things stand (2026-12-15)
+
+- **Keep, convert or retire** (Steve 2026-12-15: "Get everything mapped as
+  keep, convert, or retire"). Every system, game.js area, data file and
+  classic screen carries one, with why and its work item:
+  - systems: 93 keep, 61 convert;
+  - game.js areas: 21 keep, 31 convert;
+  - data files: all 55 keep (content is preserved);
+  - classic screens: two retire (map roaming as the way to play a day, and
+    the action strip under the map), once the work items they name are done.
+  Only a way of playing is ever retired, never content: a retire names what
+  replaced it and where its content lives.
 
 - **Census:** 154 systems.
   - 22 are reached from the play loop.

@@ -219,596 +219,1481 @@
  "systems": {
   "abilityActions": {
    "status": "classic-only",
-   "work": "C11"
+   "work": "C11",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "alienPlayers": {
    "status": "engine",
-   "work": "C2"
+   "work": "C2",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "audio-registry": {
-   "status": "infrastructure"
+   "status": "infrastructure",
+   "disposition": "keep",
+   "why": "Art, audio, text or tooling: carries over as it is."
   },
   "betrayal": {
    "status": "classic-only",
-   "work": "C8"
+   "work": "C8",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "bond-initiation": {
    "status": "engine",
-   "work": "C12"
+   "work": "C12",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "broadcast": {
    "status": "classic-only",
-   "work": "C2"
+   "work": "C2",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "build-version": {
-   "status": "infrastructure"
+   "status": "infrastructure",
+   "disposition": "keep",
+   "why": "Art, audio, text or tooling: carries over as it is."
   },
   "buildarounds": {
    "status": "engine",
-   "work": "C11"
+   "work": "C11",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "calorie-engine": {
-   "status": "engine-core"
+   "status": "engine-core",
+   "disposition": "keep",
+   "why": "The shared engine: the play loop runs on it unchanged."
   },
   "care-explore": {
    "status": "classic-only",
-   "work": "C9"
+   "work": "C9",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "challenge": {
    "status": "classic-only",
-   "work": "C2"
+   "work": "C2",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "codex-people": {
    "status": "classic-only",
-   "work": "C3"
+   "work": "C3",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "combat-engine": {
    "status": "partial",
-   "work": "C11"
+   "work": "C11",
+   "disposition": "convert",
+   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
   },
   "comms": {
    "status": "classic-only",
-   "work": "C7"
+   "work": "C7",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "companion-score": {
    "status": "engine",
-   "work": "C12"
+   "work": "C12",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "contest-engine": {
    "status": "engine",
-   "work": "C2"
+   "work": "C2",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "contests": {
    "status": "classic-only",
-   "work": "C2"
+   "work": "C2",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "conversation": {
    "status": "classic-only",
-   "work": "C12"
+   "work": "C12",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "conversation-topics": {
    "status": "engine",
-   "work": "C5"
+   "work": "C5",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "convo-beats": {
    "status": "engine",
-   "work": "C12"
+   "work": "C12",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "convo-dialogue": {
    "status": "classic-only",
-   "work": "C12"
+   "work": "C12",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "convo-mood": {
    "status": "engine",
-   "work": "C12"
+   "work": "C12",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "convo-scene": {
    "status": "engine",
-   "work": "C12"
+   "work": "C12",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "convo-wants": {
    "status": "engine",
-   "work": "C12"
+   "work": "C12",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "corpses": {
    "status": "partial",
-   "work": "C14"
+   "work": "C14",
+   "disposition": "convert",
+   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
   },
   "corruption": {
    "status": "classic-only",
-   "work": "C8"
+   "work": "C8",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "day-engine": {
-   "status": "engine-core"
+   "status": "engine-core",
+   "disposition": "keep",
+   "why": "The shared engine: the play loop runs on it unchanged."
   },
   "debug": {
-   "status": "infrastructure"
+   "status": "infrastructure",
+   "disposition": "keep",
+   "why": "Art, audio, text or tooling: carries over as it is."
   },
   "difficultyCurve": {
    "status": "engine",
-   "work": "C10"
+   "work": "C10",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "drama": {
-   "status": "infrastructure"
+   "status": "infrastructure",
+   "disposition": "keep",
+   "why": "Art, audio, text or tooling: carries over as it is."
   },
   "encounters": {
    "status": "partial",
-   "work": "C4"
+   "work": "C4",
+   "disposition": "convert",
+   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
   },
   "ending-key": {
    "status": "engine",
-   "work": "C13"
+   "work": "C13",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "equipment": {
    "status": "classic-only",
-   "work": "C11"
+   "work": "C11",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "examine-recognition": {
    "status": "classic-only",
-   "work": "C3"
+   "work": "C3",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "exposure": {
    "status": "unwired",
-   "work": "C11"
+   "work": "C11",
+   "disposition": "keep",
+   "why": "Live: it wraps endDay and npcGossipAbout (the census cannot see wrappers). The Witness path at the Table reads its list."
   },
   "fallen-memorial": {
    "status": "classic-only",
-   "work": "C12"
+   "work": "C12",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "favor-company": {
    "status": "engine",
-   "work": "C12"
+   "work": "C12",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "favor-forage": {
    "status": "engine",
-   "work": "C12"
+   "work": "C12",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "favor-outing": {
    "status": "engine",
-   "work": "C12"
+   "work": "C12",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "favor-water": {
    "status": "engine",
-   "work": "C12"
+   "work": "C12",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "feastSurge": {
    "status": "classic-only",
-   "work": "C14"
+   "work": "C14",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "feel": {
-   "status": "infrastructure"
+   "status": "infrastructure",
+   "disposition": "keep",
+   "why": "Art, audio, text or tooling: carries over as it is."
   },
   "feel-audio": {
-   "status": "infrastructure"
+   "status": "infrastructure",
+   "disposition": "keep",
+   "why": "Art, audio, text or tooling: carries over as it is."
   },
   "field-fights": {
    "status": "engine",
-   "work": "C11"
+   "work": "C11",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "finale-campaign": {
    "status": "engine",
-   "work": "C13"
+   "work": "C13",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "finishLog": {
-   "status": "infrastructure"
+   "status": "infrastructure",
+   "disposition": "keep",
+   "why": "Art, audio, text or tooling: carries over as it is."
   },
   "food": {
    "status": "partial",
-   "work": "C14"
+   "work": "C14",
+   "disposition": "convert",
+   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
   },
   "foodPower": {
    "status": "engine",
-   "work": "C14"
+   "work": "C14",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "forage-engine": {
-   "status": "engine-core"
+   "status": "engine-core",
+   "disposition": "keep",
+   "why": "The shared engine: the play loop runs on it unchanged."
   },
   "galactic-cast": {
    "status": "engine",
-   "work": "C2"
+   "work": "C2",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "game-core": {
-   "status": "engine-core"
+   "status": "engine-core",
+   "disposition": "keep",
+   "why": "The shared engine: the play loop runs on it unchanged."
   },
   "game-state": {
-   "status": "engine-core"
+   "status": "engine-core",
+   "disposition": "keep",
+   "why": "The shared engine: the play loop runs on it unchanged."
   },
   "gardenCultivation": {
    "status": "classic-only",
-   "work": "C14"
+   "work": "C14",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "godhood": {
    "status": "partial",
-   "work": "C13"
+   "work": "C13",
+   "disposition": "convert",
+   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
   },
   "godpath": {
    "status": "partial",
-   "work": "C13"
+   "work": "C13",
+   "disposition": "convert",
+   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
   },
   "godverbs": {
    "status": "engine",
-   "work": "C6"
+   "work": "C6",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "graves": {
    "status": "classic-only",
-   "work": "C12"
+   "work": "C12",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "havenGrowth": {
    "status": "classic-only",
-   "work": "C12"
+   "work": "C12",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "hierarchy": {
    "status": "classic-only",
-   "work": "C12"
+   "work": "C12",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "intuitions": {
    "status": "native",
-   "work": "C3"
+   "work": "C3",
+   "disposition": "keep",
+   "why": "Built for the play loop."
   },
   "journal": {
    "status": "classic-only",
-   "work": "C3"
+   "work": "C3",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "journeys": {
    "status": "native",
-   "work": "C1"
+   "work": "C1",
+   "disposition": "keep",
+   "why": "Built for the play loop."
   },
   "justice": {
    "status": "engine",
-   "work": "C7"
+   "work": "C7",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "keepsakes": {
    "status": "partial",
-   "work": "C3"
+   "work": "C3",
+   "disposition": "convert",
+   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
   },
   "ladder": {
    "status": "classic-only",
-   "work": "C6"
+   "work": "C6",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "landmarks": {
    "status": "partial",
-   "work": "C9"
+   "work": "C9",
+   "disposition": "convert",
+   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
   },
   "leadership": {
    "status": "classic-only",
-   "work": "C12"
+   "work": "C12",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "lifeseed": {
    "status": "engine",
-   "work": "C13"
+   "work": "C13",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "membership": {
    "status": "classic-only",
-   "work": "C7"
+   "work": "C7",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "memdepth": {
    "status": "engine",
-   "work": "C5"
+   "work": "C5",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "metaProgression": {
    "status": "classic-only",
-   "work": "C13"
+   "work": "C13",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "minds": {
    "status": "engine",
-   "work": "C5"
+   "work": "C5",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "modifier-pipeline": {
-   "status": "engine-core"
+   "status": "engine-core",
+   "disposition": "keep",
+   "why": "The shared engine: the play loop runs on it unchanged."
   },
   "monsterBehaviors": {
    "status": "engine",
-   "work": "C4"
+   "work": "C4",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "move-anim": {
-   "status": "infrastructure"
+   "status": "infrastructure",
+   "disposition": "keep",
+   "why": "Art, audio, text or tooling: carries over as it is."
   },
   "naming-rite": {
    "status": "classic-only",
-   "work": "C12"
+   "work": "C12",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "network-campaign": {
    "status": "classic-only",
-   "work": "C7"
+   "work": "C7",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "nomad": {
    "status": "classic-only",
-   "work": "C7"
+   "work": "C7",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "nomad-drive": {
    "status": "classic-only",
-   "work": "C7"
+   "work": "C7",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "nomad-scenes": {
    "status": "engine",
-   "work": "C7"
+   "work": "C7",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "nomad-wild": {
    "status": "unwired",
-   "work": "C7"
+   "work": "C7",
+   "disposition": "keep",
+   "why": "Live: nomad.js and nomad-drive.js call it through Game.nomadWild (the census cannot see that). It belongs to The Long Way Home, work item C7."
   },
   "npc-triggers": {
    "status": "engine",
-   "work": "C6"
+   "work": "C6",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "overtime": {
    "status": "engine",
-   "work": "C2"
+   "work": "C2",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "pantheon": {
    "status": "engine",
-   "work": "C13"
+   "work": "C13",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "party": {
    "status": "classic-only",
-   "work": "C11"
+   "work": "C11",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "party-bond": {
    "status": "engine",
-   "work": "C12"
+   "work": "C12",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "party-formal": {
    "status": "unwired",
-   "work": "C11"
+   "work": "C11",
+   "disposition": "keep",
+   "why": "Live: it wraps startCombat, tbVillagerTurn, tbDamage, tbEnd and the rest (the census cannot see wrappers). Parties are part of fights, work item C11."
   },
   "party-tactics": {
    "status": "engine",
-   "work": "C11"
+   "work": "C11",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "party-wiring": {
    "status": "engine",
-   "work": "C11"
+   "work": "C11",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "perceive": {
    "status": "classic-only",
-   "work": "C3"
+   "work": "C3",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "person-trust": {
    "status": "engine",
-   "work": "C12"
+   "work": "C12",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "place-lore": {
    "status": "native",
-   "work": "C1"
+   "work": "C1",
+   "disposition": "keep",
+   "why": "Built for the play loop."
   },
   "playloop": {
    "status": "native",
-   "work": "C1"
+   "work": "C1",
+   "disposition": "keep",
+   "why": "Built for the play loop."
   },
   "pods": {
    "status": "classic-only",
-   "work": "C7"
+   "work": "C7",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "practice-deeds": {
    "status": "engine",
-   "work": "C6"
+   "work": "C6",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "presentation": {
    "status": "classic-only",
-   "work": "C2"
+   "work": "C2",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "progression": {
    "status": "classic-only",
-   "work": "C13"
+   "work": "C13",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "regional-audio": {
-   "status": "infrastructure"
+   "status": "infrastructure",
+   "disposition": "keep",
+   "why": "Art, audio, text or tooling: carries over as it is."
   },
   "relay": {
    "status": "classic-only",
-   "work": "C7"
+   "work": "C7",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "relay-dialogue": {
    "status": "classic-only",
-   "work": "C7"
+   "work": "C7",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "roads": {
    "status": "classic-only",
-   "work": "C7"
+   "work": "C7",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "runRecords": {
    "status": "engine",
-   "work": "C13"
+   "work": "C13",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "safety-nets": {
    "status": "classic-only",
-   "work": "C11"
+   "work": "C11",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "scaleDiscovery": {
    "status": "engine",
-   "work": "C10"
+   "work": "C10",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "shelter": {
    "status": "classic-only",
-   "work": "C12"
+   "work": "C12",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "sig-w3b": {
    "status": "classic-only",
-   "work": "C11"
+   "work": "C11",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "sig-w3c": {
    "status": "classic-only",
-   "work": "C11"
+   "work": "C11",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "sig-w4": {
    "status": "classic-only",
-   "work": "C11"
+   "work": "C11",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "sig-w5": {
    "status": "classic-only",
-   "work": "C11"
+   "work": "C11",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "signature-wave3a": {
    "status": "classic-only",
-   "work": "C11"
+   "work": "C11",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "skill-teaching": {
    "status": "engine",
-   "work": "C5"
+   "work": "C5",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "spawn-knack": {
    "status": "classic-only",
-   "work": "C2"
+   "work": "C2",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "sprites": {
-   "status": "infrastructure"
+   "status": "infrastructure",
+   "disposition": "keep",
+   "why": "Art, audio, text or tooling: carries over as it is."
   },
   "stageBeats": {
    "status": "classic-only",
-   "work": "C2"
+   "work": "C2",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "standing": {
    "status": "engine",
-   "work": "C6"
+   "work": "C6",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "standoff": {
    "status": "native",
-   "work": "C1"
+   "work": "C1",
+   "disposition": "keep",
+   "why": "Built for the play loop."
   },
   "statusEffects": {
    "status": "classic-only",
-   "work": "C11"
+   "work": "C11",
+   "disposition": "keep",
+   "why": "The engine for poison, bleed, fear and the rest. Applied by the engine; app.js only draws the badges."
   },
   "table": {
    "status": "classic-only",
-   "work": "C13"
+   "work": "C13",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "table-assimilated": {
    "status": "unwired",
-   "work": "C13"
+   "work": "C13",
+   "disposition": "keep",
+   "why": "Live: registers its Table path at load (tableRegisterPath). Reached when the Table is (C13)."
   },
   "table-beloved": {
    "status": "unwired",
-   "work": "C13"
+   "work": "C13",
+   "disposition": "keep",
+   "why": "Live: registers its Table path at load (tableRegisterPath). Reached when the Table is (C13)."
   },
   "table-defiant": {
    "status": "unwired",
-   "work": "C13"
+   "work": "C13",
+   "disposition": "keep",
+   "why": "Live: registers its Table path at load (tableRegisterPath). Reached when the Table is (C13)."
   },
   "table-feared": {
    "status": "engine",
-   "work": "C13"
+   "work": "C13",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "table-indispensable": {
    "status": "unwired",
-   "work": "C13"
+   "work": "C13",
+   "disposition": "keep",
+   "why": "Live: registers its Table path at load (tableRegisterPath). Reached when the Table is (C13)."
   },
   "table-relay": {
    "status": "unwired",
-   "work": "C13"
+   "work": "C13",
+   "disposition": "keep",
+   "why": "Live: registers its Table path at load (tableRegisterPath). Reached when the Table is (C13)."
   },
   "table-storm": {
    "status": "unwired",
-   "work": "C13"
+   "work": "C13",
+   "disposition": "keep",
+   "why": "Live: registers its Table path at load (tableRegisterPath). Reached when the Table is (C13)."
   },
   "table-witness": {
    "status": "unwired",
-   "work": "C13"
+   "work": "C13",
+   "disposition": "keep",
+   "why": "Live: registers its Table path at load (tableRegisterPath). Reached when the Table is (C13)."
   },
   "telemetry-hooks": {
-   "status": "infrastructure"
+   "status": "infrastructure",
+   "disposition": "keep",
+   "why": "Art, audio, text or tooling: carries over as it is."
   },
   "temperature": {
    "status": "engine",
-   "work": "C4"
+   "work": "C4",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "text": {
-   "status": "infrastructure"
+   "status": "infrastructure",
+   "disposition": "keep",
+   "why": "Art, audio, text or tooling: carries over as it is."
   },
   "tile-scenes": {
-   "status": "infrastructure"
+   "status": "infrastructure",
+   "disposition": "keep",
+   "why": "Art, audio, text or tooling: carries over as it is."
   },
   "timeSettlement": {
    "status": "classic-only",
-   "work": "C12"
+   "work": "C12",
+   "disposition": "keep",
+   "why": "Save safety: commits a save only after time, sleep, dawn and combat settle. Runs under any screen (app.js calls it at the boundary)."
   },
   "titans": {
    "status": "partial",
-   "work": "C13"
+   "work": "C13",
+   "disposition": "convert",
+   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
   },
   "tools-stashes": {
    "status": "partial",
-   "work": "C8"
+   "work": "C8",
+   "disposition": "convert",
+   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
   },
   "tracks": {
    "status": "partial",
-   "work": "C13"
+   "work": "C13",
+   "disposition": "convert",
+   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
   },
   "trial-deeds": {
    "status": "engine",
-   "work": "C6"
+   "work": "C6",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "triggers": {
-   "status": "engine-core"
+   "status": "engine-core",
+   "disposition": "keep",
+   "why": "The shared engine: the play loop runs on it unchanged."
   },
   "truth": {
    "status": "engine",
-   "work": "C5"
+   "work": "C5",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "ui": {
-   "status": "infrastructure"
+   "status": "infrastructure",
+   "disposition": "keep",
+   "why": "app.js: the classic screens. They stay reachable (\"Classic view\") until every screen in this ledger is converted; see screens."
   },
   "villageAgency": {
    "status": "classic-only",
-   "work": "C6"
+   "work": "C6",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "villagePressure": {
    "status": "engine",
-   "work": "C10"
+   "work": "C10",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "villager-agency": {
    "status": "engine",
-   "work": "C6"
+   "work": "C6",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "villager-brain": {
    "status": "engine",
-   "work": "C5"
+   "work": "C5",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "villager-build": {
    "status": "engine",
-   "work": "C6"
+   "work": "C6",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "villager-goals": {
    "status": "engine",
-   "work": "C6"
+   "work": "C6",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "villager-mapmem": {
    "status": "engine",
-   "work": "C5"
+   "work": "C5",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "villager-objectives": {
    "status": "engine",
-   "work": "C6"
+   "work": "C6",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "villager-roster": {
    "status": "classic-only",
-   "work": "C12"
+   "work": "C12",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "voice-piper": {
-   "status": "infrastructure"
+   "status": "infrastructure",
+   "disposition": "keep",
+   "why": "Art, audio, text or tooling: carries over as it is."
   },
   "voice-system": {
-   "status": "infrastructure"
+   "status": "infrastructure",
+   "disposition": "keep",
+   "why": "Art, audio, text or tooling: carries over as it is."
   },
   "waves": {
    "status": "classic-only",
-   "work": "C2"
+   "work": "C2",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "wayfarers": {
    "status": "classic-only",
-   "work": "C7"
+   "work": "C7",
+   "disposition": "convert",
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "where-are-we": {
    "status": "native",
-   "work": "C3"
+   "work": "C3",
+   "disposition": "keep",
+   "why": "Built for the play loop."
   },
   "win-plan": {
    "status": "engine",
-   "work": "C6"
+   "work": "C6",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "world": {
    "status": "engine",
+   "work": "C10",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+  }
+ },
+ "areas": {
+  "TIME ECONOMY": {
+   "disposition": "keep",
+   "why": "Game.init and the clock: engine."
+  },
+  "REGIONS": {
+   "disposition": "keep",
+   "why": "Regions, climates and species pools: engine and content. The play loop already reads them."
+  },
+  "EXPEDITION SETUP": {
+   "disposition": "convert",
+   "why": "New game, roster and languages. The play loop starts after setup; the setup screens are classic and stay so until converted.",
+   "work": "C13"
+  },
+  "NON-VERBAL COMMUNICATION": {
+   "disposition": "convert",
+   "why": "Gesture, draw and read with people you cannot talk to; craft, traps, books, giving food. Reached through classic screens.",
+   "work": "C12"
+  },
+  "THEFT & INTIMIDATION": {
+   "disposition": "convert",
+   "why": "Stealing from and threatening people. Classic person sheet only.",
+   "work": "C8"
+  },
+  "SOCIAL ACTIONS: paths to the content": {
+   "disposition": "convert",
+   "why": "Deals, appeals, comfort, amends, mediation. Classic person sheet only.",
+   "work": "C12"
+  },
+  "LEADERSHIP LINE POOLS & CONTENDER ESCALATION ARC": {
+   "disposition": "convert",
+   "why": "Rally, ask support, challenges for leadership, gossip, quests. Classic.",
+   "work": "C12"
+  },
+  "LEADER PLAYSTYLE: DELEGATION": {
+   "disposition": "convert",
+   "why": "Assigning villagers to tasks. Classic.",
+   "work": "C12"
+  },
+  "REMOTE ASSIGNMENT: leadership abilities": {
+   "disposition": "convert",
+   "why": "Leadership abilities used at a distance. Classic.",
+   "work": "C12"
+  },
+  "LIVING WORLD: the land remembers": {
+   "disposition": "keep",
+   "why": "Depletion and regrowth: engine. placeLore reads it."
+  },
+  "VILLAGE KNOWLEDGE POOL": {
+   "disposition": "convert",
+   "why": "Save/load and the village roster, knowledge, debrief and power views. The play loop saves through the engine; the views are classic.",
+   "work": "C12"
+  },
+  "DISEASE REWORK": {
+   "disposition": "convert",
+   "why": "Diagnose, tend, remedies and medicine. Classic person sheet.",
+   "work": "C12"
+  },
+  "LINE OF SIGHT": {
+   "disposition": "convert",
+   "why": "Water, fire, camp, tents, charcoal, path walking. Some reached from place actions; camp and fire upkeep are classic.",
+   "work": "C14"
+  },
+  "ALIVE: needs-driven villagers": {
+   "disposition": "keep",
+   "why": "Villager needs: engine.",
+   "work": "C6"
+  },
+  "STRANGERS → PEOPLE": {
+   "disposition": "keep",
+   "why": "How strangers become named people: engine, used by the play loop."
+  },
+  "GOALS": {
+   "disposition": "keep",
+   "why": "Villager goals and quirks: engine. Seen in the classic person sheet.",
+   "work": "C6"
+  },
+  "REPUTATION": {
+   "disposition": "keep",
+   "why": "Reputation and witnesses: engine.",
+   "work": "C6"
+  },
+  "LEADERSHIP COMPETITION": {
+   "disposition": "keep",
+   "why": "Who leads Haven: engine. Seen in classic.",
+   "work": "C12"
+  },
+  "KNOWLEDGE TAXONOMY: knowledge about ANYTHING": {
+   "disposition": "keep",
+   "why": "Knowledge of anything: engine. Techniques listed in classic.",
+   "work": "C3"
+  },
+  "NPC TIME ECONOMY": {
+   "disposition": "keep",
+   "why": "Villagers' time: engine."
+  },
+  "DAY/NIGHT: continuous time": {
+   "disposition": "keep",
+   "why": "Day parts and night spawns: engine.",
+   "work": "C4"
+  },
+  "SLEEP": {
+   "disposition": "keep",
+   "why": "Sleep and dawn: engine, called by the play loop."
+  },
+  "THE COMMONS": {
+   "disposition": "keep",
+   "why": "Shared ground depletion: engine."
+  },
+  "HAVEN RAID COOLDOWN": {
+   "disposition": "keep",
+   "why": "Raid pacing: engine."
+  },
+  "FARMING": {
+   "disposition": "convert",
+   "why": "Plots, sowing, tending, harvest, trap markers. Classic.",
+   "work": "C14"
+  },
+  "ALIVE: monsters are animals": {
+   "disposition": "keep",
+   "why": "Monster life: engine."
+  },
+  "MONSTER KNOWLEDGE: progressive disclosure": {
+   "disposition": "keep",
+   "why": "What you know of a monster: engine, read by the place screen.",
+   "work": "C3"
+  },
+  "VILLAGE NAMING": {
+   "disposition": "keep",
+   "why": "Naming monsters and the village: engine.",
+   "work": "C12"
+  },
+  "STANCE MACHINE: monsters are animals": {
+   "disposition": "convert",
+   "why": "Monster stance and approach, the tent intruder, System arrival beats. Partly in the place screen (standoff.js).",
+   "work": "C11"
+  },
+  "RELIC BOND": {
+   "disposition": "convert",
+   "why": "Abilities, slots, evolutions and relic choices. Classic sheets.",
+   "work": "C13"
+  },
+  "1. FAN CARE PACKAGE": {
+   "disposition": "convert",
+   "why": "An authored day-14 event. Classic.",
+   "work": "C2"
+  },
+  "2. THE QUIET WOODS": {
+   "disposition": "convert",
+   "why": "An authored day-16 event. Classic.",
+   "work": "C2"
+  },
+  "3. SYSTEM COOKING LESSON": {
+   "disposition": "convert",
+   "why": "An authored day-18 quest: no caller found yet.",
+   "work": "C2"
+  },
+  "4. RIVER TRADER": {
+   "disposition": "keep",
+   "why": "The trader: the play loop reaches it."
+  },
+  "5. TRIAL OF THE SYSTEM": {
+   "disposition": "keep",
+   "why": "An authored day-24 challenge: engine fires it.",
+   "work": "C2"
+  },
+  "6. STORM FRONT": {
+   "disposition": "convert",
+   "why": "An authored day-27 event and village quests. Classic for its choices.",
+   "work": "C2"
+  },
+  "SYSTEM QUESTS": {
+   "disposition": "convert",
+   "why": "The System's quests, eating from stores. Classic.",
+   "work": "C2"
+  },
+  "ABILITY LANES": {
+   "disposition": "convert",
+   "why": "Teaching ability skills. Classic.",
+   "work": "C13"
+  },
+  "KNOWLEDGE EFFECTS": {
+   "disposition": "keep",
+   "why": "What knowing does: engine."
+  },
+  "ABILITY SYNERGIES": {
+   "disposition": "convert",
+   "why": "Synergies and the pantry draw. Shown in classic.",
+   "work": "C13"
+  },
+  "THE FEAST BUNDLE": {
+   "disposition": "convert",
+   "why": "Planning and hosting a feast. Classic.",
+   "work": "C14"
+  },
+  "TURN-BASED GRID COMBAT": {
+   "disposition": "convert",
+   "why": "The grid fight. Opens from the place screen; the fight itself is classic (ONE-GAME.md).",
+   "work": "C11"
+  },
+  "earned knowledge": {
+   "disposition": "keep",
+   "why": "Learned attack patterns: engine.",
+   "work": "C11"
+  },
+  "MONSTER COUNTERS": {
+   "disposition": "convert",
+   "why": "Teaching counters to monsters. Classic.",
+   "work": "C11"
+  },
+  "SWEEPING BEAM": {
+   "disposition": "convert",
+   "why": "The beam fights (the high-beam deer). Classic grid; prototype in evidence/2026-12-15/one-game.",
+   "work": "C11"
+  },
+  "SCORCHED EARTH": {
+   "disposition": "convert",
+   "why": "Grid moves, strikes, study, eating in a fight, terrain. Classic grid.",
+   "work": "C11"
+  },
+  "ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE": {
+   "disposition": "convert",
+   "why": "Telegraphs and phase badges. Classic grid.",
+   "work": "C11"
+  },
+  "MONSTER BATCH 2: bespoke encounter behavior": {
+   "disposition": "convert",
+   "why": "Gravity well, shout, rally, war cry, offering food in a fight. Classic grid.",
+   "work": "C11"
+  },
+  "BATCH 3": {
+   "disposition": "convert",
+   "why": "Beam and duck lanes, fight end. Classic grid.",
+   "work": "C11"
+  },
+  "MULTI-MOVE ENGINE": {
+   "disposition": "convert",
+   "why": "Move odds in fights. Classic grid.",
+   "work": "C11"
+  },
+  "BATCH 3 (2)": {
+   "disposition": "convert",
+   "why": "More bespoke encounter behavior. Classic grid.",
+   "work": "C11"
+  },
+  "PHOENIX REWORK": {
+   "disposition": "convert",
+   "why": "Codex, pantry knowledge, monster food safety, d-pad side. Mostly classic sheets.",
+   "work": "C3"
+  }
+ },
+ "content": {
+  "abilities.json": {
+   "disposition": "keep",
+   "why": "Abilities (C13).",
+   "work": "C13"
+  },
+  "alienPlayers.json": {
+   "disposition": "keep",
+   "why": "The alien audience (C2).",
+   "work": "C2"
+  },
+  "animals.json": {
+   "disposition": "keep",
+   "why": "Animals: activity by time of day is C4.",
+   "work": "C4"
+  },
+  "arrivalText.json": {
+   "disposition": "keep",
+   "why": "The System's arrival text (C2).",
+   "work": "C2"
+  },
+  "background_survivors.json": {
+   "disposition": "keep",
+   "why": "Survivor backgrounds (C6).",
+   "work": "C6"
+  },
+  "biomes.json": {
+   "disposition": "keep",
+   "why": "Biomes (C10).",
    "work": "C10"
+  },
+  "books.json": {
+   "disposition": "keep",
+   "why": "Books (C3).",
+   "work": "C3"
+  },
+  "build-notes.json": {
+   "disposition": "keep",
+   "why": "Build notes."
+  },
+  "cell_defs.json": {
+   "disposition": "keep",
+   "why": "What every cell is and can do."
+  },
+  "challenge-options.json": {
+   "disposition": "keep",
+   "why": "Challenge content (C2).",
+   "work": "C2"
+  },
+  "characterGen.json": {
+   "disposition": "keep",
+   "why": "Character generation."
+  },
+  "climates.json": {
+   "disposition": "keep",
+   "why": "Climates (C4).",
+   "work": "C4"
+  },
+  "contests.json": {
+   "disposition": "keep",
+   "why": "Contest content. Contests are a card in the play loop; the show is C2.",
+   "work": "C2"
+  },
+  "cooking.json": {
+   "disposition": "keep",
+   "why": "Cooking and preserving. Used at Haven; processing at home is C14.",
+   "work": "C14"
+  },
+  "difficulty-curve.json": {
+   "disposition": "keep",
+   "why": "Difficulty pacing."
+  },
+  "early-variety.json": {
+   "disposition": "keep",
+   "why": "Early-game variety."
+  },
+  "events.json": {
+   "disposition": "keep",
+   "why": "Authored events (C2).",
+   "work": "C2"
+  },
+  "evolutions.json": {
+   "disposition": "keep",
+   "why": "Ability evolutions (C13).",
+   "work": "C13"
+  },
+  "favor-rules.json": {
+   "disposition": "keep",
+   "why": "Favors villagers ask (C12).",
+   "work": "C12"
+  },
+  "feast-surge.json": {
+   "disposition": "keep",
+   "why": "Feasts. Classic; C14.",
+   "work": "C14"
+  },
+  "foreignSpeech.json": {
+   "disposition": "keep",
+   "why": "Foreign speech (C7).",
+   "work": "C7"
+  },
+  "gardening.json": {
+   "disposition": "keep",
+   "why": "Gardens. Classic; C14.",
+   "work": "C14"
+  },
+  "godpaths.json": {
+   "disposition": "keep",
+   "why": "God paths (C13).",
+   "work": "C13"
+  },
+  "intuitions.json": {
+   "disposition": "keep",
+   "why": "How growth is felt at night."
+  },
+  "items.json": {
+   "disposition": "keep",
+   "why": "Every item, its weight and food data. The play loop uses it through the engine.",
+   "work": "C14"
+  },
+  "justiceVoice.json": {
+   "disposition": "keep",
+   "why": "Justice lines (C12).",
+   "work": "C12"
+  },
+  "keepsakes.json": {
+   "disposition": "keep",
+   "why": "Keepsakes: the play loop reads it."
+  },
+  "knowledge.json": {
+   "disposition": "keep",
+   "why": "What can be known (C3).",
+   "work": "C3"
+  },
+  "ladder-capstones.json": {
+   "disposition": "keep",
+   "why": "Ladder capstones (C13).",
+   "work": "C13"
+  },
+  "lifeseeds.json": {
+   "disposition": "keep",
+   "why": "Life seeds (C13).",
+   "work": "C13"
+  },
+  "locations.json": {
+   "disposition": "keep",
+   "why": "Locations and landmarks (C9, C10).",
+   "work": "C10"
+  },
+  "migration.json": {
+   "disposition": "keep",
+   "why": "Migration and other havens (C7).",
+   "work": "C7"
+  },
+  "monsterBehaviors.json": {
+   "disposition": "keep",
+   "why": "Monster behaviors (C11).",
+   "work": "C11"
+  },
+  "monsters.json": {
+   "disposition": "keep",
+   "why": "Monsters: parts are never read yet (C11).",
+   "work": "C11"
+  },
+  "nameCultures.json": {
+   "disposition": "keep",
+   "why": "Names."
+  },
+  "originPicker.json": {
+   "disposition": "keep",
+   "why": "Origins."
+  },
+  "pellet-boost.json": {
+   "disposition": "keep",
+   "why": "Pellet food boost (C14).",
+   "work": "C14"
+  },
+  "place-lore.json": {
+   "disposition": "keep",
+   "why": "Yield levels, written by simulation."
+  },
+  "plants.json": {
+   "disposition": "keep",
+   "why": "Plants (C3, C14).",
+   "work": "C3"
+  },
+  "presentation.json": {
+   "disposition": "keep",
+   "why": "The presentation ladder (C13).",
+   "work": "C13"
+  },
+  "recipes.json": {
+   "disposition": "keep",
+   "why": "Crafting recipes. Crafting is classic; C14 brings processing home.",
+   "work": "C14"
+  },
+  "regions.json": {
+   "disposition": "keep",
+   "why": "Regions (C10).",
+   "work": "C10"
+  },
+  "relicEnhancements.json": {
+   "disposition": "keep",
+   "why": "Relics (C13).",
+   "work": "C13"
+  },
+  "reward-economy.json": {
+   "disposition": "keep",
+   "why": "Reward pacing."
+  },
+  "roads.json": {
+   "disposition": "keep",
+   "why": "The three roads (C7).",
+   "work": "C7"
+  },
+  "schemas.json": {
+   "disposition": "keep",
+   "why": "Developer schemas for the other data files; never loaded by the game."
+  },
+  "stage-beats.json": {
+   "disposition": "keep",
+   "why": "Progression beats (C2, C13).",
+   "work": "C2"
+  },
+  "statusEffects.json": {
+   "disposition": "keep",
+   "why": "Status effects."
+  },
+  "synergies.json": {
+   "disposition": "keep",
+   "why": "Synergies (C13).",
+   "work": "C13"
+  },
+  "table-beats.json": {
+   "disposition": "keep",
+   "why": "The Table (C13).",
+   "work": "C13"
+  },
+  "table-endings.json": {
+   "disposition": "keep",
+   "why": "The Table's endings (C13).",
+   "work": "C13"
+  },
+  "titans.json": {
+   "disposition": "keep",
+   "why": "Titans (C13).",
+   "work": "C13"
+  },
+  "tracks.json": {
+   "disposition": "keep",
+   "why": "Growth tracks: felt at night."
+  },
+  "villagers.json": {
+   "disposition": "keep",
+   "why": "Villagers (C6).",
+   "work": "C6"
+  },
+  "wave-ledger.json": {
+   "disposition": "keep",
+   "why": "Waves (C13).",
+   "work": "C13"
+  }
+ },
+ "dispositions": {
+  "keep": "Carries over as it is: the play loop already gives the player this, or it is engine rules, infrastructure or content that work under any screen. A keep can still name a work item where the player should meet it more.",
+  "convert": "The player can reach it only through the classic view, or as a message line, or not at all. Port its decisions into the play loop; its content and rules stay.",
+  "retire": "Superseded by something the conversion built. Only a way of playing is retired, never content: the entry names what replaced it, where its content lives now, and the work items that must be done before it goes (retireWhen)."
+ },
+ "screens": {
+  "Classic map and d-pad roaming": {
+   "marker": "D-PAD MOVEMENT",
+   "disposition": "retire",
+   "why": "Walking the board tile by tile was how a day was played. The dawn, journey and place screens replace it as the way to play a day. The d-pad stays for fights until C11 decides their form.",
+   "replacedBy": "playloop.js dawn and place screens, journeys.js",
+   "contentKept": "Every cell action is reached from the place screen (areaActions, doContextAction); every tile is still on the map.",
+   "retireWhen": [
+    "C11",
+    "C12"
+   ]
+  },
+  "Inline interaction slot under the map": {
+   "marker": "INLINE INTERACTION SLOT",
+   "disposition": "retire",
+   "why": "The strip of actions under the classic map. The place screen's actions and the evening's decisions replace it.",
+   "replacedBy": "playloop.js place actions and the evening screen",
+   "contentKept": "The same actions run through doContextAction and runCellAction; person actions move to person cards (C12).",
+   "retireWhen": [
+    "C8",
+    "C12"
+   ]
+  },
+  "Person sheet": {
+   "marker": "PERSON SHEET",
+   "disposition": "convert",
+   "why": "Everything you can do with a person: talk, trade, steal, comfort, tend, recruit. Classic only.",
+   "work": "C12"
+  },
+  "Chat view (conversations)": {
+   "marker": "CHAT VIEW",
+   "disposition": "convert",
+   "why": "Conversations, the System's talk and villagers' talk. Classic only.",
+   "work": "C12"
+  },
+  "Sheets: pack, codex, character": {
+   "marker": "SHEET SYSTEM",
+   "disposition": "keep",
+   "why": "The play loop already opens them from its menu (invSheet, codexScreen, characterSheet)."
+  },
+  "Grid fight: targeting, telegraphs, fight audio": {
+   "marker": "TARGETING MODE",
+   "disposition": "convert",
+   "why": "The fight itself. ONE-GAME.md proposes its form; Steve's calls 1-9 are open.",
+   "work": "C11"
+  },
+  "Haven panel and roster": {
+   "marker": "function openRoster",
+   "disposition": "convert",
+   "why": "\"Everyone at Haven\" opens the classic roster, stores and plans.",
+   "work": "C12"
+  },
+  "Debug mode": {
+   "marker": "DEBUG MODE",
+   "disposition": "keep",
+   "why": "Developer tooling."
   }
  }
 }

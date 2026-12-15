@@ -15,6 +15,13 @@
 // census by call sites, not proof that the player meets the system: the
 // decisions about each system live in docs/conversion/ledger.json.
 //
+// Two more inventories, so nothing in the game goes unmapped:
+//   areas   : game.js is one system but ~50k lines; each of its
+//             "// ==== NAME ====" sections is an area, its methods reached
+//             by the same rules as above
+//   content : every src/data/*.json file, the data key it loads into and
+//             the files that read that key
+//
 // Usage:
 //   node scripts/conversion-census.js          write docs/conversion/census.json and census.md
 //   node scripts/conversion-census.js --check  fail if either is stale (read-only)
@@ -108,7 +115,85 @@ function census() {
   return systems;
 }
 
-function render(systems) {
+// The methods game.js defines at the top level of its Game object, by the
+// section header above them.
+function areas() {
+  const files = listJs(JS);
+  const code = {};
+  for (const f of files) code[path.relative(JS, f).replace(/\\/g, '/')] = fs.readFileSync(f, 'utf8');
+  const lines = code['game.js'].split('\n');
+  const out = [];
+  let cur = null;
+  const open = (name, line) => { cur = { area: name, line, methods: [] }; out.push(cur); };
+  open('(before the first section)', 1);
+  lines.forEach((l, i) => {
+    const h = l.match(/^\s*\/\/ ={3,}\s*(.*?)\s*=*\s*$/);
+    if (h && h[1]) { open(h[1].replace(/\s*\(.*$/, '').replace(/[:.,]+$/, '').trim().slice(0, 60), i + 1); return; }
+    const m = l.match(/^    (?:async )?([a-zA-Z_$][\w$]*)\s*\([^)]*\)\s*\{\s*$/);
+    if (m && !['if', 'for', 'while', 'switch', 'catch', 'function'].includes(m[1])) cur.methods.push(m[1]);
+  });
+  const others = Object.entries(code).filter(([f]) => f !== 'game.js');
+  const reachOf = (fn) => {
+    const re = new RegExp('\\.' + fn.replace(/\$/g, '\\$') + '\\s*\\(|[\'"]' + fn.replace(/\$/g, '\\$') + '[\'"]');
+    let r = new RegExp('this\\.' + fn.replace(/\$/g, '\\$') + '\\s*\\(').test(code['game.js']) ? 'engine' : 'unwired';
+    for (const [f, src] of others) {
+      if (!re.test(src)) continue;
+      const k = PLAYLOOP.includes(f) ? 'play-loop' : CLASSIC.includes(f) ? 'classic' : 'engine';
+      if (RANK[k] > RANK[r]) r = k;
+    }
+    return r;
+  };
+  // Section names repeat in places (two "BATCH 3"s): number the repeats.
+  const seen = {};
+  return out.filter(a => a.methods.length).map(a => {
+    seen[a.area] = (seen[a.area] || 0) + 1;
+    const name = seen[a.area] > 1 ? `${a.area} (${seen[a.area]})` : a.area;
+    const rs = a.methods.map(reachOf);
+    let reach = 'unwired';
+    for (const r of rs) if (RANK[r] > RANK[reach]) reach = r;
+    return { area: name, line: a.line, reach, methods: a.methods.length,
+      playLoop: rs.filter(r => r === 'play-loop').length, classicOnly: rs.filter(r => r === 'classic').length };
+  });
+}
+
+// Every data file: what key it loads into and which files read that key.
+function content() {
+  const files = listJs(JS);
+  const code = {};
+  for (const f of files) code[path.relative(JS, f).replace(/\\/g, '/')] = fs.readFileSync(f, 'utf8');
+  const all = Object.values(code).join('\n');
+  // Game.init loads most files in one destructured Promise.all: pair the
+  // names with the files.
+  const bulk = [];
+  const pm = code['game.js'].match(/const \[([^\]]+)\] = await Promise\.all\(\s*\[([^\]]+)\]\.map\(get\)\)/);
+  if (pm) {
+    const ks = pm[1].split(',').map(x => x.trim()), fs2 = pm[2].split(',').map(x => x.trim().replace(/^['"]|['"]$/g, ''));
+    ks.forEach((k, i) => bulk.push([k, fs2[i]]));
+  }
+  const DATA = path.join(ROOT, 'src', 'data');
+  const out = [];
+  for (const name of fs.readdirSync(DATA).filter(n => n.endsWith('.json')).sort()) {
+    const keys = new Set();
+    const re = new RegExp('data\\.([A-Za-z_$][\\w$]*)\\s*=\\s*(?:await\\s+)?\\w+\\(\\s*[\'"]' + name.replace(/[.]/g, '\\.') + '[\'"]', 'g');
+    let m;
+    while ((m = re.exec(all))) keys.add(m[1]);
+    for (const [k, f] of bulk) if (f === name) keys.add(k);
+    const named = new RegExp('[\'"/]' + name.replace(/[.]/g, '\\.') + '[\'"?]');
+    const readers = [];
+    for (const [f, src] of Object.entries(code)) {
+      const uses = [...keys].some(k => new RegExp('data\\.' + k + '\\b').test(src)) || named.test(src);
+      if (uses) readers.push(f);
+    }
+    let reach = 'unread';
+    if (readers.some(f => PLAYLOOP.includes(f))) reach = 'play-loop';
+    else if (readers.some(f => CLASSIC.includes(f))) reach = 'classic';
+    else if (readers.length) reach = 'engine';
+    out.push({ file: name, keys: [...keys].sort(), reach, readers: readers.sort() });
+  }
+  return out;
+}
+
+function render(systems, ar, ct) {
   const n = k => systems.filter(s => s.reach === k).length;
   const rows = systems.map(s => `| ${s.system} | \`${s.file}\` | ${s.reach} | ${s.playLoop}/${s.functions} | ${s.classicOnly} |`);
   return [
@@ -124,14 +209,28 @@ function render(systems) {
     '|---|---|---|---|---|',
     ...rows,
     '',
+    '## game.js areas',
+    '',
+    'Each `// ==== NAME ====` section of game.js, by where its methods are called from.',
+    '',
+    '| Area | Line | Reach | Methods the play loop calls | Methods only the classic screens call | Methods |',
+    '|---|---|---|---|---|---|',
+    ...ar.map(a => `| ${a.area} | ${a.line} | ${a.reach} | ${a.playLoop} | ${a.classicOnly} | ${a.methods} |`),
+    '',
+    '## Content (src/data)',
+    '',
+    '| File | Loads into | Reach | Read by |',
+    '|---|---|---|---|',
+    ...ct.map(c => `| ${c.file} | ${c.keys.join(', ') || '(by name)'} | ${c.reach} | ${c.readers.join(', ')} |`),
+    '',
   ].join('\n');
 }
 
 function main() {
   const check = process.argv.includes('--check');
-  const systems = census();
-  const json = JSON.stringify({ playLoopFiles: PLAYLOOP, systems }, null, 1) + '\n';
-  const md = render(systems);
+  const systems = census(), ar = areas(), ct = content();
+  const json = JSON.stringify({ playLoopFiles: PLAYLOOP, systems, areas: ar, content: ct }, null, 1) + '\n';
+  const md = render(systems, ar, ct);
   const jp = path.join(OUT_DIR, 'census.json'), mp = path.join(OUT_DIR, 'census.md');
   if (check) {
     const stale = [];
@@ -145,8 +244,8 @@ function main() {
   fs.writeFileSync(jp, json);
   fs.writeFileSync(mp, md);
   const n = k => systems.filter(s => s.reach === k).length;
-  console.log(`conversion census: ${systems.length} systems · play-loop ${n('play-loop')} · classic ${n('classic')} · engine ${n('engine')} · unwired ${n('unwired')}`);
+  console.log(`conversion census: ${systems.length} systems · play-loop ${n('play-loop')} · classic ${n('classic')} · engine ${n('engine')} · unwired ${n('unwired')}; ${ar.length} game.js areas; ${ct.length} data files (${ct.filter(c => c.reach === 'unread').length} unread)`);
 }
 
 if (require.main === module) main();
-module.exports = { census, PLAYLOOP };
+module.exports = { census, areas, content, PLAYLOOP };

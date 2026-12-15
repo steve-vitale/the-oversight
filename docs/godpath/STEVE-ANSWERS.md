@@ -959,3 +959,19 @@ Steve, verbatim (chat, 2026-12-15):
   selfishly according to their personality.
 - Copy from the existing game where possible; much of it exists, at least
   as scaffolding.
+
+## Do it all: keep, convert or retire (2026-12-15)
+
+Steve, verbatim (chat, 2026-12-15):
+
+> "Okay so do it all. Preserve original game content. Get everything mapped
+> as keep, convert, or retire. Flesh anything out where necessary."
+
+### What follows directly
+
+- The whole conversion queue is to be done, not only planned.
+- Original game content is preserved: nothing content-bearing is retired.
+- Every part of the game is mapped as keep, convert or retire
+  (`docs/conversion/ledger.json`; `scripts/test-conversion-ledger.js`
+  fails if anything is unmapped).
+- Where a system is thin, it is fleshed out rather than ported as is.
