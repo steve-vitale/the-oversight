@@ -16,15 +16,20 @@
 //   - placeLoreHearFire() -> [{who, x, y, act, kcal, units, day, empty}]: at Haven, hear the unheard tellings (the evening fire)
 //   - placeLoreHeardTonight() -> the same, all heard this evening
 //   - placeLoreWho(vid) -> how a teller is said at the start of a line: a known first name, or the description you have of them
+//   - placeLoreVillagerHaul(vid, away, kcal) / placeLoreVillagerHunt(vid, at, kcal, aid): a forager or hunter who came home tells where they worked (game.js)
+//   - placeLoreTalk(vid) -> {heard, told}: a held conversation trades best ground both ways (conversation.js)
+//   - placeLoreToldTonight() -> [{x, y, act, gave, ground, story, to:[vid]}]: what you told the fire tonight (gave = what you got; story = the yield they hear, scaled by the ground you left)
 // rules:
 //   - learned_not_given: placeYield reads only state.placeGains. bountyFor, tile stock, wildlife and loot tables are never read (Steve: "Risk is learned, not given"; the same rule for reward).
 //   - hauls_are_measured: an account is what actually came into the pack (inventory diff), or water drunk or bottled, around the real verb (cellInteract, huntAnimal, fish, searchRoom, fillWater, gatherFallen, pruneBranches, cutTree, clearBrush). No verb outcome is predicted.
 //   - empty_hands_count: a forage, hunt, fish or search that brought nothing is an account too. It lowers what a place is believed to give.
 //   - ground_seen: a forage account keeps depletionLevel at that moment (what you saw when you left), never a later truth. Lines say how long ago it was seen.
 //   - survivors_tell: a villager's forage trip that comes home is an account of the ground they worked (who = their id, trip = true). It is heard only at Haven's fire (placeLoreHearFire from the evening screen, or at the latest Game.sleep at Haven); a villager who never came home tells nothing.
+//   - talk_trades_ground: a held conversation (conversation.js, 4+ lines) trades best ground both ways, as villagers do on a visit: their best seen place becomes an account from them, heard at once; your best recent find (honest, scaled by the ground you left) goes into their place memory as a story. Neither is told twice.
+//   - the_fire_runs_both_ways: at the fire, what you found foraging today is told to everyone sitting there, into their own place memory as a story (vbrainNotePlace secondhand); their own eyes outrank it. The story is honest: what you took is not there for them, so the yield they hear is what you got scaled by the ground you left (lush 1, thinning 0.6, picked 0.25, barren 0). A hunter who came home tells where, like a forager (ledger C5).
 //   - known_is_accounts: how well known a place is comes from the number of distinct days and people with accounts, never from visits alone.
 // consumes:
-//   - Game.cellInteract, huntAnimal, fish, searchRoom, fillWater, gatherFallen, pruneBranches, cutTree, clearBrush, sleep, genDetail, tileAt, depletionLevel, isSafeTile, displayName, journeyAtHome, playerTile, state.scholar.inventory/water/kcal/hydration
+//   - Game.vbrainNotePlace, npcNode, getPerson, Game.cellInteract, huntAnimal, fish, searchRoom, fillWater, gatherFallen, pruneBranches, cutTree, clearBrush, sleep, genDetail, tileAt, depletionLevel, isSafeTile, displayName, journeyAtHome, playerTile, state.scholar.inventory/water/kcal/hydration
 (function () {
   'use strict';
   const S = globalThis.Scattering;
@@ -223,13 +228,124 @@
     if (!away || away.nx == null || away.ny == null) return null;
     return tell('forage', away.nx, away.ny, { who: vid, kcal, items: {}, empty: !(kcal > 0), trip: true });
   }
+  // A hunter who came home (game.js villagerHuntResolve's caller): where
+  // they hunted and what they brought, told at the fire (ledger C5).
+  function villagerHunt(vid, at, kcal, aid) {
+    if (!at || at.x == null || at.y == null) return null;
+    let name = '';
+    try { const def = aid && (G.data.animals || []).find(a => a.id === aid); name = def ? def.name : ''; } catch (e) { console.warn('[placeLore] hunt name', e); }
+    return tell('hunt', at.x, at.y, { who: vid, kcal: kcal > 0 ? kcal : 0, items: kcal > 0 && name ? { [name + ' (meat)']: 1 } : {}, empty: !(kcal > 0), trip: true });
+  }
+
+  // The fire runs both ways (C5, Steve 2026-12-15: "villagers should be
+  // constant info source and vice versa"). What you found today is told to
+  // whoever sits at the fire, into their own place memory as a story
+  // (villager-brain notePlace, secondhand): their choice of ground reads it,
+  // and their own eyes outrank it. Only what you found by foraging: the
+  // brain keeps forage, and game only as seen with their own eyes.
+  function presentAtFire() {
+    const v = G.state.village || {};
+    const hx = v.px != null ? v.px : 4, hy = v.py != null ? v.py : 4;
+    const out = [];
+    for (const vid of (v.roster || [])) {
+      if (vid === G.villagerId) continue;
+      try {
+        const p = G.getPerson && G.getPerson(vid);
+        if (!p || p.dead) continue;
+        const n = G.npcNode && G.npcNode(vid);
+        if (n && n.nx === hx && n.ny === hy) out.push(vid);
+      } catch (e) { console.warn('[placeLore] at the fire', e); }
+    }
+    return out;
+  }
+  // How much of what a place gave is still there, by the ground you left
+  // (depletionLevel's words).
+  const LEFT = { lush: 1, thinning: 0.6, picked: 0.25, barren: 0 };
+  function tellTheFire() {
+    if (!G.vbrainNotePlace) return [];
+    const present = presentAtFire();
+    if (!present.length) return [];
+    const told = [];
+    for (const [k, list] of Object.entries(all())) {
+      for (const a of list) {
+        if (a.who !== 'you' || a.act !== 'forage' || a.day !== day() || a.toldFire) continue;
+        a.toldFire = true;
+        const [x, y] = k.split(',').map(Number);
+        const kcal = a.empty ? 0 : Math.round(a.kcal || 0);
+        // An honest story says what it gave and how you left it: what you
+        // took is not there for them (ground_seen). The brain hears the
+        // yield the ground still holds.
+        const story = Math.round(kcal * (a.ground && LEFT[a.ground] != null ? LEFT[a.ground] : 1));
+        // The kind of ground is part of the story (a place with no terrain is
+        // unknown ground to the brain).
+        let terrain = null;
+        try { const t = G.tileAt && G.tileAt(x, y); terrain = (t && t.type) || null; } catch (e) { console.warn('[placeLore] terrain', e); }
+        for (const vid of present) G.vbrainNotePlace(vid, x, y, { secondhand: true, toldBy: G.villagerId, terrain, forage: story });
+        told.push({ x, y, act: a.act, gave: kcal, ground: a.ground || null, story, to: present.slice() });
+      }
+    }
+    return told;
+  }
+
+  // Talk carries place news both ways (C5): a held conversation is two
+  // people trading where the good ground is, as villagers do with each other
+  // on a visit (villager-objectives, vbrainTellPlace). They tell you their
+  // best ground as they last saw it (an account from them, heard now: you
+  // were there to hear it); you tell them yours, honestly (what you got,
+  // scaled by the ground you left). A telling already on record is not
+  // told again.
+  function bestOwn(vid) {
+    const br = G.state.village && G.state.village.vbrain;
+    const mine = br && br.places && br.places[vid];
+    let best = null;
+    for (const [k, p] of Object.entries(mine || {})) {
+      if (!p || p.src !== 'seen' || !(p.forage > 0)) continue;
+      const [x, y] = k.split(',').map(Number);
+      if (G.isSafeTile && G.isSafeTile(x, y)) continue;
+      if (!best || p.forage > best.kcal) best = { x, y, kcal: Math.round(p.forage), day: p.lastVisitDay != null ? p.lastVisitDay : p.lastDay };
+    }
+    return best;
+  }
+  function bestYours() {
+    let best = null;
+    for (const [k, list] of Object.entries(all())) {
+      for (const a of list) {
+        if (a.who !== 'you' || a.act !== 'forage' || a.empty || !(a.kcal > 0) || day() - a.day > 7) continue;
+        const story = Math.round(a.kcal * (a.ground && LEFT[a.ground] != null ? LEFT[a.ground] : 1));
+        if (!best || story > best.story) { const [x, y] = k.split(',').map(Number); best = { x, y, gave: Math.round(a.kcal), ground: a.ground || null, story }; }
+      }
+    }
+    return best;
+  }
+  function talk(vid) {
+    if (!vid || vid === G.villagerId) return null;
+    const out = { heard: null, told: null };
+    const theirs = bestOwn(vid);
+    if (theirs && theirs.day != null && !gainsAt(theirs.x, theirs.y).some(a => a.act === 'forage' && a.who === vid && a.day === theirs.day)) {
+      const a = tell('forage', theirs.x, theirs.y, { who: vid, kcal: theirs.kcal, items: {}, empty: false, day: theirs.day });
+      if (a) { a.heard = true; a.talk = true; out.heard = theirs; }
+    }
+    const yours = bestYours();
+    if (yours && G.vbrainNotePlace) {
+      const known = G.state.village && G.state.village.vbrain && G.state.village.vbrain.places && G.state.village.vbrain.places[vid];
+      const had = known && known[yours.x + ',' + yours.y];
+      if (!(had && had.src === 'told' && had.toldBy === G.villagerId && had.forage === yours.story)) {
+        let terrain = null;
+        try { const t = G.tileAt && G.tileAt(yours.x, yours.y); terrain = (t && t.type) || null; } catch (e) { console.warn('[placeLore] terrain', e); }
+        const p = G.vbrainNotePlace(vid, yours.x, yours.y, { secondhand: true, toldBy: G.villagerId, terrain, forage: yours.story });
+        if (p && p.src === 'told') out.told = yours;
+      }
+    }
+    return out;
+  }
+
   // The fire: tellings are heard when the bearer is at Haven for the
   // evening (the play loop's "Go to the fire"), or at the latest when they
   // sleep there.
-  let heardTonight = [], heardDay = null;
+  let heardTonight = [], heardDay = null, toldTonight = [];
   function hearFire() {
     if (!(G.journeyAtHome && G.journeyAtHome()) || G.over) return [];
-    if (heardDay !== day()) { heardTonight = []; heardDay = day(); }
+    if (heardDay !== day()) { heardTonight = []; toldTonight = []; heardDay = day(); }
     const fresh = [];
     for (const [k, list] of Object.entries(all())) {
       for (const a of list) {
@@ -240,6 +356,7 @@
       }
     }
     heardTonight = heardTonight.concat(fresh);
+    try { toldTonight = toldTonight.concat(tellTheFire()); } catch (e) { console.warn('[placeLore] tell the fire', e); }
     return fresh;
   }
   const _sl = G.sleep;
@@ -363,6 +480,9 @@
     placeKnownness: knownness,
     placeTellYield: tell,
     placeLoreVillagerHaul: villagerHaul,
+    placeLoreVillagerHunt: villagerHunt,
+    placeLoreTalk: talk,
+    placeLoreToldTonight() { return toldTonight.slice(); }, // wired-exempt: what you told the fire tonight, for the night screen and the tests
     placeLoreHearFire: hearFire,
     placeLoreHeardTonight() { return heardTonight.slice(); },
   });

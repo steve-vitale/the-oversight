@@ -9231,6 +9231,8 @@
           if (this.noteDeed) this.noteDeed('conversation');
           if (this.creditDeed && vid && vid !== this.villagerId) this.creditDeed(vid, 'conversation');
           if (this.npcLearnFromTalk && vid && vid !== this.villagerId) this.npcLearnFromTalk(vid, 'player');
+          // Talk trades where the good ground is, both ways (placeLore, ledger C5).
+          try { if (this.placeLoreTalk && vid && vid !== this.villagerId) this.placeLoreTalk(vid); } catch (eP) { console.warn('[placeLore] talk', eP); }
         }
       } catch (eT) { console.warn('[tracks] convo deed', eT); }
       c.heldBeats = []; c.heldAsk = false; c.winddownQueued = false; c.windingDown = false;

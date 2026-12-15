@@ -1,0 +1,15 @@
+  [playloop seed 7] days=60 end=survived wave=3 arc=3 rank=regional table=0 won=0
+  [playloop seed 42] days=60 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 99] days=49 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 1234] days=60 end=survived wave=3 arc=3 rank=regional table=0 won=0
+  [playloop seed 555] days=51 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 777] days=60 end=survived wave=3 arc=3 rank=regional table=0 won=0
+  [playloop seed 2026] days=59 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 31337] days=46 end=village-lost wave=4 arc=3 rank=village table=0 won=0
+
+=== C5 fire both ways (no telling) ===  (playloop) seeds=[7,42,99,1234,555,777,2026,31337] days=60
+policy        n  won  medD  maxD  maxWave  nat%  inv%  sat%  vests  delib/d  deaths
+playloop      8  0    60    60    4        0     0     0     0      20.3     monster:combat:81,monster:villager combat:231,monster:expedition:43,player:the wild:10,player:dehydration:2,person:ambush:3,player:a stranger:2,player:sickness:1,villager:monster:28,player:the arena:3,villager:a wound that wouldn't close:1,player:the night:2,player:contest:1
+  extra: pantryKcalEnd=3654.75 bearerHealthEnd=81.25 roster=7.25 bearers=3.25 fireTellings=0 firePlaces=0 fireListeners=0 vHauls=8.13 vHaulKcal=5183 vEmptyHauls=0 vHuntTold=0 plDawnCast=0 plDawnListed=0 plJourneys=57.63 plKind_hunt=12.13 plActions=96 plAct_Forage=87.13 plEmptyTries=34.38 plHome=60.25 plCounter=77.63 plCounter_test=17.5 plCounterChanged=74.63 plCounter_sortask=4 plCounter_shell=28 plCounter_putaway=18.63 plGarden=45.25 plGarden_make=2 plGardenBackIn=2.5 plMeals=31.25 plFires=55.5 plToldAtFire=8 plCastTop=0 plCastListed=0 plBottleDrinks=69 plKind_forage=21.75 plMonsterMet=64.75 plMonsterMet_p0=53.38 plMonsterLeft=59.13 plGardenKeeper=1 plGarden_sow=14.13 plAnimalSeen_p0=37.75 plKind_visit=9.38 plAct_Hunt=8.88 plHuntTry_p0=7.75 plHuntGot_p0=2.14 plCounter_clean=2.2 plCounter_cook=7.5 plGarden_reclaim=12.38 plKind_explore=14.38 plLandmarks=5.63 plMonsterMet_p1=6.5 plGarden_tend=16.75 plCounter_sort=1 plDrinks=5 plWater=3.29 plInterrupted=1.5 plInt_watched=1.5 plAnimalSeen_p1=2 plCaught=4.43 plMonsterMet_p2=6.17 plDusk=3.25 plDuskKind_hunt=3.25 plAnimalSeen_p2=2.43 plHuntTry_p2=1.5 plHuntGot_p2=1 plCounter_askclean=5 plMonsterMet_p3=2 plBlocked=2
+
+wrote C:/Users/Steve/oversight/evidence/2026-12-15/fire-both-ways/sweep-60d-notell.json

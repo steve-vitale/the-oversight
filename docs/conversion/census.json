@@ -412,7 +412,7 @@
    "file": "game.js",
    "reach": "play-loop",
    "functions": 82,
-   "playLoop": 8,
+   "playLoop": 9,
    "classicOnly": 21
   },
   {
@@ -739,8 +739,8 @@
    "system": "place-lore",
    "file": "placeLore.js",
    "reach": "play-loop",
-   "functions": 7,
-   "playLoop": 4,
+   "functions": 10,
+   "playLoop": 5,
    "classicOnly": 0
   },
   {
@@ -1146,9 +1146,9 @@
   {
    "system": "villager-brain",
    "file": "villager-brain.js",
-   "reach": "engine",
+   "reach": "play-loop",
    "functions": 20,
-   "playLoop": 0,
+   "playLoop": 1,
    "classicOnly": 0
   },
   {
@@ -1268,9 +1268,9 @@
   {
    "area": "EXPEDITION SETUP",
    "line": 571,
-   "reach": "classic",
+   "reach": "play-loop",
    "methods": 51,
-   "playLoop": 0,
+   "playLoop": 1,
    "classicOnly": 5
   },
   {
@@ -1323,7 +1323,7 @@
   },
   {
    "area": "LIVING WORLD: the land remembers",
-   "line": 8838,
+   "line": 8842,
    "reach": "play-loop",
    "methods": 10,
    "playLoop": 1,
@@ -1331,7 +1331,7 @@
   },
   {
    "area": "VILLAGE KNOWLEDGE POOL",
-   "line": 9072,
+   "line": 9076,
    "reach": "play-loop",
    "methods": 109,
    "playLoop": 15,
@@ -1339,7 +1339,7 @@
   },
   {
    "area": "DISEASE REWORK",
-   "line": 14406,
+   "line": 14410,
    "reach": "play-loop",
    "methods": 28,
    "playLoop": 1,
@@ -1347,15 +1347,15 @@
   },
   {
    "area": "LINE OF SIGHT",
-   "line": 15205,
+   "line": 15209,
    "reach": "play-loop",
    "methods": 103,
-   "playLoop": 16,
+   "playLoop": 17,
    "classicOnly": 29
   },
   {
    "area": "ALIVE: needs-driven villagers",
-   "line": 18162,
+   "line": 18166,
    "reach": "play-loop",
    "methods": 2,
    "playLoop": 1,
@@ -1363,7 +1363,7 @@
   },
   {
    "area": "STRANGERS → PEOPLE",
-   "line": 18186,
+   "line": 18190,
    "reach": "play-loop",
    "methods": 21,
    "playLoop": 2,
@@ -1371,7 +1371,7 @@
   },
   {
    "area": "GOALS",
-   "line": 18493,
+   "line": 18497,
    "reach": "classic",
    "methods": 7,
    "playLoop": 0,
@@ -1379,7 +1379,7 @@
   },
   {
    "area": "REPUTATION",
-   "line": 18629,
+   "line": 18633,
    "reach": "classic",
    "methods": 17,
    "playLoop": 0,
@@ -1387,7 +1387,7 @@
   },
   {
    "area": "LEADERSHIP COMPETITION",
-   "line": 19416,
+   "line": 19420,
    "reach": "classic",
    "methods": 25,
    "playLoop": 0,
@@ -1395,7 +1395,7 @@
   },
   {
    "area": "KNOWLEDGE TAXONOMY: knowledge about ANYTHING",
-   "line": 20728,
+   "line": 20732,
    "reach": "classic",
    "methods": 16,
    "playLoop": 0,
@@ -1403,7 +1403,7 @@
   },
   {
    "area": "NPC TIME ECONOMY",
-   "line": 21124,
+   "line": 21128,
    "reach": "play-loop",
    "methods": 5,
    "playLoop": 1,
@@ -1411,7 +1411,7 @@
   },
   {
    "area": "DAY/NIGHT: continuous time",
-   "line": 21266,
+   "line": 21270,
    "reach": "play-loop",
    "methods": 31,
    "playLoop": 1,
@@ -1419,7 +1419,7 @@
   },
   {
    "area": "SLEEP",
-   "line": 22460,
+   "line": 22464,
    "reach": "play-loop",
    "methods": 13,
    "playLoop": 5,
@@ -1427,7 +1427,7 @@
   },
   {
    "area": "THE COMMONS",
-   "line": 23628,
+   "line": 23632,
    "reach": "engine",
    "methods": 2,
    "playLoop": 0,
@@ -1435,7 +1435,7 @@
   },
   {
    "area": "HAVEN RAID COOLDOWN",
-   "line": 23718,
+   "line": 23722,
    "reach": "engine",
    "methods": 4,
    "playLoop": 0,
@@ -1443,7 +1443,7 @@
   },
   {
    "area": "FARMING",
-   "line": 23790,
+   "line": 23794,
    "reach": "play-loop",
    "methods": 23,
    "playLoop": 2,
@@ -1451,7 +1451,7 @@
   },
   {
    "area": "ALIVE: monsters are animals",
-   "line": 24398,
+   "line": 24402,
    "reach": "engine",
    "methods": 2,
    "playLoop": 0,
@@ -1459,7 +1459,7 @@
   },
   {
    "area": "MONSTER KNOWLEDGE: progressive disclosure",
-   "line": 24408,
+   "line": 24412,
    "reach": "play-loop",
    "methods": 26,
    "playLoop": 2,
@@ -1467,7 +1467,7 @@
   },
   {
    "area": "VILLAGE NAMING",
-   "line": 25066,
+   "line": 25070,
    "reach": "play-loop",
    "methods": 13,
    "playLoop": 2,
@@ -1475,7 +1475,7 @@
   },
   {
    "area": "STANCE MACHINE: monsters are animals",
-   "line": 25525,
+   "line": 25529,
    "reach": "play-loop",
    "methods": 26,
    "playLoop": 4,
@@ -1483,7 +1483,7 @@
   },
   {
    "area": "RELIC BOND",
-   "line": 26858,
+   "line": 26862,
    "reach": "classic",
    "methods": 49,
    "playLoop": 0,
@@ -1491,7 +1491,7 @@
   },
   {
    "area": "1. FAN CARE PACKAGE",
-   "line": 28349,
+   "line": 28353,
    "reach": "classic",
    "methods": 2,
    "playLoop": 0,
@@ -1499,7 +1499,7 @@
   },
   {
    "area": "2. THE QUIET WOODS",
-   "line": 28400,
+   "line": 28404,
    "reach": "play-loop",
    "methods": 2,
    "playLoop": 1,
@@ -1507,7 +1507,7 @@
   },
   {
    "area": "3. SYSTEM COOKING LESSON",
-   "line": 28471,
+   "line": 28475,
    "reach": "unwired",
    "methods": 1,
    "playLoop": 0,
@@ -1515,7 +1515,7 @@
   },
   {
    "area": "4. RIVER TRADER",
-   "line": 28532,
+   "line": 28536,
    "reach": "play-loop",
    "methods": 4,
    "playLoop": 3,
@@ -1523,7 +1523,7 @@
   },
   {
    "area": "5. TRIAL OF THE SYSTEM",
-   "line": 28653,
+   "line": 28657,
    "reach": "engine",
    "methods": 3,
    "playLoop": 0,
@@ -1531,7 +1531,7 @@
   },
   {
    "area": "6. STORM FRONT",
-   "line": 28796,
+   "line": 28800,
    "reach": "play-loop",
    "methods": 9,
    "playLoop": 1,
@@ -1539,7 +1539,7 @@
   },
   {
    "area": "SYSTEM QUESTS",
-   "line": 29655,
+   "line": 29659,
    "reach": "classic",
    "methods": 18,
    "playLoop": 0,
@@ -1547,7 +1547,7 @@
   },
   {
    "area": "ABILITY LANES",
-   "line": 30727,
+   "line": 30731,
    "reach": "classic",
    "methods": 16,
    "playLoop": 0,
@@ -1555,7 +1555,7 @@
   },
   {
    "area": "KNOWLEDGE EFFECTS",
-   "line": 30992,
+   "line": 30996,
    "reach": "engine",
    "methods": 10,
    "playLoop": 0,
@@ -1563,7 +1563,7 @@
   },
   {
    "area": "ABILITY SYNERGIES",
-   "line": 31138,
+   "line": 31142,
    "reach": "play-loop",
    "methods": 55,
    "playLoop": 1,
@@ -1571,7 +1571,7 @@
   },
   {
    "area": "THE FEAST BUNDLE",
-   "line": 33714,
+   "line": 33718,
    "reach": "play-loop",
    "methods": 24,
    "playLoop": 1,
@@ -1579,7 +1579,7 @@
   },
   {
    "area": "TURN-BASED GRID COMBAT",
-   "line": 35988,
+   "line": 35992,
    "reach": "play-loop",
    "methods": 39,
    "playLoop": 6,
@@ -1587,7 +1587,7 @@
   },
   {
    "area": "earned knowledge",
-   "line": 37878,
+   "line": 37882,
    "reach": "classic",
    "methods": 3,
    "playLoop": 0,
@@ -1595,7 +1595,7 @@
   },
   {
    "area": "MONSTER COUNTERS",
-   "line": 37936,
+   "line": 37940,
    "reach": "classic",
    "methods": 10,
    "playLoop": 0,
@@ -1603,7 +1603,7 @@
   },
   {
    "area": "SWEEPING BEAM",
-   "line": 38277,
+   "line": 38281,
    "reach": "classic",
    "methods": 17,
    "playLoop": 0,
@@ -1611,7 +1611,7 @@
   },
   {
    "area": "SCORCHED EARTH",
-   "line": 38883,
+   "line": 38887,
    "reach": "play-loop",
    "methods": 72,
    "playLoop": 4,
@@ -1619,7 +1619,7 @@
   },
   {
    "area": "ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE",
-   "line": 43313,
+   "line": 43317,
    "reach": "classic",
    "methods": 30,
    "playLoop": 0,
@@ -1627,7 +1627,7 @@
   },
   {
    "area": "MONSTER BATCH 2: bespoke encounter behavior",
-   "line": 43818,
+   "line": 43822,
    "reach": "classic",
    "methods": 21,
    "playLoop": 0,
@@ -1635,7 +1635,7 @@
   },
   {
    "area": "BATCH 3",
-   "line": 44738,
+   "line": 44742,
    "reach": "classic",
    "methods": 13,
    "playLoop": 0,
@@ -1643,7 +1643,7 @@
   },
   {
    "area": "MULTI-MOVE ENGINE",
-   "line": 45032,
+   "line": 45036,
    "reach": "classic",
    "methods": 12,
    "playLoop": 0,
@@ -1651,7 +1651,7 @@
   },
   {
    "area": "BATCH 3 (2)",
-   "line": 46297,
+   "line": 46301,
    "reach": "play-loop",
    "methods": 22,
    "playLoop": 1,
@@ -1659,7 +1659,7 @@
   },
   {
    "area": "PHOENIX REWORK",
-   "line": 49861,
+   "line": 49865,
    "reach": "play-loop",
    "methods": 73,
    "playLoop": 7,
@@ -1725,6 +1725,7 @@
     "game.js",
     "journeys.js",
     "perceive.js",
+    "placeLore.js",
     "playloop.js",
     "villager-mapmem.js",
     "villager-objectives.js"

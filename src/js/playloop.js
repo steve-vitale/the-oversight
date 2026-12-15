@@ -760,6 +760,31 @@
   }
 
   // ---------- night ----------
+  // The night row's word for one act (C4/C5): the act is named unless it is
+  // the forage, which the row's own plants already say.
+  const ACT_EMPTY = { forage: 'Nothing to gather', hunt: 'No kill', fish: 'No bite', salvage: 'Nothing worth taking' };
+  const ACT_NAME = { hunt: 'Hunt', fish: 'Fishing', salvage: 'Salvage' };
+  function nightAct(k, a) {
+    const s = String(a.short || '').replace(/, today$/, '');
+    if (/^Empty-handed/.test(s)) return ACT_EMPTY[k] || s;
+    return ACT_NAME[k] ? `${ACT_NAME[k]}, ${s.replace(/^./, c => c.toLowerCase())}` : s;
+  }
+  // What you told the fire (C5, placeLore tellTheFire): to whom, what it
+  // gave and how you left the ground.
+  const LEFT_WORD = { thinning: 'thinning', picked: 'picked over', barren: 'stripped bare' };
+  function toldText(t) {
+    const g = G();
+    let to = 'them';
+    try {
+      const names = (t.to || []).map(id => String((g.placeLoreWho ? g.placeLoreWho(id) : '') || '')).filter(Boolean).map(n => /^(The|A|An) /.test(n) ? n[0].toLowerCase() + n.slice(1) : n);
+      if (names.length === 1) to = names[0];
+      else if (names.length === 2) to = names[0] + ' and ' + names[1];
+      else if (names.length > 2) to = names[0] + ', ' + names[1] + ' and ' + (names.length - 2) + ' more';
+    } catch (e) { console.warn('[playloop] told names', e); }
+    const what = t.gave > 0 ? `it gave about ${Math.round(t.gave / 10) * 10} kcal` : 'it gave nothing';
+    const left = LEFT_WORD[t.ground] ? `, and you left it ${LEFT_WORD[t.ground]}` : '';
+    return `You told ${to} ${what}${left}`;
+  }
   function nightScreen(st) {
     const g = G();
     // Felt, never named (Steve 2026-12-14): no tracks, numbers or paths.
@@ -785,7 +810,9 @@
           const lore = g.placeYield ? g.placeYield(x, y) : null;
           for (const k of ['forage', 'hunt', 'fish', 'salvage']) {
             const a = lore && lore.acts[k];
-            if (a && a.day === st.day && a.who === 'you') bits.push(a.short.replace(/, today$/, ''));
+            // Several acts share one row here, so each is said as its act
+            // ("No kill" beside "About 1630 kcal", never a bare "Empty-handed").
+            if (a && a.day === st.day && a.who === 'you') bits.push(nightAct(k, a));
           }
         } catch (e) { console.warn('[playloop] night lore', e); }
         const monsters = r.met.filter(m => m.kind === 'monster' && m.day === st.day);
@@ -802,6 +829,10 @@
         const who = g.placeLoreWho ? g.placeLoreWho(h.who) : 'Someone';
         const what = h.empty ? 'came back with nothing' : h.kcal > 0 ? `brought back about ${Math.round(h.kcal / 10) * 10} kcal` : 'brought back something';
         told.push({ name: g.journeyPlaceName(h.x, h.y), text: `${who} ${what}` });
+      }
+      // And what you told them (C5): it is theirs now, a story they act on.
+      for (const t of (g.placeLoreToldTonight ? g.placeLoreToldTonight() : [])) {
+        told.push({ name: g.journeyPlaceName(t.x, t.y), text: toldText(t) });
       }
     } catch (e) { console.warn('[playloop] fire talk', e); }
     // On the broadcast: today's System lines no screen showed (systemFeed.js),

@@ -143,15 +143,25 @@
   {
    "id": "C5",
    "title": "Villagers and the player tell each other what they know",
-   "status": "todo",
+   "status": "in-progress",
    "steve": "Yes villagers should be constant info source and vice versa.",
-   "today": "Villagers already keep place memory and trade it (villager-brain notePlace/vbrainTellPlace, mapmem, monsterSightings, gossip). The player hears only villagers' forage returns at the fire (placeLore). The player cannot tell villagers what they found.",
+   "today": "Villagers already keep place memory and trade it (villager-brain notePlace/vbrainTellPlace, mapmem, monsterSightings, gossip). The player hears only villagers' forage returns at the fire (placeLore). The player cannot tell villagers what they found. Still open: conversation topics as such (asking someone where the good ground is) are not yet a topic of their own; the trade rides on any held conversation.",
    "doneWhen": [
     "Villagers' own place knowledge reaches the player through the same accounts (told, weighted as told)",
     "What the player learned reaches villagers' brains and changes where they go",
     "Conversation topics carry place news both ways"
    ],
-   "sim": "Places known per villager and per player over a run; told-account accuracy vs truth."
+   "sim": "Places known per villager and per player over a run; told-account accuracy vs truth.",
+   "done": [
+    "At the fire, what you found foraging today is told to everyone sitting there (placeLore tellTheFire, heard with the evening's accounts): into each one's own place memory as a story (villager-brain notePlace secondhand, with the kind of ground, toldBy the bearer); their own eyes outrank it; a find is told once. The story is honest: what you took is not there for them, so they hear the yield scaled by the ground you left (lush 1, thinning 0.6, picked 0.25, barren 0). Told it gave nothing, a forager stops picking that ground (control: untold, they still go)",
+    "A hunter who came home tells where they hunted (the hunt duty's real tile, villagerHuntResolve at): an account heard at the fire, as a forager's already was. A hunt on a haven's tile is no place account (placeLore never files safe ground)",
+    "A held conversation (4+ lines, conversation.js endConvo) trades best ground both ways, as villagers already do with each other on a visit: their best place seen with their own feet becomes an account from them, heard at once; your best find of the last week goes to them as an honest story. A telling on record is not told again",
+    "The night's Told at the fire names who heard it and how you left the ground (\"You told Kathleen and Petra it gave about 180 kcal, and you left it thinning\"); The map learned names each act (\"No kill\" beside a forage's kcal, never a bare Empty-handed). Browser proof by touch at 390x844 and 390x736: forage at Creekside grove, home, the fire, the night",
+    "scripts/test-fire-both-ways.js, 22 checks (seeds 7, 42, 99, 3, 11, 5); controls: cutting the fire telling, the hunt hook or the conversation hook each fails it. Sweep (evidence/2026-12-15/fire-both-ways): about 110 tellings a run across 8 places reach 12 villagers. Outcome neutral: 16 screening seeds 2/16 vs 5/16 survived, 64 holdout seeds 21/64 vs 17/64 (discordant 9 vs 5, p 0.42), days +0.3 +- 0.65. Villagers' own forage hauls run about 7% lower with stories in both panels: a finding, not yet explained. The no-telling arm is outcome-identical to C4's dusk runs. The playloop bot holds no conversations, so the talk trade is proven by test only"
+   ],
+   "proof": [
+    "scripts/test-fire-both-ways.js"
+   ]
   },
   {
    "id": "C6",
@@ -1090,10 +1100,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "villager-brain": {
-   "status": "engine",
+   "status": "partial",
    "work": "C5",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. The play loop now reaches it: what you find is told to villagers at the fire and in talk, into their own place memory (placeLore, C5)."
   },
   "villager-build": {
    "status": "engine",

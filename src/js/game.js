@@ -6902,7 +6902,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const preyIds = Object.keys(wl).filter(id => (wl[id] || 0) > 0 && !/chub|bluegill|minnow|crayfish|frog|turtle/i.test(id));
           if (!preyIds.length) continue;
           const d = Math.abs(x - hx) + Math.abs(y - hy);
-          if (!best || d < best.d) best = { t, wl, preyIds, d };
+          if (!best || d < best.d) best = { t, wl, preyIds, d, x, y };
         }
       } catch (e) {}
       try { this.creditDeed && this.creditDeed(vid, 'hunting'); } catch (e) { console.warn('[tracks] deed', e); }
@@ -6921,7 +6921,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         animal = (this.data.animals || []).find(a => a.id === aid) || null;
       } catch (e) {}
       if (!animal) {
-        return { kcal: 0, msg: `🏹 ${first} finds sign but no game worth the stalk. Nothing to bring home.` };
+        return { kcal: 0, at: { x: best.x, y: best.y }, msg: `🏹 ${first} finds sign but no game worth the stalk. Nothing to bring home.` };
       }
       // the chance: the player's huntAnimal machinery, villager inputs
       let base = animal.difficulty === 'easy' ? 0.7 : animal.difficulty === 'medium' ? 0.4 : 0.15;
@@ -6971,6 +6971,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const an = animal.name || 'animal';
         return {
           kcal: 0,
+          at: { x: best.x, y: best.y },
           msg: '🏹 ' + this.leadPick('stalkfail', vid, [
             `${first} stalks ${this.indefArt(an)} ${an} all morning — the wind turns mid-stalk and it winds them. Gone. Nothing to bring home.`,
             `${first} stalks ${this.indefArt(an)} ${an} all morning — close enough to count whiskers, then a twig snaps underfoot and the morning is over. Nothing to bring home.`,
@@ -7003,6 +7004,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return {
         kcal,
         aid,
+        at: { x: best.x, y: best.y }, // where the hunt was (placeLore: a told account, C5)
         msg: `🏹 ${first} brings down ${this.indefArt(aname)} ${aname} — clean kill, +${kcal} kcal to the pantry.`,
         note: isHunter ? 'Old hands. They\'ve done this before.' : null,
       };
@@ -7179,6 +7181,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // the same chance machinery the player hunts with (huntAnimal).
         const hr = this.villagerHuntResolve(vid, eff);
         const kcal = hr.kcal;
+        // A hunter who came home tells where (ledger C5): heard at the fire.
+        try { if (hr.at && this.placeLoreVillagerHunt) this.placeLoreVillagerHunt(vid, hr.at, kcal, hr.aid); } catch (eL) { console.warn('[placeLore] hunt', eL); }
         const injuryRisk = temp === 'bold' ? 0.22 : temp === 'cautious' ? 0.08 : 0.15;
         const injuryRoll = Math.max(0.03, injuryRisk / Math.max(0.7, comp));
         if (kcal > 0) this.stockPantry(kcal, 'Game meat');
