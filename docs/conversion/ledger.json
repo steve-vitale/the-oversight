@@ -21,16 +21,22 @@
    "title": "The sims play the converted game",
    "status": "in-progress",
    "steve": "Thresholds need to be determined by good simulation. Have you ported over all our simulation work? Don't let that go to waste.",
-   "today": "The ~370 policies and the balance panel drive the engine directly (sweep-compare.js, capable, reference). The engine is the same game, so they still measure it, and placeLore's wrappers file accounts during their runs. No policy plays through the play loop's own choices (journey plans, place actions, standoff moves).",
+   "today": "scripts/policies/playloop.js plays the play loop (registered in sweep-compare). The ~370 engine policies still measure the engine. placeLore thresholds come from the engine sweep; the next calibration can run on playloop.",
    "done": [
-    "placeLore thresholds come from scripts/place-lore-calibrate.js over the standard sweep (8 seeds x capable,reference x 150 days: 206 forage, 90 handful, 36 carcass and 980 villager-trip accounts) into src/data/place-lore.json; raw sample in evidence/2026-12-15/place-lore-calibration/raw-150d.json; scripts/test-place-lore.js proves the data is read (failing control: ignoring it fails)"
+    "placeLore thresholds come from scripts/place-lore-calibrate.js over the standard sweep (8 seeds x capable,reference x 150 days: 206 forage, 90 handful, 36 carcass and 980 villager-trip accounts) into src/data/place-lore.json; raw sample in evidence/2026-12-15/place-lore-calibration/raw-150d.json; scripts/test-place-lore.js proves the data is read (failing control: ignoring it fails)",
+    "scripts/policies/playloop.js plays only what the play loop offers, through the same engine calls its screens make (journeys.js areaDo, counterOptions/counterDo, journeyWalk, fireEvening; standoff moves); registered in sweep-compare as playloop. scripts/test-playloop-policy.js proves the surface, the shared dispatch (app.js doContextAction -> Game.areaDo), a 12-day run, and counter presses that really change the counter",
+    "Two play-loop bugs the bot found, fixed in journeys.js: a bearer moved onto a journey's end (a flee home) was \"lost\" forever; a bearer on unknown ground had no way home (now a blind way home). Browser check found the counter refactor passing the wrong container; the test now fails on a counter press that changes nothing",
+    "First play-loop sweep (8 seeds x 60 days, evidence/2026-12-15/playloop-bot): playloop survives 5/8, capable 7/8; bearers 3.6 vs 1.6, roster 5.6 vs 9.5. The gap is Haven management only the classic view offers (C12, C6)."
    ],
    "doneWhen": [
     "A play-loop policy chooses only what the play loop offers (journeyKinds plans, place actions, standoff moves, fire, sleep) and runs in sweep-compare beside capable",
     "Every threshold the conversion adds has a calibrate script and a data file, never a hand-set number",
     "The balance panel's metrics are reported for the play-loop policy"
    ],
-   "sim": "This item is the simulation port itself."
+   "sim": "This item is the simulation port itself.",
+   "proof": [
+    "scripts/test-playloop-policy.js"
+   ]
   },
   {
    "id": "C14",
@@ -269,10 +275,10 @@
    "why": "The shared engine: the play loop runs on it unchanged."
   },
   "care-explore": {
-   "status": "classic-only",
-   "work": "C9",
+   "status": "partial",
+   "work": "C12",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Examine now runs through the play loop's place actions (areaDo); giving food and comfort are still on the classic person sheet."
   },
   "challenge": {
    "status": "classic-only",

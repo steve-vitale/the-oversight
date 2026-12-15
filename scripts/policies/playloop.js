@@ -1,0 +1,273 @@
+// policies/playloop.js — a bot that plays the converted game (C1 in
+// docs/conversion/ledger.json). Steve 2026-12-15: "Thresholds need to be
+// determined by good simulation. Have you ported over all our simulation
+// work? Don't let that go to waste."
+//
+// Every other policy drives the engine's verbs directly. This one chooses
+// only what the play loop's screens offer, through the same engine calls the
+// screens make (journeys.js: journeyKinds, journeyStart, journeyWalk,
+// areaActions, areaPrepare, areaDo, counterOptions, counterDo, fireEvening;
+// standoff.js: standoffRead, standoffGoPlan, standoffWalkOut, standoffMove,
+// standoffStrike; placeLore/landmarks: landmarkHereActions, landmarkAct;
+// the self bar's Eat). The whole surface is SURFACE below; a test
+// (scripts/test-playloop-policy.js) fails if the policy reaches past it.
+//
+// What the classic view still owns (the fight grid, the contest card's
+// choices) is played by the capable bot's own handlers, as a player would
+// open the classic grid from the place screen.
+//
+// A day, as a player plays it:
+//   dawn   pick what the day is for by need (food first: Steve 2026-12-15,
+//          "Food should be one of the biggest limiters"), take the best
+//          known route (sometimes the second), set out
+//   place  walk leg by leg; at the target do what the place offers for that
+//          kind of day until it gives nothing or it is time to turn back;
+//          water when low; a monster on the place: back off and leave, or
+//          strike first when unseen and strong enough
+//   home   the counter: clean, sort, cook, put away; eat when hungry; the fire
+//   always drink at water when thirsty, fill bottles before setting out and
+//          when low, drink from the pack when thirsty and nothing to drink
+//          is here (the pack sheet's Drink)
+// Randomness: global.__policyRandom only (seeded per run by the harness).
+'use strict';
+const { capable } = require('./capable');
+
+// The play loop's own choices: nothing else is reached on Game.
+const SURFACE = [
+  'journeyKinds', 'journeyStart', 'journeyWalk', 'journeyAtHome', 'journeyPlanned', 'journeyStay', 'journeyEnd',
+  'areaActions', 'areaPrepare', 'areaDo', 'counterOptions', 'counterDo', 'fireEvening',
+  'standoffRead', 'standoffGoPlan', 'standoffWalkOut', 'standoffMove', 'standoffStrike',
+  'landmarkHereActions', 'landmarkAct', 'clearBlockage', 'contestChoose', 'startCombat',
+  'eat', 'drinkWater', 'status', 'inCombat', 'playerMonster', 'placeYield', 'placeRisk',
+];
+function surface(Game) {
+  const P = {};
+  for (const k of SURFACE) P[k] = (...a) => (typeof Game[k] === 'function' ? Game[k](...a) : undefined);
+  // Read-only views the screens draw from. The screens read the full
+  // status; sims slim status() for speed and keep the full one aside.
+  P.status = () => (Game._fullStatus || Game.status).call(Game);
+  P.st = () => Game.state;
+  P.part = () => Game.dayPart || 0;
+  P.over = () => !!Game.over;
+  return P;
+}
+
+function rnd() {
+  if (typeof global.__policyRandom === 'function') return global.__policyRandom();
+  throw new Error('playloop policy needs the harness RNG (global.__policyRandom)');
+}
+function bump(ctx, k, n) { ctx[k] = (ctx[k] || 0) + (n == null ? 1 : n); }
+function note(ctx, msg) { (ctx.plErrors = ctx.plErrors || []).push(msg); if (ctx.plErrors.length > 50) ctx.plErrors.shift(); }
+
+const FOOD_ACTS = { forage: ['Forage', 'Search', 'Fish'], hunt: ['Stalk', 'Hunt', 'Forage'], explore: ['Search', 'Forage'], visit: [], tend: [] };
+const MAX_TRIES = 4;     // the same action at one place before moving on
+const TURN_BACK = 1;     // turn home once the day reaches midday (day part 1), as the screen's "back by" plans it
+
+// What the day is for: food first, by how many days the pantry holds.
+function chooseKind(P, ctx, st) {
+  const days = st.pantryDays == null ? 0 : st.pantryDays;
+  const kinds = P.journeyKinds() || [];
+  const has = id => { const k = kinds.find(x => x.id === id); return k && k.plans.length ? k : null; };
+  const r = rnd();
+  let order;
+  if (days < 3) order = r < 0.65 ? ['forage', 'hunt', 'explore'] : ['hunt', 'forage', 'explore'];
+  else if (days < 6) order = r < 0.45 ? ['forage', 'hunt', 'explore'] : r < 0.7 ? ['hunt', 'forage'] : ['explore', 'forage'];
+  else order = r < 0.4 ? ['explore', 'forage'] : r < 0.55 ? ['visit', 'explore', 'forage'] : r < 0.75 ? ['hunt', 'forage'] : ['forage', 'explore'];
+  for (const id of order) { const k = has(id); if (k) return k; }
+  return null;
+}
+
+// A monster on the place: the standoff's own choices.
+function handleMonster(P, ctx) {
+  const sd = P.standoffRead();
+  if (!sd) return 'none';
+  bump(ctx, 'plMonsterMet');
+  const s = P.st().scholar;
+  const strong = (s.health || 0) >= 70 && (sd.aware || 0) === 0;
+  if (strong && rnd() < 0.25) { bump(ctx, 'plFirstStrikes'); P.standoffStrike(); return 'fight'; }
+  const go = P.standoffGoPlan();
+  if (go && go.kind === 'walk') {
+    const r = P.standoffWalkOut();
+    if (P.inCombat()) { bump(ctx, 'plCaught'); return 'fight'; }
+    if (!r || !r.ok) { const b = P.standoffMove('back'); if (P.inCombat()) { bump(ctx, 'plCaught'); return 'fight'; } if (!b || !b.ok) return 'stuck'; }
+  } else if (go && go.kind === 'caught') {
+    const b = P.standoffMove('back');
+    if (P.inCombat()) { bump(ctx, 'plCaught'); return 'fight'; }
+    if (!b || !b.ok) return 'stuck';
+  }
+  bump(ctx, 'plMonsterLeft');
+  return 'leave';
+}
+
+// Work the place for what the day is for.
+function workPlace(P, ctx, kind) {
+  const want = FOOD_ACTS[kind] || [];
+  const s = P.st().scholar;
+  let acted = 0;
+  // A found spot (a cache, a wreck) is worked when you stand at it.
+  try {
+    const lm = (P.landmarkHereActions() || []).find(c => c.ok !== false);
+    if (lm) { P.landmarkAct(lm.poi, lm.id); bump(ctx, 'plLandmarks'); acted++; }
+  } catch (e) { note(ctx, 'landmark: ' + e.message); }
+  for (const label of want) {
+    for (let t = 0; t < MAX_TRIES; t++) {
+      if (P.over() || P.inCombat() || P.part() >= TURN_BACK + 1) return acted;
+      if (P.standoffRead()) return acted;
+      const a = (P.areaActions() || []).find(x => x.label === label);
+      if (!a) break;
+      const inv0 = (s.inventory || []).length, kg0 = packKg(s);
+      if (!P.areaPrepare(a.cx, a.cy)) break;
+      const r = P.areaDo(a.cx, a.cy, a.raw || a.label);
+      if (!r || !r.ok) break;
+      acted++; bump(ctx, 'plActions'); bump(ctx, 'plAct_' + label.replace(/\W+/g, ''));
+      const got = (s.inventory || []).length !== inv0 || packKg(s) !== kg0;
+      if (!got) { bump(ctx, 'plEmptyTries'); break; }
+      if (label === 'Search' || label === 'Fish') break;
+    }
+  }
+  water(P, ctx);
+  return acted;
+}
+function packKg(s) { let k = 0; for (const i of (s.inventory || [])) k += (i && (i.kg || 0) * (i.units || 1)) || 0; return Math.round(k * 10) / 10; }
+
+// The day out: dawn to home.
+function dayOut(P, ctx) {
+  const st = P.status();
+  const k = chooseKind(P, ctx, st);
+  if (!k) { P.journeyStay(); bump(ctx, 'plStayed'); return; }
+  const plan = k.plans[k.plans.length > 1 && rnd() < 0.2 ? 1 : 0];
+  bump(ctx, 'plJourneys'); bump(ctx, 'plKind_' + k.id);
+  P.journeyStart(plan);
+  ctx.plToday = { kind: k.id, target: plan.target };
+  continueDay(P, ctx);
+}
+
+function continueDay(P, ctx) {
+  const today = ctx.plToday;
+  if (!today) return;
+  let guard = 0;
+  while (guard++ < 40 && !P.over()) {
+    if (P.inCombat()) return; // the harness plays the fight, then calls us again
+    const j = P.st().journey;
+    if (!j) { finishAtHome(P, ctx); return; }
+    const m = handleMonster(P, ctx);
+    if (m === 'fight') return;
+    if (m === 'none') water(P, ctx);
+    const atTarget = j.kind !== 'home' && j.at >= j.path.length;
+    if (atTarget && !today.worked) {
+      today.worked = true;
+      workPlace(P, ctx, today.kind);
+      if (P.inCombat()) return;
+    }
+    const home = j.kind === 'home' || atTarget || P.part() >= TURN_BACK + 1;
+    const r = P.journeyWalk(home);
+    if (r.stop === 'home') { bump(ctx, 'plHome'); finishAtHome(P, ctx); return; }
+    if (r.stop === 'blocked') {
+      const b = r.blocked || {};
+      bump(ctx, 'plBlocked');
+      if (!today.cleared) { today.cleared = true; P.clearBlockage(b.x ?? b.tx, b.y ?? b.ty); continue; }
+      P.journeyWalk(true); continue;
+    }
+    if (r.stop === 'interrupted') {
+      if (r.interrupted === 'combat') return;
+      bump(ctx, 'plInterrupted'); bump(ctx, 'plInt_' + String(r.interrupted || 'none').replace(/\W+/g, ''));
+      if (r.interrupted === 'lost') { P.journeyWalk(true); continue; }
+      return;
+    }
+    if (r.stop === 'contest' || r.stop === 'encounter') return; // the harness answers it
+    if (r.stop === 'monster') continue;
+  }
+}
+
+// Home: the counter, a meal, the fire.
+function finishAtHome(P, ctx) {
+  ctx.plToday = null;
+  for (let i = 0; i < 16 && !P.over(); i++) {
+    const c = P.counterOptions();
+    if (!c) break;
+    const pick = (c.options || []).find(o => o.verb === 'clean') || (c.options || []).find(o => o.verb === 'askclean')
+      || (c.options || []).find(o => o.verb === 'cook') || (c.options || []).find(o => o.verb === 'shell')
+      || (c.options || []).find(o => o.verb === 'sortask') || (c.options || []).find(o => o.verb === 'sort')
+      || (c.options || []).find(o => o.verb === 'test') || c.putAway;
+    if (!pick) break;
+    const before = JSON.stringify(c.options.map(o => o.verb)) + c.idx + (c.more || 0);
+    const stash0 = stashKey(P);
+    P.counterDo(pick.verb, pick.idx, pick.vid);
+    bump(ctx, 'plCounter'); bump(ctx, 'plCounter_' + pick.verb);
+    if (stashKey(P) !== stash0) bump(ctx, 'plCounterChanged');
+    const after = P.counterOptions();
+    if (after && JSON.stringify(after.options.map(o => o.verb)) + after.idx + (after.more || 0) === before && pick.verb !== 'putaway') break;
+  }
+}
+
+// What is on the counter and in the pantry, to tell a press that did
+// something from one that did nothing.
+function stashKey(P) {
+  const st = P.st(), v = st.village || {};
+  return JSON.stringify([((st.scholar && st.scholar.prepStash) || []).map(i => [i.name, i.units, i.foodState]), (v.pantry || []).length]);
+}
+
+// Thirst: drink here if this place has water, else from a bottle; top up
+// the bottles wherever there is water.
+function water(P, ctx) {
+  const s = P.st().scholar;
+  if (P.inCombat() || P.over()) return;
+  const acts = () => P.areaActions() || [];
+  if ((s.hydration ?? 100) < 75) {
+    const d = acts().find(x => x.label === 'Drink');
+    if (d && P.areaPrepare(d.cx, d.cy)) { P.areaDo(d.cx, d.cy, d.raw || d.label); bump(ctx, 'plDrinks'); }
+    else if ((s.hydration ?? 100) < 55 && (s.water || []).length) { P.drinkWater(); bump(ctx, 'plBottleDrinks'); }
+  }
+  for (let i = 0; i < 3 && (s.water || []).length < 3; i++) {
+    const w = acts().find(x => x.label === 'Fill water (1L)');
+    const n0 = (s.water || []).length;
+    if (!w || !P.areaPrepare(w.cx, w.cy)) break;
+    P.areaDo(w.cx, w.cy, w.raw || w.label);
+    if ((s.water || []).length === n0) break;
+    bump(ctx, 'plWater');
+  }
+}
+
+function eatIfHungry(P, ctx) {
+  const st = P.status();
+  if (st.kcal != null && st.kcalCap && st.kcal < st.kcalCap * 0.6) { P.eat(); bump(ctx, 'plMeals'); }
+}
+
+const playloop = {
+  id: 'playloop',
+  desc: 'plays only the play loop: journeys by need, place actions, standoff moves, the counter at home, the fire (fights and contest cards via capable)',
+  SURFACE,
+  setup(Game, ctx) { playloop.lastCtx = ctx; },
+  upkeep(Game, ctx) {
+    const P = surface(Game);
+    try {
+      if (P.over() || P.inCombat()) return;
+      eatIfHungry(P, ctx);
+      if (!P.standoffRead()) water(P, ctx);
+      if (ctx.plToday) { continueDay(P, ctx); return; }
+      if (P.journeyAtHome() && P.part() === 0 && !P.journeyPlanned()) dayOut(P, ctx);
+    } catch (e) { note(ctx, 'upkeep: ' + e.message); }
+  },
+  daily(Game, ctx) {
+    const P = surface(Game);
+    try {
+      if (ctx.plToday) continueDay(P, ctx);
+      if (P.journeyAtHome() && !P.st().journey) {
+        finishAtHome(P, ctx);
+        eatIfHungry(P, ctx);
+        const told = P.fireEvening() || [];
+        bump(ctx, 'plFires'); bump(ctx, 'plToldAtFire', told.length);
+      }
+    } catch (e) { note(ctx, 'daily: ' + e.message); }
+  },
+  fight(Game, ctx) { return capable.fight(Game, ctx); },
+  contest(Game, ctx) { return capable.contest(Game, ctx); },
+};
+
+function playloopSummary(ctx) {
+  const out = {};
+  for (const [k, v] of Object.entries(ctx || {})) if (/^pl[A-Z]/.test(k) && typeof v === 'number') out[k] = v;
+  return out;
+}
+
+module.exports = { playloop, playloopSummary, SURFACE };

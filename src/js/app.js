@@ -1266,28 +1266,10 @@
   // the actions surface quietly below the grid. No tapping around, no popups.
   // Maps Game.cellActions labels to real calls.
   function doContextAction(cx, cy, label, extra) {
-    const mon = (typeof Game.playerMonster === 'function') ? Game.playerMonster() : Game.state.scholar.monster;
-    if (label === 'Fight' && mon && mon.mx === cx && mon.my === cy) { Game.startCombat(mon.id); return; }
-    if (label === 'Hunt') { Game.huntAnimal(); return; }
-    if (label === 'Stalk') { try { Game.audioEvent('animalStalk'); } catch (e) {} Game.stalkAnimal(); return; }
+    // The engine runs every place action (journeys.js areaDo: the play loop
+    // and the sim bots use the same dispatch). Only the actions that need a
+    // screen of their own stay here.
     if (label === 'Talk') { talkAction(); return; }
-    if (extra && extra.blockX !== undefined) {
-      Game.clearBlockage(extra.blockX, extra.blockY);
-      return;
-    }
-    if (label === 'Cut down (big job)') { Game.cutTree(cx, cy); return; }
-    if (label === 'Prune branches') { Game.pruneBranches(cx, cy); return; }
-    if (label === 'Gather fallen') { Game.gatherFallen(cx, cy); return; }
-    if (label === 'Clear brush (a while)') { Game.clearBrush(cx, cy); return; }
-    if (label === 'Fill water (1L)') { Game.fillWater(); return; }
-    if (label === 'Fish') { Game.fish(); return; }
-    if (label.startsWith('Cook (')) { Game.cookAll(); return; }
-    if (label.startsWith('Smoke ')) { Game.preserveFood(); return; }
-    if (label === 'Start a fire (big job)') { Game.makeFire(cx, cy); return; }
-    if (label === 'Feed the fire') { Game.feedFire(cx, cy); return; }
-    if (label === 'Pitch tent') { Game.pitchTent(cx, cy); return; }
-    if (label === 'Pack up tent') { Game.packTent(cx, cy); return; }
-    if (label === 'Enter tent') { Game.enterTent(cx, cy); return; }
     if (label === 'Set up camp') {
       // Steve 2026-10-07: confirm before setting up camp — it's a commitment
       // BREAK-IT CAMPS-2 (2026-10-08): setting up on a new tile ABANDONS the
@@ -1316,25 +1298,13 @@
       }
       return;
     }
-    if (label === 'Step outside') { Game.exitBuilding(); return; }
-    if (label === 'Go inside') { Game.enterBuilding(); return; }
     // THE LONG WAY HOME (2026-10-15): leaving is a Haven option, never a prompt.
     // The two-tap confirm lives in the road driver.
-    if (label === 'Leave the village') { try { if (Game.nomadDrive) Game.nomadDrive.leaveTap(); } catch (e) {} refresh(); return; }
-    if (label === 'Rest' || label === 'Rest (a while)') { Game.doAction('rest'); return; }
-    if (label === 'Search') { Game.searchRoom(cx, cy); return; }
-    // QUIET WOODS (parity 2026-10-10): the day-16 hushwolf event's
-    // investigate action — a day-part tracking the circling pack.
-    if (label === 'Investigate the quiet woods') { Game.investigateQuietWoods(); return; }
+    if (label === 'Leave the village') { try { if (Game.nomadDrive) Game.nomadDrive.leaveTap(); } catch (e) { console.warn('[app] leave', e); } refresh(); return; }
     // GARDEN (depletion 2026-10-10): the farming build. Sow opens a seed
     // chooser — seed choice is knowledge, and the player picks.
-    if (label === 'Garden') {
-      openGarden(); return;
-    }
-    // Looking is distinct from gathering: preserve its cheap knowledge gate.
-    if (label === 'Examine') { Game.examineCell(cx, cy); return; }
-    // Use, Drink, Warm hands, Forage → the universal interact
-    Game.cellInteract(cx, cy);
+    if (label === 'Garden') { openGarden(); return; }
+    Game.areaDo(cx, cy, label, extra);
   }
 
   // GARDEN TAP (2026-10-17): haven-panel garden buttons. The gate is

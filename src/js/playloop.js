@@ -601,43 +601,15 @@
   function counterCard() {
     const g = G();
     try {
-      if (!g.prepStash || !g.atCamp || !g.atCamp()) return '';
-      const order = (g.stashUrgency ? g.stashUrgency() : g.prepStash().map((it, idx) => ({ it, idx })))
-        .filter(o => o.it && !(g.isSpoiled && g.isSpoiled(o.it)) && !(g.isPrepMaterial && g.isPrepMaterial(o.it)) && !(g.isFinishedFood && g.isFinishedFood(o.it)));
-      const ready = g.prepStash().filter(it => it && g.isFinishedFood && g.isFinishedFood(it) && !(g.isSpoiled && g.isSpoiled(it)) && !it.bonded && (it.units ?? 1) > 0);
-      const putAway = ready.length ? `<button type="button" class="pl-choice" data-pl-stash="putaway" data-i="-1"><span>Into the pantry</span><small>${esc(ready.length === 1 ? (g.itemDisplayName ? g.itemDisplayName(ready[0]) : 'Food') : ready.length + ' finished')}</small></button>` : '';
-      if (!order.length) {
-        return putAway ? `<div class="pl-card pl-decision pl-counter"><div class="pl-eyebrow">On the counter</div><div class="pl-body"><p>Food, ready to eat.</p></div><div class="pl-choices">${putAway}</div></div>` : '';
-      }
-      const { it, idx } = order[0];
-      const ch = [];
-      const btn = (verb, label, small, extra) => `<button type="button" class="pl-choice" data-pl-stash="${verb}" data-i="${idx}"${extra || ''}><span>${esc(label)}</span>${small ? `<small>${esc(small)}</small>` : ''}</button>`;
-      if (it.lump) {
-        // Sorting alone names only what you know; offer it when that's something.
-        const canName = Object.keys(it.lump || {}).some(pid => (g.plantKnown && g.plantKnown(pid)) || (g.plantFieldClick && g.plantFieldClick(pid)));
-        if (canName) ch.push(btn('sort', 'Sort the bag', 'Name what you know'));
-        const kn = (g.whoKnowsLump && g.whoKnowsLump(it)) || [];
-        if (kn.length) ch.push(btn('sortask', `Ask ${kn[0].name}`, 'They know some of it', ` data-vid="${esc(kn[0].id)}"`));
-        ch.push(btn('test', 'Test cautiously', 'Small taste, then wait'));
-      } else if (it.foodState === 'carcass') {
-        for (const o of ((g.whoOptions && g.whoOptions(it, 'butcher')) || [])) {
-          if (o.id === 'you' && !o.blocked) ch.push(btn('clean', o.label, o.detail));
-          else if (o.id && o.id.indexOf('spec:') === 0) ch.push(btn('askclean', o.label, o.detail, ` data-vid="${esc(o.id.slice(5))}"`));
-        }
-      } else if (it.foodState === 'in_shell') {
-        ch.push(btn('shell', 'Shell them', 'Slow work'));
-      } else if ((it.foodKind === 'meat' && it.foodState === 'cleaned') || it.needsCooking) {
-        for (const o of ((g.howFarOptions && g.howFarOptions(it)) || [])) {
-          if (o.id === 'cook' && !o.blocked) ch.push(btn('cook', 'Cook it', o.detail));
-          else if (o.id === 'raw') ch.push(btn('raw', o.label, o.detail));
-        }
-      }
-      if (putAway) ch.push(putAway);
+      const c = g.counterOptions ? g.counterOptions() : null;
+      if (!c) return '';
+      const btn = (o) => `<button type="button" class="pl-choice" data-pl-stash="${o.verb}" data-i="${o.idx}"${o.vid ? ` data-vid="${esc(o.vid)}"` : ''}><span>${esc(o.label)}</span>${o.detail ? `<small>${esc(o.detail)}</small>` : ''}</button>`;
+      if (!c.item) return `<div class="pl-card pl-decision pl-counter"><div class="pl-eyebrow">On the counter</div><div class="pl-body"><p>Food, ready to eat.</p></div><div class="pl-choices">${btn(c.putAway)}</div></div>`;
+      const ch = c.options.map(btn);
+      if (c.putAway) ch.push(btn(c.putAway));
       if (!ch.length) return '';
-      const more = order.length - 1;
-      const clock = g.stashClock ? g.stashClock(it) : '';
-      return `<div class="pl-card pl-decision pl-counter"><div class="pl-eyebrow">On the counter${more > 0 ? ` · ${more} more` : ''}</div>
-        <div class="pl-body"><p><b>${esc(g.itemDisplayName ? g.itemDisplayName(it) : (it.name || 'A haul'))}</b>${clock ? ` · ${esc(clock)}` : ''}</p></div>
+      return `<div class="pl-card pl-decision pl-counter"><div class="pl-eyebrow">On the counter${c.more > 0 ? ` · ${c.more} more` : ''}</div>
+        <div class="pl-body"><p><b>${esc(g.itemDisplayName ? g.itemDisplayName(c.item) : (c.item.name || 'A haul'))}</b>${c.clock ? ` · ${esc(c.clock)}` : ''}</p></div>
         <div class="pl-choices">${ch.slice(0, 3).join('')}</div></div>`;
     } catch (e) { console.warn('[playloop] counter', e); return ''; }
   }
@@ -751,18 +723,10 @@
     const g = G();
     // Arriving with nothing new to say shows no line: never an older one from another place.
     ui.block = null; ui.more = false; ui.msg = null; markLog(); ui.mark.quiet = true;
-    if (home && (!g.state.journey || g.state.journey.kind !== 'home')) g.journeyHeadHome();
     // One leg at a time. Heading home keeps walking until home or trouble.
-    let guard = 0;
-    do {
-      const r = g.journeyLeg();
-      if (r.blocked) { ui.block = r.blocked; break; }
-      if (!r.ok) { if (r.interrupted && r.interrupted !== 'combat') ui.msg = r.interrupted === 'lost' ? 'You lose the way and stop to get your bearings.' : null; break; }
-      if (r.done && g.state.journey && g.state.journey.kind === 'home') { g.journeyEnd(); break; }
-      if (!home || r.done) break;
-      if (g.playerMonster && g.playerMonster()) break;
-      if (g.pendingEncounter || (g.state.activeContest && g.state.activeContest.phase !== 'done')) break;
-    } while (guard++ < 12);
+    const r = g.journeyWalk(home);
+    if (r.stop === 'blocked') ui.block = r.blocked;
+    else if (r.stop === 'interrupted' && r.interrupted !== 'combat') ui.msg = r.interrupted === 'lost' ? 'You lose the way and stop to get your bearings.' : null;
     rerender();
   }
   function wire(root) {
@@ -809,23 +773,7 @@
       rerender();
     });
     on('[data-pl-contest]', el => act(() => g.contestChoose(+el.dataset.plContest)));
-    on('[data-pl-stash]', el => act(() => {
-      const i = +el.dataset.i, vid = el.dataset.vid, st = g.prepStash();
-      switch (el.dataset.plStash) {
-        case 'sort': return g.sortBag(null, i, st);
-        case 'sortask': return g.sortBag(vid, i, st);
-        case 'test': return g.testCautiously(i, {}, st);
-        case 'clean': return g.cleanCarcass(i, st);
-        case 'askclean': return g.askSpecialist(vid, i, st);
-        case 'shell': return g.shellNuts(i, st);
-        case 'cook': return g.cookFood(i, st);
-        case 'raw': return g.eatStashOne(i);
-        case 'putaway':
-          // The pantry is in the hall: walk in through the real door first.
-          if (g.havenStoresAccess && g.havenStoresAccess() === 'none' && !g.state.scholar.insideHaven && g.enterBuilding) g.enterBuilding();
-          return g.putAwayFinished();
-      }
-    }));
+    on('[data-pl-stash]', el => act(() => g.counterDo(el.dataset.plStash, +el.dataset.i, el.dataset.vid)));
     on('[data-pl-trader]', el => act(() => {
       const k = el.dataset.plTrader;
       if (k === 'feed') g.feedRiverTrader(); else if (k === 'snub') g.snubRiverTrader(); else g.tradeRiverTrader();
@@ -842,12 +790,8 @@
       // clock runs to dusk on the game's own day-parts, so the people out
       // working come home before the fire and Sleep is not refused as
       // "barely dawn" (browser check 2026-12-15 stalled here).
-      try {
-        const day0 = g.state.scholar.day;
-        for (let i = 0; i < 4 && (g.dayPart || 0) < 2 && !g.over && g.state.scholar.day === day0; i++) g.endDayPart();
-      } catch (e) { console.warn('[playloop] day at Haven', e); }
       // At the fire, those who came home tell what the ground gave (placeLore).
-      try { if (g.placeLoreHearFire) g.placeLoreHearFire(); } catch (e) { console.warn('[playloop] fire talk', e); }
+      try { g.fireEvening(); } catch (e) { console.warn('[playloop] day at Haven', e); }
       ui.night = true; ui.msg = null; rerender();
     });
     on('[data-pl="night-x"]', () => { ui.night = false; rerender(); });

@@ -1,0 +1,99 @@
+#!/usr/bin/env node
+// The play-loop bot (ledger C1): a sim player that chooses only what the play
+// loop's screens offer, through the same engine calls they make. Steve
+// 2026-12-15: "Thresholds need to be determined by good simulation. Have you
+// ported over all our simulation work? Don't let that go to waste."
+// Proves on the real engine:
+// - the policy reaches the game only through its SURFACE, and every name on
+//   it is a real Game function;
+// - the classic cell buttons run the same dispatch (app.js doContextAction
+//   -> Game.areaDo), so the bot plays what a player presses;
+// - over 12 days it sets out every day, works places, brings hauls to the
+//   counter at home, and goes to the fire, with no errors;
+// - a bearer moved onto the end of a journey (a flee home) has walked it,
+//   never "lost" (the softlock the first sim found, seed 42);
+// - a bearer on unknown ground with no known way home still gets a way home.
+// Usage: node scripts/test-playloop-policy.js [seed]
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+const { loadGame, setupGame, quietLog, runDays } = require(path.join(ROOT, 'scripts', 'sim-harness.js'));
+const { playloop, playloopSummary, SURFACE } = require(path.join(ROOT, 'scripts', 'policies', 'playloop.js'));
+
+let pass = 0, fail = 0;
+function ok(name, cond, extra) {
+  if (cond) { pass++; console.log('ok - ' + name); }
+  else { fail++; console.log('FAIL - ' + name + (extra ? ' :: ' + extra : '')); }
+}
+
+(async () => {
+  const seed = Number(process.argv[2]) || 7;
+
+  // 1. The surface.
+  const src = fs.readFileSync(path.join(ROOT, 'scripts', 'policies', 'playloop.js'), 'utf8').replace(/\r\n/g, '\n');
+  const sStart = src.indexOf('function surface(Game) {');
+  const sEnd = src.indexOf('\n}\n', sStart);
+  const outside = (src.slice(0, sStart) + src.slice(sEnd)).replace(/\/\/.*$/gm, '');
+  const reach = [...outside.matchAll(/\bGame\.(\w+)/g)].map(m => m[1]);
+  ok('the policy reaches Game only through its surface', sStart > 0 && sEnd > sStart && reach.length === 0, reach.join(', '));
+
+  const { Game } = await loadGame({ seed });
+  await quietLog(() => setupGame(Game, 'Columbus, Ohio'));
+  const missing = SURFACE.filter(k => typeof Game[k] !== 'function');
+  ok('every surface name is a real Game function', !missing.length, missing.join(', '));
+  const app = fs.readFileSync(path.join(ROOT, 'src', 'js', 'app.js'), 'utf8');
+  const dca = app.slice(app.indexOf('function doContextAction('), app.indexOf('// GARDEN TAP'));
+  ok('the classic cell buttons run the same dispatch (Game.areaDo)', /Game\.areaDo\(cx, cy, label, extra\)/.test(dca) && !/Game\.huntAnimal|Game\.cellInteract|Game\.fish\(/.test(dca));
+
+  // 2. Twelve days of play.
+  await runDays(Game, playloop, { days: 12 });
+  const c = playloopSummary(playloop.lastCtx);
+  const errs = (playloop.lastCtx && playloop.lastCtx.plErrors) || [];
+  ok('it sets out (or stays) every day', (c.plJourneys || 0) + (c.plStayed || 0) >= 10, JSON.stringify(c));
+  ok('it works the places it goes', (c.plActions || 0) > 0 || (c.plLandmarks || 0) > 0, JSON.stringify(c));
+  ok('hauls are processed at the counter at home', (c.plCounter || 0) > 0, JSON.stringify(c));
+  // A press that does nothing ("Nothing to test there") is not processing:
+  // most presses must change the counter or the pantry.
+  ok('counter presses change the counter or the pantry', (c.plCounterChanged || 0) >= Math.ceil((c.plCounter || 0) / 2), JSON.stringify({ presses: c.plCounter, changed: c.plCounterChanged }));
+  ok('it goes to the fire', (c.plFires || 0) >= 8, JSON.stringify(c));
+  ok('no policy errors', !errs.length, errs.slice(0, 3).join(' | '));
+  ok('never lost on the way home', !(c.plInt_lost > 0), JSON.stringify(c));
+
+  // 3. Moved onto the end of a journey: walked, not lost. (Same game: two
+  // harnesses never share a process.)
+  const G2 = Game;
+  if (G2.over || G2.inCombat()) ok('journey checks (skipped: the run ended in a fight or a death)', true);
+  else {
+    if (G2.state.journey) G2.journeyEnd();
+    const k = G2.journeyKinds().find(x => x.plans.some(p => p.path.length >= 1));
+    const p = k.plans.find(pp => pp.path.length >= 1);
+    G2.journeyStart(p);
+    await quietLog(() => G2.journeyLeg());
+    if (!G2.inCombat() && !G2.playerMonster()) {
+      G2.journeyHeadHome();
+      const j = G2.state.journey;
+      const end = j.path[j.path.length - 1];
+      G2.map.px = end.x; G2.map.py = end.y; // the flee carried you home
+      const r = await quietLog(() => G2.journeyLeg());
+      ok('a bearer moved onto the journey\'s end has walked it', r.ok && r.done, JSON.stringify(r));
+      G2.journeyEnd();
+    } else ok('a bearer moved onto the journey\'s end has walked it (skipped: the first leg met trouble)', true);
+
+    // 4. No known way home: a blind way home, not none.
+    const h = { x: G2.state.village.px ?? 4, y: G2.state.village.py ?? 4 };
+    let far = null;
+    for (let y = 0; y < G2.map.tiles.length && !far; y++) for (let x = 0; x < G2.map.tiles[y].length; x++) {
+      const t = G2.tileAt(x, y);
+      if (t && !t.revealed && !(G2.mapSeen && G2.mapSeen(x, y)) && Math.abs(x - h.x) + Math.abs(y - h.y) >= 3) { far = { x, y }; break; }
+    }
+    if (far) {
+      G2.map.px = far.x; G2.map.py = far.y;
+      const hp = G2.journeyHomePlan();
+      ok('on unknown ground with no known way, there is still a way home', !!hp && hp.path.length >= 1 && hp.path[hp.path.length - 1].x === h.x && hp.path[hp.path.length - 1].y === h.y, JSON.stringify(hp && hp.path));
+    } else ok('on unknown ground with no known way, there is still a way home (skipped: no fog this far)', true);
+  }
+
+  console.log(`\n${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

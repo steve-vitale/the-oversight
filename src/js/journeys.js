@@ -21,6 +21,11 @@
 //   - placeTell(kind, id, x, y, extra): add a survivor account (one per kind, id and day)
 //   - areaActions() -> [{label, cx, cy, kind}]: everything this area offers, one spot per action, from cellActions
 //   - areaPrepare(cx, cy) -> bool: put the bearer within reach of (cx,cy) before the real action runs
+//   - areaDo(cx, cy, label, extra) -> {ok, ran} | {ok:false, ui}: run a place action by its label (the classic cell buttons and the play loop both use it); Talk, Garden, Set up camp and Leave the village need their own screen
+//   - counterOptions() -> {item, idx, more, clock, options:[{verb,idx,label,detail,vid}], putAway} | null: the counter at Haven, most urgent raw haul first
+//   - counterDo(verb, i, vid): sort | sortask | test | clean | askclean | shell | cook | raw | putaway, the counter's real engine calls
+//   - journeyWalk(home) -> {stop:'arrived'|'home'|'blocked'|'interrupted'|'monster'|'contest'|'encounter', ...}: one leg, or legs home until home or trouble
+//   - fireEvening() -> tonight's tellings: the day at Haven runs to dusk, then the fire (placeLoreHearFire)
 //   - playerDeath wrap: a bearer's death clears state.journey and records state.lastFall {day,x,y,n}
 // rules:
 //   - leg_costs_walking: a leg is LEG_STEPS cell steps: tickAction(LEG_STEPS, moving) + LEG_STEPS x walkStepKcal() (JOURNEYS-CHANGE §2.1: the walking cost moves onto the leg, not a new tax)
@@ -29,6 +34,7 @@
 //   - same_arrival_pipeline: every leg is an adjacent travelTo, so blockages, arrival text, reveal, landmarks and checkEncounter run unchanged
 //   - knowledge_only: route ranking and risk read only what the player could know (revealed/seen tiles, visits, what they met, placeYield's hauls and empty hands); never bountyFor or the live stock (a leak fixed 2026-12-15). "If you don't know, it doesn't show."
 //   - risk_is_learned: Steve 2026-12-15, "Risk is learned, not given. It's a historical calc based only on survivor accounts." placeRisk reads only state.placeAccounts, added after the fact: a fight the bearer lived through there (tbEnd not lost), a monster seen there and walked away from (journeyLeg), an animal that hurt the bearer there and the bearer lived (animalTurn/huntAnimal), a person's body found there or a fallen bearer brought home from there (journeyLeg arrival, recoverBearer). A death nobody survived adds nothing until the body is found. Accounts fade with age; a place where monsters keep turning up counts more. No terrain odds.
+//   - one_dispatch: the play loop's screen and the sim bots choose through areaDo / counterDo / journeyWalk / fireEvening, so a bot plays exactly what a player can press (Steve 2026-12-15: "Thresholds need to be determined by good simulation")
 //   - grid_kept: areaPrepare moves the bearer's cell within the tile; it never crosses tiles and never charges (the leg already paid the walking), except with a monster here: then the steps are real microMove steps it answers, and a fight stops the action
 // consumes:
 //   - Game.travelTo, travelBlockage, findPath, microMove, standoffRead, tileAt, mapSeen, nodeEpithet, placeYield (placeLore.js), cellActions, cellProps, genDetail, walkStepKcal, tickAction, inCombat, isSafeTile, monsterAt, isNight
@@ -67,7 +73,10 @@
   // Shortest route over known ground (BFS, 4-way). The last step may enter
   // fog when allowFogEnd. A tile whose entry is blocked from the previous
   // tile is not a road (the player sees blocked paths on the map already).
-  function route(from, to, allowFogEnd) {
+  // blind: any step may cross fog. Only for getting home when no known way
+  // exists (a flee into unknown ground): you know which way home is, not
+  // what lies between (sim 2026-12-15: "lost" forever was a softlock).
+  function route(from, to, allowFogEnd, blind) {
     const key = (x, y) => x + ',' + y;
     const prev = new Map([[key(from.x, from.y), null]]);
     const q = [from];
@@ -78,7 +87,7 @@
         const nx = c.x + dx, ny = c.y + dy, k = key(nx, ny);
         if (prev.has(k) || !onBoard(nx, ny)) continue;
         const isEnd = nx === to.x && ny === to.y;
-        if (!known(nx, ny) && !(isEnd && allowFogEnd)) continue;
+        if (!known(nx, ny) && !(isEnd && allowFogEnd) && !blind) continue;
         let blocked = null;
         try { blocked = G.travelBlockage(nx, ny, c.x, c.y); } catch (e) { blocked = null; }
         if (blocked && known(nx, ny)) continue;
@@ -283,7 +292,10 @@
       // The route was planned from a tile; if something moved you (a flee,
       // an event), re-aim from where you are instead of teleporting.
       if (Math.abs(next.x - G.map.px) + Math.abs(next.y - G.map.py) !== 1) {
-        const p = route({ x: G.map.px, y: G.map.py }, j.path[j.path.length - 1], j.kind === 'explore');
+        const end = j.path[j.path.length - 1];
+        // Moved onto the end itself (a flee home): the journey is walked.
+        if (G.map.px === end.x && G.map.py === end.y) { j.at = j.path.length; return { ok: true, done: true }; }
+        const p = route({ x: G.map.px, y: G.map.py }, end, j.kind === 'explore') || (j.kind === 'home' ? route({ x: G.map.px, y: G.map.py }, end, true, true) : null);
         if (!p || !p.length) return { ok: false, interrupted: 'lost' };
         j.path = p; j.at = 0;
         return G.journeyLeg();
@@ -346,7 +358,8 @@
     journeyHomePlan() {
       const h = home();
       if (G.map.px === h.x && G.map.py === h.y) return plan('home', h, []);
-      return plan('home', h, route({ x: G.map.px, y: G.map.py }, h, false));
+      const from = { x: G.map.px, y: G.map.py };
+      return plan('home', h, route(from, h, false) || route(from, h, true, true));
     },
 
     journeyHeadHome() {
@@ -448,6 +461,123 @@
       }
       s.mx = best.x; s.my = best.y;
       return true;
+    },
+
+    // ---------- the play loop's choices, engine side ----------
+    // The screen (playloop.js) and the sim bots (scripts/policies/playloop.js)
+    // make the same choices through these, so a bot plays exactly what a
+    // player can press (C1, docs/conversion/ledger.json).
+
+    // Run a place action by its label, the way the classic cell buttons do
+    // (app.js doContextAction delegates here). Labels that need a screen of
+    // their own (Talk, Garden, Set up camp's confirm, Leave the village)
+    // return {ok:false, ui} for the screen to handle.
+    areaDo(cx, cy, label, extra) {
+      label = String(label || '').replace(/\s*[←-⇿]\s*$/, '').trim();
+      const mon = G.playerMonster ? G.playerMonster() : null;
+      if (label === 'Fight' && mon && mon.mx === cx && mon.my === cy) { G.startCombat(mon.id); return { ok: true, ran: 'startCombat' }; }
+      if (extra && extra.blockX !== undefined) { G.clearBlockage(extra.blockX, extra.blockY); return { ok: true, ran: 'clearBlockage' }; }
+      const UI_ONLY = { Talk: 'talk', Garden: 'garden', 'Set up camp': 'camp', 'Leave the village': 'leave' };
+      if (UI_ONLY[label]) return { ok: false, ui: UI_ONLY[label] };
+      const run = (name, ...args) => { G[name](...args); return { ok: true, ran: name }; };
+      if (label === 'Hunt') return run('huntAnimal');
+      if (label === 'Stalk') { try { G.audioEvent('animalStalk'); } catch (e) { console.warn('[journeys] stalk audio', e); } return run('stalkAnimal'); }
+      const AT = { 'Cut down (big job)': 'cutTree', 'Prune branches': 'pruneBranches', 'Gather fallen': 'gatherFallen', 'Clear brush (a while)': 'clearBrush',
+        'Start a fire (big job)': 'makeFire', 'Feed the fire': 'feedFire', 'Pitch tent': 'pitchTent', 'Pack up tent': 'packTent', 'Enter tent': 'enterTent',
+        Search: 'searchRoom', Examine: 'examineCell' };
+      if (AT[label]) return run(AT[label], cx, cy);
+      const PLAIN = { 'Fill water (1L)': 'fillWater', Fish: 'fish', 'Step outside': 'exitBuilding', 'Go inside': 'enterBuilding',
+        'Investigate the quiet woods': 'investigateQuietWoods' };
+      if (PLAIN[label]) return run(PLAIN[label]);
+      if (label.startsWith('Cook (')) return run('cookAll');
+      if (label.startsWith('Smoke ')) return run('preserveFood');
+      if (label === 'Rest' || label === 'Rest (a while)') return run('doAction', 'rest');
+      // Use, Drink, Warm hands, Forage: the universal interact.
+      return run('cellInteract', cx, cy);
+    },
+
+    // The counter at Haven: raw hauls become food (sort, test, clean, shell,
+    // cook, put away). The most urgent item first, with its real choices.
+    // -> {item, idx, more, clock, options:[{verb, label, detail, vid}], putAway} | null
+    counterOptions() {
+      if (!G.prepStash || !G.atCamp || !G.atCamp()) return null;
+      const order = (G.stashUrgency ? G.stashUrgency() : G.prepStash().map((it, idx) => ({ it, idx })))
+        .filter(o => o.it && !(G.isSpoiled && G.isSpoiled(o.it)) && !(G.isPrepMaterial && G.isPrepMaterial(o.it)) && !(G.isFinishedFood && G.isFinishedFood(o.it)));
+      const ready = G.prepStash().filter(it => it && G.isFinishedFood && G.isFinishedFood(it) && !(G.isSpoiled && G.isSpoiled(it)) && !it.bonded && (it.units ?? 1) > 0);
+      const putAway = ready.length ? { verb: 'putaway', idx: -1, label: 'Into the pantry', detail: ready.length === 1 ? (G.itemDisplayName ? G.itemDisplayName(ready[0]) : 'Food') : ready.length + ' finished' } : null;
+      if (!order.length) return putAway ? { item: null, idx: -1, more: 0, clock: '', options: [], putAway } : null;
+      const { it, idx } = order[0];
+      const options = [];
+      const opt = (verb, label, detail, vid) => options.push({ verb, idx, label, detail: detail || '', vid: vid || null });
+      if (it.lump) {
+        // Sorting alone names only what you know; offer it when that's something.
+        const canName = Object.keys(it.lump || {}).some(pid => (G.plantKnown && G.plantKnown(pid)) || (G.plantFieldClick && G.plantFieldClick(pid)));
+        if (canName) opt('sort', 'Sort the bag', 'Name what you know');
+        const kn = (G.whoKnowsLump && G.whoKnowsLump(it)) || [];
+        if (kn.length) opt('sortask', `Ask ${kn[0].name}`, 'They know some of it', kn[0].id);
+        opt('test', 'Test cautiously', 'Small taste, then wait');
+      } else if (it.foodState === 'carcass') {
+        for (const o of ((G.whoOptions && G.whoOptions(it, 'butcher')) || [])) {
+          if (o.id === 'you' && !o.blocked) opt('clean', o.label, o.detail);
+          else if (o.id && o.id.indexOf('spec:') === 0) opt('askclean', o.label, o.detail, o.id.slice(5));
+        }
+      } else if (it.foodState === 'in_shell') {
+        opt('shell', 'Shell them', 'Slow work');
+      } else if ((it.foodKind === 'meat' && it.foodState === 'cleaned') || it.needsCooking) {
+        for (const o of ((G.howFarOptions && G.howFarOptions(it)) || [])) {
+          if (o.id === 'cook' && !o.blocked) opt('cook', 'Cook it', o.detail);
+          else if (o.id === 'raw') opt('raw', o.label, o.detail);
+        }
+      }
+      return { item: it, idx, more: order.length - 1, clock: G.stashClock ? G.stashClock(it) : '', options, putAway };
+    },
+    counterDo(verb, i, vid) {
+      // The counter's verbs take the stash they index into.
+      const st = G.prepStash();
+      switch (verb) {
+        case 'sort': return G.sortBag(null, i, st);
+        case 'sortask': return G.sortBag(vid, i, st);
+        case 'test': return G.testCautiously(i, {}, st);
+        case 'clean': return G.cleanCarcass(i, st);
+        case 'askclean': return G.askSpecialist(vid, i, st);
+        case 'shell': return G.shellNuts(i, st);
+        case 'cook': return G.cookFood(i, st);
+        case 'raw': return G.eatStashOne(i);
+        case 'putaway':
+          // The pantry is in the hall: walk in through the real door first.
+          if (G.havenStoresAccess && G.havenStoresAccess() === 'none' && !G.state.scholar.insideHaven && G.enterBuilding) G.enterBuilding();
+          return G.putAwayFinished();
+      }
+      return null;
+    },
+
+    // Walk on: one leg, or (heading home) legs until home or trouble.
+    // -> {stop:'arrived'|'home'|'blocked'|'interrupted'|'monster'|'contest'|'encounter', blocked, interrupted}
+    journeyWalk(home) {
+      if (home && (!G.state.journey || G.state.journey.kind !== 'home')) G.journeyHeadHome();
+      let guard = 0;
+      do {
+        const r = G.journeyLeg();
+        if (r.blocked) return { stop: 'blocked', blocked: r.blocked };
+        if (!r.ok) return { stop: 'interrupted', interrupted: r.interrupted || null };
+        if (r.done && G.state.journey && G.state.journey.kind === 'home') { G.journeyEnd(); return { stop: 'home' }; }
+        if (!home || r.done) return { stop: 'arrived', done: !!r.done };
+        if (G.playerMonster && G.playerMonster()) return { stop: 'monster' };
+        if (G.pendingEncounter) return { stop: 'encounter' };
+        if (G.state.activeContest && G.state.activeContest.phase !== 'done') return { stop: 'contest' };
+      } while (guard++ < 12);
+      return { stop: 'arrived' };
+    },
+
+    // The evening fire: the day at Haven runs to dusk on the game's own
+    // day-parts (so the people out working come home and Sleep is not
+    // refused as "barely dawn"), then those who came home tell what the
+    // ground gave (placeLore).
+    fireEvening() {
+      const day0 = G.state.scholar.day;
+      for (let i = 0; i < 4 && (G.dayPart || 0) < 2 && !G.over && G.state.scholar.day === day0; i++) G.endDayPart();
+      try { if (G.placeLoreHearFire) G.placeLoreHearFire(); } catch (e) { console.warn('[journeys] fire talk', e); }
+      return G.placeLoreHeardTonight ? G.placeLoreHeardTonight() : [];
     },
   });
 

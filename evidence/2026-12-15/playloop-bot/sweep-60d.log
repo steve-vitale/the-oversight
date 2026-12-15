@@ -1,0 +1,25 @@
+  [playloop seed 7] days=60 end=survived wave=4 arc=3 rank=village table=0 won=0
+  [playloop seed 42] days=60 end=survived wave=3 arc=3 rank=village table=0 won=0
+  [playloop seed 99] days=58 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 1234] days=39 end=village-lost wave=3 arc=3 rank=village table=0 won=0
+  [playloop seed 555] days=43 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 777] days=60 end=survived wave=3 arc=3 rank=regional table=0 won=0
+  [playloop seed 2026] days=60 end=survived wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 31337] days=60 end=survived wave=4 arc=3 rank=village table=0 won=0
+  [capable seed 7] days=60 end=survived wave=4 arc=3 rank=national table=0 won=0
+  [capable seed 42] days=59 end=village-lost wave=5 arc=4 rank=regional table=1 won=0
+  [capable seed 99] days=60 end=survived wave=4 arc=3 rank=regional table=0 won=0
+  [capable seed 1234] days=60 end=survived wave=4 arc=3 rank=regional table=0 won=0
+  [capable seed 555] days=60 end=survived wave=4 arc=3 rank=regional table=0 won=0
+  [capable seed 777] days=60 end=survived wave=5 arc=4 rank=regional table=1 won=0
+  [capable seed 2026] days=60 end=survived wave=5 arc=4 rank=regional table=1 won=0
+  [capable seed 31337] days=60 end=survived wave=4 arc=3 rank=national table=0 won=0
+
+=== playloop C1 ===  (playloop, capable) seeds=[7,42,99,1234,555,777,2026,31337] days=60
+policy        n  won  medD  maxD  maxWave  nat%  inv%  sat%  vests  delib/d  deaths
+playloop      8  0    60    60    4        0     0     0     0      17.8     monster:villager combat:233,player:the wild:16,player:dehydration:2,villager:monster:24,monster:combat:77,villager:a wound that wouldn't close:1,player:the arena:2,villager:sickness:4,villager:thirst:4,villager:food poisoning (raw acorn (white oak is mildest — red oak would be worse)):1,player:sickness:1,monster:expedition:16,player:the Black Bear:1,player:starvation:3,person:ambush:1,player:a stranger:1,villager:starvation:1
+  extra: pantryKcalEnd=797.63 bearerKcalEnd=865.13 bearerHealthEnd=79.75 roster=5.63 bearers=3.63 plJourneys=56.25 plKind_hunt=11.63 plActions=83.25 plAct_Forage=76.63 plEmptyTries=28.13 plHome=55.63 plCounter=71.75 plCounter_test=16.25 plCounterChanged=69.5 plCounter_shell=27.88 plCounter_putaway=16.38 plMeals=39.75 plFires=54.88 plToldAtFire=10.38 plBottleDrinks=66.88 plKind_forage=23.63 plCounter_sortask=3 plCounter_cook=6.38 plAct_Hunt=6.63 plKind_visit=7.25 plCounter_sort=1.67 plMonsterMet=63 plMonsterLeft=58.13 plKind_explore=13.75 plLandmarks=5.63 plInterrupted=1.57 plInt_watched=1.43 plCounter_askclean=1 plWater=5.71 plCaught=3.38 plDrinks=3.43 plCounter_clean=2 plBlocked=2 plInt_refused=1
+capable       8  0    60    60    5        25    38    0     1      46.3     monster:villager combat:137,monster:expedition:97,monster:combat:99,player:the wild:6,villager:monster:15,villager:sickness:2,villager:a wound that wouldn't close:2,villager:thirst:5,player:a stranger:3,villager:starvation:6,player:starvation:1,player:the arena:1
+  extra: pantryKcalEnd=3156.63 bearerKcalEnd=1178.38 bearerHealthEnd=86 roster=9.5 bearers=1.63
+
+wrote C:/Users/Steve/AppData/Local/Temp/claude/s/970080546668/scratchpad/pl-sweep-60b.json
