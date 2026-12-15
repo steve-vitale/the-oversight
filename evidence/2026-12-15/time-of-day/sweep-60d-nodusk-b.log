@@ -1,0 +1,15 @@
+  [playloop seed 1] days=56 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 2] days=60 end=survived wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 3] days=49 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 5] days=60 end=village-lost wave=3 arc=3 rank=regional table=0 won=0
+  [playloop seed 11] days=60 end=survived wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 13] days=60 end=survived wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 17] days=50 end=village-lost wave=3 arc=3 rank=regional table=0 won=0
+  [playloop seed 23] days=60 end=survived wave=4 arc=3 rank=regional table=0 won=0
+
+=== C4 time of day (no dusk) ===  (playloop) seeds=[1,2,3,5,11,13,17,23] days=60
+policy        n  won  medD  maxD  maxWave  nat%  inv%  sat%  vests  delib/d  deaths
+playloop      8  0    60    60    4        0     0     0     1      19.5     monster:villager combat:226,monster:expedition:79,player:sickness:3,monster:combat:50,villager:monster:31,villager:a wound that wouldn't close:1,villager:starvation:1,player:the night:1,player:the wild:19,person:ambush:4,player:dehydration:1,villager:Gavel:1,villager:contest:1,player:the arena:1,villager:thirst:1
+  extra: pantryKcalEnd=1956.25 bearerHealthEnd=70.13 roster=5.38 bearers=3.63 darkVisits=5.5 plDawnCast=0 plDawnListed=0 plJourneys=58.13 plKind_forage=24.88 plWater=3 plActions=93.13 plAct_Forage=86.25 plHome=57.5 plCounter=87.88 plCounter_sortask=2.75 plCounterChanged=87.25 plCounter_test=13.25 plCounter_putaway=20 plGarden=43.63 plGarden_make=2 plGardenKeeper=1 plGardenBackIn=1.75 plMeals=49.63 plFires=56.88 plToldAtFire=6.5 plCastTop=0 plCastListed=0 plBottleDrinks=68.38 plKind_visit=6.88 plAnimalSeen_p0=40.25 plKind_hunt=12.38 plAct_Hunt=6.88 plHuntTry_p0=6.38 plEmptyTries=24.63 plMonsterMet=64 plMonsterMet_p0=56.13 plMonsterLeft=59.75 plCaught=4.17 plCounter_shell=40.5 plCounter_cook=8.88 plKind_explore=14 plDrinks=4.5 plLandmarks=3.75 plMonsterMet_p1=7.13 plGarden_sow=11.75 plHuntGot_p0=2.86 plCounter_askclean=2 plGarden_tend=19.38 plBlocked=3 plGarden_reclaim=10.5 plCounter_clean=2.2 plMonsterMet_p2=1.2 plInterrupted=2.29 plInt_watched=2.14 plAnimalSeen_p1=2.43 plInt_refused=1 plCounter_sort=1.67 plHuntTry_p1=2 plHuntGot_p1=1
+
+wrote evidence/2026-12-15/time-of-day/sweep-60d-nodusk-b.json

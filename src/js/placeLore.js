@@ -10,7 +10,7 @@
 //   of villagers who came home and told it at the fire.
 // provides:
 //   - placeGains(x,y) -> [{act, day, who, told, heard, kcal, items, empty, ground, part}]: the accounts
-//   - placeYield(x,y) -> {known, knownWord, acts:{act:{level,word,why,day}}, best, ground, groundDay, lines}
+//   - placeYield(x,y,when) -> {known, knownWord, acts:{act:{level,word,why,day}}, best, ground, groundDay, lines}: when 'light'|'dark' weighs the other half of the day's accounts less
 //   - placeKnownness(x,y) -> 'none'|'heard'|'known'|'well'
 //   - placeTellYield(act, x, y, rec): add an account (merged per act, day and teller)
 //   - placeLoreHearFire() -> [{who, x, y, act, kcal, units, day, empty}]: at Haven, hear the unheard tellings (the evening fire)
@@ -305,8 +305,11 @@
   }
   const KNOWN_WORD = { none: '', heard: 'Heard of', known: 'Known', well: 'Well known' };
 
-  function yieldAt(x, y) {
+  // when: 'light' or 'dark' (C4): what the place gave in the other half of
+  // the day counts for less; an account with no hour counts in full.
+  function yieldAt(x, y, when) {
     const list = heard(x, y);
+    const half = (a) => (!when || a.part == null) ? 1 : ((a.part >= 2) === (when === 'dark') ? 1 : 0.35);
     const k = knownness(x, y);
     const out = { known: k, knownWord: KNOWN_WORD[k], acts: {}, best: null, ground: null, groundDay: null, lines: [] };
     if (!list.length) return out;
@@ -317,7 +320,7 @@
       let w = 0, sum = 0, last = null;
       for (const a of as) {
         const age = day() - a.day;
-        const wt = (age <= 7 ? 1 : age <= 21 ? 0.6 : 0.3) * (a.told ? 0.6 : 1);
+        const wt = (age <= 7 ? 1 : age <= 21 ? 0.6 : 0.3) * (a.told ? 0.6 : 1) * half(a);
         w += wt; sum += wt * levelOf(a);
         if (!last || a.day > last.day || (a.day === last.day && a.who === 'you')) last = a;
       }

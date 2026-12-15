@@ -34,6 +34,7 @@
     pick: 'forage',          // the journey kind chosen at dawn
     plan: 0,                 // which of its routes
     night: false,            // the night screen is up
+    duskPick: null,          // the day whose dusk reopened the choice of a day out (C4)
     menu: false,             // the ••• sheet
     more: false,             // the place's "more here" list
     snap: null,              // {day, tracks} at the start of the day
@@ -71,6 +72,8 @@
     if (!g.journeyAtHome()) return 'place';
     const out = g.journeyPlanned ? g.journeyPlanned() : false;
     const part = g.dayPart || 0;
+    // At dusk the choice of a day out opens again on asking (C4).
+    if (!out && part === 2 && ui.duskPick === g.state.scholar.day) return 'dawn';
     if (out || part >= 2) return 'evening';
     return 'dawn';
   }
@@ -383,6 +386,9 @@
   const KIND_SUB = { forage: 'What grows', hunt: 'What runs', explore: 'What lies past', visit: 'Social' };
   function dawnScreen(st) {
     const g = G();
+    // Out at dusk (C4): the same choice of a day out, read for the dark.
+    const dark = (g.dayPart || 0) >= 2;
+    const when = dark ? 'dark' : 'light';
     const kinds = g.journeyKinds();
     const shown = ['forage', 'hunt', 'explore', 'visit'];
     if (!kinds.find(k => k.id === ui.pick && k.plans.length)) {
@@ -405,10 +411,11 @@
     const routeTxt = plan ? plan.names.map(esc).join(' → ') : 'Nothing known that way yet.';
     // The worst risk you know of on the way (placeRisk reads only what you
     // have seen and met there). A known killer on the route is shown.
-    let worst = '';
+    let worst = '', nightNew = false;
     try {
       for (const p of (plan ? plan.path : [])) {
-        const r = g.placeRisk(p.x, p.y);
+        const r = g.placeRisk(p.x, p.y, when);
+        if (r.darkUnknown) nightNew = true;
         if (r.level === 'high') { worst = 'high'; break; }
         if (r.level === 'some') worst = 'some';
       }
@@ -418,7 +425,7 @@
     let gives = '';
     try {
       const want = { forage: 'forage', hunt: 'hunt' }[kind && kind.id];
-      const ly = want && plan && g.placeYield ? g.placeYield(plan.target.x, plan.target.y) : null;
+      const ly = want && plan && g.placeYield ? g.placeYield(plan.target.x, plan.target.y, when) : null;
       const a = ly && ly.acts[want];
       if (a) gives = ` · ${cap(a.word)} ${LORE_ACT[want]}${ly.knownWord ? ', ' + ly.knownWord.toLowerCase() : ''}`;
       else if (ly && ly.knownWord) gives = ` · ${ly.knownWord}`;
@@ -439,6 +446,7 @@
     // First light on the broadcast: the best line said overnight; the rest
     // open as a list in place of the map (systemFeed.js). Taken once a day.
     let morning = ui.dawnCast && ui.dawnCast.day === st.day ? ui.dawnCast : null;
+    if (dark) morning = { day: st.day, top: [], rest: [] }; // first light's line, not dusk's
     if (!morning) {
       try { const r = g.feedDawn ? g.feedDawn(st.day) : { top: [], rest: [] }; morning = ui.dawnCast = { day: st.day, top: r.top || [], rest: r.rest || [] }; }
       catch (e) { console.warn('[playloop] dawn broadcast', e); morning = { day: st.day, top: [], rest: [] }; }
@@ -451,10 +459,10 @@
       ${pending ? '' : strip}
       ${pending ? `<div class="pl-pad">${pending}</div>` : `${castOpen ? castList : `
       <section class="pl-mapcard"><div class="pl-map">${mapSVG(plan)}</div>
-        <div class="pl-route"><b>${routeTxt}</b><span>${meta}</span></div>${other}</section>
+        <div class="pl-route"><b>${routeTxt}</b><span>${meta}</span>${dark ? `<p class="pl-dark">${nightNew ? 'You have never walked this way after dark. ' : ''}After dark the night cast is out, and every step is riskier.</p>` : ''}</div>${other}</section>
       <div class="pl-kinds">${btns}</div>`}
       <div class="pl-foot"><button type="button" class="pl-primary" data-pl="setout" ${plan ? '' : 'disabled'}>Set out</button>
-        <button type="button" class="pl-text" data-pl="stay">Stay and tend Haven</button></div>`}
+        <button type="button" class="pl-text" data-pl="stay">${dark ? 'Stay in tonight' : 'Stay and tend Haven'}</button></div>`}
       ${menuSheet()}</div>`;
   }
 
@@ -484,13 +492,14 @@
     const kindArt = village ? 'village' : t.type;
     const name = g.journeyPlaceName(x, y);
     const rec = g.placeRecord(x, y);
-    const risk = g.placeRisk(x, y);
+    const when = (g.dayPart || 0) >= 2 ? 'dark' : 'light';
+    const risk = g.placeRisk(x, y, when);
     const info = g.tileInfo ? g.tileInfo(x, y) : { text: '' };
     const visits = rec.visits <= 1 ? 'First visit' : rec.visits === 2 ? 'Second visit' : `${rec.visits} visits`;
     // What the place has given, as far as anyone who came back knows
     // (placeLore): how well known it is, and the best of what it gives.
     let lore = null;
-    try { lore = g.placeYield ? g.placeYield(x, y) : null; } catch (e) { console.warn('[playloop] lore', e); }
+    try { lore = g.placeYield ? g.placeYield(x, y, when) : null; } catch (e) { console.warn('[playloop] lore', e); }
     const gives = lore && lore.best && lore.best.level > 0 ? `${cap(lore.best.word)} ${LORE_ACT[lore.best.act] || lore.best.act}` : '';
     const known = (lore && lore.knownWord) || visits;
     // Risk is what survivors know of this place (placeRisk); never visited
@@ -745,7 +754,7 @@
         </div>`}
         ${selfBar(st)}
         ${fallen ? '' : `<div class="pl-foot">
-          ${light ? `<button type="button" class="pl-secondary" data-pl="again">Set out again</button>` : ''}
+          ${light ? `<button type="button" class="pl-secondary" data-pl="again">Set out again</button>` : part === 2 && !pending ? `<button type="button" class="pl-secondary" data-pl="again">Out after dark</button>` : ''}
           <button type="button" class="pl-primary${pending ? ' dim' : ''}" data-pl="fire">Go to the fire</button></div>`}
       </div>${menuSheet()}</div>`;
   }
@@ -850,12 +859,13 @@
       const p = k && k.plans[ui.plan];
       if (!p) return;
       ensureSnap(g.status());
+      ui.duskPick = null;
       g.journeyStart(p);
       if (!p.path.length) { rerender(); return; }
       walkOn(false);
     });
-    on('[data-pl="stay"]', () => { ui.dawnCastOpen = false; g.journeyStay(); rerender(); });
-    on('[data-pl="again"]', () => { g.journeyReplan(); rerender(); });
+    on('[data-pl="stay"]', () => { ui.dawnCastOpen = false; ui.duskPick = null; g.journeyStay(); rerender(); });
+    on('[data-pl="again"]', () => { if ((g.dayPart || 0) === 2) ui.duskPick = g.state.scholar.day; g.journeyReplan(); rerender(); });
     on('[data-pl="next"]', () => walkOn(false));
     on('[data-pl="home"]', () => walkOn(true));
     on('[data-pl="more"]', () => { ui.more = !ui.more; rerender(); });

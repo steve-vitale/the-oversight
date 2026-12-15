@@ -107,6 +107,7 @@ function handleMonster(P, ctx) {
   if (!sd) return 'none';
   bump(ctx, 'plMonsterMet');
   const s = P.st().scholar;
+  bump(ctx, 'plMonsterMet_p' + P.part());
   const strong = (s.health || 0) >= 70 && (sd.aware || 0) === 0;
   if (strong && rnd() < 0.25) { bump(ctx, 'plFirstStrikes'); P.standoffStrike(); return 'fight'; }
   const go = P.standoffGoPlan();
@@ -126,6 +127,8 @@ function handleMonster(P, ctx) {
 // Work the place for what the day is for.
 function workPlace(P, ctx, kind) {
   const want = FOOD_ACTS[kind] || [];
+  const turn = (ctx.plToday && ctx.plToday.dusk) ? 3 : TURN_BACK + 1;
+  if (P.st().scholar.animal) bump(ctx, 'plAnimalSeen_p' + P.part());
   const s = P.st().scholar;
   let acted = 0;
   // A found spot (a cache, a wreck) is worked when you stand at it.
@@ -135,7 +138,7 @@ function workPlace(P, ctx, kind) {
   } catch (e) { note(ctx, 'landmark: ' + e.message); }
   for (const label of want) {
     for (let t = 0; t < MAX_TRIES; t++) {
-      if (P.over() || P.inCombat() || P.part() >= TURN_BACK + 1) return acted;
+      if (P.over() || P.inCombat() || P.part() >= turn) return acted;
       if (P.standoffRead()) return acted;
       const a = (P.areaActions() || []).find(x => x.label === label);
       if (!a) break;
@@ -145,6 +148,7 @@ function workPlace(P, ctx, kind) {
       if (!r || !r.ok) break;
       acted++; bump(ctx, 'plActions'); bump(ctx, 'plAct_' + label.replace(/\W+/g, ''));
       const got = (s.inventory || []).length !== inv0 || packKg(s) !== kg0;
+      if (label === 'Hunt' || label === 'Stalk') { bump(ctx, 'plHuntTry_p' + P.part()); if (got) bump(ctx, 'plHuntGot_p' + P.part()); }
       if (!got) { bump(ctx, 'plEmptyTries'); break; }
       if (label === 'Search' || label === 'Fish') break;
     }
@@ -166,6 +170,23 @@ function dayOut(P, ctx) {
   continueDay(P, ctx);
 }
 
+// Out at dusk (C4): the evening's "Out after dark", when the pantry is
+// short and the bearer is fit; the night has its own game (and monsters).
+function duskOut(P, ctx) {
+  const st = P.status();
+  const days = st.pantryDays == null ? 0 : st.pantryDays;
+  if (days >= 3 || (P.st().scholar.health || 0) < 60 || rnd() >= 0.5) return false;
+  const kinds = P.journeyKinds() || [];
+  const k = ['hunt', 'forage'].map(id => kinds.find(x => x.id === id && x.plans.length)).find(Boolean);
+  if (!k) return false;
+  const plan = k.plans[0];
+  bump(ctx, 'plDusk'); bump(ctx, 'plDuskKind_' + k.id);
+  P.journeyStart(plan);
+  ctx.plToday = { kind: k.id, target: plan.target, dusk: true };
+  continueDay(P, ctx);
+  return true;
+}
+
 function continueDay(P, ctx) {
   const today = ctx.plToday;
   if (!today) return;
@@ -183,7 +204,7 @@ function continueDay(P, ctx) {
       workPlace(P, ctx, today.kind);
       if (P.inCombat()) return;
     }
-    const home = j.kind === 'home' || atTarget || P.part() >= TURN_BACK + 1;
+    const home = j.kind === 'home' || atTarget || P.part() >= (today.dusk ? 3 : TURN_BACK + 1);
     const r = P.journeyWalk(home);
     if (r.stop === 'home') { bump(ctx, 'plHome'); finishAtHome(P, ctx); return; }
     if (r.stop === 'blocked') {
@@ -317,6 +338,9 @@ const playloop = {
         const cast = P.feedDawn();
         if (cast) { bump(ctx, 'plDawnCast', cast.top.length); bump(ctx, 'plDawnListed', cast.rest.length); }
         dayOut(P, ctx);
+      } else if (P.journeyAtHome() && P.part() === 2 && !P.st().journey && !process.env.PL_NODUSK) {
+        finishAtHome(P, ctx);
+        duskOut(P, ctx);
       }
     } catch (e) { note(ctx, 'upkeep: ' + e.message); }
   },

@@ -122,15 +122,23 @@
   {
    "id": "C4",
    "title": "Time of day matters for animals and monsters",
-   "status": "todo",
+   "status": "in-progress",
    "steve": "Time of day definitely matters, for animals and monsters.",
-   "today": "Monsters: creatureWeight already weights spawns by activity (diurnal 16, nocturnal 24, crepuscular 9, both 23) and day part. Animals carry activity in animals.json (crepuscular 15, diurnal 38, both 25, nocturnal 30) but it is not read for presence or hunting. The play loop's journeys leave at first light and are back by about midday, so dusk and night are rarely lived away from Haven. placeLore keeps the day part of an account; placeRisk does not.",
+   "today": "The engine already ran the night: the species met follows activity by day part (checkAnimals pickByActivity over creatureWeight), tile encounters run x1.5 at night, a dusk telegraph names the night cast, and night hunting is a learned bonus (night_hunt, night_eyes). What the play loop lacked was any way to be out after dark, and any memory of a place by hour.",
    "doneWhen": [
     "Animal presence and hunt odds follow their activity by day part",
     "A journey can be planned for dusk or night, with its own risk",
     "What a place gives and its risk are learned per time of day"
    ],
-   "sim": "Meetings by day part and kind, per policy; hunt yield by day part."
+   "sim": "Meetings by day part and kind, per policy; hunt yield by day part.",
+   "done": [
+    "At dusk the evening offers Out after dark: the same choice of a day out, read for the dark (risk and yield for the night, the engine's own night warning, never walked this way after dark said plainly). Plans say back by honestly past dusk (after dark; not tonight past the day's end). Browser proof by touch at 390x736 and 390x844: out at dusk, a hunt at Creekside grove, home, the fire, the night",
+    "Accounts keep their hour (journeys tell, placeLore already did); places count visits after dark. placeRisk and placeYield take when (light or dark): the other half of the day weighs 0.35, an account with no hour counts in full, and a place never walked after dark is darkUnknown. scripts/test-time-of-day.js proves each (seeds 7, 42, 99); control: dropping the hour fails 4 checks",
+    "The playloop bot goes out at dusk to hunt when the pantry is short and it is fit (PL_NODUSK turns it off). 16 matched seeds x 60 days (evidence/2026-12-15/time-of-day): dusk 5/16 vs no dusk 6/16 (discordant 3 vs 4, noise); 2.7 dusk hunts a run, landing 53% of tries vs 31% at first light; monsters met at dusk 3.4 a run vs 0.5. The no-dusk arm is outcome-identical to the C14 garden runs: the engine changes are neutral by day"
+   ],
+   "proof": [
+    "scripts/test-time-of-day.js"
+   ]
   },
   {
    "id": "C5",

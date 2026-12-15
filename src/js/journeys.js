@@ -16,7 +16,7 @@
 //   - journeyEnd(): clears state.journey (home reached or abandoned)
 //   - journeyStay() / journeyPlanned() / journeyReplan(): today's plan is made (out or in), saved in state.journeyOutDay
 //   - placeRecord(x,y) -> {visits, firstDay, lastDay, met:[...]}: what this place has shown you
-//   - placeRisk(x,y) -> {level:'none'|'low'|'some'|'high', why, who}: learned only from survivor accounts of that place
+//   - placeRisk(x,y,when) -> {level:'none'|'low'|'some'|'high', why, who, darkUnknown}: learned only from survivor accounts of that place; when 'light'|'dark' weighs accounts from the other half of the day less
 //   - placeTaught(x,y) -> [{d, id, day, up, text}]: what this place has taught, newest first, in the codex's own words (ledger C3)
 //   - placeLessonsSettle(): credit what was learned since the last look to where it was learned
 //   - placeAccounts(x,y) -> [{kind:'fought'|'met'|'hurt'|'body', id, day, who}]: what survivors know of a place
@@ -110,7 +110,10 @@
     const T = G.TIME || { TICKS_PER_DAY: 512 };
     const at = (s.dayTicks || 0) + ticksNeeded;
     const f = at / T.TICKS_PER_DAY;
-    if (f >= 1) return 'after dark';
+    // Honest past dusk (C4): the last quarter of the day is night, and a
+    // walk past the day's end means a night out there.
+    if (f >= 1) return 'not tonight';
+    if (f >= 0.75) return 'after dark';
     if (f < 0.4) return 'by midday';
     if (f < 0.7) return 'by afternoon';
     return 'by dusk';
@@ -158,7 +161,7 @@
   function scoreTarget(kind, x, y, d) {
     const t = G.tileAt(x, y);
     const r = G.state.places && G.state.places[x + ',' + y];
-    const y0 = G.placeYield ? G.placeYield(x, y) : null;
+    const y0 = G.placeYield ? G.placeYield(x, y, (G.dayPart || 0) >= 2 ? 'dark' : 'light') : null;
     const today = G.state.scholar.day || 0;
     if (kind === 'forage') {
       if (!PLANT_TYPES[t.type]) return -1;
@@ -458,6 +461,8 @@
       r.visits++;
       if (r.firstDay == null) r.firstDay = s.day;
       r.lastDay = s.day;
+      // The place after dark is its own knowledge (C4).
+      if ((G.dayPart || 0) >= 2) r.darkVisits = (r.darkVisits || 0) + 1;
       try { settleLessons(next); } catch (e) { console.warn('[journeys] lessons', e); }
       try {
         const m = G.playerMonster && G.playerMonster();
@@ -537,25 +542,36 @@
     placeTell: tell,
 
     // Risk is learned, not given: only what survivors know of the place.
-    placeRisk(x, y) {
+    // when: 'light' or 'dark' (C4, Steve 2026-12-15: "Time of day
+    // definitely matters, for animals and monsters"). What happened in the
+    // other half of the day counts for less; an account with no hour (an
+    // old save) counts in full. Never been there after dark: you do not know
+    // the place at night (darkUnknown), whatever the day says.
+    placeRisk(x, y, when) {
       if (G.isSafeTile && G.isSafeTile(x, y)) return { level: 'low', why: 'Safe ground.' };
-      const list = accountsAt(x, y);
+      const all = accountsAt(x, y);
       const r = G.state.places && G.state.places[x + ',' + y];
       const t = G.tileAt && G.tileAt(x, y);
-      const been = (r && r.visits) || (t && t.visited); // a classic-view visit is lived experience too
-      if (!list.length) return been ? { level: 'low', why: 'Quiet, the times you were there.' } : { level: 'none', why: '' };
+      const dark = when === 'dark';
+      const half = (a) => (!when || a.part == null) ? 1 : ((a.part >= 2) === dark ? 1 : 0.35);
+      const darkBeen = !!((r && r.darkVisits) || all.some(a => a.part != null && a.part >= 2));
+      const darkUnknown = dark && !darkBeen;
+      const been = dark ? darkBeen : ((r && r.visits) || (t && t.visited)); // a classic-view visit is lived experience too
+      const list = all;
+      if (!list.length) return been ? { level: 'low', why: dark ? 'Quiet, the nights you were there.' : 'Quiet, the times you were there.' } : { level: 'none', why: '', darkUnknown };
       const d = G.state.scholar.day;
       let score = 0, top = null;
+      const wOf = (a) => (WEIGHT[a.kind] || 1) * half(a);
       for (const a of list) {
         const age = d - (a.day || 0);
-        score += (WEIGHT[a.kind] || 1) * (age <= 7 ? 1 : age <= 21 ? 0.6 : 0.3);
-        if (!top || (WEIGHT[a.kind] || 1) > (WEIGHT[top.kind] || 1) || ((WEIGHT[a.kind] || 1) === (WEIGHT[top.kind] || 1) && a.day >= top.day)) top = a;
+        score += wOf(a) * (age <= 7 ? 1 : age <= 21 ? 0.6 : 0.3);
+        if (!top || wOf(a) > wOf(top) || (wOf(a) === wOf(top) && a.day >= top.day)) top = a;
       }
       // Monsters keep turning up here: the sign that they come often.
       const often = new Set(list.filter(a => a.kind === 'fought' || a.kind === 'met').map(a => a.day)).size >= 3;
       if (often) score += 1;
       const level = score >= 2 ? 'high' : score >= 0.5 ? 'some' : 'low';
-      return { level, why: whyOf(top) + (often ? ' It keeps coming back.' : ''), who: top.id, accounts: list.length };
+      return { level, why: whyOf(top) + (often ? ' It keeps coming back.' : ''), who: top.id, accounts: list.length, darkUnknown };
     },
 
     areaActions() {
@@ -794,7 +810,8 @@
     if (G.isSafeTile && G.isSafeTile(x, y)) return false;
     const list = accountsAt(x, y), day = G.state.scholar.day;
     if (list.some(a => a.kind === kind && a.id === id && a.day === day)) return false;
-    list.push(Object.assign({ kind, id, day }, extra || {}));
+    // The hour is part of the account (C4): a place is learned by day and by night.
+    list.push(Object.assign({ kind, id, day, part: G.dayPart != null ? G.dayPart : null }, extra || {}));
     if (list.length > 24) list.splice(0, list.length - 24);
     return true;
   }

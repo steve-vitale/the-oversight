@@ -1,0 +1,15 @@
+  [playloop seed 1] days=46 end=village-lost wave=3 arc=3 rank=village table=0 won=0
+  [playloop seed 2] days=55 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 3] days=60 end=survived wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 5] days=57 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 11] days=60 end=survived wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 13] days=53 end=village-lost wave=3 arc=3 rank=regional table=0 won=0
+  [playloop seed 17] days=52 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 23] days=59 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+
+=== C4 time of day ===  (playloop) seeds=[1,2,3,5,11,13,17,23] days=60
+policy        n  won  medD  maxD  maxWave  nat%  inv%  sat%  vests  delib/d  deaths
+playloop      8  0    57    60    4        0     0     0     1      21.6     monster:combat:93,player:dehydration:3,monster:villager combat:222,monster:expedition:79,person:ambush:1,player:the wild:13,villager:monster:22,player:the arena:3,player:sickness:2,villager:starvation:1,player:the night:1,player:starvation:1,player:a stranger:3
+  extra: pantryKcalEnd=400 bearerHealthEnd=94.38 roster=7.63 bearers=4 darkVisits=13 plDawnCast=0 plDawnListed=0 plJourneys=56.63 plKind_forage=21.38 plWater=3 plActions=93.63 plAct_Forage=85.25 plHome=58 plCounter=88.75 plCounter_sortask=3.14 plCounterChanged=84.88 plCounter_test=19.38 plCounter_putaway=20.5 plGarden=39.13 plGarden_make=2 plGardenKeeper=1 plGardenBackIn=2 plMeals=46.75 plFires=55.13 plToldAtFire=8.88 plCastTop=0 plCastListed=0 plBottleDrinks=69.5 plKind_hunt=13.63 plAnimalSeen_p0=37.5 plAct_Hunt=8.38 plHuntTry_p0=7.63 plEmptyTries=27.88 plCounter_shell=33.13 plKind_visit=6.88 plMonsterMet=64.88 plMonsterMet_p0=54.75 plMonsterLeft=60.38 plKind_explore=14.75 plInterrupted=1.71 plInt_watched=1.83 plMonsterMet_p1=7.63 plLandmarks=3.63 plHuntGot_p0=3.29 plCounter_cook=9.38 plCounter_askclean=2.25 plGarden_sow=10.5 plGarden_tend=18.13 plDrinks=5 plBlocked=2.6 plCaught=3 plMonsterMet_p2=3.6 plMonsterMet_p3=2 plGarden_reclaim=8.5 plCounter_clean=2.29 plCounter_sort=1.33 plDusk=3.4 plDuskKind_hunt=3.4 plInt_refused=1 plAnimalSeen_p1=2.14 plAnimalSeen_p2=1.4 plHuntTry_p2=1.2 plHuntGot_p2=1
+
+wrote evidence/2026-12-15/time-of-day/sweep-60d-dusk-b.json
