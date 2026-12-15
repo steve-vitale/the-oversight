@@ -86,6 +86,23 @@ function ok(name, cond, extra) {
   ok('the time of day is kept', g1[0].part != null);
   const y1 = Game.placeYield(F.x, F.y);
   ok('once worked: known, a forage line in your words', y1.known === 'known' && y1.knownWord === 'Known' && y1.acts.forage && /^You got /.test(y1.acts.forage.why) && y1.lines.length >= 1, JSON.stringify(y1));
+  // 1b. The levels are the simulation's (scripts/place-lore-calibrate.js
+  // writes src/data/place-lore.json), and placeLore reads them, not a
+  // number of its own.
+  const PL = Game.data.placeLore;
+  const fileLevels = JSON.parse(require('fs').readFileSync(path.join(ROOT, 'src', 'data', 'place-lore.json'), 'utf8')).levels;
+  ok('the calibrated levels are loaded', PL && PL.calibrated && PL.calibrated.days > 0 && JSON.stringify(PL.levels) === JSON.stringify(fileLevels), JSON.stringify(PL && PL.calibrated));
+  {
+    const saved = PL.levels;
+    const lvAt = () => Game.placeYield(F.x, F.y).acts.forage.level;
+    PL.levels = { forage: [1e9, 2e9, 3e9], units: [1e9, 2e9, 3e9], kg: [1e9, 2e9, 3e9], trip: [1e9, 2e9, 3e9] };
+    const low = lvAt();
+    PL.levels = { forage: [0.001, 0.002, 0.003], units: [0.001, 0.002, 0.003], kg: [0.001, 0.002, 0.003], trip: [0.001, 0.002, 0.003] };
+    const high = lvAt();
+    PL.levels = saved;
+    ok('moving the data boundaries moves the level said', low < high, low + ' vs ' + high);
+  }
+
 
   // 2. The ground you saw stays what you saw; then you strip it and see that.
   const seenGround = y1.ground;
@@ -205,6 +222,25 @@ function ok(name, cond, extra) {
       await goTo(home);
     } else lm.done = true;
     ok('a worked spot is not offered again', !ek().some(p => p.target.landmark));
+  }
+
+  // 9. A kill is a carcass whose calories are hidden until it is cleaned;
+  // the hunt is filed by what the hunter can see: its weight.
+  {
+    await goTo(F);
+    settle();
+    let carcass = null, tries = 0;
+    for (; tries < 60 && !carcass; tries++) {
+      s.mx = 4; s.my = 4;
+      s.animal = { id: 'cottontail_rabbit', mx: 5, my: 4, aware: 0, stamina: 0, pstate: 'graze', edgeTurns: 0 };
+      await quietLog(() => Game.huntAnimal());
+      carcass = s.inventory.find(i => i && i.foodState === 'carcass');
+    }
+    s.animal = null;
+    const h = Game.placeGains(F.x, F.y).filter(a => a.act === 'hunt' && a.day === s.day);
+    ok('a real kill is filed as a hunt by carcass weight, not kcal', !!carcass && h.length === 1 && !h[0].empty && h[0].kcal === 0 && h[0].kg === carcass.kg && h[0].tries === tries, JSON.stringify({ carcass: carcass && carcass.kg, h, tries }));
+    const yh = Game.placeYield(F.x, F.y).acts.hunt;
+    ok('the hunt is said in kilos', !!yh && yh.level > 0 && /kg/.test(yh.why) && /kg/.test(yh.short), JSON.stringify(yh));
   }
 
   console.log(`\n${pass} passed, ${fail} failed`);

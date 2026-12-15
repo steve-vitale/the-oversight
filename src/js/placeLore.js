@@ -18,7 +18,7 @@
 //   - placeLoreWho(vid) -> how a teller is said at the start of a line: a known first name, or the description you have of them
 // rules:
 //   - learned_not_given: placeYield reads only state.placeGains. bountyFor, tile stock, wildlife and loot tables are never read (Steve: "Risk is learned, not given"; the same rule for reward).
-//   - hauls_are_measured: an account is what actually came into the pack (inventory diff), into the body (kcal, hydration) or into the water bottles, around the real verb (cellInteract, huntAnimal, fish, searchRoom, fillWater, gatherFallen, pruneBranches, cutTree, clearBrush). No verb outcome is predicted.
+//   - hauls_are_measured: an account is what actually came into the pack (inventory diff), or water drunk or bottled, around the real verb (cellInteract, huntAnimal, fish, searchRoom, fillWater, gatherFallen, pruneBranches, cutTree, clearBrush). No verb outcome is predicted.
 //   - empty_hands_count: a forage, hunt, fish or search that brought nothing is an account too. It lowers what a place is believed to give.
 //   - ground_seen: a forage account keeps depletionLevel at that moment (what you saw when you left), never a later truth. Lines say how long ago it was seen.
 //   - survivors_tell: a villager's forage trip that comes home is an account of the ground they worked (who = their id, trip = true). It is heard only at Haven's fire (placeLoreHearFire from the evening screen, or at the latest Game.sleep at Haven); a villager who never came home tells nothing.
@@ -32,11 +32,21 @@
   const G = S.Game;
 
   const CAP = 20;
-  // Levels of what one account brought (food kcal). A villager's trip is a
-  // day-part's work; one action of yours is minutes. Levers for Steve.
-  const FOOD_LEVELS = { action: [60, 200, 500], trip: [250, 450, 700] };
-  // Food you can't name has no kcal you can know: handfuls per try instead.
-  const UNIT_LEVELS = [3, 8, 15];
+  // Levels of what one account brought: poor | fair | good | rich
+  // boundaries per kind (forage, hunt, fish: kcal per try; units: handfuls
+  // of food you can't name yet, per try; trip: a villager's day out). Set by
+  // simulation (Steve 2026-12-15: "Thresholds need to be determined by good
+  // simulation"): src/data/place-lore.json, written by
+  // scripts/place-lore-calibrate.js. These are only the fallback if the file
+  // is missing; a kind the calibration had too few accounts for uses forage's.
+  const FALLBACK = { forage: [60, 200, 500], trip: [250, 450, 700], units: [3, 8, 15], kg: [2, 5, 15] };
+  function levelsFor(kind) {
+    const L = (G.data && G.data.placeLore && G.data.placeLore.levels) || null;
+    const v = L && Array.isArray(L[kind]) && L[kind].length === 3 ? L[kind] : null;
+    if (v) return v;
+    if (kind === 'hunt' || kind === 'fish') return levelsFor('forage');
+    return FALLBACK[kind] || FALLBACK.forage;
+  }
   const ACT_NAME = { forage: 'forage', hunt: 'hunting', fish: 'fishing', salvage: 'salvage', water: 'water', wood: 'wood', material: 'materials' };
 
   function all() { return G.state.placeGains || (G.state.placeGains = {}); }
@@ -60,6 +70,7 @@
     a.tries++;
     a.kcal += Math.max(0, Math.round(rec.kcal || 0));
     a.units = (a.units || 0) + Math.max(0, rec.units || 0);
+    if (rec.kg > 0) a.kg = Math.round(((a.kg || 0) + rec.kg) * 10) / 10;
     for (const [k, n] of Object.entries(rec.items || {})) a.items[k] = (a.items[k] || 0) + n;
     if (!rec.empty) a.empty = false;
     if (rec.ground) { a.ground = rec.ground; a.groundDay = d; }
@@ -76,23 +87,28 @@
       if (!i) continue;
       const k = i.name || i.id;
       // Unknown food (foodState 'unknown') is food with no kcal you can know.
-      if (!inv[k]) inv[k] = { units: 0, kcalEach: i.kcalEach || 0, material: i.material || null, edible: (i.kcalEach || 0) > 0 || !!i.foodKind };
+      if (!inv[k]) inv[k] = { units: 0, kg: 0, kcalEach: i.kcalEach || 0, material: i.material || null, edible: (i.kcalEach || 0) > 0 || !!i.foodKind };
       inv[k].units += (i.units || 0);
+      // A carcass's calories are hidden until it is cleaned (foodCarcass);
+      // what the hunter can see is its weight.
+      if (i.foodState === 'carcass') inv[k].kg += (i.kg || 0);
     }
     return { inv, kcal: s.kcal || 0, hyd: s.hydration || 0, water: (s.water || []).length, x: G.map.px, y: G.map.py };
   }
   function diff(a, b) {
     const food = {}, mats = {}, other = {};
-    let kcal = 0, units = 0;
+    let kcal = 0, units = 0, kg = 0;
     for (const [k, v] of Object.entries(b.inv)) {
       const n = v.units - ((a.inv[k] && a.inv[k].units) || 0);
       if (n <= 0) continue;
-      if (v.edible) { food[k] = n; kcal += n * v.kcalEach; units += n; }
+      if (v.edible) { food[k] = n; kcal += n * v.kcalEach; units += n; kg += Math.max(0, v.kg - ((a.inv[k] && a.inv[k].kg) || 0)); }
       else if (v.material) mats[k] = n;
       else other[k] = n;
     }
-    const ate = Math.max(0, b.kcal - a.kcal); // eaten where it grew
-    return { food, mats, other, units, kcal: kcal + ate, ate, drank: b.hyd > a.hyd + 0.5, filled: b.water > a.water };
+    // Only what came into the pack counts. Body kcal is not read: a verb
+    // runs the clock, and a meal eaten from stores meanwhile is not what the
+    // place gave (calibration 2026-12-15 caught a 1,845 kcal "forage").
+    return { food, mats, other, units, kcal, kg: Math.round(kg * 10) / 10, drank: b.hyd > a.hyd + 0.5, filled: b.water > a.water };
   }
   const has = (o) => Object.keys(o).length > 0;
   function part() { try { return G.dayPart != null ? G.dayPart : null; } catch (e) { return null; } }
@@ -125,7 +141,7 @@
       return r;
     };
   }
-  const food = (d, act, extra) => [act, Object.assign({ kcal: d.kcal, units: d.units, items: d.food, empty: d.kcal <= 0 && !has(d.food) }, extra || {})];
+  const food = (d, act, extra) => [act, Object.assign({ kcal: d.kcal, units: d.units, kg: d.kg, items: d.food, empty: d.kcal <= 0 && !has(d.food) }, extra || {})];
 
   function cellKind(cx, cy) {
     try { const det = G.genDetail(G.map.px, G.map.py); return (det[cy] || [])[cx] || null; }
@@ -257,12 +273,17 @@
   function levelOf(a) {
     if (a.empty) return 0;
     if (a.act === 'forage' || a.act === 'hunt' || a.act === 'fish') {
+      if (!a.kcal && a.kg > 0) {
+        const k = a.kg / Math.max(1, a.tries), K = levelsFor('kg');
+        return k >= K[2] ? 4 : k >= K[1] ? 3 : k >= K[0] ? 2 : 1;
+      }
       if (!a.kcal && a.units) {
         const u = a.units / Math.max(1, a.tries);
-        return u >= UNIT_LEVELS[2] ? 4 : u >= UNIT_LEVELS[1] ? 3 : u >= UNIT_LEVELS[0] ? 2 : 1;
+        const U = levelsFor('units');
+        return u >= U[2] ? 4 : u >= U[1] ? 3 : u >= U[0] ? 2 : 1;
       }
       const per = a.trip ? a.kcal : a.kcal / Math.max(1, a.tries);
-      const L = a.trip ? FOOD_LEVELS.trip : FOOD_LEVELS.action;
+      const L = levelsFor(a.trip ? 'trip' : a.act);
       return per >= L[2] ? 4 : per >= L[1] ? 3 : per >= L[0] ? 2 : 1;
     }
     return 2; // water, wood, salvage: it was there
@@ -306,13 +327,13 @@
       if (last.empty) why = `${whoSays(last)} came back empty-handed ${ago(last.day)}.`;
       else if (act === 'forage' || act === 'hunt' || act === 'fish') {
         const what = itemsText(last.items);
-        const amount = last.kcal > 0 ? `about ${Math.round(last.kcal / 10) * 10} kcal` : last.units ? `${last.units} handfuls` : 'something';
+        const amount = last.kcal > 0 ? `about ${Math.round(last.kcal / 10) * 10} kcal` : last.kg > 0 ? (/carcass/i.test(what) ? `${last.kg} kg` : `${last.kg} kg of carcass`) : last.units ? `${last.units} handfuls` : 'something';
         why = `${whoSays(last)} got ${what ? what + ', ' : ''}${amount}, ${ago(last.day)}.`;
       } else if (act === 'water') why = `Water, drawn ${ago(last.day)}.`;
       else why = `${itemsText(last.items) ? itemsText(last.items).replace(/^./, c => c.toUpperCase()) : 'Something'}, ${ago(last.day)}.`;
       if (act === 'salvage' && as.some(x => x.spent)) why += ' Nothing left to take.';
       // The short form for a button: what it gave last, and when.
-      const amt = last.empty ? 'Empty-handed' : last.kcal > 0 ? `About ${Math.round(last.kcal / 10) * 10} kcal` : last.units ? `${last.units} handfuls` : act === 'water' ? 'Water' : cap(itemsText(last.items) || 'Something');
+      const amt = last.empty ? 'Empty-handed' : last.kcal > 0 ? `About ${Math.round(last.kcal / 10) * 10} kcal` : last.kg > 0 ? `${last.kg} kg carcass` : last.units ? `${last.units} handfuls` : act === 'water' ? 'Water' : cap(itemsText(last.items) || 'Something');
       const short = `${amt}${last.who === 'you' ? '' : ' (' + who + ')'}, ${ago(last.day)}`;
       // A one-time find that was taken (a cache, a wreck) gives nothing
       // more: it is said as taken, never as a place that still gives.

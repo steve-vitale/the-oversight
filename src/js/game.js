@@ -327,6 +327,10 @@
       // landmarks (wayfarers.js, landmarks.js). Own load: a missing file
       // leaves the road empty and the map unmarked, nothing else.
       try { this.data.earlyVariety = await get('early-variety.json'); } catch (e) { console.warn('[variety] early-variety.json: ' + (e && e.message)); this.data.earlyVariety = null; }
+      // PLACE LORE (placeLore.js, Steve 2026-12-15): yield thresholds set by
+      // simulation (scripts/place-lore-calibrate.js). Own load: a missing file
+      // leaves placeLore's fallback levels.
+      try { this.data.placeLore = await get('place-lore.json'); } catch (e) { console.warn('[placeLore] place-lore.json: ' + (e && e.message)); this.data.placeLore = null; }
       // THE DIFFICULTY CURVE (2026-11-15): survival pressure by day
       // (difficultyCurve.js). A missing file leaves every lever neutral.
       try { this.data.difficultyCurve = await get('difficulty-curve.json'); } catch (e) { console.warn('[curve] difficulty-curve.json: ' + (e && e.message)); this.data.difficultyCurve = null; }

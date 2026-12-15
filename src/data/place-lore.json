@@ -1,0 +1,58 @@
+{
+  "_about": "placeLore yield thresholds (poor | fair | good | rich boundaries). Written by scripts/place-lore-calibrate.js --write from simulation; do not hand-edit numbers. Change QUANTILES in that script to move the design lever, then rerun.",
+  "calibrated": {
+    "date": "2026-12-15",
+    "quantiles": [
+      0.25,
+      0.5,
+      0.8
+    ],
+    "seeds": [
+      7,
+      42,
+      99,
+      1234,
+      555,
+      777,
+      2026,
+      31337
+    ],
+    "policies": [
+      "capable",
+      "reference"
+    ],
+    "days": 150,
+    "samples": {
+      "forage": 206,
+      "hunt": 0,
+      "fish": 0,
+      "units": 90,
+      "kg": 36,
+      "trip": 980
+    }
+  },
+  "levels": {
+    "forage": [
+      308,
+      630,
+      1260
+    ],
+    "hunt": null,
+    "fish": null,
+    "units": [
+      6,
+      9,
+      18
+    ],
+    "kg": [
+      0.5,
+      1.2,
+      2.2
+    ],
+    "trip": [
+      453,
+      625,
+      822
+    ]
+  }
+}

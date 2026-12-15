@@ -211,6 +211,7 @@ const ASSETS = [
   "./src/data/nameCultures.json?v=5d2540e12-20261212-235057",
   "./src/data/originPicker.json?v=5d2540e12-20261212-235057",
   "./src/data/pellet-boost.json?v=5d2540e12-20261212-235057",
+  "./src/data/place-lore.json?v=5d2540e12-20261212-235057",
   "./src/data/plants.json?v=5d2540e12-20261212-235057",
   "./src/data/presentation.json?v=5d2540e12-20261212-235057",
   "./src/data/recipes.json?v=5d2540e12-20261212-235057",
