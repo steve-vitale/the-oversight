@@ -17,6 +17,8 @@
 //   - journeyStay() / journeyPlanned() / journeyReplan(): today's plan is made (out or in), saved in state.journeyOutDay
 //   - placeRecord(x,y) -> {visits, firstDay, lastDay, met:[...]}: what this place has shown you
 //   - placeRisk(x,y) -> {level:'none'|'low'|'some'|'high', why, who}: learned only from survivor accounts of that place
+//   - placeTaught(x,y) -> [{d, id, day, up, text}]: what this place has taught, newest first, in the codex's own words (ledger C3)
+//   - placeLessonsSettle(): credit what was learned since the last look to where it was learned
 //   - placeAccounts(x,y) -> [{kind:'fought'|'met'|'hurt'|'body', id, day, who}]: what survivors know of a place
 //   - placeTell(kind, id, x, y, extra): add a survivor account (one per kind, id and day)
 //   - areaActions() -> [{label, cx, cy, kind}]: everything this area offers, one spot per action, from cellActions
@@ -36,6 +38,7 @@
 //   - risk_is_learned: Steve 2026-12-15, "Risk is learned, not given. It's a historical calc based only on survivor accounts." placeRisk reads only state.placeAccounts, added after the fact: a fight the bearer lived through there (tbEnd not lost), a monster seen there and walked away from (journeyLeg), an animal that hurt the bearer there and the bearer lived (animalTurn/huntAnimal), a person's body found there or a fallen bearer brought home from there (journeyLeg arrival, recoverBearer). A death nobody survived adds nothing until the body is found. Accounts fade with age; a place where monsters keep turning up counts more. No terrain odds.
 //   - one_dispatch: the play loop's screen and the sim bots choose through areaDo / counterDo / journeyWalk / fireEvening, so a bot plays exactly what a player can press (Steve 2026-12-15: "Thresholds need to be determined by good simulation")
 //   - grid_kept: areaPrepare moves the bearer's cell within the tile; it never crosses tiles and never charges (the leg already paid the walking), except with a monster here: then the steps are real microMove steps it answers, and a fight stops the action
+//   - lessons_are_the_codex: Steve 2026-12-15, "A place should teach other stuff, again see the original built game." A place's lessons are the codex's own entries (plants, animals, trees, monsters, their strikes and counters, recipes, techniques, people) read before and after the time spent there; level-0 entries are bookkeeping; what is learned at Haven, or across a move that was not a walk, is credited to no place.
 // consumes:
 //   - Game.travelTo, travelBlockage, findPath, microMove, standoffRead, tileAt, mapSeen, nodeEpithet, placeYield (placeLore.js), cellActions, cellProps, genDetail, walkStepKcal, tickAction, inCombat, isSafeTile, monsterAt, isNight
 (function () {
@@ -181,6 +184,122 @@
     return -1;
   }
 
+  // ---------- what a place teaches (ledger C3) ----------
+  // Steve 2026-12-15: "A place should teach other stuff, again see the
+  // original built game." No new store of knowledge: the codex's own entries
+  // (plants, animals, trees, monsters and their strikes and counters,
+  // recipes, techniques, people) are read before and after the time spent at
+  // a place, and what changed is credited to that place's record. A level-0
+  // entry is bookkeeping, never a lesson (the Codex's K0 honesty). Lessons
+  // made at Haven (the counter, the fire) belong to Haven, not the map.
+  function knowSnap() {
+    const c = G.state.codex || {};
+    const out = {};
+    const lv = (d, m) => {
+      for (const id of Object.keys(m || {})) {
+        const e = m[id];
+        const l = e && typeof e === 'object' ? (e.level || 0) : (e ? 1 : 0);
+        if (l > 0) out[d + ':' + id] = l;
+      }
+    };
+    lv('plant', c.plants); lv('animal', c.animals); lv('tree', c.trees);
+    for (const d of ['recipe', 'technique']) for (const id of Object.keys(c[d + 's'] || {})) if (c[d + 's'][id]) out[d + ':' + id] = 1;
+    for (const id of Object.keys(c.monsters || {})) {
+      const e = c.monsters[id] || {};
+      out['monster:' + id] = 1;
+      const n = Object.keys(e.patterns || {}).length;
+      if (n) out['strike:' + id] = n;
+    }
+    for (const id of Object.keys(G.state.monsterCounters || {})) if (G.state.monsterCounters[id]) out['counter:' + id] = 1;
+    for (const id of Object.keys(c.people || {})) out['person:' + id] = 1;
+    return out;
+  }
+
+  function lessonsSince(was, now, day) {
+    const out = [];
+    for (const k of Object.keys(now)) {
+      const a = was[k], b = now[k];
+      if (a === b || (a !== undefined && !(b > a))) continue;
+      const i = k.indexOf(':');
+      out.push({ d: k.slice(0, i), id: k.slice(i + 1), day, up: a !== undefined });
+    }
+    return out;
+  }
+
+  // Credit what changed since the last look to where the bearer was (at),
+  // then look again from here. at = null: where the last look was taken.
+  function settleLessons(at) {
+    const now = knowSnap();
+    const was = G._placeKnow;
+    // Moved some other way than a walk (a flee, a fall, a new bearer at
+    // Haven): what changed since cannot be placed, so it is not credited.
+    const moved = !at && was && (was.x !== G.map.px || was.y !== G.map.py);
+    if (was && was.state === G.state && !moved) {
+      const x = at ? at.x : was.x, y = at ? at.y : was.y;
+      const h = home();
+      const gained = (x === h.x && y === h.y) ? [] : lessonsSince(was.snap, now, G.state.scholar.day || 0);
+      if (gained.length) {
+        const r = rec(x, y);
+        r.learned = (r.learned || []).concat(gained).slice(-16);
+      }
+    }
+    G._placeKnow = { state: G.state, x: G.map.px, y: G.map.py, snap: now };
+  }
+
+  function lessonText(l) {
+    const capf = (t) => String(t || '').charAt(0).toUpperCase() + String(t || '').slice(1);
+    const beast = (id) => {
+      const n = String((G.monsterNoun ? G.monsterNoun(id) : G.monsterDisplayName(id)) || 'something');
+      return n === 'something' || /^[A-Z]/.test(n) ? n : 'the ' + n;
+    };
+    switch (l.d) {
+      case 'plant': { const n = G.plantCalledName ? G.plantCalledName(l.id) : l.id; return l.up ? `${capf(n)}, better known` : `Learned ${n}`; }
+      case 'animal': {
+        const def = (G.data.animals || []).find(a => a.id === l.id);
+        const n = def ? String(G.encDescribeAnimal ? G.encDescribeAnimal(def) : def.name).replace(/^(a|an|the)\s+/i, '') : l.id;
+        return l.up ? `${capf(n)}, better known` : `Learned the ${n}`;
+      }
+      case 'tree': { const n = G.treeName ? G.treeName(l.id) : l.id; return l.up ? `${capf(n)}, better known` : `Learned ${n}`; }
+      case 'monster': return `Saw ${beast(l.id)}`;
+      case 'strike': return `Learned how ${beast(l.id)} strikes`;
+      case 'counter': return `Found a way past ${beast(l.id)}`;
+      case 'recipe': { const r = (G.data.recipes || []).find(x => x.id === l.id); return `Found how to make ${String((r && r.name) || l.id.replace(/_/g, ' ')).toLowerCase()}`; }
+      case 'technique': return `Learned ${l.id.replace(/_/g, ' ')}`;
+      case 'person': return `Met ${G.displayName ? G.displayName(l.id) : 'someone'}`;
+      default: return '';
+    }
+  }
+
+  function areaRun(cx, cy, label, extra) {
+    label = String(label || '').replace(/\s*[←-⇿]\s*$/, '').trim();
+    const mon = G.playerMonster ? G.playerMonster() : null;
+    if (label === 'Fight' && mon && mon.mx === cx && mon.my === cy) { G.startCombat(mon.id); return { ok: true, ran: 'startCombat' }; }
+    if (extra && extra.blockX !== undefined) { G.clearBlockage(extra.blockX, extra.blockY); return { ok: true, ran: 'clearBlockage' }; }
+    const UI_ONLY = { Talk: 'talk', Garden: 'garden', 'Set up camp': 'camp', 'Leave the village': 'leave' };
+    if (UI_ONLY[label]) return { ok: false, ui: UI_ONLY[label] };
+    const run = (name, ...args) => { G[name](...args); return { ok: true, ran: name }; };
+    if (label === 'Hunt') return run('huntAnimal');
+    if (label === 'Stalk') { try { G.audioEvent('animalStalk'); } catch (e) { console.warn('[journeys] stalk audio', e); } return run('stalkAnimal'); }
+    // Named calls, not strings: every scanner in the repo (check-wired, the
+    // census, the camps tests) sees each method called from here.
+    const AT = {
+      'Cut down (big job)': ['cutTree', () => G.cutTree(cx, cy)], 'Prune branches': ['pruneBranches', () => G.pruneBranches(cx, cy)],
+      'Gather fallen': ['gatherFallen', () => G.gatherFallen(cx, cy)], 'Clear brush (a while)': ['clearBrush', () => G.clearBrush(cx, cy)],
+      'Start a fire (big job)': ['makeFire', () => G.makeFire(cx, cy)], 'Feed the fire': ['feedFire', () => G.feedFire(cx, cy)],
+      'Pitch tent': ['pitchTent', () => G.pitchTent(cx, cy)], 'Pack up tent': ['packTent', () => G.packTent(cx, cy)],
+      'Enter tent': ['enterTent', () => G.enterTent(cx, cy)], Search: ['searchRoom', () => G.searchRoom(cx, cy)],
+      Examine: ['examineCell', () => G.examineCell(cx, cy)],
+      'Fill water (1L)': ['fillWater', () => G.fillWater()], Fish: ['fish', () => G.fish()],
+      'Step outside': ['exitBuilding', () => G.exitBuilding()], 'Go inside': ['enterBuilding', () => G.enterBuilding()],
+      'Investigate the quiet woods': ['investigateQuietWoods', () => G.investigateQuietWoods()] };
+    if (AT[label]) { AT[label][1](); return { ok: true, ran: AT[label][0] }; }
+    if (label.startsWith('Cook (')) return run('cookAll');
+    if (label.startsWith('Smoke ')) return run('preserveFood');
+    if (label === 'Rest' || label === 'Rest (a while)') return run('doAction', 'rest');
+    // Use, Drink, Warm hands, Forage: the universal interact.
+    return run('cellInteract', cx, cy);
+  }
+
   // Two routes that read the same (same places in the same order) are one
   // choice to the player: keep the first, so "Another way" is always another.
   function dedupe(plans) {
@@ -315,6 +434,8 @@
         try { G.travelTo(next.x, next.y); } catch (e) { console.warn('[journeys] blocked travelTo', e); }
         return { ok: false, blocked: block, at: next };
       }
+      // What was learned where the bearer stood is that place's (C3).
+      try { settleLessons(null); } catch (e) { console.warn('[journeys] lessons', e); }
       // Pay the walk: the same ticks and calories walking the tile cost.
       const s = G.state.scholar;
       s.kcal = Math.max(0, (s.kcal || 0) - LEG_STEPS * (G.walkStepKcal ? G.walkStepKcal() : 2));
@@ -337,6 +458,7 @@
       r.visits++;
       if (r.firstDay == null) r.firstDay = s.day;
       r.lastDay = s.day;
+      try { settleLessons(next); } catch (e) { console.warn('[journeys] lessons', e); }
       try {
         const m = G.playerMonster && G.playerMonster();
         if (m) r.met.push({ kind: 'monster', id: m.id, day: s.day });
@@ -381,6 +503,35 @@
     journeyPlaceName: placeName,
 
     placeRecord(x, y) { return rec(x, y); },
+
+    // What this place has taught (C3), newest first, one line per thing,
+    // in the codex's own words for it. Counts what was learned here since
+    // the last step too, so the place screen sees it before you move on.
+    // -> [{d, id, day, up, text}]
+    placeTaught(x, y) {
+      const r = (G.state.places || {})[x + ',' + y];
+      let all = (r && r.learned) ? r.learned.slice() : [];
+      const was = G._placeKnow;
+      const h = home();
+      if (was && was.state === G.state && was.x === x && was.y === y && !(x === h.x && y === h.y) && G.map.px === x && G.map.py === y) {
+        all = all.concat(lessonsSince(was.snap, knowSnap(), G.state.scholar.day || 0));
+      }
+      const seen = new Set();
+      const out = [];
+      for (let i = all.length - 1; i >= 0; i--) {
+        const l = all[i];
+        const k = l.d + ':' + l.id;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        let text = '';
+        try { text = lessonText(l); } catch (e) { console.warn('[journeys] lesson text', e); }
+        // Two beasts the village calls by one name read as one lesson.
+        if (text && !seen.has('=' + text)) { seen.add('=' + text); out.push(Object.assign({}, l, { text })); }
+      }
+      return out;
+    },
+    // Settle now (the bot and the tests; the walk settles on its own).
+    placeLessonsSettle() { settleLessons(null); }, // wired-exempt: tests and sims settle on demand; the walk and every place action settle on their own
 
     placeAccounts(x, y) { return accountsAt(x, y).slice(); },
     placeTell: tell,
@@ -473,33 +624,10 @@
     // their own (Talk, Garden, Set up camp's confirm, Leave the village)
     // return {ok:false, ui} for the screen to handle.
     areaDo(cx, cy, label, extra) {
-      label = String(label || '').replace(/\s*[←-⇿]\s*$/, '').trim();
-      const mon = G.playerMonster ? G.playerMonster() : null;
-      if (label === 'Fight' && mon && mon.mx === cx && mon.my === cy) { G.startCombat(mon.id); return { ok: true, ran: 'startCombat' }; }
-      if (extra && extra.blockX !== undefined) { G.clearBlockage(extra.blockX, extra.blockY); return { ok: true, ran: 'clearBlockage' }; }
-      const UI_ONLY = { Talk: 'talk', Garden: 'garden', 'Set up camp': 'camp', 'Leave the village': 'leave' };
-      if (UI_ONLY[label]) return { ok: false, ui: UI_ONLY[label] };
-      const run = (name, ...args) => { G[name](...args); return { ok: true, ran: name }; };
-      if (label === 'Hunt') return run('huntAnimal');
-      if (label === 'Stalk') { try { G.audioEvent('animalStalk'); } catch (e) { console.warn('[journeys] stalk audio', e); } return run('stalkAnimal'); }
-      // Named calls, not strings: every scanner in the repo (check-wired, the
-      // census, the camps tests) sees each method called from here.
-      const AT = {
-        'Cut down (big job)': ['cutTree', () => G.cutTree(cx, cy)], 'Prune branches': ['pruneBranches', () => G.pruneBranches(cx, cy)],
-        'Gather fallen': ['gatherFallen', () => G.gatherFallen(cx, cy)], 'Clear brush (a while)': ['clearBrush', () => G.clearBrush(cx, cy)],
-        'Start a fire (big job)': ['makeFire', () => G.makeFire(cx, cy)], 'Feed the fire': ['feedFire', () => G.feedFire(cx, cy)],
-        'Pitch tent': ['pitchTent', () => G.pitchTent(cx, cy)], 'Pack up tent': ['packTent', () => G.packTent(cx, cy)],
-        'Enter tent': ['enterTent', () => G.enterTent(cx, cy)], Search: ['searchRoom', () => G.searchRoom(cx, cy)],
-        Examine: ['examineCell', () => G.examineCell(cx, cy)],
-        'Fill water (1L)': ['fillWater', () => G.fillWater()], Fish: ['fish', () => G.fish()],
-        'Step outside': ['exitBuilding', () => G.exitBuilding()], 'Go inside': ['enterBuilding', () => G.enterBuilding()],
-        'Investigate the quiet woods': ['investigateQuietWoods', () => G.investigateQuietWoods()] };
-      if (AT[label]) { AT[label][1](); return { ok: true, ran: AT[label][0] }; }
-      if (label.startsWith('Cook (')) return run('cookAll');
-      if (label.startsWith('Smoke ')) return run('preserveFood');
-      if (label === 'Rest' || label === 'Rest (a while)') return run('doAction', 'rest');
-      // Use, Drink, Warm hands, Forage: the universal interact.
-      return run('cellInteract', cx, cy);
+      const r = areaRun(cx, cy, label, extra);
+      // What the action taught is this place's (C3).
+      try { settleLessons(null); } catch (e) { console.warn('[journeys] lessons', e); }
+      return r;
     },
 
     // The counter at Haven: raw hauls become food. Every choice the classic

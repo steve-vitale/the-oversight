@@ -1,0 +1,15 @@
+  [playloop seed 7] days=30 end=survived wave=3 arc=3 rank=village table=0 won=0
+  [playloop seed 42] days=30 end=survived wave=3 arc=3 rank=village table=0 won=0
+  [playloop seed 99] days=30 end=survived wave=4 arc=3 rank=village table=0 won=0
+  [playloop seed 1234] days=30 end=survived wave=3 arc=3 rank=village table=0 won=0
+  [playloop seed 555] days=30 end=survived wave=4 arc=3 rank=village table=0 won=0
+  [playloop seed 777] days=30 end=survived wave=3 arc=3 rank=village table=0 won=0
+  [playloop seed 2026] days=30 end=survived wave=3 arc=3 rank=village table=0 won=0
+  [playloop seed 31337] days=30 end=survived wave=3 arc=3 rank=village table=0 won=0
+
+=== C3 place lessons ===  (playloop) seeds=[7,42,99,1234,555,777,2026,31337] days=30
+policy        n  won  medD  maxD  maxWave  nat%  inv%  sat%  vests  delib/d  deaths
+playloop      8  0    30    30    4        0     0     0     0      18.7     monster:villager combat:179,person:ambush:2,player:the arena:2,monster:expedition:43,monster:combat:67,player:the wild:5,villager:monster:6,player:the night:1,villager:a wound that wouldn't close:1,player:sickness:1,player:starvation:1
+  extra: lessons=18.13 placesTaught=9.5 lessonsPerDay=0.48 gainsAtPlaces=18.13 gainsAtHaven=62 lesson_strike=3 lesson_plant=3.63 lesson_animal=1.2 lesson_monster=8.71 lesson_person=1.5 lesson_recipe=1 lesson_counter=2.2 lesson_technique=1
+
+wrote evidence/2026-12-15/place-teaches/sweep-30d-playloop.json

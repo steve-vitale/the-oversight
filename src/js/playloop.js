@@ -569,6 +569,10 @@
     const goDis = go && !go.ok && go.kind === 'blocked' ? ' disabled' : '';
     const goWhy = go && go.why ? `<small>${esc(go.why)}</small>` : '';
     const threat = enc ? `<div class="pl-threat${unseen || enc.aware === 'fearful' ? '' : ' hot'}" role="status"><b>${esc(cap(enc.name))}</b><span>${esc(enc.label)} · ${enc.dist} pace${enc.dist === 1 ? '' : 's'}</span></div>` : '';
+    // What this place has taught you (C3), as a quiet line under the
+    // message, in the classic perception line's manner (docs/PERCEPTION.md).
+    let taught = [];
+    try { taught = g.placeTaught ? g.placeTaught(x, y).slice(0, 2) : []; } catch (e) { console.warn('[playloop] lessons', e); }
     let line = (ui.msg || showLines(recent.filter(l => l !== sight).slice(-3), 'place') || (info.text || '')).replace(/^Travel \d+ tiles? to [^.]*\.\s*(—\s*)?/, '');
     return `<div class="pl pl-place">
       <div class="pl-art">${sceneSVG(kindArt, g.dayPart || 0, x, y, { label: name, creature: creatureHere(sd ? sd.aware : null, enc) })}
@@ -578,6 +582,7 @@
         ${stops.length ? `<div class="pl-stops" style="grid-template-columns:repeat(${Math.min(5, stops.length)},minmax(0,1fr))" role="list" aria-label="Today's route">${bar}</div>` : ''}
         <div class="pl-title"><h1>${esc(name)}</h1><span>${esc(known)}${gives ? ' · ' + esc(gives) : ''}${riskTxt ? ' · ' + riskTxt : ''}</span></div>
         ${line ? `<p class="pl-line" data-pl="line">${esc(line)}</p>` : ''}
+        ${taught.length && !pending ? `<p class="pl-taught">${esc(taught.map(l => l.text).join(' · '))}</p>` : ''}
         ${news}
         ${pending || `<div class="pl-choices${ui.more ? ' scroll' : ''}">${(ui.more ? rows : main).join('')}
           ${next ? `<button type="button" class="pl-go${goRisky}" ${enc ? 'data-pl-sd="go"' : 'data-pl="next"'}${goDis}><span>Go on to ${esc(nextName.toLowerCase())}${goWhy}</span>${chevron()}</button>`
@@ -761,7 +766,12 @@
         if (g.journeyAtHome() && x === g.map.px && y === g.map.py) continue;
         const t = g.tileAt(x, y);
         const bits = [];
-        if (t && t.knownPlant && g.plantKnown && g.plantKnown(t.knownPlant)) bits.push(g.plantCalledName(t.knownPlant));
+        // What the place taught today (C3, journeys.js placeTaught), in the
+        // codex's own words; a monster seen is said as the danger instead.
+        let taught = [];
+        try { taught = (g.placeTaught ? g.placeTaught(x, y) : []).filter(l => l.day === st.day && l.d !== 'monster'); } catch (e) { console.warn('[playloop] lessons', e); }
+        for (const l of taught.slice(0, 2)) bits.push(l.text);
+        if (t && t.knownPlant && g.plantKnown && g.plantKnown(t.knownPlant) && !taught.some(l => l.d === 'plant' && l.id === t.knownPlant)) bits.push(g.plantCalledName(t.knownPlant));
         try {
           const lore = g.placeYield ? g.placeYield(x, y) : null;
           for (const k of ['forage', 'hunt', 'fish', 'salvage']) {

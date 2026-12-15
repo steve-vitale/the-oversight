@@ -69,7 +69,7 @@ Systems: 155. Reached from the play loop: 25. Classic screens only: 61. Engine o
 | hierarchy | `hierarchy.js` | classic | 0/69 | 32 |
 | intuitions | `intuitions.js` | play-loop | 2/4 | 0 |
 | journal | `journal.js` | classic | 0/37 | 4 |
-| journeys | `journeys.js` | play-loop | 11/19 | 1 |
+| journeys | `journeys.js` | play-loop | 12/21 | 1 |
 | justice | `justice.js` | engine | 0/8 | 0 |
 | keepsakes | `keepsakes.js` | play-loop | 2/26 | 3 |
 | ladder | `ladder.js` | classic | 0/14 | 4 |
@@ -221,7 +221,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | BATCH 3 | 44738 | classic | 0 | 2 | 13 |
 | MULTI-MOVE ENGINE | 45032 | classic | 0 | 1 | 12 |
 | BATCH 3 (2) | 46297 | play-loop | 1 | 4 | 22 |
-| PHOENIX REWORK | 49861 | play-loop | 6 | 12 | 73 |
+| PHOENIX REWORK | 49861 | play-loop | 7 | 11 | 73 |
 
 ## Content (src/data)
 
@@ -229,7 +229,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 |---|---|---|---|
 | abilities.json | abilities | classic | abilityActions.js, app.js, buildarounds.js, challengeOptions.js, comms.js, contests.js, encounters.js, fieldFights.js, foodPower.js, game.js, godhood.js, godpath.js, party-bond.js, practice-deeds.js, progression.js, safetynets.js, sigW3c.js, skill-teaching.js, spawn-knack.js, tracks.js, trial-deeds.js, villager-build.js, villager-roster.js |
 | alienPlayers.json | alienPlayers | engine | alienPlayers.js, game.js |
-| animals.json | animals | play-loop | abilityActions.js, app.js, debug-scenarios.js, encounters.js, food.js, game.js, perceive.js, playloop.js, villager-mapmem.js, villager-objectives.js |
+| animals.json | animals | play-loop | abilityActions.js, app.js, debug-scenarios.js, encounters.js, food.js, game.js, journeys.js, perceive.js, playloop.js, villager-mapmem.js, villager-objectives.js |
 | arrivalText.json | arrivalText | engine | game.js |
 | background_survivors.json | background_survivors | classic | app.js, betrayal.js, corpses.js, fieldFights.js, food.js, game.js, ledger.js, membership.js, wayfarers.js |
 | biomes.json | biomes | engine | game.js |
@@ -267,7 +267,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | place-lore.json | placeLore | play-loop | game.js, placeLore.js |
 | plants.json | plants | classic | app.js, betrayal.js, contests.js, conversation.js, convo-wants.js, examine.js, food.js, game.js, gardenCultivation.js, journal.js, nomad-wild.js, perceive.js, sprites.js, table.js, villager-agency.js, villager-build.js |
 | presentation.json | presentation | classic | app.js, game.js, presentation.js |
-| recipes.json | recipes | classic | app.js, game.js, skill-teaching.js, villager-build.js, villager-objectives.js |
+| recipes.json | recipes | play-loop | app.js, game.js, journeys.js, skill-teaching.js, villager-build.js, villager-objectives.js |
 | regions.json | regions | engine | game.js, lifeseed.js, nomad-drive.js, whereAreWe.js, world.js |
 | relicEnhancements.json | relicEnhancements | engine | game.js, keepsakes.js |
 | reward-economy.json | rewardEconomy | engine | betrayal.js, contests.js, game.js |

@@ -88,6 +88,8 @@ body.playloop #screen { padding: 0; margin: 0; }
 .pl-title > span { font-size: 13px; color: var(--pl-dim); }
 .pl-line { font-size: 16px; line-height: 23px; color: var(--pl-body); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
 .pl-line.open { -webkit-line-clamp: unset; display: block; }
+/* What a place has taught (C3): quiet, one line, like the classic perception line. */
+.pl-taught { font-size: 12px; line-height: 17px; font-style: italic; color: var(--pl-body); opacity: 0.62; margin: 4px 0 0; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
 .pl-foot-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: auto; }
 .pl-note { font-size: 13px; line-height: 17px; color: var(--pl-dim); max-width: 230px; }
 

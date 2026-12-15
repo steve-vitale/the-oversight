@@ -499,8 +499,8 @@
    "system": "journeys",
    "file": "journeys.js",
    "reach": "play-loop",
-   "functions": 19,
-   "playLoop": 11,
+   "functions": 21,
+   "playLoop": 12,
    "classicOnly": 1
   },
   {
@@ -1662,8 +1662,8 @@
    "line": 49861,
    "reach": "play-loop",
    "methods": 73,
-   "playLoop": 6,
-   "classicOnly": 12
+   "playLoop": 7,
+   "classicOnly": 11
   }
  ],
  "content": [
@@ -1723,6 +1723,7 @@
     "encounters.js",
     "food.js",
     "game.js",
+    "journeys.js",
     "perceive.js",
     "playloop.js",
     "villager-mapmem.js",
@@ -2244,10 +2245,11 @@
    "keys": [
     "recipes"
    ],
-   "reach": "classic",
+   "reach": "play-loop",
    "readers": [
     "app.js",
     "game.js",
+    "journeys.js",
     "skill-teaching.js",
     "villager-build.js",
     "villager-objectives.js"

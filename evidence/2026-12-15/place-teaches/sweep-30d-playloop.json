@@ -1,0 +1,5536 @@
+{
+ "label": "C3 place lessons",
+ "seeds": [
+  7,
+  42,
+  99,
+  1234,
+  555,
+  777,
+  2026,
+  31337
+ ],
+ "policies": [
+  "playloop"
+ ],
+ "days": 30,
+ "runs": [
+  {
+   "label": "C3 place lessons",
+   "policy": "playloop",
+   "seed": 7,
+   "firstBearer": {
+    "id": "gen_z7f1x9s",
+    "deathDay": 23,
+    "changeDay": 23
+   },
+   "days": 30,
+   "gameDays": 36,
+   "endReason": "survived",
+   "stop": {
+    "version": 1,
+    "kind": "observation-cap",
+    "engineOver": false,
+    "won": false,
+    "villageLost": false,
+    "iterations": 30,
+    "gameDay": 36
+   },
+   "communityExposure": {
+    "version": 1,
+    "thresholdIterations": 10,
+    "observations": 30,
+    "zeroObservations": 0,
+    "unknownObservations": 0,
+    "maxConsecutiveZero": 0,
+    "sustainedEmpty": false,
+    "sustainedEpisodes": 0,
+    "firstEmpty": null,
+    "firstSustainedEmpty": null,
+    "recoveredAfterSustained": false,
+    "firstRecovery": null
+   },
+   "won": 0,
+   "waveReach": 3,
+   "maxArc": 3,
+   "maxRank": "village",
+   "national": 0,
+   "table": 0,
+   "entered": 0,
+   "vests": 0,
+   "vestsVillager": 1,
+   "deaths": {
+    "monster:villager combat": 15,
+    "person:ambush": 1,
+    "player:the arena": 1,
+    "monster:expedition": 6,
+    "monster:combat": 7
+   },
+   "pacing": {
+    "verbs": 17.9,
+    "policyCalls": 4.9,
+    "ticks": 313,
+    "perDay": [
+     {
+      "day": 1,
+      "acts": {
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 4,
+       "internal:prepStash": 4,
+       "policy:prepStash": 5,
+       "driver:doAction:wait": 3,
+       "internal:stockPantry": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 21,
+      "policyCalls": 3,
+      "dayTicks": 0
+     },
+     {
+      "day": 2,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 38,
+       "policy:makePlot": 2,
+       "policy:eat": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 44,
+      "policyCalls": 1,
+      "dayTicks": 413
+     },
+     {
+      "day": 3,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 3,
+       "policy:prepStash": 28,
+       "policy:sortBag": 1,
+       "policy:cookFood": 2,
+       "driver:doAction:wait": 4,
+       "policy:eat": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 48,
+      "policyCalls": 5,
+      "dayTicks": 488
+     },
+     {
+      "day": 4,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:eat": 2,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 4,
+       "policy:prepStash": 20,
+       "driver:doAction:wait": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 2
+      },
+      "verbs": 38,
+      "policyCalls": 3,
+      "dayTicks": 256
+     },
+     {
+      "day": 5,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:eat": 3,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 4,
+       "policy:prepStash": 28,
+       "policy:sortBag": 1,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 48,
+      "policyCalls": 3,
+      "dayTicks": 0
+     },
+     {
+      "day": 6,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "policy:eat": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 6,
+      "policyCalls": 1,
+      "dayTicks": 256
+     },
+     {
+      "day": 7,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:eat": 4,
+       "policy:travelTo": 6,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 20,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 8,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:contestChoose": 1,
+       "policy:eat": 2,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 4,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 15,
+       "driver:doAction:wait": 3,
+       "policy:sowPlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 36,
+      "policyCalls": 5,
+      "dayTicks": 416
+     },
+     {
+      "day": 9,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 4,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 14,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 10,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 13,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 11,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 13,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 12,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 6,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 17,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 13,
+      "acts": {
+       "internal:prepStash": 5,
+       "policy:travelTo": 4,
+       "policy:doAction:forage": 3,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 28,
+       "policy:sortBag": 2,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 2,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 2
+      },
+      "verbs": 51,
+      "policyCalls": 3,
+      "dayTicks": 0
+     },
+     {
+      "day": 14,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 6,
+      "policyCalls": 1,
+      "dayTicks": 272
+     },
+     {
+      "day": 15,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 4,
+       "policy:sowPlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 15,
+      "policyCalls": 5,
+      "dayTicks": 480
+     },
+     {
+      "day": 16,
+      "acts": {
+       "internal:prepStash": 7,
+       "policy:travelTo": 6,
+       "policy:doAction:forage": 4,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 35,
+       "policy:channelSentiment": 1,
+       "driver:doAction:wait": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:stockPantry": 2,
+       "internal:villageMeal": 1
+      },
+      "verbs": 61,
+      "policyCalls": 3,
+      "dayTicks": 384
+     },
+     {
+      "day": 17,
+      "acts": {
+       "internal:prepStash": 5,
+       "policy:travelTo": 4,
+       "policy:doAction:forage": 3,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 25,
+       "policy:sortBag": 1,
+       "policy:cookFood": 1,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 47,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 18,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 6,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "policy:contestChoose": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 2
+      },
+      "verbs": 19,
+      "policyCalls": 5,
+      "dayTicks": 384
+     },
+     {
+      "day": 19,
+      "acts": {
+       "internal:prepStash": 5,
+       "policy:travelTo": 4,
+       "policy:doAction:forage": 3,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 25,
+       "policy:sortBag": 2,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 2
+      },
+      "verbs": 47,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 20,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 4,
+       "policy:doAction:forage": 1,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 16,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 21,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 13,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 22,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:travelTo": 6,
+       "policy:doAction:forage": 4,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 2,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 24,
+      "policyCalls": 3,
+      "dayTicks": 0
+     },
+     {
+      "day": 23,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 3,
+       "policy:tbPlayerWait": 10,
+       "policy:tbPlayerMove": 3,
+       "policy:prepStash": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:stockPantry": 2,
+       "internal:villageMeal": 1
+      },
+      "verbs": 23,
+      "policyCalls": 18,
+      "dayTicks": 272
+     },
+     {
+      "day": 24,
+      "acts": {
+       "internal:prepStash": 9,
+       "policy:contestChoose": 1,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 4,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 28,
+       "policy:cookFood": 2,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 54,
+      "policyCalls": 4,
+      "dayTicks": 0
+     },
+     {
+      "day": 25,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 2
+      },
+      "verbs": 7,
+      "policyCalls": 1,
+      "dayTicks": 272
+     },
+     {
+      "day": 26,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 8,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 2
+      },
+      "verbs": 20,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 27,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 3,
+       "policy:prepStash": 15,
+       "driver:doAction:wait": 3,
+       "internal:stockPantry": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 30,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 28,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 4,
+       "policy:travelTo": 8,
+       "policy:useAbility": 2,
+       "policy:tbPlayerStrike": 5,
+       "policy:tbPlayerMove": 2,
+       "driver:doAction:wait": 4,
+       "policy:prepStash": 4,
+       "policy:sowPlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 35,
+      "policyCalls": 19,
+      "dayTicks": 480
+     },
+     {
+      "day": 29,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 6,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 15,
+      "policyCalls": 3,
+      "dayTicks": 272
+     },
+     {
+      "day": 30,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:travelTo": 4,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 15,
+       "policy:cookFood": 1,
+       "driver:doAction:wait": 4,
+       "policy:sowPlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 2
+      },
+      "verbs": 36,
+      "policyCalls": 5,
+      "dayTicks": 480
+     },
+     {
+      "day": 31,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 1,
+       "policy:travelTo": 7,
+       "policy:tbBarrierExit": 1,
+       "internal:travelTo": 1,
+       "driver:doAction:wait": 2,
+       "policy:prepStash": 4,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 19,
+      "policyCalls": 5,
+      "dayTicks": 272
+     },
+     {
+      "day": 32,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 1,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 16,
+      "policyCalls": 5,
+      "dayTicks": 400
+     },
+     {
+      "day": 33,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 15,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 34,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 2,
+       "policy:useAbility": 7,
+       "policy:tbPlayerMove": 2,
+       "policy:tbPlayerStrike": 8,
+       "policy:tbPlayerOfferFood": 1,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 1,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 34,
+      "policyCalls": 24,
+      "dayTicks": 400
+     },
+     {
+      "day": 35,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 8,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 18,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 36,
+      "acts": {
+       "internal:prepStash": 1
+      },
+      "verbs": 1,
+      "policyCalls": 0,
+      "dayTicks": 0
+     }
+    ]
+   },
+   "extra": {
+    "lessons": 5,
+    "placesTaught": 4,
+    "lessonsPerDay": 0.14,
+    "gainsAtPlaces": 5,
+    "gainsAtHaven": 71,
+    "lesson_strike": 1,
+    "lesson_plant": 3,
+    "lesson_animal": 1
+   }
+  },
+  {
+   "label": "C3 place lessons",
+   "policy": "playloop",
+   "seed": 42,
+   "firstBearer": {
+    "id": "gen_gy4sunp",
+    "deathDay": 32,
+    "changeDay": 32
+   },
+   "days": 30,
+   "gameDays": 40,
+   "endReason": "survived",
+   "stop": {
+    "version": 1,
+    "kind": "observation-cap",
+    "engineOver": false,
+    "won": false,
+    "villageLost": false,
+    "iterations": 30,
+    "gameDay": 40
+   },
+   "communityExposure": {
+    "version": 1,
+    "thresholdIterations": 10,
+    "observations": 30,
+    "zeroObservations": 0,
+    "unknownObservations": 0,
+    "maxConsecutiveZero": 0,
+    "sustainedEmpty": false,
+    "sustainedEpisodes": 0,
+    "firstEmpty": null,
+    "firstSustainedEmpty": null,
+    "recoveredAfterSustained": false,
+    "firstRecovery": null
+   },
+   "won": 0,
+   "waveReach": 3,
+   "maxArc": 3,
+   "maxRank": "village",
+   "national": 0,
+   "table": 0,
+   "entered": 0,
+   "vests": 0,
+   "vestsVillager": 1,
+   "deaths": {
+    "monster:villager combat": 24,
+    "monster:expedition": 4,
+    "monster:combat": 4,
+    "player:the wild": 1
+   },
+   "pacing": {
+    "verbs": 16.3,
+    "policyCalls": 4.1,
+    "ticks": 271.4,
+    "perDay": [
+     {
+      "day": 1,
+      "acts": {
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 4,
+       "internal:prepStash": 5,
+       "policy:prepStash": 20,
+       "policy:sortBag": 1,
+       "policy:cookFood": 1,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 38,
+      "policyCalls": 3,
+      "dayTicks": 0
+     },
+     {
+      "day": 2,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 38,
+       "policy:cookFood": 1,
+       "policy:sortBag": 1,
+       "policy:makePlot": 1,
+       "policy:eat": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 46,
+      "policyCalls": 1,
+      "dayTicks": 309
+     },
+     {
+      "day": 3,
+      "acts": {
+       "internal:prepStash": 5,
+       "policy:travelTo": 8,
+       "policy:doAction:forage": 4,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 23,
+       "policy:sortBag": 1,
+       "driver:doAction:wait": 3,
+       "policy:eat": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 49,
+      "policyCalls": 3,
+      "dayTicks": 0
+     },
+     {
+      "day": 4,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "policy:makePlot": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 6,
+      "policyCalls": 1,
+      "dayTicks": 320
+     },
+     {
+      "day": 5,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 6,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 17,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 6,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 6,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 16,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 7,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 6,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 17,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 8,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 12,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 9,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 6,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 17,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 10,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "policy:contestChoose": 1,
+       "internal:stockPantry": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 15,
+      "policyCalls": 5,
+      "dayTicks": 384
+     },
+     {
+      "day": 11,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:travelTo": 6,
+       "policy:tbPlayerStrike": 4,
+       "driver:doAction:wait": 3,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 9,
+       "policy:sortBag": 1,
+       "policy:sowPlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 34,
+      "policyCalls": 8,
+      "dayTicks": 416
+     },
+     {
+      "day": 12,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 3,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 25,
+       "driver:doAction:wait": 3,
+       "internal:channelSentiment": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 41,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 13,
+      "acts": {
+       "internal:prepStash": 8,
+       "policy:travelTo": 8,
+       "policy:doAction:forage": 4,
+       "policy:tbPlayerMove": 10,
+       "policy:tbPlayerStrike": 1,
+       "driver:doAction:wait": 3,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 5,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 43,
+      "policyCalls": 7,
+      "dayTicks": 0
+     },
+     {
+      "day": 14,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 33,
+       "policy:sowPlot": 2,
+       "internal:offerSystemQuest": 2,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 40,
+      "policyCalls": 1,
+      "dayTicks": 372
+     },
+     {
+      "day": 15,
+      "acts": {
+       "internal:prepStash": 10,
+       "policy:travelTo": 8,
+       "policy:doAction:forage": 4,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 7,
+       "policy:sortBag": 1,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 37,
+      "policyCalls": 3,
+      "dayTicks": 0
+     },
+     {
+      "day": 16,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 5,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 8,
+      "policyCalls": 1,
+      "dayTicks": 336
+     },
+     {
+      "day": 17,
+      "acts": {
+       "internal:prepStash": 5,
+       "policy:contestChoose": 1,
+       "policy:travelTo": 10,
+       "policy:tbPlayerMove": 1,
+       "policy:tbPlayerStrike": 2,
+       "driver:doAction:wait": 3,
+       "policy:fillWater": 2,
+       "policy:doAction:forage": 4,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 28,
+       "policy:sortBag": 1,
+       "policy:cookFood": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:stockPantry": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 63,
+      "policyCalls": 7,
+      "dayTicks": 0
+     },
+     {
+      "day": 18,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:useAbility": 1,
+       "policy:tbPlayerMove": 1,
+       "policy:tbPlayerStrike": 1,
+       "policy:prepStash": 2,
+       "policy:sowPlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 10,
+      "policyCalls": 4,
+      "dayTicks": 352
+     },
+     {
+      "day": 19,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 1,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 16,
+      "policyCalls": 5,
+      "dayTicks": 384
+     },
+     {
+      "day": 20,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 6,
+       "policy:doAction:forage": 2,
+       "policy:prepStash": 2,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 16,
+      "policyCalls": 3,
+      "dayTicks": 0
+     },
+     {
+      "day": 21,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 6,
+      "policyCalls": 1,
+      "dayTicks": 272
+     },
+     {
+      "day": 22,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 19,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 23,
+      "acts": {
+       "internal:prepStash": 5,
+       "policy:contestChoose": 3,
+       "policy:travelTo": 12,
+       "policy:doAction:forage": 3,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 13,
+       "policy:sortBag": 1,
+       "driver:doAction:wait": 3,
+       "internal:stockPantry": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 45,
+      "policyCalls": 6,
+      "dayTicks": 0
+     },
+     {
+      "day": 24,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "internal:stockPantry": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 7,
+      "policyCalls": 1,
+      "dayTicks": 272
+     },
+     {
+      "day": 25,
+      "acts": {
+       "internal:prepStash": 5,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 15,
+       "policy:cookFood": 1,
+       "driver:doAction:wait": 3,
+       "internal:stockPantry": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 34,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 26,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 18,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 27,
+      "acts": {
+       "internal:prepStash": 5,
+       "policy:travelTo": 12,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 13,
+       "policy:cookFood": 1,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:stockPantry": 2,
+       "internal:villageMeal": 1
+      },
+      "verbs": 42,
+      "policyCalls": 3,
+      "dayTicks": 0
+     },
+     {
+      "day": 28,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 2
+      },
+      "verbs": 7,
+      "policyCalls": 1,
+      "dayTicks": 272
+     },
+     {
+      "day": 29,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 1,
+       "policy:travelTo": 12,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 2
+      },
+      "verbs": 25,
+      "policyCalls": 5,
+      "dayTicks": 384
+     },
+     {
+      "day": 30,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 1,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 15,
+      "policyCalls": 5,
+      "dayTicks": 384
+     },
+     {
+      "day": 31,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 1,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 13,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 32,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 5,
+       "policy:useAbility": 2,
+       "policy:tbPlayerMove": 5,
+       "policy:tbPlayerStrike": 7,
+       "driver:doAction:wait": 3,
+       "policy:prepStash": 4,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 30,
+      "policyCalls": 21,
+      "dayTicks": 384
+     },
+     {
+      "day": 33,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:stockPantry": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 14,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 34,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 1,
+       "policy:travelTo": 8,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 20,
+      "policyCalls": 5,
+      "dayTicks": 384
+     },
+     {
+      "day": 35,
+      "acts": {
+       "internal:prepStash": 6,
+       "policy:travelTo": 6,
+       "policy:doAction:forage": 4,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 33,
+       "policy:sortBag": 1,
+       "policy:cookFood": 2,
+       "driver:doAction:wait": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 58,
+      "policyCalls": 2,
+      "dayTicks": 0
+     },
+     {
+      "day": 36,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:contestChoose": 1,
+       "policy:travelTo": 4,
+       "policy:doAction:forage": 2,
+       "policy:prepStash": 15,
+       "driver:doAction:wait": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 2
+      },
+      "verbs": 30,
+      "policyCalls": 3,
+      "dayTicks": 256
+     },
+     {
+      "day": 37,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 2,
+       "policy:travelTo": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 4,
+       "policy:sowPlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 17,
+      "policyCalls": 7,
+      "dayTicks": 480
+     },
+     {
+      "day": 38,
+      "acts": {
+       "internal:prepStash": 7,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 4,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 24,
+      "policyCalls": 3,
+      "dayTicks": 272
+     },
+     {
+      "day": 39,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 12,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 40,
+      "acts": {
+       "internal:prepStash": 1
+      },
+      "verbs": 1,
+      "policyCalls": 0,
+      "dayTicks": 0
+     }
+    ]
+   },
+   "extra": {
+    "lessons": 18,
+    "placesTaught": 9,
+    "lessonsPerDay": 0.45,
+    "gainsAtPlaces": 18,
+    "gainsAtHaven": 51,
+    "lesson_plant": 6,
+    "lesson_monster": 6,
+    "lesson_person": 1,
+    "lesson_animal": 1,
+    "lesson_recipe": 1,
+    "lesson_strike": 2,
+    "lesson_counter": 1
+   }
+  },
+  {
+   "label": "C3 place lessons",
+   "policy": "playloop",
+   "seed": 99,
+   "firstBearer": {
+    "id": "gen_yyw6c67",
+    "deathDay": 13,
+    "changeDay": 13
+   },
+   "days": 30,
+   "gameDays": 37,
+   "endReason": "survived",
+   "stop": {
+    "version": 1,
+    "kind": "observation-cap",
+    "engineOver": false,
+    "won": false,
+    "villageLost": false,
+    "iterations": 30,
+    "gameDay": 37
+   },
+   "communityExposure": {
+    "version": 1,
+    "thresholdIterations": 10,
+    "observations": 30,
+    "zeroObservations": 0,
+    "unknownObservations": 0,
+    "maxConsecutiveZero": 0,
+    "sustainedEmpty": false,
+    "sustainedEpisodes": 0,
+    "firstEmpty": null,
+    "firstSustainedEmpty": null,
+    "recoveredAfterSustained": false,
+    "firstRecovery": null
+   },
+   "won": 0,
+   "waveReach": 4,
+   "maxArc": 3,
+   "maxRank": "village",
+   "national": 0,
+   "table": 0,
+   "entered": 0,
+   "vests": 0,
+   "vestsVillager": 0,
+   "deaths": {
+    "monster:villager combat": 23,
+    "monster:combat": 11,
+    "player:the wild": 1,
+    "villager:monster": 2
+   },
+   "pacing": {
+    "verbs": 21.4,
+    "policyCalls": 5.6,
+    "ticks": 306.6,
+    "perDay": [
+     {
+      "day": 1,
+      "acts": {
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "internal:prepStash": 4,
+       "policy:prepStash": 38,
+       "driver:doAction:wait": 2,
+       "internal:stockPantry": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 52,
+      "policyCalls": 2,
+      "dayTicks": 0
+     },
+     {
+      "day": 2,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:eat": 1,
+       "policy:travelTo": 6,
+       "policy:fillWater": 1,
+       "policy:clearBlockage": 1,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 1,
+       "policy:makePlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 20,
+      "policyCalls": 2,
+      "dayTicks": 272
+     },
+     {
+      "day": 3,
+      "acts": {
+       "internal:prepStash": 8,
+       "policy:eat": 2,
+       "policy:travelTo": 6,
+       "policy:doAction:forage": 4,
+       "policy:prepStash": 43,
+       "policy:sortBag": 1,
+       "driver:doAction:wait": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 2
+      },
+      "verbs": 70,
+      "policyCalls": 2,
+      "dayTicks": 0
+     },
+     {
+      "day": 4,
+      "acts": {
+       "internal:prepStash": 6,
+       "policy:eat": 2,
+       "policy:travelTo": 6,
+       "policy:doAction:forage": 4,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 35,
+       "policy:sortBag": 1,
+       "driver:doAction:wait": 1,
+       "policy:sowPlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 60,
+      "policyCalls": 2,
+      "dayTicks": 289
+     },
+     {
+      "day": 5,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:travelTo": 4,
+       "policy:doAction:forage": 2,
+       "policy:prepStash": 13,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 28,
+      "policyCalls": 3,
+      "dayTicks": 0
+     },
+     {
+      "day": 6,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 6,
+      "policyCalls": 1,
+      "dayTicks": 272
+     },
+     {
+      "day": 7,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 20,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 36,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 8,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 1,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 13,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 9,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 20,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 35,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 10,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 8,
+       "policy:doAction:forage": 1,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 2
+      },
+      "verbs": 21,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 11,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 10,
+       "policy:useAbility": 1,
+       "policy:tbPlayerStrike": 2,
+       "driver:doAction:wait": 3,
+       "policy:prepStash": 4,
+       "internal:channelSentiment": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 24,
+      "policyCalls": 7,
+      "dayTicks": 384
+     },
+     {
+      "day": 12,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 12,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 22,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 13,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 3,
+       "driver:doAction:wait": 3,
+       "policy:tbPlayerMove": 1,
+       "policy:useAbility": 2,
+       "policy:contestChoose": 1,
+       "policy:eat": 2,
+       "policy:prepStash": 4,
+       "internal:offerSystemQuest": 2,
+       "internal:villageMeal": 1
+      },
+      "verbs": 20,
+      "policyCalls": 9,
+      "dayTicks": 384
+     },
+     {
+      "day": 14,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 12,
+       "policy:tbPlayerMove": 2,
+       "policy:useAbility": 1,
+       "policy:tbPlayerStrike": 2,
+       "driver:doAction:wait": 3,
+       "policy:prepStash": 4,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 28,
+      "policyCalls": 9,
+      "dayTicks": 400
+     },
+     {
+      "day": 15,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 12,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 23,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 16,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 2
+      },
+      "verbs": 14,
+      "policyCalls": 4,
+      "dayTicks": 448
+     },
+     {
+      "day": 17,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 3,
+       "policy:travelTo": 12,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 25,
+      "policyCalls": 7,
+      "dayTicks": 384
+     },
+     {
+      "day": 18,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:contestChoose": 1,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 20,
+       "driver:doAction:wait": 3,
+       "policy:sowPlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 38,
+      "policyCalls": 5,
+      "dayTicks": 416
+     },
+     {
+      "day": 19,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 15,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 20,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 10,
+       "policy:fillWater": 3,
+       "policy:useAbility": 1,
+       "policy:tbPlayerStrike": 2,
+       "driver:doAction:wait": 3,
+       "policy:contestChoose": 1,
+       "policy:prepStash": 4,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 27,
+      "policyCalls": 8,
+      "dayTicks": 400
+     },
+     {
+      "day": 21,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 15,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:stockPantry": 2,
+       "internal:villageMeal": 1
+      },
+      "verbs": 30,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 22,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 8,
+       "policy:useAbility": 1,
+       "policy:tbPlayerStrike": 2,
+       "driver:doAction:wait": 3,
+       "internal:stockPantry": 2,
+       "policy:prepStash": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 21,
+      "policyCalls": 6,
+      "dayTicks": 0
+     },
+     {
+      "day": 23,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 5,
+      "policyCalls": 1,
+      "dayTicks": 320
+     },
+     {
+      "day": 24,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 1,
+       "policy:tbPlayerShout": 4,
+       "policy:tbPlayerMove": 2,
+       "policy:useAbility": 3,
+       "policy:tbPlayerStrike": 4,
+       "policy:travelTo": 12,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 2
+      },
+      "verbs": 38,
+      "policyCalls": 18,
+      "dayTicks": 384
+     },
+     {
+      "day": 25,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 12,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 26,
+      "acts": {
+       "internal:prepStash": 11,
+       "policy:travelTo": 12,
+       "policy:useAbility": 4,
+       "policy:tbPlayerShout": 4,
+       "policy:tbPlayerStrike": 9,
+       "policy:tbPlayerMove": 3,
+       "driver:doAction:wait": 2,
+       "policy:doAction:forage": 4,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 63,
+       "policy:cookFood": 2,
+       "policy:sortBag": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 3
+      },
+      "verbs": 122,
+      "policyCalls": 22,
+      "dayTicks": 0
+     },
+     {
+      "day": 27,
+      "acts": {
+       "internal:prepStash": 6,
+       "policy:contestChoose": 3,
+       "policy:travelTo": 4,
+       "policy:doAction:forage": 4,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 45,
+       "policy:sortBag": 1,
+       "policy:cookFood": 1,
+       "driver:doAction:wait": 1,
+       "policy:sowPlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 70,
+      "policyCalls": 5,
+      "dayTicks": 416
+     },
+     {
+      "day": 28,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 6,
+       "policy:doAction:forage": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 19,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 29,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 1,
+       "policy:prepStash": 20,
+       "policy:cookFood": 1,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 33,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 30,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 1,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 14,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 31,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:useAbility": 2,
+       "policy:travelTo": 12,
+       "policy:tbPlayerMove": 1,
+       "policy:tbPlayerStrike": 2,
+       "driver:doAction:wait": 3,
+       "policy:contestChoose": 2,
+       "policy:prepStash": 4,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 30,
+      "policyCalls": 11,
+      "dayTicks": 400
+     },
+     {
+      "day": 32,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 2,
+       "policy:useAbility": 2,
+       "policy:tbPlayerStrike": 3,
+       "policy:travelTo": 10,
+       "policy:tbPlayerMove": 3,
+       "driver:doAction:wait": 3,
+       "policy:prepStash": 4,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 30,
+      "policyCalls": 15,
+      "dayTicks": 400
+     },
+     {
+      "day": 33,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "policy:prepStash": 15,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 27,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 34,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:contestChoose": 3,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 2
+      },
+      "verbs": 22,
+      "policyCalls": 7,
+      "dayTicks": 400
+     },
+     {
+      "day": 35,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 12,
+       "policy:doAction:forage": 3,
+       "policy:prepStash": 2,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 2
+      },
+      "verbs": 25,
+      "policyCalls": 3,
+      "dayTicks": 0
+     },
+     {
+      "day": 36,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 6,
+      "policyCalls": 1,
+      "dayTicks": 272
+     },
+     {
+      "day": 37,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 4
+      },
+      "verbs": 5,
+      "policyCalls": 4,
+      "dayTicks": 0
+     }
+    ]
+   },
+   "extra": {
+    "lessons": 18,
+    "placesTaught": 11,
+    "lessonsPerDay": 0.49,
+    "gainsAtPlaces": 18,
+    "gainsAtHaven": 60,
+    "lesson_strike": 5,
+    "lesson_monster": 10,
+    "lesson_animal": 1,
+    "lesson_plant": 1,
+    "lesson_counter": 1
+   }
+  },
+  {
+   "label": "C3 place lessons",
+   "policy": "playloop",
+   "seed": 1234,
+   "firstBearer": {
+    "id": "gen_mywj5mh",
+    "deathDay": null,
+    "changeDay": null
+   },
+   "days": 30,
+   "gameDays": 39,
+   "endReason": "survived",
+   "stop": {
+    "version": 1,
+    "kind": "observation-cap",
+    "engineOver": false,
+    "won": false,
+    "villageLost": false,
+    "iterations": 30,
+    "gameDay": 39
+   },
+   "communityExposure": {
+    "version": 1,
+    "thresholdIterations": 10,
+    "observations": 30,
+    "zeroObservations": 0,
+    "unknownObservations": 0,
+    "maxConsecutiveZero": 0,
+    "sustainedEmpty": false,
+    "sustainedEpisodes": 0,
+    "firstEmpty": null,
+    "firstSustainedEmpty": null,
+    "recoveredAfterSustained": false,
+    "firstRecovery": null
+   },
+   "won": 0,
+   "waveReach": 3,
+   "maxArc": 3,
+   "maxRank": "village",
+   "national": 0,
+   "table": 0,
+   "entered": 0,
+   "vests": 0,
+   "vestsVillager": 1,
+   "deaths": {
+    "monster:combat": 5,
+    "monster:expedition": 7,
+    "monster:villager combat": 17
+   },
+   "pacing": {
+    "verbs": 18.1,
+    "policyCalls": 4.9,
+    "ticks": 281.6,
+    "perDay": [
+     {
+      "day": 1,
+      "acts": {
+       "policy:travelTo": 2,
+       "policy:fillWater": 1,
+       "policy:doAction:forage": 4,
+       "internal:prepStash": 3,
+       "policy:prepStash": 33,
+       "driver:doAction:wait": 2,
+       "internal:stockPantry": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 49,
+      "policyCalls": 2,
+      "dayTicks": 0
+     },
+     {
+      "day": 2,
+      "acts": {
+       "internal:prepStash": 5,
+       "policy:eat": 1,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 3,
+       "policy:prepStash": 28,
+       "driver:doAction:wait": 1,
+       "policy:makePlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 45,
+      "policyCalls": 2,
+      "dayTicks": 404
+     },
+     {
+      "day": 3,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:eat": 4,
+       "policy:travelTo": 5,
+       "driver:doAction:wait": 3,
+       "policy:tbPlayerMove": 3,
+       "policy:tbPlayerStrike": 13,
+       "policy:useAbility": 1,
+       "policy:tbBarrierExit": 1,
+       "internal:travelTo": 1,
+       "policy:prepStash": 4,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 39,
+      "policyCalls": 21,
+      "dayTicks": 384
+     },
+     {
+      "day": 4,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:eat": 4,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 3,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 20,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 5,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:eat": 2,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 3,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 20,
+       "driver:doAction:wait": 3,
+       "policy:sowPlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 39,
+      "policyCalls": 4,
+      "dayTicks": 416
+     },
+     {
+      "day": 6,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 14,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 7,
+      "acts": {
+       "internal:prepStash": 7,
+       "policy:eat": 2,
+       "policy:travelTo": 6,
+       "policy:doAction:forage": 4,
+       "policy:tbPlayerStrike": 15,
+       "driver:doAction:wait": 4,
+       "policy:contestChoose": 1,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 38,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 81,
+      "policyCalls": 21,
+      "dayTicks": 464
+     },
+     {
+      "day": 8,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 8,
+       "policy:fillWater": 1,
+       "policy:doAction:forage": 1,
+       "policy:useAbility": 1,
+       "policy:tbPlayerMove": 1,
+       "driver:doAction:wait": 2,
+       "policy:prepStash": 4,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 21,
+      "policyCalls": 5,
+      "dayTicks": 256
+     },
+     {
+      "day": 9,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 8,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 19,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 10,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 6,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 17,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 11,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 15,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 28,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 12,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:stockPantry": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 17,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 13,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 15,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:channelSentiment": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 29,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 14,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 15,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 29,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 15,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 6,
+       "policy:prepStash": 2,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 2,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 16,
+      "policyCalls": 3,
+      "dayTicks": 0
+     },
+     {
+      "day": 16,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 6,
+      "policyCalls": 1,
+      "dayTicks": 272
+     },
+     {
+      "day": 17,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:travelTo": 8,
+       "policy:fillWater": 1,
+       "policy:useAbility": 1,
+       "policy:tbPlayerStrike": 2,
+       "driver:doAction:wait": 3,
+       "policy:doAction:forage": 4,
+       "policy:prepStash": 23,
+       "policy:sortBag": 1,
+       "policy:cookFood": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 50,
+      "policyCalls": 7,
+      "dayTicks": 396
+     },
+     {
+      "day": 18,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 6,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 16,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 19,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 3,
+       "policy:travelTo": 2,
+       "policy:useAbility": 3,
+       "policy:tbPlayerStrike": 6,
+       "driver:doAction:wait": 3,
+       "policy:prepStash": 4,
+       "internal:stockPantry": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 26,
+      "policyCalls": 16,
+      "dayTicks": 384
+     },
+     {
+      "day": 20,
+      "acts": {
+       "internal:prepStash": 6,
+       "policy:useAbility": 1,
+       "policy:travelTo": 10,
+       "policy:doAction:forage": 4,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 7,
+       "driver:doAction:wait": 3,
+       "policy:contestChoose": 1,
+       "internal:stockPantry": 2,
+       "policy:eat": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 38,
+      "policyCalls": 5,
+      "dayTicks": 0
+     },
+     {
+      "day": 21,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 3,
+       "policy:prepStash": 18,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 24,
+      "policyCalls": 4,
+      "dayTicks": 280
+     },
+     {
+      "day": 22,
+      "acts": {
+       "internal:prepStash": 5,
+       "policy:travelTo": 4,
+       "policy:doAction:forage": 3,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 23,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 41,
+      "policyCalls": 3,
+      "dayTicks": 0
+     },
+     {
+      "day": 23,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "policy:sowPlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 8,
+      "policyCalls": 1,
+      "dayTicks": 352
+     },
+     {
+      "day": 24,
+      "acts": {
+       "internal:prepStash": 6,
+       "policy:contestChoose": 3,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 3,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 20,
+       "policy:sortBag": 1,
+       "driver:doAction:wait": 3,
+       "internal:stockPantry": 4,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 46,
+      "policyCalls": 7,
+      "dayTicks": 384
+     },
+     {
+      "day": 25,
+      "acts": {
+       "internal:prepStash": 6,
+       "policy:travelTo": 4,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 23,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 26,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 6,
+       "policy:useAbility": 1,
+       "driver:doAction:wait": 3,
+       "policy:prepStash": 10,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 23,
+      "policyCalls": 5,
+      "dayTicks": 384
+     },
+     {
+      "day": 27,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 6,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:stockPantry": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 17,
+      "policyCalls": 4,
+      "dayTicks": 448
+     },
+     {
+      "day": 28,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 6,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 17,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 29,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 5,
+       "policy:travelTo": 8,
+       "policy:useAbility": 1,
+       "driver:doAction:wait": 3,
+       "policy:prepStash": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 23,
+      "policyCalls": 9,
+      "dayTicks": 0
+     },
+     {
+      "day": 30,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 5,
+      "policyCalls": 1,
+      "dayTicks": 256
+     },
+     {
+      "day": 31,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:useAbility": 1,
+       "policy:travelTo": 12,
+       "policy:doAction:forage": 3,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 13,
+       "policy:sortBag": 1,
+       "driver:doAction:wait": 3,
+       "internal:stockPantry": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 42,
+      "policyCalls": 4,
+      "dayTicks": 0
+     },
+     {
+      "day": 32,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "policy:sowPlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 8,
+      "policyCalls": 1,
+      "dayTicks": 288
+     },
+     {
+      "day": 33,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:travelTo": 8,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 2,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 22,
+      "policyCalls": 3,
+      "dayTicks": 0
+     },
+     {
+      "day": 34,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 3,
+       "policy:prepStash": 2,
+       "policy:sowPlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 10,
+      "policyCalls": 4,
+      "dayTicks": 352
+     },
+     {
+      "day": 35,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:travelTo": 4,
+       "policy:doAction:forage": 1,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 2
+      },
+      "verbs": 19,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 36,
+      "acts": {
+       "internal:prepStash": 5,
+       "policy:travelTo": 12,
+       "driver:doAction:wait": 3,
+       "policy:useAbility": 1,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 4,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 31,
+      "policyCalls": 5,
+      "dayTicks": 384
+     },
+     {
+      "day": 37,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:contestChoose": 2,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 3,
+       "policy:prepStash": 33,
+       "policy:sortBag": 2,
+       "policy:cookFood": 2,
+       "driver:doAction:wait": 3,
+       "internal:stockPantry": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 54,
+      "policyCalls": 5,
+      "dayTicks": 0
+     },
+     {
+      "day": 38,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 2
+      },
+      "verbs": 7,
+      "policyCalls": 1,
+      "dayTicks": 272
+     },
+     {
+      "day": 39,
+      "acts": {
+       "internal:prepStash": 1
+      },
+      "verbs": 1,
+      "policyCalls": 0,
+      "dayTicks": 0
+     }
+    ]
+   },
+   "extra": {
+    "lessons": 20,
+    "placesTaught": 10,
+    "lessonsPerDay": 0.51,
+    "gainsAtPlaces": 20,
+    "gainsAtHaven": 53,
+    "lesson_monster": 10,
+    "lesson_plant": 5,
+    "lesson_strike": 2,
+    "lesson_animal": 2,
+    "lesson_recipe": 1
+   }
+  },
+  {
+   "label": "C3 place lessons",
+   "policy": "playloop",
+   "seed": 555,
+   "firstBearer": {
+    "id": "gen_4y6mxjj",
+    "deathDay": 33,
+    "changeDay": 33
+   },
+   "days": 30,
+   "gameDays": 40,
+   "endReason": "survived",
+   "stop": {
+    "version": 1,
+    "kind": "observation-cap",
+    "engineOver": false,
+    "won": false,
+    "villageLost": false,
+    "iterations": 30,
+    "gameDay": 40
+   },
+   "communityExposure": {
+    "version": 1,
+    "thresholdIterations": 10,
+    "observations": 30,
+    "zeroObservations": 0,
+    "unknownObservations": 0,
+    "maxConsecutiveZero": 0,
+    "sustainedEmpty": false,
+    "sustainedEpisodes": 0,
+    "firstEmpty": null,
+    "firstSustainedEmpty": null,
+    "recoveredAfterSustained": false,
+    "firstRecovery": null
+   },
+   "won": 0,
+   "waveReach": 4,
+   "maxArc": 3,
+   "maxRank": "village",
+   "national": 0,
+   "table": 0,
+   "entered": 0,
+   "vests": 0,
+   "vestsVillager": 0,
+   "deaths": {
+    "monster:villager combat": 33,
+    "villager:monster": 3,
+    "monster:combat": 10,
+    "monster:expedition": 16,
+    "player:the wild": 1
+   },
+   "pacing": {
+    "verbs": 16.9,
+    "policyCalls": 4.7,
+    "ticks": 269.1,
+    "perDay": [
+     {
+      "day": 1,
+      "acts": {
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "internal:prepStash": 4,
+       "policy:prepStash": 38,
+       "driver:doAction:wait": 2,
+       "internal:stockPantry": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 52,
+      "policyCalls": 2,
+      "dayTicks": 0
+     },
+     {
+      "day": 2,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:eat": 1,
+       "policy:travelTo": 6,
+       "policy:doAction:forage": 1,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 1,
+       "policy:makePlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 2
+      },
+      "verbs": 20,
+      "policyCalls": 2,
+      "dayTicks": 272
+     },
+     {
+      "day": 3,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 6,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "policy:eat": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 20,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 4,
+      "acts": {
+       "internal:prepStash": 8,
+       "policy:eat": 3,
+       "policy:travelTo": 6,
+       "policy:doAction:forage": 4,
+       "policy:prepStash": 5,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 31,
+      "policyCalls": 3,
+      "dayTicks": 0
+     },
+     {
+      "day": 5,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 33,
+       "policy:eat": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 38,
+      "policyCalls": 1,
+      "dayTicks": 276
+     },
+     {
+      "day": 6,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:eat": 4,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 1,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 18,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 7,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:eat": 3,
+       "policy:travelTo": 4,
+       "policy:doAction:forage": 2,
+       "policy:prepStash": 18,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 37,
+      "policyCalls": 3,
+      "dayTicks": 0
+     },
+     {
+      "day": 8,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "policy:eat": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 7,
+      "policyCalls": 1,
+      "dayTicks": 256
+     },
+     {
+      "day": 9,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:eat": 4,
+       "policy:travelTo": 8,
+       "policy:fillWater": 1,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 2
+      },
+      "verbs": 25,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 10,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:eat": 3,
+       "policy:travelTo": 4,
+       "policy:useAbility": 1,
+       "policy:tbPlayerMove": 1,
+       "driver:doAction:wait": 3,
+       "policy:contestChoose": 1,
+       "policy:prepStash": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 18,
+      "policyCalls": 6,
+      "dayTicks": 0
+     },
+     {
+      "day": 11,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "policy:eat": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 6,
+      "policyCalls": 1,
+      "dayTicks": 256
+     },
+     {
+      "day": 12,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:eat": 2,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 20,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 38,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 13,
+      "acts": {
+       "internal:prepStash": 5,
+       "policy:eat": 3,
+       "policy:travelTo": 10,
+       "policy:useAbility": 2,
+       "policy:tbPlayerMove": 1,
+       "policy:tbPlayerStrike": 2,
+       "driver:doAction:wait": 3,
+       "policy:doAction:forage": 4,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 5,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:channelSentiment": 1
+      },
+      "verbs": 39,
+      "policyCalls": 8,
+      "dayTicks": 0
+     },
+     {
+      "day": 14,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 18,
+       "policy:eat": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 23,
+      "policyCalls": 1,
+      "dayTicks": 264
+     },
+     {
+      "day": 15,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 2,
+       "internal:villageMeal": 1
+      },
+      "verbs": 13,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 16,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:stockPantry": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 14,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 17,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 1,
+       "policy:travelTo": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 14,
+      "policyCalls": 5,
+      "dayTicks": 384
+     },
+     {
+      "day": 18,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 20,
+       "driver:doAction:wait": 3,
+       "policy:contestChoose": 1,
+       "internal:stockPantry": 2,
+       "policy:sowPlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 40,
+      "policyCalls": 5,
+      "dayTicks": 416
+     },
+     {
+      "day": 19,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 6,
+       "policy:prepStash": 2,
+       "driver:doAction:wait": 3,
+       "internal:stockPantry": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 16,
+      "policyCalls": 3,
+      "dayTicks": 0
+     },
+     {
+      "day": 20,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "policy:sowPlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 8,
+      "policyCalls": 1,
+      "dayTicks": 352
+     },
+     {
+      "day": 21,
+      "acts": {
+       "internal:prepStash": 5,
+       "policy:travelTo": 4,
+       "policy:doAction:forage": 3,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 23,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 41,
+      "policyCalls": 3,
+      "dayTicks": 0
+     },
+     {
+      "day": 22,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "policy:sowPlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 7,
+      "policyCalls": 1,
+      "dayTicks": 352
+     },
+     {
+      "day": 23,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 3,
+       "policy:travelTo": 6,
+       "policy:doAction:forage": 2,
+       "policy:prepStash": 2,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 19,
+      "policyCalls": 6,
+      "dayTicks": 0
+     },
+     {
+      "day": 24,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 5,
+      "policyCalls": 1,
+      "dayTicks": 272
+     },
+     {
+      "day": 25,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 3,
+       "policy:prepStash": 15,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 2
+      },
+      "verbs": 30,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 26,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 12,
+       "driver:doAction:wait": 3,
+       "policy:useAbility": 2,
+       "policy:tbPlayerShout": 4,
+       "policy:tbPlayerStrike": 9,
+       "policy:prepStash": 4,
+       "internal:stockPantry": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 39,
+      "policyCalls": 19,
+      "dayTicks": 400
+     },
+     {
+      "day": 27,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 10,
+       "policy:useAbility": 2,
+       "policy:tbPlayerMove": 2,
+       "driver:doAction:wait": 3,
+       "policy:contestChoose": 1,
+       "policy:prepStash": 4,
+       "internal:stockPantry": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 27,
+      "policyCalls": 9,
+      "dayTicks": 400
+     },
+     {
+      "day": 28,
+      "acts": {
+       "internal:prepStash": 5,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 4,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 23,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:stockPantry": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 41,
+      "policyCalls": 3,
+      "dayTicks": 0
+     },
+     {
+      "day": 29,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 5,
+      "policyCalls": 1,
+      "dayTicks": 272
+     },
+     {
+      "day": 30,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 3,
+       "policy:travelTo": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 15,
+      "policyCalls": 7,
+      "dayTicks": 384
+     },
+     {
+      "day": 31,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 1,
+       "policy:travelTo": 6,
+       "policy:tbPlayerMove": 3,
+       "policy:tbBarrierExit": 2,
+       "internal:travelTo": 2,
+       "driver:doAction:wait": 3,
+       "policy:prepStash": 4,
+       "internal:stockPantry": 5,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 29,
+      "policyCalls": 8,
+      "dayTicks": 384
+     },
+     {
+      "day": 32,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 8,
+       "policy:useAbility": 1,
+       "policy:tbPlayerOfferFood": 1,
+       "policy:tbPlayerMove": 1,
+       "driver:doAction:wait": 3,
+       "policy:prepStash": 4,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 21,
+      "policyCalls": 7,
+      "dayTicks": 400
+     },
+     {
+      "day": 33,
+      "acts": {
+       "internal:stockPantry": 2,
+       "internal:prepStash": 7,
+       "policy:useAbility": 4,
+       "policy:tbPlayerStrike": 4,
+       "policy:tbPlayerMove": 1,
+       "policy:travelTo": 8,
+       "policy:doAction:forage": 4,
+       "driver:doAction:wait": 3,
+       "policy:eat": 1,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 20,
+       "policy:sortBag": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 59,
+      "policyCalls": 13,
+      "dayTicks": 400
+     },
+     {
+      "day": 34,
+      "acts": {
+       "internal:stockPantry": 1,
+       "internal:prepStash": 1,
+       "policy:travelTo": 12,
+       "policy:tbBarrierExit": 2,
+       "internal:travelTo": 2,
+       "policy:tbPlayerMove": 1,
+       "driver:doAction:wait": 3,
+       "policy:prepStash": 20,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 44,
+      "policyCalls": 6,
+      "dayTicks": 400
+     },
+     {
+      "day": 35,
+      "acts": {
+       "internal:stockPantry": 3,
+       "internal:prepStash": 1,
+       "policy:travelTo": 6,
+       "policy:tbPlayerMove": 2,
+       "policy:tbBarrierExit": 2,
+       "internal:travelTo": 2,
+       "driver:doAction:wait": 4,
+       "policy:doAction:forage": 3,
+       "policy:prepStash": 4,
+       "policy:sowPlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 31,
+      "policyCalls": 7,
+      "dayTicks": 480
+     },
+     {
+      "day": 36,
+      "acts": {
+       "internal:stockPantry": 1,
+       "internal:prepStash": 1,
+       "policy:contestChoose": 1,
+       "policy:travelTo": 8,
+       "policy:doAction:forage": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 21,
+      "policyCalls": 4,
+      "dayTicks": 272
+     },
+     {
+      "day": 37,
+      "acts": {
+       "internal:stockPantry": 2,
+       "internal:prepStash": 1,
+       "policy:contestChoose": 1,
+       "policy:travelTo": 8,
+       "policy:doAction:forage": 1,
+       "policy:tbPlayerMove": 3,
+       "policy:tbBarrierExit": 2,
+       "internal:travelTo": 2,
+       "driver:doAction:wait": 3,
+       "policy:prepStash": 4,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 29,
+      "policyCalls": 8,
+      "dayTicks": 384
+     },
+     {
+      "day": 38,
+      "acts": {
+       "internal:stockPantry": 2,
+       "internal:prepStash": 1,
+       "policy:travelTo": 8,
+       "policy:doAction:forage": 1,
+       "policy:tbPlayerMove": 4,
+       "driver:doAction:wait": 3,
+       "policy:prepStash": 4,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 25,
+      "policyCalls": 8,
+      "dayTicks": 400
+     },
+     {
+      "day": 39,
+      "acts": {
+       "internal:stockPantry": 1,
+       "internal:prepStash": 1,
+       "policy:travelTo": 5,
+       "policy:tbPlayerMove": 3,
+       "policy:tbBarrierExit": 1,
+       "internal:travelTo": 1,
+       "driver:doAction:wait": 3,
+       "policy:prepStash": 4,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 21,
+      "policyCalls": 7,
+      "dayTicks": 400
+     },
+     {
+      "day": 40,
+      "acts": {
+       "internal:stockPantry": 1,
+       "internal:prepStash": 1
+      },
+      "verbs": 2,
+      "policyCalls": 0,
+      "dayTicks": 0
+     }
+    ]
+   },
+   "extra": {
+    "lessons": 25,
+    "placesTaught": 11,
+    "lessonsPerDay": 0.63,
+    "gainsAtPlaces": 25,
+    "gainsAtHaven": 68,
+    "lesson_monster": 11,
+    "lesson_plant": 3,
+    "lesson_strike": 4,
+    "lesson_counter": 3,
+    "lesson_person": 2,
+    "lesson_technique": 1,
+    "lesson_recipe": 1
+   }
+  },
+  {
+   "label": "C3 place lessons",
+   "policy": "playloop",
+   "seed": 777,
+   "firstBearer": {
+    "id": "gen_qdcf6d4",
+    "deathDay": 18,
+    "changeDay": 18
+   },
+   "days": 30,
+   "gameDays": 40,
+   "endReason": "survived",
+   "stop": {
+    "version": 1,
+    "kind": "observation-cap",
+    "engineOver": false,
+    "won": false,
+    "villageLost": false,
+    "iterations": 30,
+    "gameDay": 40
+   },
+   "communityExposure": {
+    "version": 1,
+    "thresholdIterations": 10,
+    "observations": 30,
+    "zeroObservations": 0,
+    "unknownObservations": 0,
+    "maxConsecutiveZero": 0,
+    "sustainedEmpty": false,
+    "sustainedEpisodes": 0,
+    "firstEmpty": null,
+    "firstSustainedEmpty": null,
+    "recoveredAfterSustained": false,
+    "firstRecovery": null
+   },
+   "won": 0,
+   "waveReach": 3,
+   "maxArc": 3,
+   "maxRank": "village",
+   "national": 0,
+   "table": 0,
+   "entered": 0,
+   "vests": 0,
+   "vestsVillager": 1,
+   "deaths": {
+    "monster:villager combat": 25,
+    "monster:combat": 20,
+    "player:the wild": 2,
+    "monster:expedition": 5,
+    "player:the arena": 1,
+    "villager:monster": 1
+   },
+   "pacing": {
+    "verbs": 21.1,
+    "policyCalls": 6.1,
+    "ticks": 258.2,
+    "perDay": [
+     {
+      "day": 1,
+      "acts": {
+       "policy:travelTo": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "policy:makePlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 14,
+      "policyCalls": 4,
+      "dayTicks": 0
+     },
+     {
+      "day": 2,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:eat": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 5,
+      "policyCalls": 0,
+      "dayTicks": 273
+     },
+     {
+      "day": 3,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:travelTo": 6,
+       "policy:doAction:forage": 2,
+       "policy:prepStash": 18,
+       "driver:doAction:wait": 3,
+       "policy:eat": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 38,
+      "policyCalls": 3,
+      "dayTicks": 0
+     },
+     {
+      "day": 4,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "policy:eat": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 7,
+      "policyCalls": 1,
+      "dayTicks": 256
+     },
+     {
+      "day": 5,
+      "acts": {
+       "internal:prepStash": 5,
+       "policy:eat": 3,
+       "policy:travelTo": 4,
+       "policy:doAction:forage": 3,
+       "policy:prepStash": 28,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 2
+      },
+      "verbs": 50,
+      "policyCalls": 3,
+      "dayTicks": 0
+     },
+     {
+      "day": 6,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "policy:eat": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 6,
+      "policyCalls": 1,
+      "dayTicks": 256
+     },
+     {
+      "day": 7,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:eat": 4,
+       "policy:travelTo": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 16,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 8,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:eat": 4,
+       "policy:travelTo": 8,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "policy:tbPlayerStrike": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 24,
+      "policyCalls": 6,
+      "dayTicks": 384
+     },
+     {
+      "day": 9,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 1,
+       "policy:eat": 3,
+       "policy:travelTo": 6,
+       "policy:doAction:forage": 1,
+       "policy:prepStash": 2,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 2
+      },
+      "verbs": 21,
+      "policyCalls": 4,
+      "dayTicks": 0
+     },
+     {
+      "day": 10,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "policy:eat": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 6,
+      "policyCalls": 1,
+      "dayTicks": 256
+     },
+     {
+      "day": 11,
+      "acts": {
+       "internal:prepStash": 7,
+       "policy:eat": 2,
+       "policy:travelTo": 4,
+       "policy:doAction:forage": 4,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 48,
+       "policy:sortBag": 1,
+       "policy:cookFood": 2,
+       "driver:doAction:wait": 2,
+       "internal:channelSentiment": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 75,
+      "policyCalls": 2,
+      "dayTicks": 0
+     },
+     {
+      "day": 12,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:tbPlayerMove": 12,
+       "policy:tbPlayerStrike": 4,
+       "policy:eat": 4,
+       "policy:travelTo": 7,
+       "driver:doAction:wait": 4,
+       "policy:tbBarrierExit": 1,
+       "internal:travelTo": 1,
+       "policy:doAction:forage": 2,
+       "policy:prepStash": 2,
+       "policy:contestChoose": 1,
+       "internal:stockPantry": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 42,
+      "policyCalls": 20,
+      "dayTicks": 130
+     },
+     {
+      "day": 13,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "internal:offerSystemQuest": 2,
+       "internal:villageMeal": 1
+      },
+      "verbs": 6,
+      "policyCalls": 1,
+      "dayTicks": 256
+     },
+     {
+      "day": 14,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:eat": 4,
+       "policy:travelTo": 12,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 26,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 15,
+      "acts": {
+       "internal:prepStash": 8,
+       "policy:eat": 2,
+       "policy:travelTo": 8,
+       "policy:doAction:forage": 4,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 10,
+       "driver:doAction:wait": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 38,
+      "policyCalls": 2,
+      "dayTicks": 0
+     },
+     {
+      "day": 16,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 1,
+       "policy:eat": 2,
+       "policy:travelTo": 6,
+       "policy:prepStash": 15,
+       "policy:sortBag": 1,
+       "driver:doAction:wait": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 29,
+      "policyCalls": 3,
+      "dayTicks": 256
+     },
+     {
+      "day": 17,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:eat": 2,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 3,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 10,
+       "driver:doAction:wait": 3,
+       "policy:sowPlot": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 28,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 18,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 2,
+       "policy:useAbility": 2,
+       "policy:tbPlayerMove": 1,
+       "policy:tbPlayerStrike": 1,
+       "driver:doAction:wait": 3,
+       "policy:prepStash": 10,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 22,
+      "policyCalls": 9,
+      "dayTicks": 384
+     },
+     {
+      "day": 19,
+      "acts": {
+       "internal:prepStash": 6,
+       "policy:contestChoose": 4,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 4,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 10,
+       "driver:doAction:wait": 3,
+       "policy:sowPlot": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 35,
+      "policyCalls": 8,
+      "dayTicks": 400
+     },
+     {
+      "day": 20,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 6,
+       "policy:prepStash": 10,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 22,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 21,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 12,
+       "policy:prepStash": 10,
+       "driver:doAction:wait": 4,
+       "policy:sowPlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 31,
+      "policyCalls": 5,
+      "dayTicks": 480
+     },
+     {
+      "day": 22,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 4,
+       "policy:prepStash": 15,
+       "policy:cookFood": 1,
+       "driver:doAction:wait": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 25,
+      "policyCalls": 3,
+      "dayTicks": 256
+     },
+     {
+      "day": 23,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 12,
+       "policy:useAbility": 2,
+       "policy:tbPlayerMove": 1,
+       "policy:tbPlayerStrike": 7,
+       "driver:doAction:wait": 3,
+       "policy:prepStash": 10,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 38,
+      "policyCalls": 14,
+      "dayTicks": 384
+     },
+     {
+      "day": 24,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 8,
+       "policy:prepStash": 5,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 20,
+      "policyCalls": 3,
+      "dayTicks": 0
+     },
+     {
+      "day": 25,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 3,
+       "policy:prepStash": 53,
+       "policy:cookFood": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 60,
+      "policyCalls": 4,
+      "dayTicks": 340
+     },
+     {
+      "day": 26,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 4,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 4,
+       "internal:stockPantry": 4,
+       "policy:sowPlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 21,
+      "policyCalls": 5,
+      "dayTicks": 480
+     },
+     {
+      "day": 27,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 1,
+       "policy:travelTo": 12,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 23,
+      "policyCalls": 4,
+      "dayTicks": 256
+     },
+     {
+      "day": 28,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 13,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 29,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:travelTo": 6,
+       "policy:doAction:forage": 3,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 7,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 26,
+      "policyCalls": 3,
+      "dayTicks": 0
+     },
+     {
+      "day": 30,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:useAbility": 2,
+       "policy:tbPlayerMove": 2,
+       "policy:tbPlayerStrike": 2,
+       "policy:prepStash": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 11,
+      "policyCalls": 7,
+      "dayTicks": 272
+     },
+     {
+      "day": 31,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 1,
+       "policy:travelTo": 8,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 20,
+      "policyCalls": 5,
+      "dayTicks": 400
+     },
+     {
+      "day": 32,
+      "acts": {
+       "internal:prepStash": 7,
+       "policy:contestChoose": 2,
+       "policy:useAbility": 4,
+       "policy:tbPlayerMove": 38,
+       "policy:tbPlayerWait": 1,
+       "policy:tbPlayerStrike": 46,
+       "policy:travelTo": 10,
+       "policy:doAction:forage": 4,
+       "driver:doAction:wait": 3,
+       "policy:eat": 1,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 123,
+      "policyCalls": 72,
+      "dayTicks": 0
+     },
+     {
+      "day": 33,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 8,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 11,
+      "policyCalls": 1,
+      "dayTicks": 272
+     },
+     {
+      "day": 34,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:travelTo": 4,
+       "policy:doAction:forage": 4,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 10,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 27,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 35,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 3,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 19,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 36,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 12,
+       "policy:prepStash": 10,
+       "driver:doAction:wait": 3,
+       "policy:contestChoose": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 29,
+      "policyCalls": 5,
+      "dayTicks": 400
+     },
+     {
+      "day": 37,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 1,
+       "policy:travelTo": 12,
+       "policy:tbBarrierExit": 2,
+       "internal:travelTo": 2,
+       "policy:tbPlayerMove": 3,
+       "driver:doAction:wait": 3,
+       "policy:prepStash": 10,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 37,
+      "policyCalls": 9,
+      "dayTicks": 400
+     },
+     {
+      "day": 38,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 12,
+       "policy:prepStash": 10,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 29,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 39,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 3,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 45,
+       "policy:cookFood": 1,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 60,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 40,
+      "acts": {
+       "internal:prepStash": 1
+      },
+      "verbs": 1,
+      "policyCalls": 0,
+      "dayTicks": 0
+     }
+    ]
+   },
+   "extra": {
+    "lessons": 21,
+    "placesTaught": 10,
+    "lessonsPerDay": 0.53,
+    "gainsAtPlaces": 21,
+    "gainsAtHaven": 85,
+    "lesson_plant": 6,
+    "lesson_technique": 1,
+    "lesson_monster": 8,
+    "lesson_strike": 2,
+    "lesson_counter": 2,
+    "lesson_person": 1,
+    "lesson_recipe": 1
+   }
+  },
+  {
+   "label": "C3 place lessons",
+   "policy": "playloop",
+   "seed": 2026,
+   "firstBearer": {
+    "id": "gen_028sbyi",
+    "deathDay": 11,
+    "changeDay": 12
+   },
+   "days": 30,
+   "gameDays": 35,
+   "endReason": "survived",
+   "stop": {
+    "version": 1,
+    "kind": "observation-cap",
+    "engineOver": false,
+    "won": false,
+    "villageLost": false,
+    "iterations": 30,
+    "gameDay": 35
+   },
+   "communityExposure": {
+    "version": 1,
+    "thresholdIterations": 10,
+    "observations": 30,
+    "zeroObservations": 0,
+    "unknownObservations": 0,
+    "maxConsecutiveZero": 0,
+    "sustainedEmpty": false,
+    "sustainedEpisodes": 0,
+    "firstEmpty": null,
+    "firstSustainedEmpty": null,
+    "recoveredAfterSustained": false,
+    "firstRecovery": null
+   },
+   "won": 0,
+   "waveReach": 3,
+   "maxArc": 3,
+   "maxRank": "village",
+   "national": 0,
+   "table": 0,
+   "entered": 0,
+   "vests": 0,
+   "vestsVillager": 0,
+   "deaths": {
+    "monster:villager combat": 18,
+    "monster:combat": 9,
+    "player:the night": 1,
+    "monster:expedition": 5
+   },
+   "pacing": {
+    "verbs": 22.3,
+    "policyCalls": 6.2,
+    "ticks": 319,
+    "perDay": [
+     {
+      "day": 1,
+      "acts": {
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "internal:prepStash": 4,
+       "policy:prepStash": 38,
+       "driver:doAction:wait": 2,
+       "internal:stockPantry": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 52,
+      "policyCalls": 2,
+      "dayTicks": 0
+     },
+     {
+      "day": 2,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:eat": 1,
+       "policy:travelTo": 6,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 1,
+       "policy:makePlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 18,
+      "policyCalls": 2,
+      "dayTicks": 272
+     },
+     {
+      "day": 3,
+      "acts": {
+       "internal:prepStash": 6,
+       "policy:eat": 2,
+       "policy:travelTo": 4,
+       "policy:doAction:forage": 3,
+       "policy:prepStash": 28,
+       "driver:doAction:wait": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 47,
+      "policyCalls": 2,
+      "dayTicks": 0
+     },
+     {
+      "day": 4,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:eat": 2,
+       "policy:travelTo": 4,
+       "policy:tbPlayerMove": 2,
+       "policy:tbPlayerStrike": 5,
+       "policy:tbBarrierExit": 2,
+       "internal:travelTo": 2,
+       "driver:doAction:wait": 1,
+       "policy:prepStash": 4,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 25,
+      "policyCalls": 10,
+      "dayTicks": 264
+     },
+     {
+      "day": 5,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:eat": 4,
+       "policy:travelTo": 8,
+       "policy:doAction:forage": 1,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 24,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 6,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:eat": 4,
+       "policy:travelTo": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 17,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 7,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:eat": 4,
+       "policy:travelTo": 6,
+       "policy:tbPlayerMove": 2,
+       "policy:tbPlayerStrike": 2,
+       "driver:doAction:wait": 3,
+       "policy:prepStash": 4,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 24,
+      "policyCalls": 8,
+      "dayTicks": 384
+     },
+     {
+      "day": 8,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:eat": 4,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 3,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 20,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 39,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 9,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:eat": 4,
+       "policy:travelTo": 6,
+       "policy:tbPlayerStrike": 13,
+       "driver:doAction:wait": 3,
+       "policy:contestChoose": 1,
+       "policy:prepStash": 4,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 2
+      },
+      "verbs": 36,
+      "policyCalls": 18,
+      "dayTicks": 384
+     },
+     {
+      "day": 10,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:eat": 4,
+       "policy:travelTo": 6,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 21,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 11,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:tbPlayerShout": 1,
+       "policy:tbPlayerMove": 8,
+       "policy:tbPlayerStrike": 6,
+       "policy:eat": 3,
+       "policy:travelTo": 12,
+       "policy:tbBarrierExit": 2,
+       "internal:travelTo": 2,
+       "driver:doAction:wait": 3,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 15,
+       "policy:contestChoose": 1,
+       "internal:stockPantry": 2,
+       "internal:channelSentiment": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 64,
+      "policyCalls": 20,
+      "dayTicks": 384
+     },
+     {
+      "day": 12,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 20,
+       "driver:doAction:wait": 3,
+       "policy:sowPlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 37,
+      "policyCalls": 4,
+      "dayTicks": 416
+     },
+     {
+      "day": 13,
+      "acts": {
+       "internal:prepStash": 8,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 4,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 5,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 26,
+      "policyCalls": 3,
+      "dayTicks": 0
+     },
+     {
+      "day": 14,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 38,
+       "policy:sortBag": 1,
+       "internal:offerSystemQuest": 2,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 44,
+      "policyCalls": 1,
+      "dayTicks": 276
+     },
+     {
+      "day": 15,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:travelTo": 4,
+       "policy:doAction:forage": 3,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 20,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 38,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 16,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 20,
+       "driver:doAction:wait": 4,
+       "policy:sowPlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 39,
+      "policyCalls": 5,
+      "dayTicks": 480
+     },
+     {
+      "day": 17,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:travelTo": 8,
+       "policy:stockPantry": 1,
+       "policy:doAction:forage": 3,
+       "policy:tbPlayerMove": 1,
+       "policy:tbPlayerStrike": 3,
+       "driver:doAction:wait": 2,
+       "policy:prepStash": 33,
+       "policy:cookFood": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 60,
+      "policyCalls": 6,
+      "dayTicks": 0
+     },
+     {
+      "day": 18,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "policy:stockPantry": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 6,
+      "policyCalls": 1,
+      "dayTicks": 272
+     },
+     {
+      "day": 19,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 15,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 29,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 20,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 15,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 29,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 21,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:travelTo": 4,
+       "policy:doAction:forage": 3,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 20,
+       "policy:cookFood": 1,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:stockPantry": 2,
+       "internal:villageMeal": 1
+      },
+      "verbs": 41,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 22,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 10,
+       "policy:useAbility": 2,
+       "policy:tbPlayerStrike": 8,
+       "policy:tbPlayerMove": 1,
+       "driver:doAction:wait": 3,
+       "policy:doAction:forage": 2,
+       "policy:prepStash": 4,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 34,
+      "policyCalls": 15,
+      "dayTicks": 384
+     },
+     {
+      "day": 23,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 4,
+       "policy:travelTo": 6,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 21,
+      "policyCalls": 8,
+      "dayTicks": 384
+     },
+     {
+      "day": 24,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 6,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:stockPantry": 2,
+       "internal:villageMeal": 1
+      },
+      "verbs": 18,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 25,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:travelTo": 4,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 20,
+       "driver:doAction:wait": 3,
+       "internal:stockPantry": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 38,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 26,
+      "acts": {
+       "internal:prepStash": 6,
+       "policy:travelTo": 6,
+       "policy:doAction:forage": 3,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 9,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 30,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 27,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 6,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 17,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 28,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 6,
+       "policy:doAction:forage": 1,
+       "policy:useAbility": 2,
+       "policy:tbPlayerStrike": 2,
+       "driver:doAction:wait": 3,
+       "policy:prepStash": 4,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 22,
+      "policyCalls": 9,
+      "dayTicks": 384
+     },
+     {
+      "day": 29,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:useAbility": 3,
+       "policy:tbPlayerStrike": 10,
+       "policy:travelTo": 6,
+       "policy:prepStash": 30,
+       "policy:cookFood": 1,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 57,
+      "policyCalls": 17,
+      "dayTicks": 384
+     },
+     {
+      "day": 30,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 6,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 2
+      },
+      "verbs": 18,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 31,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 1,
+       "policy:travelTo": 6,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 4,
+       "policy:sowPlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 21,
+      "policyCalls": 6,
+      "dayTicks": 480
+     },
+     {
+      "day": 32,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 3,
+       "policy:travelTo": 5,
+       "policy:tbBarrierExit": 1,
+       "internal:travelTo": 1,
+       "driver:doAction:wait": 2,
+       "policy:prepStash": 4,
+       "internal:stockPantry": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 22,
+      "policyCalls": 7,
+      "dayTicks": 256
+     },
+     {
+      "day": 33,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 10,
+       "policy:useAbility": 4,
+       "policy:tbPlayerStrike": 6,
+       "driver:doAction:wait": 3,
+       "policy:fillWater": 3,
+       "policy:prepStash": 4,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 2
+      },
+      "verbs": 35,
+      "policyCalls": 15,
+      "dayTicks": 384
+     },
+     {
+      "day": 34,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 12,
+       "policy:fillWater": 1,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 24,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 35,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 3
+      },
+      "verbs": 4,
+      "policyCalls": 3,
+      "dayTicks": 0
+     }
+    ]
+   },
+   "extra": {
+    "lessons": 24,
+    "placesTaught": 10,
+    "lessonsPerDay": 0.69,
+    "gainsAtPlaces": 24,
+    "gainsAtHaven": 56,
+    "lesson_monster": 5,
+    "lesson_strike": 7,
+    "lesson_counter": 4,
+    "lesson_plant": 4,
+    "lesson_person": 2,
+    "lesson_animal": 1,
+    "lesson_recipe": 1
+   }
+  },
+  {
+   "label": "C3 place lessons",
+   "policy": "playloop",
+   "seed": 31337,
+   "firstBearer": {
+    "id": "gen_whmdmr4",
+    "deathDay": 33,
+    "changeDay": 33
+   },
+   "days": 30,
+   "gameDays": 36,
+   "endReason": "survived",
+   "stop": {
+    "version": 1,
+    "kind": "observation-cap",
+    "engineOver": false,
+    "won": false,
+    "villageLost": false,
+    "iterations": 30,
+    "gameDay": 36
+   },
+   "communityExposure": {
+    "version": 1,
+    "thresholdIterations": 10,
+    "observations": 30,
+    "zeroObservations": 0,
+    "unknownObservations": 0,
+    "maxConsecutiveZero": 0,
+    "sustainedEmpty": false,
+    "sustainedEpisodes": 0,
+    "firstEmpty": null,
+    "firstSustainedEmpty": null,
+    "recoveredAfterSustained": false,
+    "firstRecovery": null
+   },
+   "won": 0,
+   "waveReach": 3,
+   "maxArc": 3,
+   "maxRank": "village",
+   "national": 0,
+   "table": 0,
+   "entered": 0,
+   "vests": 0,
+   "vestsVillager": 0,
+   "deaths": {
+    "person:ambush": 1,
+    "monster:villager combat": 24,
+    "villager:a wound that wouldn't close": 1,
+    "monster:combat": 1,
+    "player:sickness": 1,
+    "player:starvation": 1
+   },
+   "pacing": {
+    "verbs": 15.6,
+    "policyCalls": 4.3,
+    "ticks": 316.5,
+    "perDay": [
+     {
+      "day": 1,
+      "acts": {
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 4,
+       "internal:prepStash": 4,
+       "policy:prepStash": 15,
+       "policy:sortBag": 1,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 31,
+      "policyCalls": 3,
+      "dayTicks": 0
+     },
+     {
+      "day": 2,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 33,
+       "policy:makePlot": 1,
+       "policy:eat": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 38,
+      "policyCalls": 1,
+      "dayTicks": 257
+     },
+     {
+      "day": 3,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "policy:prepStash": 15,
+       "policy:sortBag": 1,
+       "driver:doAction:wait": 3,
+       "policy:eat": 3,
+       "policy:makePlot": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 32,
+      "policyCalls": 4,
+      "dayTicks": 448
+     },
+     {
+      "day": 4,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:eat": 2,
+       "policy:travelTo": 6,
+       "policy:fillWater": 1,
+       "policy:doAction:forage": 4,
+       "policy:prepStash": 23,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 46,
+      "policyCalls": 3,
+      "dayTicks": 0
+     },
+     {
+      "day": 5,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "policy:sowPlot": 1,
+       "policy:eat": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 7,
+      "policyCalls": 1,
+      "dayTicks": 272
+     },
+     {
+      "day": 6,
+      "acts": {
+       "internal:prepStash": 6,
+       "policy:eat": 2,
+       "policy:travelTo": 6,
+       "policy:doAction:forage": 4,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 28,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 53,
+      "policyCalls": 3,
+      "dayTicks": 0
+     },
+     {
+      "day": 7,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 1,
+       "policy:prepStash": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 7,
+      "policyCalls": 2,
+      "dayTicks": 272
+     },
+     {
+      "day": 8,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 6,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 2
+      },
+      "verbs": 18,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 9,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "policy:prepStash": 15,
+       "driver:doAction:wait": 3,
+       "internal:channelSentiment": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 28,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 10,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 4,
+       "policy:doAction:forage": 1,
+       "policy:prepStash": 2,
+       "driver:doAction:wait": 3,
+       "policy:contestChoose": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 15,
+      "policyCalls": 4,
+      "dayTicks": 0
+     },
+     {
+      "day": 11,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 5,
+      "policyCalls": 1,
+      "dayTicks": 272
+     },
+     {
+      "day": 12,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 8,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 18,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 13,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 13,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 14,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 8,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 18,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 15,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 12,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 2,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 24,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 16,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:contestChoose": 3,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 15,
+       "driver:doAction:wait": 3,
+       "policy:sowPlot": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 33,
+      "policyCalls": 7,
+      "dayTicks": 416
+     },
+     {
+      "day": 17,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 8,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 4,
+       "policy:sowPlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 21,
+      "policyCalls": 5,
+      "dayTicks": 480
+     },
+     {
+      "day": 18,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 6,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 15,
+      "policyCalls": 3,
+      "dayTicks": 272
+     },
+     {
+      "day": 19,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 4,
+       "policy:travelTo": 8,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 23,
+      "policyCalls": 8,
+      "dayTicks": 400
+     },
+     {
+      "day": 20,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 10,
+       "policy:fillWater": 1,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "policy:contestChoose": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 22,
+      "policyCalls": 5,
+      "dayTicks": 448
+     },
+     {
+      "day": 21,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 8,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 18,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 22,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 4,
+       "policy:tbPlayerMove": 1,
+       "policy:tbPlayerStrike": 3,
+       "driver:doAction:wait": 3,
+       "policy:prepStash": 4,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 19,
+      "policyCalls": 8,
+      "dayTicks": 384
+     },
+     {
+      "day": 23,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 4,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 14,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 24,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 12,
+      "policyCalls": 4,
+      "dayTicks": 384
+     },
+     {
+      "day": 25,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:travelTo": 12,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 2,
+       "policy:prepStash": 20,
+       "driver:doAction:wait": 3,
+       "policy:sowPlot": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 47,
+      "policyCalls": 4,
+      "dayTicks": 416
+     },
+     {
+      "day": 26,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 8,
+       "policy:fillWater": 1,
+       "policy:useAbility": 2,
+       "policy:tbPlayerStrike": 1,
+       "driver:doAction:wait": 3,
+       "policy:prepStash": 4,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 23,
+      "policyCalls": 7,
+      "dayTicks": 400
+     },
+     {
+      "day": 27,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 8,
+       "policy:doAction:forage": 1,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 20,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 28,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:travelTo": 13,
+       "policy:useAbility": 1,
+       "policy:tbPlayerMove": 3,
+       "policy:tbBarrierExit": 1,
+       "internal:travelTo": 1,
+       "driver:doAction:wait": 3,
+       "policy:doAction:forage": 2,
+       "policy:prepStash": 15,
+       "internal:offerSystemQuest": 1,
+       "internal:stockPantry": 2,
+       "internal:villageMeal": 1
+      },
+      "verbs": 46,
+      "policyCalls": 9,
+      "dayTicks": 400
+     },
+     {
+      "day": 29,
+      "acts": {
+       "internal:prepStash": 3,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 15,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 28,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 30,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 1,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:stockPantry": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 15,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 31,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 1,
+       "policy:travelTo": 4,
+       "policy:doAction:forage": 1,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 16,
+      "policyCalls": 5,
+      "dayTicks": 400
+     },
+     {
+      "day": 32,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 2,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 14,
+      "policyCalls": 4,
+      "dayTicks": 400
+     },
+     {
+      "day": 33,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:travelTo": 2,
+       "policy:doAction:forage": 1,
+       "policy:prepStash": 4,
+       "driver:doAction:wait": 3,
+       "policy:eat": 1,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 15,
+      "policyCalls": 4,
+      "dayTicks": 448
+     },
+     {
+      "day": 34,
+      "acts": {
+       "internal:prepStash": 4,
+       "policy:contestChoose": 3,
+       "policy:travelTo": 10,
+       "policy:useAbility": 3,
+       "driver:tbPlayerWait": 1,
+       "policy:tbBarrierExit": 2,
+       "internal:travelTo": 2,
+       "policy:tbPlayerMove": 1,
+       "driver:doAction:wait": 3,
+       "policy:doAction:forage": 3,
+       "internal:teachPlant": 1,
+       "policy:prepStash": 18,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1,
+       "internal:stockPantry": 1
+      },
+      "verbs": 54,
+      "policyCalls": 12,
+      "dayTicks": 0
+     },
+     {
+      "day": 35,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:prepStash": 2,
+       "internal:offerSystemQuest": 1,
+       "internal:villageMeal": 1
+      },
+      "verbs": 5,
+      "policyCalls": 1,
+      "dayTicks": 256
+     },
+     {
+      "day": 36,
+      "acts": {
+       "internal:prepStash": 1,
+       "policy:contestChoose": 3
+      },
+      "verbs": 4,
+      "policyCalls": 3,
+      "dayTicks": 0
+     }
+    ]
+   },
+   "extra": {
+    "lessons": 14,
+    "placesTaught": 11,
+    "lessonsPerDay": 0.39,
+    "gainsAtPlaces": 14,
+    "gainsAtHaven": 52,
+    "lesson_monster": 11,
+    "lesson_strike": 1,
+    "lesson_recipe": 1,
+    "lesson_plant": 1
+   }
+  }
+ ],
+ "byPolicy": {
+  "playloop": {
+   "n": 8,
+   "won": 0,
+   "medianDays": 30,
+   "maxDays": 30,
+   "maxWave": 4,
+   "nationalPct": 0,
+   "tablePct": 0,
+   "enteredPct": 0,
+   "vests": 0,
+   "vestsVillager": 4,
+   "deaths": {
+    "monster:villager combat": 179,
+    "person:ambush": 2,
+    "player:the arena": 2,
+    "monster:expedition": 43,
+    "monster:combat": 67,
+    "player:the wild": 5,
+    "villager:monster": 6,
+    "player:the night": 1,
+    "villager:a wound that wouldn't close": 1,
+    "player:sickness": 1,
+    "player:starvation": 1
+   },
+   "meanVerbsPerDay": 18.7,
+   "extra": {
+    "lessons": 18.13,
+    "placesTaught": 9.5,
+    "lessonsPerDay": 0.48,
+    "gainsAtPlaces": 18.13,
+    "gainsAtHaven": 62,
+    "lesson_strike": 3,
+    "lesson_plant": 3.63,
+    "lesson_animal": 1.2,
+    "lesson_monster": 8.71,
+    "lesson_person": 1.5,
+    "lesson_recipe": 1,
+    "lesson_counter": 2.2,
+    "lesson_technique": 1
+   }
+  }
+ },
+ "generated": "2026-12-15T22:22:33.974Z"
+}

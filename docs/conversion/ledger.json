@@ -96,9 +96,9 @@
   {
    "id": "C3",
    "title": "A place teaches what the original game teaches",
-   "status": "todo",
+   "status": "in-progress",
    "steve": "A place should teach other stuff, again see the original built game.",
-   "today": "placeLore teaches what a place gave and placeRisk what went wrong. The original game also teaches plants (food knowledge, testing, plantKnowledge), animals (tells, knowledgeLevels, butchering), monsters (codexStages, cues), water (flow, clarity, safety; drankDirty), ruins and landmarks, and people's traces. Most of it shows only in classic screens (examine, journal, perceive).",
+   "today": "Places now teach from the codex (placeTaught). Still classic-only: examine and the journal's deeper reading, perception hints (peripheral notices), ground reading as a line, water. Water has no per-place knowledge store in the engine: what is learned about water arrives as sickness and its lines.",
    "doneWhen": [
     "The place screen and the night show what was learned at a place from the existing knowledge systems, never a new parallel one",
     "If you don't know, it doesn't show"
@@ -108,6 +108,15 @@
     "docs/KNOWLEDGE.md",
     "docs/PERCEPTION.md",
     "docs/PEOPLE-JOURNAL.md"
+   ],
+   "done": [
+    "journeys.js placeTaught/placeLessonsSettle: what the codex gained while the bearer was at a place (plants, animals, trees, monsters, their strikes and counters, recipes, techniques, people) is credited to that place, read from the codex stores themselves. Level-0 entries are bookkeeping; Haven's lessons and lessons across a move that was not a walk go to no place. Each lesson is said as the codex knows it (descriptor before the System)",
+    "The place screen shows what the place has taught as a quiet line under the message (the classic perception line's manner); the night's The map learned leads each place with what it taught today. Browser proof by touch at 390x736 and 390x844 (prepared: two lessons granted at the place by script)",
+    "scripts/test-place-teaches.js proves crediting, the K0 rule, knowledge-gated words, Haven exclusion and that the bot's real days earn lessons (seeds 7, 42, 99)",
+    "Sweep (evidence/2026-12-15/place-teaches, playloop, 8 seeds x 30 days): 18.1 lessons a run across 9.5 places (0.48 a day): monsters seen 8.7, plants 3.6, counters 2.2, strikes 3.0, people 1.5, animals 1.2, a recipe and a technique. Haven gains 62 a run (fire, counter, teaching). Before this nothing was credited or shown"
+   ],
+   "proof": [
+    "scripts/test-place-teaches.js"
    ]
   },
   {
