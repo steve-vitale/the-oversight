@@ -206,14 +206,21 @@ body.pl-fight .detail .cell.pl-reach::after { z-index: 6; }
 .pl-run button { flex: 1; min-height: 44px; border-radius: 14px; border: 1.5px solid var(--pl-amber); background: transparent; color: var(--pl-amber); font-size: 15px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 8px; }
 .pl-run button small { font-size: 11px; font-weight: 500; color: var(--pl-dim); }
 
-/* A MONSTER'S PLACE, ON ITS BOARD (standoff.js). The fight skin, before the
-   fight: the pill says where its attention is; the bar says before you
-   press it what striking or leaving will do. */
-.pl-turn.hot { background: var(--pl-coral); color: var(--pl-ink); }
-.pl-stalkbar { display: grid; gap: 8px; margin-bottom: 8px; }
-.pl-sb { min-height: 52px; border-radius: 16px; border: 0; background: var(--pl-s3); color: var(--pl-text); font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 6px; line-height: 18px; text-align: center; }
-.pl-sb small { font-size: 11px; font-weight: 500; color: var(--pl-dim); line-height: 13px; }
-.pl-sb.strike { background: var(--pl-amber); color: var(--pl-ink); }
-.pl-sb.strike small { color: rgba(13, 14, 12, 0.7); }
-.pl-sb.risky { background: transparent; border: 1.5px solid var(--pl-coral); color: var(--pl-coral); }
-.pl-sb:disabled { opacity: 0.45; cursor: default; }
+/* A MONSTER IN THE PLACE (standoff.js): met in the place screen. The pill in
+   the scene says what it is, where its attention is and how many paces off;
+   a coral edge marks a choice that may start the fight. */
+.pl-threat { position: absolute; left: 20px; bottom: 16px; display: flex; flex-direction: column; gap: 1px; padding: 7px 12px; border-radius: 14px; background: rgba(31, 32, 28, 0.86); color: var(--pl-text); max-width: 70%; }
+.pl-threat b { font-size: 14px; font-weight: 700; line-height: 18px; }
+.pl-threat span { font-size: 13px; line-height: 17px; color: var(--pl-amber); }
+.pl-threat.hot { box-shadow: inset 0 0 0 1.5px var(--pl-coral); }
+.pl-threat.hot span { color: var(--pl-coral); }
+.pl-choice.risky { box-shadow: inset 0 0 0 1.5px var(--pl-coral); }
+.pl-choice.risky small { color: var(--pl-coral); }
+.pl-go span small { display: block; font-size: 13px; font-weight: 500; color: var(--pl-dim); line-height: 17px; }
+.pl-go.risky { border-color: var(--pl-coral); }
+.pl-go.risky span small { color: var(--pl-coral); }
+.pl-go:disabled, .pl-text:disabled { opacity: 0.45; cursor: default; }
+.pl-text.risky { color: var(--pl-coral) !important; }
+/* The fight starts where you stood: the scene gives way to its grid. */
+@keyframes pl-enter { from { opacity: 0; transform: scale(1.06); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+body.pl-enter .field-layout .detail { animation: pl-enter 0.55s ease-out; }

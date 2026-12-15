@@ -1,5 +1,7 @@
 # A monster's place is its board (2026-12-15)
 
+> Superseded the same day by `place-encounter.md`: Steve called the board before a fight "two games glued together". The moves stay; the board does not.
+
 Steve, verbatim (chat, 2026-12-15), after the standoff card of 58d8ab256f:
 
 > "But the highbeam deer fight was one where you had to run strafe and listen

@@ -809,3 +809,31 @@ verbatim (chat, 2026-12-15):
   options against a monster.
 - The alternatives need another form. (Built 2026-12-15: the place with a
   monster on it is its own board, and the alternatives are moves on it.)
+
+## Weapons, learned risk, and one game not two (2026-12-15)
+
+Asked after the stalk board shipped (a monster's place drawn as the fight
+grid before any fight), Steve, verbatim (chat, 2026-12-15):
+
+> "Obviously allow weapon swapping in fights smh. Dangerous animals should
+> add risk. But risk should only be retroactive added and be gained from
+> survived experience. Or finding player bodies from yours or other
+> villagers. Signs that monsters spawn more frequently. Risk is learned, not
+> given. It's a historical calc based only on survivor accounts.
+> So just fights bring the grid back? That doesn't sound like a fleshed out
+> solution. Might just make fights tedious again.
+> But how does this integrate to the new game? It should feel like a fluid
+> experience not two games glued together."
+
+### What follows directly
+
+- Swapping weapons inside a fight is allowed.
+- A place's risk comes only from what survivors know of it: fights lived
+  through, monsters walked away from, dangerous animals that hurt someone
+  who lived, bodies found (your bearers' or other villagers'), and monsters
+  that keep turning up. No terrain odds; nothing known, nothing shown.
+- A monster on a place is not a second game: it is met in the same place
+  screen as everything else. The grid is drawn only for the fight itself.
+  (Built 2026-12-15: the moves before a fight are choices in the place
+  screen, walked on the place's real squares with the monster answering
+  each step; the fight opens from where you stood.)

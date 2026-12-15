@@ -1,7 +1,13 @@
 #!/usr/bin/env node
-// Standoff (Steve 2026-12-14, 2026-12-15): a monster on your place is met on
-// the place's own board and played, not picked from a menu of gambles.
-// Proves on the real engine: where its attention is comes from its own
+// Standoff (Steve 2026-12-14, 2026-12-15): a monster on your place is met in
+// that place and played, not picked from a menu of gambles, and not on a
+// separate board either ("not two games glued together"): the moves are
+// plain choices walked through microMove, the grid only for the fight.
+// Proves on the real engine: each move is real steps the monster answers
+// one by one, and a walk stops when it notices you more; backing out of a
+// warning deer's ground calms it; cover hides you; lying low outlasts it;
+// leaving under its eye walks to the edge first; a place action with a
+// monster here walks there for real; where its attention is comes from its own
 // stance and line of sight; leaving is free unseen, needs the edge of the
 // clearing once it is watching, and starts the fight when it is close
 // enough to cut you off (further for a follower that is faster than you);
@@ -62,12 +68,22 @@ function ok(name, cond, extra) {
     for (const M of cells) for (const P of cells) if (d(M, P) > 0 && pred(M, P)) return [M, P];
     return null;
   }
+  // A spot where the move under test is actually open (the place's own
+  // trees and walls decide that, so the test asks the engine, not a guess).
+  function laneFor(pred, id, extra, moveId, check) {
+    for (const M of cells) for (const P of cells) {
+      if (d(M, P) === 0 || !pred(M, P)) continue;
+      spawn(id, M, Object.assign({}, extra || {})); put(P);
+      if (Game.standoffMoves().some(x => x.id === moveId && (!check || check(x)))) return [M, P];
+    }
+    return null;
+  }
 
   // ---- where its attention is ----
   const inSight = find((M, P) => sees(M, P) && d(M, P) >= 3 && !edge(P));
   let m = spawn('gallowdeer', inSight[0]); put(inSight[1]);
   let sd = Game.standoffRead();
-  ok('a grazing deer in sight has not seen you', sd && sd.aware === 'unaware' && sd.board && sd.label === "Hasn't seen you", JSON.stringify(sd));
+  ok('a grazing deer in sight has not seen you', sd && sd.aware === 'unaware' && sd.shown && sd.label === "Hasn't seen you", JSON.stringify(sd));
   ok('unseen, leaving is free and says so', sd.leave.ok && sd.leave.kind === 'clean' && /seen/.test(sd.leave.why));
   const hidden = find((M, P) => !sees(M, P) && d(M, P) >= 2);
   if (hidden) {
@@ -82,9 +98,13 @@ function ok(name, cond, extra) {
   ok('a hungry monster in sight is coming for you', Game.standoffRead().aware === 'coming');
   m.stance = 'ambush';
   sd = Game.standoffRead();
-  ok('a lurking monster stays off the board (you would not know it is there)', sd.aware === 'lurking' && !sd.board && sd.leave.ok);
+  // Design change 2026-12-15 (Steve: "not two games glued together"): no
+  // board before the fight. A lurking monster stays unshown; a frightened
+  // one is drawn in the place, with nothing to do about it but run it down.
+  ok('a lurking monster is not shown (you would not know it is there)', sd.aware === 'lurking' && !sd.shown && sd.leave.ok && !sd.moves.length);
   m.stance = 'fearful';
-  ok('a frightened monster is not played on the board', !Game.standoffRead().board);
+  sd = Game.standoffRead();
+  ok('a frightened monster is shown, with no moves to make about it', sd.shown && sd.aware === 'fearful' && !sd.moves.length);
 
   // ---- leaving, watched ----
   const plan = { kind: 'home', target: home, path: [home], legs: 1 };
@@ -171,6 +191,103 @@ function ok(name, cond, extra) {
     await quietLog(() => withRoll(0.99, () => Game.monsterTurn()));
     ok('Soft Step: at four it does', m.stance === 'territorial', m.stance);
   } else ok('notice lane (no five-square sightline on this board, seed ' + seed + ')', true);
+
+  // ---- moves in the place's own space ----
+  clear();
+  let turns = 0;
+  const realTurn = Game.monsterTurn;
+  Game.monsterTurn = function () { turns++; return realTurn.apply(this, arguments); };
+  const heat = { lost: 0, unaware: 1, fearful: 1, lurking: 1, wary: 2, watching: 3, warning: 4, coming: 5 };
+
+  // Every move says what it will do before you press it.
+  m = spawn('gallowdeer', inSight[0]); put(inSight[1]);
+  sd = Game.standoffRead();
+  ok('moves are offered with what they will do', sd.moves.length >= 1 && sd.moves.every(x => x.label && x.why && Array.isArray(x.steps)), JSON.stringify(sd.moves));
+
+  // Into cover: walked square by square, it answers each one, and you end out of its sight.
+  const coverLane = laneFor((M, P) => sees(M, P) && d(M, P) >= 7, 'gallowdeer', {}, 'cover');
+  if (coverLane) {
+    m = spawn('gallowdeer', coverLane[0]); put(coverLane[1]);
+    const cv = Game.standoffMoves().find(x => x.id === 'cover');
+    if (cv) {
+      turns = 0; k0 = s.kcal;
+      const r = await quietLog(() => withRoll(0.99, () => Game.standoffMove('cover')));
+      const now = Game.standoffRead();
+      ok('into cover: real steps, the monster answers each', r.steps >= 1 && turns === r.steps && s.kcal < k0, JSON.stringify(r) + ' turns ' + turns);
+      ok('into cover: you end out of its sight (or stop the moment it notices)', (r.stop === 'done' && now && now.aware === 'lost') || r.stop === 'seen' || r.stop === 'fight', JSON.stringify(r) + ' ' + (now && now.aware));
+    } else ok('into cover (no cover reachable here, seed ' + seed + ')', true);
+  } else ok('into cover lane (none on this board, seed ' + seed + ')', true);
+
+  // Close in on a grazing deer: the walk stops the moment it notices you.
+  const longLane = laneFor((M, P) => sees(M, P) && d(M, P) === 7 && !edge(P), 'gallowdeer', {}, 'close');
+  if (longLane) {
+    m = spawn('gallowdeer', longLane[0]); put(longLane[1]);
+    const cl = Game.standoffMoves().find(x => x.id === 'close');
+    turns = 0;
+    const r = await quietLog(() => withRoll(0.99, () => Game.standoffMove('close')));
+    const now = Game.standoffRead();
+    const seenAt = d([m.mx, m.my], [s.mx, s.my]);
+    ok('close in: offered, said before you press it', cl && /paces/.test(cl.why), JSON.stringify(cl));
+    ok('close in: the walk stops when it notices you, and you choose again from there', r.stop === 'seen' ? (now && heat[now.aware] > heat.unaware && seenAt <= 5 && r.steps <= cl.steps.length) : (r.stop === 'done' && now && (now.aware === 'unaware' || now.aware === 'lost')), JSON.stringify(r) + ' at ' + seenAt + ' ' + (now && now.aware));
+  } else ok('close-in lane (none on this board, seed ' + seed + ')', true);
+
+  // Back off out of a warning deer's ground: it lets you go, no fight.
+  // (A spot where the engine itself promises it lets you go: then it must.)
+  const ground = laneFor((M, P) => sees(M, P) && d(M, P) === 4, 'gallowdeer', { stance: 'territorial', warned: true, warnTurns: 0 }, 'back', x => /lets you go/.test(x.why));
+  if (ground) {
+    m = spawn('gallowdeer', ground[0], { stance: 'territorial', warned: true, warnTurns: 0 }); put(ground[1]);
+    const bk = Game.standoffMoves().find(x => x.id === 'back');
+    const r = await quietLog(() => withRoll(0.99, () => Game.standoffMove('back')));
+    ok('back off at four paces: out of its ground, it says it lets you go', bk && /lets you go/.test(bk.why) && !bk.risky, JSON.stringify(bk));
+    const after = Game.standoffRead();
+    // It stands down when it sees you leave its ground; out of its sight it simply cannot follow.
+    ok('back off at four paces: no fight; it stands down, or has lost sight of you', !Game.inCombat() && r.steps >= 1 && (!m.warned || (after && after.aware === 'lost')), JSON.stringify(r) + ' warned ' + m.warned + ' ' + (after && after.aware));
+  } else ok('ground lane (none on this board, seed ' + seed + ')', true);
+  // Inside its ground, backing off is marked as the risk it is.
+  const tight = laneFor((M, P) => sees(M, P) && d(M, P) === 2, 'gallowdeer', { stance: 'territorial', warned: true, warnTurns: 0 }, 'back');
+  if (tight) {
+    m = spawn('gallowdeer', tight[0], { stance: 'territorial', warned: true, warnTurns: 0 }); put(tight[1]);
+    const bk = Game.standoffMoves().find(x => x.id === 'back');
+    ok('back off at two paces: marked risky, it may charge first', bk && bk.risky && /if it lets you/.test(bk.why), JSON.stringify(bk));
+  } else ok('tight lane (none on this board, seed ' + seed + ')', true);
+
+  // Lie low out of its sight: its turns pass until it loses your trail or finds you.
+  const lowLane = laneFor((M, P) => !sees(M, P) && d(M, P) >= 2, 'gallowdeer', { stance: 'hungry' }, 'low');
+  if (lowLane) {
+    m = spawn('gallowdeer', lowLane[0], { stance: 'hungry' }); put(lowLane[1]);
+    const lo = Game.standoffMoves().find(x => x.id === 'low');
+    turns = 0;
+    const r = await quietLog(() => Game.standoffMove('low'));
+    ok('lie low: offered only out of its sight', !!lo, JSON.stringify(Game.standoffMoves()));
+    ok('lie low: its own turns pass, and it loses you or finds you', turns >= 1 && ['gone', 'seen', 'fight', 'done'].includes(r.stop) && (r.stop !== 'gone' || !Game.playerMonster()), JSON.stringify(r) + ' turns ' + turns);
+  } else ok('lie low (no cover on this board, seed ' + seed + ')', true);
+  clear();
+
+  // Leaving under its eye: the edge first, walked, then the leg.
+  const outs = cells.filter(edge);
+  const mid = find((M, P) => sees(M, P) && d(M, P) >= 4 && !edge(P) && outs.some(E => { const q = Game.findPath(P[0], P[1], E[0], E[1]); return q && q.length && !q.some(([x, y]) => x === M[0] && y === M[1]); }));
+  m = spawn('hushwolf', mid[0], { stance: 'cautious', cautiousTurns: 0 }); put(mid[1]);
+  const gp = Game.standoffGoPlan();
+  const last = gp.steps[gp.steps.length - 1];
+  ok('watched mid-place: going on walks to the edge first, and says so', gp.kind === 'walk' && last && edge(last) && /edge/.test(gp.why) && gp.ok, JSON.stringify(gp));
+  turns = 0;
+  const wo = await quietLog(() => Game.standoffWalkOut());
+  ok('walking out: real steps it answers; at the edge, or stopped the moment it turns on you', turns >= 1 && ((wo.ok && wo.atEdge && edge([s.mx, s.my])) || wo.stop === 'seen' || wo.stop === 'fight'), JSON.stringify(wo) + ' turns ' + turns);
+  clear();
+
+  // A place action with a monster here walks there for real.
+  const far = cells.find(c => d(c, [4, 4]) >= 3);
+  const near = cells.find(c => d(c, far) >= 4 && d(c, [4, 4]) >= 3);
+  if (far && near) {
+    clear(); put(near); turns = 0;
+    Game.areaPrepare(far[0], far[1]);
+    const noMon = turns;
+    const deerAt = cells.find(c => d(c, near) >= 6 && d(c, far) >= 6) || cells.find(c => d(c, near) >= 4);
+    spawn('gallowdeer', deerAt); put(near); turns = 0;
+    await quietLog(() => withRoll(0.99, () => Game.areaPrepare(far[0], far[1])));
+    ok('a place action: no monster, no turns; a monster here answers every step', noMon === 0 && turns >= 1, noMon + ' / ' + turns);
+  } else ok('area lane (none on this board, seed ' + seed + ')', true);
+  Game.monsterTurn = realTurn;
 
   clear();
   console.log(`\n${pass} passed, ${fail} failed`);

@@ -1,30 +1,39 @@
 // @ontology
 // system: standoff
-// description: A monster on the place you are at is met on the place's own
-//   board, played, not picked from a menu. Steve 2026-12-14: "Choosing the
-//   non fight option on a node with monster present should risk stating the
-//   fight right away. So does leaving if you don't have the right skills
-//   etc." Steve 2026-12-15: "nobody will risk trying a bunch of stuff out
-//   that will fail or is unclear to use against a monster. Need another way
-//   to express those alternatives to fighting." So the alternatives are
-//   things you do in space, with the monster's own stance machine
-//   (monsterTurn) answering every step: keep your distance, break its line
-//   of sight behind cover, get to the edge of the clearing and slip out, or
-//   strike before it knows you are there. This module only reads that state
-//   and says, before you commit, what leaving or striking will do.
+// description: A monster on the place you are at is met in that place, in
+//   the same screen as everything else you do there, played, not picked
+//   from a menu. Steve 2026-12-14: "Choosing the non fight option on a node
+//   with monster present should risk stating the fight right away. So does
+//   leaving if you don't have the right skills etc." Steve 2026-12-15:
+//   "nobody will risk trying a bunch of stuff out that will fail or is
+//   unclear to use against a monster. Need another way to express those
+//   alternatives to fighting." and "So just fights bring the grid back? ...
+//   It should feel like a fluid experience not two games glued together."
+//   So the alternatives are moves in the place's own space (the 9x9 the
+//   fight is played on), chosen as plain choices: into cover, back off,
+//   close in, lie low, go on. Each is walked one square at a time through
+//   microMove, so the monster's own stance machine (monsterTurn) answers
+//   every step, and the walk stops the moment it notices you more. The
+//   grid is only drawn once the fight starts, from exactly where you stood.
 // provides:
-//   - standoffRead() -> null | {mid, name, aware, label, board, leave}
+//   - standoffRead() -> null | {mid, name, aware, label, shown, dist, dx, dy, moves, go, leave}
+//   - standoffMoves() -> [{id:'cover'|'back'|'close'|'low', label, why, risky, steps}]: what each move would do, said before you press it; no side effects
+//   - standoffMove(id) -> {ok, stop:'done'|'seen'|'fight'|'gone'|'none', steps}: walks it through microMove (lie low waits the monster's turns)
+//   - standoffGoPlan() -> {ok, kind:'clean'|'edge'|'caught'|'walk'|'blocked', why, steps}: leaving, with the walk to the edge first when it is watching
+//   - standoffWalkOut() -> {ok, stop, atEdge}: walks to that edge; the leg then asks standoffTryLeave
 //   - standoffLeave() -> {ok, kind:'clean'|'edge'|'caught'|'blocked', why}: no side effects
 //   - standoffTryLeave() -> {ok, caught, blocked}: journeyLeg calls it; blocked walks nothing, caught starts the fight
 //   - standoffStrike() -> starts the fight; a first strike when it has not seen you
 //   - monsterNoticeAt(m, mdef) -> how close a grazing monster lets the player come before it notices (5; 4 when you move quietly)
 // rules:
 //   - real_stance: awareness comes from the world monster's own stance machine (stanceFor / monsterTurn) and canSee, never a roll; a territorial monster within its 4 squares and in sight is warning you, one that has frozen at you (m.noticed) and that you have backed away from is wary
-//   - shown_before_commit: leave and strike outcomes are deterministic and named on the button before you press it
+//   - real_steps: every move is microMove steps (or, lying low, the monster's own turns); the walk stops when its attention rises, a fight starts or it is gone, so you always choose again at the moment things change
+//   - shown_before_commit: each move, leaving and striking says what it will do on the choice before you press it
 //   - own_skills: quiet (Soft Step's travel.encounter_chance, Stalk's stealth.move_silent) shortens how close a grazing monster lets you come; your speed against the monster's and its follows decide how close is too close at the edge
 //   - first_strike: unseen (it has not noticed you, or it cannot see you) = startCombat(mid, {unaware:true}): you act first and it hesitates one turn
+//   - one_space: the fight starts from the squares you and it stand on; the moves before it decide the opening distance
 // consumes:
-//   - Game.playerMonster, stanceFor, canSee, monsterDisplayName, monsterNoun, startCombat, modTarget, playerSpeed, isSafeTile, inCombat, tbGridMax
+//   - Game.playerMonster, stanceFor, canSee, sightBlocked, monsterDisplayName, monsterNoun, startCombat, modTarget, playerSpeed, isSafeTile, inCombat, tbGridMax, microMove, monsterTurn, animalTurn, villagerTurn, ensureVillagerPositions, tickAction, genDetail, cellProps
 (function () {
   'use strict';
   const S = globalThis.Scattering;
@@ -113,6 +122,152 @@
     return { ok: true, kind: 'edge', why: 'Slip out at the edge' };
   }
 
+  // ---------- moves in the place's own space ----------
+  // How much of its attention is on you: a walk stops when this rises.
+  const HEAT = { lost: 1, unaware: 1, fearful: 1, lurking: 1, wary: 2, watching: 3, warning: 4, coming: 5 };
+  const cheb = (ax, ay, bx, by) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
+  // Squares you can walk to in n steps, the way microMove walks (8 ways, no
+  // corner cutting), never through the monster's own square.
+  function reachable(m, n) {
+    const p = you();
+    let detail;
+    try { detail = G.genDetail(G.map.px, G.map.py); } catch (e) { warn('detail', e); return []; }
+    const free = (x, y) => {
+      if (x < 0 || y < 0 || x > 8 || y > 8) return false;
+      if (x === m.mx && y === m.my) return false;
+      const c = detail[y] && detail[y][x];
+      return !!c && !G.cellProps(c).blocks;
+    };
+    const seen = new Set([p.x + ',' + p.y]);
+    let edge = [{ x: p.x, y: p.y, path: [] }];
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const nxt = [];
+      for (const c of edge) {
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const x = c.x + dx, y = c.y + dy, k = x + ',' + y;
+          if (seen.has(k) || !free(x, y)) continue;
+          if (dx && dy && (!free(c.x + dx, c.y) || !free(c.x, c.y + dy))) continue;
+          seen.add(k);
+          const e = { x, y, path: c.path.concat([[x, y]]) };
+          nxt.push(e); out.push(e);
+        }
+      }
+      edge = nxt;
+    }
+    return out;
+  }
+  function sees(m, x, y) {
+    try { return G.canSee(m.mx, m.my, x, y); } catch (e) { warn('canSee', e); return true; }
+  }
+  // What stands between it and a square: named for the choice.
+  function coverName(m, x, y) {
+    let x0 = m.mx, y0 = m.my;
+    const dx = Math.abs(x - x0), dy = Math.abs(y - y0), sx = x0 < x ? 1 : -1, sy = y0 < y ? 1 : -1;
+    let err = dx - dy, guard = 0;
+    try {
+      const detail = G.genDetail(G.map.px, G.map.py);
+      while (!(x0 === x && y0 === y) && guard++ < 30) {
+        const e2 = 2 * err;
+        if (e2 > -dy) { err -= dy; x0 += sx; }
+        if (e2 < dx) { err += dx; y0 += sy; }
+        if (x0 === x && y0 === y) break;
+        if (G.sightBlocked(x0, y0)) {
+          const c = detail[y0][x0];
+          return c === 'wall' ? 'Behind the wall' : c === 'tent' ? 'Behind the tent' : 'Behind the trees';
+        }
+      }
+    } catch (e) { warn('cover', e); }
+    return 'Out of its sight';
+  }
+  const steps = (n) => n === 1 ? '1 step' : n + ' steps';
+
+  function movesOf(L) {
+    if (!L) return [];
+    const { m, mdef } = L;
+    const a = awareOf(m, mdef);
+    if (a === 'lurking' || a === 'fearful') return []; // hidden, or already running from you
+    const p = you();
+    const d = cheb(p.x, p.y, m.mx, m.my);
+    const near = reachable(m, 4);
+    const out = [];
+    // Into cover: the nearest square it cannot see, not beside it.
+    if (a !== 'lost') {
+      const hid = near.filter(c => cheb(c.x, c.y, m.mx, m.my) >= 2 && !sees(m, c.x, c.y))
+        .sort((u, v) => u.path.length - v.path.length || cheb(v.x, v.y, m.mx, m.my) - cheb(u.x, u.y, m.mx, m.my));
+      if (hid.length) {
+        const c = hid[0];
+        out.push({ id: 'cover', label: 'Into cover', why: `${coverName(m, c.x, c.y)}, ${steps(c.path.length)}`,
+          risky: a === 'coming' && c.path.length > 1, steps: c.path });
+      }
+    }
+    // Back off: as far from it as three steps take you.
+    const back = near.filter(c => c.path.length <= 3 && cheb(c.x, c.y, m.mx, m.my) > d)
+      .sort((u, v) => cheb(v.x, v.y, m.mx, m.my) - cheb(u.x, u.y, m.mx, m.my) || u.path.length - v.path.length);
+    if (back.length) {
+      const c = back[0];
+      const nd = cheb(c.x, c.y, m.mx, m.my);
+      let why = 'Further off', risky = false;
+      if (a === 'warning') {
+        // Its ground is four squares; it charges on the second warning turn.
+        // Only a first step that already clears its ground is sure.
+        const f = c.path[0];
+        if (f && cheb(f[0], f[1], m.mx, m.my) > 4) why = 'Out of its ground. It lets you go';
+        else { why = 'Out of its ground, if it lets you'; risky = true; }
+      } else if (a === 'coming') { why = mdef.follows ? 'It follows' : 'It may not follow'; risky = !!mdef.follows; }
+      else if (a === 'watching') why = 'It watches you go';
+      out.push({ id: 'back', label: 'Back off', why: `${why} · ${nd} paces`, risky, steps: c.path });
+    }
+    // Close in: toward it, up to three steps, out of its sight where you can.
+    if (d > 2) {
+      const cl = near.filter(c => c.path.length <= 3 && cheb(c.x, c.y, m.mx, m.my) >= 2 && cheb(c.x, c.y, m.mx, m.my) < d)
+        .sort((u, v) => cheb(u.x, u.y, m.mx, m.my) - cheb(v.x, v.y, m.mx, m.my) || (sees(m, u.x, u.y) - sees(m, v.x, v.y)) || u.path.length - v.path.length);
+      if (cl.length) {
+        const c = cl[0];
+        const why = a === 'lost' ? 'Under cover' : a === 'unaware' ? 'Unseen' : 'It sees you come';
+        out.push({ id: 'close', label: 'Close in', why: `${why} · ${cheb(c.x, c.y, m.mx, m.my)} paces`, risky: HEAT[a] >= 3, steps: c.path });
+      }
+    }
+    // Lie low: out of its sight, wait it out. It loses the trail in time.
+    if (a === 'lost') out.push({ id: 'low', label: 'Lie low', why: 'Wait for it to lose your trail', risky: false, steps: [] });
+    return out;
+  }
+
+  // Leaving under its eye: walk to the nearest edge it cannot cut off first.
+  function goOf(L) {
+    const v = leaveOf(L);
+    if (v.kind !== 'blocked') return Object.assign({ steps: [] }, v);
+    const { m, mdef } = L;
+    const r = reachOf(mdef);
+    const gm = 8;
+    const edges = reachable(m, 20).filter(c => c.x === 0 || c.y === 0 || c.x === gm || c.y === gm)
+      .sort((u, v) => u.path.length - v.path.length || cheb(v.x, v.y, m.mx, m.my) - cheb(u.x, u.y, m.mx, m.my));
+    const ways = edges.filter(c => cheb(c.x, c.y, m.mx, m.my) > r);
+    if (ways.length) return { ok: true, kind: 'walk', why: `The edge is ${steps(ways[0].path.length)}, under its eye`, steps: ways[0].path };
+    // Hemmed in: you can still try for the edge, and it can still cut you off.
+    if (edges.length) return { ok: true, kind: 'walk', why: 'It can cut you off at the edge', steps: edges[0].path };
+    return { ok: false, kind: 'blocked', why: 'No way out from here', steps: [] };
+  }
+
+  // Walk squares one at a time; the monster answers each. Stop when its
+  // attention on you rises, a fight starts, or it is gone.
+  function walk(path) {
+    let n = 0;
+    for (const [x, y] of path) {
+      const L0 = live();
+      if (!L0) return { stop: 'gone', steps: n };
+      const h0 = HEAT[awareOf(L0.m, L0.mdef)] || 0;
+      if (!G.microMove(x, y)) return { stop: 'blocked', steps: n };
+      n++;
+      if (G.inCombat && G.inCombat()) return { stop: 'fight', steps: n };
+      const L1 = live();
+      if (!L1) return { stop: 'gone', steps: n };
+      if ((HEAT[awareOf(L1.m, L1.mdef)] || 0) > h0) return { stop: 'seen', steps: n };
+    }
+    return { stop: 'done', steps: n };
+  }
+
   Object.assign(G, {
     monsterNoticeAt(m, mdef) {
       return quiet() >= 0.3 ? 4 : 5;
@@ -154,17 +309,77 @@
       return { ok: true, first };
     },
 
+    standoffMoves() { return movesOf(live()); },
+
+    standoffMove(id) {
+      const L = live();
+      if (!L) return { ok: false, stop: 'gone', steps: 0 };
+      const mv = movesOf(L).find(x => x.id === id);
+      if (!mv) return { ok: false, stop: 'none', steps: 0 };
+      if (id === 'low') {
+        // Its turns pass while you keep still (the world's own wait).
+        let n = 0;
+        const h0 = HEAT.lost;
+        for (; n < 8; n++) {
+          this.monsterTurn(); this.animalTurn();
+          try { this.villagerTurn(); } catch (e) { warn('villagers', e); }
+          this.ensureVillagerPositions();
+          this.tickAction(1, {});
+          if (this.inCombat()) return { ok: true, stop: 'fight', steps: n + 1 };
+          const L1 = live();
+          if (!L1) return { ok: true, stop: 'gone', steps: n + 1 };
+          if ((HEAT[awareOf(L1.m, L1.mdef)] || 0) > h0) return { ok: true, stop: 'seen', steps: n + 1 };
+        }
+        this.say('You keep still. It is still out there.');
+        return { ok: true, stop: 'done', steps: n };
+      }
+      const r = walk(mv.steps);
+      if (r.stop === 'seen') this.say('It sees you. You stop where you are.');
+      else if (r.stop === 'done') {
+        // Said, so the screen always shows what the move did.
+        const L1 = live();
+        const p = you();
+        const n = L1 ? cheb(p.x, p.y, L1.m.mx, L1.m.my) : 0;
+        const a = L1 ? awareOf(L1.m, L1.mdef) : null;
+        if (id === 'cover') this.say(a === 'lost' ? `You get ${mv.why.split(',')[0].toLowerCase()}. It can't see you.` : 'You reach cover, but it can still see you.');
+        else if (id === 'back') this.say(`You back away. ${n} paces between you.`);
+        else if (id === 'close') this.say(a === 'lost' ? `You creep closer under cover. ${n} paces.` : `You close to ${n} paces.`);
+      }
+      return Object.assign({ ok: true }, r);
+    },
+
+    standoffGoPlan() {
+      const L = live();
+      if (!L) return { ok: true, kind: 'clean', why: '', steps: [] };
+      return goOf(L);
+    },
+
+    standoffWalkOut() {
+      const L = live();
+      if (!L) return { ok: true, stop: 'gone', atEdge: true };
+      const g = goOf(L);
+      if (g.kind !== 'walk') return { ok: g.ok, stop: g.ok ? 'done' : 'none', atEdge: g.ok };
+      const r = walk(g.steps);
+      if (r.stop === 'seen') this.say('It sees you make for the edge. You stop.');
+      const p = you();
+      return { ok: r.stop === 'done' || r.stop === 'gone', stop: r.stop, atEdge: p.x === 0 || p.y === 0 || p.x === 8 || p.y === 8 };
+    },
+
     standoffRead() {
       const L = live();
       if (!L) return null;
       const { m, mdef } = L;
       const aware = awareOf(m, mdef);
       const name = String((this.monsterDisplayName && this.monsterDisplayName(m.id)) || 'something').replace(/\.+$/, '');
+      const p = you();
+      const shown = aware !== 'lurking';
       return {
         mid: m.id, name, aware, label: LABEL[aware] || '',
-        // Played on the board unless it is hiding (you would not know it is
-        // there) or already running from you.
-        board: aware !== 'lurking' && aware !== 'fearful',
+        // Met in the place unless it is hiding (you would not know it is there).
+        shown,
+        dist: cheb(p.x, p.y, m.mx, m.my), dx: m.mx - p.x, dy: m.my - p.y,
+        moves: shown ? movesOf(L) : [],
+        go: goOf(L),
         leave: leaveOf(L),
       };
     },

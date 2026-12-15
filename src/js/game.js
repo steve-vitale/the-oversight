@@ -17600,7 +17600,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // weapons to melee/ranged and deleted the legacy .weapon slot — but this
       // reader never followed, so every player strike since has been unarmed
       // (spear bonus silently zero). Read the modern slots, legacy fallback.
-      const wslot = eq.melee || eq.ranged || eq.weapon;
+      // WEAPON SWAP (Steve 2026-12-15: "Obviously allow weapon swapping in
+      // fights"): the weapon in hand this fight (tbfight.held), else melee
+      // first as before. 'hands' = fists, whatever is worn.
+      const held = this.tbfight && !this.tbfight.over ? this.tbfight.held : null;
+      const wslot = held === 'hands' ? null : ((held && eq[held]) || eq.melee || eq.ranged || eq.weapon);
       if (!wslot) return { name: 'your hands', bonus: 0, type: 'melee', range: 1, ammo: null, unarmed: true, itemId: null, item: null, def: null };
       const def = this.data.items.find(i => i.id === wslot.itemId);
       const w = (def && def.weapon) || {};
@@ -17626,6 +17630,57 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         item: wslot, // the equipped instance (alien reveal flags live here)
         def: def || null,
       };
+    },
+
+    // weaponChoices(): what the bearer could fight with right now — fists,
+    // each worn weapon, each weapon in the pack — and which is in hand.
+    weaponChoices() {
+      const s = this.state.scholar, eq = s.equipped || {};
+      const cur = this.equippedWeapon();
+      const items = this.data.items || [];
+      const ready = (w) => !w.ammo || this.ammoCount(w.ammo) > 0;
+      const slotOf = (def) => {
+        let sl = null;
+        try { sl = S.equipment ? S.equipment.slotForItem(def) : null; } catch (e) { console.warn('[weapon] slot', e); }
+        if (sl !== 'melee' && sl !== 'ranged') sl = ((def.weapon || {}).range || 1) > 1 ? 'ranged' : 'melee';
+        return sl;
+      };
+      const out = [{ key: 'hands', name: 'your hands', from: 'hands', ready: true, ammo: null, held: !!cur.unarmed }];
+      for (const slot of ['melee', 'ranged']) {
+        const e = eq[slot];
+        if (!e || !e.itemId) continue;
+        const def = items.find(i => i.id === e.itemId) || {};
+        const w = def.weapon || {};
+        out.push({ key: slot, name: e.name || def.name || 'weapon', from: 'worn', slot, ready: ready(w), ammo: w.ammo || null, held: !cur.unarmed && cur.item === e });
+      }
+      (s.inventory || []).forEach((it, idx) => {
+        const def = it && items.find(i => i.id === (it.itemId || it.id));
+        if (!def || def.class !== 'weapon' || !def.weapon) return;
+        const w = def.weapon;
+        out.push({ key: 'pack:' + idx, name: it.name || def.name, from: 'pack', idx, slot: slotOf(def), ready: ready(w), ammo: w.ammo || null, held: false });
+      });
+      return out;
+    },
+
+    // tbSwapWeapon(key): change what is in your hand, on your turn. Free:
+    // it costs neither your move nor your action. A pack weapon is put on
+    // (its worn slot's old weapon goes back into the pack).
+    tbSwapWeapon(key) {
+      const f = this.tbfight;
+      if (!f || f.over) return false;
+      if (!this.tbIsPlayerTurn()) { this.say('Not your turn — hold.'); return false; }
+      const c = this.weaponChoices().find(x => x.key === key);
+      if (!c) return false;
+      if (c.held) return true;
+      const before = this.equippedWeapon();
+      if (c.from === 'pack') {
+        if (!this.equip(c.idx, c.slot)) return false;
+        f.held = c.slot;
+      } else f.held = key;
+      const now = this.equippedWeapon();
+      if (now.unarmed) this.say(before.unarmed ? 'Fists up.' : `You let the ${before.name.toLowerCase()} drop to your side. Fists up.`);
+      else this.say(`You ${c.from === 'pack' ? 'pull the' : 'switch to the'} ${now.name.toLowerCase()}${c.ready ? '.' : ` — no ${c.ammo || 'ammo'} for it.`}`);
+      return true;
     },
 
     // tbShotCover(p, t, w): is there cover between shooter p and target t

@@ -16,7 +16,9 @@
 //   - journeyEnd(): clears state.journey (home reached or abandoned)
 //   - journeyStay() / journeyPlanned() / journeyReplan(): today's plan is made (out or in), saved in state.journeyOutDay
 //   - placeRecord(x,y) -> {visits, firstDay, lastDay, met:[...]}: what this place has shown you
-//   - placeRisk(x,y) -> {level:'low'|'some'|'high', why}: an estimate from the real encounter odds and what you've met there
+//   - placeRisk(x,y) -> {level:'none'|'low'|'some'|'high', why, who}: learned only from survivor accounts of that place
+//   - placeAccounts(x,y) -> [{kind:'fought'|'met'|'hurt'|'body', id, day, who}]: what survivors know of a place
+//   - placeTell(kind, id, x, y, extra): add a survivor account (one per kind, id and day)
 //   - areaActions() -> [{label, cx, cy, kind}]: everything this area offers, one spot per action, from cellActions
 //   - areaPrepare(cx, cy) -> bool: put the bearer within reach of (cx,cy) before the real action runs
 //   - playerDeath wrap: a bearer's death clears state.journey and records state.lastFall {day,x,y,n}
@@ -26,9 +28,10 @@
 //   - leaving_a_monster: a leg from a place with a monster on it first asks standoffTryLeave (no roll: where you stand and what it sees); blocked = nothing walked, caught = the fight starts, nothing is walked or charged
 //   - same_arrival_pipeline: every leg is an adjacent travelTo, so blockages, arrival text, reveal, landmarks and checkEncounter run unchanged
 //   - knowledge_only: route ranking and risk read only what the player could know (revealed/seen tiles, visits, what they met); "If you don't know, it doesn't show."
-//   - grid_kept: areaPrepare moves the bearer's cell within the tile; it never crosses tiles and never charges (the leg already paid the walking)
+//   - risk_is_learned: Steve 2026-12-15, "Risk is learned, not given. It's a historical calc based only on survivor accounts." placeRisk reads only state.placeAccounts, added after the fact: a fight the bearer lived through there (tbEnd not lost), a monster seen there and walked away from (journeyLeg), an animal that hurt the bearer there and the bearer lived (animalTurn/huntAnimal), a person's body found there or a fallen bearer brought home from there (journeyLeg arrival, recoverBearer). A death nobody survived adds nothing until the body is found. Accounts fade with age; a place where monsters keep turning up counts more. No terrain odds.
+//   - grid_kept: areaPrepare moves the bearer's cell within the tile; it never crosses tiles and never charges (the leg already paid the walking), except with a monster here: then the steps are real microMove steps it answers, and a fight stops the action
 // consumes:
-//   - Game.travelTo, travelBlockage, tileAt, mapSeen, nodeEpithet, bountyFor, depletionLevel, cellActions, cellProps, genDetail, walkStepKcal, tickAction, inCombat, isSafeTile, monsterAt, isNight
+//   - Game.travelTo, travelBlockage, findPath, microMove, standoffRead, tileAt, mapSeen, nodeEpithet, bountyFor, depletionLevel, cellActions, cellProps, genDetail, walkStepKcal, tickAction, inCombat, isSafeTile, monsterAt, isNight
 (function () {
   'use strict';
   const S = globalThis.Scattering;
@@ -46,8 +49,6 @@
   ];
   const PLANT_TYPES = { grove: 1, wetland: 1, creek: 1, meadow: 1, thicket: 1, trail_edge: 1, forest_floor: 1 };
   const GAME_TYPES = { thicket: 1.2, forest_floor: 1.1, grove: 1, wetland: 1, creek: 0.9, meadow: 0.8, trail_edge: 0.7 };
-  // checkEncounter's own per-entry odds (game.js): the risk estimate reads them.
-  const BASE_ODDS = { thicket: 0.15, ruin: 0.12, meadow: 0.05 };
 
   function home() {
     const v = G.state.village || {};
@@ -284,6 +285,11 @@
       if (G.inCombat && G.inCombat()) return { ok: false, interrupted: 'combat', at: next };
       // Open the record before travelTo marks the tile walked, or the
       // old-save rule (walked tile = one visit) counts this arrival twice.
+      // Walking away from a monster you saw is an account of the place.
+      try {
+        const sd = G.standoffRead && G.standoffRead();
+        if (sd && sd.aware !== 'lurking') tell('met', sd.mid);
+      } catch (e) { console.warn('[journeys] met account', e); }
       const r = rec(next.x, next.y);
       const res = G.travelTo(next.x, next.y);
       if (G.map.px !== next.x || G.map.py !== next.y) {
@@ -300,6 +306,14 @@
         if (an && an.id) r.met.push({ kind: 'animal', id: an.id, day: s.day });
         if (r.met.length > 12) r.met.splice(0, r.met.length - 12);
       } catch (e) { console.warn('[journeys] place record', e); }
+      // A person's body lying here is found.
+      try {
+        for (const c of (G.corpses ? G.corpses() : (G.state.corpses || []))) {
+          if (!c || c.buried || c.recovered || !c.node || c.node.x !== next.x || c.node.y !== next.y) continue;
+          if (!(G.corpseIsPerson && G.corpseIsPerson(c))) continue;
+          tell('body', c.id, next.x, next.y, { who: c.name || '' });
+        }
+      } catch (e) { console.warn('[journeys] body account', e); }
       return { ok: true, arrived: { x: next.x, y: next.y }, done: j.at >= j.path.length, combat: !!(G.inCombat && G.inCombat()) };
     },
 
@@ -329,18 +343,29 @@
 
     placeRecord(x, y) { return rec(x, y); },
 
+    placeAccounts(x, y) { return accountsAt(x, y).slice(); },
+    placeTell: tell,
+
+    // Risk is learned, not given: only what survivors know of the place.
     placeRisk(x, y) {
-      if (!known(x, y)) return { level: 'unknown', why: 'You have not seen it.' };
       if (G.isSafeTile && G.isSafeTile(x, y)) return { level: 'low', why: 'Safe ground.' };
-      const t = G.tileAt(x, y);
-      let odds = BASE_ODDS[t.type] || 0.08;
-      if (G.isNight && G.isNight()) odds *= 1.5;
+      const list = accountsAt(x, y);
       const r = G.state.places && G.state.places[x + ',' + y];
+      const t = G.tileAt && G.tileAt(x, y);
+      const been = (r && r.visits) || (t && t.visited); // a classic-view visit is lived experience too
+      if (!list.length) return been ? { level: 'low', why: 'Quiet, the times you were there.' } : { level: 'none', why: '' };
       const d = G.state.scholar.day;
-      const recent = r ? r.met.filter(m => m.kind === 'monster' && d - m.day <= 6) : [];
-      if (recent.length) return { level: 'high', why: 'Something hunts here.', who: recent[recent.length - 1].id };
-      if (odds >= 0.12) return { level: 'some', why: 'Thick ground. Things hide here.' };
-      return { level: 'low', why: 'Open ground.' };
+      let score = 0, top = null;
+      for (const a of list) {
+        const age = d - (a.day || 0);
+        score += (WEIGHT[a.kind] || 1) * (age <= 7 ? 1 : age <= 21 ? 0.6 : 0.3);
+        if (!top || (WEIGHT[a.kind] || 1) > (WEIGHT[top.kind] || 1) || ((WEIGHT[a.kind] || 1) === (WEIGHT[top.kind] || 1) && a.day >= top.day)) top = a;
+      }
+      // Monsters keep turning up here: the sign that they come often.
+      const often = new Set(list.filter(a => a.kind === 'fought' || a.kind === 'met').map(a => a.day)).size >= 3;
+      if (often) score += 1;
+      const level = score >= 2 ? 'high' : score >= 0.5 ? 'some' : 'low';
+      return { level, why: whyOf(top) + (often ? ' It keeps coming back.' : ''), who: top.id, accounts: list.length };
     },
 
     areaActions() {
@@ -384,10 +409,104 @@
         if (!best || d < best.d) best = { x, y, d };
       }
       if (!best) return false;
+      // A monster here sees you cross the place: the steps are real
+      // (microMove), it answers each one, and a fight stops the action.
+      const sd = G.standoffRead ? G.standoffRead() : null;
+      if (sd && sd.shown) {
+        const path = G.findPath(px, py, best.x, best.y) || [];
+        for (const [x, y] of path) {
+          if (!G.microMove(x, y)) return false;
+          if (G.inCombat && G.inCombat()) return false;
+        }
+        return s.mx === best.x && s.my === best.y;
+      }
       s.mx = best.x; s.my = best.y;
       return true;
     },
   });
+
+  // ---------- what survivors know of a place ----------
+  const WEIGHT = { body: 3, fought: 2, met: 1.5, hurt: 1 };
+  function accountsAt(x, y) {
+    const all = G.state.placeAccounts || (G.state.placeAccounts = {});
+    return all[x + ',' + y] || (all[x + ',' + y] = []);
+  }
+  function tell(kind, id, x, y, extra) {
+    if (x == null) { x = G.map.px; y = G.map.py; }
+    if (G.isSafeTile && G.isSafeTile(x, y)) return false;
+    const list = accountsAt(x, y), day = G.state.scholar.day;
+    if (list.some(a => a.kind === kind && a.id === id && a.day === day)) return false;
+    list.push(Object.assign({ kind, id, day }, extra || {}));
+    if (list.length > 24) list.splice(0, list.length - 24);
+    return true;
+  }
+  function whyOf(a) {
+    const cap = (t) => { t = String(t || ''); return t.charAt(0).toUpperCase() + t.slice(1); };
+    const mon = (id) => String((G.monsterDisplayName && G.monsterDisplayName(id)) || 'something').replace(/\.+$/, '');
+    if (a.kind === 'body') return a.bearer ? `${String(a.who || 'One of yours').split(' ')[0]} fell here.` : `${a.who || 'Someone'} was found dead here.`;
+    if (a.kind === 'fought') return `${cap(mon(a.id))} fought you here. You lived.`;
+    if (a.kind === 'met') return `${cap(mon(a.id))} was here. You got away.`;
+    if (a.kind === 'hurt') {
+      const def = G.encAnimalDef ? G.encAnimalDef(a.id) : null;
+      return `${cap(def && G.encDescribeAnimal ? G.encDescribeAnimal(def) : 'an animal')} hurt you here.`;
+    }
+    return 'Something happened here.';
+  }
+
+  // A fight the bearer lived through is an account of where it was fought.
+  const _sc = G.startCombat;
+  if (typeof _sc === 'function') {
+    G.startCombat = function () {
+      const at = { x: G.map.px, y: G.map.py };
+      const r = _sc.apply(this, arguments);
+      try { if (G.tbfight && !G.tbfight._place) G.tbfight._place = at; } catch (e) { console.warn('[journeys] fight place', e); }
+      return r;
+    };
+  }
+  const _te = G.tbEnd;
+  if (typeof _te === 'function') {
+    G.tbEnd = function (result) {
+      const f = G.tbfight;
+      const bearer = G.villagerId;
+      const at = f && !f.over && f._place;
+      const mids = at ? [...new Set((f.fighters || []).filter(x => x && x.kind === 'monster').map(x => (x.mdef && x.mdef.id) || x.monsterId || x.id))] : [];
+      const r = _te.apply(this, arguments);
+      try {
+        if (at && result !== 'lost' && !G.over && G.villagerId === bearer) for (const mid of mids) tell('fought', mid, at.x, at.y);
+      } catch (e) { console.warn('[journeys] fought account', e); }
+      return r;
+    };
+  }
+  // An animal that hurt the bearer, who lived, is an account of the place.
+  for (const fn of ['animalTurn', 'huntAnimal']) {
+    const orig = G[fn];
+    if (typeof orig !== 'function') continue;
+    G[fn] = function () {
+      const s = G.state.scholar, a = s.animal, h0 = s.health, bearer = G.villagerId;
+      const at = { x: G.map.px, y: G.map.py };
+      const r = orig.apply(this, arguments);
+      try {
+        if (a && a.id && s.health < h0 && s.health > 0 && !G.over && G.villagerId === bearer) tell('hurt', a.id, at.x, at.y);
+      } catch (e) { console.warn('[journeys] hurt account', e); }
+      return r;
+    };
+  }
+  // A fallen bearer brought home: the village knows where they fell.
+  const _rb = G.recoverBearer;
+  if (typeof _rb === 'function') {
+    G.recoverBearer = function () {
+      const was = new Map();
+      try { for (const c of (G.corpses ? G.corpses() : [])) if (c && c.node && !c.recovered) was.set(c.id, { x: c.node.x, y: c.node.y }); } catch (e) { console.warn('[journeys] bodies', e); }
+      const r = _rb.apply(this, arguments);
+      try {
+        for (const c of (G.corpses ? G.corpses() : [])) {
+          const at = c && c.recovered && was.get(c.id);
+          if (at) tell('body', c.id, at.x, at.y, { who: c.name || '', bearer: true });
+        }
+      } catch (e) { console.warn('[journeys] fall account', e); }
+      return r;
+    };
+  }
 
   // A bearer's death ends their journey: the successor wakes at Haven with
   // no route of their own. state.lastFall keeps where it happened for the

@@ -13439,7 +13439,7 @@
       : targeting
       ? [...targetButtons.filter(b => b.id === 't-cancel'), ...targetButtons.filter(b => b.id !== 't-cancel')].slice(0,3)
       : st.inCombat
-        ? buttons.filter(b => ['c-strike','c-study','c-wait'].includes(b.id))
+        ? buttons.filter(b => (buttons.some(x => x.id === 'c-swap') ? ['c-strike','c-swap','c-wait'] : ['c-strike','c-study','c-wait']).includes(b.id))
         : [...actions.querySelectorAll('.ord-danger button'), ...actions.querySelectorAll('.ord-ctx button,.ord-self button')].slice(0,3);
     const row = document.createElement('div'); row.className = 'phone-primary-actions';
     if (deciding) row.classList.add('reply-actions');
@@ -18528,6 +18528,21 @@
     const adj = (p && !noAmmo) ? mons.filter(m => Game.fighterDistTo(m, p.mx, p.my) <= (ew ? ew.range : 1)) : [];
     const wrange = ew ? ew.range : 1;
     const wname = ew ? ew.name : '';
+    // WEAPON SWAP (Steve 2026-12-15): every other weapon you could fight with
+    // is a free swap. When the one in hand can't strike (no ammo), the best
+    // ready one sits beside Strike instead of Study.
+    let wieldBtns = '';
+    try {
+      const wc = (Game.weaponChoices ? Game.weaponChoices() : []).filter(c => !c.held);
+      const order = (c) => (c.ready ? 0 : 2) + (c.key === 'hands' ? 1 : 0);
+      wc.sort((a, b) => order(a) - order(b));
+      const promote = noAmmo ? wc.find(c => c.ready) : null;
+      wieldBtns = wc.map(c => {
+        const lbl = c.key === 'hands' ? 'Fists' : (c.from === 'pack' ? 'Draw ' : 'Switch to ') + String(c.name).toLowerCase();
+        const why = c.key === 'hands' ? 'Put the weapon down and fight with your hands' : (c.ready ? (c.from === 'pack' ? 'From your pack: it goes on, your old one goes in' : 'Worn: swap it into your hand') : `No ${c.ammo || 'ammo'} for it`);
+        return `<button class="self-btn"${c === promote ? ' id="c-swap"' : ''} data-wield="${esc(c.key)}" title="${esc(why + ' · free, costs no move or action')}">⇄ ${esc(lbl)}</button>`;
+      }).join('');
+    } catch (e) { console.warn('[weapon] choices', e); }
     const canScream = Game.hasAbility('scream_cheese') && Game.state.scholar.screamDay !== Game.state.scholar.day;
     const hasWell = Game.hasItem && Game.hasItem('gravity_well');
     // CONTROL VERBS (control-tactics 2026-10-14, Steve: control must change
@@ -18579,6 +18594,7 @@
     (_allyStrip ? `<div class="combat-allies" style="font-size:12px;opacity:.9;margin:0 6px 4px">${_allyStrip}</div>` : '') +
     `<div class="selfbar">
       <button class="self-btn" id="c-strike" title="${esc(wname)} — range ${wrange}" ${(!adj.length || p.acted) ? 'disabled' : ''}>⚔ ${noAmmo ? `No ${esc(/s$/.test(ew.ammo) ? ew.ammo : ew.ammo + 's')}` : 'Strike'}${adj.length > 1 ? '…' : ''}</button>
+      ${wieldBtns}
       <button class="self-btn" id="c-study" ${p.acted ? 'disabled' : ''}>👁 Study</button>
       ${mons.some(m => m.kind === 'hostile') ? `<button class="self-btn" id="c-talk" ${p.acted ? 'disabled' : ''}>💬 Talk</button>` : ''}
       ${canScream ? `<button class="self-btn" id="c-scream" ${p.acted ? 'disabled' : ''}>🧀 Scream</button>` : ''}
@@ -18707,6 +18723,7 @@
   function wireCombatPanel() {
     const on = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
     on('c-wait', () => { Game.tbPlayerWait(); rerender(); });
+    document.querySelectorAll('[data-wield]').forEach(b => { b.onclick = () => { try { Game.tbSwapWeapon(b.dataset.wield); } catch (e) { console.warn('[weapon] swap', e); } rerender(); }; });
     on('c-eat', () => { Game.tbEatRations(); rerender(); });
     on('c-study', () => { Game.tbPlayerStudy(); rerender(); });
     on('c-scream', () => { Game.useAbility('scream_cheese', 'scream'); rerender(); });

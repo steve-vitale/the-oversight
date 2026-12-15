@@ -1908,7 +1908,7 @@ The village's Standing with the System — one bar, three sources (war, diplomac
 **Consumes:** —
 
 ### standoff (`standoff.js`)
-A monster on the place you are at is met on the place's own
+A monster on the place you are at is met in that place, in
 
 **Provides:** —
 
