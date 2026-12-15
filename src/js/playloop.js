@@ -1,0 +1,670 @@
+// @ontology
+// system: playloop
+// description: The play loop screen (Steve approved 2026-12-14: "Yes go with
+//   reccomendations"; design https://claude.ai/artifact/2nnhf9jfv8BahmsMr4SwPu).
+//   One phone screen per moment of the day, drawn from the live game:
+//   dawn (the real map, choose what the day is for), a place on the route
+//   (a painted scene, what you know of it, the real actions there), evening
+//   at Haven (one decision at a time) and night (what the day made of you).
+//   DOM only: in node it does nothing. The engine is journeys.js.
+// provides:
+//   - Scattering.PlayLoop.takes(st, ctx) -> true when the play loop owns the screen (not mid-fight, not mid-conversation, not in a tent, not in classic view)
+//   - Scattering.PlayLoop.render(root, st): draws the current moment into root
+//   - Scattering.PlayLoop.afterClassic(): shows the "Back to the day" pill when the classic view is open by choice
+// rules:
+//   - one_screen: board, current message and the actions stay on one phone screen; only opened lists scroll (DIRECTIVES, PHONE-FRAME)
+//   - real_engine: every action runs the game's own function (journeyLeg, the area's cellActions through app.js doContextAction, contestChoose, startCombat, sleep)
+//   - doesnt_show: risk, plants and the road you lean toward show only what the player could know
+//   - classic_reachable: everything the play loop does not draw yet (fights, conversations, Haven's full panel) opens in the classic view; nothing is dropped
+// consumes:
+//   - Game.journeyKinds/journeyStart/journeyLeg/journeyHeadHome/journeyEnd/journeyAtHome/journeyPlaceName/placeRecord/placeRisk/areaActions/areaPrepare (journeys.js)
+//   - Game.status, tileAt, mapSeen, nodeEpithet, playerMonster, monsterDisplayName, contestChoose, startCombat, sleep, godpathLean, godpathData, playerTracks, whereLine
+//   - Scattering.ui (app.js): rerender, doContextAction, runCellAction, invSheet, codexScreen, characterSheet, openRoster, openSettings
+(function () {
+  'use strict';
+  if (typeof document === 'undefined' || typeof window === 'undefined') return;
+  const S = globalThis.Scattering;
+  if (!S) return;
+  const G = () => S.Game;
+  const UI = () => S.ui || {};
+
+  const ui = {
+    classic: false,          // the player opened the classic view
+    pick: 'forage',          // the journey kind chosen at dawn
+    plan: 0,                 // which of its routes
+    night: false,            // the night screen is up
+    menu: false,             // the ••• sheet
+    more: false,             // the place's "more here" list
+    snap: null,              // {day, tracks} at the start of the day
+    block: null,             // the block that stopped a leg
+    msg: null,               // a line this screen wants to show
+  };
+
+  const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const cap = (s) => { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); };
+  const pct = (v, max) => Math.max(0, Math.min(100, Math.round(100 * (v || 0) / (max || 100))));
+
+  function hash(x, y, k) {
+    let h = (x * 374761393 + y * 668265263 + (k || 0) * 2246822519) >>> 0;
+    h = (h ^ (h >>> 13)) * 1274126177 >>> 0;
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+
+  // ---------- what moment is it ----------
+  function mode(st) {
+    const g = G();
+    if (ui.night) return 'night';
+    if (!g.journeyAtHome()) return 'place';
+    const out = g.journeyPlanned ? g.journeyPlanned() : false;
+    const part = g.dayPart || 0;
+    if (out || part >= 2) return 'evening';
+    return 'dawn';
+  }
+
+  function partLabel(g, st) {
+    const p = g.dayPart || 0;
+    return ['First light', 'Midday', 'Dusk', 'Night'][p] || st.dayPart || '';
+  }
+
+  function snapTracks() {
+    const g = G();
+    const out = {};
+    try {
+      const t = (g.playerTracks && g.playerTracks()) || (g.state.scholar.tracks || {});
+      for (const k of Object.keys(t)) out[k] = (t[k] && t[k].xp) || 0;
+    } catch (e) { console.warn('[playloop] tracks', e); }
+    return out;
+  }
+  // The start-of-day track totals live in the save, so the night screen's
+  // "what today made of you" survives a reload.
+  function ensureSnap(st) {
+    const g = G();
+    const cur = g.state.dayStartTracks;
+    if (!cur || cur.day !== st.day) g.state.dayStartTracks = { day: st.day, tracks: snapTracks() };
+    ui.snap = g.state.dayStartTracks;
+  }
+
+  function lastLine() {
+    const g = G();
+    const log = g.log || [];
+    for (let i = log.length - 1; i >= 0; i--) {
+      const e = log[i];
+      const surf = (e && typeof e === 'object') ? (e.surface || 'narration') : 'narration';
+      if (surf !== 'narration' && surf !== 'feedback') continue;
+      const t = (e && typeof e === 'object') ? (e.text || '') : String(e);
+      const clean = String(t).replace(/<\/p>/gi, ' ').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+      if (clean) return clean;
+    }
+    return '';
+  }
+
+  // ---------- art ----------
+  const SKY = {
+    0: ['#B9A98A', '#E8D6B2', '#F6E7C6'],   // first light
+    1: ['#9FB4BC', '#DCE3DC', '#FFF6DE'],   // midday
+    2: ['#6C4F5E', '#D8936A', '#F4C27A'],   // dusk
+    3: ['#0E1220', '#1F2738', '#EDE6D2'],   // night
+  };
+  const LAND = {
+    wetland: ['#8E9A82', '#5B6A55', '#3C4A39'], creek: ['#8FA08C', '#5E7058', '#3E4D3B'],
+    meadow: ['#A3A77E', '#7D8656', '#56603A'], grove: ['#7F8F6A', '#4F6140', '#33432C'],
+    forest_floor: ['#6F7F62', '#45563C', '#2C3A28'], thicket: ['#5E6E50', '#3B4A32', '#26321F'],
+    trail_edge: ['#9A9474', '#6F6A50', '#4B4735'], ruin: ['#8C8577', '#625C51', '#433F37'],
+    building: ['#8C8577', '#625C51', '#433F37'], street: ['#7E7A72', '#5A574F', '#3D3B36'],
+    plaza: ['#8A857A', '#615D55', '#423F39'], cache: ['#7F8F6A', '#4F6140', '#33432C'],
+    haven: ['#8C8A6E', '#5E604A', '#3A3B2E'], village: ['#8C8A6E', '#5E604A', '#3A3B2E'],
+  };
+  function darken(hex, f) {
+    const n = parseInt(hex.slice(1), 16);
+    const r = Math.round(((n >> 16) & 255) * f), g = Math.round(((n >> 8) & 255) * f), b = Math.round((n & 255) * f);
+    return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+  }
+  function hills(x, y, base, lift, amp) {
+    let d = `M0 ${base}`;
+    for (let i = 0; i <= 8; i++) {
+      const px = i * 48.75;
+      const py = base - lift - Math.round(hash(x, y, i + lift) * amp);
+      d += ` S${Math.round(px - 24)} ${py} ${Math.round(px)} ${py}`;
+    }
+    return d + ` L390 ${base + 80} L0 ${base + 80} Z`;
+  }
+  function sceneSVG(kind, part, x, y, opts) {
+    opts = opts || {};
+    const H = opts.h || 300;
+    const sky = SKY[part] || SKY[1];
+    const night = part === 3;
+    const f = night ? 0.42 : part === 2 ? 0.78 : 1;
+    // Night pulls the land toward moonlit blue instead of just darkening it.
+    const mix = (a, b, t) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16); const ch = (sh) => Math.round(((A >> sh) & 255) * (1 - t) + ((B >> sh) & 255) * t); return '#' + ((1 << 24) + (ch(16) << 16) + (ch(8) << 8) + ch(0)).toString(16).slice(1); };
+    const land = (LAND[kind] || LAND.forest_floor).map((c, i) => night ? mix(darken(c, 0.7), '#16202E', 0.55 + i * 0.1) : darken(c, f));
+    const id = 'pl' + Math.floor(hash(x, y, part) * 1e6);
+    const sunX = 70 + Math.round(hash(x, y, 9) * 250);
+    let fg = '';
+    const W = (n, k) => Math.round(hash(x, y, k) * n);
+    if (kind === 'wetland' || kind === 'creek') {
+      const wc = darken(kind === 'creek' ? '#7FA0A6' : '#8AA39D', f), lc = darken('#B4C7C0', f);
+      fg += `<rect y="${H - 92}" width="390" height="92" fill="${wc}"/>`;
+      fg += `<path d="M40 ${H - 72} H120 M180 ${H - 60} H300 M70 ${H - 44} H150 M230 ${H - 32} H350" stroke="${lc}" stroke-width="2" stroke-linecap="round"/>`;
+      if (kind === 'wetland') {
+        fg += `<g stroke="${darken('#26301F', f)}" stroke-width="2.4" stroke-linecap="round" fill="none">` +
+          [18, 34, 52, 338, 356, 372].map((cx, i) => `<path d="M${cx} ${H} C${cx + 2} ${H - 40} ${cx + 6} ${H - 70} ${cx + 4} ${H - 100 + i * 6}"/>`).join('') + '</g>';
+        fg += `<g fill="${darken('#4A3424', f)}">` + [22, 38, 56, 342, 360, 376].map((cx, i) => `<rect x="${cx}" y="${H - 104 + i * 6}" width="8" height="24" rx="4"/>`).join('') + '</g>';
+      } else {
+        fg += `<g fill="${darken('#6E6A5E', f)}">` + [60, 150, 260, 330].map((cx, i) => `<ellipse cx="${cx + W(20, i)}" cy="${H - 50 + W(30, i + 4)}" rx="${14 + W(10, i + 2)}" ry="7"/>`).join('') + '</g>';
+      }
+    } else if (kind === 'meadow' || kind === 'trail_edge') {
+      fg += `<rect y="${H - 92}" width="390" height="92" fill="${darken(kind === 'meadow' ? '#7E8A52' : '#857C5C', f)}"/>`;
+      if (kind === 'trail_edge') fg += `<path d="M150 ${H} C170 ${H - 40} 210 ${H - 70} 230 ${H - 92} L250 ${H - 92} C240 ${H - 70} 220 ${H - 40} 230 ${H} Z" fill="${darken('#B3A57E', f)}"/>`;
+      if (!night) fg += `<g fill="${darken('#F2E3B3', f)}">` + Array.from({ length: 14 }, (_, i) => `<circle cx="${10 + W(370, i)}" cy="${H - 80 + W(70, i + 20)}" r="2.2"/>`).join('') + '</g>';
+      fg += `<g stroke="${darken('#4D5A30', f)}" stroke-width="2" stroke-linecap="round">` + Array.from({ length: 22 }, (_, i) => { const cx = 6 + W(380, i + 40); return `<path d="M${cx} ${H} l${W(8, i) - 4} -${14 + W(14, i + 3)}"/>`; }).join('') + '</g>';
+    } else if (kind === 'grove' || kind === 'forest_floor' || kind === 'thicket' || kind === 'cache') {
+      fg += `<rect y="${H - 92}" width="390" height="92" fill="${darken(kind === 'thicket' ? '#2C3824' : '#3E4C33', f)}"/>`;
+      const n = kind === 'thicket' ? 9 : kind === 'grove' ? 6 : 5;
+      for (let i = 0; i < n; i++) {
+        const cx = 20 + Math.round((i + 0.5) * 370 / n) + W(20, i) - 10;
+        const top = H - 210 + W(50, i + 7);
+        fg += `<rect x="${cx - 5}" y="${top + 50}" width="10" height="${H - top - 50}" fill="${darken('#3A2C20', f)}"/>`;
+        fg += `<circle cx="${cx}" cy="${top + 40}" r="${30 + W(16, i + 3)}" fill="${darken(kind === 'grove' ? '#55703F' : kind === 'thicket' ? '#2F4027' : '#3F5434', f)}"/>`;
+        fg += `<circle cx="${cx + 12}" cy="${top + 22}" r="${18 + W(10, i + 5)}" fill="${darken(kind === 'grove' ? '#66834A' : '#4A6140', f)}"/>`;
+      }
+      if (kind === 'thicket') fg += `<g fill="${darken('#22301C', f)}">` + Array.from({ length: 10 }, (_, i) => `<circle cx="${W(390, i + 60)}" cy="${H - 20 - W(30, i)}" r="${22 + W(14, i + 2)}"/>`).join('') + '</g>';
+    } else if (kind === 'ruin' || kind === 'building' || kind === 'street' || kind === 'plaza') {
+      fg += `<rect y="${H - 92}" width="390" height="92" fill="${darken('#5C574C', f)}"/>`;
+      fg += `<g fill="${darken('#7A7263', f)}"><path d="M60 ${H - 60} V${H - 150} H110 V${H - 120} H130 V${H - 170} H170 V${H - 60} Z"/><path d="M240 ${H - 60} V${H - 130} H262 V${H - 112} H300 V${H - 140} H330 V${H - 60} Z"/></g>`;
+      fg += `<g fill="${darken('#2E2B25', f)}"><rect x="72" y="${H - 132}" width="14" height="18"/><rect x="142" y="${H - 150}" width="14" height="18"/><rect x="276" y="${H - 104}" width="12" height="16"/></g>`;
+      fg += `<g stroke="${darken('#4F7040', f)}" stroke-width="3" fill="none" stroke-linecap="round"><path d="M64 ${H - 60} c10 -30 -6 -50 8 -80"/><path d="M326 ${H - 60} c-8 -20 6 -40 -4 -64"/></g>`;
+    } else if (kind === 'haven' || kind === 'village') {
+      fg += `<rect y="${H - 92}" width="390" height="92" fill="${darken('#4B4434', f)}"/>`;
+      fg += `<g fill="${darken('#2F2A20', f)}">` + Array.from({ length: 26 }, (_, i) => `<path d="M${i * 15} ${H - 60} V${H - 108 - W(8, i)} l6 -8 l6 8 V${H - 60} Z"/>`).join('') + '</g>';
+      fg += `<g fill="${darken('#C9B892', f)}"><path d="M90 ${H - 40} l36 -46 l36 46 Z"/><path d="M228 ${H - 34} l30 -38 l30 38 Z"/></g>`;
+      fg += `<g fill="${darken('#7C6A4E', f)}"><path d="M120 ${H - 40} l6 -16 l6 16 Z"/><path d="M252 ${H - 34} l6 -12 l6 12 Z"/></g>`;
+      if (part >= 2) fg += `<circle cx="196" cy="${H - 30}" r="38" fill="#F5A524" opacity="0.16"/><path d="M186 ${H - 24} q10 -26 20 0 Z" fill="#F5A524"/><path d="M190 ${H - 24} q6 -14 12 0 Z" fill="#FFD27A"/>`;
+      fg += `<g fill="${darken('#1E1B15', f)}"><circle cx="164" cy="${H - 54}" r="6"/><rect x="159" y="${H - 48}" width="10" height="20" rx="4"/><circle cx="232" cy="${H - 50}" r="6"/><rect x="227" y="${H - 44}" width="10" height="18" rx="4"/></g>`;
+    }
+    const stars = night ? Array.from({ length: 22 }, (_, i) => `<circle cx="${W(390, i + 80)}" cy="${W(Math.round(H * 0.45), i + 120)}" r="${hash(x, y, i) > 0.8 ? 1.4 : 0.9}" fill="#F3F1EA" opacity="0.85"/>`).join('') : '';
+    const orb = night
+      ? `<circle cx="${sunX}" cy="${Math.round(H * 0.2)}" r="15" fill="#EDE6D2"/><circle cx="${sunX + 7}" cy="${Math.round(H * 0.2) - 6}" r="13" fill="${sky[0]}"/>`
+      : `<circle cx="${sunX}" cy="${Math.round(H * (part === 2 ? 0.5 : part === 0 ? 0.47 : 0.24))}" r="24" fill="${sky[2]}"/>`;
+    return `<svg class="pl-art-svg" viewBox="0 0 390 ${H}" preserveAspectRatio="xMidYMax slice" role="img" aria-label="${esc(opts.label || cap(kind))}">
+      <defs><linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient>
+      <linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0D0E0C" stop-opacity="0"/><stop offset="1" stop-color="#0D0E0C"/></linearGradient></defs>
+      <rect width="390" height="${H}" fill="url(#${id}s)"/>${stars}${orb}
+      <path d="${hills(x, y, Math.round(H * 0.58), 20, 26)}" fill="${land[0]}"/>
+      <path d="${hills(x, y, Math.round(H * 0.66), 8, 22)}" fill="${land[1]}"/>
+      <path d="${hills(x, y, Math.round(H * 0.73), 2, 14)}" fill="${land[2]}"/>
+      ${fg}
+      ${opts.fire ? `<circle cx="${opts.fire}" cy="${Math.round(H * 0.68)}" r="18" fill="#F5A524" opacity="0.2"/><circle cx="${opts.fire}" cy="${Math.round(H * 0.68)}" r="3.5" fill="#FFC861"/>` : ''}
+      <rect y="${H - 70}" width="390" height="70" fill="url(#${id}f)"/>
+    </svg>`;
+  }
+
+  // ---------- the map ----------
+  const TILE_COL = {
+    forest_floor: '#33432F', grove: '#46582F', thicket: '#2A3524', meadow: '#6B7648', trail_edge: '#5A5440',
+    creek: '#335B6C', wetland: '#3E6058', ruin: '#5A504A', building: '#5A504A', street: '#4A4844', plaza: '#55524B', cache: '#3E4A35',
+  };
+  function known(x, y) {
+    const g = G();
+    const t = g.tileAt(x, y);
+    return !!(t && (t.revealed || (g.mapSeen && g.mapSeen(x, y))));
+  }
+  function mapSVG(plan) {
+    const g = G();
+    const tiles = g.map.tiles;
+    const n = tiles.length;
+    const parts = [];
+    const v = g.state.village || {};
+    const hx = v.px ?? 4, hy = v.py ?? 4;
+    for (let y = 0; y < n; y++) for (let x = 0; x < tiles[y].length; x++) {
+      const X = x * 36, Y = y * 36;
+      const t = tiles[y][x];
+      if (x === hx && y === hy) { parts.push(`<rect x="${X}" y="${Y}" width="32" height="32" rx="8" fill="#3A3224"/>`); continue; }
+      if (known(x, y)) parts.push(`<rect x="${X}" y="${Y}" width="32" height="32" rx="8" fill="${TILE_COL[t.type] || '#2B3829'}"/>`);
+      else parts.push(`<circle cx="${X + 16}" cy="${Y + 16}" r="1.6" fill="#34352F"/>`);
+    }
+    for (const ov of (g.state.otherVillages || [])) {
+      if (!known(ov.x, ov.y)) continue;
+      const X = ov.x * 36 + 16, Y = ov.y * 36 + 16;
+      parts.push(`<circle cx="${X}" cy="${Y}" r="9" fill="none" stroke="#F3F1EA" stroke-width="1.5"/>`);
+      parts.push(`<text x="${X}" y="${Y - 16}" text-anchor="middle" font-size="10" font-weight="600" fill="#D8D6CE">${esc(ov.name || '')}</text>`);
+    }
+    if (plan && plan.path) {
+      const pts = [{ x: g.map.px, y: g.map.py }].concat(plan.path).map(p => `${p.x * 36 + 16},${p.y * 36 + 16}`).join(' ');
+      parts.push(`<polyline points="${pts}" fill="none" stroke="#F5A524" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`);
+      for (const p of plan.path) parts.push(`<circle cx="${p.x * 36 + 16}" cy="${p.y * 36 + 16}" r="5.5" fill="#0D0E0C" stroke="#F5A524" stroke-width="2.5"/>`);
+    }
+    const px = g.map.px * 36 + 16, py = g.map.py * 36 + 16;
+    parts.push(`<circle cx="${px}" cy="${py}" r="7" fill="#F5A524"/><circle cx="${px}" cy="${py}" r="12" fill="none" stroke="#F5A524" stroke-opacity="0.35" stroke-width="2"/>`);
+    // Frame what you know (plus a ring of fog), at least 5 tiles across, so
+    // the map grows as you explore instead of opening on a field of dots.
+    let x0 = g.map.px, x1 = g.map.px, y0 = g.map.py, y1 = g.map.py;
+    for (let y = 0; y < n; y++) for (let x = 0; x < tiles[y].length; x++) {
+      if (!known(x, y)) continue;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    for (const p of ((plan && plan.path) || [])) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+    let span = Math.max(5, x1 - x0 + 3, y1 - y0 + 3);
+    span = Math.min(span, n);
+    const cxm = (x0 + x1) / 2, cym = (y0 + y1) / 2;
+    const vx = Math.max(0, Math.min(n - span, Math.round(cxm - span / 2 + 0.5)));
+    const vy = Math.max(0, Math.min(n - span, Math.round(cym - span / 2 + 0.5)));
+    const vb = `${vx * 36 - 4} ${vy * 36 - 4} ${span * 36 + 4} ${span * 36 + 4}`;
+    return `<svg class="pl-map-svg" viewBox="${vb}" role="img" aria-label="The map around Haven. Lit squares are ground you know; dots are fog.">${parts.join('')}</svg>`;
+  }
+
+  // ---------- shared bits ----------
+  function meters(st) {
+    const food = pct(st.kcal, st.kcalCap || 2400), water = pct(st.hydration, 100), hp = pct(st.health, 100);
+    const m = (label, v) => `<div class="pl-meter${v < 40 ? ' low' : ''}"><span>${label}</span><i><b style="width:${v}%"></b></i></div>`;
+    return `<div class="pl-meters" aria-label="Food ${food}%, water ${water}%, health ${hp}%">${m('Food', food)}${m('Water', water)}${m('Health', hp)}</div>`;
+  }
+  function menuBtn() {
+    return `<button type="button" class="pl-more" data-pl="menu" aria-label="Pack, people, codex and more"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>`;
+  }
+  function menuSheet() {
+    if (!ui.menu) return '';
+    let evolve = false;
+    try { evolve = !!(UI().evolutionOffer && UI().evolutionOffer()); } catch (e) { console.warn('[playloop] evolve', e); }
+    const items = [['pack', 'Pack'], ['people', 'People'], ['codex', G().journalName ? G().journalName() : 'Codex'], ['you', evolve ? 'You · choose an evolution' : 'You'], ['classic', 'Classic view'], ['settings', 'Settings']];
+    return `<div class="pl-sheet-back" data-pl="menu-x"></div><div class="pl-sheet" role="dialog" aria-label="More">
+      ${items.map(([k, l]) => `<button type="button" class="pl-row" data-pl-menu="${k}"><span>${esc(l)}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6E6E66" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`).join('')}
+      <button type="button" class="pl-text" data-pl="menu-x">Close</button></div>`;
+  }
+  // The always-in-reach verbs (exile, case file, titan, phoenix link) are
+  // the classic self bar's; render and wire the same buttons here.
+  function selfBar(st) {
+    try { const h = UI().selfBarHTML ? UI().selfBarHTML(st) : ''; return h ? `<div class="pl-self">${h}</div>` : ''; }
+    catch (e) { console.warn('[playloop] self bar', e); return ''; }
+  }
+  function chevron() { return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F5A524" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'; }
+
+  // A decision the game is waiting on (beats, shows, contests): one card.
+  function decisionCard() {
+    const g = G();
+    const ac = g.state.activeContest;
+    if (!ac || !ac.phases || ac.phase === 'done' || ac.arenaSuspended) return '';
+    const phase = ac.phases[ac.phaseIdx || 0];
+    if (!phase) return '';
+    const title = ac.kind === 'beat' ? (ac.title || 'A decision') : ac.kind === 'show' ? 'A show' : ac.kind === 'summons' ? 'Ratings summons' : 'A contest';
+    const text = String(phase.text || '').split('\n').filter(Boolean).map(l => `<p>${esc(l)}</p>`).join('');
+    const btns = (phase.choices || []).map((c, i) => `<button type="button" class="pl-choice" data-pl-contest="${i}"><span>${esc(c.label)}</span>${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</button>`).join('');
+    return `<div class="pl-card pl-decision"><div class="pl-eyebrow">${esc(String(title).replace(/^[^A-Za-z"]+/, ''))}</div><div class="pl-body">${text}</div><div class="pl-choices">${btns}</div></div>`;
+  }
+  function troubleCard() {
+    const g = G();
+    if (g.pendingEncounter) {
+      const pid = g.pendingMonsterId || 'bulldozer';
+      const nm = cap((g.monsterDisplayName && g.monsterDisplayName(pid)) || 'something big');
+      return `<div class="pl-card pl-trouble"><div class="pl-eyebrow">Trouble</div><h2>${esc(nm)}</h2><p>It is not going around.</p><div class="pl-choices"><button type="button" class="pl-choice danger" data-pl="face"><span>Face it</span></button></div></div>`;
+    }
+    return '';
+  }
+  // A monster on this ground is a threat, not a lockout: the card sits above
+  // the place's own actions. It closes in on the world's clock.
+  function threatCard() {
+    const g = G();
+    const m = g.playerMonster && g.playerMonster();
+    if (!m || (g.inCombat && g.inCombat()) || g.pendingEncounter) return '';
+    const nm = cap(String((g.monsterDisplayName && g.monsterDisplayName(m.id)) || 'something').replace(/\.+$/, ''));
+    return `<div class="pl-card pl-trouble pl-threat"><div><div class="pl-eyebrow">Something is here</div><p>${esc(nm)}.</p></div><button type="button" class="pl-choice danger" data-pl="fight" data-mid="${esc(m.id)}"><span>Fight</span></button></div>`;
+  }
+
+  // ---------- dawn ----------
+  const KIND_ICON = {
+    forage: '<path d="M6 18c0-7 5-12 12-12 0 7-5 12-12 12z"/><path d="M6 18l7-7"/>',
+    hunt: '<circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
+    explore: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+    visit: '<circle cx="9" cy="8" r="3"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5"/><path d="M16 5a3 3 0 010 6M21 19c0-2-1-4-4-5"/>',
+  };
+  const KIND_SUB = { forage: 'Field', hunt: 'Combat · Field', explore: 'Field', visit: 'Social' };
+  function dawnScreen(st) {
+    const g = G();
+    const kinds = g.journeyKinds();
+    const shown = ['forage', 'hunt', 'explore', 'visit'];
+    if (!kinds.find(k => k.id === ui.pick && k.plans.length)) {
+      const first = kinds.find(k => shown.includes(k.id) && k.plans.length);
+      if (first) { ui.pick = first.id; ui.plan = 0; }
+    }
+    const kind = kinds.find(k => k.id === ui.pick) || kinds[0];
+    const plans = kind ? kind.plans : [];
+    if (ui.plan >= plans.length) ui.plan = 0;
+    const plan = plans[ui.plan] || null;
+    // The season shows only as well as you know it ("If you don't know, it
+    // doesn't show"): placeKnown 2 names it, 1 is a guess, 0 shows nothing.
+    let season = '';
+    try {
+      const pk = g.placeKnown && g.placeKnown();
+      const se = g.season && g.season();
+      if (pk && se && se.id && pk.season >= 1) season = cap(se.id) + (pk.season >= 2 ? '' : '?');
+    } catch (e) { console.warn('[playloop] season', e); }
+    const head = `${season ? esc(season) + ' · ' : ''}${esc(partLabel(g, st))}`;
+    const routeTxt = plan ? plan.names.map(esc).join(' → ') : 'Nothing known that way yet.';
+    const meta = plan ? `${plan.legs ? `${plan.legs} ${plan.legs === 1 ? 'leg' : 'legs'} · ` : ''}back ${esc(plan.backBy)}` : '';
+    const btns = shown.map(id => {
+      const k = kinds.find(kk => kk.id === id);
+      const on = id === ui.pick;
+      const sub = id === 'visit' && k && k.plans[0] ? `${esc(k.plans[0].target.name || 'A village')} · Social` : (k && k.plans.length ? KIND_SUB[id] : 'Nothing known');
+      return `<button type="button" class="pl-kind${on ? ' on' : ''}" data-pl-kind="${id}" ${k && k.plans.length ? '' : 'disabled'} aria-pressed="${on}">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${KIND_ICON[id]}</svg>
+        <span><b>${esc(k ? k.label : id)}</b><small>${sub}</small></span></button>`;
+    }).join('');
+    const other = plans.length > 1 ? `<button type="button" class="pl-text" data-pl="other">Another way (${ui.plan + 1}/${plans.length})</button>` : '';
+    const pending = decisionCard() || troubleCard();
+    return `<div class="pl pl-dawn">
+      <header class="pl-head"><div><div class="pl-sub">${head}</div><h1>Day ${esc(st.day)}</h1></div><div class="pl-head-r">${menuBtn()}${meters(st)}</div></header>
+      ${pending ? `<div class="pl-pad">${pending}</div>` : `
+      <section class="pl-mapcard"><div class="pl-map">${mapSVG(plan)}</div>
+        <div class="pl-route"><b>${routeTxt}</b><span>${meta}</span></div>${other}</section>
+      <div class="pl-kinds">${btns}</div>
+      <div class="pl-foot"><button type="button" class="pl-primary" data-pl="setout" ${plan ? '' : 'disabled'}>Set out</button>
+        <button type="button" class="pl-text" data-pl="stay">Stay and tend Haven</button></div>`}
+      ${menuSheet()}</div>`;
+  }
+
+  // ---------- a place ----------
+  const ACTION_ORDER = ['Fight', 'Hunt', 'Stalk', 'Forage', 'Search', 'Drink', 'Fill water (1L)', 'Fish', 'Gather fallen', 'Use', 'Examine', 'Prune branches', 'Cut down (big job)', 'Clear brush (a while)', 'Start a fire (big job)', 'Pitch tent', 'Set up camp', 'Rest (a while)', 'Rest', 'Investigate the quiet woods'];
+  const ACTION_META = {
+    Forage: 'Gather what grows', Drink: 'A few minutes', 'Fill water (1L)': 'A few minutes', Fish: 'An hour, line in', 'Gather fallen': 'Firewood',
+    Search: 'Go through it', Examine: 'Look closely', Use: '', Hunt: 'Go after it', Stalk: 'Quietly', 'Rest (a while)': 'A while', Rest: 'A while',
+    'Start a fire (big job)': 'Big job', 'Pitch tent': 'Shelter', 'Set up camp': 'A camp out here', 'Cut down (big job)': 'Big job', 'Prune branches': 'Wood', 'Clear brush (a while)': 'A while',
+  };
+  function actionLabel(a) {
+    if (a.label === 'Forage') {
+      try {
+        const t = G().playerTile();
+        if (t.knownPlant && G().plantKnown && G().plantKnown(t.knownPlant)) return 'Gather ' + String(G().plantCalledName(t.knownPlant)).toLowerCase();
+      } catch (e) { console.warn('[playloop] forage label', e); }
+    }
+    return a.label.replace(/\s*\((big job|a while|1L)\)/, '');
+  }
+  function placeScreen(st) {
+    const g = G();
+    const j = g.state.journey;
+    const x = g.map.px, y = g.map.py;
+    const t = g.tileAt(x, y);
+    const village = (g.state.otherVillages || []).find(v => v.x === x && v.y === y && v.generated);
+    const kindArt = village ? 'village' : t.type;
+    const name = g.journeyPlaceName(x, y);
+    const rec = g.placeRecord(x, y);
+    const risk = g.placeRisk(x, y);
+    const info = g.tileInfo ? g.tileInfo(x, y) : { text: '' };
+    const visits = rec.visits <= 1 ? 'First visit' : rec.visits === 2 ? 'Second visit' : `${rec.visits} visits`;
+    const riskTxt = risk.level === 'high' ? '<em class="danger">Risk high</em>' : risk.level === 'some' ? 'Risk some' : 'Risk low';
+    const jkind = j ? (j.kind === 'home' ? 'Heading home' : cap(j.kind)) : 'Out';
+    const food = pct(st.kcal, st.kcalCap || 2400), water = pct(st.hydration, 100);
+    // Route bar: the planned stops, then Home.
+    const stops = j ? j.path.map((p, i) => ({ name: g.journeyPlaceName(p.x, p.y), done: i < j.at, here: p.x === x && p.y === y })) : [];
+    if (!j || j.kind !== 'home') stops.push({ name: 'Home', done: false, here: false });
+    const bar = stops.slice(-5).map(s => `<div class="pl-stop${s.done || s.here ? ' lit' : ''}${s.here ? ' here' : ''}"><i></i><span>${esc(s.name)}</span></div>`).join('');
+    const next = j && j.at < j.path.length ? j.path[j.at] : null;
+    const nextName = next ? g.journeyPlaceName(next.x, next.y) : '';
+    // What's here, from the real cellActions.
+    let acts = [];
+    try { acts = g.areaActions(); } catch (e) { console.warn('[playloop] areaActions', e); }
+    acts = acts.filter(a => a.label !== 'Fight'); // the threat card owns Fight
+    const salvage = /^(ruin|building|cache|street|plaza)$/.test(t.type);
+    const rank = (a) => (salvage && a.label === 'Search') ? -1 : (ACTION_ORDER.indexOf(a.label) + 1 || 99);
+    acts.sort((a, b) => rank(a) - rank(b));
+    const main = acts.slice(0, 3), rest = acts.slice(3);
+    // The animal here, named only as well as the codex knows it.
+    let animalDesc = '';
+    try {
+      const an = g.state.scholar.animal;
+      const def = an && (g.data.animals || []).find(d => d.id === an.id);
+      if (def) animalDesc = cap(g.encDescribeAnimal ? g.encDescribeAnimal(def) : (def.description || 'an animal'));
+    } catch (e) { console.warn('[playloop] animal', e); }
+    const metaFor = (a) => ((a.label === 'Hunt' || a.label === 'Stalk') && animalDesc) ? animalDesc : (ACTION_META[a.label] || '');
+    const actBtn = (a) => `<button type="button" class="pl-choice" data-pl-act="${esc(a.raw)}" data-cx="${a.cx}" data-cy="${a.cy}"><span>${esc(actionLabel(a))}</span><small>${esc(metaFor(a))}</small></button>`;
+    const blockCard = ui.block ? `<div class="pl-card pl-trouble"><div class="pl-eyebrow">The way is blocked</div><p>${esc(blockText(ui.block))}</p><div class="pl-choices">${['fallen_tree', 'rubble', 'washed_out'].includes(ui.block.blockType) || (ui.block.blockType === 'creek' && g.woodCount && g.woodCount() >= 4) ? `<button type="button" class="pl-choice" data-pl="clear"><span>${ui.block.blockType === 'creek' ? 'Bridge it' : ui.block.blockType === 'washed_out' ? 'Scramble across' : 'Clear it'}</span><small>Takes effort</small></button>` : ''}<button type="button" class="pl-choice" data-pl="home"><span>Turn for home</span></button></div></div>` : '';
+    const pending = decisionCard() || troubleCard() || blockCard;
+    const threat = pending ? '' : threatCard();
+    let line = (ui.msg || lastLine() || (info.text || '')).replace(/^Travel \d+ tiles? to [^.]*\.\s*(—\s*)?/, '');
+    if (threat && /^Something moves out there/.test(line)) line = '';
+    return `<div class="pl pl-place">
+      <div class="pl-art">${sceneSVG(kindArt, g.dayPart || 0, x, y, { label: name })}
+        <div class="pl-pills"><span>${esc(jkind)} · ${esc(partLabel(g, st))}</span><span>Food ${food}% · Water ${water}%</span></div>
+        <div class="pl-art-menu">${menuBtn()}</div></div>
+      <div class="pl-pad">
+        ${stops.length ? `<div class="pl-stops" style="grid-template-columns:repeat(${Math.min(5, stops.length)},minmax(0,1fr))" role="list" aria-label="Today's route">${bar}</div>` : ''}
+        <div class="pl-title"><h1>${esc(name)}</h1><span>${visits} · ${riskTxt}</span></div>
+        ${line ? `<p class="pl-line">${esc(line)}</p>` : ''}
+        ${threat}
+        ${pending || `<div class="pl-choices${ui.more ? ' scroll' : ''}">${(ui.more ? acts : main).map(actBtn).join('')}
+          ${next ? `<button type="button" class="pl-go" data-pl="next"><span>Go on to ${esc(nextName.toLowerCase())}</span>${chevron()}</button>` : ''}</div>`}
+        ${selfBar(st)}
+        <div class="pl-foot-row">${rest.length && !pending ? `<button type="button" class="pl-text left" data-pl="more">${ui.more ? 'Fewer' : `More here (${rest.length})`}</button>` : '<span></span>'}<button type="button" class="pl-text" data-pl="home">${g.journeyAtHome() ? '' : 'Head home'}</button></div>
+      </div>${menuSheet()}</div>`;
+  }
+  function blockText(b) {
+    return b.blockType === 'creek' ? 'The creek runs fast here. No crossing without a bridge or a swim.'
+      : b.blockType === 'fallen_tree' ? 'A fallen tree blocks the path.'
+      : b.blockType === 'rubble' ? 'Rubble chokes the path.'
+      : b.blockType === 'washed_out' ? 'The path is washed out.' : 'Something blocks the path.';
+  }
+
+  // ---------- evening at Haven ----------
+  // The day-21 river trader waits at the gate till dusk (the classic Haven
+  // panel's feed / trade / snub, the same engine calls).
+  function traderCard(st) {
+    const g = G();
+    try {
+      const rt = g.state.scholar && g.state.scholar.riverTrader;
+      if (!rt || rt.day !== (g.state.scholar.day || 1)) return '';
+      return `<div class="pl-card pl-decision"><div class="pl-eyebrow">At the gate</div><div class="pl-body"><p>A trader from the downriver village, pack heavy, smile practiced. Here till dusk.</p></div>
+        <div class="pl-choices"><button type="button" class="pl-choice" data-pl-trader="feed"><span>Feed them</span><small>About 600 kcal from the stores</small></button>
+        <button type="button" class="pl-choice" data-pl-trader="trade"><span>Trade a day-part</span><small>They size up what Haven needs</small></button>
+        <button type="button" class="pl-choice" data-pl-trader="snub"><span>Turn them away</span><small>Free, but the river remembers</small></button></div></div>`;
+    } catch (e) { console.warn('[playloop] trader', e); return ''; }
+  }
+  function eveningScreen(st) {
+    const g = G();
+    const part = g.dayPart || 0;
+    const people = st.rosterCount || ((g.state.village || {}).roster || []).length;
+    const pantry = st.pantryDays != null ? `Pantry ${Math.max(0, Math.round(st.pantryDays))} ${Math.round(st.pantryDays) === 1 ? 'day' : 'days'}` : '';
+    const meta = [people ? `${people} people` : '', pantry].filter(Boolean).join(' · ');
+    const pending = decisionCard() || troubleCard() || traderCard(st);
+    let acts = [];
+    try { acts = g.areaActions().filter(a => !/^(Examine|Fight|Hunt|Stalk)$/.test(a.label)); } catch (e) { console.warn('[playloop] haven actions', e); }
+    acts.sort((a, b) => (ACTION_ORDER.indexOf(a.label) + 1 || 99) - (ACTION_ORDER.indexOf(b.label) + 1 || 99));
+    const line = ui.msg || lastLine();
+    const light = part < 2;
+    return `<div class="pl pl-evening">
+      <div class="pl-art">${sceneSVG('haven', part, 4, 4, { label: 'Haven' })}<div class="pl-art-menu">${menuBtn()}</div></div>
+      <div class="pl-pad">
+        <div class="pl-title"><h1>Haven</h1><span>${esc(meta)}</span></div>
+        ${line ? `<p class="pl-line">${esc(line)}</p>` : ''}
+        ${pending || `<div class="pl-choices">
+          ${acts.slice(0, 3).map(a => `<button type="button" class="pl-choice" data-pl-act="${esc(a.raw)}" data-cx="${a.cx}" data-cy="${a.cy}"><span>${esc(actionLabel(a))}</span><small>${esc(ACTION_META[a.label] || '')}</small></button>`).join('')}
+          <button type="button" class="pl-choice" data-pl="classic"><span>Everyone at Haven</span><small>People, stores, plans</small></button>
+        </div>`}
+        ${selfBar(st)}
+        <div class="pl-foot">
+          ${light ? `<button type="button" class="pl-secondary" data-pl="again">Set out again</button>` : ''}
+          <button type="button" class="pl-primary${pending ? ' dim' : ''}" data-pl="fire">Go to the fire</button></div>
+      </div>${menuSheet()}</div>`;
+  }
+
+  // ---------- night ----------
+  function nightScreen(st) {
+    const g = G();
+    const now = snapTracks();
+    const before = (ui.snap && ui.snap.tracks) || {};
+    const rows = Object.keys(now).map(k => ({ k, gain: (now[k] || 0) - (before[k] || 0), xp: now[k] || 0 }))
+      .filter(r => r.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, 3);
+    const max = Math.max(10, ...rows.map(r => r.xp));
+    const bars = rows.length ? rows.map(r => `<div class="pl-track"><span>${esc(cap(r.k))}</span><i><b style="width:${pct(r.xp - r.gain, max)}%"></b><b class="gain" style="width:${pct(r.gain, max)}%"></b></i><em>+${r.gain}</em></div>`).join('')
+      : '<p class="pl-dim">A quiet day. Nothing new in you yet.</p>';
+    let lean = null;
+    try {
+      const l = g.godpathLean && g.godpathLean('player');
+      if (l) {
+        const d = (g.godpathData && g.godpathData()) || {};
+        const p = ((d.paths || {})[l.path]) || {};
+        const sub = l.subclass && p.subclasses && p.subclasses[l.subclass];
+        lean = { name: sub ? sub.name : p.name || cap(l.path), path: p.name || cap(l.path), formed: l.formed };
+      }
+    } catch (e) { console.warn('[playloop] lean', e); }
+    if (!lean && rows.length) lean = { name: cap(rows[0].k) + ' work', path: 'No god path yet', formed: false, soft: true };
+    const learned = [];
+    try {
+      const places = g.state.places || {};
+      for (const k of Object.keys(places)) {
+        const r = places[k];
+        if (r.lastDay !== st.day) continue;
+        const [x, y] = k.split(',').map(Number);
+        if (g.journeyAtHome() && x === g.map.px && y === g.map.py) continue;
+        const t = g.tileAt(x, y);
+        const bits = [];
+        if (t && t.knownPlant && g.plantKnown && g.plantKnown(t.knownPlant)) bits.push(g.plantCalledName(t.knownPlant));
+        const monsters = r.met.filter(m => m.kind === 'monster' && m.day === st.day);
+        const danger = monsters.length ? cap((g.monsterDisplayName && g.monsterDisplayName(monsters[monsters.length - 1].id)) || 'something') + ' hunts here' : '';
+        if (!bits.length && !danger) bits.push(r.visits <= 1 ? 'Walked for the first time' : 'Walked again');
+        learned.push({ name: g.journeyPlaceName(x, y), text: bits.join(' · '), danger });
+      }
+    } catch (e) { console.warn('[playloop] learned', e); }
+    return `<div class="pl pl-night">
+      <div class="pl-art short">${sceneSVG('meadow', 3, st.day, 7, { label: 'Night over Haven', h: 220, fire: 200 })}</div>
+      <div class="pl-pad">
+        <div class="pl-title"><span class="pl-sub">The day is done</span><h1>Night ${esc(st.day)}</h1></div>
+        <div class="pl-sec"><div class="pl-eyebrow">What today made of you</div>${bars}</div>
+        ${lean ? `<div class="pl-card pl-lean"><div><small>${lean.soft ? 'Your days lean toward' : 'Your road leans toward'}</small><b>${esc(lean.name)}</b></div><span>${esc(lean.soft ? lean.path : lean.path + ' god path')}</span></div>` : ''}
+        ${learned.length ? `<div class="pl-sec"><div class="pl-eyebrow">The map learned</div>${learned.slice(0, 3).map(l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}${l.danger ? `${l.text ? ' · ' : ''}<em class="danger">${esc(l.danger)}</em>` : ''}</span></div>`).join('')}</div>` : ''}
+        ${ui.msg ? `<p class="pl-line">${esc(ui.msg)}</p>` : ''}
+        <div class="pl-foot"><button type="button" class="pl-primary" data-pl="sleep">Sleep</button><button type="button" class="pl-text" data-pl="night-x">Not yet</button></div>
+      </div></div>`;
+  }
+
+  // ---------- wiring ----------
+  function rerender() { const r = UI().rerender; if (r) r(); }
+  function act(fn) {
+    ui.msg = null;
+    const run = UI().runCellAction;
+    try { if (run) run(fn); else { fn(); rerender(); } }
+    catch (e) { console.warn('[playloop] action', e); rerender(); }
+  }
+  function walkOn(home) {
+    const g = G();
+    ui.block = null; ui.more = false; ui.msg = null;
+    if (home && (!g.state.journey || g.state.journey.kind !== 'home')) g.journeyHeadHome();
+    // One leg at a time. Heading home keeps walking until home or trouble.
+    let guard = 0;
+    do {
+      const r = g.journeyLeg();
+      if (r.blocked) { ui.block = r.blocked; break; }
+      if (!r.ok) { if (r.interrupted && r.interrupted !== 'combat') ui.msg = r.interrupted === 'lost' ? 'You lose the way and stop to get your bearings.' : null; break; }
+      if (r.done && g.state.journey && g.state.journey.kind === 'home') { g.journeyEnd(); break; }
+      if (!home || r.done) break;
+      if (g.playerMonster && g.playerMonster()) break;
+      if (g.pendingEncounter || (g.state.activeContest && g.state.activeContest.phase !== 'done')) break;
+    } while (guard++ < 12);
+    rerender();
+  }
+  function wire(root) {
+    const g = G();
+    const on = (sel, fn) => root.querySelectorAll(sel).forEach(el => { el.onclick = (ev) => { ev.preventDefault(); fn(el); }; });
+    on('[data-pl-kind]', el => { ui.pick = el.dataset.plKind; ui.plan = 0; rerender(); });
+    on('[data-pl="other"]', () => { ui.plan++; rerender(); });
+    on('[data-pl="setout"]', () => {
+      const k = g.journeyKinds().find(kk => kk.id === ui.pick);
+      const p = k && k.plans[ui.plan];
+      if (!p) return;
+      ensureSnap(g.status());
+      g.journeyStart(p);
+      if (!p.path.length) { rerender(); return; }
+      walkOn(false);
+    });
+    on('[data-pl="stay"]', () => { g.journeyStay(); rerender(); });
+    on('[data-pl="again"]', () => { g.journeyReplan(); rerender(); });
+    on('[data-pl="next"]', () => walkOn(false));
+    on('[data-pl="home"]', () => walkOn(true));
+    on('[data-pl="more"]', () => { ui.more = !ui.more; rerender(); });
+    on('[data-pl="clear"]', () => { const b = ui.block; ui.block = null; act(() => g.clearBlockage(b.x ?? b.tx, b.y ?? b.ty)); });
+    on('[data-pl="face"]', () => { ui.msg = null; try { g.startCombat(); } catch (e) { console.warn('[playloop] face', e); } rerender(); });
+    on('[data-pl="fight"]', el => { ui.msg = null; try { g.startCombat(el.dataset.mid); } catch (e) { console.warn('[playloop] fight', e); } rerender(); });
+    on('[data-pl-contest]', el => act(() => g.contestChoose(+el.dataset.plContest)));
+    on('[data-pl-trader]', el => act(() => {
+      const k = el.dataset.plTrader;
+      if (k === 'feed') g.feedRiverTrader(); else if (k === 'snub') g.snubRiverTrader(); else g.tradeRiverTrader();
+    }));
+    try { if (UI().wireSelfBar) UI().wireSelfBar(); } catch (e) { console.warn('[playloop] wire self bar', e); }
+    on('[data-pl-act]', el => {
+      const cx = +el.dataset.cx, cy = +el.dataset.cy, label = el.dataset.plAct;
+      act(() => { if (g.areaPrepare(cx, cy)) UI().doContextAction(cx, cy, label); });
+    });
+    on('[data-pl="fire"]', () => { ensureSnap(g.status()); ui.night = true; ui.msg = null; rerender(); });
+    on('[data-pl="night-x"]', () => { ui.night = false; rerender(); });
+    on('[data-pl="sleep"]', () => {
+      const day = g.state.scholar.day;
+      try { g.sleep(); } catch (e) { console.warn('[playloop] sleep', e); }
+      if (g.state.scholar.day !== day) { ui.night = false; ui.msg = null; }
+      else ui.msg = lastLine();
+      rerender();
+    });
+    on('[data-pl="menu"]', () => { ui.menu = true; rerender(); });
+    on('[data-pl="menu-x"]', () => { ui.menu = false; rerender(); });
+    on('[data-pl="classic"]', () => { ui.classic = true; ui.menu = false; rerender(); });
+    on('[data-pl-menu]', el => {
+      const k = el.dataset.plMenu, u = UI();
+      ui.menu = false;
+      if (k === 'classic') { ui.classic = true; rerender(); return; }
+      rerender();
+      try {
+        if (k === 'pack' && u.invSheet) u.invSheet();
+        else if (k === 'people' && u.openRoster) { ui.classic = true; u.openRoster(); }
+        else if (k === 'codex' && u.codexScreen) u.codexScreen();
+        else if (k === 'you' && u.characterSheet) u.characterSheet();
+        else if (k === 'settings' && u.openSettings) u.openSettings();
+      } catch (e) { console.warn('[playloop] menu', e); }
+    });
+  }
+
+  function pill() {
+    let el = document.getElementById('pl-return');
+    if (!el) {
+      el = document.createElement('button');
+      el.id = 'pl-return'; el.type = 'button'; el.className = 'pl-return hidden';
+      el.textContent = 'Back to the day';
+      el.onclick = () => { ui.classic = false; el.classList.add('hidden'); rerender(); };
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  S.PlayLoop = {
+    ui,
+    enabled() {
+      try { return localStorage.getItem('oversight.playloop') !== 'off'; } catch (e) { return true; }
+    },
+    takes(st, ctx) {
+      const g = G();
+      if (!this.enabled() || ui.classic) return false;
+      if (!g || !g.journeyKinds || !g.map) return false;
+      if (st.over || st.inCombat || (g.inCombat && g.inCombat())) return false;
+      if (ctx && (ctx.chat || ctx.inline)) return false;
+      if (g.state.scholar && g.state.scholar.insideTent) return false;
+      // THE LONG WAY HOME: the nomad road keeps its own itinerary screen.
+      try { if (g.nomad && g.nomad.onRoad && g.nomad.onRoad()) return false; } catch (e) { console.warn('[playloop] road', e); }
+      const ac = g.state.activeContest;
+      if (ac && ac.arenaSuspended) return false;
+      return true;
+    },
+    render(root, st) {
+      const g = G();
+      ensureSnap(st);
+      const m = mode(st);
+      document.body.classList.add('playloop');
+      document.body.classList.remove('in-combat', 'titan-fight');
+      const html = m === 'night' ? nightScreen(st) : m === 'place' ? placeScreen(st) : m === 'evening' ? eveningScreen(st) : dawnScreen(st);
+      root.innerHTML = html;
+      wire(root);
+      pill().classList.add('hidden');
+      try { window.scrollTo(0, 0); } catch (e) { /* no scroll in some shells */ }
+      return m;
+    },
+    afterClassic() {
+      document.body.classList.remove('playloop');
+      const show = this.enabled() && ui.classic;
+      pill().classList.toggle('hidden', !show);
+    },
+  };
+})();

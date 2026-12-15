@@ -1,0 +1,367 @@
+// @ontology
+// system: journeys
+// description: Journeys replace walking the detail grid (Steve 2026-12-14,
+//   STEVE-ANSWERS "journeys replace walking"). You pick what the day is for
+//   (forage, hunt, explore, visit, tend Haven); the game offers a route over
+//   the real world tiles; each tile on it is a place you arrive at and act in.
+//   Travel is charged leg by leg at what walking the tile cost; arrival runs
+//   the same travelTo pipeline (blockages, arrival hooks, encounters). The
+//   detail grid stays as data and as the fight board.
+// provides:
+//   - journeyKinds() -> [{id,label,tracks,targets:[plan]}]: what today can be for, each with ranked routes
+//   - journeyPlan(kind, i) -> plan {kind,target,path,legs,ticks,kcal,backBy} | null
+//   - journeyStart(plan) -> journey: stores state.journey; legs run with journeyLeg
+//   - journeyLeg() -> {ok, arrived, done, blocked, interrupted}: walk ONE tile of the route, charged
+//   - journeyHomePlan() / journeyHeadHome() -> the way back as a journey of kind 'home'
+//   - journeyEnd(): clears state.journey (home reached or abandoned)
+//   - journeyStay() / journeyPlanned() / journeyReplan(): today's plan is made (out or in), saved in state.journeyOutDay
+//   - placeRecord(x,y) -> {visits, firstDay, lastDay, met:[...]}: what this place has shown you
+//   - placeRisk(x,y) -> {level:'low'|'some'|'high', why}: an estimate from the real encounter odds and what you've met there
+//   - areaActions() -> [{label, cx, cy, kind}]: everything this area offers, one spot per action, from cellActions
+//   - areaPrepare(cx, cy) -> bool: put the bearer within reach of (cx,cy) before the real action runs
+// rules:
+//   - leg_costs_walking: a leg is LEG_STEPS cell steps: tickAction(LEG_STEPS, moving) + LEG_STEPS x walkStepKcal() (JOURNEYS-CHANGE §2.1: the walking cost moves onto the leg, not a new tax)
+//   - one_leg_at_a_time: each leg settles before the next; a fight or a block stops the journey honestly (code: journeyLeg)
+//   - same_arrival_pipeline: every leg is an adjacent travelTo, so blockages, arrival text, reveal, landmarks and checkEncounter run unchanged
+//   - knowledge_only: route ranking and risk read only what the player could know (revealed/seen tiles, visits, what they met); "If you don't know, it doesn't show."
+//   - grid_kept: areaPrepare moves the bearer's cell within the tile; it never crosses tiles and never charges (the leg already paid the walking)
+// consumes:
+//   - Game.travelTo, travelBlockage, tileAt, mapSeen, nodeEpithet, bountyFor, depletionLevel, cellActions, cellProps, genDetail, walkStepKcal, tickAction, inCombat, isSafeTile, monsterAt, isNight
+(function () {
+  'use strict';
+  const S = globalThis.Scattering;
+  if (!S || !S.Game) return;
+  const G = S.Game;
+
+  const LEG_STEPS = 8;              // cells crossed walking a tile (1 tick, walkStepKcal each)
+  const MAX_REACH = 6;              // tiles out; past that a journey is a camp-out
+  const KINDS = [
+    { id: 'forage', label: 'Forage', tracks: ['field'] },
+    { id: 'hunt', label: 'Hunt', tracks: ['combat', 'field'] },
+    { id: 'explore', label: 'Explore', tracks: ['field'] },
+    { id: 'visit', label: 'Visit', tracks: ['social'] },
+    { id: 'tend', label: 'Tend Haven', tracks: ['craft', 'social'] },
+  ];
+  const PLANT_TYPES = { grove: 1, wetland: 1, creek: 1, meadow: 1, thicket: 1, trail_edge: 1, forest_floor: 1 };
+  const GAME_TYPES = { thicket: 1.2, forest_floor: 1.1, grove: 1, wetland: 1, creek: 0.9, meadow: 0.8, trail_edge: 0.7 };
+  // checkEncounter's own per-entry odds (game.js): the risk estimate reads them.
+  const BASE_ODDS = { thicket: 0.15, ruin: 0.12, meadow: 0.05 };
+
+  function home() {
+    const v = G.state.village || {};
+    return { x: v.px ?? 4, y: v.py ?? 4 };
+  }
+  function onBoard(x, y) {
+    const t = G.map && G.map.tiles;
+    return !!t && y >= 0 && y < t.length && x >= 0 && x < (t[y] || []).length;
+  }
+  function known(x, y) {
+    if (!onBoard(x, y)) return false;
+    const t = G.tileAt(x, y);
+    return !!(t && (t.revealed || (G.mapSeen && G.mapSeen(x, y))));
+  }
+
+  // Shortest route over known ground (BFS, 4-way). The last step may enter
+  // fog when allowFogEnd. A tile whose entry is blocked from the previous
+  // tile is not a road (the player sees blocked paths on the map already).
+  function route(from, to, allowFogEnd) {
+    const key = (x, y) => x + ',' + y;
+    const prev = new Map([[key(from.x, from.y), null]]);
+    const q = [from];
+    while (q.length) {
+      const c = q.shift();
+      if (c.x === to.x && c.y === to.y) break;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = c.x + dx, ny = c.y + dy, k = key(nx, ny);
+        if (prev.has(k) || !onBoard(nx, ny)) continue;
+        const isEnd = nx === to.x && ny === to.y;
+        if (!known(nx, ny) && !(isEnd && allowFogEnd)) continue;
+        let blocked = null;
+        try { blocked = G.travelBlockage(nx, ny, c.x, c.y); } catch (e) { blocked = null; }
+        if (blocked && known(nx, ny)) continue;
+        prev.set(k, c);
+        q.push({ x: nx, y: ny });
+      }
+    }
+    if (!prev.has(key(to.x, to.y))) return null;
+    const path = [];
+    let c = to;
+    while (c && !(c.x === from.x && c.y === from.y)) { path.unshift({ x: c.x, y: c.y }); c = prev.get(key(c.x, c.y)); }
+    return path;
+  }
+
+  function backBy(ticksNeeded) {
+    const s = G.state.scholar;
+    const T = G.TIME || { TICKS_PER_DAY: 512 };
+    const at = (s.dayTicks || 0) + ticksNeeded;
+    const f = at / T.TICKS_PER_DAY;
+    if (f >= 1) return 'after dark';
+    if (f < 0.4) return 'by midday';
+    if (f < 0.7) return 'by afternoon';
+    return 'by dusk';
+  }
+
+  function plan(kind, target, path) {
+    if (!path) return null;
+    const legs = path.length;
+    const kcalStep = (G.walkStepKcal ? G.walkStepKcal() : 2);
+    // There and back, plus about a day-part of work at the far end.
+    const ticks = legs * 2 * LEG_STEPS + (kind === 'tend' ? 0 : 96);
+    return {
+      kind, target, path, legs,
+      ticks: legs * LEG_STEPS, kcal: Math.round(legs * LEG_STEPS * kcalStep),
+      backBy: kind === 'tend' ? 'at home' : backBy(ticks),
+      names: path.map(p => placeName(p.x, p.y)),
+    };
+  }
+
+  function placeName(x, y) {
+    if (!known(x, y)) return 'Unknown ground';
+    const v = (G.state.otherVillages || []).find(o => o.x === x && o.y === y && o.generated);
+    if (v && v.name) return v.name;
+    const e = G.nodeEpithet ? G.nodeEpithet(x, y) : 'somewhere';
+    return e.charAt(0).toUpperCase() + e.slice(1);
+  }
+
+  function rec(x, y) {
+    const st = G.state;
+    st.places = st.places || {};
+    const k = x + ',' + y;
+    if (!st.places[k]) {
+      const t = onBoard(x, y) ? G.tileAt(x, y) : null;
+      // Old saves: a tile already walked counts as one visit.
+      st.places[k] = { visits: t && t.visited ? 1 : 0, firstDay: null, lastDay: null, met: [] };
+    }
+    return st.places[k];
+  }
+
+  function scoreTarget(kind, x, y, d) {
+    const t = G.tileAt(x, y);
+    const r = G.state.places && G.state.places[x + ',' + y];
+    if (kind === 'forage') {
+      if (!PLANT_TYPES[t.type]) return -1;
+      const b = G.bountyFor ? G.bountyFor(x, y) : null;
+      let s = b ? b.richness : 1;
+      // Ground you've worked tells you how picked-over it is; unworked
+      // ground is a fair guess. (depletionLevel is observed knowledge.)
+      if (t.visited && G.depletionLevel) {
+        const lvl = String(G.depletionLevel(t) || '');
+        if (/barren/.test(lvl)) s *= 0.1; else if (/picked/.test(lvl)) s *= 0.4; else if (/thin/.test(lvl)) s *= 0.75;
+      }
+      return s - 0.25 * d;
+    }
+    if (kind === 'hunt') {
+      if (!GAME_TYPES[t.type]) return -1;
+      let s = GAME_TYPES[t.type];
+      if (r && r.met && r.met.some(m => m.kind === 'animal')) s += 0.6;
+      return s - 0.2 * d;
+    }
+    return -1;
+  }
+
+  Object.assign(G, {
+    JOURNEY_LEG_STEPS: LEG_STEPS,
+
+    journeyKinds() {
+      const from = { x: G.map.px, y: G.map.py };
+      return KINDS.map(k => {
+        const plans = [];
+        if (k.id === 'tend') {
+          const h = home();
+          const p = (h.x === from.x && h.y === from.y) ? [] : route(from, h, false);
+          if (p) plans.push(plan('tend', h, p));
+        } else if (k.id === 'visit') {
+          for (const v of (G.state.otherVillages || [])) {
+            if (!v.generated && !known(v.x, v.y)) continue;
+            if (!known(v.x, v.y)) continue;
+            const p = route(from, { x: v.x, y: v.y }, false);
+            if (p && p.length && p.length <= MAX_REACH) plans.push(plan('visit', { x: v.x, y: v.y, village: v.id, name: v.name }, p));
+          }
+        } else if (k.id === 'explore') {
+          const seen = new Set();
+          for (let y = 0; y < G.map.tiles.length; y++) for (let x = 0; x < G.map.tiles[y].length; x++) {
+            if (known(x, y)) continue;
+            const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => known(x + dx, y + dy));
+            if (!edge || seen.has(x + ',' + y)) continue;
+            seen.add(x + ',' + y);
+            const p = route(from, { x, y }, true);
+            if (p && p.length <= MAX_REACH) plans.push(plan('explore', { x, y }, p));
+          }
+          plans.sort((a, b) => a.legs - b.legs);
+        } else {
+          const scored = [];
+          for (let y = 0; y < G.map.tiles.length; y++) for (let x = 0; x < G.map.tiles[y].length; x++) {
+            if (x === from.x && y === from.y && k.id !== 'forage') continue;
+            if (G.isSafeTile && G.isSafeTile(x, y)) continue;
+            const d = Math.abs(x - from.x) + Math.abs(y - from.y);
+            if (d > MAX_REACH) continue;
+            if (!known(x, y)) {
+              // Unknown ground next to what you know: a blind try, ranked
+              // below anything you've seen. Its type stays hidden.
+              const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => known(x + dx, y + dy));
+              if (edge) scored.push({ x, y, s: 0.3 - 0.05 * d, fog: true });
+              continue;
+            }
+            const s = scoreTarget(k.id, x, y, d);
+            if (s > 0) scored.push({ x, y, s });
+          }
+          scored.sort((a, b) => b.s - a.s);
+          for (const c of scored) {
+            if (plans.length >= 3) break;
+            const p = (c.x === from.x && c.y === from.y) ? [] : route(from, c, !!c.fog);
+            if (p) plans.push(plan(k.id, { x: c.x, y: c.y }, p));
+          }
+        }
+        return { id: k.id, label: k.label, tracks: k.tracks.slice(), plans: plans.slice(0, 3) };
+      });
+    },
+
+    journeyPlan(kind, i) {
+      const k = G.journeyKinds().find(j => j.id === kind);
+      return (k && k.plans[i || 0]) || null;
+    },
+
+    journeyStart(p) {
+      if (!p) return null;
+      G.state.journey = {
+        kind: p.kind, target: p.target, path: p.path.map(s => ({ x: s.x, y: s.y })), at: 0,
+        day: G.state.scholar.day, startTicks: G.state.scholar.dayTicks || 0,
+        from: { x: G.map.px, y: G.map.py },
+      };
+      G.state.journeyOutDay = G.state.scholar.day;
+      return G.state.journey;
+    },
+
+    journeyLeg() {
+      const j = G.state.journey;
+      if (!j) return { ok: false, why: 'no journey' };
+      if (G.over) return { ok: false, interrupted: 'over' };
+      if (G.inCombat && G.inCombat()) return { ok: false, interrupted: 'combat' };
+      if (j.at >= j.path.length) return { ok: true, done: true };
+      const next = j.path[j.at];
+      // The route was planned from a tile; if something moved you (a flee,
+      // an event), re-aim from where you are instead of teleporting.
+      if (Math.abs(next.x - G.map.px) + Math.abs(next.y - G.map.py) !== 1) {
+        const p = route({ x: G.map.px, y: G.map.py }, j.path[j.path.length - 1], j.kind === 'explore');
+        if (!p || !p.length) return { ok: false, interrupted: 'lost' };
+        j.path = p; j.at = 0;
+        return G.journeyLeg();
+      }
+      // Check the way is open before paying for the walk.
+      let block = null;
+      try { block = G.travelBlockage(next.x, next.y); } catch (e) { block = null; }
+      if (block) {
+        try { G.travelTo(next.x, next.y); } catch (e) { console.warn('[journeys] blocked travelTo', e); }
+        return { ok: false, blocked: block, at: next };
+      }
+      // Pay the walk: the same ticks and calories walking the tile cost.
+      const s = G.state.scholar;
+      s.kcal = Math.max(0, (s.kcal || 0) - LEG_STEPS * (G.walkStepKcal ? G.walkStepKcal() : 2));
+      G.tickAction(LEG_STEPS, { moving: true });
+      if (G.over) return { ok: false, interrupted: 'over' };
+      if (G.inCombat && G.inCombat()) return { ok: false, interrupted: 'combat', at: next };
+      const res = G.travelTo(next.x, next.y);
+      if (G.map.px !== next.x || G.map.py !== next.y) {
+        return { ok: false, blocked: (res && res.blockType) ? res : null, interrupted: (res && res.blockType) ? null : 'refused', at: next };
+      }
+      j.at++;
+      const r = rec(next.x, next.y);
+      r.visits++;
+      if (r.firstDay == null) r.firstDay = s.day;
+      r.lastDay = s.day;
+      try {
+        const m = G.playerMonster && G.playerMonster();
+        if (m) r.met.push({ kind: 'monster', id: m.id, day: s.day });
+        const an = s.animal;
+        if (an && an.id) r.met.push({ kind: 'animal', id: an.id, day: s.day });
+        if (r.met.length > 12) r.met.splice(0, r.met.length - 12);
+      } catch (e) { console.warn('[journeys] place record', e); }
+      return { ok: true, arrived: { x: next.x, y: next.y }, done: j.at >= j.path.length, combat: !!(G.inCombat && G.inCombat()) };
+    },
+
+    journeyHomePlan() {
+      const h = home();
+      if (G.map.px === h.x && G.map.py === h.y) return plan('home', h, []);
+      return plan('home', h, route({ x: G.map.px, y: G.map.py }, h, false));
+    },
+
+    journeyHeadHome() {
+      const p = G.journeyHomePlan();
+      if (!p) return null;
+      return G.journeyStart(p);
+    },
+
+    journeyEnd() { G.state.journey = null; },
+
+    // The day's plan is made: out (journeyStart) or staying in (journeyStay).
+    // The screen reads it to show dawn's choice or the evening at Haven.
+    journeyStay() { G.state.journeyOutDay = G.state.scholar.day; },
+    journeyPlanned() { return G.state.journeyOutDay === G.state.scholar.day; },
+    journeyReplan() { G.state.journeyOutDay = null; },
+
+    journeyAtHome() { const h = home(); return G.map.px === h.x && G.map.py === h.y; },
+
+    journeyPlaceName: placeName,
+
+    placeRecord(x, y) { return rec(x, y); },
+
+    placeRisk(x, y) {
+      if (!known(x, y)) return { level: 'unknown', why: 'You have not seen it.' };
+      if (G.isSafeTile && G.isSafeTile(x, y)) return { level: 'low', why: 'Safe ground.' };
+      const t = G.tileAt(x, y);
+      let odds = BASE_ODDS[t.type] || 0.08;
+      if (G.isNight && G.isNight()) odds *= 1.5;
+      const r = G.state.places && G.state.places[x + ',' + y];
+      const d = G.state.scholar.day;
+      const recent = r ? r.met.filter(m => m.kind === 'monster' && d - m.day <= 6) : [];
+      if (recent.length) return { level: 'high', why: 'Something hunts here.', who: recent[recent.length - 1].id };
+      if (odds >= 0.12) return { level: 'some', why: 'Thick ground. Things hide here.' };
+      return { level: 'low', why: 'Open ground.' };
+    },
+
+    areaActions() {
+      const out = [];
+      const seen = new Map();
+      let detail = null;
+      try { detail = G.genDetail(G.map.px, G.map.py); } catch (e) { return out; }
+      const s = G.state.scholar;
+      const cx0 = s.mx ?? 4, cy0 = s.my ?? 4;
+      for (let cy = 0; cy < 9; cy++) for (let cx = 0; cx < 9; cx++) {
+        let labels = [];
+        try { labels = G.cellActions(cx, cy) || []; } catch (e) { continue; }
+        for (const raw of labels) {
+          if (raw === 'Talk') continue; // people are their own row
+          const label = raw.replace(/\s*[←-⇿]\s*$/, '').trim();
+          const d = Math.max(Math.abs(cx - cx0), Math.abs(cy - cy0));
+          const cur = seen.get(label);
+          if (!cur || d < cur.d) seen.set(label, { label, raw, cx, cy, d, cell: (detail[cy] || [])[cx] });
+        }
+      }
+      for (const v of seen.values()) out.push(v);
+      return out;
+    },
+
+    areaPrepare(cx, cy) {
+      const s = G.state.scholar;
+      const px = s.mx ?? 4, py = s.my ?? 4;
+      if (Math.max(Math.abs(cx - px), Math.abs(cy - py)) <= 1) return true;
+      let detail;
+      try { detail = G.genDetail(G.map.px, G.map.py); } catch (e) { return false; }
+      const walkable = (x, y) => {
+        if (x < 0 || y < 0 || x > 8 || y > 8) return false;
+        const c = detail[y] && detail[y][x];
+        return !!c && !G.cellProps(c).blocks;
+      };
+      let best = null;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const x = cx + dx, y = cy + dy;
+        if (!walkable(x, y)) continue;
+        const d = Math.abs(x - px) + Math.abs(y - py);
+        if (!best || d < best.d) best = { x, y, d };
+      }
+      if (!best) return false;
+      s.mx = best.x; s.my = best.y;
+      return true;
+    },
+  });
+})();

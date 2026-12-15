@@ -17147,6 +17147,18 @@
     }
     // NPCs must be visible on first load, not just after the first step.
     try { Game.ensureVillagerPositions(); } catch (e) {}
+    // PLAY LOOP (Steve approved 2026-12-14): dawn, a place on the route,
+    // evening at Haven and night are drawn by playloop.js from the live game.
+    // Fights, conversations, tents and the classic view fall through to the
+    // field below, unchanged.
+    try {
+      const PL = globalThis.Scattering && globalThis.Scattering.PlayLoop;
+      if (PL && PL.takes(st, { chat: !!chatView, inline: !!inlineView })) {
+        PL.render(screen, st);
+        processPendingSheets();
+        return;
+      }
+    } catch (e) { console.warn('[playloop] render', e); }
     // COMBAT MODE: the action system gets out of the way. Dodge-first.
     // Non-modal sheets close instantly. No dialogs blocking movement, no
     // "are you sure?" — when something is winding up an attack, the only UI
@@ -17585,6 +17597,7 @@
     // Inline interaction slot: person panels, assignment, pantry — no overlays.
     renderInlineSlot(st);
     mountPhoneField(st);
+    try { const PL = globalThis.Scattering && globalThis.Scattering.PlayLoop; if (PL) PL.afterClassic(); } catch (e) { console.warn('[playloop] classic pill', e); }
     // Pending offers (ability/relic choices) queue as sheets — no screen takeover.
     processPendingSheets();
     // SCROLL PIN (restore): keep the world where the player's eyes were.
@@ -20921,5 +20934,12 @@
   }, true);
   Game.init().then(() => { maybeDebugButton(); title(); }).catch(e => {
     screen.innerHTML = `<p class="small">Failed to load game data: ${esc(e.message)}<br>Serve over http (not file://) for fetch() to work.</p>`;
+  });
+  // PLAY LOOP: the screen module (playloop.js) runs the game's own UI
+  // actions through these, so a place's buttons and the classic buttons are
+  // the same code.
+  globalThis.Scattering.ui = Object.assign(globalThis.Scattering.ui || {}, {
+    rerender, doContextAction, runCellAction, invSheet, codexScreen, characterSheet, openRoster, openSettings,
+    selfBarHTML, wireSelfBar, evolutionOffer,
   });
 })();

@@ -8,6 +8,7 @@
 //   - holderMagicIds(who) -> magic ability ids held by 'player' or a villager id
 //   - recognizeClass(who) -> the holder's class record or null (narrates once per change)
 //   - godpathClass(who) -> stored class record {path, subclass, since, god} or null
+//   - godpathLean(who) -> {path, subclass, formed} the recognised class, else the emerging lean (2+ magic abilities of one path), else null
 //   - beginApexHunt(game, fight), observeApexHunt(game, fight, damagedKey?) -> saved original encounter evidence
 //   - finishTacticalEscape(game, fight, fighter?), finishFieldEscape(game, vid, opening, result, sealed) -> actual personal living flight
 //   - noteCareRescue(actor, patient, before, after, maxHp, via, scene) -> actual other-person rescue pending a later dawn
@@ -2292,6 +2293,16 @@
     abilityPaths(idOrDef) { return abilityPaths(idOrDef); },
     recognizeClass(who) { return recognizeClass(who); },
     godpathClass(who) { return godpathClass(who); },
+    // PLAY LOOP (Steve approved 2026-12-14): the night screen names the road you
+    // lean toward: the recognised class, else the emerging lean, else null.
+    godpathLean(who) {
+      try {
+        const c = godpathClass(who || 'player');
+        if (c && !c.lapsed) return { path: c.path, subclass: c.subclass || null, formed: true };
+        const e = emergingPath(holderMagicIds(who || 'player'));
+        return e ? { path: e.path, subclass: null, formed: false } : null;
+      } catch (e) { warn('godpathLean', e); return null; }
+    },
     noteCareRescue(actor, patient, before, after, maxHp, via, scene) { return noteCareRescue(this, actor, patient, before, after, maxHp, via, scene); },
     godpathDeedStatus(who, godId, day) { return godpathDeedStatus(who, godId, day); },
     godpathDeedHint(who) { return godpathDeedHint(who); },
