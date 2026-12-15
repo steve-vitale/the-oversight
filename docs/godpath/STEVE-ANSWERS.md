@@ -833,7 +833,12 @@ grid before any fight), Steve, verbatim (chat, 2026-12-15):
   who lived, bodies found (your bearers' or other villagers'), and monsters
   that keep turning up. No terrain odds; nothing known, nothing shown.
 - A monster on a place is not a second game: it is met in the same place
-  screen as everything else. The grid is drawn only for the fight itself.
-  (Built 2026-12-15: the moves before a fight are choices in the place
-  screen, walked on the place's real squares with the monster answering
-  each step; the fight opens from where you stood.)
+  screen as everything else, and the experience is fluid from meeting it
+  through the fight and after.
+- Steve doubts that bringing the grid back for fights is a fleshed-out
+  answer ("Might just make fights tedious again"). He did not approve
+  keeping the grid for fights. (Built 2026-12-15 anyway: the moves before a
+  fight are choices in the place screen, but the fight still opens on the
+  old grid. Steve, the same day: "did you ever answer how we aren't just
+  gluing two types of games together ... I need some actual gameplay." The
+  answer is open: `docs/ONE-GAME.md`.)

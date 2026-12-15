@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One game, not two</title>
+<meta name="claude:search" content="A design plan for a survival game, with a playable phone prototype of one monster fight. The fight happens in the same illustrated place screen as everything else: a scene, one line of what is happening, and a few named choices, with no tactical grid. Below it, the plan for making every screen of the game use that one form.">
+<style>
+:root{color-scheme:dark;--bg:#0D0E0C;--s1:#161714;--s2:#1A1B18;--s3:#1F201C;--line:#2E2F2A;--ink:#F3F1EA;--dim:#A3A39A;--body:#D8D6CE;--amber:#F5A524;--on:#1A1206;--coral:#FF8A75}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.hero{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:clamp(24px,4vw,64px);max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,40px) max(16px,4vw)}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.phone{margin:0 auto}}
+.intro h1{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:8px 0 16px;letter-spacing:-.5px}
+.intro p{color:var(--body);max-width:62ch;margin:0 0 14px}
+.intro ol{color:var(--body);padding-left:20px;margin:0 0 16px;max-width:62ch}
+.intro li{margin-bottom:8px}
+.intro b{color:var(--ink)}
+.proto-note{font-size:13px;color:var(--dim);max-width:62ch}
+.band{max-width:1240px;margin:0 auto;padding:clamp(28px,4vw,56px) max(16px,4vw);border-top:1px solid var(--line)}
+.band h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:0 0 14px;letter-spacing:-.3px}
+.band p,.band li{color:var(--body);max-width:70ch}
+.band h3{font-size:18px;margin:22px 0 6px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:12px}
+.card{background:var(--s1);border-radius:18px;padding:16px 18px}
+.card b{display:block;font-size:17px;margin-bottom:4px;color:var(--ink)}
+.card p{margin:0;font-size:15px}
+.bars{display:flex;flex-direction:column;gap:10px;margin:16px 0;max-width:760px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 3em;gap:12px;align-items:center}
+.bar div{background:var(--s1);border-radius:10px;overflow:hidden}
+.bar i{display:block;padding:8px 12px;font-style:normal;font-size:14px;white-space:nowrap;background:var(--s3);border-radius:10px}
+.bar.hot i{background:#3a2a10;color:#ffd79a}
+.bar span{font-weight:700;font-size:18px;text-align:right}
+.steps{counter-reset:s;list-style:none;padding:0;display:flex;flex-direction:column;gap:12px;max-width:860px}
+.steps li{counter-increment:s;background:var(--s1);border-radius:16px;padding:14px 16px 14px 56px;position:relative}
+.steps li::before{content:counter(s);position:absolute;left:16px;top:13px;width:28px;height:28px;border-radius:14px;background:var(--amber);color:var(--on);font-weight:700;display:grid;place-items:center;font-size:15px}
+.steps li b{color:var(--ink)}
+.steps small{display:block;color:var(--dim);font-size:14px;margin-top:4px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;min-width:560px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:13px}
+td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
+.calls li{margin-bottom:10px}
+.calls b{color:var(--amber)}
+
+/* the phone */
+.phone{width:100%;max-width:400px;background:var(--bg);border:1px solid var(--line);border-radius:34px;overflow:hidden;display:flex;flex-direction:column;min-height:760px;position:relative}
+@media(max-width:460px){.phone{border:0;border-radius:0;max-width:none;min-height:100dvh}}
+.ph-head{display:flex;justify-content:space-between;align-items:flex-end;padding:16px 18px 10px;gap:10px}
+.ph-head h3{margin:0;font-size:24px;line-height:28px}
+.ph-head small{display:block;color:var(--dim);font-size:13px;font-weight:500}
+.meters{display:flex;gap:12px}
+.meter{display:flex;flex-direction:column;gap:4px;width:46px}
+.meter span{font-size:11px;font-weight:600;color:var(--body)}
+.meter i{display:block;height:4px;border-radius:2px;background:#2A2B26;overflow:hidden}
+.meter b{display:block;height:100%;background:var(--ink);border-radius:2px;transition:width .3s}
+.meter.low b{background:var(--coral)}
+.scene{position:relative;line-height:0}
+.scene svg{width:100%;height:auto;display:block}
+.pill{position:absolute;left:12px;top:12px;right:12px;line-height:1.3;background:rgba(13,14,12,.78);border-radius:14px;padding:8px 12px;max-width:290px}
+.pill b{display:block;font-size:14px}
+.pill span{font-size:13px;color:var(--dim)}
+.pill.hot span{color:var(--coral)}
+.flash{position:absolute;inset:0;background:var(--coral);opacity:0;pointer-events:none}
+.flash.on{animation:fl .6s ease-out}
+@keyframes fl{0%{opacity:.55}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.flash.on{animation:none}}
+.legs{display:flex;gap:6px;padding:10px 18px 0}
+.legs div{flex:1;font-size:11px;color:var(--dim)}
+.legs div::before{content:"";display:block;height:3px;border-radius:2px;background:var(--line);margin-bottom:5px}
+.legs div.on::before{background:var(--amber)}
+.ph-body{display:flex;flex-direction:column;gap:9px;padding:10px 18px 14px;flex:1}
+.ph-line{font-size:16px;line-height:22px;color:var(--ink);min-height:44px}
+.ph-line .old{color:var(--dim);display:block;font-size:14px;line-height:19px;margin-bottom:3px}
+.ph-turn{font-size:13px;color:var(--dim);font-weight:600}
+.ph-turn.mine{color:var(--amber)}
+.choice{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;padding:10px 14px;border-radius:16px;background:var(--s1);border:1.5px solid transparent;text-align:left;width:100%}
+.choice span{font-size:16px;font-weight:600}
+.choice small{font-size:13px;color:var(--dim);text-align:right;line-height:17px}
+.choice.risky{border-color:rgba(255,138,117,.55)}
+.choice.risky small{color:var(--coral)}
+.choice.main{background:var(--amber);color:var(--on)}
+.choice.main small{color:#5b3d07}
+.choice:disabled{opacity:.4;cursor:default}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:36px;padding:6px 12px;border-radius:18px;background:transparent;border:1.5px solid var(--line);font-size:14px;font-weight:600}
+.chip.on{border-color:var(--amber);color:var(--amber)}
+.ph-foot{display:flex;justify-content:space-between;padding:6px 18px 16px;gap:10px}
+.ph-foot button{background:none;border:0;color:var(--amber);font-weight:600;font-size:15px;min-height:44px;padding:0}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0}
+.tools button{min-height:40px;padding:6px 14px;border-radius:20px;background:var(--s1);border:1.5px solid var(--line);font-size:14px;font-weight:600}
+.tools button[aria-pressed=true]{border-color:var(--amber);color:var(--amber)}
+.squares{display:none;margin-top:12px}
+.squares.on{display:block}
+.sq{display:grid;grid-template-columns:repeat(9,26px);gap:2px}
+.sq i{width:26px;height:26px;border-radius:4px;background:var(--s2);display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700}
+.sq i.t{background:#1f3a22}.sq i.p{background:var(--amber);color:var(--on)}.sq i.d{background:#7a5a3c}.sq i.b{box-shadow:inset 0 0 0 2px #fff4c2}
+</style>
+</head>
+<body>
+
+<section class="hero">
+  <div>
+    <div class="phone" id="phone" aria-label="Prototype: the highbeam deer, met and fought in the place screen">
+      <header class="ph-head">
+        <div><h3>Creekside grove</h3><small id="sub">Dusk · Day 2</small></div>
+        <div class="meters" id="meters"></div>
+      </header>
+      <div class="scene" id="scene"></div>
+      <div class="legs"><div class="on">Creekside grove</div><div>Home</div></div>
+      <div class="ph-body">
+        <p class="ph-line" id="line" role="status" aria-live="polite"></p>
+        <div class="ph-turn" id="turn"></div>
+        <div id="choices" style="display:flex;flex-direction:column;gap:8px"></div>
+        <div class="chips" id="chips"></div>
+      </div>
+      <footer class="ph-foot"><button type="button" id="restart">Meet it again</button><button type="button" id="sound" aria-pressed="true">Sound on</button></footer>
+    </div>
+    <div class="tools">
+      <button type="button" id="know" aria-pressed="false">I've survived it before</button>
+      <button type="button" id="showsq" aria-pressed="false">Show the hidden squares</button>
+    </div>
+    <div class="squares" id="squares"><div class="sq" id="sq"></div><p class="proto-note">The real squares under the scene. You never touch them; the engine walks them. Amber is you, brown the deer, white outline the beam's squares.</p></div>
+  </div>
+
+  <div class="intro">
+    <h1>One game, not two</h1>
+    <p>You asked if I ever answered how the old fights fit the new game. I didn't. The fight was still the old grid screen with a new header on top. Meeting the monster happened in the place screen, then everything switched to a tactical board with different buttons and different words.</p>
+    <p><b>What I propose: the fight never leaves the place.</b> There's no switch moment. The deer you met is the deer you fight, in the same scene, with the same kind of choices:</p>
+    <ol>
+      <li><b>The scene</b> shows where it is and what it's doing: far or close, left or right, behind a tree or not, its eyes gathering light, the beam swinging toward you.</li>
+      <li><b>One line</b> tells you what's happening now. The sound matches it.</li>
+      <li><b>A few named choices</b>, each saying what it will do before you press it. The danger squares are real underneath. You pick "Sideways, out of its light · 2 steps", and the game walks it on the real squares.</li>
+    </ol>
+    <p>Play the deer on the left. It's the real deer's rules: a two-turn freeze, then a beam that burns for six turns, swings after you, sits on you if you stand still, stops at trees, and breaks off if you strike its eyes. Stand still in it and you die.</p>
+    <p class="proto-note">This is a prototype, not the game. The deer's numbers and behaviour come from <code>monsters.json</code> and <code>tbBeamSweepTick</code>. Your health, weapons, the grove's trees and the deer's movement are simplified stand-ins. Nothing here has been built into the game yet.</p>
+  </div>
+</section>
+
+<section class="band" id="why">
+  <h2>Why it felt like a mess</h2>
+  <p>In two days I built three different forms for the same moment, and each one replaced the last:</p>
+  <ol class="steps">
+    <li><b>The standoff card.</b> A menu of options whose outcomes were rolled in secret. You said nobody would risk unclear options.<small>58d8ab256f</small></li>
+    <li><b>The stalk board.</b> The grid shown whenever a monster was there. You said it would make fights tedious again.<small>577eb754c9</small></li>
+    <li><b>The place encounter.</b> Meeting the monster moved into the place screen, but the fight still switched to the grid.<small>6d757cddc7</small></li>
+  </ol>
+  <p>Each was built to answer one message instead of a plan for the whole game. The fix is to agree one form for every screen first, then move each part of the game into it, in order, without inventing another form.</p>
+</section>
+
+<section class="band" id="grammar">
+  <h2>One form for every screen</h2>
+  <p>The play loop already uses this form for the map, the place, the evening and the night. The fight, the village and talking don't yet. These rules would apply everywhere:</p>
+  <div class="cols">
+    <div class="card"><b>Scene, line, choices</b><p>Every screen is a picture of where you are, one line of what's happening, and three to six named choices. No second layout and no second set of buttons.</p></div>
+    <div class="card"><b>A choice says what it does</b><p>"Behind the oak · 2 steps · it can't see you there." Risky choices are marked before you press them. Nothing is rolled in secret.</p></div>
+    <div class="card"><b>The squares are real, but hidden</b><p>You choose what to do, and the engine walks it on the real squares. The monster answers every step. Positional fights stay positional; you just don't tap tiles.</p></div>
+    <div class="card"><b>The tell is the scene, the line and the sound</b><p>Every audio cue in the game already has a text line. A warning is never only a coloured square.</p></div>
+    <div class="card"><b>What you haven't survived, you can't read</b><p>The first time, the line says "Its legs lock. White light wells behind its eyes." Once you've lived through it: "It's aiming. Two beats. Move." This is the same idea as learned risk. Try the toggle under the phone.</p></div>
+    <div class="card"><b>No change of view</b><p>Meeting it, fighting it, butchering it and walking on all happen on one screen. Only lists you deliberately open (pack, people, codex) cover it.</p></div>
+  </div>
+</section>
+
+<section class="band" id="all">
+  <h2>Does it hold for all 72 monsters? Mostly yes, and here is where it's hard</h2>
+  <p>I checked every monster's fight in the code. Nothing is real-time: every fight waits for your turn, and every sound comes with a text line. 58 monsters have their own special mechanics. About 35 of them depend on exact geometry: beam lanes, charge lines, facing, blast radius, cover, claimed ground.</p>
+  <div class="bars">
+    <div class="bar"><div><i style="width:100%">All monsters</i></div><span>72</span></div>
+    <div class="bar"><div><i style="width:81%">Have their own fight mechanics</i></div><span>58</span></div>
+    <div class="bar hot"><div><i style="width:49%">Depend on squares and position</i></div><span>~35</span></div>
+    <div class="bar"><div><i style="width:32%">Countered by a named action</i></div><span>~23</span></div>
+  </div>
+  <p>Those 35 don't need 35 custom choice designs. The engine already knows, before each attack lands, which squares it will hit. That's how today's grid draws them. So the choices come from five movement types, worked out from data the game already has:</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Choice</th><th>Worked out from</th><th>Covers, for example</th></tr></thead>
+    <tbody>
+      <tr><td>Get clear</td><td>The squares the next attack will hit</td><td>Beams, charges, dives, blasts, zones, rent ground, title cards</td></tr>
+      <tr><td>Into cover</td><td>Line of sight through trees and walls</td><td>Beams, gaze, the paparazzo, ranged attacks</td></tr>
+      <tr><td>Close in / keep off</td><td>Distance and reach</td><td>Antlers, the turtle's snap, lures, bursts, breaking the beam's aim</td></tr>
+      <tr><td>Get behind it</td><td>Which way it's facing</td><td>Mirrormoth, gavel, chorus line</td></tr>
+      <tr><td>Stay together</td><td>Where your people stand</td><td>Wolf packs, picking off stragglers, the radio's lure</td></tr>
+    </tbody>
+  </table></div>
+  <p>The named actions (Funeral, Name it, Look away, Object, Skip ad and the rest) already carry a label, an enabled flag and a hint in the code. Making them choices is mechanical work. Today they're hidden in "Actions (11 more)…".</p>
+  <h3>The hard cases, stated plainly</h3>
+  <ul>
+    <li><b>Several enemies</b> (wolf packs, the focus group's heads, the ducks' line). You'd pick a target by tapping it in the scene. That has to be proved on a phone.</li>
+    <li><b>Titans and the finale.</b> These are huge bodies and zones over the whole ground. The scene can show size, but "which way is clear" needs good words. It's the highest-risk port.</li>
+    <li><b>Your party.</b> Villagers fighting beside you keep their own AI. The scene has to show them without clutter.</li>
+    <li><b>Some precision is lost.</b> You'd no longer pick the exact square, only the intent: the clear square closest, the cover closest, and so on. If a fight depended on one particular square, that has to be offered as a choice of its own.</li>
+  </ul>
+</section>
+
+<section class="band" id="seams">
+  <h2>Where the game still hands you to the old screens</h2>
+  <p>Fights aren't the only seam. Each of these switches you out of the play loop into the classic interface today:</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Seam</th><th>What happens now</th></tr></thead>
+    <tbody>
+      <tr><td>Fights</td><td>The overhead grid, a different button row, "Actions (11 more)…", a Place / Messages / Menu bar</td></tr>
+      <tr><td>The village</td><td>"Everyone at Haven" in the evening and "People" in the menu open the classic village screens</td></tr>
+      <tr><td>Talking</td><td>Conversations fall back to the classic layout</td></tr>
+      <tr><td>Contests and the arena</td><td>Hand back to the classic screen</td></tr>
+      <tr><td>The scholar's tent, the long road home</td><td>Keep their own screens</td></tr>
+      <tr><td>Classic view</td><td>A menu item and a "Back to the day" button let you leave the new game for the old one at any time</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="band" id="plan">
+  <h2>The plan, in order</h2>
+  <p>The engine, the numbers and the monsters stay as they are. Only how the game shows them changes, so balance doesn't move.</p>
+  <ol class="steps">
+    <li><b>Agree the form (this page).</b> Nothing else gets built until you say yes or change it.<small>Done when: you've played the prototype and answered the calls below.</small></li>
+    <li><b>The fight choices in the engine.</b> One function lists your choices this turn from the real fight: the five movement types, strike, shoot, swapping weapons, abilities with their food cost, and each monster's named actions.<small>Done when: a test across all 72 monsters on many seeds shows each promise holds. A "get clear" square really is outside the attack when it lands, and "cover" really blocks its sight. A test with the check deliberately broken must fail.</small></li>
+    <li><b>The deer in the real game, end to end.</b> Meet it, fight it, and butcher it or leave, on one screen. Played in the browser at both phone sizes.<small>Done when: you've played it.</small></li>
+    <li><b>The other monsters, in waves.</b> The beasts first, then waves 3 to 5, then titans and the finale. The grid stays hidden as a developer view until every monster works without it, and is then removed from play.<small>Done when: each wave's tests pass and a fight from each wave has been played in the browser.</small></li>
+    <li><b>The other seams.</b> The village, talking, contests, the tent and the road. Then the Classic view goes.<small>Done when: there's no way left to reach the old screens in play.</small></li>
+  </ol>
+</section>
+
+<section class="band" id="calls">
+  <h2>Your calls</h2>
+  <ol class="calls">
+    <li><b>The form.</b> Fights in the place scene with named choices, and the grid retired from play while the engine keeps its squares. Yes, or what to change?</li>
+    <li><b>Reading a monster you haven't survived.</b> Should the choices give only movement facts ("Sideways · 2 steps") until you've lived through its attack, and name the danger ("out of its beam") after?</li>
+    <li><b>How a turn is shaped.</b> Today the engine gives you 3 steps and one action per turn. The prototype keeps that: one movement choice, one action, then it's the monster's turn. Keep it, or make each choice a whole turn?</li>
+    <li><b>Order of work.</b> Fights first, then the village and talking? Or the village first, since that's where the rest of the game lives?</li>
+  </ol>
+</section>
+
+<script>
+const DEER_CALM="<path d=\"M22.8 20.2 L23.6 24.6 L23.4 27.8 L24.9 27.8 L24.6 24.4 L24.2 20.2 Z\" fill=\"#5e4630\"/><path d=\"M11 19.8 L10.6 24.2 L10.8 27.8 L12.2 27.8 L12 24.2 L12.4 19.8 Z\" fill=\"#5e4630\"/><path d=\"M8 16.8 C8 14.2 11 12.8 14.5 12.8 C19 12.8 23.5 13.8 24.5 16 C25 17.6 23.8 19.6 21.2 20.4 C17.5 21.6 12 21.6 9.3 19.8 C8.2 19 7.9 17.8 8 16.8 Z\" fill=\"#7a5a3c\"/><ellipse cx=\"16\" cy=\"18.8\" rx=\"6\" ry=\"2\" fill=\"#c9b18a\" opacity=\"0.65\"/><path d=\"M9.5 15.5 C8 12.5 7.6 9.5 8.2 7 L11 6.4 C10.6 9 11.2 12 13 14.8 Z\" fill=\"#7a5a3c\"/><path d=\"M8.6 13.5 C8.2 11 8.3 8.8 8.7 7.2\" stroke=\"#d8c9a8\" stroke-width=\"0.9\" opacity=\"0.6\" fill=\"none\"/><ellipse cx=\"8.6\" cy=\"5.2\" rx=\"2.2\" ry=\"1.7\" transform=\"rotate(-8 8.6 5.2)\" fill=\"#7a5a3c\"/><path d=\"M6.8 4.6 L4 5.4 L4.4 7.2 L7 6.8 Z\" fill=\"#6a4e34\"/><ellipse cx=\"4.3\" cy=\"6.4\" rx=\"0.65\" ry=\"0.5\" fill=\"#241c12\"/><circle cx=\"8\" cy=\"4.9\" r=\"0.95\" fill=\"#14100c\"/><circle cx=\"8.2\" cy=\"4.7\" r=\"0.28\" fill=\"#dfe6da\" opacity=\"0.9\"/><ellipse cx=\"9\" cy=\"2.1\" rx=\"0.95\" ry=\"1.7\" transform=\"rotate(-10 9 2.1)\" fill=\"#7a5a3c\"/><ellipse cx=\"9\" cy=\"2.2\" rx=\"0.45\" ry=\"1\" transform=\"rotate(-10 9 2.2)\" fill=\"#4a3826\"/><ellipse cx=\"11.2\" cy=\"2.3\" rx=\"0.85\" ry=\"1.5\" transform=\"rotate(14 11.2 2.3)\" fill=\"#7a5a3c\"/><ellipse cx=\"11.2\" cy=\"2.4\" rx=\"0.4\" ry=\"0.9\" transform=\"rotate(14 11.2 2.4)\" fill=\"#4a3826\"/><path d=\"M13.2 20.2 L12.8 24.6 L13 27.8 L14.5 27.8 L14.3 24.4 L14.6 20.2 Z\" fill=\"#6a4e34\"/><path d=\"M20.8 20.6 L21.6 24.6 L21.4 27.8 L22.9 27.8 L22.6 24.4 L22.2 20.6 Z\" fill=\"#6a4e34\"/><g fill=\"#241c12\"><rect x=\"12.8\" y=\"27\" width=\"1.8\" height=\"1.1\" rx=\"0.4\"/><rect x=\"21.2\" y=\"27\" width=\"1.8\" height=\"1.1\" rx=\"0.4\"/><rect x=\"10.6\" y=\"27\" width=\"1.7\" height=\"1.1\" rx=\"0.4\"/><rect x=\"23.2\" y=\"27\" width=\"1.7\" height=\"1.1\" rx=\"0.4\"/></g><path d=\"M24.5 15.2 L28 13.8 L27 17 L24.3 16.6 Z\" fill=\"#e8e0cc\"/>";
+const DEER_AGGRO="<defs><radialGradient id=\"lensGlow2\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#fffbe8\"/><stop offset=\"40%\" stop-color=\"#ffe98a\"/><stop offset=\"100%\" stop-color=\"#ffe98a\" stop-opacity=\"0\"/></radialGradient><linearGradient id=\"beamCore2\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0%\" stop-color=\"#ff9a2e\" stop-opacity=\"0\"/><stop offset=\"100%\" stop-color=\"#fffbe8\" stop-opacity=\"0.95\"/></linearGradient></defs><g transform=\"translate(-1.5 0)\"><g fill=\"#2a2318\"><rect x=\"15.5\" y=\"20\" width=\"1.5\" height=\"8\" rx=\"0.6\"/><rect x=\"18.2\" y=\"20\" width=\"1.5\" height=\"8\" rx=\"0.6\"/><rect x=\"23.5\" y=\"20\" width=\"1.5\" height=\"8\" rx=\"0.6\"/><rect x=\"26.2\" y=\"20\" width=\"1.5\" height=\"8\" rx=\"0.6\"/></g><ellipse cx=\"20.8\" cy=\"17\" rx=\"6.2\" ry=\"3.4\" fill=\"#33291e\"/><ellipse cx=\"20.8\" cy=\"15.4\" rx=\"4.6\" ry=\"1.8\" fill=\"#2b2318\"/><path d=\"M15.5 15 L12.5 8.5 L16.5 7.5 L18.5 14 Z\" fill=\"#33291e\"/><ellipse cx=\"13.5\" cy=\"7.5\" rx=\"4\" ry=\"3.6\" fill=\"#2b2318\"/><g stroke=\"#1c1610\" stroke-width=\"1\" fill=\"none\" stroke-linecap=\"round\"><path d=\"M11.5 4.9 L10.3 2.8 M10.8 3.8 L8.9 3.2 M11.9 4.2 L13.2 3.2\"/><path d=\"M15.5 4.9 L16.7 2.8 M16.2 3.8 L18.1 3.2 M15.1 4.2 L13.8 3.2\"/></g><path d=\"M10.2 9.8 L7.5 10.6 L9.2 12 Z\" fill=\"#241c12\"/><path d=\"M16.8 9.8 L19.5 10.6 L17.8 12 Z\" fill=\"#241c12\"/><ellipse cx=\"11.6\" cy=\"7.6\" rx=\"2.6\" ry=\"2.8\" fill=\"#0c0906\"/><ellipse cx=\"15.4\" cy=\"7.6\" rx=\"2.6\" ry=\"2.8\" fill=\"#0c0906\"/><circle cx=\"11.6\" cy=\"7.6\" r=\"3\" fill=\"url(#lensGlow2)\"/><circle cx=\"15.4\" cy=\"7.6\" r=\"3\" fill=\"url(#lensGlow2)\"/><circle cx=\"11.6\" cy=\"7.6\" r=\"2\" fill=\"#ff9a2e\"/><circle cx=\"11.6\" cy=\"7.6\" r=\"1.4\" fill=\"#ffd94a\"/><circle cx=\"11.6\" cy=\"7.6\" r=\"0.8\" fill=\"#fffbe8\"/><circle cx=\"15.4\" cy=\"7.6\" r=\"2\" fill=\"#ff9a2e\"/><circle cx=\"15.4\" cy=\"7.6\" r=\"1.4\" fill=\"#ffd94a\"/><circle cx=\"15.4\" cy=\"7.6\" r=\"0.8\" fill=\"#fffbe8\"/><g stroke=\"#ff9a2e\" stroke-width=\"0.4\" opacity=\"0.85\" fill=\"none\"><circle cx=\"11.6\" cy=\"7.6\" r=\"2.35\"/><circle cx=\"15.4\" cy=\"7.6\" r=\"2.35\"/></g><path d=\"M13.5 7.6 L7.5 9.6 L7.5 5.6 Z\" fill=\"url(#beamCore2)\" opacity=\"0.5\"/><ellipse cx=\"13.5\" cy=\"10.6\" rx=\"1.6\" ry=\"1\" fill=\"#241c12\"/><ellipse cx=\"12.9\" cy=\"10.5\" rx=\"0.3\" ry=\"0.4\" fill=\"#0f0c09\"/><ellipse cx=\"14.1\" cy=\"10.5\" rx=\"0.3\" ry=\"0.4\" fill=\"#0f0c09\"/></g>";
+
+{
+const W=390,H=300,N=9;
+const TREES=new Set(['1,1','7,1','2,3','6,3','3,5','0,6','7,6','6,7']);
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const key=(x,y)=>x+','+y;
+let S,known=false,sound=true,ac=null,showSq=false;
+function fresh(){S={mode:'place',px:4,py:7,dx:4,dy:1,hp:100,dhp:rnd(150,170),dmax:0,phase:'graze',windup:0,fireLeft:0,ignition:false,angle:0,cool:0,antler:false,moves:3,acted:false,held:'spear',arrows:3,log:['Something moves between the trees: a deer, standing too still.'],busy:false,flash:false,accounts:[],food:59,over:null};S.dmax=S.dhp}
+const inb=(x,y)=>x>=0&&y>=0&&x<N&&y<N;
+const tree=(x,y)=>TREES.has(key(x,y));
+const cheb=(ax,ay,bx,by)=>Math.max(Math.abs(ax-bx),Math.abs(ay-by));
+function blocker(ax,ay,bx,by){const n=Math.ceil(Math.hypot(bx-ax,by-ay)*4);for(let i=1;i<n;i++){const x=Math.round(ax+(bx-ax)*i/n),y=Math.round(ay+(by-ay)*i/n);if((x!==ax||y!==ay)&&(x!==bx||y!==by)&&tree(x,y))return [x,y]}return null}
+const los=(ax,ay,bx,by)=>!blocker(ax,ay,bx,by);
+const seen=(x,y)=>los(S.dx,S.dy,x,y);
+function reach(max){const out=new Map([[key(S.px,S.py),{x:S.px,y:S.py,steps:0,path:[]}]]);let q=[[S.px,S.py]];for(let s=1;s<=max;s++){const nq=[];for(const [x,y] of q){const cur=out.get(key(x,y));for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){if(!ox&&!oy)continue;const nx=x+ox,ny=y+oy;if(!inb(nx,ny)||tree(nx,ny)||(nx===S.dx&&ny===S.dy)||out.has(key(nx,ny)))continue;if(ox&&oy&&(tree(x+ox,y)||tree(x,y+oy)))continue;out.set(key(nx,ny),{x:nx,y:ny,steps:s,path:cur.path.concat([[nx,ny]])});nq.push([nx,ny])}}q=nq}out.delete(key(S.px,S.py));return [...out.values()]}
+function ray(ang,x,y){const pdx=x-S.dx,pdy=y-S.dy,c=Math.cos(ang),s=Math.sin(ang);return{along:pdx*c+pdy*s,perp:pdx*s-pdy*c}}
+function turnToward(ang,x,y){const want=Math.atan2(y-S.dy,x-S.dx);let d=want-ang;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;const used=Math.max(-.18,Math.min(.18,d));return{ang:ang+used,used}}
+function beamHits(ang,x,y){if(!seen(x,y))return 0;const r=ray(ang,x,y);if(r.along<=0)return 0;const p=Math.abs(r.perp);return p<.75?2:p<1.3?1:0}
+function safeNext(x,y){if(S.phase!=='fire')return true;const a=turnToward(S.angle,x,y).ang;return beamHits(a,x,y)===0}
+const deerName=()=>known?'Highbeam Deer':'The thing with headlights for eyes';
+const paces=n=>n+(n===1?' pace':' paces');
+const say=t=>{S.log.push(t);if(S.log.length>3)S.log.shift()};
+
+/* sound: a hum that climbs through the freeze, a burn while it fires */
+function tone(f,d,type,v){if(!sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.value=v||.06;g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){sound=false}}
+
+function choices(){
+  const out=[];const d=cheb(S.px,S.py,S.dx,S.dy);
+  if(S.mode==='after'){
+    if(S.over==='won'){out.push({id:'butcher',label:'Butcher it',hint:'Venison, antler, hide · an hour',main:true});out.push({id:'go',label:'Go on to Home',hint:'Back by dark'})}
+    else if(S.over==='left'){out.push({id:'go',label:'Head home',hint:'It stays in its grove',main:true})}
+    else out.push({id:'again',label:'Meet it again',hint:'Someone else, the same grove',main:true});
+    return out}
+  if(S.busy)return out;
+  if(S.mode==='place'){
+    const unseenWay=c=>c.path.every(([x,y])=>!seen(x,y)||cheb(x,y,S.dx,S.dy)>5);
+    const hid=reach(3).filter(c=>unseenWay(c)&&!seen(c.x,c.y)&&cheb(c.x,c.y,S.dx,S.dy)<d).sort((a,b)=>cheb(a.x,a.y,S.dx,S.dy)-cheb(b.x,b.y,S.dx,S.dy)||a.steps-b.steps)[0];
+    if(d<=1)out.push({id:'strike',label:'Strike first',hint:'It hasn\'t seen you · double damage',main:true});
+    if(hid)out.push({id:'go:'+hid.x+','+hid.y,label:'Close in under cover',hint:`Out of its sight · ${hid.steps} step${hid.steps>1?'s':''}`});
+    const fo=reach(3).filter(c=>cheb(c.x,c.y,S.dx,S.dy)<d).sort((a,b)=>cheb(a.x,a.y,S.dx,S.dy)-cheb(b.x,b.y,S.dx,S.dy))[0];
+    if(fo&&(!hid||key(fo.x,fo.y)!==key(hid.x,hid.y)))out.push({id:'go:'+fo.x+','+fo.y,label:'Close in',hint:unseenWay(fo)?'While it isn\'t looking':'It will see you come',risky:!unseenWay(fo)});
+    out.push({id:'forage',label:'Forage the creek bank',hint:seen(S.px,S.py)?'It may look up':'Out of its sight',risky:seen(S.px,S.py)&&d<=6});
+    out.push({id:'leave',label:'Head home',hint:'It hasn\'t seen you · 1 step to the edge'});
+    return out}
+  /* the fight: the same screen, the deer now answering */
+  if(S.moves>0){
+    const cells=reach(S.moves);
+    const fire=S.phase==='fire',aim=S.phase==='aim';
+    const cover=cells.filter(c=>!seen(c.x,c.y)).sort((a,b)=>a.steps-b.steps)[0];
+    if(fire){
+      const side=cells.filter(c=>seen(c.x,c.y)&&safeNext(c.x,c.y)&&cheb(c.x,c.y,S.dx,S.dy)>1).sort((a,b)=>a.steps-b.steps)[0];
+      if(side)out.push({id:'go:'+side.x+','+side.y,label:known?'Sideways, out of its light':'Sideways',hint:`${side.steps} step${side.steps>1?'s':''}${known?' · it can\'t turn that fast':''}`,main:beamHits(S.angle,S.px,S.py)>0&&!known?false:beamHits(S.angle,S.px,S.py)>0});
+    }
+    if(cover)out.push({id:'go:'+cover.x+','+cover.y,label:'Behind the trees',hint:`${cover.steps} step${cover.steps>1?'s':''} · it can't see you there`,main:(aim&&known)});
+    const adj=cells.filter(c=>cheb(c.x,c.y,S.dx,S.dy)===1).sort((a,b)=>a.steps-b.steps)[0];
+    const near=adj||cells.filter(c=>cheb(c.x,c.y,S.dx,S.dy)<d).sort((a,b)=>cheb(a.x,a.y,S.dx,S.dy)-cheb(b.x,b.y,S.dx,S.dy)||a.steps-b.steps)[0];
+    if(near&&d>1){const into=fire&&!safeNext(near.x,near.y);out.push({id:'go:'+near.x+','+near.y,label:adj?'Close to striking range':'Close in',hint:(into?'Through its light · ':'')+`${near.steps} step${near.steps>1?'s':''}`+(adj?'':` · ${paces(cheb(near.x,near.y,S.dx,S.dy))} left`),risky:into})}
+    const back=cells.filter(c=>cheb(c.x,c.y,S.dx,S.dy)>d).sort((a,b)=>cheb(b.x,b.y,S.dx,S.dy)-cheb(a.x,a.y,S.dx,S.dy)||a.steps-b.steps)[0];
+    if(back&&d<=2)out.push({id:'go:'+back.x+','+back.y,label:'Back off',hint:`${paces(cheb(back.x,back.y,S.dx,S.dy))} between you`+(known&&d===1?' · out of the antlers':'')});
+    const edge=cells.filter(c=>c.y===N-1).sort((a,b)=>a.steps-b.steps)[0];
+    if(edge&&S.py!==N-1)out.push({id:'go:'+edge.x+','+edge.y,label:'Make for the edge',hint:`${edge.steps} step${edge.steps>1?'s':''} · you're out of its ground next turn`+(fire&&!safeNext(edge.x,edge.y)?' · under its light':''),risky:fire&&!safeNext(edge.x,edge.y)});
+  }
+  if(S.py===N-1&&S.moves>0)out.push({id:'leave',label:'Out of its ground',hint:'Home is that way',main:!S.acted});
+  if(!S.acted){
+    if(d<=1&&S.held!=='bow'){const eyes=S.phase==='fire';out.push({id:'strike',label:eyes&&known?'Strike its eyes':'Strike',hint:(S.held==='spear'?'Spear':'Fists')+(eyes&&known?' · breaks its aim':'')+(S.antler&&known?' · its antlers come next':''),main:eyes&&known,risky:S.antler})}
+    if(S.held==='bow'&&S.arrows>0&&seen(S.px,S.py)&&d>1&&d<=7)out.push({id:'shoot',label:'Loose an arrow',hint:`${S.arrows} left · a hand of damage`});
+  }
+  const stillIn=S.phase==='fire'&&beamHits(S.angle,S.px,S.py)>0;
+  out.push({id:'end',label:'Let it move',hint:stillIn?(known?'It sits the beam on you':'You\'re in the light'):S.antler&&d<=1?'The antlers come around':'',risky:stillIn||(S.antler&&d<=1)});
+  return out}
+
+function stepTo(x,y){const c=reach(S.moves).find(c=>c.x===x&&c.y===y);if(!c)return;for(const [sx,sy] of c.path){S.px=sx;S.py=sy;S.moves--;if(S.mode==='place'&&seen(S.px,S.py)&&cheb(S.px,S.py,S.dx,S.dy)<=5){notice();return}}}
+function notice(){S.mode='fight';S.phase='stalk';S.moves=0;say('Its head comes up. It has seen you.');tone(180,.35,'triangle',.05)}
+function strike(){const d=cheb(S.px,S.py,S.dx,S.dy);if(d>1)return;let dmg=S.held==='spear'?rnd(10,16):rnd(3,6);if(S.mode==='place'){dmg*=2;S.mode='fight';S.phase='stalk';say(`You come out of the trees and the spear goes in deep. ${dmg}. It screams.`)}else if(S.phase==='fire'){S.phase='stalk';S.cool=2;S.fireLeft=0;say(`You take it across the eyes. ${dmg}. The beam breaks off and it reels.`);tone(140,.3,'square',.05)}else say(S.held==='spear'?`The spear finds its flank. ${dmg}.`:`You hit it with your fists. ${dmg}. It barely notices.`);S.dhp-=dmg;S.acted=true;tone(120,.12,'square',.05);if(S.dhp<=0)win()}
+function shoot(){S.arrows--;S.acted=true;const dmg=rnd(10,16);S.dhp-=dmg;say(`The arrow takes it in the shoulder. ${dmg}.`);tone(600,.08,'triangle',.04);if(S.dhp<=0)win()}
+function win(){S.mode='after';S.over='won';S.phase='down';say('It goes down. The light behind its eyes goes out slowly.');S.accounts.push('fought');known=true;syncKnow()}
+function deerTurn(){
+  const d=cheb(S.px,S.py,S.dx,S.dy);
+  if(S.phase==='fire'){
+    const t=turnToward(S.angle,S.px,S.py);S.angle=t.ang;const dwell=1-Math.abs(t.used)/.18;
+    if(S.ignition){S.ignition=false;say('The light touches the ground where you were standing. It hasn\'t found you yet.')}
+    else{const h=beamHits(S.angle,S.px,S.py);
+      if(h===2){const dmg=Math.round(rnd(20,30)*(2.5+dwell));S.hp-=dmg;S.flash=true;say(dwell>.6?`The beam doesn't need to swing. It sits on you. ${dmg}.`:`The beam catches you. ${dmg}.`);tone(90,.5,'sawtooth',.07)}
+      else if(h===1){const dmg=rnd(20,30);S.hp-=dmg;S.flash=true;say(`The edge of the light burns past you. ${dmg}.`);tone(110,.3,'sawtooth',.05)}
+      else say(seen(S.px,S.py)?'The beam carves an arc across the ground, swinging after you. It can\'t turn that fast.':'The light breaks on the trunk in front of you. Bark smokes.');
+      tone(420,.35,'sawtooth',.025)}
+    S.fireLeft--;if(S.fireLeft<=0&&S.phase==='fire'){S.phase='stalk';S.cool=2;say('The beam gutters out. It sags, the light down to embers. It needs a moment.');tone(160,.25,'triangle',.05)}
+  } else if(d<=1){
+    if(S.phase==='aim'){S.phase='stalk';S.windup=0}
+    if(S.antler){const dmg=rnd(6,10);S.hp-=dmg;S.flash=true;say(`The antlers come around. ${dmg}.`);tone(80,.25,'square',.06)}
+    else{S.antler=true;say('It drops its head. The antlers start to come around.');tone(200,.2,'triangle',.04)}
+  } else if(S.phase==='aim'){
+    S.windup--;
+    if(S.windup<=0){S.phase='fire';S.fireLeft=6;S.ignition=true;S.angle=Math.atan2(S.py-S.dy,S.px-S.dx);say('The light comes out of it in a white line, straight at where you stand.');tone(520,.6,'sawtooth',.05)}
+    else{say(known?'Its light swells. One beat. Move.':'The light behind its eyes gets brighter. It still hasn\'t moved.');tone(390,.5,'sine',.07)}
+  } else {
+    S.antler=false;
+    if(S.cool>0){S.cool--;say('It shakes its head, breathing hard.')}
+    else if(seen(S.px,S.py)){S.phase='aim';S.windup=2;say(known?'It freezes. It\'s aiming. Two beats. Move.':'Its legs lock. White light wells behind its eyes.');tone(260,.5,'sine',.06)}
+    else{const opts=[];for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){const nx=S.dx+ox,ny=S.dy+oy;if((ox||oy)&&inb(nx,ny)&&!tree(nx,ny)&&!(nx===S.px&&ny===S.py))opts.push([nx,ny])}opts.sort((a,b)=>(los(b[0],b[1],S.px,S.py)-los(a[0],a[1],S.px,S.py))||(cheb(a[0],a[1],S.px,S.py)-cheb(b[0],b[1],S.px,S.py)));if(opts[0]){S.dx=opts[0][0];S.dy=opts[0][1]}say('It steps around the trees, looking for you.')}
+  }
+  if(S.hp<=0){S.hp=0;S.mode='after';S.over='dead';say('You fall in the light. Nobody saw. Until someone finds you, the grove still reads quiet.')}
+  S.moves=3;S.acted=false}
+function act(id){
+  if(S.busy)return;
+  if(id==='again'){fresh();render();return}
+  if(id==='butcher'){S.food=Math.min(100,S.food+30);say('You thank it, the way the village does. Venison, antler, hide. The pack is heavy.');S.over='butchered';render();return}
+  if(id==='go'){say(S.over==='left'?'You keep the trees between you until the grove is behind you.':'You walk on toward Home with the light going.');S.mode='after';S.over='home';render();return}
+  if(id==='leave'){if(S.mode==='place'){S.mode='after';S.over='left';say('You leave it to its grazing.');render();return}S.mode='after';S.over='left';S.accounts.push('met');say('Out of its ground. It doesn\'t follow. Its kind never does.');render();return}
+  if(id==='forage'){if(seen(S.px,S.py)&&cheb(S.px,S.py,S.dx,S.dy)<=6){say('You kneel at the bank. When you look up, it is looking at you.');notice()}else say('Watercress and a few hazelnuts, out of its sight.');S.food=Math.min(100,S.food+6);render();return}
+  if(id.startsWith('go:')){const [x,y]=id.slice(3).split(',').map(Number);const wasPlace=S.mode==='place';stepTo(x,y);if(wasPlace&&S.mode==='place'){S.moves=3;say(seen(S.px,S.py)?'You move closer. It keeps grazing.':'You keep low behind the trunks. It hasn\'t seen you.')}else if(!wasPlace)say(seen(S.px,S.py)?`You move. ${paces(cheb(S.px,S.py,S.dx,S.dy))} between you.`:'You get behind the trees. It can\'t see you.');render();if(!wasPlace)maybeEnd();return}
+  if(id==='strike')strike();
+  if(id==='shoot')shoot();
+  if(id==='end'){endTurn();return}
+  render();maybeEnd()}
+function maybeEnd(){if(S.mode==='fight'&&S.moves<=0&&S.acted)endTurn()}
+function endTurn(){S.busy=true;render();setTimeout(()=>{deerTurn();S.busy=false;render()},650)}
+
+/* the scene: the same place picture, the deer where it really stands */
+function scene(){
+  const d=cheb(S.px,S.py,S.dx,S.dy),vis=seen(S.px,S.py),down=S.phase==='down';
+  /* you face the deer; everything is drawn in perspective from your square */
+  const fl=Math.hypot(S.dx-S.px,S.dy-S.py)||1,fx=(S.dx-S.px)/fl,fy=(S.dy-S.py)/fl;
+  const proj=(x,y)=>{const vx=x-S.px,vy=y-S.py,dep=vx*fx+vy*fy,lat=-vx*fy+vy*fx;return{dep,x:195+lat/Math.max(dep,.5)*150,foot:Math.min(H-8,H*.5+150/Math.max(dep,.5)),s:Math.max(.4,Math.min(1.7,3.4/Math.max(dep,.5)))}};
+  const dq=proj(S.dx,S.dy);const sz=Math.round(72*dq.s),foot=dq.foot,cx=dq.x;
+  const k=sz/32,ox=cx-sz/2,oy=foot-sz+4;
+  const spr=(S.phase==='graze'?DEER_CALM:DEER_AGGRO).replace(/id="([^"]+)"/g,'id="d_$1"').replace(/url\(#([^)]+)\)/g,'url(#d_$1)');
+  const eyeX=ox+13.5*k,eyeY=oy+7.6*k;
+  let glow='';
+  if(S.phase==='aim'){const r=(3-S.windup)*7*k/3;glow=`<circle cx="${eyeX}" cy="${eyeY}" r="${r+5}" fill="#fff6d0" opacity=".6"/><circle cx="${eyeX}" cy="${eyeY}" r="${r+14}" fill="#fff6d0" opacity=".2"/>`}
+  const bk=blocker(S.dx,S.dy,S.px,S.py);const bq=bk?proj(bk[0],bk[1]):null;
+  let beam='';
+  if(S.phase==='fire'){
+    /* where the ray passes one pace in front of you */
+    const ux=Math.cos(S.angle),uy=Math.sin(S.angle),uf=ux*fx+uy*fy;
+    let bx=195,by=H;
+    if(uf<-.05){const t=(1-dq.dep)/uf;const q=proj(S.dx+ux*t,S.dy+uy*t);bx=Math.max(-200,Math.min(590,q.x))}else bx=(ux*-fy+uy*fx)>0?590:-200;
+    if(!vis&&bq){bx=bq.x;by=bq.foot-bq.s*60}
+    const w=S.ignition?8:30;beam=`<polygon points="${eyeX-2},${eyeY} ${eyeX+2},${eyeY} ${bx+w},${by} ${bx-w},${by}" fill="url(#bm)" opacity="${S.ignition?.45:.85}"/>`;
+    if(beamHits(S.angle,S.px,S.py)===2&&!S.ignition)beam+=`<rect width="${W}" height="${H}" fill="#fff6d0" opacity=".22"/>`}
+  const objs=[];
+  for(const t of TREES){const [tx,ty]=t.split(',').map(Number);const q=proj(tx,ty);if(q.dep<.8||q.x<-80||q.x>470)continue;const r=Math.round(26*q.s),tr=Math.max(4,Math.round(7*q.s)),sh=q.dep>=5?'#34432c':q.dep<=2?'#1c2819':'#283622';
+    objs.push({d:q.dep,h:`<rect x="${q.x-tr/2}" y="${q.foot-r*2.8}" width="${tr}" height="${r*2.8}" fill="${q.dep<=2?'#1a1712':'#2a261c'}"/><circle cx="${q.x}" cy="${q.foot-r*2.8}" r="${r*1.2}" fill="${sh}"/><circle cx="${q.x-r*.6}" cy="${q.foot-r*2.4}" r="${r*.8}" fill="${sh}"/>`})}
+  objs.push({d:dq.dep,h:`<ellipse cx="${cx}" cy="${foot}" rx="${sz*.36}" ry="${d>=5?3:6}" fill="#000" opacity=".3"/><g transform="translate(${ox} ${down?oy+sz*.4:oy}) scale(${k.toFixed(3)} ${(down?k*.6:k).toFixed(3)})" opacity="${vis?1:.5}">${spr}</g>${vis?glow:''}`});
+  objs.sort((a,b)=>b.d-a.d);
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${vis?'The deer in plain view':'Trees between you and the deer'}, ${d} paces">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2a44"/><stop offset="1" stop-color="#c9825a"/></linearGradient>
+  <linearGradient id="bm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe8"/><stop offset="1" stop-color="#ffd94a" stop-opacity=".35"/></linearGradient></defs>
+  <rect width="${W}" height="${H}" fill="url(#sky)"/>
+  <path d="M0 ${H*.55} C80 ${H*.46} 160 ${H*.5} 230 ${H*.47} S360 ${H*.5} ${W} ${H*.48} V${H} H0Z" fill="#4a4a3a"/>
+  <path d="M0 ${H*.6} C120 ${H*.56} 260 ${H*.58} ${W} ${H*.55} V${H} H0Z" fill="#3e4b2e"/>
+  <path d="M0 ${H*.8} C140 ${H*.76} 250 ${H*.8} ${W} ${H*.77} V${H} H0Z" fill="#33402a"/>
+  <path d="M-10 ${H} C80 ${H*.86} 120 ${H*.9} 160 ${H}" fill="none" stroke="#5f7b8a" stroke-width="10" opacity=".5"/>
+  ${objs.map(o=>o.h).join('')}
+  ${beam}
+  </svg>`}
+function stateWord(){const d=cheb(S.px,S.py,S.dx,S.dy);
+  if(S.phase==='down')return'Down';
+  if(S.mode==='place')return(seen(S.px,S.py)?'Hasn\'t seen you':'Out of its sight')+` · ${paces(d)}`;
+  if(S.phase==='fire')return(known?'Beam burning':'Light pouring out of it')+` · ${S.fireLeft} more`;
+  if(S.phase==='aim')return(known?`Aiming · ${S.windup} beat${S.windup>1?'s':''}`:'Gone very still')+` · ${paces(d)}`;
+  if(S.antler&&d<=1)return(known?'Antlers down':'Head lowered')+` · ${paces(d)}`;
+  if(S.cool>0)return(known?'Spent · your window':'Breathing hard')+` · ${paces(d)}`;
+  return(seen(S.px,S.py)?'Watching you':'Looking for you')+` · ${paces(d)}`}
+
+function render(){
+  const ch=choices();
+  const sc=document.getElementById('scene');
+  sc.innerHTML=scene()+`<div class="pill${S.mode!=='place'&&S.phase!=='down'?' hot':''}"><b>${deerName()}</b><span>${stateWord()}</span></div><div class="flash" id="flash"></div>`;
+  if(S.flash){S.flash=false;requestAnimationFrame(()=>document.getElementById('flash').classList.add('on'))}
+  const m=(l,v)=>`<div class="meter${v<35?' low':''}"><span>${l}</span><i><b style="width:${Math.max(0,v)}%"></b></i></div>`;
+  document.getElementById('meters').innerHTML=m('Health',S.hp)+m('Food',S.food);
+  const acc=S.accounts.length?`Risk ${S.accounts.includes('fought')?'high':'some'}`:'4 visits · Risk low';
+  document.getElementById('sub').textContent='Dusk · Day 2 · '+acc;
+  const lines=S.log.slice(-2);
+  document.getElementById('line').innerHTML=(lines.length>1?`<span class="old">${lines[0]}</span>`:'')+lines[lines.length-1];
+  const t=document.getElementById('turn');
+  if(S.mode==='fight'){t.className='ph-turn'+(S.busy?'':' mine');t.textContent=S.busy?'Its turn…':`Your move · ${S.moves} step${S.moves!==1?'s':''} left · ${S.acted?'action used':'one action'}`}
+  else t.textContent='';
+  document.getElementById('choices').innerHTML=ch.map(c=>`<button type="button" class="choice${c.main?' main':''}${c.risky?' risky':''}" data-c="${c.id}"><span>${c.label}</span><small>${c.hint||''}</small></button>`).join('');
+  const chips=document.getElementById('chips');
+  chips.innerHTML=S.mode==='fight'&&!S.busy?[['spear','Spear'],['bow',`Bow · ${S.arrows}`],['hands','Fists']].map(([k2,l])=>`<button type="button" class="chip${S.held===k2?' on':''}" data-w="${k2}" aria-pressed="${S.held===k2}">⇄ ${l}</button>`).join(''):'';
+  renderSq()}
+function renderSq(){if(!showSq)return;const lane=new Set();if(S.phase==='fire')for(let x=0;x<N;x++)for(let y=0;y<N;y++)if(beamHits(S.angle,x,y))lane.add(key(x,y));
+  let h='';for(let y=0;y<N;y++)for(let x=0;x<N;x++){const c=x===S.px&&y===S.py?'p':x===S.dx&&y===S.dy?'d':tree(x,y)?'t':'';h+=`<i class="${c}${lane.has(key(x,y))?' b':''}">${c==='p'?'you':''}</i>`}document.getElementById('sq').innerHTML=h}
+function syncKnow(){const b=document.getElementById('know');b.setAttribute('aria-pressed',known);b.textContent=known?'You know this deer':'I\'ve survived it before'}
+
+document.getElementById('choices').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)act(b.dataset.c)});
+document.getElementById('chips').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;S.held=b.dataset.w;say(S.held==='bow'?'You unsling the bow. It costs you nothing.':S.held==='spear'?'You take up the spear.':'Fists up.');render()});
+document.getElementById('restart').addEventListener('click',()=>{fresh();render()});
+document.getElementById('sound').addEventListener('click',e=>{sound=!sound;e.currentTarget.textContent=sound?'Sound on':'Sound off';e.currentTarget.setAttribute('aria-pressed',sound)});
+document.getElementById('know').addEventListener('click',()=>{known=!known;syncKnow();render()});
+document.getElementById('showsq').addEventListener('click',e=>{showSq=!showSq;e.currentTarget.setAttribute('aria-pressed',showSq);document.getElementById('squares').classList.toggle('on',showSq);render()});
+fresh();render();
+}
+</script>
+</body>
+</html>
