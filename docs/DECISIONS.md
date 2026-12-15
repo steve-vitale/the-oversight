@@ -950,7 +950,7 @@ IMPLEMENTATION:
   rule holds. Collapsible to 🧭; ■ stops a walk.
 - **Every step animates** via FLIP (capture entity rects → run the Game step →
   re-render grid → invert → eased glide). Entities carry `data-ent` keys
-  (player, monsters, animals, villagers, corpses). No teleports, ever.
+  (player, monsters, animals, villagers, corpses). No teleports, ever. *(Superseded for exploration by Steve, 2026-12-14: journeys replace walking; see STEVE-ANSWERS.md. Still true in fights.)*
 - **Each step takes a visible beat** (220ms d-pad, 140ms path) — the 1-tick/step
   time cost that already existed is now FELT, and the day-tick bar + dial update
   per step so the cost is SEEN. (Action economy rule: everything costs time,

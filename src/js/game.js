@@ -26033,7 +26033,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // the monster is HERE, in the grid with you. spawn at a distance, not on top of you.
         // WATER-SPAWN (Steve 2026-10-06): water-affinity wanderers (heron,
         // toad, turtle) take the shore when there's water to take.
-        const px = scholar.mx ?? 4, py = scholar.my ?? 4;
+        // JOURNEYS STEP 1 (2026-12-14): this used to shadow the TILE px/py
+        // with the player's CELL, so the wanderer spawned on world tile
+        // (cell x, cell y) while the log said it was here. Cell coords are
+        // cx/cy; the tile stays px/py.
+        const cx = scholar.mx ?? 4, cy = scholar.my ?? 4;
         let mx, my;
         const wdef = (this.data.monsters || []).find(mm => mm.id === this.wanderer.monsterId) || {};
         if (wdef.waterAffinity) {
@@ -26044,7 +26048,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           do {
             mx = Math.floor(Math.random() * 9); my = Math.floor(Math.random() * 9);
             tries++;
-          } while (tries < 20 && Math.abs(mx - px) + Math.abs(my - py) < 4);
+          } while (tries < 20 && Math.abs(mx - cx) + Math.abs(my - cy) < 4);
         }
         this.spawnWorldMonster({ id: this.wanderer.monsterId, veteran: this.wanderer.veteran }, px, py, { mx, my });
         this.say('Something big is HERE. In the grid with you. You can see it. It can see you.');

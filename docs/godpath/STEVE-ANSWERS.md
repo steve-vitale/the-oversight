@@ -697,3 +697,40 @@ Steve, verbatim (chat, 2026-11-18), on the grudge raids and the rout:
   - The bearer may carry food out.
   - Hungry people weaken, then walk home according to their temperament.
 - The baby system is removed entirely: births, the baby naming rite, and the birth drama.
+
+## 2026-12-14: journeys replace walking; the play loop is the form factor
+
+> "This shouldn't actually change all that much in the game, only how it is
+> accessed. Ideally, we wouldn't even truly lose the open/generated world
+> aspect. We just filter it for them using the journey types and options from
+> there. Allows us to use more 2D imagery to set the scene on each activity.
+> And then the world should be relatively static. Going the same direction
+> should allow you to routinely forage from that area, sometimes you will
+> encounter a monster there. We basically are just removing the clicking tile
+> by tile feature, and each larger node on the map serves as an area to be
+> encountered on a journey node. The node map is the same grid. Fog of war
+> until explored. More explorations record what can be gotten there and
+> estimated risk etc."
+
+> "We still need to land on an acceptable form factor to build to. I need you
+> to focus on the play loop. It all needs to look better, and be less
+> cluttered and confusing. Focus on Apple level minimalist design, and create
+> graphics that help sell the demo gameplay."
+
+> "Yes go with reccomendations, show me screenshots of what it will look like
+> before while build." (approving the five-screen play loop:
+> https://claude.ai/artifact/2nnhf9jfv8BahmsMr4SwPu)
+
+### What follows directly
+
+- You travel by choosing a journey on the map, not by walking cell by cell.
+  The world, its tiles, fog, stock, regrowth and wildlife stay as they are.
+- This supersedes, for exploration only, "nothing teleports" / "travel happens
+  by walking" (MAP.md §0, §4, §6), "No teleports, ever" (DECISIONS 2026-10-04)
+  and "the detail grid is the world … walking feels continuous" (DIRECTIVES).
+  What those rules protected stays: every leg is charged and shown in time and
+  calories, the screen never jumps across a grid, and the world is static.
+- The detail grid stays as data and as the fight board.
+- The approved recommendations: fights move by tapping a square (no d-pad);
+  the night screen shows which god path your road leans toward.
+- The plan and its order of work: `docs/JOURNEYS-CHANGE.md`.

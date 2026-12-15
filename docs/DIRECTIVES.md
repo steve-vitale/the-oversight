@@ -74,7 +74,7 @@ Oversight uses its repository roadmap, agent lanes, Git history and simulation/p
 ## ChangePilot
 - Consequential account, authorization, production, deployment, and repo actions require explicit approval.
 - Do not nag about production authorization (state the blocker once per genuine state change).
-- The detail grid is the world: 9x9 cells per tile, edges blend into neighbors, walking feels continuous. Big features can straddle boundaries.
+- The detail grid is the world: 9x9 cells per tile, edges blend into neighbors, walking feels continuous. Big features can straddle boundaries. *(Superseded for exploration by Steve, 2026-12-14: journeys replace walking; see STEVE-ANSWERS.md. Still true in fights.)*
 - Play the game in free time, acting like a game critic. Look for friction, feel the loop, keep the playtest log current.
 - The pantry is physical: it lives in the hall at haven. The dawn village meal and the player's roster draw only happen when the player is actually at haven — camp wild and you eat from your pack. (Membership still has no check-ins: away members stay members; they just don't get fed.)
 - The cautious edibility test is always available, always honest: unknown lumps can be tested from the carried pack anywhere, not just at the haven stash. Sorting (the camp ritual with knowledgeable people) stays camp-only.
