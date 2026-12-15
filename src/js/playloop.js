@@ -630,8 +630,72 @@
     return el;
   }
 
+  // ---------- the fight ----------
+  // The fight keeps its whole engine and every verb; the play loop only
+  // reskins it. Tap a lit square to move (tbPlayerMove already prices the
+  // path); the d-pad hides because tapping replaces it (Steve approved
+  // tap-to-move 2026-12-14).
+  function fightHead(frame) {
+    const g = G(), st = g.status ? g.status() : {};
+    const f = g.tbfight;
+    let head = frame.querySelector('.pl-fhead');
+    if (!head) { head = document.createElement('header'); head.className = 'pl-fhead'; frame.prepend(head); }
+    const x = g.map.px, y = g.map.py;
+    const name = g.journeyPlaceName ? g.journeyPlaceName(x, y) : 'Here';
+    const mine = !!(f && !f.over && g.tbIsPlayerTurn());
+    const p = g.tbFighter && g.tbFighter('p');
+    const left = p ? (p.moveLeft || 0) : 0;
+    const turn = f && f.over ? 'Over' : mine ? ('Your turn' + (left ? ` · ${left} move` : '')) : 'Their turn';
+    const hp = p && p.maxHp ? pct(p.hp, p.maxHp) : pct(st.health, 100);
+    const food = pct(st.kcal, st.kcalCap || 2400);
+    const m = (label, v) => `<div class="pl-meter${v < 40 ? ' low' : ''}"><span>${label}</span><i><b style="width:${v}%"></b></i></div>`;
+    head.innerHTML = `<div class="pl-fhead-l"><b>${esc(name)}</b><span>${esc(partLabel(g, st))} · Day ${st.day || 1}</span></div>` +
+      `<div class="pl-fhead-r"><span class="pl-turn${mine ? ' on' : ''}" role="status">${esc(turn)}</span>` +
+      `<div class="pl-meters" aria-label="Health ${hp}%, food ${food}%">${m('Health', hp)}${m('Food', food)}</div></div>`;
+  }
+
+  function markReach() {
+    const g = G();
+    const grid = document.querySelector('body.pl-fight .field-layout .detail');
+    if (!grid || !g) return 0;
+    grid.querySelectorAll('.pl-reach').forEach(c => c.classList.remove('pl-reach'));
+    const f = g.tbfight;
+    if (!f || f.over || !g.tbIsPlayerTurn()) return 0;
+    const p = g.tbFighter('p');
+    if (!p || p.moveLeft <= 0) return 0;
+    const taken = new Set();
+    for (const o of f.fighters) {
+      if (!o.alive || o.fled || o.key === 'p') continue;
+      let tiles = [[o.mx, o.my]];
+      try { tiles = g.fighterTiles(o); } catch (e) { console.warn('[playloop] tiles', e); }
+      for (const [tx, ty] of tiles) taken.add(tx + ',' + ty);
+    }
+    let n = 0;
+    grid.querySelectorAll('.cell[data-cx]').forEach(el => {
+      const cx = +el.dataset.cx, cy = +el.dataset.cy;
+      if (cx === p.mx && cy === p.my) return;
+      if (Math.max(Math.abs(cx - p.mx), Math.abs(cy - p.my)) > p.moveLeft) return;
+      if (taken.has(cx + ',' + cy)) return;
+      // The same path and price tbPlayerMove will charge: a lit square is a
+      // promise the move succeeds.
+      const path = g.findPath(p.mx, p.my, cx, cy);
+      if (!path || !path.length) return;
+      const cost = path.reduce((s, [tx, ty]) => s + g.tbTerrainCost(tx, ty), 0);
+      if (cost <= p.moveLeft) { el.classList.add('pl-reach'); n++; }
+    });
+    return n;
+  }
+
+  function fightChrome() {
+    const frame = document.querySelector('.field-layout');
+    if (!frame) return;
+    fightHead(frame);
+    markReach();
+  }
+
   S.PlayLoop = {
     ui,
+    markReach,
     enabled() {
       try { return localStorage.getItem('oversight.playloop') !== 'off'; } catch (e) { return true; }
     },
@@ -663,6 +727,11 @@
     },
     afterClassic() {
       document.body.classList.remove('playloop');
+      const g = G();
+      const fight = this.enabled() && !ui.classic && !!(g && g.tbfight && !g.tbfight.over);
+      document.body.classList.toggle('pl-fight', fight);
+      if (!fight) { const h = document.querySelector('.pl-fhead'); if (h) h.remove(); }
+      else { try { fightChrome(); } catch (e) { console.warn('[playloop] fight', e); } }
       const show = this.enabled() && ui.classic;
       pill().classList.toggle('hidden', !show);
     },

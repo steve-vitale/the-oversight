@@ -16811,6 +16811,7 @@
   function renderMoveGrid() {
     const g = document.querySelector('.ord-gridwrap .detail');
     if (g) { g.innerHTML = renderDetail(Game.status()); wireDetailGrid(g); }
+    try { const PL = globalThis.Scattering && globalThis.Scattering.PlayLoop; if (PL && PL.markReach) PL.markReach(); } catch (e) { console.warn('[playloop] reach', e); }
   }
   // Sync signature: what counts as "something actually changed" this step.
   function moveSig() {

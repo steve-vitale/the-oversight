@@ -1,7 +1,7 @@
 /* PLAY LOOP (Steve approved 2026-12-14). One accent (amber), coral only for
    danger, the system font, generous spacing. Scoped to body.playloop so the
    classic field and fights keep their own look. */
-body.playloop {
+body.playloop, body.pl-fight {
   --pl-bg: #0D0E0C; --pl-s1: #161714; --pl-s2: #1A1B18; --pl-s3: #1F201C; --pl-line: #2E2F2A;
   --pl-text: #F3F1EA; --pl-dim: #A3A39A; --pl-body: #D8D6CE; --pl-amber: #F5A524; --pl-ink: #1A1206; --pl-coral: #FF8A75;
   background: var(--pl-bg); color: var(--pl-text);
@@ -137,3 +137,46 @@ body.playloop #screen { padding: 0; margin: 0; }
 .pl-threat { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 12px 12px 16px; background: #24191A; }
 .pl-threat p { font-size: 14px; line-height: 19px; color: var(--pl-body); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .pl-threat .pl-choice { flex: none; min-height: 44px; padding: 0 18px; }
+
+/* THE FIGHT (play loop skin). Same engine, same verbs, same board; the
+   d-pad gives way to tap-to-move (lit squares), one header carries place,
+   turn and the two meters a fight spends. */
+body.pl-fight, body.pl-fight.in-combat { background: var(--pl-bg); }
+body.pl-fight #app { max-width: 480px; margin: 0 auto; }
+body.pl-fight #screen { background: var(--pl-bg) !important; box-shadow: none !important; }
+body.pl-fight #exphead, body.pl-fight #daytickwrap, body.pl-fight .ord-dpad, body.pl-fight #dpshow,
+body.pl-fight .ord-status, body.pl-fight .ord-taphint, body.pl-fight .combat-turn-status { display: none !important; }
+body.pl-fight .field-layout { gap: 8px; grid-template-rows: 52px minmax(0, 1fr) 84px auto 40px; }
+body.pl-fight #screen:has(.field-layout) { padding: calc(8px + env(safe-area-inset-top)) 12px calc(6px + env(safe-area-inset-bottom)); }
+.pl-fhead { grid-area: status; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 4px; min-width: 0; }
+.pl-fhead-l { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pl-fhead-l b { font-size: 20px; line-height: 24px; font-weight: 700; letter-spacing: -0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-fhead-l span { font-size: 13px; color: var(--pl-dim); }
+.pl-fhead-r { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; flex: none; }
+.pl-turn { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--pl-s3); color: var(--pl-dim); white-space: nowrap; }
+.pl-turn.on { background: var(--pl-amber); color: var(--pl-ink); }
+body.pl-fight .ord-gridwrap { border-radius: 18px; overflow: hidden; background: var(--pl-s1); }
+body.pl-fight .detail .cell { position: relative; }
+body.pl-fight .detail .cell.pl-reach { cursor: pointer; }
+body.pl-fight .detail .cell.pl-reach::after { content: ''; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--pl-amber); opacity: 0.9; box-shadow: 0 0 0 4px rgba(245, 165, 36, 0.18); pointer-events: none; }
+body.pl-fight .ord-narration { background: none; border: 0; }
+body.pl-fight .ord-narration .dialogue-box { background: var(--pl-s1) !important; border: 0 !important; border-radius: 16px; padding: 10px 14px !important; font-family: inherit; font-style: normal; font-size: 15px !important; line-height: 21px !important; color: var(--pl-body); }
+body.pl-fight .ord-narration .dialogue-box * { font-family: inherit; font-style: normal; }
+body.pl-fight .ord-controls { display: block; }
+body.pl-fight .ord-actions { width: 100% !important; max-width: none !important; height: auto !important; gap: 8px !important; margin: 0 !important; }
+body.pl-fight .combat-enemies { height: auto !important; flex: none !important; font-family: inherit; font-size: 14px !important; line-height: 20px !important; opacity: 1 !important; margin: 0 4px !important; color: var(--pl-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.pl-fight .combat-enemies .cc-hpbar { display: inline-block; vertical-align: middle; width: 64px; height: 4px; border-radius: 2px; background: #2A2B26; overflow: hidden; }
+body.pl-fight .combat-enemies .cc-hpbar > span { display: block; height: 100%; background: var(--pl-coral); }
+body.pl-fight .phone-primary-actions { grid-auto-rows: 52px; gap: 8px; margin: 0; }
+body.pl-fight .phone-primary-actions button { min-height: 52px; border-radius: 16px; border: 0; background: var(--pl-s3); color: var(--pl-text); font-family: inherit; font-size: 16px; font-weight: 600; box-shadow: none; }
+body.pl-fight .phone-primary-actions button#c-strike:not(:disabled) { background: var(--pl-amber); color: var(--pl-ink); }
+body.pl-fight .phone-primary-actions button:disabled { opacity: 0.35; }
+body.pl-fight .phone-ally-summary { font-family: inherit; color: var(--pl-dim); margin: 0 4px; }
+body.pl-fight .ord-lowermenu .lowermenu { display: flex; justify-content: space-around; gap: 4px; background: none; border: 0; padding: 0; }
+body.pl-fight .ord-lowermenu .lm-btn { flex: 1; min-height: 40px; border: 0; background: none; color: var(--pl-dim); font-family: inherit; font-size: 14px; font-weight: 600; box-shadow: none; }
+body.pl-fight .ord-lowermenu .lm-btn[aria-expanded="true"] { color: var(--pl-amber); }
+body.pl-fight .field-workspace { background: var(--pl-s1); border-radius: 20px; font-family: inherit; }
+/* Danger stays legible as a quiet coral edge, not a breathing red wash. */
+body.pl-fight #screen::after { animation: none; opacity: 0.45; background: radial-gradient(ellipse at center, transparent 62%, rgba(255, 138, 117, 0.28) 100%); }
+body.pl-fight .ord-gridwrap { display: flex; flex-direction: column; justify-content: center; }
+body.pl-fight .detail .cell.pl-reach::after { z-index: 6; }
