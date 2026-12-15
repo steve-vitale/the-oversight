@@ -39,6 +39,7 @@
     block: null,             // the block that stopped a leg
     msg: null,               // a line this screen wants to show
     mark: null,              // the log entry before the last action (lastLine reads after it)
+    stalk: false,            // a monster's place is up on its board
   };
 
   const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -346,21 +347,6 @@
     }
     return '';
   }
-  // A monster on this ground is a threat, not a lockout: the card sits above
-  // the place's own actions. It closes in on the world's clock.
-  // A monster here (standoff.js): its mood, what you know of it, and what
-  // you can try before any fight. Anything else you do here, or walking
-  // away, risks it coming for you.
-  function threatCard(sd) {
-    const g = G();
-    if (!sd) return '';
-    const nm = cap(sd.name);
-    const opts = sd.options.slice(0, 4).map(o => `<button type="button" class="pl-choice${o.id === 'fight' || o.id === 'strike' ? ' danger' : ''}" data-pl-standoff="${esc(o.id)}"><span>${esc(o.label)}</span></button>`).join('');
-    return `<div class="pl-card pl-trouble pl-threat"><div class="pl-eyebrow">Something is here</div>
-      <p><b>${esc(nm)}.</b> ${esc(sd.line)}${sd.hint ? ` <i>${esc(sd.hint)}</i>` : ''}</p>
-      <div class="pl-standoff">${opts}</div></div>`;
-  }
-
   // ---------- dawn ----------
   const KIND_ICON = {
     forage: '<path d="M6 18c0-7 5-12 12-12 0 7-5 12-12 12z"/><path d="M6 18l7-7"/>',
@@ -465,7 +451,7 @@
     // What's here, from the real cellActions.
     let acts = [];
     try { acts = g.areaActions(); } catch (e) { console.warn('[playloop] areaActions', e); }
-    acts = acts.filter(a => a.label !== 'Fight'); // the threat card owns Fight
+    acts = acts.filter(a => a.label !== 'Fight'); // a monster here is met on the board (stalkBar)
     const salvage = /^(ruin|building|cache|street|plaza)$/.test(t.type);
     const rank = (a) => (salvage && a.label === 'Search') ? -1 : (ACTION_ORDER.indexOf(a.label) + 1 || 99);
     acts.sort((a, b) => rank(a) - rank(b));
@@ -476,41 +462,35 @@
       const def = an && (g.data.animals || []).find(d => d.id === an.id);
       if (def) animalDesc = cap(g.encDescribeAnimal ? g.encDescribeAnimal(def) : (def.description || 'an animal'));
     } catch (e) { console.warn('[playloop] animal', e); }
-    // With a monster here every other action is a risk (standoff.js).
-    let sdHere = false;
-    try { sdHere = !!(g.standoffRead && g.standoffRead()); } catch (e) { console.warn('[playloop] standoff here', e); }
-    const metaFor = (a) => (sdHere ? 'It may come for you' : ((a.label === 'Hunt' || a.label === 'Stalk') && animalDesc) ? animalDesc : (ACTION_META[a.label] || ''));
+    const metaFor = (a) => (((a.label === 'Hunt' || a.label === 'Stalk') && animalDesc) ? animalDesc : (ACTION_META[a.label] || ''));
     const actBtn = (a) => `<button type="button" class="pl-choice" data-pl-act="${esc(a.raw)}" data-cx="${a.cx}" data-cy="${a.cy}"><span>${esc(actionLabel(a))}</span><small>${esc(metaFor(a))}</small></button>`;
     const blockCard = ui.block ? `<div class="pl-card pl-trouble"><div class="pl-eyebrow">The way is blocked</div><p>${esc(blockText(ui.block))}</p><div class="pl-choices">${['fallen_tree', 'rubble', 'washed_out'].includes(ui.block.blockType) || (ui.block.blockType === 'creek' && g.woodCount && g.woodCount() >= 4) ? `<button type="button" class="pl-choice" data-pl="clear"><span>${ui.block.blockType === 'creek' ? 'Bridge it' : ui.block.blockType === 'washed_out' ? 'Scramble across' : 'Clear it'}</span><small>Takes effort</small></button>` : ''}<button type="button" class="pl-choice" data-pl="home"><span>Turn for home</span></button></div></div>` : '';
     const pending = decisionCard() || troubleCard() || blockCard;
+    // A monster hiding here is not shown (you would not know); one running
+    // from you is drawn in the scene. Any other is met on the board.
     let sd = null;
-    try { sd = (!pending && g.standoffRead) ? g.standoffRead() : null; } catch (e) { console.warn('[playloop] standoff', e); }
-    const threat = pending ? '' : threatCard(sd);
-    // A monster standing here outranks what you remembered of the place.
-    if (sd && sd.mood !== 'fearful') riskTxt = '<em class="danger">Not alone</em>';
+    try { sd = g.standoffRead ? g.standoffRead() : null; } catch (e) { console.warn('[playloop] standoff', e); }
     // Another village sighted is news, not a clause in the arrival text.
     const recent = ui.msg ? [] : recentLines();
     const sight = recent.find(l => /^You see smoke on the horizon\./.test(l));
     const news = sight ? `<div class="pl-card pl-news"><div class="pl-eyebrow">Smoke on the horizon</div><p>${esc(sight.replace(/^You see smoke on the horizon\.\s*/, ''))}</p></div>` : '';
-    // A threat or news card takes a row: two choices under it keep one phone screen.
-    const nMain = (threat || news) ? 2 : 3;
+    // A news card takes a row: two choices under it keep one phone screen.
+    const nMain = news ? 2 : 3;
     const main = acts.slice(0, nMain), rest = acts.slice(nMain);
     let line = (ui.msg || recent.filter(l => l !== sight).slice(-3).join(' ') || (info.text || '')).replace(/^Travel \d+ tiles? to [^.]*\.\s*(—\s*)?/, '');
-    if (threat && /^Something moves out there/.test(line)) line = '';
     return `<div class="pl pl-place">
-      <div class="pl-art${threat ? ' short' : ''}">${sceneSVG(kindArt, g.dayPart || 0, x, y, { label: name, creature: creatureHere(sd ? sd.mood : null) })}
+      <div class="pl-art">${sceneSVG(kindArt, g.dayPart || 0, x, y, { label: name, creature: creatureHere(sd ? sd.aware : null) })}
         <div class="pl-pills"><span>${esc(jkind)} · ${esc(partLabel(g, st))}</span><span>Food ${food}% · Water ${water}%</span></div>
         <div class="pl-art-menu">${menuBtn()}</div></div>
       <div class="pl-pad">
         ${stops.length ? `<div class="pl-stops" style="grid-template-columns:repeat(${Math.min(5, stops.length)},minmax(0,1fr))" role="list" aria-label="Today's route">${bar}</div>` : ''}
         <div class="pl-title"><h1>${esc(name)}</h1><span>${visits} · ${riskTxt}</span></div>
-        ${line ? `<p class="pl-line${threat ? ' short' : ''}" data-pl="line">${esc(line)}</p>` : ''}
+        ${line ? `<p class="pl-line" data-pl="line">${esc(line)}</p>` : ''}
         ${news}
-        ${threat}
         ${pending || `<div class="pl-choices${ui.more ? ' scroll' : ''}">${(ui.more ? acts : main).map(actBtn).join('')}
-          ${next ? `<button type="button" class="pl-go" data-pl="next"><span>Go on to ${esc(nextName.toLowerCase())}${sd && sd.leave.word ? `<small>${esc(cap(sd.leave.word))}</small>` : ''}</span>${chevron()}</button>` : ''}</div>`}
+          ${next ? `<button type="button" class="pl-go" data-pl="next"><span>Go on to ${esc(nextName.toLowerCase())}</span>${chevron()}</button>` : ''}</div>`}
         ${selfBar(st)}
-        <div class="pl-foot-row">${rest.length && !pending ? `<button type="button" class="pl-text left" data-pl="more">${ui.more ? 'Fewer' : `More here (${rest.length})`}</button>` : '<span></span>'}<button type="button" class="pl-text" data-pl="home">${g.journeyAtHome() ? '' : `Head home${sd && sd.leave.word ? `<small>${esc(cap(sd.leave.word))}</small>` : ''}`}</button></div>
+        <div class="pl-foot-row">${rest.length && !pending ? `<button type="button" class="pl-text left" data-pl="more">${ui.more ? 'Fewer' : `More here (${rest.length})`}</button>` : '<span></span>'}<button type="button" class="pl-text" data-pl="home">${g.journeyAtHome() ? '' : 'Head home'}</button></div>
       </div>${menuSheet()}</div>`;
   }
   function blockText(b) {
@@ -745,15 +725,8 @@
     try { if (UI().wireSelfBar) UI().wireSelfBar(); } catch (e) { console.warn('[playloop] wire self bar', e); }
     on('[data-pl-act]', el => {
       const cx = +el.dataset.cx, cy = +el.dataset.cy, label = el.dataset.plAct;
-      // A monster here may come for you instead (standoff.js): the roll
-      // happens first, and a provoked fight replaces the action.
-      let provoked = false;
-      act(() => {
-        if (g.standoffTryAct && g.standoffRead && g.standoffRead()) provoked = g.standoffTryAct(label).provoked;
-        if (!provoked && g.areaPrepare(cx, cy)) UI().doContextAction(cx, cy, label);
-      });
+      act(() => { if (g.areaPrepare(cx, cy)) UI().doContextAction(cx, cy, label); });
     });
-    on('[data-pl-standoff]', el => { ui.msg = null; markLog(); try { g.standoffChoose(el.dataset.plStandoff); } catch (e) { console.warn('[playloop] standoff choose', e); } rerender(); });
     on('[data-pl="fire"]', () => { ensureSnap(g.status()); ui.night = true; ui.msg = null; rerender(); });
     on('[data-pl="night-x"]', () => { ui.night = false; rerender(); });
     on('[data-pl="sleep"]', () => {
@@ -798,7 +771,7 @@
   // reskins it. Tap a lit square to move (tbPlayerMove already prices the
   // path); the d-pad hides because tapping replaces it (Steve approved
   // tap-to-move 2026-12-14).
-  function fightHead(frame) {
+  function fightHead(frame, sd) {
     const g = G(), st = g.status ? g.status() : {};
     const f = g.tbfight;
     let head = frame.querySelector('.pl-fhead');
@@ -808,12 +781,15 @@
     const mine = !!(f && !f.over && g.tbIsPlayerTurn());
     const p = g.tbFighter && g.tbFighter('p');
     const left = p ? (p.moveLeft || 0) : 0;
-    const turn = f && f.over ? 'Over' : mine ? ('Your turn' + (left ? ` · ${left} move` : '')) : 'Their turn';
+    const turn = sd ? sd.label : f && f.over ? 'Over' : mine ? ('Your turn' + (left ? ` · ${left} move` : '')) : 'Their turn';
+    // On the board before a fight the pill says where its attention is:
+    // amber while you are unseen, coral once it is on you.
+    const pillCls = sd ? (sd.aware === 'unaware' || sd.aware === 'lost' ? ' on' : ' hot') : (mine ? ' on' : '');
     const hp = p && p.maxHp ? pct(p.hp, p.maxHp) : pct(st.health, 100);
     const food = pct(st.kcal, st.kcalCap || 2400);
     const m = (label, v) => `<div class="pl-meter${v < 40 ? ' low' : ''}"><span>${label}</span><i><b style="width:${v}%"></b></i></div>`;
     head.innerHTML = `<div class="pl-fhead-l"><b>${esc(name)}</b><span>${esc(partLabel(g, st))} · Day ${st.day || 1}</span></div>` +
-      `<div class="pl-fhead-r"><span class="pl-turn${mine ? ' on' : ''}" role="status">${esc(turn)}</span>` +
+      `<div class="pl-fhead-r"><span class="pl-turn${pillCls}" role="status">${esc(turn)}</span>` +
       `<div class="pl-meters" aria-label="Health ${hp}%, food ${food}%">${m('Health', hp)}${m('Food', food)}</div></div>`;
   }
 
@@ -823,6 +799,7 @@
     if (!grid || !g) return 0;
     grid.querySelectorAll('.pl-reach').forEach(c => c.classList.remove('pl-reach'));
     const f = g.tbfight;
+    if (!f && ui.stalk) return markSteps(grid);
     if (!f || f.over || !g.tbIsPlayerTurn()) return 0;
     const p = g.tbFighter('p');
     if (!p || p.moveLeft <= 0) return 0;
@@ -849,6 +826,73 @@
     return n;
   }
 
+  // On the board before a fight a tap moves one square (microMove), and the
+  // monster answers every step with its own stance machine.
+  function markSteps(grid) {
+    const g = G(), s = g.state.scholar;
+    const px = s.mx ?? 4, py = s.my ?? 4;
+    const m = g.playerMonster && g.playerMonster();
+    const taken = new Set();
+    if (m) {
+      let tiles = [[m.mx, m.my]];
+      try { tiles = g.fighterTiles(m); } catch (e) { console.warn('[playloop] tiles', e); }
+      for (const [tx, ty] of tiles) taken.add(tx + ',' + ty);
+    }
+    const detail = g.genDetail(g.map.px, g.map.py);
+    let n = 0;
+    grid.querySelectorAll('.cell[data-cx]').forEach(el => {
+      const cx = +el.dataset.cx, cy = +el.dataset.cy;
+      if (Math.max(Math.abs(cx - px), Math.abs(cy - py)) !== 1) return;
+      if (taken.has(cx + ',' + cy)) return;
+      if (g.cellProps(detail[cy] && detail[cy][cx]).blocks) return;
+      el.classList.add('pl-reach'); n++;
+    });
+    return n;
+  }
+
+  // The monster's place, met on its board (standoff.js): strike, or go on,
+  // or head home, each saying before you press it what it will do.
+  function stalkHere() {
+    const g = G();
+    try {
+      if (ui.night || g.journeyAtHome() || ui.block || g.pendingEncounter || decisionCard()) return null;
+      const sd = g.standoffRead && g.standoffRead();
+      return sd && sd.board ? sd : null;
+    } catch (e) { console.warn('[playloop] stalk', e); return null; }
+  }
+  function stalkBar(sd) {
+    const g = G();
+    const old = document.querySelector('.pl-stalkbar');
+    if (old) old.remove();
+    const host = document.querySelector('body.pl-stalk .ord-controls');
+    if (!host || !sd) return null;
+    const j = g.state.journey;
+    const next = j && j.at < j.path.length ? j.path[j.at] : null;
+    const nextName = next ? g.journeyPlaceName(next.x, next.y) : '';
+    const unseen = sd.aware === 'unaware' || sd.aware === 'lost';
+    const lv = sd.leave;
+    const goCls = lv.kind === 'caught' ? ' risky' : '';
+    const dis = lv.kind === 'blocked' ? ' disabled' : '';
+    const why = esc(lv.why || '');
+    const btns = [`<button type="button" class="pl-sb strike" data-sb="strike">${unseen ? 'Strike first' : 'Fight'}<small>${unseen ? 'It moves second' : 'It knows you are here'}</small></button>`];
+    if (next) btns.push(`<button type="button" class="pl-sb${goCls}" data-sb="next"${dis}>Go on to ${esc(nextName.toLowerCase())}<small>${why}</small></button>`);
+    if (!j || j.kind !== 'home' || !next) btns.push(`<button type="button" class="pl-sb${goCls}" data-sb="home"${dis}>Head home<small>${why}</small></button>`);
+    const wrap = document.createElement('div');
+    wrap.className = 'pl-stalkbar';
+    wrap.style.gridTemplateColumns = `repeat(${btns.length}, minmax(0, 1fr))`;
+    wrap.innerHTML = btns.join('');
+    wrap.querySelectorAll('button').forEach(b => {
+      b.onclick = (ev) => {
+        ev.preventDefault();
+        const k = b.dataset.sb;
+        if (k === 'strike') { markLog(); try { g.standoffStrike(); } catch (e) { console.warn('[playloop] strike', e); } rerender(); return; }
+        walkOn(k === 'home');
+      };
+    });
+    host.prepend(wrap);
+    return btns.length;
+  }
+
   // Leaving a fight is stepping off the board's edge (tbBarrierExit, Steve
   // 2026-10-06). The fight skin moves by tapping lit squares and hides the
   // D-pad, so no tap can leave the board: standing on an edge offers the
@@ -857,6 +901,15 @@
     const g = G();
     const old = document.querySelector('.pl-run');
     if (old) old.remove();
+    // A step on the monster's board redraws only the grid: the header and
+    // the bar follow it, and a monster gone (or a fight begun) redraws all.
+    if (g && !g.tbfight && ui.stalk) {
+      const sd = stalkHere();
+      const frame = document.querySelector('.field-layout');
+      if (!sd || !frame) { rerender(); return null; }
+      fightHead(frame, sd); stalkBar(sd);
+      return null;
+    }
     const f = g && g.tbfight;
     if (!f || f.over || !g.tbIsPlayerTurn() || f.noFlee || (g.state && g.state.arenaContest)) return null;
     const p = g.tbFighter('p');
@@ -886,11 +939,12 @@
     return ok.length;
   }
 
-  function fightChrome() {
+  function fightChrome(sd) {
     const frame = document.querySelector('.field-layout');
     if (!frame) return;
-    fightHead(frame);
+    fightHead(frame, sd);
     markReach();
+    if (sd) { try { stalkBar(sd); } catch (e) { console.warn('[playloop] stalk bar', e); } return; }
     try { edgeRun(); } catch (e) { console.warn('[playloop] edge run', e); }
   }
 
@@ -898,6 +952,7 @@
     ui,
     markReach,
     edgeRun,
+    stalkHere,
     enabled() {
       try { return localStorage.getItem('oversight.playloop') !== 'off'; } catch (e) { return true; }
     },
@@ -912,6 +967,9 @@
       try { if (g.nomad && g.nomad.onRoad && g.nomad.onRoad()) return false; } catch (e) { console.warn('[playloop] road', e); }
       const ac = g.state.activeContest;
       if (ac && ac.arenaSuspended) return false;
+      // A monster on this place: the board, not the picture (stalkBar).
+      ui.stalk = !!stalkHere();
+      if (ui.stalk) return false;
       return true;
     },
     render(root, st) {
@@ -919,7 +977,8 @@
       ensureSnap(st);
       const m = mode(st);
       document.body.classList.add('playloop');
-      document.body.classList.remove('in-combat', 'titan-fight');
+      document.body.classList.remove('in-combat', 'titan-fight', 'pl-fight', 'pl-stalk');
+      ui.stalk = false;
       const html = m === 'night' ? nightScreen(st) : m === 'place' ? placeScreen(st) : m === 'evening' ? eveningScreen(st) : dawnScreen(st);
       root.innerHTML = html;
       wire(root);
@@ -931,9 +990,12 @@
       document.body.classList.remove('playloop');
       const g = G();
       const fight = this.enabled() && !ui.classic && !!(g && g.tbfight && !g.tbfight.over);
-      document.body.classList.toggle('pl-fight', fight);
-      if (!fight) { const h = document.querySelector('.pl-fhead'); if (h) h.remove(); }
-      else { try { fightChrome(); } catch (e) { console.warn('[playloop] fight', e); } }
+      const sd = (this.enabled() && !ui.classic && !fight && g && !g.tbfight) ? stalkHere() : null;
+      ui.stalk = !!sd;
+      document.body.classList.toggle('pl-fight', fight || !!sd);
+      document.body.classList.toggle('pl-stalk', !!sd);
+      if (!fight && !sd) { const h = document.querySelector('.pl-fhead'); if (h) h.remove(); const b = document.querySelector('.pl-stalkbar'); if (b) b.remove(); }
+      else { try { fightChrome(sd); } catch (e) { console.warn('[playloop] fight', e); } }
       const show = this.enabled() && ui.classic;
       pill().classList.toggle('hidden', !show);
     },

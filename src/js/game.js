@@ -308,7 +308,6 @@
       // module's built-in ladder.
       try { this.data.presentation = await get('presentation.json'); } catch (e) { console.warn('[presentation] presentation.json: ' + (e && e.message)); this.data.presentation = null; }
       // NIGHT INTUITIONS (intuitions.js, Steve 2026-12-14): felt, cryptic lines at real upgrade moments.
-      try { this.data.standoff = await get('standoff.json'); } catch (e) { console.warn('[standoff] standoff.json: ' + (e && e.message)); this.data.standoff = null; }
       try { this.data.intuitions = await get('intuitions.json'); } catch (e) { console.warn('[intuitions] intuitions.json: ' + (e && e.message)); this.data.intuitions = null; }
       try { this.data.climates = await get('climates.json'); } catch (e) { console.warn('[regions] climates.json: ' + (e && e.message)); this.data.climates = null; }
       // ENDINGS BY BUILD (2026-10-14): the Table's build-aware beats and the
@@ -25503,6 +25502,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             if (m.watchTurns >= 3) {
               m.stance = 'hungry'; m.watchTurns = 0;
               const w = this.monsterCue(m.id, 'warn'); if (w) this.say(w); else this.say('Its posture changes. Curiosity is over.');
+              const ca = (mdef.encounter || {}).aggroAudio;
+              if (ca) this.audioEvent(ca, {});
             }
           }
           break;
@@ -25517,7 +25518,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (!m.warned) {
             m.warned = true; m.warnTurns = 0;
             const w = this.monsterCue(m.id, 'warn');
-            this.say(w || 'It puffs up. A warning. This is its place.');
+            if (m.warnSaidTurn !== m.turns - 1) this.say(w || 'It puffs up. A warning. This is its place.');
+            m.noticed = true;
+            // You hear it lock on (the deer's charge-up) before it comes.
+            const enc = mdef.encounter || {};
+            const na = enc.noticeAudio || enc.aggroAudio;
+            if (na) this.audioEvent(na, {});
           } else {
             m.warnTurns = (m.warnTurns || 0) + 1;
             if (m.warnTurns >= 2) { this.startCombat(m.id); }
@@ -25536,11 +25542,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // "The beam itself is the argument for leaving."
           maybeCue('curious');
           const tgt = this.nearestTarget(m.mx, m.my);
-          if (tgt.dist <= 5) {
+          // A quiet mover gets closer before it looks up (standoff.js).
+          const noticeAt = (tgt.kind === 'player' && this.monsterNoticeAt) ? this.monsterNoticeAt(m, mdef) : 5;
+          if (tgt.dist <= noticeAt) {
             // noticed someone. the freeze begins. it's aiming, not frozen.
             m.stance = 'territorial'; m.warned = false; m.warnTurns = 0;
             const w = this.monsterCue(m.id, 'warn');
             this.say(w || 'It freezes. Like a deer in headlights. Light gathers behind its eyes.');
+            m.warnSaidTurn = m.turns; // a territorial warning on the very next turn is the same moment
+            m.noticed = true;
           } else {
             // still grazing. drift a little.
             if (Math.random() < 0.3) {

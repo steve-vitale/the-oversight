@@ -785,3 +785,27 @@ verbatim (chat, 2026-12-14):
   risks the fight starting at once.
 - Leaving such a place risks it too, unless you have what it takes to slip
   away ("the right skills etc.").
+
+## 2026-12-15 — alternatives to fighting are played, not picked
+
+After seeing the standoff card (Strike first, Fight, Make yourself loud,
+Throw it food, Watch it, with the risk of each rolled in secret), Steve,
+verbatim (chat, 2026-12-15):
+
+> "But the highbeam deer fight was one where you had to run strafe and listen
+> to audio clues for the charge up in order to survive. If you let a beam hit
+> you full force it was deadly. And I know there are authored encounters but
+> the way we allow access to those, nobody will risk trying a bunch of stuff
+> out that will fail or is unclear to use against a monster. Need another way
+> to express those alternatives to fighting."
+
+### What follows directly
+
+- The monster fights are positional and read by ear: strafing out of the
+  beam, hearing the charge-up. A full beam hit is deadly. Nothing here
+  softens that.
+- A menu of options whose outcome is hidden until you commit is the wrong
+  way to offer alternatives to fighting: players will not gamble on unclear
+  options against a monster.
+- The alternatives need another form. (Built 2026-12-15: the place with a
+  monster on it is its own board, and the alternatives are moves on it.)

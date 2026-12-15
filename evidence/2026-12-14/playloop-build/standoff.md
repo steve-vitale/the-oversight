@@ -1,3 +1,5 @@
+> Superseded 2026-12-15 by `board-encounter.md`: the card and its hidden rolls are gone; a monster's place is now its board.
+
 # A monster on your place is a live danger, played (2026-12-14) [needs-eyes]
 
 Steve, verbatim:

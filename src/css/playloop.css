@@ -139,7 +139,6 @@ body.playloop #screen { padding: 0; margin: 0; }
 
 .pl-pad { min-height: 0; }
 
-.pl-threat { flex-direction: column; padding: 12px 14px; background: #24191A; }
 
 
 
@@ -203,19 +202,18 @@ body.pl-fight .detail .cell.pl-reach::after { z-index: 6; }
 .pl-news { padding: 12px 16px; gap: 4px; border: 1px solid rgba(245,165,36,.3); }
 .pl-news p { margin: 0; font-size: 15px; line-height: 21px; color: var(--pl-body); }
 .pl-evening .pl-line { -webkit-line-clamp: 3; }
-.pl-threat { gap: 8px; }
-.pl-threat p { margin: 0; font-size: 14px; line-height: 20px; color: var(--pl-body); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.pl-threat p i { color: var(--pl-dim); }
-.pl-standoff { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.pl-standoff .pl-choice { min-height: 44px; padding: 0 12px; justify-content: center; }
-.pl-standoff .pl-choice span { font-size: 14px; }
-.pl-go span small { display: block; font-size: 12px; font-weight: 500; color: var(--pl-dim); margin-top: 1px; }
-.pl-line.short { -webkit-line-clamp: 2; }
-.pl-text small { display: block; font-size: 12px; font-weight: 500; color: var(--pl-dim); line-height: 14px; }
-@media (max-height: 760px) {
-  .pl-place .pl-art.short { height: 150px; }
-  .pl-standoff .pl-choice { min-height: 40px; }
-}
 .pl-run { display: flex; gap: 8px; margin-bottom: 8px; }
 .pl-run button { flex: 1; min-height: 44px; border-radius: 14px; border: 1.5px solid var(--pl-amber); background: transparent; color: var(--pl-amber); font-size: 15px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 8px; }
 .pl-run button small { font-size: 11px; font-weight: 500; color: var(--pl-dim); }
+
+/* A MONSTER'S PLACE, ON ITS BOARD (standoff.js). The fight skin, before the
+   fight: the pill says where its attention is; the bar says before you
+   press it what striking or leaving will do. */
+.pl-turn.hot { background: var(--pl-coral); color: var(--pl-ink); }
+.pl-stalkbar { display: grid; gap: 8px; margin-bottom: 8px; }
+.pl-sb { min-height: 52px; border-radius: 16px; border: 0; background: var(--pl-s3); color: var(--pl-text); font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 6px; line-height: 18px; text-align: center; }
+.pl-sb small { font-size: 11px; font-weight: 500; color: var(--pl-dim); line-height: 13px; }
+.pl-sb.strike { background: var(--pl-amber); color: var(--pl-ink); }
+.pl-sb.strike small { color: rgba(13, 14, 12, 0.7); }
+.pl-sb.risky { background: transparent; border: 1.5px solid var(--pl-coral); color: var(--pl-coral); }
+.pl-sb:disabled { opacity: 0.45; cursor: default; }

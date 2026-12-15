@@ -219,7 +219,6 @@ const ASSETS = [
   "./src/data/roads.json?v=5d2540e12-20261212-235057",
   "./src/data/schemas.json?v=5d2540e12-20261212-235057",
   "./src/data/stage-beats.json?v=5d2540e12-20261212-235057",
-  "./src/data/standoff.json?v=5d2540e12-20261212-235057",
   "./src/data/statusEffects.json?v=5d2540e12-20261212-235057",
   "./src/data/synergies.json?v=5d2540e12-20261212-235057",
   "./src/data/table-beats.json?v=5d2540e12-20261212-235057",

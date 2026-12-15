@@ -37,7 +37,10 @@ const K=require('./lib'),fs=require('fs'),path=require('path'),T=K.reporter('boo
   // DESIGN CHANGE ON PURPOSE (2026-12-14): 52 -> 54, intuitions.json (growth
   // is felt, not named) and standoff.json (a monster on your place is a
   // live danger) join the boot data.
-  T.ok('all required and optional JSON requests carry the late build stamp',requests.length===54&&requests.every(r=>new URL(r.url,'https://boot.test/').searchParams.get('v')===version),requests.length);
+  // DESIGN CHANGE ON PURPOSE (2026-12-15): 54 -> 53, standoff.json leaves
+  // the boot data (the standoff is played on the place's board, with no
+  // odds table: Steve 2026-12-15).
+  T.ok('all required and optional JSON requests carry the late build stamp',requests.length===53&&requests.every(r=>new URL(r.url,'https://boot.test/').searchParams.get('v')===version),requests.length);
   T.ok('company favor rules load through the real versioned boot',JSON.stringify(data.favorRules)===JSON.stringify(JSON.parse(fs.readFileSync(path.join(K.ROOT,'src/data/favor-rules.json'),'utf8'))));
   T.ok('network misses bypass warm HTTP cache',requests.every(r=>r.options?.cache==='no-store'));
   T.ok('each boot data request has an exact generated offline key',requests.every(r=>plan.data.includes('./'+r.url.replace(version,encodeURIComponent(stamp)))));
