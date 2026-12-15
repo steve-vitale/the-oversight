@@ -43,11 +43,12 @@
    "title": "Food is the limiter: real items carried home and processed there",
    "status": "in-progress",
    "steve": "We can't get away from having actual items that add weight and go in an inventory, to be processed back at home. Food should be one of the biggest limiters to success and survival of a haven. Everyone has to eat. Places that find a great food solution gain quite a bit of power whether they are physical or magic build.",
-   "today": "The engine already has it: items with weight in the pack, carcasses whose kcal stay hidden until cleaned at home (foodCarcass), unknown food to test, spoilage, cooking and preserving (cooking.json, recipes.json), the pantry, gardens, feasts, and food-powered abilities (foodPower.js). The play loop carries hauls home and processes them at the counter and in the garden with the classic verbs. Food does not yet visibly become power: abilities are used only in classic fights (C11) and growth is C13. placeLore now measures what came into the pack, a carcass by its weight.",
+   "today": "The engine already has it: items with weight in the pack, carcasses whose kcal stay hidden until cleaned at home (foodCarcass), unknown food to test, spoilage, cooking and preserving (cooking.json, recipes.json), the pantry, gardens, feasts, and food-powered abilities (foodPower.js). The play loop carries hauls home and processes them at the counter and in the garden with the classic verbs. Food does not yet visibly become power: abilities are used only in classic fights (C11) and growth is C13. placeLore now measures what came into the pack, a carcass by its weight. Audit (evidence/2026-12-15/paths-audit): the median sowable crop gives 16 kcal a bed a day after 30+ days; bots sowed 238 beds over 16 runs for 5 harvests; long crops (muscadine 365 days, sassafras 730) are sown in runs that end first; only the assigned keeper casts garden magic.",
    "doneWhen": [
     "Coming home, the play loop shows what you carry and lets you process it (clean, test, cook, preserve, store) with the existing verbs",
     "A haven's food solution (gardens, preserving, hunting grounds, magic) visibly turns into power for physical and magic builds",
-    "Food pressure is measured per policy in the panel and stays one of the biggest limits"
+    "Food pressure is measured per policy in the panel and stays one of the biggest limits",
+    "A garden is worth its time and care: a tended bed returns more than the same work spent foraging, set by a sim comparison; every resident who holds garden magic can use it on the beds; the sow choice says honestly when a crop ripens"
    ],
    "sim": "Pantry days, hungry days, food-powered ability use and spoilage per policy (existing panel metrics plus intake telemetry).",
    "sources": [
@@ -65,6 +66,20 @@
     "scripts/test-counter-garden.js",
     "scripts/test-playloop-policy.js"
    ]
+  },
+  {
+   "id": "C15",
+   "title": "Abilities and skills make or break the run",
+   "status": "todo",
+   "steve": "This is a roguelike and the abilities and skills earned and developed as well as the choices of synergistic ones should make or break the game.",
+   "today": "Audit (evidence/2026-12-15/paths-audit, capable bot, 16 seeds x 60 days): stripping every human skill loses 7/16 runs against 1/16 (6 vs 0 discordant, p about 0.03); stripping every System ability, the player's, the villagers' or both, changes nothing measurable (1/16 lost, same villagers alive, same fights won). Of the active abilities the player held, 8 of 22 were never used; villagers' most-held abilities (green_whisper, iron_stomach) are never cast. The play loop offers no ability outside fights: 24 of 68 actions (explore, camp, social, field) are unreachable from its screens. gossip_network is never referenced in code.",
+   "doneWhen": [
+    "An ablation shows System abilities matter as much as skills: stripping them costs runs, on the same panel",
+    "Abilities are powered by food (Steve: \"they were always meant to be powered by food\") and strong enough to change what a run can do",
+    "Every action context (explore, camp, social, field) is reachable from the play loop",
+    "Synergies chosen on purpose beat the same count of unrelated abilities, measured"
+   ],
+   "sim": "The ablation panel (evidence/2026-12-15/paths-audit/ablation): baseline vs stripped player, villagers, all, skills, everything; plus synergy vs no synergy builds. 16 matched seeds, 64 holdouts for small effects."
   },
   {
    "id": "C2",
@@ -168,7 +183,7 @@
    "title": "Villagers pursue their own paths to success and power, as selfish as their personality",
    "status": "todo",
    "steve": "Each villager needs to pursue their own path to success and power. To varying degree of selfishness depending on personality.",
-   "today": "The engine runs villager goals, objectives, win plans, agency, builds and NPC godhood every day; the play loop shows almost none of it. Temperaments and personalities exist (villager-brain, minds, characterGen); how selfishly a villager pursues their path is not yet tied to them.",
+   "today": "The engine runs villager goals, objectives, win plans, agency, builds and NPC godhood every day; the play loop shows almost none of it. Temperaments and personalities exist (villager-brain, minds, characterGen); how selfishly a villager pursues their path is not yet tied to them. Audit (evidence/2026-12-15/paths-audit): the 12 sharing styles do not predict a villager's work for Haven or their growth (the two bots disagree in sign); sharing style is read only for a rare big haul's share (kept food vanishes) and pantry theft. party_up is the top goal for 43 of 103 villagers.",
    "doneWhen": [
     "The evening and the fire show villagers' progress on their own paths in their words",
     "Their paths compete and cooperate with the player's in visible ways",

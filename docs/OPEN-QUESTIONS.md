@@ -176,3 +176,10 @@ Cut both? Default: unchanged until you say.
 A "vassal road" bot would cover them, the way `reference-league` now covers covenants. Is joining someone else's realm a road a real player should take?
 
 Default: no bot until you say (evidence: `evidence/2026-11-20/whole-game/README.md`).
+
+**Q25 (2026-12-15): where does food a selfish villager keeps back go?** Today, when a "selfish" villager has a big day, half the haul is "kept back" and simply disappears. You said each villager pursues power "to varying degree of selfishness depending on personality", and that food is what powers abilities. Options:
+- (a) Into their own store, which feeds their own abilities and growth. A selfish villager grows stronger, and the pantry is poorer.
+- (b) Eaten at once: no hunger for them that day.
+- (c) As now.
+
+Default: (a) once built, since it ties selfishness to power the way you described. Until you say, nothing changes (evidence: `evidence/2026-12-15/paths-audit/README.md`).

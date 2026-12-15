@@ -975,3 +975,30 @@ Steve, verbatim (chat, 2026-12-15):
   (`docs/conversion/ledger.json`; `scripts/test-conversion-ledger.js`
   fails if anything is unmapped).
 - Where a system is thin, it is fleshed out rather than ported as is.
+
+## Abilities, skills and gardens must matter (2026-12-15)
+
+Steve, verbatim (chat, 2026-12-15):
+
+> "Are villagers living their own paths? Cooperating with the collective
+> according to personality? All build types and abilities being gained and
+> actually used? Are abilities any good? This is a roguelike and the
+> abilities and skills earned and developed as well as the choices of
+> synergistic ones should make or break the game.
+> Gardens need to be worth it if they're going to take that long and
+> require so much care."
+
+### What follows directly
+
+- The abilities and skills a run earns and develops, and the synergistic
+  choices among them, should make or break the run.
+- Every build type and ability should be gained and actually used.
+- Villagers live their own paths and cooperate with the collective
+  according to personality.
+- A garden that takes that long and that much care must be worth it.
+
+Measured against these the same day (`evidence/2026-12-15/paths-audit`):
+- human skills make or break a run;
+- System abilities do not;
+- sharing style does not shape cooperation;
+- gardens almost never pay.

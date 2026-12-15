@@ -1,0 +1,12 @@
+arm        n  over  lastDay  pantryEnd  alive  health  deaths  fights  combat results
+none       16     1     61.6       4844   10.9      98    49.4    19.1  {"won":168,"routed":90,"fled":36,"lost":11,"calmed":1}
+player     16     1     61.4       2667   11.1      97    52.4    18.5  {"won":177,"routed":69,"fled":32,"lost":15,"calmed":3}
+villagers  16     1     61.1       1471   11.1      84    54.5    18.1  {"won":154,"routed":98,"fled":23,"lost":12,"calmed":2}
+all        16     1     61.3       2168   11.3      92    58.8    18.7  {"won":170,"routed":82,"fled":33,"lost":13,"calmed":1}
+skills     16     7     57.6       2286    9.2      88    55.4    17.5  {"routed":51,"won":176,"fled":31,"lost":22}
+everything 16     6     57.6       1797    9.3      89    53.5    16.0  {"won":145,"lost":21,"routed":54,"fled":36}
+player: lost when baseline held 1, held when baseline lost 1; alive diff 0.13 ± 0.58; pantry diff -2177 ± 2275
+villagers: lost when baseline held 1, held when baseline lost 1; alive diff 0.13 ± 0.69; pantry diff -3373 ± 2300
+all: lost when baseline held 1, held when baseline lost 1; alive diff 0.38 ± 0.61; pantry diff -2676 ± 2329
+skills: lost when baseline held 6, held when baseline lost 0; alive diff -1.75 ± 0.74; pantry diff -2559 ± 2906
+everything: lost when baseline held 5, held when baseline lost 0; alive diff -1.63 ± 0.78; pantry diff -3047 ± 2398

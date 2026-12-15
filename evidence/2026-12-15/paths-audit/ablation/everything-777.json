@@ -1,0 +1,656 @@
+{
+ "seed": 777,
+ "policy": "capable",
+ "strip": "everything",
+ "days": 60,
+ "outcome": {
+  "pantryEnd": 5771,
+  "alive": 12,
+  "health": 100,
+  "deaths": 42,
+  "combat": {
+   "won": 8,
+   "fled": 3,
+   "routed": 6,
+   "lost": 1
+  },
+  "bearerChanges": 1
+ },
+ "day": 61,
+ "over": false,
+ "won": false,
+ "tele": {
+  "region_start": 1,
+  "ability_granted": 55,
+  "keepsake_deed": 207,
+  "trust": 796,
+  "arc": 3,
+  "person_trust": 2084,
+  "vessel_stash_fetch": 1,
+  "vessel_armor_fetch": 1,
+  "villager_skill": 69,
+  "skill_lesson": 6,
+  "stage_beat": 10,
+  "eat": 193,
+  "ammo_craft": 29,
+  "forage": 38,
+  "track_synergy": 15,
+  "integrate": 66,
+  "godpath_deed": 14,
+  "skill_taught": 8,
+  "skill_taught_deed": 2,
+  "death": 42,
+  "counter_discovered": 30,
+  "track_level": 34,
+  "keepsake_level": 108,
+  "villager_seek_knowledge": 22,
+  "villager_grant": 35,
+  "villager_level_up": 24,
+  "killer_tale": 20,
+  "favor_forage_depart": 1,
+  "villager_talk_teach": 7,
+  "keepsake_passive": 100,
+  "stage_headliner": 7,
+  "favor_forage_talk": 1,
+  "favor_forage_return": 1,
+  "bond_proposed": 12,
+  "village_famine_choice": 34,
+  "wave_unlock": 3,
+  "combat_start": 18,
+  "combat_end": 18,
+  "region_heard": 1,
+  "loot_taken": 18,
+  "disease": 5,
+  "keepsake_power": 29,
+  "challenge_beat_open": 7,
+  "challenge_beat": 7,
+  "contest_fired": 8,
+  "contest_end": 9,
+  "loot_dropped": 10,
+  "broadcast_item_prize": 10,
+  "prize_ability_offer": 1,
+  "keepsake_action": 26,
+  "ability_used": 7,
+  "counter_observed": 11,
+  "armor_craft": 2,
+  "weapon_craft": 4,
+  "show_aired": 2,
+  "companion_kill_beat": 1,
+  "scale_rank": 1,
+  "grounding_changed": 36,
+  "mantle_become": 1,
+  "keepsake_inherit": 1,
+  "fight_finish": 18,
+  "relic_offer_stale": 9,
+  "prize_knowledge_dump": 3,
+  "villager_gear": 7,
+  "prize_evolution_assist": 1,
+  "trigger": 15,
+  "contest_cast_repel": 1,
+  "challenge_item": 1
+ },
+ "playerGranted": [
+  "green_thumb",
+  "dowsing",
+  "dowsing",
+  "iron_stomach",
+  "war_cry",
+  "echo_location",
+  "pocket_sand",
+  "crowd_favorite",
+  "misdirection",
+  "scream_cheese",
+  "scream_cheese",
+  "live_broadcast",
+  "fusion_reactor"
+ ],
+ "villagerGranted": {
+  "green_whisper": 6,
+  "beast_calm": 10,
+  "iron_stomach": 4,
+  "the_touch": 3,
+  "harvest_table": 4,
+  "landslide": 4,
+  "loud_chewer": 4,
+  "the_crowd_moves": 2,
+  "scream_cheese": 2,
+  "mending_hands": 4,
+  "purify": 2,
+  "eyes_in_back": 2,
+  "draw_fire": 10,
+  "bird_strike": 2,
+  "battlefield_grace": 4,
+  "cornucopia": 2,
+  "rally_aura": 2,
+  "translator": 2,
+  "night_eyes": 1,
+  "pack_hunt": 2,
+  "rain_dancer": 2,
+  "fear_aura": 2,
+  "bodyguard": 1
+ },
+ "villagerCombatCasts": {},
+ "villagerAbilityUses": 0,
+ "godVerbs": {},
+ "playerUse": {
+  "keepsake.hold": 4,
+  "keepsake.find_the_gap": 2,
+  "keepsake.come_for_you": 1
+ },
+ "playerUseFail": {},
+ "heldDays": {},
+ "npcHeldDays": {},
+ "playerAbilities": [],
+ "playerTracks": {
+  "combat": {
+   "xp": 27,
+   "level": 1,
+   "skilled": 1
+  },
+  "field": {
+   "xp": 23,
+   "level": 1,
+   "skilled": 1
+  },
+  "social": {
+   "xp": 49,
+   "level": 2,
+   "skilled": 2
+  },
+  "craft": {
+   "xp": 1,
+   "level": 0
+  },
+  "strange": {
+   "xp": 13,
+   "level": 0,
+   "skilled": 0
+  }
+ },
+ "garden": {
+  "harvests": 0,
+  "harvestKcal": 0,
+  "sown": 17,
+  "villagerKcal": 0,
+  "plots": [
+   {
+    "pid": null,
+    "planted": 60,
+    "dead": true,
+    "last": 0
+   },
+   {
+    "pid": null,
+    "planted": 60,
+    "dead": true,
+    "last": 0
+   },
+   {
+    "pid": "dandelion",
+    "planted": 54,
+    "dead": false,
+    "last": 0
+   },
+   {
+    "pid": null,
+    "planted": 0,
+    "dead": false,
+    "last": 0
+   }
+  ]
+ },
+ "villagers": [
+  {
+   "vid": "gen_1rhg5d0",
+   "alive": true,
+   "sharing": "pragmatic",
+   "temper": "cautious",
+   "npcGoal": "record",
+   "goal": "food_security",
+   "work": 15700,
+   "levels": {
+    "combat": 1,
+    "field": 0,
+    "social": 0,
+    "craft": 0,
+    "strange": 0
+   },
+   "xp": {
+    "combat": 28,
+    "field": 11,
+    "social": 13,
+    "craft": 13,
+    "strange": 5,
+    "lastSeek": 10
+   },
+   "abilities": [],
+   "calling": "caregiver"
+  },
+  {
+   "vid": "gen_3lygz6t",
+   "alive": true,
+   "sharing": "transactional",
+   "temper": "withdrawn",
+   "npcGoal": "heal",
+   "goal": "safety",
+   "work": 14500,
+   "levels": {
+    "combat": 0,
+    "field": 3,
+    "social": 0,
+    "craft": 0,
+    "strange": 0
+   },
+   "xp": {
+    "combat": 7,
+    "field": 53,
+    "social": 5,
+    "craft": 0,
+    "strange": 5,
+    "lastSeek": 8
+   },
+   "abilities": [],
+   "calling": "hunter"
+  },
+  {
+   "vid": "gen_4rxfzqo",
+   "alive": true,
+   "sharing": "generous",
+   "temper": "restless",
+   "npcGoal": "protect",
+   "goal": "party_up",
+   "work": 45200,
+   "levels": {
+    "combat": 2,
+    "field": 3,
+    "social": 0,
+    "craft": 2,
+    "strange": 0
+   },
+   "xp": {
+    "combat": 39,
+    "field": 67,
+    "social": 14,
+    "craft": 35,
+    "strange": 6,
+    "lastSeek": 8
+   },
+   "abilities": [],
+   "calling": "forager"
+  },
+  {
+   "vid": "gen_ebe1nqx",
+   "alive": true,
+   "sharing": "selfish",
+   "temper": "dry",
+   "npcGoal": "alone",
+   "goal": "safety",
+   "work": 28200,
+   "levels": {
+    "combat": 0,
+    "field": 3,
+    "social": 0,
+    "craft": 0,
+    "strange": 0
+   },
+   "xp": {
+    "combat": 16,
+    "field": 63,
+    "social": 16,
+    "craft": 15,
+    "strange": 5,
+    "lastSeek": 19
+   },
+   "abilities": [],
+   "calling": "forager"
+  },
+  {
+   "vid": "nadia_khoury",
+   "alive": true,
+   "sharing": "generous",
+   "temper": "warm",
+   "npcGoal": "joy",
+   "goal": "party_up",
+   "work": 16900,
+   "levels": {
+    "combat": 1,
+    "field": 0,
+    "social": 1,
+    "craft": 0,
+    "strange": 0
+   },
+   "xp": {
+    "combat": 24,
+    "field": 17,
+    "social": 29,
+    "craft": 0,
+    "strange": 5,
+    "lastSeek": 12
+   },
+   "abilities": [],
+   "calling": "socialite"
+  },
+  {
+   "vid": "lena_ruiz",
+   "alive": true,
+   "sharing": "pragmatic",
+   "temper": "steady",
+   "npcGoal": "joy",
+   "goal": "party_up",
+   "work": 27200,
+   "levels": {
+    "combat": 0,
+    "field": 1,
+    "social": 0,
+    "craft": 2,
+    "strange": 0
+   },
+   "xp": {
+    "combat": 5,
+    "field": 25,
+    "social": 15,
+    "craft": 43,
+    "strange": 5,
+    "lastSeek": 12
+   },
+   "abilities": [],
+   "calling": "caregiver"
+  },
+  {
+   "vid": "ursula_weber",
+   "alive": true,
+   "sharing": "pragmatic",
+   "temper": "gentle",
+   "npcGoal": "answers",
+   "goal": "build_standing",
+   "work": 13300,
+   "levels": {
+    "combat": 1,
+    "field": 0,
+    "social": 0,
+    "craft": 0,
+    "strange": 0
+   },
+   "xp": {
+    "combat": 19,
+    "field": 15,
+    "social": 8,
+    "craft": 6,
+    "strange": 17,
+    "lastSeek": 13
+   },
+   "abilities": [],
+   "calling": "caregiver"
+  },
+  {
+   "vid": "ruth_goldstein",
+   "alive": true,
+   "sharing": "generous",
+   "temper": "dry",
+   "npcGoal": "protect",
+   "goal": "party_up",
+   "work": 8000,
+   "levels": {
+    "combat": 0,
+    "field": 0,
+    "social": 1,
+    "craft": 0,
+    "strange": 0
+   },
+   "xp": {
+    "combat": 2,
+    "field": 13,
+    "social": 28,
+    "craft": 0,
+    "strange": 5,
+    "lastSeek": 14
+   },
+   "abilities": [],
+   "calling": "explorer"
+  },
+  {
+   "vid": "benoit_lambert",
+   "alive": true,
+   "sharing": "pragmatic",
+   "temper": "prickly",
+   "npcGoal": "lead",
+   "goal": "party_up",
+   "work": 11400,
+   "levels": {
+    "combat": 0,
+    "field": 0,
+    "social": 0,
+    "craft": 0,
+    "strange": 0
+   },
+   "xp": {
+    "combat": 12,
+    "field": 15,
+    "social": 17,
+    "craft": 13,
+    "strange": 5,
+    "lastSeek": 12
+   },
+   "abilities": [],
+   "calling": "forager"
+  },
+  {
+   "vid": "priya_nair",
+   "alive": true,
+   "sharing": "pragmatic",
+   "temper": "intense",
+   "npcGoal": "alone",
+   "goal": "party_up",
+   "work": 7200,
+   "levels": {
+    "combat": 0,
+    "field": 0,
+    "social": 1,
+    "craft": 0,
+    "strange": 0
+   },
+   "xp": {
+    "combat": 4,
+    "field": 12,
+    "social": 31,
+    "craft": 0,
+    "strange": 5,
+    "lastSeek": 13
+   },
+   "abilities": [],
+   "calling": "socialite"
+  },
+  {
+   "vid": "kin_gen_ebe1nqx_17",
+   "alive": true,
+   "sharing": "secretive",
+   "temper": "sardonic",
+   "npcGoal": "alone",
+   "goal": "safety",
+   "work": 9500,
+   "levels": {
+    "combat": 0,
+    "field": 0,
+    "social": 1,
+    "craft": 0,
+    "strange": 0
+   },
+   "xp": {
+    "combat": 9,
+    "field": 11,
+    "social": 31,
+    "craft": 12,
+    "strange": 6,
+    "lastSeek": 32
+   },
+   "abilities": [],
+   "calling": "caregiver"
+  },
+  {
+   "vid": "kin_gen_ebe1nqx_15",
+   "alive": true,
+   "sharing": "grudging",
+   "temper": "bold",
+   "npcGoal": "alone",
+   "goal": null,
+   "work": 1100,
+   "levels": {
+    "combat": 0,
+    "field": 0,
+    "social": 0,
+    "craft": 0,
+    "strange": 0
+   },
+   "xp": {
+    "combat": 2,
+    "field": 13,
+    "social": 0,
+    "craft": 0,
+    "strange": 0,
+    "lastSeek": 33
+   },
+   "abilities": [],
+   "calling": "hunter"
+  },
+  {
+   "vid": "kin_gen_4rxfzqo_12",
+   "alive": false,
+   "sharing": "grudging",
+   "temper": "intense",
+   "npcGoal": "alone",
+   "goal": "knowledge",
+   "work": 1900,
+   "levels": {
+    "combat": 0,
+    "field": 0,
+    "social": 0,
+    "craft": 0,
+    "strange": 0
+   },
+   "xp": {
+    "combat": 3,
+    "field": 1,
+    "social": 7,
+    "craft": 6,
+    "strange": 1
+   },
+   "abilities": [],
+   "calling": "drifter"
+  },
+  {
+   "vid": "kin_gen_3lygz6t_8",
+   "alive": false,
+   "sharing": "selfish",
+   "temper": "dry",
+   "npcGoal": "understand",
+   "goal": "food_security",
+   "work": 1900,
+   "levels": {
+    "combat": 0,
+    "field": 0,
+    "social": 0,
+    "craft": 0,
+    "strange": 0
+   },
+   "xp": {
+    "combat": 2,
+    "field": 14,
+    "social": 1,
+    "craft": 0,
+    "strange": 0,
+    "lastSeek": 38
+   },
+   "abilities": [],
+   "calling": "explorer"
+  },
+  {
+   "vid": "kin_gen_1rhg5d0_4",
+   "alive": false,
+   "sharing": "grudging",
+   "temper": "fidgety",
+   "npcGoal": "alone",
+   "goal": "knowledge",
+   "work": 300,
+   "levels": {
+    "combat": 0,
+    "field": 0,
+    "social": 0,
+    "craft": 0,
+    "strange": 0
+   },
+   "xp": {
+    "combat": 0,
+    "field": 1,
+    "social": 0,
+    "craft": 12,
+    "strange": 0
+   },
+   "abilities": [],
+   "calling": "miser"
+  },
+  {
+   "vid": "kin_gen_1rhg5d0_3",
+   "alive": false,
+   "sharing": "secretive",
+   "temper": "mischievous",
+   "npcGoal": "prove",
+   "goal": "party_up",
+   "work": 3400,
+   "levels": {
+    "combat": 0,
+    "field": 1,
+    "social": 0,
+    "craft": 0,
+    "strange": 0
+   },
+   "xp": {
+    "combat": 7,
+    "field": 20,
+    "social": 2,
+    "craft": 0,
+    "strange": 0,
+    "lastSeek": 42
+   },
+   "abilities": [],
+   "calling": "hunter"
+  },
+  {
+   "vid": "kin_gen_3lygz6t_6",
+   "alive": false,
+   "sharing": "open-handed",
+   "temper": "steady",
+   "npcGoal": "alone",
+   "goal": "knowledge",
+   "work": 1100,
+   "levels": {
+    "combat": 0,
+    "field": 0,
+    "social": 0,
+    "craft": 0,
+    "strange": 0
+   },
+   "xp": {
+    "combat": 0,
+    "field": 15,
+    "social": 2,
+    "craft": 6,
+    "strange": 0
+   },
+   "abilities": [],
+   "calling": "drifter"
+  },
+  {
+   "vid": "gen_qdcf6d4",
+   "alive": false,
+   "sharing": "selfish",
+   "temper": "dry",
+   "npcGoal": "lead",
+   "goal": null,
+   "work": 18940,
+   "levels": {},
+   "xp": {},
+   "abilities": [],
+   "calling": "explorer"
+  }
+ ]
+}
