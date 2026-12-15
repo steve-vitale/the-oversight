@@ -84,7 +84,7 @@
     const surf = (e && typeof e === 'object') ? (e.surface || 'narration') : 'narration';
     if (surf !== 'narration' && surf !== 'feedback') return '';
     const t = (e && typeof e === 'object') ? (e.text || String(e)) : String(e);
-    const clean = String(t).replace(/<\/p>/gi, ' ').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').replace(/\s*\(\d+ ticks?\)\.?$/, '').trim();
+    const clean = String(t).replace(/<\/p>/gi, ' ').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').replace(/\s*\(\d+ ticks?\)\.?$/, '').replace(/\s*Full encounter report in Messages\.?/, '').trim();
     return META.some(re => re.test(clean)) ? '' : clean;
   }
   function markLog() { const log = G().log || []; ui.mark = { at: log.length ? log[log.length - 1] : null }; }
@@ -133,6 +133,47 @@
     }
     return d + ` L390 ${base + 80} L0 ${base + 80} Z`;
   }
+  // The creature that is here, drawn into the scene with the game's own art
+  // (sprites.js: monsters have calm and aggro forms, "identical until aggro";
+  // animals have only their emoji). Ids inside a sprite are prefixed so two
+  // copies on one page never share a gradient.
+  function creatureHere(mood) {
+    const g = G();
+    try {
+      const m = g.playerMonster && g.playerMonster();
+      const SP = S.Sprites;
+      if (m && mood !== 'lurking' && SP) {
+        const titan = g.isTitan && g.isTitan(m.id) && SP.titanSprite ? SP.titanSprite(m.id) : null;
+        const svg = titan || SP.monsterSprite(m.id, mood === 'coming');
+        const mdef = (g.data.monsters || []).find(d => d.id === m.id) || {};
+        if (svg) return { svg, size: mdef.size || 1, key: 'm_' + m.id };
+        if (mdef.emoji) return { emoji: mdef.emoji, size: mdef.size || 1 };
+      }
+      const an = g.state.scholar.animal;
+      if (an && an.id) {
+        const def = g.encAnimalDef ? g.encAnimalDef(an.id) : null;
+        if (def && def.emoji) return { emoji: def.emoji, size: 1 };
+      }
+    } catch (e) { console.warn('[playloop] creature', e); }
+    return null;
+  }
+  function creatureLayer(c, H, x, y, light) {
+    if (!c) return '';
+    const sz = 84 + 26 * Math.max(0, Math.min(3, (c.size || 1)) - 1);
+    const cx = 200 + Math.round(hash(x, y, 31) * 110);
+    const foot = H - 58;
+    const shade = `<ellipse cx="${cx}" cy="${foot}" rx="${Math.round(sz * 0.36)}" ry="6" fill="#000" opacity="0.28"/>`;
+    const dim = light < 1 ? ` style="filter:brightness(${light})"` : '';
+    if (c.svg) {
+      const pre = 'c' + Math.floor(hash(x, y, 77) * 1e6) + '_';
+      const inner = String(c.svg).replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '')
+        .replace(/\bid="([^"]+)"/g, `id="${pre}$1"`).replace(/url\(#([^)]+)\)/g, `url(#${pre}$1)`).replace(/href="#([^"]+)"/g, `href="#${pre}$1"`);
+      const k = sz / 32;
+      return `${shade}<g class="pl-creature"${dim} transform="translate(${cx - sz / 2} ${foot - sz + 6}) scale(${k.toFixed(3)})">${inner}</g>`;
+    }
+    return `${shade}<text class="pl-creature" x="${cx}" y="${foot}" text-anchor="middle" font-size="${Math.round(sz * 0.7)}"${dim}>${esc(c.emoji)}</text>`;
+  }
+
   function sceneSVG(kind, part, x, y, opts) {
     opts = opts || {};
     const H = opts.h || 300;
@@ -199,6 +240,7 @@
       <path d="${hills(x, y, Math.round(H * 0.73), 2, 14)}" fill="${land[2]}"/>
       ${fg}
       ${opts.fire ? `<circle cx="${opts.fire}" cy="${Math.round(H * 0.68)}" r="18" fill="#F5A524" opacity="0.2"/><circle cx="${opts.fire}" cy="${Math.round(H * 0.68)}" r="3.5" fill="#FFC861"/>` : ''}
+      ${creatureLayer(opts.creature, H, x, y, night ? 0.55 : part === 2 ? 0.82 : 1)}
       <rect y="${H - 70}" width="390" height="70" fill="url(#${id}f)"/>
     </svg>`;
   }
@@ -306,12 +348,17 @@
   }
   // A monster on this ground is a threat, not a lockout: the card sits above
   // the place's own actions. It closes in on the world's clock.
-  function threatCard() {
+  // A monster here (standoff.js): its mood, what you know of it, and what
+  // you can try before any fight. Anything else you do here, or walking
+  // away, risks it coming for you.
+  function threatCard(sd) {
     const g = G();
-    const m = g.playerMonster && g.playerMonster();
-    if (!m || (g.inCombat && g.inCombat()) || g.pendingEncounter) return '';
-    const nm = cap(String((g.monsterDisplayName && g.monsterDisplayName(m.id)) || 'something').replace(/\.+$/, ''));
-    return `<div class="pl-card pl-trouble pl-threat"><div><div class="pl-eyebrow">Something is here</div><p>${esc(nm)}.</p></div><button type="button" class="pl-choice danger" data-pl="fight" data-mid="${esc(m.id)}"><span>Fight</span></button></div>`;
+    if (!sd) return '';
+    const nm = cap(sd.name);
+    const opts = sd.options.slice(0, 4).map(o => `<button type="button" class="pl-choice${o.id === 'fight' || o.id === 'strike' ? ' danger' : ''}" data-pl-standoff="${esc(o.id)}"><span>${esc(o.label)}</span></button>`).join('');
+    return `<div class="pl-card pl-trouble pl-threat"><div class="pl-eyebrow">Something is here</div>
+      <p><b>${esc(nm)}.</b> ${esc(sd.line)}${sd.hint ? ` <i>${esc(sd.hint)}</i>` : ''}</p>
+      <div class="pl-standoff">${opts}</div></div>`;
   }
 
   // ---------- dawn ----------
@@ -406,7 +453,7 @@
     const risk = g.placeRisk(x, y);
     const info = g.tileInfo ? g.tileInfo(x, y) : { text: '' };
     const visits = rec.visits <= 1 ? 'First visit' : rec.visits === 2 ? 'Second visit' : `${rec.visits} visits`;
-    const riskTxt = risk.level === 'high' ? '<em class="danger">Risk high</em>' : risk.level === 'some' ? 'Risk some' : 'Risk low';
+    let riskTxt = risk.level === 'high' ? '<em class="danger">Risk high</em>' : risk.level === 'some' ? 'Risk some' : 'Risk low';
     const jkind = j ? (j.kind === 'home' ? 'Heading home' : cap(j.kind)) : 'Out';
     const food = pct(st.kcal, st.kcalCap || 2400), water = pct(st.hydration, 100);
     // Route bar: the planned stops, then Home.
@@ -429,11 +476,18 @@
       const def = an && (g.data.animals || []).find(d => d.id === an.id);
       if (def) animalDesc = cap(g.encDescribeAnimal ? g.encDescribeAnimal(def) : (def.description || 'an animal'));
     } catch (e) { console.warn('[playloop] animal', e); }
-    const metaFor = (a) => ((a.label === 'Hunt' || a.label === 'Stalk') && animalDesc) ? animalDesc : (ACTION_META[a.label] || '');
+    // With a monster here every other action is a risk (standoff.js).
+    let sdHere = false;
+    try { sdHere = !!(g.standoffRead && g.standoffRead()); } catch (e) { console.warn('[playloop] standoff here', e); }
+    const metaFor = (a) => (sdHere ? 'It may come for you' : ((a.label === 'Hunt' || a.label === 'Stalk') && animalDesc) ? animalDesc : (ACTION_META[a.label] || ''));
     const actBtn = (a) => `<button type="button" class="pl-choice" data-pl-act="${esc(a.raw)}" data-cx="${a.cx}" data-cy="${a.cy}"><span>${esc(actionLabel(a))}</span><small>${esc(metaFor(a))}</small></button>`;
     const blockCard = ui.block ? `<div class="pl-card pl-trouble"><div class="pl-eyebrow">The way is blocked</div><p>${esc(blockText(ui.block))}</p><div class="pl-choices">${['fallen_tree', 'rubble', 'washed_out'].includes(ui.block.blockType) || (ui.block.blockType === 'creek' && g.woodCount && g.woodCount() >= 4) ? `<button type="button" class="pl-choice" data-pl="clear"><span>${ui.block.blockType === 'creek' ? 'Bridge it' : ui.block.blockType === 'washed_out' ? 'Scramble across' : 'Clear it'}</span><small>Takes effort</small></button>` : ''}<button type="button" class="pl-choice" data-pl="home"><span>Turn for home</span></button></div></div>` : '';
     const pending = decisionCard() || troubleCard() || blockCard;
-    const threat = pending ? '' : threatCard();
+    let sd = null;
+    try { sd = (!pending && g.standoffRead) ? g.standoffRead() : null; } catch (e) { console.warn('[playloop] standoff', e); }
+    const threat = pending ? '' : threatCard(sd);
+    // A monster standing here outranks what you remembered of the place.
+    if (sd && sd.mood !== 'fearful') riskTxt = '<em class="danger">Not alone</em>';
     // Another village sighted is news, not a clause in the arrival text.
     const recent = ui.msg ? [] : recentLines();
     const sight = recent.find(l => /^You see smoke on the horizon\./.test(l));
@@ -444,19 +498,19 @@
     let line = (ui.msg || recent.filter(l => l !== sight).slice(-3).join(' ') || (info.text || '')).replace(/^Travel \d+ tiles? to [^.]*\.\s*(—\s*)?/, '');
     if (threat && /^Something moves out there/.test(line)) line = '';
     return `<div class="pl pl-place">
-      <div class="pl-art">${sceneSVG(kindArt, g.dayPart || 0, x, y, { label: name })}
+      <div class="pl-art${threat ? ' short' : ''}">${sceneSVG(kindArt, g.dayPart || 0, x, y, { label: name, creature: creatureHere(sd ? sd.mood : null) })}
         <div class="pl-pills"><span>${esc(jkind)} · ${esc(partLabel(g, st))}</span><span>Food ${food}% · Water ${water}%</span></div>
         <div class="pl-art-menu">${menuBtn()}</div></div>
       <div class="pl-pad">
         ${stops.length ? `<div class="pl-stops" style="grid-template-columns:repeat(${Math.min(5, stops.length)},minmax(0,1fr))" role="list" aria-label="Today's route">${bar}</div>` : ''}
         <div class="pl-title"><h1>${esc(name)}</h1><span>${visits} · ${riskTxt}</span></div>
-        ${line ? `<p class="pl-line" data-pl="line">${esc(line)}</p>` : ''}
+        ${line ? `<p class="pl-line${threat ? ' short' : ''}" data-pl="line">${esc(line)}</p>` : ''}
         ${news}
         ${threat}
         ${pending || `<div class="pl-choices${ui.more ? ' scroll' : ''}">${(ui.more ? acts : main).map(actBtn).join('')}
-          ${next ? `<button type="button" class="pl-go" data-pl="next"><span>Go on to ${esc(nextName.toLowerCase())}</span>${chevron()}</button>` : ''}</div>`}
+          ${next ? `<button type="button" class="pl-go" data-pl="next"><span>Go on to ${esc(nextName.toLowerCase())}${sd && sd.leave.word ? `<small>${esc(cap(sd.leave.word))}</small>` : ''}</span>${chevron()}</button>` : ''}</div>`}
         ${selfBar(st)}
-        <div class="pl-foot-row">${rest.length && !pending ? `<button type="button" class="pl-text left" data-pl="more">${ui.more ? 'Fewer' : `More here (${rest.length})`}</button>` : '<span></span>'}<button type="button" class="pl-text" data-pl="home">${g.journeyAtHome() ? '' : 'Head home'}</button></div>
+        <div class="pl-foot-row">${rest.length && !pending ? `<button type="button" class="pl-text left" data-pl="more">${ui.more ? 'Fewer' : `More here (${rest.length})`}</button>` : '<span></span>'}<button type="button" class="pl-text" data-pl="home">${g.journeyAtHome() ? '' : `Head home${sd && sd.leave.word ? `<small>${esc(cap(sd.leave.word))}</small>` : ''}`}</button></div>
       </div>${menuSheet()}</div>`;
   }
   function blockText(b) {
@@ -626,7 +680,8 @@
   }
   function walkOn(home) {
     const g = G();
-    ui.block = null; ui.more = false; ui.msg = null; markLog();
+    // Arriving with nothing new to say shows no line: never an older one from another place.
+    ui.block = null; ui.more = false; ui.msg = null; markLog(); ui.mark.quiet = true;
     if (home && (!g.state.journey || g.state.journey.kind !== 'home')) g.journeyHeadHome();
     // One leg at a time. Heading home keeps walking until home or trouble.
     let guard = 0;
@@ -690,8 +745,15 @@
     try { if (UI().wireSelfBar) UI().wireSelfBar(); } catch (e) { console.warn('[playloop] wire self bar', e); }
     on('[data-pl-act]', el => {
       const cx = +el.dataset.cx, cy = +el.dataset.cy, label = el.dataset.plAct;
-      act(() => { if (g.areaPrepare(cx, cy)) UI().doContextAction(cx, cy, label); });
+      // A monster here may come for you instead (standoff.js): the roll
+      // happens first, and a provoked fight replaces the action.
+      let provoked = false;
+      act(() => {
+        if (g.standoffTryAct && g.standoffRead && g.standoffRead()) provoked = g.standoffTryAct(label).provoked;
+        if (!provoked && g.areaPrepare(cx, cy)) UI().doContextAction(cx, cy, label);
+      });
     });
+    on('[data-pl-standoff]', el => { ui.msg = null; markLog(); try { g.standoffChoose(el.dataset.plStandoff); } catch (e) { console.warn('[playloop] standoff choose', e); } rerender(); });
     on('[data-pl="fire"]', () => { ensureSnap(g.status()); ui.night = true; ui.msg = null; rerender(); });
     on('[data-pl="night-x"]', () => { ui.night = false; rerender(); });
     on('[data-pl="sleep"]', () => {
@@ -787,16 +849,55 @@
     return n;
   }
 
+  // Leaving a fight is stepping off the board's edge (tbBarrierExit, Steve
+  // 2026-10-06). The fight skin moves by tapping lit squares and hides the
+  // D-pad, so no tap can leave the board: standing on an edge offers the
+  // same crossing as a button. A sealed fight shows none (the barrier holds).
+  function edgeRun() {
+    const g = G();
+    const old = document.querySelector('.pl-run');
+    if (old) old.remove();
+    const f = g && g.tbfight;
+    if (!f || f.over || !g.tbIsPlayerTurn() || f.noFlee || (g.state && g.state.arenaContest)) return null;
+    const p = g.tbFighter('p');
+    if (!p || p.moveLeft <= 0) return null;
+    const gm = g.tbGridMax();
+    const dirs = [];
+    if (p.my === gm) dirs.push([0, 1, 'south']);
+    if (p.my === 0) dirs.push([0, -1, 'north']);
+    if (p.mx === 0) dirs.push([-1, 0, 'west']);
+    if (p.mx === gm) dirs.push([1, 0, 'east']);
+    // Only edges that lead somewhere: the world's own edge refuses.
+    const ok = dirs.filter(([dx, dy]) => { const nx = g.map.px + dx, ny = g.map.py + dy; return nx >= 0 && nx <= 8 && ny >= 0 && ny <= 8; });
+    if (!ok.length) return null;
+    const row = document.querySelector('.phone-primary-actions');
+    if (!row || !row.parentElement) return null;
+    const wrap = document.createElement('div');
+    wrap.className = 'pl-run';
+    wrap.innerHTML = ok.map(([dx, dy, w]) => `<button type="button" data-dx="${dx}" data-dy="${dy}">Run for it · ${w}<small>Spends your movement. It may follow.</small></button>`).join('');
+    wrap.querySelectorAll('button').forEach(btn => {
+      btn.onclick = (ev) => {
+        ev.preventDefault();
+        try { g.tbBarrierExit(+btn.dataset.dx, +btn.dataset.dy); } catch (e) { console.warn('[playloop] run', e); }
+        rerender();
+      };
+    });
+    row.parentElement.insertBefore(wrap, row);
+    return ok.length;
+  }
+
   function fightChrome() {
     const frame = document.querySelector('.field-layout');
     if (!frame) return;
     fightHead(frame);
     markReach();
+    try { edgeRun(); } catch (e) { console.warn('[playloop] edge run', e); }
   }
 
   S.PlayLoop = {
     ui,
     markReach,
+    edgeRun,
     enabled() {
       try { return localStorage.getItem('oversight.playloop') !== 'off'; } catch (e) { return true; }
     },

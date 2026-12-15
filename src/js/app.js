@@ -16407,38 +16407,23 @@
     } catch (e) { return ''; }
   }
 
-  // UNIFIED TRACKS (2026-10-14): what your deeds have added up to — five
-  // tracks, level pips and a thin bar to the next level-up. Only after the
-  // System arrives ("If you don't know, it doesn't show": before day 7
-  // nobody is counting). Compact rows for a 390px screen.
+  // GROWTH IS FELT, NOT NAMED (Steve 2026-12-14: "We shouldn't be telling
+  // people the exact path available" ... "Yes probably stop showing that"):
+  // the You sheet no longer shows track levels, bars, XP, the class line or
+  // the god objective. It keeps what the player already felt: the last
+  // night's intuitions (intuitions.js), and a cryptic note when a level-up
+  // is waiting. The engine readers (trackSummary, classLine,
+  // godpathDeedHint) stay for sims, tests and the Table.
   function renderTracksSection() {
     try {
-      if (!Game.state.systemArrived || !Game.trackSummary) return '';
-      const rows = Game.trackSummary();
-      if (!rows.length) return '';
+      if (!Game.state.systemArrived) return '';
+      const nl = Game.state.nightLines;
+      const felt = ((nl && nl.lines) || []).filter(l => l && l.kind !== 'quiet' && l.text).map(l => l.text);
       const q = ((Game.state.scholar || {}).levelUpQueue || []).length;
-      let html = `<details open style="margin:8px 0"><summary style="cursor:pointer;font-size:15px;font-weight:bold">📈 Tracks${q ? ` <span style="opacity:.8;font-weight:normal">(${q} level-up${q > 1 ? 's' : ''} waiting)</span>` : ''}</summary><div style="margin-top:6px">`;
-      // GOD-PATH CLASS (2026-10-14): one line, only once the System has named
-      // it ("If you don't know, it doesn't show").
-      try {
-        const cl = Game.classLine ? Game.classLine('player') : null;
-        if (cl) html += `<div class="small" style="margin:0 0 6px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(cl)}">◈ ${esc(cl)}</div>`;
-        if (cl) {
-          const deedHint = Game.godpathDeedHint ? Game.godpathDeedHint('player') : null;
-          if (deedHint) html += `<div class="small" style="margin:0 0 6px">${esc(deedHint)}</div>`;
-        }
-      } catch (eC) { console.warn('[godpath] class line', eC); }
-      for (const r of rows) {
-        const pips = '●'.repeat(r.level) + '○'.repeat(Math.max(0, r.max - r.level));
-        const span = r.next != null ? Math.max(1, r.next - r.prev) : 1;
-        const pct = r.next != null ? Math.max(0, Math.min(100, Math.round(100 * (r.xp - r.prev) / span))) : 100;
-        const tip = r.next != null ? `${r.xp}/${r.next} to the next level-up` : 'every level reached';
-        html += `<div class="small" style="display:flex;align-items:center;gap:6px;margin:3px 0" title="${esc(tip)}" aria-label="${esc(r.label + ' level ' + r.level + ', ' + tip)}">` +
-          `<span style="width:84px;white-space:nowrap">${esc(r.icon)} ${esc(r.label)}</span>` +
-          `<span style="letter-spacing:1px;white-space:nowrap;opacity:.85">${pips}</span>` +
-          `<span style="flex:1;min-width:40px;height:4px;background:rgba(127,127,127,.25);border-radius:2px;overflow:hidden"><span style="display:block;height:100%;width:${pct}%;background:currentColor;opacity:.8"></span></span>` +
-          `</div>`;
-      }
+      if (!felt.length && !q) return '';
+      let html = `<details open style="margin:8px 0"><summary style="cursor:pointer;font-size:15px;font-weight:bold">🌒 Lately</summary><div style="margin-top:6px">`;
+      for (const t of felt) html += `<p class="small" style="margin:4px 0">${esc(t)}</p>`;
+      if (q) html += `<p class="small" style="margin:4px 0;opacity:.85">Something in you is waiting to settle.</p>`;
       html += `</div></details>`;
       return html;
     } catch (e) { console.warn('[tracks] renderTracksSection', e); return ''; }
@@ -16522,7 +16507,7 @@
         ${renderIntegrationLevel()}
     `;
     slot.innerHTML = `<div class="inlinecard">
-      ${inlineHead('🧬 You — ' + esc(Game.state.scholar.name || 'Wanderer'))}
+      ${inlineHead('🧬 You — ' + esc(Game.state.scholar.name || (((Game.data.villagers || []).find(v => v.id === Game.villagerId) || (Game.data.background_survivors || []).find(v => v.id === Game.villagerId) || {}).name) || 'Wanderer'))}
       ${view.result ? `<p class="inline-result">✓ ${esc(view.result)}</p>` : ''}
       <div class="inline-body">${renderEvolutionOffer()}${Game.state.systemArrived && Game.officeRosterHTML ? '<p><button class="btn sm ghost" data-open-roster>📋 Villager roster</button></p>' : ''}${bodyHtml}</div>
     </div>`;
@@ -16811,7 +16796,7 @@
   function renderMoveGrid() {
     const g = document.querySelector('.ord-gridwrap .detail');
     if (g) { g.innerHTML = renderDetail(Game.status()); wireDetailGrid(g); }
-    try { const PL = globalThis.Scattering && globalThis.Scattering.PlayLoop; if (PL && PL.markReach) PL.markReach(); } catch (e) { console.warn('[playloop] reach', e); }
+    try { const PL = globalThis.Scattering && globalThis.Scattering.PlayLoop; if (PL && PL.markReach) PL.markReach(); if (PL && PL.edgeRun) PL.edgeRun(); } catch (e) { console.warn('[playloop] reach', e); }
   }
   // Sync signature: what counts as "something actually changed" this step.
   function moveSig() {
@@ -18536,9 +18521,13 @@
     if (!tf) return '';
     const p = Game.tbFighter('p');
     const mons = tf.fighters.filter(x => (x.kind === 'monster' || x.kind === 'hostile') && x.alive && !x.fled);
-    const adj = p ? mons.filter(m => Game.fighterDistTo(m, p.mx, p.my) <= (Game.equippedWeapon ? Game.equippedWeapon().range : 1)) : [];
-    const wrange = Game.equippedWeapon ? Game.equippedWeapon().range : 1;
-    const wname = Game.equippedWeapon ? Game.equippedWeapon().name : '';
+    // A weapon that needs ammo you don't have can't strike at all (tbPlayerStrike
+    // refuses before the swing), so Strike stays dark instead of eating taps.
+    const ew = Game.equippedWeapon ? Game.equippedWeapon() : null;
+    const noAmmo = !!(ew && ew.ammo && Game.ammoCount && Game.ammoCount(ew.ammo) < 1);
+    const adj = (p && !noAmmo) ? mons.filter(m => Game.fighterDistTo(m, p.mx, p.my) <= (ew ? ew.range : 1)) : [];
+    const wrange = ew ? ew.range : 1;
+    const wname = ew ? ew.name : '';
     const canScream = Game.hasAbility('scream_cheese') && Game.state.scholar.screamDay !== Game.state.scholar.day;
     const hasWell = Game.hasItem && Game.hasItem('gravity_well');
     // CONTROL VERBS (control-tactics 2026-10-14, Steve: control must change
@@ -18589,7 +18578,7 @@
     return `<div class="combat-enemies" style="font-size:12px;opacity:.85;margin:0 6px 4px">${enemyLine}</div><div class="combat-turn-status" role="status">Your turn · ${p.moveLeft || 0} move · ${p.acted ? 0 : 1} action</div>` +
     (_allyStrip ? `<div class="combat-allies" style="font-size:12px;opacity:.9;margin:0 6px 4px">${_allyStrip}</div>` : '') +
     `<div class="selfbar">
-      <button class="self-btn" id="c-strike" title="${esc(wname)} — range ${wrange}" ${(!adj.length || p.acted) ? 'disabled' : ''}>⚔ Strike${adj.length > 1 ? '…' : ''}</button>
+      <button class="self-btn" id="c-strike" title="${esc(wname)} — range ${wrange}" ${(!adj.length || p.acted) ? 'disabled' : ''}>⚔ ${noAmmo ? `No ${esc(/s$/.test(ew.ammo) ? ew.ammo : ew.ammo + 's')}` : 'Strike'}${adj.length > 1 ? '…' : ''}</button>
       <button class="self-btn" id="c-study" ${p.acted ? 'disabled' : ''}>👁 Study</button>
       ${mons.some(m => m.kind === 'hostile') ? `<button class="self-btn" id="c-talk" ${p.acted ? 'disabled' : ''}>💬 Talk</button>` : ''}
       ${canScream ? `<button class="self-btn" id="c-scream" ${p.acted ? 'disabled' : ''}>🧀 Scream</button>` : ''}

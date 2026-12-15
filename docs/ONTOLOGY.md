@@ -1907,6 +1907,16 @@ The village's Standing with the System — one bar, three sources (war, diplomac
 
 **Consumes:** —
 
+### standoff (`standoff.js`)
+A monster on the place you are at is a live danger, played
+
+**Provides:** —
+
+**Rules:**
+—
+
+**Consumes:** —
+
 ### statusEffects (`statusEffects.js`)
 Data-driven status effect engine. Statuses (poison, disease, bleed, stun, fear, slow, burn) are declared in statusEffects.json; this module provides Game.applyStatus() as the single application path, Game.tickStatuses() for per-turn/per-dayPart ticks, and Game.cureStatus(). Stun-family bridges legacy stunned/stunFull fighter fields; poison/disease mirror s.poisons/s.diseases so herbal_remedy/purify keep working. Replaces ad-hoc status handling.
 

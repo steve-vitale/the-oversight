@@ -23,6 +23,7 @@
 // rules:
 //   - leg_costs_walking: a leg is LEG_STEPS cell steps: tickAction(LEG_STEPS, moving) + LEG_STEPS x walkStepKcal() (JOURNEYS-CHANGE §2.1: the walking cost moves onto the leg, not a new tax)
 //   - one_leg_at_a_time: each leg settles before the next; a fight or a block stops the journey honestly (code: journeyLeg)
+//   - leaving_a_monster: a leg from a place with a monster on it first rolls standoffTryLeave; caught = the fight starts, nothing is walked or charged
 //   - same_arrival_pipeline: every leg is an adjacent travelTo, so blockages, arrival text, reveal, landmarks and checkEncounter run unchanged
 //   - knowledge_only: route ranking and risk read only what the player could know (revealed/seen tiles, visits, what they met); "If you don't know, it doesn't show."
 //   - grid_kept: areaPrepare moves the bearer's cell within the tile; it never crosses tiles and never charges (the leg already paid the walking)
@@ -259,6 +260,13 @@
         if (!p || !p.length) return { ok: false, interrupted: 'lost' };
         j.path = p; j.at = 0;
         return G.journeyLeg();
+      }
+      // A monster here may not let you go (standoff.js): walking away is a
+      // roll on your own senses, quiet and speed. Caught: the fight starts
+      // and the leg is not walked.
+      if (G.standoffTryLeave) {
+        const sl = G.standoffTryLeave();
+        if (!sl.ok) return { ok: false, interrupted: 'combat', caught: true, at: next };
       }
       // Check the way is open before paying for the walk.
       let block = null;

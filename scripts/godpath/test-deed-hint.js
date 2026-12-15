@@ -16,20 +16,25 @@ const K = require('./lib'), T = K.reporter('deed-hint');
   // THE BUILD IS THE GATE (Steve 2026-11-17: deeds "Probably don't need them
   // if too complicating"): live, the objective is the synergies still to find.
   s.synergies = []; G.recomputeActiveSynergies();
-  T.ok('live: the objective is the path synergies still to find (0/2)', /find 2 more synergies that use this path(&#39;|')s abilities \(0\/2\)/.test(render()), G.godpathDeedHint('player'));
+  // DESIGN CHANGE ON PURPOSE (Steve 2026-12-14, "growth is felt, not
+  // named" / "Yes probably stop showing that"): the You sheet never shows
+  // the class or the objective. The engine reader still computes it.
+  T.ok('live: the objective is the path synergies still to find (0/2)', /find 2 more synergies that use this path's abilities \(0\/2\)/.test(G.godpathDeedHint('player')), G.godpathDeedHint('player'));
+  T.ok('the You sheet shows neither the objective nor the class', !render().includes(G.godpathDeedHint('player')) && !render().includes(G.classLine('player')) && !/\d+\/\d+/.test(render()));
   T.ok('live: no deed text is shown', !render().includes(G.data.godpaths.paths.survivalist.god.deed.hint));
   // DESIGN CHANGE ON PURPOSE: the checks below prove the deed-gated mode,
   // still a data switch (rules.capstone.deedGates).
   K.deedGates(G, true);
-  T.ok('known class shows the actual authored objective without naming unknown abilities', render().includes(G.data.godpaths.paths.survivalist.god.deed.hint) && !G.godpathDeedHint('player').includes('Ember Heart'));
+  T.ok('known class computes the actual authored objective without naming unknown abilities', G.godpathDeedHint('player').includes(G.data.godpaths.paths.survivalist.god.deed.hint) && !G.godpathDeedHint('player').includes('Ember Heart'));
+  T.ok('deed-gated: the objective stays off the You sheet', !render().includes(G.data.godpaths.paths.survivalist.god.deed.hint));
   G.hurtVillager(G.villagerId, 999, 'contest');
-  T.ok('real refusal updates the visible progress to the remaining dawn', render().includes('You refused death. Live to see another dawn.'));
+  T.ok('real refusal updates the progress to the remaining dawn', G.godpathDeedHint('player').includes('You refused death. Live to see another dawn.'));
   s.day++;
-  T.ok('completed deed still distinguishes the remaining build/day gates', render().includes('Deed fulfilled. Your build and the day still matter.'));
+  T.ok('completed deed still distinguishes the remaining build/day gates', G.godpathDeedHint('player').includes('Deed fulfilled. Your build and the day still matter.'));
   const deed = G.data.godpaths.paths.survivalist.god.deed;
   const hint = deed.hint; deed.hint = '<img src=x onerror=bad()> & "deed"';
   delete G.state.village.godpathDeeds;
-  T.ok('actual Tracks renderer escapes authored objective content', render().includes('&lt;img src=x onerror=bad()&gt; &amp; &quot;deed&quot;') && !render().includes('<img src=x'));
+  T.ok('authored objective content never reaches the You sheet', !render().includes('img src=x') && !render().includes('&lt;img'));
   deed.hint = hint;
   s.godhood = { active: ['unkillable'], recognized: { unkillable: 84 } };
   T.ok('old recognized gods show no retroactive unfinished objective', !render().includes('data-godpath-deed'));

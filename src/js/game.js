@@ -308,6 +308,7 @@
       // module's built-in ladder.
       try { this.data.presentation = await get('presentation.json'); } catch (e) { console.warn('[presentation] presentation.json: ' + (e && e.message)); this.data.presentation = null; }
       // NIGHT INTUITIONS (intuitions.js, Steve 2026-12-14): felt, cryptic lines at real upgrade moments.
+      try { this.data.standoff = await get('standoff.json'); } catch (e) { console.warn('[standoff] standoff.json: ' + (e && e.message)); this.data.standoff = null; }
       try { this.data.intuitions = await get('intuitions.json'); } catch (e) { console.warn('[intuitions] intuitions.json: ' + (e && e.message)); this.data.intuitions = null; }
       try { this.data.climates = await get('climates.json'); } catch (e) { console.warn('[regions] climates.json: ' + (e && e.message)); this.data.climates = null; }
       // ENDINGS BY BUILD (2026-10-14): the Table's build-aware beats and the
@@ -37520,6 +37521,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // turnIdx = -1: tbAdvance() pre-increments, so the opening pass starts
       // at order[0] — the fastest fighter gets its opening turn (previously
       // the first fighter in the order was silently skipped).
+      // FIRST STRIKE (standoff.js, Steve 2026-12-14): a monster struck before
+      // it noticed you (the highbeam deer's "unaware while grazing") loses
+      // its opening: you act first and it hesitates one turn.
+      if (options && options.unaware) {
+        for (const mf of fighters) if (mf.kind === 'monster' && !mf.elderCalm) { mf.hesitate = Math.max(mf.hesitate || 0, 1); mf._unaware = true; }
+        const ord = this.tbfight.order, pi = ord.indexOf('p');
+        if (pi > 0) { ord.splice(pi, 1); ord.unshift('p'); }
+      }
       this.tbfight.turnIdx = -1;
       this.tbBeginTurn(); // no-op until a turn lands; tbAdvance calls it on arrival
       if (!this.tbIsPlayerTurn()) {
@@ -45991,7 +46000,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // 2. hesitate (fear_aura): it doesn't act this turn
       if (m.hesitate > 0) {
         m.hesitate -= 1;
-        this.say(`${this.encSubject(m)} hesitates. Something about you is wrong. (fear_aura)`);
+        if (m._unaware) { m._unaware = false; this.say(`${this.encSubject(m)} is still turning toward you. You got there first.`); }
+        else this.say(`${this.encSubject(m)} hesitates. Something about you is wrong. (fear_aura)`);
         if (this.tbEndCheck()) return;
         return;
       }

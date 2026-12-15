@@ -755,6 +755,33 @@ path your road leans toward), Steve, verbatim (chat, 2026-12-14):
   close, keepsakes, skills), not from one or two bars.
 - The lines vary; the same night should not read the same twice.
 - Built as `src/js/intuitions.js` with lines in `src/data/intuitions.json`.
-- Open: the classic You sheet still shows exact track numbers, the class line
-  and "Toward X: find N more synergies". Whether those go the same way is not
-  yet asked.
+- The classic You sheet went the same way. Asked whether it should stop
+  showing exact experience numbers, the class name and "Toward X: find N more
+  synergies", Steve, verbatim (chat, 2026-12-14): "Yes probably stop showing
+  that." The sheet now shows only last night's feelings ("Lately"). The
+  endgame Table still seats you by your class: that is the ending, not a
+  progress readout.
+
+## 2026-12-14 — monsters at a place are a live danger, played
+
+After playing a full journey (place screens that never drew the creature
+present; a monster on a place offering only turn-based Fight), Steve,
+verbatim (chat, 2026-12-14):
+
+> "We aren't showing any of our animal visuals on the little scene we show
+> when they are present there. How can we incorporate all our hard work
+> designing interactive monster fights beyond simple turn based combat, like
+> the highbeam deer. Choosing the non fight option on a node with monster
+> present should risk stating the fight right away. So does leaving if you
+> don't have the right skills etc. flesh out all these mechanics."
+
+### What follows directly
+
+- The place scene draws the animal or monster that is there, with the art
+  the game already has.
+- A monster's own authored encounter (the highbeam deer's and the rest) is
+  reachable from the place, not only plain turn-based combat.
+- Doing anything other than fighting on a place where a monster is present
+  risks the fight starting at once.
+- Leaving such a place risks it too, unless you have what it takes to slip
+  away ("the right skills etc.").

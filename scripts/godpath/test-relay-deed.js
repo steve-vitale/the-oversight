@@ -32,12 +32,14 @@ const K = require('./lib'), T = K.reporter('relay-deed');
   T.ok('an old named class cannot bypass actual Relay service', !close().synergy && !close().complete);
   T.ok('reading an unheld office invents no saved work', JSON.stringify(G.state) === missing && !v.godpathDeeds);
   T.ok('known Socialite gets the fitting office objective', G.godpathDeedHint('player') === god.requires.deed?.hint && !!god.requires.deed?.hint);
-  T.ok('actual character renderer displays the earned deed objective', render().includes(god.requires.deed.hint));
+  // DESIGN CHANGE ON PURPOSE (Steve 2026-12-14, growth is felt, not named):
+  // the You sheet no longer displays the objective; the engine computes it.
+  T.ok('the objective is computed but never shown on the You sheet', G.godpathDeedHint('player') === god.requires.deed.hint && !render().includes(god.requires.deed.hint));
   const hint = G.data.godpaths.paths.socialite.god.deed.hint;
   try {
     G.data.godpaths.paths.socialite.god.deed.hint = '<img src=x onerror=alert(1)>';
     const html = render();
-    T.ok('actual character renderer escapes authored objective text', html.includes('&lt;img') && !html.includes('<img src=x'));
+    T.ok('authored objective text never reaches the You sheet', !html.includes('&lt;img') && !html.includes('<img src=x'));
   } finally { G.data.godpaths.paths.socialite.god.deed.hint = hint; }
 
   T.ok('prepared full Socialite kit has no deed before holding the office', close().classOk && close().coreHit && close().kit === 4 && !close().synergy && !close().complete);
@@ -45,7 +47,7 @@ const K = require('./lib'), T = K.reporter('relay-deed');
   G.state.networkLive = true;
   T.ok('real player claim completes the office deed immediately', G.claimRelay() === 'claimed' && G.switchboard().holderId === G.villagerId && close().synergy && close().complete);
   T.ok('claim preserves the real public cost', (v.moodMods || []).some(m => m.kind === 'relay-awe' && m.amt === -4 && m.untilDay === s.day + 14));
-  T.ok('actual character renderer reports fulfillment without bypassing other gates', render().includes('Deed fulfilled. Your build and the day still matter.'));
+  T.ok('fulfillment is computed without bypassing other gates (off the You sheet)', String(G.godpathDeedHint('player')).includes('Deed fulfilled. Your build and the day still matter.') && !render().includes('Deed fulfilled.'));
   T.ok('the live office deed uses the actual appointment day', G.godpathDeedStatus('player', god.id)?.day === G.switchboard().appointedDay);
   T.ok('a detached scholar without a bearer id cannot borrow the live holder deed', !GH.godhoodCloseness({ ...s, villagerId: undefined }, god, s.day).synergy);
   T.ok('office deed does not bypass the day-80 gate', !GH.godhoodCloseness(s, god, 79).complete);
