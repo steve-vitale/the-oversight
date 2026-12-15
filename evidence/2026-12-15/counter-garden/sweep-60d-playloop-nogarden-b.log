@@ -1,0 +1,15 @@
+  [playloop seed 1] days=51 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 2] days=51 end=village-lost wave=3 arc=3 rank=regional table=0 won=0
+  [playloop seed 3] days=60 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 5] days=60 end=survived wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 11] days=60 end=survived wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 13] days=58 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 17] days=45 end=village-lost wave=3 arc=3 rank=regional table=0 won=0
+  [playloop seed 23] days=50 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+
+=== playloop C14 garden ===  (playloop) seeds=[1,2,3,5,11,13,17,23] days=60
+policy        n  won  medD  maxD  maxWave  nat%  inv%  sat%  vests  delib/d  deaths
+playloop      8  0    58    60    4        0     0     0     2      19.9     monster:villager combat:223,monster:combat:86,monster:expedition:50,player:the wild:21,villager:monster:21,villager:a wound that wouldn't close:3,player:the night:1,villager:contest:1,player:dehydration:2,player:lockjaw:1,player:starvation:2,villager:Inspiration:1,player:the arena:2
+  extra: pantryKcalEnd=325 bearerKcalEnd=327.25 bearerHealthEnd=56.75 roster=6.25 bearers=4.38 beds=0 bedsLive=0 bedsDead=0 keeper=0 plDawnCast=0 plDawnListed=0 plJourneys=55.88 plKind_forage=19.88 plWater=4.57 plActions=90.5 plAct_Forage=82.75 plHome=55.25 plCounter=88.63 plCounter_sortask=3.13 plCounterChanged=84 plCounter_test=14.5 plCounter_putaway=22.38 plMeals=41.75 plFires=54.38 plToldAtFire=5.75 plCastTop=0 plCastListed=0 plBottleDrinks=68.63 plKind_visit=8.25 plKind_hunt=14.5 plEmptyTries=25.38 plCounter_cook=9.38 plMonsterMet=62.25 plMonsterLeft=58 plAct_Hunt=7.75 plKind_explore=13.25 plLandmarks=3.63 plInterrupted=1.57 plInt_watched=1.43 plBlocked=3 plCaught=3.29 plDrinks=4.14 plCounter_shell=35.25 plCounter_clean=2.5 plCounter_sort=1.4 plCounter_askclean=1.25 plInt_refused=1
+
+wrote evidence/2026-12-15/counter-garden/sweep-60d-playloop-nogarden-b.json

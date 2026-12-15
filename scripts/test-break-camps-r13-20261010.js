@@ -396,9 +396,14 @@ Game.state.scholar.mx = 4; Game.state.scholar.my = 4;
 labels = Game.cellActions(6, 6) || [];
 check('D1.L3 "Set up camp" offered with tent+fire nearby', labels.includes('Set up camp'), labels.join('|'));
 // app.js maps all four labels to engine calls
+// 2026-12-15: the classic cell buttons now delegate to journeys.js areaDo
+// (app.js doContextAction -> Game.areaDo), which makes the calls; scanned too.
 const appSrc = srcOf('src/js/app.js');
+const journeysSrc = srcOf('src/js/journeys.js');
+const delegates = /Game\.areaDo\(/.test(appSrc);
 for (const l of ['Pitch tent', 'Pack up tent', 'Enter tent', 'Set up camp']) {
-  check('D1.M app.js maps "' + l + '"', appSrc.includes(`label === '${l}'`));
+  const mapped = appSrc.includes(`label === '${l}'`) || (delegates && new RegExp(`'${l}': (\\[|')`).test(journeysSrc));
+  check('D1.M app.js maps "' + l + '"', mapped);
 }
 // tent room wires all 7 buttons to engine functions
 for (const [id, fn] of [['tr-light', 'lightTentFire'], ['tr-feed', 'feedTentFire'], ['tr-cook', 'cookInTent'],

@@ -337,7 +337,8 @@ section('D. dead code: every camp/structure helper defined AND called');
   const files = {};
   // D-scan reads source as TEXT (no eval): include app.js too — the honest-UI
   // callers live there, and it's excluded from the eval list (DOM-only).
-  for (const f of FILES.concat(['src/js/app.js'])) files[f] = srcOf(f);
+  // 2026-12-15: the cell buttons delegate to journeys.js areaDo, which makes the calls.
+  for (const f of FILES.concat(['src/js/app.js', 'src/js/journeys.js'])) files[f] = srcOf(f);
   const all = Object.values(files).join('\n');
   const campHelpers = [
     'pitchTent', 'setUpCamp', 'breakCamp', 'packTent', 'hasCampfireNearby',

@@ -1,0 +1,15 @@
+  [playloop seed 7] days=60 end=survived wave=3 arc=3 rank=regional table=0 won=0
+  [playloop seed 42] days=60 end=survived wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 99] days=52 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 1234] days=55 end=village-lost wave=3 arc=3 rank=regional table=0 won=0
+  [playloop seed 555] days=56 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 777] days=49 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 2026] days=48 end=village-lost wave=4 arc=3 rank=village table=0 won=0
+  [playloop seed 31337] days=44 end=village-lost wave=3 arc=3 rank=village table=0 won=0
+
+=== playloop C14 garden ===  (playloop) seeds=[7,42,99,1234,555,777,2026,31337] days=60
+policy        n  won  medD  maxD  maxWave  nat%  inv%  sat%  vests  delib/d  deaths
+playloop      8  0    55    60    4        0     0     0     0      18.2     monster:villager combat:231,person:ambush:2,monster:combat:99,player:the arena:5,villager:monster:28,player:the wild:11,monster:expedition:41,villager:starvation:2,villager:thirst:3,player:the night:1,villager:a wound that wouldn't close:1,player:dehydration:1,villager:contest:1
+  extra: pantryKcalEnd=75 bearerKcalEnd=408.63 bearerHealthEnd=78.25 roster=7.13 bearers=3 beds=2 bedsLive=0 bedsDead=2 keeper=1 plJourneys=54.25 plKind_hunt=12.38 plActions=78.63 plAct_Forage=71.5 plEmptyTries=26.88 plHome=53.63 plCounter=68.25 plCounter_test=16.25 plCounterChanged=65.13 plCounter_shell=24.25 plCounter_putaway=16 plGarden=5.88 plGarden_make=2 plGardenKeeper=1 plGardenBackIn=2.5 plMeals=31.13 plFires=52.63 plToldAtFire=8.63 plBottleDrinks=67.13 plKind_forage=19.13 plCounter_sortask=3.86 plCounter_cook=7.43 plKind_visit=7.5 plMonsterMet=70.75 plMonsterLeft=64.75 plGarden_sow=2 plAct_Hunt=7.13 plCounter_sort=1.5 plGarden_tend=3.75 plKind_explore=15.25 plLandmarks=6 plCaught=4.86 plCounter_clean=2 plDrinks=3.17 plWater=5.57 plCounter_askclean=1 plBlocked=2 plInterrupted=1.4 plInt_watched=1.4
+
+wrote evidence/2026-12-15/counter-garden/sweep-60d-playloop.json

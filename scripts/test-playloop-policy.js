@@ -56,6 +56,9 @@ function ok(name, cond, extra) {
   // A press that does nothing ("Nothing to test there") is not processing:
   // most presses must change the counter or the pantry.
   ok('counter presses change the counter or the pantry', (c.plCounterChanged || 0) >= Math.ceil((c.plCounter || 0) / 2), JSON.stringify({ presses: c.plCounter, changed: c.plCounterChanged }));
+  // A blocked choice shows its reason but cannot be pressed: a bot that
+  // pressed one left a carcass to spoil (C14 sweep, 2026-12-15).
+  ok('it never presses a blocked counter choice', !(c.plCounterBlocked > 0), JSON.stringify({ blocked: c.plCounterBlocked, clean: c.plCounter_clean, askclean: c.plCounter_askclean }));
   ok('it goes to the fire', (c.plFires || 0) >= 8, JSON.stringify(c));
   ok('no policy errors', !errs.length, errs.slice(0, 3).join(' | '));
   ok('never lost on the way home', !(c.plInt_lost > 0), JSON.stringify(c));

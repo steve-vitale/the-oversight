@@ -1,0 +1,15 @@
+  [playloop seed 7] days=56 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 42] days=53 end=village-lost wave=4 arc=3 rank=village table=0 won=0
+  [playloop seed 99] days=60 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 1234] days=42 end=village-lost wave=3 arc=3 rank=village table=0 won=0
+  [playloop seed 555] days=54 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 777] days=60 end=survived wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 2026] days=58 end=village-lost wave=3 arc=3 rank=regional table=0 won=0
+  [playloop seed 31337] days=44 end=village-lost wave=3 arc=3 rank=village table=0 won=0
+
+=== playloop C14 garden ===  (playloop) seeds=[7,42,99,1234,555,777,2026,31337] days=60
+policy        n  won  medD  maxD  maxWave  nat%  inv%  sat%  vests  delib/d  deaths
+playloop      8  0    56    60    4        0     0     0     1      18.2     monster:villager combat:195,player:the wild:12,monster:expedition:21,monster:combat:114,villager:monster:21,person:ambush:3,player:a stranger:1,villager:contest:1,player:sickness:1,player:the arena:4,player:starvation:3,villager:a wound that wouldn't close:2,player:the night:2,villager:starvation:1
+  extra: pantryKcalEnd=454.25 bearerKcalEnd=637.38 bearerHealthEnd=82.25 roster=6.13 bearers=3.75 beds=2 bedsLive=0 plJourneys=54.88 plKind_hunt=11.5 plActions=83.63 plAct_Forage=78.25 plEmptyTries=26.5 plHome=54 plCounter=69.5 plCounter_test=14 plCounterChanged=68.63 plCounter_shell=26.5 plCounter_putaway=16.75 plGarden=12.13 plGarden_make=2 plMeals=32.25 plFires=53.13 plToldAtFire=6.75 plBottleDrinks=67 plKind_forage=20.75 plCounter_sortask=3.57 plCounter_cook=7.38 plGarden_sow=2 plGarden_tend=8.13 plKind_visit=7.5 plMonsterMet=69.63 plMonsterLeft=64.75 plAct_Hunt=5.38 plCounter_clean=2 plKind_explore=15.13 plCaught=3.63 plLandmarks=5.63 plWater=5.71 plBlocked=2 plCounter_sort=1 plInterrupted=2.57 plInt_watched=2.57 plCounter_askclean=1.5 plDrinks=3.17
+
+wrote evidence/2026-12-15/counter-garden/sweep-60d-playloop.json

@@ -1,0 +1,25 @@
+  [playloop seed 7] days=56 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 42] days=42 end=village-lost wave=3 arc=3 rank=village table=0 won=0
+  [playloop seed 99] days=60 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 1234] days=42 end=village-lost wave=3 arc=3 rank=village table=0 won=0
+  [playloop seed 555] days=54 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 777] days=60 end=survived wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 2026] days=60 end=survived wave=3 arc=3 rank=regional table=0 won=0
+  [playloop seed 31337] days=44 end=village-lost wave=3 arc=3 rank=village table=0 won=0
+  [capable seed 7] days=60 end=survived wave=4 arc=3 rank=national table=0 won=0
+  [capable seed 42] days=59 end=village-lost wave=5 arc=4 rank=regional table=1 won=0
+  [capable seed 99] days=60 end=survived wave=4 arc=3 rank=regional table=0 won=0
+  [capable seed 1234] days=60 end=survived wave=4 arc=3 rank=regional table=0 won=0
+  [capable seed 555] days=60 end=survived wave=4 arc=3 rank=regional table=0 won=0
+  [capable seed 777] days=60 end=survived wave=5 arc=4 rank=regional table=1 won=0
+  [capable seed 2026] days=60 end=survived wave=5 arc=4 rank=regional table=1 won=0
+  [capable seed 31337] days=60 end=survived wave=4 arc=3 rank=national table=0 won=0
+
+=== playloop C14 garden ===  (playloop, capable) seeds=[7,42,99,1234,555,777,2026,31337] days=60
+policy        n  won  medD  maxD  maxWave  nat%  inv%  sat%  vests  delib/d  deaths
+playloop      8  0    56    60    4        0     0     0     1      18.6     monster:villager combat:197,player:the wild:13,monster:expedition:19,monster:combat:108,villager:monster:19,person:ambush:3,player:a stranger:2,villager:sickness:1,villager:a wound that wouldn't close:3,villager:thirst:1,villager:starvation:2,player:the arena:3,player:starvation:3,player:the night:2
+  extra: pantryKcalEnd=979.25 bearerKcalEnd=816.38 bearerHealthEnd=80.13 roster=5.75 bearers=3.63 beds=2 bedsLive=0 plJourneys=54.13 plKind_hunt=11.13 plActions=83.13 plAct_Forage=76.63 plEmptyTries=29.25 plHome=53.13 plCounter=73.75 plCounter_test=15 plCounterChanged=69.75 plCounter_shell=29 plCounter_putaway=16.75 plGarden=14.13 plGarden_make=2 plMeals=31 plFires=52 plToldAtFire=5 plBottleDrinks=66.13 plKind_forage=19.63 plCounter_sortask=3.57 plCounter_cook=6.13 plGarden_sow=2 plGarden_tend=10.13 plKind_visit=7.88 plMonsterMet=66.25 plMonsterLeft=61.5 plAct_Hunt=6.5 plCounter_clean=4.83 plKind_explore=15.5 plCaught=3.13 plLandmarks=6.13 plWater=6.43 plBlocked=2 plCounter_sort=1 plInterrupted=2.33 plInt_watched=2.33 plDrinks=3
+capable       8  0    60    60    5        25    38    0     1      46.3     monster:villager combat:137,monster:expedition:97,monster:combat:99,player:the wild:6,villager:monster:15,villager:sickness:2,villager:a wound that wouldn't close:2,villager:thirst:5,player:a stranger:3,villager:starvation:6,player:starvation:1,player:the arena:1
+  extra: pantryKcalEnd=3156.63 bearerKcalEnd=1178.38 bearerHealthEnd=86 roster=9.5 bearers=1.63 beds=4 bedsLive=2.25
+
+wrote evidence/2026-12-15/counter-garden/sweep-60d.json

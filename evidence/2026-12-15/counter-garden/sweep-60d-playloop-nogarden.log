@@ -1,0 +1,15 @@
+  [playloop seed 7] days=60 end=survived wave=4 arc=3 rank=village table=0 won=0
+  [playloop seed 42] days=60 end=survived wave=3 arc=3 rank=village table=0 won=0
+  [playloop seed 99] days=60 end=survived wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 1234] days=39 end=village-lost wave=3 arc=3 rank=village table=0 won=0
+  [playloop seed 555] days=58 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 777] days=60 end=survived wave=3 arc=3 rank=regional table=0 won=0
+  [playloop seed 2026] days=59 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 31337] days=60 end=survived wave=4 arc=3 rank=village table=0 won=0
+
+=== playloop C14 garden ===  (playloop) seeds=[7,42,99,1234,555,777,2026,31337] days=60
+policy        n  won  medD  maxD  maxWave  nat%  inv%  sat%  vests  delib/d  deaths
+playloop      8  0    60    60    4        0     0     0     0      18.1     monster:villager combat:220,player:the wild:21,player:dehydration:2,villager:monster:27,monster:combat:82,villager:a wound that wouldn't close:2,monster:expedition:9,villager:sickness:4,villager:thirst:4,villager:food poisoning (raw acorn (white oak is mildest — red oak would be worse)):1,player:sickness:1,player:starvation:4,person:ambush:1,villager:starvation:2
+  extra: pantryKcalEnd=797.63 bearerKcalEnd=1358.63 bearerHealthEnd=80.25 roster=4.63 bearers=3.88 beds=0 bedsLive=0 bedsDead=0 keeper=0 plJourneys=58.25 plKind_hunt=12.38 plActions=83.5 plAct_Forage=76.75 plEmptyTries=31.5 plHome=57.75 plCounter=73.5 plCounter_test=14.5 plCounterChanged=72.75 plCounter_shell=30.25 plCounter_putaway=17.25 plMeals=49.63 plFires=57 plToldAtFire=8.25 plBottleDrinks=69.13 plKind_forage=23.75 plCounter_sortask=2.63 plCounter_cook=6.25 plAct_Hunt=6.75 plKind_visit=7.13 plCounter_sort=1.4 plMonsterMet=63.63 plMonsterLeft=58 plKind_explore=15 plLandmarks=6 plInterrupted=1.83 plInt_watched=1.67 plCounter_askclean=1 plWater=5.14 plCaught=3.5 plDrinks=3.57 plCounter_clean=2 plBlocked=2 plInt_refused=1
+
+wrote evidence/2026-12-15/counter-garden/sweep-60d-playloop-nogarden.json

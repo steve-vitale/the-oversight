@@ -1,0 +1,131 @@
+#!/usr/bin/env node
+// The counter and the garden in the play loop (ledger C14). Steve 2026-12-15:
+// "We can't get away from having actual items that add weight and go in an
+// inventory, to be processed back at home. Food should be one of the biggest
+// limiters to success and survival of a haven."
+// Proves on the real engine:
+// - every choice the classic counter offers (app.js's data-stash-* handlers)
+//   has the same engine call in Game.counterDo, so nothing is dropped;
+// - an unknown bag on the counter offers sort/test/nibble/rush/watch, and a
+//   press changes the counter;
+// - a carcass carried home is cleaned at the counter into meat;
+// - the garden's choices are the classic panel's, gated the same way: a new
+//   bed, sowing refused with its reason until you hold seed stock, then sown.
+// Usage: node scripts/test-counter-garden.js [seed]
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+const { loadGame, setupGame, quietLog } = require(path.join(ROOT, 'scripts', 'sim-harness.js'));
+
+let pass = 0, fail = 0;
+function ok(name, cond, extra) {
+  if (cond) { pass++; console.log('ok - ' + name); }
+  else { fail++; console.log('FAIL - ' + name + (extra ? ' :: ' + extra : '')); }
+}
+
+(async () => {
+  const seed = Number(process.argv[2]) || 7;
+
+  // 1. Parity with the classic counter, by source.
+  const app = fs.readFileSync(path.join(ROOT, 'src', 'js', 'app.js'), 'utf8').replace(/\r\n/g, '\n');
+  const a = app.indexOf('// PREP STASH: the kitchen counter.');
+  const b = app.indexOf("slot.querySelectorAll('[data-equip-w]')", a);
+  const classic = [...new Set([...app.slice(a, b).matchAll(/\[data-stash-([a-z]+)\]/g)].map(m => m[1]))];
+  const RENAMED = { experiment: 'nibble', food: 'packfood' };
+  const jsrc = fs.readFileSync(path.join(ROOT, 'src', 'js', 'journeys.js'), 'utf8');
+  const doSrc = jsrc.slice(jsrc.indexOf('counterDo(verb, i, vid) {'), jsrc.indexOf('// Walk on: one leg'));
+  const missing = classic.filter(v => !new RegExp(`case '${RENAMED[v] || v}':`).test(doSrc));
+  ok('every classic counter choice has its engine call in counterDo', a > 0 && b > a && classic.length >= 20 && !missing.length, `classic ${classic.length}; missing ${missing.join(', ')}`);
+
+  const { Game } = await loadGame({ seed });
+  await quietLog(() => setupGame(Game, 'Columbus, Ohio'));
+  const s = Game.state.scholar;
+  ok('at Haven the counter is reachable', Game.atCamp());
+
+  // 2. An unknown bag: the testing choices, and a press changes the counter.
+  const plant = (Game.data.plants || []).find(p => ['berries', 'shoots', 'roots'].includes(p.form) && p.caloriesPerUnit && p.edibility !== 'toxic');
+  const lump = { name: 'unknown berries', lump: { [plant.id]: 3 }, units: 3, kcalEach: 0, foodKind: 'plant', foodState: 'unknown', spoilDay: s.day + 5 };
+  Game.prepStash().push(lump);
+  const c1 = Game.counterOptions();
+  const verbs = (c1 && c1.options || []).map(o => o.verb);
+  ok('an unknown bag offers test, nibble, rush and watch', c1 && c1.item === lump && ['test', 'nibble', 'rush', 'watch'].every(v => verbs.includes(v)), JSON.stringify(verbs));
+  const before = JSON.stringify(Game.prepStash().map(i => [i.name, i.units, i.lump]));
+  await quietLog(() => Game.counterDo('test', c1.idx));
+  ok('testing it changes the counter', JSON.stringify(Game.prepStash().map(i => [i.name, i.units, i.lump])) !== before);
+
+  // 3. A carcass carried home: cleaned at the counter into meat.
+  Game.prepStash().length = 0;
+  const animal = (Game.data.animals || []).find(x => x.calories > 1000) || Game.data.animals[0];
+  const carcass = Game.foodCarcass(animal, animal.calories, s.day);
+  Game.prepStash().push(carcass);
+  if (Game.hasCuttingTool && !Game.hasCuttingTool()) s.inventory.push({ id: 'knife', itemId: 'knife', name: 'Knife', units: 1, kg: 0.2, tool: true, cutting: true });
+  const c2 = Game.counterOptions();
+  const clean = c2 && c2.options.find(o => o.verb === 'clean' || o.verb === 'askclean');
+  ok('a carcass offers cleaning', !!clean, JSON.stringify(c2 && c2.options));
+  if (clean) {
+    await quietLog(() => Game.counterDo(clean.verb, clean.idx, clean.vid));
+    const meat = Game.prepStash().filter(i => i && i.foodKind === 'meat' && i.foodState !== 'carcass');
+    ok('cleaning turns it into meat on the counter', meat.length > 0 && !Game.prepStash().some(i => i && i.foodState === 'carcass'), JSON.stringify(Game.prepStash().map(i => [i.name, i.foodState])));
+    const c3 = Game.counterOptions();
+    const v3 = (c3 && c3.options || []).map(o => o.verb);
+    ok('meat offers cooking and smoking (gated on a fire)', v3.includes('cook') && v3.includes('smoke'), JSON.stringify(c3 && c3.options));
+  }
+
+  // 4. The garden.
+  if (s.insideHaven) Game.gardenDo('outside');
+  const g0 = Game.gardenChoices();
+  const make = g0 && g0.choices.find(c => c.id === 'make');
+  ok('the garden offers a new bed', !!make && make.ok, JSON.stringify(g0 && g0.choices));
+  s.kcal = Math.max(s.kcal || 0, 1500);
+  await quietLog(() => Game.gardenDo('make'));
+  const g1 = Game.gardenChoices();
+  const sow = g1.choices.find(c => c.id === 'sow');
+  ok('a bed is made; sowing without seed stock is refused with its reason', g1.status.count === 1 && sow && !sow.ok && /seed/i.test(sow.reason), JSON.stringify(g1.choices));
+  // Seed stock: two units of a plant you know.
+  (Game.state.codex = Game.state.codex || {}).plants = Game.state.codex.plants || {};
+  Game.state.codex.plants[plant.id] = Object.assign({}, Game.state.codex.plants[plant.id], { level: 2 });
+  s.inventory.push({ name: plant.name, plantId: plant.id, units: 2, kcalEach: plant.caloriesPerUnit || 50, foodKind: 'plant', foodState: 'fresh', spoilDay: s.day + 5 });
+  // A quicker crop held too: the list leads with it (shoots ~30 days, berries ~180).
+  // Held slowest first in the pack (unshift: the berry bush ends up ahead of the shoot), so only a sorted list passes.
+  const edible = (Game.data.plants || []).filter(p => p.caloriesPerUnit && p.edibility !== 'toxic' && p.id !== plant.id);
+  for (const extra of [edible.find(p => p.form === 'shoots'), edible.find(p => p.form === 'berries')].filter(Boolean)) {
+    Game.state.codex.plants[extra.id] = Object.assign({}, Game.state.codex.plants[extra.id], { level: 2 });
+    s.inventory.unshift({ name: extra.name, plantId: extra.id, units: 2, kcalEach: extra.caloriesPerUnit, foodKind: 'plant', foodState: 'fresh', spoilDay: s.day + 5 });
+  }
+  const g2 = Game.gardenChoices();
+  ok('holding seed stock, sowing opens with the seeds you hold', g2.choices.find(c => c.id === 'sow' && c.ok) && g2.seeds.some(o => o.pid === plant.id), JSON.stringify(g2.seeds));
+  const days = g2.seeds.map(o => o.growthDays);
+  ok('the seeds are offered quickest crop first', g2.seeds.length >= 2 && days.every((d, k) => !k || days[k - 1] <= d) && days[0] < days[days.length - 1], JSON.stringify(g2.seeds.map(o => [o.pid, o.growthDays])));
+  await quietLog(() => Game.gardenDo('seed', plant.id));
+  ok('sown: the bed grows something', Game.gardenChoices().status.live === 1, JSON.stringify(Game.gardenChoices().status));
+
+  // 5. The way back in, and a caretaker. Outside the hall the pantry is out
+  // of reach (havenStoresAccess); the play loop has no door, so the garden
+  // offers the way back. A crop outlives days away only with a caretaker.
+  const g3 = Game.gardenChoices();
+  ok('outside at the beds, the garden offers the way back into the hall', !s.insideHaven && g3.choices.some(c => c.id === 'inside' && c.ok), JSON.stringify(g3.choices.map(c => c.id)));
+  await quietLog(() => Game.gardenDo('inside'));
+  ok('back inside: the hall and its stores are in reach again', s.insideHaven === true && Game.havenStoresAccess() !== 'none', JSON.stringify({ inside: s.insideHaven, access: Game.havenStoresAccess() }));
+  // People are out working by day; a caretaker is asked from those at Haven.
+  let g4 = Game.gardenChoices();
+  let kc = g4.choices.find(c => c.id === 'keeper');
+  if (kc && !kc.ok) {
+    ok('with everyone out working, asking a caretaker is refused with its reason', /Nobody at Haven/.test(kc.reason), JSON.stringify(kc));
+    await quietLog(() => Game.fireEvening());
+    g4 = Game.gardenChoices();
+    kc = g4.choices.find(c => c.id === 'keeper');
+  }
+  // Villagers work the tiles around Haven till night (seed 42: nobody home
+  // at dusk either); then the refusal above is the honest answer.
+  if (kc && !kc.ok && /Nobody at Haven/.test(kc.reason)) ok('a caretaker (skipped: nobody home at dusk on this seed; refused with its reason)', true);
+  else ok('at Haven with people home, a caretaker can be asked', !!kc && kc.ok && g4.keepers.length > 0, JSON.stringify({ kc, keepers: g4.keepers.length, part: Game.dayPart }));
+  if (kc && g4.keepers.length) {
+    const who = g4.keepers[0].vid;
+    await quietLog(() => Game.gardenDo('keeper', who));
+    ok('the caretaker is set and named on the garden', Game.gardenChoices().keeper === who && Game.state.village.gardenKeeper === who);
+  }
+
+  console.log(`\n${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

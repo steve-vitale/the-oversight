@@ -454,7 +454,10 @@ const gameSrc = srcOf('src/js/game.js');
 const ledgerSrc = srcOf('src/js/ledger.js');
 const appSrc = fs.readFileSync(path.join(ROOT, 'src/js/app.js'), 'utf8');
 const foodSrc = fs.readFileSync(path.join(ROOT, 'src/js/food.js'), 'utf8');
-const allSrc = gameSrc + '\n' + ledgerSrc + '\n' + appSrc + '\n' + foodSrc;
+// 2026-12-15: the classic cell buttons now delegate to journeys.js areaDo
+// (app.js doContextAction -> Game.areaDo), which makes the calls; scanned too.
+const journeysSrc = fs.readFileSync(path.join(ROOT, 'src/js/journeys.js'), 'utf8');
+const allSrc = gameSrc + '\n' + ledgerSrc + '\n' + appSrc + '\n' + foodSrc + '\n' + journeysSrc;
 const campFns = ['pitchTent', 'packTent', 'enterTent', 'exitTent', 'setUpCamp', 'canSetUpCamp',
   'hasTentNearby', 'hasCampfireNearby', 'breakCamp', 'atPlayerCamp', 'lightTentFire',
   'feedTentFire', 'tentFire', 'cookInTent', 'setTentVent', 'validateInsideTent',

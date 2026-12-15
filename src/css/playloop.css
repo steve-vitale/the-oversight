@@ -135,7 +135,8 @@ body.playloop #screen { padding: 0; margin: 0; }
 .pl-self .ctx-label { display: none; }
 .pl-self .self-btn { border: 1.5px solid var(--pl-line); background: transparent; border-radius: 999px; padding: 8px 14px; min-height: 40px; font-size: 14px; font-weight: 600; color: var(--pl-text); cursor: pointer; }
 
-.pl-choices.scroll { max-height: 40dvh; overflow-y: auto; }
+.pl-choices.scroll { max-height: 34dvh; overflow-y: auto; }
+.pl-counter .pl-choices.scroll { max-height: 30dvh; }
 
 .pl-pad { min-height: 0; }
 
@@ -224,3 +225,24 @@ body.pl-fight .detail .cell.pl-reach::after { z-index: 6; }
 /* The fight starts where you stood: the scene gives way to its grid. */
 @keyframes pl-enter { from { opacity: 0; transform: scale(1.06); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
 body.pl-enter .field-layout .detail { animation: pl-enter 0.55s ease-out; }
+/* The night's broadcast: the System's lines no screen showed (broadcast.js). */
+.pl-cast-lines { display: flex; flex-direction: column; gap: 8px; }
+.pl-cast-lines.scroll { max-height: 46dvh; overflow-y: auto; }
+.pl-cast-line { margin: 0; font-size: 14px; line-height: 1.35; color: var(--pl-body); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.pl-cast-lines.scroll .pl-cast-line { -webkit-line-clamp: unset; display: block; }
+/* First light on the broadcast: one line under the day's header. */
+.pl-cast-strip { display: flex; align-items: center; gap: 10px; margin: 0 20px 6px; padding: 6px 12px; min-height: 32px; border: 1px solid var(--pl-line); border-radius: 14px; background: transparent; color: var(--pl-body); text-align: left; font: inherit; cursor: pointer; }
+.pl-cast-strip .pl-cast-line { flex: 1; font-size: 13px; -webkit-line-clamp: 1; }
+/* The strip's height comes out of the map, so the dawn stays one screen. */
+.pl-dawn.cast .pl-map-svg { max-height: max(120px, calc(100dvh - 616px)); }
+.pl-cast-strip small { flex: none; color: var(--pl-amber); font-size: 12px; padding-top: 1px; }
+.pl-cast-strip[disabled] { cursor: default; opacity: 1; }
+/* A contest card's commentary (the booth, the System), as the classic ticker. */
+.pl-commentary { display: flex; flex-direction: column; gap: 6px; margin: 2px 0 10px; padding-left: 10px; border-left: 2px solid var(--pl-amber); }
+.pl-commentary p { margin: 0; font-size: 13px; line-height: 1.35; color: var(--pl-body); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+/* With a counter or garden card up, the evening's line keeps to two lines. */
+.pl-evening.has-card .pl-line { -webkit-line-clamp: 2; }
+.pl-garden .pl-choices.scroll { max-height: 30dvh; }
+.pl-garden-beds { margin: -4px 0 8px; font-size: 13px; color: var(--pl-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A card up at Haven: the scene gives it room (one phone screen at 736). */
+.pl-evening.has-card .pl-art.short { height: clamp(120px, 18dvh, 200px); }

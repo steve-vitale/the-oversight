@@ -41,9 +41,9 @@
   {
    "id": "C14",
    "title": "Food is the limiter: real items carried home and processed there",
-   "status": "todo",
+   "status": "in-progress",
    "steve": "We can't get away from having actual items that add weight and go in an inventory, to be processed back at home. Food should be one of the biggest limiters to success and survival of a haven. Everyone has to eat. Places that find a great food solution gain quite a bit of power whether they are physical or magic build.",
-   "today": "The engine already has it: items with weight in the pack, carcasses whose kcal stay hidden until cleaned at home (foodCarcass), unknown food to test, spoilage, cooking and preserving (cooking.json, recipes.json), the pantry, gardens, feasts, and food-powered abilities (foodPower.js). The play loop shows the pack as Food %, carries hauls home, and reaches processing only through the classic Haven screens. placeLore now measures what came into the pack, a carcass by its weight.",
+   "today": "The engine already has it: items with weight in the pack, carcasses whose kcal stay hidden until cleaned at home (foodCarcass), unknown food to test, spoilage, cooking and preserving (cooking.json, recipes.json), the pantry, gardens, feasts, and food-powered abilities (foodPower.js). The play loop carries hauls home and processes them at the counter and in the garden with the classic verbs. Food does not yet visibly become power: abilities are used only in classic fights (C11) and growth is C13. placeLore now measures what came into the pack, a carcass by its weight.",
    "doneWhen": [
     "Coming home, the play loop shows what you carry and lets you process it (clean, test, cook, preserve, store) with the existing verbs",
     "A haven's food solution (gardens, preserving, hunting grounds, magic) visibly turns into power for physical and magic builds",
@@ -54,14 +54,24 @@
     "docs/SURVIVAL-LEVERS.md",
     "docs/INTAKE-TELEMETRY.md",
     "docs/GARDENS.md"
+   ],
+   "done": [
+    "The counter card offers every verb the classic Haven stores offers (journeys.js counterOptions/counterDo: sort, test, rush, nibble, watch, clean, shell, cook, smoke, render, eat raw, pemmican, pack food, stage, ask someone, all-at-once batches, put away), each with its reason when blocked; Eat raw now sorts last. scripts/test-counter-garden.js proves classic parity, that testing changes the counter, and that a carcass cleans into meat that then offers cook and smoke",
+    "The garden reaches the play loop: the evening card shows the beds and offers make, sow (quickest crop first), tend, harvest, reclaim and a caretaker chosen from who is at Haven, with the way back into the hall (game.js gardenChoices/gardenDo). Browser proof by touch at 390x736 and 390x844",
+    "The bot found and the commit fixes: it pressed a blocked clean and the carcass spoiled (survival 5/8 to 2/8; policy now ignores blocked choices, test added); the garden left the bearer outside the hall with no way back to the stores (1/8); a caretaker could only be named from inside the garden gate",
+    "16 matched seeds x 60 days (evidence/2026-12-15/counter-garden): garden 6/16 survived vs no garden 7/16 (discordant 5 vs 6, noise); pantry at the end 2384 vs 561 kcal; roster 6.4 vs 5.4. No bed was ever harvested: neighbour raids trampled 46 beds in 4 seeds, weeds none. The raids are the commons system answering heavy foraging on their turf; the deal that stops them is classic-only (C7)"
+   ],
+   "proof": [
+    "scripts/test-counter-garden.js",
+    "scripts/test-playloop-policy.js"
    ]
   },
   {
    "id": "C2",
    "title": "The System's voice and the contests, in the play loop",
-   "status": "todo",
+   "status": "in-progress",
    "steve": "Where are you at on the system/contests? We had so many good system lines that were very funny. Lots of contest work.",
-   "today": "The System still talks (seed 7, capable, 40 days: 272 System lines, 256 pass the play loop's message filter), but the place screen shows at most the last 3 lines of an action; lines during a journey leg, the evening and the night mostly go to the classic Messages log. Contest decisions are a card; the show, the arena and the commentary are classic screens. 'The System notes' lines are filtered as bookkeeping on purpose (growth is felt, not named).",
+   "today": "The System's lines reach the play loop through systemFeed. Contest decisions and their commentary are a card in the play loop; the arena and the show's phases still play on the classic screens. Most overnight lines are contest and show narration and wait in the dawn list. 'The System notes' lines are filtered as bookkeeping on purpose (growth is felt, not named).",
    "doneWhen": [
     "Every System line the engine produces reaches a play-loop surface or is filtered for a recorded reason",
     "Contests are played in the place-screen form, with their authored phases and commentary",
@@ -73,6 +83,14 @@
     "docs/CONTESTS.md",
     "docs/ALIEN-PLAYERS.md",
     "docs/FANS.md"
+   ],
+   "done": [
+    "src/js/systemFeed.js notes every System line (the 📺 mark) at emit until a play-loop surface shows it: the line under a place or Haven, the fight log, the arena, a contest card (two commentary lines), first light (the best overnight line, the rest one tap away) and the night (the day's best two, the rest under More from the broadcast). Lines nobody showed are counted, and filtered lines carry their reason (bookkeeping, decoration, another surface)",
+    "scripts/test-system-feed.js counts produced against shown, listed and filtered on real runs with narration on (seeds 7, 42, 99; 20 and 40 days): nothing unaccounted. Seed 7, 20 days: 173 lines; fight 72, dawn 13, night 6 shown; 72 listed; 7 filtered as decoration",
+    "Browser proof at 390x736 and 390x844 with the System's real lines: night shows two and More (1); dawn shows the best line with +1 more, which opens the list while Set out stays"
+   ],
+   "proof": [
+    "scripts/test-system-feed.js"
    ]
   },
   {
@@ -136,7 +154,7 @@
    "title": "Other havens: cooperative or competitive",
    "status": "todo",
    "steve": "And other havens are cooperative or competitive.",
-   "today": "Other villages, roads, relays, pods, membership and comms exist (classic screens). The play loop's Visit kind walks to a known village only.",
+   "today": "Other villages, roads, relays, pods, membership and comms exist (classic screens). The play loop's Visit kind walks to a known village only. Measured (evidence/2026-12-15/counter-garden): the play-loop bot forages neighbours' ground, tension climbs, and with no deal they raid every 3 to 4 days (70 raids, 4 seeds x 60 days), trampling every garden before it ripens. Talking about the shared ground at their fire is the classic-only answer.",
    "doneWhen": [
     "Other havens act on the same places (forage, loot, snares) and that is learned",
     "Cooperation and competition between havens are played from the play loop"
@@ -908,6 +926,12 @@
    "work": "C11",
    "disposition": "keep",
    "why": "The engine for poison, bleed, fear and the rest. Applied by the engine; app.js only draws the badges."
+  },
+  "systemFeed": {
+   "status": "native",
+   "work": "C2",
+   "disposition": "keep",
+   "why": "Built for the play loop: carries every System line to a play-loop surface (night, dawn, contest card, the line under a place) and accounts for the rest."
   },
   "table": {
    "status": "classic-only",

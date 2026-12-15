@@ -1951,6 +1951,16 @@ Tool prerequisites, raw materials, village stash ledger, personal caches. (Save/
 
 **Consumes:** scholar.inventory, state.codex
 
+### systemFeed (`systemFeed.js`)
+The System's lines reach the play loop (ledger C2; Steve
+
+**Provides:** —
+
+**Rules:**
+—
+
+**Consumes:** —
+
 ### table-assimilated (`table-assimilated.js`)
 The Assimilated path — the long con. You don't negotiate freedom; you negotiate PLACEMENT: which branch takes you, which access tier, which secrets. Three picks, each a real tradeoff. The safest ending — there is almost no failure here, only worse quarters. The show component is the leaked footage: the only path whose broadcast is contraband. Light = Trojan horse (smuggle the truth inside); dark = true believer (you actually want the warm light).
 

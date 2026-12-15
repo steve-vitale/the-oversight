@@ -24,7 +24,8 @@
 //          kind of day until it gives nothing or it is time to turn back;
 //          water when low; a monster on the place: back off and leave, or
 //          strike first when unseen and strong enough
-//   home   the counter: clean, sort, cook, put away; eat when hungry; the fire
+//   home   the counter: clean, sort, cook, smoke, put away; the garden:
+//          harvest, tend, sow what you hold, a first bed; eat when hungry; the fire
 //   always drink at water when thirsty, fill bottles before setting out and
 //          when low, drink from the pack when thirsty and nothing to drink
 //          is here (the pack sheet's Drink)
@@ -35,20 +36,43 @@ const { capable } = require('./capable');
 // The play loop's own choices: nothing else is reached on Game.
 const SURFACE = [
   'journeyKinds', 'journeyStart', 'journeyWalk', 'journeyAtHome', 'journeyPlanned', 'journeyStay', 'journeyEnd',
-  'areaActions', 'areaPrepare', 'areaDo', 'counterOptions', 'counterDo', 'fireEvening',
+  'areaActions', 'areaPrepare', 'areaDo', 'counterOptions', 'counterDo', 'fireEvening', 'gardenChoices', 'gardenDo',
   'standoffRead', 'standoffGoPlan', 'standoffWalkOut', 'standoffMove', 'standoffStrike',
   'landmarkHereActions', 'landmarkAct', 'clearBlockage', 'contestChoose', 'startCombat',
   'eat', 'drinkWater', 'status', 'inCombat', 'playerMonster', 'placeYield', 'placeRisk',
+  'feedTonight', 'feedDawn', 'feedCount', 'playLines', 'playShow',
 ];
+// The presses after which the screen draws the action's last three lines
+// (playloop.js act -> markLog, then the place or Haven line): the bot marks
+// and shows them the same way, so systemFeed.js counts the System's lines a
+// player would have read. The fire is not one: the night draws no log line,
+// it takes the day's unseen System lines (feedTonight).
+const SHOWN_AFTER = {
+  journeyWalk: 'place', areaDo: 'place', standoffWalkOut: 'place', standoffMove: 'place', standoffStrike: 'place',
+  landmarkAct: 'place', clearBlockage: 'place', contestChoose: 'place', counterDo: 'haven', gardenDo: 'haven', journeyStay: 'haven',
+};
 function surface(Game) {
   const P = {};
-  for (const k of SURFACE) P[k] = (...a) => (typeof Game[k] === 'function' ? Game[k](...a) : undefined);
+  for (const k of SURFACE) {
+    const call = (...a) => (typeof Game[k] === 'function' ? Game[k](...a) : undefined);
+    P[k] = SHOWN_AFTER[k] && typeof Game.playLines === 'function'
+      ? (...a) => {
+        const log = Game.log || [];
+        const mark = { at: log.length ? log[log.length - 1] : null };
+        const r = call(...a);
+        Game.playShow(Game.playLines(mark).slice(-3), SHOWN_AFTER[k]);
+        return r;
+      }
+      : call;
+  }
   // Read-only views the screens draw from. The screens read the full
   // status; sims slim status() for speed and keep the full one aside.
   P.status = () => (Game._fullStatus || Game.status).call(Game);
   P.st = () => Game.state;
   P.part = () => Game.dayPart || 0;
   P.over = () => !!Game.over;
+  // Where the log stands before a press (the screen's markLog).
+  P.logMark = () => { const log = Game.log || []; return { at: log.length ? log[log.length - 1] : null }; };
   return P;
 }
 
@@ -185,11 +209,13 @@ function finishAtHome(P, ctx) {
   for (let i = 0; i < 16 && !P.over(); i++) {
     const c = P.counterOptions();
     if (!c) break;
-    const pick = (c.options || []).find(o => o.verb === 'clean') || (c.options || []).find(o => o.verb === 'askclean')
-      || (c.options || []).find(o => o.verb === 'cook') || (c.options || []).find(o => o.verb === 'shell')
-      || (c.options || []).find(o => o.verb === 'sortask') || (c.options || []).find(o => o.verb === 'sort')
-      || (c.options || []).find(o => o.verb === 'test') || c.putAway;
+    // A blocked choice is shown with its reason but cannot be pressed (the
+    // screen disables it), so the bot never picks one.
+    const open = (c.options || []).filter(o => !o.blocked);
+    const by = v => open.find(o => o.verb === v);
+    const pick = by('clean') || by('askclean') || by('cook') || by('shell') || by('sortask') || by('sort') || by('test') || c.putAway;
     if (!pick) break;
+    if (pick.blocked) bump(ctx, 'plCounterBlocked');
     const before = JSON.stringify(c.options.map(o => o.verb)) + c.idx + (c.more || 0);
     const stash0 = stashKey(P);
     P.counterDo(pick.verb, pick.idx, pick.vid);
@@ -228,6 +254,47 @@ function water(P, ctx) {
   }
 }
 
+// The garden card: harvest, tend, sow, and one bed to start.
+// Whether the beds need anything (read from the status, which the card
+// shows inside or out): ripe, untended, empty with seed, or room for a bed.
+function gardenWork(P) {
+  const gc = P.gardenChoices(), s = P.st().scholar;
+  if (!gc) return false;
+  const gs = gc.status;
+  return !!(gs.ripe || gs.needsTend || (gs.empty && gc.seeds.length) || (gs.dead && (s.kcal || 0) > 400) || (gs.count < Math.min(2, gs.capacity) && (s.kcal || 0) > 900));
+}
+
+function garden(P, ctx) {
+  let wentOut = false;
+  for (let i = 0; i < 6 && !P.over(); i++) {
+    const gc = P.gardenChoices();
+    if (!gc) break;
+    const ok = id => gc.choices.find(c => c.id === id && c.ok);
+    const s = P.st().scholar;
+    let did = null;
+    if (ok('outside')) {
+      // Only step out when there is garden work to do out there.
+      if (!gardenWork(P)) break;
+      P.gardenDo('outside'); wentOut = true; continue;
+    }
+    if (ok('harvest')) did = P.gardenDo('harvest') !== undefined && 'harvest';
+    else if (ok('tend')) did = (P.gardenDo('tend'), 'tend');
+    else if (ok('sow') && gc.seeds.length) did = (P.gardenDo('seed', gc.seeds[0].pid), 'sow');
+    else if (ok('reclaim') && (s.kcal || 0) > 400) did = (P.gardenDo('reclaim'), 'reclaim');
+    else if (ok('make') && gc.status.count < 2 && (s.kcal || 0) > 900) did = (P.gardenDo('make'), 'make');
+    if (!did) break;
+    bump(ctx, 'plGarden'); bump(ctx, 'plGarden_' + did);
+  }
+  // A crop outlives days away only with a caretaker: ask the one who knows
+  // the most plants, once there is a bed and none keeps it.
+  const gk = P.gardenChoices();
+  if (!process.env.PL_NOKEEPER && gk && gk.status.count && !gk.keeper && (gk.keepers || []).length) {
+    if (P.gardenDo('keeper', gk.keepers[0].vid)) bump(ctx, 'plGardenKeeper');
+  }
+  // The garden card's close walks back into the hall (the pantry is there).
+  if (wentOut && !P.st().scholar.insideHaven) { P.gardenDo('inside'); bump(ctx, 'plGardenBackIn'); }
+}
+
 function eatIfHungry(P, ctx) {
   const st = P.status();
   if (st.kcal != null && st.kcalCap && st.kcal < st.kcalCap * 0.6) { P.eat(); bump(ctx, 'plMeals'); }
@@ -245,7 +312,12 @@ const playloop = {
       eatIfHungry(P, ctx);
       if (!P.standoffRead()) water(P, ctx);
       if (ctx.plToday) { continueDay(P, ctx); return; }
-      if (P.journeyAtHome() && P.part() === 0 && !P.journeyPlanned()) dayOut(P, ctx);
+      if (P.journeyAtHome() && P.part() === 0 && !P.journeyPlanned()) {
+        // The dawn screen takes the overnight broadcast before the day is chosen.
+        const cast = P.feedDawn();
+        if (cast) { bump(ctx, 'plDawnCast', cast.top.length); bump(ctx, 'plDawnListed', cast.rest.length); }
+        dayOut(P, ctx);
+      }
     } catch (e) { note(ctx, 'upkeep: ' + e.message); }
   },
   daily(Game, ctx) {
@@ -254,14 +326,29 @@ const playloop = {
       if (ctx.plToday) continueDay(P, ctx);
       if (P.journeyAtHome() && !P.st().journey) {
         finishAtHome(P, ctx);
+        if (!process.env.PL_NOGARDEN) garden(P, ctx);
         eatIfHungry(P, ctx);
         const told = P.fireEvening() || [];
         bump(ctx, 'plFires'); bump(ctx, 'plToldAtFire', told.length);
       }
+      // The night screen takes the day's System lines no screen showed.
+      const cast = P.feedTonight();
+      if (cast) { bump(ctx, 'plCastTop', cast.top.length); bump(ctx, 'plCastListed', cast.rest.length); }
     } catch (e) { note(ctx, 'daily: ' + e.message); }
   },
   fight(Game, ctx) { return capable.fight(Game, ctx); },
-  contest(Game, ctx) { return capable.contest(Game, ctx); },
+  // Contest cards: capable chooses; like the card, the last two System
+  // lines said since the press ride on it (playloop.js decisionCard).
+  contest(Game, ctx) {
+    const P = surface(Game);
+    const mark = P.logMark();
+    const r = capable.contest(Game, ctx);
+    try {
+      const said = (P.playLines(mark, true) || []).filter(it => /\u{1F4FA}/u.test(it.text)).slice(-2);
+      if (said.length) { P.playShow(said, 'contest'); bump(ctx, 'plContestCommentary', said.length); }
+    } catch (e) { note(ctx, 'contest commentary: ' + e.message); }
+    return r;
+  },
 };
 
 function playloopSummary(ctx) {

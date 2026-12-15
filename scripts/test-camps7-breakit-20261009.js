@@ -529,13 +529,16 @@ section('D. dead code: reachability');
   const src = srcOf('src/js/game.js');
   // callers live across the eval set AND app.js (UI buttons; not eval'd here)
   const appSrc = fs.readFileSync(path.join(ROOT, 'src/js/app.js'), 'utf8');
-  const all = src + '\n' + appSrc + '\n' + srcOf('src/js/food.js') + '\n' + srcOf('src/js/storage.js') + '\n' + srcOf('src/js/ledger.js');
+  // 2026-12-15: the classic cell buttons now delegate to journeys.js areaDo
+  // (app.js doContextAction -> Game.areaDo), which makes the calls; scanned too.
+  // journeys.js names Game G.
+  const all = src + '\n' + appSrc + '\n' + srcOf('src/js/food.js') + '\n' + srcOf('src/js/storage.js') + '\n' + srcOf('src/js/ledger.js') + '\n' + srcOf('src/js/journeys.js');
   const helpers = ['packTent', 'wreckTent', 'breakCamp', 'destroyCell', 'scorchCells',
     'stormSmashBridges', 'validateInsideTent', 'setUpCamp', 'hasCampfireNearby',
     'atPlayerCamp', 'pitchTent', 'enterTent', 'lightTentFire'];
   for (const h of helpers) {
     const def = new RegExp('    ' + h + '\\(').test(src);
-    const callRe = new RegExp('(this\\.|Game\\.)' + h + '\\(', 'g');
+    const callRe = new RegExp('(this\\.|Game\\.|\\bG\\.)' + h + '\\(', 'g');
     const calls = (all.match(callRe) || []).length;
     check(`D1 ${h} defined and called`, def && calls > 0, `def=${def} calls=${calls}`);
   }

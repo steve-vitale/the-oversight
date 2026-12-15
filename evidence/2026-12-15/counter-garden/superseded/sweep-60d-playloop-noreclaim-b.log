@@ -1,0 +1,15 @@
+  [playloop seed 1] days=58 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 2] days=60 end=survived wave=3 arc=3 rank=regional table=0 won=0
+  [playloop seed 3] days=54 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 5] days=60 end=survived wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 11] days=60 end=survived wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 13] days=55 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 17] days=53 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 23] days=53 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+
+=== playloop C14 garden ===  (playloop) seeds=[1,2,3,5,11,13,17,23] days=60
+policy        n  won  medD  maxD  maxWave  nat%  inv%  sat%  vests  delib/d  deaths
+playloop      8  0    58    60    4        0     0     0     0      18.7     monster:villager combat:218,monster:expedition:74,player:sickness:2,villager:monster:13,monster:combat:66,player:the wild:12,player:starvation:2,person:ambush:4,villager:a wound that wouldn't close:2,player:dehydration:1,villager:starvation:1,player:a stranger:1,player:the arena:1
+  extra: pantryKcalEnd=312.5 bearerKcalEnd=1065.88 bearerHealthEnd=75.5 roster=8.5 bearers=3 beds=2 bedsLive=0.13 bedsDead=1.88 keeper=1 plDawnCast=0 plDawnListed=0 plJourneys=58.25 plKind_forage=24.13 plWater=2.63 plActions=83.75 plAct_Forage=77 plHome=57.5 plCounter=82.5 plCounter_sortask=2.88 plCounterChanged=82.25 plCounter_test=13.38 plCounter_putaway=19.5 plGarden=5 plGarden_make=2 plGardenKeeper=1 plGardenBackIn=1.57 plMeals=50.38 plFires=56.38 plToldAtFire=11.13 plCastTop=0 plCastListed=0 plBottleDrinks=69 plKind_visit=8.25 plKind_hunt=11.75 plAct_Hunt=6.75 plEmptyTries=25.38 plMonsterMet=63.88 plMonsterLeft=59 plCaught=4 plCounter_shell=36.63 plCounter_cook=7.75 plKind_explore=14.13 plDrinks=3.38 plLandmarks=3.75 plGarden_sow=2.13 plCounter_askclean=1.5 plGarden_tend=1.75 plBlocked=2.5 plInterrupted=2.38 plInt_watched=1.88 plCounter_clean=2 plInt_refused=1 plCounter_sort=1 plInt_lost=1
+
+wrote evidence/2026-12-15/counter-garden/sweep-60d-playloop-b.json

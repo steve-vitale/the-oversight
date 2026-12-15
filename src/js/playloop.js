@@ -41,6 +41,17 @@
     msg: null,               // a line this screen wants to show
     mark: null,              // the log entry before the last action (lastLine reads after it)
     fighting: false,         // the last frame drawn was the fight (for its way in)
+    counterMore: false,      // the counter's full list of choices is open
+    garden: false,           // the player opened the garden (its place action)
+    gardenSow: false,        // the garden's seed list is open
+    gardenKeep: false,       // the garden's caretaker list is open
+    gardenMore: false,       // the garden's full list of choices is open
+    gardenOut: false,        // the garden took the bearer out of the hall (its card holds the way back in)
+    gardenX: false,          // the garden card was put aside this evening
+    cast: null,              // tonight's broadcast {day, top, rest} (taken once a night)
+    castMore: false,         // the night's broadcast list is open
+    dawnCast: null,          // this morning's broadcast {day, top, rest} (taken once a day)
+    dawnCastOpen: false,     // the morning's broadcast list is open (in place of the map)
   };
 
   const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -76,34 +87,26 @@
     try { if (g.intuitionDayStart) g.intuitionDayStart(); } catch (e) { console.warn('[playloop] dawn snapshot', e); }
   }
 
-  // What the last action said. Bookkeeping lines (experience, the System's
-  // notes, journal resonance, "(Studying this teaches you. X: 2/4)") stay in
-  // the classic log: growth is felt at night, never counted here.
-  // Also the classic clock banner ("— MIDDAY — Honest work hours.") and the
-  // grid's "Travel 1 tile to …": the screen already shows the time and place.
-  const META = [/^\(.*\)\.?$/, /\bXP\b/, /^The System notes/i, /^\u{1F4D3}/u, /\b\d+\s*\/\s*\d+\)?\.?$/, /^— [A-Z][A-Z ]+ —/, /^Travel \d+ tiles? to [^.]*\.?$/];
-  function entryLine(e) {
-    const surf = (e && typeof e === 'object') ? (e.surface || 'narration') : 'narration';
-    if (surf !== 'narration' && surf !== 'feedback') return '';
-    const t = (e && typeof e === 'object') ? (e.text || String(e)) : String(e);
-    const clean = String(t).replace(/<\/p>/gi, ' ').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').replace(/\s*\(\d+ ticks?\)\.?$/, '').replace(/\s*Full encounter report in Messages\.?/, '').trim();
-    return META.some(re => re.test(clean)) ? '' : clean;
-  }
+  // What the last action said: Game.playLines (systemFeed.js) is the one
+  // picker for this screen and the sim bots. Bookkeeping lines (experience,
+  // the System's notes, the clock banner, "Travel N tiles") stay in the
+  // classic log: growth is felt at night, never counted here. A System line
+  // a screen shows counts as shown (Game.playShow); the night takes the rest.
   function markLog() { const log = G().log || []; ui.mark = { at: log.length ? log[log.length - 1] : null }; }
-  // The lines since the last action, or the latest line when nothing marks one.
+  // The lines since the last action, or the latest line when nothing marks one: [{text, e}].
   function recentLines() {
     const g = G();
-    const log = g.log || [];
-    if (ui.mark) {
-      const i = ui.mark.at ? log.lastIndexOf(ui.mark.at) : -1;
-      const lines = [];
-      for (let k = Math.max(0, i + 1); k < log.length; k++) { const l = entryLine(log[k]); if (l) lines.push(l); }
-      if (lines.length || ui.mark.quiet) return lines;
-    }
-    for (let i = log.length - 1; i >= 0; i--) { const l = entryLine(log[i]); if (l) return [l]; }
-    return [];
+    try { return g.playLines ? g.playLines(ui.mark, ui.mark && ui.mark.quiet) : []; }
+    catch (e) { console.warn('[playloop] lines', e); return []; }
   }
-  function lastLine() { return recentLines().slice(-3).join(' '); }
+  function showLines(items, surface) {
+    const g = G();
+    try { return g.playShow ? g.playShow(items, surface) : (items || []).map(it => it.text).join(' '); }
+    catch (e) { console.warn('[playloop] show', e); return ''; }
+  }
+  function lastLine(surface) { return showLines(recentLines().slice(-3), surface || 'haven'); }
+  // A System line without its 📺 SYSTEM: mark; the section says whose it is.
+  function castBody(t) { return String(t).replace(/^\u{1F4FA}\s*(SYSTEM:\s*)?/u, ''); }
 
   // ---------- art ----------
   const SKY = {
@@ -350,7 +353,15 @@
     const title = ac.kind === 'beat' ? (ac.title || 'A decision') : ac.kind === 'show' ? 'A show' : ac.kind === 'summons' ? 'Ratings summons' : 'A contest';
     const text = String(phase.text || '').split('\n').filter(Boolean).map(l => `<p>${esc(l)}</p>`).join('');
     const btns = (phase.choices || []).map((c, i) => `<button type="button" class="pl-choice" data-pl-contest="${i}"><span>${esc(c.label)}</span>${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</button>`).join('');
-    return `<div class="pl-card pl-decision"><div class="pl-eyebrow">${esc(String(title).replace(/^[^A-Za-z"]+/, ''))}</div><div class="pl-body">${text}</div><div class="pl-choices">${btns}</div></div>`;
+    // The commentary said since the last press (the show's booth, the
+    // System): the last two lines ride on the card, as the classic ticker.
+    let said = '';
+    try {
+      const items = (g.playLines ? g.playLines(ui.mark, true) : []).filter(it => /\u{1F4FA}/u.test(it.text)).slice(-2);
+      if (items.length) said = `<div class="pl-commentary">${items.map(it => `<p>${esc(castBody(it.text))}</p>`).join('')}</div>`;
+      if (items.length && g.playShow) g.playShow(items, 'contest');
+    } catch (e) { console.warn('[playloop] commentary', e); }
+    return `<div class="pl-card pl-decision"><div class="pl-eyebrow">${esc(String(title).replace(/^[^A-Za-z"]+/, ''))}</div><div class="pl-body">${text}</div>${said}<div class="pl-choices">${btns}</div></div>`;
   }
   function troubleCard() {
     const g = G();
@@ -425,12 +436,23 @@
     }).join('');
     const other = plans.length > 1 ? `<button type="button" class="pl-text" data-pl="other">Another way (${ui.plan + 1}/${plans.length})</button>` : '';
     const pending = decisionCard() || troubleCard();
-    return `<div class="pl pl-dawn">
+    // First light on the broadcast: the best line said overnight; the rest
+    // open as a list in place of the map (systemFeed.js). Taken once a day.
+    let morning = ui.dawnCast && ui.dawnCast.day === st.day ? ui.dawnCast : null;
+    if (!morning) {
+      try { const r = g.feedDawn ? g.feedDawn(st.day) : { top: [], rest: [] }; morning = ui.dawnCast = { day: st.day, top: r.top || [], rest: r.rest || [] }; }
+      catch (e) { console.warn('[playloop] dawn broadcast', e); morning = { day: st.day, top: [], rest: [] }; }
+    }
+    const castOpen = !!ui.dawnCastOpen && morning.top.length > 0;
+    const strip = morning.top.length ? `<button type="button" class="pl-cast-strip" data-pl="dawn-cast"${morning.rest.length ? '' : ' disabled'}><span class="pl-cast-line">${esc(castBody(morning.top[0]))}</span>${morning.rest.length ? `<small>${castOpen ? 'Fewer' : `+${morning.rest.length} more`}</small>` : ''}</button>` : '';
+    const castList = castOpen ? `<div class="pl-pad"><div class="pl-sec pl-cast"><div class="pl-eyebrow">On the broadcast overnight</div><div class="pl-cast-lines scroll">${morning.top.concat(morning.rest).map(t => `<p class="pl-cast-line">${esc(castBody(t))}</p>`).join('')}</div></div></div>` : '';
+    return `<div class="pl pl-dawn${strip && !pending ? ' cast' : ''}">
       <header class="pl-head"><div><div class="pl-sub">${head}</div><h1>Day ${esc(st.day)}</h1></div><div class="pl-head-r">${menuBtn()}${meters(st)}</div></header>
-      ${pending ? `<div class="pl-pad">${pending}</div>` : `
+      ${pending ? '' : strip}
+      ${pending ? `<div class="pl-pad">${pending}</div>` : `${castOpen ? castList : `
       <section class="pl-mapcard"><div class="pl-map">${mapSVG(plan)}</div>
         <div class="pl-route"><b>${routeTxt}</b><span>${meta}</span></div>${other}</section>
-      <div class="pl-kinds">${btns}</div>
+      <div class="pl-kinds">${btns}</div>`}
       <div class="pl-foot"><button type="button" class="pl-primary" data-pl="setout" ${plan ? '' : 'disabled'}>Set out</button>
         <button type="button" class="pl-text" data-pl="stay">Stay and tend Haven</button></div>`}
       ${menuSheet()}</div>`;
@@ -527,8 +549,8 @@
     }
     // Another village sighted is news, not a clause in the arrival text.
     const recent = ui.msg ? [] : recentLines();
-    const sight = recent.find(l => /^You see smoke on the horizon\./.test(l));
-    const news = sight ? `<div class="pl-card pl-news"><div class="pl-eyebrow">Smoke on the horizon</div><p>${esc(sight.replace(/^You see smoke on the horizon\.\s*/, ''))}</p></div>` : '';
+    const sight = recent.find(l => /^You see smoke on the horizon\./.test(l.text));
+    const news = sight ? `<div class="pl-card pl-news"><div class="pl-eyebrow">Smoke on the horizon</div><p>${esc(showLines([sight], 'place').replace(/^You see smoke on the horizon\.\s*/, ''))}</p></div>` : '';
     // A news card takes a row: two choices under it keep one phone screen.
     const nMain = news ? 2 : 3;
     let lmRows = [];
@@ -547,7 +569,7 @@
     const goDis = go && !go.ok && go.kind === 'blocked' ? ' disabled' : '';
     const goWhy = go && go.why ? `<small>${esc(go.why)}</small>` : '';
     const threat = enc ? `<div class="pl-threat${unseen || enc.aware === 'fearful' ? '' : ' hot'}" role="status"><b>${esc(cap(enc.name))}</b><span>${esc(enc.label)} · ${enc.dist} pace${enc.dist === 1 ? '' : 's'}</span></div>` : '';
-    let line = (ui.msg || recent.filter(l => l !== sight).slice(-3).join(' ') || (info.text || '')).replace(/^Travel \d+ tiles? to [^.]*\.\s*(—\s*)?/, '');
+    let line = (ui.msg || showLines(recent.filter(l => l !== sight).slice(-3), 'place') || (info.text || '')).replace(/^Travel \d+ tiles? to [^.]*\.\s*(—\s*)?/, '');
     return `<div class="pl pl-place">
       <div class="pl-art">${sceneSVG(kindArt, g.dayPart || 0, x, y, { label: name, creature: creatureHere(sd ? sd.aware : null, enc) })}
         ${threat}<div class="pl-pills"><span>${esc(jkind)} · ${esc(partLabel(g, st))}</span><span>Food ${food}% · Water ${water}%</span></div>
@@ -598,20 +620,79 @@
   // Raw hauls become food at the counter (the classic prep stash). The most
   // urgent one shows with its real choices; the rest wait under "Everyone at
   // Haven". Same engine calls as the classic panel, same honesty.
+  // The counter: the most urgent haul with its three likeliest choices;
+  // "More at the counter" opens every other choice (the batch verbs,
+  // pemmican, nibbling, asking someone) as an opened list.
   function counterCard() {
     const g = G();
     try {
       const c = g.counterOptions ? g.counterOptions() : null;
       if (!c) return '';
-      const btn = (o) => `<button type="button" class="pl-choice" data-pl-stash="${o.verb}" data-i="${o.idx}"${o.vid ? ` data-vid="${esc(o.vid)}"` : ''}><span>${esc(o.label)}</span>${o.detail ? `<small>${esc(o.detail)}</small>` : ''}</button>`;
-      if (!c.item) return `<div class="pl-card pl-decision pl-counter"><div class="pl-eyebrow">On the counter</div><div class="pl-body"><p>Food, ready to eat.</p></div><div class="pl-choices">${btn(c.putAway)}</div></div>`;
-      const ch = c.options.map(btn);
-      if (c.putAway) ch.push(btn(c.putAway));
-      if (!ch.length) return '';
+      const btn = (o) => `<button type="button" class="pl-choice${o.blocked ? ' dim' : ''}" data-pl-stash="${o.verb}" data-i="${o.idx}"${o.vid ? ` data-vid="${esc(o.vid)}"` : ''}${o.blocked ? ' disabled' : ''}><span>${esc(o.label)}</span>${(o.blocked || o.detail) ? `<small>${esc(o.blocked ? cap(o.blocked) : o.detail)}</small>` : ''}</button>`;
+      // Eating it raw stays a choice, but never the one up front when the counter can do better.
+      const open = c.options.filter(o => !o.blocked);
+      const all = open.filter(o => o.verb !== 'raw').concat(open.filter(o => o.verb === 'raw'), c.options.filter(o => o.blocked));
+      const top = all.slice(0, c.putAway ? 1 : 2);
+      if (c.putAway) top.push(c.putAway);
+      const rest = all.slice(top.length - (c.putAway ? 1 : 0)).concat(c.batch || []);
+      if (!top.length && !rest.length) return '';
+      const head = c.item
+        ? `<p><b>${esc(g.itemDisplayName ? g.itemDisplayName(c.item) : (c.item.name || 'A haul'))}</b>${c.clock ? ` · ${esc(c.clock)}` : ''}</p>`
+        : '<p>Food, ready to eat.</p>';
+      const list = ui.counterMore ? top.concat(rest) : top;
+      const toggle = `<div class="pl-foot-row">${rest.length ? `<button type="button" class="pl-text left" data-pl="counter-more">${ui.counterMore ? 'Fewer' : `More at the counter (${rest.length})`}</button>` : '<span></span>'}<button type="button" class="pl-text" data-pl="classic">Everyone at Haven</button></div>`;
       return `<div class="pl-card pl-decision pl-counter"><div class="pl-eyebrow">On the counter${c.more > 0 ? ` · ${c.more} more` : ''}</div>
-        <div class="pl-body"><p><b>${esc(g.itemDisplayName ? g.itemDisplayName(c.item) : (c.item.name || 'A haul'))}</b>${c.clock ? ` · ${esc(c.clock)}` : ''}</p></div>
-        <div class="pl-choices">${ch.slice(0, 3).join('')}</div></div>`;
+        <div class="pl-body">${head}</div>
+        <div class="pl-choices${ui.counterMore ? ' scroll' : ''}">${list.map(btn).join('')}</div>${toggle}</div>`;
     } catch (e) { console.warn('[playloop] counter', e); return ''; }
+  }
+
+  // The garden: what it needs now (harvest, tend, sow, a new bed), with
+  // the classic panel's gates and costs (Game.gardenChoices). Sowing opens
+  // the seeds you hold as a list. Shown when something can be done, or
+  // when the player opened it (the Garden place action).
+  // The garden's choices: what can be done first, two up front, the rest
+  // under "More in the garden" (one phone screen, as the counter).
+  function gardenRows(choices) {
+    const ordered = choices.filter(c => c.ok).concat(choices.filter(c => !c.ok));
+    const list = ui.gardenMore ? ordered : ordered.slice(0, 2);
+    return list.map(c => `<button type="button" class="pl-choice${c.ok ? '' : ' dim'}" data-pl-garden="${c.id}"${c.ok ? '' : ' disabled'}><span>${esc(c.label)}</span>${c.reason ? `<small>${esc(c.reason)}</small>` : ''}</button>`);
+  }
+  function gardenCard() {
+    const g = G();
+    try {
+      const gc = g.gardenChoices ? g.gardenChoices() : null;
+      if (!gc) return '';
+      // When the garden took you out of the hall, the card stays up: its
+      // close is the way back in (the pantry and stores are in the hall;
+      // the play loop has no door).
+      const outside = !!ui.gardenOut && !g.state.scholar.insideHaven;
+      // It comes up by itself when the beds need you: ripe, untended, seed
+      // to sow, or a dead bed (trampled or weeded over) to clear.
+      const gs0 = gc.status;
+      const needs = gs0.ripe || gs0.needsTend || gs0.dead || (gs0.empty && gc.seeds.length);
+      if (!ui.garden && !outside && !needs) return '';
+      const gs = gc.status;
+      const head = `${gs.count}/${gs.capacity} beds${gs.ripe ? ` · ${gs.ripe} ripe` : ''}${gs.empty ? ` · ${gs.empty} empty` : ''}${gs.dead ? ` · ${gs.dead} dead` : ''}`;
+      const btns = ui.gardenSow
+        ? gc.seeds.map(o => `<button type="button" class="pl-choice" data-pl-garden="seed" data-pid="${esc(o.pid)}"><span>Sow ${esc(o.name)}</span><small>2 of ${o.units} · ${o.growthDays} days to first harvest</small></button>`)
+        : ui.gardenKeep
+        ? (gc.keepers || []).map(k => `<button type="button" class="pl-choice" data-pl-garden="keeper" data-pid="${esc(k.vid)}"><span>${esc(k.name)}</span>${k.vid === gc.keeper ? '<small>Keeps it now</small>' : ''}</button>`)
+          .concat(gc.keeper ? ['<button type="button" class="pl-choice" data-pl-garden="nokeeper"><span>No standing caretaker</span></button>'] : [])
+        : gardenRows(gc.choices.filter(c => c.id !== 'inside'));
+      if (!btns.length) return '';
+      // What grows, as the classic strip says it (gardenStatus lines).
+      const beds = (gs.lines || []).length ? `<div class="pl-garden-beds">${esc(gs.lines.join(' · '))}</div>` : '';
+      const listing = ui.gardenSow || ui.gardenKeep;
+      const more = !listing && gc.choices.filter(c => c.id !== 'inside').length > 2
+        ? `<button type="button" class="pl-text left" data-pl="garden-more">${ui.gardenMore ? 'Fewer' : `More in the garden (${gc.choices.filter(c => c.id !== 'inside').length - 2})`}</button>` : '';
+      // One row under the choices: more of them on the left, the way out on
+      // the right ("Everyone at Haven" returns with the card closed, and is in the menu).
+      const close = `<button type="button" class="pl-text" data-pl="garden-x">${listing ? 'Back' : outside ? 'Back inside' : 'Not now'}</button>`;
+      return `<div class="pl-card pl-decision pl-garden"><div class="pl-eyebrow">The garden · ${esc(head)}</div>${beds}
+        <div class="pl-choices${listing || ui.gardenMore ? ' scroll' : ''}">${btns.join('')}</div>
+        <div class="pl-foot-row">${more || '<span></span>'}${close}</div></div>`;
+    } catch (e) { console.warn('[playloop] garden', e); return ''; }
   }
 
   // ---------- evening at Haven ----------
@@ -639,17 +720,22 @@
     let acts = [];
     try { acts = g.areaActions().filter(a => !/^(Examine|Fight|Hunt|Stalk)$/.test(a.label)); } catch (e) { console.warn('[playloop] haven actions', e); }
     acts.sort((a, b) => (ACTION_ORDER.indexOf(a.label) + 1 || 99) - (ACTION_ORDER.indexOf(b.label) + 1 || 99));
-    const line = fallen ? '' : (ui.msg || lastLine());
     const light = part < 2;
-    const counter = pending ? '' : counterCard();
-    return `<div class="pl pl-evening">
-      <div class="pl-art">${sceneSVG('haven', part, 4, 4, { label: 'Haven' })}<div class="pl-art-menu">${menuBtn()}</div></div>
+    // Taken out by the garden, its card comes first: it holds the way back in.
+    const outside = !!ui.gardenOut && !g.state.scholar.insideHaven;
+    const counter = pending ? '' : outside ? (gardenCard() || counterCard()) : (counterCard() || (ui.gardenX ? '' : gardenCard()));
+    // An opened list (the counter's, the garden's seeds or caretakers) is a
+    // management list: the line was already read.
+    const listOpen = (ui.counterMore && /pl-counter/.test(counter)) || ((ui.gardenSow || ui.gardenKeep || ui.gardenMore) && /pl-garden/.test(counter));
+    const line = fallen || listOpen ? '' : (ui.msg || lastLine());
+    return `<div class="pl pl-evening${counter ? ' has-card' : ''}">
+      <div class="pl-art${counter ? ' short' : ''}">${sceneSVG('haven', part, 4, 4, { label: 'Haven' })}<div class="pl-art-menu">${menuBtn()}</div></div>
       <div class="pl-pad">
         <div class="pl-title"><h1>Haven</h1><span>${esc(meta)}</span></div>
         ${line ? `<p class="pl-line">${esc(line)}</p>` : ''}
         ${pending || counter}
-        ${pending ? '' : `<div class="pl-choices">
-          ${acts.slice(0, counter ? 0 : 3).map(a => `<button type="button" class="pl-choice" data-pl-act="${esc(a.raw)}" data-cx="${a.cx}" data-cy="${a.cy}"><span>${esc(actionLabel(a))}</span><small>${esc(ACTION_META[a.label] || '')}</small></button>`).join('')}
+        ${pending || counter ? '' : `<div class="pl-choices">
+          ${acts.slice(0, 3).map(a => `<button type="button" class="pl-choice" data-pl-act="${esc(a.raw)}" data-cx="${a.cx}" data-cy="${a.cy}"><span>${esc(actionLabel(a))}</span><small>${esc(ACTION_META[a.label] || '')}</small></button>`).join('')}
           <button type="button" class="pl-choice" data-pl="classic"><span>Everyone at Haven</span><small>People, stores, plans</small></button>
         </div>`}
         ${selfBar(st)}
@@ -699,13 +785,27 @@
         told.push({ name: g.journeyPlaceName(h.x, h.y), text: `${who} ${what}` });
       }
     } catch (e) { console.warn('[playloop] fire talk', e); }
+    // On the broadcast: today's System lines no screen showed (systemFeed.js),
+    // the best two; the rest wait in an opened list. Taken once a night.
+    let cast = ui.cast && ui.cast.day === st.day ? ui.cast : null;
+    if (!cast) {
+      try { const r = g.feedTonight ? g.feedTonight(st.day) : { top: [], rest: [] }; cast = ui.cast = { day: st.day, top: r.top || [], rest: r.rest || [] }; }
+      catch (e) { console.warn('[playloop] broadcast', e); cast = { day: st.day, top: [], rest: [] }; }
+    }
+    const castLine = t => `<p class="pl-cast-line">${esc(castBody(t))}</p>`;
+    const castMore = !!ui.castMore && cast.rest.length > 0;
+    const castSec = cast.top.length ? `<div class="pl-sec pl-cast"><div class="pl-eyebrow">On the broadcast</div>
+        <div class="pl-cast-lines${castMore ? ' scroll' : ''}">${(castMore ? cast.top.concat(cast.rest) : cast.top).map(castLine).join('')}</div>
+        ${cast.rest.length ? `<div class="pl-foot-row"><button type="button" class="pl-text left" data-pl="cast-more">${castMore ? 'Fewer' : `More from the broadcast (${cast.rest.length})`}</button><span></span></div>` : ''}</div>` : '';
+    const roomy = !cast.top.length;
     return `<div class="pl pl-night">
       <div class="pl-art short">${sceneSVG('meadow', 3, st.day, 7, { label: 'Night over Haven', h: 220, fire: 200 })}</div>
       <div class="pl-pad">
         <div class="pl-title"><span class="pl-sub">The day is done</span><h1>Night ${esc(st.day)}</h1></div>
-        ${felt.length ? `<div class="pl-felt">${felt.map(f => `<p class="pl-feel${f.kind === 'quiet' ? ' quiet' : ''}">${esc(f.text)}</p>`).join('')}</div>` : ''}
-        ${told.length ? `<div class="pl-sec"><div class="pl-eyebrow">Told at the fire</div>${told.slice(0, 2).map(l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}</span></div>`).join('')}</div>` : ''}
-        ${learned.length ? `<div class="pl-sec"><div class="pl-eyebrow">The map learned</div>${learned.sort((a, b) => (b.danger ? 1 : 0) - (a.danger ? 1 : 0)).slice(0, felt.length >= 3 ? 2 : 3).map(l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}${l.danger ? `${l.text ? ' · ' : ''}<em class="danger">${esc(l.danger)}</em>` : ''}</span></div>`).join('')}</div>` : ''}
+        ${felt.length && !castMore ? `<div class="pl-felt">${felt.map(f => `<p class="pl-feel${f.kind === 'quiet' ? ' quiet' : ''}">${esc(f.text)}</p>`).join('')}</div>` : ''}
+        ${castSec}
+        ${castMore ? '' : told.length ? `<div class="pl-sec"><div class="pl-eyebrow">Told at the fire</div>${told.slice(0, roomy ? 2 : 1).map(l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}</span></div>`).join('')}</div>` : ''}
+        ${castMore ? '' : learned.length ? `<div class="pl-sec"><div class="pl-eyebrow">The map learned</div>${learned.sort((a, b) => (b.danger ? 1 : 0) - (a.danger ? 1 : 0)).slice(0, felt.length >= 3 || !roomy ? 2 : 3).map(l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}${l.danger ? `${l.text ? ' · ' : ''}<em class="danger">${esc(l.danger)}</em>` : ''}</span></div>`).join('')}</div>` : ''}
         ${ui.msg ? `<p class="pl-line">${esc(ui.msg)}</p>` : ''}
         <div class="pl-foot"><button type="button" class="pl-primary" data-pl="sleep">Sleep</button><button type="button" class="pl-text" data-pl="night-x">Not yet</button></div>
       </div></div>`;
@@ -735,6 +835,7 @@
     on('[data-pl-kind]', el => { ui.pick = el.dataset.plKind; ui.plan = 0; rerender(); });
     on('[data-pl="other"]', () => { ui.plan++; rerender(); });
     on('[data-pl="setout"]', () => {
+      ui.dawnCastOpen = false;
       const k = g.journeyKinds().find(kk => kk.id === ui.pick);
       const p = k && k.plans[ui.plan];
       if (!p) return;
@@ -743,7 +844,7 @@
       if (!p.path.length) { rerender(); return; }
       walkOn(false);
     });
-    on('[data-pl="stay"]', () => { g.journeyStay(); rerender(); });
+    on('[data-pl="stay"]', () => { ui.dawnCastOpen = false; g.journeyStay(); rerender(); });
     on('[data-pl="again"]', () => { g.journeyReplan(); rerender(); });
     on('[data-pl="next"]', () => walkOn(false));
     on('[data-pl="home"]', () => walkOn(true));
@@ -773,7 +874,27 @@
       rerender();
     });
     on('[data-pl-contest]', el => act(() => g.contestChoose(+el.dataset.plContest)));
-    on('[data-pl-stash]', el => act(() => g.counterDo(el.dataset.plStash, +el.dataset.i, el.dataset.vid)));
+    on('[data-pl-stash]', el => { ui.counterMore = false; act(() => g.counterDo(el.dataset.plStash, +el.dataset.i, el.dataset.vid)); });
+    on('[data-pl-garden]', el => {
+      const id = el.dataset.plGarden;
+      if (id === 'sow') { ui.gardenSow = true; rerender(); return; }
+      if (id === 'keeper' && !el.dataset.pid) { ui.gardenKeep = true; rerender(); return; }
+      ui.gardenSow = false; ui.gardenKeep = false; ui.gardenMore = false;
+      if (id === 'nokeeper') { act(() => g.gardenDo('keeper', null)); return; }
+      if (id === 'outside') ui.gardenOut = true;
+      act(() => g.gardenDo(id, el.dataset.pid));
+    });
+    on('[data-pl="garden-x"]', () => {
+      if (ui.gardenSow || ui.gardenKeep) { ui.gardenSow = false; ui.gardenKeep = false; }
+      else {
+        ui.garden = false; ui.gardenX = true;
+        if (ui.gardenOut && !g.state.scholar.insideHaven) { try { g.gardenDo('inside'); } catch (e) { console.warn('[playloop] inside', e); } }
+        ui.gardenOut = false;
+      }
+      rerender();
+    });
+    on('[data-pl="counter-more"]', () => { ui.counterMore = !ui.counterMore; rerender(); });
+    on('[data-pl="garden-more"]', () => { ui.gardenMore = !ui.gardenMore; rerender(); });
     on('[data-pl-trader]', el => act(() => {
       const k = el.dataset.plTrader;
       if (k === 'feed') g.feedRiverTrader(); else if (k === 'snub') g.snubRiverTrader(); else g.tradeRiverTrader();
@@ -782,6 +903,7 @@
     on('[data-pl-lm]', el => act(() => g.landmarkAct(el.dataset.plLm, el.dataset.lm)));
     on('[data-pl-act]', el => {
       const cx = +el.dataset.cx, cy = +el.dataset.cy, label = el.dataset.plAct;
+      if (/^Garden/.test(label)) { ui.garden = true; ui.gardenX = false; rerender(); return; }
       act(() => { if (g.areaPrepare(cx, cy)) UI().doContextAction(cx, cy, label); });
     });
     on('[data-pl="fire"]', () => {
@@ -795,10 +917,12 @@
       ui.night = true; ui.msg = null; rerender();
     });
     on('[data-pl="night-x"]', () => { ui.night = false; rerender(); });
+    on('[data-pl="cast-more"]', () => { ui.castMore = !ui.castMore; rerender(); });
+    on('[data-pl="dawn-cast"]', () => { ui.dawnCastOpen = !ui.dawnCastOpen; rerender(); });
     on('[data-pl="sleep"]', () => {
       const day = g.state.scholar.day;
       try { g.sleep(); } catch (e) { console.warn('[playloop] sleep', e); }
-      if (g.state.scholar.day !== day) { ui.night = false; ui.msg = null; }
+      if (g.state.scholar.day !== day) { ui.night = false; ui.msg = null; ui.gardenX = false; ui.garden = false; ui.gardenOut = false; ui.castMore = false; }
       else ui.msg = lastLine();
       rerender();
     });

@@ -24235,6 +24235,65 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return { ok: false, short: 'unknown', reason: 'Unknown garden action.' };
     },
 
+    // gardenChoices(): the garden's choices as data, for the play loop's
+    // garden card and the sim bots (ledger C14: food is the limiter). The
+    // same actions, gates and costs gardenStripHtml draws for the classic
+    // Haven panel. -> {status, choices:[{id, label, ok, reason}], seeds:[sowOptions]}
+    gardenChoices() {
+      let gs;
+      try { gs = this.gardenStatus(); } catch (e) { console.warn('[garden] status', e); return null; }
+      const choice = (id, label) => {
+        let gate = { ok: true };
+        try { gate = this.gardenGate(id) || gate; } catch (e) { console.warn('[garden] gate ' + id, e); }
+        return { id, label, ok: !!gate.ok, reason: gate.ok ? '' : (gate.reason || gate.short || '') };
+      };
+      const choices = [];
+      if (this.state.scholar.insideHaven) choices.push(choice('outside', 'Step outside to garden'));
+      else {
+        if (gs.ripe) choices.push(choice('harvest', 'Harvest the garden'));
+        if (gs.needsTend) choices.push(choice('tend', 'Tend · 40 kcal'));
+        if (gs.empty) choices.push(choice('sow', 'Sow seeds'));
+        if (gs.count < gs.capacity) choices.push(choice('make', 'New bed · 120 kcal'));
+        if (gs.dead) choices.push(choice('reclaim', 'Clear a dead bed · 40 kcal'));
+        const magic = this.gardenMagicPlan ? this.gardenMagicPlan() : null;
+        if (magic && gs.live) choices.push(choice('cultivate', `Cultivate · ${magic.costKcal} kcal · ${magic.growth}d growth`));
+        // The pantry and stores are in the hall (havenStoresAccess): the play
+        // loop has no door, so the garden always offers the way back in.
+        choices.push({ id: 'inside', label: 'Back into the hall', ok: true, reason: '' });
+      }
+      // A standing caretaker (gardenKeeperTurn): someone at Haven tends the
+      // beds once a day, so a crop outlives your days away. Chosen from the
+      // hall or the beds alike.
+      const v = this.state.village || {};
+      let keepers = [];
+      try { keepers = (v.roster || []).filter(id => this.gardenKeeperReady && this.gardenKeeperReady(id)).map(id => ({ vid: id, name: this.displayName(id), knows: ((this.villagerKnowsPlants && this.villagerKnowsPlants(id)) || []).length })); } catch (e) { console.warn('[garden] keepers', e); }
+      keepers.sort((a, b) => b.knows - a.knows);
+      if (gs.count) {
+        const cur = v.gardenKeeper ? this.displayName(v.gardenKeeper) : null;
+        choices.push({ id: 'keeper', label: cur ? `Caretaker: ${cur}` : 'Ask someone to keep the garden', ok: keepers.length > 0 || !!cur, reason: keepers.length || cur ? 'Tends the beds once a day while at Haven' : 'Nobody at Haven is free to keep it' });
+      }
+      let seeds = [];
+      try { seeds = (this.sowOptions() || []).slice().sort((a, b) => (a.growthDays || 0) - (b.growthDays || 0)); } catch (e) { console.warn('[garden] seeds', e); }
+      return { status: gs, choices, seeds, keepers, keeper: v.gardenKeeper || null };
+    },
+    // gardenDo(id, arg): run a garden choice (the classic gardenTap's calls).
+    gardenDo(id, arg) {
+      // Back into the hall: the door, not garden work (no garden gate).
+      if (id === 'inside') return this.state.scholar.insideHaven ? true : this.enterBuilding();
+      // A caretaker is asked from the hall or the beds (setGardenKeeper checks its own gates).
+      if (id === 'keeper') return this.setGardenKeeper(arg || null);
+      const gate = id === 'seed' ? this.gardenGate('sow') : this.gardenGate(id);
+      if (gate && !gate.ok) { this.say(gate.reason || 'Not now.'); return { ok: false, reason: gate.reason }; }
+      if (id === 'outside') return this.exitBuilding();
+      if (id === 'make') return this.makePlot();
+      if (id === 'seed') return this.sowPlot(arg);
+      if (id === 'tend') return this.tendGarden();
+      if (id === 'harvest') return this.harvestGarden();
+      if (id === 'reclaim') return this.reclaimGarden();
+      if (id === 'cultivate') return this.cultivateGarden();
+      return null;
+    },
+
     // gardenStripHtml(): the haven panel's garden section. Buttons carry
     // data-garden attrs; app.js wires them. Gated buttons name their gate
     // in the label (short) and aloud on tap (reason) — no silent dead-ends.
@@ -49612,8 +49671,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // This is a safety net — the per-attack dedup in sayTelegraphOnce is primary.
       const last = log.length > 0 ? log[log.length - 1] : null;
       if (last != null && logText(last) === msg) return;
-      log.push(makeLogEntry(msg, surface, Date.now()));
+      const entry = makeLogEntry(msg, surface, Date.now());
+      log.push(entry);
       if (log.length > 40) log.shift();
+      // THE BROADCAST (ledger C2, systemFeed.js): every System line is noted
+      // until a play-loop screen shows it; the 40-line log forgets.
+      if (msg.indexOf('\u{1F4FA}') >= 0 && this.feedNote) {
+        try { this.feedNote(entry); } catch (e) { console.warn('[systemFeed] note', e); }
+      }
     },
     // normalizeLogEntries: lift ANY stored shape to tagged String-object
     // lines — legacy bare strings (pre-stream saves), plain {text,surface}

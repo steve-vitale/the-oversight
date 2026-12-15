@@ -22,8 +22,8 @@
 //   - areaActions() -> [{label, cx, cy, kind}]: everything this area offers, one spot per action, from cellActions
 //   - areaPrepare(cx, cy) -> bool: put the bearer within reach of (cx,cy) before the real action runs
 //   - areaDo(cx, cy, label, extra) -> {ok, ran} | {ok:false, ui}: run a place action by its label (the classic cell buttons and the play loop both use it); Talk, Garden, Set up camp and Leave the village need their own screen
-//   - counterOptions() -> {item, idx, more, clock, options:[{verb,idx,label,detail,vid}], putAway} | null: the counter at Haven, most urgent raw haul first
-//   - counterDo(verb, i, vid): sort | sortask | test | clean | askclean | shell | cook | raw | putaway, the counter's real engine calls
+//   - counterOptions() -> {item, idx, more, clock, needs, options:[{verb,idx,label,detail,vid,blocked}], batch:[...], putAway} | null: the counter at Haven, most urgent raw haul first, with every choice the classic counter offers
+//   - counterDo(verb, i, vid): sort | sortask | test | rush | nibble | watch | system | meattest | clean | askclean | shell | cook | askcook | smoke | asksmoke | render | raw | takemat | cleanall | cookall | smokeall | renderall | pemmican | packfood | stage | putaway: the counter's real engine calls
 //   - journeyWalk(home) -> {stop:'arrived'|'home'|'blocked'|'interrupted'|'monster'|'contest'|'encounter', ...}: one leg, or legs home until home or trouble
 //   - fireEvening() -> tonight's tellings: the day at Haven runs to dusk, then the fire (placeLoreHearFire)
 //   - playerDeath wrap: a bearer's death clears state.journey and records state.lastFall {day,x,y,n}
@@ -482,13 +482,19 @@
       const run = (name, ...args) => { G[name](...args); return { ok: true, ran: name }; };
       if (label === 'Hunt') return run('huntAnimal');
       if (label === 'Stalk') { try { G.audioEvent('animalStalk'); } catch (e) { console.warn('[journeys] stalk audio', e); } return run('stalkAnimal'); }
-      const AT = { 'Cut down (big job)': 'cutTree', 'Prune branches': 'pruneBranches', 'Gather fallen': 'gatherFallen', 'Clear brush (a while)': 'clearBrush',
-        'Start a fire (big job)': 'makeFire', 'Feed the fire': 'feedFire', 'Pitch tent': 'pitchTent', 'Pack up tent': 'packTent', 'Enter tent': 'enterTent',
-        Search: 'searchRoom', Examine: 'examineCell' };
-      if (AT[label]) return run(AT[label], cx, cy);
-      const PLAIN = { 'Fill water (1L)': 'fillWater', Fish: 'fish', 'Step outside': 'exitBuilding', 'Go inside': 'enterBuilding',
-        'Investigate the quiet woods': 'investigateQuietWoods' };
-      if (PLAIN[label]) return run(PLAIN[label]);
+      // Named calls, not strings: every scanner in the repo (check-wired, the
+      // census, the camps tests) sees each method called from here.
+      const AT = {
+        'Cut down (big job)': ['cutTree', () => G.cutTree(cx, cy)], 'Prune branches': ['pruneBranches', () => G.pruneBranches(cx, cy)],
+        'Gather fallen': ['gatherFallen', () => G.gatherFallen(cx, cy)], 'Clear brush (a while)': ['clearBrush', () => G.clearBrush(cx, cy)],
+        'Start a fire (big job)': ['makeFire', () => G.makeFire(cx, cy)], 'Feed the fire': ['feedFire', () => G.feedFire(cx, cy)],
+        'Pitch tent': ['pitchTent', () => G.pitchTent(cx, cy)], 'Pack up tent': ['packTent', () => G.packTent(cx, cy)],
+        'Enter tent': ['enterTent', () => G.enterTent(cx, cy)], Search: ['searchRoom', () => G.searchRoom(cx, cy)],
+        Examine: ['examineCell', () => G.examineCell(cx, cy)],
+        'Fill water (1L)': ['fillWater', () => G.fillWater()], Fish: ['fish', () => G.fish()],
+        'Step outside': ['exitBuilding', () => G.exitBuilding()], 'Go inside': ['enterBuilding', () => G.enterBuilding()],
+        'Investigate the quiet woods': ['investigateQuietWoods', () => G.investigateQuietWoods()] };
+      if (AT[label]) { AT[label][1](); return { ok: true, ran: AT[label][0] }; }
       if (label.startsWith('Cook (')) return run('cookAll');
       if (label.startsWith('Smoke ')) return run('preserveFood');
       if (label === 'Rest' || label === 'Rest (a while)') return run('doAction', 'rest');
@@ -496,40 +502,90 @@
       return run('cellInteract', cx, cy);
     },
 
-    // The counter at Haven: raw hauls become food (sort, test, clean, shell,
-    // cook, put away). The most urgent item first, with its real choices.
-    // -> {item, idx, more, clock, options:[{verb, label, detail, vid}], putAway} | null
+    // The counter at Haven: raw hauls become food. Every choice the classic
+    // counter offers (app.js stashActionsHtml and the batch row), in one
+    // place, so the play loop's counter card and the sim bots offer the same
+    // (Steve 2026-12-15: "actual items that add weight and go in an
+    // inventory, to be processed back at home"). The most urgent item first.
+    // -> {item, idx, more, clock, needs, options:[{verb,idx,label,detail,vid,blocked}], batch:[...], putAway} | null
     counterOptions() {
       if (!G.prepStash || !G.atCamp || !G.atCamp()) return null;
-      const order = (G.stashUrgency ? G.stashUrgency() : G.prepStash().map((it, idx) => ({ it, idx })))
-        .filter(o => o.it && !(G.isSpoiled && G.isSpoiled(o.it)) && !(G.isPrepMaterial && G.isPrepMaterial(o.it)) && !(G.isFinishedFood && G.isFinishedFood(o.it)));
-      const ready = G.prepStash().filter(it => it && G.isFinishedFood && G.isFinishedFood(it) && !(G.isSpoiled && G.isSpoiled(it)) && !it.bonded && (it.units ?? 1) > 0);
+      const stash = G.prepStash();
+      const spoiled = it => { try { return !!(G.isSpoiled && G.isSpoiled(it)); } catch (e) { console.warn('[journeys] spoiled', e); return false; } };
+      const order = (G.stashUrgency ? G.stashUrgency() : stash.map((it, idx) => ({ it, idx })))
+        .filter(o => o.it && !spoiled(o.it) && !(G.isFinishedFood && G.isFinishedFood(o.it)));
+      const ready = stash.filter(it => it && G.isFinishedFood && G.isFinishedFood(it) && !spoiled(it) && !it.bonded && (it.units ?? 1) > 0);
       const putAway = ready.length ? { verb: 'putaway', idx: -1, label: 'Into the pantry', detail: ready.length === 1 ? (G.itemDisplayName ? G.itemDisplayName(ready[0]) : 'Food') : ready.length + ' finished' } : null;
-      if (!order.length) return putAway ? { item: null, idx: -1, more: 0, clock: '', options: [], putAway } : null;
+      // The batch row: honest counts of what each verb will touch.
+      const batch = [];
+      // Food for the road: a finished portion into your pack (2 ticks).
+      const readyIdx = stash.findIndex(it => it && G.isFinishedFood && G.isFinishedFood(it) && !spoiled(it) && !it.bonded && (it.units ?? 1) > 0 && !(G.isKeepsake && G.isKeepsake(it)));
+      if (readyIdx >= 0) batch.push({ verb: 'packfood', idx: readyIdx, label: 'Pack food for the road', detail: (G.itemDisplayName ? G.itemDisplayName(stash[readyIdx]) : 'Food') + ' · 2 ticks' });
+      // Hauls still in your pack go onto the counter.
+      try {
+        const unprocessed = (G.state.scholar.inventory || []).some(it => it && (it.lump || it.foodState === 'carcass' || it.foodState === 'in_shell' || (it.foodKind === 'meat' && it.foodState === 'cleaned') || it.needsCooking));
+        if (unprocessed) batch.push({ verb: 'stage', idx: -1, label: 'Unpack hauls onto the counter', detail: 'From your pack' });
+      } catch (e) { console.warn('[journeys] stage', e); }
+      const n = f => stash.filter(it => it && !spoiled(it) && f(it)).length;
+      const nClean = n(it => it.foodState === 'carcass');
+      const nCook = stash.filter(it => it && (it.rawKcal || (it.foodKind === 'meat' && (it.foodState === 'cleaned' || it.undercooked) && !spoiled(it)) || (it.foodKind === 'plant' && it.needsCooking && it.diseaseRisk))).length;
+      const nSmoke = n(it => it.foodKind === 'meat' && (it.foodState === 'cleaned' || it.foodState === 'cooked'));
+      const nRender = n(it => it.foodKind === 'fat' && it.foodState === 'raw');
+      if (nClean > 1) batch.push({ verb: 'cleanall', idx: -1, label: `Clean all (${nClean})`, detail: '' });
+      if (nCook > 1) batch.push({ verb: 'cookall', idx: -1, label: `Cook all (${nCook})`, detail: G.nearFire && !G.nearFire() ? 'Needs fire' : '' });
+      if (nSmoke > 1) batch.push({ verb: 'smokeall', idx: -1, label: `Smoke all (${nSmoke})`, detail: G.nearFire && !G.nearFire() ? 'Needs fire' : '' });
+      if (nRender > 1) batch.push({ verb: 'renderall', idx: -1, label: `Render all (${nRender})`, detail: '' });
+      try {
+        if (G.knowsTechnique && G.knowsTechnique('render') && G.pemmicanPreview) {
+          const prev = G.pemmicanPreview(stash);
+          if (prev.sets > 0) batch.push({ verb: 'pemmican', idx: -1, label: `Make pemmican (${prev.bars} bar${prev.bars === 1 ? '' : 's'})`, detail: 'Keeps for months' });
+        }
+      } catch (e) { console.warn('[journeys] pemmican', e); }
+      if (!order.length) return (putAway || batch.length) ? { item: null, idx: -1, more: 0, clock: '', needs: '', options: [], batch, putAway } : null;
       const { it, idx } = order[0];
       const options = [];
-      const opt = (verb, label, detail, vid) => options.push({ verb, idx, label, detail: detail || '', vid: vid || null });
+      const opt = (verb, label, detail, vid, blocked) => options.push({ verb, idx, label, detail: detail || '', vid: vid || null, blocked: blocked || null });
+      if (G.isPrepMaterial && G.isPrepMaterial(it)) opt('takemat', 'Take to pack', 'Crafting material · 2 ticks');
+      // Unknown monster flesh: the village's cautious test (gap round 2026-11-02).
+      try {
+        const mid = String(it.plantId || '').replace(/^meat_/, '');
+        if (it.foodKind === 'meat' && it.edible === false && (it.foodState === 'cleaned' || it.foodState === 'cooked' || it.foodState === 'preserved')
+            && mid && G.monsterMeatGated && G.monsterMeatGated(mid) && !(G.monsterFoodSafe && G.monsterFoodSafe(mid))) opt('meattest', 'Test cautiously', 'Small taste, wait: food or poison');
+      } catch (e) { console.warn('[journeys] meattest', e); }
       if (it.lump) {
-        // Sorting alone names only what you know; offer it when that's something.
         const canName = Object.keys(it.lump || {}).some(pid => (G.plantKnown && G.plantKnown(pid)) || (G.plantFieldClick && G.plantFieldClick(pid)));
         if (canName) opt('sort', 'Sort the bag', 'Name what you know');
         const kn = (G.whoKnowsLump && G.whoKnowsLump(it)) || [];
         if (kn.length) opt('sortask', `Ask ${kn[0].name}`, 'They know some of it', kn[0].id);
         opt('test', 'Test cautiously', 'Small taste, then wait');
-      } else if (it.foodState === 'carcass') {
+        opt('nibble', 'Nibble', 'How filling, and does your body object · 8 ticks');
+        opt('rush', 'Rush it', 'Faster, riskier');
+        opt('watch', 'Watch the fauna', it.hint ? `Animals ${it.hint.kind === 'safe' ? 'eat it' : 'avoid it'}, not proof` : 'What eats it?');
+        if (G.state.systemArrived) opt('system', 'Ask the System', '');
+      }
+      if (it.foodState === 'carcass') {
         for (const o of ((G.whoOptions && G.whoOptions(it, 'butcher')) || [])) {
-          if (o.id === 'you' && !o.blocked) opt('clean', o.label, o.detail);
+          if (o.id === 'you') opt('clean', o.label, o.detail, null, o.blocked || null);
           else if (o.id && o.id.indexOf('spec:') === 0) opt('askclean', o.label, o.detail, o.id.slice(5));
         }
-      } else if (it.foodState === 'in_shell') {
-        opt('shell', 'Shell them', 'Slow work');
-      } else if ((it.foodKind === 'meat' && it.foodState === 'cleaned') || it.needsCooking) {
+      }
+      if (it.foodState === 'in_shell') opt('shell', 'Shell them', '4 ticks · net 75%');
+      if ((it.foodKind === 'meat' && (it.foodState === 'cleaned' || it.foodState === 'cooked')) || it.needsCooking) {
         for (const o of ((G.howFarOptions && G.howFarOptions(it)) || [])) {
-          if (o.id === 'cook' && !o.blocked) opt('cook', 'Cook it', o.detail);
-          else if (o.id === 'raw') opt('raw', o.label, o.detail);
+          if (o.id === 'raw') opt('raw', o.label, o.detail);
+          else if (o.id === 'cook') {
+            opt('cook', 'Cook it', o.detail, null, o.blocked || null);
+            const sp = (G.specialistsHere && G.specialistsHere('cook')) || [];
+            if (sp.length) opt('askcook', 'Ask someone to cook it', sp[0].name, sp[0].id);
+          } else if (o.id === 'smoke') {
+            opt('smoke', 'Smoke it', o.detail, null, o.blocked || null);
+            const sp = (G.specialistsHere && G.specialistsHere('preserver')) || [];
+            if (sp.length) opt('asksmoke', 'Ask someone to smoke it', sp[0].name, sp[0].id);
+          }
         }
       }
-      return { item: it, idx, more: order.length - 1, clock: G.stashClock ? G.stashClock(it) : '', options, putAway };
+      if (it.foodKind === 'fat' && it.foodState === 'raw') opt('render', 'Render', '12 ticks · keeps ~3 months');
+      return { item: it, idx, more: order.length - 1, clock: G.stashClock ? G.stashClock(it) : '', needs: G.prepNeeds ? G.prepNeeds(it) : '', options, batch, putAway };
     },
     counterDo(verb, i, vid) {
       // The counter's verbs take the stash they index into.
@@ -538,16 +594,34 @@
         case 'sort': return G.sortBag(null, i, st);
         case 'sortask': return G.sortBag(vid, i, st);
         case 'test': return G.testCautiously(i, {}, st);
+        case 'rush': return G.testCautiously(i, { rush: true }, st);
+        case 'nibble': return G.experimentWith(i, st);
+        case 'watch': return G.watchFauna(i, st);
+        case 'system': return G.askSystemAbout(i, st);
+        case 'meattest': return G.testMonsterMeat(i, st);
         case 'clean': return G.cleanCarcass(i, st);
         case 'askclean': return G.askSpecialist(vid, i, st);
         case 'shell': return G.shellNuts(i, st);
         case 'cook': return G.cookFood(i, st);
+        case 'askcook': return G.askSpecialist(vid, i, st, 'cook');
+        case 'smoke': return G.preserveFood(i, st);
+        case 'asksmoke': return G.askSpecialist(vid, i, st, 'preserver');
+        case 'render': return G.renderFat(i, st);
         case 'raw': return G.eatStashOne(i);
+        case 'takemat': return G.takePrepMaterial(i);
+        case 'cleanall': return G.cleanCarcass(undefined, st);
+        case 'cookall': return G.cookAll(st);
+        case 'smokeall': return G.preserveFood(undefined, st);
+        case 'renderall': return G.renderFat(undefined, st);
+        case 'pemmican': return G.makePemmican(st);
+        case 'packfood': return G.takePrepFood(i);
+        case 'stage': return G.stageForPrep();
         case 'putaway':
           // The pantry is in the hall: walk in through the real door first.
           if (G.havenStoresAccess && G.havenStoresAccess() === 'none' && !G.state.scholar.insideHaven && G.enterBuilding) G.enterBuilding();
           return G.putAwayFinished();
       }
+      console.warn('[journeys] counterDo: unknown verb ' + verb);
       return null;
     },
 
