@@ -1,0 +1,673 @@
+// @ontology
+// system: fight-choices
+// description: The fight as choices, built from the real tbfight (ledger C11;
+//   docs/ONE-GAME.md). Steve 2026-12-16: "I like the place scene, but we need
+//   to find a way to give that scene the same amount of character and
+//   strategy as the old grid fights have." The engine keeps its squares,
+//   turn shape (steps plus one action), telegraphs, signature hooks, party
+//   AI and numbers. This module only reads that state and offers it as named
+//   choices, each saying what it does before it is pressed, then walks the
+//   chosen intent on the real squares through the engine's own verbs
+//   (tbPlayerMove walks tile by tile, and the beam answers each step).
+//   Intent vocabulary (generic; every monster gets the same words):
+//     clear   - out of the attack that lands before your next turn (only once
+//               that attack has been survived: "If you don't know, it doesn't show.")
+//     cover   - to a square it cannot see (line of sight, canSee)
+//     close   - into your weapon's reach of it
+//     back    - as far from it as your steps allow
+//     side    - sideways off the line between you and it (left or right)
+//     behind  - beside it, on the far side from where it is aiming
+//     together- beside an ally
+//   Actions: strike/shoot each target in reach, swap weapon (free), the
+//   engine's verbs (study, shout, offer food, eat, flip, well, scream, talk,
+//   rally, war cry), food-priced abilities, signature counters, hold, end
+//   turn, and the priced escape.
+// provides:
+//   - Game.fightChoices() -> {mine, moveLeft, acted, blocked:{move?, strike?}, choices:[{id, group, label, promise, risky, steps, dest, cost, check}], scene}
+//   - Game.fightChoose(id) -> {ok, why}: runs the choice through the engine's own verb
+//   - Game.fightScene() -> {foes:[...], allies:[...], place, line}: what the place scene draws (the tell: phase, line, sound)
+//   - Game.fightClearSquare(m, tg, x, y, path) -> true | false | null: would this square be out of tg if it lands before your next turn (null: not dodgeable by moving)
+//   - Game.fightEscapePlan(mode) -> {ok, why, mode, blows, caught, lost, outrun, take, clear}: the priced escape, no side effects
+//   - Game.fightEscape(mode) -> {ok, clear, caught}: runs it
+//   - Game.fightSigActions() -> [{key, label, hint, call}]: the signature counter buttons as data
+// rules:
+//   - real_state: every choice is computed from the live tbfight, the map's own findPath/tbTerrainCost and the engine's pattern geometry; nothing is rolled to make a choice
+//   - shown_before_commit: each choice states its promise (steps, where it ends, what it costs) before it is pressed
+//   - earned_danger: an attack is named, and "clear" is offered, only once that monster's attack is known (encTelegraphKnown); before that, moves state movement facts only
+//   - same_turn_shape: a move spends steps (tbPlayerMove), an action spends the action; the engine ends the turn as it always has
+//   - priced_escape: running is priced by what you carry: laden speed against its speed, a free blow from anything within reach, cover breaks off a sight hunter and water a scent hunter (mdef.scentHunter), dropping the pack clears you but loses what it held; a fled fight is met (wavesFaced), not beaten
+// consumes:
+//   - Game.tbfight, tbFighter, tbIsPlayerTurn, tbPlayerMove, tbPlayerStrike, tbPlayerWait, tbAfterPlayerAction, tbSwapWeapon, weaponChoices, equippedWeapon, ammoCount, tbShotCover
+//   - Game.findPath, tbTerrainCost, fighterDistTo, fighterTiles, tbPatternCells, tbLungePath, tbMothArcCells, tbBeamCells, canSee, encConfig, encTelegraphKnown, encAttackName, encSubject, tbMonsterReach
+//   - Game.activatableAbilities, combatBarAbilityActions, abilityTargetChoices, useAbility, sig*CombatButtons, sigCombatAct
+//   - Game.playerSpeed, packWeight, packCapacity, tbDamage, tbEnd, tileAt, monsterDisplayName
+(function () {
+  'use strict';
+  const S = globalThis.Scattering;
+  if (!S || !S.Game) return;
+  const G = S.Game;
+  const warn = (where, e) => { try { console.warn('[fightChoices] ' + where, e); } catch (e2) { /* no console */ } };
+  const cheb = (ax, ay, bx, by) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
+  const K = (x, y) => x + ',' + y;
+
+  // ---------- reading the fight ----------
+  function read() {
+    const f = G.tbfight;
+    if (!f || f.over) return null;
+    const p = G.tbFighter('p');
+    if (!p) return null;
+    const foes = f.fighters.filter(x => (x.kind === 'monster' || x.kind === 'hostile') && x.alive && !x.fled);
+    const allies = f.fighters.filter(x => (x.kind === 'villager' || x.kind === 'ally') && x.alive && !x.fled && x.key !== 'p');
+    return { f, p, foes, allies };
+  }
+  function nameOf(m) {
+    try {
+      const mid = m.mdef ? m.mdef.id : m.monsterId;
+      const n = (G.monsterDisplayName && mid) ? G.monsterDisplayName(mid) : m.name;
+      return String(n || m.name || 'it').replace(/\.+$/, '');
+    } catch (e) { warn('name', e); return m.name || 'it'; }
+  }
+  function known(m) {
+    try { return !!(G.encTelegraphKnown && G.encTelegraphKnown(m)); } catch (e) { warn('known', e); return false; }
+  }
+  function weapon() {
+    try { return G.equippedWeapon() || { range: 1, name: 'your hands' }; } catch (e) { warn('weapon', e); return { range: 1, name: 'your hands' }; }
+  }
+  function canStrikeWith(w) {
+    try { return !(w && w.ammo && G.ammoCount && G.ammoCount(w.ammo) < 1); } catch (e) { warn('ammo', e); return true; }
+  }
+  // The squares this turn's steps reach, priced exactly as tbPlayerMove
+  // prices them (findPath, then the terrain cost of every tile on it).
+  function reachable(R) {
+    const out = [];
+    const { f, p } = R;
+    if (!(p.moveLeft > 0)) return out;
+    const gmax = G.tbGridMax();
+    const taken = new Set();
+    for (const o of f.fighters) {
+      if (!o.alive || o.fled || o.key === 'p') continue;
+      let tiles = [[o.mx, o.my]];
+      try { tiles = G.fighterTiles(o); } catch (e) { warn('tiles', e); }
+      for (const [tx, ty] of tiles) taken.add(K(tx, ty));
+    }
+    for (let y = 0; y <= gmax; y++) for (let x = 0; x <= gmax; x++) {
+      if (x === p.mx && y === p.my) continue;
+      if (cheb(x, y, p.mx, p.my) > p.moveLeft) continue;
+      if (taken.has(K(x, y))) continue;
+      let path = null;
+      try { path = G.findPath(p.mx, p.my, x, y); } catch (e) { warn('path', e); }
+      if (!path || !path.length) continue;
+      let cost = 0;
+      for (const [tx, ty] of path) cost += G.tbTerrainCost(tx, ty);
+      if (cost > p.moveLeft) continue;
+      if (isDoor(x, y)) continue; // a door ends the fight: that is the escape's business
+      out.push({ x, y, path, cost, steps: path.length });
+    }
+    return out;
+  }
+  function isDoor(x, y) {
+    try { const d = G.genDetail(G.map.px, G.map.py); return (d[y] && d[y][x]) === 'door'; } catch (e) { warn('door', e); return false; }
+  }
+
+  // ---------- will it land, and where ----------
+  function sweeping(tg) {
+    const pat = (tg && tg.pattern) || {};
+    return !!(pat.sweep && (pat.type === 'beam' || pat.type === 'line'));
+  }
+  // Does m's pending attack land on its next turn, before yours comes back?
+  function landsNext(m) {
+    const tg = m && m.telegraph;
+    if (!tg) return false;
+    if (sweeping(tg)) return (tg.firing || 0) > 0; // the ignition beat burns nothing
+    return (tg.turnsLeft || 0) <= 1;
+  }
+  function rotate(angle, mx, my, tx, ty, budget) {
+    const want = Math.atan2(ty - my, tx - mx);
+    let d = want - angle;
+    while (d > Math.PI) d -= 2 * Math.PI;
+    while (d < -Math.PI) d += 2 * Math.PI;
+    return angle + Math.max(-budget, Math.min(budget, d));
+  }
+  // fightClearSquare(m, tg, x, y, path): if tg lands before your next turn,
+  // does it miss the square (x, y) you walked to by path? true = misses,
+  // false = hits, null = moving cannot dodge it (direct, lock-on, re-aimed
+  // at someone you cannot account for). Uses the engine's own geometry.
+  function clearSquare(m, tg, x, y, path) {
+    try {
+      if (!m || !tg) return true;
+      const R = read();
+      const pat = tg.pattern || {};
+      const ptype = pat.type;
+      const rcfg = (G.encConfig && G.encConfig(m)) || {};
+      const allies = R ? R.allies : [];
+      if (sweeping(tg)) {
+        if (!((tg.firing || 0) > 0)) return true;
+        // The beam turns toward its target on every step you take and every
+        // action, then once more on its own turn, and burns its lane then.
+        if ((tg.aimKey || 'p') !== 'p' || allies.length) return null;
+        const budget = pat.sweepRate || 0.65;
+        let a = typeof tg.angle === 'number' ? tg.angle
+          : Math.atan2(((tg.aim ? tg.aim.y : m.my) - m.my), ((tg.aim ? tg.aim.x : m.mx) - m.mx));
+        for (const [sx, sy] of (path || [])) a = rotate(a, m.mx, m.my, sx, sy, budget);
+        // Up to two ticks at the square (your action, then ending the turn),
+        // then the monster's own; how many depends on what you do next, so
+        // the square must stay out of the lane after one, two or three.
+        for (let k = 1; k <= 3; k++) {
+          a = rotate(a, m.mx, m.my, x, y, budget);
+          const r = G.tbBeamCells(m.mx, m.my, m.mx + Math.cos(a) * 12, m.my + Math.sin(a) * 12, tg.dir);
+          if (r.cells.some(c => c.cx === x && c.cy === y)) return false;
+        }
+        return true;
+      }
+      if (tg.kind === 'direct') return null;
+      const aimed = tg.aimKey || 'p';
+      if (aimed !== 'p' && tg.kind !== 'squares' && tg.kind !== 'line') return null;
+      // The mirror stag loses you when it cannot see you at the charge.
+      if (G.stagIs && G.stagIs(m) && (tg.kind === 'squares' || tg.kind === 'line') && aimed === 'p' && !G.canSee(m.mx, m.my, x, y)) return true;
+      let cells = tg.cells || [];
+      if (G.pzIs && G.pzIs(m) && tg.unavoidable) {
+        if (allies.length) return null;
+        return !G.canSee(m.mx, m.my, x, y);
+      }
+      if (tg.kind === 'squares') {
+        if (ptype === 'lockon') return null;
+        if (ptype !== 'beam' && ptype !== 'line' && !rcfg.commitCharge && !tg.commitCells) {
+          // Re-aimed at the nearest of you at the resolve: with allies near,
+          // that may not be you, so nothing is promised.
+          if (allies.length) return null;
+          cells = G.tbPatternCells(m, pat, x, y);
+        }
+      }
+      if (ptype === 'lunge') cells = G.tbLungePath(m, pat, tg.aim).cells;
+      if (G.mothIs && G.mothIs(m) && G.tbMothArcCells) cells = G.tbMothArcCells(m, cells);
+      return !cells.some(c => c.cx === x && c.cy === y);
+    } catch (e) { warn('clearSquare', e); return null; }
+  }
+
+  // ---------- movement intents ----------
+  function wantLabel(n) { return n === 1 ? '1 step' : n + ' steps'; }
+  function sideOf(m, p, c) {
+    // + = to your right as you face it
+    const vx = m.mx - p.mx, vy = m.my - p.my;
+    return Math.sign(vx * (c.y - p.my) - vy * (c.x - p.mx));
+  }
+  function offLine(m, p, c) {
+    const vx = m.mx - p.mx, vy = m.my - p.my;
+    const L = Math.hypot(vx, vy) || 1;
+    return Math.abs(vx * (c.y - p.my) - vy * (c.x - p.mx)) / L;
+  }
+  function primaryFoe(R) {
+    const tele = R.foes.filter(m => m.telegraph);
+    const pool = tele.length ? tele : R.foes;
+    return pool.slice().sort((a, b) => G.fighterDistTo(a, R.p.mx, R.p.my) - G.fighterDistTo(b, R.p.mx, R.p.my))[0] || null;
+  }
+  function moveChoices(R, sq) {
+    const out = [];
+    const { p, foes, allies } = R;
+    if (!sq.length || !foes.length) return out;
+    const w = weapon();
+    const range = w.range || 1;
+    const fewest = (list, score) => list.slice().sort((a, b) => (score ? score(a) - score(b) : 0) || (a.cost - b.cost) || (a.y - b.y) || (a.x - b.x))[0];
+    const distTo = (m, c) => G.fighterDistTo(m, c.x, c.y);
+    const minDist = (c) => Math.min(...foes.map(m => distTo(m, c)));
+    const inReach = (c) => foes.some(m => distTo(m, c) <= range);
+    const reachNote = (c) => inReach(c) ? ' · still within reach' : '';
+    // CLEAR: only for an attack you have survived, landing before your turn.
+    const landing = foes.filter(m => landsNext(m));
+    const dodgeable = landing.filter(m => known(m));
+    if (dodgeable.length) {
+      const hereSafe = dodgeable.map(m => clearSquare(m, m.telegraph, p.mx, p.my, []));
+      const safe = sq.filter(c => dodgeable.every(m => clearSquare(m, m.telegraph, c.x, c.y, c.path) === true));
+      const verdicts = dodgeable.map(m => ({ m, here: clearSquare(m, m.telegraph, p.mx, p.my, []) }));
+      const anyNull = verdicts.some(v => v.here === null);
+      if (!anyNull && hereSafe.some(v => v === false) && safe.length) {
+        // Fewest steps; among those, keep within reach if you can.
+        const c = fewest(safe, c2 => (inReach(c2) ? 0 : 0.5));
+        const names = dodgeable.map(m => G.encAttackName ? G.encAttackName(m, m.telegraph.attackName) : 'its attack');
+        const what = names[0] === 'the attack' ? 'its attack' : names[0];
+        out.push({ id: 'move:clear', group: 'move', label: `Out of ${what}`, promise: `${wantLabel(c.steps)}. If it lands before your turn, it misses you${reachNote(c)}.`,
+          steps: c.steps, dest: [c.x, c.y], check: { kind: 'clear', keys: dodgeable.map(m => m.key) } });
+      }
+    }
+    // COVER: a square no foe can see.
+    const sees = (m, c) => { try { return G.canSee(m.mx, m.my, c.x, c.y); } catch (e) { warn('canSee', e); return true; } };
+    const seenNow = foes.some(m => sees(m, { x: p.mx, y: p.my }));
+    if (seenNow) {
+      const hid = sq.filter(c => foes.every(m => !sees(m, c)));
+      if (hid.length) {
+        const c = fewest(hid);
+        out.push({ id: 'move:cover', group: 'move', label: foes.length > 1 ? 'Into cover from them all' : 'Into cover', promise: `${wantLabel(c.steps)}. It cannot see you there.`,
+          steps: c.steps, dest: [c.x, c.y], check: { kind: 'cover', keys: foes.map(m => m.key) } });
+      }
+    }
+    const m0 = primaryFoe(R);
+    // CLOSE: into your weapon's reach of each foe (the nearest three).
+    const near = foes.slice().sort((a, b) => G.fighterDistTo(a, p.mx, p.my) - G.fighterDistTo(b, p.mx, p.my)).slice(0, 3);
+    for (const m of near) {
+      if (G.fighterDistTo(m, p.mx, p.my) <= range) continue;
+      const ok = sq.filter(c => distTo(m, c) <= range);
+      const nm = foes.length > 1 ? ' ' + nameOf(m).toLowerCase() : '';
+      if (ok.length) {
+        const c = fewest(ok);
+        out.push({ id: 'move:close:' + m.key, group: 'move', label: `Close in${nm ? ' on' + nm : ''}`, promise: `${wantLabel(c.steps)}. Ends within your reach of it (${range}).`,
+          steps: c.steps, dest: [c.x, c.y], check: { kind: 'close', key: m.key, range } });
+      } else {
+        const c = fewest(sq, c2 => distTo(m, c2) * 10);
+        if (c && distTo(m, c) < G.fighterDistTo(m, p.mx, p.my)) {
+          out.push({ id: 'move:close:' + m.key, group: 'move', label: `Toward it${nm ? ' (' + nm.trim() + ')' : ''}`, promise: `${wantLabel(c.steps)}. Ends ${distTo(m, c)} squares from it.`,
+            steps: c.steps, dest: [c.x, c.y], check: { kind: 'dist', key: m.key, d: distTo(m, c) } });
+        }
+      }
+    }
+    // BACK: as far as the steps allow from the nearest of them.
+    const here = minDist({ x: p.mx, y: p.my });
+    const far = fewest(sq, c => -minDist(c) * 10);
+    if (far && minDist(far) > here) {
+      out.push({ id: 'move:back', group: 'move', label: 'Back off', promise: `${wantLabel(far.steps)}. Ends ${minDist(far)} squares from ${foes.length > 1 ? 'the nearest' : 'it'}.`,
+        steps: far.steps, dest: [far.x, far.y], check: { kind: 'mindist', d: minDist(far) } });
+    }
+    // SIDE: off the line between you and it, keeping about the same distance.
+    if (m0) {
+      const d0 = G.fighterDistTo(m0, p.mx, p.my);
+      for (const side of [1, -1]) {
+        const ok = sq.filter(c => sideOf(m0, p, c) === side && Math.abs(distTo(m0, c) - d0) <= 1 && offLine(m0, p, c) >= 1);
+        if (!ok.length) continue;
+        const c = fewest(ok, c2 => -offLine(m0, p, c2) * 2);
+        out.push({ id: 'move:side:' + (side > 0 ? 'right' : 'left'), group: 'move', label: `Sideways, ${side > 0 ? 'right' : 'left'}`, promise: `${wantLabel(c.steps)}. Off the line between you and it, ${distTo(m0, c)} squares away.`,
+          steps: c.steps, dest: [c.x, c.y], check: { kind: 'side', key: m0.key, d: distTo(m0, c) } });
+      }
+      // BEHIND: beside it, on the far side from where it is aiming.
+      const aim = m0.telegraph && m0.telegraph.aim;
+      if (aim && (G.fighterSize ? G.fighterSize(m0) : 1) === 1) {
+        const ax = Math.sign(aim.x - m0.mx), ay = Math.sign(aim.y - m0.my);
+        const ok = sq.filter(c => distTo(m0, c) === 1 && ((c.x - m0.mx) * ax + (c.y - m0.my) * ay) < 0);
+        if ((ax || ay) && ok.length) {
+          const c = fewest(ok);
+          out.push({ id: 'move:behind', group: 'move', label: 'Get behind it', promise: `${wantLabel(c.steps)}. Beside it, on the side away from where it is looking.`,
+            steps: c.steps, dest: [c.x, c.y], check: { kind: 'behind', key: m0.key } });
+        }
+      }
+    }
+    // TOGETHER: beside the most hurt ally.
+    if (allies.length) {
+      const a = allies.slice().sort((x, y) => (x.hp / (x.maxHp || 1)) - (y.hp / (y.maxHp || 1)))[0];
+      if (cheb(a.mx, a.my, p.mx, p.my) > 1) {
+        const ok = sq.filter(c => cheb(c.x, c.y, a.mx, a.my) <= 1);
+        if (ok.length) {
+          const c = fewest(ok);
+          out.push({ id: 'move:together', group: 'move', label: `Beside ${a.name}`, promise: `${wantLabel(c.steps)}. Ends next to ${a.name}.`,
+            steps: c.steps, dest: [c.x, c.y], check: { kind: 'together', key: a.key } });
+        }
+      }
+    }
+    return out;
+  }
+
+  // ---------- actions ----------
+  // The signature counters are the engine's own buttons (sig*CombatButtons
+  // build them as HTML for the grid). Read them as data: label, hint, enabled.
+  function sigActions(R) {
+    let html = '';
+    const grab = (fn, args) => { try { const h = fn.apply(G, args || []); if (h) html += h; } catch (e) { warn('sig buttons', e); } };
+    if (G.sigCombatButtonsHTML) grab(G.sigCombatButtonsHTML, [R.foes, R.p]);
+    if (G.sigW3bCombatButtons) grab(G.sigW3bCombatButtons);
+    if (G.sigW3cCombatButtons) grab(G.sigW3cCombatButtons, [R.foes, R.p]);
+    if (G.sigW4CombatButtons) grab(G.sigW4CombatButtons);
+    if (G.sigW5CombatButtons) grab(G.sigW5CombatButtons);
+    const W3C = { 'c-funeral': 'tbPlayerFuneral', 'c-nameit': 'tbPlayerNameIt', 'c-closeeyes': 'tbPlayerCloseEyes', 'c-skipad': 'tbPlayerSkipAd', 'c-lookaway': 'tbPlayerLookAway' };
+    const out = [];
+    const re = /<button([^>]*)>([\s\S]*?)<\/button>/g;
+    let mm;
+    while ((mm = re.exec(html))) {
+      const attrs = mm[1];
+      if (/\sdisabled\b/.test(attrs)) continue;
+      const get = (n) => { const r = new RegExp(n + '="([^"]*)"').exec(attrs); return r ? r[1] : null; };
+      const label = String(mm[2]).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
+      const hint = (get('title') || '').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"');
+      let key = null, call = null;
+      const sa = get('data-sig-act');
+      if (sa) { key = sa; call = () => G.sigCombatAct(sa); }
+      else {
+        const fn = get('data-sigw3b') || get('data-sigw4') || get('data-sigw5') || get('data-finale') || (get('id') && W3C[get('id')]);
+        const arg = get('data-sigw5') ? get('data-arg') : null;
+        if (fn && typeof G[fn] === 'function') { key = arg ? fn + ':' + arg : fn; call = () => (arg ? G[fn](arg) : G[fn]()); }
+      }
+      if (!key) continue;
+      out.push({ key, label, hint, call });
+    }
+    return out;
+  }
+  function isControlled(m) { return (m.stunned || 0) > 0 || (m._frozen || 0) > 0 || (m._bound || 0) > 0 || (m.blind || 0) > 0 || (m.hesitate || 0) > 0; }
+  function actChoices(R) {
+    const out = [];
+    const { f, p, foes, allies } = R;
+    const w = weapon();
+    // STRIKE / SHOOT every foe in reach.
+    if (!p.acted) {
+      const ready = canStrikeWith(w);
+      for (const m of foes) {
+        const d = G.fighterDistTo(m, p.mx, p.my);
+        if (d > (w.range || 1)) continue;
+        if (!ready) continue;
+        let cover = null;
+        try { cover = G.tbShotCover ? G.tbShotCover(p, m, w) : null; } catch (e) { warn('cover', e); }
+        const ranged = (w.type === 'ranged') && d > 1;
+        const ammo = w.ammo ? ` · ${G.ammoCount(w.ammo)} ${w.ammo} left` : '';
+        out.push({ id: 'act:strike:' + m.key, group: 'act', label: `${ranged ? 'Shoot' : 'Strike'} ${foes.length > 1 ? nameOf(m).toLowerCase() : 'it'}`,
+          promise: `With ${String(w.name || 'your hands').toLowerCase()}${ammo}.${cover === 'covered' ? ' Cover is in the way.' : ''}`, risky: false, target: m.key });
+      }
+    }
+    // SWAP: free, costs neither step nor action.
+    try {
+      for (const c of (G.weaponChoices ? G.weaponChoices() : [])) {
+        if (c.held) continue;
+        const lbl = c.key === 'hands' ? 'Fists' : (c.from === 'pack' ? 'Draw the ' : 'Switch to the ') + String(c.name).toLowerCase();
+        out.push({ id: 'free:swap:' + c.key, group: 'free', label: lbl, promise: c.ready ? 'Free: costs no step and no action.' : `No ${c.ammo || 'ammo'} for it.`, risky: false });
+      }
+    } catch (e) { warn('swap', e); }
+    if (p.acted) return out;
+    // SIGNATURE counters (the monster's own answers).
+    for (const s of sigActions(R)) out.push({ id: 'act:sig:' + s.key, group: 'act', label: s.label, promise: s.hint || 'Its answer.', sig: true });
+    // FOOD-PRICED abilities (the combat bar's own list).
+    try {
+      for (const a of (G.combatBarAbilityActions ? G.combatBarAbilityActions() : [])) {
+        if (!a.ok) continue;
+        const price = a.kcal ? ` · ${a.kcal} kcal` : '';
+        if (a.needsTarget) {
+          const tc = G.abilityTargetChoices ? G.abilityTargetChoices(a.aid, a.act) : { choices: [] };
+          for (const t of (tc.choices || []).slice(0, 3)) {
+            out.push({ id: `act:ability:${a.aid}.${a.act}:${t.key}`, group: 'act', label: `${a.name}${(tc.choices || []).length > 1 ? ' · ' + (t.label || t.name || t.key) : ''}`, promise: `Ability${price}.`, cost: { kcal: a.kcal || 0 } });
+          }
+        } else out.push({ id: `act:ability:${a.aid}.${a.act}`, group: 'act', label: a.name, promise: `Ability${price}.`, cost: { kcal: a.kcal || 0 } });
+      }
+    } catch (e) { warn('abilities', e); }
+    // The engine's own verbs, gated as the grid gates them.
+    const s = G.state.scholar || {};
+    const adj1 = foes.filter(m => G.fighterDistTo(m, p.mx, p.my) <= 1 && (G.fighterSize(m) || 1) <= 1);
+    const ctl = adj1.filter(isControlled);
+    if (ctl.length && G.hasAbility && G.hasAbility('shoulder_check')) for (const m of ctl.slice(0, 2)) out.push({ id: 'act:ability:shoulder_check.shove:' + m.key, group: 'act', label: 'Shove it', promise: 'Ability · 30 kcal. Two squares away from you.', cost: { kcal: 30 } });
+    if (ctl.length && G.hasAbility && G.hasAbility('hogtie') && G.hasItem && G.hasItem('rope_50ft')) for (const m of ctl.slice(0, 2)) out.push({ id: 'act:ability:hogtie.bind:' + m.key, group: 'act', label: 'Bind it', promise: 'Ability · 40 kcal and a rope. Rooted, no wind-ups.', cost: { kcal: 40 } });
+    const goad = foes.filter(m => (m.blind || 0) > 0 && G.fighterDistTo(m, p.mx, p.my) <= 3);
+    if (goad.length && G.hasAbility && G.hasAbility('come_get_some')) out.push({ id: 'act:ability:come_get_some.goad:' + goad[0].key, group: 'act', label: 'Goad it', promise: 'Ability · 20 kcal. It lurches toward the noise.', cost: { kcal: 20 } });
+    if (G.hasAbility && G.hasAbility('scream_cheese') && s.screamDay !== s.day) out.push({ id: 'act:ability:scream_cheese.scream', group: 'act', label: 'Scream', promise: 'Ability. Once a day.' });
+    if (foes.some(m => G.turtleIs && G.turtleIs(m) && G.fighterDistTo(m, p.mx, p.my) <= 1)) {
+      const t = foes.find(m => G.turtleIs(m) && G.fighterDistTo(m, p.mx, p.my) <= 1);
+      out.push({ id: 'act:flip:' + t.key, group: 'act', label: 'Flip it', promise: 'A test of strength. Fail and it snaps you.', risky: true });
+    }
+    if (G.hasItem && G.hasItem('gravity_well')) out.push({ id: 'act:well', group: 'act', label: 'Gravity well', promise: 'Holds everything within 3 squares for 2 turns. One use.' });
+    if ((f.shouts || 0) < 2) out.push({ id: 'act:shout', group: 'act', label: 'Shout', promise: `Noise scatters what fears it. ${2 - (f.shouts || 0)} left this fight.` });
+    if (foes.some(m => G.lockpickIs && G.lockpickIs(m)) && (s.inventory || []).some(i => (i.units || 0) > 0 && (i.kcalEach || 0) > 0)) out.push({ id: 'act:offer', group: 'act', label: 'Offer it food', promise: 'From your pack.' });
+    if (foes.some(m => m.kind === 'hostile') && G.tbTalkTactics) {
+      const h = foes.find(m => m.kind === 'hostile');
+      for (const t of (G.tbTalkTactics() || []).slice(0, 3)) out.push({ id: `act:talk:${h.key}:${t.id}`, group: 'act', label: t.label, promise: 'Words, instead of a blow.' });
+    }
+    if (allies.length && !f.rallyUsed) out.push({ id: 'act:rally', group: 'act', label: 'Rally them', promise: 'Your people regroup on you and take your target. Once a fight.' });
+    if (allies.length && !f.warCryUsed) out.push({ id: 'act:warcry', group: 'act', label: 'War cry', promise: 'Staggers them, steadies yours. Once a fight.' });
+    if (p.hp < (p.maxHp || 100)) out.push({ id: 'act:eat', group: 'act', label: 'Eat a ration', promise: 'Up to 250 kcal for up to 25 health. Costs the action, not your steps.' });
+    out.push({ id: 'act:study', group: 'act', label: 'Study it', promise: 'Watch how it moves. Costs the action.' });
+    return out;
+  }
+
+  // ---------- the priced escape ----------
+  function sealed(f) {
+    try { return !!(f.noFlee || (G.state && G.state.arenaContest) || (G.playerAtHaven && G.playerAtHaven())); } catch (e) { warn('sealed', e); return true; }
+  }
+  function blowReach(m) {
+    const pat = (((m.mdef || {}).attack) || {}).pattern || {};
+    return pat.type === 'melee' ? (pat.reach || 1) : 1;
+  }
+  function blowDamage(m) {
+    const atk = (m.mdef || {}).attack || {};
+    if (Array.isArray(atk.damage)) return atk.damage;
+    try {
+      const kit = G.tbMoveKit ? G.tbMoveKit(m) : [];
+      const hit = kit.find(a => Array.isArray(a.damage));
+      if (hit) return hit.damage;
+    } catch (e) { warn('kit', e); }
+    return null;
+  }
+  // What the pack holds that you would leave behind: everything carried but
+  // bonded keepsakes and weapons (what you fight with stays in your hands).
+  function takeOf() {
+    const s = G.state.scholar || {};
+    const items = (G.data && G.data.items) || [];
+    const out = [];
+    (s.inventory || []).forEach((it, idx) => {
+      if (!it || it.bonded || it.sentimental) return;
+      const def = items.find(d => d.id === (it.itemId || it.id));
+      if (def && def.class === 'weapon') return;
+      out.push(idx);
+    });
+    const kg = out.reduce((t, i) => t + ((s.inventory[i].units || 1) * (s.inventory[i].kg || 0.1)), 0);
+    return { idx: out, n: out.length, kg: Math.round(kg * 10) / 10 };
+  }
+  function nature(m) {
+    const md = m.mdef || {};
+    if (md.relentless) return 'relentless';
+    if (md.scentHunter) return 'scent';
+    if (md.waterAffinity) return 'water';
+    return 'sight';
+  }
+  function placeWet() {
+    try { const t = G.tileAt(G.map.px, G.map.py); return !!(t && (t.type === 'creek' || t.type === 'wetland')); } catch (e) { warn('wet', e); return false; }
+  }
+  function escapePlan(mode) {
+    const R = read();
+    if (!R) return { ok: false, why: 'No fight.' };
+    if (!G.tbIsPlayerTurn()) return { ok: false, why: 'Not your turn.' };
+    if (sealed(R.f)) return { ok: false, why: 'Sealed: no one leaves until this is decided.' };
+    const { p, foes } = R;
+    const drop = mode === 'drop';
+    const take = takeOf();
+    if (drop && !take.n) return { ok: false, why: 'Nothing in the pack to drop.' };
+    // Laden: your speed with what you carry (burden). Dropped: without it.
+    let laden = 3;
+    try { laden = G.playerSpeed(); } catch (e) { warn('speed', e); }
+    const free = 3;
+    const speed = drop ? Math.max(laden, free) : laden;
+    const blows = [], caught = [], lost = [], outrun = [];
+    const wet = placeWet();
+    for (const m of foes) {
+      const d = G.fighterDistTo(m, p.mx, p.my);
+      const able = !((m.stunned || 0) > 0 || m.loomHesitate);
+      if (able && d <= blowReach(m) && blowDamage(m)) blows.push(m);
+      if ((m.mdef || {}).follows === false) { outrun.push({ m, why: 'it does not chase' }); continue; }
+      const nat = nature(m);
+      const ms = m.speed || (m.mdef || {}).speed || 3;
+      if (nat === 'sight' && !G.canSee(m.mx, m.my, p.mx, p.my)) { lost.push({ m, why: 'it cannot see you go' }); continue; }
+      if (nat === 'scent' && wet) { lost.push({ m, why: 'the water takes your scent' }); continue; }
+      if (nat === 'water') { lost.push({ m, why: 'it will not leave the water' }); continue; }
+      if (drop && nat !== 'relentless') { lost.push({ m, why: 'it stops at what you dropped' }); continue; }
+      if (ms < speed) { outrun.push({ m, why: `you are faster (${speed} to its ${ms})` }); continue; }
+      caught.push({ m, why: nat === 'relentless' ? 'it never stops' : `it is as fast or faster (${ms} to your ${speed})` });
+    }
+    return { ok: true, mode: drop ? 'drop' : 'haul', speed, laden, take, blows, caught, lost, outrun, clear: !caught.length };
+  }
+  function escapeChoices(R) {
+    const out = [];
+    for (const mode of ['haul', 'drop']) {
+      const e = escapePlan(mode);
+      if (!e.ok) continue;
+      const bits = [];
+      if (e.blows.length) bits.push(`Turning your back gives ${e.blows.length > 1 ? 'them' : 'it'} a free blow.`);
+      if (e.clear) bits.push('You get clear.');
+      else bits.push(`It catches you: ${e.caught[0].why}.`);
+      if (mode === 'drop') bits.push(`You leave the pack: ${e.take.n} thing${e.take.n === 1 ? '' : 's'}, ${e.take.kg} kg.`);
+      else if (e.laden < 3) bits.push(`The load slows you to ${e.laden}.`);
+      out.push({ id: 'escape:' + mode, group: 'escape', label: mode === 'drop' ? 'Drop the pack and run' : 'Run with what you carry', promise: bits.join(' '),
+        risky: !e.clear || e.blows.length > 0, check: { kind: 'escape', clear: e.clear, blows: e.blows.map(m => m.key) } });
+    }
+    return out;
+  }
+  function runEscape(mode) {
+    const e = escapePlan(mode);
+    if (!e.ok) { G.say(e.why); return { ok: false, why: e.why }; }
+    const R = read();
+    const { f, p } = R;
+    const tellName = (m) => String(G.encSubject ? G.encSubject(m) : nameOf(m));
+    for (const m of e.blows) {
+      const dmg = blowDamage(m);
+      if (!dmg) continue;
+      G.say(`You turn your back on ${tellName(m).replace(/^The /, 'the ')} — it gets a free blow.`);
+      G.tbDamage('p', S.combat.roll(dmg), G.encDamageSource ? G.encDamageSource(m, ((m.mdef || {}).attack || {}).name) : nameOf(m), m.key);
+      if (!G.tbfight || G.tbfight.over || G.over) return { ok: true, clear: false, dead: true };
+    }
+    if (e.mode === 'drop') {
+      const s = G.state.scholar;
+      const drop = new Set(e.take.idx);
+      s.inventory = (s.inventory || []).filter((it, i) => !drop.has(i));
+      G.say(`You shrug the pack off and run. ${e.take.n} thing${e.take.n === 1 ? '' : 's'} stay${e.take.n === 1 ? 's' : ''} behind.`);
+    }
+    for (const x of e.lost) G.say(`${tellName(x.m)} loses you: ${x.why}.`);
+    for (const x of e.outrun) G.say(`You leave ${tellName(x.m).replace(/^The /, 'the ')} behind: ${x.why}.`);
+    try { G.tele('fight_escape', { mode: e.mode, clear: e.clear, blows: e.blows.length, caught: e.caught.length, dropped: e.mode === 'drop' ? e.take.n : 0 }); } catch (err) { warn('tele', err); }
+    if (e.clear) {
+      p.fled = true;
+      if (f.betrayal) f.playerFled = true;
+      G.say('You get clear. It is behind you now.');
+      G.tbEnd('fled');
+      return { ok: true, clear: true };
+    }
+    // Caught: they close on you and the turn is spent.
+    for (const x of e.caught) {
+      G.say(`${tellName(x.m)} runs you down: ${x.why}.`);
+      const spots = [];
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = p.mx + dx, ny = p.my + dy;
+        if ((dx || dy) && G.tbCanOccupy(x.m, nx, ny)) spots.push([nx, ny]);
+      }
+      if (spots.length && G.fighterDistTo(x.m, p.mx, p.my) > 1) {
+        spots.sort((a, b) => cheb(a[0], a[1], x.m.mx, x.m.my) - cheb(b[0], b[1], x.m.mx, x.m.my));
+        x.m.mx = spots[0][0]; x.m.my = spots[0][1];
+      }
+    }
+    for (const x of e.lost.concat(e.outrun)) x.m.fled = true;
+    if (G.tbEndCheck && G.tbEndCheck()) return { ok: true, clear: true };
+    p.moveLeft = 0; p.acted = true;
+    G.tbAfterPlayerAction();
+    return { ok: true, clear: false, caught: e.caught.length };
+  }
+
+  // ---------- the scene ----------
+  function scene() {
+    const R = read();
+    if (!R) return null;
+    const { p, foes, allies } = R;
+    const foeRows = foes.map(m => {
+      const k = known(m);
+      const tg = m.telegraph;
+      let tell = null;
+      if (tg) {
+        tell = {
+          winding: !sweeping(tg) || !((tg.firing || 0) > 0),
+          firing: sweeping(tg) && (tg.firing || 0) > 0,
+          landsNext: landsNext(m),
+          name: k && G.encAttackName ? G.encAttackName(m, tg.attackName) : null,
+          beam: (tg.pattern || {}).type === 'beam' || (tg.pattern || {}).type === 'line',
+          angle: typeof tg.angle === 'number' ? tg.angle : null,
+          here: k ? clearSquare(m, tg, p.mx, p.my, []) : null,
+        };
+      }
+      let seesYou = true;
+      try { seesYou = G.canSee(m.mx, m.my, p.mx, p.my); } catch (e) { warn('scene sight', e); }
+      return {
+        key: m.key, id: (m.mdef || {}).id || m.monsterId, name: nameOf(m), size: (G.fighterSize && G.fighterSize(m)) || 1,
+        dist: G.fighterDistTo(m, p.mx, p.my), dx: m.mx - p.mx, dy: m.my - p.my,
+        hp: Math.max(0, Math.min(1, (m.hp || 0) / (m.maxHp || 1))), known: k, tell, seesYou,
+        phase: m.beamPhase || null, stunned: (m.stunned || 0) > 0,
+      };
+    });
+    const allyRows = allies.map(a => ({ key: a.key, name: a.name, dist: cheb(a.mx, a.my, p.mx, p.my), dx: a.mx - p.mx, hp: Math.max(0, Math.min(1, (a.hp || 0) / (a.maxHp || 1))) }));
+    return { foes: foeRows, allies: allyRows, you: { hp: p.hp, maxHp: p.maxHp, moveLeft: p.moveLeft || 0, acted: !!p.acted, x: p.mx, y: p.my } };
+  }
+
+  // THE MODERATOR mutes a verb inside its field (modVerbBlocked spends the
+  // turn and punishes the attempt). The same test, without its side effects:
+  // a muted verb is not offered, and the list says why.
+  function muted(verb) {
+    try {
+      const m = G.modLive && G.modLive();
+      if (!m || !G.encUsesFifo(m)) return false;
+      if (m.beamPhase !== 'muting' && m.beamPhase !== 'shadowban') return false;
+      if (!(m.modMuted || []).includes(verb)) return false;
+      return !!G.modPlayerInField(m);
+    } catch (e) { warn('muted', e); return false; }
+  }
+
+  function choices() {
+    const R = read();
+    if (!R) return { mine: false, choices: [], scene: null };
+    const mine = !!G.tbIsPlayerTurn();
+    if (!mine) return { mine: false, moveLeft: 0, acted: true, choices: [], scene: scene() };
+    const blocked = {};
+    if (muted('move')) blocked.move = 'Moving is muted here. Strike or hold still to flip it.';
+    if (muted('strike')) blocked.strike = 'Striking is muted here. Move or hold still to flip it.';
+    const sq = blocked.move ? [] : reachable(R);
+    let list = [];
+    try { list = list.concat(moveChoices(R, sq)); } catch (e) { warn('moves', e); }
+    try { list = list.concat(actChoices(R).filter(c => !(blocked.strike && /^act:strike:/.test(c.id)))); } catch (e) { warn('acts', e); }
+    const p = R.p;
+    if (!p.acted) list.push({ id: 'end:hold', group: 'end', label: 'Hold still', promise: 'Spend the rest of the turn watching.' });
+    else if (p.moveLeft > 0) list.push({ id: 'end:done', group: 'end', label: 'Stay here', promise: 'End your turn where you stand.' });
+    try { list = list.concat(escapeChoices(R)); } catch (e) { warn('escape', e); }
+    return { mine: true, moveLeft: p.moveLeft || 0, acted: !!p.acted, blocked, choices: list, scene: scene() };
+  }
+
+  function choose(id) {
+    const R = read();
+    if (!R) return { ok: false, why: 'No fight.' };
+    if (!G.tbIsPlayerTurn()) return { ok: false, why: 'Not your turn.' };
+    const c = choices().choices.find(x => x.id === id);
+    if (!c) return { ok: false, why: 'That choice is not open now.' };
+    const { p } = R;
+    const parts = id.split(':');
+    try {
+      if (c.group === 'move') {
+        const bx = p.mx, by = p.my;
+        const r = G.tbPlayerMove(c.dest[0], c.dest[1]);
+        const q = G.tbFighter('p');
+        return { ok: !!r && (!q || q.mx !== bx || q.my !== by || !G.tbfight || G.tbfight.over), choice: c };
+      }
+      if (parts[0] === 'free' && parts[1] === 'swap') return { ok: !!G.tbSwapWeapon(parts.slice(2).join(':')), choice: c };
+      if (parts[0] === 'escape') return Object.assign(runEscape(parts[1]), { choice: c });
+      if (id === 'end:hold') return { ok: !!G.tbPlayerWait(), choice: c };
+      if (id === 'end:done') {
+        p.moveLeft = 0; p.acted = true;
+        G.tbAfterPlayerAction();
+        return { ok: true, choice: c };
+      }
+      if (parts[1] === 'strike') return { ok: G.tbPlayerStrike(parts[2]) !== false, choice: c };
+      if (parts[1] === 'sig') {
+        const s = sigActions(R).find(x => x.key === parts.slice(2).join(':'));
+        if (!s) return { ok: false, why: 'Gone.' };
+        s.call();
+        return { ok: true, choice: c };
+      }
+      if (parts[1] === 'ability') {
+        const [aid, act] = parts[2].split('.');
+        const tgt = parts[3];
+        return { ok: !!(tgt ? G.useAbility(aid, act, tgt) : G.useAbility(aid, act)), choice: c };
+      }
+      if (parts[1] === 'flip') return { ok: !!G.tbPlayerFlip(parts[2]), choice: c };
+      if (parts[1] === 'well') return { ok: !!G.tbPlayerGravityWell(), choice: c };
+      if (parts[1] === 'shout') return { ok: !!G.tbPlayerShout(), choice: c };
+      if (parts[1] === 'offer') return { ok: !!G.tbPlayerOfferFood(), choice: c };
+      if (parts[1] === 'talk') return { ok: !!G.tbPlayerTalk(parts[2], parts[3]), choice: c };
+      if (parts[1] === 'rally') return { ok: !!G.tbPlayerRally(), choice: c };
+      if (parts[1] === 'warcry') return { ok: !!G.tbPlayerWarCry(), choice: c };
+      if (parts[1] === 'eat') return { ok: !!G.tbEatRations(), choice: c };
+      if (parts[1] === 'study') return { ok: G.tbPlayerStudy() !== false, choice: c };
+    } catch (e) { warn('choose ' + id, e); return { ok: false, why: String(e && e.message) }; }
+    return { ok: false, why: 'Unknown choice.' };
+  }
+
+  Object.assign(G, {
+    fightChoices: choices,
+    fightChoose: choose,
+    fightScene: scene,
+    fightClearSquare: clearSquare,
+    fightEscapePlan: escapePlan,
+    fightEscape: runEscape,
+    fightSigActions() { const R = read(); return R ? sigActions(R) : []; },
+  });
+})();
