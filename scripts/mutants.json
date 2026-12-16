@@ -1612,6 +1612,140 @@
      "cmd": "scripts/paths-win.js --cases brawler --seeds 27002,27003 --days 130 --par 2 --require-taken brawler"
     }
    ]
+  },
+  {
+   "id": "held-shows-unknown",
+   "area": "combat",
+   "why": "a held place is known with no visit, scout or word: heldKnown answers for ground nobody has looked at; test-held-places.js must see held ground show before it is known",
+   "file": "src/js/heldPlaces.js",
+   "find": "if (!best) return null;",
+   "replace": "if (!best) return { state: 'held', how: 'leak' };",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ],
+   "mustKill": "Steve (docs/DIRECTIVES.md): \"If you don't know, it doesn't show.\""
+  },
+  {
+   "id": "held-holder-never-rests",
+   "area": "combat",
+   "why": "a holder stays a world monster after you leave its ground (it would roam, be drafted into raids and crowd the cap); test-held-places.js must see it still on the map after leaving",
+   "file": "src/js/heldPlaces.js",
+   "find": "    G.removeWorldMonster(m);",
+   "replace": "    void m;",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ]
+  },
+  {
+   "id": "held-creep-never-heard",
+   "area": "combat",
+   "why": "creeping in can never alert the holder: stealth is free; test-held-places.js must see the heard creep start no fight",
+   "file": "src/js/heldPlaces.js",
+   "find": "if (u < a.p) {",
+   "replace": "if (false && u < a.p) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-16: \"sometimes you alert it to your presence and it aggro a you\""
+  },
+  {
+   "id": "held-alert-no-fight",
+   "area": "combat",
+   "why": "an alerted holder says it comes for you but no fight starts (the ordinary fight path is skipped); test-held-places.js must see no combat after the heard creep",
+   "file": "src/js/heldPlaces.js",
+   "find": "    G.startCombat(m.id);",
+   "replace": "    void m.id;",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ]
+  },
+  {
+   "id": "held-slip-free",
+   "area": "combat",
+   "why": "slipping away unseen never rolls the holder's senses: leaving is free; test-held-places.js must see the slip leave without a fight",
+   "file": "src/js/heldPlaces.js",
+   "find": "if (a && roll() < a.p) {",
+   "replace": "if (a && false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ]
+  },
+  {
+   "id": "held-win-never-clears",
+   "area": "combat",
+   "why": "beating the holder does not open its place: the prize stays locked; test-held-places.js must see the won place not cleared",
+   "file": "src/js/heldPlaces.js",
+   "find": "if (p && result === 'won' && !back) {",
+   "replace": "if (p && result === 'wonx' && !back) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-16: \"Some places need to basically be unlocked by defeating monsters\""
+  },
+  {
+   "id": "held-never-ordinary",
+   "area": "combat",
+   "why": "a cleared place gets its holder back on every arrival instead of the usual spawn chance; test-held-places.js must see a holder return to cleared ground",
+   "file": "src/js/heldPlaces.js",
+   "find": "    if (!p || p.cleared) return null;",
+   "replace": "    if (!p) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-16: \"then replaced by the usual probability of spawn on that place\""
+  },
+  {
+   "id": "held-unknown-food-priced",
+   "area": "combat",
+   "why": "the prize of a plant you cannot read is said in kcal: the screen tells what the bearer cannot know; test-held-places.js must see kcal said for unknown food",
+   "file": "src/js/heldPlaces.js",
+   "find": "if (item.edible && item.kcalEach > 0)",
+   "replace": "if (true)",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ]
+  },
+  {
+   "id": "held-fight-across-clearing",
+   "area": "combat",
+   "why": "fighting for a held place opens the fight from the edge of the clearing, where a holder that keeps to its ground disengages at once (a routed non-fight); test-held-places.js must see the fight open away from its side",
+   "file": "src/js/heldPlaces.js",
+   "find": "if (m && s.mx != null && m.mx != null) { const c = closeIn(s.mx, s.my, m.mx, m.my); if (c) { s.mx = c.x; s.my = c.y; } }",
+   "replace": "void closeIn;",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ]
+  },
+  {
+   "id": "held-villagers-pass-by",
+   "area": "combat",
+   "why": "villagers on held ground never meet its holder (the world tick skips it), so no villager can clear held ground; test-held-places.js must see villagers neither fight nor clear it",
+   "file": "src/js/heldPlaces.js",
+   "find": "if (n.length) { const m = materialize(p); if (m) up.push(p); }",
+   "replace": "void n;",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ]
   }
 ]
 }
