@@ -169,6 +169,7 @@ const ASSETS = [
   "./src/js/favor-company.js?v=5d2540e12-20261212-235057",
   "./src/js/timeSettlement.js?v=5d2540e12-20261212-235057",
   "./src/js/playloop.js?v=5d2540e12-20261212-235057",
+  "./src/js/playloop-feed.js?v=5d2540e12-20261212-235057",
   "./src/js/app.js?v=5d2540e12-20261212-235057",
   "./src/js/feel-audio.js?v=5d2540e12-20261212-235057",
   "./manifest.json?v=5d2540e12-20261212-235057",

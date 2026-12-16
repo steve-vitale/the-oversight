@@ -588,6 +588,12 @@
    "disposition": "keep",
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
+  "foodStore": {
+   "status": "engine",
+   "work": "C14",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen: kept food in villagers' own stores, the kinds of food in the pot, the pulling-weight ledger and Feed it. The bearer's Feed it decision is reached in the play loop (playloop-feed)."
+  },
   "forage-engine": {
    "status": "engine-core",
    "disposition": "keep",
@@ -850,6 +856,12 @@
   "playloop": {
    "status": "native",
    "work": "C1",
+   "disposition": "keep",
+   "why": "Built for the play loop."
+  },
+  "playloop-feed": {
+   "status": "native",
+   "work": "C14",
    "disposition": "keep",
    "why": "Built for the play loop."
   },

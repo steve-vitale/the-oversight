@@ -776,7 +776,10 @@
     const light = part < 2;
     // Taken out by the garden, its card comes first: it holds the way back in.
     const outside = !!ui.gardenOut && !g.state.scholar.insideHaven;
-    const counter = pending ? '' : outside ? (gardenCard() || counterCard()) : (counterCard() || (ui.gardenX ? '' : gardenCard()));
+    // Feed it (playloop-feed.js): the stores' plenty, a decision; its card waits behind the counter.
+    const PF = S.PlayloopFeed;
+    const counter = pending ? '' : outside ? (gardenCard() || counterCard()) : (counterCard() || (PF ? PF.card() : '') || (ui.gardenX ? '' : gardenCard()));
+    const feedRow = !pending && !counter && PF ? PF.row() : '';
     // An opened list (the counter's, the garden's seeds or caretakers) is a
     // management list: the line was already read.
     const listOpen = (ui.counterMore && /pl-counter/.test(counter)) || ((ui.gardenSow || ui.gardenKeep || ui.gardenMore) && /pl-garden/.test(counter));
@@ -788,7 +791,7 @@
         ${line ? `<p class="pl-line">${esc(line)}</p>` : ''}
         ${pending || counter}
         ${pending || counter ? '' : `<div class="pl-choices">
-          ${skReady.concat(acts.slice(0, 3 - skReady.length).map(a => `<button type="button" class="pl-choice" data-pl-act="${esc(a.raw)}" data-cx="${a.cx}" data-cy="${a.cy}"><span>${esc(actionLabel(a))}</span><small>${esc(ACTION_META[a.label] || '')}</small></button>`)).join('')}
+          ${feedRow}${skReady.concat(acts.slice(0, 3 - skReady.length - (feedRow ? 1 : 0)).map(a => `<button type="button" class="pl-choice" data-pl-act="${esc(a.raw)}" data-cx="${a.cx}" data-cy="${a.cy}"><span>${esc(actionLabel(a))}</span><small>${esc(ACTION_META[a.label] || '')}</small></button>`)).join('')}
           <button type="button" class="pl-choice" data-pl="classic"><span>Everyone at Haven</span><small>People, stores, plans</small></button>
         </div>`}
         ${selfBar(st)}
@@ -995,6 +998,7 @@
     }));
     try { if (UI().wireSelfBar) UI().wireSelfBar(); } catch (e) { console.warn('[playloop] wire self bar', e); }
     on('[data-pl-lm]', el => act(() => g.landmarkAct(el.dataset.plLm, el.dataset.lm)));
+    if (S.PlayloopFeed) S.PlayloopFeed.wire(root, act, rerender);
     on('[data-pl-vc]', el => act(() => {
       const vil = (g.state.otherVillages || []).find(v => v.x === g.map.px && v.y === g.map.py && v.generated);
       if (vil) g.villageCardAction(vil.id, el.dataset.plVc, { giftKcal: +el.dataset.vg || 0 });
