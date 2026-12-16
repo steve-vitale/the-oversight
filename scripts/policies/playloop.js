@@ -12,9 +12,12 @@
 // the self bar's Eat). The whole surface is SURFACE below; a test
 // (scripts/test-playloop-policy.js) fails if the policy reaches past it.
 //
-// What the classic view still owns (the fight grid, the contest card's
-// choices) is played by the capable bot's own handlers, as a player would
-// open the classic grid from the place screen.
+// Fights the place scene plays (Game.fightInPlace: the families at strategy
+// parity, away from Haven) are fought through the fight's choices only, by
+// the same choice-only player scripts/fight-parity.js measured
+// (scripts/lib/fight-choice-bot.js). What the classic view still owns (Haven
+// fights, the contest card's choices) is played by the capable bot's own
+// handlers, as a player would open the classic grid.
 //
 // A day, as a player plays it:
 //   dawn   pick what the day is for by need (food first: Steve 2026-12-15,
@@ -32,6 +35,7 @@
 // Randomness: global.__policyRandom only (seeded per run by the harness).
 'use strict';
 const { capable, chooseOffers } = require('./capable');
+const FB = require('../lib/fight-choice-bot');
 const CT = require('./commons-talk');
 
 // The play loop's own choices: nothing else is reached on Game.
@@ -43,6 +47,7 @@ const SURFACE = [
   'eat', 'drinkWater', 'status', 'inCombat', 'playerMonster', 'placeYield', 'placeRisk',
   'feedTonight', 'feedDawn', 'feedCount', 'playLines', 'playShow', 'villageCard', 'villageCardAction',
   'placeSkillActions', 'placeSkillDo',
+  'fightInPlace', 'fightChoices', 'fightChoose',
 ];
 // The presses after which the screen draws the action's last three lines
 // (playloop.js act -> markLog, then the place or Haven line): the bot marks
@@ -394,6 +399,29 @@ function answerOffer(Game, P, ctx) {
   if (!P.st().scholar.abilityChoices) bump(ctx, 'plOffersTaken');
 }
 
+// One press of the fight's choices (the place scene's buttons). A press
+// that changes nothing ends the turn the way the screen's Hold/Stay does.
+// An army beside you (a titan muster) is a fight you chose to stand in.
+function choiceFight(P, ctx) {
+  const v = P.fightChoices();
+  if (!v || !v.mine) return false;
+  if (!ctx.plFight || ctx.plFight.id !== v.fight) {
+    const army = ((v.scene && v.scene.allies) || []).some(a => a.kind === 'ally');
+    ctx.plFight = { id: v.fight, st: FB.state({ committed: army }) };
+    bump(ctx, 'plChoiceFights');
+  }
+  const look = (x) => JSON.stringify(x && x.mine ? [x.round, x.moveLeft, x.acted, x.scene && x.scene.you.x, x.scene && x.scene.you.y] : null);
+  const before = look(v);
+  try { FB.turn(P, ctx.plFight.st); } catch (e) { note(ctx, 'choice turn: ' + e.message); }
+  bump(ctx, 'plChoicePresses');
+  const w = P.fightChoices();
+  if (!w || !w.mine || look(w) !== before) return true;
+  const end = (w.choices || []).find(c => c.id === 'end:done' || c.id === 'end:hold');
+  if (!end) return false;
+  P.fightChoose(end.id);
+  return true;
+}
+
 function eatIfHungry(P, ctx) {
   const st = P.status();
   if (st.kcal != null && st.kcalCap && st.kcal < st.kcalCap * 0.6) { P.eat(); bump(ctx, 'plMeals'); }
@@ -401,7 +429,7 @@ function eatIfHungry(P, ctx) {
 
 const playloop = {
   id: 'playloop',
-  desc: 'plays only the play loop: journeys by need, place actions, standoff moves, the counter at home, the fire (fights and contest cards via capable)',
+  desc: 'plays only the play loop: journeys by need, place actions, standoff moves, the fight\'s choices, the counter at home, the fire (Haven fights and contest cards via capable)',
   SURFACE,
   setup(Game, ctx) { playloop.lastCtx = ctx; },
   upkeep(Game, ctx) {
@@ -440,7 +468,11 @@ const playloop = {
       if (cast) { bump(ctx, 'plCastTop', cast.top.length); bump(ctx, 'plCastListed', cast.rest.length); }
     } catch (e) { note(ctx, 'daily: ' + e.message); }
   },
-  fight(Game, ctx) { return capable.fight(Game, ctx); },
+  fight(Game, ctx) {
+    const P = surface(Game);
+    try { if (!P.fightInPlace()) return capable.fight(Game, ctx); } catch (e) { note(ctx, 'fightInPlace: ' + e.message); return capable.fight(Game, ctx); }
+    return choiceFight(P, ctx);
+  },
   // Contest cards: capable chooses; like the card, the last two System
   // lines said since the press ride on it (playloop.js decisionCard).
   contest(Game, ctx) {
