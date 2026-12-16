@@ -26,6 +26,13 @@
       "deedClassDays": 10,
       "_levers": "Measured 2026-10-14 (16 seeds x 150 days, capable bot, after parity): all gates on = 0 player / 0 villager ascensions; requireDeed false = 1/1; both false = 3/8 (base before the redesign: 6/12) (evidence/2026-10-14/godpath-unified.md). godpath-buff, 64 seeds (original kit order): deedClassDays 10 + offers.payoffAnyTrack + abilitiesNeeded 4 = 21 player ascensions (12 of 28 runs past day 100) / 24 villager; abilitiesNeeded 3 = 21 / 27 (evidence/2026-10-14/godpath-buff.md). Payoff and deed gates stay on."
     },
+    "assembly": {
+      "_doc": "How a build-around grows with commitment (buildarounds.js assemblyMult; foodPower.js assemblyPriceMult). The payoff fires at base + perAbility x (same-path abilities held - 1) of its old 2+ value, up to max; every action on that path costs 1 + kcalPerStep x (same-path abilities - 1) times its kcal. Steve: \"I love the broken builds component of roguelites.\" and \"Abilities should be stronger, and they were always meant to be powered by food.\" Starting values (docs/ROGUELIKE-NOTES.md 3.2), held until a sweep sets them; one path ability equals the old \"alone\" value, three the old \"2+\" value.",
+      "base": 0.5,
+      "perAbility": 0.25,
+      "max": 2.5,
+      "kcalPerStep": 0.15
+    },
     "offers": {
       "_doc": "A level-up or gift sheet leans to a recognised path: at least one offer is from it when the kit has one; offers prefer distinct roles.",
       "lean": true,

@@ -2,7 +2,8 @@
 // system: foodPower
 // description: Food is fuel — every System ability burns kcal from the ONE economy (no mana pool); a topped-up user OVERCHARGES (+25% impact, max with the feast buff); village pantry tiers gate villager ability uses (starving: none, tight: only when outmatched, secure: normal, abundant: bonus uses). (Steve 2026-10-14: "Abilities should be stronger, and they were always meant to be powered by food.")
 // provides:
-//   - abilityKcalCost(abilityId, actionId)
+//   - abilityKcalCost(abilityId, actionId, who)
+//   - assemblyPriceMult(path, who)
 //   - foodPowerGate()
 //   - overcharged()
 //   - abilityPowerMult()
@@ -46,20 +47,34 @@
   const methods = {
     // abilityKcalCost: the honest price of one activation. Data-declared
     // cost.kcal wins (tuned per ability); otherwise the tier table.
-    abilityKcalCost(abilityId, actionId) {
+    // A committed build eats more: every same-path ability the caster holds
+    // past the first raises the price by rules.assembly.kcalPerStep, the
+    // same steps that make its payoff stronger (buildarounds assemblyMult).
+    // who: a villager id; omitted, the player.
+    abilityKcalCost(abilityId, actionId, who) {
       try {
         const abs = (this.data && this.data.abilities) || [];
         let ab = null;
         for (let i = 0; i < abs.length; i++) if (abs[i].id === abilityId) { ab = abs[i]; break; }
         if (!ab) return DEFAULT_KCAL;
+        let base = TIER_KCAL[ab.tier] || DEFAULT_KCAL;
         if (actionId && ab.actions) {
           for (let j = 0; j < ab.actions.length; j++) {
             const act = ab.actions[j];
-            if (act.id === actionId && act.cost && act.cost.kcal) return act.cost.kcal;
+            if (act.id === actionId && act.cost && act.cost.kcal) { base = act.cost.kcal; break; }
           }
         }
-        return TIER_KCAL[ab.tier] || DEFAULT_KCAL;
+        return Math.round(base * this.assemblyPriceMult(ab.path, who));
       } catch (e) { return DEFAULT_KCAL; }
+    },
+    assemblyPriceMult(path, who) {
+      try {
+        const BA = globalThis.Scattering && globalThis.Scattering.buildarounds;
+        const cfg = ((this.data.godpaths || {}).rules || {}).assembly || {};
+        if (!path || !BA || !BA.pathCount || !cfg.kcalPerStep) return 1;
+        const n = Math.max(1, BA.pathCount(this, path, who || null));
+        return 1 + cfg.kcalPerStep * (n - 1);
+      } catch (e) { return 1; }
     },
 
     // foodPowerGate: the hunger gate. Below the starvation threshold the

@@ -554,6 +554,66 @@
      "cmd": "scripts/test-commons-deal.js 7 capable"
     }
    ]
+  },
+  {
+   "id": "assembly-flat",
+   "why": "commitment stops compounding: every build fires at one strength",
+   "file": "src/js/buildarounds.js",
+   "find": "    return Math.min(cfg.max != null ? cfg.max : 2.5, base + per * (n - 1));",
+   "replace": "    return 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-assembly.js"
+    }
+   ]
+  },
+  {
+   "id": "assembly-step-at-two",
+   "why": "back to the old step: weak alone, flat from 2 on",
+   "file": "src/js/buildarounds.js",
+   "find": "    return Math.min(cfg.max != null ? cfg.max : 2.5, base + per * (n - 1));",
+   "replace": "    return n >= 2 ? 1 : 0.5;",
+   "checks": [
+    {
+     "cmd": "scripts/test-assembly.js"
+    }
+   ]
+  },
+  {
+   "id": "assembly-free-power",
+   "why": "a committed build costs no more food",
+   "file": "src/js/foodPower.js",
+   "find": "        return 1 + cfg.kcalPerStep * (n - 1);",
+   "replace": "        return 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-assembly.js"
+    }
+   ]
+  },
+  {
+   "id": "assembly-villagers-left-out",
+   "why": "villagers' builds never compound",
+   "file": "src/js/buildarounds.js",
+   "find": "    const n = Math.max(1, baPathCount(game, path, who));",
+   "replace": "    const n = Math.max(1, who ? 1 : baPathCount(game, path, who));",
+   "checks": [
+    {
+     "cmd": "scripts/test-assembly.js"
+    }
+   ]
+  },
+  {
+   "id": "assembly-crowd-ignores-build",
+   "why": "the socialite payoff ignores the build",
+   "file": "src/js/buildarounds.js",
+   "find": "        const div = 10 / assemblyMult(game, 'socialite');",
+   "replace": "        const div = 20;",
+   "checks": [
+    {
+     "cmd": "scripts/test-assembly.js"
+    }
+   ]
   }
  ]
 }

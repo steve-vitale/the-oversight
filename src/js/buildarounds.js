@@ -23,7 +23,7 @@
 //   - holder_parity: blood_frenzy, feast_engine and trophy_room work for a villager holder with their own state; retribution/nowhere_man/battlefield_grace/cartographers_eye/crowd_favorite stay player-shaped because their inputs (stored charge, dodge roll, map, fans) only exist for the player (code: damageMult)
 //   - fight_scoped: per-fight state lives on the fight object, discarded at fight end (code: fightState)
 //   - never_silent: state changes that matter narrate via say() (code: frenzyHit)
-//   - assembly_gated: build-arounds are weak alone — full power needs 2+ same-path abilities (code: baPathCount)
+//   - assembly_scaled: build-arounds are weak alone and grow with every same-path ability held, past the old step at 2, up to rules.assembly.max (Steve: "I love the broken builds component of roguelites."; the price grows with it in foodPower abilityKcalCost) (code: assemblyMult)
 //   - cornucopia_gathers: real plant gathers advance a canonical person's streak before yield; walking keeps the chain, failed gathering, other work, combat and dawn break it (code: onForage / forageMult)
 //   - interest_holder_parity: each living resident holder earns once per person/day from the same opening pantry, using their own build and the shared pantry cap (code: onDayTick)
 (function (global) {
@@ -45,6 +45,18 @@
         return def && (def.path === path || def.alsoPath === path);
       }).length;
     } catch (e) { return 0; }
+  }
+
+  // assemblyMult(game, path, who): how strongly a payoff fires for this
+  // holder, against the old "2+ same-path abilities" value (1.0). One path
+  // ability gives base (the old "alone"); each more adds perAbility, so a
+  // committed build keeps growing (godpaths.json rules.assembly; ROGUELIKE-
+  // NOTES 3.2, after Balatro/Monster Train stacking). Pure read.
+  function assemblyMult(game, path, who) {
+    const cfg = ((game.data && game.data.godpaths && game.data.godpaths.rules) || {}).assembly || {};
+    const n = Math.max(1, baPathCount(game, path, who));
+    const base = cfg.base != null ? cfg.base : 0.5, per = cfg.perAbility != null ? cfg.perAbility : 0.25;
+    return Math.min(cfg.max != null ? cfg.max : 2.5, base + per * (n - 1));
   }
 
   // Per-fight state, stored on the fight object.
@@ -235,7 +247,7 @@
         st.trophyMark = monsterType;
         let shown = monsterType;
         try { if (game.monsterDisplayName) shown = game.monsterDisplayName(monsterType) || monsterType; } catch (e) { console.warn('[buildarounds] mark name:', e && e.message); }
-        const percent = baPathCount(game, 'hunter') >= 2 ? 50 : 25;
+        const percent = Math.round(50 * assemblyMult(game, 'hunter'));
         game.say(`Trophy Room: ${shown} marked. +${percent}% damage against this type today.`);
         try { game.audioEvent('buildaround', { path: 'hunter', id: 'trophy_room' }); } catch (e) {}
       } catch (e) {}
@@ -262,7 +274,7 @@
         const tId = target.monsterId || (target.mdef && target.mdef.id);
         const tType = (target.monsterType || target.name || '').toLowerCase();
         if (tId ? tId === st.trophyMark : tType.includes(st.trophyMark.toLowerCase())) {
-          const bonus = pathCount(game, L, 'hunter') >= 2 ? 0.5 : 0.25;
+          const bonus = 0.5 * assemblyMult(game, 'hunter', L && !L.isPlayer ? L.id : null);
           return 1 + bonus;
         }
         return 1;
@@ -341,7 +353,7 @@
         if (!game.hasAbility || !game.hasAbility('nowhere_man')) return 0;
         const st = fightState(game);
         const streak = (st && st.nowhereStreak) || 0;
-        const cap = baPathCount(game, 'drifter') >= 2 ? 0.40 : 0.20;
+        const cap = Math.min(0.85, 0.40 * assemblyMult(game, 'drifter'));
         return Math.min(streak * 0.05, cap);
       } catch (e) { return 0; }
     },
@@ -366,7 +378,7 @@
         if (!game.hasAbility || !game.hasAbility('crowd_favorite')) return 1;
         let fans = 0;
         try { fans = (game.state.scholar.fans || 0); } catch (e) {}
-        const div = baPathCount(game, 'socialite') >= 2 ? 10 : 20;
+        const div = 10 / assemblyMult(game, 'socialite');
         return 1 + fans / div;
       } catch (e) { return 1; }
     },
@@ -403,7 +415,7 @@
           if (ledger.opening < 1000) return;
           for (const who of Array.from(holders).sort()) {
             if (Object.prototype.hasOwnProperty.call(ledger.paid, who)) continue;
-            const rate = baPathCount(game, 'miser', who === 'player' ? null : who) >= 2 ? 0.05 : 0.025;
+            const rate = Math.min(0.1, 0.05 * assemblyMult(game, 'miser', who === 'player' ? null : who));
             const requested = Math.round(ledger.opening * rate);
             const room = game.pantryCapKcal ? Math.max(0, Math.floor(game.pantryCapKcal() - game.pantryKcal())) : Infinity;
             const interest = Math.min(requested, room);
@@ -506,6 +518,8 @@
 
   // Export
   global.Scattering = global.Scattering || {};
+  BA.assemblyMult = assemblyMult;
+  BA.pathCount = baPathCount;
   global.Scattering.buildarounds = BA;
 
   // NPC actions may return through many needs/redirect branches. Only an
