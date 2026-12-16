@@ -1,0 +1,116 @@
+{
+ "viewport": "390x844",
+ "port": 53824,
+ "steps": [
+  {
+   "step": "a new expedition through the start screens",
+   "ok": true,
+   "sheetsAnswered": [
+    "💭 Something changed in you"
+   ],
+   "shot": "01-start-390x844.png"
+  },
+  {
+   "step": "prepared: the evening at Haven, a beg at the gate",
+   "ok": true,
+   "shot": "02-ask-beg-390x844.png",
+   "fits": {
+    "scrollH": 859,
+    "innerH": 844
+   }
+  },
+  {
+   "step": "tap Refuse: answerBeg ran, the beg is gone",
+   "ok": true,
+   "shot": "03-ask-answered-390x844.png"
+  },
+  {
+   "step": "tap Haven's people: the list",
+   "ok": true,
+   "people": 11,
+   "putOff": [
+    "At the treeline"
+   ],
+   "shot": "04-people-list-390x844.png",
+   "fits": {
+    "scrollH": 917,
+    "innerH": 844
+   }
+  },
+  {
+   "step": "tap a person: their card",
+   "ok": true,
+   "person": "A person, maybe 30s, with a missing fingertip",
+   "shot": "05-person-card-390x844.png"
+  },
+  {
+   "step": "tap Talk, then a reply: the conversation takes a turn",
+   "ok": true,
+   "transcript": [
+    1,
+    3
+   ],
+   "shot": "07-talk-reply-390x844.png"
+  },
+  {
+   "step": "prepared: an adult who trusts you; tap \"Can I call you something?\", type, Bestow",
+   "ok": true,
+   "shot": "08-name-card-390x844.png",
+   "shot2": "09-named-390x844.png"
+  },
+  {
+   "step": "prepared: a grave; tap \"Say a few words\" in the list",
+   "ok": true,
+   "shot": "10-grave-words-390x844.png"
+  },
+  {
+   "step": "prepared: a snare in the pack, the bearer on wild ground; tap \"Set a snare\"",
+   "ok": true,
+   "at": {
+    "x": 4,
+    "y": 3
+   },
+   "mode": "pl",
+   "shot": "11-place-snare-390x844.png",
+   "shot2": "12-place-snare-set-390x844.png"
+  },
+  {
+   "step": "tap \"Bury a stash here\", then the hazelnuts",
+   "ok": true,
+   "shot": "13-place-stash-390x844.png"
+  },
+  {
+   "step": "the map marks your snare and your stash",
+   "ok": true,
+   "marks": {
+    "snare": 1,
+    "stash": 1
+   },
+   "shot": "14-map-marks-390x844.png"
+  },
+  {
+   "step": "prepared: the Table set; tap \"Take your seat\"",
+   "ok": true,
+   "shot": "15-table-ask-390x844.png",
+   "shot2": "16-table-seat-390x844.png",
+   "fits": {
+    "scrollH": 844,
+    "innerH": 844
+   }
+  },
+  {
+   "step": "tap \"Sit yourself\", then a door: the sitting goes on in the play loop",
+   "ok": true,
+   "doors": [
+    "Walk the path of the Assimilated"
+   ],
+   "after": {
+    "phase": "challenge",
+    "n": 4
+   },
+   "shot": "17-table-doors-390x844.png",
+   "shot2": "18-table-beat-390x844.png"
+  }
+ ],
+ "pageErrors": []
+}
