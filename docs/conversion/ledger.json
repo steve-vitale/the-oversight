@@ -645,6 +645,12 @@
    "disposition": "convert",
    "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
+  "held-places": {
+   "status": "native",
+   "work": "C10",
+   "disposition": "keep",
+   "why": "Built for the play loop: held places, scouting and stealth (heldPlaces.js; place screen through playloop-held.js)."
+  },
   "hierarchy": {
    "status": "classic-only",
    "work": "C12",
@@ -852,6 +858,12 @@
    "work": "C1",
    "disposition": "keep",
    "why": "Built for the play loop."
+  },
+  "playloop-held": {
+   "status": "native",
+   "work": "C10",
+   "disposition": "keep",
+   "why": "Built for the play loop: the held place's priced choices, the dawn map rings and the route note."
   },
   "pods": {
    "status": "classic-only",

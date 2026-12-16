@@ -126,5 +126,33 @@
         "rewardText": "The climb is ugly and the view is worth it. You sketch everything around you before the wind drives you down."
       }
     ]
+    },
+  "held": {
+    "_why": "Held places (heldPlaces.js; Steve 2026-12-16: \"Some places need to basically be unlocked by defeating monsters, then replaced by the usual probability of spawn on that place.\"). Placement and holders are drawn from the world seed. The stealth base and its speed, notice-range, size and behaviour weights are fieldFights.js's villager awareness check, already set by simulation; slip, offHours and cover are our fallbacks, measured in evidence/2026-12-16/held-places. A prize is rich times placeLore's calibrated rich-forage level (src/data/place-lore.json).",
+    "count": [3, 4], "minDist": 2, "maxDist": 5, "spacing": 2,
+    "waves": [1, 2], "behaviors": ["territorial"],
+    "creepShare": 0.4, "havenTry": 0.08, "havenReach": 2,
+    "stealth": { "base": 0.35, "slip": 0.15, "offHours": 0.15, "cover": 0.15, "min": 0.05, "max": 0.95 },
+    "scout": { "ticks": 32, "kcal": 40 }, "creep": { "ticks": 32, "kcal": 60 }, "take": { "ticks": 64 },
+    "kinds": [
+      {
+        "id": "stand", "name": "the old stand", "takeLabel": "Strip the old stand",
+        "types": ["grove", "thicket", "forest_floor", "meadow", "trail_edge"],
+        "prize": { "kind": "plant", "rich": 2 }, "refillDays": 6,
+        "takeText": "Nobody has picked this ground since it moved in. You strip the old stand and leave the roots to come back."
+      },
+      {
+        "id": "pool", "name": "the deep pool", "takeLabel": "Fish the deep pool",
+        "types": ["creek", "wetland"], "water": true,
+        "prize": { "kind": "fish", "rich": 2 }, "refillDays": 5,
+        "takeText": "The deep pool under the cut bank is thick with fish that have never seen a line. You work it until your arms ache."
+      },
+      {
+        "id": "cache", "name": "the sealed cellar", "takeLabel": "Open the sealed cellar",
+        "types": ["ruin", "building"],
+        "prize": { "kind": "cache", "food": 1200, "items": ["binoculars"], "materials": { "stone": 3, "fiber": 4 } }, "refillDays": 0,
+        "takeText": "Behind the rubble it kept you from: a cellar door, still sealed. Jars, a tarp-wrapped pair of binoculars, cord and stone."
+      }
+    ]
   }
 }

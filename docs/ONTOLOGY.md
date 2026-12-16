@@ -1113,6 +1113,16 @@ Haven growth milestones — the 12→24 population ladder (PROGRESSION.md §10, 
 
 **Consumes:** state.village.pantry, state.village.wood, stashState().materials (wood, stone), pantryKcalLive(v), worldMonsters(), spawnWorldMonster(), removeWorldMonster(), fieldFight(), resolveWildMonsterEncounter(), progDaily() (wrapped: daily tier check + raid tick), pantryCapKcal() (wrapped: longhouse +25%)
 
+### held-places (`heldPlaces.js`)
+Some places start held by a resident monster (Steve 2026-12-16:
+
+**Provides:** —
+
+**Rules:**
+—
+
+**Consumes:** —
+
 ### hierarchy (`hierarchy.js`)
 Inter-village hierarchy. Villages have relationships, rivalries, trade.
 
@@ -1599,6 +1609,16 @@ Per-villager trust map writers — each person holds a map of who THEY trust, wr
 
 ### place-lore (`placeLore.js`)
 What a place has given, learned only from what people brought
+
+**Provides:** —
+
+**Rules:**
+—
+
+**Consumes:** —
+
+### playloop-held (`playloop-held.js`)
+Held places on the play loop's screens (ledger C10; Steve
 
 **Provides:** —
 
