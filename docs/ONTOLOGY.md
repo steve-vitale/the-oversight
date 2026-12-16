@@ -757,7 +757,7 @@ Joint foraging outings for a promised pantry run: travel together, forage the sa
 - no_gate_change: this module sets no deed, scale, stage, readiness, or table price (code: this file, convo-wants.js dispatch only)
 - end_without_partner: a gone partner blocks forage/deliver but never blocks ending at home; only the player's matched share banks, the partner's share is named lost, never deposited (code: forageFavorAction, performForageFavor)
 
-**Consumes:** state.village, state.scholar, doAction('forage'), depositPantryPieces(v, item, pieceKcal), checkPromises(kind, vid, opts), travelingWith(), placePartyAtPlayer()
+**Consumes:** favorHomePoint(), state.village, state.scholar, doAction('forage'), depositPantryPieces(v, item, pieceKcal), checkPromises(kind, vid, opts), travelingWith(), placePartyAtPlayer()
 
 ### favor-outing (`favor-outing.js`)
 Dawn attempts for promised joint outings. A forage_help or
@@ -772,7 +772,7 @@ Dawn attempts for promised joint outings. A forage_help or
 ### favor-water (`favor-water.js`)
 Joint dawn creek favors: temporary companion, real bottled cargo and home cistern settlement.
 
-**Provides:** waterFavorCompanions() -> living temporary creek companions for this bearer, waterFavorWaiting(vid) -> requester waiting at home for the agreed dawn, waterFavorOpening(vid) -> structural, current-phase joint-work opening, waterFavorAction(vid, favor) -> pure readiness and progress, performWaterFavor(vid, favor) -> checked departure, canonical fills or physical handoff, migrateWaterFavors() -> give previously unplayable saved promises a fair window once
+**Provides:** waterFavorCompanions() -> living temporary creek companions for this bearer, waterFavorWaiting(vid) -> requester waiting at home for the agreed dawn, waterFavorOpening(vid) -> structural, current-phase joint-work opening, waterFavorAction(vid, favor) -> pure readiness and progress, performWaterFavor(vid, favor) -> checked departure, canonical fills or physical handoff, migrateWaterFavors() -> give previously unplayable saved promises a fair window once, favorHomePoint() -> where joint outings start and settle: the village square, else the haven tile, else 4,4 (shared by favor-forage and favor-outing)
 
 **Rules:**
 - actual_joint_deed: only collected cargo delivered at home keeps the favor (code: performWaterFavor, game.js checkPromises)

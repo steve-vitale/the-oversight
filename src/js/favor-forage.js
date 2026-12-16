@@ -11,6 +11,7 @@
 //   - performForageTalk(vid, favor) -> a spoken trail exchange during the outing
 //   - migrateForageFavors() -> give previously unplayable saved promises a fair window once
 // consumes:
+//   - favorHomePoint()
 //   - state.village
 //   - state.scholar
 //   - doAction('forage')
@@ -31,12 +32,7 @@
  const liveRun=f=>f?.kind==='forage_help'&&f.forageRun&&!f.forageRun.returned;
  const haulKcal=xs=>(xs||[]).reduce((n,i)=>n+(Number(i.kcalEach)||0)*(Number(i.units)||0),0);
  const haulBits=xs=>(xs||[]).filter(i=>(i.units||0)>0).map(i=>(i.units||0)+'× '+(i.name||'foraged food')).join(', ');
- function homePoint(g){
-  const v=g.state.village;
-  if(Number.isFinite(v.px)&&Number.isFinite(v.py))return{x:v.px,y:v.py};
-  for(let y=0;y<g.map.tiles.length;y++)for(let x=0;x<g.map.tiles[y].length;x++)if(g.map.tiles[y][x].type==='haven')return{x,y};
-  return{x:4,y:4};
- }
+ const homePoint=g=>g.favorHomePoint(); // one copy, favor-water.js
  function sameFields(a,b){
   return a&&b&&a.name===b.name&&(a.kcalEach||0)===(b.kcalEach||0)&&
    (a.plantId||null)===(b.plantId||null)&&(a.spoilDay||null)===(b.spoilDay||null)&&

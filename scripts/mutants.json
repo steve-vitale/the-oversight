@@ -1680,6 +1680,32 @@
      "cmd": "scripts/godpath/test-phone-frame-proof.js"
     }
    ]
+  },
+  {
+   "id": "home-point-forage-private",
+   "area": "food",
+   "why": "Joint outings share one home point (STREAMLINING #10/#12): give favor-forage a private idea of home again and its waiting check stops following the village square.",
+   "file": "src/js/favor-forage.js",
+   "find": "const homePoint=g=>g.favorHomePoint();",
+   "replace": "const homePoint=g=>({x:g.map.px,y:g.map.py});",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-water-home-point.js"
+    }
+   ]
+  },
+  {
+   "id": "home-point-shared-copy-ignores-square",
+   "area": "food",
+   "why": "The one shared home point must keep the village-square rule the three copies had: a shared copy that always answers 4,4 moves every joint outing's home.",
+   "file": "src/js/favor-water.js",
+   "find": "G.favorHomePoint=function(){return homePoint(this);};",
+   "replace": "G.favorHomePoint=function(){return{x:4,y:4};};",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-water-home-point.js"
+    }
+   ]
   }
 ]
 }
