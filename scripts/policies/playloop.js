@@ -43,6 +43,7 @@ const SURFACE = [
   'eat', 'drinkWater', 'status', 'inCombat', 'playerMonster', 'placeYield', 'placeRisk',
   'feedTonight', 'feedDawn', 'feedCount', 'playLines', 'playShow', 'villageCard', 'villageCardAction',
   'placeSkillActions', 'placeSkillDo',
+  'feedGate', 'feedOptions', 'feedIt', 'hardSeasonAhead',
 ];
 // The presses after which the screen draws the action's last three lines
 // (playloop.js act -> markLog, then the place or Haven line): the bot marks
@@ -294,7 +295,10 @@ function finishAtHome(P, ctx) {
     // screen disables it), so the bot never picks one.
     const open = (c.options || []).filter(o => !o.blocked);
     const by = v => open.find(o => o.verb === v);
-    const pick = by('clean') || by('askclean') || by('cook') || by('shell') || by('sortask') || by('sort') || by('test') || c.putAway;
+    // Q34 (agent decision 2026-12-16): with the season about to turn (the
+    // dawn and the fire say so), meat is smoked for keeping, not cooked.
+    const winter = !!P.hardSeasonAhead();
+    const pick = by('clean') || by('askclean') || (winter && (by('smoke') || by('asksmoke'))) || by('cook') || by('shell') || by('sortask') || by('sort') || by('test') || c.putAway;
     if (!pick) break;
     if (pick.blocked) bump(ctx, 'plCounterBlocked');
     const before = JSON.stringify(c.options.map(o => o.verb)) + c.idx + (c.more || 0);
@@ -394,6 +398,18 @@ function answerOffer(Game, P, ctx) {
   if (!P.st().scholar.abilityChoices) bump(ctx, 'plOffersTaken');
 }
 
+// Feed it (playloop-feed.js, the evening's row): when the stores can spare
+// it, deepen what the bearer holds, an ability first, the cheapest step.
+function feed(P, ctx) {
+  const g = P.feedGate('player');
+  if (!g || !g.ok) return;
+  const opts = (P.feedOptions('player') || []).filter(o => o.kcal <= g.room)
+    .sort((a, b) => ((a.kind === 'ability' ? 0 : 1) - (b.kind === 'ability' ? 0 : 1)) || (a.kcal - b.kcal));
+  if (!opts.length) return;
+  const r = P.feedIt('player', opts[0].id);
+  if (r && r.ok) bump(ctx, 'plFed');
+}
+
 function eatIfHungry(P, ctx) {
   const st = P.status();
   if (st.kcal != null && st.kcalCap && st.kcal < st.kcalCap * 0.6) { P.eat(); bump(ctx, 'plMeals'); }
@@ -432,6 +448,7 @@ const playloop = {
         finishAtHome(P, ctx);
         if (!process.env.PL_NOGARDEN) garden(P, ctx);
         eatIfHungry(P, ctx);
+        feed(P, ctx);
         const told = P.fireEvening() || [];
         bump(ctx, 'plFires'); bump(ctx, 'plToldAtFire', told.length);
       }
