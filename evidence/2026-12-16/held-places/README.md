@@ -1,0 +1,263 @@
+# Held places, scouting and stealth (ledger C10), 2026-12-16
+
+Worker w7. Steve, 2026-12-16: "Both. Some places need to basically be
+unlocked by defeating monsters, then replaced by the usual probability of
+spawn on that place. This allows scouting  or intel mechanics to have a real
+use. And just because you find a monster at a place doesn't mean there
+aren't ways to stealth around it, but sometimes you alert it to your
+presence and it aggro a you."
+
+## What was built
+
+- `src/js/heldPlaces.js`: 3-4 held places per world, seeded from the world
+  seed. Each kind sits on ground that fits it, from data in
+  `src/data/early-variety.json` (`held`):
+  - an old stand (grove, thicket, forest floor, meadow, trail edge): the
+    place's own favoured plant;
+  - a deep pool (creek, wetland): the region's fish;
+  - a sealed cellar (ruin, building): salvage food, binoculars, stone,
+    fiber.
+
+  Each is held by a territorial wave 1-2 resident from monsters.json. A pool
+  is held by something that lives by water.
+- The holder is a world monster only while someone (you or a villager) stands
+  on its place. It never wanders, is never drafted into raids, never counts
+  against the roaming cap and never follows you off.
+- You know a held place only by:
+  - seeing it on arrival;
+  - scouting the next stop (Scout button, 32 ticks and 40 kcal; binoculars
+    halve the time);
+  - a villager telling it at the fire;
+  - a neighbouring haven's word, as a rumour or at their fire;
+  - the fire tower.
+
+  Known held ground gets a dashed red ring on the dawn map and is offered as
+  the first explore plan. Cleared ground gets a green ring and is offered as
+  a forage plan.
+- On the place screen:
+  - **Creep in for <prize>** takes 40% of the prize. It is offered only while
+    the holder has not seen you. Otherwise the button says "It is watching
+    you. Get out of its sight first".
+  - **Fight it for <prize>**: you go to it, and strike first if it is unseen.
+  - **Head home** (leaving) is priced with the slip chance.
+
+  Each choice says its price. An unknown kind of beast shows only "It may
+  hear you". Once you have survived that kind, the price shows as a number.
+- Stealth is a real roll. It uses the villager awareness profile from
+  fieldFights.js (speed, notice range, size, behaviour against tracking),
+  plus:
+  - your quiet (Soft Step, Stalk);
+  - the holder's off hours;
+  - cover when it has lost you;
+  - a slip bonus.
+
+  If it hears you, it attacks at close quarters through `startCombat`.
+- Fleeing puts the holder back with its wounds. A win (yours, a villager's
+  vKill or another haven's fieldFight) opens the place for good: "yours to
+  take now". After that the ordinary spawn chance applies there.
+- Stands and pools grow back (6 and 5 days). The cellar is first come, first
+  served.
+- What a take or creep says is what you can tell. Unknown plants show as
+  handfuls and fish as kg, never kcal. It is filed as a placeLore account.
+
+## Proof
+
+- `scripts/test-held-places.js` (quick list): 61 checks, seeds 7, 42, 99
+  and 1234 green (1234 has 60: its cellar does not regrow). With no `held`
+  data, everything passes through (`--off` child process).
+- Mutants: 10, area **combat**, all killed (`node scripts/mutation.js
+  --only held- --par 2`).
+  - Why combat: the alert opens the ordinary fight through startCombat, the
+    combat area's own API. Held ground is not prey (animals) or godpath
+    (class).
+  - Four are mustKill, on Steve's own words: held-shows-unknown,
+    held-creep-never-heard, held-win-never-clears and held-never-ordinary.
+- `check-wired`: 0 unwired in heldPlaces.js (heldReport is a wired-exempt
+  measurement read) and in playloop-held.js. `validate-ontology` is clean.
+  Offline assets are regenerated. The census counts playloop-held.js as a
+  play-loop file.
+- Related green tests still pass: test-standoff, test-journeys,
+  test-place-lore, test-place-risk, godpath/test-early-variety,
+  test-playloop-own-actions, test-playloop-policy, test-fire-both-ways,
+  test-counter-garden and test-place-teaches.
+- `node scripts/check.js --quick` (after refreshing the balance proof):
+  428 passed, 14 failed.
+  - 11 also fail on a clean checkout of base 0839ff1f43:
+    - test-phone-frame-proof (ledger C16);
+    - test-repay-broken-live-need;
+    - 8 old tests whose shell pipes fail on this Windows shell
+      (test-ability-evolution, test-contest-prize-evolution-20261011,
+      test-evolution-needles, test-feast-ritual-proof, test-foodpower-20261014,
+      test-table-ascension-20261013, test-table-trial-fire-20261012,
+      test-util-synergy-gift-20261010).
+  - test-controller-census read an evidence file that the sparse worktree
+    had dropped. With the file restored it passes 5/5.
+  - test-measurement-cache-flags and the living-garden and
+    one-person-army deed tests hit the 120 s cap under quick's 8-way load
+    on a shared machine. Each passes when run alone (63 s, 151 s, 111 s).
+    This is not a slowdown from C10: run back to back, living-garden took
+    272 s on base and 243 s on this branch.
+- The real observer-neutral balance proof was refreshed for this source
+  (evidence/2026-12-16/balance-proof). test-measurement-proof-update and
+  test-measurement-workflow pass 9/9.
+
+## Sims (matched screening seeds 190391-190406, 60 days, driver.js)
+
+The arms:
+
+- `sweep-60d-on.json.gz`: shipped data, with the bots using held ground.
+- `sweep-60d-off.json.gz`: `HELD_OFF=1` drops the data section, so heldPlaces
+  is inert.
+- `sweep-60d-on-noroad.json.gz`: capable with held ground in the world but its
+  road turned off (`CAPABLE_HELD=0`).
+
+The full table is in `compare-on-off.txt` (`node compare.js on.json
+off.json`). Per-run means:
+
+| | playloop on | capable on |
+|---|---|---|
+| held places / cleared | 3.4 / 3.0 | 3.4 / 2.9 |
+| cleared by you / villagers / other havens | 1.3 / 0.3 / 1.4 | 1.3 / 0.8 / 0.8 |
+| known (by seeing / scouting / told / neighbour) | 3.1 (3 / 0.1 / 0 / 0.1) | 3.1 (2.2 / 0 / 0.2 / 0.8) |
+| scouts | 7.2 | 0 |
+| creeps (heard) | 1.4 (0.3) | 0.9 (0.4) |
+| slips (heard) | 2.1 (0.9) | 0 |
+| takes / kcal from takes | 10.6 / 26 518 | 8.7 / 21 617 |
+| kcal from creeps | 893 | 510 |
+
+Danger, on against off over the same seeds:
+
+| | playloop on | playloop off | capable on | capable off |
+|---|---|---|---|---|
+| bearer deaths | 3.1 | 2.6 | 1.9 | 0.6 |
+| people deaths | 6.3 | 5.5 | 4.0 | 2.3 |
+| bearer health at end | 73.7 | 75.8 | 82.8 | 97.9 |
+| fights | 26.5 | 19.9 | 21.0 | 16.5 |
+| game days | 66.9 | 67.8 | 62.4 | 61.9 |
+
+- Playloop runs end "village-lost" in both arms: 15/16 on, 13/16 off. That
+  ending is not caused by this change.
+- Capable bearer deaths "the wild": 11 on against 3 off. Held ground is
+  dangerous ground, and capable's road fights it at 85% health a third of
+  the time. See the noroad arm below.
+
+The noroad arm (`compare-noroad-off.txt`, `compare-on-noroad.txt`) keeps
+held ground in capable's world but turns its road off:
+
+| | capable noroad | capable on | capable off |
+|---|---|---|---|
+| bearer deaths | 1.1 | 1.9 | 0.6 |
+| people deaths | 3.5 | 4.0 | 2.3 |
+| bearer health at end | 94.0 | 82.8 | 97.9 |
+| pantry kcal at end | 7473 | 7637 | 9469 |
+| held places / cleared | 3.4 / 2.4 | 3.4 / 2.9 | 0 / 0 |
+
+So about half of capable's extra danger comes from choosing to go at held
+ground, and half from it simply being in the world (holders that villagers
+and other havens fight, and wanderers near held ground). The noroad-only
+bearer death causes were alien 11 and the wild 6.
+
+### Candidate, not shipped: holders from wave 1 only
+
+`HELD_WAVES=1 node driver.js` (driver.js only; the data still says waves
+1-2). Files: `sweep-60d-wave1.json.gz`, `compare-wave1-on.txt`,
+`compare-wave1-off.txt`.
+
+| | wave1 | on (shipped) | off |
+|---|---|---|---|
+| capable bearer deaths | 1.3 | 1.9 | 0.6 |
+| capable bearer health at end | 94.4 | 82.8 | 97.9 |
+| capable pantry kcal at end | 9084 | 7637 | 9469 |
+| playloop bearer deaths | 3.3 | 3.1 | 2.6 |
+
+Wave-1 holders are gentler for capable but still more dangerous than off;
+playloop does not change. No number was tuned: how dangerous held ground
+should be is a design call for Steve ([needs-eyes]). Held ground is meant
+to be a real fight ("It should be a fight. A hard one."), so some extra
+danger is the intent; how much is not settled by these 16 seeds.
+
+## Goals
+
+`node scripts/goals-eval.js --par 1 --out evidence/2026-12-16/held-places/goals`
+(11 goals, 136 runs, goal seeds 5001-5016, 90 days): `goals-eval.log`,
+`goals/goals-report.md`, `goals/runs.jsonl`. Exit 1: one goal slipped
+against `scripts/goals-baseline.json`.
+
+Met: food-limits, skills-make-or-break, builds-gained, gardens-worth-it,
+info-both-ways, run-length. Not met, and not met in the baseline either:
+food-solution-power, abilities-used, villagers-own-paths,
+selfishness-by-personality.
+
+**Slipped: abilities-make-or-break**, for capable and playloop.
+
+- playloop: this slip is already there on the base commit 0839ff1f43
+  (`goals-base-abilities-report.md`, the same goal run on a clean base
+  checkout: playloop residentDaysLoss -0.118, not met). Not caused by C10.
+- capable: caused on these seeds by C10. Base: met (lostMore 4, lostNone
+  7). With held places: not met (lostMore -3, lostNone 14, lostCut 11).
+  The "none" arm, which is the ordinary game, loses its Haven in 14 of 16
+  runs against 7 of 16 on base. Every one of the 7 extra losses is
+  "village-lost:scattered" (the pantry empty for the famine limit). Four
+  of them had 1-6 deaths, three had 9-10. No seed lost on base survives with C10. With the ordinary
+  game losing almost every run, removing abilities cannot lose more, so the
+  goal fails.
+
+Does it hold away from the goal seeds? The goal seeds were not used for
+any change. Two checks on other seeds, capable only, 90 days, on against
+off (same branch, `HELD_OFF=1`):
+
+| | Havens lost, on | Havens lost, off | lost only on / only off | bearer deaths on / off | people deaths on / off |
+|---|---|---|---|---|---|
+| screening 190391-190406 (`compare-90d-cap-on-off.txt`) | 12/16 | 12/16 | 1 / 1 | 2.3 / 1.0 | 5.2 / 3.8 |
+| holdout 290001-290064 (`compare-90d-cap-h64.txt`) | 44/64 | 45/64 | 8 / 9 | 1.4 / 1.3 | 5.0 / 4.3 |
+
+So the doubled scattering does not reproduce on 80 other seeds. People
+deaths are higher with held ground on every panel (holdout: 34 seeds
+worse, 21 better). The 60-day screening jump in bearer deaths (0.6 to 1.9)
+shrinks to 1.3 to 1.4 over 64 holdouts.
+
+By the repo's definition of done this is still a slipped goal, and it is
+not cleared. Nothing was tuned on it and no threshold was touched. The
+capable goal result may be seed-sensitive (the base itself loses 7 of 16
+on these seeds), but that is for Steve or the goals owner to judge, not
+this change.
+
+## Browser (390x844 and 390x736)
+
+`browser.js` runs headless Chromium through a local Playwright, with trusted
+CDP touch (refused when out of view) and a disposable loopback server. It
+was run twice and both runs are kept:
+
+- `browser-a/`: receipt.json, plus screenshots at both sizes.
+  - 844: the dawn with the held place's red ring, the plan "The old stand,
+    held, heard of", and Set out.
+  - 844: the walk to the place. The screen shows "Held", Creep in / Fight it
+    for the old stand (priced "It may hear you" / "You strike first"), Lie
+    low and Head home ("It may hear you").
+  - 844: Creep in, unheard: "You come away with part of the old stand: 40
+    handfuls, clover-like leaves, tangy taste." The title becomes "Rich
+    forage".
+  - 736: the sealed cellar. Creep in was heard: the fight grid opens with the
+    holder beside you.
+- `browser-b/`: the watched case. "It is watching you. Get out of its sight
+  first" is refused, and Fight says "It knows you are here".
+
+The prepared scene is labelled in browser.js. Through the Game API it makes
+a new village, knows the map, scouts one held place from its neighbouring
+ground (the Scout button's own call), saves, and reloads. Everything after
+that is taps: Continue, answering the dawn's intuition sheet, the Explore
+choice, Set out, Go on, Creep in. Each run is a fresh random world.
+
+The receipts' screenshot paths point at the scratch folder the runs wrote
+to. The images were copied here.
+
+- First pilots failed and were fixed, not kept:
+  - data not loaded yet;
+  - the target was behind a blocked creek;
+  - the dawn sheet swallowed the Explore tap;
+  - the wrong data attribute.
+- One case is honest but plain: a wandering monster on held ground makes the
+  holder wait. The title still says Held, from what you know, but no held
+  choices show until it is gone.
+- The first runs found the route note running off the phone's meta line.
+  It was shortened (commit e67d96e766).

@@ -1,0 +1,694 @@
+[
+ {
+  "viewport": "390x844",
+  "log": [
+   {
+    "prepared": {
+     "seed": "",
+     "home": {
+      "x": 4,
+      "y": 4
+     },
+     "target": {
+      "id": "held_stand_0_4",
+      "x": 0,
+      "y": 4,
+      "holder": "moderator"
+     },
+     "scouted": {
+      "ok": true,
+      "state": "held",
+      "mid": "moderator"
+     },
+     "known": {
+      "state": "held",
+      "mid": "moderator",
+      "name": "a hovering shape with a hammer, drawing a circle on the ground around itself",
+      "prize": "the old stand",
+      "how": "scouted",
+      "who": "you",
+      "day": 1,
+      "id": "held_stand_0_4"
+     }
+    }
+   },
+   {
+    "tap": "Continue"
+   },
+   {
+    "dawn": {
+     "at": [
+      4,
+      4
+     ],
+     "title": null,
+     "line": null,
+     "buttons": [
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Another way (1/3)",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Forage What grows",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Hunt What runs",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Explore What lies past",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Visit Emberhold",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Set out",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Stay and tend Haven",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Night Eyes The dark stopped bothering you days ago. You see shapes in ",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "The Touch Wounds close a little faster when your hands are on them now",
+       "held": null,
+       "inView": false
+      },
+      {
+       "t": "Bloodhound Your nose changed days ago. Water has a smell now — and so ",
+       "held": null,
+       "inView": false
+      }
+     ],
+     "scrollH": 844,
+     "innerH": 844,
+     "combat": false
+    }
+   },
+   {
+    "dawnPlans": {
+     "known": {
+      "state": "held",
+      "mid": "moderator",
+      "name": "a hovering shape with a hammer, drawing a circle on the ground around itself",
+      "prize": "the old stand",
+      "how": "scouted",
+      "who": "you",
+      "day": 1,
+      "id": "held_stand_0_4"
+     },
+     "planTo": true,
+     "at": [
+      4,
+      4
+     ],
+     "explore": [
+      {
+       "x": 0,
+       "y": 4,
+       "held": "held_stand_0_4",
+       "spot": "the old stand, held",
+       "spotHeard": true
+      }
+     ],
+     "ui": {
+      "plan": 0
+     }
+    }
+   },
+   {
+    "tap": "Night Eyes The dark stopped bothering you days ago. You see "
+   },
+   {
+    "tap": "Explore What lies past"
+   },
+   {
+    "dawnExplore": {
+     "text": "Winter · First light Day 1 Food Water Health Emberhold Stonebridge Thornfield Old pasture → Forest floor → Forest floor → Forest floor 4 legs · back by midday · The old stand, held, heard of · A hovering shape with a hammer, drawing a circle on the ground around itself holds Forest floor Forage What grows Hunt What runs Explore What lies past Visit Emberhold Set out Stay and tend Haven",
+     "ring": true,
+     "on": [
+      "explore"
+     ],
+     "pick": "explore",
+     "kinds": [
+      "forage:3",
+      "hunt:3",
+      "explore:1",
+      "visit:3",
+      "tend:1"
+     ]
+    }
+   },
+   {
+    "shot": "../../Users/Steve/AppData/Local/Temp/claude/s/970080546668/scratchpad/br-heldproof1/dawn-held-844.png"
+   },
+   {
+    "tap": "Set out"
+   },
+   {
+    "walk": [
+     3,
+     4
+    ],
+    "title": "Old pasture First visit · Risk low",
+    "combat": false,
+    "held": [
+     "Scout forest floor Look it over first · a while"
+    ]
+   },
+   {
+    "tap": "Go on to forest floor"
+   },
+   {
+    "walk": [
+     2,
+     4
+    ],
+    "title": "Forest floor First visit · Risk low",
+    "combat": false,
+    "held": []
+   },
+   {
+    "tap": "Go on to forest floor Slip out at the edge"
+   },
+   {
+    "walk": [
+     1,
+     4
+    ],
+    "title": "Forest floor First visit · Risk low",
+    "combat": false,
+    "held": []
+   },
+   {
+    "tap": "Go on to forest floor"
+   },
+   {
+    "walk": [
+     0,
+     4
+    ],
+    "title": "Forest floor First visit · Risk low · Held",
+    "combat": false,
+    "held": [
+     "Creep in for the old stand It may hear you",
+     "Fight it for the old stand You strike first"
+    ]
+   },
+   {
+    "place": {
+     "at": [
+      0,
+      4
+     ],
+     "title": "Forest floor First visit · Risk low · Held",
+     "line": "📖 LEARNED: Old World Caches (Level 1). You know where people hid things: under floorboards, in hollow trees, behind loose bricks. You've learned Old World Caches — it carries Eagle Eye. Travel 1 tile to forest floor. — Under the canopy — Leaf litter, birdcall, the smell of rot becoming soil. The woods, being the woods.",
+     "buttons": [
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Creep in for the old stand It may hear you",
+       "held": "creep",
+       "inView": true
+      },
+      {
+       "t": "Fight it for the old stand You strike first",
+       "held": "fight",
+       "inView": true
+      },
+      {
+       "t": "Lie low Wait for it to lose your trail",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Head home It can't see you · It may hear you",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "More here (5)",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      }
+     ],
+     "scrollH": 844,
+     "innerH": 844,
+     "combat": false
+    }
+   },
+   {
+    "placeEngine": {
+     "cleared": null,
+     "holder": {
+      "id": "moderator",
+      "hp": 151,
+      "maxHp": 151,
+      "mx": 2,
+      "my": 6,
+      "wave": 2
+     },
+     "onMap": [
+      "moderator:holds"
+     ],
+     "aware": "lost",
+     "combat": false
+    }
+   },
+   {
+    "shot": "../../Users/Steve/AppData/Local/Temp/claude/s/970080546668/scratchpad/br-heldproof1/held-place-844.png"
+   },
+   {
+    "tap": "Creep in for the old stand It may hear you"
+   },
+   {
+    "afterCreep": {
+     "at": [
+      0,
+      4
+     ],
+     "title": "Forest floor Known · Rich forage · Risk low · Held",
+     "line": "You keep to the cover and inch in behind it. It never turns. You come away with part of the old stand: 40 handfuls, clover-like leaves, tangy taste.",
+     "buttons": [
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Creep in for the old stand It may hear you",
+       "held": "creep",
+       "inView": true
+      },
+      {
+       "t": "Fight it for the old stand You strike first",
+       "held": "fight",
+       "inView": true
+      },
+      {
+       "t": "Lie low Wait for it to lose your trail",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Head home It can't see you · It may hear you",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "More here (5)",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      }
+     ],
+     "scrollH": 844,
+     "innerH": 844,
+     "combat": false
+    },
+    "lines": [
+     "📖 LEARNED: Old World Caches (Level 1). You know where people hid things: under floorboards, in hollow trees, behind loose bricks.",
+     "You've learned Old World Caches — it carries Eagle Eye.",
+     "Travel 1 tile to forest floor.\n— Under the canopy —\nLeaf litter, birdcall, the smell of rot becoming soil. The woods, being the woods.",
+     "You keep to the cover and inch in behind it. It never turns. You come away with part of the old stand: 40 handfuls, clover-like leaves, tangy taste."
+    ]
+   },
+   {
+    "shot": "../../Users/Steve/AppData/Local/Temp/claude/s/970080546668/scratchpad/br-heldproof1/after-creep-844.png"
+   }
+  ],
+  "errors": []
+ },
+ {
+  "viewport": "390x736",
+  "log": [
+   {
+    "prepared": {
+     "seed": "",
+     "home": {
+      "x": 4,
+      "y": 4
+     },
+     "target": {
+      "id": "held_cache_1_4",
+      "x": 1,
+      "y": 4,
+      "holder": "review_drone"
+     },
+     "scouted": {
+      "ok": true,
+      "state": "held",
+      "mid": "review_drone"
+     },
+     "known": {
+      "state": "held",
+      "mid": "review_drone",
+      "name": "a hovering clipboard, projecting light onto the ground",
+      "prize": "the sealed cellar",
+      "how": "scouted",
+      "who": "you",
+      "day": 1,
+      "id": "held_cache_1_4"
+     }
+    }
+   },
+   {
+    "tap": "Continue"
+   },
+   {
+    "dawn": {
+     "at": [
+      4,
+      4
+     ],
+     "title": null,
+     "line": null,
+     "buttons": [
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Another way (1/3)",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Forage What grows",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Hunt What runs",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Explore What lies past",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Visit Emberhold",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Set out",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Stay and tend Haven",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Iron Gut Your stomach changed this week. Things that should lay you fl",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "The Touch Wounds close a little faster when your hands are on them now",
+       "held": null,
+       "inView": false
+      },
+      {
+       "t": "Bloodhound Your nose changed days ago. Water has a smell now — and so ",
+       "held": null,
+       "inView": false
+      }
+     ],
+     "scrollH": 736,
+     "innerH": 736,
+     "combat": false
+    }
+   },
+   {
+    "dawnPlans": {
+     "known": {
+      "state": "held",
+      "mid": "review_drone",
+      "name": "a hovering clipboard, projecting light onto the ground",
+      "prize": "the sealed cellar",
+      "how": "scouted",
+      "who": "you",
+      "day": 1,
+      "id": "held_cache_1_4"
+     },
+     "planTo": true,
+     "at": [
+      4,
+      4
+     ],
+     "explore": [
+      {
+       "x": 1,
+       "y": 4,
+       "held": "held_cache_1_4",
+       "spot": "the sealed cellar, held",
+       "spotHeard": true
+      }
+     ],
+     "ui": {
+      "plan": 0
+     }
+    }
+   },
+   {
+    "tap": "Iron Gut Your stomach changed this week. Things that should "
+   },
+   {
+    "tap": "Explore What lies past"
+   },
+   {
+    "dawnExplore": {
+     "text": "Winter · First light Day 1 Food Water Health Emberhold Stonebridge Thornfield Ashford Creekside grove → Forest floor → The old place 3 legs · back by midday · The sealed cellar, held, heard of · A hovering clipboard, projecting light onto the ground holds The old place Forage What grows Hunt What runs Explore What lies past Visit Emberhold Set out Stay and tend Haven",
+     "ring": true,
+     "on": [
+      "explore"
+     ],
+     "pick": "explore",
+     "kinds": [
+      "forage:3",
+      "hunt:3",
+      "explore:1",
+      "visit:3",
+      "tend:1"
+     ]
+    }
+   },
+   {
+    "shot": "../../Users/Steve/AppData/Local/Temp/claude/s/970080546668/scratchpad/br-heldproof1/dawn-held-736.png"
+   },
+   {
+    "tap": "Set out"
+   },
+   {
+    "walk": [
+     3,
+     4
+    ],
+    "title": "Creekside grove First visit · Risk low",
+    "combat": false,
+    "held": [
+     "Scout forest floor Look it over first · a while"
+    ]
+   },
+   {
+    "tap": "Go on to forest floor"
+   },
+   {
+    "walk": [
+     2,
+     4
+    ],
+    "title": "Forest floor First visit · Risk low",
+    "combat": false,
+    "held": []
+   },
+   {
+    "tap": "Go on to the old place"
+   },
+   {
+    "walk": [
+     1,
+     4
+    ],
+    "title": "The old place First visit · Risk low · Held",
+    "combat": false,
+    "held": [
+     "Creep in for the sealed cellar It may hear you",
+     "Fight it for the sealed cellar You strike first"
+    ]
+   },
+   {
+    "place": {
+     "at": [
+      1,
+      4
+     ],
+     "title": "The old place First visit · Risk low · Held",
+     "line": "Pre-Burn ruin — A farmhouse foundation. Someone's kitchen. The Burn took the wires from the walls; the walls kept standing out of spite.",
+     "buttons": [
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Creep in for the sealed cellar It may hear you",
+       "held": "creep",
+       "inView": true
+      },
+      {
+       "t": "Fight it for the sealed cellar You strike first",
+       "held": "fight",
+       "inView": true
+      },
+      {
+       "t": "Close in Unseen · 2 paces",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Head home It hasn't seen you · It may hear you",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "More here (6)",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      }
+     ],
+     "scrollH": 736,
+     "innerH": 736,
+     "combat": false
+    }
+   },
+   {
+    "placeEngine": {
+     "cleared": null,
+     "holder": {
+      "id": "review_drone",
+      "hp": 104,
+      "maxHp": 104,
+      "mx": 3,
+      "my": 2,
+      "wave": 2
+     },
+     "onMap": [
+      "review_drone:holds"
+     ],
+     "aware": "unaware",
+     "combat": false
+    }
+   },
+   {
+    "shot": "../../Users/Steve/AppData/Local/Temp/claude/s/970080546668/scratchpad/br-heldproof1/held-place-736.png"
+   },
+   {
+    "tap": "Creep in for the sealed cellar It may hear you"
+   },
+   {
+    "afterCreep": {
+     "at": [
+      1,
+      4
+     ],
+     "title": null,
+     "line": null,
+     "buttons": [
+      {
+       "t": "⚔ Strike",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "👁 Study",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "⏸ Wait",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Actions (3 more)…",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Place",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Messages",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Menu",
+       "held": null,
+       "inView": true
+      }
+     ],
+     "scrollH": 736,
+     "innerH": 736,
+     "combat": true
+    },
+    "lines": [
+     "\"SUBJECT DETECTED. COMMENCING BASELINE EVALUATION.\" A drone hovers, projecting a grid over the ground. It is taking notes. On you.",
+     "You don't know what that was. A hovering clipboard, projecting light onto the ground. Someone at the haven should hear about this.",
+     "⚔ A HOVERING CLIPBOARD, PROJECTING LIGHT ONTO THE GROUND! You're on your own.",
+     "Turn-based now. Tap a tile to move — speed is squares. Then act."
+    ]
+   },
+   {
+    "shot": "../../Users/Steve/AppData/Local/Temp/claude/s/970080546668/scratchpad/br-heldproof1/after-creep-736.png"
+   }
+  ],
+  "errors": []
+ }
+]

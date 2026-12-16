@@ -246,15 +246,22 @@
   {
    "id": "C10",
    "title": "Places differ, built from what the world already has",
-   "status": "todo",
+   "status": "in-progress",
    "steve": "Yes places need variety but again, look to what exists in the world and build off of that to deliver unique experiences.",
-   "today": "Encounters differ by tile type only; regions differ in species pools and forage tables; landmarks are seeded; the monsters' biomes field picks den guardians only.",
+   "today": "Held places (heldPlaces.js, 2026-12-16): 3-4 places per world (an old stand, a deep pool, a sealed cellar on fitting ground) are held by a territorial wave 1-2 resident from monsters.json until it is beaten by you, a villager or another haven; then the ordinary spawn chance applies. Known only by seeing, scouting the next stop, a villager at the fire, a neighbour's word or the fire tower; the place screen offers creep in / fight for it / take, each priced, and leaving rolls a slip. The play-loop bot and capable use it. Still open: the rest of 'each kind of place has its own experience' beyond held ground; the sims show held ground raises deaths for capable (bearer 0.6 to 1.9 per 60-day screening run, 1.3 to 1.4 over 64 holdouts at 90 days; people 4.3 to 5.0), not yet tuned. goals-eval: abilities-make-or-break slipped for capable on the goal seeds (the ordinary game scattered 14 of 16 Havens against 7 on base; not reproduced on 80 other seeds, 12/16 and 44/64 against 12/16 and 45/64 off); the playloop slip is already on base 0839ff1f43.",
    "doneWhen": [
     "Each kind of place has its own experience from existing world data (regions, biomes, landmarks, early-variety, roads, buildings)",
     "Monster home ranges, if Steve agrees (ONE-GAME call 5)"
    ],
    "calls": [
-    "ONE-GAME call 5: monsters hold the best places?"
+    "ONE-GAME call 5, answered by Steve 2026-12-16: \"Both. Some places need to basically be unlocked by defeating monsters, then replaced by the usual probability of spawn on that place.\""
+   ],
+   "done": [
+    "Held places, scouting and stealth (heldPlaces.js, playloop-held.js, early-variety.json held): seeded fitted places and holders; holders keep their ground (not roaming, raids or cap); if you don't know, it doesn't show (seen, scouted, told at the fire, neighbour, fire tower); creep and slip are real rolls on the fieldFights awareness profile with quiet, hours and cover, heard means startCombat at close quarters; fled keeps wounds, beaten opens it for good; villagers (world tick) and other havens (fieldFight) clear it and the word comes home; the dawn map rings known held ground and offers the way; the take is a placeLore account and says only what you can tell"
+   ],
+   "proof": [
+    "scripts/test-held-places.js (quick list), 61 checks; 10 mutants area combat, all killed (4 mustKill)",
+    "evidence/2026-12-16/held-places: matched seeds 190391-190406, 60 days, playloop and capable, on/off/no-road arms; browser receipts at 390x844 and 390x736; capable 90-day screening and 64 holdouts (290001-290064); goals-eval report; real neutral balance proof refreshed (evidence/2026-12-16/balance-proof)"
    ],
    "sim": "Per-place yield and risk spread across the map, per region."
   },

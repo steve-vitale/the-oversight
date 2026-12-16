@@ -1,0 +1,696 @@
+[
+ {
+  "viewport": "390x844",
+  "log": [
+   {
+    "prepared": {
+     "seed": "",
+     "home": {
+      "x": 4,
+      "y": 4
+     },
+     "target": {
+      "id": "held_cache_6_5",
+      "x": 6,
+      "y": 5,
+      "holder": "sunbasker"
+     },
+     "scouted": {
+      "ok": true,
+      "state": "held",
+      "mid": "sunbasker"
+     },
+     "known": {
+      "state": "held",
+      "mid": "sunbasker",
+      "name": "a gold flash in the grass, gone when you look",
+      "prize": "the sealed cellar",
+      "how": "scouted",
+      "who": "you",
+      "day": 1,
+      "id": "held_cache_6_5"
+     }
+    }
+   },
+   {
+    "tap": "Continue"
+   },
+   {
+    "dawn": {
+     "at": [
+      4,
+      4
+     ],
+     "title": null,
+     "line": null,
+     "buttons": [
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Another way (1/3)",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Forage What grows",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Hunt What runs",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Explore What lies past",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Visit Emberhold",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Set out",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Stay and tend Haven",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "The Touch Wounds close a little faster when your hands are on them now",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Bloodhound Your nose changed days ago. Water has a smell now — and so ",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Night Eyes The dark stopped bothering you days ago. You see shapes in ",
+       "held": null,
+       "inView": false
+      }
+     ],
+     "scrollH": 844,
+     "innerH": 844,
+     "combat": false
+    }
+   },
+   {
+    "dawnPlans": {
+     "known": {
+      "state": "held",
+      "mid": "sunbasker",
+      "name": "a gold flash in the grass, gone when you look",
+      "prize": "the sealed cellar",
+      "how": "scouted",
+      "who": "you",
+      "day": 1,
+      "id": "held_cache_6_5"
+     },
+     "planTo": true,
+     "at": [
+      4,
+      4
+     ],
+     "explore": [
+      {
+       "x": 6,
+       "y": 5,
+       "held": "held_cache_6_5",
+       "spot": "the sealed cellar, held",
+       "spotHeard": true
+      }
+     ],
+     "ui": {
+      "plan": 0
+     }
+    }
+   },
+   {
+    "tap": "The Touch Wounds close a little faster when your hands are o"
+   },
+   {
+    "tap": "Explore What lies past"
+   },
+   {
+    "dawnExplore": {
+     "text": "Winter · First light Day 1 Food Water Health Emberhold Stonebridge Thornfield Old pasture → Forest floor → The old place 3 legs · back by midday · The sealed cellar, held, heard of · A gold flash in the grass, gone when you look holds The old place Forage What grows Hunt What runs Explore What lies past Visit Emberhold Set out Stay and tend Haven",
+     "ring": true,
+     "on": [
+      "explore"
+     ],
+     "pick": "explore",
+     "kinds": [
+      "forage:3",
+      "hunt:3",
+      "explore:1",
+      "visit:3",
+      "tend:1"
+     ]
+    }
+   },
+   {
+    "shot": "../../Users/Steve/AppData/Local/Temp/claude/s/970080546668/scratchpad/br-heldproof2/dawn-held-844.png"
+   },
+   {
+    "tap": "Set out"
+   },
+   {
+    "walk": [
+     5,
+     4
+    ],
+    "title": "Old pasture First visit · Risk low",
+    "combat": false,
+    "held": [
+     "Scout forest floor Look it over first · a while"
+    ]
+   },
+   {
+    "tap": "Go on to forest floor"
+   },
+   {
+    "walk": [
+     6,
+     4
+    ],
+    "title": "Forest floor First visit · Risk low",
+    "combat": false,
+    "held": []
+   },
+   {
+    "tap": "Go on to the old place"
+   },
+   {
+    "walk": [
+     6,
+     5
+    ],
+    "title": "The old place First visit · Risk low · Held",
+    "combat": false,
+    "held": [
+     "Creep in for the sealed cellar It is watching you. Get out of its sigh",
+     "Fight it for the sealed cellar It knows you are here"
+    ]
+   },
+   {
+    "place": {
+     "at": [
+      6,
+      5
+     ],
+     "title": "The old place First visit · Risk low · Held",
+     "line": "Pre-Burn ruin — A farmhouse foundation. Someone's kitchen. The Burn took the wires from the walls; the walls kept standing out of spite.",
+     "buttons": [
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Creep in for the sealed cellar It is watching you. Get out of its sigh",
+       "held": "creep",
+       "inView": true
+      },
+      {
+       "t": "Fight it for the sealed cellar It knows you are here",
+       "held": "fight",
+       "inView": true
+      },
+      {
+       "t": "Into cover Behind the wall, 3 steps",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Head home Slip out at the edge",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "More here (5)",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      }
+     ],
+     "scrollH": 844,
+     "innerH": 844,
+     "combat": false
+    }
+   },
+   {
+    "placeEngine": {
+     "cleared": null,
+     "holder": {
+      "id": "sunbasker",
+      "hp": 58,
+      "maxHp": 58,
+      "mx": 5,
+      "my": 4,
+      "wave": 1
+     },
+     "onMap": [
+      "sunbasker:holds"
+     ],
+     "aware": "warning",
+     "combat": false
+    }
+   },
+   {
+    "shot": "../../Users/Steve/AppData/Local/Temp/claude/s/970080546668/scratchpad/br-heldproof2/held-place-844.png"
+   },
+   {
+    "tap": "Creep in for the sealed cellar It is watching you. Get out o"
+   },
+   {
+    "afterCreep": {
+     "at": [
+      6,
+      5
+     ],
+     "title": "The old place First visit · Risk low · Held",
+     "line": "Pre-Burn ruin — A farmhouse foundation. Someone's kitchen. The Burn took the wires from the walls; the walls kept standing out of spite.",
+     "buttons": [
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Creep in for the sealed cellar It is watching you. Get out of its sigh",
+       "held": "creep",
+       "inView": true
+      },
+      {
+       "t": "Fight it for the sealed cellar It knows you are here",
+       "held": "fight",
+       "inView": true
+      },
+      {
+       "t": "Into cover Behind the wall, 3 steps",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Head home Slip out at the edge",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "More here (5)",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      }
+     ],
+     "scrollH": 844,
+     "innerH": 844,
+     "combat": false
+    },
+    "lines": [
+     "Travel 1 tile to forest floor.\n— Under the canopy —\nLeaf litter, birdcall, the smell of rot becoming soil. The woods, being the woods.",
+     "📍 Water you can hear before you see it: a spring coming out of the hillside into a stone basin, clear to the bottom. Every animal for a mile knows this place.",
+     "📓 Journal: Found a hidden spring, east of Haven.",
+     "Travel 1 tile to ruin.\n— Pre-Burn ruin —\nA farmhouse foundation. Someone's kitchen. The Burn took the wires from the walls; the walls kept standing out of spite."
+    ]
+   },
+   {
+    "shot": "../../Users/Steve/AppData/Local/Temp/claude/s/970080546668/scratchpad/br-heldproof2/after-creep-844.png"
+   }
+  ],
+  "errors": []
+ },
+ {
+  "viewport": "390x736",
+  "log": [
+   {
+    "prepared": {
+     "seed": "",
+     "home": {
+      "x": 4,
+      "y": 4
+     },
+     "target": {
+      "id": "held_cache_1_3",
+      "x": 1,
+      "y": 3,
+      "holder": "nightcourt"
+     },
+     "scouted": {
+      "ok": true,
+      "state": "held",
+      "mid": "nightcourt"
+     },
+     "known": {
+      "state": "held",
+      "mid": "nightcourt",
+      "name": "the absence of sound, shaped like wings",
+      "prize": "the sealed cellar",
+      "how": "scouted",
+      "who": "you",
+      "day": 1,
+      "id": "held_cache_1_3"
+     }
+    }
+   },
+   {
+    "tap": "Continue"
+   },
+   {
+    "dawn": {
+     "at": [
+      4,
+      4
+     ],
+     "title": null,
+     "line": null,
+     "buttons": [
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Another way (1/3)",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Forage What grows",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Hunt What runs",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Explore What lies past",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Visit Emberhold",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Set out",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Stay and tend Haven",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Beast-calm Animals started going quiet around you this week. Not tame ",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Iron Gut Your stomach changed this week. Things that should lay you fl",
+       "held": null,
+       "inView": false
+      },
+      {
+       "t": "Green Whisper Days ago the plants started leaning toward you. You know",
+       "held": null,
+       "inView": false
+      }
+     ],
+     "scrollH": 736,
+     "innerH": 736,
+     "combat": false
+    }
+   },
+   {
+    "dawnPlans": {
+     "known": {
+      "state": "held",
+      "mid": "nightcourt",
+      "name": "the absence of sound, shaped like wings",
+      "prize": "the sealed cellar",
+      "how": "scouted",
+      "who": "you",
+      "day": 1,
+      "id": "held_cache_1_3"
+     },
+     "planTo": true,
+     "at": [
+      4,
+      4
+     ],
+     "explore": [
+      {
+       "x": 1,
+       "y": 3,
+       "held": "held_cache_1_3",
+       "spot": "the sealed cellar, held",
+       "spotHeard": true
+      }
+     ],
+     "ui": {
+      "plan": 0
+     }
+    }
+   },
+   {
+    "tap": "Beast-calm Animals started going quiet around you this week."
+   },
+   {
+    "tap": "Explore What lies past"
+   },
+   {
+    "dawnExplore": {
+     "text": "Winter · First light Day 1 Food Water Health Emberhold Stonebridge Thornfield Ashford The shallows → Forest floor → Forest floor → The old place 4 legs · back by midday · The sealed cellar, held, heard of · The absence of sound, shaped like wings holds The old place Forage What grows Hunt What runs Explore What lies past Visit Emberhold Set out Stay and tend Haven",
+     "ring": true,
+     "on": [
+      "explore"
+     ],
+     "pick": "explore",
+     "kinds": [
+      "forage:3",
+      "hunt:3",
+      "explore:1",
+      "visit:3",
+      "tend:1"
+     ]
+    }
+   },
+   {
+    "shot": "../../Users/Steve/AppData/Local/Temp/claude/s/970080546668/scratchpad/br-heldproof2/dawn-held-736.png"
+   },
+   {
+    "tap": "Set out"
+   },
+   {
+    "walk": [
+     3,
+     4
+    ],
+    "title": "The shallows First visit · Risk low",
+    "combat": false,
+    "held": [
+     "Scout forest floor Look it over first · a while"
+    ]
+   },
+   {
+    "tap": "Go on to forest floor"
+   },
+   {
+    "walk": [
+     2,
+     4
+    ],
+    "title": "Forest floor First visit · Risk low",
+    "combat": false,
+    "held": [
+     "Scout forest floor Look it over first · a while"
+    ]
+   },
+   {
+    "tap": "Go on to forest floor"
+   },
+   {
+    "walk": [
+     1,
+     4
+    ],
+    "title": "Forest floor First visit · Risk low",
+    "combat": false,
+    "held": []
+   },
+   {
+    "tap": "Go on to the old place"
+   },
+   {
+    "walk": [
+     1,
+     3
+    ],
+    "title": "The old place First visit · Risk low · Held",
+    "combat": false,
+    "held": [
+     "Creep in for the sealed cellar It is watching you. Get out of its sigh",
+     "Fight it for the sealed cellar It knows you are here"
+    ]
+   },
+   {
+    "place": {
+     "at": [
+      1,
+      3
+     ],
+     "title": "The old place First visit · Risk low · Held",
+     "line": "📖 LEARNED: Old World Caches (Level 1). You know where people hid things: under floorboards, in hollow trees, behind loose bricks. You've learned Old World Caches — it carries Eagle Eye. Travel 1 tile to ruin. — Pre-Burn ruin — A gas station. The pumps are sculptures now. Nothing combustible within miles — the Burn was thorough.",
+     "buttons": [
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Creep in for the sealed cellar It is watching you. Get out of its sigh",
+       "held": "creep",
+       "inView": true
+      },
+      {
+       "t": "Fight it for the sealed cellar It knows you are here",
+       "held": "fight",
+       "inView": true
+      },
+      {
+       "t": "Into cover Behind the wall, 3 steps",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Head home Close enough to cut you off",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "More here (2)",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      }
+     ],
+     "scrollH": 754,
+     "innerH": 736,
+     "combat": false
+    }
+   },
+   {
+    "placeEngine": {
+     "cleared": null,
+     "holder": {
+      "id": "nightcourt",
+      "hp": 55,
+      "maxHp": 55,
+      "mx": 6,
+      "my": 6,
+      "wave": 1
+     },
+     "onMap": [
+      "nightcourt:holds"
+     ],
+     "aware": "warning",
+     "combat": false
+    }
+   },
+   {
+    "shot": "../../Users/Steve/AppData/Local/Temp/claude/s/970080546668/scratchpad/br-heldproof2/held-place-736.png"
+   },
+   {
+    "tap": "Creep in for the sealed cellar It is watching you. Get out o"
+   },
+   {
+    "afterCreep": {
+     "at": [
+      1,
+      3
+     ],
+     "title": "The old place First visit · Risk low · Held",
+     "line": "📖 LEARNED: Old World Caches (Level 1). You know where people hid things: under floorboards, in hollow trees, behind loose bricks. You've learned Old World Caches — it carries Eagle Eye. Travel 1 tile to ruin. — Pre-Burn ruin — A gas station. The pumps are sculptures now. Nothing combustible within miles — the Burn was thorough.",
+     "buttons": [
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Creep in for the sealed cellar It is watching you. Get out of its sigh",
+       "held": "creep",
+       "inView": true
+      },
+      {
+       "t": "Fight it for the sealed cellar It knows you are here",
+       "held": "fight",
+       "inView": true
+      },
+      {
+       "t": "Into cover Behind the wall, 3 steps",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Head home Close enough to cut you off",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "More here (2)",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      }
+     ],
+     "scrollH": 754,
+     "innerH": 736,
+     "combat": false
+    },
+    "lines": [
+     "👁 It is hunting you. Don't run — that invites the chase. Hold your ground, strike true, or wear the claws.",
+     "📖 LEARNED: Old World Caches (Level 1). You know where people hid things: under floorboards, in hollow trees, behind loose bricks.",
+     "You've learned Old World Caches — it carries Eagle Eye.",
+     "Travel 1 tile to ruin.\n— Pre-Burn ruin —\nA gas station. The pumps are sculptures now. Nothing combustible within miles — the Burn was thorough."
+    ]
+   },
+   {
+    "shot": "../../Users/Steve/AppData/Local/Temp/claude/s/970080546668/scratchpad/br-heldproof2/after-creep-736.png"
+   }
+  ],
+  "errors": []
+ }
+]
