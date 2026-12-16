@@ -125,6 +125,13 @@ function observe(Game, obs) {
     ten.magic = Math.max(ten.magic, magic);
     obs.endMagic = magic;
   } catch (e) { obs.errors.push('magic: ' + e.message); }
+  // The Table's close records (table.js tableClose: the door, its main read,
+  // have and bar), so a lost door can be explained; read where it lives,
+  // never created.
+  try {
+    const T = (s.prog && s.prog.table) || null;
+    if (T && Array.isArray(T.closes) && T.closes.length) obs.closes = T.closes.map(c => ({ path: c.path, branch: c.branch, main: c.main, have: c.have, bar: c.bar, open: c.open, day: c.day }));
+  } catch (e) { obs.errors.push('closes: ' + e.message); }
   // Duo synergies (src/data/synergies.json flags duo): the first day each
   // was found, and by whom (the bearer, or a villager).
   try {
@@ -153,7 +160,7 @@ async function child() {
   const { collect } = require('./scorecard');
   const base = POLICY_REGISTRY[C.policy];
   if (!base) throw Error('no policy ' + C.policy);
-  const obs = { classes: {}, classDays: {}, gods: {}, duos: {}, bearers: {}, magicFirst: {}, tenure: [], maxMagic: 0, endMagic: null, endClass: null, leads: {}, endLead: null, leagueLinkDays: 0, errors: [] };
+  const obs = { classes: {}, classDays: {}, gods: {}, duos: {}, bearers: {}, magicFirst: {}, tenure: [], closes: [], maxMagic: 0, endMagic: null, endClass: null, leads: {}, endLead: null, leagueLinkDays: 0, errors: [] };
   POLICY_REGISTRY[C.policy] = Object.assign({}, base, {
     daily(G, ctx) { const r = base.daily ? base.daily(G, ctx) : undefined; observe(G, obs); return r; },
   });
@@ -225,7 +232,7 @@ function compact(r) {
     endReason: row.endReason, runEnd: x.runEnd || null, lossKind: x.lossKind || null, tableResult: x.tableResult || null,
     tablePath: x.tablePath || null, tableBranch: x.tableBranch || null, seatKind: x.seatKind || null, winTier: x.winTier || null,
     table: row.table, entered: row.entered, waveReach: row.waveReach, rank: row.maxRank,
-    classes: r.obs.classes, classDays: r.obs.classDays, gods: r.obs.gods, tenure: r.obs.tenure || null, duos: r.obs.duos || {}, bearers: r.obs.bearers || {}, magicFirst: r.obs.magicFirst || {}, maxMagic: r.obs.maxMagic, leads: r.obs.leads, leagueLinkDays: r.obs.leagueLinkDays,
+    classes: r.obs.classes, classDays: r.obs.classDays, gods: r.obs.gods, tenure: r.obs.tenure || null, closes: r.obs.closes || [], duos: r.obs.duos || {}, bearers: r.obs.bearers || {}, magicFirst: r.obs.magicFirst || {}, maxMagic: r.obs.maxMagic, leads: r.obs.leads, leagueLinkDays: r.obs.leagueLinkDays,
     ambPath: amb.ambPath || null, guard: Object.fromEntries(Object.entries(amb).filter(([k]) => k.startsWith('ambGuard')).map(([k, v]) => [k.slice(8), v])), rerolls: amb.ambDraftRerolls || 0,
     road: x.road || null, nationalShape: x.nationalShape || null, abilities: x.abilities || null,
     errors: [...(r.obs.errors || []), ...((x.errors) || [])].slice(0, 6), policyErrors: ((row.policyDiagnostics || {}).errors || []).slice(0, 6), ms: r.ms,
@@ -245,10 +252,12 @@ function summarize(ids, runs) {
     if (CASES[id].kind === 'god') for (const r of counted) for (const k of Object.keys(r.classes || {})) if (k.startsWith(id + ':')) subs[k.split(':')[1]] = (subs[k.split(':')[1]] || 0) + 1;
     const gods = {};
     for (const r of counted) for (const g of Object.keys(r.gods || {})) gods[g] = (gods[g] || 0) + 1;
+    const lostDoors = {};
+    for (const r of counted) for (const c of r.closes || []) if (c.have < c.bar) { const k = c.path + '/' + c.branch + ' (' + c.main + ')'; lostDoors[k] = lostDoors[k] || []; lostDoors[k].push(c.have + '/' + c.bar); }
     const duos = {};
     for (const r of ok) for (const k of Object.keys(r.duos || {})) { const sid = k.split('@')[0]; const who = (r.duos[k] || {}).who === 'bearer' ? 'bearer' : 'villager'; duos[sid] = duos[sid] || { bearer: 0, villager: 0 }; duos[sid][who]++; }
     out[id] = {
-      duos,
+      duos, lostDoors,
       runs: rs.length, failed: rs.length - ok.length, excluded: ok.length - counted.length, counted: counted.length, wins: wins.length,
       excludedWins: ok.filter(r => !r.taken && r.won).length, atEnd: counted.filter(r => r.atEnd).length, winsAs: wins.filter(r => r.atEnd).length, pure: counted.filter(r => r.pure).length, pureWins: wins.filter(r => r.pure).length,
       meanWinDay: wins.length ? Math.round(wins.reduce((t, r) => t + r.day, 0) / wins.length) : null,
@@ -317,6 +326,7 @@ async function main() {
       'Columns: *counted* = runs that took the path (god path: the game named the bearer\'s class on it on some day; road: it led Haven\'s roads on some day; none / physical: the first bearer never held a class / any magic and never ascended, through their whole tenure). *won as the path* = wins whose run ended still on the path, over counted runs that ended on it (the bearer at the end named on that god path; the road still leading; none / physical: the bearer at the end without class / magic and god). *excluded (of them won)* = runs that never took the path, and how many of those still won. *pure* (none / physical) = counted runs where no bearer ever held a class / any magic.', '',
       '## Excluded runs (the path was never taken)', '', ex || 'None.', '',
       '## Classes and gods on the god-path arms', '', subs, '',
+      '## Doors lost at the Table (counted runs: the door, its main read, have/bar)', '', ids.map(id => `- ${id}: ${Object.entries(sum[id].lostDoors).map(([k, v]) => `${k} ${v.join(', ')}`).join('; ') || 'none'}`).join('\n'), '',
       '## Duo synergies found (runs where the bearer / a villager found each)', '', ids.map(id => `- ${id}: ${Object.entries(sum[id].duos).map(([k, v]) => `${k} ${v.bearer}/${v.villager}`).join(', ') || 'none'}`).join('\n'), '',
     ].join('\n'));
     console.log('wrote ' + path.relative(ROOT, dir));
