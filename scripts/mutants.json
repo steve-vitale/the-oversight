@@ -1716,6 +1716,19 @@
      "cmd": "scripts/test-fight-choices.js --seeds 3"
     }
    ]
+  },
+  {
+   "id": "combat-fight-choices-no-escape",
+   "area": "combat",
+   "why": "the fight's choices stop offering the priced escape: the choice-only player can no longer leave a lost fight, and fight-parity.js must report a family losing strategy against the grid player",
+   "file": "src/js/fightChoices.js",
+   "find": "    for (const mode of ['haul', 'drop']) {",
+   "replace": "    for (const mode of []) {",
+   "checks": [
+    {
+     "cmd": "scripts/fight-parity.js --seeds 2"
+    }
+   ]
   }
 ]
 }
