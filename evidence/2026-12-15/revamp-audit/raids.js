@@ -1,0 +1,13 @@
+const R=require('path').join(__dirname,'../../../scripts');
+const { loadGame, setupGame, quietLog, runDays } = require(R+'/sim-harness.js');
+(async()=>{const seed=+process.argv[2]||7, pol=process.argv[3]||'competent';
+const {Game:G}=await loadGame({seed});await quietLog(()=>setupGame(G,'Columbus, Ohio'));
+G.gardenMagicPlan=()=>null;
+const P=require(R+'/policies/'+pol+'.js');const policy=P[pol]||P;
+const c={raid:0,trample:0,weedDeath:0,harvestKcal:0,harvests:0,ripeDays:0};
+const o=G.commonsRaid;G.commonsRaid=function(){const before=G.gardenPlots().filter(p=>p.pid&&!p.dead).length;c.raid++;const r=o.apply(this,arguments);if(G.gardenPlots().filter(p=>p.pid&&!p.dead).length<before)c.trample++;return r;};
+const ot=G.gardenHarvestTaken;G.gardenHarvestTaken=function(){c.harvests++;return ot.apply(this,arguments)};
+const os=G.stockPantry;G.stockPantry=function(k,l){if(/Garden/.test(l||''))c.harvestKcal+=k;return os.apply(this,arguments)};
+await quietLog(()=>runDays(G,policy,{days:90,ctx:{}}));
+console.log(JSON.stringify({seed,pol,day:G.state.scholar.day,...c,beds:G.gardenPlots().map(p=>p.pid||(p.dead?'D':'-')).join(',')}));
+})();

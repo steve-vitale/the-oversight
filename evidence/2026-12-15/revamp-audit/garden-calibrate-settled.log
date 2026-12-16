@@ -1,0 +1,7 @@
+garden-calibrate: 128 runs (4 scales x 2 policies x 16 screening seeds, 90 days), par 16
+scale 1    capable: ratio 0.159 (128.383/805.937 kcal/day, 31.313 work-days, 8 harvests, alive 10.13)  playloop: ratio 0.888 (728.943/820.983 kcal/day, 31.646 work-days, 22 harvests, alive 7.31)
+scale 2    capable: ratio 0.278 (222.789/802.485 kcal/day, 36.896 work-days, 8 harvests, alive 10.13)  playloop: ratio 1.693 (1408.107/831.756 kcal/day, 31.229 work-days, 21 harvests, alive 7.13)
+scale 4    capable: ratio 0.615 (495.31/804.794 kcal/day, 33.313 work-days, 8 harvests, alive 10.19)  playloop: ratio 3.434 (2862.935/833.661 kcal/day, 32.229 work-days, 22 harvests, alive 7.5)
+scale 8    capable: ratio 1.195 (956.503/800.678 kcal/day, 34.313 work-days, 8 harvests, alive 10.13)  playloop: ratio 7.742 (6420.67/829.372 kcal/day, 32.479 work-days, 25 harvests, alive 7)  <- worth it
+
+chosen yieldScale 8: the smallest scale whose ordinary garden is worth its work for every policy

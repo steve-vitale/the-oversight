@@ -183,3 +183,19 @@ Default: no bot until you say (evidence: `evidence/2026-11-20/whole-game/README.
 - (c) As now.
 
 Default: (a) once built, since it ties selfishness to power the way you described. Until you say, nothing changes (evidence: `evidence/2026-12-15/paths-audit/README.md`).
+
+**Q26 (2026-12-15): should villagers eat from the pantry, or keep feeding themselves from their day's work?** Today each villager eats about 1,850 kcal a day. They take 94-98% of it from a production number worked out from their occupation and grit (`villagerDayProduction`), before the pantry is touched. That food is never an item, has no weight and is never carried home. So the pantry loses only your own meal, about 1,000 kcal a day. It reads "40-50 days of fresh" for most of a run, and the full-pantry rule sends foragers, fishers and the gardener to wood, water and stone on 70-92% of days. Gardens, hauls and fishing fill a pantry that almost nobody eats from, until the land thins around day 50 and Haven scatters from famine. You said: "We can't get away from having actual items that add weight and go in an inventory, to be processed back at home. Food should be one of the biggest limiters to success and survival of a haven. Everyone has to eat." Options:
+- (a) Villagers eat from the pantry, and their duty work fills it with real items (forage, hunt, fish, garden). The production number goes away. This is the biggest balance change in the conversion, and everything would be re-set by simulation.
+- (b) Keep the production number, but only for a villager on a food duty that day, and as items in the pantry. Everyone else eats from the pantry.
+- (c) As now.
+
+Default: no change until you say (evidence: `evidence/2026-12-15/revamp-audit/README.md`).
+
+**Q27 (2026-12-15): what should a raid do to the garden?** A neighbour's raid tramples two beds into mud half the time, killing even a perennial that has already given harvests. Raids come every 4-6 days when nobody settles the shared ground, and crops take 30-90 days to ripen. So over 16 runs and 90 days, an ordinary garden gave 2-4 harvests whatever its yield (×1 to ×8). With neighbours settled it gave 22 and nearly paid at ×1 for the play-loop bot. The deal that settles them can only be made in the classic screens (ledger C7). Options:
+- (a) Bring the commons talk (split, tribute, threaten) to the play loop first, then set the garden's yield by simulation in the real game. Raids stay as they are.
+- (b) Also make trampling set a bed back (it loses its growth) instead of killing it.
+- (c) As now.
+
+Default: (a). Yield stays ×1 until it is measured with raids possible (evidence: `evidence/2026-12-15/revamp-audit/README.md`).
+
+**Q28 (2026-12-15): are these the goals, and the right bars?** `scripts/goals.json` measures 11 of your goals on every gameplay change (docs/EVALUATION.md, Goals). Two bars are yours: runs average 80-120 days, and every build path is gained. The other nine are mine and marked `proposed`. For example: at least 5% of resident-days are hungry, and feeding everyone keeps 10% more resident-days; removing skills (or abilities) costs 10% of resident-days or three whole runs; a garden work-day gives at least what a forage day does; generous villagers work at least 1.15 times as much for Haven as selfish ones. Say which bars are wrong. Until then they stand as proposed, and the eval reports them as proposed.
