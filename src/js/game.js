@@ -50016,8 +50016,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           v.npcSynergyDays[vid] = v.npcSynergyDays[vid] || {};
           for (const syn of syns) {
             if (v.npcSynergies[vid].includes(syn.id)) continue;
-            const legs = (syn.requires || []).map(l => String(l).split(':').pop());
-            if (!legs.length || !legs.every(l => held.has(l))) {
+            // requires_any (2026-12-16): a synergy with several leg sets (the
+            // path-wide ones, the god-path duos) is found through any one of
+            // them, as the player's is; a leg may be a synergy already found.
+            const has = l => held.has(l) || v.npcSynergies[vid].includes(l);
+            const sets = (syn.requires_any || [syn.requires || []]).map(set => (set || []).map(l => String(l).split(':').pop()));
+            const legs = sets.find(set => set.length && set.every(has)) || sets[0] || [];
+            if (!legs.length || !legs.every(has)) {
               // not holding all legs: progress decays, not reset (they've practiced before)
               if (v.npcSynergyDays[vid][syn.id] > 0) v.npcSynergyDays[vid][syn.id]--;
               continue;

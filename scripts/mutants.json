@@ -1716,6 +1716,45 @@
      "cmd": "scripts/test-villager-leech-dive.js"
     }
    ]
+  },
+  {
+   "id": "duo-villager-ignores-requires-any",
+   "area": "abilities",
+   "why": "A villager finds a duo (or any path-wide synergy) through any one of its requires_any leg sets, as the player does; reading only requires leaves them none.",
+   "file": "src/js/game.js",
+   "find": "const sets = (syn.requires_any || [syn.requires || []])",
+   "replace": "const sets = ([syn.requires || []])",
+   "checks": [
+    {
+     "cmd": "scripts/test-duo-synergies.js"
+    }
+   ]
+  },
+  {
+   "id": "duo-godhood-ignores-requires-any",
+   "area": "godpath",
+   "why": "A duo counts toward the synergy leg of both its paths' godhoods; deriving legs from requires alone drops every requires_any synergy.",
+   "file": "src/js/godhood.js",
+   "find": "const legs = [].concat(sy.requires || [], ...(sy.requires_any || []))",
+   "replace": "const legs = (sy.requires || [])",
+   "checks": [
+    {
+     "cmd": "scripts/test-duo-synergies.js"
+    }
+   ]
+  },
+  {
+   "id": "duo-hammer-never-fires",
+   "area": "abilities",
+   "why": "Hammer and Anvil changes the board in the actual fight: the thing that hit an ally is shoved back and loses its swing.",
+   "file": "src/data/synergies.json",
+   "find": "\"say\": \"{name}: the thing that struck {target} is shouldered back",
+   "replace": "\"on\": \"never\", \"say\": \"{name}: the thing that struck {target} is shouldered back",
+   "checks": [
+    {
+     "cmd": "scripts/test-duo-synergies.js"
+    }
+   ]
   }
 ]
 }
