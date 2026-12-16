@@ -1,0 +1,367 @@
+{
+ "schemaVersion": 1,
+ "source": "911826f150e6d442",
+ "mutant": null,
+ "seeds": [
+  5001,
+  5002,
+  5003,
+  5004,
+  5005,
+  5006,
+  5007,
+  5008,
+  5009,
+  5010,
+  5011,
+  5012,
+  5013,
+  5014,
+  5015,
+  5016
+ ],
+ "days": 90,
+ "policies": [
+  "capable",
+  "playloop"
+ ],
+ "node": "v24.13.0",
+ "at": "2026-12-16T04:16:56.120Z",
+ "errors": [],
+ "goals": [
+  {
+   "id": "food-limits",
+   "steve": "Food should be one of the biggest limiters to success and survival of a haven.",
+   "thresholdBy": "proposed",
+   "ledger": "C14",
+   "perPolicy": {
+    "capable": {
+     "met": false,
+     "metrics": {
+      "hungryShare": 0.077,
+      "residentDaysGain": 0.013,
+      "lostSaved": 1,
+      "aliveGain": 0.688
+     }
+    },
+    "playloop": {
+     "met": true,
+     "metrics": {
+      "hungryShare": 0.066,
+      "residentDaysGain": 0.392,
+      "lostSaved": 2,
+      "aliveGain": 1.5
+     }
+    }
+   },
+   "met": false
+  },
+  {
+   "id": "food-solution-power",
+   "steve": "Places that find a great food solution gain quite a bit of power whether they are physical or magic build.",
+   "thresholdBy": "proposed",
+   "ledger": "C14",
+   "perPolicy": {
+    "capable": {
+     "met": true,
+     "metrics": {
+      "spearman": 0.65,
+      "meanIntakePerResidentDay": 194.647,
+      "meanPowerPerResident": 6.704
+     }
+    },
+    "playloop": {
+     "met": true,
+     "metrics": {
+      "spearman": 0.788,
+      "meanIntakePerResidentDay": 103.317,
+      "meanPowerPerResident": 1.713
+     }
+    }
+   },
+   "met": true
+  },
+  {
+   "id": "skills-make-or-break",
+   "steve": "the abilities and skills earned and developed as well as the choices of synergistic ones should make or break the game.",
+   "thresholdBy": "proposed",
+   "ledger": "C15",
+   "perPolicy": {
+    "capable": {
+     "met": true,
+     "metrics": {
+      "residentDaysLoss": 0.122,
+      "lostMore": 7,
+      "aliveLoss": 4.188,
+      "lostNone": 7,
+      "lostCut": 14
+     }
+    },
+    "playloop": {
+     "met": true,
+     "metrics": {
+      "residentDaysLoss": 0.251,
+      "lostMore": 0,
+      "aliveLoss": 0,
+      "lostNone": 16,
+      "lostCut": 16
+     }
+    }
+   },
+   "met": true
+  },
+  {
+   "id": "abilities-make-or-break",
+   "steve": "the abilities and skills earned and developed as well as the choices of synergistic ones should make or break the game.",
+   "thresholdBy": "proposed",
+   "ledger": "C15",
+   "perPolicy": {
+    "capable": {
+     "met": true,
+     "metrics": {
+      "residentDaysLoss": 0.055,
+      "lostMore": 4,
+      "aliveLoss": 2.125,
+      "lostNone": 7,
+      "lostCut": 11
+     }
+    },
+    "playloop": {
+     "met": false,
+     "metrics": {
+      "residentDaysLoss": -0.118,
+      "lostMore": 0,
+      "aliveLoss": 0,
+      "lostNone": 16,
+      "lostCut": 16
+     }
+    }
+   },
+   "met": false
+  },
+  {
+   "id": "abilities-used",
+   "steve": "All build types and abilities being gained and actually used?",
+   "thresholdBy": "proposed",
+   "ledger": "C15",
+   "perPolicy": {
+    "capable": {
+     "met": false,
+     "metrics": {
+      "playerUsedShare": 0.864,
+      "playerHeld": 22,
+      "villagerUsedShare": 0.806,
+      "villagerHeld": 36,
+      "playerNeverUsed": [
+       "blink",
+       "long_table",
+       "trophy_room"
+      ],
+      "villagerNeverUsed": [
+       "blink",
+       "freeze_tag",
+       "gravity_well",
+       "leech",
+       "molt",
+       "second_wind",
+       "water_breathing"
+      ]
+     }
+    },
+    "playloop": {
+     "met": false,
+     "metrics": {
+      "playerUsedShare": 0.68,
+      "playerHeld": 25,
+      "villagerUsedShare": 0.733,
+      "villagerHeld": 30,
+      "playerNeverUsed": [
+       "aegis_link",
+       "gravity_well",
+       "iron_stomach",
+       "long_table",
+       "molt",
+       "second_wind",
+       "trophy_room",
+       "water_breathing"
+      ],
+      "villagerNeverUsed": [
+       "aegis_link",
+       "bribe",
+       "freeze_tag",
+       "gravity_well",
+       "landslide",
+       "molt",
+       "turncoat",
+       "water_breathing"
+      ]
+     }
+    }
+   },
+   "met": false
+  },
+  {
+   "id": "builds-gained",
+   "steve": "All build types and abilities being gained and actually used?",
+   "thresholdBy": "steve",
+   "ledger": "C15",
+   "perPolicy": {
+    "capable": {
+     "met": true,
+     "metrics": {
+      "pathShare": 1,
+      "paths": 10,
+      "missing": []
+     }
+    },
+    "playloop": {
+     "met": true,
+     "metrics": {
+      "pathShare": 1,
+      "paths": 10,
+      "missing": []
+     }
+    }
+   },
+   "met": true
+  },
+  {
+   "id": "villagers-own-paths",
+   "steve": "Each villager needs to pursue their own path to success and power.",
+   "thresholdBy": "proposed",
+   "ledger": "C6",
+   "perPolicy": {
+    "capable": {
+     "met": true,
+     "metrics": {
+      "villagers": 175,
+      "grewShare": 0.909,
+      "topGoal": "alone",
+      "topGoalShare": 0.08
+     }
+    },
+    "playloop": {
+     "met": false,
+     "metrics": {
+      "villagers": 119,
+      "grewShare": 0.58,
+      "topGoal": "understand",
+      "topGoalShare": 0.101
+     }
+    }
+   },
+   "met": false
+  },
+  {
+   "id": "selfishness-by-personality",
+   "steve": "To varying degree of selfishness depending on personality.",
+   "thresholdBy": "proposed",
+   "ledger": "C6",
+   "perPolicy": {
+    "capable": {
+     "met": false,
+     "metrics": {
+      "generous": 73,
+      "selfish": 39,
+      "generousWorkPerDay": 388.497,
+      "selfishWorkPerDay": 483.785,
+      "ratio": 0.803
+     }
+    },
+    "playloop": {
+     "met": false,
+     "metrics": {
+      "generous": 75,
+      "selfish": 37,
+      "generousWorkPerDay": 408.699,
+      "selfishWorkPerDay": 501.848,
+      "ratio": 0.814
+     }
+    }
+   },
+   "met": false
+  },
+  {
+   "id": "gardens-worth-it",
+   "steve": "Gardens need to be worth it if they're going to take that long and require so much care.",
+   "thresholdBy": "proposed",
+   "ledger": "C14",
+   "perPolicy": {
+    "capable": {
+     "met": true,
+     "metrics": {
+      "gardenKcal": 1209574,
+      "gardenWorkDays": 103.354,
+      "gardenKcalPerDay": 11703.195,
+      "forageKcalPerDay": 832.124,
+      "ratio": 14.064,
+      "harvests": 229,
+      "bedsDiedToWeeds": 15,
+      "casts": {
+       "player": 422,
+       "keeper": 54,
+       "other": 148
+      }
+     }
+    },
+    "playloop": {
+     "met": true,
+     "metrics": {
+      "gardenKcal": 634044,
+      "gardenWorkDays": 103.521,
+      "gardenKcalPerDay": 6124.796,
+      "forageKcalPerDay": 825.907,
+      "ratio": 7.416,
+      "harvests": 322,
+      "bedsDiedToWeeds": 0,
+      "casts": {
+       "player": 368,
+       "keeper": 64,
+       "other": 306
+      }
+     }
+    }
+   },
+   "met": true
+  },
+  {
+   "id": "info-both-ways",
+   "steve": "Yes villagers should be constant info source and vice versa.",
+   "thresholdBy": "proposed",
+   "ledger": "C5",
+   "perPolicy": {
+    "playloop": {
+     "met": true,
+     "metrics": {
+      "runShare": 0.938,
+      "heardPer10": 6.625,
+      "toldPer10": 9.674
+     }
+    }
+   },
+   "met": true
+  },
+  {
+   "id": "run-length",
+   "steve": "The game should last 80-120 days on average.",
+   "thresholdBy": "steve",
+   "ledger": "C10",
+   "perPolicy": {
+    "capable": {
+     "met": true,
+     "metrics": {
+      "meanEndDay": 91.5,
+      "ended": 8,
+      "runs": 8,
+      "capped": 0
+     }
+    }
+   },
+   "met": true
+  }
+ ],
+ "slipped": [
+  "food-limits (capable)",
+  "abilities-make-or-break (playloop)"
+ ]
+}

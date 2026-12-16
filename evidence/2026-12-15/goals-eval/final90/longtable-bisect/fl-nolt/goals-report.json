@@ -1,0 +1,61 @@
+{
+ "schemaVersion": 1,
+ "source": "911826f150e6d442",
+ "mutant": "m-nolt.json",
+ "seeds": [
+  5001,
+  5002,
+  5003,
+  5004,
+  5005,
+  5006,
+  5007,
+  5008,
+  5009,
+  5010,
+  5011,
+  5012,
+  5013,
+  5014,
+  5015,
+  5016
+ ],
+ "days": 90,
+ "policies": [
+  "capable",
+  "playloop"
+ ],
+ "node": "v24.13.0",
+ "at": "2026-12-16T04:19:35.619Z",
+ "errors": [],
+ "goals": [
+  {
+   "id": "food-limits",
+   "steve": "Food should be one of the biggest limiters to success and survival of a haven.",
+   "thresholdBy": "proposed",
+   "ledger": "C14",
+   "perPolicy": {
+    "capable": {
+     "met": true,
+     "metrics": {
+      "hungryShare": 0.081,
+      "residentDaysGain": 0.028,
+      "lostSaved": 4,
+      "aliveGain": 2.5
+     }
+    },
+    "playloop": {
+     "met": true,
+     "metrics": {
+      "hungryShare": 0.075,
+      "residentDaysGain": 0.401,
+      "lostSaved": 2,
+      "aliveGain": 1.5
+     }
+    }
+   },
+   "met": true
+  }
+ ],
+ "slipped": []
+}
