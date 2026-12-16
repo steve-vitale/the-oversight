@@ -1,0 +1,201 @@
+// @ontology
+// system: playloop-fight
+// description: The fight in the play loop's place scene (ledger C11; Steve
+//   2026-12-16: "I like the place scene, but we need to find a way to give
+//   that scene the same amount of character and strategy as the old grid
+//   fights have."). The place stays on screen: the monster is drawn in it
+//   where it really stands (distance, side, out of sight), its tell is the
+//   scene's line (what it is winding up, in words you have earned), and the
+//   fight is played as the choices fightChoices.js offers, each stating its
+//   promise before you press it. DOM only: in node it does nothing.
+// provides:
+//   - Scattering.PlayLoopFight.takes(g, ui) -> true when this screen draws the live fight (its family has passed strategy parity; not at Haven, not a titan, not the classic or developer grid view)
+//   - Scattering.PlayLoopFight.render(root, st, PL): draws the fight into root
+//   - Scattering.PlayLoopFight.families: the monster waves drawn here (scripts/fight-parity.js)
+// rules:
+//   - one_screen: the scene, the tell, the last line and the choices stay on one phone screen; "More choices" swaps the list, it never scrolls the screen (PHONE-FRAME)
+//   - real_engine: every button runs Game.fightChoose, which runs the engine's own verbs (tbPlayerMove, tbPlayerStrike, signature verbs, useAbility)
+//   - earned_tell: the tell names an attack only once it has been survived (encTelegraphKnown); an unknown one is a feeling and a movement fact (OPEN-QUESTIONS, decided 2026-12-16)
+//   - grid_reachable: the classic view and localStorage oversight.fightgrid=on show the grid fight, unchanged; Haven fights stay on the grid (raids are their own screen's work)
+// consumes:
+//   - Game.fightChoices, fightChoose, fightScene (fightChoices.js), tbfight, tbIsPlayerTurn, playerAtHaven, isTitan, journeyPlaceName, tileAt, status, log
+//   - Scattering.PlayLoop.sceneSVG (playloop.js), Scattering.Sprites.monsterSprite (sprites.js), Scattering.ui.rerender (app.js)
+(function () {
+  'use strict';
+  if (typeof document === 'undefined' || typeof window === 'undefined') return;
+  const S = globalThis.Scattering;
+  if (!S) return;
+  const G = () => S.Game;
+  const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const cap = (s) => { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); };
+  const pct = (v, max) => Math.max(0, Math.min(100, Math.round(100 * (v || 0) / (max || 100))));
+
+  // Waves at strategy parity with the grid (scripts/fight-parity.js, 16
+  // matched seeds, evidence/2026-12-16/fight-choices). Titans and the finale
+  // (wave 6, campaign pieces) are not converted yet.
+  const FAMILIES = [1, 2, 3, 4, 5];
+  const st8 = { more: false, mark: 0, fight: null };
+
+  function devGrid() {
+    try { return localStorage.getItem('oversight.fightgrid') === 'on'; } catch (e) { return false; }
+  }
+  function familyOf(g, m) {
+    const md = (m && m.mdef) || {};
+    if (md.campaignOnly || (g.isTitan && g.isTitan(md.id))) return 6;
+    return md.wave || 0;
+  }
+  function takes(g, ui) {
+    if (!g || !g.tbfight || g.tbfight.over) return false;
+    if ((ui && ui.classic) || devGrid()) return false;
+    if (!g.fightChoices) return false;
+    try { if (g.playerAtHaven && g.playerAtHaven()) return false; } catch (e) { console.warn('[pl-fight] haven', e); return false; }
+    const foes = g.tbfight.fighters.filter(x => (x.kind === 'monster' || x.kind === 'hostile') && x.alive && !x.fled);
+    if (!foes.length) return false;
+    return foes.every(m => m.kind === 'hostile' || FAMILIES.includes(familyOf(g, m)));
+  }
+
+  // The tell, in words: what it is doing, as much as you have earned.
+  function tellLine(f, many) {
+    const t = f.tell;
+    // One foe is "it" (its name is on the chip above); several are named.
+    const who = many ? cap(f.name) : 'It';
+    const nm = String((t && t.name) || '').replace(/^(the|its) /i, '');
+    if (f.stunned) return `${who} reels, stunned.`;
+    if (!t) return f.seesYou ? `${who} watches you${f.feel ? ' · ' + f.feel : ''}.` : `${who} has lost sight of you.`;
+    if (t.firing) return `${many ? who + ': its' : 'Its'} ${nm || 'beam'} burns across the ground${t.here ? ', toward you' : ''}.`;
+    if (!f.known) return `${who} gathers itself for something${t.landsNext ? ' — it comes before your turn' : ''}. ${f.feel ? cap(f.feel) + '.' : ''}`;
+    // An earned name is the attack's own ("Redact"); without one, "its attack".
+    const what = nm && !/^attack$/i.test(nm) ? (/^[A-Z]/.test(nm) ? nm : 'its ' + nm) : 'its attack';
+    return `${who} winds up ${what}${t.here ? ' at where you stand' : ''}${t.landsNext ? ' — it lands before your turn' : ''}.`;
+  }
+  // What happened since your last press: the log's new lines.
+  function newLines(g) {
+    // The grid's own how-to lines (tap a tile) do not belong to this screen.
+    const log = (g.log || []).map(e => String((e && e.text) || e).replace(/^[^\wA-Z"'(]+/, '').trim()).filter(l => l && !/^Turn-based now|Tap a tile/i.test(l));
+    const from = Math.min(st8.mark, log.length);
+    const fresh = log.slice(from);
+    return (fresh.length ? fresh : log).slice(-2);
+  }
+
+  function creatureOf(g, f) {
+    const SP = S.Sprites;
+    const m = g.tbFighter(f.key);
+    const mdef = (m && m.mdef) || {};
+    let svg = null;
+    try { svg = SP && SP.monsterSprite ? SP.monsterSprite(mdef.id, true) : null; } catch (e) { console.warn('[pl-fight] sprite', e); }
+    const base = { size: f.size || 1, dist: f.dist, dx: f.dx, hidden: !f.seesYou };
+    if (svg) return Object.assign(base, { svg });
+    return Object.assign(base, { emoji: mdef.emoji || m.emoji || '?' });
+  }
+
+  function choiceBtn(c) {
+    const cls = ['pl-choice'];
+    if (c.risky) cls.push('risky');
+    if (c.group === 'escape') cls.push('pl-fc-run');
+    const small = c.promise ? `<small>${esc(c.promise)}</small>` : '';
+    return `<button type="button" class="${cls.join(' ')}" data-pl-fc="${esc(c.id)}"><span>${esc(c.label)}${c.cost ? ` · ${esc(c.cost)}` : ''}</span>${small}</button>`;
+  }
+
+  // One screen: the moves that matter now, the act, the end, and running.
+  function pickMain(list, max) {
+    const by = (g) => list.filter(c => c.group === g);
+    const moves = by('move'), acts = by('act'), free = by('free'), ends = by('end'), runs = by('escape');
+    const main = [];
+    const clear = moves.find(c => c.id === 'move:clear');
+    if (clear) main.push(clear);
+    const sig = acts.filter(c => /^act:sig:/.test(c.id));
+    const strike = acts.filter(c => /^act:strike:/.test(c.id));
+    main.push(...sig.slice(0, 1), ...strike.slice(0, 1));
+    for (const id of ['move:cover', 'move:back']) { const c = moves.find(x => x.id === id); if (c && main.length < max) main.push(c); }
+    const close = moves.find(c => /^move:close:/.test(c.id));
+    if (close && !strike.length && main.length < max) main.push(close);
+    const fill = moves.concat(acts).filter(c => !main.includes(c));
+    while (main.length < 3 && fill.length) main.push(fill.shift());
+    const end = ends[0];
+    const run = runs.filter(c => c.check && c.check.clear)[0] || runs[0];
+    const rest = list.filter(c => !main.includes(c) && c !== end && c !== run && !free.includes(c)).concat(free);
+    return { main, end, run, rest };
+  }
+
+  function render(root, st, PL) {
+    const g = G();
+    const f = g.tbfight;
+    if (st8.fight !== f) { st8.fight = f; st8.more = false; st8.mark = Math.max(0, (g.log || []).length - 2); }
+    const v = g.fightChoices();
+    const sc = v.scene || { foes: [], allies: [], you: {} };
+    const x = g.map.px, y = g.map.py;
+    const t = g.tileAt(x, y) || {};
+    const name = g.journeyPlaceName ? g.journeyPlaceName(x, y) : 'Here';
+    const foe = sc.foes.slice().sort((a, b) => a.dist - b.dist)[0];
+    const svg = PL && PL.sceneSVG ? PL.sceneSVG(t.type || 'forest_floor', g.dayPart || 0, x, y, { label: name, creature: foe ? creatureOf(g, foe) : null }) : '';
+    const you = sc.you || {};
+    const hp = pct(you.hp, you.maxHp);
+    const sts = g.status ? g.status() : {};
+    const food = pct(sts.kcal, sts.kcalCap || 2400);
+    const turn = v.mine ? ('Your turn' + (v.moveLeft ? ` · ${v.moveLeft} move${v.moveLeft === 1 ? '' : 's'}` : '') + (v.acted ? ' · acted' : '')) : 'Their turn';
+    const threat = foe ? `<div class="pl-threat hot" role="status"><b>${esc(cap(foe.name))}</b><span>${foe.dist} pace${foe.dist === 1 ? '' : 's'}${sc.foes.length > 1 ? ` · +${sc.foes.length - 1} more` : ''} · <i class="pl-fc-bar"><b style="width:${pct(foe.hp, 1)}%"></b></i></span></div>` : '';
+    const tells = sc.foes.slice(0, 2).map(f2 => tellLine(f2, sc.foes.length > 1));
+    const lines = newLines(g);
+    const blocked = Object.values(v.blocked || {});
+    // A short phone (736) keeps three up front, a tall one four.
+    const pk = pickMain(v.choices || [], window.innerHeight < 780 ? 3 : 4);
+    const list = st8.more ? pk.rest : pk.main;
+    const body = v.mine
+      ? `<div class="pl-choices pl-fc-list">${list.map(choiceBtn).join('')}</div>
+        <div class="pl-fc-row">${pk.end ? choiceBtn(pk.end) : ''}${pk.run ? choiceBtn(pk.run) : ''}</div>`
+      : `<div class="pl-choices pl-fc-list"><button type="button" class="pl-choice dim" disabled><span>Their turn</span><small>Watch what it does.</small></button></div>`;
+    root.innerHTML = `<div class="pl pl-place pl-fc">
+      <div class="pl-art pl-fc-art">${svg}${threat}
+        <div class="pl-pills"><span role="status" class="pl-fc-turn${v.mine ? ' on' : ''}">${esc(turn)}</span><span>Health ${hp}% · Food ${food}%</span></div></div>
+      <div class="pl-pad">
+        <div class="pl-title"><h1>${esc(name)}</h1></div>
+        <p class="pl-line pl-fc-tell" data-pl="tell">${esc(tells.join(' '))}</p>
+        ${lines.length ? `<p class="pl-taught pl-fc-log">${esc(lines.join(' '))}</p>` : ''}
+        ${blocked.length ? `<p class="pl-taught">${esc(blocked.join(' '))}</p>` : ''}
+        ${body}
+        <div class="pl-foot-row">${v.mine && pk.rest.length ? `<button type="button" class="pl-text left" data-pl-fcmore="1">${st8.more ? 'Fewer' : `More choices (${pk.rest.length})`}</button>` : '<span></span>'}</div>
+      </div></div>`;
+    style();
+    root.querySelectorAll('[data-pl-fc]').forEach(btn => {
+      btn.onclick = (ev) => {
+        ev.preventDefault();
+        st8.mark = (g.log || []).length;
+        st8.more = false;
+        try {
+          const r = g.fightChoose(btn.dataset.plFc);
+          if (r && r.ok === false && r.why) g.say(r.why);
+        } catch (e) { console.warn('[pl-fight] choose', e); }
+        rerender();
+      };
+    });
+    const more = root.querySelector('[data-pl-fcmore]');
+    if (more) more.onclick = (ev) => { ev.preventDefault(); st8.more = !st8.more; rerender(); };
+    return 'fight';
+  }
+  function rerender() { const r = (S.ui || {}).rerender; if (r) r(); }
+
+  let styled = false;
+  function style() {
+    if (styled) return;
+    styled = true;
+    const css = document.createElement('style');
+    css.id = 'pl-fight-style';
+    css.textContent = `
+      .pl-fc .pl-fc-art{height:32vh;min-height:180px;max-height:280px}
+      @media (max-height:760px){.pl-fc .pl-fc-art{height:25vh;min-height:150px}.pl-fc .pl-title h1{font-size:26px;margin:2px 0}}
+      .pl-fc .pl-fc-bar{display:inline-block;vertical-align:middle;width:54px;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden;margin-left:4px}
+      .pl-fc .pl-fc-bar b{display:block;height:100%;background:#E2574C}
+      .pl-fc .pl-fc-turn.on{background:#F5A524;color:#1A1408}
+      .pl-fc .pl-fc-tell{margin:4px 0 2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+      .pl-fc .pl-fc-log{margin:0 0 6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+      .pl-fc .pl-fc-list .pl-choice small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+      .pl-fc .pl-fc-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+      .pl-fc .pl-fc-row .pl-choice{flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:2px}
+      .pl-fc .pl-fc-row .pl-choice small{text-align:left;max-width:none;width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+      .pl-fc .pl-fc-run{border-color:#7A5B3A}
+    `;
+    document.head.appendChild(css);
+  }
+
+  S.PlayLoopFight = { takes, render, families: FAMILIES };
+})();

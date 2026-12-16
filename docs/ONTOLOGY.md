@@ -853,6 +853,16 @@ Off-screen blow-by-blow fights for villager-vs-monster meetings. Real rounds, re
 
 **Consumes:** Scattering.combat.roll, village health, agency xp, equipment, monsters data
 
+### fight-choices (`fightChoices.js`)
+The fight as choices, built from the real tbfight (ledger C11;
+
+**Provides:** —
+
+**Rules:**
+—
+
+**Consumes:** —
+
 ### finale-campaign (`finale-campaign.js`)
 THE FINALE is a three-node campaign, not one fight (Steve 2026-10-11: "super special"). Node 1 THE COMMERCIAL BREAK (9x9 skirmish: the commercial break + spoiler + network_note trio — kill the production staff, take their tools). Node 2 THE OPENING CREDITS (12x12: the finale still ARRIVING, weaker card [100,140], 5-round fuse). Node 3 THE HEART (12x12: the full finale in two parts — part two at bloodied brings sky-fall zones, the credits rolling in from the edges, accelerated growth, and THE ENCORE). 20 blades to start the march (the largest army in the game); the heart demands 10 survivors or a re-muster at trust cost. Crew spoils become one-shot combat buttons in the heart. Dead allies stay dead across nodes; the coalition camps and partially heals between nodes.
 
@@ -1599,6 +1609,16 @@ Per-villager trust map writers — each person holds a map of who THEY trust, wr
 
 ### place-lore (`placeLore.js`)
 What a place has given, learned only from what people brought
+
+**Provides:** —
+
+**Rules:**
+—
+
+**Consumes:** —
+
+### playloop-fight (`playloop-fight.js`)
+The fight in the play loop's place scene (ledger C11; Steve
 
 **Provides:** —
 

@@ -1706,6 +1706,123 @@
      "cmd": "scripts/godpath/test-forage-water-home-point.js"
     }
    ]
+  },
+  {
+   "id": "combat-fight-choices-clear-stale-cells",
+   "area": "combat",
+   "why": "'Out of its attack' predicts the attack's cells as declared, not where the engine re-aims them at the resolve; the clear square it promises is then hit (test-fight-choices.js: clear holds when the attack lands)",
+   "file": "src/js/fightChoices.js",
+   "find": "          cells = G.tbPatternCells(m, pat, x, y);",
+   "replace": "          cells = tg.cells || [];",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choices.js --seeds 2"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-beam-no-turn",
+   "area": "combat",
+   "why": "the sweeping beam's predictor forgets that the beam turns toward you on every step you take; a clear square across its turn is promised and burned",
+   "file": "src/js/fightChoices.js",
+   "find": "        for (const [sx, sy] of (path || [])) a = rotate(a, m.mx, m.my, sx, sy, budget);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choices.js --seeds 3"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-cover-sees",
+   "area": "combat",
+   "why": "'Into cover' offers a square a foe can still see; the cover promise is broken",
+   "file": "src/js/fightChoices.js",
+   "find": "      const hid = sq.filter(c => foes.every(m => !sees(m, c)));",
+   "replace": "      const hid = sq.slice();",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choices.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-escape-tie-caught",
+   "area": "combat",
+   "why": "the priced escape lets a chaser as fast as you run you down (the grid's chase, ported: only a faster chaser gains on you); the test checks the stated speed rule",
+   "file": "src/js/fightChoices.js",
+   "find": "      if (ms <= speed) { outrun.push(",
+   "replace": "      if (ms < speed) { outrun.push(",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choices.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-unknown-dodge",
+   "area": "combat",
+   "why": "an unknown monster's choices offer to dodge its attack (decision: movement facts only until survived); the test counts it as a leak",
+   "file": "src/js/fightChoices.js",
+   "find": "    const dodgeable = landing.filter(m => known(m));",
+   "replace": "    const dodgeable = landing;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choices.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-drop-keeps-pack",
+   "area": "combat",
+   "why": "dropping the pack to run keeps the take; the escape is no longer priced by what you carry",
+   "file": "src/js/fightChoices.js",
+   "find": "      s.inventory = (s.inventory || []).filter((it, i) => !drop.has(i));",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choices.js --seeds 2"
+    }
+   ]
+  },
+  {
+   "id": "combat-monster-step-onto-you",
+   "area": "combat",
+   "why": "a monster's blocked-lane step checks only terrain again, so it steps onto your square (one body per square)",
+   "file": "src/js/game.js",
+   "find": "            if ((nx !== m.mx || ny !== m.my) && (m.battleSize ? this.tbCanOccupy(m,nx,ny) : (!(cell && this.cellProps(cell).blocks) && this.tbCanOccupy(m, nx, ny)))) {",
+   "replace": "            if ((nx !== m.mx || ny !== m.my) && (m.battleSize ? this.tbCanOccupy(m,nx,ny) : !(cell && this.cellProps(cell).blocks))) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choices.js --seeds 3"
+    }
+   ]
+  },
+  {
+   "id": "combat-spool-replay-into-body",
+   "area": "combat",
+   "why": "the spool's replayed step reads only fighters' corners again and tugs you into its own two-square body",
+   "file": "src/js/sigW3b.js",
+   "find": "        var blocked = game.tbCanOccupy ? !game.tbCanOccupy(p, nx, ny) : f.fighters.some(function (o) {",
+   "replace": "        var blocked = f.fighters.some(function (o) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choices.js --seeds 3"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-no-escape",
+   "area": "combat",
+   "why": "the fight's choices stop offering the priced escape: the choice-only player can no longer leave a lost fight, and fight-parity.js must report a family losing strategy against the grid player",
+   "file": "src/js/fightChoices.js",
+   "find": "    for (const mode of ['haul', 'drop']) {",
+   "replace": "    for (const mode of []) {",
+   "checks": [
+    {
+     "cmd": "scripts/fight-parity.js --seeds 2"
+    }
+   ]
   }
-]
+ ]
 }

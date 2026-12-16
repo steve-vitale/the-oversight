@@ -4,7 +4,8 @@
   "journeys.js",
   "standoff.js",
   "placeLore.js",
-  "intuitions.js"
+  "intuitions.js",
+  "playloop-fight.js"
  ],
  "systems": [
   {
@@ -360,6 +361,14 @@
    "classicOnly": 0
   },
   {
+   "system": "fight-choices",
+   "file": "fightChoices.js",
+   "reach": "play-loop",
+   "functions": 7,
+   "playLoop": 2,
+   "classicOnly": 0
+  },
+  {
    "system": "finale-campaign",
    "file": "finale-campaign.js",
    "reach": "engine",
@@ -412,8 +421,8 @@
    "file": "game.js",
    "reach": "play-loop",
    "functions": 82,
-   "playLoop": 9,
-   "classicOnly": 21
+   "playLoop": 10,
+   "classicOnly": 20
   },
   {
    "system": "game-state",
@@ -746,6 +755,14 @@
   {
    "system": "playloop",
    "file": "playloop.js",
+   "reach": "play-loop",
+   "functions": 1,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "playloop-fight",
+   "file": "playloop-fight.js",
    "reach": "play-loop",
    "functions": 1,
    "playLoop": 0,
@@ -1540,10 +1557,10 @@
   {
    "area": "SYSTEM QUESTS",
    "line": 29696,
-   "reach": "classic",
+   "reach": "play-loop",
    "methods": 18,
-   "playLoop": 0,
-   "classicOnly": 5
+   "playLoop": 1,
+   "classicOnly": 4
   },
   {
    "area": "ABILITY LANES",
@@ -1651,7 +1668,7 @@
   },
   {
    "area": "BATCH 3 (2)",
-   "line": 46377,
+   "line": 46379,
    "reach": "play-loop",
    "methods": 22,
    "playLoop": 1,
@@ -1659,7 +1676,7 @@
   },
   {
    "area": "PHOENIX REWORK",
-   "line": 49941,
+   "line": 49943,
    "reach": "play-loop",
    "methods": 74,
    "playLoop": 7,
@@ -2007,6 +2024,7 @@
     "debug-scenarios.js",
     "equipment.js",
     "fieldFights.js",
+    "fightChoices.js",
     "food.js",
     "game.js",
     "godverbs.js",
