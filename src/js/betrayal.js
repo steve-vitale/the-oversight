@@ -1195,6 +1195,9 @@
       } catch (e) {}
     }
     v.roster = (v.roster || []).filter(id => id !== vid);
+    // KEPT FOOD (foodStore.js ownStoreOnLeave, 2026-12-16): the dead leave
+    // their own store to Haven; anyone who walks away takes theirs.
+    try { if (this.ownStoreOnLeave) this.ownStoreOnLeave(vid, how); } catch (eOS) { console.warn('[foodStore] store on leave', eOS); }
     for (const gr of (v.groups || [])) gr.members = (gr.members || []).filter(m => m !== vid);
     v.exiles = v.exiles || [];
     // NO DOUBLE EXILE (break-it social r9 2026-10-09): an accused exiled via a

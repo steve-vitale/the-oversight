@@ -56,7 +56,7 @@ Systems: 157. Reached from the play loop: 28. Classic screens only: 60. Engine o
 | finishLog | `finishLog.js` | engine | 0/4 | 0 |
 | food | `food.js` | play-loop | 9/25 | 2 |
 | foodPower | `foodPower.js` | engine | 0/10 | 0 |
-| foodStore | `foodStore.js` | engine | 0/8 | 0 |
+| foodStore | `foodStore.js` | engine | 0/11 | 0 |
 | forage-engine | `engine/forage.js` | play-loop | 1/3 | 0 |
 | galactic-cast | `galactic-cast.js` | engine | 0/9 | 0 |
 | game-core | `game.js` | play-loop | 9/82 | 21 |
@@ -213,17 +213,17 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | KNOWLEDGE EFFECTS | 31052 | engine | 0 | 0 | 10 |
 | ABILITY SYNERGIES | 31198 | play-loop | 1 | 4 | 56 |
 | THE FEAST BUNDLE | 33827 | play-loop | 1 | 2 | 24 |
-| TURN-BASED GRID COMBAT | 36114 | play-loop | 6 | 2 | 39 |
-| earned knowledge | 38004 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 38062 | classic | 0 | 1 | 10 |
-| SWEEPING BEAM | 38403 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 39009 | play-loop | 4 | 17 | 72 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 43440 | classic | 0 | 3 | 30 |
-| MONSTER BATCH 2: bespoke encounter behavior | 43945 | classic | 0 | 6 | 21 |
-| BATCH 3 | 44865 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 45159 | classic | 0 | 1 | 12 |
-| BATCH 3 (2) | 46424 | play-loop | 1 | 4 | 22 |
-| PHOENIX REWORK | 49988 | play-loop | 7 | 11 | 74 |
+| TURN-BASED GRID COMBAT | 36118 | play-loop | 6 | 2 | 39 |
+| earned knowledge | 38008 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 38066 | classic | 0 | 1 | 10 |
+| SWEEPING BEAM | 38407 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 39013 | play-loop | 4 | 17 | 72 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 43444 | classic | 0 | 3 | 30 |
+| MONSTER BATCH 2: bespoke encounter behavior | 43949 | classic | 0 | 6 | 21 |
+| BATCH 3 | 44869 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 45163 | classic | 0 | 1 | 12 |
+| BATCH 3 (2) | 46428 | play-loop | 1 | 4 | 22 |
+| PHOENIX REWORK | 49992 | play-loop | 7 | 11 | 74 |
 
 ## Content (src/data)
 

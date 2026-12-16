@@ -34599,6 +34599,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // it, because fresh food rots by how fast it is eaten, not by the
       // net of eating and bringing in (burnHistory, the 'about N days' clock).
       v.eatHistory = (v.eatHistory || []).concat([Math.max(0, totalDrawn) + (v.lastPlayerMeal || 0)]).slice(-7);
+      // A HUNGRY HAVEN (foodStore.js hungerShareTick, agent decision
+      // 2026-12-16): before the empty-pantry count, the people who kept food
+      // back decide what to do with it, each by how selfish they are.
+      try { if (this.hungerShareTick) this.hungerShareTick(); } catch (eHS) { console.warn('[foodStore] hunger share', eHS); }
       // keep pantryKcal in sync (derived, not source of truth)
       v.pantryKcal = (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0);
       // FAMINE: the slow kind. -4 health/day when the pantry is bare; people

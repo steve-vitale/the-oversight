@@ -1833,6 +1833,123 @@
      "cmd": "scripts/test-feed-ability.js"
     }
    ]
+  },
+  {
+   "id": "food-share-never",
+   "area": "food",
+   "why": "keepers never bring out what they kept: hoards sit while Haven scatters (the old candidate)",
+   "file": "src/js/game.js",
+   "find": "      try { if (this.hungerShareTick) this.hungerShareTick(); } catch (eHS) { console.warn('[foodStore] hunger share', eHS); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunger-share.js"
+    }
+   ]
+  },
+  {
+   "id": "food-share-flat",
+   "area": "food",
+   "why": "everyone shares at the same moment whatever their selfishness",
+   "file": "src/js/foodStore.js",
+   "find": "const needLevel = k.s < early ? 1 : k.s < mid ? 2 : 3;",
+   "replace": "const needLevel = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunger-share.js"
+    }
+   ]
+  },
+  {
+   "id": "food-share-no-reserve",
+   "area": "food",
+   "why": "everyone gives everything: no one keeps a few days back",
+   "file": "src/js/foodStore.js",
+   "find": "const reserve = (H.reserveDaysPerKeep == null ? 4 : H.reserveDaysPerKeep) * k.s * perDay;",
+   "replace": "const reserve = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunger-share.js"
+    }
+   ]
+  },
+  {
+   "id": "food-share-selfish-gives-all",
+   "area": "food",
+   "why": "the selfish give all their spare on the last night, not part",
+   "file": "src/js/foodStore.js",
+   "find": "if (needLevel >= 3) spare *= (H.partShareAtLast == null ? 0.5 : H.partShareAtLast);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunger-share.js"
+    }
+   ]
+  },
+  {
+   "id": "food-share-no-friends",
+   "area": "food",
+   "why": "the selfish feed no bonded friend first",
+   "file": "src/js/foodStore.js",
+   "find": "if (k.s >= (H.bondFirstKeep == null ? 0.5 : H.bondFirstKeep)) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunger-share.js"
+    }
+   ]
+  },
+  {
+   "id": "food-share-kind-lost",
+   "area": "food",
+   "why": "shared kept food loses its kind and keeping in the pantry",
+   "file": "src/js/foodStore.js",
+   "find": "kg: it.kg, foodState: it.foodState || 'preserved', ...(it.foodKind ? { foodKind: it.foodKind } : {}) };",
+   "replace": "kg: it.kg };",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunger-share.js"
+    }
+   ]
+  },
+  {
+   "id": "food-share-no-slip",
+   "area": "food",
+   "why": "a hoarder bonded to no one never walks away with their store",
+   "file": "src/js/foodStore.js",
+   "find": "if (slip.length && Math.random() < (H.slipChance == null ? 0.25 : H.slipChance)) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunger-share.js"
+    }
+   ]
+  },
+  {
+   "id": "food-share-bonded-slip",
+   "area": "food",
+   "why": "a hoarder walks away from Haven even with a friend there",
+   "file": "src/js/foodStore.js",
+   "find": "this.ownStoreKcal(k.id) >= ((k.p && k.p.kcalPerDay) || 2000) && !bondedTo(k.id).length);",
+   "replace": "this.ownStoreKcal(k.id) >= ((k.p && k.p.kcalPerDay) || 2000));",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunger-share.js"
+    }
+   ]
+  },
+  {
+   "id": "food-share-dead-store-lost",
+   "area": "food",
+   "why": "a dead keeper's store vanishes instead of coming home",
+   "file": "src/js/betrayal.js",
+   "find": "    try { if (this.ownStoreOnLeave) this.ownStoreOnLeave(vid, how); } catch (eOS) { console.warn('[foodStore] store on leave', eOS); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunger-share.js"
+    }
+   ]
   }
 ]
 }

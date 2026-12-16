@@ -10,6 +10,9 @@
 //   - hardSeasonAhead() -> {inDays, food, from} | null; pantryPreservedKcal()
 //   - villageFeedTick() -> feedings made tonight by residents (after the meal)
 //   - deedForHaven(who) -> 0..1 of a deed's work that served Haven (the pulling-weight ledger)
+//   - havenHungerLevel() -> 0 fed, 1 low, 2 nearly bare, 3 the scattering night
+//   - hungerShareTick() -> {level, toPantry, toFriends, slipped, givers}: keepers share a hungry Haven by who they are
+//   - ownStoreTake(vid, want) -> [{item, units}]; pantryTakeIn(taken) -> kcal; ownStoreOnLeave(vid, how) -> kcal left to Haven
 // rules:
 //   - kept_not_vanished: a villager's kept share is stored as real dried items; a full store sends the rest to the pantry (code: keepSplit, ownStoreAdd; game.js villagerMealDay, villageLives ambient haul)
 //   - personality_data: how much is kept comes only from sharing style and temperament data, never a flat number (code: selfishness)
@@ -19,10 +22,11 @@
 //   - winter_first: while a hard season is here or ahead, the pantry feeds no growth until preserved food covers leanReserveDays (code: feedHeadroomKcal, hardSeasonAhead)
 //   - feed_one_a_day: one feeding per person per day, at Haven (code: feedGate)
 //   - own_store_owner_only: a keeper's store feeds its owner's meals and growth only (code: ownStoreDraw, villageFeedTick)
+//   - hungry_haven_share: when the shared stores run low, keepers bring out kept food by selfishness (early and fully, at the bare shelf with a reserve, or only on the scattering night, part, bonded friends first); an unbonded hoarder may leave with it; the dead leave theirs to Haven (code: hungerShareTick, ownStoreOnLeave; game.js villageEats; betrayal.js removeVillager)
 //   - haven_work_ledger: on Haven duty a deed is all Haven's; on their own pursuit only the share they give Haven is pulling weight (code: deedForHaven; tracks.js creditDeed)
 // consumes:
 //   - Game.data.characterGen.sharingPot, Game.data.tracks.feed
-//   - pantryDraw(), pantryFreshKcal(), pantryFreshDays(), prodThrottleEngaged(), specialistSkill(), villagerCalling(), villagerNeedTrack(), gainTrackXP(), learnSkill(), stageEvolution(), abilityLevelBonus(), abilityDef(), sharesThePot(), vbrainCommit(), tele()
+//   - pantryDraw(), pantryFreshKcal(), pantryFreshDays(), prodThrottleEngaged(), specialistSkill(), villagerCalling(), villagerNeedTrack(), gainTrackXP(), learnSkill(), stageEvolution(), abilityLevelBonus(), abilityDef(), sharesThePot(), vbrainCommit(), tele(), pairAffinity(), npcNeeds(), famineGraceDays(), removeVillager(), firstRef(), journalNote()
 (function () {
   'use strict';
   const Game = (globalThis.Scattering || {}).Game;
@@ -200,6 +204,163 @@
         if (c && c.day === dayOf(this) && /^(DUTY|ASSIGN|HAVEN_CHORE|GUARD|WATER)$/.test(String(c.kind || ''))) return 1;
         return 1 - this.selfishness(who);
       } catch (e) { warn('deedForHaven', e); return 1; }
+    },
+
+    // ---------- A HUNGRY HAVEN: KEEPERS SHARE ----------
+    // Agent decision 2026-12-16 (coordinator's direction, not Steve's words;
+    // Steve 2026-12-15: "To varying degree of selfishness depending on
+    // personality."). When Haven's shared stores run out, the people who
+    // kept food back decide what to do with it, each as who they are:
+    // the least selfish bring it out early and fully, the middle ones once
+    // the shelves are about to go bare (keeping a few days back), the most
+    // selfish only on the night Haven would scatter, part of it, and to
+    // the people they are bonded to first. A hoarder bonded to no one may
+    // slip away with it instead (the leaving path, removeVillager 'left').
+    // Numbers: characterGen.json sharingPot.hungerShare.
+    //
+    // havenHungerLevel() -> 0 fed, 1 low, 2 nearly bare, 3 the scattering
+    // night (the pantry empty and one more empty night ends Haven).
+    havenHungerLevel() {
+      try {
+        const v = this.state.village || {}, H = pot().hungerShare || {};
+        const pk = (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 0), 0);
+        const hist = (v.eatHistory || []).filter(x => x > 0).slice(-3);
+        const perDay = hist.length ? hist.reduce((a, b) => a + b, 0) / hist.length : Math.max(1, (v.roster || []).length) * 2000;
+        let limit = 3;
+        try { if (this.famineGraceDays) limit = this.famineGraceDays(); } catch (e) { warn('famine grace', e); }
+        if (pk <= 0 && (v.hungryDays || 0) + 1 >= limit) return 3;
+        if (pk < (H.emptyDays == null ? 0.5 : H.emptyDays) * perDay) return 2;
+        if (pk < (H.lowDays == null ? 2 : H.lowDays) * perDay) return 1;
+        return 0;
+      } catch (e) { warn('havenHungerLevel', e); return 0; }
+    },
+    // ownStoreTake(vid, want): take up to want kcal of real items out of a
+    // keeper's store, the soonest to turn first. -> [{item, units}]
+    ownStoreTake(vid, want) {
+      const out = [];
+      try {
+        this.ownStoreRot(vid);
+        const st = ((this.state.village || {}).ownStores || {})[vid];
+        if (!st || !(want > 0)) return out;
+        st.sort((a, b) => (a.spoilDay || 0) - (b.spoilDay || 0));
+        let got = 0;
+        for (const it of st) {
+          if (got >= want) break;
+          const per = it.kcalEach || 0;
+          if (per <= 0) continue;
+          const n = Math.min(it.units || 0, Math.ceil((want - got) / per));
+          if (n <= 0) continue;
+          it.units -= n; got += n * per;
+          out.push({ item: it, units: n });
+        }
+        for (let i = st.length - 1; i >= 0; i--) if ((st[i].units || 0) <= 0) st.splice(i, 1);
+      } catch (e) { warn('ownStoreTake', e); }
+      return out;
+    },
+    // pantryTakeIn(taken): kept items join Haven's pantry as they are
+    // (their kind, their keeping, their spoil day). -> kcal added
+    pantryTakeIn(taken) {
+      let k = 0;
+      try {
+        const v = this.state.village; v.pantry = v.pantry || [];
+        for (const t of taken || []) {
+          const it = t.item;
+          const row = { name: it.name, kcalEach: it.kcalEach, units: t.units, spoilDay: it.spoilDay, safe: true, edible: true,
+            kg: it.kg, foodState: it.foodState || 'preserved', ...(it.foodKind ? { foodKind: it.foodKind } : {}) };
+          const same = this.stacksMatch ? v.pantry.find(p => this.stacksMatch(p, row)) : null;
+          if (same) same.units += row.units; else v.pantry.push(row);
+          k += (it.kcalEach || 0) * t.units;
+        }
+      } catch (e) { warn('pantryTakeIn', e); }
+      return k;
+    },
+    // ownStoreOnLeave(vid, how): a keeper leaving Haven. The dead leave
+    // their kept food to Haven; anyone who walks away takes it with them.
+    ownStoreOnLeave(vid, how) {
+      try {
+        const v = this.state.village || {};
+        if (!v.ownStores || !v.ownStores[vid]) return 0;
+        let k = 0;
+        if (how === 'killed' || how === 'died' || how === 'starved') {
+          k = this.pantryTakeIn(this.ownStoreTake(vid, Infinity));
+        }
+        delete v.ownStores[vid];
+        if (v.ownRemainder) delete v.ownRemainder[vid];
+        return k;
+      } catch (e) { warn('ownStoreOnLeave', e); return 0; }
+    },
+    // hungerShareTick(): after the evening meal, before the empty-pantry
+    // count. -> {level, toPantry, toFriends, slipped, givers}
+    hungerShareTick() {
+      const res = { level: 0, toPantry: 0, toFriends: 0, slipped: 0, givers: [] };
+      try {
+        const v = this.state.village || {}, H = pot().hungerShare || {};
+        if (this.over || !v.ownStores) return res;
+        const level = res.level = this.havenHungerLevel();
+        if (level <= 0) return res;
+        const away = v.away || {};
+        const name = (id) => { try { return this.firstRef ? this.firstRef(id) : String(this.displayName(id)).split(' ')[0]; } catch (e) { warn('name', e); return 'Someone'; } };
+        const keepers = (v.roster || []).filter(id => id && id !== this.villagerId && !away[id] && this.ownStoreKcal(id) > 0)
+          .map(id => ({ id, s: this.selfishness(id), p: this.getPerson ? this.getPerson(id) : null }))
+          .sort((a, b) => a.s - b.s);
+        const bondMin = H.bondMin == null ? 20 : H.bondMin;
+        const bondedTo = (id) => (v.roster || []).filter(r => r !== id && r !== this.villagerId && !away[r] &&
+          (this.pairAffinity ? this.pairAffinity(id, r) : 0) >= bondMin);
+        // a hoarder bonded to no one may slip away with what they kept
+        if (level >= 2) {
+          const slip = keepers.filter(k => k.s >= (H.slipKeepMin == null ? 0.7 : H.slipKeepMin) &&
+            this.ownStoreKcal(k.id) >= ((k.p && k.p.kcalPerDay) || 2000) && !bondedTo(k.id).length);
+          if (slip.length && Math.random() < (H.slipChance == null ? 0.25 : H.slipChance)) {
+            const k = slip[slip.length - 1];
+            const kept = this.ownStoreKcal(k.id), nm = name(k.id);
+            this.say(`🎒 ${nm} is gone by morning, and so is everything ${nm} had put by: about ${Math.round(kept / 100) * 100} kcal of dried food that was never Haven's.`);
+            try { if (this.journalNote) this.journalNote('village', 'left', `${nm} left a hungry Haven with their own stores.`); } catch (e) { warn('journal', e); }
+            try { this.removeVillager(k.id, 'left'); } catch (e) { warn('slip leave', e); }
+            res.slipped = 1;
+            try { this.tele('food_hoard_left', { who: k.id, kcal: Math.round(kept) }); } catch (e) { warn('tele', e); }
+          }
+        }
+        const early = H.earlyBelowKeep == null ? 0.3 : H.earlyBelowKeep;
+        const mid = H.emptyBelowKeep == null ? 0.6 : H.emptyBelowKeep;
+        const friendsLine = [];
+        for (const k of keepers) {
+          if ((v.roster || []).indexOf(k.id) < 0) continue;
+          const needLevel = k.s < early ? 1 : k.s < mid ? 2 : 3;
+          if (level < needLevel) continue;
+          const perDay = (k.p && k.p.kcalPerDay) || 2000;
+          const reserve = (H.reserveDaysPerKeep == null ? 4 : H.reserveDaysPerKeep) * k.s * perDay;
+          let spare = Math.max(0, this.ownStoreKcal(k.id) - reserve);
+          if (needLevel >= 3) spare *= (H.partShareAtLast == null ? 0.5 : H.partShareAtLast);
+          if (spare < 100) continue;
+          // the selfish feed the people they are bonded to first
+          if (k.s >= (H.bondFirstKeep == null ? 0.5 : H.bondFirstKeep)) {
+            const fed = [];
+            for (const r of bondedTo(k.id)) {
+              if (spare < 100) break;
+              const n = this.npcNeeds ? this.npcNeeds(r) : null;
+              if (!n || (n.hunger || 0) < (H.friendHungerMin == null ? 40 : H.friendHungerMin)) continue;
+              const rp = this.getPerson ? this.getPerson(r) : null, need = (rp && rp.kcalPerDay) || 2000;
+              const got = this.ownStoreDraw(k.id, Math.min(spare, need * 0.5));
+              if (got <= 0) continue;
+              n.hunger = Math.max(0, n.hunger - Math.round((got / need) * 70));
+              spare -= got; res.toFriends += got; fed.push(name(r));
+            }
+            if (fed.length) friendsLine.push(`${name(k.id)} feeds ${fed.join(' and ')} from what ${name(k.id)} kept, and no one else`);
+          }
+          if (spare < 100) continue;
+          const added = this.pantryTakeIn(this.ownStoreTake(k.id, spare));
+          if (added > 0) { res.toPantry += added; res.givers.push({ id: k.id, kcal: added, s: k.s }); }
+        }
+        if (res.givers.length) {
+          const names = res.givers.map(g => name(g.id));
+          const who = names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+          const when = level >= 3 ? 'With Haven one empty night from breaking,' : level >= 2 ? 'With the shelves going bare,' : 'With the stores running low,';
+          this.say(`🍲 ${when} ${who} ${names.length === 1 ? 'brings' : 'bring'} out what they had put by: about ${Math.round(res.toPantry / 100) * 100} kcal for everyone.`);
+        }
+        if (friendsLine.length) this.say(`🤝 ${friendsLine.join('. ')}.`);
+        if (res.toPantry || res.toFriends) { try { this.tele('food_hunger_share', { level, toPantry: Math.round(res.toPantry), toFriends: Math.round(res.toFriends), givers: res.givers.length }); } catch (e) { warn('tele', e); } }
+      } catch (e) { warn('hungerShareTick', e); }
+      return res;
     },
 
     // ---------- FEED IT ----------
