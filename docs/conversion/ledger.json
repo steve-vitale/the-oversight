@@ -293,6 +293,19 @@
     "A run can be won at the Table without leaving the play loop"
    ],
    "sim": "Table wins per policy with the play-loop policy."
+  },
+  {
+   "id": "C16",
+   "title": "The standing phone proof plays the play loop",
+   "status": "todo",
+   "steve": "Focus on Apple level minimalist design",
+   "today": "scripts/godpath/test-phone-frame-proof.js and its recipe (evidence/2026-10-18/phone-frame-replay-r1.js) drive the old field view (.ord-narration, .phone-primary-actions, data-lm=pack). Since the play loop became the field UI (2381e3e49f, 2026-12-14) a loaded save opens the play-loop screen, the recipe fails at its first frame, and quick/full fail on stale receipts. Found 2026-12-15 refreshing the proof; not relaxed, not hand-edited.",
+   "doneWhen": [
+    "A play-loop recipe plays dawn, place, evening and night screens, the village card, a conversation with resource-neutral paging, a fight that opens from the place with a zero-move Wait and an escape, with trusted touch at 390x736 and 390x844",
+    "test-phone-frame-proof.js validates that recipe's receipts the way it validated the old ones (boot inputs, budgets, trusted touch, no scrolling), with the old layout kept as a rejection fixture",
+    "scripts/phone-frame-proof-update.js accepts real receipts; quick and full pass"
+   ],
+   "sim": "None: a browser proof. The play-loop policy's sweep stays the sim for the loop itself (C1)."
   }
  ],
  "systems": {
