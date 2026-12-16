@@ -260,7 +260,9 @@
         const id = target && (target.monsterId || (target.mdef && target.mdef.id));
         if (!id) return;
         const st = dayStateOf(game, L, true);
-        if (st) st.trophyMark = id;
+        // The mark is the villager's use of Trophy Room (the player's is the
+        // mark action): recorded when it is taken, never per hit.
+        if (st) { st.trophyMark = id; if (game.villagerAbilityEffect) game.villagerAbilityEffect(L.id, 'trophy_room', { mark: id }); }
       } catch (e) { console.warn('[buildarounds] trophy kill:', e && e.message); }
     },
     trophyMult: function (game, target, who) {

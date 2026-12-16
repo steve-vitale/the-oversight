@@ -32,6 +32,22 @@ const { loadGame, setupGame, quietLog, runDays } = require('./sim-harness.js');
 const ARMS = ['none', 'skills', 'abilities', 'fed', 'nogarden', 'ordinarygarden'];
 const FED_FLOOR = 2000; // fed arm: the pantry is kept at least this full (about two days of its measured draw)
 
+// Villagers' casts, by ability, from the telemetry the game writes when one
+// is made: the combat brain's pick (combat_brain_cast) and a subclass verb
+// cast through godpath.js villagerCast (godpath_verb with who), and a held
+// ability that changed a villager's roll or hit without a turn
+// (villager_ability_effect: a brace, a hunter's eye, a gut). The player's
+// own godpath_verb carries no who and is not counted here. villager_ability_use
+// names no ability (it repeats combat_brain_cast), so it is not counted either.
+function npcUses(tel) {
+  const out = {};
+  for (const e of tel || []) {
+    const npc = e.type === 'combat_brain_cast' || e.type === 'villager_ability_effect' || (e.type === 'godpath_verb' && e.who != null);
+    if (npc && e.ability) out[e.ability] = (out[e.ability] || 0) + 1;
+  }
+  return out;
+}
+
 async function probe({ seed, policyName, days, arm }) {
   if (!ARMS.includes(arm)) throw Error('unknown arm ' + arm);
   const pmod = require(path.join(__dirname, 'policies', policyName + '.js'));
@@ -215,9 +231,7 @@ async function probe({ seed, policyName, days, arm }) {
   // ---- read the world ----
   const v = v0(), tel = G.state.telemetry || [];
   const count = (pred, key) => { const c = {}; for (const e of tel) if (pred(e)) { const k = key(e); c[k] = (c[k] || 0) + 1; } return c; };
-  for (const e of tel) {
-    if (e.type === 'villager_ability_use' || e.type === 'combat_brain_cast') { const id = e.ability || e.id || '?'; A.npcUse[id] = (A.npcUse[id] || 0) + 1; }
-  }
+  for (const [id, n] of Object.entries(npcUses(tel))) A.npcUse[id] = (A.npcUse[id] || 0) + n;
   for (const [k, n] of Object.entries(A.castBy)) if (k !== 'player') { const held = ablOf(k).find(a => a === 'green_thumb' || a === 'green_whisper') || 'green_thumb'; A.npcUse[held] = (A.npcUse[held] || 0) + n; }
   const deaths = tel.filter(e => e.type === 'death');
   const human = deaths.filter(e => e.player || e.kind === 'villager' || e.kind === 'person' || e.kind === 'player');
@@ -268,4 +282,4 @@ if (require.main === module) {
     .then(out => { const s = JSON.stringify(out); if (process.env.OUT) fs.writeFileSync(process.env.OUT, s); else process.stdout.write(s + '\n'); })
     .catch(e => { console.error(e && e.stack || e); process.exit(1); });
 }
-module.exports = { probe, ARMS };
+module.exports = { probe, ARMS, npcUses };

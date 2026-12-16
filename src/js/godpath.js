@@ -25,6 +25,7 @@
 //   - registerVerbs() -> registers a generic impl + precheck for every data action with `do` (verbs: aegis, wall, pull, push, pack, heal, blink, swap, foresee, broadcast, command, empower, guard, bribe, feed_camp)
 //   - allyWouldFall(game, t) / onAllyFell(game, t) -> Lifeline / Last Rites hooks (tbDamage)
 //   - npcDeathRefusal(game, personId, context) -> actual NPC survival outcome with canonical daily/weekly budgets and physical prices
+//   - villagerFeedCamp(game) -> residents at Haven who hold Long Table and share the pot set it out for a hungry camp after the meal (count cast)
 //   - absorbPlayerHit(game, dmg) / aegisRedirect(game, t, dmg, src) -> Coin Guard / Last Rites absorbs, Aegis Link redirect (tbDamage)
 //   - damageMult(game, target) / dodgeBonus(game) -> Misdirection / Prophecy (buildarounds damageMult / dodgeBonus)
 //   - villagerCastPlan(game, v) -> {sc, key} | null: the verb villagerCast would cast this turn, read without casting (minds.js weighs it against the hand-written abilities)
@@ -1608,6 +1609,46 @@
     try { const n = Game.npcNeeds && Game.npcNeeds(vid); if (n) n.hunger = Math.min(100, (n.hunger || 0) + Math.round(kcal / 25)); }
     catch (e) { warn('vPay', e); }
   }
+  // LONG TABLE, CAST BY VILLAGERS (parity, Steve 2026-10-14: "when in doubt
+  // we treat them the same way"). After the evening meal, a resident at Haven
+  // who holds Long Table sets out the pot when the camp went hungry: the same
+  // card numbers as the player's feed_camp (their own 300 kcal, paid from the
+  // belly; 40 hunger off everyone else at Haven), once a day each. Who does it
+  // is their temperament: only a resident who shares the pot (characterGen
+  // sharingPot: a sharing style and enough trust) feeds others, so a selfish
+  // holder keeps their food. Hunger is eased, not food made: the meal's need
+  // is fixed by the body, so this never lets a Haven skip dinner.
+  function villagerFeedCamp(game) {
+    let n = 0;
+    try {
+      const v = game.state.village || {}, day = game.state.scholar.day || 0;
+      const act = ((game.data.abilities || []).find(a => a.id === 'long_table') || {}).actions;
+      const a = (act || []).find(x => x.do === 'feed_camp');
+      if (!a || game.over) return 0;
+      const kcal = (a.cost && a.cost.kcal) || 300, h = a.hunger || 40;
+      const atHaven = id => { const nd = game.npcNode && game.npcNode(id); return !!nd && nd.nx === 4 && nd.ny === 4; };
+      const alive = id => { const p = game.getPerson && game.getPerson(id); return !!p && !p.dead; };
+      const camp = (v.roster || []).filter(id => id !== game.villagerId && alive(id) && atHaven(id));
+      v._longTableDay = v._longTableDay || {};
+      for (const vid of camp) {
+        if (v._longTableDay[vid] === day || !game.npcHasAbility(vid, 'long_table')) continue;
+        const person = game.getPerson(vid), trust = (v.trust && v.trust[vid] !== undefined) ? v.trust[vid] : 10;
+        if (!game.sharesThePot || !game.sharesThePot(person, trust)) continue;
+        if ((v.health && v.health[vid] !== undefined ? v.health[vid] : 100) < 40) continue;
+        if (!vCanPay(vid, kcal)) continue;
+        const others = camp.filter(id => id !== vid);
+        const hungry = others.filter(id => ((game.npcNeeds(id) || {}).hunger || 0) >= h);
+        if (!hungry.length) continue;
+        vPay(vid, kcal);
+        v._longTableDay[vid] = day;
+        for (const id of others) { const nd = game.npcNeeds(id); if (nd) nd.hunger = Math.max(0, (nd.hunger || 0) - h); }
+        game.say(`${game.displayName(vid)} sets the pot in the middle and everyone eats from it. ${others.length} bellies fuller tonight, theirs a little emptier. (Long Table)`);
+        try { game.tele && game.tele('godpath_verb', { ability: 'long_table', verb: 'feed_camp', who: vid, fed: others.length, hungry: hungry.length }); } catch (e) { warn('tele vfeed', e); }
+        n++;
+      }
+    } catch (e) { warn('villagerFeedCamp', e); }
+    return n;
+  }
   function vUses(f, v) { f._gpVUses = f._gpVUses || {}; const k = v.key; f._gpVUses[k] = f._gpVUses[k] || {}; return f._gpVUses[k]; }
   // The villager's read of the turn: when is each verb the smart play?
   // Same spirit as the capable bot's ACTION_PLAN for the player.
@@ -2457,7 +2498,7 @@
     beginApexHunt, observeApexHunt, finishApexHunt, finishFieldApexHunt, finishTacticalEscape, finishFieldEscape,
     data, abilityPaths, classify, holderMagicIds, recognizeClass, godpathClass, classLine,
     pathLean, shapeOffers, kitSheet, draftSheet, draftPool, draftWeight, holderJobPaths, sheetRng, VERBS, registerVerbs, wardenWallAt,
-    npcDeathRefusal, allyWouldFall, onAllyFell, absorbPlayerHit, aegisRedirect, damageMult, dodgeBonus,
+    npcDeathRefusal, villagerFeedCamp, allyWouldFall, onAllyFell, absorbPlayerHit, aegisRedirect, damageMult, dodgeBonus,
     villagerCast, villagerCastPlan, villagerStrikeMult, absorbVillagerHit,
     fieldBegin, fieldAct, fieldStrike, fieldIncoming, fieldAllyShare, fieldCheatDeath, fieldAllyDown, fieldEvade, villagerPowerMult,
   };

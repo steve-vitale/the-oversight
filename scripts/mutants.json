@@ -299,6 +299,123 @@
    ]
   },
   {
+   "id": "goal-abilities-inert",
+   "why": "breaking: no System ability does anything for anyone (the player owns none in effect, no villager holds one), so the eval must say abilities do not make or break the game",
+   "edits": [
+    {
+     "file": "src/js/engine/modifiers.js",
+     "find": "  function ownedEntries(scholar) {\n",
+     "replace": "  function ownedEntries(scholar) {\n    return [];\n"
+    },
+    {
+     "file": "src/js/game.js",
+     "find": "    npcHasAbility(vid, id) {\n      try {\n",
+     "replace": "    npcHasAbility(vid, id) {\n      return false;\n      try {\n"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/goals-eval.js --goal abilities-make-or-break --n 8 --par 8 --strict"
+    }
+   ]
+  },
+  {
+   "id": "villager-ability-long-table-never",
+   "why": "villagers holding Long Table never set out the pot",
+   "edits": [
+    {
+     "file": "src/js/godpath.js",
+     "find": "        if (!hungry.length) continue;\n",
+     "replace": "        continue;\n"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-abilities.js 7"
+    }
+   ]
+  },
+  {
+   "id": "villager-ability-long-table-ignores-temperament",
+   "why": "a selfish holder feeds the camp too (personality ignored)",
+   "edits": [
+    {
+     "file": "src/js/godpath.js",
+     "find": "        if (!game.sharesThePot || !game.sharesThePot(person, trust)) continue;\n",
+     "replace": ""
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-abilities.js 7"
+    }
+   ]
+  },
+  {
+   "id": "villager-ability-long-table-free",
+   "why": "the cook pays nothing for the pot",
+   "edits": [
+    {
+     "file": "src/js/godpath.js",
+     "find": "        vPay(vid, kcal);\n        v._longTableDay[vid] = day;\n",
+     "replace": "        v._longTableDay[vid] = day;\n"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-abilities.js 7"
+    }
+   ]
+  },
+  {
+   "id": "villager-ability-long-table-unwired",
+   "why": "the evening never calls the villager Long Table",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "      try { S.Godpath && S.Godpath.villagerFeedCamp && S.Godpath.villagerFeedCamp(this); } catch (eL) { console.warn('[godpath] villager long table', eL); }\n",
+     "replace": ""
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-abilities.js 7"
+    }
+   ]
+  },
+  {
+   "id": "villager-ability-effects-unrecorded",
+   "why": "abilities that work without a turn leave no record, so their use is invisible to every eval",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "      try { if (this.tele) this.tele('villager_ability_effect', Object.assign({ who: vid, ability: id }, data || {})); }\n",
+     "replace": "      try { }\n"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-abilities.js 7"
+    }
+   ]
+  },
+  {
+   "id": "villager-ability-probe-blind-to-verbs",
+   "why": "the goals probe ignores villagers' subclass-verb casts (the 0.19 undercount)",
+   "edits": [
+    {
+     "file": "scripts/goals-probe.js",
+     "find": " || (e.type === 'godpath_verb' && e.who != null);",
+     "replace": ";"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ]
+  },
+  {
    "id": "goal-abilities-all-used",
    "why": "the player uses every action of every held ability each day (counted as a use even out of its fight context), and every villager casts every ability they hold: abilities-used must flip to met",
    "edits": [

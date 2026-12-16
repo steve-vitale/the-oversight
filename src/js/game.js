@@ -6956,6 +6956,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // (hunt.find_chance from track_read) counts, as the player's does.
       try { findMult *= this.knowTarget('hunt.find_chance', 1, vid); } catch (e) { console.warn('[knowledge] npc hunt', e); }
       const chance = Math.min(0.95, (base + (isHunter ? 0.2 : 0) + wbonus * eff + trackBonus) * findMult);
+      // Game Sense was in this hunt's roll: recorded as the villager's use.
+      try { if (findMult > 1 && this.npcHasAbility && this.npcHasAbility(vid, 'game_sense')) this.villagerAbilityEffect(vid, 'game_sense', { hunt: true }); } catch (e) { console.warn('[ability] game_sense record', e); }
       if (Math.random() >= chance) {
         // STALK-FAIL POOL (sim-stalkfail-beats-b 2026-10-21): the verbatim
         // x50 blank — one failure line fired ~50x across 60 days of hunt
@@ -34822,7 +34824,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       let gutResist = 1;
       try {
         if (this.npcHasAbility && (this.npcHasAbility(vid, 'purify') || this.npcHasAbility(vid, 'iron_stomach'))) gutResist = 0.5;
-      } catch (e) {}
+        // The gut was tested by this meal: the ability held is the one used.
+        if (gutResist < 1 && ((exposure.raw || []).length || exposure.unsafe))
+          this.villagerAbilityEffect(vid, this.npcHasAbility(vid, 'iron_stomach') ? 'iron_stomach' : 'purify', { meal: true });
+      } catch (e) { console.warn('[ability] gut record', e); }
       for (const m of (exposure.monster || [])) {
         if (this.villagerMonsterWeirdness(vid,
           { plantId: 'meat_' + m.mid, foodState: m.cooked ? 'cooked' : 'raw', name: m.name })) return 1;
@@ -35673,6 +35678,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { this.healerRounds(); } catch (e) {}
       this.villageLives();
       this.villageEats();
+      // Long Table, villager half (godpath.js villagerFeedCamp): after the meal.
+      try { S.Godpath && S.Godpath.villagerFeedCamp && S.Godpath.villagerFeedCamp(this); } catch (eL) { console.warn('[godpath] villager long table', eL); }
       // FIRENARR (sim-firenarr-deploy-b 2026-11-04): firing-evening
       // narration, spec evidence/2026-11-03/sim-firenarr-b.md §3.
       // Narration only: this call adds say lines and stretch
@@ -41702,6 +41709,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const pre = final;
             final = Math.round(final * 0.4);
             this.say(`${t.name} braces — takes it on the shoulder, rolling with it. ${pre} → ${final}. (Unbreakable)`);
+            this.villagerAbilityEffect(t.villagerId, 'unbreakable', { saved: pre - final });
           }
         } catch (e) {}
       }
@@ -49962,6 +49970,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // know its skill (v.npcSkills, tracks.js) — the villager twin of the
     // player's skillLaneEntries. Every "does this villager have tracker?"
     // check keeps working now that tracker is a skill.
+    // villagerAbilityEffect(vid, id): a held ability that works without a
+    // turn (a brace, a hunter's eye, a gut) changed a villager's roll or hit.
+    // One record per time it did, for the same telemetry a cast writes.
+    villagerAbilityEffect(vid, id, data) {
+      try { if (this.tele) this.tele('villager_ability_effect', Object.assign({ who: vid, ability: id }, data || {})); }
+      catch (e) { console.warn('[tele] villager_ability_effect', e); }
+    },
     npcHasAbility(vid, id) {
       try {
         if ((((this.state.village || {}).npcAbilities || {})[vid] || []).includes(id)) return true;

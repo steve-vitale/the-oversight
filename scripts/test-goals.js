@@ -110,5 +110,25 @@ const seeds = n => Array.from({ length: n }, (_, i) => i);
   ok(MEASURE['run-length']({ none: [run({ over: true, day: 90, days: 200 }), run({ over: true, day: 110, days: 200 })] }, G('run-length')).met, 'run-length: runs ending on day 90 and 110 -> met');
   ok(!MEASURE['run-length']({ none: [run({ over: true, day: 90, days: 200 }), run({ over: false, day: 200, days: 200 })] }, G('run-length')).met, 'run-length: a run still going at the cap counts as the cap -> not met');
 }
+{
+  // Villagers' casts are read from what the game writes when one is made:
+  // the combat brain's pick and a subclass verb cast by a villager
+  // (godpath.js villagerCast, godpath_verb with who). The player's own
+  // verb (no who) is not a villager's.
+  require('./sim-harness.js'); // installs the mutation hook before the probe loads
+  const { npcUses } = require('./goals-probe.js');
+  const u = npcUses([
+    { type: 'combat_brain_cast', who: 'v1', ability: 'fear_aura' },
+    { type: 'godpath_verb', who: 'v2', ability: 'pack_hunt', verb: 'pack' },
+    { type: 'godpath_verb', ability: 'the_crowd_moves', verb: 'command' },
+    { type: 'villager_ability_use', who: 'v1' },
+    { type: 'villager_ability_effect', who: 'v3', ability: 'unbreakable' },
+  ]);
+  ok(u.fear_aura === 1, 'npc uses: a combat-brain cast counts');
+  ok(u.pack_hunt === 1, 'npc uses: a villager\'s subclass verb counts');
+  ok(!u.the_crowd_moves, 'npc uses: the player\'s verb is not a villager\'s');
+  ok(u.unbreakable === 1, 'npc uses: a held ability that changed a hit counts');
+  ok(!u['?'] && Object.keys(u).length === 3, 'npc uses: an event naming no ability is not counted');
+}
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
