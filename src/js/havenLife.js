@@ -23,7 +23,7 @@
 //   - table_never_gates_on_godhood: the seat is offered exactly when tablePreview says it is ready; nothing here reads godhood (code: ASKS table)
 // consumes:
 //   - state.pendingFold/pendingBeg/pendingRaidDefense/pendingSuccession/pendingPetition/pendingAidQuest/activeAidQuest/relief/pendingAidOffer/pendingAidBeg/pendingSystemFavor/pendingCounter/pendingRaid/pendingAccord/pendingGlobal, village.shelterMustered, village.challenge
-//   - answerFoldOffer, answerBeg, answerRaidDefense, answerSuccession, petitionInterview, conductPetitionMoot, answerPetition, aidCrisis, aidCryAbilities, callForHelp, shelterStandDown, shelterMuster, shelterThreatNearHaven, lingeringRaiders, answerLingerer, answerAidQuest, handInAidQuest, abandonAidQuest, answerRelief, answerAidOffer, answerAidBeg, answerSystemFavor, mshipState, judgeApplication, acceptApplication, refuseApplication, hierarchyState, answerDemand, answerDefenseCall, answerTradeCall, answerCovenantCrisis, answerRenegotiation, answerAccord, answerCounter, answerRaid, answerGlobalChoice, stageChoicesOpen, answerStageChoice, challengeSiteOptions, yieldChallenge, standGround, justicePendingConfront, justiceRespond, justiceRestitutionOwed, tablePreview, tableOfferSeatTaker, tableFacilitate, villagerAscensionScore, titanSelfActions, titanSelfDo
+//   - answerFoldOffer, answerBeg, answerRaidDefense, answerSuccession, petitionInterview, conductPetitionMoot, answerPetition, aidCrisis, aidCryAbilities, callForHelp, shelterStandDown, shelterMuster, shelterThreatNearHaven, lingeringRaiders, answerLingerer, answerAidQuest, handInAidQuest, abandonAidQuest, answerRelief, answerAidOffer, answerAidBeg, answerSystemFavor, mshipState, judgeApplication, acceptApplication, refuseApplication, villageLinks, answerDemand, answerDefenseCall, answerTradeCall, answerCovenantCrisis, answerRenegotiation, answerAccord, answerCounter, answerRaid, answerGlobalChoice, stageChoicesOpen, answerStageChoice, challengeSiteOptions, yieldChallenge, standGround, justicePendingConfront, justiceRespond, justiceRestitutionOwed, tablePreview, tableOfferSeatTaker, tableFacilitate, villagerAscensionScore, titanSelfActions, titanSelfDo
 //   - startConvo, convoUI, convoTurn, endConvo, giveFoodOptions, giveFood, delegateTasks, assignmentFor, assignTask, askAbout, comfortOptions, comfort, canMakeAmends, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, villageQuestStatus, completeVillageQuest, useNameAvailable, bestowUseName, npcMood, npcNeeds, trustTone, personActivityLine
 //   - hostFeast, graves, payGraveRespects, examineGrave, buildShelter, payTribute, tendLink
 //   - callInArrears, forgiveArrears, repayAidDebt, aidRequestable, requestAid, renegotiateLink, bidForPrimacy, breakLink, leaguePool, drawLeaguePool, villageLinks, knowsVillage, proposeLink, proposeCovenant, proposeTrade, raidVillage, proposeAlliance, isAllied, feudPairs, foreignPolities, linkWith, sowFeud, aidVillage
@@ -173,7 +173,7 @@
     { kind: 'link', many: G => {
         const out = [];
         let links = [];
-        try { links = ((G.hierarchyState ? G.hierarchyState() : {}).links || []).filter(l => l.status === 'active' && (l.primary === 'haven' || l.subordinate === 'haven')); } catch (e) { links = []; }
+        try { links = G.villageLinks ? G.villageLinks('haven') : []; } catch (e) { console.warn('[havenLife] links', e && e.message); links = []; }
         for (const l of links) {
           const other = l.subordinate === 'haven' ? l.primary : (l.subordinate || (G._linkOther ? G._linkOther(l, 'haven') : null));
           const nm = G._ovName ? G._ovName(other) : 'them';
@@ -477,7 +477,7 @@
         out.push({ id: 'shelter', label: 'Build shelter (+2, 10 wood)', sub: gs ? `${gs.used}/${gs.housing} housed` : '', ok: true });
       } catch (e) { console.warn('[havenLife] shelter', e && e.message); }
       try {
-        const links = ((G.hierarchyState ? G.hierarchyState() : {}).links || []).filter(l => l.status === 'active');
+        const links = G.villageLinks ? G.villageLinks('haven') : [];
         const wk = Math.floor(day() / 7);
         for (const l of links) {
           const sub = l.subordinate === 'haven';
@@ -493,7 +493,7 @@
       // THE LINKS' STANDING VERBS (the Haven panel's link rows): the old
       // debt, the aid debt, asking for aid, and a subordinate's way out.
       try {
-        const links = ((G.hierarchyState ? G.hierarchyState() : {}).links || []).filter(l => l.status === 'active' && (l.primary === 'haven' || l.subordinate === 'haven' || (G._linkOther && G._linkOther(l, 'haven'))));
+        const links = G.villageLinks ? G.villageLinks('haven') : [];
         for (const l of links) {
           const sub = l.subordinate === 'haven';
           const other = sub ? l.primary : (l.subordinate || (G._linkOther ? G._linkOther(l, 'haven') : null));

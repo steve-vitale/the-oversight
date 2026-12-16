@@ -1729,6 +1729,32 @@
      "cmd": "scripts/test-loot-pantry.js"
     }
    ]
+  },
+  {
+   "id": "haven-links-never-asked",
+   "area": "conversation",
+   "why": "the evening reads Haven's links from a field that does not exist, so a link's demand never reaches the evening; test-haven-talk-asks.js must miss the link ask",
+   "file": "src/js/havenLife.js",
+   "find": "try { links = G.villageLinks ? G.villageLinks('haven') : []; }",
+   "replace": "try { links = ((G.hierarchyState ? G.hierarchyState() : {}).links || []); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-talk-asks.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-national-answer-dropped",
+   "area": "conversation",
+   "why": "the national court ask no longer calls answerNationalChoice; test-haven-talk-asks.js must notice",
+   "file": "src/js/havenLife.js",
+   "find": "      answer: (G, pn, c) => G.answerNationalChoice(c) },",
+   "replace": "      answer: (G, pn, c) => ({ ok: true }) },",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-talk-asks.js"
+    }
+   ]
   }
  ]
 }
