@@ -181,9 +181,20 @@ const BASELINE = {
   // Bisected by emptying characterGen sharingPot.pot: EAT 48 -> 28 and the
   // rest unchanged. Panel: EAT 28 -> 48, HAVEN_CHORE 3 -> 7, HAUL 0 -> 1,
   // EXPLORE 0 -> 2; entries 36 -> 43, maxTrust 62 -> 91, trustedOpen 5.
-  entries: 43,
-  trustedOpen: 5,
-  kinds: { LEAVE: 2, WATER: 211, EAT: 48, VISIT: 2, FORAGE: 0, SEEK: 18, HUNT: 0, HAUL: 1 },
+  // Re-pinned 2026-12-16 (ledger C8 and C9, on purpose: Steve "Anyone's
+  // snares, including other havens" and "others are first come first
+  // serve"): other havens now set and check snares on the tiles around
+  // Haven (fieldStores.js havenSnareDaily) and other havens and Haven's own
+  // people away reach first-come loot (lootClaims.js lootDaily), which moves
+  // the shared RNG and the wildlife on the tiles. EAT 48 -> 31 and HAUL
+  // 1 -> 3 (outside the bar), WATER 211 -> 204, SEEK 18 -> 20, VISIT 2 -> 0,
+  // HAVEN_CHORE 7 -> 5, EXPLORE 2 -> 5; entries 43 -> 53, trustedOpen 5 -> 6,
+  // maxTrust 91 -> 66. Bisected: with both modules out of index.html the
+  // old panel returns byte for byte; either one alone moves it. Measured
+  // twice, identical. Tolerance stays ±25%.
+  entries: 53,
+  trustedOpen: 6,
+  kinds: { LEAVE: 2, WATER: 204, EAT: 31, VISIT: 0, FORAGE: 0, SEEK: 20, HUNT: 0, HAUL: 3 },
 
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];
