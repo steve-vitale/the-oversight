@@ -106,6 +106,10 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   G.hardSeasonAhead = () => ({ inDays: 5, food: 0.8, from: 1.3 });
   ok('and holds all of it with a hard season ahead', !G.feedGate(kid).ok, JSON.stringify(G.feedGate(kid)));
   noWinter();
+  const realLevel = G.havenHungerLevel;
+  G.havenHungerLevel = () => 1;
+  ok('and spends none of it on growth while Haven goes hungry', !G.feedGate(kid).ok, JSON.stringify(G.feedGate(kid)));
+  G.havenHungerLevel = realLevel;
   plenty(30000);
   const trackOpt = G.feedOptions(kid)[0];
   ok('a villager may feed their build track', trackOpt && trackOpt.kind === 'track' && trackOpt.kcal === F.trackStepKcal, JSON.stringify(trackOpt));

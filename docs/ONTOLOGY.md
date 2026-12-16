@@ -924,7 +924,7 @@ Food a villager keeps, and food spent on power. Every villager pursues their own
 - feed_surplus_only: the pantry feeds only above the plenty line, and never under a hunger stretch (code: feedHeadroomKcal, prodThrottleEngaged)
 - winter_first: while a hard season is here or ahead, the pantry feeds no growth until preserved food covers leanReserveDays (code: feedHeadroomKcal, hardSeasonAhead)
 - feed_one_a_day: one feeding per person per day, at Haven (code: feedGate)
-- own_store_owner_only: a keeper's store feeds its owner's meals and growth only (code: ownStoreDraw, villageFeedTick)
+- own_store_owner_only: a keeper's store feeds its owner's meals and growth only, and growth only while Haven is fed (code: ownStoreDraw, villageFeedTick, feedGate)
 - hungry_haven_share: when the shared stores run low, keepers bring out kept food by selfishness (early and fully, at the bare shelf with a reserve, or only on the scattering night, part, bonded friends first); an unbonded hoarder may leave with it; the dead leave theirs to Haven (code: hungerShareTick, ownStoreOnLeave; game.js villageEats; betrayal.js removeVillager)
 - haven_work_ledger: on Haven duty a deed is all Haven's; on their own pursuit only the share they give Haven is pulling weight (code: deedForHaven; tracks.js creditDeed)
 
