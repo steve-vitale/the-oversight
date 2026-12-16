@@ -1389,6 +1389,7 @@ const capable = Object.assign({}, BASE, {
     withEnv(() => BASE.daily(Game, ctx));
     capableTalk(Game, ctx);
     withEnv(() => commonsRoad(Game, ctx));
+    heldRoad(Game, ctx);
     relayRoad(Game, ctx);
     tableRoad(Game, ctx);
     finishLiveFight(Game, ctx);
@@ -1423,6 +1424,61 @@ function commonsRoad(Game, ctx) {
     CT.atFire(Game, ctx, ov.id, id => Game.villageCardAction(ov.id, id, {}));
     if (!(Game.tbfight && !Game.tbfight.over)) C.walkTo(Game, hx, hy);
   } catch (e) { note(ctx, 'commonsRoad: ' + e.message); }
+}
+
+// heldRoad(Game, ctx): held ground the bearer knows of (ledger C10,
+// heldPlaces.js). Only what the screens draw: the day's offered journeys
+// that lead to known held ground (journeyKinds, target.held) and the place's
+// own priced choices (heldHereActions). At most every other day, fit and
+// fed: walk there; take a beaten holder's prize; fight a holder when the
+// bearer is near full health (sometimes), else creep in for part of the
+// prize when the known price is fair (unknown: half the time); walk home.
+// A/B gate: CAPABLE_HELD=0 turns the road off.
+function heldRoad(Game, ctx) {
+  if (process.env.CAPABLE_HELD === '0' || typeof Game.heldHereActions !== 'function') return;
+  try {
+    if (Game.over || (Game.tbfight && !Game.tbfight.over) || Game.state.activeContest) return;
+    const d = day(Game);
+    if (ctx.capHeldDay != null && d - ctx.capHeldDay < 2) return;
+    if (hpFrac(Game) < 0.7) return;
+    const s = Game.state.scholar || {};
+    const cap = Game.kcalCap ? Game.kcalCap() : 2000;
+    if ((s.kcal || 0) < cap * 0.4) return;
+    let plan = null;
+    for (const k of (Game.journeyKinds ? Game.journeyKinds() : []) || []) {
+      for (const pl of (k.plans || [])) if (pl && pl.target && pl.target.held && (!plan || pl.path.length < plan.path.length)) plan = pl;
+    }
+    if (!plan) return;
+    ctx.capHeldDay = d;
+    const hx = Game.map.px, hy = Game.map.py, tx = plan.target.x, ty = plan.target.y;
+    bump(ctx, 'capHeldRoads');
+    C.walkTo(Game, tx, ty);
+    if (Game.tbfight && !Game.tbfight.over) { bump(ctx, 'capHeldAmbushed'); return; }
+    if (Game.map.px !== tx || Game.map.py !== ty) { bump(ctx, 'capHeldUnreached'); C.walkTo(Game, hx, hy); return; }
+    const acts = Game.heldHereActions() || [];
+    const take = acts.find(a => a.id === 'take' && a.ok);
+    const fight = acts.find(a => a.id === 'fight');
+    const creep = acts.find(a => a.id === 'creep' && a.ok);
+    if (take) {
+      const r = Game.heldAct(take.held, 'take');
+      if (r && r.ok) { bump(ctx, 'capHeldTakes'); bump(ctx, 'capHeldTakeKcal', r.kcal || 0); }
+    } else if (fight && hpFrac(Game) >= 0.85 && rnd() < 0.35) {
+      bump(ctx, 'capHeldFights');
+      Game.heldAct(fight.held, 'fight');
+    } else if (creep && (creep.priced ? creep.alert <= 0.5 : rnd() < 0.5)) {
+      bump(ctx, 'capHeldCreeps');
+      const r = Game.heldAct(creep.held, 'creep');
+      if (r && r.alerted) bump(ctx, 'capHeldCreepAlerts');
+      else if (r && r.ok) bump(ctx, 'capHeldCreepKcal', r.kcal || 0);
+    } else bump(ctx, 'capHeldTurnedBack');
+    if (Game.tbfight && !Game.tbfight.over) finishLiveFight(Game, ctx);
+    if (!Game.over && !(Game.tbfight && !Game.tbfight.over)) {
+      // A beaten holder's prize is taken before the walk home.
+      const t2 = (Game.heldHereActions() || []).find(a => a.id === 'take' && a.ok);
+      if (t2) { const r = Game.heldAct(t2.held, 'take'); if (r && r.ok) { bump(ctx, 'capHeldTakes'); bump(ctx, 'capHeldTakeKcal', r.kcal || 0); } }
+      C.walkTo(Game, hx, hy);
+    }
+  } catch (e) { note(ctx, 'heldRoad: ' + e.message); }
 }
 
 // capableSummary(ctx): the behaviour counters, flat, for reports/tests.

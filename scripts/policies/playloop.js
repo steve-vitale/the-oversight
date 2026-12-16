@@ -42,7 +42,7 @@ const SURFACE = [
   'landmarkHereActions', 'landmarkAct', 'clearBlockage', 'contestChoose', 'startCombat',
   'eat', 'drinkWater', 'status', 'inCombat', 'playerMonster', 'placeYield', 'placeRisk',
   'feedTonight', 'feedDawn', 'feedCount', 'playLines', 'playShow', 'villageCard', 'villageCardAction',
-  'placeSkillActions', 'placeSkillDo',
+  'placeSkillActions', 'placeSkillDo', 'heldHereActions', 'heldAct',
 ];
 // The presses after which the screen draws the action's last three lines
 // (playloop.js act -> markLog, then the place or Haven line): the bot marks
@@ -51,7 +51,7 @@ const SURFACE = [
 // it takes the day's unseen System lines (feedTonight).
 const SHOWN_AFTER = {
   journeyWalk: 'place', areaDo: 'place', standoffWalkOut: 'place', standoffMove: 'place', standoffStrike: 'place',
-  landmarkAct: 'place', villageCardAction: 'place', clearBlockage: 'place', placeSkillDo: 'place', contestChoose: 'place', counterDo: 'haven', gardenDo: 'haven', journeyStay: 'haven',
+  landmarkAct: 'place', heldAct: 'place', villageCardAction: 'place', clearBlockage: 'place', placeSkillDo: 'place', contestChoose: 'place', counterDo: 'haven', gardenDo: 'haven', journeyStay: 'haven',
 };
 function surface(Game) {
   const P = {};
@@ -135,6 +135,52 @@ function handleMonster(P, ctx) {
   }
   bump(ctx, 'plMonsterLeft');
   return 'leave';
+}
+
+// Held ground (C10, heldPlaces.js): the place screen's own choices, read
+// off their prices. A beaten holder's prize is taken; a holder is fought
+// when the bearer is fit (sometimes), crept past for part of the prize when
+// the price is known and fair (or, unknown, half the time); the next stop
+// is scouted sometimes. Once per place per day.
+function handleHeld(P, ctx) {
+  let acts = [];
+  try { acts = P.heldHereActions() || []; } catch (e) { note(ctx, 'held: ' + e.message); return null; }
+  if (!acts.length) return null;
+  const s = P.st().scholar;
+  const done = ctx.plHeldDone || (ctx.plHeldDone = {});
+  const take = acts.find(a => a.id === 'take' && a.ok);
+  const fight = acts.find(a => a.id === 'fight');
+  const creep = acts.find(a => a.id === 'creep' && a.ok);
+  const scout = acts.find(a => a.id === 'scout');
+  const key = s.day + ':' + ((take || fight || creep || {}).held || '-');
+  if (!done[key]) {
+    if (take) {
+      done[key] = 1;
+      const r = P.heldAct(take.held, 'take');
+      if (r && r.ok) { bump(ctx, 'plHeldTakes'); bump(ctx, 'plHeldTakeKcal', r.kcal || 0); }
+      return 'took';
+    }
+    if (fight && (s.health || 0) >= 85 && rnd() < 0.3) {
+      done[key] = 1; bump(ctx, 'plHeldFights');
+      P.heldAct(fight.held, 'fight');
+      return 'fight';
+    }
+    if (creep && (creep.priced ? creep.alert <= 0.5 : rnd() < 0.5)) {
+      done[key] = 1; bump(ctx, 'plHeldCreeps');
+      const r = P.heldAct(creep.held, 'creep');
+      if (r && r.alerted) { bump(ctx, 'plHeldCreepAlerts'); return 'fight'; }
+      if (r && r.ok) bump(ctx, 'plHeldCreepKcal', r.kcal || 0);
+      return 'crept';
+    }
+  }
+  if (scout) {
+    const sk = 'scout:' + s.day + ':' + scout.x + ',' + scout.y;
+    if (!done[sk]) {
+      done[sk] = 1;
+      if (rnd() < 0.35) { const r = P.heldAct('scout', 'scout'); if (r && r.ok) { bump(ctx, 'plHeldScouts'); if (r.state === 'held') bump(ctx, 'plHeldScoutFound'); } }
+    }
+  }
+  return null;
 }
 
 // The bearer's own actions (placeSkillActions: their trade's skills, skills
@@ -253,6 +299,8 @@ function continueDay(P, ctx) {
     if (P.inCombat()) return; // the harness plays the fight, then calls us again
     const j = P.st().journey;
     if (!j) { finishAtHome(P, ctx); return; }
+    const h = handleHeld(P, ctx);
+    if (h === 'fight' || P.inCombat()) return;
     const m = handleMonster(P, ctx);
     if (m === 'fight') return;
     if (m === 'none') water(P, ctx);
