@@ -304,7 +304,7 @@ ledger.js (1,941 lines) has 9 unwired functions, 171 lines: `hearGossipAboutSelf
 - **Ascension is checked in 5 places:** `checkGodhood`, `checkVillagerGodhood`, `recognizeClass`, `checkVillagerGodhoodAscension` and `checkPlayerGodhoodAscension`.
 - **The ceremony is announced 3 ways:** `recognitionCeremony`/`villagerRecognitionCeremony`, `recognizeClass`'s System line, and pantheon `registerAscension` via `wrapHook`.
 - godverbs re-wraps 11 `GP.*` hooks (godverbs 1905–2088, 184 lines) instead of godpath calling them.
-- **Duplicate function:** `wardPerson` is defined twice, byte-identical (godpath.js:261 and :355).
+- **Duplicate function (done 2026-12-15):** `wardPerson` was defined twice, byte-identical (godpath.js:261 and :355). The second copy is gone; `huntPerson` looks similar but has no alive check, so it stays.
 
 **Dead.** Ten godhood.js verbs exported on `S.Godhood` have no caller in `src/js`: `chooseTerms`, `turnPain`, `noLiesCheck`, `walkHorizon`, `phaseOut`, `takeWound`, `godhoodBargaining`, `villagerMythicId`, `raiseEcho(sch)` and `feedMultitude(sch)`. godverbs has its own `raiseEcho` (:1479) and `feedMultitude` (:956). The 10 sit in about 180 lines, roughly 150 of them dead; only 1–4 scripts reference each.
 

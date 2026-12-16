@@ -353,13 +353,6 @@
     }
   }
 
-  function wardPerson(game, fighter) {
-    if (!fighter || !['player', 'villager', 'ally'].includes(fighter.kind)) return null;
-    const id = fighter.kind === 'player' ? game.villagerId : fighter.villagerId;
-    const person = id && game.vpOf(id);
-    return person && person.id === id && !person.dead ? id : null;
-  }
-
   function markApexPack(f, actor, monster) {
     observeApexHunt(Game, f);
     const h = f?._gpApexHunt, a = h?.actors.find(x => x.key === actor?.key);
