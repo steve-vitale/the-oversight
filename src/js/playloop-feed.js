@@ -51,8 +51,8 @@
         return `<button type="button" class="pl-choice${ok ? '' : ' dim'}" data-pl-feed="do" data-id="${esc(t.id)}"${ok ? '' : ' disabled'}><span>${what} ${esc(t.name)}</span><small>${ok ? kcalWord(t.kcal) : 'More than the stores can spare'}</small></button>`;
       });
       return `<div class="pl-card pl-decision pl-feed"><div class="pl-eyebrow">Feed it · the stores' plenty</div>
-        <div class="pl-body"><p>The shelves hold more than Haven will eat before it turns. A good meal now can make something you hold grow.</p></div>
-        <div class="pl-choices${btns.length > 2 ? ' scroll' : ''}">${btns.join('')}</div>
+        <div class="pl-body"><p>More than Haven will eat before it turns. A good meal can grow what you hold.</p></div>
+        <div class="pl-choices scroll">${btns.join('')}</div>
         <div class="pl-foot-row"><span></span><button type="button" class="pl-text" data-pl-feed="close">Not now</button></div></div>`;
     },
     wire(root, act, rerender) {

@@ -249,3 +249,8 @@ body.pl-enter .field-layout .detail { animation: pl-enter 0.55s ease-out; }
 .pl-garden-beds { margin: -4px 0 8px; font-size: 13px; color: var(--pl-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* A card up at Haven: the scene gives it room (one phone screen at 736). */
 .pl-evening.has-card .pl-art.short { height: clamp(120px, 18dvh, 200px); }
+
+/* Feed it (playloop-feed.js): one phone screen; the list scrolls inside the card */
+.pl-feed .pl-body { max-height: none; }
+.pl-feed .pl-body p { margin: 0; }
+.pl-feed .pl-choices.scroll { max-height: 22dvh; }
