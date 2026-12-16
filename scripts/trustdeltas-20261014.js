@@ -51,6 +51,14 @@ const DELTA_CHANNELS = Object.assign({}, CHANNELS, {
   convoBuildTrust: 'gain:build-convo',              // challengeOptions.js (2026-11-15) — a build-read conversation reply (mend, drill, seal); the seal's -2 re-homes to drain:build-convo
   hostFeast: 'gain:feast-warmth',                   // game.js hostFeast (2026-11-18 census) — guests' warmth at a hosted feast (+1/+2)
   trust: 'gain:trigger-effect',                     // engine/triggers.js trust effect (2026-11-18 census) — a declared trigger (e.g. onFeast) moves trust
+  // 2026-12-16 census (green repair): r265 (52bbec5e66) lit the win plan on
+  // establishment, so the leadcourt run now holds real conversations, walks
+  // and a moot. These writers are old; the run first reached them then.
+  endConvo: 'gain:convo-close',                     // conversation.js endConvo — the talk stipend and the mood that lingers (endConvo:talk, endConvo:mood-lingers; a sour mood re-homes to drain:convo-close)
+  convoTurn: 'gain:convo-turn',                     // convo-dialogue.js / conversation.js dialogue replies (dlg:*, foreign:react, teach, gq:yn:*; a -1 re-homes to drain:convo-turn)
+  scons: 'gain:secret-kept',                        // conversation.js scons — answering a once-per-life confidence (secret:promise/comfort/offer)
+  inviteTrust: 'gain:shared-walk',                  // betrayal.js resolveInvite — accepted walk together (invite:small/reward/wild)
+  finishTrial: 'gain:moot-vote',                    // betrayal.js finishTrial — the side you voted with at the moot (+6); the other side's cost is a grievance, not a trust write
 });
 
 function classifyDelta(w) {
