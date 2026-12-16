@@ -47,7 +47,7 @@ Systems: 155. Reached from the play loop: 27. Classic screens only: 60. Engine o
 | favor-company | `favor-company.js` | engine | 0/11 | 0 |
 | favor-forage | `favor-forage.js` | engine | 0/8 | 0 |
 | favor-outing | `favor-outing.js` | engine | 0/2 | 0 |
-| favor-water | `favor-water.js` | engine | 0/6 | 0 |
+| favor-water | `favor-water.js` | engine | 0/7 | 0 |
 | feastSurge | `feastBuff.js` | classic | 0/15 | 5 |
 | feel | `feel.js` | classic | 0/12 | 6 |
 | feel-audio | `feel-audio.js` | classic | 0/26 | 5 |
