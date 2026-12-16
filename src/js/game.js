@@ -45505,7 +45505,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const ny = Math.max(0, Math.min(edge, m.my + dy));
             const detail = this.genDetail(this.map.px, this.map.py);
             const cell = detail[ny] && detail[ny][nx];
-            if ((nx !== m.mx || ny !== m.my) && (m.battleSize ? this.tbCanOccupy(m,nx,ny) : !(cell && this.cellProps(cell).blocks))) {
+            // ONE BODY PER SQUARE (fight choices 2026-12-16): the step checked only
+            // terrain, so a deer adjacent to you stepped onto your square.
+            if ((nx !== m.mx || ny !== m.my) && (m.battleSize ? this.tbCanOccupy(m,nx,ny) : (!(cell && this.cellProps(cell).blocks) && this.tbCanOccupy(m, nx, ny)))) {
               m.mx = nx; m.my = ny;
               this.say(`${this.encSubject(m)} shifts, seeking a clear lane.`);
             }
