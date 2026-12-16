@@ -482,6 +482,78 @@
      "cmd": "scripts/test-food-pot.js"
     }
    ]
+  },
+  {
+   "id": "commons-raids-ignore-deal",
+   "why": "a deal does not stop raids",
+   "file": "src/js/game.js",
+   "find": "if (!c.deal && c.tension >= 70 && (ov.trust || 0) < 15 && Math.random() < 0.08) {",
+   "replace": "if (c.tension >= 70 && (ov.trust || 0) < 15 && Math.random() < 0.08) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-commons-deal.js 7 engine"
+    }
+   ]
+  },
+  {
+   "id": "commons-bot-never-pays",
+   "why": "the bot never offers food for the ground",
+   "file": "scripts/policies/commons-talk.js",
+   "find": "  else if (has(c, 'deal_tribute') && pantryKcal(Game) >= 6000) { act('deal_tribute'); bump(ctx, 'ct_tribute'); settled = true; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-commons-deal.js 7 engine"
+    }
+   ]
+  },
+  {
+   "id": "commons-bot-reads-strain",
+   "why": "the bot reads the hidden strain number instead of what was said",
+   "file": "scripts/policies/commons-talk.js",
+   "find": "    if (said >= 1) {",
+   "replace": "    if ((c.strainUs || 0) >= 1) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-commons-deal.js 7 engine"
+    }
+   ]
+  },
+  {
+   "id": "commons-playloop-bot-silent-at-fire",
+   "why": "the play-loop bot reaches the fire and says nothing",
+   "file": "scripts/policies/playloop.js",
+   "find": "    try { CT.atFire(P.view, ctx, tv, id => P.villageCardAction(tv, id, {})); acted++; }",
+   "replace": "    try { acted++; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-commons-deal.js 7 playloop"
+    }
+   ]
+  },
+  {
+   "id": "commons-playloop-bot-deaf",
+   "why": "the play-loop bot never answers a grievance",
+   "file": "scripts/policies/playloop.js",
+   "find": "  const grievance = days >= 2 ? CT.wanted(P.view, ctx) : [];",
+   "replace": "  const grievance = [];",
+   "checks": [
+    {
+     "cmd": "scripts/test-commons-deal.js 7 playloop"
+    }
+   ]
+  },
+  {
+   "id": "commons-capable-bot-stays-home",
+   "why": "the reference bot never walks to answer a grievance",
+   "file": "scripts/policies/capable.js",
+   "find": "    withEnv(() => commonsRoad(Game, ctx));",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-commons-deal.js 7 capable"
+    }
+   ]
   }
  ]
 }

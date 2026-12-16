@@ -23702,10 +23702,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           c.rumorStage = 1;
           this.say(`Fresh-cut stems on the ${dir} ground — someone else is working turf your crews use. (${ov.name}'s foragers, most likely. You walk the ground yourself: it's thinner than your crews alone could strip it.)`);
           for (const st of (c.strainTiles || [])) { try { this.readGround(st.x, st.y); } catch (e) {} }
-        } else if (c.strainUs >= 20 && c.rumorStage < 2) {
+        } else if (!c.deal && c.strainUs >= 20 && c.rumorStage < 2) {
           c.rumorStage = 2;
           this.say(`The ${dir} ground is thinning faster than your crews alone could strip it. ${ov.name} isn't slowing down — their foragers are on your turf most days now. Their speaker would probably want words. (Talk about the shared ground at their fire.)`);
-        } else if (c.strainUs >= 40 && c.rumorStage < 3) {
+        } else if (!c.deal && c.strainUs >= 40 && c.rumorStage < 3) {
+          // (2026-12-15) A deal answers the speaker: the 'they want words'
+          // escalation stays quiet once one is made.
           c.rumorStage = 3;
           c.tension = Math.min(100, c.tension + 15);
           this.say(`${ov.name}'s speaker sent a runner: the ${dir} ground feeds both villages or neither. They want to talk — properly, at their fire. Ignoring this is also an answer.`);

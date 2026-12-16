@@ -570,7 +570,20 @@
         return `<button type="button" class="pl-choice${a.ok === false ? ' dim' : ''}" data-pl-lm="${esc(a.poi)}" data-lm="${esc(a.id)}"${a.ok === false ? ' disabled' : ''}><span>${esc(head)}</span><small>${esc(a.ok === false ? (a.why || '') : (cost || ''))}</small></button>`;
       });
     } catch (e) { console.warn('[playloop] landmark', e); }
-    const rows = (enc ? encRows : []).concat(lmRows, acts.map(actBtn));
+    // Another village's fire (C7): the classic village card's own choices,
+    // ported, not rebuilt: sit and talk, study their codex, share food, a
+    // guest meal, a petition, and the shared ground (split, food, teeth or
+    // silence). Each runs the card's own engine call (villageCardAction).
+    let vRows = [];
+    try {
+      const vc = (village && g.villageCard) ? g.villageCard(village.id) : null;
+      vRows = ((vc && vc.actions) || []).map(a => {
+        const head = String(a.label || '').replace(/^[^A-Za-z]+/, '');
+        const why = String(a.hint || '').split(/(?<=[.!?—])\s/)[0];
+        return `<button type="button" class="pl-choice${/^deal_threaten$/.test(a.id) ? ' risky' : ''}" data-pl-vc="${esc(a.id)}" data-vg="${esc(a.giftKcal || 0)}"><span>${esc(head)}</span><small>${esc(why)}</small></button>`;
+      });
+    } catch (e) { console.warn('[playloop] village card', e); }
+    const rows = (enc ? encRows : []).concat(vRows, lmRows, acts.map(actBtn));
     const main = rows.slice(0, nMain), rest = rows.slice(nMain);
     // Leaving: under its eye you walk to the edge first (standoffGoPlan).
     const go = enc ? enc.go : null;
@@ -952,6 +965,10 @@
     }));
     try { if (UI().wireSelfBar) UI().wireSelfBar(); } catch (e) { console.warn('[playloop] wire self bar', e); }
     on('[data-pl-lm]', el => act(() => g.landmarkAct(el.dataset.plLm, el.dataset.lm)));
+    on('[data-pl-vc]', el => act(() => {
+      const vil = (g.state.otherVillages || []).find(v => v.x === g.map.px && v.y === g.map.py && v.generated);
+      if (vil) g.villageCardAction(vil.id, el.dataset.plVc, { giftKcal: +el.dataset.vg || 0 });
+    }));
     on('[data-pl-act]', el => {
       const cx = +el.dataset.cx, cy = +el.dataset.cy, label = el.dataset.plAct;
       if (/^Garden/.test(label)) { ui.garden = true; ui.gardenX = false; rerender(); return; }

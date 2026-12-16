@@ -32,6 +32,7 @@
 // Randomness: global.__policyRandom only (seeded per run by the harness).
 'use strict';
 const { capable } = require('./capable');
+const CT = require('./commons-talk');
 
 // The play loop's own choices: nothing else is reached on Game.
 const SURFACE = [
@@ -40,7 +41,7 @@ const SURFACE = [
   'standoffRead', 'standoffGoPlan', 'standoffWalkOut', 'standoffMove', 'standoffStrike',
   'landmarkHereActions', 'landmarkAct', 'clearBlockage', 'contestChoose', 'startCombat',
   'eat', 'drinkWater', 'status', 'inCombat', 'playerMonster', 'placeYield', 'placeRisk',
-  'feedTonight', 'feedDawn', 'feedCount', 'playLines', 'playShow',
+  'feedTonight', 'feedDawn', 'feedCount', 'playLines', 'playShow', 'villageCard', 'villageCardAction',
 ];
 // The presses after which the screen draws the action's last three lines
 // (playloop.js act -> markLog, then the place or Haven line): the bot marks
@@ -49,7 +50,7 @@ const SURFACE = [
 // it takes the day's unseen System lines (feedTonight).
 const SHOWN_AFTER = {
   journeyWalk: 'place', areaDo: 'place', standoffWalkOut: 'place', standoffMove: 'place', standoffStrike: 'place',
-  landmarkAct: 'place', clearBlockage: 'place', contestChoose: 'place', counterDo: 'haven', gardenDo: 'haven', journeyStay: 'haven',
+  landmarkAct: 'place', villageCardAction: 'place', clearBlockage: 'place', contestChoose: 'place', counterDo: 'haven', gardenDo: 'haven', journeyStay: 'haven',
 };
 function surface(Game) {
   const P = {};
@@ -71,6 +72,9 @@ function surface(Game) {
   P.st = () => Game.state;
   P.part = () => Game.dayPart || 0;
   P.over = () => !!Game.over;
+  // What the player reads and sees, for answering a village (commons-talk):
+  // the log lines, the places they know, the village card, the pantry.
+  P.view = { get log() { return Game.log; }, get state() { return Game.state; }, villageCard: id => Game.villageCard(id), pantryKcal: () => Game.pantryKcal() };
   // Where the log stands before a press (the screen's markLog).
   P.logMark = () => { const log = Game.log || []; return { at: log.length ? log[log.length - 1] : null }; };
   return P;
@@ -94,6 +98,14 @@ function chooseKind(P, ctx, st) {
   const has = id => { const k = kinds.find(x => x.id === id); return k && k.plans.length ? k : null; };
   const r = rnd();
   let order;
+  // A village has said something about the shared ground: go and answer it
+  // at their fire, unless the pantry is nearly bare (C7).
+  const grievance = days >= 2 ? CT.wanted(P.view, ctx) : [];
+  if (grievance.length) {
+    const vk = has('visit');
+    const plan = vk && vk.plans.find(p => p.target && grievance.includes(p.target.village));
+    if (plan) { bump(ctx, 'ct_journeys'); return { id: 'visit', plans: [plan] }; }
+  }
   if (days < 3) order = r < 0.65 ? ['forage', 'hunt', 'explore'] : ['hunt', 'forage', 'explore'];
   else if (days < 6) order = r < 0.45 ? ['forage', 'hunt', 'explore'] : r < 0.7 ? ['hunt', 'forage'] : ['explore', 'forage'];
   else order = r < 0.4 ? ['explore', 'forage'] : r < 0.55 ? ['visit', 'explore', 'forage'] : r < 0.75 ? ['hunt', 'forage'] : ['forage', 'explore'];
@@ -131,6 +143,12 @@ function workPlace(P, ctx, kind) {
   if (P.st().scholar.animal) bump(ctx, 'plAnimalSeen_p' + P.part());
   const s = P.st().scholar;
   let acted = 0;
+  // At another village's fire: its card's choices (commons-talk).
+  const tv = ctx.plToday && ctx.plToday.target && ctx.plToday.target.village;
+  if (kind === 'visit' && tv) {
+    try { CT.atFire(P.view, ctx, tv, id => P.villageCardAction(tv, id, {})); acted++; }
+    catch (e) { note(ctx, 'village card: ' + e.message); }
+  }
   // A found spot (a cache, a wreck) is worked when you stand at it.
   try {
     const lm = (P.landmarkHereActions() || []).find(c => c.ok !== false);

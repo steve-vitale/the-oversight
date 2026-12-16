@@ -82,6 +82,19 @@ function applyMutants(file, src) {
   return src;
 }
 
+// Bots are part of the proof too: a mutant whose file is a script (say
+// scripts/policies/playloop.js) edits that module as node requires it, in
+// memory only, by the same rules (exactly one match, or exit 97).
+if (MUTANTS.some(m => /^scripts\//.test(m.file))) {
+  const Module = require('module');
+  const origJs = Module._extensions['.js'];
+  Module._extensions['.js'] = function (module, filename) {
+    const rel = path.relative(ROOT, filename).replace(/\\/g, '/');
+    if (MUTANTS.some(m => m.file === rel)) return module._compile(applyMutants(rel, fs.readFileSync(filename, 'utf8')), filename);
+    return origJs(module, filename);
+  };
+}
+
 function gitCommit() {
   try {
     return execSync('git rev-parse HEAD', { cwd: ROOT }).toString().trim();

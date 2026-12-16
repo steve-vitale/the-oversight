@@ -56,6 +56,7 @@ const C = require(process.env.COMPETENT_PIN === 'r127' ? './competent-r127' : '.
 const {conversationDiagnostics}=require('./conversation-pages');
 const { leadfeast } = require('./feastscale');
 const { harmScore } = require('./risk-aware');
+const CT = require('./commons-talk');
 
 const BASE = leadfeast;
 const ENV = { COMPETENT_DIRECTIONAL_FLEE: '1', FEASTSCALE_R13: '1', COMPETENT_ROUTE_AROUND: '1' };
@@ -1384,6 +1385,7 @@ const capable = Object.assign({}, BASE, {
     ctx.tableOwner = 1; // capable plays the Table itself (tableRoad below)
     withEnv(() => BASE.daily(Game, ctx));
     capableTalk(Game, ctx);
+    withEnv(() => commonsRoad(Game, ctx));
     relayRoad(Game, ctx);
     tableRoad(Game, ctx);
     finishLiveFight(Game, ctx);
@@ -1393,6 +1395,32 @@ const capable = Object.assign({}, BASE, {
   },
   contest: capableContest,
 });
+
+// commonsRoad(Game, ctx): a village has said something about the shared
+// ground (a runner, the rumor of their foragers, a raid; commons-talk.js
+// reads only those lines): walk to their fire, play their card, walk home.
+// At most every third day, and not when the pantry is nearly bare (C7).
+function commonsRoad(Game, ctx) {
+  try {
+    if (Game.over || (Game.tbfight && !Game.tbfight.over)) return;
+    const want = CT.wanted(Game, ctx);
+    if (!want.length) return;
+    const d = day(Game);
+    if (ctx.ctRoadDay != null && d - ctx.ctRoadDay < 3) return;
+    const pd = Game.pantryDaysEstimate ? Game.pantryDaysEstimate() : 0;
+    if (pd < 2) return;
+    const ov = (Game.state.otherVillages || []).find(x => x.id === want[0]);
+    if (!ov) return;
+    const hx = Game.map.px, hy = Game.map.py;
+    C.walkTo(Game, ov.x, ov.y);
+    if (Game.tbfight && !Game.tbfight.over) return;
+    if (Math.abs(Game.map.px - ov.x) + Math.abs(Game.map.py - ov.y) > 1) { bump(ctx, 'ct_unreached'); if (ctx.ctWant) ctx.ctWant[ov.id] = d; return; }
+    ctx.ctRoadDay = d;
+    bump(ctx, 'ct_journeys');
+    CT.atFire(Game, ctx, ov.id, id => Game.villageCardAction(ov.id, id, {}));
+    if (!(Game.tbfight && !Game.tbfight.over)) C.walkTo(Game, hx, hy);
+  } catch (e) { note(ctx, 'commonsRoad: ' + e.message); }
+}
 
 // capableSummary(ctx): the behaviour counters, flat, for reports/tests.
 function capableSummary(ctx) {
