@@ -23,8 +23,11 @@
 // A case counts only when the run actually took its path, read off the world
 // each dawn (pure reads):
 //   god path  the game named the bearer's class on that path on some day
-//   none      no class was ever named for the bearer and no god ascended
-//   physical  the bearer never held a magic ability
+//   none      the first bearer was never named a class and never ascended
+//   physical  the first bearer never held a magic ability (nor ascended)
+//             (none/physical read per bearer since 2026-12-16, like the god
+//             paths: a successor arrives with their own build; "won as the
+//             path" asks the same of the bearer at the end)
 //   road      the road the policy plays led Haven's roads on some day
 //             (havenRoads().lead: coop for reference/league, chaos, dom for
 //             dark); league also needs an active covenant or trade link.
@@ -93,24 +96,43 @@ function pickCases(text) {
 function observe(Game, obs) {
   const s = (Game.state && Game.state.scholar) || {};
   const d = s.day || 0;
+  // tenure: one row per bearer in turn (a successor is a new row), what that
+  // bearer held while they bore Haven's System: most magic, a class, gods.
+  const who = Game.villagerId || '?';
+  let ten = obs.tenure[obs.tenure.length - 1];
+  if (!ten || ten.who !== who) { ten = { who, from: d, magic: 0, cls: false, gods: [] }; obs.tenure.push(ten); }
   try {
     const cls = Game.godpathClass ? Game.godpathClass('player') : null;
     obs.endClass = (cls && !cls.lapsed && cls.path) ? cls.path + ':' + (cls.subclass || '-') : null;
     if (cls && !cls.lapsed && cls.path) {
       const k = cls.path + ':' + (cls.subclass || '-');
       if (obs.classes[k] == null) obs.classes[k] = d;
+      ten.cls = true;
       obs.classDays[cls.path] = (obs.classDays[cls.path] || 0) + 1;
     }
   } catch (e) { obs.errors.push('class: ' + e.message); }
   try {
-    for (const g of ((s.godhood || {}).active || [])) { const id = (g && g.id) || g; if (id && obs.gods[id] == null) obs.gods[id] = d; }
+    for (const g of ((s.godhood || {}).active || [])) { const id = (g && g.id) || g; if (id && obs.gods[id] == null) obs.gods[id] = d; if (id && !ten.gods.includes(id)) ten.gods.push(id); }
   } catch (e) { obs.errors.push('gods: ' + e.message); }
   try {
     let magic = 0;
-    for (const e of (s.abilities || [])) { const id = (e && (e.evolvedFrom || e.id)) || e; const def = Game.abilityDef ? Game.abilityDef(id) : null; if (def && def.lane === 'magic') magic++; }
+    if (obs.bearers[who] == null) obs.bearers[who] = d;
+    for (const e of (s.abilities || [])) {
+      const id = (e && (e.evolvedFrom || e.id)) || e; const def = Game.abilityDef ? Game.abilityDef(id) : null;
+      if (def && def.lane === 'magic') { magic++; const k = who + ':' + id; if (obs.magicFirst[k] == null) obs.magicFirst[k] = d; }
+    }
     obs.maxMagic = Math.max(obs.maxMagic, magic);
+    ten.magic = Math.max(ten.magic, magic);
     obs.endMagic = magic;
   } catch (e) { obs.errors.push('magic: ' + e.message); }
+  // Duo synergies (src/data/synergies.json flags duo): the first day each
+  // was found, and by whom (the bearer, or a villager).
+  try {
+    const duo = obs._duoIds || (obs._duoIds = new Set(((Game.data && Game.data.synergies) || []).filter(x => (x.flags || []).includes('duo')).map(x => x.id)));
+    for (const id of (s.synergies || [])) if (duo.has(id) && obs.duos[id] == null) obs.duos[id] = { who: 'bearer', day: d };
+    const ns = ((Game.state.village || {}).npcSynergies) || {};
+    for (const vid of Object.keys(ns)) for (const id of ns[vid] || []) if (duo.has(id) && obs.duos[id + '@' + vid] == null) obs.duos[id + '@' + vid] = { who: vid, day: d };
+  } catch (e) { obs.errors.push('duos: ' + e.message); }
   try {
     const v = Game.state.village || {}, roads = Game.state.threeRoads;
     if (Game.havenRoads && Array.isArray(v.mship && v.mship.links) && roads && Array.isArray(roads.chaosLog) && Array.isArray(roads.feuds)) {
@@ -131,7 +153,7 @@ async function child() {
   const { collect } = require('./scorecard');
   const base = POLICY_REGISTRY[C.policy];
   if (!base) throw Error('no policy ' + C.policy);
-  const obs = { classes: {}, classDays: {}, gods: {}, maxMagic: 0, endMagic: null, endClass: null, leads: {}, endLead: null, leagueLinkDays: 0, errors: [] };
+  const obs = { classes: {}, classDays: {}, gods: {}, duos: {}, bearers: {}, magicFirst: {}, tenure: [], maxMagic: 0, endMagic: null, endClass: null, leads: {}, endLead: null, leagueLinkDays: 0, errors: [] };
   POLICY_REGISTRY[C.policy] = Object.assign({}, base, {
     daily(G, ctx) { const r = base.daily ? base.daily(G, ctx) : undefined; observe(G, obs); return r; },
   });
@@ -139,6 +161,7 @@ async function child() {
   const rep = await runComparison({ label: 'paths-win:' + id, seeds: [seed], policies: [C.policy], days, extraMetrics: (Game) => { observe(Game, obs); return collect(Game); } });
   const row = rep.runs[0];
   if (!row) throw Error('no run row (excluded start?)');
+  delete obs._duoIds;
   fs.writeFileSync(out, JSON.stringify({ row, obs, ms: Number((process.hrtime.bigint() - t0) / 1000000n) }));
 }
 
@@ -148,11 +171,24 @@ function taken(C, obs) {
   // at the end named on the god path / the policy's road leading Haven's
   // roads. none and physical are read at the end already.
   if (C.kind === 'god') return { taken: !!obs.classDays[C.id], atEnd: !!obs.endClass && obs.endClass.split(':')[0] === C.id, why: obs.classDays[C.id] ? `class on ${C.id} ${obs.classDays[C.id]} days` : 'never named on ' + C.id + (Object.keys(obs.classes).length ? ' (named ' + Object.keys(obs.classes).join(', ') + ')' : ' (no class)') };
-  // none / physical: a successor arrives with their own build (no verb sheds
-  // an ability), so the run counts when no god ever ascended and the bearer
-  // at the end (the one who won, if it was won) held no class / no magic.
-  // pure: never any class / never any magic on any day.
+  // none / physical, read as the god paths are (2026-12-16): the run took
+  // the path when its first bearer played it through their whole tenure (no
+  // class / no magic, and no god); a successor arrives with their own build
+  // (no verb sheds an ability), so atEnd asks the same of the bearer at the
+  // end (the one who won, if it was won). pure: every bearer, every day.
+  // Runs without tenure rows (older observers) keep the whole-run reading.
   const gods = Object.keys(obs.gods);
+  const T0 = (obs.tenure || [])[0], TL = (obs.tenure || [])[(obs.tenure || []).length - 1];
+  if (T0 && C.kind === 'none') {
+    const ok = !T0.cls && !T0.gods.length, end = !obs.endClass && !TL.gods.length;
+    return { taken: ok, atEnd: ok && end, pure: ok && obs.tenure.every(x => !x.cls && !x.gods.length),
+      why: ok ? (end ? 'no class, first bearer and at the end' : `first bearer without a class; ended as ${obs.endClass || 'a god ' + TL.gods.join(', ')}`) : (T0.gods.length ? 'first bearer ascended ' + T0.gods.join(', ') : 'first bearer was named a class') };
+  }
+  if (T0 && C.kind === 'physical') {
+    const ok = T0.magic === 0 && !T0.gods.length, end = obs.endMagic === 0 && !TL.gods.length;
+    return { taken: ok, atEnd: ok && end, pure: ok && obs.tenure.every(x => x.magic === 0 && !x.gods.length),
+      why: ok ? (end ? 'no magic, first bearer and at the end' : `first bearer held no magic; a successor ended holding ${obs.endMagic} magic${TL.gods.length ? ' and god ' + TL.gods.join(', ') : ''}`) : (T0.gods.length ? 'first bearer ascended ' + T0.gods.join(', ') : `first bearer held up to ${T0.magic} magic`) };
+  }
   if (C.kind === 'none') { const ok = !gods.length && !obs.endClass; return { taken: ok, atEnd: ok, pure: ok && !Object.keys(obs.classes).length, why: gods.length ? 'god ascended ' + gods.join(', ') : obs.endClass ? 'ended as ' + obs.endClass : (Object.keys(obs.classes).length ? 'no class at the end (named earlier: ' + Object.keys(obs.classes).join(', ') + ')' : 'never a class') }; }
   if (C.kind === 'physical') { const ok = !gods.length && obs.endMagic === 0; return { taken: ok, atEnd: ok, pure: ok && obs.maxMagic === 0, why: gods.length ? 'god ascended ' + gods.join(', ') : obs.endMagic ? `ended holding ${obs.endMagic} magic` : (obs.maxMagic ? `no magic at the end (held up to ${obs.maxMagic} earlier)` : 'never magic') }; }
   const lead = obs.leads[C.lead] || 0, ok = lead > 0 && (!C.link || obs.leagueLinkDays > 0);
@@ -189,7 +225,7 @@ function compact(r) {
     endReason: row.endReason, runEnd: x.runEnd || null, lossKind: x.lossKind || null, tableResult: x.tableResult || null,
     tablePath: x.tablePath || null, tableBranch: x.tableBranch || null, seatKind: x.seatKind || null, winTier: x.winTier || null,
     table: row.table, entered: row.entered, waveReach: row.waveReach, rank: row.maxRank,
-    classes: r.obs.classes, classDays: r.obs.classDays, gods: r.obs.gods, maxMagic: r.obs.maxMagic, leads: r.obs.leads, leagueLinkDays: r.obs.leagueLinkDays,
+    classes: r.obs.classes, classDays: r.obs.classDays, gods: r.obs.gods, tenure: r.obs.tenure || null, duos: r.obs.duos || {}, bearers: r.obs.bearers || {}, magicFirst: r.obs.magicFirst || {}, maxMagic: r.obs.maxMagic, leads: r.obs.leads, leagueLinkDays: r.obs.leagueLinkDays,
     ambPath: amb.ambPath || null, guard: Object.fromEntries(Object.entries(amb).filter(([k]) => k.startsWith('ambGuard')).map(([k, v]) => [k.slice(8), v])), rerolls: amb.ambDraftRerolls || 0,
     road: x.road || null, nationalShape: x.nationalShape || null, abilities: x.abilities || null,
     errors: [...(r.obs.errors || []), ...((x.errors) || [])].slice(0, 6), policyErrors: ((row.policyDiagnostics || {}).errors || []).slice(0, 6), ms: r.ms,
@@ -209,7 +245,10 @@ function summarize(ids, runs) {
     if (CASES[id].kind === 'god') for (const r of counted) for (const k of Object.keys(r.classes || {})) if (k.startsWith(id + ':')) subs[k.split(':')[1]] = (subs[k.split(':')[1]] || 0) + 1;
     const gods = {};
     for (const r of counted) for (const g of Object.keys(r.gods || {})) gods[g] = (gods[g] || 0) + 1;
+    const duos = {};
+    for (const r of ok) for (const k of Object.keys(r.duos || {})) { const sid = k.split('@')[0]; const who = (r.duos[k] || {}).who === 'bearer' ? 'bearer' : 'villager'; duos[sid] = duos[sid] || { bearer: 0, villager: 0 }; duos[sid][who]++; }
     out[id] = {
+      duos,
       runs: rs.length, failed: rs.length - ok.length, excluded: ok.length - counted.length, counted: counted.length, wins: wins.length,
       excludedWins: ok.filter(r => !r.taken && r.won).length, atEnd: counted.filter(r => r.atEnd).length, winsAs: wins.filter(r => r.atEnd).length, pure: counted.filter(r => r.pure).length, pureWins: wins.filter(r => r.pure).length,
       meanWinDay: wins.length ? Math.round(wins.reduce((t, r) => t + r.day, 0) / wins.length) : null,
@@ -275,9 +314,10 @@ async function main() {
       'Exact command:', '', '```', command, '```', '',
       table(ids, sum, seeds), '',
       'A win is `Game.won` (a Table door walked to its end). Counted runs are those that took their path (see the header of `scripts/paths-win.js`); run ends list counted runs only: `won`, the engine\'s run-end reason, or `survived` (still playing at the day cap: censored, not a loss).', '',
-      'Columns: *counted* = runs that took the path (god path: the game named the bearer\'s class on it on some day; road: it led Haven\'s roads on some day; none / physical: no god ever ascended and the bearer at the end held no class / no magic). *won as the path* = wins whose run ended still on the path, over counted runs that ended on it (the bearer at the end named on that god path; the road still leading). *excluded (of them won)* = runs that never took the path, and how many of those still won. *pure* (none / physical) = counted runs where no bearer ever held a class / any magic.', '',
+      'Columns: *counted* = runs that took the path (god path: the game named the bearer\'s class on it on some day; road: it led Haven\'s roads on some day; none / physical: the first bearer never held a class / any magic and never ascended, through their whole tenure). *won as the path* = wins whose run ended still on the path, over counted runs that ended on it (the bearer at the end named on that god path; the road still leading; none / physical: the bearer at the end without class / magic and god). *excluded (of them won)* = runs that never took the path, and how many of those still won. *pure* (none / physical) = counted runs where no bearer ever held a class / any magic.', '',
       '## Excluded runs (the path was never taken)', '', ex || 'None.', '',
       '## Classes and gods on the god-path arms', '', subs, '',
+      '## Duo synergies found (runs where the bearer / a villager found each)', '', ids.map(id => `- ${id}: ${Object.entries(sum[id].duos).map(([k, v]) => `${k} ${v.bearer}/${v.villager}`).join(', ') || 'none'}`).join('\n'), '',
     ].join('\n'));
     console.log('wrote ' + path.relative(ROOT, dir));
   }
