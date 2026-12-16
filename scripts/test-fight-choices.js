@@ -246,15 +246,16 @@ const DEBUG = args.includes('--debug');
           inv0 = (Game.state.scholar.inventory || []).length;
           // The rule as decided (OPEN-QUESTIONS escape): you run at your laden
           // speed, or unladen when you drop the pack; a chaser is outrun only
-          // when slower than that, never when as fast; dropping only ever helps.
+          // when no faster than that (it keeps pace and tires, as the grid's
+          // chase does), caught when faster or relentless; dropping only helps.
           if (plan && plan.ok) {
             const spd = (m) => m.speed || (m.mdef || {}).speed || 3;
             const laden = Game.playerSpeed();
             const why = [];
             if (plan.mode === 'haul' && plan.speed !== laden) why.push(`haul speed ${plan.speed} vs laden ${laden}`);
             if (plan.mode === 'drop' && plan.speed < laden) why.push('dropping made you slower');
-            for (const x of plan.outrun) if ((x.m.mdef || {}).follows !== false && spd(x.m) >= plan.speed) why.push(`${x.m.key} outrun at speed ${spd(x.m)} vs ${plan.speed}`);
-            for (const x of plan.caught) if (spd(x.m) < plan.speed && !(x.m.mdef || {}).relentless) why.push(`${x.m.key} caught though slower`);
+            for (const x of plan.outrun) if ((x.m.mdef || {}).follows !== false && spd(x.m) > plan.speed) why.push(`${x.m.key} outrun at speed ${spd(x.m)} vs ${plan.speed}`);
+            for (const x of plan.caught) if (spd(x.m) <= plan.speed && !(x.m.mdef || {}).relentless) why.push(`${x.m.key} caught though slower`);
             const other = Game.fightEscapePlan(plan.mode === 'drop' ? 'haul' : 'drop');
             const h = plan.mode === 'haul' ? plan : other, d = plan.mode === 'drop' ? plan : other;
             if (h && d && h.ok && d.ok && h.clear && !d.clear) why.push('hauling clear but dropping caught');
@@ -277,7 +278,9 @@ const DEBUG = args.includes('--debug');
             else if (ck.kind === 'cover') { stats.cover++; ok = ck.keys.every(k => { const m = at(k); return !m || !m.alive || !Game.canSee(m.mx, m.my, p.mx, p.my); }); if (!ok) stats.coverBroken++; }
             else if (ck.kind === 'close') { const m = at(ck.key); ok = !m || Game.fighterDistTo(m, p.mx, p.my) <= ck.range; }
             else if (ck.kind === 'dist' || ck.kind === 'side') { const m = at(ck.key); ok = !m || Game.fighterDistTo(m, p.mx, p.my) === ck.d; }
-            else if (ck.kind === 'mindist') { const fs = f0.fighters.filter(x => (x.kind === 'monster' || x.kind === 'hostile') && x.alive && !x.fled); ok = !fs.length || Math.min(...fs.map(m => Game.fighterDistTo(m, p.mx, p.my))) === ck.d; }
+            else if (ck.kind === 'mindist') { const fs = f0.fighters.filter(x => (x.kind === 'monster' || x.kind === 'hostile') && x.alive && !x.fled); ok = !fs.length || Math.min(...fs.map(m => Game.fighterDistTo(m, p.mx, p.my))) === ck.d;
+              // "Out of its reach: no free blow if you run" — the escape's own plan agrees.
+              if (ok && ck.outOfReach) { const e = Game.fightEscapePlan('haul'); if (e && e.ok && e.blows.length) ok = false; } }
             else if (ck.kind === 'behind') { const m = at(ck.key); ok = !m || Game.fighterDistTo(m, p.mx, p.my) === 1; }
             else if (ck.kind === 'together') { const a = at(ck.key); ok = !a || Math.max(Math.abs(a.mx - p.mx), Math.abs(a.my - p.my)) <= 1; }
             if (!ok) { stats.moveBroken++; note(mid, seed, `${c.id} ended at ${p.mx},${p.my} (dest ${c.dest}): ${c.promise}`); }

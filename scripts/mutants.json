@@ -1653,12 +1653,12 @@
    ]
   },
   {
-   "id": "combat-fight-choices-escape-tie-outruns",
+   "id": "combat-fight-choices-escape-tie-caught",
    "area": "combat",
-   "why": "the priced escape calls a chaser as fast as you outrun (decision: caught when it is as fast or faster); the test checks the stated speed rule",
+   "why": "the priced escape lets a chaser as fast as you run you down (the grid's chase, ported: only a faster chaser gains on you); the test checks the stated speed rule",
    "file": "src/js/fightChoices.js",
-   "find": "      if (ms < speed) { outrun.push(",
-   "replace": "      if (ms <= speed) { outrun.push(",
+   "find": "      if (ms <= speed) { outrun.push(",
+   "replace": "      if (ms < speed) { outrun.push(",
    "checks": [
     {
      "cmd": "scripts/test-fight-choices.js"

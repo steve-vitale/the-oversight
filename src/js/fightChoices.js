@@ -35,7 +35,7 @@
 //   - shown_before_commit: each choice states its promise (steps, where it ends, what it costs) before it is pressed
 //   - earned_danger: an attack is named, and "clear" is offered, only once that monster's attack is known (encTelegraphKnown); before that, moves state movement facts only
 //   - same_turn_shape: a move spends steps (tbPlayerMove), an action spends the action; the engine ends the turn as it always has
-//   - priced_escape: running is priced by what you carry: laden speed against its speed, a free blow from anything within reach, cover breaks off a sight hunter and water a scent hunter (mdef.scentHunter), dropping the pack clears you but loses what it held; a fled fight is met (wavesFaced), not beaten
+//   - priced_escape: running is priced by what you carry: laden speed against its speed (only a faster chaser runs you down; one as fast tires, as the grid's chase does), a free blow from anything within reach, cover breaks off a sight hunter and water a scent hunter (mdef.scentHunter), dropping the pack clears you but loses what it held; a fled fight is met (wavesFaced), not beaten
 // consumes:
 //   - Game.tbfight, tbFighter, tbIsPlayerTurn, tbPlayerMove, tbPlayerStrike, tbPlayerWait, tbAfterPlayerAction, tbSwapWeapon, weaponChoices, equippedWeapon, ammoCount, tbShotCover
 //   - Game.findPath, tbTerrainCost, fighterDistTo, fighterTiles, tbPatternCells, tbLungePath, tbMothArcCells, tbBeamCells, canSee, encConfig, encTelegraphKnown, encAttackName, encSubject, tbMonsterReach
@@ -263,8 +263,8 @@
     const here = minDist({ x: p.mx, y: p.my });
     const far = fewest(sq, c => -minDist(c) * 10);
     if (far && minDist(far) > here) {
-      out.push({ id: 'move:back', group: 'move', label: 'Back off', promise: `${wantLabel(far.steps)}. Ends ${minDist(far)} squares from ${foes.length > 1 ? 'the nearest' : 'it'}.`,
-        steps: far.steps, dest: [far.x, far.y], check: { kind: 'mindist', d: minDist(far) } });
+      out.push({ id: 'move:back', group: 'move', label: 'Back off', promise: `${wantLabel(far.steps)}. Ends ${minDist(far)} squares from ${foes.length > 1 ? 'the nearest' : 'it'}${foes.every(m => distTo(m, far) > blowReach(m)) && foes.some(m => G.fighterDistTo(m, p.mx, p.my) <= blowReach(m)) ? ' · out of its reach: no free blow if you run' : ''}.`,
+        steps: far.steps, dest: [far.x, far.y], check: { kind: 'mindist', d: minDist(far), outOfReach: foes.every(m => distTo(m, far) > blowReach(m)) } });
     }
     // SIDE: off the line between you and it, keeping about the same distance.
     if (m0) {
@@ -451,6 +451,12 @@
   function placeWet() {
     try { const t = G.tileAt(G.map.px, G.map.py); return !!(t && (t.type === 'creek' || t.type === 'wetland')); } catch (e) { warn('wet', e); return false; }
   }
+  function pursuitLeft(m) {
+    let left = m._pursuit;
+    if (left === undefined || left === null) { try { left = G.chasePersistence ? G.chasePersistence(m.mdef || {}) : 2; } catch (e) { warn('pursuit', e); left = 2; } }
+    try { if (G.keepsakeAnchorPursuit) left -= G.keepsakeAnchorPursuit(); } catch (e) { warn('anchor', e); }
+    return left;
+  }
   function escapePlan(mode) {
     const R = read();
     if (!R) return { ok: false, why: 'No fight.' };
@@ -478,8 +484,16 @@
       if (nat === 'scent' && wet) { lost.push({ m, why: 'the water takes your scent' }); continue; }
       if (nat === 'water') { lost.push({ m, why: 'it will not leave the water' }); continue; }
       if (drop && nat !== 'relentless') { lost.push({ m, why: 'it stops at what you dropped' }); continue; }
-      if (ms < speed) { outrun.push({ m, why: `you are faster (${speed} to its ${ms})` }); continue; }
-      caught.push({ m, why: nat === 'relentless' ? 'it never stops' : `it is as fast or faster (${ms} to your ${speed})` });
+      // The grid's chase, ported (tbBarrierExit, Steve 2026-10-09): a chaser
+      // as fast as you keeps its distance and tires (chasePersistence); only
+      // a faster one gains on you, and the relentless never stop.
+      if (ms <= speed) { outrun.push({ m, why: ms < speed ? `you are faster (${speed} to its ${ms})` : `it keeps pace and tires (${ms} to your ${speed})` }); continue; }
+      if (nat === 'relentless') { caught.push({ m, why: 'it never stops' }); continue; }
+      // A faster chaser runs you down, but it tires: each run spends one of
+      // its pursuits (m._pursuit, chasePersistence, as the grid's crossings do).
+      const left = pursuitLeft(m);
+      if (left <= 1) { lost.push({ m, why: 'it has run you down before and tires now' }); continue; }
+      caught.push({ m, left, why: `it is faster (${ms} to your ${speed}); it tires after ${left - 1} more run${left - 1 === 1 ? '' : 's'}` });
     }
     return { ok: true, mode: drop ? 'drop' : 'haul', speed, laden, take, blows, caught, lost, outrun, clear: !caught.length };
   }
@@ -530,6 +544,7 @@
     }
     // Caught: they close on you and the turn is spent.
     for (const x of e.caught) {
+      if (x.left != null) x.m._pursuit = x.left - 1;
       G.say(`${tellName(x.m)} runs you down: ${x.why}.`);
       const spots = [];
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
@@ -575,6 +590,8 @@
         dist: G.fighterDistTo(m, p.mx, p.my), dx: m.mx - p.mx, dy: m.my - p.my,
         hp: Math.max(0, Math.min(1, (m.hp || 0) / (m.maxHp || 1))), known: k, tell, seesYou,
         phase: m.beamPhase || null, stunned: (m.stunned || 0) > 0,
+        // A feeling, never a number (monsterThreatSense): what the body says.
+        feel: G.monsterThreatSense ? G.monsterThreatSense(m.mdef || {}) : null,
       };
     });
     const allyRows = allies.map(a => ({ key: a.key, name: a.name, dist: cheb(a.mx, a.my, p.mx, p.my), dx: a.mx - p.mx, hp: Math.max(0, Math.min(1, (a.hp || 0) / (a.maxHp || 1))) }));
