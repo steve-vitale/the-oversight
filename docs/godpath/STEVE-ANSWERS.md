@@ -1046,3 +1046,59 @@ Steve, verbatim (chat, 2026-12-15):
 - The work is done to standard, not only planned.
 - Mutation standards are based on the old sims and tests.
 - Overcomplicated mechanisms are streamlined: less complexity, same content.
+
+## Questions in chat; fights, held places, raids and titans (2026-12-16)
+
+Steve, verbatim (chat, 2026-12-16):
+
+> "Address all gaps. Where are questions? You get questions answered here.
+> Via the UI. Anything in a document or that I don't see here in chat doesn't
+> get answered. Also most questions you ask have obvious answers and
+> shouldn't need me for."
+
+Answers given in the chat question UI the same day, verbatim:
+
+**Fights in the place scene** (asked: should every fight be played in the
+play loop's place scene, the grid leaving play once all 72 monsters work):
+
+> "I like the place scene, but we need to find a way to give that scene the
+> same amount of character and strategy as the old grid fights have. Same
+> for all content, hunting, fishing, foraging etc."
+
+**Held ground** (asked: should monsters hold the richest ground, so fighting
+wins the best places):
+
+> "Both. Some places need to basically be unlocked by defeating monsters,
+> then replaced by the usual probability of spawn on that place. This allows
+> scouting  or intel mechanics to have a real use. And just because you find
+> a monster at a place doesn't mean there aren't ways to stealth around it,
+> but sometimes you alert it to your presence and it aggro a you."
+
+**Escape and Haven fights** (asked how getting out of a fight should work;
+Haven fights are walled on every side today):
+
+> "Haven fights should be rare, but yes if there's a monster or human raid,
+> we should give people a chance to basically scatter with a couple
+> villagers, get auto added to a party and hope they can find a New Haven
+> that will adopt them before they die to monsters or starve."
+
+**A titan alone** (asked: in a bled-out region with no neighbour adult left,
+may Haven face a titan alone?): chose "Yes, alone is allowed".
+
+### What follows directly
+
+- Questions for Steve are asked in chat, through the question UI, never
+  parked in a document. Questions that canon already settles are decided by
+  the agent, recorded as the agent's decision, and acted on.
+- Fights, hunting, fishing and foraging move into the place scene, and must
+  keep the character and strategy the grid gave them. The grid leaves play
+  only once that parity is shown.
+- Some places start held by a monster and open once it is defeated; after
+  that the place's ordinary spawn chance applies. Scouting and intel matter
+  because of this. A held place can be stealthed past, at a risk of alerting
+  the monster, which then attacks.
+- Haven fights are rare. A monster or human raid on Haven lets people
+  scatter: a couple of villagers go with the bearer as an automatic party,
+  looking for a new haven that will take them in before monsters or hunger
+  end them.
+- Haven may face a titan alone when no neighbour has anyone left to send.
