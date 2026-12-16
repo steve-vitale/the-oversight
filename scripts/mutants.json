@@ -1888,6 +1888,45 @@
      "cmd": "scripts/godpath/test-villager-kin-adults.js"
     }
    ]
+  },
+  {
+   "id": "phone-proof-village-card-free",
+   "area": "instruments",
+   "why": "The C16 day stops at another village's fire: a receipt whose village card choice never cost time (or was never tapped) must not pass. Drop the check and a stop with no card choice passes.",
+   "file": "scripts/phone-frame-proof-update.js",
+   "find": "if(!same(vc.pos,trav.pos)||!(vc.ticks>trav.ticks)||vc.message===trav.message)throw",
+   "replace": "if(false)throw",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-phone-frame-proof.js"
+    }
+   ]
+  },
+  {
+   "id": "phone-proof-escape-not-fled",
+   "area": "instruments",
+   "why": "The C16 fight ends by running from the place scene: an escape that never fled must not pass. Drop the fled requirement and a fight that just stopped passes.",
+   "file": "scripts/phone-frame-proof-update.js",
+   "find": "if(esc.fight||esc.fled!==true||",
+   "replace": "if(esc.fight||",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-phone-frame-proof.js"
+    }
+   ]
+  },
+  {
+   "id": "phone-proof-fight-on-grid",
+   "area": "instruments",
+   "why": "The C16 fight runs in the place scene (fightChoices.js): zero moves must offer no step and keep Hold still. Drop the check and zero moves that still offer a step pass.",
+   "file": "scripts/phone-frame-proof-update.js",
+   "find": "||fc(zero,/^plFc=move:/)||!fc(zero,/^plFc=end:hold$/))throw",
+   "replace": ")throw",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-phone-frame-proof.js"
+    }
+   ]
   }
  ]
 }
