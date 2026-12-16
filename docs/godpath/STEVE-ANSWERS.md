@@ -1002,3 +1002,47 @@ Measured against these the same day (`evidence/2026-12-15/paths-audit`):
 - System abilities do not;
 - sharing style does not shape cooperation;
 - gardens almost never pay.
+
+## Gardens, evals and mutation proof (2026-12-15)
+
+Steve, verbatim (chat, 2026-12-15):
+
+> "Revamp garden entirely. What else needs a similar revamp? We need evals on
+> entire game to ensure our goals aren't slipping. Do not game evals. Tests
+> mean nothing without mutation proof."
+
+### What follows directly
+
+- The garden is revamped as a whole, not patched.
+- Other systems that need the same treatment are named.
+- The whole game is evaluated against his goals, so a slip is caught.
+- An eval is never tuned to pass; a test counts only when a deliberate
+  breakage of what it guards makes it fail.
+
+## Every path winnable, diversity kept, complexity reduced (2026-12-15)
+
+Steve, verbatim (chat, 2026-12-15):
+
+> "Address all gaps so the game is actually fully represented across
+> simulations and villagers. Don't cut content, when possible flesh out the
+> depth. Take notes from best roguelikes regarding skills and abilities, and
+> the god paths. Is game winnable from all potential paths? Did we trash our
+> character diversity in the port over?
+> I'm speaking generally, thoroughness in applying the rules and concepts is
+> your responsibility, as is making sure all that work gets done to our
+> standard, not just planned and talked about.
+> Use our old sims and testing to base our mutation testing standards off of.
+> Keep an eye out for overcomplicated mechanisms that need streamlining.
+> Reduce complexity, not content."
+
+### What follows directly
+
+- Every gap is closed so simulations and villagers represent the whole
+  game; content is not cut, and thin parts get more depth.
+- Skills, abilities and the god paths are compared with the best
+  roguelikes.
+- The game must be winnable from every path; that is measured.
+- The port must not have lost character diversity; that is measured.
+- The work is done to standard, not only planned.
+- Mutation standards are based on the old sims and tests.
+- Overcomplicated mechanisms are streamlined: less complexity, same content.
