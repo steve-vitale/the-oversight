@@ -33,7 +33,10 @@ const ROOT = path.join(__dirname, '..');
 const JS = path.join(ROOT, 'src', 'js');
 const OUT_DIR = path.join(ROOT, 'docs', 'conversion');
 // The play loop's own files: the screens and the layers they drive.
-const PLAYLOOP = ['playloop.js', 'journeys.js', 'standoff.js', 'placeLore.js', 'intuitions.js'];
+const PLAYLOOP_FILES = ['playloop.js', 'journeys.js', 'standoff.js', 'placeLore.js', 'intuitions.js', 'havenLife.js', 'fieldStores.js'];
+// Every playloop-*.js screen file is the play loop's too (merge hygiene: new
+// play-loop screens go in new files).
+const PLAYLOOP = { includes: f => PLAYLOOP_FILES.includes(f) || /^playloop-[\w-]+\.js$/.test(f) };
 const CLASSIC = ['app.js'];
 
 function listJs(dir) {
@@ -229,7 +232,7 @@ function render(systems, ar, ct) {
 function main() {
   const check = process.argv.includes('--check');
   const systems = census(), ar = areas(), ct = content();
-  const json = JSON.stringify({ playLoopFiles: PLAYLOOP, systems, areas: ar, content: ct }, null, 1) + '\n';
+  const json = JSON.stringify({ playLoopFiles: PLAYLOOP_FILES.concat(['playloop-*.js']), systems, areas: ar, content: ct }, null, 1) + '\n';
   const md = render(systems, ar, ct);
   const jp = path.join(OUT_DIR, 'census.json'), mp = path.join(OUT_DIR, 'census.md');
   if (check) {

@@ -4,7 +4,10 @@
   "journeys.js",
   "standoff.js",
   "placeLore.js",
-  "intuitions.js"
+  "intuitions.js",
+  "havenLife.js",
+  "fieldStores.js",
+  "playloop-*.js"
  ],
  "systems": [
   {
@@ -66,9 +69,9 @@
   {
    "system": "buildarounds",
    "file": "buildarounds.js",
-   "reach": "engine",
+   "reach": "play-loop",
    "functions": 15,
-   "playLoop": 0,
+   "playLoop": 1,
    "classicOnly": 0
   },
   {
@@ -84,16 +87,16 @@
    "file": "carexplore.js",
    "reach": "play-loop",
    "functions": 6,
-   "playLoop": 1,
-   "classicOnly": 4
+   "playLoop": 5,
+   "classicOnly": 0
   },
   {
    "system": "challenge",
    "file": "challengeOptions.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 17,
-   "playLoop": 0,
-   "classicOnly": 1
+   "playLoop": 1,
+   "classicOnly": 0
   },
   {
    "system": "codex-people",
@@ -114,10 +117,10 @@
   {
    "system": "comms",
    "file": "comms.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 33,
-   "playLoop": 0,
-   "classicOnly": 9
+   "playLoop": 9,
+   "classicOnly": 0
   },
   {
    "system": "companion-score",
@@ -146,10 +149,10 @@
   {
    "system": "conversation",
    "file": "conversation.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 38,
-   "playLoop": 0,
-   "classicOnly": 2
+   "playLoop": 2,
+   "classicOnly": 0
   },
   {
    "system": "conversation-topics",
@@ -170,10 +173,10 @@
   {
    "system": "convo-dialogue",
    "file": "convo-dialogue.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 3,
-   "playLoop": 0,
-   "classicOnly": 1
+   "playLoop": 1,
+   "classicOnly": 0
   },
   {
    "system": "convo-mood",
@@ -360,6 +363,14 @@
    "classicOnly": 0
   },
   {
+   "system": "field-stores",
+   "file": "fieldStores.js",
+   "reach": "play-loop",
+   "functions": 7,
+   "playLoop": 4,
+   "classicOnly": 0
+  },
+  {
    "system": "finale-campaign",
    "file": "finale-campaign.js",
    "reach": "engine",
@@ -412,8 +423,8 @@
    "file": "game.js",
    "reach": "play-loop",
    "functions": 82,
-   "playLoop": 9,
-   "classicOnly": 21
+   "playLoop": 10,
+   "classicOnly": 20
   },
   {
    "system": "game-state",
@@ -436,7 +447,7 @@
    "file": "godhood.js",
    "reach": "play-loop",
    "functions": 14,
-   "playLoop": 2,
+   "playLoop": 3,
    "classicOnly": 3
   },
   {
@@ -444,8 +455,8 @@
    "file": "godpath.js",
    "reach": "play-loop",
    "functions": 30,
-   "playLoop": 2,
-   "classicOnly": 3
+   "playLoop": 3,
+   "classicOnly": 2
   },
   {
    "system": "godverbs",
@@ -458,26 +469,34 @@
   {
    "system": "graves",
    "file": "graves.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 9,
-   "playLoop": 0,
-   "classicOnly": 4
+   "playLoop": 3,
+   "classicOnly": 2
+  },
+  {
+   "system": "haven-life",
+   "file": "havenLife.js",
+   "reach": "play-loop",
+   "functions": 12,
+   "playLoop": 10,
+   "classicOnly": 0
   },
   {
    "system": "havenGrowth",
    "file": "havenGrowth.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 18,
-   "playLoop": 0,
-   "classicOnly": 3
+   "playLoop": 2,
+   "classicOnly": 1
   },
   {
    "system": "hierarchy",
    "file": "hierarchy.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 69,
-   "playLoop": 0,
-   "classicOnly": 32
+   "playLoop": 32,
+   "classicOnly": 1
   },
   {
    "system": "intuitions",
@@ -522,10 +541,10 @@
   {
    "system": "ladder",
    "file": "ladder.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 14,
-   "playLoop": 0,
-   "classicOnly": 4
+   "playLoop": 4,
+   "classicOnly": 0
   },
   {
    "system": "landmarks",
@@ -552,12 +571,20 @@
    "classicOnly": 0
   },
   {
+   "system": "loot-claims",
+   "file": "lootClaims.js",
+   "reach": "engine",
+   "functions": 5,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
    "system": "membership",
    "file": "membership.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 28,
-   "playLoop": 0,
-   "classicOnly": 11
+   "playLoop": 8,
+   "classicOnly": 3
   },
   {
    "system": "memdepth",
@@ -610,10 +637,10 @@
   {
    "system": "naming-rite",
    "file": "naming-rite.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 5,
-   "playLoop": 0,
-   "classicOnly": 2
+   "playLoop": 2,
+   "classicOnly": 0
   },
   {
    "system": "network-campaign",
@@ -634,10 +661,10 @@
   {
    "system": "nomad-drive",
    "file": "nomad-drive.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 24,
-   "playLoop": 0,
-   "classicOnly": 7
+   "playLoop": 4,
+   "classicOnly": 3
   },
   {
    "system": "nomad-scenes",
@@ -752,6 +779,14 @@
    "classicOnly": 0
   },
   {
+   "system": "playloop-haven",
+   "file": "playloop-haven.js",
+   "reach": "play-loop",
+   "functions": 1,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
    "system": "pods",
    "file": "pods.js",
    "reach": "classic",
@@ -794,26 +829,26 @@
   {
    "system": "relay",
    "file": "relay-ext.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 18,
-   "playLoop": 0,
-   "classicOnly": 13
+   "playLoop": 13,
+   "classicOnly": 0
   },
   {
    "system": "relay-dialogue",
    "file": "relay-dialogue.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 11,
-   "playLoop": 0,
-   "classicOnly": 4
+   "playLoop": 4,
+   "classicOnly": 0
   },
   {
    "system": "roads",
    "file": "roads.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 13,
-   "playLoop": 0,
-   "classicOnly": 1
+   "playLoop": 1,
+   "classicOnly": 0
   },
   {
    "system": "runRecords",
@@ -826,10 +861,10 @@
   {
    "system": "safety-nets",
    "file": "safetynets.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 21,
-   "playLoop": 0,
-   "classicOnly": 8
+   "playLoop": 8,
+   "classicOnly": 0
   },
   {
    "system": "scaleDiscovery",
@@ -842,10 +877,10 @@
   {
    "system": "shelter",
    "file": "shelter.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 10,
-   "playLoop": 0,
-   "classicOnly": 4
+   "playLoop": 4,
+   "classicOnly": 0
   },
   {
    "system": "sig-w3b",
@@ -914,10 +949,10 @@
   {
    "system": "stageBeats",
    "file": "stageBeats.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 10,
-   "playLoop": 0,
-   "classicOnly": 3
+   "playLoop": 2,
+   "classicOnly": 1
   },
   {
    "system": "standing",
@@ -954,10 +989,10 @@
   {
    "system": "table",
    "file": "table.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 49,
-   "playLoop": 0,
-   "classicOnly": 4
+   "playLoop": 4,
+   "classicOnly": 0
   },
   {
    "system": "table-assimilated",
@@ -1068,16 +1103,16 @@
    "file": "titans.js",
    "reach": "play-loop",
    "functions": 20,
-   "playLoop": 1,
-   "classicOnly": 1
+   "playLoop": 2,
+   "classicOnly": 0
   },
   {
    "system": "tools-stashes",
    "file": "storage.js",
    "reach": "play-loop",
    "functions": 38,
-   "playLoop": 2,
-   "classicOnly": 14
+   "playLoop": 7,
+   "classicOnly": 12
   },
   {
    "system": "tracks",
@@ -1122,10 +1157,10 @@
   {
    "system": "villageAgency",
    "file": "villageAgency.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 34,
-   "playLoop": 0,
-   "classicOnly": 7
+   "playLoop": 7,
+   "classicOnly": 0
   },
   {
    "system": "villagePressure",
@@ -1278,8 +1313,8 @@
    "line": 3014,
    "reach": "play-loop",
    "methods": 28,
-   "playLoop": 1,
-   "classicOnly": 7
+   "playLoop": 3,
+   "classicOnly": 5
   },
   {
    "area": "THEFT & INTIMIDATION",
@@ -1292,26 +1327,26 @@
   {
    "area": "SOCIAL ACTIONS: paths to the content",
    "line": 4533,
-   "reach": "classic",
+   "reach": "play-loop",
    "methods": 11,
-   "playLoop": 0,
-   "classicOnly": 7
+   "playLoop": 4,
+   "classicOnly": 3
   },
   {
    "area": "LEADERSHIP LINE POOLS & CONTENDER ESCALATION ARC",
    "line": 5471,
-   "reach": "classic",
+   "reach": "play-loop",
    "methods": 24,
-   "playLoop": 0,
-   "classicOnly": 8
+   "playLoop": 7,
+   "classicOnly": 2
   },
   {
    "area": "LEADER PLAYSTYLE: DELEGATION",
    "line": 6375,
-   "reach": "classic",
+   "reach": "play-loop",
    "methods": 9,
-   "playLoop": 0,
-   "classicOnly": 4
+   "playLoop": 3,
+   "classicOnly": 1
   },
   {
    "area": "REMOTE ASSIGNMENT: leadership abilities",
@@ -1334,8 +1369,8 @@
    "line": 9082,
    "reach": "play-loop",
    "methods": 109,
-   "playLoop": 15,
-   "classicOnly": 32
+   "playLoop": 18,
+   "classicOnly": 30
   },
   {
    "area": "DISEASE REWORK",
@@ -1388,10 +1423,10 @@
   {
    "area": "LEADERSHIP COMPETITION",
    "line": 19433,
-   "reach": "classic",
+   "reach": "play-loop",
    "methods": 25,
-   "playLoop": 0,
-   "classicOnly": 2
+   "playLoop": 2,
+   "classicOnly": 0
   },
   {
    "area": "KNOWLEDGE TAXONOMY: knowledge about ANYTHING",
@@ -1462,8 +1497,8 @@
    "line": 24449,
    "reach": "play-loop",
    "methods": 26,
-   "playLoop": 2,
-   "classicOnly": 2
+   "playLoop": 3,
+   "classicOnly": 1
   },
   {
    "area": "VILLAGE NAMING",
@@ -1534,8 +1569,8 @@
    "line": 28837,
    "reach": "play-loop",
    "methods": 9,
-   "playLoop": 1,
-   "classicOnly": 2
+   "playLoop": 3,
+   "classicOnly": 0
   },
   {
    "area": "SYSTEM QUESTS",
@@ -1548,10 +1583,10 @@
   {
    "area": "ABILITY LANES",
    "line": 30768,
-   "reach": "classic",
+   "reach": "play-loop",
    "methods": 16,
-   "playLoop": 0,
-   "classicOnly": 3
+   "playLoop": 1,
+   "classicOnly": 2
   },
   {
    "area": "KNOWLEDGE EFFECTS",
@@ -1574,8 +1609,8 @@
    "line": 33783,
    "reach": "play-loop",
    "methods": 24,
-   "playLoop": 1,
-   "classicOnly": 2
+   "playLoop": 2,
+   "classicOnly": 1
   },
   {
    "area": "TURN-BASED GRID COMBAT",
@@ -1596,10 +1631,10 @@
   {
    "area": "MONSTER COUNTERS",
    "line": 38015,
-   "reach": "classic",
+   "reach": "play-loop",
    "methods": 10,
-   "playLoop": 0,
-   "classicOnly": 1
+   "playLoop": 1,
+   "classicOnly": 0
   },
   {
    "area": "SWEEPING BEAM",
@@ -1721,6 +1756,7 @@
     "app.js",
     "debug-scenarios.js",
     "encounters.js",
+    "fieldStores.js",
     "food.js",
     "game.js",
     "journeys.js",
@@ -1892,6 +1928,7 @@
    "readers": [
     "game.js",
     "landmarks.js",
+    "lootClaims.js",
     "wayfarers.js"
    ]
   },
@@ -2251,6 +2288,7 @@
    "reach": "play-loop",
    "readers": [
     "app.js",
+    "fieldStores.js",
     "game.js",
     "journeys.js",
     "skill-teaching.js",

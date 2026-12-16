@@ -219,9 +219,9 @@
   {
    "id": "C8",
    "title": "Snares, stashes and theft",
-   "status": "todo",
+   "status": "done",
    "steve": "Idk about snare setting. Seems like snares should be wilderness only and they should be marked in the map. Anyone's snares, including other havens. Stealing is an event that can occur. Stashes should still exist, again.",
-   "today": "Snares exist in the engine (40%/day with trap shyness) and are set from the classic screen. Stashes exist (storage.js tools-stashes). Theft exists (betrayal, larceny).",
+   "today": "Done 2026-12-16 (fieldStores.js). Agent decision on Steve's open call: snare setting stays, wilderness only. Snares are set only in the wild (refused in the game's voice on Haven, villages, ruins, buildings, streets); the bearer sets a held snare or makes one from a known recipe at the place. Every haven sets and checks its own snares with the same odds; each haven's snares are marked on the map once you have stood on their ground, yours always. Theft of a catch is an event both ways: yours emptied by the nearest haven (food to their pantry, said with their tracks), theirs robbed by you (seen 35%: trust and tension move). Stashes are buried and dug up from the place and marked on the map. Sim (16 seeds x 60 days, playloop): the bearer set 27 snares in 11/16 seeds and collected 85 catches; other havens took home 706; 8 catches stolen from the bearer, 1 by the bearer; 86 stashes buried, 63 dug. Snare setting depends on the bearer holding a snare or knowing a trap recipe and its materials. Theft and seen rates are marked fallbacks.",
    "doneWhen": [
     "Snares: wilderness only, every haven's snares marked on the map, theft of a catch is an event",
     "Stashes are made and found from the play loop"
@@ -229,19 +229,37 @@
    "calls": [
     "Snare setting itself: Steve is unsure ('Idk about snare setting')"
    ],
-   "sim": "Snare catches and thefts per run by owner."
+   "sim": "Snare catches and thefts per run by owner.",
+   "done": [
+    "Snares wilderness only, every haven's marked, theft both ways (test-snare-theft.js, phone proof)",
+    "Stashes buried and dug from the play loop (test-snare-theft.js, phone proof)"
+   ],
+   "proof": [
+    "scripts/test-snare-theft.js",
+    "evidence/2026-12-16/playloop-haven-phone/README.md",
+    "evidence/2026-12-16/haven-life-coverage/README.md"
+   ]
   },
   {
    "id": "C9",
    "title": "Loot: some refills, some is first come, first served",
-   "status": "todo",
+   "status": "done",
    "steve": "Yes some loot items should refill, others are first come first serve is my instinct but might need to be simulated.",
-   "today": "Loot never refills: the ruin, the landmarks, buildings beyond the board (unreachable by journeys). Rubble cell loot is never read.",
+   "today": "Done 2026-12-16 (lootClaims.js). The panel (scripts/loot-panel.js, 160 runs on 16 matched seeds per policy, playloop and capable) kept every class first come, first served: refilled rooms were never searched again (0/16), refilled caches became a chore (one spot 3+ times in 9/16 seeds) and cost capable 3 lost runs, refilled hoards were re-taken on one policy only. Other havens and Haven's own people away reach rooms, caches and hoards first (food to their pantry); the game says so at the spot with tracks. Sim: 35 spots taken first by others in 16/16 seeds, 12 by the bearer. Take rates and refill days are marked fallbacks in early-variety.json; the refill machinery stays for a class a later panel may switch.",
    "doneWhen": [
     "Which loot refills and which is first come, first served is decided by a sim comparison (both ways, the panel)",
     "Other havens and villagers can take first-come loot before you"
    ],
-   "sim": "Panel: refill vs not, survival/resources/progression per policy."
+   "sim": "Panel: refill vs not, survival/resources/progression per policy.",
+   "done": [
+    "Refill against first come decided by the panel: every class first come",
+    "Other havens and villagers take first-come loot before you (test-loot-pantry.js)"
+   ],
+   "proof": [
+    "scripts/loot-panel.js",
+    "evidence/2026-12-16/loot-panel/README.md",
+    "scripts/test-loot-pantry.js"
+   ]
   },
   {
    "id": "C10",
@@ -275,24 +293,39 @@
   {
    "id": "C12",
    "title": "Haven and its social life",
-   "status": "todo",
+   "status": "in-progress",
    "steve": "So many social mechanics.",
-   "today": "Conversations, hierarchy, leadership, justice, graves, naming, bonds, favors, gardens, feasts and shelter are classic screens reached from 'Everyone at Haven'.",
+   "today": "Played in the play loop's evening since 2026-12-16 (havenLife.js, playloop-haven.js): the classic beats row as one ask at a time with 'Not now' (29 kinds, the beat's own words), Haven's people (talk with real conversation turns, comfort, amends, errands, mediation, confrontation, give, ask, use-names for adults), and gatherings (feasts, graves, shelter, the links, the neighbours, standing, the relay). Every choice runs the classic button's own Game function; a source check proves every classic beat and the 56 Haven-panel and person-card verbs are reachable. Phone proof at 390x844 and 390x736 for an ask, people, a conversation, a use-name and a grave. Sim: 18 ask kinds, 9 person verbs and 10 gatherings fired across 16 seeds. Still open: the asks whose engine triggers never came up in 60-day sims (kin, road village, link crises, war party, watchers, national court, the switchboard, relay scenes, justice) are mapped to their functions but not yet run in a test or a sim; gardens are the garden revamp's play-loop screen.",
    "doneWhen": [
     "Each is played in the play loop's form, with its authored content"
    ],
-   "sim": "Existing social metrics per policy."
+   "sim": "Existing social metrics per policy.",
+   "done": [
+    "Evening asks, Haven's people, conversations, use-names, graves, feasts and shelter played in the play loop (test-haven-talk.js, phone proof)"
+   ],
+   "proof": [
+    "scripts/test-haven-talk.js",
+    "evidence/2026-12-16/playloop-haven-phone/README.md",
+    "evidence/2026-12-16/haven-life-coverage/README.md"
+   ]
   },
   {
    "id": "C13",
    "title": "The long game: growth, gods, titans and the Table",
-   "status": "todo",
+   "status": "in-progress",
    "steve": "There's basically nothing in the game that can't get ported in terms of gameplay and content designed.",
-   "today": "Progression and godpath run in the engine and are felt at night (intuitions); titans, the godpath choices and the Table seat are classic screens.",
+   "today": "Since 2026-12-16 the Table seat is an evening ask in the play loop when the Table is set (tablePreview), taken through the seat-taker; the Table's choices (who sits, the doors, the beats) are drawn and answered in the play loop (chooseTableOption) and the classic Table sheet stands down; titans' musters (war council, Haven's commitment, outfitting, bait) are evening asks (titanSelfDo). Proven by test-table-evening.js and the phone proof (seat to the first beat). Still open: the Table's trial fights are played by the place scene (another worker's fight port), a titan fought alone is another worker's, and no play-loop bot run has reached the Table (set in 2/16 sim runs, the bot's judgment waited), so no Table win has yet been seen in a play-loop sim.",
    "doneWhen": [
     "A run can be won at the Table without leaving the play loop"
    ],
-   "sim": "Table wins per policy with the play-loop policy."
+   "sim": "Table wins per policy with the play-loop policy.",
+   "done": [
+    "The Table seat, its choices and titans' musters in the play loop (test-table-evening.js, phone proof)"
+   ],
+   "proof": [
+    "scripts/test-table-evening.js",
+    "evidence/2026-12-16/playloop-haven-phone/README.md"
+   ]
   },
   {
    "id": "C16",
@@ -350,10 +383,10 @@
    "why": "Art, audio, text or tooling: carries over as it is."
   },
   "buildarounds": {
-   "status": "engine",
+   "status": "partial",
    "work": "C11",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+   "why": "Its rules run every day whatever the screen. The play loop now reaches it through the relay's abilities in the evening (havenLife.js relay:use); the rest is felt as before."
   },
   "calorie-engine": {
    "status": "engine-core",
@@ -367,10 +400,10 @@
    "why": "Examine now runs through the play loop's place actions (areaDo); giving food and comfort are still on the classic person sheet."
   },
   "challenge": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C2",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "A challenge to the leadership comes as an evening ask in the play loop (havenLife.js 'challenge'); the rest of its decisions stay with C2."
   },
   "codex-people": {
    "status": "classic-only",
@@ -385,10 +418,10 @@
    "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
   },
   "comms": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C7",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "The relay's log, confrontation, probes, reroutes and communion are gatherings in the play loop's evening (havenLife.js 'relay'); the rest stays with C7."
   },
   "companion-score": {
    "status": "engine",
@@ -409,10 +442,10 @@
    "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "conversation": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C12",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Its decisions are played in the play loop's evening through havenLife.js (asks, Haven's people, gatherings), with their authored words; the classic screen still draws them as well."
   },
   "conversation-topics": {
    "status": "engine",
@@ -427,10 +460,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "convo-dialogue": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C12",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Conversations run in the play loop's evening (havenTalk/havenTalkReply, the engine's convoTurn and its authored dialogue); the classic sheet still draws them as well."
   },
   "convo-mood": {
    "status": "engine",
@@ -634,22 +667,22 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "graves": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C12",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Its decisions are played in the play loop's evening through havenLife.js (asks, Haven's people, gatherings), with their authored words; the classic screen still draws them as well."
   },
   "havenGrowth": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C12",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Its decisions are played in the play loop's evening through havenLife.js (asks, Haven's people, gatherings), with their authored words; the classic screen still draws them as well."
   },
   "hierarchy": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C12",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Its decisions are played in the play loop's evening through havenLife.js (asks, Haven's people, gatherings), with their authored words; the classic screen still draws them as well."
   },
   "intuitions": {
    "status": "native",
@@ -682,10 +715,10 @@
    "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
   },
   "ladder": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C6",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Standing (buyout, capstones) is a gathering in the play loop's evening; the rest stays with C6."
   },
   "landmarks": {
    "status": "partial",
@@ -706,10 +739,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "membership": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C7",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Applicants, links' arrears, aid requests, pools and breakaways are evening asks and gatherings in the play loop; the rest stays with C7."
   },
   "memdepth": {
    "status": "engine",
@@ -746,10 +779,10 @@
    "why": "Art, audio, text or tooling: carries over as it is."
   },
   "naming-rite": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C12",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Use-names for adults are given from a person's card in the play loop's evening (useNameAvailable, bestowUseName); there are no newborns. The classic sheet still draws it as well."
   },
   "network-campaign": {
    "status": "classic-only",
@@ -764,10 +797,10 @@
    "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "nomad-drive": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C7",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Kin from the road come as an evening ask in the play loop (havenLife.js 'kin'); the rest stays with C7."
   },
   "nomad-scenes": {
    "status": "engine",
@@ -883,22 +916,22 @@
    "why": "Art, audio, text or tooling: carries over as it is."
   },
   "relay": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C7",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Appointing the switchboard keeper and the relay's scenes are evening asks in the play loop (havenLife.js 'relay', 'relayscene'); the rest stays with C7."
   },
   "relay-dialogue": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C7",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "The relay's scenes are answered in the play loop's evening (relayAnswer); the rest stays with C7."
   },
   "roads": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C7",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Road-village encounters come as an evening ask in the play loop (havenLife.js 'roadvillage'); the rest stays with C7."
   },
   "runRecords": {
    "status": "engine",
@@ -907,10 +940,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "safety-nets": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C11",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Relief and aid offers come as evening asks in the play loop (havenLife.js 'relief', 'aidoffer', 'aidbeg'); the rest stays with C11."
   },
   "scaleDiscovery": {
    "status": "engine",
@@ -919,10 +952,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "shelter": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C12",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Its decisions are played in the play loop's evening through havenLife.js (asks, Haven's people, gatherings), with their authored words; the classic screen still draws them as well."
   },
   "sig-w3b": {
    "status": "classic-only",
@@ -972,10 +1005,10 @@
    "why": "Art, audio, text or tooling: carries over as it is."
   },
   "stageBeats": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C2",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Stage beats come as evening asks in the play loop (havenLife.js 'stage'), with their authored words; the rest stays with C2."
   },
   "standing": {
    "status": "engine",
@@ -1002,10 +1035,10 @@
    "why": "Built for the play loop: carries every System line to a play-loop surface (night, dawn, contest card, the line under a place) and accounts for the rest."
   },
   "table": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C13",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "The Table seat is an evening ask in the play loop, through the seat-taker, and its choices are drawn and answered there (chooseTableOption) to the doors and beats; trial fights are the place scene's (C11, another worker)."
   },
   "table-assimilated": {
    "status": "unwired",
@@ -1123,10 +1156,10 @@
    "why": "app.js: the classic screens. They stay reachable (\"Classic view\") until every screen in this ledger is converted; see screens."
   },
   "villageAgency": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C6",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Neighbours' proposals (bows, covenants, trade, musters, feuds, famine) are gatherings in the play loop's evening; the rest stays with C6."
   },
   "villagePressure": {
    "status": "engine",
@@ -1215,6 +1248,30 @@
    "work": "C10",
    "disposition": "keep",
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+  },
+  "haven-life": {
+   "status": "native",
+   "work": "C12",
+   "disposition": "keep",
+   "why": "Built for the play loop (havenLife.js): the classic beats row and the Haven panel as one decision at a time in the evening, Haven's people and their conversations, gatherings, the Table seat and titans' musters; every choice runs the classic button's own Game function."
+  },
+  "playloop-haven": {
+   "status": "native",
+   "work": "C12",
+   "disposition": "keep",
+   "why": "Built for the play loop: the DOM for havenLife.js and fieldStores.js, hooked from playloop.js."
+  },
+  "field-stores": {
+   "status": "native",
+   "work": "C8",
+   "disposition": "keep",
+   "why": "Built for the play loop (fieldStores.js): snares set in the wild only, every haven's snares checked and marked, theft of a catch both ways, stashes buried and dug from the place."
+  },
+  "loot-claims": {
+   "status": "engine",
+   "work": "C9",
+   "disposition": "keep",
+   "why": "Runs daily whatever the screen (lootClaims.js): other havens and Haven's own people away reach first-come loot before you; the player meets it at the spot ('Someone got here first', tracks) and in room searches. Every class is first come by the loot panel (evidence/2026-12-16/loot-panel)."
   }
  },
  "areas": {
