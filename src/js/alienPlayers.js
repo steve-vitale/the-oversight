@@ -2074,7 +2074,7 @@
       var general = [
         vname + ' says: "Do you think they\'re watching right now? The... audience? I try not to think about it."',
         vname + ' mutters: "Smile for the sky, they said. I hate how easy it was to start doing it."',
-        vname + ' says: "My kid asked if the watchers have favorites. I didn\'t know what to tell her."',
+        vname + ' says: "My brother asked if the watchers have favorites. I didn\'t know what to tell him."',
         vname + ' whispers: "Mara swears she met a stranger who knew things. Things no one should know. I told her she\'s tired."',
         vname + ' says: "If they\'re watching, let them watch me work. That\'s all I\'ve got."',
         vname + ' says: "Do you ever feel it? Like the air leans in when something happens."',

@@ -27,6 +27,19 @@ const { killroad, courtOn } = require('./policies/killroad');
 // courtship gate (pantry > 15k at d>=35) is never reached, so the proof
 // had nothing to observe. Seed 12 reaches the gate; assertions unchanged.
 const SEED = Number(process.env.KR_SEED || 12);
+// BASE PINNED (green repair 2026-12-16): two deliberate competent-policy
+// flips moved the plain-competent baseline this arm is measured against:
+// sim-counterflip-a (41a728df11, 2026-12-04) turned COUNTER_ANSWER on, and
+// sim-talkflip-b (59f546a9b3, 2026-12-11) turned COMPETENT_TALK and
+// RAISER_SEAT on, so plain competent now holds conversations, sweetens
+// staged counters and forms links in 60 days on its own.
+// This arm (r18, 2026-10-13) was built and swept over the counter-off base,
+// and every claim below is about the kill road's own layer: pin the base it
+// was measured on with the flips' documented opt-outs (=0). The flips have
+// their own proofs (test-counterflip-a, test-talkflip-b). Assertions unchanged.
+for (const k of ['COUNTER_ANSWER', 'COMPETENT_TALK', 'RAISER_SEAT']) {
+  if (process.env[k] === undefined) process.env[k] = '0';
+}
 let failures = 0;
 function check(name, cond, detail) {
   if (cond) { console.log(`  PASS ${name}`); }

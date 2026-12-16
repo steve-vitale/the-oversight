@@ -8,8 +8,9 @@
 //   at Haven (one decision at a time) and night (what the day made of you).
 //   DOM only: in node it does nothing. The engine is journeys.js.
 // provides:
-//   - Scattering.PlayLoop.takes(st, ctx) -> true when the play loop owns the screen (not mid-fight, not mid-conversation, not in a tent, not in classic view)
+//   - Scattering.PlayLoop.takes(st, ctx) -> true when the play loop owns the screen (a fight only when playloop-fight.js draws it; not mid-conversation, not in a tent, not in classic view)
 //   - Scattering.PlayLoop.render(root, st): draws the current moment into root
+//   - Scattering.PlayLoop.sceneSVG(kind, part, x, y, opts): the place's painted scene (playloop-fight.js draws the fight in it)
 //   - Scattering.PlayLoop.afterClassic(): shows the "Back to the day" pill when the classic view is open by choice
 // rules:
 //   - one_screen: board, current message and the actions stay on one phone screen; only opened lists scroll (DIRECTIVES, PHONE-FRAME)
@@ -1169,6 +1170,7 @@
     ui,
     markReach,
     edgeRun,
+    sceneSVG,
     enabled() {
       try { return localStorage.getItem('oversight.playloop') !== 'off'; } catch (e) { return true; }
     },
@@ -1176,6 +1178,8 @@
       const g = G();
       if (!this.enabled() || ui.classic) return false;
       if (!g || !g.journeyKinds || !g.map) return false;
+      // C11: a fight whose family has passed parity is drawn in the place (playloop-fight.js).
+      if (!st.over && (st.inCombat || (g.inCombat && g.inCombat()))) return !!(S.PlayLoopFight && !(ctx && (ctx.chat || ctx.inline)) && S.PlayLoopFight.takes(g, ui));
       if (st.over || st.inCombat || (g.inCombat && g.inCombat())) return false;
       if (ctx && (ctx.chat || ctx.inline)) return false;
       if (g.state.scholar && g.state.scholar.insideTent) return false;
@@ -1187,6 +1191,12 @@
     },
     render(root, st) {
       const g = G();
+      if (S.PlayLoopFight && S.PlayLoopFight.takes(g, ui)) {
+        document.body.classList.add('playloop');
+        document.body.classList.remove('in-combat', 'titan-fight', 'pl-fight', 'pl-enter');
+        pill().classList.add('hidden');
+        return S.PlayLoopFight.render(root, st, this);
+      }
       ensureSnap(st);
       const m = mode(st);
       document.body.classList.add('playloop');

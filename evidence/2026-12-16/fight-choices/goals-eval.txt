@@ -1,0 +1,18 @@
+goals-eval (node scripts/goals-eval.js --par 2, goal seeds 5001-5016, 90 days), 2026-12-16
+
+HEAD after the fight-choices work (all 11 goals):
+  SLIPPED since the baseline: food-limits (capable), abilities-make-or-break (playloop)
+  food-limits capable: residentDaysGain 0.018, lostSaved 0, aliveGain -0.5
+  abilities-make-or-break playloop: residentDaysLoss -0.151
+  every other goal as in the baseline (met: food-solution-power, skills-make-or-break, builds-gained, gardens-worth-it, info-both-ways, run-length)
+
+The base commit's game (0839ff1f43 game.js and sigW3b.js, i.e. without this branch's two engine fixes), the two slipped goals only:
+food-limits                  NO    capable:no {"hungryShare":0.077,"residentDaysGain":0.013,"lostSaved":1,"aliveGain":0.688}  playloop:yes {"hungryShare":0.066,"residentDaysGain":0.392,"lostSaved":2,"aliveGain":1.5}
+abilities-make-or-break      NO    capable:yes {"residentDaysLoss":0.055,"lostMore":4,"aliveLoss":2.125,"lostNone":7,"lostCut":11}  playloop:no {"residentDaysLoss":-0.118,"lostMore":0,"aliveLoss":0,"lostNone":16,"lostCut":16}
+
+SLIPPED since the baseline: food-limits (capable), abilities-make-or-break (playloop)
+
+809s
+EXIT=1
+
+Reading: the same two goals slip without these changes; the slips predate this work (the baseline is from an earlier run, b90r3). fightChoices.js and playloop-fight.js are not used by the sim policies.

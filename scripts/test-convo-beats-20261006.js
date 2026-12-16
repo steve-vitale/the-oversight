@@ -166,8 +166,16 @@ function playConvo(vid, maxTurns) {
   const bridgeLower = bridge.toLowerCase();
   // The bridge pools grew 2 -> 6 lines (586ef734a and the r12x journey-landing
   // passes); every added line hands the floor back with one of the later cues.
-  const hasBridgeCue = /anyway|sorry|what's on your mind|what's up|what did you want|rambl|lost in it|never mind|forget|can wait|you wanted|enough about me|your turn|what's yours|what do you need|going to say/.test(bridgeLower);
+  // r127 (small: "I'm listening", "all ears", "you've got my attention") and
+  // r146 (want: "What were you saying?") grew the pools again on purpose;
+  // their hand-back cues join the list (green repair 2026-12-16, which also
+  // checks EVERY bridge line now, not only the one this seed happens to draw).
+  const BRIDGE_CUE = /anyway|sorry|what's on your mind|what's up|what did you want|rambl|lost in it|never mind|forget|can wait|you wanted|enough about me|your turn|what's yours|what do you need|going to say|what were you saying|i'm listening|all ears|got my attention/;
+  const hasBridgeCue = BRIDGE_CUE.test(bridgeLower);
   ok('bridge acknowledges the shift', hasBridgeCue, bridge);
+  const allBridges = (typeof Game.convoBridgeLines === 'function') ? Game.convoBridgeLines() : [];
+  const cueless = allBridges.filter(l => !BRIDGE_CUE.test(String(l).toLowerCase()));
+  ok('every bridge line in every pool hands the floor back', allBridges.length >= 40 && cueless.length === 0, `${allBridges.length} lines; no cue: ${cueless.join(' | ')}`);
   try { Game.endConvo && Game.endConvo(vid2); } catch (e) {}
 
   // === 5. TWO CONVERSATIONS: DIFFERENT REPLIES, NO REPEATED CORE LINES ===

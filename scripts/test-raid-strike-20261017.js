@@ -14,6 +14,18 @@ const assert = require('assert');
 const { loadGame, setupGame, runDays } = require('./sim-harness');
 const { competent } = require('./policies/competent');
 
+// BASE PINNED (green repair 2026-12-16): the competent run only ages the
+// world to raid age; it must leave a known village unlinked to raid. Two
+// deliberate policy flips, sim-counterflip-a (41a728df11, COUNTER_ANSWER)
+// and sim-talkflip-b (59f546a9b3, COMPETENT_TALK + RAISER_SEAT), made plain
+// competent link every village it knows; on this seed the last unlinked
+// one went when r321's one-gesture goodbye fix (c9547a8395) moved the RNG
+// path. Pin the base the test was written on with the flips' documented
+// =0 opt-outs. The strike assertions are unchanged.
+for (const k of ['COUNTER_ANSWER', 'COMPETENT_TALK', 'RAISER_SEAT']) {
+  if (process.env[k] === undefined) process.env[k] = '0';
+}
+
 async function main() {
   const { Game } = await loadGame({ seed: 8601, mode: 'test-raid-strike' });
   // SEASON AND PLACE (villagePressure.js, 2026-11-15, design change on purpose): this seed lands in a

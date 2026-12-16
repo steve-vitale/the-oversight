@@ -247,7 +247,16 @@
     const fullPool = (this.BROADCAST_LINES && this.BROADCAST_LINES[type]) || this.BROADCAST_LINES.generic;
     const pool = _showEndVoiceOn() ? fullPool
       : fullPool.slice(0, SHOWEND_OLD_LEN[type] || fullPool.length);
-    const raw = pool[bc.lineIdx % pool.length];
+    // The feast pool is written in order (the declaration that names the
+    // show, the spread, the meal), and the feast's beats are named for it
+    // (feast_declare, feast_spread, then its outcome). It keeps its own
+    // count from the first line: the SHOWENDVOICE offset (2026-12-06) made a
+    // feast open mid-pool, lose its declaration, and could call a legendary
+    // feast "a thin table tonight" (green repair 2026-12-16). Other pools
+    // keep the varied first line.
+    let at = bc.lineIdx;
+    if (type === 'feast') { at = bc.feastIdx || 0; bc.feastIdx = at + 1; }
+    const raw = pool[at % pool.length];
     bc.lineIdx++;
     const line = [raw[0], fill(raw[1], {
       showName: bc.showName,
