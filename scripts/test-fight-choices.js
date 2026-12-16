@@ -43,9 +43,10 @@ const DEBUG = args.includes('--debug');
   const T = K.reporter('fight-choices' + (CONTROL ? ' (control)' : ''));
   const Game = await K.load({ seed: SEED0 });
   const S = globalThis.Scattering;
-  const mons = (Game.data.monsters || []).map(m => m.id).filter(id => !ONLY || ONLY.split(',').includes(id));
+  const all = (Game.data.monsters || []).map(m => m.id);
+  const mons = all.filter(id => !ONLY || ONLY.split(',').includes(id));
   const stats = { fights: 0, turns: 0, clearOffered: 0, clearLanded: 0, clearBroken: 0, cover: 0, coverBroken: 0, moves: 0, moveBroken: 0, moveRefused: 0,
-    escapes: 0, escapeBroken: 0, unknownLeak: 0, errors: 0, results: {}, notCovered: {} };
+    escapes: 0, escapeBroken: 0, escapeRule: 0, overlap: 0, unknownLeak: 0, errors: 0, results: {}, notCovered: {} };
   const broken = [];
   const note = (id, seed, what) => { if (broken.length < 40) broken.push(`${id}@${seed}: ${what}`); };
 
@@ -72,15 +73,52 @@ const DEBUG = args.includes('--debug');
   Game.tbMonsterTurn = function (m) {
     const tg = m && m.telegraph, firing = tg ? (tg.firing || 0) : 0;
     const prev = actor; actor = m; hits = [];
+    const before = pairs();
     try { return origTurn.apply(this, arguments); }
     finally {
       actor = prev;
+      oneBody(m, before);
       if (watch && watch.m === m && tg === watch.tg) {
         const resolved = m.telegraph !== tg || (tg.firing || 0) < firing;
         if (resolved) landed.push({ m, hit: hits.includes(m.key), round: (Game.tbfight || {}).round });
       }
     }
   };
+
+  // One body per square: after a monster's turn, no two standing fighters
+  // share a tile (the scene draws one body per place).
+  let curId = '';
+  function pairs() {
+    const f = Game.tbfight, out = new Set();
+    if (!f || f.over) return out;
+    const seen = new Map();
+    for (const x of f.fighters) {
+      if (!x.alive || x.fled || x.hp <= 0) continue;
+      for (const [tx, ty] of Game.fighterTiles(x)) {
+        const k = tx + ',' + ty;
+        if (seen.has(k) && seen.get(k) !== x.key) out.add([seen.get(k), x.key].sort().join('+') + '@' + k);
+        else seen.set(k, x.key);
+      }
+    }
+    return out;
+  }
+  // Counted only for a pair the monster's own turn created, with itself in it.
+  function oneBody(m, before) {
+    if (!m || !before) return;
+    for (const pr of pairs()) {
+      if (before.has(pr)) continue;
+      const who = pr.split('@')[0].split('+');
+      if (!who.includes(m.key)) continue;
+      // Passable by design: duck segments (tbSnakeMove: "or it would wall you
+      // in"; walking on them is the bite), small things that do not block
+      // (tbBlocked: mdef.blocks false), fliers passing overhead, and the ad's
+      // sponsor-creature, which is born on its host's square (sigW3c).
+      if (who.some(k => { const x = Game.tbFighter(k); const d = (x && x.mdef) || {}; return d.snake || d.blocks === false || d.flight || d.id === 'ad_sponsor'; })) continue;
+      stats.overlap++;
+      const mm = curId.split('@')[0]; (stats.overlapBy = stats.overlapBy || {})[mm] = (stats.overlapBy[mm] || 0) + 1;
+      note(curId, '', `${m.key}'s turn put ${pr}`);
+    }
+  }
 
   // Move promises are about where the walk ends, before anyone else acts: a
   // move that spends the last step of a turn already acted ends the turn,
@@ -101,11 +139,13 @@ const DEBUG = args.includes('--debug');
 
   for (let si = 0; si < SEEDS; si++) {
     const seed = SEED0 + si;
-    mons.forEach((mid, mi) => {
+    mons.forEach((mid) => {
+      const mi = all.indexOf(mid); // stable across --only, for reproduction
       Math.random = K.H.mulberry32((seed * 7919 + mi * 104729) >>> 0);
       let rs = (seed * 31 + mi) >>> 0;
       const rnd = () => { rs = (rs + 0x6D2B79F5) >>> 0; let t = rs; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
       const knows = ((si + mi) % 2) === 0;
+      curId = mid + '@' + seed;
       try {
         // Met alone in the wild (scripts/lib/fight-fixture.js): the ground kind
         // rotates so cover and water vary; every third fight carries a spear and
@@ -200,7 +240,27 @@ const DEBUG = args.includes('--debug');
         const p0 = Game.tbFighter('p');
         const bx = p0.mx, by = p0.my;
         let plan = null;
-        if (c.group === 'escape') plan = Game.fightEscapePlan(c.id.split(':')[1]);
+        let inv0 = 0;
+        if (c.group === 'escape') {
+          plan = Game.fightEscapePlan(c.id.split(':')[1]);
+          inv0 = (Game.state.scholar.inventory || []).length;
+          // The rule as decided (OPEN-QUESTIONS escape): you run at your laden
+          // speed, or unladen when you drop the pack; a chaser is outrun only
+          // when slower than that, never when as fast; dropping only ever helps.
+          if (plan && plan.ok) {
+            const spd = (m) => m.speed || (m.mdef || {}).speed || 3;
+            const laden = Game.playerSpeed();
+            const why = [];
+            if (plan.mode === 'haul' && plan.speed !== laden) why.push(`haul speed ${plan.speed} vs laden ${laden}`);
+            if (plan.mode === 'drop' && plan.speed < laden) why.push('dropping made you slower');
+            for (const x of plan.outrun) if ((x.m.mdef || {}).follows !== false && spd(x.m) >= plan.speed) why.push(`${x.m.key} outrun at speed ${spd(x.m)} vs ${plan.speed}`);
+            for (const x of plan.caught) if (spd(x.m) < plan.speed && !(x.m.mdef || {}).relentless) why.push(`${x.m.key} caught though slower`);
+            const other = Game.fightEscapePlan(plan.mode === 'drop' ? 'haul' : 'drop');
+            const h = plan.mode === 'haul' ? plan : other, d = plan.mode === 'drop' ? plan : other;
+            if (h && d && h.ok && d.ok && h.clear && !d.clear) why.push('hauling clear but dropping caught');
+            if (why.length) { stats.escapeRule++; note(mid, seed, 'escape rule: ' + why.join('; ')); }
+          }
+        }
         let res;
         let checkMove = null;
         if (c.group === 'move') {
@@ -233,6 +293,10 @@ const DEBUG = args.includes('--debug');
           const died = Game.over || !Game.tbFighter('p') || (Game.tbFighter('p').hp || 0) <= 0;
           if (plan.clear && !(over && (f0.result === 'fled')) && !died) { stats.escapeBroken++; note(mid, seed, `escape said clear, result ${f0.result}`); }
           if (!plan.clear && over && f0.result === 'fled') { stats.escapeBroken++; note(mid, seed, 'escape said caught, but fled'); }
+          // The price: dropping leaves exactly the take behind.
+          const inv1 = (Game.state.scholar.inventory || []).length;
+          if (!died && plan.mode === 'drop' && inv0 - inv1 !== plan.take.n) { stats.escapeBroken++; note(mid, seed, `drop left ${inv0 - inv1}, said ${plan.take.n}`); }
+          if (!died && plan.mode === 'haul' && inv1 !== inv0) { stats.escapeBroken++; note(mid, seed, `haul lost ${inv0 - inv1} things`); }
         }
       }
       const res = f0.over ? (f0.result || '?') : 'open';
@@ -259,6 +323,8 @@ const DEBUG = args.includes('--debug');
   T.ok(`fights ran (${stats.fights}, ${stats.leftAtStart || 0} left before the first turn, of ${(mons.length - nc.length) * SEEDS}; titans and campaign pieces not covered: ${nc.join(', ') || 'none'})`, stats.fights + (stats.leftAtStart || 0) === (mons.length - nc.length) * SEEDS && (stats.leftAtStart || 0) <= Math.ceil(0.03 * mons.length * SEEDS) && nc.length <= 8);
   T.ok(`clear offered and landed (${stats.clearOffered} offered, ${stats.clearLanded} landed)`, ONLY ? true : stats.clearLanded > 0);
   T.ok(`clear holds when the attack lands (${stats.clearBroken} broken)`, stats.clearBroken === 0);
+  T.ok(`escape follows the speed rule (${stats.escapeRule} broken)`, stats.escapeRule === 0);
+  T.ok(`one body per square (${stats.overlap} overlaps)`, stats.overlap === 0);
   T.ok(`cover blocks sight (${stats.cover} taken, ${stats.coverBroken} broken)`, stats.coverBroken === 0);
   T.ok(`moves end where they say (${stats.moves} moves, ${stats.moveBroken} broken)`, stats.moveBroken === 0);
   T.ok(`offered moves move you (${stats.moveRefused} refused)`, stats.moveRefused === 0);
