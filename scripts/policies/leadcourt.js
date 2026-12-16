@@ -30,7 +30,8 @@ function popAlive(Game) {
 function leadCourtship(Game, ctx) {
   // A peer-road player chooses other proposals; never disable Game methods
   // while time advances, since those methods also serve other actors.
-  if (ctx.refCourtshipMode === 'peer') return;
+  // 'conquest' (reference-dark ROAD_HOLD): binds by force, courts no realm.
+  if (ctx.refCourtshipMode === 'peer' || ctx.refCourtshipMode === 'conquest') return;
   try {
     const day = gday(Game);
     const st = Game.state;

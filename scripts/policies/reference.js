@@ -1527,8 +1527,9 @@ const R60_SIG = {
 };
 function urgentLife(Game, ctx) {
   if (Game.over || inFight(Game)) return;
-  // R50
-  if (has(Game, 'liveKnackChoices') && has(Game, 'chooseKnack')) {
+  // R50 (the physical arm of paths-win.js, AMBITION_PATH=physical, takes no
+  // magic: the knack is a System ability, so it is left unnamed)
+  if (has(Game, 'liveKnackChoices') && has(Game, 'chooseKnack') && process.env.AMBITION_PATH !== 'physical') {
     const ch = Game.liveKnackChoices() || [];
     if (ch.length && ch[0] && ch[0].id) { Game.chooseKnack(ch[0].id); bump(ctx, 'refKnackChosen'); }
   }
@@ -1579,7 +1580,7 @@ function fullerLife(Game, ctx) {
   if (!atHaven(Game)) return;
   const ovs = (Game.state.otherVillages || []).filter(o => o && !o.extinct && (!has(Game, 'knowsVillage') || Game.knowsVillage(o)));
   // R53
-  if (ctx.refCourtshipMode !== 'peer' && has(Game, 'proposeAlliance') && pantry >= 9000 && everyDays(Game, ctx, 'ally', 7)) {
+  if (ctx.refCourtshipMode !== 'peer' && ctx.refCourtshipMode !== 'conquest' && has(Game, 'proposeAlliance') && pantry >= 9000 && everyDays(Game, ctx, 'ally', 7)) {
     const cand = ovs.find(o => (o.opinion || 0) >= 10 && !(has(Game, 'linkWith') && Game.linkWith(o.id)) && !(has(Game, 'isAllied') && Game.isAllied('haven', o.id)) && !(has(Game, 'villageWarlike') && Game.villageWarlike(o)));
     if (cand) { Game.proposeAlliance(cand.id); bump(ctx, 'refAlliancesProposed'); }
   }

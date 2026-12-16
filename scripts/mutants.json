@@ -410,6 +410,42 @@
      "expect": "fail"
     }
    ]
+  },
+  {
+   "id": "paths-table-gates-on-godhood",
+   "why": "the Table seats only a bearer who ascended a god (forbidden: \"the table prices the run, never gates on godhood\"); the no-god-path arm can no longer win and paths-win.js must say so",
+   "file": "src/js/table.js",
+   "find": "        const full = (typeof this.deedGateReady === 'function') ? this.deedGateReady() : { ok: false };",
+   "replace": "        if (!((((this.state.scholar || {}).godhood || {}).active) || []).length) return { seat: 'none', detail: {} };\n        const full = (typeof this.deedGateReady === 'function') ? this.deedGateReady() : { ok: false };",
+   "checks": [
+    {
+     "cmd": "scripts/paths-win.js --cases none --seeds 27010,27014 --days 130 --par 2 --require-win none"
+    }
+   ]
+  },
+  {
+   "id": "paths-table-shuts-hunters",
+   "why": "one path's win broken: the Table offers no seat to a bearer named on the Hunter path; paths-win.js must report no hunter win that ended on the path (survived the any-day reading on 2026-12-15: a successor of another class sat and won seed 27007, so the check reads the strict column on seeds where a Hunter-named bearer won)",
+   "file": "src/js/table.js",
+   "find": "        const full = (typeof this.deedGateReady === 'function') ? this.deedGateReady() : { ok: false };",
+   "replace": "        if ((((this.state.scholar || {}).godpath) || {}).path === 'hunter') return { seat: 'none', detail: {} };\n        const full = (typeof this.deedGateReady === 'function') ? this.deedGateReady() : { ok: false };",
+   "checks": [
+    {
+     "cmd": "scripts/paths-win.js --cases hunter --seeds 27002,27003 --days 130 --par 2 --require-win-as hunter"
+    }
+   ]
+  },
+  {
+   "id": "paths-brawler-never-named",
+   "why": "the game can no longer name a Brawler class; paths-win.js must report the forced path never taken (its runs excluded), not count their wins",
+   "file": "src/js/godpath.js",
+   "find": "      if (!d || d.lane !== 'magic' || !d.path) continue;",
+   "replace": "      if (!d || d.lane !== 'magic' || !d.path || d.path === 'brawler') continue;",
+   "checks": [
+    {
+     "cmd": "scripts/paths-win.js --cases brawler --seeds 27002,27003 --days 130 --par 2 --require-taken brawler"
+    }
+   ]
   }
  ]
 }

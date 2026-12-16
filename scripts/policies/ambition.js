@@ -123,9 +123,40 @@ function pathCounts(Game) {
   }
   return { c, subs };
 }
+// A1 FORCED (2026-12-15, scripts/paths-win.js: "Is game winnable from all
+// potential paths?"): AMBITION_PATH=<god path> makes that path the bot's
+// intent from day one and keeps it even when the game names another class
+// (the draft keeps swapping toward it); AMBITION_SUB picks the subclass.
+// AMBITION_PATH=none / physical are the no-god-path arms (guardSheet below).
+// Unset, nothing here changes: the ordinary ambition rules run.
+function forcedPath(Game) {
+  const f = process.env.AMBITION_PATH;
+  if (!f || f === 'none' || f === 'physical') return null;
+  const D = gp(Game);
+  if (!D || !D.paths || !D.paths[f]) throw Error('AMBITION_PATH names no god path: ' + f);
+  return f;
+}
 function choosePath(Game, ctx) {
   const D = gp(Game);
   if (!D || !D.paths) return null;
+  const forced = forcedPath(Game);
+  if (forced) {
+    const subs = Object.keys((D.paths[forced] || {}).subclasses || {});
+    const want = process.env.AMBITION_SUB;
+    if (want && subs.indexOf(want) < 0) throw Error('AMBITION_SUB is not a subclass of ' + forced + ': ' + want);
+    let sub = want || null;
+    if (!sub) {
+      let cls = null;
+      try { cls = has(Game, 'godpathClass') ? Game.godpathClass('player') : null; } catch (e) { cls = null; }
+      if (cls && !cls.lapsed && cls.path === forced && cls.subclass) sub = cls.subclass;
+      else {
+        const sb = pathCounts(Game).subs[forced] || {};
+        sub = Object.keys(sb).sort((a, b) => sb[b] - sb[a])[0] || ctx.ambSub || subs[0] || null;
+      }
+    }
+    ctx._ambLocked = 1;
+    return { path: forced, sub, why: 'forced' };
+  }
   let cls = null;
   try { cls = has(Game, 'godpathClass') ? Game.godpathClass('player') : null; } catch (e) { cls = null; }
   if (cls && !cls.lapsed && cls.path) return { path: cls.path, sub: cls.subclass, why: 'class' };
@@ -195,14 +226,111 @@ function synergyPartners(Game, path) {
 function godIntent(Game, ctx) {
   _ambGame = Game;
   if (process.env.AMBITION_INTENT === '0') return;
+  const mode = process.env.AMBITION_PATH;
+  if (mode === 'none' || mode === 'physical') { ctx.ambPath = null; ctx.capOfferPriority = null; ctx.offerGuard = (G) => guardSheet(G, ctx, mode); guardSheet(Game, ctx, mode); return; }
   const pick = choosePath(Game, ctx);
   if (!pick) return;
   if (ctx.ambPath !== pick.path) { if (ctx.ambPath) bump(ctx, 'ambPathChanges'); ctx.ambPathWhy = pick.why; ctx.ambPathDay = day(Game); }
   ctx.ambPath = pick.path; ctx.ambSub = pick.sub;
   ctx.capOfferPriority = priorityFor(Game, pick.path, pick.sub);
+  if (pick.why === 'forced') ctx.offerGuard = (G) => guardSheet(G, ctx, 'forced', pick.path);
   const { c } = pathCounts(Game);
   ctx.ambPathHeld = c[pick.path] || 0;
   try { const cls = Game.godpathClass && Game.godpathClass('player'); if (cls && !cls.lapsed && !ctx.ambClassDay) { ctx.ambClassDay = day(Game); ctx.ambClass = cls.path + ':' + cls.subclass; } } catch (e) { note(ctx, 'class read: ' + e.message); }
+}
+
+// A1 THE COMMITTED SHEET (2026-12-15, paths-win.js): one rule for every
+// pick while a path is forced or refused.
+//   forced    the path's own offer first (priorityFor order; a full sheet
+//             swaps out an off-path ability, else a lower-priority one, else
+//             keeps); otherwise only a pick that does not let the game name
+//             a class on another path (godpath.js classify after the pick).
+//   none      takes magic, but never a pick that would let the game name a
+//             class (godpath.js classify on the build after the pick).
+//   physical  takes no magic at all (human skills still teach).
+// A sheet with nothing allowed is kept (level-up), or left waiting (any
+// other offer: the game has no decline for it; forced takes its best
+// instead, since a waiting sheet holds back every later level-up).
+// ctx.offerGuard hands every pick (capable, competent) to this rule.
+// Counters ambGuard*.
+function sheetSig(ch) { return JSON.stringify((ch || []).map(c => c && c.id)); }
+function ruleHolds(Game, mode, ids, forced) {
+  if (mode === 'physical') return !ids.some(id => ((has(Game, 'abilityDef') ? Game.abilityDef(id) : null) || {}).lane === 'magic');
+  const G = (globalThis.Scattering || {}).Godpath;
+  if (!G || typeof G.classify !== 'function') throw Error('Godpath.classify missing');
+  const c = G.classify(ids);
+  return mode === 'forced' ? (!c || c.path === forced) : !c;
+}
+function guardSheet(Game, ctx, mode, forced) {
+  const s = S(Game), ch = s.abilityChoices;
+  if (!ch || !ch.length || !has(Game, 'chooseAbility')) { ctx.offerHold = null; return; }
+  if (ctx.offerHold && ctx.offerHold === sheetSig(ch)) return;
+  ctx.offerHold = null;
+  if (mode === 'forced' && ctx._ambSeenSig !== sheetSig(ch)) { // evidence: how often the path is even offered
+    ctx._ambSeenSig = sheetSig(ch);
+    bump(ctx, 'ambGuardSheets');
+    bump(ctx, 'ambGuardPathCards', ch.filter(o => { const d = has(Game, 'abilityDef') ? Game.abilityDef(o.id) : null; return d && d.lane === 'magic' && d.path === forced; }).length);
+  }
+  const held = heldIds(Game);
+  const isLevel = has(Game, 'isLevelUpSheet') && Game.isLevelUpSheet();
+  const full = (s.abilities || []).length >= (has(Game, 'abilitySlots') ? Game.abilitySlots() : 6);
+  const skill = (id) => has(Game, 'isSkillLane') && Game.isSkillLane(id);
+  const score = (id, o) => (has(Game, 'buildScore') ? Game.buildScore('player', id, o) : 0);
+  // A skill teaches a human competence and takes no slot: always allowed.
+  const sk = ch.find(o => skill(o.id));
+  if (sk) { Game.chooseAbility(sk.id); bump(ctx, 'ambGuardSkill'); return; }
+  if (mode === 'forced') {
+    const pri = ctx.capOfferPriority || [];
+    const pref = pri.find(id => ch.some(o => o.id === id) && held.indexOf(id) < 0);
+    if (pref && !full) { Game.chooseAbility(pref); bump(ctx, 'ambGuardPathPicked'); return; }
+    if (pref && isLevel) {
+      const entries = (s.abilities || []).map(e => typeof e === 'string' ? { id: e, base: e } : { id: e.id, base: e.evolvedFrom || e.id });
+      const rank = (id) => { const i = pri.indexOf(id); return i < 0 ? Infinity : i; };
+      const out = entries.filter(e => e.id !== 'fusion_reactor' && rank(e.base) > rank(pref))
+        .sort((a, b) => (rank(b.base) - rank(a.base)) || (score(a.base, { without: a.base }) - score(b.base, { without: b.base })))[0];
+      if (out) { Game.chooseAbility(pref, out.id); bump(ctx, 'ambGuardPathSwapped'); return; }
+      if (has(Game, 'keepAbilities')) { Game.keepAbilities(); bump(ctx, 'ambGuardKept'); return; }
+    }
+  }
+  if (!full) {
+    const ok = ch.filter(o => ruleHolds(Game, mode, held.concat([o.id]), forced));
+    if (ok.length) {
+      let best = null;
+      for (const o of ok) { const sc = score(o.id, { onSheet: true }); if (!best || sc > best.sc) best = { o, sc }; }
+      Game.chooseAbility(best.o.id);
+      bump(ctx, 'ambGuardPicked');
+      return;
+    }
+  } else if (isLevel && has(Game, 'buildDecide')) {
+    const mine = held.filter(id => id !== 'fusion_reactor');
+    // A build that breaks the rule now (a successor arrives with their own
+    // named class) takes any swap that mends it; otherwise only a better one.
+    const broken = !ruleHolds(Game, mode, held, forced);
+    let best = null;
+    for (const o of ch) {
+      const osc = score(o.id, { onSheet: true });
+      for (const r of mine) {
+        if (!ruleHolds(Game, mode, held.filter(h => h !== r).concat([o.id]), forced)) continue;
+        if (mode === 'forced' && (ctx.capOfferPriority || []).indexOf(r) >= 0) continue; // never trade a path piece away off-path
+        const rsc = score(r, { without: r });
+        if ((broken || osc > rsc + 1) && (!best || osc - rsc > best.gain)) best = { id: o.id, r, gain: osc - rsc };
+      }
+    }
+    if (best) {
+      const entry = (s.abilities || []).find(e => ((e && (e.evolvedFrom || e.id)) || e) === best.r);
+      Game.chooseAbility(best.id, (entry && entry.id) || best.r);
+      bump(ctx, 'ambGuardSwapped');
+      return;
+    }
+  }
+  if (isLevel && has(Game, 'keepAbilities')) { Game.keepAbilities(); bump(ctx, 'ambGuardKept'); return; }
+  if (mode === 'forced' && !full) {
+    let best = null;
+    for (const o of ch) { const sc = score(o.id, { onSheet: true }); if (!best || sc > best.sc) best = { o, sc }; }
+    if (best) { Game.chooseAbility(best.o.id); bump(ctx, 'ambGuardForcedGift'); return; }
+  }
+  ctx.offerHold = sheetSig(ch);
+  bump(ctx, 'ambGuardHeld');
 }
 
 // ---------- A2 DRAFT FOR THE PATH ----------
@@ -675,7 +803,7 @@ function capstones(Game, ctx) {
 
 // ---------- A5 PEER BONDS ----------
 function peerBonds(Game, ctx) {
-  if (ctx.refCourtshipMode === 'peer') return;
+  if (ctx.refCourtshipMode === 'peer' || ctx.refCourtshipMode === 'conquest') return;
   if (busy(Game) || !has(Game, 'proposeTrade') || !has(Game, 'knowsVillage') || !has(Game, 'linkWith')) return;
   const st = Game.state, d = day(Game);
   if (d < 20 || st.pendingCounter || st.pendingAccord || st.pendingNational || st.nationalLive || st.globalLive) return;

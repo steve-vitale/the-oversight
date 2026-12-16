@@ -97,7 +97,22 @@ const referenceLeague = Object.assign({}, reference, {
       if (pn.shape === 'trade') return 'sign';
       return null;
     };
-    return reference.setup(Game, ctx);
+    const r = reference.setup(Game, ctx);
+    // ROAD_HOLD=1 (2026-12-15, scripts/paths-win.js road:league): a neighbour
+    // who raises a village link (bond-initiation.js link:accept) makes Haven
+    // that village's HEAD (proposeLink), the realm this bot never proposes.
+    // In 16/16 measured runs every known neighbour was bound that way by day
+    // ~30, so no covenant was ever possible. With ROAD_HOLD the raise is
+    // declined (the player's own No on the same screen). Unset: unchanged.
+    if (process.env.ROAD_HOLD === '1') {
+      const base = ctx.talkOverride;
+      ctx.talkOverride = (G, vid, list) => {
+        const no = (list || []).find(c => c && String(c.id) === 'link:decline');
+        if (no) { bump(ctx, 'leagueLinkRaisesDeclined'); return no; }
+        return base ? base(G, vid, list) : null;
+      };
+    }
+    return r;
   },
   diagnostics(ctx) {
     const d = reference.diagnostics(ctx);

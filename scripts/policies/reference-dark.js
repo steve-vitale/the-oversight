@@ -150,7 +150,26 @@ const referenceDark = Object.assign({}, reference, {
     ctx.capLean = 'dark'; // D5
     ctx.refNationalAnswer = (G, pn) => (pn.shape === 'conquest' ? 'yoke' : null); // D1: the Iron Court tightens the yoke
     ctx.capTrialOk = (G) => hpFrac(G) >= 0.85 && rosterN(G) >= 6; // D5
-    return reference.setup(Game, ctx);
+    const r = reference.setup(Game, ctx);
+    // ROAD_HOLD=1 (2026-12-15, scripts/paths-win.js road:dark): D1 raids only
+    // a known village Haven is not bound to, but the base binds every known
+    // neighbour first: the lead courtship (leadcourt.js) proposes the realm
+    // and a neighbour's raised link (bond-initiation.js link:accept) is
+    // accepted. In 16/16 measured runs every known neighbour was bound by day
+    // ~30 and D1 found no target all run (darkRaidNoTarget). With ROAD_HOLD
+    // the road holds: no realm courtship, no alliance or charter proposed,
+    // and a raised link is declined (the player's own No on the same
+    // screen). Unset: unchanged.
+    if (process.env.ROAD_HOLD === '1') {
+      ctx.refCourtshipMode = 'conquest'; // no realm courtship, alliance or charter of its own either (leadcourt, R53, A5)
+      const base = ctx.talkOverride;
+      ctx.talkOverride = (G, vid, list) => {
+        const no = (list || []).find(c => c && String(c.id) === 'link:decline');
+        if (no) { bump(ctx, 'darkLinkRaisesDeclined'); return no; }
+        return base ? base(G, vid, list) : null;
+      };
+    }
+    return r;
   },
   diagnostics(ctx) {
     const d = reference.diagnostics(ctx);
