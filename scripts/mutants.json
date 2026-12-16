@@ -1612,6 +1612,110 @@
      "cmd": "scripts/paths-win.js --cases brawler --seeds 27002,27003 --days 130 --par 2 --require-taken brawler"
     }
    ]
+  },
+  {
+   "id": "villager-leech-never-planned",
+   "area": "abilities",
+   "why": "villagers holding Leech never plant the stance in a tactical fight (no villager path for the ability, as before 2026-12-16)",
+   "file": "src/js/godpath.js",
+   "find": "    'leech.leech_stance': { do: 'kit_leech', plan: (I) => (I.n < 2 && I.hp > 0.6 && leechWard(I) ? 6.5 : null) },",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-leech-dive.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-leech-no-redirect",
+   "area": "abilities",
+   "why": "a villager's stance drinks nothing: the ward takes the whole blow",
+   "file": "src/js/godpath.js",
+   "find": "    const half = Math.ceil(final / 2);\n    const hp0 = h.hp;",
+   "replace": "    const half = 0;\n    const hp0 = h.hp;",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-leech-dive.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-leech-any-distance",
+   "area": "abilities",
+   "why": "the stance covers allies anywhere on the board (the card says near you)",
+   "file": "src/js/godpath.js",
+   "find": "      Math.abs((x.mx || 0) - (t.mx || 0)) + Math.abs((x.my || 0) - (t.my || 0)) <= 2 && game.npcHasAbility(x.villagerId, 'leech'));",
+   "replace": "      game.npcHasAbility(x.villagerId, 'leech'));",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-leech-dive.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-leech-stance-never-lifts",
+   "area": "abilities",
+   "why": "a villager's Leech Stance never comes down at their next turn",
+   "file": "src/js/godpath.js",
+   "find": "      if (v && v.leechStance) delete v.leechStance;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-leech-dive.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-leech-unhooked",
+   "area": "abilities",
+   "why": "tbDamage never asks a villager in stance to take the blow",
+   "file": "src/js/game.js",
+   "find": "if (GPl && GPl.villagerLeech) final = GPl.villagerLeech(this, t, final, sourceKey);",
+   "replace": "if (GPl && GPl.villagerLeech) final = final;",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-leech-dive.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dive-unhooked",
+   "area": "abilities",
+   "why": "the fish duty never lets a Water Breathing holder dive (no villager path, as before 2026-12-16)",
+   "file": "src/js/game.js",
+   "find": "if (GPd && GPd.villagerDive && GPd.villagerDive(this, vid, best.t.type)) takes = Math.max(0, takes - 1);",
+   "replace": "if (false) takes = Math.max(0, takes - 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-leech-dive.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dive-ignores-temperament",
+   "area": "abilities",
+   "why": "a keeper's find goes into Haven's stash anyway (temperament ignored)",
+   "file": "src/js/godpath.js",
+   "find": "      if (shares && game.stashState) {",
+   "replace": "      if (game.stashState) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-leech-dive.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dive-every-water",
+   "area": "abilities",
+   "why": "a dive at any water, a pond included (the card needs creek or wetland)",
+   "file": "src/js/godpath.js",
+   "find": "      if (waterType !== 'creek' && waterType !== 'wetland') return null;\n      const v = game.state.village || {}, day",
+   "replace": "      const v = game.state.village || {}, day",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-leech-dive.js"
+    }
+   ]
   }
 ]
 }

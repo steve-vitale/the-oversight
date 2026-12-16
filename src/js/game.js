@@ -7385,7 +7385,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // FISH YIELD (bal-survival 2026-10-10): a day's work with a net
           // is 2-4 fish, not 1-3. The creek feeds people who work it —
           // this is the honest alternative to foraging, not a trickle.
-          const takes = Math.max(1, Math.round(R(2, 4) * eff));
+          let takes = Math.max(1, Math.round(R(2, 4) * eff));
+          // WATER BREATHING (2026-12-16): a holder dives once a day here; the
+          // dive costs the time of one fish (godpath.js villagerDive).
+          try { const GPd = (globalThis.Scattering || {}).Godpath; if (GPd && GPd.villagerDive && GPd.villagerDive(this, vid, best.t.type)) takes = Math.max(0, takes - 1); }
+          catch (eD) { console.warn('[godpath] villager dive', eD); }
           let fkcal = 0, fn = 0;
           for (let i = 0; i < takes; i++) {
             const avail = FISH_IDS.filter(id => (best.wl[id] || 0) > 0);
@@ -41846,6 +41850,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             }
           }
         } catch (e) {}
+      }
+      // LEECH, VILLAGER HALF (2026-12-16): a villager in stance near the ally
+      // takes half of a monster's blow (godpath.js villagerLeech).
+      if ((t.kind === 'villager' || t.kind === 'player') && final > 0 && this.tbfight) {
+        try { const GPl = (globalThis.Scattering || {}).Godpath; if (GPl && GPl.villagerLeech) final = GPl.villagerLeech(this, t, final, sourceKey); }
+        catch (e) { console.warn('[godpath] villager leech', e); }
       }
       // COIN GUARD / LAST RITES (god-path 2026-10-14): per-hit absorbs on
       // the player (godpath.js absorbPlayerHit), before the godhood coins.
