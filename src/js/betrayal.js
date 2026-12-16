@@ -2968,7 +2968,7 @@
     const speakerWord = { fisher: 'a fisher with net-scarred hands', forager: 'a forager with bark under her nails', farmer: 'a farmer', scavenger: 'a scavenger' }[prof.focus] || 'their speaker';
     let pitch;
     if (cm.strainUs >= cm.strainThem) {
-      pitch = `You sit with ${ov.name}'s speaker — ${speakerWord} — and lay it out: the ${dir} ground. Their foragers are on turf your crews work, and the ground is thinning under both of you. They don't deny it. "Our children eat too," they say. "So. What do we do — split it, buy us off, or threaten us?" The fire is very quiet.`;
+      pitch = `You sit with ${ov.name}'s speaker — ${speakerWord} — and lay it out: the ${dir} ground. Their foragers are on turf your crews work, and the ground is thinning under both of you. They don't deny it. "Our people eat too," they say. "So. What do we do — split it, buy us off, or threaten us?" The fire is very quiet.`;
     } else {
       pitch = `You sit with ${ov.name}'s speaker — ${speakerWord}. Before you can open your mouth: "Your foragers. Our side of the ${dir} ground. Stripped." They let that sit. "We haven't answered it yet. We're answering it now — with you. Split it, feed us, or threaten us. Choose."`;
     }

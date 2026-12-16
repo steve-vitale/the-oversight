@@ -106,7 +106,7 @@
           if (blunt) pool.push(`"${name} kept us fed. I don't like them. I'd follow them anywhere."`);
           pool.push(`"They carried me out of the treeline when I couldn't walk. That's the whole testimony — the rest is paperwork."`);
           pool.push(`"I'm a ${occ}. I know work when I see it. They worked — every day, the same care."`);
-          if (t >= 50) pool.push(`"I'd trust them with my kids' dinner. I HAVE trusted them with my kids' dinner."`);
+          if (t >= 50) pool.push(`"I'd trust them with my dinner. I HAVE trusted them with my dinner."`);
           else if (t < 30) pool.push(`"I don't love them. But the pantry was full when it mattered. That's on the record."`);
           else pool.push(`"They kept us fed. That's the whole testimony."`);
           if (deadName) pool.push(`"${deadName} would've had good words about them. They're not here, so I'll say them instead."`);

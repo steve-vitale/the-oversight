@@ -153,7 +153,7 @@
       { at: 12, kind: 'show', text: () => `📺 The broadcast calls you "the one who kept the list." The judges are watching. Good.` },
     ],
     protected: [
-      { at: 5, kind: 'lived', text: () => `A child drew you on the haven wall. You're very tall, and there are a lot of teeth on the other side.` },
+      { at: 5, kind: 'lived', text: () => `Someone drew you on the haven wall. You're very tall, and there are a lot of teeth on the other side.` },
       { at: 12, kind: 'gossip', text: g => `In ${beatVillage(g)}, mothers tell the story of the night you stood between. The children ask for it by name.` },
     ],
     killed: [

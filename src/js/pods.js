@@ -368,7 +368,7 @@
           const v = Game.state.village || {};
           const debit = Math.min(12000, v.pantryKcal || 0);
           v.pantryKcal = (v.pantryKcal || 0) - debit;
-          lines.push(`The table names its price: ${debit.toLocaleString()} kcal, off the village's plate, into the galactic stores. You pay it. The village will eat thin this season — and every child at the fire knows exactly what the thinness bought.`);
+          lines.push(`The table names its price: ${debit.toLocaleString()} kcal, off the village's plate, into the galactic stores. You pay it. The village will eat thin this season — and everyone at the fire knows exactly what the thinness bought.`);
         } catch (e) {}
       } else if (choice === 'favor') {
         try { Game.state.systemFavorsOwed = (Game.state.systemFavorsOwed || 0) + 2; } catch (e) {}

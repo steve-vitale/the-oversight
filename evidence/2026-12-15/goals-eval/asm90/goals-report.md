@@ -1,0 +1,19 @@
+# Goals eval
+
+Source 9bce3462769076c5, seeds 5001, 5002, 5003, 5004, 5005, 5006, 5007, 5008, 5009, 5010, 5011, 5012, 5013, 5014, 5015, 5016, 90 days, 2026-12-16T03:22:29.956Z.
+
+| goal | verdict | threshold by | ledger | measures |
+|---|---|---|---|---|
+| food-limits | met | proposed | C14 | capable: met `{"hungryShare":0.087,"residentDaysGain":0.025,"lostSaved":3,"aliveGain":2.313}`<br>playloop: met `{"hungryShare":0.096,"residentDaysGain":0.18,"lostSaved":1,"aliveGain":0.5}` |
+| food-solution-power | met | proposed | C14 | capable: met `{"spearman":0.509,"meanIntakePerResidentDay":194.543,"meanPowerPerResident":6.634}`<br>playloop: met `{"spearman":0.509,"meanIntakePerResidentDay":91.656,"meanPowerPerResident":1.768}` |
+| skills-make-or-break | met | proposed | C15 | capable: met `{"residentDaysLoss":0.102,"lostMore":4,"aliveLoss":1.75,"lostNone":10,"lostCut":14}`<br>playloop: met `{"residentDaysLoss":0.231,"lostMore":0,"aliveLoss":0,"lostNone":16,"lostCut":16}` |
+| abilities-make-or-break | **not met** | proposed | C15 | capable: not met `{"residentDaysLoss":0.038,"lostMore":1,"aliveLoss":0,"lostNone":10,"lostCut":11}`<br>playloop: not met `{"residentDaysLoss":-0.023,"lostMore":0,"aliveLoss":0,"lostNone":16,"lostCut":16}` |
+| abilities-used | **not met** | proposed | C15 | capable: not met `{"playerUsedShare":0.833,"playerHeld":24,"villagerUsedShare":0.194,"villagerHeld":36,"playerNeverUsed":["blink","iron_stomach","long_table","trophy_room"],"villagerNeverUsed":["aegis_link","bird_strike","blink","bribe","cheese_wheel","coin_guard","foresight","freeze_tag","gravity_well","iron_stomach","landslide","leech","live_broadcast","long_table","mending_hands","molt","pack_hunt","raise_earth","retribution","second_wind","static_toss","stoke","switcheroo","the_crowd_moves","trophy_room","turncoat","unbreakable","war_cry","water_breathing"]}`<br>playloop: not met `{"playerUsedShare":0.733,"playerHeld":15,"villagerUsedShare":0.25,"villagerHeld":32,"playerNeverUsed":["iron_stomach","second_wind","static_toss","trophy_room"],"villagerNeverUsed":["aegis_link","bird_strike","blink","bribe","cheese_wheel","foresight","freeze_tag","gravity_well","iron_stomach","landslide","leech","long_table","mending_hands","molt","pack_hunt","raise_earth","retribution","second_wind","static_toss","stoke","the_crowd_moves","trophy_room","turncoat","unbreakable"]}` |
+| builds-gained | met | steve | C15 | capable: met `{"pathShare":1,"paths":10,"missing":[]}`<br>playloop: met `{"pathShare":1,"paths":10,"missing":[]}` |
+| villagers-own-paths | **not met** | proposed | C6 | capable: met `{"villagers":175,"grewShare":0.909,"topGoal":"alone","topGoalShare":0.08}`<br>playloop: not met `{"villagers":127,"grewShare":0.669,"topGoal":"understand","topGoalShare":0.079}` |
+| selfishness-by-personality | **not met** | proposed | C6 | capable: not met `{"generous":73,"selfish":40,"generousWorkPerDay":391.142,"selfishWorkPerDay":506.382,"ratio":0.772}`<br>playloop: not met `{"generous":77,"selfish":33,"generousWorkPerDay":414.835,"selfishWorkPerDay":550.85,"ratio":0.753}` |
+| gardens-worth-it | met | proposed | C14 | capable: met `{"gardenKcal":1222234,"gardenWorkDays":97.604,"gardenKcalPerDay":12522.355,"forageKcalPerDay":838.172,"ratio":14.94,"harvests":232,"bedsDiedToWeeds":15,"casts":{"player":422,"keeper":54,"other":158}}`<br>playloop: met `{"gardenKcal":656037,"gardenWorkDays":70.771,"gardenKcalPerDay":9269.878,"forageKcalPerDay":830.573,"ratio":11.161,"harvests":295,"bedsDiedToWeeds":0,"casts":{"player":238,"keeper":35,"other":366}}` |
+| info-both-ways | met | proposed | C5 | playloop: met `{"runShare":1,"heardPer10":7.444,"toldPer10":10.674}` |
+| run-length | met | steve | C10 | capable: met `{"meanEndDay":97.875,"ended":7,"runs":8,"capped":1}` |
+
+Slipped since baseline: abilities-make-or-break (capable), abilities-make-or-break (playloop)

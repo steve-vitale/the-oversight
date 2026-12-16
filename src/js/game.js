@@ -28418,7 +28418,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       });
       s.inventory.push({
         name: 'Hair ties (suspiciously strong cordage)', units: 3, kcalEach: 0, kg: 0.05,
-        prep: 'The village has never seen elastic. The kids are already fighting over them.',
+        prep: 'The village has never seen elastic. People are already fighting over them.',
       });
       this.say('🦆 The duck squeaks. Somehow, that helps. (Bonded keepsake — it rides in your pack now. The System is already taking notes on it.)');
       try { this.audioEvent('duckSqueak'); } catch (e) {}
@@ -33131,7 +33131,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           'takes one look at the full shelves and unshoulders the pack. "Leave the wild standing. Hauling water for the cistern."',
           'counts the pantry jars twice, then sets down the gathering sack. "We\'re eating well. Sharpening the skinning knives instead."',
           'lingers by the full pantry and laughs. "Full shelves, full bellies. Mending the palisade today — the fence won\'t fix itself."',
-          'peeks into the pantry, then turns the foraging party back. "Plenty for days. Teaching the kids snares instead — they\'ll need to know."',
+          'peeks into the pantry, then turns the foraging party back. "Plenty for days. Teaching the new hands snares instead — they\'ll need to know."',
           'rests a hand on the pantry door, satisfied. "No one\'s going hungry this week. Sitting with the fever cases instead — someone should."',
           'surveys the stacked shelves and nods. "The wild can rest. Splitting firewood instead — winter comes whether we like it or not."',
           'taps the pantry\'s fullest jar. "More than we can eat before it turns. Rendering fat instead — the lamps won\'t fill themselves."',

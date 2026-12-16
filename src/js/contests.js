@@ -4278,7 +4278,7 @@
         text: intro + `\n\nThe announcement scrolls across the sky: AT DAWN, THE SURVEYORS MAP EVERY HIDDEN CACHE IN THE VALLEY.\n\nTonight, the winter store moves — sacks, bundles, the smoked meat, all of it. Every move the cameras catch is taxed. Move it all. Let them see nothing.` + pattern,
         choices: [
           { label: 'Alone, slow, careful', sub: 'one quiet trip at a time', do: { kcal: -100, note: 'You move it yourself, one quiet trip at a time through the dark. Slow. Your back files a formal complaint.' }, next: 1 },
-          { label: 'Bring the kids', sub: 'fast and loud', do: { note: 'The kids LOVE a heist. They\'re fast. They\'re also loud. The cameras love them most of all — you may regret this.', notability: 'showmanship' }, next: 1 },
+          { label: 'Bring the loud ones', sub: 'fast and loud', do: { note: 'The loud ones LOVE a heist. They\'re fast. They\'re also loud. The cameras love them most of all — you may regret this.', notability: 'showmanship' }, next: 1 },
           { label: 'Split it: many small trips', sub: 'paranoia as logistics', do: { kcal: -200, note: 'A dozen small trips, different routes, different hours. Paranoia as logistics. Nobody sees the whole picture — including you, which is the point.' }, next: 1 },
         ] },
       { beat: 'contestCache',

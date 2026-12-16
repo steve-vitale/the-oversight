@@ -115,7 +115,7 @@ function villagerOf(Game) {
     Game._plentyDepriDayVoice(v);
     check('GREEN day voice fired exactly once', lines.length === 1);
     check('GREEN voice names the easing', /No point hauling what'll rot|full to bursting|can't take more|wild standing|eating well|Full shelves|Plenty for days|going hungry this week|wild can rest|eat before it turns|Look at all this|^🍽️ \S+ Enough\./.test(lines[0]));
-    check('GREEN voice is a choice, not a trim', /Mending the nets|Patching the boots|sitting with the elders|Hauling water|Sharpening the skinning knives|Mending the palisade|Teaching the kids snares|Sitting with the fever cases|Splitting firewood|Rendering fat|Tending the fire|Carving bowls/.test(lines[0]));
+    check('GREEN voice is a choice, not a trim', /Mending the nets|Patching the boots|sitting with the elders|Hauling water|Sharpening the skinning knives|Mending the palisade|Teaching the new hands snares|Sitting with the fever cases|Splitting firewood|Rendering fat|Tending the fire|Carving bowls/.test(lines[0]));
     const speakerOf = (l) => { const m = /^🍽️ (\S+)/.exec(l || ''); return m ? m[1] : '?'; };
     const spk1 = speakerOf(lines[0]);
     Game._plentyDepriDayVoice(v); // idempotent: still one line

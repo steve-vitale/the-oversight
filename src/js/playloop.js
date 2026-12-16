@@ -582,6 +582,10 @@
         const why = String(a.hint || '').split(/(?<=[.!?—])\s/)[0];
         return `<button type="button" class="pl-choice${/^deal_threaten$/.test(a.id) ? ' risky' : ''}" data-pl-vc="${esc(a.id)}" data-vg="${esc(a.giftKcal || 0)}"><span>${esc(head)}</span><small>${esc(why)}</small></button>`;
       });
+      // The ground question asked ("split it, buy us off, or threaten
+      // us?"): its answers come first, on the one screen, not under More.
+      const asked = ((vc && vc.actions) || []).map(a => /^deal_/.test(a.id));
+      if (asked.some(Boolean)) vRows = vRows.filter((r, i) => asked[i]).concat(vRows.filter((r, i) => !asked[i]));
     } catch (e) { console.warn('[playloop] village card', e); }
     const rows = (enc ? encRows : []).concat(vRows, lmRows, acts.map(actBtn));
     const main = rows.slice(0, nMain), rest = rows.slice(nMain);

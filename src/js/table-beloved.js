@@ -108,11 +108,11 @@
         },
       },
       {
-        say: ['ACT TWO — THE VILLAGE PERFORMS. The whole Haven takes the stage: the feast song, the children\'s game, the thing they do at the fire when they think nobody\'s filming. Everybody\'s filming. Choose the centerpiece.'],
+        say: ['ACT TWO — THE VILLAGE PERFORMS. The whole Haven takes the stage: the feast song, the fire game, the thing they do at the fire when they think nobody\'s filming. Everybody\'s filming. Choose the centerpiece.'],
         meterLine,
         choices: [
           { id: 'song', label: 'The feast song.', effects: turnCheck({ audience: 2 }), say: ['The feast song — the one about eating like it matters, because it does. Trillions of beings who never ate anything hear it and feel hungry for the first time. The ratings spike is audible.'] },
-          { id: 'game', label: 'The children\'s game.', effects: turnCheck({ audience: 1 }), say: ['The children\'s game. It\'s chaotic and half the rules are made up mid-play. The audience adores it — chaos reads as honesty at scale.'] },
+          { id: 'game', label: 'The fire game.', effects: turnCheck({ audience: 1 }), say: ['The fire game. It\'s chaotic and half the rules are made up mid-play. The audience adores it — chaos reads as honesty at scale.'] },
           { id: 'risk', label: 'The risky improv.', effects: turnCheck({ audience: -4 }), say: ['The improv dies. It just dies — wrong crowd, wrong night, wrong everything. You can hear the silence change its mind about you. The show must go on. It goes on without you, for a minute.'] },
         ],
       },

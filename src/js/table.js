@@ -1364,7 +1364,7 @@
             if (person && !person.dead) this.bumpTrust(id, -2, 'grounding fraying');
           }
         } else if (falling && to === 'estranged') {
-          this.say(`The gossip has changed its grammar around you. ${n2} talk about you the way they talk about weather — something that happens, not someone who chooses. A child asked what your laugh sounds like. Nobody could quite remember.`);
+          this.say(`The gossip has changed its grammar around you. ${n2} talk about you the way they talk about weather — something that happens, not someone who chooses. Someone new asked what your laugh sounds like. Nobody could quite remember.`);
           this.say(`Your small-talk comes out in the System's register now — clean, total, wrong. You hear yourself do it. You don't stop.`);
           try { this.recordMoment('The village started talking about the Bearer like weather.'); } catch (e) { console.warn('[grounding] recovery', e); }
         } else if (falling && to === 'hollow') {

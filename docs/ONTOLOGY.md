@@ -182,7 +182,7 @@ Build-around ability engine (Steve 2026-10-14 ability coherency rework). The 10 
 - holder_parity: blood_frenzy, feast_engine and trophy_room work for a villager holder with their own state; retribution/nowhere_man/battlefield_grace/cartographers_eye/crowd_favorite stay player-shaped because their inputs (stored charge, dodge roll, map, fans) only exist for the player (code: damageMult)
 - fight_scoped: per-fight state lives on the fight object, discarded at fight end (code: fightState)
 - never_silent: state changes that matter narrate via say() (code: frenzyHit)
-- assembly_gated: build-arounds are weak alone — full power needs 2+ same-path abilities (code: baPathCount)
+- assembly_scaled: build-arounds are weak alone and grow with every same-path ability held, past the old step at 2, up to rules.assembly.max (Steve: "I love the broken builds component of roguelites."; the price grows with it in foodPower abilityKcalCost) (code: assemblyMult)
 - cornucopia_gathers: real plant gathers advance a canonical person's streak before yield; walking keeps the chain, failed gathering, other work, combat and dawn break it (code: onForage / forageMult)
 - interest_holder_parity: each living resident holder earns once per person/day from the same opening pantry, using their own build and the shared pantry cap (code: onDayTick)
 
@@ -899,7 +899,7 @@ Food reality system. Food must be known-edible AND in edible state. Processing c
 ### foodPower (`foodPower.js`)
 Food is fuel — every System ability burns kcal from the ONE economy (no mana pool); a topped-up user OVERCHARGES (+25% impact, max with the feast buff); village pantry tiers gate villager ability uses (starving: none, tight: only when outmatched, secure: normal, abundant: bonus uses). (Steve 2026-10-14: "Abilities should be stronger, and they were always meant to be powered by food.")
 
-**Provides:** abilityKcalCost(abilityId, actionId), foodPowerGate(), overcharged(), abilityPowerMult(), overchargeMult(), overchargeLine(), villageDailyNeed(), villageFoodDays(), villageFoodTier()
+**Provides:** abilityKcalCost(abilityId, actionId, who), assemblyPriceMult(path, who), foodPowerGate(), overcharged(), abilityPowerMult(), overchargeMult(), overchargeLine(), villageDailyNeed(), villageFoodDays(), villageFoodTier()
 
 **Rules:**
 - one_economy: true (code: foodPower.js — kcal only, deducted from scholar.kcal; no mana/ability-point pool anywhere)
