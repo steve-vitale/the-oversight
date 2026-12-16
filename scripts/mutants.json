@@ -410,6 +410,78 @@
      "expect": "fail"
     }
    ]
+  },
+  {
+   "id": "food-pot-nobody-shares",
+   "why": "the old economy: every villager feeds themself from their own catch",
+   "file": "src/js/game.js",
+   "find": "return !!style && cfg.pot.includes(style) && (trust || 0) >= (cfg.minTrust || 0);",
+   "replace": "return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-pot.js"
+    }
+   ]
+  },
+  {
+   "id": "food-pot-ignores-personality",
+   "why": "everyone shares the pot whatever their temperament",
+   "file": "src/js/game.js",
+   "find": "return !!style && cfg.pot.includes(style) && (trust || 0) >= (cfg.minTrust || 0);",
+   "replace": "return (trust || 0) >= (cfg.minTrust || 0);",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-pot.js"
+    }
+   ]
+  },
+  {
+   "id": "food-pot-ignores-trust",
+   "why": "strangers share the pot from the first day",
+   "file": "src/js/game.js",
+   "find": "return !!style && cfg.pot.includes(style) && (trust || 0) >= (cfg.minTrust || 0);",
+   "replace": "return !!style && cfg.pot.includes(style);",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-pot.js"
+    }
+   ]
+  },
+  {
+   "id": "food-pot-refused-share-lost",
+   "why": "a full pantry's refused share vanishes instead of being eaten",
+   "file": "src/js/game.js",
+   "find": "potHand = Math.max(0, share - potIn - carried);",
+   "replace": "potHand = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-pot.js"
+    }
+   ]
+  },
+  {
+   "id": "food-fresh-days-net",
+   "why": "fresh days read the net burn again (the 40-50 day illusion)",
+   "file": "src/js/game.js",
+   "find": "const hist = eaten.length ? eaten : (v.burnHistory || []).filter(x => x > 0);",
+   "replace": "const hist = (v.burnHistory || []).filter(x => x > 0);",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-pot.js"
+    }
+   ]
+  },
+  {
+   "id": "food-eaten-never-recorded",
+   "why": "the day's eating is never recorded",
+   "file": "src/js/game.js",
+   "find": "v.eatHistory = (v.eatHistory || []).concat([Math.max(0, totalDrawn) + (v.lastPlayerMeal || 0)]).slice(-7);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-pot.js"
+    }
+   ]
   }
  ]
 }

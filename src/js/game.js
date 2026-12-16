@@ -17248,7 +17248,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const v = this.state.village || {};
       const fk = this.pantryFreshKcal();
       if (fk <= 0) return 0;
-      const hist = (v.burnHistory || []).filter(x => x > 0);
+      // EATEN, not net (2026-12-15): days of fresh food at what Haven eats
+      // from the pantry each day. The old net burn subtracted the day's
+      // inflows, so a village that ate its own catch read 40-50 days of fresh
+      // and the full-pantry rule held food duty back most of the run
+      // (evidence/2026-12-15/revamp-audit). Saves from before have no
+      // eatHistory yet: the measured net burn stands in for a day.
+      const eaten = (v.eatHistory || []).filter(x => x > 0);
+      const hist = eaten.length ? eaten : (v.burnHistory || []).filter(x => x > 0);
       if (!hist.length) {
         const pop = ((v.roster || []).length) || 12;
         return fk / Math.max(1, pop * 2000);
@@ -33561,8 +33568,25 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const away = !!(v.away && v.away[vid]);
       let need = (person.kcalPerDay || 2000) * (0.7 + 0.3 * healthFactor);
       try { if (!away && this.hearthStretch) need = Math.round(need * this.hearthStretch()); } catch (e) {}
-      // THEY FEED THEMSELVES FIRST: what they catch never sees the pantry
-      const ownEat = Math.min(produced, need);
+      // THE POT (Steve 2026-12-15: "Everyone has to eat." ... "To varying
+      // degree of selfishness depending on personality."): a villager who
+      // shares by temperament and trusts Haven carries the day's catch home
+      // into the pantry as real items, and eats from the pantry with
+      // everyone else. Selfish styles, strangers and anyone away feed
+      // themselves from their own catch first, as before. Conservation is
+      // exact: a share the full pantry refuses is eaten from the hand, and a
+      // crumb under one unit waits in the surplus remainder.
+      let potIn = 0, potHand = 0;
+      const potSharer = !away && this.sharesThePot(person, trust);
+      if (potSharer && produced > 0) {
+        const share = Math.min(produced, need);
+        const rem0 = Number(v._surplusRemainder) || 0;
+        potIn = this.stockSurplus(v, share) || 0;
+        const carried = (Number(v._surplusRemainder) || 0) - rem0;
+        potHand = Math.max(0, share - potIn - carried);
+      }
+      // THEY FEED THEMSELVES FIRST unless they eat from the pot
+      const ownEat = potSharer ? potHand : Math.min(produced, need);
       const dayWant = need - ownEat;
       // rhythm first: a fasting gorge draws nothing today
       const rhythm = this.mealRhythm(vid);
@@ -33658,7 +33682,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       v.takes[vid] = (v.takes[vid] || 0) + Math.round(pile.taken);
       // CAP-DOOR (sim-capdoor-b): the ledger records what the village
       // actually received. Off: gaveRec === gave, the exact statement as before.
-      const gaveRec = capdoorOn ? stored : gave;
+      // THE POT: the catch carried in for the communal meal is given too.
+      const gaveRec = (capdoorOn ? stored : gave) + potIn;
       v.gives[vid] = (v.gives[vid] || 0) + Math.round(gaveRec);
       // FAIR-SHARE RATE (longsim scale-wall r9 2026-10-13, lever 5): the
       // freeloader's clock judges the trailing-7-day NET rate, so every
@@ -33697,7 +33722,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.say(`${first} went to sleep hungry. Nobody says anything.`);
         }
       }
-      return { ate, gave, drawn: pile.taken, fasting };
+      return { ate, gave: gave + potIn, drawn: pile.taken, fasting, pot: potSharer, potIn };
+    },
+
+    // sharesThePot(person, trust): does this villager eat from the communal
+    // pot? Their sharing style (characterGen.json sharingPot.pot) and their
+    // trust in Haven (minTrust) decide. Pure read: no RNG, no state.
+    sharesThePot(person, trust) {
+      const cfg = (this.data.characterGen && this.data.characterGen.sharingPot) || null;
+      if (!cfg || !Array.isArray(cfg.pot)) return false;
+      const style = person && person.personality && person.personality.sharing;
+      return !!style && cfg.pot.includes(style) && (trust || 0) >= (cfg.minTrust || 0);
     },
 
     // hostFeast(opts) + feastPlan(): the feast as a RITUAL (feast-surge
@@ -34511,6 +34546,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // credits accrue per part during the day via resolveOneAssignment.)
       v.havenToday = {};
       v.burnHistory = (v.burnHistory || []).concat([honestNet]).slice(-7);
+      // EATEN (2026-12-15): what Haven actually ate from the pantry today,
+      // gross: every villager's draw plus your meal. pantryFreshDays reads
+      // it, because fresh food rots by how fast it is eaten, not by the
+      // net of eating and bringing in (burnHistory, the 'about N days' clock).
+      v.eatHistory = (v.eatHistory || []).concat([Math.max(0, totalDrawn) + (v.lastPlayerMeal || 0)]).slice(-7);
       // keep pantryKcal in sync (derived, not source of truth)
       v.pantryKcal = (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0);
       // FAMINE: the slow kind. -4 health/day when the pantry is bare; people

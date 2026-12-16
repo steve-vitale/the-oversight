@@ -4554,6 +4554,11 @@
     "Wellington, New Zealand",
     "rural New Zealand"
   ],
+  "sharingPot": {
+    "_doc": "Who eats from the pot (game.js sharesThePot, villagerMealDay). A villager whose sharing style is in pot, and who trusts Haven at least minTrust, carries the day's catch home into the pantry and eats from the pantry with everyone else. Everyone else (the other styles, strangers, anyone away) feeds themself from their own catch first. Steve 2026-12-15: \"Everyone has to eat.\" and \"To varying degree of selfishness depending on personality.\"",
+    "pot": ["generous", "open-handed", "communal", "fair", "pragmatic", "strategic"],
+    "minTrust": 30
+  },
   "sharingStyles": [
     "generous",
     "fair",
