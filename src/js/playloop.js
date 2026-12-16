@@ -816,10 +816,8 @@
     const g = G();
     let to = 'them';
     try {
-      const names = (t.to || []).map(id => String((g.placeLoreWho ? g.placeLoreWho(id) : '') || '')).filter(Boolean).map(n => /^(The|A|An) /.test(n) ? n[0].toLowerCase() + n.slice(1) : n);
-      if (names.length === 1) to = names[0];
-      else if (names.length === 2) to = names[0] + ' and ' + names[1];
-      else if (names.length > 2) to = names[0] + ', ' + names[1] + ' and ' + (names.length - 2) + ' more';
+      const list = g.placeLoreWhoList ? g.placeLoreWhoList(t.to || []) : '';
+      if (list) to = list;
     } catch (e) { console.warn('[playloop] told names', e); }
     const what = t.gave > 0 ? `it gave about ${Math.round(t.gave / 10) * 10} kcal` : 'it gave nothing';
     const left = LEFT_WORD[t.ground] ? `, and you left it ${LEFT_WORD[t.ground]}` : '';

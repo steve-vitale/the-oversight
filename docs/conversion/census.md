@@ -100,7 +100,7 @@ Systems: 157. Reached from the play loop: 29. Classic screens only: 60. Engine o
 | party-wiring | `party-wiring.js` | engine | 0/1 | 0 |
 | perceive | `perceive.js` | classic | 0/1 | 1 |
 | person-trust | `person-trust.js` | engine | 0/3 | 0 |
-| place-lore | `placeLore.js` | play-loop | 5/10 | 0 |
+| place-lore | `placeLore.js` | play-loop | 6/11 | 0 |
 | playloop | `playloop.js` | play-loop | 0/1 | 0 |
 | playloop-fight | `playloop-fight.js` | play-loop | 0/1 | 0 |
 | pods | `pods.js` | classic | 0/26 | 5 |

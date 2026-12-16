@@ -1823,6 +1823,19 @@
      "cmd": "scripts/fight-parity.js --seeds 2"
     }
    ]
+  },
+  {
+   "id": "told-fire-doubled-comma",
+   "area": "conversation",
+   "why": "Told at the fire must not read 'a man, maybe 60s,, a woman': a described listener already closes with a comma, so the list join must not add another.",
+   "file": "src/js/placeLore.js",
+   "find": "return (/,$/.test(names[0]) ? names[0] + ' ' : names[0] + ', ')",
+   "replace": "return (names[0] + ', ')",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-place-lore-listeners.js"
+    }
+   ]
   }
  ]
 }
