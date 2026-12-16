@@ -128,7 +128,7 @@ runtime inputs require new actual browser runs, just as observer changes
 require real neutral measurement panels.
 
 Inspect screenshots too. Geometry alone cannot prove readability or cadence.
-The 2026-12-16 736 receipt keeps one response-body read failure (the Network domain dropped the climates.json body on one load); every required
+The first 2026-12-16 736 run lost one response body (the Network domain dropped climates.json on one load; the input was matched on a later load). Such a drop is recorded in netFailures, never hidden; the current receipts have none. Every required
 input is captured on a later load and matched. Earlier field-screen
 receipts (phone-frame-replay-*-r5, release-placement-frame-*-r4,
 assignment-refusal standard-*-r1) remain history for the classic field.
