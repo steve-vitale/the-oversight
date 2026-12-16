@@ -40,113 +40,10 @@ const HP = +arg('hp', 0) || null;
 const KIT = { weapon: 'hunting_spear', bow: 'bow', arrows: 'arrow', arrowN: 6 };
 
 // ---------- the choice-only player ----------
-// It plays like a careful person reading the card: dodge what it has learned,
-// use the monster's own counter when one is offered, strike when in reach,
-// close in otherwise, mend when hurt, and run when the fight is lost and the
-// card says running gets clear.
-function choiceTurn(Game, st) {
-  const v = Game.fightChoices();
-  if (!v || !v.mine) return false;
-  const C = v.choices;
-  const by = (id) => C.find(c => c.id === id);
-  const pre = (p) => C.filter(c => c.id.startsWith(p));
-  const you = v.scene.you;
-  const hpf = you.maxHp ? you.hp / you.maxHp : 1;
-  const foes = v.scene.foes;
-  const foeHp = foes.length ? Math.max(...foes.map(f => f.hp)) : 0;
-  const press = (c) => { st.log.push(c.id); Game.fightChoose(c.id); return true; };
-
-  // Run when it is lost, read off the scene the way a person would: the
-  // health bars over the last turns say who falls first, or you are low and
-  // it is still strong, or the body says it is deadly and its bar will not
-  // move; and the card says running gets clear.
-  const h = st.hist, n = h.length;
-  let losing = false;
-  if (n >= 2) {
-    const a = h[Math.max(0, n - 4)], z = h[n - 1], turns = (n - 1) - Math.max(0, n - 4);
-    const dHp = (a.hp - z.hp) / turns, dFoe = (a.foe - z.foe) / turns;
-    const rtd = dHp > 0 ? z.hp / dHp : Infinity, rtk = dFoe > 0 ? z.foe / dFoe : Infinity;
-    const deadly = foes.some(f => /death|dangerous/.test(f.feel || ''));
-    const death = foes.some(f => /death/.test(f.feel || ''));
-    // A race needs three turns to read; a thing that feels like death and
-    // whose bar will not move is read in two.
-    losing = (n >= 3 && (rtd < rtk * 0.85 || (deadly && rtk > 20))) || (death && rtk > 20);
-  }
-  if (process.env.PARITY_DEBUG) console.error('T', st.turn, JSON.stringify(h.map(q => [+q.hp.toFixed(2), +q.foe.toFixed(2)])), losing, foes.map(f => f.feel).join(','), (v.choices || []).map(c => c.id).join(' '));
-  if ((hpf < 0.3 && foeHp > 0.4) || losing) {
-    const runs = pre('escape:').filter(c => c.check);
-    const run = runs.filter(c => c.check.clear)
-      .sort((a, b) => (a.check.blows.length - b.check.blows.length) || (a.id === 'escape:haul' ? -1 : 1))[0];
-    // Turning your back within its reach gives it a free blow: step out of
-    // reach first when the card says that move does it.
-    const back = by('move:back');
-    if (run && run.check.blows.length && back && /out of its reach/.test(back.promise) && !st.backed) { st.backed = true; return press(back); }
-    if (run && (!run.check.blows.length || hpf > 0.15)) return press(run);
-    // Not clear yet, but the card says it tires: run anyway and wear it down
-    // (the grid's chase: a faster chaser gives up after its pursuits).
-    const wear = runs.find(c => c.id === 'escape:haul' && /tires after/.test(c.promise));
-    if (wear && losing && hpf > 0.2) return press(wear);
-  }
-  // Dodge first: the card promised it misses you there.
-  if (!st.dodged && by('move:clear')) { st.dodged = true; return press(by('move:clear')); }
-  if (!v.acted) {
-    // Mend when hurt (a food-priced ability that heals).
-    const mend = pre('act:ability:').find(c => /heal|mend|patch|tend|bandage/i.test(c.label + ' ' + (c.promise || '')));
-    if (hpf < 0.45 && mend && !st.used[mend.id]) { st.used[mend.id] = st.turn; return press(mend); }
-    // The monster's own counter, when the card offers one (not every turn
-    // the same: a verb pressed last turn waits a turn).
-    const sig = pre('act:sig:').filter(c => !c.risky && !(st.used[c.id] >= st.turn - 1))[0];
-    if (sig) { st.used[sig.id] = st.turn; return press(sig); }
-    const strikes = pre('act:strike:').filter(c => !c.risky);
-    if (strikes.length) {
-      // The weakest foe in reach.
-      const hpOf = (c) => { const f = foes.find(x => c.id.endsWith(':' + x.key)); return f ? f.hp : 1; };
-      return press(strikes.sort((a, b) => hpOf(a) - hpOf(b))[0]);
-    }
-  }
-  // The card says striking is muted and a move flips it: move.
-  if (v.blocked && v.blocked.strike && v.moveLeft > 0 && !st.flipped) {
-    const mv = pre('move:side:')[0] || pre('move:close:')[0] || by('move:back');
-    if (mv) { st.flipped = true; return press(mv); }
-  }
-  // Nothing to hit: close in (only if it ends within reach, or toward it).
-  if (v.moveLeft > 0 && !v.acted && !st.closed) {
-    const close = pre('move:close:')[0];
-    if (close) { st.closed = true; return press(close); }
-  }
-  // Out of reach and nothing else: a ranged-free offensive ability, or study.
-  if (!v.acted) {
-    const atk = pre('act:ability:').find(c => !st.used[c.id] && !/heal|mend|patch|tend|bandage/i.test(c.label));
-    if (atk && foeHp > 0.5 && (st.turn - (st.lastAbility || -9)) >= 3) { st.used[atk.id] = st.turn; st.lastAbility = st.turn; return press(atk); }
-    const strikes = pre('act:strike:');
-    if (strikes.length) return press(strikes[0]);
-  }
-  const end = by('end:done') || by('end:hold');
-  if (end) return press(end);
-  return false;
-}
-
-function driveChoices(Game) {
-  const f0 = Game.tbfight;
-  let g = 0, lastTurnRound = -1;
-  const st = { turn: 0, used: {}, log: [], dodged: false, closed: false, hist: [] };
-  while (Game.tbfight === f0 && !f0.over && g++ < 400) {
-    if (Game.over) break;
-    if (Game.tbIsPlayerTurn()) {
-      if (f0.round !== lastTurnRound) {
-        lastTurnRound = f0.round; st.turn++; st.dodged = false; st.closed = false; st.backed = false; st.flipped = false;
-        const sc = Game.fightScene();
-        if (sc) st.hist.push({ hp: sc.you.maxHp ? sc.you.hp / sc.you.maxHp : 1, foe: sc.foes.length ? Math.max(...sc.foes.map(x => x.hp)) : 0 });
-      }
-      const before = JSON.stringify([f0.round, Game.tbFighter('p') && [Game.tbFighter('p').mx, Game.tbFighter('p').my, Game.tbFighter('p').moveLeft, Game.tbFighter('p').acted]]);
-      let ok = false;
-      try { ok = choiceTurn(Game, st); } catch (e) { console.warn('[parity] choice', e.message); ok = false; }
-      const after = JSON.stringify([f0.round, Game.tbFighter('p') && [Game.tbFighter('p').mx, Game.tbFighter('p').my, Game.tbFighter('p').moveLeft, Game.tbFighter('p').acted]]);
-      if (!ok || before === after) { if (Game.tbfight === f0 && !f0.over && Game.tbIsPlayerTurn()) Game.tbPlayerWait(); }
-    } else Game.tbAdvance();
-  }
-  return st;
-}
+// scripts/lib/fight-choice-bot.js: it sees only Game.fightChoices() (the
+// choices, their promises, how the foes look), never the grid. The play-loop
+// sim policy fights with the same bot.
+const B = require('./lib/fight-choice-bot');
 
 // ---------- one arm ----------
 async function runArm(arm) {
@@ -182,12 +79,12 @@ async function runArm(arm) {
           if (Game.over) break;
         }
       } else {
-        log = driveChoices(Game).log;
+        log = B.drive(Game, B.state()).log;
       }
       const pEnd = Game.tbFighter('p') || p;
       const hp1 = Math.max(0, pEnd.hp || 0);
       const result = f0.over ? (f0.result || '?') : 'open';
-      rows.push({ id: md.id, wave: md.wave, seed, known, result, won: result === 'won' ? 1 : 0, died: (Game.over || hp1 <= 0) ? 1 : 0,
+      rows.push({ id: md.id, wave: md.wave, seed, known, result, won: (result === 'won' || result === 'routed') ? 1 : 0, died: (Game.over || hp1 <= 0) ? 1 : 0,
         dmg: Math.max(0, hp0 - hp1), dmgFrac: maxHp ? Math.max(0, hp0 - hp1) / maxHp : 0, rounds: f0.round || 0,
         kcal: Math.max(0, kcal0 - (Game.state.scholar.kcal || 0)), log: log ? log.slice(0, 30) : undefined });
       if (Game.tbfight && !Game.tbfight.over) { try { Game.tbEnd('fled'); } catch (e) { Game.tbfight = null; } }
@@ -209,6 +106,8 @@ function summarize(rows) {
   for (const a of Object.values(fam)) { a.winRate = a.won / a.n; a.deathRate = a.died / a.n; a.fleeRate = a.fled / a.n; a.dmg /= a.n; a.rounds /= a.n; a.kcal /= a.n; }
   return fam;
 }
+// A fight is won when the field is yours: every foe down ('won') or the
+// rest broken and gone ('routed', which pays its carcasses and loot too).
 // Parity, per family: the choices player wins at least as often less 10
 // points, dies no more often plus 10 points, and takes no more than 1.25x
 // the grid player's damage (plus 5% of max HP). Rounds and food are

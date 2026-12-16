@@ -18,7 +18,8 @@
 //   - close/dist/back/side/behind/together: where the move ends is what it said;
 //   - escape: a "you get clear" escape ends the fight fled; a "caught" one does not;
 //   - unknown: an unknown monster's choices never offer "clear" and never name its attack;
-//   - pressable: a move that is offered moves you.
+//   - pressable: a move that is offered moves you; a strike that is offered is taken;
+//   - health: a foe's health is a number only once its attack is survived, words before.
 // --control breaks one promise on purpose (the clear move walks to a square
 // the attack will hit) and must FAIL: the observer catches a broken promise.
 //
@@ -46,7 +47,7 @@ const DEBUG = args.includes('--debug');
   const all = (Game.data.monsters || []).map(m => m.id);
   const mons = all.filter(id => !ONLY || ONLY.split(',').includes(id));
   const stats = { fights: 0, turns: 0, clearOffered: 0, clearLanded: 0, clearBroken: 0, cover: 0, coverBroken: 0, moves: 0, moveBroken: 0, moveRefused: 0,
-    escapes: 0, escapeBroken: 0, escapeRule: 0, overlap: 0, unknownLeak: 0, errors: 0, results: {}, notCovered: {} };
+    escapes: 0, escapeBroken: 0, escapeRule: 0, overlap: 0, unknownLeak: 0, hpLeak: 0, strikes: 0, strikeRefused: 0, errors: 0, results: {}, notCovered: {} };
   const broken = [];
   const note = (id, seed, what) => { if (broken.length < 40) broken.push(`${id}@${seed}: ${what}`); };
 
@@ -174,6 +175,12 @@ const DEBUG = args.includes('--debug');
         try { fc = Game.fightChoices(); } catch (e) { stats.errors++; note(mid, seed, 'choices: ' + e.message); break; }
         const list = fc.choices;
         const knownNow = f0.fighters.some(x => (x.kind === 'monster' || x.kind === 'hostile') && x.alive && Game.encTelegraphKnown(x));
+        // Its health shows as a number only once its attack is survived.
+        for (const fr of (fc.scene || {}).foes || []) {
+          const m = Game.tbFighter(fr.key);
+          if (m && !Game.encTelegraphKnown(m) && fr.hp != null) { stats.hpLeak++; note(mid, seed, `${fr.key} health shown before it is known`); }
+          if (!fr.look) { stats.hpLeak++; note(mid, seed, `${fr.key} has no look`); }
+        }
         if (!knownNow) {
           if (list.some(c => c.id === 'move:clear')) { stats.unknownLeak++; note(mid, seed, 'unknown monster offered clear'); }
           for (const c of list) for (const n of attackNames) if (n && n.length > 3 && (c.label + ' ' + c.promise).includes(n)) { stats.unknownLeak++; note(mid, seed, `unknown names "${n}" in ${c.id}`); }
@@ -290,6 +297,8 @@ const DEBUG = args.includes('--debug');
         }
         try { res = Game.fightChoose(c.id); } catch (e) { stats.errors++; note(mid, seed, c.id + ': ' + e.message); break; }
         if (arrival) { const a = arrival; arrival = null; a(); }
+        // An offered strike is one the engine takes (never refused unseen).
+        if (/^act:strike:/.test(c.id)) { stats.strikes++; if (res && res.ok === false) { stats.strikeRefused++; note(mid, seed, `${c.id} refused: ${c.promise}`); } }
         if (c.group === 'escape' && plan && plan.ok) {
           stats.escapes++;
           const over = Game.tbfight !== f0 || f0.over;
@@ -333,6 +342,8 @@ const DEBUG = args.includes('--debug');
   T.ok(`offered moves move you (${stats.moveRefused} refused)`, stats.moveRefused === 0);
   T.ok(`escape does what it said (${stats.escapes} escapes, ${stats.escapeBroken} broken)`, stats.escapeBroken === 0);
   T.ok(`unknown monsters: movement facts only (${stats.unknownLeak} leaks)`, stats.unknownLeak === 0);
+  T.ok(`health in words until its attack is survived (${stats.hpLeak} leaks)`, stats.hpLeak === 0);
+  T.ok(`offered strikes are taken (${stats.strikes} strikes, ${stats.strikeRefused} refused)`, stats.strikes > 0 && stats.strikeRefused === 0);
   T.ok(`no errors (${stats.errors})`, stats.errors === 0);
   T.done();
 })().catch(e => { console.error(e); process.exitCode = 1; });
