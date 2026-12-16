@@ -1617,6 +1617,16 @@ What a place has given, learned only from what people brought
 
 **Consumes:** —
 
+### playloop-fight (`playloop-fight.js`)
+The fight in the play loop's place scene (ledger C11; Steve
+
+**Provides:** —
+
+**Rules:**
+—
+
+**Consumes:** —
+
 ### playloop (`playloop.js`)
 The play loop screen (Steve approved 2026-12-14: "Yes go with
 

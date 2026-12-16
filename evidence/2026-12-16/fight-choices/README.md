@@ -87,3 +87,33 @@ fight can be read early.
   hunters (mdef.scentHunter), water things never leave the water.
 - A fled fight counts as met, not beaten: progression.js already counts it
   (startCombat wrap) and only a kill records the wave kill.
+
+## Browser proof (real controls, phone)
+
+`NODE_PATH=<a folder holding playwright> node evidence/2026-12-16/fight-choices/browser-proof.js`
+serves this worktree on a free loopback port and plays at 390x844 and
+390x736 as a touch phone (Chromium, isMobile, hasTouch, service workers
+blocked). PREPARED SCENE, labelled: a fresh debug run on a wild node (the
+w3spool scenario's setup), the knack named, the monster set on the place
+(the deer known, the others unknown), and an observer on tbEnd to record how
+the fight ended. Everything after that is a trusted tap on a real button.
+Receipt: `browser-receipt.json`; screenshots `<monster>-<height>-*.png`
+(0 the place, 1-2 the fight, 9 after).
+
+| monster (family) | start | 844 | 736 |
+|---|---|---|---|
+| gallowdeer (wave 1) | the place's own "Strike first" | won, 11 taps | won, 11 taps |
+| mirror_stag (wave 2) | the place's own "Strike first" | won, 7 taps | won, 6 taps |
+| redactor (wave 3) | the place draws no standoff for it: startCombat from the prepared place | lost, 10 taps | lost, 9 taps |
+
+Every fight frame fit one screen at both sizes (no scroll, no button below
+the fold, 0 page errors). The deer took "Out of its attack" at 844 and the
+beam missed. After the fight the place screen returns with the engine's
+own outcome line (the deer: venison, the carcass on the ground).
+
+Inspected by eye: the deer's place (calm sprite), the fight (aggro sprite,
+the beam's tell as the line, the promises), the after screen. A failed
+first trace is kept in mind, not in files: the first run tapped nothing
+because the new run's knack sheet was up (now named in the prepared scene),
+and the 736 frames overflowed by 54 px until the scene shrank on short
+phones and the list kept three up front.
