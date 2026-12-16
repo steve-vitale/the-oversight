@@ -68,7 +68,7 @@ Systems: 159. Reached from the play loop: 50. Classic screens only: 41. Engine o
 | graves | `graves.js` | play-loop | 3/9 | 2 |
 | haven-life | `havenLife.js` | play-loop | 10/12 | 0 |
 | havenGrowth | `havenGrowth.js` | play-loop | 2/18 | 1 |
-| hierarchy | `hierarchy.js` | play-loop | 32/69 | 1 |
+| hierarchy | `hierarchy.js` | play-loop | 31/69 | 1 |
 | intuitions | `intuitions.js` | play-loop | 2/4 | 0 |
 | journal | `journal.js` | classic | 0/37 | 4 |
 | journeys | `journeys.js` | play-loop | 14/23 | 1 |

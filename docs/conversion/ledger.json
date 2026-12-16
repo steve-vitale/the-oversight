@@ -221,7 +221,7 @@
    "title": "Snares, stashes and theft",
    "status": "done",
    "steve": "Idk about snare setting. Seems like snares should be wilderness only and they should be marked in the map. Anyone's snares, including other havens. Stealing is an event that can occur. Stashes should still exist, again.",
-   "today": "Done 2026-12-16 (fieldStores.js). Agent decision on Steve's open call: snare setting stays, wilderness only. Snares are set only in the wild (refused in the game's voice on Haven, villages, ruins, buildings, streets); the bearer sets a held snare or makes one from a known recipe at the place. Every haven sets and checks its own snares with the same odds; each haven's snares are marked on the map once you have stood on their ground, yours always. Theft of a catch is an event both ways: yours emptied by the nearest haven (food to their pantry, said with their tracks), theirs robbed by you (seen 35%: trust and tension move). Stashes are buried and dug up from the place and marked on the map. Sim (16 seeds x 60 days, playloop): the bearer set 27 snares in 11/16 seeds and collected 85 catches; other havens took home 706; 8 catches stolen from the bearer, 1 by the bearer; 86 stashes buried, 63 dug. Snare setting depends on the bearer holding a snare or knowing a trap recipe and its materials. Theft and seen rates are marked fallbacks.",
+   "today": "Done 2026-12-16 (fieldStores.js). Agent decision on Steve's open call: snare setting stays, wilderness only. Snares are set only in the wild (refused in the game's voice on Haven, villages, ruins, buildings, streets); the bearer sets a held snare or makes one from a known recipe at the place. Every haven sets and checks its own snares with the same odds; each haven's snares are marked on the map once you have stood on their ground, yours always. Theft of a catch is an event both ways: yours emptied by the nearest haven (food to their pantry, said with their tracks), theirs robbed by you (seen 35%: trust and tension move). Stashes are buried and dug up from the place and marked on the map. Sim (16 seeds x 60 days, playloop): the bearer set 24 snares in 11/16 seeds and collected 86 catches; other havens took home 751; 9 catches stolen from the bearer, 2 by the bearer; 89 stashes buried, 65 dug. Snare setting depends on the bearer holding a snare or knowing a trap recipe and its materials. Theft and seen rates are marked fallbacks.",
    "doneWhen": [
     "Snares: wilderness only, every haven's snares marked on the map, theft of a catch is an event",
     "Stashes are made and found from the play loop"
@@ -245,7 +245,7 @@
    "title": "Loot: some refills, some is first come, first served",
    "status": "done",
    "steve": "Yes some loot items should refill, others are first come first serve is my instinct but might need to be simulated.",
-   "today": "Done 2026-12-16 (lootClaims.js). The panel (scripts/loot-panel.js, 160 runs on 16 matched seeds per policy, playloop and capable) kept every class first come, first served: refilled rooms were never searched again (0/16), refilled caches became a chore (one spot 3+ times in 9/16 seeds) and cost capable 3 lost runs, refilled hoards were re-taken on one policy only. Other havens and Haven's own people away reach rooms, caches and hoards first (food to their pantry); the game says so at the spot with tracks. Sim: 35 spots taken first by others in 16/16 seeds, 12 by the bearer. Take rates and refill days are marked fallbacks in early-variety.json; the refill machinery stays for a class a later panel may switch.",
+   "today": "Done 2026-12-16 (lootClaims.js). The panel (scripts/loot-panel.js, 160 runs on 16 matched seeds per policy, playloop and capable) kept every class first come, first served: refilled rooms were never searched again (0/16), refilled caches became a chore (one spot 3+ times in 9/16 seeds) and cost capable 3 lost runs, refilled hoards were re-taken on one policy only. Other havens and Haven's own people away reach rooms, caches and hoards first (food to their pantry); the game says so at the spot with tracks. Sim: 37 spots taken first by others in 16/16 seeds, 11 by the bearer. Take rates and refill days are marked fallbacks in early-variety.json; the refill machinery stays for a class a later panel may switch.",
    "doneWhen": [
     "Which loot refills and which is first come, first served is decided by a sim comparison (both ways, the panel)",
     "Other havens and villagers can take first-come loot before you"
@@ -293,18 +293,19 @@
   {
    "id": "C12",
    "title": "Haven and its social life",
-   "status": "in-progress",
+   "status": "done",
    "steve": "So many social mechanics.",
-   "today": "Played in the play loop's evening since 2026-12-16 (havenLife.js, playloop-haven.js): the classic beats row as one ask at a time with 'Not now' (29 kinds, the beat's own words), Haven's people (talk with real conversation turns, comfort, amends, errands, mediation, confrontation, give, ask, use-names for adults), and gatherings (feasts, graves, shelter, the links, the neighbours, standing, the relay). Every choice runs the classic button's own Game function; a source check proves every classic beat and the 56 Haven-panel and person-card verbs are reachable. Phone proof at 390x844 and 390x736 for an ask, people, a conversation, a use-name and a grave. Sim: 18 ask kinds, 9 person verbs and 10 gatherings fired across 16 seeds. Still open: the asks whose engine triggers never came up in 60-day sims (kin, road village, link crises, war party, watchers, national court, the switchboard, relay scenes, justice) are mapped to their functions but not yet run in a test or a sim; gardens are the garden revamp's play-loop screen.",
+   "today": "Done 2026-12-16 (havenLife.js, playloop-haven.js): played in the play loop's evening. The classic beats row comes one ask at a time with 'Not now' (29 kinds, the beat's own words); Haven's people (talk with real conversation turns, comfort, amends, errands, mediation, confrontation, give, ask, use-names for adults; no newborns); gatherings (feasts, graves, shelter, the links' tribute, grain and debts, the neighbours, standing, the relay). Every choice runs the classic button's own Game function; a source check proves every classic beat and the 56 Haven-panel and person-card verbs are reachable, and the asks the bot never met are staged and answered in test-haven-talk-asks.js. Phone proof at 390x844 and 390x736 (an ask, people, a conversation, a use-name, a grave). Sim (16 seeds x 60 days, playloop): 20 ask kinds, 9 person verbs and 14 gatherings fired, 0 bot errors; never met in 60 days: kin, a road village, a war party, the Watchers, the relay's keeper and scenes, justice. Gardens are the garden revamp's own play-loop screen.",
    "doneWhen": [
     "Each is played in the play loop's form, with its authored content"
    ],
    "sim": "Existing social metrics per policy.",
    "done": [
-    "Evening asks, Haven's people, conversations, use-names, graves, feasts and shelter played in the play loop (test-haven-talk.js, phone proof)"
+    "Evening asks, Haven's people, conversations, use-names, graves, feasts, shelter, links, neighbours, standing and the relay played in the play loop (test-haven-talk.js, test-haven-talk-asks.js, phone proof)"
    ],
    "proof": [
     "scripts/test-haven-talk.js",
+    "scripts/test-haven-talk-asks.js",
     "evidence/2026-12-16/playloop-haven-phone/README.md",
     "evidence/2026-12-16/haven-life-coverage/README.md"
    ]
@@ -314,7 +315,7 @@
    "title": "The long game: growth, gods, titans and the Table",
    "status": "in-progress",
    "steve": "There's basically nothing in the game that can't get ported in terms of gameplay and content designed.",
-   "today": "Since 2026-12-16 the Table seat is an evening ask in the play loop when the Table is set (tablePreview), taken through the seat-taker; the Table's choices (who sits, the doors, the beats) are drawn and answered in the play loop (chooseTableOption) and the classic Table sheet stands down; titans' musters (war council, Haven's commitment, outfitting, bait) are evening asks (titanSelfDo). Proven by test-table-evening.js and the phone proof (seat to the first beat). Still open: the Table's trial fights are played by the place scene (another worker's fight port), a titan fought alone is another worker's, and no play-loop bot run has reached the Table (set in 2/16 sim runs, the bot's judgment waited), so no Table win has yet been seen in a play-loop sim.",
+   "today": "Since 2026-12-16 the Table seat is an evening ask in the play loop when the Table is set (tablePreview), taken through the seat-taker; the Table's choices (who sits, the doors, the beats) are drawn and answered in the play loop (chooseTableOption) and the classic Table sheet stands down; titans' musters (war council, Haven's commitment, outfitting, bait) are evening asks (titanSelfDo). Proven by test-table-evening.js and the phone proof (seat to the first beat). Still open: the Table's trial fights are played by the place scene (another worker's fight port), a titan fought alone is another worker's, and no play-loop bot run has reached the Table (set on 73 evenings in 4/16 sim runs; the bot's Table judgment waited every time), so no Table win has yet been seen in a play-loop sim.",
    "doneWhen": [
     "A run can be won at the Table without leaving the play loop"
    ],
