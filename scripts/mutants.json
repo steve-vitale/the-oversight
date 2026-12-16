@@ -1849,6 +1849,45 @@
      "cmd": "scripts/godpath/test-villager-roster-people-menu.js"
     }
    ]
+  },
+  {
+   "id": "kin-grandchildren-minor",
+   "area": "brain",
+   "why": "Adults only: a keepsake's grandchildren were aged 4-10; restore that and a generated relative is a child again.",
+   "file": "src/js/game.js",
+   "find": "kinAge = Math.max(18, age - (44 + Math.floor(Math.random() * 7)));",
+   "replace": "kinAge = 4 + Math.floor(Math.random() * 7);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-kin-adults.js"
+    }
+   ]
+  },
+  {
+   "id": "kin-lifeseed-filler-any-age",
+   "area": "brain",
+   "why": "Adults only: a biography's filler relatives must be ones the character is old enough to have grown; without the age rule a 19-year-old names a son or grandchildren.",
+   "file": "src/js/lifeseed.js",
+   "find": " && (!this.kinAgeOk || this.kinAgeOk(k.relation, char.age || 30))",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-kin-adults.js"
+    }
+   ]
+  },
+  {
+   "id": "kin-daughter-gate-young-parent",
+   "area": "brain",
+   "why": "Adults only: a grown daughter needs a parent of 40 or more; the old 20 gate gives a 20-year-old a daughter.",
+   "file": "src/js/game.js",
+   "find": "if (kin === 'daughter' || kin === 'son') return age >= 40;",
+   "replace": "if (kin === 'daughter' || kin === 'son') return age >= 20;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-kin-adults.js"
+    }
+   ]
   }
  ]
 }
