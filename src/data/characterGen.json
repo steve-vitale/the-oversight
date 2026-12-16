@@ -4557,7 +4557,11 @@
   "sharingPot": {
     "_doc": "Who eats from the pot (game.js sharesThePot, villagerMealDay). A villager whose sharing style is in pot, and who trusts Haven at least minTrust, carries the day's catch home into the pantry and eats from the pantry with everyone else. Everyone else (the other styles, strangers, anyone away) feeds themself from their own catch first. Steve 2026-12-15: \"Everyone has to eat.\" and \"To varying degree of selfishness depending on personality.\"",
     "pot": ["generous", "open-handed", "communal", "fair", "pragmatic", "strategic"],
-    "minTrust": 30
+    "minTrust": 30,
+    "_keep": "How much of a surplus each person keeps for themself, 0..1 (foodStore.js selfishness; Steve 2026-12-15: \"Each villager needs to pursue their own path to success and power. To varying degree of selfishness depending on personality.\"). keep is read by sharing style, temperKeep nudges it by temperament. The kept share goes into their own store (store: dried for keeping, capKcal at most, shelfDays), feeds their own meals and their own growth (Feed it), and their own pursuits count for Haven's pulling-weight ledger by the share they give (1 - keep). Agent decision on parked Q25/Q26 (2026-12-16); the numbers are a reading of the styles' words, to be set by simulation.",
+    "keep": { "generous": 0, "open-handed": 0, "communal": 0, "fair": 0.15, "pragmatic": 0.25, "strategic": 0.35, "transactional": 0.45, "secretive": 0.5, "grudging": 0.55, "stingy": 0.65, "selfish": 0.75, "hoarder": 0.8, "_default": 0.25 },
+    "temperKeep": { "warm": -0.1, "gentle": -0.1, "earnest": -0.05, "prickly": 0.1, "withdrawn": 0.05, "intense": 0.05, "mischievous": 0.05, "sardonic": 0.05 },
+    "store": { "capKcal": 10000, "dryMult": 0.8, "shelfDays": 15 }
   },
   "sharingStyles": [
     "generous",

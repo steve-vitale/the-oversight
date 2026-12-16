@@ -74,6 +74,7 @@ const ASSETS = [
   "./src/js/abilityActions.js?v=5d2540e12-20261212-235057",
   "./src/js/buildarounds.js?v=5d2540e12-20261212-235057",
   "./src/js/foodPower.js?v=5d2540e12-20261212-235057",
+  "./src/js/foodStore.js?v=5d2540e12-20261212-235057",
   "./src/js/monsterBehaviors.js?v=5d2540e12-20261212-235057",
   "./src/js/partyTactics.js?v=5d2540e12-20261212-235057",
   "./src/js/sigW3a.js?v=5d2540e12-20261212-235057",
