@@ -1002,10 +1002,16 @@ Central game controller. Owns state, map, day loop, actions, encounters, combat,
 ### gardenCultivation (`gardenCultivation.js`)
 Haven-sized beds, crop profiles, saved crop cycles and food-powered cultivation shared by player and NPC gardeners.
 
-**Provides:** gardenCapacity(), gardenCapacityHint(), gardenHarvestOrigin(plot), gardenProfile(pid, form), gardenCropProfile(plot), gardenPlant(plot, pid, day), gardenGrowthLeft(plot, day), gardenHarvestUnits(plot), gardenHarvestTaken(plot, day), gardenWorkGate(), gardenSlot(index), gardenMakeGate(), gardenMaintain(vid), reclaimGarden(vid), gardenMagicPlan(vid), gardenMagicGate(vid), cultivateGarden(vid), gardenKeeperReady(vid), setGardenKeeper(vid), gardenKeeperTurn()
+**Provides:** gardenCapacity(), gardenCapacityHint(), gardenHarvestOrigin(plot), gardenProfile(pid, form), gardenCropProfile(plot), gardenPlant(plot, pid, day), gardenGrowthLeft(plot, day), gardenHarvestUnits(plot), gardenHarvestTaken(plot, day), gardenWorkGate(), gardenSlot(index), gardenMakeGate(), gardenMaintain(vid), reclaimGarden(vid), gardenMagicPlan(vid), gardenMagicGate(vid), cultivateGarden(vid), gardenKeeperReady(vid), setGardenKeeper(vid), gardenKeeperTurn(), gardenWeedFactor(plot), gardenExpectedUnits(pid), gardenSowValue(pid, form) -> {units, kcalHarvest, ripeDay, perDay, again, longWait}, gardenMagicCasters(), gardenMagicTurn(), gardenVolunteer(), gardenRipeWaiting()
 
 **Rules:**
 - owned_magic: cultivation uses the actual player's or resident's own held abilities and food; per-bed daily limits survive replanting (code: gardenMagicPlan, gardenMagicGate, cultivateGarden)
+- care_not_chores: weeds cost yield, never a crop within days: each untended day takes care.weedLossPerDay of the harvest down to care.weedFloor, and only care.untendedDeathDays of neglect kills it; Steve: "Decisions, not chores" (code: gardenWeedFactor, gardenTick)
+- yield_by_simulation: new crop harvests are profile units x yieldScale, set by scripts/garden-calibrate.js so a tended bed beats the same work spent foraging; Steve 2026-12-15: "Gardens need to be worth it" (code: gardenHarvestUnits)
+- every_green_hand: each resident at Haven who holds Green Thumb or Green Whisper casts on the beds once a day when their own belly allows, strongest first, not only the caretaker (code: gardenMagicCasters, gardenMagicTurn)
+- volunteers: with beds and no caretaker named or refused, a resident at Haven takes the garden as their own work: green magic first, then green hands, then plant knowledge; selfish sharing styles volunteer only for their own magic (code: gardenVolunteer)
+- ripe_does_not_keep: a full pantry sends foragers to other work because the wild keeps, but a ripe bed does not: the caretaker still brings it in (code: gardenRipeWaiting, resolveOneAssignment throttle branch)
+- honest_sowing: the sow choice says the day a crop ripens and, for a known plant, what a harvest gives and how often (code: gardenSowValue)
 - saved_cycles: planted legacy crops retain their timing; new crop profiles and growth magic persist on the actual Haven plots (code: gardenCropProfile, gardenPlant, gardenHarvestTaken)
 
 **Consumes:** state.village, state.scholar, gardenPlots(), useAbility(abilityId, actionId, target)

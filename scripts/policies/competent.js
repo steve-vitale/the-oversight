@@ -2745,7 +2745,11 @@ function trySow(Game, ctx) {
   if(!plot)return false;
   // ctx.maxSowDays (2026-11-18): a layered policy may refuse seed that cannot
   // ripen in a run (the screen prints the days); unset, competent sows as before.
-  const opts=(Game.sowOptions()||[]).filter(o=>!ctx.maxSowDays||!(o.growthDays>ctx.maxSowDays)).sort((a,b)=>a.growthDays-b.growthDays||(b.kcalEach||0)-(a.kcalEach||0));
+  // Garden revamp (2026-12-15): the sow line now says when a crop ripens and,
+  // known, what a bed gives; a player passes over one marked a long wait and
+  // reaches for the most food per bed-day. Older games without those fields
+  // keep the quickest-first order.
+  const opts=(Game.sowOptions()||[]).filter(o=>!ctx.maxSowDays||!(o.growthDays>ctx.maxSowDays)).filter(o=>!o.longWait&&!o.notFood).sort((a,b)=>((b.perDay??-1)-(a.perDay??-1))||a.growthDays-b.growthDays||(b.kcalEach||0)-(a.kcalEach||0));
   if(!opts.length)return false;
   const inside=Game.state.scholar.insideHaven,active=gardenActorGuard(Game);
   try {

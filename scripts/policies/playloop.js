@@ -275,14 +275,18 @@ function water(P, ctx) {
   }
 }
 
-// The garden card: harvest, tend, sow, and one bed to start.
+// The garden card: harvest, cast, tend, sow, and beds: two to start, then
+// as many as Haven allows once a harvest has come in (the garden has paid).
 // Whether the beds need anything (read from the status, which the card
 // shows inside or out): ripe, untended, empty with seed, or room for a bed.
-function gardenWork(P) {
+const bedTarget = (gs, ctx) => Math.min((ctx && ctx.plGarden_harvest) ? gs.capacity : 2, gs.capacity);
+const sowable = gc => gc.seeds.find(o => !o.notFood && !o.longWait);
+function gardenWork(P, ctx) {
   const gc = P.gardenChoices(), s = P.st().scholar;
   if (!gc) return false;
   const gs = gc.status;
-  return !!(gs.ripe || gs.needsTend || (gs.empty && gc.seeds.length) || (gs.dead && (s.kcal || 0) > 400) || (gs.count < Math.min(2, gs.capacity) && (s.kcal || 0) > 900));
+  return !!(gs.ripe || gs.needsTend || (gs.empty && sowable(gc)) || (gs.dead && (s.kcal || 0) > 400) || (gs.count < bedTarget(gs, ctx) && (s.kcal || 0) > 900)
+    || gc.choices.some(c => c.id === 'cultivate' && c.ok));
 }
 
 function garden(P, ctx) {
@@ -295,14 +299,15 @@ function garden(P, ctx) {
     let did = null;
     if (ok('outside')) {
       // Only step out when there is garden work to do out there.
-      if (!gardenWork(P)) break;
+      if (!gardenWork(P, ctx)) break;
       P.gardenDo('outside'); wentOut = true; continue;
     }
     if (ok('harvest')) did = P.gardenDo('harvest') !== undefined && 'harvest';
+    else if (ok('cultivate')) did = P.gardenDo('cultivate') && 'cultivate';
     else if (ok('tend')) did = (P.gardenDo('tend'), 'tend');
-    else if (ok('sow') && gc.seeds.length) did = (P.gardenDo('seed', gc.seeds[0].pid), 'sow');
+    else if (ok('sow') && sowable(gc)) did = (P.gardenDo('seed', sowable(gc).pid), 'sow');
     else if (ok('reclaim') && (s.kcal || 0) > 400) did = (P.gardenDo('reclaim'), 'reclaim');
-    else if (ok('make') && gc.status.count < 2 && (s.kcal || 0) > 900) did = (P.gardenDo('make'), 'make');
+    else if (ok('make') && gc.status.count < bedTarget(gc.status, ctx) && (s.kcal || 0) > 900) did = (P.gardenDo('make'), 'make');
     if (!did) break;
     bump(ctx, 'plGarden'); bump(ctx, 'plGarden_' + did);
   }

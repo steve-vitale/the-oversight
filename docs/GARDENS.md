@@ -1,5 +1,63 @@
 # Gardens: ordinary cultivation, invested magic and Haven growth
 
+## The garden revamp (2026-12-15)
+
+Steve: "Gardens need to be worth it if they're going to take that long and
+require so much care." and "Revamp garden entirely."
+
+What changed (rules in the `gardenCultivation.js` header; proof
+`scripts/test-garden-revamp.js`; mutants `garden-*` in `scripts/mutants.json`):
+
+- **Care, not chores.** A missed day costs a tenth of the harvest, down to
+  40%. Only 21 untended days kill a crop, not 6 (`gardening.json` `care`).
+  The tend line warns once the weeds cost something.
+- **Every green hand.** Each resident at Haven who holds Green Thumb or Green
+  Whisper casts on the beds once a day, strongest first, paid from their own
+  belly, as practice on their own path. Before, only the named caretaker
+  could, and nobody was named, so only the player ever cast.
+- **Volunteers.** With beds and no caretaker named, a resident takes the garden
+  as their own work. Green magic goes first, then green hands, then plant
+  knowledge. A selfish sharing style volunteers only when the garden is their
+  own magic's path. "No standing caretaker" is respected.
+- **Honest sowing.** A seed says the day it ripens. For a plant you know, it
+  also says what a harvest gives and how often. Seeds are ordered by food per
+  bed-day, not by quickest growth. A seed that takes more than 120 days
+  (`sowHorizonDays`) says "a long wait", and both bots pass it over. A guided seed (a villager knows it, you don't) shows its
+  timing but never its food.
+- **A ripe bed does not keep.** The full-pantry rule still sends foragers to
+  wood, water and stone, because the wild keeps. The caretaker still picks a
+  ripe bed.
+- **Yield is a simulation number** (`gardening.json` `yieldScale`, set by
+  `scripts/garden-calibrate.js` on 16 screening seeds that are never the goal
+  seeds). It stays ×1: see below.
+
+What the measuring found, and why yield stays ×1
+(`evidence/2026-12-15/revamp-audit`):
+
+- With raids possible, no yield from ×1 to ×8 makes an ordinary garden worth
+  its work for either bot: 2-4 harvests in 16 runs. Neighbours' raids come
+  every 4-6 days and trample two beds half the time. The deal that stops them
+  can only be made in the classic screens (ledger C7).
+- With neighbours settled (a measuring arm, never written to the game), the
+  play-loop garden gives 22 harvests and 0.89× a forage day at ×1, 1.69× at ×2.
+- Villagers eat 94-98% of their food from their day's production number, not
+  from the pantry (Q26). So the pantry reads full, and what a garden adds
+  mostly goes uneaten until the land thins near day 50.
+- Q27 asks Steve what a raid should do to a bed. Yield is set again by
+  simulation once C7 makes the commons deal playable.
+- Villagers' green magic had never been cast in a real run. Villagers hold
+  abilities as plain ids (`"green_whisper"`), and the plan read only
+  `{id, level}` records. The first test built records, so it passed while the
+  game never matched. Fixed: 208 villager casts in the 90-day eval where
+  there had been none. Mutant `garden-magic-ignores-plain-ids` guards it.
+- **Not done: the revamp makes the game worse by three goals.** Against
+  the pre-revamp game, skills and abilities stop making or breaking a run,
+  and runs end 8.5 days earlier (32 holdout seeds, SE 3.8). Every Haven,
+  under both bots, now scatters by day 90; before, 4 of 16 reference Havens
+  held. About half of the run-length drop is the ripe-bed rule, which keeps
+  the full-pantry rule on (Q26). The revamp waits on its own branch for that
+  to be fixed (`evidence/2026-12-15/goals-eval/README.md`).
+
 ## Partial pantry gifts (2026-10-21)
 
 Pack → Donate now opens one compact amount picker. It states the fitting whole

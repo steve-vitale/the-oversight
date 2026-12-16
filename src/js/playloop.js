@@ -689,7 +689,7 @@
       const gs = gc.status;
       const head = `${gs.count}/${gs.capacity} beds${gs.ripe ? ` · ${gs.ripe} ripe` : ''}${gs.empty ? ` · ${gs.empty} empty` : ''}${gs.dead ? ` · ${gs.dead} dead` : ''}`;
       const btns = ui.gardenSow
-        ? gc.seeds.map(o => `<button type="button" class="pl-choice" data-pl-garden="seed" data-pid="${esc(o.pid)}"><span>Sow ${esc(o.name)}</span><small>2 of ${o.units} · ${o.growthDays} days to first harvest</small></button>`)
+        ? gc.seeds.map(o => `<button type="button" class="pl-choice" data-pl-garden="seed" data-pid="${esc(o.pid)}"><span>Sow ${esc(o.name)}</span><small>${esc(g.gardenSeedNote ? g.gardenSeedNote(o, o.units) : `ripe on day ${o.ripeDay}`)}</small></button>`)
         : ui.gardenKeep
         ? (gc.keepers || []).map(k => `<button type="button" class="pl-choice" data-pl-garden="keeper" data-pid="${esc(k.vid)}"><span>${esc(k.name)}</span>${k.vid === gc.keeper ? '<small>Keeps it now</small>' : ''}</button>`)
           .concat(gc.keeper ? ['<button type="button" class="pl-choice" data-pl-garden="nokeeper"><span>No standing caretaker</span></button>'] : [])

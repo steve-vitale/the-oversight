@@ -22,8 +22,21 @@
 //   - gardenKeeperReady(vid)
 //   - setGardenKeeper(vid)
 //   - gardenKeeperTurn()
+//   - gardenWeedFactor(plot)
+//   - gardenExpectedUnits(pid)
+//   - gardenSowValue(pid, form) -> {units, kcalHarvest, ripeDay, perDay, again, longWait}
+//   - gardenMagicCasters()
+//   - gardenMagicTurn()
+//   - gardenVolunteer()
+//   - gardenRipeWaiting()
 // rules:
 //   - owned_magic: cultivation uses the actual player's or resident's own held abilities and food; per-bed daily limits survive replanting (code: gardenMagicPlan, gardenMagicGate, cultivateGarden)
+//   - care_not_chores: weeds cost yield, never a crop within days: each untended day takes care.weedLossPerDay of the harvest down to care.weedFloor, and only care.untendedDeathDays of neglect kills it; Steve: "Decisions, not chores" (code: gardenWeedFactor, gardenTick)
+//   - yield_by_simulation: new crop harvests are profile units x yieldScale, set by scripts/garden-calibrate.js so a tended bed beats the same work spent foraging; Steve 2026-12-15: "Gardens need to be worth it" (code: gardenHarvestUnits)
+//   - every_green_hand: each resident at Haven who holds Green Thumb or Green Whisper casts on the beds once a day when their own belly allows, strongest first, not only the caretaker (code: gardenMagicCasters, gardenMagicTurn)
+//   - volunteers: with beds and no caretaker named or refused, a resident at Haven takes the garden as their own work: green magic first, then green hands, then plant knowledge; selfish sharing styles volunteer only for their own magic (code: gardenVolunteer)
+//   - ripe_does_not_keep: a full pantry sends foragers to other work because the wild keeps, but a ripe bed does not: the caretaker still brings it in (code: gardenRipeWaiting, resolveOneAssignment throttle branch)
+//   - honest_sowing: the sow choice says the day a crop ripens and, for a known plant, what a harvest gives and how often (code: gardenSowValue)
 //   - saved_cycles: planted legacy crops retain their timing; new crop profiles and growth magic persist on the actual Haven plots (code: gardenCropProfile, gardenPlant, gardenHarvestTaken)
 // consumes:
 //   - state.village
@@ -70,12 +83,34 @@
       const needed = plot.lastHarvest ? profile.regrowDays : profile.maturityDays;
       return Math.max(0, needed - (atDay - anchor) - (plot.magicGrowth || 0));
     },
+    // Weeds take part of the harvest; legacy plots keep their old halving.
+    gardenWeedFactor(plot) {
+      const w = plot?.weeds || 0;
+      if (!plot || this.gardenCropProfile(plot).legacy) return w >= 3 ? .5 : 1;
+      const c = rules().care;
+      return Math.max(c.weedFloor, 1 - c.weedLossPerDay * w);
+    },
     gardenHarvestUnits(plot) {
       if (!plot?.pid || plot.dead) return 0;
       const plant = this.data.plants.find(p => p.id === plot.pid), profile = this.gardenCropProfile(plot);
       const level = Math.max(1, this.state.codex?.plants?.[plot.pid]?.level || 1);
-      const base = profile.legacy ? (plant?.caloriesPerUnit > 0 ? 5000 / plant.caloriesPerUnit : this.gardenProfile(plot.pid).units) : profile.units;
-      return Math.max(0, Math.round(base * (1 + .25 * (level - 1)) * ((plot.weeds || 0) >= 3 ? .5 : 1) * (plot.magicYield || 1)));
+      const base = profile.legacy ? (plant?.caloriesPerUnit > 0 ? 5000 / plant.caloriesPerUnit : this.gardenProfile(plot.pid).units) : profile.units * rules().yieldScale;
+      return Math.max(0, Math.round(base * (1 + .25 * (level - 1)) * this.gardenWeedFactor(plot) * (plot.magicYield || 1)));
+    },
+    // What a well-tended bed of this crop gives a harvest, at your knowledge.
+    gardenExpectedUnits(pid) {
+      const level = Math.max(1, this.state.codex?.plants?.[pid]?.level || 1);
+      return Math.max(0, Math.round(this.gardenProfile(pid).units * rules().yieldScale * (1 + .25 * (level - 1))));
+    },
+    // The sow choice's honest numbers: the day it ripens, a harvest's food
+    // (known plants only; the caller hides it otherwise) and its food per
+    // bed-day over the next sowHorizonDays, which orders the seeds.
+    gardenSowValue(pid, form) {
+      const p = this.gardenProfile(pid, form), plant = this.data.plants.find(x => x.id === pid) || {};
+      const units = this.gardenExpectedUnits(pid), kcalHarvest = units * Math.max(0, plant.caloriesPerUnit || 0);
+      const H = rules().sowHorizonDays;
+      const n = p.maturityDays > H ? 0 : 1 + (p.singleHarvest || !p.regrowDays ? 0 : Math.floor((H - p.maturityDays) / p.regrowDays));
+      return { units, kcalHarvest, ripeDay: day() + p.maturityDays, perDay: Math.round(n * kcalHarvest / H), again: p.singleHarvest ? 0 : p.regrowDays, longWait: p.maturityDays > H };
     },
     gardenHarvestOrigin(plot) {
       if (!plot?.pid || plot.dead) return {};
@@ -115,6 +150,12 @@
       for (const plot of live) { plot.lastTend = day(); plot.weeds = 0; }
       return changed;
     },
+    // A ripe, edible bed waiting to be picked. The full-pantry rule leaves
+    // the wild standing because the wild keeps; a ripe crop does not.
+    gardenRipeWaiting() {
+      const d=day();
+      return this.gardenPlots().some(p=>p.pid&&!p.dead&&this.plotRipe(p,d)&&(this.data.plants||[]).find(x=>x.id===p.pid)?.edibility==='safe');
+    },
     gardenKeeperReady(vid) {
       const v=this.state.village,person=this.getPerson(vid);
       if(vid===this.villagerId||!(v.roster||[]).includes(vid)||!person||person.dead)return false;
@@ -127,12 +168,15 @@
       if(this.over||this.inCombat()||this.playerTile()?.type!=='haven')return false;
       if(vid!=null&&!this.gardenKeeperReady(vid)){this.say('Choose a living resident who can work at Haven.');return false;}
       this.state.village.gardenKeeper=vid;
+      this.state.village.gardenKeeperDeclined=!vid;
       this.say(vid?`${this.displayName(vid)} will work the garden once each day while at Haven. Other orders take priority.`:'The garden has no standing caretaker.');
       this.tickAction(16);this.save();return true;
     },
     gardenKeeperTurn() {
-      const v=this.state.village,vid=v.gardenKeeper;
+      const v=this.state.village;
       if(this.over||this.inCombat())return;
+      if(!v.gardenKeeper&&!v.gardenKeeperDeclined&&this.gardenPlots().length)this.gardenVolunteer();
+      const vid=v.gardenKeeper;
       if(!vid||v.gardenKeeperDay===day()||!this.gardenKeeperReady(vid))return;
       if(Object.entries(v.taskLeads||{}).some(([task,id])=>id===vid&&task!=='garden'))return;
       if(v.assignments?.[vid]&&v.assignments[vid].task!=='garden')return;
@@ -142,6 +186,41 @@
       // orders are consumed here so the normal resolver cannot double work.
       if(v.assignments?.[vid]?.task==='garden')delete v.assignments[vid];
       this.resolveOneAssignment(vid,{task:'garden'});
+    },
+    // Beds with nobody keeping them: someone at Haven takes them up as their
+    // own work, in the order their path makes likely. Selfish styles do it
+    // only for their own green magic (their power, not a chore for Haven).
+    gardenVolunteer() {
+      const v=this.state.village,skip=rules().volunteer.skipSharing;
+      const occ=id=>String(this.getPerson(id)?.formerOccupation||'').toLowerCase();
+      const green=id=>['farmer','gardener','botanist','herbalist','forager'].some(w=>occ(id).includes(w));
+      const magic=id=>!!this.gardenMagicPlan(id);
+      const knows=id=>((this.villagerKnowsPlants&&this.villagerKnowsPlants(id))||[]).length;
+      const cands=(v.roster||[]).filter(id=>this.gardenKeeperReady(id)&&!Object.values(v.taskLeads||{}).includes(id)&&(!v.assignments?.[id]||v.assignments[id].task==='garden'))
+        .filter(id=>magic(id)||!skip.includes(this.getPerson(id)?.personality?.sharing));
+      if(!cands.length)return null;
+      cands.sort((a,b)=>(magic(b)-magic(a))||(green(b)-green(a))||(knows(b)-knows(a))||String(a).localeCompare(String(b)));
+      const vid=cands[0];
+      v.gardenKeeper=vid;
+      this.say(`🌱 ${this.displayName(vid)} takes up the garden behind the hall: "Someone has to keep it. I will." They will work the beds once a day while at Haven.`);
+      return vid;
+    },
+    // Residents at Haven who can cast on the beds today, strongest first.
+    gardenMagicCasters() {
+      const v=this.state.village;
+      const at=id=>{const n=this.npcNode(id);return n?.nx===4&&n?.ny===4;};
+      return (v.roster||[]).filter(id=>id!==this.villagerId&&this.getPerson(id)&&!this.getPerson(id).dead&&at(id)
+          &&(v.health?.[id]??100)>=40&&!this.isSheltered?.(id)&&!this.waterFavorCompanions?.().includes(id)&&this.gardenMagicPlan(id))
+        .map(id=>({vid:id,plan:this.gardenMagicPlan(id)}))
+        .sort((a,b)=>(b.plan.growth-a.plan.growth)||(b.plan.yield-a.plan.yield)||String(a.vid).localeCompare(String(b.vid)));
+    },
+    // Each part of the day: the strongest green hand who can afford it casts
+    // on whatever beds can still take magic today (gardenMagicGate decides).
+    gardenMagicTurn() {
+      if(this.over||this.inCombat()||!this.gardenPlots().length)return 0;
+      let n=0;
+      for(const {vid} of this.gardenMagicCasters())if(this.gardenMagicGate(vid).ok&&this.cultivateGarden(vid))n++;
+      return n;
     },
     reclaimGarden(vid) {
       const npc = vid != null && vid !== this.villagerId;
@@ -162,7 +241,9 @@
       return true;
     },
     gardenMagicPlan(vid = this.villagerId) {
-      const abilities = vid === this.villagerId ? this.state.scholar.abilities || [] : this.state.village.npcAbilities?.[vid] || [];
+      // A villager's abilities are held as plain ids (level 1, as the mantle
+      // reads them); the player's are records with a level.
+      const abilities = (vid === this.villagerId ? this.state.scholar.abilities || [] : this.state.village.npcAbilities?.[vid] || []).map(a => typeof a === 'string' ? { id: a, level: 1 } : a).filter(Boolean);
       const level = id => Math.max(0,...abilities.filter(a=>a.id===id||a.evolvedFrom===id).map(a=>Math.min(3,a.level||1)));
       const thumb=level('green_thumb'),whisper=level('green_whisper'),corn=level('cornucopia'),magic=rules().magic;
       if (!thumb && !whisper) return null;
@@ -208,8 +289,12 @@
         plot.magicDay=day();plot.magicOwner=vid;plot.lastTend=day();plot.weeds=0;n++;
       }
       if(npc){
-        const held=this.state.village.npcAbilities[vid].find(a=>a.id===plan.source||a.evolvedFrom===plan.source);
-        if(this.advanceAbilityPractice(held,2))this.say(`${this.displayName(vid)}'s ${plan.source.replace(/_/g,' ')} deepens to level ${held.level}.`);
+        // Practice: a held record deepens; a plain-id ability (how villagers
+        // hold them) has no level, so the cast is a day's gardening deed on
+        // their own field track instead.
+        const held=(this.state.village.npcAbilities[vid]||[]).find(a=>a&&typeof a==='object'&&(a.id===plan.source||a.evolvedFrom===plan.source));
+        if(held){if(this.advanceAbilityPractice(held,2))this.say(`${this.displayName(vid)}'s ${plan.source.replace(/_/g,' ')} deepens to level ${held.level}.`);}
+        else this.creditDeed?.(vid,'gardening');
         if(this.map.px===4&&this.map.py===4&&!this.state.scholar.insideHaven)this.noteVillagerAbilityUse(vid,plan.source);
       }
       this.say(`${npc?this.displayName(vid):'You'} coax ${n} growing bed${n===1?'':'s'} forward by ${plan.growth} days. The next harvest carries the growth magic.`);

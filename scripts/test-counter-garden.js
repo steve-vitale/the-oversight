@@ -95,8 +95,12 @@ function ok(name, cond, extra) {
   }
   const g2 = Game.gardenChoices();
   ok('holding seed stock, sowing opens with the seeds you hold', g2.choices.find(c => c.id === 'sow' && c.ok) && g2.seeds.some(o => o.pid === plant.id), JSON.stringify(g2.seeds));
-  const days = g2.seeds.map(o => o.growthDays);
-  ok('the seeds are offered quickest crop first', g2.seeds.length >= 2 && days.every((d, k) => !k || days[k - 1] <= d) && days[0] < days[days.length - 1], JSON.stringify(g2.seeds.map(o => [o.pid, o.growthDays])));
+  // Garden revamp (2026-12-15): the seeds are offered by what a bed gives
+  // per day over the next season (known plants), each saying the day it
+  // ripens and, when known, what a harvest gives. (Was: quickest first.)
+  const per = g2.seeds.map(o => o.perDay);
+  ok('the seeds are offered most food per bed-day first, each with its ripening day and harvest', g2.seeds.length >= 2 && per.every((d, k) => !k || (per[k - 1] ?? -1) >= (d ?? -1)) && per[0] > per[per.length - 1]
+    && g2.seeds.every(o => o.ripeDay === (Game.state.scholar.day || 0) + o.growthDays && (o.guided ? o.kcalHarvest == null : o.kcalHarvest > 0)), JSON.stringify(g2.seeds.map(o => [o.pid, o.growthDays, o.perDay, o.kcalHarvest])));
   await quietLog(() => Game.gardenDo('seed', plant.id));
   ok('sown: the bed grows something', Game.gardenChoices().status.live === 1, JSON.stringify(Game.gardenChoices().status));
 
@@ -108,7 +112,10 @@ function ok(name, cond, extra) {
   await quietLog(() => Game.gardenDo('inside'));
   ok('back inside: the hall and its stores are in reach again', s.insideHaven === true && Game.havenStoresAccess() !== 'none', JSON.stringify({ inside: s.insideHaven, access: Game.havenStoresAccess() }));
   // People are out working by day; a caretaker is asked from those at Haven.
+  // Garden revamp: with beds and nobody named, a resident may already have
+  // taken the garden up as their own work (gardenVolunteer).
   let g4 = Game.gardenChoices();
+  if (g4.keeper) ok('a resident took up the garden on their own, and the card names them', (Game.state.village.roster || []).includes(g4.keeper) && g4.choices.some(c => c.id === 'keeper' && c.ok && c.label.includes(Game.displayName(g4.keeper))), JSON.stringify({ keeper: g4.keeper }));
   let kc = g4.choices.find(c => c.id === 'keeper');
   if (kc && !kc.ok) {
     ok('with everyone out working, asking a caretaker is refused with its reason', /Nobody at Haven/.test(kc.reason), JSON.stringify(kc));
@@ -119,7 +126,7 @@ function ok(name, cond, extra) {
   // Villagers work the tiles around Haven till night (seed 42: nobody home
   // at dusk either); then the refusal above is the honest answer.
   if (kc && !kc.ok && /Nobody at Haven/.test(kc.reason)) ok('a caretaker (skipped: nobody home at dusk on this seed; refused with its reason)', true);
-  else ok('at Haven with people home, a caretaker can be asked', !!kc && kc.ok && g4.keepers.length > 0, JSON.stringify({ kc, keepers: g4.keepers.length, part: Game.dayPart }));
+  else ok('at Haven with people home, a caretaker can be asked (or one already keeps it)', !!kc && kc.ok && (g4.keepers.length > 0 || !!g4.keeper), JSON.stringify({ kc, keepers: g4.keepers.length, keeper: g4.keeper, part: Game.dayPart }));
   if (kc && g4.keepers.length) {
     const who = g4.keepers[0].vid;
     await quietLog(() => Game.gardenDo('keeper', who));

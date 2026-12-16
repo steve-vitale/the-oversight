@@ -6754,6 +6754,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // executes. Results reported. Danger is real.
     resolveAssignments() {
       const v = this.state.village;
+      // Green hands first (strongest magic casts), then the caretaker's day.
+      try { this.gardenMagicTurn(); } catch (eM) { console.warn('[garden] magic turn', eM); }
       this.gardenKeeperTurn();
       // OUTDOOR CREW (Steve 2026-10-09): villagers on outdoor tasks are out in
       // the wild together this part — a patroller who gets jumped can call to
@@ -7066,7 +7068,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // and the villager takes up non-perishable work instead (real work —
       // the alt-task branch below resolves it, with its own haul + trust).
       // Never throttles into famine: an empty pantry never engages.
-      if ((a.task === 'forage' || a.task === 'garden' || a.task === 'fish') && this.prodThrottleEngaged()) {
+      // RIPE DOES NOT KEEP (garden revamp 2026-12-15): the wild keeps, a ripe
+      // bed does not, so garden duty with a ripe bed is never redirected.
+      if ((a.task === 'forage' || (a.task === 'garden' && !this.gardenRipeWaiting()) || a.task === 'fish') && this.prodThrottleEngaged()) {
         const from = a.task;
         if(from === 'garden' && this.gardenMaintain(vid)>0){
           this.say(`🌱 ${first} waters and weeds the beds before taking up other work. The harvest can wait.`);
@@ -23913,12 +23917,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // label. ("If you don't know, it doesn't show.") The name arrives at
         // the teaching beat in sowPlot, through the real teaching primitive.
         const guided = !playerKnows;
+        // HONEST SOWING (2026-12-15): the day it ripens always; what a
+        // harvest gives only when you know the plant.
+        const val = this.gardenSowValue(item.plantId, form);
         opts.push({ pid: item.plantId,
           name: guided ? (plant.description || 'an unfamiliar plant') : plant.name,
           form, units, growthDays: this.gardenGrowthDays(form, item.plantId),
           singleHarvest:this.gardenProfile(item.plantId).singleHarvest,
           regrowDays:this.gardenProfile(item.plantId).regrowDays,
           kcalEach: guided ? null : plant.caloriesPerUnit,
+          ripeDay: val.ripeDay, again: val.again, longWait: val.longWait,
+          kcalHarvest: guided ? null : val.kcalHarvest, perDay: guided ? null : val.perDay,
+          notFood: !guided && plant.edibility === 'avoid' && ((entry && entry.level) || 0) >= 2,
           guided, guide });
       }
       return opts;
@@ -23946,7 +23956,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       this.gardenPlant(plot, plantId, day);
       const plant = (this.data.plants || []).find(p => p.id === plantId) || {};
       const crop=this.gardenCropProfile(plot);
-      this.say(`You sow ${opt.name}: ${opt.growthDays} days to first harvest. ${crop.singleHarvest ? 'Harvest removes the crop; sow new seed afterward.' : `Later harvests need ${crop.regrowDays} days of regrowth.`} Tend daily; garden magic can accelerate growth. (2 units sown.)`);
+      this.say(`You sow ${opt.name}: ripe on day ${day + crop.maturityDays}, ${opt.growthDays} days from now${opt.kcalHarvest ? `, about ${opt.kcalHarvest} kcal a harvest` : ''}. ${crop.singleHarvest ? 'Harvest removes the crop; sow new seed afterward.' : `Later harvests need ${crop.regrowDays} days of regrowth.`} A keeper's hand keeps the weeds off; garden magic can speed it. (2 units sown.)`);
       // GUIDED SOWING IS A LESSON (break-it knowledge 2026-10-11 r4): the old
       // code granted instant L1 identification ('experiment', no teacher) for
       // any guided plant — an identify-anything machine that bypassed every
@@ -24040,7 +24050,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const day = (this.state.scholar || {}).day || 0;
       for (const p of live) { p.lastTend = day; p.weeds = 0; }
       this.state.scholar.kcal = Math.max(0, (this.state.scholar.kcal || 0) - 40);
-      this.say(`You work the garden — water, weeds, turned soil. ${live.length} plot${live.length > 1 ? 's' : ''} tended. (Miss days and the weeds take it back.)`);
+      this.say(`You work the garden — water, weeds, turned soil. ${live.length} plot${live.length > 1 ? 's' : ''} tended. (Each missed day costs the harvest; weeks of neglect kill it.)`);
       // PARITY (2026-10-14): the same deed a villager's garden duty credits.
       try { if (this.noteDeed) this.noteDeed('gardening'); } catch (eT) { console.warn('[tracks] garden deed', eT); }
       this.tickAction(16); this.save(); return this.status();
@@ -24137,23 +24147,26 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     },
 
     // gardenTick(): the daily reckoning, from endDay. Untended plots weed
-    // over (+1/day past the first missed day); 6 weedy days kills the crop.
-    // Tending is the build's real cost — skip it and the garden dies.
+    // over (+1/day past the first missed day). Weeds cost the harvest a
+    // share a day (gardenWeedFactor); only weeks of neglect kill the crop
+    // (gardening.json care: Steve "Decisions, not chores" and "Gardens need
+    // to be worth it"). A caretaker or a green hand's cast keeps it clean.
     gardenTick() {
       const day = (this.state.scholar || {}).day || 0;
       const plots = this.gardenPlots();
+      const care = this.data.gardening.care;
       for (const p of plots) {
         if (!p.pid || p.dead) continue;
         if (day - (p.lastTend || 0) > 1) {
           p.weeds = (p.weeds || 0) + 1;
-          if (p.weeds >= 6) {
+          if (p.weeds >= care.untendedDeathDays) {
             p.dead = true;
-            const plant = (this.data.plants || []).find(x => x.id === p.pid) || {};
+            const name = this.plantCalledName ? this.plantCalledName(p.pid) : p.pid;
             p.pid = null;
-            this.say(`The garden: your untended ${plant.name || 'crop'} drowned in weeds and died. (Six untended days. The garden keeps honest books.)`);
-          } else if (p.weeds === 3 && this.playerAtHaven && this.playerAtHaven()) {
-            const plant = (this.data.plants || []).find(x => x.id === p.pid) || {};
-            this.say(`The garden is going weedy — your ${plant.name || 'crop'} needs tending, or the harvest halves.`);
+            this.say(`The garden: your untended ${name || 'crop'} drowned in weeds and died. (${care.untendedDeathDays} days without a hand on it.)`);
+          } else if (p.weeds === care.warnAtWeeds && this.playerAtHaven && this.playerAtHaven()) {
+            const name = this.plantCalledName ? this.plantCalledName(p.pid) : p.pid;
+            this.say(`The garden is going weedy. Your ${name || 'crop'} gives less each day it waits for a hand.`);
           }
         }
       }
@@ -24277,7 +24290,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         choices.push({ id: 'keeper', label: cur ? `Caretaker: ${cur}` : 'Ask someone to keep the garden', ok: keepers.length > 0 || !!cur, reason: keepers.length || cur ? 'Tends the beds once a day while at Haven' : 'Nobody at Haven is free to keep it' });
       }
       let seeds = [];
-      try { seeds = (this.sowOptions() || []).slice().sort((a, b) => (a.growthDays || 0) - (b.growthDays || 0)); } catch (e) { console.warn('[garden] seeds', e); }
+      // Best food per bed-day first (what you know), then the quickest.
+      try { seeds = (this.sowOptions() || []).slice().sort((a, b) => (!!a.notFood - !!b.notFood) || ((b.perDay ?? -1) - (a.perDay ?? -1)) || ((a.growthDays || 0) - (b.growthDays || 0))); } catch (e) { console.warn('[garden] seeds', e); }
       return { status: gs, choices, seeds, keepers, keeper: v.gardenKeeper || null };
     },
     // gardenDo(id, arg): run a garden choice (the classic gardenTap's calls).
@@ -24296,6 +24310,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (id === 'reclaim') return this.reclaimGarden();
       if (id === 'cultivate') return this.cultivateGarden();
       return null;
+    },
+
+    // gardenSeedNote(o): one honest line for a seed (classic strip and the
+    // play loop's garden card): when it ripens, what a harvest gives if you
+    // know the plant, and how often.
+    gardenSeedNote(o, units) {
+      const bits = [`2 of ${units}`, `ripe on day ${o.ripeDay}`];
+      if (o.kcalHarvest) bits.push(`about ${o.kcalHarvest} kcal a harvest`);
+      bits.push(o.singleHarvest ? 'replant after' : `again every ${o.regrowDays} days`);
+      if (o.longWait) bits.push('a long wait');
+      if (o.notFood) bits.push('not food');
+      return bits.join(' · ');
     },
 
     // gardenStripHtml(): the haven panel's garden section. Buttons carry
@@ -24323,7 +24349,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           (gs.count < gs.capacity ? btn('make','New bed · 120 kcal') : '');
       const rows = this.gardenPlots().map((p, i) => `<li>${esc(this.gardenPlotLabel(p, i))}</li>`).join('');
       const hint = gs.empty && !feedback ? `<p class="small garden-next">Nothing grows in an empty plot. Sow 2 units of a known shoot, berry or root; keep seed stock when foraging.</p>` : '';
-      const seeds = sowOpen ? this.sowOptions().map(o => `<button class="btn" data-garden-seed="${esc(o.pid)}">Sow ${esc(o.name)}${o.guided ? ' (guided)' : ''}<small>2 of ${o.units} units · ${o.growthDays} days to first harvest · ${o.singleHarvest ? 'replant after harvest' : `${o.regrowDays} days between later harvests`}</small></button>`).join('') : '';
+      const seeds = sowOpen ? this.sowOptions().map(o => `<button class="btn" data-garden-seed="${esc(o.pid)}">Sow ${esc(o.name)}${o.guided ? ' (guided)' : ''}<small>${esc(this.gardenSeedNote(o, o.units))}</small></button>`).join('') : '';
       const extra = this.state.scholar.insideHaven ? '' : (gs.dead ? btn('reclaim','Clear a dead bed · 40 kcal') : '') + (magic && gs.live ? btn('cultivate',`Cultivate · ${magic.costKcal} kcal · ${magic.growth}d growth`) : '');
       const village=this.state.village;
       const keeper=village.gardenKeeper ? this.displayName(village.gardenKeeper) + (this.gardenKeeperReady(village.gardenKeeper) ? '' : ' (unavailable)') : 'none';
