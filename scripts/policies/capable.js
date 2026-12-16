@@ -605,6 +605,9 @@ function chooseOffers(Game, ctx) {
     const s = Game.state.scholar || {};
     const ch = s.abilityChoices;
     if (!ch || !ch.length || !Game.chooseAbility) return;
+    // A layer above that owns every pick (ambition.js guardSheet, the
+    // no-god-path arms of paths-win.js) answers the sheet. Unset otherwise.
+    if (typeof ctx.offerGuard === 'function') { ctx.offerGuard(Game); return; }
     // Held set via the engine's own query (hasAbility), never by reading
     // scholar.abilities: human abilities may move to skills and still answer.
     const held = heldAbilityIds(Game);

@@ -1,0 +1,771 @@
+{
+ "generated": "2026-12-16T04:10:59.055Z",
+ "commit": "7509b53b39858e9d51ae5fe966104ac83a279e14",
+ "node": "v24.13.0",
+ "command": "node scripts/paths-win.js --seeds 27001-27016 --days 250 --par 10 --out evidence/2026-12-15/paths-win",
+ "seeds": [
+  27001,
+  27002,
+  27003,
+  27004,
+  27005,
+  27006,
+  27007,
+  27008,
+  27009,
+  27010,
+  27011,
+  27012,
+  27013,
+  27014,
+  27015,
+  27016
+ ],
+ "days": 250,
+ "cases": [
+  {
+   "id": "brawler",
+   "kind": "god",
+   "policy": "reference",
+   "env": {
+    "AMBITION_PATH": "brawler"
+   },
+   "build": "magic"
+  },
+  {
+   "id": "shieldbearer",
+   "kind": "god",
+   "policy": "reference",
+   "env": {
+    "AMBITION_PATH": "shieldbearer"
+   },
+   "build": "magic"
+  },
+  {
+   "id": "hunter",
+   "kind": "god",
+   "policy": "reference",
+   "env": {
+    "AMBITION_PATH": "hunter"
+   },
+   "build": "magic"
+  },
+  {
+   "id": "caregiver",
+   "kind": "god",
+   "policy": "reference",
+   "env": {
+    "AMBITION_PATH": "caregiver"
+   },
+   "build": "magic"
+  },
+  {
+   "id": "drifter",
+   "kind": "god",
+   "policy": "reference",
+   "env": {
+    "AMBITION_PATH": "drifter"
+   },
+   "build": "magic"
+  },
+  {
+   "id": "explorer",
+   "kind": "god",
+   "policy": "reference",
+   "env": {
+    "AMBITION_PATH": "explorer"
+   },
+   "build": "magic"
+  },
+  {
+   "id": "socialite",
+   "kind": "god",
+   "policy": "reference",
+   "env": {
+    "AMBITION_PATH": "socialite"
+   },
+   "build": "magic"
+  },
+  {
+   "id": "survivalist",
+   "kind": "god",
+   "policy": "reference",
+   "env": {
+    "AMBITION_PATH": "survivalist"
+   },
+   "build": "magic"
+  },
+  {
+   "id": "miser",
+   "kind": "god",
+   "policy": "reference",
+   "env": {
+    "AMBITION_PATH": "miser"
+   },
+   "build": "magic"
+  },
+  {
+   "id": "forager",
+   "kind": "god",
+   "policy": "reference",
+   "env": {
+    "AMBITION_PATH": "forager"
+   },
+   "build": "magic"
+  },
+  {
+   "id": "none",
+   "kind": "none",
+   "policy": "reference",
+   "env": {
+    "AMBITION_PATH": "none"
+   },
+   "build": "magic, no class"
+  },
+  {
+   "id": "physical",
+   "kind": "physical",
+   "policy": "reference",
+   "env": {
+    "AMBITION_PATH": "physical"
+   },
+   "build": "physical"
+  },
+  {
+   "id": "road:reference",
+   "kind": "road",
+   "policy": "reference",
+   "env": {},
+   "lead": "coop",
+   "link": false,
+   "build": "unforced"
+  },
+  {
+   "id": "road:league",
+   "kind": "road",
+   "policy": "reference-league",
+   "env": {
+    "ROAD_HOLD": "1"
+   },
+   "lead": "coop",
+   "link": true,
+   "build": "unforced"
+  },
+  {
+   "id": "road:chaos",
+   "kind": "road",
+   "policy": "reference-chaos",
+   "env": {},
+   "lead": "chaos",
+   "link": false,
+   "build": "unforced"
+  },
+  {
+   "id": "road:dark",
+   "kind": "road",
+   "policy": "reference-dark",
+   "env": {
+    "ROAD_HOLD": "1"
+   },
+   "lead": "dom",
+   "link": false,
+   "build": "unforced"
+  }
+ ],
+ "summary": {
+  "brawler": {
+   "runs": 16,
+   "failed": 0,
+   "excluded": 2,
+   "counted": 14,
+   "wins": 9,
+   "excludedWins": 2,
+   "atEnd": 8,
+   "winsAs": 5,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 91,
+   "reasons": {
+    "won": 9,
+    "table-downgraded": 5
+   },
+   "doors": {
+    "witness/light/full": 4,
+    "indispensable/light/full": 2,
+    "beloved/light/full": 1,
+    "feared/light/full": 2
+   },
+   "subclasses": {
+    "juggernaut": 9,
+    "berserker": 10
+   },
+   "gods": {
+    "living_garden": 4,
+    "one_person_army": 3,
+    "shepherd_of_the_dead": 3,
+    "voice_of_the_relay": 1
+   },
+   "excludedWhy": [
+    "27001: never named on brawler (no class)",
+    "27007: never named on brawler (named shieldbearer:bulwark, caregiver:healer, survivalist:furnace)"
+   ]
+  },
+  "shieldbearer": {
+   "runs": 16,
+   "failed": 0,
+   "excluded": 7,
+   "counted": 9,
+   "wins": 8,
+   "excludedWins": 6,
+   "atEnd": 2,
+   "winsAs": 2,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 90,
+   "reasons": {
+    "won": 8,
+    "table-downgraded": 1
+   },
+   "doors": {
+    "indispensable/light/full": 2,
+    "beloved/light/full": 3,
+    "witness/light/lesser": 1,
+    "witness/light/full": 2
+   },
+   "subclasses": {
+    "warden": 7,
+    "bulwark": 5
+   },
+   "gods": {
+    "living_garden": 1,
+    "voice_of_the_relay": 1,
+    "shepherd_of_the_dead": 1
+   },
+   "excludedWhy": [
+    "27004: never named on shieldbearer (named hunter:stalker, survivalist:furnace, hunter:beastmaster)",
+    "27006: never named on shieldbearer (named socialite:demagogue, socialite:showrunner)",
+    "27008: never named on shieldbearer (named brawler:juggernaut)",
+    "27009: never named on shieldbearer (named caregiver:healer)",
+    "27011: never named on shieldbearer (named forager:gardener, hunter:beastmaster)",
+    "27013: never named on shieldbearer (named hunter:beastmaster, forager:gardener, survivalist:furnace, miser:dealer)",
+    "27015: never named on shieldbearer (named explorer:seer, survivalist:furnace)"
+   ]
+  },
+  "hunter": {
+   "runs": 16,
+   "failed": 0,
+   "excluded": 1,
+   "counted": 15,
+   "wins": 13,
+   "excludedWins": 1,
+   "atEnd": 5,
+   "winsAs": 5,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 108,
+   "reasons": {
+    "won": 13,
+    "table-downgraded": 2
+   },
+   "doors": {
+    "beloved/light/full": 5,
+    "witness/light/full": 2,
+    "indispensable/light/full": 4,
+    "feared/light/full": 2
+   },
+   "subclasses": {
+    "stalker": 14,
+    "beastmaster": 7
+   },
+   "gods": {
+    "apex_predator": 8,
+    "shepherd_of_the_dead": 4,
+    "voice_of_the_relay": 1,
+    "living_garden": 5,
+    "one_person_army": 1,
+    "undying_ward": 1
+   },
+   "excludedWhy": [
+    "27016: never named on hunter (named forager:feaster)"
+   ]
+  },
+  "caregiver": {
+   "runs": 16,
+   "failed": 0,
+   "excluded": 5,
+   "counted": 11,
+   "wins": 8,
+   "excludedWins": 5,
+   "atEnd": 5,
+   "winsAs": 3,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 95,
+   "reasons": {
+    "won": 8,
+    "table-downgraded": 2,
+    "village-lost": 1
+   },
+   "doors": {
+    "indispensable/light/full": 3,
+    "witness/light/full": 1,
+    "feared/light/lesser": 1,
+    "beloved/light/full": 2,
+    "feared/light/full": 1
+   },
+   "subclasses": {
+    "keeper": 7,
+    "healer": 8
+   },
+   "gods": {
+    "shepherd_of_the_dead": 6,
+    "voice_of_the_relay": 1,
+    "one_person_army": 2,
+    "living_garden": 1,
+    "apex_predator": 2
+   },
+   "excludedWhy": [
+    "27001: never named on caregiver (named shieldbearer:bulwark)",
+    "27003: never named on caregiver (named forager:gardener)",
+    "27004: never named on caregiver (named hunter:stalker, survivalist:furnace)",
+    "27005: never named on caregiver (no class)",
+    "27013: never named on caregiver (named hunter:beastmaster, hunter:stalker)"
+   ]
+  },
+  "drifter": {
+   "runs": 16,
+   "failed": 0,
+   "excluded": 5,
+   "counted": 11,
+   "wins": 7,
+   "excludedWins": 5,
+   "atEnd": 4,
+   "winsAs": 2,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 106,
+   "reasons": {
+    "won": 7,
+    "table-downgraded": 4
+   },
+   "doors": {
+    "indispensable/light/full": 1,
+    "beloved/light/full": 2,
+    "witness/light/full": 2,
+    "feared/light/full": 2
+   },
+   "subclasses": {
+    "trickster": 8,
+    "phantom": 10
+   },
+   "gods": {
+    "living_garden": 3,
+    "shepherd_of_the_dead": 2,
+    "undying_ward": 1
+   },
+   "excludedWhy": [
+    "27005: never named on drifter (named hunter:beastmaster)",
+    "27010: never named on drifter (named forager:gardener, hunter:beastmaster, hunter:stalker)",
+    "27013: never named on drifter (no class)",
+    "27015: never named on drifter (named survivalist:furnace)",
+    "27016: never named on drifter (named brawler:berserker, shieldbearer:bulwark)"
+   ]
+  },
+  "explorer": {
+   "runs": 16,
+   "failed": 0,
+   "excluded": 1,
+   "counted": 15,
+   "wins": 12,
+   "excludedWins": 1,
+   "atEnd": 9,
+   "winsAs": 8,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 86,
+   "reasons": {
+    "won": 12,
+    "table-downgraded": 3
+   },
+   "doors": {
+    "witness/light/full": 3,
+    "feared/light/full": 1,
+    "feared/light/lesser": 1,
+    "beloved/light/full": 4,
+    "indispensable/light/full": 2,
+    "relay/light/full": 1
+   },
+   "subclasses": {
+    "cartographer": 14,
+    "seer": 6
+   },
+   "gods": {
+    "shepherd_of_the_dead": 4,
+    "living_garden": 4,
+    "all_seeing": 10,
+    "apex_predator": 1,
+    "voice_of_the_relay": 2
+   },
+   "excludedWhy": [
+    "27008: never named on explorer (named brawler:berserker, hunter:stalker, forager:gardener)"
+   ]
+  },
+  "socialite": {
+   "runs": 16,
+   "failed": 0,
+   "excluded": 3,
+   "counted": 13,
+   "wins": 12,
+   "excludedWins": 2,
+   "atEnd": 5,
+   "winsAs": 5,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 80,
+   "reasons": {
+    "won": 12,
+    "table-downgraded": 1
+   },
+   "doors": {
+    "witness/light/full": 4,
+    "feared/light/full": 3,
+    "indispensable/light/full": 2,
+    "relay/light/full": 1,
+    "beloved/light/full": 2
+   },
+   "subclasses": {
+    "showrunner": 9,
+    "demagogue": 7
+   },
+   "gods": {
+    "voice_of_the_relay": 3,
+    "shepherd_of_the_dead": 1,
+    "living_garden": 1
+   },
+   "excludedWhy": [
+    "27001: never named on socialite (named shieldbearer:bulwark, forager:feaster, survivalist:furnace)",
+    "27002: never named on socialite (named survivalist:furnace)",
+    "27009: never named on socialite (no class)"
+   ]
+  },
+  "survivalist": {
+   "runs": 16,
+   "failed": 0,
+   "excluded": 0,
+   "counted": 16,
+   "wins": 11,
+   "excludedWins": 0,
+   "atEnd": 8,
+   "winsAs": 5,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 103,
+   "reasons": {
+    "won": 11,
+    "table-downgraded": 4,
+    "lone-death": 1
+   },
+   "doors": {
+    "feared/light/full": 2,
+    "feared/light/lesser": 1,
+    "indispensable/light/full": 3,
+    "witness/light/full": 3,
+    "beloved/light/full": 2
+   },
+   "subclasses": {
+    "furnace": 13,
+    "undying": 8
+   },
+   "gods": {
+    "unkillable": 1,
+    "shepherd_of_the_dead": 4,
+    "living_garden": 6,
+    "voice_of_the_relay": 1
+   },
+   "excludedWhy": []
+  },
+  "miser": {
+   "runs": 16,
+   "failed": 0,
+   "excluded": 2,
+   "counted": 14,
+   "wins": 12,
+   "excludedWins": 2,
+   "atEnd": 9,
+   "winsAs": 8,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 91,
+   "reasons": {
+    "won": 12,
+    "table-downgraded": 2
+   },
+   "doors": {
+    "feared/light/full": 5,
+    "beloved/light/full": 4,
+    "witness/light/full": 1,
+    "feared/light/lesser": 1,
+    "indispensable/light/full": 1
+   },
+   "subclasses": {
+    "hoarder": 9,
+    "dealer": 6
+   },
+   "gods": {
+    "living_garden": 2,
+    "shepherd_of_the_dead": 4,
+    "voice_of_the_relay": 1,
+    "apex_predator": 1
+   },
+   "excludedWhy": [
+    "27007: never named on miser (named caregiver:healer, survivalist:furnace)",
+    "27015: never named on miser (named hunter:beastmaster)"
+   ]
+  },
+  "forager": {
+   "runs": 16,
+   "failed": 0,
+   "excluded": 1,
+   "counted": 15,
+   "wins": 15,
+   "excludedWins": 1,
+   "atEnd": 11,
+   "winsAs": 11,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 91,
+   "reasons": {
+    "won": 15
+   },
+   "doors": {
+    "beloved/light/full": 2,
+    "indispensable/light/full": 3,
+    "feared/light/lesser": 1,
+    "feared/light/full": 6,
+    "witness/light/full": 3
+   },
+   "subclasses": {
+    "gardener": 14,
+    "feaster": 3
+   },
+   "gods": {
+    "shepherd_of_the_dead": 2,
+    "living_garden": 6,
+    "apex_predator": 1
+   },
+   "excludedWhy": [
+    "27008: never named on forager (named brawler:juggernaut, hunter:stalker)"
+   ]
+  },
+  "none": {
+   "runs": 16,
+   "failed": 0,
+   "excluded": 12,
+   "counted": 4,
+   "wins": 3,
+   "excludedWins": 10,
+   "atEnd": 4,
+   "winsAs": 3,
+   "pure": 2,
+   "pureWins": 1,
+   "meanWinDay": 84,
+   "reasons": {
+    "won": 3,
+    "table-downgraded": 1
+   },
+   "doors": {
+    "witness/light/full": 2,
+    "indispensable/light/full": 1
+   },
+   "subclasses": {},
+   "gods": {},
+   "excludedWhy": [
+    "27001: god ascended shepherd_of_the_dead",
+    "27002: ended as survivalist:furnace",
+    "27003: god ascended living_garden",
+    "27004: ended as survivalist:furnace",
+    "27005: ended as hunter:beastmaster",
+    "27006: god ascended living_garden",
+    "27007: ended as survivalist:undying",
+    "27008: god ascended apex_predator",
+    "27009: god ascended voice_of_the_relay, one_person_army",
+    "27011: god ascended living_garden",
+    "27012: ended as hunter:beastmaster",
+    "27016: ended as forager:gardener"
+   ]
+  },
+  "physical": {
+   "runs": 16,
+   "failed": 0,
+   "excluded": 16,
+   "counted": 0,
+   "wins": 0,
+   "excludedWins": 11,
+   "atEnd": 0,
+   "winsAs": 0,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": null,
+   "reasons": {},
+   "doors": {},
+   "subclasses": {},
+   "gods": {},
+   "excludedWhy": [
+    "27001: ended holding 5 magic",
+    "27002: ended holding 6 magic",
+    "27003: god ascended living_garden",
+    "27004: ended holding 4 magic",
+    "27005: god ascended unkillable, shepherd_of_the_dead, voice_of_the_relay",
+    "27006: god ascended voice_of_the_relay, shepherd_of_the_dead",
+    "27007: god ascended voice_of_the_relay",
+    "27008: ended holding 6 magic",
+    "27009: god ascended shepherd_of_the_dead",
+    "27010: ended holding 6 magic",
+    "27011: god ascended living_garden, apex_predator",
+    "27012: god ascended apex_predator",
+    "27013: ended holding 2 magic",
+    "27014: ended holding 5 magic",
+    "27015: ended holding 6 magic",
+    "27016: god ascended living_garden"
+   ]
+  },
+  "road:reference": {
+   "runs": 16,
+   "failed": 0,
+   "excluded": 0,
+   "counted": 16,
+   "wins": 14,
+   "excludedWins": 0,
+   "atEnd": 16,
+   "winsAs": 14,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 101,
+   "reasons": {
+    "won": 14,
+    "table-downgraded": 2
+   },
+   "doors": {
+    "feared/light/full": 7,
+    "beloved/light/full": 3,
+    "witness/light/full": 2,
+    "indispensable/light/full": 1,
+    "feared/light/lesser": 1
+   },
+   "subclasses": {},
+   "gods": {
+    "voice_of_the_relay": 2,
+    "living_garden": 7,
+    "shepherd_of_the_dead": 4,
+    "one_person_army": 1,
+    "unkillable": 1,
+    "apex_predator": 1
+   },
+   "excludedWhy": []
+  },
+  "road:league": {
+   "runs": 16,
+   "failed": 0,
+   "excluded": 1,
+   "counted": 15,
+   "wins": 12,
+   "excludedWins": 1,
+   "atEnd": 15,
+   "winsAs": 12,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 105,
+   "reasons": {
+    "won": 12,
+    "lone-death": 1,
+    "table-downgraded": 2
+   },
+   "doors": {
+    "witness/light/lesser": 3,
+    "feared/light/lesser": 1,
+    "relay/light/lesser": 1,
+    "beloved/light/lesser": 4,
+    "witness/light/full": 2,
+    "indispensable/light/full": 1
+   },
+   "subclasses": {},
+   "gods": {
+    "shepherd_of_the_dead": 2,
+    "living_garden": 3,
+    "apex_predator": 4,
+    "voice_of_the_relay": 3,
+    "one_person_army": 2
+   },
+   "excludedWhy": [
+    "27016: coop never led ({\"coop\":120}, league link days 0)"
+   ]
+  },
+  "road:chaos": {
+   "runs": 16,
+   "failed": 0,
+   "excluded": 0,
+   "counted": 16,
+   "wins": 11,
+   "excludedWins": 0,
+   "atEnd": 16,
+   "winsAs": 11,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 102,
+   "reasons": {
+    "table-downgraded": 5,
+    "won": 11
+   },
+   "doors": {
+    "storm/light/full": 6,
+    "witness/light/lesser": 1,
+    "storm/light/lesser": 4
+   },
+   "subclasses": {},
+   "gods": {
+    "apex_predator": 8,
+    "living_garden": 7,
+    "one_person_army": 1,
+    "shepherd_of_the_dead": 1,
+    "voice_of_the_relay": 1
+   },
+   "excludedWhy": []
+  },
+  "road:dark": {
+   "runs": 16,
+   "failed": 0,
+   "excluded": 0,
+   "counted": 16,
+   "wins": 7,
+   "excludedWins": 0,
+   "atEnd": 16,
+   "winsAs": 7,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 132,
+   "reasons": {
+    "won": 7,
+    "table-downgraded": 8,
+    "lone-death": 1
+   },
+   "doors": {
+    "witness/light/lesser": 1,
+    "beloved/light/full": 2,
+    "indispensable/light/full": 1,
+    "witness/light/full": 2,
+    "witness/dark/full": 1
+   },
+   "subclasses": {},
+   "gods": {
+    "shepherd_of_the_dead": 2,
+    "undying_ward": 1,
+    "apex_predator": 3,
+    "voice_of_the_relay": 3,
+    "living_garden": 2,
+    "all_seeing": 1
+   },
+   "excludedWhy": []
+  }
+ },
+ "minutes": 23.8
+}

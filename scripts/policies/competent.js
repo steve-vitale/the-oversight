@@ -5417,7 +5417,10 @@ const competent = {
     // never fired. Pick the first offer (a competent player takes the gift).
     try {
       const ch = (Game.state.scholar || {}).abilityChoices;
-      if (ch && ch.length && Game.chooseAbility) {
+      // ctx.offerGuard: a layer above owns every pick (ambition.js
+      // guardSheet, the no-god-path arms of paths-win.js). Unset otherwise.
+      if (ch && ch.length && typeof ctx.offerGuard === 'function') ctx.offerGuard(Game);
+      else if (ch && ch.length && Game.chooseAbility) {
         // THE REAL DRAFT (2026-11-14): a level-up sheet with FULL slots asks
         // what the pick replaces; the bare chooseAbility(first) below was
         // refused there and the sheet sat open for the rest of the run,
