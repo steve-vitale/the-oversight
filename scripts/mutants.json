@@ -1612,6 +1612,123 @@
      "cmd": "scripts/paths-win.js --cases brawler --seeds 27002,27003 --days 130 --par 2 --require-taken brawler"
     }
    ]
+  },
+  {
+   "id": "snare-set-anywhere",
+   "area": "prey",
+   "why": "snares become settable at Haven and in a ruin: the wilderness-only rule (Steve 2026-12-15: \"snares should be wilderness only\") is gone; test-snare-theft.js must see setTrap set one at Haven",
+   "file": "src/js/fieldStores.js",
+   "find": "      if (this.map && !this.isWildTile(this.map.px, this.map.py)) {",
+   "replace": "      if (false && this.map && !this.isWildTile(this.map.px, this.map.py)) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-snare-theft.js"
+    }
+   ]
+  },
+  {
+   "id": "snare-theft-into-thin-air",
+   "area": "prey",
+   "why": "a catch stolen from your snare vanishes instead of feeding the thief's pantry; test-snare-theft.js must see their pantry not gain it",
+   "file": "src/js/fieldStores.js",
+   "find": "            near.pantryKcal = (near.pantryKcal || 0) + (kcal || 0);",
+   "replace": "            near.pantryKcal = (near.pantryKcal || 0) + 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-snare-theft.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-ask-answer-dropped",
+   "area": "conversation",
+   "why": "the evening's beg ask no longer runs the classic answer (answerBeg); test-haven-talk.js must see the beg still pending",
+   "file": "src/js/havenLife.js",
+   "find": "      answer: (G, p, c) => G.answerBeg(c) },",
+   "replace": "      answer: (G, p, c) => ({ ok: true }) },",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-talk-reply-not-a-turn",
+   "area": "conversation",
+   "why": "a reply in the play loop's conversation no longer takes a turn (convoTurn); test-haven-talk.js must see the transcript not grow",
+   "file": "src/js/havenLife.js",
+   "find": "      const st = this.convoTurn(vid, choiceId);",
+   "replace": "      const st = { ended: false };",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-usename-for-anyone",
+   "area": "conversation",
+   "why": "a use-name is offered to anyone, trust or not (the naming rite's gate dropped); test-haven-talk.js must see a stranger offered one",
+   "file": "src/js/havenLife.js",
+   "find": "      try { if (G.useNameAvailable && G.useNameAvailable(vid)) out.push(",
+   "replace": "      try { if (G.useNameAvailable) out.push(",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "table-evening-seat-unready",
+   "area": "table",
+   "why": "the evening's seat can be pressed when the Table says it is not ready; test-table-evening.js must see the unready seat offered as pressable",
+   "file": "src/js/havenLife.js",
+   "find": "choices: [ch('seat', 'Take your seat', '', !!tp.ready, tp.why || '')], later: true };",
+   "replace": "choices: [ch('seat', 'Take your seat', '', true, '')], later: true };",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-evening.js"
+    }
+   ]
+  },
+  {
+   "id": "table-evening-seat-skips-taker",
+   "area": "table",
+   "why": "the evening's seat skips who sits (tableOfferSeatTaker) and sits as the bearer; test-table-evening.js must see no seat-taker choice",
+   "file": "src/js/havenLife.js",
+   "find": "      answer: (G, tp) => { const r = G.tableOfferSeatTaker ? G.tableOfferSeatTaker() : G.tableTakeSeat();",
+   "replace": "      answer: (G, tp) => { const r = G.tableTakeSeat();",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-evening.js"
+    }
+   ]
+  },
+  {
+   "id": "loot-taken-into-thin-air",
+   "area": "food",
+   "why": "loot another haven takes first never reaches their pantry; test-loot-pantry.js must see their pantry not gain the cache's food",
+   "file": "src/js/lootClaims.js",
+   "find": "      if (c.kind === 'haven') c.v.pantryKcal = Math.max(0, (c.v.pantryKcal || 0) + kcal);",
+   "replace": "      if (c.kind === 'haven') c.v.pantryKcal = Math.max(0, (c.v.pantryKcal || 0) + 0);",
+   "checks": [
+    {
+     "cmd": "scripts/test-loot-pantry.js"
+    }
+   ]
+  },
+  {
+   "id": "loot-refill-never",
+   "area": "food",
+   "why": "a refilling class never comes back; test-loot-pantry.js must see the cache still taken after refillDays",
+   "file": "src/js/lootClaims.js",
+   "find": "          if (r.mode === 'refill' && p.doneDay != null && d - p.doneDay >= r.refillDays) {",
+   "replace": "          if (r.mode === 'refill' && p.doneDay != null && d - p.doneDay >= r.refillDays * 99) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-loot-pantry.js"
+    }
+   ]
   }
-]
+ ]
 }
