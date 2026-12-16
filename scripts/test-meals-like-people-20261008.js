@@ -49,6 +49,16 @@ function check(name, cond, extra) {
   else { fail++; console.log('  FAIL ' + name + (extra ? ' — ' + extra : '')); }
 }
 
+// FORAGES NOTHING (2026-12-15): production comes from occupation and age
+// (villagerFoodBase), not providesPerDay, and since the pot a sharer's catch
+// lands in the pantry as fresh food before anyone eats. A block whose premise
+// is "the pantry holds only X" makes that true: nobody brings food home today.
+function forageNothing(Game, fn) {
+  const orig = Game.villagerDayProduction;
+  Game.villagerDayProduction = () => 0;
+  try { return fn(); } finally { Game.villagerDayProduction = orig; }
+}
+
 function freshGame(Game) {
   Game.genRoster('Breaker');
   const rid = Game.generatedRoster[0].id;
@@ -109,7 +119,7 @@ const memNotes = (Game, v, id, rx) => ((v.memory || {})[id] || []).filter(m => r
     Math.random = () => 0.99; // gorge fasts sometimes; keep everyone eating: hunger high instead
     for (const id of all) Game.npcNeeds(id).hunger = 95;
     Math.random = mulberry32(SEED + 1);
-    Game.villageEats();
+    forageNothing(Game, () => Game.villageEats());
     Math.random = mulberry32(SEED + 2);
     const loved = memNotes(Game, v, meatLover, /loved/);
     const complained = memNotes(Game, v, plantLover, /complain/);
@@ -161,7 +171,7 @@ const memNotes = (Game, v, id, rx) => ((v.memory || {})[id] || []).filter(m => r
     v.pantry = [{ name: 'Gray mush', kcalEach: 300, units: 80, spoilDay: day() - 20, safe: true, kg: 0.3, foodKind: 'plant', foodState: 'raw' }];
     for (const id of all) Game.npcNeeds(id).hunger = 95;
     Math.random = () => 0.4; // < 0.5: spoiled-gut roll lands
-    Game.villageEats();
+    forageNothing(Game, () => Game.villageEats());
     Math.random = mulberry32(SEED + 3);
     const spoiledSick = all.filter(id => v.sick[id] && /spoiled gut/.test(v.sick[id].name));
     check('spoiled stores were eaten in desperation', pantryKcal(Game) < 300 * 80);
@@ -179,7 +189,7 @@ const memNotes = (Game, v, id, rx) => ((v.memory || {})[id] || []).filter(m => r
     // BLAME: poisoned meal — cooking doesn't save it, the cook is blamed
     v.pantry = [{ name: 'Tainted stew', kcalEach: 500, units: 40, spoilDay: day() + 5, safe: true, kg: 0.3, foodKind: 'meat', foodState: 'cleaned', poisonRisk: { p: 1, note: 'nightshade' } }];
     for (const id of all) Game.npcNeeds(id).hunger = 95;
-    Game.villageEats();
+    forageNothing(Game, () => Game.villageEats());
     const blame = memNotes(Game, v, cookId, /blame/);
     check('cook is blamed when their meal poisons someone', blame.length > 0, JSON.stringify(blame.map(m => m.note)));
     // CREDIT: clean favorite meal, forced appreciation roll
@@ -190,7 +200,7 @@ const memNotes = (Game, v, id, rx) => ((v.memory || {})[id] || []).filter(m => r
     v2.pantry = [{ name: 'Good roast', kcalEach: 500, units: 40, spoilDay: day() + 5, safe: true, kg: 0.3, foodKind: 'meat', foodState: 'cleaned' }];
     for (const id of all2) Game.npcNeeds(id).hunger = 95;
     Math.random = () => 0.05; // < 0.25 taste say, < 0.3 credit, < 0.5 co-eat
-    Game.villageEats();
+    forageNothing(Game, () => Game.villageEats());
     Math.random = mulberry32(SEED + 4);
     const credit = memNotes(Game, v2, cook2, /cooked/);
     check('cook is credited when someone loves their cooking', credit.length > 0, JSON.stringify(credit.map(m => m.note)));

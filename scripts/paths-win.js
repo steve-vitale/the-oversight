@@ -38,13 +38,15 @@
 // Usage:
 //   node scripts/paths-win.js [--cases all|<id>,<id>] [--seeds 27001-27016]
 //        [--days 250] [--par 10] [--out <dir>] [--require-win <id>,..|all]
-//        [--require-taken <id>,..|all] [--require-win-as <id>,..|all] [--timeout <s>]
+//        [--require-taken <id>,..|all] [--require-win-as <id>,..|all]
+//        [--require-door <id>=<door>,..] [--timeout <s>]
 // --out writes README.md (the table and the exact command), runs.jsonl and
 // summary.json into <dir>; without it nothing is written. --require-win
 // exits 1 when a named case has no counted win; --require-taken exits 1 when
 // a named case has no run that took its path; --require-win-as exits 1 when
-// a named case has no win that ended on its path (the mutation checks use
-// them).
+// a named case has no win that ended on its path; --require-door exits 1
+// when a case has no counted win through the named Table door, e.g.
+// road:chaos=storm (the mutation checks use them).
 // SIM_MUTANT passes through to every child (scripts/mutation.js).
 'use strict';
 const fs = require('fs');
@@ -235,7 +237,7 @@ async function main() {
   const par = Math.max(1, Math.min(10, Number(opt('--par', Math.max(1, Math.min(10, os.cpus().length - 1))))));
   const timeoutS = Number(opt('--timeout', 3600));
   const outDir = opt('--out', null);
-  const reqWin = opt('--require-win', null), reqTaken = opt('--require-taken', null), reqWinAs = opt('--require-win-as', null);
+  const reqWin = opt('--require-win', null), reqTaken = opt('--require-taken', null), reqWinAs = opt('--require-win-as', null), reqDoor = opt('--require-door', null);
   const jobs = [];
   for (const id of ids) for (const seed of seeds) jobs.push({ id, seed });
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'paths-win-'));
@@ -283,6 +285,11 @@ async function main() {
   const need = (spec) => spec === 'all' ? ids : spec.split(',');
   if (reqWin) for (const id of need(reqWin)) if (!sum[id] || !sum[id].wins) { console.log(`REQUIRE-WIN: ${id} has no counted win`); code = 1; }
   if (reqWinAs) for (const id of need(reqWinAs)) if (!sum[id] || !sum[id].winsAs) { console.log(`REQUIRE-WIN-AS: ${id} has no win that ended on its path`); code = 1; }
+  if (reqDoor) for (const pair of reqDoor.split(',')) {
+    const cut = pair.lastIndexOf('='), id = pair.slice(0, cut), door = pair.slice(cut + 1);
+    const through = runs.filter(r => r.case === id && r.taken && r.won && r.tablePath === door).length;
+    if (cut < 1 || !through) { console.log(`REQUIRE-DOOR: ${id} has no counted win through the ${door} door`); code = 1; }
+  }
   if (reqTaken) for (const id of need(reqTaken)) if (!sum[id] || !sum[id].counted) { console.log(`REQUIRE-TAKEN: ${id} never took its path`); code = 1; }
   return code;
 }

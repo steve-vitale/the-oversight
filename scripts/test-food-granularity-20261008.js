@@ -155,7 +155,7 @@ function freshGame(Game) {
       const p = Game.getPerson(id); if (p) p.providesPerDay = 0;
     }
     v.pantry = [{
-      name: 'Old strips', kcalEach: 400, units: 60, spoilDay: day() - 1, // spoiled
+      name: 'Old strips', kcalEach: 400, units: 60, spoilDay: day() - 20, // spoiled: well past, since preservation_instinct adds keeping days (2026-10-14); at day()-1 isSpoiled was false and this block passed by accident
       safe: true, foodKind: 'meat', foodState: 'cooked',
     }];
     Game.villageEats();
@@ -172,7 +172,7 @@ function freshGame(Game) {
     }
     v.pantry = [
       { name: 'Fresh stew', kcalEach: 400, units: 60, spoilDay: day() + 5, safe: true, foodState: 'cooked' },
-      { name: 'Old strips', kcalEach: 400, units: 60, spoilDay: day() - 1, safe: true, foodState: 'cooked' },
+      { name: 'Old strips', kcalEach: 400, units: 60, spoilDay: day() - 20, safe: true, foodState: 'cooked' },
     ];
     Game.villageEats();
     const spoiledLeft = v.pantry.find(i => i.name === 'Old strips');

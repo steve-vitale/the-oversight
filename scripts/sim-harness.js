@@ -36,64 +36,13 @@ function mulberry32(a) {
 // SIM_MUTANT is a path to a JSON file holding one mutant or a list of them:
 // {id, file: 'src/js/x.js' | 'src/data/x.json', find, replace}. The loaded
 // copy of that file has `find` replaced by `replace`, in memory only; src
-// on disk is never touched. `find` must occur exactly once, or the process
-// stops with exit 97: a mutant that does not apply proves nothing. stderr
-// gets "[mutant] applied <id>" on use; at exit, a mutant whose file was
-// never loaded is reported "[mutant] unused <id>". scripts/mutation.js
-// reads those lines to tell a killed mutant from one that never ran.
-const MUTANTS = (() => {
-  const spec = process.env.SIM_MUTANT;
-  if (!spec) return [];
-  let list;
-  try { list = JSON.parse(fs.readFileSync(spec, 'utf8')); }
-  catch (e) { process.stderr.write('[mutant] INVALID unreadable ' + spec + ': ' + e.message + '\n'); process.exit(97); }
-  list = Array.isArray(list) ? list : [list];
-  for (const m of list) {
-    if (!m || !m.id || !m.file || typeof m.find !== 'string' || typeof m.replace !== 'string' || !m.find.length) {
-      process.stderr.write('[mutant] INVALID malformed ' + JSON.stringify(m).slice(0, 200) + '\n'); process.exit(97);
-    }
-  }
-  // Tracked per entry: a mutant of several edits (entries sharing an id) is
-  // unused if any one of its edits never met its file.
-  const used = new Set();
-  process.on('exit', () => { list.forEach((m, i) => { if (!used.has(i)) process.stderr.write('[mutant] unused ' + m.id + (list.filter(x => x.id === m.id).length > 1 ? ' (an edit in ' + m.file + ')' : '') + '\n'); }); });
-  list.used = used;
-  list.mutatedFiles = new Set();
-  return list;
-})();
-function applyMutants(file, src) {
-  const rel = String(file).replace(/\\/g, '/').replace(/^\.?\//, '');
-  MUTANTS.forEach((m, i) => {
-    if (m.file !== rel) return;
-    // Line endings follow the file (a Windows checkout may hold CRLF): a
-    // mutant written with \n edits either checkout the same.
-    const eol = src.includes('\r\n') ? '\r\n' : '\n';
-    const find = m.find.replace(/\r?\n/g, eol), replace = m.replace.replace(/\r?\n/g, eol);
-    const at = src.indexOf(find);
-    if (at < 0 || src.indexOf(find, at + 1) >= 0) {
-      process.stderr.write('[mutant] INVALID ' + m.id + ': find occurs ' + (at < 0 ? 0 : '2+') + ' times in ' + rel + '\n');
-      process.exit(97);
-    }
-    src = src.slice(0, at) + replace + src.slice(at + find.length);
-    if (!MUTANTS.some((x, j) => x.id === m.id && MUTANTS.used.has(j))) process.stderr.write('[mutant] applied ' + m.id + '\n');
-    MUTANTS.used.add(i);
-    MUTANTS.mutatedFiles.add(rel);
-  });
-  return src;
-}
-
-// Bots are part of the proof too: a mutant whose file is a script (say
-// scripts/policies/playloop.js) edits that module as node requires it, in
-// memory only, by the same rules (exactly one match, or exit 97).
-if (MUTANTS.some(m => /^scripts\//.test(m.file))) {
-  const Module = require('module');
-  const origJs = Module._extensions['.js'];
-  Module._extensions['.js'] = function (module, filename) {
-    const rel = path.relative(ROOT, filename).replace(/\\/g, '/');
-    if (MUTANTS.some(m => m.file === rel)) return module._compile(applyMutants(rel, fs.readFileSync(filename, 'utf8')), filename);
-    return origJs(module, filename);
-  };
-}
+// on disk is never touched. scripts/lib/mutant-fs.js applies it where fs
+// reads the file, so the harness, a test's own eval loop and require() all
+// see the same mutant (rules and stderr markers are documented there; a
+// mutant that does not apply, or stops its file parsing, exits 97).
+const MUTANTS = require('./lib/mutant-fs').install();
+// Kept for callers of the old export: fs already hands back mutated bytes.
+function applyMutants(file, src) { return src; }
 
 function gitCommit() {
   try {
@@ -295,7 +244,7 @@ async function loadGame(opts) {
       // it is invalid, never a kill.
       const relF = String(f).replace(/\\/g, '/').replace(/^\.?\//, '');
       if (MUTANTS.mutatedFiles && MUTANTS.mutatedFiles.has(relF)) {
-        process.stderr.write('[mutant] INVALID ' + MUTANTS.filter(m => m.file === relF).map(m => m.id).join(',') + ': ' + relF + ' no longer loads: ' + e.message + '\n');
+        MUTANTS.mark('[mutant] INVALID ' + [...new Set(MUTANTS.list.filter(m => m.file === relF).map(m => m.id))].join(',') + ': ' + relF + ' no longer loads: ' + e.message);
         process.exit(97);
       }
       loadFails.push(f + ': ' + e.message);

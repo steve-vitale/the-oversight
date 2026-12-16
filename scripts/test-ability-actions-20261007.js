@@ -188,5 +188,26 @@ sayLog = [];
 r = Game.useAbility('tracker', 'track', null);
 check('successful action narrates', sayLog.length > 0, 'SILENT — this is a bug');
 
+// 13. One combat turn, one turn-cost action: after acting, it is refused
+// and nothing is paid; the same action with the turn unspent goes through.
+{
+  const prevFighter = Game.tbFighter, prevFight = Game.tbfight;
+  const me = { key: 'p', acted: true };
+  Game.tbfight = { id: 'test-fight-acted', over: false, fighters: [] };
+  Game.tbFighter = function (k) { return k === 'p' ? me : null; };
+  Game.state.scholar.aimBonus = null;
+  sayLog = [];
+  r = Game.useAbility('patient_aim', 'take_aim', null);
+  check('turn-cost action refused after acting', r === false);
+  check('refusal says the turn is spent', sayLog.some(m => /already acted/i.test(m)), JSON.stringify(sayLog));
+  check('refused action has no effect', !Game.state.scholar.aimBonus, JSON.stringify(Game.state.scholar.aimBonus));
+  me.acted = false;
+  sayLog = [];
+  r = Game.useAbility('patient_aim', 'take_aim', null);
+  check('control: unspent turn lets it act', r === true, JSON.stringify(sayLog));
+  check('control: acting spends the turn', me.acted === true);
+  Game.tbFighter = prevFighter; Game.tbfight = prevFight;
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail > 0 ? 1 : 0);

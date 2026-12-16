@@ -24,6 +24,10 @@ const catalog = [
   { id: 'multiline', why: 'a find of two lines, written with \\n, on a checkout of either line ending', file: 'src/js/gardenCultivation.js', find: '    gardenCapacity() {\n      return rules()', replace: '    gardenCapacityX() {\n      return rules()', checks: [{ cmd: check }] },
   { id: 'syntax', why: 'a mutant that stops its file loading', file: 'src/js/gardenCultivation.js', find: '    gardenCapacity() {', replace: '    gardenCapacity() {{{', checks: [{ cmd: check }] },
   { id: 'half', why: 'two edits, the second in a file never loaded', edits: [{ file: 'src/data/gardening.json', find: '"capacityByTier": [2,', replace: '"capacityByTier": [3,' }, { file: 'src/js/app.js', find: "'use strict';", replace: "'use strict';" }], checks: [{ cmd: check }] },
+  { id: 'eval-data', why: 'a test that reads src/data with its own fs call, no harness', file: 'src/data/gardening.json', find: '"capacityByTier": [2,', replace: '"capacityByTier": [3,', checks: [{ cmd: 'scripts/fixtures/mutation-check-eval.js' }] },
+  { id: 'eval-js-buffer', why: 'a test that reads src/js as a Buffer, no harness', file: 'src/js/gardenCultivation.js', find: '    gardenCapacity() {', replace: '    gardenCapacityX() {', checks: [{ cmd: 'scripts/fixtures/mutation-check-eval.js' }] },
+  { id: 'child', why: 'a test that loads the game in a child node process', file: 'src/data/gardening.json', find: '"capacityByTier": [2,', replace: '"capacityByTier": [3,', checks: [{ cmd: 'scripts/fixtures/mutation-check-child.js' }] },
+  { id: 'eval-syntax', why: 'a no-harness test, mutant breaks its file parsing', file: 'src/js/gardenCultivation.js', find: '    gardenCapacity() {', replace: '    gardenCapacity() {{{', checks: [{ cmd: 'scripts/fixtures/mutation-check-eval.js' }] },
   { id: 'positive', why: 'expect pass: the check already passes without the mutant, so it proves nothing', file: 'src/data/gardening.json', find: '"capacityByTier": [2,', replace: '"capacityByTier": [2,', checks: [{ cmd: check, expect: 'pass' }] },
 ];
 const cat = path.join(tmp, 'catalog.json'), out = path.join(tmp, 'out.json');
@@ -43,6 +47,10 @@ ok(v('unloaded') === 'invalid', 'a mutant in a file the check never loads is inv
 ok(v('multiline') === 'killed', 'a multi-line mutant applies whatever the file\'s line endings');
 ok(v('syntax') === 'invalid', 'a mutant that breaks its file\'s syntax is invalid, not killed');
 ok(v('half') === 'invalid', 'a two-edit mutant with one edit never applied is invalid, though the other edit alone is seen');
+ok(v('eval-data') === 'killed', 'a data mutant reaches a test that reads src itself, without the harness');
+ok(v('eval-js-buffer') === 'killed', 'a source mutant reaches a test that reads src as a Buffer');
+ok(v('child') === 'killed', 'a mutant reaches a game loaded in a child process; the parent\'s unused marker does not void it');
+ok(v('eval-syntax') === 'invalid', 'outside the harness too, a mutant that stops its file parsing is invalid, not killed');
 ok(v('positive') === 'baseline', 'a positive control the check already satisfies proves nothing');
 ok(code === 1, 'the run fails while anything survived or was invalid');
 // A catalog of only killed mutants passes.

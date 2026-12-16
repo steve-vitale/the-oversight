@@ -185,6 +185,39 @@ function dutyKinds(cands) {
       dutyKinds(feedFree).indexOf('forage') >= 0, JSON.stringify(dutyKinds(feedFree)));
   }
 
+  console.log('== believed-low water surfaces DUTY water, more urgent as it falls ==');
+  {
+    const prevRole = Game.vbrainDisableCombatSocialDuty;
+    Game.vbrainDisableCombatSocialDuty = true;
+    const waterCand = (days) => {
+      plantFullBelief(Game, vid, day);
+      v.resourceBelief[vid].waterDays = days;
+      return (Game.dutyFeedCands(vid) || []).find(c => c.dutyTask === 'water') || null;
+    };
+    const plenty = waterCand(10), low = waterCand(1.5), dry = waterCand(0.5);
+    check('water plenty: no DUTY water', !plenty, JSON.stringify(plenty));
+    check('water low (<2 days): DUTY water offered', !!low, JSON.stringify(dutyKinds(Game.dutyFeedCands(vid))));
+    check('water low: believed_need note is water_low',
+      !!(low && (low.considerations || []).some(x => x.id === 'believed_need' && x.note === 'water_low')),
+      JSON.stringify(low && low.considerations));
+    check('water nearly dry outranks merely low', !!(low && dry && dry.w > low.w),
+      JSON.stringify({ low: low && low.w, dry: dry && dry.w }));
+    Game.vbrainDisableCombatSocialDuty = prevRole;
+  }
+
+  console.log('== the dead are offered no duty ==');
+  {
+    plantLowBelief(Game, vid, day);
+    const vp = Game.vpOf(vid);
+    check('dead setup: villager record found', !!(vp && vp.id === vid), JSON.stringify(vp && vp.id));
+    check('dead control: alive and needed → DUTY ads', (Game.dutyFeedCands(vid) || []).length > 0);
+    const prevDead = vp.dead;
+    vp.dead = true;
+    const feedDead = Game.dutyFeedCands(vid) || [];
+    check('dead: no DUTY ads at all', feedDead.length === 0, JSON.stringify(dutyKinds(feedDead)));
+    if (prevDead === undefined) delete vp.dead; else vp.dead = prevDead;
+  }
+
   console.log('== failing control: belief hook removed ==');
   {
     plantLowBelief(Game, vid, day);
