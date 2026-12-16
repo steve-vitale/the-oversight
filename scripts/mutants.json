@@ -1641,6 +1641,19 @@
      "cmd": "scripts/godpath/test-table-pods-adults-only.js"
     }
    ]
+  },
+  {
+   "id": "feast-broadcast-opens-mid-pool",
+   "area": "food",
+   "why": "the feast's broadcast loses its own count and opens wherever the SHOWENDVOICE offset lands: no declaration of the show, and a legendary feast can be called a thin table; the feast ritual proof must hear no declare beat",
+   "file": "src/js/broadcast.js",
+   "find": "    if (type === 'feast') { at = bc.feastIdx || 0; bc.feastIdx = at + 1; }",
+   "replace": "    if (type === 'feast' && false) { at = bc.feastIdx || 0; bc.feastIdx = at + 1; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-feast-ritual-proof.js"
+    }
+   ]
   }
 ]
 }
