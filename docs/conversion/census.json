@@ -4,7 +4,8 @@
   "journeys.js",
   "standoff.js",
   "placeLore.js",
-  "intuitions.js"
+  "intuitions.js",
+  "playloop-held.js"
  ],
  "systems": [
   {
@@ -472,6 +473,14 @@
    "classicOnly": 3
   },
   {
+   "system": "held-places",
+   "file": "heldPlaces.js",
+   "reach": "play-loop",
+   "functions": 11,
+   "playLoop": 5,
+   "classicOnly": 0
+  },
+  {
    "system": "hierarchy",
    "file": "hierarchy.js",
    "reach": "classic",
@@ -499,7 +508,7 @@
    "system": "journeys",
    "file": "journeys.js",
    "reach": "play-loop",
-   "functions": 23,
+   "functions": 24,
    "playLoop": 14,
    "classicOnly": 1
   },
@@ -746,6 +755,14 @@
   {
    "system": "playloop",
    "file": "playloop.js",
+   "reach": "play-loop",
+   "functions": 1,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "playloop-held",
+   "file": "playloop-held.js",
    "reach": "play-loop",
    "functions": 1,
    "playLoop": 0,
@@ -1723,6 +1740,7 @@
     "encounters.js",
     "food.js",
     "game.js",
+    "heldPlaces.js",
     "journeys.js",
     "perceive.js",
     "placeLore.js",
@@ -1891,6 +1909,7 @@
    "reach": "engine",
    "readers": [
     "game.js",
+    "heldPlaces.js",
     "landmarks.js",
     "wayfarers.js"
    ]
@@ -2144,6 +2163,7 @@
     "game.js",
     "godpath.js",
     "havenGrowth.js",
+    "heldPlaces.js",
     "landmarks.js",
     "overtime.js",
     "pantheon.js",
@@ -2203,6 +2223,7 @@
    "reach": "play-loop",
    "readers": [
     "game.js",
+    "heldPlaces.js",
     "placeLore.js"
    ]
   },
@@ -2222,6 +2243,7 @@
     "food.js",
     "game.js",
     "gardenCultivation.js",
+    "heldPlaces.js",
     "journal.js",
     "nomad-wild.js",
     "perceive.js",
