@@ -334,7 +334,12 @@
     if (!ui.menu) return '';
     let evolve = false;
     try { evolve = !!(UI().evolutionOffer && UI().evolutionOffer()); } catch (e) { console.warn('[playloop] evolve', e); }
-    const items = [['pack', 'Pack'], ['people', 'People'], ['codex', G().journalName ? G().journalName() : 'Codex'], ['you', evolve ? 'You · choose an evolution' : 'You'], ['classic', 'Classic view'], ['settings', 'Settings']];
+    // People is the System's roster (villager-roster.js after_the_system):
+    // before the System arrives there is no list to open, so no row that
+    // opens an empty card. The classic view gates its roster button the same way.
+    let roster = false;
+    try { roster = !!(G().officeRoster && G().officeRoster().available); } catch (e) { console.warn('[playloop] roster', e); }
+    const items = [['pack', 'Pack']].concat(roster ? [['people', 'People']] : []).concat([['codex', G().journalName ? G().journalName() : 'Codex'], ['you', evolve ? 'You · choose an evolution' : 'You'], ['classic', 'Classic view'], ['settings', 'Settings']]);
     return `<div class="pl-sheet-back" data-pl="menu-x"></div><div class="pl-sheet" role="dialog" aria-label="More">
       ${items.map(([k, l]) => `<button type="button" class="pl-row" data-pl-menu="${k}"><span>${esc(l)}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6E6E66" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`).join('')}
       <button type="button" class="pl-text" data-pl="menu-x">Close</button></div>`;

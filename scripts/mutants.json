@@ -1836,6 +1836,19 @@
      "cmd": "scripts/godpath/test-place-lore-listeners.js"
     }
    ]
+  },
+  {
+   "id": "people-menu-before-system",
+   "area": "brain",
+   "why": "The play loop's People row opens the System's roster; before the System arrives that roster is empty by rule (after_the_system), so the row must not be offered.",
+   "file": "src/js/playloop.js",
+   "find": "concat(roster ? [['people', 'People']] : [])",
+   "replace": "concat([['people', 'People']])",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-roster-people-menu.js"
+    }
+   ]
   }
  ]
 }
