@@ -297,9 +297,9 @@
   {
    "id": "C16",
    "title": "The standing phone proof plays the play loop",
-   "status": "todo",
+   "status": "in-progress",
    "steve": "Focus on Apple level minimalist design",
-   "today": "scripts/godpath/test-phone-frame-proof.js and its recipe (evidence/2026-10-18/phone-frame-replay-r1.js) drive the old field view (.ord-narration, .phone-primary-actions, data-lm=pack). Since the play loop became the field UI (2381e3e49f, 2026-12-14) a loaded save opens the play-loop screen, the recipe fails at its first frame, and quick/full fail on stale receipts. Found 2026-12-15 refreshing the proof; not relaxed, not hand-edited.",
+   "today": "2026-12-16: the standing proof plays the play loop. evidence/2026-12-16/phone-frame-playloop/replay-r1.js walks one day by trusted touch at 390x736 and 390x844 in 16 stages (dawn map, dawn choice, travel, place action, pack open, pack worn, monster met in the place, zero moves one action, Wait resolved, edge escape, evening at Haven, conversation choices, paged choices, real reply, night, Continue after reload), selecting controls by data attributes. scripts/phone-frame-proof-update.js validates those stages (each screen's scene/message/choices regions, no scroll, trusted touch, resource-neutral paging, Wait hands the turn back, Continue lands on the saved dawn in a fresh page); test-phone-frame-proof.js 18/18 with the old field-screen receipt, a tampered receipt and a missing stage as rejection fixtures (mutants phone-proof-missing-stage, phone-proof-tampered-receipt killed). The proof found a real one-screen failure at 736 (a place with a news card overran by 70px, three choices by 6px), fixed in playloop.css. Not yet: the other village's fire card (data-pl-vc) is not one of the 16 stages; the lead refreshes the receipts after merging, and full has not been run on this branch.",
    "doneWhen": [
     "A play-loop recipe plays dawn, place, evening and night screens, the village card, a conversation with resource-neutral paging, a fight that opens from the place with a zero-move Wait and an escape, with trusted touch at 390x736 and 390x844",
     "test-phone-frame-proof.js validates that recipe's receipts the way it validated the old ones (boot inputs, budgets, trusted touch, no scrolling), with the old layout kept as a rejection fixture",

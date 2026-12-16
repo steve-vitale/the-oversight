@@ -1654,6 +1654,32 @@
      "cmd": "scripts/test-feast-ritual-proof.js"
     }
    ]
+  },
+  {
+   "id": "phone-proof-missing-stage",
+   "area": "instruments",
+   "why": "The play-loop phone gate must refuse a receipt that skips a stage of the day (ledger C16): drop the stage-list check and a receipt without its dawn map passes.",
+   "file": "scripts/phone-frame-proof-update.js",
+   "find": "if(r.trace.map(t=>t.label).join('|')!==stages.join('|'))throw",
+   "replace": "if(false)throw",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-phone-frame-proof.js"
+    }
+   ]
+  },
+  {
+   "id": "phone-proof-tampered-receipt",
+   "area": "instruments",
+   "why": "A retained phone receipt is only proof while its bytes are the ones the proof recorded (ledger C16): drop the hash check and an edited receipt passes.",
+   "file": "scripts/phone-frame-proof-update.js",
+   "find": "if(normalizedText(text)!==entry.sha256)throw",
+   "replace": "if(false)throw",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-phone-frame-proof.js"
+    }
+   ]
   }
 ]
 }
