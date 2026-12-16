@@ -863,7 +863,7 @@ THE FINALE is a three-node campaign, not one fight (Steve 2026-10-11: "super spe
 - twenty_blades: the march starts at up to 20 allied blades — the largest army in the game, sized to the fighters the region could field (roads.js titanNeed, Steve 2026-11-19). (code: finale-campaign.js)
 - dead_stay_dead: allies slain in a node leave the muster; the next node marches with survivors. (code: finaleResolveNode)
 - camp_between: the coalition camps between nodes — player heals 50% of missing, allies 25%. Said aloud. (code: finaleInterlude)
-- heart_floor: the heart demands half the starting army (at most 10); a node re-face a quarter (at most 5); below that, re-muster (finaleReinforce) at trust cost. (code: titanEntryGate, heartFloor, nodeFloor)
+- heart_floor: the heart demands half the starting army (at most 10); a node re-face a quarter (at most 5); below that, re-muster (finaleReinforce) at trust cost. (code: titanEntryGate, heartFloor, nodeFloor) Alone (roads.js titanAlone), the floors are 0 (Steve 2026-12-16).
 - encore_costs: the encore's sacrifice takes items only — memories no longer satisfy it. (code: tbFiSacrifice wrap)
 - spoils_are_earned: the crew's tools (Red Pen, Leaked Script, Bad Note) are one-shot buttons in the heart only. (code: finaleCampaignButtons)
 - part_two_is_different: bloodied (<50%) starts part two — sky-fall zones, the credits, faster growth, the encore. Never the same fight twice. (code: fiFinaleHeart)
@@ -1099,7 +1099,7 @@ Persistent grave markers at the Haven fire. Every villager burial raises a marke
 ### havenGrowth (`havenGrowth.js`)
 Haven growth milestones — the 12→24 population ladder (PROGRESSION.md §10, Steve 2026-10-10). Resource-based, System-announced, never deed-based, never calendar. Each tier visibly improves the Haven and grants real mechanics. The raid system gives the Palisade something to defend against.
 
-**Provides:** havenTier(), havenPopCap(), havenStores(), havenGrowthMeter(), havenGrowthDaily(), havenTierUp(), announceHavenBar(tier), havenNeedGossip(next), havenRaidTick(), lingeringRaiders(), lingerKeyFor(m), lingererKnowsBearer(m), answerLingerer(how, targetKey?), lingererSortie(targetKey?), raidPillage(v, kcal), hearthStretch(), granarySpoilBonus(foodState), famineGraceDays()
+**Provides:** havenTier(), havenPopCap(), havenStores(), havenGrowthMeter(), havenGrowthDaily(), havenTierUp(), announceHavenBar(tier), havenNeedGossip(next), havenRaidTick(), lingeringRaiders(), lingerKeyFor(m), lingererKnowsBearer(m), answerLingerer(how, targetKey?), lingererSortie(targetKey?), raidPillage(v, kcal), raiderWithdraw(m), hearthStretch(), granarySpoilBonus(foodState), famineGraceDays()
 
 **Rules:**
 - resource_based: tiers unlock on stockpile thresholds only (code: havenGrowth.js — havenGrowthDaily checks havenStores() vs HAVEN_TIERS req; no deed, calendar, or knowledge reads anywhere in the tier path)
@@ -1108,6 +1108,8 @@ Haven growth milestones — the 12→24 population ladder (PROGRESSION.md §10, 
 - reactive_raids: raids fire on world state, never a schedule (code: havenGrowth.js — havenRaidTick requires 3+ world monsters, 3k+ pantry kcal, 7-day cooldown, 18% roll; wealth draws teeth: 3 raiders, +1 above 12k pantry kcal and +1 above 24k, cap 5)
 - raid_raises_crisis: a raid raises an aid crisis reactively (the village looks to you; four call-for-help options said aloud). Raiders nobody meets LINGER at the treeline and gorge nightly (havenGrowthDaily) until driven off — the persistent threat the comms chain exists for. (code: havenRaidTick, 2026-10-10)
 - lingerers_fought_not_rolled: wave-4/5 lingerers are answered by "Endure it" (the default — the 6-day 'moved-on' valve) or a real costly played sortie (mustered fighters, real rations, real fieldFights — villagers can die). Never a flat button/roll. (code: lingererSortie, answerLingerer; design call #8, 2026-10-16)
+- beaten_back: a raider the door met that still stands, and a lingerer that drifts off, leave Haven's tile; only lingerers hold it, and they never walk onto the bearer (code: havenRaidTick, raiderWithdraw; monsterTurn lingering guard)
+- titans_dont_raid: the raid draft never takes a titan, campaign or network piece (code: havenRaidTick)
 - cap_ceiling: havenPopCap is the ceiling; intake reads it via housingCap (code: havenGrowth.js — havenPopCap; membership.js — housingCap takes max(shelters, 12+4*havenTier()))
 - no_consumption: reaching a tier does not eat the stockpile (code: havenGrowth.js — havenTierUp sets v.havenTier only; stores untouched)
 
@@ -1607,6 +1609,16 @@ What a place has given, learned only from what people brought
 
 **Consumes:** —
 
+### playloop-scatter (`playloop-scatter.js`)
+The play loop's screens for a scattered party (Steve
+
+**Provides:** —
+
+**Rules:**
+—
+
+**Consumes:** —
+
 ### playloop (`playloop.js`)
 The play loop screen (Steve approved 2026-12-14: "Yes go with
 
@@ -1710,7 +1722,7 @@ The village relay as a PLAYABLE path — "enter the matrix". The Bearer may clai
 ### roads (`roads.js`)
 THE THREE ROADS (Steve 2026-11-19: each rung up to national represents "larger groups of organized efforts, either via cooperative, chaos, or domination at each larger level of stakes"; "Chaos must actually be a viable strategy- how does it get you to the table?"). Cooperation (links, covenants, trade) and domination (the war party, the yoke) already had verbs; this module adds the chaos road (plunder, sown feuds, broken realms, baited titans), its own regional and national rungs, and the road-shaped titan musters (a yoke sends levies, a realm musters as a realm, a wounded titan needs fewer blades). Data: src/data/roads.json.
 
-**Provides:** roadsCfg(), roadsState(), havenRoads() -> {coop, dom, chaos, lead}: how far Haven has gone down each road (read-only), villageFeuding(vid), villageInDisorder(vid), chaosVictimsActive(), chaosVictimsEver(), roadsPlunder(pendingRaid) -> answerRaid('plunder'): strike and leave, sowFeud(aId, bId), feudPairs() -> set two neighbours against each other, feudTick() -> weekly: feuding villages raid each other, _checkChaosRegional() -> The Storm Front (regional by chaos), _checkChaosNational(), answerChaosCrown(how), chaosRealmHolds() -> The Broken Crown (national by chaos), titanNeed(titanId) -> blades a titan needs now: sized to the region's fighters, fewer when wounded (the Network keeps its number), titanPiece(titanId), titanHavenCap(), titanRegionFighters() -> the piece the march faces, Haven's own cap, the region's fighters, titanLevyFor(link), titanRealmQuotaMult(link) -> the road-shaped musters, baitTitan(titanId, villageId), baitTargets(titanId) -> lead a titan into a rival's land, roadsDaily() -> called from hierarchyDaily
+**Provides:** roadsCfg(), roadsState(), havenRoads() -> {coop, dom, chaos, lead}: how far Haven has gone down each road (read-only), villageFeuding(vid), villageInDisorder(vid), chaosVictimsActive(), chaosVictimsEver(), roadsPlunder(pendingRaid) -> answerRaid('plunder'): strike and leave, sowFeud(aId, bId), feudPairs() -> set two neighbours against each other, feudTick() -> weekly: feuding villages raid each other, _checkChaosRegional() -> The Storm Front (regional by chaos), _checkChaosNational(), answerChaosCrown(how), chaosRealmHolds() -> The Broken Crown (national by chaos), titanNeed(titanId) -> blades a titan needs now: sized to the region's fighters, fewer when wounded (the Network keeps its number), titanPiece(titanId), titanHavenCap(), titanRegionFighters() -> the piece the march faces, Haven's own cap, the region's fighters, titanAlone() -> true when no neighbour has an adult left to send: Haven may face a titan alone (Steve 2026-12-16), titanLevyFor(link), titanRealmQuotaMult(link) -> the road-shaped musters, baitTitan(titanId, villageId), baitTargets(titanId) -> lead a titan into a rival's land, roadsDaily() -> called from hierarchyDaily
 
 **Rules:**
 - chaos_is_a_road: the chaos road reaches regional (two neighbours broken), national (a realm broken, or two villages in disorder at once) and the Table (the Storm door, table-storm.js), without links. (code: roads.js)
@@ -1718,6 +1730,7 @@ THE THREE ROADS (Steve 2026-11-19: each rung up to national represents "larger g
 - feuds_turn_raids: a village feuding with another raids it, not Haven. (code: feudTick, membership.js migrationDaily)
 - disorder_core: a village in disorder keeps the core in roads.json disorder.keepFloor (4, as in peace: lower emptied the region). (code: membership.js migrantSources)
 - wounded_titan_needs_fewer: a titan's blade gate scales with its remaining health, floored. (code: titanNeed, titans.js)
+- alone_is_allowed: in a bled-out region (no neighbour adult left, as titanRegionFighters counts them) the blade gate opens to Haven alone; the titan is not made weaker (Steve 2026-12-16: "Yes, alone is allowed"). (code: titanAlone; titans.js titanMusterReady; finale-campaign.js floors)
 
 **Consumes:** state.otherVillages, foreignPolities(), hierarchyState(), linkWith(), _otherVillage(), _nudgeOpinion(), _removePantryKcal(), _fireRegionalDawn(), _musterAway(), _sendAwayParty(), takeCaptives(), registerDeath(), havenViewership(), recordMoment(), ledgerAdd(), worldMonsters(), titanDef(), _migFace()
 
@@ -1759,6 +1772,16 @@ In-world discovery of the scale ladder — traveler word, villager mentions, Sys
 - the_moment_survives_accord: the first-accord moment restages with the next link if the first gesture dies unmade (mirrors hierarchy.js the_moment_survives). (code: scaleDiscovery.js)
 
 **Consumes:** state.otherVillages, state.scholar.day
+
+### scatter (`scatter.js`)
+When a raid breaks Haven, its people scatter (Steve 2026-12-16:
+
+**Provides:** —
+
+**Rules:**
+—
+
+**Consumes:** —
 
 ### shelter (`shelter.js`)
 The shelter/evacuate verb — engine-honest villager protection during apex threats (sim-siegeroster 2026-10-15: the muster beat fired and read well but moved nothing because no verb existed to move villagers off a threatened tile). shelterVillagers() moves villagers to Haven, inside the hall, behind a barricaded door: the wild router cannot jump them, the raid draft cannot spend them, duties skip them (they are mustered, not working). The cost is legible — lost production while sheltered, and unmet raiders linger and gorge (the existing havenGrowth mechanic). Release returns them to agency; inside is home, their own duties move them back out.

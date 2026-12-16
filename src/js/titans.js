@@ -44,7 +44,7 @@
 //   - titanTemptation(villageId) -> {temptation, loyalty, verdict} (the turn's math, visible at council)
 // rules:
 //   - titan_is_a_flag: src/data/titans.json, never HP alone. A 2200-HP non-titan is a stat check; a titan is a coalition event. (code: titans.js)
-//   - no_solo_titans: startCombat on a titan without a complete muster is HARD-REFUSED (said aloud), never a likely death. (code: titans.js)
+//   - no_solo_titans: startCombat on a titan without a complete muster is HARD-REFUSED (said aloud), never a likely death. (code: titans.js) Except alone: when no neighbour has an adult left to send (roads.js titanAlone), the gate opens to Haven alone and says so (Steve 2026-12-16: "Yes, alone is allowed"). (code: titanMusterReady)
 //   - titans_never_wander: monsterWavePool excludes titans. They arrive by omen only. (code: titans.js)
 //   - faces_not_units: allied fighters are named people from allied rosters. Never a management screen. (code: titans.js)
 //   - fights_are_real: coalition combat is blow-by-blow (kind:'ally' fighters), never RNG tables. (code: titans.js)
@@ -1820,6 +1820,11 @@
     var st = titanState();
     var muster = st.musters[titanId];
     var def = titanDefs()[titanId];
+    // ALONE IS ALLOWED (Steve 2026-12-16): when no neighbour has an adult
+    // left to send (roads.js titanAlone), there is no coalition to wait for;
+    // Haven may go with whoever it has, the bearer alone if need be. The
+    // titan is the same titan.
+    if (def && typeof Game.titanAlone === 'function' && Game.titanAlone()) return true;
     if (!muster || !def) return false;
     var turned = muster.turned ? Object.keys(muster.turned).length : 0;
     // HAVEN COUNTS (2026-10-13): committed Haven blades are allied blades —
@@ -1889,6 +1894,19 @@
 
           return null;
         }
+        // ALONE (roads.js titanAlone): said once a titan a day, when the gate
+        // opened only because nobody is left to send.
+        try {
+          if (!gateAns && typeof Game.titanAlone === 'function' && Game.titanAlone()) {
+            var _sa = titanState();
+            _sa.aloneSaidDay = _sa.aloneSaidDay || {};
+            if (_sa.aloneSaidDay[titanId] !== titanOutcomeDay()) {
+              var _da = titanDefs()[titanId];
+              Game.say('🕯️ No fire in the region has anyone left to send. Nobody is coming. You walk out to ' + ((_da && _da.title) || 'it') + ' with what Haven has, and that is all there is.');
+              _sa.aloneSaidDay[titanId] = titanOutcomeDay();
+            }
+          }
+        } catch (e) { console.warn('[titans] alone line', e && e.message); }
         // mark the fight so tbEnd can resolve it
         try { Game.state.titans._fight = { titan: titanId, day: (Game.state.scholar || {}).day || 0 }; } catch (e) {}
       }
