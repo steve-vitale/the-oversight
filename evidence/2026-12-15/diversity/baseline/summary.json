@@ -1,0 +1,934 @@
+{
+ "policies": {
+  "capable": {
+   "eta2": {
+    "food got by own hands (kcal)": 0.13,
+    "own occupation skills reaching play (uses)": 0.895,
+    "all skill/ability uses (first bearer)": 0.302,
+    "non-combat skill/ability actions taken": 0.073,
+    "character actions offered (distinct, classic bar)": 0.282,
+    "character actions offered (distinct, play loop)": 0,
+    "skill levels gained (first bearer)": 0.115,
+    "System abilities held at end (first bearer)": 0.115,
+    "trust mean at end": 0.109,
+    "people talked to": 0.081,
+    "days as bearer": 0.135,
+    "residents alive at end": 0.095
+   },
+   "mean": {
+    "food got by own hands (kcal)": 24380.8,
+    "own occupation skills reaching play (uses)": 21.1,
+    "all skill/ability uses (first bearer)": 103.6,
+    "non-combat skill/ability actions taken": 3.6,
+    "character actions offered (distinct, classic bar)": 10.3,
+    "character actions offered (distinct, play loop)": 0,
+    "skill levels gained (first bearer)": 21.4,
+    "System abilities held at end (first bearer)": 5.5,
+    "trust mean at end": 78.2,
+    "people talked to": 13,
+    "days as bearer": 43.6,
+    "residents alive at end": 9.9
+   },
+   "profile": {
+    "between": 0.013,
+    "within": 0.011,
+    "excess": 0.003
+   },
+   "useProfile": {
+    "between": 0.22,
+    "within": 0.14,
+    "excess": 0.081
+   },
+   "villagers": {
+    "bySharing": {
+     "hoarder": {
+      "n": 175,
+      "work": 23918,
+      "told": 0
+     },
+     "pragmatic": {
+      "n": 678,
+      "work": 18360,
+      "told": 0
+     },
+     "fair": {
+      "n": 210,
+      "work": 16436,
+      "told": 0
+     },
+     "communal": {
+      "n": 173,
+      "work": 19793,
+      "told": 0
+     },
+     "generous": {
+      "n": 932,
+      "work": 18671,
+      "told": 0
+     },
+     "transactional": {
+      "n": 231,
+      "work": 21150,
+      "told": 0
+     },
+     "secretive": {
+      "n": 170,
+      "work": 20792,
+      "told": 0
+     },
+     "grudging": {
+      "n": 165,
+      "work": 21228,
+      "told": 0
+     },
+     "stingy": {
+      "n": 166,
+      "work": 17949,
+      "told": 0
+     },
+     "selfish": {
+      "n": 173,
+      "work": 21333,
+      "told": 0
+     },
+     "strategic": {
+      "n": 145,
+      "work": 19801,
+      "told": 0
+     },
+     "open-handed": {
+      "n": 169,
+      "work": 21004,
+      "told": 0
+     }
+    },
+    "byTemper": {
+     "warm": {
+      "n": 317,
+      "work": 19455,
+      "told": 0
+     },
+     "gentle": {
+      "n": 256,
+      "work": 16959,
+      "told": 0
+     },
+     "restless": {
+      "n": 212,
+      "work": 23791,
+      "told": 0
+     },
+     "cautious": {
+      "n": 243,
+      "work": 14748,
+      "told": 0
+     },
+     "dry": {
+      "n": 349,
+      "work": 16732,
+      "told": 0
+     },
+     "steady": {
+      "n": 368,
+      "work": 17575,
+      "told": 0
+     },
+     "prickly": {
+      "n": 234,
+      "work": 19582,
+      "told": 0
+     },
+     "bold": {
+      "n": 235,
+      "work": 26375,
+      "told": 0
+     },
+     "fidgety": {
+      "n": 118,
+      "work": 21436,
+      "told": 0
+     },
+     "mischievous": {
+      "n": 128,
+      "work": 17661,
+      "told": 0
+     },
+     "intense": {
+      "n": 210,
+      "work": 23257,
+      "told": 0
+     },
+     "withdrawn": {
+      "n": 205,
+      "work": 18272,
+      "told": 0
+     },
+     "anxious": {
+      "n": 165,
+      "work": 19861,
+      "told": 0
+     },
+     "earnest": {
+      "n": 127,
+      "work": 20442,
+      "told": 0
+     },
+     "stoic": {
+      "n": 115,
+      "work": 22563,
+      "told": 0
+     },
+     "sardonic": {
+      "n": 105,
+      "work": 17275,
+      "told": 0
+     }
+    },
+    "byComm": {
+     "full": {
+      "n": 1922,
+      "work": 21776,
+      "told": 0
+     },
+     "partial": {
+      "n": 1337,
+      "work": 16793,
+      "told": 0
+     },
+     "none": {
+      "n": 128,
+      "work": 12651,
+      "told": 0
+     }
+    },
+    "eta2WorkBySharing": 0.018,
+    "eta2ToldBySharing": 0,
+    "eta2WorkByTemper": 0.059,
+    "eta2ToldByTemper": 0,
+    "shownLines": 0,
+    "voicedShown": 0
+   }
+  },
+  "playloop": {
+   "eta2": {
+    "food got by own hands (kcal)": 0.199,
+    "own occupation skills reaching play (uses)": 0.694,
+    "all skill/ability uses (first bearer)": 0.422,
+    "non-combat skill/ability actions taken": 0,
+    "character actions offered (distinct, classic bar)": 0.221,
+    "character actions offered (distinct, play loop)": 0,
+    "skill levels gained (first bearer)": 0.146,
+    "System abilities held at end (first bearer)": 0,
+    "trust mean at end": 0.324,
+    "people talked to": 0,
+    "days as bearer": 0.129,
+    "residents alive at end": 0.143
+   },
+   "mean": {
+    "food got by own hands (kcal)": 37827,
+    "own occupation skills reaching play (uses)": 2.3,
+    "all skill/ability uses (first bearer)": 6.3,
+    "non-combat skill/ability actions taken": 0,
+    "character actions offered (distinct, classic bar)": 9.5,
+    "character actions offered (distinct, play loop)": 0,
+    "skill levels gained (first bearer)": 11.2,
+    "System abilities held at end (first bearer)": 0,
+    "trust mean at end": 76.5,
+    "people talked to": 0,
+    "days as bearer": 25.5,
+    "residents alive at end": 6.7
+   },
+   "profile": {
+    "between": 0.035,
+    "within": 0.026,
+    "excess": 0.008
+   },
+   "useProfile": {
+    "between": 0.698,
+    "within": 0.443,
+    "excess": 0.255
+   },
+   "villagers": {
+    "bySharing": {
+     "hoarder": {
+      "n": 179,
+      "work": 13651,
+      "told": 0.5
+     },
+     "stingy": {
+      "n": 145,
+      "work": 13255,
+      "told": 0.4
+     },
+     "strategic": {
+      "n": 152,
+      "work": 12286,
+      "told": 0.5
+     },
+     "generous": {
+      "n": 971,
+      "work": 12612,
+      "told": 0.5
+     },
+     "fair": {
+      "n": 220,
+      "work": 10699,
+      "told": 0.4
+     },
+     "open-handed": {
+      "n": 164,
+      "work": 13533,
+      "told": 0.3
+     },
+     "pragmatic": {
+      "n": 701,
+      "work": 11903,
+      "told": 0.6
+     },
+     "communal": {
+      "n": 163,
+      "work": 13901,
+      "told": 0.5
+     },
+     "secretive": {
+      "n": 155,
+      "work": 13272,
+      "told": 0.3
+     },
+     "grudging": {
+      "n": 155,
+      "work": 13517,
+      "told": 0.3
+     },
+     "selfish": {
+      "n": 190,
+      "work": 12452,
+      "told": 0.3
+     },
+     "transactional": {
+      "n": 235,
+      "work": 12436,
+      "told": 0.6
+     }
+    },
+    "byTemper": {
+     "anxious": {
+      "n": 163,
+      "work": 12127,
+      "told": 0.3
+     },
+     "warm": {
+      "n": 335,
+      "work": 13323,
+      "told": 0.5
+     },
+     "dry": {
+      "n": 334,
+      "work": 11682,
+      "told": 0.5
+     },
+     "steady": {
+      "n": 386,
+      "work": 11923,
+      "told": 0.6
+     },
+     "gentle": {
+      "n": 260,
+      "work": 11539,
+      "told": 0.5
+     },
+     "withdrawn": {
+      "n": 199,
+      "work": 11162,
+      "told": 0.7
+     },
+     "sardonic": {
+      "n": 104,
+      "work": 12153,
+      "told": 0.5
+     },
+     "restless": {
+      "n": 217,
+      "work": 14782,
+      "told": 0.5
+     },
+     "prickly": {
+      "n": 244,
+      "work": 12586,
+      "told": 0.5
+     },
+     "bold": {
+      "n": 246,
+      "work": 16558,
+      "told": 0.4
+     },
+     "cautious": {
+      "n": 256,
+      "work": 9589,
+      "told": 0.3
+     },
+     "intense": {
+      "n": 197,
+      "work": 13942,
+      "told": 0.3
+     },
+     "fidgety": {
+      "n": 120,
+      "work": 12016,
+      "told": 0.5
+     },
+     "mischievous": {
+      "n": 125,
+      "work": 11103,
+      "told": 0.6
+     },
+     "earnest": {
+      "n": 116,
+      "work": 14041,
+      "told": 0.4
+     },
+     "stoic": {
+      "n": 128,
+      "work": 12981,
+      "told": 0.4
+     }
+    },
+    "byComm": {
+     "full": {
+      "n": 1828,
+      "work": 13654,
+      "told": 0.4
+     },
+     "partial": {
+      "n": 1204,
+      "work": 11640,
+      "told": 0.6
+     },
+     "none": {
+      "n": 398,
+      "work": 10377,
+      "told": 0.5
+     }
+    },
+    "eta2WorkBySharing": 0.007,
+    "eta2ToldBySharing": 0.008,
+    "eta2WorkByTemper": 0.034,
+    "eta2ToldByTemper": 0.011,
+    "shownLines": 106187,
+    "voicedShown": 0
+   }
+  }
+ },
+ "byOcc": {
+  "capable": {
+   "hunting_guide": {
+    "n": 24,
+    "food": 24067,
+    "ownSkill": 10.9,
+    "nonCombat": 3.3,
+    "offeredClassic": 13.2,
+    "offeredPlay": 0,
+    "skillGain": 23.3,
+    "abilities": 5.8,
+    "trust": 79.1,
+    "bearerDays": 46.7,
+    "lost": 6,
+    "verbTop": [
+     "convoTurn 647.0",
+     "talkTo 292.6",
+     "eat 241.1",
+     "travelTo 209.0"
+    ],
+    "useTop": [
+     "diplomat 69.2",
+     "green_thumb 13.3",
+     "game_sense 6.0",
+     "patient_aim 4.6"
+    ]
+   },
+   "rancher": {
+    "n": 24,
+    "food": 22309,
+    "ownSkill": 4.9,
+    "nonCombat": 1.8,
+    "offeredClassic": 11.7,
+    "offeredPlay": 0,
+    "skillGain": 20.3,
+    "abilities": 5.3,
+    "trust": 78.3,
+    "bearerDays": 40,
+    "lost": 7,
+    "verbTop": [
+     "convoTurn 680.8",
+     "talkTo 291.4",
+     "eat 245.8",
+     "travelTo 221.9"
+    ],
+    "useTop": [
+     "diplomat 46.7",
+     "green_thumb 9.2",
+     "game_sense 4.9",
+     "haymaker 1.5"
+    ]
+   },
+   "butcher": {
+    "n": 24,
+    "food": 25925,
+    "ownSkill": 0,
+    "nonCombat": 5.7,
+    "offeredClassic": 9.5,
+    "offeredPlay": 0,
+    "skillGain": 21.3,
+    "abilities": 5.9,
+    "trust": 79,
+    "bearerDays": 44.4,
+    "lost": 4,
+    "verbTop": [
+     "convoTurn 665.0",
+     "talkTo 296.1",
+     "eat 233.9",
+     "assignTask 203.3"
+    ],
+    "useTop": [
+     "diplomat 55.8",
+     "cold_blooded 16.3",
+     "green_thumb 14.0",
+     "rage 2.7"
+    ]
+   },
+   "fisherman": {
+    "n": 24,
+    "food": 21391,
+    "ownSkill": 6.7,
+    "nonCombat": 3.3,
+    "offeredClassic": 10.8,
+    "offeredPlay": 0,
+    "skillGain": 19.6,
+    "abilities": 5.4,
+    "trust": 76,
+    "bearerDays": 43,
+    "lost": 5,
+    "verbTop": [
+     "convoTurn 677.8",
+     "talkTo 294.2",
+     "eat 244.2",
+     "assignTask 200.3"
+    ],
+    "useTop": [
+     "diplomat 54.1",
+     "green_thumb 10.8",
+     "game_sense 6.7",
+     "haymaker 1.8"
+    ]
+   },
+   "forager": {
+    "n": 24,
+    "food": 34665,
+    "ownSkill": 16.4,
+    "nonCombat": 4.6,
+    "offeredClassic": 11.2,
+    "offeredPlay": 0,
+    "skillGain": 24.5,
+    "abilities": 5.7,
+    "trust": 77.7,
+    "bearerDays": 46.3,
+    "lost": 6,
+    "verbTop": [
+     "convoTurn 660.5",
+     "talkTo 296.8",
+     "eat 231.3",
+     "assignTask 207.8"
+    ],
+    "useTop": [
+     "diplomat 66.3",
+     "green_thumb 16.4",
+     "cold_blooded 9.9",
+     "haymaker 2.5"
+    ]
+   },
+   "er_nurse": {
+    "n": 24,
+    "food": 23899,
+    "ownSkill": 0,
+    "nonCombat": 4.7,
+    "offeredClassic": 8.8,
+    "offeredPlay": 0,
+    "skillGain": 20.9,
+    "abilities": 5.3,
+    "trust": 78.1,
+    "bearerDays": 42.6,
+    "lost": 6,
+    "verbTop": [
+     "convoTurn 650.7",
+     "talkTo 294.2",
+     "eat 239.1",
+     "assignTask 205.6"
+    ],
+    "useTop": [
+     "diplomat 65.8",
+     "cold_blooded 35.8",
+     "green_thumb 3.2",
+     "haymaker 2.0"
+    ]
+   },
+   "farmer": {
+    "n": 24,
+    "food": 26518,
+    "ownSkill": 0,
+    "nonCombat": 4.8,
+    "offeredClassic": 10.4,
+    "offeredPlay": 0,
+    "skillGain": 18.4,
+    "abilities": 4.9,
+    "trust": 78,
+    "bearerDays": 34.7,
+    "lost": 5,
+    "verbTop": [
+     "convoTurn 664.0",
+     "talkTo 295.0",
+     "eat 226.7",
+     "travelTo 204.9"
+    ],
+    "useTop": [
+     "diplomat 29.5",
+     "green_thumb 14.1",
+     "haymaker 3.1",
+     "ambush 1.2"
+    ]
+   },
+   "truck_driver": {
+    "n": 24,
+    "food": 21867,
+    "ownSkill": 0,
+    "nonCombat": 1.6,
+    "offeredClassic": 7.3,
+    "offeredPlay": 0,
+    "skillGain": 22.8,
+    "abilities": 5.5,
+    "trust": 77.7,
+    "bearerDays": 47.4,
+    "lost": 6,
+    "verbTop": [
+     "convoTurn 642.4",
+     "talkTo 294.9",
+     "eat 240.8",
+     "assignTask 209.6"
+    ],
+    "useTop": [
+     "diplomat 61.0",
+     "hollow_bones 9.2",
+     "green_thumb 8.4",
+     "third_eye 3.3"
+    ]
+   },
+   "interpreter": {
+    "n": 24,
+    "food": 21306,
+    "ownSkill": 168.8,
+    "nonCombat": 2.7,
+    "offeredClassic": 9.6,
+    "offeredPlay": 0,
+    "skillGain": 21.3,
+    "abilities": 5.5,
+    "trust": 81.1,
+    "bearerDays": 45.2,
+    "lost": 7,
+    "verbTop": [
+     "convoTurn 669.7",
+     "talkTo 293.6",
+     "travelTo 231.0",
+     "assignTask 211.7"
+    ],
+    "useTop": [
+     "diplomat 168.8",
+     "green_thumb 7.8",
+     "peacemaker 5.5",
+     "mediator 1.0"
+    ]
+   },
+   "soldier": {
+    "n": 24,
+    "food": 21861,
+    "ownSkill": 3.2,
+    "nonCombat": 3.2,
+    "offeredClassic": 10.9,
+    "offeredPlay": 0,
+    "skillGain": 21.5,
+    "abilities": 5.5,
+    "trust": 77.4,
+    "bearerDays": 46.2,
+    "lost": 3,
+    "verbTop": [
+     "convoTurn 662.3",
+     "talkTo 294.9",
+     "eat 260.4",
+     "travelTo 219.3"
+    ],
+    "useTop": [
+     "diplomat 67.5",
+     "green_thumb 11.0",
+     "game_sense 5.5",
+     "cold_blooded 4.7"
+    ]
+   }
+  },
+  "playloop": {
+   "hunting_guide": {
+    "n": 24,
+    "food": 38131,
+    "ownSkill": 9.9,
+    "nonCombat": 0,
+    "offeredClassic": 12.1,
+    "offeredPlay": 0,
+    "skillGain": 16.8,
+    "abilities": 0,
+    "trust": 79.1,
+    "bearerDays": 32,
+    "lost": 17,
+    "verbTop": [
+     "travelTo 278.6",
+     "areaDo:Forage 84.6",
+     "eat 58.0",
+     "journeyStart:home 57.1"
+    ],
+    "useTop": [
+     "game_sense 5.3",
+     "patient_aim 4.4",
+     "tracker 3.1",
+     "haymaker 2.0"
+    ]
+   },
+   "rancher": {
+    "n": 24,
+    "food": 45641,
+    "ownSkill": 5.9,
+    "nonCombat": 0,
+    "offeredClassic": 10.7,
+    "offeredPlay": 0,
+    "skillGain": 9.7,
+    "abilities": 0,
+    "trust": 76.9,
+    "bearerDays": 22.2,
+    "lost": 18,
+    "verbTop": [
+     "travelTo 263.7",
+     "areaDo:Forage 82.6",
+     "journeyStart:home 57.8",
+     "eat 46.5"
+    ],
+    "useTop": [
+     "game_sense 4.0",
+     "tracker 1.9",
+     "patient_aim 0.5",
+     "peacemaker 0.4"
+    ]
+   },
+   "butcher": {
+    "n": 24,
+    "food": 39595,
+    "ownSkill": 0,
+    "nonCombat": 0,
+    "offeredClassic": 9.5,
+    "offeredPlay": 0,
+    "skillGain": 9.4,
+    "abilities": 0,
+    "trust": 71.2,
+    "bearerDays": 24.6,
+    "lost": 17,
+    "verbTop": [
+     "travelTo 254.2",
+     "areaDo:Forage 73.8",
+     "journeyStart:home 52.3",
+     "eat 48.2"
+    ],
+    "useTop": [
+     "intimidating_presence 0.5",
+     "generous 0.4",
+     "brawler_instinct 0.3",
+     "patient_aim 0.3"
+    ]
+   },
+   "fisherman": {
+    "n": 24,
+    "food": 39081,
+    "ownSkill": 4.5,
+    "nonCombat": 0,
+    "offeredClassic": 9.9,
+    "offeredPlay": 0,
+    "skillGain": 12,
+    "abilities": 0,
+    "trust": 77.1,
+    "bearerDays": 24.8,
+    "lost": 16,
+    "verbTop": [
+     "travelTo 261.1",
+     "areaDo:Forage 85.6",
+     "journeyStart:home 56.7",
+     "eat 48.3"
+    ],
+    "useTop": [
+     "game_sense 4.5",
+     "tracker 2.3",
+     "generous 1.0",
+     "dead_aim 0.6"
+    ]
+   },
+   "forager": {
+    "n": 24,
+    "food": 34939,
+    "ownSkill": 0,
+    "nonCombat": 0,
+    "offeredClassic": 9.8,
+    "offeredPlay": 0,
+    "skillGain": 11.3,
+    "abilities": 0,
+    "trust": 73.9,
+    "bearerDays": 26.6,
+    "lost": 20,
+    "verbTop": [
+     "travelTo 270.8",
+     "areaDo:Forage 72.7",
+     "eat 61.0",
+     "journeyStart:home 54.5"
+    ],
+    "useTop": [
+     "haymaker 0.9",
+     "tripwire 0.2",
+     "game_sense 0.2",
+     "generous 0.2"
+    ]
+   },
+   "er_nurse": {
+    "n": 24,
+    "food": 36868,
+    "ownSkill": 0,
+    "nonCombat": 0,
+    "offeredClassic": 8.1,
+    "offeredPlay": 0,
+    "skillGain": 13,
+    "abilities": 0,
+    "trust": 74.6,
+    "bearerDays": 32,
+    "lost": 16,
+    "verbTop": [
+     "travelTo 262.3",
+     "areaDo:Forage 82.4",
+     "journeyStart:home 57.4",
+     "eat 51.2"
+    ],
+    "useTop": [
+     "generous 1.3",
+     "brawler_instinct 0.8",
+     "tripwire 0.5",
+     "peacemaker 0.5"
+    ]
+   },
+   "farmer": {
+    "n": 24,
+    "food": 46232,
+    "ownSkill": 0,
+    "nonCombat": 0,
+    "offeredClassic": 8.9,
+    "offeredPlay": 0,
+    "skillGain": 10.1,
+    "abilities": 0,
+    "trust": 75.2,
+    "bearerDays": 23.5,
+    "lost": 18,
+    "verbTop": [
+     "travelTo 263.1",
+     "areaDo:Forage 78.9",
+     "journeyStart:home 55.5",
+     "eat 50.6"
+    ],
+    "useTop": [
+     "intimidating_presence 0.8",
+     "peacemaker 0.2",
+     "dead_aim 0.2",
+     "haymaker 0.2"
+    ]
+   },
+   "truck_driver": {
+    "n": 24,
+    "food": 33499,
+    "ownSkill": 0,
+    "nonCombat": 0,
+    "offeredClassic": 8.1,
+    "offeredPlay": 0,
+    "skillGain": 9.8,
+    "abilities": 0,
+    "trust": 74.6,
+    "bearerDays": 25.3,
+    "lost": 16,
+    "verbTop": [
+     "travelTo 266.6",
+     "areaDo:Forage 78.0",
+     "journeyStart:home 55.0",
+     "eat 49.1"
+    ],
+    "useTop": [
+     "intimidating_presence 0.7",
+     "tripwire 0.1",
+     "ambush 0.1"
+    ]
+   },
+   "interpreter": {
+    "n": 24,
+    "food": 31215,
+    "ownSkill": 0,
+    "nonCombat": 0,
+    "offeredClassic": 8,
+    "offeredPlay": 0,
+    "skillGain": 8.5,
+    "abilities": 0,
+    "trust": 86,
+    "bearerDays": 23.5,
+    "lost": 17,
+    "verbTop": [
+     "travelTo 255.8",
+     "areaDo:Forage 79.9",
+     "journeyStart:home 56.7",
+     "eat 27.0"
+    ],
+    "useTop": [
+     "peacemaker 3.0",
+     "mediator 0.6",
+     "intimidating_presence 0.5",
+     "game_sense 0.1"
+    ]
+   },
+   "soldier": {
+    "n": 24,
+    "food": 33068,
+    "ownSkill": 3.1,
+    "nonCombat": 0,
+    "offeredClassic": 10,
+    "offeredPlay": 0,
+    "skillGain": 11.2,
+    "abilities": 0,
+    "trust": 76.5,
+    "bearerDays": 20.9,
+    "lost": 13,
+    "verbTop": [
+     "travelTo 256.7",
+     "areaDo:Forage 82.1",
+     "journeyStart:home 57.9",
+     "eat 45.7"
+    ],
+    "useTop": [
+     "game_sense 3.5",
+     "tripwire 3.1",
+     "tracker 2.5",
+     "generous 0.7"
+    ]
+   }
+  }
+ },
+ "counts": {
+  "capable": 240,
+  "playloop": 240
+ },
+ "short": {},
+ "errors": 0,
+ "excluded": 0
+}

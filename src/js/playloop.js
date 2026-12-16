@@ -18,7 +18,7 @@
 //   - one_place: a monster on the place is met in the place screen, its distance and attention drawn in the scene and the moves (standoff.js) offered as choices; the grid comes back only for the fight itself, from where you stood (Steve 2026-12-15: "not two games glued together")
 //   - classic_reachable: everything the play loop does not draw yet (fights, conversations, Haven's full panel) opens in the classic view; nothing is dropped
 // consumes:
-//   - Game.journeyKinds/journeyStart/journeyLeg/journeyHeadHome/journeyEnd/journeyAtHome/journeyPlaceName/placeRecord/placeRisk/areaActions/areaPrepare (journeys.js)
+//   - Game.journeyKinds/journeyStart/journeyLeg/journeyHeadHome/journeyEnd/journeyAtHome/journeyPlaceName/placeRecord/placeRisk/areaActions/areaPrepare/placeSkillActions/placeSkillDo (journeys.js)
 //   - Game.status, tileAt, mapSeen, nodeEpithet, playerMonster, monsterDisplayName, contestChoose, startCombat, sleep, godpathLean, godpathData, playerTracks, whereLine
 //   - Scattering.ui (app.js): rerender, doContextAction, runCellAction, invSheet, codexScreen, characterSheet, openRoster, openSettings
 (function () {
@@ -587,7 +587,12 @@
       const asked = ((vc && vc.actions) || []).map(a => /^deal_/.test(a.id));
       if (asked.some(Boolean)) vRows = vRows.filter((r, i) => asked[i]).concat(vRows.filter((r, i) => !asked[i]));
     } catch (e) { console.warn('[playloop] village card', e); }
-    const rows = (enc ? encRows : []).concat(vRows, lmRows, acts.map(actBtn));
+    // The bearer's own actions here (placeSkillActions): what only this
+    // person can do. A ready one follows the place's first choice; the rest
+    // wait in "More here" with the reason.
+    const sk = skillRows();
+    const actRows = acts.map(actBtn);
+    const rows = (enc ? encRows : []).concat(vRows, lmRows, actRows.slice(0, 1), sk.ready, actRows.slice(1), sk.later);
     const main = rows.slice(0, nMain), rest = rows.slice(nMain);
     // Leaving: under its eye you walk to the edge first (standoffGoPlan).
     const go = enc ? enc.go : null;
@@ -616,6 +621,20 @@
         ${selfBar(st)}
         <div class="pl-foot-row">${rest.length && !pending ? `<button type="button" class="pl-text left" data-pl="more">${ui.more ? 'Fewer' : `More here (${rest.length})`}</button>` : '<span></span>'}<button type="button" class="pl-text${goRisky}" ${enc ? 'data-pl-sd="home"' : 'data-pl="home"'}${goDis}${go && go.why ? ` title="${esc(go.why)}"` : ''}>${g.journeyAtHome() || (enc && !next) ? '' : 'Head home'}</button></div>
       </div>${menuSheet()}</div>`;
+  }
+  // The character's own actions as choices (journeys placeSkillActions):
+  // ready ones say what they do, the rest why not.
+  function skillRows() {
+    const g = G();
+    const out = { ready: [], later: [] };
+    let list = [];
+    try { list = g.placeSkillActions ? g.placeSkillActions() : []; } catch (e) { console.warn('[playloop] skill actions', e); }
+    for (const a of list) {
+      const what = String(a.available ? (a.desc || '') : (a.why || '')).split(/(?<=[.!?])\s/)[0];
+      const small = what.length > 56 ? what.slice(0, 54).replace(/\s+\S*$/, '') + '…' : what;
+      (a.available ? out.ready : out.later).push(`<button type="button" class="pl-choice${a.available ? '' : ' dim'}" data-pl-sk="${esc(a.id)}"${a.available ? '' : ' disabled'}><span>${esc(a.name)}</span><small>${esc(small)}</small></button>`);
+    }
+    return out;
   }
   function blockText(b) {
     return b.blockType === 'creek' ? 'The creek runs fast here. No crossing without a bridge or a swim.'
@@ -751,6 +770,9 @@
     let acts = [];
     try { acts = g.areaActions().filter(a => !/^(Examine|Fight|Hunt|Stalk)$/.test(a.label)); } catch (e) { console.warn('[playloop] haven actions', e); }
     acts.sort((a, b) => (ACTION_ORDER.indexOf(a.label) + 1 || 99) - (ACTION_ORDER.indexOf(b.label) + 1 || 99));
+    // The bearer's own camp actions (a butcher dresses the kill, a nurse
+    // treats a wound): up to two of the three rows.
+    const skReady = skillRows().ready.slice(0, 2);
     const light = part < 2;
     // Taken out by the garden, its card comes first: it holds the way back in.
     const outside = !!ui.gardenOut && !g.state.scholar.insideHaven;
@@ -766,7 +788,7 @@
         ${line ? `<p class="pl-line">${esc(line)}</p>` : ''}
         ${pending || counter}
         ${pending || counter ? '' : `<div class="pl-choices">
-          ${acts.slice(0, 3).map(a => `<button type="button" class="pl-choice" data-pl-act="${esc(a.raw)}" data-cx="${a.cx}" data-cy="${a.cy}"><span>${esc(actionLabel(a))}</span><small>${esc(ACTION_META[a.label] || '')}</small></button>`).join('')}
+          ${skReady.concat(acts.slice(0, 3 - skReady.length).map(a => `<button type="button" class="pl-choice" data-pl-act="${esc(a.raw)}" data-cx="${a.cx}" data-cy="${a.cy}"><span>${esc(actionLabel(a))}</span><small>${esc(ACTION_META[a.label] || '')}</small></button>`)).join('')}
           <button type="button" class="pl-choice" data-pl="classic"><span>Everyone at Haven</span><small>People, stores, plans</small></button>
         </div>`}
         ${selfBar(st)}
@@ -845,7 +867,11 @@
         if (h.who === 'you') continue;
         const who = g.placeLoreWho ? g.placeLoreWho(h.who) : 'Someone';
         const what = h.empty ? 'came back with nothing' : h.kcal > 0 ? `brought back about ${Math.round(h.kcal / 10) * 10} kcal` : 'brought back something';
-        told.push({ name: g.journeyPlaceName(h.x, h.y), text: `${who} ${what}` });
+        // Someone you share no words with tells it in their tongue: what you
+        // catch of it, never a translation (journeys fireVoice).
+        const v = h.voice && !h.voice.shared ? h.voice : null;
+        const said = v ? (v.words ? `, in ${v.tongue}: ${v.words}` : `, telling it in ${v.tongue}`) : '';
+        told.push({ name: g.journeyPlaceName(h.x, h.y), text: `${who} ${what}${said}` });
       }
       // And what you told them (C5): it is theirs now, a story they act on.
       for (const t of (g.placeLoreToldTonight ? g.placeLoreToldTonight() : [])) {
@@ -973,6 +999,7 @@
       const vil = (g.state.otherVillages || []).find(v => v.x === g.map.px && v.y === g.map.py && v.generated);
       if (vil) g.villageCardAction(vil.id, el.dataset.plVc, { giftKcal: +el.dataset.vg || 0 });
     }));
+    on('[data-pl-sk]', el => act(() => g.placeSkillDo(el.dataset.plSk)));
     on('[data-pl-act]', el => {
       const cx = +el.dataset.cx, cy = +el.dataset.cy, label = el.dataset.plAct;
       if (/^Garden/.test(label)) { ui.garden = true; ui.gardenX = false; rerender(); return; }

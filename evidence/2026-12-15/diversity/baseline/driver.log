@@ -1,0 +1,256 @@
+[diversity] 20/480
+[diversity] 40/480
+[diversity] 60/480
+[diversity] 80/480
+[diversity] 100/480
+[diversity] 120/480
+[diversity] 140/480
+[diversity] 160/480
+[diversity] 180/480
+[diversity] 200/480
+[diversity] 220/480
+[diversity] 240/480
+[diversity] 260/480
+[diversity] 280/480
+[diversity] 300/480
+[diversity] 320/480
+[diversity] 340/480
+Error: ENOSPC: no space left on device, write
+    at Object.writeFileSync (node:fs:2427:20)
+    at Object.appendFileSync (node:fs:2509:6)
+    at C:\Users\Steve\AppData\Local\Temp\claude\s\970080546668\scratchpad\base\scripts\diversity-probe.js:388:8
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async C:\Users\Steve\AppData\Local\Temp\claude\s\970080546668\scratchpad\base\scripts\diversity-probe.js:217:113
+    at async Promise.all (index 5)
+    at async pool (C:\Users\Steve\AppData\Local\Temp\claude\s\970080546668\scratchpad\base\scripts\diversity-probe.js:217:3)
+    at async driver (C:\Users\Steve\AppData\Local\Temp\claude\s\970080546668\scratchpad\base\scripts\diversity-probe.js:385:3)
+
+real	11m48.795s
+user	0m0.000s
+sys	0m0.015s
+[diversity] 20/121
+[diversity] 40/121
+[diversity] 60/121
+[diversity] 80/121
+[diversity] 100/121
+[diversity] 120/121
+Occupations: hunting_guide, rancher, butcher, fisherman, forager, er_nurse, farmer, truck_driver, interpreter, soldier. Origins: Columbus, Ohio; Berlin, Germany; Lagos, Nigeria. Policies: playloop, capable. 8 offering seeds each, 60 days. Errors: 0. Excluded: 0. Short of seeds: {}.
+{
+ "capable": {
+  "eta2": {
+   "food got by own hands (kcal)": 0.13,
+   "own occupation skills reaching play (uses)": 0.895,
+   "all skill/ability uses (first bearer)": 0.302,
+   "non-combat skill/ability actions taken": 0.073,
+   "character actions offered (distinct, classic bar)": 0.282,
+   "character actions offered (distinct, play loop)": 0,
+   "skill levels gained (first bearer)": 0.115,
+   "System abilities held at end (first bearer)": 0.115,
+   "trust mean at end": 0.109,
+   "people talked to": 0.081,
+   "days as bearer": 0.135,
+   "residents alive at end": 0.095
+  },
+  "mean": {
+   "food got by own hands (kcal)": 24380.8,
+   "own occupation skills reaching play (uses)": 21.1,
+   "all skill/ability uses (first bearer)": 103.6,
+   "non-combat skill/ability actions taken": 3.6,
+   "character actions offered (distinct, classic bar)": 10.3,
+   "character actions offered (distinct, play loop)": 0,
+   "skill levels gained (first bearer)": 21.4,
+   "System abilities held at end (first bearer)": 5.5,
+   "trust mean at end": 78.2,
+   "people talked to": 13,
+   "days as bearer": 43.6,
+   "residents alive at end": 9.9
+  },
+  "profile": {
+   "between": 0.013,
+   "within": 0.011,
+   "excess": 0.003
+  },
+  "useProfile": {
+   "between": 0.22,
+   "within": 0.14,
+   "excess": 0.081
+  },
+  "villagers": {
+   "bySharing": {
+    "hoarder": {
+     "n": 175,
+     "work": 23918,
+     "told": 0
+    },
+    "pragmatic": {
+     "n": 678,
+     "work": 18360,
+     "told": 0
+    },
+    "fair": {
+     "n": 210,
+     "work": 16436,
+     "told": 0
+    },
+    "communal": {
+     "n": 173,
+     "work": 19793,
+     "told": 0
+    },
+    "generous": {
+     "n": 932,
+     "work": 18671,
+     "told": 0
+    },
+    "transactional": {
+     "n": 231,
+     "work": 21150,
+     "told": 0
+    },
+    "secretive": {
+     "n": 170,
+     "work": 20792,
+     "told": 0
+    },
+    "grudging": {
+     "n": 165,
+     "work": 21228,
+     "told": 0
+    },
+    "stingy": {
+     "n": 166,
+     "work": 17949,
+     "told": 0
+    },
+    "selfish": {
+     "n": 173,
+     "work": 21333,
+     "told": 0
+    },
+    "strategic": {
+     "n": 145,
+     "work": 19801,
+     "told": 0
+    },
+    "open-handed": {
+     "n": 169,
+     "work": 21004,
+     "told": 0
+    }
+   },
+   "byTemper": {
+    "warm": {
+     "n": 317,
+     "work": 19455,
+     "told": 0
+    },
+    "gentle": {
+     "n": 256,
+     "work": 16959,
+     "told": 0
+    },
+    "restless": {
+     "n": 212,
+     "work": 23791,
+     "told": 0
+    },
+    "cautious": {
+     "n": 243,
+     "work": 14748,
+     "told": 0
+    },
+    "dry": {
+     "n": 349,
+     "work": 16732,
+     "told": 0
+    },
+    "steady": {
+     "n": 368,
+     "work": 17575,
+     "told": 0
+    },
+    "prickly": {
+     "n": 234,
+     "work": 19582,
+     "told": 0
+    },
+    "bold": {
+     "n": 235,
+     "work": 26375,
+     "told": 0
+    },
+    "fidgety": {
+     "n": 118,
+     "work": 21436,
+     "told": 0
+    },
+    "mischievous": {
+     "n": 128,
+     "work": 17661,
+     "told": 0
+    },
+    "intense": {
+     "n": 210,
+     "work": 23257,
+     "told": 0
+    },
+    "withdrawn": {
+     "n": 205,
+     "work": 18272,
+     "told": 0
+    },
+    "anxious": {
+     "n": 165,
+     "work": 19861,
+     "told": 0
+    },
+    "earnest": {
+     "n": 127,
+     "work": 20442,
+     "told": 0
+    },
+    "stoic": {
+     "n": 115,
+     "work": 22563,
+     "told": 0
+    },
+    "sardonic": {
+     "n": 105,
+     "work": 17275,
+     "told": 0
+    }
+   },
+   "byComm": {
+    "full": {
+     "n": 1922,
+     "work": 21776,
+     "told": 0
+    },
+    "partial": {
+     "n": 1337,
+     "work": 16793,
+     "told": 0
+    },
+    "none": {
+     "n": 128,
+     "work": 12651,
+     "told": 0
+    }
+   },
+   "eta2WorkBySharing": 0.018,
+   "eta2ToldBySharing": 0,
+   "eta2WorkByTemper": 0.059,
+   "eta2ToldByTemper": 0,
+   "shownLines": 0,
+   "voicedShown": 0
+  }
+ },
+ "playloop": {
+  "eta2": {
+   "food got by own hands (kcal)": 0.199,
+   "own occupation skills reaching play (uses)": 0.694,
+   "all skill/ability uses (first
+
+real	2m27.819s
+user	0m0.015s
+sys	0m0.000s

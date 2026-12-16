@@ -731,6 +731,138 @@
      "cmd": "scripts/test-assembly.js"
     }
    ]
+  },
+  {
+   "id": "own-actions-none",
+   "why": "the play loop offers no character action (the state the port left)",
+   "file": "src/js/journeys.js",
+   "find": "    placeSkillActions() {\n      if (G.over",
+   "replace": "    placeSkillActions() {\n      return [];\n      if (G.over",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-own-actions.js"
+    }
+   ]
+  },
+  {
+   "id": "own-actions-no-camp",
+   "why": "camp actions (a butcher dressing game, a cook sharing the pot) are left out",
+   "file": "src/js/journeys.js",
+   "find": "const SKILL_CONTEXTS = { explore: 1, field: 1, camp: 1 };",
+   "replace": "const SKILL_CONTEXTS = { explore: 1, field: 1 };",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-own-actions.js"
+    }
+   ]
+  },
+  {
+   "id": "own-actions-social-leak",
+   "why": "a conversation's own action is offered on a place with nobody to talk to",
+   "file": "src/js/journeys.js",
+   "find": "const SKILL_CONTEXTS = { explore: 1, field: 1, camp: 1 };",
+   "replace": "const SKILL_CONTEXTS = { explore: 1, field: 1, camp: 1, social: 1 };",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-own-actions.js"
+    }
+   ]
+  },
+  {
+   "id": "own-actions-legacy-dropped",
+   "why": "old hardcoded abilities (Field Medicine, Bury Food, Dowse) are dropped",
+   "file": "src/js/journeys.js",
+   "find": "(a.context == null || SKILL_CONTEXTS[a.context])",
+   "replace": "(SKILL_CONTEXTS[a.context])",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-own-actions.js"
+    }
+   ]
+  },
+  {
+   "id": "own-actions-not-run",
+   "why": "a press is answered but the skill never runs",
+   "file": "src/js/journeys.js",
+   "find": "      G.activateAbility(id);\n      // What the action taught",
+   "replace": "      void 0;\n      // What the action taught",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-own-actions.js"
+    }
+   ]
+  },
+  {
+   "id": "own-actions-unavailable-pressable",
+   "why": "an unavailable action is offered as ready (a dead button)",
+   "file": "src/js/journeys.js",
+   "find": "available: !!a.available, why: a.why || null }));",
+   "replace": "available: true, why: a.why || null }));",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-own-actions.js"
+    }
+   ]
+  },
+  {
+   "id": "fire-tongue-plain",
+   "why": "every fire telling is plain English, whoever tells it (the state the port left)",
+   "file": "src/js/journeys.js",
+   "find": "    if (!cl || cl.level !== 'none' || !cl.lang) return { shared: true };",
+   "replace": "    return { shared: true };",
+   "checks": [
+    {
+     "cmd": "scripts/test-fire-tongue.js"
+    }
+   ]
+  },
+  {
+   "id": "fire-tongue-deaf",
+   "why": "a telling in a foreign tongue is shown but never heard: no language is learned at the fire",
+   "file": "src/js/journeys.js",
+   "find": "    if (typeof G.langExposureGain === 'function') G.langExposureGain(h.who, cl.lang, 1);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fire-tongue.js"
+    }
+   ]
+  },
+  {
+   "id": "fire-tongue-translated",
+   "why": "the foreign telling is auto-translated (the English shown, not what you can catch)",
+   "file": "src/js/journeys.js",
+   "find": "    const r = ph && typeof G.renderForeign === 'function' ? G.renderForeign(h.who, ph) : null;",
+   "replace": "    const r = ph ? { text: '\"' + ph.en + '\"' } : null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fire-tongue.js"
+    }
+   ]
+  },
+  {
+   "id": "fire-tongue-everyone",
+   "why": "everyone at the fire speaks a foreign tongue, even those who share yours",
+   "file": "src/js/journeys.js",
+   "find": "    if (!cl || cl.level !== 'none' || !cl.lang) return { shared: true };",
+   "replace": "    if (!cl || !cl.lang) return { shared: true };",
+   "checks": [
+    {
+     "cmd": "scripts/test-fire-tongue.js"
+    }
+   ]
+  },
+  {
+   "id": "fire-tongue-every-look",
+   "why": "each look at the night hears the tellings again (exposure farmed by reopening the fire)",
+   "file": "src/js/journeys.js",
+   "find": "        if (h.voice) continue;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fire-tongue.js"
+    }
+   ]
   }
- ]
+]
 }

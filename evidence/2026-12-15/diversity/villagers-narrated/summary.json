@@ -1,0 +1,595 @@
+{
+ "policies": {
+  "playloop": {
+   "eta2": {
+    "food got by own hands (kcal)": 0.545,
+    "own occupation skills reaching play (uses)": 0.73,
+    "all skill/ability uses (first bearer)": 0.699,
+    "non-combat skill/ability actions taken": 0.677,
+    "character actions offered (distinct, classic bar)": 0.232,
+    "character actions offered (distinct, play loop)": 0.42,
+    "skill levels gained (first bearer)": 0.372,
+    "System abilities held at end (first bearer)": 0.488,
+    "trust mean at end": 0.552,
+    "people talked to": 0,
+    "days as bearer": 0.37,
+    "residents alive at end": 0.492
+   },
+   "mean": {
+    "food got by own hands (kcal)": 73702.9,
+    "own occupation skills reaching play (uses)": 13.3,
+    "all skill/ability uses (first bearer)": 49.3,
+    "non-combat skill/ability actions taken": 103.2,
+    "character actions offered (distinct, classic bar)": 10.8,
+    "character actions offered (distinct, play loop)": 10.6,
+    "skill levels gained (first bearer)": 11.8,
+    "System abilities held at end (first bearer)": 3.4,
+    "trust mean at end": 80.1,
+    "people talked to": 0,
+    "days as bearer": 25.4,
+    "residents alive at end": 6.9
+   },
+   "profile": {
+    "between": 0.149,
+    "within": 0.118,
+    "excess": 0.031
+   },
+   "useProfile": {
+    "between": 0.605,
+    "within": 0.15,
+    "excess": 0.455
+   },
+   "villagers": {
+    "bySharing": {
+     "open-handed": {
+      "n": 16,
+      "work": 11943,
+      "told": 0.2
+     },
+     "communal": {
+      "n": 12,
+      "work": 9937,
+      "told": 0.4
+     },
+     "hoarder": {
+      "n": 16,
+      "work": 13930,
+      "told": 0.4
+     },
+     "generous": {
+      "n": 82,
+      "work": 12273,
+      "told": 0.6
+     },
+     "pragmatic": {
+      "n": 43,
+      "work": 14261,
+      "told": 0.5
+     },
+     "grudging": {
+      "n": 11,
+      "work": 12385,
+      "told": 0.3
+     },
+     "selfish": {
+      "n": 12,
+      "work": 12182,
+      "told": 0.3
+     },
+     "fair": {
+      "n": 17,
+      "work": 8398,
+      "told": 0.4
+     },
+     "stingy": {
+      "n": 15,
+      "work": 13771,
+      "told": 0.7
+     },
+     "secretive": {
+      "n": 10,
+      "work": 9684,
+      "told": 0.6
+     },
+     "transactional": {
+      "n": 15,
+      "work": 14865,
+      "told": 0.1
+     },
+     "strategic": {
+      "n": 7,
+      "work": 11429,
+      "told": 0.4
+     }
+    },
+    "byTemper": {
+     "fidgety": {
+      "n": 9,
+      "work": 10224,
+      "told": 0.6
+     },
+     "cautious": {
+      "n": 21,
+      "work": 10397,
+      "told": 0.3
+     },
+     "prickly": {
+      "n": 16,
+      "work": 9745,
+      "told": 0.8
+     },
+     "steady": {
+      "n": 26,
+      "work": 11183,
+      "told": 0.2
+     },
+     "dry": {
+      "n": 24,
+      "work": 11513,
+      "told": 0.3
+     },
+     "warm": {
+      "n": 31,
+      "work": 14688,
+      "told": 0.4
+     },
+     "gentle": {
+      "n": 27,
+      "work": 12561,
+      "told": 0.7
+     },
+     "bold": {
+      "n": 17,
+      "work": 14168,
+      "told": 0.4
+     },
+     "restless": {
+      "n": 21,
+      "work": 12040,
+      "told": 0.7
+     },
+     "sardonic": {
+      "n": 9,
+      "work": 11784,
+      "told": 0.6
+     },
+     "mischievous": {
+      "n": 8,
+      "work": 10015,
+      "told": 0
+     },
+     "intense": {
+      "n": 15,
+      "work": 14910,
+      "told": 0.5
+     },
+     "earnest": {
+      "n": 7,
+      "work": 9629,
+      "told": 0.4
+     },
+     "stoic": {
+      "n": 6,
+      "work": 14653,
+      "told": 0
+     },
+     "anxious": {
+      "n": 11,
+      "work": 18256,
+      "told": 0.8
+     },
+     "withdrawn": {
+      "n": 8,
+      "work": 12108,
+      "told": 0.8
+     }
+    },
+    "byComm": {
+     "full": {
+      "n": 141,
+      "work": 14332,
+      "told": 0.4
+     },
+     "partial": {
+      "n": 88,
+      "work": 10687,
+      "told": 0.5
+     },
+     "none": {
+      "n": 27,
+      "work": 8264,
+      "told": 0.5
+     }
+    },
+    "eta2WorkBySharing": 0.032,
+    "eta2ToldBySharing": 0.026,
+    "eta2WorkByTemper": 0.049,
+    "eta2ToldByTemper": 0.047,
+    "shownLines": 21239,
+    "voicedShown": 0,
+    "fireTellings": 119,
+    "fireForeign": 14,
+    "langExposureMean": 0.39,
+    "runsLearning": 6,
+    "runs": 18
+   }
+  },
+  "capable": {
+   "eta2": {
+    "food got by own hands (kcal)": 0.293,
+    "own occupation skills reaching play (uses)": 0.764,
+    "all skill/ability uses (first bearer)": 0.28,
+    "non-combat skill/ability actions taken": 0.112,
+    "character actions offered (distinct, classic bar)": 0.212,
+    "character actions offered (distinct, play loop)": 0.391,
+    "skill levels gained (first bearer)": 0.086,
+    "System abilities held at end (first bearer)": 0.412,
+    "trust mean at end": 0.073,
+    "people talked to": 0.362,
+    "days as bearer": 0.144,
+    "residents alive at end": 0.352
+   },
+   "mean": {
+    "food got by own hands (kcal)": 23709.7,
+    "own occupation skills reaching play (uses)": 52.6,
+    "all skill/ability uses (first bearer)": 123.4,
+    "non-combat skill/ability actions taken": 1.9,
+    "character actions offered (distinct, classic bar)": 11.4,
+    "character actions offered (distinct, play loop)": 11.1,
+    "skill levels gained (first bearer)": 21.5,
+    "System abilities held at end (first bearer)": 5.4,
+    "trust mean at end": 76.7,
+    "people talked to": 12.9,
+    "days as bearer": 44.3,
+    "residents alive at end": 9.9
+   },
+   "profile": {
+    "between": 0.028,
+    "within": 0.028,
+    "excess": 0
+   },
+   "useProfile": {
+    "between": 0.305,
+    "within": 0.151,
+    "excess": 0.154
+   },
+   "villagers": {
+    "bySharing": {
+     "communal": {
+      "n": 13,
+      "work": 17076,
+      "told": 0
+     },
+     "pragmatic": {
+      "n": 45,
+      "work": 17735,
+      "told": 0
+     },
+     "hoarder": {
+      "n": 17,
+      "work": 29992,
+      "told": 0
+     },
+     "grudging": {
+      "n": 8,
+      "work": 22536,
+      "told": 0
+     },
+     "generous": {
+      "n": 83,
+      "work": 16397,
+      "told": 0
+     },
+     "open-handed": {
+      "n": 12,
+      "work": 19073,
+      "told": 0
+     },
+     "selfish": {
+      "n": 13,
+      "work": 15816,
+      "told": 0
+     },
+     "fair": {
+      "n": 15,
+      "work": 14353,
+      "told": 0
+     },
+     "stingy": {
+      "n": 13,
+      "work": 16600,
+      "told": 0
+     },
+     "secretive": {
+      "n": 10,
+      "work": 22822,
+      "told": 0
+     },
+     "transactional": {
+      "n": 17,
+      "work": 24313,
+      "told": 0
+     },
+     "strategic": {
+      "n": 7,
+      "work": 22769,
+      "told": 0
+     }
+    },
+    "byTemper": {
+     "cautious": {
+      "n": 17,
+      "work": 12865,
+      "told": 0
+     },
+     "gentle": {
+      "n": 25,
+      "work": 18847,
+      "told": 0
+     },
+     "prickly": {
+      "n": 14,
+      "work": 14473,
+      "told": 0
+     },
+     "restless": {
+      "n": 18,
+      "work": 23960,
+      "told": 0
+     },
+     "steady": {
+      "n": 28,
+      "work": 18202,
+      "told": 0
+     },
+     "dry": {
+      "n": 25,
+      "work": 15068,
+      "told": 0
+     },
+     "warm": {
+      "n": 31,
+      "work": 18711,
+      "told": 0
+     },
+     "fidgety": {
+      "n": 14,
+      "work": 16519,
+      "told": 0
+     },
+     "sardonic": {
+      "n": 9,
+      "work": 20434,
+      "told": 0
+     },
+     "bold": {
+      "n": 16,
+      "work": 20756,
+      "told": 0
+     },
+     "earnest": {
+      "n": 5,
+      "work": 14888,
+      "told": 0
+     },
+     "intense": {
+      "n": 16,
+      "work": 25509,
+      "told": 0
+     },
+     "anxious": {
+      "n": 12,
+      "work": 20835,
+      "told": 0
+     },
+     "stoic": {
+      "n": 6,
+      "work": 22499,
+      "told": 0
+     },
+     "mischievous": {
+      "n": 7,
+      "work": 14828,
+      "told": 0
+     },
+     "withdrawn": {
+      "n": 10,
+      "work": 22881,
+      "told": 0
+     }
+    },
+    "byComm": {
+     "full": {
+      "n": 164,
+      "work": 21033,
+      "told": 0
+     },
+     "partial": {
+      "n": 83,
+      "work": 15129,
+      "told": 0
+     },
+     "none": {
+      "n": 6,
+      "work": 5417,
+      "told": 0
+     }
+    },
+    "eta2WorkBySharing": 0.105,
+    "eta2ToldBySharing": 0,
+    "eta2WorkByTemper": 0.079,
+    "eta2ToldByTemper": 0,
+    "shownLines": 0,
+    "voicedShown": 0,
+    "fireTellings": 0,
+    "fireForeign": 0,
+    "langExposureMean": 28.06,
+    "runsLearning": 11,
+    "runs": 18
+   }
+  }
+ },
+ "byOcc": {
+  "playloop": {
+   "interpreter": {
+    "n": 6,
+    "food": 50304,
+    "ownSkill": 0,
+    "nonCombat": 53.8,
+    "offeredClassic": 9.3,
+    "offeredPlay": 8.2,
+    "skillGain": 11.2,
+    "abilities": 2.5,
+    "trust": 87.1,
+    "bearerDays": 24.7,
+    "lost": 4,
+    "verbTop": [
+     "travelTo 284.8",
+     "areaDo:Forage 85.3",
+     "journeyStart:home 59.5",
+     "eat 55.3"
+    ],
+    "useTop": [
+     "green_thumb 8.7",
+     "animal_ken 3.3",
+     "peacemaker 2.7",
+     "stalk 1.2"
+    ]
+   },
+   "hunting_guide": {
+    "n": 6,
+    "food": 75277,
+    "ownSkill": 40,
+    "nonCombat": 174.3,
+    "offeredClassic": 11.8,
+    "offeredPlay": 12.7,
+    "skillGain": 14.2,
+    "abilities": 3.8,
+    "trust": 80.3,
+    "bearerDays": 28,
+    "lost": 3,
+    "verbTop": [
+     "travelTo 268.0",
+     "areaDo:Forage 95.0",
+     "journeyStart:home 60.5",
+     "placeSkillDo:game_sense.read_sign 37.0"
+    ],
+    "useTop": [
+     "game_sense 20.5",
+     "tracker 20.3",
+     "patient_aim 19.2",
+     "green_thumb 12.3"
+    ]
+   },
+   "farmer": {
+    "n": 6,
+    "food": 95528,
+    "ownSkill": 0,
+    "nonCombat": 81.5,
+    "offeredClassic": 11.3,
+    "offeredPlay": 10.8,
+    "skillGain": 10,
+    "abilities": 4,
+    "trust": 73,
+    "bearerDays": 23.5,
+    "lost": 3,
+    "verbTop": [
+     "travelTo 256.0",
+     "counterDo:putaway 164.2",
+     "areaDo:Forage 95.7",
+     "journeyStart:home 55.2"
+    ],
+    "useTop": [
+     "green_thumb 23.5",
+     "animal_ken 7.7",
+     "patient_aim 1.0",
+     "photosynthesis 0.8"
+    ]
+   }
+  },
+  "capable": {
+   "interpreter": {
+    "n": 6,
+    "food": 21458,
+    "ownSkill": 147.3,
+    "nonCombat": 0.7,
+    "offeredClassic": 10.2,
+    "offeredPlay": 8.8,
+    "skillGain": 18.5,
+    "abilities": 4.5,
+    "trust": 74.3,
+    "bearerDays": 38.8,
+    "lost": 1,
+    "verbTop": [
+     "convoTurn 687.7",
+     "talkTo 299.0",
+     "travelTo 241.0",
+     "eat 238.2"
+    ],
+    "useTop": [
+     "diplomat 147.3",
+     "peacemaker 4.2",
+     "green_thumb 3.8",
+     "haymaker 2.5"
+    ]
+   },
+   "hunting_guide": {
+    "n": 6,
+    "food": 22350,
+    "ownSkill": 10.3,
+    "nonCombat": 2.2,
+    "offeredClassic": 13.2,
+    "offeredPlay": 13,
+    "skillGain": 22.8,
+    "abilities": 5.8,
+    "trust": 77.1,
+    "bearerDays": 50.8,
+    "lost": 3,
+    "verbTop": [
+     "convoTurn 636.2",
+     "talkTo 291.2",
+     "eat 269.0",
+     "travelTo 218.2"
+    ],
+    "useTop": [
+     "diplomat 86.8",
+     "green_thumb 13.3",
+     "patient_aim 5.3",
+     "game_sense 4.7"
+    ]
+   },
+   "farmer": {
+    "n": 6,
+    "food": 27321,
+    "ownSkill": 0,
+    "nonCombat": 3,
+    "offeredClassic": 11,
+    "offeredPlay": 11.5,
+    "skillGain": 23.2,
+    "abilities": 6,
+    "trust": 78.7,
+    "bearerDays": 43.3,
+    "lost": 0,
+    "verbTop": [
+     "convoTurn 696.0",
+     "eat 309.8",
+     "talkTo 300.3",
+     "travelTo 198.0"
+    ],
+    "useTop": [
+     "diplomat 47.7",
+     "green_thumb 15.8",
+     "haymaker 5.3",
+     "game_sense 4.2"
+    ]
+   }
+  }
+ },
+ "counts": {
+  "playloop": 18,
+  "capable": 18
+ },
+ "short": {},
+ "errors": 0,
+ "excluded": 0
+}
