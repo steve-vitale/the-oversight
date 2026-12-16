@@ -20,6 +20,7 @@
 // consumes:
 //   - Game.journeyKinds/journeyStart/journeyLeg/journeyHeadHome/journeyEnd/journeyAtHome/journeyPlaceName/placeRecord/placeRisk/areaActions/areaPrepare/placeSkillActions/placeSkillDo (journeys.js)
 //   - Game.status, tileAt, mapSeen, nodeEpithet, playerMonster, monsterDisplayName, contestChoose, startCombat, sleep, godpathLean, godpathData, playerTracks, whereLine
+//   - Scattering.PlayLoopRoads.nightSec/eveningLine (playloop-roads.js): villagers' own roads at the fire and the evening (C6)
 //   - Scattering.ui (app.js): rerender, doContextAction, runCellAction, invSheet, codexScreen, characterSheet, openRoster, openSettings
 (function () {
   'use strict';
@@ -759,6 +760,8 @@
         <button type="button" class="pl-choice" data-pl-trader="snub"><span>Turn them away</span><small>Free, but the river remembers</small></button></div></div>`;
     } catch (e) { console.warn('[playloop] trader', e); return ''; }
   }
+  // A villager's own road, in their words (C6, playloop-roads.js).
+  function roadsLine() { const R = S.PlayLoopRoads; return R ? R.eveningLine(G(), esc) : ''; }
   function eveningScreen(st) {
     const g = G();
     const part = g.dayPart || 0;
@@ -781,14 +784,19 @@
     // management list: the line was already read.
     const listOpen = (ui.counterMore && /pl-counter/.test(counter)) || ((ui.gardenSow || ui.gardenKeep || ui.gardenMore) && /pl-garden/.test(counter));
     const line = fallen || listOpen ? '' : (ui.msg || lastLine());
+    // A villager's word on their own road takes the third row's room, so the
+    // evening stays one phone screen (rows are already cut to the top three).
+    const voice = pending || counter || listOpen ? '' : roadsLine();
+    const rows = voice ? 2 : 3;
     return `<div class="pl pl-evening${counter ? ' has-card' : ''}">
       <div class="pl-art${counter ? ' short' : ''}">${sceneSVG('haven', part, 4, 4, { label: 'Haven' })}<div class="pl-art-menu">${menuBtn()}</div></div>
       <div class="pl-pad">
         <div class="pl-title"><h1>Haven</h1><span>${esc(meta)}</span></div>
         ${line ? `<p class="pl-line">${esc(line)}</p>` : ''}
+        ${voice}
         ${pending || counter}
         ${pending || counter ? '' : `<div class="pl-choices">
-          ${skReady.concat(acts.slice(0, 3 - skReady.length).map(a => `<button type="button" class="pl-choice" data-pl-act="${esc(a.raw)}" data-cx="${a.cx}" data-cy="${a.cy}"><span>${esc(actionLabel(a))}</span><small>${esc(ACTION_META[a.label] || '')}</small></button>`)).join('')}
+          ${skReady.slice(0, rows).concat(acts.slice(0, Math.max(0, rows - skReady.length)).map(a => `<button type="button" class="pl-choice" data-pl-act="${esc(a.raw)}" data-cx="${a.cx}" data-cy="${a.cy}"><span>${esc(actionLabel(a))}</span><small>${esc(ACTION_META[a.label] || '')}</small></button>`)).join('')}
           <button type="button" class="pl-choice" data-pl="classic"><span>Everyone at Haven</span><small>People, stores, plans</small></button>
         </div>`}
         ${selfBar(st)}
@@ -891,6 +899,7 @@
         <div class="pl-cast-lines${castMore ? ' scroll' : ''}">${(castMore ? cast.top.concat(cast.rest) : cast.top).map(castLine).join('')}</div>
         ${cast.rest.length ? `<div class="pl-foot-row"><button type="button" class="pl-text left" data-pl="cast-more">${castMore ? 'Fewer' : `More from the broadcast (${cast.rest.length})`}</button><span></span></div>` : ''}</div>` : '';
     const roomy = !cast.top.length;
+    const roads = castMore || !S.PlayLoopRoads ? '' : S.PlayLoopRoads.nightSec(g, esc, 1);
     return `<div class="pl pl-night">
       <div class="pl-art short">${sceneSVG('meadow', 3, st.day, 7, { label: 'Night over Haven', h: 220, fire: 200 })}</div>
       <div class="pl-pad">
@@ -898,7 +907,8 @@
         ${felt.length && !castMore ? `<div class="pl-felt">${felt.map(f => `<p class="pl-feel${f.kind === 'quiet' ? ' quiet' : ''}">${esc(f.text)}</p>`).join('')}</div>` : ''}
         ${castSec}
         ${castMore ? '' : told.length ? `<div class="pl-sec"><div class="pl-eyebrow">Told at the fire</div>${told.slice(0, roomy ? 2 : 1).map(l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}</span></div>`).join('')}</div>` : ''}
-        ${castMore ? '' : learned.length ? `<div class="pl-sec"><div class="pl-eyebrow">The map learned</div>${learned.sort((a, b) => (b.danger ? 1 : 0) - (a.danger ? 1 : 0)).slice(0, felt.length >= 3 || !roomy ? 2 : 3).map(l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}${l.danger ? `${l.text ? ' · ' : ''}<em class="danger">${esc(l.danger)}</em>` : ''}</span></div>`).join('')}</div>` : ''}
+        ${roads}
+        ${castMore ? '' : learned.length ? `<div class="pl-sec"><div class="pl-eyebrow">The map learned</div>${learned.sort((a, b) => (b.danger ? 1 : 0) - (a.danger ? 1 : 0)).slice(0, (felt.length >= 3 || !roomy ? 2 : 3) - (roads ? 1 : 0)).map(l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}${l.danger ? `${l.text ? ' · ' : ''}<em class="danger">${esc(l.danger)}</em>` : ''}</span></div>`).join('')}</div>` : ''}
         ${ui.msg ? `<p class="pl-line">${esc(ui.msg)}</p>` : ''}
         <div class="pl-foot"><button type="button" class="pl-primary" data-pl="sleep">Sleep</button><button type="button" class="pl-text" data-pl="night-x">Not yet</button></div>
       </div></div>`;

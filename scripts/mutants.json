@@ -1755,6 +1755,71 @@
      "cmd": "scripts/test-duo-synergies.js"
     }
    ]
+  },
+  {
+   "id": "roads-no-dawn-snapshot",
+   "area": "godpath",
+   "why": "Villagers' own roads are said as what the day added (C6); without the dawn's record of each road nothing is ever news.",
+   "file": "src/js/playloop-roads.js",
+   "find": "if (v) v.roadSnap = {",
+   "replace": "if (false) v.roadSnap = {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-roads.js"
+    }
+   ]
+  },
+  {
+   "id": "roads-temperament-ignored",
+   "area": "godpath",
+   "why": "How selfishly a villager holds their power follows their sharing temperament (Steve 2026-12-15: \"To varying degree of selfishness depending on personality\"); one voice for all fails it.",
+   "file": "src/js/playloop-roads.js",
+   "find": "return SELFISH.includes(sh) ? 'selfish' : GENEROUS.includes(sh) ? 'generous' : 'plain';",
+   "replace": "return 'plain';",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-roads.js"
+    }
+   ]
+  },
+  {
+   "id": "roads-bearer-road-silent",
+   "area": "godpath",
+   "why": "A villager on the bearer's own road says so, as rival or company (C6: their paths compete and cooperate with the player's in visible ways).",
+   "file": "src/js/playloop-roads.js",
+   "find": "if (mine && mine.path && call && call.path === mine.path && kind !== 'used')",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-roads.js"
+    }
+   ]
+  },
+  {
+   "id": "roads-fire-unhooked",
+   "area": "godpath",
+   "why": "The fire shows the villagers' roads (C6 done-when: the evening and the fire show villagers' progress in their words); the night screen must draw the section.",
+   "file": "src/js/playloop.js",
+   "find": "const roads = castMore || !S.PlayLoopRoads ? '' : S.PlayLoopRoads.nightSec(g, esc, 1);",
+   "replace": "const roads = '';",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-roads.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-bot-never-talks",
+   "area": "goals",
+   "why": "The play-loop bot holds the evening's conversations at Haven, as a player reaches them through Everyone at Haven; without them villagers' own growth falls under the villagers-own-paths goal (non-goal seeds 9101-9108: 0.797 with, 0.662 without).",
+   "file": "scripts/policies/playloop.js",
+   "find": "capableTalk(Game, ctx);",
+   "replace": "void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/goals-eval.js --goal villagers-own-paths --policies playloop --seeds 9101,9102,9103,9104,9105,9106,9107,9108 --par 2 --strict"
+    }
+   ]
   }
 ]
 }
