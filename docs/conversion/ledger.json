@@ -72,16 +72,25 @@
   {
    "id": "C15",
    "title": "Abilities and skills make or break the run",
-   "status": "todo",
+   "status": "in-progress",
    "steve": "This is a roguelike and the abilities and skills earned and developed as well as the choices of synergistic ones should make or break the game.",
-   "today": "Audit (evidence/2026-12-15/paths-audit, capable bot, 16 seeds x 60 days): stripping every human skill loses 7/16 runs against 1/16 (6 vs 0 discordant, p about 0.03); stripping every System ability, the player's, the villagers' or both, changes nothing measurable (1/16 lost, same villagers alive, same fights won). Of the active abilities the player held, 8 of 22 were never used; villagers' most-held abilities (green_whisper, iron_stomach) are never cast. The play loop offers no ability outside fights: 24 of 68 actions (explore, camp, social, field) are unreachable from its screens. gossip_network is never referenced in code.",
+   "today": "Audit (evidence/2026-12-15/paths-audit, capable bot, 16 seeds x 60 days): stripping every human skill loses 7/16 runs against 1/16 (6 vs 0 discordant, p about 0.03); stripping every System ability, the player's, the villagers' or both, changes nothing measurable (1/16 lost, same villagers alive, same fights won). Of the active abilities the player held, 8 of 22 were never used; villagers' most-held abilities (green_whisper, iron_stomach) are never cast. The play loop offered no ability outside fights (now fixed for explore, field and camp; social actions still live only in the classic conversation, C12). gossip_network is never referenced in code.",
    "doneWhen": [
     "An ablation shows System abilities matter as much as skills: stripping them costs runs, on the same panel",
     "Abilities are powered by food (Steve: \"they were always meant to be powered by food\") and strong enough to change what a run can do",
     "Every action context (explore, camp, social, field) is reachable from the play loop",
     "Synergies chosen on purpose beat the same count of unrelated abilities, measured"
    ],
-   "sim": "The ablation panel (evidence/2026-12-15/paths-audit/ablation): baseline vs stripped player, villagers, all, skills, everything; plus synergy vs no synergy builds. 16 matched seeds, 64 holdouts for small effects."
+   "sim": "The ablation panel (evidence/2026-12-15/paths-audit/ablation): baseline vs stripped player, villagers, all, skills, everything; plus synergy vs no synergy builds. 16 matched seeds, 64 holdouts for small effects.",
+   "done": [
+    "A character's own actions reach the play loop (Steve 2026-12-15: \"Did we trash our character diversity in the port over?\"): the classic ability bar's explore/field/camp entries that need no picked target are offered on the place and Haven screens (journeys placeSkillActions/placeSkillDo through activateAbility; playloop.js). scripts/test-playloop-own-actions.js proves parity with the bar every day of a 12-day run for three offered characters, no social leak, refusal of an id not offered, the press reaching play; 6 mutants killed. Browser check at 390x844 and 390x736 (desktop clicks): evidence/2026-12-15/diversity/browser",
+    "The play-loop bot answers the System's offer card (capable's chooser), so its runs hold System abilities as a player's would (evidence/2026-12-15/diversity: 0 held before)",
+    "Measured: evidence/2026-12-15/diversity (10 occupations x 3 origins x 8 offered seeds x 60 days, playloop and capable, baseline frozen at 7509b53b39 vs after)"
+   ],
+   "proof": [
+    "scripts/test-playloop-own-actions.js",
+    "scripts/diversity-probe.js"
+   ]
   },
   {
    "id": "C2",
@@ -174,10 +183,12 @@
     "A hunter who came home tells where they hunted (the hunt duty's real tile, villagerHuntResolve at): an account heard at the fire, as a forager's already was. A hunt on a haven's tile is no place account (placeLore never files safe ground)",
     "A held conversation (4+ lines, conversation.js endConvo) trades best ground both ways, as villagers already do with each other on a visit: their best place seen with their own feet becomes an account from them, heard at once; your best find of the last week goes to them as an honest story. A telling on record is not told again",
     "The night's Told at the fire names who heard it and how you left the ground (\"You told Kathleen and Petra it gave about 180 kcal, and you left it thinning\"); The map learned names each act (\"No kill\" beside a forage's kcal, never a bare Empty-handed). Browser proof by touch at 390x844 and 390x736: forage at Creekside grove, home, the fire, the night",
-    "scripts/test-fire-both-ways.js, 22 checks (seeds 7, 42, 99, 3, 11, 5); controls: cutting the fire telling, the hunt hook or the conversation hook each fails it. Sweep (evidence/2026-12-15/fire-both-ways): about 110 tellings a run across 8 places reach 12 villagers. Outcome neutral: 16 screening seeds 2/16 vs 5/16 survived, 64 holdout seeds 21/64 vs 17/64 (discordant 9 vs 5, p 0.42), days +0.3 +- 0.65. Villagers' own forage hauls run about 7% lower with stories in both panels: a finding, not yet explained. The no-telling arm is outcome-identical to C4's dusk runs. The playloop bot holds no conversations, so the talk trade is proven by test only"
+    "scripts/test-fire-both-ways.js, 22 checks (seeds 7, 42, 99, 3, 11, 5); controls: cutting the fire telling, the hunt hook or the conversation hook each fails it. Sweep (evidence/2026-12-15/fire-both-ways): about 110 tellings a run across 8 places reach 12 villagers. Outcome neutral: 16 screening seeds 2/16 vs 5/16 survived, 64 holdout seeds 21/64 vs 17/64 (discordant 9 vs 5, p 0.42), days +0.3 +- 0.65. Villagers' own forage hauls run about 7% lower with stories in both panels: a finding, not yet explained. The no-telling arm is outcome-identical to C4's dusk runs. The playloop bot holds no conversations, so the talk trade is proven by test only",
+    "A telling at the fire from someone you share no words with is in their own tongue, as every classic beat with them is (foreignLine + renderForeign: never auto-translated; what you catch shows as you learn), and hearing it is how the tongue is learned (langExposureGain); the food they carried needs no words (journeys fireVoice, playloop night screen). Before, the play loop's fire told everyone in plain English and no language was ever heard (evidence/2026-12-15/diversity). scripts/test-fire-tongue.js; 5 mutants killed. Browser check of a prepared scene at 390x736: evidence/2026-12-15/diversity/browser/night-390x736-fire-in-yoruba-prepared.jpg"
    ],
    "proof": [
-    "scripts/test-fire-both-ways.js"
+    "scripts/test-fire-both-ways.js",
+    "scripts/test-fire-tongue.js"
    ]
   },
   {
@@ -286,10 +297,10 @@
  ],
  "systems": {
   "abilityActions": {
-   "status": "classic-only",
-   "work": "C11",
+   "status": "partial",
+   "work": "C15",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Out of a fight, a person's own actions (the classic ability bar's explore, field and camp entries: occupation skills, learned skills, System abilities) are offered on the place and Haven screens (journeys placeSkillActions/placeSkillDo, 2026-12-15). Fights' ability buttons are the classic grid's (C11); social actions belong to the conversation (C12); targeted ones stay in the classic bar."
   },
   "alienPlayers": {
    "status": "engine",

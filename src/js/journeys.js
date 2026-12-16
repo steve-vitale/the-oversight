@@ -27,7 +27,9 @@
 //   - counterOptions() -> {item, idx, more, clock, needs, options:[{verb,idx,label,detail,vid,blocked}], batch:[...], putAway} | null: the counter at Haven, most urgent raw haul first, with every choice the classic counter offers
 //   - counterDo(verb, i, vid): sort | sortask | test | rush | nibble | watch | system | meattest | clean | askclean | shell | cook | askcook | smoke | asksmoke | render | raw | takemat | cleanall | cookall | smokeall | renderall | pemmican | packfood | stage | putaway: the counter's real engine calls
 //   - journeyWalk(home) -> {stop:'arrived'|'home'|'blocked'|'interrupted'|'monster'|'contest'|'encounter', ...}: one leg, or legs home until home or trouble
-//   - fireEvening() -> tonight's tellings: the day at Haven runs to dusk, then the fire (placeLoreHearFire)
+//   - fireEvening() -> tonight's tellings: the day at Haven runs to dusk, then the fire (placeLoreHearFire); each telling carries voice {shared} or {shared:false, lang, tongue, words}: a teller you share no words with tells it in their tongue and you hear it (langExposureGain)
+//   - placeSkillActions() -> [{id, name, desc, context, available, why}]: the bearer's own actions out of a fight (the classic ability bar's explore/field/camp entries: occupation skills, learned skills, System abilities)
+//   - placeSkillDo(id) -> {ok, ran} | {ok:false, why}: use one through activateAbility, as the classic bar does
 //   - playerDeath wrap: a bearer's death clears state.journey and records state.lastFall {day,x,y,n}
 // rules:
 //   - leg_costs_walking: a leg is LEG_STEPS cell steps: tickAction(LEG_STEPS, moving) + LEG_STEPS x walkStepKcal() (JOURNEYS-CHANGE §2.1: the walking cost moves onto the leg, not a new tax)
@@ -36,10 +38,14 @@
 //   - same_arrival_pipeline: every leg is an adjacent travelTo, so blockages, arrival text, reveal, landmarks and checkEncounter run unchanged
 //   - knowledge_only: route ranking and risk read only what the player could know (revealed/seen tiles, visits, what they met, placeYield's hauls and empty hands); never bountyFor or the live stock (a leak fixed 2026-12-15). "If you don't know, it doesn't show."
 //   - risk_is_learned: Steve 2026-12-15, "Risk is learned, not given. It's a historical calc based only on survivor accounts." placeRisk reads only state.placeAccounts, added after the fact: a fight the bearer lived through there (tbEnd not lost), a monster seen there and walked away from (journeyLeg), an animal that hurt the bearer there and the bearer lived (animalTurn/huntAnimal), a person's body found there or a fallen bearer brought home from there (journeyLeg arrival, recoverBearer). A death nobody survived adds nothing until the body is found. Accounts fade with age; a place where monsters keep turning up counts more. No terrain odds.
+//   - own_actions: a character's skills reach the play loop as offers only they get (placeSkillActions); social actions stay in the conversation, targeted ones in the classic bar
+//   - fire_in_their_tongue: a fire telling from someone you share no words with is in their own tongue (foreignLine/renderForeign, never auto-translated) and is heard (langExposureGain); the food they carried shows without words
 //   - one_dispatch: the play loop's screen and the sim bots choose through areaDo / counterDo / journeyWalk / fireEvening, so a bot plays exactly what a player can press (Steve 2026-12-15: "Thresholds need to be determined by good simulation")
 //   - grid_kept: areaPrepare moves the bearer's cell within the tile; it never crosses tiles and never charges (the leg already paid the walking), except with a monster here: then the steps are real microMove steps it answers, and a fight stops the action
 //   - lessons_are_the_codex: Steve 2026-12-15, "A place should teach other stuff, again see the original built game." A place's lessons are the codex's own entries (plants, animals, trees, monsters, their strikes and counters, recipes, techniques, people) read before and after the time spent there; level-0 entries are bookkeeping; what is learned at Haven, or across a move that was not a walk, is credited to no place.
 // consumes:
+//   - Game.activatableAbilities, activateAbility (the classic ability bar)
+//   - Game.commLevel, foreignLine, renderForeign, langExposureGain, langDef (languages: conversation.js)
 //   - Game.travelTo, travelBlockage, findPath, microMove, standoffRead, tileAt, mapSeen, nodeEpithet, placeYield (placeLore.js), cellActions, cellProps, genDetail, walkStepKcal, tickAction, inCombat, isSafeTile, monsterAt, isNight
 (function () {
   'use strict';
@@ -56,6 +62,9 @@
     { id: 'visit', label: 'Visit', tracks: ['social'] },
     { id: 'tend', label: 'Tend Haven', tracks: ['craft', 'social'] },
   ];
+  // Where the character's own actions are offered: out on a place or at
+  // Haven (explore, field, camp). Social actions belong to a conversation.
+  const SKILL_CONTEXTS = { explore: 1, field: 1, camp: 1 };
   const PLANT_TYPES = { grove: 1, wetland: 1, creek: 1, meadow: 1, thicket: 1, trail_edge: 1, forest_floor: 1 };
   const GAME_TYPES = { thicket: 1.2, forest_floor: 1.1, grove: 1, wetland: 1, creek: 0.9, meadow: 0.8, trail_edge: 0.7 };
 
@@ -787,6 +796,37 @@
       return { stop: 'arrived' };
     },
 
+    // What this person can do out of a fight that nobody else can: the
+    // classic ability bar's non-combat entries (activatableAbilities). Their
+    // old trade's skills (a hunting guide reads sign, a butcher dresses game,
+    // a nurse treats a wound), skills learned since and System abilities.
+    // A conversation's own actions (social) stay in the conversation, and an
+    // action that needs a picked target stays in the classic bar (out of a
+    // fight the bar already leaves combat actions out; an old hardcoded
+    // ability such as Field Medicine carries no context and is offered); the rest
+    // is offered where the bearer stands, with the bar's own availability
+    // and its reason when not (C15; Steve 2026-12-15, "Did we trash our
+    // character diversity in the port over?").
+    // -> [{id, name, desc, context, available, why}]
+    placeSkillActions() {
+      if (G.over || (G.inCombat && G.inCombat()) || typeof G.activatableAbilities !== 'function') return [];
+      let all = [];
+      try { all = G.activatableAbilities() || []; } catch (e) { console.warn('[journeys] skill actions', e); return []; }
+      return all.filter(a => a && (a.context == null || SKILL_CONTEXTS[a.context]) && (!a.target || a.target === 'none' || a.target === 'self'))
+        .map(a => ({ id: a.id, name: a.name, desc: a.desc || '', context: a.context || null, available: !!a.available, why: a.why || null }));
+    },
+    // Use one, through the same call the classic bar makes (activateAbility).
+    // -> {ok, ran} | {ok:false, why}
+    placeSkillDo(id) {
+      const a = G.placeSkillActions().find(x => x.id === id);
+      if (!a) return { ok: false, why: 'not offered' };
+      if (!a.available) return { ok: false, why: a.why || 'not now' };
+      G.activateAbility(id);
+      // What the action taught is this place's (C3).
+      try { settleLessons(null); } catch (e) { console.warn('[journeys] lessons', e); }
+      return { ok: true, ran: true };
+    },
+
     // The evening fire: the day at Haven runs to dusk on the game's own
     // day-parts (so the people out working come home and Sleep is not
     // refused as "barely dawn"), then those who came home tell what the
@@ -795,9 +835,31 @@
       const day0 = G.state.scholar.day;
       for (let i = 0; i < 4 && (G.dayPart || 0) < 2 && !G.over && G.state.scholar.day === day0; i++) G.endDayPart();
       try { if (G.placeLoreHearFire) G.placeLoreHearFire(); } catch (e) { console.warn('[journeys] fire talk', e); }
-      return G.placeLoreHeardTonight ? G.placeLoreHeardTonight() : [];
+      const heard = G.placeLoreHeardTonight ? G.placeLoreHeardTonight() : [];
+      for (const h of heard) {
+        if (h.voice) continue;
+        try { h.voice = fireVoice(h); } catch (e) { console.warn('[journeys] fire voice', e); h.voice = { shared: true }; }
+      }
+      return heard;
     },
   });
+
+  // A teller you share no words with tells it in their own tongue, as every
+  // classic beat with them does (game.js NPC requests: foreignLine +
+  // renderForeign; "Never auto-translated"), and hearing a tongue is how it
+  // is learned (conversation.js langExposureGain: words, then phrases, then
+  // getting by). Understanding is earned, so the words shown are what you
+  // can catch; the food they carried needs no words.
+  function fireVoice(h) {
+    if (!h || h.who === 'you' || typeof G.commLevel !== 'function') return { shared: true };
+    const cl = G.commLevel(h.who);
+    if (!cl || cl.level !== 'none' || !cl.lang) return { shared: true };
+    const ph = typeof G.foreignLine === 'function' ? (G.foreignLine(h.who, h.empty ? 'need_food' : 'agree') || G.foreignLine(h.who, 'openers')) : null;
+    const r = ph && typeof G.renderForeign === 'function' ? G.renderForeign(h.who, ph) : null;
+    if (typeof G.langExposureGain === 'function') G.langExposureGain(h.who, cl.lang, 1);
+    const def = typeof G.langDef === 'function' ? G.langDef(cl.lang) : null;
+    return { shared: false, lang: cl.lang, tongue: (def && def.name) || cl.lang, words: r ? r.text : null };
+  }
 
   // ---------- what survivors know of a place ----------
   const WEIGHT = { body: 3, fought: 2, met: 1.5, hurt: 1 };

@@ -31,7 +31,7 @@
 //          is here (the pack sheet's Drink)
 // Randomness: global.__policyRandom only (seeded per run by the harness).
 'use strict';
-const { capable } = require('./capable');
+const { capable, chooseOffers } = require('./capable');
 
 // The play loop's own choices: nothing else is reached on Game.
 const SURFACE = [
@@ -41,6 +41,7 @@ const SURFACE = [
   'landmarkHereActions', 'landmarkAct', 'clearBlockage', 'contestChoose', 'startCombat',
   'eat', 'drinkWater', 'status', 'inCombat', 'playerMonster', 'placeYield', 'placeRisk',
   'feedTonight', 'feedDawn', 'feedCount', 'playLines', 'playShow',
+  'placeSkillActions', 'placeSkillDo',
 ];
 // The presses after which the screen draws the action's last three lines
 // (playloop.js act -> markLog, then the place or Haven line): the bot marks
@@ -49,7 +50,7 @@ const SURFACE = [
 // it takes the day's unseen System lines (feedTonight).
 const SHOWN_AFTER = {
   journeyWalk: 'place', areaDo: 'place', standoffWalkOut: 'place', standoffMove: 'place', standoffStrike: 'place',
-  landmarkAct: 'place', clearBlockage: 'place', contestChoose: 'place', counterDo: 'haven', gardenDo: 'haven', journeyStay: 'haven',
+  landmarkAct: 'place', clearBlockage: 'place', placeSkillDo: 'place', contestChoose: 'place', counterDo: 'haven', gardenDo: 'haven', journeyStay: 'haven',
 };
 function surface(Game) {
   const P = {};
@@ -124,6 +125,42 @@ function handleMonster(P, ctx) {
   return 'leave';
 }
 
+// The bearer's own actions (placeSkillActions: their trade's skills, skills
+// learned since, System abilities), pressed when what the screen shows makes
+// them worth it: an animal here for a hunter's reads, a carcass in the pack
+// for a butcher's dressing, hurt for medicine, sick for a remedy, poisoned
+// for purifying, thirsty with no water here for dowsing. Once per place per
+// visit. Whatever else a person can do stays unpressed (no reason drawn on
+// the screen says it would help).
+const SKILL_WHEN = {
+  'game_sense.read_sign': (s) => !!s.animal,
+  'tracker.track': (s) => !!s.animal,
+  'animal_ken.read_beast': (s) => !!s.animal,
+  'blood_trail.follow_blood': (s) => !!s.animal,
+  'patient_aim.clean_shot': (s) => !!s.animal,
+  'stalk.stalk_prey': (s) => !!s.animal,
+  'ambush.lay_wait': (s, kind) => kind === 'hunt' && !s.animal,
+  'green_thumb.ask': (s, kind) => kind === 'forage',
+  'field_dressing.dress_game': () => true,
+  field_medicine: (s) => (s.health ?? 100) < 60,
+  herbal_remedy: () => true,
+  purify: () => true,
+  dowsing: (s, kind, P) => (s.hydration ?? 100) < 50 && !(P.areaActions() || []).some(a => a.label === 'Drink'),
+};
+function useSkills(P, ctx, kind) {
+  const s = P.st().scholar;
+  const done = ctx.plSkillHere || (ctx.plSkillHere = {});
+  let n = 0;
+  for (let i = 0; i < 3 && !P.over() && !P.inCombat(); i++) {
+    const a = (P.placeSkillActions() || []).find(x => x.available && !done[x.id] && SKILL_WHEN[x.id] && SKILL_WHEN[x.id](s, kind, P));
+    if (!a) break;
+    done[a.id] = 1;
+    const r = P.placeSkillDo(a.id);
+    if (r && r.ok) { n++; bump(ctx, 'plSkill'); bump(ctx, 'plSkill_' + a.id.replace(/\W+/g, '_')); }
+  }
+  return n;
+}
+
 // Work the place for what the day is for.
 function workPlace(P, ctx, kind) {
   const want = FOOD_ACTS[kind] || [];
@@ -131,6 +168,8 @@ function workPlace(P, ctx, kind) {
   if (P.st().scholar.animal) bump(ctx, 'plAnimalSeen_p' + P.part());
   const s = P.st().scholar;
   let acted = 0;
+  ctx.plSkillHere = {};
+  acted += useSkills(P, ctx, kind);
   // A found spot (a cache, a wreck) is worked when you stand at it.
   try {
     const lm = (P.landmarkHereActions() || []).find(c => c.ok !== false);
@@ -149,6 +188,7 @@ function workPlace(P, ctx, kind) {
       acted++; bump(ctx, 'plActions'); bump(ctx, 'plAct_' + label.replace(/\W+/g, ''));
       const got = (s.inventory || []).length !== inv0 || packKg(s) !== kg0;
       if (label === 'Hunt' || label === 'Stalk') { bump(ctx, 'plHuntTry_p' + P.part()); if (got) bump(ctx, 'plHuntGot_p' + P.part()); }
+      useSkills(P, ctx, kind); // what the action turned up (an animal bolting, a kill in the pack)
       if (!got) { bump(ctx, 'plEmptyTries'); break; }
       if (label === 'Search' || label === 'Fish') break;
     }
@@ -227,6 +267,8 @@ function continueDay(P, ctx) {
 // Home: the counter, a meal, the fire.
 function finishAtHome(P, ctx) {
   ctx.plToday = null;
+  ctx.plSkillHere = {};
+  useSkills(P, ctx, 'home');
   for (let i = 0; i < 16 && !P.over(); i++) {
     const c = P.counterOptions();
     if (!c) break;
@@ -321,6 +363,19 @@ function garden(P, ctx) {
   if (wentOut && !P.st().scholar.insideHaven) { P.gardenDo('inside'); bump(ctx, 'plGardenBackIn'); }
 }
 
+// "Something changed in you": the System's offer card is drawn over every
+// screen, the play loop's included, until one is taken. Capable's scoring
+// chooses, as it does the contest cards (the offers lean on who the person
+// is: their old trade's paths). Without this the bot never held a System
+// ability (evidence/2026-12-15/diversity).
+function answerOffer(Game, P, ctx) {
+  const ch = P.st().scholar.abilityChoices;
+  if (!ch || !ch.length) return;
+  bump(ctx, 'plOffersSeen');
+  chooseOffers(Game, ctx);
+  if (!P.st().scholar.abilityChoices) bump(ctx, 'plOffersTaken');
+}
+
 function eatIfHungry(P, ctx) {
   const st = P.status();
   if (st.kcal != null && st.kcalCap && st.kcal < st.kcalCap * 0.6) { P.eat(); bump(ctx, 'plMeals'); }
@@ -335,6 +390,7 @@ const playloop = {
     const P = surface(Game);
     try {
       if (P.over() || P.inCombat()) return;
+      answerOffer(Game, P, ctx);
       eatIfHungry(P, ctx);
       if (!P.standoffRead()) water(P, ctx);
       if (ctx.plToday) { continueDay(P, ctx); return; }
@@ -352,6 +408,7 @@ const playloop = {
   daily(Game, ctx) {
     const P = surface(Game);
     try {
+      if (!P.inCombat()) answerOffer(Game, P, ctx);
       if (ctx.plToday) continueDay(P, ctx);
       if (P.journeyAtHome() && !P.st().journey) {
         finishAtHome(P, ctx);
