@@ -1,0 +1,117 @@
+{
+ "viewport": [
+  390,
+  844
+ ],
+ "seed": 3,
+ "port": 52918,
+ "steps": [
+  {
+   "arrive": {
+    "place": "Unknown ground",
+    "tile": "meadow",
+    "at": [
+     4,
+     0
+    ],
+    "ticks": 8,
+    "kcal": 2184,
+    "hp": 100,
+    "animal": null,
+    "wind": {
+     "from": "south-west",
+     "word": "Wind from the south-west",
+     "known": true
+    },
+    "choices": [
+     {
+      "id": "snare",
+      "label": "Set a snare here",
+      "promise": "Checked at dawn. Catches what lives here."
+     },
+     {
+      "id": "patch:2,4",
+      "label": "Forage the green",
+      "promise": "4 unfamiliar, a tree"
+     },
+     {
+      "id": "patch:0,6",
+      "label": "Forage the other patch",
+      "promise": "3 unfamiliar"
+     },
+     {
+      "id": "patch:4,3",
+      "label": "Forage the other patch",
+      "promise": "2 unfamiliar"
+     },
+     {
+      "id": "look:4,1",
+      "label": "Look closely at the bush",
+      "promise": "A close look, no harvest."
+     }
+    ],
+    "inv": 4,
+    "pack": [
+     "Bark armor",
+     "Snare wire",
+     "Trail mix",
+     "Dried meat"
+    ],
+    "shown": [
+     "Set a snare hereChecked at dawn. Catches what lives here."
+    ],
+    "log": [
+     "💭 Beast-calm. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability",
+     "Travel 1 tile to meadow.\n— Open ground —\nThe grass is bent in a long smooth run, like something heavy slid through it. You walk the other way around."
+    ]
+   }
+  },
+  {
+   "shot": "forage-0-before.png"
+  },
+  {
+   "opened": "More here",
+   "for": "Forage the green"
+  },
+  {
+   "forage": "Forage the green",
+   "promise": "4 unfamiliar, a tree",
+   "got": [
+    "unknown shoots (lump)",
+    "unknown berries (lump)",
+    "unknown roots (lump)",
+    "unknown nuts (lump)"
+   ],
+   "ticks": 17
+  },
+  {
+   "shot": "forage-0-after.png"
+  },
+  {
+   "route": "no onward control",
+   "buttons": [
+    "",
+    "Set a snare hereChecked at dawn. Catches",
+    "Gather fallenFirewood",
+    "Read SignRead fresh sign from the curren",
+    "Line Up Clean ShotTake extra time lining",
+    "TrackRead the current animal's direction",
+    "Forage the green2 unfamiliar",
+    "Forage the other patch2 unfamiliar",
+    "Forage the other patch1 unfamiliar, 2 tr",
+    "Look closely at the bushA close look, no",
+    "ExamineLook closely",
+    "Clear brushA while",
+    "Follow fleeing preyNo fleeing animal her",
+    "Fewer",
+    "Head home"
+   ]
+  }
+ ],
+ "console": [],
+ "did": {
+  "hunt": false,
+  "forage": true,
+  "fish": false
+ }
+}

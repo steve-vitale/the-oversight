@@ -1807,6 +1807,9 @@
     a.apprDist = dist;
     var approach = closing >= 1 ? 1.25 : closing < 0 ? 0.85 : 1;
     var rate = cfg.awareRate * pNoise * approach * (1 - Math.min(0.45, trackLvl * 0.15));
+    // WIND (field depth 2026-12-16, fieldChoices.js): downwind of you it
+    // smells you; upwind of it you are hidden from its nose.
+    try { if (this.encWindRate) rate *= this.encWindRate(a, px, py); } catch (e) { console.warn('[encounters] wind', e); }
     try {
       if (this.isNight && this.isNight() && this.skillKnown && this.skillKnown('night_hunting', 2)) rate *= 0.7;
     } catch (e) {}

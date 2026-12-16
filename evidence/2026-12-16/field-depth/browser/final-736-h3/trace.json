@@ -1,0 +1,628 @@
+{
+ "viewport": [
+  390,
+  736
+ ],
+ "seed": 3,
+ "port": 56835,
+ "steps": [
+  {
+   "grabbed": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "line": true,
+   "wetRoute": 1
+  },
+  {
+   "arrive": {
+    "place": "Unknown ground",
+    "tile": "creek",
+    "at": [
+     4,
+     8
+    ],
+    "ticks": 8,
+    "kcal": 2184,
+    "hp": 100,
+    "animal": {
+     "name": "a raccoon washing nothing in the creek",
+     "mood": "calm",
+     "dist": 7
+    },
+    "wind": {
+     "from": "south-west",
+     "word": "Wind from the south-west",
+     "known": true
+    },
+    "choices": [
+     {
+      "id": "walk",
+      "label": "Walk straight in",
+      "promise": "A step closer. Head-on reads as a threat."
+     },
+     {
+      "id": "hold",
+      "label": "Hold still",
+      "promise": "One still beat. Quieter than walking."
+     },
+     {
+      "id": "snare",
+      "label": "Set a snare here",
+      "promise": "Checked at dawn. Catches what lives here."
+     },
+     {
+      "id": "cast:2,5",
+      "label": "Cast a line",
+      "promise": "Running water · an hour"
+     },
+     {
+      "id": "patch:4,3",
+      "label": "Forage the green",
+      "promise": "3 unfamiliar"
+     },
+     {
+      "id": "patch:0,6",
+      "label": "Forage the other patch",
+      "promise": "2 unfamiliar"
+     },
+     {
+      "id": "patch:2,1",
+      "label": "Forage the other patch",
+      "promise": "2 unfamiliar"
+     },
+     {
+      "id": "look:6,8",
+      "label": "Look closely at the unfamiliar green",
+      "promise": "A close look, no harvest."
+     }
+    ],
+    "inv": 5,
+    "pack": [
+     "Bark armor",
+     "Snare wire",
+     "Trail mix",
+     "Dried meat",
+     "Fishing line"
+    ],
+    "shown": [
+     "Walk straight inA step closer. Head-on reads as a threat.",
+     "Hold stillOne still beat. Quieter than walking.",
+     "Set a snare hereChecked at dawn. Catches what lives here."
+    ],
+    "log": [
+     "Movement — a raccoon washing nothing in the creek.",
+     "👁 Curious, not scared. It'll come look at you. Let it."
+    ]
+   }
+  },
+  {
+   "shot": "hunt-0-before.png"
+  },
+  {
+   "hunt": "Hold still",
+   "promise": "One still beat. Quieter than walking.",
+   "before": {
+    "animal": {
+     "name": "a raccoon washing nothing in the creek",
+     "mood": "calm",
+     "dist": 7
+    },
+    "at": [
+     4,
+     8
+    ],
+    "kcal": 2184
+   },
+   "after": {
+    "animal": {
+     "name": "a raccoon washing nothing in the creek",
+     "mood": "calm",
+     "dist": 7
+    },
+    "at": [
+     4,
+     8
+    ],
+    "kcal": 2184,
+    "pack": [
+     "Bark armor",
+     "Snare wire",
+     "Trail mix",
+     "Dried meat",
+     "Fishing line"
+    ],
+    "log": [
+     "Movement — a raccoon washing nothing in the creek.",
+     "👁 Curious, not scared. It'll come look at you. Let it."
+    ]
+   }
+  },
+  {
+   "hunt": "Walk straight in",
+   "promise": "A step closer. Head-on reads as a threat.",
+   "before": {
+    "animal": {
+     "name": "a raccoon washing nothing in the creek",
+     "mood": "calm",
+     "dist": 7
+    },
+    "at": [
+     4,
+     8
+    ],
+    "kcal": 2184
+   },
+   "after": {
+    "animal": {
+     "name": "a raccoon washing nothing in the creek",
+     "mood": "calm",
+     "dist": 7
+    },
+    "at": [
+     3,
+     7
+    ],
+    "kcal": 2182,
+    "pack": [
+     "Bark armor",
+     "Snare wire",
+     "Trail mix",
+     "Dried meat",
+     "Fishing line"
+    ],
+    "log": [
+     "Movement — a raccoon washing nothing in the creek.",
+     "👁 Curious, not scared. It'll come look at you. Let it."
+    ]
+   }
+  },
+  {
+   "hunt": "Walk straight in",
+   "promise": "A step closer. Head-on reads as a threat.",
+   "before": {
+    "animal": {
+     "name": "a raccoon washing nothing in the creek",
+     "mood": "calm",
+     "dist": 7
+    },
+    "at": [
+     3,
+     7
+    ],
+    "kcal": 2182
+   },
+   "after": {
+    "animal": {
+     "name": "a raccoon washing nothing in the creek",
+     "mood": "calm",
+     "dist": 6
+    },
+    "at": [
+     2,
+     6
+    ],
+    "kcal": 2180,
+    "pack": [
+     "Bark armor",
+     "Snare wire",
+     "Trail mix",
+     "Dried meat",
+     "Fishing line"
+    ],
+    "log": [
+     "Movement — a raccoon washing nothing in the creek.",
+     "👁 Curious, not scared. It'll come look at you. Let it."
+    ]
+   }
+  },
+  {
+   "hunt": "Creep closer",
+   "promise": "One quiet step. A creep is noticed slowest.",
+   "before": {
+    "animal": {
+     "name": "a raccoon washing nothing in the creek",
+     "mood": "calm",
+     "dist": 6
+    },
+    "at": [
+     2,
+     6
+    ],
+    "kcal": 2180
+   },
+   "after": {
+    "animal": {
+     "name": "a raccoon washing nothing in the creek",
+     "mood": "calm",
+     "dist": 5
+    },
+    "at": [
+     1,
+     5
+    ],
+    "kcal": 2165,
+    "pack": [
+     "Bark armor",
+     "Snare wire",
+     "Trail mix",
+     "Dried meat",
+     "Fishing line"
+    ],
+    "log": [
+     "👁 Curious, not scared. It'll come look at you. Let it.",
+     "You take a quiet step, low and slow. A raccoon washing nothing in the creek hasn't noticed. You keep track of a raccoon washing nothing in the creek — 5 squares"
+    ]
+   }
+  },
+  {
+   "hunt": "Creep closer",
+   "promise": "One quiet step. A creep is noticed slowest.",
+   "before": {
+    "animal": {
+     "name": "a raccoon washing nothing in the creek",
+     "mood": "calm",
+     "dist": 5
+    },
+    "at": [
+     1,
+     5
+    ],
+    "kcal": 2165
+   },
+   "after": {
+    "animal": {
+     "name": "a raccoon washing nothing in the creek",
+     "mood": "calm",
+     "dist": 5
+    },
+    "at": [
+     1,
+     6
+    ],
+    "kcal": 2150,
+    "pack": [
+     "Bark armor",
+     "Snare wire",
+     "Trail mix",
+     "Dried meat",
+     "Fishing line"
+    ],
+    "log": [
+     "A raccoon washing nothing in the creek ambles closer, curious. Clever hands.",
+     "You take a quiet step, low and slow. A raccoon washing nothing in the creek hasn't noticed. You keep track of a raccoon washing nothing in the creek — 5 squares"
+    ]
+   }
+  },
+  {
+   "hunt": "Walk straight in",
+   "promise": "A step closer. Head-on reads as a threat.",
+   "before": {
+    "animal": {
+     "name": "a raccoon washing nothing in the creek",
+     "mood": "calm",
+     "dist": 5
+    },
+    "at": [
+     1,
+     6
+    ],
+    "kcal": 2150
+   },
+   "after": {
+    "animal": {
+     "name": "a raccoon washing nothing in the creek",
+     "mood": "calm",
+     "dist": 3
+    },
+    "at": [
+     0,
+     5
+    ],
+    "kcal": 2148,
+    "pack": [
+     "Bark armor",
+     "Snare wire",
+     "Trail mix",
+     "Dried meat",
+     "Fishing line"
+    ],
+    "log": [
+     "You take a quiet step, low and slow. A raccoon washing nothing in the creek hasn't noticed. You keep track of a raccoon washing nothing in the creek — 5 squares",
+     "A raccoon washing nothing in the creek ambles closer, curious. Clever hands."
+    ]
+   }
+  },
+  {
+   "hunt": "Creep closer",
+   "promise": "One quiet step. A creep is noticed slowest.",
+   "before": {
+    "animal": {
+     "name": "a raccoon washing nothing in the creek",
+     "mood": "calm",
+     "dist": 3
+    },
+    "at": [
+     0,
+     5
+    ],
+    "kcal": 2148
+   },
+   "after": {
+    "animal": {
+     "name": "a raccoon washing nothing in the creek",
+     "mood": "calm",
+     "dist": 4
+    },
+    "at": [
+     0,
+     6
+    ],
+    "kcal": 2133,
+    "pack": [
+     "Bark armor",
+     "Snare wire",
+     "Trail mix",
+     "Dried meat",
+     "Fishing line"
+    ],
+    "log": [
+     "A raccoon washing nothing in the creek ambles closer, curious. Clever hands.",
+     "You take a quiet step, low and slow. A raccoon washing nothing in the creek hasn't noticed. You keep track of a raccoon washing nothing in the creek — 4 squares"
+    ]
+   }
+  },
+  {
+   "hunt": "Walk straight in",
+   "promise": "A step closer. Head-on reads as a threat.",
+   "before": {
+    "animal": {
+     "name": "a raccoon washing nothing in the creek",
+     "mood": "calm",
+     "dist": 4
+    },
+    "at": [
+     0,
+     6
+    ],
+    "kcal": 2133
+   },
+   "after": {
+    "animal": {
+     "name": "a raccoon washing nothing in the creek",
+     "mood": "calm",
+     "dist": 3
+    },
+    "at": [
+     0,
+     5
+    ],
+    "kcal": 2131,
+    "pack": [
+     "Bark armor",
+     "Snare wire",
+     "Trail mix",
+     "Dried meat",
+     "Fishing line"
+    ],
+    "log": [
+     "A raccoon washing nothing in the creek ambles closer, curious. Clever hands.",
+     "You take a quiet step, low and slow. A raccoon washing nothing in the creek hasn't noticed. You keep track of a raccoon washing nothing in the creek — 4 squares"
+    ]
+   }
+  },
+  {
+   "hunt": "Creep closer",
+   "promise": "One quiet step. A creep is noticed slowest.",
+   "before": {
+    "animal": {
+     "name": "a raccoon washing nothing in the creek",
+     "mood": "calm",
+     "dist": 3
+    },
+    "at": [
+     0,
+     5
+    ],
+    "kcal": 2131
+   },
+   "after": {
+    "animal": {
+     "name": "a raccoon washing nothing in the creek",
+     "mood": "calm",
+     "dist": 4
+    },
+    "at": [
+     0,
+     6
+    ],
+    "kcal": 2116,
+    "pack": [
+     "Bark armor",
+     "Snare wire",
+     "Trail mix",
+     "Dried meat",
+     "Fishing line"
+    ],
+    "log": [
+     "A raccoon washing nothing in the creek ambles closer, curious. Clever hands.",
+     "You take a quiet step, low and slow. A raccoon washing nothing in the creek hasn't noticed. You keep track of a raccoon washing nothing in the creek — 4 squares"
+    ]
+   }
+  },
+  {
+   "hunt": "Walk straight in",
+   "promise": "A step closer. Head-on reads as a threat.",
+   "before": {
+    "animal": {
+     "name": "a raccoon washing nothing in the creek",
+     "mood": "calm",
+     "dist": 4
+    },
+    "at": [
+     0,
+     6
+    ],
+    "kcal": 2116
+   },
+   "after": {
+    "animal": {
+     "name": "a raccoon washing nothing in the creek",
+     "mood": "watching",
+     "dist": 3
+    },
+    "at": [
+     0,
+     5
+    ],
+    "kcal": 2114,
+    "pack": [
+     "Bark armor",
+     "Snare wire",
+     "Trail mix",
+     "Dried meat",
+     "Fishing line"
+    ],
+    "log": [
+     "You take a quiet step, low and slow. A raccoon washing nothing in the creek hasn't noticed. You keep track of a raccoon washing nothing in the creek — 4 squares",
+     "A raccoon washing nothing in the creek. Sits up on its haunches, paws dangling — watching you back."
+    ]
+   }
+  },
+  {
+   "opened": "More here",
+   "for": "Creep closer"
+  },
+  {
+   "hunt": "Creep closer",
+   "promise": "One quiet step. A creep is noticed slowest.",
+   "before": {
+    "animal": {
+     "name": "a raccoon washing nothing in the creek",
+     "mood": "watching",
+     "dist": 3
+    },
+    "at": [
+     0,
+     5
+    ],
+    "kcal": 2114
+   },
+   "after": {
+    "animal": {
+     "name": "a raccoon washing nothing in the creek",
+     "mood": "calm",
+     "dist": 4
+    },
+    "at": [
+     0,
+     6
+    ],
+    "kcal": 2099,
+    "pack": [
+     "Bark armor",
+     "Snare wire",
+     "Trail mix",
+     "Dried meat",
+     "Fishing line"
+    ],
+    "log": [
+     "A raccoon washing nothing in the creek. Sits up on its haunches, paws dangling — watching you back.",
+     "You take a quiet step, low and slow. A raccoon washing nothing in the creek hasn't noticed. You keep track of a raccoon washing nothing in the creek — 4 squares"
+    ]
+   }
+  },
+  {
+   "hunt": "Walk straight in",
+   "promise": "A step closer. Head-on reads as a threat.",
+   "before": {
+    "animal": {
+     "name": "a raccoon washing nothing in the creek",
+     "mood": "calm",
+     "dist": 4
+    },
+    "at": [
+     0,
+     6
+    ],
+    "kcal": 2099
+   },
+   "after": {
+    "animal": {
+     "name": "a raccoon washing nothing in the creek",
+     "mood": "seen",
+     "dist": 3
+    },
+    "at": [
+     0,
+     5
+    ],
+    "kcal": 2097,
+    "pack": [
+     "Bark armor",
+     "Snare wire",
+     "Trail mix",
+     "Dried meat",
+     "Fishing line"
+    ],
+    "log": [
+     "You take a quiet step, low and slow. A raccoon washing nothing in the creek hasn't noticed. You keep track of a raccoon washing nothing in the creek — 4 squares",
+     "A raccoon washing nothing in the creek. Sits up on its haunches, paws dangling — watching you back."
+    ]
+   }
+  },
+  {
+   "shot": "hunt-0-after.png"
+  },
+  {
+   "shot": "forage-0-before.png"
+  },
+  {
+   "forage": "Forage the green",
+   "promise": "3 unfamiliar",
+   "got": [
+    "unknown shoots (lump)"
+   ],
+   "ticks": 27
+  },
+  {
+   "shot": "forage-0-after.png"
+  },
+  {
+   "shot": "fish-0-before.png"
+  },
+  {
+   "fish": "Cast a line",
+   "promise": "Running water · an hour",
+   "kcalPaid": 60,
+   "ticks": 32,
+   "pack": [
+    "Bark armor",
+    "Snare wire",
+    "Trail mix",
+    "Dried meat",
+    "Fishing line",
+    "unknown shoots (lump)"
+   ],
+   "log": [
+    "A shot in the dark — you take what's green: 4× unknown shoots, 5× unknown shoots, 3× unknown shoots. Into the bag, unnamed. (Not food until identified — sort th",
+    "You splash around for a while. The fish are unimpressed. (Someone who knew water would pick a better spot.)"
+   ]
+  },
+  {
+   "shot": "fish-0-after.png"
+  }
+ ],
+ "console": [],
+ "prepared": "a fishing line was put in the pack by script (PREP_LINE)",
+ "did": {
+  "hunt": true,
+  "forage": true,
+  "fish": true
+ }
+}

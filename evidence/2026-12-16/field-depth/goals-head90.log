@@ -1,0 +1,24 @@
+goals: 11 goals, 136 runs, par 2
+  20/136 runs, 187s
+  40/136 runs, 426s
+  60/136 runs, 615s
+  80/136 runs, 775s
+  100/136 runs, 918s
+  120/136 runs, 1052s
+
+goal                         met   by policy
+food-limits                  NO    capable:no {"hungryShare":0.077,"residentDaysGain":0.013,"lostSaved":1,"aliveGain":0.688}  playloop:yes {"hungryShare":0.066,"residentDaysGain":0.392,"lostSaved":2,"aliveGain":1.5}
+food-solution-power          yes   capable:yes {"spearman":0.65,"meanIntakePerResidentDay":194.647,"meanPowerPerResident":6.704}  playloop:yes {"spearman":0.788,"meanIntakePerResidentDay":103.317,"meanPowerPerResident":1.713}
+skills-make-or-break         yes   capable:yes {"residentDaysLoss":0.122,"lostMore":7,"aliveLoss":4.188,"lostNone":7,"lostCut":14}  playloop:yes {"residentDaysLoss":0.251,"lostMore":0,"aliveLoss":0,"lostNone":16,"lostCut":16}
+abilities-make-or-break      NO    capable:yes {"residentDaysLoss":0.055,"lostMore":4,"aliveLoss":2.125,"lostNone":7,"lostCut":11}  playloop:no {"residentDaysLoss":-0.118,"lostMore":0,"aliveLoss":0,"lostNone":16,"lostCut":16}
+abilities-used               NO    capable:no {"playerUsedShare":0.864,"playerHeld":22,"villagerUsedShare":0.806,"villagerHeld":36,"playerNeverUsed":["blink","long_table","trophy_room"],"villagerNeverUsed":["blink","freeze_tag","gravity_well","leech","molt","second_wind","water_breathing"]}  playloop:no {"playerUsedShare":0.68,"playerHeld":25,"villagerUsedShare":0.733,"villagerHeld":30,"playerNeverUsed":["aegis_link","gravity_well","iron_stomach","long_table","molt","second_wind","trophy_room","water_breathing"],"villagerNeverUsed":["aegis_link","bribe","freeze_tag","gravity_well","landslide","molt","turncoat","water_breathing"]}
+builds-gained                yes   capable:yes {"pathShare":1,"paths":10,"missing":[]}  playloop:yes {"pathShare":1,"paths":10,"missing":[]}
+villagers-own-paths          NO    capable:yes {"villagers":175,"grewShare":0.909,"topGoal":"alone","topGoalShare":0.08}  playloop:no {"villagers":119,"grewShare":0.58,"topGoal":"understand","topGoalShare":0.101}
+selfishness-by-personality   NO    capable:no {"generous":73,"selfish":39,"generousWorkPerDay":388.497,"selfishWorkPerDay":483.785,"ratio":0.803}  playloop:no {"generous":75,"selfish":37,"generousWorkPerDay":408.699,"selfishWorkPerDay":501.848,"ratio":0.814}
+gardens-worth-it             yes   capable:yes {"gardenKcal":1209574,"gardenWorkDays":103.354,"gardenKcalPerDay":11703.195,"forageKcalPerDay":832.124,"ratio":14.064,"harvests":229,"bedsDiedToWeeds":15,"casts":{"player":422,"keeper":54,"other":148}}  playloop:yes {"gardenKcal":634044,"gardenWorkDays":103.521,"gardenKcalPerDay":6124.796,"forageKcalPerDay":825.907,"ratio":7.416,"harvests":322,"bedsDiedToWeeds":0,"casts":{"player":368,"keeper":64,"other":306}}
+info-both-ways               yes   playloop:yes {"runShare":0.938,"heardPer10":6.625,"toldPer10":9.674}
+run-length                   yes   capable:yes {"meanEndDay":91.5,"ended":8,"runs":8,"capped":0}
+
+SLIPPED since the baseline: food-limits (capable), abilities-make-or-break (playloop)
+
+1233s
