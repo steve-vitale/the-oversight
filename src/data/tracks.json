@@ -33,13 +33,13 @@
     "strange": []
   },
   "feed": {
-    "_doc": "FEED IT (foodStore.js; agent decision on parked Q29, 2026-12-16; Steve 2026-12-15: \"Places that find a great food solution gain quite a bit of power whether they are physical or magic build.\"). At Haven, stored food deepens one held ability or skill a step: the bearer's System ability or human skill a level (abilityStepKcal by current level), a villager's build track by trackStepXp (their skills and System sheets come from its levels). Haven's pantry feeds only from fresh food above plentyDays at what Haven eats a day (the plenty line), never under a hunger stretch, and at most pantryPerNight residents a night (the least grown first); a keeper feeds only from their own store above ownKeepDays of their own meals, and holds all of it with a hard season ahead. One feeding per person per day. Prices are set by simulation (evidence/2026-12-16/food).",
+    "_doc": "FEED IT (foodStore.js; agent decision on parked Q29, 2026-12-16; Steve 2026-12-15: \"Places that find a great food solution gain quite a bit of power whether they are physical or magic build.\"). At Haven, stored food deepens one held ability or skill a step: the bearer's System ability or human skill a level (abilityStepKcal by current level), a villager's build track by trackStepXp (their skills and System sheets come from its levels). Haven's pantry feeds only from fresh food above plentyDays at what Haven eats a day (the plenty line), never under a hunger stretch, and at most pantryPerNight residents a night (the least grown first); a keeper feeds only from their own store above ownKeepDays of their own meals, and holds all of it with a hard season ahead. One feeding per person per day. Prices and lines are set by simulation on non-goal seeds (evidence/2026-12-16/food/feed-lines): at a 4-day plenty line the pantry fed growth about 77 times a run (73,000 kcal) and Havens ended about 5 days sooner than with Feed it off (96 seeds, within noise but in every arm); at 8 days of fresh food the pantry feeds growth only from real plenty (about 9,000 kcal a run for the bots). Doubling the prices did not help, so the prices stay. The keeper line stays at 2 days: their store is capped (characterGen store.capKcal) and already held whole while Haven goes hungry or a hard season is ahead.",
     "abilityStepKcal": { "1": 1500, "2": 3000 },
     "trackStepKcal": 2000,
     "trackStepXp": 5,
     "pantryPerNight": 1,
     "ownKeepDays": 2,
-    "plentyDays": 4,
+    "plentyDays": 8,
     "leanReserveDays": 20,
     "seasonLookDays": 14,
     "seasonDrop": 0.2,

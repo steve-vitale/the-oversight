@@ -365,7 +365,8 @@
 
     // ---------- FEED IT ----------
     // The pantry's feedable surplus: fresh food above the plenty line
-    // (prodThrottleEngaged's own 4 fresh days at what Haven eats a day).
+    // (tracks.json feed.plentyDays fresh days at what Haven eats a day, and only
+    // once prodThrottleEngaged reports plenty).
     // WINTER FIRST: while a hard season is here or coming, the stores feed
     // no growth until what is put by (preserved) covers leanReserveDays.
     feedHeadroomKcal() {
