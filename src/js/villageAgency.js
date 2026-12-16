@@ -1401,6 +1401,15 @@
         // TAKEN BY FORCE (Steve 2026-11-17): they take people too.
         try { if (this.carryOff) this.carryOff(pr.villageId, ((this.data.migration || {}).overrunTakes) | 0); } catch (e) { console.warn('[villageAgency] overrun carry-off', e && e.message); }
         try { if (this.journalNote) this.journalNote('village', 'raid', `Held the treeline vs ${nm}, outnumbered — lost ${taken} kcal.`); } catch (e) {}
+        // A HUMAN RAID CAN BREAK HAVEN TOO (Steve 2026-12-16: "if there's a
+        // monster or human raid ... scatter"): outnumbered by
+        // migration.json scatter.humanBreakRatio to one, the line breaks and
+        // Haven scatters (scatter.js), as a monster rout does.
+        try {
+          var left = 0, ratio = (((this.data.migration || {}).scatter) || {}).humanBreakRatio || 2;
+          try { left = (this.state.village.roster || []).filter(function (id) { return id !== this.villagerId; }, this).length; } catch (e2) { left = 0; }
+          if (this.scatterHaven && theirs >= ratio * Math.max(1, left)) { if (this.scatterHaven('human', { village: pr.villageId })) return 'scattered'; }
+        } catch (e) { console.warn('[villageAgency] overrun scatter', e && e.message); }
         return 'overrun';
       }
       // fight: blood. Muster like the conquest raid; pay like it too.

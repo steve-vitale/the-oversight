@@ -209,7 +209,7 @@
    "title": "Other havens: cooperative or competitive",
    "status": "in-progress",
    "steve": "And other havens are cooperative or competitive.",
-   "today": "Other villages, roads, relays, pods, membership and comms exist (classic screens). The play loop's Visit kind walks to a known village only. Measured (evidence/2026-12-15/counter-garden): the play-loop bot forages neighbours' ground, tension climbs, and with no deal they raid every 3 to 4 days (70 raids, 4 seeds x 60 days), trampling every garden before it ripens. Talking about the shared ground at their fire is the classic-only answer. Re-measured 2026-12-15 (evidence/2026-12-15/revamp-audit): 9-22 commons raids a run over 90 days for both bots; neither bot ever settles the ground. This is what keeps an ordinary garden from paying (C14, Q27). Next: the village card in the play loop (villageTerritory/villageDeal: split, tribute, threaten) and a bot that uses it. Landed 2026-12-15: the village card is in the play loop (talk, share food, the shared ground: split, tribute, threaten, leave), proven by trusted touch on a phone (evidence/2026-12-15/commons-card-phone); both sim bots hear a grievance and go to that fire to settle it (scripts/policies/commons-talk.js, test-commons-deal.js, six mutants); a settled neighbour never raids. Raids per 90 days fell from 9-24 to 1-14 (reference bot) and 10-22 to 0-7 (play-loop bot). Open: other havens learning the places they work (doneWhen 1).",
+   "today": "Other villages, roads, relays, pods, membership and comms exist (classic screens). The play loop's Visit kind walks to a known village only. Measured (evidence/2026-12-15/counter-garden): the play-loop bot forages neighbours' ground, tension climbs, and with no deal they raid every 3 to 4 days (70 raids, 4 seeds x 60 days), trampling every garden before it ripens. Talking about the shared ground at their fire is the classic-only answer. Re-measured 2026-12-15 (evidence/2026-12-15/revamp-audit): 9-22 commons raids a run over 90 days for both bots; neither bot ever settles the ground. This is what keeps an ordinary garden from paying (C14, Q27). Next: the village card in the play loop (villageTerritory/villageDeal: split, tribute, threaten) and a bot that uses it. Landed 2026-12-15: the village card is in the play loop (talk, share food, the shared ground: split, tribute, threaten, leave), proven by trusted touch on a phone (evidence/2026-12-15/commons-card-phone); both sim bots hear a grievance and go to that fire to settle it (scripts/policies/commons-talk.js, test-commons-deal.js, six mutants); a settled neighbour never raids. Raids per 90 days fell from 9-24 to 1-14 (reference bot) and 10-22 to 0-7 (play-loop bot). Open: other havens learning the places they work (doneWhen 1). 2026-12-16 (Steve: \"if there's a monster or human raid, we should give people a chance to basically scatter with a couple villagers, get auto added to a party and hope they can find a New Haven that will adopt them\"): a raid that routs Haven (monsters, or a human raid at over twice the able at home) scatters it (scatter.js): the bearer and the two most trusting at home run as a party with what they can carry; the rest become named wanderers or go to neighbours. The play loop shows the road (playloop-scatter.js: who might take you in, with knowable reasons; the walk there; the ask at their own fire through the village card), proven by trusted touch at 390x844 and 390x736 (evidence/2026-12-16/scatter-phone). Haven fights made rare by simulation (evidence/2026-12-16/haven-raids). Bowing to a neighbour is played by a bot (scripts/policies/reference-vassal.js; evidence/2026-12-16/vassal-road).",
    "doneWhen": [
     "Other havens act on the same places (forage, loot, snares) and that is learned",
     "Cooperation and competition between havens are played from the play loop"
@@ -286,9 +286,9 @@
   {
    "id": "C13",
    "title": "The long game: growth, gods, titans and the Table",
-   "status": "todo",
+   "status": "in-progress",
    "steve": "There's basically nothing in the game that can't get ported in terms of gameplay and content designed.",
-   "today": "Progression and godpath run in the engine and are felt at night (intuitions); titans, the godpath choices and the Table seat are classic screens.",
+   "today": "Progression and godpath run in the engine and are felt at night (intuitions); titans, the godpath choices and the Table seat are classic screens. 2026-12-16 (Steve: \"Yes, alone is allowed\"): when no neighbour has an adult left to send, the titan gate opens to Haven alone and says so; the titan is not made weaker (roads.js titanAlone, test-titan-alone.js; evidence/2026-12-16/titan-alone). Still classic screens: the muster, the godpath choices and the Table seat.",
    "doneWhen": [
     "A run can be won at the Table without leaving the play loop"
    ],
@@ -853,6 +853,12 @@
    "disposition": "keep",
    "why": "Built for the play loop."
   },
+  "playloop-scatter": {
+   "status": "native",
+   "work": "C7",
+   "disposition": "keep",
+   "why": "Built for the play loop: the road screen of a scattered party (who might take you in, rest, make camp)."
+  },
   "pods": {
    "status": "classic-only",
    "work": "C7",
@@ -911,6 +917,12 @@
    "work": "C11",
    "disposition": "convert",
    "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+  },
+  "scatter": {
+   "status": "native",
+   "work": "C7",
+   "disposition": "keep",
+   "why": "Built 2026-12-16 (Steve: \"if there's a monster or human raid, we should give people a chance to basically scatter with a couple villagers\"): the rout that breaks Haven, the party, the road and being taken in by another haven. Its screen is playloop-scatter."
   },
   "scaleDiscovery": {
    "status": "engine",

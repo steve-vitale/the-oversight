@@ -57,6 +57,7 @@ const {conversationDiagnostics}=require('./conversation-pages');
 const { leadfeast } = require('./feastscale');
 const { harmScore } = require('./risk-aware');
 const CT = require('./commons-talk');
+const SC = require('./scatter-seek');
 
 const BASE = leadfeast;
 const ENV = { COMPETENT_DIRECTIONAL_FLEE: '1', FEASTSCALE_R13: '1', COMPETENT_ROUTE_AROUND: '1' };
@@ -1378,6 +1379,9 @@ const capable = Object.assign({}, BASE, {
   },
   upkeep(Game, ctx) {
     chooseOffers(Game, ctx); // before competent's ch[0] pick in daily
+    // Haven broke (scatter.js): the day is the road's, toward a haven that
+    // may take the party in; not the ruin's (scatter-seek.js).
+    if (SC.seekClassic(Game, ctx, C.walkTo)) { try { if (Game.state.scholar.kcal < Game.kcalCap() * 0.6) Game.eat(); } catch (e) { note(ctx, 'scatter eat: ' + e.message); } return; }
     withEnv(() => BASE.upkeep(Game, ctx));
     deedHunt(Game, ctx); // in upkeep: the harness drives the fight right after
   },

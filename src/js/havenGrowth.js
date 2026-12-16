@@ -17,6 +17,7 @@
 //   - answerLingerer(how, targetKey?)
 //   - lingererSortie(targetKey?)
 //   - raidPillage(v, kcal)
+//   - raiderWithdraw(m)
 //   - hearthStretch()
 //   - granarySpoilBonus(foodState)
 //   - famineGraceDays()
@@ -27,6 +28,8 @@
 //   - reactive_raids: raids fire on world state, never a schedule (code: havenGrowth.js — havenRaidTick requires 3+ world monsters, 3k+ pantry kcal, 7-day cooldown, 18% roll; wealth draws teeth: 3 raiders, +1 above 12k pantry kcal and +1 above 24k, cap 5)
 //   - raid_raises_crisis: a raid raises an aid crisis reactively (the village looks to you; four call-for-help options said aloud). Raiders nobody meets LINGER at the treeline and gorge nightly (havenGrowthDaily) until driven off — the persistent threat the comms chain exists for. (code: havenRaidTick, 2026-10-10)
 //   - lingerers_fought_not_rolled: wave-4/5 lingerers are answered by "Endure it" (the default — the 6-day 'moved-on' valve) or a real costly played sortie (mustered fighters, real rations, real fieldFights — villagers can die). Never a flat button/roll. (code: lingererSortie, answerLingerer; design call #8, 2026-10-16)
+//   - beaten_back: a raider the door met that still stands, and a lingerer that drifts off, leave Haven's tile; only lingerers hold it, and they never walk onto the bearer (code: havenRaidTick, raiderWithdraw; monsterTurn lingering guard)
+//   - titans_dont_raid: the raid draft never takes a titan, campaign or network piece (code: havenRaidTick)
 //   - cap_ceiling: havenPopCap is the ceiling; intake reads it via housingCap (code: havenGrowth.js — havenPopCap; membership.js — housingCap takes max(shelters, 12+4*havenTier()))
 //   - no_consumption: reaching a tier does not eat the stockpile (code: havenGrowth.js — havenTierUp sets v.havenTier only; stores untouched)
 // consumes:
@@ -225,6 +228,9 @@
           // a fled fight — it didn't leave.)
           if (day - (m.lingerSince || day) > 6) {
             m.lingering = false;
+            // It goes, rather than standing on Haven's tile as a wanderer
+            // that walks onto the bearer (BEATEN BACK, havenRaidTick).
+            try { this.raiderWithdraw(m); } catch (e) { console.warn('drift withdraw', e); }
             let mn0 = 'it';
             try { mn0 = (this.monsterDisplayName && this.monsterDisplayName(m.id)) || 'it'; } catch (e) {}
             // DRIFT-OFF RELAY (sim-gorgeharness-a 2026-11-06): one-time
@@ -571,27 +577,39 @@
       const unsheltered = home.filter(id => !(this.isSheltered && this.isSheltered(id)));
       const able = unsheltered.filter(id => health[id] === undefined || health[id] > 40);
       if (standing <= able.length) return null;
+      // THE SCATTERING (Steve 2026-12-16: "if there's a monster or human
+      // raid, we should give people a chance to basically scatter with a
+      // couple villagers, get auto added to a party and hope they can find a
+      // New Haven that will adopt them"): with someone caught unsheltered,
+      // Haven breaks. The stores are sacked as before; then the bearer and a
+      // couple of villagers take to the road as a party and everyone else
+      // lands somewhere (scatter.js scatterHaven). Everyone sheltered: Haven
+      // holds on, the stores are still sacked. (Before: each unsheltered
+      // villager ran off with scatterChance and Haven stood on.)
+      const breaks = unsheltered.length > 0 && typeof this.scatterHaven === 'function';
       const scattered = [];
-      for (const id of unsheltered) {
-        if (R() >= (R0.scatterChance || 0)) continue;
-        let nm = 'Someone';
-        try { nm = this.firstRef ? this.firstRef(id) : String(this.displayName(id)); } catch (e) { console.warn('rout name', e); }
-        this.removeVillager(id, 'fled');
-        if ((v.roster || []).indexOf(id) < 0) scattered.push(nm);
-      }
       let pk = 0;
       for (const it of (v.pantry || [])) pk += (it.kcalEach || 0) * (it.units || 0);
       let kcal = 0;
       try { kcal = this.raidPillage(v, Math.round(pk * (R0.pantryTake || 0))) || 0; } catch (e) { console.warn('rout pillage', e); }
-      this.sayHavenNews(`🔥 Haven breaks. ${standing} of them are still inside the walls and nobody is left standing to stop them. ` +
-        (scattered.length ? `${scattered.join(', ')} ${scattered.length === 1 ? 'runs' : 'run'} into the dark and ${scattered.length === 1 ? "doesn't" : "don't"} come back.` : 'Everyone left holds on, barely.') +
-        (kcal > 0 ? ` The stores are torn open: ${Math.round(kcal).toLocaleString()} kcal gone.` : ''), 'raid');
-      try { if (this.journalNote) this.journalNote('village', 'rout', `Raid broke Haven: ${standing} raiders inside, ${scattered.length} scattered, ${Math.round(kcal)} kcal sacked.`); } catch (e) { console.warn('rout journal', e); }
-      return { standing, scattered, kcal };
+      let scatter = null;
+      if (breaks) {
+        this.sayHavenNews(`🔥 Haven breaks. ${standing} of them are still inside the walls and nobody is left standing to stop them.` +
+          (kcal > 0 ? ` The stores are torn open: ${Math.round(kcal).toLocaleString()} kcal gone.` : ''), 'raid');
+        try { scatter = this.scatterHaven('raid', { standing }); } catch (e) { console.warn('rout scatter', e); }
+        if (scatter) for (const x of [].concat(scatter.home, scatter.neighbours, scatter.wanderers)) scattered.push(x.name);
+      } else {
+        this.sayHavenNews(`🔥 ${standing} of them are still inside the walls and nobody is out to stop them. Everyone left holds on behind the barricade, barely.` +
+          (kcal > 0 ? ` The stores are torn open: ${Math.round(kcal).toLocaleString()} kcal gone.` : ''), 'raid');
+      }
+      try { if (this.journalNote) this.journalNote('village', 'rout', `Raid ${scatter ? 'broke' : 'sacked'} Haven: ${standing} raiders inside, ${scattered.length} scattered, ${Math.round(kcal)} kcal sacked.`); } catch (e) { console.warn('rout journal', e); }
+      return { standing, scattered, kcal, scatter };
     },
     havenRaidTick() {
       const v = this.state.village;
       if (!v || this.over) return false;
+      // NO HAVEN, NO RAID (scatter.js): Haven broke; the party is on the road.
+      if (this.scatterActive && this.scatterActive()) return false;
       // TABLE SANCTITY (2026-10-12, Steve): while the table sits, no new
       // raids — the world holds its breath. Raiders already at the treeline
       // hold (see havenGrowthDaily); nothing new comes.
@@ -608,7 +626,14 @@
       try { _cv = this.curveAt ? this.curveAt(day) : null; } catch (e) { console.warn('curve raid', e); }
       const _baseCd = _cv ? _cv.raidCooldown : 7;
       const _raidCd = _ot ? Math.max(3, _baseCd - Math.max(0, 7 - _ot.cooldown)) : _baseCd;
-      const _raidChance = (_cv ? _cv.raidChance : 0.18) + (_ot ? Math.max(0, 0.82 - _ot.skip) : 0);
+      // HAVEN FIGHTS ARE RARE (Steve 2026-12-16: "Haven fights should be
+      // rare, but yes if there's a monster or human raid ..."): the day's
+      // roll, overtime included, scaled by difficulty-curve.json
+      // havenRaidRare.chanceScale, set by simulation
+      // (scripts/haven-raid-calibrate.js). Missing: 1, the old roll.
+      let _rare = 1;
+      try { const hr = ((this.data && this.data.difficultyCurve) || {}).havenRaidRare; if (hr && typeof hr.chanceScale === 'number' && hr.chanceScale >= 0) _rare = hr.chanceScale; } catch (e) { console.warn('raid rare scale', e); }
+      const _raidChance = ((_cv ? _cv.raidChance : 0.18) + (_ot ? Math.max(0, 0.82 - _ot.skip) : 0)) * _rare;
       if (day - (v.lastRaidDay || 0) < _raidCd) return false;
       let monsters = [];
       try { monsters = this.worldMonsters ? this.worldMonsters() : []; } catch (e) { return false; }
@@ -621,6 +646,15 @@
       // observed seeds 9402 d18 / 9403 d26). The 3-monster minimum counts
       // living raiders only.
       try { monsters = monsters.filter(m => m && (m.hp || 0) > 0); } catch (e) {}
+      // TITANS DON'T RAID (2026-12-16, haven-fights census
+      // evidence/2026-12-16/haven-raids): the draft took the nearest living
+      // world monsters, titan and campaign pieces included, so a Herald was
+      // walked onto Haven's tile as a raider and the bearer met it at Haven
+      // up to 42 times a run (it went back to that tile after every fight).
+      // A titan is a coalition's fight at its own ground; the raid's fresh
+      // teeth already exclude these pieces. They don't count toward the
+      // three a raid needs either.
+      try { monsters = monsters.filter(m => !(m.titan || m.campaign || m.networkNode || (this.isTitan && this.isTitan(m.id)))); } catch (e) { console.warn('raid draft titans', e); }
       if (!monsters.length || monsters.length < 3) return false;
       let pantry = 0;
       try { pantry = this.pantryKcalLive(v) || 0; } catch (e) {}
@@ -918,7 +952,12 @@
       // the player: without a palisade, one raider can reach a sleeper.
       let playerAtHaven = false;
       try { playerAtHaven = this.playerAtHaven ? this.playerAtHaven() : false; } catch (e) {}
-      if (playerAtHaven && !palisade && raiders.length) {
+      // THE SCATTERING: Haven broke and the party already ran (scatter.js);
+      // nobody is asleep in Haven for a raider to reach.
+      const _fled = !!(rout && rout.scatter);
+      if (_fled) {
+        // the scatter line said it
+      } else if (playerAtHaven && !palisade && raiders.length) {
         // DEAD RAIDERS DON'T WALK (crisis leg r5 2026-10-12): the defenders
         // above may have already dropped raiders[0] — the player faces the
         // first raider still standing, never a fresh copy of a corpse
@@ -926,7 +965,11 @@
         let live = [];
         try {
           const wms = this.worldMonsters ? this.worldMonsters() : [];
-          live = raiders.filter(rm => rm && (rm.hp || 0) > 0 && wms.indexOf(rm) !== -1);
+          // HAVEN FIGHTS ARE RARE (Steve 2026-12-16: "Haven fights should be
+          // rare"): only a raider nobody met at the door (the lingering
+          // ones) gets as far as the bearer. One a defender met was held
+          // at the door, whatever came of it.
+          live = raiders.filter(rm => rm && (rm.hp || 0) > 0 && wms.indexOf(rm) !== -1 && rm.lingering);
         } catch (e) {}
         // NO SILENT CLOBBER (crisis leg r5 2026-10-12): a live pending
         // encounter is someone else's beast (the feast draw's, the
@@ -996,7 +1039,46 @@
         const hearers = this.npcIds ? this.npcIds().slice(0, 4) : [];
         this.seedGossip('raid', { raiders: raiders.length }, hearers);
       } catch (e) {}
+      // BEATEN BACK (2026-12-16, haven-fights census): a raider the door
+      // met and that is still standing is not besieging (it does not
+      // linger); it goes back into the dark. Before, it stood on Haven's
+      // own tile until it happened to wander, and walked onto the bearer
+      // there: the commonest Haven fight in the census.
+      for (const m of raiders) {
+        if (!m || m.lingering || (m.hp || 0) <= 0 || m.tx !== hx || m.ty !== hy) continue;
+        try { this.raiderWithdraw(m); } catch (e) { console.warn('raid withdraw', e); }
+      }
       return true;
+    },
+
+    // raiderWithdraw(m): a raider that is done with Haven steps off its tile
+    // onto the nearest open ground (not a safe tile, not another monster's,
+    // not the bearer's; within three tiles). No dice. Returns true when it
+    // moved.
+    raiderWithdraw(m) {
+      if (!m) return false;
+      const hv = this.state.village || {};
+      if (m.tx !== (hv.px != null ? hv.px : 4) || m.ty !== (hv.py != null ? hv.py : 4)) return false;
+      // the nearest open ground: the four tiles next to Haven first, then
+      // further rings (a siege of six leaves together), in a fixed order.
+      const ring = [];
+      for (let r = 1; r <= 3; r++) for (let dx = -r; dx <= r; dx++) for (const dy of (Math.abs(dx) === r ? [r - Math.abs(dx)] : [r - Math.abs(dx), -(r - Math.abs(dx))])) ring.push([dx, dy]);
+      ring.sort((a, b) => (Math.abs(a[0]) + Math.abs(a[1])) - (Math.abs(b[0]) + Math.abs(b[1])));
+      for (const [dx0, dy0] of ring) {
+        const nx = m.tx + dx0, ny = m.ty + dy0;
+        const dx = Math.sign(dx0), dy = Math.sign(dy0);
+        if (nx < 0 || nx > 8 || ny < 0 || ny > 8) continue;
+        if (this.isSafeTile && this.isSafeTile(nx, ny)) continue;
+        if (this.monsterAt && this.monsterAt(nx, ny)) continue;
+        if (this.map && nx === this.map.px && ny === this.map.py) continue;
+        const ox = m.tx, oy = m.ty;
+        m.tx = nx; m.ty = ny;
+        m.mx = 4 + dx * 3; m.my = 4 + dy * 3;
+        try { if (this.touchTileScene) { this.touchTileScene(ox, oy); this.touchTileScene(nx, ny); } } catch (e) { console.warn('raid withdraw scene', e); }
+        try { if (this.syncMonsterAlias) this.syncMonsterAlias(); } catch (e) { console.warn('raid withdraw alias', e); }
+        return true;
+      }
+      return false;
     },
 
     // ---------- THE LINGERER ANSWER (design call #8, 2026-10-16, Steve) ----------
@@ -1157,6 +1239,7 @@
           // DRIVEN OFF: it leaves the treeline — the gorge stops. It's still
           // out there in the world (the entity persists), just not besieging.
           m.lingering = false;
+          try { this.raiderWithdraw(m); } catch (e) { console.warn('lingererSortie withdraw', e); }
           cleared++;
           this.say(`⚔️ ${summary} It breaks and runs — the treeline is clear of it. It's still out there, somewhere.`);
           try { this.bumpTrust(leader, 3); } catch (e) { console.warn('lingererSortie trust', e); }

@@ -96,5 +96,16 @@
   "growth": {
     "dailyChance": 0.05
   },
-  "_growth": "NO CHILDREN (Steve 2026-11-20: \"There aren't supposed to be kids.\"): a village that is not in famine and is below the size it was first seen at takes in one named adult wanderer on a dailyChance roll (about one every three weeks). People stay finite: no village grows past where it began."
+  "_growth": "NO CHILDREN (Steve 2026-11-20: \"There aren't supposed to be kids.\"): a village that is not in famine and is below the size it was first seen at takes in one named adult wanderer on a dailyChance roll (about one every three weeks). People stay finite: no village grows past where it began.",
+  "scatter": {
+    "companions": 2,
+    "carryKcal": 1200,
+    "askAgainDays": 7,
+    "handBonus": 3,
+    "bedCost": 10,
+    "boundBonus": 10,
+    "hungryCost": 15,
+    "humanBreakRatio": 2
+  },
+  "_scatter": "THE SCATTERING (Steve 2026-12-16: \"Haven fights should be rare, but yes if there's a monster or human raid, we should give people a chance to basically scatter with a couple villagers, get auto added to a party and hope they can find a New Haven that will adopt them before they die to monsters or starve.\"). Read by scatter.js. When a raid breaks Haven (the rout above, with someone caught unsheltered; or a human raid that outnumbers Haven's people humanBreakRatio to one), the bearer and companions villagers (\"a couple\", Steve) form an automatic party, nearest and most trusting first. The rest go home, to a neighbour that thinks well of Haven and has room, or onto the road as named wanderers. The party carries carryKcal each of what the raiders left. At a haven's fire it asks to be taken in: the exile's petition (betrayal.js petitionVillage: base 50, accepted at 45, noise 10, gifts, reading people) plus opinion/2 (judgeLink), +8/+4 for trust, boundBonus for an active link, handBonus per able companion, minus bedCost per missing bed and hungryCost when they are in famine; one ask per haven per askAgainDays. companions is Steve's word; carryKcal, askAgainDays, handBonus, bedCost, boundBonus, hungryCost and humanBreakRatio are marked fallbacks (agent decision 2026-12-16), not yet set by simulation; the adoption rate they give is measured in evidence/2026-12-16/haven-raids."
 }

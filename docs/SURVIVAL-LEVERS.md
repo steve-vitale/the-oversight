@@ -2356,3 +2356,23 @@ Steve: "Continue fleshing out the game so the whole thing is being played."
 | league | 36 (new) |
 
 - Bearer deaths for reference and chaos are at baseline once body searching waits for fitness. Dark is at 3.44 per run (was 3.00).
+
+## Haven fights rare; a raid that breaks Haven scatters it (2026-12-16)
+
+Steve (2026-12-16): "Haven fights should be rare, but yes if there's a monster or human raid, we should give people a chance to basically scatter with a couple villagers, get auto added to a party and hope they can find a New Haven that will adopt them before they die to monsters or starve."
+
+- **New lever:** `difficulty-curve.json` `havenRaidRare.chanceScale` multiplies the day's raid roll (curve plus overtime) in havenRaidTick. Set to 0.25 by `scripts/haven-raid-calibrate.js`: the largest scale where both bots meet at most 0.34 forced Haven fights in 30 days (agent decision: our reading of "rare").
+- **Fixes, no number:** a raider met at the door and still standing leaves Haven's tile (raiderWithdraw); only lingerers reach a sleeper; titans and campaign pieces are never drafted as raiders or cast as wanderers or feast draws.
+- **Changed rule:** a rout with someone unsheltered breaks Haven into a party of three on the road (scatter.js); a human raid at over twice the able at home too. Before, unsheltered villagers ran off one by one and Haven stood.
+
+16 seeds 61001-61016, 90 days, before = commit 0839ff1f43 (`evidence/2026-12-16/haven-raids/README.md`):
+
+| | capable before → after | playloop before → after |
+|---|---|---|
+| forced Haven fights / 30 days | 2.69 → 0.02 | 2.24 → 0.25 |
+| raids / 30 days | 2.67 → 0.89 | 2.74 → 1.35 |
+| villages alive at day 90 | 7 → 2 | 0 → 0 |
+| mean end day | 80.9 → 78.0 | 71.9 → 76.4 |
+
+- Warning: capable villages alive fell; famine ends without a raid scatter rose 9 → 12. Not explained; candidate: food from raiders the capable bot killed at Haven. 16 seeds is noisy.
+- A party taken in mostly starves with its new haven 13-24 days later.

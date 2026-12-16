@@ -1,6 +1,7 @@
 {
  "playLoopFiles": [
   "playloop.js",
+  "playloop-scatter.js",
   "journeys.js",
   "standoff.js",
   "placeLore.js",
@@ -467,7 +468,7 @@
    "system": "havenGrowth",
    "file": "havenGrowth.js",
    "reach": "classic",
-   "functions": 18,
+   "functions": 19,
    "playLoop": 0,
    "classicOnly": 3
   },
@@ -752,6 +753,14 @@
    "classicOnly": 0
   },
   {
+   "system": "playloop-scatter",
+   "file": "playloop-scatter.js",
+   "reach": "play-loop",
+   "functions": 1,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
    "system": "pods",
    "file": "pods.js",
    "reach": "classic",
@@ -811,7 +820,7 @@
    "system": "roads",
    "file": "roads.js",
    "reach": "classic",
-   "functions": 13,
+   "functions": 14,
    "playLoop": 0,
    "classicOnly": 1
   },
@@ -837,6 +846,14 @@
    "reach": "engine",
    "functions": 2,
    "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "scatter",
+   "file": "scatter.js",
+   "reach": "play-loop",
+   "functions": 12,
+   "playLoop": 5,
    "classicOnly": 0
   },
   {
@@ -1334,7 +1351,7 @@
    "line": 9082,
    "reach": "play-loop",
    "methods": 109,
-   "playLoop": 15,
+   "playLoop": 16,
    "classicOnly": 32
   },
   {
@@ -1366,8 +1383,8 @@
    "line": 18203,
    "reach": "play-loop",
    "methods": 21,
-   "playLoop": 2,
-   "classicOnly": 4
+   "playLoop": 3,
+   "classicOnly": 3
   },
   {
    "area": "GOALS",
@@ -1579,7 +1596,7 @@
   },
   {
    "area": "TURN-BASED GRID COMBAT",
-   "line": 36067,
+   "line": 36069,
    "reach": "play-loop",
    "methods": 39,
    "playLoop": 6,
@@ -1587,7 +1604,7 @@
   },
   {
    "area": "earned knowledge",
-   "line": 37957,
+   "line": 37965,
    "reach": "classic",
    "methods": 3,
    "playLoop": 0,
@@ -1595,7 +1612,7 @@
   },
   {
    "area": "MONSTER COUNTERS",
-   "line": 38015,
+   "line": 38023,
    "reach": "classic",
    "methods": 10,
    "playLoop": 0,
@@ -1603,7 +1620,7 @@
   },
   {
    "area": "SWEEPING BEAM",
-   "line": 38356,
+   "line": 38364,
    "reach": "classic",
    "methods": 17,
    "playLoop": 0,
@@ -1611,7 +1628,7 @@
   },
   {
    "area": "SCORCHED EARTH",
-   "line": 38962,
+   "line": 38970,
    "reach": "play-loop",
    "methods": 72,
    "playLoop": 4,
@@ -1619,7 +1636,7 @@
   },
   {
    "area": "ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE",
-   "line": 43393,
+   "line": 43401,
    "reach": "classic",
    "methods": 30,
    "playLoop": 0,
@@ -1627,7 +1644,7 @@
   },
   {
    "area": "MONSTER BATCH 2: bespoke encounter behavior",
-   "line": 43898,
+   "line": 43906,
    "reach": "classic",
    "methods": 21,
    "playLoop": 0,
@@ -1635,7 +1652,7 @@
   },
   {
    "area": "BATCH 3",
-   "line": 44818,
+   "line": 44826,
    "reach": "classic",
    "methods": 13,
    "playLoop": 0,
@@ -1643,7 +1660,7 @@
   },
   {
    "area": "MULTI-MOVE ENGINE",
-   "line": 45112,
+   "line": 45120,
    "reach": "classic",
    "methods": 12,
    "playLoop": 0,
@@ -1651,7 +1668,7 @@
   },
   {
    "area": "BATCH 3 (2)",
-   "line": 46377,
+   "line": 46385,
    "reach": "play-loop",
    "methods": 22,
    "playLoop": 1,
@@ -1659,7 +1676,7 @@
   },
   {
    "area": "PHOENIX REWORK",
-   "line": 49941,
+   "line": 49949,
    "reach": "play-loop",
    "methods": 74,
    "playLoop": 7,
@@ -1880,6 +1897,7 @@
    "readers": [
     "difficultyCurve.js",
     "game.js",
+    "havenGrowth.js",
     "villagePressure.js"
    ]
   },
@@ -2113,6 +2131,7 @@
     "game.js",
     "havenGrowth.js",
     "membership.js",
+    "scatter.js",
     "villageAgency.js"
    ]
   },
