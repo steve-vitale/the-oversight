@@ -28,6 +28,8 @@
   if (!S) return;
   const G = () => S.Game;
   const UI = () => S.ui || {};
+  // Haven's people, the Table, snares and stashes (playloop-haven.js, C8/C12/C13).
+  const PLH = () => S.PlayLoopHaven || null;
 
   const ui = {
     classic: false,          // the player opened the classic view
@@ -296,6 +298,7 @@
       parts.push(`<circle cx="${X}" cy="${Y}" r="9" fill="none" stroke="#F3F1EA" stroke-width="1.5"/>`);
       parts.push(`<text x="${X}" y="${Y - 16}" text-anchor="middle" font-size="10" font-weight="600" fill="#D8D6CE">${esc(ov.name || '')}</text>`);
     }
+    try { if (PLH()) parts.push(PLH().mapMarks(known)); } catch (e) { console.warn('[playloop] map marks', e); }
     if (plan && plan.path) {
       const pts = [{ x: g.map.px, y: g.map.py }].concat(plan.path).map(p => `${p.x * 36 + 16},${p.y * 36 + 16}`).join(' ');
       parts.push(`<polyline points="${pts}" fill="none" stroke="#F5A524" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`);
@@ -592,7 +595,9 @@
     // wait in "More here" with the reason.
     const sk = skillRows();
     const actRows = acts.map(actBtn);
-    const rows = (enc ? encRows : []).concat(vRows, lmRows, actRows.slice(0, 1), sk.ready, actRows.slice(1), sk.later);
+    let fsRows = [];
+    try { fsRows = PLH() ? PLH().placeRows() : []; } catch (e) { console.warn('[playloop] field stores', e); }
+    const rows = (enc ? encRows : []).concat(vRows, lmRows, actRows.slice(0, 1), sk.ready, actRows.slice(1), fsRows, sk.later);
     const main = rows.slice(0, nMain), rest = rows.slice(nMain);
     // Leaving: under its eye you walk to the edge first (standoffGoPlan).
     const go = enc ? enc.go : null;
@@ -766,7 +771,7 @@
     const pantry = st.pantryDays != null ? `Pantry ${Math.max(0, Math.round(st.pantryDays))} ${Math.round(st.pantryDays) === 1 ? 'day' : 'days'}` : '';
     const meta = [people ? `${people} people` : '', pantry].filter(Boolean).join(' · ');
     const fallen = fallenCard();
-    const pending = fallen || decisionCard() || troubleCard() || traderCard(st);
+    const pending = fallen || decisionCard() || troubleCard() || traderCard(st) || (PLH() ? PLH().eveningCard(st) : '');
     let acts = [];
     try { acts = g.areaActions().filter(a => !/^(Examine|Fight|Hunt|Stalk)$/.test(a.label)); } catch (e) { console.warn('[playloop] haven actions', e); }
     acts.sort((a, b) => (ACTION_ORDER.indexOf(a.label) + 1 || 99) - (ACTION_ORDER.indexOf(b.label) + 1 || 99));
@@ -789,7 +794,7 @@
         ${pending || counter}
         ${pending || counter ? '' : `<div class="pl-choices">
           ${skReady.concat(acts.slice(0, 3 - skReady.length).map(a => `<button type="button" class="pl-choice" data-pl-act="${esc(a.raw)}" data-cx="${a.cx}" data-cy="${a.cy}"><span>${esc(actionLabel(a))}</span><small>${esc(ACTION_META[a.label] || '')}</small></button>`)).join('')}
-          <button type="button" class="pl-choice" data-pl="classic"><span>Everyone at Haven</span><small>People, stores, plans</small></button>
+          ${PLH() ? PLH().peopleRow() : '<button type="button" class="pl-choice" data-pl="classic"><span>Everyone at Haven</span><small>People, stores, plans</small></button>'}
         </div>`}
         ${selfBar(st)}
         ${fallen ? '' : `<div class="pl-foot">
@@ -994,6 +999,7 @@
       if (k === 'feed') g.feedRiverTrader(); else if (k === 'snub') g.snubRiverTrader(); else g.tradeRiverTrader();
     }));
     try { if (UI().wireSelfBar) UI().wireSelfBar(); } catch (e) { console.warn('[playloop] wire self bar', e); }
+    try { if (PLH()) PLH().wire(root, { rerender }); } catch (e) { console.warn('[playloop] wire haven', e); }
     on('[data-pl-lm]', el => act(() => g.landmarkAct(el.dataset.plLm, el.dataset.lm)));
     on('[data-pl-vc]', el => act(() => {
       const vil = (g.state.otherVillages || []).find(v => v.x === g.map.px && v.y === g.map.py && v.generated);
@@ -1184,7 +1190,9 @@
       document.body.classList.add('playloop');
       document.body.classList.remove('in-combat', 'titan-fight', 'pl-fight', 'pl-enter');
       ui.fighting = false;
-      const html = m === 'night' ? nightScreen(st) : m === 'place' ? placeScreen(st) : m === 'evening' ? eveningScreen(st) : dawnScreen(st);
+      let table = '';
+      try { table = PLH() ? PLH().tableScreen(st) : ''; } catch (e) { console.warn('[playloop] table', e); }
+      const html = table ? table : m === 'night' ? nightScreen(st) : m === 'place' ? placeScreen(st) : m === 'evening' ? eveningScreen(st) : dawnScreen(st);
       root.innerHTML = html;
       wire(root);
       pill().classList.add('hidden');

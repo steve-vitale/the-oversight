@@ -1,0 +1,237 @@
+// @ontology
+// system: playloop-haven
+// description: The play loop's Haven, its people and the wild's snares and stashes, drawn as the play loop's own cards (ledger C8, C12, C13). Evening at Haven: what Haven is waiting on you for, one decision at a time (havenAsks); Haven's people tonight and what you can do with each, the conversation itself, a use-name, and the whole fire (feast, graves, shelter, the realm's links, backing someone for the Table). The Table's own sitting (the seat, the doors, the finals) as a play-loop screen. On a place: set a snare, bury or dig up a stash, empty another haven's snare. On the dawn map: every snare you have seen and your stashes. DOM only: in node it does nothing; the engine is havenLife.js and fieldStores.js.
+// provides:
+//   - Scattering.PlayLoopHaven.eveningCard(st) -> the evening's Haven card, or '' (an ask, the people list, a person, a conversation, a naming)
+//   - Scattering.PlayLoopHaven.peopleRow() -> the evening's "Haven's people" choice
+//   - Scattering.PlayLoopHaven.tableScreen(st) -> the Table's sitting as a full play-loop screen while the Table waits on a choice, or ''
+//   - Scattering.PlayLoopHaven.drawsTable() -> true while the play loop draws the Table (app.js then opens no Table sheet)
+//   - Scattering.PlayLoopHaven.placeRows() -> the place screen's snare and stash choices
+//   - Scattering.PlayLoopHaven.mapMarks(known) -> SVG marks for snares and stashes on the dawn map
+//   - Scattering.PlayLoopHaven.wire(root, h) -> wires this file's buttons (h: {rerender})
+//   - Scattering.PlayLoopHaven.ui -> this file's screen state
+// rules:
+//   - one_screen: one decision at a time; long lists (people, replies, the Table's prompt) are opened lists that scroll inside their card (DIRECTIVES, PHONE-FRAME) (code: askCard, listCard, talkCard, tableScreen)
+//   - real_engine: every press calls Game.havenAnswer / havenPersonDo / havenTalkReply / havenGatherDo / fieldStoreDo / chooseTableOption, which run the game's own functions (code: wire)
+//   - classic_reachable: "Everyone at Haven" stays at the foot of the people list (code: listCard)
+// consumes:
+//   - Game.havenAsks/havenAnswer/havenPeople/havenPersonActs/havenPersonDo/havenTalkState/havenTalkReply/havenTalkEnd/havenGatherings/havenGatherDo (havenLife.js)
+//   - Game.fieldStoreActions/fieldStoreBuryOptions/fieldStoreDo/snaresOnMap (fieldStores.js)
+//   - Game.chooseTableOption, state.scholar.tableChoices (table.js), Scattering.PlayLoop.ui (playloop.js)
+(function () {
+  'use strict';
+  if (typeof document === 'undefined' || typeof window === 'undefined') return;
+  const S = globalThis.Scattering;
+  if (!S) return;
+  const G = () => S.Game;
+  const PLui = () => (S.PlayLoop && S.PlayLoop.ui) || {};
+  const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const day = () => (G().state.scholar || {}).day || 1;
+
+  const ui = {
+    open: null,      // null | 'list' | 'person' | 'sub' | 'talk' | 'name' | 'bury'
+    vid: null,       // the person open
+    sub: null,       // the person's act whose list is open (give, ask, askabout, comfort)
+    page: 0,         // the conversation's reply page
+    more: false,     // an ask's full list of choices is open
+    aside: {},       // asks put aside: {askId: day}
+    result: null,    // what the last press did, said on the card
+  };
+
+  const btn = (attrs, label, sub, cls) => `<button type="button" class="pl-choice${cls ? ' ' + cls : ''}" ${attrs}><span>${esc(label)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
+  const choiceBtn = (attrs, c) => btn(attrs + (c.ok === false ? ' disabled' : ''), c.label, c.ok === false ? (c.why || c.sub) : c.sub, c.ok === false ? 'dim' : (c.risky ? 'risky' : ''));
+  const foot = (left, right) => `<div class="pl-foot-row">${left || '<span></span>'}${right || '<span></span>'}</div>`;
+
+  function mark() { const log = G().log || []; PLui().mark = { at: log.length ? log[log.length - 1] : null }; PLui().msg = null; }
+
+  // ---------- what Haven is waiting on ----------
+  function asks() {
+    let list = [];
+    try { list = G().havenAsks() || []; } catch (e) { console.warn('[playloop-haven] asks', e); }
+    return list.filter(a => ui.aside[a.id] !== day());
+  }
+  function askCard() {
+    const a = asks()[0];
+    if (!a) return '';
+    const open = a.choices.filter(c => c.ok !== false), shut = a.choices.filter(c => c.ok === false);
+    const all = open.concat(shut);
+    const top = ui.more ? all : all.slice(0, 3);
+    const rest = all.length - 3;
+    const more = rest > 0 ? `<button type="button" class="pl-text left" data-plh="ask-more">${ui.more ? 'Fewer' : `More choices (${rest})`}</button>` : '';
+    return `<div class="pl-card pl-decision pl-ask" data-ask="${esc(a.id)}"><div class="pl-eyebrow">${esc(a.eyebrow)}</div>
+      <div class="pl-body"><p>${esc(a.text)}</p></div>
+      <div class="pl-choices${ui.more ? ' scroll' : ''}">${top.map(c => choiceBtn(`data-plh-ask="${esc(a.id)}" data-c="${esc(c.id)}"`, c)).join('')}</div>
+      ${foot(more, `<button type="button" class="pl-text" data-plh-later="${esc(a.id)}">Not now</button>`)}</div>`;
+  }
+
+  // ---------- Haven's people ----------
+  function listCard() {
+    const g = G();
+    let people = [], gather = [];
+    try { people = g.havenPeople(); } catch (e) { console.warn('[playloop-haven] people', e); }
+    try { gather = g.havenGatherings(); } catch (e) { console.warn('[playloop-haven] gatherings', e); }
+    // The fire's own gatherings first, then the links, the neighbours, the
+    // ladder and the relay, each under its own small heading.
+    const HEAD = { fire: 'The fire', links: 'The links', neighbours: 'The neighbours', standing: 'Standing', relay: 'The relay' };
+    const rows = people.map(p => btn(`data-plh-person="${esc(p.vid)}"`, p.name, p.line || p.tone));
+    for (const grp of Object.keys(HEAD)) {
+      const xs = gather.filter(x => (x.group || 'fire') === grp);
+      if (!xs.length) continue;
+      rows.push(`<p class="pl-group">${HEAD[grp]}</p>`);
+      for (const x of xs) rows.push(choiceBtn(`data-plh-gather="${esc(x.id)}"`, x));
+    }
+    return `<div class="pl-card pl-decision pl-people"><div class="pl-eyebrow">Haven tonight · ${people.length} here</div>
+      ${ui.result ? `<p class="pl-result">${esc(ui.result)}</p>` : ''}
+      <div class="pl-choices scroll">${rows.join('') || '<p>Nobody is at the fire tonight.</p>'}</div>
+      ${foot('<button type="button" class="pl-text left" data-pl="classic">Everyone at Haven</button>', '<button type="button" class="pl-text" data-plh="close">Close</button>')}</div>`;
+  }
+  function personCard() {
+    const g = G();
+    const p = (g.havenPeople() || []).find(x => x.vid === ui.vid);
+    if (!p) { ui.open = 'list'; return listCard(); }
+    if (ui.open === 'sub') {
+      const act = p.acts.find(a => a.id === ui.sub);
+      if (!act || !act.opts) { ui.open = 'person'; return personCard(); }
+      return `<div class="pl-card pl-decision pl-person"><div class="pl-eyebrow">${esc(act.label)} · ${esc(p.name)}</div>
+        <div class="pl-choices scroll">${act.opts.map(o => btn(`data-plh-do="${esc(act.id)}" data-arg="${esc(o.id)}"`, o.label, o.sub)).join('')}</div>
+        ${foot('', '<button type="button" class="pl-text" data-plh="back">Back</button>')}</div>`;
+    }
+    const acts = p.acts.filter(a => a.ok !== false).concat(p.acts.filter(a => a.ok === false));
+    return `<div class="pl-card pl-decision pl-person"><div class="pl-eyebrow">${esc(p.name)}${p.tone ? ' · ' + esc(p.tone) : ''}</div>
+      <div class="pl-body"><p>${esc(ui.result || p.line)}</p></div>
+      <div class="pl-choices scroll">${acts.map(a => choiceBtn(`data-plh-do="${esc(a.id)}"`, a)).join('')}</div>
+      ${foot('<button type="button" class="pl-text left" data-plh="list">Everyone here</button>', '<button type="button" class="pl-text" data-plh="close">Close</button>')}</div>`;
+  }
+  function nameCard() {
+    const g = G();
+    return `<div class="pl-card pl-decision pl-name"><div class="pl-eyebrow">A name from you · ${esc(g.displayName(ui.vid))}</div>
+      <div class="pl-body"><p>They'll carry it. Their true name stays theirs.</p></div>
+      <input class="pl-input" id="plh-usename" type="text" maxlength="24" placeholder="What do you call them?" autocomplete="off" autocapitalize="words">
+      <div class="pl-choices">${btn('data-plh="name-go"', 'Bestow it', '')}</div>
+      ${foot('', '<button type="button" class="pl-text" data-plh="back">Back</button>')}</div>`;
+  }
+  // The conversation: their last line, your replies three at a time.
+  function talkCard() {
+    const g = G();
+    let t = null;
+    try { t = g.havenTalkState(ui.vid); } catch (e) { console.warn('[playloop-haven] talk', e); }
+    if (!t || !t.active) { ui.open = 'person'; ui.page = 0; return personCard(); }
+    const them = t.last.filter(l => l.who === 'them').slice(-1)[0];
+    const you = t.last.filter(l => l.who === 'you').slice(-1)[0];
+    const per = 3, pages = Math.max(1, Math.ceil(t.choices.length / per));
+    if (ui.page >= pages) ui.page = 0;
+    const shown = t.choices.slice(ui.page * per, ui.page * per + per);
+    const next = pages > 1 ? `<button type="button" class="pl-text left" data-plh="reply-page">More replies (${ui.page + 1}/${pages})</button>` : '';
+    return `<div class="pl-card pl-decision pl-talk"><div class="pl-eyebrow">Talking with ${esc(t.name)}</div>
+      <div class="pl-body">${you ? `<p class="pl-you">${esc(you.text)}</p>` : ''}<p>${esc((them && them.text) || t.line || '…')}</p></div>
+      <div class="pl-choices">${shown.map(c => btn(`data-plh-reply="${esc(c.id)}"`, c.label, '')).join('')}</div>
+      ${foot(next, '<button type="button" class="pl-text" data-plh="talk-end">End it</button>')}</div>`;
+  }
+  function eveningCard(st) {
+    try {
+      // A new day closes what was open last evening.
+      if (ui.day !== day()) { ui.day = day(); if (ui.open !== 'talk') { ui.open = null; ui.vid = null; } ui.result = null; ui.more = false; }
+      if (ui.open === 'talk') return talkCard();
+      if (ui.open === 'name') return nameCard();
+      if (ui.open === 'person' || ui.open === 'sub') return personCard();
+      if (ui.open === 'list') return listCard();
+      return askCard();
+    } catch (e) { console.warn('[playloop-haven] card', e); return ''; }
+  }
+  function peopleRow() {
+    let n = 0;
+    try { n = (G().havenPeople() || []).length; } catch (e) { console.warn('[playloop-haven] count', e); }
+    return btn('data-plh="list"', "Haven's people", n ? `${n} at the fire · talk, help, the fire's business` : "The fire's business");
+  }
+
+  // ---------- the Table ----------
+  function drawsTable() {
+    const PL = S.PlayLoop;
+    return !!(PL && PL.enabled() && !PL.ui.classic && document.body.classList.contains('playloop') && (G().state.scholar || {}).tableChoices);
+  }
+  function tableScreen(st) {
+    const tc = (G().state.scholar || {}).tableChoices;
+    if (!tc || !tc.options || !tc.options.length) return '';
+    // The engine's own prompt (table.js escapes every name it prints).
+    const prompt = tc.prompt || '<p>The ring of pale light. The too-many-angled faces. The trillions of eyes.</p><p>Your case is made. Now — the last choice is yours, and it\'s live:</p>';
+    let head = 'your seat';
+    try { const line = G().classLine ? G().classLine('player') : null; if (line) head = 'you sit as ' + line; } catch (e) { console.warn('[playloop-haven] class line', e); }
+    return `<div class="pl pl-table"><div class="pl-pad">
+      <div class="pl-title"><span class="pl-sub">${esc(head)}</span><h1>The Table</h1></div>
+      <div class="pl-table-prompt">${prompt}</div>
+      <div class="pl-choices scroll">${tc.options.map(o => btn(`data-plh-table="${esc(o.id)}"`, o.label, '')).join('')}</div>
+      <p class="pl-table-chair">the galaxy waits. pull out a chair.</p></div></div>`;
+  }
+
+  // ---------- out in the wild ----------
+  function placeRows() {
+    const g = G();
+    let acts = [];
+    try { acts = g.fieldStoreActions ? g.fieldStoreActions() : []; } catch (e) { console.warn('[playloop-haven] field', e); }
+    if (ui.open === 'bury') {
+      let opts = [];
+      try { opts = g.fieldStoreBuryOptions(); } catch (e) { console.warn('[playloop-haven] bury', e); }
+      return opts.map(o => btn(`data-plh-field="${esc(o.id)}"`, 'Bury ' + o.label, o.sub)).concat([btn('data-plh="bury-x"', 'Keep it all', '')]);
+    }
+    return acts.map(a => btn(`data-plh-field="${esc(a.id)}"`, a.label, a.sub, a.risky ? 'risky' : ''));
+  }
+  function mapMarks(known) {
+    const out = [];
+    let marks = [];
+    try { marks = G().snaresOnMap ? G().snaresOnMap() : []; } catch (e) { console.warn('[playloop-haven] marks', e); }
+    for (const m of marks) {
+      if (!known(m.x, m.y)) continue;
+      const X = m.x * 36, Y = m.y * 36;
+      if (m.stash) { out.push(`<rect class="pl-mark-stash" x="${X + 22}" y="${Y + 3}" width="7" height="7" rx="1.5" fill="#C9A15A" stroke="#0D0E0C" stroke-width="1"><title>Your stash</title></rect>`); continue; }
+      const col = m.mine ? '#F5A524' : (m.holding ? '#E07A5F' : '#BDB9AE');
+      const who = m.mine ? 'Your snare' : `${m.ownerName || 'Someone'}'s snare${m.holding ? ', holding a catch' : ''}`;
+      out.push(`<path class="pl-mark-snare${m.mine ? ' mine' : ''}" d="M${X + 4} ${Y + 4} l4 7 l4 -7" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><title>${esc(who)}</title></path>`);
+    }
+    return out.join('');
+  }
+
+  // ---------- wiring ----------
+  function wire(root, h) {
+    const g = G();
+    const rr = () => h.rerender();
+    const on = (sel, fn) => root.querySelectorAll(sel).forEach(el => { el.onclick = (ev) => { ev.preventDefault(); fn(el); }; });
+    const run = (fn) => { mark(); try { fn(); } catch (e) { console.warn('[playloop-haven] press', e); } rr(); };
+    on('[data-plh="list"]', () => { ui.open = 'list'; ui.result = null; rr(); });
+    on('[data-plh="close"]', () => { ui.open = null; ui.vid = null; ui.result = null; rr(); });
+    on('[data-plh="back"]', () => { ui.open = 'person'; ui.sub = null; rr(); });
+    on('[data-plh="ask-more"]', () => { ui.more = !ui.more; rr(); });
+    on('[data-plh-later]', el => { ui.aside[el.dataset.plhLater] = day(); ui.more = false; rr(); });
+    on('[data-plh-ask]', el => { ui.more = false; run(() => g.havenAnswer(el.dataset.plhAsk, el.dataset.c)); });
+    on('[data-plh-person]', el => { ui.open = 'person'; ui.vid = el.dataset.plhPerson; ui.result = null; rr(); });
+    on('[data-plh-gather]', el => run(() => { ui.result = null; return g.havenGatherDo(el.dataset.plhGather); }));
+    on('[data-plh-do]', el => {
+      const id = el.dataset.plhDo, arg = el.dataset.arg;
+      const act = (g.havenPersonActs(ui.vid) || []).find(a => a.id === id);
+      if (act && act.opts && arg == null) { ui.open = 'sub'; ui.sub = id; rr(); return; }
+      if (id === 'usename') { mark(); const r = g.havenPersonDo(ui.vid, 'usename'); ui.open = r && r.naming ? 'name' : 'person'; rr(); return; }
+      run(() => {
+        const r = g.havenPersonDo(ui.vid, id, arg);
+        if (id === 'talk' && r && r.ok) { ui.open = 'talk'; ui.page = 0; }
+        else { ui.open = 'person'; ui.sub = null; }
+      });
+    });
+    on('[data-plh="name-go"]', () => {
+      const inp = root.querySelector('#plh-usename');
+      run(() => { const r = g.havenPersonDo(ui.vid, 'usename', inp ? inp.value : ''); ui.result = r && r.ok ? `You named them "${r.result.name}."` : 'No name given.'; ui.open = 'person'; });
+    });
+    const inp = root.querySelector('#plh-usename');
+    if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = root.querySelector('[data-plh="name-go"]'); if (b) b.click(); } });
+    on('[data-plh-reply]', el => run(() => { const r = g.havenTalkReply(ui.vid, el.dataset.plhReply); ui.page = 0; if (r && r.ended) ui.open = 'person'; }));
+    on('[data-plh="reply-page"]', () => { ui.page++; rr(); });
+    on('[data-plh="talk-end"]', () => run(() => { g.havenTalkEnd(ui.vid); ui.open = 'person'; }));
+    on('[data-plh-table]', el => run(() => g.chooseTableOption(el.dataset.plhTable)));
+    on('[data-plh-field]', el => {
+      const id = el.dataset.plhField;
+      if (id === 'bury') { ui.open = 'bury'; PLui().more = true; rr(); return; }
+      run(() => { ui.open = null; g.fieldStoreDo(id); });
+    });
+    on('[data-plh="bury-x"]', () => { ui.open = null; rr(); });
+  }
+
+  S.PlayLoopHaven = { ui, eveningCard, peopleRow, tableScreen, drawsTable, placeRows, mapMarks, wire };
+})();

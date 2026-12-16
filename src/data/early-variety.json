@@ -126,5 +126,14 @@
         "rewardText": "The climb is ugly and the view is worth it. You sketch everything around you before the wind drives you down."
       }
     ]
+  },
+  "loot": {
+    "_comment": "Who gets the loot (ledger C9, src/js/lootClaims.js). Steve 2026-12-15: \"Yes some loot items should refill, others are first come first serve is my instinct but might need to be simulated.\" mode per class from the panel scripts/loot-panel.js (evidence/2026-12-16/loot-panel). takeRate (a day's chance that another haven, or Haven's own people out working, reach a spot first; it falls with the walk from their fire) and refillDays are fallbacks, marked, until a calibration replaces them.",
+    "_source": "scripts/loot-panel.js, 160 runs on seeds 31101-31116 (evidence/2026-12-16/loot-panel): every class first come; refill re-taken in 0/16 seeds for rooms, a chore in 9/16 for caches, 0/16 on capable for hoard",
+    "classes": {
+      "rooms": { "mode": "first", "takeRate": 0.05, "refillDays": 21, "_fallback": "takeRate, refillDays" },
+      "caches": { "mode": "first", "takeRate": 0.05, "refillDays": 21, "_fallback": "takeRate, refillDays" },
+      "hoard": { "mode": "first", "takeRate": 0.03, "refillDays": 28, "_fallback": "takeRate, refillDays" }
+    }
   }
 }

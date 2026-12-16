@@ -1,0 +1,663 @@
+// @ontology
+// system: haven-life
+// description: Haven's social life as the play loop's evening decisions (ledger C12, Steve 2026-12-15: "So many social mechanics."; and C13, the Table seat and titans' musters). The classic screens reach these through "Everyone at Haven" (the beats row, the Haven panel, the person card, the chat box, the feast sheet, the grave markers). This layer gathers the same decisions, with the classic's own authored words, as data the play loop draws one at a time and the play-loop bot answers: what Haven is waiting on you for (asks), the people at Haven and what you can do with each (people), and what you can call the whole fire to (gatherings). Every choice runs the game's own function, the one the classic button runs. Nothing here decides an outcome.
+// provides:
+//   - havenAsks() -> [{id, kind, eyebrow, text, choices:[{id, label, sub, ok, why}]}] every decision Haven is waiting on: the long way home (a changed reunion, a village on the road), beats (fold-in, a beg, raiders, a contested fire, petitioners, a crisis, the muster, lingerers, aid quests, relief, aid offered or begged, the System's favor), applications, the realm's links (demands, calls, crises, renegotiations, the first accord, a counter-offer, a war party), the national court and the Broken Crown, the relay (who holds it, a System scene on the wires), stage choices, a leadership challenge, a justice confrontation, the Table's seat and the titans' war
+//   - havenAnswer(askId, choiceId) -> {ok, why}: runs the classic answer for that choice
+//   - havenPeople() -> [{vid, name, line, acts}] Haven's people here tonight and what you can do with each
+//   - havenPersonActs(vid) -> [{id, label, sub, ok, why, opts?}] the person card's verbs (talk, give food, ask for help, ask about, comfort, amends, mediate, support, rally, confront, their request, a use-name)
+//   - havenPersonDo(vid, actId, arg) -> {ok, why, naming?}: runs the verb (startConvo, giveFood, assignTask, askAbout, comfort, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, completeVillageQuest, bestowUseName)
+//   - havenGatherings() -> [{id, group, label, sub, ok, why}] the whole fire: a feast, the graves, a shelter (fire); the realm's links (tribute, grain, the old debt, the aid debt, asking for aid, renegotiate, bid, break away, the league granary); the neighbours (propose a link, a covenant, a trade league, an understanding, muster a war party, sow a feud, feed a famine); the standing ladder (the feast bundle's buy-out, a capstone deed); the relay (the holder's log, a confrontation, the bearer's own verbs and abilities); backing someone for the Table
+//   - havenGatherDo(id, arg) -> {ok, why}
+//   - havenTalk(vid) -> {ok}: opens the conversation (startConvo)
+//   - havenTalkState(vid) -> {active, name, line, last, choices} (convoUI)
+//   - havenTalkReply(vid, choiceId) -> {ok, ended} (convoTurn)
+//   - havenTalkEnd(vid) -> {ok, ended} (endConvo)
+//   - havenLifeLog() -> state.havenLifeLog {asks, answers, acts, talks, replies, gathers} counts by id for sims and tests
+// rules:
+//   - real_engine: every choice calls the same Game function with the same arguments as the classic button (code: ASKS[].answer, havenPersonDo, havenGatherDo)
+//   - authored_words: the text of each ask is the classic beat's own sentence (app.js beatsRowHTML, the Haven panel), its emoji dropped (code: ASKS[].text)
+//   - one_at_a_time: asks come in the classic row's order; the play loop shows the first (code: havenAsks)
+//   - adults_only: naming is a use-name for a living adult resident, through useNameAvailable and bestowUseName; there are no newborns (code: havenPersonActs 'usename')
+//   - doesnt_show: people show as Haven knows them (displayName), trust as the game's own bands (trustTone), never numbers (code: havenPeople)
+//   - table_never_gates_on_godhood: the seat is offered exactly when tablePreview says it is ready; nothing here reads godhood (code: ASKS table)
+// consumes:
+//   - state.pendingFold/pendingBeg/pendingRaidDefense/pendingSuccession/pendingPetition/pendingAidQuest/activeAidQuest/relief/pendingAidOffer/pendingAidBeg/pendingSystemFavor/pendingCounter/pendingRaid/pendingAccord/pendingGlobal, village.shelterMustered, village.challenge
+//   - answerFoldOffer, answerBeg, answerRaidDefense, answerSuccession, petitionInterview, conductPetitionMoot, answerPetition, aidCrisis, aidCryAbilities, callForHelp, shelterStandDown, shelterMuster, shelterThreatNearHaven, lingeringRaiders, answerLingerer, answerAidQuest, handInAidQuest, abandonAidQuest, answerRelief, answerAidOffer, answerAidBeg, answerSystemFavor, mshipState, judgeApplication, acceptApplication, refuseApplication, hierarchyState, answerDemand, answerDefenseCall, answerTradeCall, answerCovenantCrisis, answerRenegotiation, answerAccord, answerCounter, answerRaid, answerGlobalChoice, stageChoicesOpen, answerStageChoice, challengeSiteOptions, yieldChallenge, standGround, justicePendingConfront, justiceRespond, justiceRestitutionOwed, tablePreview, tableOfferSeatTaker, tableFacilitate, villagerAscensionScore, titanSelfActions, titanSelfDo
+//   - startConvo, convoUI, convoTurn, endConvo, giveFoodOptions, giveFood, delegateTasks, assignmentFor, assignTask, askAbout, comfortOptions, comfort, canMakeAmends, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, villageQuestStatus, completeVillageQuest, useNameAvailable, bestowUseName, npcMood, npcNeeds, trustTone, personActivityLine
+//   - hostFeast, graves, payGraveRespects, examineGrave, buildShelter, payTribute, tendLink
+//   - callInArrears, forgiveArrears, repayAidDebt, aidRequestable, requestAid, renegotiateLink, bidForPrimacy, breakLink, leaguePool, drawLeaguePool, villageLinks, knowsVillage, proposeLink, proposeCovenant, proposeTrade, raidVillage, proposeAlliance, isAllied, feudPairs, foreignPolities, linkWith, sowFeud, aidVillage
+//   - villageLadder, feastBundleBuyOut, ladderCapstones, ladderCapstoneReady, ladderCapstoneDelivered, ladderDeliverCapstone, answerNationalChoice, _leaguePoolRate, nomadDrive.pendingChoice/changedTap/pendingVillageEncounter/villageTap
+//   - switchboard, switchboardCandidates, appointSwitchboard, claimRelay, switchboardLog, confrontSwitchboard, relayProbe, relayReroute, relayDeepen, relayCommune, pendingRelayScene, relaySceneById, relayAnswer, relayHas, relayLeanLabel, relayTranslate, relaySanctuary, relayAdvocate, relayRewrite, relaySkim, relaySight, relayCarry
+(function () {
+  const S = globalThis.Scattering || {};
+  const Game = S.Game;
+  if (!Game) return;
+
+  const num = n => Math.round(n || 0).toLocaleString('en-US');
+  const day = () => ((Game.state && Game.state.scholar) || {}).day || 1;
+  const strip = s => String(s == null ? '' : s).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  const vname = (G, id) => { try { const v = G._otherVillage ? G._otherVillage(id) : null; return (v && v.name) || 'their fire'; } catch (e) { return 'their fire'; } };
+  const ch = (id, label, sub, ok, why) => ({ id, label, sub: sub || '', ok: ok !== false, why: why || '' });
+  // A challenge beat's build-gated answers (app.js challengeBeatBtns).
+  function buildChoices(G, kind) {
+    try {
+      return (G.challengeSiteOptions ? G.challengeSiteOptions(kind) : []).slice(0, 2)
+        .map(o => ch('build.' + o.gated, o.label, o.sub || '', !o.locked, o.locked ? (o.sub || 'Not yet') : ''));
+    } catch (e) { console.warn('[havenLife] build choices', e && e.message); return []; }
+  }
+
+  // ---- what Haven is waiting on you for, in the classic row's order ----
+  const ASKS = [
+    // THE LONG WAY HOME (nomad-drive.js): a changed reunion's choice, and a
+    // foreign village on the road (the classic row's nch / nve beats).
+    { kind: 'kin', when: G => { try { const pc = G.nomadDrive && G.nomadDrive.pendingChoice ? G.nomadDrive.pendingChoice() : null; return pc && pc.choices && pc.choices.length ? pc : null; } catch (e) { return null; } },
+      ask: (G, pc) => ({ eyebrow: 'On the road', text: `${String(pc.kinName || 'your kin').split(' ')[0]} — the choice sits open.`, choices: pc.choices.map(c => ch(c.id, strip(c.label))) }),
+      answer: (G, pc, c) => G.nomadDrive.changedTap(c) },
+    { kind: 'roadvillage', when: G => { try { const pv = G.nomadDrive && G.nomadDrive.pendingVillageEncounter ? G.nomadDrive.pendingVillageEncounter() : null; return pv && pv.actions && pv.actions.length ? pv : null; } catch (e) { return null; } },
+      ask: (G, pv) => {
+        const labels = { trade: 'Trade 1k kcal', join: 'Rest 3 days', fight: 'Fight', leave: 'Walk away' };
+        return { eyebrow: 'On the road', text: `${pv.villageName} — ${pv.moodLabel}.`, choices: pv.actions.map(a => ch(a, labels[a] || a)) };
+      },
+      answer: (G, pv, c) => G.nomadDrive.villageTap(c) },
+    { kind: 'fold', when: G => G.state.pendingFold,
+      ask: (G, p) => ({ eyebrow: 'An offer', text: `${p.speaker || 'A speaker'} of ${p.villageName || 'a neighbour'} offers to take Haven in.`,
+        choices: [ch('join', 'Join them'), ch('hold', 'Hold on here')] }),
+      answer: (G, p, c) => G.answerFoldOffer(c) },
+    { kind: 'beg', when: G => G.state.pendingBeg,
+      ask: (G, p) => ({ eyebrow: 'At the gate', text: `${p.speaker || 'A speaker'} of ${vname(G, p.villageId)} begs food (~${num(p.amount || 1500)} kcal).`,
+        choices: [ch('give', 'Give it'), ch('refuse', 'Refuse')].concat(buildChoices(G, 'beg')) }),
+      answer: (G, p, c) => G.answerBeg(c) },
+    { kind: 'raiddef', when: G => G.state.pendingRaidDefense,
+      ask: (G, p) => ({ eyebrow: 'At the treeline', text: `${p.champion || 'Raiders'} at the treeline — ~${num(p.demand || 2000)} kcal or blood.`,
+        choices: [ch('give', 'Pay'), ch('hold', 'Hold the line'), ch('fight', 'Fight them')].concat(buildChoices(G, 'raid')) }),
+      answer: (G, p, c) => G.answerRaidDefense(c) },
+    { kind: 'succ', when: G => { const p = G.state.pendingSuccession; return p && p.claimants && p.claimants.length >= 2 ? p : null; },
+      ask: (G, p) => {
+        const a = p.claimants[0].name || 'One', b = p.claimants[1].name || 'Another';
+        return { eyebrow: 'A contested fire', text: `${vname(G, p.villageId)}'s fire is contested: ${a} vs ${b}.`,
+          choices: [ch('backA', 'Back ' + a), ch('backB', 'Back ' + b), ch('extort', 'Extort both'), ch('stayOut', 'Stay out')].concat(buildChoices(G, 'succession')) };
+      },
+      answer: (G, p, c) => G.answerSuccession(c) },
+    { kind: 'pet', when: G => G.state.pendingPetition,
+      ask: (G, p) => {
+        const names = (p.petitioners || []).map(x => x.name).join(', ');
+        const asked = p.interviews || [], maxQ = p.maxInterviews || 3;
+        const qs = [['why', 'Why did you leave?'], ['bring', 'What do you bring?'], ['cause', 'What happened there?'], ['origin', 'Where exactly?']];
+        const choices = [];
+        if (p.awaitingPlayerVote) {
+          choices.push(ch('vote:accept', 'Vote: take them in'), ch('vote:reject', 'Vote: turn away'));
+          for (const b of buildChoices(G, 'petition')) choices.push(Object.assign({}, b, { id: 'vote:' + b.id }));
+        } else if (!p.vote) {
+          if (asked.length < maxQ) for (const q of qs) if (asked.indexOf(q[0]) < 0) choices.push(ch('q:' + q[0], q[1]));
+          choices.push(ch('moot', 'Call a moot'), ch('vote:reject', 'Turn them away at the fire'));
+        }
+        return { eyebrow: 'Petitioners at your fire', text: `${names}${p.cause ? ` (${p.cause})` : ''}.${asked.length >= maxQ && !p.awaitingPlayerVote ? ' The room grows restless — no more questions.' : ''}`, choices };
+      },
+      answer: (G, p, c) => {
+        const [a, b] = String(c).split(':');
+        if (a === 'q') return G.petitionInterview(p.id, b);
+        if (a === 'moot') return G.conductPetitionMoot(p.id);
+        if (a === 'vote') return G.answerPetition(p.id, String(c).slice(5));
+      } },
+    { kind: 'aid', when: G => (G.aidCrisis ? G.aidCrisis() : null),
+      ask: (G, p) => {
+        const choices = [ch('runner', 'Send a runner'), ch('signal', 'Light the signal fire'), ch('system', 'System relay')];
+        try { const abs = G.aidCryAbilities ? (G.aidCryAbilities() || []) : []; if (abs.length) choices.push(ch('cry:' + (abs[0].id || abs[0]), `Ability cry (${abs[0].name || abs[0].id || abs[0]})`)); } catch (e) { console.warn('[havenLife] cry', e && e.message); }
+        return { eyebrow: 'At the door', text: `${p.name || 'A crisis'} at the door — call for help:`, choices };
+      },
+      answer: (G, p, c) => { const [a, b] = String(c).split(':'); return a === 'cry' ? G.callForHelp('cry', { abilityId: b }) : G.callForHelp(a); } },
+    { kind: 'shelter', when: G => {
+        const v = G.state.village || {};
+        if (v.shelterMustered) return { mustered: v.shelterMustered };
+        let thr = null;
+        try { thr = G.shelterThreatNearHaven ? G.shelterThreatNearHaven() : null; } catch (e) { thr = null; }
+        return thr && thr.monster && thr.monster.shelterStoodDown ? { stoodDown: thr } : null;
+      },
+      ask: (G, p) => {
+        if (p.mustered) {
+          const n = G.shelteredVillagers ? G.shelteredVillagers().length : 0;
+          return { eyebrow: 'Mustered', text: `${n} inside, the hall door barred — ${p.mustered.threat || 'something'} hunts the treeline. Nobody walks out tonight.`, choices: [ch('standdown', 'Stand down (release everyone)')] };
+        }
+        let noun = p.stoodDown.name || 'something';
+        try { noun = (G.monsterNoun ? G.monsterNoun(p.stoodDown.monster.id) : noun) || noun; } catch (e) { console.warn('[havenLife] noun', e && e.message); }
+        return { eyebrow: 'Stood down', text: `${noun} hunts the treeline and the village is out in it — your call.`, choices: [ch('muster', 'Muster everyone inside')] };
+      },
+      answer: (G, p, c) => (c === 'standdown' ? G.shelterStandDown() : G.shelterMuster()) },
+    { kind: 'lingerer', when: G => {
+        const ling = (G.lingeringRaiders ? G.lingeringRaiders() : []).filter(Boolean);
+        return ling.length && (G.state.lingererBeatDay || 0) !== day() ? ling : null;
+      },
+      ask: (G, ling) => {
+        const names = ling.map(m => { try { return G.monsterNoun ? G.monsterNoun(m.id) : 'something'; } catch (e) { return 'something'; } });
+        return { eyebrow: 'The treeline', text: `${[...new Set(names)].join(', ')} hold${ling.length === 1 ? 's' : ''} the treeline — gorging nightly.`,
+          choices: [ch('endure', 'Endure it')].concat(ling.map((m, i) => ch('sortie:' + (m.lingerKey || ''), `Send a sortie — ${names[i]} first`))) };
+      },
+      answer: (G, p, c) => { const [a, b] = String(c).split(':'); return G.answerLingerer(a, b || undefined); } },
+    { kind: 'aqoffer', when: G => G.state.pendingAidQuest,
+      ask: (G, p) => ({ eyebrow: 'The System offers aid', text: `${p.title} — ${p.needText}.`, choices: [ch('accept', 'Take the quest'), ch('refuse', 'Refuse')] }),
+      answer: (G, p, c) => G.answerAidQuest(c) },
+    { kind: 'aqactive', when: G => { const a = G.state.activeAidQuest; return a && a.kind === 'fetch' ? a : null; },
+      ask: (G, p) => ({ eyebrow: 'Aid quest', text: `${p.title} — ${p.needText} (${Math.max(0, (p.deadlineDay || 1) - day())}d left).`, choices: [ch('handin', 'Hand over ' + p.needText), ch('abandon', 'Abandon')] }),
+      answer: (G, p, c) => (c === 'handin' ? G.handInAidQuest() : G.abandonAidQuest()) },
+    { kind: 'relief', when: G => G.state.relief,
+      ask: (G, p) => {
+        const used = p.used || {}, choices = [];
+        if (!used.triage) choices.push(ch('triage', 'Triage tents (800 kcal)', '800 kcal from the pantry; the sick mend 2 days sooner'));
+        if (!used.rations) choices.push(ch('rations', 'Rationing vote', 'Half rations, 3 days, everyone — mood to strained'));
+        if (!used.hunt) choices.push(ch('hunt', 'Emergency hunt', 'Two hunters, real meat, real risk'));
+        choices.push(ch('dismiss', 'Endure it plain'));
+        const kindName = { sickness: 'the fever', raid: 'the raid\'s aftermath', storm: 'the storm\'s aftermath', hunger: 'the empty bins' }[p.kind] || 'the crisis';
+        return { eyebrow: 'Relief', text: `${p.speaker || 'Someone'} proposes relief for ${kindName}:`, choices };
+      },
+      answer: (G, p, c) => G.answerRelief(c) },
+    { kind: 'aidoffer', when: G => G.state.pendingAidOffer,
+      ask: (G, p) => ({ eyebrow: 'An offer', text: `${p.face || 'Someone'} of ${vname(G, p.villageId)} offers ${p.kind} (~${num(p.amount)} kcal, no tribute).`, choices: [ch('accept', 'Accept'), ch('refuse', 'Refuse (pride)')] }),
+      answer: (G, p, c) => G.answerAidOffer(c) },
+    { kind: 'aidbeg', when: G => G.state.pendingAidBeg,
+      ask: (G, p) => ({ eyebrow: 'At the gate', text: `${p.face || 'Someone'} of ${vname(G, p.villageId)} begs food (~${num(p.amount)} kcal).`, choices: [ch('give', 'Give it'), ch('refuse', 'Refuse')] }),
+      answer: (G, p, c) => G.answerAidBeg(c) },
+    { kind: 'favor', when: G => G.state.pendingSystemFavor,
+      ask: (G, p) => ({ eyebrow: 'The System collects its favor', text: `${num(p.demandKcal || 1500)} kcal of tribute.`, choices: [ch('pay', 'Pay it'), ch('refuse', 'Refuse')] }),
+      answer: (G, p, c) => G.answerSystemFavor(c === 'pay' ? 'pay' : 'refuse') },
+    { kind: 'app', many: G => { try { return ((G.mshipState ? G.mshipState() : {}).applications || []); } catch (e) { return []; } },
+      key: a => a.id,
+      ask: (G, a) => {
+        let why = '';
+        try { why = (G.judgeApplication(a).reasons || []).join(' '); } catch (e) { console.warn('[havenLife] judge', e && e.message); }
+        return { eyebrow: 'Asking to join', text: `${a.name}${a.fromVillageName ? ' of ' + a.fromVillageName : ''} — ${a.formerOccupation || 'drifter'} · "${a.reason}"${why ? ' ' + why : ''}`,
+          choices: [ch('accept', 'Accept'), ch('refuse', 'Turn away')] };
+      },
+      answer: (G, a, c) => (c === 'accept' ? G.acceptApplication(a.id) : G.refuseApplication(a.id)) },
+    // The realm's links: what each link is waiting on (the Haven panel's link rows).
+    { kind: 'link', many: G => {
+        const out = [];
+        let links = [];
+        try { links = ((G.hierarchyState ? G.hierarchyState() : {}).links || []).filter(l => l.status === 'active' && (l.primary === 'haven' || l.subordinate === 'haven')); } catch (e) { links = []; }
+        for (const l of links) {
+          const other = l.subordinate === 'haven' ? l.primary : (l.subordinate || (G._linkOther ? G._linkOther(l, 'haven') : null));
+          const nm = G._ovName ? G._ovName(other) : 'them';
+          if (l.pendingDemand) out.push({ l, nm, what: 'demand' });
+          if (l.pendingDefense) out.push({ l, nm, what: 'defense' });
+          if (l.pendingTradeCall) out.push({ l, nm, what: 'tradecall' });
+          if (l.pendingCovenantCrisis) out.push({ l, nm, what: 'crisis' });
+          if (l.pendingRenegotiation) out.push({ l, nm, what: 'reneg' });
+          if (G.state.pendingAccord && G.state.pendingAccord.linkId === l.id) out.push({ l, nm, what: 'accord' });
+        }
+        return out;
+      },
+      key: x => x.l.id + ':' + x.what,
+      ask: (G, x) => {
+        const { l, nm } = x;
+        if (x.what === 'demand') return { eyebrow: 'A demand', text: strip(l.pendingDemand.detail), choices: [ch('yes', 'Honor it'), ch('no', 'Refuse')] };
+        if (x.what === 'defense') return { eyebrow: 'The covenant calls', text: `${nm}'s treeline is burning — they call the covenant.`, choices: [ch('send', 'Send villagers (3 days)'), ch('refuse', 'Refuse aloud (trust −10)')] };
+        if (x.what === 'tradecall') return { eyebrow: 'A call for help', text: `${nm} asks for help — hands, not tariff.`, choices: [ch('send', 'Send help (priced favor)'), ch('refuse', 'Refuse aloud (−4 trust)')] };
+        if (x.what === 'crisis') return { eyebrow: 'A challenge', text: `${nm} challenges the ${l.kind === 'covenant' ? 'covenant' : 'charter'} — concede, hold, or release.`, choices: [ch('concede', 'Concede (better terms)'), ch('hold', 'Hold the line'), ch('release', 'Release with honor')] };
+        if (x.what === 'reneg') return { eyebrow: 'A new speaker', text: `${nm}'s new speaker wants to talk before the tribute changes — grief delays the verdict.`, choices: [ch('gift', 'Send grain (1,500 kcal)'), ch('visit', 'Send a speaker (2 days)'), ch('wait', 'Let the silence answer')] };
+        let rep = null, rnm = 'our speaker';
+        try { rep = G.representative(); rnm = rep ? String(G.displayName(rep.id)).split(' ')[0] : rnm; } catch (e) { console.warn('[havenLife] rep', e && e.message); }
+        const isSelf = !!(rep && G.villagerId && rep.id === G.villagerId);
+        return { eyebrow: 'First accord', text: `${nm} watches what Haven does first.`, choices: [ch('gift', 'Send a gift (2,000 kcal)'), ch('visit', isSelf ? 'Go yourself' : 'Send ' + rnm + ' (3 days)'), ch('cold', 'Send nothing')] };
+      },
+      answer: (G, x, c) => {
+        const id = x.l.id;
+        if (x.what === 'demand') return G.answerDemand(id, c === 'yes');
+        if (x.what === 'defense') return G.answerDefenseCall(id, c);
+        if (x.what === 'tradecall') return G.answerTradeCall(id, c);
+        if (x.what === 'crisis') return G.answerCovenantCrisis(id, c);
+        if (x.what === 'reneg') return G.answerRenegotiation(id, c);
+        return G.answerAccord(c);
+      } },
+    { kind: 'counter', when: G => G.state.pendingCounter,
+      ask: (G, p) => {
+        const pv = (G.state.otherVillages || []).find(x => x.id === p.targetId);
+        return { eyebrow: 'A counter-offer', text: `${(pv && pv.name) || 'them'} counters: ${p.terms}`, choices: [ch('accept', 'Accept their terms'), ch('sweeten', 'Sweeten it (1,500 kcal)'), ch('walk', 'Walk away')] };
+      },
+      answer: (G, p, c) => G.answerCounter(c) },
+    { kind: 'warparty', when: G => G.state.pendingRaid,
+      ask: (G, p) => {
+        const pv = (G.state.otherVillages || []).find(x => x.id === p.target);
+        const n = (p.fighters || []).length;
+        return { eyebrow: 'War party', text: `War party mustered against ${(pv && pv.name) || 'them'}: ${n} fighter${n === 1 ? '' : 's'}, three days gone, blood on the table.`,
+          choices: [ch('strike', 'STRIKE — take them by force'), ch('plunder', 'Plunder and leave'), ch('terms', 'Offer terms — yield or bleed'), ch('withdraw', 'Withdraw the party')] };
+      },
+      answer: (G, p, c) => G.answerRaid(c) },
+    { kind: 'watchers', when: G => G.state.pendingGlobal,
+      ask: () => ({ eyebrow: 'The Watchers', text: 'The world feed wants Haven.', choices: [ch('champion', 'Send the champion (7 days)'), ch('feast', 'Feast the cameras (5,000 kcal)'), ch('decline', 'Decline on camera')] }),
+      answer: (G, p, c) => G.answerGlobalChoice(c) },
+    // THE NATIONAL COURT (app.js nationalCourtCardHtml): each shape's own
+    // priced answers, plus REFUSE; the Broken Crown for the chaos road.
+    { kind: 'national', when: G => G.state.pendingNational,
+      ask: (G, pn) => {
+        const shape = pn.shape || (pn.led ? 'lead' : 'belong');
+        const names = (pn.villages || []).filter(v => v !== 'haven').map(v => { try { return G._ovName(v); } catch (e) { return v; } }).join(', ') || 'the speakers';
+        const refuse = ch('refuse', 'Refuse the scale (permanent)');
+        if (shape === 'chaos') return { eyebrow: 'The Broken Crown', text: 'Nobody rules this region while Haven is in it. Claim it and Haven is national for as long as the region stays broken.', choices: [ch('claim', 'Claim the crown'), ch('walk', 'Let it lie (2 weeks)')] };
+        if (shape === 'lead') return { eyebrow: 'The First Court', text: 'The subordinate speakers ride in — Haven sets the terms of its realm.', choices: [ch('feast', 'Feast the realm (5,000 kcal)'), ch('host', 'Host the court (7 days)'), ch('cold', 'Cold ink (tribute +10%)'), refuse] };
+        if (shape === 'conquest') return { eyebrow: 'The Iron Court', text: `${names} kneel because they lost — Haven sets terms for the taken.`, choices: [ch('yoke', 'Hold the yoke (tribute +10%, trust −12)'), ch('mercy', 'Show mercy (tribute 4,000 kcal/wk, trust +8)'), ch('release', 'Release them (realm dissolves, no national)'), refuse] };
+        if (shape === 'belong') { let pnm = 'them'; try { pnm = G._ovName(pn.primary); } catch (e) { console.warn('[havenLife] court', e && e.message); } return { eyebrow: 'The Binding', text: `${pnm}'s court summons Haven's oath.`, choices: [ch('swear', 'Swear the oath (3,000 kcal)'), ch('serve', 'Serve at their court (7 days)'), ch('walk', 'Walk away (breaks the link, refuses the scale for good)'), ch('refuse', 'Refuse the scale (permanent, link stays)')] }; }
+        if (shape === 'covenant') { let rate = 2000; try { rate = G._leaguePoolRate(); } catch (e) { console.warn('[havenLife] pool rate', e && e.message); } return { eyebrow: 'The Founding Council', text: `${names} sit as equals — no throne, no kneeling.`, choices: [ch('pact', 'Swear the war-pact (mutual defense, trust +8)'), ch('pool', `Found the shared pool (every fire pours ${num(rate)} kcal now + weekly, trust +6)`), ch('walk', 'Walk for now (this offer waits 14 days)'), refuse] }; }
+        if (shape === 'trade') return { eyebrow: 'The Charter', text: `${names} wait for Haven's seal — pooled routes, no mutual defense.`, choices: [ch('sign', 'Sign (1,000 kcal/wk tariff per route, trust +6)'), ch('bargain', 'Bargain for 1,500 (trust −5 if accepted, −3 if refused)'), ch('walk', 'Walk for now (this offer waits 14 days)'), refuse] };
+        return { eyebrow: 'The court', text: 'The summons does not parse, and the System hates a malformed ceremony.', choices: [refuse] };
+      },
+      answer: (G, pn, c) => G.answerNationalChoice(c) },
+    // THE RELAY (switchboard.js, relay.js): name Haven's voice, or take it;
+    // a System scene on the wires waits on its answer.
+    { kind: 'relay', when: G => (G.state.pendingSwitchboard ? { appoint: true } : null),
+      ask: (G) => {
+        let cands = [];
+        try { cands = G.switchboardCandidates ? (G.switchboardCandidates() || []) : []; } catch (e) { console.warn('[havenLife] relay cands', e && e.message); }
+        return { eyebrow: 'The relay needs hands', text: 'Name Haven\'s voice — every message in and out passes through them.',
+          choices: cands.slice(0, 4).map(c => ch('appoint:' + c.id, c.name || c.id, [c.cost, c.risk].filter(Boolean).join(' — '))).concat([ch('claim', 'Claim it yourself', 'Haven loses your hands, and the wires erode you while you hold them')]) };
+      },
+      answer: (G, x, c) => (c === 'claim' ? G.claimRelay() : G.appointSwitchboard(String(c).slice(7))) },
+    { kind: 'relayscene', when: G => { try { const p = G.pendingRelayScene ? G.pendingRelayScene() : null; const sc = (p && p.resolved) || ((p && G.relaySceneById) ? G.relaySceneById(p.scene) : null); return sc && sc.choices && sc.choices.length ? sc : null; } catch (e) { return null; } },
+      ask: (G, sc) => ({ eyebrow: 'The wires', text: strip((Array.isArray(sc.sys) ? sc.sys.join(' ') : '') || 'The System waits on your answer.'), choices: sc.choices.map(c => ch(c.id, strip(c.label))) }),
+      answer: (G, sc, c) => G.relayAnswer(c) },
+    { kind: 'stage', many: G => { try { return G.stageChoicesOpen ? G.stageChoicesOpen() : []; } catch (e) { return []; } },
+      key: c => c.stage,
+      ask: (G, c) => ({ eyebrow: c.title, text: c.prompt, choices: (c.options || []).map(o => ch(o.id, o.label, o.desc || '', !!o.ok, o.ok ? '' : (o.why || 'not now'))) }),
+      answer: (G, c, o) => G.answerStageChoice(c.stage, o) },
+    // A villager confronting you about who leads (the person card's challenge).
+    { kind: 'challenge', when: G => { const c = (G.state.village || {}).challenge; return c && c.cid ? c : null; },
+      ask: (G, c) => {
+        let task = c.task || 'work';
+        try { task = ((G.delegateTasks()[c.task] || {}).name) || task; } catch (e) { console.warn('[havenLife] task', e && e.message); }
+        const who = G.displayName(c.cid);
+        return { eyebrow: `${who} is challenging your lead`, text: `"Let ME run the ${task}. People listen to me. You know they do."`, choices: [ch('yield', `Let them lead ${task}`), ch('stand', 'Hold your ground')] };
+      },
+      answer: (G, c, o) => (o === 'yield' ? G.yieldChallenge(c.cid) : G.standGround(c.cid)) },
+    // Village justice: someone confronts you about what you've done.
+    { kind: 'justice', when: G => {
+        try { for (const vid of residents(G)) if (G.justicePendingConfront && G.justicePendingConfront(vid)) return { vid }; } catch (e) { console.warn('[havenLife] justice', e && e.message); }
+        return null;
+      },
+      ask: (G, p) => {
+        const owed = G.justiceRestitutionOwed ? G.justiceRestitutionOwed() : 0;
+        const choices = [ch('pay', `Pay restitution (~${owed > 1000 ? Math.round(owed / 1000) + 'k' : owed} kcal food)`), ch('refuse', 'Refuse')];
+        try { for (const o of (G.challengeSiteOptions ? G.challengeSiteOptions('justice') : []).slice(0, 1)) choices.push(ch('build.' + o.gated, o.label, o.sub || '', !o.locked, o.locked ? (o.sub || 'Not yet') : '')); } catch (e) { console.warn('[havenLife] justice build', e && e.message); }
+        return { eyebrow: 'Village justice', text: `${G.displayName(p.vid)} confronts you about what you've done. Answer it: pay restitution, or refuse and face the vote.`, choices };
+      },
+      answer: (G, p, c) => G.justiceRespond(c) },
+    // THE TABLE SEAT (Steve 2026-10-14): an option at Haven once the table
+    // is set, priced live until you sit (the Haven panel's seat row).
+    { kind: 'table', when: G => (G.tablePreview ? G.tablePreview() : null),
+      ask: (G, tp) => {
+        const doors = tp.doors.length ? tp.doors.join(', ') : 'none yet';
+        let text = `The Table is set. As your run stands today: a ${tp.seat} seat; open doors: ${doors}. Nothing is final until you sit.`;
+        if (tp.overtime) text += ` OVERTIME ×${tp.overtime} — reruns hit harder, raids come sooner. Standing −${tp.standingCost}${tp.losses ? ` (${tp.losses} lost)` : ''}.`;
+        if (tp.key) text += ' The key is yours: every door now ends with THE HOSTS.';
+        if (tp.fullShortfall) text += ' ' + strip(tp.fullShortfall);
+        return { eyebrow: 'The Table', text, choices: [ch('seat', 'Take your seat', '', !!tp.ready, tp.why || '')], later: true };
+      },
+      answer: (G, tp) => { const r = G.tableOfferSeatTaker ? G.tableOfferSeatTaker() : G.tableTakeSeat(); if (r && !r.ok && r.msg) G.say(r.msg); return r; } },
+    // TITANS: the war council, the call, Haven's commitment, the camp (titans.js titanSelfActions).
+    { kind: 'titan', when: G => { try { const a = G.titanSelfActions ? G.titanSelfActions() : []; return a.length ? a : null; } catch (e) { return null; } },
+      ask: (G, acts) => ({ eyebrow: 'The titan', text: strip(acts[0].hint || 'A titan walks the region. Haven can answer it.'), choices: acts.map(a => ch(a.id, strip(a.label).replace(/^[^A-Za-z0-9"]+/, ''), strip(a.hint || ''))), later: true }),
+      answer: (G, acts, c) => G.titanSelfDo(c) },
+  ];
+
+  function residents(G) {
+    const v = G.state.village || {};
+    const away = v.away || {};
+    return (v.roster || []).filter(id => id !== G.villagerId && !away[id] && !(G.deadMarked && G.deadMarked(id)) && !((G.getPerson && G.getPerson(id)) || {}).dead);
+  }
+
+  const methods = {
+    havenLifeLog() {
+      const st = this.state;
+      st.havenLifeLog = st.havenLifeLog || { asks: {}, answers: {}, acts: {}, talks: 0, replies: 0, gathers: {} };
+      return st.havenLifeLog;
+    },
+    havenAsks() {
+      const out = [];
+      for (const A of ASKS) {
+        try {
+          const items = A.many ? (A.many(this) || []) : [A.when(this)].filter(Boolean);
+          for (const it of items) {
+            const a = A.ask(this, it);
+            if (!a || !a.choices || !a.choices.length) continue;
+            const id = A.kind + (A.many ? ':' + A.key(it) : '');
+            out.push({ id, kind: A.kind, eyebrow: a.eyebrow, text: a.text, choices: a.choices, later: !!a.later });
+          }
+        } catch (e) { console.warn('[havenLife] ask ' + A.kind, e && e.message); }
+      }
+      return out;
+    },
+    havenAnswer(askId, choiceId) {
+      const kind = String(askId).split(':')[0];
+      const A = ASKS.find(x => x.kind === kind);
+      if (!A) return { ok: false, why: 'unknown' };
+      let it = null;
+      if (A.many) it = (A.many(this) || []).find(x => kind + ':' + A.key(x) === askId);
+      else it = A.when(this);
+      if (!it) return { ok: false, why: 'gone' };
+      const a = A.ask(this, it);
+      const c = (a.choices || []).find(x => x.id === choiceId);
+      if (!c) return { ok: false, why: 'no such choice' };
+      if (!c.ok) { if (c.why) this.say(c.why); return { ok: false, why: c.why }; }
+      const L = this.havenLifeLog();
+      L.answers[kind + ':' + String(choiceId).split(':')[0]] = (L.answers[kind + ':' + String(choiceId).split(':')[0]] || 0) + 1;
+      const r = A.answer(this, it, choiceId);
+      return { ok: !(r && r.ok === false), why: r && r.why, result: r };
+    },
+
+    // ---- the people at Haven ----
+    havenPeople() {
+      const out = [];
+      for (const vid of residents(this)) {
+        let line = '';
+        try { line = this.personActivityLine ? this.personActivityLine(vid) : ''; } catch (e) { console.warn('[havenLife] activity', e && e.message); }
+        let tone = '';
+        try { tone = this.trustTone ? this.trustTone(vid) : ''; } catch (e) { console.warn('[havenLife] tone', e && e.message); }
+        out.push({ vid, name: this.displayName(vid), line: strip(line), tone: strip(tone), acts: this.havenPersonActs(vid) });
+      }
+      return out;
+    },
+    havenPersonActs(vid) {
+      const G = this, out = [];
+      const free = !((G.state.village || {}).challenge || {}).cid;
+      let comm = { level: 'full' };
+      try { comm = G.commLevel ? (G.commLevel(vid) || comm) : comm; } catch (e) { console.warn('[havenLife] comm', e && e.message); }
+      try {
+        const st = G.villageQuestStatus ? G.villageQuestStatus(vid) : null;
+        if (st) out.push({ id: 'errand', label: st.kind === 'visit' ? 'Tell them what you saw' : 'Help with their request', sub: strip(st.label || st.why || ''), ok: !!st.ready, why: st.ready ? '' : strip(st.why || '') });
+      } catch (e) { console.warn('[havenLife] request', e && e.message); }
+      let convo = { active: false, transcript: [] };
+      try { convo = G.convoUI ? G.convoUI(vid) : convo; } catch (e) { console.warn('[havenLife] convo', e && e.message); }
+      out.push({ id: 'talk', label: convo.active ? 'Go on talking' : (convo.transcript && convo.transcript.length ? 'Talk again' : 'Talk'), sub: convo.active ? '' : '10 kcal', ok: true });
+      try {
+        const opts = G.giveFoodOptions ? G.giveFoodOptions() : [];
+        out.push({ id: 'give', label: 'Give food', sub: opts.length ? '' : 'You have no food to give', ok: opts.length > 0, why: opts.length ? '' : 'You have no food to give.', opts: opts.map(o => ({ id: o.id, label: strip(o.label), sub: strip(o.desc) })) });
+      } catch (e) { console.warn('[havenLife] give', e && e.message); }
+      try {
+        const tasks = G.delegateTasks ? G.delegateTasks() : {};
+        const phr = { forage: 'Could you go forage?', hunt: 'Could you hunt for us?', wood: 'Could you gather wood?', water: 'Could you fetch water?', scout: 'Could you scout around?', patrol: 'Could you patrol for threats?', rest: 'You should rest.' };
+        const trust = ((G.state.village || {}).trust || {})[vid] || 10;
+        out.push({ id: 'ask', label: 'Ask for help', sub: trust < 20 ? '"I don\'t take orders from strangers."' : '', ok: trust >= 20, why: trust < 20 ? '"I don\'t take orders from strangers." (Need 20+ trust.)' : '',
+          opts: Object.entries(tasks).map(([tid, t]) => ({ id: tid, label: `"${phr[tid] || t.name}"`, sub: (() => { try { const c = G.villagerCompetence(vid, tid); return tid === 'rest' ? '' : c >= 1.3 ? 'A natural' : c <= 0.8 ? 'Not their strength' : ''; } catch (e) { return ''; } })() })) });
+      } catch (e) { console.warn('[havenLife] ask', e && e.message); }
+      if (comm.level !== 'none' && free) {
+        const topics = [['goal', '"What do you want?"'], ['gossip', '"Heard anything?"'], ['village', '"How\'s everyone?"']];
+        try { if (G.monsterTellActive && G.monsterTellActive()) topics.push(['tellbeast', '"You saw something out there..."']); } catch (e) { console.warn('[havenLife] tell', e && e.message); }
+        try { if (G.counterTeachable && G.counterTeachable()) topics.push(['beasttricks', '"Any tricks for the beasts?"']); } catch (e) { console.warn('[havenLife] tricks', e && e.message); }
+        out.push({ id: 'askabout', label: 'Ask about…', sub: 'What they want, what they have heard', ok: true, opts: topics.map(([id, label]) => ({ id, label })) });
+      }
+      // NAMING RITE (naming-rite.js): a use-name for an adult who trusts you.
+      try { if (G.useNameAvailable && G.useNameAvailable(vid)) out.push({ id: 'usename', label: 'Can I call you something?', sub: 'A name from you; their true name stays theirs', ok: true }); } catch (e) { console.warn('[havenLife] usename', e && e.message); }
+      try {
+        const mood = G.npcMood ? G.npcMood(vid) : null;
+        if ((mood === 'scared' || mood === 'grieving') && free) {
+          const opts = G.comfortOptions ? G.comfortOptions(vid) : [];
+          out.push({ id: 'comfort', label: 'Comfort', sub: mood === 'grieving' ? 'They are grieving' : 'They are scared', ok: true, opts: opts.map(o => ({ id: o.id, label: strip(o.label), sub: strip(o.desc) })) });
+        }
+      } catch (e) { console.warn('[havenLife] comfort', e && e.message); }
+      try { if (free && G.canMakeAmends && G.canMakeAmends(vid) && ((G.state.village.amendsDay || {})[vid] !== day())) out.push({ id: 'amends', label: 'Make amends', sub: 'Own what you did', ok: true }); } catch (e) { console.warn('[havenLife] amends', e && e.message); }
+      try { if (free && (G.state.village.conflicts || []).find(x => !x.resolved && x.known && (x.a === vid || x.b === vid))) out.push({ id: 'mediate', label: 'Mediate', sub: 'Their quarrel', ok: true }); } catch (e) { console.warn('[havenLife] mediate', e && e.message); }
+      try {
+        const v = G.state.village, heat = Object.keys(v.heat || {}).filter(id => (v.heat[id] || 0) > 0);
+        if (free && (v.challenge || heat.length)) out.push({ id: 'support', label: 'Ask for support', sub: 'Stand with you', ok: true }, { id: 'rally', label: 'Rally the village', sub: 'Address everyone', ok: true });
+      } catch (e) { console.warn('[havenLife] support', e && e.message); }
+      try {
+        const heard = (G.state.village.gossip || []).filter(g => (g.heard || []).includes(vid));
+        if (free && heard.find(g => Object.entries(g.dims || {}).some(([k, val]) => val < -3))) out.push({ id: 'confront', label: 'Confront', sub: 'What they have been saying', ok: true });
+      } catch (e) { console.warn('[havenLife] confront', e && e.message); }
+      return out;
+    },
+    havenPersonDo(vid, actId, arg) {
+      const G = this, L = this.havenLifeLog();
+      const act = this.havenPersonActs(vid).find(a => a.id === actId);
+      if (!act) return { ok: false, why: 'not now' };
+      if (act.ok === false) { if (act.why) this.say(act.why); return { ok: false, why: act.why }; }
+      L.acts[actId] = (L.acts[actId] || 0) + 1;
+      if (actId === 'talk') return this.havenTalk(vid);
+      if (actId === 'errand') { const st = G.villageQuestStatus(vid); const r = G.completeVillageQuest(vid, st && st.quest || G.state.scholar.activeQuest); return { ok: !!(r && r.ok), result: r }; }
+      if (actId === 'give') return { ok: !!G.giveFood(vid, arg), arg };
+      if (actId === 'ask') return { ok: !!G.assignTask(vid, arg, { via: 'in-person' }), arg };
+      if (actId === 'askabout') { const r = G.askAbout(vid, arg); return { ok: !!r, result: r, naming: r && r.naming }; }
+      if (actId === 'usename') {
+        if (arg == null) { const r = G.askAbout(vid, 'usename'); return { ok: !!r, naming: r && r.useNaming, asked: true }; }
+        const r = G.bestowUseName(vid, arg);
+        return { ok: !!(r && r.ok), result: r };
+      }
+      if (actId === 'comfort') return { ok: !!G.comfort(vid, arg), arg };
+      if (actId === 'amends') return { ok: !!G.makeAmends(vid) };
+      if (actId === 'mediate') return { ok: !!G.mediateConflict(vid) };
+      if (actId === 'support') return { ok: !!G.askSupport(vid) };
+      if (actId === 'rally') return { ok: !!G.rallyVillage() };
+      if (actId === 'confront') return { ok: !!G.confrontGossip(vid) };
+      return { ok: false };
+    },
+
+    // ---- the conversation ----
+    havenTalk(vid) {
+      const L = this.havenLifeLog();
+      let c = null;
+      try { c = this.convoUI(vid); } catch (e) { c = null; }
+      if (c && c.active) return { ok: true, resumed: true };
+      const st = this.startConvo(vid);
+      if (st && st.refused) return { ok: false, why: 'refused' };
+      L.talks++;
+      return { ok: !!(this.convoUI(vid) || {}).active };
+    },
+    havenTalkState(vid) {
+      const c = this.convoUI(vid);
+      const ts = (c.transcript || []).filter(t => t && t.text);
+      return { active: !!c.active, name: this.displayName(vid), line: c.line || null, last: ts.slice(-3).map(t => ({ who: t.who, text: strip(t.text) })), choices: (c.choices || []).map(x => ({ id: x.id, label: strip(x.label || x.text || x.id) })) };
+    },
+    havenTalkReply(vid, choiceId) {
+      const L = this.havenLifeLog();
+      if (choiceId === 'leave') return this.havenTalkEnd(vid);
+      L.replies++;
+      const st = this.convoTurn(vid, choiceId);
+      return { ok: !!st, ended: !st || !!st.ended };
+    },
+    havenTalkEnd(vid) {
+      try { this.endConvo(vid, 'left'); } catch (e) { console.warn('[havenLife] end', e && e.message); }
+      return { ok: true, ended: true };
+    },
+
+    // ---- the whole fire ----
+    havenGatherings() {
+      const G = this, out = [];
+      try {
+        const rosterN = (G.villageRoster ? G.villageRoster().length : 12) || 12;
+        const away = Object.keys((G.state.village || {}).away || {}).filter(id => id !== G.villagerId).length;
+        const cost = Math.max(1500, 400 * Math.max(1, rosterN - away));
+        out.push({ id: 'feast', label: `Host a feast (${num(cost)} kcal)`, sub: 'Everyone at Haven tonight, one evening', ok: true });
+      } catch (e) { console.warn('[havenLife] feast', e && e.message); }
+      try {
+        for (const g of (G.graves ? G.graves() : [])) {
+          if (!g.respectsPaid) out.push({ id: 'respects:' + g.id, label: `Say a few words for ${g.name || 'the dead'}`, sub: 'At the marker by the fire', ok: true });
+        }
+        if ((G.graves ? G.graves() : []).length) out.push({ id: 'markers', label: 'Look at the grave markers', sub: 'Who lies by the fire', ok: true });
+      } catch (e) { console.warn('[havenLife] graves', e && e.message); }
+      try {
+        const gs = G.growthStatus ? G.growthStatus() : null;
+        out.push({ id: 'shelter', label: 'Build shelter (+2, 10 wood)', sub: gs ? `${gs.used}/${gs.housing} housed` : '', ok: true });
+      } catch (e) { console.warn('[havenLife] shelter', e && e.message); }
+      try {
+        const links = ((G.hierarchyState ? G.hierarchyState() : {}).links || []).filter(l => l.status === 'active');
+        const wk = Math.floor(day() / 7);
+        for (const l of links) {
+          const sub = l.subordinate === 'haven';
+          const other = sub ? l.primary : (l.subordinate || (G._linkOther ? G._linkOther(l, 'haven') : null));
+          const nm = G._ovName ? G._ovName(other) : 'them';
+          if (sub && !(l.tributePaidWeek >= wk)) out.push({ id: 'tribute:' + l.id, label: `Pay tribute to ${nm}`, sub: `${num(l.tributeKcalPerWeek || 0)} kcal/wk, due`, ok: true });
+          if (!sub) {
+            const tended = l.tendedWeek >= wk;
+            out.push({ id: 'grain:' + l.id, label: `Send grain to ${nm} (1,500 kcal)`, sub: tended ? 'Sent this week' : 'Their trust', ok: !tended, why: tended ? 'Already sent this week.' : '' });
+          }
+        }
+      } catch (e) { console.warn('[havenLife] links', e && e.message); }
+      // THE LINKS' STANDING VERBS (the Haven panel's link rows): the old
+      // debt, the aid debt, asking for aid, and a subordinate's way out.
+      try {
+        const links = ((G.hierarchyState ? G.hierarchyState() : {}).links || []).filter(l => l.status === 'active' && (l.primary === 'haven' || l.subordinate === 'haven' || (G._linkOther && G._linkOther(l, 'haven'))));
+        for (const l of links) {
+          const sub = l.subordinate === 'haven';
+          const other = sub ? l.primary : (l.subordinate || (G._linkOther ? G._linkOther(l, 'haven') : null));
+          const nm = G._ovName ? G._ovName(other) : 'them';
+          if (!sub && (l.arrears || 0) > 0) {
+            out.push({ id: 'arrears:' + l.id, group: 'links', label: `Call in ${nm}'s old debt (${num(l.arrears)} kcal)`, sub: l.arrearsCalled ? 'Called in: their wagons carry what they can after each week\'s tribute' : '', ok: !l.arrearsCalled, why: l.arrearsCalled ? 'Already called in.' : '' });
+            out.push({ id: 'forgive:' + l.id, group: 'links', label: `Forgive ${nm}'s old debt`, sub: 'Trust +6, the food forgone', ok: true });
+          }
+          if ((l.aidDebtKcal || 0) > 0) out.push({ id: 'repay:' + l.id, group: 'links', label: `Repay aid debt to ${nm} (${num(l.aidDebtKcal)} kcal)`, sub: 'Their foragers left their fields', ok: true });
+          try {
+            const rq = G.aidRequestable && G.aidRequestable(l.id);
+            for (const k of ((rq && rq.kinds) || [])) out.push({ id: 'aidreq:' + l.id + ':' + k, group: 'links', label: `Ask ${nm} for aid: ${k === 'food' ? 'food' : k === 'medicine' ? 'medicine' : 'hands'}`, sub: 'One ask per village per week', ok: true });
+          } catch (e) { console.warn('[havenLife] aid request', e && e.message); }
+          if (sub) out.push({ id: 'renegotiate:' + l.id, group: 'links', label: `Renegotiate with ${nm}`, sub: '', ok: true },
+            { id: 'bid:' + l.id, group: 'links', label: `Bid for primacy over ${nm}`, sub: '', ok: true },
+            { id: 'breakaway:' + l.id, group: 'links', label: `Break away from ${nm}`, sub: 'A gambit', ok: true });
+        }
+        const sch = G.state.scholar || {};
+        const canPledge = !(sch.exiled || sch.joinedVillage);
+        const cov = G._peerLinks ? G._peerLinks('covenant') : [];
+        if (cov.length && canPledge) {
+          const pool = G.leaguePool ? G.leaguePool() : 0;
+          out.push({ id: 'pool:2000', group: 'links', label: 'Draw 2,000 from the league granary (famine relief)', sub: `${num(pool)} kcal under no one's roof`, ok: true },
+            { id: 'pool:' + Math.floor(pool), group: 'links', label: 'Draw the league granary dry', sub: `${num(pool)} kcal`, ok: pool > 0 });
+        }
+        // PROPOSE: the villages you have heard of and are not linked with.
+        if (G.proposeLink) {
+          const linked = {};
+          for (const l of ((G.villageLinks ? G.villageLinks('haven') : []) || [])) { linked[l.primary] = 1; linked[l.subordinate] = 1; }
+          const knows = v => !G.knowsVillage || G.knowsVillage(v);
+          for (const v of (G.state.otherVillages || []).filter(x => x.id !== 'haven' && !linked[x.id] && knows(x))) {
+            const op = v.opinion || 0;
+            const opTxt = op >= 20 ? 'They think well of us' : op <= -20 ? 'They think poorly of us' : '';
+            const nm = v.name || v.id;
+            out.push({ id: 'bow:' + v.id, group: 'neighbours', label: `Bow to ${nm} (4k kcal/wk)`, sub: opTxt, ok: true },
+              { id: 'askbow:' + v.id, group: 'neighbours', label: `Ask ${nm} to bow`, sub: opTxt, ok: true });
+            if (canPledge) out.push({ id: 'covenant:' + v.id, group: 'neighbours', label: `Covenant with ${nm} (league of equals)`, sub: '', ok: true },
+              { id: 'trade:' + v.id, group: 'neighbours', label: `Trade league with ${nm}`, sub: '', ok: true },
+              { id: 'muster:' + v.id, group: 'neighbours', label: `Muster a war party against ${nm}`, sub: 'Three days gone, blood on the table', ok: true });
+            if (!(G.isAllied && G.isAllied('haven', v.id))) out.push({ id: 'understanding:' + v.id, group: 'neighbours', label: `An understanding with ${nm}`, sub: '', ok: true });
+          }
+          // SOW A FEUD (roads.js): two neighbours against each other.
+          if (G.feudPairs && canPledge) {
+            const pol = id => { const fps = G.foreignPolities ? G.foreignPolities() : []; const p = fps.find(f => f.primary === id || (f.subs || []).indexOf(id) >= 0); return p ? p.primary : null; };
+            const nmOf = id => { const v = (G.state.otherVillages || []).find(x => x.id === id); return (v && v.name) || id; };
+            G.feudPairs().filter(([a, b]) => !(G.linkWith && (G.linkWith(a) || G.linkWith(b))))
+              .map(([a, b]) => ({ a, b, realm: pol(a) && pol(a) === pol(b) }))
+              .sort((x, y) => (y.realm ? 1 : 0) - (x.realm ? 1 : 0)).slice(0, 3)
+              .forEach(pr => out.push({ id: 'feud:' + pr.a + '|' + pr.b, group: 'neighbours', label: `Set ${nmOf(pr.a)} against ${nmOf(pr.b)}${pr.realm ? ' (one realm)' : ''}`, sub: '1,500 kcal of gifts and lies', ok: true }));
+          }
+          // STARVING NEIGHBOURS: Haven's food for their regard.
+          for (const v of (G.state.otherVillages || []).filter(x => x && !x.extinct && x.famine && knows(x))) out.push({ id: 'famine:' + v.id, group: 'neighbours', label: `Send ${v.name || v.id} 2,000 kcal`, sub: 'They are in famine', ok: true });
+        }
+      } catch (e) { console.warn('[havenLife] neighbours', e && e.message); }
+      // THE STANDING LADDER: the feast bundle's buy-out and the capstone deeds.
+      try {
+        const L = G.villageLadder ? G.villageLadder() : null;
+        const bundleStages = (L && L.detail && L.detail.bundleStages) || [];
+        if (L && G.feastBundleBuyOut && bundleStages.indexOf(L.stage | 0) < 0) out.push({ id: 'buyout', group: 'standing', label: 'Buy out the feast bundle (8,000 kcal)', sub: 'No feast held, no guests needed', ok: true });
+        if (G.ladderCapstoneReady && G.ladderCapstoneDelivered && !G.ladderCapstoneDelivered()) {
+          for (const c of ((G.ladderCapstones ? G.ladderCapstones() : []) || [])) {
+            let r = null;
+            try { r = G.ladderCapstoneReady(c.id); } catch (e) { r = null; }
+            if (r && r.ready) out.push({ id: 'capstone:' + c.id, group: 'standing', label: 'Deliver: ' + (c.label || c.id), sub: c.payment || '', ok: true });
+          }
+        }
+      } catch (e) { console.warn('[havenLife] ladder', e && e.message); }
+      // THE RELAY: the holder's log, a confrontation; the bearer's own verbs.
+      try {
+        const sw = G.switchboard ? G.switchboard() : null;
+        if (sw && sw.holderId) {
+          let hn = sw.holderId;
+          try { hn = String(G.displayName(sw.holderId)).split(' ')[0]; } catch (e) { console.warn('[havenLife] relay name', e && e.message); }
+          out.push({ id: 'relay:log', group: 'relay', label: 'Read the relay log', sub: `${hn} holds it: routed ${sw.routed || 0}, delayed ${sw.delayed || 0}, edited ${sw.edited || 0}`, ok: true });
+          if (!sw.bearerHeld) out.push({ id: 'relay:confront', group: 'relay', label: `Confront ${hn}`, sub: 'About what the wires carried', ok: true });
+          else {
+            let lean = '';
+            try { lean = G.relayLeanLabel ? 'Leaning: ' + G.relayLeanLabel() : ''; } catch (e) { console.warn('[havenLife] lean', e && e.message); }
+            out.push({ id: 'relay:probe', group: 'relay', label: 'Probe the wires', sub: lean, ok: true },
+              { id: 'relay:reroute:honest', group: 'relay', label: 'Reroute: honest', sub: '', ok: true },
+              { id: 'relay:reroute:efficient', group: 'relay', label: 'Reroute: efficient', sub: '', ok: true },
+              { id: 'relay:deepen', group: 'relay', label: 'Deepen', sub: '', ok: true },
+              { id: 'relay:commune', group: 'relay', label: 'Commune', sub: 'The System turns its attention on you', ok: true });
+            const has = id => !!(G.relayHas && G.relayHas(id));
+            if (has('translate')) { const taught = (((G.state.scholar || {}).relay || {}).translated) || []; for (const c of ['grief', 'food', 'joy']) if (taught.indexOf(c) < 0) out.push({ id: 'relay:use:translate:' + c, group: 'relay', label: 'Translate: ' + c, sub: '', ok: true }); }
+            if (has('sanctuary')) out.push({ id: 'relay:use:sanctuary', group: 'relay', label: 'Sanctuary', sub: '', ok: true });
+            if (has('advocate')) for (const id of residents(G).slice(0, 3)) out.push({ id: 'relay:use:advocate:' + id, group: 'relay', label: 'Advocate: ' + String(G.displayName(id)).split(' ')[0], sub: '', ok: true });
+            if (has('relay-sight')) out.push({ id: 'relay:use:relay-sight', group: 'relay', label: 'Relay-sight', sub: '', ok: true });
+            if (has('faithful-carry')) out.push({ id: 'relay:use:faithful-carry', group: 'relay', label: 'Faithful Carry', sub: '', ok: true });
+            if (has('rewrite')) out.push({ id: 'relay:use:rewrite', group: 'relay', label: 'Rewrite', sub: 'Dark: erodes grounding', ok: true });
+            if (has('skim')) out.push({ id: 'relay:use:skim', group: 'relay', label: 'Skim', sub: 'Dark: erodes grounding', ok: true });
+          }
+        }
+      } catch (e) { console.warn('[havenLife] relay', e && e.message); }
+      // BACK SOMEONE (docs/TABLE.md facilitation): the villagers with the strongest claim.
+      try {
+        if (G.tablePreview && G.tablePreview() && G.tableFacilitate) {
+          const cands = residents(G).map(id => ({ id, sc: G.villagerAscensionScore ? G.villagerAscensionScore(id) : { score: 0 } }))
+            .sort((a, b) => (b.sc.score || 0) - (a.sc.score || 0)).slice(0, 3);
+          for (const c of cands) out.push({ id: 'back:teach:' + c.id, label: `Back ${G.displayName(c.id)} for the Table: teach`, sub: 'The god needs someone to build the door', ok: true }, { id: 'back:shield:' + c.id, label: `Back ${G.displayName(c.id)} for the Table: shield`, sub: '', ok: true });
+        }
+      } catch (e) { console.warn('[havenLife] back', e && e.message); }
+      return out;
+    },
+    havenGatherDo(id, arg) {
+      const G = this, L = this.havenLifeLog();
+      const g = this.havenGatherings().find(x => x.id === id);
+      if (!g) return { ok: false, why: 'not now' };
+      if (g.ok === false) { if (g.why) this.say(g.why); return { ok: false, why: g.why }; }
+      const k = String(id).split(':')[0];
+      L.gathers[k] = (L.gathers[k] || 0) + 1;
+      const [, a, b] = String(id).split(':');
+      if (k === 'feast') {
+        const guests = arg || residents(G);
+        let r = null;
+        try { r = G.hostFeast({ guests }); } catch (e) { r = { ok: false, why: 'The fire wouldn\'t light.' }; }
+        if (r && !r.ok && r.why) G.say(r.why);
+        return { ok: !!(r && r.ok), result: r };
+      }
+      if (k === 'respects') return { ok: !!G.payGraveRespects(a) };
+      if (k === 'markers') { for (const gr of G.graves()) G.examineGrave(gr.id); return { ok: true }; }
+      if (k === 'shelter') { const r = G.buildShelter(); return { ok: !(r && r.ok === false), result: r }; }
+      if (k === 'tribute') return { ok: !!G.payTribute(a) };
+      if (k === 'grain') return { ok: !!G.tendLink(a) };
+      if (k === 'back') { const r = G.tableFacilitate(a, b); return { ok: !(r && r.ok === false), result: r }; }
+      const said = r => ({ ok: !(r == null || r === false || (r && r.ok === false)), result: r });
+      if (k === 'arrears') return said(G.callInArrears(a));
+      if (k === 'forgive') return said(G.forgiveArrears(a));
+      if (k === 'repay') return said(G.repayAidDebt(a));
+      if (k === 'aidreq') return said(G.requestAid(a, b));
+      if (k === 'renegotiate') return said(G.renegotiateLink(a));
+      if (k === 'bid') return said(G.bidForPrimacy(a));
+      if (k === 'breakaway') return said(G.breakLink(a, 'gambit'));
+      if (k === 'pool') return said(G.drawLeaguePool(parseInt(a, 10) || 0));
+      if (k === 'bow') return said(G.proposeLink(a, { asSubordinate: true, tributeKcalPerWeek: 4000 }));
+      if (k === 'askbow') return said(G.proposeLink(a, { asSubordinate: false, tributeKcalPerWeek: 4000 }));
+      if (k === 'covenant') return said(G.proposeCovenant(a));
+      if (k === 'trade') return said(G.proposeTrade(a));
+      if (k === 'muster') return said(G.raidVillage(a));
+      if (k === 'understanding') return said(G.proposeAlliance(a));
+      if (k === 'feud') { const [x, y] = String(a).split('|'); return said(G.sowFeud(x, y)); }
+      if (k === 'famine') return said(G.aidVillage(a, 2000));
+      if (k === 'buyout') { const r = G.feastBundleBuyOut(); if (r && !r.ok && r.why) G.say(r.why); return said(r); }
+      if (k === 'capstone') {
+        const r = G.ladderDeliverCapstone(a);
+        if (r && !r.ok) G.say({ 'delivered': 'A capstone is already delivered — the seat is open.', 'veterans-short': 'Two living wave-4 veterans must stand for the tribute.', 'no-sealed-charter': 'No sealed trade charter stands yet.', 'scale-short': 'The charter needs a national-scale polity behind it.', 'no-bundle-feast': 'No feast bundle stands yet.', 'stage-short': 'The village must hold National Standing first.', 'tribute-failed': 'The tribute did not take — the veterans still stand. Try again when two stand ready.' }[r.reason] || 'That deed is not ready yet.');
+        return said(r);
+      }
+      if (k === 'relay') {
+        const parts = String(id).split(':');
+        const v = parts[1];
+        if (v === 'log') return said(G.switchboardLog());
+        if (v === 'confront') return said(G.confrontSwitchboard());
+        if (v === 'probe') return said(G.relayProbe());
+        if (v === 'reroute') return said(G.relayReroute(parts[2]));
+        if (v === 'deepen') return said(G.relayDeepen());
+        if (v === 'commune') return said(G.relayCommune());
+        if (v === 'use') {
+          const fn = { 'translate': 'relayTranslate', 'sanctuary': 'relaySanctuary', 'advocate': 'relayAdvocate', 'rewrite': 'relayRewrite', 'skim': 'relaySkim', 'relay-sight': 'relaySight', 'faithful-carry': 'relayCarry' }[parts[2]];
+          if (fn && typeof G[fn] === 'function') return said(G[fn](parts[3]));
+        }
+      }
+      return { ok: false };
+    },
+  };
+  Object.assign(Game, methods);
+})();
