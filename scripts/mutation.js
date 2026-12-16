@@ -15,6 +15,10 @@
 // eval must then pass. Either way the check must give the opposite result
 // without the mutant (the baseline), or the mutant proves nothing.
 //
+// Every process the check starts loads scripts/lib/mutant-fs.js (through
+// NODE_OPTIONS), so the mutant reaches tests that eval src without the
+// harness, require() it, or load the game in a child process.
+//
 // Results per mutant and check:
 //   killed    the check gave the expected result under the mutant
 //   survived  it did not: the check is blind to this breakage
@@ -32,6 +36,8 @@ const path = require('path');
 const { spawn } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
+const PRELOAD = path.join(__dirname, 'lib', 'mutant-fs.js');
+let logSeq = 0;
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const catalogPath = path.resolve(ROOT, opt('--catalog', 'scripts/mutants.json'));
@@ -52,7 +58,11 @@ function loadCatalog(file) {
     for (const e of edits) for (const k of ['file', 'find', 'replace']) if (typeof e[k] !== 'string') throw Error(`mutant ${m.id} needs a string ${k} in every edit`);
     if (ids.has(m.id)) throw Error('duplicate mutant id ' + m.id);
     ids.add(m.id);
-    if (!Array.isArray(m.checks) || !m.checks.length) throw Error(`mutant ${m.id} names no checks`);
+    // A suite mutant (scripts/mutation-standard.js) names its area instead:
+    // the area's tests are the checks. It may name targeted checks too.
+    if (m.area != null && typeof m.area !== 'string') throw Error(`mutant ${m.id}: area must be a string`);
+    if (m.checks == null && m.area) m.checks = [];
+    if (!Array.isArray(m.checks) || (!m.checks.length && !m.area)) throw Error(`mutant ${m.id} names no checks and no area`);
     for (const c of m.checks) {
       if (typeof c.cmd !== 'string' || !c.cmd.trim()) throw Error(`mutant ${m.id} has a check without cmd`);
       if (c.expect != null && c.expect !== 'fail' && c.expect !== 'pass') throw Error(`mutant ${m.id}: expect must be fail or pass`);
@@ -63,29 +73,45 @@ function loadCatalog(file) {
 
 // One check run: node <script> <args> from the repo root. Returns
 // {code, applied:Set, invalid:string|null, unused:Set, ms, tail}.
-function runCheck(cmd, mutantFile) {
+function runCheck(cmd, mutantFile, timeoutOverrideS) {
   return new Promise((resolve) => {
     const parts = cmd.trim().split(/\s+/);
+    let logFile = null;
     const env = Object.assign({}, process.env);
     delete env.SIM_MUTANT;
-    if (mutantFile) env.SIM_MUTANT = mutantFile;
+    if (mutantFile) {
+      env.SIM_MUTANT = mutantFile;
+      // Markers from every process, also children whose stderr the test
+      // captures and never prints (scripts/lib/mutant-fs.js).
+      env.SIM_MUTANT_LOG = logFile = path.join(os.tmpdir(), 'mutant-log-' + process.pid + '-' + (++logSeq) + '.txt');
+      // Every node process the check starts loads the mutant fs layer, so a
+      // test that evals src itself (no harness) or loads it in a child
+      // process sees the mutant too (scripts/lib/mutant-fs.js).
+      env.NODE_OPTIONS = ((env.NODE_OPTIONS || '') + ' --require ' + JSON.stringify(PRELOAD)).trim();
+    }
     const t0 = Date.now();
     const child = spawn(process.execPath, parts, { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '', err = '';
     child.stdout.on('data', d => { out += d; if (out.length > 200000) out = out.slice(-100000); });
     child.stderr.on('data', d => { err += d; if (err.length > 400000) err = err.slice(-200000); });
-    const timer = setTimeout(() => { try { child.kill(); } catch (e) { console.warn('[mutation] kill', e.message); } }, timeoutS * 1000);
+    const timer = setTimeout(() => { try { child.kill(); } catch (e) { console.warn('[mutation] kill', e.message); } }, (timeoutOverrideS || timeoutS) * 1000);
     child.on('close', (code, signal) => {
       clearTimeout(timer);
-      const applied = new Set(), unused = new Set();
+      if (logFile) { try { if (fs.existsSync(logFile)) { err += '\n' + fs.readFileSync(logFile, 'utf8'); fs.unlinkSync(logFile); } } catch (e) { console.warn('[mutation] marker log', e.message); } }
+      const applied = new Set(), unused = new Set(), edits = {};
       let invalid = null;
       for (const line of err.split(/\r?\n/)) {
-        let m = /^\[mutant\] applied (\S+)/.exec(line); if (m) applied.add(m[1]);
+        let m = /^\[mutant\] applied (\S+) edit (\d+)\/(\d+)/.exec(line);
+        if (m) { (edits[m[1]] = edits[m[1]] || { n: Number(m[3]), seen: new Set() }).seen.add(Number(m[2])); continue; }
+        m = /^\[mutant\] applied (\S+)/.exec(line); if (m) applied.add(m[1]);
         m = /^\[mutant\] unused (\S+)/.exec(line); if (m) unused.add(m[1]);
         m = /^\[mutant\] INVALID (.*)$/.exec(line); if (m) invalid = m[1];
       }
+      // A mutant ran when every one of its edits was applied in some process
+      // (a parent that never read the file may still report it unused).
+      const ran = new Set([...applied].filter(id => edits[id] && edits[id].seen.size === edits[id].n));
       const tail = (out + '\n' + err).split(/\r?\n/).filter(Boolean).slice(-6).join('\n');
-      resolve({ code: code == null ? (signal ? 124 : 1) : code, timedOut: !!signal, applied, unused, invalid, ms: Date.now() - t0, tail });
+      resolve({ code: code == null ? (signal ? 124 : 1) : code, timedOut: !!signal, applied, ran, unused, invalid, ms: Date.now() - t0, tail });
     });
   });
 }
@@ -101,7 +127,10 @@ async function pool(items, fn) {
 async function main() {
   const all = loadCatalog(catalogPath);
   const picks = only ? only.split(',').filter(Boolean) : null;
-  const sel = picks ? all.filter(m => picks.some(o => m.id === o || m.id.includes(o))) : all;
+  const picked = picks ? all.filter(m => picks.some(o => m.id === o || m.id.includes(o))) : all;
+  // Suite mutants without targeted checks are measured by mutation-standard.js.
+  const sel = picked.filter(m => m.checks.length);
+  if (picked.length > sel.length) console.log(`(${picked.length - sel.length} area-only mutants skipped: node scripts/mutation-standard.js measures them against their area's tests)`);
   if (args.includes('--list')) { for (const m of sel) console.log(m.id.padEnd(34), m.checks.map(c => (c.expect || 'fail') + ':' + c.cmd).join(' | ')); return 0; }
   if (!sel.length) { console.error('no mutant matches ' + only); return 2; }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mutants-'));
@@ -123,7 +152,7 @@ async function main() {
     const r = await runCheck(j.cmd, j.f);
     let verdict, detail = '';
     if (r.invalid) { verdict = 'invalid'; detail = r.invalid; }
-    else if (!r.applied.has(j.m.id) || r.unused.has(j.m.id)) { verdict = 'invalid'; detail = 'the check never loaded ' + (j.m.file || j.m.edits.map(e => e.file).join(', ')) + ' through the harness'; }
+    else if (!r.ran.has(j.m.id)) { verdict = 'invalid'; detail = 'the check never loaded ' + (j.m.file || j.m.edits.map(e => e.file).join(', ')) + ' through the harness'; }
     else if (r.timedOut) { verdict = 'survived'; detail = 'timed out (no verdict)'; }
     else {
       const gives = r.code === 0 ? 'pass' : 'fail';
@@ -149,4 +178,4 @@ async function main() {
 }
 
 if (require.main === module) main().then(code => process.exit(code), e => { console.error(e); process.exit(2); });
-module.exports = { loadCatalog, runCheck };
+module.exports = { loadCatalog, runCheck, pool, ROOT, PRELOAD };

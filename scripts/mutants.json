@@ -3,6 +3,7 @@
  "mutants": [
   {
    "id": "garden-weeds-kill-in-six",
+   "area": "gardens",
    "why": "the old chore: six untended days kill a crop",
    "file": "src/js/game.js",
    "find": "if (p.weeds >= care.untendedDeathDays) {",
@@ -15,6 +16,7 @@
   },
   {
    "id": "garden-weeds-free",
+   "area": "gardens",
    "why": "weeds cost nothing, so care means nothing",
    "file": "src/js/gardenCultivation.js",
    "find": "return Math.max(c.weedFloor, 1 - c.weedLossPerDay * w);",
@@ -27,6 +29,7 @@
   },
   {
    "id": "garden-yield-unscaled",
+   "area": "gardens",
    "why": "the calibrated yield scale is ignored",
    "file": "src/js/gardenCultivation.js",
    "find": "this.gardenProfile(plot.pid).units) : profile.units * rules().yieldScale;",
@@ -39,6 +42,7 @@
   },
   {
    "id": "garden-magic-keeper-only",
+   "area": "gardens",
    "why": "only the caretaker may cast (the old rule)",
    "file": "src/js/gardenCultivation.js",
    "find": "return (v.roster||[]).filter(id=>id!==this.villagerId&&",
@@ -51,6 +55,7 @@
   },
   {
    "id": "garden-magic-turn-unwired",
+   "area": "gardens",
    "why": "nothing in the day calls the magic turn",
    "file": "src/js/game.js",
    "find": "try { this.gardenMagicTurn(); } catch (eM)",
@@ -63,6 +68,7 @@
   },
   {
    "id": "garden-magic-weakest-first",
+   "area": "gardens",
    "why": "the weakest green hand casts first and wastes the day's cast",
    "file": "src/js/gardenCultivation.js",
    "find": ".sort((a,b)=>(b.plan.growth-a.plan.growth)||",
@@ -75,6 +81,7 @@
   },
   {
    "id": "garden-magic-free",
+   "area": "gardens",
    "why": "a resident casts without paying from their belly",
    "file": "src/js/gardenCultivation.js",
    "find": "if(npc)this.npcNeeds(vid).hunger=Math.min(100,(this.npcNeeds(vid).hunger||0)+plan.costKcal/25);",
@@ -87,6 +94,7 @@
   },
   {
    "id": "garden-no-volunteer",
+   "area": "gardens",
    "why": "beds nobody keeps stay unkept",
    "file": "src/js/gardenCultivation.js",
    "find": "if(!v.gardenKeeper&&!v.gardenKeeperDeclined&&this.gardenPlots().length)this.gardenVolunteer();",
@@ -99,6 +107,7 @@
   },
   {
    "id": "garden-volunteer-ignores-personality",
+   "area": "gardens",
    "why": "selfish residents volunteer like anyone",
    "file": "src/js/gardenCultivation.js",
    "find": ".filter(id=>magic(id)||!skip.includes(",
@@ -111,6 +120,7 @@
   },
   {
    "id": "garden-volunteer-over-refusal",
+   "area": "gardens",
    "why": "a volunteer overrides the player's No standing caretaker",
    "file": "src/js/gardenCultivation.js",
    "find": "if(!v.gardenKeeper&&!v.gardenKeeperDeclined&&",
@@ -123,6 +133,7 @@
   },
   {
    "id": "garden-sow-leaks-unknown-food",
+   "area": "gardens",
    "why": "a guided seed shows what it gives before you know the plant",
    "file": "src/js/game.js",
    "find": "kcalHarvest: guided ? null : val.kcalHarvest",
@@ -135,6 +146,7 @@
   },
   {
    "id": "garden-sow-wrong-ripe-day",
+   "area": "gardens",
    "why": "the sow choice gives a duration as if it were the day",
    "file": "src/js/gardenCultivation.js",
    "find": "ripeDay: day() + p.maturityDays",
@@ -150,6 +162,7 @@
   },
   {
    "id": "garden-seeds-quickest-first",
+   "area": "gardens",
    "why": "the old seed order: quickest crop first, not what a bed gives",
    "file": "src/js/game.js",
    "find": "(!!a.notFood - !!b.notFood) || ((b.perDay ?? -1) - (a.perDay ?? -1)) || ",
@@ -162,6 +175,7 @@
   },
   {
    "id": "fire-tell-cut",
+   "area": "conversation",
    "why": "the fire never hears your finds (ledger C5)",
    "file": "src/js/placeLore.js",
    "find": "toldTonight = toldTonight.concat(tellTheFire());",
@@ -174,6 +188,7 @@
   },
   {
    "id": "talk-trade-cut",
+   "area": "conversation",
    "why": "a held conversation never trades ground (ledger C5)",
    "file": "src/js/conversation.js",
    "find": "if (this.placeLoreTalk && vid && vid !== this.villagerId) this.placeLoreTalk(vid);",
@@ -186,6 +201,7 @@
   },
   {
    "id": "goal-info-fire-silent",
+   "area": "goals",
    "why": "nobody tells or hears anything at the fire: the info goal must go red",
    "edits": [
     {
@@ -202,6 +218,7 @@
   },
   {
    "id": "goal-skills-inert",
+   "area": "goals",
    "why": "human skills do nothing for anyone: removing them can no longer cost the village",
    "edits": [
     {
@@ -228,6 +245,7 @@
   },
   {
    "id": "goal-builds-no-system",
+   "area": "goals",
    "why": "the System never arrives, so the build paths are never gained",
    "edits": [
     {
@@ -244,6 +262,7 @@
   },
   {
    "id": "goal-selfishness-by-style",
+   "area": "goals",
    "why": "selfish sharing styles put 40% of their work into Haven (both villager work records: deeds and hard days): selfishness-by-personality must flip to met",
    "edits": [
     {
@@ -266,6 +285,7 @@
   },
   {
    "id": "goal-food-scarce",
+   "area": "goals",
    "why": "each villager's own day's food is cut to 30% at its source (villagerDayProduction), so food is truly scarce: food-limits must flip to met. Cutting forage alone did not: villagers eat their production, not forage (Q26).",
    "edits": [
     {
@@ -283,6 +303,7 @@
   },
   {
    "id": "goal-abilities-lifesaving",
+   "area": "goals",
    "why": "positive control: a resident holding any System ability takes no harm, so removing abilities must cost lives",
    "edits": [
     {
@@ -300,6 +321,7 @@
   },
   {
    "id": "goal-abilities-all-used",
+   "area": "goals",
    "why": "the player uses every action of every held ability each day (counted as a use even out of its fight context), and every villager casts every ability they hold: abilities-used must flip to met",
    "edits": [
     {
@@ -322,6 +344,7 @@
   },
   {
    "id": "goal-paths-easy-levels",
+   "area": "goals",
    "why": "positive control: track levels come at a tenth of the XP, so nearly every villager grows",
    "edits": [
     {
@@ -339,6 +362,7 @@
   },
   {
    "id": "garden-ripe-left-standing",
+   "area": "gardens",
    "why": "A ripe bed must be picked even when the pantry reads full: the wild keeps, a ripe crop does not.",
    "file": "src/js/game.js",
    "find": "(a.task === 'garden' && !this.gardenRipeWaiting())",
@@ -352,6 +376,7 @@
   },
   {
    "id": "goal-no-scattering",
+   "area": "goals",
    "why": "famine never scatters Haven, so runs run to the cap: the run-length goal must notice",
    "edits": [
     {
@@ -368,6 +393,7 @@
   },
   {
    "id": "goal-garden-barren",
+   "area": "goals",
    "why": "a bed gives nothing at harvest, magic or not: the gardens-worth-it goal must notice",
    "edits": [
     {
@@ -384,6 +410,7 @@
   },
   {
    "id": "goal-villagers-never-grow",
+   "area": "goals",
    "why": "villagers' System levels are never granted (no level sheets), so food cannot buy them power: the food-solution-power goal must notice",
    "edits": [
     {
@@ -400,6 +427,7 @@
   },
   {
    "id": "garden-magic-ignores-plain-ids",
+   "area": "gardens",
    "why": "Villagers hold abilities as plain ids; a plan that reads only {id, level} records leaves every villager's green magic unused (the bug the first test missed).",
    "file": "src/js/gardenCultivation.js",
    "find": ".map(a => typeof a === 'string' ? { id: a, level: 1 } : a).filter(Boolean);",
@@ -408,6 +436,640 @@
     {
      "cmd": "scripts/test-garden-revamp.js",
      "expect": "fail"
+    }
+   ]
+  },
+  {
+   "id": "food-night-burn-free",
+   "area": "food",
+   "why": "the night burns no kcal: metabolism off",
+   "file": "src/js/engine/calories.js",
+   "find": "    scholar.kcal -= need;",
+   "replace": "    scholar.kcal -= 0;"
+  },
+  {
+   "id": "food-starvation-harmless",
+   "area": "food",
+   "why": "a starving night costs no health",
+   "file": "src/js/engine/calories.js",
+   "find": "const incoming = Math.min(20, 2 + deficit / 180);",
+   "replace": "const incoming = 0;"
+  },
+  {
+   "id": "food-injuries-cost-nothing",
+   "area": "food",
+   "why": "injuries no longer raise the day's need",
+   "file": "src/js/engine/calories.js",
+   "find": "(scholar.injuries || []).forEach(() => { need += 150; });",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-eat-order-and-need.js"
+    }
+   ]
+  },
+  {
+   "id": "food-thirst-harmless",
+   "area": "food",
+   "why": "dehydration costs no health",
+   "file": "src/js/engine/calories.js",
+   "find": "scholar.health -= opts?.damage ? opts.damage(12, 'dehydration') : 12;",
+   "replace": "scholar.health -= 0;"
+  },
+  {
+   "id": "food-work-drinks-nothing",
+   "area": "food",
+   "why": "exertion no longer drinks hydration",
+   "file": "src/js/engine/calories.js",
+   "find": "return 30 + dayBurn + exert;",
+   "replace": "return 30 + dayBurn;"
+  },
+  {
+   "id": "food-spoil-off-by-one",
+   "area": "food",
+   "why": "food spoils a day late (boundary flipped)",
+   "file": "src/js/food.js",
+   "find": "&& (it.spoilDay + (bonus || 0)) <= this.state.scholar.day;",
+   "replace": "&& (it.spoilDay + (bonus || 0)) < this.state.scholar.day;"
+  },
+  {
+   "id": "food-eat-freshest-first",
+   "area": "food",
+   "why": "Eat takes the freshest food first and lets the rest rot",
+   "file": "src/js/game.js",
+   "find": "scholar.inventory.sort((a, b) => (a.spoilDay ?? 99999) - (b.spoilDay ?? 99999));",
+   "replace": "scholar.inventory.sort((a, b) => (b.spoilDay ?? 99999) - (a.spoilDay ?? 99999));",
+   "checks": [
+    {
+     "cmd": "scripts/test-eat-order-and-need.js"
+    }
+   ]
+  },
+  {
+   "id": "food-eat-inedible",
+   "area": "food",
+   "why": "Eat swallows food not yet edible (unknown/unprocessed)",
+   "file": "src/js/game.js",
+   "find": "i.units > 0 && i.edible !== false && !isSpoiled(i));",
+   "replace": "i.units > 0 && !isSpoiled(i));",
+   "mustKill": "\"Food must be known-edible AND in edible state.\" (food.js header)",
+   "checks": [
+    {
+     "cmd": "scripts/test-eat-order-and-need.js"
+    }
+   ]
+  },
+  {
+   "id": "food-villagers-never-starve",
+   "area": "food",
+   "why": "unfed villagers take no starvation harm",
+   "file": "src/js/game.js",
+   "find": "if (ateAll < need * 0.6 && !fasting) {",
+   "replace": "if (ateAll < need * 0 && !fasting) {"
+  },
+  {
+   "id": "food-villagers-skip-own-catch",
+   "area": "food",
+   "why": "villagers no longer eat what they catch first",
+   "file": "src/js/game.js",
+   "find": "const ownEat = Math.min(produced, need);",
+   "replace": "const ownEat = 0;"
+  },
+  {
+   "id": "combat-armor-ignores-pierce",
+   "area": "combat",
+   "why": "armor-pierce no longer pierces",
+   "file": "src/js/game.js",
+   "find": "const effP = p * (1 - pr);",
+   "replace": "const effP = p;"
+  },
+  {
+   "id": "combat-player-armor-off",
+   "area": "combat",
+   "why": "the player's armor absorbs nothing",
+   "file": "src/js/game.js",
+   "find": "if (t.kind === 'player' && typeof this.armorBonus === 'function' && !bypassArmor) {",
+   "replace": "if (false && t.kind === 'player' && typeof this.armorBonus === 'function' && !bypassArmor) {"
+  },
+  {
+   "id": "combat-villager-armor-off",
+   "area": "combat",
+   "why": "villagers' worn armor absorbs nothing",
+   "file": "src/js/game.js",
+   "find": "(t.varmor || 0) > 0 && !bypassArmor) {",
+   "replace": "(t.varmor || 0) > 1e9 && !bypassArmor) {"
+  },
+  {
+   "id": "combat-tactical-skips-worn",
+   "area": "combat",
+   "why": "tactical hits skip worn avoidance (Phase Shawl)",
+   "file": "src/js/game.js",
+   "find": "dmg = this.wornDamage(t.kind === 'player' ? this.villagerId : t.villagerId, dmg, { scene: 'tactical', body: t });",
+   "replace": "void 0;",
+   "mustKill": "AGENTS.md: \"Route each real incoming human HP hit through Game.wornDamage\""
+  },
+  {
+   "id": "combat-min-health-ignored",
+   "area": "combat",
+   "why": "addHealth ignores the nonlethal floor",
+   "file": "src/js/game.js",
+   "find": "if (Number.isFinite(opts?.minHealth) && opts.minHealth > 0) {",
+   "replace": "if (false) {",
+   "mustKill": "AGENTS.md: \"The positive minHealth option preserves a nonlethal floor\""
+  },
+  {
+   "id": "combat-no-dodge",
+   "area": "combat",
+   "why": "footwork never dodges",
+   "file": "src/js/game.js",
+   "find": "if (dodgeCh > 0 && Math.random() < dodgeCh) {",
+   "replace": "if (false && dodgeCh > 0 && Math.random() < dodgeCh) {"
+  },
+  {
+   "id": "contest-duel-cap-flipped",
+   "area": "contests",
+   "why": "at the round cap the MORE-hurt duelist wins",
+   "file": "src/js/contestEngine.js",
+   "find": "const out = (ha / sa.maxHp) >= (hb / sb.maxHp) ? 'aWon' : 'bWon';",
+   "replace": "const out = (ha / sa.maxHp) <= (hb / sb.maxHp) ? 'aWon' : 'bWon';",
+   "checks": [
+    {
+     "cmd": "scripts/test-duel-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "contest-temper-inverted",
+   "area": "contests",
+   "why": "bold duelists break sooner, cautious later",
+   "file": "src/js/contestEngine.js",
+   "find": "- (s.temper === 'bold' ? 0.1 : 0) + (s.temper === 'cautious' ? 0.1 : 0), 0.15, 0.6);",
+   "replace": "+ (s.temper === 'bold' ? 0.1 : 0) - (s.temper === 'cautious' ? 0.1 : 0), 0.15, 0.6);"
+  },
+  {
+   "id": "contest-duel-weapon-ignored",
+   "area": "contests",
+   "why": "side A's weapon adds nothing to duel blows",
+   "file": "src/js/contestEngine.js",
+   "find": "roll([4 + sa.wb, 8 + sa.wb])",
+   "replace": "roll([4, 8])",
+   "checks": [
+    {
+     "cmd": "scripts/test-duel-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "contest-every-yield-kills",
+   "area": "contests",
+   "why": "every finishing duel blow kills (the 60% rule gone)",
+   "file": "src/js/contestEngine.js",
+   "find": "if (d >= sb.maxHp * 0.6) return finish(Object.assign(rec, { outcome: 'bDied'",
+   "replace": "if (d >= 0) return finish(Object.assign(rec, { outcome: 'bDied'",
+   "checks": [
+    {
+     "cmd": "scripts/test-duel-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "contest-partner-may-be-player",
+   "area": "contests",
+   "why": "a lone duelist can be cast against the player",
+   "file": "src/js/contestEngine.js",
+   "find": "if (id === pid || id === this.villagerId) continue; // never self, never the player",
+   "replace": "if (id === pid) continue; // never self, never the player"
+  },
+  {
+   "id": "contest-making-flipped",
+   "area": "contests",
+   "why": "a making contest is won by scoring BELOW the bar",
+   "file": "src/js/contestEngine.js",
+   "find": "results[pid] = sc[pid] >= diff\n          ? { outcome: 'won', detail: `${sc[pid].toFixed(1)} vs ${diff}`, log: [`${stats[pid].name} makes something",
+   "replace": "results[pid] = sc[pid] < diff\n          ? { outcome: 'won', detail: `${sc[pid].toFixed(1)} vs ${diff}`, log: [`${stats[pid].name} makes something"
+  },
+  {
+   "id": "contest-group-loser-wins",
+   "area": "contests",
+   "why": "in a group making contest the worst score wins",
+   "file": "src/js/contestEngine.js",
+   "find": "falls flat.`] };\n        return results;\n      }\n      const best = Math.max(...pids.map(pid => sc[pid]));\n      for (const pid of pids) results[pid] = { outcome: sc[pid] === best ? 'won' : 'lost'",
+   "replace": "falls flat.`] };\n        return results;\n      }\n      const best = Math.max(...pids.map(pid => sc[pid]));\n      for (const pid of pids) results[pid] = { outcome: sc[pid] !== best ? 'won' : 'lost'"
+  },
+  {
+   "id": "brain-ignores-low-pantry",
+   "area": "brain",
+   "why": "a low pantry no longer raises forage/cook duty",
+   "file": "src/js/villager-brain.js",
+   "find": "      if (needs.pantryLow) {\n        var forageW",
+   "replace": "      if (false) {\n        var forageW"
+  },
+  {
+   "id": "brain-ignores-thirst",
+   "area": "brain",
+   "why": "low water no longer raises water duty",
+   "file": "src/js/villager-brain.js",
+   "find": "      if (needs.waterLow) {\n        var ww",
+   "replace": "      if (false) {\n        var ww",
+   "checks": [
+    {
+     "cmd": "scripts/test-duty-dawn-candidates.js"
+    }
+   ]
+  },
+  {
+   "id": "brain-no-commitment",
+   "area": "brain",
+   "why": "a committed pursuit gets no commitment bonus",
+   "file": "src/js/villager-brain.js",
+   "find": "var score = base * comp * (committed ? COMMIT_MULT : 1);",
+   "replace": "var score = base * comp;"
+  },
+  {
+   "id": "brain-pulls-garden-keeper",
+   "area": "brain",
+   "why": "DUTY pulls the standing garden keeper away from Haven",
+   "file": "src/js/villager-brain.js",
+   "find": "if (gk && gk === vid) return out;",
+   "replace": "void gk;"
+  },
+  {
+   "id": "brain-dead-take-duty",
+   "area": "brain",
+   "why": "the dead are offered duty",
+   "file": "src/js/villager-brain.js",
+   "find": "if (vpDead && vpDead.dead) return out;",
+   "replace": "void vpDead;",
+   "checks": [
+    {
+     "cmd": "scripts/test-duty-dawn-candidates.js"
+    }
+   ]
+  },
+  {
+   "id": "brain-considerations-ignored",
+   "area": "brain",
+   "why": "utility considerations no longer multiply (any candidate scores full)",
+   "file": "src/js/villager-brain.js",
+   "find": "for (var i = 0; i < cons.length; i++) { prod *= cons[i].curve; if (prod <= 0) { prod = 0; break; } }",
+   "replace": "for (var i = 0; i < cons.length; i++) { prod *= 1; }"
+  },
+  {
+   "id": "ability-no-hunger-gate",
+   "area": "abilities",
+   "why": "a starving body still casts",
+   "file": "src/js/foodPower.js",
+   "find": "if ((s.kcal || 0) < HUNGER_GATE_KCAL) {",
+   "replace": "if ((s.kcal || 0) < 0) {",
+   "mustKill": "\"Abilities should be stronger, and they were always meant to be powered by food.\" (AGENTS.md)"
+  },
+  {
+   "id": "ability-tier-cost-free",
+   "area": "abilities",
+   "why": "abilities without a declared cost burn nothing",
+   "file": "src/js/foodPower.js",
+   "find": "return TIER_KCAL[ab.tier] || DEFAULT_KCAL;",
+   "replace": "return 0;",
+   "mustKill": "\"they were always meant to be powered by food\" (AGENTS.md)"
+  },
+  {
+   "id": "ability-never-overcharged",
+   "area": "abilities",
+   "why": "a topped-up fighter is never overcharged",
+   "file": "src/js/foodPower.js",
+   "find": "return (s.kcal || 0) >= OVERCHARGE_FRAC * cap;",
+   "replace": "return false;"
+  },
+  {
+   "id": "ability-villager-starving-casts",
+   "area": "abilities",
+   "why": "a starving villager's body still casts",
+   "file": "src/js/foodPower.js",
+   "find": "return !n || (n.hunger || 0) < V_BODY_HUNGER_GATE;",
+   "replace": "return true;"
+  },
+  {
+   "id": "ability-unheld-usable",
+   "area": "abilities",
+   "why": "useAbility runs an ability nobody holds",
+   "file": "src/js/abilityActions.js",
+   "find": "if (!_held) {\n        this.say('You don\\'t have that ability.",
+   "replace": "if (false) {\n        this.say('You don\\'t have that ability."
+  },
+  {
+   "id": "ability-precheck-after-pay",
+   "area": "abilities",
+   "why": "a refused per-fight precheck no longer refuses (the tap pays for a no-op)",
+   "file": "src/js/abilityActions.js",
+   "find": "if (!preR2.ok) {",
+   "replace": "if (false) {"
+  },
+  {
+   "id": "ability-acts-twice",
+   "area": "abilities",
+   "why": "a turn-cost action is allowed after you already acted",
+   "file": "src/js/abilityActions.js",
+   "find": "if (_pp && _pp.acted) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-ability-actions-20261007.js"
+    }
+   ]
+  },
+  {
+   "id": "godpath-tie-classifies",
+   "area": "godpath",
+   "why": "a tie between two paths still names a class",
+   "file": "src/js/godpath.js",
+   "find": "if (!best || counts[best] < min || counts[best] <= second) return null;",
+   "replace": "if (!best || counts[best] < min) return null;"
+  },
+  {
+   "id": "godpath-skills-count",
+   "area": "godpath",
+   "why": "human skills count toward a god class",
+   "file": "src/js/godpath.js",
+   "find": "    for (const id of (ids || [])) {\n      const d = defOf(id);\n      if (!d || d.lane !== 'magic' || !d.path) continue;",
+   "replace": "    for (const id of (ids || [])) {\n      const d = defOf(id);\n      if (!d || !d.path) continue;",
+   "mustKill": "\"let's not confuse human skills and alien abilities\" (AGENTS.md)"
+  },
+  {
+   "id": "godpath-one-ability-class",
+   "area": "godpath",
+   "why": "one magic ability names a class",
+   "file": "src/js/godpath.js",
+   "find": "const min = ((D.rules || {}).recognize || {}).minAbilities || 3;",
+   "replace": "const min = 1;"
+  },
+  {
+   "id": "godpath-lean-reveals-unknown",
+   "area": "godpath",
+   "why": "pathLean scores abilities the holder does not know",
+   "file": "src/js/godpath.js",
+   "find": "if (typeof opts.knows === 'function' && !opts.knows(abilityId)) return 0;",
+   "replace": "void opts;",
+   "mustKill": "\"If you don't know, it doesn't show.\" (AGENTS.md)"
+  },
+  {
+   "id": "godpath-starving-overcharge",
+   "area": "godpath",
+   "why": "villagers overcharge while the village starves",
+   "file": "src/js/godpath.js",
+   "find": "if (tier === 'starving') return 1;",
+   "replace": "void tier;"
+  },
+  {
+   "id": "godpath-endless-absorb",
+   "area": "godpath",
+   "why": "an absorb shield never runs out",
+   "file": "src/js/godpath.js",
+   "find": "      ab.hits -= 1;\n      if (ab.hits <= 0) delete s._absorb;",
+   "replace": "      ab.hits -= 0;\n      if (ab.hits <= 0) delete s._absorb;"
+  },
+  {
+   "id": "table-gates-on-godhood",
+   "area": "table",
+   "why": "the lesser seat needs a recognised god class",
+   "file": "src/js/table.js",
+   "find": "const lesser = w1 >= 4 && w2 >= 4",
+   "replace": "const lesser = !!(this.godpathClass && this.godpathClass('player')) && w1 >= 4 && w2 >= 4",
+   "mustKill": "\"the table prices the run, never gates on godhood\" (AGENTS.md, docs/TABLE.md)"
+  },
+  {
+   "id": "table-lesser-skips-late-war",
+   "area": "table",
+   "why": "the lesser seat no longer asks for the late war",
+   "file": "src/js/table.js",
+   "find": "w3 >= 3 && w4 >= 2 && w5 >= 1 && contestsN >= 3",
+   "replace": "w3 >= 3 && contestsN >= 3",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-seat-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "table-full-without-capstone",
+   "area": "table",
+   "why": "the full seat needs no ladder capstone",
+   "file": "src/js/table.js",
+   "find": "if (full && full.ok && lad.peak >= 3 && lad.capstone) return",
+   "replace": "if (full && full.ok) return"
+  },
+  {
+   "id": "table-seat-floor-off",
+   "area": "table",
+   "why": "paths ignore their minimum seat",
+   "file": "src/js/table.js",
+   "find": "if ((order[seat.seat] || 0) < (order[def.minSeat || 'lesser'] || 0)) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-seat-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "table-waiting-free",
+   "area": "table",
+   "why": "overtime no longer docks earned path strength",
+   "file": "src/js/table.js",
+   "find": "- (pr.earned ? otPen : 0)",
+   "replace": "- 0",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-seat-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seat-mid-fight",
+   "area": "table",
+   "why": "the seat can be taken mid-encounter",
+   "file": "src/js/table.js",
+   "find": "if (this.inCombat() || this.state.scholar.monster) return 'Finish the current encounter before taking your seat.';",
+   "replace": ""
+  },
+  {
+   "id": "table-grounding-easy",
+   "area": "table",
+   "why": "grounded at 25 instead of 75",
+   "file": "src/js/table.js",
+   "find": "if (g >= 75) return 'grounded';",
+   "replace": "if (g >= 25) return 'grounded';"
+  },
+  {
+   "id": "save-nested-writes-partial",
+   "area": "saves",
+   "why": "a nested save mid-settlement writes the partial state",
+   "file": "src/js/timeSettlement.js",
+   "find": "if(active&&active.state===state){active.requested=true;return 'deferred';}",
+   "replace": ""
+  },
+  {
+   "id": "save-after-failed-settlement",
+   "area": "saves",
+   "why": "a failed settlement may still be saved",
+   "file": "src/js/timeSettlement.js",
+   "find": "if(failed.has(state))return 'settlement_failed';",
+   "replace": "",
+   "mustKill": "docs/TIME-SETTLEMENT.md / AGENTS.md: \"deferred is a save request, never durable success\""
+  },
+  {
+   "id": "save-incomplete-clock",
+   "area": "saves",
+   "why": "an incomplete clock is committed",
+   "file": "src/js/timeSettlement.js",
+   "find": "if(!Number.isInteger(this.dayPart)||this.dayPart<0||this.dayPart>3||",
+   "replace": "if(false&&!Number.isInteger(this.dayPart)||this.dayPart<0&&false||this.dayPart>3&&false||",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-time-save-failures.js"
+    }
+   ]
+  },
+  {
+   "id": "save-resurrects-tombstone",
+   "area": "saves",
+   "why": "a wiped run's stale tab can save it back",
+   "file": "src/js/engine/state.js",
+   "find": "if (isTombstoned(key)) return 'tombstoned';",
+   "replace": ""
+  },
+  {
+   "id": "save-stale-overwrites",
+   "area": "saves",
+   "why": "a stale tab overwrites newer progress",
+   "file": "src/js/engine/state.js",
+   "find": "if (diskSeq > memSeq) return 'stale';",
+   "replace": ""
+  },
+  {
+   "id": "save-unmigrated-promoted",
+   "area": "saves",
+   "why": "an old save with no migration path is silently stamped current instead of refused",
+   "file": "src/js/engine/state.js",
+   "find": "if (typeof fn !== 'function') return null; // no path: refuse",
+   "replace": "if (typeof fn !== 'function') { s.version = s.version + 1; continue; } // no path: refuse"
+  },
+  {
+   "id": "save-seq-frozen",
+   "area": "saves",
+   "why": "saveSeq never advances",
+   "file": "src/js/engine/state.js",
+   "find": "state.saveSeq = Math.max(diskSeq, memSeq) + 1;",
+   "replace": "state.saveSeq = Math.max(diskSeq, memSeq);"
+  },
+  {
+   "id": "prey-fish-on-land",
+   "area": "prey",
+   "why": "fish are no longer water-bound",
+   "file": "src/js/encounters.js",
+   "find": "return !!(def && def.waterAffinity === 'in');",
+   "replace": "return false;",
+   "mustKill": "AGENTS.md: \"Fish need explicit water habitat\""
+  },
+  {
+   "id": "prey-net-on-dry-land",
+   "area": "prey",
+   "why": "a gill net sets on dry land (replaces prey-creek-not-water: equivalent, genDetail writes no creek cells; census of seeds 1/7/42/99 found 0 in 66 creek tiles)",
+   "file": "src/js/game.js",
+   "find": "if (t.type !== 'creek' && t.type !== 'wetland' && t.type !== 'pond') {\n        this.say('Nets need water",
+   "replace": "if (false) {\n        this.say('Nets need water",
+   "checks": [
+    {
+     "cmd": "scripts/test-water-prey.js"
+    }
+   ]
+  },
+  {
+   "id": "prey-fish-never-hide",
+   "area": "prey",
+   "why": "a fish that slips under resurfaces at once",
+   "file": "src/js/encounters.js",
+   "find": "  G.encHideWaterPrey = function (a) {\n    a.pstate = 'hiding'; a.hideTurns = 3;",
+   "replace": "  G.encHideWaterPrey = function (a) {\n    a.pstate = 'hiding'; a.hideTurns = 0;"
+  },
+  {
+   "id": "prey-evasion-free",
+   "area": "prey",
+   "why": "a missed lunge at a fish costs no kcal",
+   "file": "src/js/food.js",
+   "find": "s.kcal = Math.max(0, s.kcal - 50); // same paid strike-evasion attempt",
+   "replace": "s.kcal = Math.max(0, s.kcal - 0); // same paid strike-evasion attempt"
+  },
+  {
+   "id": "prey-unknown-method-ready",
+   "area": "prey",
+   "why": "an unknown hunt method (net) counts as ready",
+   "file": "src/js/encounters.js",
+   "find": "    // action/item yet; do not silently count it as hunt preparation.\n    return false;",
+   "replace": "    // action/item yet; do not silently count it as hunt preparation.\n    return true;",
+   "mustKill": "AGENTS.md: \"unknown tool methods must never count as ready\""
+  },
+  {
+   "id": "prey-everyone-knows-animals",
+   "area": "prey",
+   "why": "every animal reads as known (knowledge gate off)",
+   "file": "src/js/encounters.js",
+   "find": "try { return this.canShow('animal', id, 'name'); }",
+   "replace": "try { return true; }",
+   "mustKill": "\"If you don't know, it doesn't show.\" (AGENTS.md)"
+  },
+  {
+   "id": "lore-story-ignores-depletion",
+   "area": "conversation",
+   "why": "the told story ignores how you left the ground (tells the full yield of a picked place)",
+   "file": "src/js/placeLore.js",
+   "find": "        const story = Math.round(kcal * (a.ground && LEFT[a.ground] != null ? LEFT[a.ground] : 1));",
+   "replace": "        const story = Math.round(kcal);"
+  },
+  {
+   "id": "lore-fire-tells-absent",
+   "area": "conversation",
+   "why": "people away from the fire hear what was told there",
+   "file": "src/js/placeLore.js",
+   "find": "        if (n && n.nx === hx && n.ny === hy) out.push(vid);",
+   "replace": "        out.push(vid);",
+   "checks": [
+    {
+     "cmd": "scripts/test-fire-both-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "lore-best-own-secondhand",
+   "area": "conversation",
+   "why": "a villager passes on hearsay as their own best ground",
+   "file": "src/js/placeLore.js",
+   "find": "if (!p || p.src !== 'seen' || !(p.forage > 0)) continue;",
+   "replace": "if (!p || !(p.forage > 0)) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fire-both-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "goal-abilities-powerless",
+   "area": "goals",
+   "why": "no body can cast: every System ability refuses, so taking abilities away changes nothing. Judged on the 16 goal seeds of the baseline panel: at 8 seeds the goal is not met even at the frozen root 3766f83883.",
+   "edits": [
+    {
+     "file": "src/js/foodPower.js",
+     "find": "if ((s.kcal || 0) < HUNGER_GATE_KCAL) {",
+     "replace": "if (true) {"
+    },
+    {
+     "file": "src/js/foodPower.js",
+     "find": "return !n || (n.hunger || 0) < V_BODY_HUNGER_GATE;",
+     "replace": "return false;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/goals-eval.js --goal abilities-make-or-break --n 16 --par 8 --strict"
     }
    ]
   }

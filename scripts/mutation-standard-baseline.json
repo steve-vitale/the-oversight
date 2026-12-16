@@ -1,0 +1,63 @@
+{
+ "schemaVersion": 1,
+ "at": "2026-12-16T04:31:23.136Z",
+ "node": "v24.13.0",
+ "_doc": "Kill rate by area of the suite at this commit (scripts/mutation-standard.js --write-baseline). A later run below these rates has slipped. Raise it by strengthening tests; never lower it to make a run pass.",
+ "areas": {
+  "gardens": {
+   "rate": 1,
+   "killed": 15,
+   "valid": 15
+  },
+  "conversation": {
+   "rate": 1,
+   "killed": 5,
+   "valid": 5
+  },
+  "food": {
+   "rate": 1,
+   "killed": 10,
+   "valid": 10
+  },
+  "combat": {
+   "rate": 1,
+   "killed": 6,
+   "valid": 6
+  },
+  "contests": {
+   "rate": 1,
+   "killed": 7,
+   "valid": 7
+  },
+  "brain": {
+   "rate": 1,
+   "killed": 6,
+   "valid": 6
+  },
+  "abilities": {
+   "rate": 1,
+   "killed": 7,
+   "valid": 7
+  },
+  "godpath": {
+   "rate": 1,
+   "killed": 6,
+   "valid": 6
+  },
+  "table": {
+   "rate": 1,
+   "killed": 7,
+   "valid": 7
+  },
+  "saves": {
+   "rate": 1,
+   "killed": 7,
+   "valid": 7
+  },
+  "prey": {
+   "rate": 1,
+   "killed": 6,
+   "valid": 6
+  }
+ }
+}

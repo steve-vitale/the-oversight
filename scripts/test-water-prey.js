@@ -77,6 +77,10 @@ function check(name,value){assert(value,name);checks++;console.log('PASS '+name)
   check(def.id+' unknown cue gated',!G.encAnimalKnown(def.id)&&G.encAnimalCue(def.id)===null);
   G.encIdentifyAnimal(def.id);check(def.id+' learned cue is substantive',G.encAnimalKnown(def.id)&&typeof G.encAnimalCue(def.id)==='string'&&G.encAnimalCue(def.id).length>30);
  }
+ // A gill net needs water: refused on dry ground (net kept), set in a creek.
+ {const t0=t.type;s.inventory=[{itemId:'gill_net',name:'Gill net',units:1}];t.nets=[];t.type='meadow';G.log=[];G.setNet();
+  check('gill net refused on dry ground and kept',(t.nets||[]).length===0&&G.hasItem('gill_net')&&G.log.some(x=>/Nets need water/.test(x.text||x)));
+  t.type='creek';G.setNet();check('control: gill net sets in a creek',t.nets.length===1&&!G.hasItem('gill_net'));t.nets=[];t.type=t0;}
  s.inventory=[];s.tools=[];check('unimplemented net is not a free ready method',G.encMethodToolReady('net')===false);
  check('unknown method is not silently ready',G.encMethodToolReady('nonexistent_method')===false);
  check('known free methods remain ready',G.encMethodToolReady('hands')&&G.encMethodToolReady('chase')&&G.encMethodToolReady('stick'));

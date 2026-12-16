@@ -1,0 +1,97 @@
+{
+ "schemaVersion": 1,
+ "_doc": "The mutation standard (docs/EVALUATION.md, Mutation standard; Steve 2026-12-15: \"Tests mean nothing without mutation proof.\" and \"Use our old sims and testing to base our mutation testing standards off of.\"). Areas group the suite check.js runs (godpath validate/ladder, scripts/godpath/test-*.js, scripts/green-list.txt minus quarantine) by what each test names: a test belongs to an area when its path matches `name` or its source text matches `content` (the area's own API). Mutants in scripts/mutants.json carry `area`; scripts/mutation-standard.js runs each against its area's tests. thresholdBy follows scripts/goals.json: 'proposed' is our reading of Steve's words, awaiting his call.",
+ "standard": {
+  "minKillRate": 0.8,
+  "minMutantsPerArea": 4,
+  "thresholdBy": "proposed",
+  "timeoutSeconds": 120,
+  "_why": "minKillRate: proposed (no number in Steve's words). A kill is what check.js already counts as a failure: exit non-zero or a 120 s timeout. Ratchet: an area's kill rate may not fall below the rate recorded in scripts/mutation-standard-baseline.json, the way goals-eval.js reports a met goal that is no longer met as slipped. mustKill mutants (a rule in Steve's own words or AGENTS.md) must be killed, always."
+ },
+ "sim": {
+  "_doc": "Sim-level mutants (checks running scripts/goals-eval.js) are judged by the balance contract's paired statistics (scripts/balance-metrics.json, scripts/lib/balance-scorecard.js): matched seeds, per-seed paired differences, a deterministic 1000-sample bootstrap 95% interval, at least minimumPairs pairs. Killed only when the goal's verdict flips AND the paired interval of its measure excludes zero in the flip's direction (a 'signal', never a 'watch'). Noise is never a kill.",
+  "minimumPairs": 8,
+  "bootstrapSamples": 1000,
+  "metrics": {
+   "_doc": "The measure each goal's verdict reads (scripts/goals-eval.js MEASURE metrics). A list means every one must hold: the minimum is bootstrapped.",
+   "food-limits": "residentDaysGain",
+   "food-solution-power": "spearman",
+   "skills-make-or-break": "residentDaysLoss",
+   "abilities-make-or-break": "residentDaysLoss",
+   "abilities-used": ["playerUsedShare", "villagerUsedShare"],
+   "builds-gained": "pathShare",
+   "villagers-own-paths": "grewShare",
+   "selfishness-by-personality": "ratio",
+   "gardens-worth-it": "ratio",
+   "info-both-ways": "runShare",
+   "run-length": "meanEndDay"
+  }
+ },
+ "areas": {
+  "food": {
+   "why": "metabolism, eating, spoilage, villager meals and starvation",
+   "name": "food|eat|meal|pantry|kcal|famine|hunger|starv|spoil|cook|granary|forage|survival|feast|ration|hydrat|thirst|water-fire|dryline|dawn",
+   "content": "resolveDay|dailyNeed|hydrationBurn|villageEats|villagerMealDay|isSpoiled|sweepSpoiled|hurtFromStarvation|pantryDraw|\\.eat\\(\\)"
+  },
+  "combat": {
+   "why": "incoming damage, armor, dodge, worn avoidance, the nonlethal floor",
+   "name": "combat|fight|damage|armor|brawler|dmg|strike|dodge|phase-shawl|wound|bear|zombie|ffight|aggro|chase",
+   "content": "tbDamage|addHealth|wornDamage|hurtVillager|armorReduction|armorBonus|driveFights|startCombat"
+  },
+  "contests": {
+   "why": "duels, making contests, contest damage and prizes",
+   "name": "contest|duel|arena|moot|shows",
+   "content": "duelFight|contestResolve|_cx[A-Z]|contestEngine"
+  },
+  "brain": {
+   "why": "villager-brain duty candidates, utility scoring, beliefs",
+   "name": "brain|vbrain|duty|agency|objective|assign|npc-|villager-",
+   "content": "vbrain|dutyBelievedNeeds|villagerBrain|objDangerBelief|vbrainScore|brainCandidates"
+  },
+  "abilities": {
+   "why": "useAbility, food-powered costs and gates, overcharge",
+   "name": "abilit|foodpower|overcharge|synergy|buildaround|evolution|pellet|signature|sig-",
+   "content": "useAbility|abilityKcalCost|foodPowerGate|abilityPowerMult|payActionCost|villagerBodyCanCast|overcharged"
+  },
+  "godpath": {
+   "why": "class recognition, path lean, villager power, absorbs",
+   "name": "godpath|godhood|pantheon|subclass|ascen",
+   "content": "recognizeClass|godpathClass|pathLean|villagerPowerMult|absorbPlayerHit|Godpath\\.|classify\\("
+  },
+  "table": {
+   "why": "the endgame Table: seats, doors, pricing, grounding, entry",
+   "name": "table|seat|ending|finale|grounding|overtime|win-|wincensus|winpath",
+   "content": "tableSeat|tableEarnedPaths|tableEntryBlock|groundingTier|tableMissingBars|tablePreview|fullSeatShortfall|tableTakeSeat"
+  },
+  "saves": {
+   "why": "save status, tombstones, staleness, migrations, time settlement",
+   "name": "save|persist|settle|continue|offline|sleep|time-of-day|action-clock",
+   "content": "migrateSave|tombston|saveSeq|timeSettlement|deferSettlementSave|state\\.save\\(|S\\.state\\.load|listSaves"
+  },
+  "prey": {
+   "why": "animal encounters: water habitat, hiding, strike evasion, hunt-method readiness, knowledge gates",
+   "name": "prey|animal|hunt|fish|trap|snare|carcass|predat|ducks|lockjaw",
+   "content": "encWaterPrey|encWaterCell|encHideWaterPrey|encMethodToolReady|encAnimalKnown|encAnimalCue|encStrike|encSpawn"
+  },
+  "gardens": {
+   "why": "beds, care, green-hand casts, volunteers, sowing",
+   "name": "garden|plant|sow|harvest|lifeseed|regrow|teachplant",
+   "content": "gardenPlots|gardenCapacity|gardenMagicTurn|gardenVolunteer|gardenSow|gardenKeeper|gardenCultivation"
+  },
+  "conversation": {
+   "why": "talk and place lore: what is heard and told",
+   "name": "convo|conversation|dialog|talk|gossip|place-lore|place-teaches|fire-both",
+   "content": "placeLore|convoTopic|conversationTurn|talkTrade|fireTell"
+  },
+  "goals": {
+   "why": "whole-game goals (scripts/goals.json), sim-level",
+   "sim": true,
+   "name": "^scripts/goals-eval\\.js$",
+   "content": "^$"
+  }
+ },
+ "unmeasured": {
+  "_doc": "Green-list areas with no mutants yet. The standard requires every area to carry mutants; these are open, listed so nobody mistakes their green tests for proof.",
+  "areas": ["knowledge", "travel", "social", "alien", "audio", "camps", "crisis", "disease", "raids-waves", "succession", "journeys", "nomad", "scale-national", "party", "trade-market", "ui-render"]
+ }
+}

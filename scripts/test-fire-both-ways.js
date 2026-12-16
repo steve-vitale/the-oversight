@@ -80,11 +80,20 @@ function ok(name, cond, extra) {
   const k0 = before.tx + ',' + before.ty;
   ok('control: untold, they still go there', (pc[k0] || 0) > 0, JSON.stringify({ p0, pc }));
   ok('control: nothing was told', G.placeLoreToldTonight().length === 0);
+  // Someone away from the fire tonight: they are not there to hear it.
+  const absent = roster.find(id => !home.slice(0, 5).includes(id) && id !== forager) || home[home.length - 1];
+  let awayAt = null;
+  for (let yy = 0; yy < 9 && !awayAt; yy++) for (let xx = 0; xx < 9 && !awayAt; xx++) if (!G.isSafeTile(xx, yy) && !(xx === before.tx && yy === before.ty)) awayAt = { x: xx, y: yy };
+  const absentWas = G.npcNode(absent) ? { x: G.npcNode(absent).nx, y: G.npcNode(absent).ny } : null;
+  G.npcSetNode(absent, awayAt.x, awayAt.y);
   // Now told.
   await quietLog(() => G.placeLoreHearFire());
+  if (absentWas) G.npcSetNode(absent, absentWas.x, absentWas.y);
   const told = G.placeLoreToldTonight();
   const t = told.find(x => x.x === before.tx && x.y === before.ty);
-  ok('what you found today is told to everyone at the fire', t && t.gave === 0 && t.story === 0 && home.every(id => t.to.includes(id)), JSON.stringify(t));
+  const atFire = home.filter(id => id !== absent);
+  ok('what you found today is told to everyone at the fire', t && t.gave === 0 && t.story === 0 && atFire.every(id => t.to.includes(id)), JSON.stringify(t));
+  ok('someone away from the fire does not hear it', t && !t.to.includes(absent) && !(mem(absent, before.tx, before.ty) && mem(absent, before.tx, before.ty).src === 'told'), JSON.stringify({ absent, to: t && t.to }));
   const m = mem(forager, before.tx, before.ty);
   const tile = G.tileAt(before.tx, before.ty);
   ok('it is in their own place memory as a story', m && m.src === 'told' && m.toldBy === G.villagerId && m.forage === 0 && m.terrain === (tile && tile.type), JSON.stringify(m));
@@ -144,7 +153,12 @@ function ok(name, cond, extra) {
   const talker = home[4];
   const S = free([P, Q, { x: before.tx, y: before.ty }]);
   G.vbrainNotePlace(talker, S.x, S.y, { forage: 520 });
-  const Y = free([P, Q, S, { x: before.tx, y: before.ty }]);
+  // Hearsay they carry is richer than their own ground; it is not theirs to
+  // tell as their best (bestOwn reads only what they saw).
+  const Z = free([P, Q, S, { x: before.tx, y: before.ty }]);
+  G.vbrainNotePlace(talker, Z.x, Z.y, { secondhand: true, toldBy: home[0], forage: 950 });
+  ok('setup: the talker carries hearsay richer than their own ground', mem(talker, Z.x, Z.y) && mem(talker, Z.x, Z.y).src === 'told' && mem(talker, Z.x, Z.y).forage === 950, JSON.stringify(mem(talker, Z.x, Z.y)));
+  const Y = free([P, Q, S, Z, { x: before.tx, y: before.ty }]);
   G.placeTellYield('forage', Y.x, Y.y, { who: 'you', kcal: 900, items: { 'Wild onion': 5 }, empty: false, ground: 'thinning' });
   for (const a of G.state.placeGains[Y.x + ',' + Y.y]) a.toldFire = true; // not told at a fire: only talk can carry it
   // Control: the same conversation with the trade cut.
@@ -156,6 +170,7 @@ function ok(name, cond, extra) {
   await hold(talker);
   const heard = gainsOf(S).find(a => a.who === talker && a.act === 'forage');
   ok('a held conversation: they tell you their best ground, heard at once', heard && heard.heard && heard.told && heard.kcal === 520, JSON.stringify(gainsOf(S)));
+  ok('hearsay is not passed on as their own ground', !gainsOf(Z).some(a => a.who === talker), JSON.stringify(gainsOf(Z)));
   const ly = G.placeYield(S.x, S.y);
   ok('and the place says who told it', ly && ly.acts.forage && /520/.test(ly.acts.forage.why) && !/^You/.test(ly.acts.forage.why), JSON.stringify(ly && ly.acts.forage));
   const ty = mem(talker, Y.x, Y.y);

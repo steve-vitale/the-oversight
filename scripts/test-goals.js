@@ -39,7 +39,7 @@ const mlist = Array.isArray(mutants) ? mutants : mutants.mutants;
 let base = null;
 try { base = JSON.parse(fs.readFileSync(path.join(__dirname, 'goals-baseline.json'), 'utf8')); } catch (e) { console.warn('no goals baseline: ' + e.message); }
 for (const g of SPEC.goals) {
-  const checks = mlist.flatMap(m => m.checks.filter(c => new RegExp('goals-eval\\.js\\b.*--goal\\s+(\\S*,)?' + g.id.replace(/-/g, '\\-') + '(,|\\s|$)').test(c.cmd)).map(c => ({ m, c })));
+  const checks = mlist.flatMap(m => (m.checks || []).filter(c => new RegExp('goals-eval\\.js\\b.*--goal\\s+(\\S*,)?' + g.id.replace(/-/g, '\\-') + '(,|\\s|$)').test(c.cmd)).map(c => ({ m, c })));
   ok(checks.length > 0, `${g.id}: a mutant proves its measure`);
   const met = base && (base.goals || []).find(x => x.id === g.id);
   // Not met in the baseline: a positive control, or a breaking mutant if
