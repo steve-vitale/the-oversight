@@ -1,0 +1,271 @@
+#!/usr/bin/env node
+// goals-probe.js: one seeded run for the whole-game goals eval
+// (scripts/goals-eval.js, docs/EVALUATION.md "Goals"). It records what
+// happened in the world, never what the code under test says about itself:
+// who is alive, who went hungry, where the pantry's food came from, how many
+// days of work went into the garden and into foraging, which abilities were
+// held and used, how each villager grew, what was told around the fire.
+//
+// Env: SEED, POLICY (capable | playloop), DAYS, ARM, OUT.
+// ARM is a counterfactual applied at every upkeep and daily hook:
+//   none       the game as it is
+//   skills     every human skill removed (player background skills, the
+//              skill lane, villagers' npcSkills)
+//   abilities  every System ability removed (player and villagers)
+//   fed        nobody is hungry: residents' hunger 0, player kcal topped up,
+//              each villager's day covers their need, the pantry never bare
+//              (kept at FED_FLOOR, never filled toward its cap). The first
+//              version filled the pantry to its cap, which switched on
+//              the full-pantry rule and drew raids (fed Havens lost people).
+//   nogarden   no garden can exist (capacity 0, beds cleared)
+//   ordinarygarden  nobody can cast on the beds (calibration: the garden
+//              without invested gardening magic)
+// GARDEN_YIELD_SCALE (calibration only, scripts/garden-calibrate.js) sets
+// gardening.json yieldScale in the loaded copy. NEIGHBOURS_SETTLED=1
+// (calibration only) gives every neighbour a split deal so raids never stage.
+// Arms are experiments run by this probe; they are not source mutants.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const { loadGame, setupGame, quietLog, runDays } = require('./sim-harness.js');
+
+const ARMS = ['none', 'skills', 'abilities', 'fed', 'nogarden', 'ordinarygarden'];
+const FED_FLOOR = 2000; // fed arm: the pantry is kept at least this full (about two days of its measured draw)
+
+async function probe({ seed, policyName, days, arm }) {
+  if (!ARMS.includes(arm)) throw Error('unknown arm ' + arm);
+  const pmod = require(path.join(__dirname, 'policies', policyName + '.js'));
+  const policy = pmod[policyName] || pmod;
+  const { Game: G } = await loadGame({ seed, fullTelemetry: true });
+  await quietLog(() => setupGame(G, 'Columbus, Ohio'));
+  const warn = (where, e) => console.warn('[goals-probe] ' + where + ': ' + (e && e.message || e));
+
+  const A = {
+    stock: {}, taskDays: {}, taskKcal: {}, gardenPlayerTicks: 0, gardenPlayerKcal: 0, gardenHarvestEvents: 0,
+    casts: { player: 0, keeper: 0, other: 0 }, castBy: {}, playerUse: {}, playerUseFail: {}, heldDays: {}, npcHeldDays: {},
+    npcUse: {}, hungry: 0, residentDays: 0, lowPantryDays: 0, sampleDays: 0, told: 0, bedDeaths: { weeds: 0, other: 0 },
+    forageTrips: 0, forageKcal: 0, forageDays: 0, work: {}, present: {}, startLevels: {}, startAbilities: {}, startRoster: 0, maxRoster: 0, fedKcal: 0,
+  };
+  let curTask = null;
+
+  // Where pantry food comes from, attributed to the assignment being worked.
+  const stock = G.stockPantry;
+  G.stockPantry = function (kcal, name, opts) {
+    const before = this.pantryKcal ? this.pantryKcal() : 0;
+    const r = stock.apply(this, arguments);
+    const got = Math.max(0, (this.pantryKcal ? this.pantryKcal() : 0) - before);
+    const key = (curTask ? curTask + ':' : '') + String(name || '?');
+    A.stock[key] = (A.stock[key] || 0) + got;
+    if (curTask) A.taskKcal[curTask] = (A.taskKcal[curTask] || 0) + got;
+    return r;
+  };
+  // One day of duty is counted once, under the task it was finally worked as
+  // (the pantry throttle can turn forage into a wood run by calling again).
+  const roa = G.resolveOneAssignment, frames = [];
+  G.resolveOneAssignment = function (vid, a) {
+    const fr = { task: (a && a.task) || '?', delegated: false };
+    if (frames.length) frames[frames.length - 1].delegated = true;
+    frames.push(fr); curTask = fr.task;
+    try { return roa.apply(this, arguments); }
+    finally {
+      frames.pop();
+      if (!fr.delegated) A.taskDays[fr.task] = (A.taskDays[fr.task] || 0) + 1;
+      curTask = frames.length ? frames[frames.length - 1].task : null;
+    }
+  };
+  // A villager's own foraging trip (the villager brain): its whole haul and
+  // its length in days (four parts to a day). The yardstick for the garden.
+  const haul = G.placeLoreVillagerHaul;
+  if (haul) G.placeLoreVillagerHaul = function (vid, away, kcal) {
+    A.forageTrips++; A.forageKcal += Math.max(0, Math.round(kcal) || 0); A.forageDays += Math.max(1, (away && away.duration) || 4) / 4;
+    return haul.apply(this, arguments);
+  };
+  const rec = G.recordWorkHist;
+  if (rec) G.recordWorkHist = function (vid, kcal) { A.work[vid] = (A.work[vid] || 0) + (Math.round(kcal) || 0); return rec.apply(this, arguments); };
+  // The player's own garden work, in ticks, and what it put in pack or pantry.
+  const foodNow = () => {
+    let t = 0;
+    for (const i of (G.state.scholar.inventory || [])) t += (i.kcalEach || 0) * (i.units == null ? 1 : i.units);
+    return t + (G.pantryKcal ? G.pantryKcal() : 0);
+  };
+  for (const fn of ['makePlot', 'sowPlot', 'tendGarden', 'harvestGarden', 'reclaimGarden', 'cultivateGarden']) {
+    const orig = G[fn];
+    if (typeof orig !== 'function') continue;
+    G[fn] = function (vid) {
+      const npc = (fn === 'cultivateGarden' || fn === 'reclaimGarden') && vid != null && vid !== this.villagerId;
+      const t0 = this._absTick(), k0 = fn === 'harvestGarden' ? foodNow() : 0;
+      const r = orig.apply(this, arguments);
+      if (!npc) A.gardenPlayerTicks += Math.max(0, this._absTick() - t0);
+      if (fn === 'harvestGarden') A.gardenPlayerKcal += Math.max(0, foodNow() - k0);
+      if (fn === 'cultivateGarden' && r) {
+        const who = npc ? (vid === (this.state.village || {}).gardenKeeper ? 'keeper' : 'other') : 'player';
+        A.casts[who]++;
+        const k = npc ? String(vid) : 'player'; A.castBy[k] = (A.castBy[k] || 0) + 1;
+      }
+      return r;
+    };
+  }
+  const taken = G.gardenHarvestTaken;
+  G.gardenHarvestTaken = function () { A.gardenHarvestEvents++; return taken.apply(this, arguments); };
+  const ua = G.useAbility;
+  G.useAbility = function (id, act) {
+    const r = ua.apply(this, arguments);
+    const k = id + '.' + act, box = r ? A.playerUse : A.playerUseFail;
+    box[k] = (box[k] || 0) + 1;
+    return r;
+  };
+  const note = G.vbrainNotePlace;
+  if (note) G.vbrainNotePlace = function (vid, x, y, o) { if (o && o.secondhand && o.toldBy === this.villagerId) A.told++; return note.apply(this, arguments); };
+  const tick = G.gardenTick;
+  if (tick) G.gardenTick = function () {
+    const before = this.gardenPlots().filter(p => p.dead).length;
+    const r = tick.apply(this, arguments);
+    A.bedDeaths.weeds += Math.max(0, this.gardenPlots().filter(p => p.dead).length - before);
+    return r;
+  };
+
+  // ---- the arm ----
+  const v0 = () => G.state.village || {};
+  const residents = () => (v0().roster || []).filter(id => { const p = G.getPerson && G.getPerson(id); return p && !p.dead; });
+  if (arm === 'nogarden') {
+    G.gardenCapacity = () => 0;
+  }
+  if (arm === 'ordinarygarden') G.gardenMagicPlan = () => null;
+  // fed: every villager's day covers their own need (their production never
+  // falls short of it; any surplus is theirs as usual).
+  if (arm === 'fed') {
+    const vdp = G.villagerDayProduction;
+    G.villagerDayProduction = function (person) { return Math.max(vdp.apply(this, arguments), (person && person.kcalPerDay) || 2000); };
+  }
+  if (process.env.GARDEN_YIELD_SCALE) G.data.gardening.yieldScale = Number(process.env.GARDEN_YIELD_SCALE);
+  // NEIGHBOURS_SETTLED (calibration only): every neighbour holds a split
+  // deal on the shared ground, as if the player had made it at their fire,
+  // so commons raids never stage. Measures what a garden gives once the
+  // neighbours are handled; it is not a game rule.
+  if (process.env.NEIGHBOURS_SETTLED) {
+    const ct = G.commonsTick;
+    G.commonsTick = function () {
+      for (const ov of (G.state.otherVillages || [])) {
+        ov.commons = ov.commons || { strainUs: 0, strainThem: 0, tension: 0, deal: null, depleteMult: 1, strainTiles: [], rumorStage: 0 };
+        if (!ov.commons.deal) ov.commons.deal = 'split';
+      }
+      return ct.apply(this, arguments);
+    };
+  }
+  const applyArm = () => {
+    const v = v0();
+    if (arm === 'abilities') {
+      G.state.scholar.abilities = [];
+      for (const k of Object.keys(v.npcAbilities || {})) v.npcAbilities[k] = [];
+    } else if (arm === 'skills') {
+      G.state.scholar.backgroundAbilities = [];
+      G.skillLaneEntries = () => [];
+      for (const k of Object.keys(v.npcSkills || {})) v.npcSkills[k] = [];
+    } else if (arm === 'fed') {
+      for (const id of residents()) { if (id === G.villagerId) continue; const n = G.npcNeeds(id); if (n) n.hunger = 0; }
+      G.state.scholar.kcal = Math.max(G.state.scholar.kcal || 0, 2000);
+      // The pantry never stands bare (the famine clock counts bare-pantry
+      // days), but it is never filled toward its cap either: a full pantry
+      // switches on the full-pantry rule and draws raids, which would
+      // measure fullness, not hunger.
+      try {
+        const short = FED_FLOOR - G.pantryKcal();
+        if (short > 0) { stock.call(G, short, 'fed-arm', {}); A.fedKcal += short; }
+      } catch (e) { warn('fed pantry', e); }
+    } else if (arm === 'nogarden') {
+      const plots = G.gardenPlots(); if (plots.length) plots.length = 0;
+      v.gardenKeeper = null;
+    }
+  };
+  const levelsOf = (vid) => { const g = ((v0().npcXp || {})[vid] || {}).granted || {}; let n = 0; for (const x of Object.values(g)) n += typeof x === 'number' ? x : (Array.isArray(x) ? x.length : 1); return n; };
+  const ablOf = (vid) => ((v0().npcAbilities || {})[vid] || []).map(a => a && (a.id || a));
+  const sample = () => {
+    const v = v0();
+    A.sampleDays++;
+    const ids = residents();
+    A.maxRoster = Math.max(A.maxRoster, ids.length);
+    if ((G.pantryKcal ? G.pantryKcal() : 0) < 500) A.lowPantryDays++;
+    for (const id of ids) {
+      if (id === G.villagerId) continue;
+      A.residentDays++;
+      A.present[id] = (A.present[id] || 0) + 1;
+      if (!(id in A.startLevels)) { A.startLevels[id] = levelsOf(id); A.startAbilities[id] = ablOf(id); }
+      const n = G.npcNeeds(id);
+      if (n && (n.hunger || 0) >= 80) A.hungry++;
+      for (const a of ablOf(id)) A.npcHeldDays[a] = (A.npcHeldDays[a] || 0) + 1;
+    }
+    for (const a of (G.state.scholar.abilities || [])) { const id = a && (a.id || a); A.heldDays[id] = (A.heldDays[id] || 0) + 1; }
+  };
+  const wrapped = Object.assign({}, policy, {
+    upkeep(Gm, ctx) { applyArm(); const r = policy.upkeep ? policy.upkeep.call(policy, Gm, ctx) : undefined; applyArm(); return r; },
+    daily(Gm, ctx) {
+      applyArm();
+      const r = policy.daily ? policy.daily.call(policy, Gm, ctx) : undefined;
+      applyArm();
+      try { sample(); } catch (e) { warn('sample', e); }
+      return r;
+    },
+  });
+  if (policy.setup) wrapped.setup = policy.setup.bind(policy);
+  const ctx = {};
+  A.startRoster = residents().length;
+  try { if (wrapped.setup) wrapped.setup(G, ctx); } catch (e) { warn('setup', e); }
+  await quietLog(() => runDays(G, wrapped, { days, ctx }));
+
+  // ---- read the world ----
+  const v = v0(), tel = G.state.telemetry || [];
+  const count = (pred, key) => { const c = {}; for (const e of tel) if (pred(e)) { const k = key(e); c[k] = (c[k] || 0) + 1; } return c; };
+  for (const e of tel) {
+    if (e.type === 'villager_ability_use' || e.type === 'combat_brain_cast') { const id = e.ability || e.id || '?'; A.npcUse[id] = (A.npcUse[id] || 0) + 1; }
+  }
+  for (const [k, n] of Object.entries(A.castBy)) if (k !== 'player') { const held = ablOf(k).find(a => a === 'green_thumb' || a === 'green_whisper') || 'green_thumb'; A.npcUse[held] = (A.npcUse[held] || 0) + n; }
+  const deaths = tel.filter(e => e.type === 'death');
+  const human = deaths.filter(e => e.player || e.kind === 'villager' || e.kind === 'person' || e.kind === 'player');
+  // A Haven that scattered or died out is lost: the people who walked away
+  // are nobody's residents (the first version counted them alive, so a run
+  // that scattered on day 7 looked like a full Haven).
+  const runEnd = G.state.runEnd || null;
+  const villageLost = !!G.villageLost || !!(runEnd && runEnd.reason === 'village-lost');
+  const aliveRaw = residents().length;
+  const alive = villageLost ? 0 : aliveRaw;
+  const abilityDefs = {};
+  for (const a of (G.data.abilities || [])) abilityDefs[a.id] = { path: a.path || null, lane: a.lane || null, actions: (a.actions || []).length };
+  const heard = (() => { let n = 0; for (const list of Object.values(G.state.placeGains || {})) for (const r of (list || [])) if (r && r.who && r.who !== G.villagerId && r.heard) n++; return n; })();
+  const out = {
+    seed, policy: policyName, arm, days,
+    day: G.state.scholar.day, over: !!G.over, won: !!G.state.won,
+    alive, startRoster: A.startRoster, maxRoster: A.maxRoster, communityLost: alive === 0 || villageLost, aliveRaw, runEnd: runEnd ? (runEnd.reason + (runEnd.why ? ':' + runEnd.why : '')) : null,
+    humanDeaths: human.length, deathCauses: count(e => e.type === 'death' && (e.player || e.kind === 'villager' || e.kind === 'person' || e.kind === 'player'), e => String(e.cause || '?')),
+    hungry: A.hungry, residentDays: A.residentDays, lowPantryDays: A.lowPantryDays, sampleDays: A.sampleDays,
+    pantryEnd: Math.round(G.pantryKcal ? G.pantryKcal() : 0), fedKcal: A.fedKcal,
+    stock: A.stock, taskDays: A.taskDays, taskKcal: A.taskKcal,
+    forage: { trips: A.forageTrips, kcal: A.forageKcal, days: A.forageDays },
+    garden: {
+      playerTicks: A.gardenPlayerTicks, playerKcal: A.gardenPlayerKcal, harvestEvents: A.gardenHarvestEvents,
+      villagerKcal: Object.entries(A.stock).filter(([k]) => /Garden harvest/.test(k)).reduce((t, [, n]) => t + n, 0),
+      keeperDays: A.taskDays.garden || 0, casts: A.casts, bedDeaths: A.bedDeaths,
+      beds: (() => { try { return G.gardenPlots().map(p => ({ pid: p.pid, planted: p.plantedDay, dead: !!p.dead, last: p.lastHarvest || 0 })); } catch (e) { return null; } })(),
+    },
+    combat: count(e => e.type === 'combat_end', e => String(e.result)),
+    playerUse: A.playerUse, playerUseFail: A.playerUseFail, heldDays: A.heldDays, npcHeldDays: A.npcHeldDays, npcUse: A.npcUse,
+    told: A.told, heard, abilityDefs,
+    villagers: Object.keys(A.present).map(vid => {
+      const p = G.getPerson ? G.getPerson(vid) : null, pers = (p && p.personality) || {};
+      const end = ablOf(vid);
+      let goal = null; try { goal = G.npcGoal ? G.npcGoal(vid) : null; } catch (e) { warn('goal', e); }
+      let calling = null; try { const c = G.villagerCalling ? G.villagerCalling(vid) : null; calling = c && c.path || null; } catch (e) { warn('calling', e); }
+      return { vid, alive: !!(p && !p.dead), days: A.present[vid], sharing: pers.sharing || null, temper: pers.temperament || null,
+        levelsGained: Math.max(0, levelsOf(vid) - (A.startLevels[vid] || 0)), abilitiesGained: end.filter(a => !(A.startAbilities[vid] || []).includes(a)).length,
+        abilities: end, work: A.work[vid] || 0, goal: goal && (goal.id || goal.kind || goal) || null, calling };
+    }),
+  };
+  return out;
+}
+
+if (require.main === module) {
+  const seed = Number(process.env.SEED || 7), days = Number(process.env.DAYS || 60);
+  probe({ seed, policyName: process.env.POLICY || 'capable', days, arm: process.env.ARM || 'none' })
+    .then(out => { const s = JSON.stringify(out); if (process.env.OUT) fs.writeFileSync(process.env.OUT, s); else process.stdout.write(s + '\n'); })
+    .catch(e => { console.error(e && e.stack || e); process.exit(1); });
+}
+module.exports = { probe, ARMS };

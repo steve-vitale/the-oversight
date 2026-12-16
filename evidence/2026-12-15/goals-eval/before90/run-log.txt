@@ -1,0 +1,22 @@
+goals: 11 goals, 136 runs, par 11
+  20/136 runs, 45s
+  40/136 runs, 71s
+  60/136 runs, 99s
+  80/136 runs, 124s
+  100/136 runs, 149s
+  120/136 runs, 174s
+
+goal                         met   by policy
+food-limits                  NO    capable:no {"hungryShare":0.064,"aliveGain":0.563,"lostSaved":1}  playloop:no {"hungryShare":0.07,"aliveGain":0,"lostSaved":0}
+food-solution-power          NO    capable:no {"spearman":0.279,"meanIntakePerResidentDay":174.254,"meanPowerPerResident":6.062}  playloop:yes {"spearman":0.545,"meanIntakePerResidentDay":66.201,"meanPowerPerResident":1.79}
+skills-make-or-break         NO    capable:yes {"aliveLoss":1.313,"lostMore":2,"aliveNone":2.313,"aliveCut":1}  playloop:no {"aliveLoss":0,"lostMore":0,"aliveNone":0,"aliveCut":0}
+abilities-make-or-break      NO    capable:yes {"aliveLoss":1.938,"lostMore":3,"aliveNone":2.313,"aliveCut":0.375}  playloop:no {"aliveLoss":0,"lostMore":0,"aliveNone":0,"aliveCut":0}
+abilities-used               NO    capable:no {"playerUsedShare":0.733,"playerHeld":30,"villagerUsedShare":0.139,"villagerHeld":36,"playerNeverUsed":["aegis_link","bribe","iron_stomach","long_table","mending_hands","second_wind","trophy_room","unbreakable"],"villagerNeverUsed":["aegis_link","bird_strike","blink","bribe","cheese_wheel","coin_guard","foresight","freeze_tag","gravity_well","green_thumb","green_whisper","iron_stomach","landslide","leech","live_broadcast","long_table","mending_hands","molt","pack_hunt","raise_earth","retribution","second_wind","static_toss","stoke","switcheroo","the_crowd_moves","trophy_room","turncoat","unbreakable","war_cry","water_breathing"]}  playloop:no {"playerUsedShare":0.667,"playerHeld":15,"villagerUsedShare":0.138,"villagerHeld":29,"playerNeverUsed":["freeze_tag","iron_stomach","raise_earth","second_wind","trophy_room"],"villagerNeverUsed":["aegis_link","bird_strike","bribe","cheese_wheel","coin_guard","foresight","freeze_tag","gravity_well","green_thumb","green_whisper","iron_stomach","long_table","mending_hands","molt","pack_hunt","raise_earth","scream_cheese","second_wind","static_toss","stoke","switcheroo","the_crowd_moves","trophy_room","unbreakable","war_cry"]}
+builds-gained                yes   capable:yes {"pathShare":1,"paths":10,"missing":[]}  playloop:yes {"pathShare":1,"paths":10,"missing":[]}
+villagers-own-paths          NO    capable:yes {"villagers":183,"grewShare":0.896,"topGoal":"family","topGoalShare":0.082}  playloop:no {"villagers":153,"grewShare":0.549,"topGoal":"alone","topGoalShare":0.085}
+selfishness-by-personality   NO    capable:no {"generous":74,"selfish":39,"generousWorkPerDay":393.908,"selfishWorkPerDay":493.893,"ratio":0.798}  playloop:no {"generous":77,"selfish":39,"generousWorkPerDay":320.621,"selfishWorkPerDay":328.297,"ratio":0.977}
+gardens-worth-it             yes   capable:yes {"gardenKcal":421205,"gardenWorkDays":110.521,"gardenKcalPerDay":3811.091,"forageKcalPerDay":822.565,"ratio":4.633,"harvests":42,"bedsDiedToWeeds":114,"casts":{"player":412,"keeper":0,"other":0}}  playloop:yes {"gardenKcal":305690,"gardenWorkDays":131.146,"gardenKcalPerDay":2330.917,"forageKcalPerDay":848.113,"ratio":2.748,"harvests":205,"bedsDiedToWeeds":0,"casts":{"player":694,"keeper":0,"other":0}}
+info-both-ways               yes   playloop:yes {"runShare":1,"heardPer10":7.236,"toldPer10":12.59}
+run-length                   yes   capable:yes {"meanEndDay":84.625,"ended":8,"runs":8,"capped":0}
+
+196s

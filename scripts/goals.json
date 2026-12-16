@@ -1,0 +1,218 @@
+{
+ "schemaVersion": 1,
+ "_doc": "Whole-game goals eval (docs/EVALUATION.md, Goals). Each goal is Steve's own words (law: the quote must appear verbatim in its source), one measure computed by scripts/goals-eval.js from real runs (scripts/goals-probe.js), and a threshold. thresholdBy says who set the number: 'steve' when he gave it, 'proposed' when it is our reading of his words, awaiting his call. Thresholds are set from the words before measuring, never moved to make a change pass. A goal not met yet stays red, owned by its ledger item. Every goal is proven by mutants in scripts/mutants.json: breaking what it measures must flip it to not met (or, for a goal not met yet, a positive control that makes the goal true must flip it to met).",
+ "seeds": [
+  5001,
+  5002,
+  5003,
+  5004,
+  5005,
+  5006,
+  5007,
+  5008,
+  5009,
+  5010,
+  5011,
+  5012,
+  5013,
+  5014,
+  5015,
+  5016
+ ],
+ "_seedsDoc": "Goal seeds. Never tune numbers on these: calibration uses the screening seeds (7, 42, 99, 1234, 555, 777, 2026, 31337 and the rest of the 16) so the eval stays a holdout.",
+ "days": 90,
+ "policies": [
+  "capable",
+  "playloop"
+ ],
+ "long": {
+  "policy": "capable",
+  "days": 200,
+  "seeds": 8
+ },
+ "goals": [
+  {
+   "id": "food-limits",
+   "source": "docs/godpath/STEVE-ANSWERS.md",
+   "steve": "Food should be one of the biggest limiters to success and survival of a haven.",
+   "measure": "Pair each seed with the same seed where nobody can go hungry (arm fed). Food limits the haven when residents do go hungry in the real game, and when without the limit the village clearly does better: more resident-days (people kept, for longer), or whole runs saved. A Haven that scatters is lost, its people no longer residents.",
+   "threshold": {
+    "hungryShareMin": 0.05,
+    "residentDaysGainMin": 0.1,
+    "lostSavedMin": 2
+   },
+   "rule": "hungry resident-days / resident-days >= hungryShareMin, and (resident-days(fed) / resident-days(none) - 1 >= residentDaysGainMin, or runs lost in none but not in fed, minus the reverse, >= lostSavedMin), for every policy",
+   "thresholdBy": "proposed",
+   "arms": [
+    "none",
+    "fed"
+   ],
+   "ledger": "C14"
+  },
+  {
+   "id": "food-solution-power",
+   "source": "docs/godpath/STEVE-ANSWERS.md",
+   "steve": "Places that find a great food solution gain quite a bit of power whether they are physical or magic build.",
+   "measure": "Across the real runs, the havens that bring in more food per resident-day are the ones whose people grow more (track levels and abilities gained per resident).",
+   "threshold": {
+    "spearmanMin": 0.3
+   },
+   "rule": "Spearman rank correlation between pantry intake per resident-day and power gained per resident, over the seeds, >= spearmanMin, for every policy",
+   "thresholdBy": "proposed",
+   "arms": [
+    "none"
+   ],
+   "ledger": "C14"
+  },
+  {
+   "id": "skills-make-or-break",
+   "source": "docs/godpath/STEVE-ANSWERS.md",
+   "steve": "the abilities and skills earned and developed as well as the choices of synergistic ones should make or break the game.",
+   "measure": "Pair each seed with the same seed where every human skill is removed (arm skills). Skills make or break the run when removing them costs the village resident-days (people, and how long Haven keeps them) or whole runs.",
+   "threshold": {
+    "residentDaysLossMin": 0.1,
+    "lostMoreMin": 3
+   },
+   "rule": "1 - resident-days(cut) / resident-days(none) >= residentDaysLossMin, or runs lost with them removed but not in none, minus the reverse, >= lostMoreMin, for every policy. A Haven that scatters is lost.",
+   "thresholdBy": "proposed",
+   "arms": [
+    "none",
+    "skills"
+   ],
+   "ledger": "C15"
+  },
+  {
+   "id": "abilities-make-or-break",
+   "source": "docs/godpath/STEVE-ANSWERS.md",
+   "steve": "the abilities and skills earned and developed as well as the choices of synergistic ones should make or break the game.",
+   "measure": "The same pairing, removing every System ability from the player and the villagers (arm abilities).",
+   "threshold": {
+    "residentDaysLossMin": 0.1,
+    "lostMoreMin": 3
+   },
+   "rule": "1 - resident-days(cut) / resident-days(none) >= residentDaysLossMin, or runs lost with them removed but not in none, minus the reverse, >= lostMoreMin, for every policy. A Haven that scatters is lost.",
+   "thresholdBy": "proposed",
+   "arms": [
+    "none",
+    "abilities"
+   ],
+   "ledger": "C15"
+  },
+  {
+   "id": "abilities-used",
+   "source": "docs/godpath/STEVE-ANSWERS.md",
+   "steve": "All build types and abilities being gained and actually used?",
+   "measure": "Of the abilities with an action that someone held for at least 5 days in the panel, the share that someone actually used. Player and villagers are counted separately.",
+   "threshold": {
+    "usedShareMin": 0.9,
+    "heldDaysMin": 5
+   },
+   "rule": "player used/held >= usedShareMin and villager used/held >= usedShareMin, for every policy",
+   "thresholdBy": "proposed",
+   "arms": [
+    "none"
+   ],
+   "ledger": "C15"
+  },
+  {
+   "id": "builds-gained",
+   "source": "docs/godpath/STEVE-ANSWERS.md",
+   "steve": "All build types and abilities being gained and actually used?",
+   "measure": "Every build path in abilities.json (hunter, forager, brawler and the rest) is held by somebody, player or villager, at a run's end, somewhere in the panel.",
+   "threshold": {
+    "pathShareMin": 1.0
+   },
+   "rule": "paths held at some run's end / all paths >= pathShareMin, for every policy",
+   "thresholdBy": "steve",
+   "arms": [
+    "none"
+   ],
+   "ledger": "C15"
+  },
+  {
+   "id": "villagers-own-paths",
+   "source": "docs/godpath/STEVE-ANSWERS.md",
+   "steve": "Each villager needs to pursue their own path to success and power.",
+   "measure": "Of the villagers who lived at Haven 30 days or more, the share who grew (a track level or an ability gained), and how spread their goals are.",
+   "threshold": {
+    "grewShareMin": 0.75,
+    "topGoalShareMax": 0.5
+   },
+   "rule": "grew share >= grewShareMin and the most common goal's share <= topGoalShareMax, for every policy",
+   "thresholdBy": "proposed",
+   "arms": [
+    "none"
+   ],
+   "ledger": "C6"
+  },
+  {
+   "id": "selfishness-by-personality",
+   "source": "docs/godpath/STEVE-ANSWERS.md",
+   "steve": "To varying degree of selfishness depending on personality.",
+   "measure": "Work done for Haven per day (the pulling-weight ledger, recordWorkHist) by sharing style. Generous styles (generous, open-handed, communal) should give clearly more of themselves to Haven than selfish styles (selfish, hoarder, stingy, grudging, secretive).",
+   "threshold": {
+    "generousOverSelfishMin": 1.15,
+    "minVillagersPerGroup": 5
+   },
+   "rule": "mean work/day of generous villagers / mean work/day of selfish villagers >= generousOverSelfishMin, with at least minVillagersPerGroup in each group, for every policy",
+   "thresholdBy": "proposed",
+   "arms": [
+    "none"
+   ],
+   "ledger": "C6"
+  },
+  {
+   "id": "gardens-worth-it",
+   "source": "docs/godpath/STEVE-ANSWERS.md",
+   "steve": "Gardens need to be worth it if they're going to take that long and require so much care.",
+   "measure": "Food a garden actually delivered (harvests into pack or pantry) per day of work put into it (a caretaker's day, or the player's garden time at 384 ticks to a working day), against food a villager's foraging trip brought home per day away, in the same runs.",
+   "threshold": {
+    "ratioMin": 1.0,
+    "laborDaysMin": 20
+   },
+   "rule": "garden kcal per garden work-day / forage kcal per forage-day >= ratioMin, with at least laborDaysMin garden work-days in the panel, for every policy",
+   "thresholdBy": "proposed",
+   "arms": [
+    "none"
+   ],
+   "ledger": "C14"
+  },
+  {
+   "id": "info-both-ways",
+   "source": "docs/godpath/STEVE-ANSWERS.md",
+   "steve": "Yes villagers should be constant info source and vice versa.",
+   "measure": "Place accounts heard from villagers, and finds the player told villagers, per 10 days, in the play loop.",
+   "threshold": {
+    "perTenDaysMin": 1,
+    "runShareMin": 0.75
+   },
+   "rule": "in at least runShareMin of runs, heard and told are each >= perTenDaysMin per 10 days (play loop only: the classic bot has no fire)",
+   "thresholdBy": "proposed",
+   "arms": [
+    "none"
+   ],
+   "policies": [
+    "playloop"
+   ],
+   "ledger": "C5"
+  },
+  {
+   "id": "run-length",
+   "source": "docs/godpath/STEVE-ANSWERS.md",
+   "steve": "The game should last 80-120 days on average.",
+   "measure": "The day a run ends (the engine's ending), for the reference bot with a 200-day cap. A run still going at the cap counts as the cap, so the mean is a lower bound.",
+   "threshold": {
+    "meanMin": 80,
+    "meanMax": 120
+   },
+   "rule": "meanMin <= mean ending day <= meanMax (long panel)",
+   "thresholdBy": "steve",
+   "arms": [
+    "none"
+   ],
+   "panel": "long",
+   "ledger": "C10"
+  }
+ ],
+ "_measureNote": "2026-12-15 r3: survival goals read resident-days, not residents alive at the end. Most Havens scatter before day 90; the first version counted the people who walked away as alive."
+}

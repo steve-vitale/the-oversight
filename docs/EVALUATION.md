@@ -2,6 +2,25 @@
 
 Start with `node scripts/evaluate.js list`. Use `plan <suite>` to inspect the exact question, policies, seeds, command and limits before `run <suite> --out <fresh-path>`. The executable index is [evaluation-suites.json](../scripts/evaluation-suites.json). It coordinates existing tools; it is not another Game harness.
 
+## Goals: is the whole game slipping? (2026-12-15)
+
+Steve, 2026-12-15: "We need evals on entire game to ensure our goals aren't slipping. Do not game evals. Tests mean nothing without mutation proof."
+
+`node scripts/goals-eval.js` runs the whole game on 16 goal seeds with both reference bots (classic `capable`, play-loop `playloop`) for 90 days, plus counterfactual arms of the same seeds: every human skill removed, every System ability removed, nobody able to go hungry, no garden. It reads each goal in [scripts/goals.json](../scripts/goals.json) off what happened in the world (who is alive, who went hungry, where the pantry's food came from, days of work, abilities held and used, who grew) and says met or not met. It writes `goals-report.md/json` and the raw runs with `--out`, and compares with [scripts/goals-baseline.json](../scripts/goals-baseline.json): a goal that was met and no longer is has **slipped**, and the command exits 1.
+
+Each goal is Steve's own words, verbatim (test-goals.js checks the quote is in its source), one measure, and a threshold. `thresholdBy: proposed` marks a number that is our reading of his words, awaiting his call; `steve` means he gave it. A goal not met yet stays red and names the ledger item that owns it.
+
+Rules, so the eval cannot be gamed:
+- Thresholds are written from the words before measuring and are never moved to make a change pass. A changed threshold needs Steve's words or a recorded reason, with the reports before and after.
+- The goal seeds (5001-5016) are a holdout: never tune on them. Calibration uses the screening seeds (`scripts/garden-calibrate.js` refuses an overlap).
+- Measures read world outcomes, never a counter the code under test keeps about itself for the eval. Game source never refers to the eval or to mutants (test-goals.js checks).
+- Counterfactual arms are experiments in `scripts/goals-probe.js`, not changes to the game.
+- A goal measured on both bots is met only when it is met for each.
+
+Mutation proof: [scripts/mutants.json](../scripts/mutants.json) lists mutants, each breaking one claim in the loaded game (`SIM_MUTANT`, in memory; files on disk never change), with the checks that must notice. `node scripts/mutation.js` runs each check without and with its mutant: **killed** (noticed), **survived** (the check is blind to it), **invalid** (the mutant did not apply, or broke loading instead of behaviour), or **baseline** (the check already gave that result). Every goal has a mutant: a met goal a breaking one that must flip it to not met; an unmet goal a positive control that makes it true and must flip it to met. A goal unmet in the baseline but met today may carry a breaking mutant instead, because mutation.js counts that mutant as killed only if the goal passes without it. A new test is not done until a mutant of the claim it guards is killed (test-mutation-harness.js proves the tool itself).
+
+When to run: `goals-eval.js` after any gameplay change and before a push that touches `src/`. Write a new baseline (`--write-baseline`) only from a clean run with nothing slipped, and keep the report in dated evidence. Never re-baseline to make a slip go away: the slip stays flagged until it is fixed, or until Steve accepts it in his own words. The baseline today is the game before the 2026-12-15 garden revamp (frozen root 3766f83883, `evidence/2026-12-15/goals-eval/before90`). The revamp slips `skills-make-or-break`, `abilities-make-or-break` and `run-length` (`evidence/2026-12-15/goals-eval/README.md`). Survival goals read resident-days, and a Haven that scatters counts as lost: most Havens scatter before day 90, and counting the people who walked away as alive hid every survival effect. A goal with few runs per arm (the 8-seed long panel) needs a larger holdout before a slip is called real or noise. `mutation.js` after adding or changing a test or a goal.
+
 ## What we are trying to produce
 
 Steve's recorded directions are the design reference: “Decisions, not chores”; “If you don't know, it doesn't show”; “It's about the village not the villager”; “Knowledge is the pity system”; and “The game should last 80-120 days on average.” See [Steve's answers](godpath/STEVE-ANSWERS.md), [directives](DIRECTIVES.md), [the coherence spine](COHERENCE-SPINE.md), and the November 15 survival record in [the lever register](SURVIVAL-LEVERS.md).

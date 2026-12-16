@@ -1,0 +1,415 @@
+{
+ "_doc": "Mutation proof (Steve 2026-12-15: \"Tests mean nothing without mutation proof.\"). Each mutant breaks one claim in the loaded game (sim-harness SIM_MUTANT; files on disk are never changed) and names the checks that must notice. Run: node scripts/mutation.js. A check expecting \"pass\" is a positive control for a goal not met yet. See docs/EVALUATION.md.",
+ "mutants": [
+  {
+   "id": "garden-weeds-kill-in-six",
+   "why": "the old chore: six untended days kill a crop",
+   "file": "src/js/game.js",
+   "find": "if (p.weeds >= care.untendedDeathDays) {",
+   "replace": "if (p.weeds >= 6) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-revamp.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-weeds-free",
+   "why": "weeds cost nothing, so care means nothing",
+   "file": "src/js/gardenCultivation.js",
+   "find": "return Math.max(c.weedFloor, 1 - c.weedLossPerDay * w);",
+   "replace": "return 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-revamp.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-yield-unscaled",
+   "why": "the calibrated yield scale is ignored",
+   "file": "src/js/gardenCultivation.js",
+   "find": "this.gardenProfile(plot.pid).units) : profile.units * rules().yieldScale;",
+   "replace": "this.gardenProfile(plot.pid).units) : profile.units;",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-revamp.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-magic-keeper-only",
+   "why": "only the caretaker may cast (the old rule)",
+   "file": "src/js/gardenCultivation.js",
+   "find": "return (v.roster||[]).filter(id=>id!==this.villagerId&&",
+   "replace": "return (v.roster||[]).filter(id=>id===v.gardenKeeper&&id!==this.villagerId&&",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-revamp.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-magic-turn-unwired",
+   "why": "nothing in the day calls the magic turn",
+   "file": "src/js/game.js",
+   "find": "try { this.gardenMagicTurn(); } catch (eM)",
+   "replace": "try { void 0; } catch (eM)",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-revamp.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-magic-weakest-first",
+   "why": "the weakest green hand casts first and wastes the day's cast",
+   "file": "src/js/gardenCultivation.js",
+   "find": ".sort((a,b)=>(b.plan.growth-a.plan.growth)||",
+   "replace": ".sort((a,b)=>(a.plan.growth-b.plan.growth)||",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-revamp.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-magic-free",
+   "why": "a resident casts without paying from their belly",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if(npc)this.npcNeeds(vid).hunger=Math.min(100,(this.npcNeeds(vid).hunger||0)+plan.costKcal/25);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-revamp.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-no-volunteer",
+   "why": "beds nobody keeps stay unkept",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if(!v.gardenKeeper&&!v.gardenKeeperDeclined&&this.gardenPlots().length)this.gardenVolunteer();",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-revamp.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-volunteer-ignores-personality",
+   "why": "selfish residents volunteer like anyone",
+   "file": "src/js/gardenCultivation.js",
+   "find": ".filter(id=>magic(id)||!skip.includes(",
+   "replace": ".filter(id=>true||!skip.includes(",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-revamp.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-volunteer-over-refusal",
+   "why": "a volunteer overrides the player's No standing caretaker",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if(!v.gardenKeeper&&!v.gardenKeeperDeclined&&",
+   "replace": "if(!v.gardenKeeper&&",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-revamp.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-sow-leaks-unknown-food",
+   "why": "a guided seed shows what it gives before you know the plant",
+   "file": "src/js/game.js",
+   "find": "kcalHarvest: guided ? null : val.kcalHarvest",
+   "replace": "kcalHarvest: val.kcalHarvest",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-revamp.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-sow-wrong-ripe-day",
+   "why": "the sow choice gives a duration as if it were the day",
+   "file": "src/js/gardenCultivation.js",
+   "find": "ripeDay: day() + p.maturityDays",
+   "replace": "ripeDay: p.maturityDays",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-revamp.js"
+    },
+    {
+     "cmd": "scripts/test-counter-garden.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-seeds-quickest-first",
+   "why": "the old seed order: quickest crop first, not what a bed gives",
+   "file": "src/js/game.js",
+   "find": "(!!a.notFood - !!b.notFood) || ((b.perDay ?? -1) - (a.perDay ?? -1)) || ",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-counter-garden.js"
+    }
+   ]
+  },
+  {
+   "id": "fire-tell-cut",
+   "why": "the fire never hears your finds (ledger C5)",
+   "file": "src/js/placeLore.js",
+   "find": "toldTonight = toldTonight.concat(tellTheFire());",
+   "replace": "toldTonight = toldTonight.concat([]);",
+   "checks": [
+    {
+     "cmd": "scripts/test-fire-both-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "talk-trade-cut",
+   "why": "a held conversation never trades ground (ledger C5)",
+   "file": "src/js/conversation.js",
+   "find": "if (this.placeLoreTalk && vid && vid !== this.villagerId) this.placeLoreTalk(vid);",
+   "replace": "if (false) this.placeLoreTalk(vid);",
+   "checks": [
+    {
+     "cmd": "scripts/test-fire-both-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "goal-info-fire-silent",
+   "why": "nobody tells or hears anything at the fire: the info goal must go red",
+   "edits": [
+    {
+     "file": "src/js/placeLore.js",
+     "find": "toldTonight = toldTonight.concat(tellTheFire());",
+     "replace": "toldTonight = toldTonight.concat([]);"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/goals-eval.js --goal info-both-ways --n 6 --par 8 --strict"
+    }
+   ]
+  },
+  {
+   "id": "goal-skills-inert",
+   "why": "human skills do nothing for anyone: removing them can no longer cost the village",
+   "edits": [
+    {
+     "file": "src/js/skill-teaching.js",
+     "find": "return ((((this.state.village || {}).npcSkills) || {})[who] || []).slice();",
+     "replace": "return [];"
+    },
+    {
+     "file": "src/js/tracks.js",
+     "find": "try { return ((((this.state.village || {}).npcSkills) || {})[vid] || []).indexOf(skillId) >= 0; }",
+     "replace": "try { return false; }"
+    },
+    {
+     "file": "src/js/game.js",
+     "find": "    skillLaneEntries() {\n      this.abilityDef('');",
+     "replace": "    skillLaneEntries() { return [];\n      this.abilityDef('');"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/goals-eval.js --goal skills-make-or-break --n 8 --par 8 --strict"
+    }
+   ]
+  },
+  {
+   "id": "goal-builds-no-system",
+   "why": "the System never arrives, so the build paths are never gained",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "if (s.day >= 7 && !this.state.systemArrived) {",
+     "replace": "if (false) {"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/goals-eval.js --goal builds-gained --n 6 --par 8 --strict"
+    }
+   ]
+  },
+  {
+   "id": "goal-selfishness-by-style",
+   "why": "selfish sharing styles put 40% of their work into Haven (both villager work records: deeds and hard days): selfishness-by-personality must flip to met",
+   "edits": [
+    {
+     "file": "src/js/tracks.js",
+     "find": "        if (d.work > 0) this.recordWorkHist(isPlayer ? this.villagerId : who, d.work);",
+     "replace": "        if (d.work > 0) { const __sh = (((this.getPerson && this.getPerson(who)) || {}).personality || {}).sharing; this.recordWorkHist(isPlayer ? this.villagerId : who, !isPlayer && ['selfish','hoarder','stingy','grudging','secretive'].includes(__sh) ? d.work * 0.4 : d.work); }"
+    },
+    {
+     "file": "src/js/game.js",
+     "find": "if (burned > 2000 && this.workToday && this.workToday(pid) > 0) this.recordWorkHist(pid, burned - 2000);",
+     "replace": "if (burned > 2000 && this.workToday && this.workToday(pid) > 0) { const __sh = (((this.getPerson && this.getPerson(pid)) || {}).personality || {}).sharing; this.recordWorkHist(pid, ['selfish','hoarder','stingy','grudging','secretive'].includes(__sh) ? (burned - 2000) * 0.4 : burned - 2000); }"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/goals-eval.js --goal selfishness-by-personality --n 8 --par 8 --strict",
+     "expect": "pass"
+    }
+   ]
+  },
+  {
+   "id": "goal-food-scarce",
+   "why": "each villager's own day's food is cut to 30% at its source (villagerDayProduction), so food is truly scarce: food-limits must flip to met. Cutting forage alone did not: villagers eat their production, not forage (Q26).",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "      const produced0 = this.villagerExpectedDaily(person, vid, v) * mult;",
+     "replace": "      const produced0 = this.villagerExpectedDaily(person, vid, v) * mult * 0.3;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/goals-eval.js --goal food-limits --n 8 --par 8 --strict",
+     "expect": "pass"
+    }
+   ]
+  },
+  {
+   "id": "goal-abilities-lifesaving",
+   "why": "positive control: a resident holding any System ability takes no harm, so removing abilities must cost lives",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "    hurtVillager(vid, dmg, cause, settlement, damageContext) {\n      if (vid === 'player') vid = this.villagerId;",
+     "replace": "    hurtVillager(vid, dmg, cause, settlement, damageContext) {\n      if (vid === 'player') vid = this.villagerId;\n      if (((this.state.village.npcAbilities || {})[vid] || []).length) dmg = 0;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/goals-eval.js --goal abilities-make-or-break --n 8 --par 8 --strict",
+     "expect": "pass"
+    }
+   ]
+  },
+  {
+   "id": "goal-abilities-all-used",
+   "why": "the player uses every action of every held ability each day (counted as a use even out of its fight context), and every villager casts every ability they hold: abilities-used must flip to met",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "    gardenNudgeTick() {\n      const v = this.state.village || {};",
+     "replace": "    gardenNudgeTick() {\n      for (const a of (this.state.scholar.abilities || [])) { const id = a && (a.id || a), d = this.abilityDef(id); for (const act of ((d && d.actions) || [])) { this.__mutAllUse = true; try { this.useAbility(id, act.id); } catch (eX) { console.warn('mutant', eX && eX.message); } } } this.__mutAllUse = false;\n      for (const [vid, list] of Object.entries(this.state.village.npcAbilities || {})) for (const a of (list || [])) this.tele('combat_brain_cast', { who: vid, ability: a && (a.id || a) });\n      const v = this.state.village || {};"
+    },
+    {
+     "file": "src/js/abilityActions.js",
+     "find": "    useAbility: function (abilityId, actionId, target) {",
+     "replace": "    useAbility: function (abilityId, actionId, target) {\n      if (this.__mutAllUse) return true;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/goals-eval.js --goal abilities-used --n 8 --par 8 --strict",
+     "expect": "pass"
+    }
+   ]
+  },
+  {
+   "id": "goal-paths-easy-levels",
+   "why": "positive control: track levels come at a tenth of the XP, so nearly every villager grows",
+   "edits": [
+    {
+     "file": "src/data/tracks.json",
+     "find": "\"thresholds\": [18, 32, 50, 72, 98, 130, 168, 215],",
+     "replace": "\"thresholds\": [2, 4, 6, 8, 10, 13, 17, 22],"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/goals-eval.js --goal villagers-own-paths --n 8 --par 8 --strict",
+     "expect": "pass"
+    }
+   ]
+  },
+  {
+   "id": "garden-ripe-left-standing",
+   "why": "A ripe bed must be picked even when the pantry reads full: the wild keeps, a ripe crop does not.",
+   "file": "src/js/game.js",
+   "find": "(a.task === 'garden' && !this.gardenRipeWaiting())",
+   "replace": "a.task === 'garden'",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-revamp.js",
+     "expect": "fail"
+    }
+   ]
+  },
+  {
+   "id": "goal-no-scattering",
+   "why": "famine never scatters Haven, so runs run to the cap: the run-length goal must notice",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "if (v.hungryDays >= famineLimit && !v.scattered) {",
+     "replace": "if (false) {"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/goals-eval.js --goal run-length --n 8 --par 8 --strict"
+    }
+   ]
+  },
+  {
+   "id": "goal-garden-barren",
+   "why": "a bed gives nothing at harvest, magic or not: the gardens-worth-it goal must notice",
+   "edits": [
+    {
+     "file": "src/js/gardenCultivation.js",
+     "find": "return Math.max(0, Math.round(base * (1 + .25 * (level - 1)) * this.gardenWeedFactor(plot) * (plot.magicYield || 1)));",
+     "replace": "return 0;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/goals-eval.js --goal gardens-worth-it --n 8 --par 8 --strict"
+    }
+   ]
+  },
+  {
+   "id": "goal-villagers-never-grow",
+   "why": "villagers' System levels are never granted (no level sheets), so food cannot buy them power: the food-solution-power goal must notice",
+   "edits": [
+    {
+     "file": "src/js/tracks.js",
+     "find": "      while (granted < level) {",
+     "replace": "      while (false) {"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/goals-eval.js --goal food-solution-power --n 8 --par 8 --strict"
+    }
+   ]
+  },
+  {
+   "id": "garden-magic-ignores-plain-ids",
+   "why": "Villagers hold abilities as plain ids; a plan that reads only {id, level} records leaves every villager's green magic unused (the bug the first test missed).",
+   "file": "src/js/gardenCultivation.js",
+   "find": ".map(a => typeof a === 'string' ? { id: a, level: 1 } : a).filter(Boolean);",
+   "replace": ";",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-revamp.js",
+     "expect": "fail"
+    }
+   ]
+  }
+ ]
+}

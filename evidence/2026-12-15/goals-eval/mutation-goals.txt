@@ -1,0 +1,39 @@
+  baseline pass  scripts/goals-eval.js --goal info-both-ways --n 6 --par 8 --strict  17s
+  baseline pass  scripts/goals-eval.js --goal builds-gained --n 6 --par 8 --strict  32s
+  baseline FAIL(1)  scripts/goals-eval.js --goal selfishness-by-personality --n 8 --par 8 --strict  39s
+  baseline FAIL(1)  scripts/goals-eval.js --goal skills-make-or-break --n 8 --par 8 --strict  61s
+  baseline FAIL(1)  scripts/goals-eval.js --goal abilities-used --n 8 --par 8 --strict  42s
+  baseline FAIL(1)  scripts/goals-eval.js --goal food-limits --n 8 --par 8 --strict  77s
+  baseline FAIL(1)  scripts/goals-eval.js --goal abilities-make-or-break --n 8 --par 8 --strict  69s
+  baseline FAIL(1)  scripts/goals-eval.js --goal run-length --n 8 --par 8 --strict  23s
+  baseline FAIL(1)  scripts/goals-eval.js --goal villagers-own-paths --n 8 --par 8 --strict  36s
+  baseline pass  scripts/goals-eval.js --goal gardens-worth-it --n 8 --par 8 --strict  30s
+  baseline pass  scripts/goals-eval.js --goal food-solution-power --n 8 --par 8 --strict  25s
+  killed   goal-info-fire-silent  <- fail:scripts/goals-eval.js --goal info-both-ways --n 6 --par 8 --strict  16s
+  killed   goal-builds-no-system  <- fail:scripts/goals-eval.js --goal builds-gained --n 6 --par 8 --strict  28s
+  survived goal-selfishness-by-style  <- pass:scripts/goals-eval.js --goal selfishness-by-personality --n 8 --par 8 --strict  36s  exit 1
+  killed   goal-food-scarce  <- pass:scripts/goals-eval.js --goal food-limits --n 8 --par 8 --strict  35s
+  killed   goal-abilities-all-used  <- pass:scripts/goals-eval.js --goal abilities-used --n 8 --par 8 --strict  40s
+  survived goal-abilities-lifesaving  <- pass:scripts/goals-eval.js --goal abilities-make-or-break --n 8 --par 8 --strict  69s  exit 1
+  killed   goal-paths-easy-levels  <- pass:scripts/goals-eval.js --goal villagers-own-paths --n 8 --par 8 --strict  51s
+  killed   goal-garden-barren  <- fail:scripts/goals-eval.js --goal gardens-worth-it --n 8 --par 8 --strict  33s
+  killed   goal-villagers-never-grow  <- fail:scripts/goals-eval.js --goal food-solution-power --n 8 --par 8 --strict  19s
+mutation summary: {"killed":7,"baseline":2,"survived":2}
+  killed   garden-weeds-kill-in-six  <- fail:scripts/test-garden-revamp.js  1s
+  killed   garden-yield-unscaled  <- fail:scripts/test-garden-revamp.js  1s
+  killed   garden-weeds-free  <- fail:scripts/test-garden-revamp.js  1s
+  killed   garden-magic-keeper-only  <- fail:scripts/test-garden-revamp.js  1s
+  killed   garden-magic-turn-unwired  <- fail:scripts/test-garden-revamp.js  1s
+  killed   garden-magic-weakest-first  <- fail:scripts/test-garden-revamp.js  1s
+  killed   garden-magic-free  <- fail:scripts/test-garden-revamp.js  1s
+  killed   garden-no-volunteer  <- fail:scripts/test-garden-revamp.js  1s
+  killed   garden-volunteer-ignores-personality  <- fail:scripts/test-garden-revamp.js  1s
+  killed   garden-sow-leaks-unknown-food  <- fail:scripts/test-garden-revamp.js  1s
+  killed   garden-volunteer-over-refusal  <- fail:scripts/test-garden-revamp.js  1s
+  killed   garden-sow-wrong-ripe-day  <- fail:scripts/test-garden-revamp.js  1s
+  killed   garden-sow-wrong-ripe-day  <- fail:scripts/test-counter-garden.js  1s
+  killed   garden-seeds-quickest-first  <- fail:scripts/test-counter-garden.js  1s
+  killed   fire-tell-cut  <- fail:scripts/test-fire-both-ways.js  1s
+  killed   talk-trade-cut  <- fail:scripts/test-fire-both-ways.js  1s
+  killed   garden-ripe-left-standing  <- fail:scripts/test-garden-revamp.js  1s
+  killed   garden-magic-ignores-plain-ids  <- fail:scripts/test-garden-revamp.js  1s

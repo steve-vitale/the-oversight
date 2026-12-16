@@ -161,9 +161,16 @@ runtime identities can be verified without inventing new gameplay evidence.
    - it's **called from game code** (`node scripts/check-wired.js <file>` shows nothing unwired)
    - a test proves it
    - `check.js` is green
+   - a mutant of the claim it guards is killed: add it to
+     `scripts/mutants.json` and run `node scripts/mutation.js --only <id>`
+     (Steve 2026-12-15: "Tests mean nothing without mutation proof.")
+   - `node scripts/goals-eval.js` shows no goal slipped for a gameplay change
+     (docs/EVALUATION.md, Goals). Never move a goal's threshold or tune on
+     its goal seeds to make a change pass ("Do not game evals.").
 
    "The proof script passes" alone is not done. This repo has repeatedly
    shipped features nothing called.
+
 2. **Small commits, one task each.** Message: what + why. Add `[needs-eyes]`
    when Steve should look at feel or design, not code.
 3. **Speed over polish.** Non-critical bugs are fine: log them in the phase
