@@ -31,7 +31,7 @@
 //          is here (the pack sheet's Drink)
 // Randomness: global.__policyRandom only (seeded per run by the harness).
 'use strict';
-const { capable, chooseOffers } = require('./capable');
+const { capable, chooseOffers, capableTalk } = require('./capable');
 const CT = require('./commons-talk');
 
 // The play loop's own choices: nothing else is reached on Game.
@@ -412,6 +412,21 @@ function answerOffer(Game, P, ctx) {
   if (!P.st().scholar.abilityChoices) bump(ctx, 'plOffersTaken');
 }
 
+// The people at Haven: "Everyone at Haven" opens the classic panel, where a
+// player sits and talks with whoever needs it most (playloop.js
+// classic_reachable: conversations open in the classic view). Capable's
+// held conversations choose, as they do the fight grid and contest cards;
+// without them the bot never talked (3 conversation deeds in a 60-day run,
+// 158 for capable, evidence/2026-12-16/playloop-goals), and the villagers'
+// social growth that talk brings never happened. PL_NOTALK=1 is the
+// counterfactual arm.
+function talkAtHaven(Game, P, ctx) {
+  if (process.env.PL_NOTALK || P.over() || P.inCombat()) return;
+  const before = ctx.capConvos || 0;
+  capableTalk(Game, ctx);
+  bump(ctx, 'plTalks', (ctx.capConvos || 0) - before);
+}
+
 function eatIfHungry(P, ctx) {
   const st = P.status();
   if (st.kcal != null && st.kcalCap && st.kcal < st.kcalCap * 0.6) { P.eat(); bump(ctx, 'plMeals'); }
@@ -419,7 +434,7 @@ function eatIfHungry(P, ctx) {
 
 const playloop = {
   id: 'playloop',
-  desc: 'plays only the play loop: journeys by need, place actions, standoff moves, the counter at home, the fire (fights and contest cards via capable)',
+  desc: 'plays only the play loop: journeys by need, place actions, standoff moves, the counter at home, the fire (fights, contest cards and talk at Haven via capable)',
   SURFACE,
   setup(Game, ctx) { playloop.lastCtx = ctx; },
   upkeep(Game, ctx) {
@@ -449,6 +464,7 @@ const playloop = {
       if (P.journeyAtHome() && !P.st().journey) {
         finishAtHome(P, ctx);
         if (!process.env.PL_NOGARDEN) garden(P, ctx);
+        talkAtHaven(Game, P, ctx);
         eatIfHungry(P, ctx);
         const told = P.fireEvening() || [];
         bump(ctx, 'plFires'); bump(ctx, 'plToldAtFire', told.length);
