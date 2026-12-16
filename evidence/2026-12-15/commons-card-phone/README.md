@@ -26,7 +26,7 @@ Everything after that was tapped: Visit → Set out → Go on (twice) → the fi
    `playloop.js` (placeScreen): once the card offers `deal_*` answers, they come first.
    "Leave it alone" is the fourth answer and stays under More (Head home also leaves).
 3. **"Our children eat too."** The speaker's line (betrayal.js) put children at a haven
-   fire. Steve 2026-11-20: villages are adults only. Now "Our people eat too." Nine other
+   fire. Steve 2026-11-20: villages are adults only. Now "Our people eat too." Ten other
    lines that put kids in a haven were changed the same way (see the commit).
 4. The local server refused connections under the page's parallel data loads (listen
    backlog 5). Restarted with a larger backlog; a tooling issue, not the game.

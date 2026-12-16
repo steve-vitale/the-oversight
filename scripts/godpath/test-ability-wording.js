@@ -44,6 +44,8 @@ const K = require('./lib'), T = K.reporter('ability-wording');
   T.ok('real single-Hunter mark reports the same 25% used by damage', BA.trophyMult(G,foe)===1.25 && trophySays.some(s=>/Trophy Room:.*\+25%/.test(s)));
   K.giveAbility(G,'tracker',{level:3,force:true});
   G.useAbility('trophy_room','mark','hushwolf');
-  T.ok('real assembled Hunter mark reports its actual 50% bonus', BA.trophyMult(G,foe)===1.5 && trophySays.some(s=>/Trophy Room:.*\+50%/.test(s)));
+  { // Assembly scales with every Hunter ability held (godpaths.json rules.assembly, 2026-12-15): the mark says the bonus damage uses, and two beat one.
+    const m2=BA.trophyMult(G,foe), pct=Math.round((m2-1)*100);
+    T.ok('real assembled Hunter mark reports its actual bonus, larger than one alone', m2>1.25 && trophySays.some(s=>new RegExp('Trophy Room:.*\\+'+pct+'%').test(s)), m2+' '+trophySays.join(' | ')); }
   T.done();
 })().catch(e=>{console.error(e.stack);process.exitCode=1;});

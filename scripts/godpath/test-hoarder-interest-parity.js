@@ -6,24 +6,26 @@ const K=require('./lib'),T=K.reporter('hoarder-interest-parity');
  const G=await K.load({seed:Number(process.env.TEST_SEED||7)}),BA=globalThis.Scattering.buildarounds;let s,v,me,npc,other;
  function fresh(kcal=10000){G.tbfight=null;G.over=false;K.newRun(G);s=G.state.scholar;v=G.state.village;me=G.villagerId;[npc,other]=v.roster.filter(id=>id!==me);s.day=85;s.health=100;s.kcal=3000;G.state.systemArrived=true;v.npcAbilities={};s.abilities=[];v.pantry=[];G.stockPantry(kcal,'Prepared stores');}
  const held=ids=>{K.openSlots(G,6);for(const id of ids)K.giveAbility(G,id);};
+ // The rate grows with the miser build (godpaths.json rules.assembly, 2026-12-15): 5% x assemblyMult, capped at 10%.
+ const rate=who=>Math.min(0.1,0.05*BA.assemblyMult(G,'miser',who||null)),pay=(stock,who)=>Math.round(stock*rate(who));
  fresh();const untouched=JSON.stringify(v);BA.onDayTick(G);
  T.ok('no holder creates no interest state or food',JSON.stringify(v)===untouched&&G.pantryKcal()===10000);
  fresh();held(['hoarders_interest']);BA.onDayTick(G);
  T.ok('unassembled player retains the existing2.5percent real payout',G.pantryKcal()===10250&&v.hoarderInterest?.paid[me]?.rate===0.025);
  fresh();held(['hoarders_interest','hoarder']);BA.onDayTick(G);
- T.ok('assembled player retains the existing5percent real payout',G.pantryKcal()===10500&&v.hoarderInterest?.paid[me]?.kcal===500);
+ T.ok('assembled player earns the assembled rate, more than alone',rate()>0.025&&G.pantryKcal()===10000+pay(10000)&&v.hoarderInterest?.paid[me]?.kcal===pay(10000));
  const first=G.pantryKcal();BA.onDayTick(G);
  T.ok('repeated same-day calls cannot compound another payout',G.pantryKcal()===first&&Object.keys(v.hoarderInterest?.paid||{}).length===1);
  s.day++;BA.onDayTick(G);
- T.ok('a later dawn compounds from its new opening stock',G.pantryKcal()===11025&&v.hoarderInterest?.opening===10500);
+ T.ok('a later dawn compounds from its new opening stock',G.pantryKcal()===first+pay(first)&&v.hoarderInterest?.opening===first);
  fresh();v.npcAbilities[npc]=['hoarders_interest'];held(['hoarder','haggle']);BA.onDayTick(G);
  T.ok('NPC alone earns2.5percent using their own build, not the players',G.pantryKcal()===10250&&v.hoarderInterest?.paid[npc]?.rate===0.025);
  fresh();v.npcAbilities[npc]=['hoarders_interest','hoarder'];BA.onDayTick(G);
- T.ok('assembled NPC earns the same5percent without a player holder',G.pantryKcal()===10500&&v.hoarderInterest?.paid[npc]?.rate===0.05);
- T.ok('interest is real food without invented harvest provenance',v.pantry.filter(i=>i.name==="Hoarder's interest").reduce((n,i)=>n+i.kcalEach*i.units,0)===500&&v.pantry.filter(i=>i.name==="Hoarder's interest").every(i=>!i.harvestShares));
- T.ok('saved payout receipt names its canonical NPC and paid amount',Object.keys(v.hoarderInterest?.paid||{}).join()===npc&&v.hoarderInterest.paid[npc].kcal===500&&v.hoarderInterest.day===85);
+ T.ok('assembled NPC earns the same assembled rate without a player holder',G.pantryKcal()===10000+pay(10000,npc)&&v.hoarderInterest?.paid[npc]?.rate===rate(npc)&&rate(npc)>0.025);
+ T.ok('interest is real food without invented harvest provenance',v.pantry.filter(i=>i.name==="Hoarder's interest").reduce((n,i)=>n+i.kcalEach*i.units,0)===pay(10000,npc)&&v.pantry.filter(i=>i.name==="Hoarder's interest").every(i=>!i.harvestShares));
+ T.ok('saved payout receipt names its canonical NPC and paid amount',Object.keys(v.hoarderInterest?.paid||{}).join()===npc&&v.hoarderInterest.paid[npc].kcal===pay(10000,npc)&&v.hoarderInterest.day===85);
  fresh();held(['hoarders_interest','hoarder']);v.npcAbilities[npc]=['hoarders_interest'];v.npcAbilities[other]=['hoarders_interest','haggle'];BA.onDayTick(G);
- T.ok('three holders use the same opening stock, not roster-order compounding',G.pantryKcal()===11250&&Object.keys(v.hoarderInterest?.paid||{}).length===3);
+ T.ok('three holders use the same opening stock, not roster-order compounding',G.pantryKcal()===10000+pay(10000)+pay(10000,npc)+pay(10000,other)&&Object.keys(v.hoarderInterest?.paid||{}).length===3);
  const total=G.pantryKcal();v.roster.reverse();BA.onDayTick(G);
  T.ok('roster reordering cannot earn again',G.pantryKcal()===total);
  const saved=G.save();const key=G.state.runKey;const loaded=G.load(key);s=G.state.scholar;v=G.state.village;BA.onDayTick(G);
@@ -44,7 +46,9 @@ const K=require('./lib'),T=K.reporter('hoarder-interest-parity');
  fresh(999);v.npcAbilities[npc]=['hoarders_interest','hoarder'];BA.onDayTick(G);
  T.ok('the existing1000kcal threshold also applies to NPCs',G.pantryKcal()===999&&Object.keys(v.hoarderInterest?.paid||{}).length===0);
  fresh(1000);v.npcAbilities[npc]=['hoarders_interest','hoarder'];BA.onDayTick(G);
- T.ok('the threshold is inclusive and produces real50kcal',G.pantryKcal()===1050);
+ { // the rate grows with the miser build (godpaths.json rules.assembly, 2026-12-15): two miser abilities earn assemblyMult x 5%.
+ const want=Math.round(1000*Math.min(0.1,0.05*BA.assemblyMult(G,'miser',npc)));
+ T.ok('the threshold is inclusive and produces the build\'s real interest',want>0&&G.pantryKcal()===1000+want,String(G.pantryKcal())+' want +'+want); }
  fresh();const cap=G.pantryCapKcal();v.pantry=[];G.stockPantry(cap-10,'Near full');v.npcAbilities[npc]=['hoarders_interest','hoarder'];BA.onDayTick(G);
  T.ok('actual food clips at the same shared pantry capacity',G.pantryKcal()===cap&&v.hoarderInterest?.paid[npc]?.kcal===10);
  G._removePantryKcal(1000);const afterTake=G.pantryKcal();BA.onDayTick(G);

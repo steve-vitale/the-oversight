@@ -124,6 +124,8 @@
     'ember_heart', 'rally_aura', 'lifeline', 'last_rites', 'sweetener',
     // godpath.js FIELD_KIT + death refusals
     'static_toss', 'cheese_wheel', 'bird_strike', 'turncoat', 'retribution', 'second_wind', 'molt',
+    // godpath.js villagerFeedCamp (after the evening meal)
+    'long_table',
     // gardenCultivation.js
     'green_thumb', 'green_whisper',
   ];

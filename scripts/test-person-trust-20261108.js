@@ -175,9 +175,15 @@ const BASELINE = {
   // newcomer. Panel: WATER 217 -> 211, EAT 27 -> 28, SEEK 16 -> 18, VISIT 13
   // -> 2, HUNT 1 -> 0 (one draw); entries 54 -> 36, trustedOpen 5, maxTrust
   // 62. Tolerance stays ±25%.
-  entries: 36,
+  // Re-pinned 2026-12-15 (everyone eats from the pot, Steve: "Everyone has
+  // to eat."): villagers who share by temperament carry their day's food
+  // home and eat from the pantry, so they walk to Haven to eat more often.
+  // Bisected by emptying characterGen sharingPot.pot: EAT 48 -> 28 and the
+  // rest unchanged. Panel: EAT 28 -> 48, HAVEN_CHORE 3 -> 7, HAUL 0 -> 1,
+  // EXPLORE 0 -> 2; entries 36 -> 43, maxTrust 62 -> 91, trustedOpen 5.
+  entries: 43,
   trustedOpen: 5,
-  kinds: { LEAVE: 2, WATER: 211, EAT: 28, VISIT: 2, FORAGE: 0, SEEK: 18, HUNT: 0, HAUL: 0 },
+  kinds: { LEAVE: 2, WATER: 211, EAT: 48, VISIT: 2, FORAGE: 0, SEEK: 18, HUNT: 0, HAUL: 1 },
 
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];
