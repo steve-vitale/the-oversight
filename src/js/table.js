@@ -2753,7 +2753,7 @@
     // every other ending is a bargain inside the System's frame; here the
     // pricer is dead. Humanity hosts a dinner at the Table (food is
     // humanity's superpower; the galaxy forgot food), and the Taken come
-    // home to it: the adults taken on day zero and the pod children.
+    // home to it: the adults taken on day zero, the pod sleepers among them.
     // Light = "An Open Table", dark = "The New Network". Each path flavors
     // the dinner with one line.
     tableHostsLines(pathId, branch) {
@@ -2772,7 +2772,7 @@
       lines.push('You cook. Haven carries the pots in. Things with too many angles lift a spoon for the first time in their history, and eat. ' + (flavor[pathId] || ''));
       const cast = this.castTakingMourners ? this.castTakingMourners(2) : [];
       const first = (id) => { try { return this.displayName(id).split(' ')[0]; } catch (e) { return 'someone'; } };
-      lines.push('Then the doors at the edge of the light open. The Taken walk in: the half of the adults gone since day zero, and the children out of the pods, blinking. The show was the only thing holding them. The show is over.');
+      lines.push('Then the doors at the edge of the light open. The Taken walk in: the half of the adults gone since day zero, the sleepers from the pods among them, still blinking. The show was the only thing holding them. The show is over.');
       for (const m of cast) {
         const kin = ((m.kin && m.kin.name) || 'them').split(' ')[0];
         lines.push(`${first(m.id)} sees ${kin} across the table, and the dinner stops, and nobody minds.`);
@@ -2846,14 +2846,15 @@
       try { this.save(); } catch (e) {}
     },
 
-    // ============ KIDS IN STASIS (2026-10-11, KIN canon) ============
-    // The Taking took half the adults at the Scattering, day zero, plus
-    // their children into stasis pods. The pods are a WEIGHT, not a prize
+    // ============ SLEEPERS IN STASIS (2026-10-11, KIN canon; adults only 2026-12-16, Q33) ============
+    // The Taking took half the adults at the Scattering, day zero; some of
+    // them sleep in stasis pods. Adults only: there are no children in the
+    // world (Steve 2026-11-20). The pods are a WEIGHT, not a prize
     // ("a weight, not a meter", Steve 2026-10-11): history determines what
     // is possible at the table. kidsBackEligible (ledger gate) is RETIRED —
     // see pods.js podDemandAvailable() / podOversightEpilogue().
-    // castTakingMourners(n): real villagers with Taking-marked kin, aunts
-    // and uncles of pod kids first. Never phantoms.
+    // castTakingMourners(n): real villagers with Taking-marked kin, the
+    // kin of pod sleepers first. Never phantoms.
     castTakingMourners(n) {
       try {
         const mourners = (typeof this.villagersMourningTaken === 'function') ? this.villagersMourningTaken() : [];
@@ -2872,25 +2873,25 @@
       const cast = this.castTakingMourners(full ? 3 : 1);
       const first = (id) => { try { return this.displayName(id).split(' ')[0]; } catch (e) { return 'someone'; } };
       const promises = ((this.state.village || {}).takenPromises) || {};
-      lines.push('The ring goes quiet. Even the System stops smiling — for exactly one second. Then: "OH! Oh oh oh! The REUNION episode! LIVE! PODS OPENING! CAMERAS ON THE LITTLE ONES!"');
-      lines.push('Somewhere below, light spills out of rows of pods. Small figures sit up, blinking. The galaxy holds its breath — trillions of beings who never had childhoods watch children remember how.');
+      lines.push('The ring goes quiet. Even the System stops smiling — for exactly one second. Then: "OH! Oh oh oh! The REUNION episode! LIVE! PODS OPENING! CAMERAS ON THE SLEEPERS!"');
+      lines.push('Somewhere below, light spills out of rows of pods. Figures sit up, blinking, and say names into the light. The galaxy holds its breath — trillions of beings who never missed anyone watch people remember how.');
       for (const m of cast) {
         const name = first(m.id);
-        const kinFirst = (m.kin.name || 'the little one').split(' ')[0];
+        const kinFirst = (m.kin.name || 'the sleeper').split(' ')[0];
         const kept = promises[m.id];
         lines.push(`${name} pushes through the crowd — and stops. "${kinFirst}?" Then the running. The crying. The kind of crying that has no sound at first.${kept ? ` You asked the System, all those weeks ago. You kept your word. ${name} looks at you over ${kinFirst}'s head, and doesn't need to say it.` : ''}`);
       }
       if (!cast.length) {
-        lines.push('The village surges forward as one — every child claimed by shouting, laughing relatives. Nobody is left standing alone by an empty pod.');
+        lines.push('The village surges forward as one — every sleeper claimed by shouting, laughing family. Nobody is left standing alone by an empty pod.');
       }
-      lines.push('The System, bright as ever: "The grown-ups? Oh! Them! They\'re... elsewhere! Still! Don\'t worry! NEXT SEGMENT!" Nobody believes it. Everybody lets it pass. Today is not for that question.');
+      lines.push('The System, bright as ever: "The rest of the Taken? Oh! Them! They\'re... elsewhere! Still! Don\'t worry! NEXT SEGMENT!" Nobody believes it. Everybody lets it pass. Today is not for that question.');
       if (full) {
-        lines.push('The pods are empty. The village is loud. Somewhere in the control room, a producer is weeping into nutrient paste, and the ratings don\'t matter, and that\'s how you know it worked. You got all the kids back. All of them.');
+        lines.push('The pods are empty. The village is loud. Somewhere in the control room, a producer is weeping into nutrient paste, and the ratings don\'t matter, and that\'s how you know it worked. You got all the sleepers back. All of them.');
       } else {
-        lines.push('The pods are empty. It happened fast — a segment, not a saga. But the kids are home, and the village will tell the long version for years.');
+        lines.push('The pods are empty. It happened fast — a segment, not a saga. But the sleepers are home, and the village will tell the long version for years.');
       }
       try { this.state.village.kidsReturned = true; } catch (e) {}
-      try { this.recordMoment('The stasis pods opened. All the kids came home.'); } catch (e) {}
+      try { this.recordMoment('The stasis pods opened. All the sleepers came home.'); } catch (e) {}
       return lines;
     },
 

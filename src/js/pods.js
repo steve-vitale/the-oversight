@@ -13,7 +13,7 @@
 //   - podJackpotWon() -> history reader: jackpot won
 //   - podConscripted() -> history reader: conscripted (dark)
 //   - podBrokenPromises() -> broken-promise events
-//   - podKidsReturned() -> kids home flag
+//   - podKidsReturned() -> sleepers home flag (name kept: saves carry village.kidsReturned)
 //   - podDemandAvailable() -> table demand possible (history, not meter)
 //   - podDemandCost(choice) -> the table charges; pods open
 //   - podOversightEpilogue() -> the sting for shrugged good endings
@@ -172,7 +172,7 @@
       p.lastIntrusion = day();
       p.pending = { type, day: day() };
       if (type === 'camera') {
-        Game.say('📺 MID-SHOW — the feed cuts away from the game. A pod, huge on the screen. A small face behind the glass, asleep. The System, syrup-sweet: "Look at them! NAPPING! The audience wants to know — what should WE do with them? ...Well? You\'re the Bearer. SAY something. The cameras are RIGHT here."');
+        Game.say('📺 MID-SHOW — the feed cuts away from the game. A pod, huge on the screen. A face behind the glass, asleep: someone\'s sister, someone\'s son. The System, syrup-sweet: "Look at them! NAPPING! The audience wants to know — what should WE do with them? ...Well? You\'re the Bearer. SAY something. The cameras are RIGHT here."');
         Game.say('(The pods need an answer. Speak for them — it will cost you — or let the segment play.)');
       } else if (type === 'famine') {
         Game.say('At the fire, someone does the math out loud — the pods\' life-support draw, against the pantry. "I\'m just saying. That power could be food." Nobody looks at the mourners. Everybody knows where the mourners are sitting.');
@@ -194,7 +194,7 @@
       if (choice === 'act') {
         if (t === 'camera') {
           try { Game.state.systemFavorsOwed = (Game.state.systemFavorsOwed || 0) + 1; } catch (e) {}
-          Game.sysSay('📡 "OH! The Bearer SPEAKS! \'Those are CHILDREN, not content!\' — ooh, CLIP THAT. The audience is EATING it. (And we\'ll be collecting, little one. We always collect.)"');
+          Game.sysSay('📡 "OH! The Bearer SPEAKS! \'Those are PEOPLE, not content!\' — ooh, CLIP THAT. The audience is EATING it. (And we\'ll be collecting, little one. We always collect.)"');
           podRemember('acted', { intrusion: t, cost: 'favor owed', note: 'spoke for the pods on camera' });
           for (const id of mourners()) podOpinion(id, 5, 'spoke up on the broadcast');
         } else if (t === 'famine') {
@@ -279,7 +279,7 @@
         (Game.state.village.pods = Game.state.village.pods || {}).jackpot = { day: day(), via: via || 'dangle' };
       } catch (e) {}
       Game.podRemember('jackpot-staged', { note: 'the System made the pods the grand prize' });
-      Game.say('📺📺📺 THE SYSTEM, ALL CAPS ENERGY: "TONIGHT! ONE NIGHT ONLY! THE JACKPOT — spin the wheel, win the PODS! That\'s right! Somebody\'s napping little ones, LIVE, as a PRIZE! The audience has been BEGGING! (We taught them to beg. We\'re very good teachers.)"');
+      Game.say('📺📺📺 THE SYSTEM, ALL CAPS ENERGY: "TONIGHT! ONE NIGHT ONLY! THE JACKPOT — spin the wheel, win the PODS! That\'s right! Somebody\'s napping loved ones, LIVE, as a PRIZE! The audience has been BEGGING! (We taught them to beg. We\'re very good teachers.)"');
       Game.say('🎡 To step up to the wheel, tap yourself on the board.');
       Game.say('The wheel is enormous. Behind it, on the big screen: rows of pods, humming. The galaxy leans in.');
       return true;
@@ -314,7 +314,7 @@
       const lines = [];
       lines.push('The wheel slows. The pointer wobbles. Stops.');
       lines.push('Silence — one full second of dead air, the most expensive second in galactic television — then the arena DETONATES.');
-      lines.push('📡 "WINNER! WINNER! THE PODS ARE OPEN! Somebody get cameras on the LITTLE ONES!"');
+      lines.push('📡 "WINNER! WINNER! THE PODS ARE OPEN! Somebody get cameras on the SLEEPERS!"');
       // The reunion reuses the real casting — mourners first, no phantoms.
       if (typeof Game.kidsBackOutcome === 'function') {
         try {
@@ -333,7 +333,7 @@
       lines.push('It stops. Not on the pods.');
       lines.push('📡 "...OOH. So close! SO close! The audience FELT that! ...Anyway! Coming up after the break —"');
       lines.push('The pods stay shut. The big screen cuts away. The show moves on, because the show always moves on.');
-      lines.push('Somewhere below the lights, in rows of humming glass, the little ones keep napping. They don\'t know they were almost a prize. That\'s the worst part. Or the kindest. Nobody can tell anymore.');
+      lines.push('Somewhere below the lights, in rows of humming glass, the sleepers keep napping. They don\'t know they were almost a prize. That\'s the worst part. Or the kindest. Nobody can tell anymore.');
       lines.forEach(l => Game.say(l));
       try {
         for (const id of ((typeof Game.villagersMourningTaken === 'function') ? Game.villagersMourningTaken() : [])) {
@@ -378,7 +378,7 @@
           const T = (typeof Game.tableState === 'function') ? Game.tableState() : {};
           T.pathStrength = Math.max(0, (T.pathStrength | 0) - 1);
         } catch (e) {}
-        lines.push('The table names its price: leverage. Your bargaining strength at this table, spent — openly, where everyone sees — on children instead of terms. The judges note it. The village will get a worse deal on everything else. Nobody at the fire would have it any other way.');
+        lines.push('The table names its price: leverage. Your bargaining strength at this table, spent — openly, where everyone sees — on the sleepers instead of terms. The judges note it. The village will get a worse deal on everything else. Nobody at the fire would have it any other way.');
       }
       Game.podRemember('demanded', { cost: choice, note: 'demanded the pods opened at the table, paid ' + choice });
       if (typeof Game.kidsBackOutcome === 'function') {
@@ -423,7 +423,7 @@
         lines.push('You won. Say it plainly: you won. The village endures. The table signed. The galaxy applauds, and the applause is real, and you earned it.');
       }
       lines.push(
-        'And somewhere out there — past the cameras, past the light — in rows of humming glass, the little ones are still napping.',
+        'And somewhere out there — past the cameras, past the light — in rows of humming glass, the sleepers are still napping.',
       );
       // The accusation is specific: built from what actually happened.
       const did = (k) => h.some(e => e.kind === k);
@@ -434,7 +434,7 @@
       if (h.some(e => e.kind === 'jackpot-staged')) lines.push('The wheel spun, and you watched it miss, and you went home.');
       if (!did('promise') && !sawIntr('camera') && !sawIntr('famine')) lines.push('You never asked. Not once.');
       lines.push(
-        'They are still there. Still small. Still waiting for someone to decide they matter more than the moment.',
+        'They are still there. Still asleep. Still waiting for someone to decide they matter more than the moment.',
         'That is what the word means. Not the watching — anyone can watch. The oversight is the looking away. The most terrible thing the System ever did, it did by accident, because it was bored. You did it on purpose, because you were busy.',
         'The village will tell your story for years. It will be a good story. Listen for the part they don\'t tell.',
       );
@@ -455,9 +455,9 @@
     podConscriptOffer(pathId) {
       Game.podRemember('conscript-offered', { path: pathId, note: 'the System offered the pods as conscripts' });
       if (pathId === 'feared') {
-        Game.say('📡 The System leans in, intimate as a blade: "An army, little terror. Think about it. Small soldiers. Loyal — they\'d grow up knowing exactly who woke them. No fear like a fear that was RAISED. ...We\'re just saying. It\'s on the table. So to speak."');
+        Game.say('📡 The System leans in, intimate as a blade: "An army, little terror. Think about it. Rows of soldiers nobody had to recruit. Loyal — the first face they\'d see is the one who woke them. No fear like a fear you WAKE UP inside. ...We\'re just saying. It\'s on the table. So to speak."');
       } else {
-        Game.say('📡 The System, soft: "Nodes. Little warm nodes, wired sweet into the machine. They wouldn\'t even mind — children adapt SO fast. You\'d feel them, you know. All of them. Humming. ...Don\'t look at us like that. You were already thinking it."');
+        Game.say('📡 The System, soft: "Nodes. Little warm nodes, wired sweet into the machine. They wouldn\'t even mind — sleepers adapt SO fast. You\'d feel them, you know. All of them. Humming. ...Don\'t look at us like that. You were already thinking it."');
       }
       Game.say('(Take them — an army, or instruments — or refuse. The mourners will know. Everyone will know.)');
       return true;
@@ -468,7 +468,7 @@
         try { if (typeof Game.ledgerAdd === 'function') Game.ledgerAdd('dark', 'conscripted the stasis pods'); } catch (e) {}
         const cast = (typeof Game.castTakingMourners === 'function') ? Game.castTakingMourners(2) : [];
         Game.say('You say yes. The word is small. The pods open — not like morning. Like a barracks.');
-        Game.say('The little ones sit up, blinking, and the first thing they see is uniforms. Someone is already measuring them for boots.');
+        Game.say('The sleepers sit up, blinking, and the first thing they see is uniforms. Someone is already measuring them for boots.');
         for (const m of cast) {
           const nm = first(m.id);
           Game.say(`${nm} makes a sound that isn't a word. ${nm}'s ${m.kin.relation || 'kin'} is in that row. ${nm} watched you sign. ${nm} will remember the exact shape of your hand when you did it.`);
@@ -520,7 +520,7 @@
         // asked the question and no button could answer it.
         p.jackpot.choosing = true;
       } catch (e) { return null; }
-      Game.say('The wheel towers. The pods hum on the big screen. The audience is standing — the whole arena, on its feet, for children they\'ve never met.');
+      Game.say('The wheel towers. The pods hum on the big screen. The audience is standing — the whole arena, on its feet, for strangers they\'ve never met.');
       Game.say('(How do you play it?)');
       // In the live game this surfaces as the tile action re-render; the
       // spin itself resolves through podJackpotApproach(how).

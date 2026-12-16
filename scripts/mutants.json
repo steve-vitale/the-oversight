@@ -1612,6 +1612,35 @@
      "cmd": "scripts/paths-win.js --cases brawler --seeds 27002,27003 --days 130 --par 2 --require-taken brawler"
     }
    ]
+  },
+  {
+   "id": "adults-only-reunion-kids",
+   "area": "table",
+   "why": "Q33 adults only: the beloved reunion says the pods gave back children again; the adults-only proof must hear it in the spoken reunion lines",
+   "file": "src/js/table.js",
+   "find": "You got all the sleepers back. All of them.",
+   "replace": "You got all the kids back. All of them.",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-pods-adults-only.js"
+    },
+    {
+     "cmd": "scripts/test-kids-stasis.js"
+    }
+   ]
+  },
+  {
+   "id": "adults-only-new-child-line",
+   "area": "table",
+   "why": "Q33 adults only: a new line puts children in the present world (the System's arrival beat); the scan of every player-facing string must refuse it until it is rewritten or argued for",
+   "file": "src/js/game.js",
+   "find": "And some of them are NAPPING! In PODS!",
+   "replace": "And their children are NAPPING! In PODS!",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-pods-adults-only.js"
+    }
+   ]
   }
 ]
 }
