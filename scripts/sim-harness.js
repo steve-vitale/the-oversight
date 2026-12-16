@@ -32,6 +32,56 @@ function mulberry32(a) {
   };
 }
 
+// MUTANTS (Steve 2026-12-15: "Tests mean nothing without mutation proof."):
+// SIM_MUTANT is a path to a JSON file holding one mutant or a list of them:
+// {id, file: 'src/js/x.js' | 'src/data/x.json', find, replace}. The loaded
+// copy of that file has `find` replaced by `replace`, in memory only; src
+// on disk is never touched. `find` must occur exactly once, or the process
+// stops with exit 97: a mutant that does not apply proves nothing. stderr
+// gets "[mutant] applied <id>" on use; at exit, a mutant whose file was
+// never loaded is reported "[mutant] unused <id>". scripts/mutation.js
+// reads those lines to tell a killed mutant from one that never ran.
+const MUTANTS = (() => {
+  const spec = process.env.SIM_MUTANT;
+  if (!spec) return [];
+  let list;
+  try { list = JSON.parse(fs.readFileSync(spec, 'utf8')); }
+  catch (e) { process.stderr.write('[mutant] INVALID unreadable ' + spec + ': ' + e.message + '\n'); process.exit(97); }
+  list = Array.isArray(list) ? list : [list];
+  for (const m of list) {
+    if (!m || !m.id || !m.file || typeof m.find !== 'string' || typeof m.replace !== 'string' || !m.find.length) {
+      process.stderr.write('[mutant] INVALID malformed ' + JSON.stringify(m).slice(0, 200) + '\n'); process.exit(97);
+    }
+  }
+  // Tracked per entry: a mutant of several edits (entries sharing an id) is
+  // unused if any one of its edits never met its file.
+  const used = new Set();
+  process.on('exit', () => { list.forEach((m, i) => { if (!used.has(i)) process.stderr.write('[mutant] unused ' + m.id + (list.filter(x => x.id === m.id).length > 1 ? ' (an edit in ' + m.file + ')' : '') + '\n'); }); });
+  list.used = used;
+  list.mutatedFiles = new Set();
+  return list;
+})();
+function applyMutants(file, src) {
+  const rel = String(file).replace(/\\/g, '/').replace(/^\.?\//, '');
+  MUTANTS.forEach((m, i) => {
+    if (m.file !== rel) return;
+    // Line endings follow the file (a Windows checkout may hold CRLF): a
+    // mutant written with \n edits either checkout the same.
+    const eol = src.includes('\r\n') ? '\r\n' : '\n';
+    const find = m.find.replace(/\r?\n/g, eol), replace = m.replace.replace(/\r?\n/g, eol);
+    const at = src.indexOf(find);
+    if (at < 0 || src.indexOf(find, at + 1) >= 0) {
+      process.stderr.write('[mutant] INVALID ' + m.id + ': find occurs ' + (at < 0 ? 0 : '2+') + ' times in ' + rel + '\n');
+      process.exit(97);
+    }
+    src = src.slice(0, at) + replace + src.slice(at + find.length);
+    if (!MUTANTS.some((x, j) => x.id === m.id && MUTANTS.used.has(j))) process.stderr.write('[mutant] applied ' + m.id + '\n');
+    MUTANTS.used.add(i);
+    MUTANTS.mutatedFiles.add(rel);
+  });
+  return src;
+}
+
 function gitCommit() {
   try {
     return execSync('git rev-parse HEAD', { cwd: ROOT }).toString().trim();
@@ -178,7 +228,7 @@ async function loadGame(opts) {
 
   global.fetch = (f) => Promise.resolve({
     ok: true, status: 200,
-    json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, decodeURIComponent(new URL(f, 'https://sim.invalid/').pathname).slice(1)), 'utf8')))
+    json: () => { const rel = decodeURIComponent(new URL(f, 'https://sim.invalid/').pathname).slice(1); return Promise.resolve(JSON.parse(applyMutants(rel, fs.readFileSync(path.join(ROOT, rel), 'utf8')))); }
   });
 
   // HEAD-80 BUG (fix-disease 2026-10-13): the old `head -80` silently dropped
@@ -222,11 +272,21 @@ async function loadGame(opts) {
     // check: the patched load with the production value reproduces the
     // unpatched outcomes exactly, or the sizing is not a continuation.
     if (typeof opts.sourcePatch === 'function') __src = opts.sourcePatch(f, __src);
+    __src = applyMutants(f, __src);
     // sourceURL: names the eval'd file in stack traces and V8 coverage
     // (NODE_V8_COVERAGE) without changing semantics or line numbers.
     __src += '\n//# sourceURL=' + f;
     try { eval(__src); }
-    catch (e) { loadFails.push(f + ': ' + e.message); }
+    catch (e) {
+      // A mutant that stops its file loading proves nothing about a claim:
+      // it is invalid, never a kill.
+      const relF = String(f).replace(/\\/g, '/').replace(/^\.?\//, '');
+      if (MUTANTS.mutatedFiles && MUTANTS.mutatedFiles.has(relF)) {
+        process.stderr.write('[mutant] INVALID ' + MUTANTS.filter(m => m.file === relF).map(m => m.id).join(',') + ': ' + relF + ' no longer loads: ' + e.message + '\n');
+        process.exit(97);
+      }
+      loadFails.push(f + ': ' + e.message);
+    }
   };
   // game.js in index.html position (after engine/*, which populate
   // globalThis.Scattering): its IIFE captures `const S = global.Scattering`
@@ -951,4 +1011,4 @@ function driveContestsImpl(Game, policy, ctx) {
   }
 }
 
-module.exports = { swallowReport, instrumentCatches, mulberry32, loadGame, setupGame, runDays, manifest, driveFights, driveContests, quietLog, snapshotVillagers,ROOT };
+module.exports = { applyMutants, swallowReport, instrumentCatches, mulberry32, loadGame, setupGame, runDays, manifest, driveFights, driveContests, quietLog, snapshotVillagers,ROOT };
