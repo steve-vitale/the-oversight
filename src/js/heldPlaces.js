@@ -474,9 +474,12 @@
   }
   function heldRouteNote(plan) {
     if (!plan || !plan.path) return '';
+    // Held ground passed on the way (the far end already says it is held).
+    const t = plan.target || {};
     for (const q of plan.path) {
+      if (q.x === t.x && q.y === t.y) continue;
       const k = heldKnown(q.x, q.y);
-      if (k && k.state === 'held') return `${cap(k.name || 'something')} holds ${G.journeyPlaceName ? G.journeyPlaceName(q.x, q.y) : 'the way'}`;
+      if (k && k.state === 'held') return `Held on the way: ${G.journeyPlaceName ? G.journeyPlaceName(q.x, q.y) : 'a place'}`;
     }
     return '';
   }

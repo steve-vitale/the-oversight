@@ -152,6 +152,7 @@ function stepOff(G, p) {
   ok('scouting ran', !!scouted);
   const kb = G.heldKnown(B.x, B.y);
   ok('scouted: known as held, by scouting', kb && kb.state === 'held' && kb.how === 'scouted' && kb.mid === B.holder.id, JSON.stringify(kb));
+  ok('scouted: a route passing it says so; a route ending there leaves it to the destination line', /^Held on the way/.test(G.heldRouteNote({ path: [{ x: B.x, y: B.y }, { x: home.x, y: home.y }], target: { x: home.x, y: home.y } })) && G.heldRouteNote({ path: [{ x: B.x, y: B.y }], target: { x: B.x, y: B.y } }) === '');
   ok('scouted: the map marks it', G.heldMapMarks().some(m => m.x === B.x && m.y === B.y && m.state === 'held'));
   stepOnto(G, home.x === 0 ? 1 : home.x - 1, home.y);
   ok('scouted: the dawn offers the way to it', (G.journeyKinds() || []).some(k => k.plans.some(pl => pl.target && pl.target.held === B.id)));
