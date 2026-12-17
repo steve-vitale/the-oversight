@@ -67,7 +67,7 @@ Math.random = rng;
 
 // ---------- boot the full engine (index.html order, DOM-only excluded) ----------
 global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
-const order = execSync("grep -o 'src/js/[^\\\"]*\\.js' index.html | head -60", { cwd: ROOT }).toString().split('\n')
+const order = Buffer.from([...require('fs').readFileSync(require('path').join(ROOT, 'index.html'), 'utf8').matchAll(/src\/js\/[^"']*?\.js/g)].map(m => m[0]).slice(0, 60).join('\n') + '\n').toString().split('\n')
   .filter(s => s && !/app\.js|sprites\.js|tile-scenes\.js|move-anim\.js|drama\.js/.test(s));
 global.window = global; // stub for the eval phase only (flips combat async — deleted before play)
 global.document = { getElementById: () => null, createElement: () => ({ textContent: '', innerHTML: '', style: {}, setAttribute() {}, appendChild() {} }), head: { appendChild() {} }, body: {} };

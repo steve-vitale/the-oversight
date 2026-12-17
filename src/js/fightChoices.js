@@ -644,7 +644,7 @@
       };
     });
     const allyRows = allies.map(a => ({ key: a.key, kind: a.kind, name: a.name, dist: cheb(a.mx, a.my, p.mx, p.my), dx: a.mx - p.mx, hp: Math.max(0, Math.min(1, (a.hp || 0) / (a.maxHp || 1))) }));
-    return { foes: foeRows, allies: allyRows, you: { hp: p.hp, maxHp: p.maxHp, moveLeft: p.moveLeft || 0, acted: !!p.acted, x: p.mx, y: p.my }, signs: sigSigns(R) };
+    return { foes: foeRows, allies: allyRows, you: { hp: p.hp, maxHp: p.maxHp, moveLeft: p.moveLeft || 0, acted: !!p.acted, x: p.mx, y: p.my, kcal: (G.state.scholar || {}).kcal || 0 }, signs: sigSigns(R) };
   }
 
   // ---------- what you know works ----------

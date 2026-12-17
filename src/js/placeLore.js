@@ -16,6 +16,7 @@
 //   - placeLoreHearFire() -> [{who, x, y, act, kcal, units, day, empty}]: at Haven, hear the unheard tellings (the evening fire)
 //   - placeLoreHeardTonight() -> the same, all heard this evening
 //   - placeLoreWho(vid) -> how a teller is said at the start of a line: a known first name, or the description you have of them
+//   - placeLoreWhoList(vids) -> the listeners as one phrase inside a line ('Ann and a man, maybe 60s,'), '' for none; a description's closing comma is never doubled
 //   - placeLoreVillagerHaul(vid, away, kcal) / placeLoreVillagerHunt(vid, at, kcal, aid): a forager or hunter who came home tells where they worked (game.js)
 //   - placeLoreTalk(vid) -> {heard, told}: a held conversation trades best ground both ways (conversation.js)
 //   - placeLoreToldTonight() -> [{x, y, act, gave, ground, story, to:[vid]}]: what you told the fire tonight (gave = what you got; story = the yield they hear, scaled by the ground you left)
@@ -475,6 +476,15 @@
 
   Object.assign(G, {
     placeLoreWho(vid) { return whoSays({ who: vid }); },
+    placeLoreWhoList(vids) {
+      // Inside a line, "A man, maybe 60s," reads "a man, maybe 60s,": the
+      // description keeps its closing comma, so a list never adds a second one.
+      const names = (vids || []).map(id => whoSays({ who: id })).filter(Boolean)
+        .map(n => /^(The|A|An) /.test(n) ? n[0].toLowerCase() + n.slice(1) : n);
+      if (names.length <= 1) return names[0] || '';
+      if (names.length === 2) return names[0] + ' and ' + names[1];
+      return (/,$/.test(names[0]) ? names[0] + ' ' : names[0] + ', ') + names[1] + ' and ' + (names.length - 2) + ' more';
+    },
     placeGains(x, y) { return gainsAt(x, y).map(a => Object.assign({}, a, { items: Object.assign({}, a.items) })); },
     placeYield: yieldAt,
     placeKnownness: knownness,

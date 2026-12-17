@@ -12,7 +12,8 @@ const K = require('./lib');
 const T = K.reporter('between-runner-army-lean');
 
 (async () => {
-  const Game = await K.load({ seed: Number(process.env.SEED || 152) });
+  // Re-seeded 2026-12-16 (adults only: kin age gates re-roll roster generation): seed 152 no longer stages this test's people; the assertions are unchanged.
+  const Game = await K.load({ seed: Number(process.env.SEED || 154) });
   const S = globalThis.Scattering;
   const GH = S.Godhood;
   K.newRun(Game);

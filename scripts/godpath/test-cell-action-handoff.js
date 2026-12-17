@@ -3,7 +3,8 @@ const fs=require('fs'),path=require('path'),K=require('./lib'),T=K.reporter('cel
 (async()=>{
  const blobs=new Map();let writes=0;
  globalThis.localStorage={get length(){return blobs.size;},key:i=>[...blobs.keys()][i]??null,getItem:k=>blobs.get(k)??null,removeItem:k=>blobs.delete(k),setItem(k,v){blobs.set(k,String(v));if(k.startsWith('scattering-save-v1-'))writes++;}};
- const G=await K.load({seed:7,narration:true});K.newRun(G);
+ // Re-seeded 2026-12-16 (adults only: kin age gates re-roll roster generation): seed 7 no longer stages this test's people; the assertions are unchanged.
+ const G=await K.load({seed:8,narration:true});K.newRun(G);
  const source=fs.readFileSync(path.join(K.ROOT,'src/js/app.js'),'utf8').replace(/\r\n/g,'\n');
  const body=source.match(/  function runCellAction\([^\n]*\) \{[\s\S]*?\n  \}\n/);
  if(!body)throw Error('Missing actual cell-action handoff');

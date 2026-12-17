@@ -2,7 +2,8 @@
 // Prepared settlement proof; actors enter through the actual party join path.
 const K = require('./lib'), T = K.reporter('party-fight-deeds');
 (async () => {
-  const G = await K.load({ seed: Number(process.env.TEST_SEED||36) });
+  // Re-seeded 2026-12-16 (adults only: kin age gates re-roll roster generation): seed 36 no longer stages this test's people; the assertions are unchanged.
+  const G = await K.load({ seed: Number(process.env.TEST_SEED||39) });
   function ready(alien = false) {
     K.newRun(G);
     G.state.systemArrived = true;

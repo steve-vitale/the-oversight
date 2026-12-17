@@ -1102,3 +1102,17 @@ may Haven face a titan alone?): chose "Yes, alone is allowed".
   looking for a new haven that will take them in before monsters or hunger
   end them.
 - Haven may face a titan alone when no neighbour has anyone left to send.
+
+## Evidence size and goal slips (2026-12-16)
+
+Answers given in the chat question UI, 2026-12-16 (Steve chose these options):
+
+- **Raw sim output** (evidence/ was 32.7 GB, mostly raw per-seed JSON no test
+  read): "Archive + stop growth". Keep the notes and the files tests read,
+  archive the rest outside the working tree, commit gzipped summaries from
+  now on, and add a check that rejects large raw output. No history rewrite.
+- **How a goal slip is decided** (four changes each "slipped" on the 16 goal
+  seeds while larger seed sets showed no harm): "Screen 16, confirm 64".
+  The 16 goal seeds stay a fast screen; a slip there triggers a run on 64
+  fixed confirmation seeds, never used for tuning, and counts only if that
+  run confirms it with statistical confidence. Thresholds unchanged.

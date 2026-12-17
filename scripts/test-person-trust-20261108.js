@@ -116,7 +116,6 @@ const BASELINE = {
   days: 30,
   // Six-lane merged tree (adds contests and events: the bot now plays
   // contests from stakes and answers beats), measured twice, identical.
-  maxTrust: 86,
   // Re-pinned 2026-11-14 (minds lane: growth consideration, errand deeds,
   // combat brain, other minds): EAT 41 -> 53, WATER 200 -> 228, VISIT 9 -> 2,
   // SEEK 22 -> 20; entries 51 -> 63, trustedOpen 6 -> 7. Villagers now weigh
@@ -192,9 +191,27 @@ const BASELINE = {
   // maxTrust 91 -> 66. Bisected: with both modules out of index.html the
   // old panel returns byte for byte; either one alone moves it. Measured
   // twice, identical. Tolerance stays ±25%.
-  entries: 53,
+  // Re-pinned 2026-12-16 (adults only, on purpose: Steve "There aren't
+  // supposed to be kids."): a relation is possible only when the relative
+  // can be grown (kinAgeOk), which changes which keepsakes and lifeseed
+  // relatives a generated person can have, so roster generation re-rolls and
+  // this seed's Haven is different people (12 of 12 differ by name and job;
+  // a fisherman joins). EAT 48 -> 24 and HUNT 0 -> 11 leave the bar; WATER
+  // 211 -> 184, SEEK 18 -> 17, LEAVE 2 -> 1, FORAGE 0 -> 2, HAUL 1 -> 2,
+  // VISIT 2 -> 6; entries 43 -> 71, maxTrust 69, trustedOpen 5. Bisected:
+  // the tree before the kin change (01bdb12b56) passes the previous pin.
+  // Measured twice, identical. Tolerance stays ±25%; no assertion loosened.
+  // Re-pinned 2026-12-16 at the merge of agent/w12 (C8, C9) onto the adults-only
+  // tree: the same two daily systems as above move this seed again. EAT
+  // 24 -> 35 and HAUL 2 -> 0 leave the bar; WATER 184 -> 204, SEEK 17 -> 18,
+  // HUNT 11 -> 10, LEAVE, FORAGE, VISIT unchanged; entries 71 -> 81,
+  // trustedOpen 5 -> 6, maxTrust 69 -> 64. Bisected: the merged tree with
+  // fieldStores.js and lootClaims.js out of index.html gives the previous
+  // pin exactly. Measured twice, identical. Tolerance stays ±25%.
+  maxTrust: 64,
+  entries: 81,
   trustedOpen: 6,
-  kinds: { LEAVE: 2, WATER: 204, EAT: 31, VISIT: 0, FORAGE: 0, SEEK: 20, HUNT: 0, HAUL: 3 },
+  kinds: { LEAVE: 1, WATER: 204, EAT: 35, VISIT: 6, FORAGE: 2, SEEK: 18, HUNT: 10, HAUL: 0 },
 
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];
