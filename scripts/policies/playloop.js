@@ -95,6 +95,8 @@ function surface(Game) {
   P.tableJudge = () => tablePriceReady(Game);
   P.tableScore = (o, T, prompt, ctx) => scoreTableOption(Game, o, T, prompt, ctx);
   P.inTableFight = () => !!(Game.tbfight && !Game.tbfight.over);
+  // The scattering clock the pantry warning reads (empty nights left).
+  P.reserve = () => (typeof Game.pantryReserveStatus === 'function' ? Game.pantryReserveStatus() : null);
   return P;
 }
 
@@ -591,12 +593,14 @@ function pickChoice(a) {
 // The Table as a last chance (C13). The shared judgment (table-judgment.js)
 // waits for a strong door or day 125; a play-loop Haven usually falls well
 // before either, so the seat it waited for is never taken. A player who sees
-// Haven going under takes the seat while it is still there: when the bins are
-// empty tonight (the scattering clock the game announces starts with an empty
-// pantry; a 16-seed run fell with 38 people and no losses the week before),
-// when the pantry is under two days and Haven has fewer people than a week
-// ago, or when it is down to five. PL_TABLE_STRICT=1 keeps the shared
-// judgment alone (for an A/B).
+// Haven going under takes the seat while it is still there: on the last
+// empty night before the scattering (the clock the game announces, "N more
+// empty nights and people leave"; Havens fell that way with 38 people and
+// none lost the week before), when the pantry is under two days and Haven has
+// fewer people than a week ago, or when it is down to five. Sitting at the
+// first empty bins was tried and lost Tables a waiting bot went on to win
+// (evidence/2026-12-16/haven-life-coverage). PL_TABLE_STRICT=1 keeps the
+// shared judgment alone (for an A/B).
 function tableLastChance(P, ctx) {
   if (process.env.PL_TABLE_STRICT === '1') return false;
   const st = P.status() || {};
@@ -605,7 +609,9 @@ function tableLastChance(P, ctx) {
   const weekAgo = (ctx.plRosterHist || {})[d - 7];
   const days = st.pantryDays == null ? 0 : st.pantryDays;
   if (n <= 0) return false;
-  return n <= 5 || days < 1 || (days < 2 && weekAgo != null && n < weekAgo);
+  const rs = P.reserve() || {};
+  const lastNight = !!rs.warning && (rs.kcal || 0) <= 0 && rs.remaining <= 1;
+  return n <= 5 || lastNight || (days < 2 && weekAgo != null && n < weekAgo);
 }
 function eveningAsks(P, ctx) {
   const seen = {};

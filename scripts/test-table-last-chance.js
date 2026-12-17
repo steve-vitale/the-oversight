@@ -5,20 +5,21 @@
 // (table-judgment.js) waits for a strong door or day 125; a play-loop Haven
 // usually falls first, so the seat it waited for was never taken. The bot
 // now sits while the seat is still there when Haven is down to five people,
-// when the bins are empty tonight, or when the pantry is under two days and
-// Haven has fewer people than a week ago. The evening ask is driven through the bot's own eveningAsks with a
+// on the last empty night before the scattering, or when the pantry is under
+// two days and Haven has fewer people than a week ago. The evening ask is driven through the bot's own eveningAsks with a
 // stand-in for the game's surface, so each case reads what the bot pressed.
 const { table } = require('./policies/playloop.js');
 
 let pass = 0, fail = 0;
 function ok(cond, msg) { if (cond) { pass++; console.log('  ok   ' + msg); } else { fail++; console.log('  FAIL ' + msg); } }
 
-function evening({ judge = false, roster, pantry, day = 40, hist = {}, seatOk = true, strict = false }) {
+function evening({ judge = false, roster, pantry, day = 40, hist = {}, seatOk = true, strict = false, reserve = null }) {
   const pressed = [];
   const P = {
     over: () => false, inCombat: () => false, inTableFight: () => false,
     havenAsks: () => [{ id: 'table', kind: 'table', later: true, choices: [{ id: 'seat', label: 'Take your seat', ok: seatOk }] }],
     tableJudge: () => judge,
+    reserve: () => reserve,
     status: () => ({ rosterCount: roster, pantryDays: pantry }),
     st: () => ({ scholar: { day } }),
     havenAnswer: (a, c) => { pressed.push(a + ':' + c); return { ok: true }; },
@@ -45,10 +46,12 @@ r = evening({ roster: 9, pantry: 3, day: 40, hist: { 33: 12 } });
 ok(!r.pressed.length, 'losing people with three days of food: waits');
 r = evening({ roster: 12, pantry: 1, day: 40, hist: { 33: 12 } });
 ok(!r.pressed.length, 'hungry but nobody lost this week: waits');
-r = evening({ roster: 38, pantry: 0, day: 40, hist: { 33: 38 } });
-ok(r.pressed.join() === 'table:seat', 'the bins are empty tonight, even with 38 people and none lost: taken');
-r = evening({ roster: 38, pantry: 0.9, day: 40, hist: {} });
-ok(r.pressed.join() === 'table:seat', 'under a day of food and no week-old count: taken');
+r = evening({ roster: 38, pantry: 0, day: 40, hist: { 33: 38 }, reserve: { kcal: 0, nights: 2, limit: 3, remaining: 1, warning: true } });
+ok(r.pressed.join() === 'table:seat', 'the last empty night before the scattering, 38 people and none lost: taken');
+r = evening({ roster: 38, pantry: 0, day: 40, hist: { 33: 38 }, reserve: { kcal: 0, nights: 1, limit: 3, remaining: 2, warning: true } });
+ok(!r.pressed.length, 'empty bins with two empty nights left: waits (Havens recover from this and win)');
+r = evening({ roster: 38, pantry: 0, day: 40, hist: { 33: 38 }, reserve: { kcal: 900, nights: 2, limit: 3, remaining: 1, warning: true, replenished: true } });
+ok(!r.pressed.length, 'food came in on the last night: waits');
 r = evening({ roster: 9, pantry: 1, day: 40, hist: {} });
 ok(!r.pressed.length, 'no week-old count to compare: waits');
 r = evening({ roster: 0, pantry: 0 });

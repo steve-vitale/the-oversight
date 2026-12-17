@@ -2819,6 +2819,19 @@
      "cmd": "scripts/test-table-last-chance.js"
     }
    ]
+  },
+  {
+   "id": "table-last-chance-last-night-ignored",
+   "area": "table",
+   "why": "the play-loop bot lets Haven scatter on the last empty night with the Table seat ready (Havens fell that way with full rosters); test-table-last-chance.js must see the seat left untaken on that night",
+   "file": "scripts/policies/playloop.js",
+   "find": "  const lastNight = !!rs.warning && (rs.kcal || 0) <= 0 && rs.remaining <= 1;",
+   "replace": "  const lastNight = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-last-chance.js"
+    }
+   ]
   }
  ]
 }
