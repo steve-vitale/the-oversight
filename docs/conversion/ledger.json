@@ -652,10 +652,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "foodStore": {
-   "status": "engine",
+   "status": "partial",
    "work": "C14",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen: kept food in villagers' own stores, the kinds of food in the pot, the pulling-weight ledger and Feed it. The bearer's Feed it decision is reached in the play loop (playloop-feed)."
+   "why": "Its rules run every day whatever the screen: kept food in villagers' own stores, the kinds of food in the pot, the pulling-weight ledger and Feed it. The bearer's Feed it decision is reached in the play loop (playloop-feed). With fieldStores.js (2026-12-17, one store per keeper): a villager who becomes the bearer carries their kept food in the pack (ownStoreToPack), and loot one of ours finds first is their haul, split by keepHaul."
   },
   "forage-engine": {
    "status": "engine-core",

@@ -13,6 +13,8 @@
 // - the other havens keep their own lines; one is marked on the map only
 //   after you stood on its ground; its catch can be taken (an event);
 // - a stash buried on wild ground is found and dug up there.
+// - a villager who becomes the bearer carries their own kept food (foodStore.js)
+//   in the pack; their Haven store closes (one store per keeper).
 // Usage: node scripts/test-snare-theft.js [seed]
 'use strict';
 const path = require('path');
@@ -131,6 +133,21 @@ function withRandom(v, fn) { const r = Math.random; Math.random = () => v; try {
   ok('standing on it, the place offers to dig it up', !!dig);
   const r5 = await quietLog(() => G.fieldStoreDo(dig.id));
   ok('dug up, it is back in the pack', r5.ok && s.inventory.some(i => i.name === 'Hazelnuts'));
+
+  // One store per keeper (with foodStore.js): a villager who becomes the
+  // bearer carries what they had put by; their Haven store closes, the
+  // sub-unit rest goes to the pantry, and nothing is counted twice.
+  const heir = (G.state.village.roster || []).find(id => id && id !== G.villagerId && G.getPerson(id));
+  G.state.village.ownRemainder = {};
+  const keptBack = G.ownStoreAdd(heir, 2050, G.catchKindNamed('meat'));
+  const stored = G.ownStoreKcal(heir), rest = G.state.village.ownRemainder[heir] || 0;
+  ok('the heir has food of their own put by at Haven', stored > 0 && keptBack === 0 && rest > 0, JSON.stringify({ stored, rest, keptBack }));
+  const packOf = () => (s.inventory || []).filter(i => i.foodState === 'preserved' && /Dried meat/.test(i.name)).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 0), 0);
+  const pack0 = packOf(), pk0s = G.pantryKcal();
+  await quietLog(() => G.mantleBecome(G.villagerId, heir));
+  ok('becoming the bearer, they carry it: the pack holds it whole', packOf() - pack0 === stored, JSON.stringify({ got: packOf() - pack0, stored }));
+  ok('their Haven store is closed: no second store for one keeper', G.ownStoreKcal(heir) === 0 && !(G.state.village.ownStores || {})[heir]);
+  ok('the rest not yet dried goes to the pantry, not into thin air', Math.abs(G.pantryKcal() - pk0s - rest) <= 1, JSON.stringify({ d: G.pantryKcal() - pk0s, rest }));
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

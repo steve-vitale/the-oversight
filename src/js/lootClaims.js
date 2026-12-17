@@ -8,13 +8,13 @@
 //   - lootTakenHere() -> {by, day, cls} when someone else took the loot on the bearer's tile and it is not yet told
 //   - lootLedger() -> state.lootClaims {taken: [...], refilled: [...], got: [...]} for sims and tests
 // rules:
-//   - first_come_is_real: loot another haven or Haven's own people took is gone for you; its food goes to them (the other haven's pantryKcal, or Haven's pantry through stockPantry), never into thin air (code: lootDaily)
+//   - first_come_is_real: loot another haven or Haven's own people took is gone for you; its food goes to them (the other haven's pantryKcal; one of ours carries it home as a haul, their keeper's share into their own store and the rest to Haven's pantry, never both), never into thin air (code: lootDaily, _lootGiveTaker)
 //   - learned_at_the_spot: you learn it was taken when you get there (the room, the cache), in the place's own words, with whose tracks if you could know them (code: searchRoom and landmarkArrive wrappers)
 //   - refill_is_the_same_loot: a refilled spot pays its own authored reward again (landmarks _lmGive, searchRoom's finds), never a new table (code: lootDaily)
 //   - numbers_from_simulation: the mode per class comes from scripts/loot-panel.js; take and refill rates are fallbacks marked in the data until a calibration replaces them (code: early-variety.json loot)
 // consumes:
 //   - Game.data.earlyVariety.loot, state.pois (landmarks), state.searchedRooms (searchRoom), state.otherVillages, state.village
-//   - searchRoom (wrapped), landmarkArrive (wrapped), progDaily (wrapped), stockPantry, displayName, getPerson
+//   - searchRoom (wrapped), landmarkArrive (wrapped), progDaily (wrapped), stockPantry, keepHaul, catchKindNamed, displayName, getPerson
 (function () {
   const S = globalThis.Scattering || {};
   const Game = S.Game;
@@ -72,7 +72,15 @@
       if (!c || !(kcal > 0)) return;
       if (c.kind === 'haven') c.v.pantryKcal = Math.max(0, (c.v.pantryKcal || 0) + kcal);
       else if (c.kind === 'ours' && this.stockPantry) {
-        try { this.stockPantry(kcal, 'Found by ' + (this.displayName ? this.displayName(c.who) : 'one of ours'), {}); } catch (e) { console.warn('[loot] stock', e && e.message); }
+        // One store per keeper (foodStore.js): what one of ours finds is a
+        // haul they carry home, split by who they are; their share goes into
+        // their own store, the rest to Haven's pantry, never both.
+        let kept = 0;
+        try { kept = this.keepHaul ? this.keepHaul(c.who, kcal, this.catchKindNamed ? this.catchKindNamed('greens') : null) : 0; } catch (e) { console.warn('[loot] keep', e && e.message); kept = 0; }
+        const toPantry = kcal - kept;
+        if (toPantry > 0) {
+          try { this.stockPantry(toPantry, 'Found by ' + (this.displayName ? this.displayName(c.who) : 'one of ours'), {}); } catch (e) { console.warn('[loot] stock', e && e.message); }
+        }
       }
     },
     _lootByName(c) {

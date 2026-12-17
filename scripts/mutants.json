@@ -3326,6 +3326,32 @@
      "cmd": "scripts/test-garden-keeper-cover.js"
     }
    ]
+  },
+  {
+   "id": "loot-ours-kept-and-stocked",
+   "area": "food",
+   "why": "what one of ours finds first is counted twice: the keeper's share goes into their own store and the whole find into Haven's pantry too (one store per keeper, foodStore.js); test-loot-pantry.js must see pantry plus kept exceed the find",
+   "file": "src/js/lootClaims.js",
+   "find": "        const toPantry = kcal - kept;",
+   "replace": "        const toPantry = kcal;",
+   "checks": [
+    {
+     "cmd": "scripts/test-loot-pantry.js"
+    }
+   ]
+  },
+  {
+   "id": "successor-store-left-behind",
+   "area": "prey",
+   "why": "a villager who becomes the bearer leaves their kept food in a Haven store no keeper draws on (the bearer is never a keeper), a second store for one keeper; test-snare-theft.js must see the pack not holding it",
+   "file": "src/js/fieldStores.js",
+   "find": "        try { this.ownStoreToPack(newId); } catch (e) { console.warn('[fieldStores] own store to pack', e); }",
+   "replace": "        try { void newId; } catch (e) { console.warn('[fieldStores] own store to pack', e); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-snare-theft.js"
+    }
+   ]
   }
  ]
 }

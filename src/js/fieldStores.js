@@ -9,14 +9,16 @@
 //   - havenSnareDaily() -> the other havens' snare lines: set, sprung, emptied by their own people (called with checkTraps at the day's end)
 //   - snaresOnMap() -> [{x, y, mine, owner, ownerName, holding}] every snare you have seen, and your stashes [{x, y, stash: true}]
 //   - snareLedger() -> state.snareLog {mine, theirs, stolenFromUs, stolenByUs, seen} for sims and tests
+//   - ownStoreToPack(vid) -> kcal: a villager who becomes the bearer carries what they had put by (their own store, foodStore.js) in the pack; called from mantleBecome (wrapped)
 // rules:
 //   - wilderness_only: setTrap refuses on Haven, a village's ground, a ruin, a building, a street or a plaza, in the game's voice (code: setTrap wrapper)
 //   - same_odds_for_everyone: another haven's snare catches with the player's base odds (hunt.trap_catch base 0.4), only what the tile's wildlife holds, and each catch takes the animal off the tile and teaches it shyness (code: havenSnareDaily)
 //   - theft_is_an_event: a catch stolen from your snare is said, where and whose tracks, and the food goes to the thief's pantry; one you take from theirs may be seen, and then their trust and the shared ground's tension move (commons.js state, the same fields that stage raids) (code: checkTraps wrapper, fieldStoreDo 'rob')
 //   - if_you_dont_know_it_doesnt_show: another haven's snare is marked only once you have stood on its ground since it was set; yours always (code: snaresOnMap, travelTo wrapper)
+//   - one_store_per_keeper: the bearer's food is the pack and the stashes; a villager's own store (foodStore.js) is for villagers, so a successor's comes into the pack whole (kind, keeping, spoil day) and the Haven store closes; nothing kept is counted twice or lost (code: ownStoreToPack, mantleBecome wrapper)
 //   - numbers_from_simulation: the theft and seen rates are fallbacks marked here until a calibration replaces them; the catch odds are the engine's own (code: RATES)
 // consumes:
-//   - setTrap, craft, checkTraps, _trapCatchLine, tileAt (wrapped during checkTraps), travelTo (wrapped), foodCarcass, buryCache, digUpCache, playerCaches, hasItem, materialCount, stashState
+//   - mantleBecome (wrapped), ownStoreTake, stacksMatch, stockPantry, setTrap, craft, checkTraps, _trapCatchLine, tileAt (wrapped during checkTraps), travelTo (wrapped), foodCarcass, buryCache, digUpCache, playerCaches, hasItem, materialCount, stashState
 //   - state.otherVillages (x, y, name, pantryKcal, trust, commons), map.tiles[].traps/.wildlife/.trapShy
 (function () {
   const S = globalThis.Scattering || {};
@@ -236,8 +238,49 @@
       for (const c of (this.playerCaches ? this.playerCaches() : [])) if (c.node && !c.discovered) out.push({ x: c.node.x, y: c.node.y, mine: true, stash: true });
       return out;
     },
+
+    // One store per keeper (with foodStore.js, 2026-12-17). "You become
+    // that villager" (Steve 2026-10-14): a successor's own kept food is
+    // theirs to carry. The bearer keeps food in the pack and in stashes, and
+    // a villager's own store at Haven is for villagers (its keepers never
+    // include the bearer), so it comes into the pack whole and closes. The
+    // sub-unit rest not yet dried goes to the pantry: nothing kept vanishes.
+    ownStoreToPack(vid) {
+      const v = this.state.village || {};
+      if (!vid || !v.ownStores || !v.ownStores[vid] || !this.ownStoreTake) return 0;
+      const s = this.state.scholar;
+      const inv = s.inventory = s.inventory || [];
+      let k = 0;
+      for (const t of this.ownStoreTake(vid, Infinity)) {
+        const it = Object.assign({}, t.item, { units: t.units });
+        delete it.keptBy;
+        const ex = inv.find(e => !e.material && this.stacksMatch && this.stacksMatch(e, it));
+        if (ex) ex.units = (ex.units || 0) + it.units; else inv.push(it);
+        k += (it.kcalEach || 0) * it.units;
+      }
+      delete v.ownStores[vid];
+      const rest = Math.round(Number((v.ownRemainder || {})[vid]) || 0);
+      if (v.ownRemainder) delete v.ownRemainder[vid];
+      if (rest > 0 && this.stockPantry) {
+        try { this.stockPantry(rest, 'Left at the fire', {}); } catch (e) { console.warn('[fieldStores] remainder', e); }
+      }
+      if (k > 0) this.say(`What you had put by at Haven is yours to carry now: ${Math.round(k)} kcal of dried food, in your pack.`);
+      return k;
+    },
   };
   Object.assign(Game, methods);
+
+  // A successor carries their own kept food (ownStoreToPack).
+  try {
+    const _become = Game.mantleBecome;
+    if (typeof _become === 'function') {
+      Game.mantleBecome = function (oldId, newId) {
+        const r = _become.apply(this, arguments);
+        try { this.ownStoreToPack(newId); } catch (e) { console.warn('[fieldStores] own store to pack', e); }
+        return r;
+      };
+    }
+  } catch (e) { console.warn('[fieldStores] wrap mantleBecome', e); }
 
   // Wilderness only.
   try {

@@ -9,6 +9,9 @@
 //   taken, with whose tracks; control: with a take rate of 0, it waits;
 // - refill: a spot taken long enough ago comes back, the same authored
 //   reward (the landmark reopens);
+// - one of ours away gets there first: the find is their haul, the keeper's
+//   share into their own store (foodStore.js), the rest to the pantry, never
+//   both;
 // - a building's rooms picked over by someone else: searching them finds
 //   nothing, and says so.
 // Usage: node scripts/test-loot-pantry.js [seed]
@@ -76,6 +79,35 @@ function withRandom(v, fn) { const r = Math.random; Math.random = () => v; try {
   cache.doneDay = G.state.scholar.day; cache.done = true;
   await quietLog(() => G.lootDaily());
   ok('control: one taken today is not', cache.done);
+
+  // One of ours, out working, gets there first (C9 with foodStore.js, one
+  // store per keeper): the find is a haul they carry home, split by who they
+  // are; the keeper's share goes into their own store, the rest to Haven's
+  // pantry, and nothing is counted in both.
+  const ours = (G.state.village.roster || []).find(id => id && id !== G.villagerId && G.getPerson(id));
+  const person = G.getPerson(ours);
+  setMode('caches', 'first', { takeRate: 0.9 });
+  const others = G.state.otherVillages;
+  const takeOurs = async (sharing, temperament) => {
+    person.personality = Object.assign({}, person.personality, { sharing, temperament });
+    cache.done = false; delete cache.takenBy; delete cache.takenTold;
+    const v = G.state.village;
+    v.away = { [ours]: { task: 'forage', since: G.state.scholar.day } };
+    v.ownRemainder = v.ownRemainder || {}; v.ownRemainder[ours] = 0;
+    const pk = G.pantryKcal(), os = G.ownStoreKcal(ours);
+    G.state.otherVillages = []; // no other haven near enough: only ours can be first
+    try { await quietLog(() => withRandom(0.0001, () => G.lootDaily())); } finally { G.state.otherVillages = others; }
+    v.away = {};
+    return { by: cache.takenBy, pantry: G.pantryKcal() - pk, store: G.ownStoreKcal(ours) - os, rem: v.ownRemainder[ours] || 0 };
+  };
+  const h = await takeOurs('hoarder', 'sardonic');
+  const own = G.keepSplit(person, 1, food).own;
+  ok('one of ours gets there first', !!h.by && h.by.vid === ours, JSON.stringify(h.by));
+  ok('a hoarder keeps their share in their own store (dried, whole units)', h.store > 0 && own > food / 2, JSON.stringify({ h, own, food }));
+  ok('the rest goes to Haven\'s pantry', Math.abs(h.pantry - (food - own)) <= 1, JSON.stringify({ h, own, food }));
+  ok('nothing counted twice: pantry + kept (before drying) is the find', Math.abs(h.pantry + h.store / 0.8 + h.rem - food) <= 1 && h.pantry < food, JSON.stringify({ h, food }));
+  const g = await takeOurs('generous', 'warm');
+  ok('a generous one brings it all to the pantry, keeping none', !!g.by && g.by.vid === ours && g.store === 0 && Math.abs(g.pantry - food) <= 1, JSON.stringify({ g, food }));
 
   // Rooms someone else went through.
   let ruin = null;
