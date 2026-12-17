@@ -925,7 +925,7 @@ function doorsOnScreen(prompt) {
     const nm = /^\s*[◈◇]\s*(.+?)\s+—/.exec(t);
     if (!nm) continue;
     const pm = /price on this door: ([+−-])(\d+)/.exec(t);
-    const d = { price: pm ? (pm[1] === '+' ? 1 : -1) * +pm[2] : 0, met: 0, reads: 0 };
+    const d = { price: pm ? (pm[1] === '+' ? 1 : -1) * +pm[2] : 0, priced: !!pm, met: 0, reads: 0 };
     const re = /(\w+) (?:(\d+)\+|≤(\d+)) \(you have (\d+)\)/g;
     let m;
     while ((m = re.exec(t))) { d.reads++; if (m[2] != null ? +m[4] >= +m[2] : +m[4] <= +m[3]) d.met++; }
@@ -942,6 +942,28 @@ function stakesOnScreen(prompt) {
   if (fr) for (const part of fr[1].split('·')) { const m = /(\w+) (-?\d+)/.exec(part); if (m) out.facts[m[1]] = +m[2]; }
   return out;
 }
+// READ THE BAR (Steve 2026-12-16, decided from canon: "the bots read the bar
+// before choosing a door"). Each door closes on a bar in its main meter; the
+// door list prints only the price it opens at. A door's bar is fixed (data,
+// table-beats.json, and printed at its first beat), so a player who has sat
+// before knows it; the bot reads it from the same rules (Game.tableBar). What
+// the beats add from the opening price is the door's usual climb, measured:
+// the median of 397 closes in paths-win on 2026-12-16 (evidence/2026-12-16/
+// paths), have minus open, per door. Margin = open + climb - bar; at margin 2
+// or more 95% of closes held, at 0-1 about 60%, below 0 one in five. A door
+// the run cannot carry is passed over for one it can. CAPABLE_READ_BAR=0
+// restores the bot that read only the price.
+const DOOR_CLIMB = { feared: 11, beloved: 15, 'beloved/dark': 17, indispensable: 16, witness: 13, relay: 12, defiant: 12, storm: 13 };
+function doorBarTerm(Game, pid, d) {
+  if (process.env.CAPABLE_READ_BAR === '0' || !d || !d.priced || typeof Game.tableBar !== 'function') return 0;
+  const br = (Game.tableBranch && Game.tableBranch(pid)) || {};
+  const branch = br.branch || 'light';
+  const b = Game.tableBar({ path: pid, branch, opening: { path: pid }, meters: {} });
+  if (!b || b.bar == null) return 0;
+  const climb = DOOR_CLIMB[pid + '/' + branch] != null ? DOOR_CLIMB[pid + '/' + branch] : (DOOR_CLIMB[pid] != null ? DOOR_CLIMB[pid] : 12);
+  const margin = d.price + climb - b.bar;
+  return 4 * Math.max(-3, Math.min(2, margin));
+}
 function scoreTableOption(Game, o, T, prompt, ctx) {
   const id = String(o.id || ''), label = String(o.label || '');
   // ctx.capTrialOk(Game) (reference-dark.js): a policy that volunteers the
@@ -957,6 +979,9 @@ function scoreTableOption(Game, o, T, prompt, ctx) {
       const nm = Object.keys(doors).find(n => label.indexOf(n) >= 0);
       const d = nm ? doors[nm] : null;
       if (d) sc += d.price * 2 + d.met * 3;
+      const bt = doorBarTerm(Game, pid, d);
+      sc += bt;
+      if (ctx) ctx._barTerm = bt;
       const ep = (Game.tableEarnedPaths() || []).find(p => p.id === pid);
       sc += ((ep && ep.strength) || 0) / 50;
       const br = Game.tableBranch(pid);
@@ -1106,8 +1131,16 @@ function tableRoad(Game, ctx) {
       lastSig = sig;
       let T = {};
       try { T = Game.tableState ? Game.tableState() : {}; } catch (e) { T = {}; }
-      let best = null;
-      for (const o of tc.options) { const sc = scoreTableOption(Game, o, T, tc.prompt, ctx); if (!best || sc > best.sc) best = { o, sc }; }
+      let best = null, blind = null;
+      for (const o of tc.options) {
+        ctx._barTerm = 0;
+        const sc = scoreTableOption(Game, o, T, tc.prompt, ctx);
+        if (!best || sc > best.sc) best = { o, sc };
+        const sb = sc - (ctx._barTerm || 0); // the same press without the bar (counterfactual record only)
+        if (!blind || sb > blind.sc) blind = { o, sc: sb };
+      }
+      delete ctx._barTerm;
+      if (blind && blind.o.id !== best.o.id) { bump(ctx, 'capBarChangedDoor'); (ctx.capBarPicks = ctx.capBarPicks || []).push(blind.o.id + '>' + best.o.id); }
       Game.chooseTableOption(best.o.id);
       n++;
       bump(ctx, 'capTableAnswers');

@@ -2507,6 +2507,32 @@
      "cmd": "scripts/test-table-seat-rules.js"
     }
    ]
+  },
+  {
+   "id": "table-bot-ignores-bar",
+   "area": "instruments",
+   "why": "the bots choose a door by its printed price and reads only, blind to the bar it closes on (before 2026-12-16), so they walk into doors the run cannot carry",
+   "file": "scripts/policies/capable.js",
+   "find": "      sc += bt;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-door-bar.js"
+    }
+   ]
+  },
+  {
+   "id": "table-bot-bar-unclamped",
+   "area": "instruments",
+   "why": "the bar term keeps rewarding margin past a safe one, so a far-over-the-bar door outbids a better-priced safe one for nothing",
+   "file": "scripts/policies/capable.js",
+   "find": "Math.max(-3, Math.min(2, margin))",
+   "replace": "Math.max(-3, margin)",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-door-bar.js"
+    }
+   ]
   }
  ]
 }
