@@ -27,7 +27,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { loadGame, setupGame, quietLog, runDays } = require('./sim-harness.js');
+const { loadGame, setupGame, quietLog, runDays, landingOf } = require('./sim-harness.js');
 
 const ARMS = ['none', 'skills', 'abilities', 'fed', 'nogarden', 'ordinarygarden'];
 const FED_FLOOR = 2000; // fed arm: the pantry is kept at least this full (about two days of its measured draw)
@@ -52,14 +52,16 @@ async function probe({ seed, policyName, days, arm }) {
   if (!ARMS.includes(arm)) throw Error('unknown arm ' + arm);
   const pmod = require(path.join(__dirname, 'policies', policyName + '.js'));
   const policy = pmod[policyName] || pmod;
-  const { Game: G } = await loadGame({ seed, fullTelemetry: true });
+  const { Game: G, manifest: man } = await loadGame({ seed, fullTelemetry: true });
   await quietLog(() => setupGame(G, 'Columbus, Ohio'));
+  // Where and when the run landed (SIM_LANDING=varied: goals-eval --landing).
+  const start = landingOf(G, man);
   const warn = (where, e) => console.warn('[goals-probe] ' + where + ': ' + (e && e.message || e));
 
   const A = {
     stock: {}, taskDays: {}, taskKcal: {}, gardenPlayerTicks: 0, gardenPlayerKcal: 0, gardenHarvestEvents: 0,
     casts: { player: 0, keeper: 0, other: 0 }, castBy: {}, playerUse: {}, playerUseFail: {}, heldDays: {}, npcHeldDays: {},
-    npcUse: {}, hungry: 0, residentDays: 0, lowPantryDays: 0, sampleDays: 0, told: 0, bedDeaths: { weeds: 0, other: 0 },
+    npcUse: {}, hungry: 0, residentDays: 0, lowPantryDays: 0, sampleDays: 0, leanDays: 0, told: 0, bedDeaths: { weeds: 0, other: 0 },
     forageTrips: 0, forageKcal: 0, forageDays: 0, work: {}, present: {}, startLevels: {}, startAbilities: {}, startRoster: 0, maxRoster: 0, fedKcal: 0,
   };
   let curTask = null;
@@ -201,6 +203,7 @@ async function probe({ seed, policyName, days, arm }) {
     const ids = residents();
     A.maxRoster = Math.max(A.maxRoster, ids.length);
     if ((G.pantryKcal ? G.pantryKcal() : 0) < 500) A.lowPantryDays++;
+    try { if (G.isLeanSeason && G.isLeanSeason()) A.leanDays++; } catch (e) { warn('lean', e); }
     for (const id of ids) {
       if (id === G.villagerId) continue;
       A.residentDays++;
@@ -253,6 +256,7 @@ async function probe({ seed, policyName, days, arm }) {
     alive, startRoster: A.startRoster, maxRoster: A.maxRoster, communityLost: alive === 0 || villageLost, aliveRaw, runEnd: runEnd ? (runEnd.reason + (runEnd.why ? ':' + runEnd.why : '')) : null,
     humanDeaths: human.length, deathCauses: count(e => e.type === 'death' && (e.player || e.kind === 'villager' || e.kind === 'person' || e.kind === 'player'), e => String(e.cause || '?')),
     hungry: A.hungry, residentDays: A.residentDays, lowPantryDays: A.lowPantryDays, sampleDays: A.sampleDays,
+    start, leanDays: A.leanDays,
     pantryEnd: Math.round(G.pantryKcal ? G.pantryKcal() : 0), fedKcal: A.fedKcal,
     stock: A.stock, taskDays: A.taskDays, taskKcal: A.taskKcal,
     forage: { trips: A.forageTrips, kcal: A.forageKcal, days: A.forageDays },
