@@ -27,7 +27,8 @@ function ok(cond, name, extra) {
 }
 
 async function main() {
-  Math.random = mulberry32(777);
+  // Re-seeded 2026-12-16 (adults only: kin age gates re-roll roster generation): seed 777 no longer stages this test's people; the assertions are unchanged.
+  Math.random = mulberry32(778);
   global.fetch = (f) => Promise.resolve({
     json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')))
   });

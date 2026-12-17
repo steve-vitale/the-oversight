@@ -12,7 +12,8 @@ const capable = require('../policies/capable');
 const competent = require('../policies/competent');
 
 (async () => {
-  const G = await K.load({ seed: Number(process.env.SEED || 7) });
+  // Re-seeded 2026-12-16 (adults only: kin age gates re-roll roster generation): seed 7 no longer stages this test's people; the assertions are unchanged.
+  const G = await K.load({ seed: Number(process.env.SEED || 9) });
   const monsterIds = G.data.monsters.map(m => m.id);
 
   // scene({bearers, people, veterans, monsters}): a fresh run at day 95 with a
