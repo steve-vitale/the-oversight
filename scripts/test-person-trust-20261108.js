@@ -249,7 +249,16 @@ const BASELINE = {
   // garden-revamp-goals 302942de7 passes the previous pin. Measured twice,
   // identical. Only the failing kinds move; tolerance stays ±25%; no
   // assertion loosened.
-  kinds: { LEAVE: 1, WATER: 53, EAT: 32, VISIT: 6, FORAGE: 24, SEEK: 12, HUNT: 46 },
+  // Re-pinned again 2026-12-17 (Haven's upkeep, on purpose: a hungry Haven
+  // puts the cistern and the water carriers aside, and under a muster the
+  // sheltered only mend and build inside): this seed's 30-day run moves.
+  // FORAGE 24 -> 7 and EAT 32 -> 21 leave the bar; WATER 53 -> 55, HUNT
+  // 46 -> 39, SEEK 13 -> 11, LEAVE 1 stay inside; entries 65, maxTrust 89,
+  // trustedOpen 5. Bisected: 3351e369d passes the previous pin; 5253e9d49
+  // (those two rules) with the mending number held at 6 gives these exact
+  // numbers, as do 76c8103f2 and 7860cbd5e. Only the failing kinds move;
+  // tolerance stays ±25%; no assertion loosened.
+  kinds: { LEAVE: 1, WATER: 53, EAT: 21, VISIT: 6, FORAGE: 7, SEEK: 12, HUNT: 46 },
 
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];
