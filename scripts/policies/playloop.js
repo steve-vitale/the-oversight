@@ -520,11 +520,43 @@ function continueDay(P, ctx) {
       if (r.interrupted === 'combat') return;
       bump(ctx, 'plInterrupted'); bump(ctx, 'plInt_' + String(r.interrupted || 'none').replace(/\W+/g, ''));
       if (r.interrupted === 'lost') { P.journeyWalk(true); continue; }
+      // Watched and the way out blocked ("Reach the edge first", "No way
+      // out from here"): the place's own moves, as a player would, before
+      // anything passes time beside it. At most AWAY_TRIES here.
+      if (r.interrupted === 'watched') {
+        const aw = today.away || (today.away = {});
+        const key = P.st().scholar.day + ':' + P.part() + ':' + j.at;
+        aw[key] = (aw[key] || 0) + 1;
+        if (aw[key] <= AWAY_TRIES && getAway(P, ctx)) { if (P.inCombat()) return; continue; }
+        bump(ctx, 'plWatchedStuck');
+      }
       return;
     }
     if (r.stop === 'contest' || r.stop === 'encounter') return; // the harness answers it
     if (r.stop === 'monster') continue;
   }
+}
+
+// Watched and unable to leave (C10 round 5): before this the bot ended its
+// turn there, and the harness's waits passed the rest of the day in the
+// monster's sight (on held ground the holder then attacked, and the day ran
+// into the night out there: 3.4 such stops a run with held ground, 2.1
+// without; evidence/2026-12-16/held-places round 5). The place screen offers
+// its own moves (standoff.js): into cover, lie low, back off. A player takes
+// one; so does the bot, in that order, then walks on.
+// PLAYLOOP_GETAWAY=0 turns it off (the A/B arm).
+const AWAY_TRIES = 3;
+function getAway(P, ctx) {
+  if (process.env.PLAYLOOP_GETAWAY === '0') return false;
+  const sd = P.standoffRead();
+  if (!sd) return false;
+  const have = (sd.moves || []).map(m => m && m.id);
+  const id = ['cover', 'low', 'back'].find(x => have.includes(x));
+  if (!id) return false;
+  bump(ctx, 'plGetAway'); bump(ctx, 'plGetAway_' + id);
+  P.standoffMove(id);
+  if (P.inCombat()) bump(ctx, 'plGetAwayFight');
+  return true;
 }
 
 // Home: the counter, a meal, the fire.
@@ -1028,4 +1060,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks }, dawn: { restAtDawn, dayOut } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks }, dawn: { restAtDawn, dayOut }, day: { continueDay, getAway } };

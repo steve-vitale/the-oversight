@@ -86,6 +86,28 @@ function ok(name, cond, extra) {
     ok('whole at dawn, it goes out', !D.restAtDawn(fakeP, { health: 100, pantryDays: 3 }));
     if (saved != null) process.env.PL_REST_HP = saved;
   }
+  // Watched with the way out blocked (C10 round 5): the bot takes the
+  // place's own move (cover first) and walks on, instead of ending its turn
+  // in the monster's sight for the harness's waits. Staged surface: the
+  // first step is refused as watched; the standoff offers back and cover.
+  {
+    const Dy = require(path.join(ROOT, 'scripts', 'policies', 'playloop.js')).day;
+    let walks = 0, watched = 0; const moved = [];
+    const sc = { day: 3, health: 90, hydration: 100 };
+    const fakeP = {
+      over: () => false, inCombat: () => false, part: () => 0,
+      st: () => ({ scholar: sc, journey: { kind: 'forage', at: walks ? 9 : 0, path: [{ x: 1, y: 1 }] }, village: {} }),
+      heldHereActions: () => [],
+      standoffRead: () => (watched === 1 ? { aware: 'watching', moves: [{ id: 'back' }, { id: 'cover' }] } : null),
+      standoffMove: (id) => { moved.push(id); watched = 2; return { ok: true, stop: 'done' }; },
+      journeyWalk: () => { walks++; if (!watched) { watched = 1; return { stop: 'interrupted', interrupted: 'watched' }; } return { stop: 'home' }; },
+      areaActions: () => [], status: () => ({}), counterOptions: () => null, placeSkillActions: () => [],
+    };
+    const cx = { plToday: { kind: 'forage', target: { x: 1, y: 1 }, worked: true } };
+    let err = null;
+    try { Dy.continueDay(fakeP, cx); } catch (e) { err = e.message; }
+    ok('watched with no way out, it takes cover and walks on (no wait in its sight)', !err && moved[0] === 'cover' && walks >= 2 && (cx.plGetAway_cover || 0) === 1 && !cx.plWatchedStuck, JSON.stringify({ err, moved, walks, away: cx.plGetAway, stuck: cx.plWatchedStuck }));
+  }
   ok('no policy errors', !errs.length, errs.slice(0, 3).join(' | '));
   ok('never lost on the way home', !(c.plInt_lost > 0), JSON.stringify(c));
 

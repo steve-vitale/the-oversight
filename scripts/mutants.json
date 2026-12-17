@@ -4636,8 +4636,8 @@
    "area": "combat",
    "why": "the fight choice hides who is with you (the read the learn-vs-fight judgment rests on); test-held-places.js must see the fight say it",
    "file": "src/js/heldPlaces.js",
-   "find": "} · ${side}${odds.knows",
-   "replace": "}${odds.knows",
+   "find": "why: `${side}${odds.knows",
+   "replace": "why: `${odds.knows",
    "checks": [
     {
      "cmd": "scripts/test-held-places.js"
@@ -4721,6 +4721,20 @@
    "checks": [
     {
      "cmd": "scripts/test-held-places.js"
+    }
+   ],
+   "mustKill": "Steve (C10): \"just because you find a monster at a place doesn't mean there aren't ways to stealth around it\""
+  },
+  {
+   "id": "instruments-playloop-watched-no-getaway",
+   "area": "instruments",
+   "why": "watched with the way out blocked, the play-loop bot ends its turn and the harness passes the day in the monster's sight (C10 round 5: 3.4 such stops a run with held ground, holders attacking during the waits); test-playloop-policy.js must see it take the place's own move and walk on",
+   "file": "scripts/policies/playloop.js",
+   "find": "        if (aw[key] <= AWAY_TRIES && getAway(P, ctx)) { if (P.inCombat()) return; continue; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-policy.js"
     }
    ],
    "mustKill": "Steve (C10): \"just because you find a monster at a place doesn't mean there aren't ways to stealth around it\""
