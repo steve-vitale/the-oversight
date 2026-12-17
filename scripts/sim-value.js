@@ -195,7 +195,7 @@ function report(S, which = 'all') {
     say('\n== 6. Landing, endings and run length (by policy and variant: landing mode, arm) ==');
     say(`  Win band for the strong reference bot: ${pct(A.band[0])}-${pct(A.band[1])} of runs won (STEVE-ANSWERS 2026-11-16)`);
     for (const g of Object.values(A.groups)) {
-      say(`  ${g.policy} [${g.variant}]: ${g.runs} runs; won ${g.won} (${pct(g.winRate)} [${pct(g.winCI[0])}-${pct(g.winCI[1])}], ${g.band} the band); Haven kept ${g.havenKept}, lost ${g.havenLost}; alive at the cap ${g.alive}`);
+      say(`  ${g.policy} [${g.variant}]: ${g.runs} runs; won ${g.won} (${pct(g.winRate)} [${pct(g.winCI[0])}-${pct(g.winCI[1])}], ${g.band === 'within or unclear' ? 'in or overlapping' : g.band} the band); Haven kept ${g.havenKept}, lost ${g.havenLost}; alive at the cap ${g.alive}`);
       say(`     ended runs ${g.endedRuns}: end day median ${g.endDayMedian} (p10 ${g.endDayP10}, p90 ${g.endDayP90}), mean ${g.endDayMean}; ended on days 124-128: ${g.endedDays124to128}; Table taken as a last chance: ${g.lastChanceRuns}`);
       say('     ends: ' + Object.entries(g.ends).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + ' ' + n).join(', '));
       say(`     lean days: ${g.leanRuns} runs saw one (mean ${g.leanDaysMean} a run)`);
