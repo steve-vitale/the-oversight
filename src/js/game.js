@@ -67,6 +67,7 @@
 //   - nearestWorldMonster(tx, ty) -> monster | null
 //   - worldMonsterCap() -> int (3 base, 5 arrived, 8 deep, +1 night)
 //   - maintainWorldMonsters(), wanderWorldMonsters(), villagerMonsterTick(), worldTick() (living-world step on tile entry)
+//   - thinRoaming() -> the plain wanderers that moved on to bring the wild back under worldMonsterCap (oldest first)
 //   - villageSicknessTick() (villager disease: same vectors as the player — wounds, dirty water, ticks)
 //   - diseaseVectorTick() (ambient vectors: mosquitoes at dusk in wetlands, attached-tick fever escalation)
 //   - mosquitoIs(m), tickIs(m) (vector-monster id gates: giant mosquito, alien tick)
@@ -110,6 +111,7 @@
 //   - entry_has_exit: findWalkableEntry prefers the nearest walkable cell with at least one walkable neighbor — travel never strands the player in a pocket with zero grid moves; falls back to the nearest walkable only when the whole tile is pockets (code: findWalkableEntry, explorer break-it 2026-10-10)
 //   - travel_world_step_priced: travelTimeStep's needs+gossip world-step is proportional to player time actually spent — each travel banks its elapsed dayTicks; every 128 banked (one day-part) releases one step. The zero-tick ping-pong (2026-10-08) and the 1-tick re-arm (r7) buy nothing the clock didn't pay for. Exception (by design): the first crossing ever and each new day's first crossing grant one step — the crossing itself is a beat (code: travelTimeStep, break-it travel r7 2026-10-09)
 //   - one_monster_per_tile: the engine is singular (monsterAt, scholar.monster alias, perception, combat) — wanderWorldMonsters never wanders onto an occupied tile, pickWorldTile never picks one for maintenance spawns, the wanderer circles off claimed ground, and followers hold at the boundary rather than chasing onto it; stacking made phantoms the engine can't perceive or fight (deliberate same-species packs, e.g. the hushwolf trio, are the exception — they ship with their own flows) (code: wanderWorldMonsters, pickWorldTile, checkEncounter, travelTo, break-it travel r7 2026-10-09)
+//   - roaming_cap: every monster but titan pieces counts against worldMonsterCap; while the wild is over it, the plain wanderers that have roamed longest move on, oldest first, never one on a place someone stands on, on a trail, or with its own story (titan, lair, holder, lingerer, raider, headliner); no roll (code: thinRoaming, worldTick, review 2026-12-17)
 //   - glasswing_dive_drives_off: the dive slams onto the player tile — if another monster claimed the ground while the shadow circled, the impact drives it to an adjacent tile (still out there, wounds kept); stacking would make startCombat delete the wrong monster and drop the promised grounded window (code: gwTrapTick, break-it travel r8 2026-10-10)
 //   - world_monsters_live: monsters exist on tiles independent of the player (state.worldMonsters); they persist when you leave, wander between tiles, and villagers fight them (code: worldTick, Steve 2026-10-06)
 //   - maps_are_social: pre-System, ground knowledge spreads by comparing maps in conversation (code: compareMaps, Steve 2026-10-06)
@@ -21619,6 +21621,41 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!spot) return;
       this.spawnWorldMonster(mdef, spot.x, spot.y, {});
     },
+    // THE ROAMING CAP (review 2026-12-17): the cap only held back the
+    // top-up; every other arrival (encounters, raids, headliners, events,
+    // the fled) pushed the wild past it (13-30 roaming against 8-11). Now
+    // every monster but titan pieces counts, and while the wild is over its
+    // cap the plain wanderers that have roamed longest move on out of the
+    // valley, oldest first. Never one on your place or a villager's, never
+    // one on your trail, never a titan, lair guardian, holder, lingerer,
+    // raider or headliner: those stories are their own. No roll.
+    // Returns the ones that moved on.
+    thinRoaming() {
+      const all = this.worldMonsters();
+      const counted = all.filter(m => m && !m.titan && !m.networkNode);
+      let over = counted.length - this.worldMonsterCap();
+      if (over <= 0) return [];
+      const v = this.state.village || {};
+      const busy = new Set();
+      try {
+        busy.add(this.map.px + ',' + this.map.py);
+        for (const rid of (v.roster || [])) { if (rid === this.villagerId) continue; const n = this.npcNode(rid); if (n) busy.add(n.nx + ',' + n.ny); }
+      } catch (e) { console.warn('[roam] busy', e); }
+      const gone = [];
+      for (const m of counted.slice()) {
+        if (over <= 0) break;
+        if (m.lairOf || m.holds || m.held || m.heldPlace || m.lingering || m.raidBorn || m.headliner || m.campaign) continue;
+        if (busy.has(m.tx + ',' + m.ty)) continue;
+        let pulled = null;
+        try { pulled = this.trailPull ? this.trailPull(m) : null; } catch (e) { console.warn('[roam] trail', e); }
+        if (pulled) continue;
+        this.removeWorldMonster(m);
+        gone.push(m);
+        over--;
+      }
+      if (gone.length) this.syncMonsterAlias();
+      return gone;
+    },
     // wanderWorldMonsters: the woods are restless. Monsters drift between
     // adjacent tiles; they steer clear of villages. One that wanders onto
     // your tile announces itself — a beat, not a silent ambush.
@@ -22274,6 +22311,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // worldTick: one living-world step — population, wandering, villagers.
     // Called on tile entry (checkEncounter), so the world moves when you do.
     worldTick() {
+      try { this.thinRoaming(); } catch (e) { console.warn('[roam] thin', e); }
       try { this.maintainWorldMonsters(); } catch (e) {}
       try { this.wanderWorldMonsters(); } catch (e) {}
       try { this.villagerMonsterTick(); } catch (e) {}
@@ -36015,6 +36053,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try {
         if (typeof this.podIntrusionTick === 'function') this.podIntrusionTick();
         if (typeof this.titanDawnTick === 'function') this.titanDawnTick();
+        // The night's arrivals (raids, events) count against the roaming cap.
+        try { this.thinRoaming(); } catch (e) { console.warn('[roam] dawn thin', e); }
         const v = this.state.village || {};
         const promises = v.takenPromises || {};
         const hist = (typeof this.podHistory === 'function') ? this.podHistory() : [];

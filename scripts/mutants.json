@@ -5174,6 +5174,71 @@
    "file": "src/js/game.js",
    "find": "        this.say('Whatever was out there to gather at dusk stays out there, getting rained on. ' + elder",
    "replace": "        this.say('The dusk forage goes un-walked: 400–800 kcal you\\'ll never see. ' + elder"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-roaming-cap.js"
+    }
+   ],
+   "id": "roaming-cap-top-up-only",
+   "why": "the cap only holds back the top-up; every other arrival pushes the wild past it",
+   "file": "src/js/game.js",
+   "find": "      try { this.thinRoaming(); } catch (e) { console.warn('[roam] thin', e); }",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-roaming-cap.js"
+    }
+   ],
+   "id": "roaming-cap-not-at-dawn",
+   "why": "the night's arrivals stay over the cap until you next move",
+   "file": "src/js/game.js",
+   "find": "        try { this.thinRoaming(); } catch (e) { console.warn('[roam] dawn thin', e); }",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-roaming-cap.js"
+    }
+   ],
+   "id": "roaming-thin-newest-first",
+   "why": "the newest arrivals move on instead of the ones that roamed longest",
+   "file": "src/js/game.js",
+   "find": "      for (const m of counted.slice()) {\n        if (over <= 0) break;",
+   "replace": "      for (const m of counted.slice().reverse()) {\n        if (over <= 0) break;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-roaming-cap.js"
+    }
+   ],
+   "id": "roaming-thins-headliners",
+   "why": "a headliner or raider moves on to make room, cutting its story",
+   "file": "src/js/game.js",
+   "find": "        if (m.lairOf || m.holds || m.held || m.heldPlace || m.lingering || m.raidBorn || m.headliner || m.campaign) continue;",
+   "replace": "        if (m.lairOf || m.holds || m.held || m.heldPlace) continue;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-roaming-cap.js"
+    }
+   ],
+   "id": "roaming-thins-busy-place",
+   "why": "a wanderer on your place or a villager's vanishes from under them",
+   "file": "src/js/game.js",
+   "find": "        if (busy.has(m.tx + ',' + m.ty)) continue;",
+   "replace": ""
   }
  ]
 }
