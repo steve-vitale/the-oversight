@@ -2305,7 +2305,7 @@
    "area": "food",
    "why": "a keeper spends their whole store on growth, even with winter coming, and eats Haven's food after",
    "file": "src/js/foodStore.js",
-   "find": "const own = (this.hardSeasonAhead() || this.havenHungerLevel() > 0) ? 0 : Math.max(0, Math.floor(this.ownStoreKcal(who) - ownLine));",
+   "find": "const own = (this.hardSeasonAhead() || this.havenHungerLevel() > 0 || !(this.feedHeadroomKcal() > 0)) ? 0 : Math.max(0, Math.floor(this.ownStoreKcal(who) - ownLine));",
    "replace": "const own = this.ownStoreKcal(who);",
    "checks": [
     {
@@ -2435,8 +2435,8 @@
    "area": "food",
    "why": "a keeper spends kept food on growth while Haven goes hungry",
    "file": "src/js/foodStore.js",
-   "find": "const own = (this.hardSeasonAhead() || this.havenHungerLevel() > 0) ? 0 : Math.max(0, Math.floor(this.ownStoreKcal(who) - ownLine));",
-   "replace": "const own = this.hardSeasonAhead() ? 0 : Math.max(0, Math.floor(this.ownStoreKcal(who) - ownLine));",
+   "find": "const own = (this.hardSeasonAhead() || this.havenHungerLevel() > 0 || !(this.feedHeadroomKcal() > 0)) ? 0 : Math.max(0, Math.floor(this.ownStoreKcal(who) - ownLine));",
+   "replace": "const own = (this.hardSeasonAhead() || !(this.feedHeadroomKcal() > 0)) ? 0 : Math.max(0, Math.floor(this.ownStoreKcal(who) - ownLine));",
    "checks": [
     {
      "cmd": "scripts/test-feed-ability.js"
