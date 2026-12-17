@@ -13448,6 +13448,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (this.state.scholar.animal && leaveTile) leaveTile.animal = this.state.scholar.animal;
       } catch (e) {}
       this.state.scholar.animal = null;
+      // LOST YOU (review 2026-12-17): a monster you got clean away from has
+      // lost you while you stay; leaving its place ends that, so coming
+      // back is meeting it again.
+      try {
+        for (const wm of this.worldMonsters()) if (wm && wm.lostYou && wm.tx === fromX && wm.ty === fromY) delete wm.lostYou;
+      } catch (e) { console.warn('[monsters] lost-you clear', e); }
       this.map.px = x; this.map.py = y;
       this.state.scholar.facing = { x: odx || 0, y: ody || 1 };
       this.reveal(x, y);
@@ -25545,6 +25551,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // drift valve are untouched, and non-lingering intruders still
       // breach exactly as before. Nothing despawns.
       if (m.lingering) return;
+      // LOST YOU (review 2026-12-17: the Algorithm was fought 34 times in
+      // 10 seeds, up to 7 in a day, each a fresh charge right after a clean
+      // escape): you got away; it has lost you. It does not warn, close or
+      // charge again until you leave its place and come back (travelTo
+      // clears it). The standoff reads it as lost: leaving is clean.
+      if (m.lostYou) return;
 
       const px = s.mx ?? 4, py = s.my ?? 4;
       const mDist = Math.max(Math.abs(px - m.mx), Math.abs(py - m.my));
@@ -37800,7 +37812,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (_origin && _originIsFighter && (_origin.titan || _origin.lingering) && this.tbfight) this.tbfight.worldOrigin = _origin;
       const partyNames = fighters.filter(f => f.kind === 'villager').map(f => f.name);
       const dispName = this.monsterDisplayName(mdef.id);
-      this.say(`⚔ ${dispName.toUpperCase()}!${count > 1 ? ` (${count} of them!)` : ''} ${partyNames.length ? partyNames.join(', ') + (partyNames.length > 1 ? ' join' : ' joins') + ' you!' : (this._titanJoining ? '' : "You're on your own.")}`);
+      this.say(`⚔ ${dispName.toUpperCase()}!${count > 1 ? ` (${count} of them!)` : ''} ${partyNames.length ? partyNames.join(', ') + (partyNames.length > 1 ? ' join' : ' joins') + ' you!' : (this._titanJoining || (this.partyMembers && this.partyMembers().length) ? '' : "You're on your own.")}`);
       if (hasFear) this.say('Something about you is wrong. It hesitates. (fear_aura)');
       if (hasSand) this.say('You fling a handful of grit into its eyes. (pocket_sand: blinded)');
       this.say('Turn-based now. Tap a tile to move — speed is squares. Then act.');
@@ -49431,6 +49443,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 const _pre = (o.hp != null && isFinite(o.hp) && o.hp > 0) ? o.hp : (o.maxHp || 1);
                 o.hp = Math.max(1, _end > 0 ? Math.min(_pre, _end) : _pre);
               }
+              // A clean escape (you fled, or it broke and ran): it has
+              // lost you (monsterTurn) until you leave its place. A loss is
+              // no escape.
+              if ((result === 'fled' || result === 'routed') && !isLingerer) { o.lostYou = true; o.warned = false; o.warnTurns = 0; }
               this.worldMonsters().push(o);
               this.touchTileScene(o.tx, o.ty);
               this.syncMonsterAlias();

@@ -1184,12 +1184,16 @@
         const existingKeys = new Set(f.fighters.map(x => x.key));
         const detail = this.genDetail(this.map.px, this.map.py);
         const px = this.state.scholar.mx ?? 4, py = this.state.scholar.my ?? 4;
+        const joined = [];
         for (const pid of this.partyMembers()) {
           if (existing.has(pid)) continue;
           const pos = (this.state.village.positions || {})[pid];
           const ally = this.tbHumanFighter(pid, 'villager', pos || {mx:px,my:py});
-          if (ally) { f.fighters.push(ally); existing.add(pid); }
+          if (ally) { f.fighters.push(ally); existing.add(pid); joined.push(ally.name); }
         }
+        // Said once they are in it (review 2026-12-17: the fight's first
+        // line used to say "You're on your own." while five of them fought).
+        if (joined.length) this.say(`${joined.join(', ')} ${joined.length > 1 ? 'are' : 'is'} with you.`);
         this.tbPlaceHumans(f.fighters, this.tbGridMax());
         if (f.fighters.some(x => !existingKeys.has(x.key))) {
           // Keep the actor selected by the opening turn when joined allies re-sort initiative.

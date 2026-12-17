@@ -2136,8 +2136,8 @@
    "area": "combat",
    "why": "a titan muster opens with \"You're on your own.\" and then ten allies join in the same breath",
    "file": "src/js/game.js",
-   "find": "(this._titanJoining ? '' : \"You're on your own.\")",
-   "replace": "\"You're on your own.\"",
+   "find": "(this._titanJoining || (this.partyMembers && this.partyMembers().length) ? '' : \"You're on your own.\")",
+   "replace": "((this.partyMembers && this.partyMembers().length) ? '' : \"You're on your own.\")",
    "checks": [
     {
      "cmd": "scripts/test-fight-choice-rules.js"
@@ -4844,6 +4844,165 @@
     }
    ],
    "mustKill": "Steve (C10): \"sometimes you alert it to your presence and it aggro a you\" (a fight a player chose or was caught into, not one the harness waited into)"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-beam-same-turn",
+   "why": "the stranger raises and fires the beam on one turn again, so nothing can answer it (review 2026-12-17: top bearer killer)",
+   "file": "src/js/alienPlayers.js",
+   "find": "        try { this.audioEvent('telegraph', { pattern: 'beam', urgency: 1 }); } catch (e) { console.warn('[alien] beam audio', e); }\n        return true;",
+   "replace": "        try { this.audioEvent('telegraph', { pattern: 'beam', urgency: 1 }); } catch (e) { console.warn('[alien] beam audio', e); }\n        this.apFireBeam(fighter);\n        return true;",
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-beam-ignores-lane",
+   "why": "the beam hits the bearer wherever they stepped (the raise is no tell if moving does nothing)",
+   "file": "src/js/alienPlayers.js",
+   "find": "      var lane = this.tbBeamCells(fighter.mx, fighter.my, tg.aim.x, tg.aim.y).cells;",
+   "replace": "      var lane = (function (pp) { return pp ? [{ cx: pp.mx, cy: pp.my }] : []; })(this.tbFighter('p'));",
+   "mustKill": "Steve: \"contests are to be played, not as RNG.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-beam-no-line-needed",
+   "why": "the beam is raised with no line to the bearer (cover does not answer it)",
+   "file": "src/js/alienPlayers.js",
+   "find": "        if (!reaches) return '';\n        if (this.canSee && !this.canSee(fighter.mx, fighter.my, t.mx, t.my)) return '';",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-beam-dice",
+   "why": "the beam is raised on a flat per-turn chance again, whoever they are",
+   "file": "src/js/alienPlayers.js",
+   "find": "        if (fighter.maxHp && fighter.hp < fighter.maxHp * 0.6) return 'hurt';",
+   "replace": "        if (Math.random() < 0.25) return 'roll';\n        if (fighter.maxHp && fighter.hp < fighter.maxHp * 0.6) return 'hurt';",
+   "mustKill": "Steve 2026-12-17: \"ver few things in this should be dice3 driven\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-beam-kills-from-full",
+   "why": "a beam that finds the bearer whole kills them outright again (8 of 11 stranger kills from 90+ HP)",
+   "file": "src/js/alienPlayers.js",
+   "find": "          if (player && final > 0 && hp0 >= maxHp * 0.9) {",
+   "replace": "          if (false) {"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-straight-to-fight",
+   "why": "a stranger steps out straight into a fight again, no standoff",
+   "file": "src/js/encounters.js",
+   "find": "        if (!this.strangerSight(pid) && typeof this.apStartEncounter === 'function') this.apStartEncounter(pid);",
+   "replace": "        this.apStartEncounter(pid);"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-talk-cruel",
+   "why": "talk turns away the cruel too (talk would be a free escape from anyone)",
+   "file": "src/js/alienPlayers.js",
+   "find": "      var cruel = per.disposition === 'sadistic' || per.disposition === 'raging';\n      var beaten",
+   "replace": "      var cruel = false;\n      var beaten"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-never-loses-you",
+   "why": "a hunter never gives up out of sight (cover and lying low answer nothing)",
+   "file": "src/js/alienPlayers.js",
+   "find": "        if (n.lost >= 4) {",
+   "replace": "        if (n.lost >= 400) {"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-monster-lost-you.js"
+    }
+   ],
+   "id": "monster-refights-after-escape",
+   "why": "a monster you fled re-warns and charges on its next turns (the Algorithm: 34 fights in 10 seeds, up to 7 in a day)",
+   "file": "src/js/game.js",
+   "find": "      if (m.lostYou) return;\n",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-monster-lost-you.js"
+    }
+   ],
+   "id": "monster-lostyou-forever",
+   "why": "a monster that lost you never finds you again, even when you come back to its place",
+   "file": "src/js/game.js",
+   "find": "        for (const wm of this.worldMonsters()) if (wm && wm.lostYou && wm.tx === fromX && wm.ty === fromY) delete wm.lostYou;",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-monster-lost-you.js"
+    }
+   ],
+   "id": "fight-on-your-own-with-party",
+   "why": "the fight says \"You're on your own.\" while the party fights",
+   "file": "src/js/game.js",
+   "find": "(this._titanJoining || (this.partyMembers && this.partyMembers().length) ? '' : \"You're on your own.\")",
+   "replace": "(this._titanJoining ? '' : \"You're on your own.\")"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-monster-lost-you.js"
+    }
+   ],
+   "id": "stranger-fight-no-party",
+   "why": "your party stays out of a stranger's fight beyond four squares",
+   "file": "src/js/encounters.js",
+   "find": "        if (pal) { fighters.push(pal); inFight[pm[q]] = 1; }",
+   "replace": ""
   }
  ]
 }
