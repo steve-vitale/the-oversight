@@ -2058,8 +2058,8 @@
    "area": "instruments",
    "why": "the play-loop sim policy fights wild fights with the grid player again, so the play-loop sims no longer measure the fight a player gets",
    "file": "scripts/policies/playloop.js",
-   "find": "    try { if (!P.fightInPlace()) return capable.fight(Game, ctx); } catch (e) { note(ctx, 'fightInPlace: ' + e.message); return capable.fight(Game, ctx); }",
-   "replace": "    return capable.fight(Game, ctx);",
+   "find": "    try { r = P.fightInPlace() ? choiceFight(P, ctx) : capable.fight(Game, ctx); } catch (e) { note(ctx, 'fightInPlace: ' + e.message); r = capable.fight(Game, ctx); }",
+   "replace": "    r = capable.fight(Game, ctx);",
    "checks": [
     {
      "cmd": "scripts/test-playloop-policy.js"
@@ -3491,8 +3491,8 @@
    ]
   },
   {
-   "id": "playloop-no-turn-after-fight",
-   "area": "combat",
+   "id": "instruments-playloop-no-turn-after-fight",
+   "area": "instruments",
    "why": "the play-loop bot gets no turn when a fight ends on a day out, so the harness waits for the part beside whatever it fled or held off (on held ground, a second fight with the holder nobody chose); test-playloop-policy.js must see the bot press on before time passes",
    "file": "scripts/policies/playloop.js",
    "find": "    if (was) afterFight(P, ctx); // only when this press ended a fight",
