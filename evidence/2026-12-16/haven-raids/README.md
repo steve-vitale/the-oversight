@@ -100,3 +100,26 @@ by a raid still ends on the famine clock if its food runs out.
   fights of before (raiders stay on the tile, every raider reaches the
   sleeper) gives 6 alive, 9 famine ends. The fights at Haven fed the capable
   bot (their kills leave carcasses) and thinned the monsters near Haven.
+
+## Round 2: the coordinator's decisions (2026-12-16)
+
+Recorded as the coordinator's decisions, settled from canon:
+
+1. Keep chanceScale 0.25. No carcass hand-back: food comes from survival,
+   loot and foraging. The fall in foraged food is explained in
+   `../forage-raids` (same yield per trip, fewer trips: villagers forage
+   only when the stores are nearly gone, and raids used to empty them
+   sooner).
+2. About one forced Haven fight a season is "rare"; 0.34 per 30 days stands.
+3. "A single unsheltered person caught in a rout should NOT break a Haven.
+   Haven breaks when the raid overwhelms it: most people unsheltered, or the
+   defenders fall. Human raid at 2:1 stays." Built (havenGrowth.js havenRout,
+   migration.json scatter.breakShare 0.5).
+4. "Adoption goes through people, not a flat rule": built (scatter.js
+   scatterJudge; `../scatter-phone/people`).
+5. Famine keeps its existing ending.
+
+On the round-2 code, capable, seeds 61001-61016, 90 days
+(`../forage-raids/summary.json.gz`): scale 1 vs 0.25, alive at day 90 4 vs
+1, mean end day 76.2 vs 77.7, raids 103 vs 42, scattered 3 vs 2, taken in
+3 of 3 vs 0 of 2 (one party still on the road at day 92, one bearer died).

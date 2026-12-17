@@ -1,0 +1,94 @@
+#!/usr/bin/env node
+// forage-raid-probe.js: why did villagers' foraging per trip-day fall when
+// Haven raids became rare? (coordinator 2026-12-16: "Raids shouldn't change
+// foraging. Find why.") One seeded run per process (one harness per
+// process, AGENTS.md); forage-raid-measure.js runs the panel at two raid
+// scales on the same seeds.
+//
+// Reads every villager forage trip as it comes home (game.js npcNodeTravel
+// -> placeLoreVillagerHaul, the same hook the goals probe counts): the haul,
+// the planned trip length the goals probe divides by, the parts it really
+// lasted (a hurt forager comes home early), the ground (terrain, how
+// picked-over), and who went. Once a day: living people, foragers out,
+// pantry, raids so far.
+//
+// Env: SEED, POLICY (capable), DAYS (90), HAVEN_RAID_SCALE (else the
+// shipped scale), OUT (else stdout).
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const { loadGame, setupGame, quietLog, runDays } = require('./sim-harness.js');
+
+async function probe({ seed, policyName, days }) {
+  const pmod = require(path.join(__dirname, 'policies', policyName + '.js'));
+  const policy = pmod[policyName] || pmod;
+  const { Game: G } = await loadGame({ seed, fullTelemetry: false });
+  await quietLog(() => setupGame(G, 'Columbus, Ohio'));
+  if (process.env.HAVEN_RAID_SCALE != null && G.data.difficultyCurve) G.data.difficultyCurve.havenRaidRare = Object.assign({}, G.data.difficultyCurve.havenRaidRare || {}, { chanceScale: Number(process.env.HAVEN_RAID_SCALE) });
+  const trips = [], daysRec = [];
+  let raids = 0;
+  const haul = G.placeLoreVillagerHaul;
+  G.placeLoreVillagerHaul = function (vid, away, kcal) {
+    try {
+      const s = G.state.scholar || {};
+      const v = G.state.village || {};
+      const parts = (s.day - (away.sinceDay || s.day)) * 4 + ((G.dayPart || 0) - (away.sincePart || 0));
+      let terrain = null, stock = null;
+      try { const t = G.tileAt(away.nx, away.ny); if (t) { terrain = t.type; stock = t.maxStock > 0 ? +((t.stock || 0) / t.maxStock).toFixed(3) : null; } } catch (e) { console.warn('[forage-probe] tile', e && e.message); }
+      const hv = (v.health || {})[vid];
+      const hx = v.px != null ? v.px : 4, hy = v.py != null ? v.py : 4;
+      trips.push({ day: s.day, vid, kcal: Math.round(kcal) || 0, duration: away.duration || 4, parts, hurt: typeof hv === 'number' && hv <= 7, hp: hv == null ? null : hv, terrain, stock, dist: (away.nx != null ? Math.abs(away.nx - hx) + Math.abs(away.ny - hy) : null), season: v.season || null });
+    } catch (e) { console.warn('[forage-probe] trip', e && e.message); }
+    return haul.apply(this, arguments);
+  };
+  // An adoption (scatter.js scatterAsk -> betrayal.js adoptJoinedVillage):
+  // what the receiving haven held, what the party carried in, what the new
+  // stores read, and how many mouths. Bookkeeping check (coordinator
+  // 2026-12-16: "stores and the party's food both counted?").
+  const adoptions = [];
+  const adopt = G.adoptJoinedVillage;
+  G.adoptJoinedVillage = function (opts) {
+    const s0 = G.state.scholar || {};
+    const ov = (G.state.otherVillages || []).find(x => x && x.id === s0.joinedVillage) || {};
+    const before = { day: s0.day, scattered: !!(G.scatterActive && G.scatterActive()), ovPantryKcal: Math.round(ov.pantryKcal || 0), ovPopulation: ov.population | 0, ovFamine: !!ov.famine, ovFocus: (ov.knowledgeProfile || {}).focus || null };
+    const r = adopt.apply(this, arguments);
+    try {
+      if (r) {
+        const v = G.state.village || {};
+        let pk = 0;
+        try { pk = Math.round(G.pantryKcalLive(v)); } catch (e) { console.warn('[forage-probe] adopt pantry', e && e.message); }
+        adoptions.push(Object.assign(before, { newPantry: pk, roster: (v.roster || []).length, carried: (v.foldedFrom || {}).people || 0 }));
+      }
+    } catch (e) { console.warn('[forage-probe] adopt', e && e.message); }
+    return r;
+  };
+  const raid = G.havenRaidTick;
+  G.havenRaidTick = function () { const r = raid.apply(this, arguments); if (r) raids++; return r; };
+  const endDay = G.endDay;
+  G.endDay = function () {
+    const r = endDay.apply(this, arguments);
+    try {
+      const v = G.state.village || {};
+      const ids = (v.roster || []).filter(id => id !== G.villagerId && !(G.deadMarked && G.deadMarked(id)));
+      const away = v.away || {};
+      const foraging = Object.keys(away).filter(id => away[id] && away[id].purpose === 'forage').length;
+      let pantry = 0;
+      try { pantry = Math.round(G.pantryKcalLive ? G.pantryKcalLive(v) : 0); } catch (e) { console.warn('[forage-probe] pantry', e && e.message); }
+      let wm = 0;
+      try { wm = (G.worldMonsters ? G.worldMonsters() : []).filter(m => m && (m.hp || 0) > 0).length; } catch (e) { console.warn('[forage-probe] monsters', e && e.message); }
+      daysRec.push({ day: (G.state.scholar || {}).day, living: ids.length, foraging, pantry, raids, monsters: wm, scattered: !!(G.scatterActive && G.scatterActive()), adopted: !!v.adoptedFrom, hungryStreak: (() => { try { return ((G.progState ? G.progState() : {}) || {}).hungryStreak || 0; } catch (e) { console.warn("[forage-probe] streak", e && e.message); return 0; } })() });
+    } catch (e) { console.warn('[forage-probe] day', e && e.message); }
+    return r;
+  };
+  await quietLog(() => runDays(G, policy, { days }));
+  const runEnd = G.state.runEnd || null;
+  return { seed, policy: policyName, scale: process.env.HAVEN_RAID_SCALE || 'shipped', day: (G.state.scholar || {}).day, over: !!G.over, runEnd: runEnd ? runEnd.reason + (runEnd.why ? ':' + runEnd.why : '') : null, raids, trips, days: daysRec, adoptions, scatter: G.state.scatter ? { day: G.state.scatter.day, adoptedDay: G.state.scatter.adoptedDay || null, ended: G.state.scatter.ended || null, cause: G.state.scatter.cause || null } : null };
+}
+
+if (require.main === module) {
+  const seed = Number(process.env.SEED || 7), days = Number(process.env.DAYS || 90);
+  probe({ seed, policyName: process.env.POLICY || 'capable', days })
+    .then(out => { const s = JSON.stringify(out); if (process.env.OUT) fs.writeFileSync(process.env.OUT, s); else process.stdout.write(s + '\n'); })
+    .catch(e => { console.error(e && e.stack || e); process.exit(1); });
+}
+module.exports = { probe };
