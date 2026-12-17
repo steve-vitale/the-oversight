@@ -1171,3 +1171,18 @@ Steve, verbatim, chat 2026-12-17 (after the review called villageLives a "dice-d
 ### What follows directly
 
 - Outcomes come from causes the world models: who the people are, what they did, what they know, and where they were. A roll does not decide them. Very few things in the game should be decided by dice.
+
+## Polish by sim and math; find the broken builds (2026-12-17)
+
+Steve, verbatim, chat 2026-12-17:
+
+> "i want us to get to the point where youu are polishing the game almost
+> entirel via sim and math bassedd on some empirial laws of fun and
+> replayability. i want to hear aout all the cool builds that break game in
+> ways i never onssidered. get it all working."
+
+### What follows directly
+
+- The aim is polish done almost entirely through simulation and math, measured against stated, empirical laws of fun and replayability.
+- Sims should find and report emergent builds that break the game in ways the design did not plan. Steve wants to hear about them. They are what "I love the broken builds component of roguelites" means.
+- Everything has to work.
