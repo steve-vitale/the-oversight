@@ -24,12 +24,13 @@
 //   - strangerSight(pid) -> a stranger seen coming on this place (state.strangerNear), met through standoff.js
 //   - strangerHere() -> {m, mdef} | null: the stranger on this place in the standoff's shape
 //   - strangerTurn() -> their turn after each of yours (wraps monsterTurn)
-//   - strangerFight(opts) -> starts the fight from where they and you stand
+//   - strangerFight(opts) -> starts the fight from where they and you stand; a raised beam still on you fires as it opens
 //   - strangerTalk() -> {ok, turned}: talk turns away anyone not cruel you have never beaten
 //   - strangerName()
 //   - (stranger_beam) the beam is raised one alien turn (pointed down a lane at the bearer) and fires the next; out of the lane or behind beam-blocking ground it finds no one; raised only with a line to the bearer and by who they are (enraged, sadistic/raging, or hurt/long fight/one of theirs fallen); a beam that finds the bearer at 90%+ leaves BEAM_FLOOR of health (review 2026-12-17; Steve: "It should be a fight. A hard one.") (code: apMaybeBeamAttack, apBeamWhy, apFireBeam, apBeamHit, tbAlienTurn)
 //   - (stranger_haunts) strangers keep their own haunts (wild places fixed for the run, more of them later on the difficulty curve) and go out on their own rhythm (sadistic and raging every second day, the rest every third); you meet one on a haunt on their day, a tracker anywhere on theirs, and a group of three or more from next door; tracker first, then the keenest; a team of rivals is two or three of those; no roll (review 2026-12-17) (code: apStrangersHere, apRollEncounter, apRollGroupEncounter)
 //   - (stranger_standoff) a stranger is seen coming on the place (checkEncounter calls strangerSight), never straight into a fight: hunters close on what they see and start the fight beside you, lose you out of sight in 4 turns; watchers keep 3-4 paces and make up their mind after STRANGER_WATCH turns; talk, cover, back off, go on and a first strike from cover all answer them (review 2026-12-17) (code: strangerSight, strangerTurn, standoff.js)
+//   - (stranger_raise_at_leaver) a hunter who carries a beam and sees you pull away (you gained a pace on them, or you stand at the edge to slip out) stops and raises it, seen; on their next turn, if they still see you, it fires and the fight opens from where you both stand; out of their sight they lower it; leaving while it is raised is turning down their line; their pace is the same as yours (every stranger moves at 4), so the line, not speed, decides the escape (lead 2026-12-17) (code: strangerTurn, strangerFight, standoff.js leaveOf)
 //   - apCombatIntro(pid)
 //   - apCombatLine(pid, situation)
 //   - apSayCombat(pid, situation, chance)
@@ -3329,7 +3330,7 @@
       if (this.inCombat && this.inCombat()) return null;
       var per = this.apPersona(n.pid) || {};
       var m = { id: 'stranger', stranger: true, pid: n.pid, mx: n.mx, my: n.my,
-        stance: n.intent === 'hunt' ? 'hunting' : 'curious', noticed: true };
+        stance: n.intent === 'hunt' ? 'hunting' : 'curious', noticed: true, raised: !!n.raised };
       var mdef = { id: 'stranger', follows: n.intent === 'hunt', speed: 4, stance: m.stance, person: per.disposition || 'neutral' };
       return { m: m, mdef: mdef };
     },
@@ -3378,15 +3379,43 @@
           else if (d < 3) step(px, py, true);
           return;
         }
+        var who = this.strangerName().replace(/^a /, 'The ');
+        // Raised last turn, and you are still in their line: it fires, and
+        // the fight is on from where you both stand.
+        if (n.raised) {
+          this.say('🔆 ' + who + ' fires down the line at you.');
+          this.strangerFight({ fire: true });
+          return;
+        }
+        // Pulling away from a hunter who carries a beam, in their sight (you
+        // gained ground on them, or you are at the edge to slip out): they
+        // stop and raise it. Seen, so it can be answered: get out of their
+        // line, behind something solid, before their next turn.
+        var edge = px === 0 || py === 0 || px === 8 || py === 8;
+        var away = n.lastD != null && d > n.lastD;
+        var beam = false;
+        try { beam = !!this.apHasBeam(n.pid); } catch (eB) { console.warn('[stranger] beam', eB); }
+        if (d > 1 && beam && (away || edge)) {
+          n.raised = true;
+          n.lastD = d;
+          this.say('🔆 ' + who + ' stops, raises ' + this.apBeamName(n.pid) + ' and points it at you. (It fires on their next turn: get out of their line, behind something solid.)');
+          try { this.audioEvent('telegraph', { pattern: 'beam', urgency: 1 }); } catch (eA) { console.warn('[stranger] beam audio', eA); }
+          return;
+        }
         if (d > 1) step(px, py, false);
         d = Math.max(Math.abs(px - n.mx), Math.abs(py - n.my));
+        n.lastD = d;
         if (d <= 1) {
-          this.say('👤 ' + this.strangerName().replace(/^a /, 'The ') + ' is on you.');
+          this.say('👤 ' + who + ' is on you.');
           this.strangerFight({});
         }
         return;
       }
       n.lost = (n.lost || 0) + 1;
+      if (n.raised) {
+        n.raised = false;
+        this.say('👤 They lower the weapon. They have lost their line on you.');
+      }
       if (n.intent === 'hunt') {
         if (n.lastSeen) step(n.lastSeen.x, n.lastSeen.y, false);
         if (n.lost >= 4) { this.say('👤 The stranger loses you, and is gone into the trees.'); this.state.strangerNear = null; }
@@ -3401,7 +3430,23 @@
       var n = this.state.strangerNear;
       if (!n) return false;
       this.state.strangerNear = null;
-      return this.apStartEncounter(n.pid, { at: { mx: n.mx, my: n.my }, unaware: !!(opts && opts.unaware), met: true });
+      var ok = this.apStartEncounter(n.pid, { at: { mx: n.mx, my: n.my }, unaware: !!(opts && opts.unaware), met: true });
+      // Their beam was up and you stayed in its line: it goes off as the
+      // fight opens (apFireBeam: the lane decides who it finds; apBeamHit
+      // keeps its floor for someone at full strength).
+      if (ok && n.raised && !(opts && opts.unaware)) {
+        try {
+          var f = this.tbfight, me = this.tbFighter && this.tbFighter('p');
+          var al = f && !f.over ? f.fighters.find(function (x) { return x && x.alienPid === n.pid; }) : null;
+          if (al && me) {
+            al.telegraph = { kind: 'apBeam', pid: n.pid, beamName: this.apBeamName(n.pid), aim: { x: me.mx, y: me.my }, aimKey: 'p',
+              cells: this.tbBeamCells(al.mx, al.my, me.mx, me.my).cells, attackName: this.apBeamName(n.pid), turnsLeft: 0, seen: true };
+            f._beamCooldown = 3;
+            this.apFireBeam(al);
+          }
+        } catch (e) { console.warn('[stranger] fire', e); }
+      }
+      return ok;
     },
 
     // Talk, from where you stand. Who they are decides, not a die.

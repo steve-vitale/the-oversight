@@ -213,6 +213,53 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
     const a = G.tbfight && G.tbfight.fighters.find(f => f.alienPid === 'vex_marlowe');
     ok('a strike from cover moves first: they spend a turn finding you', sd.aware === 'lost' && r.first && !!a && G.inCombat(), JSON.stringify({ aware: sd.aware, first: r.first }));
   }
+  // ---- pulling away from a hunter who carries a beam (lead 2026-12-17:
+  // "a cruel stranger who is set on you shouldn't just let you walk off") ----
+  {
+    // A lane off the place's edge: stranger at (x, y), you three below.
+    let mid = null;
+    for (let x = 1; x <= 7 && !mid; x++) for (let y = 1; y <= 4 && !mid; y++) {
+      if ([0, 1, 2, 3].every(k => open(x, y + k)) && y + 3 <= 7 && G.canSee(x, y, x, y + 3)) mid = { x, y };
+    }
+    ok('prepared scene: a clear lane away from the edge', !!mid);
+    const setUp = (pid, lastD) => {
+      reset();
+      hush(() => G.strangerSight(pid));
+      const n = G.state.strangerNear;
+      n.intent = 'hunt'; n.mx = mid.x; n.my = mid.y; n.lastD = lastD;
+      s.mx = mid.x; s.my = mid.y + 3;
+      return n;
+    };
+    // You gained a pace on them (2 then 3): they stop and raise it.
+    let n = setUp('vex_marlowe', 2);
+    hush(() => G.monsterTurn());
+    ok('pulling away in their sight, a hunter with a beam stops and raises it (no step, no fight)', n.raised === true && n.mx === mid.x && n.my === mid.y && !G.inCombat(), JSON.stringify({ raised: n.raised, at: [n.mx, n.my] }));
+    const lv = G.standoffLeave();
+    ok('leaving says the raised weapon is on you, before you commit', lv.ok === false && lv.kind === 'caught' && /raised/.test(lv.why), JSON.stringify(lv));
+    hush(() => G.monsterTurn());
+    const a = G.tbfight && G.tbfight.fighters.find(f => f.alienPid === 'vex_marlowe');
+    ok('still in their line on their next turn: it fires and the fight is on', G.inCombat() && !!a, JSON.stringify({ fight: G.inCombat() }));
+    ok('the shot from full strength leaves you standing', s.health > 0 && s.health < 100, String(s.health));
+    // Answered: out of their line before their next turn.
+    n = setUp('vex_marlowe', 2);
+    hush(() => G.monsterTurn());
+    const rs = G.canSee; G.canSee = () => false;
+    hush(() => G.monsterTurn());
+    const lv2 = G.standoffLeave();
+    G.canSee = rs;
+    ok('out of their line, they lower it: no shot, no fight, and you can go', n.raised === false && !G.inCombat() && lv2.ok === true, JSON.stringify({ raised: n.raised, lv2 }));
+    // Not pulling away (the gap held at 3, off the edge): they come on.
+    n = setUp('vex_marlowe', 3);
+    hush(() => G.monsterTurn());
+    ok('standing your ground, they close instead of raising', !n.raised && (n.mx !== mid.x || n.my !== mid.y), JSON.stringify({ raised: n.raised, at: [n.mx, n.my] }));
+    // A hunter with no beam has nothing to raise.
+    s.flags = s.flags || {}; s.flags.trackedBy = 'old_tam';
+    n = setUp('old_tam', 2);
+    hush(() => G.monsterTurn());
+    ok('a hunter without a beam has nothing to raise', !n.raised, JSON.stringify({ beam: G.apHasBeam('old_tam'), raised: n.raised }));
+    delete s.flags.trackedBy;
+    reset();
+  }
   {
     // Wired: the arrival goes through the place, not straight to a fight.
     reset();

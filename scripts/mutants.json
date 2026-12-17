@@ -5528,6 +5528,71 @@
      "cmd": "scripts/godpath/test-loom-board.js"
     }
    ]
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-lets-you-walk-off",
+   "why": "a hunter with a beam never raises it at someone pulling away (walking off is free again)",
+   "file": "src/js/alienPlayers.js",
+   "find": "        if (d > 1 && beam && (away || edge)) {",
+   "replace": "        if (false && d > 1 && beam && (away || edge)) {"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-raise-ignores-beam",
+   "why": "a hunter with no beam raises one anyway",
+   "file": "src/js/alienPlayers.js",
+   "find": "        if (d > 1 && beam && (away || edge)) {",
+   "replace": "        if (d > 1 && (away || edge)) {"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-raise-never-lowered",
+   "why": "breaking their line does not lower the raised beam (cover would not answer it)",
+   "file": "src/js/alienPlayers.js",
+   "find": "      if (n.raised) {\n        n.raised = false;",
+   "replace": "      if (n.raised) {\n        n.raised = true;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-leave-hides-raise",
+   "why": "leaving does not say the raised weapon is on you",
+   "file": "src/js/standoff.js",
+   "find": "    if (m.stranger && m.raised) return { ok: false, kind: 'caught', why: 'Their weapon is raised at you. Break their line first' };",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-raise-never-fires",
+   "why": "a raised beam never fires; staying in the line costs nothing",
+   "file": "src/js/alienPlayers.js",
+   "find": "          this.strangerFight({ fire: true });\n          return;",
+   "replace": "          return;"
   }
  ]
 }

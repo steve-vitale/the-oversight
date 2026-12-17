@@ -34,7 +34,7 @@
 //   - first_strike: unseen (it has not noticed you, or it cannot see you) = startCombat(mid, {unaware:true}): you act first and it hesitates one turn
 //   - one_space: the fight starts from the squares you and it stand on; the moves before it decide the opening distance
 //   - group_noise: a group with you is noticed and warned from farther, by party.js noiseReachOf (people, the ground's cover, the monster's senses; no roll) (code: monsterNoticeAt, monsterWarnAt, review 2026-12-17)
-//   - stranger: a stranger on the place (alienPlayers.js strangerHere) is met through the same read, moves and leaving, plus talk; its fight is strangerFight (code: live, begin)
+//   - stranger: a stranger on the place (alienPlayers.js strangerHere) is met through the same read, moves and leaving, plus talk; its fight is strangerFight; while their beam is raised at you, leaving is turning down their line and a walk stops at the raise (code: live, begin, leaveOf, walk)
 // consumes:
 //   - Game.strangerHere, strangerFight, strangerTalk, strangerName (alienPlayers.js)
 //   - Game.noiseReachOf (party.js)
@@ -130,6 +130,9 @@
     if (a === 'lost') return { ok: true, kind: 'clean', why: "It can't see you" };
     if (a === 'wary') return { ok: true, kind: 'clean', why: 'It keeps to its ground' };
     if (a === 'fearful' || a === 'lurking') return { ok: true, kind: 'clean', why: '' };
+    // A stranger's raised beam is on you (alienPlayers.js strangerTurn):
+    // turning to go is turning your back down their line.
+    if (m.stranger && m.raised) return { ok: false, kind: 'caught', why: 'Their weapon is raised at you. Break their line first' };
     const p = you(), gm = G.tbGridMax ? G.tbGridMax() : 8;
     const edge = p.x === 0 || p.y === 0 || p.x === gm || p.y === gm;
     if (!edge) return { ok: false, kind: 'blocked', why: 'It is watching you. Reach the edge first' };
@@ -283,6 +286,8 @@
       const L1 = live();
       if (!L1) return { stop: 'gone', steps: n };
       if ((HEAT[awareOf(L1.m, L1.mdef)] || 0) > h0) return { stop: 'seen', steps: n };
+      // A stranger raised their beam at you: you choose again now.
+      if (L1.m.raised && !L0.m.raised) return { stop: 'raised', steps: n };
     }
     return { stop: 'done', steps: n };
   }
@@ -317,7 +322,7 @@
         return { ok: false, blocked: true };
       }
       if (v.kind === 'caught') {
-        this.say(`You turn to go — and the ${noun} is already there, cutting you off.`);
+        this.say(L.m.raised ? `You turn to go, straight down the ${noun}'s line.` : `You turn to go — and the ${noun} is already there, cutting you off.`);
         begin(L);
         return { ok: false, caught: true };
       }
