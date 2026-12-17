@@ -267,8 +267,8 @@
    "edits": [
     {
      "file": "src/js/tracks.js",
-     "find": "        if (d.work > 0) this.recordWorkHist(isPlayer ? this.villagerId : who, d.work);",
-     "replace": "        if (d.work > 0) { const __sh = (((this.getPerson && this.getPerson(who)) || {}).personality || {}).sharing; this.recordWorkHist(isPlayer ? this.villagerId : who, !isPlayer && ['selfish','hoarder','stingy','grudging','secretive'].includes(__sh) ? d.work * 0.4 : d.work); }"
+     "find": "        if (d.work > 0) this.recordWorkHist(isPlayer ? this.villagerId : who, d.work * (!isPlayer && this.deedForHaven ? this.deedForHaven(who) : 1));",
+     "replace": "        if (d.work > 0) { const __sh = (((this.getPerson && this.getPerson(who)) || {}).personality || {}).sharing; const __w = d.work * (!isPlayer && this.deedForHaven ? this.deedForHaven(who) : 1); this.recordWorkHist(isPlayer ? this.villagerId : who, !isPlayer && ['selfish','hoarder','stingy','grudging','secretive'].includes(__sh) ? __w * 0.4 : __w); }"
     },
     {
      "file": "src/js/game.js",
@@ -2713,6 +2713,500 @@
    "checks": [
     {
      "cmd": "scripts/test-playloop-policy.js"
+    }
+   ]
+  },
+  {
+   "id": "food-store-kept-vanishes",
+   "area": "food",
+   "why": "a keeper's kept share disappears instead of going into their own store (the old economy)",
+   "file": "src/js/game.js",
+   "find": "if (sp.own > 0) { const over = this.ownStoreAdd(vid, sp.own, catchK); kept = Math.max(0, sp.own - over); gave += over; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-store.js"
+    }
+   ]
+  },
+  {
+   "id": "food-store-flat-selfishness",
+   "area": "food",
+   "why": "everyone keeps the same share whatever their sharing style and temperament",
+   "file": "src/js/foodStore.js",
+   "find": "return Math.max(0, Math.min(1, base + t));",
+   "replace": "return 0.25;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-store.js"
+    }
+   ]
+  },
+  {
+   "id": "food-store-full-swallows",
+   "area": "food",
+   "why": "a full own store swallows the rest instead of sending it home to the pantry",
+   "file": "src/js/foodStore.js",
+   "find": "if (units > fit) { units = fit; over = total - units * UNIT; }",
+   "replace": "if (units > fit) { units = fit; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-store.js"
+    }
+   ]
+  },
+  {
+   "id": "food-store-keeper-skips-store",
+   "area": "food",
+   "why": "a keeper with no catch never eats what they kept",
+   "file": "src/js/game.js",
+   "find": "storeAte = this.ownStoreDraw(vid, dayWant);",
+   "replace": "storeAte = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-store.js"
+    }
+   ]
+  },
+  {
+   "id": "food-kinds-lost",
+   "area": "food",
+   "why": "the pot's food loses its kind again: generic food that meets nobody's taste",
+   "file": "src/js/game.js",
+   "find": "potIn = this.stockSurplus(v, share, catchK) || 0;",
+   "replace": "potIn = this.stockSurplus(v, share) || 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-store.js"
+    }
+   ]
+  },
+  {
+   "id": "food-kinds-lost-surplus",
+   "area": "food",
+   "why": "a keeper's surplus for Haven loses its kind: generic food again",
+   "file": "src/js/game.js",
+   "find": "if (gave > 0) stored = this.stockSurplus(v, gave, catchK) || 0;",
+   "replace": "if (gave > 0) stored = this.stockSurplus(v, gave) || 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-store.js"
+    }
+   ]
+  },
+  {
+   "id": "food-ledger-own-pursuit-counts",
+   "area": "food",
+   "why": "a selfish villager's own pursuits count fully as pulling weight for Haven",
+   "file": "src/js/foodStore.js",
+   "find": "return 1 - this.selfishness(who);",
+   "replace": "return 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-store.js"
+    }
+   ]
+  },
+  {
+   "id": "food-brain-ignores-selfishness",
+   "area": "food",
+   "why": "the brain weighs Haven duty the same for selfish and generous people",
+   "file": "src/js/villager-brain.js",
+   "find": "if (serves === 'haven') p *= 1 - 0.4 * bel.selfish;",
+   "replace": "if (serves === 'haven') p *= 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-store.js"
+    }
+   ]
+  },
+  {
+   "id": "gardens-trample-kills",
+   "area": "gardens",
+   "why": "a raid tramples beds to death again instead of setting them back",
+   "file": "src/js/game.js",
+   "find": "if (p.lastHarvest) p.lastHarvest = dayT; else p.plantedDay = dayT;",
+   "replace": "p.dead = true; p.pid = null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-store.js"
+    }
+   ]
+  },
+  {
+   "id": "gardens-trample-free",
+   "area": "gardens",
+   "why": "a trampled bed loses nothing: the raid on the garden costs no growth",
+   "file": "src/js/game.js",
+   "find": "if (p.lastHarvest) p.lastHarvest = dayT; else p.plantedDay = dayT;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-store.js"
+    }
+   ]
+  },
+  {
+   "id": "food-feed-free",
+   "area": "food",
+   "why": "feeding costs no food: growth from nothing",
+   "file": "src/js/foodStore.js",
+   "find": "else { const d = this.pantryDraw(v, t.kcal, {}); paid = d.taken; }",
+   "replace": "else { paid = t.kcal; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-ability.js"
+    }
+   ]
+  },
+  {
+   "id": "food-feed-ignores-plenty",
+   "area": "food",
+   "why": "the pantry feeds growth below the plenty line (skip dinner to grow)",
+   "file": "src/js/foodStore.js",
+   "find": "const line = (F.plentyDays || 4) * perDay;",
+   "replace": "const line = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-ability.js"
+    }
+   ]
+  },
+  {
+   "id": "food-feed-twice-a-day",
+   "area": "food",
+   "why": "a person can be fed any number of times a day",
+   "file": "src/js/foodStore.js",
+   "find": "if (v.fedDay[id] === day) return { ok: false, reason: 'already fed today' };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-ability.js"
+    }
+   ]
+  },
+  {
+   "id": "food-feed-ignores-winter",
+   "area": "food",
+   "why": "the pantry feeds growth with a hard season ahead and nothing put by",
+   "file": "src/js/foodStore.js",
+   "find": "if (kept < (F.leanReserveDays || 20) * perDay) return 0;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-ability.js"
+    }
+   ]
+  },
+  {
+   "id": "food-feed-pantry-feeds-all",
+   "area": "food",
+   "why": "at night the pantry feeds every resident, not pantryPerNight",
+   "file": "src/js/foodStore.js",
+   "find": "if (g.from === 'pantry' && fromPantry >= perNight) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-ability.js"
+    }
+   ]
+  },
+  {
+   "id": "food-feed-from-body",
+   "area": "food",
+   "why": "feeding is paid from the bearer's own body (skip dinner to grow)",
+   "file": "src/js/foodStore.js",
+   "find": "if (gate.from === 'own') paid = this.ownStoreDraw(who, t.kcal);",
+   "replace": "if (player) { this.state.scholar.kcal -= t.kcal; paid = t.kcal; } else if (gate.from === 'own') paid = this.ownStoreDraw(who, t.kcal);",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-ability.js"
+    }
+   ]
+  },
+  {
+   "id": "food-feed-keeper-spends-all",
+   "area": "food",
+   "why": "a keeper spends their whole store on growth, even with winter coming, and eats Haven's food after",
+   "file": "src/js/foodStore.js",
+   "find": "const own = (this.hardSeasonAhead() || this.havenHungerLevel() > 0 || !(this.feedHeadroomKcal() > 0)) ? 0 : Math.max(0, Math.floor(this.ownStoreKcal(who) - ownLine));",
+   "replace": "const own = this.ownStoreKcal(who);",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-ability.js"
+    }
+   ]
+  },
+  {
+   "id": "food-share-never",
+   "area": "food",
+   "why": "keepers never bring out what they kept: hoards sit while Haven scatters (the old candidate)",
+   "file": "src/js/game.js",
+   "find": "      try { if (this.hungerShareTick) this.hungerShareTick(); } catch (eHS) { console.warn('[foodStore] hunger share', eHS); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunger-share.js"
+    }
+   ]
+  },
+  {
+   "id": "food-share-flat",
+   "area": "food",
+   "why": "everyone shares at the same moment whatever their selfishness",
+   "file": "src/js/foodStore.js",
+   "find": "const needLevel = k.s < early ? 1 : k.s < mid ? 2 : 3;",
+   "replace": "const needLevel = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunger-share.js"
+    }
+   ]
+  },
+  {
+   "id": "food-share-no-reserve",
+   "area": "food",
+   "why": "everyone gives everything: no one keeps a few days back",
+   "file": "src/js/foodStore.js",
+   "find": "const reserve = (H.reserveDaysPerKeep == null ? 4 : H.reserveDaysPerKeep) * k.s * perDay;",
+   "replace": "const reserve = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunger-share.js"
+    }
+   ]
+  },
+  {
+   "id": "food-share-selfish-gives-all",
+   "area": "food",
+   "why": "the selfish give all their spare on the last night, not part",
+   "file": "src/js/foodStore.js",
+   "find": "if (needLevel >= 3) spare *= (H.partShareAtLast == null ? 0.5 : H.partShareAtLast);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunger-share.js"
+    }
+   ]
+  },
+  {
+   "id": "food-share-no-friends",
+   "area": "food",
+   "why": "the selfish feed no bonded friend first",
+   "file": "src/js/foodStore.js",
+   "find": "if (k.s >= (H.bondFirstKeep == null ? 0.5 : H.bondFirstKeep)) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunger-share.js"
+    }
+   ]
+  },
+  {
+   "id": "food-share-kind-lost",
+   "area": "food",
+   "why": "shared kept food loses its kind and keeping in the pantry",
+   "file": "src/js/foodStore.js",
+   "find": "kg: it.kg, foodState: it.foodState || 'preserved', ...(it.foodKind ? { foodKind: it.foodKind } : {}) };",
+   "replace": "kg: it.kg };",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunger-share.js"
+    }
+   ]
+  },
+  {
+   "id": "food-share-no-slip",
+   "area": "food",
+   "why": "a hoarder bonded to no one never walks away with their store",
+   "file": "src/js/foodStore.js",
+   "find": "if (slip.length && Math.random() < (H.slipChance == null ? 0.25 : H.slipChance)) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunger-share.js"
+    }
+   ]
+  },
+  {
+   "id": "food-share-bonded-slip",
+   "area": "food",
+   "why": "a hoarder walks away from Haven even with a friend there",
+   "file": "src/js/foodStore.js",
+   "find": "this.ownStoreKcal(k.id) >= ((k.p && k.p.kcalPerDay) || 2000) && !bondedTo(k.id).length);",
+   "replace": "this.ownStoreKcal(k.id) >= ((k.p && k.p.kcalPerDay) || 2000));",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunger-share.js"
+    }
+   ]
+  },
+  {
+   "id": "food-share-dead-store-lost",
+   "area": "food",
+   "why": "a dead keeper's store vanishes instead of coming home",
+   "file": "src/js/betrayal.js",
+   "find": "    try { if (this.ownStoreOnLeave) this.ownStoreOnLeave(vid, how); } catch (eOS) { console.warn('[foodStore] store on leave', eOS); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunger-share.js"
+    }
+   ]
+  },
+  {
+   "id": "food-feed-keeper-grows-in-hunger",
+   "area": "food",
+   "why": "a keeper spends kept food on growth while Haven goes hungry",
+   "file": "src/js/foodStore.js",
+   "find": "const own = (this.hardSeasonAhead() || this.havenHungerLevel() > 0 || !(this.feedHeadroomKcal() > 0)) ? 0 : Math.max(0, Math.floor(this.ownStoreKcal(who) - ownLine));",
+   "replace": "const own = (this.hardSeasonAhead() || !(this.feedHeadroomKcal() > 0)) ? 0 : Math.max(0, Math.floor(this.ownStoreKcal(who) - ownLine));",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-ability.js"
+    }
+   ]
+  },
+  {
+   "id": "winter-putby-never",
+   "area": "food",
+   "why": "the put-by never opens: Havens ease off and stop smoking before a hard season",
+   "file": "src/js/foodStore.js",
+   "find": "if (!this.hardSeasonAhead()) return false;",
+   "replace": "return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-winter-putby.js"
+    }
+   ]
+  },
+  {
+   "id": "winter-putby-never-closes",
+   "area": "food",
+   "why": "the put-by ignores what is already put by",
+   "file": "src/js/foodStore.js",
+   "find": "return this.pantryPreservedKcal() < (feedCfg().leanReserveDays || 20) * perDay;",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-winter-putby.js"
+    }
+   ]
+  },
+  {
+   "id": "winter-putby-throttle-ignored",
+   "area": "food",
+   "why": "food workers ease off at plenty even with winter coming",
+   "file": "src/js/game.js",
+   "find": "try { if (this.winterPutByOpen && this.winterPutByOpen()) return false; } catch (eW) { console.warn('[foodStore] put-by', eW); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-winter-putby.js"
+    }
+   ]
+  },
+  {
+   "id": "racks-size-ignores-data",
+   "area": "food",
+   "why": "the racks stay at about one day of food whatever the data says",
+   "file": "src/js/game.js",
+   "find": "if (R && R.kcalPerHeadShelfDay > 0) _rackPer = R.kcalPerHeadShelfDay;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-winter-putby.js"
+    }
+   ]
+  },
+  {
+   "id": "food-feed-keeper-grows-without-plenty",
+   "area": "food",
+   "why": "keepers grow from hoards whatever Haven eats (power stops tracking the food solution)",
+   "file": "src/js/foodStore.js",
+   "find": " || !(this.feedHeadroomKcal() > 0)) ? 0",
+   "replace": ") ? 0",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-ability.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-dead-keeper-holds-beds",
+   "area": "gardens",
+   "why": "a keeper who died or left still holds the beds by name, so nobody volunteers",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if(kept&&(!(v.roster||[]).includes(kept)||!this.getPerson(kept)||this.getPerson(kept).dead)){v.gardenKeeper=null;v.gardenKeeperDeclined=false;}",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-keeper-cover.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-no-stand-in",
+   "area": "gardens",
+   "why": "a keeper away for the day leaves the beds to weed",
+   "file": "src/js/gardenCultivation.js",
+   "find": "vid=this.gardenStandIn();",
+   "replace": "vid=null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-keeper-cover.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-stand-in-ignores-need",
+   "area": "gardens",
+   "why": "a stand-in works the beds even when no bed needs a hand",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if(!need)return null;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-keeper-cover.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-stand-in-ignores-data",
+   "area": "gardens",
+   "why": "the stand-in rule ignores its data switch",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if(!rules().volunteer.standIn)return null;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-keeper-cover.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-stand-in-ignores-sharing",
+   "area": "gardens",
+   "why": "selfish styles stand in for Haven's beds",
+   "file": "src/js/gardenCultivation.js",
+   "find": ".filter(id=>magic(id)||!skip.includes(this.getPerson(id)?.personality?.sharing))",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-keeper-cover.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-harvest-ignores-gardener",
+   "area": "gardens",
+   "why": "a lean-season bed gives the same whoever works it",
+   "file": "src/js/game.js",
+   "find": "const delivered=Math.round(this.plotYieldKcal(p) * 0.8 * eff);",
+   "replace": "const delivered=Math.round(this.plotYieldKcal(p) * 0.8);",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-keeper-cover.js"
     }
    ]
   }
