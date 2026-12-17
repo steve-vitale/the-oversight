@@ -4,6 +4,9 @@
 // provides:
 //   - betrayalState()
 //   - adoptJoinedVillage(opts) -> village|null (opts.carry: Haven's living people come too, the fold-in of 2026-11-18; loss model 2026-11-15: a voted-in foreign village becomes state.village, the new story; the old village is archived with a closing record)
+//   - carryPersonKnowledge(old, v, id) -> count of stores carried (a carried person keeps tracks, skills, abilities, plants and walked ground)
+//   - farRecordKnows(key, lived) -> number (what a home villager knows after lived days: migration.json adoptKnow.byDay, interpolated, held at the last point)
+//   - adoptedKnowFarRecord(ov, people) -> {lived, experts, task, plants, field[], practice[], places[]}|null (an adopted neighbour's people know what a home villager knows after the days their far record lived: field XP, focus practice, plants, turf)
 //   - phoenixVillagerTrigger (delegates to game.js): removeVillager('killed') on a villager holding phoenix_clause fires the link instead of the death (bypasses: _phoenixResolving, dyingLinks) (Steve 2026-10-09)
 //   - grievanceBetween(a, b)
 //   - motiveBetween(a, b)
@@ -2686,6 +2689,7 @@
         if (rc) v.rosterChars[id] = rc;
         v.trust[id] = ((old.trust || {})[id] != null) ? old.trust[id] : 20;
         if (old.health && old.health[id] != null) { v.health = v.health || {}; v.health[id] = old.health[id]; }
+        this.carryPersonKnowledge(old, v, id);
         carried.push(id);
       }
       if (old.trust && old.trust[pid] != null) v.trust[pid] = Math.max(v.trust[pid], old.trust[pid]);
@@ -2703,6 +2707,8 @@
     this.state.otherVillages = (this.state.otherVillages || []).filter(x => x !== ov);
     this.state.village = v;
     try { this.genGroups(); } catch (e) { console.warn('[adopt] groups', e); }
+    // their people know what their far record says they lived
+    try { this.adoptedKnowFarRecord(ov, people); } catch (e) { console.warn('[adopt] far record', e); }
     // 4. the bearer: a member here, the exile and the join both over
     s.joinedVillage = null; s.probation = null;
     s.exiled = false; s.drifting = false; s.founding = null; s.codexCut = false;
@@ -2718,6 +2724,111 @@
     try { this.recordMoment(`${this.displayName ? this.displayName(pid) : 'The bearer'} made ${v.name} home.`); } catch (e) {}
     try { if (typeof this.metaUnlock === 'function') this.metaUnlock('mx-adopted'); } catch (e) {}
     return v;
+  },
+  // carryPersonKnowledge(old, v, id): A PERSON WALKS IN WITH WHAT THEY KNOW.
+  // The fold-in (and a scattered party's adoption) carried Haven's people
+  // with their trust and health only; their tracks, skills, abilities,
+  // plants and the ground they had walked live on the village record, so
+  // they arrived as blank as strangers (found 2026-12-16 while seeding the
+  // far record's people). Who someone is goes with them: every per-person
+  // store of what they know and can do. Day stamps and where they stood
+  // inside the old house stay behind.
+  carryPersonKnowledge(old, v, id) {
+    if (!old || !v || !id) return 0;
+    const copyOf = (x) => { try { return (x && typeof x === 'object') ? JSON.parse(JSON.stringify(x)) : x; } catch (e) { console.warn('[adopt] carry copy', e); return x; } };
+    const keeps = ['npcXp', 'npcSkills', 'npcSkillsSeeded', 'npcAbilities', 'npcGodhood', 'npcGodpath', 'npcKnow',
+      'npcKnacks', 'npcKnackSlotted', 'npcSynergies', 'npcSynergyDays', 'npcBuild', 'npcSecondWind',
+      'familiar', 'taught', 'taughtByPlayer', 'plantKnowledge', 'mapmem'];
+    let n = 0;
+    for (const k of keeps) {
+      const src = old[k];
+      if (!src || typeof src !== 'object' || Array.isArray(src) || src[id] == null) continue;
+      v[k] = v[k] || {};
+      v[k][id] = copyOf(src[id]); // the archived village keeps its own record
+      n++;
+    }
+    if (old.npcXp && old.npcXp[id] && old.trackScale != null && v.trackScale == null) v.trackScale = old.trackScale;
+    // the ground they walked (villager-brain place memory, where they are from)
+    const ob = old.vbrain || null;
+    if (ob && ((ob.places && ob.places[id]) || (ob.origin && ob.origin[id]))) {
+      v.vbrain = v.vbrain || {};
+      for (const k of ['places', 'origin', 'home']) {
+        if (ob[k] && ob[k][id] != null) { v.vbrain[k] = v.vbrain[k] || {}; v.vbrain[k][id] = copyOf(ob[k][id]); n++; }
+      }
+    }
+    return n;
+  },
+  // farRecordKnows(key, lived): what a home villager knows after `lived`
+  // days (migration.json adoptKnow.byDay[key]: field, expertField,
+  // practice, expertPractice, places), the measured points joined by
+  // straight lines and held at the last (never past what was measured).
+  // The far record's people are read through it: adoptedKnowFarRecord, and
+  // the scatter's "a skill they lack" (their best hands' level at the land).
+  farRecordKnows(key, lived) {
+    const B = ((((this.data || {}).migration || {}).adoptKnow) || {}).byDay || {};
+    const days = Array.isArray(B.days) ? B.days : [];
+    const ys = B[key];
+    const d = Math.max(0, Number(lived) || 0);
+    if (!Array.isArray(ys) || !days.length || ys.length !== days.length) return 0;
+    if (d <= days[0]) return ys[0];
+    for (let i = 1; i < days.length; i++) {
+      if (d <= days[i]) return ys[i - 1] + (ys[i] - ys[i - 1]) * (d - days[i - 1]) / Math.max(1, days[i] - days[i - 1]);
+    }
+    return ys[ys.length - 1];
+  },
+  // adoptedKnowFarRecord(ov, people): THE FAR RECORD'S PEOPLE KNOW THEIR
+  // LAND (coordinator 2026-12-16, through people: "Give an adopted
+  // neighbour's people the field tracks and place knowledge their far
+  // record implies"). A neighbour lived every day of its far record
+  // (catchUpSim / simVillageDay): it foraged the ground around its fire,
+  // worked its focus, and learned the plants of its profile. When it becomes
+  // the story, its people are persons for the first time; without this they
+  // knew nothing they had lived. Each adopted person comes to what a home
+  // villager knows after as many days (migration.json adoptKnow.byDay,
+  // measured on the home village; its experts, the first profile.experts
+  // seats, to what the two most practised home villagers know):
+  //   - field-track XP, through the one track engine, so skills and sheets
+  //     come as for anyone (never less than they already have);
+  //   - practice in the village's focus duty (a fisher village fished);
+  //   - the plants of their profile and codex, as knowledge they brought;
+  //   - that many tiles of their turf (the ground simVillageDay forages),
+  //     nearest the fire first, as walked ground with today's yield
+  //     (villager-brain vbrainKnowTurf).
+  // Returns a summary for tests and sims.
+  adoptedKnowFarRecord(ov, people) {
+    const v = this.state.village;
+    if (!v || !ov || !Array.isArray(people) || !people.length) return null;
+    const C = ((this.data || {}).migration || {}).adoptKnow || {};
+    const at = (key, d) => this.farRecordKnows(key, d);
+    const prof = ov.knowledgeProfile || {};
+    const lived = Math.max(0, Math.round((ov.day || 1) - 1));
+    const experts = Math.min(people.length, Math.max(0, (prof.experts || []).length));
+    const task = ((C.focusTask || {})[prof.focus || 'forager']) || null;
+    const plants = [];
+    for (const pid of Object.keys(prof.plants || {}).concat(Object.keys(((ov.codex || {}).plants) || {}))) {
+      if (plants.indexOf(pid) < 0) plants.push(pid);
+    }
+    const ring = Math.max(0, C.turfRing | 0);
+    const placeN = Math.round(at('places', lived));
+    const out = { lived, experts, task, plants: plants.length, field: [], practice: [], places: [] };
+    v.familiar = v.familiar || {};
+    people.forEach((p, i) => {
+      if (!p || !p.id) return;
+      const expert = i < experts;
+      const want = Math.round(at(expert ? 'expertField' : 'field', lived));
+      const have = this.npcXp ? (this.npcXp(p.id).field || 0) : 0;
+      if (want > have && this.gainTrackXP) this.gainTrackXP(p.id, 'field', want - have, 'far-record');
+      out.field.push(Math.max(want, have));
+      const reps = task ? Math.round(at(expert ? 'expertPractice' : 'practice', lived)) : 0;
+      if (reps > 0) { p.practice = p.practice || {}; p.practice[task] = Math.max(p.practice[task] || 0, reps); }
+      out.practice.push(reps);
+      const fam = v.familiar[p.id] = v.familiar[p.id] || [];
+      for (const pid of plants) if (fam.indexOf(pid) < 0) fam.push(pid);
+      const n = (ring && placeN > 0 && this.vbrainKnowTurf) ? this.vbrainKnowTurf(p.id, ov.x, ov.y, ring, placeN) : 0;
+      out.places.push(n);
+    });
+    v.adoptedFrom = Object.assign(v.adoptedFrom || {}, { knew: { lived, plants: plants.length, task, places: placeN } });
+    return out;
   },
   // probationTick: served at their fire — away days don't count. At day zero
   // they vote: trust 15+ and you're in; below it, you're back on the road and

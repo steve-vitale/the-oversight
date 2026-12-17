@@ -957,7 +957,10 @@
     const order = pool.slice().sort((a, b) => (a.key - b.key) || (a.idx - b.idx));
     const picked = order.slice(0, n).map(e => e.def);
     const rest = order.slice(n).map(e => e.def);
-    const shaped = opts.raw ? picked : shapeOffers(picked, rest, who, R.jobWindow > 0 ? { jobWindow: R.jobWindow } : {});
+    // roleWindow (data): how deep in the draw the distinct-roles swap may look; 0 = the whole draw.
+    const shapeOpts = R.jobWindow > 0 ? { jobWindow: R.jobWindow } : {};
+    if (R.roleWindow != null) shapeOpts.roleWindow = R.roleWindow > 0 ? R.roleWindow : rest.length;
+    const shaped = opts.raw ? picked : shapeOffers(picked, rest, who, shapeOpts);
     const pos = {};
     for (const e of pool) pos[e.def.id] = e.idx;
     const out = shaped.slice().sort((a, b) => ((RARITY_RANK[a.rarity] || 0) - (RARITY_RANK[b.rarity] || 0)) || ((pos[a.id] || 0) - (pos[b.id] || 0)));
@@ -1110,8 +1113,10 @@
         if (jobPick && out[k] === jobPick) continue;
         const roles = new Set(out.map(roleOf));
         // only a near look-ahead (the next few in kit order): role variety
-        // must not pull the kit's strongest entries forward
-        const near = rest.slice(0, out.length);
+        // must not pull the kit's strongest entries forward. The real draft
+        // has no kit order (rest is the weighted draw), so it sets
+        // opts.roleWindow from data (rules.offers.draft.roleWindow).
+        const near = rest.slice(0, opts.roleWindow != null ? opts.roleWindow : out.length);
         const j = near.findIndex(p => !roles.has(roleOf(p)) && (!rec || pathOf(p) === rec.path || pathOf(out[k]) !== rec.path));
         const i = j >= 0 ? rest.indexOf(near[j]) : -1;
         if (i >= 0) out[k] = rest.splice(i, 1)[0];

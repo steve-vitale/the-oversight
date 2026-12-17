@@ -62,11 +62,20 @@ const K = require('./lib'), T = K.reporter('difficulty-curve');
     } finally { G.sayHavenNews = sayH; G.say = sayS; G.raiseAidCrisis = crisis; G.resolveWildMonsterEncounter = fight; }
     return fired / 400;
   };
+  // The curve's shape is read with Haven raids' rare scale taken off
+  // (havenRaidRare, 2026-12-16: "Haven fights should be rare"); the
+  // shipped scale is checked on its own below.
+  const unscaled = Object.assign({}, shipped); delete unscaled.havenRaidRare;
+  G.data.difficultyCurve = unscaled;
   const early = raidRate(3), late = raidRate(90);
+  G.data.difficultyCurve = shipped;
+  const rareLate = raidRate(90);
   G.data.difficultyCurve = null;
   const flatEarly = raidRate(3), flatLate = raidRate(90);
   G.data.difficultyCurve = shipped;
   T.ok('raids roll rarer early and likelier late on the curve', early < 0.12 && late > 0.35, `early ${early} late ${late}`);
+  const scale = (shipped.havenRaidRare || {}).chanceScale;
+  T.ok('Haven raids are rare: the shipped scale (<1) cuts the late roll by about that much', typeof scale === 'number' && scale < 1 && Math.abs(rareLate - late * scale) < 0.06, `scale ${scale} late ${late} rare ${rareLate}`);
   T.ok('control: without the curve the roll is the old ~18% on both days', Math.abs(flatEarly - 0.18) < 0.06 && Math.abs(flatLate - 0.18) < 0.06, `flat ${flatEarly} ${flatLate}`);
 
   // Raid size reads the curve (raidExtra, raidMax) on a rich pantry.
@@ -75,6 +84,7 @@ const K = require('./lib'), T = K.reporter('difficulty-curve');
     G.sayHavenNews = () => {}; G.say = () => {}; G.raiseAidCrisis = () => null; G.resolveWildMonsterEncounter = () => null;
     G.pantryKcalLive = () => 30000;
     const c = JSON.parse(JSON.stringify(shipped)); for (const k of c.keyframes) k.raidChance = 1;
+    delete c.havenRaidRare; // a raid every night here, to read its size
     G.data.difficultyCurve = c;
     let n = 0;
     try {

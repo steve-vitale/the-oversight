@@ -1,0 +1,16 @@
+ok - a new expedition through the start screens
+ok - prepared: the evening at Haven, a beg at the gate
+ok - tap Refuse: answerBeg ran, the beg is gone
+ok - tap Haven's people: the list
+ok - tap a person: their card
+ok - tap Talk, then a reply: the conversation takes a turn
+ok - prepared: an adult who trusts you; tap "Can I call you something?", type, Bestow
+ok - prepared: a grave; tap "Say a few words" in the list
+E2 ["ts t=35977","te conn=true t=36210","mut 1 pl-choice t=38028","ts t=38043","te conn=true t=38121","mut 1 pl-choice t=41137"]
+FAIL - prepared: a snare in the pack, the bearer on wild ground; tap "Set a snare" :: no snare on the tile after the tap; log: ["📓 Codex: You gave Gilberto a use-name: \"Wren\". Their true name stays theirs — this one's ","The village raises a marker by the fire — Meera, day 1. the cold. A place to stand.","You say a few words for Meera, at the marker by the fire. Not a ceremony — just: you were "]
+ok - tap "Bury a stash here", then the hazelnuts
+FAIL - the map marks your snare and your stash :: marks {"snare":0,"stash":1}
+ok - prepared: the Table set; tap "Take your seat"
+ok - tap "Sit yourself", then a door: the sitting goes on in the play loop
+
+11 passed, 2 failed; page errors 0

@@ -1,0 +1,353 @@
+{
+ "seed": "61101",
+ "results": [
+  {
+   "tag": "390x844",
+   "ok": true,
+   "errors": [],
+   "trace": [
+    {
+     "prepared": "newGame + depart; neighbours known; scatterHaven(raid) stands in for a rout; nearest haven opinion 60 / trust 40",
+     "prep": {
+      "scatter": {
+       "party": 2,
+       "home": 0,
+       "neighbours": 5,
+       "wanderers": 4,
+       "kcal": 3600
+      },
+      "warm": "village_0",
+      "warmName": "Emberhold"
+     }
+    },
+    {
+     "tap": "opening sheet: first choice",
+     "sel": ".sheet [data-sheetbtn]",
+     "box": {
+      "x": 16,
+      "y": 384,
+      "w": 358,
+      "h": 213
+     },
+     "inView": true
+    },
+    {
+     "step": "road dawn",
+     "state": {
+      "day": 1,
+      "at": [
+       5,
+       4
+      ],
+      "over": false,
+      "scattered": true,
+      "scatter": {
+       "day": 1,
+       "party": [
+        "gen_ayu0clr",
+        "sanne_bakker"
+       ],
+       "adoptedDay": null,
+       "adoptedBy": null,
+       "history": []
+      },
+      "roster": [
+       "gen_a06r84x",
+       "gen_ayu0clr",
+       "sanne_bakker"
+      ],
+      "joined": null,
+      "screen": "pl pl-dawn pl-scatter",
+      "fits": true,
+      "buttons": [
+       "",
+       "Emberhold3 legs away · no room to spare, they think well of ",
+       "Ashford3 legs away · no room to spare, they hardly know you ",
+       "Stonebridge4 legs away · no room to spare, they hardly know ",
+       "Thornfield5 legs away · no room to spare, they hardly know y",
+       "Rest at camp today"
+      ]
+     }
+    },
+    {
+     "tap": "seek Emberhold",
+     "sel": "[data-sc-seek=\"village_0\"]",
+     "box": {
+      "x": 20,
+      "y": 297,
+      "w": 350,
+      "h": 71
+     },
+     "inView": true
+    },
+    {
+     "tap": "walk on",
+     "sel": "[data-pl=\"next\"]",
+     "box": {
+      "x": 20,
+      "y": 708,
+      "w": 350,
+      "h": 52
+     },
+     "inView": true
+    },
+    {
+     "tap": "walk on",
+     "sel": "[data-pl=\"next\"]",
+     "box": {
+      "x": 20,
+      "y": 677,
+      "w": 350,
+      "h": 52
+     },
+     "inView": true
+    },
+    {
+     "step": "at their fire",
+     "state": {
+      "day": 1,
+      "at": [
+       5,
+       1
+      ],
+      "over": false,
+      "scattered": true,
+      "scatter": {
+       "day": 1,
+       "party": [
+        "gen_ayu0clr",
+        "sanne_bakker"
+       ],
+       "adoptedDay": null,
+       "adoptedBy": null,
+       "history": []
+      },
+      "roster": [
+       "gen_a06r84x",
+       "gen_ayu0clr",
+       "sanne_bakker"
+      ],
+      "joined": null,
+      "screen": "pl pl-place",
+      "fits": true,
+      "buttons": [
+       "",
+       "Ask them to take you inHaven is gone.",
+       "Ask, and offer food (700 kcal)Food from your pack, into thei",
+       "Sit & talk (a while)Trade news and plant knowledge.",
+       "More here (8)",
+       "Head home"
+      ]
+     }
+    },
+    {
+     "tap": "Ask them to take you in",
+     "sel": "[data-pl-vc=\"askin\"]",
+     "box": {
+      "x": 20,
+      "y": 463,
+      "w": 350,
+      "h": 52
+     },
+     "inView": true
+    },
+    {
+     "step": "answered",
+     "state": {
+      "day": 1,
+      "at": [
+       5,
+       1
+      ],
+      "over": false,
+      "scattered": false,
+      "scatter": {
+       "day": 1,
+       "party": [
+        "gen_ayu0clr",
+        "sanne_bakker"
+       ],
+       "adoptedDay": 1,
+       "adoptedBy": "Emberhold",
+       "adoptedId": "village_0",
+       "history": [
+        {
+         "day": 1,
+         "id": "village_0",
+         "answer": "adopted",
+         "gift": 0
+        }
+       ]
+      },
+      "roster": [
+       "gen_a06r84x",
+       "gen_adopt_village_0_0",
+       "gen_adopt_village_0_1",
+       "gen_adopt_village_0_2",
+       "gen_adopt_village_0_3",
+       "gen_adopt_village_0_4",
+       "gen_adopt_village_0_5",
+       "gen_adopt_village_0_6",
+       "gen_adopt_village_0_7",
+       "gen_adopt_village_0_8",
+       "gen_adopt_village_0_9",
+       "gen_ayu0clr",
+       "sanne_bakker"
+      ],
+      "joined": null,
+      "screen": "pl pl-evening",
+      "fits": true,
+      "buttons": [
+       "",
+       "Read SignRead fresh sign from the current animal encounter.",
+       "TrackRead the current animal's direction and distance in…",
+       "RestA while",
+       "Everyone at HavenPeople, stores, plans",
+       "Set out again",
+       "Go to the fire"
+      ]
+     }
+    },
+    {
+     "tap": "Continue",
+     "sel": "[data-load]",
+     "box": {
+      "x": 27,
+      "y": 491,
+      "w": 336,
+      "h": 60
+     },
+     "inView": true
+    },
+    {
+     "step": "continued",
+     "state": {
+      "day": 1,
+      "at": [
+       5,
+       1
+      ],
+      "over": false,
+      "scattered": false,
+      "scatter": {
+       "day": 1,
+       "party": [
+        "gen_ayu0clr",
+        "sanne_bakker"
+       ],
+       "adoptedDay": 1,
+       "adoptedBy": "Emberhold",
+       "adoptedId": "village_0",
+       "history": [
+        {
+         "day": 1,
+         "id": "village_0",
+         "answer": "adopted",
+         "gift": 0
+        }
+       ]
+      },
+      "roster": [
+       "gen_a06r84x",
+       "gen_adopt_village_0_0",
+       "gen_adopt_village_0_1",
+       "gen_adopt_village_0_2",
+       "gen_adopt_village_0_3",
+       "gen_adopt_village_0_4",
+       "gen_adopt_village_0_5",
+       "gen_adopt_village_0_6",
+       "gen_adopt_village_0_7",
+       "gen_adopt_village_0_8",
+       "gen_adopt_village_0_9",
+       "gen_ayu0clr",
+       "sanne_bakker"
+      ],
+      "joined": null,
+      "screen": "pl pl-evening",
+      "fits": true,
+      "buttons": [
+       "",
+       "Read SignRead fresh sign from the current animal encounter.",
+       "TrackRead the current animal's direction and distance in…",
+       "RestA while",
+       "Everyone at HavenPeople, stores, plans",
+       "Set out again",
+       "Go to the fire"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "tag": "390x736",
+   "ok": false,
+   "error": "the road dawn does not fit one screen",
+   "errors": [],
+   "trace": [
+    {
+     "prepared": "newGame + depart; neighbours known; scatterHaven(raid) stands in for a rout; nearest haven opinion 60 / trust 40",
+     "prep": {
+      "scatter": {
+       "party": 2,
+       "home": 0,
+       "neighbours": 7,
+       "wanderers": 2,
+       "kcal": 3600
+      },
+      "warm": "village_1",
+      "warmName": "Stonebridge"
+     }
+    },
+    {
+     "tap": "opening sheet: first choice",
+     "sel": ".sheet [data-sheetbtn]",
+     "box": {
+      "x": 16,
+      "y": 340,
+      "w": 358,
+      "h": 238
+     },
+     "inView": true
+    },
+    {
+     "step": "road dawn",
+     "state": {
+      "day": 1,
+      "at": [
+       5,
+       4
+      ],
+      "over": false,
+      "scattered": true,
+      "scatter": {
+       "day": 1,
+       "party": [
+        "dmitri_sokolov",
+        "oliver_moore"
+       ],
+       "adoptedDay": null,
+       "adoptedBy": null,
+       "history": []
+      },
+      "roster": [
+       "gen_kmnudl1",
+       "dmitri_sokolov",
+       "oliver_moore"
+      ],
+      "joined": null,
+      "screen": "pl pl-dawn pl-scatter",
+      "fits": false,
+      "buttons": [
+       "",
+       "Stonebridge2 legs away · no room to spare, they think well o",
+       "Emberhold5 legs away · no room to spare, they hardly know yo",
+       "Thornfield5 legs away · no room to spare, they hardly know y",
+       "AshfordFurther than a day can take you · no room to spare, t",
+       "Rest at camp today"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

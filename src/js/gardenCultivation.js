@@ -12,6 +12,8 @@
 //   - gardenHarvestUnits(plot)
 //   - gardenHarvestTaken(plot, day)
 //   - gardenWorkGate()
+//   - gardenHome() -> {x, y}
+//   - gardenHomeTile() -> tile|null
 //   - gardenSlot(index)
 //   - gardenMakeGate()
 //   - gardenMaintain(vid)
@@ -126,10 +128,27 @@
       plot.magicGrowth = 0; plot.magicYield = 1;
       if (profile.singleHarvest) { plot.pid = null; plot.cultivation = null; }
     },
+    // THE GARDEN IS AT HOME (w8 2026-12-16): the beds lie behind the
+    // hall of the village the bearer lives in. Every bed read and gate
+    // was pinned to tile (4,4), the first Haven, so an adopted
+    // neighbour's fire (betrayal.js adoptJoinedVillage, at the far
+    // record's own x/y) could never break ground or bring in a bed, and
+    // its people's garden duty had nothing to tend. Home is
+    // state.village px/py, (4,4) when unset: the playerAtHaven rule.
+    gardenHome() {
+      const v = (this.state && this.state.village) || {};
+      return { x: v.px ?? 4, y: v.py ?? 4 };
+    },
+    // the home tile, read only (reporting must not initialize a garden)
+    gardenHomeTile() {
+      const h = this.gardenHome();
+      return this.tileAt ? (this.tileAt(h.x, h.y) || null) : null;
+    },
     gardenWorkGate() {
       if (this.over) return {ok:false, short:'run ended', reason:'This expedition has ended.'};
       if (this.inCombat()) return {ok:false, short:'in combat', reason:'Finish the fight before working the garden.'};
-      if (this.playerTile()?.type !== 'haven' || this.map.px !== 4 || this.map.py !== 4)
+      const home = this.gardenHome();
+      if (this.playerTile()?.type !== 'haven' || this.map.px !== home.x || this.map.py !== home.y)
         return {ok:false, short:'at Haven', reason:'The garden is on the Haven grounds.'};
       if (this.state.scholar.insideHaven) return {ok:false, short:'step outside', reason:'Step outside the hall to work the garden.'};
       return {ok:true};
@@ -140,7 +159,7 @@
     gardenMakeGate() {
       if (this.gardenPlots().length >= this.gardenCapacity()) return {ok:false,short:'Haven capacity',reason:this.gardenCapacityHint()};
       const {x,y} = this.gardenSlot(this.gardenPlots().length), t = this.playerTile();
-      const cells = t.groundsDetail || this.genDetail(4,4);
+      const home = this.gardenHome(), cells = t.groundsDetail || this.genDetail(home.x, home.y);
       if (this.cellProps(cells[y][x]).blocks || cells[y][x] === 'fire' || t.secrets?.[x+','+y]?.yours || t.traps?.some(p => p.mx === x && p.my === y))
         return {ok:false,short:'ground occupied',reason:`Bed ${this.gardenPlots().length + 1} is occupied. Move its structure or trap before breaking ground.`};
       if (this.state.scholar.kcal < 120) return {ok:false,short:'120 kcal',reason:'Breaking ground needs 120 kcal.'};
@@ -165,7 +184,8 @@
       if(this.waterFavorCompanions?.().includes(vid))return false;
       if(this.companyFavorHolding?.(vid))return false;
       const node=this.npcNode(vid);
-      return node?.nx===4&&node?.ny===4&&(v.health?.[vid]??100)>=40&&!this.isSheltered?.(vid);
+      const home=this.gardenHome();
+      return node?.nx===home.x&&node?.ny===home.y&&(v.health?.[vid]??100)>=40&&!this.isSheltered?.(vid);
     },
     setGardenKeeper(vid) {
       if(this.over||this.inCombat()||this.playerTile()?.type!=='haven')return false;
@@ -237,7 +257,7 @@
     // Residents at Haven who can cast on the beds today, strongest first.
     gardenMagicCasters() {
       const v=this.state.village;
-      const at=id=>{const n=this.npcNode(id);return n?.nx===4&&n?.ny===4;};
+      const home=this.gardenHome(),at=id=>{const n=this.npcNode(id);return n?.nx===home.x&&n?.ny===home.y;};
       return (v.roster||[]).filter(id=>id!==this.villagerId&&this.getPerson(id)&&!this.getPerson(id).dead&&at(id)
           &&(v.health?.[id]??100)>=40&&!this.isSheltered?.(id)&&!this.waterFavorCompanions?.().includes(id)&&this.gardenMagicPlan(id))
         .map(id=>({vid:id,plan:this.gardenMagicPlan(id)}))
@@ -324,7 +344,7 @@
         const held=(this.state.village.npcAbilities[vid]||[]).find(a=>a&&typeof a==='object'&&(a.id===plan.source||a.evolvedFrom===plan.source));
         if(held){if(this.advanceAbilityPractice(held,2))this.say(`${this.displayName(vid)}'s ${plan.source.replace(/_/g,' ')} deepens to level ${held.level}.`);}
         else this.creditDeed?.(vid,'gardening');
-        if(this.map.px===4&&this.map.py===4&&!this.state.scholar.insideHaven)this.noteVillagerAbilityUse(vid,plan.source);
+        if(this.map.px===this.gardenHome().x&&this.map.py===this.gardenHome().y&&!this.state.scholar.insideHaven)this.noteVillagerAbilityUse(vid,plan.source);
       }
       this.say(`${npc?this.displayName(vid):'You'} coax ${n} growing bed${n===1?'':'s'} forward by ${plan.growth} days. The next harvest carries the growth magic.`);
       if(!npc){this.tickAction(16);this.save();}

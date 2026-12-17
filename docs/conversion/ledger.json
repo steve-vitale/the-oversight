@@ -78,7 +78,7 @@
    "title": "Abilities and skills make or break the run",
    "status": "in-progress",
    "steve": "This is a roguelike and the abilities and skills earned and developed as well as the choices of synergistic ones should make or break the game.",
-   "today": "Audit (evidence/2026-12-15/paths-audit, capable bot, 16 seeds x 60 days): stripping every human skill loses 7/16 runs against 1/16 (6 vs 0 discordant, p about 0.03); stripping every System ability, the player's, the villagers' or both, changes nothing measurable (1/16 lost, same villagers alive, same fights won). Of the active abilities the player held, 8 of 22 were never used; villagers' most-held abilities (green_whisper, iron_stomach) are never cast. The play loop offered no ability outside fights (now fixed for explore, field and camp; social actions still live only in the classic conversation, C12). gossip_network is never referenced in code. 2026-12-15: builds compound with commitment (godpaths.json rules.assembly, test-assembly.js, five mutants), and cost more food as they grow. Villagers' casts are now counted honestly (the probe missed subclass verbs; villager use 0.19 to about 0.6) and Long Table has a villager half (test-villager-abilities.js, six mutants). Goals eval asm90: skills-make-or-break and builds-gained met; abilities-make-or-break and abilities-used not met. Next: the player half of ROGUELIKE-NOTES 3.1 (verb toggles in the play loop) and villager paths for the combat verbs whose triggers rarely hold. 2026-12-16: Leech and Water Breathing have villager halves (godpath.js villagerLeech: Leech Stance takes half a monster's blow on a hurt ally within two tiles; villagerDive: one find a day on the fish duty at creek or wetland, to the stash only for a sharer); the play-loop bot presses non-combat System abilities (dive, push through, share the pot, shed skin, mark). Ten duo synergies, one for each god path with its neighbour (Q32, the Hades duo model), on the existing discovery rules; villagers now find requires_any synergies (npcSynergyTick), and a duo serves both paths' godhood synergy leg. The play-loop bot now talks with people at Haven as capable does: villagers-own-paths met in the play loop on non-goal seeds (0.60-0.66 to 0.78-0.80; after the merge of 2026-12-16, 0.57 to 0.74 on 9101-9108, under the 0.75 bar). abilities-make-or-break is still not met in the play loop (resident days -0.05 to 0.15 on 24 non-goal seeds; nearly every play-loop village is lost by day 90 in both arms).",
+   "today": "Audit (evidence/2026-12-15/paths-audit, capable bot, 16 seeds x 60 days): stripping every human skill loses 7/16 runs against 1/16 (6 vs 0 discordant, p about 0.03); stripping every System ability, the player's, the villagers' or both, changes nothing measurable (1/16 lost, same villagers alive, same fights won). Of the active abilities the player held, 8 of 22 were never used; villagers' most-held abilities (green_whisper, iron_stomach) are never cast. The play loop offered no ability outside fights (now fixed for explore, field and camp; social actions still live only in the classic conversation, C12). gossip_network is never referenced in code. 2026-12-15: builds compound with commitment (godpaths.json rules.assembly, test-assembly.js, five mutants), and cost more food as they grow. Villagers' casts are now counted honestly (the probe missed subclass verbs; villager use 0.19 to about 0.6) and Long Table has a villager half (test-villager-abilities.js, six mutants). Goals eval asm90: skills-make-or-break and builds-gained met; abilities-make-or-break and abilities-used not met. Next: the player half of ROGUELIKE-NOTES 3.1 (verb toggles in the play loop) and villager paths for the combat verbs whose triggers rarely hold. 2026-12-16: Leech and Water Breathing have villager halves (godpath.js villagerLeech: Leech Stance takes half a monster's blow on a hurt ally within two tiles; villagerDive: one find a day on the fish duty at creek or wetland, to the stash only for a sharer); the play-loop bot presses non-combat System abilities (dive, push through, share the pot, shed skin, mark). Ten duo synergies, one for each god path with its neighbour (Q32, the Hades duo model), on the existing discovery rules; villagers now find requires_any synergies (npcSynergyTick), and a duo serves both paths' godhood synergy leg. The play-loop bot now talks with people at Haven as capable does: villagers-own-paths met in the play loop on non-goal seeds (0.60-0.66 to 0.78-0.80; after the merge of 2026-12-16, 0.57 to 0.74 on 9101-9108, under the 0.75 bar). abilities-make-or-break is still not met in the play loop (resident days -0.05 to 0.15 on 24 non-goal seeds; nearly every play-loop village is lost by day 90 in both arms). 2026-12-16 (w10, round 2): on the merged base the play-loop village was lost to raiders left lingering (the play loop drew no raid or lingerer answer before w12's Haven evening) and its villagers stood on wood/water/stone chores that credit no deed; the play-loop bot now staffs Haven's duties as competent does (staffHaven): on non-goal seeds 9101-9116 abilities-make-or-break and villagers-own-paths are met on agent/w10 (lostMore 0 to 6, grewShare 0.70 to 0.77; screening, not yet confirmed on 64), and with w12's Haven evening merged make-or-break is met with or without it (villages lost by day 90 13/16 to 6/16 with staffing) while grewShare stays 0.66-0.67 (many late joiners with under 50 days at Haven). The real draft's distinct-roles swap now looks through the whole draw (rules.offers.draft.roleWindow, ladder.js green again); a 16-seed screen dip was not confirmed on 64 holdouts (evidence/2026-12-16/draft-rolewindow).",
    "doneWhen": [
     "An ablation shows System abilities matter as much as skills: stripping them costs runs, on the same panel",
     "Abilities are powered by food (Steve: \"they were always meant to be powered by food\") and strong enough to change what a run can do",
@@ -92,14 +92,17 @@
     "Measured: evidence/2026-12-15/diversity (10 occupations x 3 origins x 8 offered seeds x 60 days, playloop and capable, baseline frozen at 7509b53b39 vs after)",
     "Villagers use Leech and Water Breathing (scripts/test-villager-leech-dive.js, quick list, 26 checks; 8 mutants villager-leech-*, villager-dive-* killed); both count as usable in a villager's build brain (NPC_WIRED).",
     "Duo synergies (src/data/synergies.json flags duo): ten, every path in two, each leg set one ability from each path, every trigger changes the board. scripts/test-duo-synergies.js (quick list, 76 checks: census, player discovery by use, villager discovery by holding, Hammer and Anvil in the tactical fight for player and villager, both godhoods count it); mutants duo-villager-ignores-requires-any, duo-godhood-ignores-requires-any, duo-hammer-never-fires killed. Gained in play: in paths-win (16 cases x 16 seeds) all ten were found, each by a bearer at least once and by villagers far more often (evidence/2026-12-16/paths).",
-    "Play-loop bot talks at Haven (talkAtHaven, capable's held conversations): villagers-own-paths met in the play loop on non-goal seeds 9101-9124 before the 2026-12-16 merge; after it, 0.741 with talk and 0.573 without on 9101-9108, under the 0.75 bar either way (evidence/2026-12-16/playloop-goals); mutant playloop-bot-never-talks killed by test-playloop-policy.js (it talks with people at Haven)."
+    "Play-loop bot talks at Haven (talkAtHaven, capable's held conversations): villagers-own-paths met in the play loop on non-goal seeds 9101-9124 before the 2026-12-16 merge; after it, 0.741 with talk and 0.573 without on 9101-9108, under the 0.75 bar either way (evidence/2026-12-16/playloop-goals); mutant playloop-bot-never-talks killed by test-playloop-policy.js (it talks with people at Haven).",
+    "Play-loop bot staffs Haven's duties (staffHaven: competent counterPlay without the beds, workWater; PL_NOSTAFF=1 the counterfactual): test-playloop-policy.js checks it, mutant playloop-bot-never-staffs killed; evidence/2026-12-16/playloop-staffing."
    ],
    "proof": [
     "scripts/test-playloop-own-actions.js",
     "scripts/diversity-probe.js",
     "scripts/test-villager-leech-dive.js",
     "scripts/test-duo-synergies.js",
-    "evidence/2026-12-16/playloop-goals"
+    "evidence/2026-12-16/playloop-goals",
+    "evidence/2026-12-16/playloop-staffing",
+    "evidence/2026-12-16/draft-rolewindow"
    ]
   },
   {
@@ -210,7 +213,7 @@
    "title": "Villagers pursue their own paths to success and power, as selfish as their personality",
    "status": "in-progress",
    "steve": "Each villager needs to pursue their own path to success and power. To varying degree of selfishness depending on personality.",
-   "today": "The engine runs villager goals, objectives, win plans, agency, builds and NPC godhood every day; the play loop shows almost none of it. Temperaments and personalities exist (villager-brain, minds, characterGen); how selfishly a villager pursues their path is not yet tied to them. Audit (evidence/2026-12-15/paths-audit): the 12 sharing styles do not predict a villager's work for Haven or their growth (the two bots disagree in sign); sharing style is read only for a rare big haul's share (kept food vanishes) and pantry theft. party_up is the top goal for 43 of 103 villagers. 2026-12-16: the evening and the fire now carry villagers' own roads in their words (playloop-roads.js): what a villager's day added (a power, a level, two powers grown into one, a calling, a god, a power used) is said by them, felt and never named, closed in the voice of their sharing temperament (the selfish keep it, the generous give it to Haven); a villager whose calling is the bearer's road says so, as rival or company. Not done: the mechanics of selfish pursuit beyond the voice (w9's food and own-store work; Water Breathing's finds already go to the stash only for a villager who shares the pot) and competing/cooperating paths beyond words.",
+   "today": "The engine runs villager goals, objectives, win plans, agency, builds and NPC godhood every day; the play loop shows almost none of it. Temperaments and personalities exist (villager-brain, minds, characterGen); how selfishly a villager pursues their path is not yet tied to them. Audit (evidence/2026-12-15/paths-audit): the 12 sharing styles do not predict a villager's work for Haven or their growth (the two bots disagree in sign); sharing style is read only for a rare big haul's share (kept food vanishes) and pantry theft. party_up is the top goal for 43 of 103 villagers. 2026-12-16: the evening and the fire now carry villagers' own roads in their words (playloop-roads.js): what a villager's day added (a power, a level, two powers grown into one, a calling, a god, a power used) is said by them, felt and never named, closed in the voice of their sharing temperament (the selfish keep it, the generous give it to Haven); a villager whose calling is the bearer's road says so, as rival or company. Not done: the mechanics of selfish pursuit beyond the voice (w9's food and own-store work; Water Breathing's finds already go to the stash only for a villager who shares the pot) and competing/cooperating paths beyond words. 2026-12-16 (w10): villagers-own-paths in the play loop was held down by unstaffed chores (wood/water/stone credit no deed); with the bot staffing Haven's duties it is met on agent/w10 on non-goal seeds 9101-9116 (0.702 to 0.770, screening). With w12's Haven evening more people join and stay, and the share is 0.66-0.67: villagers present 30-49 days grow about half the time, 50+ days about 80% (evidence/2026-12-16/playloop-staffing).",
    "doneWhen": [
     "The evening and the fire show villagers' progress on their own paths in their words",
     "Their paths compete and cooperate with the player's in visible ways",
@@ -230,7 +233,7 @@
    "title": "Other havens: cooperative or competitive",
    "status": "in-progress",
    "steve": "And other havens are cooperative or competitive.",
-   "today": "Other villages, roads, relays, pods, membership and comms exist (classic screens). The play loop's Visit kind walks to a known village only. Measured (evidence/2026-12-15/counter-garden): the play-loop bot forages neighbours' ground, tension climbs, and with no deal they raid every 3 to 4 days (70 raids, 4 seeds x 60 days), trampling every garden before it ripens. Talking about the shared ground at their fire is the classic-only answer. Re-measured 2026-12-15 (evidence/2026-12-15/revamp-audit): 9-22 commons raids a run over 90 days for both bots; neither bot ever settles the ground. This is what keeps an ordinary garden from paying (C14, Q27). Next: the village card in the play loop (villageTerritory/villageDeal: split, tribute, threaten) and a bot that uses it. Landed 2026-12-15: the village card is in the play loop (talk, share food, the shared ground: split, tribute, threaten, leave), proven by trusted touch on a phone (evidence/2026-12-15/commons-card-phone); both sim bots hear a grievance and go to that fire to settle it (scripts/policies/commons-talk.js, test-commons-deal.js, six mutants); a settled neighbour never raids. Raids per 90 days fell from 9-24 to 1-14 (reference bot) and 10-22 to 0-7 (play-loop bot). Open: other havens learning the places they work (doneWhen 1).",
+   "today": "Other villages, roads, relays, pods, membership and comms exist (classic screens). The play loop's Visit kind walks to a known village only. Measured (evidence/2026-12-15/counter-garden): the play-loop bot forages neighbours' ground, tension climbs, and with no deal they raid every 3 to 4 days (70 raids, 4 seeds x 60 days), trampling every garden before it ripens. Talking about the shared ground at their fire is the classic-only answer. Re-measured 2026-12-15 (evidence/2026-12-15/revamp-audit): 9-22 commons raids a run over 90 days for both bots; neither bot ever settles the ground. This is what keeps an ordinary garden from paying (C14, Q27). Next: the village card in the play loop (villageTerritory/villageDeal: split, tribute, threaten) and a bot that uses it. Landed 2026-12-15: the village card is in the play loop (talk, share food, the shared ground: split, tribute, threaten, leave), proven by trusted touch on a phone (evidence/2026-12-15/commons-card-phone); both sim bots hear a grievance and go to that fire to settle it (scripts/policies/commons-talk.js, test-commons-deal.js, six mutants); a settled neighbour never raids. Raids per 90 days fell from 9-24 to 1-14 (reference bot) and 10-22 to 0-7 (play-loop bot). Open: other havens learning the places they work (doneWhen 1). 2026-12-16 (Steve: \"if there's a monster or human raid, we should give people a chance to basically scatter with a couple villagers, get auto added to a party and hope they can find a New Haven that will adopt them\"): a raid that routs Haven (monsters, or a human raid at over twice the able at home) scatters it (scatter.js): the bearer and the two most trusting at home run as a party with what they can carry; the rest become named wanderers or go to neighbours. The play loop shows the road (playloop-scatter.js: who might take you in, with knowable reasons; the walk there; the ask at their own fire through the village card), proven by trusted touch at 390x844 and 390x736 (evidence/2026-12-16/scatter-phone). Haven fights made rare by simulation (evidence/2026-12-16/haven-raids). Bowing to a neighbour is played by a bot (scripts/policies/reference-vassal.js; evidence/2026-12-16/vassal-road). Round 2 (coordinator decisions 2026-12-16): one villager caught outside no longer breaks Haven; it breaks when most at home are caught outside or every one caught outside is down (migration.json scatter.breakShare). Adoption goes through people: a hungry haven takes the party in only if it brings food or a skill they lack, a generous, well-fed one takes it in, and the card says so (scatter.js scatterJudge; evidence/2026-12-16/scatter-phone/people). 2026-12-16 (coordinator, through people): an adopted neighbour's people know what a home villager knows after as many days as their village lived (field track, focus practice, their plants, their turf as walked ground; migration.json adoptKnow, measured), and Haven's carried people keep their tracks, skills, plants and walked ground, which the fold-in used to drop (betrayal.js adoptedKnowFarRecord, carryPersonKnowledge; test-adopt-knowledge.js; evidence/2026-12-16/adopt-knowledge). The adopted haven still ends in famine 6-32 days later (3 adoptions). The adoption numbers are set by simulation (screening seeds; evidence/2026-12-16/adopt-numbers): hungry under 0.25 days of food (where neighbours really starve), food to spare at a full store, bring the hungry line a bed, generous at the top quarter, a lacked skill as good as their best hands at the land; with a rout stood in on day 45, 14 of 16 parties were taken in (13 with the old numbers). 2026-12-17 (coordinator Q2, adopted haven starving): an adopted neighbour's people do real duties on their own ground and their work carries 85-95% of the far record's intake (the rest is the season); the garden was pinned to the first Haven's tile, so an adopted fire could not garden; it now lies at the village you live in (gardenHome, test-garden-home.js, six mutants). Days lived after adoption unchanged on 64 holdouts (evidence/2026-12-16/adopted-haven-econ).",
    "doneWhen": [
     "Other havens act on the same places (forage, loot, snares) and that is learned",
     "Cooperation and competition between havens are played from the play loop"
@@ -240,9 +243,9 @@
   {
    "id": "C8",
    "title": "Snares, stashes and theft",
-   "status": "todo",
+   "status": "done",
    "steve": "Idk about snare setting. Seems like snares should be wilderness only and they should be marked in the map. Anyone's snares, including other havens. Stealing is an event that can occur. Stashes should still exist, again.",
-   "today": "Snares exist in the engine (40%/day with trap shyness) and are set from the classic screen. Stashes exist (storage.js tools-stashes). Theft exists (betrayal, larceny).",
+   "today": "Done 2026-12-16 (fieldStores.js). Agent decision on Steve's open call: snare setting stays, wilderness only. Snares are set only in the wild (refused in the game's voice on Haven, villages, ruins, buildings, streets); the bearer sets a held snare or makes one from a known recipe at the place. Every haven sets and checks its own snares with the same odds; each haven's snares are marked on the map once you have stood on their ground, yours always. Theft of a catch is an event both ways: yours emptied by the nearest haven (food to their pantry, said with their tracks), theirs robbed by you (seen 35%: trust and tension move). Stashes are buried and dug up from the place and marked on the map. Sim (16 seeds x 60 days, playloop): the bearer set 24 snares in 11/16 seeds and collected 86 catches; other havens took home 751; 9 catches stolen from the bearer, 2 by the bearer; 89 stashes buried, 65 dug. Snare setting depends on the bearer holding a snare or knowing a trap recipe and its materials. Theft and seen rates by simulation (evidence/2026-12-16/field-rates, 60 runs on 10 matched seeds, theft and take rates off/shipped/doubled): survival does not follow them (lost 10/7/9 playloop, 8/10/7 capable); seen 0.35 is anchored to the engine's own odds that a theft is witnessed (storage.js stash skimming); theftNear 0.25 stays a marked fallback: there is no target to calibrate to (Steve gives no frequency), and the bots almost never rob (1 in 60 runs), so seen cannot be measured by sim. Other havens' snare lines are kept (coordinator's call); 64-seed holdout (31301-31364): capable lost 46 vs 47, playloop 63 vs 60 (evidence/2026-12-16/haven-life-goals). Snare and stash rows sit at the top of the place when you hold a snare or stand on your stash (phone proof at 390x844 and 390x736).",
    "doneWhen": [
     "Snares: wilderness only, every haven's snares marked on the map, theft of a catch is an event",
     "Stashes are made and found from the play loop"
@@ -250,19 +253,39 @@
    "calls": [
     "Snare setting itself: Steve is unsure ('Idk about snare setting')"
    ],
-   "sim": "Snare catches and thefts per run by owner."
+   "sim": "Snare catches and thefts per run by owner.",
+   "done": [
+    "Snares wilderness only, every haven's marked, theft both ways (test-snare-theft.js, phone proof)",
+    "Stashes buried and dug from the play loop (test-snare-theft.js, phone proof)"
+   ],
+   "proof": [
+    "scripts/test-snare-theft.js",
+    "evidence/2026-12-16/playloop-haven-phone/README.md",
+    "evidence/2026-12-16/haven-life-coverage/README.md",
+    "evidence/2026-12-16/field-rates/README.md"
+   ]
   },
   {
    "id": "C9",
    "title": "Loot: some refills, some is first come, first served",
-   "status": "todo",
+   "status": "done",
    "steve": "Yes some loot items should refill, others are first come first serve is my instinct but might need to be simulated.",
-   "today": "Loot never refills: the ruin, the landmarks, buildings beyond the board (unreachable by journeys). Rubble cell loot is never read.",
+   "today": "Done 2026-12-16 (lootClaims.js). The panel (scripts/loot-panel.js, 160 runs on 16 matched seeds per policy, playloop and capable) kept every class first come, first served: refilled rooms were never searched again (0/16), refilled caches became a chore (one spot 3+ times in 9/16 seeds) and cost capable 3 lost runs, refilled hoards were re-taken on one policy only. Other havens and Haven's own people away reach rooms, caches and hoards first (food to their pantry); the game says so at the spot with tracks. Sim: 37 spots taken first by others in 16/16 seeds, 11 by the bearer. Take rates and refill days are marked fallbacks in early-variety.json: the field-rates panel (evidence/2026-12-16/field-rates) found survival flat from no take to doubled (no target to calibrate to), while the bearer's own tracked finds fall from 2.2 to 0.6 a run when others reach spots first; the refill machinery stays for a class a later panel may switch.",
    "doneWhen": [
     "Which loot refills and which is first come, first served is decided by a sim comparison (both ways, the panel)",
     "Other havens and villagers can take first-come loot before you"
    ],
-   "sim": "Panel: refill vs not, survival/resources/progression per policy."
+   "sim": "Panel: refill vs not, survival/resources/progression per policy.",
+   "done": [
+    "Refill against first come decided by the panel: every class first come",
+    "Other havens and villagers take first-come loot before you (test-loot-pantry.js)"
+   ],
+   "proof": [
+    "scripts/loot-panel.js",
+    "evidence/2026-12-16/loot-panel/README.md",
+    "scripts/test-loot-pantry.js",
+    "evidence/2026-12-16/field-rates/README.md"
+   ]
   },
   {
    "id": "C10",
@@ -303,30 +326,49 @@
   {
    "id": "C12",
    "title": "Haven and its social life",
-   "status": "todo",
+   "status": "done",
    "steve": "So many social mechanics.",
-   "today": "Conversations, hierarchy, leadership, justice, graves, naming, bonds, favors, gardens, feasts and shelter are classic screens reached from 'Everyone at Haven'.",
+   "today": "Done 2026-12-16 (havenLife.js, playloop-haven.js): played in the play loop's evening. The classic beats row comes one ask at a time with 'Not now' (29 kinds, the beat's own words); Haven's people (talk with real conversation turns, comfort, amends, errands, mediation, confrontation, give, ask, use-names for adults; no newborns); gatherings (feasts, graves, shelter, the links' tribute, grain and debts, the neighbours, standing, the relay). Every choice runs the classic button's own Game function; a source check proves every classic beat and the 56 Haven-panel and person-card verbs are reachable, and the asks the bot never met are staged and answered in test-haven-talk-asks.js. Phone proof at 390x844 and 390x736 (an ask, people, a conversation, a use-name, a grave). Sim (16 seeds x 60 days, playloop): 20 ask kinds, 9 person verbs and 14 gatherings fired, 0 bot errors; never met in 60 days: kin, a road village, a war party, the Watchers, the relay's keeper and scenes, justice. Gardens are the garden revamp's own play-loop screen.",
    "doneWhen": [
     "Each is played in the play loop's form, with its authored content"
    ],
-   "sim": "Existing social metrics per policy."
+   "sim": "Existing social metrics per policy.",
+   "done": [
+    "Evening asks, Haven's people, conversations, use-names, graves, feasts, shelter, links, neighbours, standing and the relay played in the play loop (test-haven-talk.js, test-haven-talk-asks.js, phone proof)"
+   ],
+   "proof": [
+    "scripts/test-haven-talk.js",
+    "scripts/test-haven-talk-asks.js",
+    "evidence/2026-12-16/playloop-haven-phone/README.md",
+    "evidence/2026-12-16/haven-life-coverage/README.md"
+   ]
   },
   {
    "id": "C13",
    "title": "The long game: growth, gods, titans and the Table",
-   "status": "todo",
+   "status": "in-progress",
    "steve": "There's basically nothing in the game that can't get ported in terms of gameplay and content designed.",
-   "today": "Progression and godpath run in the engine and are felt at night (intuitions); titans, the godpath choices and the Table seat are classic screens. 2026-12-16 (evidence/2026-12-16/paths): with the classic reference bots, every god path, road and build is won at the Table on 16 matched seeds (27001-27016, 250 days): god paths 9/11 to 14/14, no class or god 3/4 and a physical build (no magic) 2/3 when that bearer is the one at the Table (most bearers on every arm die and a successor, usually with magic, sits: 13/16 and 12/16 counting those; after merging the base at 439467feb: 2/4 and 0/2, the physical bearer losing both doors by one point), roads reference 12/16, league 10/15, chaos 15/16, dark 12/16 (11/16 after the merge). Losses are doors closed one to three short of the bar (24 of 31 closes). The play-loop bot does not reach the Table: on 90-day goal runs nearly every play-loop Haven was lost first (measured before the fight-choice merge of 2026-12-16), so Table wins per policy with the play-loop policy are not yet measured.",
+   "today": "Since 2026-12-16 the Table seat is an evening ask in the play loop when the Table is set (tablePreview), taken through the seat-taker; the Table's choices (who sits, the doors, the beats) are drawn and answered in the play loop (chooseTableOption) and the classic Table sheet stands down; titans' musters (war council, Haven's commitment, outfitting, bait) are evening asks (titanSelfDo). Proven by test-table-evening.js and the phone proof (seat to the first beat). The play-loop bot plays the Table to its end (evidence/2026-12-16/haven-life-coverage, 31501-31516, 120 days): it waits for the shared judgment (table-judgment.js) and, as a last chance, sits on the last empty night before the scattering, when the pantry is under two days and Haven lost people this week, or when Haven is down to five (test-table-last-chance.js). 8/16 Tables played to the end, 4/16 runs won at the Table (beloved x3, feared); waiting alone gave 5 played / 4 won, sitting at the first empty bins 9 / 2. At 90 days (field-rates panel, 10 seeds) the play-loop bot won 1/10 and capable 0/10 at the shipped rates. Still open: the Table's trial fights are played by the place scene (another worker's fight port) and a titan fought alone is another worker's. Progression and godpath run in the engine and are felt at night (intuitions); titans, the godpath choices and the Table seat are classic screens. 2026-12-16 (evidence/2026-12-16/paths): with the classic reference bots, every god path, road and build is won at the Table on 16 matched seeds (27001-27016, 250 days): god paths 9/11 to 14/14, no class or god 3/4 and a physical build (no magic) 2/3 when that bearer is the one at the Table (most bearers on every arm die and a successor, usually with magic, sits: 13/16 and 12/16 counting those; after merging the base at 439467feb: 2/4 and 0/2, the physical bearer losing both doors by one point), roads reference 12/16, league 10/15, chaos 15/16, dark 12/16 (11/16 after the merge). Losses are doors closed one to three short of the bar (24 of 31 closes). On 90-day goal runs most play-loop Havens are lost before the Table is set (day 90 floor). 2026-12-16 (Steve: \"Yes, alone is allowed\"): when no neighbour has an adult left to send, the titan gate opens to Haven alone and says so; the titan is not made weaker (roads.js titanAlone, test-titan-alone.js; evidence/2026-12-16/titan-alone). 2026-12-17: (1) a physical bearer, measured on 64 holdouts (27101-27164, evidence/2026-12-16/paths-physical64), won 53/64 Havens, but in 57/64 the physical bearer died or was replaced (median day 34), and every successor held magic by then. Physical holds the Table to the end in 7/64 (4 won). Two of its three losses were Indispensable doors closed one point short (20 of 21). The third was a Beloved closed 15 of 19. (2) the bots read the bar before choosing a door (capable.js doorBarTerm, fitted per door). Matched against the same tree without the read, it won 205 vs 191 of 256 and 116 vs 112 of 128 on holdouts 27301-27308 (evidence/2026-12-17/paths-bar). It narrows the doors: Witness takes about half the closes. (3) the play-loop bot staffs Haven and rests when hurt at dawn (evidence/2026-12-16/playloop-staffing, evidence/2026-12-17/playloop-rest). Its Table screen is this branch's (playloop-haven.js tableScreen with capable's scoreTableOption), so it inherits the bar read; the play-loop Table wins above were measured before that read landed.",
    "doneWhen": [
     "A run can be won at the Table without leaving the play loop"
    ],
    "sim": "Table wins per policy with the play-loop policy.",
    "done": [
-    "paths-win.js reads none/physical per bearer (tenure) and records duo synergies found and the Table's close records; mutant paths-table-gates-on-godhood moved to the strict column (--require-win-as none) after the per-bearer reading let it survive, killed again; table-shuts-physical (the Table seats only a magic holder) killed by test-table-seat-rules.js"
+    "The Table seat, its choices and titans' musters in the play loop (test-table-evening.js, phone proof)",
+    "paths-win.js reads none/physical per bearer (tenure) and records duo synergies found and the Table's close records; mutant paths-table-gates-on-godhood moved to the strict column (--require-win-as none) after the per-bearer reading let it survive, killed again; table-shuts-physical (the Table seats only a magic holder) killed by test-table-seat-rules.js",
+    "The play-loop bot plays the Table to its end: last-chance seat on the scattering's last night (test-table-last-chance.js; mutants table-last-chance-never, table-last-chance-last-night-ignored); 4/16 won at the Table in 120-day runs",
+    "capable.js doorBarTerm/doorMargin: the bots read the bar from a fitted price slope per door before choosing; test-table-door-bar.js, mutants table-bot-ignores-bar and table-bot-bar-unclamped killed; paths-win records barChanged/barPicks and bearer deaths"
    ],
    "proof": [
+    "scripts/test-table-evening.js",
+    "evidence/2026-12-16/playloop-haven-phone/README.md",
     "scripts/paths-win.js",
-    "evidence/2026-12-16/paths"
+    "evidence/2026-12-16/paths",
+    "scripts/test-table-last-chance.js",
+    "evidence/2026-12-16/haven-life-coverage/README.md",
+    "evidence/2026-12-17/paths-bar",
+    "evidence/2026-12-16/paths-physical64",
+    "scripts/test-table-door-bar.js"
    ]
   },
   {
@@ -401,10 +443,10 @@
    "why": "Art, audio, text or tooling: carries over as it is."
   },
   "buildarounds": {
-   "status": "engine",
+   "status": "partial",
    "work": "C11",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+   "why": "Its rules run every day whatever the screen. The play loop now reaches it through the relay's abilities in the evening (havenLife.js relay:use); the rest is felt as before."
   },
   "calorie-engine": {
    "status": "engine-core",
@@ -418,10 +460,10 @@
    "why": "Examine now runs through the play loop's place actions (areaDo); giving food and comfort are still on the classic person sheet."
   },
   "challenge": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C2",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "A challenge to the leadership comes as an evening ask in the play loop (havenLife.js 'challenge'); the rest of its decisions stay with C2."
   },
   "codex-people": {
    "status": "classic-only",
@@ -436,10 +478,10 @@
    "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
   },
   "comms": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C7",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "The relay's log, confrontation, probes, reroutes and communion are gatherings in the play loop's evening (havenLife.js 'relay'); the rest stays with C7."
   },
   "companion-score": {
    "status": "engine",
@@ -460,10 +502,10 @@
    "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "conversation": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C12",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Its decisions are played in the play loop's evening through havenLife.js (asks, Haven's people, gatherings), with their authored words; the classic screen still draws them as well."
   },
   "conversation-topics": {
    "status": "engine",
@@ -478,10 +520,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "convo-dialogue": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C12",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Conversations run in the play loop's evening (havenTalk/havenTalkReply, the engine's convoTurn and its authored dialogue); the classic sheet still draws them as well."
   },
   "convo-mood": {
    "status": "engine",
@@ -640,10 +682,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "foodStore": {
-   "status": "engine",
+   "status": "partial",
    "work": "C14",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen: kept food in villagers' own stores, the kinds of food in the pot, the pulling-weight ledger and Feed it. The bearer's Feed it decision is reached in the play loop (playloop-feed)."
+   "why": "Its rules run every day whatever the screen: kept food in villagers' own stores, the kinds of food in the pot, the pulling-weight ledger and Feed it. The bearer's Feed it decision is reached in the play loop (playloop-feed). With fieldStores.js (2026-12-17, one store per keeper): a villager who becomes the bearer carries their kept food in the pack (ownStoreToPack), and loot one of ours finds first is their haul, split by keepHaul."
   },
   "forage-engine": {
    "status": "engine-core",
@@ -691,16 +733,16 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "graves": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C12",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Its decisions are played in the play loop's evening through havenLife.js (asks, Haven's people, gatherings), with their authored words; the classic screen still draws them as well."
   },
   "havenGrowth": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C12",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Its decisions are played in the play loop's evening through havenLife.js (asks, Haven's people, gatherings), with their authored words; the classic screen still draws them as well."
   },
   "held-places": {
    "status": "native",
@@ -709,10 +751,10 @@
    "why": "Built for the play loop: held places, scouting and stealth (heldPlaces.js; place screen through playloop-held.js)."
   },
   "hierarchy": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C12",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Its decisions are played in the play loop's evening through havenLife.js (asks, Haven's people, gatherings), with their authored words; the classic screen still draws them as well."
   },
   "intuitions": {
    "status": "native",
@@ -745,10 +787,10 @@
    "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
   },
   "ladder": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C6",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Standing (buyout, capstones) is a gathering in the play loop's evening; the rest stays with C6."
   },
   "landmarks": {
    "status": "partial",
@@ -769,10 +811,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "membership": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C7",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Applicants, links' arrears, aid requests, pools and breakaways are evening asks and gatherings in the play loop; the rest stays with C7."
   },
   "memdepth": {
    "status": "engine",
@@ -809,10 +851,10 @@
    "why": "Art, audio, text or tooling: carries over as it is."
   },
   "naming-rite": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C12",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Use-names for adults are given from a person's card in the play loop's evening (useNameAvailable, bestowUseName); there are no newborns. The classic sheet still draws it as well."
   },
   "network-campaign": {
    "status": "classic-only",
@@ -827,10 +869,10 @@
    "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "nomad-drive": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C7",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Kin from the road come as an evening ask in the play loop (havenLife.js 'kin'); the rest stays with C7."
   },
   "nomad-scenes": {
    "status": "engine",
@@ -922,6 +964,12 @@
    "disposition": "keep",
    "why": "Built for the play loop: the held place's priced choices, the dawn map rings and the route note."
   },
+  "playloop-scatter": {
+   "status": "native",
+   "work": "C7",
+   "disposition": "keep",
+   "why": "Built for the play loop: the road screen of a scattered party (who might take you in, rest, make camp)."
+  },
   "playloop-feed": {
    "status": "native",
    "work": "C14",
@@ -929,13 +977,13 @@
    "why": "Built for the play loop."
   },
   "playloop-roads": {
-   "status": "engine",
+   "status": "native",
    "work": "C6",
    "disposition": "keep",
    "why": "Built for the play loop: villagers' own roads in their words; engine reads and the dawn record here, drawn by playloop.js at the evening and the fire."
   },
   "fieldChoices": {
-   "status": "engine",
+   "status": "native",
    "work": "C14",
    "disposition": "keep",
    "why": "Built for the play loop (field depth 2026-12-16): the grid's hunting, fishing and foraging decisions as place choices, each running the engine's own verb."
@@ -976,22 +1024,22 @@
    "why": "Art, audio, text or tooling: carries over as it is."
   },
   "relay": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C7",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Appointing the switchboard keeper and the relay's scenes are evening asks in the play loop (havenLife.js 'relay', 'relayscene'); the rest stays with C7."
   },
   "relay-dialogue": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C7",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "The relay's scenes are answered in the play loop's evening (relayAnswer); the rest stays with C7."
   },
   "roads": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C7",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Road-village encounters come as an evening ask in the play loop (havenLife.js 'roadvillage'); the rest stays with C7."
   },
   "runRecords": {
    "status": "engine",
@@ -1000,10 +1048,16 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "safety-nets": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C11",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Relief and aid offers come as evening asks in the play loop (havenLife.js 'relief', 'aidoffer', 'aidbeg'); the rest stays with C11."
+  },
+  "scatter": {
+   "status": "native",
+   "work": "C7",
+   "disposition": "keep",
+   "why": "Built 2026-12-16 (Steve: \"if there's a monster or human raid, we should give people a chance to basically scatter with a couple villagers\"): the rout that breaks Haven, the party, the road and being taken in by another haven. Its screen is playloop-scatter."
   },
   "scaleDiscovery": {
    "status": "engine",
@@ -1012,10 +1066,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "shelter": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C12",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Its decisions are played in the play loop's evening through havenLife.js (asks, Haven's people, gatherings), with their authored words; the classic screen still draws them as well."
   },
   "sig-w3b": {
    "status": "classic-only",
@@ -1065,10 +1119,10 @@
    "why": "Art, audio, text or tooling: carries over as it is."
   },
   "stageBeats": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C2",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Stage beats come as evening asks in the play loop (havenLife.js 'stage'), with their authored words; the rest stays with C2."
   },
   "standing": {
    "status": "engine",
@@ -1107,10 +1161,10 @@
    "why": "Built for the play loop: carries every System line to a play-loop surface (night, dawn, contest card, the line under a place) and accounts for the rest."
   },
   "table": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C13",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "The Table seat is an evening ask in the play loop, through the seat-taker, and its choices are drawn and answered there (chooseTableOption) to the doors and beats; trial fights are the place scene's (C11, another worker)."
   },
   "table-assimilated": {
    "status": "unwired",
@@ -1228,10 +1282,10 @@
    "why": "app.js: the classic screens. They stay reachable (\"Classic view\") until every screen in this ledger is converted; see screens."
   },
   "villageAgency": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C6",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Neighbours' proposals (bows, covenants, trade, musters, feuds, famine) are gatherings in the play loop's evening; the rest stays with C6."
   },
   "villagePressure": {
    "status": "engine",
@@ -1252,10 +1306,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. The play loop now reaches it: what you find is told to villagers at the fire and in talk, into their own place memory (placeLore, C5)."
   },
   "villager-build": {
-   "status": "engine",
+   "status": "partial",
    "work": "C6",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+   "why": "Its rules run every day whatever the screen. The play loop reaches it through playloop-roads.js (villagers' own roads in their words, at the evening and the fire); the rest stays with C6."
   },
   "villager-goals": {
    "status": "engine",
@@ -1320,6 +1374,30 @@
    "work": "C10",
    "disposition": "keep",
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+  },
+  "haven-life": {
+   "status": "native",
+   "work": "C12",
+   "disposition": "keep",
+   "why": "Built for the play loop (havenLife.js): the classic beats row and the Haven panel as one decision at a time in the evening, Haven's people and their conversations, gatherings, the Table seat and titans' musters; every choice runs the classic button's own Game function."
+  },
+  "playloop-haven": {
+   "status": "native",
+   "work": "C12",
+   "disposition": "keep",
+   "why": "Built for the play loop: the DOM for havenLife.js and fieldStores.js, hooked from playloop.js."
+  },
+  "field-stores": {
+   "status": "native",
+   "work": "C8",
+   "disposition": "keep",
+   "why": "Built for the play loop (fieldStores.js): snares set in the wild only, every haven's snares checked and marked, theft of a catch both ways, stashes buried and dug from the place."
+  },
+  "loot-claims": {
+   "status": "engine",
+   "work": "C9",
+   "disposition": "keep",
+   "why": "Runs daily whatever the screen (lootClaims.js): other havens and Haven's own people away reach first-come loot before you; the player meets it at the spot ('Someone got here first', tracks) and in room searches. Every class is first come by the loot panel (evidence/2026-12-16/loot-panel)."
   }
  },
  "areas": {

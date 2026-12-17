@@ -2509,6 +2509,149 @@
    ]
   },
   {
+   "id": "snare-set-anywhere",
+   "area": "prey",
+   "why": "snares become settable at Haven and in a ruin: the wilderness-only rule (Steve 2026-12-15: \"snares should be wilderness only\") is gone; test-snare-theft.js must see setTrap set one at Haven",
+   "file": "src/js/fieldStores.js",
+   "find": "      if (this.map && !this.isWildTile(this.map.px, this.map.py)) {",
+   "replace": "      if (false && this.map && !this.isWildTile(this.map.px, this.map.py)) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-snare-theft.js"
+    }
+   ]
+  },
+  {
+   "id": "snare-theft-into-thin-air",
+   "area": "prey",
+   "why": "a catch stolen from your snare vanishes instead of feeding the thief's pantry; test-snare-theft.js must see their pantry not gain it",
+   "file": "src/js/fieldStores.js",
+   "find": "            near.pantryKcal = (near.pantryKcal || 0) + (kcal || 0);",
+   "replace": "            near.pantryKcal = (near.pantryKcal || 0) + 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-snare-theft.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-ask-answer-dropped",
+   "area": "conversation",
+   "why": "the evening's beg ask no longer runs the classic answer (answerBeg); test-haven-talk.js must see the beg still pending",
+   "file": "src/js/havenLife.js",
+   "find": "      answer: (G, p, c) => G.answerBeg(c) },",
+   "replace": "      answer: (G, p, c) => ({ ok: true }) },",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-talk-reply-not-a-turn",
+   "area": "conversation",
+   "why": "a reply in the play loop's conversation no longer takes a turn (convoTurn); test-haven-talk.js must see the transcript not grow",
+   "file": "src/js/havenLife.js",
+   "find": "      const st = this.convoTurn(vid, choiceId);",
+   "replace": "      const st = { ended: false };",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-usename-for-anyone",
+   "area": "conversation",
+   "why": "a use-name is offered to anyone, trust or not (the naming rite's gate dropped); test-haven-talk.js must see a stranger offered one",
+   "file": "src/js/havenLife.js",
+   "find": "      try { if (G.useNameAvailable && G.useNameAvailable(vid)) out.push(",
+   "replace": "      try { if (G.useNameAvailable) out.push(",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "table-evening-seat-unready",
+   "area": "table",
+   "why": "the evening's seat can be pressed when the Table says it is not ready; test-table-evening.js must see the unready seat offered as pressable",
+   "file": "src/js/havenLife.js",
+   "find": "choices: [ch('seat', 'Take your seat', '', !!tp.ready, tp.why || '')], later: true };",
+   "replace": "choices: [ch('seat', 'Take your seat', '', true, '')], later: true };",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-evening.js"
+    }
+   ]
+  },
+  {
+   "id": "table-evening-seat-skips-taker",
+   "area": "table",
+   "why": "the evening's seat skips who sits (tableOfferSeatTaker) and sits as the bearer; test-table-evening.js must see no seat-taker choice",
+   "file": "src/js/havenLife.js",
+   "find": "      answer: (G, tp) => { const r = G.tableOfferSeatTaker ? G.tableOfferSeatTaker() : G.tableTakeSeat();",
+   "replace": "      answer: (G, tp) => { const r = G.tableTakeSeat();",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-evening.js"
+    }
+   ]
+  },
+  {
+   "id": "loot-taken-into-thin-air",
+   "area": "food",
+   "why": "loot another haven takes first never reaches their pantry; test-loot-pantry.js must see their pantry not gain the cache's food",
+   "file": "src/js/lootClaims.js",
+   "find": "      if (c.kind === 'haven') c.v.pantryKcal = Math.max(0, (c.v.pantryKcal || 0) + kcal);",
+   "replace": "      if (c.kind === 'haven') c.v.pantryKcal = Math.max(0, (c.v.pantryKcal || 0) + 0);",
+   "checks": [
+    {
+     "cmd": "scripts/test-loot-pantry.js"
+    }
+   ]
+  },
+  {
+   "id": "loot-refill-never",
+   "area": "food",
+   "why": "a refilling class never comes back; test-loot-pantry.js must see the cache still taken after refillDays",
+   "file": "src/js/lootClaims.js",
+   "find": "          if (r.mode === 'refill' && p.doneDay != null && d - p.doneDay >= r.refillDays) {",
+   "replace": "          if (r.mode === 'refill' && p.doneDay != null && d - p.doneDay >= r.refillDays * 99) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-loot-pantry.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-links-never-asked",
+   "area": "conversation",
+   "why": "the evening reads Haven's links from a field that does not exist, so a link's demand never reaches the evening; test-haven-talk-asks.js must miss the link ask",
+   "file": "src/js/havenLife.js",
+   "find": "try { links = G.villageLinks ? G.villageLinks('haven') : []; }",
+   "replace": "try { links = ((G.hierarchyState ? G.hierarchyState() : {}).links || []); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-talk-asks.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-national-answer-dropped",
+   "area": "conversation",
+   "why": "the national court ask no longer calls answerNationalChoice; test-haven-talk-asks.js must notice",
+   "file": "src/js/havenLife.js",
+   "find": "      answer: (G, pn, c) => G.answerNationalChoice(c) },",
+   "replace": "      answer: (G, pn, c) => ({ ok: true }) },",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-talk-asks.js"
+    }
+   ]
+  },
+  {
    "id": "instruments-simvalue-zero-unlisted",
    "area": "instruments",
    "why": "the coverage census never lists a zero-reach item, so dead content and bot gaps vanish from the report",
@@ -2661,6 +2804,32 @@
    "checks": [
     {
      "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "table-last-chance-never",
+   "area": "instruments",
+   "why": "the play-loop bot never takes the Table seat while Haven goes under, so play-loop sims never play a Table (C13); test-table-last-chance.js must see the seat left untaken at four people",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (process.env.PL_TABLE_STRICT === '1') return false;",
+   "replace": "  return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-last-chance.js"
+    }
+   ]
+  },
+  {
+   "id": "table-last-chance-last-night-ignored",
+   "area": "instruments",
+   "why": "the play-loop bot lets Haven scatter on the last empty night with the Table seat ready (Havens fell that way with full rosters); test-table-last-chance.js must see the seat left untaken on that night",
+   "file": "scripts/policies/playloop.js",
+   "find": "  const lastNight = !!rs.warning && (rs.kcal || 0) <= 0 && rs.remaining <= 1;",
+   "replace": "  const lastNight = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-last-chance.js"
     }
    ]
   },
@@ -3162,6 +3331,32 @@
    ]
   },
   {
+   "id": "loot-ours-kept-and-stocked",
+   "area": "food",
+   "why": "what one of ours finds first is counted twice: the keeper's share goes into their own store and the whole find into Haven's pantry too (one store per keeper, foodStore.js); test-loot-pantry.js must see pantry plus kept exceed the find",
+   "file": "src/js/lootClaims.js",
+   "find": "        const toPantry = kcal - kept;",
+   "replace": "        const toPantry = kcal;",
+   "checks": [
+    {
+     "cmd": "scripts/test-loot-pantry.js"
+    }
+   ]
+  },
+  {
+   "id": "successor-store-left-behind",
+   "area": "prey",
+   "why": "a villager who becomes the bearer leaves their kept food in a Haven store no keeper draws on (the bearer is never a keeper), a second store for one keeper; test-snare-theft.js must see the pack not holding it",
+   "file": "src/js/fieldStores.js",
+   "find": "        try { this.ownStoreToPack(newId); } catch (e) { console.warn('[fieldStores] own store to pack', e); }",
+   "replace": "        try { void newId; } catch (e) { console.warn('[fieldStores] own store to pack', e); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-snare-theft.js"
+    }
+   ]
+  },
+  {
    "id": "instruments-simvalue-routed-as-loss",
    "area": "instruments",
    "why": "driving the monsters off (routed) is read as a lost fight, so late combat looks like a losing game it is not",
@@ -3288,6 +3483,848 @@
    "checks": [
     {
      "cmd": "scripts/test-food-store.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-scatter-never-breaks",
+   "area": "godpath",
+   "why": "a rout that overwhelms Haven no longer breaks it (Steve 2026-12-16: a monster or human raid lets people scatter); test-haven-scatter must notice",
+   "file": "src/js/havenGrowth.js",
+   "find": "const breaks = overwhelmed && typeof this.scatterHaven === 'function';",
+   "replace": "const breaks = false && overwhelmed && typeof this.scatterHaven === 'function';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-scatter-everyone-runs",
+   "area": "godpath",
+   "why": "the party is no longer \"a couple\" (Steve 2026-12-16): every living villager runs with the bearer",
+   "file": "src/js/scatter.js",
+   "find": "return cands.slice(0, Math.max(0, n == null ? cfg().companions : n));",
+   "replace": "return cands;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-scatter-raid-on-ruin",
+   "area": "godpath",
+   "why": "a Haven that is gone is still raided (no Haven, no raid)",
+   "file": "src/js/havenGrowth.js",
+   "find": "if (this.scatterActive && this.scatterActive()) return false;",
+   "replace": "if (false && this.scatterActive && this.scatterActive()) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-raid-drafts-titans",
+   "area": "godpath",
+   "why": "the raid draft takes titan and campaign pieces again (the census: a Herald met at Haven up to 42 times a run)",
+   "file": "src/js/havenGrowth.js",
+   "find": "try { monsters = monsters.filter(m => !(m.titan || m.campaign || m.networkNode || (this.isTitan && this.isTitan(m.id)))); } catch (e) { console.warn('raid draft titans', e); }",
+   "replace": "/* titans drafted */",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-raiders-stay-at-door",
+   "area": "godpath",
+   "why": "a raider the door met and that still stands stays on Haven's tile and walks onto the bearer (the commonest Haven fight in the census)",
+   "file": "src/js/havenGrowth.js",
+   "find": "        try { this.raiderWithdraw(m); } catch (e) { console.warn('raid withdraw', e); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-scatter-ask-from-afar",
+   "area": "godpath",
+   "why": "a haven can be asked from across the map, not at its own fire",
+   "file": "src/js/scatter.js",
+   "find": "if (dist(this, ov) > 1) {",
+   "replace": "if (false && dist(this, ov) > 1) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-scatter-party-left-outside",
+   "area": "godpath",
+   "why": "adoption takes the bearer in and leaves the party on the road",
+   "file": "src/js/scatter.js",
+   "find": "v.roster = [this.villagerId].concat(party);",
+   "replace": "v.roster = [this.villagerId];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-human-raid-never-breaks",
+   "area": "godpath",
+   "why": "a human raid that overruns Haven two to one no longer scatters it (Steve 2026-12-16: \"a monster or human raid\")",
+   "file": "src/js/villageAgency.js",
+   "find": "if (this.scatterHaven && theirs >= ratio * Math.max(1, left))",
+   "replace": "if (false && this.scatterHaven && theirs >= ratio * Math.max(1, left))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "titan-never-alone",
+   "area": "godpath",
+   "why": "a bled-out region still cannot face a titan (Steve 2026-12-16: \"Yes, alone is allowed\")",
+   "file": "src/js/roads.js",
+   "find": "try { return Math.max(0, this.titanRegionFighters() - this.titanHavenCap()) === 0; }",
+   "replace": "try { return false; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-titan-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "titan-always-alone",
+   "area": "godpath",
+   "why": "the titan gate opens alone while a neighbour still has an adult to send (no solo titans otherwise)",
+   "file": "src/js/roads.js",
+   "find": "try { return Math.max(0, this.titanRegionFighters() - this.titanHavenCap()) === 0; }",
+   "replace": "try { return true; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-titan-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "titan-alone-finale-floors",
+   "area": "godpath",
+   "why": "alone, the finale march keeps its floors and can never start",
+   "file": "src/js/finale-campaign.js",
+   "find": "try { return typeof Game.titanAlone === 'function' && Game.titanAlone(); } catch (e) { console.warn('finale alone', e); return false; }",
+   "replace": "return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-titan-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "vassal-bot-never-pays",
+   "area": "instruments",
+   "why": "the vassal-road bot never pays tribute: every vassal-road measurement would read a bond in arrears",
+   "file": "scripts/policies/reference-vassal.js",
+   "find": "if (pantryKcal(Game) > trib * 2) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-vassal-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "vassal-bot-deaf-to-calls",
+   "area": "instruments",
+   "why": "the vassal-road bot never hears its primary's call",
+   "file": "scripts/policies/reference-vassal.js",
+   "find": "    Game.answerDemand(link.id, true);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-vassal-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-scatter-seek-needs-road",
+   "area": "godpath",
+   "why": "a scattered party can only walk to a haven over ground it already knows, so a known fire past the fog is never reachable",
+   "file": "src/js/journeys.js",
+   "find": " || (lost() ? route(from, { x: v.x, y: v.y }, true, true) : null);",
+   "replace": ";",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-scatter-adopt-drops-food",
+   "area": "godpath",
+   "why": "a party taken in loses the food it still carried instead of bringing it into the new stores",
+   "file": "src/js/scatter.js",
+   "find": "        ov.pantryKcal = (ov.pantryKcal || 0) + still;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-cast-draws-titan-pieces",
+   "area": "godpath",
+   "why": "a feast's draw or a wanderer can be a titan's campaign piece (the finale's crew), refused at every face with no muster behind it",
+   "file": "src/js/game.js",
+   "find": "          for (const n of nodes) { const nid = typeof n === 'string' ? n : (n && (n.monster || n.id)); if (nid) titanIds[nid] = true; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "journey-visit-fires-merge",
+   "area": "godpath",
+   "why": "two havens whose ways read the same (unknown ground, then an epithet) collapse into one choice, so a scattered party cannot walk to one it knows",
+   "file": "src/js/journeys.js",
+   "find": "      const key = (tv ? tv + ':' : '') + (plans[i].names || []).join('>');",
+   "replace": "      const key = (plans[i].names || []).join('>');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "vassal-bot-accord-blocks",
+   "area": "instruments",
+   "why": "a first accord left waiting blocks every proposal, so the vassal bot never bows in a real run (0 proposals in 16 runs before the fix)",
+   "file": "scripts/policies/reference-vassal.js",
+   "find": "    Game.answerAccord(how);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-vassal-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-scatter-one-caught-breaks",
+   "area": "godpath",
+   "why": "any one villager caught outside breaks Haven again (coordinator decision 2026-12-16: a single unsheltered person caught in a rout should not break a Haven)",
+   "file": "src/js/havenGrowth.js",
+   "find": "const overwhelmed = unsheltered.length > 0 && (unsheltered.length > breakShare * home.length || able.length === 0);",
+   "replace": "const overwhelmed = unsheltered.length > 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-haven-rout.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-scatter-defenders-never-fall",
+   "area": "godpath",
+   "why": "a few caught outside and all of them down no longer breaks Haven (\"or the defenders fall\")",
+   "file": "src/js/havenGrowth.js",
+   "find": "(unsheltered.length > breakShare * home.length || able.length === 0)",
+   "replace": "(unsheltered.length > breakShare * home.length)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "adopt-hungry-takes-anyone",
+   "area": "godpath",
+   "why": "a hungry haven no longer turns away a party that brings neither food nor a skill it lacks",
+   "file": "src/js/scatter.js",
+   "find": "if (!bringsFood && !skill) { verdict = 'never';",
+   "replace": "if (false) { verdict = 'never';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "adopt-generous-no-promise",
+   "area": "godpath",
+   "why": "a generous, well-fed haven no longer takes the party in (it goes back to the roll)",
+   "file": "src/js/scatter.js",
+   "find": "if (giving >= C.generousAt && op > -10) verdict = 'sure';",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "adopt-skill-blind",
+   "area": "godpath",
+   "why": "a skilled hand in the party never counts as a skill the hungry haven lacks",
+   "file": "src/js/scatter.js",
+   "find": "    if (best) best.name = best.id === g.villagerId ? 'you' : name(g, best.id);\n    return best;",
+   "replace": "    return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "adopt-card-hides-hunger",
+   "area": "godpath",
+   "why": "the haven card no longer says they are hungry or have food to spare (\"the card says it honestly\")",
+   "file": "src/js/scatter.js",
+   "find": "(j.hungry ? ' · hungry' : j.wellFed ? ' · food to spare' : '')",
+   "replace": "''",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "adopt-know-nothing",
+   "area": "godpath",
+   "why": "an adopted neighbour's people know nothing their far record lived (coordinator 2026-12-16: give them the field tracks and place knowledge it implies)",
+   "file": "src/js/betrayal.js",
+   "find": "try { this.adoptedKnowFarRecord(ov, people); } catch",
+   "replace": "try { void 0; } catch",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-adopt-knowledge.js"
+    }
+   ]
+  },
+  {
+   "id": "adopt-know-no-experts",
+   "area": "godpath",
+   "why": "the far record's experts know no more than the rest",
+   "file": "src/js/betrayal.js",
+   "find": "at(expert ? 'expertField' : 'field', lived)",
+   "replace": "at('field', lived)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-adopt-knowledge.js"
+    }
+   ]
+  },
+  {
+   "id": "adopt-know-whole-turf",
+   "area": "godpath",
+   "why": "every adopted person knows the whole turf, more than a home villager has walked in as many days",
+   "file": "src/js/villager-brain.js",
+   "find": "count = count == null ? Infinity : Math.max(0, count | 0);",
+   "replace": "count = Infinity;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-adopt-knowledge.js"
+    }
+   ]
+  },
+  {
+   "id": "adopt-know-not-nearest",
+   "area": "godpath",
+   "why": "the far record's walked ground is not nearest the fire first",
+   "file": "src/js/villager-brain.js",
+   "find": "return (a.d - b.d) || (a.h - b.h);",
+   "replace": "return (a.h - b.h);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-adopt-knowledge.js"
+    }
+   ]
+  },
+  {
+   "id": "carry-forgets-knowledge",
+   "area": "godpath",
+   "why": "Haven's carried people (fold-in, scattered party) arrive blank: tracks, skills, plants and walked ground left behind",
+   "file": "src/js/betrayal.js",
+   "find": "this.carryPersonKnowledge(old, v, id);",
+   "replace": "void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-adopt-knowledge.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "carry-shares-record",
+   "area": "godpath",
+   "why": "a carried person's knowledge is the archived village's own object, so new learning rewrites the old village's closed record",
+   "file": "src/js/betrayal.js",
+   "find": "v[k][id] = copyOf(src[id]);",
+   "replace": "v[k][id] = src[id];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-adopt-knowledge.js"
+    }
+   ]
+  },
+  {
+   "id": "adopt-skill-bar-flat",
+   "area": "godpath",
+   "why": "a skill they lack no longer follows the far record (their best hands at the land), a fixed level instead",
+   "file": "src/js/scatter.js",
+   "find": "return Math.max(C.skillLevel, lvl);",
+   "replace": "return C.skillLevel;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-home-pinned",
+   "area": "gardens",
+   "why": "the beds are read from the first Haven tile again, so an adopted fire has no garden of its own",
+   "file": "src/js/game.js",
+   "find": "const t = this.tileAt(h.x, h.y);",
+   "replace": "const t = this.tileAt(4, 4);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-home.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-home-ignores-village",
+   "area": "gardens",
+   "why": "home stops following the village the bearer lives in (always the first Haven)",
+   "file": "src/js/gardenCultivation.js",
+   "find": "return { x: v.px ?? 4, y: v.py ?? 4 };",
+   "replace": "return { x: 4, y: 4 };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-home.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-gate-old-tile",
+   "area": "gardens",
+   "why": "the work gate opens only on tile (4,4) again, so the bearer at an adopted fire can never break ground or harvest",
+   "file": "src/js/gardenCultivation.js",
+   "find": "this.map.px !== home.x || this.map.py !== home.y)",
+   "replace": "this.map.px !== 4 || this.map.py !== 4)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-home.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-bed-dirt-old-tile",
+   "area": "gardens",
+   "why": "a bed broken at the adopted fire turns the old Haven ground to dirt",
+   "file": "src/js/game.js",
+   "find": "this.genDetail(h.x, h.y)[y][x] = 'dirt';",
+   "replace": "this.genDetail(4,4)[y][x] = 'dirt';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-home.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-keeper-old-tile",
+   "area": "gardens",
+   "why": "only a resident standing on the first Haven tile can keep the garden, so an adopted fire's people never can",
+   "file": "src/js/gardenCultivation.js",
+   "find": "return node?.nx===home.x&&node?.ny===home.y&&",
+   "replace": "return node?.nx===4&&node?.ny===4&&",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-home.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-casters-old-tile",
+   "area": "gardens",
+   "why": "green hands cast on the beds only from the first Haven tile",
+   "file": "src/js/gardenCultivation.js",
+   "find": "return n?.nx===home.x&&n?.ny===home.y;};",
+   "replace": "return n?.nx===4&&n?.ny===4;};",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-home.js"
+    }
+   ]
+  },
+  {
+   "id": "goals-screen-slip-unconfirmed",
+   "area": "instruments",
+   "why": "Screen 16, confirm 64 (Steve 2026-12-16): a goal met in the baseline and missed on the screen must be run on the confirmation seeds; here the confirmation never starts and the slip is left unjudged",
+   "edits": [
+    {
+     "file": "scripts/goals-eval.js",
+     "find": "if (screen.length && !has('--no-confirm')) {",
+     "replace": "if (false && screen.length && !has('--no-confirm')) {"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ]
+  },
+  {
+   "id": "goals-confirm-on-screen-seeds",
+   "area": "instruments",
+   "why": "the confirmation must run on its own 64-seed block, never the 16 screen seeds; here it reruns the screen",
+   "edits": [
+    {
+     "file": "scripts/goals-eval.js",
+     "find": "const confirmSeeds = spec => spec.confirm.seeds;",
+     "replace": "const confirmSeeds = spec => spec.seeds;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ]
+  },
+  {
+   "id": "goals-confirmed-slip-exits-0",
+   "area": "instruments",
+   "why": "a slip confirmed on the 64 confirmation seeds must fail the eval (exit 1); here it passes",
+   "edits": [
+    {
+     "file": "scripts/goals-eval.js",
+     "find": "function exitCode(verdicts) { return verdicts.some(v => v.verdict === 'confirmed') ? 1 : 0; }",
+     "replace": "function exitCode(verdicts) { return verdicts.some(v => v.verdict === 'confirmed') ? 0 : 0; }"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ]
+  },
+  {
+   "id": "goals-unconfirmed-slip-exits-1",
+   "area": "instruments",
+   "why": "a screen slip the confirmation does not confirm is reported, never a failure (exit 0); here any judged slip fails the eval",
+   "edits": [
+    {
+     "file": "scripts/goals-eval.js",
+     "find": "function exitCode(verdicts) { return verdicts.some(v => v.verdict === 'confirmed') ? 1 : 0; }",
+     "replace": "function exitCode(verdicts) { return verdicts.some(v => v.verdict) ? 1 : 0; }"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ]
+  },
+  {
+   "id": "kin-son-fate-a-child",
+   "area": "brain",
+   "why": "adults only (Steve: \"There aren't supposed to be kids.\"): the son's fates must be a grown man's; here one is a child's again",
+   "edits": [
+    {
+     "file": "src/data/lifeseeds.json",
+     "find": "\"left his work boots by {first}'s door the last time he visited\",",
+     "replace": "\"left his shoes by the door\","
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-kin-adults.js"
+    }
+   ]
+  },
+  {
+   "id": "table-bot-ignores-bar",
+   "area": "instruments",
+   "why": "the bots choose a door by its printed price and reads only, blind to the bar it closes on (before 2026-12-16), so they walk into doors the run cannot carry",
+   "file": "scripts/policies/capable.js",
+   "find": "      sc += bt;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-door-bar.js"
+    }
+   ]
+  },
+  {
+   "id": "table-bot-bar-unclamped",
+   "area": "instruments",
+   "why": "the bar term keeps rewarding margin past a safe one, so a far-over-the-bar door outbids a better-priced safe one for nothing",
+   "file": "scripts/policies/capable.js",
+   "find": "Math.max(-3, Math.min(2, margin))",
+   "replace": "Math.max(-3, margin)",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-door-bar.js"
+    }
+   ]
+  },
+  {
+   "id": "draft-role-swap-near-window",
+   "area": "godpath",
+   "why": "the real draft keeps the old kit-order look-ahead for distinct roles (before 2026-12-16), so a payoff-heavy draw shows two payoffs though the draw holds other roles",
+   "file": "src/js/godpath.js",
+   "find": "    if (R.roleWindow != null) shapeOpts.roleWindow = R.roleWindow > 0 ? R.roleWindow : rest.length;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/ladder.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-bot-never-staffs",
+   "area": "instruments",
+   "why": "The play-loop bot staffs Haven's duties (fish, cook, deadfalls, water) as a player does through Everyone at Haven; without it the village stood on wood/water/stone and starved (villages lost by day 90 on non-goal seeds 9101-9116: 13/16 without, 6/16 with, on the tree merged with w12's Haven evening, evidence/2026-12-16/playloop-staffing)",
+   "file": "scripts/policies/playloop.js",
+   "find": "        staffHaven(Game, P, ctx);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-policy.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-bot-walks-out-hurt",
+   "area": "instruments",
+   "why": "Hurt at dawn (Health under 40 of 100) with food at home, the play-loop bot rests at Haven as a player would; without the read a guide caught twice was walked out at 20 HP on day 7 and died (w6, 2026-12-17). 40 was neutral for the village on 64 non-goal holdouts, 70 lost 9 more villages (evidence/2026-12-17/playloop-rest)",
+   "file": "scripts/policies/playloop.js",
+   "find": "  return hp < h && days >= 1;",
+   "replace": "  return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-policy.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-rest-ignores-empty-pantry",
+   "area": "instruments",
+   "why": "With under a day of food at home, the hurt bearer still goes out: someone has to bring food in (the dawn rest read yields to an empty pantry, evidence/2026-12-17/playloop-rest)",
+   "file": "scripts/policies/playloop.js",
+   "find": "  return hp < h && days >= 1;",
+   "replace": "  return hp < h;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-policy.js"
+    }
+   ]
+  },
+  {
+   "id": "kin-daughter-fate-custody",
+   "area": "brain",
+   "why": "adults only (Steve: \"There aren't supposed to be kids.\"): the daughter's fates must be a grown woman's; here the custody line is back",
+   "edits": [
+    {
+     "file": "src/data/lifeseeds.json",
+     "find": "\"had her own place across town, and a key to {first}'s\",",
+     "replace": "\"is with her other parent, or was\","
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-kin-adults.js"
+    }
+   ]
+  },
+  {
+   "id": "goals-confirm-runs-ignored",
+   "area": "instruments",
+   "why": "confirmation runs already made (--confirm-runs) must be reused; here they are ignored, so the slip goes unjudged or is run again",
+   "edits": [
+    {
+     "file": "scripts/goals-eval.js",
+     "find": "const reuse = opt('--confirm-runs', null) ? opt('--confirm-runs').split(',').flatMap(readRuns) : null;",
+     "replace": "const reuse = null;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ]
+  },
+  {
+   "id": "goals-base-runs-always-met",
+   "area": "instruments",
+   "why": "a base tree's runs as the confirmation baseline must be measured, not assumed: here every goal counts as met in the base, so a slip the base shared is confirmed",
+   "edits": [
+    {
+     "file": "scripts/goals-eval.js",
+     "find": "if (R) perPolicy[pol] = MEASURE[g.id](R, g);",
+     "replace": "if (R) perPolicy[pol] = Object.assign(MEASURE[g.id](R, g), { met: true });"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ]
+  },
+  {
+   "id": "goals-confirm-runs-not-kept",
+   "area": "instruments",
+   "why": "--out must keep the confirmation runs beside the screen runs, or they cannot be audited or reused",
+   "edits": [
+    {
+     "file": "scripts/goals-eval.js",
+     "find": "results.concat(confirmResults).map(",
+     "replace": "results.map("
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ]
+  },
+  {
+   "id": "goals-reason-baseline-first",
+   "area": "instruments",
+   "why": "a goal met on the confirmation seeds is said to be met first, whatever the baseline did; here the baseline's miss hides it",
+   "edits": [
+    {
+     "file": "scripts/goals-eval.js",
+     "find": "    : m.met ? 'met on the confirmation seeds' + (baseMet ? '' : ' (the confirmation baseline missed it)')\n    : !baseMet ? 'missed on the confirmation seeds, as in the confirmation baseline'",
+     "replace": "    : !baseMet ? 'missed on the confirmation seeds, as in the confirmation baseline'\n    : m.met ? 'met on the confirmation seeds' + (baseMet ? '' : ' (the confirmation baseline missed it)')"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-keeper-walks-out",
+   "area": "gardens",
+   "why": "the standing garden keeper walks out on a voluntary forage again, so the beds lose the hand named for them",
+   "file": "src/js/villager-objectives.js",
+   "find": "if (v.gardenKeeper === rid && this.gardenPlots && this.gardenPlots().length) {",
+   "replace": "if (false && v.gardenKeeper === rid) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-home.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-garden-cultivation.js"
+    }
+   ]
+  },
+  {
+   "id": "village-fright-old-tile",
+   "area": "gardens",
+   "why": "a monster attack rattles the village only when the bearer stands on tile (4,4), never at an adopted fire",
+   "file": "src/js/game.js",
+   "find": "const atHaven = this.map.px === _home.x && this.map.py === _home.y;",
+   "replace": "const atHaven = this.map.px === 4 && this.map.py === 4;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-home.js"
+    }
+   ]
+  },
+  {
+   "id": "leave-hall-old-tile",
+   "area": "gardens",
+   "why": "walking out clears the first Haven tile's grounds, never the adopted fire's",
+   "file": "src/js/game.js",
+   "find": "const ht = this.tileAt(_hh.x, _hh.y);",
+   "replace": "const ht = this.tileAt(4, 4);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-home.js"
+    }
+   ]
+  },
+  {
+   "id": "far-hands-kinder-year",
+   "area": "food",
+   "why": "a neighbour off-screen makes food at the flat old rate whatever the curve and season, a kinder world than Haven lives in",
+   "file": "src/js/game.js",
+   "find": "const fromTurf = Math.min(village.population * perPerson * strategyBonus * land, turf);",
+   "replace": "const fromTurf = Math.min(village.population * perPerson * strategyBonus, turf);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-season.js"
+    }
+   ]
+  },
+  {
+   "id": "far-ranging-kinder-year",
+   "area": "food",
+   "why": "a neighbour's unmapped ranging covers 60% of need in any season",
+   "file": "src/js/game.js",
+   "find": "const ranged = Math.min(stillHungry, need * 0.6 * land);",
+   "replace": "const ranged = Math.min(stillHungry, need * 0.6);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-season.js"
+    }
+   ]
+  },
+  {
+   "id": "far-land-no-season",
+   "area": "food",
+   "why": "the far land factor drops the season, so neighbours never have a lean season",
+   "file": "src/js/game.js",
+   "find": "try { if (this.seasonFoodFactor) { const s = this.seasonFoodFactor(day);",
+   "replace": "try { if (false) { const s = this.seasonFoodFactor(day);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-season.js"
+    }
+   ]
+  },
+  {
+   "id": "far-land-haven-day",
+   "area": "food",
+   "why": "a catch-up reads today's land for every past day it lives, not the day being lived",
+   "file": "src/js/game.js",
+   "find": "const land = this.farLandFactor(village.day);",
+   "replace": "const land = this.farLandFactor((this.state.scholar || {}).day);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-season.js"
+    }
+   ]
+  },
+  {
+   "id": "far-linked-week-kinder",
+   "area": "food",
+   "why": "a linked village's light week ignores the year",
+   "file": "src/js/game.js",
+   "find": "var land = this.farLandFactor(v.day || 0);",
+   "replace": "var land = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-season.js"
     }
    ]
   },

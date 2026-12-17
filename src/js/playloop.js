@@ -30,6 +30,8 @@
   if (!S) return;
   const G = () => S.Game;
   const UI = () => S.ui || {};
+  // Haven's people, the Table, snares and stashes (playloop-haven.js, C8/C12/C13).
+  const PLH = () => S.PlayLoopHaven || null;
 
   const ui = {
     classic: false,          // the player opened the classic view
@@ -301,6 +303,7 @@
       parts.push(`<text x="${X}" y="${Y - 16}" text-anchor="middle" font-size="10" font-weight="600" fill="#D8D6CE">${esc(ov.name || '')}</text>`);
     }
     if (S.PlayLoopHeld) parts.push(...S.PlayLoopHeld.mapMarks(g)); // held ground you know of (C10)
+    try { if (PLH()) parts.push(PLH().mapMarks(known)); } catch (e) { console.warn('[playloop] map marks', e); }
     if (plan && plan.path) {
       const pts = [{ x: g.map.px, y: g.map.py }].concat(plan.path).map(p => `${p.x * 36 + 16},${p.y * 36 + 16}`).join(' ');
       parts.push(`<polyline points="${pts}" fill="none" stroke="#F5A524" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`);
@@ -612,8 +615,14 @@
     // "fight for it" stands in for the standoff's strike.
     const held = S.PlayLoopHeld ? S.PlayLoopHeld.rows(g) : { first: [], later: [], fight: false };
     const encShown = enc ? (held.fight ? encRows.filter(r => r.indexOf('data-pl-sd="strike"') < 0) : encRows) : [];
+    let fsTop = [], fsRows = [];
+    try { const fsr = PLH() ? PLH().placeRowsSplit() : null; if (fsr) { fsTop = fsr.top; fsRows = fsr.later; } } catch (e) { console.warn('[playloop] field stores', e); }
     const fh = fv ? fv.hunt : [], fo = fv ? fv.other : [];
-    const rows = held.first.concat(encShown, fh, vRows, lmRows, fo.slice(0, 1), actRows.slice(0, 1), held.later, sk.ready, fo.slice(1), actRows.slice(1), sk.later);
+    // Scattered, at a haven's fire (scatter.js): asking them to take you in
+    // is why you walked here; it comes first, before a crow on a branch.
+    const askIn = vRows.filter(r => /data-pl-vc="askin"/.test(r));
+    const vRest = vRows.filter(r => !/data-pl-vc="askin"/.test(r));
+    const rows = askIn.concat(held.first, encShown, fsTop, fh, vRest, lmRows, fo.slice(0, 1), actRows.slice(0, 1), held.later, sk.ready, fo.slice(1), actRows.slice(1), fsRows, sk.later);
     const main = rows.slice(0, nMain), rest = rows.slice(nMain);
     // Leaving: under its eye you walk to the edge first (standoffGoPlan).
     const go = enc ? enc.go : null;
@@ -789,7 +798,11 @@
     const pantry = st.pantryDays != null ? `Pantry ${Math.max(0, Math.round(st.pantryDays))} ${Math.round(st.pantryDays) === 1 ? 'day' : 'days'}` : '';
     const meta = [people ? `${people} people` : '', pantry].filter(Boolean).join(' · ');
     const fallen = fallenCard();
-    const pending = fallen || decisionCard() || troubleCard() || traderCard(st);
+    const pre = fallen || decisionCard() || troubleCard() || traderCard(st);
+    // Haven's evening card (playloop-haven.js) gets the scene's room as the
+    // counter and garden cards do: one phone screen at 736.
+    const plh = pre ? '' : (PLH() ? PLH().eveningCard(st) : '');
+    const pending = pre || plh;
     let acts = [];
     try { acts = g.areaActions().filter(a => !/^(Examine|Fight|Hunt|Stalk)$/.test(a.label)); } catch (e) { console.warn('[playloop] haven actions', e); }
     acts.sort((a, b) => (ACTION_ORDER.indexOf(a.label) + 1 || 99) - (ACTION_ORDER.indexOf(b.label) + 1 || 99));
@@ -811,8 +824,8 @@
     // evening stays one phone screen (rows are already cut to the top three).
     const voice = pending || counter || listOpen ? '' : roadsLine();
     const rows = voice ? 2 : 3;
-    return `<div class="pl pl-evening${counter ? ' has-card' : ''}">
-      <div class="pl-art${counter ? ' short' : ''}">${sceneSVG('haven', part, 4, 4, { label: 'Haven' })}<div class="pl-art-menu">${menuBtn()}</div></div>
+    return `<div class="pl pl-evening${counter || plh ? ' has-card' : ''}">
+      <div class="pl-art${counter || plh ? ' short' : ''}">${sceneSVG('haven', part, 4, 4, { label: 'Haven' })}<div class="pl-art-menu">${menuBtn()}</div></div>
       <div class="pl-pad">
         <div class="pl-title"><h1>Haven</h1><span>${esc(meta)}</span></div>
         ${line ? `<p class="pl-line">${esc(line)}</p>` : ''}
@@ -820,7 +833,7 @@
         ${pending || counter}
         ${pending || counter ? '' : `<div class="pl-choices">
           ${feedRow}${skReady.slice(0, Math.max(0, rows - (feedRow ? 1 : 0))).concat(acts.slice(0, Math.max(0, rows - (feedRow ? 1 : 0) - skReady.length)).map(a => `<button type="button" class="pl-choice" data-pl-act="${esc(a.raw)}" data-cx="${a.cx}" data-cy="${a.cy}"><span>${esc(actionLabel(a))}</span><small>${esc(ACTION_META[a.label] || '')}</small></button>`)).join('')}
-          <button type="button" class="pl-choice" data-pl="classic"><span>Everyone at Haven</span><small>People, stores, plans</small></button>
+          ${PLH() ? PLH().peopleRow() : '<button type="button" class="pl-choice" data-pl="classic"><span>Everyone at Haven</span><small>People, stores, plans</small></button>'}
         </div>`}
         ${selfBar(st)}
         ${fallen ? '' : `<div class="pl-foot">
@@ -1025,6 +1038,7 @@
       if (k === 'feed') g.feedRiverTrader(); else if (k === 'snub') g.snubRiverTrader(); else g.tradeRiverTrader();
     }));
     try { if (UI().wireSelfBar) UI().wireSelfBar(); } catch (e) { console.warn('[playloop] wire self bar', e); }
+    try { if (PLH()) PLH().wire(root, { rerender }); } catch (e) { console.warn('[playloop] wire haven', e); }
     on('[data-pl-lm]', el => act(() => g.landmarkAct(el.dataset.plLm, el.dataset.lm)));
     if (S.PlayloopFeed) S.PlayloopFeed.wire(root, act, rerender);
     on('[data-pl-vc]', el => act(() => {
@@ -1227,9 +1241,14 @@
       document.body.classList.add('playloop');
       document.body.classList.remove('in-combat', 'titan-fight', 'pl-fight', 'pl-enter');
       ui.fighting = false;
-      const html = m === 'night' ? nightScreen(st) : m === 'place' ? placeScreen(st) : m === 'evening' ? eveningScreen(st) : dawnScreen(st);
+      let table = '';
+      try { table = PLH() ? PLH().tableScreen(st) : ''; } catch (e) { console.warn('[playloop] table', e); }
+      // A scattered party's dawn and camp (playloop-scatter.js).
+      const sc = S.PlayLoopScatter, kit = sc && sc.takes(st, m) ? { ui, esc, meters, menuBtn, menuSheet, lastLine, walkOn, ensureSnap, rerender, decisionCard, troubleCard, sceneSVG } : null;
+      const html = table ? table : kit ? sc.screen(st, m, kit) : m === 'night' ? nightScreen(st) : m === 'place' ? placeScreen(st) : m === 'evening' ? eveningScreen(st) : dawnScreen(st);
       root.innerHTML = html;
       wire(root);
+      if (kit) sc.wire(root, kit);
       pill().classList.add('hidden');
       try { window.scrollTo(0, 0); } catch (e) { /* no scroll in some shells */ }
       return m;

@@ -271,6 +271,19 @@ body.pl-enter .field-layout .detail { animation: pl-enter 0.55s ease-out; }
 /* A card up at Haven: the scene gives it room (one phone screen at 736). */
 .pl-evening.has-card .pl-art.short { height: clamp(120px, 18dvh, 200px); }
 
+/* Haven's people, the Table, snares and stashes (playloop-haven.js, C8/C12/C13) */
+.pl-people .pl-choices.scroll, .pl-person .pl-choices.scroll { max-height: 36dvh; }
+.pl-body .pl-you { margin: 0; font-size: 13px; line-height: 18px; color: var(--pl-muted, #9E9C93); font-style: italic; }
+.pl-body p { margin: 0; }
+.pl-result { margin: 0; font-size: 14px; line-height: 20px; color: var(--pl-body); }
+.pl-input { width: 100%; box-sizing: border-box; padding: 12px; border-radius: 12px; border: 1px solid #3a3b35; background: #15160f; color: var(--pl-text, #F3F1EA); font-size: 16px; }
+.pl-talk .pl-body { max-height: 26dvh; }
+.pl-table .pl-pad { padding-top: 18px; }
+.pl-table-prompt { background: var(--pl-s1); border-radius: 20px; padding: 14px 16px; font-size: 15px; line-height: 22px; color: var(--pl-body); max-height: 40dvh; overflow-y: auto; }
+.pl-table-prompt p { margin: 0 0 8px; }
+.pl-table .pl-choices.scroll { max-height: 34dvh; }
+.pl-table-chair { margin: 0; text-align: center; font-size: 13px; color: var(--pl-muted, #9E9C93); font-style: italic; }
+.pl-choices .pl-group { margin: 8px 2px 2px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
 /* Feed it (playloop-feed.js): one phone screen; the list scrolls inside the card */
 .pl-feed .pl-body { max-height: none; }
 .pl-feed .pl-body p { margin: 0; }

@@ -2738,9 +2738,16 @@ function groundsThinning(Game) {
 // pantry (the pantry never holds seed stock; stockPantry makes generic
 // items). An honest player sows from the fresh haul BEFORE donating it,
 // or the village eats the seed. Returns true when something was sown.
+// The garden lies at home (Game.gardenHome, w8 2026-12-16): an adopted
+// neighbour's fire is not tile (4,4). A root without gardenHome keeps (4,4),
+// so the same controller runs unchanged against an older game.
+function gardenAt(Game) {
+  const h = Game.gardenHome ? Game.gardenHome() : null;
+  return Game.map.px === (h ? h.x : 4) && Game.map.py === (h ? h.y : 4);
+}
 function trySow(Game, ctx) {
   if(Game.over||Game.pendingEncounter||Game.inCombat())return false;
-  if (!Game.gardenPlots || !Game.sowOptions || !Game.sowPlot || Game.map.px !== 4 || Game.map.py !== 4) return false;
+  if (!Game.gardenPlots || !Game.sowOptions || !Game.sowPlot || !gardenAt(Game)) return false;
   const plots=Game.gardenPlots(),plot=plots.find(p=>!p.pid&&!p.dead);
   if(!plot)return false;
   // ctx.maxSowDays (2026-11-18): a layered policy may refuse seed that cannot
@@ -2764,7 +2771,7 @@ function trySow(Game, ctx) {
 // Public-action gardening. The same current controller runs against both
 // roots; absent baseline APIs remain unavailable, never simulated by edits.
 function workGarden(Game,ctx) {
-  if(Game.map.px!==4||Game.map.py!==4||Game.inCombat()||Game.pendingEncounter||Game.over)return;
+  if(!gardenAt(Game)||Game.inCombat()||Game.pendingEncounter||Game.over)return;
   const inside=Game.state.scholar.insideHaven,active=gardenActorGuard(Game);
   let cropWork=false;
   const harvest=()=>{
@@ -3510,13 +3517,15 @@ function staffDeadfallDuty(Game, ctx) {
   } catch (e) { return 0; }
 }
 
-function counterPlay(Game, ctx) {
+// opts.noGarden: staff the duties without working the beds (the play-loop
+// bot gardens through its own screen, playloop.js garden()).
+function counterPlay(Game, ctx, opts) {
   try {
     if (!Game.playerAtHaven || !Game.playerAtHaven()) return;
     const day = (Game.state.scholar || {}).day || 0;
     if ((ctx._cpDay || 0) === day) return;
     ctx._cpDay = day;
-    workGarden(Game,ctx);
+    if (!(opts && opts.noGarden)) workGarden(Game,ctx);
     // fishing: the creek crew. Two fishers from day one — the early deficit
     // kills before the garden matures. Three when the pantry is critical.
     // (Three from day one was tried: more exposure killed more than the
@@ -6128,5 +6137,7 @@ module.exports.DEADFALL_PILE_WANT = DEADFALL_PILE_WANT;
 module.exports.DEADFALL_WANT = DEADFALL_WANT;
 module.exports.DOORSTEP_HUNGER = DOORSTEP_HUNGER;
 module.exports.donateSurplus = donateSurplus;
+module.exports.counterPlay = counterPlay; // playloop.js staffHaven
+module.exports.workWater = workWater; // playloop.js staffHaven
 module.exports.assignAnother = assignAnother; // sim-fishfallback-b proof test
 module.exports.abilityPressPlay = abilityPressPlay; // test-keepsake-payoffs (2026-11-14)

@@ -162,13 +162,18 @@ async function child() {
   if (!base) throw Error('no policy ' + C.policy);
   const obs = { classes: {}, classDays: {}, gods: {}, duos: {}, bearers: {}, magicFirst: {}, tenure: [], closes: [], maxMagic: 0, endMagic: null, endClass: null, leads: {}, endLead: null, leagueLinkDays: 0, errors: [] };
   POLICY_REGISTRY[C.policy] = Object.assign({}, base, {
-    daily(G, ctx) { const r = base.daily ? base.daily(G, ctx) : undefined; observe(G, obs); return r; },
+    daily(G, ctx) { obs._ctx = ctx; const r = base.daily ? base.daily(G, ctx) : undefined; observe(G, obs); return r; },
   });
   const t0 = process.hrtime.bigint(); // the harness freezes Date
   const rep = await runComparison({ label: 'paths-win:' + id, seeds: [seed], policies: [C.policy], days, extraMetrics: (Game) => { observe(Game, obs); return collect(Game); } });
   const row = rep.runs[0];
   if (!row) throw Error('no run row (excluded start?)');
   delete obs._duoIds;
+  // The Table's door, read against its bar (capable.js doorBarTerm): the
+  // presses where reading the bar changed the door, and from what to what.
+  obs.barChanged = ((obs._ctx || {}).capBarChangedDoor) || 0;
+  obs.barPicks = ((obs._ctx || {}).capBarPicks || []).slice(0, 6);
+  delete obs._ctx;
   fs.writeFileSync(out, JSON.stringify({ row, obs, ms: Number((process.hrtime.bigint() - t0) / 1000000n) }));
 }
 
@@ -232,7 +237,7 @@ function compact(r) {
     endReason: row.endReason, runEnd: x.runEnd || null, lossKind: x.lossKind || null, tableResult: x.tableResult || null,
     tablePath: x.tablePath || null, tableBranch: x.tableBranch || null, seatKind: x.seatKind || null, winTier: x.winTier || null,
     table: row.table, entered: row.entered, waveReach: row.waveReach, rank: row.maxRank,
-    classes: r.obs.classes, classDays: r.obs.classDays, gods: r.obs.gods, tenure: r.obs.tenure || null, closes: r.obs.closes || [], duos: r.obs.duos || {}, bearers: r.obs.bearers || {}, magicFirst: r.obs.magicFirst || {}, maxMagic: r.obs.maxMagic, leads: r.obs.leads, leagueLinkDays: r.obs.leagueLinkDays,
+    classes: r.obs.classes, classDays: r.obs.classDays, gods: r.obs.gods, tenure: r.obs.tenure || null, closes: r.obs.closes || [], barChanged: r.obs.barChanged || 0, bearerDeaths: Object.fromEntries(Object.entries(row.deaths || {}).filter(([k]) => k.indexOf('player:') === 0).map(([k, v]) => [k.slice(7), v])), barPicks: r.obs.barPicks || [], duos: r.obs.duos || {}, bearers: r.obs.bearers || {}, magicFirst: r.obs.magicFirst || {}, maxMagic: r.obs.maxMagic, leads: r.obs.leads, leagueLinkDays: r.obs.leagueLinkDays,
     ambPath: amb.ambPath || null, guard: Object.fromEntries(Object.entries(amb).filter(([k]) => k.startsWith('ambGuard')).map(([k, v]) => [k.slice(8), v])), rerolls: amb.ambDraftRerolls || 0,
     road: x.road || null, nationalShape: x.nationalShape || null, abilities: x.abilities || null,
     errors: [...(r.obs.errors || []), ...((x.errors) || [])].slice(0, 6), policyErrors: ((row.policyDiagnostics || {}).errors || []).slice(0, 6), ms: r.ms,

@@ -1,0 +1,10 @@
+/* playloop-scatter.js: the road's dawn and the camp's evening. */
+.pl-scatter .pl-road { gap: 6px; }
+.pl-scatter .pl-line { margin: 0; }
+.pl-scatter .pl-line.dim { color: var(--pl-dim); font-size: 15px; line-height: 21px; }
+.pl-scatter .pl-sec { gap: 8px; }
+.pl-haven span small { display: block; font-size: 13px; font-weight: 500; color: var(--pl-dim); line-height: 17px; text-align: left; max-width: none; }
+.pl-haven > small { max-width: 38%; }
+.pl-haven.warm > small { color: var(--pl-amber); }
+.pl-haven.cold > small { color: var(--pl-coral); }
+.pl-haven:disabled { opacity: .55; cursor: default; }

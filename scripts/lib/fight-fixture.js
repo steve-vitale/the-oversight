@@ -145,10 +145,11 @@ function lateBearer(Game) {
 // fighter or null. A titan or a campaign piece, met the way the game opens
 // it: with a muster of `allies` named blades from a prepared allied fire
 // (titans.js titanInjectAllies brings them), the campaign standing at that
-// piece (finale-campaign.js, network-campaign.js), or alone. ALONE is the
-// seam for Steve's 2026-12-16 call (w8: roads.js titanAlone opens the gate
-// when nobody is left to send): here the existing gate is opened the same
-// way, through titanEntryGate, and nobody marches.
+// piece (finale-campaign.js, network-campaign.js), or alone. ALONE is
+// Steve's 2026-12-16 call ("Yes, alone is allowed"): the region is bled out
+// (no neighbour has an adult left), so roads.js titanAlone() is true and the
+// game's own gates open (titans.js titanMusterReady, finale-campaign.js
+// floors); nobody marches.
 const FINALE = { finale_crew: 'crew', finale_opening: 'opening', finale: 'heart' };
 function meetTitan(Game, mid, o) {
   o = o || {};
@@ -177,12 +178,11 @@ function meetTitan(Game, mid, o) {
     if (o.alone && mid === 'finale') { c.started = false; c.crew = false; c.opening = false; }
   }
   if (netNode >= 0) ts.campaigns.network = { summoned: true, started: netNode > 0, idx: netNode, cleared: net.slice(0, netNode).map(n => n.id), lost: false, done: false, tiles: {} };
-  const keep = Game.titanEntryGate;
-  if (o.alone) Game.titanEntryGate = (id) => (id === tid ? { ok: true } : (keep ? keep(id) : null));
-  let mf = null;
-  try {
-    mf = K.fight(Game, mid, { px: 2, py: 4, mx: 6, my: 4, hp: o.hp });
-  } finally { Game.titanEntryGate = keep; }
+  if (o.alone) {
+    for (const v of (Game.state.otherVillages || [])) { for (const r of (v.roster || [])) if (r) r.alive = false; v.population = 0; }
+    if (!Game.titanAlone()) throw new Error('fight-fixture: the region is not bled out (titanAlone false)');
+  }
+  const mf = K.fight(Game, mid, { px: 2, py: 4, mx: 6, my: 4, hp: o.hp });
   if (!Game.tbfight || Game.tbfight.over) return null;
   return mf;
 }

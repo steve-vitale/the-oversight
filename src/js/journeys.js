@@ -33,6 +33,7 @@
 //   - placeSkillDo(id) -> {ok, ran} | {ok:false, why}: use one through activateAbility, as the classic bar does
 //   - playerDeath wrap: a bearer's death clears state.journey and records state.lastFall {day,x,y,n}
 // rules:
+//   - scattered_seek_blind: while the Haven is scattered, a visit to a known fire may route blind over fog when no known road exists, as a flee home may (Steve 2026-12-16: scatter and "hope they can find a New Haven"). (code: lost, journeyKinds visit, journeyLeg re-aim)
 //   - leg_costs_walking: a leg is LEG_STEPS cell steps: tickAction(LEG_STEPS, moving) + LEG_STEPS x walkStepKcal() (JOURNEYS-CHANGE §2.1: the walking cost moves onto the leg, not a new tax)
 //   - one_leg_at_a_time: each leg settles before the next; a fight or a block stops the journey honestly (code: journeyLeg)
 //   - leaving_a_monster: a leg from a place with a monster on it first asks standoffTryLeave (no roll: where you stand and what it sees); blocked = nothing walked, caught = the fight starts, nothing is walked or charged
@@ -70,6 +71,8 @@
   const GAME_TYPES = { thicket: 1.2, forest_floor: 1.1, grove: 1, wetland: 1, creek: 0.9, meadow: 0.8, trail_edge: 0.7 };
 
   function home() {
+    // On the road after Haven broke (scatter.js), home is tonight's camp.
+    try { const c = G.scatterCamp ? G.scatterCamp() : null; if (c) return c; } catch (e) { console.warn('[journeys] camp', e); }
     const v = G.state.village || {};
     return { x: v.px ?? 4, y: v.py ?? 4 };
   }
@@ -89,6 +92,10 @@
   // blind: any step may cross fog. Only for getting home when no known way
   // exists (a flee into unknown ground): you know which way home is, not
   // what lies between (sim 2026-12-15: "lost" forever was a softlock).
+  // lost(): the Haven has scattered and the party walks without one.
+  function lost() {
+    try { return !!(G.scatterActive && G.scatterActive()); } catch (e) { console.warn('[journeys] scatterActive', e && e.message); return false; }
+  }
   function route(from, to, allowFogEnd, blind) {
     const key = (x, y) => x + ',' + y;
     const prev = new Map([[key(from.x, from.y), null]]);
@@ -318,7 +325,10 @@
   function dedupe(plans) {
     const keys = new Set();
     for (let i = 0; i < plans.length; i++) {
-      const key = (plans[i].names || []).join('>');
+      // Two fires are two choices even when the ground there reads the same
+      // (a blind way to each: "Unknown ground" then an epithet).
+      const tv = plans[i].target && plans[i].target.village;
+      const key = (tv ? tv + ':' : '') + (plans[i].names || []).join('>');
       if (keys.has(key)) { plans.splice(i, 1); i--; } else keys.add(key);
     }
   }
@@ -338,7 +348,10 @@
           for (const v of (G.state.otherVillages || [])) {
             if (!v.generated && !known(v.x, v.y)) continue;
             if (!known(v.x, v.y)) continue;
-            const p = route(from, { x: v.x, y: v.y }, false);
+            // Scattered (Steve 2026-12-16: "hope they can find a New Haven
+            // that will adopt them"): a known fire is worth heading for even
+            // when you know no road there, as a flee home may go blind.
+            const p = route(from, { x: v.x, y: v.y }, false) || (lost() ? route(from, { x: v.x, y: v.y }, true, true) : null);
             if (p && p.length && p.length <= MAX_REACH) plans.push(plan('visit', { x: v.x, y: v.y, village: v.id, name: v.name }, p));
           }
         } else if (k.id === 'explore') {
@@ -394,7 +407,9 @@
           }
         }
         dedupe(plans);
-        return { id: k.id, label: k.label, tracks: k.tracks.slice(), plans: plans.slice(0, 3) };
+        // Scattered, every known fire within reach is a choice (the road screen
+        // lists each haven you might ask), not only the first three.
+        return { id: k.id, label: k.label, tracks: k.tracks.slice(), plans: plans.slice(0, k.id === 'visit' && lost() ? 8 : 3) };
       });
     },
 
@@ -436,7 +451,7 @@
         const end = j.path[j.path.length - 1];
         // Moved onto the end itself (a flee home): the journey is walked.
         if (G.map.px === end.x && G.map.py === end.y) { j.at = j.path.length; return { ok: true, done: true }; }
-        const p = route({ x: G.map.px, y: G.map.py }, end, j.kind === 'explore') || (j.kind === 'home' ? route({ x: G.map.px, y: G.map.py }, end, true, true) : null);
+        const p = route({ x: G.map.px, y: G.map.py }, end, j.kind === 'explore') || ((j.kind === 'home' || (j.kind === 'visit' && lost())) ? route({ x: G.map.px, y: G.map.py }, end, true, true) : null);
         if (!p || !p.length) return { ok: false, interrupted: 'lost' };
         j.path = p; j.at = 0;
         return G.journeyLeg();

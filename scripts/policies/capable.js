@@ -57,6 +57,7 @@ const {conversationDiagnostics}=require('./conversation-pages');
 const { leadfeast } = require('./feastscale');
 const { harmScore } = require('./risk-aware');
 const CT = require('./commons-talk');
+const SC = require('./scatter-seek');
 
 const BASE = leadfeast;
 const ENV = { COMPETENT_DIRECTIONAL_FLEE: '1', FEASTSCALE_R13: '1', COMPETENT_ROUTE_AROUND: '1' };
@@ -925,7 +926,7 @@ function doorsOnScreen(prompt) {
     const nm = /^\s*[◈◇]\s*(.+?)\s+—/.exec(t);
     if (!nm) continue;
     const pm = /price on this door: ([+−-])(\d+)/.exec(t);
-    const d = { price: pm ? (pm[1] === '+' ? 1 : -1) * +pm[2] : 0, met: 0, reads: 0 };
+    const d = { price: pm ? (pm[1] === '+' ? 1 : -1) * +pm[2] : 0, priced: !!pm, met: 0, reads: 0 };
     const re = /(\w+) (?:(\d+)\+|≤(\d+)) \(you have (\d+)\)/g;
     let m;
     while ((m = re.exec(t))) { d.reads++; if (m[2] != null ? +m[4] >= +m[2] : +m[4] <= +m[3]) d.met++; }
@@ -942,6 +943,42 @@ function stakesOnScreen(prompt) {
   if (fr) for (const part of fr[1].split('·')) { const m = /(\w+) (-?\d+)/.exec(part); if (m) out.facts[m[1]] = +m[2]; }
   return out;
 }
+// READ THE BAR (Steve 2026-12-16, decided from canon: "the bots read the bar
+// before choosing a door"). Each door closes on a bar in its main meter; the
+// door list prints only the price it opens at. A door's bar is fixed (data,
+// table-beats.json, and printed at its first beat), so a player who has sat
+// before knows it; the bot reads it from the same rules (Game.tableBar). What
+// a run will hold at the close grows with the opening price, and faster than
+// one for one on most doors (a run that opens low stays weaker): have is about
+// a + b x price, fitted per light door on 550 paths-win closes (2026-12-16: the
+// 16-case table before and after the merge, and 64 physical holdouts; seeds
+// 27001-27016 and 27101-27164, never goal seeds). The first version added one
+// median climb per door, which walked low-priced runs into Beloved; those runs
+// closed 2-4 short, and 22 of the 54 runs whose door it changed won
+// (evidence/2026-12-16/paths-bar). Margin = have - bar: at 2 or more nearly
+// every close held, below 0 most failed. A door the run cannot carry is
+// passed over for one it can. Doors without a fit (Defiant, dark Beloved)
+// keep an additive climb. CAPABLE_READ_BAR=0 restores the bot that read only
+// the price.
+const DOOR_HAVE = { feared: [12.6, 0.76], beloved: [11.6, 1.29], witness: [12.4, 1.08], indispensable: [11.9, 1.36], relay: [11.0, 1.05], storm: [13.4, 0.97] };
+const DOOR_CLIMB = { 'beloved/dark': 17, defiant: 12 };
+function doorMargin(Game, pid, price) {
+  if (typeof Game.tableBar !== 'function') return null;
+  const br = (Game.tableBranch && Game.tableBranch(pid)) || {};
+  const branch = br.branch || 'light';
+  const b = Game.tableBar({ path: pid, branch, opening: { path: pid }, meters: {} });
+  if (!b || b.bar == null) return null;
+  const fit = branch === 'light' ? DOOR_HAVE[pid] : null;
+  const climb = DOOR_CLIMB[pid + '/' + branch] != null ? DOOR_CLIMB[pid + '/' + branch] : (DOOR_CLIMB[pid] != null ? DOOR_CLIMB[pid] : 12);
+  const have = fit ? fit[0] + fit[1] * price : price + climb;
+  return have - b.bar;
+}
+function doorBarTerm(Game, pid, d) {
+  if (process.env.CAPABLE_READ_BAR === '0' || !d || !d.priced) return 0;
+  const margin = doorMargin(Game, pid, d.price);
+  if (margin == null) return 0;
+  return 4 * Math.max(-3, Math.min(2, margin));
+}
 function scoreTableOption(Game, o, T, prompt, ctx) {
   const id = String(o.id || ''), label = String(o.label || '');
   // ctx.capTrialOk(Game) (reference-dark.js): a policy that volunteers the
@@ -957,6 +994,9 @@ function scoreTableOption(Game, o, T, prompt, ctx) {
       const nm = Object.keys(doors).find(n => label.indexOf(n) >= 0);
       const d = nm ? doors[nm] : null;
       if (d) sc += d.price * 2 + d.met * 3;
+      const bt = doorBarTerm(Game, pid, d);
+      sc += bt;
+      if (ctx) ctx._barTerm = bt;
       const ep = (Game.tableEarnedPaths() || []).find(p => p.id === pid);
       sc += ((ep && ep.strength) || 0) / 50;
       const br = Game.tableBranch(pid);
@@ -1106,8 +1146,16 @@ function tableRoad(Game, ctx) {
       lastSig = sig;
       let T = {};
       try { T = Game.tableState ? Game.tableState() : {}; } catch (e) { T = {}; }
-      let best = null;
-      for (const o of tc.options) { const sc = scoreTableOption(Game, o, T, tc.prompt, ctx); if (!best || sc > best.sc) best = { o, sc }; }
+      let best = null, blind = null;
+      for (const o of tc.options) {
+        ctx._barTerm = 0;
+        const sc = scoreTableOption(Game, o, T, tc.prompt, ctx);
+        if (!best || sc > best.sc) best = { o, sc };
+        const sb = sc - (ctx._barTerm || 0); // the same press without the bar (counterfactual record only)
+        if (!blind || sb > blind.sc) blind = { o, sc: sb };
+      }
+      delete ctx._barTerm;
+      if (blind && blind.o.id !== best.o.id) { bump(ctx, 'capBarChangedDoor'); (ctx.capBarPicks = ctx.capBarPicks || []).push(blind.o.id + '>' + best.o.id); }
       Game.chooseTableOption(best.o.id);
       n++;
       bump(ctx, 'capTableAnswers');
@@ -1378,6 +1426,9 @@ const capable = Object.assign({}, BASE, {
   },
   upkeep(Game, ctx) {
     chooseOffers(Game, ctx); // before competent's ch[0] pick in daily
+    // Haven broke (scatter.js): the day is the road's, toward a haven that
+    // may take the party in; not the ruin's (scatter-seek.js).
+    if (SC.seekClassic(Game, ctx, C.walkTo)) { try { if (Game.state.scholar.kcal < Game.kcalCap() * 0.6) Game.eat(); } catch (e) { note(ctx, 'scatter eat: ' + e.message); } return; }
     withEnv(() => BASE.upkeep(Game, ctx));
     deedHunt(Game, ctx); // in upkeep: the harness drives the fight right after
   },
@@ -1564,4 +1615,4 @@ function capableSummary(ctx) {
   return out;
 }
 
-module.exports = { capable, capableSummary, capableTalk, heldReadsWinning, tableRoad, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };
+module.exports = { capable, capableSummary, capableTalk, heldReadsWinning, tableRoad, doorMargin, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };

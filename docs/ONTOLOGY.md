@@ -118,7 +118,7 @@ File-backed audio placeholder registry (Steve 2026-10-12). The 32 judged synth m
 ### betrayal (`betrayal.js`)
 Betrayal, accusation, trial & exile. Micro-quests disguise later betrayals; aftermath is the game.
 
-**Provides:** betrayalState(), adoptJoinedVillage(opts) -> village|null (opts.carry: Haven's living people come too, the fold-in of 2026-11-18; loss model 2026-11-15: a voted-in foreign village becomes state.village, the new story; the old village is archived with a closing record), phoenixVillagerTrigger (delegates to game.js): removeVillager('killed') on a villager holding phoenix_clause fires the link instead of the death (bypasses: _phoenixResolving, dyingLinks) (Steve 2026-10-09), grievanceBetween(a, b), motiveBetween(a, b), recordGrievance(g), inviteHistory(), pendingInvite(), acceptInvite(id), declineInvite(id), resolveInvite(id), inviteReward(id), npcInviteTick(), npcInviteDecision(invitee, inviter, {kind, roll}) -> {chance, accept, reasons}, dayOneNudge(), whoTag(vid), isPlayer(vid), pairAffinity(a, b), bondKey(a, b), bondGet(a, b), bondAdd(a, b, dv, reason), visitorWares(vis), traderPay(kcal), visitorBuyWare(visId, idx), traderSell(visId, packIdx), traderSellStock(vis), traderAppraise(vis, it) -> { verdict, pricePerUnit, line }, traderKnowsItem(vis, it), traderItemKey(it), seedTraderKnowledge() -> { staples, specialties }, tradeSpirit(person) -> 0-2 (entrepreneurial spirit: trading is a verb), scamminess(person) -> 0-3, tradeSavvy() / theirReadOfYou(person), maybeScamWare(person, ware), recordScam(whoName, whoId, kind, wareName), scamDaily(), playerPackKcal() / playerPackSpend(kcal), confrontScammer(vis, s) / resolveConfront(vis, s, how), recordMarketExchange(who, receipt, delivered) -> first paid personal food-to-goods outcome after actual settlement, hawkerOffer(vid) / hawkerBuy(vid), goodsTradePrice(basePrice, seller?) -> current buyer quote, shared by cart/resident display and settlement; cached base price stays unchanged, creditGoodsTrade(who, consideration) -> real paid exchange social practice, same saved daily cap for buyer/seller; settles before time advances, visitorHtml(), visitorDaily()
+**Provides:** betrayalState(), adoptJoinedVillage(opts) -> village|null (opts.carry: Haven's living people come too, the fold-in of 2026-11-18; loss model 2026-11-15: a voted-in foreign village becomes state.village, the new story; the old village is archived with a closing record), carryPersonKnowledge(old, v, id) -> count of stores carried (a carried person keeps tracks, skills, abilities, plants and walked ground), farRecordKnows(key, lived) -> number (what a home villager knows after lived days: migration.json adoptKnow.byDay, interpolated, held at the last point), adoptedKnowFarRecord(ov, people) -> {lived, experts, task, plants, field[], practice[], places[]}|null (an adopted neighbour's people know what a home villager knows after the days their far record lived: field XP, focus practice, plants, turf), phoenixVillagerTrigger (delegates to game.js): removeVillager('killed') on a villager holding phoenix_clause fires the link instead of the death (bypasses: _phoenixResolving, dyingLinks) (Steve 2026-10-09), grievanceBetween(a, b), motiveBetween(a, b), recordGrievance(g), inviteHistory(), pendingInvite(), acceptInvite(id), declineInvite(id), resolveInvite(id), inviteReward(id), npcInviteTick(), npcInviteDecision(invitee, inviter, {kind, roll}) -> {chance, accept, reasons}, dayOneNudge(), whoTag(vid), isPlayer(vid), pairAffinity(a, b), bondKey(a, b), bondGet(a, b), bondAdd(a, b, dv, reason), visitorWares(vis), traderPay(kcal), visitorBuyWare(visId, idx), traderSell(visId, packIdx), traderSellStock(vis), traderAppraise(vis, it) -> { verdict, pricePerUnit, line }, traderKnowsItem(vis, it), traderItemKey(it), seedTraderKnowledge() -> { staples, specialties }, tradeSpirit(person) -> 0-2 (entrepreneurial spirit: trading is a verb), scamminess(person) -> 0-3, tradeSavvy() / theirReadOfYou(person), maybeScamWare(person, ware), recordScam(whoName, whoId, kind, wareName), scamDaily(), playerPackKcal() / playerPackSpend(kcal), confrontScammer(vis, s) / resolveConfront(vis, s, how), recordMarketExchange(who, receipt, delivered) -> first paid personal food-to-goods outcome after actual settlement, hawkerOffer(vid) / hawkerBuy(vid), goodsTradePrice(basePrice, seller?) -> current buyer quote, shared by cart/resident display and settlement; cached base price stays unchanged, creditGoodsTrade(who, consideration) -> real paid exchange social practice, same saved daily cap for buyer/seller; settles before time advances, visitorHtml(), visitorDaily()
 
 **Rules:**
 - betrayal_requires_motive: true (code: betrayal.js)
@@ -863,6 +863,21 @@ Off-screen blow-by-blow fights for villager-vs-monster meetings. Real rounds, re
 
 **Consumes:** Scattering.combat.roll, village health, agency xp, equipment, monsters data
 
+### field-stores (`fieldStores.js`)
+Snares, stashes and theft out in the wild (ledger C8; Steve 2026-12-15: "Idk about snare setting. Seems like snares should be wilderness only and they should be marked in the map. Anyone's snares, including other havens. Stealing is an event that can occur. Stashes should still exist, again."). Agent decision (OPEN-QUESTIONS, C8): setting stays, in the wilderness only; every haven keeps snare lines on the ground near its fire, and every snare you have seen is marked on the map, yours and theirs; a catch can be stolen out of a snare, both ways, as an event. Stashes are the classic personal caches (storage.js buryCache/digUpCache), made and dug up from the place screen. The engine rules stay the game's own: the player's snares are checkTraps (40% a day while the ground holds the animal, trap shyness), the other havens' lines roll the same odds on the same wildlife.
+
+**Provides:** isWildTile(x, y) -> true for open country (not Haven, a village, a ruin, a building, a street or a plaza), fieldStoreActions() -> the place screen's choices here: set a snare (each trap you hold), make and set one from what you carry (craft, a recipe you know), bury a stash, dig up your stash, empty another haven's snare, fieldStoreBuryOptions() -> what you could bury here [{id, label, sub}], fieldStoreDo(id) -> runs the choice through the game's own call (setTrap, buryCache, digUpCache) or the snare theft; {ok, line}, havenSnareDaily() -> the other havens' snare lines: set, sprung, emptied by their own people (called with checkTraps at the day's end), snaresOnMap() -> [{x, y, mine, owner, ownerName, holding}] every snare you have seen, and your stashes [{x, y, stash: true}], snareLedger() -> state.snareLog {mine, theirs, stolenFromUs, stolenByUs, seen} for sims and tests, ownStoreToPack(vid) -> kcal: a villager who becomes the bearer carries what they had put by (their own store, foodStore.js) in the pack; called from mantleBecome (wrapped)
+
+**Rules:**
+- wilderness_only: setTrap refuses on Haven, a village's ground, a ruin, a building, a street or a plaza, in the game's voice (code: setTrap wrapper)
+- same_odds_for_everyone: another haven's snare catches with the player's base odds (hunt.trap_catch base 0.4), only what the tile's wildlife holds, and each catch takes the animal off the tile and teaches it shyness (code: havenSnareDaily)
+- theft_is_an_event: a catch stolen from your snare is said, where and whose tracks, and the food goes to the thief's pantry; one you take from theirs may be seen, and then their trust and the shared ground's tension move (commons.js state, the same fields that stage raids) (code: checkTraps wrapper, fieldStoreDo 'rob')
+- if_you_dont_know_it_doesnt_show: another haven's snare is marked only once you have stood on its ground since it was set; yours always (code: snaresOnMap, travelTo wrapper)
+- one_store_per_keeper: the bearer's food is the pack and the stashes; a villager's own store (foodStore.js) is for villagers, so a successor's comes into the pack whole (kind, keeping, spoil day) and the Haven store closes; nothing kept is counted twice or lost (code: ownStoreToPack, mantleBecome wrapper)
+- numbers_from_simulation: the theft and seen rates are fallbacks marked here until a calibration replaces them; the catch odds are the engine's own (code: RATES)
+
+**Consumes:** mantleBecome (wrapped), ownStoreTake, stacksMatch, stockPantry, setTrap, craft, checkTraps, _trapCatchLine, tileAt (wrapped during checkTraps), travelTo (wrapped), foodCarcass, buryCache, digUpCache, playerCaches, hasItem, materialCount, stashState, state.otherVillages (x, y, name, pantryKcal, trust, commons), map.tiles[].traps/.wildlife/.trapShy
+
 ### fight-choices (`fightChoices.js`)
 The fight as choices, built from the real tbfight (ledger C11;
 
@@ -883,7 +898,7 @@ THE FINALE is a three-node campaign, not one fight (Steve 2026-10-11: "super spe
 - twenty_blades: the march starts at up to 20 allied blades — the largest army in the game, sized to the fighters the region could field (roads.js titanNeed, Steve 2026-11-19). (code: finale-campaign.js)
 - dead_stay_dead: allies slain in a node leave the muster; the next node marches with survivors. (code: finaleResolveNode)
 - camp_between: the coalition camps between nodes — player heals 50% of missing, allies 25%. Said aloud. (code: finaleInterlude)
-- heart_floor: the heart demands half the starting army (at most 10); a node re-face a quarter (at most 5); below that, re-muster (finaleReinforce) at trust cost. (code: titanEntryGate, heartFloor, nodeFloor)
+- heart_floor: the heart demands half the starting army (at most 10); a node re-face a quarter (at most 5); below that, re-muster (finaleReinforce) at trust cost. (code: titanEntryGate, heartFloor, nodeFloor) Alone (roads.js titanAlone), the floors are 0 (Steve 2026-12-16).
 - encore_costs: the encore's sacrifice takes items only — memories no longer satisfy it. (code: tbFiSacrifice wrap)
 - spoils_are_earned: the crew's tools (Red Pen, Leaked Script, Bad Note) are one-shot buttons in the heart only. (code: finaleCampaignButtons)
 - part_two_is_different: bloodied (<50%) starts part two — sky-fall zones, the credits, faster growth, the encore. Never the same fight twice. (code: fiFinaleHeart)
@@ -1041,7 +1056,7 @@ Central game controller. Owns state, map, day loop, actions, encounters, combat,
 ### gardenCultivation (`gardenCultivation.js`)
 Haven-sized beds, crop profiles, saved crop cycles and food-powered cultivation shared by player and NPC gardeners.
 
-**Provides:** gardenCapacity(), gardenCapacityHint(), gardenHarvestOrigin(plot), gardenProfile(pid, form), gardenCropProfile(plot), gardenPlant(plot, pid, day), gardenGrowthLeft(plot, day), gardenHarvestUnits(plot), gardenHarvestTaken(plot, day), gardenWorkGate(), gardenSlot(index), gardenMakeGate(), gardenMaintain(vid), reclaimGarden(vid), gardenMagicPlan(vid), gardenMagicGate(vid), cultivateGarden(vid), gardenKeeperReady(vid), setGardenKeeper(vid), gardenKeeperTurn(), gardenWeedFactor(plot), gardenExpectedUnits(pid), gardenSowValue(pid, form) -> {units, kcalHarvest, ripeDay, perDay, again, longWait}, gardenMagicCasters(), gardenMagicTurn(), gardenHands(), gardenStandIn(), gardenVolunteer(), gardenRipeWaiting()
+**Provides:** gardenCapacity(), gardenCapacityHint(), gardenHarvestOrigin(plot), gardenProfile(pid, form), gardenCropProfile(plot), gardenPlant(plot, pid, day), gardenGrowthLeft(plot, day), gardenHarvestUnits(plot), gardenHarvestTaken(plot, day), gardenWorkGate(), gardenHome() -> {x, y}, gardenHomeTile() -> tile|null, gardenSlot(index), gardenMakeGate(), gardenMaintain(vid), reclaimGarden(vid), gardenMagicPlan(vid), gardenMagicGate(vid), cultivateGarden(vid), gardenKeeperReady(vid), setGardenKeeper(vid), gardenKeeperTurn(), gardenWeedFactor(plot), gardenExpectedUnits(pid), gardenSowValue(pid, form) -> {units, kcalHarvest, ripeDay, perDay, again, longWait}, gardenMagicCasters(), gardenMagicTurn(), gardenHands(), gardenStandIn(), gardenVolunteer(), gardenRipeWaiting()
 
 **Rules:**
 - owned_magic: cultivation uses the actual player's or resident's own held abilities and food; per-bed daily limits survive replanting (code: gardenMagicPlan, gardenMagicGate, cultivateGarden)
@@ -1139,7 +1154,7 @@ Persistent grave markers at the Haven fire. Every villager burial raises a marke
 ### havenGrowth (`havenGrowth.js`)
 Haven growth milestones — the 12→24 population ladder (PROGRESSION.md §10, Steve 2026-10-10). Resource-based, System-announced, never deed-based, never calendar. Each tier visibly improves the Haven and grants real mechanics. The raid system gives the Palisade something to defend against.
 
-**Provides:** havenTier(), havenPopCap(), havenStores(), havenGrowthMeter(), havenGrowthDaily(), havenTierUp(), announceHavenBar(tier), havenNeedGossip(next), havenRaidTick(), lingeringRaiders(), lingerKeyFor(m), lingererKnowsBearer(m), answerLingerer(how, targetKey?), lingererSortie(targetKey?), raidPillage(v, kcal), hearthStretch(), granarySpoilBonus(foodState), famineGraceDays()
+**Provides:** havenTier(), havenPopCap(), havenStores(), havenGrowthMeter(), havenGrowthDaily(), havenTierUp(), announceHavenBar(tier), havenNeedGossip(next), havenRaidTick(), lingeringRaiders(), lingerKeyFor(m), lingererKnowsBearer(m), answerLingerer(how, targetKey?), lingererSortie(targetKey?), raidPillage(v, kcal), raiderWithdraw(m), hearthStretch(), granarySpoilBonus(foodState), famineGraceDays()
 
 **Rules:**
 - resource_based: tiers unlock on stockpile thresholds only (code: havenGrowth.js — havenGrowthDaily checks havenStores() vs HAVEN_TIERS req; no deed, calendar, or knowledge reads anywhere in the tier path)
@@ -1148,10 +1163,27 @@ Haven growth milestones — the 12→24 population ladder (PROGRESSION.md §10, 
 - reactive_raids: raids fire on world state, never a schedule (code: havenGrowth.js — havenRaidTick requires 3+ world monsters, 3k+ pantry kcal, 7-day cooldown, 18% roll; wealth draws teeth: 3 raiders, +1 above 12k pantry kcal and +1 above 24k, cap 5)
 - raid_raises_crisis: a raid raises an aid crisis reactively (the village looks to you; four call-for-help options said aloud). Raiders nobody meets LINGER at the treeline and gorge nightly (havenGrowthDaily) until driven off — the persistent threat the comms chain exists for. (code: havenRaidTick, 2026-10-10)
 - lingerers_fought_not_rolled: wave-4/5 lingerers are answered by "Endure it" (the default — the 6-day 'moved-on' valve) or a real costly played sortie (mustered fighters, real rations, real fieldFights — villagers can die). Never a flat button/roll. (code: lingererSortie, answerLingerer; design call #8, 2026-10-16)
+- beaten_back: a raider the door met that still stands, and a lingerer that drifts off, leave Haven's tile; only lingerers hold it, and they never walk onto the bearer (code: havenRaidTick, raiderWithdraw; monsterTurn lingering guard)
+- titans_dont_raid: the raid draft never takes a titan, campaign or network piece (code: havenRaidTick)
 - cap_ceiling: havenPopCap is the ceiling; intake reads it via housingCap (code: havenGrowth.js — havenPopCap; membership.js — housingCap takes max(shelters, 12+4*havenTier()))
 - no_consumption: reaching a tier does not eat the stockpile (code: havenGrowth.js — havenTierUp sets v.havenTier only; stores untouched)
 
 **Consumes:** state.village.pantry, state.village.wood, stashState().materials (wood, stone), pantryKcalLive(v), worldMonsters(), spawnWorldMonster(), removeWorldMonster(), fieldFight(), resolveWildMonsterEncounter(), progDaily() (wrapped: daily tier check + raid tick), pantryCapKcal() (wrapped: longhouse +25%)
+
+### haven-life (`havenLife.js`)
+Haven's social life as the play loop's evening decisions (ledger C12, Steve 2026-12-15: "So many social mechanics."; and C13, the Table seat and titans' musters). The classic screens reach these through "Everyone at Haven" (the beats row, the Haven panel, the person card, the chat box, the feast sheet, the grave markers). This layer gathers the same decisions, with the classic's own authored words, as data the play loop draws one at a time and the play-loop bot answers: what Haven is waiting on you for (asks), the people at Haven and what you can do with each (people), and what you can call the whole fire to (gatherings). Every choice runs the game's own function, the one the classic button runs. Nothing here decides an outcome.
+
+**Provides:** havenAsks() -> [{id, kind, eyebrow, text, choices:[{id, label, sub, ok, why}]}] every decision Haven is waiting on: the long way home (a changed reunion, a village on the road), beats (fold-in, a beg, raiders, a contested fire, petitioners, a crisis, the muster, lingerers, aid quests, relief, aid offered or begged, the System's favor), applications, the realm's links (demands, calls, crises, renegotiations, the first accord, a counter-offer, a war party), the national court and the Broken Crown, the relay (who holds it, a System scene on the wires), stage choices, a leadership challenge, a justice confrontation, the Table's seat and the titans' war, havenAnswer(askId, choiceId) -> {ok, why}: runs the classic answer for that choice, havenPeople() -> [{vid, name, line, acts}] Haven's people here tonight and what you can do with each, havenPersonActs(vid) -> [{id, label, sub, ok, why, opts?}] the person card's verbs (talk, give food, ask for help, ask about, comfort, amends, mediate, support, rally, confront, their request, a use-name), havenPersonDo(vid, actId, arg) -> {ok, why, naming?}: runs the verb (startConvo, giveFood, assignTask, askAbout, comfort, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, completeVillageQuest, bestowUseName), havenGatherings() -> [{id, group, label, sub, ok, why}] the whole fire: a feast, the graves, a shelter (fire); the realm's links (tribute, grain, the old debt, the aid debt, asking for aid, renegotiate, bid, break away, the league granary); the neighbours (propose a link, a covenant, a trade league, an understanding, muster a war party, sow a feud, feed a famine); the standing ladder (the feast bundle's buy-out, a capstone deed); the relay (the holder's log, a confrontation, the bearer's own verbs and abilities); backing someone for the Table, havenGatherDo(id, arg) -> {ok, why}, havenTalk(vid) -> {ok}: opens the conversation (startConvo), havenTalkState(vid) -> {active, name, line, last, choices} (convoUI), havenTalkReply(vid, choiceId) -> {ok, ended} (convoTurn), havenTalkEnd(vid) -> {ok, ended} (endConvo), havenLifeLog() -> state.havenLifeLog {asks, answers, acts, talks, replies, gathers} counts by id for sims and tests
+
+**Rules:**
+- real_engine: every choice calls the same Game function with the same arguments as the classic button (code: ASKS[].answer, havenPersonDo, havenGatherDo)
+- authored_words: the text of each ask is the classic beat's own sentence (app.js beatsRowHTML, the Haven panel), its emoji dropped (code: ASKS[].text)
+- one_at_a_time: asks come in the classic row's order; the play loop shows the first (code: havenAsks)
+- adults_only: naming is a use-name for a living adult resident, through useNameAvailable and bestowUseName; there are no newborns (code: havenPersonActs 'usename')
+- doesnt_show: people show as Haven knows them (displayName), trust as the game's own bands (trustTone), never numbers (code: havenPeople)
+- table_never_gates_on_godhood: the seat is offered exactly when tablePreview says it is ready; nothing here reads godhood (code: ASKS table)
+
+**Consumes:** state.pendingFold/pendingBeg/pendingRaidDefense/pendingSuccession/pendingPetition/pendingAidQuest/activeAidQuest/relief/pendingAidOffer/pendingAidBeg/pendingSystemFavor/pendingCounter/pendingRaid/pendingAccord/pendingGlobal, village.shelterMustered, village.challenge, answerFoldOffer, answerBeg, answerRaidDefense, answerSuccession, petitionInterview, conductPetitionMoot, answerPetition, aidCrisis, aidCryAbilities, callForHelp, shelterStandDown, shelterMuster, shelterThreatNearHaven, lingeringRaiders, answerLingerer, answerAidQuest, handInAidQuest, abandonAidQuest, answerRelief, answerAidOffer, answerAidBeg, answerSystemFavor, mshipState, judgeApplication, acceptApplication, refuseApplication, villageLinks, answerDemand, answerDefenseCall, answerTradeCall, answerCovenantCrisis, answerRenegotiation, answerAccord, answerCounter, answerRaid, answerGlobalChoice, stageChoicesOpen, answerStageChoice, challengeSiteOptions, yieldChallenge, standGround, justicePendingConfront, justiceRespond, justiceRestitutionOwed, tablePreview, tableOfferSeatTaker, tableFacilitate, villagerAscensionScore, titanSelfActions, titanSelfDo, startConvo, convoUI, convoTurn, endConvo, giveFoodOptions, giveFood, delegateTasks, assignmentFor, assignTask, askAbout, comfortOptions, comfort, canMakeAmends, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, villageQuestStatus, completeVillageQuest, useNameAvailable, bestowUseName, npcMood, npcNeeds, trustTone, personActivityLine, hostFeast, graves, payGraveRespects, examineGrave, buildShelter, payTribute, tendLink, callInArrears, forgiveArrears, repayAidDebt, aidRequestable, requestAid, renegotiateLink, bidForPrimacy, breakLink, leaguePool, drawLeaguePool, villageLinks, knowsVillage, proposeLink, proposeCovenant, proposeTrade, raidVillage, proposeAlliance, isAllied, feudPairs, foreignPolities, linkWith, sowFeud, aidVillage, villageLadder, feastBundleBuyOut, ladderCapstones, ladderCapstoneReady, ladderCapstoneDelivered, ladderDeliverCapstone, answerNationalChoice, _leaguePoolRate, nomadDrive.pendingChoice/changedTap/pendingVillageEncounter/villageTap, switchboard, switchboardCandidates, appointSwitchboard, claimRelay, switchboardLog, confrontSwitchboard, relayProbe, relayReroute, relayDeepen, relayCommune, pendingRelayScene, relaySceneById, relayAnswer, relayHas, relayLeanLabel, relayTranslate, relaySanctuary, relayAdvocate, relayRewrite, relaySkim, relaySight, relayCarry
 
 ### held-places (`heldPlaces.js`)
 Some places start held by a resident monster (Steve 2026-12-16:
@@ -1360,6 +1392,19 @@ Procedural foundation. Procedural depth before more systems.
 - lived_events_written: true (code: lifeseed.js — recordLifeseedEvent writes vp.lifeseed.lived; convoDrift reads it)
 
 **Consumes:** state.seed
+
+### loot-claims (`lootClaims.js`)
+Who gets the loot (ledger C9; Steve 2026-12-15: "Yes some loot items should refill, others are first come first serve is my instinct but might need to be simulated"). Three classes of found loot already in the world: the rooms of a ruin or building (searchRoom), the found caches and wrecks (landmarks: cache, wreck) and a den's hoard (landmarks: lair, once its guardian is gone). Each class is either first come, first served (paid once, and the people of other havens and Haven's own people out working can take it before you) or refilling (it comes back some days after it was taken). Which class is which is set by the panel scripts/loot-panel.js and written to early-variety.json "loot"; the rates are marked fallbacks there.
+
+**Provides:** lootRules() -> {classes: {rooms, caches, hoard}} the rules in force (early-variety.json loot), lootClassOf(kind) -> 'rooms' | 'caches' | 'hoard' | null for a landmark kind ('lair' is the hoard), lootDaily() -> the day's claims: first-come loot taken by others, refilling loot come back (called from progDaily), lootTakenHere() -> {by, day, cls} when someone else took the loot on the bearer's tile and it is not yet told, lootLedger() -> state.lootClaims {taken: [...], refilled: [...], got: [...]} for sims and tests
+
+**Rules:**
+- first_come_is_real: loot another haven or Haven's own people took is gone for you; its food goes to them (the other haven's pantryKcal; one of ours carries it home as a haul, their keeper's share into their own store and the rest to Haven's pantry, never both), never into thin air (code: lootDaily, _lootGiveTaker)
+- learned_at_the_spot: you learn it was taken when you get there (the room, the cache), in the place's own words, with whose tracks if you could know them (code: searchRoom and landmarkArrive wrappers)
+- refill_is_the_same_loot: a refilled spot pays its own authored reward again (landmarks _lmGive, searchRoom's finds), never a new table (code: lootDaily)
+- numbers_from_simulation: the mode per class comes from scripts/loot-panel.js; take and refill rates are fallbacks marked in the data until a calibration replaces them (code: early-variety.json loot)
+
+**Consumes:** Game.data.earlyVariety.loot, state.pois (landmarks), state.searchedRooms (searchRoom), state.otherVillages, state.village, searchRoom (wrapped), landmarkArrive (wrapped), progDaily (wrapped), stockPantry, keepHaul, catchKindNamed, displayName, getPerson
 
 ### membership (`membership.js`)
 Village membership. Joining, leaving, exile status.
@@ -1689,6 +1734,18 @@ The fight in the play loop's place scene (ledger C11; Steve
 
 **Consumes:** —
 
+### playloop-haven (`playloop-haven.js`)
+The play loop's Haven, its people and the wild's snares and stashes, drawn as the play loop's own cards (ledger C8, C12, C13). Evening at Haven: what Haven is waiting on you for, one decision at a time (havenAsks); Haven's people tonight and what you can do with each, the conversation itself, a use-name, and the whole fire (feast, graves, shelter, the realm's links, backing someone for the Table). The Table's own sitting (the seat, the doors, the finals) as a play-loop screen. On a place: set a snare, bury or dig up a stash, empty another haven's snare. On the dawn map: every snare you have seen and your stashes. DOM only: in node it does nothing; the engine is havenLife.js and fieldStores.js.
+
+**Provides:** Scattering.PlayLoopHaven.eveningCard(st) -> the evening's Haven card, or '' (an ask, the people list, a person, a conversation, a naming), Scattering.PlayLoopHaven.peopleRow() -> the evening's "Haven's people" choice, Scattering.PlayLoopHaven.tableScreen(st) -> the Table's sitting as a full play-loop screen while the Table waits on a choice, or '', Scattering.PlayLoopHaven.drawsTable() -> true while the play loop draws the Table (app.js then opens no Table sheet), Scattering.PlayLoopHaven.placeRows() -> the place screen's snare and stash choices, Scattering.PlayLoopHaven.placeRowsSplit() -> {top, later}: setting a held snare, digging your stash and an open bury list on top; the rest under "More here", Scattering.PlayLoopHaven.mapMarks(known) -> SVG marks for snares and stashes on the dawn map, Scattering.PlayLoopHaven.wire(root, h) -> wires this file's buttons (h: {rerender}), Scattering.PlayLoopHaven.ui -> this file's screen state
+
+**Rules:**
+- one_screen: one decision at a time; long lists (people, replies, the Table's prompt) are opened lists that scroll inside their card (DIRECTIVES, PHONE-FRAME) (code: askCard, listCard, talkCard, tableScreen)
+- real_engine: every press calls Game.havenAnswer / havenPersonDo / havenTalkReply / havenGatherDo / fieldStoreDo / chooseTableOption, which run the game's own functions (code: wire)
+- classic_reachable: "Everyone at Haven" stays at the foot of the people list (code: listCard)
+
+**Consumes:** Game.havenAsks/havenAnswer/havenPeople/havenPersonActs/havenPersonDo/havenTalkState/havenTalkReply/havenTalkEnd/havenGatherings/havenGatherDo (havenLife.js), Game.fieldStoreActions/fieldStoreBuryOptions/fieldStoreDo/snaresOnMap (fieldStores.js), Game.fieldChoices (fieldChoices.js: its snare row replaces ours), Game.chooseTableOption, state.scholar.tableChoices (table.js), Scattering.PlayLoop.ui (playloop.js)
+
 ### playloop-held (`playloop-held.js`)
 Held places on the play loop's screens (ledger C10; Steve
 
@@ -1701,6 +1758,16 @@ Held places on the play loop's screens (ledger C10; Steve
 
 ### playloop-roads (`playloop-roads.js`)
 Villagers' own roads, told in their own words at the evening
+
+**Provides:** —
+
+**Rules:**
+—
+
+**Consumes:** —
+
+### playloop-scatter (`playloop-scatter.js`)
+The play loop's screens for a scattered party (Steve
 
 **Provides:** —
 
@@ -1812,7 +1879,7 @@ The village relay as a PLAYABLE path — "enter the matrix". The Bearer may clai
 ### roads (`roads.js`)
 THE THREE ROADS (Steve 2026-11-19: each rung up to national represents "larger groups of organized efforts, either via cooperative, chaos, or domination at each larger level of stakes"; "Chaos must actually be a viable strategy- how does it get you to the table?"). Cooperation (links, covenants, trade) and domination (the war party, the yoke) already had verbs; this module adds the chaos road (plunder, sown feuds, broken realms, baited titans), its own regional and national rungs, and the road-shaped titan musters (a yoke sends levies, a realm musters as a realm, a wounded titan needs fewer blades). Data: src/data/roads.json.
 
-**Provides:** roadsCfg(), roadsState(), havenRoads() -> {coop, dom, chaos, lead}: how far Haven has gone down each road (read-only), villageFeuding(vid), villageInDisorder(vid), chaosVictimsActive(), chaosVictimsEver(), roadsPlunder(pendingRaid) -> answerRaid('plunder'): strike and leave, sowFeud(aId, bId), feudPairs() -> set two neighbours against each other, feudTick() -> weekly: feuding villages raid each other, _checkChaosRegional() -> The Storm Front (regional by chaos), _checkChaosNational(), answerChaosCrown(how), chaosRealmHolds() -> The Broken Crown (national by chaos), titanNeed(titanId) -> blades a titan needs now: sized to the region's fighters, fewer when wounded (the Network keeps its number), titanPiece(titanId), titanHavenCap(), titanRegionFighters() -> the piece the march faces, Haven's own cap, the region's fighters, titanLevyFor(link), titanRealmQuotaMult(link) -> the road-shaped musters, baitTitan(titanId, villageId), baitTargets(titanId) -> lead a titan into a rival's land, roadsDaily() -> called from hierarchyDaily
+**Provides:** roadsCfg(), roadsState(), havenRoads() -> {coop, dom, chaos, lead}: how far Haven has gone down each road (read-only), villageFeuding(vid), villageInDisorder(vid), chaosVictimsActive(), chaosVictimsEver(), roadsPlunder(pendingRaid) -> answerRaid('plunder'): strike and leave, sowFeud(aId, bId), feudPairs() -> set two neighbours against each other, feudTick() -> weekly: feuding villages raid each other, _checkChaosRegional() -> The Storm Front (regional by chaos), _checkChaosNational(), answerChaosCrown(how), chaosRealmHolds() -> The Broken Crown (national by chaos), titanNeed(titanId) -> blades a titan needs now: sized to the region's fighters, fewer when wounded (the Network keeps its number), titanPiece(titanId), titanHavenCap(), titanRegionFighters() -> the piece the march faces, Haven's own cap, the region's fighters, titanAlone() -> true when no neighbour has an adult left to send: Haven may face a titan alone (Steve 2026-12-16), titanLevyFor(link), titanRealmQuotaMult(link) -> the road-shaped musters, baitTitan(titanId, villageId), baitTargets(titanId) -> lead a titan into a rival's land, roadsDaily() -> called from hierarchyDaily
 
 **Rules:**
 - chaos_is_a_road: the chaos road reaches regional (two neighbours broken), national (a realm broken, or two villages in disorder at once) and the Table (the Storm door, table-storm.js), without links. (code: roads.js)
@@ -1820,6 +1887,7 @@ THE THREE ROADS (Steve 2026-11-19: each rung up to national represents "larger g
 - feuds_turn_raids: a village feuding with another raids it, not Haven. (code: feudTick, membership.js migrationDaily)
 - disorder_core: a village in disorder keeps the core in roads.json disorder.keepFloor (4, as in peace: lower emptied the region). (code: membership.js migrantSources)
 - wounded_titan_needs_fewer: a titan's blade gate scales with its remaining health, floored. (code: titanNeed, titans.js)
+- alone_is_allowed: in a bled-out region (no neighbour adult left, as titanRegionFighters counts them) the blade gate opens to Haven alone; the titan is not made weaker (Steve 2026-12-16: "Yes, alone is allowed"). (code: titanAlone; titans.js titanMusterReady; finale-campaign.js floors)
 
 **Consumes:** state.otherVillages, foreignPolities(), hierarchyState(), linkWith(), _otherVillage(), _nudgeOpinion(), _removePantryKcal(), _fireRegionalDawn(), _musterAway(), _sendAwayParty(), takeCaptives(), registerDeath(), havenViewership(), recordMoment(), ledgerAdd(), worldMonsters(), titanDef(), _migFace()
 
@@ -1861,6 +1929,16 @@ In-world discovery of the scale ladder — traveler word, villager mentions, Sys
 - the_moment_survives_accord: the first-accord moment restages with the next link if the first gesture dies unmade (mirrors hierarchy.js the_moment_survives). (code: scaleDiscovery.js)
 
 **Consumes:** state.otherVillages, state.scholar.day
+
+### scatter (`scatter.js`)
+When a raid breaks Haven, its people scatter (Steve 2026-12-16:
+
+**Provides:** —
+
+**Rules:**
+—
+
+**Consumes:** —
 
 ### shelter (`shelter.js`)
 The shelter/evacuate verb — engine-honest villager protection during apex threats (sim-siegeroster 2026-10-15: the muster beat fired and read well but moved nothing because no verb existed to move villagers off a threatened tile). shelterVillagers() moves villagers to Haven, inside the hall, behind a barricaded door: the wild router cannot jump them, the raid draft cannot spend them, duties skip them (they are mustered, not working). The cost is legible — lost production while sheltered, and unmet raiders linger and gorge (the existing havenGrowth mechanic). Release returns them to agency; inside is home, their own duties move them back out.
@@ -2356,7 +2434,7 @@ Villager AI. Villagers act on their own with goals and routines.
 ### villager-brain (`villager-brain.js`)
 The villager's one decision core. Every feeder (needs, goals, win plan, standing assignment, duty ads, expedition, bonds) offers candidates; each is scored as base weight x a compensated product of 0..1 curves (personality, trust, believed danger, believed village need, body, kit, origin, plus the feeder's own); a standing pursuit earns a commitment bonus across days; the pick is a deterministic weighted draw among the top three distinct activities. Also the villager's spatial sense (own place memory) and the on-grid intent that acts the commitment out.
 
-**Provides:** vbrainScorePick(vid, cands, opts), vbrainLogGate(vid, kind, gateId, detail), vbrainFeedExtras(vid, cands, hx, hy), vbrainAlignObjective(vid, o, hx, hy), vbrainCommit(vid), vbrainMarkPerception(vid, reason), vbrainShouldRefresh(vid, opts), vbrainLastLog(vid), vbrainLogs(live), vbrainSpatialTarget(vid, purpose, hx, hy, reach), vbrainNotePlace(vid, x, y, patch), vbrainTellPlace(fromVid, toVid), vbrainForageYield(vid, away, roll), vbrainExpeditionQuarry(vid, pool, roll), vbrainGridIntent(vid), vbrainExecuteDepart(vid, hx, hy, announce), winPlanDepartFitness(vid, members), vbrainOwnsDawn(), dutyFeedCands(vid), assignFeedCand(vid)
+**Provides:** vbrainScorePick(vid, cands, opts), vbrainLogGate(vid, kind, gateId, detail), vbrainFeedExtras(vid, cands, hx, hy), vbrainAlignObjective(vid, o, hx, hy), vbrainCommit(vid), vbrainMarkPerception(vid, reason), vbrainShouldRefresh(vid, opts), vbrainLastLog(vid), vbrainLogs(live), vbrainSpatialTarget(vid, purpose, hx, hy, reach), vbrainNotePlace(vid, x, y, patch), vbrainTellPlace(fromVid, toVid), vbrainForageYield(vid, away, roll), vbrainKnowTurf(vid, cx, cy, ring, count), vbrainExpeditionQuarry(vid, pool, roll), vbrainGridIntent(vid), vbrainExecuteDepart(vid, hx, hy, announce), winPlanDepartFitness(vid, members), vbrainOwnsDawn(), dutyFeedCands(vid), assignFeedCand(vid)
 
 **Rules:**
 - vbrain_one_dawn_entry: every dawn lead pick (gate or lottery) is recorded through this module so one log explains the choice (code: vbrainScorePick, vbrainLogGate)
@@ -2364,7 +2442,7 @@ The villager's one decision core. Every feeder (needs, goals, win plan, standing
 - vbrain_top3_deterministic: the pick is a weighted draw among the top three distinct activities scoring at least 34% of the best, rolled from a hash of villager, day and a per-villager sequence — never Math.random; opts.rng is a test probe only (code: vbrainScorePick)
 - vbrain_pursuit_commitment: what a villager chose yesterday scores 15% higher today while it is still offered; the pursuit survives a day's gate interruption and lapses after three days unchosen (code: vbrainScorePick)
 - vbrain_assignment_binding: a standing assignment's weight keeps every other candidate under the 34% band, so the player's order stays the day's pick (code: assignFeedCand, vbrainScorePick)
-- vbrain_own_places: outdoor targets, away-forage yield and expedition quarry read only the villager's own place memory (walked, told, origin-seeded) and own sightings; unknown ground is a scored exploration choice (code: vbrainSpatialTarget, vbrainForageYield, vbrainExpeditionQuarry)
+- vbrain_own_places: outdoor targets, away-forage yield and expedition quarry read only the villager's own place memory (walked, told, origin-seeded, or an adopted far record's turf) and own sightings; unknown ground is a scored exploration choice (code: vbrainSpatialTarget, vbrainForageYield, vbrainExpeditionQuarry)
 - vbrain_no_codex_no_roster_scan: known prey is the village animal ledger or game the villager saw; a teach ad needs a present person the teacher has not yet taught — never the scholar's Codex or other heads (code: dutyFeedCands)
 - vbrain_grid_acts_commitment: on the watched grid a calm villager walks to and stays at the dawn commitment's work; it is movement and narration only, pays no energy/work/social, and the needs ladder still interrupts (code: vbrainGridIntent)
 - vbrain_feeders_not_deciders: goals bias, win-plan stage intents, EXPEDITION, bond/link social ads, and duty ads from believed needs feed candidates here; agency chance-rolls and win-plan re-decides stop owning the day when this module is loaded (code: vbrainFeedExtras, vbrainExecuteDepart)

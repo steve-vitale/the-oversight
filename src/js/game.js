@@ -10900,6 +10900,19 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // at their fire (see tickJoinedVillage). Same watermark (village.day),
     // so catch-up and live ticks never double-count. Does NOT regrow tiles;
     // callers own the regrow (catchUpSim per sim day, endDay once per day).
+    // farLandFactor(day): what the land gives a neighbour's hands on a world
+    // day, by the same reckoning Haven's own people live under
+    // (villagerMealDay): the difficulty curve's production times the
+    // season's food (villagePressure.js seasonFoodFactor). Coordinator
+    // 2026-12-17: "Off-screen neighbours shouldn't live in a kinder world
+    // than on-screen ones." Measured: the far record had lived at 1.0
+    // while Haven's people in the same days made 0.65-0.92 of it.
+    farLandFactor(day) {
+      let f = 1;
+      try { if (this.curveAt) { const p = this.curveAt(day).production; if (typeof p === 'number' && isFinite(p)) f *= p; } } catch (e) { console.warn('[far] curve', e); }
+      try { if (this.seasonFoodFactor) { const s = this.seasonFoodFactor(day); if (typeof s === 'number' && isFinite(s)) f *= s; } } catch (e) { console.warn('[far] season', e); }
+      return Math.max(0, f);
+    },
     simVillageDay(village) {
       // forage: knowledge-scaled, like the player's village. Strangers in a
       // strange land start near 60% self-sufficient and learn — the same
@@ -10941,9 +10954,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // rest is ranging, traps, and work the sim doesn't map, covering about
       // 60% of need. Strangers start near 60% self-sufficient and learn.
       // A stripped turf means lean days; lean days mean hunger.
-      const fromTurf = Math.min(village.population * perPerson * strategyBonus, turf);
+      // THE SAME YEAR (farLandFactor): the curve and the season cut their
+      // hands and their ranging as they cut Haven's people's.
+      const land = this.farLandFactor(village.day);
+      const fromTurf = Math.min(village.population * perPerson * strategyBonus * land, turf);
       const stillHungry = Math.max(0, need - fromTurf);
-      const ranged = Math.min(stillHungry, need * 0.6);
+      const ranged = Math.min(stillHungry, need * 0.6 * land);
       const forage = fromTurf + ranged;
       village.pantryKcal += forage;
       // VISIBLE COMPETITION (forager loop 2026-10-05): the world only sees
@@ -11073,9 +11089,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             else if (focus === 'forager' && ((tileTypes['grove'] || 0) + (tileTypes['forest_floor'] || 0) >= 4)) strategyBonus = 1.25;
             else if (focus === 'scavenger' && ((tileTypes['ruin'] || 0) >= 1)) strategyBonus = 1.2;
           } catch (e) {}
-          var fromTurf = Math.min(v.population * perPerson * strategyBonus, turf);
+          var land = this.farLandFactor(v.day || 0); // the same year as simVillageDay
+          var fromTurf = Math.min(v.population * perPerson * strategyBonus * land, turf);
           var stillHungry = Math.max(0, need - fromTurf);
-          var ranged = Math.min(stillHungry, need * 0.6);
+          var ranged = Math.min(stillHungry, need * 0.6 * land);
           v.pantryKcal = Math.max(0, (v.pantryKcal || 0) + fromTurf + ranged - need);
           v.pantryKcal = Math.min(v.pantryKcal, mouths * 8000);
           v.day = (v.day || 0) + 1;
@@ -13512,7 +13529,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       this.state.scholar.insideHaven = false;
       // Party/followers travel with you — they're outside too, same sub-state.
       try { for (const vid of this.travelingWith()) this.npcSetInside(vid, false); } catch (e) {}
-      const ht = this.tileAt(4, 4);
+      // the home fire's tile (w8 2026-12-17: the village's own position, not (4,4))
+      const _hh = this.gardenHome ? this.gardenHome() : { x: 4, y: 4 };
+      const ht = this.tileAt(_hh.x, _hh.y);
       if (ht && ht.type === 'haven') ht.detail = null;
       // WORLD MONSTERS (Steve 2026-10-06): monsters live on tiles, not on
       // you. The one you left behind STAYS behind (continuity — it's still
@@ -19574,7 +19593,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     villageEvent(type, opts) {
       opts = opts || {};
       const v = this.state.village;
-      const atHaven = this.map.px === 4 && this.map.py === 4;
+      // at the fire of the village you live in (w8 2026-12-17: an adopted
+      // fire is not tile (4,4); gardenHome is the village's own position)
+      const _home = this.gardenHome ? this.gardenHome() : { x: 4, y: 4 };
+      const atHaven = this.map.px === _home.x && this.map.py === _home.y;
       if (type === 'monster_attack') {
         if (!atHaven) return;
         // KNOWLEDGE (2026-11-14): a villager who knows Managing Fear takes
@@ -23863,7 +23885,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // gardenPlots(): the haven tile's plots. Plots live on the haven tile —
     // home is where the garden is.
     gardenPlots() {
-      const t = this.tileAt(4, 4);
+      // the beds behind the hall of the village you live in (gardenHome)
+      const h = this.gardenHome ? this.gardenHome() : { x: 4, y: 4 };
+      const t = this.tileAt(h.x, h.y);
       if (!t) return [];
       t.plots = t.plots || [];
       return t.plots;
@@ -23906,7 +23930,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const gate = this.gardenGate('make');
       if (!gate.ok) { this.say(gate.reason); return null; }
       const {x,y} = this.gardenSlot(plots.length);
-      this.genDetail(4,4)[y][x] = 'dirt';
+      { const h = this.gardenHome ? this.gardenHome() : { x: 4, y: 4 }; this.genDetail(h.x, h.y)[y][x] = 'dirt'; }
       const scholar = this.state.scholar;
       scholar.kcal = Math.max(0, (scholar.kcal || 0) - 120);
       plots.push({ pid: null, plantedDay: 0, lastTend: 0, lastHarvest: 0, weeds: 0, dead: false });
@@ -34685,7 +34709,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           v.scattered = true;
           try { this.state.runEnd = { reason: 'village-lost', why: 'scattered', day: (this.state.scholar || {}).day || 0 }; } catch (e) {}
           this.over = true; this.villageLost = true;
-          this.say(`Haven couldn\'t hold. On the ${famineLimit === 3 ? 'third' : 'fifth'} hungry day, people started walking — in different directions. The scattering, again.`);
+          // On the road (scatter.js), the food they carried ran out first.
+          if (this.scatterActive && this.state.scatter && !this.state.scatter.adoptedDay) this.say(`The road was longer than the food. On the ${famineLimit === 3 ? 'third' : 'fifth'} hungry day, the last of Haven's people stopped walking together. The scattering, again.`);
+          else this.say(`Haven couldn\'t hold. On the ${famineLimit === 3 ? 'third' : 'fifth'} hungry day, people started walking — in different directions. The scattering, again.`);
           this.wipe();
         }
       } else {
@@ -37010,6 +37036,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (k.charAt(0) === '_') return;
           titanIds[k] = true;
           if (tdefs[k] && tdefs[k].monster) titanIds[tdefs[k].monster] = true;
+          // A titan's campaign pieces too (the finale's crew and opening):
+          // the haven-fights census (2026-12-16) saw a feast's cast draw
+          // THE COMMERCIAL BREAK to Haven's edge, a titan piece no muster
+          // stood behind, refused at every face for the rest of the run.
+          const nodes = (tdefs[k] && tdefs[k].campaign && tdefs[k].campaign.nodes) || [];
+          for (const n of nodes) { const nid = typeof n === 'string' ? n : (n && (n.monster || n.id)); if (nid) titanIds[nid] = true; }
         });
       } catch (e) {}
       const pool = this.data.monsters.filter(m => (m.wave || 1) <= wave && m.waterAffinity !== 'in' && !titanIds[m.id]);

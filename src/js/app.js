@@ -13195,7 +13195,7 @@
       // waiting fight/story choice with an ordinary work shortcut.
       if(/Garden: .*crop bed|^You clear a dead bed/m.test(feedback)&&
         Game.playerTile()?.type==='haven'&&!Game.pendingEncounter&&!Game.state.activeContest&&
-        (Game.tileAt(4,4)?.plots||[]).some(p=>p.dead)){
+        (Game.gardenHomeTile()?.plots||[]).some(p=>p.dead)){
         const state=Game.state,actor=state.scholar,bearer=actor.villagerId;
         const button=document.createElement('button');button.className='self-btn';
         button.dataset.fieldRecoverGarden='';button.textContent='Recover garden';
@@ -15632,7 +15632,7 @@
     const actor=state.scholar, dayBefore=actor.day, ticksBefore=actor.dayTicks;
     const healthBefore=actor.health,waterBefore=actor.hydration,bearerBefore=actor.villagerId;
     // Read existing beds only: reporting must not initialize a garden.
-    const bedsBefore=(Game.tileAt(4,4)?.plots||[]).map(p=>({pid:p.pid,dead:!!p.dead}));
+    const bedsBefore=(Game.gardenHomeTile()?.plots||[]).map(p=>({pid:p.pid,dead:!!p.dead}));
     // Include village-only decisions and foreign agreements in the same checkpoint.
     const actionBefore=persistAction?JSON.stringify({actor,combat:Game.tbfight,village:state.village,otherVillages:state.otherVillages,stageBeats:state.stageBeats}):null;
     const woodBefore=state.village.wood||0,tierBefore=state.village.havenTier||0,kcalBefore=actor.kcal;
@@ -15665,7 +15665,7 @@
     if(overnight&&!Game.over){
       // Final condition and earlier night events are different facts. Keep
       // physical losses ahead of unlocks/chatter, without changing the log.
-      const beds=Game.tileAt(4,4)?.plots||[];
+      const beds=Game.gardenHomeTile()?.plots||[];
       const lost=bedsBefore.filter((p,i)=>p.pid&&!p.dead&&beds[i]?.dead).length;
       const warnings=lines.filter(t=>/^⚠|^☠/.test(t)).map(t=>{
         if(/^⚠ STARVING:/.test(t))return /health and energy falling/.test(t)
@@ -17599,7 +17599,9 @@
     if (s.relicChoices && !sheetQueued('offer-relic')) {
       relicSheet();
     }
-    if (s.tableChoices && !sheetQueued('the-table')) {
+    // The play loop draws the Table as its own screen (playloop-haven.js, C13).
+    const plTable = (() => { try { const H = globalThis.Scattering.PlayLoopHaven; return !!(H && H.drawsTable()); } catch (e) { console.warn('[playloop] table sheet', e); return false; } })();
+    if (s.tableChoices && !sheetQueued('the-table') && !plTable) {
       tableSheet();
     }
     // MOOT REDESIGN: post-System accusations auto-offer the case file sheet.

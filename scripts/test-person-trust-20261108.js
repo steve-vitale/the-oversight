@@ -211,10 +211,34 @@ const BASELINE = {
   // different death list each time: no single lever restores the old run.
   // Bisected: e972d70af passes the previous pin. Measured twice, identical.
   // Tolerance stays ±25%; no assertion loosened.
+  // Merged with agent/w8's rare Haven raids (chanceScale 0.25, Steve "Haven
+  // fights should be rare"; w8 had re-pinned for it alone): the combined
+  // tree passes this pin, measured twice identical (EAT 19, SEEK 12, FORAGE
+  // 6, HUNT 11, WATER 223, no HAUL; entries 78, maxTrust 58, trustedOpen 6).
+  // Re-pinned 2026-12-17 (the real draft's distinct-roles swap looks
+  // through the whole draw, on purpose: agent/w10 90dd73b3f. The duo legs
+  // made a draw all payoffs, and the old near-3 window could not find a
+  // distinct role, so ladder.js "the sheet's roles are distinct" failed):
+  // a different sheet is offered on this seed, so its 30-day trajectory
+  // moves. FORAGE 5 -> 10 and HUNT 10 -> 15 leave the bar; WATER 223 -> 224,
+  // EAT 19, SEEK 12 -> 13, LEAVE 1 stay inside; entries 82, maxTrust 67,
+  // trustedOpen 7. Bisected: the base garden-revamp-goals b4af5d3f2 passes
+  // the previous pin. The same base with only godpath.js and godpaths.json
+  // from agent/w10 fails with these exact numbers. Measured on both trees,
+  // identical. Only the failing kinds move; tolerance stays ±25%; no
+  // assertion loosened.
   maxTrust: 64,
   entries: 68,
   trustedOpen: 7,
-  kinds: { LEAVE: 1, WATER: 223, EAT: 19, VISIT: 6, FORAGE: 5, SEEK: 12, HUNT: 10 },
+  // Merged with agent/w12 (2026-12-17; snares, stashes and loot claims,
+  // fieldStores.js and lootClaims.js, and one store per keeper): FORAGE
+  // 10 -> 7 and HUNT 15 -> 8 leave the bar; WATER 241, EAT 17, SEEK 12,
+  // LEAVE 1, HAUL 1 stay inside; entries 96, maxTrust 78, trustedOpen 7.
+  // Bisected: the merged tree with those two modules out of index.html
+  // gives the pin above exactly (FORAGE 10, HUNT 15, entries 82, maxTrust
+  // 67). Measured twice, identical. Only the failing kinds move; tolerance
+  // stays ±25%; no assertion loosened.
+  kinds: { LEAVE: 1, WATER: 223, EAT: 19, VISIT: 6, FORAGE: 7, SEEK: 12, HUNT: 8 },
 
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];
