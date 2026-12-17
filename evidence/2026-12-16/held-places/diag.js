@@ -97,6 +97,90 @@ function instrument(Game, ctx) {
     bump(ctx, m && m.holds ? 'dVillMeetHeld' : 'dVillMeetWild');
     return o.apply(this, a);
   });
+  // ---- Round 5: where the food goes (a kcal ledger) ----
+  // Every traced call keeps its own change to the pantry (P) and to the
+  // bearer's pack (Q), net of the traced calls inside it, so nothing is
+  // counted twice: dFPin_<key>/dFPout_<key>, dFQin_<key>/dFQout_<key>.
+  // Top-level frames (the policy's hooks, the harness's waits, the night)
+  // also sum to dFPtop/dFQtop, to check against the run's start and end.
+  const pantryNow = () => { try { return Game.pantryKcal ? Game.pantryKcal() : 0; } catch (e) { console.warn('[diag] pantry', e); return 0; } };
+  const packNow = () => { let t = 0; try { for (const i of ((Game.state.scholar || {}).inventory || [])) t += (i.kcalEach || 0) * (i.units == null ? 1 : i.units); } catch (e) { console.warn('[diag] pack', e); } return t; };
+  const stack = [];
+  const SPLIT = /(^|>)(endDay|sleep|villageEats|villageLives|villageMeal|villagerMealDay|tickAction|counterDo)$/;
+  const frame = (k, run) => {
+    const f = { k, p0: pantryNow(), q0: packNow(), cp: 0, cq: 0, split: !stack.length || SPLIT.test(k) };
+    stack.push(f);
+    try { return run(); } finally {
+      stack.pop();
+      const dp = pantryNow() - f.p0, dq = packNow() - f.q0, sp = dp - f.cp, sq = dq - f.cq;
+      if (sp) bump(ctx, (sp > 0 ? 'dFPin_' : 'dFPout_') + k, Math.round(Math.abs(sp)));
+      if (sq) bump(ctx, (sq > 0 ? 'dFQin_' : 'dFQout_') + k, Math.round(Math.abs(sq)));
+      if (stack.length) { const t = stack[stack.length - 1]; t.cp += dp; t.cq += dq; }
+      else { bump(ctx, 'dFPtop', Math.round(dp)); bump(ctx, 'dFQtop', Math.round(dq)); }
+    }
+  };
+  ctx.dFtrace = frame;
+  const traced = (name, keyOf) => wrap(name, function (o, a) { const self = this; let k = name; try { k = keyOf ? keyOf(a) : name; } catch (e) { console.warn('[diag] key', e); } return frame(k, () => o.apply(self, a)); });
+  traced('resolveOneAssignment', a => 'task_' + ((a[1] && a[1].task) || 'none'));
+  traced('pantryDraw', () => 'draw@' + (stack.length ? stack[stack.length - 1].k : 'top'));
+  for (const name of ['sweepSpoiled', 'hungerShareTick', 'theftNoticeSweep', 'raidPillage', 'raidVillage', 'journeyWalk', 'journeyLeg', 'journeyStart',
+    'standoffStrike', 'standoffWalkOut', 'standoffMove', 'startCombat', 'tbEnd', 'fieldDo', 'areaDo', 'placeSkillDo', 'landmarkAct', 'gardenDo', 'counterDo', 'sleep', 'endDay', 'contestChoose', 'clearBlockage'])
+    traced(name);
+  traced('heldAct', a => 'heldAct_' + a[1]);
+  // Every other Game method called straight from a top-level frame (a
+  // harness wait, the policy's hook) or from a frame SPLIT names (the
+  // night, the village's meals and work, time passing) is its own frame:
+  // endDay>villageMeal, pol_upkeep>journeyStart, ...
+  const own = new Set(['pantryKcal', 'pantryDraw', 'say', 'tele', 'status', 'log', 'inCombat', 'worldMonsters', 'standoffRead', 'heldPlaceAt', 'doAction']);
+  for (const name of Object.keys(Game)) {
+    const dsc = Object.getOwnPropertyDescriptor(Game, name);
+    if (!dsc || typeof dsc.value !== 'function' || own.has(name) || /^_/.test(name)) continue;
+    const o = dsc.value;
+    if (o.__dFtraced) continue;
+    const w = function () { const self = this, a = arguments; const t = stack[stack.length - 1]; return t && t.split ? frame(t.k + '>' + name, () => o.apply(self, a)) : o.apply(self, a); };
+    w.__dFtraced = true;
+    try { Game[name] = w; } catch (e) { console.warn('[diag] wrap ' + name, e); }
+  }
+  const da0 = Game.doAction;
+  if (typeof da0 === 'function') Game.doAction = function (act) { const self = this, a = arguments; return frame('do_' + act, () => da0.apply(self, a)); };
+  // The village's own production (villagerMealDay's figure, before meals).
+  wrap('villagerDayProduction', function (o, a) {
+    const r = o.apply(this, a);
+    try { if (typeof r === 'number' && isFinite(r)) { bump(ctx, 'dProdSum', Math.round(r)); bump(ctx, 'dProdCalls'); } } catch (e) { console.warn('[diag] prod', e); }
+    return r;
+  });
+  ctx.dFPstart = Math.round(pantryNow()); ctx.dFQstart = Math.round(packNow());
+  wrap('endDay', function (o, a) {
+    try {
+      const s = Game.state.scholar || {}, pk = pantryNow();
+      bump(ctx, 'dPantrySum', Math.round(pk)); bump(ctx, 'dPantryDays');
+      // TRACE_FROM=<day>, TRACE_OUT=<file>: each night from that day, the pantry and what
+      // moved it since the last night (largest ledger changes).
+      if (process.env.TRACE_FROM && (s.day || 0) >= Number(process.env.TRACE_FROM)) {
+        const prev = ctx._dTracePrev || {}, now = {};
+        for (const [k, x] of Object.entries(ctx)) if (/^dF[PQ](in|out)_/.test(k)) now[k] = x;
+        const moved = Object.keys(now).map(k => [k, now[k] - (prev[k] || 0)]).filter(([, x]) => x).sort((a, b) => b[1] - a[1]).slice(0, 6);
+        const v = Game.state.village || {};
+        fs.appendFileSync(process.env.TRACE_OUT || "trace.txt", `[trace] day ${s.day} part ${Game.dayPart || 0} pantry ${Math.round(pk)} hungryDays ${v.hungryDays || 0} roster ${(v.roster || []).length} scatter ${JSON.stringify(Game.state.scatter ? { day: Game.state.scatter.day, adopted: Game.state.scatter.adoptedDay } : null)} at ${Game.map.px},${Game.map.py} ${moved.map(([k, x]) => k.replace(/^dF/, '') + '=' + Math.round(x)).join(' ')}\n`);
+        ctx._dTracePrev = now;
+      }
+      bump(ctx, 'dPackSum', Math.round(packNow()));
+      const d = s.day || 0;
+      if (d === 15 || d === 30 || d === 45) ctx['dPantryD' + d] = Math.round(pk);
+      if (d % 5 === 0 && ctx['dPantryG' + d] == null) ctx['dPantryG' + d] = Math.round(pk);
+      // Which press the night fell inside (time the bot's day spent).
+      const at = stack.slice(0, 2).map(f => f.k).join('>') || 'none';
+      bump(ctx, 'dNightIn_' + at.replace(/[^\w>@]/g, '_'));
+      const out = !!Game.state.journey || (Game.map && !(Game.isSafeTile && Game.isSafeTile(Game.map.px, Game.map.py)));
+      bump(ctx, out ? 'dNightsOut' : 'dNightsHome');
+      const v = Game.state.village || {};
+      const live = (v.roster || []).filter(id => { try { const p = Game.getPerson ? Game.getPerson(id) : null; return !(p && p.dead); } catch (e) { return true; } });
+      bump(ctx, 'dResidentDays', live.length);
+      for (const id of live) bump(ctx, 'dVillHealthSum', Math.round((v.health && v.health[id] != null) ? v.health[id] : 100));
+      for (const id of live) bump(ctx, 'dVillTrustSum', Math.round((v.trust && v.trust[id] != null) ? v.trust[id] : 10));
+    } catch (e) { console.warn('[diag] pantry day', e); }
+    return o.apply(this, a);
+  });
   // The roaming world at each day's end.
   wrap('endDay', function (o, a) {
     try {
@@ -110,6 +194,11 @@ function instrument(Game, ctx) {
 }
 
 for (const [id, pol] of [['playloop', playloop], ['capable', capable]]) {
+  // The policy's own hooks are top-level frames of the food ledger.
+  for (const h of ['upkeep', 'fight', 'contest']) {
+    const f0 = pol[h];
+    if (typeof f0 === 'function') pol[h] = function (Game, ctx) { const self = this, a = arguments; return ctx && ctx.dFtrace ? ctx.dFtrace('pol_' + h, () => f0.apply(self, a)) : f0.apply(self, a); };
+  }
   const s0 = pol.setup;
   pol.setup = function (Game, ctx) {
     ctxOf[id] = ctx;
@@ -127,6 +216,8 @@ for (const [id, pol] of [['playloop', playloop], ['capable', capable]]) {
       const v = Game.state.village || {};
       const pk = (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0);
       const base = { pantryKcalEnd: Math.round(pk), roster: (v.roster || []).length };
+      try { const re = Game.state.runEnd; if (re) base['dEnd_' + String(re.why || re.reason || 'x').replace(/\W/g, '')] = 1; } catch (e) { console.warn('[diag] runEnd', e); }
+      try { let q = 0; for (const i of ((Game.state.scholar || {}).inventory || [])) q += (i.kcalEach || 0) * (i.units == null ? 1 : i.units); base.dPackEnd = Math.round(q); } catch (e) { console.warn('[diag] pack end', e); }
       const ctx = ctxOf[result && result.policyId];
       if (ctx) {
         for (const [k, x] of Object.entries(ctx)) if (/^(d[A-Za-z]|pl[A-Z]|cap[A-Z])/.test(k) && typeof x === 'number') base[k] = x;
