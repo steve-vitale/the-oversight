@@ -90,8 +90,9 @@ function setup() {
   // the Village threshold — so the seat flips lesser/none between
   // setup() calls and the trial fires only when the dice favour it.
   // Fight 6 (wave-3 ledger 12) + Forage 6 (scholar field XP 72).
-  Game.state.waveLedger = { 3: { points: 12, perType: {}, perTypeX: {} } };
-  Game.playerTracks().field.xp = 72;
+  // Sense review 2026-12-17 #4: the rung thresholds are set by simulation; the rig reads them
+  // (two tracks of half the threshold each, earned field XP over the bearer's occupation lean).
+  (function(){const half=Math.ceil(Game.ladderCfg().thresholds[0]/2);Game.state.waveLedger={3:{points:2*half,perType:{},perTypeX:{}}};Game.playerTracks().field.xp=12*half+Game._ladderLean(Game.villagerId,'field','player');})();
 }
 
 (async () => {

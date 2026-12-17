@@ -19,7 +19,8 @@ const NARR=[/day of their life/,/came back with .* kcal of something edible/,/Th
  await fresh();home();ok('actual home is in narration range',G.playerAtHaven());
  const homePantry=G.pantryKcalLive(v);for(let n=0;n<24;n++)G.villageLives();
  ok('fixed home episode emits actual village narration',narrated());
- ok('fixed home episode brings real food to the pantry',G.pantryKcalLive(v)>homePantry);
+ // Sense review 2026-12-17 #13 (Steve: "very few things in this should be dice driven"): villageLives no longer rolls hauls; food arrives on real forage trips (npcNodeTravel; test-trip-falls.js). The loop itself adds no food from nowhere.
+ ok('fixed home episode adds no food from nowhere (hauls come from real trips)',G.pantryKcalLive(v)<=homePantry);
  receipt.episodes.push({kind:'home',calls:24,pantryBefore:homePantry,pantryAfter:G.pantryKcalLive(v),lines:lines()});
  await fresh();home();const hx=G.map.px,hy=G.map.py;
  G.map.px=hx+1;ok('one-node home neighborhood retains presence',G.playerAtHaven());
@@ -28,7 +29,7 @@ const NARR=[/day of their life/,/came back with .* kcal of something edible/,/Th
  const awayPantry=G.pantryKcalLive(v),rosterBefore=v.roster.slice();
  for(let n=0;n<60;n++)G.villageLives();
  ok('all60 real remote village calls complete without swallowing exceptions',!G.over&&G.state.village===v);
- ok('remote autonomous foraging actually increases pantry food',G.pantryKcalLive(v)>awayPantry);
+ ok('remote village calls add no food from nowhere (hauls come from real trips)',G.pantryKcalLive(v)<=awayPantry);
  ok('remote simulation never emits home-only narration',!narrated());
  receipt.episodes.push({kind:'away',calls:60,pantryBefore:awayPantry,pantryAfter:G.pantryKcalLive(v),rosterBefore,rosterAfter:v.roster.slice(),lines:lines()});
  // Teaching cases do not inherit the24+60 simulation calls' lesson pool.
@@ -73,9 +74,12 @@ const NARR=[/day of their life/,/came back with .* kcal of something edible/,/Th
  // A fresh injured-village episode feeds the real death/news/homecoming chain.
  await fresh();away();s.awayNews=[];const population=v.roster.slice();v.health=v.health||{};
  for(const id of population.filter(id=>id!==G.villagerId))v.health[id]=1;
- // A fixed autonomy episode, not a retry-until-death loop. Low health alone
- // does not force the random injury branch on every call.
+ // Sense review 2026-12-17 #13: wounds are no longer rolled in villageLives;
+ // they come from falls on the villager's own trip (objFooting ->
+ // villagerMishap, the real settlement). Three weakened villagers take a
+ // fall far from the bearer; the death/news/homecoming chain is unchanged.
  for(let n=0;n<64;n++)G.villageLives();
+ for(const id of population.filter(id=>id!==G.villagerId).slice(0,3))G.villagerMishap(id,20,'on the creek stones');
  const dead=population.filter(id=>!v.roster.includes(id)),news=(s.awayNews||[]).slice();
  ok('remote injury episode actually removes living villagers',dead.length>0);
  ok('remote deaths use actual dead-person records',dead.every(id=>G.getPerson(id)?.dead));

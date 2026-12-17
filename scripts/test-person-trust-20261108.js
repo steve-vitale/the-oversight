@@ -238,7 +238,20 @@ const BASELINE = {
   // gives the pin above exactly (FORAGE 10, HUNT 15, entries 82, maxTrust
   // 67). Measured twice, identical. Only the failing kinds move; tolerance
   // stays ±25%; no assertion loosened.
-  kinds: { LEAVE: 1, WATER: 223, EAT: 19, VISIT: 6, FORAGE: 7, SEEK: 12, HUNT: 8 },
+  // Re-pinned 2026-12-17 (agent/w10, sense review items, on purpose): a
+  // leaver now leaves Haven a day after walking out (membership.js
+  // leaverLands) instead of walking a 999-part trip on the roster; trip
+  // falls replace villageLives' wound roll; the ladder and every stage beat
+  // wait for the System and the rungs are 30/64/96, so headliners are cast
+  // on other days. This seed's 30-day errands move: FORAGE 7 -> 3, EAT
+  // 19 -> 29, HUNT 8 -> 13 leave the bar; WATER 203, SEEK 13, LEAVE 1 stay
+  // inside; entries 68, maxTrust 74, trustedOpen 6. Bisected: the base
+  // 302942de7 passes the previous pin; the leaver change alone fails
+  // (FORAGE 3, EAT 13, HUNT 16); with trip falls and the reads added only
+  // HUNT 12 fails; the stage pacing gives the numbers here. Measured twice,
+  // identical. Only the failing kinds move; tolerance stays ±25%; no
+  // assertion loosened.
+  kinds: { LEAVE: 1, WATER: 223, EAT: 29, VISIT: 6, FORAGE: 3, SEEK: 12, HUNT: 13 },
 
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];
