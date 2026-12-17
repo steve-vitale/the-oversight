@@ -1465,19 +1465,25 @@
       refresh();
       return true;
     },
+    // LONG TABLE (broken-build search 2026-12-17 #3; "does this let you skip
+    // dinner?"; lead decision: keep it, make it honest). It used to take 40
+    // hunger off every living villager, the ones away from Haven too, for the
+    // bearer's 300 kcal alone: about 11,000 kcal of relief from 300 (37:1).
+    // Now you share food you actually carry, with the people at the fire:
+    // your own share (the card's kcal, paid from your belly) and the edible
+    // food in your pack, up to what the hungry are owed. The hunger eased is
+    // exactly the kcal shared, at 25 kcal a point (the scale every villager
+    // meal and gift uses), hungriest first. No stretch: the pot makes no food.
     feed_camp(a, ab) { // wired-exempt: dispatched by name from abilities.json (long_table do:'feed_camp')
-      const v = Game.state.village || {};
-      const ids = (v.roster || []).filter(id => id !== Game.villagerId && !((Game.vpOf && Game.vpOf(id)) || {}).dead);
-      if (!ids.length) { Game.say('No one in camp to feed. (Long Table)'); return false; }
-      const h = a.hunger || 40;
-      let fed = 0;
-      for (const id of ids) {
-        try { const n = Game.npcNeeds(id); if (n) { n.hunger = Math.max(0, (n.hunger || 0) - h); fed++; } } catch (e) { warn('npcNeeds', e); }
-        if (lvl(ab.id) >= 3) { try { Game.bumpTrust && Game.bumpTrust(id, 1, 'long table'); } catch (e) { warn('bumpTrust', e); } }
-      }
-      Game.say(`You set the pot in the middle and everyone eats from it. ${fed} bellies fuller tonight, and you a little emptier. (Long Table)`);
-      try { Game.tele && Game.tele('godpath_feed_camp', { fed }); } catch (e) { warn('tele feed', e); }
-      return fed > 0;
+      const ids = longTableCamp(Game, null);
+      if (!ids.length) { Game.say('No one at the fire to feed. (Long Table)'); return false; }
+      const share = Math.max(0, Number(Game.abilityKcalCost ? Game.abilityKcalCost(ab.id, a.id) : (a.cost && a.cost.kcal)) || 0);
+      const r = shareThePot(Game, ids, share, want => packShare(Game, want));
+      if (!r.fed) { Game.say('No one at the fire is hungry. (Long Table)'); return false; }
+      if (lvl(ab.id) >= 3) for (const id of r.ids) { try { Game.bumpTrust && Game.bumpTrust(id, 1, 'long table'); } catch (e) { warn('bumpTrust', e); } }
+      Game.say(`You set the pot in the middle with what you carry, and everyone at the fire eats from it: ${r.fed} bellies fuller tonight on ${r.kcal.toLocaleString()} kcal of your food${r.pack ? ' (' + r.pack.toLocaleString() + ' of it from your pack)' : ''}, and you a little emptier. (Long Table)`);
+      try { Game.tele && Game.tele('godpath_feed_camp', { fed: r.fed, kcal: r.kcal, pack: r.pack, away: 0 }); } catch (e) { warn('tele feed', e); }
+      return true;
     },
   };
 
@@ -1524,6 +1530,11 @@
           if (act.perDay) { const s = game.state.scholar; if (((s._gpDay || {})[key]) === (s.day || 0)) return { ok: false, why: `${act.name}: once a day.` }; }
           if (f && /^(pull|push|pack|swap|bribe|wall)$/.test(act.do) && !liveMons(f).length) return { ok: false, why: 'No monster to use it on.' };
           if (f && /^(aegis|command)$/.test(act.do) && !liveAllies(f).length) return { ok: false, why: 'No ally in the fight.' };
+          if (act.do === 'feed_camp') {
+            // Paid before dispatch, so refuse a pot with no one to eat it.
+            const camp = longTableCamp(game, null);
+            if (!camp.some(id => ((game.npcNeeds(id) || {}).hunger || 0) > 0)) return { ok: false, why: 'No one hungry at the fire.' };
+          }
           return { ok: true };
         };
         n++;
@@ -1696,11 +1707,12 @@
   // we treat them the same way"). After the evening meal, a resident at Haven
   // who holds Long Table sets out the pot when the camp went hungry: the same
   // card numbers as the player's feed_camp (their own 300 kcal, paid from the
-  // belly; 40 hunger off everyone else at Haven), once a day each. Who does it
-  // is their temperament: only a resident who shares the pot (characterGen
-  // sharingPot: a sharing style and enough trust) feeds others, so a selfish
-  // holder keeps their food. Hunger is eased, not food made: the meal's need
-  // is fixed by the body, so this never lets a Haven skip dinner.
+  // belly, and what they keep in their own store: shareThePot), once a day
+  // each, to the others at the fire. Who does it is their temperament: only
+  // a resident who shares the pot (characterGen sharingPot: a sharing style
+  // and enough trust) feeds others, so a selfish holder keeps their food.
+  // The hunger eased is exactly the food shared, so the pot never lets a
+  // Haven skip dinner (broken-build search #3).
   function villagerFeedCamp(game) {
     let n = 0;
     try {
@@ -1708,10 +1720,8 @@
       const act = ((game.data.abilities || []).find(a => a.id === 'long_table') || {}).actions;
       const a = (act || []).find(x => x.do === 'feed_camp');
       if (!a || game.over) return 0;
-      const kcal = (a.cost && a.cost.kcal) || 300, h = a.hunger || 40;
-      const atHaven = id => { const nd = game.npcNode && game.npcNode(id); return !!nd && nd.nx === 4 && nd.ny === 4; };
-      const alive = id => { const p = game.getPerson && game.getPerson(id); return !!p && !p.dead; };
-      const camp = (v.roster || []).filter(id => id !== game.villagerId && alive(id) && atHaven(id));
+      const kcal = (a.cost && a.cost.kcal) || 300, h = 40; // a camp is hungry at 40: when a sharer sets the pot out
+      const camp = longTableCamp(game, null);
       v._longTableDay = v._longTableDay || {};
       for (const vid of camp) {
         if (v._longTableDay[vid] === day || !game.npcHasAbility(vid, 'long_table')) continue;
@@ -1723,14 +1733,68 @@
         const hungry = others.filter(id => ((game.npcNeeds(id) || {}).hunger || 0) >= h);
         if (!hungry.length) continue;
         vPay(vid, kcal);
+        const pot = shareThePot(game, others, kcal, want => (game.ownStoreDraw ? game.ownStoreDraw(vid, want) : 0));
         v._longTableDay[vid] = day;
-        for (const id of others) { const nd = game.npcNeeds(id); if (nd) nd.hunger = Math.max(0, (nd.hunger || 0) - h); }
-        game.say(`${game.displayName(vid)} sets the pot in the middle and everyone eats from it. ${others.length} bellies fuller tonight, theirs a little emptier. (Long Table)`);
-        try { game.tele && game.tele('godpath_verb', { ability: 'long_table', verb: 'feed_camp', who: vid, fed: others.length, hungry: hungry.length }); } catch (e) { warn('tele vfeed', e); }
+        game.say(`${game.displayName(vid)} sets the pot in the middle with what they carry, and everyone at the fire eats from it. ${pot.fed} bellies fuller tonight, theirs a little emptier. (Long Table)`);
+        try { game.tele && game.tele('godpath_verb', { ability: 'long_table', verb: 'feed_camp', who: vid, fed: pot.fed, hungry: hungry.length, kcal: pot.kcal }); } catch (e) { warn('tele vfeed', e); }
         n++;
       }
     } catch (e) { warn('villagerFeedCamp', e); }
     return n;
+  }
+  // longTableCamp(game, exceptVid): the people at the fire: living
+  // residents (not the bearer), at Haven's node, not away on a trip.
+  function longTableCamp(game, exceptVid) {
+    const v = game.state.village || {};
+    const atHaven = id => { const nd = game.npcNode && game.npcNode(id); return !nd || (nd.nx === 4 && nd.ny === 4); };
+    const alive = id => { const p = game.getPerson && game.getPerson(id); return !!p && !p.dead && !((game.vpOf && game.vpOf(id)) || {}).dead; };
+    return (v.roster || []).filter(id => id !== game.villagerId && id !== exceptVid && alive(id) && !(v.away && v.away[id]) && atHaven(id));
+  }
+  // shareThePot(game, ids, share, carried): the kcal shared feed the hungry
+  // at the fire, hungriest first, 25 kcal a point, no one past their own
+  // hunger. share: the sharer's own kcal (already paid). carried(want): more
+  // of the sharer's carried food, drawn only as far as the hungry are owed;
+  // returns the kcal it gave. Returns { fed, kcal, pack, ids }.
+  function shareThePot(game, ids, share, carried) {
+    const owed = ids.map(id => ({ id, n: game.npcNeeds(id) })).filter(x => x.n && (x.n.hunger || 0) > 0)
+      .sort((p, q) => (q.n.hunger || 0) - (p.n.hunger || 0));
+    const owedKcal = owed.reduce((t, x) => t + (x.n.hunger || 0), 0) * 25;
+    if (!owedKcal) return { fed: 0, kcal: 0, pack: 0, ids: [] };
+    let pack = 0;
+    if (carried && owedKcal > share) { try { pack = Math.max(0, carried(owedKcal - share) || 0); } catch (e) { warn('long table carried', e); } }
+    // One pot, everyone eats from it: a point at a time to whoever is
+    // hungriest now, so the hungriest eat first and then eat alongside the
+    // next-hungriest, until the pot is empty. No one is eased past their own
+    // hunger; a crumb under 25 kcal is not a point and eases no one.
+    let pts = Math.floor(Math.min(share + pack, owedKcal) / 25);
+    const kcal = pts * 25;
+    const fedIds = [];
+    while (pts > 0) {
+      let top = null;
+      for (const x of owed) if ((x.n.hunger || 0) > 0 && (!top || (x.n.hunger || 0) > (top.n.hunger || 0))) top = x;
+      if (!top) break;
+      const take = Math.min(1, top.n.hunger || 0);
+      top.n.hunger = (top.n.hunger || 0) - take;
+      pts -= 1;
+      if (!fedIds.includes(top.id)) fedIds.push(top.id);
+    }
+    return { fed: fedIds.length, kcal, pack: Math.round(pack), ids: fedIds };
+  }
+  // packShare(game, want): the bearer's edible pack food, soonest to spoil
+  // first, whole portions, never past want by more than half a portion.
+  // Only food you could eat yourself: known, safe, not spoiled, no disease.
+  function packShare(game, want) {
+    const s = game.state.scholar || {};
+    const inv = s.inventory || [];
+    const ok = it => it && (it.kcalEach || 0) > 0 && (it.units || 0) > 0 && it.edible !== false && it.safe !== false && !it.diseaseRisk && !(game.isSpoiled && game.isSpoiled(it));
+    const food = inv.filter(ok).sort((a, b) => (a.spoilDay ?? 99999) - (b.spoilDay ?? 99999));
+    let got = 0;
+    for (const it of food) {
+      while ((it.units || 0) > 0 && want - got >= it.kcalEach / 2) { it.units -= 1; got += it.kcalEach; }
+      if (want - got < 1) break;
+    }
+    s.inventory = inv.filter(it => !it || !(it.kcalEach > 0) || (it.units || 0) > 0 || !food.includes(it));
+    return got;
   }
   function vUses(f, v) { f._gpVUses = f._gpVUses || {}; const k = v.key; f._gpVUses[k] = f._gpVUses[k] || {}; return f._gpVUses[k]; }
   // The villager's read of the turn: when is each verb the smart play?

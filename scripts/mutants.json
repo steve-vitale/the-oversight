@@ -1136,8 +1136,8 @@
    "edits": [
     {
      "file": "src/js/godpath.js",
-     "find": "        vPay(vid, kcal);\n        v._longTableDay[vid] = day;\n",
-     "replace": "        v._longTableDay[vid] = day;\n"
+     "find": "        vPay(vid, kcal);\n        const pot = shareThePot(",
+     "replace": "        const pot = shareThePot("
     }
    ],
    "checks": [
@@ -5378,6 +5378,97 @@
     }
    ],
    "mustKill": "Steve: \"Paint a path towards functional godhood.\""
+  },
+  {
+   "id": "long-table-feeds-away",
+   "area": "food",
+   "why": "away villagers are not fed by the Long Table (broken-build #3)",
+   "file": "src/js/godpath.js",
+   "find": "alive(id) && !(v.away && v.away[id]) && atHaven(id));",
+   "replace": "alive(id) && atHaven(id));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-long-table-pot.js"
+    }
+   ]
+  },
+  {
+   "id": "long-table-feeds-off-node",
+   "area": "food",
+   "why": "only people at Haven's fire eat from the pot",
+   "file": "src/js/godpath.js",
+   "find": "return !nd || (nd.nx === 4 && nd.ny === 4); };",
+   "replace": "return true; };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-long-table-pot.js"
+    }
+   ]
+  },
+  {
+   "id": "long-table-relief-from-nothing",
+   "area": "food",
+   "why": "the hunger eased is exactly the food shared",
+   "file": "src/js/godpath.js",
+   "find": "let pts = Math.floor(Math.min(share + pack, owedKcal) / 25);",
+   "replace": "let pts = Math.floor(owedKcal / 25);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-long-table-pot.js"
+    }
+   ]
+  },
+  {
+   "id": "long-table-pack-ignored",
+   "area": "food",
+   "why": "the pot takes the edible food in your pack",
+   "file": "src/js/godpath.js",
+   "find": "const r = shareThePot(Game, ids, share, want => packShare(Game, want));",
+   "replace": "const r = shareThePot(Game, ids, share, null);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-long-table-pot.js"
+    }
+   ]
+  },
+  {
+   "id": "long-table-pack-free",
+   "area": "food",
+   "why": "pack food that goes in the pot leaves the pack",
+   "file": "src/js/godpath.js",
+   "find": "while ((it.units || 0) > 0 && want - got >= it.kcalEach / 2) { it.units -= 1; got += it.kcalEach; }",
+   "replace": "while ((it.units || 0) > 0 && want - got >= it.kcalEach / 2) { got += it.kcalEach; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-long-table-pot.js"
+    }
+   ]
+  },
+  {
+   "id": "long-table-not-hungriest-first",
+   "area": "food",
+   "why": "the hungriest eat from the pot first",
+   "file": "src/js/godpath.js",
+   "find": "if ((x.n.hunger || 0) > 0 && (!top || (x.n.hunger || 0) > (top.n.hunger || 0))) top = x;",
+   "replace": "if ((x.n.hunger || 0) > 0 && (!top || (x.n.hunger || 0) < (top.n.hunger || 0))) top = x;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-long-table-pot.js"
+    }
+   ]
+  },
+  {
+   "id": "long-table-villager-from-pantry",
+   "area": "food",
+   "why": "a villager cook shares their own store, not the pantry",
+   "file": "src/js/godpath.js",
+   "find": "want => (game.ownStoreDraw ? game.ownStoreDraw(vid, want) : 0));",
+   "replace": "want => game.pantryDraw(game.state.village, want).taken);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-long-table-pot.js"
+    }
+   ]
   }
  ]
 }

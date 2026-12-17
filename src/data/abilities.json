@@ -4925,7 +4925,7 @@
     "unlock": {
       "type": "system_offer"
     },
-    "description": "Share food with everyone in camp to reduce their hunger. Costs 300 kcal; once a day.",
+    "description": "Share the food you carry with everyone at the fire: your own 300 kcal and what is edible in your pack, as far as their hunger goes. Once a day.",
     "flavor": "There was enough. There is always enough when you're the one carrying it.",
     "modifiers": [],
     "metabolic": {
@@ -4941,13 +4941,12 @@
           "time_min": 30
         },
         "do": "feed_camp",
-        "hunger": 40,
         "perDay": 1,
-        "effect": "Spend 300 kcal of your food: every villager in camp loses 40 hunger."
+        "effect": "Share 300 kcal of your own and the edible food in your pack with the hungry at the fire (not those away): each 25 kcal shared eases one point of hunger, hungriest first, no one past full."
       }
     ],
     "deepening": {
-      "2": "Costs 220 kcal.",
+      "2": "Your own share is 220 kcal (the pack food goes in as before).",
       "3": "Also +1 trust with each."
     }
   }
