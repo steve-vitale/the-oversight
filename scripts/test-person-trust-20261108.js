@@ -190,10 +190,17 @@ const BASELINE = {
   // VISIT 2 -> 6; entries 43 -> 71, maxTrust 69, trustedOpen 5. Bisected:
   // the tree before the kin change (01bdb12b56) passes the previous pin.
   // Measured twice, identical. Tolerance stays ±25%; no assertion loosened.
-  maxTrust: 69,
-  entries: 71,
-  trustedOpen: 5,
-  kinds: { LEAVE: 1, WATER: 184, EAT: 24, VISIT: 6, FORAGE: 2, SEEK: 17, HUNT: 11, HAUL: 2 },
+  // Re-pinned 2026-12-16 (Haven fights rare, difficulty-curve.json
+  // havenRaidRare.chanceScale 0.25, on purpose: Steve "Haven fights should
+  // be rare"): fewer raids on this seed's 30 days, so HUNT 11 -> 8 and HAUL
+  // 2 -> 0 (the kinds outside ±25%), WATER 184 -> 205, EAT 24 -> 23, VISIT
+  // 6 -> 9, SEEK 17; entries 71 -> 69, trustedOpen 5 -> 6, maxTrust 69 -> 99.
+  // Bisected: the same tree with chanceScale 1 returns the previous pin
+  // exactly. Measured twice, identical. Tolerance stays ±25%.
+  maxTrust: 99,
+  entries: 69,
+  trustedOpen: 6,
+  kinds: { LEAVE: 1, WATER: 205, EAT: 23, VISIT: 9, FORAGE: 2, SEEK: 17, HUNT: 8 },
 
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];
