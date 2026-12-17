@@ -1,0 +1,48 @@
+# goals-eval for C8, C9, C12, C13 (2026-12-16)
+
+Candidate: agent/w12 at 0b2084c87e (before merging the moved base).
+Base: garden-revamp-goals at 0839ff1f43 (this branch's fork point), a
+`git archive` tree on D:.
+
+## Goal seeds (5001-5016), `node scripts/goals-eval.js --par 2`
+
+`head-goal-seeds.md`: against scripts/goals-baseline.json it reports
+SLIPPED skills-make-or-break (capable, playloop) and
+abilities-make-or-break (capable). The baseline file is the pre-revamp
+game, so the fork point was run on the same two goals
+(`base-goal-seeds-skills-abilities.md`): there both are met for capable,
+skills is met for playloop, and abilities slips for playloop.
+
+So on the goal seeds, against the fork point, this branch:
+- skills-make-or-break capable: met -> not met. The normal arm lost 13 of
+  16 runs (fork point 7); without skills 14 either way.
+- skills-make-or-break playloop: met -> not met (every run lost in both
+  arms both times; resident-days loss 0.25 -> -0.22).
+- abilities-make-or-break capable: met -> not met (normal arm lost 13 vs 7).
+- abilities-make-or-break playloop: not met -> met.
+- run-length and food-limits (capable) are met here.
+
+## Is it real? Holdouts (non-goal seeds, never tuned on)
+
+The goal seeds' capable normal arm losing 6 more runs is the whole slip.
+Two independent 16-seed holdouts say the opposite direction:
+
+1. Seeds 31101-31116, capable, 90 days, runs lost (Haven fallen or the
+   bearer dead), one harness per process
+   (`capable-31101-31116-bisect.jsonl.gz`):
+   fork point 15/16; this branch 10/16; this branch without fieldStores.js
+   15/16; without lootClaims.js 11/16.
+2. Seeds 31117-31132, the same two goals through goals-eval `--seeds`
+   (`base-holdout-*.md`, `head-holdout-*.md`):
+   - skills capable met both (fork point 4 more runs lost without skills,
+     this branch 7; runs lost with skills 10 -> 8);
+   - abilities capable not met -> met (resident-days loss -0.02 -> 0.14,
+     5 more runs lost without abilities);
+   - playloop not met on both trees for both goals (every Haven falls).
+
+Reading: the goal-seed slip is the normal arm on those 16 seeds losing more
+Havens; on 32 other seeds this branch loses fewer (15 -> 10, 10 -> 8), and
+other havens' snares (fieldStores.js) are what changes the outcome. The
+slip stays flagged; it is not re-baselined and no threshold moved. The
+recipe for the bisect: archive a tree on D:, delete the module's line from
+its index.html, run capable 90 days per seed with the shared harness.
