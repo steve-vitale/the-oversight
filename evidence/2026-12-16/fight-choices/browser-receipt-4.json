@@ -1,0 +1,925 @@
+[
+ {
+  "mid": "focus_group",
+  "mode": "alone",
+  "size": "390x844",
+  "prep": {
+   "x": 0,
+   "y": 0,
+   "tile": "forest_floor",
+   "blades": 0
+  },
+  "presses": [
+   "move:close:m_0",
+   "end:hold",
+   "act:sig:dodge",
+   "act:strike:m_0",
+   "end:done",
+   "act:sig:dodge",
+   "act:strike:m_0",
+   "end:done",
+   "act:sig:dodge",
+   "act:strike:m_0",
+   "end:done",
+   "act:sig:dodge",
+   "act:strike:m_0",
+   "end:done",
+   "act:sig:dodge",
+   "act:strike:m_0",
+   "end:done",
+   "act:sig:dodge",
+   "act:strike:m_0",
+   "end:done",
+   "act:sig:dodge",
+   "act:strike:m_0",
+   "end:done",
+   "act:sig:dodge",
+   "act:strike:m_0",
+   "end:done"
+  ],
+  "frames": [
+   {
+    "tell": "It has lost sight of you.",
+    "chip": "A committee that hasn't decided about you yet5 paces · looks unhurt",
+    "withYou": "",
+    "signs": "",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:close:m_0",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It has lost sight of you.",
+    "chip": "A committee that hasn't decided about you yet3 paces · looks unhurt",
+    "withYou": "",
+    "signs": "",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:shout",
+     "act:study",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet has lost sight of you. Something has lost sight of you.",
+    "chip": "Something2 paces · +2 more · looks unhurt",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: DODGE (move) · HATE: STRIKE · MARKED: STRIKE",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:sig:dodge",
+     "act:strike:fg_eye_1",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet gathers itself for something. It feels like death. Something has lost sight of you.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +2 more · looks unhurt",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: WAIT · HATE: DODGE (move) · MARKED: STRIKE",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:sig:dodge",
+     "act:strike:m_0",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet gathers itself for something. It feels like death. Something has lost sight of you.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +2 more · looks hurt",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: WAIT · HATE: DODGE (move) · MARKED: STRIKE",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet gathers itself for something — it comes before your turn. It feels like death. Something has lost sight of you.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +2 more · looks hurt",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: DODGE (move) · HATE: WAIT · MARKED: STRIKE",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:sig:dodge",
+     "act:strike:m_0",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet has lost sight of you. Something has lost sight of you.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +2 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: WAIT · HATE: DODGE (move) · MARKED: DODGE",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:sig:dodge",
+     "act:strike:m_0",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet has lost sight of you. Something has lost sight of you.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +2 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: WAIT · HATE: DODGE (move) · MARKED: DODGE",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up Deliberation at where you stand. Something has lost sight of you.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +2 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: STRIKE · HATE: WAIT · MARKED: STRIKE",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:sig:dodge",
+     "act:strike:m_0",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up Deliberation at where you stand — it lands before your turn. Something has lost sight of you.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +2 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: STRIKE · HATE: WAIT · MARKED: DODGE",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:sig:dodge",
+     "act:strike:m_0",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up Deliberation at where you stand — it lands before your turn. Something has lost sight of you.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +2 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: STRIKE · HATE: WAIT · MARKED: DODGE",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up Deliberation at where you stand. Something has lost sight of you.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +2 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: WAIT · HATE: DODGE (move) · MARKED: STRIKE",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:sig:dodge",
+     "act:strike:m_0",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up Deliberation at where you stand — it lands before your turn. Something has lost sight of you.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +2 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: STRIKE · HATE: DODGE (move) · MARKED: DODGE",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:sig:dodge",
+     "act:strike:m_0",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up Deliberation at where you stand — it lands before your turn. Something has lost sight of you.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +2 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: STRIKE · HATE: DODGE (move) · MARKED: DODGE",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up Deliberation at where you stand. Something has lost sight of you.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +2 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: DODGE (move) · HATE: STRIKE · MARKED: STRIKE",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:sig:dodge",
+     "act:strike:m_0",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up Deliberation at where you stand — it lands before your turn. Something has lost sight of you.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +2 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: WAIT · HATE: DODGE (move) · MARKED: DODGE",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:sig:dodge",
+     "act:strike:m_0",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up Deliberation at where you stand — it lands before your turn. Something has lost sight of you.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +2 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: WAIT · HATE: DODGE (move) · MARKED: DODGE",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet has lost sight of you. Something has lost sight of you.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +2 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: DODGE (move) · HATE: WAIT · MARKED: STRIKE",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:sig:dodge",
+     "act:strike:m_0",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up Deliberation at where you stand. Something has lost sight of you.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +2 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: DODGE (move) · HATE: STRIKE · MARKED: DODGE",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:sig:dodge",
+     "act:strike:m_0",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up Deliberation at where you stand. Something has lost sight of you.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +2 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: DODGE (move) · HATE: STRIKE · MARKED: DODGE",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up Deliberation at where you stand — it lands before your turn. Something has lost sight of you.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +2 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: DODGE (move) · HATE: WAIT · MARKED: STRIKE",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:sig:dodge",
+     "act:strike:m_0",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up Deliberation at where you stand. Something has lost sight of you.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +2 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: DODGE (move) · HATE: WAIT · MARKED: DODGE",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:sig:dodge",
+     "act:strike:m_0",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up Deliberation at where you stand. Something has lost sight of you.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +2 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: DODGE (move) · HATE: WAIT · MARKED: DODGE",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up Deliberation at where you stand — it lands before your turn. Something has lost sight of you.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +2 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: STRIKE · HATE: WAIT · MARKED: STRIKE",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:sig:dodge",
+     "act:strike:m_0",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up Deliberation at where you stand. Something has lost sight of you.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +2 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: WAIT · HATE: DODGE (move) · MARKED: DODGE",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:sig:dodge",
+     "act:strike:m_0",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "Something has lost sight of you. Something has lost sight of you.",
+    "chip": "Something2 paces · +1 more · looks unhurt",
+    "withYou": "",
+    "signs": "",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   }
+  ],
+  "errors": [],
+  "result": "routed",
+  "start": "Strike firstIt moves second",
+  "afterText": "Forest floorFirst visit · Risk high"
+ },
+ {
+  "mid": "focus_group",
+  "mode": "alone",
+  "size": "390x736",
+  "prep": {
+   "x": 0,
+   "y": 0,
+   "tile": "thicket",
+   "blades": 0
+  },
+  "presses": [
+   "move:close:m_0",
+   "act:strike:m_0",
+   "act:sig:dodge",
+   "act:strike:m_0",
+   "move:close:fg_eye_2",
+   "move:close:fg_eye_1",
+   "end:done",
+   "move:clear",
+   "act:sig:dodge",
+   "act:strike:m_0",
+   "move:close:fg_eye_1",
+   "end:done",
+   "act:sig:dodge",
+   "move:clear",
+   "act:sig:dodge",
+   "act:strike:m_0",
+   "move:close:fg_eye_1",
+   "end:done",
+   "act:sig:dodge",
+   "act:strike:m_0",
+   "end:done"
+  ],
+  "frames": [
+   {
+    "tell": "It watches you · it feels like death.",
+    "chip": "A committee that hasn't decided about you yet5 paces · looks unhurt",
+    "withYou": "",
+    "signs": "",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:cover",
+     "move:back",
+     "move:close:m_0",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It watches you · it feels like death.",
+    "chip": "A committee that hasn't decided about you yet2 paces · looks unhurt",
+    "withYou": "",
+    "signs": "",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "act:shout",
+     "act:study",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet gathers itself for something — it comes before your turn. It feels like death. Something watches you · it feels skittish.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +4 more · looks hurt",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: DODGE (move) · HATE: STRIKE · MARKED: STRIKE",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:sig:dodge",
+     "act:strike:m_0",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up its attack. Something watches you · it feels skittish.",
+    "chip": "A committee that hasn't decided about you yet1 pace · +4 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: STRIKE · HATE: DODGE (move) · MARKED: STRIKE",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:sig:dodge",
+     "act:strike:m_0",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up its attack. Something watches you · it feels skittish.",
+    "chip": "A committee that hasn't decided about you yet1 pace · +4 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: STRIKE · HATE: DODGE (move) · MARKED: STRIKE",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:close:fg_eye_2",
+     "move:side:right",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up its attack at where you stand. Something watches you · it feels skittish.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +4 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: STRIKE · HATE: DODGE (move) · MARKED: STRIKE",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:close:fg_eye_1",
+     "move:side:right",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up its attack. Something watches you · it feels skittish.",
+    "chip": "A committee that hasn't decided about you yet1 pace · +4 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: STRIKE · HATE: DODGE (move) · MARKED: STRIKE",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up its attack — it lands before your turn. Something watches you · it feels skittish.",
+    "chip": "A committee that hasn't decided about you yet1 pace · +4 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: DODGE (move) · HATE: WAIT · MARKED: STRIKE",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:clear",
+     "act:sig:dodge",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up its attack at where you stand — it lands before your turn. Something watches you · it feels skittish.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +4 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: DODGE (move) · HATE: WAIT · MARKED: STRIKE",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:sig:dodge",
+     "act:strike:m_0",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet watches you · it feels like death. Something watches you · it feels skittish.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +4 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: STRIKE · HATE: WAIT · MARKED: STRIKE",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:sig:dodge",
+     "act:strike:m_0",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet watches you · it feels like death. Something watches you · it feels skittish.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +4 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: STRIKE · HATE: WAIT · MARKED: STRIKE",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:close:fg_eye_1",
+     "move:side:right",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet watches you · it feels like death. Something watches you · it feels skittish.",
+    "chip": "A committee that hasn't decided about you yet1 pace · +4 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: STRIKE · HATE: WAIT · MARKED: STRIKE",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up Deliberation. Something watches you · it feels skittish.",
+    "chip": "A committee that hasn't decided about you yet1 pace · +4 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: STRIKE · HATE: DODGE (move) · MARKED: STRIKE",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:sig:dodge",
+     "act:strike:m_0",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up Deliberation — it lands before your turn. Something watches you · it feels skittish.",
+    "chip": "A committee that hasn't decided about you yet1 pace · +4 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: STRIKE · HATE: DODGE (move) · MARKED: STRIKE",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:clear",
+     "act:sig:dodge",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up Deliberation at where you stand — it lands before your turn. Something watches you · it feels skittish.",
+    "chip": "A committee that hasn't decided about you yet2 paces · +4 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: STRIKE · HATE: DODGE (move) · MARKED: STRIKE",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:sig:dodge",
+     "act:strike:m_0",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up Deliberation. Something watches you · it feels skittish.",
+    "chip": "A committee that hasn't decided about you yet1 pace · +4 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: STRIKE · HATE: WAIT · MARKED: DODGE",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:sig:dodge",
+     "act:strike:m_0",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up Deliberation. Something watches you · it feels skittish.",
+    "chip": "A committee that hasn't decided about you yet1 pace · +4 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: STRIKE · HATE: WAIT · MARKED: DODGE",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:close:fg_eye_1",
+     "move:side:right",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up Deliberation at where you stand. Something watches you · it feels skittish.",
+    "chip": "A committee that hasn't decided about you yet1 pace · +4 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: STRIKE · HATE: WAIT · MARKED: DODGE",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up Deliberation at where you stand — it lands before your turn. Something watches you · it feels skittish.",
+    "chip": "A committee that hasn't decided about you yet1 pace · +4 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: WAIT · HATE: STRIKE · MARKED: STRIKE",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:sig:dodge",
+     "act:strike:m_0",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "A committee that hasn't decided about you yet winds up Deliberation. Something watches you · it feels skittish.",
+    "chip": "A committee that hasn't decided about you yet1 pace · +4 more ·",
+    "withYou": "",
+    "signs": "📊 RATINGS — LOVE: STRIKE · HATE: WAIT · MARKED: DODGE",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:sig:dodge",
+     "act:strike:m_0",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "Something watches you · it feels skittish. Something watches you · it feels skittish.",
+    "chip": "Something1 pace · +3 more · looks unhurt",
+    "withYou": "",
+    "signs": "",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   }
+  ],
+  "errors": [],
+  "result": "routed",
+  "start": "FightIt knows you are here",
+  "afterText": "Edge thicketFirst visit · Risk high"
+ }
+]

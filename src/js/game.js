@@ -26559,16 +26559,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           id: 'watched', kicker: 'it watched you', button: 'fans?',
           lines: [
             { who: 'sys', text: 'We watched EVERYTHING! Every berry picked! Every fire lit! That was your SIGNATURE! You signed up by DOING THINGS! Consent via competence! Our lawyers LOVE it!' },
-            { who: 'sys', text: 'FUN FACT! Half of humanity is GONE! We took them! Right at the START! The boring half — the sitters, the yawn-ers! The audience got BORED! Your relatives were probably in it! Statistics! Don\'t think about it! They\'re somewhere SAFE! Somewhere BORING! Like THEM! And their little ones are NAPPING! Very cozy! Very still! 🎉' },
+            { who: 'sys', text: 'FUN FACT! Half of humanity is GONE! We took them! Right at the START! The boring half — the sitters, the yawn-ers! The audience got BORED! Your relatives were probably in it! Statistics! Don\'t think about it! They\'re somewhere SAFE! Somewhere BORING! Like THEM! And some of them are NAPPING! In PODS! Very cozy! Very still! 🎉' },
             { who: 'sys', text: 'But YOU have FANS now! Twelve humans, each playing their own tiny games — and the audience has FAVORITES! (No, we won\'t say if it\'s you. Okay, it\'s you. Don\'t tell the others.)' },
           ],
         },
         {
           id: 'pods', kicker: 'the napping ones', button: 'napping?',
           lines: [
-            { who: 'sys', text: 'OH! The little ones! We should mention the little ones! They\'re NAPPING! Rows and rows of the coziest pods you ever saw! ...What do you mean "wake them up"?! They\'re COZY! Do YOU wake a napping toddler?! RUDE!' },
-            { who: 'sys', text: 'And the boring grown-ups? Elsewhere! Somewhere! They\'re FINE! Probably! The file says "fine"! Next question! ANY other question!' },
-            { who: 'sys', text: 'You know what\'d be GREAT television? A reunion episode! Pods OPENING! Little ones RUNNING! The audience would WEEP! ...Earn it. That\'s all we\'re saying. EARN it.' },
+            { who: 'sys', text: 'OH! The sleepers! We should mention the sleepers! They\'re NAPPING! Rows and rows of the coziest pods you ever saw! ...What do you mean "wake them up"?! They\'re COZY! Do YOU wake somebody mid-nap?! RUDE!' },
+            { who: 'sys', text: 'And the rest of the boring half? Elsewhere! Somewhere! They\'re FINE! Probably! The file says "fine"! Next question! ANY other question!' },
+            { who: 'sys', text: 'You know what\'d be GREAT television? A reunion episode! Pods OPENING! Sleepers RUNNING home! The audience would WEEP! ...Earn it. That\'s all we\'re saying. EARN it.' },
             { who: 'narr', text: 'Nobody asks what "earn it" means. Everybody heard it.' },
           ],
         },
@@ -28430,7 +28430,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { this.audioEvent('duckSqueak'); } catch (e) {}
       // BRANCH: a hungry haven feels the duck differently than a fed one.
       if ((s.kcal || 0) < 600) {
-        this.say('The kids are hungry, but the duck makes them laugh anyway — a squeak in the dark, and suddenly the morning is bearable. Hunger hurts less when you\'re laughing.');
+        this.say('Everyone is hungry, but the duck makes them laugh anyway — a squeak in the dark, and suddenly the morning is bearable. Hunger hurts less when you\'re laughing.');
         this._evTrustAll(3);
         this.say('(The village holds you a little closer: trust +3. The fans clip the laugh. They\'re not monsters.)');
       } else {
@@ -33190,7 +33190,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     },
 
     // HAVEN ROLES (Steve 2026-10-09): "Haven contributions count." Cooking,
-    // mending, teaching, fire-tending, tending the sick, watching kids —
+    // mending, teaching, fire-tending, tending the sick, keeping watch —
     // haven work is contribution and the ledger must recognize it. A villager
     // who never leaves haven but keeps the home fires burning is pulling
     // weight. Credits are kcal-equivalent and land in v.gives via
@@ -45515,7 +45515,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const ny = Math.max(0, Math.min(edge, m.my + dy));
             const detail = this.genDetail(this.map.px, this.map.py);
             const cell = detail[ny] && detail[ny][nx];
-            if ((nx !== m.mx || ny !== m.my) && (m.battleSize ? this.tbCanOccupy(m,nx,ny) : !(cell && this.cellProps(cell).blocks))) {
+            // ONE BODY PER SQUARE (fight choices 2026-12-16): the step checked only
+            // terrain, so a deer adjacent to you stepped onto your square.
+            if ((nx !== m.mx || ny !== m.my) && (m.battleSize ? this.tbCanOccupy(m,nx,ny) : (!(cell && this.cellProps(cell).blocks) && this.tbCanOccupy(m, nx, ny)))) {
               m.mx = nx; m.my = ny;
               this.say(`${this.encSubject(m)} shifts, seeking a clear lane.`);
             }

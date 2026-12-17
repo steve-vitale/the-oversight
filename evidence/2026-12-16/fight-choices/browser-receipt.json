@@ -1,0 +1,967 @@
+[
+ {
+  "mid": "gallowdeer",
+  "size": "390x844",
+  "prep": {
+   "x": 0,
+   "y": 0,
+   "tile": "forest_floor"
+  },
+  "presses": [
+   "move:close:m_0",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "move:clear",
+   "act:strike:m_0"
+  ],
+  "frames": [
+   {
+    "tell": "It watches you · it feels like death.",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:cover",
+     "move:back",
+     "move:close:m_0",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It watches you · it feels like death.",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It watches you · it feels like death.",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It watches you · it feels like death.",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:cover",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It watches you · it feels like death.",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:cover",
+     "move:back",
+     "move:side:right",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack at where you stand.",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:cover",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack at where you stand.",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:cover",
+     "move:back",
+     "move:side:right",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack at where you stand.",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:cover",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack at where you stand.",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:cover",
+     "move:back",
+     "move:side:right",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "Its attack burns across the ground.",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:clear",
+     "act:strike:m_0",
+     "move:cover",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "Its attack burns across the ground, toward you.",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   }
+  ],
+  "errors": [],
+  "result": "won",
+  "start": "Strike firstIt moves second",
+  "afterText": "Forest floorFirst visit · Risk high"
+ },
+ {
+  "mid": "gallowdeer",
+  "size": "390x736",
+  "prep": {
+   "x": 0,
+   "y": 0,
+   "tile": "forest_floor"
+  },
+  "presses": [
+   "move:close:m_0",
+   "act:strike:m_0",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0"
+  ],
+  "frames": [
+   {
+    "tell": "It has lost sight of you.",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:close:m_0",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It has lost sight of you.",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "act:shout",
+     "act:study",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It has lost sight of you.",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It has lost sight of you.",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack at where you stand.",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack at where you stand.",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack at where you stand.",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack at where you stand.",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack at where you stand.",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack at where you stand.",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "Its attack burns across the ground.",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   }
+  ],
+  "errors": [],
+  "result": "won",
+  "start": "Strike firstIt moves second",
+  "afterText": "Forest floorFirst visit · Risk high"
+ },
+ {
+  "mid": "mirror_stag",
+  "size": "390x844",
+  "prep": {
+   "x": 0,
+   "y": 0,
+   "tile": "forest_floor"
+  },
+  "presses": [
+   "move:close:m_0",
+   "act:strike:m_0",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0"
+  ],
+  "frames": [
+   {
+    "tell": "It has lost sight of you.",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:close:m_0",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It has lost sight of you.",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "act:shout",
+     "act:study",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It has lost sight of you.",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It has lost sight of you.",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It has lost sight of you.",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It has lost sight of you.",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It has lost sight of you.",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   }
+  ],
+  "errors": [],
+  "result": "won",
+  "start": "Strike firstIt moves second",
+  "afterText": "Forest floorFirst visit · Risk high"
+ },
+ {
+  "mid": "mirror_stag",
+  "size": "390x736",
+  "prep": {
+   "x": 0,
+   "y": 0,
+   "tile": "forest_floor"
+  },
+  "presses": [
+   "move:close:m_0",
+   "act:strike:m_0",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "act:strike:m_0"
+  ],
+  "frames": [
+   {
+    "tell": "It has lost sight of you.",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:close:m_0",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It has lost sight of you.",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "act:shout",
+     "act:study",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It has lost sight of you.",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It has lost sight of you.",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It has lost sight of you.",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "act:shout",
+     "act:study",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It gathers itself for something. It feels like death.",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   }
+  ],
+  "errors": [],
+  "result": "won",
+  "start": "Strike firstIt moves second",
+  "afterText": "Forest floorFirst visit · Risk high"
+ },
+ {
+  "mid": "redactor",
+  "size": "390x844",
+  "prep": {
+   "x": 0,
+   "y": 0,
+   "tile": "forest_floor"
+  },
+  "presses": [
+   "move:close:m_0",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "move:close:m_0",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done"
+  ],
+  "frames": [
+   {
+    "tell": "It watches you · it feels like death.",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:cover",
+     "move:back",
+     "move:close:m_0",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It watches you · it feels like death.",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It watches you · it feels like death.",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It gathers itself for something — it comes before your turn. It feels like death.",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:cover",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It gathers itself for something — it comes before your turn. It feels like death.",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:cover",
+     "move:back",
+     "move:side:right",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack — it lands before your turn.",
+    "fc": true,
+    "fits": true,
+    "sh": 847,
+    "vh": 847,
+    "offscreen": [],
+    "choices": [
+     "move:cover",
+     "move:back",
+     "move:close:m_0",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack — it lands before your turn.",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack — it lands before your turn.",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up Redact — it lands before your turn.",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:cover",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up Redact — it lands before your turn.",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:cover",
+     "move:back",
+     "move:side:right",
+     "end:done",
+     "escape:haul"
+    ]
+   }
+  ],
+  "errors": [],
+  "result": "lost",
+  "start": "none found: startCombat from the prepared place",
+  "afterText": "Haven11 people · Pantry 2 days"
+ },
+ {
+  "mid": "redactor",
+  "size": "390x736",
+  "prep": {
+   "x": 0,
+   "y": 0,
+   "tile": "grove"
+  },
+  "presses": [
+   "move:close:m_0",
+   "act:strike:m_0",
+   "act:strike:m_0",
+   "end:done",
+   "end:hold",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done"
+  ],
+  "frames": [
+   {
+    "tell": "It has lost sight of you.",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:close:m_0",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It has lost sight of you.",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "act:shout",
+     "act:study",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It gathers itself for something — it comes before your turn. It feels like death.",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It gathers itself for something — it comes before your turn. It feels like death.",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack — it lands before your turn.",
+    "fc": true,
+    "fits": true,
+    "sh": 738,
+    "vh": 738,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up Redact — it lands before your turn.",
+    "fc": true,
+    "fits": true,
+    "sh": 738,
+    "vh": 738,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up Redact — it lands before your turn.",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up Redact — it lands before your turn.",
+    "fc": true,
+    "fits": true,
+    "sh": 738,
+    "vh": 738,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up Redact — it lands before your turn.",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   }
+  ],
+  "errors": [],
+  "result": "lost",
+  "start": "none found: startCombat from the prepared place",
+  "afterText": "Haven11 people · Pantry 2 days"
+ }
+]

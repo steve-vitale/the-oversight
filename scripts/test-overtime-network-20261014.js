@@ -191,7 +191,7 @@ function coalition(n) {
   offer(true, 'light');
   s.day = Math.max(s.day, 120); pg.tableDone = true;
   Game.chooseTableOption('final:hosts');
-  T.ok('choosing it wins: the Taken (adults + pod children) come home', Game.won === true && Game.state.village.takenReturned === true && Game.state.village.kidsReturned === true);
+  T.ok('choosing it wins: the Taken (adults, the pod sleepers among them) come home', Game.won === true && Game.state.village.takenReturned === true && Game.state.village.kidsReturned === true);
   const tw = K.teleEvents(Game, 'table_won').pop() || {};
   T.ok('table_won carries the key flag', tw.key === true && tw.hosts === true, JSON.stringify(tw));
   T.done();

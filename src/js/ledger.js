@@ -154,7 +154,7 @@
     ],
     protected: [
       { at: 5, kind: 'lived', text: () => `Someone drew you on the haven wall. You're very tall, and there are a lot of teeth on the other side.` },
-      { at: 12, kind: 'gossip', text: g => `In ${beatVillage(g)}, mothers tell the story of the night you stood between. The children ask for it by name.` },
+      { at: 12, kind: 'gossip', text: g => `In ${beatVillage(g)}, they tell the story of the night you stood between. The newcomers ask for it by name.` },
     ],
     killed: [
       { at: 3, kind: 'lived', text: () => `The village doesn't talk about what you did. That is its own kind of talking.` },

@@ -36,7 +36,7 @@ global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(f
 // (2026-10-16) load the FULL index.html script list per the AGENTS.md harness
 // standard -- head -80 went stale when shelter.js landed, pushing table-feared.js
 // to #81 and hiding Game.tableTrialResume from this harness.
-const order = execSync("grep -o 'src/js/[^\\\"]*\\.js' index.html ", { cwd: ROOT }).toString().split('\n')
+const order = ([...require('fs').readFileSync(require('path').join(ROOT, 'index.html'), 'utf8').matchAll(/src\/js\/[^"']*?\.js/g)].map(m => m[0]).join('\n')).toString().split('\n')
   .filter(s => s && !/app\.js|sprites\.js|tile-scenes\.js|move-anim\.js|drama\.js/.test(s));
 global.window = global;
 global.document = { getElementById: () => null, createElement: () => ({ textContent: '', innerHTML: '', style: {}, setAttribute() {}, appendChild() {} }), head: { appendChild() {} }, body: {} };

@@ -1743,8 +1743,8 @@
     },
     seek_taken: {
       // THE TAKING WANT (2026-10-11, KIN canon): the NPC lost kin in the
-      // Taking -- half the adults at the Scattering, day zero, plus their
-      // children into stasis -- and wants something from the player: news,
+      // Taking -- half the adults at the Scattering, day zero, some of them
+      // asleep in stasis pods -- and wants something from the player: news,
       // a promise to ask the System, a witness. Mourning, not melodrama.
       // Only villagers with Taking-marked lifeseed kin can draw it, and
       // never twice in three days.

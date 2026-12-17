@@ -8,8 +8,9 @@
 //   at Haven (one decision at a time) and night (what the day made of you).
 //   DOM only: in node it does nothing. The engine is journeys.js.
 // provides:
-//   - Scattering.PlayLoop.takes(st, ctx) -> true when the play loop owns the screen (not mid-fight, not mid-conversation, not in a tent, not in classic view)
+//   - Scattering.PlayLoop.takes(st, ctx) -> true when the play loop owns the screen (a fight only when playloop-fight.js draws it; not mid-conversation, not in a tent, not in classic view)
 //   - Scattering.PlayLoop.render(root, st): draws the current moment into root
+//   - Scattering.PlayLoop.sceneSVG(kind, part, x, y, opts): the place's painted scene (playloop-fight.js draws the fight in it)
 //   - Scattering.PlayLoop.afterClassic(): shows the "Back to the day" pill when the classic view is open by choice
 // rules:
 //   - one_screen: board, current message and the actions stay on one phone screen; only opened lists scroll (DIRECTIVES, PHONE-FRAME)
@@ -54,6 +55,7 @@
     castMore: false,         // the night's broadcast list is open
     dawnCast: null,          // this morning's broadcast {day, top, rest} (taken once a day)
     dawnCastOpen: false,     // the morning's broadcast list is open (in place of the map)
+    fieldPlace: null,        // where the animal on this place stands (playloop-field.js)
   };
 
   const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -162,7 +164,8 @@
       const an = g.state.scholar.animal;
       if (an && an.id) {
         const def = g.encAnimalDef ? g.encAnimalDef(an.id) : null;
-        if (def && def.emoji) return { emoji: def.emoji, size: 1 };
+        // Placed where it stands, as the field read sees it (playloop-field.js).
+        if (def && def.emoji) return Object.assign({ emoji: def.emoji, size: 1 }, ui.fieldPlace || {});
       }
     } catch (e) { console.warn('[playloop] creature', e); }
     return null;
@@ -518,6 +521,10 @@
     let acts = [];
     try { acts = g.areaActions(); } catch (e) { console.warn('[playloop] areaActions', e); }
     acts = acts.filter(a => a.label !== 'Fight'); // a monster here is met as the encounter's own choices
+    // Hunting, fishing and foraging as the grid played them (playloop-field.js).
+    const fv = S.fieldView ? S.fieldView(j ? j.kind : '') : null;
+    if (fv) acts = acts.filter(a => !fv.drop[a.label]);
+    ui.fieldPlace = fv ? fv.place : null;
     const salvage = /^(ruin|building|cache|street|plaza)$/.test(t.type);
     const rank = (a) => (salvage && a.label === 'Search') ? -1 : (ACTION_ORDER.indexOf(a.label) + 1 || 99);
     acts.sort((a, b) => rank(a) - rank(b));
@@ -593,7 +600,8 @@
     // wait in "More here" with the reason.
     const sk = skillRows();
     const actRows = acts.map(actBtn);
-    const rows = (enc ? encRows : []).concat(vRows, lmRows, actRows.slice(0, 1), sk.ready, actRows.slice(1), sk.later);
+    const fh = fv ? fv.hunt : [], fo = fv ? fv.other : [];
+    const rows = (enc ? encRows : []).concat(fh, vRows, lmRows, fo.slice(0, 1), actRows.slice(0, 1), sk.ready, fo.slice(1), actRows.slice(1), sk.later);
     const main = rows.slice(0, nMain), rest = rows.slice(nMain);
     // Leaving: under its eye you walk to the edge first (standoffGoPlan).
     const go = enc ? enc.go : null;
@@ -608,7 +616,7 @@
     let line = (ui.msg || showLines(recent.filter(l => l !== sight).slice(-3), 'place') || (info.text || '')).replace(/^Travel \d+ tiles? to [^.]*\.\s*(—\s*)?/, '');
     return `<div class="pl pl-place">
       <div class="pl-art">${sceneSVG(kindArt, g.dayPart || 0, x, y, { label: name, creature: creatureHere(sd ? sd.aware : null, enc) })}
-        ${threat}<div class="pl-pills"><span>${esc(jkind)} · ${esc(partLabel(g, st))}</span><span>Food ${food}% · Water ${water}%</span></div>
+        ${threat || (fv && !pending0 ? fv.pill : '')}<div class="pl-pills"><span>${esc(jkind)} · ${esc(partLabel(g, st))}</span><span>Food ${food}% · Water ${water}%</span></div>
         <div class="pl-art-menu">${menuBtn()}</div></div>
       <div class="pl-pad">
         ${stops.length ? `<div class="pl-stops" style="grid-template-columns:repeat(${Math.min(5, stops.length)},minmax(0,1fr))" role="list" aria-label="Today's route">${bar}</div>` : ''}
@@ -1010,6 +1018,7 @@
       if (vil) g.villageCardAction(vil.id, el.dataset.plVc, { giftKcal: +el.dataset.vg || 0 });
     }));
     on('[data-pl-sk]', el => act(() => g.placeSkillDo(el.dataset.plSk)));
+    if (S.fieldWire) S.fieldWire(root, act);
     on('[data-pl-act]', el => {
       const cx = +el.dataset.cx, cy = +el.dataset.cy, label = el.dataset.plAct;
       if (/^Garden/.test(label)) { ui.garden = true; ui.gardenX = false; rerender(); return; }
@@ -1171,6 +1180,7 @@
     ui,
     markReach,
     edgeRun,
+    sceneSVG,
     enabled() {
       try { return localStorage.getItem('oversight.playloop') !== 'off'; } catch (e) { return true; }
     },
@@ -1178,6 +1188,8 @@
       const g = G();
       if (!this.enabled() || ui.classic) return false;
       if (!g || !g.journeyKinds || !g.map) return false;
+      // C11: a fight whose family has passed parity is drawn in the place (playloop-fight.js).
+      if (!st.over && (st.inCombat || (g.inCombat && g.inCombat()))) return !!(S.PlayLoopFight && !(ctx && (ctx.chat || ctx.inline)) && S.PlayLoopFight.takes(g, ui));
       if (st.over || st.inCombat || (g.inCombat && g.inCombat())) return false;
       if (ctx && (ctx.chat || ctx.inline)) return false;
       if (g.state.scholar && g.state.scholar.insideTent) return false;
@@ -1189,6 +1201,12 @@
     },
     render(root, st) {
       const g = G();
+      if (S.PlayLoopFight && S.PlayLoopFight.takes(g, ui)) {
+        document.body.classList.add('playloop');
+        document.body.classList.remove('in-combat', 'titan-fight', 'pl-fight', 'pl-enter');
+        pill().classList.add('hidden');
+        return S.PlayLoopFight.render(root, st, this);
+      }
       ensureSnap(st);
       const m = mode(st);
       document.body.classList.add('playloop');

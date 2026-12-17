@@ -235,7 +235,10 @@
       } else if (e.kind === 'move') {
         var nx = clampN(p.mx + (e.dx || 0), 1, 7);
         var ny = clampN(p.my + (e.dy || 0), 1, 7);
-        var blocked = f.fighters.some(function (o) {
+        // ONE BODY PER SQUARE (fight choices 2026-12-16): the check read only
+        // each fighter's corner, so the tape tugged you into the spool's own
+        // body (it is two squares wide). tbCanOccupy reads whole footprints.
+        var blocked = game.tbCanOccupy ? !game.tbCanOccupy(p, nx, ny) : f.fighters.some(function (o) {
           return o !== p && o.alive && !o.fled && o.mx === nx && o.my === ny;
         });
         var held = false;
