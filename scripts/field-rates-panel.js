@@ -35,9 +35,11 @@ async function one(seed, policyName, days, arm) {
   const S = G.snareLedger ? G.snareLedger() : {};
   const L = G.lootLedger ? G.lootLedger() : {};
   const trust = (G.state.otherVillages || []).map(o => o.trust || 0);
+  const pg = G.progState ? G.progState() : {};
   return {
     seed, policy: policyName, arm, days, played: s.day - d0,
     lost: !!G.villageLost || ((!!G.over && !G.won) || (s.health || 0) <= 0), won: !!G.won, alive,
+    tableDone: !!pg.tableDone, tablePath: pg.tablePath || ((G.tableState && G.tableState()) || {}).path || null,
     stolenFromUs: S.stolenFromUs || 0, stolenByUs: S.stolenByUs || 0, seen: S.seen || 0, mine: S.mine || 0,
     taken: (L.taken || []).length, got: (L.got || []).length,
     trustMean: trust.length ? trust.reduce((a, b) => a + b, 0) / trust.length : null,
@@ -84,7 +86,7 @@ function report(dir) {
   for (const p of Object.keys(out)) for (const arm of Object.keys(ARMS)) {
     const xs = out[p][arm] || [];
     (table[p] = table[p] || {})[arm] = {
-      n: xs.length, lost: xs.filter(r => r.lost).length, played: mean(xs, r => r.played), alive: mean(xs, r => r.alive),
+      n: xs.length, lost: xs.filter(r => r.lost).length, won: xs.filter(r => r.won).length, tables: xs.filter(r => r.tableDone).length, played: mean(xs, r => r.played), alive: mean(xs, r => r.alive),
       stolenFromUs: mean(xs, r => r.stolenFromUs), stolenByUs: mean(xs, r => r.stolenByUs), seen: mean(xs, r => r.seen),
       taken: mean(xs, r => r.taken), got: mean(xs, r => r.got), trustMean: mean(xs, r => r.trustMean),
     };
