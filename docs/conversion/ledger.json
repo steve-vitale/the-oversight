@@ -91,7 +91,7 @@
     "The play-loop bot answers the System's offer card (capable's chooser), so its runs hold System abilities as a player's would (evidence/2026-12-15/diversity: 0 held before)",
     "Measured: evidence/2026-12-15/diversity (10 occupations x 3 origins x 8 offered seeds x 60 days, playloop and capable, baseline frozen at 7509b53b39 vs after)",
     "Villagers use Leech and Water Breathing (scripts/test-villager-leech-dive.js, quick list, 26 checks; 8 mutants villager-leech-*, villager-dive-* killed); both count as usable in a villager's build brain (NPC_WIRED).",
-    "Duo synergies (src/data/synergies.json flags duo): ten, every path in two, each leg set one ability from each path, every trigger changes the board. scripts/test-duo-synergies.js (quick list, 76 checks: census, player discovery by use, villager discovery by holding, Hammer and Anvil in the tactical fight for player and villager, both godhoods count it); mutants duo-villager-ignores-requires-any, duo-godhood-ignores-requires-any, duo-hammer-never-fires killed.",
+    "Duo synergies (src/data/synergies.json flags duo): ten, every path in two, each leg set one ability from each path, every trigger changes the board. scripts/test-duo-synergies.js (quick list, 76 checks: census, player discovery by use, villager discovery by holding, Hammer and Anvil in the tactical fight for player and villager, both godhoods count it); mutants duo-villager-ignores-requires-any, duo-godhood-ignores-requires-any, duo-hammer-never-fires killed. Gained in play: in paths-win (16 cases x 16 seeds) all ten were found, each by a bearer at least once and by villagers far more often (evidence/2026-12-16/paths).",
     "Play-loop bot talks at Haven (talkAtHaven, capable's held conversations): villagers-own-paths met in the play loop on non-goal seeds 9101-9124 (evidence/2026-12-16/playloop-goals); mutant playloop-bot-never-talks killed by goals-eval."
    ],
    "proof": [
@@ -309,11 +309,18 @@
    "title": "The long game: growth, gods, titans and the Table",
    "status": "todo",
    "steve": "There's basically nothing in the game that can't get ported in terms of gameplay and content designed.",
-   "today": "Progression and godpath run in the engine and are felt at night (intuitions); titans, the godpath choices and the Table seat are classic screens.",
+   "today": "Progression and godpath run in the engine and are felt at night (intuitions); titans, the godpath choices and the Table seat are classic screens. 2026-12-16 (evidence/2026-12-16/paths): with the classic reference bots, every god path, road and build is won at the Table on 16 matched seeds (27001-27016, 250 days): god paths 9/11 to 14/14, no class or god 3/4 and a physical build (no magic) 2/3 when that bearer is the one at the Table (most bearers on every arm die and a successor, usually with magic, sits: 13/16 and 12/16 counting those; after merging the base at 439467feb: 2/4 and 0/2, the physical bearer losing both doors by one point), roads reference 12/16, league 10/15, chaos 15/16, dark 12/16 (11/16 after the merge). Losses are doors closed one to three short of the bar (24 of 31 closes). The play-loop bot does not reach the Table: on 90-day goal runs nearly every play-loop Haven was lost first (measured before the fight-choice merge of 2026-12-16), so Table wins per policy with the play-loop policy are not yet measured.",
    "doneWhen": [
     "A run can be won at the Table without leaving the play loop"
    ],
-   "sim": "Table wins per policy with the play-loop policy."
+   "sim": "Table wins per policy with the play-loop policy.",
+   "done": [
+    "paths-win.js reads none/physical per bearer (tenure) and records duo synergies found and the Table's close records; mutant paths-table-gates-on-godhood moved to the strict column (--require-win-as none) after the per-bearer reading let it survive, killed again; table-shuts-physical (the Table seats only a magic holder) killed by test-table-seat-rules.js"
+   ],
+   "proof": [
+    "scripts/paths-win.js",
+    "evidence/2026-12-16/paths"
+   ]
   },
   {
    "id": "C16",

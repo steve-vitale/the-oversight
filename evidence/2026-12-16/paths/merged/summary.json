@@ -1,0 +1,308 @@
+{
+ "generated": "2026-12-17T02:05:03.559Z",
+ "commit": "439467feb0d217c3bd65cfc6ca1e1feb790fd1b3",
+ "node": "v24.13.0",
+ "command": "node scripts/paths-win.js --cases none,physical,road:dark --seeds 27001-27016 --days 250 --par 2 --out D:/owtmp/w10/pw-merged",
+ "seeds": [
+  27001,
+  27002,
+  27003,
+  27004,
+  27005,
+  27006,
+  27007,
+  27008,
+  27009,
+  27010,
+  27011,
+  27012,
+  27013,
+  27014,
+  27015,
+  27016
+ ],
+ "days": 250,
+ "cases": [
+  {
+   "id": "none",
+   "kind": "none",
+   "policy": "reference",
+   "env": {
+    "AMBITION_PATH": "none"
+   },
+   "build": "magic, no class"
+  },
+  {
+   "id": "physical",
+   "kind": "physical",
+   "policy": "reference",
+   "env": {
+    "AMBITION_PATH": "physical"
+   },
+   "build": "physical"
+  },
+  {
+   "id": "road:dark",
+   "kind": "road",
+   "policy": "reference-dark",
+   "env": {
+    "ROAD_HOLD": "1"
+   },
+   "lead": "dom",
+   "link": false,
+   "build": "unforced"
+  }
+ ],
+ "summary": {
+  "none": {
+   "duos": {
+    "ember_harvest": {
+     "bearer": 2,
+     "villager": 9
+    },
+    "thorn_purse": {
+     "bearer": 0,
+     "villager": 11
+    },
+    "mourners_chorus": {
+     "bearer": 1,
+     "villager": 7
+    },
+    "called_shot": {
+     "bearer": 0,
+     "villager": 5
+    },
+    "sanctuary": {
+     "bearer": 2,
+     "villager": 1
+    },
+    "slipstream": {
+     "bearer": 1,
+     "villager": 2
+    },
+    "last_breath_stalk": {
+     "bearer": 0,
+     "villager": 1
+    },
+    "paid_to_leave": {
+     "bearer": 0,
+     "villager": 1
+    },
+    "hammer_and_anvil": {
+     "bearer": 1,
+     "villager": 0
+    }
+   },
+   "lostDoors": {
+    "indispensable/light (leverage)": [
+     "20/21",
+     "20/21"
+    ],
+    "witness/light (swing)": [
+     "16/18"
+    ],
+    "defiant/light (dignity)": [
+     "15/20"
+    ]
+   },
+   "runs": 16,
+   "failed": 0,
+   "excluded": 0,
+   "counted": 16,
+   "wins": 12,
+   "excludedWins": 0,
+   "atEnd": 4,
+   "winsAs": 2,
+   "pure": 4,
+   "pureWins": 2,
+   "meanWinDay": 84,
+   "reasons": {
+    "won": 12,
+    "table-downgraded": 4
+   },
+   "doors": {
+    "indispensable/light/full": 6,
+    "feared/light/full": 3,
+    "beloved/light/full": 3
+   },
+   "subclasses": {},
+   "gods": {
+    "living_garden": 3,
+    "unkillable": 2,
+    "apex_predator": 4,
+    "shepherd_of_the_dead": 2,
+    "voice_of_the_relay": 1,
+    "all_seeing": 2
+   },
+   "excludedWhy": []
+  },
+  "physical": {
+   "duos": {
+    "ember_harvest": {
+     "bearer": 0,
+     "villager": 15
+    },
+    "last_breath_stalk": {
+     "bearer": 0,
+     "villager": 3
+    },
+    "mourners_chorus": {
+     "bearer": 0,
+     "villager": 5
+    },
+    "sanctuary": {
+     "bearer": 1,
+     "villager": 3
+    },
+    "thorn_purse": {
+     "bearer": 1,
+     "villager": 8
+    },
+    "slipstream": {
+     "bearer": 0,
+     "villager": 3
+    },
+    "paid_to_leave": {
+     "bearer": 0,
+     "villager": 2
+    },
+    "called_shot": {
+     "bearer": 0,
+     "villager": 2
+    },
+    "sand_and_knuckles": {
+     "bearer": 0,
+     "villager": 3
+    }
+   },
+   "lostDoors": {
+    "beloved/light (audience)": [
+     "18/19"
+    ],
+    "indispensable/light (leverage)": [
+     "20/21"
+    ],
+    "witness/light (swing)": [
+     "14/18"
+    ]
+   },
+   "runs": 16,
+   "failed": 0,
+   "excluded": 0,
+   "counted": 16,
+   "wins": 13,
+   "excludedWins": 0,
+   "atEnd": 2,
+   "winsAs": 0,
+   "pure": 2,
+   "pureWins": 0,
+   "meanWinDay": 95,
+   "reasons": {
+    "table-downgraded": 3,
+    "won": 13
+   },
+   "doors": {
+    "beloved/light/full": 6,
+    "feared/light/full": 3,
+    "beloved/light/lesser": 1,
+    "relay/light/full": 1,
+    "witness/light/full": 1,
+    "indispensable/light/full": 1
+   },
+   "subclasses": {},
+   "gods": {
+    "unkillable": 1,
+    "apex_predator": 5,
+    "shepherd_of_the_dead": 3,
+    "one_person_army": 1,
+    "living_garden": 3,
+    "undying_ward": 1,
+    "all_seeing": 2,
+    "voice_of_the_relay": 1
+   },
+   "excludedWhy": []
+  },
+  "road:dark": {
+   "duos": {
+    "ember_harvest": {
+     "bearer": 1,
+     "villager": 21
+    },
+    "last_breath_stalk": {
+     "bearer": 0,
+     "villager": 1
+    },
+    "sanctuary": {
+     "bearer": 1,
+     "villager": 5
+    },
+    "thorn_purse": {
+     "bearer": 0,
+     "villager": 7
+    },
+    "mourners_chorus": {
+     "bearer": 0,
+     "villager": 2
+    },
+    "called_shot": {
+     "bearer": 0,
+     "villager": 3
+    },
+    "slipstream": {
+     "bearer": 0,
+     "villager": 1
+    },
+    "hammer_and_anvil": {
+     "bearer": 0,
+     "villager": 1
+    }
+   },
+   "lostDoors": {
+    "beloved/light (audience)": [
+     "14/19"
+    ],
+    "indispensable/light (leverage)": [
+     "19/21",
+     "19/21"
+    ],
+    "beloved/dark (audience)": [
+     "19/21"
+    ]
+   },
+   "runs": 16,
+   "failed": 0,
+   "excluded": 0,
+   "counted": 16,
+   "wins": 11,
+   "excludedWins": 0,
+   "atEnd": 16,
+   "winsAs": 11,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 122,
+   "reasons": {
+    "won": 11,
+    "table-downgraded": 4,
+    "village-lost": 1
+   },
+   "doors": {
+    "beloved/light/full": 2,
+    "indispensable/light/full": 3,
+    "feared/light/full": 5,
+    "beloved/dark/full": 1
+   },
+   "subclasses": {},
+   "gods": {
+    "shepherd_of_the_dead": 5,
+    "living_garden": 6,
+    "apex_predator": 9,
+    "unkillable": 9,
+    "one_person_army": 3,
+    "undying_ward": 2,
+    "all_seeing": 4
+   },
+   "excludedWhy": []
+  }
+ },
+ "minutes": 39.1
+}

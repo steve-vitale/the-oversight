@@ -106,8 +106,8 @@ ledger C13).
 | arm | 2026-12-15 (7509b53b39) | 2026-12-16 (this run) |
 |---|---|---|
 | ten god paths | 7/11 to 15/15 | 9/11 to 14/14; every path won by a bearer still on it |
-| none (no class, no god) | 3/4 counted | 13/16 (pure: 3/4) |
-| physical (no magic) | 0/0 counted | 12/16 (pure: 2/3) |
+| none (no class, no god) | 3/4 counted | bearer still none at the end 3/4 (any bearer 13/16) |
+| physical (no magic) | 0/0 counted | bearer still physical at the end 2/3 (any bearer 12/16) |
 | road:reference | 14/16 | 12/16 |
 | road:league | 12/15 | 10/15 |
 | road:chaos | 11/16 | 15/16 |
@@ -117,16 +117,24 @@ ledger C13).
   few minutes). Re-run alone with the same command (`--cases socialite --seeds
   27003`): counted, table-downgraded. So socialite is 12/13 counted, not 12/12.
 - **none / physical, read per bearer.** The old reading counted a run only when
-  the bearer at the end had no class / magic and no god had ascended; a run
+  the bearer at the end had no class / magic and no god had ascended, so a run
   whose physical bearer died and whose successor (a villager with magic, often
-  already a god) finished was excluded, and the physical arm read 0/0. Now a
-  run counts when the first bearer kept to the build for their whole tenure
-  (paths-win.js `tenure`); *won as the path* and *pure* still show the strict
-  readings (physical 2/3 won with the bearer at the end still physical; 3
-  counted runs where nobody ever held magic, 2 won). A physical build wins
-  at the Table: 12 of 16, mean day 82. Mutant `paths-table-shuts-physical`
-  (the Table seats only a magic holder) is killed by `--require-win physical`
-  on seeds 27004 and 27010.
+  a god) finished was excluded, and the physical arm read 0/0. Now a run
+  counts when the first bearer kept to the build for their whole tenure
+  (paths-win.js `tenure`). Read with care: the bearer changes in most runs of
+  every arm (10 to 15 of 16, median first change day 30-43), so in 10 of the
+  12 physical wins (and 10 of the 13 none wins) the one who sat at the Table
+  was a successor who held magic, often a god. The honest answer for the build
+  itself is the strict column: a bearer still physical at the end won 2 of 3
+  (27010 day 58, 27011 day 97; 27001 lost a beloved door 18/19); still without
+  class or god, 3 of 4. So a physical build can win at the Table, on few runs:
+  most physical bearers do not live to it, like most bearers on every arm.
+  Mutant `paths-table-gates-on-godhood` survived its old `--require-win none`
+  check under the new reading (a god successor won seed 27014); it now reads
+  the strict column (`--require-win-as none`, seeds 27003 and 27010) and is
+  killed again. `table-shuts-physical` (the Table seats only a magic holder)
+  is killed by scripts/test-table-seat-rules.js; paths-win cannot kill it after
+  the merge below (no bearer still physical at the end won there).
 - **Duo synergies are gained in play.** All ten were found by someone across
   the arms, and all ten by a bearer at least once (hammer_and_anvil 5,
   sand_and_knuckles 4, slipstream 3 ... see the section above); villagers find
@@ -146,6 +154,25 @@ ledger C13).
 - **Where runs are lost now.** Near-miss bars at the close: 24 of the 31 closes in the 32 counted
   downgrades were within 3 of the bar; whether the bars are where Steve
   wants them is a design call (TABLE.md), not measured here.
+
+## After merging garden-revamp-goals (439467feb): none, physical, dark again
+
+`merged/` (same command for `--cases none,physical,road:dark`, out on D:).
+The base had moved (fights as choices, field choices and more), so these three
+arms were re-measured on the merged tree:
+
+| arm | before the merge | merged |
+|---|---|---|
+| none: any bearer / bearer still none at the end | 13/16, 3/4 | 12/16, 2/4 |
+| physical: any bearer / bearer still physical at the end | 12/16, 2/3 | 13/16, **0/2** |
+| road:dark | 12/16, mean win day 123 | 11/16, mean win day 122 (1 village lost) |
+
+The physical bearer who lives to the Table lost both merged runs by one point
+(beloved audience 18/19, indispensable leverage 20/21). Physical-build wins by
+the physical bearer are now 2 of 5 across both runs: possible, rare, and on
+too few runs to call a rate. Dark losses after the merge: four doors short
+at the close (beloved 14/19, indispensable 19/21 twice, beloved dark 19/21) and one village lost
+on day 87.
 
 Raw per-seed output (runs.jsonl, 575 KB) is kept off the repo under the
 evidence rule; `runs.jsonl.gz` and summary.json are the record.
