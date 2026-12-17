@@ -5082,6 +5082,34 @@
     }
    ],
    "mustKill": "review 2026-12-17 item 10: bearers starved or went thirsty at Haven beside full stores"
+  },
+  {
+   "id": "instruments-playloop-shelter-flip",
+   "area": "instruments",
+   "why": "the muster card pressed every evening whatever it shows, so Haven flips between barred and out (682 stand-downs, 498 musters in 32 baseline runs); test-playloop-sense.js must see the muster kept while the pantry is deep",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (by('standdown')) return H.days < AFFORD_DAYS ? by('standdown') : null;",
+   "replace": "      if (by('standdown')) return by('standdown');",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "instruments-playloop-card-kcal-thousands",
+   "area": "instruments",
+   "why": "a price written in thousands (~12k kcal) is read as 12 kcal, so any restitution looks affordable; test-playloop-sense.js must read it as 12,000",
+   "file": "scripts/policies/playloop.js",
+   "find": "function cardKcal(a) { const m = /~?([\\d,.]+)(k?)\\s*kcal/.exec(String(a.text || '')); return m ? +m[1].replace(/,/g, '') * (m[2] ? 1000 : 1) : null; }",
+   "replace": "function cardKcal(a) { const m = /~?([\\d,]+)\\s*kcal/.exec(String(a.text || '')); return m ? +m[1].replace(/,/g, '') : null; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
   }
  ]
 }

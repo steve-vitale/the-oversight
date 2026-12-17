@@ -1088,8 +1088,8 @@ const USE_NAMES = ['Wren', 'Flint', 'Moss', 'Sparrow', 'Ridge', 'Ash', 'Bramble'
 // and kcal), the people at Haven (the People row) and the bearer's health.
 // AFFORD_DAYS: the pantry the village keeps before it gives food away;
 // GIVE_SHARE: the most of the pantry one gift may take.
-const AFFORD_DAYS = 5, GIVE_SHARE = 0.1, LINE_PEOPLE = 6;
-function cardKcal(a) { const m = /~?([\d,]+)\s*kcal/.exec(String(a.text || '')); return m ? +m[1].replace(/,/g, '') : null; }
+const AFFORD_DAYS = 5, GIVE_SHARE = 0.1, LINE_PEOPLE = 6, TRUST_YIELD = 50;
+function cardKcal(a) { const m = /~?([\d,.]+)(k?)\s*kcal/.exec(String(a.text || '')); return m ? +m[1].replace(/,/g, '') * (m[2] ? 1000 : 1) : null; }
 function havenView(P) {
   const st = P.status() || {};
   let people = 0;
@@ -1157,10 +1157,24 @@ function askChoice(P, a, ctx) {
       return (H.days >= AFFORD_DAYS * 2 && by('swear')) || by('serve') || open[0];
     }
     case 'relay': return re(/^appoint:/) || by('claim');
-    case 'challenge': return by('stand');
+    case 'challenge': {
+      // Someone you trust (the People row) is let lead the work they ask for;
+      // otherwise you hold your ground.
+      let who = null;
+      try { who = (P.havenPeople() || []).find(p => p.name && String(a.eyebrow || '').indexOf(p.name + ' is challenging') === 0); } catch (e) { who = null; }
+      const tr = who ? ((P.st().village || {}).trust || {})[who.vid] : null;
+      return (tr != null && tr >= TRUST_YIELD && by('yield')) || by('stand');
+    }
     case 'justice': { const owed = cardKcal({ text: (by('pay') || {}).label }); return spare(owed != null ? owed : 0) ? by('pay') : by('refuse'); }
     case 'roadvillage': return (H.hp < 60 && by('join')) || (H.days >= AFFORD_DAYS && by('trade')) || by('leave') || open[0];
-    case 'shelter': return null; // the muster's own question (w12's lane) waits for its own answer
+    case 'shelter':
+      // The muster card offers one press: stand down when mustered, muster when
+      // a monster hunts the treeline with people out. Sheltered people do no
+      // work and still eat, so the hall stays barred only while the pantry
+      // can carry it; people go inside only when it can (the old answer pressed
+      // whichever was shown: Haven flipped between the two every evening).
+      if (by('standdown')) return H.days < AFFORD_DAYS ? by('standdown') : null;
+      return H.days >= AFFORD_DAYS ? by('muster') : null;
     default: return open[0]; // kin, relayscene, stage: authored choices with no stake on the card
   }
 }
