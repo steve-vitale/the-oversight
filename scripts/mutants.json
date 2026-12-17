@@ -4816,6 +4816,34 @@
     }
    ],
    "mustKill": "Steve (C10): \"just because you find a monster at a place doesn't mean there aren't ways to stealth around it\""
+  },
+  {
+   "id": "instruments-playloop-scout-coinflip",
+   "area": "instruments",
+   "why": "the play-loop bot scouts any unknown next step on a coin flip, spending a while and kcal with no reason a player was shown (C10 round 5 time attribution: 1.85 day-parts a run); test-playloop-policy.js must see an unknown step with no reason walked, not scouted",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (scoutReason(ctx, scout)) {",
+   "replace": "      if (true) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-policy.js"
+    }
+   ],
+   "mustKill": "Steve (C10): \"This allows scouting or intel mechanics to have a real use.\""
+  },
+  {
+   "id": "instruments-playloop-afterfight-once",
+   "area": "instruments",
+   "why": "after a second fight on the same walk the play-loop bot ends its turn and the harness passes the part beside the foe (C10 round 5: 4.5 such waits a run held on, 1.7 off); test-playloop-policy.js must see up to three turns a part",
+   "file": "scripts/policies/playloop.js",
+   "find": "const AFTER_FIGHT_TURNS = 3;",
+   "replace": "const AFTER_FIGHT_TURNS = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-policy.js"
+    }
+   ],
+   "mustKill": "Steve (C10): \"sometimes you alert it to your presence and it aggro a you\" (a fight a player chose or was caught into, not one the harness waited into)"
   }
  ]
 }

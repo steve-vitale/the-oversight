@@ -170,7 +170,8 @@ function handleMonster(P, ctx) {
 // heldReadsWinning); otherwise crept past for part of the prize when the
 // price is known and fair (at most 0.4; unknown, about a third of the time
 // when fit), or left;
-// the next stop is scouted sometimes. Once per place per day.
+// the next stop is scouted when the dawn gave a reason (scoutReason).
+// Once per place per day.
 // A/B gates: PLAYLOOP_HELD=0 leaves held ground alone (no take, creep, fight
 // or scout; held plans still passed by); PLAYLOOP_HELD_TAKE=0 and
 // PLAYLOOP_HELD_SCOUT=0 turn off only the take or the scout.
@@ -215,10 +216,21 @@ function handleHeld(P, ctx) {
     const sk = 'scout:' + s.day + ':' + scout.x + ',' + scout.y;
     if (!done[sk]) {
       done[sk] = 1;
-      if (rnd() < 0.35) { const r = P.heldAct('scout', 'scout'); if (r && r.ok) { bump(ctx, 'plHeldScouts'); if (r.state === 'held') bump(ctx, 'plHeldScoutFound'); } }
+      if (scoutReason(ctx, scout)) { const r = P.heldAct('scout', 'scout'); if (r && r.ok) { bump(ctx, 'plHeldScouts'); if (r.state === 'held') bump(ctx, 'plHeldScoutFound'); } }
+      else bump(ctx, 'plHeldScoutPassed');
     }
   }
   return null;
+}
+// A scout costs a while and some kcal; a phone player spends it when the
+// dawn gave a reason: the next stop is the day's own unknown end (the
+// place you came to work), or the dawn screen showed held ground on the
+// way ("..., held" or "Held on the way"). Otherwise the way is walked.
+function scoutReason(ctx, scout) {
+  const t = ctx.plToday;
+  if (!t || !scout) return false;
+  if (t.heldSign) return true;
+  return !!(t.target && t.target.x === scout.x && t.target.y === scout.y);
 }
 
 // The bearer's own actions (placeSkillActions: their trade's skills, skills
@@ -467,7 +479,7 @@ function dayOut(P, ctx) {
   const plan = k.plans[k.plans.length > 1 && rnd() < 0.2 ? 1 : 0];
   bump(ctx, 'plJourneys'); bump(ctx, 'plKind_' + k.id);
   P.journeyStart(plan);
-  ctx.plToday = { kind: k.id, target: plan.target };
+  ctx.plToday = { kind: k.id, target: plan.target, heldSign: readsHeldRisky(P, plan) };
   continueDay(P, ctx);
 }
 
@@ -483,7 +495,7 @@ function duskOut(P, ctx) {
   const plan = k.plans[0];
   bump(ctx, 'plDusk'); bump(ctx, 'plDuskKind_' + k.id);
   P.journeyStart(plan);
-  ctx.plToday = { kind: k.id, target: plan.target, dusk: true };
+  ctx.plToday = { kind: k.id, target: plan.target, dusk: true, heldSign: readsHeldRisky(P, plan) };
   continueDay(P, ctx);
   return true;
 }
@@ -767,15 +779,21 @@ function choiceFight(P, ctx) {
 // a day out the bot takes that turn first, as a player would, instead of
 // standing beside whatever it just fled or held off (held ground's holder
 // stays on its place; a wait beside it is a second fight nobody chose).
-// Once per part of the day: a flight takes no time, so walking on from it
-// into the same holder could repeat without end (seed 290051 did, 153k times
-// in one morning); after the first, the part passes as the harness waits.
+// At most AFTER_FIGHT_TURNS times a part of the day: a flight takes no
+// time, so walking on from it into the same holder could repeat without
+// end (seed 290051 did, 153k times in one morning, with no cap); past the
+// cap the part passes as the harness waits. One turn was too few: a second
+// fight on the same walk (another holder or beast on the way) left the
+// bearer standing beside it for the rest of the part (round 5 time
+// attribution: 4.5 such waits a run with held ground on, 1.7 off).
+const AFTER_FIGHT_TURNS = 3;
 function afterFight(P, ctx) {
   try {
     if (P.over() || P.inCombat() || !ctx.plToday) return;
     const key = P.st().scholar.day + ':' + P.part();
-    if (ctx.plAfterFightAt === key) return;
-    ctx.plAfterFightAt = key;
+    if (ctx.plAfterFightAt !== key) { ctx.plAfterFightAt = key; ctx.plAfterFightN = 0; }
+    if (ctx.plAfterFightN >= AFTER_FIGHT_TURNS) return;
+    ctx.plAfterFightN++;
     bump(ctx, 'plAfterFightTurns');
     continueDay(P, ctx);
   } catch (e) { note(ctx, 'after fight: ' + e.message); }
@@ -1062,4 +1080,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks }, dawn: { restAtDawn, dayOut }, day: { continueDay, getAway } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks }, dawn: { restAtDawn, dayOut }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason } };

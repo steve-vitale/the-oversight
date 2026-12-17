@@ -108,6 +108,47 @@ function ok(name, cond, extra) {
     try { Dy.continueDay(fakeP, cx); } catch (e) { err = e.message; }
     ok('watched with no way out, it takes cover and walks on (no wait in its sight)', !err && moved[0] === 'cover' && walks >= 2 && (cx.plGetAway_cover || 0) === 1 && !cx.plWatchedStuck, JSON.stringify({ err, moved, walks, away: cx.plGetAway, stuck: cx.plWatchedStuck }));
   }
+  // Scouting with a reason (C10 round 5): the next stop is scouted when it
+  // is the day's own end, or the dawn showed held ground on the way; any
+  // other unknown step is walked (no coin flip). Staged surface: the place
+  // offers only "Scout the next stop".
+  {
+    const Hd = require(path.join(ROOT, 'scripts', 'policies', 'playloop.js')).held;
+    const run = (today) => {
+      const acts = [];
+      const fakeP = {
+        heldHereActions: () => [{ held: 'scout', id: 'scout', x: 2, y: 1, ok: true }],
+        st: () => ({ scholar: { day: 4, health: 90 } }),
+        heldAct: (h, id) => { acts.push(id); return { ok: true, state: 'open' }; },
+      };
+      const cx = { plToday: today };
+      Hd.handleHeld(fakeP, cx);
+      return { acts, cx };
+    };
+    const plain = run({ kind: 'forage', target: { x: 5, y: 5 } });
+    const end = run({ kind: 'forage', target: { x: 2, y: 1 } });
+    const sign = run({ kind: 'hunt', target: { x: 5, y: 5 }, heldSign: true });
+    ok('an unknown step with no reason is walked, not scouted', plain.acts.length === 0 && plain.cx.plHeldScoutPassed === 1, JSON.stringify(plain));
+    ok('the day\'s own unknown end is scouted', end.acts[0] === 'scout' && end.cx.plHeldScouts === 1, JSON.stringify(end));
+    ok('held ground on the dawn route: the next step is scouted', sign.acts[0] === 'scout' && sign.cx.plHeldScouts === 1, JSON.stringify(sign));
+  }
+  // After a fight on a day out the bot takes its turn up to three times a
+  // part (a second fight on the same walk no longer leaves it beside the
+  // foe for the harness's wait), and no more (a flight takes no time).
+  {
+    const Dy = require(path.join(ROOT, 'scripts', 'policies', 'playloop.js')).day;
+    let calls = 0, part = 1;
+    const fakeP = {
+      over: () => false, part: () => part,
+      inCombat: () => (calls++ % 2 === 1), // afterFight sees it over; the turn walks into the next fight
+      st: () => ({ scholar: { day: 6 } }),
+    };
+    const cx = { plToday: { kind: 'hunt', target: { x: 1, y: 1 } } };
+    for (let i = 0; i < 6; i++) { calls = 0; Dy.afterFight(fakeP, cx); }
+    const inPart = cx.plAfterFightTurns;
+    part = 2; calls = 0; Dy.afterFight(fakeP, cx);
+    ok('after a fight the bot takes its turn up to three times a part', inPart === 3 && cx.plAfterFightTurns === 4, JSON.stringify({ inPart, all: cx.plAfterFightTurns }));
+  }
   ok('no policy errors', !errs.length, errs.slice(0, 3).join(' | '));
   ok('never lost on the way home', !(c.plInt_lost > 0), JSON.stringify(c));
 
