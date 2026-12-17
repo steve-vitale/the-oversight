@@ -34,7 +34,7 @@
 //          is here (the pack sheet's Drink)
 // Randomness: global.__policyRandom only (seeded per run by the harness).
 'use strict';
-const { capable, chooseOffers, scoreTableOption, capableTalk } = require('./capable');
+const { capable, chooseOffers, scoreTableOption, capableTalk, heldReadsWinning } = require('./capable');
 const { priceReady: tablePriceReady } = require('./table-judgment');
 const FB = require('../lib/fight-choice-bot');
 const { counterPlay, workWater } = require('./competent');
@@ -50,9 +50,8 @@ const SURFACE = [
   'eat', 'drinkWater', 'status', 'inCombat', 'playerMonster', 'placeYield', 'placeRisk',
   'feedTonight', 'feedDawn', 'feedCount', 'playLines', 'playShow', 'villageCard', 'villageCardAction',
   'scatterActive', 'scatterOutlook',
-  'placeSkillActions', 'placeSkillDo',
+  'placeSkillActions', 'placeSkillDo', 'heldHereActions', 'heldAct', 'heldRouteNote', 'fieldRead', 'fieldChoices', 'fieldDo',
   'feedGate', 'feedOptions', 'feedIt', 'hardSeasonAhead',
-  'placeSkillActions', 'placeSkillDo', 'fieldRead', 'fieldChoices', 'fieldDo',
   'fightInPlace', 'fightChoices', 'fightChoose',
   // Haven's life in the evening form (havenLife.js, C12/C13), the field's
   // snares and stashes (fieldStores.js, C8), the Table's own screen.
@@ -67,7 +66,7 @@ const SURFACE = [
 // it takes the day's unseen System lines (feedTonight).
 const SHOWN_AFTER = {
   journeyWalk: 'place', areaDo: 'place', standoffWalkOut: 'place', standoffMove: 'place', standoffStrike: 'place',
-  landmarkAct: 'place', villageCardAction: 'place', fieldStoreDo: 'place', havenAnswer: 'haven', havenPersonDo: 'haven', havenGatherDo: 'haven', clearBlockage: 'place', placeSkillDo: 'place', contestChoose: 'place', counterDo: 'haven', gardenDo: 'haven', journeyStay: 'haven',
+  landmarkAct: 'place', heldAct: 'place', villageCardAction: 'place', fieldStoreDo: 'place', havenAnswer: 'haven', havenPersonDo: 'haven', havenGatherDo: 'haven', clearBlockage: 'place', placeSkillDo: 'place', contestChoose: 'place', counterDo: 'haven', gardenDo: 'haven', journeyStay: 'haven',
   fieldDo: 'place',
 };
 function surface(Game) {
@@ -163,6 +162,63 @@ function handleMonster(P, ctx) {
   }
   bump(ctx, 'plMonsterLeft');
   return 'leave';
+}
+
+// Held ground (C10, heldPlaces.js): the place screen's own choices, read
+// off what they say. A beaten holder's prize is taken; a holder is fought
+// only when the fight choice reads as winning (party and build, capable's
+// heldReadsWinning); otherwise crept past for part of the prize when the
+// price is known and fair (at most 0.4; unknown, about a third of the time
+// when fit), or left;
+// the next stop is scouted sometimes. Once per place per day.
+// A/B gates: PLAYLOOP_HELD=0 leaves held ground alone (no take, creep, fight
+// or scout; held plans still passed by); PLAYLOOP_HELD_TAKE=0 and
+// PLAYLOOP_HELD_SCOUT=0 turn off only the take or the scout.
+function handleHeld(P, ctx) {
+  if (process.env.PLAYLOOP_HELD === '0') return null;
+  let acts = [];
+  try { acts = P.heldHereActions() || []; } catch (e) { note(ctx, 'held: ' + e.message); return null; }
+  if (!acts.length) return null;
+  const s = P.st().scholar;
+  const done = ctx.plHeldDone || (ctx.plHeldDone = {});
+  const take = acts.find(a => a.id === 'take' && a.ok);
+  const fight = acts.find(a => a.id === 'fight');
+  const creep = acts.find(a => a.id === 'creep' && a.ok);
+  const scout = acts.find(a => a.id === 'scout');
+  const key = s.day + ':' + ((take || fight || creep || {}).held || '-');
+  if (!done[key]) {
+    if (take && process.env.PLAYLOOP_HELD_TAKE !== '0') {
+      done[key] = 1;
+      const r = P.heldAct(take.held, 'take');
+      if (r && r.ok) {
+        bump(ctx, 'plHeldTakes'); bump(ctx, 'plHeldTakeKcal', r.kcal || 0);
+        // What the take said: "(About N kcal.)" only for food you can read.
+        const log = P.view.log || [], last = log[log.length - 1];
+        (ctx.plHeldFood || (ctx.plHeldFood = {}))[take.held] = /kcal/i.test(String((last && (last.text || last)) || ''));
+      }
+      return 'took';
+    }
+    if (fight && heldReadsWinning(fight, (s.health || 0) / 100)) {
+      done[key] = 1; bump(ctx, 'plHeldFights');
+      P.heldAct(fight.held, 'fight');
+      return 'fight';
+    }
+    if (creep && (creep.priced ? creep.alert <= 0.4 : (s.health || 0) >= 85 && rnd() < 0.35)) {
+      done[key] = 1; bump(ctx, 'plHeldCreeps');
+      const r = P.heldAct(creep.held, 'creep');
+      if (r && r.alerted) { bump(ctx, 'plHeldCreepAlerts'); return 'fight'; }
+      if (r && r.ok) bump(ctx, 'plHeldCreepKcal', r.kcal || 0);
+      return 'crept';
+    }
+  }
+  if (scout && process.env.PLAYLOOP_HELD_SCOUT !== '0') {
+    const sk = 'scout:' + s.day + ':' + scout.x + ',' + scout.y;
+    if (!done[sk]) {
+      done[sk] = 1;
+      if (rnd() < 0.35) { const r = P.heldAct('scout', 'scout'); if (r && r.ok) { bump(ctx, 'plHeldScouts'); if (r.state === 'held') bump(ctx, 'plHeldScoutFound'); } }
+    }
+  }
+  return null;
 }
 
 // The bearer's own actions (placeSkillActions: their trade's skills, skills
@@ -344,6 +400,49 @@ function fieldFish(P, ctx, turn) {
 }
 function packKg(s) { let k = 0; for (const i of (s.inventory || [])) k += (i && (i.kg || 0) * (i.units || 1)) || 0; return Math.round(k * 10) / 10; }
 
+// Held ground on the dawn screen (C10): a plan whose end is known held
+// ground ("..., held") or whose route note says "Held on the way" is the
+// risky choice. Taken only fit and with someone beside you (the place's
+// own fight read decides there); otherwise the other plans of the day,
+// or another kind of day.
+function readsHeldRisky(P, plan) {
+  try {
+    const t = plan && plan.target;
+    if (t && t.held && /, held$/.test(String(t.spot || ''))) return true;
+    return /^Held on the way/.test(P.heldRouteNote(plan) || '');
+  } catch (e) { return false; }
+}
+function heldReady(P) {
+  const s = P.st().scholar || {}, v = P.st().village || {};
+  return (s.health || 0) >= 85 && (v.party || []).length >= 1;
+}
+// Food first: a held prize whose take said no kcal (food you cannot read)
+// feeds nobody at the fire; with the pantry short, only a held prize known
+// to be food is worth the day.
+function heldFoodPlan(P, ctx, pl, short) {
+  const t = pl && pl.target;
+  if (!t || !t.held) return true;
+  const known = (ctx.plHeldFood || {})[t.held];
+  return short ? known === true : known !== false;
+}
+function safeKind(P, ctx, k) {
+  if (!k) return k;
+  const st = P.status();
+  const short = st.pantryDays == null || st.pantryDays < 3;
+  const ready = heldReady(P);
+  const keep = pl => heldFoodPlan(P, ctx, pl, short) && (ready || !readsHeldRisky(P, pl));
+  const plans = k.plans.filter(keep);
+  if (plans.length === k.plans.length) return k;
+  bump(ctx, 'plHeldPlansPassed', k.plans.length - plans.length);
+  if (plans.length) return Object.assign({}, k, { plans });
+  for (const id of ['forage', 'hunt', 'explore']) {
+    const o = (P.journeyKinds() || []).find(x => x.id === id && x.id !== k.id && x.plans.length);
+    const op = o ? o.plans.filter(keep) : [];
+    if (op.length) return Object.assign({}, o, { plans: op });
+  }
+  return null;
+}
+
 // The day out: dawn to home.
 // Hurt at dawn (the dawn screen's Health meter, status().health of 100): a
 // player rests at Haven rather than walk out, unless the pantry is empty
@@ -363,7 +462,7 @@ function restAtDawn(P, st) {
 function dayOut(P, ctx) {
   const st = P.status();
   if (restAtDawn(P, st)) { P.journeyStay(); bump(ctx, 'plStayed'); bump(ctx, 'plRestHurt'); return; }
-  const k = chooseKind(P, ctx, st);
+  const k = safeKind(P, ctx, chooseKind(P, ctx, st));
   if (!k) { P.journeyStay(); bump(ctx, 'plStayed'); return; }
   const plan = k.plans[k.plans.length > 1 && rnd() < 0.2 ? 1 : 0];
   bump(ctx, 'plJourneys'); bump(ctx, 'plKind_' + k.id);
@@ -397,6 +496,8 @@ function continueDay(P, ctx) {
     if (P.inCombat()) return; // the harness plays the fight, then calls us again
     const j = P.st().journey;
     if (!j) { finishAtHome(P, ctx); return; }
+    const h = handleHeld(P, ctx);
+    if (h === 'fight' || P.inCombat()) return;
     const m = handleMonster(P, ctx);
     if (m === 'fight') return;
     if (m === 'none') water(P, ctx);
@@ -624,6 +725,26 @@ function choiceFight(P, ctx) {
   if (!end) return false;
   P.fightChoose(end.id);
   return true;
+}
+
+// A fight's end puts the place screen back, and nothing passes time until
+// the player presses something there (leave, the next choice, the walk
+// home). The harness waits for the part as soon as the fight is over, so on
+// a day out the bot takes that turn first, as a player would, instead of
+// standing beside whatever it just fled or held off (held ground's holder
+// stays on its place; a wait beside it is a second fight nobody chose).
+// Once per part of the day: a flight takes no time, so walking on from it
+// into the same holder could repeat without end (seed 290051 did, 153k times
+// in one morning); after the first, the part passes as the harness waits.
+function afterFight(P, ctx) {
+  try {
+    if (P.over() || P.inCombat() || !ctx.plToday) return;
+    const key = P.st().scholar.day + ':' + P.part();
+    if (ctx.plAfterFightAt === key) return;
+    ctx.plAfterFightAt = key;
+    bump(ctx, 'plAfterFightTurns');
+    continueDay(P, ctx);
+  } catch (e) { note(ctx, 'after fight: ' + e.message); }
 }
 
 function eatIfHungry(P, ctx) {
@@ -881,8 +1002,11 @@ const playloop = {
   },
   fight(Game, ctx) {
     const P = surface(Game);
-    try { if (!P.fightInPlace()) return capable.fight(Game, ctx); } catch (e) { note(ctx, 'fightInPlace: ' + e.message); return capable.fight(Game, ctx); }
-    return choiceFight(P, ctx);
+    const was = P.inCombat();
+    let r;
+    try { r = P.fightInPlace() ? choiceFight(P, ctx) : capable.fight(Game, ctx); } catch (e) { note(ctx, 'fightInPlace: ' + e.message); r = capable.fight(Game, ctx); }
+    if (was) afterFight(P, ctx); // only when this press ended a fight
+    return r;
   },
   // Contest cards: capable chooses; like the card, the last two System
   // lines said since the press ride on it (playloop.js decisionCard).

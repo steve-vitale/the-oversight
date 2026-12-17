@@ -137,6 +137,17 @@ function ok(name, cond, extra) {
       let g = 0;
       while (Game.tbfight === f0 && !f0.over && !Game.over && g++ < 40) driveFights(Game, playloop, ctx);
       res.push(['a wild fight is fought through the fight\'s choices to its end', inPlace && (ctx.plChoicePresses || 0) > 0 && (f0.over || Game.over) && !ctx._cap, JSON.stringify({ inPlace, presses: ctx.plChoicePresses, over: f0.over, cap: !!ctx._cap })]);
+      // A fight's end on a day out: the bot takes its turn there (the place
+      // screen is back; nothing passes time until a press), before the
+      // harness waits for the part beside whatever it fled or held off.
+      F.meet(Game, 'gallowdeer', { i: 0, known: true, kit: { weapon: 'hunting_spear' } });
+      const kd = (Game.journeyKinds() || []).find(x => x.plans.length);
+      if (kd) Game.journeyStart(kd.plans[0]);
+      const f2 = Game.tbfight, ctx2 = { notes: [], plToday: kd ? { kind: kd.id, target: kd.plans[0].target } : null };
+      let g2 = 0;
+      while (Game.tbfight === f2 && !f2.over && !Game.over && g2++ < 40) driveFights(Game, playloop, ctx2);
+      const pressed = (ctx2.plHome || 0) + (ctx2.plActions || 0) + (ctx2.plMonsterLeft || 0) + (ctx2.plLandmarks || 0);
+      res.push(['after a fight on a day out the bot takes its turn before time passes', !!kd && !!Game.state.journey === false && (f2.over || Game.over) && (ctx2.plAfterFightTurns || 0) >= 1 && pressed > 0, JSON.stringify({ kd: kd && kd.id, over: f2.over, after: ctx2.plAfterFightTurns, pressed })]);
       F.meet(Game, 'gallowdeer', { i: 0, known: true, kit: { weapon: 'hunting_spear' } });
       Game.map.px = Game.state.village.px ?? 4; Game.map.py = Game.state.village.py ?? 4;
       const f1 = Game.tbfight, ctx1 = { notes: [] };

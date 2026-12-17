@@ -1,0 +1,636 @@
+[
+ {
+  "viewport": "390x844",
+  "log": [
+   {
+    "prepared": {
+     "home": {
+      "x": 4,
+      "y": 4
+     },
+     "target": {
+      "id": "held_pool_6_4",
+      "x": 6,
+      "y": 4,
+      "holder": "white_noise_heron"
+     },
+     "scouted": {
+      "ok": true,
+      "state": "held",
+      "mid": "white_noise_heron"
+     },
+     "known": {
+      "state": "held",
+      "mid": "white_noise_heron",
+      "name": "a heron that isn't quite there when you look at it",
+      "prize": "the deep pool",
+      "how": "scouted",
+      "who": "you",
+      "day": 1,
+      "id": "held_pool_6_4"
+     }
+    }
+   },
+   {
+    "tap": "Continue"
+   },
+   {
+    "dawn": {
+     "at": [
+      4,
+      4
+     ],
+     "title": null,
+     "line": null,
+     "buttons": [
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Another way (1/3)",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Forage What grows",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Hunt What runs",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Explore What lies past",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Visit Emberhold",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Set out",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Stay and tend Haven",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Iron Gut Your stomach changed this week. Things that should lay you fl",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Beast-calm Animals started going quiet around you this week. Not tame ",
+       "held": null,
+       "inView": false
+      },
+      {
+       "t": "Bloodhound Your nose changed days ago. Water has a smell now — and so ",
+       "held": null,
+       "inView": false
+      }
+     ],
+     "scrollH": 844,
+     "innerH": 844,
+     "combat": false
+    }
+   },
+   {
+    "dawnPlans": {
+     "known": {
+      "state": "held",
+      "mid": "white_noise_heron",
+      "name": "a heron that isn't quite there when you look at it",
+      "prize": "the deep pool",
+      "how": "scouted",
+      "who": "you",
+      "day": 1,
+      "id": "held_pool_6_4"
+     },
+     "planTo": true,
+     "at": [
+      4,
+      4
+     ],
+     "explore": [
+      {
+       "x": 6,
+       "y": 4,
+       "held": "held_pool_6_4",
+       "spot": "the deep pool, held",
+       "spotHeard": true
+      }
+     ],
+     "ui": {
+      "plan": 0
+     }
+    }
+   },
+   {
+    "tap": "Iron Gut Your stomach changed this week. Things that should "
+   },
+   {
+    "tap": "Explore What lies past"
+   },
+   {
+    "dawnExplore": {
+     "text": "Winter · First light Day 1 Food Water Health Emberhold Stonebridge Thornfield The shallows → The shallows 2 legs · back by midday · The deep pool, held, heard of Forage What grows Hunt What runs Explore What lies past Visit Emberhold Set out Stay and tend Haven",
+     "ring": true,
+     "on": [
+      "explore"
+     ],
+     "pick": "explore",
+     "kinds": [
+      "forage:3",
+      "hunt:3",
+      "explore:1",
+      "visit:3",
+      "tend:1"
+     ]
+    }
+   },
+   {
+    "shot": "D:/owtmp/w7/r4/browser-fight-merged/dawn-held-844.png"
+   },
+   {
+    "tap": "Set out"
+   },
+   {
+    "walk": [
+     5,
+     4
+    ],
+    "title": "The shallows First visit · Risk low",
+    "combat": false,
+    "held": []
+   },
+   {
+    "tap": "Go on to the shallows Slip out at the edge"
+   },
+   {
+    "walk": [
+     6,
+     4
+    ],
+    "title": "The shallows First visit · Risk low · Held",
+    "combat": false,
+    "held": [
+     "Creep in for the deep pool It is watching you. Get out of its sight fi",
+     "Fight it for the deep pool It knows you are here · alone"
+    ]
+   },
+   {
+    "place": {
+     "at": [
+      6,
+      4
+     ],
+     "title": "The shallows First visit · Risk low · Held",
+     "line": "You back out at the edge of the clearing and keep going. It lets you. Travel 1 tile to creek. — Moving water — Water over stone, loud enough to cover your noise. You could drink here without announcing it.",
+     "buttons": [
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Creep in for the deep pool It is watching you. Get out of its sight fi",
+       "held": "creep",
+       "inView": true
+      },
+      {
+       "t": "Fight it for the deep pool It knows you are here · alone",
+       "held": "fight",
+       "inView": true
+      },
+      {
+       "t": "Head home Slip out at the edge",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "More here (7)",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      }
+     ],
+     "scrollH": 850,
+     "innerH": 844,
+     "combat": false
+    }
+   },
+   {
+    "placeEngine": {
+     "cleared": null,
+     "holder": {
+      "id": "white_noise_heron",
+      "hp": 63,
+      "maxHp": 63,
+      "mx": 3,
+      "my": 5,
+      "wave": 1
+     },
+     "onMap": [
+      "white_noise_heron:holds"
+     ],
+     "aware": "warning",
+     "combat": false
+    }
+   },
+   {
+    "shot": "D:/owtmp/w7/r4/browser-fight-merged/held-place-844.png"
+   },
+   {
+    "fit": {
+     "scrollH": 850,
+     "innerH": 844,
+     "offscreen": []
+    }
+   },
+   {
+    "tap": "Fight it for the deep pool It knows you are here · alone"
+   },
+   {
+    "afterFight": {
+     "at": [
+      6,
+      4
+     ],
+     "title": "The shallows",
+     "line": "It watches you · it feels dangerous.",
+     "buttons": [
+      {
+       "t": "Strike it With your hands.",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Back off 2 steps. Ends 3 squares from it · out of its reach: no free b",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Sideways, right 2 steps. Off the line between you and it, 2 squares aw",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Hold still Spend the rest of the turn watching.",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Run with what you carry Turning your back gives it a free blow. You ge",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "More choices (4)",
+       "held": null,
+       "inView": true
+      }
+     ],
+     "scrollH": 844,
+     "innerH": 844,
+     "combat": true
+    },
+    "fight": {
+     "inPlace": false,
+     "bodyClass": "playloop",
+     "fighters": [
+      {
+       "key": "p",
+       "kind": "player",
+       "at": [
+        2,
+        4
+       ],
+       "hp": 100
+      },
+      {
+       "key": "m_0",
+       "kind": "monster",
+       "at": [
+        3,
+        4
+       ],
+       "hp": 68
+      }
+     ],
+     "buttons": [
+      {
+       "t": "Strike it With your hands.",
+       "inView": true
+      },
+      {
+       "t": "Back off 2 steps. Ends 3 squares from it · out of its reach:",
+       "inView": true
+      },
+      {
+       "t": "Sideways, right 2 steps. Off the line between you and it, 2 ",
+       "inView": true
+      },
+      {
+       "t": "Hold still Spend the rest of the turn watching.",
+       "inView": true
+      },
+      {
+       "t": "Run with what you carry Turning your back gives it a free bl",
+       "inView": true
+      },
+      {
+       "t": "More choices (4)",
+       "inView": true
+      }
+     ],
+     "scrollH": 844,
+     "innerH": 844
+    }
+   },
+   {
+    "shot": "D:/owtmp/w7/r4/browser-fight-merged/held-fight-844.png"
+   }
+  ],
+  "errors": []
+ },
+ {
+  "viewport": "390x736",
+  "log": [
+   {
+    "prepared": {
+     "home": {
+      "x": 4,
+      "y": 4
+     },
+     "target": {
+      "id": "held_stand_1_6",
+      "x": 1,
+      "y": 6,
+      "holder": "nevermore"
+     },
+     "scouted": {
+      "ok": true,
+      "state": "held",
+      "mid": "nevermore"
+     },
+     "known": {
+      "state": "held",
+      "mid": "nevermore",
+      "name": "a crow that watches too long and blinks too little",
+      "prize": "the old stand",
+      "how": "scouted",
+      "who": "you",
+      "day": 1,
+      "id": "held_stand_1_6"
+     }
+    }
+   },
+   {
+    "tap": "Continue"
+   },
+   {
+    "dawn": {
+     "at": [
+      4,
+      4
+     ],
+     "title": null,
+     "line": null,
+     "buttons": [
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Another way (1/3)",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Forage What grows",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Hunt What runs",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Explore What lies past",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Visit Ashford",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Set out",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Stay and tend Haven",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Iron Gut Your stomach changed this week. Things that should lay you fl",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Night Eyes The dark stopped bothering you days ago. You see shapes in ",
+       "held": null,
+       "inView": false
+      },
+      {
+       "t": "The Touch Wounds close a little faster when your hands are on them now",
+       "held": null,
+       "inView": false
+      }
+     ],
+     "scrollH": 736,
+     "innerH": 736,
+     "combat": false
+    }
+   },
+   {
+    "dawnPlans": {
+     "known": {
+      "state": "held",
+      "mid": "nevermore",
+      "name": "a crow that watches too long and blinks too little",
+      "prize": "the old stand",
+      "how": "scouted",
+      "who": "you",
+      "day": 1,
+      "id": "held_stand_1_6"
+     },
+     "planTo": true,
+     "at": [
+      4,
+      4
+     ],
+     "explore": [
+      {
+       "x": 1,
+       "y": 6,
+       "held": "held_stand_1_6",
+       "spot": "the old stand, held",
+       "spotHeard": true
+      }
+     ],
+     "ui": {
+      "plan": 0
+     }
+    }
+   },
+   {
+    "tap": "Iron Gut Your stomach changed this week. Things that should "
+   },
+   {
+    "tap": "Explore What lies past"
+   },
+   {
+    "dawnExplore": {
+     "text": "Winter · First light Day 1 Food Water Health Emberhold Stonebridge Thornfield Ashford Forest floor → Forest floor → Forest floor → Forest floor → Forest floor 5 legs · back by afternoon · The old stand, held, heard of Forage What grows Hunt What runs Explore What lies past Visit Ashford Set out Stay and tend Haven",
+     "ring": true,
+     "on": [
+      "explore"
+     ],
+     "pick": "explore",
+     "kinds": [
+      "forage:3",
+      "hunt:3",
+      "explore:1",
+      "visit:1",
+      "tend:1"
+     ]
+    }
+   },
+   {
+    "shot": "D:/owtmp/w7/r4/browser-fight-merged/dawn-held-736.png"
+   },
+   {
+    "tap": "Set out"
+   },
+   {
+    "walk": [
+     3,
+     4
+    ],
+    "title": "Forest floor First visit · Risk low",
+    "combat": false,
+    "held": []
+   },
+   {
+    "tap": "Go on to forest floor"
+   },
+   {
+    "walk": [
+     2,
+     4
+    ],
+    "title": "Forest floor First visit · Risk low",
+    "combat": false,
+    "held": [
+     "Scout forest floor Look it over first · a while"
+    ]
+   },
+   {
+    "tap": "Go on to forest floor"
+   },
+   {
+    "walk": [
+     1,
+     4
+    ],
+    "title": "Forest floor First visit · Risk low",
+    "combat": false,
+    "held": [
+     "Scout forest floor Look it over first · a while"
+    ]
+   },
+   {
+    "tap": "Go on to forest floor"
+   },
+   {
+    "walk": [
+     1,
+     4
+    ],
+    "title": "Forest floor",
+    "combat": true,
+    "held": []
+   },
+   {
+    "place": {
+     "at": [
+      1,
+      4
+     ],
+     "title": "Forest floor",
+     "line": "It watches you · it feels dangerous.",
+     "buttons": [
+      {
+       "t": "Their turn Watch what it does.",
+       "held": null,
+       "inView": true
+      }
+     ],
+     "scrollH": 736,
+     "innerH": 736,
+     "combat": true
+    }
+   },
+   {
+    "placeEngine": {
+     "cleared": null,
+     "holder": {
+      "id": "nevermore",
+      "hp": 54,
+      "maxHp": 54,
+      "mx": 3,
+      "my": 6,
+      "wave": 1
+     },
+     "onMap": [],
+     "aware": null,
+     "combat": true
+    }
+   },
+   {
+    "shot": "D:/owtmp/w7/r4/browser-fight-merged/held-place-736.png"
+   },
+   {
+    "fit": {
+     "scrollH": 736,
+     "innerH": 736,
+     "offscreen": []
+    }
+   },
+   {
+    "fight": "not offered"
+   }
+  ],
+  "errors": []
+ }
+]

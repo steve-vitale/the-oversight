@@ -1444,6 +1444,7 @@ const capable = Object.assign({}, BASE, {
     withEnv(() => BASE.daily(Game, ctx));
     capableTalk(Game, ctx);
     withEnv(() => commonsRoad(Game, ctx));
+    heldRoad(Game, ctx);
     relayRoad(Game, ctx);
     tableRoad(Game, ctx);
     finishLiveFight(Game, ctx);
@@ -1480,6 +1481,96 @@ function commonsRoad(Game, ctx) {
     CT.atFire(Game, ctx, ov.id, id => Game.villageCardAction(ov.id, id, {}));
     if (!(Game.tbfight && !Game.tbfight.over)) C.walkTo(Game, hx, hy);
   } catch (e) { note(ctx, 'commonsRoad: ' + e.message); }
+}
+
+// heldReadsWinning(fight, healthFrac): a held place is the risky choice
+// (combat is the risky choice unless build + party). Read only what the
+// fight choice says before it starts (heldPlaces fightRead: allies with
+// you, whether you know how it fights, how it feels, your combat
+// abilities) and the game's own learn-vs-fight judgment (fieldFights, Steve
+// 2026-10-13: engage when the trick is known, the species fought before, or
+// in a party). Fight only near full health and when party and build read
+// as winning; otherwise creep in or leave it.
+function heldReadsWinning(fight, healthFrac) {
+  const o = fight && fight.odds;
+  if (!o || !(healthFrac >= 0.85)) return false;
+  const deadly = o.threat === 'it feels like death';
+  const build = (o.combat || 0) >= 1;
+  const party = (o.allies || 0) >= (deadly ? 2 : 1) && (build || (o.allies || 0) >= 2);
+  const known = !deadly && !!o.knows && build;
+  return party || known;
+}
+// heldRoad(Game, ctx): held ground the bearer knows of (ledger C10,
+// heldPlaces.js). Only what the screens draw: the day's offered journeys
+// that lead to known held ground (journeyKinds, target.held) and the place's
+// own priced choices (heldHereActions). At most every other day, fit and
+// fed: walk there; take a beaten holder's prize; fight a holder only when
+// party and build read as winning (heldReadsWinning), else creep in for
+// part of the prize when the known price is fair (at most 0.4; unknown:
+// about a third of the time, and only when fit), else leave it; walk home.
+// A/B gate: CAPABLE_HELD=0 turns the road off.
+function heldRoad(Game, ctx) {
+  if (process.env.CAPABLE_HELD === '0' || typeof Game.heldHereActions !== 'function') return;
+  try {
+    if (Game.over || (Game.tbfight && !Game.tbfight.over) || Game.state.activeContest) return;
+    const d = day(Game);
+    if (ctx.capHeldDay != null && d - ctx.capHeldDay < 2) return;
+    if (hpFrac(Game) < 0.7) return;
+    const s = Game.state.scholar || {};
+    const cap = Game.kcalCap ? Game.kcalCap() : 2000;
+    if ((s.kcal || 0) < cap * 0.4) return;
+    // Food first, and held ground is the risky choice: with the pantry short
+    // only a beaten holder's prize known to be food is worth the day; a
+    // place still held only fit and with someone beside you; a prize whose
+    // take said no kcal (food you cannot read) never again.
+    let pd = 0;
+    try { pd = Game.pantryDaysEstimate ? Game.pantryDaysEstimate() : 0; } catch (e) { note(ctx, 'pantryDays: ' + e.message); }
+    const short = !(pd >= 3);
+    let party = 0;
+    try { party = (Game.travelingWith ? Game.travelingWith() : []).length; } catch (e) { note(ctx, 'party: ' + e.message); }
+    const food = ctx.capHeldFood || (ctx.capHeldFood = {});
+    const worth = (t) => {
+      const held = /, held$/.test(String(t.spot || ''));
+      if (food[t.held] === false) return false;
+      if (held) return !short && party >= 1;
+      return short ? food[t.held] === true : true;
+    };
+    let plan = null;
+    for (const k of (Game.journeyKinds ? Game.journeyKinds() : []) || []) {
+      for (const pl of (k.plans || [])) if (pl && pl.target && pl.target.held && worth(pl.target) && (!plan || pl.path.length < plan.path.length)) plan = pl;
+    }
+    if (!plan) return;
+    ctx.capHeldDay = d;
+    const hx = Game.map.px, hy = Game.map.py, tx = plan.target.x, ty = plan.target.y;
+    bump(ctx, 'capHeldRoads');
+    C.walkTo(Game, tx, ty);
+    if (Game.tbfight && !Game.tbfight.over) { bump(ctx, 'capHeldAmbushed'); return; }
+    if (Game.map.px !== tx || Game.map.py !== ty) { bump(ctx, 'capHeldUnreached'); C.walkTo(Game, hx, hy); return; }
+    const acts = Game.heldHereActions() || [];
+    const take = acts.find(a => a.id === 'take' && a.ok);
+    const fight = acts.find(a => a.id === 'fight');
+    const creep = acts.find(a => a.id === 'creep' && a.ok);
+    const said = (id) => { const log = Game.log || [], last = log[log.length - 1]; food[id] = /kcal/i.test(String((last && (last.text || last)) || '')); };
+    if (take) {
+      const r = Game.heldAct(take.held, 'take');
+      if (r && r.ok) { bump(ctx, 'capHeldTakes'); bump(ctx, 'capHeldTakeKcal', r.kcal || 0); said(take.held); }
+    } else if (fight && heldReadsWinning(fight, hpFrac(Game))) {
+      bump(ctx, 'capHeldFights');
+      Game.heldAct(fight.held, 'fight');
+    } else if (creep && (creep.priced ? creep.alert <= 0.4 : hpFrac(Game) >= 0.85 && rnd() < 0.35)) {
+      bump(ctx, 'capHeldCreeps');
+      const r = Game.heldAct(creep.held, 'creep');
+      if (r && r.alerted) bump(ctx, 'capHeldCreepAlerts');
+      else if (r && r.ok) bump(ctx, 'capHeldCreepKcal', r.kcal || 0);
+    } else bump(ctx, 'capHeldTurnedBack');
+    if (Game.tbfight && !Game.tbfight.over) finishLiveFight(Game, ctx);
+    if (!Game.over && !(Game.tbfight && !Game.tbfight.over)) {
+      // A beaten holder's prize is taken before the walk home.
+      const t2 = (Game.heldHereActions() || []).find(a => a.id === 'take' && a.ok);
+      if (t2) { const r = Game.heldAct(t2.held, 'take'); if (r && r.ok) { bump(ctx, 'capHeldTakes'); bump(ctx, 'capHeldTakeKcal', r.kcal || 0); said(t2.held); } }
+      C.walkTo(Game, hx, hy);
+    }
+  } catch (e) { note(ctx, 'heldRoad: ' + e.message); }
 }
 
 // putByForWinter(Game, ctx): Q34 (agent decision 2026-12-16, "Food should
@@ -1528,4 +1619,4 @@ function capableSummary(ctx) {
   return out;
 }
 
-module.exports = { capable, capableSummary, capableTalk, tableRoad, doorMargin, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };
+module.exports = { capable, capableSummary, capableTalk, heldReadsWinning, tableRoad, doorMargin, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };

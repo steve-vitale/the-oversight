@@ -10,6 +10,7 @@
 // provides:
 //   - journeyKinds() -> [{id,label,tracks,targets:[plan]}]: what today can be for, each with ranked routes
 //   - journeyPlan(kind, i) -> plan {kind,target,path,legs,ticks,kcal,backBy} | null
+//   - journeyPlanTo(kind, target) -> plan | null: a route to one known place (heldPlaces.js offers held ground this way)
 //   - journeyStart(plan) -> journey: stores state.journey; legs run with journeyLeg
 //   - journeyLeg() -> {ok, arrived, done, blocked, interrupted}: walk ONE tile of the route, charged
 //   - journeyHomePlan() / journeyHeadHome() -> the way back as a journey of kind 'home'
@@ -415,6 +416,15 @@
     journeyPlan(kind, i) {
       const k = G.journeyKinds().find(j => j.id === kind);
       return (k && k.plans[i || 0]) || null;
+    },
+
+    // A plan to one known place (held places offer their ground this way,
+    // heldPlaces.js): the same route and costing as any other target.
+    journeyPlanTo(kind, target) {
+      const from = { x: G.map.px, y: G.map.py };
+      if (!target || (target.x === from.x && target.y === from.y)) return null;
+      const p = route(from, target, false) || route(from, target, true);
+      return p && p.length && p.length <= MAX_REACH ? plan(kind, target, p) : null;
     },
 
     journeyStart(p) {

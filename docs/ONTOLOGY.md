@@ -1185,6 +1185,16 @@ Haven's social life as the play loop's evening decisions (ledger C12, Steve 2026
 
 **Consumes:** state.pendingFold/pendingBeg/pendingRaidDefense/pendingSuccession/pendingPetition/pendingAidQuest/activeAidQuest/relief/pendingAidOffer/pendingAidBeg/pendingSystemFavor/pendingCounter/pendingRaid/pendingAccord/pendingGlobal, village.shelterMustered, village.challenge, answerFoldOffer, answerBeg, answerRaidDefense, answerSuccession, petitionInterview, conductPetitionMoot, answerPetition, aidCrisis, aidCryAbilities, callForHelp, shelterStandDown, shelterMuster, shelterThreatNearHaven, lingeringRaiders, answerLingerer, answerAidQuest, handInAidQuest, abandonAidQuest, answerRelief, answerAidOffer, answerAidBeg, answerSystemFavor, mshipState, judgeApplication, acceptApplication, refuseApplication, villageLinks, answerDemand, answerDefenseCall, answerTradeCall, answerCovenantCrisis, answerRenegotiation, answerAccord, answerCounter, answerRaid, answerGlobalChoice, stageChoicesOpen, answerStageChoice, challengeSiteOptions, yieldChallenge, standGround, justicePendingConfront, justiceRespond, justiceRestitutionOwed, tablePreview, tableOfferSeatTaker, tableFacilitate, villagerAscensionScore, titanSelfActions, titanSelfDo, startConvo, convoUI, convoTurn, endConvo, giveFoodOptions, giveFood, delegateTasks, assignmentFor, assignTask, askAbout, comfortOptions, comfort, canMakeAmends, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, villageQuestStatus, completeVillageQuest, useNameAvailable, bestowUseName, npcMood, npcNeeds, trustTone, personActivityLine, hostFeast, graves, payGraveRespects, examineGrave, buildShelter, payTribute, tendLink, callInArrears, forgiveArrears, repayAidDebt, aidRequestable, requestAid, renegotiateLink, bidForPrimacy, breakLink, leaguePool, drawLeaguePool, villageLinks, knowsVillage, proposeLink, proposeCovenant, proposeTrade, raidVillage, proposeAlliance, isAllied, feudPairs, foreignPolities, linkWith, sowFeud, aidVillage, villageLadder, feastBundleBuyOut, ladderCapstones, ladderCapstoneReady, ladderCapstoneDelivered, ladderDeliverCapstone, answerNationalChoice, _leaguePoolRate, nomadDrive.pendingChoice/changedTap/pendingVillageEncounter/villageTap, switchboard, switchboardCandidates, appointSwitchboard, claimRelay, switchboardLog, confrontSwitchboard, relayProbe, relayReroute, relayDeepen, relayCommune, pendingRelayScene, relaySceneById, relayAnswer, relayHas, relayLeanLabel, relayTranslate, relaySanctuary, relayAdvocate, relayRewrite, relaySkim, relaySight, relayCarry
 
+### held-places (`heldPlaces.js`)
+Some places start held by a resident monster (Steve 2026-12-16:
+
+**Provides:** —
+
+**Rules:**
+—
+
+**Consumes:** —
+
 ### hierarchy (`hierarchy.js`)
 Inter-village hierarchy. Villages have relationships, rivalries, trade.
 
@@ -1735,6 +1745,16 @@ The play loop's Haven, its people and the wild's snares and stashes, drawn as th
 - classic_reachable: "Everyone at Haven" stays at the foot of the people list (code: listCard)
 
 **Consumes:** Game.havenAsks/havenAnswer/havenPeople/havenPersonActs/havenPersonDo/havenTalkState/havenTalkReply/havenTalkEnd/havenGatherings/havenGatherDo (havenLife.js), Game.fieldStoreActions/fieldStoreBuryOptions/fieldStoreDo/snaresOnMap (fieldStores.js), Game.fieldChoices (fieldChoices.js: its snare row replaces ours), Game.chooseTableOption, state.scholar.tableChoices (table.js), Scattering.PlayLoop.ui (playloop.js)
+
+### playloop-held (`playloop-held.js`)
+Held places on the play loop's screens (ledger C10; Steve
+
+**Provides:** —
+
+**Rules:**
+—
+
+**Consumes:** —
 
 ### playloop-roads (`playloop-roads.js`)
 Villagers' own roads, told in their own words at the evening

@@ -291,15 +291,22 @@
   {
    "id": "C10",
    "title": "Places differ, built from what the world already has",
-   "status": "todo",
+   "status": "in-progress",
    "steve": "Yes places need variety but again, look to what exists in the world and build off of that to deliver unique experiences.",
-   "today": "Encounters differ by tile type only; regions differ in species pools and forage tables; landmarks are seeded; the monsters' biomes field picks den guardians only.",
+   "today": "Held places (heldPlaces.js, 2026-12-16): held places come in cohorts by monster wave (2-3 wave-1 places at the start; each wave unlockedWave opens adds its own, a step farther out). Each is held by a territorial resident of that wave until beaten by you, a villager or another haven; then the ordinary spawn chance applies. Known only by seeing, scouting the next stop, a villager at the fire, a neighbour's word or the fire tower; the place screen offers creep in / fight for it (saying who is with you and whether you know how it fights) / take, each priced, and leaving rolls a slip. The play-loop bot and capable fight only when party and build read as winning, else creep or leave, food first. The dawn adds one held way per kind and marks ways that end on known held ground; the play-loop bot takes its turn when a fight ends on a day out (the harness's wait had given holders fights nobody chose). 64 holdouts, 60 days, after w9's food: the play loop's people deaths 6.7 vs 7.1 off, roster 7.6 vs 7.7, bearer deaths 2.6 vs 2.3, pantry 14.3k vs 24.4k kcal; capable people 3.5 vs 2.7. Holders add no wanderers (roaming per day about equal). food-solution-power on 64 non-goal seeds: tip rho 0.406 vs base 0.422 (difference -0.015, 95% -0.29 to 0.24), no slip. Still open: the rest of 'each kind of place has its own experience' beyond held ground.",
    "doneWhen": [
     "Each kind of place has its own experience from existing world data (regions, biomes, landmarks, early-variety, roads, buildings)",
     "Monster home ranges, if Steve agrees (ONE-GAME call 5)"
    ],
    "calls": [
-    "ONE-GAME call 5: monsters hold the best places?"
+    "ONE-GAME call 5, answered by Steve 2026-12-16: \"Both. Some places need to basically be unlocked by defeating monsters, then replaced by the usual probability of spawn on that place.\""
+   ],
+   "done": [
+    "Held places, scouting and stealth (heldPlaces.js, playloop-held.js, early-variety.json held): seeded fitted places and holders; holders keep their ground (not roaming, raids or cap); if you don't know, it doesn't show (seen, scouted, told at the fire, neighbour, fire tower); creep and slip are real rolls on the fieldFights awareness profile with quiet, hours and cover, heard means startCombat at close quarters; fled keeps wounds, beaten opens it for good; villagers (world tick) and other havens (fieldFight) clear it and the word comes home; the dawn map rings known held ground and offers the way; the take is a placeLore account and says only what you can tell"
+   ],
+   "proof": [
+    "scripts/test-held-places.js (quick list), 61 checks; 10 mutants area combat, all killed (4 mustKill)",
+    "evidence/2026-12-16/held-places: matched seeds 190391-190406, 60 days, playloop and capable, on/off/no-road arms; browser receipts at 390x844 and 390x736; capable 90-day screening and 64 holdouts (290001-290064); goals-eval report; real neutral balance proof refreshed (evidence/2026-12-16/balance-proof)"
    ],
    "sim": "Per-place yield and risk spread across the map, per region."
   },
@@ -741,6 +748,12 @@
    "disposition": "convert",
    "why": "Its decisions are played in the play loop's evening through havenLife.js (asks, Haven's people, gatherings), with their authored words; the classic screen still draws them as well."
   },
+  "held-places": {
+   "status": "native",
+   "work": "C10",
+   "disposition": "keep",
+   "why": "Built for the play loop: held places, scouting and stealth (heldPlaces.js; place screen through playloop-held.js)."
+  },
   "hierarchy": {
    "status": "partial",
    "work": "C12",
@@ -948,6 +961,12 @@
    "work": "C1",
    "disposition": "keep",
    "why": "Built for the play loop."
+  },
+  "playloop-held": {
+   "status": "native",
+   "work": "C10",
+   "disposition": "keep",
+   "why": "Built for the play loop: the held place's priced choices, the dawn map rings and the route note."
   },
   "playloop-scatter": {
    "status": "native",

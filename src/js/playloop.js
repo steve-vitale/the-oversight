@@ -302,6 +302,7 @@
       parts.push(`<circle cx="${X}" cy="${Y}" r="9" fill="none" stroke="#F3F1EA" stroke-width="1.5"/>`);
       parts.push(`<text x="${X}" y="${Y - 16}" text-anchor="middle" font-size="10" font-weight="600" fill="#D8D6CE">${esc(ov.name || '')}</text>`);
     }
+    if (S.PlayLoopHeld) parts.push(...S.PlayLoopHeld.mapMarks(g)); // held ground you know of (C10)
     try { if (PLH()) parts.push(PLH().mapMarks(known)); } catch (e) { console.warn('[playloop] map marks', e); }
     if (plan && plan.path) {
       const pts = [{ x: g.map.px, y: g.map.py }].concat(plan.path).map(p => `${p.x * 36 + 16},${p.y * 36 + 16}`).join(' ');
@@ -432,7 +433,9 @@
         if (r.level === 'some') worst = 'some';
       }
     } catch (e) { console.warn('[playloop] route risk', e); }
-    const riskTxt = worst === 'high' ? ' · <em class="danger">Risk high</em>' : worst === 'some' ? ' · Risk some' : '';
+    let riskTxt = worst === 'high' ? ' · <em class="danger">Risk high</em>' : worst === 'some' ? ' · Risk some' : '';
+    const heldNote = S.PlayLoopHeld ? S.PlayLoopHeld.routeNote(g, plan) : '';
+    if (heldNote) riskTxt += ` · <em class="danger">${esc(heldNote)}</em>`;
     // What the far end is known to give (placeLore), for a day of getting.
     let gives = '';
     try {
@@ -608,6 +611,10 @@
     // wait in "More here" with the reason.
     const sk = skillRows();
     const actRows = acts.map(actBtn);
+    // Held ground (C10, playloop-held.js): its own choices first; its
+    // "fight for it" stands in for the standoff's strike.
+    const held = S.PlayLoopHeld ? S.PlayLoopHeld.rows(g) : { first: [], later: [], fight: false };
+    const encShown = enc ? (held.fight ? encRows.filter(r => r.indexOf('data-pl-sd="strike"') < 0) : encRows) : [];
     let fsTop = [], fsRows = [];
     try { const fsr = PLH() ? PLH().placeRowsSplit() : null; if (fsr) { fsTop = fsr.top; fsRows = fsr.later; } } catch (e) { console.warn('[playloop] field stores', e); }
     const fh = fv ? fv.hunt : [], fo = fv ? fv.other : [];
@@ -615,7 +622,7 @@
     // is why you walked here; it comes first, before a crow on a branch.
     const askIn = vRows.filter(r => /data-pl-vc="askin"/.test(r));
     const vRest = vRows.filter(r => !/data-pl-vc="askin"/.test(r));
-    const rows = askIn.concat(enc ? encRows : [], fsTop, fh, vRest, lmRows, fo.slice(0, 1), actRows.slice(0, 1), sk.ready, fo.slice(1), actRows.slice(1), fsRows, sk.later);
+    const rows = askIn.concat(held.first, encShown, fsTop, fh, vRest, lmRows, fo.slice(0, 1), actRows.slice(0, 1), held.later, sk.ready, fo.slice(1), actRows.slice(1), fsRows, sk.later);
     const main = rows.slice(0, nMain), rest = rows.slice(nMain);
     // Leaving: under its eye you walk to the edge first (standoffGoPlan).
     const go = enc ? enc.go : null;
@@ -634,7 +641,7 @@
         <div class="pl-art-menu">${menuBtn()}</div></div>
       <div class="pl-pad">
         ${stops.length ? `<div class="pl-stops" style="grid-template-columns:repeat(${Math.min(5, stops.length)},minmax(0,1fr))" role="list" aria-label="Today's route">${bar}</div>` : ''}
-        <div class="pl-title"><h1>${esc(name)}</h1><span>${esc(known)}${gives ? ' · ' + esc(gives) : ''}${riskTxt ? ' · ' + riskTxt : ''}</span></div>
+        <div class="pl-title"><h1>${esc(name)}</h1><span>${esc(known)}${gives ? ' · ' + esc(gives) : ''}${riskTxt ? ' · ' + riskTxt : ''}${S.PlayLoopHeld ? S.PlayLoopHeld.title(g, x, y) : ''}</span></div>
         ${line ? `<p class="pl-line" data-pl="line">${esc(line)}</p>` : ''}
         ${taught.length && !pending ? `<p class="pl-taught">${esc(taught.map(l => l.text).join(' · '))}</p>` : ''}
         ${news}
@@ -1039,6 +1046,7 @@
       if (vil) g.villageCardAction(vil.id, el.dataset.plVc, { giftKcal: +el.dataset.vg || 0 });
     }));
     on('[data-pl-sk]', el => act(() => g.placeSkillDo(el.dataset.plSk)));
+    if (S.PlayLoopHeld) S.PlayLoopHeld.wire(root, act);
     if (S.fieldWire) S.fieldWire(root, act);
     on('[data-pl-act]', el => {
       const cx = +el.dataset.cx, cy = +el.dataset.cy, label = el.dataset.plAct;

@@ -2058,8 +2058,8 @@
    "area": "instruments",
    "why": "the play-loop sim policy fights wild fights with the grid player again, so the play-loop sims no longer measure the fight a player gets",
    "file": "scripts/policies/playloop.js",
-   "find": "    try { if (!P.fightInPlace()) return capable.fight(Game, ctx); } catch (e) { note(ctx, 'fightInPlace: ' + e.message); return capable.fight(Game, ctx); }",
-   "replace": "    return capable.fight(Game, ctx);",
+   "find": "    try { r = P.fightInPlace() ? choiceFight(P, ctx) : capable.fight(Game, ctx); } catch (e) { note(ctx, 'fightInPlace: ' + e.message); r = capable.fight(Game, ctx); }",
+   "replace": "    r = capable.fight(Game, ctx);",
    "checks": [
     {
      "cmd": "scripts/test-playloop-policy.js"
@@ -4468,6 +4468,218 @@
    "checks": [
     {
      "cmd": "scripts/test-haven-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "held-shows-unknown",
+   "area": "combat",
+   "why": "a held place is known with no visit, scout or word: heldKnown answers for ground nobody has looked at; test-held-places.js must see held ground show before it is known",
+   "file": "src/js/heldPlaces.js",
+   "find": "if (!best) return null;",
+   "replace": "if (!best) return { state: 'held', how: 'leak' };",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ],
+   "mustKill": "Steve (docs/DIRECTIVES.md): \"If you don't know, it doesn't show.\""
+  },
+  {
+   "id": "held-holder-never-rests",
+   "area": "combat",
+   "why": "a holder stays a world monster after you leave its ground (it would roam, be drafted into raids and crowd the cap); test-held-places.js must see it still on the map after leaving",
+   "file": "src/js/heldPlaces.js",
+   "find": "    G.removeWorldMonster(m);",
+   "replace": "    void m;",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ]
+  },
+  {
+   "id": "held-creep-never-heard",
+   "area": "combat",
+   "why": "creeping in can never alert the holder: stealth is free; test-held-places.js must see the heard creep start no fight",
+   "file": "src/js/heldPlaces.js",
+   "find": "if (u < a.p) {",
+   "replace": "if (false && u < a.p) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-16: \"sometimes you alert it to your presence and it aggro a you\""
+  },
+  {
+   "id": "held-alert-no-fight",
+   "area": "combat",
+   "why": "an alerted holder says it comes for you but no fight starts (the ordinary fight path is skipped); test-held-places.js must see no combat after the heard creep",
+   "file": "src/js/heldPlaces.js",
+   "find": "    meet(mode, m, m.id);",
+   "replace": "    void m.id;",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ]
+  },
+  {
+   "id": "held-slip-free",
+   "area": "combat",
+   "why": "slipping away unseen never rolls the holder's senses: leaving is free; test-held-places.js must see the slip leave without a fight",
+   "file": "src/js/heldPlaces.js",
+   "find": "if (a && roll() < a.p) {",
+   "replace": "if (a && false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ]
+  },
+  {
+   "id": "held-win-never-clears",
+   "area": "combat",
+   "why": "beating the holder does not open its place: the prize stays locked; test-held-places.js must see the won place not cleared",
+   "file": "src/js/heldPlaces.js",
+   "find": "if (p && result === 'won' && !back) {",
+   "replace": "if (p && result === 'wonx' && !back) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-16: \"Some places need to basically be unlocked by defeating monsters\""
+  },
+  {
+   "id": "held-never-ordinary",
+   "area": "combat",
+   "why": "a cleared place gets its holder back on every arrival instead of the usual spawn chance; test-held-places.js must see a holder return to cleared ground",
+   "file": "src/js/heldPlaces.js",
+   "find": "    if (!p || p.cleared) return null;",
+   "replace": "    if (!p) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-16: \"then replaced by the usual probability of spawn on that place\""
+  },
+  {
+   "id": "held-unknown-food-priced",
+   "area": "combat",
+   "why": "the prize of a plant you cannot read is said in kcal: the screen tells what the bearer cannot know; test-held-places.js must see kcal said for unknown food",
+   "file": "src/js/heldPlaces.js",
+   "find": "if (item.edible && item.kcalEach > 0)",
+   "replace": "if (true)",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ]
+  },
+  {
+   "id": "held-fight-across-clearing",
+   "area": "combat",
+   "why": "fighting for a held place (or being heard) opens the fight from the edge of the clearing, where a holder that keeps to its ground disengages at once (a routed non-fight); test-held-places.js must see the fight open away from its side",
+   "file": "src/js/heldPlaces.js",
+   "find": "    const near = true;",
+   "replace": "    const near = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ]
+  },
+  {
+   "id": "held-villagers-pass-by",
+   "area": "combat",
+   "why": "villagers on held ground never meet its holder (the world tick skips it), so no villager can clear held ground; test-held-places.js must see villagers neither fight nor clear it",
+   "file": "src/js/heldPlaces.js",
+   "find": "if (n.length) { const m = materialize(p); if (m) up.push(p); }",
+   "replace": "void n;",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ]
+  },
+  {
+   "id": "held-waves-never-grow",
+   "area": "combat",
+   "why": "later waves never bring held ground: the world keeps only its wave-1 cohort, so escalation is not felt in what the world offers; test-held-places.js must see waves 2 and 3 add their cohorts",
+   "file": "src/js/heldPlaces.js",
+   "find": "      for (let k = 2; k <= w; k++) if (!H.cohorts[k]) placeCohort(k);",
+   "replace": "      void placeCohort;",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ]
+  },
+  {
+   "id": "held-cohort-wrong-wave",
+   "area": "combat",
+   "why": "a later cohort is held by wave-1 residents instead of its own wave's monsters; test-held-places.js must see each cohort held by its own wave",
+   "file": "src/js/heldPlaces.js",
+   "find": "for (let w = wave || 1; w >= 1 && !all.length; w--)",
+   "replace": "for (let w = 1; w >= 1 && !all.length; w--)",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ]
+  },
+  {
+   "id": "held-fight-read-hidden",
+   "area": "combat",
+   "why": "the fight choice hides who is with you (the read the learn-vs-fight judgment rests on); test-held-places.js must see the fight say it",
+   "file": "src/js/heldPlaces.js",
+   "find": "} · ${side}${odds.knows",
+   "replace": "}${odds.knows",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ]
+  },
+  {
+   "id": "held-dawn-all-held-ways",
+   "area": "combat",
+   "why": "every known held place is pushed onto the dawn's ways, so with three known the day offers nothing ordinary: held ground stops being one choice among the day's ways; test-held-places.js must see one held way added per kind and the ordinary ways kept",
+   "file": "src/js/heldPlaces.js",
+   "find": "        if (pl && (!best[kindId] || pl.path.length < best[kindId].pl.path.length)) best[kindId] = { kk, pl };",
+   "replace": "        if (pl) { kk.plans.unshift(pl); if (kk.plans.length > 3) kk.plans.length = 3; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ]
+  },
+  {
+   "id": "held-dawn-unmarked-end",
+   "area": "combat",
+   "why": "a way the dawn already offers that ends on known held ground goes unmarked, so you walk into a holder you know of with nothing said; test-held-places.js must see no offered way end on known held ground unmarked",
+   "file": "src/js/heldPlaces.js",
+   "find": "          if (!t.held) Object.assign(t, { held: p.id, spot, spotHeard: k.how !== 'seen' });",
+   "replace": "          void spot;",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-no-turn-after-fight",
+   "area": "instruments",
+   "why": "the play-loop bot gets no turn when a fight ends on a day out, so the harness waits for the part beside whatever it fled or held off (on held ground, a second fight with the holder nobody chose); test-playloop-policy.js must see the bot press on before time passes",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (was) afterFight(P, ctx); // only when this press ended a fight",
+   "replace": "    void was;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-policy.js"
     }
    ]
   },
