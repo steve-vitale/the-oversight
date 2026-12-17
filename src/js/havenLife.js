@@ -179,7 +179,7 @@
     { kind: 'relief', when: G => G.state.relief,
       ask: (G, p) => {
         const used = p.used || {}, choices = [];
-        if (!used.triage) choices.push(ch('triage', 'Triage tents (800 kcal)', '800 kcal from the pantry; the sick mend 2 days sooner'));
+        if (!used.triage) choices.push(ch('triage', 'Triage tents (800 kcal)', 'From the pantry; the sick mend 2 days sooner'));
         if (!used.rations) choices.push(ch('rations', 'Rationing vote', 'Half rations, 3 days, everyone — mood to strained'));
         // The emergency hunt is a real hunt (safetynets.js reliefHuntPlan): the
         // card names how many go, where, and how long. The rally the speech
@@ -498,8 +498,10 @@
       try {
         const tp = G.tablePreview ? G.tablePreview() : null;
         if (tp) {
-          const doors = tp.doors.length ? tp.doors.join(', ') : 'none yet';
-          let sub = `A ${tp.seat} seat as the run stands; doors: ${doors}`;
+          // One line on a phone: the seat and how many doors stand open (the
+          // sitting names them).
+          const nd = tp.doors.length;
+          let sub = `A ${tp.seat} seat today; ${nd ? nd + (nd === 1 ? ' door' : ' doors') + ' open' : 'no door open yet'}`;
           if (tp.overtime) sub += `; overtime ×${tp.overtime}, standing −${tp.standingCost}`;
           if (tp.key) sub += '; the key is yours';
           out.push({ id: 'table:seat', group: 'table', label: 'Take your seat at the Table', sub, ok: !!tp.ready, why: tp.why || '' });

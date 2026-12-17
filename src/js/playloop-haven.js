@@ -74,13 +74,21 @@
     // The fire's own gatherings first, then the links, the neighbours, the
     // ladder and the relay, each under its own small heading.
     const HEAD = { table: 'The Table', titan: 'The titan', fire: 'The fire', links: 'The links', neighbours: 'The neighbours', standing: 'Standing', relay: 'The relay' };
-    const rows = people.map(p => btn(`data-plh-person="${esc(p.vid)}"`, p.name, p.line || p.tone));
-    for (const grp of Object.keys(HEAD)) {
+    // The Table and a titan come first, above the people: they are the
+    // run's standing choices (Steve 2026-12-17: the Table is "an option in
+    // haven once unlocked", never an evening ask).
+    const rows = [];
+    const group = grp => {
       const xs = gather.filter(x => (x.group || 'fire') === grp);
-      if (!xs.length) continue;
+      if (!xs.length) return;
       rows.push(`<p class="pl-group">${HEAD[grp]}</p>`);
       for (const x of xs) rows.push(choiceBtn(`data-plh-gather="${esc(x.id)}"`, x));
-    }
+    };
+    const FIRST = ['table', 'titan'];
+    for (const grp of FIRST) group(grp);
+    if (rows.length && people.length) rows.push('<p class="pl-group">At the fire</p>');
+    for (const p of people) rows.push(btn(`data-plh-person="${esc(p.vid)}"`, p.name, p.line || p.tone));
+    for (const grp of Object.keys(HEAD)) if (!FIRST.includes(grp)) group(grp);
     return `<div class="pl-card pl-decision pl-people"><div class="pl-eyebrow">Haven tonight · ${people.length} here</div>
       ${ui.result ? `<p class="pl-result">${esc(ui.result)}</p>` : ''}
       <div class="pl-choices scroll">${rows.join('') || '<p>Nobody is at the fire tonight.</p>'}</div>
