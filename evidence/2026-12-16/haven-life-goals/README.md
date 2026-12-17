@@ -66,3 +66,33 @@ people (its evening accepts applicants with food to spare, so the bot
 changed too: not a Game-only comparison). Together with the two 16-seed
 holdouts above, the goal-seed slip on capable reads as those 16 seeds, not
 an effect of other havens' snares. The snares stay as they are (call 2a).
+
+## Goal seeds on the merged tip (coordinator's step 3, 2026-12-16)
+
+`node scripts/goals-eval.js --par 2` on e24739575 (this branch with
+garden-revamp-goals 53ba1db25 merged): `merged-tip-goal-seeds.md`.
+goals-eval prints, against scripts/goals-baseline.json:
+
+    SLIPPED since the baseline: food-solution-power (playloop),
+    skills-make-or-break (playloop), abilities-make-or-break (capable)
+
+These are reported raw: the 64-seed confirmation tool (Steve's "Screen 16,
+confirm 64") is not on the base yet, so the coordinator confirms them.
+
+- skills-make-or-break (playloop) and abilities-make-or-break (capable)
+  were already slipped on this branch before the merge (`head-goal-seeds.md`)
+  and went the other way on the holdouts above.
+- food-solution-power (playloop) is new. The base alone meets it
+  (`base-53ba1db25-food-solution.md`: Spearman 0.591, 16 runs); this branch
+  met it before the merge (0.526); the merged tip gives -0.053. The
+  measure ranks pantry intake per resident-day against levels and
+  abilities gained per villager. Per seed (`food-solution-playloop-per-seed.jsonl.gz`):
+  on the merged tip the play-loop Havens live far longer (resident-days
+  1259 vs 574 a run on the base) and take in people from the evening's asks,
+  so power is spread over more villagers (1.7 vs 4.0 a villager); and the
+  relief ask (a classic beat this branch brings to the evening) lands an
+  emergency hunt's meat in Havens that are in a crisis (221,770 kcal a run
+  on average; 0 on the base, whose play loop never reached relief). Leaving
+  the relief meat and returned rations out of the intake gives 0.212 on the
+  merged tip and 0.732 before the merge: the relief food explains part of
+  the drop, not all of it. Not tuned here: no measure or threshold moved.
