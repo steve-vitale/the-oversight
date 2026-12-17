@@ -22,7 +22,7 @@
 //   - engine_honest_movement: sheltering moves real node state (npcSetNode) and the real door sub-state (npcSetInside) — never narration alone (code: shelter.js — shelterVillagers)
 //   - protection_is_mechanical: the wild jump, raid draft, and duty loops each exclude sheltered villagers by flag read, not by beat text (code: shelter.js — isSheltered; game.js — villagerMonsterTick; havenGrowth.js — havenRaidTick; game.js — duty loops)
 //   - shelter_has_cost: a muster costs the work beyond Haven's yard (only crews who choose to walk out do it) and the yard's work while the monster is within its reach; hall work goes on (code: shelter.js — musterPlan; game.js — resolveAssignments)
-//   - muster_is_partial: hall tasks go on inside, yard tasks on Haven's own tile go on in pairs unless the monster is within muster.yardReach, and work beyond the yard goes on only for villagers whose temperament takes them out that day, as a crew of at least muster.crewMin who leave the shelter for the day (code: shelter.js — musterPlan, musterWillGo; game.js — resolveAssignments; gardenCultivation.js — keeper, garden magic)
+//   - muster_is_partial: hall tasks go on inside, yard tasks on Haven's own tile go on in pairs unless the monster is within muster.yardReach, and work beyond the yard goes on only for villagers whose nerve takes them out that day (temperament, an emptying pantry, their wounds, how close the monster is and what is known of it; no roll), as a crew of at least muster.crewMin who leave the shelter for the day (code: shelter.js — musterPlan, musterWillGo; game.js — resolveAssignments; gardenCultivation.js — keeper, garden magic)
 //   - sheltered_hold_the_hall: when raiders reach Haven, the able sheltered count as the hall's defenders in the rout test (code: havenGrowth.js — havenRout)
 //   - muster_has_answers: the mustered card offers a sortie (real fighters, rations, neighbours at the door, one played fieldFight; killed or driven past muster.outsideAt the muster stands down) and a call for a neighbour's help (the comms aid chain), beside stand-down, and shows what the village knows of the monster (code: shelter.js — shelterSortie, shelterCallHelp, musterKnown; havenLife.js — shelter ask)
 //   - latecomers_brought_in: while a muster holds, anyone on the roster at Haven and not yet inside (a newcomer, someone back from away) is brought inside at the daily check; the away are brought in when they return (code: shelter.js — shelterMusterCheck)
@@ -31,7 +31,6 @@
 (function () {
   const Game = (globalThis.Scattering || {}).Game;
   if (!Game) return;
-  const R = Math.random; // seeded before eval (sim harness); captured at load
 
   // Threat gate: a wave-4+ world monster within `radius` tiles (Chebyshev)
   // of Haven. Reuses the siegeroster gate (evidence/2026-10-15/sim-siegeroster.md)
@@ -288,8 +287,11 @@
     return d === null || d > (this.musterCfg().yardReach ?? 1);
   }
 
-  // Does this sheltered villager walk out today? Their temperament decides,
-  // once a day (migration.json muster.goOut).
+  // Does this sheltered villager walk out today? No roll (Steve 2026-12-17:
+  // very few things should be dice-driven): their nerve is their
+  // temperament (muster.goOut); an emptying pantry pushes them out; a wound
+  // or the monster close by holds them in; knowing what works on it steadies
+  // them. They go when that reaches muster.goOutAt. Decided once a day.
   function musterWillGo(vid) {
     const v = this.state.village;
     if (!v) return false;
@@ -300,8 +302,20 @@
     const c = this.musterCfg();
     let t = 'steady';
     try { t = (this.npcTemper && this.npcTemper(vid)) || 'steady'; } catch (e) { console.warn('[shelter] temper', e && e.message); }
-    const p = typeof (c.goOut || {})[t] === 'number' ? c.goOut[t] : (c.goOutDefault || 0);
-    const go = R() < p;
+    let nerve = typeof (c.goOut || {})[t] === 'number' ? c.goOut[t] : (c.goOutDefault || 0);
+    const why = c.goOutWhy || {};
+    let pd = null;
+    try { pd = this.pantryDaysEstimate ? this.pantryDaysEstimate() : null; } catch (e) { console.warn('[shelter] pantry days', e && e.message); }
+    if (pd != null && pd <= (why.starvingDays ?? 1)) nerve += why.starving || 0;
+    else if (pd != null && pd <= (why.hungryDays ?? 3)) nerve += why.hungry || 0;
+    const hp = (v.health || {})[vid];
+    if (hp !== undefined && hp < (why.hurtBelow ?? 70)) nerve -= why.hurt || 0;
+    const dist = this.musterThreatDist();
+    if (dist !== null && dist <= (why.closeAt ?? 2)) nerve -= why.close || 0;
+    let known = null;
+    try { known = this.musterKnown(); } catch (e) { console.warn('[shelter] will known', e && e.message); }
+    if (known && known.trick) nerve += why.known || 0;
+    const go = nerve >= (c.goOutAt ?? 0.5);
     v.musterWill[vid] = { day, go };
     return go;
   }

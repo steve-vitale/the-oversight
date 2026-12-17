@@ -4941,7 +4941,7 @@
    "area": "combat",
    "why": "everyone walks out whatever their temperament, so the cautious go out under a wave-4 (the partial muster (coordinator 2026-12-17; review D:/owtmp/review/haven: a full muster starved 7 of 11 play-loop Havens)); test-muster-partial.js must see cautious foragers stay in",
    "file": "src/js/shelter.js",
-   "find": "    const go = R() < p;",
+   "find": "    const go = nerve >= (c.goOutAt ?? 0.5);",
    "replace": "    const go = true;",
    "checks": [
     {
@@ -5193,6 +5193,58 @@
    "checks": [
     {
      "cmd": "scripts/test-playloop-muster.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-partial-will-rolled",
+   "area": "combat",
+   "why": "whether a sheltered villager walks out is rolled against their nerve instead of decided by it, so the same person on the same day goes or stays by chance (Steve 2026-12-17: \"very few things in this should be dice driven\"); test-muster-partial.js must see the same answer 20 times",
+   "file": "src/js/shelter.js",
+   "find": "    const go = nerve >= (c.goOutAt ?? 0.5);",
+   "replace": "    const go = Math.random() < nerve;",
+   "checks": [
+    {
+     "cmd": "scripts/test-muster-partial.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-partial-hunger-ignored",
+   "area": "combat",
+   "why": "an emptying pantry no longer pushes anyone out under a muster, so the village sits inside and starves (review D:/owtmp/review/haven: a full muster starved 7 of 11 play-loop Havens); test-muster-partial.js must see the steady villager walk out when the pantry is nearly empty",
+   "file": "src/js/shelter.js",
+   "find": "    if (pd != null && pd <= (why.starvingDays ?? 1)) nerve += why.starving || 0;",
+   "replace": "    if (false) nerve += 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-muster-partial.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-partial-wound-ignored",
+   "area": "combat",
+   "why": "a wounded villager's nerve is not held back by the wound, so the hurt walk out past a wave-4; test-muster-partial.js must see the wounded villager stay in",
+   "file": "src/js/shelter.js",
+   "find": "    if (hp !== undefined && hp < (why.hurtBelow ?? 70)) nerve -= why.hurt || 0;",
+   "replace": "    if (false) nerve -= 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-muster-partial.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-partial-distance-ignored",
+   "area": "combat",
+   "why": "how close the monster stands no longer holds anyone in; test-muster-partial.js must see the restless villager stay in with the thing two tiles off",
+   "file": "src/js/shelter.js",
+   "find": "    if (dist !== null && dist <= (why.closeAt ?? 2)) nerve -= why.close || 0;",
+   "replace": "    if (false) nerve -= 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-muster-partial.js"
     }
    ]
   }

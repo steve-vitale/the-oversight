@@ -94,6 +94,33 @@ async function main() {
   const back = G.shelterMusterCheck();
   ok(G.isSheltered(a) && G.isSheltered(b) && back.n === 0, `the daily check brings the crew back in quietly (n ${back.n})`);
   ok(!said.some(t => /more come inside/.test(t)), 'their return is not news');
+  // Nerve, not a roll (Steve 2026-12-17: "very few things in this should be
+  // dice driven"): the same person on the same day decides the same way.
+  {
+    const pde = G.pantryDaysEstimate;
+    let pdays = 10;
+    G.pantryDaysEstimate = () => pdays;
+    const goOut0 = cfg.goOut;
+    cfg.goOut = { steady: 0.35, restless: 0.55 };
+    temper[d] = 'steady';
+    const will = () => { const seen = new Set(); for (let i = 0; i < 20; i++) { v.musterWill = {}; seen.add(G.musterWillGo(d)); } return seen.size === 1 ? [...seen][0] : 'varies'; };
+    ok(will() === false, 'a steady villager stays in while the stores hold');
+    pdays = 0.5;
+    ok(will() === true, 'the pantry nearly empty: the steady one walks out');
+    v.health[d] = 50;
+    ok(will() === false, 'wounded, the same villager stays in');
+    v.health[d] = 100;
+    pdays = 10;
+    temper[d] = 'restless';
+    place(3, 0);
+    ok(will() === true, 'a restless villager walks out with the thing three tiles off');
+    place(2, 0);
+    ok(will() === false, 'two tiles off, the same villager stays in');
+    G.pantryDaysEstimate = pde;
+    cfg.goOut = goOut0;
+    temper[d] = 'cautious';
+    v.musterWill = {};
+  }
   // The monster at the fence: the yard closes, the hall goes on.
   place(1, 0);
   assign({ [a]: 'cook', [b]: 'garden', [c]: 'water' });
