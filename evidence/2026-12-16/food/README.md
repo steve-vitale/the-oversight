@@ -70,6 +70,14 @@ branch before the put-by):
 | racks guard off (FOODLEVER_R5) | 98.7 | +5.3 +/- 3.8 | | | |
 | winter put-by (throttle and racks) | 102.4 | +8.9 +/- 3.6 | 31% | 93.5 | +0.5 +/- 3.2 |
 
+- **Forage foresight** (w8's finding: FORAGE is chosen only under 4,000 kcal
+  or when hungry). Tried: people also forage while fewer than 2 days a head
+  remain (6 with a hard season), scaled by their keep share. Diff and test in
+  famine/forage-foresight.diff and forage-foresight-test.js.txt.
+  - Tuning: -0.5 +/- 3.6.
+  - 64-seed holdout: -0.5 +/- 3.7.
+  - Not kept. A forage day yields about 810 kcal against about 2,100 eaten,
+    so more foraging cannot cover the winter deficit.
 - The put-by did not replicate on the holdout. Pooled over 192 seeds it is
   +4.7 +/- 2.4.
 - Holding more food at day 40 (141k against 94k) buys a few days. The deficit

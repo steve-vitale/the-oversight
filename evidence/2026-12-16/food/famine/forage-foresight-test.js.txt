@@ -1,0 +1,60 @@
+#!/usr/bin/env node
+// test-forage-foresight.js: forage foresight (agent decision 2026-12-16, the
+// capable famine fix; Steve: "Food should be one of the biggest limiters to
+// success and survival of a haven. Everyone has to eat."). On the real
+// engine (villager-objectives.js objPick):
+// 1. With a few days of food per head left (well above the old 4,000 kcal
+//    gate), a generous villager takes up foraging; with plenty they do not.
+// 2. A hard season near or here makes them look further ahead.
+// 3. A hoarder (high keep share) looks less far ahead than a generous one.
+// Each claim is broken by a mutant in scripts/mutants.json (forage-foresight-*).
+// Usage: node scripts/test-forage-foresight.js [seed]
+'use strict';
+const path = require('path');
+const { loadGame, setupGame, quietLog } = require(path.join(__dirname, 'sim-harness.js'));
+let pass = 0, fail = 0;
+const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + name); } else { fail++; console.log('FAIL - ' + name + (extra ? ' :: ' + extra : '')); } };
+
+(async () => {
+  const seed = Number(process.argv[2]) || 7;
+  const { Game: G } = await loadGame({ seed });
+  await quietLog(() => setupGame(G, 'Columbus, Ohio'));
+  const v = G.state.village, FF = G.data.characterGen.forageForesight;
+  ok('forage foresight is data', FF && FF.days > 0 && FF.hardSeasonDays > FF.days && FF.perHeadKcal > 0);
+  const n = (v.roster || []).length;
+  // a villager who is not a homebody; hunger low
+  const vid = v.roster.find(id => { const p = G.getPerson(id) || {}; return (p.profile || p.prof) !== 'homebody'; }) || v.roster[0];
+  const needs = G.npcNeeds(vid);
+  const hx = v.havenX != null ? v.havenX : (G.state.scholar.x || 0), hy = v.havenY != null ? v.havenY : (G.state.scholar.y || 0);
+  const realBelief = G.objResourceBelief;
+  const setPantry = (days) => { G.objResourceBelief = (id) => Object.assign({}, realBelief.call(G, id), { pantryKcal: days * n * FF.perHeadKcal, pantryDays: days, rosterN: n, waterClean: 9999, waterSupply: 9999, waterDays: 99 }); };
+  const realSelf = G.selfishness;
+  const keep = (k) => { G.selfishness = () => k; };
+  const share = (trials) => {
+    let f = 0;
+    for (let i = 0; i < trials; i++) {
+      if (needs) needs.hunger = 10;
+      let o = null;
+      try { o = G.objPick(vid, hx, hy); } catch (e) { console.warn('objPick', e && e.message); }
+      if (o && o.kind === 'FORAGE') f++;
+    }
+    return f / trials;
+  };
+  const T = 300;
+  G.hardSeasonAhead = () => null;
+  keep(0);
+  setPantry(1.5); const soon = share(T);
+  setPantry(30); const plenty = share(T);
+  ok('a generous villager forages with 1.5 days a head left, not with 30', soon > plenty + 0.05, JSON.stringify({ soon, plenty }));
+  setPantry(4); const noHard = share(T);
+  G.hardSeasonAhead = () => ({ inDays: 5, food: 0.86, from: 1.35 });
+  const hard = share(T);
+  ok('a hard season ahead makes them look further (4 days a head)', hard > noHard + 0.05, JSON.stringify({ hard, noHard }));
+  G.hardSeasonAhead = () => null;
+  setPantry(1.5); keep(0.8); const hoarder = share(T);
+  ok('a hoarder looks less far ahead than a generous villager', soon > hoarder + 0.05, JSON.stringify({ soon, hoarder }));
+  G.objResourceBelief = realBelief; G.selfishness = realSelf;
+
+  console.log(`\nforage foresight: ${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
