@@ -119,7 +119,7 @@ Raw misses on the tip:
 | dead keeper replaced | 2 | 5,644 | 482 / 41 | 96.6 |
 | plus day stand-in | 7 | 19,756 | 487 / 105 | 99.3 |
 
-Run length on 96 tuning seeds (31001-31096, 200 days, paired against the tip before the change): keeper replaced +1.0 +/- 1.9; plus stand-in +2.1 +/- 2.8. Havens lost by day 90 fell from 64% to 58%. The 96 holdout seeds (32001-32096) were still running at commit time (D:/owtmp/w9/diag/out/GH_*).
+Run length on 96 tuning seeds (31001-31096, 200 days, paired against the tip before the change): keeper replaced +1.0 +/- 1.9; plus stand-in +2.1 +/- 2.8. Havens lost by day 90 fell from 64% to 58%. Holdout, 96 seeds (32001-32096), same pairing: keeper replaced +2.7 +/- 1.6; plus stand-in +2.3 +/- 2.1; stand-in against replacement alone -0.4 +/- 2.0 (tuning +1.0 +/- 2.3). Havens lost by day 90: 63% -> 60%. The stand-in did not win on the holdout, so it ships off (gardening.json volunteer.standIn: false); keeper replacement stays. Raw panels: gardens/sweep-*.jsonl.gz.
 
 Pre-existing failures, not from this branch's changes:
 - `scripts/godpath/test-garden-cultivation.js` (not on the green list): "the controller reserves its caretaker rather than promising an absent person" fails with and without the garden change (same failure with the change stashed). After the competent controller's bed work, the standing keeper stands on node (4,3), off the Haven tile, so gardenKeeperReady is false. The stand-in does not touch that path: it reads gardenKeeperReady and never changes setGardenKeeper or where people stand.

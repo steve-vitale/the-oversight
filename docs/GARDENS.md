@@ -18,7 +18,9 @@ rule keeper_cover; proof `scripts/test-garden-keeper-cover.js`):
 - A keeper who cannot work today (away, hurt, sheltering, leading other work)
   leaves beds that need a hand (they would weed tonight, are weedy, or a crop
   is ripe) to the first free hand, by the same order, for the day only. The
-  keeper stays the keeper. Data switch: `gardening.json volunteer.standIn`.
+  keeper stays the keeper. Data switch `gardening.json volunteer.standIn`,
+  shipped **off**: on the 96 holdout seeds it did not beat the keeper
+  replacement alone (-0.4 +/- 2.0 days against it).
 - What a bed gives in the lean season is the gardener's own: harvest x 0.8 x
   their competence (occupation, practice, a cautious temperament's 0.9) x
   trust. A farmer brings in more from the same bed than a cautious clerk.

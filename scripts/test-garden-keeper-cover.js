@@ -6,8 +6,9 @@
 // nobody volunteered), or was away, sheltering or leading other work, and
 // the beds weeded to death around day 60.
 // 1. A keeper who left keeps no beds: a volunteer takes them up.
-// 2. A keeper away for the day: a bed that needs a hand gets one from the
-//    first free hand (gardenHands order), for the day; the keeper stays.
+// 2. With the day stand-in on (data switch; ships off): a keeper away for
+//    the day leaves a bed that needs a hand to the first free hand
+//    (gardenHands order), for the day; the keeper stays.
 // 3. No stand-in when no bed needs a hand, when the data switch is off, or
 //    when every free hand is a selfish style.
 // 4. The gardener's skill and temperament decide what a ripe bed gives in
@@ -38,6 +39,12 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
     for (const id of home) { G.npcSetNode(id, 4, 4); (v.health = v.health || {})[id] = 100; G.npcNeeds(id).hunger = 10; G.getPerson(id).personality = Object.assign({}, G.getPerson(id).personality, { sharing: 'generous' }); }
   };
   const [a, b, c, d] = home;
+  // The day stand-in ships off (gardening.json volunteer.standIn: false; on
+  // the 96 holdout seeds it did not beat the keeper replacement alone). Its
+  // behaviour is proven with the switch on, and the switch is honoured.
+  const shipped = R.volunteer.standIn;
+  ok('the day stand-in ships off (set by the holdout)', shipped === false, String(shipped));
+  R.volunteer.standIn = true;
 
   // 1. A keeper who left.
   reset();
@@ -83,6 +90,7 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   for (const id of home) G.getPerson(id).personality.sharing = 'hoarder';
   ok('selfish styles do not stand in for Haven\'s beds', G.gardenStandIn() == null, JSON.stringify(G.gardenHands()));
 
+  R.volunteer.standIn = shipped;
   // 4. Skill and temperament decide what a ripe bed gives in the lean season.
   reset();
   let lean = null;
