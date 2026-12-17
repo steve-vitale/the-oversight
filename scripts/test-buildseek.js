@@ -12,7 +12,8 @@
 //   (the leak that once looped the staffing asks 34,000 times in three days);
 // - on the real engine it plays three days without errors;
 // - the exploit detector (lib/exploit-detector.js) flags a planted free
-//   repeatable action, a planted action that makes food out of nothing, a
+//   repeatable action, planted actions that make food out of nothing or
+//   out of almost nothing (twenty to one), a
 //   stat past its cap, a same-tick loop, a fight system that never costs HP
 //   and a belly that never runs low, and flags none of these on the honest
 //   controls beside them;
@@ -153,30 +154,37 @@ const plan = over => Object.assign(JSON.parse(JSON.stringify(BS.REFERENCE)), ove
     G.placeSkillDo = function (id) { s.inventory.push({ id: 'planted_meat', name: 'meat', kcalEach: 600, units: 1, kg: 0.5 }); return { ok: true }; };
     G.landmarkAct = function () { s.kcal = Math.max(0, (s.kcal || 0) - 500); s.inventory.push({ id: 'honest_root', name: 'root', kcalEach: 100, units: 1, kg: 0.2 }); return { ok: true }; };
     G.clearBlockage = function () { return { ok: true }; };
+    // Planted: a held-ground take that costs 50 kcal of effort and gives
+    // 1,000 kcal of food (twenty to one: food out of almost nothing).
+    const realHA = G.heldAct;
+    G.heldAct = function () { s.kcal = Math.max(0, (s.kcal || 0) - 50); s.inventory.push({ id: 'planted_cache', name: 'cache', kcalEach: 1000, units: 1, kg: 1 }); return { ok: true }; };
     const det = XD.attach(G);
     s.kcal = 2000;
     for (let i = 0; i < 4; i++) G.placeSkillDo('planted.free');
     for (let i = 0; i < 4; i++) G.landmarkAct('poi', 'dig');
+    s.kcal = 2000;
+    for (let i = 0; i < 3; i++) G.heldAct('h1', 'take');
     for (let i = 0; i < 160; i++) G.clearBlockage(0, 0);
     // A stat past its cap.
     const hp0 = s.health; s.health = G.maxHealth() + 40; G.landmarkAct('poi', 'dig'); s.health = hp0;
     // Five fights won without a scratch; thirty fed days.
     for (let i = 0; i < 5; i++) { G.tele('combat_start', {}); G.tele('combat_end', { result: 'won' }); }
-    const st0 = G.status;
-    G.status = function () { return Object.assign(st0.call(this), { kcal: 3000, kcalCap: 3000, hydration: 90 }); };
+    const st0 = G._fullStatus;
+    G._fullStatus = function () { return Object.assign(st0.call(this), { kcal: 3000, kcalCap: 3000, hydration: 90 }); };
     for (let i = 0; i < 30; i++) det.onDaily();
-    G.status = st0;
+    G._fullStatus = st0;
     const rep = det.report();
     const has = (kind, re) => rep.flags.some(f => f.kind === kind && re.test(f.key));
     ok('a planted free repeatable action is flagged zero_cost_repeat', has('zero_cost_repeat', /^placeSkillDo:planted/), JSON.stringify(rep.flags.map(f => f.kind + ':' + f.key)));
     ok('a planted food-from-nothing action is flagged resource_creation', has('resource_creation', /^placeSkillDo:planted/), JSON.stringify(rep.flags.map(f => f.kind + ':' + f.key)));
+    ok('a planted twenty-to-one action is flagged resource_creation', has('resource_creation', /^heldAct:take/) && !has('zero_cost_repeat', /^heldAct/), JSON.stringify(rep.flags.filter(f => /^heldAct/.test(f.key))));
     ok('the honest costly action is not flagged', !rep.flags.some(f => /^landmarkAct/.test(f.key) && f.kind !== 'over_cap'), JSON.stringify(rep.flags.filter(f => /^landmarkAct/.test(f.key))));
     ok('health past maxHealth is flagged over_cap', has('over_cap', /^health$/), JSON.stringify(rep.flags.map(f => f.kind + ':' + f.key)));
     ok('160 presses on one tick are flagged as a loop', has('loop', /^same_tick:clearBlockage/), JSON.stringify(rep.flags.map(f => f.kind + ':' + f.key)));
     ok('five fights with no HP lost flag fights irrelevant', has('irrelevant_fights', /combat/), JSON.stringify(rep.flags.map(f => f.kind)));
     ok('thirty days never low on food flag food irrelevant', has('irrelevant_food', /belly/), JSON.stringify({ low: rep.lowBellyDays, meals: rep.meals, days: rep.days }));
     // Controls: a fresh detector, honest play: a fight that costs HP, hungry days, caps kept.
-    G.placeSkillDo = realPSD; G.landmarkAct = realLA; G.clearBlockage = realCD;
+    G.placeSkillDo = realPSD; G.landmarkAct = realLA; G.clearBlockage = realCD; G.heldAct = realHA;
   }
   {
     const { Game: G2 } = await loadGame({ seed: seed + 1 });
@@ -184,10 +192,10 @@ const plan = over => Object.assign(JSON.parse(JSON.stringify(BS.REFERENCE)), ove
     const s = G2.state.scholar;
     const det = XD.attach(G2);
     for (let i = 0; i < 5; i++) { G2.tele('combat_start', {}); s.health -= 3; G2.tele('combat_end', { result: 'won' }); }
-    const st0 = G2.status;
-    G2.status = function () { return Object.assign(st0.call(this), { kcal: 600, kcalCap: 3000, hydration: 40 }); };
+    const st0 = G2._fullStatus;
+    G2._fullStatus = function () { return Object.assign(st0.call(this), { kcal: 600, kcalCap: 3000, hydration: 40 }); };
     for (let i = 0; i < 30; i++) { s.kcal = 600 + i; det.onDaily(); }
-    G2.status = st0;
+    G2._fullStatus = st0;
     const rep = det.report();
     ok('controls: fights that cost HP, hungry and thirsty days that move raise no flag', !rep.flags.length, JSON.stringify(rep.flags));
   }

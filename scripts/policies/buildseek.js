@@ -27,7 +27,7 @@ const BS = require('../lib/build-space');
 // the pack sheet's Equip / Wear / Wear (accessory) buttons and the checks
 // that draw them (app.js pack rows), and its own reads of what the place
 // shows (standoffRead, placeSkillActions, status).
-const SURFACE = ['isWeapon', 'isArmor', 'isKeepsake', 'equip', 'equipAccessory', 'status', 'standoffRead', 'standoffStrike', 'standoffGoPlan', 'standoffWalkOut',
+const SURFACE = ['_fullStatus', 'isWeapon', 'isArmor', 'isKeepsake', 'equip', 'equipAccessory', 'status', 'standoffRead', 'standoffStrike', 'standoffGoPlan', 'standoffWalkOut',
   'placeSkillActions', 'placeSkillDo', 'journeyKinds', 'feedOptions', 'eat', 'inCombat'];
 
 function rnd() {
@@ -43,6 +43,10 @@ function planOf(ctx) {
   return (ctx.buildPlan = JSON.parse(JSON.stringify(BS.REFERENCE)));
 }
 const day = Game => (Game.state && Game.state.scholar && Game.state.scholar.day) || 0;
+// The screens read the full status; sims slim Game.status() to a few fields
+// and keep the full builder as Game._fullStatus (sim-harness), as playloop's
+// P.status reads it.
+const fullStatus = Game => (Game._fullStatus || Game.status).call(Game) || {};
 
 // The Game the play-loop bot sees: the real one, with the plan's filter on
 // a few of its choices. Reads and writes go to the real Game; only the named
@@ -61,7 +65,7 @@ function view(Game, ctx) {
       if (!fd[d]) return kinds;
       const k = kinds.find(x => x.id === plan.focus.kind && x.plans && x.plans.length);
       if (!k) return kinds;
-      let st = {}; try { st = Game.status() || {}; } catch (e) { note(ctx, 'status: ' + e.message); }
+      let st = {}; try { st = fullStatus(Game); } catch (e) { note(ctx, 'status: ' + e.message); }
       const food = plan.focus.kind === 'forage' || plan.focus.kind === 'hunt';
       if (!food && (st.pantryDays == null || st.pantryDays < 1)) return kinds;
       bump(ctx, 'bsFocusDays');
@@ -76,7 +80,7 @@ function view(Game, ctx) {
     },
     // A meal only under the plan's line (the bot's own eat is at 0.6).
     eat(...a) {
-      let st = {}; try { st = Game.status() || {}; } catch (e) { note(ctx, 'status: ' + e.message); }
+      let st = {}; try { st = fullStatus(Game); } catch (e) { note(ctx, 'status: ' + e.message); }
       if (st.kcal != null && st.kcalCap && st.kcal >= st.kcalCap * plan.eatAt) { bump(ctx, 'bsMealsSkipped'); return false; }
       return Game.eat(...a);
     },
@@ -180,7 +184,7 @@ function pressAll(Game, ctx, plan) {
 // Eat earlier than the bot would, when the plan says so.
 function eatEarly(Game, ctx, plan) {
   if (plan.eatAt <= 0.6 || Game.inCombat()) return;
-  const st = Game.status() || {};
+  const st = fullStatus(Game);
   if (st.kcal != null && st.kcalCap && st.kcal < st.kcalCap * plan.eatAt) { Game.eat(); bump(ctx, 'bsMealsEarly'); }
 }
 
