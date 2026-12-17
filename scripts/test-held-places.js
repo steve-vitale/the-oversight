@@ -39,7 +39,10 @@ const ROOT = path.join(__dirname, '..');
 const { loadGame, setupGame, quietLog } = require(path.join(ROOT, 'scripts', 'sim-harness.js'));
 const { captureSays } = require(path.join(ROOT, 'scripts', 'godpath', 'lib.js'));
 
-let pass = 0, fail = 0;
+let pass = 0, fail = 0, skip = 0;
+// A scene this world cannot stage (no other haven was generated in it) is
+// skipped out loud, never passed; the default seed must stage every scene.
+function skipped(name, why) { skip++; console.log('skip - ' + name + ' :: ' + why); }
 function ok(name, cond, extra) {
   if (cond) { pass++; console.log('ok - ' + name); }
   else { fail++; console.log('FAIL - ' + name + (extra ? ' :: ' + extra : '')); }
@@ -97,7 +100,7 @@ function stepOff(G, p) {
     hush(() => G.travelTo(n.x, n.y));
     ok('off: travel learns nothing and plans nothing held', !G.state.held && !(G.journeyKinds() || []).some(k => k.plans.some(pl => pl.target && pl.target.held)));
     ok('off: no choices drawn', (G.heldHereActions() || []).length === 0 && G.heldMapMarks().length === 0);
-    console.log(`\n${pass} passed, ${fail} failed`);
+    console.log(`\n${pass} passed, ${fail} failed${skip ? `, ${skip} skipped` : ''}`);
     process.exit(fail ? 1 : 0);
   }
 
@@ -223,7 +226,7 @@ function stepOff(G, p) {
     stepOff(G, p);
   }
   ok('a held place whose holder has not seen you arrive', !!A);
-  if (!A) { console.log(`\n${pass} passed, ${fail} failed`); process.exit(1); }
+  if (!A) { console.log(`\n${pass} passed, ${fail} failed${skip ? `, ${skip} skipped` : ''}`); process.exit(1); }
   const mA = holdersOnMap(G).find(m => m.holds === A.id);
   ok('arriving puts the holder on its ground', !!mA && mA.tx === A.x && mA.ty === A.y && mA.id === A.holder.id);
   ok('arriving learns it (seen)', (G.heldKnown(A.x, A.y) || {}).how === 'seen');
@@ -399,7 +402,9 @@ function stepOff(G, p) {
     for (let i = 0; i < 4 && (G.heldKnown(Hp.x, Hp.y) || {}).how !== 'neighbour'; i++) hush(() => G.endDay());
     const kh = G.heldKnown(Hp.x, Hp.y);
     ok('a delivered rumour is known (neighbour)', kh && kh.how === 'neighbour' && kh.state === 'clear', JSON.stringify(kh));
-  } else ok('a held place and another haven for the haven test', false, `${!!Hp} ${hv.length}`);
+  } else if (!Hp) ok('a held place left for the haven test', false);
+  else if (seed === 7) ok('the default world has another haven for the haven test', false, `${hv.length}`);
+  else skipped('another haven clears one', `seed ${seed} generated no other haven; seed 7 stages it`);
 
   // ---------- a plant you cannot read is never said in kcal ----------
   {
@@ -428,6 +433,6 @@ function stepOff(G, p) {
   const offOk = off.status === 0;
   ok('with no held data everything passes through (--off run)', offOk, (off.stdout || '').split('\n').filter(l => /FAIL/.test(l)).join(' | ') + (off.stderr || '').slice(0, 300));
 
-  console.log(`\n${pass} passed, ${fail} failed`);
+  console.log(`\n${pass} passed, ${fail} failed${skip ? `, ${skip} skipped` : ''}`);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
