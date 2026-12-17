@@ -118,3 +118,20 @@ coordinator's 64-seed confirmation (no confirmation tool on the base yet):
   abilities-make-or-break (capable: lostMore 0) are the same two that
   slipped before the merges and went the other way on the 16-seed and
   64-seed holdouts above.
+
+## Screen 16, confirm 64 with w11's tool (after merging 80b2cd16b)
+
+The confirmation tool reached the base at 80b2cd16b; merged as 8c74ae0c5.
+`node scripts/goals-eval.js --goal skills-make-or-break --policies playloop --par 2`
+on 8c74ae0c5 (`confirm-skills-playloop.md`):
+
+- skills-make-or-break (playloop): screen residentDaysLoss 0.032, lostMore
+  -4; on the 64 confirmation seeds residentDaysLoss 0.039, lostMore 1, met
+  in 45.8% of resamples, confirmation baseline met: **not confirmed**
+  (the interval reaches the threshold).
+- food-solution-power (playloop) and abilities-make-or-break (capable)
+  cannot be confirmed: the confirmation baseline itself misses both on the
+  64 seeds (scripts/goals-confirm-baseline.json: playloop Spearman 0.292;
+  capable abilities lostMore -3), and the tool confirms a slip only when
+  the baseline met the goal there. Their confirmation runs were not spent.
+  The full 16-seed screen above is at 454d7d59b, before this last merge.
