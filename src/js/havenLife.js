@@ -413,7 +413,8 @@
       if (actId === 'talk') return this.havenTalk(vid);
       if (actId === 'errand') { const st = G.villageQuestStatus(vid); const r = G.completeVillageQuest(vid, st && st.quest || G.state.scholar.activeQuest); return { ok: !!(r && r.ok), result: r }; }
       if (actId === 'give') return { ok: !!G.giveFood(vid, arg), arg };
-      if (actId === 'ask') return { ok: !!G.assignTask(vid, arg, { via: 'in-person' }), arg };
+      // assignTask answers {ok:false, refused} when the person says no: not ok.
+      if (actId === 'ask') { const r = G.assignTask(vid, arg, { via: 'in-person' }); return { ok: !!(r && r.ok), arg, result: r }; }
       if (actId === 'askabout') { const r = G.askAbout(vid, arg); return { ok: !!r, result: r, naming: r && r.naming }; }
       if (actId === 'usename') {
         if (arg == null) { const r = G.askAbout(vid, 'usename'); return { ok: !!r, naming: r && r.useNaming, asked: true }; }

@@ -69,6 +69,9 @@ function ok(name, cond, extra) {
   // Everyone at Haven: the duties (staffHaven). Without them the village
   // stood on chores and starved (evidence/2026-12-16/playloop-staffing).
   ok('it staffs Haven\'s duties (a fisher or a cook)', (c.plStaffed || 0) > 0, JSON.stringify({ staffed: c.plStaffed, cook: c.cookStaffed, fish: c.fishStaffed }));
+  // ... through the people card's "Ask for help" (askThroughCard), never the
+  // engine directly: every staffed fisher or cook was an accepted ask.
+  ok('every duty it staffs is an ask on the person\'s card', (c.plStaffAskOk || 0) >= (c.plStaffed || 0) && (c.plStaffAskOk || 0) > 0, JSON.stringify({ asks: c.plStaffAsk, yes: c.plStaffAskOk, staffed: c.plStaffed }));
   // Hurt at dawn: a player rests at Haven unless the pantry is empty (w6,
   // 2026-12-17: a guide walked out at 20 HP on day 7 died). Through the
   // dawn screen's Health and pantry, nothing else.

@@ -4444,6 +4444,32 @@
      "cmd": "scripts/godpath/test-system-refusal.js"
     }
    ]
+  },
+  {
+   "id": "playloop-staff-skips-card",
+   "area": "instruments",
+   "why": "The play-loop bot staffs Haven's duties only through the people card's \"Ask for help\" (havenPersonDo 'ask', with the trust line a player meets), not the engine's assignTask directly (w12's ask, folded 2026-12-17)",
+   "file": "scripts/policies/playloop.js",
+   "find": "  const G = process.env.PL_STAFF_DIRECT ? Game : askThroughCard(Game, P, ctx);",
+   "replace": "  const G = Game;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-policy.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-ask-ok-on-refusal",
+   "area": "conversation",
+   "why": "An ask the person refuses (assignTask {ok:false, refused}) is reported not ok; it was reported ok because the refusal object is truthy",
+   "file": "src/js/havenLife.js",
+   "find": "      if (actId === 'ask') { const r = G.assignTask(vid, arg, { via: 'in-person' }); return { ok: !!(r && r.ok), arg, result: r }; }",
+   "replace": "      if (actId === 'ask') return { ok: !!G.assignTask(vid, arg, { via: 'in-person' }), arg };",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-talk.js"
+    }
+   ]
   }
  ]
 }
