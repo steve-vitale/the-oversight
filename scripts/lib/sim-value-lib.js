@@ -674,4 +674,58 @@ function naive(rows, policy = 'naive') {
   };
 }
 
-module.exports = { RESULTS, fightContext, canonicalItem, survived, fightsWithBearerDeaths, FIGHT_CAUSES, permP, GROUPS, OUTCOMES, catalog, sourceSystems, ontologySystems, teleTypes, coverage, pickWin, compare, flagOf, seedPolicy, decompose, runEnders, naive, phaseOf, endKind, wilson, stratDiff, bootDiff, rng, quantile, MIN_N, MIN_DAYS };
+// ---------- 6. landing, endings and run length ----------
+// (2026-12-17 whole-game review.) Every sim used to land on Oct 14 in the
+// eastern woodland, so no run met a lean season; the commonest ending had
+// no name; run length followed the bots' own Table sits. Per policy and
+// variant (landing mode, and an arm label such as bot sits switched off):
+// the win rate against Steve's band, Havens kept and lost, the ending mix,
+// how long ended runs lasted, lean days, and the same cut by start season
+// and by start region.
+const WIN_BAND = [0.35, 0.60]; // runs won, for the strong reference bot (STEVE-ANSWERS 2026-11-16)
+const variantOf = (r) => [((r.start || {}).mode && r.start.mode !== 'fixed') ? r.start.mode : null, r.arm || null].filter(Boolean).join('/') || 'fixed';
+function endDayOf(r) { const o = r.outcome || {}; return o.gameDay != null ? o.gameDay : o.days; }
+function arcCell(rs) {
+  const n = rs.length;
+  const won = rs.filter(r => r.outcome.won).length;
+  const lost = rs.filter(r => !r.outcome.havenKept).length;
+  const ended = rs.filter(r => r.outcome.over);
+  const len = ended.map(endDayOf).filter(Number.isFinite).sort((a, b) => a - b);
+  const ends = {};
+  for (const r of rs) { const k = endKind(r); ends[k] = (ends[k] || 0) + 1; }
+  const lean = rs.filter(r => r.lean && r.lean.days > 0);
+  return {
+    runs: n, won, winRate: n ? round(won / n) : null, winCI: wilson(won, n).map(x => round(x)),
+    havenKept: n - lost, havenLost: lost, alive: n - ended.length, ends,
+    endedRuns: len.length, endDayMedian: round(quantile(len, 0.5), 1), endDayMean: round(mean(len), 1),
+    endDayP10: round(quantile(len, 0.1), 1), endDayP90: round(quantile(len, 0.9), 1),
+    endedDays124to128: len.filter(d => d >= 124 && d <= 128).length,
+    leanRuns: lean.length, leanDaysMean: n ? round(mean(rs.map(r => (r.lean && r.lean.days) || 0)), 1) : null,
+    lastChanceRuns: rs.filter(r => ((r.counters || {}).plTableLastChance || 0) > 0).length,
+  };
+}
+function arcs(rows) {
+  const out = { band: WIN_BAND, groups: {} };
+  const by = {};
+  for (const r of rows) {
+    if (!r.outcome) continue;
+    const k = (r.basePolicy || r.policy) + ' | ' + variantOf(r);
+    (by[k] = by[k] || []).push(r);
+  }
+  for (const [k, rs] of Object.entries(by).sort()) {
+    const [policy, variant] = k.split(' | ');
+    const g = Object.assign({ policy, variant }, arcCell(rs));
+    g.band = g.runs ? (g.winCI[1] < WIN_BAND[0] ? 'below' : g.winCI[0] > WIN_BAND[1] ? 'above' : 'within or unclear') : null;
+    const cut = (key) => {
+      const m = {};
+      for (const r of rs) { const v = ((r.start || {})[key]) || '?'; (m[v] = m[v] || []).push(r); }
+      return Object.fromEntries(Object.entries(m).sort((a, b) => b[1].length - a[1].length).map(([v, xs]) => { const c = arcCell(xs); return [v, { runs: c.runs, won: c.won, havenKept: c.havenKept, havenLost: c.havenLost, endDayMedian: c.endDayMedian, leanRuns: c.leanRuns, leanDaysMean: c.leanDaysMean }]; }));
+    };
+    g.bySeason = cut('season');
+    g.byRegion = cut('region');
+    out.groups[k] = g;
+  }
+  return out;
+}
+
+module.exports = { WIN_BAND, arcs, variantOf, RESULTS, fightContext, canonicalItem, survived, fightsWithBearerDeaths, FIGHT_CAUSES, permP, GROUPS, OUTCOMES, catalog, sourceSystems, ontologySystems, teleTypes, coverage, pickWin, compare, flagOf, seedPolicy, decompose, runEnders, naive, phaseOf, endKind, wilson, stratDiff, bootDiff, rng, quantile, MIN_N, MIN_DAYS };

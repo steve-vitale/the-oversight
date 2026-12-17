@@ -300,7 +300,9 @@ async function loadGame(opts) {
     if (!pool.length) throw Error('varied landing: no playable regions');
     G.debugRegion = pool[Math.floor(__regionDraw * pool.length)].id;
     man.landing = { mode: 'varied', region: G.debugRegion, startMs: __clockBase };
-  }
+  } else man.landing = { mode: 'fixed', region: null, startMs: __clockBase };
+  // Kept on the game for landingOf (a read, never a rule: src reads nothing of it).
+  Object.defineProperty(G, '__simLanding', { value: man.landing, enumerable: false, configurable: true, writable: true });
   return { Game: G, manifest: man, loadFails };
 }
 
@@ -973,4 +975,19 @@ function driveContestsImpl(Game, policy, ctx) {
   }
 }
 
-module.exports = { applyMutants, swallowReport, instrumentCatches, mulberry32, loadGame, setupGame, runDays, manifest, driveFights, driveContests, quietLog, snapshotVillagers,ROOT };
+// landingOf(Game, manifest?) -> { mode, region, season, startDate } read once
+// after setupGame: where and when the run landed (the 2026-12-17 review: every
+// sim landed on Oct 14 in eastern woodland). The landing's mode and start come
+// from the harness; region and season are the game's own reads for day 1
+// (seasonAbundance). A read only: no randomness, no writes.
+function landingOf(Game, man) {
+  const L = (man && man.landing) || (Game && Game.__simLanding) || {};
+  const out = { mode: L.mode || 'fixed', region: L.region || null, season: null, startDate: null };
+  try { if (L.startMs) out.startDate = new Date(L.startMs).toISOString().slice(5, 10); } catch (e) { out.error = 'startDate: ' + e.message; }
+  try {
+    const a = Game.seasonAbundance ? Game.seasonAbundance(1) : null;
+    if (a) { out.season = a.season || null; out.region = a.region || out.region; }
+  } catch (e) { out.error = 'season: ' + e.message; }
+  return out;
+}
+module.exports = { applyMutants, swallowReport, instrumentCatches, mulberry32, loadGame, setupGame, runDays, manifest, driveFights, driveContests, quietLog, snapshotVillagers, landingOf, ROOT };
