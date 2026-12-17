@@ -238,7 +238,18 @@ const BASELINE = {
   // gives the pin above exactly (FORAGE 10, HUNT 15, entries 82, maxTrust
   // 67). Measured twice, identical. Only the failing kinds move; tolerance
   // stays ±25%; no assertion loosened.
-  kinds: { LEAVE: 1, WATER: 223, EAT: 19, VISIT: 6, FORAGE: 7, SEEK: 12, HUNT: 8 },
+  // Re-pinned 2026-12-17 (water and upkeep are real work, havenWork.js, on
+  // purpose: Steve "upkeep houldnt be numbers ut a refletion of villagers
+  // simply doiung real work"): a creek run now brings what the haul kit
+  // carries (two buckets, 12 L, not 2-4 L), and nobody walks to the creek
+  // when the cistern has no room, so the walk-for-water urge switches off
+  // and the day goes to other errands. WATER 223 -> 53, FORAGE 7 -> 24,
+  // EAT 19 -> 32 and HUNT 8 -> 46 leave the bar; LEAVE 1, SEEK 12 -> 13
+  // stay inside; entries 99, maxTrust 86, trustedOpen 6. Bisected: the base
+  // garden-revamp-goals 302942de7 passes the previous pin. Measured twice,
+  // identical. Only the failing kinds move; tolerance stays ±25%; no
+  // assertion loosened.
+  kinds: { LEAVE: 1, WATER: 53, EAT: 32, VISIT: 6, FORAGE: 24, SEEK: 12, HUNT: 46 },
 
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];

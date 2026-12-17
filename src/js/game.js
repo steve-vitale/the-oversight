@@ -334,6 +334,9 @@
       // THE DIFFICULTY CURVE (2026-11-15): survival pressure by day
       // (difficultyCurve.js). A missing file leaves every lever neutral.
       try { this.data.difficultyCurve = await get('difficulty-curve.json'); } catch (e) { console.warn('[curve] difficulty-curve.json: ' + (e && e.message)); this.data.difficultyCurve = null; }
+      // HAVEN'S WORK (havenWork.js, Steve 2026-12-17): water carriers, the
+      // cistern, firewood and mending, worked by people.
+      try { this.data.havenWork = await get('haven-work.json'); } catch (e) { console.warn('[havenWork] haven-work.json: ' + (e && e.message)); this.data.havenWork = null; }
       try {
         const S = globalThis.Scattering;
         if (S) S.GODPATHS = godpaths;
@@ -7322,11 +7325,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           a.task = _alt;
           return this.resolveOneAssignment(vid, a);
         }
-        // SEASON AND PLACE (villagePressure.js): a dry season's creek gives less per trip.
-        let _wf = 1;
-        try { _wf = this.seasonWaterFactor ? this.seasonWaterFactor() : 1; } catch (e) { console.warn('[pressure] season water', e); }
-        const liters = _ccOff ? Math.max(2, Math.round(R(10, 14) * eff * _wf))
-                              : Math.min(Math.max(2, Math.round(R(10, 14) * eff * _wf)), room);
+        // ONE CARRY (havenWork.js, Steve 2026-12-17): what this person can
+        // carry in what Haven has (buckets, yoke, cart), by their body and
+        // skill, in what the season leaves in the creek. No roll.
+        const _carry = this.waterCarryL ? this.waterCarryL(vid, eff) : Math.max(2, Math.round(12 * eff));
+        const liters = _ccOff ? _carry : Math.min(_carry, room);
         const added = Math.min(liters, room);
         vw.dirty += added;
         // TELEMETRY (sim-cisterncheck-b): overflow-haul measurement — trips
@@ -33586,7 +33589,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // SEASON AND PLACE (villagePressure.js, Steve 2026-11-15): the landing
       // region's season sets what the land gives, plenty or barren.
       try { if (this.seasonFoodFactor) _curveProd *= this.seasonFoodFactor(); } catch (e) { console.warn('[pressure] season food', e); }
-      const produced = this.villagerDayProduction(person, vid, v) * _curveProd;
+      // HAVEN'S WORK (havenWork.js, Steve 2026-12-17): a villager whose day
+      // went to Haven's upkeep makes no food of their own today; worn tools
+      // nobody mended slow everyone. Expectations read the same day.
+      let _hwf = 1;
+      try { _hwf = this.havenWorkProductionFactor ? this.havenWorkProductionFactor(vid) : 1; } catch (e) { console.warn('[havenWork] production', e); }
+      const produced = this.villagerDayProduction(person, vid, v) * _curveProd * _hwf;
       // CONTRIBUTION LEDGER (grit): what they actually brought today, and what
       // was expected of them. The freeloader pipeline reads the rolling window.
       v.contribLog = v.contribLog || {};
@@ -33596,7 +33604,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // village can't throw "Cannot set properties of undefined" (break-it
       // food layer 3, seed 7: empty pantry + low production hit the write).
       v.health = v.health || {};
-      v.contribLog[vid] = { produced: Math.round(produced), expected: Math.round(this.villagerExpectedDaily(person, vid, v)), day: this.state.scholar.day };
+      v.contribLog[vid] = { produced: Math.round(produced), expected: Math.round(this.villagerExpectedDaily(person, vid, v) * _hwf), day: this.state.scholar.day };
       // KNOWLEDGE SPREAD (Steve 2026-10-09, tweak B): a day working the land
       // teaches. Food-skilled people learn faster; everyone learns something
       // eventually. What one villager learns, the fireside spreads.

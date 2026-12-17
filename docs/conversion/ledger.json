@@ -1292,6 +1292,12 @@
    "disposition": "convert",
    "why": "Neighbours' proposals (bows, covenants, trade, musters, feuds, famine) are gatherings in the play loop's evening; the rest stays with C6."
   },
+  "havenWork": {
+   "status": "native",
+   "work": "C10",
+   "disposition": "keep",
+   "why": "Haven's upkeep and water as people's work (2026-12-17); it runs every day whatever the screen, and the play loop's evening shows the days of water and wood."
+  },
   "villagePressure": {
    "status": "engine",
    "work": "C10",
@@ -1723,6 +1729,10 @@
    "disposition": "keep",
    "why": "Cooking and preserving. Used at Haven; processing at home is C14.",
    "work": "C14"
+  },
+  "haven-work.json": {
+   "disposition": "keep",
+   "why": "Water carriers, the cistern, firewood and mending, as work (havenWork.js)."
   },
   "difficulty-curve.json": {
    "disposition": "keep",

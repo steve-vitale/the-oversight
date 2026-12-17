@@ -4844,6 +4844,142 @@
     }
    ],
    "mustKill": "Steve (C10): \"sometimes you alert it to your presence and it aggro a you\" (a fight a player chose or was caught into, not one the harness waited into)"
+  },
+  {
+   "id": "hw-own-water-clean",
+   "area": "brain",
+   "why": "one carry: a villager's own run is creek water like an assigned one; here it arrives clean again",
+   "edits": [
+    {
+     "file": "src/js/villager-objectives.js",
+     "find": "v.water.dirty = (v.water.dirty || 0) + n;",
+     "replace": "v.water.clean = (v.water.clean || 0) + n;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-work.js"
+    }
+   ]
+  },
+  {
+   "id": "hw-carry-rolled",
+   "area": "brain",
+   "why": "Steve 2026-12-17: \"very few things in this should be dice driven\": the load is the carrier and the body, not a roll",
+   "edits": [
+    {
+     "file": "src/js/havenWork.js",
+     "find": "const base = (lo + hi) / 2 * this.havenBody(vid);",
+     "replace": "const base = (lo + Math.random() * (hi - lo)) * this.havenBody(vid);"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-work.js"
+    }
+   ]
+  },
+  {
+   "id": "hw-full-cistern-walks",
+   "area": "brain",
+   "why": "nobody walks to the creek with no room in the cistern; here they do",
+   "edits": [
+    {
+     "file": "src/js/villager-objectives.js",
+     "find": "if (this.cisternRoomL && this.waterCarryL) wRoomOk = this.cisternRoomL() >= Math.max(2, Math.floor(this.waterCarryL(vid) / 2));",
+     "replace": "wRoomOk = true;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-work.js"
+    }
+   ]
+  },
+  {
+   "id": "hw-water-lean-ignored",
+   "area": "brain",
+   "why": "some villagers gather water more (Steve 2026-12-17); here nobody leans to it",
+   "edits": [
+    {
+     "file": "src/js/villager-objectives.js",
+     "find": "var wAt = wLean ? (hwc.waterLeanDays || 3) : 2;",
+     "replace": "var wAt = 2;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-work.js"
+    }
+   ]
+  },
+  {
+   "id": "hw-worker-still-produces",
+   "area": "brain",
+   "why": "a worker's day is Haven's: no food of their own that day; here upkeep costs nothing",
+   "edits": [
+    {
+     "file": "src/js/havenWork.js",
+     "find": "if (hw.day === today(this) && (hw.workers || []).includes(vid)) return 0;",
+     "replace": ""
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-work.js"
+    }
+   ]
+  },
+  {
+   "id": "hw-cold-no-cost",
+   "area": "brain",
+   "why": "each job matters: a cold night without wood hurts; here it costs nothing",
+   "edits": [
+    {
+     "file": "src/js/havenWork.js",
+     "find": "v.health[id] = Math.max(1, cur - (f.coldHurt || 3));",
+     "replace": "v.health[id] = cur;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-work.js"
+    }
+   ]
+  },
+  {
+   "id": "hw-all-hands",
+   "area": "brain",
+   "why": "realism without being annoying: upkeep never takes everyone at Haven; here it may",
+   "edits": [
+    {
+     "file": "src/js/havenWork.js",
+     "find": "const maxN = Math.floor(hands.length * (c.maxShare || 0.5));",
+     "replace": "const maxN = hands.length;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-work.js"
+    }
+   ]
+  },
+  {
+   "id": "hw-upkeep-from-stores",
+   "area": "brain",
+   "why": "upkeep is people's work, never a draw on the stores (Steve 2026-12-17); here the stores pay again",
+   "edits": [
+    {
+     "file": "src/js/villagePressure.js",
+     "find": "try { out.work = this.havenUpkeepDay ? this.havenUpkeepDay() : null; } catch (e) { console.warn('havenUpkeepDay', e); }",
+     "replace": "try { out.upkeep = (this.pantryDraw(v, 3000, {}) || {}).taken || 0; out.work = this.havenUpkeepDay ? this.havenUpkeepDay() : null; } catch (e) { console.warn('havenUpkeepDay', e); }"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-village-pressure.js"
+    }
+   ]
   }
  ]
 }
