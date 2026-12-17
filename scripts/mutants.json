@@ -4883,6 +4883,305 @@
     }
    ],
    "mustKill": "Steve (C10): \"sometimes you alert it to your presence and it aggro a you\" (a fight a player chose or was caught into, not one the harness waited into)"
+  },
+  {
+   "id": "muster-partial-hall-stops",
+   "area": "combat",
+   "why": "hall work stops under a muster again, so the cook and the tenders sit idle while everyone eats (the partial muster (coordinator 2026-12-17; review D:/owtmp/review/haven: a full muster starved 7 of 11 play-loop Havens)); test-muster-partial.js must see the cook cook",
+   "file": "src/js/shelter.js",
+   "find": "      if (hall.includes(task)) work.add(vid);",
+   "replace": "      if (hall.includes(task)) held.push(vid);",
+   "checks": [
+    {
+     "cmd": "scripts/test-muster-partial.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-partial-yard-unpaired",
+   "area": "combat",
+   "why": "a lone yard worker no longer takes a partner from the hall, so a single gardener stays in (the partial muster (coordinator 2026-12-17; review D:/owtmp/review/haven: a full muster starved 7 of 11 play-loop Havens)); test-muster-partial.js must see the lone gardener work",
+   "file": "src/js/shelter.js",
+   "find": "    if (yard.length >= crewMin || (yard.length && partner)) for (const id of yard) work.add(id);",
+   "replace": "    if (yard.length >= crewMin) for (const id of yard) work.add(id);",
+   "checks": [
+    {
+     "cmd": "scripts/test-muster-partial.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-partial-yard-in-reach",
+   "area": "combat",
+   "why": "the yard stays open with the monster at the fence (the partial muster (coordinator 2026-12-17; review D:/owtmp/review/haven: a full muster starved 7 of 11 play-loop Havens)); test-muster-partial.js must see yard work and the garden keeper stop when it is within the yard's reach",
+   "file": "src/js/shelter.js",
+   "find": "    return d === null || d > (this.musterCfg().yardReach ?? 1);",
+   "replace": "    return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-muster-partial.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-partial-lone-walker",
+   "area": "combat",
+   "why": "one villager walks out alone under a muster (\"No one walks the treeline alone\") (the partial muster (coordinator 2026-12-17; review D:/owtmp/review/haven: a full muster starved 7 of 11 play-loop Havens)); test-muster-partial.js must see a lone willing forager stay in",
+   "file": "src/js/shelter.js",
+   "find": "    const out = outWant.length >= crewMin ? outWant : [];",
+   "replace": "    const out = outWant;",
+   "checks": [
+    {
+     "cmd": "scripts/test-muster-partial.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-partial-temper-ignored",
+   "area": "combat",
+   "why": "everyone walks out whatever their temperament, so the cautious go out under a wave-4 (the partial muster (coordinator 2026-12-17; review D:/owtmp/review/haven: a full muster starved 7 of 11 play-loop Havens)); test-muster-partial.js must see cautious foragers stay in",
+   "file": "src/js/shelter.js",
+   "find": "    const go = R() < p;",
+   "replace": "    const go = true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-muster-partial.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-partial-crew-sheltered",
+   "area": "combat",
+   "why": "the crew that walks out keeps the shelter's protection outside (the partial muster (coordinator 2026-12-17; review D:/owtmp/review/haven: a full muster starved 7 of 11 play-loop Havens)); test-muster-partial.js must see them leave the shelter for the day",
+   "file": "src/js/shelter.js",
+   "find": "    for (const id of out) { delete v.sheltered[id]; v.musterOut[id] = day; work.add(id); }",
+   "replace": "    for (const id of out) { v.musterOut[id] = day; work.add(id); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-muster-partial.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-partial-crew-loud",
+   "area": "combat",
+   "why": "the crews coming back each day are announced as newcomers (the partial muster (coordinator 2026-12-17; review D:/owtmp/review/haven: a full muster starved 7 of 11 play-loop Havens)); test-muster-partial.js must see their return counted and said as nothing",
+   "file": "src/js/shelter.js",
+   "find": "      n -= back;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-muster-partial.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-partial-duty-ignores-plan",
+   "area": "combat",
+   "why": "the duty loop skips every sheltered villager again, so the muster stops all work (the partial muster (coordinator 2026-12-17; review D:/owtmp/review/haven: a full muster starved 7 of 11 play-loop Havens)); test-muster-partial.js must see hall and yard work resolve",
+   "file": "src/js/game.js",
+   "find": "      const shelteredIdle = (id) => !!(this.isSheltered && this.isSheltered(id)) && !(musterWork && musterWork.has(id));",
+   "replace": "      const shelteredIdle = (id) => !!(this.isSheltered && this.isSheltered(id));",
+   "checks": [
+    {
+     "cmd": "scripts/test-muster-partial.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-partial-keeper-idle",
+   "area": "combat",
+   "why": "a mustered garden keeper stops working the beds while the yard is open (the partial muster (coordinator 2026-12-17; review D:/owtmp/review/haven: a full muster starved 7 of 11 play-loop Havens)); test-muster-partial.js must see the keeper ready",
+   "file": "src/js/gardenCultivation.js",
+   "find": "(v.health?.[vid]??100)>=40&&(!this.isSheltered?.(vid)||this.gardenYardOpen());",
+   "replace": "(v.health?.[vid]??100)>=40&&!this.isSheltered?.(vid);",
+   "checks": [
+    {
+     "cmd": "scripts/test-muster-partial.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-partial-hall-undefended",
+   "area": "combat",
+   "why": "the sheltered no longer hold the hall, so two raiders sack a Haven full of able people behind the door (25 of 38 raids in the review) (the partial muster (coordinator 2026-12-17; review D:/owtmp/review/haven: a full muster starved 7 of 11 play-loop Havens)); test-muster-partial.js must see no sack",
+   "file": "src/js/havenGrowth.js",
+   "find": "      if (standing <= hallAble.length) return null;",
+   "replace": "      if (standing <= able.length) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-muster-partial.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-partial-card-blind",
+   "area": "combat",
+   "why": "the muster card never says what the village knows works on the monster (the partial muster (coordinator 2026-12-17; review D:/owtmp/review/haven: a full muster starved 7 of 11 play-loop Havens)); test-muster-partial.js must see the found trick named",
+   "file": "src/js/havenLife.js",
+   "find": "          bits.push(k && k.trick ? `what works on it: ${String(k.trick).replace(/\\.$/, '')}` : 'nobody knows what works on it');",
+   "replace": "          bits.push('nobody knows what works on it');",
+   "checks": [
+    {
+     "cmd": "scripts/test-muster-partial.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-partial-sortie-unrouted",
+   "area": "combat",
+   "why": "the card's sortie answer does nothing (it falls through to a re-muster) (the partial muster (coordinator 2026-12-17; review D:/owtmp/review/haven: a full muster starved 7 of 11 play-loop Havens)); test-muster-partial.js must see the sortie answered from the card fight",
+   "file": "src/js/havenLife.js",
+   "find": "c === 'sortie' ? G.shelterSortie() : ",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-muster-partial.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-partial-sortie-free",
+   "area": "combat",
+   "why": "the sortie costs no rations (the partial muster (coordinator 2026-12-17; review D:/owtmp/review/haven: a full muster starved 7 of 11 play-loop Havens)); test-muster-partial.js must see a day's rations each leave the stores",
+   "file": "src/js/shelter.js",
+   "find": "    try { paid = this._removePantryKcal ? (this._removePantryKcal(cost) || 0) : 0; } catch (e) { console.warn('[shelter] sortie rations', e && e.message); }",
+   "replace": "    paid = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-muster-partial.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-partial-sortie-alone",
+   "area": "combat",
+   "why": "neighbours who answered the call stand at the door and never join the sortie (the partial muster (coordinator 2026-12-17; review D:/owtmp/review/haven: a full muster starved 7 of 11 play-loop Havens)); test-muster-partial.js must see them in the fight",
+   "file": "src/js/shelter.js",
+   "find": "    for (let i = 0; i < helpers.length && allyVids.length < 3; i++) {",
+   "replace": "    for (let i = 0; false; i++) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-muster-partial.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-partial-kill-stays",
+   "area": "combat",
+   "why": "a monster killed in a sortie stays at the treeline and the muster holds (the partial muster (coordinator 2026-12-17; review D:/owtmp/review/haven: a full muster starved 7 of 11 play-loop Havens)); test-muster-partial.js must see the treeline clear and the muster stand down",
+   "file": "src/js/shelter.js",
+   "find": "      try { this.removeWorldMonster(m); } catch (e) { console.warn('[shelter] sortie remove', e && e.message); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-muster-partial.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-partial-driven-stays",
+   "area": "combat",
+   "why": "a monster driven off in a sortie stays where it was, so the muster never ends (the partial muster (coordinator 2026-12-17; review D:/owtmp/review/haven: a full muster starved 7 of 11 play-loop Havens)); test-muster-partial.js must see it past the treeline and the muster down",
+   "file": "src/js/shelter.js",
+   "find": "      const moved = this.musterDriveOff(m);",
+   "replace": "      const moved = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-muster-partial.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-partial-help-no-crisis",
+   "area": "combat",
+   "why": "asking a neighbour for help raises no aid crisis, so no runner can go (the partial muster (coordinator 2026-12-17; review D:/owtmp/review/haven: a full muster starved 7 of 11 play-loop Havens)); test-muster-partial.js must see the crisis raised",
+   "file": "src/js/shelter.js",
+   "find": "      try { this.raiseAidCrisis(k.noun, wave); } catch (e) { console.warn('[shelter] help crisis', e && e.message); return null; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-muster-partial.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-muster-help-unasked",
+   "area": "instruments",
+   "why": "the play-loop bot never sends for a neighbour's help from the muster card (the partial muster (coordinator 2026-12-17; review D:/owtmp/review/haven: a full muster starved 7 of 11 play-loop Havens)); test-playloop-muster.js must see it send",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (by('help')) return by('help');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-muster.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-muster-no-sortie",
+   "area": "instruments",
+   "why": "the play-loop bot never sends the sortie, even with neighbours at the door or the trick known (the partial muster (coordinator 2026-12-17; review D:/owtmp/review/haven: a full muster starved 7 of 11 play-loop Havens)); test-playloop-muster.js must see it go",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (by('sortie') && (/neighbours at the door/.test(text) || /what works on it:/.test(text))) return by('sortie');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-muster.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-petition-questions",
+   "area": "instruments",
+   "why": "the play-loop bot asks petitioners question after question again, so petitions expire before a moot (review 2026-12-17) (the partial muster (coordinator 2026-12-17; review D:/owtmp/review/haven: a full muster starved 7 of 11 play-loop Havens)); test-playloop-petition.js must see one question, then the moot",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (qs.length >= 4) {",
+   "replace": "  if (qs.length >= 1) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-petition.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-petition-no-moot",
+   "area": "instruments",
+   "why": "the play-loop bot never calls the moot after its question (the partial muster (coordinator 2026-12-17; review D:/owtmp/review/haven: a full muster starved 7 of 11 play-loop Havens)); test-playloop-petition.js must see the moot called the same evening",
+   "file": "scripts/policies/playloop.js",
+   "find": "  return moot || null;",
+   "replace": "  return null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-petition.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-partial-sortie-twice",
+   "area": "combat",
+   "why": "a muster sortie can go out again and again the same day, each paying rations and a fight (the partial muster, coordinator 2026-12-17); test-muster-partial.js must see a second sortie the same day refused",
+   "file": "src/js/shelter.js",
+   "find": "    if (v.musterSortieDay === today) { this.say('The sortie already went out today. The hall holds until tomorrow.'); return { ok: false, why: 'today' }; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-muster-partial.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-aid-every-evening",
+   "area": "instruments",
+   "why": "the play-loop bot makes a new call for help every evening while one is out, and its runners die on the road (19 in 8 census runs once the muster card could ask for help, evidence/2026-12-17/evening-deeds); test-playloop-muster.js must see it wait while a call is out",
+   "file": "scripts/policies/playloop.js",
+   "find": "  return out ? null : pickChoice(a);",
+   "replace": "  return pickChoice(a);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-muster.js"
+    }
+   ]
   }
  ]
 }

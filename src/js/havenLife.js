@@ -23,7 +23,7 @@
 //   - table_never_gates_on_godhood: the seat is offered exactly when tablePreview says it is ready; nothing here reads godhood (code: ASKS table)
 // consumes:
 //   - state.pendingFold/pendingBeg/pendingRaidDefense/pendingSuccession/pendingPetition/pendingAidQuest/activeAidQuest/relief/pendingAidOffer/pendingAidBeg/pendingSystemFavor/pendingCounter/pendingRaid/pendingAccord/pendingGlobal, village.shelterMustered, village.challenge
-//   - answerFoldOffer, answerBeg, answerRaidDefense, answerSuccession, petitionInterview, conductPetitionMoot, answerPetition, aidCrisis, aidCryAbilities, callForHelp, shelterStandDown, shelterMuster, shelterThreatNearHaven, lingeringRaiders, answerLingerer, answerAidQuest, handInAidQuest, abandonAidQuest, answerRelief, answerAidOffer, answerAidBeg, answerSystemFavor, mshipState, judgeApplication, acceptApplication, refuseApplication, villageLinks, answerDemand, answerDefenseCall, answerTradeCall, answerCovenantCrisis, answerRenegotiation, answerAccord, answerCounter, answerRaid, answerGlobalChoice, stageChoicesOpen, answerStageChoice, challengeSiteOptions, yieldChallenge, standGround, justicePendingConfront, justiceRespond, justiceRestitutionOwed, tablePreview, tableOfferSeatTaker, tableFacilitate, villagerAscensionScore, titanSelfActions, titanSelfDo
+//   - answerFoldOffer, answerBeg, answerRaidDefense, answerSuccession, petitionInterview, conductPetitionMoot, answerPetition, aidCrisis, aidCryAbilities, callForHelp, shelterStandDown, shelterMuster, shelterThreatNearHaven, musterKnown, musterSortieParty, shelterSortie, shelterCallHelp, lingeringRaiders, answerLingerer, answerAidQuest, handInAidQuest, abandonAidQuest, answerRelief, answerAidOffer, answerAidBeg, answerSystemFavor, mshipState, judgeApplication, acceptApplication, refuseApplication, villageLinks, answerDemand, answerDefenseCall, answerTradeCall, answerCovenantCrisis, answerRenegotiation, answerAccord, answerCounter, answerRaid, answerGlobalChoice, stageChoicesOpen, answerStageChoice, challengeSiteOptions, yieldChallenge, standGround, justicePendingConfront, justiceRespond, justiceRestitutionOwed, tablePreview, tableOfferSeatTaker, tableFacilitate, villagerAscensionScore, titanSelfActions, titanSelfDo
 //   - startConvo, convoUI, convoTurn, endConvo, giveFoodOptions, giveFood, delegateTasks, assignmentFor, assignTask, askAbout, comfortOptions, comfort, canMakeAmends, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, villageQuestStatus, completeVillageQuest, useNameAvailable, bestowUseName, npcMood, npcNeeds, trustTone, personActivityLine
 //   - hostFeast, graves, payGraveRespects, examineGrave, buildShelter, payTribute, tendLink
 //   - callInArrears, forgiveArrears, repayAidDebt, aidRequestable, requestAid, renegotiateLink, bidForPrimacy, breakLink, leaguePool, drawLeaguePool, villageLinks, knowsVillage, proposeLink, proposeCovenant, proposeTrade, raidVillage, proposeAlliance, isAllied, feudPairs, foreignPolities, linkWith, sowFeud, aidVillage
@@ -117,13 +117,37 @@
       ask: (G, p) => {
         if (p.mustered) {
           const n = G.shelteredVillagers ? G.shelteredVillagers().length : 0;
-          return { eyebrow: 'Mustered', text: `${n} inside, the hall door barred — ${p.mustered.threat || 'something'} hunts the treeline. Nobody walks out tonight.`, choices: [ch('standdown', 'Stand down (release everyone)')] };
+          // WHAT THE VILLAGE KNOWS (coordinator 2026-12-17): the noun, the
+          // body's feeling, the trick once found, and who has come to help.
+          // Real answers beside waiting. Kept to three lines and one line a
+          // choice, so the card fits one phone screen (390x736).
+          let k = null;
+          try { k = G.musterKnown ? G.musterKnown() : null; } catch (e) { console.warn('[havenLife] muster known', e && e.message); }
+          const noun = (k && k.noun) || p.mustered.threat || 'something';
+          const bits = [];
+          if (k && k.feel) bits.push(k.feel);
+          bits.push(k && k.trick ? `what works on it: ${String(k.trick).replace(/\.$/, '')}` : 'nobody knows what works on it');
+          if (k && k.help) bits.push(`${k.help} party of neighbours at the door`);
+          let party = [];
+          try { party = G.musterSortieParty ? G.musterSortieParty() : []; } catch (e) { console.warn('[havenLife] sortie party', e && e.message); }
+          let links = [];
+          try { links = G.villageLinks ? (G.villageLinks('haven') || []) : []; } catch (e) { console.warn('[havenLife] links', e && e.message); }
+          const called = !!(k && k.called);
+          const wentToday = (G.state.village || {}).musterSortieDay === ((G.state.scholar || {}).day || 0);
+          const choices = [
+            ch('sortie', wentToday ? 'Sortie (went out today)' : party.length >= 2 ? `Send a sortie (${party.length} go, rations each)` : 'Sortie (not two fit hands)', '', party.length >= 2 && !wentToday, ''),
+            ch('help', called ? 'Ask for help (a call is out)' : links.length ? 'Ask a neighbour for help' : 'Ask for help (no neighbour linked)', '', !!links.length && !called, ''),
+            ch('standdown', 'Stand down (release everyone)'),
+          ];
+          let yardOpen = true;
+          try { yardOpen = G.musterYardOpen ? G.musterYardOpen() : true; } catch (e) { console.warn('[havenLife] yard', e && e.message); }
+          return { eyebrow: 'Mustered', text: `${String(noun).charAt(0).toUpperCase() + String(noun).slice(1)} hunts the treeline: ${bits.join('; ')}. ${n} inside${yardOpen ? '' : '; it is at the fence, only the hall works'}.`, choices };
         }
         let noun = p.stoodDown.name || 'something';
         try { noun = (G.monsterNoun ? G.monsterNoun(p.stoodDown.monster.id) : noun) || noun; } catch (e) { console.warn('[havenLife] noun', e && e.message); }
         return { eyebrow: 'Stood down', text: `${noun} hunts the treeline and the village is out in it — your call.`, choices: [ch('muster', 'Muster everyone inside')] };
       },
-      answer: (G, p, c) => (c === 'standdown' ? G.shelterStandDown() : G.shelterMuster()) },
+      answer: (G, p, c) => (c === 'standdown' ? G.shelterStandDown() : c === 'sortie' ? G.shelterSortie() : c === 'help' ? G.shelterCallHelp() : G.shelterMuster()) },
     { kind: 'lingerer', when: G => {
         const ling = (G.lingeringRaiders ? G.lingeringRaiders() : []).filter(Boolean);
         return ling.length && (G.state.lingererBeatDay || 0) !== day() ? ling : null;

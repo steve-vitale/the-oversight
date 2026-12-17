@@ -30,7 +30,19 @@
     "pantryTake": 0.3,
     "minStanding": 2
   },
-  "_rout": "THE WAR COMES HOME (Steve 2026-11-17, picked 'Both, war first': raids that can really break Haven, kill and scatter people, take the pantry, end the village if it isn't prepared). After a raid night's fights (havenGrowth havenRaidTick), if at least minStanding raiders still stand in Haven and they outnumber the able defenders left at home (healthy, not sheltered, not away), the village breaks: each unsheltered home villager but the bearer runs with scatterChance and lands in another village (removeVillager 'fled'), and the raiders take pantryTake of the stores. Shelter, a strong defence and people at home are the answers.",
+  "_rout": "THE WAR COMES HOME (Steve 2026-11-17, picked 'Both, war first': raids that can really break Haven, kill and scatter people, take the pantry, end the village if it isn't prepared). After a raid night's fights (havenGrowth havenRaidTick), if at least minStanding raiders still stand in Haven and they outnumber the able defenders left at home (healthy, not away; the sheltered hold the hall and count, coordinator 2026-12-17), the village breaks: each unsheltered home villager but the bearer runs with scatterChance and lands in another village (removeVillager 'fled'), and the raiders take pantryTake of the stores. Shelter, a strong defence and people at home are the answers.",
+  "muster": {
+    "hallTasks": ["cook", "tend", "teach", "mend", "rest"],
+    "yardTasks": ["garden", "water"],
+    "yardReach": 1,
+    "crewMin": 2,
+    "goOut": { "bold": 0.8, "restless": 0.6, "intense": 0.6, "prickly": 0.5, "dry": 0.4, "steady": 0.35, "warm": 0.3, "withdrawn": 0.25, "gentle": 0.2, "cautious": 0.1, "anxious": 0.05 },
+    "goOutDefault": 0.3,
+    "sortieSize": 3,
+    "sortieRations": 2000,
+    "outsideAt": 4
+  },
+  "_muster": "A MUSTER IS PARTIAL (coordinator 2026-12-17, the muster's own line: \"the garden crews double up\"; w12 agent decision on the numbers, not tuned on goal or confirmation seeds). While Haven is mustered against a wave-4/5 monster, hall work (hallTasks) goes on inside. Yard work on Haven's own tile (yardTasks) goes on in pairs (at least crewMin, or one worker and a partner from the hall) unless the monster is within yardReach tiles of Haven. Work beyond the yard stops for everyone but the villagers whose temperament takes them out that day (goOut, the chance a temperament walks out, rolled once a day; goOutDefault for any other); they go only as a crew of at least crewMin, leave the shelter for the day (exposed like anyone outside) and come back in at the daily muster check. A sortie takes sortieSize healthy villagers and sortieRations kcal each from the stores, plus any neighbours' help at the door; driven off, the monster retreats to ground at least outsideAt tiles from Haven. The sheltered hold the hall when raiders reach it (havenRout counts them as able defenders).",
   "draw": {
     "faminePull": 2
   },
