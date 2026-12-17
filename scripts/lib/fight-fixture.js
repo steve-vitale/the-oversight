@@ -34,8 +34,12 @@ function openCell(Game, x, y, taken) {
   return [x, y];
 }
 
-// meet(Game, mid, {i, known, hp, kit}) -> monster fighter or null.
+// meet(Game, mid, {i, known, hp, kit, party, late}) -> monster fighter or null.
 // kit: {weapon:'spear'|..., bow:true} gives the bearer gear before the fight.
+// party: n people of Haven stand with you (on your ground, within reach of
+//   the fight, so they join it as the engine joins a party).
+// late: a bearer later in the run (LATE below: four ability slots, four
+//   combat abilities, alien steel, a bow and hide armour).
 function meet(Game, mid, o) {
   o = o || {};
   const md = Game.data.monsters.find(x => x.id === mid) || {};
@@ -56,13 +60,15 @@ function meetAt(Game, mid, o, gap) {
   Game.state.codex.monsters = Game.state.codex.monsters || {};
   if (o.known) { const me = Game.ensureMonsterEntry(mid); me.stage = 'slain'; }
   else delete Game.state.codex.monsters[mid];
-  if (o.kit) giveKit(Game, o.kit);
+  if (o.late) lateBearer(Game);
+  else if (o.kit) giveKit(Game, o.kit);
   const taken = new Set();
   const [px, py] = openCell(Game, 2, 4, taken);
   taken.add(px + ',' + py);
   const [mx, my] = openCell(Game, px + gap, py, taken);
   const opts = { px, py, mx, my };
   if (o.hp) opts.hp = o.hp;
+  if (o.party) { s.mx = px; s.my = py; partyHere(Game, o.party, px, py, taken); opts.party = true; }
   let mf = K.fight(Game, mid, opts);
   if (!Game.tbfight || Game.tbfight.over) return null;
   return mf;
@@ -92,4 +98,93 @@ function giveKit(Game, kit) {
   }
 }
 
-module.exports = { meet, wildTile, giveKit, KINDS };
+// party: n of Haven's people on this ground, a step or two behind you.
+function partyHere(Game, n, px, py, taken) {
+  const v = Game.state.village;
+  const me = Game.villagerId;
+  const roster = (v.roster || []).filter(id => id !== me && !(((v.health || {})[id] != null) && !(v.health[id] > 0)));
+  const go = roster.slice(0, n);
+  v.positions = v.positions || {};
+  for (const id of roster) if (!go.includes(id)) delete v.positions[id];
+  const spots = [[-1, -1], [-1, 1], [-2, 0], [0, -2], [0, 2], [-2, -2]];
+  go.forEach((id, k) => {
+    Game.npcSetNode(id, Game.map.px, Game.map.py);
+    const [dx, dy] = spots[k % spots.length];
+    const [x, y] = openCell(Game, Math.max(0, px + dx), Math.max(0, py + dy), taken);
+    taken.add(x + ',' + y);
+    v.positions[id] = { mx: x, my: y };
+  });
+  // The rest stay home (not on this ground, so the fight does not take them).
+  for (const id of roster) if (!go.includes(id)) Game.npcSetNode(id, v.px ?? 4, v.py ?? 4);
+  return go;
+}
+
+// A bearer later in the run: the slots and abilities a capable player has
+// by waves 3-5 (an opener, a mend, a cry, a brace), alien steel in hand, a
+// bow with arrows, hide armour worn.
+const LATE = { weapon: 'shard_spear', bow: 'bow', arrows: 'arrow', arrowN: 10, armor: 'hide_armor', abilities: ['haymaker', 'mending_hands', 'war_cry', 'unbreakable'], slots: 4 };
+function lateBearer(Game) {
+  giveKit(Game, LATE);
+  K.openSlots(Game, LATE.slots);
+  const s = Game.state.scholar;
+  s.abilities = [];
+  for (const id of LATE.abilities) K.giveAbility(Game, id, { force: true });
+  const items = Game.data.items || [];
+  const d = items.find(x => x.id === LATE.armor);
+  if (d) {
+    s.inventory.push({ itemId: d.id, name: d.name, units: 1, kg: d.kg || 1 });
+    const idx = s.inventory.length - 1;
+    let slot = 'armor';
+    try { const S = globalThis.Scattering; if (S.equipment) slot = S.equipment.slotForItem(d) || 'armor'; } catch (e) { console.warn('[fixture] armor slot', e.message); }
+    try { Game.equip(idx, slot); } catch (e) { console.warn('[fixture] armor', e.message); }
+  }
+  s.kcal = Math.max(s.kcal || 0, 2000);
+}
+
+// meetTitan(Game, mid, {i, allies, alone, known, late, kit}) -> monster
+// fighter or null. A titan or a campaign piece, met the way the game opens
+// it: with a muster of `allies` named blades from a prepared allied fire
+// (titans.js titanInjectAllies brings them), the campaign standing at that
+// piece (finale-campaign.js, network-campaign.js), or alone. ALONE is the
+// seam for Steve's 2026-12-16 call (w8: roads.js titanAlone opens the gate
+// when nobody is left to send): here the existing gate is opened the same
+// way, through titanEntryGate, and nobody marches.
+const FINALE = { finale_crew: 'crew', finale_opening: 'opening', finale: 'heart' };
+function meetTitan(Game, mid, o) {
+  o = o || {};
+  K.newRun(Game);
+  const s = Game.state.scholar;
+  const t = wildTile(Game, o.i || 0);
+  if (t) { Game.map.px = t.x; Game.map.py = t.y; }
+  Game.state.codex.monsters = Game.state.codex.monsters || {};
+  if (o.known) { const me = Game.ensureMonsterEntry(mid); me.stage = 'slain'; }
+  else delete Game.state.codex.monsters[mid];
+  if (o.late !== false) lateBearer(Game); else if (o.kit) giveKit(Game, o.kit);
+  const ts = Game.state.titans = Game.state.titans || { omens: {}, musters: {}, slain: {}, cast: null };
+  ts.musters = ts.musters || {}; ts.campaigns = ts.campaigns || {};
+  const net = (Game.titanDef('the_network').campaign || {}).nodes || [];
+  const netNode = net.findIndex(n => n.monster === mid);
+  const tid = FINALE[mid] ? 'finale' : (netNode >= 0 ? 'the_network' : mid);
+  if (!o.alone) {
+    const n = o.allies || (Game.titanDef(tid) || {}).minAllies || 10;
+    const town = { id: 'fixture_fire_' + tid, name: 'An allied fire', x: 0, y: 0, roster: Array.from({ length: n }, (_, k) => ({ id: 'blade_' + k, name: 'Blade ' + (k + 1), age: 30 + (k % 20), alive: true, health: 100 })) };
+    Game.state.otherVillages = (Game.state.otherVillages || []).filter(v => v.id !== town.id).concat([town]);
+    ts.musters[tid] = { allies: town.roster.map(r => ({ vid: r.id, villageId: town.id, name: r.name, hp: 100, outfitted: [], gearValue: 0 })), haven: [], day: s.day || 0, outfitted: {} };
+  } else ts.musters[tid] = null;
+  // The campaign standing at this piece.
+  if (FINALE[mid]) {
+    const c = ts.campaigns.finale = { started: mid !== 'finale_crew', crew: mid !== 'finale_crew', opening: mid === 'finale', startNeed: o.allies || 20 };
+    if (o.alone && mid === 'finale') { c.started = false; c.crew = false; c.opening = false; }
+  }
+  if (netNode >= 0) ts.campaigns.network = { summoned: true, started: netNode > 0, idx: netNode, cleared: net.slice(0, netNode).map(n => n.id), lost: false, done: false, tiles: {} };
+  const keep = Game.titanEntryGate;
+  if (o.alone) Game.titanEntryGate = (id) => (id === tid ? { ok: true } : (keep ? keep(id) : null));
+  let mf = null;
+  try {
+    mf = K.fight(Game, mid, { px: 2, py: 4, mx: 6, my: 4, hp: o.hp });
+  } finally { Game.titanEntryGate = keep; }
+  if (!Game.tbfight || Game.tbfight.over) return null;
+  return mf;
+}
+
+module.exports = { meet, meetTitan, wildTile, giveKit, lateBearer, partyHere, LATE, KINDS };

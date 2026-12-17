@@ -12,9 +12,12 @@
 // the self bar's Eat). The whole surface is SURFACE below; a test
 // (scripts/test-playloop-policy.js) fails if the policy reaches past it.
 //
-// What the classic view still owns (the fight grid, the contest card's
-// choices) is played by the capable bot's own handlers, as a player would
-// open the classic grid from the place screen.
+// Fights the place scene plays (Game.fightInPlace: the families at strategy
+// parity, away from Haven) are fought through the fight's choices only, by
+// the same choice-only player scripts/fight-parity.js measured
+// (scripts/lib/fight-choice-bot.js). What the classic view still owns (Haven
+// fights, the contest card's choices) is played by the capable bot's own
+// handlers, as a player would open the classic grid.
 //
 // A day, as a player plays it:
 //   dawn   pick what the day is for by need (food first: Steve 2026-12-15,
@@ -32,6 +35,7 @@
 // Randomness: global.__policyRandom only (seeded per run by the harness).
 'use strict';
 const { capable, chooseOffers, heldReadsWinning } = require('./capable');
+const FB = require('../lib/fight-choice-bot');
 const CT = require('./commons-talk');
 
 // The play loop's own choices: nothing else is reached on Game.
@@ -42,7 +46,8 @@ const SURFACE = [
   'landmarkHereActions', 'landmarkAct', 'clearBlockage', 'contestChoose', 'startCombat',
   'eat', 'drinkWater', 'status', 'inCombat', 'playerMonster', 'placeYield', 'placeRisk',
   'feedTonight', 'feedDawn', 'feedCount', 'playLines', 'playShow', 'villageCard', 'villageCardAction',
-  'placeSkillActions', 'placeSkillDo', 'heldHereActions', 'heldAct', 'heldRouteNote',
+  'placeSkillActions', 'placeSkillDo', 'heldHereActions', 'heldAct', 'heldRouteNote', 'fieldRead', 'fieldChoices', 'fieldDo',
+  'fightInPlace', 'fightChoices', 'fightChoose',
 ];
 // The presses after which the screen draws the action's last three lines
 // (playloop.js act -> markLog, then the place or Haven line): the bot marks
@@ -52,6 +57,7 @@ const SURFACE = [
 const SHOWN_AFTER = {
   journeyWalk: 'place', areaDo: 'place', standoffWalkOut: 'place', standoffMove: 'place', standoffStrike: 'place',
   landmarkAct: 'place', heldAct: 'place', villageCardAction: 'place', clearBlockage: 'place', placeSkillDo: 'place', contestChoose: 'place', counterDo: 'haven', gardenDo: 'haven', journeyStay: 'haven',
+  fieldDo: 'place',
 };
 function surface(Game) {
   const P = {};
@@ -250,7 +256,14 @@ function workPlace(P, ctx, kind) {
     const lm = (P.landmarkHereActions() || []).find(c => c.ok !== false);
     if (lm) { P.landmarkAct(lm.poi, lm.id); bump(ctx, 'plLandmarks'); acted++; }
   } catch (e) { note(ctx, 'landmark: ' + e.message); }
+  const field = !process.env.PL_NOFIELD;
+  let hunted = false;
   for (const label of want) {
+    // The place's hunting, fishing and foraging choices (fieldChoices.js):
+    // the grid's decisions, played as the screen offers them.
+    if (field && (label === 'Hunt' || label === 'Stalk')) { if (!hunted) { hunted = true; acted += fieldHunt(P, ctx, turn); } continue; }
+    if (field && label === 'Forage') { acted += fieldForage(P, ctx, turn); continue; }
+    if (field && label === 'Fish') { acted += fieldFish(P, ctx, turn); continue; }
     for (let t = 0; t < MAX_TRIES; t++) {
       if (P.over() || P.inCombat() || P.part() >= turn) return acted;
       if (P.standoffRead()) return acted;
@@ -270,6 +283,77 @@ function workPlace(P, ctx, kind) {
   }
   water(P, ctx);
   return acted;
+}
+// A hunt, played move by move from the place's choices: read what the
+// animal is doing and answer it as a hunter would on the grid. Calm and in
+// reach: strike. Calm and out of reach: get downwind if it can smell you,
+// else creep. Watching: hold, then creep. It knows you: strike anyway when
+// it can be run down (it bolts, you chase it till it is spent), else back
+// off. Running: run it down; spent: strike. Under the water: wait. Too much
+// animal for bare hands: a blade from the pack in hand, else leave it.
+const HUNT_PRESSES = 14;
+function fieldHunt(P, ctx, turn) {
+  const s = P.st().scholar;
+  let acted = 0, holds = 0;
+  if (!s.animal) return 0;
+  bump(ctx, 'plHuntTry_p' + P.part());
+  const kg0 = packKg(s);
+  for (let i = 0; i < HUNT_PRESSES; i++) {
+    if (P.over() || P.inCombat() || P.part() >= turn || P.standoffRead() || !s.animal) break;
+    const r = (P.fieldRead() || {}).animal;
+    if (!r) break;
+    const ch = P.fieldChoices() || [];
+    const by = id => ch.find(c => c.id === id || c.id.split(':')[0] === id);
+    const strike = by('strike');
+    let pick = null;
+    // Too much animal for bare hands: take a blade in hand if the pack has one, else leave it.
+    if (strike && /bare hands/.test(strike.promise)) { pick = by('ready'); if (!pick) break; }
+    else if (r.mood === 'hidden') pick = holds++ < 4 ? by('hold') : null;
+    else if (r.mood === 'spent') pick = strike || by('chase') || by('walk');
+    else if (r.mood === 'running') pick = by('chase') || strike || by('hold');
+    else if (r.mood === 'calm') pick = strike || (/smell you/.test((P.fieldRead().wind || {}).word || '') && by('downwind')) || by('ready') || by('unready') || by('creep') || by('walk');
+    else if (r.mood === 'watching') pick = strike || (holds++ < 1 ? by('hold') : null) || by('creep');
+    else pick = strike || by('creep') || by('back');
+    if (!pick) break;
+    const res = P.fieldDo(pick.id);
+    bump(ctx, 'plField_' + pick.id.split(':')[0]);
+    if (!res || !res.ok) break;
+    acted++; bump(ctx, 'plActions');
+  }
+  if (packKg(s) > kg0) bump(ctx, 'plHuntGot_p' + P.part());
+  return acted;
+}
+// Forage: the patch the place's choices put first (named plants you know
+// before unfamiliar green), until it gives nothing or the day turns.
+function fieldForage(P, ctx, turn) {
+  const s = P.st().scholar;
+  let acted = 0;
+  for (let t = 0; t < MAX_TRIES; t++) {
+    if (P.over() || P.inCombat() || P.part() >= turn || P.standoffRead()) break;
+    const pc = (P.fieldChoices() || []).find(c => c.group === 'forage' && /^patch:/.test(c.id) && !c.risky)
+      || (P.fieldChoices() || []).find(c => c.group === 'forage' && /^patch:/.test(c.id));
+    if (!pc) break;
+    const inv0 = (s.inventory || []).length, kg0 = packKg(s);
+    const r = P.fieldDo(pc.id);
+    bump(ctx, 'plField_patch');
+    if (!r || !r.ok) break;
+    acted++; bump(ctx, 'plActions'); bump(ctx, 'plAct_Forage');
+    if ((s.inventory || []).length === inv0 && packKg(s) === kg0) { bump(ctx, 'plEmptyTries'); break; }
+  }
+  return acted;
+}
+function fieldFish(P, ctx, turn) {
+  const s = P.st().scholar;
+  if (P.over() || P.inCombat() || P.part() >= turn || P.standoffRead()) return 0;
+  const c = (P.fieldChoices() || []).find(x => x.group === 'fish' && /^cast:/.test(x.id));
+  if (!c) return 0;
+  const kg0 = packKg(s);
+  const r = P.fieldDo(c.id);
+  bump(ctx, 'plField_cast');
+  if (!r || !r.ok) return 0;
+  bump(ctx, 'plActions'); bump(ctx, 'plAct_Fish');
+  if (packKg(s) === kg0) bump(ctx, 'plEmptyTries');
+  return 1;
 }
 function packKg(s) { let k = 0; for (const i of (s.inventory || [])) k += (i && (i.kg || 0) * (i.units || 1)) || 0; return Math.round(k * 10) / 10; }
 
@@ -496,6 +580,29 @@ function answerOffer(Game, P, ctx) {
   if (!P.st().scholar.abilityChoices) bump(ctx, 'plOffersTaken');
 }
 
+// One press of the fight's choices (the place scene's buttons). A press
+// that changes nothing ends the turn the way the screen's Hold/Stay does.
+// An army beside you (a titan muster) is a fight you chose to stand in.
+function choiceFight(P, ctx) {
+  const v = P.fightChoices();
+  if (!v || !v.mine) return false;
+  if (!ctx.plFight || ctx.plFight.id !== v.fight) {
+    const army = ((v.scene && v.scene.allies) || []).some(a => a.kind === 'ally');
+    ctx.plFight = { id: v.fight, st: FB.state({ committed: army }) };
+    bump(ctx, 'plChoiceFights');
+  }
+  const look = (x) => JSON.stringify(x && x.mine ? [x.round, x.moveLeft, x.acted, x.scene && x.scene.you.x, x.scene && x.scene.you.y] : null);
+  const before = look(v);
+  try { FB.turn(P, ctx.plFight.st); } catch (e) { note(ctx, 'choice turn: ' + e.message); }
+  bump(ctx, 'plChoicePresses');
+  const w = P.fightChoices();
+  if (!w || !w.mine || look(w) !== before) return true;
+  const end = (w.choices || []).find(c => c.id === 'end:done' || c.id === 'end:hold');
+  if (!end) return false;
+  P.fightChoose(end.id);
+  return true;
+}
+
 function eatIfHungry(P, ctx) {
   const st = P.status();
   if (st.kcal != null && st.kcalCap && st.kcal < st.kcalCap * 0.6) { P.eat(); bump(ctx, 'plMeals'); }
@@ -503,7 +610,7 @@ function eatIfHungry(P, ctx) {
 
 const playloop = {
   id: 'playloop',
-  desc: 'plays only the play loop: journeys by need, place actions, standoff moves, the counter at home, the fire (fights and contest cards via capable)',
+  desc: 'plays only the play loop: journeys by need, place actions, standoff moves, the fight\'s choices, the counter at home, the fire (Haven fights and contest cards via capable)',
   SURFACE,
   setup(Game, ctx) { playloop.lastCtx = ctx; },
   upkeep(Game, ctx) {
@@ -542,7 +649,11 @@ const playloop = {
       if (cast) { bump(ctx, 'plCastTop', cast.top.length); bump(ctx, 'plCastListed', cast.rest.length); }
     } catch (e) { note(ctx, 'daily: ' + e.message); }
   },
-  fight(Game, ctx) { return capable.fight(Game, ctx); },
+  fight(Game, ctx) {
+    const P = surface(Game);
+    try { if (!P.fightInPlace()) return capable.fight(Game, ctx); } catch (e) { note(ctx, 'fightInPlace: ' + e.message); return capable.fight(Game, ctx); }
+    return choiceFight(P, ctx);
+  },
   // Contest cards: capable chooses; like the card, the last two System
   // lines said since the press ride on it (playloop.js decisionCard).
   contest(Game, ctx) {
@@ -563,4 +674,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish } };

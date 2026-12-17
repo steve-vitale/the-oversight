@@ -362,11 +362,19 @@
    "classicOnly": 0
   },
   {
+   "system": "fieldChoices",
+   "file": "fieldChoices.js",
+   "reach": "engine",
+   "functions": 6,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
    "system": "fight-choices",
    "file": "fightChoices.js",
    "reach": "play-loop",
-   "functions": 7,
-   "playLoop": 2,
+   "functions": 9,
+   "playLoop": 3,
    "classicOnly": 0
   },
   {
@@ -422,8 +430,8 @@
    "file": "game.js",
    "reach": "play-loop",
    "functions": 82,
-   "playLoop": 10,
-   "classicOnly": 20
+   "playLoop": 9,
+   "classicOnly": 21
   },
   {
    "system": "game-state",
@@ -783,6 +791,14 @@
    "reach": "play-loop",
    "functions": 1,
    "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
+   "system": "playloopField",
+   "file": "playloop-field.js",
+   "reach": "play-loop",
+   "functions": 2,
+   "playLoop": 2,
    "classicOnly": 0
   },
   {
@@ -1574,10 +1590,10 @@
   {
    "area": "SYSTEM QUESTS",
    "line": 29696,
-   "reach": "play-loop",
+   "reach": "classic",
    "methods": 18,
-   "playLoop": 1,
-   "classicOnly": 4
+   "playLoop": 0,
+   "classicOnly": 5
   },
   {
    "area": "ABILITY LANES",
@@ -2043,6 +2059,7 @@
     "corpses.js",
     "debug-scenarios.js",
     "equipment.js",
+    "fieldChoices.js",
     "fieldFights.js",
     "fightChoices.js",
     "food.js",
@@ -2259,6 +2276,7 @@
     "conversation.js",
     "convo-wants.js",
     "examine.js",
+    "fieldChoices.js",
     "food.js",
     "game.js",
     "gardenCultivation.js",
@@ -2461,6 +2479,7 @@
     "encounters.js",
     "endingKey.js",
     "fallen-memorial.js",
+    "fieldChoices.js",
     "fieldFights.js",
     "food.js",
     "game.js",

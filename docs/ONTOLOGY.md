@@ -824,6 +824,16 @@ Presentation pass A (2026-10-14, Steve: "Address all graphic and sound survey ga
 
 **Consumes:** Game.data.monsters, AudioRegistry.monsterSig, drama(), audioEvent(), tele(), playFlashback(), keepsakeLevelBeat(), hostFeast(), startCombat(), tbDamage(), tbEnd(), tableScene(), tableStartPath(), tableRunBeat(), tableFail(), tableResolveFinal(), pumpLevelUps(), say(), isTitan(), recognitionCeremony(), mythicSprite(), classLine(), tbFighter(), tableState(), progState(), systemVoiceIdFor(), localStorage.oversight_haptics, localStorage.oversight_reduce_motion
 
+### fieldChoices (`fieldChoices.js`)
+Hunting, fishing and foraging in the play loop's place scene,
+
+**Provides:** —
+
+**Rules:**
+—
+
+**Consumes:** —
+
 ### field-fights (`fieldFights.js`)
 Off-screen blow-by-blow fights for villager-vs-monster meetings. Real rounds, real stats, the monster's real attack data — never an outcome table. (Steve 2026-10-08: "It should be a fight. A hard one.")
 
@@ -1619,6 +1629,16 @@ Per-villager trust map writers — each person holds a map of who THEY trust, wr
 
 ### place-lore (`placeLore.js`)
 What a place has given, learned only from what people brought
+
+**Provides:** —
+
+**Rules:**
+—
+
+**Consumes:** —
+
+### playloopField (`playloop-field.js`)
+The place scene's hunting, fishing and foraging choices
 
 **Provides:** —
 

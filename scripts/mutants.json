@@ -1825,6 +1825,274 @@
    ]
   },
   {
+   "id": "prey-wind-not-read",
+   "area": "prey",
+   "why": "animalTurn ignores the wind: an animal downwind of you notices you no faster, so Circle downwind promises nothing; the field test must see the notice rates equal",
+   "file": "src/js/encounters.js",
+   "find": "try { if (this.encWindRate) rate *= this.encWindRate(a, px, py); }",
+   "replace": "try { if (this.encWindRate) rate *= 1; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "prey-wind-backwards",
+   "area": "prey",
+   "why": "the wind blows backwards: downwind of you it is hidden and upwind it smells you; the field test must see the downwind rate below 1",
+   "file": "src/js/fieldChoices.js",
+   "find": "return side > 0 ? WIND_SMELLS : side < 0 ? WIND_HIDES : 1;",
+   "replace": "return side > 0 ? WIND_HIDES : side < 0 ? WIND_SMELLS : 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "prey-wind-told-unknowing",
+   "area": "prey",
+   "why": "a bearer who has never hunted is told the wind and offered Circle downwind (\"If you don't know, it doesn't show\"); the field test must see the unknowing bearer not told",
+   "file": "src/js/fieldChoices.js",
+   "find": "if ((s.huntXP || 0) >= 3) return true;",
+   "replace": "return true;",
+   "mustKill": "Steve (docs/CANON.md, AGENTS.md): \"If you don't know, it doesn't show.\"",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "prey-hunt-walk-free",
+   "area": "prey",
+   "why": "the play loop walks you to an animal for free again (no step it hears): a hunt is a free approach; the field test must see areaPrepare advance the animal's turns",
+   "file": "src/js/journeys.js",
+   "find": "if ((sd && sd.shown) || (s.animal && s.animal.mx != null)) {",
+   "replace": "if ((sd && sd.shown)) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "prey-hold-skips-animal",
+   "area": "prey",
+   "why": "Hold still passes no time for the animal: a fish under the water never surfaces and a running animal never settles; the field test must see the hidden fish wait end",
+   "file": "src/js/fieldChoices.js",
+   "find": "G.monsterTurn(); G.animalTurn();\n    try { G.villagerTurn(); } catch (e) { warn('hold villagers', e); }",
+   "replace": "G.monsterTurn();\n    try { G.villagerTurn(); } catch (e) { warn('hold villagers', e); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "prey-strike-promise-mood-wrong",
+   "area": "prey",
+   "why": "the strike promise tells a calm animal \"cannot dodge\": the words before the press no longer match the animal; the field test must see the calm wording",
+   "file": "src/js/fieldChoices.js",
+   "find": "if (r.mood === 'spent') why = 'Spent: it cannot dodge';",
+   "replace": "if (r.mood === 'calm' || r.mood === 'spent') why = 'Spent: it cannot dodge';",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "food-forage-names-unknown",
+   "area": "food",
+   "why": "a patch names greens the bearer does not know (\"If you don't know, it doesn't show\"); the field test must see the unknown patch described only as unfamiliar",
+   "file": "src/js/fieldChoices.js",
+   "find": "if (pid && recognized && G.plantKnown && G.plantKnown(pid)) {",
+   "replace": "if (pid) {",
+   "mustKill": "Steve (docs/CANON.md, AGENTS.md): \"If you don't know, it doesn't show.\"",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "food-poison-not-warned",
+   "area": "food",
+   "why": "a patch with a known poison plant in it is offered without the warning; the field test must see the poison named and the choice marked risky",
+   "file": "src/js/fieldChoices.js",
+   "find": "if (av.length) s += (s ? '. ' : '') + cap(av.join(' and ')) + ' among it';",
+   "replace": "if (false) s += av.join();",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "food-picked-patch-reoffered",
+   "area": "food",
+   "why": "a patch just picked bare is offered again as if full; the field test must see a picked patch not offered",
+   "file": "src/js/fieldChoices.js",
+   "find": "if (t.detailRegrow && t.detailRegrow[key]) return { regrow: true };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "food-cast-water-words-swapped",
+   "area": "food",
+   "why": "the cast promise calls a still pond running water and a creek still: the words before the cast no longer say which water gives the better catch; the field test must see the right wording",
+   "file": "src/js/fieldChoices.js",
+   "find": "(running ? 'Running water' : 'Still water: small fish')",
+   "replace": "(!running ? 'Running water' : 'Still water: small fish')",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "prey-blade-in-hand-for-nothing",
+   "area": "prey",
+   "why": "\"Take the machete in hand\" readies nothing (the choice points past the blade): the promise that a blade can take what bare hands cannot is empty; the field test must see the blade in hand and a deer taken",
+   "file": "src/js/fieldChoices.js",
+   "find": "if (!best || wd.bonus > best.bonus) best = { i, idef, bonus: wd.bonus };",
+   "replace": "if (!best || wd.bonus > best.bonus) best = { i: i + 1, idef, bonus: wd.bonus };",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-health-shown-unknown",
+   "area": "combat",
+   "why": "the scene shows a foe's health as a number before its attack has been survived (\"If you don't know, it doesn't show.\")",
+   "file": "src/js/fightChoices.js",
+   "find": "hp: k ? frac(m) : null,",
+   "replace": "hp: frac(m),",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    },
+    {
+     "cmd": "scripts/test-fight-choices.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-strike-behind-picket",
+   "area": "combat",
+   "why": "the union rep behind its picket line is offered as a strike the engine refuses: the card promises a blow that never lands and the turn is lost",
+   "file": "src/js/fightChoices.js",
+   "find": "        if (untouchable(m)) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-counter-unnamed",
+   "area": "combat",
+   "why": "a known counter (the choir toad's shout) is not named on the choice that performs it: the choice player loses the trick the grid player uses",
+   "file": "src/js/fightChoices.js",
+   "find": "        case 'shout': mark(by('act:shout'), ctr); break;",
+   "replace": "        case 'shout': break;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-counter-unknown-named",
+   "area": "combat",
+   "why": "a monster's counter is named before it is known (no codex 'slain', no trick found): the card tells what the player has not learned",
+   "file": "src/js/fightChoices.js",
+   "find": "      if ((G.state.monsterCounters || {})[md.id] || (e && e.stage === 'slain')) return ctr;",
+   "replace": "      return ctr;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-titans-on-grid",
+   "area": "combat",
+   "why": "titans and campaign pieces fall back to the grid: the place scene does not play family 6",
+   "file": "src/js/fightChoices.js",
+   "find": "  const FAMILIES = [1, 2, 3, 4, 5, 6];",
+   "replace": "  const FAMILIES = [1, 2, 3, 4, 5];",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-haven-in-place",
+   "area": "combat",
+   "why": "a fight at Haven is played in the place scene, which Haven's raids screen owns",
+   "file": "src/js/fightChoices.js",
+   "find": "    try { if (G.playerAtHaven && G.playerAtHaven()) return false; } catch (e) { warn('haven', e); return false; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    },
+    {
+     "cmd": "scripts/test-playloop-policy.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-policy-fights-on-grid",
+   "area": "instruments",
+   "why": "the play-loop sim policy fights wild fights with the grid player again, so the play-loop sims no longer measure the fight a player gets",
+   "file": "scripts/policies/playloop.js",
+   "find": "    try { if (!P.fightInPlace()) return capable.fight(Game, ctx); } catch (e) { note(ctx, 'fightInPlace: ' + e.message); return capable.fight(Game, ctx); }",
+   "replace": "    return capable.fight(Game, ctx);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-policy.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-editor-cut-onto-body",
+   "area": "combat",
+   "why": "the editor's position cut drops you onto a square its own two-square body covers (only the corner square was checked), so you share a square with it",
+   "file": "src/js/sigW5.js",
+   "find": "          var occ = game.tbCanOccupy ? !game.tbCanOccupy(p, nx2, ny2) : f.fighters.some(function (o) {",
+   "replace": "          var occ = f.fighters.some(function (o) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choices.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-signs-dropped",
+   "area": "combat",
+   "why": "the card drops the signature's pinned lines (the focus group's ratings, a trial's charge, what the redactor points at), so a choice player cannot see what the grid pins",
+   "file": "src/js/fightChoices.js",
+   "find": ", signs: sigSigns(R) };",
+   "replace": ", signs: [] };",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    }
+   ]
+  },
+  {
    "id": "held-shows-unknown",
    "area": "combat",
    "why": "a held place is known with no visit, scout or word: heldKnown answers for ground nobody has looked at; test-held-places.js must see held ground show before it is known",

@@ -54,6 +54,7 @@
     castMore: false,         // the night's broadcast list is open
     dawnCast: null,          // this morning's broadcast {day, top, rest} (taken once a day)
     dawnCastOpen: false,     // the morning's broadcast list is open (in place of the map)
+    fieldPlace: null,        // where the animal on this place stands (playloop-field.js)
   };
 
   const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -162,7 +163,8 @@
       const an = g.state.scholar.animal;
       if (an && an.id) {
         const def = g.encAnimalDef ? g.encAnimalDef(an.id) : null;
-        if (def && def.emoji) return { emoji: def.emoji, size: 1 };
+        // Placed where it stands, as the field read sees it (playloop-field.js).
+        if (def && def.emoji) return Object.assign({ emoji: def.emoji, size: 1 }, ui.fieldPlace || {});
       }
     } catch (e) { console.warn('[playloop] creature', e); }
     return null;
@@ -521,6 +523,10 @@
     let acts = [];
     try { acts = g.areaActions(); } catch (e) { console.warn('[playloop] areaActions', e); }
     acts = acts.filter(a => a.label !== 'Fight'); // a monster here is met as the encounter's own choices
+    // Hunting, fishing and foraging as the grid played them (playloop-field.js).
+    const fv = S.fieldView ? S.fieldView(j ? j.kind : '') : null;
+    if (fv) acts = acts.filter(a => !fv.drop[a.label]);
+    ui.fieldPlace = fv ? fv.place : null;
     const salvage = /^(ruin|building|cache|street|plaza)$/.test(t.type);
     const rank = (a) => (salvage && a.label === 'Search') ? -1 : (ACTION_ORDER.indexOf(a.label) + 1 || 99);
     acts.sort((a, b) => rank(a) - rank(b));
@@ -600,7 +606,8 @@
     // "fight for it" stands in for the standoff's strike.
     const held = S.PlayLoopHeld ? S.PlayLoopHeld.rows(g) : { first: [], later: [], fight: false };
     const encShown = enc ? (held.fight ? encRows.filter(r => r.indexOf('data-pl-sd="strike"') < 0) : encRows) : [];
-    const rows = held.first.concat(encShown, vRows, lmRows, actRows.slice(0, 1), held.later, sk.ready, actRows.slice(1), sk.later);
+    const fh = fv ? fv.hunt : [], fo = fv ? fv.other : [];
+    const rows = held.first.concat(encShown, fh, vRows, lmRows, fo.slice(0, 1), actRows.slice(0, 1), held.later, sk.ready, fo.slice(1), actRows.slice(1), sk.later);
     const main = rows.slice(0, nMain), rest = rows.slice(nMain);
     // Leaving: under its eye you walk to the edge first (standoffGoPlan).
     const go = enc ? enc.go : null;
@@ -615,7 +622,7 @@
     let line = (ui.msg || showLines(recent.filter(l => l !== sight).slice(-3), 'place') || (info.text || '')).replace(/^Travel \d+ tiles? to [^.]*\.\s*(—\s*)?/, '');
     return `<div class="pl pl-place">
       <div class="pl-art">${sceneSVG(kindArt, g.dayPart || 0, x, y, { label: name, creature: creatureHere(sd ? sd.aware : null, enc) })}
-        ${threat}<div class="pl-pills"><span>${esc(jkind)} · ${esc(partLabel(g, st))}</span><span>Food ${food}% · Water ${water}%</span></div>
+        ${threat || (fv && !pending0 ? fv.pill : '')}<div class="pl-pills"><span>${esc(jkind)} · ${esc(partLabel(g, st))}</span><span>Food ${food}% · Water ${water}%</span></div>
         <div class="pl-art-menu">${menuBtn()}</div></div>
       <div class="pl-pad">
         ${stops.length ? `<div class="pl-stops" style="grid-template-columns:repeat(${Math.min(5, stops.length)},minmax(0,1fr))" role="list" aria-label="Today's route">${bar}</div>` : ''}
@@ -1009,6 +1016,7 @@
     }));
     on('[data-pl-sk]', el => act(() => g.placeSkillDo(el.dataset.plSk)));
     if (S.PlayLoopHeld) S.PlayLoopHeld.wire(root, act);
+    if (S.fieldWire) S.fieldWire(root, act);
     on('[data-pl-act]', el => {
       const cx = +el.dataset.cx, cy = +el.dataset.cy, label = el.dataset.plAct;
       if (/^Garden/.test(label)) { ui.garden = true; ui.gardenX = false; rerender(); return; }

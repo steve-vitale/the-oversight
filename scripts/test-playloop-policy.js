@@ -12,7 +12,9 @@
 //   counter at home, and goes to the fire, with no errors;
 // - a bearer moved onto the end of a journey (a flee home) has walked it,
 //   never "lost" (the softlock the first sim found, seed 42);
-// - a bearer on unknown ground with no known way home still gets a way home.
+// - a bearer on unknown ground with no known way home still gets a way home;
+// - a wild fight is fought through the fight's choices (fightInPlace), a
+//   Haven fight by the classic grid's handlers.
 // Usage: node scripts/test-playloop-policy.js [seed]
 'use strict';
 const fs = require('fs');
@@ -95,6 +97,31 @@ function ok(name, cond, extra) {
       const hp = G2.journeyHomePlan();
       ok('on unknown ground with no known way, there is still a way home', !!hp && hp.path.length >= 1 && hp.path[hp.path.length - 1].x === h.x && hp.path[hp.path.length - 1].y === h.y, JSON.stringify(hp && hp.path));
     } else ok('on unknown ground with no known way, there is still a way home (skipped: no fog this far)', true);
+  }
+
+  // 5. Fights: away from Haven, through the fight's choices only (the place
+  // scene's buttons, Game.fightInPlace); at Haven, the classic grid's
+  // handlers (capable). Last: the fixture starts a fresh run.
+  {
+    const F = require(path.join(ROOT, 'scripts', 'lib', 'fight-fixture.js'));
+    const { driveFights } = require(path.join(ROOT, 'scripts', 'sim-harness.js'));
+    const res = [];
+    await quietLog(async () => {
+      F.meet(Game, 'gallowdeer', { i: 0, known: true, kit: { weapon: 'hunting_spear' } });
+      const f0 = Game.tbfight, ctx = { notes: [] };
+      const inPlace = Game.fightInPlace();
+      let g = 0;
+      while (Game.tbfight === f0 && !f0.over && !Game.over && g++ < 40) driveFights(Game, playloop, ctx);
+      res.push(['a wild fight is fought through the fight\'s choices to its end', inPlace && (ctx.plChoicePresses || 0) > 0 && (f0.over || Game.over) && !ctx._cap, JSON.stringify({ inPlace, presses: ctx.plChoicePresses, over: f0.over, cap: !!ctx._cap })]);
+      F.meet(Game, 'gallowdeer', { i: 0, known: true, kit: { weapon: 'hunting_spear' } });
+      Game.map.px = Game.state.village.px ?? 4; Game.map.py = Game.state.village.py ?? 4;
+      const f1 = Game.tbfight, ctx1 = { notes: [] };
+      const home = !Game.fightInPlace();
+      driveFights(Game, playloop, ctx1);
+      res.push(['a fight at Haven stays with the classic grid\'s handlers', home && !(ctx1.plChoicePresses > 0) && !!ctx1._cap, JSON.stringify({ home, presses: ctx1.plChoicePresses, cap: !!ctx1._cap })]);
+      if (Game.tbfight === f1 && !f1.over) Game.tbEnd('fled');
+    });
+    for (const r of res) ok(...r);
   }
 
   console.log(`\n${pass} passed, ${fail} failed`);

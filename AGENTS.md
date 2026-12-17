@@ -187,7 +187,10 @@ runtime identities can be verified without inventing new gameplay evidence.
      excludes those). If a run leaves stray changes there, discard them with
      `git checkout -- evidence/` rather than committing them. New tests must
      not write into the repo; sims write once, on purpose, into
-     `evidence/<date>/`.
+     `evidence/<date>/`: a README plus a gzipped summary, never every
+     seed's raw output (raw goes to a temp or D: folder). Steve
+     2026-12-16 had 32 GB of raw sim JSON archived; see
+     `evidence/ARCHIVE.md`. `test-evidence-size.js` (quick) enforces it.
 5. **New tests use the shared kit** (`scripts/godpath/lib.js` or
    `scripts/sim-harness.js`). Never copy the eval boilerplate. Never hardcode
    absolute paths (55 old scripts point at another machine's `/home/hatch/…`).

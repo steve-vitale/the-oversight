@@ -16,13 +16,20 @@
 //   choices - a player who sees only Game.fightChoices(): it reads the
 //             choices' labels and promises, never the grid or the raw
 //             telegraph cells.
-// Families are the monster waves (1 beasts ... 5); titans and campaign pieces
-// open only from a muster or their campaign and are reported as not covered.
+// Families are the monster waves (1 beasts ... 5) and, in the titans
+// cohort, the titans and campaign pieces met with their muster (the army the
+// game asks for, a fight chosen: both arms committed) and the three titans
+// alone (the gate opened as w8's titanAlone opens it; fight-fixture.js
+// meetTitan). Cohorts (--cohort): solo (default), party (--party n of
+// Haven's people beside you, waves 3-5), late (a bearer later in the run,
+// waves 3-5: fight-fixture.js LATE), titans.
 //
 //   node scripts/fight-parity.js                     # 8 seeds, both arms, table
 //   node scripts/fight-parity.js --seeds 16 --par 2
 //   node scripts/fight-parity.js --out evidence/2026-12-16/fight-choices/parity.json
 //   node scripts/fight-parity.js --arm choices --seeds 2   # one arm, JSON rows
+//   node scripts/fight-parity.js --cohort titans --seeds 8
+//   node scripts/fight-parity.js --cohort party --party 3 --seeds 16
 'use strict';
 const path = require('path');
 const { spawn } = require('child_process');
@@ -36,162 +43,105 @@ const ARM = arg('arm', null);
 const PAR = Math.max(1, Math.min(2, +arg('par', 2)));
 const OUT = arg('out', null);
 const HP = +arg('hp', 0) || null;
+// Cohorts: solo (a fresh bearer alone, waves 1-5), party (PARTY of Haven's
+// people with you, waves 3-5), late (a bearer later in the run, waves 3-5),
+// titans (titans and campaign pieces with their muster, titans alone too).
+const COHORT = arg('cohort', 'solo');
+const SAY = args.includes('--say'); // debugging: keep each fight's message lines in its row
+const PARTY = +arg('party', 3);
 
 const KIT = { weapon: 'hunting_spear', bow: 'bow', arrows: 'arrow', arrowN: 6 };
 
 // ---------- the choice-only player ----------
-// It plays like a careful person reading the card: dodge what it has learned,
-// use the monster's own counter when one is offered, strike when in reach,
-// close in otherwise, mend when hurt, and run when the fight is lost and the
-// card says running gets clear.
-function choiceTurn(Game, st) {
-  const v = Game.fightChoices();
-  if (!v || !v.mine) return false;
-  const C = v.choices;
-  const by = (id) => C.find(c => c.id === id);
-  const pre = (p) => C.filter(c => c.id.startsWith(p));
-  const you = v.scene.you;
-  const hpf = you.maxHp ? you.hp / you.maxHp : 1;
-  const foes = v.scene.foes;
-  const foeHp = foes.length ? Math.max(...foes.map(f => f.hp)) : 0;
-  const press = (c) => { st.log.push(c.id); Game.fightChoose(c.id); return true; };
-
-  // Run when it is lost, read off the scene the way a person would: the
-  // health bars over the last turns say who falls first, or you are low and
-  // it is still strong, or the body says it is deadly and its bar will not
-  // move; and the card says running gets clear.
-  const h = st.hist, n = h.length;
-  let losing = false;
-  if (n >= 2) {
-    const a = h[Math.max(0, n - 4)], z = h[n - 1], turns = (n - 1) - Math.max(0, n - 4);
-    const dHp = (a.hp - z.hp) / turns, dFoe = (a.foe - z.foe) / turns;
-    const rtd = dHp > 0 ? z.hp / dHp : Infinity, rtk = dFoe > 0 ? z.foe / dFoe : Infinity;
-    const deadly = foes.some(f => /death|dangerous/.test(f.feel || ''));
-    const death = foes.some(f => /death/.test(f.feel || ''));
-    // A race needs three turns to read; a thing that feels like death and
-    // whose bar will not move is read in two.
-    losing = (n >= 3 && (rtd < rtk * 0.85 || (deadly && rtk > 20))) || (death && rtk > 20);
-  }
-  if (process.env.PARITY_DEBUG) console.error('T', st.turn, JSON.stringify(h.map(q => [+q.hp.toFixed(2), +q.foe.toFixed(2)])), losing, foes.map(f => f.feel).join(','), (v.choices || []).map(c => c.id).join(' '));
-  if ((hpf < 0.3 && foeHp > 0.4) || losing) {
-    const runs = pre('escape:').filter(c => c.check);
-    const run = runs.filter(c => c.check.clear)
-      .sort((a, b) => (a.check.blows.length - b.check.blows.length) || (a.id === 'escape:haul' ? -1 : 1))[0];
-    // Turning your back within its reach gives it a free blow: step out of
-    // reach first when the card says that move does it.
-    const back = by('move:back');
-    if (run && run.check.blows.length && back && /out of its reach/.test(back.promise) && !st.backed) { st.backed = true; return press(back); }
-    if (run && (!run.check.blows.length || hpf > 0.15)) return press(run);
-    // Not clear yet, but the card says it tires: run anyway and wear it down
-    // (the grid's chase: a faster chaser gives up after its pursuits).
-    const wear = runs.find(c => c.id === 'escape:haul' && /tires after/.test(c.promise));
-    if (wear && losing && hpf > 0.2) return press(wear);
-  }
-  // Dodge first: the card promised it misses you there.
-  if (!st.dodged && by('move:clear')) { st.dodged = true; return press(by('move:clear')); }
-  if (!v.acted) {
-    // Mend when hurt (a food-priced ability that heals).
-    const mend = pre('act:ability:').find(c => /heal|mend|patch|tend|bandage/i.test(c.label + ' ' + (c.promise || '')));
-    if (hpf < 0.45 && mend && !st.used[mend.id]) { st.used[mend.id] = st.turn; return press(mend); }
-    // The monster's own counter, when the card offers one (not every turn
-    // the same: a verb pressed last turn waits a turn).
-    const sig = pre('act:sig:').filter(c => !c.risky && !(st.used[c.id] >= st.turn - 1))[0];
-    if (sig) { st.used[sig.id] = st.turn; return press(sig); }
-    const strikes = pre('act:strike:').filter(c => !c.risky);
-    if (strikes.length) {
-      // The weakest foe in reach.
-      const hpOf = (c) => { const f = foes.find(x => c.id.endsWith(':' + x.key)); return f ? f.hp : 1; };
-      return press(strikes.sort((a, b) => hpOf(a) - hpOf(b))[0]);
-    }
-  }
-  // The card says striking is muted and a move flips it: move.
-  if (v.blocked && v.blocked.strike && v.moveLeft > 0 && !st.flipped) {
-    const mv = pre('move:side:')[0] || pre('move:close:')[0] || by('move:back');
-    if (mv) { st.flipped = true; return press(mv); }
-  }
-  // Nothing to hit: close in (only if it ends within reach, or toward it).
-  if (v.moveLeft > 0 && !v.acted && !st.closed) {
-    const close = pre('move:close:')[0];
-    if (close) { st.closed = true; return press(close); }
-  }
-  // Out of reach and nothing else: a ranged-free offensive ability, or study.
-  if (!v.acted) {
-    const atk = pre('act:ability:').find(c => !st.used[c.id] && !/heal|mend|patch|tend|bandage/i.test(c.label));
-    if (atk && foeHp > 0.5 && (st.turn - (st.lastAbility || -9)) >= 3) { st.used[atk.id] = st.turn; st.lastAbility = st.turn; return press(atk); }
-    const strikes = pre('act:strike:');
-    if (strikes.length) return press(strikes[0]);
-  }
-  const end = by('end:done') || by('end:hold');
-  if (end) return press(end);
-  return false;
-}
-
-function driveChoices(Game) {
-  const f0 = Game.tbfight;
-  let g = 0, lastTurnRound = -1;
-  const st = { turn: 0, used: {}, log: [], dodged: false, closed: false, hist: [] };
-  while (Game.tbfight === f0 && !f0.over && g++ < 400) {
-    if (Game.over) break;
-    if (Game.tbIsPlayerTurn()) {
-      if (f0.round !== lastTurnRound) {
-        lastTurnRound = f0.round; st.turn++; st.dodged = false; st.closed = false; st.backed = false; st.flipped = false;
-        const sc = Game.fightScene();
-        if (sc) st.hist.push({ hp: sc.you.maxHp ? sc.you.hp / sc.you.maxHp : 1, foe: sc.foes.length ? Math.max(...sc.foes.map(x => x.hp)) : 0 });
-      }
-      const before = JSON.stringify([f0.round, Game.tbFighter('p') && [Game.tbFighter('p').mx, Game.tbFighter('p').my, Game.tbFighter('p').moveLeft, Game.tbFighter('p').acted]]);
-      let ok = false;
-      try { ok = choiceTurn(Game, st); } catch (e) { console.warn('[parity] choice', e.message); ok = false; }
-      const after = JSON.stringify([f0.round, Game.tbFighter('p') && [Game.tbFighter('p').mx, Game.tbFighter('p').my, Game.tbFighter('p').moveLeft, Game.tbFighter('p').acted]]);
-      if (!ok || before === after) { if (Game.tbfight === f0 && !f0.over && Game.tbIsPlayerTurn()) Game.tbPlayerWait(); }
-    } else Game.tbAdvance();
-  }
-  return st;
-}
+// scripts/lib/fight-choice-bot.js: it sees only Game.fightChoices() (the
+// choices, their promises, how the foes look), never the grid. The play-loop
+// sim policy fights with the same bot.
+const B = require('./lib/fight-choice-bot');
+const F0 = require('./lib/fight-fixture');
 
 // ---------- one arm ----------
+// One fight: met as the cohort meets it, played by this arm to its end.
+function playOne(Game, arm, o) {
+  const { K, H, capable, B2 } = o.lib;
+  const f0 = Game.tbfight;
+  const p = Game.tbFighter('p');
+  const hp0 = p.hp, maxHp = p.maxHp, kcal0 = Game.state.scholar.kcal || 0;
+  const allies0 = f0.fighters.filter(x => (x.kind === 'ally' || x.kind === 'villager') && x.alive).length;
+  Math.random = K.H.mulberry32(o.rng2);
+  let log = null;
+  const said = [];
+  const say0 = Game.say;
+  if (SAY) Game.say = function (t) { said.push(String(t)); return say0.apply(this, arguments); };
+  if (arm === 'grid') {
+    const ctx = { policyId: 'capable', notes: [] };
+    // Committed (an army behind you): the grid player's own knobs for a
+    // fight it chose (capable.js shouldFlee: no turn-1 outmatched read, no
+    // losing-race read; the low-health floor stays).
+    if (o.committed) { ctx._capNoOutmatchFlee = f0; ctx._capNoRaceFlee = f0; }
+    let guard = 0;
+    while (Game.tbfight === f0 && !f0.over && guard++ < o.guard) {
+      try { H.driveFights(Game, capable, ctx); } catch (e) { console.warn('[parity] grid', e.message); }
+      if (Game.tbfight === f0 && !f0.over && !Game.tbIsPlayerTurn()) Game.tbAdvance();
+      if (Game.over) break;
+    }
+  } else {
+    log = B2.drive(Game, B2.state({ committed: o.committed })).log;
+  }
+  if (SAY) Game.say = say0;
+  const pEnd = Game.tbFighter('p') || p;
+  const hp1 = Math.max(0, pEnd.hp || 0);
+  const result = f0.over ? (f0.result || '?') : 'open';
+  const alliesLost = allies0 - f0.fighters.filter(x => (x.kind === 'ally' || x.kind === 'villager') && x.alive).length;
+  const row = { result, won: (result === 'won' || result === 'routed') ? 1 : 0, died: (Game.over || hp1 <= 0) ? 1 : 0,
+    dmg: Math.max(0, hp0 - hp1), dmgFrac: maxHp ? Math.max(0, hp0 - hp1) / maxHp : 0, rounds: f0.round || 0,
+    kcal: Math.max(0, kcal0 - (Game.state.scholar.kcal || 0)), allies: allies0, alliesLost, log: log ? log.slice(0, 30) : undefined, said: SAY ? said : undefined };
+  if (Game.tbfight && !Game.tbfight.over) { try { Game.tbEnd('fled'); } catch (e) { Game.tbfight = null; } }
+  if (Game.over) Game.over = false;
+  return row;
+}
+
 async function runArm(arm) {
   const K = require('./godpath/lib');
   const F = require('./lib/fight-fixture');
   const H = require('./sim-harness');
   const Game = await K.load({ seed: SEED0 });
   const capable = arm === 'grid' ? require('./policies/capable').capable : null;
+  const lib = { K, H, capable, B2: B };
   const all = (Game.data.monsters || []);
-  const mons = all.filter(m => !ONLY || ONLY.split(',').includes(m.id));
+  const big = (md) => !!(md.campaignOnly || (Game.isTitan && Game.isTitan(md.id)));
+  // The cohort's monsters: titans and campaign pieces for 'titans', waves
+  // 3-5 for 'party' and 'late' (the waves a lone fresh bearer cannot win),
+  // every wave 1-5 monster for 'solo'.
+  const mons = all.filter(m => (!ONLY || ONLY.split(',').includes(m.id)) && (COHORT === 'titans' ? big(m) : (!big(m) && (COHORT === 'solo' || ONLY || [3, 4, 5].includes(m.wave)))));
   const rows = [];
   for (let si = 0; si < SEEDS; si++) {
     const seed = SEED0 + si;
     for (const md of mons) {
       const mi = all.indexOf(md);
-      if (md.campaignOnly || (Game.isTitan && Game.isTitan(md.id))) { rows.push({ id: md.id, wave: md.wave, seed, notCovered: true }); continue; }
-      Math.random = K.H.mulberry32((seed * 7919 + mi * 104729) >>> 0);
+      const rng1 = (seed * 7919 + mi * 104729) >>> 0, rng2 = (seed * 7919 + mi * 104729 + 17) >>> 0;
       const known = ((si + mi) % 2) === 0;
-      let mf = null;
-      try { mf = F.meet(Game, md.id, { i: si + mi, known, hp: HP, kit: KIT }); } catch (e) { rows.push({ id: md.id, wave: md.wave, seed, error: 'start: ' + e.message }); continue; }
-      const f0 = Game.tbfight;
-      if (!mf || !f0 || f0.over) { rows.push({ id: md.id, wave: md.wave, seed, leftAtStart: true }); continue; }
-      const p = Game.tbFighter('p');
-      const hp0 = p.hp, maxHp = p.maxHp, kcal0 = Game.state.scholar.kcal || 0;
-      Math.random = K.H.mulberry32((seed * 7919 + mi * 104729 + 17) >>> 0);
-      let log = null;
-      if (arm === 'grid') {
-        const ctx = { policyId: 'capable', notes: [] };
-        let guard = 0;
-        while (Game.tbfight === f0 && !f0.over && guard++ < 60) {
-          try { H.driveFights(Game, capable, ctx); } catch (e) { console.warn('[parity] grid', e.message); }
-          if (Game.tbfight === f0 && !f0.over && !Game.tbIsPlayerTurn()) Game.tbAdvance();
-          if (Game.over) break;
+      if (COHORT === 'titans') {
+        // With the muster the game asks for (committed), and, for the three
+        // titans, alone (the gate opened as w8's titanAlone opens it).
+        const modes = Game.isTitan(md.id) ? ['muster', 'alone'] : ['muster'];
+        for (const mode of modes) {
+          Math.random = K.H.mulberry32(rng1 + (mode === 'alone' ? 1 : 0));
+          let mf = null;
+          try { mf = F.meetTitan(Game, md.id, { i: si + mi, known, alone: mode === 'alone', hp: HP }); } catch (e) { rows.push({ id: md.id, family: 'titans ' + mode, seed, error: 'start: ' + e.message }); continue; }
+          if (!mf || !Game.tbfight || Game.tbfight.over) { rows.push({ id: md.id, family: 'titans ' + mode, seed, leftAtStart: true }); continue; }
+          const fam = (Game.isTitan(md.id) ? 'titan ' : 'campaign ') + mode;
+          rows.push(Object.assign({ id: md.id, wave: md.wave, family: fam, seed, known, mode }, playOne(Game, arm, { lib, rng2: rng2 + (mode === 'alone' ? 1 : 0), committed: mode === 'muster', guard: 120 })));
         }
-      } else {
-        log = driveChoices(Game).log;
+        continue;
       }
-      const pEnd = Game.tbFighter('p') || p;
-      const hp1 = Math.max(0, pEnd.hp || 0);
-      const result = f0.over ? (f0.result || '?') : 'open';
-      rows.push({ id: md.id, wave: md.wave, seed, known, result, won: result === 'won' ? 1 : 0, died: (Game.over || hp1 <= 0) ? 1 : 0,
-        dmg: Math.max(0, hp0 - hp1), dmgFrac: maxHp ? Math.max(0, hp0 - hp1) / maxHp : 0, rounds: f0.round || 0,
-        kcal: Math.max(0, kcal0 - (Game.state.scholar.kcal || 0)), log: log ? log.slice(0, 30) : undefined });
-      if (Game.tbfight && !Game.tbfight.over) { try { Game.tbEnd('fled'); } catch (e) { Game.tbfight = null; } }
-      if (Game.over) Game.over = false;
+      Math.random = K.H.mulberry32(rng1);
+      let mf = null;
+      const o = { i: si + mi, known, hp: HP, kit: KIT };
+      if (COHORT === 'party') o.party = PARTY;
+      if (COHORT === 'late') o.late = true;
+      try { mf = F.meet(Game, md.id, o); } catch (e) { rows.push({ id: md.id, wave: md.wave, seed, error: 'start: ' + e.message }); continue; }
+      if (!mf || !Game.tbfight || Game.tbfight.over) { rows.push({ id: md.id, wave: md.wave, seed, leftAtStart: true }); continue; }
+      rows.push(Object.assign({ id: md.id, wave: md.wave, family: 'wave ' + md.wave, seed, known }, playOne(Game, arm, { lib, rng2, committed: false, guard: 60 })));
     }
   }
   return rows;
@@ -202,13 +152,16 @@ function summarize(rows) {
   const fam = {};
   for (const r of rows) {
     if (r.notCovered || r.error || r.leftAtStart) continue;
-    const k = 'wave ' + r.wave;
-    const a = fam[k] || (fam[k] = { n: 0, won: 0, died: 0, fled: 0, dmg: 0, rounds: 0, kcal: 0 });
+    const k = r.family || ('wave ' + r.wave);
+    const a = fam[k] || (fam[k] = { n: 0, won: 0, died: 0, fled: 0, dmg: 0, rounds: 0, kcal: 0, allies: 0, lost: 0 });
     a.n++; a.won += r.won; a.died += r.died; a.fled += r.result === 'fled' ? 1 : 0; a.dmg += r.dmgFrac; a.rounds += r.rounds; a.kcal += r.kcal;
+    a.allies += r.allies || 0; a.lost += r.alliesLost || 0;
   }
-  for (const a of Object.values(fam)) { a.winRate = a.won / a.n; a.deathRate = a.died / a.n; a.fleeRate = a.fled / a.n; a.dmg /= a.n; a.rounds /= a.n; a.kcal /= a.n; }
+  for (const a of Object.values(fam)) { a.winRate = a.won / a.n; a.deathRate = a.died / a.n; a.fleeRate = a.fled / a.n; a.dmg /= a.n; a.rounds /= a.n; a.kcal /= a.n; a.alliesLost = a.lost / a.n; a.allies /= a.n; }
   return fam;
 }
+// A fight is won when the field is yours: every foe down ('won') or the
+// rest broken and gone ('routed', which pays its carcasses and loot too).
 // Parity, per family: the choices player wins at least as often less 10
 // points, dies no more often plus 10 points, and takes no more than 1.25x
 // the grid player's damage (plus 5% of max HP). Rounds and food are
@@ -218,6 +171,8 @@ function verdict(g, c) {
   if (c.winRate < g.winRate - 0.10) why.push(`wins ${(c.winRate * 100).toFixed(0)}% vs ${(g.winRate * 100).toFixed(0)}%`);
   if (c.deathRate > g.deathRate + 0.10) why.push(`dies ${(c.deathRate * 100).toFixed(0)}% vs ${(g.deathRate * 100).toFixed(0)}%`);
   if (c.dmg > g.dmg * 1.25 + 0.05) why.push(`takes ${(c.dmg * 100).toFixed(0)}% HP vs ${(g.dmg * 100).toFixed(0)}%`);
+  // With people beside you: the dead among them count too (1.25x plus one).
+  if (g.allies > 0 && c.alliesLost > g.alliesLost * 1.25 + 1) why.push(`loses ${c.alliesLost.toFixed(1)} of them vs ${g.alliesLost.toFixed(1)}`);
   return { pass: !why.length, why };
 }
 
@@ -226,6 +181,7 @@ function child(arm) {
     const a = ['--arm', arm, '--seeds', String(SEEDS), '--seed0', String(SEED0)];
     if (ONLY) a.push('--only', ONLY);
     if (HP) a.push('--hp', String(HP));
+    a.push('--cohort', COHORT, '--party', String(PARTY));
     const cp = spawn(process.execPath, [__filename, ...a], { cwd: path.join(__dirname, '..') });
     let out = '', err = '';
     cp.stdout.on('data', d => { out += d; });
@@ -251,15 +207,16 @@ async function main() {
   const G = summarize(res.grid), Cc = summarize(res.choices);
   const fams = Object.keys(G).sort();
   const table = [];
-  console.log(`fight-parity: ${SEEDS} seeds from ${SEED0}${ONLY ? ', only ' + ONLY : ''}`);
-  console.log('family    n    win g/c      death g/c    flee g/c     dmg%HP g/c   rounds g/c    kcal g/c   verdict');
+  console.log(`fight-parity: ${COHORT}${COHORT === 'party' ? ' of ' + PARTY : ''}, ${SEEDS} seeds from ${SEED0}${ONLY ? ', only ' + ONLY : ''}`);
+  console.log('family           n    win g/c      death g/c    flee g/c     dmg%HP g/c   rounds g/c    kcal g/c   allies lost g/c  verdict');
   let fails = 0;
   for (const k of fams) {
     const g = G[k], c = Cc[k] || { n: 0 };
     const v = c.n ? verdict(g, c) : { pass: false, why: ['no fights'] };
     if (!v.pass) fails++;
     const pct = (x) => (x * 100).toFixed(0).padStart(3) + '%';
-    console.log(`${k.padEnd(8)} ${String(g.n).padStart(3)}   ${pct(g.winRate)}/${pct(c.winRate)}   ${pct(g.deathRate)}/${pct(c.deathRate)}   ${pct(g.fleeRate)}/${pct(c.fleeRate)}   ${pct(g.dmg)}/${pct(c.dmg)}   ${g.rounds.toFixed(1).padStart(5)}/${(c.rounds || 0).toFixed(1).padStart(5)}   ${g.kcal.toFixed(0).padStart(4)}/${(c.kcal || 0).toFixed(0).padStart(4)}   ${v.pass ? 'parity' : 'GAP: ' + v.why.join('; ')}`);
+    const al = g.allies > 0 ? `${g.alliesLost.toFixed(1).padStart(4)}/${(c.alliesLost || 0).toFixed(1).padStart(4)} of ${g.allies.toFixed(0)}` : '      -       ';
+    console.log(`${k.padEnd(15)} ${String(g.n).padStart(3)}   ${pct(g.winRate)}/${pct(c.winRate)}   ${pct(g.deathRate)}/${pct(c.deathRate)}   ${pct(g.fleeRate)}/${pct(c.fleeRate)}   ${pct(g.dmg)}/${pct(c.dmg)}   ${g.rounds.toFixed(1).padStart(5)}/${(c.rounds || 0).toFixed(1).padStart(5)}   ${g.kcal.toFixed(0).padStart(4)}/${(c.kcal || 0).toFixed(0).padStart(4)}   ${al.padEnd(15)}  ${v.pass ? 'parity' : 'GAP: ' + v.why.join('; ')}`);
     table.push({ family: k, grid: g, choices: c, verdict: v });
   }
   // Per monster, the worst gaps (win rate, then damage), for closing them.
@@ -273,11 +230,11 @@ async function main() {
     .sort((a, b) => a.dWin - b.dWin || b.dDmg - a.dDmg);
   console.log('worst monsters (choices minus grid): ' + gaps.slice(0, 10).map(x => `${x.id} win ${(x.dWin * 100).toFixed(0)} dmg ${(x.dDmg * 100).toFixed(0)}`).join(', '));
   const nc = [...new Set(res.grid.filter(r => r.notCovered).map(r => r.id))];
-  console.log('not covered (titans and campaign pieces): ' + nc.join(', '));
+  if (nc.length) console.log('not covered: ' + nc.join(', '));
   if (OUT) {
     const fs = require('fs');
     fs.mkdirSync(path.dirname(OUT), { recursive: true });
-    fs.writeFileSync(OUT, JSON.stringify({ seeds: SEEDS, seed0: SEED0, kit: KIT, table, perMonster: gaps, notCovered: nc, rows: res }, null, 1));
+    fs.writeFileSync(OUT, JSON.stringify({ cohort: COHORT, party: COHORT === 'party' ? PARTY : undefined, late: COHORT === 'late' || COHORT === 'titans' ? F0.LATE : undefined, seeds: SEEDS, seed0: SEED0, kit: KIT, table, perMonster: gaps, notCovered: nc, rows: res }, null, 1));
     console.log('wrote ' + OUT);
   }
   console.log(fails ? `fight-parity: ${fails} famil${fails === 1 ? 'y' : 'ies'} with a gap` : 'fight-parity: every family at parity');
