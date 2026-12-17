@@ -26,6 +26,8 @@
 //   - allyWouldFall(game, t) / onAllyFell(game, t) -> Lifeline / Last Rites hooks (tbDamage)
 //   - npcDeathRefusal(game, personId, context) -> actual NPC survival outcome with canonical daily/weekly budgets and physical prices
 //   - villagerFeedCamp(game) -> residents at Haven who hold Long Table and share the pot set it out for a hungry camp after the meal (count cast)
+//   - villagerLeech(game, t, final, sourceKey) -> a villager in Leech Stance (kit_leech) within 2 tiles takes half of a monster's blow on an ally through tbDamage; returns what still lands (tbDamage)
+//   - villagerDive(game, vid, waterType) -> a resident on a fish duty who holds Water Breathing dives once a day at creek or wetland water: one of the card's finds, to Haven's stash if they share the pot, else their own (item id | null)
 //   - absorbPlayerHit(game, dmg) / aegisRedirect(game, t, dmg, src) -> Coin Guard / Last Rites absorbs, Aegis Link redirect (tbDamage)
 //   - damageMult(game, target) / dodgeBonus(game) -> Misdirection / Prophecy (buildarounds damageMult / dodgeBonus)
 //   - villagerCastPlan(game, v) -> {sc, key} | null: the verb villagerCast would cast this turn, read without casting (minds.js weighs it against the hand-written abilities)
@@ -1548,7 +1550,18 @@
     'turncoat.persuade': { do: 'kit_turncoat', plan: (I) => (I.n < 1 && I.mons.length >= 2 ? 7 : null) },
     'freeze_tag.tag': { do: 'kit_freeze', plan: (I) => (I.n < 1 && I.near && I.d <= 1 && I.hp < 0.6 ? 5.5 : null) },
     'retribution.unleash': { do: 'kit_retribution', plan: (I) => (I.n < 1 && (I.v._taken || 0) >= 20 && I.d <= 1 ? 8 : null) },
+    // LEECH, VILLAGER HALF (2026-12-16, parity): the card's stance, planted
+    // when a hurt ally stands near the holder with something in reach of
+    // them and the holder can take it. The redirect is villagerLeech below.
+    'leech.leech_stance': { do: 'kit_leech', plan: (I) => (I.n < 2 && I.hp > 0.6 && leechWard(I) ? 6.5 : null) },
   };
+  // leechWard(I): the hurt ally within 2 of the holder that a monster can reach.
+  function leechWard(I) {
+    const f = Game.tbfight; if (!f) return null;
+    const near = (a, b, r) => Math.abs((a.mx || 0) - (b.mx || 0)) + Math.abs((a.my || 0) - (b.my || 0)) <= r;
+    return (f.fighters || []).find(a => a !== I.v && a.alive && !a.fled && (a.kind === 'player' || a.kind === 'villager') &&
+      (a.hp || 0) / Math.max(1, a.maxHp || 100) < 0.6 && near(a, I.v, 2) && I.mons.some(m => cheb(m, a) <= 2)) || null;
+  }
   const KIT_IMPL = {
     kit_static(v, I) {
       const m = I.near; const d = Math.round(rint(20, 30) * villagerPowerMult(Game, v.villagerId));
@@ -1577,7 +1590,79 @@
       Game.say(`The System returns ${v.name}'s pain as force: ${d} into ${hit} adjacent. (Retribution)`);
       return hit > 0;
     },
+    kit_leech(v, I) {
+      const w = leechWard(I); if (!w) return false;
+      v.leechStance = true;
+      Game.say(`${v.name} plants themselves beside ${w.kind === 'player' ? 'you' : w.name}. Anything that hits them near ${v.name} hits ${v.name} first, half of it. (Leech Stance)`);
+      return true;
+    },
   };
+  // villagerLeech(game, t, final, sourceKey): the blow about to land on an
+  // ally (the player or a villager) while a villager holding Leech stands in
+  // stance within 2 tiles: half of it (rounded up) lands on the holder
+  // instead, through tbDamage, so their own armour and fall rules apply. The
+  // ward owes them (a villager ward's trust in them, once a fight) and the
+  // carry is a ward rescue like the player's. Returns what still lands on t.
+  let _leechBusy = false;
+  function villagerLeech(game, t, final, sourceKey) {
+    if (_leechBusy || !(final > 0) || !t || !game.tbfight || (t.kind !== 'player' && t.kind !== 'villager')) return final;
+    const f = game.tbfight;
+    const src = (f.fighters || []).find(x => x.key === sourceKey);
+    if (!src || (src.kind !== 'monster' && src.kind !== 'hostile')) return final;
+    const h = (f.fighters || []).find(x => x !== t && x.kind === 'villager' && x.villagerId && x.alive && !x.fled && x.leechStance &&
+      Math.abs((x.mx || 0) - (t.mx || 0)) + Math.abs((x.my || 0) - (t.my || 0)) <= 2 && game.npcHasAbility(x.villagerId, 'leech'));
+    if (!h) return final;
+    const half = Math.ceil(final / 2);
+    const hp0 = h.hp;
+    _leechBusy = true;
+    try { game.tbDamage(h.key, half, 'the blow meant for ' + (t.kind === 'player' ? 'you' : t.name), sourceKey, { quiet: true }); }
+    catch (e) { warn('villagerLeech damage', e); }
+    finally { _leechBusy = false; }
+    const took = Math.max(0, hp0 - (h.hp || 0));
+    try { noteWardCarry(game, f, h, t, took, sourceKey, 'leech'); } catch (e) { warn('leech ward', e); }
+    f._leechOwedV = f._leechOwedV || {};
+    const debtKey = h.villagerId + '>' + (t.villagerId || 'player');
+    if (!f._leechOwedV[debtKey]) {
+      f._leechOwedV[debtKey] = true;
+      try { if (t.villagerId && game.bondAdd) game.bondAdd(t.villagerId, h.villagerId, 5, 'took the blow for them (Leech)'); } catch (e) { warn('leech bond', e); }
+    }
+    game.say(`${h.name} steps in front of ${t.kind === 'player' ? 'you' : t.name} and takes ${half} of it. ${t.kind === 'player' ? 'You owe them.' : 'They owe them.'} (Leech)`);
+    try { if (game.villagerAbilityEffect) game.villagerAbilityEffect(h.villagerId, 'leech', { ward: t.villagerId || 'player', took: half }); } catch (e) { warn('leech record', e); }
+    return final - half;
+  }
+  // WATER BREATHING, VILLAGER HALF (2026-12-16, parity with the card's Dive
+  // Deep: real water under you, once a day, salvage nobody else can reach).
+  // A resident on a fish duty who holds it dives once a day at the water
+  // they worked: one of the card's own finds (the same table as the
+  // player's), paid with the time of one fish from the net. Who it is for
+  // is their temperament: one who shares the pot puts it in Haven's stash,
+  // one who does not keeps it. Returns the item id or null.
+  const DIVE_TABLE = ['fishing_line', 'fishing_line', 'lucky_coin', 'stone_knife', 'stone_knife'];
+  function villagerDive(game, vid, waterType) {
+    try {
+      if (!vid || vid === game.villagerId || !game.npcHasAbility(vid, 'water_breathing')) return null;
+      if (waterType !== 'creek' && waterType !== 'wetland') return null;
+      const v = game.state.village || {}, day = (game.state.scholar || {}).day || 0;
+      v._diveDay = v._diveDay || {};
+      if (v._diveDay[vid] === day) return null;
+      v._diveDay[vid] = day;
+      const pick = DIVE_TABLE[Math.floor(Math.random() * DIVE_TABLE.length)];
+      const def = ((game.data.items || []).find(x => x.id === pick)) || { name: pick };
+      const person = game.getPerson(vid);
+      const trust = (v.trust && v.trust[vid] !== undefined) ? v.trust[vid] : 10;
+      const shares = !!(game.sharesThePot && game.sharesThePot(person, trust));
+      const who = game.displayName ? game.displayName(vid) : 'Someone';
+      if (shares && game.stashState) {
+        game.stashState().tools.push({ itemId: pick, name: def.name || pick, units: 1, salvaged: true });
+        game.say(`${who} went under where the creek runs deep and came up with ${String(def.name || pick).toLowerCase()}. It goes in Haven's stash. (Dive Deep)`);
+      } else if (person) {
+        (person.items = person.items || []).push({ itemId: pick, name: def.name || pick, units: 1, salvaged: true });
+        game.say(`${who} went under where the creek runs deep and came up with something. They keep it. (Dive Deep)`);
+      } else return null;
+      try { game.tele && game.tele('godpath_verb', { ability: 'water_breathing', verb: 'dive_deep', who: vid, item: pick, shared: shares }); } catch (e) { warn('tele dive', e); }
+      return pick;
+    } catch (e) { warn('villagerDive', e); return null; }
+  }
   function combatVerbActs() {
     const out = [];
     for (const ab of ((Game.data && Game.data.abilities) || [])) {
@@ -2491,7 +2576,7 @@
     beginApexHunt, observeApexHunt, finishApexHunt, finishFieldApexHunt, finishTacticalEscape, finishFieldEscape,
     data, abilityPaths, classify, holderMagicIds, recognizeClass, godpathClass, classLine,
     pathLean, shapeOffers, kitSheet, draftSheet, draftPool, draftWeight, holderJobPaths, sheetRng, VERBS, registerVerbs, wardenWallAt,
-    npcDeathRefusal, villagerFeedCamp, allyWouldFall, onAllyFell, absorbPlayerHit, aegisRedirect, damageMult, dodgeBonus,
+    npcDeathRefusal, villagerFeedCamp, villagerLeech, villagerDive, allyWouldFall, onAllyFell, absorbPlayerHit, aegisRedirect, damageMult, dodgeBonus,
     villagerCast, villagerCastPlan, villagerStrikeMult, absorbVillagerHit,
     fieldBegin, fieldAct, fieldStrike, fieldIncoming, fieldAllyShare, fieldCheatDeath, fieldAllyDown, fieldEvade, villagerPowerMult,
   };
@@ -2507,6 +2592,15 @@
       const c = villagerCast(this, v);
       if (c === 'free') { const c2 = villagerCast(this, v); return c2 === true; }
       return c === true;
+    };
+  }
+  // A villager's Leech Stance covers one round: it comes down when their own
+  // next turn begins (the player's clears in tbBeginTurn).
+  const _tvt = Game.tbVillagerTurn;
+  if (typeof _tvt === 'function') {
+    Game.tbVillagerTurn = function (v) {
+      if (v && v.leechStance) delete v.leechStance;
+      return _tvt.apply(this, arguments);
     };
   }
   // The data loads after the scripts (Game.init): register once it's there.

@@ -1,0 +1,21 @@
+{
+ "stage": "pilot1",
+ "port": 53297,
+ "steps": [
+  "server 127.0.0.1:53297 (disposable)",
+  "--- 390x844",
+  "tap New Expedition",
+  "tap onward: \"Choose your story\"",
+  "tap the first home town",
+  "tap the first person: \"I am Susan\"",
+  "tap This is me. Begin.",
+  "tap Begin (expedition named)",
+  "tap onward: \"Open your eyes\"",
+  "stuck at: [{\"t\":\"Join the others\",\"id\":\"b-qnext\",\"pl\":\"\",\"cls\":\"btn\"}]",
+  "screenshot fail-opening-390x844.png",
+  "FAILED: opening did not reach the play loop",
+  "server stopped"
+ ],
+ "views": {},
+ "failed": "opening did not reach the play loop"
+}

@@ -2286,6 +2286,227 @@
      "cmd": "scripts/godpath/test-villager-kin-adults.js"
     }
    ]
+  },
+  {
+   "id": "villager-leech-never-planned",
+   "area": "abilities",
+   "why": "villagers holding Leech never plant the stance in a tactical fight (no villager path for the ability, as before 2026-12-16)",
+   "file": "src/js/godpath.js",
+   "find": "    'leech.leech_stance': { do: 'kit_leech', plan: (I) => (I.n < 2 && I.hp > 0.6 && leechWard(I) ? 6.5 : null) },",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-leech-dive.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-leech-no-redirect",
+   "area": "abilities",
+   "why": "a villager's stance drinks nothing: the ward takes the whole blow",
+   "file": "src/js/godpath.js",
+   "find": "    const half = Math.ceil(final / 2);\n    const hp0 = h.hp;",
+   "replace": "    const half = 0;\n    const hp0 = h.hp;",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-leech-dive.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-leech-any-distance",
+   "area": "abilities",
+   "why": "the stance covers allies anywhere on the board (the card says near you)",
+   "file": "src/js/godpath.js",
+   "find": "      Math.abs((x.mx || 0) - (t.mx || 0)) + Math.abs((x.my || 0) - (t.my || 0)) <= 2 && game.npcHasAbility(x.villagerId, 'leech'));",
+   "replace": "      game.npcHasAbility(x.villagerId, 'leech'));",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-leech-dive.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-leech-stance-never-lifts",
+   "area": "abilities",
+   "why": "a villager's Leech Stance never comes down at their next turn",
+   "file": "src/js/godpath.js",
+   "find": "      if (v && v.leechStance) delete v.leechStance;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-leech-dive.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-leech-unhooked",
+   "area": "abilities",
+   "why": "tbDamage never asks a villager in stance to take the blow",
+   "file": "src/js/game.js",
+   "find": "if (GPl && GPl.villagerLeech) final = GPl.villagerLeech(this, t, final, sourceKey);",
+   "replace": "if (GPl && GPl.villagerLeech) final = final;",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-leech-dive.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dive-unhooked",
+   "area": "abilities",
+   "why": "the fish duty never lets a Water Breathing holder dive (no villager path, as before 2026-12-16)",
+   "file": "src/js/game.js",
+   "find": "if (GPd && GPd.villagerDive && GPd.villagerDive(this, vid, best.t.type)) takes = Math.max(0, takes - 1);",
+   "replace": "if (false) takes = Math.max(0, takes - 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-leech-dive.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dive-ignores-temperament",
+   "area": "abilities",
+   "why": "a keeper's find goes into Haven's stash anyway (temperament ignored)",
+   "file": "src/js/godpath.js",
+   "find": "      if (shares && game.stashState) {",
+   "replace": "      if (game.stashState) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-leech-dive.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dive-every-water",
+   "area": "abilities",
+   "why": "a dive at any water, a pond included (the card needs creek or wetland)",
+   "file": "src/js/godpath.js",
+   "find": "      if (waterType !== 'creek' && waterType !== 'wetland') return null;\n      const v = game.state.village || {}, day",
+   "replace": "      const v = game.state.village || {}, day",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-leech-dive.js"
+    }
+   ]
+  },
+  {
+   "id": "duo-villager-ignores-requires-any",
+   "area": "abilities",
+   "why": "A villager finds a duo (or any path-wide synergy) through any one of its requires_any leg sets, as the player does; reading only requires leaves them none.",
+   "file": "src/js/game.js",
+   "find": "const sets = (syn.requires_any || [syn.requires || []])",
+   "replace": "const sets = ([syn.requires || []])",
+   "checks": [
+    {
+     "cmd": "scripts/test-duo-synergies.js"
+    }
+   ]
+  },
+  {
+   "id": "duo-godhood-ignores-requires-any",
+   "area": "godpath",
+   "why": "A duo counts toward the synergy leg of both its paths' godhoods; deriving legs from requires alone drops every requires_any synergy.",
+   "file": "src/js/godhood.js",
+   "find": "const legs = [].concat(sy.requires || [], ...(sy.requires_any || []))",
+   "replace": "const legs = (sy.requires || [])",
+   "checks": [
+    {
+     "cmd": "scripts/test-duo-synergies.js"
+    }
+   ]
+  },
+  {
+   "id": "duo-hammer-never-fires",
+   "area": "abilities",
+   "why": "Hammer and Anvil changes the board in the actual fight: the thing that hit an ally is shoved back and loses its swing.",
+   "file": "src/data/synergies.json",
+   "find": "\"say\": \"{name}: the thing that struck {target} is shouldered back",
+   "replace": "\"on\": \"never\", \"say\": \"{name}: the thing that struck {target} is shouldered back",
+   "checks": [
+    {
+     "cmd": "scripts/test-duo-synergies.js"
+    }
+   ]
+  },
+  {
+   "id": "roads-no-dawn-snapshot",
+   "area": "godpath",
+   "why": "Villagers' own roads are said as what the day added (C6); without the dawn's record of each road nothing is ever news.",
+   "file": "src/js/playloop-roads.js",
+   "find": "if (v) v.roadSnap = {",
+   "replace": "if (false) v.roadSnap = {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-roads.js"
+    }
+   ]
+  },
+  {
+   "id": "roads-temperament-ignored",
+   "area": "godpath",
+   "why": "How selfishly a villager holds their power follows their sharing temperament (Steve 2026-12-15: \"To varying degree of selfishness depending on personality\"); one voice for all fails it.",
+   "file": "src/js/playloop-roads.js",
+   "find": "return SELFISH.includes(sh) ? 'selfish' : GENEROUS.includes(sh) ? 'generous' : 'plain';",
+   "replace": "return 'plain';",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-roads.js"
+    }
+   ]
+  },
+  {
+   "id": "roads-bearer-road-silent",
+   "area": "godpath",
+   "why": "A villager on the bearer's own road says so, as rival or company (C6: their paths compete and cooperate with the player's in visible ways).",
+   "file": "src/js/playloop-roads.js",
+   "find": "if (mine && mine.path && call && call.path === mine.path && kind !== 'used')",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-roads.js"
+    }
+   ]
+  },
+  {
+   "id": "roads-fire-unhooked",
+   "area": "godpath",
+   "why": "The fire shows the villagers' roads (C6 done-when: the evening and the fire show villagers' progress in their words); the night screen must draw the section.",
+   "file": "src/js/playloop.js",
+   "find": "const roads = castMore || !S.PlayLoopRoads ? '' : S.PlayLoopRoads.nightSec(g, esc, 1);",
+   "replace": "const roads = '';",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-roads.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-bot-never-talks",
+   "area": "instruments",
+   "why": "The play-loop bot holds the evening's conversations at Haven, as a player reaches them through Everyone at Haven; without them villagers' own growth falls (villagers-own-paths grewShare, non-goal seeds 9101-9108: 0.797 with, 0.662 without before the 2026-12-16 merge; 0.741 with, 0.573 without after it, when the goal is no longer met there either way, so the goals-eval check had no passing baseline and the policy test checks the talk itself)",
+   "file": "scripts/policies/playloop.js",
+   "find": "capableTalk(Game, ctx);",
+   "replace": "void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-policy.js"
+    }
+   ]
+  },
+  {
+   "id": "table-shuts-physical",
+   "area": "table",
+   "why": "the Table seats only a bearer holding a System (magic) ability, so a physical build (human skills only) can never sit; the seat rules run on a bearer who holds no magic and must still price the seats. (paths-win cannot kill it after the 2026-12-16 merge: a bearer still physical at the end reached the Table in 2 of 16 runs and lost both by one point, evidence/2026-12-16/paths)",
+   "file": "src/js/table.js",
+   "find": "        const full = (typeof this.deedGateReady === 'function') ? this.deedGateReady() : { ok: false };",
+   "replace": "        if (!(((this.state.scholar || {}).abilities) || []).some(e => { const d = (typeof this.abilityDef === 'function') ? this.abilityDef(typeof e === 'string' ? e : (e && e.id)) : null; return d && d.lane === 'magic'; })) return { seat: 'none', detail: {} };\n        const full = (typeof this.deedGateReady === 'function') ? this.deedGateReady() : { ok: false };",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-seat-rules.js"
+    }
+   ]
   }
  ]
 }

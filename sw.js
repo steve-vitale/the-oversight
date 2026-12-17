@@ -160,6 +160,7 @@ const ASSETS = [
   "./src/js/placeLore.js?v=5d2540e12-20261212-235057",
   "./src/js/fieldChoices.js?v=5d2540e12-20261212-235057",
   "./src/js/systemFeed.js?v=5d2540e12-20261212-235057",
+  "./src/js/playloop-roads.js?v=5d2540e12-20261212-235057",
   "./src/js/intuitions.js?v=5d2540e12-20261212-235057",
   "./src/js/drama.js?v=5d2540e12-20261212-235057",
   "./src/js/move-anim.js?v=5d2540e12-20261212-235057",

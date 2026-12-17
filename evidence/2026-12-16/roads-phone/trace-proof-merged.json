@@ -1,0 +1,240 @@
+{
+ "stage": "proof",
+ "port": 58641,
+ "steps": [
+  "server 127.0.0.1:58641 (disposable)",
+  "--- 390x844",
+  "tap New Expedition",
+  "tap onward: \"Choose your story\"",
+  "tap the first home town",
+  "tap the first person: \"I am Kate\"",
+  "tap This is me. Begin.",
+  "tap Begin (expedition named)",
+  "tap onward: \"Open your eyes\"",
+  "tap the only way on: \"Join the others\"",
+  "the play loop is up",
+  "screenshot 00-dawn-390x844.png",
+  "dawn buttons: [\" [menu]\",\"Another way (1/3) [other]\",\"Forage What grows [forage]\",\"Hunt What runs [hunt]\",\"Explore What lies past [explore]\",\"Set out [setout]\",\"Stay and tend Haven [stay]\",\"Green Whisper Days ago the plants started leaning toward you\",\"Iron Gut Your stomach changed this week. Things that should \",\"The Touch Wounds close a little faster when your hands are o\"]",
+  "prepared: {\"ids\":[\"gen_2ac5xyc\",\"gen_6h13de6\",\"gen_ecgisrc\"],\"names\":[\"Austin\",\"A person, maybe 60s, with tattooed arms\",\"A person, maybe 50s, with thick glasses\"],\"news\":[{\"vid\":\"gen_2ac5xyc\",\"name\":\"Austin\",\"kind\":\"ability\",\"weight\":3,\"text\":\"The tracks are louder now. I could follow one with my eyes shut. Nobody else gets a say in what I do with it.\"},{\"vid\":\"gen_6h13de6\",\"name\":\"A person, maybe 60s, with tattooed arms\",\"kind\":\"level\",\"weight\":2,\"text\":\"My hands did it right the first time today. They have learned something. If it keeps one of us alive, it was worth it.\"},{\"vid\":\"gen_ecgisrc\",\"name\":\"A person, maybe 50s, with thick glasses\",\"kind\":\"used\",\"weight\":1,\"text\":\"I used it out there today, and it answered me. It is a start.\"}]}",
+  "tap the first System offer",
+  "tap stay: \"Stay and tend Haven\"",
+  "evening: voice=\"Austin: “The tracks are louder now.”\" layout={\"vh\":844,\"docH\":844,\"roads\":{\"top\":405,\"bottom\":428},\"primary\":{\"top\":768,\"bottom\":822},\"title\":{\"top\":251,\"bottom\":312}}",
+  "screenshot 01-evening-390x844.png",
+  "tap Go to the fire",
+  "fire: roads=\"Their own roads\\nAustin\\n“The tracks are louder now. I could follow one with my eyes shut. Nobody else gets a say in what I do with it.”\" layout={\"vh\":844,\"docH\":844,\"roads\":{\"top\":330,\"bottom\":434},\"primary\":{\"top\":718,\"bottom\":772},\"title\":{\"top\":209,\"bottom\":270}}",
+  "screenshot 02-fire-390x844.png",
+  "tap Sleep",
+  "after Sleep: {\"day\":2,\"snapDay\":2,\"news\":0}",
+  "screenshot 03-next-dawn-390x844.png",
+  "--- 390x736",
+  "tap New Expedition",
+  "tap onward: \"Choose your story\"",
+  "tap the first home town",
+  "tap the first person: \"I am Autumn\"",
+  "tap This is me. Begin.",
+  "tap Begin (expedition named)",
+  "tap onward: \"Open your eyes\"",
+  "tap the only way on: \"Join the others\"",
+  "the play loop is up",
+  "screenshot 00-dawn-390x736.png",
+  "dawn buttons: [\" [menu]\",\"Another way (1/3) [other]\",\"Forage What grows [forage]\",\"Hunt What runs [hunt]\",\"Explore What lies past [explore]\",\"Set out [setout]\",\"Stay and tend Haven [stay]\",\"Night Eyes The dark stopped bothering you days ago. You see \",\"The Touch Wounds close a little faster when your hands are o\",\"Iron Gut Your stomach changed this week. Things that should \"]",
+  "prepared: {\"ids\":[\"gen_oaud4tk\",\"gen_kzvcypm\",\"gen_2uwl91k\"],\"names\":[\"A woman, maybe 50s\",\"A person, maybe 30s\",\"A person, maybe 40s, with a limp\"],\"news\":[{\"vid\":\"gen_oaud4tk\",\"name\":\"A woman, maybe 50s\",\"kind\":\"ability\",\"weight\":3,\"text\":\"The tracks are louder now. I could follow one with my eyes shut. Nobody else gets a say in what I do with it.\"},{\"vid\":\"gen_kzvcypm\",\"name\":\"A person, maybe 30s\",\"kind\":\"level\",\"weight\":2,\"text\":\"My hands did it right the first time today. They have learned something. Whatever it is, it is Haven's too.\"},{\"vid\":\"gen_2uwl91k\",\"name\":\"A person, maybe 40s, with a limp\",\"kind\":\"used\",\"weight\":1,\"text\":\"I used it out there today, and it answered me. It is a start.\"}]}",
+  "tap the first System offer",
+  "tap stay: \"Stay and tend Haven\"",
+  "evening: voice=\"A woman, maybe 50s: “The tracks are louder now.”\" layout={\"vh\":736,\"docH\":752,\"roads\":{\"top\":374,\"bottom\":420},\"primary\":{\"top\":676,\"bottom\":730},\"title\":{\"top\":219,\"bottom\":281}}",
+  "screenshot 01-evening-390x736.png",
+  "tap Go to the fire",
+  "fire: roads=\"Their own roads\\nA woman, maybe 50s\\n“The tracks are louder now. I could follow one with my eyes shut. Nobody else gets a say in what I do with it.”\" layout={\"vh\":736,\"docH\":736,\"roads\":{\"top\":242,\"bottom\":346},\"primary\":{\"top\":610,\"bottom\":664},\"title\":{\"top\":134,\"bottom\":190}}",
+  "screenshot 02-fire-390x736.png",
+  "tap Sleep",
+  "after Sleep: {\"day\":2,\"snapDay\":2,\"news\":0}",
+  "screenshot 03-next-dawn-390x736.png",
+  "server stopped"
+ ],
+ "views": {
+  "390x844": {
+   "prep": {
+    "ids": [
+     "gen_2ac5xyc",
+     "gen_6h13de6",
+     "gen_ecgisrc"
+    ],
+    "names": [
+     "Austin",
+     "A person, maybe 60s, with tattooed arms",
+     "A person, maybe 50s, with thick glasses"
+    ],
+    "news": [
+     {
+      "vid": "gen_2ac5xyc",
+      "name": "Austin",
+      "kind": "ability",
+      "weight": 3,
+      "text": "The tracks are louder now. I could follow one with my eyes shut. Nobody else gets a say in what I do with it."
+     },
+     {
+      "vid": "gen_6h13de6",
+      "name": "A person, maybe 60s, with tattooed arms",
+      "kind": "level",
+      "weight": 2,
+      "text": "My hands did it right the first time today. They have learned something. If it keeps one of us alive, it was worth it."
+     },
+     {
+      "vid": "gen_ecgisrc",
+      "name": "A person, maybe 50s, with thick glasses",
+      "kind": "used",
+      "weight": 1,
+      "text": "I used it out there today, and it answered me. It is a start."
+     }
+    ]
+   },
+   "evening": {
+    "voice": "Austin: “The tracks are louder now.”",
+    "layout": {
+     "vh": 844,
+     "docH": 844,
+     "roads": {
+      "top": 405,
+      "bottom": 428
+     },
+     "primary": {
+      "top": 768,
+      "bottom": 822
+     },
+     "title": {
+      "top": 251,
+      "bottom": 312
+     }
+    }
+   },
+   "fire": {
+    "roads": "Their own roads\nAustin\n“The tracks are louder now. I could follow one with my eyes shut. Nobody else gets a say in what I do with it.”",
+    "layout": {
+     "vh": 844,
+     "docH": 844,
+     "roads": {
+      "top": 330,
+      "bottom": 434
+     },
+     "primary": {
+      "top": 718,
+      "bottom": 772
+     },
+     "title": {
+      "top": 209,
+      "bottom": 270
+     }
+    }
+   },
+   "dawn": {
+    "day": 2,
+    "snapDay": 2,
+    "news": 0
+   },
+   "errors": [
+    "warning: Service Worker registration blocked by Playwright",
+    "warning: Offline worker registration failed: TypeError: Cannot read properties of undefined (reading 'waiting')\n    at http://127.0.0.1:58641/:382:33",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio"
+   ]
+  },
+  "390x736": {
+   "prep": {
+    "ids": [
+     "gen_oaud4tk",
+     "gen_kzvcypm",
+     "gen_2uwl91k"
+    ],
+    "names": [
+     "A woman, maybe 50s",
+     "A person, maybe 30s",
+     "A person, maybe 40s, with a limp"
+    ],
+    "news": [
+     {
+      "vid": "gen_oaud4tk",
+      "name": "A woman, maybe 50s",
+      "kind": "ability",
+      "weight": 3,
+      "text": "The tracks are louder now. I could follow one with my eyes shut. Nobody else gets a say in what I do with it."
+     },
+     {
+      "vid": "gen_kzvcypm",
+      "name": "A person, maybe 30s",
+      "kind": "level",
+      "weight": 2,
+      "text": "My hands did it right the first time today. They have learned something. Whatever it is, it is Haven's too."
+     },
+     {
+      "vid": "gen_2uwl91k",
+      "name": "A person, maybe 40s, with a limp",
+      "kind": "used",
+      "weight": 1,
+      "text": "I used it out there today, and it answered me. It is a start."
+     }
+    ]
+   },
+   "evening": {
+    "voice": "A woman, maybe 50s: “The tracks are louder now.”",
+    "layout": {
+     "vh": 736,
+     "docH": 752,
+     "roads": {
+      "top": 374,
+      "bottom": 420
+     },
+     "primary": {
+      "top": 676,
+      "bottom": 730
+     },
+     "title": {
+      "top": 219,
+      "bottom": 281
+     }
+    }
+   },
+   "fire": {
+    "roads": "Their own roads\nA woman, maybe 50s\n“The tracks are louder now. I could follow one with my eyes shut. Nobody else gets a say in what I do with it.”",
+    "layout": {
+     "vh": 736,
+     "docH": 736,
+     "roads": {
+      "top": 242,
+      "bottom": 346
+     },
+     "primary": {
+      "top": 610,
+      "bottom": 664
+     },
+     "title": {
+      "top": 134,
+      "bottom": 190
+     }
+    }
+   },
+   "dawn": {
+    "day": 2,
+    "snapDay": 2,
+    "news": 0
+   },
+   "errors": [
+    "warning: Service Worker registration blocked by Playwright",
+    "warning: Offline worker registration failed: TypeError: Cannot read properties of undefined (reading 'waiting')\n    at http://127.0.0.1:58641/:382:33",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio"
+   ]
+  }
+ }
+}
