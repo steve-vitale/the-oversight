@@ -6,8 +6,10 @@
 // usually falls first, so the seat it waited for was never taken. The bot
 // now sits while the seat is still there when Haven is down to five people,
 // on the last empty night before the scattering, or when the pantry is under
-// two days and Haven has fewer people than a week ago. The evening ask is driven through the bot's own eveningAsks with a
-// stand-in for the game's surface, so each case reads what the bot pressed.
+// two days and Haven has fewer people than a week ago. The seat is a standing
+// row at the fire (Steve 2026-12-17), driven through the bot's own
+// standingRows with a stand-in for the game's surface, so each case reads
+// what the bot pressed.
 const { table } = require('./policies/playloop.js');
 
 let pass = 0, fail = 0;
@@ -17,17 +19,17 @@ function evening({ judge = false, roster, pantry, day = 40, hist = {}, seatOk = 
   const pressed = [];
   const P = {
     over: () => false, inCombat: () => false, inTableFight: () => false,
-    havenAsks: () => [{ id: 'table', kind: 'table', later: true, choices: [{ id: 'seat', label: 'Take your seat', ok: seatOk }] }],
+    havenGatherings: () => [{ id: 'table:seat', group: 'table', label: 'Take your seat at the Table', ok: seatOk }],
     tableJudge: () => judge,
     reserve: () => reserve,
     status: () => ({ rosterCount: roster, pantryDays: pantry }),
     st: () => ({ scholar: { day } }),
-    havenAnswer: (a, c) => { pressed.push(a + ':' + c); return { ok: true }; },
+    havenGatherDo: (id) => { pressed.push(id); return { ok: true }; },
   };
   const ctx = { plRosterHist: hist };
   const was = process.env.PL_TABLE_STRICT;
   if (strict) process.env.PL_TABLE_STRICT = '1'; else delete process.env.PL_TABLE_STRICT;
-  try { table.eveningAsks(P, ctx); } finally { if (was == null) delete process.env.PL_TABLE_STRICT; else process.env.PL_TABLE_STRICT = was; }
+  try { table.standingRows(P, ctx); } finally { if (was == null) delete process.env.PL_TABLE_STRICT; else process.env.PL_TABLE_STRICT = was; }
   return { pressed, ctx };
 }
 
@@ -62,6 +64,28 @@ r = evening({ roster: 4, pantry: 10, seatOk: false });
 ok(!r.pressed.length, 'a seat that is not ready is never pressed, last chance or not');
 r = evening({ roster: 4, pantry: 10, strict: true });
 ok(!r.pressed.length && r.ctx.plTableWaits === 1, 'PL_TABLE_STRICT=1 keeps the shared judgment alone (the A/B arm)');
+
+// The evening looks at the fire's standing rows every night, after the asks
+// (the seat is no longer an ask, so a bot that read only the asks would never
+// sit).
+{
+  let x = 7;
+  const was = global.__policyRandom;
+  global.__policyRandom = () => (x = (x * 16807) % 2147483647) / 2147483647;
+  const pressed = [];
+  const P = {
+    over: () => false, inCombat: () => false, inTableFight: () => false,
+    havenAsks: () => [], havenPeople: () => [],
+    havenGatherings: () => [{ id: 'table:seat', group: 'table', label: 'Take your seat at the Table', ok: true }],
+    havenGatherDo: (id) => { pressed.push(id); return { ok: true }; },
+    tableJudge: () => true, reserve: () => null,
+    status: () => ({ rosterCount: 12, pantryDays: 10 }),
+    st: () => ({ scholar: { day: 40 } }),
+  };
+  const ctx = {};
+  try { table.evening(P, ctx); } finally { global.__policyRandom = was; }
+  ok(pressed.includes('table:seat') && ctx.plTableSeat === 1, 'the evening reads the fire\'s standing seat row and sits when the judgment says go');
+}
 
 console.log(`\ntable-last-chance: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

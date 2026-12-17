@@ -2578,8 +2578,8 @@
    "area": "table",
    "why": "the evening's seat can be pressed when the Table says it is not ready; test-table-evening.js must see the unready seat offered as pressable",
    "file": "src/js/havenLife.js",
-   "find": "choices: [ch('seat', 'Take your seat', '', !!tp.ready, tp.why || '')], later: true };",
-   "replace": "choices: [ch('seat', 'Take your seat', '', true, '')], later: true };",
+   "find": "label: 'Take your seat at the Table', sub, ok: !!tp.ready, why: tp.why || '' });",
+   "replace": "label: 'Take your seat at the Table', sub, ok: true, why: '' });",
    "checks": [
     {
      "cmd": "scripts/test-table-evening.js"
@@ -2591,8 +2591,8 @@
    "area": "table",
    "why": "the evening's seat skips who sits (tableOfferSeatTaker) and sits as the bearer; test-table-evening.js must see no seat-taker choice",
    "file": "src/js/havenLife.js",
-   "find": "      answer: (G, tp) => { const r = G.tableOfferSeatTaker ? G.tableOfferSeatTaker() : G.tableTakeSeat();",
-   "replace": "      answer: (G, tp) => { const r = G.tableTakeSeat();",
+   "find": "      if (k === 'table') { const r = G.tableOfferSeatTaker ? G.tableOfferSeatTaker() : G.tableTakeSeat();",
+   "replace": "      if (k === 'table') { const r = G.tableTakeSeat();",
    "checks": [
     {
      "cmd": "scripts/test-table-evening.js"
@@ -5245,6 +5245,58 @@
    "checks": [
     {
      "cmd": "scripts/test-muster-partial.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seat-asked-every-evening",
+   "area": "table",
+   "why": "the Table's seat goes back to an evening ask, about 15 asks a run (Steve 2026-12-17: \"It will get annoying if we ask them about the table every morning after it's available. Make it an option in haven once unlocked.\"); test-table-evening.js must see no table ask",
+   "file": "src/js/havenLife.js",
+   "find": "    // The Table's seat and a located titan's verbs are standing rows at the",
+   "replace": "    { kind: 'table', when: G => (G.tablePreview ? G.tablePreview() : null), ask: (G, tp) => ({ eyebrow: 'The Table', text: 'The Table is set.', choices: [ch('seat', 'Take your seat', '', !!tp.ready, tp.why || '')], later: true }), answer: (G) => G.tableOfferSeatTaker() },\n    // The Table's seat and a located titan's verbs are standing rows at the",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-evening.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seat-row-missing",
+   "area": "table",
+   "why": "the Table is set but the fire has no seat row, so the play loop can never sit (Steve 2026-12-17: \"It will get annoying if we ask them about the table every morning after it's available. Make it an option in haven once unlocked.\"); test-table-evening.js must see the standing row",
+   "file": "src/js/havenLife.js",
+   "find": "        if (tp) {\n          const doors = tp.doors.length",
+   "replace": "        if (false) {\n          const doors = tp.doors.length",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-evening.js"
+    }
+   ]
+  },
+  {
+   "id": "titan-rows-missing",
+   "area": "table",
+   "why": "a located titan's war council and Haven's commitment reach neither the evening nor the fire, so the play loop cannot answer a titan; test-table-evening.js must see the titan rows",
+   "file": "src/js/havenLife.js",
+   "find": "        for (const a of (G.titanSelfActions ? G.titanSelfActions() : [])) out.push(",
+   "replace": "        for (const a of []) out.push(",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-evening.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-standing-rows-unread",
+   "area": "instruments",
+   "why": "the play-loop bot reads only the evening asks, so with the seat a standing row it never sits at the Table; test-table-last-chance.js must see the evening sit",
+   "file": "scripts/policies/playloop.js",
+   "find": "    standingRows(P, ctx);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-last-chance.js"
     }
    ]
   }

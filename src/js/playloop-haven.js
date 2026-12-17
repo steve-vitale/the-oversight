@@ -18,7 +18,7 @@
 // consumes:
 //   - Game.havenAsks/havenAnswer/havenPeople/havenPersonActs/havenPersonDo/havenTalkState/havenTalkReply/havenTalkEnd/havenGatherings/havenGatherDo (havenLife.js)
 //   - Game.fieldStoreActions/fieldStoreBuryOptions/fieldStoreDo/snaresOnMap (fieldStores.js), Game.fieldChoices (fieldChoices.js: its snare row replaces ours)
-//   - Game.chooseTableOption, state.scholar.tableChoices (table.js), Scattering.PlayLoop.ui (playloop.js)
+//   - Game.chooseTableOption, Game.tablePreview, state.scholar.tableChoices (table.js), Scattering.PlayLoop.ui (playloop.js)
 (function () {
   'use strict';
   if (typeof document === 'undefined' || typeof window === 'undefined') return;
@@ -73,7 +73,7 @@
     try { gather = g.havenGatherings(); } catch (e) { console.warn('[playloop-haven] gatherings', e); }
     // The fire's own gatherings first, then the links, the neighbours, the
     // ladder and the relay, each under its own small heading.
-    const HEAD = { fire: 'The fire', links: 'The links', neighbours: 'The neighbours', standing: 'Standing', relay: 'The relay' };
+    const HEAD = { table: 'The Table', titan: 'The titan', fire: 'The fire', links: 'The links', neighbours: 'The neighbours', standing: 'Standing', relay: 'The relay' };
     const rows = people.map(p => btn(`data-plh-person="${esc(p.vid)}"`, p.name, p.line || p.tone));
     for (const grp of Object.keys(HEAD)) {
       const xs = gather.filter(x => (x.group || 'fire') === grp);
@@ -142,7 +142,12 @@
   function peopleRow() {
     let n = 0;
     try { n = (G().havenPeople() || []).length; } catch (e) { console.warn('[playloop-haven] count', e); }
-    return btn('data-plh="list"', "Haven's people", n ? `${n} at the fire · talk, help, the fire's business` : "The fire's business");
+    // The Table, once set, is a standing row in this list, never an evening
+    // ask (Steve 2026-12-17); the row says it is there.
+    let table = false;
+    try { table = !!(G().tablePreview && G().tablePreview()); } catch (e) { console.warn('[playloop-haven] table row', e); }
+    const biz = table ? "the Table is set · the fire's business" : "the fire's business";
+    return btn('data-plh="list"', "Haven's people", n ? `${n} at the fire · talk, help, ${biz}` : biz.charAt(0).toUpperCase() + biz.slice(1));
   }
 
   // ---------- the Table ----------

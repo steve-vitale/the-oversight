@@ -2,12 +2,12 @@
 // system: haven-life
 // description: Haven's social life as the play loop's evening decisions (ledger C12, Steve 2026-12-15: "So many social mechanics."; and C13, the Table seat and titans' musters). The classic screens reach these through "Everyone at Haven" (the beats row, the Haven panel, the person card, the chat box, the feast sheet, the grave markers). This layer gathers the same decisions, with the classic's own authored words, as data the play loop draws one at a time and the play-loop bot answers: what Haven is waiting on you for (asks), the people at Haven and what you can do with each (people), and what you can call the whole fire to (gatherings). Every choice runs the game's own function, the one the classic button runs. Nothing here decides an outcome.
 // provides:
-//   - havenAsks() -> [{id, kind, eyebrow, text, choices:[{id, label, sub, ok, why}]}] every decision Haven is waiting on: the long way home (a changed reunion, a village on the road), beats (fold-in, a beg, raiders, a contested fire, petitioners, a crisis, the muster, lingerers, aid quests, relief, aid offered or begged, the System's favor), applications, the realm's links (demands, calls, crises, renegotiations, the first accord, a counter-offer, a war party), the national court and the Broken Crown, the relay (who holds it, a System scene on the wires), stage choices, a leadership challenge, a justice confrontation, the Table's seat and the titans' war
+//   - havenAsks() -> [{id, kind, eyebrow, text, choices:[{id, label, sub, ok, why}]}] every decision Haven is waiting on: the long way home (a changed reunion, a village on the road), beats (fold-in, a beg, raiders, a contested fire, petitioners, a crisis, the muster, lingerers, aid quests, relief, aid offered or begged, the System's favor), applications, the realm's links (demands, calls, crises, renegotiations, the first accord, a counter-offer, a war party), the national court and the Broken Crown, the relay (who holds it, a System scene on the wires), stage choices, a leadership challenge, a justice confrontation
 //   - havenAnswer(askId, choiceId) -> {ok, why}: runs the classic answer for that choice
 //   - havenPeople() -> [{vid, name, line, acts}] Haven's people here tonight and what you can do with each
 //   - havenPersonActs(vid) -> [{id, label, sub, ok, why, opts?}] the person card's verbs (talk, give food, ask for help, ask about, comfort, amends, mediate, support, rally, confront, their request, a use-name)
 //   - havenPersonDo(vid, actId, arg) -> {ok, why, naming?}: runs the verb (startConvo, giveFood, assignTask, askAbout, comfort, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, completeVillageQuest, bestowUseName)
-//   - havenGatherings() -> [{id, group, label, sub, ok, why}] the whole fire: a feast, the graves, a shelter (fire); the realm's links (tribute, grain, the old debt, the aid debt, asking for aid, renegotiate, bid, break away, the league granary); the neighbours (propose a link, a covenant, a trade league, an understanding, muster a war party, sow a feud, feed a famine); the standing ladder (the feast bundle's buy-out, a capstone deed); the relay (the holder's log, a confrontation, the bearer's own verbs and abilities); backing someone for the Table
+//   - havenGatherings() -> [{id, group, label, sub, ok, why}] the whole fire: a feast, the graves, a shelter (fire); the realm's links (tribute, grain, the old debt, the aid debt, asking for aid, renegotiate, bid, break away, the league granary); the neighbours (propose a link, a covenant, a trade league, an understanding, muster a war party, sow a feud, feed a famine); the standing ladder (the feast bundle's buy-out, a capstone deed); the relay (the holder's log, a confrontation, the bearer's own verbs and abilities); the Table (its seat, standing once the Table is set, and backing someone for it); a located titan (the war council, Haven's commitment, arming the allies, the chaos road)
 //   - havenGatherDo(id, arg) -> {ok, why}
 //   - havenTalk(vid) -> {ok}: opens the conversation (startConvo)
 //   - havenTalkState(vid) -> {active, name, line, last, choices} (convoUI)
@@ -20,7 +20,8 @@
 //   - one_at_a_time: asks come in the classic row's order; the play loop shows the first (code: havenAsks)
 //   - adults_only: naming is a use-name for a living adult resident, through useNameAvailable and bestowUseName; there are no newborns (code: havenPersonActs 'usename')
 //   - doesnt_show: people show as Haven knows them (displayName), trust as the game's own bands (trustTone), never numbers (code: havenPeople)
-//   - table_never_gates_on_godhood: the seat is offered exactly when tablePreview says it is ready; nothing here reads godhood (code: ASKS table)
+//   - table_never_gates_on_godhood: the seat is offered exactly when tablePreview says it is ready; nothing here reads godhood (code: havenGatherings table)
+//   - standing_not_asked: the Table's seat and a located titan's verbs are standing rows at the fire, never an evening ask (Steve 2026-12-17: "It will get annoying if we ask them about the table every morning after it's available. Make it an option in haven once unlocked."); the classic keeps them in the Haven panel and the camp bar the same way (code: havenGatherings table, titan)
 // consumes:
 //   - state.pendingFold/pendingBeg/pendingRaidDefense/pendingSuccession/pendingPetition/pendingAidQuest/activeAidQuest/relief/pendingAidOffer/pendingAidBeg/pendingSystemFavor/pendingCounter/pendingRaid/pendingAccord/pendingGlobal, village.shelterMustered, village.challenge
 //   - answerFoldOffer, answerBeg, answerRaidDefense, answerSuccession, petitionInterview, conductPetitionMoot, answerPetition, aidCrisis, aidCryAbilities, callForHelp, shelterStandDown, shelterMuster, shelterThreatNearHaven, musterKnown, musterSortieParty, shelterSortie, shelterCallHelp, lingeringRaiders, answerLingerer, answerAidQuest, handInAidQuest, abandonAidQuest, answerRelief, answerAidOffer, answerAidBeg, answerSystemFavor, mshipState, judgeApplication, acceptApplication, refuseApplication, villageLinks, answerDemand, answerDefenseCall, answerTradeCall, answerCovenantCrisis, answerRenegotiation, answerAccord, answerCounter, answerRaid, answerGlobalChoice, stageChoicesOpen, answerStageChoice, challengeSiteOptions, yieldChallenge, standGround, justicePendingConfront, justiceRespond, justiceRestitutionOwed, tablePreview, tableOfferSeatTaker, tableFacilitate, villagerAscensionScore, titanSelfActions, titanSelfDo
@@ -303,22 +304,9 @@
         return { eyebrow: 'Village justice', text: `${G.displayName(p.vid)} confronts you about what you've done. Answer it: pay restitution, or refuse and face the vote.`, choices };
       },
       answer: (G, p, c) => G.justiceRespond(c) },
-    // THE TABLE SEAT (Steve 2026-10-14): an option at Haven once the table
-    // is set, priced live until you sit (the Haven panel's seat row).
-    { kind: 'table', when: G => (G.tablePreview ? G.tablePreview() : null),
-      ask: (G, tp) => {
-        const doors = tp.doors.length ? tp.doors.join(', ') : 'none yet';
-        let text = `The Table is set. As your run stands today: a ${tp.seat} seat; open doors: ${doors}. Nothing is final until you sit.`;
-        if (tp.overtime) text += ` OVERTIME ×${tp.overtime} — reruns hit harder, raids come sooner. Standing −${tp.standingCost}${tp.losses ? ` (${tp.losses} lost)` : ''}.`;
-        if (tp.key) text += ' The key is yours: every door now ends with THE HOSTS.';
-        if (tp.fullShortfall) text += ' ' + strip(tp.fullShortfall);
-        return { eyebrow: 'The Table', text, choices: [ch('seat', 'Take your seat', '', !!tp.ready, tp.why || '')], later: true };
-      },
-      answer: (G, tp) => { const r = G.tableOfferSeatTaker ? G.tableOfferSeatTaker() : G.tableTakeSeat(); if (r && !r.ok && r.msg) G.say(r.msg); return r; } },
-    // TITANS: the war council, the call, Haven's commitment, the camp (titans.js titanSelfActions).
-    { kind: 'titan', when: G => { try { const a = G.titanSelfActions ? G.titanSelfActions() : []; return a.length ? a : null; } catch (e) { return null; } },
-      ask: (G, acts) => ({ eyebrow: 'The titan', text: strip(acts[0].hint || 'A titan walks the region. Haven can answer it.'), choices: acts.map(a => ch(a.id, strip(a.label).replace(/^[^A-Za-z0-9"]+/, ''), strip(a.hint || ''))), later: true }),
-      answer: (G, acts, c) => G.titanSelfDo(c) },
+    // The Table's seat and a located titan's verbs are standing rows at the
+    // fire (havenGatherings), never an evening ask: asked every evening once
+    // available, they came to about 15 asks a run (review 2026-12-17).
   ];
 
   function residents(G) {
@@ -485,6 +473,23 @@
     // ---- the whole fire ----
     havenGatherings() {
       const G = this, out = [];
+      // THE TABLE SEAT (Steve 2026-10-14): an option at Haven once the table
+      // is set, priced live until you sit (the Haven panel's seat row).
+      try {
+        const tp = G.tablePreview ? G.tablePreview() : null;
+        if (tp) {
+          const doors = tp.doors.length ? tp.doors.join(', ') : 'none yet';
+          let sub = `A ${tp.seat} seat as the run stands; doors: ${doors}`;
+          if (tp.overtime) sub += `; overtime ×${tp.overtime}, standing −${tp.standingCost}`;
+          if (tp.key) sub += '; the key is yours';
+          out.push({ id: 'table:seat', group: 'table', label: 'Take your seat at the Table', sub, ok: !!tp.ready, why: tp.why || '' });
+        }
+      } catch (e) { console.warn('[havenLife] table', e && e.message); }
+      // TITANS: the war council, Haven's commitment, arming the allies, the
+      // chaos road (titans.js titanSelfActions; the classic camp bar's verbs).
+      try {
+        for (const a of (G.titanSelfActions ? G.titanSelfActions() : [])) out.push({ id: a.id, group: 'titan', label: strip(a.label).replace(/^[^A-Za-z0-9"]+/, ''), sub: strip(a.hint || ''), ok: true });
+      } catch (e) { console.warn('[havenLife] titan', e && e.message); }
       try {
         const rosterN = (G.villageRoster ? G.villageRoster().length : 12) || 12;
         const away = Object.keys((G.state.village || {}).away || {}).filter(id => id !== G.villagerId).length;
@@ -618,7 +623,7 @@
         if (G.tablePreview && G.tablePreview() && G.tableFacilitate) {
           const cands = residents(G).map(id => ({ id, sc: G.villagerAscensionScore ? G.villagerAscensionScore(id) : { score: 0 } }))
             .sort((a, b) => (b.sc.score || 0) - (a.sc.score || 0)).slice(0, 3);
-          for (const c of cands) out.push({ id: 'back:teach:' + c.id, label: `Back ${G.displayName(c.id)} for the Table: teach`, sub: 'The god needs someone to build the door', ok: true }, { id: 'back:shield:' + c.id, label: `Back ${G.displayName(c.id)} for the Table: shield`, sub: '', ok: true });
+          for (const c of cands) out.push({ id: 'back:teach:' + c.id, group: 'table', label: `Back ${G.displayName(c.id)} for the Table: teach`, sub: 'The god needs someone to build the door', ok: true }, { id: 'back:shield:' + c.id, group: 'table', label: `Back ${G.displayName(c.id)} for the Table: shield`, sub: '', ok: true });
         }
       } catch (e) { console.warn('[havenLife] back', e && e.message); }
       return out;
@@ -644,6 +649,8 @@
       if (k === 'tribute') return { ok: !!G.payTribute(a) };
       if (k === 'grain') return { ok: !!G.tendLink(a) };
       if (k === 'back') { const r = G.tableFacilitate(a, b); return { ok: !(r && r.ok === false), result: r }; }
+      if (k === 'table') { const r = G.tableOfferSeatTaker ? G.tableOfferSeatTaker() : G.tableTakeSeat(); if (r && !r.ok && r.msg) G.say(r.msg); return { ok: !(r && r.ok === false), result: r }; }
+      if (k === 'titan') { const r = G.titanSelfDo(id); return { ok: !(r && r.ok === false), result: r }; }
       const said = r => ({ ok: !(r == null || r === false || (r && r.ok === false)), result: r });
       if (k === 'arrears') return said(G.callInArrears(a));
       if (k === 'forgive') return said(G.forgiveArrears(a));

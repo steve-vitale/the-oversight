@@ -944,22 +944,7 @@ function eveningAsks(P, ctx) {
     bump(ctx, 'plAskSeen'); bump(ctx, 'plAskSeen_' + a.kind);
     if (skip.has(a.kind)) { bump(ctx, 'plAskSkipped'); continue; }
     let c = null;
-    if (a.kind === 'table') {
-      bump(ctx, 'plTableOffered');
-      const seat = a.choices.find(x => x.id === 'seat' && x.ok !== false);
-      if (!seat) continue;
-      bump(ctx, 'plTableReady');
-      if (!P.tableJudge() && !tableLastChance(P, ctx)) { bump(ctx, 'plTableWaits'); continue; }
-      if (!P.tableJudge()) bump(ctx, 'plTableLastChance');
-      c = seat;
-    } else if (a.kind === 'titan') {
-      const by = re => a.choices.find(x => re.test(x.id));
-      const sat = ctx.plTitanCouncil || {};
-      const council = by(/^titan:council:/);
-      if (council && !sat[council.id]) { sat[council.id] = 1; ctx.plTitanCouncil = sat; c = council; }
-      else c = (rnd() < 0.5 && by(/^titan:commit:/)) || (rnd() < 0.3 && by(/^titan:outfit:/)) || null;
-      if (!c) continue;
-    } else if (a.kind === 'aid' && process.env.PL_AID !== 'old') {
+    if (a.kind === 'aid' && process.env.PL_AID !== 'old') {
       c = aidAnswer(P, a);
       if (!c) { bump(ctx, 'plAidHeld'); continue; }
     } else if (a.kind === 'pet' && process.env.PL_PET !== 'old') {
@@ -980,11 +965,46 @@ function eveningAsks(P, ctx) {
     const r = P.havenAnswer(a.id, c.id);
     bump(ctx, 'plAskAnswered'); bump(ctx, 'plAsk_' + a.kind);
     if (r && r.ok) bump(ctx, 'plAskOk_' + a.kind);
-    // The commit asks to be pressed twice ("tap again").
-    if (a.kind === 'titan' && /^titan:commit:/.test(c.id)) { const r2 = P.havenAnswer(a.id, c.id); if (r2 && r2.ok) bump(ctx, 'plTitanCommit'); }
-    if (a.kind === 'table') { bump(ctx, 'plTableSeat'); tableScreen(P, ctx); }
     if (P.st().scholar.tableChoices) tableScreen(P, ctx);
   }
+}
+// The Table's seat and a located titan's verbs are standing rows at the fire
+// (havenLife.js havenGatherings), never an evening ask (Steve 2026-12-17). A
+// player looks at them when they choose: the seat when the shared judgment
+// or the last chance says sit; the titan's war council once, then Haven's
+// blades and the allies' arms now and then.
+function standingRows(P, ctx) {
+  const gs = P.havenGatherings() || [];
+  const seat = gs.find(x => x.id === 'table:seat');
+  if (seat) {
+    bump(ctx, 'plTableOffered');
+    if (seat.ok !== false) {
+      bump(ctx, 'plTableReady');
+      if (!P.tableJudge() && !tableLastChance(P, ctx)) bump(ctx, 'plTableWaits');
+      else {
+        if (!P.tableJudge()) bump(ctx, 'plTableLastChance');
+        const r = P.havenGatherDo(seat.id);
+        bump(ctx, 'plTableSeat');
+        if (r && r.ok) tableScreen(P, ctx);
+        return;
+      }
+    }
+  }
+  const by = re => gs.find(x => re.test(x.id) && x.ok !== false);
+  const sat = ctx.plTitanCouncil || {};
+  const council = by(/^titan:council:/);
+  let c = null;
+  if (council && !sat[council.id]) { sat[council.id] = 1; ctx.plTitanCouncil = sat; c = council; }
+  else {
+    const commit = by(/^titan:commit:/), outfit = by(/^titan:outfit:/);
+    c = (commit && rnd() < 0.5 && commit) || (outfit && rnd() < 0.3 && outfit) || null;
+  }
+  if (!c) return;
+  const r = P.havenGatherDo(c.id);
+  bump(ctx, 'plTitan_' + c.id.split(':')[1]);
+  // The commit asks to be pressed twice ("tap again").
+  if (/^titan:commit:/.test(c.id) && r && r.ok) { const r2 = P.havenGatherDo(c.id); if (r2 && r2.ok) bump(ctx, 'plTitanCommit'); }
+  if (P.st().scholar.tableChoices) tableScreen(P, ctx);
 }
 // The Table's own screen: the engine's prompt and options, pressed one at
 // a time (chooseTableOption), chosen by capable's scoring.
@@ -1081,6 +1101,8 @@ function evening(P, ctx) {
     (ctx.plRosterHist = ctx.plRosterHist || {})[(P.st().scholar || {}).day || 0] = P.status().rosterCount || 0;
     eveningAsks(P, ctx);
     if (P.over() || P.inCombat()) return;
+    standingRows(P, ctx);
+    if (P.over() || P.inCombat()) return;
     if (P.st().scholar.tableChoices) tableScreen(P, ctx);
     people(P, ctx, days);
     gatherings(P, ctx, days);
@@ -1160,4 +1182,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer }, dawn: { restAtDawn, dayOut }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason } };
