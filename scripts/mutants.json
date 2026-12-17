@@ -2717,6 +2717,32 @@
    ]
   },
   {
+   "id": "playloop-bot-walks-out-hurt",
+   "area": "instruments",
+   "why": "Hurt at dawn (Health under 40 of 100) with food at home, the play-loop bot rests at Haven as a player would; without the read a guide caught twice was walked out at 20 HP on day 7 and died (w6, 2026-12-17). 40 was neutral for the village on 64 non-goal holdouts, 70 lost 9 more villages (evidence/2026-12-17/playloop-rest)",
+   "file": "scripts/policies/playloop.js",
+   "find": "  return hp < h && days >= 1;",
+   "replace": "  return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-policy.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-rest-ignores-empty-pantry",
+   "area": "instruments",
+   "why": "With under a day of food at home, the hurt bearer still goes out: someone has to bring food in (the dawn rest read yields to an empty pantry, evidence/2026-12-17/playloop-rest)",
+   "file": "scripts/policies/playloop.js",
+   "find": "  return hp < h && days >= 1;",
+   "replace": "  return hp < h;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-policy.js"
+    }
+   ]
+  },
+  {
    "id": "food-store-kept-vanishes",
    "area": "food",
    "why": "a keeper's kept share disappears instead of going into their own store (the old economy)",

@@ -69,6 +69,20 @@ function ok(name, cond, extra) {
   // Everyone at Haven: the duties (staffHaven). Without them the village
   // stood on chores and starved (evidence/2026-12-16/playloop-staffing).
   ok('it staffs Haven\'s duties (a fisher or a cook)', (c.plStaffed || 0) > 0, JSON.stringify({ staffed: c.plStaffed, cook: c.cookStaffed, fish: c.fishStaffed }));
+  // Hurt at dawn: a player rests at Haven unless the pantry is empty (w6,
+  // 2026-12-17: a guide walked out at 20 HP on day 7 died). Through the
+  // dawn screen's Health and pantry, nothing else.
+  {
+    const D = require(path.join(ROOT, 'scripts', 'policies', 'playloop.js')).dawn;
+    const saved = process.env.PL_REST_HP; delete process.env.PL_REST_HP;
+    let stayed = 0; const cx = { counts: {} };
+    const fakeP = { status: () => ({ health: 15, pantryDays: 3 }), journeyStay: () => { stayed++; } };
+    D.dayOut(fakeP, cx);
+    ok('hurt at dawn with food at home, it rests at Haven', stayed === 1 && D.restAtDawn(fakeP, { health: 15, pantryDays: 3 }), JSON.stringify({ stayed }));
+    ok('hurt at dawn with an empty pantry, it still goes out', !D.restAtDawn(fakeP, { health: 15, pantryDays: 0.4 }));
+    ok('whole at dawn, it goes out', !D.restAtDawn(fakeP, { health: 100, pantryDays: 3 }));
+    if (saved != null) process.env.PL_REST_HP = saved;
+  }
   ok('no policy errors', !errs.length, errs.slice(0, 3).join(' | '));
   ok('never lost on the way home', !(c.plInt_lost > 0), JSON.stringify(c));
 

@@ -322,8 +322,24 @@ function fieldFish(P, ctx, turn) {
 function packKg(s) { let k = 0; for (const i of (s.inventory || [])) k += (i && (i.kg || 0) * (i.units || 1)) || 0; return Math.round(k * 10) / 10; }
 
 // The day out: dawn to home.
+// Hurt at dawn (the dawn screen's Health meter, status().health of 100): a
+// player rests at Haven rather than walk out, unless the pantry is empty
+// (under a day's food) and someone has to go. Before this only the dusk
+// outing read health; a guide caught twice was walked out at 20 HP on day 7
+// and died (w6, 2026-12-17). REST_HP is set by sim on non-goal seeds
+// (evidence/2026-12-17/playloop-rest): on 64 holdouts 40 left the village as
+// it was (25 lost of 64 vs 24 never resting), 70 rested too often (33 lost).
+// PL_REST_HP overrides it, 0 = never rest.
+const REST_HP = 40;
+function restAtDawn(P, st) {
+  const h = process.env.PL_REST_HP != null ? Number(process.env.PL_REST_HP) : REST_HP;
+  const hp = st.health == null ? 100 : st.health;
+  const days = st.pantryDays == null ? 0 : st.pantryDays;
+  return hp < h && days >= 1;
+}
 function dayOut(P, ctx) {
   const st = P.status();
+  if (restAtDawn(P, st)) { P.journeyStay(); bump(ctx, 'plStayed'); bump(ctx, 'plRestHurt'); return; }
   const k = chooseKind(P, ctx, st);
   if (!k) { P.journeyStay(); bump(ctx, 'plStayed'); return; }
   const plan = k.plans[k.plans.length > 1 && rnd() < 0.2 ? 1 : 0];
@@ -642,4 +658,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, dawn: { restAtDawn, dayOut } };
