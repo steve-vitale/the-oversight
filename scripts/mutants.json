@@ -5593,6 +5593,19 @@
    "file": "src/js/alienPlayers.js",
    "find": "          this.strangerFight({ fire: true });\n          return;",
    "replace": "          return;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-slip-off-before-raise",
+   "why": "turning to go in an armed hunter's sight is a clean exit again (they never get to raise it)",
+   "file": "src/js/standoff.js",
+   "find": "    if (m.stranger && m.armed) return { ok: false, kind: 'raise', why: 'Armed, and you in their sight: they raise it as you turn' };",
+   "replace": ""
   }
  ]
 }

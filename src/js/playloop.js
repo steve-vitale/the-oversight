@@ -626,7 +626,7 @@
     const main = rows.slice(0, nMain), rest = rows.slice(nMain);
     // Leaving: under its eye you walk to the edge first (standoffGoPlan).
     const go = enc ? enc.go : null;
-    const goRisky = go && (go.kind === 'caught' || go.kind === 'walk') ? ' risky' : '';
+    const goRisky = go && (go.kind === 'caught' || go.kind === 'walk' || go.kind === 'raise') ? ' risky' : '';
     const goDis = go && !go.ok && go.kind === 'blocked' ? ' disabled' : '';
     const goWhy = go && go.why ? `<small>${esc(go.why)}</small>` : '';
     const threat = enc ? `<div class="pl-threat${unseen || enc.aware === 'fearful' ? '' : ' hot'}" role="status"><b>${esc(cap(enc.name))}</b><span>${esc(enc.label)} · ${enc.dist} pace${enc.dist === 1 ? '' : 's'}</span></div>` : '';

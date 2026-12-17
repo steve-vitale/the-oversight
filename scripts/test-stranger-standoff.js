@@ -258,6 +258,17 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
     hush(() => G.monsterTurn());
     ok('a hunter without a beam has nothing to raise', !n.raised, JSON.stringify({ beam: G.apHasBeam('old_tam'), raised: n.raised }));
     delete s.flags.trackedBy;
+    // Turning to go in an armed hunter's sight is when they raise it: no
+    // slipping off before their turn.
+    n = setUp('vex_marlowe', 3);
+    const lv3 = G.standoffLeave();
+    ok('leaving in an armed hunter\'s sight says they will raise it as you turn', lv3.ok === false && lv3.kind === 'raise' && /raise/.test(lv3.why), JSON.stringify(lv3));
+    const tl = hush(() => G.standoffTryLeave());
+    ok('turning to go: they raise it, you are still on the place, no fight yet', tl.ok === false && n.raised === true && G.state.strangerNear === n && !G.inCombat(), JSON.stringify({ tl, raised: n.raised }));
+    // A watcher (not hunting) has nothing raised at you as you go.
+    n = setUp('sarge', 3); n.intent = 'watch';
+    const lv4 = G.standoffLeave();
+    ok('a watcher does not raise a weapon as you go', lv4.kind !== 'raise' && !n.raised, JSON.stringify(lv4));
     reset();
   }
   {

@@ -24,6 +24,7 @@
 //   - strangerSight(pid) -> a stranger seen coming on this place (state.strangerNear), met through standoff.js
 //   - strangerHere() -> {m, mdef} | null: the stranger on this place in the standoff's shape
 //   - strangerTurn() -> their turn after each of yours (wraps monsterTurn)
+//   - strangerRaise() -> the hunter raises their beam at you, seen (fires on their next turn if they still see you)
 //   - strangerFight(opts) -> starts the fight from where they and you stand; a raised beam still on you fires as it opens
 //   - strangerTalk() -> {ok, turned}: talk turns away anyone not cruel you have never beaten
 //   - strangerName()
@@ -3329,8 +3330,12 @@
       if (n.tx !== this.map.px || n.ty !== this.map.py || this.apIsDead(n.pid)) { this.state.strangerNear = null; return null; }
       if (this.inCombat && this.inCombat()) return null;
       var per = this.apPersona(n.pid) || {};
+      // A hunter who carries a beam: turning to go in their sight is when
+      // they raise it (standoff.js leaveOf).
+      var armed = false;
+      try { armed = n.intent === 'hunt' && !!this.apHasBeam(n.pid); } catch (eB) { console.warn('[stranger] armed', eB); }
       var m = { id: 'stranger', stranger: true, pid: n.pid, mx: n.mx, my: n.my,
-        stance: n.intent === 'hunt' ? 'hunting' : 'curious', noticed: true, raised: !!n.raised };
+        stance: n.intent === 'hunt' ? 'hunting' : 'curious', noticed: true, raised: !!n.raised, armed: armed };
       var mdef = { id: 'stranger', follows: n.intent === 'hunt', speed: 4, stance: m.stance, person: per.disposition || 'neutral' };
       return { m: m, mdef: mdef };
     },
@@ -3396,10 +3401,8 @@
         var beam = false;
         try { beam = !!this.apHasBeam(n.pid); } catch (eB) { console.warn('[stranger] beam', eB); }
         if (d > 1 && beam && (away || edge)) {
-          n.raised = true;
           n.lastD = d;
-          this.say('🔆 ' + who + ' stops, raises ' + this.apBeamName(n.pid) + ' and points it at you. (It fires on their next turn: get out of their line, behind something solid.)');
-          try { this.audioEvent('telegraph', { pattern: 'beam', urgency: 1 }); } catch (eA) { console.warn('[stranger] beam audio', eA); }
+          this.strangerRaise();
           return;
         }
         if (d > 1) step(px, py, false);
@@ -3423,6 +3426,18 @@
         this.say('👤 The stranger stops watching for you, and leaves.');
         this.state.strangerNear = null;
       }
+    },
+
+    // Raise the beam at you, seen (strangerTurn when you pull away;
+    // standoff.js when you turn to leave in their sight).
+    strangerRaise: function () {
+      var n = this.state.strangerNear;
+      if (!n || n.raised) return false;
+      n.raised = true;
+      var who = this.strangerName().replace(/^a /, 'The ');
+      this.say('🔆 ' + who + ' stops, raises ' + this.apBeamName(n.pid) + ' and points it at you. (It fires on their next turn: get out of their line, behind something solid.)');
+      try { this.audioEvent('telegraph', { pattern: 'beam', urgency: 1 }); } catch (eA) { console.warn('[stranger] beam audio', eA); }
+      return true;
     },
 
     // The fight, from where they and you stand.

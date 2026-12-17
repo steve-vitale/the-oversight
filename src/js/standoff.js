@@ -21,7 +21,7 @@
 //   - standoffMove(id) -> {ok, stop:'done'|'seen'|'fight'|'gone'|'none', steps}: walks it through microMove (lie low waits the monster's turns)
 //   - standoffGoPlan() -> {ok, kind:'clean'|'edge'|'caught'|'walk'|'blocked', why, steps}: leaving, with the walk to the edge first when it is watching
 //   - standoffWalkOut() -> {ok, stop, atEdge}: walks to that edge; the leg then asks standoffTryLeave
-//   - standoffLeave() -> {ok, kind:'clean'|'edge'|'caught'|'blocked', why}: no side effects
+//   - standoffLeave() -> {ok, kind:'clean'|'edge'|'caught'|'raise'|'blocked', why}: no side effects
 //   - standoffTryLeave() -> {ok, caught, blocked}: journeyLeg calls it; blocked walks nothing, caught starts the fight
 //   - standoffStrike() -> starts the fight; a first strike when it has not seen you
 //   - monsterNoticeAt(m, mdef) -> how close a grazing monster lets the player come before it notices (5; 4 when you move quietly; plus the group's noise reach)
@@ -36,7 +36,7 @@
 //   - group_noise: a group with you is noticed and warned from farther, by party.js noiseReachOf (people, the ground's cover, the monster's senses; no roll) (code: monsterNoticeAt, monsterWarnAt, review 2026-12-17)
 //   - stranger: a stranger on the place (alienPlayers.js strangerHere) is met through the same read, moves and leaving, plus talk; its fight is strangerFight; while their beam is raised at you, leaving is turning down their line and a walk stops at the raise (code: live, begin, leaveOf, walk)
 // consumes:
-//   - Game.strangerHere, strangerFight, strangerTalk, strangerName (alienPlayers.js)
+//   - Game.strangerHere, strangerFight, strangerTalk, strangerName, strangerRaise (alienPlayers.js)
 //   - Game.noiseReachOf (party.js)
 //   - Game.playerMonster, stanceFor, canSee, sightBlocked, monsterDisplayName, monsterNoun, startCombat, modTarget, playerSpeed, isSafeTile, inCombat, tbGridMax, microMove, monsterTurn, animalTurn, villagerTurn, ensureVillagerPositions, tickAction, genDetail, cellProps
 (function () {
@@ -133,6 +133,8 @@
     // A stranger's raised beam is on you (alienPlayers.js strangerTurn):
     // turning to go is turning your back down their line.
     if (m.stranger && m.raised) return { ok: false, kind: 'caught', why: 'Their weapon is raised at you. Break their line first' };
+    // An armed hunter who sees you: turning to go is when they raise it.
+    if (m.stranger && m.armed) return { ok: false, kind: 'raise', why: 'Armed, and you in their sight: they raise it as you turn' };
     const p = you(), gm = G.tbGridMax ? G.tbGridMax() : 8;
     const edge = p.x === 0 || p.y === 0 || p.x === gm || p.y === gm;
     if (!edge) return { ok: false, kind: 'blocked', why: 'It is watching you. Reach the edge first' };
@@ -320,6 +322,11 @@
       if (v.kind === 'blocked') {
         this.say(`Not with the ${noun} watching you. Get to the edge of the clearing, or out of its sight.`);
         return { ok: false, blocked: true };
+      }
+      if (v.kind === 'raise') {
+        this.say('You turn to go.');
+        this.strangerRaise();
+        return { ok: false, blocked: true, raised: true };
       }
       if (v.kind === 'caught') {
         this.say(L.m.raised ? `You turn to go, straight down the ${noun}'s line.` : `You turn to go — and the ${noun} is already there, cutting you off.`);
