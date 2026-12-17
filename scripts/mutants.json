@@ -4844,6 +4844,45 @@
     }
    ],
    "mustKill": "Steve (C10): \"sometimes you alert it to your presence and it aggro a you\" (a fight a player chose or was caught into, not one the harness waited into)"
+  },
+  {
+   "id": "surplus-kept-default-off",
+   "area": "food",
+   "why": "refused surplus is destroyed again while the ledger credits the whole share (capdoor off by default)",
+   "file": "src/js/game.js",
+   "find": "try { capdoorOn = !(typeof process !== 'undefined' && process.env && process.env.CAPDOOR === '0'); } catch (e) { capdoorOn = true; }",
+   "replace": "capdoorOn = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-surplus-kept.js"
+    }
+   ]
+  },
+  {
+   "id": "surplus-kept-no-own-store",
+   "area": "food",
+   "why": "what the full pantry refuses is eaten whole, never kept in the villager's own store",
+   "file": "src/js/game.js",
+   "find": "try { refusedKept = Math.max(0, refused - this.ownStoreAdd(vid, refused, catchK)); kept += refusedKept; }",
+   "replace": "try { refusedKept = 0; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-surplus-kept.js"
+    }
+   ]
+  },
+  {
+   "id": "surplus-kept-ledger",
+   "area": "food",
+   "why": "the ledger credits the share offered, not what the pantry took",
+   "file": "src/js/game.js",
+   "find": "const gaveRec = (capdoorOn ? stored : gave) + potIn;",
+   "replace": "const gaveRec = gave + potIn;",
+   "checks": [
+    {
+     "cmd": "scripts/test-surplus-kept.js"
+    }
+   ]
   }
  ]
 }

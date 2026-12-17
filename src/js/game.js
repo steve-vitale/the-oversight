@@ -33723,7 +33723,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // voiced, never silent. When OFF this block is the exact statements
       // that were here before.
       let capdoorOn = false;
-      try { capdoorOn = (typeof process !== 'undefined' && process.env && process.env.CAPDOOR === '1'); } catch (e) {}
+      // ON BY DEFAULT (sense review 2026-12-17, finding 4: refused surplus was
+      // destroyed yet credited as given, about 217k kcal a run). Refused food
+      // stays the villager's: into their own store, the rest eaten. CAPDOOR=0
+      // restores the old leak for measurement only.
+      try { capdoorOn = !(typeof process !== 'undefined' && process.env && process.env.CAPDOOR === '0'); } catch (e) { capdoorOn = true; }
+      let refusedKept = 0;
       let gave = 0, stored = 0, refused = 0, dgEased = 0, kept = 0;
       if (produced > need) {
         // KEPT, NOT VANISHED (agent decision on Q25, 2026-12-16): the share
@@ -33761,8 +33766,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // the share stays theirs: refused kcal are eaten, never stored,
           // never silently evaporated.
           refused = Math.max(0, Math.round(gave) - Math.round(stored));
+          // What the full pantry refuses goes into their own store first
+          // (foodStore.js ownStoreAdd; a full store refuses the rest), and
+          // what is left over they eat at the fire.
+          if (refused > 0 && this.ownStoreAdd) {
+            try { refusedKept = Math.max(0, refused - this.ownStoreAdd(vid, refused, catchK)); kept += refusedKept; }
+            catch (eRK) { console.warn('[capdoor] keep refused', eRK); refusedKept = 0; }
+          }
           if (refused > 0) {
-            n.hunger = Math.max(0, n.hunger - Math.round((refused / need) * 70));
+            n.hunger = Math.max(0, n.hunger - Math.round(((refused - refusedKept) / need) * 70));
             if (refused >= 200) {
               const first = String((person && person.name) || 'Someone').split(' ')[0];
               try { this.say(this.capDoorBeat(first, gave, stored)); } catch (e) {}
@@ -33800,7 +33812,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // hit and no hungry-night line for a fast they chose.
       // CAP-DOOR (sim-capdoor-b): a villager who ate their refused share is
       // not unfed — the starvation judgment reads true intake. Off: ateAll === ate.
-      const ateAll = capdoorOn ? (ate + refused + dgEased) : (ate + dgEased);
+      const ateAll = capdoorOn ? (ate + (refused - refusedKept) + dgEased) : (ate + dgEased);
       this.recordHarvestIntake(intakeEater,[{kcal:ownEat,nourishment:ownEat}],'personal-work');
       if (storeAte > 0) this.recordHarvestIntake(intakeEater,[{kcal:storeAte,nourishment:storeAte}],'own-store');
       if (!away) {
@@ -33808,8 +33820,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const spoiled=Math.max(0,pile.taken-freshTaken);
         this.recordHarvestIntake(intakeEater,[{kcal:spoiled,nourishment:Math.min(spoiled,Math.max(0,need-ownEat-freshTaken))}],'desperation');
       }
-      if (capdoorOn) this.recordHarvestIntake(intakeEater,[{kcal:refused,
-        nourishment:Math.min(refused,Math.max(0,need-ate))}],'refused-surplus');
+      if (capdoorOn && refused - refusedKept > 0) this.recordHarvestIntake(intakeEater,[{kcal:refused - refusedKept,
+        nourishment:Math.min(refused - refusedKept,Math.max(0,need-ate))}],'refused-surplus');
       // DEPOSITGATE: the eased share was eaten at the fire — record it as
       // real intake (same honesty contract as the capdoor's refused-surplus).
       if (dgEased > 0) this.recordHarvestIntake(intakeEater,[{kcal:dgEased,
