@@ -1,0 +1,953 @@
+{
+ "seed": 11,
+ "runs": [
+  {
+   "viewport": "390x736",
+   "choice": "creep",
+   "log": [
+    {
+     "prepared": {
+      "tries": 5,
+      "home": {
+       "x": 4,
+       "y": 4
+      },
+      "target": {
+       "id": "held_cache_3_3",
+       "x": 3,
+       "y": 3,
+       "holder": "dustboar"
+      },
+      "smoke": {
+       "name": "Neemkheda",
+       "x": 3,
+       "y": 1
+      },
+      "steps": 2,
+      "scouted": {
+       "ok": true,
+       "state": "held",
+       "mid": "dustboar"
+      },
+      "known": {
+       "state": "held",
+       "mid": "dustboar",
+       "name": "something heavy rooting in the grass, dust rising for no reason",
+       "prize": "the sealed cellar",
+       "how": "scouted",
+       "who": "you",
+       "day": 1,
+       "id": "held_cache_3_3"
+      }
+     }
+    },
+    {
+     "tap": "Continue"
+    },
+    {
+     "tap": "Green Whisper Days ago the plants started leaning toward you"
+    },
+    {
+     "way": {
+      "kind": "explore",
+      "i": 0,
+      "n": 1
+     }
+    },
+    {
+     "tap": "Explore What lies past"
+    },
+    {
+     "tap": "Set out"
+    },
+    {
+     "walk": [
+      3,
+      4
+     ],
+     "title": "Forest floor First visit · Risk low",
+     "combat": false,
+     "news": null
+    },
+    {
+     "tap": "Go on to the old place"
+    },
+    {
+     "walk": [
+      3,
+      3
+     ],
+     "title": "The old place First visit · Risk low · Held",
+     "combat": false,
+     "news": "Smoke on the horizon Neemkheda — 12 people, 1 day in. fishing folk, by the look of it. They know 3 plants — 3 new to you. They've been here the whole time."
+    },
+    {
+     "place": {
+      "threat": {
+       "top": 66,
+       "bottom": 134,
+       "left": 20,
+       "right": 293,
+       "text": "Something heavy rooting in the grass, dust rising for no reason Warning you off · 4 paces"
+      },
+      "pills": [
+       {
+        "top": 52,
+        "bottom": 84,
+        "left": 20,
+        "right": 152
+       },
+       {
+        "top": 52,
+        "bottom": 84,
+        "left": 210,
+        "right": 370
+       }
+      ],
+      "overlaps": 2,
+      "at": [
+       3,
+       3
+      ],
+      "title": "The old place First visit · Risk low · Held",
+      "news": "Smoke on the horizon Neemkheda — 12 people, 1 day in. fishing folk, by the look of it. They know 3 plants — 3 new to you. They've been here the whole time.",
+      "line": "Pre-Burn ruin — A government school, its classrooms open to the sky. Chalk dust still ghosts one blackboard: a half-erased lesson. The Burn took the wires; the walls kept standing out of spite.",
+      "buttons": [
+       {
+        "t": "",
+        "held": null,
+        "inView": true,
+        "top": 12,
+        "h": 32
+       },
+       {
+        "t": "Creep in for it It sees you · hide first",
+        "held": "creep",
+        "inView": true,
+        "top": 447,
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1
+       },
+       {
+        "t": "Fight for it alone",
+        "held": "fight",
+        "inView": true,
+        "top": 507,
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1
+       },
+       {
+        "t": "Head home Slip out at the edge",
+        "held": null,
+        "inView": true,
+        "top": 567,
+        "h": 52
+       },
+       {
+        "t": "More here (7)",
+        "held": null,
+        "inView": true,
+        "top": 670,
+        "h": 44
+       },
+       {
+        "t": "",
+        "held": null,
+        "inView": true,
+        "top": 670,
+        "h": 44
+       }
+      ],
+      "scrollH": 736,
+      "innerH": 736,
+      "combat": false
+     }
+    },
+    {
+     "fit": {
+      "scrollH": 736,
+      "innerH": 736,
+      "fits": true,
+      "overlaps": 2,
+      "threat": {
+       "top": 66,
+       "bottom": 134,
+       "left": 20,
+       "right": 293,
+       "text": "Something heavy rooting in the grass, dust rising for no reason Warning you off · 4 paces"
+      },
+      "pills": [
+       {
+        "top": 52,
+        "bottom": 84,
+        "left": 20,
+        "right": 152
+       },
+       {
+        "top": 52,
+        "bottom": 84,
+        "left": 210,
+        "right": 370
+       }
+      ],
+      "news": true,
+      "heldChoices": [
+       {
+        "id": "creep",
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1,
+        "inView": true
+       },
+       {
+        "id": "fight",
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1,
+        "inView": true
+       }
+      ],
+      "offscreen": []
+     }
+    },
+    {
+     "shot": "held-smoke-creep-736.png"
+    },
+    {
+     "tap": "Creep in for it It sees you · hide first"
+    },
+    {
+     "after": {
+      "at": [
+       3,
+       3
+      ],
+      "title": "The old place First visit · Risk low · Held",
+      "line": "Pre-Burn ruin — A government school, its classrooms open to the sky. Chalk dust still ghosts one blackboard: a half-erased lesson. The Burn took the wires; the walls kept standing out of spite.",
+      "combat": false,
+      "scrollH": 736,
+      "innerH": 736,
+      "offscreen": []
+     }
+    },
+    {
+     "shot": "after-creep-736.png"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "viewport": "390x736",
+   "choice": "fight",
+   "log": [
+    {
+     "prepared": {
+      "tries": 5,
+      "home": {
+       "x": 4,
+       "y": 4
+      },
+      "target": {
+       "id": "held_cache_3_3",
+       "x": 3,
+       "y": 3,
+       "holder": "dustboar"
+      },
+      "smoke": {
+       "name": "Neemkheda",
+       "x": 3,
+       "y": 1
+      },
+      "steps": 2,
+      "scouted": {
+       "ok": true,
+       "state": "held",
+       "mid": "dustboar"
+      },
+      "known": {
+       "state": "held",
+       "mid": "dustboar",
+       "name": "something heavy rooting in the grass, dust rising for no reason",
+       "prize": "the sealed cellar",
+       "how": "scouted",
+       "who": "you",
+       "day": 1,
+       "id": "held_cache_3_3"
+      }
+     }
+    },
+    {
+     "tap": "Continue"
+    },
+    {
+     "tap": "Green Whisper Days ago the plants started leaning toward you"
+    },
+    {
+     "way": {
+      "kind": "explore",
+      "i": 0,
+      "n": 1
+     }
+    },
+    {
+     "tap": "Explore What lies past"
+    },
+    {
+     "tap": "Set out"
+    },
+    {
+     "walk": [
+      3,
+      4
+     ],
+     "title": "Forest floor First visit · Risk low",
+     "combat": false,
+     "news": null
+    },
+    {
+     "tap": "Go on to the old place"
+    },
+    {
+     "walk": [
+      3,
+      3
+     ],
+     "title": "The old place First visit · Risk low · Held",
+     "combat": false,
+     "news": "Smoke on the horizon Neemkheda — 12 people, 1 day in. fishing folk, by the look of it. They know 3 plants — 3 new to you. They've been here the whole time."
+    },
+    {
+     "place": {
+      "threat": {
+       "top": 66,
+       "bottom": 134,
+       "left": 20,
+       "right": 293,
+       "text": "Something heavy rooting in the grass, dust rising for no reason Warning you off · 4 paces"
+      },
+      "pills": [
+       {
+        "top": 52,
+        "bottom": 84,
+        "left": 20,
+        "right": 152
+       },
+       {
+        "top": 52,
+        "bottom": 84,
+        "left": 210,
+        "right": 370
+       }
+      ],
+      "overlaps": 2,
+      "at": [
+       3,
+       3
+      ],
+      "title": "The old place First visit · Risk low · Held",
+      "news": "Smoke on the horizon Neemkheda — 12 people, 1 day in. fishing folk, by the look of it. They know 3 plants — 3 new to you. They've been here the whole time.",
+      "line": "Pre-Burn ruin — A government school, its classrooms open to the sky. Chalk dust still ghosts one blackboard: a half-erased lesson. The Burn took the wires; the walls kept standing out of spite.",
+      "buttons": [
+       {
+        "t": "",
+        "held": null,
+        "inView": true,
+        "top": 12,
+        "h": 32
+       },
+       {
+        "t": "Creep in for it It sees you · hide first",
+        "held": "creep",
+        "inView": true,
+        "top": 447,
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1
+       },
+       {
+        "t": "Fight for it alone",
+        "held": "fight",
+        "inView": true,
+        "top": 507,
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1
+       },
+       {
+        "t": "Head home Slip out at the edge",
+        "held": null,
+        "inView": true,
+        "top": 567,
+        "h": 52
+       },
+       {
+        "t": "More here (7)",
+        "held": null,
+        "inView": true,
+        "top": 670,
+        "h": 44
+       },
+       {
+        "t": "",
+        "held": null,
+        "inView": true,
+        "top": 670,
+        "h": 44
+       }
+      ],
+      "scrollH": 736,
+      "innerH": 736,
+      "combat": false
+     }
+    },
+    {
+     "fit": {
+      "scrollH": 736,
+      "innerH": 736,
+      "fits": true,
+      "overlaps": 2,
+      "threat": {
+       "top": 66,
+       "bottom": 134,
+       "left": 20,
+       "right": 293,
+       "text": "Something heavy rooting in the grass, dust rising for no reason Warning you off · 4 paces"
+      },
+      "pills": [
+       {
+        "top": 52,
+        "bottom": 84,
+        "left": 20,
+        "right": 152
+       },
+       {
+        "top": 52,
+        "bottom": 84,
+        "left": 210,
+        "right": 370
+       }
+      ],
+      "news": true,
+      "heldChoices": [
+       {
+        "id": "creep",
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1,
+        "inView": true
+       },
+       {
+        "id": "fight",
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1,
+        "inView": true
+       }
+      ],
+      "offscreen": []
+     }
+    },
+    {
+     "shot": "held-smoke-fight-736.png"
+    },
+    {
+     "tap": "Fight for it alone"
+    },
+    {
+     "after": {
+      "at": [
+       3,
+       3
+      ],
+      "title": "The old place",
+      "line": "It watches you · it feels dangerous.",
+      "combat": true,
+      "scrollH": 736,
+      "innerH": 736,
+      "offscreen": []
+     }
+    },
+    {
+     "shot": "after-fight-736.png"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "viewport": "390x844",
+   "choice": "creep",
+   "log": [
+    {
+     "prepared": {
+      "tries": 5,
+      "home": {
+       "x": 4,
+       "y": 4
+      },
+      "target": {
+       "id": "held_cache_3_3",
+       "x": 3,
+       "y": 3,
+       "holder": "dustboar"
+      },
+      "smoke": {
+       "name": "Neemkheda",
+       "x": 3,
+       "y": 1
+      },
+      "steps": 2,
+      "scouted": {
+       "ok": true,
+       "state": "held",
+       "mid": "dustboar"
+      },
+      "known": {
+       "state": "held",
+       "mid": "dustboar",
+       "name": "something heavy rooting in the grass, dust rising for no reason",
+       "prize": "the sealed cellar",
+       "how": "scouted",
+       "who": "you",
+       "day": 1,
+       "id": "held_cache_3_3"
+      }
+     }
+    },
+    {
+     "tap": "Continue"
+    },
+    {
+     "tap": "Green Whisper Days ago the plants started leaning toward you"
+    },
+    {
+     "way": {
+      "kind": "explore",
+      "i": 0,
+      "n": 1
+     }
+    },
+    {
+     "tap": "Explore What lies past"
+    },
+    {
+     "tap": "Set out"
+    },
+    {
+     "walk": [
+      3,
+      4
+     ],
+     "title": "Forest floor First visit · Risk low",
+     "combat": false,
+     "news": null
+    },
+    {
+     "tap": "Go on to the old place"
+    },
+    {
+     "walk": [
+      3,
+      3
+     ],
+     "title": "The old place First visit · Risk low · Held",
+     "combat": false,
+     "news": "Smoke on the horizon Neemkheda — 12 people, 1 day in. fishing folk, by the look of it. They know 3 plants — 3 new to you. They've been here the whole time."
+    },
+    {
+     "place": {
+      "threat": {
+       "top": 161,
+       "bottom": 229,
+       "left": 20,
+       "right": 293,
+       "text": "Something heavy rooting in the grass, dust rising for no reason Warning you off · 4 paces"
+      },
+      "pills": [
+       {
+        "top": 52,
+        "bottom": 84,
+        "left": 20,
+        "right": 152
+       },
+       {
+        "top": 52,
+        "bottom": 84,
+        "left": 210,
+        "right": 370
+       }
+      ],
+      "overlaps": 0,
+      "at": [
+       3,
+       3
+      ],
+      "title": "The old place First visit · Risk low · Held",
+      "news": "Smoke on the horizon Neemkheda — 12 people, 1 day in. fishing folk, by the look of it. They know 3 plants — 3 new to you. They've been here the whole time.",
+      "line": "Pre-Burn ruin — A government school, its classrooms open to the sky. Chalk dust still ghosts one blackboard: a half-erased lesson. The Burn took the wires; the walls kept standing out of spite.",
+      "buttons": [
+       {
+        "t": "",
+        "held": null,
+        "inView": true,
+        "top": 12,
+        "h": 32
+       },
+       {
+        "t": "Creep in for it It sees you · hide first",
+        "held": "creep",
+        "inView": true,
+        "top": 588,
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1
+       },
+       {
+        "t": "Fight for it alone",
+        "held": "fight",
+        "inView": true,
+        "top": 648,
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1
+       },
+       {
+        "t": "Head home Slip out at the edge",
+        "held": null,
+        "inView": true,
+        "top": 708,
+        "h": 52
+       },
+       {
+        "t": "More here (7)",
+        "held": null,
+        "inView": true,
+        "top": 778,
+        "h": 44
+       },
+       {
+        "t": "",
+        "held": null,
+        "inView": true,
+        "top": 778,
+        "h": 44
+       }
+      ],
+      "scrollH": 844,
+      "innerH": 844,
+      "combat": false
+     }
+    },
+    {
+     "fit": {
+      "scrollH": 844,
+      "innerH": 844,
+      "fits": true,
+      "overlaps": 0,
+      "threat": {
+       "top": 161,
+       "bottom": 229,
+       "left": 20,
+       "right": 293,
+       "text": "Something heavy rooting in the grass, dust rising for no reason Warning you off · 4 paces"
+      },
+      "pills": [
+       {
+        "top": 52,
+        "bottom": 84,
+        "left": 20,
+        "right": 152
+       },
+       {
+        "top": 52,
+        "bottom": 84,
+        "left": 210,
+        "right": 370
+       }
+      ],
+      "news": true,
+      "heldChoices": [
+       {
+        "id": "creep",
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1,
+        "inView": true
+       },
+       {
+        "id": "fight",
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1,
+        "inView": true
+       }
+      ],
+      "offscreen": []
+     }
+    },
+    {
+     "shot": "held-smoke-creep-844.png"
+    },
+    {
+     "tap": "Creep in for it It sees you · hide first"
+    },
+    {
+     "after": {
+      "at": [
+       3,
+       3
+      ],
+      "title": "The old place First visit · Risk low · Held",
+      "line": "Pre-Burn ruin — A government school, its classrooms open to the sky. Chalk dust still ghosts one blackboard: a half-erased lesson. The Burn took the wires; the walls kept standing out of spite.",
+      "combat": false,
+      "scrollH": 844,
+      "innerH": 844,
+      "offscreen": []
+     }
+    },
+    {
+     "shot": "after-creep-844.png"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "viewport": "390x844",
+   "choice": "fight",
+   "log": [
+    {
+     "prepared": {
+      "tries": 5,
+      "home": {
+       "x": 4,
+       "y": 4
+      },
+      "target": {
+       "id": "held_cache_3_3",
+       "x": 3,
+       "y": 3,
+       "holder": "dustboar"
+      },
+      "smoke": {
+       "name": "Neemkheda",
+       "x": 3,
+       "y": 1
+      },
+      "steps": 2,
+      "scouted": {
+       "ok": true,
+       "state": "held",
+       "mid": "dustboar"
+      },
+      "known": {
+       "state": "held",
+       "mid": "dustboar",
+       "name": "something heavy rooting in the grass, dust rising for no reason",
+       "prize": "the sealed cellar",
+       "how": "scouted",
+       "who": "you",
+       "day": 1,
+       "id": "held_cache_3_3"
+      }
+     }
+    },
+    {
+     "tap": "Continue"
+    },
+    {
+     "tap": "Green Whisper Days ago the plants started leaning toward you"
+    },
+    {
+     "way": {
+      "kind": "explore",
+      "i": 0,
+      "n": 1
+     }
+    },
+    {
+     "tap": "Explore What lies past"
+    },
+    {
+     "tap": "Set out"
+    },
+    {
+     "walk": [
+      3,
+      4
+     ],
+     "title": "Forest floor First visit · Risk low",
+     "combat": false,
+     "news": null
+    },
+    {
+     "tap": "Go on to the old place"
+    },
+    {
+     "walk": [
+      3,
+      3
+     ],
+     "title": "The old place First visit · Risk low · Held",
+     "combat": false,
+     "news": "Smoke on the horizon Neemkheda — 12 people, 1 day in. fishing folk, by the look of it. They know 3 plants — 3 new to you. They've been here the whole time."
+    },
+    {
+     "place": {
+      "threat": {
+       "top": 161,
+       "bottom": 229,
+       "left": 20,
+       "right": 293,
+       "text": "Something heavy rooting in the grass, dust rising for no reason Warning you off · 4 paces"
+      },
+      "pills": [
+       {
+        "top": 52,
+        "bottom": 84,
+        "left": 20,
+        "right": 152
+       },
+       {
+        "top": 52,
+        "bottom": 84,
+        "left": 210,
+        "right": 370
+       }
+      ],
+      "overlaps": 0,
+      "at": [
+       3,
+       3
+      ],
+      "title": "The old place First visit · Risk low · Held",
+      "news": "Smoke on the horizon Neemkheda — 12 people, 1 day in. fishing folk, by the look of it. They know 3 plants — 3 new to you. They've been here the whole time.",
+      "line": "Pre-Burn ruin — A government school, its classrooms open to the sky. Chalk dust still ghosts one blackboard: a half-erased lesson. The Burn took the wires; the walls kept standing out of spite.",
+      "buttons": [
+       {
+        "t": "",
+        "held": null,
+        "inView": true,
+        "top": 12,
+        "h": 32
+       },
+       {
+        "t": "Creep in for it It sees you · hide first",
+        "held": "creep",
+        "inView": true,
+        "top": 588,
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1
+       },
+       {
+        "t": "Fight for it alone",
+        "held": "fight",
+        "inView": true,
+        "top": 648,
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1
+       },
+       {
+        "t": "Head home Slip out at the edge",
+        "held": null,
+        "inView": true,
+        "top": 708,
+        "h": 52
+       },
+       {
+        "t": "More here (7)",
+        "held": null,
+        "inView": true,
+        "top": 778,
+        "h": 44
+       },
+       {
+        "t": "",
+        "held": null,
+        "inView": true,
+        "top": 778,
+        "h": 44
+       }
+      ],
+      "scrollH": 844,
+      "innerH": 844,
+      "combat": false
+     }
+    },
+    {
+     "fit": {
+      "scrollH": 844,
+      "innerH": 844,
+      "fits": true,
+      "overlaps": 0,
+      "threat": {
+       "top": 161,
+       "bottom": 229,
+       "left": 20,
+       "right": 293,
+       "text": "Something heavy rooting in the grass, dust rising for no reason Warning you off · 4 paces"
+      },
+      "pills": [
+       {
+        "top": 52,
+        "bottom": 84,
+        "left": 20,
+        "right": 152
+       },
+       {
+        "top": 52,
+        "bottom": 84,
+        "left": 210,
+        "right": 370
+       }
+      ],
+      "news": true,
+      "heldChoices": [
+       {
+        "id": "creep",
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1,
+        "inView": true
+       },
+       {
+        "id": "fight",
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1,
+        "inView": true
+       }
+      ],
+      "offscreen": []
+     }
+    },
+    {
+     "shot": "held-smoke-fight-844.png"
+    },
+    {
+     "tap": "Fight for it alone"
+    },
+    {
+     "after": {
+      "at": [
+       3,
+       3
+      ],
+      "title": "The old place",
+      "line": "It watches you · it feels dangerous.",
+      "combat": true,
+      "scrollH": 844,
+      "innerH": 844,
+      "offscreen": []
+     }
+    },
+    {
+     "shot": "after-fight-844.png"
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

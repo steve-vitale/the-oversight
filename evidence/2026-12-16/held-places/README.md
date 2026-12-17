@@ -670,3 +670,31 @@ errors.**
 heavy rooting in the grass, dust rising for no reason") overlaps the
 "Explore · First light" pills. It is visible in the before and after shots
 at 736. It is the standoff threat bar's placement in the short art.
+
+### The threat bar over the pills at 390x736 (cross-lane fix): `r5/threat-*`
+
+**Defect.** At 390x736 a place with a news card gives the scene 150px. A
+two-line threat name ("Something heavy rooting in the grass, dust rising
+for no reason") made the standoff's threat bar 68px tall at bottom 16. It
+ran from 66 to 134 and covered both time and food pills (pill bottom 84).
+`browser-fit.js` now measures the threat bar's box against each pill.
+
+**Before, retained (`r5/threat-before-failing`, seed 11).** At 736 the bar
+overlaps 2 pills in both runs. At 844 there is no overlap (the scene is
+245px there).
+
+**Fix (CSS only, `src/css/playloop.css`).** Under max-height 760, a place's
+threat bar:
+- takes the scene's full width;
+- sits 6px from the bottom with 4px padding;
+- uses 13/16 type for the name, clamped to two lines, and 12/15 for the
+  line under it.
+
+The standoff's pill is not this lane's (C10 only met it here). Nothing in
+the threat bar's text or logic changed. At 844 and up nothing changes.
+
+**After (`r5/threat-after`, seed 11, trusted touch, 0 page errors).**
+- 736: the bar runs from 89 to 144, below the pills (pill bottom 84), and
+  the name fits whole on two lines. There are 0 overlaps in both runs, and
+  the page is 736/736.
+- 844: unchanged (161 to 229, 0 overlaps, 844/844).

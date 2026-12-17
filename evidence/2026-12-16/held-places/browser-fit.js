@@ -17,7 +17,8 @@
 //     button's call), the bearer back at Haven, saved.
 // Everything after is taps: Continue, the dawn (the kind whose first way is
 // the held one), Set out, the walk, the held place screen (measured: page
-// height, each held choice's height and line count, what is in view), then
+// height, each held choice's height and line count, what is in view, and
+// whether the threat bar overlaps the pills), then
 // CHOICE (creep or fight) tapped and the screen it opens read.
 // Usage: node browser-fit.js <outDir>   (env SEED, PLAYWRIGHT, CHROME)
 const path = require('path');
@@ -81,7 +82,13 @@ async function run(browser, base, w, h, choice) {
     });
     const title = document.querySelector('.pl-title');
     const news = document.querySelector('.pl-news');
-    return { at: [G.map.px, G.map.py], title: title ? title.innerText.replace(/\s+/g, ' ') : null, news: news ? news.innerText.replace(/\s+/g, ' ') : null, line: (document.querySelector('.pl-line') || {}).innerText || null, buttons: btn, scrollH: document.documentElement.scrollHeight, innerH: innerHeight, combat: !!(G.inCombat && G.inCombat()) };
+    // Does anything in the scene overlap: the threat bar against each pill.
+    const rect = el => { const r = el.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right) }; };
+    const th = document.querySelector('.pl-threat');
+    const pills = [...document.querySelectorAll('.pl-pills span')].map(rect);
+    const threat = th ? Object.assign(rect(th), { text: th.innerText.replace(/\s+/g, ' ') }) : null;
+    const overlaps = threat ? pills.filter(p => p.left < threat.right && threat.left < p.right && p.top < threat.bottom && threat.top < p.bottom).length : 0;
+    return { threat, pills, overlaps, at: [G.map.px, G.map.py], title: title ? title.innerText.replace(/\s+/g, ' ') : null, news: news ? news.innerText.replace(/\s+/g, ' ') : null, line: (document.querySelector('.pl-line') || {}).innerText || null, buttons: btn, scrollH: document.documentElement.scrollHeight, innerH: innerHeight, combat: !!(G.inCombat && G.inCombat()) };
   });
 
   await page.goto(base + '/index.html');
@@ -161,7 +168,7 @@ async function run(browser, base, w, h, choice) {
   const place = await screen();
   log.push({ place });
   const held = place.buttons.filter(b => b.held);
-  log.push({ fit: { scrollH: place.scrollH, innerH: place.innerH, fits: place.scrollH <= place.innerH, news: !!place.news, heldChoices: held.map(b => ({ id: b.held, h: b.h, labelLines: b.labelLines, whyLines: b.whyLines, inView: b.inView })), offscreen: place.buttons.filter(b => !b.inView).map(b => b.t) } });
+  log.push({ fit: { scrollH: place.scrollH, innerH: place.innerH, fits: place.scrollH <= place.innerH, overlaps: place.overlaps, threat: place.threat, pills: place.pills, news: !!place.news, heldChoices: held.map(b => ({ id: b.held, h: b.h, labelLines: b.labelLines, whyLines: b.whyLines, inView: b.inView })), offscreen: place.buttons.filter(b => !b.inView).map(b => b.t) } });
   await shot('held-smoke');
   const b = held.find(x => x.held === choice);
   if (b && b.inView) {
@@ -187,5 +194,5 @@ async function run(browser, base, w, h, choice) {
     srv.close();
   }
   fs.writeFileSync(path.join(OUT, 'receipt.json'), JSON.stringify({ seed: SEED, runs: out }, null, 1));
-  console.log(JSON.stringify(out.map(r => { const f = (r.log.find(s => s.fit) || {}).fit || {}; return { v: r.viewport, choice: r.choice, errors: r.errors.length, scrollH: f.scrollH, innerH: f.innerH, news: f.news, held: f.heldChoices }; }), null, 1));
+  console.log(JSON.stringify(out.map(r => { const f = (r.log.find(s => s.fit) || {}).fit || {}; return { v: r.viewport, choice: r.choice, errors: r.errors.length, scrollH: f.scrollH, innerH: f.innerH, news: f.news, overlaps: f.overlaps, threat: f.threat && [f.threat.top, f.threat.bottom], pillBottom: f.pills && Math.max(...f.pills.map(p => p.bottom)), held: (f.heldChoices || []).map(b => b.id + ':' + b.h) }; }), null, 1));
 })().catch(e => { console.error(e); process.exit(1); });
