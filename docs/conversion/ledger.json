@@ -312,17 +312,21 @@
    "title": "The long game: growth, gods, titans and the Table",
    "status": "todo",
    "steve": "There's basically nothing in the game that can't get ported in terms of gameplay and content designed.",
-   "today": "Progression and godpath run in the engine and are felt at night (intuitions); titans, the godpath choices and the Table seat are classic screens. 2026-12-16 (evidence/2026-12-16/paths): with the classic reference bots, every god path, road and build is won at the Table on 16 matched seeds (27001-27016, 250 days): god paths 9/11 to 14/14, no class or god 3/4 and a physical build (no magic) 2/3 when that bearer is the one at the Table (most bearers on every arm die and a successor, usually with magic, sits: 13/16 and 12/16 counting those; after merging the base at 439467feb: 2/4 and 0/2, the physical bearer losing both doors by one point), roads reference 12/16, league 10/15, chaos 15/16, dark 12/16 (11/16 after the merge). Losses are doors closed one to three short of the bar (24 of 31 closes). The play-loop bot does not reach the Table: on 90-day goal runs nearly every play-loop Haven was lost first (measured before the fight-choice merge of 2026-12-16), so Table wins per policy with the play-loop policy are not yet measured.",
+   "today": "Progression and godpath run in the engine and are felt at night (intuitions); titans, the godpath choices and the Table seat are classic screens. 2026-12-16 (evidence/2026-12-16/paths): with the classic reference bots, every god path, road and build is won at the Table on 16 matched seeds (27001-27016, 250 days): god paths 9/11 to 14/14, no class or god 3/4 and a physical build (no magic) 2/3 when that bearer is the one at the Table (most bearers on every arm die and a successor, usually with magic, sits: 13/16 and 12/16 counting those; after merging the base at 439467feb: 2/4 and 0/2, the physical bearer losing both doors by one point), roads reference 12/16, league 10/15, chaos 15/16, dark 12/16 (11/16 after the merge). Losses are doors closed one to three short of the bar (24 of 31 closes). The play-loop bot does not reach the Table: on 90-day goal runs nearly every play-loop Haven was lost first (measured before the fight-choice merge of 2026-12-16), so Table wins per policy with the play-loop policy are not yet measured. 2026-12-17: (1) a physical bearer, measured on 64 holdouts (27101-27164, evidence/2026-12-16/paths-physical64), won 53/64 Havens, but in 57/64 the physical bearer died or was replaced (median day 34), and every successor held magic by then. Physical holds the Table to the end in 7/64 (4 won). Two of its three losses were Indispensable doors closed one point short (20 of 21). The third was a Beloved closed 15 of 19. (2) the bots read the bar before choosing a door (capable.js doorBarTerm, fitted per door). Matched against the same tree without the read, it won 205 vs 191 of 256 and 116 vs 112 of 128 on holdouts 27301-27308 (evidence/2026-12-17/paths-bar). It narrows the doors: Witness takes about half the closes. (3) the play-loop bot staffs Haven and rests when hurt at dawn (evidence/2026-12-16/playloop-staffing, evidence/2026-12-17/playloop-rest). Its Table screen is w12's (agent/w12), which uses capable's scoreTableOption and so inherits the bar read. Table wins for the play-loop policy are measured once that lands.",
    "doneWhen": [
     "A run can be won at the Table without leaving the play loop"
    ],
    "sim": "Table wins per policy with the play-loop policy.",
    "done": [
-    "paths-win.js reads none/physical per bearer (tenure) and records duo synergies found and the Table's close records; mutant paths-table-gates-on-godhood moved to the strict column (--require-win-as none) after the per-bearer reading let it survive, killed again; table-shuts-physical (the Table seats only a magic holder) killed by test-table-seat-rules.js"
+    "paths-win.js reads none/physical per bearer (tenure) and records duo synergies found and the Table's close records; mutant paths-table-gates-on-godhood moved to the strict column (--require-win-as none) after the per-bearer reading let it survive, killed again; table-shuts-physical (the Table seats only a magic holder) killed by test-table-seat-rules.js",
+    "capable.js doorBarTerm/doorMargin: the bots read the bar from a fitted price slope per door before choosing; test-table-door-bar.js, mutants table-bot-ignores-bar and table-bot-bar-unclamped killed; paths-win records barChanged/barPicks and bearer deaths"
    ],
    "proof": [
     "scripts/paths-win.js",
-    "evidence/2026-12-16/paths"
+    "evidence/2026-12-16/paths",
+    "evidence/2026-12-17/paths-bar",
+    "evidence/2026-12-16/paths-physical64",
+    "scripts/test-table-door-bar.js"
    ]
   },
   {
