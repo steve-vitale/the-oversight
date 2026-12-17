@@ -8,7 +8,8 @@
 // when the pack can spare it). This module reads only that list and that
 // card; never the score behind the words.
 //
-// target(Game, ctx): the haven to walk to: "will take you in" first, then
+// target(Game, ctx): the haven to walk to: fewest named troubles first
+//   (scatterPeril), then "will take you in", then
 //   "likely", "might", "only if you bring food", nearest first; a haven that
 //   turned the party away is skipped.
 // seekClassic(Game, ctx, walkTo): the classic bots (capable and those built
@@ -23,7 +24,9 @@ function bump(ctx, k) { ctx[k] = (ctx[k] || 0) + 1; }
 
 function target(list) {
   const ok = (list || []).filter(o => o && (WORD_RANK[o.word] == null || WORD_RANK[o.word] < 9));
-  ok.sort((a, b) => (WORD_RANK[a.word] || 0) - (WORD_RANK[b.word] || 0) || a.dist - b.dist);
+  // A player reads the trouble the screen names at each fire (a beast at
+  // their door, hunger, a feud: scatterPeril) before the word.
+  ok.sort((a, b) => ((a.peril || []).length - (b.peril || []).length) || (WORD_RANK[a.word] || 0) - (WORD_RANK[b.word] || 0) || a.dist - b.dist);
   return ok[0] || null;
 }
 function giftFor(pack) { return pack >= 1500 ? 700 : 0; }

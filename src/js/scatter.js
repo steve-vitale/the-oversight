@@ -52,7 +52,9 @@
     const c = m.scatter || {};
     return {
       companions: c.companions == null ? 2 : (c.companions | 0),
-      carryKcal: c.carryKcal == null ? 1200 : +c.carryKcal,
+      carryKcal: c.carryKcal == null ? 8000 : +c.carryKcal,
+      woundedAt: c.woundedAt == null ? 40 : +c.woundedAt,
+      perilRadius: c.perilRadius == null ? 2 : (c.perilRadius | 0),
       askAgainDays: c.askAgainDays == null ? 7 : (c.askAgainDays | 0),
       handBonus: c.handBonus == null ? 3 : +c.handBonus,
       bedCost: c.bedCost == null ? 10 : +c.bedCost,
@@ -219,7 +221,14 @@
       // 2. What the party could carry; the rest is the raiders'.
       let left = 0;
       try { left = this.pantryKcalLive ? this.pantryKcalLive(v) : 0; } catch (e) { console.warn('[scatter] pantry', e); }
-      const carry = Math.min(left, Math.round(C.carryKcal * (party.length + 1)));
+      // WHAT PEOPLE GRAB AND CARRY (sense review 2026-12-17: a flat 1,200
+      // kcal a head gave the road a 3-4 day window): each runner takes what
+      // one person can carry (carryKcal, the titan camp's own pack limit), a
+      // wounded one half of it, and never more than the raiders left.
+      const hp = v.health || {};
+      let can = C.carryKcal; // the bearer
+      for (const id of party) { const h = hp[id]; can += (h !== undefined && h <= C.woundedAt) ? C.carryKcal / 2 : C.carryKcal; }
+      const carry = Math.min(left, Math.round(can));
       try { if (left > carry && this.raidPillage) this.raidPillage(v, left - carry); } catch (e) { console.warn('[scatter] sack', e); }
       out.kcal = carry;
       // 3. The party: automatic, as the party system has it (formal once the
@@ -335,6 +344,35 @@
       return { score: Math.round(score), room, beds, reasons, verdict, hungry: food.hungry, wellFed: food.wellFed, giving, needFood, carried, bringsFood, skill: skill ? { id: skill.id, track: skill.track, level: skill.level } : null };
     },
 
+    // scatterPeril(ov): what the party knows is wrong at that fire, the
+    // way a party weighs where to go (sense review 2026-12-17: every
+    // adopted party died within a month in a village a great beast was
+    // mustering against, or a starving one). A wave-4+ beast standing
+    // within perilRadius of their fire, on ground the bearer has seen; a
+    // hungry or starving people; a village at feud or in disorder. Pure.
+    scatterPeril(ov) {
+      const C = cfg();
+      const out = [];
+      try {
+        const seen = ((this.state.scholar || {}).seenTiles) || {};
+        for (const m of (this.worldMonsters ? this.worldMonsters() : [])) {
+          if (!m || m.dead || (m.hp != null && m.hp <= 0)) continue;
+          const def = ((this.data || {}).monsters || []).find(d => d.id === m.id) || {};
+          if ((def.wave || 1) < 4) continue;
+          const mx = m.tx, my = m.ty;
+          if (!Number.isFinite(mx) || !Number.isFinite(my)) continue;
+          if (Math.max(Math.abs(mx - ov.x), Math.abs(my - ov.y)) > C.perilRadius) continue;
+          if (!seen[mx + ',' + my]) continue;
+          out.push('a great beast stands near their fire');
+          break;
+        }
+      } catch (e) { console.warn('[scatter] peril beast', e); }
+      if (ov.famine) out.push('they are starving');
+      else if (theirFood(ov, C).hungry) out.push('they are short of food');
+      try { if (this.villageInDisorder && this.villageInDisorder(ov.id)) out.push('they are at feud'); } catch (e) { console.warn('[scatter] peril feud', e); }
+      return out;
+    },
+
     scatterOutlook() {
       if (!this.scatterActive()) return [];
       const sc = this.state.scatter;
@@ -351,8 +389,9 @@
         else if (j.verdict === 'sure') word = 'will take you in';
         else if (j.verdict === 'never') word = (pack + j.carried >= j.needFood) ? 'only if you bring food' : 'will turn you away';
         else word = j.score >= BAR + NOISE ? 'likely to take you in' : j.score >= BAR ? 'might take you in' : j.score >= BAR - NOISE ? 'unlikely to' : 'will turn you away';
-        return { id: ov.id, name: ov.name, x: ov.x, y: ov.y, dist: dist(this, ov), room: j.room, beds: j.beds, word, score: j.score, reasons: j.reasons.slice(0, 2), asked: askedDay != null ? askedDay : null };
-      }).sort((a, b) => (WORD_ORDER[a.word] - WORD_ORDER[b.word]) || b.score - a.score || a.dist - b.dist);
+        const peril = this.scatterPeril(ov);
+        return { id: ov.id, name: ov.name, x: ov.x, y: ov.y, dist: dist(this, ov), room: j.room, beds: j.beds, word, score: j.score, peril, reasons: peril.concat(j.reasons.filter(r => peril.indexOf(r) < 0)).slice(0, 2), asked: askedDay != null ? askedDay : null };
+      }).sort((a, b) => (a.peril.length - b.peril.length) || (WORD_ORDER[a.word] - WORD_ORDER[b.word]) || b.score - a.score || a.dist - b.dist);
     },
 
     // Ask at their fire. Face to face, like the petition.
