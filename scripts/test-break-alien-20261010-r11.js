@@ -225,9 +225,11 @@ function runSuite(tag) {
       const internal = (src.match(new RegExp('this\\.' + fn + '\\(', 'g')) || []).length;
       let external = 0;
       try {
-        const out = execSync('grep -rl "\\b' + fn + '\\b" src/js/ 2>/dev/null | grep -v alienPlayers.js || true',
-          { cwd: H.ROOT }).toString().trim();
-        external = out ? out.split('\n').length : 0;
+        // Same count as grep -rl "\bfn\b" src/js/ minus alienPlayers.js, read in node (cmd.exe can't run the pipe).
+        const fsx = require('fs'), px = require('path'), re = new RegExp('\\b' + fn + '\\b');
+        const walk = d => fsx.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(px.join(d, e.name)) : [px.join(d, e.name)]);
+        globalThis.__srcTexts = globalThis.__srcTexts || walk(px.join(H.ROOT, 'src/js')).filter(f => !/alienPlayers\.js$/.test(f)).map(f => fsx.readFileSync(f, 'utf8'));
+        external = globalThis.__srcTexts.filter(s => re.test(s)).length;
       } catch (e) {}
       if (internal === 0 && external === 0) dead.push(fn);
     }
