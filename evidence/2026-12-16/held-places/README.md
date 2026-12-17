@@ -341,13 +341,28 @@ are 3.3.
   before this fix opened 2 squares away.
 - 0 page errors.
 
-### Proof this round
+### Proof this round (after the third base merge, ba0fa48b4)
 
-- test-held-places: 69/69 on seeds 7, 42, 99 and 1234.
-- held mutants: 13/13 killed (3 new).
-- test-fight-choices 13/13, test-playloop-policy 15/15,
-  test-playloop-own-actions 11/11, conversion ledger 11/11,
-  evidence-size 2/2.
-- check-wired: 0 unwired. validate-ontology: clean.
+- test-held-places: 69/69 on seeds 7, 42 and 99.
+  - Seed 1234 passes everything except one scene precondition, "a held
+    place and another haven for the haven test". After the w11 re-roll
+    that world has no generated other haven, so the scene cannot be set
+    up. This is not a held-place failure.
+- The re-rolled worlds exposed a 2x2 holder at the board's edge with no
+  open spot beside you, so its fight routed at once. closeIn now falls
+  back to the nearest open spot. When a slip cannot bring the holder
+  beside you, you are caught beside it instead.
+- held mutants: 13/13 killed (3 new for cohorts and the fight read).
+  held-unknown-food-priced is now killed by a fixed check: a plant you
+  cannot read is said as handfuls, never kcal.
+- test-fight-choices 13/13, test-playloop-policy 15/15, conversion
+  ledger 11/11, evidence-size 2/2.
+- check-wired: 0 unwired. validate-ontology: clean. Offline assets
+  check: 225 URLs.
+- test-playloop-own-actions fails on the base (garden-revamp-goals at
+  ba0fa48b4) too, on "all three characters are actual offered cards".
+  It is not from this branch.
 - Balance and phone proofs were not refreshed: the lead refreshes them
-  after all merges.
+  after all merges. The quick check's measurement-proof-update,
+  measurement-workflow and phone-frame-proof failures are those stale
+  proofs.
