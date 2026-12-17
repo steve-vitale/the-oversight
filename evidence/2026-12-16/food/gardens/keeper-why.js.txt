@@ -1,0 +1,23 @@
+const path = require('path');
+const ROOT = process.env.ROOT || 'C:/ow/w9';
+const { loadGame, setupGame, quietLog, runDays } = require(path.join(ROOT, 'scripts/sim-harness.js'));
+(async () => {
+  const seed = Number(process.env.SEED), days = Number(process.env.DAYS || 90), pol = process.env.POLICY || 'capable';
+  const pmod = require(path.join(ROOT, 'scripts/policies', pol + '.js'));
+  const policy = pmod[pol] || pmod;
+  const { Game: G } = await loadGame({ seed });
+  await quietLog(() => setupGame(G, 'Columbus, Ohio'));
+  const why = {};
+  const kt = G.gardenKeeperTurn; G.gardenKeeperTurn = function () {
+    const v = G.state.village, d = G.state.scholar.day, b = d <= 40 ? 'E' : 'L'; const vid = v.gardenKeeper;
+    let r = 'ok';
+    if (!vid) r = 'nokeeper'; else if (v.gardenKeeperDay === d) r = 'done'; else if (!G.gardenKeeperReady(vid)) { const n = G.npcNode(vid); const p = G.getPerson(vid); r = !p || p.dead ? 'dead' : !(v.roster||[]).includes(vid) ? 'gone' : (n && (n.nx !== 4 || n.ny !== 4)) ? 'away' : (v.health?.[vid] ?? 100) < 40 ? 'hurt' : G.isSheltered?.(vid) ? 'shelter' : 'other'; }
+    else if (Object.entries(v.taskLeads || {}).some(([t, id]) => id === vid && t !== 'garden')) r = 'lead:' + Object.entries(v.taskLeads).find(([t, id]) => id === vid)[0];
+    else if (v.assignments?.[vid] && v.assignments[vid].task !== 'garden') r = 'asg:' + v.assignments[vid].task;
+    why[b + ':' + r] = (why[b + ':' + r] || 0) + 1;
+    return kt.apply(this, arguments);
+  };
+  const wrapped = Object.assign({}, policy);
+  await quietLog(() => runDays(G, wrapped, { days, ctx: {} }));
+  console.log(seed, JSON.stringify(why));
+})().catch(e => { console.log(String(e.stack).slice(0, 300)); });

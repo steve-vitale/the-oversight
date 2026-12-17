@@ -1,0 +1,22 @@
+690c690,708
+<       if (pantry < 4000 || (n.hunger || 0) > 50 || (feedDrive && pantry < 6000) || ff) {
+---
+>       // FORAGE FORESIGHT (agent decision 2026-12-16, the famine fix): people
+>       // also go out while only a few days of food per head remain, looking
+>       // further ahead when a hard season is near or here (hardSeasonAhead,
+>       // public knowledge) and the less they keep for themselves (selfishness:
+>       // the generous see the pot, the hoarder sees their own store).
+>       // characterGen.json forageForesight. Homebodies still stay in.
+>       var foresight = false;
+>       try {
+>         var FFS = ((this.data || {}).characterGen || {}).forageForesight;
+>         if (FFS) {
+>           var ffN = (resBelief && typeof resBelief.rosterN === 'number' && resBelief.rosterN >= 1) ? resBelief.rosterN : Math.max(1, (v.roster || []).length);
+>           var ffDays = pantry / (ffN * (FFS.perHeadKcal || 2000));
+>           var ffHard = !!(this.hardSeasonAhead && this.hardSeasonAhead());
+>           var ffKeep = this.selfishness ? this.selfishness(this.getPerson(vid) || {}) : 0.3;
+>           var ffHorizon = (ffHard ? FFS.hardSeasonDays : FFS.days) * Math.max(0, (FFS.keepScale || 1.25) - ffKeep);
+>           foresight = ffDays < ffHorizon;
+>         }
+>       } catch (eFF) { console.warn('[objectives] forage foresight', eFF); }
+>       if (pantry < 4000 || (n.hunger || 0) > 50 || (feedDrive && pantry < 6000) || ff || foresight) {

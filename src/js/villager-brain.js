@@ -624,6 +624,8 @@
     try { b.goal = self.npcGoal ? self.npcGoal(vid) : null; } catch (e) { b.goal = null; }
     var tr = TEMPER_TRAITS[b.temper] || TEMPER_TRAITS.steady;
     b.bold = tr[0]; b.social = tr[1];
+    b.selfish = 0.25;
+    try { if (typeof self.selfishness === 'function') b.selfish = self.selfishness(vid); } catch (e) { brainWarn('belief selfishness', e); }
     if (b.goal === 'prove' || b.goal === 'protect' || b.goal === 'lead') b.bold = Math.min(1, b.bold + 0.1);
     if (b.goal === 'survive' || b.goal === 'peace') b.bold = Math.max(0, b.bold - 0.15);
     if (b.goal === 'alone') b.social = Math.max(0, b.social - 0.25);
@@ -692,6 +694,15 @@
     if (k === 'HUNT' || k === 'EXPEDITION') return 'combat';
     if (k === 'VISIT' || k === 'PROPOSE_BOND') return 'social';
     if (k === 'HAVEN_CHORE' && c.chore === 'teach') return 'social';
+    return null;
+  }
+  // Whom does this act serve? Haven's believed needs (a duty ad, a chore at
+  // home, water for the cistern) or their own pursuit (exploring, a monster
+  // hunt, an expedition, seeking someone out). Orders and the rest: neither.
+  function havenOrOwn(c) {
+    var k = c.kind;
+    if (k === 'DUTY' || k === 'HAVEN_CHORE' || k === 'WATER') return 'haven';
+    if (k === 'EXPLORE' || k === 'EXPEDITION' || k === 'HUNT' || k === 'SEEK') return 'own';
     return null;
   }
   // What sort of act is this candidate? Decides which curve family reads it.
@@ -795,7 +806,15 @@
     else if (cc.cls === 'social') p = 0.5 + 0.5 * bel.social;
     else p = 1 - 0.35 * bel.bold;
     if (cc.purpose === 'guard') p = Math.max(p, 0.75); // answering a threat is duty, not appetite
-    add('personality', cc.cls === 'social' ? bel.social : bel.bold, p, bel.temper + (bel.goal ? '/' + bel.goal : ''));
+    // SHARING (2026-12-16; Steve 2026-12-15: "To varying degree of
+    // selfishness depending on personality."): the same personality read
+    // weighs work for Haven against their own pursuit by how much of
+    // themself this person gives (foodStore.js selfishness: sharing style
+    // and temperament data). A standing order is not weighed: it binds.
+    var serves = havenOrOwn(c);
+    if (serves === 'haven') p *= 1 - 0.4 * bel.selfish;
+    else if (serves === 'own') p *= 1 - 0.25 * (1 - bel.selfish);
+    add('personality', cc.cls === 'social' ? bel.social : bel.bold, p, bel.temper + (bel.goal ? '/' + bel.goal : '') + (serves ? '/' + serves + ' ' + r3(bel.selfish) : ''));
     // 2. the per-villager trust map: what THIS villager believes about the
     // person this choice is with or toward.
     var who = c.targetVid || c.companion || null;

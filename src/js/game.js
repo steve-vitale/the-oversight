@@ -7123,7 +7123,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const cornucopia = BAForage ? BAForage.forageMult(this, vid) : 1;
         const kcal = Math.round(R(300, 600) * eff * (dep.depleted > 0 ? vigorMult : 0.3) * cornucopia);
         // less to find when the land is stripped — scarcity is real
-        this.stockPantry(kcal, 'Foraged food', {harvestShares:this.harvestOrigin(vid)});
+        this.stockPantry(kcal, 'Foraged food', {harvestShares:this.harvestOrigin(vid), foodKind:'plant'});
         let landNote = '';
         if (dep.depleted === 0) {
           landNote = ` The ${dep.zone} are picked clean — ${first} found scraps. The village needs new ground.`;
@@ -7204,7 +7204,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try { if (hr.at && this.placeLoreVillagerHunt) this.placeLoreVillagerHunt(vid, hr.at, kcal, hr.aid); } catch (eL) { console.warn('[placeLore] hunt', eL); }
         const injuryRisk = temp === 'bold' ? 0.22 : temp === 'cautious' ? 0.08 : 0.15;
         const injuryRoll = Math.max(0.03, injuryRisk / Math.max(0.7, comp));
-        if (kcal > 0) this.stockPantry(kcal, 'Game meat');
+        if (kcal > 0) this.stockPantry(kcal, 'Game meat', { foodKind: 'meat' });
         // VILLAGE LEARNS THE ANIMAL (longsim knowledge r6 2026-10-12): the
         // hunt resolves a REAL species from REAL wildlife, but the identity
         // was discarded — the pantry got anonymous 'Game meat' and nobody
@@ -7413,7 +7413,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             fkcal += Math.round((adef.calories || 200) * eff);
             fn++;
           }
-          if (fkcal > 0) this.stockPantry(fkcal, 'Fish catch');
+          if (fkcal > 0) this.stockPantry(fkcal, 'Fish catch', { foodKind: 'meat' });
           this.say(`🎣 ${first} worked the creek — ${fn} fish, +${fkcal} kcal to the pantry.`);
           try { this.creditDeed && this.creditDeed(vid, 'fishing'); } catch (e) { console.warn('[tracks] deed', e); }
           this.bumpTrust(vid, 1, 'worked the creek for fish');
@@ -7509,7 +7509,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               preservedKcal += (it.kcalEach || 0) * (it.units || 1);
           }
           const ownShelf = skill > 0 ? 30 + 5 * skill : 15;
-          const rackCap = 125 * ((v.roster || []).length || 10) * Math.max(1, ownShelf - 2);
+          // RACK SIZE (characterGen.json racks, agent decision 2026-12-16, set by
+          // simulation): kcal of racks per resident per day of shelf; a preserver's
+          // longer shelf (ownShelf) makes the racks hold more.
+          let _rackPer = 125;
+          try { const R = (this.data.characterGen || {}).racks; if (R && R.kcalPerHeadShelfDay > 0) _rackPer = R.kcalPerHeadShelfDay; } catch (eR) { console.warn('[racks] size', eR); }
+          const rackCap = _rackPer * ((v.roster || []).length || 10) * Math.max(1, ownShelf - 2);
           // RACKS-FULL GUARD (longsim scale-wall r5 2026-10-13, opt-in gate
           // FOODLEVER_R5=1): the guard blocked 35-50% of smoke resolutions
           // while ~2.4k kcal/day rotted fresh (8-run baseline: 1,291k rot,
@@ -9290,6 +9295,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           name: name || 'Foraged food', kcalEach: pk, units: 1,
           ...(opts.harvestShares ? { harvestShares: opts.harvestShares } : {}),
           ...(opts.gardenShares ? { gardenShares: opts.gardenShares } : {}),
+          ...(opts.foodKind ? { foodKind: opts.foodKind } : {}),
           spoilDay: day + 3 + _sgb,
           safe: true, kg: Math.max(0.05, Math.round(pk / 5) / 1000),
         };
@@ -17293,6 +17299,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const pg = (typeof this.progState === 'function') ? this.progState() : null;
         if (pg && (pg.hungryStreak || 0) >= 3) return false;
       } catch (e) {}
+      // WINTER PUT-BY (foodStore.js winterPutByOpen, agent decision 2026-12-16):
+      // nobody eases off while a hard season is coming and too little is put by.
+      try { if (this.winterPutByOpen && this.winterPutByOpen()) return false; } catch (eW) { console.warn('[foodStore] put-by', eW); }
       return this.pantryFreshDays() > 4;
     },
 
@@ -18084,9 +18093,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // (the deposit itself), never a post-hoc trim; conservation
               // holds (nothing destroyed), and the line names the true split.
               // No RNG in this path beyond the haul roll above.
-              const dgEasedR = this._depositGateHoldback(rid, kcal, 'return');
-              const depKcalR = kcal - dgEasedR;
-              if (depKcalR > 0) this.stockPantry(depKcalR, 'Foraged food', {harvestShares:this.harvestOrigin(rid)});
+              // A KEEPER'S SHARE (agent decision on Q25/Q26, 2026-12-16): who
+              // forages for themself keeps their share in their own store
+              // (foodStore.js); a full store sends the rest to the pantry.
+              const keptR = this.keepHaul ? this.keepHaul(rid, kcal, this.catchKindNamed('greens')) : 0;
+              const dgEasedR = this._depositGateHoldback(rid, kcal - keptR, 'return');
+              const depKcalR = kcal - keptR - dgEasedR;
+              if (depKcalR > 0) this.stockPantry(depKcalR, 'Foraged food', {harvestShares:this.harvestOrigin(rid), foodKind:'plant'});
               // Only announce if you're at Haven to see it.
               if (this.map.px === hx && this.map.py === hy) {
                 if (dgEasedR > 0) this.say(`🌿 ${first} returns from foraging the wilds: +${depKcalR} kcal to the pantry — the shelves are full, so ${dgEasedR} kcal is eaten at the fire instead.`);
@@ -23797,8 +23810,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const livePlots = plots.filter(p => !p.dead && p.pid);
       if (livePlots.length >= 2 && Math.random() < 0.5) {
         const victims = livePlots.slice(0, 2);
-        for (const p of victims) { p.dead = true; p.pid = null; }
-        what = `trampled ${victims.length} garden plots into mud`;
+        // SET BACK, NOT KILLED (agent decision on Q27(b), 2026-12-16: "A
+        // garden that takes that long... must be worth it"): a trampled bed
+        // loses its growth and starts over from today; the crop lives.
+        const dayT = (this.state.scholar || {}).day || 0;
+        for (const p of victims) {
+          if (p.lastHarvest) p.lastHarvest = dayT; else p.plantedDay = dayT;
+          p.magicGrowth = 0; p.magicYield = 1;
+          p.trampledDay = dayT;
+        }
+        what = `trampled ${victims.length} garden beds flat (the crops live, but their growing starts over)`;
       } else {
         try {
           const drawn = this.pantryDraw(v, take, {});
@@ -30556,7 +30577,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const pers = person.personality || { sharing: 'pragmatic', temperament: 'steady' };
         // PERSONALITY: selfish keeps more (shares 50%), generous shares all, pragmatic shares 80%.
         // bold: bigger hauls, more wounds. cautious: smaller, safer.
-        const shareMult = pers.sharing === 'selfish' ? 0.5 : pers.sharing === 'generous' ? 1.0 : 0.8;
+        // KEPT, NOT VANISHED (agent decision on Q25, 2026-12-16): they carry
+        // the whole haul home; their own share by sharing style and
+        // temperament (foodStore.js keepHaul) goes into their own store. The
+        // old flat share (selfish 50%, pragmatic 80%) let the rest vanish.
+        const shareMult = this.keepHaul ? 1 : (pers.sharing === 'selfish' ? 0.5 : pers.sharing === 'generous' ? 1.0 : 0.8);
         const boldMult = pers.temperament === 'bold' ? 1.3 : pers.temperament === 'cautious' ? 0.7 : 1.0;
         if (r < 0.05) {
           // BIG DAY: someone has the day of their life.
@@ -30572,14 +30597,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // eases when the pantry reads plentiful — half still lands in the
           // pantry, half is eaten at the fire. Behavioral at the decision,
           // never a post-hoc trim; the line names the true split.
-          const dgEasedBig = this._depositGateHoldback(id, kcalBig, 'bighaul');
-          const depBigKcal = kcalBig - dgEasedBig;
-          if (depBigKcal > 0) this.stockPantry(depBigKcal, 'Foraged food');
+          const keptBig = this.keepHaul ? this.keepHaul(id, kcalBig, this.catchKind(person, id, v)) : 0;
+          const dgEasedBig = this._depositGateHoldback(id, kcalBig - keptBig, 'bighaul');
+          const depBigKcal = kcalBig - keptBig - dgEasedBig;
+          if (depBigKcal > 0) this.stockPantry(depBigKcal, 'Foraged food', { foodKind: this.catchKind(person, id, v).foodKind });
           // VILLAGER XP (Steve 2026-10-09): acting like a player earns.
           try { this.creditDeed && this.creditDeed(id, 'foraging'); } catch (e) { console.warn('[tracks] deed', e); }
           if (present) {
-            if (dgEasedBig > 0) this.say(`${first} had the day of their life — ${kcalBig} kcal. The pantry can't take it all: ${depBigKcal} kcal goes in, ${dgEasedBig} kcal is eaten at the fire.${pers.sharing === 'selfish' ? ' (Kept some back too, you suspect.)' : ''}`);
-            else this.say(`${first} had the day of their life — ${kcalBig} kcal. Two days of food from one person.${pers.sharing === 'selfish' ? ' (Kept some back, you suspect.)' : ''}`);
+            if (dgEasedBig > 0) this.say(`${first} had the day of their life — ${kcalBig} kcal. The pantry can't take it all: ${depBigKcal} kcal goes in, ${dgEasedBig} kcal is eaten at the fire.${keptBig > 0 ? ' (Kept some back too, you suspect.)' : ''}`);
+            else this.say(`${first} had the day of their life — ${kcalBig} kcal. Two days of food from one person.${keptBig > 0 ? ' (Kept some back, you suspect.)' : ''}`);
           }
         } else if (r < 0.35) {
           // brings food: a real haul. from the world, not thin air.
@@ -30590,14 +30616,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // DEPOSITGATE (2026-10-22): same class as the BIG DAY — the routine
           // haul eases when the pantry reads plentiful (half to the pantry,
           // half eaten at the fire). The line names the true split.
-          const dgEasedH = this._depositGateHoldback(id, kcalH, 'bighaul');
-          const depHKcal = kcalH - dgEasedH;
-          if (depHKcal > 0) this.stockPantry(depHKcal, 'Foraged food');
+          const keptH = this.keepHaul ? this.keepHaul(id, kcalH, this.catchKind(person, id, v)) : 0;
+          const dgEasedH = this._depositGateHoldback(id, kcalH - keptH, 'bighaul');
+          const depHKcal = kcalH - keptH - dgEasedH;
+          if (depHKcal > 0) this.stockPantry(depHKcal, 'Foraged food', { foodKind: this.catchKind(person, id, v).foodKind });
           // VILLAGER XP (Steve 2026-10-09): acting like a player earns.
           try { this.creditDeed && this.creditDeed(id, 'foraging'); } catch (e) { console.warn('[tracks] deed', e); }
           if (present) {
             if (dgEasedH > 0) this.say(`${first} came back with ${kcalH} kcal of something edible. The pantry can't take it all — ${depHKcal} kcal in, ${dgEasedH} kcal eaten at the fire.`);
-            else this.say(`${first} came back with ${kcalH} kcal of something edible. The pantry breathes.`);
+            else this.say(`${first} came back with ${kcalH} kcal of something edible. The pantry breathes.${keptH > 0 ? ' (Not all of it went in.)' : ''}`);
           }
           // KNOWLEDGE SPREAD (Steve 2026-10-09, tweak B): working the land
           // teaches. A forager who brings food home learned SOMETHING about
@@ -32420,9 +32447,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // 0 when the cap door refuses the whole share, partial when room < give.
     // The caller (villagerMealDay) records the ledger from this return when
     // the CAPDOOR lever is on; the return itself changes nothing when off.
-    stockSurplus(v, give) {
+    // KINDS KEPT (2026-12-16, foodStore.js catchKind): kind {name, foodKind}
+    // names what the catch is (a hunter's meat, a forager's greens), so the
+    // pot's food meets people's tastes and the cook's credit. No kind: the
+    // generic 'Foraged food', as before.
+    stockSurplus(v, give, kind) {
       if (give <= 0) return 0;
       v.pantry = v.pantry || [];
+      const kName = (kind && kind.name) || 'Foraged food';
+      const kFood = kind && kind.foodKind ? { foodKind: kind.foodKind } : {};
       const freshDay = v.day + 3;
       // REMAINDER-CARRY (phantomfood-b 2026-10-17, reconciled onto the
       // capdoor-landed master in the sim-phantomrerun-b re-run): the
@@ -32474,7 +32507,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // LEGACY PATH: MERGEREVAL=0 (node only) takes the old name+spoilDay
       // find for det-gate/proof comparisons. Default ON everywhere
       // (browser: no process -> fix on).
-      const unit200 = { name: 'Foraged food', kcalEach: 200, units: 1, spoilDay: freshDay, safe: true, kg: 0.2 };
+      const unit200 = { name: kName, kcalEach: 200, units: 1, spoilDay: freshDay, safe: true, kg: 0.2, ...kFood };
       let storedKcal = newUnits * 200;
       let _legacyMerge = false;
       try { _legacyMerge = typeof process !== 'undefined' && process.env && process.env.MERGEREVAL === '0'; }
@@ -32487,7 +32520,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } else {
         const existing = (this.stacksMatch && v.pantry.find(p => this.stacksMatch(p, unit200))) || null;
         if (existing) existing.units += newUnits;
-        else v.pantry.push({ name: 'Foraged food', kcalEach: 200, units: newUnits, spoilDay: freshDay, safe: true, kg: 0.2 });
+        else v.pantry.push({ name: kName, kcalEach: 200, units: newUnits, spoilDay: freshDay, safe: true, kg: 0.2, ...kFood });
       }
       return storedKcal;
     },
@@ -33601,21 +33634,31 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // crumb under one unit waits in the surplus remainder.
       let potIn = 0, potHand = 0;
       const potSharer = !away && this.sharesThePot(person, trust);
+      // KINDS KEPT (2026-12-16): the day's catch is what they caught (a
+      // hunter's meat, a fisher's fish, a forager's greens; foodStore.js).
+      const catchK = this.catchKind ? this.catchKind(person, vid, v) : null;
       if (potSharer && produced > 0) {
         const share = Math.min(produced, need);
         const rem0 = Number(v._surplusRemainder) || 0;
-        potIn = this.stockSurplus(v, share) || 0;
+        potIn = this.stockSurplus(v, share, catchK) || 0;
         const carried = (Number(v._surplusRemainder) || 0) - rem0;
         potHand = Math.max(0, share - potIn - carried);
       }
       // THEY FEED THEMSELVES FIRST unless they eat from the pot
       const ownEat = potSharer ? potHand : Math.min(produced, need);
-      const dayWant = need - ownEat;
+      let dayWant = need - ownEat;
       // rhythm first: a fasting gorge draws nothing today
       const rhythm = this.mealRhythm(vid);
       let meals = rhythm === 'grazer' ? (Math.random() < 0.5 ? 4 : 3) : rhythm === 'gorge' ? 1 : 2;
       const fasting = (rhythm === 'gorge' && n.hunger < 45 && Math.random() < 0.35); // fasts; hunger carries to tomorrow
       if (fasting) meals = 0;
+      // A KEEPER'S OWN STORE (agent decision on Q25/Q26, 2026-12-16): who
+      // keeps for themself eats from what they kept before the pot.
+      let storeAte = 0;
+      if (!potSharer && !away && !fasting && dayWant > 50 && this.ownStoreDraw) {
+        storeAte = this.ownStoreDraw(vid, dayWant);
+        dayWant -= storeAte;
+      }
       const parts = rhythm === 'grazer' ? ['dawn', 'midday', 'dusk', 'dusk']
         : rhythm === 'gorge' ? ['dusk'] : ['dawn', 'dusk'];
       const prefs = this.foodPrefs(vid);
@@ -33639,7 +33682,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // Capture before meal consequences can kill or replace the eater.
       const intakeEater=this.captureIntakeEater(vid);
       const freshTaken=pile.items.reduce((n,d)=>n+d.units*d.effectiveKcal,0);
-      const ate = ownEat + pile.taken;
+      const ate = ownEat + storeAte + pile.taken;
       // sittings: company happens here, organically, per part of day
       for (let m = 0; m < meals; m++) {
         this.logSitting(v, vid, parts[Math.min(m, parts.length - 1)]);
@@ -33657,9 +33700,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // that were here before.
       let capdoorOn = false;
       try { capdoorOn = (typeof process !== 'undefined' && process.env && process.env.CAPDOOR === '1'); } catch (e) {}
-      let gave = 0, stored = 0, refused = 0, dgEased = 0;
+      let gave = 0, stored = 0, refused = 0, dgEased = 0, kept = 0;
       if (produced > need) {
-        gave = (produced - need) * trustFactor;
+        // KEPT, NOT VANISHED (agent decision on Q25, 2026-12-16): the share
+        // trust and temperament don't give Haven goes into their own store
+        // (foodStore.js keepSplit/ownStoreAdd); a full store sends the rest
+        // home to the pantry. Before, it simply disappeared.
+        if (this.keepSplit && this.ownStoreAdd) {
+          const sp = this.keepSplit(person, trustFactor, produced - need);
+          gave = sp.haven;
+          if (sp.own > 0) { const over = this.ownStoreAdd(vid, sp.own, catchK); kept = Math.max(0, sp.own - over); gave += over; }
+        } else gave = (produced - need) * trustFactor;
         // DEPOSITGATE (2026-10-22, axis food-economy): the funnel.share
         // decision eases when the pantry reads plentiful — half the trust-
         // scaled share stays in the villager's own hands instead of pouring
@@ -33681,7 +33732,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             if (rec.vids.indexOf(vid) === -1) rec.vids.push(vid);
           }
         } catch (eDG) { console.warn('[depositgate] share ease', eDG); }
-        if (gave > 0) stored = this.stockSurplus(v, gave) || 0;
+        if (gave > 0) stored = this.stockSurplus(v, gave, catchK) || 0;
         if (capdoorOn && gave > 0) {
           // the share stays theirs: refused kcal are eaten, never stored,
           // never silently evaporated.
@@ -33727,6 +33778,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // not unfed — the starvation judgment reads true intake. Off: ateAll === ate.
       const ateAll = capdoorOn ? (ate + refused + dgEased) : (ate + dgEased);
       this.recordHarvestIntake(intakeEater,[{kcal:ownEat,nourishment:ownEat}],'personal-work');
+      if (storeAte > 0) this.recordHarvestIntake(intakeEater,[{kcal:storeAte,nourishment:storeAte}],'own-store');
       if (!away) {
         this.recordHarvestDraw(intakeEater,{items:pile.items},'npc-pantry',Math.min(freshTaken,Math.max(0,need-ownEat)));
         const spoiled=Math.max(0,pile.taken-freshTaken);
@@ -33745,7 +33797,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.say(`${first} went to sleep hungry. Nobody says anything.`);
         }
       }
-      return { ate, gave: gave + potIn, drawn: pile.taken, fasting, pot: potSharer, potIn };
+      return { ate, gave: gave + potIn, drawn: pile.taken, fasting, pot: potSharer, potIn, kept, storeAte, kind: catchK ? catchK.kind : null, produced };
     },
 
     // sharesThePot(person, trust): does this villager eat from the communal
@@ -34574,6 +34626,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // it, because fresh food rots by how fast it is eaten, not by the
       // net of eating and bringing in (burnHistory, the 'about N days' clock).
       v.eatHistory = (v.eatHistory || []).concat([Math.max(0, totalDrawn) + (v.lastPlayerMeal || 0)]).slice(-7);
+      // A HUNGRY HAVEN (foodStore.js hungerShareTick, agent decision
+      // 2026-12-16): before the empty-pantry count, the people who kept food
+      // back decide what to do with it, each by how selfish they are.
+      try { if (this.hungerShareTick) this.hungerShareTick(); } catch (eHS) { console.warn('[foodStore] hunger share', eHS); }
       // keep pantryKcal in sync (derived, not source of truth)
       v.pantryKcal = (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0);
       // FAMINE: the slow kind. -4 health/day when the pantry is bare; people
@@ -35701,6 +35757,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       this.villageEats();
       // Long Table, villager half (godpath.js villagerFeedCamp): after the meal.
       try { S.Godpath && S.Godpath.villagerFeedCamp && S.Godpath.villagerFeedCamp(this); } catch (eL) { console.warn('[godpath] villager long table', eL); }
+      // FEED IT (foodStore.js, agent decision on Q29 2026-12-16): after the
+      // meal, residents spend kept food or the pantry's surplus on growth.
+      try { if (this.villageFeedTick) this.villageFeedTick(); } catch (eF) { console.warn('[foodStore] feed tick', eF); }
       // FIRENARR (sim-firenarr-deploy-b 2026-11-04): firing-evening
       // narration, spec evidence/2026-11-03/sim-firenarr-b.md §3.
       // Narration only: this call adds say lines and stretch
