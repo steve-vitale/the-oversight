@@ -1768,6 +1768,9 @@
       if (kin === 'grandmother' || kin === 'grandfather') return age >= 38;
       if (kin === 'daughter' || kin === 'son') return age >= 40;
       if (kin === 'niece' || kin === 'nephew') return age >= 32;
+      // A younger sibling is grown too (the lifeseed's younger sister "was
+      // nineteen"), so the character is at least 20.
+      if (kin === 'younger sister' || kin === 'younger brother') return age >= 20;
       if (kin === 'spouse') return age >= 20;
       return true;
     },

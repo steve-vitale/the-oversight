@@ -12,7 +12,7 @@ const K = require('./lib');
 const T = K.reporter('Adults only: every relative is grown');
 
 const PLACES = ['Columbus, Ohio', 'Portland, Maine', 'Tucson, Arizona'];
-const MIN_PARENT = { daughter: 40, son: 40, grandchildren: 62, niece: 32, nephew: 32 };
+const MIN_PARENT = { daughter: 40, son: 40, grandchildren: 62, niece: 32, nephew: 32, 'younger sister': 20, 'younger brother': 20 };
 
 (async () => {
   const G = await K.load({ seed: 11 });
@@ -21,7 +21,7 @@ const MIN_PARENT = { daughter: 40, son: 40, grandchildren: 62, niece: 32, nephew
   for (const [rel, min] of Object.entries(MIN_PARENT)) {
     T.ok(`${rel}: impossible at ${min - 1}, possible at ${min}`, !G.kinAgeOk(rel, min - 1) && G.kinAgeOk(rel, min));
   }
-  T.ok('siblings, parents, friends are possible at 19', ['sister', 'brother', 'younger sister', 'mother', 'friend'].every(r => G.kinAgeOk(r, 19)));
+  T.ok('siblings, parents, friends are possible at 19', ['sister', 'brother', 'older sister', 'mother', 'friend'].every(r => G.kinAgeOk(r, 19)));
 
   T.section('2. genKinPerson never makes a minor');
   const kins = ['daughter', 'grandchildren', 'spouse', 'mother', 'father', 'sister', 'brother', 'grandmother', 'grandfather', 'friend', 'neighbor'];

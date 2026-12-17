@@ -1927,6 +1927,19 @@
      "cmd": "scripts/godpath/test-phone-frame-proof.js"
     }
    ]
+  },
+  {
+   "id": "kin-younger-sibling-minor",
+   "area": "brain",
+   "why": "Adults only: a younger brother or sister is grown too (the lifeseed's younger sister was nineteen), so a character under 20 has none. Drop the gate and a 19-year-old can have a younger sibling.",
+   "file": "src/js/game.js",
+   "find": "if (kin === 'younger sister' || kin === 'younger brother') return age >= 20;",
+   "replace": "if (kin === 'younger sister' || kin === 'younger brother') return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-kin-adults.js"
+    }
+   ]
   }
  ]
 }
