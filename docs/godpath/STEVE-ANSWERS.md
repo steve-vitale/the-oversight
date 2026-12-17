@@ -1161,3 +1161,13 @@ These were asked in the chat question UI after the whole-game review (evidence/2
 - The player can check it: feed or trade, back a peaceful claimant, ally with their rivals, clear the den, or make Haven look strong.
 - The daily raid roll goes everywhere, including raids on villagers working away.
 - Both villages and monster dens can raid Haven.
+
+## Very little should be dice-driven (2026-12-17)
+
+Steve, verbatim, chat 2026-12-17 (after the review called villageLives a "dice-driven" brain):
+
+> "ou ssay dice driven wounds. ver few things in this should be 'dice3 driven"
+
+### What follows directly
+
+- Outcomes come from causes the world models: who the people are, what they did, what they know, and where they were. A roll does not decide them. Very few things in the game should be decided by dice.
