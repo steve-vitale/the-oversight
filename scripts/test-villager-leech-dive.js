@@ -43,6 +43,10 @@ const T = K.reporter('villager-leech-dive');
     v.npcAbilities[ward.villagerId] = [];
     for (const id of ids) { const n = G.npcNeeds(id); if (n) n.hunger = 10; }
     holder.hp = holder.maxHp; ward.hp = Math.floor(ward.maxHp * 0.4);
+    // The split is checked to the point: the holder's armour (tbDamage applies
+    // it, as designed) is set aside so half of a blow is half (seed 42's
+    // holder wears 15 since the 2026-12-16 merge).
+    holder.varmor = 0;
     return { v, ids, holder, ward, foe, f };
   }
   let c = ready();
@@ -54,7 +58,10 @@ const T = K.reporter('villager-leech-dive');
   T.ok('the cast is on the record, as theirs', K.teleEvents(G, 'godpath_verb').filter(e => e.ability === 'leech' && e.who === c.holder.villagerId).length === cast0 + 1);
   // What the blow does to the ward with nobody in stance (armour and the
   // ward's own absorbs apply either way), then with the holder in stance.
-  const hit = (key) => { const t = c.f.fighters.find(x => x.key === key); const h0 = t.hp; G.tbDamage(key, 40, 'test bite', c.foe.key); const d = h0 - t.hp; t.hp = h0; return d; };
+  // Each blow is measured from the same standing ward: hp and life are put
+  // back after it (a 40 blow on a ward at 40% can fell them since the
+  // 2026-12-16 merge, and a fallen ward takes no second blow).
+  const hit = (key) => { const t = c.f.fighters.find(x => x.key === key); const h0 = t.hp, a0 = t.alive; G.tbDamage(key, 40, 'test bite', c.foe.key); const d = h0 - t.hp; t.hp = h0; t.alive = a0; return d; };
   c.holder.leechStance = false;
   const wardAlone = hit(c.ward.key);
   c.holder.leechStance = true;
