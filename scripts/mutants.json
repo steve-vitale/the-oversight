@@ -3277,6 +3277,19 @@
      "cmd": "scripts/test-sim-value.js"
     }
    ]
+  },
+  {
+   "id": "food-keeper-walks-to-the-pot",
+   "area": "food",
+   "why": "a hungry keeper holding their own food walks to the hall for Haven's pantry",
+   "file": "src/js/villager-objectives.js",
+   "find": "if ((n.hunger || 0) > 55 && pantry > 500 && !ownMeal) {",
+   "replace": "if ((n.hunger || 0) > 55 && pantry > 500) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-store.js"
+    }
+   ]
   }
  ]
 }

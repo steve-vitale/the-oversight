@@ -17,6 +17,8 @@
 //    own pursuit, only the share they give Haven.
 // 8. The brain weighs Haven work by the same personality: a selfish person
 //    scores a Haven duty lower than a generous one.
+// 9. A hungry keeper holding a meal of their own does not walk to the hall
+//    for Haven's pantry (the dawn EAT errand); with their store empty they do.
 // Each claim is broken by a mutant in scripts/mutants.json (food-store-*).
 // Usage: node scripts/test-food-store.js [seed]
 'use strict';
@@ -149,6 +151,22 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   };
   const gen = scoreOf('generous'), sel = scoreOf('selfish');
   ok('a selfish person scores a Haven duty lower than a generous one', gen != null && sel != null && sel < gen, JSON.stringify({ gen, sel }));
+
+  // 9. The dawn EAT errand reads a keeper's own food.
+  {
+    person.personality.sharing = 'hoarder';
+    G.npcSetNode(vid, 4, 4); (v.health = v.health || {})[vid] = 100;
+    const nd = G.npcNeeds(vid); nd.energy = 90;
+    G.stockPantry(20000, 'Test stores');
+    (v.ownStores = v.ownStores || {})[vid] = [];
+    G.ownStoreAdd(vid, 3000, 'meat');
+    const pick = () => { nd.hunger = 80; const o = G.objPick(vid, 4, 4); return o && o.kind; };
+    const withFood = pick();
+    ok('a hungry keeper with a meal of their own does not walk to the pot', withFood !== 'EAT' && G.ownStoreKcal(vid) > 500, JSON.stringify({ withFood, own: G.ownStoreKcal(vid) }));
+    v.ownStores[vid] = [];
+    const empty = pick();
+    ok('the same keeper with an empty store goes to eat', empty === 'EAT', JSON.stringify({ empty }));
+  }
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
