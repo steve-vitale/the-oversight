@@ -5239,6 +5239,72 @@
    "file": "src/js/game.js",
    "find": "        if (busy.has(m.tx + ',' + m.ty)) continue;",
    "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-haunts.js"
+    }
+   ],
+   "id": "stranger-arrival-dice",
+   "why": "an 8% roll again decides whether a stranger meets you",
+   "file": "src/js/alienPlayers.js",
+   "find": "      var here = this.apStrangersHere();\n      return here.length ? here[0].pid : null;",
+   "replace": "      var here = this.apStrangersHere();\n      if (Math.random() >= 0.08) return null;\n      return here.length ? here[0].pid : null;",
+   "mustKill": "Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-haunts.js"
+    }
+   ],
+   "id": "stranger-always-out",
+   "why": "strangers are out every day, with no rhythm of their own",
+   "file": "src/js/alienPlayers.js",
+   "find": "      return ((day + (this.apHash(pid) % every)) % every) === 0;",
+   "replace": "      return true;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-haunts.js"
+    }
+   ],
+   "id": "stranger-rival-never-tracks",
+   "why": "a sadistic rival you have met only finds you on their haunts",
+   "file": "src/js/alienPlayers.js",
+   "find": "      return per.disposition === 'sadistic' && !!(ap.met[pid] && ap.met[pid].encounters >= 1);",
+   "replace": "      return false;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-haunts.js"
+    }
+   ],
+   "id": "stranger-deaf-to-groups",
+   "why": "a group next door to a haunt is not heard",
+   "file": "src/js/alienPlayers.js",
+   "find": "            if (d === 1 && group >= 3) why = 'noise';",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-haunts.js"
+    }
+   ],
+   "id": "stranger-team-dice",
+   "why": "a 3% roll again decides a team of rivals",
+   "file": "src/js/alienPlayers.js",
+   "find": "      if (candidates.length < 2) return null;\n      var group = candidates.slice(0, Math.min(3, candidates.length));",
+   "replace": "      if (candidates.length < 2 || Math.random() > 0.03) return null;\n      var group = candidates.slice(0, Math.min(3, candidates.length));"
   }
  ]
 }

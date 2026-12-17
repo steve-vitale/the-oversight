@@ -10,7 +10,8 @@
 //   - apPersona(pid)
 //   - apEligible()
 //   - apEncounterEligible()
-//   - apRollEncounter()
+//   - apRollEncounter() -> the stranger who meets you here today, or null (no roll: apStrangersHere)
+//   - apHash(str), apHaunts(pid), apOutToday(pid, day), apTracking(pid), apStrangersHere() -> where strangers walk and who would meet you here
 //   - apBuildFighter(pid)
 //   - apAbilityKit(pid)
 //   - apAlienTech(pid)
@@ -27,6 +28,7 @@
 //   - strangerTalk() -> {ok, turned}: talk turns away anyone not cruel you have never beaten
 //   - strangerName()
 //   - (stranger_beam) the beam is raised one alien turn (pointed down a lane at the bearer) and fires the next; out of the lane or behind beam-blocking ground it finds no one; raised only with a line to the bearer and by who they are (enraged, sadistic/raging, or hurt/long fight/one of theirs fallen); a beam that finds the bearer at 90%+ leaves BEAM_FLOOR of health (review 2026-12-17; Steve: "It should be a fight. A hard one.") (code: apMaybeBeamAttack, apBeamWhy, apFireBeam, apBeamHit, tbAlienTurn)
+//   - (stranger_haunts) strangers keep their own haunts (wild places fixed for the run, more of them later on the difficulty curve) and go out on their own rhythm (sadistic and raging every second day, the rest every third); you meet one on a haunt on their day, a tracker anywhere on theirs, and a group of three or more from next door; tracker first, then the keenest; a team of rivals is two or three of those; no roll (review 2026-12-17) (code: apStrangersHere, apRollEncounter, apRollGroupEncounter)
 //   - (stranger_standoff) a stranger is seen coming on the place (checkEncounter calls strangerSight), never straight into a fight: hunters close on what they see and start the fight beside you, lose you out of sight in 4 turns; watchers keep 3-4 paces and make up their mind after STRANGER_WATCH turns; talk, cover, back off, go on and a first strike from cover all answer them (review 2026-12-17) (code: strangerSight, strangerTurn, standoff.js)
 //   - apCombatIntro(pid)
 //   - apCombatLine(pid, situation)
@@ -345,92 +347,94 @@
       } catch (e) { return false; }
     },
 
-    // Roll for an alien-player encounter. SEPARATE from monster encounters.
-    // Called from the encounter phase. Returns a persona id or null.
-    apRollEncounter: function () {
-      if (!this.apEncounterEligible()) return null;
+    // WHERE STRANGERS WALK (review 2026-12-17; Steve 2026-12-17: "ver few
+    // things in this should be 'dice3 driven"). This used to be a roll: 8%
+    // a place (15% with a sadistic rival due), then a weighted draw for who.
+    // Now each stranger keeps their own haunts (wild places, fixed for the
+    // run; fewer early, more late on the difficulty curve) and goes out on
+    // their own rhythm (the cruel every second day, the rest every third).
+    // You meet one when you come onto a place they haunt on a day they are
+    // out; one who is tracking you (a sadistic rival you have met, or the
+    // flags.trackedBy mark) finds you wherever you are on their day; a
+    // group of three or more is heard from a place next to a haunt. The
+    // sporting rule stands (two days between hunts by the same stranger).
+    // Who comes first: the tracker, then the keenest by disposition and
+    // history. No roll anywhere.
+    apHash: function (str) {
+      var h = 2166136261;
+      str = String(str);
+      for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+      return h >>> 0;
+    },
+    apHaunts: function (pid) {
+      var ap = this.apState();
+      ap.haunts = ap.haunts || {};
+      var n = 2;
+      try { if (this.curveValue) n = Math.round(2 * Math.max(0, this.curveValue('alienEncounter', 1))); } catch (e) { console.warn('[curve] alien haunts', e); }
+      n = Math.max(1, Math.min(4, n));
+      var have = ap.haunts[pid];
+      if (have && have.length >= n) return have.slice(0, n);
+      var seed = String(this.state.worldSeed || this.state.startLocation || '') + ':' + pid;
+      var cands = [];
+      for (var y = 0; y < 9; y++) for (var x = 0; x < 9; x++) {
+        try { if (this.isSafeTile && this.isSafeTile(x, y)) continue; if (this.tileAt && !this.tileAt(x, y)) continue; } catch (e) { continue; }
+        cands.push({ x: x, y: y, h: this.apHash(seed + ':' + x + ',' + y) });
+      }
+      cands.sort(function (a, b) { return a.h - b.h || a.y - b.y || a.x - b.x; });
+      ap.haunts[pid] = cands.slice(0, 4).map(function (c) { return [c.x, c.y]; });
+      return ap.haunts[pid].slice(0, n);
+    },
+    apOutToday: function (pid, day) {
+      var per = this.apPersona(pid) || {};
+      var every = (per.disposition === 'sadistic' || per.disposition === 'raging') ? 2 : 3;
+      return ((day + (this.apHash(pid) % every)) % every) === 0;
+    },
+    apTracking: function (pid) {
+      var ap = this.apState();
+      var s0 = this.state.scholar || {};
+      if (s0.flags && s0.flags.trackedBy === pid) return true;
+      var per = this.apPersona(pid) || {};
+      return per.disposition === 'sadistic' && !!(ap.met[pid] && ap.met[pid].encounters >= 1);
+    },
+    // The strangers who would meet you here, today, keenest first.
+    apStrangersHere: function () {
+      if (!this.apEncounterEligible()) return [];
       var ap = this.apState();
       var day = (this.state.scholar || {}).day || 1;
-
-      // Rival scheduling: a sadistic rival who's due gets priority (sporting
-      // rules — min 2 days between hunts by the same persona).
-      var dueRival = null;
-      for (var pid in ap.met) {
-        var rec = ap.met[pid];
-        var per = this.apPersona(pid);
-        if (!per || per.disposition !== 'sadistic') continue;
-        if (!this.apIsCombat(pid)) continue;
-        if (this.apIsDead(pid)) continue; // the dead do not hunt (break-it r12)
-        if (day - (ap.lastHuntDay[pid] || -999) >= 2 && rec.encounters >= 1) { dueRival = pid; break; }
-      }
-
-      // Base chance: 8% per eligible encounter roll (separate from monsters).
-      // Rival due: 15%. This is its own pool — not competing with monsters.
-      var roll = Math.random();
-      var chance = dueRival ? 0.15 : 0.08;
-      // DIFFICULTY CURVE (2026-11-15): fewer strangers early, more late
-      // (difficulty-curve.json 'alienEncounter'; 1 = the old rate).
-      try { if (this.curveValue) chance *= Math.max(0, this.curveValue('alienEncounter', 1)); } catch (e) { console.warn('[curve] alien', e); }
-      if (roll >= chance) return null;
-
-      var chosen = null;
-      if (dueRival && Math.random() < 0.6) {
-        chosen = dueRival;
-      } else {
-        // Weighted by disposition — see apDispositionWeight (all seven, explicit)
-        var pool = [];
-        var personas = this.apPersonas();
-        for (var i = 0; i < personas.length; i++) {
-          var cp = personas[i];
-          if (!this.apIsCombat(cp.id)) continue;
-          // SPORTING RULES (Steve 2026-10-08): min 2 days between hunts by
-          // the same persona. The due-rival gate above enforced this for the
-          // priority path, but the weighted pool below bypassed it — a
-          // hostile player could re-fight yesterday's rival daily (break-it
-          // 2026-10-08: re-picked 400/400). Filter here too.
-          if (day - (ap.lastHuntDay[cp.id] || -999) < 2) continue;
-          if (this.apIsDead(cp.id)) continue; // corpses don't re-encounter (break-it r12)
-          var w = this.apDispositionWeight(cp.disposition);
-          // Existing rivals are more likely to return
-          if (ap.met[cp.id] && ap.met[cp.id].encounters > 0) w *= 2;
-          // TRACKED (break-it 2026-10-08): the sadistic persona package sets
-          // flags.trackedBy ("they're watching") — the flag was never read.
-          // A tracker knows where you sleep: triple encounter weight.
-          try {
-            var _s0 = this.state.scholar || {};
-            if (_s0.flags && _s0.flags.trackedBy === cp.id) w *= 3;
-          } catch (e0t) {}
-          pool.push({ p: cp, w: w });
-        }
-        // Fallback: if the sporting filter emptied the pool (fought the whole
-        // roster in 2 days — extreme), allow anyone rather than a silent no-op.
-        if (!pool.length) {
-          for (var i2 = 0; i2 < personas.length; i2++) {
-            var cp2 = personas[i2];
-            if (!this.apIsCombat(cp2.id)) continue;
-            if (this.apIsDead(cp2.id)) continue; // corpses don't re-encounter (break-it r12)
-            var w2 = this.apDispositionWeight(cp2.disposition);
-            if (ap.met[cp2.id] && ap.met[cp2.id].encounters > 0) w2 *= 2;
-            // TRACKED (break-it 2026-10-08): same tracker boost in the
-            // fallback pool — they find you regardless of sporting filters.
-            try {
-              var _s0b = this.state.scholar || {};
-              if (_s0b.flags && _s0b.flags.trackedBy === cp2.id) w2 *= 3;
-            } catch (e0u) {}
-            pool.push({ p: cp2, w: w2 });
+      var px = this.map.px, py = this.map.py;
+      var group = 1;
+      try { group = this.groupWithYou ? this.groupWithYou() : 1; } catch (e) { console.warn('[stranger] group', e); }
+      var out = [];
+      var personas = this.apPersonas();
+      for (var i = 0; i < personas.length; i++) {
+        var pid = personas[i].id;
+        if (!this.apIsCombat(pid) || this.apIsDead(pid)) continue;
+        if (day - (ap.lastHuntDay[pid] || -999) < 2) continue; // sporting rule
+        if (!this.apOutToday(pid, day)) continue;
+        var tracking = this.apTracking(pid);
+        var why = tracking ? 'tracking' : '';
+        if (!why) {
+          var hs = this.apHaunts(pid);
+          for (var k = 0; k < hs.length; k++) {
+            var d = Math.abs(hs[k][0] - px) + Math.abs(hs[k][1] - py);
+            if (d === 0) { why = 'haunt'; break; }
+            if (d === 1 && group >= 3) why = 'noise';
           }
         }
-        var total = 0, k;
-        for (k = 0; k < pool.length; k++) total += pool[k].w;
-        var r = Math.random() * total;
-        for (k = 0; k < pool.length; k++) { r -= pool[k].w; if (r <= 0) { chosen = pool[k].p.id; break; } }
-        if (!chosen && pool.length) chosen = pool[pool.length - 1].p.id;
+        if (!why) continue;
+        var w = this.apDispositionWeight(personas[i].disposition);
+        if (ap.met[pid] && ap.met[pid].encounters > 0) w *= 2;
+        out.push({ pid: pid, why: why, w: w });
       }
-
-      // (break-it 2026-10-08: lastHuntDay is recorded by apStartEncounter on
-      // success — the single source of truth, covering single rolls, group
-      // chains, and debug starts alike.)
-      return chosen;
+      var rank = { tracking: 0, haunt: 1, noise: 2 };
+      out.sort(function (a, b) { return rank[a.why] - rank[b.why] || b.w - a.w || (a.pid < b.pid ? -1 : 1); });
+      return out;
+    },
+    // Kept under its old name for every caller: the stranger who meets you
+    // here, or null. No roll.
+    apRollEncounter: function () {
+      var here = this.apStrangersHere();
+      return here.length ? here[0].pid : null;
     },
 
     // Ability kits: each combat persona gets 6 abilities that fit their style.
@@ -976,27 +980,17 @@
     },
 
     // Roll for a group encounter. 3% when eligible. Returns array of pids or null.
+    // A team of rivals: two or three established rivals (met twice or more)
+    // who would each meet you here today (WHERE STRANGERS WALK above) come
+    // together, keenest first. It used to be a 3% roll and a shuffle.
     apRollGroupEncounter: function () {
       if (!this.apGroupEligible()) return null;
-      if (Math.random() > 0.03) return null;
-
       var ap = this.apState();
-      // Pick 2-3 from your established rivals
-      var candidates = [];
-      for (var pid in ap.met) {
-        if (ap.met[pid].encounters >= 2 && this.apIsCombat(pid) && !this.apIsDead(pid)) {
-          candidates.push(pid);
-        }
-      }
+      var candidates = this.apStrangersHere().filter(function (c) {
+        return ap.met[c.pid] && ap.met[c.pid].encounters >= 2;
+      }).map(function (c) { return c.pid; });
       if (candidates.length < 2) return null;
-
-      // Shuffle and take 2-3
-      for (var i = candidates.length - 1; i > 0; i--) {
-        var j = Math.floor(Math.random() * (i + 1));
-        var tmp = candidates[i]; candidates[i] = candidates[j]; candidates[j] = tmp;
-      }
-      var size = Math.min(candidates.length, Math.random() < 0.3 ? 3 : 2);
-      var group = candidates.slice(0, size);
+      var group = candidates.slice(0, Math.min(3, candidates.length));
 
       // HONEST (break-it 2026-10-08 r4): the 14-day cooldown used to burn at
       // ROLL time — a refused start (fight already active) wasted it with no
