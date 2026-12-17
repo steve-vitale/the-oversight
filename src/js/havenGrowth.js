@@ -584,10 +584,29 @@
       // Haven breaks. The stores are sacked as before; then the bearer and a
       // couple of villagers take to the road as a party and everyone else
       // lands somewhere (scatter.js scatterHaven). Everyone sheltered: Haven
-      // holds on, the stores are still sacked. (Before: each unsheltered
-      // villager ran off with scatterChance and Haven stood on.)
-      const breaks = unsheltered.length > 0 && typeof this.scatterHaven === 'function';
+      // holds on, the stores are still sacked.
+      // OVERWHELMED, NOT ONE CAUGHT OUT (coordinator decision 2026-12-16: "a
+      // single unsheltered person caught in a rout should NOT break a Haven.
+      // Haven breaks when the raid overwhelms it: most people unsheltered, or
+      // the defenders fall"): it breaks when more than migration.json
+      // scatter.breakShare of the people at home were caught unsheltered, or
+      // when every one of those caught outside is down (none able). Short of
+      // that Haven stands, and those caught outside may still run into the
+      // dark with rout.scatterChance, as before the scattering.
+      let breakShare = 0.5;
+      try { const bs = ((((this.data && this.data.migration) || {}).scatter) || {}).breakShare; if (typeof bs === 'number' && bs >= 0) breakShare = bs; } catch (e) { console.warn('rout break share', e); }
+      const overwhelmed = unsheltered.length > 0 && (unsheltered.length > breakShare * home.length || able.length === 0);
+      const breaks = overwhelmed && typeof this.scatterHaven === 'function';
       const scattered = [];
+      if (!breaks) {
+        for (const id of unsheltered) {
+          if (R() >= (R0.scatterChance || 0)) continue;
+          let nm = 'Someone';
+          try { nm = this.firstRef ? this.firstRef(id) : String(this.displayName(id)); } catch (e) { console.warn('rout name', e); }
+          this.removeVillager(id, 'fled');
+          if ((v.roster || []).indexOf(id) < 0) scattered.push(nm);
+        }
+      }
       let pk = 0;
       for (const it of (v.pantry || [])) pk += (it.kcalEach || 0) * (it.units || 0);
       let kcal = 0;
@@ -599,7 +618,8 @@
         try { scatter = this.scatterHaven('raid', { standing }); } catch (e) { console.warn('rout scatter', e); }
         if (scatter) for (const x of [].concat(scatter.home, scatter.neighbours, scatter.wanderers)) scattered.push(x.name);
       } else {
-        this.sayHavenNews(`🔥 ${standing} of them are still inside the walls and nobody is out to stop them. Everyone left holds on behind the barricade, barely.` +
+        this.sayHavenNews(`🔥 ${standing} of them are still inside the walls. ` +
+          (scattered.length ? `${scattered.join(', ')} ${scattered.length === 1 ? 'runs' : 'run'} into the dark and ${scattered.length === 1 ? "doesn't" : "don't"} come back. Haven holds, barely.` : 'Haven holds on behind the barricade, barely.') +
           (kcal > 0 ? ` The stores are torn open: ${Math.round(kcal).toLocaleString()} kcal gone.` : ''), 'raid');
       }
       try { if (this.journalNote) this.journalNote('village', 'rout', `Raid ${scatter ? 'broke' : 'sacked'} Haven: ${standing} raiders inside, ${scattered.length} scattered, ${Math.round(kcal)} kcal sacked.`); } catch (e) { console.warn('rout journal', e); }

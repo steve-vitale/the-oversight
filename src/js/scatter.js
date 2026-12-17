@@ -24,18 +24,19 @@
 //   - scatterOutlook() -> [{id, name, x, y, dist, room, word, score, reasons}]: the havens the bearer knows, and what each might say
 //   - scatterAsk(villageId, opts) -> 'adopted' | 'refused' | 'asked' | null: ask a haven at its fire to take the party in (opts.giftKcal from the pack); refused, the party camps at the edge of their firelight
 //   - scatterMakeCamp() -> {x, y} | null: the party camps where it stands (the day's journey ends)
-//   - scatterJudge(ov, opts) -> {score, room, beds, reasons}: the reckoning a haven makes, without the noise (pure)
+//   - scatterJudge(ov, opts) -> {score, room, beds, reasons, verdict: 'sure'|'roll'|'never', hungry, wellFed, giving, needFood, carried, bringsFood, skill}: the reckoning a haven makes, without the noise (pure)
 //   - scatterDaily(): at the day's end the party camps where it stands; counts days on the road
 //   - villageCard / villageCardAction wraps: while scattered, a haven's card offers "Ask them to take you in" (with food, too) and shows its room
 //   - takeMigrant wrap: a road arrival may be one of Haven's named wanderers
 // rules:
-//   - breaks_only_when_overrun: Haven breaks only when the rout holds (raiders still standing outnumber the able unsheltered at home) AND someone was caught unsheltered; everyone sheltered holds on, as before (code: havenGrowth.js havenRout)
+//   - breaks_only_when_overwhelmed: Haven breaks only when the rout holds (raiders still standing outnumber the able unsheltered at home) AND the raid overwhelms it: more than migration.json scatter.breakShare of the people at home caught unsheltered, or every one caught outside down (coordinator decision 2026-12-16: "a single unsheltered person caught in a rout should NOT break a Haven"). Short of that Haven stands and those caught outside may run with rout.scatterChance; everyone sheltered holds on (code: havenGrowth.js havenRout)
+//   - adoption_through_people: their stores (days of food for their people), who they are (vaCharacter giving), their regard and trust decide. Hungry (famine, or under scatter.hungryDays): in only if the party brings food (carried plus laid down, scatter.bringDays a bed) or a skill they lack (combat, craft, social or strange work at scatter.skillLevel), else turned away. Well fed (scatter.wellFedDays) and giving (scatter.generousAt) and not thinking poorly of Haven: in. Otherwise the petition's roll (coordinator decision 2026-12-16) (code: scatterJudge, scatterAsk)
 //   - a_couple: the party is the bearer plus migration.json scatter.companions ("a couple", Steve) living villagers, those already with the bearer first, then the ones at home, most trusting first; never someone away on an errand unless they travel with the bearer (code: scatterCompanions)
 //   - everyone_lands: whoever else is alive goes to their home village if it stands, else to the nearest known neighbour that thinks well of Haven and has room, else onto the road, named (state.roads.wanderers) (code: scatterHaven)
 //   - no_haven_no_raid: no raid hits a Haven that is gone (code: havenGrowth.js havenRaidTick, _vaStageRaidDefense wrap)
 //   - the_road_is_real: the party eats what it carried (the pantry is what they could carry; what is left walks into the adopting haven's stores); the famine clock still ends a party that runs out (game.js villageEats); monsters on the way are met on the places as ever
 //   - asked_face_to_face: a haven is asked at its fire only (distance 1), like the petition; one ask per haven per scatter.askAgainDays
-//   - doesnt_show: only havens the bearer knows are listed; what they might say is a word and the reasons the bearer could know (their regard, their trust, a bond, their hunger, their room), never the score
+//   - doesnt_show: only havens the bearer knows are listed; what they might say is a word ("will take you in", "only if you bring food", ...) and the reasons the bearer could know (their regard, their trust, a bond, their hunger or plenty, their temper, their room), never the score; the card says the same (code: scatterOutlook, villageCard wrap)
 // consumes:
 //   - Game.havenRout (havenGrowth.js), adoptJoinedVillage, villageRoom, petitionVillage's judgment constants (betrayal.js), removeVillager + migrantLands (membership.js), _roads, takeMigrant, knowsVillage, playerKnowerId, linkWith, memberReputationAbroad, catchUpSim, playerPackKcal, playerPackSpend, partyState, placePartyAtPlayer, isSheltered, deadMarked, mapSeen, markSeen
 (function () {
@@ -56,12 +57,21 @@
       handBonus: c.handBonus == null ? 3 : +c.handBonus,
       bedCost: c.bedCost == null ? 10 : +c.bedCost,
       boundBonus: c.boundBonus == null ? 10 : +c.boundBonus,
-      hungryCost: c.hungryCost == null ? 15 : +c.hungryCost,
+      bringDays: c.bringDays == null ? 3 : +c.bringDays,
+      hungryDays: c.hungryDays == null ? 1 : +c.hungryDays,
+      wellFedDays: c.wellFedDays == null ? 3 : +c.wellFedDays,
+      spareBonus: c.spareBonus == null ? 5 : +c.spareBonus,
+      generousAt: c.generousAt == null ? 0.62 : +c.generousAt,
+      givingMean: c.givingMean == null ? 0.58 : +c.givingMean,
+      givingWeight: c.givingWeight == null ? 50 : +c.givingWeight,
+      skillLevel: c.skillLevel == null ? 2 : +c.skillLevel,
     };
   }
   // petitionVillage (betrayal.js): base 50, accepted at 45, ±10 of noise;
   // gifts +4 / +8 (700) / +12 (1500); reading people +3 a level, at most 9.
   const BASE = 50, BAR = 45, NOISE = 10;
+  // The outlook's words, most hopeful first.
+  const WORD_ORDER = { 'will take you in': 0, 'likely to take you in': 1, 'might take you in': 2, 'only if you bring food': 3, 'unlikely to': 4, 'will turn you away': 5, 'turned you away': 6 };
 
   function name(g, id) {
     try { return g.firstRef ? g.firstRef(id) : String(g.displayName(id)).split(' ')[0]; } catch (e) { console.warn('[scatter] name', e); return 'Someone'; }
@@ -81,6 +91,46 @@
       try { if (g.knowsVillage && !g.knowsVillage(ov, kid)) return false; } catch (e) { console.warn('[scatter] knows', e); return false; }
       return true;
     });
+  }
+  // ADOPTION GOES THROUGH PEOPLE (coordinator decision 2026-12-16): what
+  // a haven has, who they are, and what the party brings.
+  // Their stores as days of food for their people (the far record's
+  // pantryKcal; 2000 kcal a person a day, as their own sim eats).
+  function theirFood(ov, C) {
+    const pop = Math.max(1, ov.population | 0);
+    const days = Math.max(0, ov.pantryKcal || 0) / (pop * 2000);
+    const hungry = !!ov.famine || days < C.hungryDays;
+    return { days, hungry, wellFed: !hungry && days >= C.wellFedDays };
+  }
+  function theirGiving(g, ov) {
+    try { const ch = g.vaCharacter ? g.vaCharacter(ov) : null; if (ch && typeof ch.giving === 'number') return ch.giving; } catch (e) { console.warn('[scatter] character', e); }
+    return 0.5;
+  }
+  // What the party still carries (the ruin's pantry, carried on the road).
+  function carriedKcal(g) {
+    try { return Math.max(0, Math.round(g.pantryKcalLive ? g.pantryKcalLive(g.state.village || {}) : 0)); } catch (e) { console.warn('[scatter] carried', e); return 0; }
+  }
+  // A hand they lack: their own living is the land (field), so a fighter,
+  // a maker, a talker or someone who has brushed the System, at
+  // scatter.skillLevel or more, is a skill they do not have.
+  const LACKED = ['combat', 'craft', 'social', 'strange'];
+  function lackedSkill(g, members, C) {
+    const v = g.state.village || {};
+    const T = (g.trackData ? g.trackData() : null) || {};
+    const nouns = T.nouns || {};
+    let best = null;
+    for (const id of members) {
+      for (const tr of LACKED) {
+        let lvl = 0;
+        try {
+          if (id === g.villagerId) { const row = (g.trackSummary ? g.trackSummary() : []).find(r => r && r.track === tr); lvl = row ? row.level : 0; }
+          else lvl = g.villagerTrackLevel ? g.villagerTrackLevel((((v.npcXp || {})[id]) || {})[tr] || 0) : 0;
+        } catch (e) { console.warn('[scatter] skill', e); lvl = 0; }
+        if (lvl >= C.skillLevel && (!best || lvl > best.level)) best = { id, track: tr, level: lvl, what: nouns[tr] || tr };
+      }
+    }
+    if (best) best.name = best.id === g.villagerId ? 'you' : name(g, best.id);
+    return best;
   }
   function dist(g, ov) { return Math.abs((ov.x || 0) - g.map.px) + Math.abs((ov.y || 0) - g.map.py); }
 
@@ -243,14 +293,33 @@
       const hands = party.filter(id => { const h = (v.health || {})[id]; return h === undefined || h > 40; }).length;
       score += hands * C.handBonus;
       if (hands) reasons.push(hands === 1 ? 'one more pair of hands' : hands + ' more pairs of hands');
-      if (ov.famine) { score -= C.hungryCost; reasons.push('they are hungry themselves'); }
+      // Who they are: a giving people leans to yes, a close-fisted one to no.
+      const giving = theirGiving(this, ov);
+      score += Math.round((giving - C.givingMean) * C.givingWeight);
+      if (giving >= C.generousAt) reasons.push('a giving people');
+      else if (giving <= C.givingMean - 0.1) reasons.push('they keep what they have');
       // Room is soft: a fire can squeeze people in, at a price in the
       // reckoning (the fold-in takes a whole Haven in, whatever the beds).
       const short = Math.max(0, beds - Math.max(0, room));
       if (short) { score -= short * C.bedCost; reasons.unshift(room <= 0 ? 'no room to spare' : 'they would be crowded'); }
       const g = opts.giftKcal || 0;
       if (g >= 1500) score += 12; else if (g >= 700) score += 8; else if (g > 0) score += 4;
-      return { score: Math.round(score), room, beds, reasons };
+      // What they have, and what the party brings.
+      const food = theirFood(ov, C);
+      const carried = carriedKcal(this);
+      const needFood = Math.round(beds * 2000 * C.bringDays);
+      const bringsFood = carried + g >= needFood;
+      const skill = lackedSkill(this, [this.villagerId].concat(party), C);
+      let verdict = 'roll';
+      if (food.hungry) {
+        if (!bringsFood && !skill) { verdict = 'never'; reasons.unshift('they are hungry, and you bring nothing they lack'); }
+        else reasons.unshift(bringsFood ? 'they are hungry, but you bring food' : `they are hungry, but ${skill.name === 'you' ? 'you bring' : skill.name + ' brings'} ${skill.what} they lack`);
+      } else if (food.wellFed) {
+        score += C.spareBonus;
+        reasons.push('they have food to spare');
+        if (giving >= C.generousAt && op > -10) verdict = 'sure';
+      }
+      return { score: Math.round(score), room, beds, reasons, verdict, hungry: food.hungry, wellFed: food.wellFed, giving, needFood, carried, bringsFood, skill: skill ? { id: skill.id, track: skill.track, level: skill.level } : null };
     },
 
     scatterOutlook() {
@@ -258,13 +327,19 @@
       const sc = this.state.scatter;
       const d = day(this);
       const C = cfg();
+      let pack = 0;
+      try { pack = this.playerPackKcal ? this.playerPackKcal() : 0; } catch (e) { console.warn('[scatter] pack', e); }
       return knownHavens(this).map(ov => {
         const j = this.scatterJudge(ov);
         const askedDay = sc.asked && sc.asked[ov.id];
         const waiting = askedDay != null && d - askedDay < C.askAgainDays;
-        const word = waiting ? 'turned you away' : j.score >= BAR + NOISE ? 'likely to take you in' : j.score >= BAR ? 'might take you in' : j.score >= BAR - NOISE ? 'unlikely to' : 'will turn you away';
+        let word;
+        if (waiting) word = 'turned you away';
+        else if (j.verdict === 'sure') word = 'will take you in';
+        else if (j.verdict === 'never') word = (pack + j.carried >= j.needFood) ? 'only if you bring food' : 'will turn you away';
+        else word = j.score >= BAR + NOISE ? 'likely to take you in' : j.score >= BAR ? 'might take you in' : j.score >= BAR - NOISE ? 'unlikely to' : 'will turn you away';
         return { id: ov.id, name: ov.name, x: ov.x, y: ov.y, dist: dist(this, ov), room: j.room, beds: j.beds, word, score: j.score, reasons: j.reasons.slice(0, 2), asked: askedDay != null ? askedDay : null };
-      }).sort((a, b) => (b.word === 'likely to take you in') - (a.word === 'likely to take you in') || b.score - a.score || a.dist - b.dist);
+      }).sort((a, b) => (WORD_ORDER[a.word] - WORD_ORDER[b.word]) || b.score - a.score || a.dist - b.dist);
     },
 
     // Ask at their fire. Face to face, like the petition.
@@ -289,9 +364,12 @@
         const have = this.playerPackKcal ? this.playerPackKcal() : 0;
         gift = want > 0 && have > 0 ? (this.playerPackSpend(Math.min(want, have)) || 0) : 0;
       } catch (e) { console.warn('[scatter] gift', e); }
-      if (gift > 0) ov.pantryKcal = (ov.pantryKcal || 0) + gift;
+      // Judged on what they had when you came, and what you lay down.
       const j = this.scatterJudge(ov, { giftKcal: gift });
-      const roll = j.score + R() * 2 * NOISE - NOISE;
+      if (gift > 0) ov.pantryKcal = (ov.pantryKcal || 0) + gift;
+      // A generous, well-fed haven takes you in; a hungry one with nothing
+      // brought turns you away; the rest talk it over (the petition's roll).
+      const roll = j.verdict === 'sure' ? BAR : j.verdict === 'never' ? -Infinity : j.score + R() * 2 * NOISE - NOISE;
       const party = sc.party.filter(id => alive(this, id));
       const giftNote = gift > 0 ? ` The food you laid down (${gift.toLocaleString()} kcal) went into their pot either way.` : '';
       if (roll >= BAR) {
@@ -309,7 +387,7 @@
         if (!nv) { ov.pantryKcal -= still; s.joinedVillage = null; return null; }
         sc.adoptedDay = d; sc.adoptedBy = ov.name || ov.id; sc.adoptedId = ov.id;
         try { this.tele && this.tele('scatter_adopted', { day: d, roadDays: d - sc.day, party: party.length, by: ov.id }); } catch (e) { console.warn('[scatter] tele', e); }
-        this.say(`🔥 ${ov.name} talks it over at the fire, longer than you'd like. Then: "Come in out of the dark." After ${d - sc.day === 0 ? 'one night' : (d - sc.day) + ' days'} on the road, there is a roof again.${giftNote}`);
+        this.say(`🔥 ${j.verdict === 'sure' ? `${ov.name} hardly needs to talk it over. "There's food enough. Come in out of the dark."` : `${ov.name} talks it over at the fire, longer than you'd like. Then: "Come in out of the dark."`} After ${d - sc.day === 0 ? 'one night' : (d - sc.day) + ' days'} on the road, there is a roof again.${giftNote}`);
         return 'adopted';
       }
       sc.history.push({ day: d, id: ov.id, answer: 'refused', gift });
@@ -352,12 +430,28 @@
       const ov = (this.state.otherVillages || []).find(x => x && x.id === villageId);
       if (!ov) return card;
       const room = this.villageRoom ? this.villageRoom(ov) : 0;
-      card.sub = (card.sub || '') + (room > 0 ? ` · room for ${room}` : ' · no room to spare');
+      // THE CARD SAYS IT HONESTLY (coordinator decision 2026-12-16): their
+      // room, their food, and what they would say, in words.
+      const j = this.scatterJudge(ov);
+      card.sub = (card.sub || '') + (room > 0 ? ` · room for ${room}` : ' · no room to spare') + (j.hungry ? ' · hungry' : j.wellFed ? ' · food to spare' : '');
       if (dist(this, ov) <= 1) {
         let pack = 0;
         try { pack = this.playerPackKcal ? this.playerPackKcal() : 0; } catch (e) { console.warn('[scatter] pack', e); }
-        const asks = [{ id: 'askin', label: '🙏 Ask them to take you in', hint: 'Haven is gone. Ask for a place at their fire, for you and the people with you.', giftKcal: 0 }];
-        if (pack >= 700) asks.push({ id: 'askin', label: '🙏 Ask, and offer food (700 kcal)', hint: 'Food from your pack, into their pot either way.', giftKcal: 700 });
+        const o = (this.scatterOutlook() || []).find(x => x && x.id === ov.id) || null;
+        // The hint's first sentence is what the play loop shows: the word,
+        // their food, and the reasons the bearer could know.
+        const foodNote = j.hungry ? 'they are hungry' : j.wellFed ? 'they have food to spare' : null;
+        const why = (o ? o.reasons : []).slice();
+        if (foodNote && !why.some(r => r.indexOf(foodNote) === 0)) why.unshift(foodNote);
+        const said = o ? `${o.word.charAt(0).toUpperCase() + o.word.slice(1)}${why.length ? ': ' + why.slice(0, 3).join(', ') : ''}.` : '';
+        const asks = [{ id: 'askin', label: '🙏 Ask them to take you in', hint: `${said} Haven is gone: ask for a place at their fire, for you and the people with you.`.trim(), giftKcal: 0 }];
+        // Hungry, and what you carry is not enough: the food that would open
+        // the door, if the pack holds it. Otherwise the usual 700.
+        const short = Math.max(0, j.needFood - j.carried);
+        if (j.hungry && !j.bringsFood && !j.skill && short > 0 && pack >= short) {
+          const give = Math.min(pack, Math.ceil(short / 100) * 100);
+          asks.push({ id: 'askin', label: `🙏 Ask, and offer food (${give.toLocaleString()} kcal)`, hint: 'They are hungry: food is what opens the door. Into their pot either way.', giftKcal: give });
+        } else if (pack >= 700) asks.push({ id: 'askin', label: '🙏 Ask, and offer food (700 kcal)', hint: 'Food from your pack, into their pot either way.', giftKcal: 700 });
         card.actions = asks.concat((card.actions || []).filter(a => a && a.id !== 'petition'));
       }
       return card;

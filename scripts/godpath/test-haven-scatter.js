@@ -8,14 +8,21 @@
 // Proves, on the shared kit (scripts/godpath/lib.js):
 //   1. the party is "a couple": two living villagers, most trusting first,
 //      never someone away on an errand
-//   2. a rout with someone unsheltered breaks Haven: the party forms, everyone
+//   2. a rout that overwhelms Haven (most at home caught outside) breaks it: the party forms, everyone
 //      else lands (home / neighbour / named on the road), the tile is a ruin,
 //      the bearer is off it, the camp is home, no raid while scattered
-//   3. contrast: everyone sheltered, or raiders not outnumbering the able,
-//      Haven holds (no scatter)
+//   3. contrast: everyone sheltered, raiders not outnumbering the able, or
+//      one caught outside among many sheltered, Haven holds (no scatter);
+//      but when every one caught outside is down, the defenders fell and it
+//      breaks (coordinator decision 2026-12-16)
 //   4. a haven is asked at its own fire; a haven that thinks well of Haven
 //      takes the party in (the party walks in with the bearer); a haven that
 //      thinks ill refuses, and asking again tonight is not a second roll
+//   4c. adoption goes through people (coordinator decision 2026-12-16): a
+//      hungry haven turns away a party that brings nothing it lacks, takes
+//      it in with food enough or a skill it lacks; a generous, well-fed
+//      haven takes in even strangers; the same haven thinking poorly of
+//      Haven, or a close-fisted one, does not promise it; the card says so
 //   5. while scattered, the haven card offers the ask instead of the petition
 //   6. titans are never drafted as raiders; a raider met at the door and
 //      still standing leaves Haven's tile (only lingerers hold it)
@@ -151,6 +158,8 @@ function spawnAt(G, x, y, pred) {
   const warm = G.state.otherVillages.find(o => o.population > 0);
   T.ok('far away: no ask', G.scatterAsk(warm.id) === null || Math.abs(warm.x - G.map.px) + Math.abs(warm.y - G.map.py) <= 1);
   warm.opinion = 60; warm.trust = 40;
+  // Fed, not hungry and not with food to spare: the petition's roll decides.
+  warm.famine = false; warm.pantryKcal = Math.max(1, warm.population | 0) * 2000 * 2;
   G.map.px = warm.x; G.map.py = warm.y + (warm.y < 8 ? 1 : -1);
   const card = G.villageCard(warm.id);
   const acts = (card && card.actions) || [];
@@ -177,6 +186,65 @@ function spawnAt(G, x, y, pred) {
   T.ok('the outlook remembers the answer', (G.scatterOutlook().find(o => o.id === cold.id) || {}).word === 'turned you away');
   T.ok('refused, the party camps there', G.scatterState().camp.x === G.map.px && G.scatterState().camp.y === G.map.py);
 
+  T.section('4c. adoption goes through people');
+  {
+    // A fresh scattering next to the haven `pick`; the party carries
+    // `carry` kcal and the pack `pack`; nobody in it is skilled.
+    const scatterBy = (carry, pack) => {
+      v = freshRun(G);
+      G.scatterHaven('raid', {});
+      const rv = G.state.village;
+      rv.pantry = carry > 0 ? [{ name: 'Stores', kcalEach: 100, units: Math.round(carry / 100), spoilDay: 999, safe: true }] : [];
+      rv.npcXp = {};
+      G.trackSummary = () => [];
+      G.state.scholar.inventory = pack > 0 ? [{ name: 'Dried meat', kcalEach: 100, units: Math.round(pack / 100), cooked: true, safe: true, spoilDay: 999 }] : [];
+      const ov = G.state.otherVillages.find(o => o.population > 0);
+      G.map.px = ov.x; G.map.py = ov.y + (ov.y < 8 ? 1 : -1);
+      return ov;
+    };
+    const temper = (ov, t) => { ov.roster = Array.from({ length: Math.max(1, ov.population | 0) }, (_, i) => ({ id: ov.id + '_t' + i, name: 'Neighbour ' + i, age: 30, alive: true, temperament: t })); if (ov.inner) delete ov.inner.mind; };
+    const keepTrack = G.trackSummary;
+    // Hungry, liked, and the party brings nothing they lack.
+    let ov = scatterBy(400, 0);
+    ov.opinion = 60; ov.trust = 40; ov.famine = false; ov.pantryKcal = (ov.population | 0) * 2000 * 0.4; temper(ov, 'steady');
+    let o = G.scatterOutlook().find(x => x.id === ov.id) || {};
+    T.ok('hungry, nothing brought, empty pack: "will turn you away", and says why', o.word === 'will turn you away' && /hungry, and you bring nothing they lack/.test(o.reasons.join('|')), JSON.stringify(o));
+    T.ok('hungry: the card says so', /hungry/.test((G.villageCard(ov.id) || {}).sub || ''));
+    T.ok('hungry, nothing brought: turned away however well they think of Haven', G.scatterAsk(ov.id) === 'refused');
+    // The same, with food enough in the pack: the card sizes it.
+    ov = scatterBy(400, 20000);
+    ov.opinion = 60; ov.trust = 40; ov.famine = false; ov.pantryKcal = (ov.population | 0) * 2000 * 0.4; temper(ov, 'steady');
+    o = G.scatterOutlook().find(x => x.id === ov.id) || {};
+    T.ok('hungry, the pack could feed the party: "only if you bring food"', o.word === 'only if you bring food', JSON.stringify(o));
+    const sized = ((G.villageCard(ov.id) || {}).actions || []).find(a => a.id === 'askin' && (a.giftKcal || 0) > 700);
+    T.ok('the card offers the food that opens the door', !!sized && /hungry/.test(sized.hint), JSON.stringify(sized));
+    T.ok('hungry, food laid down: taken in', G.villageCardAction(ov.id, 'askin', { giftKcal: sized ? sized.giftKcal : 0 }) === 'adopted');
+    // Hungry, nothing brought, but a skilled hand in the party.
+    ov = scatterBy(400, 0);
+    ov.opinion = 60; ov.trust = 40; ov.famine = false; ov.pantryKcal = (ov.population | 0) * 2000 * 0.4; temper(ov, 'steady');
+    const hand = G.state.scatter.party[0];
+    G.state.village.npcXp = { [hand]: { craft: 1e6 } };
+    o = G.scatterOutlook().find(x => x.id === ov.id) || {};
+    T.ok('hungry, but a skilled maker in the party: not turned away out of hand', o.word !== 'will turn you away' && o.word !== 'only if you bring food' && /careful work they lack/.test(o.reasons.join('|')), JSON.stringify(o));
+    // Well fed and giving, strangers: taken in.
+    ov = scatterBy(400, 0);
+    ov.opinion = 0; ov.trust = 0; ov.famine = false; ov.pantryKcal = (ov.population | 0) * 2000 * 3.5; temper(ov, 'warm');
+    o = G.scatterOutlook().find(x => x.id === ov.id) || {};
+    T.ok('a generous, well-fed haven: "will take you in", food to spare', o.word === 'will take you in' && /food to spare/.test(((G.villageCard(ov.id) || {}).sub || '')), JSON.stringify(o));
+    T.ok('...and it does, strangers or not', G.scatterAsk(ov.id) === 'adopted');
+    // CONTROL: the same well-fed haven, close-fisted: no promise.
+    ov = scatterBy(400, 0);
+    ov.opinion = 0; ov.trust = 0; ov.famine = false; ov.pantryKcal = (ov.population | 0) * 2000 * 3.5; temper(ov, 'hotheaded');
+    o = G.scatterOutlook().find(x => x.id === ov.id) || {};
+    T.ok('CONTROL: well fed but close-fisted: no promise', o.word !== 'will take you in' && G.scatterJudge(ov).verdict !== 'sure' && /keep what they have/.test(G.scatterJudge(ov).reasons.join('|')), JSON.stringify(o));
+    // CONTROL: well fed and giving, but they think poorly of Haven.
+    ov = scatterBy(400, 0);
+    ov.opinion = -30; ov.trust = 0; ov.famine = false; ov.pantryKcal = (ov.population | 0) * 2000 * 3.5; temper(ov, 'warm');
+    o = G.scatterOutlook().find(x => x.id === ov.id) || {};
+    T.ok('CONTROL: well fed and giving, but thinking poorly of Haven: no promise', o.word !== 'will take you in', JSON.stringify(o));
+    G.trackSummary = keepTrack;
+  }
+
   T.section('3. contrast: Haven holds');
   v = freshRun(G);
   const all = others(G);
@@ -193,6 +261,30 @@ function spawnAt(G, x, y, pred) {
   v.away = {};
   const held2 = G.havenRout(r2, hx2, hy2);
   T.ok('raiders not outnumbering the able at home: no rout', held2 === null && !G.scatterState());
+  {
+    // One caught outside, the rest of the village sheltered at home.
+    v = freshRun(G);
+    const all3 = others(G);
+    const out1 = all3[0];
+    const keep3 = G.isSheltered;
+    G.isSheltered = (id) => id !== out1;
+    const hx4 = v.px != null ? v.px : 4, hy4 = v.py != null ? v.py : 4;
+    v.away = {}; v.health = v.health || {}; v.health[out1] = 90;
+    const r4 = [spawnAt(G, hx4, hy4, weak), spawnAt(G, hx4, hy4, weak), spawnAt(G, hx4, hy4, weak)];
+    const one = G.havenRout(r4, hx4, hy4);
+    T.ok('one caught outside among many sheltered: a rout, but Haven stands', !!one && !one.scatter && !G.scatterState() && G.tileAt(hx4, hy4).type === 'haven', JSON.stringify(one && { standing: one.standing, scattered: one.scattered, home: all3.length }));
+    // The same night, but the one caught outside is down: the defenders fell.
+    v = freshRun(G);
+    const all4 = others(G);
+    const out2 = all4[0];
+    G.isSheltered = (id) => id !== out2;
+    const hx5 = v.px != null ? v.px : 4, hy5 = v.py != null ? v.py : 4;
+    v.away = {}; v.health = v.health || {}; v.health[out2] = 30;
+    const r5 = [spawnAt(G, hx5, hy5, weak), spawnAt(G, hx5, hy5, weak), spawnAt(G, hx5, hy5, weak)];
+    const fell = G.havenRout(r5, hx5, hy5);
+    G.isSheltered = keep3;
+    T.ok('every one caught outside is down: the defenders fell, Haven breaks', !!fell && !!fell.scatter && G.scatterActive(), JSON.stringify(fell && { standing: fell.standing, scatter: !!fell.scatter }));
+  }
 
   T.section('5b. no titan piece in the wandering cast');
   {

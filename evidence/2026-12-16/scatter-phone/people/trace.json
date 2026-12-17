@@ -1,0 +1,572 @@
+{
+ "seed": "61101",
+ "results": [
+  {
+   "tag": "390x844",
+   "ok": true,
+   "errors": [],
+   "trace": [
+    {
+     "prepared": "newGame + depart; neighbours known; scatterHaven(raid) stands in for a rout; nearest haven opinion 60 / trust 40, warm people, 3.5 days of food",
+     "prep": {
+      "scatter": {
+       "party": 2,
+       "home": 0,
+       "neighbours": 7,
+       "wanderers": 2,
+       "kcal": 3600
+      },
+      "warm": "village_1",
+      "warmName": "Stonebridge"
+     }
+    },
+    {
+     "tap": "opening sheet: first choice",
+     "sel": ".sheet [data-sheetbtn]",
+     "box": {
+      "x": 16,
+      "y": 370,
+      "w": 358,
+      "h": 238
+     },
+     "inView": true
+    },
+    {
+     "step": "road dawn",
+     "state": {
+      "day": 1,
+      "at": [
+       3,
+       4
+      ],
+      "over": false,
+      "scattered": true,
+      "scatter": {
+       "day": 1,
+       "party": [
+        "pavel_dubinin",
+        "maya_singh"
+       ],
+       "adoptedDay": null,
+       "adoptedBy": null,
+       "history": []
+      },
+      "roster": [
+       "gen_dlci3bz",
+       "pavel_dubinin",
+       "maya_singh"
+      ],
+      "joined": null,
+      "screen": "pl pl-dawn pl-scatter",
+      "fits": true,
+      "buttons": [
+       "",
+       "Stonebridge2 legs away · no room to spare, they think well o",
+       "Thornfield4 legs away · they are hungry, and you bring nothi",
+       "Emberhold6 legs away · they are hungry, and you bring nothin",
+       "Rest at camp today"
+      ]
+     }
+    },
+    {
+     "tap": "seek Stonebridge",
+     "sel": "[data-sc-seek=\"village_1\"]",
+     "box": {
+      "x": 20,
+      "y": 297,
+      "w": 350,
+      "h": 71
+     },
+     "inView": true
+    },
+    {
+     "tap": "walk on",
+     "sel": "[data-pl=\"next\"]",
+     "box": {
+      "x": 20,
+      "y": 714,
+      "w": 350,
+      "h": 52
+     },
+     "inView": true
+    },
+    {
+     "step": "at their fire",
+     "state": {
+      "day": 1,
+      "at": [
+       2,
+       5
+      ],
+      "over": false,
+      "scattered": true,
+      "scatter": {
+       "day": 1,
+       "party": [
+        "pavel_dubinin",
+        "maya_singh"
+       ],
+       "adoptedDay": null,
+       "adoptedBy": null,
+       "history": []
+      },
+      "roster": [
+       "gen_dlci3bz",
+       "pavel_dubinin",
+       "maya_singh"
+      ],
+      "joined": null,
+      "screen": "pl pl-place",
+      "fits": true,
+      "buttons": [
+       "",
+       "Ask them to take you inWill take you in: they have food to s",
+       "Ask, and offer food (700 kcal)Food from your pack, into thei",
+       "Sit & talk (a while)Trade news and plant knowledge.",
+       "More here (11)",
+       "Head home"
+      ]
+     }
+    },
+    {
+     "tap": "Ask them to take you in",
+     "sel": "[data-pl-vc=\"askin\"]",
+     "box": {
+      "x": 20,
+      "y": 463,
+      "w": 350,
+      "h": 84
+     },
+     "inView": true
+    },
+    {
+     "step": "answered",
+     "state": {
+      "day": 1,
+      "at": [
+       2,
+       5
+      ],
+      "over": false,
+      "scattered": false,
+      "scatter": {
+       "day": 1,
+       "party": [
+        "pavel_dubinin",
+        "maya_singh"
+       ],
+       "adoptedDay": 1,
+       "adoptedBy": "Stonebridge",
+       "adoptedId": "village_1",
+       "history": [
+        {
+         "day": 1,
+         "id": "village_1",
+         "answer": "adopted",
+         "gift": 0
+        }
+       ]
+      },
+      "roster": [
+       "gen_dlci3bz",
+       "gen_adopt_village_1_0",
+       "gen_adopt_village_1_1",
+       "gen_adopt_village_1_2",
+       "gen_adopt_village_1_3",
+       "gen_adopt_village_1_4",
+       "gen_adopt_village_1_5",
+       "gen_adopt_village_1_6",
+       "gen_adopt_village_1_7",
+       "gen_adopt_village_1_8",
+       "gen_adopt_village_1_9",
+       "gen_adopt_village_1_10",
+       "pavel_dubinin",
+       "maya_singh"
+      ],
+      "joined": null,
+      "screen": "pl pl-evening",
+      "fits": true,
+      "buttons": [
+       "",
+       "Push ThroughSettle your gut until the next part of the day.",
+       "RestA while",
+       "Garden",
+       "Everyone at HavenPeople, stores, plans",
+       "Set out again",
+       "Go to the fire"
+      ]
+     }
+    },
+    {
+     "tap": "Continue",
+     "sel": "[data-load]",
+     "box": {
+      "x": 27,
+      "y": 491,
+      "w": 336,
+      "h": 60
+     },
+     "inView": true
+    },
+    {
+     "step": "continued",
+     "state": {
+      "day": 1,
+      "at": [
+       2,
+       5
+      ],
+      "over": false,
+      "scattered": false,
+      "scatter": {
+       "day": 1,
+       "party": [
+        "pavel_dubinin",
+        "maya_singh"
+       ],
+       "adoptedDay": 1,
+       "adoptedBy": "Stonebridge",
+       "adoptedId": "village_1",
+       "history": [
+        {
+         "day": 1,
+         "id": "village_1",
+         "answer": "adopted",
+         "gift": 0
+        }
+       ]
+      },
+      "roster": [
+       "gen_dlci3bz",
+       "gen_adopt_village_1_0",
+       "gen_adopt_village_1_1",
+       "gen_adopt_village_1_2",
+       "gen_adopt_village_1_3",
+       "gen_adopt_village_1_4",
+       "gen_adopt_village_1_5",
+       "gen_adopt_village_1_6",
+       "gen_adopt_village_1_7",
+       "gen_adopt_village_1_8",
+       "gen_adopt_village_1_9",
+       "gen_adopt_village_1_10",
+       "pavel_dubinin",
+       "maya_singh"
+      ],
+      "joined": null,
+      "screen": "pl pl-evening",
+      "fits": true,
+      "buttons": [
+       "",
+       "Push ThroughSettle your gut until the next part of the day.",
+       "RestA while",
+       "Garden",
+       "Everyone at HavenPeople, stores, plans",
+       "Set out again",
+       "Go to the fire"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "tag": "390x736",
+   "ok": true,
+   "errors": [],
+   "trace": [
+    {
+     "prepared": "newGame + depart; neighbours known; scatterHaven(raid) stands in for a rout; nearest haven opinion 60 / trust 40, warm people, 3.5 days of food",
+     "prep": {
+      "scatter": {
+       "party": 2,
+       "home": 0,
+       "neighbours": 6,
+       "wanderers": 3,
+       "kcal": 3600
+      },
+      "warm": "village_0",
+      "warmName": "Emberhold"
+     }
+    },
+    {
+     "tap": "opening sheet: first choice",
+     "sel": ".sheet [data-sheetbtn]",
+     "box": {
+      "x": 16,
+      "y": 340,
+      "w": 358,
+      "h": 213
+     },
+     "inView": true
+    },
+    {
+     "step": "road dawn",
+     "state": {
+      "day": 1,
+      "at": [
+       3,
+       4
+      ],
+      "over": false,
+      "scattered": true,
+      "scatter": {
+       "day": 1,
+       "party": [
+        "nino_kapanadze",
+        "ruby_callaghan"
+       ],
+       "adoptedDay": null,
+       "adoptedBy": null,
+       "history": []
+      },
+      "roster": [
+       "gen_6p6fyhe",
+       "nino_kapanadze",
+       "ruby_callaghan"
+      ],
+      "joined": null,
+      "screen": "pl pl-dawn pl-scatter",
+      "fits": true,
+      "buttons": [
+       "",
+       "Emberhold5 legs away · no room to spare, they think well of ",
+       "ThornfieldFurther than a day can take you · no room to spare",
+       "StonebridgeFurther than a day can take you · they are hungry",
+       "Rest at camp today"
+      ]
+     }
+    },
+    {
+     "tap": "seek Emberhold",
+     "sel": "[data-sc-seek=\"village_0\"]",
+     "box": {
+      "x": 20,
+      "y": 297,
+      "w": 350,
+      "h": 71
+     },
+     "inView": true
+    },
+    {
+     "tap": "walk on",
+     "sel": "[data-pl=\"next\"]",
+     "box": {
+      "x": 20,
+      "y": 584,
+      "w": 350,
+      "h": 52
+     },
+     "inView": true
+    },
+    {
+     "tap": "walk on",
+     "sel": "[data-pl=\"next\"]",
+     "box": {
+      "x": 20,
+      "y": 607,
+      "w": 350,
+      "h": 52
+     },
+     "inView": true
+    },
+    {
+     "tap": "walk on",
+     "sel": "[data-pl=\"next\"]",
+     "box": {
+      "x": 20,
+      "y": 570,
+      "w": 350,
+      "h": 52
+     },
+     "inView": true
+    },
+    {
+     "tap": "walk on",
+     "sel": "[data-pl=\"next\"]",
+     "box": {
+      "x": 20,
+      "y": 607,
+      "w": 350,
+      "h": 52
+     },
+     "inView": true
+    },
+    {
+     "step": "at their fire",
+     "state": {
+      "day": 1,
+      "at": [
+       0,
+       6
+      ],
+      "over": false,
+      "scattered": true,
+      "scatter": {
+       "day": 1,
+       "party": [
+        "nino_kapanadze",
+        "ruby_callaghan"
+       ],
+       "adoptedDay": null,
+       "adoptedBy": null,
+       "history": []
+      },
+      "roster": [
+       "gen_6p6fyhe",
+       "nino_kapanadze",
+       "ruby_callaghan"
+      ],
+      "joined": null,
+      "screen": "pl pl-place",
+      "fits": true,
+      "buttons": [
+       "",
+       "Ask them to take you inWill take you in: they have food to s",
+       "Ask, and offer food (700 kcal)Food from your pack, into thei",
+       "Sit & talk (a while)Trade news and plant knowledge.",
+       "More here (12)",
+       "Head home"
+      ]
+     }
+    },
+    {
+     "tap": "Ask them to take you in",
+     "sel": "[data-pl-vc=\"askin\"]",
+     "box": {
+      "x": 20,
+      "y": 409,
+      "w": 350,
+      "h": 84
+     },
+     "inView": true
+    },
+    {
+     "step": "answered",
+     "state": {
+      "day": 1,
+      "at": [
+       0,
+       6
+      ],
+      "over": false,
+      "scattered": false,
+      "scatter": {
+       "day": 1,
+       "party": [
+        "nino_kapanadze",
+        "ruby_callaghan"
+       ],
+       "adoptedDay": 1,
+       "adoptedBy": "Emberhold",
+       "adoptedId": "village_0",
+       "history": [
+        {
+         "day": 1,
+         "id": "village_0",
+         "answer": "adopted",
+         "gift": 0
+        }
+       ]
+      },
+      "roster": [
+       "gen_6p6fyhe",
+       "gen_adopt_village_0_0",
+       "gen_adopt_village_0_1",
+       "gen_adopt_village_0_2",
+       "gen_adopt_village_0_3",
+       "gen_adopt_village_0_4",
+       "gen_adopt_village_0_5",
+       "gen_adopt_village_0_6",
+       "gen_adopt_village_0_7",
+       "gen_adopt_village_0_8",
+       "gen_adopt_village_0_9",
+       "gen_adopt_village_0_10",
+       "nino_kapanadze",
+       "ruby_callaghan"
+      ],
+      "joined": null,
+      "screen": "pl pl-evening",
+      "fits": false,
+      "buttons": [
+       "",
+       "Read SignRead fresh sign from the current animal encounter.",
+       "Line Up Clean ShotTake extra time lining up the shot.",
+       "RestA while",
+       "Everyone at HavenPeople, stores, plans",
+       "Set out again",
+       "Go to the fire"
+      ]
+     }
+    },
+    {
+     "tap": "Continue",
+     "sel": "[data-load]",
+     "box": {
+      "x": 27,
+      "y": 491,
+      "w": 336,
+      "h": 60
+     },
+     "inView": true
+    },
+    {
+     "step": "continued",
+     "state": {
+      "day": 1,
+      "at": [
+       0,
+       6
+      ],
+      "over": false,
+      "scattered": false,
+      "scatter": {
+       "day": 1,
+       "party": [
+        "nino_kapanadze",
+        "ruby_callaghan"
+       ],
+       "adoptedDay": 1,
+       "adoptedBy": "Emberhold",
+       "adoptedId": "village_0",
+       "history": [
+        {
+         "day": 1,
+         "id": "village_0",
+         "answer": "adopted",
+         "gift": 0
+        }
+       ]
+      },
+      "roster": [
+       "gen_6p6fyhe",
+       "gen_adopt_village_0_0",
+       "gen_adopt_village_0_1",
+       "gen_adopt_village_0_2",
+       "gen_adopt_village_0_3",
+       "gen_adopt_village_0_4",
+       "gen_adopt_village_0_5",
+       "gen_adopt_village_0_6",
+       "gen_adopt_village_0_7",
+       "gen_adopt_village_0_8",
+       "gen_adopt_village_0_9",
+       "gen_adopt_village_0_10",
+       "nino_kapanadze",
+       "ruby_callaghan"
+      ],
+      "joined": null,
+      "screen": "pl pl-evening",
+      "fits": false,
+      "buttons": [
+       "",
+       "Read SignRead fresh sign from the current animal encounter.",
+       "Line Up Clean ShotTake extra time lining up the shot.",
+       "RestA while",
+       "Everyone at HavenPeople, stores, plans",
+       "Set out again",
+       "Go to the fire"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

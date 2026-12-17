@@ -64,7 +64,23 @@ const K = require('./lib'), T = K.reporter('haven-rout');
     // Over many nights with someone unsheltered at home: Haven breaks every time.
     let broke = 0;
     for (let i = 0; i < 40; i++) { const S = scene({ raiders: 8, away: 5 }); const o = G.havenRout(S.raiders, S.hx, S.hy); if (o && o.scatter) broke++; }
-    T.ok('a rout with someone unsheltered breaks Haven every time', broke === 40, `${broke}/40`);
+    T.ok('a rout with most at home caught outside breaks Haven every time', broke === 40, `${broke}/40`);
+  }
+  {
+    // Two caught outside, the rest sheltered at home (coordinator decision
+    // 2026-12-16: one or two caught out do not break a Haven): Haven stands,
+    // and those caught outside run off at about scatterChance, as before.
+    let ran = 0, could = 0, broke = 0;
+    for (let i = 0; i < 60; i++) {
+      const S = scene({ raiders: 8, away: 0 });
+      const out = new Set(S.npcs.slice(0, 2));
+      G.isSheltered = (id) => !out.has(id);
+      const o = G.havenRout(S.raiders, S.hx, S.hy);
+      if (o && o.scatter) broke++;
+      could += 2; ran += o ? o.scattered.length : 0;
+    }
+    T.ok('two caught outside among many sheltered: Haven never breaks', broke === 0, `${broke}/60`);
+    T.ok('those caught outside run at about scatterChance', Math.abs(ran / could - R0.scatterChance) < 0.12, (ran / could).toFixed(2));
   }
 
   T.section('controls');

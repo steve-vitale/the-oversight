@@ -2325,6 +2325,87 @@
      "cmd": "scripts/godpath/test-vassal-bot.js"
     }
    ]
+  },
+  {
+   "id": "haven-scatter-one-caught-breaks",
+   "area": "godpath",
+   "why": "any one villager caught outside breaks Haven again (coordinator decision 2026-12-16: a single unsheltered person caught in a rout should not break a Haven)",
+   "file": "src/js/havenGrowth.js",
+   "find": "const overwhelmed = unsheltered.length > 0 && (unsheltered.length > breakShare * home.length || able.length === 0);",
+   "replace": "const overwhelmed = unsheltered.length > 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-haven-rout.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-scatter-defenders-never-fall",
+   "area": "godpath",
+   "why": "a few caught outside and all of them down no longer breaks Haven (\"or the defenders fall\")",
+   "file": "src/js/havenGrowth.js",
+   "find": "(unsheltered.length > breakShare * home.length || able.length === 0)",
+   "replace": "(unsheltered.length > breakShare * home.length)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "adopt-hungry-takes-anyone",
+   "area": "godpath",
+   "why": "a hungry haven no longer turns away a party that brings neither food nor a skill it lacks",
+   "file": "src/js/scatter.js",
+   "find": "if (!bringsFood && !skill) { verdict = 'never';",
+   "replace": "if (false) { verdict = 'never';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "adopt-generous-no-promise",
+   "area": "godpath",
+   "why": "a generous, well-fed haven no longer takes the party in (it goes back to the roll)",
+   "file": "src/js/scatter.js",
+   "find": "if (giving >= C.generousAt && op > -10) verdict = 'sure';",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "adopt-skill-blind",
+   "area": "godpath",
+   "why": "a skilled hand in the party never counts as a skill the hungry haven lacks",
+   "file": "src/js/scatter.js",
+   "find": "    if (best) best.name = best.id === g.villagerId ? 'you' : name(g, best.id);\n    return best;",
+   "replace": "    return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "adopt-card-hides-hunger",
+   "area": "godpath",
+   "why": "the haven card no longer says they are hungry or have food to spare (\"the card says it honestly\")",
+   "file": "src/js/scatter.js",
+   "find": "(j.hungry ? ' · hungry' : j.wellFed ? ' · food to spare' : '')",
+   "replace": "''",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
   }
  ]
 }

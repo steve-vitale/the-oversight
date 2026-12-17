@@ -105,15 +105,22 @@ async function run(browser, port, w, h) {
       const warm = out.filter(o => way(o.id)).sort((a, b) => a.dist - b.dist)[0];
       const ov = G.state.otherVillages.find(o => o.id === warm.id);
       ov.opinion = 60; ov.trust = 40;
+      // ...and is a giving people with food to spare (adoption goes through
+      // people, coordinator decision 2026-12-16): "Will take you in".
+      ov.famine = false; ov.pantryKcal = Math.max(1, ov.population | 0) * 2000 * 3.5;
+      ov.roster = Array.from({ length: Math.max(1, ov.population | 0) }, (_, i) => ({ id: ov.id + '_w' + i, name: 'Neighbour ' + (i + 1), age: 30 + i, alive: true, temperament: 'warm' }));
+      if (ov.inner) delete ov.inner.mind;
       window.Scattering.ui.rerender();
       return { scatter: r && { party: r.party.length, home: r.home.length, neighbours: r.neighbours.length, wanderers: r.wanderers.length, kcal: r.kcal }, warm: warm.id, warmName: warm.name };
     }, SEED);
-    trace.push({ prepared: 'newGame + depart; neighbours known; scatterHaven(raid) stands in for a rout; nearest haven opinion 60 / trust 40', prep });
+    trace.push({ prepared: 'newGame + depart; neighbours known; scatterHaven(raid) stands in for a rout; nearest haven opinion 60 / trust 40, warm people, 3.5 days of food', prep });
     await page.waitForTimeout(500);
     // A new run opens with its own sheets (the knack: "Something changed in
     // you"): answered as a player would, the first choice, by touch.
+    // (The sheet can stand over the road screen: answer it first, or a tap
+    // on the road lands on the sheet; run 2 at both sizes, kept on D:.)
     for (let i = 0; i < 6; i++) {
-      if (await page.$('.pl-scatter')) break;
+      await page.waitForTimeout(300);
       const b = await page.$('.sheet [data-sheetbtn]');
       if (!b) break;
       await tap(page, '.sheet [data-sheetbtn]', 'opening sheet: first choice', trace);
@@ -123,6 +130,8 @@ async function run(browser, port, w, h) {
     await shot(page, tag + '-1-road-dawn');
     if (!/pl-scatter/.test(s.screen || '')) throw new Error('the road dawn is not up: ' + s.screen);
     if (!s.fits) throw new Error('the road dawn does not fit one screen');
+    const dawnText = await page.textContent('.pl-scatter');
+    if (!/Will take you in/.test(dawnText || '')) throw new Error('the road dawn does not say the warm haven will take you in: ' + (dawnText || '').slice(0, 300));
     // ---- PLAYED: choose the warm haven, walk, ask ----
     await tap(page, `[data-sc-seek="${prep.warm}"]`, 'seek ' + prep.warmName, trace);
     let asked = false;
@@ -131,6 +140,8 @@ async function run(browser, port, w, h) {
       if (await page.$('[data-pl-vc="askin"]')) {
         await shot(page, tag + '-2-at-their-fire');
         trace.push({ step: 'at their fire', state: s });
+        const fireText = await page.textContent('body');
+        if (!/food to spare/.test(fireText || '')) throw new Error('their card does not say they have food to spare');
         await tap(page, '[data-pl-vc="askin"]', 'Ask them to take you in', trace);
         asked = true;
         break;

@@ -600,7 +600,11 @@
     const sk = skillRows();
     const actRows = acts.map(actBtn);
     const fh = fv ? fv.hunt : [], fo = fv ? fv.other : [];
-    const rows = (enc ? encRows : []).concat(fh, vRows, lmRows, fo.slice(0, 1), actRows.slice(0, 1), sk.ready, fo.slice(1), actRows.slice(1), sk.later);
+    // Scattered, at a haven's fire (scatter.js): asking them to take you in
+    // is why you walked here; it comes first, before a crow on a branch.
+    const askIn = vRows.filter(r => /data-pl-vc="askin"/.test(r));
+    const vRest = vRows.filter(r => !/data-pl-vc="askin"/.test(r));
+    const rows = askIn.concat(enc ? encRows : [], fh, vRest, lmRows, fo.slice(0, 1), actRows.slice(0, 1), sk.ready, fo.slice(1), actRows.slice(1), sk.later);
     const main = rows.slice(0, nMain), rest = rows.slice(nMain);
     // Leaving: under its eye you walk to the edge first (standoffGoPlan).
     const go = enc ? enc.go : null;

@@ -87,7 +87,7 @@
     const pick = ways.filter(w => w.h.dist <= 1 || w.plan).concat(ways.filter(w => !(w.h.dist <= 1 || w.plan))).slice(0, 3);
     const rows = pick.map(({ h, plan }) => {
       const go = h.dist <= 1 || !!plan;
-      const cls = h.word === 'turned you away' || h.word === 'will turn you away' ? ' cold' : h.word === 'likely to take you in' ? ' warm' : '';
+      const cls = h.word === 'turned you away' || h.word === 'will turn you away' ? ' cold' : h.word === 'likely to take you in' || h.word === 'will take you in' ? ' warm' : '';
       return `<button type="button" class="pl-choice pl-haven${cls}" data-sc-seek="${esc(h.id)}" ${go ? '' : 'disabled'}>
         <span>${esc(h.name)}<small>${esc(walkWord(h.dist, plan))}${h.reasons && h.reasons.length ? ' · ' + esc(h.reasons.join(', ')) : ''}</small></span>
         <small>${esc(h.word.charAt(0).toUpperCase() + h.word.slice(1))}</small></button>`;

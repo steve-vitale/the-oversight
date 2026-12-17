@@ -8,8 +8,9 @@
 // when the pack can spare it). This module reads only that list and that
 // card; never the score behind the words.
 //
-// target(Game, ctx): the haven to walk to: "likely" first, then "might",
-//   nearest first; a haven that turned the party away is skipped.
+// target(Game, ctx): the haven to walk to: "will take you in" first, then
+//   "likely", "might", "only if you bring food", nearest first; a haven that
+//   turned the party away is skipped.
 // seekClassic(Game, ctx, walkTo): the classic bots (capable and those built
 //   on it): walk there, ask at the fire. Returns true while scattered (the
 //   day is the road's, not the ruin's).
@@ -17,7 +18,7 @@
 // askHere(P, ctx, villageId): at the target's fire, press the card's ask.
 // Counted in ctx (sc_*).
 
-const WORD_RANK = { 'likely to take you in': 0, 'might take you in': 1, 'unlikely to': 2, 'will turn you away': 3, 'turned you away': 9 };
+const WORD_RANK = { 'will take you in': 0, 'likely to take you in': 1, 'might take you in': 2, 'only if you bring food': 3, 'unlikely to': 4, 'will turn you away': 5, 'turned you away': 9 };
 function bump(ctx, k) { ctx[k] = (ctx[k] || 0) + 1; }
 
 function target(list) {
@@ -46,8 +47,10 @@ function seekClassic(Game, ctx, walkTo) {
   if (!asks.length) { bump(ctx, 'sc_noAsk'); return true; }
   let pack = 0;
   try { pack = Game.playerPackKcal ? Game.playerPackKcal() : 0; } catch (e) { pack = 0; }
+  // A hungry haven's card sizes the food that opens the door: lay it down.
+  const sized = asks.find(x => (x.giftKcal || 0) > 0 && x.giftKcal !== 700);
   const g = giftFor(pack);
-  const a = asks.find(x => (x.giftKcal || 0) === g) || asks[0];
+  const a = sized || asks.find(x => (x.giftKcal || 0) === g) || asks[0];
   const r = Game.villageCardAction(t.id, 'askin', { giftKcal: a.giftKcal || 0 });
   bump(ctx, 'sc_ask_' + String(r));
   return true;
