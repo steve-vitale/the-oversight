@@ -110,6 +110,18 @@ async function one(seed, days, arm) {
   wrapAns('havenAnswer', function (id) { const a = (this.havenAsks() || []).find(x => x.id === id); return 'ask:' + ((a && a.kind) || '?'); });
   wrapAns('havenPersonDo', function (vid, act) { return 'person:' + act; });
   wrapAns('havenGatherDo', function (id) { return 'gather:' + String(id).split(':')[0]; });
+  // The emergency hunt's meat as it reaches the bins (at the answer in the
+  // old hunt, when the hunters come home in the real one), and each runner's
+  // fate (review 2026-12-17 findings 11 and 17).
+  const hunts = { n: 0, kcal: 0, hurt: 0, empty: 0 }, runners = {};
+  const sp0 = G.stockPantry;
+  if (typeof sp0 === 'function') G.stockPantry = function (kcal, label) { if (label === 'Emergency hunt meat') hunts.kcal += Math.round(kcal || 0); return sp0.apply(this, arguments); };
+  const ar0 = G.answerRelief;
+  if (typeof ar0 === 'function') G.answerRelief = function (opt) { const r = ar0.apply(this, arguments); if (opt === 'hunt' && r === 'hunt') hunts.n++; return r; };
+  const rh0 = G.reliefHuntReturn;
+  if (typeof rh0 === 'function') G.reliefHuntReturn = function () { const r = rh0.apply(this, arguments); if (r) { hunts.hurt += Object.keys(r.hurt || {}).length; if (!r.kcal) hunts.empty++; } return r; };
+  const sr0 = G.aidSendRunner;
+  if (typeof sr0 === 'function') G.aidSendRunner = function () { const r = sr0.apply(this, arguments); bumpK(runners, String(r)); return r; };
 
   const pantry = [];
   const sample = () => {
@@ -151,7 +163,7 @@ async function one(seed, days, arm) {
     return out;
   });
   const lost = !!G.villageLost || !!(G.state.scatter && G.state.scatter.day != null);
-  return { seed, arm, days, endDay: day(), lost, endReason: res && res.endReason, won: !!G.won, villageLost: !!G.villageLost, loneDeath: !!G.loneDeath, runEnd: G.state.runEnd || null, table: (() => { try { const T = G.tableState ? G.tableState() : null; return T ? { phase: T.phase || null, result: T.result || null } : null; } catch (e) { return null; } })(), nomad: !!(G.state.nomad && G.state.nomad.active), scatter: G.state.scatter ? { day: G.state.scatter.day, cause: G.state.scatter.cause || null, adoptedBy: G.state.scatter.adoptedBy || null } : null, folded: (() => { try { return (G.mshipState().folded || 0); } catch (e) { return null; } })(), joinedVillage: (G.state.scholar || {}).joinedVillage || null, played: res && res.days, pantry, systemDay: G.state.systemArrivedDay || null, asks, villagers, pl: Object.fromEntries(Object.entries(ctx).filter(([k, x]) => /^pl/.test(k) && typeof x === 'number')) };
+  return { seed, arm, days, endDay: day(), lost, endReason: res && res.endReason, won: !!G.won, villageLost: !!G.villageLost, loneDeath: !!G.loneDeath, runEnd: G.state.runEnd || null, table: (() => { try { const T = G.tableState ? G.tableState() : null; return T ? { phase: T.phase || null, result: T.result || null } : null; } catch (e) { return null; } })(), nomad: !!(G.state.nomad && G.state.nomad.active), scatter: G.state.scatter ? { day: G.state.scatter.day, cause: G.state.scatter.cause || null, adoptedBy: G.state.scatter.adoptedBy || null } : null, folded: (() => { try { return (G.mshipState().folded || 0); } catch (e) { return null; } })(), joinedVillage: (G.state.scholar || {}).joinedVillage || null, played: res && res.days, pantry, systemDay: G.state.systemArrivedDay || null, asks, hunts, runners, villagers, pl: Object.fromEntries(Object.entries(ctx).filter(([k, x]) => /^pl/.test(k) && typeof x === 'number')) };
 }
 
 function parseSeeds(x) {
@@ -185,6 +197,9 @@ async function run(a) {
   await Promise.all(Array.from({ length: par }, w));
 }
 
+// Sums of a per-run count object, and of a play-loop counter.
+function sumOf(rs, f) { const o = {}; for (const r of rs) for (const [k, n] of Object.entries(r[f] || {})) o[k] = (o[k] || 0) + n; return o; }
+function plSum(rs, k) { return rs.reduce((t, r) => t + ((r.pl || {})[k] || 0), 0); }
 function report(dir) {
   const rows = fs.readFileSync(path.join(dir, 'runs.jsonl'), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)).filter(r => !r.error);
   const by = {};
@@ -225,7 +240,9 @@ function report(dir) {
     for (const a of Object.values(asks)) a.kcalPerRun = Math.round(a.kcal / rs.length);
     out[arm] = { runs: rs.length, lost: rs.filter(r => r.lost).length, meanEndDay: +(rs.reduce((t, r) => t + r.endDay, 0) / rs.length).toFixed(1),
       meanPlayed: +(rs.reduce((t, r) => t + (r.played || 0), 0) / rs.length).toFixed(1), ends,
-      villagerDeathsPerRun: +(Object.values(deaths).reduce((a, b) => a + b, 0) / rs.length).toFixed(2), deaths, groups: g, asks };
+      villagerDeathsPerRun: +(Object.values(deaths).reduce((a, b) => a + b, 0) / rs.length).toFixed(2), deaths, groups: g, asks,
+      hunts: sumOf(rs, 'hunts'), runners: sumOf(rs, 'runners'),
+      table: { askSeen: plSum(rs, 'plAskSeen_table'), rowSeen: plSum(rs, 'plTableOffered'), seats: plSum(rs, 'plTableSeat') } };
   }
   console.log(JSON.stringify(out, null, 1));
   return out;
