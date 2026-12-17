@@ -388,7 +388,7 @@
       try { ac = Game.aidCrisis ? Game.aidCrisis() : null; } catch (e) {}
       if (ac) {
         const cryBtn = (() => { try { const abs = Game.aidCryAbilities ? (Game.aidCryAbilities() || []) : []; return abs.length ? ` <button class="btn sm ghost" data-beat="aid:cry:${abs[0].id || abs[0]}">Ability cry (${esc(abs[0].name || abs[0].id || abs[0])})</button>` : ''; } catch (e) { return ''; } })();
-        out.push(`<div class="statrow beat-open">🚨 <b>${esc(ac.name || 'A crisis')}</b> at the door — call for help: <button class="btn sm" data-beat="aid:runner">Send a runner</button> <button class="btn sm ghost" data-beat="aid:signal">Light the signal fire</button> <button class="btn sm ghost" data-beat="aid:system">System relay</button>${cryBtn}</div>`);
+        out.push(`<div class="statrow beat-open">🚨 <b>${esc(ac.name || 'A crisis')}</b> at the door — call for help: <button class="btn sm" data-beat="aid:runner" title="Slow, and dangerous: the runner walks the real road, and whatever is on it can kill them">Send a runner (slow, dangerous)</button> <button class="btn sm ghost" data-beat="aid:signal">Light the signal fire</button> <button class="btn sm ghost" data-beat="aid:system">System relay</button>${cryBtn}</div>`);
       }
       // SHELTER MUSTER (2026-10-17, journey crisis r20): while the village
       // is mustered the Haven panel shows the state — and the player can
@@ -450,9 +450,15 @@
         const sickN = Object.keys((Game.state.village || {}).sick || {}).length;
         const triageBtn = !used.triage ? ` <button class="btn sm" data-beat="rel:triage" title="800 kcal from the pantry; the sick mend 2 days sooner">⛺ Triage tents (800 kcal)</button>` : '';
         const rationsBtn = !used.rations ? ` <button class="btn sm ghost" data-beat="rel:rations" title="Half rations, 3 days, everyone — mood to strained">🗳️ Rationing vote</button>` : '';
-        const huntBtn = !used.hunt ? ` <button class="btn sm ghost" data-beat="rel:hunt" title="Two hunters, real meat, real risk">🏹 Emergency hunt</button>` : '';
+        // The emergency hunt is a real hunt (safetynets.js reliefHuntPlan): who
+        // goes, where, how long. The rally the speech offers has its button.
+        let huntPlan = null;
+        try { huntPlan = !used.hunt && Game.reliefHuntPlan ? Game.reliefHuntPlan() : null; } catch (e) { console.warn('[relief] hunt plan', e); }
+        const huntTitle = huntPlan && huntPlan.ok ? `${huntPlan.hunters.length} hunters to the ${huntPlan.where}, ${huntPlan.dist} off, about ${huntPlan.parts * 6} hours; real game, real risk` : ((huntPlan && huntPlan.why) || '');
+        const huntBtn = !used.hunt ? ` <button class="btn sm ghost" data-beat="rel:hunt" title="${esc(huntTitle)}"${huntPlan && huntPlan.ok ? '' : ' disabled'}>🏹 Emergency hunt</button>` : '';
+        const rallyBtn = !used.rally ? ` <button class="btn sm ghost" data-beat="rel:rally" title="Second shift, 3 days: food work +50%; the speaker -12 health, workers -2 a day">🔥 Rally</button>` : '';
         const kindName = { sickness: 'the fever', raid: 'the raid\'s aftermath', storm: 'the storm\'s aftermath', hunger: 'the empty bins' }[rel.kind] || 'the crisis';
-        out.push(`<div class="statrow beat-open">🛟 <b>${esc(rel.speaker || 'Someone')}</b> proposes relief for ${kindName}:${triageBtn}${rationsBtn}${huntBtn} <button class="btn sm ghost" data-beat="rel:dismiss">Endure it plain</button></div>`);
+        out.push(`<div class="statrow beat-open">🛟 <b>${esc(rel.speaker || 'Someone')}</b> proposes relief for ${kindName}:${triageBtn}${rationsBtn}${huntBtn}${rallyBtn} <button class="btn sm ghost" data-beat="rel:dismiss">Endure it plain</button></div>`);
       }
       const pao = st.pendingAidOffer;
       if (pao) {

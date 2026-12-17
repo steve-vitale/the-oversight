@@ -18169,6 +18169,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               if (this.map.px === hx && this.map.py === hy) {
                 this.say(`${first} came back. They don't say where they went.`);
               }
+            } else if (away.purpose === 'relief-hunt') {
+              // THE EMERGENCY HUNT (safetynets.js): the first hunter home settles
+              // the party's hunt from the ground as it stands.
+              try { if (this.reliefHuntReturn) this.reliefHuntReturn(rid); } catch (eH) { console.warn('[relief] hunt return', eH); }
             } else if (away.purpose === 'water' || away.purpose === 'traps' || away.purpose === 'visit' || away.purpose === 'guard' || away.purpose === 'haul') {
               // OBJECTIVES (villager-objectives.js): new purposes from the
               // objective system. Effects + honest return lines live there.
@@ -18182,6 +18186,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           }
           // Still away: objective-driven movement (villager-objectives.js) —
           // pursue the target, meander a little. Replaces the old pure drift.
+          // An emergency hunting party stays on its ground until the clock
+          // brings it home (safetynets.js reliefHuntGo).
+          if (away.purpose === 'relief-hunt') continue;
           try { this.objAwayStep(rid, node, away, hx, hy); } catch (e) {}
           continue;
         }

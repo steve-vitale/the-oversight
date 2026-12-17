@@ -286,14 +286,16 @@ sec('NET 2 — crisis relief');
   ok('rationed villager eats ~half need', meal.ate < 1300, 'ate=' + Math.round(meal.ate));
   ok('villager need restored after the meal', person.kcalPerDay === kpdBefore, person.kcalPerDay + ' vs ' + kpdBefore);
   ok('rationing once per relief', Game.answerRelief('rations') === 'used');
-  // 2e. emergency hunt: real meat, real risk, once per relief
+  // 2e. emergency hunt: a real hunt, once per relief
   g = freshGame({ day: 12 });
   Game.raiseRelief('raid', {});
   Game.stockPantry(1000, 'bins', { pieceKcal: 500 });
   const panH = pantryKcal();
   const hu = Game.answerRelief('hunt');
   ok('emergency hunt fires', hu === 'hunt');
-  ok('hunt really stocks meat', pantryKcal() >= panH + 1500, panH + '->' + pantryKcal());
+  // A real hunt (2026-12-17): the hunters walk out; the meat comes when they
+  // come home with it (test-relief-hunt.js), never from nowhere.
+  ok('the hunters go out; no meat from nowhere', pantryKcal() === panH && Object.values(g.v.away || {}).some(a => a.purpose === 'relief-hunt'), panH + '->' + pantryKcal());
   ok('hunt once per relief', Game.answerRelief('hunt') === 'used');
   // 2f. relief expires on its own (~3 days of parts)
   g = freshGame({ day: 12 });

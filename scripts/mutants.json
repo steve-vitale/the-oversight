@@ -5299,6 +5299,110 @@
      "cmd": "scripts/test-table-last-chance.js"
     }
    ]
+  },
+  {
+   "id": "relief-hunt-from-nowhere",
+   "area": "prey",
+   "why": "the emergency hunt drops roster x 4,000 kcal into the bins the moment it is called, as it did (review 2026-12-17 finding 11: roster x 4,000 kcal from nowhere, 86k a hunt; Steve 2026-12-17: food is tied to real work); test-relief-hunt.js must see no food arrive at once",
+   "file": "src/js/safetynets.js",
+   "find": "        return this.reliefHuntGo(plan);",
+   "replace": "        try { this.stockPantry(Math.round((v.roster || []).length * 4000), 'Emergency hunt meat', { pieceKcal: 500 }); } catch (e) {}\n        return this.reliefHuntGo(plan);",
+   "checks": [
+    {
+     "cmd": "scripts/test-relief-hunt.js"
+    }
+   ]
+  },
+  {
+   "id": "relief-hunt-prey-untouched",
+   "area": "prey",
+   "why": "the hunt's kills never come off the ground, so the same animals feed hunt after hunt (review 2026-12-17 finding 11: roster x 4,000 kcal from nowhere, 86k a hunt; Steve 2026-12-17: food is tied to real work); test-relief-hunt.js must see the kills leave the tile",
+   "file": "src/js/safetynets.js",
+   "find": "          wl[an.id] -= 1;",
+   "replace": "          ;",
+   "checks": [
+    {
+     "cmd": "scripts/test-relief-hunt.js"
+    }
+   ]
+  },
+  {
+   "id": "relief-hunt-trade-ignored",
+   "area": "prey",
+   "why": "a hunter's trade does not count, so the party is whoever is healthiest, as the old hunt picked it (review 2026-12-17 finding 11: roster x 4,000 kcal from nowhere, 86k a hunt; Steve 2026-12-17: food is tied to real work); test-relief-hunt.js must see the trained hunter lead",
+   "file": "src/js/safetynets.js",
+   "find": "        if (tier === 1.4) sk += K.tier14; else if (tier === 1.2) sk += K.tier12;",
+   "replace": "        if (false) sk += 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-relief-hunt.js"
+    }
+   ]
+  },
+  {
+   "id": "relief-hunt-wound-rolled",
+   "area": "prey",
+   "why": "who the hunt hurts is a roll again, the old 25% (Steve 2026-12-17: \"very few things in this should be dice driven\"); test-relief-hunt.js must see the boar hurt exactly the weakest, and a master bring it home clean",
+   "file": "src/js/safetynets.js",
+   "find": "          if (RELIEF_HUNT.dangerous.indexOf(an.behavior) >= 0 && top < need * RELIEF_HUNT.masterAt) {",
+   "replace": "          if (Math.random() < 0.25) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-relief-hunt.js"
+    }
+   ]
+  },
+  {
+   "id": "relief-rally-missing",
+   "area": "prey",
+   "why": "the rally the relief speech offers is missing from the play-loop card (review 2026-12-17 finding 11); test-relief-hunt.js must see the rally on the card",
+   "file": "src/js/havenLife.js",
+   "find": "        if (!used.rally) choices.push(ch('rally',",
+   "replace": "        if (false) choices.push(ch('rally',",
+   "checks": [
+    {
+     "cmd": "scripts/test-relief-hunt.js"
+    }
+   ]
+  },
+  {
+   "id": "aid-runner-road-ignored",
+   "area": "combat",
+   "why": "the runner gets through whatever stands on the road, so the road never kills (Steve 2026-12-17: \"very few things in this should be dice driven\": a runner's death comes from the actual road and threats); test-aid-comms must see the runner meet the thing at the far door",
+   "file": "src/js/comms.js",
+   "find": "      if (road.met) {",
+   "replace": "      if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-aid-comms-20261010.js"
+    }
+   ]
+  },
+  {
+   "id": "aid-runner-no-detour",
+   "area": "combat",
+   "why": "the runner never goes around a monster beside the road, and fights everything near the straight road; test-aid-comms must see the runner walk around a monster with room to pass",
+   "file": "src/js/comms.js",
+   "find": "      if (found) {",
+   "replace": "      if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-aid-comms-20261010.js"
+    }
+   ]
+  },
+  {
+   "id": "aid-runner-card-hides-risk",
+   "area": "combat",
+   "why": "the play-loop aid card says only \"Send a runner\" and hides the road's danger (review 2026-12-17: 19 runner deaths in one census); test-aid-comms must see the risk on the card",
+   "file": "src/js/havenLife.js",
+   "find": "          : ch('runner', 'Send a runner (slow, dangerous)',",
+   "replace": "          : ch('runner', 'Send a runner',",
+   "checks": [
+    {
+     "cmd": "scripts/test-aid-comms-20261010.js"
+    }
+   ]
   }
  ]
 }

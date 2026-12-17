@@ -24,7 +24,7 @@
 //   - standing_not_asked: the Table's seat and a located titan's verbs are standing rows at the fire, never an evening ask (Steve 2026-12-17: "It will get annoying if we ask them about the table every morning after it's available. Make it an option in haven once unlocked."); the classic keeps them in the Haven panel and the camp bar the same way (code: havenGatherings table, titan)
 // consumes:
 //   - state.pendingFold/pendingBeg/pendingRaidDefense/pendingSuccession/pendingPetition/pendingAidQuest/activeAidQuest/relief/pendingAidOffer/pendingAidBeg/pendingSystemFavor/pendingCounter/pendingRaid/pendingAccord/pendingGlobal, village.shelterMustered, village.challenge
-//   - answerFoldOffer, answerBeg, answerRaidDefense, answerSuccession, petitionInterview, conductPetitionMoot, answerPetition, aidCrisis, aidCryAbilities, callForHelp, shelterStandDown, shelterMuster, shelterThreatNearHaven, musterKnown, musterSortieParty, shelterSortie, shelterCallHelp, lingeringRaiders, answerLingerer, answerAidQuest, handInAidQuest, abandonAidQuest, answerRelief, answerAidOffer, answerAidBeg, answerSystemFavor, mshipState, judgeApplication, acceptApplication, refuseApplication, villageLinks, answerDemand, answerDefenseCall, answerTradeCall, answerCovenantCrisis, answerRenegotiation, answerAccord, answerCounter, answerRaid, answerGlobalChoice, stageChoicesOpen, answerStageChoice, challengeSiteOptions, yieldChallenge, standGround, justicePendingConfront, justiceRespond, justiceRestitutionOwed, tablePreview, tableOfferSeatTaker, tableFacilitate, villagerAscensionScore, titanSelfActions, titanSelfDo
+//   - answerFoldOffer, answerBeg, answerRaidDefense, answerSuccession, petitionInterview, conductPetitionMoot, answerPetition, aidCrisis, aidCryAbilities, callForHelp, shelterStandDown, shelterMuster, shelterThreatNearHaven, musterKnown, musterSortieParty, shelterSortie, shelterCallHelp, lingeringRaiders, answerLingerer, answerAidQuest, handInAidQuest, abandonAidQuest, answerRelief, reliefHuntPlan, aidRunnerPreview, monsterNoun, answerAidOffer, answerAidBeg, answerSystemFavor, mshipState, judgeApplication, acceptApplication, refuseApplication, villageLinks, answerDemand, answerDefenseCall, answerTradeCall, answerCovenantCrisis, answerRenegotiation, answerAccord, answerCounter, answerRaid, answerGlobalChoice, stageChoicesOpen, answerStageChoice, challengeSiteOptions, yieldChallenge, standGround, justicePendingConfront, justiceRespond, justiceRestitutionOwed, tablePreview, tableOfferSeatTaker, tableFacilitate, villagerAscensionScore, titanSelfActions, titanSelfDo
 //   - startConvo, convoUI, convoTurn, endConvo, giveFoodOptions, giveFood, delegateTasks, assignmentFor, assignTask, askAbout, comfortOptions, comfort, canMakeAmends, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, villageQuestStatus, completeVillageQuest, useNameAvailable, bestowUseName, npcMood, npcNeeds, trustTone, personActivityLine
 //   - hostFeast, graves, payGraveRespects, examineGrave, buildShelter, payTribute, tendLink
 //   - callInArrears, forgiveArrears, repayAidDebt, aidRequestable, requestAid, renegotiateLink, bidForPrimacy, breakLink, leaguePool, drawLeaguePool, villageLinks, knowsVillage, proposeLink, proposeCovenant, proposeTrade, raidVillage, proposeAlliance, isAllied, feudPairs, foreignPolities, linkWith, sowFeud, aidVillage
@@ -103,7 +103,18 @@
       } },
     { kind: 'aid', when: G => (G.aidCrisis ? G.aidCrisis() : null),
       ask: (G, p) => {
-        const choices = [ch('runner', 'Send a runner'), ch('signal', 'Light the signal fire'), ch('system', 'System relay')];
+        // The runner's risk is said (review 2026-12-17: the card hid it; 19
+        // runner deaths in one census). The road is real (comms.js
+        // aidRunnerRoad): when it must pass the thing at the door, the card
+        // says so; what the village has not seen stays unsaid.
+        let rp = null;
+        try { rp = G.aidRunnerPreview ? G.aidRunnerPreview() : null; } catch (e) { console.warn('[havenLife] runner road', e && e.message); }
+        let noun = 'it';
+        try { if (rp && rp.road.met) noun = (G.monsterNoun ? G.monsterNoun(rp.road.met.mdef.id) : null) || rp.road.met.mdef.name || noun; } catch (e) { console.warn('[havenLife] runner noun', e && e.message); }
+        const runner = !rp ? ch('runner', 'Send a runner', '', false, 'No neighbour linked to run to')
+          : rp.road.met && rp.road.known ? ch('runner', `Send a runner (past ${noun})`, `${rp.road.parts} part${rp.road.parts === 1 ? '' : 's'} each way to ${rp.name}; the road can kill them`)
+          : ch('runner', 'Send a runner (slow, dangerous)', `${rp.road.parts} part${rp.road.parts === 1 ? '' : 's'} each way to ${rp.name}`);
+        const choices = [runner, ch('signal', 'Light the signal fire'), ch('system', 'System relay')];
         try { const abs = G.aidCryAbilities ? (G.aidCryAbilities() || []) : []; if (abs.length) choices.push(ch('cry:' + (abs[0].id || abs[0]), `Ability cry (${abs[0].name || abs[0].id || abs[0]})`)); } catch (e) { console.warn('[havenLife] cry', e && e.message); }
         return { eyebrow: 'At the door', text: `${p.name || 'A crisis'} at the door — call for help:`, choices };
       },
@@ -170,7 +181,16 @@
         const used = p.used || {}, choices = [];
         if (!used.triage) choices.push(ch('triage', 'Triage tents (800 kcal)', '800 kcal from the pantry; the sick mend 2 days sooner'));
         if (!used.rations) choices.push(ch('rations', 'Rationing vote', 'Half rations, 3 days, everyone — mood to strained'));
-        if (!used.hunt) choices.push(ch('hunt', 'Emergency hunt', 'Two hunters, real meat, real risk'));
+        // The emergency hunt is a real hunt (safetynets.js reliefHuntPlan): the
+        // card names how many go, where, and how long. The rally the speech
+        // offers is here too (answerRelief 'rally').
+        if (!used.hunt) {
+          let hp = null;
+          try { hp = G.reliefHuntPlan ? G.reliefHuntPlan() : null; } catch (e) { console.warn('[havenLife] hunt plan', e && e.message); }
+          const ok = !!(hp && hp.ok);
+          choices.push(ch('hunt', ok ? `Emergency hunt (${hp.hunters.length} go)` : 'Emergency hunt', ok ? `To the ${hp.where}, ${hp.dist} off; ~${hp.parts * 6}h; real risk` : '', ok, ok ? '' : ((hp && hp.why) || 'No one to send')));
+        }
+        if (!used.rally) choices.push(ch('rally', 'Rally: a second shift', '3 days, food work +50%; everyone runs ragged'));
         choices.push(ch('dismiss', 'Endure it plain'));
         const kindName = { sickness: 'the fever', raid: 'the raid\'s aftermath', storm: 'the storm\'s aftermath', hunger: 'the empty bins' }[p.kind] || 'the crisis';
         return { eyebrow: 'Relief', text: `${p.speaker || 'Someone'} proposes relief for ${kindName}:`, choices };

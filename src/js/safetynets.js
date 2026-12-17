@@ -14,6 +14,7 @@
 //   - raiseRelief(kind, ctx)
 //   - _triageRun(mode, rel)
 //   - answerRelief(opt)
+//   - reliefHuntPlan(), reliefHuntGo(plan), reliefHuntReturn(rid), _reliefHuntSkill(vid)
 //   - resolveRelief(why)
 //   - aidLedger(villageId)
 //   - aidRequestable(linkId)
@@ -32,7 +33,7 @@
 //   - relief_early_hunger: the hunger relief opens on the FIRST hungry day, not at the scatter tick — a beat that fires into game-over is not a path (code: safetyNetsDayTick, 2026-10-13)
 //   - rally_costs: the rally's second shift (+50% food yields, 3 days) is paid in bodies — speaker -12 health, workers -2/day (-4 hungry), blood price (unity -1) if anyone dies on the push; exhaustion weakens, never kills (code: answerRelief 'rally', safetyNetsDayTick, resolveOneAssignment wrap, 2026-10-13)
 //   - triage_choice: triage is a choice about who gets the care — tend everyone, the worst first (1200 kcal, severe -4d), or the walking sick first (800 kcal, mild -4d, back to work); one approach per relief (code: _triageRun, 2026-10-13)
-//   - hunt_scales: the emergency hunt feeds the village — two days of food for the living roster, honestly counted — still once per crisis, still real injury risk (code: answerRelief 'hunt', 2026-10-13)
+//   - hunt_is_real: the emergency hunt sends the best hunters at Haven (by skill: trade, weapon, tracking, health) to the nearest ground with game, away for the walk and the hunt; what they bring home is what they can take of the animals actually there (kills come off the tile's wildlife), up to what they carry; a dangerous animal the party's best is not master of hurts the weakest. No roll decides haul or wounds (coordinator and Steve 2026-12-17) (code: reliefHuntPlan, reliefHuntGo, reliefHuntReturn; game.js npcNodeTravel)
 //   - aid_real_deliveries: requested/granted aid moves real kcal between real pantries (theirs abstract, ours physical); neighbors can run dry and say so (code: resolveAidOut, resolveAidInbound, answerAidBeg)
 //   - aid_knowledge_gated: the request-aid move is learned via gossip/travelers, an inbound offer, or a beg — never assumed known (code: aidKnownTick)
 //   - aid_standing_ge_ask: same bar as the call-for-help chain — trust >= 35, said aloud when refused (code: aidRequestable, resolveAidOut)
@@ -134,6 +135,29 @@
 
   // The ask bar matches the call-for-help chain: standing >= the ask.
   var AID_ASK_TRUST = 35;
+  // THE EMERGENCY HUNT IS A REAL HUNT (coordinator 2026-12-17, review: it was
+  // roster x 4,000 kcal from nowhere, 86k a hunt; Steve 2026-12-17: food is
+  // tied to real work, and "very few things in this should be dice driven").
+  // The best hunters at Haven walk to the nearest ground with game, spend
+  // the time it takes, and bring home what they can take of the animals
+  // actually there. No roll decides the haul or the wounds: a hunter's skill
+  // is their trade, their weapon, their tracking and their health; an animal
+  // takes `need` skill by its difficulty; a dangerous animal hurts the
+  // weakest hunter when the party's best is not clearly its master.
+  // Agent decision on the numbers (not tuned on goal or confirmation seeds).
+  var RELIEF_HUNT = {
+    party: 3,             // the speech's "the hunters"; the card names them
+    minHealth: 50,        // nobody walks out to hunt below this
+    huntParts: 2,         // the hunt itself; the walk is a part a tile, there and back
+    carryKcal: 20000,     // meat one hunter carries home
+    need: { easy: 0.3, medium: 0.6, hard: 1.2, deadly: 3 },
+    skill: { base: 0.3, tier14: 0.9, tier12: 0.4, tracker: 0.3, gameSense: 0.3 },
+    // behaviours that fight back
+    dangerous: ['aggressive', 'charger', 'defensive', 'dangerous', 'predator', 'pack', 'stalker', 'ambush', 'bold', 'unpredictable', 'cautious', 'patient'],
+    masterAt: 1.5,        // the best hunter's skill over need, past which nobody is hurt
+    hurtBase: 8, hurtPerKcal: 2500, hurtMax: 30,
+  };
+  var FISH_RE = /chub|bluegill|minnow|crayfish|frog|turtle|perch|tilapia|rohu|catla|hilsa|pike|trout|tambaqui|catfish|pirarucu|piranha|carp|eel/i;
   // Aid quests: bounded, always.
   var QUEST_MAX_PER_RUN = 3;
   var QUEST_OFFER_COOLDOWN = 4;   // days between offers
@@ -865,40 +889,10 @@
         return 'rations';
       }
       if (opt === 'hunt') {
+        var plan = this.reliefHuntPlan();
+        if (!plan.ok) { this.say(plan.why); return 'noneed'; }
         rel.used.hunt = true;
-        // three best hunters, real risk, real meat
-        // THE HUNT FEEDS THE VILLAGE (crisis-recovery 2026-10-13): was a flat
-        // 1500-4000 kcal — hours of food for a 12-mouth village, a band-aid on
-        // a hemorrhage. Now it scales: two days of food for the living roster,
-        // honestly counted. Still once per crisis, still real injury risk.
-        var hunters = [];
-        try {
-          var roster = (v.roster || []).filter(function (id) { return id !== this.villagerId && !(this.vpOf(id) || {}).dead; }, this);
-          roster.sort(function (a, b) {
-            var ha = ((v.health || {})[a] !== undefined) ? v.health[a] : 100;
-            var hb = ((v.health || {})[b] !== undefined) ? v.health[b] : 100;
-            return hb - ha;
-          });
-          hunters = roster.slice(0, 3);
-        } catch (e) {}
-        if (!hunters.length) { this.say('No hale hunters to send — everyone\'s down or gone.'); return 'noneed'; }
-        var livingN = hunters.length;
-        try { livingN = Math.max(1, (v.roster || []).filter(function (id) { return !(this.vpOf(id) || {}).dead; }, this).length); } catch (e) {}
-        var gain = Math.round(livingN * 2000 * 2 * (0.75 + R() * 0.5));
-        var injuries = [];
-        for (var h = 0; h < hunters.length; h++) {
-          if (R() < 0.25) {
-            var dmg = 10 + Math.floor(R() * 11);
-            try { this.hurtVillager(hunters[h], dmg, 'emergency hunt'); } catch (e) {}
-            injuries.push(_first(this, hunters[h]));
-          }
-        }
-        try { this.stockPantry(gain, 'Emergency hunt meat', { pieceKcal: 500 }); } catch (e) {}
-        var hn = hunters.map(function (id) { return _first(this, id); }, this).join(', ');
-        this.say('🏹 ' + hn + ' go out hungry and come back heavy: +' + gain.toLocaleString() + ' kcal of meat into the bins — two days for the village, if we\'re careful. Real pieces, honestly counted.');
-        if (injuries.length) this.say('The hunt took its price: ' + injuries.join(' and ') + ' came home hurt. (Emergency hunts are never free.)');
-        else this.say('Nobody hurt this time. The village exhales.');
-        return 'hunt';
+        return this.reliefHuntGo(plan);
       }
       if (opt === 'rally') {
         // RALLY (crisis-recovery 2026-10-13): the leader rallies the village
@@ -931,6 +925,159 @@
       }
       this.say('Triage (tend everyone, the worst first, or the walking sick first), a rationing vote, an emergency hunt, or a rally — those are the options on the table.');
       return null;
+    },
+
+    // _reliefHuntSkill(vid): a hunter's skill, from who they are: their trade
+    // (occHuntTier), their weapon, tracking (tracker, game_sense) and their
+    // health. No roll.
+    _reliefHuntSkill(vid) {
+      var K = RELIEF_HUNT.skill, sk = K.base;
+      var v = this.state.village || {};
+      try {
+        var vp = this.getPerson(vid) || {};
+        var tier = this.occHuntTier ? this.occHuntTier(vp) : 0;
+        if (tier === 1.4) sk += K.tier14; else if (tier === 1.2) sk += K.tier12;
+      } catch (e) { console.warn('[safetynets] hunt tier', e && e.message); }
+      try {
+        var S = _g.Scattering || {};
+        var person = this.getPerson(vid);
+        if (S.equipment && person) sk += (S.equipment.weaponBonusOf(person, this.data.items) || 0) / 100;
+      } catch (e) { console.warn('[safetynets] hunt weapon', e && e.message); }
+      try {
+        if (this.npcHasAbility && this.npcHasAbility(vid, 'tracker')) sk += K.tracker;
+        if (this.npcHasAbility && this.npcHasAbility(vid, 'game_sense')) sk += K.gameSense;
+      } catch (e) { console.warn('[safetynets] hunt ability', e && e.message); }
+      var hp = (v.health || {})[vid];
+      if (typeof hp === 'number') sk *= Math.max(0, Math.min(100, hp)) / 100;
+      return Math.round(sk * 100) / 100;
+    },
+
+    // reliefHuntPlan(): who would go and where. The best hunters at Haven
+    // (present, alive, fit) and the nearest ground with game on it (land
+    // animals actually there, no monster standing on it).
+    // -> {ok, hunters:[vid], skills:{vid:n}, x, y, dist, where, parts} or {ok:false, why}
+    reliefHuntPlan() {
+      var v = this.state.village || {};
+      var hx = v.px != null ? v.px : 4, hy = v.py != null ? v.py : 4;
+      var self = this, health = v.health || {};
+      var cands = (v.roster || []).filter(function (id) {
+        if (id === self.villagerId) return false;
+        if ((v.away || {})[id]) return false;
+        try { if (self._isAwayVid && self._isAwayVid(id)) return false; } catch (e) { console.warn('[safetynets] away', e && e.message); }
+        var p = self.vpOf ? self.vpOf(id) : null;
+        if (p && p.dead) return false;
+        var hp = health[id];
+        return hp === undefined || hp >= RELIEF_HUNT.minHealth;
+      });
+      if (!cands.length) return { ok: false, why: 'No hale hunters to send — everyone\'s down or gone.' };
+      var skills = {};
+      for (var i = 0; i < cands.length; i++) skills[cands[i]] = this._reliefHuntSkill(cands[i]);
+      cands.sort(function (a, b) { return skills[b] - skills[a] || String(a).localeCompare(String(b)); });
+      var hunters = cands.slice(0, RELIEF_HUNT.party);
+      var best = null;
+      for (var y = 0; y < 9; y++) for (var x = 0; x < 9; x++) {
+        if (x === hx && y === hy) continue;
+        var t = null;
+        try { t = this.tileAt(x, y); } catch (e) { console.warn('[safetynets] tile', e && e.message); }
+        if (!t || t.type === 'haven') continue;
+        try { if (this.monsterAt && this.monsterAt(x, y)) continue; } catch (e) { console.warn('[safetynets] monster at', e && e.message); }
+        var wl = t.wildlife || (this.backfillWildlife ? this.backfillWildlife(t, x, y) : null);
+        if (!wl) continue;
+        var prey = Object.keys(wl).filter(function (id) { return (wl[id] || 0) > 0 && !FISH_RE.test(id); });
+        if (!prey.length) continue;
+        var d = Math.max(Math.abs(x - hx), Math.abs(y - hy));
+        if (!best || d < best.dist) best = { x: x, y: y, dist: d, where: t.type || 'the wild' };
+      }
+      if (!best) return { ok: false, why: 'The hunters know the ground: there is no game left within a day\'s walk.' };
+      return { ok: true, hunters: hunters, skills: skills, x: best.x, y: best.y, dist: best.dist, where: String(best.where).replace(/_/g, ' '),
+        parts: 2 * best.dist + RELIEF_HUNT.huntParts };
+    },
+
+    // reliefHuntGo(plan): the party walks out. They are away (the travel
+    // tick's own away ledger) at the hunting ground for the walk there, the
+    // hunt and the walk back; a muster's sheltered walk out of the hall.
+    reliefHuntGo(plan) {
+      var v = this.state.village;
+      var st = this.state;
+      var day = _day(this);
+      v.away = v.away || {};
+      for (var i = 0; i < plan.hunters.length; i++) {
+        var id = plan.hunters[i];
+        if (v.sheltered && v.sheltered[id]) delete v.sheltered[id];
+        try { this.npcSetNode(id, plan.x, plan.y); } catch (e) { console.warn('[safetynets] hunt node', e && e.message); }
+        try { this.npcSetInside(id, false); } catch (e) { console.warn('[safetynets] hunt inside', e && e.message); }
+        v.away[id] = { nx: plan.x, ny: plan.y, purpose: 'relief-hunt', sinceDay: day, sincePart: this.dayPart, duration: plan.parts };
+      }
+      st.reliefHunt = { hunters: plan.hunters.slice(), x: plan.x, y: plan.y, where: plan.where, day: day, done: false };
+      var hn = plan.hunters.map(function (id) { return _first(this, id); }, this).join(', ');
+      var hours = plan.parts * 6;
+      this.say('🏹 ' + hn + ' take the bows and go out hungry, to the ' + plan.where + ' ' + plan.dist + ' tile' + (plan.dist === 1 ? '' : 's') + ' off. About ' + hours + ' hours there and back; they bring home what they take.');
+      try { if (this.journalNote) this.journalNote('village', 'relief', 'Emergency hunt: ' + hn + ' to the ' + plan.where + ', day ' + day + '.'); } catch (e) { console.warn('[safetynets] journal', e && e.message); }
+      return 'hunt';
+    },
+
+    // reliefHuntReturn(rid): the first hunter home settles the party's hunt
+    // from the ground as it stands now: the hunters still alive, the animals
+    // still there. Kills come off the tile's wildlife; meat into the pantry
+    // up to what the party carries; a dangerous animal the party's best is
+    // not master of hurts the weakest. Returns the result, or null.
+    reliefHuntReturn(rid) {
+      var st = this.state, v = st.village || {};
+      var h = st.reliefHunt;
+      if (!h || h.done || h.hunters.indexOf(rid) < 0) return null;
+      h.done = true;
+      var self = this;
+      var party = h.hunters.filter(function (id) { var p = self.vpOf ? self.vpOf(id) : null; return !(p && p.dead) && (id === rid || ((v.away || {})[id] && v.away[id].purpose === 'relief-hunt')); });
+      var skills = {};
+      for (var i = 0; i < party.length; i++) skills[party[i]] = this._reliefHuntSkill(party[i]);
+      party.sort(function (a, b) { return skills[b] - skills[a] || String(a).localeCompare(String(b)); });
+      var t = null;
+      try { t = this.tileAt(h.x, h.y); } catch (e) { console.warn('[safetynets] hunt tile', e && e.message); }
+      var wl = (t && (t.wildlife || (this.backfillWildlife ? this.backfillWildlife(t, h.x, h.y) : null))) || {};
+      var animals = this.data.animals || [];
+      var prey = Object.keys(wl).filter(function (id) { return (wl[id] || 0) > 0 && !FISH_RE.test(id); })
+        .map(function (id) { return animals.find(function (a) { return a.id === id; }); })
+        .filter(function (a) { return a && (a.calories || 0) > 0; })
+        .sort(function (a, b) { return (b.calories || 0) - (a.calories || 0) || String(a.id).localeCompare(String(b.id)); });
+      var capacity = 0;
+      for (var c = 0; c < party.length; c++) capacity += skills[party[c]];
+      var top = party.length ? skills[party[0]] : 0;
+      var carry = party.length * RELIEF_HUNT.carryKcal;
+      var kcal = 0, kills = {}, hurt = {};
+      for (var k = 0; k < prey.length; k++) {
+        var an = prey[k];
+        var need = RELIEF_HUNT.need[an.difficulty] != null ? RELIEF_HUNT.need[an.difficulty] : RELIEF_HUNT.need.hard;
+        if (top < need) continue; // nobody here knows how to take it
+        while ((wl[an.id] || 0) > 0 && capacity >= need && kcal < carry) {
+          wl[an.id] -= 1;
+          capacity -= need;
+          kcal += Math.min(an.calories, carry - kcal);
+          kills[an.id] = (kills[an.id] || 0) + 1;
+          if (RELIEF_HUNT.dangerous.indexOf(an.behavior) >= 0 && top < need * RELIEF_HUNT.masterAt) {
+            var weak = party[party.length - 1];
+            hurt[weak] = (hurt[weak] || 0) + Math.min(RELIEF_HUNT.hurtMax, RELIEF_HUNT.hurtBase + Math.floor(an.calories / RELIEF_HUNT.hurtPerKcal));
+          }
+        }
+      }
+      kcal = Math.round(kcal);
+      if (kcal > 0) {
+        try { this.stockPantry(kcal, 'Emergency hunt meat', { foodKind: 'meat', pieceKcal: 500 }); } catch (e) { console.warn('[safetynets] hunt stock', e && e.message); }
+        for (var m = 0; m < party.length; m++) { try { if (this.creditDeed) this.creditDeed(party[m], 'hunting'); } catch (e) { console.warn('[safetynets] hunt deed', e && e.message); } }
+        try {
+          v.animals = v.animals || {};
+          for (var aid in kills) if (!v.animals[aid]) v.animals[aid] = { level: 1, learnedDay: _day(this), learnedBy: party[0] };
+        } catch (e) { console.warn('[safetynets] hunt animals', e && e.message); }
+      }
+      for (var hv in hurt) { try { this.hurtVillager(hv, hurt[hv], 'emergency hunt'); } catch (e) { console.warn('[safetynets] hunt hurt', e && e.message); } }
+      var names = party.map(function (id) { return _first(self, id); }).join(', ');
+      var what = Object.keys(kills).map(function (aid) { var a = animals.find(function (x) { return x.id === aid; }) || {}; return kills[aid] + ' ' + (a.name || aid).toLowerCase(); }).join(', ');
+      if (!party.length) this.say('🏹 Nobody comes back from the hunt at the ' + h.where + '.');
+      else if (kcal > 0) this.say('🏹 ' + names + ' come back from the ' + h.where + ' with ' + what + ': +' + kcal.toLocaleString() + ' kcal of meat into the bins.');
+      else this.say('🏹 ' + names + ' come back from the ' + h.where + ' empty-handed. What game is there, none of them could take.');
+      var hurtN = Object.keys(hurt);
+      if (hurtN.length) this.say('The hunt took its price: ' + hurtN.map(function (id) { return _first(self, id); }).join(' and ') + ' came home hurt.');
+      h.result = { kcal: kcal, kills: kills, hurt: hurt, party: party };
+      return h.result;
     },
 
     // resolveRelief: the moment passes.
@@ -1217,6 +1364,16 @@
       if (this.over) return;
       var st = this.state;
       var day = _day(this);
+      // A settled emergency hunt, or one whose hunters are all dead or home,
+      // is forgotten.
+      try {
+        var rh = st.reliefHunt;
+        if (rh) {
+          var vh = st.village || {};
+          var out = rh.hunters.some(function (id) { return (vh.away || {})[id] && vh.away[id].purpose === 'relief-hunt'; });
+          if (!out) st.reliefHunt = null;
+        }
+      } catch (e) { console.warn('[safetynets] hunt tick', e && e.message); }
       // HUNGER RELIEF, EARLY (crisis-recovery 2026-10-13): the old wiring
       // fired the hunger relief only via fireCrisis('hunger-winter') at
       // hungryStreak>=3 — the same tick the village scatters (hungryDays>=3).
