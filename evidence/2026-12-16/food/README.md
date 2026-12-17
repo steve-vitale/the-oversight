@@ -83,6 +83,38 @@ branch before the put-by):
 - Holding more food at day 40 (141k against 94k) buys a few days. The deficit
   after day 40 is structural, so storage alone cannot fix it.
 
+### Second round: the food-power regression and winter production
+
+**food-solution-power** (non-goal seeds 31001-31016; rho for capable / play loop; famine/food-solution-power.txt):
+
+| arm | rho |
+|---|---|
+| merged base | 0.73 / 0.54 |
+| e475c1036b-79f42a6271, own stores with Feed it | 0.08 / -0.19 |
+| plus hungry-Haven sharing | 0.34 / -0.19 |
+| tip before this round | 0.06 / 0.16 |
+| keepers never grow from their own stores | 0.34 / 0.30 |
+| keepers grow from their own stores only in a Haven of plenty (the fix) | 0.54 / 0.15 |
+| the fix, seeds 31017-31032 | 0.15 / 0.66 |
+
+- **Cause.** Keepers feed their growth from private stores (the Q25 decision), so power follows hoards and not the Haven's food.
+- **Fix.** A keeper grows from their own store only while Haven's pantry is above the plenty line.
+- **Result.** The rho for capable came back on the first sample (0.54) and the play loop's on the second (0.66). Neither sample has both above 0.3. With 16 seeds the rho has a standard error of about 0.25, so this is partly restored and not confirmed.
+
+**Winter production** (famine/arms.txt; mean ending day, paired against the tip before this round):
+
+- Food workers do not ease off while a hard season is near and less than 20 days is preserved.
+- The racks are data (characterGen.json racks) and were set on 96 tuning seeds:
+  - 125 (old): -0.1;
+  - 500: +3.2 +/- 3.5;
+  - 2000: +5.3 +/- 3.5.
+- **Final candidate** (throttle, racks 2000, keeper plenty gate):
+  - tuning: +4.8 +/- 3.8;
+  - holdout 32001-32096: +2.2 +/- 3.2;
+  - against the merged base: +16.0 on tuning and +9.3 +/- 3.9 on the holdout.
+  - Havens alive at day 120: 23% (tuning) and 18% (holdout), against 8% and 11% for the merged base.
+
+
 ### Goal seeds, once (merged-goals/)
 
 | arm | run-length | capable none 90: lost |

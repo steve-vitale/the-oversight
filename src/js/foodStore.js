@@ -8,6 +8,7 @@
 //   - keepSplit(person, trustFactor, kcal) -> {haven, own}; keepHaul(vid, kcal, kind) -> kcal kept of a haul carried home
 //   - feedPrice(who, target), feedOptions(who), feedGate(who), feedIt(who, targetId), feedHeadroomKcal()
 //   - hardSeasonAhead() -> {inDays, food, from} | null; pantryPreservedKcal()
+//   - winterPutByOpen() -> bool: a hard season is near and less than leanReserveDays is put by
 //   - villageFeedTick() -> feedings made tonight by residents (after the meal)
 //   - deedForHaven(who) -> 0..1 of a deed's work that served Haven (the pulling-weight ledger)
 //   - havenHungerLevel() -> 0 fed, 1 low, 2 nearly bare, 3 the scattering night
@@ -402,6 +403,22 @@
     // does): a lean season, or the season's food falling by seasonDrop
     // within seasonLookDays. Public knowledge: anyone who has lived a year
     // here knows winter comes. -> {inDays, food, from} | null
+    // WINTER PUT-BY (agent decision 2026-12-16, for the coordinator's famine
+    // fix; Steve: "Food should be one of the biggest limiters to success and
+    // survival of a haven."): a hard season is here or coming and what is put
+    // by (preserved) covers less than leanReserveDays of what Haven eats. While
+    // it is open nobody eases off food work (prodThrottleEngaged) and every
+    // rack is used (the cook's racks-full guard stands down).
+    winterPutByOpen() {
+      try {
+        if (!this.hardSeasonAhead()) return false;
+        const v = this.state.village || {};
+        const eaten = (v.eatHistory || []).filter(x => x > 0).slice(-3);
+        const perDay = eaten.length ? eaten.reduce((a, b) => a + b, 0) / eaten.length : ((v.roster || []).length || 12) * 2000;
+        return this.pantryPreservedKcal() < (feedCfg().leanReserveDays || 20) * perDay;
+      } catch (e) { warn('winterPutByOpen', e); return false; }
+    },
+
     hardSeasonAhead() {
       try {
         if (!this.seasonFoodFactor) return null;
@@ -489,7 +506,10 @@
         const ownLine = (F.ownKeepDays == null ? 2 : F.ownKeepDays) * (p.kcalPerDay || 2000);
         // While Haven goes hungry, kept food is for sharing or eating, not
         // for growth (hungerShareTick decides what is shared).
-        const own = (this.hardSeasonAhead() || this.havenHungerLevel() > 0) ? 0 : Math.max(0, Math.floor(this.ownStoreKcal(who) - ownLine));
+        // A keeper grows from their own store only in a Haven of plenty (its
+        // pantry above the plenty line): places with a great food solution
+        // gain power, not hoards (agent decision 2026-12-16; food-solution-power).
+        const own = (this.hardSeasonAhead() || this.havenHungerLevel() > 0 || !(this.feedHeadroomKcal() > 0)) ? 0 : Math.max(0, Math.floor(this.ownStoreKcal(who) - ownLine));
         const trust = ((v.trust || {})[who]) || 0;
         const sharer = this.sharesThePot ? this.sharesThePot(p, trust) : false;
         if (!sharer) return own > 0 ? { ok: true, from: 'own', room: own } : { ok: false, reason: 'keeps nothing to spare', room: 0 };

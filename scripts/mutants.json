@@ -2442,6 +2442,71 @@
      "cmd": "scripts/test-feed-ability.js"
     }
    ]
+  },
+  {
+   "id": "winter-putby-never",
+   "area": "food",
+   "why": "the put-by never opens: Havens ease off and stop smoking before a hard season",
+   "file": "src/js/foodStore.js",
+   "find": "if (!this.hardSeasonAhead()) return false;",
+   "replace": "return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-winter-putby.js"
+    }
+   ]
+  },
+  {
+   "id": "winter-putby-never-closes",
+   "area": "food",
+   "why": "the put-by ignores what is already put by",
+   "file": "src/js/foodStore.js",
+   "find": "return this.pantryPreservedKcal() < (feedCfg().leanReserveDays || 20) * perDay;",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-winter-putby.js"
+    }
+   ]
+  },
+  {
+   "id": "winter-putby-throttle-ignored",
+   "area": "food",
+   "why": "food workers ease off at plenty even with winter coming",
+   "file": "src/js/game.js",
+   "find": "try { if (this.winterPutByOpen && this.winterPutByOpen()) return false; } catch (eW) { console.warn('[foodStore] put-by', eW); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-winter-putby.js"
+    }
+   ]
+  },
+  {
+   "id": "racks-size-ignores-data",
+   "area": "food",
+   "why": "the racks stay at about one day of food whatever the data says",
+   "file": "src/js/game.js",
+   "find": "if (R && R.kcalPerHeadShelfDay > 0) _rackPer = R.kcalPerHeadShelfDay;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-winter-putby.js"
+    }
+   ]
+  },
+  {
+   "id": "food-feed-keeper-grows-without-plenty",
+   "area": "food",
+   "why": "keepers grow from hoards whatever Haven eats (power stops tracking the food solution)",
+   "file": "src/js/foodStore.js",
+   "find": " || !(this.feedHeadroomKcal() > 0)) ? 0",
+   "replace": ") ? 0",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-ability.js"
+    }
+   ]
   }
  ]
 }

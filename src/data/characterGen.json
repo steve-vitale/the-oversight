@@ -4554,6 +4554,7 @@
     "Wellington, New Zealand",
     "rural New Zealand"
   ],
+  "racks": { "_doc": "The cook's smoke racks (game.js resolveOneAssignment, cook duty): they hold kcalPerHeadShelfDay x residents x (shelf days - 2) of preserved food; a preserver's longer shelf makes them hold more. Was 125 (about one day of food); 2000 (about 12 days for a 12-person Haven at a 15-day shelf) from 96 non-goal seeds where 500 gave +3.2 and 2000 +5.3 days. Agent decision 2026-12-16, set by simulation on non-goal seeds (evidence/2026-12-16/food/famine).", "kcalPerHeadShelfDay": 2000 },
   "sharingPot": {
     "_doc": "Who eats from the pot (game.js sharesThePot, villagerMealDay). A villager whose sharing style is in pot, and who trusts Haven at least minTrust, carries the day's catch home into the pantry and eats from the pantry with everyone else. Everyone else (the other styles, strangers, anyone away) feeds themself from their own catch first. Steve 2026-12-15: \"Everyone has to eat.\" and \"To varying degree of selfishness depending on personality.\"",
     "pot": ["generous", "open-handed", "communal", "fair", "pragmatic", "strategic"],

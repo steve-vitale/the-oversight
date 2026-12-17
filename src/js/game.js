@@ -7492,7 +7492,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               preservedKcal += (it.kcalEach || 0) * (it.units || 1);
           }
           const ownShelf = skill > 0 ? 30 + 5 * skill : 15;
-          const rackCap = 125 * ((v.roster || []).length || 10) * Math.max(1, ownShelf - 2);
+          // RACK SIZE (characterGen.json racks, agent decision 2026-12-16, set by
+          // simulation): kcal of racks per resident per day of shelf; a preserver's
+          // longer shelf (ownShelf) makes the racks hold more.
+          let _rackPer = 125;
+          try { const R = (this.data.characterGen || {}).racks; if (R && R.kcalPerHeadShelfDay > 0) _rackPer = R.kcalPerHeadShelfDay; } catch (eR) { console.warn('[racks] size', eR); }
+          const rackCap = _rackPer * ((v.roster || []).length || 10) * Math.max(1, ownShelf - 2);
           // RACKS-FULL GUARD (longsim scale-wall r5 2026-10-13, opt-in gate
           // FOODLEVER_R5=1): the guard blocked 35-50% of smoke resolutions
           // while ~2.4k kcal/day rotted fresh (8-run baseline: 1,291k rot,
@@ -17277,6 +17282,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const pg = (typeof this.progState === 'function') ? this.progState() : null;
         if (pg && (pg.hungryStreak || 0) >= 3) return false;
       } catch (e) {}
+      // WINTER PUT-BY (foodStore.js winterPutByOpen, agent decision 2026-12-16):
+      // nobody eases off while a hard season is coming and too little is put by.
+      try { if (this.winterPutByOpen && this.winterPutByOpen()) return false; } catch (eW) { console.warn('[foodStore] put-by', eW); }
       return this.pantryFreshDays() > 4;
     },
 

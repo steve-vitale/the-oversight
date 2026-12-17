@@ -110,6 +110,8 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   G.havenHungerLevel = () => 1;
   ok('and spends none of it on growth while Haven goes hungry', !G.feedGate(kid).ok, JSON.stringify(G.feedGate(kid)));
   G.havenHungerLevel = realLevel;
+  plenty(1500 * 4);
+  ok('and grows from it only in a Haven of plenty (4 fresh days, under the plenty line)', G.havenHungerLevel() === 0 && !G.feedGate(kid).ok, JSON.stringify({ lvl: G.havenHungerLevel(), g: G.feedGate(kid) }));
   plenty(30000);
   const trackOpt = G.feedOptions(kid)[0];
   ok('a villager may feed their build track', trackOpt && trackOpt.kind === 'track' && trackOpt.kcal === F.trackStepKcal, JSON.stringify(trackOpt));
