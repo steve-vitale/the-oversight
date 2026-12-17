@@ -3072,6 +3072,84 @@
      "cmd": "scripts/godpath/test-haven-scatter.js"
     }
    ]
+  },
+  {
+   "id": "garden-home-pinned",
+   "area": "gardens",
+   "why": "the beds are read from the first Haven tile again, so an adopted fire has no garden of its own",
+   "file": "src/js/game.js",
+   "find": "const t = this.tileAt(h.x, h.y);",
+   "replace": "const t = this.tileAt(4, 4);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-home.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-home-ignores-village",
+   "area": "gardens",
+   "why": "home stops following the village the bearer lives in (always the first Haven)",
+   "file": "src/js/gardenCultivation.js",
+   "find": "return { x: v.px ?? 4, y: v.py ?? 4 };",
+   "replace": "return { x: 4, y: 4 };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-home.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-gate-old-tile",
+   "area": "gardens",
+   "why": "the work gate opens only on tile (4,4) again, so the bearer at an adopted fire can never break ground or harvest",
+   "file": "src/js/gardenCultivation.js",
+   "find": "this.map.px !== home.x || this.map.py !== home.y)",
+   "replace": "this.map.px !== 4 || this.map.py !== 4)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-home.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-bed-dirt-old-tile",
+   "area": "gardens",
+   "why": "a bed broken at the adopted fire turns the old Haven ground to dirt",
+   "file": "src/js/game.js",
+   "find": "this.genDetail(h.x, h.y)[y][x] = 'dirt';",
+   "replace": "this.genDetail(4,4)[y][x] = 'dirt';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-home.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-keeper-old-tile",
+   "area": "gardens",
+   "why": "only a resident standing on the first Haven tile can keep the garden, so an adopted fire's people never can",
+   "file": "src/js/gardenCultivation.js",
+   "find": "return node?.nx===home.x&&node?.ny===home.y&&",
+   "replace": "return node?.nx===4&&node?.ny===4&&",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-home.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-casters-old-tile",
+   "area": "gardens",
+   "why": "green hands cast on the beds only from the first Haven tile",
+   "file": "src/js/gardenCultivation.js",
+   "find": "return n?.nx===home.x&&n?.ny===home.y;};",
+   "replace": "return n?.nx===4&&n?.ny===4;};",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-home.js"
+    }
+   ]
   }
  ]
 }

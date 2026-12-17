@@ -23842,7 +23842,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // gardenPlots(): the haven tile's plots. Plots live on the haven tile —
     // home is where the garden is.
     gardenPlots() {
-      const t = this.tileAt(4, 4);
+      // the beds behind the hall of the village you live in (gardenHome)
+      const h = this.gardenHome ? this.gardenHome() : { x: 4, y: 4 };
+      const t = this.tileAt(h.x, h.y);
       if (!t) return [];
       t.plots = t.plots || [];
       return t.plots;
@@ -23885,7 +23887,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const gate = this.gardenGate('make');
       if (!gate.ok) { this.say(gate.reason); return null; }
       const {x,y} = this.gardenSlot(plots.length);
-      this.genDetail(4,4)[y][x] = 'dirt';
+      { const h = this.gardenHome ? this.gardenHome() : { x: 4, y: 4 }; this.genDetail(h.x, h.y)[y][x] = 'dirt'; }
       const scholar = this.state.scholar;
       scholar.kcal = Math.max(0, (scholar.kcal || 0) - 120);
       plots.push({ pid: null, plantedDay: 0, lastTend: 0, lastHarvest: 0, weeds: 0, dead: false });
