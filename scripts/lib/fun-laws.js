@@ -754,7 +754,7 @@ function report(S) {
   }
   say('\n== 4. Learnability and mastery: the competence ladder ==');
   for (const [p, x] of Object.entries(S.ladder.rungs)) say(`  ${p.padEnd(9)} days median ${x.daysMedian}, Haven kept ${pct(x.havenKept)}, won ${x.won}, success ${pct(x.success)}; new knowledge per day early/mid/late ${x.knowledgePerDay.early}/${x.knowledgePerDay.mid}/${x.knowledgePerDay.late}`);
-  for (const st of S.ladder.steps) say(`  ${st.from} > ${st.to}: median ${st.medianDays >= 0 ? '+' : ''}${st.medianDays} days; paired mean ${st.meanPaired} [90% ${st.ci90.join(', ')}] over ${st.pairs} seeds${st.crossSurface ? ' (different surfaces: reported, not a competence step)' : ''}`);
+  for (const st of S.ladder.steps) say(`  step ${st.from} to ${st.to}: median ${st.medianDays >= 0 ? '+' : ''}${st.medianDays} days; paired mean ${st.meanPaired} [90% ${st.ci90.join(', ')}] over ${st.pairs} seeds${st.crossSurface ? ' (different surfaces: reported, not a competence step)' : ''}`);
   say('\n== 5. Tension and flow ==');
   for (const [p, x] of Object.entries(S.tension)) {
     say(`  ${p}: danger on ${pct(x.dangerShare)} of days (early ${pct(x.dangerByPhase.early)}, mid ${pct(x.dangerByPhase.mid)}, late ${pct(x.dangerByPhase.late)}); longest calm median ${x.longestCalmMedian} days, 14+ calm days in ${pct(x.longCalmShare)} of runs; starving or famine ${pct(x.starvingShare)} of days`);
