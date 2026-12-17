@@ -3352,6 +3352,123 @@
      "cmd": "scripts/test-snare-theft.js"
     }
    ]
+  },
+  {
+   "id": "instruments-simvalue-routed-as-loss",
+   "area": "instruments",
+   "why": "driving the monsters off (routed) is read as a lost fight, so late combat looks like a losing game it is not",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": "function tallyResult(w, res) { if (RESULTS.includes(res))",
+   "replace": "function tallyResult(w, res) { if (res === 'routed') res = 'lost'; if (RESULTS.includes(res))",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-simvalue-item-by-name",
+   "area": "instruments",
+   "why": "pack rows are counted by display name, so food and loot never match the catalog and read as dead content",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": "  if (row.itemId) return as(row.itemId) || { group: 'items', id: String(row.itemId) };",
+   "replace": "  if (row.name) return { group: 'foods', id: row.name };\n  if (row.itemId) return as(row.itemId) || { group: 'items', id: String(row.itemId) };",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-simvalue-item-instance-id",
+   "area": "instruments",
+   "why": "an item is counted by its instance id (audience_token_mgpspjgr_9130), so every copy is a new uncatalogued item and the real one reads as never held",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": "  if (row.itemId) return as(row.itemId) || { group: 'items', id: String(row.itemId) };",
+   "replace": "  if (row.id) return { group: 'items', id: String(row.id) };\n  if (row.itemId) return as(row.itemId) || { group: 'items', id: String(row.itemId) };",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-simvalue-fight-allies-from-pack",
+   "area": "instruments",
+   "why": "the allies beside the bearer are counted from the monsters, so a lone bearer against a pack reads as a strong party",
+   "file": "scripts/sim-value-probe.js",
+   "find": "x.kind === 'villager' && x.alive !== false",
+   "replace": "x.kind === 'monster' && x.alive !== false",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-simvalue-fight-context-all-waves",
+   "area": "instruments",
+   "why": "the late-fight split by build and party takes in every wave, so easy wave-1 fights hide how late fights go",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": "    if (!(Number(f.wave) >= minWave)) continue;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-simvalue-god-final-unheld",
+   "area": "instruments",
+   "why": "a god's final ability (phoenix_clause) is never counted as held, so it reads as dead content while gods' holders carry it",
+   "file": "scripts/sim-value-probe.js",
+   "find": "        for (const [aid, god] of godFinal) if (pg === god) { first(A.playerHeld, aid, d); A.held[aid] = (A.held[aid] || 0) + 1; }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-simvalue-coheld-unread",
+   "area": "instruments",
+   "why": "the days a synergy's legs were held together are dropped, so a synergy no build reaches and one the bearer holds but never finds look the same",
+   "file": "scripts/sim-value-probe.js",
+   "find": "  for (const [id, n] of Object.entries(A.coheld || {})) inc(R.synergies.coheld, id, n);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-simvalue-deed-unmapped",
+   "area": "instruments",
+   "why": "a god's deed is not credited to the god it serves, so a god whose deed happens but who never wakes reads the same as one whose deed never happens",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": " if (g.deed && g.deed.event) godDeed[g.deed.event] = g.id;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-simvalue-material-item",
+   "area": "instruments",
+   "why": "a pack material whose id is an item (fiber) is not counted as that item, so it reads as dead content",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": "  if (row.material && !isFood) return as(String(row.material)) || { group: 'other', id: String(row.material) };",
+   "replace": "  if (row.material && !isFood) return { group: 'other', id: String(row.material) };",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
   }
  ]
 }
