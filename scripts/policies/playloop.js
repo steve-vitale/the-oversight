@@ -31,7 +31,7 @@
 //          is here (the pack sheet's Drink)
 // Randomness: global.__policyRandom only (seeded per run by the harness).
 'use strict';
-const { capable, chooseOffers } = require('./capable');
+const { capable, chooseOffers, heldReadsWinning } = require('./capable');
 const CT = require('./commons-talk');
 
 // The play loop's own choices: nothing else is reached on Game.
@@ -42,7 +42,7 @@ const SURFACE = [
   'landmarkHereActions', 'landmarkAct', 'clearBlockage', 'contestChoose', 'startCombat',
   'eat', 'drinkWater', 'status', 'inCombat', 'playerMonster', 'placeYield', 'placeRisk',
   'feedTonight', 'feedDawn', 'feedCount', 'playLines', 'playShow', 'villageCard', 'villageCardAction',
-  'placeSkillActions', 'placeSkillDo', 'heldHereActions', 'heldAct',
+  'placeSkillActions', 'placeSkillDo', 'heldHereActions', 'heldAct', 'heldRouteNote',
 ];
 // The presses after which the screen draws the action's last three lines
 // (playloop.js act -> markLog, then the place or Haven line): the bot marks
@@ -138,11 +138,17 @@ function handleMonster(P, ctx) {
 }
 
 // Held ground (C10, heldPlaces.js): the place screen's own choices, read
-// off their prices. A beaten holder's prize is taken; a holder is fought
-// when the bearer is fit (sometimes), crept past for part of the prize when
-// the price is known and fair (or, unknown, half the time); the next stop
-// is scouted sometimes. Once per place per day.
+// off what they say. A beaten holder's prize is taken; a holder is fought
+// only when the fight choice reads as winning (party and build, capable's
+// heldReadsWinning); otherwise crept past for part of the prize when the
+// price is known and fair (at most 0.4; unknown, about a third of the time
+// when fit), or left;
+// the next stop is scouted sometimes. Once per place per day.
+// A/B gates: PLAYLOOP_HELD=0 leaves held ground alone (no take, creep, fight
+// or scout; held plans still passed by); PLAYLOOP_HELD_TAKE=0 and
+// PLAYLOOP_HELD_SCOUT=0 turn off only the take or the scout.
 function handleHeld(P, ctx) {
+  if (process.env.PLAYLOOP_HELD === '0') return null;
   let acts = [];
   try { acts = P.heldHereActions() || []; } catch (e) { note(ctx, 'held: ' + e.message); return null; }
   if (!acts.length) return null;
@@ -154,18 +160,23 @@ function handleHeld(P, ctx) {
   const scout = acts.find(a => a.id === 'scout');
   const key = s.day + ':' + ((take || fight || creep || {}).held || '-');
   if (!done[key]) {
-    if (take) {
+    if (take && process.env.PLAYLOOP_HELD_TAKE !== '0') {
       done[key] = 1;
       const r = P.heldAct(take.held, 'take');
-      if (r && r.ok) { bump(ctx, 'plHeldTakes'); bump(ctx, 'plHeldTakeKcal', r.kcal || 0); }
+      if (r && r.ok) {
+        bump(ctx, 'plHeldTakes'); bump(ctx, 'plHeldTakeKcal', r.kcal || 0);
+        // What the take said: "(About N kcal.)" only for food you can read.
+        const log = P.view.log || [], last = log[log.length - 1];
+        (ctx.plHeldFood || (ctx.plHeldFood = {}))[take.held] = /kcal/i.test(String((last && (last.text || last)) || ''));
+      }
       return 'took';
     }
-    if (fight && (s.health || 0) >= 85 && rnd() < 0.3) {
+    if (fight && heldReadsWinning(fight, (s.health || 0) / 100)) {
       done[key] = 1; bump(ctx, 'plHeldFights');
       P.heldAct(fight.held, 'fight');
       return 'fight';
     }
-    if (creep && (creep.priced ? creep.alert <= 0.5 : rnd() < 0.5)) {
+    if (creep && (creep.priced ? creep.alert <= 0.4 : (s.health || 0) >= 85 && rnd() < 0.35)) {
       done[key] = 1; bump(ctx, 'plHeldCreeps');
       const r = P.heldAct(creep.held, 'creep');
       if (r && r.alerted) { bump(ctx, 'plHeldCreepAlerts'); return 'fight'; }
@@ -173,7 +184,7 @@ function handleHeld(P, ctx) {
       return 'crept';
     }
   }
-  if (scout) {
+  if (scout && process.env.PLAYLOOP_HELD_SCOUT !== '0') {
     const sk = 'scout:' + s.day + ':' + scout.x + ',' + scout.y;
     if (!done[sk]) {
       done[sk] = 1;
@@ -262,10 +273,53 @@ function workPlace(P, ctx, kind) {
 }
 function packKg(s) { let k = 0; for (const i of (s.inventory || [])) k += (i && (i.kg || 0) * (i.units || 1)) || 0; return Math.round(k * 10) / 10; }
 
+// Held ground on the dawn screen (C10): a plan whose end is known held
+// ground ("..., held") or whose route note says "Held on the way" is the
+// risky choice. Taken only fit and with someone beside you (the place's
+// own fight read decides there); otherwise the other plans of the day,
+// or another kind of day.
+function readsHeldRisky(P, plan) {
+  try {
+    const t = plan && plan.target;
+    if (t && t.held && /, held$/.test(String(t.spot || ''))) return true;
+    return /^Held on the way/.test(P.heldRouteNote(plan) || '');
+  } catch (e) { return false; }
+}
+function heldReady(P) {
+  const s = P.st().scholar || {}, v = P.st().village || {};
+  return (s.health || 0) >= 85 && (v.party || []).length >= 1;
+}
+// Food first: a held prize whose take said no kcal (food you cannot read)
+// feeds nobody at the fire; with the pantry short, only a held prize known
+// to be food is worth the day.
+function heldFoodPlan(P, ctx, pl, short) {
+  const t = pl && pl.target;
+  if (!t || !t.held) return true;
+  const known = (ctx.plHeldFood || {})[t.held];
+  return short ? known === true : known !== false;
+}
+function safeKind(P, ctx, k) {
+  if (!k) return k;
+  const st = P.status();
+  const short = st.pantryDays == null || st.pantryDays < 3;
+  const ready = heldReady(P);
+  const keep = pl => heldFoodPlan(P, ctx, pl, short) && (ready || !readsHeldRisky(P, pl));
+  const plans = k.plans.filter(keep);
+  if (plans.length === k.plans.length) return k;
+  bump(ctx, 'plHeldPlansPassed', k.plans.length - plans.length);
+  if (plans.length) return Object.assign({}, k, { plans });
+  for (const id of ['forage', 'hunt', 'explore']) {
+    const o = (P.journeyKinds() || []).find(x => x.id === id && x.id !== k.id && x.plans.length);
+    const op = o ? o.plans.filter(keep) : [];
+    if (op.length) return Object.assign({}, o, { plans: op });
+  }
+  return null;
+}
+
 // The day out: dawn to home.
 function dayOut(P, ctx) {
   const st = P.status();
-  const k = chooseKind(P, ctx, st);
+  const k = safeKind(P, ctx, chooseKind(P, ctx, st));
   if (!k) { P.journeyStay(); bump(ctx, 'plStayed'); return; }
   const plan = k.plans[k.plans.length > 1 && rnd() < 0.2 ? 1 : 0];
   bump(ctx, 'plJourneys'); bump(ctx, 'plKind_' + k.id);
