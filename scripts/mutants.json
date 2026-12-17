@@ -4762,6 +4762,32 @@
    ]
   },
   {
+   "id": "playloop-muster-stood-down",
+   "area": "instruments",
+   "why": "the play-loop bot presses Stand down on every muster card again, releasing the village into the wave-4+ threat the game barred the door against (about half of play-loop villager deaths, evidence/2026-12-17/evening-deeds); test-playloop-muster.js must see the door stay barred with food in the pantry",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (by('standdown') && days != null && days < 1) return by('standdown');",
+   "replace": "  if (by('standdown')) return by('standdown');",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-muster.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-muster-not-remustered",
+   "area": "instruments",
+   "why": "the play-loop bot leaves a stood-down threat stood down, so the village stays out under it; test-playloop-muster.js must see everyone mustered back inside",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (by('muster')) return by('muster');",
+   "replace": "  if (false) return by('muster');",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-muster.js"
+    }
+   ]
+  },
+  {
    "id": "muster-latecomers-left-out",
    "area": "combat",
    "why": "a muster no longer takes in anyone who joins Haven or comes home while it holds, so newcomers stand outside the barred door with the wave-4+ monster and the raid draft takes them (about 30 of 60 play-loop villager deaths once the muster was held, evidence/2026-12-17/evening-deeds); test-muster-latecomers.js must see the newcomer brought inside at the next daily check",

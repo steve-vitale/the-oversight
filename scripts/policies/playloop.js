@@ -812,7 +812,27 @@ function tableLastChance(P, ctx) {
   const lastNight = !!rs.warning && (rs.kcal || 0) <= 0 && rs.remaining <= 1;
   return n <= 5 || lastNight || (days < 2 && weekAgo != null && n < weekAgo);
 }
+// The muster (shelter.js): Haven barred its own door because a wave-4+
+// monster hunts the treeline ("it is beyond us"), and the card offers only
+// "Stand down". A player leaves the door barred until the game's own all
+// clear, unless Haven cannot eat without its workers (under a day of food);
+// and when a threat was stood down, they muster everyone back inside. The
+// bot used to press whatever the card offered: it stood the village down
+// into the monster most evenings and villagers died outside
+// (evidence/2026-12-17/evening-deeds). PL_SHELTER=old is that bot, for an A/B.
+function shelterAnswer(P, a) {
+  const by = id => (a.choices || []).find(x => x.id === id && x.ok !== false);
+  if (by('muster')) return by('muster');
+  const days = (P.status() || {}).pantryDays;
+  if (by('standdown') && days != null && days < 1) return by('standdown');
+  return null;
+}
+// PL_ASKS=0 leaves every evening ask unanswered and PL_ASK_SKIP=kind,kind
+// leaves those kinds (an A/B arm for the evening's cost to villagers' own
+// paths: scripts/evening-deeds-census.js).
 function eveningAsks(P, ctx) {
+  if (process.env.PL_ASKS === '0') return;
+  const skip = new Set(String(process.env.PL_ASK_SKIP || '').split(',').filter(Boolean));
   const seen = {};
   for (let i = 0; i < 6 && !P.over() && !P.inCombat(); i++) {
     const asks = (P.havenAsks() || []).filter(a => !seen[a.id]);
@@ -820,6 +840,7 @@ function eveningAsks(P, ctx) {
     const a = asks[0];
     seen[a.id] = 1;
     bump(ctx, 'plAskSeen'); bump(ctx, 'plAskSeen_' + a.kind);
+    if (skip.has(a.kind)) { bump(ctx, 'plAskSkipped'); continue; }
     let c = null;
     if (a.kind === 'table') {
       bump(ctx, 'plTableOffered');
@@ -836,12 +857,15 @@ function eveningAsks(P, ctx) {
       if (council && !sat[council.id]) { sat[council.id] = 1; ctx.plTitanCouncil = sat; c = council; }
       else c = (rnd() < 0.5 && by(/^titan:commit:/)) || (rnd() < 0.3 && by(/^titan:outfit:/)) || null;
       if (!c) continue;
+    } else if (a.kind === 'shelter' && process.env.PL_SHELTER !== 'old') {
+      c = shelterAnswer(P, a);
+      if (!c) { bump(ctx, 'plShelterHeld'); continue; }
     } else {
       // Something that can wait waits now and then, as a player puts it off.
       if (a.later && rnd() < 0.3) { bump(ctx, 'plAskLater'); continue; }
       // Someone asking to join: another mouth. Taken in when the pantry can
       // carry them, about half the time; turned away when it cannot.
-      if (a.kind === 'app') c = a.choices.find(x => x.id === ((P.status().pantryDays || 0) >= 5 && rnd() < 0.5 ? 'accept' : 'refuse'));
+      if (a.kind === 'app') c = a.choices.find(x => x.id === (process.env.PL_APPS !== 'refuse' && (P.status().pantryDays || 0) >= 5 && rnd() < 0.5 ? 'accept' : 'refuse'));
       else c = pickChoice(a);
     }
     if (!c) continue;
@@ -1028,4 +1052,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks }, dawn: { restAtDawn, dayOut } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer }, dawn: { restAtDawn, dayOut } };
