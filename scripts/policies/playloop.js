@@ -652,6 +652,20 @@ function choiceFight(P, ctx) {
   return true;
 }
 
+// A fight's end puts the place screen back, and nothing passes time until
+// the player presses something there (leave, the next choice, the walk
+// home). The harness waits for the part as soon as the fight is over, so on
+// a day out the bot takes that turn first, as a player would, instead of
+// standing beside whatever it just fled or held off (held ground's holder
+// stays on its place; a wait beside it is a second fight nobody chose).
+function afterFight(P, ctx) {
+  try {
+    if (P.over() || P.inCombat() || !ctx.plToday) return;
+    bump(ctx, 'plAfterFightTurns');
+    continueDay(P, ctx);
+  } catch (e) { note(ctx, 'after fight: ' + e.message); }
+}
+
 function eatIfHungry(P, ctx) {
   const st = P.status();
   if (st.kcal != null && st.kcalCap && st.kcal < st.kcalCap * 0.6) { P.eat(); bump(ctx, 'plMeals'); }
@@ -702,8 +716,10 @@ const playloop = {
   },
   fight(Game, ctx) {
     const P = surface(Game);
-    try { if (!P.fightInPlace()) return capable.fight(Game, ctx); } catch (e) { note(ctx, 'fightInPlace: ' + e.message); return capable.fight(Game, ctx); }
-    return choiceFight(P, ctx);
+    let r;
+    try { r = P.fightInPlace() ? choiceFight(P, ctx) : capable.fight(Game, ctx); } catch (e) { note(ctx, 'fightInPlace: ' + e.message); r = capable.fight(Game, ctx); }
+    afterFight(P, ctx);
+    return r;
   },
   // Contest cards: capable chooses; like the card, the last two System
   // lines said since the press ride on it (playloop.js decisionCard).

@@ -58,6 +58,25 @@ function instrument(Game, ctx) {
     try { if (Game.inCombat()) bump(ctx, 'dHeldAct_' + a[1] + 'Fight'); } catch (e) { console.warn('[diag] heldAct', e); }
     return r;
   });
+  // Which press a fight started inside (the bot's choice, or a walk).
+  let via = 'other', last = 'none';
+  for (const name of ['journeyWalk', 'journeyStart', 'areaDo', 'fieldDo', 'landmarkAct', 'placeSkillDo', 'contestChoose', 'clearBlockage', 'standoffStrike', 'standoffWalkOut', 'standoffMove', 'heldAct', 'endDay', 'sleep', 'counterDo', 'gardenDo']) {
+    const o = Game[name];
+    if (typeof o !== 'function') continue;
+    Game[name] = function () { const prev = via; if (via === 'other') { via = name; last = name; } try { return o.apply(this, arguments); } finally { via = prev; } };
+  }
+  // The harness's wait between the bot's turns: where does it find the
+  // bearer, and after which press?
+  const da = Game.doAction;
+  if (typeof da === 'function') Game.doAction = function (act) {
+    if (act === 'wait' && via === 'other') {
+      try {
+        if (holderHere(Game)) { bump(ctx, 'dWaitOnHeld'); bump(ctx, 'dWaitOnHeldAfter_' + last); if (Game.state.journey) bump(ctx, 'dWaitOnHeldMidJourney'); }
+        else if (Game.state.journey) bump(ctx, 'dWaitMidJourney');
+      } catch (e) { console.warn('[diag] wait', e); }
+    }
+    return da.apply(this, arguments);
+  };
   // Fights: against whom, and how they ended.
   let foe = null;
   wrap('startCombat', function (o, a) {
@@ -65,7 +84,7 @@ function instrument(Game, ctx) {
     try { m = Game.playerMonster && Game.playerMonster(); } catch (e) { console.warn('[diag] pm', e); }
     const kind = m && m.holds ? 'Held' : 'Wild';
     const r = o.apply(this, a);
-    try { if (Game.inCombat()) { foe = kind; bump(ctx, 'dFight' + kind); } } catch (e) { console.warn('[diag] start', e); }
+    try { if (Game.inCombat()) { foe = kind; bump(ctx, 'dFight' + kind); bump(ctx, 'dFight' + kind + 'Via_' + via); } } catch (e) { console.warn('[diag] start', e); }
     return r;
   });
   wrap('tbEnd', function (o, a) {
