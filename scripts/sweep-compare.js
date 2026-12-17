@@ -61,6 +61,8 @@ try { POLICY_REGISTRY['reference-dark'] = require('./policies/reference-dark').r
 try { POLICY_REGISTRY['reference-chaos'] = require('./policies/reference-chaos').referenceChaos; } catch (e) { console.warn('reference-chaos policy failed to load: ' + e.message); }
 // reference-league (2026-11-20): the reference bot on the league road (covenants, charters).
 try { POLICY_REGISTRY['reference-league'] = require('./policies/reference-league').referenceLeague; } catch (e) { console.warn('reference-league policy failed to load: ' + e.message); }
+// reference-vassal (2026-12-16): the reference bot on the vassal road (Haven bows; tribute, demands, the Binding).
+try { POLICY_REGISTRY['reference-vassal'] = require('./policies/reference-vassal').referenceVassal; } catch (e) { console.warn('reference-vassal policy failed to load: ' + e.message); }
 // competent as a fair plain baseline (2026-11-14): the registry's `competent`
 // does the favors it is asked and wears what it finds; nothing else changes
 // (scripts/policies/competent-baseline.js says what and why). The untouched
