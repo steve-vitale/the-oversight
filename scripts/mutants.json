@@ -2806,6 +2806,19 @@
      "cmd": "scripts/test-sim-value.js"
     }
    ]
+  },
+  {
+   "id": "table-last-chance-never",
+   "area": "table",
+   "why": "the play-loop bot never takes the Table seat while Haven goes under, so play-loop sims never play a Table (C13); test-table-last-chance.js must see the seat left untaken at four people",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (process.env.PL_TABLE_STRICT === '1') return false;",
+   "replace": "  return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-last-chance.js"
+    }
+   ]
   }
  ]
 }

@@ -1,0 +1,60 @@
+#!/usr/bin/env node
+'use strict';
+// The play-loop bot takes the Table seat as a last chance (C13,
+// scripts/policies/playloop.js tableLastChance). The shared judgment
+// (table-judgment.js) waits for a strong door or day 125; a play-loop Haven
+// usually falls first, so the seat it waited for was never taken. The bot
+// now sits while the seat is still there when Haven is down to five people,
+// or the pantry is under two days and Haven has fewer people than a week
+// ago. The evening ask is driven through the bot's own eveningAsks with a
+// stand-in for the game's surface, so each case reads what the bot pressed.
+const { table } = require('./policies/playloop.js');
+
+let pass = 0, fail = 0;
+function ok(cond, msg) { if (cond) { pass++; console.log('  ok   ' + msg); } else { fail++; console.log('  FAIL ' + msg); } }
+
+function evening({ judge = false, roster, pantry, day = 40, hist = {}, seatOk = true, strict = false }) {
+  const pressed = [];
+  const P = {
+    over: () => false, inCombat: () => false, inTableFight: () => false,
+    havenAsks: () => [{ id: 'table', kind: 'table', later: true, choices: [{ id: 'seat', label: 'Take your seat', ok: seatOk }] }],
+    tableJudge: () => judge,
+    status: () => ({ rosterCount: roster, pantryDays: pantry }),
+    st: () => ({ scholar: { day } }),
+    havenAnswer: (a, c) => { pressed.push(a + ':' + c); return { ok: true }; },
+  };
+  const ctx = { plRosterHist: hist };
+  const was = process.env.PL_TABLE_STRICT;
+  if (strict) process.env.PL_TABLE_STRICT = '1'; else delete process.env.PL_TABLE_STRICT;
+  try { table.eveningAsks(P, ctx); } finally { if (was == null) delete process.env.PL_TABLE_STRICT; else process.env.PL_TABLE_STRICT = was; }
+  return { pressed, ctx };
+}
+
+console.log('The play-loop bot takes the Table seat as a last chance');
+let r = evening({ roster: 12, pantry: 10 });
+ok(!r.pressed.length && r.ctx.plTableWaits === 1, 'a full, fed Haven still waits for the shared judgment');
+r = evening({ roster: 4, pantry: 10 });
+ok(r.pressed.join() === 'table:seat' && r.ctx.plTableLastChance === 1, 'down to four people: the bot takes the seat, counted as a last chance');
+r = evening({ roster: 5, pantry: 10 });
+ok(r.pressed.join() === 'table:seat', 'five people is the line: taken');
+r = evening({ roster: 6, pantry: 10 });
+ok(!r.pressed.length, 'six people and a pantry: waits');
+r = evening({ roster: 9, pantry: 1, day: 40, hist: { 33: 12 } });
+ok(r.pressed.join() === 'table:seat', 'pantry under two days and fewer people than a week ago: taken');
+r = evening({ roster: 9, pantry: 3, day: 40, hist: { 33: 12 } });
+ok(!r.pressed.length, 'losing people with three days of food: waits');
+r = evening({ roster: 12, pantry: 1, day: 40, hist: { 33: 12 } });
+ok(!r.pressed.length, 'hungry but nobody lost this week: waits');
+r = evening({ roster: 9, pantry: 1, day: 40, hist: {} });
+ok(!r.pressed.length, 'no week-old count to compare: waits');
+r = evening({ roster: 0, pantry: 0 });
+ok(!r.pressed.length, 'no one left to sit: waits');
+r = evening({ judge: true, roster: 12, pantry: 10 });
+ok(r.pressed.join() === 'table:seat' && !r.ctx.plTableLastChance, 'the shared judgment says go: taken, not counted as a last chance');
+r = evening({ roster: 4, pantry: 10, seatOk: false });
+ok(!r.pressed.length, 'a seat that is not ready is never pressed, last chance or not');
+r = evening({ roster: 4, pantry: 10, strict: true });
+ok(!r.pressed.length && r.ctx.plTableWaits === 1, 'PL_TABLE_STRICT=1 keeps the shared judgment alone (the A/B arm)');
+
+console.log(`\ntable-last-chance: ${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
