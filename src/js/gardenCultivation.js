@@ -27,6 +27,8 @@
 //   - gardenSowValue(pid, form) -> {units, kcalHarvest, ripeDay, perDay, again, longWait}
 //   - gardenMagicCasters()
 //   - gardenMagicTurn()
+//   - gardenHands()
+//   - gardenStandIn()
 //   - gardenVolunteer()
 //   - gardenRipeWaiting()
 // rules:
@@ -35,6 +37,7 @@
 //   - yield_by_simulation: new crop harvests are profile units x yieldScale, set by scripts/garden-calibrate.js so a tended bed beats the same work spent foraging; Steve 2026-12-15: "Gardens need to be worth it" (code: gardenHarvestUnits)
 //   - every_green_hand: each resident at Haven who holds Green Thumb or Green Whisper casts on the beds once a day when their own belly allows, strongest first, not only the caretaker (code: gardenMagicCasters, gardenMagicTurn)
 //   - volunteers: with beds and no caretaker named or refused, a resident at Haven takes the garden as their own work: green magic first, then green hands, then plant knowledge; selfish sharing styles volunteer only for their own magic (code: gardenVolunteer)
+//   - keeper_cover: a keeper who died or left keeps no beds (a volunteer takes them up); a keeper away, hurt, sheltering or leading other work that day leaves beds that need a hand to the first free hand, same order and sharing rule, for the day only (gardening.json volunteer.standIn, shipped off by the holdout) (code: gardenKeeperTurn, gardenStandIn, gardenHands)
 //   - ripe_does_not_keep: a full pantry sends foragers to other work because the wild keeps, but a ripe bed does not: the caretaker still brings it in (code: gardenRipeWaiting, resolveOneAssignment throttle branch)
 //   - honest_sowing: the sow choice says the day a crop ripens and, for a known plant, what a harvest gives and how often (code: gardenSowValue)
 //   - saved_cycles: planted legacy crops retain their timing; new crop profiles and growth magic persist on the actual Haven plots (code: gardenCropProfile, gardenPlant, gardenHarvestTaken)
@@ -175,32 +178,58 @@
     gardenKeeperTurn() {
       const v=this.state.village;
       if(this.over||this.inCombat())return;
+      // A keeper who died or left the Haven keeps no beds: the garden goes
+      // back to whoever takes it up (gardenVolunteer), not to a name.
+      const kept=v.gardenKeeper;
+      if(kept&&(!(v.roster||[]).includes(kept)||!this.getPerson(kept)||this.getPerson(kept).dead)){v.gardenKeeper=null;v.gardenKeeperDeclined=false;}
       if(!v.gardenKeeper&&!v.gardenKeeperDeclined&&this.gardenPlots().length)this.gardenVolunteer();
-      const vid=v.gardenKeeper;
-      if(!vid||v.gardenKeeperDay===day()||!this.gardenKeeperReady(vid))return;
-      if(Object.entries(v.taskLeads||{}).some(([task,id])=>id===vid&&task!=='garden'))return;
-      if(v.assignments?.[vid]&&v.assignments[vid].task!=='garden')return;
-      if(!this.gardenPlots().length)return;
+      let vid=v.gardenKeeper;
+      if(!vid||v.gardenKeeperDay===day()||!this.gardenPlots().length)return;
+      const busy=id=>Object.entries(v.taskLeads||{}).some(([task,lead])=>lead===id&&task!=='garden')||(!!v.assignments?.[id]&&v.assignments[id].task!=='garden');
+      if(!this.gardenKeeperReady(vid)||busy(vid)){
+        // The keeper is away, hurt, sheltering or leading other work today.
+        // Beds that need a hand get one from whoever would take the garden
+        // up (the same order and sharing rule), for the day only.
+        vid=this.gardenStandIn();
+        if(!vid)return;
+      }
       v.gardenKeeperDay=day();
       // One real assignment, not a second free harvest. Explicit garden
       // orders are consumed here so the normal resolver cannot double work.
       if(v.assignments?.[vid]?.task==='garden')delete v.assignments[vid];
       this.resolveOneAssignment(vid,{task:'garden'});
     },
-    // Beds with nobody keeping them: someone at Haven takes them up as their
-    // own work, in the order their path makes likely. Selfish styles do it
-    // only for their own green magic (their power, not a chore for Haven).
-    gardenVolunteer() {
+    // Residents at Haven free to take the garden as their own work, in the
+    // order their path makes likely: green magic, then green hands, then
+    // plant knowledge. Selfish styles do it only for their own green magic
+    // (their power, not a chore for Haven).
+    gardenHands() {
       const v=this.state.village,skip=rules().volunteer.skipSharing;
       const occ=id=>String(this.getPerson(id)?.formerOccupation||'').toLowerCase();
       const green=id=>['farmer','gardener','botanist','herbalist','forager'].some(w=>occ(id).includes(w));
       const magic=id=>!!this.gardenMagicPlan(id);
       const knows=id=>((this.villagerKnowsPlants&&this.villagerKnowsPlants(id))||[]).length;
-      const cands=(v.roster||[]).filter(id=>this.gardenKeeperReady(id)&&!Object.values(v.taskLeads||{}).includes(id)&&(!v.assignments?.[id]||v.assignments[id].task==='garden'))
-        .filter(id=>magic(id)||!skip.includes(this.getPerson(id)?.personality?.sharing));
-      if(!cands.length)return null;
-      cands.sort((a,b)=>(magic(b)-magic(a))||(green(b)-green(a))||(knows(b)-knows(a))||String(a).localeCompare(String(b)));
-      const vid=cands[0];
+      return (v.roster||[]).filter(id=>this.gardenKeeperReady(id)&&!Object.values(v.taskLeads||{}).includes(id)&&(!v.assignments?.[id]||v.assignments[id].task==='garden'))
+        .filter(id=>magic(id)||!skip.includes(this.getPerson(id)?.personality?.sharing))
+        .sort((a,b)=>(magic(b)-magic(a))||(green(b)-green(a))||(knows(b)-knows(a))||String(a).localeCompare(String(b)));
+    },
+    // The keeper cannot work the beds today: if a bed needs a hand (it would
+    // weed tonight, is weedy, or a crop is ripe), the first free hand works
+    // it for the day. The keeper stays the keeper.
+    gardenStandIn() {
+      const v=this.state.village;
+      if(!rules().volunteer.standIn)return null;
+      const d=day();
+      const need=this.gardenPlots().some(p=>p.pid&&!p.dead&&((p.weeds||0)>0||d-(p.lastTend||0)>=2||this.plotRipe(p,d)));
+      if(!need)return null;
+      return this.gardenHands().find(id=>id!==v.gardenKeeper)||null;
+    },
+    // Beds with nobody keeping them: someone at Haven takes them up as their
+    // own work (gardenHands decides who).
+    gardenVolunteer() {
+      const v=this.state.village;
+      const vid=this.gardenHands()[0];
+      if(!vid)return null;
       v.gardenKeeper=vid;
       this.say(`🌱 ${this.displayName(vid)} takes up the garden behind the hall: "Someone has to keep it. I will." They will work the beds once a day while at Haven.`);
       return vid;

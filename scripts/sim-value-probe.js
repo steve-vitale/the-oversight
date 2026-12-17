@@ -39,7 +39,7 @@ const idOf = (a) => (a && typeof a === 'object' ? (a.id || a.itemId || null) : a
 
 // observe(G, cat): install the read-only wrappers; returns {sample, finish}.
 function observe(G, cat) {
-  const A = { quiet: 0, observable: [], calls: {}, offered: {}, picked: {}, playerUse: {}, beats: {}, held: {}, playerHeld: {}, syn: {}, items: {}, pending: {}, gods: {}, playerGods: {}, wave: {} };
+  const A = { quiet: 0, observable: [], calls: {}, offered: {}, picked: {}, playerUse: {}, beats: {}, held: {}, playerHeld: {}, syn: {}, items: {}, foods: {}, other: {}, fightCtx: {}, coheld: {}, pending: {}, gods: {}, playerGods: {}, wave: {} };
   const day = () => ((G.state && G.state.scholar) || {}).day || 0;
   const first = (box, id, d) => { if (id != null && box[id] == null) box[id] = d == null ? day() : d; };
   // The ontology census: a call to any function a system provides.
@@ -77,21 +77,74 @@ function observe(G, cat) {
   };
   // The observer's own reads are not the game's calls.
   const quietly = (fn) => { A.quiet++; try { return fn(); } finally { A.quiet--; } };
+  // What the bearer brought to each fight, read as it starts (the fight's own
+  // record only counts monsters): the party beside them, the build the System
+  // had named, the abilities and god they held. Keyed by the telemetry index
+  // of the combat_start, so finish() pairs them exactly.
+  const tl = G.tele;
+  if (typeof tl === 'function') G.tele = function (type) {
+    const r = tl.apply(this, arguments);
+    if (type === 'combat_start') quietly(() => {
+      try {
+        const tel = (G.state && G.state.telemetry) || [], i = tel.length - 1;
+        if (i < 0 || !tel[i] || tel[i].type !== 'combat_start') return;
+        const F = G.tbfight, GP = (globalThis.Scattering || {}).Godpath;
+        const party = F && F.fighters ? F.fighters.filter(x => x && x.kind === 'villager' && x.alive !== false).length : 0;
+        const cls = GP && GP.godpathClass ? GP.godpathClass('player') : null;
+        const build = cls && !cls.lapsed ? cls.path + (cls.subclass ? '/' + cls.subclass : '') : null;
+        let god = null;
+        if (G.holderGod) god = G.holderGod('player') || null;
+        A.fightCtx[i] = { party, build, abilities: playerAbilities().length, god };
+      } catch (e) { warn('fight context', e); }
+    });
+    return r;
+  };
   const abilitySet = new Set(cat.groups.abilities);
+  // A god's final ability is held by holding the god (game.js synergyLegLevel:
+  // unlock.type 'ascension'), never as a slot: phoenix_clause for unkillable.
+  const godFinal = Object.entries(cat.godFinal || {});
+  const legHeld = (l, min) => {
+    const s = G.state.scholar || {};
+    if (((G.data && G.data.synergies) || []).some(x => x.id === l)) return (s.synergies || []).includes(l);
+    if (l.startsWith('tech:')) return !!(((G.state.codex || {}).techniques || {})[l.slice(5)]);
+    if (l.startsWith('skill:')) return ((((G.state.codex || {}).skills || {})[l.slice(6)]) || {}).level >= min;
+    if (l.startsWith('item:')) { const e = s.equipped || {}; return [e.melee, e.ranged, e.weapon, e.armor, e.torso, e.head, e.hands, e.legs, e.feet].some(x => x && (x.itemId === l.slice(5) || x.id === l.slice(5))); }
+    return typeof G.synergyLegLevel === 'function' ? (G.synergyLegLevel(l) || 0) >= min : false;
+  };
   const sample = () => quietly(() => {
     const s = G.state.scholar || {}, v = G.state.village || {}, d = day();
     offers();
     for (const id of playerAbilities()) { first(A.playerHeld, id, d); A.held[id] = (A.held[id] || 0) + 1; }
     for (const list of Object.values(v.npcAbilities || {})) for (const a of (list || [])) { const id = idOf(a); if (id) A.held[id] = (A.held[id] || 0) + 1; }
     for (const id of (s.activeSynergies || [])) first(A.syn, idOf(id), d);
+    // Days the bearer holds every leg of an undiscovered synergy at once (the
+    // game's own leg tests, game.js recomputeActiveSynergies): held together
+    // and never found is a play or gate gap; never held together is a build gap.
+    for (const syn of ((G.data && G.data.synergies) || [])) {
+      if (!syn || !syn.id || (s.synergies || []).includes(syn.id)) continue;
+      const min = syn.minLevel || 1;
+      if ((syn.requires_any || [syn.requires || []]).some(p => p.length && p.every(l => legHeld(l, min)))) A.coheld[syn.id] = (A.coheld[syn.id] || 0) + 1;
+    }
     const items = [].concat(s.inventory || [], s.prepStash || [], Object.values(s.equipment || {}), Object.values(s.equipped || {}));
-    for (const it of items) { const id = idOf(it); if (id) A.items[id] = (A.items[id] || 0) + 1; }
+    // Count by canonical id (itemId, plantId, base id), never display name.
+    for (const it of items) {
+      const c = L.canonicalItem(it, cat);
+      if (!c || !c.id) continue;
+      const box = c.group === 'foods' ? A.foods : c.group === 'items' ? A.items : A.other;
+      box[c.id] = (box[c.id] || 0) + 1;
+      if (c.group === 'foods' && cat._itemSet && cat._itemSet.has(c.id)) A.items[c.id] = (A.items[c.id] || 0) + 1;
+    }
     if (G.pendingMonsterId) A.pending[G.pendingMonsterId] = (A.pending[G.pendingMonsterId] || 0) + 1;
     try {
       if (G.holderGod) {
         const pg = G.holderGod('player');
         if (pg) { first(A.playerGods, pg, d); A.gods[pg] = (A.gods[pg] || 0) + 1; }
-        for (const id of (v.roster || [])) { if (id === G.villagerId) continue; const g = G.holderGod(id); if (g) A.gods[g] = (A.gods[g] || 0) + 1; }
+        for (const [aid, god] of godFinal) if (pg === god) { first(A.playerHeld, aid, d); A.held[aid] = (A.held[aid] || 0) + 1; }
+        for (const id of (v.roster || [])) {
+          if (id === G.villagerId) continue;
+          const g = G.holderGod(id);
+          if (g) { A.gods[g] = (A.gods[g] || 0) + 1; for (const [aid, god] of godFinal) if (g === god) A.held[aid] = (A.held[aid] || 0) + 1; }
+        }
       }
     } catch (e) { warn('holderGod', e); }
     try { if (G.unlockedWave) A.wave[d] = G.unlockedWave(); } catch (e) { warn('wave', e); }
@@ -136,6 +189,7 @@ function finish(G, A, cat, days, meta) {
       if (e.who === 'player') { inc(R.paths.playerRecognized, e.path); if (e.subclass) inc(R.subclasses.playerRecognized, e.subclass); }
     }
     else if (e.type === 'god_verb' && e.god) inc(R.gods.verbUsed, e.god);
+    else if (e.type === 'godpath_deed' && cat.godDeed && cat.godDeed[e.event]) inc(R.gods.deed, cat.godDeed[e.event]);
     else if (e.type === 'god_aspirant_wake' && e.god) inc(R.gods.active, e.god);
     else if (e.type === 'contest_end' && e.outcome === 'won' && e.id) inc(R.contests.won, e.id);
     else if (e.type === 'challenge_beat_open' && e.kind === 'crisis') inc(R.crises.opened, e.id);
@@ -150,6 +204,7 @@ function finish(G, A, cat, days, meta) {
   for (const id of Object.keys(A.offered)) inc(R.abilities.offered, id);
   for (const id of Object.keys(A.picked)) inc(R.abilities.picked, id);
   for (const id of Object.keys(A.syn)) inc(R.synergies.active, id);
+  for (const [id, n] of Object.entries(A.coheld || {})) inc(R.synergies.coheld, id, n);
   for (const [id, n] of Object.entries(A.gods)) inc(R.gods.active, id, n);
   // titans
   const T0 = S.titans || {};
@@ -175,6 +230,7 @@ function finish(G, A, cat, days, meta) {
   for (const m of (((S.wayfarers || {}).met) || [])) { inc(R.wayfarers.met, m.arch); if (m.choice && m.choice !== 'ignored') inc(R.wayfarers.answered, m.arch); }
   for (const [k, n] of Object.entries(A.beats)) inc(R.beats.spoken, k, n);
   for (const [k, n] of Object.entries(A.items)) inc(R.items.held, k, n);
+  for (const [k, n] of Object.entries(A.foods || {})) inc(R.foods.held, k, n);
   for (const [k, n] of Object.entries(byType)) inc(R.signals.emitted, k, n);
   for (const [k, n] of Object.entries(A.calls)) inc(R.systems.called, k, n);
 
@@ -197,7 +253,7 @@ function finish(G, A, cat, days, meta) {
   for (let i = 0; i < tel.length; i++) {
     const e = tel[i];
     if (e.type !== 'combat_start') continue;
-    const f = { day: e.day, wave: e.wave || waveOn(e.day), vs: e.vs, result: null, hpLost: 0, kills: 0, deaths: 0, bearerDied: false, loot: 0, lootTier: 0, party: e.pack || 0 };
+    const f = { day: e.day, wave: e.wave || waveOn(e.day), vs: e.vs, result: null, hpLost: 0, kills: 0, deaths: 0, bearerDied: false, loot: 0, lootTier: 0, pack: e.pack || 0, allies: null, build: null, abilities: null, god: null };
     let j = i + 1, end = null, endIdx = -1;
     for (; j < tel.length; j++) {
       const x = tel[j];
@@ -209,6 +265,8 @@ function finish(G, A, cat, days, meta) {
       else if (x.type === 'loot_dropped') { f.loot++; f.lootTier += x.tier || 1; }
     }
     if (!end) f.result = 'unfinished';
+    const cx = (A.fightCtx || {})[i];
+    if (cx) { f.allies = cx.party; f.build = cx.build; f.abilities = cx.abilities; f.god = cx.god; }
     fights.push(f);
   }
   // villagers' field fights: won when the monsters' HP ran out, down when the villager's did

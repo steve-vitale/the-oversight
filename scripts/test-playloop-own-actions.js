@@ -9,21 +9,28 @@
 // Proves on the real engine, actual offered cards (setupGame {occupation}):
 // - parity: at every check of a 12-day play-loop run, the play loop offers
 //   exactly the classic bar's explore/field/camp entries (and old hardcoded
-//   ones with no context) that need no picked target; never a social one;
+//   ones with no context) that need no picked target; never a social one
+//   (whoever bears: if the first person dies, the next is held to it too);
 // - it is the person's own: a hunting guide is offered their trade's reads,
 //   a nurse is not;
 // - a press runs the bar's call (activateAbility) and the skill reaches play
-//   (noteAbilityUse); an id not offered is refused without running anything;
-// - the play-loop bot presses them when the screen shows a reason.
+//   (noteAbilityUse) for whoever pressed; an id not offered is refused
+//   without running anything;
+// - the play-loop bot presses the first bearer's own when the screen shows
+//   a reason.
 // Usage: node scripts/test-playloop-own-actions.js
 'use strict';
 const path = require('path');
 const { spawnSync } = require('child_process');
 const ROOT = path.join(__dirname, '..');
 
-const GUIDE = { seed: 20, origin: 'Columbus, Ohio', occ: 'hunting_guide' };
+// Each seed is the first at or after the original fixture's (20, 7, 7)
+// whose roster offers that job. Adults-only kin (d4c523731) re-rolled
+// seeded rosters, so seed 20 no longer offers a hunting guide nor seed 7 a
+// police officer; the claim and its checks are unchanged.
+const GUIDE = { seed: 45, origin: 'Columbus, Ohio', occ: 'hunting_guide' };
 const NURSE = { seed: 7, origin: 'Columbus, Ohio', occ: 'er_nurse' };
-const OFFICER = { seed: 7, origin: 'Columbus, Ohio', occ: 'police_officer' }; // a mediator: a conversation's own action
+const OFFICER = { seed: 38, origin: 'Columbus, Ohio', occ: 'police_officer' }; // a mediator: a conversation's own action
 const CONTEXTS = { explore: 1, field: 1, camp: 1 };
 
 async function child(spec) {
@@ -32,11 +39,15 @@ async function child(spec) {
   const { Game: G } = await loadGame({ seed: spec.seed });
   const sel = await quietLog(() => setupGame(G, spec.origin, undefined, { occupation: spec.occ }));
   const out = { status: sel && sel.status, start: [], checks: 0, mismatches: [], social: 0, untargetedMissing: 0 };
+  if (!sel || sel.status !== 'played') return out; // not an offered card: the status check fails, nothing runs
   const bearer = G.villagerId;
   const expect = () => (G.activatableAbilities() || []).filter(a => (a.context == null || CONTEXTS[a.context]) && (!a.target || a.target === 'none' || a.target === 'self')).map(a => a.id).sort();
   const check = () => {
-    if (G.over || G.inCombat() || G.villagerId !== bearer) return;
+    // Every living bearer is checked: when the first dies, whoever bears
+    // next is held to the same parity (their bar, their offered actions).
+    if (G.over || G.inCombat()) return;
     out.checks++;
+    if (G.villagerId !== bearer) out.successorChecks = (out.successorChecks || 0) + 1;
     const got = G.placeSkillActions();
     const ids = got.map(a => a.id).sort();
     const want = expect();
@@ -53,22 +64,23 @@ async function child(spec) {
   G.activateAbility = function () { activations++; return aa.apply(this, arguments); };
   const refused = G.placeSkillDo('no_such.action');
   out.refusedNotOffered = !!(refused && refused.ok === false) && activations === 0;
-  // Uses that reach play, by the bearer.
+  // Uses that reach play, by whoever pressed (the first bearer, or the one
+  // bearing after them): the press counts and its use count the same person.
   let uses = 0;
   const nau = G.noteAbilityUse;
-  G.noteAbilityUse = function (id) { if (G.villagerId === bearer && G.hasAbility(id)) uses++; return nau.apply(this, arguments); };
-  let doOk = 0, doCalls = 0, usesInDo = 0, actInDo = 0;
+  G.noteAbilityUse = function (id) { if (G.hasAbility(id)) uses++; return nau.apply(this, arguments); };
+  let doOk = 0, doCalls = 0, usesInDo = 0, actInDo = 0, bearerOk = 0;
   const psd = G.placeSkillDo;
   G.placeSkillDo = function () {
-    const u0 = uses, a0 = activations;
+    const u0 = uses, a0 = activations, first = G.villagerId === bearer;
     const r = psd.apply(this, arguments);
-    doCalls++; if (r && r.ok) { doOk++; usesInDo += uses - u0; actInDo += activations - a0; }
+    doCalls++; if (r && r.ok) { doOk++; if (first) bearerOk++; usesInDo += uses - u0; actInDo += activations - a0; }
     return r;
   };
   const pol = Object.assign({}, playloop, { daily(Gm, ctx) { check(); const r = playloop.daily(Gm, ctx); check(); return r; } });
   await quietLog(() => runDays(G, pol, { days: 12 }));
   const c = playloopSummary(playloop.lastCtx);
-  Object.assign(out, { doCalls, doOk, usesInDo, actInDo, plSkill: c.plSkill || 0 });
+  Object.assign(out, { doCalls, doOk, bearerOk, usesInDo, actInDo, plSkill: c.plSkill || 0, bearerLived: G.villagerId === bearer });
   return out;
 }
 
@@ -88,7 +100,7 @@ if (process.argv[2] === '--child') {
   const g = run(GUIDE), n = run(NURSE), o = run(OFFICER);
   ok('all three characters are actual offered cards', g && n && o && g.status === 'played' && n.status === 'played' && o.status === 'played', JSON.stringify({ g: g && g.status, n: n && n.status, o: o && o.status }));
   if (g && n && o) {
-    ok('the play loop offers exactly the classic bar\'s place and camp actions, every check (hunting guide)', g.checks >= 10 && !g.mismatches.length, JSON.stringify(g.mismatches).slice(0, 800));
+    ok('the play loop offers exactly the classic bar\'s place and camp actions, every check (hunting guide)', g.checks >= 10 && !g.mismatches.length, JSON.stringify({ checks: g.checks, successorChecks: g.successorChecks || 0, bearerLived: g.bearerLived, mismatches: g.mismatches }).slice(0, 800));
     ok('the same for the nurse', n.checks >= 10 && !n.mismatches.length, JSON.stringify(n.mismatches).slice(0, 800));
     ok('the same for the police officer', o.checks >= 10 && !o.mismatches.length, JSON.stringify(o.mismatches).slice(0, 800));
     ok('a mediator\'s conversation action is in their classic bar but never on a place', (o.barSocial || 0) > 0 && o.social === 0 && g.social === 0 && n.social === 0, JSON.stringify({ barSocial: o.barSocial, os: o.social, gs: g.social, ns: n.social }));
@@ -96,7 +108,7 @@ if (process.argv[2] === '--child') {
     ok('a hunting guide is offered their trade\'s reads from the start', g.start.includes('game_sense.read_sign') && g.start.includes('patient_aim.clean_shot'), g.start.join(', '));
     ok('a nurse is not', !n.start.includes('game_sense.read_sign') && !n.start.includes('patient_aim.clean_shot'), n.start.join(', '));
     ok('an id that is not offered is refused and runs nothing', g.refusedNotOffered && n.refusedNotOffered);
-    ok('the bot presses the guide\'s own actions when the screen shows a reason', g.plSkill >= 3 && g.doOk >= 3, JSON.stringify({ plSkill: g.plSkill, doOk: g.doOk, doCalls: g.doCalls }));
+    ok('the bot presses the guide\'s own actions when the screen shows a reason', g.plSkill >= 3 && g.bearerOk >= 3, JSON.stringify({ plSkill: g.plSkill, bearerOk: g.bearerOk, doOk: g.doOk, doCalls: g.doCalls }));
     ok('each press runs the bar\'s call and the skill reaches play', g.actInDo === g.doOk && g.usesInDo >= g.doOk, JSON.stringify({ doOk: g.doOk, act: g.actInDo, uses: g.usesInDo }));
   }
   console.log(`\n${pass} passed, ${fail} failed`);

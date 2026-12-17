@@ -99,10 +99,10 @@ const GROUPS = {
   monsters: { measures: ['met', 'fought', 'killed', 'killedPeople'], primary: 'met', what: 'monsters.json' },
   titans: { measures: ['omen', 'mustered', 'fought', 'slain'], primary: 'omen', what: 'titans.json' },
   abilities: { measures: ['held', 'playerHeld', 'offered', 'picked', 'used'], primary: 'held', what: 'abilities.json' },
-  synergies: { measures: ['active', 'villager', 'track'], primary: 'active', what: 'synergies.json' },
+  synergies: { measures: ['active', 'villager', 'track', 'coheld'], primary: 'active', what: 'synergies.json' },
   paths: { measures: ['recognized', 'playerRecognized'], primary: 'recognized', what: 'godpaths.json paths' },
   subclasses: { measures: ['recognized', 'playerRecognized'], primary: 'recognized', what: 'godpaths.json subclasses' },
-  gods: { measures: ['active', 'verbUsed'], primary: 'active', what: 'godpaths.json gods' },
+  gods: { measures: ['active', 'verbUsed', 'deed'], primary: 'active', what: 'godpaths.json gods' },
   contests: { measures: ['fired', 'won'], primary: 'fired', what: 'contests.json' },
   events: { measures: ['fired'], primary: 'fired', what: 'events.json' },
   crises: { measures: ['opened', 'answered'], primary: 'answered', what: 'challenge-options.json crises' },
@@ -113,6 +113,7 @@ const GROUPS = {
   wayfarers: { measures: ['met', 'answered'], primary: 'met', what: 'early-variety.json wayfarers' },
   beats: { measures: ['spoken'], primary: 'spoken', what: 'convo-beats.js BEAT_TAGS' },
   items: { measures: ['held', 'dropped'], primary: 'held', what: 'items.json' },
+  foods: { measures: ['held'], primary: 'held', what: 'plants.json, meat_ and fat_ of animals.json, meat_ of edible monsters.json, class food in items.json' },
   signals: { measures: ['emitted'], primary: 'emitted', what: 'tele() types in src/js' },
   systems: { measures: ['called'], primary: 'called', what: '@ontology provides in src/js' },
 };
@@ -126,16 +127,32 @@ function catalog(root) {
   const bm = /BEAT_TAGS\s*=\s*\[([^\]]*)\]/.exec(beatSrc);
   const systems = sourceSystems(path.join(root, 'src/js'));
   const monsters = D('monsters');
-  const subclasses = [], gods = [], subPath = {}, godPath = {};
+  const subclasses = [], gods = [], subPath = {}, godPath = {}, godDeed = {};
   for (const pid of keys(gp.paths)) {
     for (const sid of Object.keys(gp.paths[pid].subclasses || {})) { subclasses.push(sid); subPath[sid] = pid; }
     const g = gp.paths[pid].god;
-    if (g && g.id) { gods.push(g.id); godPath[g.id] = pid; }
+    if (g && g.id) { gods.push(g.id); godPath[g.id] = pid; if (g.deed && g.deed.event) godDeed[g.deed.event] = g.id; }
   }
-  const abilityPath = {}, activatable = [];
-  for (const a of D('abilities')) { if (a && a.id && a.path) abilityPath[a.id] = a.path; if (a && a.id && (a.actions || []).length) activatable.push(a.id); }
+  const abilityPath = {}, activatable = [], godFinal = {};
+  for (const a of D('abilities')) {
+    if (a && a.id && a.path) abilityPath[a.id] = a.path;
+    if (a && a.id && (a.actions || []).length) activatable.push(a.id);
+    if (a && a.id && a.unlock && a.unlock.type === 'ascension' && a.unlock.god) godFinal[a.id] = a.unlock.god;
+  }
   const monsterName = {};
   for (const m of monsters) if (m && m.id && m.name) monsterName[String(m.name).toLowerCase()] = m.id;
+  // Food in the pack is keyed by plantId: a plants.json id, meat_<animal or
+  // monster> or fat_<animal> (food.js foodCarcass, game.js monster carcass,
+  // butchering). Items carry itemId. A row with neither is matched by name.
+  const items = D('items'), plants = D('plants'), animals = D('animals');
+  const foodIds = new Set(ids(plants));
+  for (const a of animals) if (a && a.id) { foodIds.add('meat_' + a.id); if (((a.butcher || {}).fat || 0) > 0) foodIds.add('fat_' + a.id); }
+  for (const m of monsters) if (m && m.id && m.edible) foodIds.add('meat_' + m.id);
+  for (const it of items) if (it && it.id && it.class === 'food') foodIds.add(it.id);
+  const byName = {};
+  const nameKey = (n) => String(n || '').toLowerCase().replace(/\s*\([^)]*\)\s*/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+  for (const it of items) if (it && it.id && it.name && byName[nameKey(it.name)] == null) byName[nameKey(it.name)] = it.id;
+  for (const p of plants) if (p && p.id && p.name && byName[nameKey(p.name)] == null) byName[nameKey(p.name)] = p.id;
   return {
     groups: {
       monsters: ids(monsters),
@@ -153,13 +170,53 @@ function catalog(root) {
       landmarks: ids(((ev || {}).landmarks || {}).kinds),
       wayfarers: ids(((ev || {}).wayfarers || {}).archetypes),
       beats: bm ? (bm[1].match(/'([a-z]+)'/g) || []).map(s => s.slice(1, -1)) : [],
-      items: ids(D('items')),
+      items: ids(items),
+      foods: [...foodIds].sort(),
       signals: teleTypes(path.join(root, 'src/js')),
       systems: systems.map(s => s.id),
     },
-    systems, subPath, godPath, abilityPath, activatable, monsterName,
+    systems, subPath, godPath, godDeed, abilityPath, activatable, godFinal, monsterName, byName, nameKey,
     titanMonster: Object.fromEntries(keys(titans).filter(k => titans[k] && titans[k].monster).map(k => [k, titans[k].monster])),
   };
+}
+
+// canonicalItem(row, cat): the catalog id of one pack, stash or gear row,
+// never its display name or instance id. {group: 'items'|'foods'|'other', id}.
+//   itemId                       -> items (or foods for class food)
+//   plantId (food row, or a plants/meat/fat id) -> foods
+//   id with an instance suffix (alien_boots_mgpspi31_977) -> items, base id
+//   name only                    -> whichever catalog the name matches,
+//                                   else 'name:<display name>' so the gap shows
+// Materials and trophies (material, kcal 0, no food fields) are 'other'.
+const INSTANCE = /_[a-z0-9]{6,10}_\d+$/;
+function canonicalItem(row, cat) {
+  if (row == null) return null;
+  const foods = cat._foodSet || (cat._foodSet = new Set(cat.groups.foods || []));
+  const itemSet = cat._itemSet || (cat._itemSet = new Set(cat.groups.items || []));
+  // A class-food item is in both catalogs; it counts as food (the probe also
+  // counts it under items, being an items.json id).
+  const as = (id) => (foods.has(id) ? { group: 'foods', id } : itemSet.has(id) ? { group: 'items', id } : null);
+  if (typeof row !== 'object') { const id = String(row); return as(id) || { group: 'items', id }; }
+  if (row.itemId) return as(row.itemId) || { group: 'items', id: String(row.itemId) };
+  const isFood = !!(row.foodKind || row.foodState || (row.kcalEach || 0) > 0 || (row.hiddenKcal || 0) > 0 || row.edible != null);
+  if (row.plantId) {
+    const id = String(row.plantId);
+    if (foods.has(id) || isFood) return { group: 'foods', id };
+    return as(id) || (row.material && as(String(row.material))) || { group: 'other', id: row.material ? String(row.material) : id.replace(/_\d+$/, '') };
+  }
+  // A material whose id is an items.json id (fiber) is that item.
+  if (row.material && !isFood) return as(String(row.material)) || { group: 'other', id: String(row.material) };
+  if (typeof row.id === 'string') {
+    const base = row.id.replace(INSTANCE, '');
+    const hit = as(base) || as(row.id);
+    if (hit) return hit;
+  }
+  const named = cat.byName && cat.nameKey && row.name ? cat.byName[cat.nameKey(row.name)] : null;
+  // Food never takes a non-food item's id because the names agree (the
+  // starting pack's "Trail mix" is food; items.json trail_mix is a tool).
+  if (named && (!isFood || foods.has(named))) return as(named) || { group: 'items', id: named };
+  if (row.name) return { group: isFood ? 'foods' : 'other', id: 'name:' + row.name };
+  return typeof row.id === 'string' ? { group: 'items', id: row.id.replace(INSTANCE, '') } : null;
 }
 
 // ---------- small statistics, seeded ----------
@@ -504,9 +561,9 @@ function runEnders(rows) {
     }
     // Risk and reward per wave: every fight the bearer stood in.
     for (const f of fightsWithBearerDeaths(r)) {
-      const w = out.waves[f.wave] || (out.waves[f.wave] = { fights: 0, runs: new Set(), won: 0, lost: 0, fled: 0, other: 0, hpLost: 0, deaths: 0, bearerDeaths: 0, kills: 0, lootTier: 0, lootItems: 0 });
+      const w = out.waves[f.wave] || (out.waves[f.wave] = { fights: 0, runs: new Set(), won: 0, routed: 0, calmed: 0, lost: 0, fled: 0, other: 0, hpLost: 0, deaths: 0, bearerDeaths: 0, kills: 0, lootTier: 0, lootItems: 0 });
       w.fights++; w.runs.add(r.policy + ':' + r.seed);
-      if (f.result === 'won') w.won++; else if (f.result === 'lost') w.lost++; else if (f.result === 'fled' || f.result === 'routed') w.fled++; else w.other++;
+      tallyResult(w, f.result);
       w.hpLost += f.hpLost || 0; w.deaths += f.deaths || 0; w.bearerDeaths += f.bearerDied ? 1 : 0;
       w.kills += f.kills || 0; w.lootTier += f.lootTier || 0; w.lootItems += f.loot || 0;
     }
@@ -520,8 +577,9 @@ function runEnders(rows) {
     const n = w.fights;
     out.waves[wv] = {
       fights: n, runs: w.runs.size,
-      risk: { lossRate: round((w.lost + w.fled) / n), lostRate: round(w.lost / n), meanHpLost: round(w.hpLost / n, 1), deathsPerFight: round(w.deaths / n), bearerDeathRate: round(w.bearerDeaths / n), lossCI: wilson(w.lost + w.fled, n).map(x => round(x)) },
-      reward: { winRate: round(w.won / n), killsPerFight: round(w.kills / n), lootTierPerFight: round(w.lootTier / n), lootItemsPerFight: round(w.lootItems / n), lootTierPerWin: w.won ? round(w.lootTier / w.won) : null },
+      results: resultShares(w, n),
+      risk: { lossRate: round(w.lost / n), fledRate: round(w.fled / n), meanHpLost: round(w.hpLost / n, 1), deathsPerFight: round(w.deaths / n), bearerDeathRate: round(w.bearerDeaths / n), lossCI: wilson(w.lost, n).map(x => round(x)) },
+      reward: { winRate: round(w.won / n), droveOffRate: round(w.routed / n), killsPerFight: round(w.kills / n), lootTierPerFight: round(w.lootTier / n), lootItemsPerFight: round(w.lootItems / n), lootTierPerWin: w.won ? round(w.lootTier / w.won) : null },
     };
   }
   // Villagers' own field fights, per wave (the fights the bearer does not stand in).
@@ -536,10 +594,61 @@ function runEnders(rows) {
   for (const [wv, w] of Object.entries(out.waves)) {
     if (!w1) { w.verdict = 'no wave-1 baseline'; continue; }
     if (String(wv) === '1') { w.verdict = 'the baseline'; continue; }
-    const risk = (x) => x.risk.lossRate + x.risk.deathsPerFight + x.risk.bearerDeathRate;
+    // Risk: lost or fled (forced off with nothing), deaths, bearer deaths.
+    // Driving the monsters off (routed) and calming them are not risk.
+    const risk = (x) => x.risk.lossRate + x.risk.fledRate + x.risk.deathsPerFight + x.risk.bearerDeathRate;
     const riskUp = risk(w) >= risk(w1);
     const rewardUp = (w.reward.lootTierPerFight || 0) >= (w1.reward.lootTierPerFight || 0);
     w.verdict = riskUp && rewardUp ? 'high risk, high reward' : riskUp ? 'risk without reward' : rewardUp ? 'reward without risk' : 'low risk, low reward';
+  }
+  return out;
+}
+
+// A fight's result, as the game ends it (game.js tbEnd): won = every monster
+// dead; routed = the monsters fled, the bearer drove them off (no meat, no
+// trophy); calmed = a peaceful end; fled = the bearer escaped; lost = the
+// bearer's side fell. Only 'lost' is a loss.
+const RESULTS = ['won', 'routed', 'calmed', 'fled', 'lost'];
+function tallyResult(w, res) { if (RESULTS.includes(res)) w[res] = (w[res] || 0) + 1; else w.other = (w.other || 0) + 1; }
+function resultShares(w, n) { const o = {}; for (const k of RESULTS) o[k] = round((w[k] || 0) / n); o.other = round((w.other || 0) / n); return o; }
+
+// fightContext(rows, minWave): the bearer's fights from minWave on, split by
+// what they brought (the build the System had named at the fight's start,
+// the abilities they held, the allies beside them) and by how the run ended.
+// Answers "is combat risky unless your build and party are strong?" with
+// numbers: per cell, fights, runs, each result's share, bearer deaths, loot
+// tier per fight, and a 95% interval on the loss and win shares.
+const abilityBand = (n) => (n == null ? '?' : n <= 2 ? '0-2' : n <= 5 ? '3-5' : '6+');
+const allyBand = (n) => (n == null ? '?' : n === 0 ? 'alone' : n === 1 ? '1 ally' : '2+ allies');
+function fightContext(rows, minWave = 3) {
+  const cuts = { build: {}, path: {}, abilities: {}, allies: {}, buildAndAllies: {}, runOutcome: {}, policy: {} };
+  const add = (cut, key, r, f) => {
+    const c = cuts[cut][key] || (cuts[cut][key] = { fights: 0, runs: new Set(), bearerDeaths: 0, lootTier: 0, hpLost: 0 });
+    c.fights++; c.runs.add(r.policy + ':' + r.seed); tallyResult(c, f.result);
+    c.bearerDeaths += f.bearerDied ? 1 : 0; c.lootTier += f.lootTier || 0; c.hpLost += f.hpLost || 0;
+  };
+  let seen = 0, withCtx = 0;
+  for (const r of rows) for (const f of fightsWithBearerDeaths(r)) {
+    if (!(Number(f.wave) >= minWave)) continue;
+    seen++;
+    if (f.allies === undefined) continue; // recorded before the probe read fight context
+    withCtx++;
+    const named = f.build ? 'named build' : 'no build';
+    add('build', named, r, f);
+    add('path', f.build ? String(f.build).split('/')[0] : 'no build', r, f);
+    add('abilities', abilityBand(f.abilities), r, f);
+    add('allies', allyBand(f.allies), r, f);
+    add('buildAndAllies', named + ', ' + (f.allies > 0 ? 'with allies' : 'alone'), r, f);
+    add('runOutcome', r.outcome.won ? 'run won' : r.outcome.havenKept ? 'Haven kept, not won' : 'Haven lost', r, f);
+    add('policy', r.policy, r, f);
+  }
+  const out = { minWave, fights: seen, withContext: withCtx, cuts: {} };
+  for (const [cut, cells] of Object.entries(cuts)) {
+    out.cuts[cut] = {};
+    for (const [k, c] of Object.entries(cells)) {
+      const n = c.fights;
+      out.cuts[cut][k] = { fights: n, runs: c.runs.size, results: resultShares(c, n), lostCI: wilson(c.lost || 0, n).map(x => round(x)), wonCI: wilson(c.won || 0, n).map(x => round(x)), bearerDeathRate: round(c.bearerDeaths / n), lootTierPerFight: round(c.lootTier / n), meanHpLost: round(c.hpLost / n, 1) };
+    }
   }
   return out;
 }
@@ -565,4 +674,4 @@ function naive(rows, policy = 'naive') {
   };
 }
 
-module.exports = { survived, fightsWithBearerDeaths, FIGHT_CAUSES, permP, GROUPS, OUTCOMES, catalog, sourceSystems, ontologySystems, teleTypes, coverage, pickWin, compare, flagOf, seedPolicy, decompose, runEnders, naive, phaseOf, endKind, wilson, stratDiff, bootDiff, rng, quantile, MIN_N, MIN_DAYS };
+module.exports = { RESULTS, fightContext, canonicalItem, survived, fightsWithBearerDeaths, FIGHT_CAUSES, permP, GROUPS, OUTCOMES, catalog, sourceSystems, ontologySystems, teleTypes, coverage, pickWin, compare, flagOf, seedPolicy, decompose, runEnders, naive, phaseOf, endKind, wilson, stratDiff, bootDiff, rng, quantile, MIN_N, MIN_DAYS };

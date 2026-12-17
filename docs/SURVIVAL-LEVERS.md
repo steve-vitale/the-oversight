@@ -1,5 +1,51 @@
 # Survival levers and investigation register
 
+## Food kept back, Feed it and the winter put-by (2026-12-16, agent decisions on Q25-Q34)
+
+Agent decisions on the parked questions (docs/OPEN-QUESTIONS.md, recorded as
+agent decisions, not Steve's words), for ledger C14. Steve 2026-12-15: "We
+can't get away from having actual items that add weight and go in an
+inventory, to be processed back at home. Food should be one of the biggest
+limiters to success and survival of a haven. Everyone has to eat." Evidence:
+[evidence/2026-12-16/food](../evidence/2026-12-16/food/README.md).
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| Kept share of a day surplus / carried haul | villagerMealDay, forage-trip return, villageLives haul (foodStore.js keepSplit, keepHaul) | the untrusted or selfish share vanished; flat selfish 50% / pragmatic 80% of a big haul | kept share by sharing style (characterGen.json sharingPot.keep, 0 generous .. 0.8 hoarder) plus temperament (temperKeep, -0.1 .. +0.1), dried into the keeper's own store (x0.8 kcal, 15-day shelf; a preserver keeps better); a full store (10,000 kcal) sends the rest to the pantry |
+| A keeper's meals | villagerMealDay | own catch, then the pantry | own catch, then their own store, then the pantry |
+| Kinds in the pot | stockSurplus, duty catches | generic "Foraged food" | meat / fish / greens by duty, path and former work |
+| Trampled garden bed | commonsRaid | dies | growth starts over, crop lives |
+| Feed it (bearer) | foodStore.js feedIt, play loop evening | none | 1,500 kcal for L1->L2, 3,000 for L2->L3 of a held ability or skill, from the pantry above 8 fresh days (was 4; set on non-goal seeds), once a day |
+| Feed it (villagers) | villageFeedTick after the evening meal | none | 2,000 kcal for 5 track XP; the pantry feeds one resident a night (least grown); a keeper from their own store above 2 days of their meals |
+| Hungry Haven sharing | foodStore.js hungerShareTick, from villageEats before the empty-pantry count (characterGen.json sharingPot.hungerShare) | keepers held their stores while Haven starved | when the pantry is under 2 days of what Haven eats, keepers bring out their stores by temperament: keep under 0.3 at once (holding 4 days x keep), under 0.6 once the pot is under half a day, the rest only on the last hungry night and then half, bonded friends first; an unbonded hoarder (keep 0.7+) may slip away with their store (25% a night); a dead keeper's store goes to the pot |
+| Keeper growth while Haven is hungry | feedGate | a keeper fed from their store above 2 days of their meals | no growth from a keeper's store while Haven is hungry (hunger level above 0) |
+| Winter first | feedHeadroomKcal, feedGate | none | with a hard season within 14 days (season food -20%), the pantry feeds no growth until 20 days of what Haven eats are preserved; keepers hold their whole store |
+| Winter put-by | foodStore.js winterPutByOpen, read by prodThrottleEngaged | above 4 fresh days food workers turned to wood, water and stone | while a hard season is within seasonLookDays (or here) and less than leanReserveDays is preserved, nobody eases off food work |
+| Rack size | game.js cook duty (resolveOneAssignment), characterGen.json racks | 125 kcal x roster x (shelf - 2), about one day of food | 2000 (about 12 days at a 15-day shelf; a preserver's longer shelf holds more); set on 96 non-goal seeds (500: +3.2, 2000: +5.3 days) |
+| Keeper growth needs plenty | foodStore.js feedGate | a keeper fed growth from their own store above 2 days of their meals | only while Haven's pantry is above the plenty line (food-solution-power: power tracks the Haven's food, not hoards) |
+| Garden keeper cover | gardenCultivation.js gardenKeeperTurn, gardenStandIn (gardening.json volunteer.standIn) | a keeper who died or left held the beds by name; a keeper away, sheltering or leading other work left them to weed; no lean-season harvest in 16 census runs | a dead or departed keeper is replaced by the volunteer rule (+1.0 +/- 1.9 tuning, +2.7 +/- 1.6 holdout days); the day stand-in (first free hand works beds the keeper cannot) ships off: +1.0 tuning but -0.4 +/- 2.0 holdout against replacement alone; winter yield is the gardener's own competence (occupation, practice, cautious 0.9) x trust; set on 96 + 96 non-goal seeds (see evidence) |
+| Pulling-weight ledger | tracks.js creditDeed (deedForHaven) | every deed counted whole | a deed on Haven duty counts whole; on their own pursuit only 1 - keep share |
+| Brain: Haven work vs own pursuit | villager-brain.js scoreCand | personality blind | Haven chores x(1 - 0.4 keep), own pursuits x(1 - 0.25 (1 - keep)) |
+| Bots' winter put-by | capable putByForWinter (maker, merchant, caregiver inherit), playloop counter | none | a cook on the racks (two at ten residents) while hardSeasonAhead; the play loop smokes meat instead of cooking it |
+
+Measured (goals panel only, 16 seeds x 90 days plus 8 x 200, same bots both
+roots): run-length **slipped** for capable, from a mean ending day of 91.5 to
+78.4 (Steve: 80-120). Feed it accounts for about 5 of those days (83.5 with it
+off). Capable Havens are lost on 12 of 16 seeds, against 7 before; turning
+Feed it off does not restore that. selfishness-by-personality and
+villagers-own-paths are newly met, and food-limits is met for both bots. The
+change is not cleared.
+
+Follow-up, same day, on non-goal seeds (evidence README, first section):
+- **Hungry-Haven sharing and the 8-day plenty line.** On the merged game the
+  branch is +11.1 +/- 3.5 days over the merged base on 96 tuning seeds and
+  +7.1 +/- 3.2 on 96 holdout seeds. Feed it at 8 days costs nothing
+  measurable (+1.2 +/- 1.6 on 480 seeds).
+- **Winter put-by.** +8.9 on the tuning seeds and +0.5 on the holdout.
+- **Goal seeds, run once.** run-length is still 79.1 against 88.1 for the
+  merged base: not cleared.
+
+
 ## Reachable work-refusal follow-up (2026-11-28)
 
 The [real assignment-refusal renderer exception](../evidence/2026-11-28/assignment-refusal/README.md) blocked the existing food-deal and known-goal appeal options. Guarding the absent Back button restores their availability; existing obedience, trust, one-portion price and task settlement are unchanged. Prepared real UI/Game contrasts verify Leave it, an actual250kcal soup payment, goal-aligned wood work, saved assignment and Continue. The original campaign's later accepted request returned4wood; this is a separate natural result. Restored delegation can affect resources/survival and must not be described as human-neutral merely because the headless policies do not load app.js. Fresh seven-policy/all33 maintenance hashes and metrics agree with the parent in these seven cases; the real comparison remains review_required for insufficient sampling. No numeric tuning or new outcome rule.

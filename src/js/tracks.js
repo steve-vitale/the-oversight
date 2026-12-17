@@ -329,7 +329,12 @@
           if (book[deedId].n >= d.perDay) return 0;
           book[deedId].n++;
         }
-        if (d.work > 0) this.recordWorkHist(isPlayer ? this.villagerId : who, d.work);
+        // FOR HAVEN (foodStore.js deedForHaven, 2026-12-16): pulling weight
+        // is work given to Haven. A Haven duty counts whole; a villager's own
+        // pursuit counts by the share of its fruit their nature gives Haven
+        // (Steve 2026-12-15: "To varying degree of selfishness depending on
+        // personality."). The deed's XP is theirs either way.
+        if (d.work > 0) this.recordWorkHist(isPlayer ? this.villagerId : who, d.work * (!isPlayer && this.deedForHaven ? this.deedForHaven(who) : 1));
         return this.gainTrackXP(isPlayer ? 'player' : who, trackOverride || d.track, d.n || 1, deedId);
       } catch (e) { warn('creditDeed', e); return 0; }
     },
