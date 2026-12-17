@@ -3079,6 +3079,84 @@
      "cmd": "scripts/test-feed-ability.js"
     }
    ]
+  },
+  {
+   "id": "garden-dead-keeper-holds-beds",
+   "area": "gardens",
+   "why": "a keeper who died or left still holds the beds by name, so nobody volunteers",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if(kept&&(!(v.roster||[]).includes(kept)||!this.getPerson(kept)||this.getPerson(kept).dead)){v.gardenKeeper=null;v.gardenKeeperDeclined=false;}",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-keeper-cover.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-no-stand-in",
+   "area": "gardens",
+   "why": "a keeper away for the day leaves the beds to weed",
+   "file": "src/js/gardenCultivation.js",
+   "find": "vid=this.gardenStandIn();",
+   "replace": "vid=null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-keeper-cover.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-stand-in-ignores-need",
+   "area": "gardens",
+   "why": "a stand-in works the beds even when no bed needs a hand",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if(!need)return null;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-keeper-cover.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-stand-in-ignores-data",
+   "area": "gardens",
+   "why": "the stand-in rule ignores its data switch",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if(!rules().volunteer.standIn)return null;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-keeper-cover.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-stand-in-ignores-sharing",
+   "area": "gardens",
+   "why": "selfish styles stand in for Haven's beds",
+   "file": "src/js/gardenCultivation.js",
+   "find": ".filter(id=>magic(id)||!skip.includes(this.getPerson(id)?.personality?.sharing))",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-keeper-cover.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-harvest-ignores-gardener",
+   "area": "gardens",
+   "why": "a lean-season bed gives the same whoever works it",
+   "file": "src/js/game.js",
+   "find": "const delivered=Math.round(this.plotYieldKcal(p) * 0.8 * eff);",
+   "replace": "const delivered=Math.round(this.plotYieldKcal(p) * 0.8);",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-keeper-cover.js"
+    }
+   ]
   }
  ]
 }

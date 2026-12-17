@@ -111,7 +111,15 @@ Raw misses on the tip:
 - villagers-own-paths, play loop: grew share 0.748 against the 0.75 bar (base 0.808).
 - skills-make-or-break, abilities-make-or-break, abilities-used and selfishness-by-personality: missed on the base too.
 
-Gardens through people (the next lever) are not done in this round.
+**Gardens: beds kept into the lean season (gardens/).** Census on 16 non-goal seeds (31001-31016), capable, 150 days (garden kcal brought in during days 1-40 / days 41-150):
+
+| arm | lean harvests | lean kcal | garden duty turns, days 1-40 / 41-150 | mean end day |
+|---|---|---|---|---|
+| tip before | 0 | 0 | 478 / 22 | 88.8 |
+| dead keeper replaced | 2 | 5,644 | 482 / 41 | 96.6 |
+| plus day stand-in | 7 | 19,756 | 487 / 105 | 99.3 |
+
+Run length on 96 tuning seeds (31001-31096, 200 days, paired against the tip before the change): keeper replaced +1.0 +/- 1.9; plus stand-in +2.1 +/- 2.8. Havens lost by day 90 fell from 64% to 58%. The 96 holdout seeds (32001-32096) were still running at commit time (D:/owtmp/w9/diag/out/GH_*).
 
 
 ### Second round: the food-power regression and winter production

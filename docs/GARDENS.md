@@ -1,5 +1,32 @@
 # Gardens: ordinary cultivation, invested magic and Haven growth
 
+## Beds kept into the lean season (2026-12-16, round 3)
+
+The census (capable, 16 non-goal seeds, 150 days): after day 40 no Haven
+brought in a single garden harvest, and the beds weeded to death around day
+60. Garden duty fell from 478 turns in days 1-40 to 22 in days 41-150. Why the keeper did not work
+(5 seeds, every keeper turn): the keeper had died or left and still held the
+beds by name, so nobody volunteered (up to 160 turns in one run); or they
+were away, sheltering from an apex threat, or leading other work.
+
+Through the people who already keep the garden (`gardenCultivation.js`,
+rule keeper_cover; proof `scripts/test-garden-keeper-cover.js`):
+
+- A keeper who died or left keeps no beds. The garden goes back to whoever
+  takes it up, by the volunteer rule (green magic, green hands, plant
+  knowledge; selfish styles only for their own magic).
+- A keeper who cannot work today (away, hurt, sheltering, leading other work)
+  leaves beds that need a hand (they would weed tonight, are weedy, or a crop
+  is ripe) to the first free hand, by the same order, for the day only. The
+  keeper stays the keeper. Data switch: `gardening.json volunteer.standIn`.
+- What a bed gives in the lean season is the gardener's own: harvest x 0.8 x
+  their competence (occupation, practice, a cautious temperament's 0.9) x
+  trust. A farmer brings in more from the same bed than a cautious clerk.
+  This was already the game's rule; it only mattered once someone worked the
+  beds in winter. No new number.
+
+Measured: see evidence/2026-12-16/food/README.md, "Gardens".
+
 ## The garden revamp (2026-12-15)
 
 Steve: "Gardens need to be worth it if they're going to take that long and
