@@ -82,6 +82,8 @@ function pickKinds(Game, vid, hx, hy, n) {
 (async () => {
   const { Game } = await loadGame({ seed: SEED, mode: 'herald', fullTelemetry: false });
   await setupGame(Game);
+  // WORK FOOD (2026-12-17, design change on purpose): the food trip candidate (lean x need x leanWeight) outweighs the feeder candidates this checks; the feeder plumbing is checked on the flat day (WORKFOOD off), work food has its own proof in scripts/test-work-food.js.
+  Game.data.characterGen.workFood.on = false;
 
   if (typeof Game.vbrainScorePick !== 'function' || typeof Game.vbrainLogGate !== 'function' ||
       typeof Game.vbrainFeedExtras !== 'function' || typeof Game.vbrainOwnsDawn !== 'function') {
@@ -207,6 +209,7 @@ function pickKinds(Game, vid, hx, hy, n) {
   // within the same pre-registered 8 points. Two fresh loads (child
   // processes): feeders off (objective kinds only) and feeders on.
   const { pickPanel } = require(path.join(repo, 'scripts', 'godpath', 'pick-panel'));
+  process.env.WORKFOOD = '0'; // the panel children: the same flat day as above
   const baseArm = pickPanel({ seed: SEED, picks: PICKS, disableExtras: true });
   const treatArm = pickPanel({ seed: SEED, picks: PICKS, disableExtras: false });
   if (!baseArm.ok || !treatArm.ok) fail('panel arm failed', { baseArm, treatArm });

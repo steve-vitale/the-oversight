@@ -25,7 +25,9 @@ const path=require('path'),root=path.resolve(process.env.GARDEN_INTAKE_ROOT||pat
  fresh();const a=plot(30,'dandelion'),b={};G.gardenPlant(b,'dandelion',s.day-30);b.magicGrowth=4;b.magicYield=1.5;G.gardenPlots().push(b);v.npcAbilities[npc]=[];
  const eff=G.villagerCompetence(npc,'garden')*G.trustTaskMult(npc),ordinaryKcal=Math.round(G.plotYieldKcal(a)*.8*eff),assistedKcal=Math.round(G.plotYieldKcal(b)*.8*eff);G.resolveOneAssignment(npc,{task:'garden'});
  T.ok('actual NPC duty creates physically weighted ordinary and assisted harvest shares',v.pantry.length>0&&v.pantry.every(i=>close(i.gardenShares.ordinary,ordinaryKcal/(ordinaryKcal+assistedKcal))&&close(i.gardenShares.assisted,assistedKcal/(ordinaryKcal+assistedKcal))&&i.harvestShares[npc]===1),JSON.stringify({pantry:v.pantry,plots:G.gardenPlots()}));
- v.health={...v.health,[npc]:10};G.npcNeeds(npc).hunger=80;const meal=G.villagerMealDay(npc,G.getPerson(npc),v,{cookId:null});
+ v.health={...v.health,[npc]:10};G.npcNeeds(npc).hunger=80;
+ // WORK FOOD (2026-12-17, design change on purpose): with work food on there is no flat day production; this check is about the flat day path (WORKFOOD off), work food has its own proof in scripts/test-work-food.js.
+ const wf=G.data.characterGen.workFood.on;G.data.characterGen.workFood.on=false;let meal;try{meal=G.villagerMealDay(npc,G.getPerson(npc),v,{cookId:null});}finally{G.data.characterGen.workFood.on=wf;}
  T.ok('real NPC meal credits only consumed pantry food to gardens, not generic personal work',known('ordinary')>0&&known('assisted')>0&&close(known('ordinary')+known('assisted'),meal.drawn)&&book().unclassified.kcal>0&&book().roles.npc.kcal===book().kcal,JSON.stringify({meal,book:book()}));
  fresh();G.enterBuilding();G.stockPantry(400,'Prepared mix',{gardenShares:origin()});G.stockPantry(400,'Prepared mix');G.stockPantry(400,'Prepared mix',{gardenShares:origin('assisted')});
  T.ok('origin metadata does not split otherwise fungible food',v.pantry.length===1&&v.pantry[0].units===3);

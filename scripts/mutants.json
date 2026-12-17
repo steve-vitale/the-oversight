@@ -3478,8 +3478,8 @@
    "area": "food",
    "why": "a hungry keeper holding their own food walks to the hall for Haven's pantry",
    "file": "src/js/villager-objectives.js",
-   "find": "if ((n.hunger || 0) > 55 && pantry > 500 && !ownMeal) {",
-   "replace": "if ((n.hunger || 0) > 55 && pantry > 500) {",
+   "find": "if ((n.hunger || 0) > 55 && pantry > 500 && !ownMeal && !_ateOnce) {",
+   "replace": "if ((n.hunger || 0) > 55 && pantry > 500 && !_ateOnce) {",
    "checks": [
     {
      "cmd": "scripts/test-food-store.js"
@@ -4881,6 +4881,331 @@
    "checks": [
     {
      "cmd": "scripts/test-surplus-kept.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-flat",
+   "area": "food",
+   "why": "the flat day comes back: everyone produces whatever they did",
+   "file": "src/js/game.js",
+   "find": "const produced = _workFood ? 0 : this.villagerDayProduction(person, vid, v) * _curveProd;",
+   "replace": "const produced = this.villagerDayProduction(person, vid, v) * _curveProd;",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-ledger",
+   "area": "food",
+   "why": "the pulling-weight ledger ignores the food their work brought",
+   "file": "src/js/game.js",
+   "find": "produced: Math.round(_workFood ? (this.foodBroughtToday ? this.foodBroughtToday(vid) : 0) : produced)",
+   "replace": "produced: Math.round(produced)",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-roll",
+   "area": "food",
+   "why": "a roll decides the catch instead of a small spread inside its causes",
+   "file": "src/js/foodStore.js",
+   "find": "const spreadMul = 1 + (Number(cfg.spread) || 0) * (2 * r - 1);",
+   "replace": "const spreadMul = 0.4 + 1.2 * r;",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-no-person",
+   "area": "food",
+   "why": "who went makes no difference to what a trip brings",
+   "file": "src/js/foodStore.js",
+   "find": "const body = this.workerBody(vid);",
+   "replace": "const body = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-no-season",
+   "area": "food",
+   "why": "the season does not change what the land gives a trip",
+   "file": "src/js/foodStore.js",
+   "find": "try { if (this.seasonFoodFactor) season *= this.seasonFoodFactor(); } catch (e) { warn('trip season', e); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-no-strip",
+   "area": "food",
+   "why": "gathering never takes from the ground",
+   "file": "src/js/foodStore.js",
+   "find": "try { if (this.stripGround) this.stripGround(t, 1); } catch (e) { warn('trip strip', e); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-bare-ground",
+   "area": "food",
+   "why": "a stripped tile gives as much as a full one",
+   "file": "src/js/foodStore.js",
+   "find": "if ((t.stock || 0) <= 0) place *= 0.3;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-game-stays",
+   "area": "food",
+   "why": "game taken by a hunter never leaves the tile",
+   "file": "src/js/foodStore.js",
+   "find": "best.tt.wl[best.id]--;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-bare-deer",
+   "area": "food",
+   "why": "bare hands take deer",
+   "file": "src/js/foodStore.js",
+   "find": "if (a.difficulty === 'hard') return armed && tier >= 1.4;",
+   "replace": "if (a.difficulty === 'hard') return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-lean-job",
+   "area": "food",
+   "why": "the job they had does not shape the role they lean to",
+   "file": "src/js/foodStore.js",
+   "find": "for (const k of ['fish', 'hunt', 'cook']) if ((jl[k] || []).some(w => occ.includes(w))) { L[k] += 0.8; if (k !== 'cook') L.gather *= 0.5; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-lean-range",
+   "area": "food",
+   "why": "homebodies go out like anyone else instead of cooking",
+   "file": "src/js/foodStore.js",
+   "find": "if (prof === 'homebody') { L.cook += Number(cfg.homebodyCook) || 0; L.gather *= 0.5; L.hunt *= 0.5; L.fish *= 0.5; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-need-flat",
+   "area": "food",
+   "why": "Haven's need never changes who goes out for food",
+   "file": "src/js/foodStore.js",
+   "find": "return Math.max(0, Math.min(1, (target - days) / target));",
+   "replace": "return 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-pick-unwired",
+   "area": "food",
+   "why": "the food trip is never offered at the dawn pick",
+   "file": "src/js/villager-objectives.js",
+   "find": "try { wfPicks = this.foodWorkPick ? this.foodWorkPick(vid, pantry) : null; }",
+   "replace": "try { wfPicks = null; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-role-lost",
+   "area": "food",
+   "why": "the trip forgets its role on departure",
+   "file": "src/js/villager-objectives.js",
+   "find": "if (obj.purpose === 'forage' && obj.foodRole) v.away[vid].role = obj.foodRole;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-return-flat",
+   "area": "food",
+   "why": "the forage return pays the old haul, not the trip's catch",
+   "file": "src/js/game.js",
+   "find": "const _fCatch = _wfOn ? this.foodTripCatch(rid, away, Math.min(partsAway, away.duration || partsAway), _fRoll) : null;",
+   "replace": "const _fCatch = null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-water-carry",
+   "area": "food",
+   "why": "a villager's water run carries 2-4 L again",
+   "file": "src/js/villager-objectives.js",
+   "find": "n = Math.max(0, Math.min(Math.round(12 * _wc * _wsf * (0.85 + 0.3 * _wr)), Math.max(0, _wcap - _whave)));",
+   "replace": "n = n;",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-water-room",
+   "area": "food",
+   "why": "a water run overfills the cistern",
+   "file": "src/js/villager-objectives.js",
+   "find": "Math.max(0, _wcap - _whave)));",
+   "replace": "999));",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-cook-twice",
+   "area": "food",
+   "why": "a home cook works the racks every part, not once a day",
+   "file": "src/js/foodStore.js",
+   "find": "if (v.homeCookDay[vid] === d) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-eat-loop",
+   "area": "food",
+   "why": "hunger sends them back to the hall every part instead of to work",
+   "file": "src/js/villager-objectives.js",
+   "find": "var _ateOnce = !!(this.workFoodOn && this.workFoodOn() && o.eatDay === _eatToday);",
+   "replace": "var _ateOnce = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-next-job",
+   "area": "food",
+   "why": "a villager home with the job done idles until dawn",
+   "file": "src/js/villager-objectives.js",
+   "find": "var _nextJob = !!(this.workFoodOn && this.workFoodOn()) && (this.dayPart || 0) < 3;",
+   "replace": "var _nextJob = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-crumb-floor",
+   "area": "food",
+   "why": "a villager short by most of a piece stops eating (the floor alone)",
+   "file": "src/js/game.js",
+   "find": "else if (effectiveKcal <= SLAB_KCAL && need * 2 >= effectiveKcal) units = 1;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-fish-any-size",
+   "area": "food",
+   "why": "a fisher lands any fish the water holds, whatever its size (the uniform pick)",
+   "file": "src/js/foodStore.js",
+   "find": "          if (a.difficulty === 'hard') return armed && tier >= 1.4;",
+   "replace": "          if (role === 'fish') return true;\n          if (a.difficulty === 'hard') return armed && tier >= 1.4;",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-fish-no-carry",
+   "area": "food",
+   "why": "a day lands and carries any amount of fish",
+   "file": "src/js/foodStore.js",
+   "find": "if (a.calories * share > room) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-fish-stock-size",
+   "area": "food",
+   "why": "a water holds big fish as many as small ones",
+   "file": "src/js/game.js",
+   "find": "if (ref > 0 && cal > ref) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-take-stock-untouched",
+   "area": "food",
+   "why": "what is taken stays in the water and on the ground",
+   "file": "src/js/foodStore.js",
+   "find": "          best.tt.wl[best.id]--;\r\n",
+   "replace": "\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
     }
    ]
   }

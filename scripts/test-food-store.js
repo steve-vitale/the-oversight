@@ -31,6 +31,8 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   const seed = Number(process.argv[2]) || 7;
   const { Game: G } = await loadGame({ seed });
   await quietLog(() => setupGame(G, 'Columbus, Ohio'));
+  // WORK FOOD (2026-12-17, design change on purpose): with work food on there is no flat day production; this check is about the flat day path (WORKFOOD off), work food has its own proof in scripts/test-work-food.js.
+  G.data.characterGen.workFood.on = false;
   const v = G.state.village;
   const cfg = G.data.characterGen.sharingPot;
   const ids = (v.roster || []).filter(id => id !== G.villagerId && G.getPerson(id) && !G.getPerson(id).dead);

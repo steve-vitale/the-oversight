@@ -45,7 +45,10 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   v.gives = {}; G.npcNeeds(a).hunger = 0;
   const own0 = G.ownStoreKcal(a), pk0 = pk();
   const r = G.villagerMealDay(a, p, v, {});
-  const surplus = 9000 - r.ate;
+  // the surplus is what the day brought beyond their own meal (kcalPerDay);
+  // r.ate also counts any refused share eaten at the fire, so it cannot set
+  // the yardstick for where the refused share went.
+  const surplus = r.produced - p.kcalPerDay;
   ok('the meal day saw a surplus', r.produced >= 9000 - 1 && surplus > 3000, JSON.stringify(r));
   ok('a full pantry takes nothing', pk() <= pk0, pk0 + ' -> ' + pk());
   ok('the ledger records nothing given when nothing was stored', (v.gives[a] || 0) === 0, JSON.stringify(v.gives));

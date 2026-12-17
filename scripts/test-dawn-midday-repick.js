@@ -91,6 +91,8 @@ function setIdle(Game, vid) {
 (async () => {
   const { Game } = await loadGame({ seed: SEED, mode: 'herald', fullTelemetry: false });
   await setupGame(Game);
+  // WORK FOOD (2026-12-17, design change on purpose): the once-a-day commitment this checks is the WORKFOOD-off rule; with work food on, a villager home with the job done and daylight left takes up the next job (proved in scripts/test-work-food.js).
+  Game.data.characterGen.workFood.on = false;
 
   if (typeof Game.vbrainShouldRefresh !== 'function' ||
       typeof Game.vbrainMarkPerception !== 'function' ||

@@ -7124,6 +7124,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const kcal = Math.round(R(300, 600) * eff * (dep.depleted > 0 ? vigorMult : 0.3) * cornucopia);
         // less to find when the land is stripped — scarcity is real
         this.stockPantry(kcal, 'Foraged food', {harvestShares:this.harvestOrigin(vid), foodKind:'plant'});
+        try { if (this.noteFoodBrought) this.noteFoodBrought(vid, kcal); } catch (eB) { console.warn('[workFood] brought forage', eB); }
         let landNote = '';
         if (dep.depleted === 0) {
           landNote = ` The ${dep.zone} are picked clean — ${first} found scraps. The village needs new ground.`;
@@ -7205,6 +7206,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const injuryRisk = temp === 'bold' ? 0.22 : temp === 'cautious' ? 0.08 : 0.15;
         const injuryRoll = Math.max(0.03, injuryRisk / Math.max(0.7, comp));
         if (kcal > 0) this.stockPantry(kcal, 'Game meat', { foodKind: 'meat' });
+        try { if (kcal > 0 && this.noteFoodBrought) this.noteFoodBrought(vid, kcal); } catch (eB) { console.warn('[workFood] brought hunt', eB); }
         // VILLAGE LEARNS THE ANIMAL (longsim knowledge r6 2026-10-12): the
         // hunt resolves a REAL species from REAL wildlife, but the identity
         // was discarded — the pantry got anonymous 'Game meat' and nobody
@@ -7372,6 +7374,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             }
           }
           if (kcal > 0) this.stockPantry(kcal, 'Garden harvest', { harvestShares: this.harvestOrigin(vid), gardenShares:this.blendGardenShares(gardenParts) });
+          try { if (kcal > 0 && this.noteFoodBrought) this.noteFoodBrought(vid, kcal); } catch (eB) { console.warn('[workFood] brought garden', eB); }
           this.say(`🌱 ${first} works the garden — watered, weeded, turned${n ? `, and brings in a harvest (+${kcal} kcal to the pantry)` : '. Nothing ripe yet'}.`);
           try { this.creditDeed && this.creditDeed(vid, 'gardening'); } catch (e) { console.warn('[tracks] deed', e); }
           this.bumpTrust(vid, 1, 'worked the garden');
@@ -7388,34 +7391,32 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const ft = this.tileAt(fx, fy);
           if (!ft || (ft.type !== 'creek' && ft.type !== 'pond' && ft.type !== 'wetland')) continue;
           const wl = ft.wildlife || this.backfillWildlife(ft, fx, fy, ft.type === 'pond' ? 'creek' : ft.type);
-          if (!FISH_IDS.some(id => (wl[id] || 0) > 0)) continue;
+          if (!Object.keys(wl).some(id => (wl[id] || 0) > 0 && (FISH_IDS.includes(id) || ((this.data.animals || []).find(q => q.id === id) || {}).waterAffinity === 'in'))) continue;
           const fd = Math.abs(fx - 4) + Math.abs(fy - 4);
-          if (!best || fd < best.d) best = { t: ft, wl, d: fd };
+          if (!best || fd < best.d) best = { t: ft, wl, d: fd, x: fx, y: fy };
         }
         if (!best) {
           this.say(`🎣 ${first} walked the banks — the water's fished out. Nothing to catch. It'll come back if it rests.`);
         } else {
-          // FISH YIELD (bal-survival 2026-10-10): a day's work with a net
-          // is 2-4 fish, not 1-3. The creek feeds people who work it —
-          // this is the honest alternative to foraging, not a trickle.
-          let takes = Math.max(1, Math.round(R(2, 4) * eff));
+          // FISH BY CAUSE (w14 broken-build finding 1, 2026-12-17): the day's
+          // catch is what this water holds, what this person can land and
+          // carry, and it comes off the stock (foodStore.js takeGameNear, the
+          // same rules as a fishing trip). The old pick was uniform across the
+          // region's fish: a 30,000 kcal pirarucu as likely as a piranha. The
+          // one draw moves the count of fish by less than one.
+          const FC = (this.workFoodCfg ? this.workFoodCfg().fish : null) || {};
+          let fParts = Number(FC.dutyParts) || 3;
           // WATER BREATHING (2026-12-16): a holder dives once a day here; the
           // dive costs the time of one fish (godpath.js villagerDive).
-          try { const GPd = (globalThis.Scattering || {}).Godpath; if (GPd && GPd.villagerDive && GPd.villagerDive(this, vid, best.t.type)) takes = Math.max(0, takes - 1); }
+          try { const GPd = (globalThis.Scattering || {}).Godpath; if (GPd && GPd.villagerDive && GPd.villagerDive(this, vid, best.t.type)) fParts = Math.max(0, fParts - 1 / (Number(FC.takesPerPart) || 1.5)); }
           catch (eD) { console.warn('[godpath] villager dive', eD); }
-          let fkcal = 0, fn = 0;
-          for (let i = 0; i < takes; i++) {
-            const avail = FISH_IDS.filter(id => (best.wl[id] || 0) > 0);
-            if (!avail.length) break;
-            const fid = avail[Math.floor(Math.random() * avail.length)];
-            best.wl[fid]--; if (best.wl[fid] <= 0) delete best.wl[fid];
-            const adef = (this.data.animals || []).find(a => a.id === fid) || { calories: 200 };
-            fkcal += Math.round((adef.calories || 200) * eff);
-            fn++;
-          }
+          const fx0 = best.x, fy0 = best.y;
+          const got = this.takeGameNear(vid, fx0, fy0, 'fish', fParts, Math.random(), eff);
+          const fkcal = got.kcal, fn = got.takes;
           if (fkcal > 0) this.stockPantry(fkcal, 'Fish catch', { foodKind: 'meat' });
-          this.say(`🎣 ${first} worked the creek — ${fn} fish, +${fkcal} kcal to the pantry.`);
-          try { this.creditDeed && this.creditDeed(vid, 'fishing'); } catch (e) { console.warn('[tracks] deed', e); }
+          try { if (fkcal > 0 && this.noteFoodBrought) this.noteFoodBrought(vid, fkcal); } catch (eB) { console.warn('[workFood] brought fish', eB); }
+          this.say(fn > 0 ? `🎣 ${first} worked the water — ${got.what}, +${fkcal} kcal to the pantry.` : `🎣 ${first} worked the water all day and landed nothing they could bring home.`);
+          // (the fishing deed is credited by takeGameNear when a fish is landed)
           this.bumpTrust(vid, 1, 'worked the creek for fish');
         }
       } else if (a.task === 'cook') {
@@ -11413,9 +11414,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const n = t.wildlife[sid];
           if (n <= 0) { delete t.wildlife[sid]; continue; }
           const fish = isFish(sid);
-          const kCap = fish ? fishK : K;
-          // growth rate ~20%/day (35% for fish), capped by K
-          const growth = n * (fish ? 0.35 : 0.2) * (1 - n / kCap);
+          // A WATER HOLDS FISH BY SIZE (w14 broken-build finding 1, 2026-12-17):
+          // a reach of water feeds a few big fish or many small ones, and a
+          // big fish breeds slowly. Fish of up to workFood.fish.stockRefKcal
+          // keep the old 24 a tile at 35% a day; a bigger one fewer and slower
+          // by its size (a 2,000 kcal rohu 6 a tile, a 30,000 kcal pirarucu 1).
+          let kCap = fish ? fishK : K, rate = fish ? 0.35 : 0.2;
+          if (fish) {
+            const fdef = (this.data.animals || []).find(a => a.id === sid);
+            const ref = Number((((this.data.characterGen || {}).workFood || {}).fish || {}).stockRefKcal) || 0;
+            const cal = (fdef && fdef.calories) || 0;
+            if (ref > 0 && cal > ref) { const sz = ref / cal; kCap = Math.max(1, Math.round(fishK * sz)); rate = 0.35 * Math.sqrt(sz); }
+          }
+          // growth rate ~20%/day (35% for small fish), capped by K
+          const growth = n * rate * (1 - n / kCap);
           t.wildlife[sid] = Math.min(kCap, Math.round(n + growth + (Math.random() < 0.3 ? 1 : 0)));
           // natural death: 5%/day
           if (Math.random() < 0.05 && t.wildlife[sid] > 0) {
@@ -18099,9 +18111,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // the ground they chose and on what this forager knows how
               // to find. One draw, as before; the brain shapes it.
               const _fRoll = Math.random();
-              const _fBase = (typeof this.vbrainForageYield === 'function')
-                ? this.vbrainForageYield(rid, away, _fRoll) : (200 + Math.floor(_fRoll * 400));
-              const kcal = Math.round(_fBase * cornucopia);
+              // WORK FOOD (foodStore.js foodTripCatch, Steve 2026-12-17): the
+              // trip brings what the place held for this person, part by part
+              // worked: the ground and what they know of it, the season, the
+              // game or fish actually there, their own body. The one draw is
+              // a small spread inside those causes. WORKFOOD=0: the old haul.
+              const _wfOn = !!(this.workFoodOn && this.workFoodOn());
+              const _fCatch = _wfOn ? this.foodTripCatch(rid, away, Math.min(partsAway, away.duration || partsAway), _fRoll) : null;
+              const _fBase = _fCatch ? _fCatch.kcal : ((typeof this.vbrainForageYield === 'function')
+                ? this.vbrainForageYield(rid, away, _fRoll) : (200 + Math.floor(_fRoll * 400)));
+              const kcal = Math.round(_fBase * (_fCatch && _fCatch.role !== 'gather' ? 1 : cornucopia));
+              const _fKind = _fCatch ? _fCatch.kind : 'greens';
+              const _fDid = _fCatch && _fCatch.role === 'hunt' ? 'hunting' : _fCatch && _fCatch.role === 'fish' ? 'fishing' : 'foraging the wilds';
+              const _fWhat = _fCatch && _fCatch.what ? ' (' + _fCatch.what + ')' : '';
+              try { if (_wfOn && this.noteFoodBrought) this.noteFoodBrought(rid, kcal); } catch (eB) { console.warn('[workFood] brought', eB); }
               // PLACE LORE (placeLore.js): a forager who came home tells what
               // the ground gave; heard at the fire.
               try { if (this.placeLoreVillagerHaul) this.placeLoreVillagerHaul(rid, away, kcal); } catch (eL) { console.warn('[placeLore] haul', eL); }
@@ -18115,14 +18138,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // A KEEPER'S SHARE (agent decision on Q25/Q26, 2026-12-16): who
               // forages for themself keeps their share in their own store
               // (foodStore.js); a full store sends the rest to the pantry.
-              const keptR = this.keepHaul ? this.keepHaul(rid, kcal, this.catchKindNamed('greens')) : 0;
+              const keptR = this.keepHaul ? this.keepHaul(rid, kcal, this.catchKindNamed(_fKind)) : 0;
               const dgEasedR = this._depositGateHoldback(rid, kcal - keptR, 'return');
               const depKcalR = kcal - keptR - dgEasedR;
-              if (depKcalR > 0) this.stockPantry(depKcalR, 'Foraged food', {harvestShares:this.harvestOrigin(rid), foodKind:'plant'});
+              if (depKcalR > 0) {
+                if (_fKind === 'greens') this.stockPantry(depKcalR, 'Foraged food', {harvestShares:this.harvestOrigin(rid), foodKind:'plant'});
+                else this.stockPantry(depKcalR, _fKind === 'fish' ? 'Fish catch' : 'Game meat', { foodKind: 'meat' });
+              }
               // Only announce if you're at Haven to see it.
               if (this.map.px === hx && this.map.py === hy) {
-                if (dgEasedR > 0) this.say(`🌿 ${first} returns from foraging the wilds: +${depKcalR} kcal to the pantry — the shelves are full, so ${dgEasedR} kcal is eaten at the fire instead.`);
-                else this.say(`🌿 ${first} returns from foraging the wilds: +${kcal} kcal to the pantry.`);
+                if (dgEasedR > 0) this.say(`🌿 ${first} returns from ${_fDid}${_fWhat}: +${depKcalR} kcal to the pantry — the shelves are full, so ${dgEasedR} kcal is eaten at the fire instead.`);
+                else if (kcal > 0) this.say(`🌿 ${first} returns from ${_fDid}${_fWhat}: +${kcal} kcal to the pantry.`);
+                else this.say(`🌿 ${first} returns from ${_fDid} with nothing. The ground gave nothing today.`);
               }
               this.bumpTrust(rid, 1, 'foraged the wilds for the village');
               // XP COVERAGE (2026-11-14): food carried home from the wilds
@@ -32346,7 +32373,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (opts.round === 'floor1') {
           units = Math.floor(need / effectiveKcal);
           if (units <= 0) {
+            // THE NEAREST PIECE (work food, 2026-12-17): a villager still
+            // short by half a piece or more takes it whole (Steve's
+            // 2026-10-14 no-fractionating ruling, finding #121); a smaller
+            // crumb waits. With the day's food all drawn from the pantry
+            // (no flat day), the floor alone left people at ~70% of their
+            // need every day with full stores. Slabs still stop the draw.
             if (!drewAny) units = 1;
+            else if (effectiveKcal <= SLAB_KCAL && need * 2 >= effectiveKcal) units = 1;
             else { stoppedForCrumbs = true; break; }
           }
           units = Math.min(item.units, units);
@@ -33586,7 +33620,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // SEASON AND PLACE (villagePressure.js, Steve 2026-11-15): the landing
       // region's season sets what the land gives, plenty or barren.
       try { if (this.seasonFoodFactor) _curveProd *= this.seasonFoodFactor(); } catch (e) { console.warn('[pressure] season food', e); }
-      const produced = this.villagerDayProduction(person, vid, v) * _curveProd;
+      // WORK FOOD (foodStore.js, Steve 2026-12-17: "tie to work ... it should
+      // be tied to reality."): no flat day's production. What a villager's
+      // work found came home already, as items, on the trip or duty that
+      // found it (foodTripCatch, resolveOneAssignment); the meal below eats
+      // from their own store and the pantry. WORKFOOD=0 restores the flat
+      // day for measurement only.
+      const _workFood = !!(this.workFoodOn && this.workFoodOn());
+      const produced = _workFood ? 0 : this.villagerDayProduction(person, vid, v) * _curveProd;
       // CONTRIBUTION LEDGER (grit): what they actually brought today, and what
       // was expected of them. The freeloader pipeline reads the rolling window.
       v.contribLog = v.contribLog || {};
@@ -33596,7 +33637,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // village can't throw "Cannot set properties of undefined" (break-it
       // food layer 3, seed 7: empty pantry + low production hit the write).
       v.health = v.health || {};
-      v.contribLog[vid] = { produced: Math.round(produced), expected: Math.round(this.villagerExpectedDaily(person, vid, v)), day: this.state.scholar.day };
+      v.contribLog[vid] = { produced: Math.round(_workFood ? (this.foodBroughtToday ? this.foodBroughtToday(vid) : 0) : produced), expected: Math.round(this.villagerExpectedDaily(person, vid, v)), day: this.state.scholar.day };
       // KNOWLEDGE SPREAD (Steve 2026-10-09, tweak B): a day working the land
       // teaches. Food-skilled people learn faster; everyone learns something
       // eventually. What one villager learns, the fireside spreads.
@@ -33833,7 +33874,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.say(`${first} went to sleep hungry. Nobody says anything.`);
         }
       }
-      return { ate, gave: gave + potIn, drawn: pile.taken, fasting, pot: potSharer, potIn, kept, storeAte, kind: catchK ? catchK.kind : null, produced };
+      // With the cap door on, what they gave is what the pantry took, and the
+      // refused share they ate is eaten: eaten + given + kept = the day's catch.
+      const _refusedAte = capdoorOn ? Math.max(0, refused - refusedKept) : 0;
+      return { ate: ate + _refusedAte, gave: (capdoorOn ? stored : gave) + potIn, drawn: pile.taken, fasting, pot: potSharer, potIn, kept, storeAte, kind: catchK ? catchK.kind : null, produced };
     },
 
     // sharesThePot(person, trust): does this villager eat from the communal
