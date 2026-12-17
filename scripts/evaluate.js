@@ -12,6 +12,8 @@ function plan(id,out,sourceRoot=root){
   }else if(suite.seeds){
     if(path.resolve(sourceRoot)!==root)throw Error('This tool runs its own root; invoke its own evaluate.js in the frozen comparison root.');
     Object.assign(env,{SEEDS:suite.seeds,POLICIES:suite.policies.join(','),DAYS:String(suite.days),JOBS:'8',OUT:out||'<fresh-report.json>',CASE_TIMEOUT_SECONDS:'600'});
+    // A suite's own switches (sim-value LANDING, SV_ARM and the bot sits it names).
+    Object.assign(env,suite.env||{});
   }
   return {suite:id,...suite,automated:true,executable:process.execPath,args,env,cwd:root};
 }

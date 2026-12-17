@@ -14,6 +14,13 @@
 //        [--confirm-baseline <file.json|runs.jsonl>] [--confirm-runs <runs.jsonl>[,..]]
 //        [--no-confirm]
 //        [--write-confirm-baseline --reference <what the game is>]
+//        [--landing fixed|varied]
+// --landing varied (or SIM_LANDING=varied): every run lands where and when
+// its seed says (sim-harness), not on the one woodland-fall landing the goals
+// were baselined on (2026-12-17 review: no fixed run ever met a lean season).
+// It is an added report, never a gate: no baseline, no slip check, no
+// baseline written; the goals print as measured, then by start season and
+// region.
 // Screen 16, confirm 64 (Steve 2026-12-16, docs/godpath/STEVE-ANSWERS.md,
 // "Evidence size and goal slips"): the 16 goal seeds are a screen. A goal
 // (per policy) met in the baseline (scripts/goals-baseline.json, same seeds
@@ -287,7 +294,7 @@ function exitCode(verdicts) { return verdicts.some(v => v.verdict === 'confirmed
 // Runs a list of jobs. A job found among saved runs is reused; with --from
 // (only saved runs) a missing one is an error, otherwise it is run.
 async function runJobs(list, par, saved, from, t0, reuse) {
-  const find = (pool, j) => pool && pool.find(r => !r.error && r.policy === j.policy && r.arm === j.arm && r.seed === j.seed && r.days === j.days);
+  const find = (pool, j) => pool && pool.find(r => !r.error && r.policy === j.policy && r.arm === j.arm && r.seed === j.seed && r.days === j.days && landingMode(r) === (j.landing || 'fixed'));
   const results = list.map(j => find(reuse, j) || (saved && find(saved, j)) || null);
   if (reuse) console.log(`  ${list.filter(j => find(reuse, j)).length} of ${list.length} runs reused from --confirm-runs`);
   if (saved) return results.map((r, i) => r || Object.assign({}, list[i], { error: 'not in ' + from }));
@@ -300,6 +307,23 @@ async function runJobs(list, par, saved, from, t0, reuse) {
   }));
   fs.rmSync(tmp, { recursive: true, force: true });
   return results;
+}
+// A run's landing mode (runs saved before landings were read are fixed).
+function landingMode(r) { return (r && r.start && r.start.mode) || 'fixed'; }
+// The goals' runs by start season and by start region (arm 'none' only, one
+// row per policy and seed): Havens lost, runs won, mean last day, lean days.
+function byLanding(results) {
+  const out = {};
+  for (const r of results) {
+    if (!r || r.error || r.arm !== 'none') continue;
+    const P = out[r.policy] = out[r.policy] || { season: {}, region: {} };
+    for (const [k, v] of [['season', (r.start || {}).season || '?'], ['region', (r.start || {}).region || '?']]) {
+      const c = P[k][v] = P[k][v] || { runs: 0, lost: 0, won: 0, dayTotal: 0, leanRuns: 0 };
+      c.runs++; if (r.communityLost) c.lost++; if (r.won) c.won++; c.dayTotal += r.day || 0; if ((r.leanDays || 0) > 0) c.leanRuns++;
+    }
+  }
+  for (const P of Object.values(out)) for (const k of ['season', 'region']) for (const c of Object.values(P[k])) { c.meanDay = Math.round(c.dayTotal / c.runs); delete c.dayTotal; }
+  return out;
 }
 // A mutant of the eval itself can be judged on saved runs; one of the game
 // cannot (the saved runs were made without it).
@@ -339,15 +363,20 @@ async function main(argv) {
   const policies = opt('--policies', null) ? opt('--policies').split(',') : SPEC.policies;
   const par = Math.max(1, Number(opt('--par', Math.max(1, Math.min(8, os.cpus().length - 1)))));
   const days = Number(opt('--days', SPEC.days));
+  const landing = opt('--landing', process.env.SIM_LANDING || 'fixed');
+  if (!/^(fixed|varied)$/.test(landing)) { console.error('--landing must be fixed or varied'); return 2; }
+  if (landing === 'varied' && (has('--write-baseline') || writeConfirm)) { console.error('varied landing is a report, never a baseline'); return 2; }
+  // Children inherit it (runProbe copies process.env).
+  process.env.SIM_LANDING = landing;
   const longSeeds = writeConfirm ? SPEC.confirm.seeds.slice() : SPEC.seeds.slice(0, Math.min(SPEC.long.seeds, seeds.length));
   const jobs = new Map();
   for (const g of goals) {
-    if (g.panel === 'long') { for (const s of longSeeds) jobs.set(`${SPEC.long.policy}|none|${s}|${SPEC.long.days}`, { policy: SPEC.long.policy, arm: 'none', seed: s, days: SPEC.long.days }); continue; }
-    for (const pol of (g.policies || policies).filter(p => policies.includes(p))) for (const arm of g.arms) for (const s of seeds) jobs.set(`${pol}|${arm}|${s}|${days}`, { policy: pol, arm, seed: s, days });
+    if (g.panel === 'long') { for (const s of longSeeds) jobs.set(`${SPEC.long.policy}|none|${s}|${SPEC.long.days}`, { policy: SPEC.long.policy, arm: 'none', seed: s, days: SPEC.long.days, landing }); continue; }
+    for (const pol of (g.policies || policies).filter(p => policies.includes(p))) for (const arm of g.arms) for (const s of seeds) jobs.set(`${pol}|${arm}|${s}|${days}`, { policy: pol, arm, seed: s, days, landing });
   }
   const list = [...jobs.values()];
   const t0 = Date.now();
-  console.log(`goals: ${goals.length} goals, ${list.length} runs, par ${par}${process.env.SIM_MUTANT ? ', mutant ' + process.env.SIM_MUTANT : ''}`);
+  console.log(`goals: ${goals.length} goals, ${list.length} runs, par ${par}${landing === 'varied' ? ', varied landing (a report, not a gate)' : ''}${process.env.SIM_MUTANT ? ', mutant ' + process.env.SIM_MUTANT : ''}`);
   // --from <runs.jsonl>: measure saved runs again (a measure change) instead
   // of running them. Never with a mutant, never to write a baseline unless
   // every run the goals need is there.
@@ -358,7 +387,7 @@ async function main(argv) {
   const errors = results.filter(r => r.error);
   const get = (pol, arm, d) => seeds.map(s => results.find(r => !r.error && r.policy === pol && r.arm === arm && r.seed === s && r.days === d) || null);
   const report = { schemaVersion: 1, source: from ? 'runs from ' + path.basename(path.dirname(path.resolve(from))) : sourceHash(), mutant: process.env.SIM_MUTANT ? path.basename(process.env.SIM_MUTANT) : null,
-    seeds, days, policies, node: process.version, at: new Date().toISOString(), errors: errors.map(e => `${e.policy}/${e.arm}/${e.seed}: ${e.error}`), goals: [] };
+    seeds, days, policies, landing, node: process.version, at: new Date().toISOString(), errors: errors.map(e => `${e.policy}/${e.arm}/${e.seed}: ${e.error}`), goals: [] };
   for (const g of goals) {
     const entry = { id: g.id, steve: g.steve, thresholdBy: g.thresholdBy, ledger: g.ledger, perPolicy: {} };
     const pols = g.panel === 'long' ? [SPEC.long.policy] : (g.policies || policies).filter(p => policies.includes(p));
@@ -380,10 +409,16 @@ async function main(argv) {
   console.log(`\n${'goal'.padEnd(28)} ${'met'.padEnd(5)} by policy`);
   for (const e of report.goals) console.log(`${e.id.padEnd(28)} ${(e.met ? 'yes' : 'NO').padEnd(5)} ${Object.entries(e.perPolicy).map(([p, m]) => `${p}:${m.met ? 'yes' : 'no'} ${JSON.stringify(m.metrics || m.note)}`).join('  ')}`);
   if (errors.length) console.log(`\n${errors.length} runs failed:\n  ` + report.errors.slice(0, 10).join('\n  '));
+  report.byLanding = byLanding(results);
+  if (landing === 'varied') {
+    console.log('\nVaried landing, by start season and region (arm none): runs, Havens lost, won, mean last day, runs with a lean day');
+    for (const [pol, P] of Object.entries(report.byLanding)) for (const k of ['season', 'region']) console.log(`  ${pol} by ${k}: ` + Object.entries(P[k]).sort((a, b) => b[1].runs - a[1].runs).map(([v, c]) => `${v} ${c.runs} (lost ${c.lost}, won ${c.won}, day ${c.meanDay}, lean ${c.leanRuns})`).join('; '));
+    console.log('\nVaried landing is an added report: no baseline comparison, no slip check.');
+  }
   // ---- baseline comparison: the screen
   const basePath = path.resolve(ROOT, opt('--baseline', 'scripts/goals-baseline.json'));
   let slipped = [], screen = [], verdicts = [], unjudged = null, confirmResults = [];
-  if (!writeConfirm && fs.existsSync(basePath) && !has('--write-baseline')) {
+  if (landing === 'fixed' && !writeConfirm && fs.existsSync(basePath) && !has('--write-baseline')) {
     const base = JSON.parse(fs.readFileSync(basePath, 'utf8'));
     const comparable = JSON.stringify(base.seeds) === JSON.stringify(seeds) && base.days === days;
     if (!comparable) console.log('\nbaseline not comparable (different seeds or days): no slip check');
@@ -472,4 +507,4 @@ function markdown(r) {
 }
 
 if (require.main === module) main().then(c => process.exit(c), e => { console.error(e && e.stack || e); process.exit(2); });
-module.exports = { MEASURE, spearman, sourceHash, screenSlips, confirmSeeds, confirmPlan, gather, bootstrapMet, judgeSlip, baselineFromRuns, exitCode, main };
+module.exports = { byLanding, landingMode, MEASURE, spearman, sourceHash, screenSlips, confirmSeeds, confirmPlan, gather, bootstrapMet, judgeSlip, baselineFromRuns, exitCode, main };

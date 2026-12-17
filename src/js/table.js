@@ -1271,6 +1271,19 @@
           try { if (typeof this.recordLegend === 'function') this.recordLegend({ outcome: 'subjugated', frame: T.path || null }); } catch (e) { console.warn('table subjugated legend', e); }
         }
       }
+      // THE RUN'S END, NAMED (2026-12-17 whole-game review): every Table
+      // ending records state.runEnd, like every other ending. A downgraded
+      // walk (a lost door, a smaller door walked to its end) is the most
+      // common Table ending and used to record nothing, so the sims filed
+      // it as an unnamed game over. Rock bottom names itself below.
+      if (!rockBottom) {
+        try {
+          const day = ((this.state.scholar || {}).day) || 0;
+          this.state.runEnd = lost
+            ? { reason: 'table-downgraded', day, path: T.path || null, seat: T.seat || null, failed: (T.failedDoors || []).slice() }
+            : { reason: 'table-won', day, path: T.path || null, seat: T.seat || null, winTier: T.winTier || null };
+        } catch (e) { console.warn('table run end', e); }
+      }
       // SAD WINNERS (Steve 2026-11-15: "some endings are basically just that
       // you survived, barely. No winning planet or people back, no
       // intergalactic standing. Just sad winners of a messed up game."):
