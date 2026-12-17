@@ -1773,6 +1773,24 @@
           return;
         }
       } catch (e) {}
+      // THE GARDEN KEEPER STAYS (w8 2026-12-17): the standing caretaker
+      // order binds like the medic duty ("caretaker order stays at Haven",
+      // villager-brain vbrain_duty_respects_garden_keeper; "A standing order
+      // is not weighed: it binds."). Only DUTY ads were held back, so a
+      // keeper could still walk out on a voluntary forage or errand and the
+      // beds lost the hand that was named for them. A picked outdoor
+      // objective becomes chore work at home; LEAVE above is exempt, and an
+      // order the player lifts (setGardenKeeper) frees them.
+      try {
+        if (v.gardenKeeper === rid && this.gardenPlots && this.gardenPlots().length) {
+          o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor';
+          o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = 2 + Math.floor(R() * 2);
+          o.chore = pick(['fire', 'repair', 'sweep', 'cook']);
+          o.targetVid = null; o.companion = null;
+          v.gardenKeeperBlocked = (v.gardenKeeperBlocked || 0) + 1;
+          return;
+        }
+      } catch (e) { console.warn('[objectives] garden keeper stays', e && e.message); }
       var dg = this.objDanger(rid, o.tx, o.ty, hx, hy);
       if (dg.verdict === 'go') {
         // RALLY-GUARD (win-drives 2026-11-03, Drive 1): the danger check

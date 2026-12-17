@@ -89,5 +89,45 @@ const T = K.reporter('test-garden-home');
   finally { G.gardenMagicPlan = plan0; }
   T.ok('a green hand at the new fire casts on its beds', at.indexOf(here) >= 0, JSON.stringify(at));
   T.ok('a green hand left at (4,4) does not', at.indexOf(away) < 0, JSON.stringify(at));
+
+  T.section('5. the standing keeper stays at the fire');
+  // "caretaker order stays at Haven" (villager-brain): a voluntary forage
+  // the keeper picked becomes work at home; anyone else walks out. The
+  // danger read is held at "go" so only the order is under test.
+  const H = G.gardenHome(), vv = G.state.village;
+  const keeper = here, other = people[2];
+  for (const id of [keeper, other]) { vv.nodePos[id] = { nx: H.x, ny: H.y }; if (vv.away) delete vv.away[id]; }
+  const ready = (id) => Object.assign(G.objOf(id), { kind: 'FORAGE', purpose: 'forage', state: 'ready', indoor: false, tx: H.x, ty: Math.max(0, H.y - 1), companion: null, targetVid: null, solo: true });
+  const danger0 = G.objDanger;
+  G.objDanger = function () { return { verdict: 'go' }; };
+  try {
+    vv.gardenKeeper = keeper;
+    ready(keeper); ready(other);
+    G.objMaybeDepart(keeper, G.npcNode(keeper), true, H.x, H.y);
+    G.objMaybeDepart(other, G.npcNode(other), true, H.x, H.y);
+    T.ok('the keeper does not walk out on a forage they picked', !(vv.away || {})[keeper] && G.objOf(keeper).kind === 'HAVEN_CHORE' && G.gardenKeeperReady(keeper),
+      JSON.stringify({ away: (vv.away || {})[keeper] || null, kind: G.objOf(keeper).kind }));
+    T.ok('control: someone not keeping the beds does walk out', !!(vv.away || {})[other], JSON.stringify(G.objOf(other)));
+    vv.gardenKeeper = null; ready(keeper);
+    G.objMaybeDepart(keeper, G.npcNode(keeper), true, H.x, H.y);
+    T.ok('with the order lifted, the same person walks out', !!(vv.away || {})[keeper]);
+  } finally { G.objDanger = danger0; }
+
+  T.section('6. the rest of home is the new fire too');
+  const fearOf = () => people.slice(0, 3).map(id => G.npcNeeds(id).fear || 0).reduce((a, b) => a + b, 0);
+  for (const id of people) G.npcNeeds(id).fear = 0;
+  G.map.px = 4; G.map.py = 4;
+  G.villageEvent('monster_attack');
+  T.ok('standing on the old Haven ground, an attack does not rattle the new fire', fearOf() === 0, String(fearOf()));
+  G.map.px = H.x; G.map.py = H.y;
+  G.villageEvent('monster_attack');
+  T.ok('at the new fire, an attack rattles its people', fearOf() > 0, String(fearOf()));
+  // walking out from home clears the home tile's cached grounds
+  const homeTile = G.tileAt(H.x, H.y);
+  homeTile.detail = [['marker']];
+  G.state.scholar.insideHaven = false;
+  const nb = [[H.x + 1, H.y], [H.x - 1, H.y], [H.x, H.y + 1], [H.x, H.y - 1]].find(([x, y]) => x >= 0 && x <= 8 && y >= 0 && y <= 8);
+  try { G.travelTo(nb[0], nb[1], true); } catch (e) { console.warn('[test-garden-home] travel', e && e.message); }
+  T.ok('leaving the new fire clears its tile\'s grounds, as leaving Haven did', homeTile.detail === null, JSON.stringify({ at: [G.map.px, G.map.py], nb }));
   T.done();
 })().catch(e => { console.error(e && e.stack || e); process.exit(1); });
