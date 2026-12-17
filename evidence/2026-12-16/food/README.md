@@ -6,6 +6,111 @@ Commits on agent/w9: e475c1036b (engine), 7cd86545c8 (play loop Feed it card),
 79f42a6271 (bots put food by and feed; taste probe), 34ae90057a (the card
 fits one phone screen), b6d00f9436 (phone and taste evidence).
 
+## Follow-up after review: hungry-Haven sharing, the plenty line, the winter put-by
+
+All tuning and diagnosis used non-goal seeds: 31001-31384 for tuning and
+32001-32096 as the holdout, capable, 200 days (`feed-lines/run1.js`). The
+goal seeds 5001-5016 were run once at the end, as a check. Raw per-seed files
+stay on D:/owtmp/w9/diag/out. Each folder's `runs.jsonl.gz` holds one line per
+run. Paired differences are mean +/- standard error.
+
+### Decisions (agent decisions, recorded in docs/OPEN-QUESTIONS.md)
+
+- **Hungry Haven** (commit 6b2b5edc17). When the pantry falls under 2 days,
+  keepers share by temperament and bonds:
+  - the generous give at once;
+  - the middling give once the pot is nearly bare;
+  - the most selfish give late and only half, and feed bonded friends first;
+  - an unbonded hoarder may slip away with their store;
+  - a dead keeper's store goes to the pot.
+  Kept food feeds no growth while Haven is hungry (f36df631b0).
+- **Plenty line** (58ecc1027d). Haven's pantry feeds growth only above 8
+  fresh days. Prices are unchanged.
+- **Winter put-by** (132398953). While a hard season is near and less than
+  leanReserveDays is preserved, nobody eases off food work, and the cook's
+  racks-full guard stands down.
+
+### Feed it (feed-lines/, pre-merge game)
+
+| comparison | seeds | difference in mean ending day |
+|---|---|---|
+| plenty 8 vs Feed it off | 384 tuning | +1.5 +/- 1.8 |
+| plenty 8 vs Feed it off | 96 holdout | -0.2 +/- 3.3 |
+| plenty 4 vs Feed it off | 96 holdout | -5.1 +/- 3.8 |
+| plenty 8 vs base | 96 holdout | +11.3 +/- 3.3 |
+
+- Pooled over 480 seeds, plenty 8 is +1.2 +/- 1.6 days against Feed it off.
+- At every checkpoint (days 60, 90, 120, 150) at least as many Havens are
+  alive as with Feed it off.
+- Losses in days 60-89 fall from 247 to 230.
+- Doubling the prices did not help.
+
+### Famine diagnosis (famine/, merged game)
+
+- **Season food.** It is 1.35 for days 1-40, then about 0.86 for 110 days.
+  Production falls from about 36k to 21-24k kcal a day, while 12 residents
+  eat about 25k a day.
+- **Why Havens meet winter with little food.** Above 4 fresh days the plenty
+  throttle turned food workers to wood, water and stone, and the racks
+  stopped at 125 x roster x 13 kcal preserved. Havens met day 40 with a
+  median of 94k kcal (about 4 days). The pantry was empty by day 60. Most
+  Havens were lost between days 60 and 90.
+- **Where food brought in goes.** On 16 seeds at 90 days, keepers' own
+  stores take 63% of it (capable) and 81% (play loop). This is the trust
+  split in villagerMealDay; before this branch that share vanished.
+
+Arms on the merged game (diff = difference in mean ending day against the
+branch before the put-by):
+
+| arm | tuning 31001-31096: end | diff | alive at day 120 | holdout 32001-32096: end | diff |
+|---|---|---|---|---|---|
+| merged base | 82.3 | -11.1 +/- 3.5 | 8% | 85.9 | -7.1 +/- 3.2 |
+| branch before the put-by | 93.4 | (reference) | 18% | 93.0 | (reference) |
+| throttle off only | 93.3 | -0.1 +/- 3.5 | | | |
+| racks guard off (FOODLEVER_R5) | 98.7 | +5.3 +/- 3.8 | | | |
+| winter put-by (throttle and racks) | 102.4 | +8.9 +/- 3.6 | 31% | 93.5 | +0.5 +/- 3.2 |
+
+- The put-by did not replicate on the holdout. Pooled over 192 seeds it is
+  +4.7 +/- 2.4.
+- Holding more food at day 40 (141k against 94k) buys a few days. The deficit
+  after day 40 is structural, so storage alone cannot fix it.
+
+### Goal seeds, once (merged-goals/)
+
+| arm | run-length | capable none 90: lost |
+|---|---|---|
+| merged base | 88.1 | 10/16 |
+| branch before the put-by | 76.5 | 14/16 |
+| branch tip | **79.1, slipped** | 12/16 |
+
+The goal-seed panel disagrees with the 192 non-goal seeds, where the branch
+is +7 to +14 days over the merged base.
+
+Also slipped on the goal seeds at the tip:
+- food-solution-power (merged base rho 0.40 / 0.48);
+- skills-make-or-break (capable);
+- abilities-make-or-break.
+
+On non-goal seeds food-solution-power was 0.73 / 0.54 on the base and
+0.06 / 0.16 on this branch. Counting kept food as intake does not restore it
+(0.04 / 0.26). It is open.
+
+### Balance screen (merged-balance/: merged base vs branch tip, same observer)
+
+- **Community loss** falls for every policy:
+  - capable 0.81 to 0.63;
+  - maker 1.00 to 0.63 (interval excludes 0);
+  - merchant 0.75 to 0.69;
+  - caregiver 0.81 to 0.69.
+- **First bearer alive at day 60** rises for capable, maker and caregiver,
+  and falls for merchant (0.69 to 0.56).
+- **Table wins** go from 0 to 1 of 16 for capable, maker and caregiver.
+- **Regression watches:**
+  - merchant hungry NPCs (+0.03);
+  - caregiver hydration (+0.07);
+  - caregiver table entry (3 to 1 of 16);
+  - merchant player deaths (+0.25).
+
 ## Arms
 
 All four arms use `scripts/goals-eval.js` with 16 goal seeds (5001-5016) at

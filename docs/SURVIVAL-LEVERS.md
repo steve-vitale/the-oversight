@@ -31,8 +31,16 @@ roots): run-length **slipped** for capable, from a mean ending day of 91.5 to
 off). Capable Havens are lost on 12 of 16 seeds, against 7 before; turning
 Feed it off does not restore that. selfishness-by-personality and
 villagers-own-paths are newly met, and food-limits is met for both bots. The
-change is not cleared: survival tradeoff open, no tuning done, balance screen
-and holdout not run.
+change is not cleared.
+
+Follow-up, same day, on non-goal seeds (evidence README, first section):
+- **Hungry-Haven sharing and the 8-day plenty line.** On the merged game the
+  branch is +11.1 +/- 3.5 days over the merged base on 96 tuning seeds and
+  +7.1 +/- 3.2 on 96 holdout seeds. Feed it at 8 days costs nothing
+  measurable (+1.2 +/- 1.6 on 480 seeds).
+- **Winter put-by.** +8.9 on the tuning seeds and +0.5 on the holdout.
+- **Goal seeds, run once.** run-length is still 79.1 against 88.1 for the
+  merged base: not cleared.
 
 
 ## Reachable work-refusal follow-up (2026-11-28)
