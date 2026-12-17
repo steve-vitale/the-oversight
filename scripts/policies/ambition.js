@@ -323,7 +323,8 @@ function guardSheet(Game, ctx, mode, forced) {
     if (pref && isLevel) {
       const entries = (s.abilities || []).map(e => typeof e === 'string' ? { id: e, base: e } : { id: e.id, base: e.evolvedFrom || e.id });
       const rank = (id) => { const i = pri.indexOf(id); return i < 0 ? Infinity : i; };
-      const out = entries.filter(e => e.id !== 'fusion_reactor' && rank(e.base) > rank(pref))
+      const godKit = has(Game, 'buildGodKit') ? Game.buildGodKit('player') : new Set(); // a god keeps its kit
+      const out = entries.filter(e => e.id !== 'fusion_reactor' && !godKit.has(e.base) && rank(e.base) > rank(pref))
         .sort((a, b) => (rank(b.base) - rank(a.base)) || (score(a.base, { without: a.base }) - score(b.base, { without: b.base })))[0];
       if (out) { Game.chooseAbility(pref, out.id); bump(ctx, 'ambGuardPathSwapped'); return; }
       if (has(Game, 'keepAbilities')) { Game.keepAbilities(); bump(ctx, 'ambGuardKept'); return; }
@@ -339,7 +340,8 @@ function guardSheet(Game, ctx, mode, forced) {
       return;
     }
   } else if (isLevel && has(Game, 'buildDecide')) {
-    const mine = held.filter(id => id !== 'fusion_reactor');
+    const godKit = has(Game, 'buildGodKit') ? Game.buildGodKit('player') : new Set(); // a god keeps its kit
+    const mine = held.filter(id => id !== 'fusion_reactor' && !godKit.has(id));
     // A build that breaks the rule now (a successor arrives with their own
     // named class) takes any swap that mends it; otherwise only a better one.
     const broken = !ruleHolds(Game, mode, held, forced);

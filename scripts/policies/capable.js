@@ -627,7 +627,11 @@ function chooseOffers(Game, ctx) {
         // Preserve higher-priority kit pieces. Replace an unrelated power
         // first, then the lowest-priority piece; the engine owns slot locks.
         const rank = id => {const base=entries.find(a=>a.id===id)?.base || id; return priority.includes(base) ? priority.indexOf(base) : Infinity;};
-        replace = owned.filter(id => id !== 'fusion_reactor' && rank(id) > rank(preferred))
+        // A god's kit is endgame, not a draft piece: the build brain's own
+        // guard (villager-build.js buildGodKit) holds here too.
+        const godKit = typeof Game.buildGodKit === 'function' ? Game.buildGodKit('player') : new Set();
+        const kitOf = id => godKit.has(entries.find(a=>a.id===id)?.base || id);
+        replace = owned.filter(id => id !== 'fusion_reactor' && !kitOf(id) && rank(id) > rank(preferred))
           .sort((a,b) => rank(b) - rank(a) || owned.indexOf(a) - owned.indexOf(b))[0];
         if (!replace) { Game.keepAbilities(); bump(ctx,'capIntentKept'); return; }
       }

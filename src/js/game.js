@@ -27288,6 +27288,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.say('The reactor does not come out. Choose something else to let go of.');
           return null;
         }
+        // A god who lets a piece of its own kit go: their choice, no fade and
+        // no price (broken-build search #4). It is logged, so a sim can see it.
+        try {
+          const ge = s.abilities[ri], gb = (ge && (ge.evolvedFrom || ge.id)) || ge;
+          if (this.buildGodKit && this.buildGodKit('player').has(gb)) this.tele('god_kit_shed', { who: 'player', id: gb, in: choice.id, gods: ((s.godhood || {}).active || []).slice() });
+        } catch (eK) { console.warn('[tracks] god kit log', eK); }
         const gone = s.abilities.splice(ri, 1)[0];
         const goneName = (gone && gone.name) || ((this.abilityDef && this.abilityDef(replaceId)) || {}).name || replaceId;
         this.say(`You let ${goneName} go. Its place is empty for a breath — then it isn't.`);
@@ -50066,6 +50072,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     },
     npcRevokeAbility(vid, id) {
       try {
+        // A villager god losing a piece of its kit is logged (broken-build #4).
+        try { if (this.buildGodKit && this.buildGodKit(vid).has(id)) this.tele('god_kit_shed', { who: vid, id, gods: ((((this.state.village || {}).npcGodhood || {})[vid] || {}).active || []).slice() }); } catch (eK) { console.warn('[godhood] god kit log', eK); }
         const m = (this.state.village || {}).npcAbilities || {};
         m[vid] = (m[vid] || []).filter(x => x !== id);
       } catch (e) {}

@@ -5469,6 +5469,84 @@
      "cmd": "scripts/godpath/test-long-table-pot.js"
     }
    ]
+  },
+  {
+   "id": "god-kit-guard-removed",
+   "area": "brain",
+   "why": "a god's kit is never the swap-out choice in buildDecide (broken-build #4)",
+   "file": "src/js/villager-build.js",
+   "find": "if (h === 'fusion_reactor' || godKit.has(h)) continue;",
+   "replace": "if (h === 'fusion_reactor') continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-god-keeps-kit.js"
+    }
+   ]
+  },
+  {
+   "id": "god-kit-ignores-villager-gods",
+   "area": "brain",
+   "why": "a villager god keeps its kit too",
+   "file": "src/js/villager-build.js",
+   "find": "const rec = me ? (this.state.scholar || {}).godhood : (v.npcGodhood || {})[who];",
+   "replace": "const rec = me ? (this.state.scholar || {}).godhood : null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-god-keeps-kit.js"
+    }
+   ]
+  },
+  {
+   "id": "god-kit-pool-missed",
+   "area": "brain",
+   "why": "the god's ability pool is its kit",
+   "file": "src/js/villager-build.js",
+   "find": "for (const id of (req.abilityPool || req.abilities || [])) kit.add(id);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-god-keeps-kit.js"
+    }
+   ]
+  },
+  {
+   "id": "god-kit-bot-priority-sheds",
+   "area": "brain",
+   "why": "a draft priority does not make a player-bot god give up its kit",
+   "file": "scripts/policies/capable.js",
+   "find": "replace = owned.filter(id => id !== 'fusion_reactor' && !kitOf(id) && rank(id) > rank(preferred))",
+   "replace": "replace = owned.filter(id => id !== 'fusion_reactor' && rank(id) > rank(preferred))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-god-keeps-kit.js"
+    }
+   ]
+  },
+  {
+   "id": "god-kit-shed-unlogged",
+   "area": "godpath",
+   "why": "a player god letting a kit piece go by hand is logged",
+   "file": "src/js/game.js",
+   "find": "if (this.buildGodKit && this.buildGodKit('player').has(gb)) this.tele('god_kit_shed',",
+   "replace": "if (false) this.tele('god_kit_shed',",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-god-keeps-kit.js"
+    }
+   ]
+  },
+  {
+   "id": "god-kit-shed-forbidden",
+   "area": "godpath",
+   "why": "the game rule is unchanged: a god may let its kit go by hand",
+   "file": "src/js/game.js",
+   "find": "        const gone = s.abilities.splice(ri, 1)[0];\n        const goneName =",
+   "replace": "        if (this.buildGodKit && this.buildGodKit('player').size) return null;\n        const gone = s.abilities.splice(ri, 1)[0];\n        const goneName =",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-god-keeps-kit.js"
+    }
+   ]
   }
  ]
 }
