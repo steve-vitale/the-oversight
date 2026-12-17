@@ -87,7 +87,7 @@ branch before the put-by):
 
 Base = garden-revamp-goals e972d70af; tip = agent/w9 after that merge (same bots and observer).
 
-**food-solution-power on 64 non-goal seeds 33001-33064** (). Numbers are Spearman rho:
+**food-solution-power on 64 non-goal seeds 33001-33064** (goals-eval, goal food-solution-power). Numbers are Spearman rho:
 
 | | capable | play loop |
 |---|---|---|
