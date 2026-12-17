@@ -87,6 +87,18 @@ async function probe({ seed, policyName, days }) {
     } catch (e) { console.warn('[forage-probe] adopt', e && e.message); }
     return r;
   };
+  // Where the pantry's food comes from, and what people do, before and after
+  // an adoption (coordinator 2026-12-16: once adopted, a neighbour's people
+  // must produce for real). Bucket 'home' until an adoption, then 'adopted'.
+  const econ = { home: { days: 0, personDays: 0, inflow: {}, picks: {}, away: {} }, adopted: { days: 0, personDays: 0, inflow: {}, picks: {}, away: {}, theirsPicks: {}, theirsPersonDays: 0 } };
+  const bucket = () => (G.state.village && G.state.village.adoptedFrom) ? econ.adopted : econ.home;
+  const sp = G.stockPantry;
+  if (typeof sp === 'function') G.stockPantry = function (kcal, name) {
+    const before = this.pantryKcal ? this.pantryKcal() : 0;
+    const r = sp.apply(this, arguments);
+    try { const got = Math.max(0, (this.pantryKcal ? this.pantryKcal() : 0) - before); const b = bucket(), k = String(name || '?'); b.inflow[k] = (b.inflow[k] || 0) + got; } catch (e) { console.warn('[forage-probe] inflow', e && e.message); }
+    return r;
+  };
   const raid = G.havenRaidTick;
   G.havenRaidTick = function () { const r = raid.apply(this, arguments); if (r) raids++; return r; };
   const endDay = G.endDay;
@@ -102,6 +114,18 @@ async function probe({ seed, policyName, days }) {
       let wm = 0;
       try { wm = (G.worldMonsters ? G.worldMonsters() : []).filter(m => m && (m.hp || 0) > 0).length; } catch (e) { console.warn('[forage-probe] monsters', e && e.message); }
       const dd = (G.state.scholar || {}).day || 0;
+      try {
+        const b = bucket(), cm = ((v.vbrain || {}).commit) || {}, aw = v.away || {};
+        b.days++;
+        for (const id of (v.roster || [])) {
+          if (id === G.villagerId || (G.deadMarked && G.deadMarked(id))) continue;
+          b.personDays++;
+          const c = cm[id], k = c ? (c.dutyTask ? 'duty:' + c.dutyTask : c.kind || '?') : 'none';
+          b.picks[k] = (b.picks[k] || 0) + 1;
+          if (aw[id]) { const pu = aw[id].purpose || aw[id].why || '?'; b.away[pu] = (b.away[pu] || 0) + 1; }
+          if (b === econ.adopted && String(id).indexOf('gen_adopt_') === 0) { b.theirsPersonDays++; b.theirsPicks[k] = (b.theirsPicks[k] || 0) + 1; }
+        }
+      } catch (e) { console.warn('[forage-probe] census', e && e.message); }
       // FORCE_SCATTER_DAY: a raid's rout stood in on that day (scatter.js
       // scatterHaven), so a panel sees a party on the road on every seed.
       if (FORCE && dd === FORCE && !(G.scatterActive && G.scatterActive()) && !G.over) {
@@ -114,7 +138,7 @@ async function probe({ seed, policyName, days }) {
   };
   await quietLog(() => runDays(G, policy, { days }));
   const runEnd = G.state.runEnd || null;
-  return { seed, policy: policyName, scale: process.env.HAVEN_RAID_SCALE || 'shipped', day: (G.state.scholar || {}).day, over: !!G.over, runEnd: runEnd ? runEnd.reason + (runEnd.why ? ':' + runEnd.why : '') : null, raids, trips, days: daysRec, knowledge, adoptions, scatter: G.state.scatter ? { day: G.state.scatter.day, adoptedDay: G.state.scatter.adoptedDay || null, ended: G.state.scatter.ended || null, cause: G.state.scatter.cause || null, party: (G.state.scatter.party || []).length, history: G.state.scatter.history || [] } : null };
+  return { seed, policy: policyName, scale: process.env.HAVEN_RAID_SCALE || 'shipped', day: (G.state.scholar || {}).day, over: !!G.over, runEnd: runEnd ? runEnd.reason + (runEnd.why ? ':' + runEnd.why : '') : null, raids, trips, days: daysRec, knowledge, adoptions, econ, scatter: G.state.scatter ? { day: G.state.scatter.day, adoptedDay: G.state.scatter.adoptedDay || null, ended: G.state.scatter.ended || null, cause: G.state.scatter.cause || null, party: (G.state.scatter.party || []).length, history: G.state.scatter.history || [] } : null };
 }
 
 if (require.main === module) {
