@@ -7,8 +7,13 @@
 // presence and it aggro a you.").
 // Proves on the real engine (heldPlaces.js):
 //   placement: seeded, fitted to the ground (kind's tile types), holders from
-//     the monster data (territorial, early waves, distinct), off Haven and
-//     other havens, and the same on a second call;
+//     the monster data (territorial, wave 1 at the start, distinct), off
+//     Haven and other havens, and the same on a second call;
+//   holders scale with the world's wave: each wave unlockedWave opens adds
+//     its own cohort of held places with that wave's residents, once, never
+//     under your feet and unknown until learned;
+//   the fight choice says what you can tell before it starts (who is with
+//     you, whether you know how it fights);
 //   at rest a holder is no world monster (no wandering, no raids, no cap);
 //   nothing shows until known (heldKnown, map marks, journeys), then scouting
 //     the next stop learns it and the dawn offers the way there;
@@ -99,7 +104,7 @@ function stepOff(G, p) {
   // ---------- placement ----------
   const C = G.data.earlyVariety.held;
   const places = G.heldEnsure();
-  ok('places are made from the data count', places.length >= C.count[0] && places.length <= C.count[1], places.length);
+  ok('the start places only the wave-1 cohort, by the data count', places.length >= C.cohorts['1'][0] && places.length <= C.cohorts['1'][1] && places.every(p => p.cohort === 1), places.length);
   const again = G.heldEnsure();
   ok('placement is stable (same places on the next call)', again === places || JSON.stringify(again.map(p => p.id)) === JSON.stringify(places.map(p => p.id)));
   let fit = true, why = '';
@@ -111,14 +116,54 @@ function stepOff(G, p) {
     const md = G.data.monsters.find(m => m.id === p.holder.id);
     if (!kind || !t || kind.types.indexOf(t.type) < 0) { fit = false; why += ` ${p.id} tile ${t && t.type}`; }
     if (d < C.minDist || d > C.maxDist) { fit = false; why += ` ${p.id} dist ${d}`; }
-    if (!md || md.behavior !== 'territorial' || (md.wave || 1) > C.waves[1]) { fit = false; why += ` ${p.id} holder ${p.holder.id}`; }
+    if (!md || md.behavior !== 'territorial' || (md.wave || 1) !== 1) { fit = false; why += ` ${p.id} holder ${p.holder.id}`; }
     if ((G.state.otherVillages || []).some(v => v.x === p.x && v.y === p.y)) { fit = false; why += ` ${p.id} on a haven`; }
     if (seenHolders.has(p.holder.id)) { fit = false; why += ` ${p.id} repeats ${p.holder.id}`; }
     seenHolders.add(p.holder.id);
     if (!(p.prize.left > 0) || p.cleared) { fit = false; why += ` ${p.id} not held`; }
   }
-  ok('each place fits its ground, distance and holder (territorial, early wave, distinct, off havens)', fit, why);
+  ok('each place fits its ground, distance and holder (territorial, wave 1, distinct, off havens)', fit, why);
   ok('at rest no holder is a world monster (no wandering, no raids)', holdersOnMap(G).length === 0);
+
+  // ---------- later waves bring their own held ground ----------
+  // (Opened here so the scenes below have held ground of several waves.)
+  {
+    const H = G.state.held;
+    const n0 = places.length;
+    const ids0 = places.map(p => p.id);
+    const uw = G.unlockedWave;
+    G.unlockedWave = () => 3;
+    try {
+      G.heldEnsure();
+      ok('a wave opens on its own day, not mid-day', places.length === n0 && G.heldEnsure().length === n0);
+      G.state.scholar.day += 1;
+      const now = G.heldEnsure();
+      const fresh = now.filter(p => ids0.indexOf(p.id) < 0);
+      const w2 = fresh.filter(p => p.cohort === 2), w3 = fresh.filter(p => p.cohort === 3);
+      const want2 = C.cohorts['2'][0], want3 = C.cohorts['3'][0];
+      let wfit = true, wwhy = '';
+      for (const p of fresh) {
+        const md = G.data.monsters.find(m => m.id === p.holder.id);
+        const d = Math.abs(p.x - home.x) + Math.abs(p.y - home.y);
+        const reach = Math.min(C.reachMax, C.maxDist + C.reachPerWave * (p.cohort - 1));
+        if (!md || (md.wave || 1) !== p.cohort || md.behavior !== 'territorial') { wfit = false; wwhy += ` ${p.id} holder ${p.holder.id} w${md && md.wave}`; }
+        if (d < C.minDist || d > reach) { wfit = false; wwhy += ` ${p.id} dist ${d}`; }
+        if (p.x === G.map.px && p.y === G.map.py) { wfit = false; wwhy += ` ${p.id} underfoot`; }
+        if (!(p.prize.left > 0) || p.cleared) { wfit = false; wwhy += ` ${p.id} not held`; }
+      }
+      ok('waves 2 and 3 each add their own cohort of held places', w2.length >= want2 && w3.length >= want3 && fresh.length === w2.length + w3.length, `${w2.length}+${w3.length} of ${fresh.length}`);
+      ok('a cohort is held by its own wave\'s residents, within its reach, never underfoot', wfit, wwhy);
+      ok('new held ground is unknown until learned', fresh.every(p => !G.heldKnown(p.x, p.y)));
+      ok('new holders rest off the map', fresh.every(p => !holdersOnMap(G).some(m => m.holds === p.id)));
+      const n1 = now.length;
+      G.state.scholar.day += 1;
+      ok('a wave\'s cohort comes once', G.heldEnsure().length === n1);
+      delete H.cohorts;
+      G.unlockedWave = () => 2;
+      G.state.scholar.day += 1;
+      ok('a save from before cohorts (waves 1-2 from the start) gains no second wave-2 cohort', G.heldEnsure().length === n1 && H.cohorts[1] && H.cohorts[2]);
+    } finally { G.unlockedWave = uw; }
+  }
 
   // ---------- nothing shows until known ----------
   ok('unknown: heldKnown is empty for every place', places.every(p => !G.heldKnown(p.x, p.y)));
@@ -185,6 +230,8 @@ function stepOff(G, p) {
   const creep = acts.find(x => x.id === 'creep'), fightA = acts.find(x => x.id === 'fight');
   ok('the place offers creep in and fight for it, each priced', creep && fightA && /Creep in for/.test(creep.label) && /Fight it for/.test(fightA.label) && creep.why && fightA.why, JSON.stringify(acts));
   ok('an unknown kind of beast is priced honestly ("It may hear you")', creep.priced || creep.why === 'It may hear you', creep.why);
+  const od = fightA.odds || {};
+  ok('the fight says what you can tell first: who is with you and whether you know how it fights', typeof od.allies === 'number' && typeof od.knows === 'boolean' && typeof od.combat === 'number' && (od.allies ? fightA.why.indexOf(od.allies + ' with you') >= 0 : / · alone/.test(fightA.why)) && (od.knows === / · you know how it fights/.test(fightA.why)), fightA.why + ' ' + JSON.stringify(od));
   const tx = mA.tx, ty = mA.ty;
   for (let i = 0; i < 4; i++) G.wanderWorldMonsters();
   ok('the holder never wanders off its ground', mA.tx === tx && mA.ty === ty && G.worldMonsters().indexOf(mA) >= 0);
@@ -201,7 +248,7 @@ function stepOff(G, p) {
     if (G.inCombat()) {
       const pf = G.tbFighter('p'), mf0 = G.tbfight.fighters.find(f => f.kind === 'monster');
       const dd = pf && mf0 ? G.fighterDistTo(mf0, pf.mx, pf.my) : 99;
-      ok('heard slipping away: it crosses its ground to you', dd <= 1, `dist ${dd}`);
+      ok('heard slipping away: it crosses its ground to you', dd <= 1, `dist ${dd} ${mf0 && (mf0.mdef || {}).id} size ${mf0 && (mf0.size || (mf0.mdef || {}).size)} at ${mf0 && [mf0.mx, mf0.my]} you ${pf && [pf.mx, pf.my]}`);
       G.tbEnd('fled');
     }
     // Back another time: it has settled; creep from where it cannot see you.

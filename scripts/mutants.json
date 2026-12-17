@@ -1870,7 +1870,7 @@
    "area": "combat",
    "why": "an alerted holder says it comes for you but no fight starts (the ordinary fight path is skipped); test-held-places.js must see no combat after the heard creep",
    "file": "src/js/heldPlaces.js",
-   "find": "    G.startCombat(m.id);",
+   "find": "    meet(mode, m, m.id);",
    "replace": "    void m.id;",
    "checks": [
     {
@@ -1935,10 +1935,10 @@
   {
    "id": "held-fight-across-clearing",
    "area": "combat",
-   "why": "fighting for a held place opens the fight from the edge of the clearing, where a holder that keeps to its ground disengages at once (a routed non-fight); test-held-places.js must see the fight open away from its side",
+   "why": "fighting for a held place (or being heard) opens the fight from the edge of the clearing, where a holder that keeps to its ground disengages at once (a routed non-fight); test-held-places.js must see the fight open away from its side",
    "file": "src/js/heldPlaces.js",
-   "find": "if (m && s.mx != null && m.mx != null) { const c = closeIn(s.mx, s.my, m.mx, m.my); if (c) { s.mx = c.x; s.my = c.y; } }",
-   "replace": "void closeIn;",
+   "find": "    const near = true;",
+   "replace": "    const near = false;",
    "checks": [
     {
      "cmd": "scripts/test-held-places.js"
@@ -1952,6 +1952,45 @@
    "file": "src/js/heldPlaces.js",
    "find": "if (n.length) { const m = materialize(p); if (m) up.push(p); }",
    "replace": "void n;",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ]
+  },
+  {
+   "id": "held-waves-never-grow",
+   "area": "combat",
+   "why": "later waves never bring held ground: the world keeps only its wave-1 cohort, so escalation is not felt in what the world offers; test-held-places.js must see waves 2 and 3 add their cohorts",
+   "file": "src/js/heldPlaces.js",
+   "find": "      for (let k = 2; k <= w; k++) if (!H.cohorts[k]) placeCohort(k);",
+   "replace": "      void placeCohort;",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ]
+  },
+  {
+   "id": "held-cohort-wrong-wave",
+   "area": "combat",
+   "why": "a later cohort is held by wave-1 residents instead of its own wave's monsters; test-held-places.js must see each cohort held by its own wave",
+   "file": "src/js/heldPlaces.js",
+   "find": "for (let w = wave || 1; w >= 1 && !all.length; w--)",
+   "replace": "for (let w = 1; w >= 1 && !all.length; w--)",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ]
+  },
+  {
+   "id": "held-fight-read-hidden",
+   "area": "combat",
+   "why": "the fight choice hides who is with you (the read the learn-vs-fight judgment rests on); test-held-places.js must see the fight say it",
+   "file": "src/js/heldPlaces.js",
+   "find": "} · ${side}${odds.knows",
+   "replace": "}${odds.knows",
    "checks": [
     {
      "cmd": "scripts/test-held-places.js"

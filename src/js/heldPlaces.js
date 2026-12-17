@@ -16,10 +16,10 @@
 //   opens only once its holder is beaten, by you, a villager, or another
 //   haven; after that the place's ordinary spawn chance applies.
 // provides:
-//   - heldEnsure() -> [place]: this world's held places, placed once from the world seed
+//   - heldEnsure() -> [place]: this world's held places, placed from the world seed in cohorts: wave-1 holders at the start, and each wave the System unlocks brings its own new held places
 //   - heldPlaceAt(x, y) -> place | null (engine truth; never drawn from directly)
 //   - heldKnown(x, y) -> null | {state:'held'|'clear'|'open', mid, name, prize, how, who, day}: what the player knows of it
-//   - heldHereActions() -> [{held, id, label, why, ok, risky, alert}]: the choices this held place offers (creep in, fight for it, take, scout the next stop)
+//   - heldHereActions() -> [{held, id, label, why, ok, risky, alert, odds}]: the choices this held place offers (creep in, fight for it, take, scout the next stop); a fight carries what you can tell before it starts (odds: allies with you, whether you know how it fights, its feel, your combat abilities, your health)
 //   - heldAct(heldId, choiceId) -> {ok, ...}: creep | fight | take | scout
 //   - heldAlert(mode) -> {p, priced, word}: the chance the holder here hears you ('creep' in, or 'slip' past)
 //   - heldScout(x, y) -> {ok, state}: look over a neighbouring place from here
@@ -28,6 +28,7 @@
 //   - heldHearFire() -> [{who, x, y, kind}]: villagers home at the fire tell what held ground they met
 //   - heldReport() -> {places, cleared, by, intel, stealth, scouts, takes}: measurement read
 // rules:
+//   - holders_scale_with_waves: at the start only wave-1 residents hold places; each wave unlockedWave opens adds a cohort of new held places, a little farther out, held by that wave's own residents (escalation felt in what the world offers) (code: heldEnsure, placeCohort, pickHolder)
 //   - holders_keep_their_ground: a holder is a world monster only while someone (the bearer, a villager) stands on its place; otherwise it rests in state.held, never wandering, never drafted into raids, never counted against the roaming cap, never following the bearer off its ground (code: materialize/rest around travelTo and villagerMonsterTick; settle)
 //   - beaten_opens_it: the prize is taken whole only once the holder is beaten (tbEnd 'won', a villager's vKill, another haven's kill); a flee or a loss puts the holder back with its wounds (startCombat worldOrigin, as titans hold their ground)
 //   - ordinary_after: once cleared the place's holder never comes back; checkEncounter's own spawn chance applies there again
@@ -51,7 +52,8 @@
 
   const BAD = /glasswing|mosquito|tick|hummice|catfish/;
   const FALLBACK = {
-    count: [3, 4], minDist: 2, maxDist: 5, spacing: 2, waves: [1, 2], behaviors: ['territorial'],
+    cohorts: { 1: [2, 3], 2: [1, 1], 3: [1, 1], 4: [1, 1], 5: [1, 1], 6: [1, 1] }, reachPerWave: 1, reachMax: 8,
+    minDist: 2, maxDist: 5, spacing: 2, behaviors: ['territorial'],
     creepShare: 0.4, havenTry: 0.08, havenReach: 2,
     stealth: { base: 0.35, slip: 0.15, offHours: 0.15, cover: 0.15, min: 0.05, max: 0.95 },
     scout: { ticks: 32, kcal: 40 }, creep: { ticks: 32, kcal: 60 }, take: { ticks: 64 },
@@ -73,13 +75,16 @@
   const home = () => { const v = G.state.village || {}; return { x: v.px ?? 4, y: v.py ?? 4 }; };
 
   // ---------- placing the world's held places (seeded, once) ----------
-  function pickHolder(k, used) {
+  // A cohort's holders are that wave's own residents; a wave with none that
+  // fit falls back to the nearest earlier wave that has some.
+  function pickHolder(k, used, wave) {
     const C = cfg();
     let biome = null;
     try { biome = (G.biome() || {}).id; } catch (e) { warn('biome', e); }
-    const all = (G.data.monsters || []).filter(m => m && (C.waves || [1]).indexOf(m.wave || 1) >= 0 && (m.size || 1) <= 2 &&
-      Array.isArray(m.hp) && m.hp[0] >= 40 && !BAD.test(m.id) && !m.titan && !m.campaign &&
-      (C.behaviors || ['territorial']).indexOf(m.behavior) >= 0);
+    const fits = (m) => m && (m.size || 1) <= 2 && Array.isArray(m.hp) && m.hp[0] >= 40 && !BAD.test(m.id) && !m.titan && !m.campaign &&
+      (C.behaviors || ['territorial']).indexOf(m.behavior) >= 0;
+    let all = [];
+    for (let w = wave || 1; w >= 1 && !all.length; w--) all = (G.data.monsters || []).filter(m => fits(m) && (m.wave || 1) === w);
     const local = all.filter(m => !m.biomes || !m.biomes.length || m.biomes.indexOf(biome) >= 0);
     let pool = local.length ? local : all;
     // Fit to the place: a pool is held by something that lives by water.
@@ -88,49 +93,80 @@
     const fresh = pool.filter(m => !used[m.id]);
     if (fresh.length) pool = fresh;
     if (!pool.length) return null;
-    return pool[Math.floor(G.varietyRand('heldguard:' + k.id) * pool.length)];
+    return pool[Math.floor(G.varietyRand('heldguard:' + (wave || 1) + ':' + k.id) * pool.length)];
   }
 
+  // The world's held places come in cohorts, one per monster wave: at the
+  // start only wave-1 residents hold ground; each wave the System unlocks
+  // (unlockedWave) brings its own new held places, a little farther out,
+  // with that wave's monsters. Placement is drawn from the world seed.
   function heldEnsure() {
     const C = cfg();
     if (!C || !G.map || !G.map.tiles || !G.state) return [];
     const H = st();
     const seed = (G.map.worldSeed >>> 0) || 1;
-    if (H.seed === seed) return H.places;
-    const tiles = G.map.tiles, h = home();
-    const busy = {};
-    for (const ov of (G.state.otherVillages || [])) if (ov && ov.x != null) busy[ov.x + ',' + ov.y] = 1;
-    try { for (const p of (G.ensureLandmarks ? G.ensureLandmarks() : [])) busy[p.x + ',' + p.y] = 1; } catch (e) { warn('landmarks', e); }
-    const cand = [];
-    for (let y = 0; y < tiles.length; y++) for (let x = 0; x < (tiles[y] || []).length; x++) {
-      const t = tiles[y][x];
-      const d = Math.abs(x - h.x) + Math.abs(y - h.y);
-      if (!t || d < C.minDist || d > C.maxDist || busy[x + ',' + y]) continue;
-      if (G.isSafeTile && G.isSafeTile(x, y)) continue;
-      cand.push({ x, y, d, type: t.type, r: G.varietyRand('heldtile:' + x + ',' + y) });
+    if (H.seed !== seed) { H.places = []; H.cohorts = {}; H.seed = seed; H.grownDay = null; placeCohort(1); }
+    // A save from before cohorts held waves 1-2 from the start.
+    if (!H.cohorts) H.cohorts = { 1: 1, 2: 1 };
+    const d = day();
+    if (H.grownDay !== d && !growing) {
+      H.grownDay = d;
+      let w = 1;
+      try { w = G.unlockedWave ? (G.unlockedWave() | 0) || 1 : 1; } catch (e) { warn('wave', e); }
+      for (let k = 2; k <= w; k++) if (!H.cohorts[k]) placeCohort(k);
     }
-    cand.sort((a, b) => a.r - b.r);
-    const kinds = (C.kinds || []).map(k => ({ k, r: G.varietyRand('heldkind:' + k.id) })).sort((a, b) => a.r - b.r).map(o => o.k);
-    const n = C.count[0] + Math.floor(G.varietyRand('heldcount') * (C.count[1] - C.count[0] + 1));
-    const places = [], used = {};
-    for (let i = 0; places.length < n && i < kinds.length * 2; i++) {
-      const k = kinds[i % kinds.length];
-      const spot = cand.find(c => (k.types || []).indexOf(c.type) >= 0 && !places.some(q => Math.max(Math.abs(q.x - c.x), Math.abs(q.y - c.y)) < C.spacing));
-      if (!spot) continue;
-      const def = pickHolder(k, used);
-      if (!def) continue;
-      used[def.id] = 1;
-      const hp = def.hp[0] + Math.floor(G.varietyRand('heldhp:' + spot.x + ',' + spot.y) * (def.hp[1] - def.hp[0] + 1));
-      const mx = 2 + Math.floor(G.varietyRand('heldmx:' + spot.x + ',' + spot.y) * 5);
-      const my = 2 + Math.floor(G.varietyRand('heldmy:' + spot.x + ',' + spot.y) * 5);
-      places.push({
-        id: 'held_' + k.id + '_' + spot.x + '_' + spot.y, kind: k.id, x: spot.x, y: spot.y,
-        holder: { id: def.id, hp, maxHp: hp, mx, my, wave: def.wave || 1 },
-        prize: { left: 1, takenDay: null }, cleared: null, met: 0,
-      });
-    }
-    H.places = places; H.seed = seed;
-    return places;
+    return H.places;
+  }
+  let growing = false;
+  function placeCohort(wave) {
+    const C = cfg(), H = st();
+    H.cohorts[wave] = 1;
+    const range = (C.cohorts || {})[wave];
+    if (!range) return;
+    growing = true;
+    try {
+      const tiles = G.map.tiles, h = home();
+      const maxD = Math.min(C.reachMax || C.maxDist, C.maxDist + (C.reachPerWave || 0) * (wave - 1));
+      const busy = {};
+      for (const ov of (G.state.otherVillages || [])) if (ov && ov.x != null) busy[ov.x + ',' + ov.y] = 1;
+      try { for (const p of (G.ensureLandmarks ? G.ensureLandmarks() : [])) busy[p.x + ',' + p.y] = 1; } catch (e) { warn('landmarks', e); }
+      if (wave > 1) {
+        busy[G.map.px + ',' + G.map.py] = 1; // never under your feet
+        try { for (const m of G.worldMonsters()) if (m && m.tx != null) busy[m.tx + ',' + m.ty] = 1; } catch (e) { warn('monsters', e); }
+      }
+      const cand = [];
+      for (let y = 0; y < tiles.length; y++) for (let x = 0; x < (tiles[y] || []).length; x++) {
+        const t = tiles[y][x];
+        const dd = Math.abs(x - h.x) + Math.abs(y - h.y);
+        if (!t || dd < C.minDist || dd > maxD || busy[x + ',' + y]) continue;
+        if (G.isSafeTile && G.isSafeTile(x, y)) continue;
+        cand.push({ x, y, d: dd, type: t.type, r: G.varietyRand('heldtile:' + (wave > 1 ? wave + ':' : '') + x + ',' + y) });
+      }
+      cand.sort((a, b) => a.r - b.r);
+      const tag = wave > 1 ? ':' + wave : '';
+      const kinds = (C.kinds || []).map(k => ({ k, r: G.varietyRand('heldkind' + tag + ':' + k.id) })).sort((a, b) => a.r - b.r).map(o => o.k);
+      const n = range[0] + Math.floor(G.varietyRand('heldcount' + tag) * (range[1] - range[0] + 1));
+      const places = H.places, used = {};
+      for (const q of places) if (q.holder) used[q.holder.id] = 1;
+      let made = 0;
+      for (let i = 0; made < n && i < kinds.length * 2; i++) {
+        const k = kinds[i % kinds.length];
+        const spot = cand.find(c => (k.types || []).indexOf(c.type) >= 0 && !places.some(q => Math.max(Math.abs(q.x - c.x), Math.abs(q.y - c.y)) < C.spacing));
+        if (!spot) continue;
+        const def = pickHolder(k, used, wave);
+        if (!def) continue;
+        used[def.id] = 1;
+        const hp = def.hp[0] + Math.floor(G.varietyRand('heldhp:' + spot.x + ',' + spot.y) * (def.hp[1] - def.hp[0] + 1));
+        const mx = 2 + Math.floor(G.varietyRand('heldmx:' + spot.x + ',' + spot.y) * 5);
+        const my = 2 + Math.floor(G.varietyRand('heldmy:' + spot.x + ',' + spot.y) * 5);
+        places.push({
+          id: 'held_' + k.id + '_' + spot.x + '_' + spot.y, kind: k.id, x: spot.x, y: spot.y, cohort: wave, since: day(),
+          holder: { id: def.id, hp, maxHp: hp, mx, my, wave: def.wave || 1 },
+          prize: { left: 1, takenDay: null }, cleared: null, met: 0,
+        });
+        made++;
+      }
+    } finally { growing = false; }
   }
   const placeAt = (x, y) => heldEnsure().find(p => p.x === x && p.y === y) || null;
   const byId = (id) => heldEnsure().find(p => p.id === id) || null;
@@ -250,31 +286,68 @@
   // slipping away, it crosses its ground to you. (A holder does not chase
   // off its ground, so a fight opened across the clearing would end before
   // it began: the fight's own disengage rule.)
-  function closeIn(fromX, fromY, toX, toY) {
+  // The nearest open spot (for a body of moverSize squares) right beside
+  // a body of targetSize squares: free of blocking cells, not on it, one
+  // step away from every side (a big holder's whole body counts).
+  function closeIn(fromX, fromY, toX, toY, moverSize, targetSize, avoid) {
+    const sm = moverSize || 1, st = targetSize || 1;
     let best = null, bd = 1e9;
     try {
       const detail = G.genDetail(G.map.px, G.map.py);
-      for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-        const nx = toX + dx, ny = toY + dy;
-        if (nx < 0 || ny < 0 || !detail[ny] || detail[ny][nx] == null) continue;
-        if (G.cellProps(detail[ny][nx]).blocks) continue;
-        const d = Math.max(Math.abs(nx - fromX), Math.abs(ny - fromY));
-        if (d < bd) { bd = d; best = { x: nx, y: ny }; }
+      const open = (x, y) => !(x < 0 || y < 0 || !detail[y] || detail[y][x] == null || G.cellProps(detail[y][x]).blocks || (avoid && avoid.has(x + ',' + y)));
+      for (let ay = toY - sm; ay <= toY + st; ay++) for (let ax = toX - sm; ax <= toX + st; ax++) {
+        const gx = Math.max(0, toX - (ax + sm - 1), ax - (toX + st - 1));
+        const gy = Math.max(0, toY - (ay + sm - 1), ay - (toY + st - 1));
+        if (Math.max(gx, gy) !== 1) continue;
+        let free = true;
+        for (let dy = 0; dy < sm && free; dy++) for (let dx = 0; dx < sm && free; dx++) if (!open(ax + dx, ay + dy)) free = false;
+        if (!free) continue;
+        const d = Math.max(Math.abs(ax - fromX), Math.abs(ay - fromY));
+        if (d < bd) { bd = d; best = { x: ax, y: ay }; }
       }
     } catch (e) { warn('close in', e); }
     return best;
+  }
+  // The meeting: on the world grid first (a holder that keeps to its ground
+  // and finds you across the clearing disengages at once), then on the
+  // fight's own grid once startCombat has laid it out.
+  function meet(mode, m, mid, opts) {
+    const near = true;
+    if (near) approach(mode, m);
+    G.startCombat(mid, opts);
+    if (near) adjoin(mode);
+  }
+  function approach(mode, m) {
+    const s = G.state.scholar;
+    if (!m || s.mx == null || m.mx == null) return;
+    const d = mdefOf(m.id), size = Math.max(1, m.size || (d && d.size) || 1);
+    if (mode === 'slip') { const c = closeIn(m.mx, m.my, s.mx, s.my, size, 1); if (c) { m.mx = c.x; m.my = c.y; } }
+    else { const c = closeIn(s.mx, s.my, m.mx, m.my, 1, size); if (c) { s.mx = c.x; s.my = c.y; } }
+  }
+  // Once the fight is laid out (startCombat places a big body where it
+  // fits), the two meet as the moment says: heard slipping away, it crosses
+  // its ground to you; creeping in or striking, you are at its side.
+  function adjoin(mode) {
+    const f = G.tbfight;
+    if (!f || f.over) return;
+    const p = f.fighters.find(o => o.key === 'p');
+    const mf = f.fighters.find(o => o.kind === 'monster' && o.alive);
+    if (!p || !mf || G.fighterDistTo(mf, p.mx, p.my) <= 1) return;
+    const taken = new Set();
+    for (const o of f.fighters) if (o !== p && o !== mf && o.alive) for (const [x, y] of G.fighterTiles(o)) taken.add(x + ',' + y);
+    const size = G.fighterSize ? G.fighterSize(mf) : 1;
+    if (mode === 'slip') { const c = closeIn(mf.mx, mf.my, p.mx, p.my, size, 1, taken); if (c) { mf.mx = c.x; mf.my = c.y; } }
+    else {
+      const c = closeIn(p.mx, p.my, mf.mx, mf.my, 1, size, taken);
+      if (c) { p.mx = c.x; p.my = c.y; const s = G.state.scholar; s.mx = c.x; s.my = c.y; }
+    }
   }
   function alerted(m, mode) {
     const noun = (G.monsterNoun && G.monsterNoun(m.id)) || 'it';
     const nn = /^something\b/i.test(noun) ? noun : 'the ' + noun.replace(/^the\s+/i, '');
     G.say(mode === 'slip' ? `A stick cracks under you. ${cap(nn)} turns — and comes for you.` : `You get too close. ${cap(nn)} hears you, and comes for you.`);
     try { m.stance = 'territorial'; m.warned = true; m.noticed = true; } catch (e) { warn('stance', e); }
-    const s = G.state.scholar;
-    if (s.mx != null && m.mx != null) {
-      if (mode === 'slip') { const c = closeIn(m.mx, m.my, s.mx, s.my); if (c) { m.mx = c.x; m.my = c.y; } }
-      else { const c = closeIn(s.mx, s.my, m.mx, m.my); if (c) { s.mx = c.x; s.my = c.y; } }
-    }
-    G.startCombat(m.id);
+    meet(mode, m, m.id);
   }
 
   // ---------- the prize ----------
@@ -358,6 +431,28 @@
     if (r && r.visits > 0) return false;
     return !heldKnown(x, y);
   }
+  // What the bearer can tell about a fight with this holder before it
+  // starts (the fieldFights learn-vs-fight judgment, Steve 2026-10-13: a
+  // known trick, a species fought before, or a party): who is with you,
+  // whether you know how it fights, how it feels, and your own state.
+  function fightRead(m) {
+    const mid = (m && (m.id || (m.mdef && m.mdef.id))) || null;
+    const def = mid ? mdefOf(mid) : null;
+    let allies = 0, knows = false, threat = null, combat = 0;
+    try { allies = (G.travelingWith ? G.travelingWith() : []).length; } catch (e) { warn('party', e); }
+    try { knows = !!(mid && G.villageKnowsTrick && G.villageKnowsTrick(mid)); } catch (e) { warn('trick', e); }
+    try {
+      if (!knows && mid && G.fighterState) { const fs = G.fighterState(G.villagerId, { foeId: mid }); knows = !!(fs && fs.species && fs.species.fought); }
+    } catch (e) { warn('fought', e); }
+    try { threat = def && G.monsterThreatSense ? G.monsterThreatSense(def) : null; } catch (e) { warn('threat', e); }
+    try {
+      for (const a of (G.data.abilities || [])) {
+        if (a && (a.actions || []).some(x => x && x.context === 'combat') && G.hasAbility && G.hasAbility(a.id)) combat++;
+      }
+    } catch (e) { warn('build', e); }
+    const s = G.state.scholar || {};
+    return { allies, knows, threat, combat, health: Math.round(s.health || 0) };
+  }
   function heldHereActions() {
     const C = cfg();
     if (!C || !G.map || (G.inCombat && G.inCombat())) return [];
@@ -373,7 +468,9 @@
           const hidden = sd && (sd.aware === 'unaware' || sd.aware === 'lost');
           const a = heldAlert('creep');
           if (p.prize.left > 0) out.push({ held: p.id, id: 'creep', label: `Creep in for ${pn}`, why: hidden ? a.word : 'It is watching you. Get out of its sight first', ok: !!hidden, risky: true, alert: a.p, priced: a.priced });
-          out.push({ held: p.id, id: 'fight', label: `Fight it for ${pn}`, why: hidden ? 'You strike first' : 'It knows you are here', ok: true, risky: true });
+          const odds = fightRead(m);
+          const side = odds.allies ? `${odds.allies} with you` : 'alone';
+          out.push({ held: p.id, id: 'fight', label: `Fight it for ${pn}`, why: `${hidden ? 'You strike first' : 'It knows you are here'} · ${side}${odds.knows ? ' · you know how it fights' : ''}`, ok: true, risky: true, odds });
         } else if (p.cleared && p.prize.left > 0) {
           out.push({ held: p.id, id: 'take', label: kindOf(p).takeLabel || `Take ${pn}`, why: 'Nothing holds it now · a while', ok: true, risky: false });
         }
@@ -426,9 +523,8 @@
       const m = liveHolder(p);
       const sd = readSd();
       const first = !!(sd && (sd.aware === 'unaware' || sd.aware === 'lost'));
-      if (m && s.mx != null && m.mx != null) { const c = closeIn(s.mx, s.my, m.mx, m.my); if (c) { s.mx = c.x; s.my = c.y; } }
       if (first) G.say(sd.aware === 'lost' ? 'You come at it from cover.' : "You close the distance while it isn't looking.");
-      G.startCombat(p.holder.id, first ? { unaware: true } : undefined);
+      meet('fight', m, p.holder.id, first ? { unaware: true } : undefined);
       return { ok: true, fight: true, first };
     }
     if (choice === 'creep') {

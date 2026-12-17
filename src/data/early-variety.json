@@ -128,9 +128,9 @@
     ]
     },
   "held": {
-    "_why": "Held places (heldPlaces.js; Steve 2026-12-16: \"Some places need to basically be unlocked by defeating monsters, then replaced by the usual probability of spawn on that place.\"). Placement and holders are drawn from the world seed. The stealth base and its speed, notice-range, size and behaviour weights are fieldFights.js's villager awareness check, already set by simulation; slip, offHours and cover are our fallbacks, measured in evidence/2026-12-16/held-places. A prize is rich times placeLore's calibrated rich-forage level (src/data/place-lore.json).",
-    "count": [3, 4], "minDist": 2, "maxDist": 5, "spacing": 2,
-    "waves": [1, 2], "behaviors": ["territorial"],
+    "_why": "Held places (heldPlaces.js; Steve 2026-12-16: \"Some places need to basically be unlocked by defeating monsters, then replaced by the usual probability of spawn on that place.\"). Placement and holders are drawn from the world seed, in cohorts by monster wave: wave-1 residents hold 2-3 places at the start, and each wave the System unlocks (unlockedWave) adds a held place with that wave's own resident, reach growing one step per wave (coordinator decision 2026-12-16: holders scale with the world's wave, so escalation is felt in what the world offers). The stealth base and its speed, notice-range, size and behaviour weights are fieldFights.js's villager awareness check, already set by simulation; slip, offHours and cover are our fallbacks, measured in evidence/2026-12-16/held-places. A prize is rich times placeLore's calibrated rich-forage level (src/data/place-lore.json).",
+    "cohorts": { "1": [2, 3], "2": [1, 1], "3": [1, 1], "4": [1, 1], "5": [1, 1], "6": [1, 1] }, "reachPerWave": 1, "reachMax": 8,
+    "minDist": 2, "maxDist": 5, "spacing": 2, "behaviors": ["territorial"],
     "creepShare": 0.4, "havenTry": 0.08, "havenReach": 2,
     "stealth": { "base": 0.35, "slip": 0.15, "offHours": 0.15, "cover": 0.15, "min": 0.05, "max": 0.95 },
     "scout": { "ticks": 32, "kcal": 40 }, "creep": { "ticks": 32, "kcal": 60 }, "take": { "ticks": 64 },
