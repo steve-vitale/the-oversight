@@ -5013,6 +5013,97 @@
      "cmd": "scripts/godpath/test-trip-falls.js"
     }
    ]
+  },
+  {
+   "id": "reads-hidden-shown",
+   "area": "prey",
+   "why": "a read with nothing to read is not offered",
+   "file": "src/js/abilityActions.js",
+   "find": "if (avail.hide) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-reads.js"
+    }
+   ]
+  },
+  {
+   "id": "bolt-preview-wrong",
+   "area": "prey",
+   "why": "Track's line is where a struck animal really bolts",
+   "file": "src/js/food.js",
+   "find": "for (const [ox, oy] of [[dx, dy], [-dy, dx], [dx, 0]]) {",
+   "replace": "for (const [ox, oy] of [[dx, 0], [dx, dy], [-dy, dx]]) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-reads.js"
+    }
+   ]
+  },
+  {
+   "id": "read-sign-no-habit",
+   "area": "prey",
+   "why": "Read Sign records an unknown habit",
+   "file": "src/js/abilityActions.js",
+   "find": "cx.animalHabits[a.id] = (game.state.scholar || {}).day || 1;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-reads.js"
+    }
+   ]
+  },
+  {
+   "id": "read-sign-no-notice",
+   "area": "prey",
+   "why": "Read Sign on a known habit lowers notice",
+   "file": "src/js/abilityActions.js",
+   "find": "a.aware = Math.max(0, before - 0.2);",
+   "replace": "a.aware = before;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-reads.js"
+    }
+   ]
+  },
+  {
+   "id": "read-beast-teaches-nothing",
+   "area": "prey",
+   "why": "Read the Beast counts as meeting the animal again",
+   "file": "src/js/abilityActions.js",
+   "find": "cx.animalEncounters[a.id] = (cx.animalEncounters[a.id] || 0) + 1;",
+   "replace": "cx.animalEncounters[a.id] = (cx.animalEncounters[a.id] || 0);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-reads.js"
+    }
+   ]
+  },
+  {
+   "id": "clean-shot-stays",
+   "area": "prey",
+   "why": "Line Up Clean Shot is not offered once lined up",
+   "file": "src/js/abilityActions.js",
+   "find": "if (game.state.scholar.cleanShotReady) return { ok: false, why: 'The shot is lined up.', hide: true };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-reads.js"
+    }
+   ]
+  },
+  {
+   "id": "strike-row-no-line",
+   "area": "prey",
+   "why": "a tracked animal's line reaches the strike row",
+   "file": "src/js/fieldChoices.js",
+   "find": "bolt: a.tracked && G.preyBoltPreview ? G.preyBoltPreview(a) : null,",
+   "replace": "bolt: null,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-reads.js"
+    }
+   ]
   }
  ]
 }

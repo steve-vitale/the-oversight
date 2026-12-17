@@ -3,6 +3,7 @@
 // description: Encounter framework. Every animal and monster follows the same pattern.
 // provides:
 //   - encAnimalKnown(id)
+//   - encHabitKnown(id): its habit is known: by name, or read from its sign (Read Sign records it, codex.animalHabits; sense review 2026-12-17 #14)
 //   - encAnimalLevel(id)     (codex depth 0-4; deep vectors gate on it)
 //   - encWeaponMethod()      (bow > spear > hands — spear is a real method)
 //   - encDescribeAnimal(adef)
@@ -397,8 +398,15 @@
   };
   // knownCue coaching, Highbeam-Deer style: once you've learned the animal
   // (3 encounters or a kill), the game tells you its trick up front.
+  // encHabitKnown(id): you know how it lives: by knowing the animal, or by
+  // having read its sign (game_sense.read_sign records the habit in the
+  // codex, codex.animalHabits) before you have a name for it.
+  G.encHabitKnown = function (id) {
+    if (this.encAnimalKnown(id)) return true;
+    try { return !!(((this.state.codex || {}).animalHabits || {})[id]); } catch (e) { return false; }
+  };
   G.encAnimalCue = function (id) {
-    if (!this.encAnimalKnown(id)) return null;
+    if (!this.encHabitKnown(id)) return null;
     var b = this.encAnimalBehavior(id);
     var CUES = {
       plays_dead: "You know this one's trick: it plays dead. Don't fall for it — or do, and be ready when it wakes.",

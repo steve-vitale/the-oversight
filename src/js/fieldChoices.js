@@ -159,7 +159,10 @@
     return {
       id: a.id, name: G.encAnimalLabel(a), known, dist, dx: a.mx - p.x, dy: a.my - p.y, mood, moodWord: MOOD[mood], badge,
       water: G.encWaterPrey(a.id), hidden, reach: reach(), weapon: weaponWord(),
-      cue: known && G.encAnimalCue ? G.encAnimalCue(a.id) : null,
+      cue: G.encAnimalCue ? G.encAnimalCue(a.id) : null,
+      // Tracked (tracker.track): where it would bolt from where you stand,
+      // recomputed as you move (food.js preyBoltPreview). Untracked, unread.
+      bolt: a.tracked && G.preyBoltPreview ? G.preyBoltPreview(a) : null,
     };
   }
   function carryRead() {
@@ -291,6 +294,12 @@
     const unarmed = method === 'hands' && /hands/.test(r.weapon);
     if (unarmed && (def.calories || 0) >= 10000) { why = 'Too much animal for bare hands'; risky = true; }
     else if (r.known && (def.method || []).length && !(def.method || []).includes(method)) why += ' · wrong tool for it';
+    // A tracked line (tracker.track): where a dodge would send it.
+    const b = r.bolt;
+    if (b && !r.hidden && r.mood !== 'spent') {
+      if (b.boxed) why += ' · boxed in: nowhere to run';
+      else if (b.dir) why += ' · would bolt ' + b.dir + (b.edge ? ', to the edge' : '');
+    }
     return { id: 'strike', label: verb, promise: why + ' · in reach', risky, cost: '100 kcal' };
   }
   // A weapon in the pack, or a bow worn behind a melee weapon: ready it.

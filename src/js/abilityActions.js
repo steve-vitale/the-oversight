@@ -401,6 +401,9 @@
 
           // Check availability (costs, cooldowns, etc.)
           var avail = this._actionAvailable(ab.id, act);
+          // Nothing to act on here: not offered at all (hide), never a dim
+          // button pressed for practice (sense review 2026-12-17 #14).
+          if (avail.hide) continue;
           out.push({
             abilityId: ab.id,
             actionId: act.id,
@@ -895,8 +898,34 @@
       var a = _localAnimal(game);
       return a && a.boltedOnce ? { ok: true } : { ok: false, why: 'No fleeing animal here to follow.' };
     },
+    // THE READS ONLY SHOW WHEN THERE IS SOMETHING TO READ (sense review
+    // 2026-12-17 #14; Steve: "Decisions, not chores." / "If you don't know,
+    // it doesn't show."). hide: true keeps the read off the menus entirely
+    // (activatableAbilities), so it is never pressed for practice alone.
     'animal_ken.read_beast': function (game) {
-      return _localAnimal(game) ? { ok: true } : { ok: false, why: 'No animal here to observe.' };
+      var a = _localAnimal(game);
+      if (!a || a.pstate === 'hiding') return { ok: false, why: 'No animal here to observe.', hide: true };
+      if (game.encAnimalKnown && game.encAnimalKnown(a.id)) return { ok: false, why: 'You know this animal already.', hide: true };
+      if (a.beastRead) return { ok: false, why: 'You have watched this one already.', hide: true };
+      return { ok: true };
+    },
+    'game_sense.read_sign': function (game) {
+      var a = _localAnimal(game);
+      if (!a || a.pstate === 'hiding') return { ok: false, why: 'No fresh sign here to read.', hide: true };
+      if (a.signRead) return { ok: false, why: 'You have read its sign already.', hide: true };
+      return { ok: true };
+    },
+    'tracker.track': function (game) {
+      var a = _localAnimal(game);
+      if (!a || a.pstate === 'hiding') return { ok: false, why: 'No trail here to follow.', hide: true };
+      if (a.pstate === 'winded') return { ok: false, why: 'Spent: it has nowhere left to run.', hide: true };
+      if (a.tracked) return { ok: false, why: 'You have its line already.', hide: true };
+      return { ok: true };
+    },
+    'patient_aim.clean_shot': function (game) {
+      if (!_localAnimal(game)) return { ok: false, why: 'Nothing here to line up on.', hide: true };
+      if (game.state.scholar.cleanShotReady) return { ok: false, why: 'The shot is lined up.', hide: true };
+      return { ok: true };
     },
     'game_sense.read_stance': function (game) {
       var fid = game.tbfight ? game.tbfight.id : null;
@@ -1277,10 +1306,27 @@
     // ---- HUNTER ----
 
     'game_sense.read_sign': function (game, target) {
+      // READ SIGN DOES SOMETHING (sense review 2026-12-17 #14): fresh sign
+      // tells how this animal lives. A habit you did not know goes in the
+      // codex (codex.animalHabits; its cue shows from now on,
+      // encHabitKnown); a habit you knew tells you where it feeds and which
+      // way it watches, so you come at it from its blind side: it notices you
+      // less (awareness -0.2). Once an encounter.
       var a = _localAnimal(game);
-      game.say('You crouch, reading the ground. ' + (a
-        ? 'Fresh sign of ' + _animalSign(game, a) + '. ' + (a.boltedOnce ? 'It has bolted; follow carefully.' : 'Move carefully.')
-        : 'No fresh local trail you can read. Earlier sightings do not tell you what is here now.') + ' (Read Sign)');
+      if (!a) { game.say('No fresh local trail you can read. Earlier sightings do not tell you what is here now. (Read Sign)'); return false; }
+      a.signRead = true;
+      var head = 'You crouch, reading the ground. Fresh sign of ' + _animalSign(game, a) + '. ';
+      if (!(game.encHabitKnown && game.encHabitKnown(a.id))) {
+        var cx = game.state.codex = game.state.codex || {};
+        cx.animalHabits = cx.animalHabits || {};
+        cx.animalHabits[a.id] = (game.state.scholar || {}).day || 1;
+        var cue = game.encAnimalCue ? game.encAnimalCue(a.id) : null;
+        game.say(head + 'The sign tells you how it lives' + (cue ? ': ' + cue : '.') + ' (Read Sign: habit noted)');
+        return true;
+      }
+      var before = a.aware == null ? 0.6 : a.aware;
+      a.aware = Math.max(0, before - 0.2);
+      game.say(head + 'Where it fed, which way it watches: you take its blind side. It notices you less. (Read Sign)');
       return true;
     },
 
@@ -1331,6 +1377,8 @@
     },
 
     'patient_aim.clean_shot': function (game, target) {
+      // (Precheck: offered only with an animal here and the shot not yet
+      // lined up: sense review 2026-12-17 #14.)
       // Hunting: line up the shot. The flag steadies the next hunting strike
       // (+0.25 chance, consumed in huntAnimal); a lined-up kill is narrated
       // clean. Cleared by startCombat — the moment doesn't survive a fight.
@@ -1390,9 +1438,23 @@
     },
 
     'tracker.track': function (game, target) {
+      // TRACK READS ITS LINE (sense review 2026-12-17 #14): which way it runs
+      // when a strike sends it off, from where you stand (food.js
+      // preyBoltPreview, preyReaction's own rule). Once tracked, the hunt's
+      // strike row says it as you move (fieldChoices.js), so you can stand
+      // where its way out is blocked: a boxed-in animal hardly bolts.
       var a = _localAnimal(game);
-      if (a) game.say('You follow the trail — Fresh sign — ' + _animalSign(game, a) + '. Move carefully. (Track)');
-      else game.say('Cold ground. No fresh local trail you can read. (Track)');
+      if (!a) { game.say('Cold ground. No fresh local trail you can read. (Track)'); return false; }
+      a.tracked = true;
+      var b = game.preyBoltPreview ? game.preyBoltPreview(a) : null;
+      var line = !b ? 'Move carefully.'
+        : b.boxed ? 'From here it is boxed in: struck, it has nowhere to run.'
+        : b.scatter ? 'Right on top of it: struck, it would panic past you, any way it can.'
+        : b.water ? 'It keeps to the water: struck, it dives.'
+        : b.spent ? 'It is spent: it cannot run.'
+        : b.dir ? 'Struck from here, it would bolt ' + b.dir + (b.edge ? ', to the edge of this place' : '') + '. Stand where that way is blocked and it can hardly run.'
+        : 'Move carefully.';
+      game.say('You follow the trail — ' + _animalSign(game, a) + '. ' + line + ' (Track)');
       return true;
     },
 
@@ -1438,12 +1500,23 @@
     },
 
     'animal_ken.read_beast': function (game, target) {
+      // READ THE BEAST TEACHES IT (sense review 2026-12-17 #14): a long look
+      // at an animal you do not know counts as meeting it once more
+      // (codex.animalEncounters; three and you know it: name, habit, cue).
+      // Offered only for an animal you do not know yet, once an encounter.
       var a = _localAnimal(game);
       if (!a) { game.say('No animal here to observe.'); return false; }
+      a.beastRead = true;
       var posture = a.pstate === 'winded' ? 'winded — its sides are heaving' :
         a.pstate === 'bolt' ? 'fleeing — it is moving away from you' :
         a.aware >= 0.75 ? 'alert — it is watching your movements' : 'not yet alarmed by you';
-      game.say('You watch how it moves, how it breathes. It is ' + posture + '. (Read the Beast)');
+      var cx = game.state.codex = game.state.codex || {};
+      cx.animalEncounters = cx.animalEncounters || {};
+      cx.animalEncounters[a.id] = (cx.animalEncounters[a.id] || 0) + 1;
+      var knows = game.encAnimalKnown ? game.encAnimalKnown(a.id) : false;
+      var def = (game.data.animals || []).find(function (x) { return x.id === a.id; });
+      game.say('You watch how it moves, how it breathes. It is ' + posture + '. ' +
+        (knows && def ? 'Now you know it: ' + def.name + '.' : 'You learn a little of how it lives.') + ' (Read the Beast)');
       return true;
     },
 
