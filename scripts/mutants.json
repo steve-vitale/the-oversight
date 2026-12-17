@@ -4844,6 +4844,58 @@
     }
    ],
    "mustKill": "Steve (C10): \"sometimes you alert it to your presence and it aggro a you\" (a fight a player chose or was caught into, not one the harness waited into)"
+  },
+  {
+   "id": "leaver-never-lands",
+   "area": "brain",
+   "why": "a walk-out ends a day past the watch, off the roster (sense review #6)",
+   "file": "src/js/game.js",
+   "find": "if (away.purpose === 'leave' && this.leaverLands && partsAway",
+   "replace": "if (false && away.purpose === 'leave' && this.leaverLands && partsAway",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-leaver-lands.js"
+    }
+   ]
+  },
+  {
+   "id": "leaver-endless-walk",
+   "area": "brain",
+   "why": "the escape goal walks a day, not a 999-part trip",
+   "file": "src/js/villager-objectives.js",
+   "find": "o.tightness = 8; o.partsLeft = 4;",
+   "replace": "o.tightness = 8; o.partsLeft = 999;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-leaver-lands.js"
+    }
+   ]
+  },
+  {
+   "id": "leaver-home-ignored",
+   "area": "brain",
+   "why": "a leaver goes home first when home stands",
+   "file": "src/js/membership.js",
+   "find": "var home = standing((v.homeOf || {})[vid]);",
+   "replace": "var home = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-leaver-lands.js"
+    }
+   ]
+  },
+  {
+   "id": "leaver-road-unnamed",
+   "area": "brain",
+   "why": "a leaver with nowhere to go takes the road by name",
+   "file": "src/js/membership.js",
+   "find": "rd.wanderers.push({ name: real, age: age, from: v.name || 'Haven', day: day, left: true });",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-leaver-lands.js"
+    }
+   ]
   }
  ]
 }

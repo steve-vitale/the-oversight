@@ -18071,6 +18071,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // AWAY NPCs: check if they come back.
         if (away) {
           const partsAway = (s.day - (away.sinceDay || s.day)) * 4 + (this.dayPart - (away.sincePart || 0));
+          // THE WALK-OUT ENDS (sense review 2026-12-17 #6): a day past the
+          // watch, whoever walked away on their own escape goal is gone for
+          // good through membership's leave rule (leaverLands): home, another
+          // fire, or the road by name. Never home again, never a ghost on the
+          // roster. min(duration, 4): an old save's 999-part walk ends too.
+          if (away.purpose === 'leave' && this.leaverLands && partsAway >= Math.min(away.duration || 4, 4)) {
+            try { this.leaverLands(rid); } catch (eL) { console.warn('[membership] leaver lands', eL); }
+            continue;
+          }
           const hurtReturn = this.shouldHurtReturn ? !!this.shouldHurtReturn(rid) : false;
           const shouldReturn = partsAway >= (away.duration || 4) || hurtReturn;
           if (shouldReturn) {
@@ -18149,11 +18158,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // an empty-tile quarry drop (objAwayStep marks huntEmptyDrop).
               try { if (this.objOnHuntReturn) this.objOnHuntReturn(rid); }
               catch (eP) { console.warn('[obj] hunt duty practice', eP); }
-            } else if (away.purpose === 'leave' && Math.random() < 0.3) {
-              // The 'escape' goal: some who leave come back changed. Most don't.
-              if (this.map.px === hx && this.map.py === hy) {
-                this.say(`${first} came back. They don't say where they went.`);
-              }
             } else if (away.purpose === 'water' || away.purpose === 'traps' || away.purpose === 'visit' || away.purpose === 'guard' || away.purpose === 'haul') {
               // OBJECTIVES (villager-objectives.js): new purposes from the
               // objective system. Effects + honest return lines live there.
@@ -18162,7 +18166,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // was dead code; completed carcass hauls never landed.)
               try { this.objReturnEffect(rid, away.purpose); } catch (e) {}
             }
-            // 'leave' purpose with no return: they're gone. The village notices.
+            // ('leave' never reaches here: the walk-out ends above, through
+            // leaverLands. Someone who took the road may come back one day as
+            // a road arrival, by name: scatter.js takeMigrant wrap.)
             continue;
           }
           // Still away: objective-driven movement (villager-objectives.js) —

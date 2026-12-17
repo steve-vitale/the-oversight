@@ -426,11 +426,13 @@
       // the escape goal: they leave. Maybe for good. (kept from base)
       if (goal === 'escape') {
         o.kind = 'LEAVE'; o.purpose = 'leave'; o.state = 'ready';
-        // they walk AWAY — a far node, not the haven doorstep. Duration 999:
-        // the base return clock never brings them home.
+        // they walk AWAY — a far node, not the haven doorstep. A day on the
+        // road (4 parts), then they are gone for good: npcNodeTravel hands
+        // them to membership's leave rule (leaverLands), never home again
+        // and never a ghost on the roster (sense review 2026-12-17 #6).
         var ld = pick(DIRS8), ldist = 4 + Math.floor(R() * 3);
         o.tx = clampN(hx + ld[0] * ldist); o.ty = clampN(hy + ld[1] * ldist);
-        o.tightness = 8; o.partsLeft = 999;
+        o.tightness = 8; o.partsLeft = 4;
         o.indoor = false; o.targetVid = null; o.companion = null;
         // VILLAGER BRAIN (phase 1): gates still win, but they log through the
         // one dawn entry so the score log explains every pick.
