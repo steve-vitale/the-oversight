@@ -138,7 +138,7 @@ The forced choice counts only if it was actually taken. Forcing the policy's own
 - The top policy's success share: won, or Haven kept to the cap.
 - New knowledge per day, early, mid and late in the run.
 
-`playloop` and `naive` play the converted play loop; `capable` plays the classic surface.
+`playloop` and `naive` play the converted play loop; `capable` plays the classic surface. A step between the two surfaces is reported, but it is not read as a competence step.
 
 **Healthy (proposed).**
 
@@ -187,7 +187,7 @@ The forced choice counts only if it was actually taken. Forcing the policy's own
 
 **Proxy.**
 
-- **Dead days.** A dead day has no event decision (an offer, contest, monster, Haven ask, held ground, landmark, fight, talk, the Table or feeding), nothing new, no fight and no death.
+- **Dead days.** A dead day has no event decision (an offer, contest, monster, Haven ask, held ground, landmark, fight, talk, the Table or feeding), no fight and no death. A lenient reading also counts any day with something new as live. It is reported beside the headline, and it is generous: a new item in the pack counts as new.
 - **Chore share.** One minus the decisions (menu decisions plus open presses) over deliberate actions. The menus-only figure is reported beside it.
 - **Routine decisions.** The share of decisions that are routine (the day, the place, home), and how often a routine pick repeats the one before.
 

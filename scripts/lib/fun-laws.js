@@ -98,7 +98,7 @@ const BANDS = {
   doomTail: { lo: 0, hi: 7, scale: 7, what: 'median days a lost run spends going under before the end' },
   fightLoss: { lo: 0.05, hi: 0.25, scale: 0.1, what: 'share of the bearer\'s fights lost (flow channel), per phase' },
   closeCalls: { lo: 1, hi: Infinity, scale: 1, what: 'close calls (bearer under 20 HP, or half their HP lost in a fight, and lived) per bearer death' },
-  deadDays: { lo: 0, hi: 0.25, scale: 0.25, what: 'share of days with no event decision, nothing new, no fight and no death' },
+  deadDays: { lo: 0, hi: 0.25, scale: 0.25, what: 'share of days with no event decision, no fight and no death' },
   choreShare: { lo: 0, hi: 0.5, scale: 0.25, what: 'share of deliberate actions that are not a choice among two or more options' },
   readableDeaths: { lo: 0.8, hi: 1, scale: 0.2, what: 'share of bearer deaths with a visible warning in the 3 days before' },
   readableLosses: { lo: 0.9, hi: 1, scale: 0.2, what: 'share of lost Havens with a warning showing 3+ days before' },
@@ -339,7 +339,11 @@ function nestedResidual(rows, f) {
 }
 
 // ---------- 4. learnability and mastery ----------
-function ladder(panel, order = ['naive', 'playloop', 'capable']) {
+// The play loop's bots (naive, playloop) and the classic bot (capable) play
+// different surfaces: a step between surfaces is reported, never read as a
+// competence step.
+const SURFACE = { naive: 'playloop', playloop: 'playloop', capable: 'classic' };
+function ladder(panel, order = ['naive', 'playloop', 'capable'], surfaces = SURFACE) {
   const out = { order, rungs: {}, steps: [] };
   const P = byPolicy(panel);
   for (const p of order) {
@@ -361,7 +365,7 @@ function ladder(panel, order = ['naive', 'playloop', 'capable']) {
     const A = {};
     for (const r of a) A[key(r)] = r;
     const ds = b.filter(r => A[key(r)]).map(r => survived(r) - survived(A[key(r)]));
-    out.steps.push({ from: present[i - 1], to: present[i], pairs: ds.length, medianDays: round(out.rungs[present[i]].daysMedian - out.rungs[present[i - 1]].daysMedian, 1), meanPaired: round(mean(ds), 1), ci90: bootMean(ds) });
+    out.steps.push({ from: present[i - 1], to: present[i], crossSurface: (surfaces[present[i - 1]] || '?') !== (surfaces[present[i]] || '?'), pairs: ds.length, medianDays: round(out.rungs[present[i]].daysMedian - out.rungs[present[i - 1]].daysMedian, 1), meanPaired: round(mean(ds), 1), ci90: bootMean(ds) });
   }
   return out;
 }
@@ -424,7 +428,11 @@ function tension(panel) {
 // ---------- 6. dead time ----------
 const EVENT = ['standoff', 'offer', 'contest', 'haven', 'held', 'landmark', 'fight', 'talk', 'table', 'feed'];
 const ROUTINE = ['day', 'place', 'home'];
-const eventful = (t) => EVENT.some(k => (t.dec || {})[k] || (t.open || {})[k]) || ((t.nov || {}).content || 0) > 0 || t.fights > 0 || t.deaths > 0;
+// A day with a decision a routine does not make: an event decision, a
+// fight, a death. The lenient reading also counts anything new that day
+// (a new item in the pack counts, so it is generous).
+const eventDecision = (t) => EVENT.some(k => (t.dec || {})[k] || (t.open || {})[k]) || t.fights > 0 || t.deaths > 0;
+const eventful = (t) => eventDecision(t) || ((t.nov || {}).content || 0) > 0;
 function deadTime(panel) {
   const out = {};
   for (const [p, rs] of Object.entries(byPolicy(panel))) {
@@ -438,7 +446,8 @@ function deadTime(panel) {
     let rep = 0, seq = 0;
     for (const r of rs) for (const k of ROUTINE) { const f = (r.firsts || {})[k] || []; for (let i = 1; i < f.length; i++) { seq++; if (f[i][1] === f[i - 1][1]) rep++; } }
     out[p] = {
-      days, deadShare: days ? round(sum(ts.filter(t => !eventful(t)).map(span)) / days, 3) : null,
+      days, deadShare: days ? round(sum(ts.filter(t => !eventDecision(t)).map(span)) / days, 3) : null,
+      deadShareWithNovelty: days ? round(sum(ts.filter(t => !eventful(t)).map(span)) / days, 3) : null,
       actsPerDay: days ? round(acts / days, 1) : null, decisionsPerDay: days ? round(dec / days, 2) : null, openPerDay: days ? round(open / days, 2) : null,
       choreShare: acts ? round(1 - Math.min(1, (dec + open) / acts), 3) : null, choreShareMenusOnly: acts ? round(1 - Math.min(1, dec / acts), 3) : null,
       routineShare: dec ? round(routine / dec, 3) : null, routineRepeat: seq ? round(rep / seq, 3) : null,
@@ -665,7 +674,7 @@ function headline(S) {
   for (const [lm, x] of Object.entries((S.agency || {}).skill || {})) if (x.wins != null) add('agency', metric('skillWins', lm, x.wins));
   for (const k of ['days', 'havenKept']) { const x = ((S.dice || {}).all || {})[k]; if (x && x.dice != null) add('dice', metric('diceShare', 'all ' + k, x.dice)); }
   for (const [p, x] of Object.entries((S.dice || {}).perPolicy || {})) if (x.days && x.days.dice != null) add('dice', metric('diceShare', p + ' days', x.days.dice));
-  for (const st of ((S.ladder || {}).steps || [])) add('learnability', metric('ladderStep', st.from + '>' + st.to, st.medianDays));
+  for (const st of ((S.ladder || {}).steps || [])) if (!st.crossSurface) add('learnability', metric('ladderStep', st.from + '>' + st.to, st.medianDays));
   const R = (S.ladder || {}).rungs || {};
   if (R.naive) add('learnability', metric('naiveFloor', 'naive', R.naive.daysMedian));
   const top = Object.entries(R).sort((a, b) => b[1].success - a[1].success)[0];
@@ -745,7 +754,7 @@ function report(S) {
   }
   say('\n== 4. Learnability and mastery: the competence ladder ==');
   for (const [p, x] of Object.entries(S.ladder.rungs)) say(`  ${p.padEnd(9)} days median ${x.daysMedian}, Haven kept ${pct(x.havenKept)}, won ${x.won}, success ${pct(x.success)}; new knowledge per day early/mid/late ${x.knowledgePerDay.early}/${x.knowledgePerDay.mid}/${x.knowledgePerDay.late}`);
-  for (const st of S.ladder.steps) say(`  ${st.from} > ${st.to}: median ${st.medianDays >= 0 ? '+' : ''}${st.medianDays} days; paired mean ${st.meanPaired} [90% ${st.ci90.join(', ')}] over ${st.pairs} seeds`);
+  for (const st of S.ladder.steps) say(`  ${st.from} > ${st.to}: median ${st.medianDays >= 0 ? '+' : ''}${st.medianDays} days; paired mean ${st.meanPaired} [90% ${st.ci90.join(', ')}] over ${st.pairs} seeds${st.crossSurface ? ' (different surfaces: reported, not a competence step)' : ''}`);
   say('\n== 5. Tension and flow ==');
   for (const [p, x] of Object.entries(S.tension)) {
     say(`  ${p}: danger on ${pct(x.dangerShare)} of days (early ${pct(x.dangerByPhase.early)}, mid ${pct(x.dangerByPhase.mid)}, late ${pct(x.dangerByPhase.late)}); longest calm median ${x.longestCalmMedian} days, 14+ calm days in ${pct(x.longCalmShare)} of runs; starving or famine ${pct(x.starvingShare)} of days`);
@@ -754,7 +763,7 @@ function report(S) {
     say('     fights by phase (count, lost share, HP lost): ' + PHASES.map(ph => `${ph} ${x.fightsByPhase[ph].fights} ${pct(x.fightsByPhase[ph].lost)} ${x.fightsByPhase[ph].hpLost}`).join('; ') + `; abilities held ${PHASES.map(ph => x.abilitiesByPhase[ph]).join('/')}; wave ${PHASES.map(ph => x.waveByPhase[ph]).join('/')}`);
   }
   say('\n== 6. Dead time and chores ==');
-  for (const [p, x] of Object.entries(S.dead)) say(`  ${p}: dead days ${pct(x.deadShare)}; ${x.actsPerDay} actions, ${x.decisionsPerDay} menu decisions and ${x.openPerDay} open presses per day; chores ${pct(x.choreShare)} (menus only ${pct(x.choreShareMenusOnly)}); routine share of decisions ${pct(x.routineShare)}, same routine pick as last time ${pct(x.routineRepeat)}`);
+  for (const [p, x] of Object.entries(S.dead)) say(`  ${p}: dead days ${pct(x.deadShare)} (${pct(x.deadShareWithNovelty)} counting anything new as live); ${x.actsPerDay} actions, ${x.decisionsPerDay} menu decisions and ${x.openPerDay} open presses per day; chores ${pct(x.choreShare)} (menus only ${pct(x.choreShareMenusOnly)}); routine share of decisions ${pct(x.routineShare)}, same routine pick as last time ${pct(x.routineRepeat)}`);
   say('\n== 7. Readable failure ==');
   for (const [p, x] of Object.entries(S.readable)) say(`  ${p}: bearer deaths ${x.bearerDeaths}, warned ${pct(x.readable)}, cause named ${pct(x.causeNamed)}; out of the blue: ${x.outOfTheBlue.map(c => c.cause + ' ' + c.n).join(', ') || 'none'}; lost Havens ${x.lostHavens}, warned 3+ days before ${pct(x.lossesWarned)} (lead median ${x.lossLeadMedian} days)`);
   say('\n== 8. Variety and replayability (per policy and landing) ==');
@@ -777,5 +786,5 @@ function report(S) {
 module.exports = {
   BANDS, gap, entropy, jaccardDistance, nested, nestedResidual, valueAt, decisionDay, branchName, branchStates, meaningfulChoice, choiceSpread, agency, diceShare, ladder,
   tension, deadTime, readable, warned, havenWarning, variety, buildDiversity, recovery, badTurns, pacing, headline, rank, analyze, report,
-  survived, success, censored, danger, crisis, closeCalls, contentSet, contentShare, endKey, firstBuild, eventful,
+  survived, success, censored, danger, crisis, closeCalls, contentSet, contentShare, endKey, firstBuild, eventful, eventDecision,
 };

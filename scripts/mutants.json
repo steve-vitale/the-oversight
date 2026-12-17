@@ -4915,8 +4915,8 @@
    "area": "instruments",
    "why": "dead time ignores what is new on a day, so a day of discovery reads as a chore",
    "file": "scripts/lib/fun-laws.js",
-   "find": " || ((t.nov || {}).content || 0) > 0 || t.fights > 0",
-   "replace": " || t.fights > 0",
+   "find": "const eventful = (t) => eventDecision(t) || ((t.nov || {}).content || 0) > 0;",
+   "replace": "const eventful = (t) => eventDecision(t);",
    "checks": [
     {
      "cmd": "scripts/test-fun-laws.js"
@@ -5008,6 +5008,32 @@
    "file": "scripts/fun-probe.js",
    "find": "  const quietly = (fn) => { F.quiet++; try { return fn(); } finally { F.quiet--; } };",
    "replace": "  const quietly = (fn) => { F.quiet++; try { G.state.funProbeSeen = (G.state.funProbeSeen || 0) + 1; return fn(); } finally { F.quiet--; } };",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-laws.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funlaws-dead-fight",
+   "area": "instruments",
+   "why": "dead time ignores fights, so a day spent fighting reads as a chore day",
+   "file": "scripts/lib/fun-laws.js",
+   "find": " || (t.open || {})[k]) || t.fights > 0 || t.deaths > 0;",
+   "replace": " || (t.open || {})[k]) || t.deaths > 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-laws.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funlaws-ladder-surface",
+   "area": "instruments",
+   "why": "the competence ladder reads a step between the play loop and the classic surface as a competence step, so a bot gap reads as a learning curve",
+   "file": "scripts/lib/fun-laws.js",
+   "find": "crossSurface: (surfaces[present[i - 1]] || '?') !== (surfaces[present[i]] || '?'),",
+   "replace": "crossSurface: false,",
    "checks": [
     {
      "cmd": "scripts/test-fun-laws.js"

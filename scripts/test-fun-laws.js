@@ -96,6 +96,7 @@ const run = (policy, seed, o) => Object.assign({ policy, seed, days: 150, landin
   // 4. Learnability.
   const lad = FL.ladder([1, 2, 3].flatMap(s => [run('naive', s, { outcome: { days: 50 } }), run('playloop', s, { outcome: { days: 80 + s } }), run('capable', s, { outcome: { days: 100 } })]));
   ok('the ladder: each step paired by seed (naive>playloop +32, playloop>capable +18)', lad.steps.length === 2 && near(lad.steps[0].meanPaired, 32) && near(lad.steps[1].meanPaired, 18) && lad.steps[0].medianDays === 32, J(lad.steps));
+  ok('a step between the play loop and the classic surface is reported, not read as a competence step', !lad.steps[0].crossSurface && lad.steps[1].crossSurface && FL.headline({ ladder: lad }).learnability.filter(m => m.id === 'ladderStep').length === 1);
 
   // 5. Tension.
   const doom = run('p', 1, { outcome: { havenKept: false, days: 20 }, trace: days(20, d => (d === 5 || d >= 18 ? { hungry: 1 } : {})) });
@@ -107,7 +108,7 @@ const run = (policy, seed, o) => Object.assign({ policy, seed, days: 150, landin
 
   // 6. Dead time.
   const dt = FL.deadTime([run('p', 1, { trace: [T(1, { dec: { day: 1 } }), T(2, { nov: { content: 2, knowledge: 0 } }), T(3, { dec: { offer: 1 } }), T(4, { fights: 1 })], firsts: { day: [[1, 'forage'], [2, 'forage'], [3, 'hunt']] } })]).p;
-  ok('a day with only something new on it is not dead; a routine-only day is', near(dt.deadShare, 0.25), J(dt));
+  ok('a day with a fight or an event decision is live; a routine-only day is dead; something new is live only in the lenient reading', near(dt.deadShare, 0.5) && near(dt.deadShareWithNovelty, 0.25), J(dt));
   ok('chores: actions that are not a choice among options; the routine repeat rate', near(dt.choreShare, 1 - 2 / 40) && near(dt.routineRepeat, 0.5), J(dt));
   // The decision recorder, on a stand-in Game.
   const G = { state: { scholar: { day: 3, abilityChoices: [] } }, journeyKinds() { return this._k; }, journeyStart() { return true; }, journeyWalk() { return true; } };
