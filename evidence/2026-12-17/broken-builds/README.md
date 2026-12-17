@@ -30,8 +30,10 @@ rule or a number. Where a finding touches canon, the canon is quoted.
 
 Food stops being a decision for the village, and godhood arrives early.
 
-- **Food.** In 36 of 40 screening runs the Haven bins sat at their cap by
-  day 45 of play. Three engines nobody priced together keep them there:
+- **Food.** In 36 of 40 screening runs the Haven bins ended at 120,000
+  kcal or more: at or near their cap. On the confirmation seeds, where the
+  pantry's ledger by source was read, three engines nobody priced together
+  keep them there:
   - the river (fish duty),
   - the crisis dividend (Emergency hunt),
   - the Long Table.
