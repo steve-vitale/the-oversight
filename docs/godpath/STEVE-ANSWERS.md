@@ -1152,3 +1152,37 @@ These were asked in the chat question UI after the whole-game review (evidence/2
 - **A party raises the threat as well as the strength.** More people make more noise and leave more of a trail, so a party is no guarantee of safety.
 - **Upkeep is villagers doing real work,** never a number. Everything has a cost, and the work is real. Add content depth, but never meaningless work for its own sake. Realism without being annoying.
 - **Raids are not random.** A raid on Haven is the known consequence of an enemy growing in power while nobody checks it, together with a leader or members whose personalities drive it. The random daily raid roll, and headliners piling up by Haven, are not aligned with the spirit of the game.
+
+**The raid design** (2026-12-17). Steve chose "Build it this way" in the chat question UI. This was the proposal he accepted:
+- Every raid has a known source: a neighbouring village, or a monster den. A headliner nobody killed claims ground and builds a brood there, instead of parking by Haven.
+- The source grows in power if nobody checks it.
+- Whether it turns on Haven depends on its leader's and members' temperaments (bold, greedy, grudging, hungry), and on how weak or rich Haven looks to them.
+- The player can see it building, through rumours, traders, kin and scouts.
+- The player can check it: feed or trade, back a peaceful claimant, ally with their rivals, clear the den, or make Haven look strong.
+- The daily raid roll goes everywhere, including raids on villagers working away.
+- Both villages and monster dens can raid Haven.
+
+## Very little should be dice-driven (2026-12-17)
+
+Steve, verbatim, chat 2026-12-17 (after the review called villageLives a "dice-driven" brain):
+
+> "ou ssay dice driven wounds. ver few things in this should be 'dice3 driven"
+
+### What follows directly
+
+- Outcomes come from causes the world models: who the people are, what they did, what they know, and where they were. A roll does not decide them. Very few things in the game should be decided by dice.
+
+## Polish by sim and math; find the broken builds (2026-12-17)
+
+Steve, verbatim, chat 2026-12-17:
+
+> "i want us to get to the point where youu are polishing the game almost
+> entirel via sim and math bassedd on some empirial laws of fun and
+> replayability. i want to hear aout all the cool builds that break game in
+> ways i never onssidered. get it all working."
+
+### What follows directly
+
+- The aim is polish done almost entirely through simulation and math, measured against stated, empirical laws of fun and replayability.
+- Sims should find and report emergent builds that break the game in ways the design did not plan. Steve wants to hear about them. They are what "I love the broken builds component of roguelites" means.
+- Everything has to work.
