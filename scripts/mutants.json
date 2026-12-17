@@ -5132,6 +5132,110 @@
    ]
   },
   {
+   "id": "storage-build-stash-free",
+   "area": "food",
+   "why": "the stash no longer shortens the work",
+   "file": "src/js/foodStore.js",
+   "find": "if (haveStash) parts = Math.ceil(parts / 2);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-storage-build.js"
+    }
+   ]
+  },
+  {
+   "id": "storage-build-no-pay",
+   "area": "food",
+   "why": "the build takes the stash discount without paying the stash",
+   "file": "src/js/foodStore.js",
+   "find": "for (const m of Object.keys(need)) st.materials[m] = Math.max(0, (st.materials[m] || 0) - need[m] * (o.tier + 1));",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-storage-build.js"
+    }
+   ]
+  },
+  {
+   "id": "storage-build-double",
+   "area": "food",
+   "why": "a second build opens over the first",
+   "file": "src/js/foodStore.js",
+   "find": "if (v.storageBuild && !v.storageBuild.doneDay) return { ok: false, why: 'The bins are already being built.', building: v.storageBuild };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-storage-build.js"
+    }
+   ]
+  },
+  {
+   "id": "storage-build-unpicked",
+   "area": "food",
+   "why": "nobody picks the build at home",
+   "file": "src/js/villager-objectives.js",
+   "find": "cands.push({ kind: 'HAVEN_CHORE', w: sbW, chore: 'build' });",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-storage-build.js"
+    }
+   ]
+  },
+  {
+   "id": "storage-build-work-unwired",
+   "area": "food",
+   "why": "a part at the build does no work",
+   "file": "src/js/villager-objectives.js",
+   "find": "try { if (this.storageBuildWork) this.storageBuildWork(rid); } catch (eBw)",
+   "replace": "try { } catch (eBw)",
+   "checks": [
+    {
+     "cmd": "scripts/test-storage-build.js"
+    }
+   ]
+  },
+  {
+   "id": "storage-build-early",
+   "area": "food",
+   "why": "the build finishes a part early",
+   "file": "src/js/foodStore.js",
+   "find": "if (b.done >= b.need) {",
+   "replace": "if (b.done >= b.need - 1) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-storage-build.js"
+    }
+   ]
+  },
+  {
+   "id": "storage-build-no-cap",
+   "area": "food",
+   "why": "finishing the bins does not grow the pantry",
+   "file": "src/js/foodStore.js",
+   "find": "v.pantryCapKcal = Math.round((this.pantryCapKcal ? this.pantryCapKcal() : 120000) * 1.5);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-storage-build.js"
+    }
+   ]
+  },
+  {
+   "id": "storage-build-no-door",
+   "area": "food",
+   "why": "the Haven screen door does not start the build",
+   "file": "src/js/havenLife.js",
+   "find": "if (k === 'storage') { const r = G.startStorageBuild(); return { ok: !!(r && r.ok), result: r }; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-storage-build.js"
+    }
+   ]
+  },
+  {
    "id": "work-food-next-job",
    "area": "food",
    "why": "a villager home with the job done idles until dawn",

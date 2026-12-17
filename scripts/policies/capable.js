@@ -1449,6 +1449,7 @@ const capable = Object.assign({}, BASE, {
     tableRoad(Game, ctx);
     finishLiveFight(Game, ctx);
     putByForWinter(Game, ctx);
+    buildBins(Game, ctx);
     feedIt(Game, ctx);
   },
   fight(Game, ctx) {
@@ -1456,6 +1457,21 @@ const capable = Object.assign({}, BASE, {
   },
   contest: capableContest,
 });
+
+// buildBins(Game, ctx) (2026-12-17): a capable player sets Haven to build
+// bigger bins when the pantry sits near its cap, the same door the Haven
+// screen shows (startStorageBuild): the people do the work and pay its cost.
+function buildBins(Game, ctx) {
+  try {
+    if (Game.over || typeof Game.storageBuildOffer !== 'function') return;
+    const o = Game.storageBuildOffer();
+    if (!o || !o.ok) return;
+    const pk = Game.pantryKcal ? Game.pantryKcal() : 0;
+    if (pk < 0.8 * (o.capNow || Infinity)) return;
+    const r = Game.startStorageBuild();
+    if (r && r.ok) ctx.binsBuilt = (ctx.binsBuilt || 0) + 1;
+  } catch (e) { note(ctx, 'buildBins: ' + e.message); }
+}
 
 // commonsRoad(Game, ctx): a village has said something about the shared
 // ground (a runner, the rumor of their foragers, a raid; commons-talk.js

@@ -17,6 +17,7 @@
 //   - workFoodOn(), workFoodCfg(); foodRoleLean(vid) -> {gather, hunt, fish, cook}; havenFoodNeed(pantryKcal) -> 0..1; foodWorkPick(vid, pantryKcal) -> [candidates]
 //   - foodTripCatch(vid, away, parts, roll) -> {kcal, kind, role, takes}; takeGameNear(vid, x, y, role, parts, roll, mult) -> {kcal, takes}; workerBody(vid); fishWaterNear()
 //   - noteFoodBrought(vid, kcal), foodBroughtToday(vid); homeCookDay(vid); nearGroundThin(hx, hy) -> 0..1 bare share of the ground next to Haven
+//   - storageBuildCfg(), storageBuildOffer() -> {ok, tier, parts, builder, useStash, capNow, capAfter}, startStorageBuild(), storageBuildWork(vid), storageBuildActive()
 // rules:
 //   - kept_not_vanished: a villager's kept share is stored as real dried items; a full store sends the rest to the pantry (code: keepSplit, ownStoreAdd; game.js villagerMealDay, villageLives ambient haul)
 //   - personality_data: how much is kept comes only from sharing style and temperament data, never a flat number (code: selfishness)
@@ -30,8 +31,9 @@
 //   - haven_work_ledger: on Haven duty a deed is all Haven's; on their own pursuit only the share they give Haven is pulling weight (code: deedForHaven; tracks.js creditDeed)
 //   - work_food: a villager's food is what their work brought home: the parts worked, the ground's stock and vigor, the season, the person's skill, age and health; a hunter takes the game actually on the tiles walked, a fisher the fish in the water; the one draw moves a trip by no more than workFood.spread; no flat day (code: foodTripCatch, takeGameNear, workerBody; game.js villagerMealDay, npcNodeTravel)
 //   - food_roles: who gathers, hunts, fishes or cooks leans by job, path, temperament and range; Haven's need sets how hard they go (code: foodRoleLean, havenFoodNeed, foodWorkPick; villager-objectives.js objPick)
+//   - storage_is_work: bigger bins cost parts of people's hands (fewer with a builder or the stash's stone, branches and fiber) and raise the pantry cap by half when done (code: storageBuildOffer, startStorageBuild, storageBuildWork; havenLife.js 'storage')
 // consumes:
-//   - Game.data.characterGen.sharingPot, Game.data.characterGen.workFood, Game.data.tracks.feed
+//   - Game.data.characterGen.sharingPot, Game.data.characterGen.workFood, Game.data.characterGen.storageBuild, Game.data.tracks.feed
 //   - pantryDraw(), pantryFreshKcal(), pantryFreshDays(), prodThrottleEngaged(), specialistSkill(), villagerCalling(), villagerNeedTrack(), gainTrackXP(), learnSkill(), stageEvolution(), abilityLevelBonus(), abilityDef(), sharesThePot(), vbrainCommit(), tele(), pairAffinity(), npcNeeds(), famineGraceDays(), removeVillager(), firstRef(), journalNote()
 (function () {
   'use strict';
@@ -911,6 +913,68 @@
         return true;
       } catch (e) { warn('homeCookDay', e); return false; }
     },
+    // ---------------- STORAGE, BUILT BY HAVEN'S PEOPLE (2026-12-17) ----------------
+    // Sense review finding 4: "Expand storage" lived only in the classic
+    // view's pantry card (the bearer's own materials and hours), so the play
+    // loop never built any. Here the bins are Haven's people's work: the
+    // build asks handParts day-parts of hands at home (characterGen.json
+    // storageBuild; a builder's eye halves it), the hands that take it up
+    // are not out gathering food those parts, and stone, branches and fiber
+    // already in the stash shorten it. Steve 2026-12-17: "everything has a
+    // ost. dont just fake it".
+    storageBuildCfg() { return (((this.data || {}).characterGen || {}).storageBuild) || {}; },
+    storageBuildOffer() {
+      try {
+        const v = this.state.village || {};
+        const cfg = this.storageBuildCfg();
+        const tier = this.storageTier ? this.storageTier() : (v.storageTier || 0);
+        if (v.storageBuild && !v.storageBuild.doneDay) return { ok: false, why: 'The bins are already being built.', building: v.storageBuild };
+        if (tier >= (Number(cfg.maxTier) || 4)) return { ok: false, why: 'Haven has no more room to build bins.' };
+        let parts = (Number(cfg.handParts) || 24) + tier * (Number(cfg.handPartsPerTier) || 12);
+        const builder = this.specialistsHere ? (this.specialistsHere('builder') || [])[0] : null;
+        if (builder) parts = Math.ceil(parts / 2);
+        const st = this.stashState ? this.stashState() : { materials: {} };
+        const need = cfg.stash || {};
+        const haveStash = Object.keys(need).length > 0 && Object.keys(need).every(m => (st.materials[m] || 0) >= need[m] * (tier + 1));
+        if (haveStash) parts = Math.ceil(parts / 2);
+        const cap = this.pantryCapKcal ? this.pantryCapKcal() : 0;
+        return { ok: true, tier, parts, builder: builder ? builder.name : null, useStash: haveStash, capNow: cap, capAfter: Math.round(cap * 1.5) };
+      } catch (e) { warn('storageBuildOffer', e); return { ok: false, why: 'not now' }; }
+    },
+    startStorageBuild() {
+      const o = this.storageBuildOffer();
+      if (!o.ok) { if (o.why) this.say(o.why); return o; }
+      const v = this.state.village;
+      if (o.useStash) {
+        const st = this.stashState();
+        const need = this.storageBuildCfg().stash || {};
+        for (const m of Object.keys(need)) st.materials[m] = Math.max(0, (st.materials[m] || 0) - need[m] * (o.tier + 1));
+      }
+      v.storageBuild = { tier: o.tier, need: o.parts, done: 0, startDay: dayOf(this), hands: {} };
+      this.say(`🪵 Haven will build bigger bins: about ${o.parts} parts of work for whoever takes it up${o.useStash ? ', with stone, branches and fiber from the stash' : ''}.${o.builder ? ` ${o.builder}, who knows the work, will lead it.` : ''} The hands at it aren't out gathering food while they build.`);
+      return { ok: true, build: v.storageBuild };
+    },
+    // storageBuildWork(vid): one part of one person's hands on the bins.
+    storageBuildWork(vid) {
+      try {
+        const v = this.state.village || {};
+        const b = v.storageBuild;
+        if (!b || b.doneDay) return false;
+        b.done++; b.hands[vid] = (b.hands[vid] || 0) + 1;
+        const w = Number(this.storageBuildCfg().workPerPart) || 0;
+        if (w > 0 && this.recordWorkHist) this.recordWorkHist(vid, w);
+        if (b.done >= b.need) {
+          b.doneDay = dayOf(this);
+          v.storageTier = (v.storageTier || 0) + 1;
+          v.pantryCapKcal = Math.round((this.pantryCapKcal ? this.pantryCapKcal() : 120000) * 1.5);
+          v.waterCapL = (this.waterCapL ? this.waterCapL() : 40) + 20;
+          const n = Object.keys(b.hands).length;
+          this.say(`🪵 The new bins are done: ${this.pluralize ? this.pluralize(n, 'pair') : n + ' pairs'} of hands, ${b.done} parts of work. The pantry holds ${v.pantryCapKcal.toLocaleString()} kcal now, the cistern ${v.waterCapL}L.`);
+        }
+        return true;
+      } catch (e) { warn('storageBuildWork', e); return false; }
+    },
+    storageBuildActive() { const b = (this.state.village || {}).storageBuild; return !!(b && !b.doneDay); },
   };
   Object.assign(Game, methods);
 })();

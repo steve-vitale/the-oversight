@@ -26,7 +26,7 @@
 //   - duty_objective_practice: DUTY-aligned teach/patrol/scout/hunt accrue one villagerPractice rep on real objective completion (lesson.taught / explore return / hunt return that was not an empty-tile drop) — never writes assignTask; honor objDisableDutyPractice failing control (code: objAccrueDutyPractice, objOnTeachLesson, objOnExploreReturn, objOnHuntReturn, VILLAGER-BRAIN OVE-74)
 //   - objectives_drive_departures: npcNodeTravel's old dice triggers are replaced by objMaybeDepart (code: villager-objectives.js)
 //   - midday_repick_event_only: idle/done mid-day objPick runs only via objRefreshPick when commit day/part is stale or a perception flag fired; dawn force-refreshes; with work food on, a villager home with the job done and daylight left (dayPart < 3) takes up the next job (code: objRefreshPick, objTick, VILLAGER-BRAIN seam 9)
-//   - work_food_picks: with work food on, the food trip (gather/hunt/fish by foodRoleLean and havenFoodNeed), cooking at home are objPick candidates; the hall meal is one sitting a day; the departure carries the trip role (code: objPick, objDepart, objTick; foodStore.js foodWorkPick, homeCookDay)
+//   - work_food_picks: with work food on, the food trip (gather/hunt/fish by foodRoleLean and havenFoodNeed), cooking at home and building the bins are objPick candidates; the hall meal is one sitting a day; the departure carries the trip role (code: objPick, objDepart, objTick; foodStore.js foodWorkPick, homeCookDay, storageBuildWork)
 //   - night_departure_ban: nobody sets out at night, hard rule kept from base (code: villager-objectives.js)
 //   - danger_gates_departure: every departure verdicts go / ask / tighten / defer via objDanger (code: villager-objectives.js)
 //   - danger_heard_filtered: door, rally and safety all read danger through objDangerBelief — gossip counts only if this villager is in its heard list (code: villager-objectives.js, VILLAGER-BRAIN seam 4)
@@ -43,7 +43,7 @@
 //   - npcNode, npcSetNode, npcInside, npcSetInside, npcTemper, npcGoal, npcNeeds
 //   - npcRangeProfile, npcMaxDist (villager-agency.js), agencyState
 //   - npcInviteDecision (betrayal.js) — companion accept/refuse arbiter
-//   - workFoodOn, foodWorkPick, homeCookDay, noteFoodBrought (foodStore.js)
+//   - workFoodOn, foodWorkPick, homeCookDay, storageBuildActive, storageBuildCfg, storageBuildWork, noteFoodBrought (foodStore.js)
 //   - companionScore, companionRank (companion-score.js) — shared door ranking
 /* VILLAGER OBJECTIVES — src/js/villager-objectives.js
  *
@@ -738,6 +738,18 @@
           else cands.push(wfc);
         }
       }
+      // BUILDING THE BINS (foodStore.js storageBuild, 2026-12-17): while Haven
+      // builds bigger storage, the work is a chore at home anyone may take up,
+      // a builder by trade most of all. Pure arithmetic: no new draws.
+      try {
+        if (this.storageBuildActive && this.storageBuildActive()) {
+          var sbW = Number((this.storageBuildCfg() || {}).buildWeight) || 2.5;
+          var sbOcc = String(vp.formerOccupation || vp.occupation || '').toLowerCase();
+          if (/builder|carpenter|contractor|mason|construction|architect|engineer/.test(sbOcc)) sbW *= 1.6;
+          if (prof === 'homebody') sbW *= 1.3;
+          cands.push({ kind: 'HAVEN_CHORE', w: sbW, chore: 'build' });
+        }
+      } catch (eSB) { console.warn('[objectives] storage build pick', eSB); }
       // WATER — the cistern is the village's thirst, measured against what the
       // village actually drinks (2L/head/day, see villageDrinks in game.js).
       // DESIGNCALL 7 (2026-10-16): the old gate was a binary cliff at <3L
@@ -1015,6 +1027,7 @@
         // nothing behind it (theater: trust bumps and a deed for nothing
         // transferred).
         var chores = ['fire', 'repair', 'cook', 'sweep'];
+        try { if (this.storageBuildActive && this.storageBuildActive()) chores.push('build'); } catch (eSB2) { console.warn('[objectives] build chore', eSB2); }
         try {
           var _pk = this.plantsKnownBy ? this.plantsKnownBy(vid) : [];
           // SNARE APPRENTICESHIP (trapline 2026-10-13): a wire-knowing
@@ -2189,6 +2202,10 @@
         // homeCookDay, the cook duty's own racks).
         if (o.kind === 'HAVEN_CHORE' && o.chore === 'cook' && this.workFoodOn && this.workFoodOn()) {
           try { if (this.homeCookDay) this.homeCookDay(rid); } catch (eCk) { console.warn('[objectives] home cook', eCk); }
+        }
+        // the bins: each part at the build is one part of the work done
+        if (o.kind === 'HAVEN_CHORE' && o.chore === 'build') {
+          try { if (this.storageBuildWork) this.storageBuildWork(rid); } catch (eBw) { console.warn('[objectives] build work', eBw); }
         }
         if (o.partsLeft != null) { o.partsLeft--; if (o.partsLeft <= 0) { o.state = 'done'; o.kind = 'idle'; } }
         if (R() >= 0.22) continue; // most indoor life is quiet

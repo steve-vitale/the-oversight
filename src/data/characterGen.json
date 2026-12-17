@@ -4581,6 +4581,15 @@
     "homebodyCook": 0.8,
     "waterWork": 300
   },
+  "storageBuild": {
+    "_doc": "Bigger bins built by Haven's people (foodStore.js startStorageBuild, play loop Haven: Build bigger bins). A build asks handParts day-parts of hands at Haven (handPartsPerTier more for each tier already built); a builder halves it, and stash materials (stash, per tier) halve it again. Residents take it up as their chore at home (buildWeight in the dawn pick), so those parts are not spent gathering food. Each part is workPerPart of pulling-weight work. A finished tier multiplies the pantry cap by 1.5 and adds 20 L to the cistern, as the classic Expand storage. Agent decision 2026-12-17 (sense review finding 4), numbers set by simulation on non-goal seeds.",
+    "handParts": 24,
+    "handPartsPerTier": 12,
+    "maxTier": 4,
+    "buildWeight": 2.5,
+    "workPerPart": 300,
+    "stash": { "stone": 6, "branch": 10, "fiber": 4 }
+  },
   "sharingStyles": [
     "generous",
     "fair",
