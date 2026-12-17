@@ -21623,6 +21623,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // keeps to its den. Skipped before the move roll, so other
         // monsters' draws are unchanged.
         if (m.lairOf) continue;
+        // A DEN AND ITS BROOD KEEP THEIR GROUND (raidSources.js): a claimed
+        // headliner and the monsters gathered to it do not wander.
+        if (m.claimsGround || m.broodOf) continue;
         if (Math.random() > 0.35) continue;
         // HERALD STEER (build-herald-steer 2026-11-01): the Herald seeks
         // the village it watches. Same move chance, same one-tile step —

@@ -101,37 +101,37 @@
       const v = this.state.village;
       if (!v || this.over || !v.away) return null;
       if (this.tableActive && this.tableActive()) return null;
-      const chance = this.curveValue ? this.curveValue('awayRaidChance', 0) : 0;
-      if (!(chance > 0)) return null;
+      // RAIDS ON THE WAY COME FROM A DEN'S GROUND (Steve 2026-12-17: raids
+      // are a known consequence, and "ver few things in this should be
+      // 'dice3 driven"): no daily roll, no monster spawned from nothing. A
+      // den whose resolve has reached its first warning (raidSources.js:
+      // hungry) hunts its own ground; a villager working away on that
+      // ground is met by its brood (or its head). The longest trip there
+      // is the most exposed. One a day.
       const away = Object.keys(v.away).filter(id => {
         const p = this.getPerson ? this.getPerson(id) : null;
         return p && !p.dead && !(this.isPlayer && this.isPlayer(id));
       });
-      if (!away.length) return null;
-      if (R() >= Math.min(1, chance)) return null;
-      // the longest trip is the most exposed; ties broken by the draw
-      away.sort((a, b) => ((v.away[b].duration || 0) - (v.away[a].duration || 0)) || (R() - 0.5));
-      const vid = away[0];
+      if (!away.length || !this.denGroundOf) return null;
+      const RS = this.raidState ? this.raidState() : { dens: {} };
+      const hunted = [];
+      for (const id of away) {
+        const aw0 = v.away[id] || {};
+        if (aw0.nx == null || aw0.ny == null) continue;
+        const dn = this.denGroundOf(aw0.nx, aw0.ny);
+        if (!dn || !((RS.dens[dn.key] || {}).stage >= 1)) continue;
+        hunted.push({ id, dn });
+      }
+      if (!hunted.length) return null;
+      hunted.sort((a, b) => ((v.away[b.id].duration || 0) - (v.away[a.id].duration || 0)) || (a.id < b.id ? -1 : 1));
+      const vid = hunted[0].id, den = hunted[0].dn;
       const aw = v.away[vid] || {};
-      const nx = aw.nx != null ? aw.nx : (v.px != null ? v.px : 4);
-      const ny = aw.ny != null ? aw.ny : (v.py != null ? v.py : 4);
+      const nx = aw.nx, ny = aw.ny;
       const allyVids = away.filter(id => id !== vid && v.away[id] && v.away[id].nx === aw.nx && v.away[id].ny === aw.ny);
       let m = null, mdef = null;
       try {
-        const near = (this.worldMonsters ? this.worldMonsters() : []).filter(x => x && (x.hp || 0) > 0 && !x.lingering &&
-          Math.abs(x.tx - nx) + Math.abs(x.ty - ny) <= (pcfg().awayReach || 3));
-        if (near.length) {
-          m = near[Math.floor(R() * near.length)];
-          mdef = (this.data.monsters || []).find(d => d.id === m.id) || null;
-        }
-        if (!m) {
-          const pool = (this.monsterWavePool ? this.monsterWavePool() : []).filter(d => d && !d.titan && !d.campaign && !d.networkNode);
-          let top = 1;
-          for (const d of pool) top = Math.max(top, d.wave || 1);
-          const cands = pool.filter(d => (d.wave || 1) === top);
-          mdef = cands.length ? cands[Math.floor(R() * cands.length)] : null;
-          m = mdef ? this.spawnWorldMonster(mdef, nx, ny, {}) : null;
-        }
+        m = (den.brood || []).find(x => x && (x.hp || 0) > 0) || den.head || null;
+        mdef = m ? ((this.data.monsters || []).find(d => d.id === m.id) || null) : null;
       } catch (e) { console.warn('awayRaid pick', e); return null; }
       if (!m || !mdef) return null;
       let rec = null;
@@ -143,6 +143,12 @@
       try { mName = this.monsterNoun ? this.monsterNoun(mdef.id) : mName; } catch (e) { console.warn('awayRaid noun', e); }
       const mPhrase = this.articlePhrase ? this.articlePhrase(mName) : mName;
       v.awayRaids = (v.awayRaids || 0) + 1;
+      try {
+        if (RS.log) RS.log.awayHunts = (RS.log.awayHunts || 0) + 1;
+        // What a den eats is what it kills on its ground.
+        const ds = RS.dens[den.key];
+        if (ds && rec.outcome === 'vDie') ds.fedToday = (ds.fedToday || 0) + ((((this.data.migration || {}).raids) || {}).killKcal || 6000);
+      } catch (e) { console.warn('awayRaid den fed', e); }
       try { this.hurtVillager(vid, rec.vTaken, 'monster', rec); } catch (e) { console.warn('awayRaid hurt', e); }
       if (rec.outcome === 'vKill') {
         try { this.recordWaveKill(m.id, vid, 'away', null); } catch (e) { console.warn('awayRaid ledger', e); }

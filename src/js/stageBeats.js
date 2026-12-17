@@ -17,7 +17,7 @@
 //   - never_over_levelled: cohort and headliner monsters come from monsterWavePool() only (titans already excluded there); a headliner's wave is clamped to the unlocked wave (code: pickHeadliner, cohortPick)
 //   - new_monsters_first: cohort spawns prefer kinds the village has never faced blow-by-blow (deedState().wavesFaced) (code: cohortPick)
 //   - one_opportunity_not_a_chain: each stage casts at most its headliner (plus one more if a choice asks), once; nothing follows on from completing it (code: fireStage)
-//   - lapse_is_a_threat: a headliner left past its deadline steps one tile toward Haven each dawn and stays on the map (it can join a raid) (code: runHeadliners)
+//   - lapse_is_a_threat: a headliner left past its deadline claims the ground it stands on and makes a den of it (status 'claimed'; raidSources.js: lesser monsters gather to it, its hunger decides a raid on Haven, warned first) (code: runHeadliners)
 //   - kills_by_anyone: a headliner kill counts for the bearer or any villager, through recordWaveKill (code: recordWaveKill wrap)
 //   - choices_change_the_board: options act only through the roaming cap, headliners, the pantry and the ledger; a choice the pantry cannot pay is refused, never half-paid (code: answerStageChoice)
 //   - no_table_spoilers: before the Table can be sat the season ledger never names it (code: stageSeasonLedger)
@@ -225,7 +225,7 @@
     _runHeadliners(st, cfg, sitting) {
       const day = today();
       for (const rec of st.headliners) {
-        if (rec.status !== 'active' && rec.status !== 'seeking') continue;
+        if (rec.status !== 'active' && rec.status !== 'seeking' && rec.status !== 'claimed') continue;
         const live = this._hlLive(rec);
         if (!live) {
           // Gone from the map: a recorded kill of its kind since it was
@@ -237,9 +237,15 @@
         }
         rec.tx = live.tx; rec.ty = live.ty;
         if (day > rec.deadline && rec.status === 'active') {
-          rec.status = 'seeking';
-          live.seekHaven = true;
-          try { this.sayHavenNews(`🎯 The headliner ${rec.name} was never brought down. It has stopped waiting to be found — it is coming toward Haven.`, 'stage', rec.mid); } catch (e) {}
+          // A HEADLINER NOBODY KILLED CLAIMS GROUND (Steve 2026-12-17, the
+          // raid design he chose: "A headliner nobody killed claims ground
+          // and builds a brood there, instead of parking by Haven"). It
+          // stays where it stands and becomes a den (raidSources.js): lesser
+          // monsters gather to it, and its hunger, not a roll, decides
+          // whether it comes for Haven, with warnings first.
+          rec.status = 'claimed';
+          live.claimsGround = { x: live.tx, y: live.ty, day, key: rec.hlId };
+          try { this.sayHavenNews(`🎯 The headliner ${rec.name} was never brought down. It has claimed ground ${this._stageDirection ? this._stageDirection(live.tx, live.ty) : 'out there'} and is making a den of it. Lesser things will gather to it.`, 'stage', rec.mid); } catch (e) { warn('claim news', e); }
         }
         if (rec.status === 'seeking' && !sitting) this._stepTowardHaven(live);
       }
@@ -292,8 +298,8 @@
       try {
         const day = today();
         for (const rec of this.stageBeatsState().headliners) {
-          if (rec.status !== 'active' && rec.status !== 'seeking') continue;
-          out.push({ hlId: rec.hlId, stage: rec.stage, mid: rec.mid, name: rec.name, tx: rec.tx, ty: rec.ty, daysLeft: Math.max(0, rec.deadline - day), seeking: rec.status === 'seeking' });
+          if (rec.status !== 'active' && rec.status !== 'seeking' && rec.status !== 'claimed') continue;
+          out.push({ hlId: rec.hlId, stage: rec.stage, mid: rec.mid, name: rec.name, tx: rec.tx, ty: rec.ty, daysLeft: Math.max(0, rec.deadline - day), seeking: rec.status === 'seeking', claimed: rec.status === 'claimed' });
         }
       } catch (e) { warn('stageHeadliners', e); }
       return out;

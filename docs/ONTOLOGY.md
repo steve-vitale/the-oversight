@@ -1836,6 +1836,16 @@ Character progression. XP, levels, abilities.
 
 **Consumes:** scholar.xp, scholar.abilities, abilitySlots() (game.js), accrueRelicBond(item) (game.js)
 
+### raid-sources (`raidSources.js`)
+RAIDS HAVE A KNOWN SOURCE (Steve 2026-12-17: "raids arent
+
+**Provides:** —
+
+**Rules:**
+—
+
+**Consumes:** —
+
 ### runRecords (`records.js`)
 Persistent Records — the village's story (Steve 2026-10-13).
 
@@ -2079,7 +2089,7 @@ STAGE BEATS (Steve 2026-11-15: "Make sure each progression is more than just a b
 - never_over_levelled: cohort and headliner monsters come from monsterWavePool() only (titans already excluded there); a headliner's wave is clamped to the unlocked wave (code: pickHeadliner, cohortPick)
 - new_monsters_first: cohort spawns prefer kinds the village has never faced blow-by-blow (deedState().wavesFaced) (code: cohortPick)
 - one_opportunity_not_a_chain: each stage casts at most its headliner (plus one more if a choice asks), once; nothing follows on from completing it (code: fireStage)
-- lapse_is_a_threat: a headliner left past its deadline steps one tile toward Haven each dawn and stays on the map (it can join a raid) (code: runHeadliners)
+- lapse_is_a_threat: a headliner left past its deadline claims the ground it stands on and makes a den of it (status 'claimed'; raidSources.js: lesser monsters gather to it, its hunger decides a raid on Haven, warned first) (code: runHeadliners)
 - kills_by_anyone: a headliner kill counts for the bearer or any villager, through recordWaveKill (code: recordWaveKill wrap)
 - choices_change_the_board: options act only through the roaming cap, headliners, the pantry and the ledger; a choice the pantry cannot pay is refused, never half-paid (code: answerStageChoice)
 - no_table_spoilers: before the Table can be sat the season ledger never names it (code: stageSeasonLedger)

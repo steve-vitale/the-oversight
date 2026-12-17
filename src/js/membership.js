@@ -1397,17 +1397,12 @@
       var R0 = this._migRules();
       var v = this.state.village || {};
       if (this.over || !this.state.otherVillages) return;
-      var g = R0.grudge || {};
-      if (!this.state.pendingRaidDefense && !this.state.pendingBeg && this._vaStageRaidDefense && !(this._raidCooldownYoung && this._raidCooldownYoung())) {
-        var ovs = this.state.otherVillages || [];
-        for (var i = 0; i < ovs.length; i++) {
-          var ov = ovs[i];
-          if (!ov || ov.extinct || !(ov.lostToHaven > 0) || (ov.opinion || 0) >= (g.opinionBelow || -20) || (ov.population | 0) < 3) continue;
-          if (!this.villageWarlike(ov)) continue; // war is a possibility, not a rule
-          if (this.villageFeuding && this.villageFeuding(ov.id)) continue; // a feud turns their raids on each other (roads.js)
-          if (R() < (g.dailyChance || 0)) { ov.grudgeRaids = (ov.grudgeRaids | 0) + 1; this._vaStageRaidDefense(ov); break; }
-        }
-      }
+      // GRUDGE RAIDS HAVE NO ROLL (Steve 2026-12-17: raids are "a known
+      // onsequence of an enemy village getting more and more powerr without
+      // being cheked plus a leader or members with certain personlities"):
+      // a grudge feeds that village's resolve to raid (raidSources.js
+      // villageRaidDrive: opinion and the people it lost to Haven, weighed
+      // by who leads it), and Haven hears it building before it comes.
       try { this.familyArrivalTick(); } catch (e) { console.warn('[membership] family', e && e.message); }
       try { this.collapseMergeTick(); } catch (e) { console.warn('[membership] collapse merge', e && e.message); }
       try { this.villageGrowthTick(); } catch (e) { console.warn('[membership] village growth', e && e.message); }

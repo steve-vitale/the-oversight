@@ -1,0 +1,549 @@
+// @ontology
+// system: raid-sources
+// description: RAIDS HAVE A KNOWN SOURCE (Steve 2026-12-17: "raids arent
+//   random, they are a known onsequence of an enemy village getting more and
+//   more powerr without being cheked plus a leader or members with certain
+//   personlities." / "ver few things in this should be 'dice3 driven"; he
+//   chose "Build it this way" for the raid design recorded in
+//   docs/godpath/STEVE-ANSWERS.md). Every raid on Haven comes from a
+//   neighbouring village or a monster den. A source's resolve to raid
+//   (intent) is a leaky stock that grows each day from what is true for it
+//   and fades when nothing pushes: a village from hunger, grudge and greed,
+//   weighed by who leads it and who its people are (vaCharacter, the
+//   leader's temperament) and by how weak Haven looks to it; a den from the
+//   hunger of its brood (a headliner nobody killed claims ground and gathers
+//   lesser monsters to it), what its ground feeds, how far Haven's stores
+//   smell and how weak Haven looks. The building shows days before: a rumour,
+//   then scouts or tracks seen at Haven's edge, each with its reason, then
+//   the raid. The player can check it: feed them, ally, back a peaceful
+//   claimant in their succession, hunt the den, or keep a double watch so
+//   Haven looks strong. No daily raid roll.
+// provides:
+//   - raidState() -> {villages, dens, log}
+//   - havenAsSeen() -> {able, people, stores, perHeadDays, wall, watch}: Haven as a neighbour or a den sees it
+//   - villageRaidParty(ov) -> [{id, name, temperament}]: the people of that village who would come (their bold, their leader, their champion)
+//   - villageRaidDrive(ov) -> {push, parts, mult, weak, checked}: today's push toward raiding Haven (pure)
+//   - raidDens() -> [{key, x, y, name, head, brood, wave, aggression}]: the dens that could raid (claimed headliner ground, uncleared held places)
+//   - denRaidDrive(den) -> {push, hunger, smell, weak}: (pure)
+//   - raidSourcesDaily(): grow and fade every source's intent, bind brood, step the warning stages, launch a raid at the top
+//   - raidWarnings() -> [{key, kind, name, stage, text, why, choices}]: what Haven knows is building (the threat ask)
+//   - raidCheck(key, how) -> {ok, ...}: feed | ally | watch | hunt | let
+//   - denRaidLaunch() -> {den, raiders} | null: the den whose raid is due (havenGrowth havenRaidTick reads it)
+//   - denGroundOf(x, y) -> den | null: the den whose ground this tile is (villagePressure awayRaidTick reads it)
+//   - denBroodCap(den) -> n: how many its ground holds; unchecked, it grows with the days the den has stood
+// rules:
+//   - no_roll: every step here is arithmetic on world state; the only variation is who the people are
+//   - known_first: a raid launches only after its source has stood at the scout stage for scoutDays; the rumour comes at least rumourDays before that
+//   - if_you_dont_know_it_doesnt_show: the rumour and the scouts are said at Haven; the threat ask lists only sources at a warning stage
+// consumes:
+//   - Game.data.migration.raids (src/data/migration.json)
+//   - vaCharacter, ensureFaces, villageKnowsVillage, isAllied, villageInDisorder, pantryKcalLive, worldMonsters, monsterNoun, sayHavenNews, journalNote, _vaStageRaidDefense, _removePantryKcal, _nudgeOpinion, proposeAlliance, _musterAway, fieldFight, hurtVillager, removeWorldMonster, havenTier, heldEnsure, stageBeatsState
+(function () {
+  'use strict';
+  const S = globalThis.Scattering;
+  if (!S || !S.Game) return;
+  const Game = S.Game;
+  const warn = (w, e) => console.warn('[raids] ' + w, e && e.message ? e.message : e);
+  const BOLD = { bold: 0.85, hotheaded: 0.9, reckless: 0.9, steady: 0.5, cautious: 0.2, gentle: 0.25, anxious: 0.15, stoic: 0.5, curious: 0.6, warm: 0.3 };
+
+  function cfg() {
+    const m = (Game.data && Game.data.migration) || {};
+    return m.raids || {};
+  }
+  function num(x, d) { return typeof x === 'number' && isFinite(x) ? x : d; }
+  function today(g) { return ((g.state && g.state.scholar) || {}).day || 0; }
+  function cheb(ax, ay, bx, by) { return Math.max(Math.abs(ax - bx), Math.abs(ay - by)); }
+  function havenXY(g) { const v = g.state.village || {}; return { x: v.px != null ? v.px : 4, y: v.py != null ? v.py : 4 }; }
+  function firstName(s) { return String(s || '').split(' ')[0]; }
+
+  const methods = {
+    raidState() {
+      const st = this.state;
+      if (!st.raidSrc) st.raidSrc = { villages: {}, dens: {}, log: { raids: 0, villageRaids: 0, denRaids: 0, warnedRaids: 0, rumours: 0, scouts: 0, checks: {}, awayHunts: 0 } };
+      return st.raidSrc;
+    },
+
+    // Haven as a neighbour or a den sees it: the able people at home (healthy,
+    // not away), the bearer if home, its wall, and a double watch.
+    havenAsSeen() {
+      const A = cfg();
+      const v = this.state.village || {};
+      const away = v.away || {};
+      const hp = v.health || {};
+      const me = this.villagerId;
+      let able = 0, people = 0;
+      for (const id of (v.roster || [])) {
+        if (!id) continue;
+        try { if (this.deadMarked && this.deadMarked(id)) continue; } catch (e) { warn('dead', e); }
+        people++;
+        if (id === me) continue;
+        if (away[id]) continue;
+        const h = hp[id];
+        if (h !== undefined && h <= num(A.ableHealth, 40)) continue;
+        able++;
+      }
+      const hx = havenXY(this);
+      if (this.map && this.map.px === hx.x && this.map.py === hx.y) able++;
+      let stores = 0;
+      try { stores = this.pantryKcalLive ? this.pantryKcalLive(v) : 0; } catch (e) { warn('stores', e); }
+      let wall = 0;
+      try { wall = (this.havenTier && this.havenTier() >= 2) ? num(A.wallWorth, 2) : 0; } catch (e) { warn('wall', e); }
+      const watch = (v.raidWatchUntil || 0) >= today(this) ? num(A.watchWorth, 2) : 0;
+      return { able, people, stores, perHeadDays: stores / Math.max(1, people) / 2000, wall, watch, strength: able + wall + watch };
+    },
+
+    // The people of that village who would come: its leader and champion,
+    // and every grown adult whose temperament is bold enough (goBold).
+    villageRaidParty(ov) {
+      const A = cfg();
+      const out = [];
+      if (!ov || !Array.isArray(ov.roster)) return out;
+      let faces = null;
+      try { faces = this.ensureFaces ? this.ensureFaces(ov) : null; } catch (e) { warn('faces', e); }
+      const lead = faces && faces.leader ? firstName(faces.leader.name) : null;
+      const champ = faces && faces.champion ? firstName(faces.champion.name) : null;
+      for (const p of ov.roster) {
+        if (!p || p.alive === false) continue;
+        const age = p.age | 0;
+        if (age < 18 || age > num(A.goAgeMax, 60)) continue;
+        const fn = firstName(p.name);
+        const b = BOLD[p.temperament] != null ? BOLD[p.temperament] : 0.5;
+        if (fn === lead || fn === champ || b >= num(A.goBold, 0.6)) out.push({ id: p.id, name: p.name, temperament: p.temperament || null });
+      }
+      return out;
+    },
+
+    // The temperament of whoever leads that fire now (ov.faces.leaderTemper
+    // when a succession named one; else the roster person who leads).
+    villageLeaderBold(ov) {
+      try {
+        const faces = this.ensureFaces ? this.ensureFaces(ov) : null;
+        if (faces && faces.leaderTemper && BOLD[faces.leaderTemper] != null) return BOLD[faces.leaderTemper];
+        const lead = faces && faces.leader ? firstName(faces.leader.name) : null;
+        const p = (ov.roster || []).find(x => x && firstName(x.name) === lead);
+        if (p && BOLD[p.temperament] != null) return BOLD[p.temperament];
+      } catch (e) { warn('leader', e); }
+      return 0.5;
+    },
+
+    // Today's push on a village toward raiding Haven. Pure.
+    villageRaidDrive(ov) {
+      const A = cfg();
+      const out = { push: 0, parts: { hunger: 0, grudge: 0, greed: 0 }, mult: 0, weak: 0, checked: null, party: 0 };
+      if (!ov || ov.extinct || (ov.population | 0) <= 0) { out.checked = 'gone'; return out; }
+      let known = false;
+      try { known = !!(this.villageKnowsVillage && this.villageKnowsVillage(ov.id, 'haven')); } catch (e) { warn('known', e); }
+      if (!known) { out.checked = 'unknown'; return out; }
+      try { if (this.isAllied && this.isAllied('haven', ov.id)) { out.checked = 'allied'; return out; } } catch (e) { warn('allied', e); }
+      try { if (this.villageInDisorder && this.villageInDisorder(ov.id)) { out.checked = 'disorder'; return out; } } catch (e) { warn('disorder', e); }
+      const party = this.villageRaidParty(ov).length;
+      out.party = party;
+      if (party < num(A.minParty, 2)) { out.checked = 'few'; return out; }
+      const inner = ov.inner || {};
+      if (ov.famine) out.parts.hunger = num(A.hunger, 0.1) * (1 + Math.min(5, inner.famineDays | 0) / 5);
+      const op = ov.opinion || 0;
+      if (op < 0) out.parts.grudge = num(A.grudge, 0.1) * (-op / 100) * (1 + Math.min(3, ov.lostToHaven | 0) / 3);
+      const hv = this.havenAsSeen();
+      const theirDays = Math.max(0, ov.pantryKcal || 0) / (Math.max(1, ov.population | 0) * 2000);
+      const gap = hv.perHeadDays - theirDays - num(A.greedGapDays, 5);
+      if (gap > 0) out.parts.greed = num(A.greed, 0.05) * Math.min(1, gap / num(A.greedFullDays, 20));
+      let ch = { bold: 0.5, giving: 0.5 };
+      try { ch = this.vaCharacter ? this.vaCharacter(ov) : ch; } catch (e) { warn('character', e); }
+      const lb = this.villageLeaderBold(ov);
+      out.mult = ((ch.bold + lb) / 2) * (1.5 - ch.giving);
+      out.weak = Math.min(2, party / Math.max(1, hv.strength));
+      const drive = out.parts.hunger + out.parts.grudge + out.parts.greed;
+      out.push = +(drive * out.mult * out.weak).toFixed(4);
+      return out;
+    },
+
+    // The dens that could raid Haven: a lapsed headliner's claimed ground
+    // (stageBeats), and an uncleared held place whose holder is wave 3+.
+    // Titans and campaign pieces keep their own campaigns and never make a
+    // den (the census: a Herald met at Haven up to 42 times a run).
+    raidDens() {
+      const A = cfg();
+      const out = [];
+      const ms = this.worldMonsters ? (this.worldMonsters() || []) : [];
+      const defOf = id => ((this.data || {}).monsters || []).find(d => d.id === id) || {};
+      const notTitan = (m, id) => !(m && (m.titan || m.campaign || m.networkNode)) && !(this.isTitan && this.isTitan(id));
+      for (const m of ms) {
+        if (!m || !(m.claimsGround) || (m.hp | 0) <= 0 || !notTitan(m, m.id)) continue;
+        const d = defOf(m.id);
+        out.push({ key: 'claim:' + (m.claimsGround.key || m.id), x: m.claimsGround.x, y: m.claimsGround.y, head: m, mid: m.id, wave: d.wave || 1, aggression: d.aggression, behavior: d.behavior });
+      }
+      try {
+        const held = (this.state.held && this.state.held.places) || [];
+        for (const p of held) {
+          if (!p || p.cleared || !p.mid || !notTitan(null, p.mid)) continue;
+          const d = defOf(p.mid);
+          if ((d.wave || 1) < num(A.denMinWave, 3)) continue;
+          out.push({ key: 'held:' + p.id, x: p.x, y: p.y, head: null, held: p, mid: p.mid, wave: d.wave || 1, aggression: d.aggression, behavior: d.behavior });
+        }
+      } catch (e) { warn('held dens', e); }
+      for (const dn of out) {
+        try { dn.name = this.monsterNoun ? this.monsterNoun(dn.mid) : (defOf(dn.mid).name || 'something'); } catch (e) { dn.name = 'something'; }
+        dn.brood = ms.filter(m => m && m.broodOf === dn.key && (m.hp | 0) > 0);
+      }
+      return out;
+    },
+
+    denAggression(den) {
+      const A = cfg();
+      const tbl = A.denAggression || {};
+      let a = num(tbl[den.aggression], num(A.denAggressionDefault, 0.5));
+      if (/passive/.test(String(den.behavior || ''))) a *= num(A.passiveFactor, 0.5);
+      return a;
+    },
+
+    // Today's push on a den toward Haven. Pure. Its mouths (head and
+    // brood) eat; its ground feeds groundKcal a day; the shortfall is
+    // hunger; Haven's stores smell over the distance; Haven looks weak or
+    // strong against the brood's number.
+    denRaidDrive(den) {
+      const A = cfg();
+      const ds = this.raidState().dens[den.key] || {};
+      const mouths = 1 + (den.brood || []).length;
+      const short = mouths * num(A.mouthKcal, 3000) - num(A.groundKcal, 6000) - (ds.fedToday || 0);
+      const hv = this.havenAsSeen();
+      const h = havenXY(this);
+      const dist = Math.max(1, cheb(den.x, den.y, h.x, h.y));
+      const smell = Math.min(1, hv.stores / num(A.smellKcal, 60000)) / dist;
+      const weak = Math.min(2, mouths / Math.max(1, hv.strength));
+      const hunger = Math.max(0, short) / num(A.hungerNorm, 6000);
+      return { push: +(hunger * this.denAggression(den) * smell * weak * num(A.denPush, 1)).toFixed(4), hunger, smell, weak, mouths };
+    },
+
+    // The tile's den, if it lies on a den's ground.
+    denGroundOf(x, y) {
+      const A = cfg();
+      for (const dn of this.raidDens()) if (cheb(x, y, dn.x, dn.y) <= num(A.denRadius, 1)) return dn;
+      return null;
+    },
+
+    // Roaming monsters that come onto a den's ground join its brood, up to
+    // what the ground can hold (broodMax); a brood stays on its ground.
+    // Unchecked, a den grows: the ground it has held longer holds more
+    // (broodMax, one more every broodGrowDays it stands, to broodCap).
+    denBroodCap(dn) {
+      const A = cfg();
+      const s = this.raidState().dens[dn.key] || {};
+      const since = (dn.head && dn.head.claimsGround && dn.head.claimsGround.day != null) ? dn.head.claimsGround.day : (s.since != null ? s.since : today(this));
+      const grown = Math.floor(Math.max(0, today(this) - since) / Math.max(1, num(A.broodGrowDays, 10)));
+      return Math.min(num(A.broodCap, 8), num(A.broodMax, 3) + grown);
+    },
+
+    _bindBrood(dens) {
+      const A = cfg();
+      const ms = this.worldMonsters ? (this.worldMonsters() || []) : [];
+      const defOf = id => ((this.data || {}).monsters || []).find(d => d.id === id) || {};
+      for (const dn of dens) {
+        let n = dn.brood.length;
+        const cap = this.denBroodCap(dn);
+        for (const m of ms) {
+          if (n >= cap) break;
+          if (!m || m.broodOf || m.claimsGround || m.lairOf || m.holds || m.titan || m.campaign || m.networkNode || m.lingering || (m.hp | 0) <= 0) continue;
+          if (this.isTitan && this.isTitan(m.id)) continue;
+          if ((defOf(m.id).wave || 1) > dn.wave) continue;
+          if (cheb(m.tx, m.ty, dn.x, dn.y) > num(A.denRadius, 1)) continue;
+          m.broodOf = dn.key; n++;
+          dn.brood.push(m);
+        }
+      }
+    },
+
+    raidSourcesDaily() {
+      if (this.over || !this.state.village) return;
+      if (this.scatterActive && this.scatterActive()) return;
+      const A = cfg();
+      const R0 = this.raidState();
+      const d = today(this);
+      const fade = num(A.fade, 0.1);
+      // Villages.
+      for (const ov of (this.state.otherVillages || [])) {
+        if (!ov || !ov.id) continue;
+        const s = R0.villages[ov.id] = R0.villages[ov.id] || { intent: 0, stage: 0, stageDay: 0, lastRaid: -999 };
+        const dr = this.villageRaidDrive(ov);
+        s.intent = +(s.intent * (1 - fade) + dr.push).toFixed(4);
+        s.why = dr.parts; s.checked = dr.checked;
+        this._raidStep('v', ov.id, s, d, { name: ov.name || 'a neighbour', party: dr.party, drive: dr });
+      }
+      // Dens.
+      const dens = this.raidDens();
+      this._bindBrood(dens);
+      const live = {};
+      for (const dn of dens) {
+        live[dn.key] = 1;
+        const s = R0.dens[dn.key] = R0.dens[dn.key] || { intent: 0, stage: 0, stageDay: 0, lastRaid: -999 };
+        if (s.since == null) s.since = d;
+        const dr = this.denRaidDrive(dn);
+        s.fedToday = 0;
+        s.intent = +(s.intent * (1 - fade) + dr.push).toFixed(4);
+        s.x = dn.x; s.y = dn.y; s.name = dn.name; s.mouths = dr.mouths;
+        this._raidStep('d', dn.key, s, d, { name: dn.name, party: dr.mouths, den: dn });
+      }
+      // A den with no head or holder any more is gone: its brood scatters.
+      for (const k of Object.keys(R0.dens)) {
+        if (live[k]) continue;
+        for (const m of (this.worldMonsters ? this.worldMonsters() : [])) if (m && m.broodOf === k) delete m.broodOf;
+        delete R0.dens[k];
+      }
+    },
+
+    // The warning ladder: rumour, then scouts (or tracks), then the raid,
+    // each held for at least its days. Falling back below half the rumour
+    // line, word goes quiet again.
+    _raidStep(kind, key, s, d, info) {
+      const A = cfg();
+      const R0 = this.raidState();
+      const rumourAt = num(A.rumourAt, 0.4), scoutAt = num(A.scoutAt, 0.7), raidAt = num(A.raidAt, 1);
+      if (d - (s.lastRaid || -999) < num(A.restDays, 14)) { s.intent = Math.min(s.intent, rumourAt * 0.9); }
+      if (s.stage > 0 && s.intent < rumourAt * 0.5) {
+        s.stage = 0; s.stageDay = d; s.launch = false;
+        try { if (this.journalNote) this.journalNote('village', 'raid-cooled', info.name + ' no longer looks toward Haven.'); } catch (e) { warn('journal', e); }
+        return;
+      }
+      if (s.stage === 0 && s.intent >= rumourAt) {
+        s.stage = 1; s.stageDay = d; R0.log.rumours++;
+        const why = this._raidWhy(kind, s, info);
+        this.sayHavenNews(kind === 'v'
+          ? `🗣 Traders on the road say ${info.name} talks about Haven at its fire: ${why}.`
+          : `🐾 Tracks at the edge of Haven's ground: ${this.articlePhrase ? this.articlePhrase(info.name) : info.name} has made a den close by, and something gathers to it (${why}).`, 'raid');
+        try { if (this.journalNote) this.journalNote('village', 'raid-rumour', info.name + ': ' + why); } catch (e) { warn('journal', e); }
+        return;
+      }
+      if (s.stage === 1 && s.intent >= scoutAt && d - s.stageDay >= num(A.rumourDays, 2)) {
+        s.stage = 2; s.stageDay = d; R0.log.scouts++;
+        const why = this._raidWhy(kind, s, info);
+        this.sayHavenNews(kind === 'v'
+          ? `👁 ${info.name}'s people were seen at the edge of Haven's ground, counting. About ${info.party} of them would carry spears. They will come unless something changes (${why}).`
+          : `👁 ${this.articlePhrase ? this.articlePhrase(info.name) : info.name} and ${Math.max(0, info.party - 1)} more hunt the edge of Haven's ground at night. They will come for the stores unless something changes (${why}).`, 'raid');
+        try { if (this.journalNote) this.journalNote('village', 'raid-scouts', info.name + ' is coming: ' + why); } catch (e) { warn('journal', e); }
+        return;
+      }
+      if (s.stage === 2 && s.intent >= raidAt && d - s.stageDay >= num(A.scoutDays, 2)) {
+        s.stage = 0; s.stageDay = d; s.lastRaid = d; s.intent = 0;
+        R0.log.raids++; R0.log.warnedRaids++;
+        if (kind === 'v') {
+          R0.log.villageRaids++;
+          const ov = (this.state.otherVillages || []).find(o => o && o.id === key);
+          // They come to the treeline; a doubled watch turns the spears
+          // into a speaker asking (villageAgency _vaGuardRaidStage).
+          const guard = (ov && this._vaGuardRaidStage) ? this._vaGuardRaidStage(ov) : 'raid';
+          if (guard !== 'raid') R0.log.deterred = (R0.log.deterred || 0) + 1;
+          else if (ov && !this.state.pendingRaidDefense && this._vaStageRaidDefense) { ov.grudgeRaids = (ov.grudgeRaids | 0) + 1; this._vaStageRaidDefense(ov); }
+        } else {
+          R0.log.denRaids++;
+          s.launch = true;
+        }
+      }
+    },
+
+    _raidWhy(kind, s, info) {
+      const out = [];
+      if (kind === 'v') {
+        const w = s.why || {};
+        if (w.hunger > 0) out.push('they are starving');
+        if (w.grudge > 0) out.push('they hold a grudge against Haven');
+        if (w.greed > 0) out.push('Haven\'s stores look fat to them');
+        const dr = info.drive || {};
+        if (dr.weak >= 1) out.push('Haven looks thin at home');
+      } else {
+        out.push('its brood is hungry');
+        const dn = info.den;
+        if (dn && dn.brood && dn.brood.length) out.push(dn.brood.length + ' with it');
+      }
+      return out.join(', ') || 'it is restless';
+    },
+
+    // What Haven knows is building, with the ways to check it.
+    raidWarnings() {
+      const A = cfg();
+      const R0 = this.raidState();
+      const out = [];
+      const hv = this.havenAsSeen();
+      const watchOn = ((this.state.village || {}).raidWatchUntil || 0) >= today(this);
+      for (const id of Object.keys(R0.villages)) {
+        const s = R0.villages[id];
+        if (!s || s.stage < 2 || s.answeredDay === today(this) || (s.letDay != null && s.letDay >= s.stageDay)) continue;
+        const ov = (this.state.otherVillages || []).find(o => o && o.id === id);
+        if (!ov || ov.extinct) continue;
+        const feed = Math.round(Math.max(1, ov.population | 0) * 2000 * num(A.feedDays, 3));
+        let allyOk = false;
+        try { allyOk = (ov.opinion || 0) >= 10; } catch (e) { warn('ally', e); }
+        out.push({ key: 'v:' + id, kind: 'village', name: ov.name, stage: s.stage,
+          text: `${ov.name} is coming for Haven. ${this._raidWhy('v', s, { drive: this.villageRaidDrive(ov) })}.`,
+          choices: [
+            { id: 'feed', label: `Send them food (${feed.toLocaleString()} kcal)`, ok: hv.stores >= feed, why: hv.stores >= feed ? '' : 'Not that much in the stores.' },
+            { id: 'ally', label: 'Offer an alliance', ok: allyOk, why: allyOk ? '' : 'They think too little of Haven to ally.' },
+            { id: 'watch', label: 'Keep a double watch', ok: !watchOn, why: watchOn ? 'The watch is already doubled.' : '' },
+            { id: 'let', label: 'Let it come', ok: true, why: '' },
+          ] });
+      }
+      for (const key of Object.keys(R0.dens)) {
+        const s = R0.dens[key];
+        if (!s || s.stage < 2 || s.answeredDay === today(this) || (s.letDay != null && s.letDay >= s.stageDay)) continue;
+        out.push({ key: 'd:' + key, kind: 'den', name: s.name, stage: s.stage,
+          text: `${this.articlePhrase ? this.articlePhrase(s.name) : s.name} and its brood (${s.mouths || 1}) are coming for the stores.`,
+          choices: [
+            { id: 'hunt', label: 'Hunt the den before it comes', ok: true, why: '' },
+            { id: 'watch', label: 'Keep a double watch', ok: !watchOn, why: watchOn ? 'The watch is already doubled.' : '' },
+            { id: 'let', label: 'Let it come', ok: true, why: '' },
+          ] });
+      }
+      return out;
+    },
+
+    // The player's checks on a source.
+    raidCheck(key, how) {
+      const A = cfg();
+      const R0 = this.raidState();
+      const d = today(this);
+      const v = this.state.village || {};
+      const [kind, ...rest] = String(key || '').split(':');
+      const id = rest.join(':');
+      const s = kind === 'v' ? R0.villages[id] : R0.dens[id];
+      if (!s) return { ok: false, why: 'gone' };
+      R0.log.checks[how] = (R0.log.checks[how] || 0) + 1;
+      s.answeredDay = d;
+      if (how === 'let') { s.letDay = d; return { ok: true, how }; }
+      if (how === 'watch') {
+        // The village sleeps armed for watchDays: everyone at home counts
+        // as a spear, and each of them eats watchKcal more for the night.
+        v.raidWatchUntil = d + num(A.watchDays, 4);
+        const ppl = this.havenAsSeen().people;
+        try { if (this._removePantryKcal) this._removePantryKcal(Math.round(ppl * num(A.watchKcal, 300))); } catch (e) { warn('watch cost', e); }
+        this.say(`🔥 Haven doubles the watch: fires at the treeline, spears by every bed, for ${num(A.watchDays, 4)} nights. It costs sleep and food, and anyone watching from the dark can count it.`);
+        return { ok: true, how };
+      }
+      if (kind === 'v') {
+        const ov = (this.state.otherVillages || []).find(o => o && o.id === id);
+        if (!ov) return { ok: false, why: 'gone' };
+        if (how === 'feed') {
+          const want = Math.round(Math.max(1, ov.population | 0) * 2000 * num(A.feedDays, 3));
+          let paid = 0;
+          try { paid = this._removePantryKcal ? (this._removePantryKcal(want) || 0) : 0; } catch (e) { warn('feed pay', e); }
+          if (paid <= 0) return { ok: false, why: 'empty' };
+          ov.pantryKcal = (ov.pantryKcal || 0) + paid;
+          if (ov.famine && ov.pantryKcal >= (ov.population | 0) * 2000) ov.famine = false;
+          try { if (this._nudgeOpinion) this._nudgeOpinion(ov.id, num(A.feedOpinion, 10), 'fed'); } catch (e) { warn('feed opinion', e); }
+          s.intent = +(s.intent * num(A.feedKeeps, 0.4)).toFixed(4);
+          this.say(`🧺 Haven sends ${paid.toLocaleString()} kcal to ${ov.name}. Food in their pot is one less reason to come for yours.`);
+          return { ok: true, how, paid };
+        }
+        if (how === 'ally') {
+          let r = null;
+          try { r = this.proposeAlliance ? this.proposeAlliance(ov.id) : null; } catch (e) { warn('ally', e); }
+          return { ok: !!r, how, result: r };
+        }
+      } else if (how === 'hunt') {
+        return this.denHunt(id);
+      }
+      return { ok: false, why: 'no such check' };
+    },
+
+    // Hunt the den: Haven's fighters go to its ground and fight its head
+    // and brood there, blow by blow (fieldFight), as a sortie does.
+    denHunt(denKey) {
+      const dn = this.raidDens().find(x => x.key === denKey);
+      if (!dn) return { ok: false, why: 'gone' };
+      let muster = [];
+      try { muster = this._musterAway ? this._musterAway(3, 'defense') : []; } catch (e) { warn('hunt muster', e); }
+      if (muster.length < 2) { this.say('Not enough fighters to hunt it: a hunt needs at least two besides you.'); return { ok: false, why: 'no-fighters' }; }
+      const foes = [];
+      if (dn.head) foes.push(dn.head);
+      for (const m of dn.brood) foes.push(m);
+      if (!dn.head && dn.held) {
+        try {
+          const def = ((this.data || {}).monsters || []).find(d0 => d0.id === dn.mid);
+          if (def && this.spawnWorldMonster) { const hm = this.spawnWorldMonster(def, dn.x, dn.y, { holds: dn.held.id }); if (hm) foes.unshift(hm); }
+        } catch (e) { warn('hunt holder', e); }
+      }
+      let fought = 0, killed = 0, lost = 0;
+      const lead = muster[0];
+      for (const m of foes) {
+        if (!m || (m.hp | 0) <= 0) continue;
+        const mdef = ((this.data || {}).monsters || []).find(d0 => d0.id === m.id);
+        if (!mdef) continue;
+        const allies = muster.filter(x => x !== lead);
+        let rec = null;
+        try { rec = this.fieldFight(lead, mdef, m, { allies: allies.length, allyVids: allies.slice() }); } catch (e) { warn('hunt fight', e); }
+        if (!rec || !rec.outcome) break;
+        fought++;
+        try { this.hurtVillager(lead, rec.vTaken, 'monster', rec); } catch (e) { warn('hunt hurt', e); }
+        if (rec.outcome === 'vKill') {
+          killed++;
+          try { if (this.recordWaveKill) this.recordWaveKill(m.id, lead, 'den', null); } catch (e) { warn('hunt ledger', e); }
+          try { if (dn.held && m.holds === dn.held.id) { dn.held.cleared = true; dn.held.clearedBy = lead; } } catch (e) { warn('hunt clear', e); }
+          try { this.removeWorldMonster(m); } catch (e) { warn('hunt remove', e); }
+        } else { if (rec.outcome === 'vDie') lost++; break; }
+      }
+      this.say(`🗡 The hunt goes out to ${dn.name}'s ground. ${killed ? killed + ' of them killed' : 'Nothing killed'}${lost ? ', ' + lost + ' of Haven\'s lost' : ''}.`);
+      try { if (this.journalNote) this.journalNote('village', 'den-hunt', `Hunted ${dn.name}'s den: ${killed} killed, ${lost} lost.`); } catch (e) { warn('journal', e); }
+      const s = this.raidState().dens[denKey];
+      if (s) s.intent = +(s.intent * (killed ? 0.3 : 1)).toFixed(4);
+      return { ok: true, how: 'hunt', fought, killed, lost };
+    },
+
+    // The den whose raid is due, with the monsters that come: its brood,
+    // and its head when the head is a roaming claimant (a holder keeps its
+    // place). Clears the launch.
+    denRaidLaunch() {
+      const R0 = this.raidState();
+      for (const key of Object.keys(R0.dens)) {
+        const s = R0.dens[key];
+        if (!s || !s.launch) continue;
+        s.launch = false;
+        const dn = this.raidDens().find(x => x.key === key);
+        if (!dn) continue;
+        const raiders = dn.brood.slice();
+        if (dn.head) raiders.unshift(dn.head);
+        if (!raiders.length) continue;
+        for (const m of raiders) m.raidHome = { x: dn.x, y: dn.y, key };
+        return { den: dn, raiders };
+      }
+      return null;
+    },
+
+    // Raiders go back to their den after the raid night.
+    raidGoHome(m) {
+      if (!m || !m.raidHome) return false;
+      m.tx = m.raidHome.x; m.ty = m.raidHome.y; m.lingering = false;
+      try { if (this.syncMonsterAlias) this.syncMonsterAlias(); } catch (e) { warn('home alias', e); }
+      return true;
+    },
+
+  };
+
+  Object.assign(Game, methods);
+
+  // Daily, after the world's other daily ticks (endDay).
+  const _endDay = Game.endDay;
+  if (_endDay) {
+    Game.endDay = function () {
+      const r = _endDay.apply(this, arguments);
+      try { this.raidSourcesDaily(); } catch (e) { warn('daily', e); }
+      return r;
+    };
+  }
+})();
+// Backing a claimant in a neighbour's succession is a check on that
+// village when it is building toward Haven (counted for measurement).
+(function () {
+  'use strict';
+  const S = globalThis.Scattering;
+  if (!S || !S.Game) return;
+  const Game = S.Game;
+  const _ans = Game.answerSuccession;
+  if (!_ans) return;
+  Game.answerSuccession = function (how) {
+    try {
+      const p = this.state.pendingSuccession;
+      if (p && /^back/.test(String(how)) && this.raidState) {
+        const s = this.raidState().villages[p.villageId];
+        if (s && s.stage > 0) { const L = this.raidState().log; L.checks.claimant = (L.checks.claimant || 0) + 1; }
+      }
+    } catch (e) { console.warn('[raids] claimant check', e && e.message); }
+    return _ans.apply(this, arguments);
+  };
+})();

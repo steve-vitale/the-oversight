@@ -68,6 +68,14 @@
       ask: (G, p) => ({ eyebrow: 'At the gate', text: `${p.speaker || 'A speaker'} of ${vname(G, p.villageId)} begs food (~${num(p.amount || 1500)} kcal).`,
         choices: [ch('give', 'Give it'), ch('refuse', 'Refuse')].concat(buildChoices(G, 'beg')) }),
       answer: (G, p, c) => G.answerBeg(c) },
+    // A RAID BUILDING (raidSources.js): a source past its scouts stage, with
+    // the ways to check it. "If you don't know, it doesn't show": only what
+    // Haven has heard and seen.
+    { kind: 'threat', many: G => { try { return G.raidWarnings ? G.raidWarnings() : []; } catch (e) { return []; } },
+      key: w => w.key,
+      ask: (G, w) => ({ eyebrow: 'Coming for Haven', text: w.text,
+        choices: w.choices.map(c => ch(c.id, c.label, '', c.ok, c.why)) }),
+      answer: (G, w, c) => G.raidCheck(w.key, c) },
     { kind: 'raiddef', when: G => G.state.pendingRaidDefense,
       ask: (G, p) => ({ eyebrow: 'At the treeline', text: `${p.champion || 'Raiders'} at the treeline — ~${num(p.demand || 2000)} kcal or blood.`,
         choices: [ch('give', 'Pay'), ch('hold', 'Hold the line'), ch('fight', 'Fight them')].concat(buildChoices(G, 'raid')) }),
@@ -75,8 +83,11 @@
     { kind: 'succ', when: G => { const p = G.state.pendingSuccession; return p && p.claimants && p.claimants.length >= 2 ? p : null; },
       ask: (G, p) => {
         const a = p.claimants[0].name || 'One', b = p.claimants[1].name || 'Another';
+        // Who each claimant is, as their people say it (raidSources.js:
+        // whoever wins leads their choices toward Haven).
+        const ta = p.claimants[0].temperament ? ' (' + p.claimants[0].temperament + ')' : '', tb = p.claimants[1].temperament ? ' (' + p.claimants[1].temperament + ')' : '';
         return { eyebrow: 'A contested fire', text: `${vname(G, p.villageId)}'s fire is contested: ${a} vs ${b}.`,
-          choices: [ch('backA', 'Back ' + a), ch('backB', 'Back ' + b), ch('extort', 'Extort both'), ch('stayOut', 'Stay out')].concat(buildChoices(G, 'succession')) };
+          choices: [ch('backA', 'Back ' + a + ta), ch('backB', 'Back ' + b + tb), ch('extort', 'Extort both'), ch('stayOut', 'Stay out')].concat(buildChoices(G, 'succession')) };
       },
       answer: (G, p, c) => G.answerSuccession(c) },
     { kind: 'pet', when: G => G.state.pendingPetition,

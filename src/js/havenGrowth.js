@@ -635,89 +635,25 @@
       // hold (see havenGrowthDaily); nothing new comes.
       if (this.tableActive && this.tableActive()) return false;
       const day = (this.state.scholar || {}).day || 1;
-      // OVERTIME (2026-10-14, titans.json _overtime): each tier shortens the
-      // cooldown and raises the roll. Tier 0 = exactly the old 7 days / 18%.
-      let _ot = null;
-      try { _ot = this.overtimeRaidKnobs ? this.overtimeRaidKnobs() : null; } catch (e) { console.warn('overtime raid', e); }
-      // DIFFICULTY CURVE (2026-11-15, difficulty-curve.json): the base
-      // cooldown and roll come from the day's curve (neutral = 7 days /
-      // 18%); an overtime tier still takes its own days and points off.
       let _cv = null;
       try { _cv = this.curveAt ? this.curveAt(day) : null; } catch (e) { console.warn('curve raid', e); }
-      const _baseCd = _cv ? _cv.raidCooldown : 7;
-      const _raidCd = _ot ? Math.max(3, _baseCd - Math.max(0, 7 - _ot.cooldown)) : _baseCd;
-      // HAVEN FIGHTS ARE RARE (Steve 2026-12-16: "Haven fights should be
-      // rare, but yes if there's a monster or human raid ..."): the day's
-      // roll, overtime included, scaled by difficulty-curve.json
-      // havenRaidRare.chanceScale, set by simulation
-      // (scripts/haven-raid-calibrate.js). Missing: 1, the old roll.
-      let _rare = 1;
-      try { const hr = ((this.data && this.data.difficultyCurve) || {}).havenRaidRare; if (hr && typeof hr.chanceScale === 'number' && hr.chanceScale >= 0) _rare = hr.chanceScale; } catch (e) { console.warn('raid rare scale', e); }
-      const _raidChance = ((_cv ? _cv.raidChance : 0.18) + (_ot ? Math.max(0, 0.82 - _ot.skip) : 0)) * _rare;
-      if (day - (v.lastRaidDay || 0) < _raidCd) return false;
-      let monsters = [];
-      try { monsters = this.worldMonsters ? this.worldMonsters() : []; } catch (e) { return false; }
-      // DEAD RAIDERS DON'T GET DRAFTED (crisis leg r47 2026-10-24): r5
-      // filtered the player-facing raider, but the draft itself still took
-      // the nearest world monsters with no hp check — a 0-hp corpse was
-      // announced as a raider, got the "Nobody met <name>" line, then never
-      // gorged (the dawn loop skips hp<=0) while the crisis resolved
-      // 'fought' for a threat that was never there (phantom lingerer,
-      // observed seeds 9402 d18 / 9403 d26). The 3-monster minimum counts
-      // living raiders only.
-      try { monsters = monsters.filter(m => m && (m.hp || 0) > 0); } catch (e) {}
-      // TITANS DON'T RAID (2026-12-16, haven-fights census
-      // evidence/2026-12-16/haven-raids): the draft took the nearest living
-      // world monsters, titan and campaign pieces included, so a Herald was
-      // walked onto Haven's tile as a raider and the bearer met it at Haven
-      // up to 42 times a run (it went back to that tile after every fight).
-      // A titan is a coalition's fight at its own ground; the raid's fresh
-      // teeth already exclude these pieces. They don't count toward the
-      // three a raid needs either.
-      try { monsters = monsters.filter(m => !(m.titan || m.campaign || m.networkNode || (this.isTitan && this.isTitan(m.id)))); } catch (e) { console.warn('raid draft titans', e); }
-      if (!monsters.length || monsters.length < 3) return false;
-      let pantry = 0;
-      try { pantry = this.pantryKcalLive(v) || 0; } catch (e) {}
-      if (pantry < 3000) return false;
-      if (R() < 1 - Math.min(1, _raidChance)) return false;
+      // RAIDS HAVE A KNOWN SOURCE (Steve 2026-12-17: "raids arent random,
+      // they are a known onsequence of an enemy village getting more and
+      // more powerr without being cheked plus a leader or members with
+      // certain personlities."): no daily roll, no draft of whatever stands
+      // nearest at any distance, no fresh teeth from nothing. A monster raid
+      // comes when a den's resolve has built through its warnings (tracks,
+      // then the brood seen at Haven's edge) to the top (raidSources.js
+      // denRaidLaunch): its head and brood come, and go back to it after.
+      const launch = this.denRaidLaunch ? this.denRaidLaunch() : null;
+      if (!launch) return false;
+      const raiders = (launch.raiders || []).filter(m => m && (m.hp || 0) > 0);
+      if (!raiders.length) return false;
       // ---- RAID ----
       v.lastRaidDay = day;
       const palisade = this.havenTier() >= 2;
       const hx = (v.px !== undefined && v.px !== null) ? v.px : 4;
       const hy = (v.py !== undefined && v.py !== null) ? v.py : 4;
-      const sorted = monsters.slice().sort((a, b) =>
-        (Math.abs(a.tx - hx) + Math.abs(a.ty - hy)) - (Math.abs(b.tx - hx) + Math.abs(b.ty - hy)));
-      // WEALTH DRAWS TEETH (util audit 2026-10-10): a rich pantry smells
-      // farther. 3 raiders base, +1 above 12k kcal and +1 above 24k, cap 5.
-      // Reactive (world state), never scheduled.
-      // DIFFICULTY CURVE (2026-11-15): later raids bring more teeth, and a
-      // big village draws more (curve raidExtra, strength, raidMax; neutral
-      // = the old 3 / +1 / +1, cap 5).
-      let _living = 0;
-      try { _living = this.npcIds ? this.npcIds().length : (v.roster || []).length; } catch (e) { console.warn('raid living', e); }
-      let _strength = 0;
-      try { _strength = this.curveStrengthRaiders ? this.curveStrengthRaiders(_living) : 0; } catch (e) { console.warn('raid strength', e); }
-      const raidN = Math.min(_cv ? _cv.raidMax : 5, 3 + (pantry > 12000 ? 1 : 0) + (pantry > 24000 ? 1 : 0) + (_cv ? _cv.raidExtra : 0) + _strength);
-      // THE SYSTEM SENDS ITS OWN (difficulty curve raidTopWave, 2026-11-15):
-      // late raids are not only whatever wanders nearest. A share of the
-      // raid's slots comes fresh from the highest wave the village has
-      // unlocked, out of the treeline. 0 early (the old draft exactly).
-      let _fresh = 0;
-      try { _fresh = Math.max(0, Math.min(raidN, Math.round(raidN * (_cv ? (_cv.raidTopWave || 0) : 0)))); } catch (e) { _fresh = 0; }
-      const raiders = sorted.slice(0, raidN - _fresh);
-      if (_fresh > 0) {
-        try {
-          const pool = (this.monsterWavePool ? this.monsterWavePool() : []).filter(d => d && !d.titan && !d.campaign && !d.networkNode);
-          let top = 1;
-          for (const d of pool) top = Math.max(top, d.wave || 1);
-          const cands = pool.filter(d => (d.wave || 1) === top);
-          for (let i = 0; i < _fresh && cands.length; i++) {
-            const mdef = (this.pickByActivity && this.pickByActivity(cands)) || cands[Math.floor(R() * cands.length)];
-            const fm = mdef ? this.spawnWorldMonster(mdef, hx, hy, {}) : null;
-            if (fm) raiders.push(fm);
-          }
-        } catch (e) { console.warn('raid fresh teeth', e); }
-      }
       const mname = (m) => {
         try { return this.monsterDisplayName(m.id) || 'something'; } catch (e) { return 'something'; }
       };
@@ -741,8 +677,11 @@
       // Haven night) instead of into a stranded scholar's sleep. The
       // draft, the palisade damage, and the crisis below run
       // identically either way.
-      this.sayHavenNews(`🐗 RAID — ${raiders.length === 1 ? 'a raider' : raiders.length + ' raiders'} (${names}) hit Haven in the night, drawn by the smell of the pantry!` +
-        (palisade ? " The palisade's stakes take their toll as they come over the wall." : ' No walls. No warning but the noise.'), 'raid');
+      // (2026-12-17) Every raid now comes from a den whose tracks and brood
+      // were seen first: the line says where they came from, not "no warning".
+      const denName = (launch.den && launch.den.name) || 'its';
+      this.sayHavenNews(`🐗 RAID — ${raiders.length === 1 ? 'a raider' : raiders.length + ' raiders'} (${names}) hit Haven in the night, out of ${this.articlePhrase ? this.articlePhrase(denName) : denName}'s den, as its tracks warned, drawn by the smell of the pantry!` +
+        (palisade ? " The palisade's stakes take their toll as they come over the wall." : ' No walls to stop them.'), 'raid');
       // PALISADE-ESCALATION BEAT (2026-10-25, sim-palisade-a): the
       // carried blank — a wave-3+ raider at the wall used to read
       // exactly like any other name in the raid list. NARRATION ONLY:
@@ -850,8 +789,17 @@
           if (!m.lingering) { try { m.lingerSince = (this.state.scholar || {}).day || 0; } catch (e) {} }
           m.lingering = true;
           try { if (this.lingerKeyFor) this.lingerKeyFor(m); } catch (e) {}
+          // A DEN'S RAIDER GOES HOME (raidSources.js): nobody met it, so it
+          // eats its fill of the stores tonight and goes back to its den
+          // after the night (raidGoHome below), not a siege on the tile.
+          if (m.raidHome) {
+            let _g = 0;
+            try { const _cvG = this.curveValue ? Math.max(0, this.curveValue('raidGorge', 1)) : 1; _g = this.raidPillage(v, Math.round(1000 * _cvG)) || 0; } catch (e) { console.warn('raid gorge once', e); }
+            this.sayHavenNews(`Nobody met ${this.articlePhrase(mname(m))}. It ate its fill of the stores (${Math.round(_g).toLocaleString()} kcal) and will go back to its den.`, 'raid');
+          } else {
           // ENDDAYBEATS-FIX: linger news — relay, same as the 🐗 line.
           this.sayHavenNews(`Nobody met ${this.articlePhrase(mname(m))} — it's still out there at the treeline. It'll gorge every night until it's driven off.`, 'raid');
+          }
         }
       }
       // THROUGH THE HOUSE (Steve 2026-11-15: "a raid can wipe out a whole
@@ -1059,14 +1007,15 @@
         const hearers = this.npcIds ? this.npcIds().slice(0, 4) : [];
         this.seedGossip('raid', { raiders: raiders.length }, hearers);
       } catch (e) {}
-      // BEATEN BACK (2026-12-16, haven-fights census): a raider the door
-      // met and that is still standing is not besieging (it does not
-      // linger); it goes back into the dark. Before, it stood on Haven's
-      // own tile until it happened to wander, and walked onto the bearer
-      // there: the commonest Haven fight in the census.
+      // BEATEN BACK, BACK TO THE DEN (2026-12-16 haven-fights census;
+      // raidSources.js 2026-12-17): a raider still standing after the night
+      // does not stay on Haven's tile and walk onto the bearer there (the
+      // commonest Haven fight in the census). Every raider now comes from a
+      // den, met or not, and goes home to it; the den is where Haven can
+      // find them.
       for (const m of raiders) {
-        if (!m || m.lingering || (m.hp || 0) <= 0 || m.tx !== hx || m.ty !== hy) continue;
-        try { this.raiderWithdraw(m); } catch (e) { console.warn('raid withdraw', e); }
+        if (!m || !m.raidHome || (m.hp || 0) <= 0) continue;
+        try { if (this.raidGoHome) this.raidGoHome(m); } catch (e) { console.warn('raid go home', e); }
       }
       return true;
     },

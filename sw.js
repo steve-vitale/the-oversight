@@ -162,6 +162,7 @@ const ASSETS = [
   "./src/js/scatter.js?v=5d2540e12-20261212-235057",
   "./src/js/fieldChoices.js?v=5d2540e12-20261212-235057",
   "./src/js/heldPlaces.js?v=5d2540e12-20261212-235057",
+  "./src/js/raidSources.js?v=5d2540e12-20261212-235057",
   "./src/js/systemFeed.js?v=5d2540e12-20261212-235057",
   "./src/js/playloop-roads.js?v=5d2540e12-20261212-235057",
   "./src/js/intuitions.js?v=5d2540e12-20261212-235057",
