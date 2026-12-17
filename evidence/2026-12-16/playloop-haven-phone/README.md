@@ -72,3 +72,12 @@ the place's own and the field's choices.
   (`failing-control-top-rows-390x736.log`): with both changes undone the
   beg step fails ("runs 91px past the screen") and the stash step fails
   ("Dig up your stash" is choice 8, not among the first three).
+
+## Re-run after w9's food merge and the store reconciliation (2026-12-17)
+
+The merge put Feed it (playloop-feed.js) on the evening's rows next to
+Haven's people, so the same driver ran again on 9e95ffad2 (same disposable
+server, stopped after): 13/13 at 390x844 and 13/13 at 390x736, 0 page
+errors (`receipt-after-food-merge-*.json`; the screenshots are from this
+run). The beg card still fits 390x736 with its answers, Not now and Go to
+the fire on one screen. No proof file was refreshed.
