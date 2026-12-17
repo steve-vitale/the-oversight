@@ -54,3 +54,14 @@ blocked-service-worker and autoplay warnings, no errors.
   running phone-frame-proof-update.js; the lead owns it).
 - Real growth over many played days: the node test `scripts/test-playloop-roads.js`
   covers each kind of news through the engine, and the sims count villager growth.
+
+## Re-run after merging garden-revamp-goals (439467feb)
+
+The same driver and server (copied to a scratch folder on D: with the server's
+root pointed at the worktree, so the screenshots above were not overwritten),
+both sizes: `trace-proof-merged.json`. Same flow, same results: the evening's
+"Go to the fire" ends at 730 of 736 and 822 of 844, the fire's Sleep at 664 of
+736 and 772 of 844, "Their own roads" at the fire, after Sleep day 2 with the
+dawn record for day 2 and no news. The evening's page is 752 tall at 736
+(the control without any news was 754 before the merge), so the voice adds no
+scrolling. The merged screenshots stay on D: (they match the ones here).
