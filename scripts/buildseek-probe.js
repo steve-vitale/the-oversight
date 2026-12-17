@@ -6,7 +6,8 @@
 // lost), the food the build needed against the food it made ("does this let
 // you skip dinner?"), Haven kept, and the detector's flags.
 //
-// Env: SEED, DAYS, PLAN (JSON, build-space plan; default REFERENCE), OUT
+// Env: SEED, DAYS, PLAN (JSON, build-space plan; default REFERENCE), OUT,
+// POLICY (playloop | capable: that reference bot instead of a plan)
 // (a file outside the repo; stdout when unset). The landing is always the
 // varied one (sim-harness: region and start date from the seed); a plan's
 // region replaces the seed's region when it is a playable landing.
@@ -45,7 +46,7 @@ async function probe({ seed, days, plan }) {
     const before = t ? (t.hp || 0) : 0;
     const r = tbd.apply(this, arguments);
     try {
-      const after = t ? (t.hp || 0) : 0, d = Math.max(0, before - after);
+      const after = t ? (t.hp || 0) : 0, d = Math.max(0, before - Math.max(0, after)); // no overkill (a narrated ending hits for 9999)
       const lab = String(arguments[2] || ''), src = arguments[3];
       if (t && (key === 'p' || t.kind === 'player')) M.taken += d;
       else if (t && t.kind !== 'villager' && (src === 'p' || src === 'player' || lab === 'you' || /^your /.test(lab))) M.dealt += d;
@@ -64,12 +65,25 @@ async function probe({ seed, days, plan }) {
     if (typeof o !== 'function') continue;
     G[fn] = function () { const b = packFood() + (G.pantryKcal ? G.pantryKcal() : 0); const r = o.apply(this, arguments); M.made += Math.max(0, packFood() + (G.pantryKcal ? G.pantryKcal() : 0) - b); return r; };
   }
-  const { buildseek, buildseekSummary } = require('./policies/buildseek');
+  const { buildseek: bs0, buildseekSummary } = require('./policies/buildseek');
+  // A reference policy in the plan's place (POLICY=playloop | capable): the
+  // same landing, detector and measures, so a build reads against it.
+  const refName = process.env.POLICY && process.env.POLICY !== 'buildseek' ? process.env.POLICY : null;
+  const buildseek = refName ? (() => { const m = require('./policies/' + refName); const p = m[refName] || m; return Object.assign({}, p, { setup(Gm, c) { if (p.setup) p.setup.call(p, Gm, c); p.lastCtx = c; bs0.lastCtx = c; } }); })() : bs0;
   const residents = () => ((G.state.village || {}).roster || []).filter(id => { const p = G.getPerson && G.getPerson(id); return p && !p.dead; }).length;
   M.roster0 = residents(); M.pantry0 = G.pantryKcal ? G.pantryKcal() : 0;
+  // The belly's whole intake and burn, from every source (meals, the
+  // village's dawn meal, feasts, abilities, the day's metabolism): the
+  // change in kcal between every look the policy gets.
+  let lastK = null;
+  const look = () => { const k = S().kcal || 0; if (lastK != null) { if (k > lastK) M.bellyIn += k - lastK; else M.bellyOut += lastK - k; } lastK = k; };
+  M.bellyIn = 0; M.bellyOut = 0;
   const policy = Object.assign({}, buildseek, {
+    upkeep(Gm, ctx) { look(); const r = buildseek.upkeep(Gm, ctx); look(); return r; },
     daily(Gm, ctx) {
+      look();
       const r = buildseek.daily(Gm, ctx);
+      look();
       try {
         det.onDaily();
         const d = S().day || 0;
@@ -95,7 +109,7 @@ async function probe({ seed, days, plan }) {
   const deaths = (res && res.deaths) || tel.filter(e => e.type === 'death');
   const pc = buildseekSummary(ctx);
   return {
-    seed, days, plan, planId: BS.planId(plan), cell: BS.cell(plan),
+    seed, days, plan: refName ? null : plan, planId: refName ? 'policy-' + refName : BS.planId(plan), cell: refName ? 'reference/' + refName : BS.cell(plan), policyName: refName || 'buildseek',
     landing: { region: G.state.region, regionSet, season, occupation: (G.getPerson && (G.getPerson(G.villagerId) || {}).occupationId) || null, occupationPlayed: !!(occ && occ.status === 'played') },
     day: S().day, over: !!G.over, won: !!G.state.won, runEnd: runEnd ? (runEnd.reason + (runEnd.why ? ':' + runEnd.why : '')) : null,
     playerDead: !!(G.over && !G.state.won && (S().health || 0) <= 0),
@@ -104,7 +118,7 @@ async function probe({ seed, days, plan }) {
     class: cls ? { path: cls.path, subclass: cls.subclass } : null, classDay: M.classDay, godDay: M.godDay, gods: ((S().godhood || {}).active || []).slice(),
     abilities: (S().abilities || []).map(a => ({ id: a.id || a, level: a.level || 1 })), synergies: (S().activeSynergies || []).map(x => x && (x.id || x)),
     fights: { dealt: Math.round(M.dealt), taken: Math.round(M.taken) },
-    food: { eaten: Math.round(M.eaten), abilityKcal: Math.round(M.abilityKcal), made: Math.round(M.made) },
+    food: { eaten: Math.round(M.eaten), abilityKcal: Math.round(M.abilityKcal), made: Math.round(M.made), bellyIn: Math.round(M.bellyIn), bellyOut: Math.round(M.bellyOut) },
     policy: pc, errors: (ctx.bsErrors || []).concat(ctx.plErrors || []).slice(-10),
     deathCauses: deaths.filter(e => e.player).map(e => e.cause).slice(0, 5),
     detector: det.report(),

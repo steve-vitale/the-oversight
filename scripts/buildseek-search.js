@@ -18,11 +18,12 @@
 //              two genes, play it on the screen seeds, keep it if it beats
 //              its cell's elite
 //   confirm    --confirm N: the N most powerful elites and the most flagged
-//              plans again on --confirm-seeds, beside the reference
+//              plans again on --confirm-seeds, beside the reference plan and
+//              the reference bots (playloop, capable) on the same seeds
 //
 // Usage: node scripts/buildseek-search.js [--budget 60] [--days 70]
 //   [--seeds 9401,9402] [--par 3] [--out D:/owtmp/w14/search] [--rng 1]
-//   [--confirm 6 --confirm-seeds 9411,9412,9413,9414]
+//   [--confirm 6 --confirm-seeds 9411,9412,9413,9414] [--budget 0 to confirm only]
 // Raw runs go to --out (outside the repo). Never the goal seeds 5001-5016
 // or the confirmation seeds 50101-50164.
 'use strict';
@@ -64,11 +65,11 @@ function power(runs) {
 }
 
 // ---- the child processes ----
-function runProbe(plan, seed, days, outDir) {
+function runProbe(plan, seed, days, outDir, policyName) {
   return new Promise(resolve => {
-    const file = path.join(outDir, 'runs', `${BS.planId(plan)}-${seed}-${days}.json`);
+    const file = path.join(outDir, 'runs', `${policyName ? 'policy-' + policyName : BS.planId(plan)}-${seed}-${days}.json`);
     if (fs.existsSync(file)) { try { return resolve(JSON.parse(fs.readFileSync(file, 'utf8'))); } catch (e) { console.warn('cached run unreadable, rerunning: ' + file); } }
-    const env = Object.assign({}, process.env, { SEED: String(seed), DAYS: String(days), PLAN: JSON.stringify(plan), OUT: file });
+    const env = Object.assign({}, process.env, { SEED: String(seed), DAYS: String(days), PLAN: JSON.stringify(plan), OUT: file, POLICY: policyName || 'buildseek' });
     const child = spawn(process.execPath, [path.join(__dirname, 'buildseek-probe.js')], { cwd: path.join(__dirname, '..'), env, stdio: ['ignore', 'ignore', 'pipe'] });
     let err = '';
     child.stderr.on('data', d => { err += d; if (err.length > 20000) err = err.slice(-10000); });
@@ -100,7 +101,7 @@ async function main() {
   const evals = fs.existsSync(evalsFile) ? fs.readFileSync(evalsFile, 'utf8').trim().split(/\r?\n/).filter(Boolean).map(l => JSON.parse(l)) : [];
   const archive = {};
   const consider = e => {
-    if (!e.power) return;
+    if (!e.power || !e.plan) return;
     const c = e.cell, cur = archive[c];
     if (!cur || e.power.score > cur.power.score) archive[c] = e;
   };
@@ -110,14 +111,14 @@ async function main() {
   console.log(`build space: ${JSON.stringify(BS.size().dims)}; genome ${BS.size().genome.toExponential(2)} plans`);
   console.log(`search: budget ${budget} runs, ${days} days, seeds ${seeds.join(',')}, par ${par}, out ${outDir}; ${evals.length} evals resumed`);
 
-  async function evaluate(plan, tag, useSeeds) {
+  async function evaluate(plan, tag, useSeeds, policyName) {
     useSeeds = useSeeds || seeds;
-    const id = BS.planId(plan), k = id + '|' + useSeeds.join(',') + '|' + days;
+    const id = policyName ? 'policy-' + policyName : BS.planId(plan), k = id + '|' + useSeeds.join(',') + '|' + days;
     if (seen.has(k)) return evals.find(e => e.planId + '|' + e.seeds.join(',') + '|' + e.days === k);
     seen.add(k);
-    const runs = await Promise.all(useSeeds.map(s => run(() => runProbe(plan, s, days, outDir))));
+    const runs = await Promise.all(useSeeds.map(s => run(() => runProbe(plan, s, days, outDir, policyName))));
     spent += useSeeds.length;
-    const e = { planId: id, tag, cell: BS.cell(plan), plan, recipe: BS.recipe(plan), seeds: useSeeds, days, power: power(runs),
+    const e = { planId: id, tag, cell: policyName ? 'reference/' + policyName : BS.cell(plan), plan: policyName ? null : plan, recipe: policyName ? 'the ' + policyName + ' bot (reference policy)' : BS.recipe(plan), seeds: useSeeds, days, power: power(runs),
       errors: runs.filter(r => r.error).map(r => r.seed + ': ' + r.error),
       perSeed: runs.filter(r => !r.error).map(r => ({ seed: r.seed, won: r.won, day: r.day, over: r.over, runEnd: r.runEnd, class: r.class, classDay: r.classDay, gods: r.gods, godDay: r.godDay,
         fights: r.fights, fightN: r.detector.fights, noLoss: r.detector.fightsNoLoss, food: r.food, lowBellyDays: r.detector.lowBellyDays, roster: r.roster, roster0: r.roster0, villageLost: r.villageLost,
@@ -157,7 +158,8 @@ async function main() {
     const pick = [BS.REFERENCE, ...ranked.map(e => e.plan), ...flagged.map(e => e.plan)];
     const uniq = [...new Map(pick.map(p => [BS.planId(p), p])).values()];
     console.log(`confirming ${uniq.length} plans on ${cseeds.join(',')}`);
-    await Promise.all(uniq.map(p => evaluate(p, BS.planId(p) === BS.planId(BS.REFERENCE) ? 'reference-confirm' : 'confirm', cseeds)));
+    await Promise.all(uniq.map(p => evaluate(p, BS.planId(p) === BS.planId(BS.REFERENCE) ? 'reference-confirm' : 'confirm', cseeds))
+      .concat(['playloop', 'capable'].map(pol => evaluate(BS.REFERENCE, 'reference-policy', cseeds, pol))));
   }
   fs.writeFileSync(path.join(outDir, 'archive.json'), JSON.stringify(Object.values(archive).sort((a, b) => b.power.score - a.power.score), null, 1));
   console.log(`done: ${evals.length} evals, ${Object.keys(archive).length} cells; ${path.join(outDir, 'archive.json')}`);
