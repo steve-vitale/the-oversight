@@ -10,6 +10,16 @@
 //   seed      how much of the outcome the seed explains against the policy
 //   enders    what ends runs, by phase, and risk/reward per wave
 //   naive     how long a first-run player lasts and what ends it
+//   arcs      landing, endings and run length: the win rate against the band,
+//             the ending mix, ended-run length, lean days, by start season
+//             and region (2026-12-17 review)
+//
+// LANDING=varied (or both) lands each run where and when its seed says
+// (sim-harness SIM_LANDING); the default stays the one woodland-fall landing.
+// SV_ARM=<label> names an arm (e.g. bot switches such as TABLE_LATE_SIT=0
+// PL_TABLE_STRICT=1, recorded per run). --analyze takes several directories
+// (comma-separated); a run with a landing or arm other than the default is
+// read as its own policy, <policy>@<variant>, so no read mixes them.
 //
 //   SEEDS=27001-27016 POLICIES=reference,capable,playloop,naive DAYS=150 JOBS=12 \
 //   OUT=D:/somewhere/fresh-dir node scripts/sim-value.js [--report all|coverage|pickwin|seed|enders|naive]
@@ -26,13 +36,15 @@ const L = require('./lib/sim-value-lib');
 const { parseSeeds } = require('./scorecard');
 const ROOT = path.resolve(__dirname, '..');
 
-function runPanel({ seeds, policies, days, jobs, out, timeout }) {
+// The raw file of one run: <policy>-<seed>[@varied][#arm].json.
+const runFile = (raw, policy, seed, landing, arm) => path.join(raw, policy + '-' + seed + (landing === 'varied' ? '@varied' : '') + (arm ? '#' + arm : '') + '.json');
+function runPanel({ seeds, policies, days, jobs, out, timeout, landings = ['fixed'], arm = null }) {
   const raw = path.join(out, 'raw');
   fs.mkdirSync(raw, { recursive: true });
   const queue = [];
-  for (const seed of seeds) for (const policy of policies) {
-    const file = path.join(raw, policy + '-' + seed + '.json');
-    if (!fs.existsSync(file)) queue.push({ seed, policy, file });
+  for (const landing of landings) for (const seed of seeds) for (const policy of policies) {
+    const file = runFile(raw, policy, seed, landing, arm);
+    if (!fs.existsSync(file)) queue.push({ seed, policy, file, landing });
   }
   let running = 0, done = 0, failed = 0;
   const total = queue.length;
@@ -42,7 +54,8 @@ function runPanel({ seeds, policies, days, jobs, out, timeout }) {
       while (running < jobs && queue.length) {
         const job = queue.shift();
         running++;
-        const env = Object.assign({}, process.env, { SEED: String(job.seed), POLICY: job.policy, DAYS: String(days), OUT: job.file + '.part' });
+        const env = Object.assign({}, process.env, { SEED: String(job.seed), POLICY: job.policy, DAYS: String(days), OUT: job.file + '.part', SIM_LANDING: job.landing });
+        if (arm) env.SV_ARM = arm; else delete env.SV_ARM;
         const child = cp.spawn(process.execPath, [path.join(__dirname, 'sim-value-probe.js')], { env, stdio: ['ignore', 'ignore', 'pipe'] });
         let err = '';
         child.stderr.on('data', d => { err = (err + d).slice(-2000); });
@@ -61,10 +74,19 @@ function runPanel({ seeds, policies, days, jobs, out, timeout }) {
   });
 }
 
-function loadRows(dir) {
-  const raw = path.join(dir, 'raw');
-  return fs.readdirSync(raw).filter(f => /\.json$/.test(f)).map(f => JSON.parse(fs.readFileSync(path.join(raw, f), 'utf8')))
-    .sort((a, b) => (a.policy < b.policy ? -1 : a.policy > b.policy ? 1 : a.seed - b.seed));
+function loadRows(dirs) {
+  const rows = [];
+  for (const dir of String(dirs).split(',').filter(Boolean)) {
+    const raw = path.join(dir, 'raw');
+    for (const f of fs.readdirSync(raw).filter(f => /\.json$/.test(f))) {
+      const r = JSON.parse(fs.readFileSync(path.join(raw, f), 'utf8'));
+      // A landing or arm other than the default is its own policy for every read.
+      const v = L.variantOf(r);
+      if (v !== 'fixed') { r.basePolicy = r.policy; r.policy = r.policy + '@' + v; }
+      rows.push(r);
+    }
+  }
+  return rows.sort((a, b) => (a.policy < b.policy ? -1 : a.policy > b.policy ? 1 : a.seed - b.seed));
 }
 
 const COHORTS = { reference: ['reference', 'reference-chaos', 'reference-dark', 'reference-league'], livelihood: ['capable', 'maker', 'merchant', 'caregiver'] };
@@ -82,6 +104,7 @@ function analyze(rows, opts = {}) {
     enders: L.runEnders(rows),
     fightContext: L.fightContext(rows, 3),
     naive: L.naive(rows),
+    arcs: L.arcs(rows),
   };
 }
 
@@ -167,6 +190,19 @@ function report(S, which = 'all') {
     say('  what killed its bearers: ' + N.bearerKillers.map(c => c.cause + ' ' + c.n).join(', '));
     say('  first bearer death: ' + Object.entries(N.firstBearerDeath).map(([k, n]) => k + ' ' + n).join(', '));
   }
+  if (want('arcs') && S.arcs) {
+    const A = S.arcs;
+    say('\n== 6. Landing, endings and run length (by policy and variant: landing mode, arm) ==');
+    say(`  Win band for the strong reference bot: ${pct(A.band[0])}-${pct(A.band[1])} of runs won (STEVE-ANSWERS 2026-11-16)`);
+    for (const g of Object.values(A.groups)) {
+      say(`  ${g.policy} [${g.variant}]: ${g.runs} runs; won ${g.won} (${pct(g.winRate)} [${pct(g.winCI[0])}-${pct(g.winCI[1])}], ${g.band === 'within or unclear' ? 'in or overlapping' : g.band} the band); Haven kept ${g.havenKept}, lost ${g.havenLost}; alive at the cap ${g.alive}`);
+      say(`     ended runs ${g.endedRuns}: end day median ${g.endDayMedian} (p10 ${g.endDayP10}, p90 ${g.endDayP90}), mean ${g.endDayMean}; ended on days 124-128: ${g.endedDays124to128}; Table taken as a last chance: ${g.lastChanceRuns}`);
+      say('     ends: ' + Object.entries(g.ends).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + ' ' + n).join(', '));
+      say(`     lean days: ${g.leanRuns} runs saw one (mean ${g.leanDaysMean} a run)`);
+      say('     by start season: ' + Object.entries(g.bySeason).map(([k, c]) => `${k} ${c.runs} (won ${c.won}, lost ${c.havenLost}, median ${c.endDayMedian}d, lean in ${c.leanRuns})`).join('; '));
+      say('     by start region: ' + Object.entries(g.byRegion).map(([k, c]) => `${k} ${c.runs} (won ${c.won}, lost ${c.havenLost}, median ${c.endDayMedian}d, lean in ${c.leanRuns})`).join('; '));
+    }
+  }
   return out.join('\n');
 }
 
@@ -180,19 +216,29 @@ async function main(argv = process.argv.slice(2)) {
     const seeds = parseSeeds(process.env.SEEDS || '27001-27016');
     const policies = (process.env.POLICIES || 'reference,capable,playloop,naive').split(',').map(s => s.trim()).filter(Boolean);
     const days = Number(process.env.DAYS || 150), jobs = Number(process.env.JOBS || 8), timeout = Number(process.env.CASE_TIMEOUT_SECONDS || 900);
+    const landing = process.env.LANDING || 'fixed';
+    if (!/^(fixed|varied|both)$/.test(landing)) throw Error('LANDING must be fixed, varied or both');
+    const landings = landing === 'both' ? ['fixed', 'varied'] : [landing];
+    const arm = process.env.SV_ARM || null;
+    if (arm && !/^[\w.=-]+$/.test(arm)) throw Error('SV_ARM: letters, digits, . = - only');
+    const knobs = Object.fromEntries(['TABLE_LATE_SIT', 'PL_TABLE_STRICT', 'TABLE_JUDGE'].filter(k => process.env[k] != null).map(k => [k, process.env[k]]));
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ seeds, policies, days, jobs, root: ROOT, at: new Date().toISOString() }, null, 1));
-    const r = await runPanel({ seeds, policies, days, jobs, out: dir, timeout });
+    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ seeds, policies, days, jobs, landings, arm, knobs, root: ROOT, at: new Date().toISOString() }, null, 1));
+    const r = await runPanel({ seeds, policies, days, jobs, out: dir, timeout, landings, arm });
     if (r.failed) console.error(`[sim-value] ${r.failed} of ${r.total} runs failed; see ${path.join(dir, 'raw')}/*.error.txt`);
   }
   const rows = loadRows(dir);
-  const cfg = fs.existsSync(path.join(dir, 'config.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'config.json'), 'utf8')) : {};
+  const first = String(dir).split(',')[0];
+  const cfg = fs.existsSync(path.join(first, 'config.json')) ? JSON.parse(fs.readFileSync(path.join(first, 'config.json'), 'utf8')) : {};
   const S = analyze(rows, { seedPolicies: process.env.SEED_POLICIES ? process.env.SEED_POLICIES.split(',') : cfg.seedPolicies });
-  fs.writeFileSync(path.join(dir, 'summary.json'), JSON.stringify(S));
+  // Several directories write their joint reads to the first, or to --to.
+  const to = opt('--to') || first;
+  fs.mkdirSync(to, { recursive: true });
+  fs.writeFileSync(path.join(to, 'summary.json'), JSON.stringify(S));
   const text = report(S, which);
-  fs.writeFileSync(path.join(dir, which === 'all' ? 'report.txt' : 'report-' + which + '.txt'), text + '\n');
+  fs.writeFileSync(path.join(to, which === 'all' ? 'report.txt' : 'report-' + which + '.txt'), text + '\n');
   console.log(text);
 }
 
-module.exports = { analyze, report, loadRows, runPanel };
+module.exports = { analyze, report, loadRows, runPanel, runFile };
 if (require.main === module) main().catch(e => { console.error(e && e.stack || e); process.exitCode = 1; });

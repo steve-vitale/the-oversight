@@ -133,6 +133,39 @@
       "args": ["--report", "naive"],
       "kind": "newcomer_proxy",
       "cannotEstablish": "A real newcomer's learning across runs, reading of text or sense of fairness; the naive bot never learns."
+    },
+    "landing-varied": {
+      "question": "Do the season and place a run lands in change its pressures, and how do runs fare by start season and region? (Steve 2026-11-15: \"Season and location should introduce different pressures\"; the 2026-12-17 review found every sim landing on Oct 14 in the eastern woodland, with no lean day ever.)",
+      "tool": "scripts/sim-value.js",
+      "seeds": "27001-27016",
+      "policies": ["reference", "reference-chaos", "reference-dark", "reference-league", "capable", "playloop"],
+      "days": 150,
+      "env": { "LANDING": "both" },
+      "args": ["--report", "arcs"],
+      "kind": "descriptive_screen",
+      "cannotEstablish": "A gate: varied landing is an added report until Steve rules on it; goals-eval --landing varied reports the goals the same way without a baseline or slip check."
+    },
+    "win-band": {
+      "question": "Does the strong reference bot win 35-60% of runs (Steve 2026-11-16: the band applies to a strong player), on fixed and varied landings, by policy?",
+      "tool": "scripts/sim-value.js",
+      "seeds": "71001-71064",
+      "policies": ["reference", "reference-chaos", "reference-dark", "reference-league", "capable", "playloop"],
+      "days": 150,
+      "env": { "LANDING": "both" },
+      "args": ["--report", "arcs"],
+      "kind": "descriptive_screen",
+      "cannotEstablish": "How a competent human would do (Steve expects better than the bot); whether a miss comes from the game or from the bot."
+    },
+    "run-length-without-bot-sits": {
+      "question": "How long do runs last, and how do they end, with the bots' day-125 Table sit and the play-loop last-chance sit switched off? (2026-12-17 review: run length followed the bot constant.)",
+      "tool": "scripts/sim-value.js",
+      "seeds": "71001-71064",
+      "policies": ["reference", "capable", "playloop"],
+      "days": 150,
+      "env": { "LANDING": "both", "SV_ARM": "sits-off", "TABLE_LATE_SIT": "0", "PL_TABLE_STRICT": "1" },
+      "args": ["--report", "arcs"],
+      "kind": "descriptive_screen",
+      "cannotEstablish": "What a player would do at the Table; read it beside the same panel with the sits on (analyze both directories together)."
     }
   }
 }

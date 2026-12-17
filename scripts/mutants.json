@@ -5606,6 +5606,97 @@
    "file": "src/js/standoff.js",
    "find": "    if (m.stranger && m.armed) return { ok: false, kind: 'raise', why: 'Armed, and you in their sight: they raise it as you turn' };",
    "replace": ""
+  },
+  {
+   "id": "table-downgraded-unrecorded",
+   "area": "table",
+   "why": "a downgraded Table ending records no runEnd, so the commonest ending is filed as an unnamed game over (2026-12-17 review)",
+   "file": "src/js/table.js",
+   "find": "          this.state.runEnd = lost\n",
+   "replace": "          if (!lost) this.state.runEnd = lost\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-loss-model.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-table-late-sit-unswitchable",
+   "area": "instruments",
+   "why": "TABLE_LATE_SIT=0 is ignored: the bots still sit on day 125, so run length cannot be measured without the bot constant",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "  if (process.env.TABLE_LATE_SIT !== '0' && day(Game) >= LATE_DAY) return true;",
+   "replace": "  if (day(Game) >= LATE_DAY) return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-judgment.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-simvalue-variants-mixed",
+   "area": "instruments",
+   "why": "varied-landing and arm runs read as the fixed policy, so fixed and varied (or sits on and off) are mixed in every read",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": "const variantOf = (r) => [((r.start || {}).mode && r.start.mode !== 'fixed') ? r.start.mode : null, r.arm || null].filter(Boolean).join('/') || 'fixed';",
+   "replace": "const variantOf = (r) => 'fixed';",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-simvalue-length-counts-alive",
+   "area": "instruments",
+   "why": "run length counts runs still alive at the cap as ended, so the cap pulls the length up",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": "  const len = ended.map(endDayOf).filter(Number.isFinite).sort((a, b) => a - b);",
+   "replace": "  const len = rs.map(endDayOf).filter(Number.isFinite).sort((a, b) => a - b);",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-simvalue-lean-unread",
+   "area": "instruments",
+   "why": "lean days are never counted, so no run looks lean whatever its season",
+   "file": "scripts/sim-value-probe.js",
+   "find": "    lean: { days: Object.values(A.lean || {}).filter(x => x === 1).length, seen: Object.keys(A.lean || {}).length },",
+   "replace": "    lean: { days: 0, seen: Object.keys(A.lean || {}).length },",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-goals-varied-gated",
+   "area": "instruments",
+   "why": "varied-landing runs are screened against the fixed-landing baseline, so an added report becomes a gate Steve has not ruled on",
+   "file": "scripts/goals-eval.js",
+   "find": "  if (landing === 'fixed' && !writeConfirm && fs.existsSync(basePath) && !has('--write-baseline')) {",
+   "replace": "  if (!writeConfirm && fs.existsSync(basePath) && !has('--write-baseline')) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-goals-varied-reads-fixed",
+   "area": "instruments",
+   "why": "saved fixed-landing runs are reused as varied ones, so the varied report shows the one woodland-fall landing",
+   "file": "scripts/goals-eval.js",
+   "find": " && r.days === j.days && landingMode(r) === (j.landing || 'fixed'));",
+   "replace": " && r.days === j.days);",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ]
   }
  ]
 }

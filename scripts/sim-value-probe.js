@@ -23,7 +23,7 @@
 // ORIGIN pins the start (default: the seed draws it, as the campaign tools do).
 const fs = require('fs');
 const path = require('path');
-const { loadGame, setupGame, quietLog, runDays } = require('./sim-harness');
+const { loadGame, setupGame, quietLog, runDays, landingOf } = require('./sim-harness');
 const { npcUses } = require('./goals-probe');
 const L = require('./lib/sim-value-lib');
 const ROOT = path.resolve(__dirname, '..');
@@ -39,7 +39,7 @@ const idOf = (a) => (a && typeof a === 'object' ? (a.id || a.itemId || null) : a
 
 // observe(G, cat): install the read-only wrappers; returns {sample, finish}.
 function observe(G, cat) {
-  const A = { quiet: 0, observable: [], calls: {}, offered: {}, picked: {}, playerUse: {}, beats: {}, held: {}, playerHeld: {}, syn: {}, items: {}, foods: {}, other: {}, fightCtx: {}, coheld: {}, pending: {}, gods: {}, playerGods: {}, wave: {} };
+  const A = { quiet: 0, observable: [], calls: {}, offered: {}, picked: {}, playerUse: {}, beats: {}, held: {}, playerHeld: {}, syn: {}, items: {}, foods: {}, other: {}, fightCtx: {}, coheld: {}, pending: {}, gods: {}, playerGods: {}, wave: {}, lean: {} };
   const day = () => ((G.state && G.state.scholar) || {}).day || 0;
   const first = (box, id, d) => { if (id != null && box[id] == null) box[id] = d == null ? day() : d; };
   // The ontology census: a call to any function a system provides.
@@ -113,6 +113,9 @@ function observe(G, cat) {
   };
   const sample = () => quietly(() => {
     const s = G.state.scholar || {}, v = G.state.village || {}, d = day();
+    // Lean days (2026-12-17 review: no fixed landing ever saw one): each
+    // game day seen, lean or not, by the game's own read.
+    if (A.lean[d] == null && typeof G.isLeanSeason === 'function') A.lean[d] = G.isLeanSeason(d) ? 1 : 0;
     offers();
     for (const id of playerAbilities()) { first(A.playerHeld, id, d); A.held[id] = (A.held[id] || 0) + 1; }
     for (const list of Object.values(v.npcAbilities || {})) for (const a of (list || [])) { const id = idOf(a); if (id) A.held[id] = (A.held[id] || 0) + 1; }
@@ -285,8 +288,15 @@ function finish(G, A, cat, days, meta) {
   return {
     seed: meta.seed, policy: meta.policy, days, origin: meta.origin || null,
     region: rs.region || S.region || null, landing: rs.landing || S.startLocation || null,
+    // Where and when the run landed (harness landingOf), and its lean days.
+    start: meta.start || null,
+    // An arm label and the bot switches it ran under (sim-value.js SV_ARM;
+    // table-judgment.js TABLE_LATE_SIT, playloop.js PL_TABLE_STRICT).
+    arm: process.env.SV_ARM || null,
+    knobs: Object.fromEntries(['TABLE_LATE_SIT', 'PL_TABLE_STRICT', 'TABLE_JUDGE'].filter(k => process.env[k] != null).map(k => [k, process.env[k]])),
+    lean: { days: Object.values(A.lean || {}).filter(x => x === 1).length, seen: Object.keys(A.lean || {}).length },
     outcome: {
-      won, over, days: Math.min(days, over ? endDay : days), havenKept: !villageLost, endReason: meta.endReason || null,
+      won, over, days: Math.min(days, over ? endDay : days), gameDay: over ? endDay : (s.day || 0), havenKept: !villageLost, endReason: meta.endReason || null,
       runEnd: runEnd ? runEnd.reason + (runEnd.why ? ':' + runEnd.why : '') : null, lostWhy: villageLost ? (runEnd && runEnd.why) || '?' : null,
       lastDeaths, tableResult: T.result || null, tablePath: T.path || null, finalWave: waveOn(endDay),
     },
@@ -299,8 +309,9 @@ function finish(G, A, cat, days, meta) {
 async function probe({ seed, policy: policyName, days, origin, observer = true }) {
   const cat = L.catalog(ROOT);
   const base = policyFor(policyName);
-  const { Game: G } = await loadGame({ seed, fullTelemetry: true });
+  const { Game: G, manifest: man } = await loadGame({ seed, fullTelemetry: true });
   await quietLog(() => setupGame(G, origin || null));
+  const start = observer ? landingOf(G, man) : null;
   const obs = observer ? observe(G, cat) : null;
   const policy = Object.assign({}, base);
   let lastCtx = null;
@@ -313,7 +324,7 @@ async function probe({ seed, policy: policyName, days, origin, observer = true }
   const res = await quietLog(() => runDays(G, policy, { days }));
   if (!obs) return { seed, policy: policyName, fingerprint: fingerprint(G) };
   try { obs.sample(); } catch (e) { warn('final sample', e); }
-  const out = finish(G, obs.A, cat, days, { seed, policy: policyName, origin, endReason: res && res.endReason });
+  const out = finish(G, obs.A, cat, days, { seed, policy: policyName, origin, start, endReason: res && res.endReason });
   // The policy's own counters (numbers only): what the bot tried.
   out.counters = {};
   out.policyErrors = [];
