@@ -334,6 +334,22 @@
     "scripts/phone-frame-proof-update.js accepts real receipts; quick and full pass"
    ],
    "sim": "None: a browser proof. The play-loop policy's sweep stays the sim for the loop itself (C1)."
+  },
+  {
+   "id": "C17",
+   "title": "Wire the content nothing makes happen",
+   "status": "todo",
+   "steve": "Preserve original game content.",
+   "today": "In 2560 sim runs, 43 content entries are never reached (8 gate, 21 bot, 5 sim-blind, 9 unwired; ledger reachGaps). Unwired, so nothing in the game makes them happen: items:dried_apples, items:hardtack, items:canned_beans, items:peanut_butter, items:trail_mix_bag, items:venison_jerky, signals:armor_gift, signals:rearm_take, signals:weapon_teach. Their check-wired results are in each row.",
+   "doneWhen": [
+    "Every reachGaps row of kind unwired does in the game what its text says (a test proves it), or Steve has decided its fate in STEVE-ANSWERS.md",
+    "scripts/sim-value.js (content-coverage) reaches each in at least one run, or its row moves to bot or gate with the reason"
+   ],
+   "sim": "scripts/sim-value.js content-coverage on the 16-seed panel and the 400-seed holdout (evidence/2026-12-16/sim-value/)",
+   "sources": [
+    "scripts/sim-value.js",
+    "scripts/lib/sim-value-lib.js"
+   ]
   }
  ],
  "systems": {
@@ -1850,6 +1866,277 @@
    "marker": "DEBUG MODE",
    "disposition": "keep",
    "why": "Developer tooling."
+  }
+ },
+ "reachGaps": {
+  "_about": "Content and systems no sim run reaches (scripts/sim-value.js content-coverage, 2560 runs: panel2 + big400). Each says why, with a check-wired result. Keep the whole game: these are gaps to close, never cuts. Regenerate the counts after each panel.",
+  "kinds": {
+   "bot": "Reachable by the rules (a scripted or code-read path exists); no bot plays it. Teach a bot or a policy.",
+   "gate": "A condition the runs cannot or hardly meet (a later stage, a rare event, a rule that blocks it, or an untraced condition named in the why).",
+   "unwired": "Nothing makes it happen in the shipped game, or nothing reads its effect. On the wire-it work item.",
+   "sim-blind": "Reached only where the sims cannot look (app.js, the browser, before the probe starts). Not evidence it is dead."
+  },
+  "wireWork": "C17",
+  "evidence": "evidence/2026-12-16/sim-value/README.md",
+  "items": {
+   "monsters:network_heart": {
+    "kind": "gate",
+    "why": "The Network's heart is fought only at the end of the network campaign (titans.json the_network), after overtime tier 3 and the herald, nielsen and finale slain. In 2560 runs the Network gave an omen in 1 and mustered in 1; its heart was never met.",
+    "wired": "check-wired src/js/network-campaign.js: 18 functions, 0 unwired",
+    "work": "C13"
+   },
+   "synergies:tidecaller": {
+    "kind": "bot",
+    "why": "Three legs: a fisher village's tide_reading technique (another village's codex), the fishing skill and water breathing. Reached in the earlier 160-run panel (base 977277786), never in these runs; the scripted two-leg test does not cover a three-leg order, so the route is not re-proven on this base. In 2560 runs the bearer never held every leg at once.",
+    "wired": "check-wired src/js/food.js: fishing.yield and fishing.rare_chance are read (modifiers.js)",
+    "work": "C5"
+   },
+   "synergies:trailblazers_promise": {
+    "kind": "bot",
+    "why": "Needs the trail_blazing technique, which only a forager village's codex teaches (game.js strategyTechniques); no bot studies another village's codex. Scripted with the technique known, found by the discovery check. In the runs the bearer held every leg at once on 419 days in 10 of 2560 runs, and never found it.",
+    "wired": "check-wired src/js/game.js: travel.cost_mult is read",
+    "work": "C5"
+   },
+   "synergies:stones_remember": {
+    "kind": "bot",
+    "why": "Needs the ruin_reading technique, which only a scavenger village's codex teaches; no bot studies another village's codex. In 2560 runs the bearer never held every leg at once.",
+    "wired": "check-wired src/js/game.js: ruin.find_mult is read",
+    "work": "C5"
+   },
+   "synergies:read_the_patch": {
+    "kind": "bot",
+    "why": "Three legs: a forager village's plant_tracking technique, the foraging skill and green thumb. Reached in the earlier panel (base 977277786), never in these runs; not re-proven by script. In 2560 runs the bearer never held every leg at once.",
+    "wired": "check-wired src/js/engine/forage.js: forage.rare_find_chance and forage.yield are read",
+    "work": "C5"
+   },
+   "synergies:war_chest": {
+    "kind": "bot",
+    "why": "Reachable: scripted, activating blood magic while holding deep reserves found it in three days. Bots that hold both never activate blood magic three times. In the runs the bearer held every leg at once on 65 days in 7 of 2560 runs, and never found it.",
+    "wired": "check-wired src/js/game.js: food.bank_mult is read",
+    "work": "C1"
+   },
+   "synergies:blood_iron": {
+    "kind": "bot",
+    "why": "Reachable: scripted, blood magic three days running with the phase blade equipped. Its effect is a trigger (onKill: +8 HP). No bot equips the phase blade while holding blood magic and activating it. In the runs the bearer held every leg at once on 230 days in 13 of 2560 runs, and never found it.",
+    "wired": "check-wired src/js/engine/triggers.js: 41 functions, 0 unwired (synergies are a trigger source; its triggers fire through the bus)",
+    "work": "C1"
+   },
+   "synergies:static_edge": {
+    "kind": "bot",
+    "why": "Reachable: scripted with the pact held and a hardlight knife equipped, found in three days. No bot equips the knife while holding the pact. In the runs the bearer held every leg at once on 84 days in 4 of 2560 runs, and never found it.",
+    "wired": "check-wired src/js/game.js: static_edge's arc is read at game.js hasSynergy('static_edge')",
+    "work": "C1"
+   },
+   "codas:class:caregiver/keeper": {
+    "kind": "bot",
+    "why": "Plays when a bearer of this class sits at the Table holding no god (endingKey selectors: god first, then class/subclass, class, track). Only the reference family reaches the Table, and its bearers there sit as other classes or hold a god, whose coda comes first. Codas that did play in 2560 runs: class:forager/gardener 35, god:apex_predator 33, god:unkillable 20, god:living_garden 12, god:voice_of_the_relay 12, god:shepherd_of_the_dead 12, god:one_person_army 8, class:survivalist/furnace 8, class:miser/hoarder 7, god:all_seeing 7, class:socialite/showrunner 5, class:drifter/trickster 5, class:shieldbearer/bulwark 4, class:explorer/cartographer 4, class:socialite/demagogue 3, god:the_between 3, track:social 3, class:caregiver/healer 3, class:hunter/stalker 3, class:hunter/beastmaster 2, class:drifter/phantom 2, track:field 1, class:explorer/seer 1, god:market_god 1, class:shieldbearer/warden 1, class:brawler/juggernaut 1, class:forager/feaster 1.",
+    "wired": "check-wired src/js/endingKey.js: 26 functions, 0 unwired",
+    "work": "C13"
+   },
+   "codas:track:combat": {
+    "kind": "bot",
+    "why": "A track coda plays only for a bearer with no class the System has named (endingKey selectorsFor: track after class); every bearer who reached the Table had one. Codas that did play in 2560 runs: class:forager/gardener 35, god:apex_predator 33, god:unkillable 20, god:living_garden 12, god:voice_of_the_relay 12, god:shepherd_of_the_dead 12, god:one_person_army 8, class:survivalist/furnace 8, class:miser/hoarder 7, god:all_seeing 7, class:socialite/showrunner 5, class:drifter/trickster 5, class:shieldbearer/bulwark 4, class:explorer/cartographer 4, class:socialite/demagogue 3, god:the_between 3, track:social 3, class:caregiver/healer 3, class:hunter/stalker 3, class:hunter/beastmaster 2, class:drifter/phantom 2, track:field 1, class:explorer/seer 1, god:market_god 1, class:shieldbearer/warden 1, class:brawler/juggernaut 1, class:forager/feaster 1.",
+    "wired": "check-wired src/js/endingKey.js: 26 functions, 0 unwired",
+    "work": "C13"
+   },
+   "codas:god:undying_ward": {
+    "kind": "bot",
+    "why": "Plays at the Table for a bearer holding undying_ward. undying_ward was held in 184 of 2560 runs. Reached in the earlier panel; in these runs no undying_ward bearer sat at the Table.",
+    "wired": "check-wired src/js/endingKey.js: 26 functions, 0 unwired",
+    "work": "C13"
+   },
+   "codas:class:brawler/berserker": {
+    "kind": "bot",
+    "why": "Plays when a bearer of this class sits at the Table holding no god (endingKey selectors: god first, then class/subclass, class, track). Only the reference family reaches the Table, and its bearers there sit as other classes or hold a god, whose coda comes first. Codas that did play in 2560 runs: class:forager/gardener 35, god:apex_predator 33, god:unkillable 20, god:living_garden 12, god:voice_of_the_relay 12, god:shepherd_of_the_dead 12, god:one_person_army 8, class:survivalist/furnace 8, class:miser/hoarder 7, god:all_seeing 7, class:socialite/showrunner 5, class:drifter/trickster 5, class:shieldbearer/bulwark 4, class:explorer/cartographer 4, class:socialite/demagogue 3, god:the_between 3, track:social 3, class:caregiver/healer 3, class:hunter/stalker 3, class:hunter/beastmaster 2, class:drifter/phantom 2, track:field 1, class:explorer/seer 1, god:market_god 1, class:shieldbearer/warden 1, class:brawler/juggernaut 1, class:forager/feaster 1.",
+    "wired": "check-wired src/js/endingKey.js: 26 functions, 0 unwired",
+    "work": "C13"
+   },
+   "codas:class:survivalist/undying": {
+    "kind": "bot",
+    "why": "Plays when a bearer of this class sits at the Table holding no god (endingKey selectors: god first, then class/subclass, class, track). Only the reference family reaches the Table, and its bearers there sit as other classes or hold a god, whose coda comes first. Codas that did play in 2560 runs: class:forager/gardener 35, god:apex_predator 33, god:unkillable 20, god:living_garden 12, god:voice_of_the_relay 12, god:shepherd_of_the_dead 12, god:one_person_army 8, class:survivalist/furnace 8, class:miser/hoarder 7, god:all_seeing 7, class:socialite/showrunner 5, class:drifter/trickster 5, class:shieldbearer/bulwark 4, class:explorer/cartographer 4, class:socialite/demagogue 3, god:the_between 3, track:social 3, class:caregiver/healer 3, class:hunter/stalker 3, class:hunter/beastmaster 2, class:drifter/phantom 2, track:field 1, class:explorer/seer 1, god:market_god 1, class:shieldbearer/warden 1, class:brawler/juggernaut 1, class:forager/feaster 1.",
+    "wired": "check-wired src/js/endingKey.js: 26 functions, 0 unwired",
+    "work": "C13"
+   },
+   "codas:class:miser/dealer": {
+    "kind": "bot",
+    "why": "Plays when a bearer of this class sits at the Table holding no god (endingKey selectors: god first, then class/subclass, class, track). Only the reference family reaches the Table, and its bearers there sit as other classes or hold a god, whose coda comes first. Codas that did play in 2560 runs: class:forager/gardener 35, god:apex_predator 33, god:unkillable 20, god:living_garden 12, god:voice_of_the_relay 12, god:shepherd_of_the_dead 12, god:one_person_army 8, class:survivalist/furnace 8, class:miser/hoarder 7, god:all_seeing 7, class:socialite/showrunner 5, class:drifter/trickster 5, class:shieldbearer/bulwark 4, class:explorer/cartographer 4, class:socialite/demagogue 3, god:the_between 3, track:social 3, class:caregiver/healer 3, class:hunter/stalker 3, class:hunter/beastmaster 2, class:drifter/phantom 2, track:field 1, class:explorer/seer 1, god:market_god 1, class:shieldbearer/warden 1, class:brawler/juggernaut 1, class:forager/feaster 1.",
+    "wired": "check-wired src/js/endingKey.js: 26 functions, 0 unwired",
+    "work": "C13"
+   },
+   "codas:track:craft": {
+    "kind": "bot",
+    "why": "A track coda plays only for a bearer with no class the System has named (endingKey selectorsFor: track after class); every bearer who reached the Table had one. Codas that did play in 2560 runs: class:forager/gardener 35, god:apex_predator 33, god:unkillable 20, god:living_garden 12, god:voice_of_the_relay 12, god:shepherd_of_the_dead 12, god:one_person_army 8, class:survivalist/furnace 8, class:miser/hoarder 7, god:all_seeing 7, class:socialite/showrunner 5, class:drifter/trickster 5, class:shieldbearer/bulwark 4, class:explorer/cartographer 4, class:socialite/demagogue 3, god:the_between 3, track:social 3, class:caregiver/healer 3, class:hunter/stalker 3, class:hunter/beastmaster 2, class:drifter/phantom 2, track:field 1, class:explorer/seer 1, god:market_god 1, class:shieldbearer/warden 1, class:brawler/juggernaut 1, class:forager/feaster 1.",
+    "wired": "check-wired src/js/endingKey.js: 26 functions, 0 unwired",
+    "work": "C13"
+   },
+   "codas:track:strange": {
+    "kind": "bot",
+    "why": "A track coda plays only for a bearer with no class the System has named (endingKey selectorsFor: track after class); every bearer who reached the Table had one. Codas that did play in 2560 runs: class:forager/gardener 35, god:apex_predator 33, god:unkillable 20, god:living_garden 12, god:voice_of_the_relay 12, god:shepherd_of_the_dead 12, god:one_person_army 8, class:survivalist/furnace 8, class:miser/hoarder 7, god:all_seeing 7, class:socialite/showrunner 5, class:drifter/trickster 5, class:shieldbearer/bulwark 4, class:explorer/cartographer 4, class:socialite/demagogue 3, god:the_between 3, track:social 3, class:caregiver/healer 3, class:hunter/stalker 3, class:hunter/beastmaster 2, class:drifter/phantom 2, track:field 1, class:explorer/seer 1, god:market_god 1, class:shieldbearer/warden 1, class:brawler/juggernaut 1, class:forager/feaster 1.",
+    "wired": "check-wired src/js/endingKey.js: 26 functions, 0 unwired",
+    "work": "C13"
+   },
+   "beats:question": {
+    "kind": "sim-blind",
+    "why": "The probe counts beats through beatOf, but a hanging question (pendingQ, reactiveQ, genericQ: conversation.js, convo-scene.js) is answered by its own machinery (beatMenuResponses returns null for it), so a question asked may never pass beatOf. Count question state directly before calling it dead.",
+    "wired": "check-wired src/js/convo-beats.js: 3 functions, 0 unwired",
+    "work": "C1"
+   },
+   "items:dried_apples": {
+    "kind": "unwired",
+    "why": "An items.json food that nothing puts in the world: the starting pack, the scavenge tables (regions.json people.scavenge, game.js SCAVENGED) and loot carry their own ids (can_beans, a bare 'Trail mix' row). Only the road trader's knowledge names it (betrayal.js seedTraderKnowledge).",
+    "wired": "check-wired: no function creates this itemId; it is data only",
+    "work": "C17"
+   },
+   "items:pemmican": {
+    "kind": "bot",
+    "why": "Made at Haven from dried or smoked meat, rendered fat and berries (food.js makePemmican, the journeys 'Make pemmican' batch); no bot makes it.",
+    "wired": "check-wired src/js/food.js: makePemmican has a caller (journeys.js)",
+    "work": "C14"
+   },
+   "items:hardtack": {
+    "kind": "unwired",
+    "why": "An items.json food that nothing puts in the world: the starting pack, the scavenge tables (regions.json people.scavenge, game.js SCAVENGED) and loot carry their own ids (can_beans, a bare 'Trail mix' row). Only the road trader's knowledge names it (betrayal.js seedTraderKnowledge).",
+    "wired": "check-wired: no function creates this itemId; it is data only",
+    "work": "C17"
+   },
+   "items:canned_beans": {
+    "kind": "unwired",
+    "why": "An items.json food that nothing puts in the world: the starting pack, the scavenge tables (regions.json people.scavenge, game.js SCAVENGED) and loot carry their own ids (can_beans, a bare 'Trail mix' row). Only the road trader's knowledge names it (betrayal.js seedTraderKnowledge).",
+    "wired": "check-wired: no function creates this itemId; it is data only",
+    "work": "C17"
+   },
+   "items:peanut_butter": {
+    "kind": "unwired",
+    "why": "An items.json food that nothing puts in the world: the starting pack, the scavenge tables (regions.json people.scavenge, game.js SCAVENGED) and loot carry their own ids (can_beans, a bare 'Trail mix' row). Only the road trader's knowledge names it (betrayal.js seedTraderKnowledge).",
+    "wired": "check-wired: no function creates this itemId; it is data only",
+    "work": "C17"
+   },
+   "items:trail_mix_bag": {
+    "kind": "unwired",
+    "why": "An items.json food that nothing puts in the world: the starting pack, the scavenge tables (regions.json people.scavenge, game.js SCAVENGED) and loot carry their own ids (can_beans, a bare 'Trail mix' row). Only the road trader's knowledge names it (betrayal.js seedTraderKnowledge).",
+    "wired": "check-wired: no function creates this itemId; it is data only",
+    "work": "C17"
+   },
+   "items:venison_jerky": {
+    "kind": "unwired",
+    "why": "An items.json food that nothing puts in the world: the starting pack, the scavenge tables (regions.json people.scavenge, game.js SCAVENGED) and loot carry their own ids (can_beans, a bare 'Trail mix' row). Only the road trader's knowledge names it (betrayal.js seedTraderKnowledge).",
+    "wired": "check-wired: no function creates this itemId; it is data only",
+    "work": "C17"
+   },
+   "signals:ability_evolved": {
+    "kind": "bot",
+    "why": "Emitted by chooseEvolution, which only the evolution card in app.js calls; no bot chooses an evolution.",
+    "wired": "check-wired src/js/game.js: chooseEvolution has a caller (app.js)",
+    "work": "C15"
+   },
+   "signals:armor_gift": {
+    "kind": "unwired",
+    "why": "Emitted by giftArmor, which nothing calls.",
+    "wired": "check-wired src/js/game.js: UNWIRED giftArmor (game.js:14294)",
+    "work": "C17"
+   },
+   "signals:favor_company_complete": {
+    "kind": "bot",
+    "why": "Follows favor_company_join; no bot takes the favor.",
+    "wired": "check-wired src/js/favor-company.js: 20 functions, 0 unwired",
+    "work": "C5"
+   },
+   "signals:favor_company_interrupted": {
+    "kind": "bot",
+    "why": "Follows favor_company_join; no bot takes the favor.",
+    "wired": "check-wired src/js/favor-company.js: 20 functions, 0 unwired",
+    "work": "C5"
+   },
+   "signals:favor_company_join": {
+    "kind": "bot",
+    "why": "A villager's company favor, taken in conversation (convo-wants.js, convo-dialogue.js -> performCompanyFavor); no bot accepts it.",
+    "wired": "check-wired src/js/favor-company.js: 20 functions, 0 unwired",
+    "work": "C5"
+   },
+   "signals:god_aspirant_wake": {
+    "kind": "gate",
+    "why": "Off by design: godpaths.json rules.aspirant.enabled is false since Steve 2026-11-16 ('the path unlocks a final, partly game breaking ability as you ascend to godhood'). The code stays for a later call.",
+    "wired": "check-wired src/js/godverbs.js: 119 functions, 0 unwired",
+    "work": "C13"
+   },
+   "signals:network_fallen": {
+    "kind": "gate",
+    "why": "Emitted when a network node falls; needs the summoned campaign (titans:the_network).",
+    "wired": "check-wired src/js/network-campaign.js: 18 functions, 0 unwired",
+    "work": "C13"
+   },
+   "signals:network_lost": {
+    "kind": "gate",
+    "why": "Emitted when the coalition falls below its floor; needs the summoned campaign (titans:the_network).",
+    "wired": "check-wired src/js/network-campaign.js: 18 functions, 0 unwired",
+    "work": "C13"
+   },
+   "signals:npc_pit": {
+    "kind": "gate",
+    "why": "The pit half of a villager's TRAPS objective: each return of a pit-knowing trapper (hunting_guide, trail_crew, rancher; characterGen knowsPit) rolls 18% for a catch. A villager came back from the trap line (npc_trap) in 1 of 2560 runs. Why villagers are so rarely sent to the trap line is not yet traced.",
+    "wired": "check-wired src/js/villager-objectives.js: 41 functions, 0 unwired",
+    "work": "C8"
+   },
+   "signals:pit_teach": {
+    "kind": "gate",
+    "why": "A pit-knowing villager back from the trap line teaches the pit to a bearer at Haven who trusts them 15+ and does not know it yet. A villager came back from the trap line (npc_trap) in 1 of 2560 runs.",
+    "wired": "check-wired src/js/villager-objectives.js: 41 functions, 0 unwired",
+    "work": "C8"
+   },
+   "signals:place_known": {
+    "kind": "bot",
+    "why": "Asking a villager where we are (whereAreWe.js topic, placeLearnFrom); no bot asks.",
+    "wired": "check-wired src/js/whereAreWe.js: 16 functions, 0 unwired",
+    "work": "C5"
+   },
+   "signals:rearm_take": {
+    "kind": "unwired",
+    "why": "villagerRearmFromCorpse runs only when process.env.REARM_CELLS === '1' (corpses.js _rearmCellsOn): a sim experiment flag, never on in the browser.",
+    "wired": "check-wired src/js/corpses.js: 37 functions, 1 unwired (knowsDeath); _rearmCellsOn reads an env flag the game never sets",
+    "work": "C17"
+   },
+   "signals:track_level_empty": {
+    "kind": "gate",
+    "why": "A track level-up with nothing left on its shelf ('You've taken it all'); 150 days never empties a track.",
+    "wired": "check-wired src/js/tracks.js: 36 functions, 1 unwired (villagerGainXP)",
+    "work": "C13"
+   },
+   "signals:villager_gear_trade": {
+    "kind": "gate",
+    "why": "A villager pays a visiting trader for gear (win-plan.js winPlanTradeForGear, from gearUpNow when the villager is unarmed or unarmored); never happened, the condition that stops it is not yet traced.",
+    "wired": "check-wired src/js/win-plan.js: 141 functions, 3 unwired (wildavoidOn, planfixOn, winPlanExtraCompanion)",
+    "work": "C12"
+   },
+   "signals:weapon_teach": {
+    "kind": "unwired",
+    "why": "Bow mentoring in villagerWeaponCraftDay runs only when process.env.BOWKNOW === '1': a sim experiment flag, never on in the browser.",
+    "wired": "check-wired src/js/villager-build.js: 37 functions, 0 unwired; the branch reads an env flag the game never sets",
+    "work": "C17"
+   },
+   "systems:perceive": {
+    "kind": "sim-blind",
+    "why": "perceptionHints is called only from app.js (the hint line on screen); the sims do not load app.js.",
+    "wired": "check-wired src/js/perceive.js: 2 functions, 0 unwired",
+    "work": "C3"
+   },
+   "systems:presentation": {
+    "kind": "sim-blind",
+    "why": "The presentation ladder is read by app.js and tile-scenes.js only; the sims load neither.",
+    "wired": "check-wired src/js/presentation.js: 6 functions, 0 unwired",
+    "work": "C16"
+   },
+   "systems:timeSettlement": {
+    "kind": "sim-blind",
+    "why": "Installed in every sim at Game.init (the harness calls it), before the probe's wrappers exist; its save hook replaces state.save, not a Game method, so the call census cannot see it.",
+    "wired": "check-wired src/js/timeSettlement.js: 1 function, 0 unwired",
+    "work": "C1"
+   },
+   "systems:voice-system": {
+    "kind": "sim-blind",
+    "why": "The System's voiced lines play when sysSay text matches the audio manifest, which loads by fetch in the browser; in node the manifest never loads, so no line ever matches.",
+    "wired": "check-wired src/js/voice-system.js: 5 functions, 0 unwired",
+    "work": "C2"
+   }
   }
  }
 }

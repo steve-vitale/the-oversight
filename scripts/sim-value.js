@@ -80,6 +80,7 @@ function analyze(rows, opts = {}) {
     // seed matters once the strategy is roughly fixed.
     seedCohorts: Object.fromEntries(Object.entries(COHORTS).map(([k, ps]) => [k, ps.filter(x => rows.some(r => r.policy === x))]).filter(([, ps]) => ps.length >= 2).map(([k, ps]) => [k, L.seedPolicy(rows.filter(r => ps.includes(r.policy)), { policies: ps }).outcomes])),
     enders: L.runEnders(rows),
+    fightContext: L.fightContext(rows, 3),
     naive: L.naive(rows),
   };
 }
@@ -145,8 +146,16 @@ function report(S, which = 'all') {
       say(`     bearer deaths ${v.bearerDeaths}: ${v.topBearerCauses.map(c => c.cause + ' ' + c.n).join(', ')}`);
       if (v.topLastDeaths.length) say(`     deaths in the 14 days before a lost Haven: ${v.topLastDeaths.map(c => c.cause + ' ' + c.n).join(', ')}`);
     }
-    say('  Per wave, the bearer\'s fights: risk (lost or fled, deaths per fight, bearer death rate, HP lost) / reward (won, kills, loot tier per fight)');
-    for (const [w, v] of Object.entries(E.waves).sort((a, b) => a[0] - b[0])) say(`    wave ${w}: ${v.fights} fights in ${v.runs} runs; lost/fled ${pct(v.risk.lossRate)} [${pct(v.risk.lossCI[0])}-${pct(v.risk.lossCI[1])}], deaths/fight ${v.risk.deathsPerFight}, bearer death ${pct(v.risk.bearerDeathRate)}, HP lost ${v.risk.meanHpLost} / won ${pct(v.reward.winRate)}, kills ${v.reward.killsPerFight}, loot tier ${v.reward.lootTierPerFight}: ${v.verdict}`);
+    say('  Per wave, the bearer\'s fights. Results: won (all dead), drove off (routed: no meat, no trophy), calmed, fled, lost. Risk: lost, fled, deaths per fight, bearer death rate, HP lost / reward: won, kills, loot tier per fight');
+    for (const [w, v] of Object.entries(E.waves).sort((a, b) => a[0] - b[0])) say(`    wave ${w}: ${v.fights} fights in ${v.runs} runs; won ${pct(v.results.won)}, drove off ${pct(v.results.routed)}, calmed ${pct(v.results.calmed)}, fled ${pct(v.results.fled)}, lost ${pct(v.results.lost)} [${pct(v.risk.lossCI[0])}-${pct(v.risk.lossCI[1])}]; deaths/fight ${v.risk.deathsPerFight}, bearer death ${pct(v.risk.bearerDeathRate)}, HP lost ${v.risk.meanHpLost} / won ${pct(v.reward.winRate)}, kills ${v.reward.killsPerFight}, loot tier ${v.reward.lootTierPerFight}: ${v.verdict}`);
+    const FC = S.fightContext;
+    if (FC) {
+      say(`  The bearer's fights from wave ${FC.minWave} on, by what they brought (${FC.withContext} of ${FC.fights} fights carry the context):`);
+      for (const [cut, cells] of Object.entries(FC.cuts)) {
+        say(`    by ${cut}:`);
+        for (const [k, c] of Object.entries(cells).sort((a, b) => b[1].fights - a[1].fights)) say(`      ${k}: ${c.fights} fights in ${c.runs} runs; won ${pct(c.results.won)} [${pct(c.wonCI[0])}-${pct(c.wonCI[1])}], drove off ${pct(c.results.routed)}, calmed ${pct(c.results.calmed)}, fled ${pct(c.results.fled)}, lost ${pct(c.results.lost)} [${pct(c.lostCI[0])}-${pct(c.lostCI[1])}]; bearer death ${pct(c.bearerDeathRate)}, loot tier ${c.lootTierPerFight}, HP lost ${c.meanHpLost}`);
+      }
+    }
     say('  Villagers\' field fights per wave (won, villager down):');
     for (const [w, v] of Object.entries(E.fieldWaves || {}).sort((a, b) => a[0] - b[0])) say(`    wave ${w}: ${v.fights} fights, won ${pct(v.winRate)}, villager down ${pct(v.downRate)}`);
   }

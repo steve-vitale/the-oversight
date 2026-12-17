@@ -15,6 +15,9 @@
 //     is not mapped as keep, convert or retire, or a retire does not say what
 //     replaced it, where its content lives and what must be done first
 //   - AGENTS.md stops sending sessions to docs/CONVERSION.md
+//   - a reach gap (content no sim run reaches, scripts/sim-value.js) lacks
+//     its kind, why, check-wired result or work item, names content the
+//     catalog no longer has, or an unwired one is not on the wire-it item
 // Read-only: writes nothing.
 'use strict';
 const fs = require('fs');
@@ -106,6 +109,27 @@ for (const w of (ledger.work || [])) {
   for (const src of (w.sources || [])) if (!fs.existsSync(path.join(ROOT, src))) probs.push(w.id + ': source missing ' + src);
 }
 ok('work items are complete, quote Steve verbatim, and prove what is done', !probs.length, probs.join('; '));
+
+// Reach gaps (Steve 2026-11-16: "We need our sims playing the whole game."):
+// every item no sim run reaches says why, with a check-wired result.
+const RG = ledger.reachGaps || {};
+const rgProbs = [];
+const rgKinds = Object.keys(RG.kinds || {});
+const SV = require('./lib/sim-value-lib');
+const svCat = SV.catalog(ROOT);
+if (!['bot', 'gate', 'unwired', 'sim-blind'].every(k => rgKinds.includes(k))) rgProbs.push('kinds must define bot, gate, unwired and sim-blind');
+if (!workIds.has(RG.wireWork)) rgProbs.push('wireWork ' + RG.wireWork + ' is not a work item');
+if (!RG.evidence || !fs.existsSync(path.join(ROOT, RG.evidence))) rgProbs.push('evidence missing ' + RG.evidence);
+for (const [key, e] of Object.entries(RG.items || {})) {
+  const [group, ...rest] = key.split(':'), id = rest.join(':');
+  if (!SV.GROUPS[group] || !(svCat.groups[group] || []).includes(id)) rgProbs.push(key + ': not in the sim-value catalog');
+  if (!rgKinds.includes(e.kind)) rgProbs.push(key + ': kind ' + e.kind);
+  if (!e.why) rgProbs.push(key + ': no why');
+  if (!e.wired || !/check-wired/.test(e.wired)) rgProbs.push(key + ': no check-wired result');
+  if (!workIds.has(e.work)) rgProbs.push(key + ': work ' + e.work + ' does not exist');
+  if (e.kind === 'unwired' && e.work !== RG.wireWork) rgProbs.push(key + ': unwired but not on the wire-it item ' + RG.wireWork);
+}
+ok('every reach gap says why (bot, gate, unwired, sim-blind) with a check-wired result and a work item', Object.keys(RG.items || {}).length > 0 && !rgProbs.length, rgProbs.slice(0, 12).join('; '));
 
 const agents = read('AGENTS.md');
 ok('AGENTS.md sends every session to docs/CONVERSION.md', agents.includes('docs/CONVERSION.md'));
