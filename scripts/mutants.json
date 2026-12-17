@@ -5109,6 +5109,71 @@
      "cmd": "scripts/test-party-noise.js"
     }
    ]
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-honest-world-text.js"
+    }
+   ],
+   "id": "hushwolf-howl-spawns-nothing",
+   "why": "the hushwolf event announces a new monster and sets none down",
+   "file": "src/js/game.js",
+   "find": "        if (mdef && cands.length) mon = this.spawnWorldMonster(mdef, cands[0].x, cands[0].y, {});",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-honest-world-text.js"
+    }
+   ],
+   "id": "titan-lair-from-bearer",
+   "why": "titan lairs are placed relative to wherever the bearer stands, not Haven",
+   "file": "src/js/titans.js",
+   "find": "    var px = map.px, py = map.py, targetX = hx + offset, sites = [];",
+   "replace": "    var px = map.px, py = map.py, targetX = px + offset, sites = []; hy = py;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-honest-world-text.js"
+    }
+   ],
+   "id": "titan-repair-says-id-and-tile",
+   "why": "the scouts' repair line prints a raw internal id and map coordinates",
+   "file": "src/js/titans.js",
+   "find": "      Game.say('🗺️ Scouts correct their map — ' + titanPieceName(m) + ' is at ' + titanSiteWords(site.x, site.y) + '.');",
+   "replace": "      Game.say('🗺️ Scouts correct their map — ' + m.id.replace(/_/g, ' ') + ' is at tile ' + site.x + ',' + site.y + '.');"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-honest-world-text.js"
+    }
+   ],
+   "id": "day-one-no-weather",
+   "why": "weather is undefined on day one",
+   "file": "src/js/game.js",
+   "find": "        this.state.weather = wBest;",
+   "replace": ""
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-honest-world-text.js"
+    }
+   ],
+   "id": "storm-claims-phantom-kcal",
+   "why": "the storm says 400-800 kcal you will never see and deducts nothing",
+   "file": "src/js/game.js",
+   "find": "        this.say('Whatever was out there to gather at dusk stays out there, getting rained on. ' + elder",
+   "replace": "        this.say('The dusk forage goes un-walked: 400–800 kcal you\\'ll never see. ' + elder"
   }
  ]
 }

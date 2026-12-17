@@ -2352,6 +2352,14 @@
       // the legacy path (no seed was given, so there is no run string).
       this.state.worldSeed = this._pendingWorldSeed || null;
       this.state.region = (landRegion && landRegion.id) || DEFAULT_REGION_ID;
+      // DAY ONE'S SKY (review 2026-12-17): weather was undefined until the
+      // first night's roll. Day one has the landing season's commonest sky.
+      try {
+        const wtbl = (this.season(1) || {}).weather || {};
+        let wBest = 'clear', wW = -1;
+        for (const k of Object.keys(wtbl)) if ((wtbl[k] || 0) > wW) { wW = wtbl[k] || 0; wBest = k; }
+        this.state.weather = wBest;
+      } catch (e) { console.warn('[weather] day one', e); this.state.weather = 'clear'; }
       // SYSTEM VOICE (Steve 2026-10-12): warm the ElevenLabs manifest early
       // so the text->id index is ready before the System's first line.
       try { if (typeof this.preloadSystemVoice === 'function') this.preloadSystemVoice(); } catch (e) {}
@@ -28311,8 +28319,29 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.noteAbilityUse('mediator');
       }
     },
+    // The howls are a real pack, set down two places from Haven (review
+    // 2026-12-17: the line announced a new monster and nothing was there).
+    // The nearest free wild place two from Haven, farthest from you first,
+    // no roll; with no free place, no pack, and the line does not say one.
     evHushwolfPack(ev) {
-      this.say('\u{1F43A} HOWLS in the distance. Closer than before. The System chirps: "Oh! We made those! Are they... too many? We can make fewer?" (New monster: hushwolf pack.)');
+      let mon = null;
+      try {
+        const mdef = (this.data.monsters || []).find(m => m.id === 'hushwolf');
+        const v = this.state.village || {};
+        const hx = v.px != null ? v.px : 4, hy = v.py != null ? v.py : 4;
+        const cands = [];
+        for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) {
+          const d = Math.abs(x - hx) + Math.abs(y - hy);
+          if (d < 2 || d > 3) continue;
+          if ((x === this.map.px && y === this.map.py) || this.isSafeTile(x, y) || this.monsterAt(x, y) || !this.tileAt(x, y)) continue;
+          cands.push({ x, y, d, far: Math.abs(x - this.map.px) + Math.abs(y - this.map.py) });
+        }
+        cands.sort((a, b) => a.d - b.d || b.far - a.far || a.y - b.y || a.x - b.x);
+        if (mdef && cands.length) mon = this.spawnWorldMonster(mdef, cands[0].x, cands[0].y, {});
+      } catch (e) { console.warn('[event] hushwolf pack', e); }
+      if (mon) this.say('\u{1F43A} HOWLS in the distance. Closer than before. The System chirps: "Oh! We made those! Are they... too many? We can make fewer?" (New monster: hushwolf pack.)');
+      else this.say('\u{1F43A} HOWLS, far off and moving away. The System chirps: "Oh! We made those! They seem to be... elsewhere. For now."');
+      return mon;
     },
     evSystemTask(ev) {
       // SYSTEM QUEST LINE (gap-integration 2026-10-10): the old version set
@@ -28932,7 +28961,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // ================= 6. STORM FRONT (drama, day 27) =======================
     // The sky to the west has gone the color of a bruise. Shelter by dusk and
-    // lose the dusk forage (400–800 kcal, un-walked). Get caught out and pay more.
+    // give up the rest of the day out there. Get caught out and pay more.
     evStormFront(ev) {
       const s = this.state.scholar;
       s.stormFront = { day: s.day || 1 };
@@ -28940,7 +28969,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       this.say('🌩️ The sky to the west has gone the color of a bruise. ' + elder + ' is already tying things down — rope, tarps, the chicken situation. "Sky like that," ' + elder + ' says, "you don\'t argue with it."');
       try { this.audioEvent('stormFront'); } catch (e) {}
       this.say('📺 SYSTEM: "We have filed a request for the sky to be less bruised. It is pending. The sky has not responded."');
-      this.say('A storm is coming, and it does not care about your plans. Be at Haven by dusk — sheltering costs the dusk foraging window (400–800 kcal you\'ll never see). Getting caught out costs more.');
+      this.say('A storm is coming, and it does not care about your plans. Be at Haven by dusk: the walk home ends your day out there. Getting caught out costs food, health and whatever the wind can take.');
     },
     // resolveStormFront: call at the dusk part transition. Branches on where
     // the player actually is — the choice they made all day, made real.
@@ -28960,7 +28989,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         let stormGot = 0;
         try { stormGot = this.addWater(3, 'clean', 'storm'); } catch (e) {}
         this.say(`You set out every pot and skin — the storm fills them. (+${stormGot} clean water${stormGot < 3 ? " — your pack couldn't hold it all" : ''}. The storm provides, the old-timers say, whether you ask or not.)`);
-        this.say('The dusk forage goes un-walked: 400–800 kcal you\'ll never see, out there getting rained on instead of gathered. ' + elder + ' nods at the bruised sky, satisfied: "Worth it."');
+        this.say('Whatever was out there to gather at dusk stays out there, getting rained on. ' + elder + ' nods at the bruised sky, satisfied: "Worth it."');
         // CAMP (survivalist loop 2026-10-08): the storm takes player camps —
         // "a shitty breakable version of a haven", wind included. You chose
         // Haven; the camp rode it out alone. Telegraphed at dawn, avoidable
