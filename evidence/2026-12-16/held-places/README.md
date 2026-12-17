@@ -366,3 +366,61 @@ are 3.3.
   after all merges. The quick check's measurement-proof-update,
   measurement-workflow and phone-frame-proof failures are those stale
   proofs.
+
+## Round 3 (r3/): the merged tip (base 53ba1db25, w10 in)
+
+Raw panels and runs are on scratch (D:/owtmp/w7/r3, goals-r3,
+goals-base3). Gzipped copies are here.
+
+### Deaths again: 64 holdouts (290001-290064), 60 days, held on vs off
+
+File: `r3/compare-h64-60d-on-off.txt`.
+
+| | capable on | capable off | playloop on | playloop off |
+|---|---|---|---|---|
+| people deaths | 2.9 | 3.5 | 8.1 | 6.5 |
+| bearer deaths | 1.0 | 1.1 | 3.0 | 2.3 |
+| days | 59.2 | 59.3 | 53.1 | 54.2 |
+| villages lost | 0.1 | 0.1 | 0.6 | 0.5 |
+| pantry kcal at end | 13370 | 6670 | 9472 | 13980 |
+| roster at end | 11.0 | 10.3 | 6.4 | 8.0 |
+
+- **Capable reads held ground well.** It has fewer people deaths and
+  twice the pantry. It takes 2.1 prizes per run, fights 2.4 held fights
+  and turns back 1.2 times.
+- **The play loop still pays a death tax.** It has 1.6 more people
+  deaths and 0.7 more bearer deaths per run.
+  - The tax is spread out, not in held fights. Villagers killed by
+    monsters rise 3.38 vs 2.80. Bearer deaths to strangers rise 0.94 vs
+    0.75 and to the wild 1.13 vs 1.02. Starvation and sickness rise
+    slightly. Deaths to holders by name are about 0.02 each.
+  - It meets more monsters (74.7 vs 62.8) and is caught more often (4.9
+    vs 3.3).
+  - It fights 2.7 held fights and takes 5.7 prizes (13977 kcal). It
+    still ends with less food.
+  - The extra monsters on its routes, not the held fights it chooses,
+    look like the cost. This is a design call on the number of held
+    places, as in round 2, not tuned here.
+
+### goals-eval on the 16 goal seeds (merged tip)
+
+File: `r3/goals-branch-report.md`.
+
+| goal | policy | branch | base 53ba1db25 | slip from |
+|---|---|---|---|---|
+| abilities-make-or-break | capable | slips | slips | base |
+| abilities-make-or-break | playloop | met | slips | none on the branch |
+| food-solution-power | playloop | slips, rho 0.156 | met, rho 0.591 | this branch |
+
+- The base column comes from `r3/goals-base-2goals-report.md`: both
+  goals on the same seeds.
+- **The capable abilities slip is the base's own.** It is w9's famine
+  on the goal seeds.
+- **The play loop's food-solution-power slip comes from this branch.**
+  - Mean intake per resident-day is 120 vs 147. Power per resident is
+    3.6 vs 4.0.
+  - Per-seed outcomes swing both ways, so the rank correlation on 16
+    seeds is fragile.
+  - It is the same play-loop food cost as the holdouts above.
+- Not tuned on goal seeds. The 64-seed confirmation waits for w11's
+  screen-16/confirm-64 tool, or the coordinator.
