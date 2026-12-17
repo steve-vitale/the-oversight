@@ -245,7 +245,10 @@
           if (!m || m.broodOf || m.claimsGround || m.lairOf || m.holds || m.titan || m.campaign || m.networkNode || m.lingering || (m.hp | 0) <= 0) continue;
           if (this.isTitan && this.isTitan(m.id)) continue;
           if ((defOf(m.id).wave || 1) > dn.wave) continue;
-          if (cheb(m.tx, m.ty, dn.x, dn.y) > num(A.denRadius, 1)) continue;
+          // The brood keeps the ground around its head; the head's own tile
+          // (a holder's place) is the head's alone.
+          const dd = cheb(m.tx, m.ty, dn.x, dn.y);
+          if (dd < 1 || dd > num(A.denRadius, 1)) continue;
           m.broodOf = dn.key; n++;
           dn.brood.push(m);
         }
@@ -499,7 +502,8 @@
         const raiders = dn.brood.slice();
         if (dn.head) raiders.unshift(dn.head);
         if (!raiders.length) continue;
-        for (const m of raiders) m.raidHome = { x: dn.x, y: dn.y, key };
+        // Each goes back after the night to the ground it kept.
+        for (const m of raiders) m.raidHome = { x: m.tx, y: m.ty, key };
         return { den: dn, raiders };
       }
       return null;

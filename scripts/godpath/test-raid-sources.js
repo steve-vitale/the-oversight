@@ -129,10 +129,12 @@ const T = K.reporter('test-raid-sources');
   T.ok('tracks, then the brood seen, then the raid', firstRumour >= 0 && firstScout > firstRumour && launchDay != null && launchDay > firstScout, JSON.stringify({ firstRumour, firstScout, launchDay }));
   T.ok('the warnings were said at Haven', says.some(t => /Tracks at the edge/.test(t)) && says.some(t => /hunt the edge of Haven's ground/.test(t)));
   T.ok('the threat ask opened at the scouts', (G.havenAsks() || []).some(a => a.kind === 'threat') || s0.launch);
+  const kept = new Map([head].concat(brood).map(m => [m, m.tx + ',' + m.ty]));
   const r = G.havenRaidTick();
   T.ok('the raid comes from that den', r === true);
   const home = [head].concat(brood).filter(m => m && (m.hp | 0) > 0 && G.worldMonsters().indexOf(m) >= 0);
-  T.ok('its raiders still standing go home to it', home.length > 0 && home.every(m => Math.max(Math.abs(m.tx - (hx + 2)), Math.abs(m.ty - hy)) <= 1 && !m.lingering), JSON.stringify(home.map(m => [m.tx, m.ty])));
+  T.ok('its raiders still standing go home, each to the ground it kept', home.length > 0 && home.every(m => kept.get(m) === m.tx + ',' + m.ty && !m.lingering), JSON.stringify(home.map(m => [m.tx, m.ty, kept.get(m)])));
+  T.ok('no brood stands on the head\'s own tile', !G.raidDens().find(d => d.key === key).brood.some(m => m.tx === hx + 2 && m.ty === hy));
 
   T.section('6c. a sudden resolve still waits for the warnings');
   R0.dens[key] = Object.assign(R0.dens[key] || {}, { intent: 5, stage: 0, stageDay: day(), lastRaid: -999, launch: false });
@@ -154,7 +156,7 @@ const T = K.reporter('test-raid-sources');
     const capMax = G.denBroodCap(dk);
     T.ok('the ground it has held longer holds more, to a limit', capNew === RA.broodMax && capOld === RA.broodMax + 2 && capMax === RA.broodCap, [capNew, capOld, capMax].join(','));
     const extra = [];
-    for (let i = 0; i < 6; i++) { const b = G.spawnWorldMonster(small, hx + 2, hy, {}); if (b) { b.tx = hx + 2; b.ty = hy; extra.push(b); } }
+    for (let i = 0; i < 6; i++) { const b = G.spawnWorldMonster(small, hx + 3, hy + 1, {}); if (b) { b.tx = hx + 3; b.ty = hy + 1; extra.push(b); } }
     G.state.scholar.day = claimDay;
     G._bindBrood(G.raidDens());
     const n0 = G.raidDens().find(d => d.key === key).brood.length;
@@ -164,6 +166,16 @@ const T = K.reporter('test-raid-sources');
     const n1 = G.raidDens().find(d => d.key === key).brood.length;
     T.ok('so monsters that come onto an old den\'s ground join it', n1 === RA.broodMax + 2, n0 + ' -> ' + n1);
     for (const b of extra) if (b.broodOf !== key) G.removeWorldMonster(b);
+    // With room to spare: one on the head's own tile stays out, one beside it joins.
+    G.state.scholar.day = claimDay + 100 * RA.broodGrowDays;
+    const onHead = G.spawnWorldMonster(small, hx + 2, hy, {});
+    if (onHead) { onHead.tx = hx + 2; onHead.ty = hy; }
+    G._bindBrood(G.raidDens());
+    T.ok('one standing on the head\'s own tile is not its brood (a holder\'s place is its own)', !!onHead && !onHead.broodOf, onHead ? String(onHead.broodOf) : 'no spawn');
+    if (onHead) { onHead.tx = hx + 3; onHead.ty = hy; }
+    G._bindBrood(G.raidDens());
+    T.ok('CONTROL: the same one beside the head joins', !!onHead && onHead.broodOf === key);
+    if (onHead) G.removeWorldMonster(onHead);
     G.state.scholar.day = d0;
   }
 

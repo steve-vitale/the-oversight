@@ -5068,6 +5068,32 @@
     }
    ],
    "mustKill": "Steve chose: a source grows in power if unchecked"
+  },
+  {
+   "id": "agency-den-brood-home-to-head",
+   "area": "brain",
+   "why": "raiders going home pile onto the den head's tile instead of the ground each kept",
+   "file": "src/js/raidSources.js",
+   "find": "        for (const m of raiders) m.raidHome = { x: m.tx, y: m.ty, key };",
+   "replace": "        for (const m of raiders) m.raidHome = { x: dn.x, y: dn.y, key };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-den-brood-on-holder-tile",
+   "area": "brain",
+   "why": "a monster on the den head's own tile (a holder's place) is bound as its brood and stays there",
+   "file": "src/js/raidSources.js",
+   "find": "          if (dd < 1 || dd > num(A.denRadius, 1)) continue;",
+   "replace": "          if (dd > num(A.denRadius, 1)) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
   }
  ]
 }
