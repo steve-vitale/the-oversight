@@ -71,8 +71,8 @@ function instrument(Game, ctx) {
   if (typeof da === 'function') Game.doAction = function (act) {
     if (act === 'wait' && via === 'other') {
       try {
-        if (holderHere(Game)) { bump(ctx, 'dWaitOnHeld'); bump(ctx, 'dWaitOnHeldAfter_' + last); if (Game.state.journey) bump(ctx, 'dWaitOnHeldMidJourney'); }
-        else if (Game.state.journey) bump(ctx, 'dWaitMidJourney');
+        if (holderHere(Game)) { bump(ctx, 'dWaitOnHeld'); bump(ctx, 'dWaitOnHeldAfter_' + last); bump(ctx, 'dWaitOnHeldWhy_' + String(ctx.plLastStop || 'none').replace(/\W/g, '_')); if (Game.state.journey) bump(ctx, 'dWaitOnHeldMidJourney'); }
+        else if (Game.state.journey) { bump(ctx, 'dWaitMidJourney'); bump(ctx, 'dWaitMidWhy_' + String(ctx.plLastStop || 'none').replace(/\W/g, '_')); }
       } catch (e) { console.warn('[diag] wait', e); }
     }
     return da.apply(this, arguments);
@@ -105,17 +105,22 @@ function instrument(Game, ctx) {
   // also sum to dFPtop/dFQtop, to check against the run's start and end.
   const pantryNow = () => { try { return Game.pantryKcal ? Game.pantryKcal() : 0; } catch (e) { console.warn('[diag] pantry', e); return 0; } };
   const packNow = () => { let t = 0; try { for (const i of ((Game.state.scholar || {}).inventory || [])) t += (i.kcalEach || 0) * (i.units == null ? 1 : i.units); } catch (e) { console.warn('[diag] pack', e); } return t; };
+  // Game time in ticks (128 to a day-part): dT_<key> is the time each
+  // traced call took itself, net of traced calls inside it.
+  const tickNow = () => { try { return Game._absTick ? Game._absTick() : 0; } catch (e) { console.warn('[diag] tick', e); return 0; } };
   const stack = [];
   const SPLIT = /(^|>)(endDay|sleep|villageEats|villageLives|villageMeal|villagerMealDay|tickAction|counterDo)$/;
   const frame = (k, run) => {
-    const f = { k, p0: pantryNow(), q0: packNow(), cp: 0, cq: 0, split: !stack.length || SPLIT.test(k) };
+    const f = { k, p0: pantryNow(), q0: packNow(), t0: tickNow(), ct: 0, cp: 0, cq: 0, split: !stack.length || SPLIT.test(k) };
     stack.push(f);
     try { return run(); } finally {
       stack.pop();
       const dp = pantryNow() - f.p0, dq = packNow() - f.q0, sp = dp - f.cp, sq = dq - f.cq;
+      const dt = tickNow() - f.t0, st = dt - f.ct;
+      if (st > 0) bump(ctx, 'dT_' + k, st);
       if (sp) bump(ctx, (sp > 0 ? 'dFPin_' : 'dFPout_') + k, Math.round(Math.abs(sp)));
       if (sq) bump(ctx, (sq > 0 ? 'dFQin_' : 'dFQout_') + k, Math.round(Math.abs(sq)));
-      if (stack.length) { const t = stack[stack.length - 1]; t.cp += dp; t.cq += dq; }
+      if (stack.length) { const t = stack[stack.length - 1]; t.cp += dp; t.cq += dq; t.ct += dt; }
       else { bump(ctx, 'dFPtop', Math.round(dp)); bump(ctx, 'dFQtop', Math.round(dq)); }
     }
   };

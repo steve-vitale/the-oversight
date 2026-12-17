@@ -493,23 +493,23 @@ function continueDay(P, ctx) {
   if (!today) return;
   let guard = 0;
   while (guard++ < 40 && !P.over()) {
-    if (P.inCombat()) return; // the harness plays the fight, then calls us again
+    if (P.inCombat()) { ctx.plLastStop = 'combat'; return; } // the harness plays the fight, then calls us again
     const j = P.st().journey;
-    if (!j) { finishAtHome(P, ctx); return; }
+    if (!j) { ctx.plLastStop = 'home'; finishAtHome(P, ctx); return; }
     const h = handleHeld(P, ctx);
-    if (h === 'fight' || P.inCombat()) return;
+    if (h === 'fight' || P.inCombat()) { ctx.plLastStop = 'held-' + h; return; }
     const m = handleMonster(P, ctx);
-    if (m === 'fight') return;
+    if (m === 'fight') { ctx.plLastStop = 'monster-fight'; return; }
     if (m === 'none') water(P, ctx);
     const atTarget = j.kind !== 'home' && j.at >= j.path.length;
     if (atTarget && !today.worked) {
       today.worked = true;
       workPlace(P, ctx, today.kind);
-      if (P.inCombat()) return;
+      if (P.inCombat()) { ctx.plLastStop = 'work-fight'; return; }
     }
     const home = j.kind === 'home' || atTarget || P.part() >= (today.dusk ? 3 : TURN_BACK + 1);
     const r = P.journeyWalk(home);
-    if (r.stop === 'home') { bump(ctx, 'plHome'); finishAtHome(P, ctx); return; }
+    if (r.stop === 'home') { ctx.plLastStop = 'home'; bump(ctx, 'plHome'); finishAtHome(P, ctx); return; }
     if (r.stop === 'blocked') {
       const b = r.blocked || {};
       bump(ctx, 'plBlocked');
@@ -517,7 +517,7 @@ function continueDay(P, ctx) {
       P.journeyWalk(true); continue;
     }
     if (r.stop === 'interrupted') {
-      if (r.interrupted === 'combat') return;
+      if (r.interrupted === 'combat') { ctx.plLastStop = 'walk-combat'; return; }
       bump(ctx, 'plInterrupted'); bump(ctx, 'plInt_' + String(r.interrupted || 'none').replace(/\W+/g, ''));
       if (r.interrupted === 'lost') { P.journeyWalk(true); continue; }
       // Watched and the way out blocked ("Reach the edge first", "No way
@@ -530,11 +530,13 @@ function continueDay(P, ctx) {
         if (aw[key] <= AWAY_TRIES && getAway(P, ctx)) { if (P.inCombat()) return; continue; }
         bump(ctx, 'plWatchedStuck');
       }
+      ctx.plLastStop = 'interrupted-' + r.interrupted;
       return;
     }
-    if (r.stop === 'contest' || r.stop === 'encounter') return; // the harness answers it
+    if (r.stop === 'contest' || r.stop === 'encounter') { ctx.plLastStop = r.stop; return; } // the harness answers it
     if (r.stop === 'monster') continue;
   }
+  ctx.plLastStop = 'guard';
 }
 
 // Watched and unable to leave (C10 round 5): before this the bot ended its

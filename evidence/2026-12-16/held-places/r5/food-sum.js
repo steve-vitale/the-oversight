@@ -86,3 +86,24 @@ row('rest days hurt', r => e(r).plRestHurt);
 row('villagers meeting a wanderer', r => e(r).dVillMeetWild);
 row('villagers meeting a holder', r => e(r).dVillMeetHeld);
 row('roster at end', r => e(r).roster);
+console.log('-- time: game nights per bot day, and the press each night fell in');
+row('game nights per bot day', r => (e(r).dPantryDays || 0) / Math.max(1, r.days || 0));
+row('watched stops (journey refused, in its sight)', r => e(r).plInt_watched);
+row('  got away (cover / lie low / back off)', r => e(r).plGetAway);
+row('  still stuck after the moves', r => e(r).plWatchedStuck);
+row('harness waits mid-journey', r => e(r).dWaitMidJourney);
+row('harness waits on held ground', r => e(r).dWaitOnHeld);
+row('holder fights started outside a press', r => e(r).dFightHeldVia_other);
+{
+  const keys = new Set();
+  for (const s of seeds) for (const r of [RA[s], RB[s]]) for (const k of Object.keys(e(r))) if (/^dNightIn_/.test(k)) keys.add(k);
+  const top = [...keys].map(k => [k, mean(RA, r => e(r)[k]), mean(RB, r => e(r)[k])]).sort((a, b) => Math.abs(b[1] - b[2]) - Math.abs(a[1] - a[2])).slice(0, 10);
+  for (const [k, a, b] of top) console.log(`${('  night in ' + k.slice(9)).slice(0, 46).padEnd(46)} ${String(fmt(a)).padStart(10)} ${String(fmt(b)).padStart(10)} ${String(fmt(a - b)).padStart(10)}`);
+}
+console.log('-- pantry at equal game days (seeds alive in both arms that day)');
+for (let d = 10; d <= 85; d += 5) {
+  const both = seeds.filter(s => e(RA[s])['dPantryG' + d] != null && e(RB[s])['dPantryG' + d] != null);
+  if (both.length < 8) continue;
+  const a = both.reduce((t, s) => t + e(RA[s])['dPantryG' + d], 0) / both.length, b = both.reduce((t, s) => t + e(RB[s])['dPantryG' + d], 0) / both.length;
+  console.log(`${('  game day ' + d + ' (' + both.length + ' seeds)').padEnd(46)} ${String(Math.round(a)).padStart(10)} ${String(Math.round(b)).padStart(10)} ${String(Math.round(a - b)).padStart(10)}`);
+}
