@@ -1116,3 +1116,39 @@ Answers given in the chat question UI, 2026-12-16 (Steve chose these options):
   The 16 goal seeds stay a fast screen; a slip there triggers a run on 64
   fixed confirmation seeds, never used for tuning, and counts only if that
   run confirms it with statistical confidence. Thresholds unchanged.
+
+## Whole-game review: villager food, escorts, upkeep, raids (2026-12-17)
+
+These were asked in the chat question UI after the whole-game review (evidence/2026-12-17/sense-review). Steve's own words, verbatim:
+
+**Villager food.** Asked whether a villager's food should come from the work they actually did; today it is a flat amount of about 2,000 kcal a day each:
+
+> "tie to work, but villagers are pursuing different path with diffferent
+> roles. some gaather wa more, others do moree hunting or looting, others
+> stay home and ook or proess. but it should be tied to reality."
+
+**Escort fights.** Asked about fights with 3+ allies, where two-thirds of wins cost 0 HP:
+
+> "threat an sale with paarty but dont make it a guarantee. more party makes
+> more noise and leaves more of a trail."
+
+**Population upkeep.** Asked about the silent flat kcal tax, 6.5-9.5k a day late in a run:
+
+> "yeah upkeep houldnt be numbers ut a refletion of villagers simply doiung
+> real work. everything has a ost. dont just fake it,, flesh out ontent
+> depth ut dont introduue eaningless work just for the sake of it. go for
+> realism without eing annoying."
+
+**Raids and lapsed headliners.** Asked what a wave-4 headliner nobody killed should do. Today headliners pile up by Haven, and raids come from a daily roll:
+
+> "this whole mehanism youre describing soun badly designed and not aligned
+> with sprit of game. raids arent random, they are a known onsequence of an
+> enemy village getting more and more powerr without being cheked plus a
+> leader or members with certain personlities."
+
+### What follows directly
+
+- **Villager food is tied to the work actually done.** Villagers take different roles by their own path: some gather water more, some hunt or loot, some stay home and cook or process. Food comes from what they really did. The flat daily production goes.
+- **A party raises the threat as well as the strength.** More people make more noise and leave more of a trail, so a party is no guarantee of safety.
+- **Upkeep is villagers doing real work,** never a number. Everything has a cost, and the work is real. Add content depth, but never meaningless work for its own sake. Realism without being annoying.
+- **Raids are not random.** A raid on Haven is the known consequence of an enemy growing in power while nobody checks it, together with a leader or members whose personalities drive it. The random daily raid roll, and headliners piling up by Haven, are not aligned with the spirit of the game.
