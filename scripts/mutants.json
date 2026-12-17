@@ -3777,6 +3777,91 @@
      "cmd": "scripts/godpath/test-garden-home.js"
     }
    ]
+  },
+  {
+   "id": "goals-screen-slip-unconfirmed",
+   "area": "instruments",
+   "why": "Screen 16, confirm 64 (Steve 2026-12-16): a goal met in the baseline and missed on the screen must be run on the confirmation seeds; here the confirmation never starts and the slip is left unjudged",
+   "edits": [
+    {
+     "file": "scripts/goals-eval.js",
+     "find": "if (screen.length && !has('--no-confirm')) {",
+     "replace": "if (false && screen.length && !has('--no-confirm')) {"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ]
+  },
+  {
+   "id": "goals-confirm-on-screen-seeds",
+   "area": "instruments",
+   "why": "the confirmation must run on its own 64-seed block, never the 16 screen seeds; here it reruns the screen",
+   "edits": [
+    {
+     "file": "scripts/goals-eval.js",
+     "find": "const confirmSeeds = spec => spec.confirm.seeds;",
+     "replace": "const confirmSeeds = spec => spec.seeds;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ]
+  },
+  {
+   "id": "goals-confirmed-slip-exits-0",
+   "area": "instruments",
+   "why": "a slip confirmed on the 64 confirmation seeds must fail the eval (exit 1); here it passes",
+   "edits": [
+    {
+     "file": "scripts/goals-eval.js",
+     "find": "function exitCode(verdicts) { return verdicts.some(v => v.verdict === 'confirmed') ? 1 : 0; }",
+     "replace": "function exitCode(verdicts) { return verdicts.some(v => v.verdict === 'confirmed') ? 0 : 0; }"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ]
+  },
+  {
+   "id": "goals-unconfirmed-slip-exits-1",
+   "area": "instruments",
+   "why": "a screen slip the confirmation does not confirm is reported, never a failure (exit 0); here any judged slip fails the eval",
+   "edits": [
+    {
+     "file": "scripts/goals-eval.js",
+     "find": "function exitCode(verdicts) { return verdicts.some(v => v.verdict === 'confirmed') ? 1 : 0; }",
+     "replace": "function exitCode(verdicts) { return verdicts.some(v => v.verdict) ? 1 : 0; }"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ]
+  },
+  {
+   "id": "kin-son-fate-a-child",
+   "area": "brain",
+   "why": "adults only (Steve: \"There aren't supposed to be kids.\"): the son's fates must be a grown man's; here one is a child's again",
+   "edits": [
+    {
+     "file": "src/data/lifeseeds.json",
+     "find": "\"left his work boots by {first}'s door the last time he visited\",",
+     "replace": "\"left his shoes by the door\","
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-kin-adults.js"
+    }
+   ]
   }
  ]
 }

@@ -10,6 +10,11 @@
 //    measured).
 // 5. Each measure flips on made-up runs: a world where the goal holds is met,
 //    the same world with the goal broken is not.
+// 6. Screen 16, confirm 64 (Steve 2026-12-16, STEVE-ANSWERS "Evidence size
+//    and goal slips"): a goal met in the baseline and missed on the 16
+//    screen seeds is run again on the 64 confirmation seeds (their own
+//    block); only a confirmed slip exits 1, a not-confirmed one is reported
+//    with both numbers and exits 0. Run end to end on made-up saved runs.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -51,10 +56,24 @@ for (const g of SPEC.goals) {
 }
 
 // 4
-const forbidden = /goals-eval|goals-probe|goals\.json|SIM_MUTANT|mutants\.json/;
+const forbidden = /goals-eval|goals-probe|goals\.json|goals-baseline|goals-confirm|SIM_MUTANT|mutants\.json/;
 const hits = [];
 for (const f of fs.readdirSync(path.join(ROOT, 'src/js'))) if (f.endsWith('.js') && forbidden.test(fs.readFileSync(path.join(ROOT, 'src/js', f), 'utf8'))) hits.push(f);
-ok(!hits.length, 'game source never refers to the goals eval or mutants' + (hits.length ? ': ' + hits.join(', ') : ''));
+ok(!hits.length, 'game source never refers to the goals eval, its baselines or mutants' + (hits.length ? ': ' + hits.join(', ') : ''));
+// The confirmation seeds are never tuned on: no game file names one.
+{
+  const cs = (SPEC.confirm && SPEC.confirm.seeds) || [];
+  const seedRe = cs.length ? new RegExp('(^|[^0-9.])(' + cs.join('|') + ')(?![0-9])') : null;
+  const seedHits = [];
+  for (const dir of ['src/js', 'src/data']) for (const f of fs.readdirSync(path.join(ROOT, dir))) {
+    if (!/\.(js|json)$/.test(f)) continue;
+    if (seedRe && seedRe.test(fs.readFileSync(path.join(ROOT, dir, f), 'utf8'))) seedHits.push(dir + '/' + f);
+  }
+  ok(cs.length === 64 && new Set(cs).size === 64 && cs.every(Number.isInteger), 'confirmation seeds: 64 distinct integers');
+  ok(cs.every(x => !SPEC.seeds.includes(x)), 'confirmation seeds: a block disjoint from the 16 goal seeds (and so from the long panel, which takes its seeds from them)');
+  ok(!seedHits.length, 'game source and data never name a confirmation seed' + (seedHits.length ? ': ' + seedHits.join(', ') : ''));
+  ok(SPEC.confirm && SPEC.confirm.confidence === 0.9 && SPEC.confirm.bootstrapSamples >= 1000, 'confirmation: one-sided 90%, at least 1000 resamples');
+}
 
 // 5: measures on made-up runs
 const G = id => SPEC.goals.find(g => g.id === id);
@@ -129,6 +148,71 @@ const seeds = n => Array.from({ length: n }, (_, i) => i);
   ok(!u.the_crowd_moves, 'npc uses: the player\'s verb is not a villager\'s');
   ok(u.unbreakable === 1, 'npc uses: a held ability that changed a hit counts');
   ok(!u['?'] && Object.keys(u).length === 3, 'npc uses: an event naming no ability is not counted');
+}
+// 6. Screen, then confirm
+const E = require('./goals-eval.js');
+{
+  const base = { goals: [{ id: 'skills-make-or-break', perPolicy: { capable: { met: true }, playloop: { met: false } } }, { id: 'run-length', perPolicy: { capable: { met: true } } }] };
+  const now = { goals: [{ id: 'skills-make-or-break', perPolicy: { capable: { met: false }, playloop: { met: false } } }, { id: 'run-length', perPolicy: { capable: { met: true } } }] };
+  const sl = E.screenSlips(now, base);
+  ok(sl.length === 1 && sl[0].id === 'skills-make-or-break' && sl[0].pol === 'capable', 'screen: a goal met in the baseline and missed now is a screen slip; one never met is not');
+  const plan = E.confirmPlan(sl, SPEC, SPEC.days);
+  const cs = new Set(SPEC.confirm.seeds);
+  ok(plan.length === 2 * 64, `confirm plan: both arms of the slipped goal on 64 seeds (${plan.length} runs)`);
+  ok(plan.every(j => cs.has(j.seed) && !SPEC.seeds.includes(j.seed) && j.policy === 'capable' && j.days === SPEC.days), 'confirm plan: only confirmation seeds, the slipped policy and the screen days');
+  const lp = E.confirmPlan([{ id: 'run-length', pol: 'capable' }], SPEC, SPEC.days);
+  ok(lp.length === 64 && lp.every(j => j.days === SPEC.long.days && j.policy === SPEC.long.policy && cs.has(j.seed)), 'confirm plan: a long-panel goal keeps its policy and days');
+  ok(E.confirmPlan([], SPEC, SPEC.days).length === 0, 'confirm plan: no screen slip, no confirmation runs');
+  const v = (verdict) => ({ verdict });
+  ok(E.exitCode([v('confirmed')]) === 1 && E.exitCode([v('not confirmed'), v('confirmed')]) === 1, 'exit: a confirmed slip exits 1');
+  ok(E.exitCode([v('not confirmed')]) === 0 && E.exitCode([]) === 0, 'exit: a not-confirmed slip exits 0');
+}
+// End to end: goals-eval.js measures made-up saved runs (--from), its own
+// baselines in a temp dir. skills-make-or-break, capable: the screen is
+// clearly missed (removing skills costs nothing on all 16 seeds).
+{
+  const os = require('os');
+  const { spawnSync } = require('child_process');
+  const g = G('skills-make-or-break');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'test-goals-'));
+  const rec = (arm, seed, o) => Object.assign(run({ residentDays: 600 }), { policy: 'capable', arm, seed, days: SPEC.days }, o);
+  const screen = SPEC.seeds.flatMap(s => [rec('none', s), rec('skills', s)]);
+  // The made-up confirmation worlds, one per seed index i of 64.
+  const worlds = {
+    clear: () => ({}),                                   // skills cost nothing: missed, every resample missed
+    near: i => (i % 4 === 0 ? { residentDays: 384 } : {}), // 9% loss against a 10% bar, a quarter of seeds carry it: missed, but the interval reaches the bar
+    met: () => ({ residentDays: 420 }),                  // 30% loss: met
+  };
+  const write = (name, obj) => { const f = path.join(tmp, name); fs.writeFileSync(f, typeof obj === 'string' ? obj : JSON.stringify(obj)); return f; };
+  const baseFile = write('base.json', { seeds: SPEC.seeds, days: SPEC.days, goals: [{ id: g.id, perPolicy: { capable: { met: true } } }] });
+  const cbFile = met => write(`cb-${met}.json`, { seeds: SPEC.confirm.seeds, days: SPEC.days, goals: [{ id: g.id, perPolicy: { capable: { met } } }] });
+  const evalOn = (name, screenRuns, world, cbMet) => {
+    const conf = world ? SPEC.confirm.seeds.flatMap((s, i) => [rec('none', s), rec('skills', s, worlds[world](i))]) : [];
+    const runs = write(name + '.jsonl', screenRuns.concat(conf).map(r => JSON.stringify(r)).join('\n') + '\n');
+    const out = path.join(tmp, name);
+    const r = spawnSync(process.execPath, [path.join(__dirname, 'goals-eval.js'), '--from', runs, '--goal', g.id, '--policies', 'capable', '--baseline', baseFile, '--confirm-baseline', cbFile(cbMet), '--out', out], { encoding: 'utf8', env: process.env, timeout: 120000 });
+    let report = null;
+    try { report = JSON.parse(fs.readFileSync(path.join(out, 'goals-report.json'), 'utf8')); } catch (e) { console.log('  no report for ' + name + ': ' + e.message + '\n' + (r.stdout || '').slice(-800) + (r.stderr || '').slice(-800)); }
+    const vd = report && report.confirmation && report.confirmation.verdicts[0];
+    return { code: r.status, report, vd, out: r.stdout || '' };
+  };
+  const A = evalOn('confirmed', screen, 'clear', true);
+  ok(A.report && A.report.screenSlips.length === 1, 'e2e: the screen slip is found');
+  ok(A.vd && A.vd.verdict === 'confirmed' && A.vd.pMet <= 0.1 && !A.vd.confirmMet, 'e2e: missed on 64 seeds and in every resample -> confirmed' + (A.vd ? ` (${A.vd.why})` : ''));
+  ok(A.code === 1 && A.report.slipped.length === 1, `e2e: a confirmed slip exits 1 (exit ${A.code})`);
+  const B = evalOn('near', screen, 'near', true);
+  ok(B.vd && !B.vd.confirmMet && B.vd.pMet > 0.1 && B.vd.verdict === 'not confirmed', 'e2e: missed on 64 seeds but the 90% interval reaches the bar -> not confirmed' + (B.vd ? ` (${B.vd.why})` : ''));
+  ok(B.code === 0 && B.report.slipped.length === 0, `e2e: a not-confirmed slip exits 0 (exit ${B.code})`);
+  ok(/screen \{"residentDaysLoss":0,/.test(B.out) && /confirm \{"residentDaysLoss":0\.09/.test(B.out) && /not confirmed/.test(B.out), 'e2e: a not-confirmed slip is reported with both numbers');
+  const C = evalOn('confirm-met', screen, 'met', true);
+  ok(C.vd && C.vd.verdict === 'not confirmed' && C.vd.confirmMet && C.code === 0, `e2e: met on the confirmation seeds -> not confirmed, exit 0 (exit ${C.code})`);
+  const D = evalOn('base-unmet', screen, 'clear', false);
+  ok(D.vd && D.vd.verdict === 'not confirmed' && D.code === 0, `e2e: the confirmation baseline missed it too -> not confirmed, exit 0 (exit ${D.code})`);
+  const F = evalOn('no-slip', SPEC.seeds.flatMap(s => [rec('none', s), rec('skills', s, { residentDays: 420 })]), null, true);
+  ok(F.report && F.report.screenSlips.length === 0 && !F.report.confirmation && F.code === 0, `e2e: no screen slip -> no confirmation, exit 0 (exit ${F.code})`);
+  const H = evalOn('no-confirm-runs', screen, null, true);
+  ok(H.code === 2 && H.report && H.report.confirmation && H.report.confirmation.unjudged, `e2e: confirmation runs missing -> unjudged, exit 2, never a pass (exit ${H.code})`);
+  fs.rmSync(tmp, { recursive: true, force: true });
 }
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
