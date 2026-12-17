@@ -77,6 +77,7 @@ Attempt counters (harvest trips/searches) are effort, not successful rewards.
 | `shark` | shark.js | degenerate-optimal win maximizer: top-up-or-nothing fights, need-based patrols, exile-edge skimming, EV-only contests, table rush — MEASUREMENT PROBE, not shipped AI | adversary for reward-shaping: shark ≥ competent (identical seeds) = metric/lever is degenerate; wins read INVERTED, never tune the game |
 | `capable` | capable.js | leadfeast base + real flee (barrier push), combat abilities + signature verbs, scored offers/contests/Table/relics, held talks by need, relay | the game as a capable player plays it — the default bot for build/lever sims |
 | `reference` | reference.js | capable + one plain rule per player-facing system capable never touches (40 rules, listed in the header) | the game as a player who uses all of it plays it; checked by scripts/coverage-surface.js (NEVER list) |
+| `naive` | naive.js | the play loop's surface plus the offer and contest cards; random plausible choices from what the screens show, no game knowledge (scripts/sim-value.js eval 5) | a first-run player: how long a newcomer lasts and what ends it — a floor, not a person |
 
 Also present (legacy, not canonical): `idle.js` (zero/mvc/leader), `oracle.js`,
 `oracleV2.js` (systems-engaged), `socialite.js` (social-play), `weird-c.js`,
