@@ -52,14 +52,14 @@ Systems: 157. Reached from the play loop: 29. Classic screens only: 60. Engine o
 | feel | `feel.js` | classic | 0/12 | 6 |
 | feel-audio | `feel-audio.js` | classic | 0/26 | 5 |
 | field-fights | `fieldFights.js` | engine | 0/1 | 0 |
-| fight-choices | `fightChoices.js` | play-loop | 2/7 | 0 |
+| fight-choices | `fightChoices.js` | play-loop | 3/9 | 0 |
 | finale-campaign | `finale-campaign.js` | engine | 0/10 | 0 |
 | finishLog | `finishLog.js` | engine | 0/4 | 0 |
 | food | `food.js` | play-loop | 9/25 | 2 |
 | foodPower | `foodPower.js` | engine | 0/10 | 0 |
 | forage-engine | `engine/forage.js` | play-loop | 1/3 | 0 |
 | galactic-cast | `galactic-cast.js` | engine | 0/9 | 0 |
-| game-core | `game.js` | play-loop | 10/82 | 20 |
+| game-core | `game.js` | play-loop | 9/82 | 21 |
 | game-state | `engine/state.js` | play-loop | 1/18 | 5 |
 | gardenCultivation | `gardenCultivation.js` | classic | 0/27 | 3 |
 | godhood | `godhood.js` | play-loop | 2/14 | 3 |
@@ -208,7 +208,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | 4. RIVER TRADER | 28573 | play-loop | 3 | 0 | 4 |
 | 5. TRIAL OF THE SYSTEM | 28694 | engine | 0 | 0 | 3 |
 | 6. STORM FRONT | 28837 | play-loop | 1 | 2 | 9 |
-| SYSTEM QUESTS | 29696 | play-loop | 1 | 4 | 18 |
+| SYSTEM QUESTS | 29696 | classic | 0 | 5 | 18 |
 | ABILITY LANES | 30768 | classic | 0 | 3 | 16 |
 | KNOWLEDGE EFFECTS | 31033 | engine | 0 | 0 | 10 |
 | ABILITY SYNERGIES | 31179 | play-loop | 1 | 4 | 56 |
