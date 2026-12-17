@@ -3495,8 +3495,8 @@
    "area": "combat",
    "why": "the play-loop bot gets no turn when a fight ends on a day out, so the harness waits for the part beside whatever it fled or held off (on held ground, a second fight with the holder nobody chose); test-playloop-policy.js must see the bot press on before time passes",
    "file": "scripts/policies/playloop.js",
-   "find": "    afterFight(P, ctx);",
-   "replace": "    void afterFight;",
+   "find": "    if (was) afterFight(P, ctx); // only when this press ended a fight",
+   "replace": "    void was;",
    "checks": [
     {
      "cmd": "scripts/test-playloop-policy.js"

@@ -658,9 +658,15 @@ function choiceFight(P, ctx) {
 // a day out the bot takes that turn first, as a player would, instead of
 // standing beside whatever it just fled or held off (held ground's holder
 // stays on its place; a wait beside it is a second fight nobody chose).
+// Once per part of the day: a flight takes no time, so walking on from it
+// into the same holder could repeat without end (seed 290051 did, 153k times
+// in one morning); after the first, the part passes as the harness waits.
 function afterFight(P, ctx) {
   try {
     if (P.over() || P.inCombat() || !ctx.plToday) return;
+    const key = P.st().scholar.day + ':' + P.part();
+    if (ctx.plAfterFightAt === key) return;
+    ctx.plAfterFightAt = key;
     bump(ctx, 'plAfterFightTurns');
     continueDay(P, ctx);
   } catch (e) { note(ctx, 'after fight: ' + e.message); }
@@ -716,9 +722,10 @@ const playloop = {
   },
   fight(Game, ctx) {
     const P = surface(Game);
+    const was = P.inCombat();
     let r;
     try { r = P.fightInPlace() ? choiceFight(P, ctx) : capable.fight(Game, ctx); } catch (e) { note(ctx, 'fightInPlace: ' + e.message); r = capable.fight(Game, ctx); }
-    afterFight(P, ctx);
+    if (was) afterFight(P, ctx); // only when this press ended a fight
     return r;
   },
   // Contest cards: capable chooses; like the card, the last two System
