@@ -1173,6 +1173,8 @@ function askChoice(P, a, ctx) {
       // work and still eat, so the hall stays barred only while the pantry
       // can carry it; people go inside only when it can (the old answer pressed
       // whichever was shown: Haven flipped between the two every evening).
+      // PL_SHELTER_PRESS=1 keeps the old answer (press whatever the card shows) for an A/B.
+      if (process.env.PL_SHELTER_PRESS === '1') return open[0];
       if (by('standdown')) return H.days < AFFORD_DAYS ? by('standdown') : null;
       return H.days >= AFFORD_DAYS ? by('muster') : null;
     default: return open[0]; // kin, relayscene, stage: authored choices with no stake on the card
