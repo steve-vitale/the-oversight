@@ -237,3 +237,81 @@ choice from the front to More choices when the list would pass one screen
 routed at 0 taps (the place's own standoff ended it) and was replaced by the
 eater. Engine line seen and not fixed: startCombat says "You're on your own.
 10 allies join you on the field." in one breath at a muster.
+
+## Round 3 (coordinator's answers from canon, 2026-12-16)
+
+### Hidden counters as signs, once known
+
+"If you don't know, it doesn't show"; after you know, it shows. Once a
+monster's attack has been survived (encTelegraphKnown: a survived attack or
+its codex read), its hidden counter is a pinned sign on the grid's strip and
+on the card alike (the card reads the same sig-strip):
+
+- focus group: `BORED: n/3 (three boring rounds and they leave)` after its ratings;
+- redactor: `QUIET: n/2 turns with nothing loud (two and it starves)`, then
+  `STARVING: one more quiet turn and it flees` (shown from the first turn when known);
+- timeslot: `NOW: <venue> · NEXT: <highlighted slot> · BORING: n/2`;
+- cancellation: `STAMP: n/3`.
+
+Not made signs: the chorus line's beat is already said every beat and its
+deafness hides it on purpose; the eulogy's contradictions count is a
+villager field-fight count, not the player's fight.
+
+A titan muster no longer opens with "You're on your own." before its blades
+join: titans.js marks the joining count around startCombat and game.js
+leaves the line out while it is set.
+
+### The choice player
+
+- Plays to a pinned count: holds still to a boredom count (focus group,
+  timeslot), keeps quiet to a starving count (steps back, no blow, no
+  ability), and while a count runs it leaves only when the last blow says it
+  would fall before the count comes due.
+- Spends food on abilities through the grid player's own plan (capable.js
+  ACTION_PLAN), fed only what the card shows (foes' distance, looks and
+  wind-ups, allies, health and food); one escape verb is tried before
+  running; a loaded blow is spent on the next strike; a minor read or stance
+  does not replace a blow in reach. The first version let reads and aims
+  displace blows (wave 1-2 wins fell to 91%); kept in mind, fixed.
+
+### Parity (16 matched seeds; parity3-*.txt, raw rows gzipped)
+
+| cohort | family | win g/c | death g/c | kcal g/c | verdict |
+|---|---|---|---|---|---|
+| solo | wave 1 | 92/93% | 3/0% | 16/12 | parity |
+| solo | wave 2 | 96/96% | 1/0% | 13/7 | parity |
+| solo | wave 3 | 15/25% | 5/0% | 4/7 | parity |
+| solo | wave 4 | 12/17% | 13/1% | 5/9 | parity |
+| solo | wave 5 | 7/11% | 10/1% | 3/7 | parity |
+| party of 3 | waves 3/4/5 | 17/33, 11/17, 6/10% | 3/0, 16/2, 10/0% | 24/10, 116/23, 75/8 | parity |
+| late bearer | waves 3/4/5 | 17/39, 14/17, 9/11% | 4/0, 6/0, 8/0% | 55/57, 47/38, 23/27 | parity |
+| titans | campaign muster | 20/21% | 26/6% | 426/98 | parity (allies lost 2.0/1.4 of 20) |
+| titans | titan alone | 2/0% | 4/0% | 8/71 | parity |
+| titans | titan muster | 29/42% | 40/0% | 384/293 | parity (allies lost 1.1/1.5 of 14) |
+
+The three round-2 gaps are closed: focus_group, redactor and timeslot no
+longer appear among the worst monsters (16-seed check of the three alone:
+wins 38/47% wave 3, 25/56% wave 5; damage 25/29%). Wave 5 is now won by the
+choice player too (11%, routs it outlasts). Remaining per-monster spread
+(choices minus grid wins, solo): suburb, review_drone, anaconda_empress,
+rut_king, buffering, congregation -13; spool takes +45 points of damage at
+-6 wins. Food on abilities: the choice player now spends food in every
+cohort; it spends less than the grid player in party wave 4-5 and the
+campaign pieces.
+
+### Browser proof (receipt 5)
+
+`browser-proof.js focus_group@known browser-receipt-5.json`: a known focus
+group (PREPARED: codex slain), taps only. The sign "RATINGS ... · BORED: 0/3
+(three boring rounds and they leave)" leads the message line; the taps hold
+still three times and it routs (5 taps at both sizes, every frame fits, 0
+errors). Screenshots focus_group-known-*.png.
+
+### Mutants (all killed)
+
+combat-sig-signs-boredom-unknown, combat-sig-signs-redactor-hidden,
+combat-sig-signs-timeslot-unknown, combat-titan-muster-on-your-own
+(test-fight-choice-rules), instruments-choice-bot-no-abilities,
+instruments-choice-bot-ignores-count (test-fight-choice-rules: the choice
+player uses abilities; with a pinned count it holds still). The instruments
+area of the mutation standard now names scripts/lib/fight-choice-bot.js.

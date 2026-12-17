@@ -116,7 +116,6 @@ const BASELINE = {
   days: 30,
   // Six-lane merged tree (adds contests and events: the bot now plays
   // contests from stakes and answers beats), measured twice, identical.
-  maxTrust: 86,
   // Re-pinned 2026-11-14 (minds lane: growth consideration, errand deeds,
   // combat brain, other minds): EAT 41 -> 53, WATER 200 -> 228, VISIT 9 -> 2,
   // SEEK 22 -> 20; entries 51 -> 63, trustedOpen 6 -> 7. Villagers now weigh
@@ -181,9 +180,20 @@ const BASELINE = {
   // Bisected by emptying characterGen sharingPot.pot: EAT 48 -> 28 and the
   // rest unchanged. Panel: EAT 28 -> 48, HAVEN_CHORE 3 -> 7, HAUL 0 -> 1,
   // EXPLORE 0 -> 2; entries 36 -> 43, maxTrust 62 -> 91, trustedOpen 5.
-  entries: 43,
+  // Re-pinned 2026-12-16 (adults only, on purpose: Steve "There aren't
+  // supposed to be kids."): a relation is possible only when the relative
+  // can be grown (kinAgeOk), which changes which keepsakes and lifeseed
+  // relatives a generated person can have, so roster generation re-rolls and
+  // this seed's Haven is different people (12 of 12 differ by name and job;
+  // a fisherman joins). EAT 48 -> 24 and HUNT 0 -> 11 leave the bar; WATER
+  // 211 -> 184, SEEK 18 -> 17, LEAVE 2 -> 1, FORAGE 0 -> 2, HAUL 1 -> 2,
+  // VISIT 2 -> 6; entries 43 -> 71, maxTrust 69, trustedOpen 5. Bisected:
+  // the tree before the kin change (01bdb12b56) passes the previous pin.
+  // Measured twice, identical. Tolerance stays ±25%; no assertion loosened.
+  maxTrust: 69,
+  entries: 71,
   trustedOpen: 5,
-  kinds: { LEAVE: 2, WATER: 211, EAT: 48, VISIT: 2, FORAGE: 0, SEEK: 18, HUNT: 0, HAUL: 1 },
+  kinds: { LEAVE: 1, WATER: 184, EAT: 24, VISIT: 6, FORAGE: 2, SEEK: 17, HUNT: 11, HAUL: 2 },
 
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];

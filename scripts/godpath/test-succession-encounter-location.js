@@ -1,7 +1,8 @@
 'use strict';
 const K=require('./lib'),T=K.reporter('succession encounter location');
 (async()=>{
- const G=await K.load({seed:181030});K.newRun(G);
+ // Re-seeded 2026-12-16 (adults only: kin age gates re-roll roster generation): seed 181030 no longer stages this test's people; the assertions are unchanged.
+ const G=await K.load({seed:181031});K.newRun(G);
  let origin;
  for(let y=0;y<9&&!origin;y++)for(let x=0;x<9&&!origin;x++)if(G.tileAt(x,y).type==='creek')origin={x,y,tile:G.tileAt(x,y)};
  if(!origin)throw Error('No creek in generated region');

@@ -128,6 +128,8 @@
     'long_table',
     // gardenCultivation.js
     'green_thumb', 'green_whisper',
+    // godpath.js villagerLeech (Leech Stance) and villagerDive (the fish duty)
+    'leech', 'water_breathing',
   ];
   // Modifier targets the villager fight engines sum over a villager's
   // abilities (godpath.js field kit: strike, dodge, armor).

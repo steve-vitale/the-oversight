@@ -3,7 +3,8 @@
 // trusted touch, at 390x736 and 390x844, matched to the bytes this checkout
 // serves. Rejection fixtures: the old field-screen receipt, a tampered
 // receipt, a missing stage, and the old failures (a scrolling page, a scene
-// clipped behind the message, stale code, paging that costs).
+// clipped behind the message, stale code, paging that costs), a stop with no
+// village card, a fight back on the classic grid and an escape that never fled.
 const fs=require('fs'),path=require('path'),K=require('./lib'),P=require('../phone-frame-proof-update'),T=K.reporter('Phone frame proof');
 try{
  const proof=JSON.parse(fs.readFileSync(path.join(K.ROOT,'scripts/phone-frame-proof.json'),'utf8'));
@@ -36,6 +37,10 @@ try{
  T.ok('a Wait that never hands the turn back cannot pass',!!reason(r=>{row(r,'Wait resolved').player.moves=0;}));
  T.ok('Continue must be a fresh page on the saved dawn',!!reason(r=>{row(r,'Continue after reload').fresh=false;})&&!!reason(r=>{row(r,'Continue after reload').saved.kcal++;}));
  T.ok('a desktop click cannot stand in for touch',!!reason(r=>{row(r,'monster met').touches[0].trusted=false;}));
+ T.ok('a stop whose village card was never chosen cannot pass',!!reason(r=>{row(r,'village card').vcTapped=null;})&&!!reason(r=>{row(r,'village card').ticks=row(r,'travel').ticks;}));
+ T.ok('a fight on the classic field grid cannot pass',!!reason(r=>{row(r,'zero moves one action').screen='field';}));
+ T.ok('zero moves still offering a step cannot pass',!!reason(r=>{row(r,'zero moves one action').controls.push({id:null,data:'plFc=move:back',text:'Step back',disabled:false});}));
+ T.ok('an escape that never fled cannot pass',!!reason(r=>{row(r,'escape').fled=false;}));
  T.ok('a pack that wore nothing cannot pass',!!reason(r=>{row(r,'pack worn').worn=row(r,'pack open').worn.slice();}));
 }catch(e){T.ok('current phone evidence is required; follow docs/PHONE-FRAME.md',false,e.message);}
 T.done();

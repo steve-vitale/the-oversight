@@ -9,6 +9,8 @@
 //   NODE_PATH=<dir holding playwright> node evidence/2026-12-16/fight-choices/browser-proof.js [gallowdeer,mirror_stag,redactor] [receipt name]
 //   ... browser-proof.js herald@muster,cancellation browser-receipt-2.json
 //   ... browser-proof.js focus_group browser-receipt-4.json   # the pinned ratings sign
+// A "@known" monster is met as known (codex slain): its hidden counters
+// show as signs from the start.
 // A "@muster" monster is a titan met with its muster: the prepared scene
 // also stands up a prepared allied fire of the titan's minAllies blades
 // (as scripts/lib/fight-fixture.js meetTitan does), so the gate opens and
@@ -80,7 +82,7 @@ async function fightOnce(browser, port, spec, [w, h], receipt) {
     }
     globalThis.Scattering.ui.rerender();
     return { x: G.map.px, y: G.map.py, tile: (G.tileAt(G.map.px, G.map.py) || {}).type, blades };
-  }, { mid, known: mid === 'gallowdeer' || mode === 'muster', muster: mode === 'muster' });
+  }, { mid, known: mid === 'gallowdeer' || mode === 'muster' || mode === 'known', muster: mode === 'muster' });
   const tag = `${mid}${mode ? '-' + mode : ''}-${h}`;
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(OUT, `${tag}-0-place.png`) });
@@ -126,6 +128,8 @@ async function fightOnce(browser, port, spec, [w, h], receipt) {
     const run = st.btns.find(b => /^escape:/.test(b.id) && /You get clear/.test(b.text));
     const last = rec.presses[rec.presses.length - 1] || '';
     if (hpNow < 35 && run) { rec.presses.push(run.id); rec.ran = true; await page.tap(`[data-pl-fc="${run.id}"]`); await page.waitForTimeout(250); continue; }
+    // A pinned boredom count (a known focus group): hold still to it.
+    if (/BORED: \d\/3/.test(st.signs) && ids.includes('end:hold')) { rec.presses.push('end:hold'); rec.held = (rec.held || 0) + 1; await page.tap('[data-pl-fc="end:hold"]'); await page.waitForTimeout(250); continue; }
     const pick = ids.find(x => x === 'move:clear') || ids.find(x => /^act:warcry|^act:rally/.test(x) && !rec.presses.includes(x)) || ids.find(x => /^act:sig:/.test(x) && x !== last && !/^act:sig:/.test(last)) || ids.find(x => /^act:strike:/.test(x)) || ids.find(x => /^move:close:/.test(x)) || ids.find(x => x === 'end:done') || ids.find(x => x === 'end:hold') || ids[0];
     if (!pick) { rec.result = 'no choice offered'; break; }
     rec.presses.push(pick);

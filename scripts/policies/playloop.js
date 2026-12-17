@@ -34,7 +34,7 @@
 //          is here (the pack sheet's Drink)
 // Randomness: global.__policyRandom only (seeded per run by the harness).
 'use strict';
-const { capable, chooseOffers } = require('./capable');
+const { capable, chooseOffers, capableTalk } = require('./capable');
 const FB = require('../lib/fight-choice-bot');
 const CT = require('./commons-talk');
 
@@ -166,7 +166,25 @@ const SKILL_WHEN = {
   herbal_remedy: () => true,
   purify: () => true,
   dowsing: (s, kind, P) => (s.hydration ?? 100) < 50 && !(P.areaActions() || []).some(a => a.label === 'Drink'),
+  // System abilities offered on the same screens (2026-12-16, ledger C15:
+  // the play-loop bot held them and never pressed one out of a fight). Each
+  // is pressed when what the screen shows makes it worth its price: deep
+  // water under you for a dive; untested or raw food in the pack before a
+  // meal for the iron gut; a hungry camp at Haven and a full belly for Long
+  // Table; badly hurt at Haven for Molt (it costs the gear you wear); a day
+  // out hunting for the trophy mark.
+  'water_breathing.dive_deep': () => true,
+  'iron_stomach.push_through': (s) => (s.kcal || 0) < (s.kcalCap || 3000) * 0.6 && (s.inventory || []).some(i => i && (i.unknown || i.foodState === 'raw' || i.untested)),
+  'long_table.share_pot': (s, kind, P) => kind === 'home' && (s.kcal || 0) > 1500 && campHungry(P),
+  'molt.shed_skin': (s, kind) => kind === 'home' && (s.health ?? 100) < 30,
+  'trophy_room.mark': (s, kind) => kind === 'hunt',
 };
+// Half the camp at 40 hunger or more (the Haven screen shows who is hungry).
+function campHungry(P) {
+  const v = P.st().village || {}, needs = v.needs || {}, me = P.st().villagerId;
+  const camp = (v.roster || []).filter(id => id !== me && !(v.away || {})[id]);
+  return camp.length >= 2 && camp.filter(id => ((needs[id] || {}).hunger || 0) >= 40).length * 2 >= camp.length;
+}
 function useSkills(P, ctx, kind) {
   const s = P.st().scholar;
   const done = ctx.plSkillHere || (ctx.plSkillHere = {});
@@ -495,6 +513,21 @@ function feed(P, ctx) {
   if (r && r.ok) bump(ctx, 'plFed');
 }
 
+// The people at Haven: "Everyone at Haven" opens the classic panel, where a
+// player sits and talks with whoever needs it most (playloop.js
+// classic_reachable: conversations open in the classic view). Capable's
+// held conversations choose, as they do the fight grid and contest cards;
+// without them the bot never talked (3 conversation deeds in a 60-day run,
+// 158 for capable, evidence/2026-12-16/playloop-goals), and the villagers'
+// social growth that talk brings never happened. PL_NOTALK=1 is the
+// counterfactual arm.
+function talkAtHaven(Game, P, ctx) {
+  if (process.env.PL_NOTALK || P.over() || P.inCombat()) return;
+  const before = ctx.capConvos || 0;
+  capableTalk(Game, ctx);
+  bump(ctx, 'plTalks', (ctx.capConvos || 0) - before);
+}
+
 // One press of the fight's choices (the place scene's buttons). A press
 // that changes nothing ends the turn the way the screen's Hold/Stay does.
 // An army beside you (a titan muster) is a fight you chose to stand in.
@@ -525,7 +558,7 @@ function eatIfHungry(P, ctx) {
 
 const playloop = {
   id: 'playloop',
-  desc: 'plays only the play loop: journeys by need, place actions, standoff moves, the fight\'s choices, the counter at home, the fire (Haven fights and contest cards via capable)',
+  desc: 'plays only the play loop: journeys by need, place actions, standoff moves, the fight\'s choices, the counter at home, the fire (Haven fights, contest cards and talk at Haven via capable)',
   SURFACE,
   setup(Game, ctx) { playloop.lastCtx = ctx; },
   upkeep(Game, ctx) {
@@ -555,6 +588,7 @@ const playloop = {
       if (P.journeyAtHome() && !P.st().journey) {
         finishAtHome(P, ctx);
         if (!process.env.PL_NOGARDEN) garden(P, ctx);
+        talkAtHaven(Game, P, ctx);
         eatIfHungry(P, ctx);
         feed(P, ctx);
         const told = P.fireEvening() || [];
