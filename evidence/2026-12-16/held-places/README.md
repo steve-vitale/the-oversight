@@ -424,3 +424,134 @@ File: `r3/goals-branch-report.md`.
   - It is the same play-loop food cost as the holdouts above.
 - Not tuned on goal seeds. The 64-seed confirmation waits for w11's
   screen-16/confirm-64 tool, or the coordinator.
+
+## Round 4 (r4/): what the play loop could not see or do
+
+The coordinator's questions: can a phone player know held ground before
+walking in, and does the play loop use what it knows? Where do its extra
+monster meetings come from? Do holders add monsters, against Steve's
+"then replaced by the usual probability of spawn on that place"?
+
+`diag.js` is the instrumented driver. Raw panels are on scratch
+(D:/owtmp/w7/r4, r4h, fsp-base, fsp-tip).
+
+### Do holders add monsters? No.
+
+- A holder is a world monster only while someone stands on its place, and
+  is never counted against the roaming cap. The place's own spawn roll
+  never fires on held ground; once the place is cleared, the ordinary spawn
+  applies there.
+- Measured, wanderers alive at each day's end, 16 holdouts:
+
+  | bot | held on | held off |
+  |---|---|---|
+  | capable | 10.16 | 10.31 |
+  | playloop | 9.73 | 9.34 |
+
+  Villagers meet fewer wanderers with held ground on: 49.6 vs 54.2 for the
+  play loop, 28.7 vs 32.8 for capable.
+- The play loop's extra meetings are its own walks and fights, not a
+  bigger world.
+
+### What the screen shows: held ground, yes; two gaps, now fixed
+
+- The dawn map rings known held ground. The route says "Held on the way".
+  The place title says "Held". The held choices come first, each priced:
+  creep, fight with its read, take, scout. Wanderers you have met show as
+  the route's "Risk".
+- **Gap 1: held ways took all the slots.** Every known held place was put
+  at the front of its kind's ways, cut to three. With three known, the
+  explore day offered only held ground, so a player not ready for a fight
+  had no ordinary way left. Now each kind gains one held way (the
+  nearest), and the ordinary ways stay behind it.
+- **Gap 2: unmarked ways into known holders.** A way the day already
+  offered that ended on known held ground went unmarked: the route note
+  skips the far end, and only the added held way said it was held. So the
+  dawn could send you into a holder you knew of with nothing said. Now
+  such a way is marked held.
+- Both rules are in heldPlaces.js; mutants held-dawn-all-held-ways and
+  held-dawn-unmarked-end are killed.
+
+### What the bot did: the harness's wait, and a loop
+
+Fights started, per run, 16 holdouts, merged tree before the fixes
+(`diag-2-fight-origins.txt`):
+
+| | per run |
+|---|---|
+| holder fights | 7.1 |
+| ...chosen through the held fight choice | 2.75 |
+| ...from walking out | 1.1 |
+| ...from passing on the way | 0.75 |
+| ...from no press at all | 2.3 |
+
+- Stack traces and `diag-3-harness-waits.txt` placed those 2.3. The
+  harness waits for the part as soon as a fight is over, before the bot
+  gets another turn. Every wait on held ground (1.5 per run on 8 seeds)
+  became a second fight with the holder.
+- On a phone the place screen comes back after a fight, and nothing passes
+  time until the player presses something. The bot now takes that turn
+  itself: the rest of the day, or the walk home.
+  - Only when its own press ended the fight, and once per part of the day.
+  - The once-per-part limit came from holdout 290051. A flight takes no
+    time, and the bot walked back into the same holder 153,392 times in
+    one morning. Retained: `sweep-h64-60d-both-on-loopbug.json.gz` and
+    `compare-h64-60d-both-loopbug.txt`.
+- Mutant playloop-no-turn-after-fight is killed.
+- Unchosen holder fights fell from 2.3 to 0.06 per run
+  (`diag-4-after-fight-turn.txt`).
+- The bot's held reads are capable's: `heldReadsWinning` for the fight;
+  creep when the price is known and at most 0.4. It passes held ways
+  unless fit with a party: 21 per run passed.
+
+### Re-measured: 64 holdouts (290001-290064), 60 days, merged tip 8099d97ed
+
+The play loop, after the fixes. File: `compare-h64-60d-playloop-on-off.txt`.
+
+| playloop | held on | held off |
+|---|---|---|
+| people deaths | 6.7 | 7.1 |
+| bearer deaths | 2.6 | 2.3 |
+| roster | 7.6 | 7.7 |
+| days | 54.4 | 54.8 |
+| villages lost | 0.5 | 0.4 |
+| pantry kcal at end | 14328 | 24383 |
+| monsters met | 75.2 | 63.9 |
+| caught leaving | 4.7 | 3.0 |
+| held prizes taken / kcal | 4.3 / 10354 | 0 |
+| held fights chosen | 3.0 | 0 |
+
+Round 3 for comparison: people deaths 8.1 vs 6.5, roster 6.4 vs 8.0.
+
+- **The people-death tax and the roster gap are gone.**
+- **Still open:**
+  - bearer deaths +0.3;
+  - more meetings and more often caught leaving;
+  - a smaller pantry at day 60.
+- Capable, same seeds, from the run before the bot fix (its code did not
+  change since): people deaths 3.5 vs 2.7, bearer deaths 1.3 vs 1.0,
+  pantry 11200 vs 10437, roster 10.5 vs 11.0. The file is
+  `compare-h64-60d-both-loopbug.txt`; its play-loop rows carry the loop
+  bug, but its capable rows don't.
+
+### food-solution-power, playloop, 64 non-goal seeds (35001-35064), base vs tip
+
+- Base is garden-revamp-goals 471d16a91; tip is 8099d97ed.
+- Same seeds, the goal's own measure, a 2000-resample bootstrap on seeds
+  (`rho-boot.js`, `fsp-35001-35064-bootstrap.txt`):
+
+  | | rho | 95% interval | P(rho >= 0.3) | intake per resident-day |
+  |---|---|---|---|---|
+  | base | 0.422 | 0.233 to 0.616 | 0.91 | 217 |
+  | tip | 0.406 | 0.212 to 0.593 | 0.87 | 244 |
+  | tip minus base | -0.015 | -0.290 to 0.239 | | |
+
+- **No slip:** the round-3 goal-seed drop (0.591 to 0.156 on 16 seeds) is
+  not reproduced.
+- Not tuned on goal seeds.
+
+### test-held-places on seed 1234
+
+That world generated no other haven, so the haven scene cannot be staged.
+It is now reported as skipped, never passed. The default seed 7 must stage
+it, or the test fails. No held-place check was loosened.
