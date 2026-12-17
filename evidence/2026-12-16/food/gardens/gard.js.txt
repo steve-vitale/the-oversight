@@ -1,0 +1,22 @@
+// garden census for one capable run. env ROOT SEED DAYS POLICY
+const path = require('path');
+const ROOT = process.env.ROOT || 'C:/ow/w9';
+const { loadGame, setupGame, quietLog, runDays } = require(path.join(ROOT, 'scripts/sim-harness.js'));
+(async () => {
+  const seed = Number(process.env.SEED), days = Number(process.env.DAYS || 150), pol = process.env.POLICY || 'capable';
+  const pmod = require(path.join(ROOT, 'scripts/policies', pol + '.js'));
+  const policy = pmod[pol] || pmod;
+  const { Game: G } = await loadGame({ seed });
+  await quietLog(() => setupGame(G, 'Columbus, Ohio'));
+  if (process.env.STANDIN === '0') G.data.gardening.volunteer.standIn = false;
+  const B = (d) => d <= 40 ? 'early' : 'lean';
+  const H = { early: { kcal: 0, n: 0 }, lean: { kcal: 0, n: 0 } }, src = {};
+  const sp = G.stockPantry; G.stockPantry = function (kcal, label) { const d = G.state.scholar.day; const k = String(label || '?').split(' ')[0]; src[B(d) + ':' + k] = (src[B(d) + ':' + k] || 0) + (kcal || 0); if (/Garden/.test(label)) { H[B(d)].kcal += kcal; H[B(d)].n++; } return sp.apply(this, arguments); };
+  const W = { early: 0, lean: 0 }, R = { early: 0, lean: 0 };
+  const ro = G.resolveOneAssignment; G.resolveOneAssignment = function (vid, a) { const d = G.state.scholar.day; if (a && a.task === 'garden') W[B(d)]++; return ro.apply(this, arguments); };
+  const plotsDay = []; let keeperDays = { early: 0, lean: 0 };
+  const wrapped = Object.assign({}, policy, { daily(Gm, ctx) { const r = policy.daily ? policy.daily.call(policy, Gm, ctx) : undefined; const d = Gm.state.scholar.day; const pl = Gm.gardenPlots ? Gm.gardenPlots() : []; if (Gm.state.village.gardenKeeper) keeperDays[B(d)]++; if (d % 15 === 0) plotsDay.push([d, pl.length, pl.filter(p => p.pid && !p.dead).length, pl.filter(p => p.dead).length, pl.filter(p=>p.pid&&!p.dead).map(p=>p.pid+':'+Gm.gardenGrowthLeft(p,d)).join(',')]); return r; } });
+  if (policy.setup) wrapped.setup = policy.setup.bind(policy);
+  await quietLog(() => runDays(G, wrapped, { days, ctx: {} }));
+  console.log(JSON.stringify({ seed, end: G.state.scholar.day, over: !!G.over, H, W, keeperDays, plotsDay, src: Object.fromEntries(Object.entries(src).map(([k, v]) => [k, Math.round(v)])) }));
+})().catch(e => { console.log(JSON.stringify({ seed: Number(process.env.SEED), error: String(e && e.stack || e).slice(0, 400) })); process.exit(1); });

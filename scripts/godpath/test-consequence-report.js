@@ -20,10 +20,15 @@ const extract=name=>{const m=src.match(new RegExp('  function '+name+'\\([^\\n]*
  assert(warning.includes('Food reserves ran low overnight.')&&!warning.includes('Eat tomorrow or the spiral begins.'),'earlier reserve warning cannot masquerade as current danger');
  fresh();const tile=G.tileAt(4,4);tile.plots=[{},{}];for(const p of tile.plots)G.gardenPlant(p,'dandelion',2);
  const other=G.state.otherVillages[0];other.commons={tension:80};
- const lost=run(()=>{const random=Math.random;try{Math.random=()=>0.1;G.commonsRaid(other);}finally{Math.random=random;}G.endDay();});
- assert(tile.plots.every(p=>p.dead),'actual raid must kill both prepared crops');
+ // A raid tramples beds and sets them back; the crops live (agent decision on
+ // Q27(b), 2026-12-16). The physical-loss report is then checked with beds that
+ // die inside the reported span (prepared: killed directly, as weeds would).
+ const setBack=run(()=>{const random=Math.random;try{Math.random=()=>0.1;G.commonsRaid(other);}finally{Math.random=random;}});
+ assert(tile.plots.every(p=>!p.dead&&p.pid&&p.trampledDay!=null),'actual raid sets both prepared crops back without killing them');
+ assert(!setBack.includes('crop beds died'),'a set-back bed is not reported dead');
+ assert(G.log.map(String).some(t=>/trampled 2 garden beds flat/.test(t)),'actual raid notice remains in detailed Messages');
+ const lost=run(()=>{for(const p of tile.plots){p.dead=true;p.pid=null;}G.endDay();});
  assert(lost.includes('Garden: 2 crop beds died.')&&lost.indexOf('Garden:')<lost.indexOf('Now:'),'physical loss must precede ordinary resource detail');
- assert(G.log.map(String).some(t=>/trampled 2 garden plots/.test(t)),'actual raid notice remains in detailed Messages');
  const sch=G.state.scholar;sch.insideHaven=false;sch.dayTicks=110;G.dayPart=0;sch.kcal=2000;
  const reclaim=run(()=>{G.reclaimGarden();for(let i=0;i<8;i++)G.say('Prepared ambient chatter '+i);});
  assert.equal(sch.kcal,1960,'real dead-bed recovery must cost40');assert.equal(tile.plots.filter(p=>p.dead).length,1,'one real bed is cleared');

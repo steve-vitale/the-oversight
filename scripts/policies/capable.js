@@ -1393,6 +1393,8 @@ const capable = Object.assign({}, BASE, {
     relayRoad(Game, ctx);
     tableRoad(Game, ctx);
     finishLiveFight(Game, ctx);
+    putByForWinter(Game, ctx);
+    feedIt(Game, ctx);
   },
   fight(Game, ctx) {
     try { return capableFight(Game, ctx); } catch (e) { note(ctx, 'capableFight: ' + e.message); return false; }
@@ -1516,12 +1518,47 @@ function heldRoad(Game, ctx) {
   } catch (e) { note(ctx, 'heldRoad: ' + e.message); }
 }
 
+// putByForWinter(Game, ctx): Q34 (agent decision 2026-12-16, "Food should
+// be one of the biggest limiters"): the season's cliff stays; a capable
+// leader puts food by for it. When the land is about to give clearly less
+// (Game.hardSeasonAhead, what anyone who has lived a year here knows), keep
+// the smoke racks staffed: one cook, two once Haven is ten or more. The cook
+// duty is the game's own preserve action (smoking, drying).
+function putByForWinter(Game, ctx) {
+  try {
+    if (Game.over || !Game.hardSeasonAhead || !Game.hardSeasonAhead()) return;
+    const v = Game.state.village || {};
+    const cooks = Object.values(v.assignments || {}).filter(a => a && a.task === 'cook').length;
+    const want = ((v.roster || []).length >= 10) ? 2 : 1;
+    for (let i = cooks; i < want; i++) {
+      if (C.assignAnother(Game, 'cook', ['chef', 'cook', 'butcher', 'fisherman', 'farmer'], ctx)) bump(ctx, 'capWinterCooks');
+      else break;
+    }
+  } catch (e) { note(ctx, 'putByForWinter: ' + e.message); }
+}
+
+// feedIt(Game, ctx): Feed it (foodStore.js; agent decision on Q29). When
+// the stores can spare it, deepen what the bearer holds: an ability first
+// (the cheapest step), else a skill.
+function feedIt(Game, ctx) {
+  try {
+    if (Game.over || !Game.feedGate) return;
+    const g = Game.feedGate('player');
+    if (!g.ok) return;
+    const opts = (Game.feedOptions('player') || []).filter(o => o.kcal <= g.room)
+      .sort((a, b) => ((a.kind === 'ability' ? 0 : 1) - (b.kind === 'ability' ? 0 : 1)) || (a.kcal - b.kcal));
+    if (!opts.length) return;
+    const r = Game.feedIt('player', opts[0].id);
+    if (r && r.ok) bump(ctx, 'capFed');
+  } catch (e) { note(ctx, 'feedIt: ' + e.message); }
+}
+
 // capableSummary(ctx): the behaviour counters, flat, for reports/tests.
 function capableSummary(ctx) {
   const k = ['capFights', 'capFleeDecisions', 'capFleeSteps', 'capFleePushes', 'capFleeExits', 'capFleeNodeExits', 'capFleeChased', 'capFleeHeld',
     'capAbilityUses', 'capAbilityRefused', 'capAbilityHungerSkips', 'capSigUses', 'capOffersChosen', 'capOffersNotFirst', 'capRelicChosen',
     'capContestChoices', 'capContestNotFirst', 'capContestRefusals', 'capContestBlockedSkips', 'capContestFallthroughs', 'capContestFallthroughRefusals', 'capTableAnswers', 'capTableNotFirst', 'capSeatTaken', 'capGreedyWaits', 'capGreedyMaxTier',
-    'capConvos', 'capConvosHeld', 'deepTurns', 'capHuntSorties', 'capHuntFeastFights', 'capHuntWaveFights', 'capHuntNoTarget', 'capHuntUnreached', 'capHuntGone', 'capRelayClaimed', 'capRelayAppointed', 'capRelayAnswers', 'capRelayCommunes', 'capKeepsakesWorn'];
+    'capConvos', 'capConvosHeld', 'deepTurns', 'capHuntSorties', 'capHuntFeastFights', 'capHuntWaveFights', 'capHuntNoTarget', 'capHuntUnreached', 'capHuntGone', 'capRelayClaimed', 'capRelayAppointed', 'capRelayAnswers', 'capRelayCommunes', 'capKeepsakesWorn', 'capWinterCooks', 'capFed'];
   const out = {};
   for (const x of k) out[x] = (ctx && ctx[x]) || 0;
   return out;

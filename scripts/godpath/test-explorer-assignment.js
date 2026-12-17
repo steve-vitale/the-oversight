@@ -100,6 +100,9 @@ const K = require("./lib"),
       spoilDay: 9999,
     },
   ];
+  // No hard season near: with one near and too little put by, nobody eases
+  // off (winter put-by, 2026-12-16), so the plenty redirect is tested without it.
+  G.hardSeasonAhead = () => null;
   forage();
   T.ok(
     "actual surplus redirection is ordinary wood work, not an invented forage discovery",
