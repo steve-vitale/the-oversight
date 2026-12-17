@@ -348,24 +348,26 @@
 
     // ---------- 5. REMOTE APPLICATIONS ----------
 
-    // considerApplications: daily. A strong haven is HEARD — via gossip,
-    // reputation, the broadcast. People apply without being present.
+    // considerApplications: daily. PEOPLE DECIDE TO LEAVE (sense review
+    // 2026-12-17: applications came almost nightly off a notability roll;
+    // Steve: "People are finite. They must come from another village." and
+    // "ver few things in this should be 'dice3 driven"). Every adult in a
+    // neighbour village carries a resolve to leave (p.leaveResolve) that
+    // grows from what is true for them: hunger at home, a home tearing
+    // itself apart, a partner already at Haven, their own people at Haven,
+    // and Haven's name as their village knows it, scaled by how restless
+    // they are (migration.json apply). It fades when nothing pushes. The
+    // one most set on going, past their own threshold, sends word, while
+    // Haven draws (migrantDrawn: room, food, a home that stands lower).
     considerApplications() {
       try {
         var v = this.state.village || {};
         if (this.state.scholar.exiled) return; // no applications for the cast-out
         var m = this.mshipState();
+        var pick1 = this.applicantResolveTick();
         if (m.applications.length >= 3) return; // inbox full
-        var notab = 0;
-        try { notab = this.villageNotability ? this.villageNotability() : 0; } catch (e) {}
-        var view = 0;
-        try { view = this.havenViewership ? this.havenViewership() : 0; } catch (e) {}
-        var p = Math.max(0, (notab - 40) / 100) + view / 200;
-        // PEOPLE ARE FINITE (Steve 2026-11-17): the thin-village desperation
-        // floor (2026-10-13) is gone; only a heard-of Haven draws word, and
-        // only from a village with someone to spare (genApplicant).
-        if (R() > p) return;
-        var app = this.genApplicant();
+        if (!pick1) return;
+        var app = this.genApplicant(pick1);
         if (!app) return;
         m.applications.push(app);
         this.say(`📨 Word came: ${app.name} ${app.fromVillageName ? 'of ' + app.fromVillageName + ' ' : ''}wants to join Haven. "${app.reason}" — they haven't set foot here. The village will judge.`);
@@ -393,72 +395,119 @@
       return false;
     },
 
-    genApplicant() {
-      var self = this;
-      var used = {};
-      try {
-        for (var i = 0; i < (this.state.village.roster || []).length; i++) used[this.state.village.roster[i]] = 1;
-        for (var j = 0; j < (this.mshipState().applications || []).length; j++) used[this.mshipState().applications[j].id] = 1;
-        // DEAD-IDENTITY REUSE (journey crisis r111, seed 11101): a dead
-        // villager leaves the roster, so their background_survivor seed
-        // became eligible again and the applicant system re-issued it —
-        // Sam Wilson died day 15, "joined" again day 64 on the corpse's
-        // record (dead=true everywhere, yet acting in ambient lines and
-        // inheriting the mantle day 102). A dead person's identity is
-        // not a new person: exclude dead villagers' ids as well.
-        for (var k = 0; k < (this.data.villagers || []).length; k++) {
-          if ((this.data.villagers[k] || {}).dead) used[this.data.villagers[k].id] = 1;
-        }
-      } catch (e) {}
-      var bg = [];
-      // DEAD-ID EXCLUSION (sim-deadid-a, 2026-11-02): the dead never
-      // re-enter candidacy. The used set alone cannot do this — a
-      // removed villager is off the roster, so only the death mark
-      // keeps them out of the pool.
-      try { bg = (this.data.background_survivors || []).filter(function (c) { return !used[c.id] && !self.deadMarked(c.id); }); } catch (e) {}
-      var c = null, id = null, name = null, occ = null;
-      if (bg.length && R() < 0.7) {
-        c = pick(bg);
-        id = c.id; name = c.name; occ = c.formerOccupation;
-      } else {
-        // a drifter with a past, generated light
-        id = 'app_' + Date.now().toString(36) + Math.floor(R() * 999);
-        var occs = ['cook', 'carpenter', 'nurse', 'farmer', 'mechanic', 'teacher', 'hunter'];
-        occ = pick(occs);
-        name = 'a ' + pick(['tired', 'lean', 'weathered', 'young', 'quiet']) + ' ' + occ;
-      }
-      // reputation: what have we heard? better villages attract better heard-of people
+    // _applyRules(): migration.json apply (rates per day, thresholds).
+    _applyRules() { return (this._migRules().apply) || {}; },
+    // _havenTiesOf(ovId): living Haven residents who came from that village.
+    _havenTiesOf(ovId) {
+      var v = this.state.village || {}, cf = v.cameFrom || {}, hf = v.homeOf || {}, n = 0, self = this;
+      (v.roster || []).forEach(function (id) {
+        if ((cf[id] === ovId || hf[id] === ovId) && !(self.deadMarked && self.deadMarked(id))) n++;
+      });
+      return n;
+    },
+    // applicantMotives(ov, p, ctx): today's push on one person to leave for
+    // Haven, by cause. Pure read. ctx = {known, regard, famine, trouble, ties}.
+    applicantMotives(ov, p, ctx) {
+      var A = this._applyRules();
+      var rest = ((A.restless || {})[p.temperament]);
+      if (rest == null) rest = A.restlessDefault != null ? A.restlessDefault : 0.4;
+      var out = { famine: 0, trouble: 0, partner: 0, ties: 0, name: 0 };
+      if (ctx.famine) out.famine = (A.famine || 0) * rest;
+      if (ctx.trouble) out.trouble = (A.trouble || 0) * rest;
+      var gone = ov.goneToHaven || {};
+      var pHere = p.partner && gone[p.partner];
+      if (pHere && !(this.deadMarked && this.deadMarked(pHere)) && (this.state.village.roster || []).indexOf(pHere) >= 0) out.partner = A.partner || 0;
+      if (ctx.ties > 0) out.ties = (A.tie || 0) * ctx.ties * rest;
+      if (ctx.known && ctx.regard > 0) out.name = (A.name || 0) * Math.min(1, ctx.regard / 100) * rest;
+      // A village that hates Haven: only hunger or love sends anyone there.
+      if (ctx.regard <= (A.hateBelow != null ? A.hateBelow : -30)) { out.trouble = 0; out.ties = 0; out.name = 0; }
+      return out;
+    },
+    // applicantResolveTick(opts): grow and fade every neighbour adult's
+    // resolve; returns {ov, face, cause} for the one most set on Haven, past
+    // their threshold, from a village Haven draws, or null. No roll.
+    // opts.peek: change nothing; the one most minded to go today, threshold
+    // or not, provided something real pushes them (genApplicant() asks this).
+    applicantResolveTick(opts) {
+      var peek = !!(opts && opts.peek);
+      var A = this._applyRules();
+      var ovs = (this.state && this.state.otherVillages) || [];
+      var m = this.mshipState();
+      var pending = {};
+      (m.applications || []).concat(m.arrivals || []).forEach(function (a) { if (a && a.faceId) pending[a.faceId] = 1; });
+      var drawn = {};
+      try { this.migrantDrawn().forEach(function (d) { drawn[d.id] = 1; }); } catch (e) { console.warn('[membership] apply drawn', e && e.message); }
       var view = 0;
-      try { view = this.havenViewership ? this.havenViewership() : 0; } catch (e) {}
-      var rr = R();
-      var rep = rr < 0.15 ? 'bad' : (rr < (view > 20 ? 0.55 : 0.40) ? 'good' : 'unknown');
-      // village-to-village: sometimes they come FROM somewhere (migration prototype)
-      // PEOPLE ARE FINITE (Steve 2026-11-17): every applicant lives in a
-      // real village (was: a 35% label, nobody left anywhere).
-      // They leave it on arrival (arrivalTick -> takeMigrant).
-      // They choose Haven only when it looks better than home (migrantDrawn):
-      // a full or hungry Haven, or a home that stands higher, draws no one.
-      var srcs = this.migrantDrawn();
-      if (!srcs.length) return null;
-      var tw = 0; for (var si = 0; si < srcs.length; si++) tw += srcs[si].weight;
-      var roll = R() * tw, src = srcs[srcs.length - 1];
-      for (var sj = 0; sj < srcs.length; sj++) { roll -= srcs[sj].weight; if (roll < 0) { src = srcs[sj]; break; } }
-      var fromVillage = src.id, fromVillageName = src.name;
-      var reasons = [
-        'Heard about this place three valleys over. Had to try.',
-        'My village is gone. Yours isn\'t. That\'s the whole of it.',
-        'I saw you on the broadcast. You looked like people who eat.',
-        'I can work. That\'s all I\'m selling.',
-        'Word travels: Haven takes people in. I\'m people.',
-      ];
-      return {
-        id: id, name: name, formerOccupation: occ, charId: (c && c.id) || null,
-        reputation: rep, fromVillage: fromVillage, fromVillageName: fromVillageName,
-        day: (this.state.scholar || {}).day || 0,
-        reason: pick(reasons),
-      };
+      try { view = this.havenViewership ? this.havenViewership() : 0; } catch (e) { console.warn('[membership] apply view', e && e.message); }
+      var best = null;
+      for (var i = 0; i < ovs.length; i++) {
+        var ov = ovs[i];
+        if (!ov || ov.extinct) continue;
+        if (!Array.isArray(ov.roster) && this.genVillageRoster) {
+          try { this.genVillageRoster(ov); } catch (e) { console.warn('[membership] apply roster', e && e.message); }
+        }
+        if (!Array.isArray(ov.roster)) continue;
+        var ties = this._havenTiesOf(ov.id);
+        var known = false;
+        try { known = !!(this.villageKnowsVillage && this.villageKnowsVillage(ov.id, 'haven')); } catch (e) { console.warn('[membership] apply known', e && e.message); }
+        if (!known && (ties > 0 || view >= (A.heardAtView || 999))) known = true;
+        var ctx = { known: known, regard: ov.opinion || 0, famine: !!ov.famine, ties: ties,
+          trouble: !!(this.villageInDisorder && this.villageInDisorder(ov.id)) };
+        for (var r = 0; r < ov.roster.length; r++) {
+          var p = ov.roster[r];
+          if (!p || p.alive === false || (p.age | 0) < 18) continue;
+          var mo = this.applicantMotives(ov, p, ctx);
+          var push = mo.famine + mo.trouble + mo.partner + mo.ties + mo.name;
+          var res = +(p.leaveResolve || 0);
+          // A leaky stock: resolve settles at push/fade, so a mild, steady
+          // pull alone never sends anyone; hunger, love or several causes do.
+          res = res * (1 - (A.fade || 0)) + push;
+          if (!peek) p.leaveResolve = res < 0.001 ? 0 : +res.toFixed(4);
+          if (pending[p.id] || !drawn[ov.id] || (peek ? !(push > 0) : res < (A.threshold || 1))) continue;
+          if (!best || res > best.res) {
+            var cause = 'name', top = -1;
+            for (var k in mo) if (mo[k] > top) { top = mo[k]; cause = k; }
+            best = { ov: ov, face: p, cause: cause, res: res };
+          }
+        }
+      }
+      return best;
     },
 
+    // genApplicant(pick): the application of a real person in a real
+    // village ({ov, face, cause} from applicantResolveTick). They are the
+    // one who leaves that village if accepted (takeMigrant by faceId).
+    // With no pick: the person most minded to go today (a peek; nobody is
+    // invented, and nobody with no reason to leave is sent).
+    genApplicant(pick1) {
+      if (!pick1) pick1 = this.applicantResolveTick({ peek: true });
+      if (!pick1 || !pick1.ov || !pick1.face) return null;
+      var ov = pick1.ov, face = pick1.face;
+      var home = ov.name || 'home';
+      var occs = ['cook', 'carpenter', 'nurse', 'farmer', 'mechanic', 'teacher', 'hunter', 'forager', 'builder'];
+      var occ = face.formerOccupation || occs[(String(face.id).length + (face.age | 0)) % occs.length];
+      var partnerName = 'my partner';
+      try {
+        var pid = (ov.goneToHaven || {})[face.partner];
+        if (pid) partnerName = String(this.displayName(pid)).split(' ')[0];
+      } catch (e) { console.warn('[membership] applicant partner', e && e.message); }
+      var reasons = {
+        famine: 'There is nothing left to eat at ' + home + '. You have food. That is the whole of it.',
+        trouble: home + ' is tearing itself apart. I want no part of what comes next.',
+        partner: partnerName + ' is with you. I am coming to them.',
+        ties: 'People from ' + home + ' are with you now. They send word it is better.',
+        name: 'Word of Haven reached ' + home + '. I want to see if it is true.',
+      };
+      var regard = ov.opinion || 0;
+      return {
+        id: 'mig_' + face.id, faceId: face.id, name: face.name, age: face.age, temperament: face.temperament || null,
+        formerOccupation: occ, charId: null, keepName: true,
+        reputation: regard >= 20 ? 'good' : regard <= -20 ? 'bad' : 'unknown',
+        fromVillage: ov.id, fromVillageName: ov.name, cause: pick1.cause,
+        day: (this.state.scholar || {}).day || 0,
+        reason: reasons[pick1.cause] || reasons.name,
+      };
+    },
     // judgeApplication: the pipeline. Reputation, skills, mouths, roof —
     // and, for village-to-village applicants, the home village's standing.
     judgeApplication(app) {
@@ -610,7 +659,12 @@
           if (v.roster.indexOf(nid) >= 0) continue;
           // PEOPLE ARE FINITE (Steve 2026-11-17): they leave their village to
           // come, whether it likes it or not. Only an emptied world sends no one.
-          var mig = this.takeMigrant(app.fromVillage, app.name, { road: !!app.road });
+          var mig = this.takeMigrant(app.fromVillage, app.name, { road: !!app.road, faceId: app.faceId || null });
+          if (!mig.ok && mig.reason === 'gone') {
+            this.say(`Word came back from ${app.fromVillageName || 'their village'}: ${app.name} isn't coming. They are not there to leave any more.`);
+            try { if (this.journalNote) this.journalNote('village', 'arrival-refused', app.name + ' never came: gone from ' + (app.fromVillageName || 'their village') + '.'); } catch (e2) { console.warn('[membership] journal', e2 && e2.message); }
+            continue;
+          }
           if (!mig.ok) {
             this.say(app.road ? `${app.name} never comes. Whoever was on that road settled somewhere else.` : `Word came back: ${app.name} isn't coming. There is no one left out there to come.`);
             try { if (this.journalNote) this.journalNote('village', 'arrival-refused', app.name + ' never came: no village has anyone left.'); } catch (e2) { console.warn('[membership] journal', e2 && e2.message); }
@@ -618,6 +672,13 @@
           }
           if (!mig.road) { app.fromVillage = mig.id; app.fromVillageName = mig.name; }
           v.roster.push(nid);
+          // Who they left: their village remembers where they went (a
+          // partner may follow), and Haven where they came from.
+          if (!mig.road && mig.id) {
+            v.cameFrom = v.cameFrom || {}; v.cameFrom[nid] = mig.id;
+            var _ovFrom = this._migVillage(mig.id);
+            if (_ovFrom && mig.face && mig.face.id) { _ovFrom.goneToHaven = _ovFrom.goneToHaven || {}; _ovFrom.goneToHaven[mig.face.id] = nid; }
+          }
           // RECRUIT-GHOST FIX (journey deepening r11 2026-10-13): a bare
           // roster id is an un-talkable ghost (vpOf misses -> startConvo
           // null). Hydrate the person once, here, at arrival.
@@ -1095,7 +1156,7 @@
     // No children (Steve 2026-11-20: "There aren't supposed to be kids.").
     villageGrowthTick() {
       var G0 = this._migRules().growth || {};
-      if (!(G0.dailyChance > 0)) return 0;
+      if (!(G0.everyDays > 0)) return 0;
       var ovs = (this.state && this.state.otherVillages) || [];
       var born = 0;
       for (var i = 0; i < ovs.length; i++) {
@@ -1104,7 +1165,17 @@
         var pop = ov.population | 0;
         if (ov.homePop == null || pop > ov.homePop) ov.homePop = pop;
         if (ov.famine || pop <= 0 || pop >= ov.homePop) continue;
-        if (R() >= G0.dailyChance) continue;
+        // PEOPLE COME FROM SOMEWHERE (Steve 2026-12-17: "ver few things in
+        // this should be 'dice3 driven"): a village refills only from the
+        // finite road (state.roads.nomads), one settler at a time, at most
+        // one every G0.everyDays days per village. No one from nowhere.
+        var rds0 = this._roads();
+        if ((rds0.nomads | 0) <= 0) continue;
+        var dnow = (this.state.scholar || {}).day || 0;
+        if (ov.lastSettlerDay != null && dnow - ov.lastSettlerDay < (G0.everyDays || 21)) continue;
+        if (ov.lastSettlerDay == null) { ov.lastSettlerDay = dnow; continue; }
+        rds0.nomads--; rds0.settled = (rds0.settled | 0) + 1;
+        ov.lastSettlerDay = dnow;
         ov.population = pop + 1; born++;
         // The newcomer is a named adult, so the roster keeps pace with the
         // count and a titan call can find them.
@@ -1132,10 +1203,19 @@
       for (var j = 1; j < src.length; j++) if (src[j].people > best.people) best = src[j];
       return best;
     },
-    // _migFace(ov, name): take one face off a village roster (by name, else
-    // any living adult). Returns the person record taken, or null.
-    _migFace(ov, name) {
+    // _migFace(ov, name, faceId): take one face off a village roster: the
+    // person with that id when given (the applicant themself, or null if
+    // they are no longer there), else by name, else any living adult.
+    // Returns the person record taken, or null.
+    _migFace(ov, name, faceId) {
       if (!Array.isArray(ov.roster) || !ov.roster.length) return null;
+      if (faceId) {
+        for (var f = 0; f < ov.roster.length; f++) {
+          var pf = ov.roster[f];
+          if (pf && pf.id === faceId) return pf.alive !== false ? ov.roster.splice(f, 1)[0] : null;
+        }
+        return null;
+      }
       var at = -1, want = String(name || '').toLowerCase();
       for (var r = 0; want && r < ov.roster.length; r++) {
         var p = ov.roster[r];
@@ -1163,7 +1243,14 @@
         return { ok: true, id: null, name: 'the road', road: true, face: null };
       }
       var src = null;
-      if (opts.taken) {
+      if (opts.faceId) {
+        // A named person of a named village: only they can come, and only
+        // from there (sense review 2026-12-17: _migFace took the wrong one).
+        var fv = this._migVillage(villageId);
+        var here = fv && !fv.extinct && Array.isArray(fv.roster) && fv.roster.some(function (p) { return p && p.id === opts.faceId && p.alive !== false; });
+        if (!here) return { ok: false, reason: 'gone' };
+        src = { id: fv.id };
+      } else if (opts.taken) {
         var tv = this._migVillage(villageId);
         if (tv && !tv.extinct && (tv.population | 0) > 0) src = { id: tv.id };
       } else src = this.migrantFrom(villageId);
@@ -1172,7 +1259,7 @@
       if (!ov) return { ok: false, reason: 'no-one-left' };
       var day = (this.state.scholar || {}).day || 0;
       ov.population = Math.max(0, (ov.population | 0) - 1);
-      var face = this._migFace(ov, name);
+      var face = this._migFace(ov, name, opts.faceId || null);
       var who = name || (face && face.name) || 'One of them';
       ov.lostToHaven = (ov.lostToHaven | 0) + 1;
       ov.news = ov.news || [];

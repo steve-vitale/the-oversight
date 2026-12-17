@@ -35,6 +35,31 @@
     "faminePull": 2
   },
   "_draw": "people choose Haven only when it looks better than home: Haven has room under its housing and is not hungry, and their own village is in famine or stands lower than Haven (villageStandingOf vs regionalStanding). A village in famine sends word faminePull times as often.",
+  "apply": {
+    "threshold": 1,
+    "fade": 0.1,
+    "famine": 0.2,
+    "trouble": 0.067,
+    "partner": 0.15,
+    "tie": 0.01,
+    "name": 0.02,
+    "hateBelow": -30,
+    "heardAtView": 40,
+    "restlessDefault": 0.4,
+    "restless": {
+      "reckless": 1,
+      "curious": 0.9,
+      "bold": 0.8,
+      "hotheaded": 0.7,
+      "anxious": 0.6,
+      "warm": 0.4,
+      "gentle": 0.3,
+      "steady": 0.3,
+      "stoic": 0.2,
+      "cautious": 0.2
+    }
+  },
+  "_apply": "PEOPLE DECIDE TO LEAVE (sense review 2026-12-17: about 59 applications a run off a daily notability roll; Steve: \"People are finite. They must come from another village.\", \"New Villagers can also be nomads or people looking for their family\" and \"ver few things in this should be 'dice3 driven\"). Each adult in a neighbour village carries a resolve to leave (roster p.leaveResolve) that grows every day by what is true for them, per day: famine at home (famine), a home in disorder or feud (trouble), their partner already at Haven (partner, not scaled), tie per resident of Haven who came from their village, and Haven's name as their village knows it (name x opinion/100, only if their village knows Haven: lore, a tie, or Haven's broadcast viewership at heardAtView or more). All but partner are scaled by how restless they are (restless by temperament, restlessDefault otherwise). Resolve is a leaky stock: each day resolve x (1 - fade) + push, so it settles at push / fade; a mild steady pull alone (Haven's name, one tie) never sends anyone, while hunger, a partner gone ahead or several causes together do. A village that thinks Haven at hateBelow or worse sends only the hungry and the lovers. Past threshold, and while Haven draws (draw), the one most set on going sends word; accepted, that person leaves that village (takeMigrant faceId). Rates are agent decisions 2026-12-17: settled resolve is famine 2.0, disorder 0.67, partner 1.5, 0.1 per tie and at most 0.2 from Haven's name, each x restless (partner not); the resulting rate (about 4-7 applications a run on the playloop bot, was 59) is measured in evidence/2026-12-17/raid-sources. genApplicant() with no pick names the one most minded to go today, and only if something real pushes them. Nomads and family seekers come by their own roads (wayfarers, familyArrivalTick); a dying village by collapseMergeTick.",
   "war": {
     "boldAtLeast": 0.6,
     "givingBelow": 0.6
@@ -94,9 +119,9 @@
   },
   "_keep": "A VILLAGE KEEPS ITS CORE (2026-11-18 census: with no floor, Haven drew every neighbour empty by day 43-90 in every run, all of it people choosing Haven; titans, trade, alliances and merges died with them). Voluntary leaving stops while a village holds atLeast people, unless it is in famine. Force (taken, a strike, an overrun) and a collapse merge can still empty it. Steve 2026-11-17: 'People are finite. They must come from another village.'",
   "growth": {
-    "dailyChance": 0.05
+    "everyDays": 21
   },
-  "_growth": "NO CHILDREN (Steve 2026-11-20: \"There aren't supposed to be kids.\"): a village that is not in famine and is below the size it was first seen at takes in one named adult wanderer on a dailyChance roll (about one every three weeks). People stay finite: no village grows past where it began.",
+  "_growth": "NO CHILDREN (Steve 2026-11-20: \"There aren't supposed to be kids.\") AND PEOPLE COME FROM SOMEWHERE (Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\"): a village that is not in famine and is below the size it was first seen at takes in one named adult settler from the finite road (state.roads.nomads; none left, no one comes), at most one every everyDays days (the old dailyChance 0.05 was about one every three weeks). People stay finite: no village grows past where it began.",
   "scatter": {
     "companions": 2,
     "carryKcal": 1200,
@@ -116,6 +141,58 @@
     "skillLevel": 1
   },
   "_scatter": "THE SCATTERING (Steve 2026-12-16: \"Haven fights should be rare, but yes if there's a monster or human raid, we should give people a chance to basically scatter with a couple villagers, get auto added to a party and hope they can find a New Haven that will adopt them before they die to monsters or starve.\"). Read by scatter.js and havenGrowth.js havenRout. WHEN HAVEN BREAKS (coordinator decision 2026-12-16: \"a single unsheltered person caught in a rout should NOT break a Haven. Haven breaks when the raid overwhelms it: most people unsheltered, or the defenders fall. Human raid at 2:1 stays.\"): a rout breaks Haven when more than breakShare of the people at home were caught unsheltered, or every one caught outside is down; short of that Haven stands and those caught outside may run with rout.scatterChance, as before. A human raid breaks it when the raiders outnumber Haven's people humanBreakRatio to one. The bearer and companions villagers (\"a couple\", Steve) form an automatic party, nearest and most trusting first. The rest go home, to a neighbour that thinks well of Haven and has room, or onto the road as named wanderers. The party carries carryKcal each of what the raiders left. ADOPTION GOES THROUGH PEOPLE (coordinator decision 2026-12-16: \"the receiving haven's temperament, trust and spare food decide. A hungry haven takes you in if you bring food or a skill it lacks, and turns you away otherwise; a generous, well-fed one takes you in. The card says it honestly.\"): their stores are read as days of food for their people (pantryKcal / (population x 2000)); under hungryDays, or in famine, they are hungry: the party must bring food (what it carries plus what it lays down, at least bringDays of food for every bed) or a skill they lack (someone in combat, craft, social or strange work as good as their best hands are at the land: the field level of their far record's experts after the days it lived, betrayal.js farRecordKnows, never under skillLevel; their own living is the land), or it is turned away. At wellFedDays or more they have food to spare (+spareBonus), and a giving people (vaCharacter giving at generousAt or more) that does not think poorly of Haven takes the party in. Otherwise it is the exile's petition (betrayal.js petitionVillage: base 50, accepted at 45, noise 10, gifts, reading people) plus opinion/2 (judgeLink), +8/+4 for trust, boundBonus for an active link, handBonus per able companion, (giving - givingMean) x givingWeight for their temperament, minus bedCost per missing bed; one ask per haven per askAgainDays. companions is Steve's word. The adoption numbers are set by simulation (scripts/adopt-numbers-probe.js, capable, screening seeds 61001-61016, 90 days; evidence/2026-12-16/adopt-numbers): a neighbour under 0.25 days of food starves within a week 76% of the time and above it 0-3%, so hungryDays is 0.25; a neighbour's stores are full at four days (catchUpSim keeps no more and shares the rest), so food to spare is wellFedDays 3.75, the full band; bringDays equals hungryDays: a party that brings at least the hungry line for each bed does not thin a hungry pot below it; givingMean is the neighbours' mean giving (0.578) and generousAt its top quarter (0.609). The skill bar follows the far record (the experts' field level: 1 at two weeks lived, 2 by a month, 3 from about seven weeks), which is where the parties a rout makes stand too (their best level in those tracks: median 1 at days 15-30, 2 at 45, 3 at 60-75). The rest are agent decisions 2026-12-16; the adoption rate they give is measured in evidence/2026-12-16/haven-raids.",
-  "adoptKnow": {"turfRing": 2, "byDay": {"days": [0, 15, 30, 45, 60], "field": [0, 9.1, 14.8, 18.5, 22.2], "expertField": [0, 24.5, 41.3, 49.3, 58.3], "practice": [0, 0.3, 0.5, 0.6, 0.9], "expertPractice": [0, 0.5, 0.7, 0.9, 1.3], "places": [0, 5.7, 8.2, 9.5, 10.2]}, "focusTask": {"forager": "forage", "fisher": "fish", "farmer": "garden", "scavenger": null}},
+  "adoptKnow": {
+    "turfRing": 2,
+    "byDay": {
+      "days": [
+        0,
+        15,
+        30,
+        45,
+        60
+      ],
+      "field": [
+        0,
+        9.1,
+        14.8,
+        18.5,
+        22.2
+      ],
+      "expertField": [
+        0,
+        24.5,
+        41.3,
+        49.3,
+        58.3
+      ],
+      "practice": [
+        0,
+        0.3,
+        0.5,
+        0.6,
+        0.9
+      ],
+      "expertPractice": [
+        0,
+        0.5,
+        0.7,
+        0.9,
+        1.3
+      ],
+      "places": [
+        0,
+        5.7,
+        8.2,
+        9.5,
+        10.2
+      ]
+    },
+    "focusTask": {
+      "forager": "forage",
+      "fisher": "fish",
+      "farmer": "garden",
+      "scavenger": null
+    }
+  },
   "_adoptKnow": "THE FAR RECORD'S PEOPLE KNOW THEIR LAND (coordinator 2026-12-16, through people: \"Give an adopted neighbour's people the field tracks and place knowledge their far record implies\"; betrayal.js adoptedKnowFarRecord). When a neighbour becomes the story, each of its people comes to what a home villager knows after as many days as the village lived (byDay, straight lines between the points, held at the last): field-track XP (field for most, expertField for its experts, the first knowledgeProfile.experts seats, measured as the two most practised home villagers), practice in the focus duty (focusTask; practice / expertPractice, the most-practised food duty), the plants of its profile and codex, and that many tiles (places) of its turf (turfRing around the fire, the ground simVillageDay forages) as walked ground, nearest the fire first, with today's expected haul. byDay is the home village measured by scripts/forage-raid-measure.js (knowByDay) on the capable policy, screening seeds 61001-61016, the shipped raid scale, at the days every one of the 16 runs still had a Haven (to day 60; later days hold only the survivors): evidence/2026-12-16/adopt-knowledge."
 }

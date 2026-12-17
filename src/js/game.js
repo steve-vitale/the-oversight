@@ -1669,6 +1669,14 @@
           person = this.genCharacter({ usedNames: this._usedNames || new Set() });
           if (person) {
             if (hint && hint.formerOccupation) person.formerOccupation = hint.formerOccupation;
+            // A real person from a neighbour's roster keeps who they were
+            // (membership genApplicant keepName): name, age, temperament.
+            if (hint && hint.keepName && hint.name) {
+              person.name = hint.name;
+              if (hint.age) person.age = hint.age;
+              if (hint.temperament) { person.personality = person.personality || {}; person.personality.temperament = hint.temperament; }
+              try { if (this._usedNames && this._usedNames.add) this._usedNames.add(hint.name); } catch (e2) { console.warn('[person admission] name', e2 && e2.message); }
+            }
             // A drifter descriptor ("a tired cook") is not a name —
             // genCharacter already minted a real one; keep it.
           }
