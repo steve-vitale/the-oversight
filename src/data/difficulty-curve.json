@@ -254,5 +254,9 @@
         }
       }
     }
+  },
+  "havenRaidRare": {
+    "chanceScale": 0.25,
+    "_doc": "HAVEN FIGHTS ARE RARE (Steve 2026-12-16: \"Haven fights should be rare, but yes if there's a monster or human raid, we should give people a chance to basically scatter\"). Multiplies the day's raid roll (the curve's raidChance plus any overtime step) in havenGrowth.js havenRaidTick. Set by scripts/haven-raid-calibrate.js: the largest scale at which both bots are forced into a fight at Haven at most 0.34 times in 30 days (about once in a 90-day run) on screening seeds 61001+16, 90 days (our reading of rare, agent decision 2026-12-16). Evidence: evidence/2026-12-16/haven-raids."
   }
 }

@@ -211,6 +211,10 @@ const BASELINE = {
   // different death list each time: no single lever restores the old run.
   // Bisected: e972d70af passes the previous pin. Measured twice, identical.
   // Tolerance stays ±25%; no assertion loosened.
+  // Merged with agent/w8's rare Haven raids (chanceScale 0.25, Steve "Haven
+  // fights should be rare"; w8 had re-pinned for it alone): the combined
+  // tree passes this pin, measured twice identical (EAT 19, SEEK 12, FORAGE
+  // 6, HUNT 11, WATER 223, no HAUL; entries 78, maxTrust 58, trustedOpen 6).
   maxTrust: 64,
   entries: 68,
   trustedOpen: 7,

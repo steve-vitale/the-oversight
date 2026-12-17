@@ -1,0 +1,6 @@
+[
+{"id":"forage-percap","file":"src/js/villager-objectives.js","find":"      var feedDrive = (goal === 'feed');","replace":"      var feedDrive = (goal === 'feed');\n      var pantry2 = pantry * 2 / Math.max(1, (resBelief && resBelief.rosterN) || ((v.roster || []).length) || 1);"},
+{"id":"forage-percap","file":"src/js/villager-objectives.js","find":"if (pantry < 4000 || (n.hunger || 0) > 50 || (feedDrive && pantry < 6000) || ff) {","replace":"if (pantry2 < 4000 || (n.hunger || 0) > 50 || (feedDrive && pantry2 < 6000) || ff) {"},
+{"id":"forage-percap","file":"src/js/villager-objectives.js","find":"var w = pantry < 2000 ? 4 : pantry < 4000 ? 2.5 : 1.5;","replace":"var w = pantry2 < 2000 ? 4 : pantry2 < 4000 ? 2.5 : 1.5;"},
+{"id":"forage-percap","file":"src/js/villager-objectives.js","find":"if (prof === 'homebody' && pantry >= 2000 && (n.hunger || 0) <= 60 && !ff) w = 0;","replace":"if (prof === 'homebody' && pantry2 >= 2000 && (n.hunger || 0) <= 60 && !ff) w = 0;"}
+]

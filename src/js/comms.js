@@ -849,7 +849,12 @@
         // the raiders drift off with the crisis — the treeline goes quiet
         try {
           var ms3 = this.worldMonsters ? this.worldMonsters() : [];
-          for (var k = 0; k < ms3.length; k++) if (ms3[k] && ms3[k].lingering) ms3[k].lingering = false;
+          for (var k = 0; k < ms3.length; k++) if (ms3[k] && ms3[k].lingering) {
+            ms3[k].lingering = false;
+            // ...and off Haven's tile (havenGrowth.js raiderWithdraw), not
+            // left standing there to walk onto the bearer.
+            try { if (this.raiderWithdraw) this.raiderWithdraw(ms3[k]); } catch (e2) { console.warn('[comms] moved-on withdraw', e2); }
+          }
         } catch (e) {}
         this.resolveAidCrisis('moved-on');
       }

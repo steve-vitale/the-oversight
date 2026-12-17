@@ -17,7 +17,7 @@
 //   - twenty_blades: the march starts at up to 20 allied blades — the largest army in the game, sized to the fighters the region could field (roads.js titanNeed, Steve 2026-11-19). (code: finale-campaign.js)
 //   - dead_stay_dead: allies slain in a node leave the muster; the next node marches with survivors. (code: finaleResolveNode)
 //   - camp_between: the coalition camps between nodes — player heals 50% of missing, allies 25%. Said aloud. (code: finaleInterlude)
-//   - heart_floor: the heart demands half the starting army (at most 10); a node re-face a quarter (at most 5); below that, re-muster (finaleReinforce) at trust cost. (code: titanEntryGate, heartFloor, nodeFloor)
+//   - heart_floor: the heart demands half the starting army (at most 10); a node re-face a quarter (at most 5); below that, re-muster (finaleReinforce) at trust cost. (code: titanEntryGate, heartFloor, nodeFloor) Alone (roads.js titanAlone), the floors are 0 (Steve 2026-12-16).
 //   - encore_costs: the encore's sacrifice takes items only — memories no longer satisfy it. (code: tbFiSacrifice wrap)
 //   - spoils_are_earned: the crew's tools (Red Pen, Leaked Script, Bad Note) are one-shot buttons in the heart only. (code: finaleCampaignButtons)
 //   - part_two_is_different: bloodied (<50%) starts part two — sky-fall zones, the credits, faster growth, the encore. Never the same fight twice. (code: fiFinaleHeart)
@@ -75,7 +75,14 @@
     try { if (typeof Game.titanNeed === 'function') return Game.titanNeed('finale') || 20; } catch (e) { console.warn('finale start need', e); }
     return 20;
   }
+  // ALONE IS ALLOWED (Steve 2026-12-16; roads.js titanAlone): with nobody
+  // left in the region to send, the march has no floor; Haven goes with
+  // whoever it has.
+  function alone() {
+    try { return typeof Game.titanAlone === 'function' && Game.titanAlone(); } catch (e) { console.warn('finale alone', e); return false; }
+  }
   function heartFloor() {
+    if (alone()) return 0;
     var cap = 10;
     try {
       var def = Game.titanDef ? Game.titanDef('finale') : null;
@@ -84,6 +91,7 @@
     return Math.max(2, Math.min(cap, Math.ceil(startNeed() / 2)));
   }
   function nodeFloor() {
+    if (alone()) return 0;
     return Math.max(2, Math.min(5, Math.ceil(startNeed() / 4)));
   }
 

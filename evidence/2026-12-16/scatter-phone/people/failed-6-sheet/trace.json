@@ -1,0 +1,151 @@
+{
+ "seed": "61101",
+ "results": [
+  {
+   "tag": "390x844",
+   "ok": false,
+   "error": "no way on and no ask: [\"\",\"Stonebridge3 legs away · no room to spare, they think well o\",\"Thornfield5 legs away · they are hungry, and you bring nothi\",\"Emberhold3 legs away · no room to spare, they hardly know yo\",\"Rest at camp today\",\"BloodhoundYour nose changed days ago. Water has a smell now \",\"Green WhisperDays ago the plants started leaning toward you.\",\"Iron GutYour stomach changed this week. Things that should l\"]",
+   "errors": [],
+   "trace": [
+    {
+     "prepared": "newGame + depart; neighbours known; scatterHaven(raid) stands in for a rout; nearest haven opinion 60 / trust 40, warm people, 3.5 days of food",
+     "prep": {
+      "scatter": {
+       "party": 2,
+       "home": 0,
+       "neighbours": 4,
+       "wanderers": 5,
+       "kcal": 3600
+      },
+      "warm": "village_1",
+      "warmName": "Stonebridge"
+     }
+    },
+    {
+     "step": "road dawn",
+     "state": {
+      "day": 1,
+      "at": [
+       3,
+       4
+      ],
+      "over": false,
+      "scattered": true,
+      "scatter": {
+       "day": 1,
+       "party": [
+        "petra_novak",
+        "vasyl_shevchenko"
+       ],
+       "adoptedDay": null,
+       "adoptedBy": null,
+       "history": []
+      },
+      "roster": [
+       "gen_m9s6sg3",
+       "petra_novak",
+       "vasyl_shevchenko"
+      ],
+      "joined": null,
+      "screen": "pl pl-dawn pl-scatter",
+      "fits": true,
+      "buttons": [
+       "",
+       "Stonebridge3 legs away · no room to spare, they think well o",
+       "Thornfield5 legs away · they are hungry, and you bring nothi",
+       "Emberhold3 legs away · no room to spare, they hardly know yo",
+       "Rest at camp today",
+       "BloodhoundYour nose changed days ago. Water has a smell now ",
+       "Green WhisperDays ago the plants started leaning toward you.",
+       "Iron GutYour stomach changed this week. Things that should l"
+      ]
+     }
+    },
+    {
+     "tap": "seek Stonebridge",
+     "sel": "[data-sc-seek=\"village_1\"]",
+     "box": {
+      "x": 20,
+      "y": 297,
+      "w": 350,
+      "h": 71
+     },
+     "inView": true
+    }
+   ]
+  },
+  {
+   "tag": "390x736",
+   "ok": false,
+   "error": "no way on and no ask: [\"\",\"Thornfield3 legs away · no room to spare, they think well of\",\"Stonebridge3 legs away · they are hungry, and you bring noth\",\"Emberhold3 legs away · they are hungry, and you bring nothin\",\"Rest at camp today\"]",
+   "errors": [],
+   "trace": [
+    {
+     "prepared": "newGame + depart; neighbours known; scatterHaven(raid) stands in for a rout; nearest haven opinion 60 / trust 40, warm people, 3.5 days of food",
+     "prep": {
+      "scatter": {
+       "party": 2,
+       "home": 0,
+       "neighbours": 6,
+       "wanderers": 3,
+       "kcal": 3600
+      },
+      "warm": "village_2",
+      "warmName": "Thornfield"
+     }
+    },
+    {
+     "step": "road dawn",
+     "state": {
+      "day": 1,
+      "at": [
+       3,
+       4
+      ],
+      "over": false,
+      "scattered": true,
+      "scatter": {
+       "day": 1,
+       "party": [
+        "elijah_scott",
+        "gen_azxx8iy"
+       ],
+       "adoptedDay": null,
+       "adoptedBy": null,
+       "history": []
+      },
+      "roster": [
+       "gen_fcc7isn",
+       "gen_azxx8iy",
+       "elijah_scott"
+      ],
+      "joined": null,
+      "screen": "pl pl-dawn pl-scatter",
+      "fits": true,
+      "buttons": [
+       "",
+       "Thornfield3 legs away · no room to spare, they think well of",
+       "Stonebridge3 legs away · they are hungry, and you bring noth",
+       "Emberhold3 legs away · they are hungry, and you bring nothin",
+       "Rest at camp today",
+       "Iron GutYour stomach changed this week. Things that should l",
+       "Green WhisperDays ago the plants started leaning toward you.",
+       "Night EyesThe dark stopped bothering you days ago. You see s"
+      ]
+     }
+    },
+    {
+     "tap": "seek Thornfield",
+     "sel": "[data-sc-seek=\"village_2\"]",
+     "box": {
+      "x": 20,
+      "y": 297,
+      "w": 350,
+      "h": 71
+     },
+     "inView": true
+    }
+   ]
+  }
+ ]
+}

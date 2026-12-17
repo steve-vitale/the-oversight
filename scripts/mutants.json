@@ -3290,6 +3290,493 @@
      "cmd": "scripts/test-food-store.js"
     }
    ]
+  },
+  {
+   "id": "haven-scatter-never-breaks",
+   "area": "godpath",
+   "why": "a rout that overwhelms Haven no longer breaks it (Steve 2026-12-16: a monster or human raid lets people scatter); test-haven-scatter must notice",
+   "file": "src/js/havenGrowth.js",
+   "find": "const breaks = overwhelmed && typeof this.scatterHaven === 'function';",
+   "replace": "const breaks = false && overwhelmed && typeof this.scatterHaven === 'function';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-scatter-everyone-runs",
+   "area": "godpath",
+   "why": "the party is no longer \"a couple\" (Steve 2026-12-16): every living villager runs with the bearer",
+   "file": "src/js/scatter.js",
+   "find": "return cands.slice(0, Math.max(0, n == null ? cfg().companions : n));",
+   "replace": "return cands;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-scatter-raid-on-ruin",
+   "area": "godpath",
+   "why": "a Haven that is gone is still raided (no Haven, no raid)",
+   "file": "src/js/havenGrowth.js",
+   "find": "if (this.scatterActive && this.scatterActive()) return false;",
+   "replace": "if (false && this.scatterActive && this.scatterActive()) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-raid-drafts-titans",
+   "area": "godpath",
+   "why": "the raid draft takes titan and campaign pieces again (the census: a Herald met at Haven up to 42 times a run)",
+   "file": "src/js/havenGrowth.js",
+   "find": "try { monsters = monsters.filter(m => !(m.titan || m.campaign || m.networkNode || (this.isTitan && this.isTitan(m.id)))); } catch (e) { console.warn('raid draft titans', e); }",
+   "replace": "/* titans drafted */",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-raiders-stay-at-door",
+   "area": "godpath",
+   "why": "a raider the door met and that still stands stays on Haven's tile and walks onto the bearer (the commonest Haven fight in the census)",
+   "file": "src/js/havenGrowth.js",
+   "find": "        try { this.raiderWithdraw(m); } catch (e) { console.warn('raid withdraw', e); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-scatter-ask-from-afar",
+   "area": "godpath",
+   "why": "a haven can be asked from across the map, not at its own fire",
+   "file": "src/js/scatter.js",
+   "find": "if (dist(this, ov) > 1) {",
+   "replace": "if (false && dist(this, ov) > 1) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-scatter-party-left-outside",
+   "area": "godpath",
+   "why": "adoption takes the bearer in and leaves the party on the road",
+   "file": "src/js/scatter.js",
+   "find": "v.roster = [this.villagerId].concat(party);",
+   "replace": "v.roster = [this.villagerId];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-human-raid-never-breaks",
+   "area": "godpath",
+   "why": "a human raid that overruns Haven two to one no longer scatters it (Steve 2026-12-16: \"a monster or human raid\")",
+   "file": "src/js/villageAgency.js",
+   "find": "if (this.scatterHaven && theirs >= ratio * Math.max(1, left))",
+   "replace": "if (false && this.scatterHaven && theirs >= ratio * Math.max(1, left))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "titan-never-alone",
+   "area": "godpath",
+   "why": "a bled-out region still cannot face a titan (Steve 2026-12-16: \"Yes, alone is allowed\")",
+   "file": "src/js/roads.js",
+   "find": "try { return Math.max(0, this.titanRegionFighters() - this.titanHavenCap()) === 0; }",
+   "replace": "try { return false; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-titan-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "titan-always-alone",
+   "area": "godpath",
+   "why": "the titan gate opens alone while a neighbour still has an adult to send (no solo titans otherwise)",
+   "file": "src/js/roads.js",
+   "find": "try { return Math.max(0, this.titanRegionFighters() - this.titanHavenCap()) === 0; }",
+   "replace": "try { return true; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-titan-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "titan-alone-finale-floors",
+   "area": "godpath",
+   "why": "alone, the finale march keeps its floors and can never start",
+   "file": "src/js/finale-campaign.js",
+   "find": "try { return typeof Game.titanAlone === 'function' && Game.titanAlone(); } catch (e) { console.warn('finale alone', e); return false; }",
+   "replace": "return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-titan-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "vassal-bot-never-pays",
+   "area": "instruments",
+   "why": "the vassal-road bot never pays tribute: every vassal-road measurement would read a bond in arrears",
+   "file": "scripts/policies/reference-vassal.js",
+   "find": "if (pantryKcal(Game) > trib * 2) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-vassal-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "vassal-bot-deaf-to-calls",
+   "area": "instruments",
+   "why": "the vassal-road bot never hears its primary's call",
+   "file": "scripts/policies/reference-vassal.js",
+   "find": "    Game.answerDemand(link.id, true);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-vassal-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-scatter-seek-needs-road",
+   "area": "godpath",
+   "why": "a scattered party can only walk to a haven over ground it already knows, so a known fire past the fog is never reachable",
+   "file": "src/js/journeys.js",
+   "find": " || (lost() ? route(from, { x: v.x, y: v.y }, true, true) : null);",
+   "replace": ";",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-scatter-adopt-drops-food",
+   "area": "godpath",
+   "why": "a party taken in loses the food it still carried instead of bringing it into the new stores",
+   "file": "src/js/scatter.js",
+   "find": "        ov.pantryKcal = (ov.pantryKcal || 0) + still;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-cast-draws-titan-pieces",
+   "area": "godpath",
+   "why": "a feast's draw or a wanderer can be a titan's campaign piece (the finale's crew), refused at every face with no muster behind it",
+   "file": "src/js/game.js",
+   "find": "          for (const n of nodes) { const nid = typeof n === 'string' ? n : (n && (n.monster || n.id)); if (nid) titanIds[nid] = true; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "journey-visit-fires-merge",
+   "area": "godpath",
+   "why": "two havens whose ways read the same (unknown ground, then an epithet) collapse into one choice, so a scattered party cannot walk to one it knows",
+   "file": "src/js/journeys.js",
+   "find": "      const key = (tv ? tv + ':' : '') + (plans[i].names || []).join('>');",
+   "replace": "      const key = (plans[i].names || []).join('>');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "vassal-bot-accord-blocks",
+   "area": "instruments",
+   "why": "a first accord left waiting blocks every proposal, so the vassal bot never bows in a real run (0 proposals in 16 runs before the fix)",
+   "file": "scripts/policies/reference-vassal.js",
+   "find": "    Game.answerAccord(how);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-vassal-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-scatter-one-caught-breaks",
+   "area": "godpath",
+   "why": "any one villager caught outside breaks Haven again (coordinator decision 2026-12-16: a single unsheltered person caught in a rout should not break a Haven)",
+   "file": "src/js/havenGrowth.js",
+   "find": "const overwhelmed = unsheltered.length > 0 && (unsheltered.length > breakShare * home.length || able.length === 0);",
+   "replace": "const overwhelmed = unsheltered.length > 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-haven-rout.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-scatter-defenders-never-fall",
+   "area": "godpath",
+   "why": "a few caught outside and all of them down no longer breaks Haven (\"or the defenders fall\")",
+   "file": "src/js/havenGrowth.js",
+   "find": "(unsheltered.length > breakShare * home.length || able.length === 0)",
+   "replace": "(unsheltered.length > breakShare * home.length)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "adopt-hungry-takes-anyone",
+   "area": "godpath",
+   "why": "a hungry haven no longer turns away a party that brings neither food nor a skill it lacks",
+   "file": "src/js/scatter.js",
+   "find": "if (!bringsFood && !skill) { verdict = 'never';",
+   "replace": "if (false) { verdict = 'never';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "adopt-generous-no-promise",
+   "area": "godpath",
+   "why": "a generous, well-fed haven no longer takes the party in (it goes back to the roll)",
+   "file": "src/js/scatter.js",
+   "find": "if (giving >= C.generousAt && op > -10) verdict = 'sure';",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "adopt-skill-blind",
+   "area": "godpath",
+   "why": "a skilled hand in the party never counts as a skill the hungry haven lacks",
+   "file": "src/js/scatter.js",
+   "find": "    if (best) best.name = best.id === g.villagerId ? 'you' : name(g, best.id);\n    return best;",
+   "replace": "    return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "adopt-card-hides-hunger",
+   "area": "godpath",
+   "why": "the haven card no longer says they are hungry or have food to spare (\"the card says it honestly\")",
+   "file": "src/js/scatter.js",
+   "find": "(j.hungry ? ' · hungry' : j.wellFed ? ' · food to spare' : '')",
+   "replace": "''",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "adopt-know-nothing",
+   "area": "godpath",
+   "why": "an adopted neighbour's people know nothing their far record lived (coordinator 2026-12-16: give them the field tracks and place knowledge it implies)",
+   "file": "src/js/betrayal.js",
+   "find": "try { this.adoptedKnowFarRecord(ov, people); } catch",
+   "replace": "try { void 0; } catch",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-adopt-knowledge.js"
+    }
+   ]
+  },
+  {
+   "id": "adopt-know-no-experts",
+   "area": "godpath",
+   "why": "the far record's experts know no more than the rest",
+   "file": "src/js/betrayal.js",
+   "find": "at(expert ? 'expertField' : 'field', lived)",
+   "replace": "at('field', lived)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-adopt-knowledge.js"
+    }
+   ]
+  },
+  {
+   "id": "adopt-know-whole-turf",
+   "area": "godpath",
+   "why": "every adopted person knows the whole turf, more than a home villager has walked in as many days",
+   "file": "src/js/villager-brain.js",
+   "find": "count = count == null ? Infinity : Math.max(0, count | 0);",
+   "replace": "count = Infinity;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-adopt-knowledge.js"
+    }
+   ]
+  },
+  {
+   "id": "adopt-know-not-nearest",
+   "area": "godpath",
+   "why": "the far record's walked ground is not nearest the fire first",
+   "file": "src/js/villager-brain.js",
+   "find": "return (a.d - b.d) || (a.h - b.h);",
+   "replace": "return (a.h - b.h);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-adopt-knowledge.js"
+    }
+   ]
+  },
+  {
+   "id": "carry-forgets-knowledge",
+   "area": "godpath",
+   "why": "Haven's carried people (fold-in, scattered party) arrive blank: tracks, skills, plants and walked ground left behind",
+   "file": "src/js/betrayal.js",
+   "find": "this.carryPersonKnowledge(old, v, id);",
+   "replace": "void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-adopt-knowledge.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "carry-shares-record",
+   "area": "godpath",
+   "why": "a carried person's knowledge is the archived village's own object, so new learning rewrites the old village's closed record",
+   "file": "src/js/betrayal.js",
+   "find": "v[k][id] = copyOf(src[id]);",
+   "replace": "v[k][id] = src[id];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-adopt-knowledge.js"
+    }
+   ]
+  },
+  {
+   "id": "adopt-skill-bar-flat",
+   "area": "godpath",
+   "why": "a skill they lack no longer follows the far record (their best hands at the land), a fixed level instead",
+   "file": "src/js/scatter.js",
+   "find": "return Math.max(C.skillLevel, lvl);",
+   "replace": "return C.skillLevel;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-home-pinned",
+   "area": "gardens",
+   "why": "the beds are read from the first Haven tile again, so an adopted fire has no garden of its own",
+   "file": "src/js/game.js",
+   "find": "const t = this.tileAt(h.x, h.y);",
+   "replace": "const t = this.tileAt(4, 4);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-home.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-home-ignores-village",
+   "area": "gardens",
+   "why": "home stops following the village the bearer lives in (always the first Haven)",
+   "file": "src/js/gardenCultivation.js",
+   "find": "return { x: v.px ?? 4, y: v.py ?? 4 };",
+   "replace": "return { x: 4, y: 4 };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-home.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-gate-old-tile",
+   "area": "gardens",
+   "why": "the work gate opens only on tile (4,4) again, so the bearer at an adopted fire can never break ground or harvest",
+   "file": "src/js/gardenCultivation.js",
+   "find": "this.map.px !== home.x || this.map.py !== home.y)",
+   "replace": "this.map.px !== 4 || this.map.py !== 4)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-home.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-bed-dirt-old-tile",
+   "area": "gardens",
+   "why": "a bed broken at the adopted fire turns the old Haven ground to dirt",
+   "file": "src/js/game.js",
+   "find": "this.genDetail(h.x, h.y)[y][x] = 'dirt';",
+   "replace": "this.genDetail(4,4)[y][x] = 'dirt';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-home.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-keeper-old-tile",
+   "area": "gardens",
+   "why": "only a resident standing on the first Haven tile can keep the garden, so an adopted fire's people never can",
+   "file": "src/js/gardenCultivation.js",
+   "find": "return node?.nx===home.x&&node?.ny===home.y&&",
+   "replace": "return node?.nx===4&&node?.ny===4&&",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-home.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-casters-old-tile",
+   "area": "gardens",
+   "why": "green hands cast on the beds only from the first Haven tile",
+   "file": "src/js/gardenCultivation.js",
+   "find": "return n?.nx===home.x&&n?.ny===home.y;};",
+   "replace": "return n?.nx===4&&n?.ny===4;};",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-home.js"
+    }
+   ]
   }
  ]
 }

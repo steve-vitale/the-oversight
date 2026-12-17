@@ -45,15 +45,42 @@ const K = require('./lib'), T = K.reporter('haven-rout');
     says.restore();
     T.ok('the village breaks', !!out && out.standing === 4, JSON.stringify(out));
     T.ok('the stores are sacked by pantryTake', pantry(S.v) < p0 && out.kcal > 0 && Math.abs(out.kcal - p0 * R0.pantryTake) < 1000, `${p0} -> ${pantry(S.v)}`);
-    T.ok('those who ran are gone from Haven, and land in other villages', S.v.roster.length === r0 - out.scattered.length && region() === g0, JSON.stringify({ ran: out.scattered.length, r0, now: S.v.roster.length }));
+    // Since 2026-12-16 the rout breaks Haven outright (scatter.js; Steve:
+    // "scatter with a couple villagers, get auto added to a party"): the
+    // bearer and the party stay on the roster, on the road; everyone else
+    // leaves it, to a home village, a neighbour or the road. (Before: each
+    // unsheltered villager at home ran off with migration.json
+    // rout.scatterChance and Haven stood on; test updated with the change.)
+    const sc = out && out.scatter;
+    const party = sc ? sc.party : [];
+    const landed = sc ? sc.home.length + sc.neighbours.length + sc.wanderers.length : -1;
+    T.ok('those who ran are gone from Haven; only the bearer and the party stay on its roster', !!sc && S.v.roster.length === 1 + party.length && landed === r0 - 1 - party.length && out.scattered.length === landed && G.scatterActive(), JSON.stringify({ ran: out.scattered.length, party: party.length, r0, now: S.v.roster.length }));
     T.ok('it is said aloud', says.some(l => /Haven breaks/.test(l)));
-    T.ok('never the bearer, never the people away', S.v.roster.includes(G.villagerId) && S.npcs.slice(0, 9).every(id => S.v.roster.includes(id)));
+    T.ok('never the bearer; the party is the couple at home, never the people away', S.v.roster.includes(G.villagerId) && party.length === Math.min(2, S.npcs.length - 9) && party.every(id => S.npcs.slice(9).includes(id)));
+    const villages = sc ? sc.home.length + sc.neighbours.length : 0;
+    T.ok('nobody vanishes: those who reach a village are counted there', region() === g0 - (sc ? sc.wanderers.length : 0), JSON.stringify({ g0, now: region(), villages, wanderers: sc && sc.wanderers.length }));
   }
   {
-    // over many nights, scattering lands near scatterChance of the unsheltered at home
-    let ran = 0, could = 0;
-    for (let i = 0; i < 40; i++) { const S = scene({ raiders: 8, away: 5 }); could += S.npcs.length - 5; ran += G.havenRout(S.raiders, S.hx, S.hy).scattered.length; }
-    T.ok('scattering happens at about scatterChance', Math.abs(ran / could - R0.scatterChance) < 0.12, (ran / could).toFixed(2));
+    // Over many nights with someone unsheltered at home: Haven breaks every time.
+    let broke = 0;
+    for (let i = 0; i < 40; i++) { const S = scene({ raiders: 8, away: 5 }); const o = G.havenRout(S.raiders, S.hx, S.hy); if (o && o.scatter) broke++; }
+    T.ok('a rout with most at home caught outside breaks Haven every time', broke === 40, `${broke}/40`);
+  }
+  {
+    // Two caught outside, the rest sheltered at home (coordinator decision
+    // 2026-12-16: one or two caught out do not break a Haven): Haven stands,
+    // and those caught outside run off at about scatterChance, as before.
+    let ran = 0, could = 0, broke = 0;
+    for (let i = 0; i < 60; i++) {
+      const S = scene({ raiders: 8, away: 0 });
+      const out = new Set(S.npcs.slice(0, 2));
+      G.isSheltered = (id) => !out.has(id);
+      const o = G.havenRout(S.raiders, S.hx, S.hy);
+      if (o && o.scatter) broke++;
+      could += 2; ran += o ? o.scattered.length : 0;
+    }
+    T.ok('two caught outside among many sheltered: Haven never breaks', broke === 0, `${broke}/60`);
+    T.ok('those caught outside run at about scatterChance', Math.abs(ran / could - R0.scatterChance) < 0.12, (ran / could).toFixed(2));
   }
 
   T.section('controls');

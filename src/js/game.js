@@ -23863,7 +23863,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // gardenPlots(): the haven tile's plots. Plots live on the haven tile —
     // home is where the garden is.
     gardenPlots() {
-      const t = this.tileAt(4, 4);
+      // the beds behind the hall of the village you live in (gardenHome)
+      const h = this.gardenHome ? this.gardenHome() : { x: 4, y: 4 };
+      const t = this.tileAt(h.x, h.y);
       if (!t) return [];
       t.plots = t.plots || [];
       return t.plots;
@@ -23906,7 +23908,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const gate = this.gardenGate('make');
       if (!gate.ok) { this.say(gate.reason); return null; }
       const {x,y} = this.gardenSlot(plots.length);
-      this.genDetail(4,4)[y][x] = 'dirt';
+      { const h = this.gardenHome ? this.gardenHome() : { x: 4, y: 4 }; this.genDetail(h.x, h.y)[y][x] = 'dirt'; }
       const scholar = this.state.scholar;
       scholar.kcal = Math.max(0, (scholar.kcal || 0) - 120);
       plots.push({ pid: null, plantedDay: 0, lastTend: 0, lastHarvest: 0, weeds: 0, dead: false });
@@ -34685,7 +34687,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           v.scattered = true;
           try { this.state.runEnd = { reason: 'village-lost', why: 'scattered', day: (this.state.scholar || {}).day || 0 }; } catch (e) {}
           this.over = true; this.villageLost = true;
-          this.say(`Haven couldn\'t hold. On the ${famineLimit === 3 ? 'third' : 'fifth'} hungry day, people started walking — in different directions. The scattering, again.`);
+          // On the road (scatter.js), the food they carried ran out first.
+          if (this.scatterActive && this.state.scatter && !this.state.scatter.adoptedDay) this.say(`The road was longer than the food. On the ${famineLimit === 3 ? 'third' : 'fifth'} hungry day, the last of Haven's people stopped walking together. The scattering, again.`);
+          else this.say(`Haven couldn\'t hold. On the ${famineLimit === 3 ? 'third' : 'fifth'} hungry day, people started walking — in different directions. The scattering, again.`);
           this.wipe();
         }
       } else {
@@ -37010,6 +37014,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (k.charAt(0) === '_') return;
           titanIds[k] = true;
           if (tdefs[k] && tdefs[k].monster) titanIds[tdefs[k].monster] = true;
+          // A titan's campaign pieces too (the finale's crew and opening):
+          // the haven-fights census (2026-12-16) saw a feast's cast draw
+          // THE COMMERCIAL BREAK to Haven's edge, a titan piece no muster
+          // stood behind, refused at every face for the rest of the run.
+          const nodes = (tdefs[k] && tdefs[k].campaign && tdefs[k].campaign.nodes) || [];
+          for (const n of nodes) { const nid = typeof n === 'string' ? n : (n && (n.monster || n.id)); if (nid) titanIds[nid] = true; }
         });
       } catch (e) {}
       const pool = this.data.monsters.filter(m => (m.wave || 1) <= wave && m.waterAffinity !== 'in' && !titanIds[m.id]);
