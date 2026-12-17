@@ -27,6 +27,9 @@
   // yours near their fire about a quarter of the time; you are seen at
   // theirs about a third of the time. Two lines per haven.
   const RATES = { theftNear: 0.25, theftReach: 6, seen: 0.35, lines: 2, lineReach: 2, trustLost: 4, tensionGained: 8 };
+  // The data's own copy (early-variety.json "snares") overrides these, so a
+  // panel can vary them without touching code.
+  const R = () => Object.assign({}, RATES, ((Game.data || {}).earlyVariety || {}).snares || {});
   const NOT_WILD = /^(haven|village|ruin|building|street|plaza)$/;
   const day = () => ((Game.state && Game.state.scholar) || {}).day || 1;
   const dist = (a, b) => Math.abs((a.x || 0) - (b.x || 0)) + Math.abs((a.y || 0) - (b.y || 0));
@@ -148,12 +151,12 @@
       L.stolenByUs++;
       const known = ov && (!this.knowsVillage || this.knowsVillage(ov));
       const whose = known ? ov.name + "'s" : "somebody else's";
-      if (ov && Math.random() < RATES.seen) {
-        ov.trust = Math.max(0, (ov.trust || 0) - RATES.trustLost);
+      if (ov && Math.random() < R().seen) {
+        ov.trust = Math.max(0, (ov.trust || 0) - R().trustLost);
         ov.commons = ov.commons || { strainUs: 0, strainThem: 0, tension: 0, deal: null, depleteMult: 1, strainTiles: [], rumorStage: 0 };
-        ov.commons.tension = Math.min(100, (ov.commons.tension || 0) + RATES.tensionGained);
+        ov.commons.tension = Math.min(100, (ov.commons.tension || 0) + R().tensionGained);
         L.seen++;
-        this.say(`You work the ${an.name.toLowerCase()} out of ${whose} snare, and somebody on the ridge sees you do it. They will tell it at their fire tonight. (Trust -${RATES.trustLost}.)`);
+        this.say(`You work the ${an.name.toLowerCase()} out of ${whose} snare, and somebody on the ridge sees you do it. They will tell it at their fire tonight. (Trust -${R().trustLost}.)`);
       } else {
         this.say(`You work the ${an.name.toLowerCase()} out of ${whose} snare and reset the wire the way you found it. Nobody saw. You think.`);
       }
@@ -182,9 +185,9 @@
         }
         // Set new lines until they keep their number.
         let have = mine.length;
-        for (let k = 0; k < 6 && have < RATES.lines; k++) {
-          const x = ov.x + Math.floor(Math.random() * (2 * RATES.lineReach + 1)) - RATES.lineReach;
-          const y = ov.y + Math.floor(Math.random() * (2 * RATES.lineReach + 1)) - RATES.lineReach;
+        for (let k = 0; k < 6 && have < R().lines; k++) {
+          const x = ov.x + Math.floor(Math.random() * (2 * R().lineReach + 1)) - R().lineReach;
+          const y = ov.y + Math.floor(Math.random() * (2 * R().lineReach + 1)) - R().lineReach;
           if (y < 0 || y >= tiles.length || x < 0 || x >= tiles[y].length) continue;
           if (!this.isWildTile(x, y)) continue;
           const t = tiles[y][x];
@@ -278,7 +281,7 @@
           const spot = at || { x: self.map.px, y: self.map.py };
           let near = null, nd = Infinity;
           for (const ov of self._villages()) { const d = dist(ov, spot); if (d < nd) { nd = d; near = ov; } }
-          const p = near ? RATES.theftNear * Math.max(0, 1 - nd / RATES.theftReach) : 0;
+          const p = near ? R().theftNear * Math.max(0, 1 - nd / R().theftReach) : 0;
           if (near && Math.random() < p) {
             const inv = self.state.scholar.inventory;
             const last = inv[inv.length - 1];

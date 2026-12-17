@@ -555,6 +555,21 @@ function pickChoice(a) {
   if (!open.length) return null;
   return rnd() < 0.6 ? open[0] : open[Math.floor(rnd() * open.length)];
 }
+// The Table as a last chance (C13). The shared judgment (table-judgment.js)
+// waits for a strong door or day 125; a play-loop Haven usually falls well
+// before either, so the seat it waited for is never taken. A player who sees
+// Haven going under takes the seat while it is still there: when the pantry
+// is under two days and Haven has fewer people than a week ago, or is down to
+// five. PL_TABLE_STRICT=1 keeps the shared judgment alone (for an A/B).
+function tableLastChance(P, ctx) {
+  if (process.env.PL_TABLE_STRICT === '1') return false;
+  const st = P.status() || {};
+  const d = (P.st().scholar || {}).day || 0;
+  const n = st.rosterCount || 0;
+  const weekAgo = (ctx.plRosterHist || {})[d - 7];
+  const days = st.pantryDays == null ? 0 : st.pantryDays;
+  return (n > 0 && n <= 5) || (days < 2 && weekAgo != null && n < weekAgo);
+}
 function eveningAsks(P, ctx) {
   const seen = {};
   for (let i = 0; i < 6 && !P.over() && !P.inCombat(); i++) {
@@ -569,7 +584,8 @@ function eveningAsks(P, ctx) {
       const seat = a.choices.find(x => x.id === 'seat' && x.ok !== false);
       if (!seat) continue;
       bump(ctx, 'plTableReady');
-      if (!P.tableJudge()) { bump(ctx, 'plTableWaits'); continue; }
+      if (!P.tableJudge() && !tableLastChance(P, ctx)) { bump(ctx, 'plTableWaits'); continue; }
+      if (!P.tableJudge()) bump(ctx, 'plTableLastChance');
       c = seat;
     } else if (a.kind === 'titan') {
       const by = re => a.choices.find(x => re.test(x.id));
@@ -687,6 +703,8 @@ function evening(P, ctx) {
   try {
     const days = P.status().pantryDays || 0;
     bump(ctx, 'plEvenings');
+    // Haven's head-count by day, for the Table's last chance.
+    (ctx.plRosterHist = ctx.plRosterHist || {})[(P.st().scholar || {}).day || 0] = P.status().rosterCount || 0;
     eveningAsks(P, ctx);
     if (P.over() || P.inCombat()) return;
     if (P.st().scholar.tableChoices) tableScreen(P, ctx);
