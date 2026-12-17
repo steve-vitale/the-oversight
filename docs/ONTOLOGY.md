@@ -1196,7 +1196,7 @@ HAVEN'S WORK, DONE BY ITS PEOPLE (Steve 2026-12-17: "upkeep houldnt be numbers u
 - work_not_numbers: upkeep never draws kcal from the pantry; its cost is the workers' day, the wood and the stone (code: havenUpkeepDay; villagePressure.js pressureDaily)
 - zero_early: no wear and no extra burn while the curve's upkeepPer is 0, and none for a Haven at or under upkeepBase (code: upkeepScale)
 - never_everyone: at most maxShare of the fit villagers at Haven work upkeep in a day (code: havenUpkeepDay)
-- food_first: while Haven is hungry (havenHungerLevel above 0) mending and building wait; only the wood the fire and the boiling need is cut; under a muster the sheltered only mend and build inside (code: havenUpkeepDay)
+- food_first: while Haven is hungry (havenHungerLevel above 0) the cistern and the carriers wait; wood and mending go on; under a muster the sheltered only mend and build inside (code: havenUpkeepDay)
 - each_job_matters: wood feeds the fire and the boiling, a cold night without it hurts; mending holds work speed; the cistern and the carriers cut hauling (code: havenUpkeepDay, toolsFactor, waterCarryL)
 
 **Consumes:** curveAt(), isLeanSeason(), season(), seasonWaterFactor(), npcIds(), vpOf(), npcGoal(), isSheltered(), havenHungerLevel(), say(), playerAtHaven(), displayName(), creditDeed()

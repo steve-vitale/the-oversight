@@ -99,16 +99,17 @@ const K = require('./lib'), T = K.reporter('haven-work');
   const om = G.havenUpkeepDay();
   G.isSheltered = shel;
   T.ok('a muster: the sheltered mend inside, nobody walks out to cut wood', om.mended > 0 && om.cut === 0, JSON.stringify(om));
-  // A hungry Haven goes for food first: no mending or building, only the
-  // wood the fire needs. Control: the same day fed mends.
+  // A hungry Haven goes for food first: the cistern and the carriers wait;
+  // wood and mending go on. Control: the same day fed builds.
   const hl = G.havenHungerLevel; G.havenHungerLevel = () => 1;
-  v.wood = 0; v.havenWork = { wear: 60 };
-  const oh = G.havenUpkeepDay();
+  const kit0 = v.waterKit, cap0 = v.waterCapL;
+  v.waterKit = 'buckets'; v.waterCapL = 40; v.wood = 500; v.stone = 100; v.havenWork = { wear: 0 };
+  const oh = []; for (let i = 0; i < 4; i++) oh.push(G.havenUpkeepDay());
   G.havenHungerLevel = hl;
-  T.ok('a hungry Haven: mending and building wait, wood is still cut', oh.mended === 0 && !oh.built.length && oh.cut > 0 && oh.hungry === true, JSON.stringify(oh));
-  v.wood = 0; v.havenWork = { wear: 60 };
-  const of = G.havenUpkeepDay();
-  T.ok('control: fed, the same day mends', of.mended > 0 && of.hungry === false, JSON.stringify(of));
+  T.ok('a hungry Haven: the cistern and the carriers wait', v.waterKit === 'buckets' && v.waterCapL === 40 && oh.every(o => o.hungry === true && !o.built.length), JSON.stringify(oh.map(o => o.built)));
+  const of = []; for (let i = 0; i < 4; i++) of.push(G.havenUpkeepDay());
+  T.ok('control: fed, the same days build', of.some(o => o.built.length > 0) && of[0].hungry === false, JSON.stringify(of.map(o => o.built)));
+  v.waterKit = kit0; v.waterCapL = cap0;
 
   T.section('5. each job matters');
   const cold = G.havenColdNow; G.havenColdNow = () => true;

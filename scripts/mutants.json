@@ -4999,14 +4999,14 @@
    ]
   },
   {
-   "id": "hw-hungry-still-mends",
+   "id": "hw-hungry-still-builds",
    "area": "brain",
-   "why": "a hungry Haven goes for food first; here it still spends its day mending",
+   "why": "a hungry Haven goes for food first; here it still digs the cistern while the pantry is low",
    "edits": [
     {
      "file": "src/js/havenWork.js",
-     "find": "if (!hungry) for (let i = 0; i < mendJobs; i++) jobs.push('mend');",
-     "replace": "for (let i = 0; i < mendJobs; i++) jobs.push('mend');"
+     "find": "if (!hungry && extra > 0 && cap / (2 * Math.max(1, living)) < (cis.targetDays || 3)) jobs.push('cistern');",
+     "replace": "if (extra > 0 && cap / (2 * Math.max(1, living)) < (cis.targetDays || 3)) jobs.push('cistern');"
     }
    ],
    "checks": [
