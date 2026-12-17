@@ -4896,6 +4896,123 @@
      "cmd": "scripts/godpath/test-leaver-lands.js"
     }
    ]
+  },
+  {
+   "id": "footing-open-ground-falls",
+   "area": "brain",
+   "why": "open ground never throws a walker",
+   "file": "src/js/villager-objectives.js",
+   "find": "var f = FOOTING[ground] || 0;",
+   "replace": "var f = FOOTING[ground] || 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trip-falls.js"
+    }
+   ]
+  },
+  {
+   "id": "footing-temper-ignored",
+   "area": "brain",
+   "why": "a bold walker falls sooner than a careful one",
+   "file": "src/js/villager-objectives.js",
+   "find": "var tf = temp === 'bold' ? 1.5 : temp === 'cautious' ? 0.6 : 1;",
+   "replace": "var tf = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trip-falls.js"
+    }
+   ]
+  },
+  {
+   "id": "footing-skill-ignored",
+   "area": "brain",
+   "why": "a practised field hand keeps their feet longer",
+   "file": "src/js/villager-objectives.js",
+   "find": "/ (1 + 0.5 * lvl);",
+   "replace": "/ 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trip-falls.js"
+    }
+   ]
+  },
+  {
+   "id": "footing-dark-ignored",
+   "area": "brain",
+   "why": "the dark throws walkers sooner",
+   "file": "src/js/villager-objectives.js",
+   "find": "* (night ? 2 : 1) *",
+   "replace": "* 1 *",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trip-falls.js"
+    }
+   ]
+  },
+  {
+   "id": "footing-hurts-leavers",
+   "area": "brain",
+   "why": "a walk-out is not Haven's to hurt",
+   "file": "src/js/villager-objectives.js",
+   "find": "if (!away || away.purpose === 'leave') return null;",
+   "replace": "if (!away) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trip-falls.js"
+    }
+   ]
+  },
+  {
+   "id": "mishap-bypasses-hurt",
+   "area": "brain",
+   "why": "a trip fall goes through hurtVillager",
+   "file": "src/js/villager-objectives.js",
+   "find": "try { this.hurtVillager(vid, taken, \"a wound that wouldn't close\"); }",
+   "replace": "try { v.health[vid] = Math.max(0, cur - taken); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trip-falls.js"
+    }
+   ]
+  },
+  {
+   "id": "forager-no-look",
+   "area": "brain",
+   "why": "a forage trip home runs the forager's look at the land",
+   "file": "src/js/game.js",
+   "find": "this.villagerCuriousExamine(rid, { working: true });",
+   "replace": "this.villagerCuriousExamine(rid);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trip-falls.js"
+    }
+   ]
+  },
+  {
+   "id": "examine-working-ignored",
+   "area": "brain",
+   "why": "a forager looks whatever their curiosity",
+   "file": "src/js/game.js",
+   "find": "if (!(curC === 'curious' || curC === 'hungry-to-learn') && !(opts && opts.working)) return;",
+   "replace": "if (!(curC === 'curious' || curC === 'hungry-to-learn')) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trip-falls.js"
+    }
+   ]
+  },
+  {
+   "id": "ambient-armful-from-nowhere",
+   "area": "food",
+   "why": "ambientSocial adds no food from nowhere",
+   "file": "src/js/game.js",
+   "find": "line = `${fa} sorts what came in today into the store, unasked. Somebody has to.`;",
+   "replace": "this.stockPantry(100, 'Foraged food'); line = `${fa} sorts what came in today into the store, unasked. Somebody has to.`;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trip-falls.js"
+    }
+   ]
   }
  ]
 }

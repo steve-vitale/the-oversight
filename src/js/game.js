@@ -1780,13 +1780,53 @@
     // species and they know it by sight; the village learns what its curious
     // members stare at. Teaching stays the fast path. Called from the assigned
     // forage resolution AND the ambient villageLives loop (policy-independent).
-    villagerCuriousExamine(vid) {
+    // foragerBringsSample(vid): a forager home from the land (you are at
+    // Haven) brings you a sample of a plant they know and your book lacks
+    // (the first such, by their own knowledge), or, knowing nothing new to
+    // you, says where a plant they know is holding. Moved from villageLives'
+    // roll (sense review 2026-12-17 #13): it follows a real forage trip.
+    // Returns the plant id given, or null.
+    foragerBringsSample(vid) {
+      const codex = ((this.state.codex || {}).plants) || {};
+      let known = [];
+      try { known = (typeof this.plantsKnownBy === 'function') ? (this.plantsKnownBy(vid) || []) : []; } catch (e) { console.warn('[forage] sample known', e); known = []; }
+      const first = this.displayName(vid);
+      const fresh = known.filter(pid => !codex[pid]);
+      for (const pid of fresh) {
+        // TEACH SOURCE HONESTY (longsim knowledge 2026-10-11): 'sample',
+        // teacher name in teacherName.
+        if (this.identifyPlant(pid, 'sample', first)) {
+          this.say(`${first} brought you a sample. The ${this.journalName()} grows.`);
+          return pid;
+        }
+      }
+      if (!known.length) return null;
+      // DISCOVERY ECHO (journey-scale-r2 2026-10-14): a known plant holding
+      // on the land, named by what you know (plantDisplayName). Which plant
+      // and which words follow the day and the person, not a roll.
+      const sid = String(vid) + ':' + (((this.state.scholar || {}).day) || 0);
+      let h = 0;
+      for (let i = 0; i < sid.length; i++) h = ((h << 5) - h + sid.charCodeAt(i)) | 0;
+      h = Math.abs(h);
+      const pn = this.plantDisplayName(known[h % known.length]);
+      const holds = [
+        `"${pn} is coming back thick on the damp slope. Not new — but it's holding."`,
+        `"Walked past a good stand of ${String(pn).toLowerCase()}. Worth remembering where."`,
+        `"The ${String(pn).toLowerCase()} patch is fruiting again. Somebody should get out there."`,
+      ];
+      this.say(`${first}: ${holds[Math.floor(h / 7) % holds.length]}`);
+      return null;
+    },
+    villagerCuriousExamine(vid, opts) {
       const v = this.state.village;
       if (!v || !vid) return;
       let personC = null;
       try { personC = this.getPerson ? this.getPerson(vid) : null; } catch (e) {}
       const curC = personC && personC.personality && personC.personality.curiosity;
-      if (!(curC === 'curious' || curC === 'hungry-to-learn')) return;
+      // opts.working: a forager back from the land looks at what grew
+      // there whatever their curiosity (sense review #13: working the land
+      // teaches); otherwise only the curious stop to look.
+      if (!(curC === 'curious' || curC === 'hungry-to-learn') && !(opts && opts.working)) return;
       if (!(this.data.plants || []).length) return;
       v.fieldNotes = v.fieldNotes || {};
       v.sharedKnowledge = v.sharedKnowledge || {};
@@ -18128,11 +18168,22 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               const dgEasedR = this._depositGateHoldback(rid, kcal - keptR, 'return');
               const depKcalR = kcal - keptR - dgEasedR;
               if (depKcalR > 0) this.stockPantry(depKcalR, 'Foraged food', {harvestShares:this.harvestOrigin(rid), foodKind:'plant'});
-              // Only announce if you're at Haven to see it.
-              if (this.map.px === hx && this.map.py === hy) {
-                if (dgEasedR > 0) this.say(`🌿 ${first} returns from foraging the wilds: +${depKcalR} kcal to the pantry — the shelves are full, so ${dgEasedR} kcal is eaten at the fire instead.`);
-                else this.say(`🌿 ${first} returns from foraging the wilds: +${kcal} kcal to the pantry.`);
+              // Only announce if you're at Haven to see it. A haul of a
+              // thousand or more is the day of their life (the old ambient
+              // BIG DAY line, now from a real trip: sense review #13).
+              const fHome = this.map.px === hx && this.map.py === hy;
+              if (fHome) {
+                const bigDay = kcal >= 1000 ? ` ${first} had the day of their life out there.` : '';
+                if (dgEasedR > 0) this.say(`🌿 ${first} returns from foraging the wilds: +${depKcalR} kcal to the pantry — the shelves are full, so ${dgEasedR} kcal is eaten at the fire instead.${bigDay}`);
+                else this.say(`🌿 ${first} returns from foraging the wilds: +${kcal} kcal to the pantry.${bigDay}`);
               }
+              // WORKING THE LAND TEACHES (moved from villageLives' roll, sense
+              // review #13): a forager looks hard at what grows on the ground
+              // they worked (villagerCuriousExamine, three looks to learn),
+              // and, if you are home, brings you a sample of a plant they
+              // know and your book lacks.
+              try { if (this.villagerCuriousExamine) this.villagerCuriousExamine(rid, { working: true }); } catch (eC) { console.warn('[objectives] forager examine', eC); }
+              if (fHome) { try { if (this.foragerBringsSample) this.foragerBringsSample(rid); } catch (eS) { console.warn('[objectives] forager sample', eS); } }
               this.bumpTrust(rid, 1, 'foraged the wilds for the village');
               // XP COVERAGE (2026-11-14): food carried home from the wilds
               // is the deed table's "foraging" for the one who carried it —
@@ -20132,9 +20183,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } else if (r < 0.5 && cheer) {
         line = `${fa} got the fire going big ${tod}. There's almost a party feeling. Almost.`;
       } else if (r < 0.6) {
-        // practical: someone does something useful, visibly
-        this.stockPantry(100, 'Foraged food');
-        line = `${fa} came back with an armful of something edible, unprompted. (+100 kcal pantry)`;
+        // practical: someone does something useful, visibly. (Sense review
+        // 2026-12-17 #13: this used to add 100 kcal from nowhere to a
+        // randomly picked person's name. Food comes from real trips now;
+        // what is left here is the work of putting it away.)
+        line = `${fa} sorts what came in today into the store, unasked. Somebody has to.`;
       } else {
         line = [
           `${fa} is staring into the fire like it owes them answers.`,
@@ -30574,201 +30627,23 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // LIVING WORLD: the village experiments on its own (longsim knowledge
       // 2026-10-11) — cautious testing of unknowns, in the open, by the fire.
       try { this.villagerExperimentBeat(present); } catch (e) {}
-      // UNIFIED PERSON SYSTEM (idle-village sim 2026-10-09): the old filter
-      // (!data.villagers.find) matched NOBODY after hydration moved every
-      // roster member into data.villagers — the home village silently stopped
-      // sending anyone out and the pantry starved with zero autonomous
-      // income. Any unassigned roster member (not the player) lives their day.
-      // DEAD IS DEAD (break-it travel r12, sibling): corpses don't live
-      // their day — a dead villager must never be picked to "come back
-      // with kcal".
-      const people = (v.roster || []).filter(id => id !== this.villagerId && !((this.getPerson(id) || {}).dead));
-      if (!people.length) return;
-      // LEADER: assigned villagers are out working — they don't do random things.
-      const asg = v.assignments || {};
-      const waterPartners = this.waterFavorCompanions?.() || [];
-      const free = people.filter(id => !asg[id] && !waterPartners.includes(id) && !this.companyFavorHolding?.(id));
-      if (!free.length) return;
-      const n = 1 + (Math.random() < 0.4 ? 1 : 0);
-      for (let i = 0; i < n; i++) {
-        const id = free[Math.floor(Math.random() * free.length)];
-        const person = this.getPerson(id);
-        if (!person) continue;
-        // CURIOSITY (Steve 2026-10-09): the curious examine as they live their
-        // day — policy-independent. Assignments aren't the only way villagers
-        // work, so the ambient loop carries it too.
-        try { this.villagerCuriousExamine(id); } catch (e) {}
-        // KNOWLEDGE GATING (dialog-gating 2026-10-11): ambient narration never
-        // leaks true names — displayName gives the earned name or a descriptor.
-        const first = this.displayName(id);
-        const r = Math.random();
-        const pers = person.personality || { sharing: 'pragmatic', temperament: 'steady' };
-        // PERSONALITY: selfish keeps more (shares 50%), generous shares all, pragmatic shares 80%.
-        // bold: bigger hauls, more wounds. cautious: smaller, safer.
-        // KEPT, NOT VANISHED (agent decision on Q25, 2026-12-16): they carry
-        // the whole haul home; their own share by sharing style and
-        // temperament (foodStore.js keepHaul) goes into their own store. The
-        // old flat share (selfish 50%, pragmatic 80%) let the rest vanish.
-        const shareMult = this.keepHaul ? 1 : (pers.sharing === 'selfish' ? 0.5 : pers.sharing === 'generous' ? 1.0 : 0.8);
-        const boldMult = pers.temperament === 'bold' ? 1.3 : pers.temperament === 'cautious' ? 0.7 : 1.0;
-        if (r < 0.05) {
-          // BIG DAY: someone has the day of their life.
-          const kcal = Math.round((1500 + Math.floor(Math.random() * 1001)) * boldMult * shareMult);
-          // COMPETITION: they depleted a real tile. the world is shared.
-          // (2026-10-05: was called without coords — a silent no-op. Home turf
-          // is the village's turf: pass haven so the depletion is real.)
-          // DEPLETION 2026-10-10: the take scales with the ground's health —
-          // even a great day on tired ground is a smaller great day.
-          const depBig = this.depleteRandomTile(Math.ceil(kcal / 200), v.px ?? 4, v.py ?? 4);
-          const kcalBig = Math.round(kcal * this.vigorYieldMult(depBig.avgVigor));
-          // DEPOSITGATE (2026-10-22, axis food-economy): the BIG DAY deposit
-          // eases when the pantry reads plentiful — half still lands in the
-          // pantry, half is eaten at the fire. Behavioral at the decision,
-          // never a post-hoc trim; the line names the true split.
-          const ckBig = this.catchKind ? this.catchKind(person, id, v) : null;
-          const keptBig = this.keepHaul ? this.keepHaul(id, kcalBig, ckBig) : 0;
-          const dgEasedBig = this._depositGateHoldback(id, kcalBig - keptBig, 'bighaul');
-          const depBigKcal = kcalBig - keptBig - dgEasedBig;
-          if (depBigKcal > 0) this.stockPantry(depBigKcal, 'Foraged food', ckBig ? { foodKind: ckBig.foodKind } : undefined);
-          // VILLAGER XP (Steve 2026-10-09): acting like a player earns.
-          try { this.creditDeed && this.creditDeed(id, 'foraging'); } catch (e) { console.warn('[tracks] deed', e); }
-          if (present) {
-            if (dgEasedBig > 0) this.say(`${first} had the day of their life — ${kcalBig} kcal. The pantry can't take it all: ${depBigKcal} kcal goes in, ${dgEasedBig} kcal is eaten at the fire.${keptBig > 0 ? ' (Kept some back too, you suspect.)' : ''}`);
-            else this.say(`${first} had the day of their life — ${kcalBig} kcal. Two days of food from one person.${keptBig > 0 ? ' (Kept some back, you suspect.)' : ''}`);
-          }
-        } else if (r < 0.35) {
-          // brings food: a real haul. from the world, not thin air.
-          const kcal = Math.round((400 + Math.floor(Math.random() * 401)) * boldMult * shareMult);
-          // DEPLETION 2026-10-10: tired ground, smaller haul.
-          const depH = this.depleteRandomTile(Math.ceil(kcal / 200), v.px ?? 4, v.py ?? 4);
-          const kcalH = Math.round(kcal * this.vigorYieldMult(depH.avgVigor));
-          // DEPOSITGATE (2026-10-22): same class as the BIG DAY — the routine
-          // haul eases when the pantry reads plentiful (half to the pantry,
-          // half eaten at the fire). The line names the true split.
-          const ckH = this.catchKind ? this.catchKind(person, id, v) : null;
-          const keptH = this.keepHaul ? this.keepHaul(id, kcalH, ckH) : 0;
-          const dgEasedH = this._depositGateHoldback(id, kcalH - keptH, 'bighaul');
-          const depHKcal = kcalH - keptH - dgEasedH;
-          if (depHKcal > 0) this.stockPantry(depHKcal, 'Foraged food', ckH ? { foodKind: ckH.foodKind } : undefined);
-          // VILLAGER XP (Steve 2026-10-09): acting like a player earns.
-          try { this.creditDeed && this.creditDeed(id, 'foraging'); } catch (e) { console.warn('[tracks] deed', e); }
-          if (present) {
-            if (dgEasedH > 0) this.say(`${first} came back with ${kcalH} kcal of something edible. The pantry can't take it all — ${depHKcal} kcal in, ${dgEasedH} kcal eaten at the fire.`);
-            else this.say(`${first} came back with ${kcalH} kcal of something edible. The pantry breathes.${keptH > 0 ? ' (Not all of it went in.)' : ''}`);
-          }
-          // KNOWLEDGE SPREAD (Steve 2026-10-09, tweak B): working the land
-          // teaches. A forager who brings food home learned SOMETHING about
-          // what grows where — and what they learn, the village can learn
-          // (sharedKnowledge feeds firesideTeaching).
-          try {
-            const known = this.plantsKnownBy(id, v);
-            if (known.length < 12 && Math.random() < 0.35 && (this.data.plants || []).length) {
-              const cands = this.data.plants.filter(pl => !known.includes(pl.id));
-              if (cands.length) {
-                const pl = cands[Math.floor(Math.random() * cands.length)];
-                if (this.villagerLearnsPlant(id, pl.id, 'foraging')) {
-                  v.sharedKnowledge = v.sharedKnowledge || {};
-                  if (!v.sharedKnowledge[pl.id]) {
-                    v.sharedKnowledge[pl.id] = { discoveredBy: id, day: this.state.scholar.day, level: 1 };
-                  }
-                }
-              }
-            }
-          } catch (e) {}
-        } else if (r < 0.5) {
-          // wounded: health bars. -15 to -28 per bad day.
-          // SURVIVAL-ATTRITION (2026-10-10): was -20 to -35 — a single bad
-          // roll plus a sick day killed villagers who never saw a fight.
-          // Wounds still hurt and still stack; they stop one-shotting the unlucky.
-          v.health = v.health || {};
-          const curH = v.health[id] !== undefined ? v.health[id] : 100;
-          const dmg = 15 + Math.floor(Math.random() * 14);
-          // leech: when an ally is hurt near you, you take half. They owe you. (They know it.)
-          let dmgTaken = dmg;
-          if (this.hasAbility('leech') && this.isSafeTile(this.map.px, this.map.py)) {
-            const half = Math.ceil(dmg / 2);
-            dmgTaken = dmg - half;
-            this.state.scholar.health = Math.max(1, this.state.scholar.health - half);
-            const vt = this.state.village.trust || {}; vt[id] = Math.min(100, (vt[id] || 10) + 5);
-            this.say(`You step in front of ${first}. You take ${half} of it. They owe you. (leech: trust +5)`);
-            this.noteAbilityUse('leech');
-          }
-          // KNOWLEDGE (2026-11-14): Wound Care L3 (unlock field_surgery) — a
-          // wound that would not close, closed. When you are at Haven and a
-          // villager's wound would take them to 0, you hold them at 1.
-          let _surgery = false;
-          if (dmgTaken > 0 && curH - dmgTaken <= 0 && curH > 0 && this.playerAtHaven() && this.hasKnowledgeUnlock('field_surgery')) {
-            dmgTaken = curH - 1; _surgery = true;
-          }
-          v.health[id] = Math.max(0, curH - dmgTaken);
-          if (_surgery) this.say(`${first}'s wound would not close — so you close it. Boiled thread, steady hands, an hour you will not forget. ${first} lives. (Field surgery: held at 1 health.)`);
-          if (v.health[id] <= 0) {
-            // DEAD IS DEAD (2026-10-08): wound deaths route through the real
-            // death pipeline — corpse, gossip, dead mark. No silent roster removals.
-            try { if (this.registerDeath) this.registerDeath({ kind: 'villager', villagerId: id, name: person.name, cause: 'a wound that wouldn\'t close', killerId: null }); } catch (e) {}
-            try { if (this.removeVillager) this.removeVillager(id, 'killed'); } catch (e) {}
-            try { if (this.seedGossip) this.seedGossip('death', { who: id }, []); } catch (e) {}
-            // MEMORIAL ROLL (journey-succession r34 2026-10-22): the dead mark.
-            // registerDeath makes the corpse; v.fallen is the memorial roll —
-            // without this push a wound death left no record (grief, gossip
-            // and the Codex page fired; the census undercounted). Mirrors the
-            // hurtVillager path's fallen push.
-            try { v.fallen = v.fallen || []; v.fallen.push({ villagerId: id, day: this.state.scholar.day, cause: 'a wound that wouldn\'t close', name: this.fallenName(id) }); } catch (e) {}
-            if (present) {
-              // DEATH-LITURGY (2026-10-21): grief coda, not a headcount.
-              this.say(this.griefLine(id, this.displayName(id), ' is gone. The wound was too much.'));
-            } else {
-              // you weren't there to mourn. They'll tell you when you're back.
-              const sch = this.state.scholar;
-              sch.awayNews = sch.awayNews || [];
-              if (sch.awayNews.length < 8) sch.awayNews.push(`💀 ${this.displayName(id)} died while you were gone — a wound that wouldn't close.`);
-            }
-            try { this.deathGriefBeat(id); } catch (e) {}
-            delete v.health[id];
-          } else {
-            if (present) this.say(`${first} is hurt — a fall, a thorn, a bad step. (health ${v.health[id]}/100)`);
-          }
-        } else if (r < 0.65) {
-          // discovers something (adds to codex if new!) — someone brings YOU a
-          // sample. Presence-gated: no samples delivered five nodes away.
-          if (present) {
-            const undiscovered = this.data.plants.filter(p => !this.state.codex.plants[p.id]);
-            if (undiscovered.length && Math.random() < 0.3) {
-              const p = undiscovered[Math.floor(Math.random() * undiscovered.length)];
-              // TEACH SOURCE HONESTY (longsim knowledge 2026-10-11): 'sample',
-              // teacher name in teacherName.
-              if (this.identifyPlant(p.id, 'sample', first)) {
-                this.say(`${first} brought you a sample. The ${this.journalName()} grows.`);
-              }
-            } else {
-              // DISCOVERY ECHO (journey-scale-r2 2026-10-14): person.line is
-              // not a real field — the old line rendered `Name: "undefined"`.
-              // The villager found something worth mentioning: a known plant
-              // holding on the land (name knowledge-gated via
-              // plantDisplayName), or a read of the ground itself.
-              let dline = null;
-              try {
-                const known = (typeof this.plantsKnownBy === 'function') ? (this.plantsKnownBy(id) || []) : [];
-                if (known.length) {
-                  const kp = known[Math.floor(Math.random() * known.length)];
-                  const pn = this.plantDisplayName(kp);
-                  const holds = [
-                    `"${pn} is coming back thick on the damp slope. Not new — but it's holding."`,
-                    `"Walked past a good stand of ${String(pn).toLowerCase()}. Worth remembering where."`,
-                    `"The ${String(pn).toLowerCase()} patch is fruiting again. Somebody should get out there."`,
-                  ];
-                  dline = holds[Math.floor(Math.random() * holds.length)];
-                }
-              } catch (e) {}
-              if (!dline) dline = `"Walked the far treeline. Nothing new, but the ground's talking — the good stuff keeps to the damp hollows."`;
-              this.say(`${first}: ${dline}`);
-            }
-          }
-        } else {
-          // barter/economy flavor
-          if (present) this.say(`${first} traded something with someone for something else. The barter economy stirs.`);
-        }
-      }
+      // ONE BRAIN (sense review 2026-12-17 #13; Steve 2026-12-17: "very few
+      // things in this should be dice driven"). This loop used to pick one
+      // or two unassigned villagers a day, away or not, and roll their day:
+      // 5% a big haul, 30% a haul, 15% a wound of 15-28, then a sample or a
+      // barter line. Nothing they chose or did decided it. Each beat now
+      // comes from the villager's own committed day (villager-objectives.js):
+      //   - hauls: the forage trip's return (npcNodeTravel, vbrainForageYield:
+      //     the ground they chose and what they know), voiced as the day of
+      //     their life when it is one;
+      //   - wounds: falls on the trip's own ground (objFooting: the ground,
+      //     the dark, their temperament and field skill), through
+      //     hurtVillager, with leech and field surgery when you are beside
+      //     them (villagerMishap);
+      //   - plants: a forager learns the ground they worked (curious examine
+      //     on the forage return), and brings you a sample of what they know
+      //     and you don't;
+      //   - barter: two people who sit together on a visit trade.
     },
 
     // village metabolism: every mouth eats, a few hands provide. the rates add up.
