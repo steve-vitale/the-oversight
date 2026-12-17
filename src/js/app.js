@@ -449,14 +449,14 @@
         const used = rel.used || {};
         const sickN = Object.keys((Game.state.village || {}).sick || {}).length;
         const triageBtn = !used.triage ? ` <button class="btn sm" data-beat="rel:triage" title="800 kcal from the pantry; the sick mend 2 days sooner">⛺ Triage tents (800 kcal)</button>` : '';
-        const rationsBtn = !used.rations ? ` <button class="btn sm ghost" data-beat="rel:rations" title="Half rations, 3 days, everyone — mood to strained">🗳️ Rationing vote</button>` : '';
-        // The emergency hunt is a real hunt (safetynets.js reliefHuntPlan): who
-        // goes, where, how long. The rally the speech offers has its button.
+        const rationsBtn = !used.rations ? ` <button class="btn sm ghost" data-beat="rel:rations" title="Half rations, 3 days, everyone: the bins stretch, people go hungry, mood to strained">🗳️ Rationing vote</button>` : '';
+        // The hunt is the hunt duty (safetynets.js reliefHuntPlan): the best
+        // hunters are asked onto it. The rally the speech offers has its button.
         let huntPlan = null;
         try { huntPlan = !used.hunt && Game.reliefHuntPlan ? Game.reliefHuntPlan() : null; } catch (e) { console.warn('[relief] hunt plan', e); }
-        const huntTitle = huntPlan && huntPlan.ok ? `${huntPlan.hunters.length} hunters to the ${huntPlan.where}, ${huntPlan.dist} off, about ${huntPlan.parts * 6} hours; real game, real risk` : ((huntPlan && huntPlan.why) || '');
-        const huntBtn = !used.hunt ? ` <button class="btn sm ghost" data-beat="rel:hunt" title="${esc(huntTitle)}"${huntPlan && huntPlan.ok ? '' : ' disabled'}>🏹 Emergency hunt</button>` : '';
-        const rallyBtn = !used.rally ? ` <button class="btn sm ghost" data-beat="rel:rally" title="Second shift, 3 days: food work +50%; the speaker -12 health, workers -2 a day">🔥 Rally</button>` : '';
+        const huntTitle = huntPlan && huntPlan.ok ? `Ask the ${huntPlan.hunters.length} best hunters onto the hunt duty; they may refuse; real game, real risk` : ((huntPlan && huntPlan.why) || '');
+        const huntBtn = !used.hunt ? ` <button class="btn sm ghost" data-beat="rel:hunt" title="${esc(huntTitle)}"${huntPlan && huntPlan.ok ? '' : ' disabled'}>🏹 Send the hunters</button>` : '';
+        const rallyBtn = !used.rally ? ` <button class="btn sm ghost" data-beat="rel:rally" title="Second shift, 3 days: food duties worked twice; the speaker -12 health, workers -2 a day">🔥 Rally</button>` : '';
         const kindName = { sickness: 'the fever', raid: 'the raid\'s aftermath', storm: 'the storm\'s aftermath', hunger: 'the empty bins' }[rel.kind] || 'the crisis';
         out.push(`<div class="statrow beat-open">🛟 <b>${esc(rel.speaker || 'Someone')}</b> proposes relief for ${kindName}:${triageBtn}${rationsBtn}${huntBtn}${rallyBtn} <button class="btn sm ghost" data-beat="rel:dismiss">Endure it plain</button></div>`);
       }

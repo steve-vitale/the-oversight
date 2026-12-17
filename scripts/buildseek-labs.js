@@ -96,26 +96,30 @@ const RUN = {
     const G = await fresh(seed);
     if (arm === 'storm') { const top = 60000 - G.pantryKcal(); if (top > 0) G.stockPantry(top, 'lab stock'); }
     G.raiseRelief(arm, {});
+    // A Haven that trusts its leader (staged, w12): on day 1 every hunter
+    // refuses a stranger's order, which says nothing about the hunt itself.
+    { const v = G.state.village || {}; v.trust = v.trust || {}; for (const id of residents(G)) v.trust[id] = Math.max(v.trust[id] || 0, 60); }
+    const hunting0 = new Set(Object.entries((G.state.village || {}).assignments || {}).filter(([, a]) => a && a.task === 'hunt').map(([id]) => id));
     const p0 = G.pantryKcal(), t0 = G._absTick();
     const r = G.havenAnswer ? (() => { const a = (G.havenAsks ? G.havenAsks() : []).find(x => x.kind === 'relief'); return a ? G.havenAnswer(a.id, 'hunt') : G.answerRelief('hunt'); })() : G.answerRelief('hunt');
     const roster = ((G.state.village || {}).roster || []).length;
     const kcalAdded = Math.round(G.pantryKcal() - p0), ticks = G._absTick() - t0;
-    // Follow the answer home (w12): a real hunt sends hunters out and its meat
-    // arrives when they return, so the answer's spot delta is not the whole of
-    // it. Pass the game's own days (up to 6) and read what the hunt brought,
-    // how long it took and what it took from the wildlife.
-    let back = null, meat = 0;
-    const hunt0 = G.state.reliefHunt, out = !!(hunt0 && !hunt0.done);
-    if (out) {
-      const ret = G.reliefHuntReturn, stock = G.stockPantry;
-      G.reliefHuntReturn = function () { const x = ret.apply(this, arguments); if (x && !back) back = Object.assign({ tick: G._absTick() }, x); return x; };
-      G.stockPantry = function (k, label) { if (label === 'Emergency hunt meat') meat += k || 0; return stock.apply(this, arguments); };
+    // Follow the answer out (w12): the hunt is the hunt duty now, so the
+    // answer itself makes nothing and its meat comes from the duty, part by
+    // part, off the real wildlife. Pass two of the game's days and read what
+    // the hunters it put on the duty brought home.
+    const sent = Object.entries((G.state.village || {}).assignments || {}).filter(([id, a]) => a && a.task === 'hunt' && !hunting0.has(id)).map(([id]) => id);
+    let meat = 0, resolutions = 0;
+    if (sent.length) {
+      const roa = G.resolveOneAssignment, stock = G.stockPantry;
+      let cur = null;
+      G.resolveOneAssignment = function (vid, a) { const prev = cur; cur = sent.includes(vid) && a && a.task === 'hunt' ? vid : null; if (cur) resolutions++; try { return roa.apply(this, arguments); } finally { cur = prev; } };
+      G.stockPantry = function (k) { if (cur) meat += k || 0; return stock.apply(this, arguments); };
       const idle = { id: 'lab-idle' };
-      for (let d = 0; d < 6 && !back; d++) await H.quietLog(() => H.runDays(G, idle, { days: 1 }));
+      await H.quietLog(() => H.runDays(G, idle, { days: 2 }));
     }
     return { arm, roster, answered: !!r, kcalAdded, ticks, pantry0: Math.round(p0), daysOfFoodForRoster: Math.round(kcalAdded / Math.max(1, roster * 2000) * 10) / 10,
-      huntersOut: out ? hunt0.hunters.length : 0,
-      returned: !!back, meatHome: Math.round(meat), ticksToReturn: back ? back.tick - t0 : null, kills: back ? Object.values(back.kills || {}).reduce((t, n) => t + n, 0) : 0, hunterHurt: back ? Object.keys(back.hurt || {}).length : 0 };
+      trustStaged: 60, huntersSent: sent.length, dutyHunts2d: resolutions, dutyMeat2d: Math.round(meat) };
   },
   async bank(arm, seed) {
     const G = await fresh(seed);

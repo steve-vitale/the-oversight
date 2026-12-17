@@ -180,17 +180,17 @@
       ask: (G, p) => {
         const used = p.used || {}, choices = [];
         if (!used.triage) choices.push(ch('triage', 'Triage tents (800 kcal)', 'From the pantry; the sick mend 2 days sooner'));
-        if (!used.rations) choices.push(ch('rations', 'Rationing vote', 'Half rations, 3 days, everyone — mood to strained'));
-        // The emergency hunt is a real hunt (safetynets.js reliefHuntPlan): the
-        // card names how many go, where, and how long. The rally the speech
-        // offers is here too (answerRelief 'rally').
+        if (!used.rations) choices.push(ch('rations', 'Rationing vote', 'Half rations, 3 days: hungry, mood strained'));
+        // The hunt is the hunt duty (safetynets.js reliefHuntPlan): the best
+        // hunters are asked onto it and may refuse; nothing is made at the
+        // press. The rally the speech offers is here too (answerRelief 'rally').
         if (!used.hunt) {
           let hp = null;
           try { hp = G.reliefHuntPlan ? G.reliefHuntPlan() : null; } catch (e) { console.warn('[havenLife] hunt plan', e && e.message); }
           const ok = !!(hp && hp.ok);
-          choices.push(ch('hunt', ok ? `Emergency hunt (${hp.hunters.length} go)` : 'Emergency hunt', ok ? `To the ${hp.where}, ${hp.dist} off; ~${hp.parts * 6}h; real risk` : '', ok, ok ? '' : ((hp && hp.why) || 'No one to send')));
+          choices.push(ch('hunt', ok ? `Send the hunters (${hp.hunters.length})` : 'Send the hunters', ok ? 'Onto the hunt duty; real game, real risk' : '', ok, ok ? '' : ((hp && hp.why) || 'No one to send')));
         }
-        if (!used.rally) choices.push(ch('rally', 'Rally: a second shift', '3 days, food work +50%; everyone runs ragged'));
+        if (!used.rally) choices.push(ch('rally', 'Rally: a second shift', 'Food duties worked twice, 3 days; all run ragged'));
         choices.push(ch('dismiss', 'Endure it plain'));
         const kindName = { sickness: 'the fever', raid: 'the raid\'s aftermath', storm: 'the storm\'s aftermath', hunger: 'the empty bins' }[p.kind] || 'the crisis';
         return { eyebrow: 'Relief', text: `${p.speaker || 'Someone'} proposes relief for ${kindName}:`, choices };

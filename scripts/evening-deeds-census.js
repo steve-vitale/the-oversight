@@ -111,11 +111,16 @@ async function one(seed, days, arm) {
   wrapAns('havenPersonDo', function (vid, act) { return 'person:' + act; });
   wrapAns('havenGatherDo', function (id) { return 'gather:' + String(id).split(':')[0]; });
   // The emergency hunt's meat as it reaches the bins (at the answer in the
-  // old hunt, when the hunters come home in the real one), and each runner's
-  // fate (review 2026-12-17 findings 11 and 17).
-  const hunts = { n: 0, kcal: 0, hurt: 0, empty: 0 }, runners = {};
+  // old hunt, when the hunters came home in the 2026-12-17 expedition), the
+  // hunt duty's meat ('Game meat', every hunt duty) and the old rally's
+  // +50% line; and each runner's fate (review 2026-12-17 findings 11 and 17).
+  const hunts = { n: 0, kcal: 0, hurt: 0, empty: 0, dutyKcal: 0, rallyKcal: 0 }, runners = {};
   const sp0 = G.stockPantry;
-  if (typeof sp0 === 'function') G.stockPantry = function (kcal, label) { if (label === 'Emergency hunt meat') hunts.kcal += Math.round(kcal || 0); return sp0.apply(this, arguments); };
+  if (typeof sp0 === 'function') G.stockPantry = function (kcal, label) {
+    const k = Math.round(kcal || 0);
+    if (label === 'Emergency hunt meat') hunts.kcal += k; else if (label === 'Game meat') hunts.dutyKcal += k; else if (label === 'Rally second shift') hunts.rallyKcal += k;
+    return sp0.apply(this, arguments);
+  };
   const ar0 = G.answerRelief;
   if (typeof ar0 === 'function') G.answerRelief = function (opt) { const r = ar0.apply(this, arguments); if (opt === 'hunt' && r === 'hunt') hunts.n++; return r; };
   const rh0 = G.reliefHuntReturn;

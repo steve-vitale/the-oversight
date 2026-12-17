@@ -5301,71 +5301,6 @@
    ]
   },
   {
-   "id": "relief-hunt-from-nowhere",
-   "area": "prey",
-   "why": "the emergency hunt drops roster x 4,000 kcal into the bins the moment it is called, as it did (review 2026-12-17 finding 11: roster x 4,000 kcal from nowhere, 86k a hunt; Steve 2026-12-17: food is tied to real work); test-relief-hunt.js must see no food arrive at once",
-   "file": "src/js/safetynets.js",
-   "find": "        return this.reliefHuntGo(plan);",
-   "replace": "        try { this.stockPantry(Math.round((v.roster || []).length * 4000), 'Emergency hunt meat', { pieceKcal: 500 }); } catch (e) {}\n        return this.reliefHuntGo(plan);",
-   "checks": [
-    {
-     "cmd": "scripts/test-relief-hunt.js"
-    }
-   ]
-  },
-  {
-   "id": "relief-hunt-prey-untouched",
-   "area": "prey",
-   "why": "the hunt's kills never come off the ground, so the same animals feed hunt after hunt (review 2026-12-17 finding 11: roster x 4,000 kcal from nowhere, 86k a hunt; Steve 2026-12-17: food is tied to real work); test-relief-hunt.js must see the kills leave the tile",
-   "file": "src/js/safetynets.js",
-   "find": "          wl[an.id] -= 1;",
-   "replace": "          ;",
-   "checks": [
-    {
-     "cmd": "scripts/test-relief-hunt.js"
-    }
-   ]
-  },
-  {
-   "id": "relief-hunt-trade-ignored",
-   "area": "prey",
-   "why": "a hunter's trade does not count, so the party is whoever is healthiest, as the old hunt picked it (review 2026-12-17 finding 11: roster x 4,000 kcal from nowhere, 86k a hunt; Steve 2026-12-17: food is tied to real work); test-relief-hunt.js must see the trained hunter lead",
-   "file": "src/js/safetynets.js",
-   "find": "        if (tier === 1.4) sk += K.tier14; else if (tier === 1.2) sk += K.tier12;",
-   "replace": "        if (false) sk += 0;",
-   "checks": [
-    {
-     "cmd": "scripts/test-relief-hunt.js"
-    }
-   ]
-  },
-  {
-   "id": "relief-hunt-wound-rolled",
-   "area": "prey",
-   "why": "who the hunt hurts is a roll again, the old 25% (Steve 2026-12-17: \"very few things in this should be dice driven\"); test-relief-hunt.js must see the boar hurt exactly the weakest, and a master bring it home clean",
-   "file": "src/js/safetynets.js",
-   "find": "          if (RELIEF_HUNT.dangerous.indexOf(an.behavior) >= 0 && top < need * RELIEF_HUNT.masterAt) {",
-   "replace": "          if (Math.random() < 0.25) {",
-   "checks": [
-    {
-     "cmd": "scripts/test-relief-hunt.js"
-    }
-   ]
-  },
-  {
-   "id": "relief-rally-missing",
-   "area": "prey",
-   "why": "the rally the relief speech offers is missing from the play-loop card (review 2026-12-17 finding 11); test-relief-hunt.js must see the rally on the card",
-   "file": "src/js/havenLife.js",
-   "find": "        if (!used.rally) choices.push(ch('rally',",
-   "replace": "        if (false) choices.push(ch('rally',",
-   "checks": [
-    {
-     "cmd": "scripts/test-relief-hunt.js"
-    }
-   ]
-  },
-  {
    "id": "aid-runner-road-ignored",
    "area": "combat",
    "why": "the runner gets through whatever stands on the road, so the road never kills (Steve 2026-12-17: \"very few things in this should be dice driven\": a runner's death comes from the actual road and threats); test-aid-comms must see the runner meet the thing at the far door",
@@ -5599,6 +5534,97 @@
     }
    ],
    "mustKill": "Steve: \"Paint a path towards functional godhood.\""
+  },
+  {
+   "id": "relief-hunt-from-nowhere",
+   "area": "prey",
+   "why": "the hunt answer stocks roster x 4,000 kcal at once, as the 2026-10-13 hunt_scales rule did (Steve 2026-12-17: \"Idk what emergency hunt or long table are or where they came from. Sound like they aren't actually needed\"; coordinator 2026-12-17: no relief option makes food); test-relief-hunt.js must see no food at the answer and the detector see no gain",
+   "file": "src/js/safetynets.js",
+   "find": "        rel.used.hunt = true;\n",
+   "replace": "        rel.used.hunt = true;\n        try { this.stockPantry(Math.round((v.roster || []).length * 4000), 'Emergency hunt meat', { pieceKcal: 500 }); } catch (e) {}\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-relief-hunt.js"
+    }
+   ]
+  },
+  {
+   "id": "relief-hunt-skips-duty",
+   "area": "prey",
+   "why": "the hunt answer says the hunters took it up but never puts them on the hunt duty, nor lets them refuse (Steve 2026-12-17: \"Idk what emergency hunt or long table are or where they came from. Sound like they aren't actually needed\"; coordinator 2026-12-17: no relief option makes food); test-relief-hunt.js must see the refusal and the three on the duty",
+   "file": "src/js/safetynets.js",
+   "find": "          try { ar = this.assignTask(plan.hunters[hi], 'hunt'); }",
+   "replace": "          try { ar = { ok: true }; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-relief-hunt.js"
+    }
+   ]
+  },
+  {
+   "id": "relief-hunt-trade-ignored",
+   "area": "prey",
+   "why": "the hunters are named without the hunt duty's own competence, so the trained hunter can be passed over (Steve 2026-12-17: \"Idk what emergency hunt or long table are or where they came from. Sound like they aren't actually needed\"; coordinator 2026-12-17: no relief option makes food); test-relief-hunt.js must see the trained hunter lead",
+   "file": "src/js/safetynets.js",
+   "find": "try { c = this.villagerCompetence(cands[i], 'hunt'); }",
+   "replace": "try { c = 1; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-relief-hunt.js"
+    }
+   ]
+  },
+  {
+   "id": "relief-hunt-takes-the-hunting",
+   "area": "prey",
+   "why": "the hunters named include someone already on the hunt duty, so the answer adds no hunter (Steve 2026-12-17: \"Idk what emergency hunt or long table are or where they came from. Sound like they aren't actually needed\"; coordinator 2026-12-17: no relief option makes food); test-relief-hunt.js must see the hunting left out",
+   "file": "src/js/safetynets.js",
+   "find": "        if (asg[id] && asg[id].task === 'hunt') { anyHunting = true; return false; }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-relief-hunt.js"
+    }
+   ]
+  },
+  {
+   "id": "relief-rally-from-nothing",
+   "area": "prey",
+   "why": "the rally adds a food line of its own instead of working the duty a second time, as its +50% of the catch did (Steve 2026-12-17: \"Idk what emergency hunt or long table are or where they came from. Sound like they aren't actually needed\"; coordinator 2026-12-17: no relief option makes food); test-relief-hunt.js must see two hunts and no rally line",
+   "file": "src/js/safetynets.js",
+   "find": "      try { _roaRally.apply(this, arguments); } catch (e) { console.warn('[safetynets] rally second shift', e && e.message); }",
+   "replace": "      try { this.stockPantry(400, 'Rally second shift', { pieceKcal: 400 }); } catch (e) {}",
+   "checks": [
+    {
+     "cmd": "scripts/test-relief-hunt.js"
+    }
+   ]
+  },
+  {
+   "id": "relief-rationing-halves-need",
+   "area": "prey",
+   "why": "a rationing vote halves the body's need with the draw, so the rationed are as fed on half (Steve 2026-12-17: \"Idk what emergency hunt or long table are or where they came from. Sound like they aren't actually needed\"; coordinator 2026-12-17: no relief option makes food); test-relief-hunt.js must see the rationed hungrier",
+   "file": "src/js/game.js",
+   "find": "      const bodyNeed = person._rationHalf ? need * 2 : need;",
+   "replace": "      const bodyNeed = need;",
+   "checks": [
+    {
+     "cmd": "scripts/test-relief-hunt.js"
+    }
+   ]
+  },
+  {
+   "id": "relief-rally-missing",
+   "area": "prey",
+   "why": "the rally the relief speech offers is missing from the play-loop card (review 2026-12-17 finding 11); test-relief-hunt.js must see the rally on the card",
+   "file": "src/js/havenLife.js",
+   "find": "        if (!used.rally) choices.push(ch('rally',",
+   "replace": "        if (false) choices.push(ch('rally',",
+   "checks": [
+    {
+     "cmd": "scripts/test-relief-hunt.js"
+    }
+   ]
   }
  ]
 }
