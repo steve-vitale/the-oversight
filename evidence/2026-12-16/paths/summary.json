@@ -1,0 +1,1482 @@
+{
+ "generated": "2026-12-17T00:56:26.412Z",
+ "commit": "1c6dacd4de5e6ebb337488658e51c3d078d07301",
+ "node": "v24.13.0",
+ "command": "node scripts/paths-win.js --cases all --seeds 27001-27016 --days 250 --par 2 --out evidence/2026-12-16/paths",
+ "seeds": [
+  27001,
+  27002,
+  27003,
+  27004,
+  27005,
+  27006,
+  27007,
+  27008,
+  27009,
+  27010,
+  27011,
+  27012,
+  27013,
+  27014,
+  27015,
+  27016
+ ],
+ "days": 250,
+ "cases": [
+  {
+   "id": "brawler",
+   "kind": "god",
+   "policy": "reference",
+   "env": {
+    "AMBITION_PATH": "brawler"
+   },
+   "build": "magic"
+  },
+  {
+   "id": "shieldbearer",
+   "kind": "god",
+   "policy": "reference",
+   "env": {
+    "AMBITION_PATH": "shieldbearer"
+   },
+   "build": "magic"
+  },
+  {
+   "id": "hunter",
+   "kind": "god",
+   "policy": "reference",
+   "env": {
+    "AMBITION_PATH": "hunter"
+   },
+   "build": "magic"
+  },
+  {
+   "id": "caregiver",
+   "kind": "god",
+   "policy": "reference",
+   "env": {
+    "AMBITION_PATH": "caregiver"
+   },
+   "build": "magic"
+  },
+  {
+   "id": "drifter",
+   "kind": "god",
+   "policy": "reference",
+   "env": {
+    "AMBITION_PATH": "drifter"
+   },
+   "build": "magic"
+  },
+  {
+   "id": "explorer",
+   "kind": "god",
+   "policy": "reference",
+   "env": {
+    "AMBITION_PATH": "explorer"
+   },
+   "build": "magic"
+  },
+  {
+   "id": "socialite",
+   "kind": "god",
+   "policy": "reference",
+   "env": {
+    "AMBITION_PATH": "socialite"
+   },
+   "build": "magic"
+  },
+  {
+   "id": "survivalist",
+   "kind": "god",
+   "policy": "reference",
+   "env": {
+    "AMBITION_PATH": "survivalist"
+   },
+   "build": "magic"
+  },
+  {
+   "id": "miser",
+   "kind": "god",
+   "policy": "reference",
+   "env": {
+    "AMBITION_PATH": "miser"
+   },
+   "build": "magic"
+  },
+  {
+   "id": "forager",
+   "kind": "god",
+   "policy": "reference",
+   "env": {
+    "AMBITION_PATH": "forager"
+   },
+   "build": "magic"
+  },
+  {
+   "id": "none",
+   "kind": "none",
+   "policy": "reference",
+   "env": {
+    "AMBITION_PATH": "none"
+   },
+   "build": "magic, no class"
+  },
+  {
+   "id": "physical",
+   "kind": "physical",
+   "policy": "reference",
+   "env": {
+    "AMBITION_PATH": "physical"
+   },
+   "build": "physical"
+  },
+  {
+   "id": "road:reference",
+   "kind": "road",
+   "policy": "reference",
+   "env": {},
+   "lead": "coop",
+   "link": false,
+   "build": "unforced"
+  },
+  {
+   "id": "road:league",
+   "kind": "road",
+   "policy": "reference-league",
+   "env": {
+    "ROAD_HOLD": "1"
+   },
+   "lead": "coop",
+   "link": true,
+   "build": "unforced"
+  },
+  {
+   "id": "road:chaos",
+   "kind": "road",
+   "policy": "reference-chaos",
+   "env": {},
+   "lead": "chaos",
+   "link": false,
+   "build": "unforced"
+  },
+  {
+   "id": "road:dark",
+   "kind": "road",
+   "policy": "reference-dark",
+   "env": {
+    "ROAD_HOLD": "1"
+   },
+   "lead": "dom",
+   "link": false,
+   "build": "unforced"
+  }
+ ],
+ "summary": {
+  "brawler": {
+   "duos": {
+    "ember_harvest": {
+     "bearer": 2,
+     "villager": 12
+    },
+    "last_breath_stalk": {
+     "bearer": 0,
+     "villager": 1
+    },
+    "sand_and_knuckles": {
+     "bearer": 2,
+     "villager": 1
+    },
+    "mourners_chorus": {
+     "bearer": 0,
+     "villager": 4
+    },
+    "thorn_purse": {
+     "bearer": 1,
+     "villager": 13
+    },
+    "hammer_and_anvil": {
+     "bearer": 3,
+     "villager": 0
+    },
+    "sanctuary": {
+     "bearer": 1,
+     "villager": 2
+    },
+    "slipstream": {
+     "bearer": 0,
+     "villager": 1
+    },
+    "called_shot": {
+     "bearer": 0,
+     "villager": 2
+    },
+    "paid_to_leave": {
+     "bearer": 0,
+     "villager": 1
+    }
+   },
+   "lostDoors": {
+    "beloved/light (audience)": [
+     "18/19"
+    ]
+   },
+   "runs": 16,
+   "failed": 0,
+   "excluded": 5,
+   "counted": 11,
+   "wins": 10,
+   "excludedWins": 5,
+   "atEnd": 3,
+   "winsAs": 3,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 87,
+   "reasons": {
+    "won": 10,
+    "table-downgraded": 1
+   },
+   "doors": {
+    "beloved/light/full": 5,
+    "indispensable/light/full": 2,
+    "witness/light/full": 1,
+    "feared/light/full": 2
+   },
+   "subclasses": {
+    "berserker": 8,
+    "juggernaut": 8
+   },
+   "gods": {
+    "one_person_army": 9,
+    "the_between": 1,
+    "living_garden": 3,
+    "apex_predator": 3,
+    "unkillable": 2
+   },
+   "excludedWhy": [
+    "27001: never named on brawler (named forager:gardener)",
+    "27009: never named on brawler (named forager:feaster)",
+    "27011: never named on brawler (no class)",
+    "27014: never named on brawler (named survivalist:furnace, caregiver:healer)",
+    "27015: never named on brawler (named explorer:seer)"
+   ]
+  },
+  "shieldbearer": {
+   "duos": {
+    "last_breath_stalk": {
+     "bearer": 2,
+     "villager": 1
+    },
+    "ember_harvest": {
+     "bearer": 1,
+     "villager": 15
+    },
+    "mourners_chorus": {
+     "bearer": 1,
+     "villager": 6
+    },
+    "called_shot": {
+     "bearer": 0,
+     "villager": 6
+    },
+    "thorn_purse": {
+     "bearer": 0,
+     "villager": 12
+    },
+    "paid_to_leave": {
+     "bearer": 2,
+     "villager": 3
+    },
+    "sanctuary": {
+     "bearer": 4,
+     "villager": 3
+    },
+    "slipstream": {
+     "bearer": 1,
+     "villager": 1
+    }
+   },
+   "lostDoors": {},
+   "runs": 16,
+   "failed": 0,
+   "excluded": 6,
+   "counted": 10,
+   "wins": 10,
+   "excludedWins": 6,
+   "atEnd": 1,
+   "winsAs": 1,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 102,
+   "reasons": {
+    "won": 10
+   },
+   "doors": {
+    "relay/light/full": 2,
+    "feared/light/full": 2,
+    "indispensable/light/full": 2,
+    "beloved/light/full": 3,
+    "witness/light/full": 1
+   },
+   "subclasses": {
+    "bulwark": 10
+   },
+   "gods": {
+    "shepherd_of_the_dead": 1,
+    "apex_predator": 3,
+    "one_person_army": 1,
+    "living_garden": 3,
+    "market_god": 1,
+    "unkillable": 1,
+    "voice_of_the_relay": 1,
+    "all_seeing": 1,
+    "undying_ward": 1
+   },
+   "excludedWhy": [
+    "27002: never named on shieldbearer (named drifter:phantom, survivalist:furnace)",
+    "27003: never named on shieldbearer (no class)",
+    "27004: never named on shieldbearer (named hunter:stalker, hunter:beastmaster)",
+    "27006: never named on shieldbearer (named socialite:demagogue)",
+    "27007: never named on shieldbearer (named hunter:beastmaster, explorer:cartographer, forager:gardener)",
+    "27011: never named on shieldbearer (named survivalist:furnace, forager:gardener)"
+   ]
+  },
+  "hunter": {
+   "duos": {
+    "ember_harvest": {
+     "bearer": 2,
+     "villager": 19
+    },
+    "thorn_purse": {
+     "bearer": 0,
+     "villager": 12
+    },
+    "mourners_chorus": {
+     "bearer": 1,
+     "villager": 10
+    },
+    "sanctuary": {
+     "bearer": 2,
+     "villager": 5
+    },
+    "last_breath_stalk": {
+     "bearer": 3,
+     "villager": 1
+    },
+    "slipstream": {
+     "bearer": 0,
+     "villager": 2
+    },
+    "paid_to_leave": {
+     "bearer": 0,
+     "villager": 2
+    },
+    "called_shot": {
+     "bearer": 3,
+     "villager": 3
+    },
+    "hammer_and_anvil": {
+     "bearer": 0,
+     "villager": 2
+    }
+   },
+   "lostDoors": {
+    "indispensable/light (leverage)": [
+     "18/21"
+    ]
+   },
+   "runs": 16,
+   "failed": 0,
+   "excluded": 2,
+   "counted": 14,
+   "wins": 13,
+   "excludedWins": 1,
+   "atEnd": 8,
+   "winsAs": 8,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 87,
+   "reasons": {
+    "won": 13,
+    "table-downgraded": 1
+   },
+   "doors": {
+    "beloved/light/full": 3,
+    "feared/light/full": 3,
+    "witness/light/full": 4,
+    "relay/light/full": 1,
+    "feared/light/lesser": 1,
+    "indispensable/light/full": 1
+   },
+   "subclasses": {
+    "stalker": 13,
+    "beastmaster": 9
+   },
+   "gods": {
+    "apex_predator": 13,
+    "shepherd_of_the_dead": 1,
+    "unkillable": 1,
+    "voice_of_the_relay": 1,
+    "all_seeing": 2,
+    "living_garden": 2,
+    "one_person_army": 2
+   },
+   "excludedWhy": [
+    "27003: never named on hunter (named shieldbearer:bulwark)",
+    "27014: never named on hunter (named caregiver:healer, survivalist:furnace)"
+   ]
+  },
+  "caregiver": {
+   "duos": {
+    "last_breath_stalk": {
+     "bearer": 2,
+     "villager": 2
+    },
+    "called_shot": {
+     "bearer": 1,
+     "villager": 5
+    },
+    "ember_harvest": {
+     "bearer": 2,
+     "villager": 17
+    },
+    "mourners_chorus": {
+     "bearer": 0,
+     "villager": 4
+    },
+    "sanctuary": {
+     "bearer": 3,
+     "villager": 4
+    },
+    "slipstream": {
+     "bearer": 0,
+     "villager": 1
+    },
+    "thorn_purse": {
+     "bearer": 0,
+     "villager": 10
+    },
+    "paid_to_leave": {
+     "bearer": 1,
+     "villager": 2
+    }
+   },
+   "lostDoors": {
+    "indispensable/light (leverage)": [
+     "17/21"
+    ]
+   },
+   "runs": 16,
+   "failed": 0,
+   "excluded": 4,
+   "counted": 12,
+   "wins": 11,
+   "excludedWins": 2,
+   "atEnd": 4,
+   "winsAs": 4,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 92,
+   "reasons": {
+    "won": 11,
+    "table-downgraded": 1
+   },
+   "doors": {
+    "feared/light/full": 2,
+    "beloved/light/lesser": 1,
+    "beloved/light/full": 3,
+    "witness/light/full": 2,
+    "feared/light/lesser": 1,
+    "indispensable/light/full": 2
+   },
+   "subclasses": {
+    "healer": 10,
+    "keeper": 4
+   },
+   "gods": {
+    "shepherd_of_the_dead": 11,
+    "living_garden": 4,
+    "apex_predator": 3,
+    "voice_of_the_relay": 1,
+    "one_person_army": 1,
+    "unkillable": 1,
+    "all_seeing": 1
+   },
+   "excludedWhy": [
+    "27002: never named on caregiver (no class)",
+    "27004: never named on caregiver (named hunter:stalker, hunter:beastmaster, survivalist:furnace, drifter:phantom)",
+    "27013: never named on caregiver (named brawler:berserker)",
+    "27016: never named on caregiver (named brawler:juggernaut, miser:dealer, brawler:berserker)"
+   ]
+  },
+  "drifter": {
+   "duos": {
+    "thorn_purse": {
+     "bearer": 0,
+     "villager": 12
+    },
+    "ember_harvest": {
+     "bearer": 1,
+     "villager": 12
+    },
+    "called_shot": {
+     "bearer": 1,
+     "villager": 3
+    },
+    "mourners_chorus": {
+     "bearer": 0,
+     "villager": 6
+    },
+    "last_breath_stalk": {
+     "bearer": 1,
+     "villager": 1
+    },
+    "sand_and_knuckles": {
+     "bearer": 2,
+     "villager": 0
+    },
+    "paid_to_leave": {
+     "bearer": 0,
+     "villager": 1
+    },
+    "hammer_and_anvil": {
+     "bearer": 0,
+     "villager": 4
+    },
+    "slipstream": {
+     "bearer": 2,
+     "villager": 1
+    },
+    "sanctuary": {
+     "bearer": 0,
+     "villager": 1
+    }
+   },
+   "lostDoors": {},
+   "runs": 16,
+   "failed": 0,
+   "excluded": 5,
+   "counted": 11,
+   "wins": 11,
+   "excludedWins": 5,
+   "atEnd": 8,
+   "winsAs": 8,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 101,
+   "reasons": {
+    "won": 11
+   },
+   "doors": {
+    "beloved/light/full": 2,
+    "feared/light/full": 3,
+    "witness/light/full": 2,
+    "indispensable/light/full": 2,
+    "relay/light/full": 2
+   },
+   "subclasses": {
+    "trickster": 6,
+    "phantom": 8
+   },
+   "gods": {
+    "the_between": 7,
+    "apex_predator": 3,
+    "one_person_army": 1,
+    "unkillable": 2,
+    "all_seeing": 1,
+    "living_garden": 1,
+    "voice_of_the_relay": 1
+   },
+   "excludedWhy": [
+    "27002: never named on drifter (named survivalist:furnace)",
+    "27005: never named on drifter (named hunter:beastmaster, survivalist:furnace)",
+    "27006: never named on drifter (named caregiver:keeper, socialite:demagogue, forager:gardener)",
+    "27009: never named on drifter (named forager:feaster, forager:gardener)",
+    "27014: never named on drifter (named forager:gardener)"
+   ]
+  },
+  "explorer": {
+   "duos": {
+    "thorn_purse": {
+     "bearer": 1,
+     "villager": 10
+    },
+    "ember_harvest": {
+     "bearer": 1,
+     "villager": 14
+    },
+    "sanctuary": {
+     "bearer": 1,
+     "villager": 2
+    },
+    "called_shot": {
+     "bearer": 3,
+     "villager": 8
+    },
+    "slipstream": {
+     "bearer": 0,
+     "villager": 2
+    },
+    "mourners_chorus": {
+     "bearer": 1,
+     "villager": 6
+    },
+    "paid_to_leave": {
+     "bearer": 0,
+     "villager": 2
+    },
+    "sand_and_knuckles": {
+     "bearer": 0,
+     "villager": 1
+    },
+    "hammer_and_anvil": {
+     "bearer": 1,
+     "villager": 0
+    }
+   },
+   "lostDoors": {},
+   "runs": 16,
+   "failed": 0,
+   "excluded": 2,
+   "counted": 14,
+   "wins": 14,
+   "excludedWins": 2,
+   "atEnd": 4,
+   "winsAs": 4,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 105,
+   "reasons": {
+    "won": 14
+   },
+   "doors": {
+    "beloved/light/full": 4,
+    "feared/light/lesser": 2,
+    "indispensable/light/full": 2,
+    "witness/light/full": 5,
+    "relay/light/full": 1
+   },
+   "subclasses": {
+    "cartographer": 12,
+    "seer": 5
+   },
+   "gods": {
+    "shepherd_of_the_dead": 4,
+    "apex_predator": 7,
+    "unkillable": 3,
+    "all_seeing": 13,
+    "living_garden": 3
+   },
+   "excludedWhy": [
+    "27002: never named on explorer (named forager:gardener, survivalist:furnace, brawler:juggernaut)",
+    "27008: never named on explorer (named brawler:berserker, hunter:stalker, forager:gardener)"
+   ]
+  },
+  "socialite": {
+   "duos": {
+    "ember_harvest": {
+     "bearer": 1,
+     "villager": 22
+    },
+    "last_breath_stalk": {
+     "bearer": 1,
+     "villager": 2
+    },
+    "mourners_chorus": {
+     "bearer": 4,
+     "villager": 5
+    },
+    "thorn_purse": {
+     "bearer": 0,
+     "villager": 11
+    },
+    "called_shot": {
+     "bearer": 0,
+     "villager": 3
+    },
+    "slipstream": {
+     "bearer": 0,
+     "villager": 1
+    },
+    "paid_to_leave": {
+     "bearer": 1,
+     "villager": 1
+    },
+    "sanctuary": {
+     "bearer": 1,
+     "villager": 3
+    }
+   },
+   "lostDoors": {},
+   "runs": 16,
+   "failed": 1,
+   "excluded": 3,
+   "counted": 12,
+   "wins": 12,
+   "excludedWins": 3,
+   "atEnd": 8,
+   "winsAs": 8,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 90,
+   "reasons": {
+    "won": 12
+   },
+   "doors": {
+    "feared/light/full": 6,
+    "witness/light/full": 3,
+    "indispensable/light/full": 2,
+    "beloved/light/full": 1
+   },
+   "subclasses": {
+    "showrunner": 10,
+    "demagogue": 7
+   },
+   "gods": {
+    "voice_of_the_relay": 7,
+    "unkillable": 2,
+    "apex_predator": 6,
+    "one_person_army": 2,
+    "living_garden": 1
+   },
+   "excludedWhy": [
+    "27004: never named on socialite (named hunter:stalker, hunter:beastmaster, forager:gardener)",
+    "27010: never named on socialite (named hunter:beastmaster, forager:gardener)",
+    "27014: never named on socialite (named forager:gardener)"
+   ]
+  },
+  "survivalist": {
+   "duos": {
+    "ember_harvest": {
+     "bearer": 5,
+     "villager": 20
+    },
+    "last_breath_stalk": {
+     "bearer": 5,
+     "villager": 3
+    },
+    "thorn_purse": {
+     "bearer": 1,
+     "villager": 7
+    },
+    "sanctuary": {
+     "bearer": 3,
+     "villager": 7
+    },
+    "slipstream": {
+     "bearer": 0,
+     "villager": 2
+    },
+    "called_shot": {
+     "bearer": 0,
+     "villager": 2
+    },
+    "mourners_chorus": {
+     "bearer": 1,
+     "villager": 6
+    },
+    "sand_and_knuckles": {
+     "bearer": 0,
+     "villager": 1
+    },
+    "hammer_and_anvil": {
+     "bearer": 0,
+     "villager": 1
+    }
+   },
+   "lostDoors": {
+    "indispensable/light (leverage)": [
+     "20/21"
+    ],
+    "beloved/light (audience)": [
+     "14/19"
+    ]
+   },
+   "runs": 16,
+   "failed": 0,
+   "excluded": 1,
+   "counted": 15,
+   "wins": 10,
+   "excludedWins": 1,
+   "atEnd": 11,
+   "winsAs": 7,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 80,
+   "reasons": {
+    "table-downgraded": 2,
+    "lone-death": 1,
+    "won": 10,
+    "survived": 2
+   },
+   "doors": {
+    "feared/light/full": 1,
+    "beloved/light/lesser": 2,
+    "indispensable/light/full": 3,
+    "witness/light/full": 2,
+    "beloved/light/full": 1,
+    "feared/light/lesser": 1
+   },
+   "subclasses": {
+    "undying": 1,
+    "furnace": 14
+   },
+   "gods": {
+    "unkillable": 12,
+    "apex_predator": 4,
+    "living_garden": 2,
+    "the_between": 1,
+    "undying_ward": 1
+   },
+   "excludedWhy": [
+    "27010: never named on survivalist (named caregiver:healer, forager:gardener)"
+   ]
+  },
+  "miser": {
+   "duos": {
+    "ember_harvest": {
+     "bearer": 2,
+     "villager": 15
+    },
+    "last_breath_stalk": {
+     "bearer": 0,
+     "villager": 2
+    },
+    "sanctuary": {
+     "bearer": 2,
+     "villager": 4
+    },
+    "called_shot": {
+     "bearer": 0,
+     "villager": 5
+    },
+    "thorn_purse": {
+     "bearer": 4,
+     "villager": 9
+    },
+    "paid_to_leave": {
+     "bearer": 0,
+     "villager": 2
+    },
+    "mourners_chorus": {
+     "bearer": 1,
+     "villager": 5
+    },
+    "hammer_and_anvil": {
+     "bearer": 0,
+     "villager": 1
+    },
+    "slipstream": {
+     "bearer": 0,
+     "villager": 1
+    }
+   },
+   "lostDoors": {
+    "defiant/light (dignity)": [
+     "17/20"
+    ],
+    "feared/light (terror)": [
+     "15/17"
+    ]
+   },
+   "runs": 16,
+   "failed": 0,
+   "excluded": 5,
+   "counted": 11,
+   "wins": 9,
+   "excludedWins": 4,
+   "atEnd": 6,
+   "winsAs": 5,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 82,
+   "reasons": {
+    "won": 9,
+    "table-downgraded": 2
+   },
+   "doors": {
+    "beloved/light/full": 5,
+    "indispensable/light/full": 1,
+    "feared/light/lesser": 1,
+    "feared/light/full": 2
+   },
+   "subclasses": {
+    "hoarder": 9,
+    "dealer": 5
+   },
+   "gods": {
+    "apex_predator": 4,
+    "unkillable": 2,
+    "voice_of_the_relay": 1,
+    "one_person_army": 1
+   },
+   "excludedWhy": [
+    "27007: never named on miser (named hunter:beastmaster)",
+    "27008: never named on miser (named hunter:stalker, hunter:beastmaster, forager:gardener)",
+    "27009: never named on miser (named forager:feaster, hunter:stalker)",
+    "27010: never named on miser (named hunter:beastmaster, forager:gardener, hunter:stalker)",
+    "27011: never named on miser (named hunter:stalker, forager:gardener, hunter:beastmaster)"
+   ]
+  },
+  "forager": {
+   "duos": {
+    "ember_harvest": {
+     "bearer": 2,
+     "villager": 15
+    },
+    "mourners_chorus": {
+     "bearer": 1,
+     "villager": 7
+    },
+    "sanctuary": {
+     "bearer": 0,
+     "villager": 5
+    },
+    "thorn_purse": {
+     "bearer": 1,
+     "villager": 5
+    },
+    "last_breath_stalk": {
+     "bearer": 1,
+     "villager": 1
+    },
+    "called_shot": {
+     "bearer": 1,
+     "villager": 4
+    },
+    "paid_to_leave": {
+     "bearer": 0,
+     "villager": 1
+    },
+    "hammer_and_anvil": {
+     "bearer": 0,
+     "villager": 1
+    }
+   },
+   "lostDoors": {
+    "witness/light (swing)": [
+     "15/18",
+     "17/18"
+    ],
+    "indispensable/light (leverage)": [
+     "19/21"
+    ],
+    "beloved/light (audience)": [
+     "10/19"
+    ]
+   },
+   "runs": 16,
+   "failed": 0,
+   "excluded": 1,
+   "counted": 15,
+   "wins": 10,
+   "excludedWins": 1,
+   "atEnd": 8,
+   "winsAs": 5,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 74,
+   "reasons": {
+    "won": 10,
+    "village-lost": 1,
+    "table-downgraded": 4
+   },
+   "doors": {
+    "beloved/light/full": 2,
+    "witness/light/full": 3,
+    "feared/light/full": 2,
+    "indispensable/light/full": 2,
+    "beloved/light/lesser": 1
+   },
+   "subclasses": {
+    "gardener": 15,
+    "feaster": 3
+   },
+   "gods": {
+    "apex_predator": 5,
+    "unkillable": 4,
+    "living_garden": 6,
+    "voice_of_the_relay": 2,
+    "shepherd_of_the_dead": 3,
+    "all_seeing": 1,
+    "one_person_army": 1
+   },
+   "excludedWhy": [
+    "27003: never named on forager (named drifter:phantom, drifter:trickster)"
+   ]
+  },
+  "none": {
+   "duos": {
+    "ember_harvest": {
+     "bearer": 1,
+     "villager": 13
+    },
+    "thorn_purse": {
+     "bearer": 0,
+     "villager": 7
+    },
+    "mourners_chorus": {
+     "bearer": 2,
+     "villager": 7
+    },
+    "sanctuary": {
+     "bearer": 2,
+     "villager": 2
+    },
+    "called_shot": {
+     "bearer": 0,
+     "villager": 8
+    },
+    "last_breath_stalk": {
+     "bearer": 0,
+     "villager": 1
+    }
+   },
+   "lostDoors": {
+    "beloved/light (audience)": [
+     "18/19"
+    ],
+    "indispensable/light (leverage)": [
+     "20/21"
+    ],
+    "defiant/light (dignity)": [
+     "15/20"
+    ]
+   },
+   "runs": 16,
+   "failed": 0,
+   "excluded": 0,
+   "counted": 16,
+   "wins": 13,
+   "excludedWins": 0,
+   "atEnd": 4,
+   "winsAs": 3,
+   "pure": 4,
+   "pureWins": 3,
+   "meanWinDay": 83,
+   "reasons": {
+    "won": 13,
+    "table-downgraded": 3
+   },
+   "doors": {
+    "witness/light/full": 2,
+    "indispensable/light/full": 4,
+    "beloved/light/full": 3,
+    "feared/light/full": 3,
+    "relay/light/full": 1
+   },
+   "subclasses": {},
+   "gods": {
+    "unkillable": 3,
+    "apex_predator": 4,
+    "shepherd_of_the_dead": 1,
+    "living_garden": 2,
+    "voice_of_the_relay": 1,
+    "all_seeing": 2
+   },
+   "excludedWhy": []
+  },
+  "physical": {
+   "duos": {
+    "ember_harvest": {
+     "bearer": 0,
+     "villager": 14
+    },
+    "last_breath_stalk": {
+     "bearer": 0,
+     "villager": 2
+    },
+    "mourners_chorus": {
+     "bearer": 0,
+     "villager": 5
+    },
+    "thorn_purse": {
+     "bearer": 1,
+     "villager": 11
+    },
+    "slipstream": {
+     "bearer": 0,
+     "villager": 3
+    },
+    "sanctuary": {
+     "bearer": 0,
+     "villager": 3
+    },
+    "called_shot": {
+     "bearer": 0,
+     "villager": 2
+    },
+    "paid_to_leave": {
+     "bearer": 0,
+     "villager": 1
+    },
+    "sand_and_knuckles": {
+     "bearer": 0,
+     "villager": 2
+    }
+   },
+   "lostDoors": {
+    "beloved/light (audience)": [
+     "18/19",
+     "16/19",
+     "18/19"
+    ],
+    "witness/light (swing)": [
+     "17/18"
+    ]
+   },
+   "runs": 16,
+   "failed": 0,
+   "excluded": 0,
+   "counted": 16,
+   "wins": 12,
+   "excludedWins": 0,
+   "atEnd": 3,
+   "winsAs": 2,
+   "pure": 3,
+   "pureWins": 2,
+   "meanWinDay": 82,
+   "reasons": {
+    "table-downgraded": 4,
+    "won": 12
+   },
+   "doors": {
+    "beloved/light/full": 6,
+    "witness/light/full": 3,
+    "feared/light/full": 1,
+    "indispensable/light/full": 2
+   },
+   "subclasses": {},
+   "gods": {
+    "unkillable": 2,
+    "apex_predator": 4,
+    "shepherd_of_the_dead": 2,
+    "voice_of_the_relay": 1,
+    "one_person_army": 1,
+    "undying_ward": 1,
+    "living_garden": 2,
+    "all_seeing": 2
+   },
+   "excludedWhy": []
+  },
+  "road:reference": {
+   "duos": {
+    "ember_harvest": {
+     "bearer": 2,
+     "villager": 14
+    },
+    "mourners_chorus": {
+     "bearer": 1,
+     "villager": 5
+    },
+    "thorn_purse": {
+     "bearer": 0,
+     "villager": 13
+    },
+    "paid_to_leave": {
+     "bearer": 2,
+     "villager": 2
+    },
+    "slipstream": {
+     "bearer": 0,
+     "villager": 2
+    },
+    "sanctuary": {
+     "bearer": 1,
+     "villager": 1
+    },
+    "sand_and_knuckles": {
+     "bearer": 0,
+     "villager": 1
+    },
+    "hammer_and_anvil": {
+     "bearer": 0,
+     "villager": 2
+    }
+   },
+   "lostDoors": {
+    "witness/light (swing)": [
+     "15/18",
+     "15/18",
+     "17/18"
+    ],
+    "relay/light (merge)": [
+     "12/19"
+    ]
+   },
+   "runs": 16,
+   "failed": 0,
+   "excluded": 0,
+   "counted": 16,
+   "wins": 12,
+   "excludedWins": 0,
+   "atEnd": 16,
+   "winsAs": 12,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 85,
+   "reasons": {
+    "won": 12,
+    "table-downgraded": 4
+   },
+   "doors": {
+    "witness/light/full": 2,
+    "feared/light/full": 2,
+    "indispensable/light/full": 4,
+    "beloved/light/full": 2,
+    "relay/grey/full": 1,
+    "relay/light/full": 1
+   },
+   "subclasses": {},
+   "gods": {
+    "apex_predator": 13,
+    "living_garden": 5,
+    "unkillable": 6,
+    "voice_of_the_relay": 3,
+    "shepherd_of_the_dead": 3,
+    "one_person_army": 1,
+    "undying_ward": 1
+   },
+   "excludedWhy": []
+  },
+  "road:league": {
+   "duos": {
+    "ember_harvest": {
+     "bearer": 1,
+     "villager": 16
+    },
+    "sanctuary": {
+     "bearer": 2,
+     "villager": 4
+    },
+    "thorn_purse": {
+     "bearer": 0,
+     "villager": 12
+    },
+    "called_shot": {
+     "bearer": 0,
+     "villager": 7
+    },
+    "paid_to_leave": {
+     "bearer": 2,
+     "villager": 0
+    },
+    "last_breath_stalk": {
+     "bearer": 0,
+     "villager": 2
+    },
+    "mourners_chorus": {
+     "bearer": 0,
+     "villager": 5
+    },
+    "hammer_and_anvil": {
+     "bearer": 1,
+     "villager": 1
+    },
+    "sand_and_knuckles": {
+     "bearer": 0,
+     "villager": 1
+    }
+   },
+   "lostDoors": {
+    "witness/light (swing)": [
+     "17/18",
+     "12/18",
+     "13/18",
+     "17/18",
+     "17/18"
+    ]
+   },
+   "runs": 16,
+   "failed": 0,
+   "excluded": 1,
+   "counted": 15,
+   "wins": 10,
+   "excludedWins": 0,
+   "atEnd": 15,
+   "winsAs": 10,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 107,
+   "reasons": {
+    "won": 10,
+    "table-downgraded": 5
+   },
+   "doors": {
+    "beloved/light/full": 2,
+    "feared/light/lesser": 3,
+    "witness/light/lesser": 4,
+    "beloved/light/lesser": 1
+   },
+   "subclasses": {},
+   "gods": {
+    "apex_predator": 7,
+    "unkillable": 6,
+    "one_person_army": 1,
+    "living_garden": 8,
+    "voice_of_the_relay": 4,
+    "shepherd_of_the_dead": 1
+   },
+   "excludedWhy": [
+    "27016: coop never led ({\"coop\":108}, league link days 0)"
+   ]
+  },
+  "road:chaos": {
+   "duos": {
+    "ember_harvest": {
+     "bearer": 0,
+     "villager": 15
+    },
+    "mourners_chorus": {
+     "bearer": 0,
+     "villager": 8
+    },
+    "sanctuary": {
+     "bearer": 0,
+     "villager": 5
+    },
+    "thorn_purse": {
+     "bearer": 0,
+     "villager": 7
+    },
+    "paid_to_leave": {
+     "bearer": 1,
+     "villager": 3
+    },
+    "called_shot": {
+     "bearer": 0,
+     "villager": 3
+    },
+    "last_breath_stalk": {
+     "bearer": 1,
+     "villager": 1
+    },
+    "slipstream": {
+     "bearer": 0,
+     "villager": 1
+    },
+    "sand_and_knuckles": {
+     "bearer": 0,
+     "villager": 1
+    }
+   },
+   "lostDoors": {
+    "storm/light (awe)": [
+     "15/17"
+    ]
+   },
+   "runs": 16,
+   "failed": 0,
+   "excluded": 0,
+   "counted": 16,
+   "wins": 15,
+   "excludedWins": 0,
+   "atEnd": 16,
+   "winsAs": 15,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 94,
+   "reasons": {
+    "won": 15,
+    "table-downgraded": 1
+   },
+   "doors": {
+    "storm/light/full": 13,
+    "storm/light/lesser": 2
+   },
+   "subclasses": {},
+   "gods": {
+    "apex_predator": 8,
+    "unkillable": 5,
+    "all_seeing": 3,
+    "voice_of_the_relay": 2,
+    "shepherd_of_the_dead": 4,
+    "one_person_army": 1,
+    "the_between": 1,
+    "living_garden": 1
+   },
+   "excludedWhy": []
+  },
+  "road:dark": {
+   "duos": {
+    "ember_harvest": {
+     "bearer": 1,
+     "villager": 21
+    },
+    "sanctuary": {
+     "bearer": 0,
+     "villager": 6
+    },
+    "thorn_purse": {
+     "bearer": 0,
+     "villager": 9
+    },
+    "mourners_chorus": {
+     "bearer": 0,
+     "villager": 3
+    },
+    "called_shot": {
+     "bearer": 0,
+     "villager": 3
+    },
+    "slipstream": {
+     "bearer": 0,
+     "villager": 1
+    },
+    "sand_and_knuckles": {
+     "bearer": 0,
+     "villager": 1
+    }
+   },
+   "lostDoors": {
+    "defiant/light (dignity)": [
+     "19/20"
+    ],
+    "beloved/dark (audience)": [
+     "20/21"
+    ],
+    "indispensable/light (leverage)": [
+     "19/21"
+    ]
+   },
+   "runs": 16,
+   "failed": 0,
+   "excluded": 0,
+   "counted": 16,
+   "wins": 12,
+   "excludedWins": 0,
+   "atEnd": 16,
+   "winsAs": 12,
+   "pure": 0,
+   "pureWins": 0,
+   "meanWinDay": 123,
+   "reasons": {
+    "won": 12,
+    "table-downgraded": 4
+   },
+   "doors": {
+    "witness/dark/full": 1,
+    "indispensable/light/full": 3,
+    "witness/light/full": 1,
+    "beloved/dark/full": 3,
+    "witness/dark/lesser": 1,
+    "feared/light/full": 1,
+    "witness/light/lesser": 1,
+    "beloved/light/full": 1
+   },
+   "subclasses": {},
+   "gods": {
+    "apex_predator": 10,
+    "all_seeing": 4,
+    "undying_ward": 2,
+    "living_garden": 4,
+    "unkillable": 5,
+    "shepherd_of_the_dead": 3,
+    "voice_of_the_relay": 1,
+    "one_person_army": 2
+   },
+   "excludedWhy": []
+  }
+ },
+ "minutes": 181.5
+}
