@@ -474,15 +474,18 @@
         const m = liveHolder(p);
         const pn = prizeName(p);
         if (m) {
+          // One line each at 390 wide (one phone screen, with a sighting card
+          // on the same arrival): the choice and its known price; the place's
+          // title says Held, and the threat bar how it sees you.
           const sd = readSd();
           const hidden = sd && (sd.aware === 'unaware' || sd.aware === 'lost');
           const a = heldAlert('creep');
-          if (p.prize.left > 0) out.push({ held: p.id, id: 'creep', label: `Creep in for ${pn}`, why: hidden ? a.word : 'It is watching you. Get out of its sight first', ok: !!hidden, risky: true, alert: a.p, priced: a.priced });
+          if (p.prize.left > 0) out.push({ held: p.id, id: 'creep', label: 'Creep in for it', why: hidden ? a.word : 'It sees you · hide first', ok: !!hidden, risky: true, alert: a.p, priced: a.priced });
           const odds = fightRead(m);
           const side = odds.allies ? `${odds.allies} with you` : 'alone';
-          out.push({ held: p.id, id: 'fight', label: `Fight it for ${pn}`, why: `${hidden ? 'You strike first' : 'It knows you are here'} · ${side}${odds.knows ? ' · you know how it fights' : ''}`, ok: true, risky: true, odds });
+          out.push({ held: p.id, id: 'fight', label: hidden ? 'Strike first' : 'Fight for it', why: `${side}${odds.knows ? ' · you know it' : ''}`, ok: true, risky: true, odds });
         } else if (p.cleared && p.prize.left > 0) {
-          out.push({ held: p.id, id: 'take', label: kindOf(p).takeLabel || `Take ${pn}`, why: 'Nothing holds it now · a while', ok: true, risky: false });
+          out.push({ held: p.id, id: 'take', label: kindOf(p).takeLabel || `Take ${pn}`, why: 'Clear · a while', ok: true, risky: false });
         }
       }
       const nx = nextStop();

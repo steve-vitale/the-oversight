@@ -4682,6 +4682,48 @@
      "cmd": "scripts/test-playloop-policy.js"
     }
    ]
+  },
+  {
+   "id": "held-choice-label-long",
+   "area": "combat",
+   "why": "the held creep choice goes back to naming the prize (\"Creep in for the sealed cellar\"), two lines at 390 wide; with a sighting card on the same arrival the place screen ran 6px past an 844 phone (round 5); test-held-places.js must pin the one-line label",
+   "file": "src/js/heldPlaces.js",
+   "find": "label: 'Creep in for it', why: hidden ? a.word : 'It sees you · hide first',",
+   "replace": "label: `Creep in for ${pn}`, why: hidden ? a.word : 'It sees you · hide first',",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ],
+   "mustKill": "Steve (docs/DIRECTIVES.md): \"One mobile screen.\""
+  },
+  {
+   "id": "held-fight-no-first-strike-label",
+   "area": "combat",
+   "why": "the held fight choice stops saying you strike first when the holder has not seen you (the price moved from the why into the label in round 5); test-held-places.js must see Strike first unseen and Fight for it when seen",
+   "file": "src/js/heldPlaces.js",
+   "find": "label: hidden ? 'Strike first' : 'Fight for it',",
+   "replace": "label: 'Fight for it',",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ],
+   "mustKill": "Steve (C10): \"sometimes you alert it to your presence and it aggro a you\" (whether it has seen you is the price)"
+  },
+  {
+   "id": "held-seen-creep-unpriced",
+   "area": "combat",
+   "why": "seen on its ground, the creep choice stops saying it sees you and to hide first; test-held-places.js stages a watching holder and must see the reason",
+   "file": "src/js/heldPlaces.js",
+   "find": "why: hidden ? a.word : 'It sees you · hide first',",
+   "replace": "why: a.word,",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ],
+   "mustKill": "Steve (C10): \"just because you find a monster at a place doesn't mean there aren't ways to stealth around it\""
   }
  ]
 }

@@ -237,6 +237,9 @@ body.pl-fight .detail .cell.pl-reach::after { z-index: 6; }
 .pl-threat.hot { box-shadow: inset 0 0 0 1.5px var(--pl-coral); }
 .pl-threat.hot span { color: var(--pl-coral); }
 .pl-choice.risky { box-shadow: inset 0 0 0 1.5px var(--pl-coral); }
+/* Held ground's choices (C10): a price with three facts (who is with you,
+   whether you know it) keeps one line beside a short label. */
+.pl-choice.held small { max-width: 55%; }
 .pl-choice.risky small { color: var(--pl-coral); }
 /* field choices (playloop-field.js): the promise reads under the label */
 .pl-choice.pl-field { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; }

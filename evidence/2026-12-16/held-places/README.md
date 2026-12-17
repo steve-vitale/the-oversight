@@ -576,3 +576,97 @@ it, or the test fails. No held-place check was loosened.
 - **390x736:** this run met a wanderer on the way and fought it, so it
   never reached the held place. The receipt is retained as run, and the
   fight screen fits (736 of 736).
+
+## Round 5
+
+### One phone screen with a sighting card: `r5/`, `browser-fit.js`
+
+The round-4 overflow (850 of 844) was two-line held choices under a
+"Smoke on the horizon" card on the same arrival.
+
+**The pilot.** `browser-fit.js` builds that scene on purpose. It is a
+labelled prepared scene:
+- Math.random is seeded.
+- The bot picks a held place whose way from Haven passes no other
+  village's smoke, with an unseen village exactly 2 tiles from it, so
+  arriving sights it through the game's own checkVillageProximity.
+- The place is scouted.
+
+Everything after that is trusted touch: Continue, the dawn kind holding
+the held way, Set out, the walk, then the held place screen. On that
+screen the pilot measures page height, each held choice's height and its
+line count. Then it taps Creep in (one run) or Fight (the other), at
+390x736 and 390x844.
+
+**Before, retained as failing (`r5/fit-before-failing/`, seed 11).**
+- Seen arrival (the dustboar on the sealed cellar):
+  - "Creep in for the sealed cellar / It is watching you. Get out of its
+    sight first" and "Fight it for the sealed cellar / It knows you are
+    here · alone".
+  - Each is 2+2 lines, 58px.
+  - 390x844: page **850 of 844**. 390x736: 736 of 736, because the art
+    is shorter there.
+- Unseen arrival (the heron on the deep pool) was one line each.
+
+**The fix: copy, plus one scoped cap.**
+
+| choice | was | now |
+|---|---|---|
+| creep, unseen | Creep in for {prize} · {alert price} | Creep in for it · {alert price} |
+| creep, seen | ... · It is watching you. Get out of its sight first | ... · It sees you · hide first |
+| fight, unseen | Fight it for {prize} · You strike first · {side}[ · you know how it fights] | Strike first · {side}[ · you know it] |
+| fight, seen | Fight it for {prize} · It knows you are here · {side}[...] | Fight for it · {side}[ · you know it] |
+| take | {takeLabel} · Nothing holds it now · a while | {takeLabel} · Clear · a while |
+
+- The price stays on the button:
+  - the alert chance, unchanged words;
+  - first strike or not, now the fight's label (the standoff's own word
+    for it);
+  - who is with you;
+  - whether you know it.
+- The place's title still says Held, and the threat bar says how it sees
+  you.
+- A fight price with all three facts ("2 with you · you know it", 172px)
+  cannot fit the generic 45% cap on a choice's price (143px). Held rows
+  carry class `held`, and `.pl-choice.held small` gets 55%.
+- Measured in the real CSS at 390 (`r5` measure runs on scratch): every
+  variant is one line, 52px. That includes "Likely heard · 10 in 10" and
+  "12 with you · you know it".
+
+**After (`r5/fit-after-seed11`, `-seed5`, `-seed23`). 12 runs, 0 page
+errors.**
+- Every run has the smoke card on and both held choices at 52px, 1+1
+  lines, in view.
+- The page is 736 of 736 and 844 of 844 in all 12 runs, both seen and
+  unseen.
+- **Seed 11 (seen):**
+  - Creep in is dim ("It sees you · hide first"). Its tap is refused and
+    the screen is unchanged.
+  - Fight opens the fight.
+- **Seed 5:**
+  - The 844 creep run arrived unseen ("Creep in for it · It may hear
+    you", "Strike first · alone"). The creep was heard, and the fight
+    opened.
+  - The others arrived seen.
+- **Seed 23:** unseen in all four runs. The creep was heard each time and
+  the fight opened.
+
+**Tests.**
+- test-held-places pins the new wording exactly, in the same commit:
+  - 'Creep in for it';
+  - 'Strike first' unseen;
+  - the side starts the fight's price, and "you know it" appears exactly
+    when the odds say so.
+- A new staged check uses the same holder, curious and in plain sight
+  (canSee stubbed for one read). It must say "It sees you · hide first",
+  dim the creep, and offer "Fight for it".
+- No content check was loosened.
+- 3 new mutants, all killed:
+  - held-choice-label-long;
+  - held-fight-no-first-strike-label;
+  - held-seen-creep-unpriced.
+
+**Not fixed, not this lane.** At 390x736 a two-line threat bar ("Something
+heavy rooting in the grass, dust rising for no reason") overlaps the
+"Explore · First light" pills. It is visible in the before and after shots
+at 736. It is the standoff threat bar's placement in the short art.
