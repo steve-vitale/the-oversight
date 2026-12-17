@@ -811,3 +811,11 @@ Why the bot's turn had ended when a harness wait found it out (per run):
 - Quick on f0f7a1323: 474 passed, 3 failed. All three are the expected
   stale proofs: test-measurement-proof-update, test-measurement-workflow
   and test-phone-frame-proof.
+- goals-eval for playloop on f0f7a1323 (`r5/goals-eval-playloop-f0f7a1323.txt`):
+  - The screen missed food-solution-power and skills-make-or-break; both
+    were met in the baseline.
+  - Neither is confirmed on the 64 confirmation seeds:
+    - food-solution-power also misses in the confirmation baseline
+      (spearman 0.122, met in 6.4% of resamples);
+    - skills-make-or-break is met on the confirmation seeds.
+  - No goal slipped.
