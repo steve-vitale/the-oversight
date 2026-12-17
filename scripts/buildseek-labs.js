@@ -15,6 +15,9 @@
 //   long-table      Share the Pot once, with every resident at 60 hunger,
 //                   half of them away from Haven
 //   bank            the belly's cap with Deep Reserves and Extra Stomach
+//   emergency-hunt  a crisis's relief (a storm with full bins, or hunger)
+//                   answered "Emergency hunt": the kcal it puts in the bins,
+//                   the time it takes, the animals it needs
 //
 // Usage: node scripts/buildseek-labs.js all [--seed 9501] [--out file.json]
 //        node scripts/buildseek-labs.js <lab> <arm> [seed]   (one arm, JSON to stdout)
@@ -31,6 +34,7 @@ const LABS = {
   'fear-lock': ['wait', 'loom', 'strike', 'loom-strike'],
   'long-table': ['press'],
   bank: ['none', 'deep_reserves', 'deep_reserves+extra_stomach'],
+  'emergency-hunt': ['storm', 'hunger'],
 };
 
 async function fresh(seed) {
@@ -87,6 +91,15 @@ const RUN = {
     const h1 = ids.reduce((t, id) => t + ((G.npcNeeds(id) || {}).hunger || 0), 0);
     const aw1 = awayIds.reduce((t, id) => t + ((G.npcNeeds(id) || {}).hunger || 0), 0);
     return { arm, residents: ids.length, away: awayIds.length, pressed: !!ok1, secondPress: !!ok2, kcalSpent: Math.round(k0 - G.state.scholar.kcal), hungerRelieved: Math.round(h0 - h1), kcalEquivalent: Math.round((h0 - h1) * 25), awayHungerRelieved: Math.round(aw0 - aw1) };
+  },
+  async 'emergency-hunt'(arm, seed) {
+    const G = await fresh(seed);
+    if (arm === 'storm') { const top = 60000 - G.pantryKcal(); if (top > 0) G.stockPantry(top, 'lab stock'); }
+    G.raiseRelief(arm, {});
+    const p0 = G.pantryKcal(), t0 = G._absTick();
+    const r = G.havenAnswer ? (() => { const a = (G.havenAsks ? G.havenAsks() : []).find(x => x.kind === 'relief'); return a ? G.havenAnswer(a.id, 'hunt') : G.answerRelief('hunt'); })() : G.answerRelief('hunt');
+    const roster = ((G.state.village || {}).roster || []).length;
+    return { arm, roster, answered: !!r, kcalAdded: Math.round(G.pantryKcal() - p0), ticks: G._absTick() - t0, pantry0: Math.round(p0), daysOfFoodForRoster: Math.round((G.pantryKcal() - p0) / Math.max(1, roster * 2000) * 10) / 10 };
   },
   async bank(arm, seed) {
     const G = await fresh(seed);

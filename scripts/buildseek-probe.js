@@ -53,6 +53,18 @@ async function probe({ seed, days, plan }) {
     } catch (e) { warn('tbDamage', e); }
     return r;
   };
+  // Where the pantry's food came from, by the name it was stocked under
+  // (goals-probe's attribution): a build's engine shows up here.
+  M.stock = {};
+  const stockP = G.stockPantry;
+  G.stockPantry = function (kcal, name) {
+    const b = this.pantryKcal ? this.pantryKcal() : 0;
+    const r = stockP.apply(this, arguments);
+    const got = Math.max(0, (this.pantryKcal ? this.pantryKcal() : 0) - b);
+    const k = String(name || '?').replace(/\d+/g, '#').slice(0, 40);
+    M.stock[k] = (M.stock[k] || 0) + got;
+    return r;
+  };
   const eat = G.eat;
   G.eat = function () { const b = S().kcal || 0; const r = eat.apply(this, arguments); M.eaten += Math.max(0, (S().kcal || 0) - b); return r; };
   const ua = G.useAbility;
@@ -119,6 +131,7 @@ async function probe({ seed, days, plan }) {
     abilities: (S().abilities || []).map(a => ({ id: a.id || a, level: a.level || 1 })), synergies: (S().activeSynergies || []).map(x => x && (x.id || x)),
     fights: { dealt: Math.round(M.dealt), taken: Math.round(M.taken) },
     food: { eaten: Math.round(M.eaten), abilityKcal: Math.round(M.abilityKcal), made: Math.round(M.made), bellyIn: Math.round(M.bellyIn), bellyOut: Math.round(M.bellyOut) },
+    stock: Object.fromEntries(Object.entries(M.stock).map(([k, v]) => [k, Math.round(v)]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 15)),
     policy: pc, errors: (ctx.bsErrors || []).concat(ctx.plErrors || []).slice(-10),
     deathCauses: deaths.filter(e => e.player).map(e => e.cause).slice(0, 5),
     detector: det.report(),
