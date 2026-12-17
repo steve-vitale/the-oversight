@@ -72,11 +72,13 @@ function validateReceipt(root,r){
  const met=at['monster met'];
  if(!met.threat||!met.standoff?.shown||met.fight||!(met.sdChoices>0))throw Error('No monster met in the place');
  const zero=at['zero moves one action'],wait=at['Wait resolved'],esc=at['escape'];
- const fc=(row,re)=>row.controls.some(c=>c.data.split(',').some(d=>re.test(d)));
- if(!zero.fight||!wait.fight||!fc(zero,/^plFc=/)||!fc(wait,/^plFc=/))throw Error('The fight is not in the place scene');
+ // A fight's own choices (fightChoices.js) are move:, act:, end: and escape:
+ // ids; the place's field choices (hunting, foraging) share data-pl-fc.
+ const fc=(row,re)=>row.controls.some(c=>c.data.split(',').some(d=>re.test(d))),FIGHT=/^plFc=(move|act|end|escape):/;
+ if(!zero.fight||!wait.fight||!fc(zero,FIGHT)||!fc(wait,FIGHT))throw Error('The fight is not in the place scene');
  if(zero.player?.moves!==0||zero.player?.acted||!(zero.turnStart>0)||fc(zero,/^plFc=move:/)||!fc(zero,/^plFc=end:hold$/))throw Error('Zero moves did not leave one action and Hold still');
  if(wait.player?.moves!==zero.turnStart||wait.player?.acted||!fc(wait,/^plFc=move:/))throw Error('Hold still did not resolve to a fresh turn');
- if(esc.fight||esc.fled!==true||!/^escape:/.test(esc.ran||'')||fc(esc,/^plFc=/)||esc.message===wait.message)throw Error('Real combat did not complete its Wait/escape journey');
+ if(esc.fight||esc.fled!==true||!/^escape:/.test(esc.ran||'')||fc(esc,FIGHT)||esc.message===wait.message)throw Error('Real combat did not complete its Wait/escape journey');
  if(!at['evening at Haven'].home)throw Error('The evening is not at Haven');
  const a=at['conversation choices'],b=at['paged choices'];
  if(a.kcal!==b.kcal||a.ticks!==b.ticks||a.message!==b.message||!same(a.controls,b.controls))throw Error('Choice paging changed gameplay or choices');
