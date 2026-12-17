@@ -53,3 +53,22 @@ choices in the place scene): 13/13 at 390x844 and 13/13 at 390x736, 0 page
 errors (`receipt-after-merge-*.json`; screenshots kept on D:, not
 committed). The snare and stash rows still sit under "More here", after
 the place's own and the field's choices.
+
+## Top rows and the beg card (2026-12-16, coordinator's calls)
+
+- Snare and stash rows that are a decision here and now come to the top
+  of the place (playloop-haven.js placeRowsSplit): setting a trap you hold
+  and digging up the stash you stand on; making a snare, robbing a line and
+  "Bury a stash here" stay under "More here". After the merge, the field's
+  own choices (fieldChoices.js) offer "Set a snare here" for a held snare,
+  so our duplicate "Set a Snare" row is dropped when theirs is offered
+  (both call setTrap, and the wild-only rule applies to both).
+- The beg card now fits one screen at 390x736: a Haven evening card gets
+  the short scene and the two-line message, as the counter and garden
+  cards do (playloop.js eveningScreen). The driver now fails the ask step
+  if the page is taller than the screen.
+- Result: 13/13 at 390x736 and 390x844, 0 page errors
+  (`receipt-top-rows-*.json`, `top-rows-*.png`). Failing control
+  (`failing-control-top-rows-390x736.log`): with both changes undone the
+  beg step fails ("runs 91px past the screen") and the stash step fails
+  ("Dig up your stash" is choice 8, not among the first three).

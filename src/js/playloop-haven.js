@@ -7,6 +7,7 @@
 //   - Scattering.PlayLoopHaven.tableScreen(st) -> the Table's sitting as a full play-loop screen while the Table waits on a choice, or ''
 //   - Scattering.PlayLoopHaven.drawsTable() -> true while the play loop draws the Table (app.js then opens no Table sheet)
 //   - Scattering.PlayLoopHaven.placeRows() -> the place screen's snare and stash choices
+//   - Scattering.PlayLoopHaven.placeRowsSplit() -> {top, later}: setting a held snare, digging your stash and an open bury list on top; the rest under "More here"
 //   - Scattering.PlayLoopHaven.mapMarks(known) -> SVG marks for snares and stashes on the dawn map
 //   - Scattering.PlayLoopHaven.wire(root, h) -> wires this file's buttons (h: {rerender})
 //   - Scattering.PlayLoopHaven.ui -> this file's screen state
@@ -16,7 +17,7 @@
 //   - classic_reachable: "Everyone at Haven" stays at the foot of the people list (code: listCard)
 // consumes:
 //   - Game.havenAsks/havenAnswer/havenPeople/havenPersonActs/havenPersonDo/havenTalkState/havenTalkReply/havenTalkEnd/havenGatherings/havenGatherDo (havenLife.js)
-//   - Game.fieldStoreActions/fieldStoreBuryOptions/fieldStoreDo/snaresOnMap (fieldStores.js)
+//   - Game.fieldStoreActions/fieldStoreBuryOptions/fieldStoreDo/snaresOnMap (fieldStores.js), Game.fieldChoices (fieldChoices.js: its snare row replaces ours)
 //   - Game.chooseTableOption, state.scholar.tableChoices (table.js), Scattering.PlayLoop.ui (playloop.js)
 (function () {
   'use strict';
@@ -175,6 +176,24 @@
     }
     return acts.map(a => btn(`data-plh-field="${esc(a.id)}"`, a.label, a.sub, a.risky ? 'risky' : ''));
   }
+  // The rows that are a decision here and now come to the top of the place
+  // (coordinator's call on Steve's "Decisions, not chores", 2026-12-16):
+  // setting a snare you hold, digging up the stash you stand on, and the
+  // bury list once opened. Making a snare, robbing a line and opening the
+  // bury list wait under "More here".
+  function placeRowsSplit() {
+    const g = G();
+    if (ui.open === 'bury') return { top: placeRows(), later: [] };
+    let acts = [];
+    try { acts = g.fieldStoreActions ? g.fieldStoreActions() : []; } catch (e) { console.warn('[playloop-haven] field', e); }
+    // The field's own choices (fieldChoices.js) already offer setting a
+    // snare you hold: one row for one decision, theirs, which runs the same
+    // setTrap.
+    try { if ((g.fieldChoices ? g.fieldChoices() : []).some(c => c.id === 'snare')) acts = acts.filter(a => a.id !== 'set:snare'); } catch (e) { console.warn('[playloop-haven] field choices', e); }
+    const row = a => btn(`data-plh-field="${esc(a.id)}"`, a.label, a.sub, a.risky ? 'risky' : '');
+    const now = a => /^(set|dig):/.test(a.id);
+    return { top: acts.filter(now).map(row), later: acts.filter(a => !now(a)).map(row) };
+  }
   function mapMarks(known) {
     const out = [];
     let marks = [];
@@ -233,5 +252,5 @@
     on('[data-plh="bury-x"]', () => { ui.open = null; rr(); });
   }
 
-  S.PlayLoopHaven = { ui, eveningCard, peopleRow, tableScreen, drawsTable, placeRows, mapMarks, wire };
+  S.PlayLoopHaven = { ui, eveningCard, peopleRow, tableScreen, drawsTable, placeRows, placeRowsSplit, mapMarks, wire };
 })();

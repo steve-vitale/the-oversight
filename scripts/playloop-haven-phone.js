@@ -158,7 +158,10 @@ let shotN = 0;
     await control('Refuse');
     const txt = await G(() => (document.querySelector('.pl-ask') || {}).innerText || '');
     if (!/begs food/.test(txt)) throw Error('no beg card: ' + txt.slice(0, 120));
-    return { shot: await shot('ask-beg'), fits: await docFits() };
+    // One phone screen: the ask card and its controls fit without scrolling.
+    const fits = await docFits();
+    if (fits.scrollH > fits.innerH + 1) throw Error('the ask card runs ' + (fits.scrollH - fits.innerH) + 'px past the screen');
+    return { shot: await shot('ask-beg'), fits };
   });
   await step('tap Refuse: answerBeg ran, the beg is gone', async () => {
     await tap('Refuse');
@@ -227,7 +230,7 @@ let shotN = 0;
   });
 
   // ---- the wild: a snare and a stash ----
-  await step('prepared: a snare in the pack, the bearer on wild ground; tap "Set a snare"', async () => {
+  await step('prepared: a snare in the pack, the bearer on wild ground; "Set a snare" is on top; tap it', async () => {
     const at = await G(() => {
       const g = globalThis.Scattering.Game, s = g.state.scholar;
       s.tableChoices = null; g.over = false;
@@ -243,20 +246,27 @@ let shotN = 0;
     await rerender();
     const mode = await G(() => document.querySelector('.pl') ? 'pl' : 'none');
     // The place's own actions come first; the field's are under "More here".
-    if (!await page.locator('button', { hasText: 'Set a snare' }).filter({ visible: true }).count()) await tap('More here');
+    // A snare in the pack is a decision here and now: its row is on top,
+    // not under "More here".
+    if (!await page.locator('button', { hasText: 'Set a snare' }).filter({ visible: true }).count()) throw Error('"Set a snare" is not on the place screen (under "More here"?)');
     const f = await shot('place-snare');
     await tap('Set a snare');
     const set = await G(w => (globalThis.Scattering.Game.tileAt(w.x, w.y).traps || []).some(t => t.recipeId === 'snare' && !t.owner), at);
     if (!set) throw Error('no snare on the tile after the tap; log: ' + JSON.stringify(await G(() => (globalThis.Scattering.Game.log || []).slice(-3).map(l => String(l.text || l).slice(0, 90)))));
     return { at, mode, shot: f, shot2: await shot('place-snare-set') };
   });
-  await step('tap "Bury a stash here", then the hazelnuts', async () => {
+  await step('tap "Bury a stash here", then the hazelnuts; "Dig up your stash" is on top', async () => {
     if (!await page.locator('button', { hasText: 'Bury a stash here' }).filter({ visible: true }).count()) await tap('More here');
     await tap('Bury a stash here');
     await tap('Bury 4× Hazelnuts');
     const n = await G(() => (globalThis.Scattering.Game.playerCaches() || []).length);
     if (!n) throw Error('no stash');
-    return { shot: await shot('place-stash') };
+    // Standing on your own stash is a decision here and now: digging it up
+    // is on top, not under "More here".
+    // Among the place's choices, before the "More here" fold (the first three).
+    const at = await G(() => [...document.querySelectorAll('.pl-place .pl-choice, .pl .pl-choice')].findIndex(b => /Dig up your stash/.test(b.innerText)));
+    if (at < 0 || at > 2) throw Error('"Dig up your stash" is choice ' + at + ', not among the first three');
+    return { shot: await shot('place-stash'), digOnTop: true };
   });
   await step('the map marks your snare and your stash', async () => {
     const marks = await G(() => ({ snare: document.querySelectorAll('.pl-mark-snare.mine').length, stash: document.querySelectorAll('.pl-mark-stash').length }));

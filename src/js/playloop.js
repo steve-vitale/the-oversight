@@ -602,10 +602,10 @@
     // wait in "More here" with the reason.
     const sk = skillRows();
     const actRows = acts.map(actBtn);
-    let fsRows = [];
-    try { fsRows = PLH() ? PLH().placeRows() : []; } catch (e) { console.warn('[playloop] field stores', e); }
+    let fsTop = [], fsRows = [];
+    try { const fsr = PLH() ? PLH().placeRowsSplit() : null; if (fsr) { fsTop = fsr.top; fsRows = fsr.later; } } catch (e) { console.warn('[playloop] field stores', e); }
     const fh = fv ? fv.hunt : [], fo = fv ? fv.other : [];
-    const rows = (enc ? encRows : []).concat(fh, vRows, lmRows, fo.slice(0, 1), actRows.slice(0, 1), sk.ready, fo.slice(1), actRows.slice(1), fsRows, sk.later);
+    const rows = (enc ? encRows : []).concat(fsTop, fh, vRows, lmRows, fo.slice(0, 1), actRows.slice(0, 1), sk.ready, fo.slice(1), actRows.slice(1), fsRows, sk.later);
     const main = rows.slice(0, nMain), rest = rows.slice(nMain);
     // Leaving: under its eye you walk to the edge first (standoffGoPlan).
     const go = enc ? enc.go : null;
@@ -779,7 +779,11 @@
     const pantry = st.pantryDays != null ? `Pantry ${Math.max(0, Math.round(st.pantryDays))} ${Math.round(st.pantryDays) === 1 ? 'day' : 'days'}` : '';
     const meta = [people ? `${people} people` : '', pantry].filter(Boolean).join(' · ');
     const fallen = fallenCard();
-    const pending = fallen || decisionCard() || troubleCard() || traderCard(st) || (PLH() ? PLH().eveningCard(st) : '');
+    const pre = fallen || decisionCard() || troubleCard() || traderCard(st);
+    // Haven's evening card (playloop-haven.js) gets the scene's room as the
+    // counter and garden cards do: one phone screen at 736.
+    const plh = pre ? '' : (PLH() ? PLH().eveningCard(st) : '');
+    const pending = pre || plh;
     let acts = [];
     try { acts = g.areaActions().filter(a => !/^(Examine|Fight|Hunt|Stalk)$/.test(a.label)); } catch (e) { console.warn('[playloop] haven actions', e); }
     acts.sort((a, b) => (ACTION_ORDER.indexOf(a.label) + 1 || 99) - (ACTION_ORDER.indexOf(b.label) + 1 || 99));
@@ -794,8 +798,8 @@
     // management list: the line was already read.
     const listOpen = (ui.counterMore && /pl-counter/.test(counter)) || ((ui.gardenSow || ui.gardenKeep || ui.gardenMore) && /pl-garden/.test(counter));
     const line = fallen || listOpen ? '' : (ui.msg || lastLine());
-    return `<div class="pl pl-evening${counter ? ' has-card' : ''}">
-      <div class="pl-art${counter ? ' short' : ''}">${sceneSVG('haven', part, 4, 4, { label: 'Haven' })}<div class="pl-art-menu">${menuBtn()}</div></div>
+    return `<div class="pl pl-evening${counter || plh ? ' has-card' : ''}">
+      <div class="pl-art${counter || plh ? ' short' : ''}">${sceneSVG('haven', part, 4, 4, { label: 'Haven' })}<div class="pl-art-menu">${menuBtn()}</div></div>
       <div class="pl-pad">
         <div class="pl-title"><h1>Haven</h1><span>${esc(meta)}</span></div>
         ${line ? `<p class="pl-line">${esc(line)}</p>` : ''}
