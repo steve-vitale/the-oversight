@@ -32,6 +32,24 @@
     "craft": ["triage", "steady_hands", "preservation_instinct", "herbal_remedy", "camp_cook"],
     "strange": []
   },
+  "feed": {
+    "_doc": "FEED IT (foodStore.js; agent decision on parked Q29, 2026-12-16; Steve 2026-12-15: \"Places that find a great food solution gain quite a bit of power whether they are physical or magic build.\"). At Haven, stored food deepens one held ability or skill a step: the bearer's System ability or human skill a level (abilityStepKcal by current level), a villager's build track by trackStepXp (their skills and System sheets come from its levels). Haven's pantry feeds only from fresh food above plentyDays at what Haven eats a day (the plenty line), never under a hunger stretch, and at most pantryPerNight residents a night (the least grown first); a keeper feeds only from their own store above ownKeepDays of their own meals, and holds all of it with a hard season ahead. One feeding per person per day. Prices and lines are set by simulation on non-goal seeds (evidence/2026-12-16/food/feed-lines): at a 4-day plenty line the pantry fed growth about 77 times a run (73,000 kcal) and Havens ended about 5 days sooner than with Feed it off (96 seeds, within noise but in every arm); at 8 days of fresh food the pantry feeds growth only from real plenty (about 9,000 kcal a run for the bots). Doubling the prices did not help, so the prices stay. The keeper line stays at 2 days: their store is capped (characterGen store.capKcal) and already held whole while Haven goes hungry or a hard season is ahead.",
+    "abilityStepKcal": { "1": 1500, "2": 3000 },
+    "trackStepKcal": 2000,
+    "trackStepXp": 5,
+    "pantryPerNight": 1,
+    "ownKeepDays": 2,
+    "plentyDays": 8,
+    "leanReserveDays": 20,
+    "seasonLookDays": 14,
+    "seasonDrop": 0.2,
+    "lines": [
+      "Someone sets a full bowl aside after supper, not to eat but to grow on. The fire burns longer than usual.",
+      "After the meal, the surplus goes to the ones still growing. Nobody calls it training. Everybody can tell.",
+      "A stored side of food comes down off the shelf tonight, and somebody is a little more than they were.",
+      "Plenty, for once, turns into something other than a fuller pantry."
+    ]
+  },
   "_deeds": "ONE deed table for everyone: creditDeed(who, id) credits {track, n} to whoever did it (the player or a villager), at most perDay times a day per doer (chores are decisions, not grinding). Same deed, same XP. noteDeed(id) = creditDeed('player', id). LADDER TAG (victory-gating ladder, leg 1): a deed may carry an optional \"ladder\" tag naming which ladder track it mints toward (fight/forage/craft/talk/explore); default is the track's own ladder name (combat->fight, field->forage, craft->craft, social->talk). Only \"discovery\" is tagged so far (field deed, ladder explore) — the Forage/Explore split by deed id. WORK (Steve 2026-11-15, \"most activities should count towards pulling weight\"): an optional \"work\" kcal-equivalent each counted deed credits to the doer's pulling-your-weight ledger (village.workHist); the freeloader clock subtracts the trailing-7-day work rate from net pantry take. Same per-day cap as the XP. Grief, integration and mantle are not work. STATUS (prereg Amendment 1, 2026-11-08): no lifetime per-deed store exists at this base, so the split cannot be computed yet; the whole field total counts as Forage and Explore (i) reads 0 until that store lands.",
   "deeds": {
     "foraging":        { "track": "field",   "n": 1, "perDay": 2, "work": 300 },

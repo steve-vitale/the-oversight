@@ -1,0 +1,3 @@
+const j = JSON.parse(require('fs').readFileSync(process.argv[2])).res;
+const sk = (a, b) => Object.keys(b).filter(k => a[k] !== b[k]).map(k => k + ':' + a[k] + '->' + b[k]);
+console.log(JSON.stringify({ row: j.rowShown, card: j.cardButtons, skills: sk(j.skillsBefore, j.skillsAfter), abilities: [j.levelBefore, j.levelAfter], pantry: [j.pantryBefore, j.pantryAfter], kcal: [j.kcalBefore, j.kcalAfter], rowAfter: j.rowAfterFeed, reload: { fed: j.reloaded.fedDay, row: j.reloaded.rowShown, skillsKept: sk(j.skillsAfter, j.reloaded.skills).length === 0, pantry: j.reloaded.pantry }, scroll: j.anyPageScroll }));
