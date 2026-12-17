@@ -4025,6 +4025,19 @@
      "cmd": "scripts/test-goals.js"
     }
    ]
+  },
+  {
+   "id": "goals-late-joiners-not-split",
+   "area": "instruments",
+   "why": "villagers-own-paths reports the grew share of villagers present 30-49 days and 50+ beside its 30-day figure (coordinator decision 2026-12-17: keep the cut, report both figures)",
+   "file": "scripts/goals-eval.js",
+   "find": "  const a = vs.filter(v => v.days < 50), b = vs.filter(v => v.days >= 50);",
+   "replace": "  const a = vs, b = vs;",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ]
   }
  ]
 }
