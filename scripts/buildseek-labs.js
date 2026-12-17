@@ -99,7 +99,23 @@ const RUN = {
     const p0 = G.pantryKcal(), t0 = G._absTick();
     const r = G.havenAnswer ? (() => { const a = (G.havenAsks ? G.havenAsks() : []).find(x => x.kind === 'relief'); return a ? G.havenAnswer(a.id, 'hunt') : G.answerRelief('hunt'); })() : G.answerRelief('hunt');
     const roster = ((G.state.village || {}).roster || []).length;
-    return { arm, roster, answered: !!r, kcalAdded: Math.round(G.pantryKcal() - p0), ticks: G._absTick() - t0, pantry0: Math.round(p0), daysOfFoodForRoster: Math.round((G.pantryKcal() - p0) / Math.max(1, roster * 2000) * 10) / 10 };
+    const kcalAdded = Math.round(G.pantryKcal() - p0), ticks = G._absTick() - t0;
+    // Follow the answer home (w12): a real hunt sends hunters out and its meat
+    // arrives when they return, so the answer's spot delta is not the whole of
+    // it. Pass the game's own days (up to 6) and read what the hunt brought,
+    // how long it took and what it took from the wildlife.
+    let back = null, meat = 0;
+    const hunt0 = G.state.reliefHunt, out = !!(hunt0 && !hunt0.done);
+    if (out) {
+      const ret = G.reliefHuntReturn, stock = G.stockPantry;
+      G.reliefHuntReturn = function () { const x = ret.apply(this, arguments); if (x && !back) back = Object.assign({ tick: G._absTick() }, x); return x; };
+      G.stockPantry = function (k, label) { if (label === 'Emergency hunt meat') meat += k || 0; return stock.apply(this, arguments); };
+      const idle = { id: 'lab-idle' };
+      for (let d = 0; d < 6 && !back; d++) await H.quietLog(() => H.runDays(G, idle, { days: 1 }));
+    }
+    return { arm, roster, answered: !!r, kcalAdded, ticks, pantry0: Math.round(p0), daysOfFoodForRoster: Math.round(kcalAdded / Math.max(1, roster * 2000) * 10) / 10,
+      huntersOut: out ? hunt0.hunters.length : 0,
+      returned: !!back, meatHome: Math.round(meat), ticksToReturn: back ? back.tick - t0 : null, kills: back ? Object.values(back.kills || {}).reduce((t, n) => t + n, 0) : 0, hunterHurt: back ? Object.keys(back.hurt || {}).length : 0 };
   },
   async bank(arm, seed) {
     const G = await fresh(seed);
