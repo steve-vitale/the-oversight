@@ -32,7 +32,9 @@
 //   - own_skills: quiet (Soft Step's travel.encounter_chance, Stalk's stealth.move_silent) shortens how close a grazing monster lets you come; your speed against the monster's and its follows decide how close is too close at the edge
 //   - first_strike: unseen (it has not noticed you, or it cannot see you) = startCombat(mid, {unaware:true}): you act first and it hesitates one turn
 //   - one_space: the fight starts from the squares you and it stand on; the moves before it decide the opening distance
+//   - stranger: a stranger on the place (alienPlayers.js strangerHere) is met through the same read, moves and leaving, plus talk; its fight is strangerFight (code: live, begin)
 // consumes:
+//   - Game.strangerHere, strangerFight, strangerTalk, strangerName (alienPlayers.js)
 //   - Game.playerMonster, stanceFor, canSee, sightBlocked, monsterDisplayName, monsterNoun, startCombat, modTarget, playerSpeed, isSafeTile, inCombat, tbGridMax, microMove, monsterTurn, animalTurn, villagerTurn, ensureVillagerPositions, tickAction, genDetail, cellProps
 (function () {
   'use strict';
@@ -44,9 +46,12 @@
   function live() {
     try {
       if (G.over || (G.inCombat && G.inCombat()) || G.pendingEncounter) return null;
-      const m = G.playerMonster && G.playerMonster();
-      if (!m || m.lingering || m.mx == null) return null;
       if (G.isSafeTile && G.isSafeTile(G.map.px, G.map.py)) return null;
+      const m = G.playerMonster && G.playerMonster();
+      // A stranger on this place (alienPlayers.js strangerHere) is met the
+      // same way, when no monster is here.
+      if (!m) return (G.strangerHere && G.strangerHere()) || null;
+      if (m.lingering || m.mx == null) return null;
       const mdef = (G.data.monsters || []).find(d => d.id === m.id);
       return mdef ? { m, mdef } : null;
     } catch (e) { warn('live', e); return null; }
@@ -73,6 +78,9 @@
     watching: 'Watching you', coming: 'Coming for you', wary: "Knows you're here", fearful: 'Afraid', lurking: '',
   };
   function awareOf(m, mdef) {
+    // You got clean away from it: it has lost you until you leave (game.js
+    // monsterTurn, LOST YOU).
+    if (m.lostYou) return 'lost';
     const st = m.stance || G.stanceFor(mdef);
     if (st === 'fearful') return 'fearful';
     if (st === 'ambush') return 'lurking';
@@ -231,6 +239,8 @@
     }
     // Lie low: out of its sight, wait it out. It loses the trail in time.
     if (a === 'lost') out.push({ id: 'low', label: 'Lie low', why: 'Wait for it to lose your trail', risky: false, steps: [] });
+    // Talk: a stranger is a person; you can call out to them.
+    if (m.stranger && a !== 'lost') out.push({ id: 'talk', label: 'Talk', why: a === 'coming' ? 'Call out before they reach you' : 'Call out to them', risky: false, steps: [] });
     return out;
   }
 
@@ -268,6 +278,13 @@
     return { stop: 'done', steps: n };
   }
 
+  // The fight starts from where you both stand: a monster's, or a
+  // stranger's (alienPlayers.js strangerFight).
+  function begin(L, opts) {
+    if (L.m.stranger) return G.strangerFight(opts || {});
+    return G.startCombat(L.m.id, opts);
+  }
+
   Object.assign(G, {
     monsterNoticeAt(m, mdef) {
       return quiet() >= 0.3 ? 4 : 5;
@@ -279,14 +296,14 @@
       const L = live();
       const v = leaveOf(L);
       if (!L) return { ok: true };
-      const noun = this.monsterNoun ? this.monsterNoun(L.m.id) : 'it';
+      const noun = L.m.stranger ? 'stranger' : (this.monsterNoun ? this.monsterNoun(L.m.id) : 'it');
       if (v.kind === 'blocked') {
         this.say(`Not with the ${noun} watching you. Get to the edge of the clearing, or out of its sight.`);
         return { ok: false, blocked: true };
       }
       if (v.kind === 'caught') {
         this.say(`You turn to go — and the ${noun} is already there, cutting you off.`);
-        this.startCombat(L.m.id);
+        begin(L);
         return { ok: false, caught: true };
       }
       if (v.kind === 'edge') this.say('You back out at the edge of the clearing and keep going. It lets you.');
@@ -304,8 +321,8 @@
       const first = a === 'unaware' || a === 'lost';
       if (first) {
         this.say(a === 'lost' ? 'You come at it from cover.' : "You close the distance while it isn't looking.");
-        this.startCombat(L.m.id, { unaware: true });
-      } else this.startCombat(L.m.id);
+        begin(L, { unaware: true });
+      } else begin(L);
       return { ok: true, first };
     },
 
@@ -316,6 +333,10 @@
       if (!L) return { ok: false, stop: 'gone', steps: 0 };
       const mv = movesOf(L).find(x => x.id === id);
       if (!mv) return { ok: false, stop: 'none', steps: 0 };
+      if (id === 'talk') {
+        const t = this.strangerTalk();
+        return { ok: !!t.ok, stop: t.turned ? 'gone' : 'done', steps: 0 };
+      }
       if (id === 'low') {
         // Its turns pass while you keep still (the world's own wait).
         let n = 0;
@@ -370,7 +391,7 @@
       if (!L) return null;
       const { m, mdef } = L;
       const aware = awareOf(m, mdef);
-      const name = String((this.monsterDisplayName && this.monsterDisplayName(m.id)) || 'something').replace(/\.+$/, '');
+      const name = m.stranger ? this.strangerName() : String((this.monsterDisplayName && this.monsterDisplayName(m.id)) || 'something').replace(/\.+$/, '');
       const p = you();
       const shown = aware !== 'lurking';
       return {

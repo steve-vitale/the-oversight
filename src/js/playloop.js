@@ -571,8 +571,8 @@
       const order = ({
         unaware: ['strike', 'close', 'cover', 'back'], lost: ['strike', 'low', 'close', 'back'],
         warning: ['back', 'cover', 'strike', 'close'], wary: ['back', 'strike', 'cover', 'close'],
-        watching: ['cover', 'back', 'strike', 'close'], coming: ['strike', 'cover', 'back', 'close'],
-      }[enc.aware] || ['strike']).concat(['cover', 'back', 'close', 'low']);
+        watching: ['talk', 'cover', 'back', 'strike', 'close'], coming: ['strike', 'talk', 'cover', 'back', 'close'],
+      }[enc.aware] || ['strike']).concat(['talk', 'cover', 'back', 'close', 'low']);
       for (const id of order) if (byId[id] && !encRows.includes(byId[id])) encRows.push(byId[id]);
     }
     // Another village sighted is news, not a clause in the arrival text.

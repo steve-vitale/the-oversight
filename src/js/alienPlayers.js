@@ -14,7 +14,20 @@
 //   - apBuildFighter(pid)
 //   - apAbilityKit(pid)
 //   - apAlienTech(pid)
-//   - apStartEncounter(pid)
+//   - apStartEncounter(pid, opts) -> opts.at {mx,my} (where they stood), opts.unaware (they hesitate a turn), opts.met (no treeline intro)
+//   - apMaybeBeamAttack(fighter, target) -> raises the beam at the bearer (telegraph kind apBeam, a lane); never fires on the raise
+//   - apFireBeam(fighter) -> {hit, dmg}: fires a raised beam down its lane from where they stand (blocked by ground and sight)
+//   - apBeamWhy(fighter, t) -> '' | enraged | cruel | hurt | long | fallen: whether they raise it now (who they are and the fight, no roll)
+//   - apBeamName(pid)
+//   - apStrangerIntent(pid) -> 'hunt' | 'watch'
+//   - strangerSight(pid) -> a stranger seen coming on this place (state.strangerNear), met through standoff.js
+//   - strangerHere() -> {m, mdef} | null: the stranger on this place in the standoff's shape
+//   - strangerTurn() -> their turn after each of yours (wraps monsterTurn)
+//   - strangerFight(opts) -> starts the fight from where they and you stand
+//   - strangerTalk() -> {ok, turned}: talk turns away anyone not cruel you have never beaten
+//   - strangerName()
+//   - (stranger_beam) the beam is raised one alien turn (pointed down a lane at the bearer) and fires the next; out of the lane or behind beam-blocking ground it finds no one; raised only with a line to the bearer and by who they are (enraged, sadistic/raging, or hurt/long fight/one of theirs fallen); a beam that finds the bearer at 90%+ leaves BEAM_FLOOR of health (review 2026-12-17; Steve: "It should be a fight. A hard one.") (code: apMaybeBeamAttack, apBeamWhy, apFireBeam, apBeamHit, tbAlienTurn)
+//   - (stranger_standoff) a stranger is seen coming on the place (checkEncounter calls strangerSight), never straight into a fight: hunters close on what they see and start the fight beside you, lose you out of sight in 4 turns; watchers keep 3-4 paces and make up their mind after STRANGER_WATCH turns; talk, cover, back off, go on and a first strike from cover all answer them (review 2026-12-17) (code: strangerSight, strangerTurn, standoff.js)
 //   - apCombatIntro(pid)
 //   - apCombatLine(pid, situation)
 //   - apSayCombat(pid, situation, chance)
@@ -150,6 +163,12 @@
   'use strict';
   var G = (_g.Scattering && _g.Scattering.Game) ? _g.Scattering.Game : null;
   if (!G) return;
+  var S = _g.Scattering;
+  // The share of max health a beam leaves the bearer when it finds them
+  // at 90%+ (apBeamHit). Set by the round 6 stranger panels.
+  var BEAM_FLOOR = 0.1;
+  // Turns a watching stranger watches you before they make up their mind.
+  var STRANGER_WATCH = 6;
 
   // Personas who appear as human combatants. Wren (benevolent) never fights —
   // her avatar is non-combat. She acts only through dead drops and warnings.
@@ -536,7 +555,8 @@
     },
 
     // Start an alien-player encounter. Called from the encounter roll.
-    apStartEncounter: function (pid) {
+    apStartEncounter: function (pid, opts) {
+      opts = opts || {};
       var p = this.apPersona(pid);
       if (!p) return false;
       // DEAD (break-it r12): refuse to start a fight with a corpse — debug
@@ -548,12 +568,17 @@
       var px = s.mx ?? 4, py = s.my ?? 4;
       var detail = this.genDetail(this.map.px, this.map.py);
 
-      // Place them 3-4 tiles away (they approach, they don't ambush from adjacent)
+      // Place them 3-4 tiles away (they approach, they don't ambush from
+      // adjacent) — or where they stood when the place met them
+      // (strangerFight: opts.at).
       var mx = Math.max(0, Math.min(8, px + (Math.random() < 0.5 ? 3 : -3)));
       var my = Math.max(0, Math.min(8, py + (Math.random() < 0.5 ? 3 : -3)));
+      if (opts.at && opts.at.mx != null) { mx = opts.at.mx; my = opts.at.my; }
 
       var fighter = this.apBuildFighter(pid, mx, my);
       if (!fighter) return false;
+      // From cover or unseen: you move first and they lose a turn finding you.
+      if (opts.unaware) fighter.hesitate = 1;
 
       // Start combat with this fighter as the opponent
       // We use a synthetic "monster" wrapper for combat compatibility,
@@ -564,8 +589,10 @@
         // Storing it here too duplicated it in every mid-fight alien save and
         // nothing ever read the copy (break-it persistence 2026-10-11 r10).
         this.state.alienEncounter = { pid: pid };
-        this.say('👤 A figure steps out of the treeline. Human-shaped. But something\'s wrong.');
-        this.say('They move like someone who\'s done this before. Many times. On many worlds.');
+        if (!opts.met) {
+          this.say('👤 A figure steps out of the treeline. Human-shaped. But something\'s wrong.');
+          this.say('They move like someone who\'s done this before. Many times. On many worlds.');
+        }
         this.apCombatIntro(pid);
         // BEAM READINESS (Steve 2026-10-08): the player should KNOW when
         // they're not ready. apBeamResistText was dead code — now it's the
@@ -3209,7 +3236,19 @@
       try {
         if (t && t.alive) {
           final = this.wornDamage(player ? this.villagerId : t.villagerId, final, { scene: 'tactical', body: t });
-          t.hp = Math.max(0, (t.hp || maxHp) - final);
+          // FROM FULL, ALIVE (review 2026-12-17: 8 of 11 stranger kills
+          // came from 90+ HP): a beam that finds the bearer whole leaves
+          // them standing on BEAM_FLOOR of their health. A fight, a hard
+          // one: the next beam, or a blow, still kills.
+          var hp0 = (t.hp || maxHp);
+          if (player && final > 0 && hp0 >= maxHp * 0.9) {
+            var floorHp = Math.max(1, Math.round(maxHp * BEAM_FLOOR));
+            if (hp0 - final < floorHp) {
+              final = Math.max(0, hp0 - floorHp);
+              this.say('💀 It should have killed you. Something in you refuses — you are still on your feet, barely.');
+            }
+          }
+          t.hp = Math.max(0, hp0 - final);
           if (player) s.health = t.hp;
           var who = player ? 'You take' : (t.name || 'They take');
           this.say('🔆 ' + who + ' ' + final + ' beam damage' + (n > 0 ? ' (' + n + ' resistant ' + (n === 1 ? 'piece' : 'pieces') + ' absorbing)' : ' (no resistance)') + ' — ' + sourceLabel + '.');
@@ -3230,6 +3269,163 @@
         }
       } catch (e) { console.warn('apBeamHit damage', e && e.message); return 0; }
       return final;
+    },
+
+    // ---------- strangers met in the place (standoff.js) ----------
+    // Review 2026-12-17: a stranger used to step out of the treeline
+    // straight into a fight, no standoff, no way to leave, hide or talk.
+    // Now they are seen coming: they stand on this place's own 9x9 and the
+    // standoff's choices (into cover, back off, close in, lie low, go on,
+    // fight) answer them, plus talk. What they do comes from who they are
+    // and what they can see (Steve 2026-12-17: "ver few things in this
+    // should be 'dice3 driven"):
+    //   - hunters (sadistic, raging, or a persona tracking you) come
+    //     straight at you while they can see you, and go where they last
+    //     saw you when they cannot; four turns without you and they give up;
+    //   - everyone else watches from three or four paces; after
+    //     STRANGER_WATCH turns watching you they have made up their mind and
+    //     come; out of their sight three turns, they leave;
+    //   - beside you, a hunter starts the fight;
+    //   - talking turns away anyone who is not cruel, if you have never
+    //     beaten them; the cruel smile and keep coming.
+    apStrangerIntent: function (pid) {
+      var per = this.apPersona(pid) || {};
+      var s = this.state.scholar || {};
+      if (per.disposition === 'sadistic' || per.disposition === 'raging') return 'hunt';
+      if (s.flags && s.flags.trackedBy === pid) return 'hunt';
+      return 'watch';
+    },
+
+    // Seen coming: they stand where they can see you, four to six paces
+    // off, the farthest such square (the edge they came from).
+    strangerSight: function (pid) {
+      if (!this.apPersona(pid) || this.apIsDead(pid)) return false;
+      var s = this.state.scholar || {};
+      var px = s.mx == null ? 4 : s.mx, py = s.my == null ? 4 : s.my;
+      var detail = this.genDetail(this.map.px, this.map.py);
+      var best = null, bestKey = -1;
+      for (var y = 0; y <= 8; y++) for (var x = 0; x <= 8; x++) {
+        var d = Math.max(Math.abs(x - px), Math.abs(y - py));
+        if (d < 4 || d > 6) continue;
+        var c = detail[y] && detail[y][x];
+        if (!c || this.cellProps(c).blocks || c === 'door') continue;
+        var sees = false;
+        try { sees = this.canSee(x, y, px, py); } catch (e) { console.warn('[stranger] sight', e); }
+        var key = (sees ? 100 : 0) + d * 10 + (x === 0 || y === 0 || x === 8 || y === 8 ? 1 : 0);
+        if (key > bestKey) { bestKey = key; best = { x: x, y: y }; }
+      }
+      if (!best) return false;
+      var intent = this.apStrangerIntent(pid);
+      this.state.strangerNear = { pid: pid, tx: this.map.px, ty: this.map.py, mx: best.x, my: best.y,
+        intent: intent, lastSeen: { x: px, y: py }, lost: 0, watched: 0, day: s.day || 1 };
+      var known = false;
+      try { known = !!this.apKnowsAlien(pid); } catch (e) { console.warn('[stranger] knows', e); }
+      var per = this.apPersona(pid) || {};
+      this.say('👤 ' + (known ? per.name : 'A figure') + ' at the edge of the clearing, ' + Math.max(Math.abs(best.x - px), Math.abs(best.y - py)) + ' paces off. Human-shaped. But something\'s wrong.');
+      this.say(intent === 'hunt' ? 'They have seen you, and they are coming.' : 'They have seen you. They stand and watch.');
+      try { this.apState().lastHuntDay[pid] = s.day || 1; } catch (e) { console.warn('[stranger] hunt day', e); }
+      return true;
+    },
+
+    // The stranger on this place, in the standoff's shape: {m, mdef}.
+    strangerHere: function () {
+      var n = this.state.strangerNear;
+      if (!n) return null;
+      if (n.tx !== this.map.px || n.ty !== this.map.py || this.apIsDead(n.pid)) { this.state.strangerNear = null; return null; }
+      if (this.inCombat && this.inCombat()) return null;
+      var per = this.apPersona(n.pid) || {};
+      var m = { id: 'stranger', stranger: true, pid: n.pid, mx: n.mx, my: n.my,
+        stance: n.intent === 'hunt' ? 'hunting' : 'curious', noticed: true };
+      var mdef = { id: 'stranger', follows: n.intent === 'hunt', speed: 4, stance: m.stance, person: per.disposition || 'neutral' };
+      return { m: m, mdef: mdef };
+    },
+
+    strangerName: function () {
+      var n = this.state.strangerNear;
+      if (!n) return 'a stranger';
+      var known = false;
+      try { known = !!this.apKnowsAlien(n.pid); } catch (e) { console.warn('[stranger] knows', e); }
+      return known ? ((this.apPersona(n.pid) || {}).name || 'a stranger') : 'a stranger';
+    },
+
+    // Their turn, after each of yours (monsterTurn's wrap below): step by
+    // step, from what they can see.
+    strangerTurn: function () {
+      var n = this.state.strangerNear;
+      if (!n || (this.inCombat && this.inCombat()) || !this.strangerHere()) return;
+      var s = this.state.scholar || {};
+      var px = s.mx == null ? 4 : s.mx, py = s.my == null ? 4 : s.my;
+      var sees = true;
+      try { sees = this.canSee(n.mx, n.my, px, py); } catch (e) { console.warn('[stranger] sight', e); }
+      var d = Math.max(Math.abs(px - n.mx), Math.abs(py - n.my));
+      var self = this;
+      var step = function (tx, ty, away) {
+        var detail = self.genDetail(self.map.px, self.map.py);
+        var bx = n.mx, by = n.my, bd = away ? -1 : 99;
+        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          var x = n.mx + dx, y = n.my + dy;
+          if (x < 0 || y < 0 || x > 8 || y > 8 || (x === px && y === py)) continue;
+          var c = detail[y] && detail[y][x];
+          if (!c || self.cellProps(c).blocks) continue;
+          var nd = Math.max(Math.abs(tx - x), Math.abs(ty - y));
+          if (away ? nd > bd : nd < bd) { bd = nd; bx = x; by = y; }
+        }
+        n.mx = bx; n.my = by;
+      };
+      if (sees) {
+        n.lastSeen = { x: px, y: py }; n.lost = 0;
+        if (n.intent === 'watch') {
+          n.watched = (n.watched || 0) + 1;
+          if (n.watched >= STRANGER_WATCH) {
+            n.intent = 'hunt';
+            this.say('👤 The stranger has made up their mind. They come at you.');
+          } else if (d > 4) step(px, py, false);
+          else if (d < 3) step(px, py, true);
+          return;
+        }
+        if (d > 1) step(px, py, false);
+        d = Math.max(Math.abs(px - n.mx), Math.abs(py - n.my));
+        if (d <= 1) {
+          this.say('👤 ' + this.strangerName().replace(/^a /, 'The ') + ' is on you.');
+          this.strangerFight({});
+        }
+        return;
+      }
+      n.lost = (n.lost || 0) + 1;
+      if (n.intent === 'hunt') {
+        if (n.lastSeen) step(n.lastSeen.x, n.lastSeen.y, false);
+        if (n.lost >= 4) { this.say('👤 The stranger loses you, and is gone into the trees.'); this.state.strangerNear = null; }
+      } else if (n.lost >= 3) {
+        this.say('👤 The stranger stops watching for you, and leaves.');
+        this.state.strangerNear = null;
+      }
+    },
+
+    // The fight, from where they and you stand.
+    strangerFight: function (opts) {
+      var n = this.state.strangerNear;
+      if (!n) return false;
+      this.state.strangerNear = null;
+      return this.apStartEncounter(n.pid, { at: { mx: n.mx, my: n.my }, unaware: !!(opts && opts.unaware), met: true });
+    },
+
+    // Talk, from where you stand. Who they are decides, not a die.
+    strangerTalk: function () {
+      var n = this.state.strangerNear;
+      if (!n) return { ok: false };
+      var per = this.apPersona(n.pid) || {};
+      var rec = (this.apState().met || {})[n.pid] || {};
+      var cruel = per.disposition === 'sadistic' || per.disposition === 'raging';
+      var beaten = rec.lastOutcome === 'won' || rec.lastOutcome === 'killed';
+      if (cruel || beaten) {
+        this.say('💬 You call out. ' + (cruel ? 'They smile, and keep coming. Talk is the part they skip.' : 'They remember the last time. They keep coming.'));
+        n.intent = 'hunt';
+        return { ok: true, turned: false };
+      }
+      this.say('💬 You call out to them. They answer — the words are ordinary, the timing is wrong. They lower their hands, watch you a moment longer, and leave.');
+      this.state.strangerNear = null;
+      return { ok: true, turned: true };
     },
 
     // apArmorName: what the player is currently wearing (for the horror text).
@@ -3282,7 +3478,17 @@
       return false;
     },
 
-    apMaybeBeamAttack: function (fighter) {
+    // apMaybeBeamAttack(fighter, target): the alien's own turn decides
+    // whether to RAISE the beam. The raise is its own turn (Steve: "It
+    // should be a fight. A hard one." / "contests are to be played, not as
+    // RNG."): the weapon comes up and points down a lane at its target,
+    // and fires on the alien's NEXT turn (apFireBeam). Between the two the
+    // target can answer it: step out of the lane, get something solid
+    // between you (beam-blocking ground stops it, as it stops the deer's),
+    // or leave. Review 2026-12-17: the raise and the hit used to land on
+    // the same turn, and the bearer's top killer (29 of 74 deaths) gave no
+    // answer at all. Returns true when the beam was raised.
+    apMaybeBeamAttack: function (fighter, target) {
       try {
         if (!fighter || !fighter.alienPid) return false;
         var pid = fighter.alienPid;
@@ -3293,55 +3499,145 @@
         // fights fair: no beam, ever.
         if (!this.apHasBeam(pid)) return false;
         // Cooldown ticks on the alien's own turn: max one beam per ~3 rounds.
-        // (break-it 2026-10-09: the tick used to live in a tbAfterPlayerAction
-        // wrap that ALSO fired the beam after the alien's normal strike — a
-        // free bonus attack contradicting the "replaces their normal attack"
-        // design. The roll moved into tbAlienTurn (encounters.js); the tick
-        // moved with it.)
         var f = this.tbfight;
         if (f && f._beamCooldown > 0) { f._beamCooldown--; return false; }
-        // Who uses beams? Sadistic ones love them. Others use them when serious.
-        var chance = 0.25;
-        if (per.disposition === 'sadistic') chance = 0.4;
-        if (fighter._enraged) chance += 0.2;
-        if (Math.random() >= chance) return false;
+        // Beam weapons are for the player (the bearer): the lane points at
+        // you, whoever else the alien was closing on. An ally who stands
+        // in that lane when it fires takes it instead.
+        var t = (this.tbFighter && this.tbFighter('p')) || target;
+        if (!t || !t.alive) return false;
+        // WHO THEY ARE, NOT A DIE (Steve 2026-12-17: "ver few things in
+        // this should be 'dice3 driven"): apBeamWhy says whether this
+        // person raises it now, from their nature and the fight.
+        var why = this.apBeamWhy(fighter, t);
+        if (!why) return false;
         if (f) f._beamCooldown = 3;
-        // FIRE THE BEAM
-        var beamNames = {
-          'vex_marlowe': 'Vex\'s phase lance',
-          'countess_sable': 'Sable\'s dread beam',
-          'rax_dentist': 'Rax\'s nerve scalpel',
-          'pip_quindle': 'Pip\'s tourist zapper (it\'s set to "stun"! mostly)',
-          'sarge': 'Sarge\'s service beam',
-          'dr_fenwick': 'Fenwick\'s specimen beam',
-          'quill': 'Quill\'s ledger beam',
-          'kess': 'Kess\'s warrant beam',
-          'howl': 'Howl\'s raw beam',
-          'bibi': 'Bibi\'s daddy-bought beam',
-        };
-        // KNOWLEDGE GATE (break-it 2026-10-09): pre-reveal the fighter is a
-        // "Stranger" (apBuildFighter's convention) — the old line named them
-        // outright ("Vex raises Vex's phase lance") while the fighter card
-        // still said Stranger.
+        var beamName = this.apBeamName(pid);
+        var lane = this.tbBeamCells(fighter.mx, fighter.my, t.mx, t.my).cells;
+        fighter.telegraph = { kind: 'apBeam', pid: pid, beamName: beamName, aim: { x: t.mx, y: t.my }, aimKey: t.key,
+          cells: lane, attackName: beamName, turnsLeft: 1, seen: true };
         var _known = false;
-        try { _known = !!this.apKnowsAlien(pid); } catch (e0k) {}
+        try { _known = !!this.apKnowsAlien(pid); } catch (e0k) { console.warn('[alien] knows', e0k); }
         var _who = _known ? per.name : 'The stranger';
-        var beamName = _known ? (beamNames[pid] || (per.name + '\'s beam weapon')) : 'a beam weapon';
-        this.say('🔆 ' + _who + ' raises ' + beamName + '. The air tastes like copper.');
-        // AUDIO (break-it 2026-10-09): the beam is the aliens' signature
-        // weapon — the raise is the "oh shit" telegraph and it was silent.
-        // Machine-beam windup (beamTechWindup via the telegraph dispatcher),
-        // not the deer's beamCharge — other beams are machines.
-        try { this.audioEvent('telegraph', { pattern: 'beam', urgency: 1 }); } catch (e) {}
-        // Player is the target (beam weapons are for the player)
-        this.apBeamHit('player', 0, beamName, { damageType: 'alien_beam', pid: pid });
+        var at = t.kind === 'player' ? 'you' : (t.name || 'one of yours');
+        this.say('🔆 ' + _who + ' raises ' + beamName + ' and points it at ' + at + '. The air tastes like copper. (It fires on their next turn: get out of its line, or behind something solid.)');
+        // AUDIO (break-it 2026-10-09): the raise is the telegraph.
+        try { this.audioEvent('telegraph', { pattern: 'beam', urgency: 1 }); } catch (e) { console.warn('[alien] beam audio', e); }
         return true;
-      } catch (e) { return false; }
+      } catch (e) { console.warn('[alien] beam raise', e); return false; }
     },
 
+    // apBeamWhy(fighter, t): does this person raise the beam at t now, and
+    // why. Never a roll. They need a line to t (nothing solid between, and
+    // in sight: get behind cover and there is nothing to raise it at).
+    // Then who they are and the fight decide:
+    //   - enraged (hurt and rich, apWealthStance): always;
+    //   - sadistic and raging people want you to see it: whenever they can;
+    //   - everyone else uses it when the fight turns serious: hurt below
+    //     60%, or the fight has gone on (their 4th turn or later), or one of
+    //     theirs has fallen.
+    // Returns '' (no) or a short reason, for the raise line and tests.
+    apBeamWhy: function (fighter, t) {
+      try {
+        if (!fighter || !t || !t.alive) return '';
+        var lane = this.tbBeamCells(fighter.mx, fighter.my, t.mx, t.my).cells;
+        var reaches = this.fighterInCells ? this.fighterInCells(t, new Set(lane.map(function (c) { return c.cx + ',' + c.cy; })))
+          : lane.some(function (c) { return c.cx === t.mx && c.cy === t.my; });
+        if (!reaches) return '';
+        if (this.canSee && !this.canSee(fighter.mx, fighter.my, t.mx, t.my)) return '';
+        var per = this.apPersona(fighter.alienPid) || {};
+        if (fighter._enraged) return 'enraged';
+        if (per.disposition === 'sadistic' || per.disposition === 'raging') return 'cruel';
+        if (fighter.maxHp && fighter.hp < fighter.maxHp * 0.6) return 'hurt';
+        if ((fighter.apTurns || 0) >= 4) return 'long';
+        var f = this.tbfight;
+        var fallen = f && (f.fighters || []).some(function (o) { return o && o.kind === 'hostile' && o !== fighter && (!o.alive || o.fled); });
+        if (fallen) return 'fallen';
+        return '';
+      } catch (e) { console.warn('[alien] beam why', e); return ''; }
+    },
+
+    // The beam's name, as far as you know who holds it.
+    apBeamName: function (pid) {
+      var per = this.apPersona(pid) || {};
+      var beamNames = {
+        'vex_marlowe': 'Vex\'s phase lance',
+        'countess_sable': 'Sable\'s dread beam',
+        'rax_dentist': 'Rax\'s nerve scalpel',
+        'pip_quindle': 'Pip\'s tourist zapper (it\'s set to "stun"! mostly)',
+        'sarge': 'Sarge\'s service beam',
+        'dr_fenwick': 'Fenwick\'s specimen beam',
+        'quill': 'Quill\'s ledger beam',
+        'kess': 'Kess\'s warrant beam',
+        'howl': 'Howl\'s raw beam',
+        'bibi': 'Bibi\'s daddy-bought beam',
+      };
+      // KNOWLEDGE GATE (break-it 2026-10-09): pre-reveal the fighter is a
+      // "Stranger"; the weapon is "a beam weapon".
+      var _known = false;
+      try { _known = !!this.apKnowsAlien(pid); } catch (e0k) { console.warn('[alien] knows', e0k); }
+      return _known ? (beamNames[pid] || (per.name + '\'s beam weapon')) : 'a beam weapon';
+    },
+
+    // apFireBeam(fighter): the raised beam fires down the lane it pointed
+    // at, from where the alien stands now. Beam-blocking ground stops it
+    // (tbBeamCells), and so does anything it cannot see past; the first
+    // person in the lane takes it (apBeamHit). Someone who stepped out of
+    // the lane, or got behind cover, is not hit.
+    apFireBeam: function (fighter) {
+      var tg = fighter && fighter.telegraph;
+      if (!tg || tg.kind !== 'apBeam') return null;
+      fighter.telegraph = null;
+      var f = this.tbfight;
+      if (!f || f.over) return null;
+      var mName = fighter.name || 'The stranger';
+      var lane = this.tbBeamCells(fighter.mx, fighter.my, tg.aim.x, tg.aim.y).cells;
+      var hit = null;
+      for (var i = 0; i < lane.length && !hit; i++) {
+        var c = lane[i];
+        try { if (this.canSee && !this.canSee(fighter.mx, fighter.my, c.cx, c.cy)) break; } catch (eS) { console.warn('[alien] beam sight', eS); }
+        for (var j = 0; j < f.fighters.length; j++) {
+          var o = f.fighters[j];
+          if (!o || !o.alive || o.fled || o.key === fighter.key) continue;
+          var foe = false;
+          try { foe = S.combat.isFoe(fighter, o); } catch (eF) { console.warn('[alien] beam foe', eF); }
+          if (!foe) continue;
+          if (this.fighterInCells ? this.fighterInCells(o, new Set([c.cx + ',' + c.cy])) : (o.mx === c.cx && o.my === c.cy)) { hit = o; break; }
+        }
+      }
+      try { this.audioEvent('impact', { pattern: 'beam' }); } catch (eA) { console.warn('[alien] beam audio', eA); }
+      if (!hit) {
+        var aimed = tg.aimKey === 'p' ? 'where you stood' : 'where they aimed';
+        this.say('🔆 ' + mName + ' fires — the beam scorches a line through ' + aimed + ' and finds no one.');
+        return { hit: null, dmg: 0 };
+      }
+      var dmg = this.apBeamHit(hit.key === 'p' ? 'player' : hit.key, 0, tg.beamName || 'a beam weapon', { damageType: 'alien_beam', pid: tg.pid });
+      return { hit: hit.key, dmg: dmg };
+    },
   };
 
   Object.assign(G, methods);
+
+  // A stranger met on a place is named, in accounts and lines, as far as
+  // you know them (journeys.js tells 'met' with the standoff's mid).
+  var _mdnAp = G.monsterDisplayName;
+  if (typeof _mdnAp === 'function') {
+    G.monsterDisplayName = function (mid) {
+      if (mid === 'stranger') return 'a stranger';
+      return _mdnAp.apply(this, arguments);
+    };
+  }
+
+  // The stranger answers your steps the way a monster does: monsterTurn
+  // runs on every microMove, lie-low wait and tick of the world.
+  var _monsterTurnAp = G.monsterTurn;
+  if (typeof _monsterTurnAp === 'function') {
+    G.monsterTurn = function () {
+      var r = _monsterTurnAp.apply(this, arguments);
+      try { this.strangerTurn(); } catch (e) { console.warn('[stranger] turn', e); }
+      return r;
+    };
+  }
 
   // ============ WRAPS (chain-safe) ============
   (function attach() {

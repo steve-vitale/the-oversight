@@ -148,6 +148,14 @@ function handleMonster(P, ctx) {
   bump(ctx, 'plMonsterMet');
   const s = P.st().scholar;
   bump(ctx, 'plMonsterMet_p' + P.part());
+  // A stranger is a person: the screen offers to call out to them first
+  // (standoff.js talk). A player tries words before the edge.
+  if (sd.mid === 'stranger' && (sd.moves || []).some(m => m && m.id === 'talk')) {
+    bump(ctx, 'plStrangerTalk');
+    const t = P.standoffMove('talk');
+    if (P.inCombat()) return 'fight';
+    if (t && t.stop === 'gone') { bump(ctx, 'plStrangerTalkedAway'); bump(ctx, 'plMonsterLeft'); return 'leave'; }
+  }
   const strong = (s.health || 0) >= 70 && (sd.aware || 0) === 0;
   if (strong && rnd() < 0.25) { bump(ctx, 'plFirstStrikes'); P.standoffStrike(); return 'fight'; }
   const go = P.standoffGoPlan();
